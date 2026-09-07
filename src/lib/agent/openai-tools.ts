@@ -33,7 +33,8 @@ export const OPENAI_TOOLS = [
     type: "function" as const,
     function: {
       name: "search_catalog",
-      description: "检索商品目录索引（FTS）。只返回前 20–50 条，禁止把全量货盘塞进对话。价格以目录为准。",
+      description:
+        "按产品名称/货号/CAS 检索目录 FTS，只返回前 20–50 条。不同品牌品名可能不同；命中后读取 CAS，再用 compare_catalog(cas) 拉齐各品牌。禁止把全量货盘塞进对话。",
       parameters: {
         type: "object",
         properties: {
@@ -73,10 +74,14 @@ export const OPENAI_TOOLS = [
     type: "function" as const,
     function: {
       name: "compare_catalog",
-      description: "仅试剂耗材多品牌比价：按 CAS/compareGroup 只拉同组（通常 <20 品牌），禁止全表扫描。检测项目不要调用。",
+      description:
+        "试剂耗材多品牌比价。优先传 cas：SQL WHERE cas = 规范化CAS（忽略空 CAS），只拉该物质各品牌 SKU，再按包装分组。禁止全表扫描。名称检索请先 search_catalog；若命中多个不同 CAS，把候选展示给用户再比。无 CAS 的耗材（枪头/离心管）用 needs.query 走 compareGroup。检测项目不要调用。",
       parameters: {
         type: "object",
         properties: {
+          cas: { type: "string", description: "唯一物质标识，如 75-05-8。有 CAS 时优先于名称。" },
+          packSize: { type: "string", description: "可选，对齐同一包装（100ml / 4L）再比价" },
+          quantity: { type: "integer", description: "数量，默认 1" },
           needs: {
             type: "array",
             items: {
@@ -89,7 +94,6 @@ export const OPENAI_TOOLS = [
             },
           },
         },
-        required: ["needs"],
       },
     },
   },
@@ -357,7 +361,20 @@ export async function executeAgentTool(
       return { json: item, cards: [{ kind: "tests", items: [item] }] };
     }
     case "compare_catalog": {
-      const { compareReagents, parseCompareNeeds } = await import("@/lib/compare");
+      const { compareByCas, compareReagents, parseCompareNeeds } = await import("@/lib/compare");
+      const cas = args.cas ? String(args.cas) : "";
+      if (cas) {
+        const cmp = await compareByCas(cas, {
+          quantity: Number(args.quantity || 1),
+          packHint: args.packSize ? String(args.packSize) : undefined,
+          query: String(args.query || args.q || cas),
+          userId,
+        });
+        const cards: ChatCard[] = cmp.groups.some((g) => g.options.length)
+          ? [{ kind: "compare", compare: cmp }]
+          : [];
+        return { json: cmp, cards };
+      }
       let needs = ((args.needs as { query?: string; quantity?: number }[]) || [])
         .filter((n) => n.query)
         .map((n) => ({ query: String(n.query), quantity: Number(n.quantity || 1) }));

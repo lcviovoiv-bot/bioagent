@@ -20,7 +20,7 @@ paths:
   /api/tools/search_catalog:
     get:
       operationId: search_catalog
-      summary: 目录 FTS 检索（最多 50 条，勿拉取全表）
+      summary: 目录 FTS 按名称/货号/CAS 检索（最多 50 条，勿拉取全表）。命中后读取 CAS 再比价。
       parameters:
         - name: q
           in: query
@@ -213,13 +213,29 @@ paths:
   /api/tools/compare_catalog:
     post:
       operationId: compare_catalog
-      summary: 试剂耗材多品牌比价（含运含税最优组合）
+      summary: 试剂耗材多品牌比价。优先 cas（WHERE cas = 规范化CAS）；无 CAS 耗材用 needs.query 走规格组。
+      parameters:
+        - name: cas
+          in: query
+          required: false
+          schema: { type: string }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+        - name: packSize
+          in: query
+          required: false
+          schema: { type: string }
       requestBody:
         content:
           application/json:
             schema:
               type: object
               properties:
+                cas: { type: string }
+                packSize: { type: string }
+                quantity: { type: integer }
                 needs:
                   type: array
                   items:

@@ -11,8 +11,8 @@ Header: `Authorization: Bearer {FASTGPT_API_KEY}`
 | 能力 | 方法 | URL |
 | --- | --- | --- |
 | 检索知识库 | GET | `/api/tools/search_knowledge?q={{query}}` |
-| 搜目录 | GET | `/api/tools/search_catalog?q={{query}}` |
-| 比价（仅试剂耗材） | POST | `/api/tools/compare_catalog` |
+| 搜目录（按名称） | GET | `/api/tools/search_catalog?q={{query}}` |
+| 比价（优先 CAS） | GET/POST | `/api/tools/compare_catalog?cas={{cas}}` |
 | 商品 | GET | `/api/tools/get_product?id={{id}}` |
 | 检测项目 | GET | `/api/tools/get_test_service?id={{id}}` |
 | 购物车 | GET | `/api/tools/list_cart` |

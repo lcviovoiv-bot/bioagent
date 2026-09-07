@@ -36,9 +36,16 @@ export async function searchCatalog(q: string, opts?: { brand?: string; limit?: 
 }
 
 export async function getProduct(id: string) {
-  return prisma.product.findFirst({
-    where: { OR: [{ id }, { sku: id }, { cas: id }] },
+  const raw = id.trim();
+  const hit = await prisma.product.findFirst({
+    where: { OR: [{ id: raw }, { sku: raw }, { cas: raw }] },
   });
+  if (hit) return hit;
+  const { fetchProductsByCas, normalizeCas } = await import("@/lib/catalog-search");
+  const cas = normalizeCas(raw);
+  if (!cas) return null;
+  const byCas = await fetchProductsByCas(cas, 1);
+  return byCas[0] || null;
 }
 
 export async function getTestService(id: string) {

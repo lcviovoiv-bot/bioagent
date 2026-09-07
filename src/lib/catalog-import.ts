@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
 import * as XLSX from "xlsx";
 import { prisma } from "@/lib/db";
-import { ensureProductFts, rebuildProductFts, resetProductFtsCache } from "@/lib/catalog-search";
+import { ensureProductFts, normalizeCas, rebuildProductFts, resetProductFtsCache } from "@/lib/catalog-search";
 
 export const MAX_CATALOG_IMPORT_ROWS = 20_000;
 export const CATALOG_UPSERT_BATCH = 200;
@@ -111,7 +111,7 @@ export function parseYuanToFen(raw: string | number): number {
 }
 
 export function makeCompareGroup(cas: string, packSize: string, purity: string, name: string) {
-  const casKey = cas.replace(/\s+/g, "");
+  const casKey = normalizeCas(cas);
   const pack = packSize.replace(/\s+/g, "").toLowerCase();
   const pur = purity.replace(/\s+/g, "").toLowerCase();
   if (casKey && /^\d/.test(casKey)) {
@@ -138,7 +138,7 @@ export function rowFromRecord(rec: Record<string, string>, fallbackBrand = ""): 
   const unit = (rec.unit || "").trim();
   const purity = (rec.purity || "").trim();
   const spec = [purity, packSize, unit].filter(Boolean).join(" / ") || packSize || "-";
-  const cas = (rec.cas || "").trim();
+  const cas = normalizeCas(rec.cas || "");
   const shipping = rec.shipping || "";
   const storage = rec.storage || "";
   const control = rec.control || "";
@@ -232,10 +232,16 @@ export function parseExcelCatalog(buffer: Buffer, filename: string): CatalogRowI
   return out;
 }
 
-function productIdForSku(sku: string) {
-  const safe = sku.replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 60);
-  if (safe.length >= 2) return `cat-${safe}`;
-  return `cat-${createHash("sha1").update(sku).digest("hex").slice(0, 16)}`;
+/** Stable id from brand+sku — 货号可跨品牌重复，不能只按 sku 生成 id。 */
+function productIdForBrandSku(brand: string, sku: string) {
+  const key = `${brand}|${sku}`;
+  const safe = key.replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 72);
+  if (safe.length >= 4) return `cat-${safe}`;
+  return `cat-${createHash("sha1").update(key).digest("hex").slice(0, 16)}`;
+}
+
+function brandSkuKey(brand: string, sku: string) {
+  return `${brand}\0${sku}`;
 }
 
 export async function upsertCatalogRows(
@@ -251,12 +257,19 @@ export async function upsertCatalogRows(
     truncated = true;
   }
 
+  // 同表内按 brand+sku 去重；跨品牌同货号保留。对齐比价靠规范化 CAS，不靠货号。
   const seen = new Set<string>();
   const unique: CatalogRowInput[] = [];
   for (const r of data) {
-    if (seen.has(r.sku)) continue;
-    seen.add(r.sku);
-    unique.push(r);
+    const key = brandSkuKey(r.brand, r.sku);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push({
+      ...r,
+      cas: normalizeCas(r.cas || ""),
+      compareGroup:
+        r.compareGroup || makeCompareGroup(r.cas || "", r.packSize || "", r.purity || "", r.name),
+    });
   }
 
   resetProductFtsCache();
@@ -269,18 +282,19 @@ export async function upsertCatalogRows(
     const batch = unique.slice(i, i + CATALOG_UPSERT_BATCH);
     await Promise.all(
       batch.map((r) => {
+        const cas = normalizeCas(r.cas || "");
         const payload = {
-          id: productIdForSku(r.sku),
+          id: productIdForBrandSku(r.brand, r.sku),
           sku: r.sku,
           name: r.name,
           nameEn: r.nameEn || "",
           brand: r.brand,
-          cas: r.cas || "",
+          cas,
           purity: r.purity || "",
           spec: r.spec || r.packSize || "-",
           packSize: r.packSize || "",
           category: r.category || "试剂",
-          compareGroup: r.compareGroup || makeCompareGroup(r.cas || "", r.packSize || "", r.purity || "", r.name),
+          compareGroup: r.compareGroup || makeCompareGroup(cas, r.packSize || "", r.purity || "", r.name),
           priceFen: r.priceFen ?? parseYuanToFen(r.priceYuan ?? 0),
           stock: r.stock ?? 0,
           leadDays: r.leadDays ?? 3,
@@ -289,12 +303,11 @@ export async function upsertCatalogRows(
           description: r.description || `${r.brand} ${r.name}`.trim(),
         };
         return prisma.product.upsert({
-          where: { sku: r.sku },
+          where: { brand_sku: { brand: r.brand, sku: r.sku } },
           create: payload,
           update: {
             name: payload.name,
             nameEn: payload.nameEn,
-            brand: payload.brand,
             cas: payload.cas,
             purity: payload.purity,
             spec: payload.spec,
@@ -350,10 +363,11 @@ export function catalogNoteMarkdown(result: CatalogImportResult) {
   return `# 商品目录导入记录
 
 - 来源：${result.source}
-- 已写入/更新 SKU：${result.upserted} 条
+- 已写入/更新：${result.upserted} 条（按 **品牌+货号** upsert；跨品牌对齐用 **CAS**）
 - 跳过空行：${result.skipped}
 - 品牌：${result.brands.join("、") || "—"}
 ${result.truncated ? `- 注意：超过 ${MAX_CATALOG_IMPORT_ROWS} 行已截断，百万级请走分片 xlsx/csv 导入目录索引，不要写入知识库。\n` : ""}
+- 规则：品牌表按 CAS 导入与比价；货号仅品牌内标识，可跨品牌重复。无 CAS 的耗材走 compareGroup，禁止编造 CAS。
 - 用途：仅作导入备忘。价格、库存、比价必须走商品目录检索，禁止把全量货盘贴进对话。
 `;
 }

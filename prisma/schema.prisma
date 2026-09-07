@@ -45,7 +45,8 @@ model Address {
 
 model Product {
   id          String  @id
-  sku         String  @unique
+  /// 货号仅品牌内标识，跨品牌可重复；跨品牌对齐用 cas
+  sku         String
   name        String
   nameEn      String  @default("")
   brand       String
@@ -65,9 +66,11 @@ model Product {
   coaUrl      String  @default("/docs/coa-demo.pdf")
   sdsUrl      String  @default("/docs/sds-demo.pdf")
 
+  @@unique([brand, sku])
   @@index([compareGroup])
   @@index([cas])
   @@index([brand])
+  @@index([sku])
 }
 
 model TestService {

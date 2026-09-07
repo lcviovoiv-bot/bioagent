@@ -18,7 +18,7 @@ npm run dev
 - 我的：`/me`（含试剂耗材购物车 `/me/cart`）
 - 履约（内部发货/出报告）：`/ops`（目录检索/导入 + 知识库政策文档 + 折扣）。报价卡展示原价与优惠价。
 
-试剂耗材支持多品牌比价：客服按含运含税到岸价给出最优组合卡片，可下单或加入购物车。**检测服务不参与比价、不进购物车。** 品牌对照见 `data/knowledge/brands.md`。
+试剂耗材支持多品牌比价：先按名称找到货，再用 CAS 拉齐各品牌到岸价。**检测服务不参与比价、不进购物车。** 品牌对照见 `data/knowledge/brands.md`。
 
 演示账号已写入种子数据（华东师范大学生命科学学院 / 林研）。
 
@@ -38,9 +38,9 @@ npm run dev
 
 当前演示（SQLite）：
 
-1. **源数据**：`Product.sku` 唯一；`compareGroup`（CAS + 包装 + 纯度）用于比价；`brand`、`priceFen`、`discountPercent`。
+1. **源数据**：货号仅品牌内唯一（`@@unique([brand, sku])`），跨品牌可重复；跨品牌对齐用 `cas`；无 CAS 时用 `compareGroup`；另有 `brand`、`priceFen`、`discountPercent`。
 2. **检索**：`src/lib/catalog-search.ts` 维护 FTS5（trigram，中文子串尽力而为），导入后重建。查询 `LIMIT 20–50`，失败则 LIKE。Agent 工具 `search_catalog(q, brand?, limit)` 只回顶部命中。
-3. **比价**：`compare_catalog` / `compareReagents` 先检索再按 `compareGroup` **只拉同组**（通常不到 20 个品牌），禁止百万行扫描。
+3. **比价**：名称检索命中某一品牌后读取 CAS，`compareByCas` / `compare_catalog?cas=` 用 `WHERE cas = ?` 拉齐各品牌（忽略空 CAS）。有 CAS 时优先于 `compareGroup`。无 CAS 耗材仍按 compareGroup。同一 CAS 多种包装按 packSize 对齐，其它包装作相关规格。禁止百万行扫描。
 4. **导入**：xlsx/csv/md 表头映射（货号、现价、Cas编号…）→ upsert。履约台 `POST /api/ops/catalog-import`，或上传带货号列的 Excel 到知识库接口（会写入目录 + 一条备忘，不再拆 13 篇 Markdown）。种子会导入已有的阿拉丁 Sheet1_001 拆表（约 5k）。演示上限 2 万行/次。
 5. **报价**：只用索引行的 `priceFen` + 折扣 + 运费规则，模型不得编价格。
 6. **到 100 万**：同一套 API 换成 Postgres（GIN / `pg_trgm`）或 Typesense/Meilisearch sidecar。不要一上来上 Elasticsearch，除非已有运维理由。

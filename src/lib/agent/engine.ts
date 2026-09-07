@@ -1,4 +1,5 @@
-import { compareReagents, looksLikeMultiReagent, parseCompareNeeds, wantsReagentCompare } from "@/lib/compare";
+import { extractCas, preferNameHits, uniqueNormalizedCas } from "@/lib/catalog-search";
+import { compareByCas, compareReagents, looksLikeMultiReagent, parseCompareNeeds, wantsReagentCompare } from "@/lib/compare";
 import { excerptKnowledge, searchKnowledge } from "@/lib/knowledge";
 import {
   DEMO_USER_ID,
@@ -61,20 +62,36 @@ function compareReply(cmp: Awaited<ReturnType<typeof compareReagents>>) {
   const extra = miss.length ? `未纳入比价：${miss.join("、")}（检测服务不参与试剂耗材比价）。` : "";
   if (!ok.length) {
     return {
-      reply: `比价只针对试剂耗材。${extra || "请发 CAS、货号或试剂名称，例如「乙腈 HPLC」。"}`,
+      reply: `比价只针对试剂耗材。先按名称找到货，再用 CAS 拉齐各品牌比价。${extra || "请发产品名称、CAS 或货号，例如「乙腈 HPLC」。"}`,
       cards: [] as ChatCard[],
       context: {},
+    };
+  }
+  const ambiguous = ok.filter((g) => g.ambiguous);
+  if (ambiguous.length > 1) {
+    const casList = [...new Set(ambiguous.map((g) => g.cas).filter(Boolean))].join("、");
+    return {
+      reply: `先按名称找到货，再用 CAS 拉齐各品牌比价。该名称对应多个 CAS（${casList}），请指定 CAS 后再比，或点某一组卡片。耗材无 CAS 时按规格组对照。${extra}`,
+      cards: [{ kind: "compare" as const, compare: cmp }],
+      context: {
+        lastProductId: ok[0]?.recommendedId ?? undefined,
+        lastKind: "product" as const,
+      },
     };
   }
   const rec = ok
     .map((g) => {
       const o = g.options.find((x) => x.recommended);
-      return o ? `${g.title}选 ${o.product.brand}` : "";
+      const cas = g.cas ? ` CAS ${g.cas}` : "";
+      return o ? `${g.title}${cas}选 ${o.product.brand}` : "";
     })
     .filter(Boolean)
     .join("，");
+  const casNote = ok[0]?.cas
+    ? `已用 CAS ${ok[0].cas} 拉齐各品牌`
+    : "该品无 CAS，已按规格组对照";
   return {
-    reply: `已按试剂耗材多品牌比到岸价（货价+运费+13%税）。最优组合：${rec}，合计 ${cmp.combo.total}（${cmp.combo.freightNote}）。相对全选高价品牌约省 ${cmp.combo.savings}。可点卡片下单或加入购物车。${extra}`,
+    reply: `先按名称找到货，再用 CAS 拉齐各品牌比价。${casNote}，按到岸价（货价+运费+13%税）。最优组合：${rec}，合计 ${cmp.combo.total}（${cmp.combo.freightNote}）。相对全选高价品牌约省 ${cmp.combo.savings}。可点卡片下单或加入购物车。${extra}`,
     cards: [{ kind: "compare" as const, compare: cmp }],
     context: {
       lastQuoteId: cmp.combo.quote?.id,
@@ -396,12 +413,22 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
     return { reply: `已登记的收货地址：\n${text}\n如需修改请说明新地址，或到「我的 - 地址管理」。`, cards: [], context: {} };
   }
 
-  const cas = q.match(CAS)?.[0];
+  const cas = extractCas(q) || q.match(CAS)?.[0] || "";
   const sku = q.match(SKU)?.[0];
   if (cas || sku) {
     const p = cas || sku ? await getProduct(cas || sku || "") : null;
     const t = sku ? await getTestService(sku) : null;
     if (p) {
+      if (cas && extractCas(p.cas)) {
+        const cmp = await compareByCas(p.cas, {
+          quantity: 1,
+          packHint: p.packSize,
+          specHint: p.spec,
+          query: q,
+          userId,
+        });
+        if (cmp.groups.some((g) => g.options.length)) return compareReply(cmp);
+      }
       const cmp = await compareReagents([{ query: p.sku, quantity: 1 }], userId);
       if (cmp.groups.some((g) => g.options.length > 1)) return compareReply(cmp);
       return {
@@ -421,8 +448,24 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
 
   const catalog = await searchCatalog(q);
   if (catalog.products.length) {
+    const casList = uniqueNormalizedCas(preferNameHits(catalog.products, q));
+    if (casList.length > 1 && !wantsReagentCompare(q)) {
+      const cards: ChatCard[] = [{ kind: "products", items: catalog.products.map(serializeProduct) }];
+      if (catalog.tests.length) cards.push({ kind: "tests", items: catalog.tests.map(serializeTest) });
+      return {
+        reply: `先按名称找到货，再用 CAS 拉齐各品牌比价。当前命中多个 CAS（${casList.slice(0, 6).join("、")}），请点某一条「比价」或回复具体 CAS。无 CAS 的耗材仍按规格组对照。`,
+        cards,
+        context: {
+          lastProductId: catalog.products[0]?.id,
+          lastKind: "product" as const,
+        },
+      };
+    }
     const cmp = await compareReagents(parseCompareNeeds(q), userId);
-    if (cmp.groups.some((g) => g.options.length > 1)) {
+    const uniqueCas = casList.length === 1;
+    const multiBrand = cmp.groups.some((g) => g.options.length > 1);
+    const hasOptions = cmp.groups.some((g) => g.options.length >= 1);
+    if (hasOptions && (uniqueCas || multiBrand || wantsReagentCompare(q))) {
       const cards: ChatCard[] = [{ kind: "compare", compare: cmp }];
       if (catalog.tests.length) cards.push({ kind: "tests", items: catalog.tests.map(serializeTest) });
       const r = compareReply(cmp);
@@ -449,7 +492,7 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
     const firstP = catalog.products[0];
     const firstT = catalog.tests[0];
     return {
-      reply: `${bits.join("，")}。点卡片加入报价，或直接说「报价」。`,
+      reply: `${bits.join("，")}。先按名称找到货，再用 CAS 拉齐各品牌比价。点卡片「比价」或直接说「报价」。`,
       cards,
       context: {
         lastProductId: firstP?.id,
@@ -473,7 +516,7 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
 
   return {
     reply:
-      "我是科析智能客服。主营业务为试剂耗材和分析测试，发送CAS、货号、试剂名称即可出现产品信息，发送测试项目即可出现委托要求。",
+      "我是科析智能客服。先按名称找到货，再用 CAS 拉齐各品牌比价。发送试剂名称、CAS、货号即可出现产品信息；发送测试项目即可出现委托要求。",
     cards: [],
     context: {},
   };

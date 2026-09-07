@@ -58,7 +58,18 @@ export async function GET(req: Request, ctx: { params: Promise<{ name: string }>
       case "list_cart":
         return NextResponse.json(await tools.listCart(userId));
       case "compare_catalog": {
-        const { compareAndQuote } = await import("@/lib/compare");
+        const { compareAndQuote, compareByCas } = await import("@/lib/compare");
+        const cas = q.get("cas") || "";
+        if (cas) {
+          return NextResponse.json(
+            await compareByCas(cas, {
+              quantity: Number(q.get("quantity") || 1),
+              packHint: q.get("packSize") || undefined,
+              query: q.get("q") || cas,
+              userId,
+            }),
+          );
+        }
         return NextResponse.json(await compareAndQuote(q.get("q") || "", userId));
       }
       default:
@@ -128,7 +139,18 @@ export async function POST(req: Request, ctx: { params: Promise<{ name: string }
       case "handoff_to_human":
         return NextResponse.json(await tools.handoffToHuman(userId, String(body.reason || "")));
       case "compare_catalog": {
-        const { compareReagents } = await import("@/lib/compare");
+        const { compareByCas, compareReagents } = await import("@/lib/compare");
+        const cas = String(body.cas || "");
+        if (cas) {
+          return NextResponse.json(
+            await compareByCas(cas, {
+              quantity: Number(body.quantity || 1),
+              packHint: body.packSize ? String(body.packSize) : undefined,
+              query: String(body.query || body.q || cas),
+              userId,
+            }),
+          );
+        }
         const needs = ((body.needs as { query?: string; quantity?: number }[]) || []).map((n) => ({
           query: String(n.query || ""),
           quantity: Number(n.quantity || 1),

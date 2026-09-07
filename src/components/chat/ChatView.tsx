@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: ChatCard[] };
 
-const QUICK = ["乙腈比价", "乙腈和甲醇最优价", "购物车", "水质重金属", "查订单"];
+const QUICK = ["乙腈 HPLC", "戊硫醇", "乙腈比价", "乙腈和甲醇最优价", "购物车", "水质重金属"];
 
 export function ChatView() {
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -72,7 +72,7 @@ export function ChatView() {
           <div className="rounded-[20px] bg-white/90 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
             <p className="text-[22px] font-bold tracking-[-0.03em] text-[#1c1c1e]">您好，欢迎光临</p>
             <p className="mt-2 text-[15px] leading-relaxed text-[#3a3a3c]">
-              主营业务为试剂耗材和分析测试，发送CAS、货号、试剂名称即可出现产品信息，发送测试项目即可出现委托要求。
+              主营试剂耗材与分析测试。先按名称找到货，再用 CAS 拉齐各品牌比价（品牌品名可能不同，CAS 唯一）。无 CAS 的耗材按规格组对照。发送测试项目即可出现委托要求。
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {QUICK.map((q) => (
@@ -194,11 +194,18 @@ function CardBlock({
               <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onAction(`加入购物车 ${p.sku}`)}>
                 加入购物车
               </Button>
-              {p.compareGroup && (
-                <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onAction(`${p.name} 比价`)}>
+              {p.cas || p.compareGroup ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="pressable rounded-full"
+                  onClick={() =>
+                    onAction(p.cas ? `CAS ${p.cas}${p.packSize ? ` ${p.packSize}` : ""} 比价` : `${p.name} 比价`)
+                  }
+                >
                   比价
                 </Button>
-              )}
+              ) : null}
               <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onAction(`要 ${p.sku} 的 COA`)}>
                 COA
               </Button>
@@ -336,10 +343,17 @@ function CardBlock({
     return (
       <div className="space-y-2">
         {c.groups.map((g) => (
-          <div key={g.query + g.groupKey} className="rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
+          <div key={g.query + g.groupKey + (g.cas || "")} className="rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
             <p className="text-[13px] font-medium text-[#8e8e93]">
               {g.title} × {g.quantity}
             </p>
+            {(g.cas || g.packSize) && (
+              <p className="text-[12px] text-[#8e8e93]">
+                {g.cas ? `CAS ${g.cas}` : "无 CAS · 规格组"}
+                {g.packSize ? ` · ${g.packSize}` : ""}
+                {g.ambiguous ? " · 名称对应多个 CAS" : ""}
+              </p>
+            )}
             {!g.options.length && <p className="mt-2 text-[13px] text-[#8e8e93]">目录中没有可对比的试剂耗材。</p>}
             <div className="mt-2 space-y-2">
               {g.options.map((o) => (
@@ -350,7 +364,11 @@ function CardBlock({
                         {o.product.brand}
                         {o.recommended && <span className="ml-1 text-[11px] font-medium text-[#34c759]">推荐</span>}
                       </p>
-                      <p className="text-[12px] text-[#8e8e93]">{o.product.sku}</p>
+                      <p className="text-[12px] text-[#8e8e93]">
+                        {o.product.sku}
+                        {o.product.cas ? ` · CAS ${o.product.cas}` : ""}
+                        {o.product.packSize ? ` · ${o.product.packSize}` : ""}
+                      </p>
                     </div>
                     <div className="text-right">
                       {o.discountPercent > 0 ? (
@@ -395,6 +413,23 @@ function CardBlock({
                 </div>
               ))}
             </div>
+            {!!g.related?.length && (
+              <div className="mt-3 rounded-[14px] border border-black/5 px-3 py-2">
+                <p className="text-[12px] text-[#8e8e93]">同 CAS 其他包装（未纳入本次比价）</p>
+                <div className="mt-1 space-y-1">
+                  {g.related.map((r) => (
+                    <button
+                      key={`${r.cas}-${r.packSize}-${r.spec}`}
+                      type="button"
+                      className="pressable block w-full rounded-[10px] px-1 py-1 text-left text-[12px] text-[#007aff]"
+                      onClick={() => onAction(`CAS ${r.cas} ${r.packSize} 比价`)}
+                    >
+                      {r.packSize || r.spec} · {r.brandCount} 品牌 · 低至 {r.cheapest}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         ))}
         {c.combo.lines.length > 0 && (

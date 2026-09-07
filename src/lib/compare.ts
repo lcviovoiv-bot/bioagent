@@ -1,7 +1,15 @@
 import { salePriceFen } from "@/lib/discount";
 import { freightDetail, freightFor, quoteTotals } from "@/lib/freight";
 import { yuanLabel } from "@/lib/format";
-import { fetchCompareGroup } from "@/lib/catalog-search";
+import {
+  extractCas,
+  fetchCompareGroup,
+  fetchProductsByCas,
+  normalizeCas,
+  packCompareKey,
+  preferNameHits,
+  uniqueNormalizedCas,
+} from "@/lib/catalog-search";
 import { createOrUpdateQuote, searchCatalog, serializeProduct, serializeQuote } from "@/lib/tools";
 
 type CatalogProduct = Awaited<ReturnType<typeof searchCatalog>>["products"][number];
@@ -31,102 +39,193 @@ export function parseCompareNeeds(q: string): CompareNeed[] {
   return out.length ? out : [{ query: q.replace(STOP, " ").trim() || q, quantity: 1 }];
 }
 
-function groupKey(p: { compareGroup: string; cas: string; name: string }) {
-  return p.compareGroup || p.cas || p.name;
-}
+export type CompareOption = {
+  product: ReturnType<typeof serializeProduct>;
+  quantity: number;
+  unitPrice: string;
+  originalUnitPrice: string;
+  amount: string;
+  originalAmount: string;
+  discountPercent: number;
+  aloneFreight: string;
+  aloneTotal: string;
+  aloneTotalFen: number;
+  recommended: boolean;
+};
 
-async function expandGroup(seedProducts: CatalogProduct[]) {
-  const seed = seedProducts[0];
-  if (!seed) return seedProducts;
-  return fetchCompareGroup(seed);
-}
+export type RelatedPack = {
+  packSize: string;
+  spec: string;
+  cas: string;
+  brandCount: number;
+  skuCount: number;
+  cheapest: string;
+};
+
+export type CompareGroupResult = {
+  query: string;
+  quantity: number;
+  title: string;
+  groupKey: string;
+  cas: string;
+  packSize: string;
+  ambiguous: boolean;
+  recommendedId: string | null;
+  options: CompareOption[];
+  related: RelatedPack[];
+};
+
+export type CompareResult = Awaited<ReturnType<typeof wrapGroups>>;
 
 function landedAlone(p: { priceFen: number; quantity: number; coldChain: boolean; hazardous: boolean }) {
   const subtotalFen = p.priceFen * p.quantity;
-  const freightFen = freightFor([
-    { kind: "product", coldChain: p.coldChain, hazardous: p.hazardous },
-  ]);
+  const freightFen = freightFor([{ kind: "product", coldChain: p.coldChain, hazardous: p.hazardous }]);
   return quoteTotals(subtotalFen, freightFen);
 }
 
-export async function compareReagents(
-  needs: CompareNeed[],
-  userId?: string,
-) {
-  const groups: {
-    query: string;
-    quantity: number;
-    title: string;
-    groupKey: string;
-    recommendedId: string | null;
-    options: {
-      product: ReturnType<typeof serializeProduct>;
-      quantity: number;
-      unitPrice: string;
-      originalUnitPrice: string;
-      amount: string;
-      originalAmount: string;
-      discountPercent: number;
-      aloneFreight: string;
-      aloneTotal: string;
-      aloneTotalFen: number;
-      recommended: boolean;
-    }[];
-  }[] = [];
+function saleFenOf(p: { priceFen: number; discountPercent: number }) {
+  return salePriceFen(p.priceFen, p.discountPercent);
+}
 
-  for (const need of needs) {
-    const found = await searchCatalog(need.query, { limit: 8 });
-    const products = found.products;
-    if (!products.length) {
-      groups.push({
-        query: need.query,
-        quantity: need.quantity,
-        title: need.query,
-        groupKey: "",
-        recommendedId: null,
-        options: [],
-      });
-      continue;
+function mapOption(p: CatalogProduct, quantity: number, recId: string | null): CompareOption {
+  const saleFen = saleFenOf(p);
+  const totals = landedAlone({
+    priceFen: saleFen,
+    quantity,
+    coldChain: p.coldChain,
+    hazardous: p.hazardous,
+  });
+  const product = serializeProduct(p);
+  return {
+    product,
+    quantity,
+    unitPrice: yuanLabel(saleFen),
+    originalUnitPrice: yuanLabel(p.priceFen),
+    amount: yuanLabel(saleFen * quantity),
+    originalAmount: yuanLabel(p.priceFen * quantity),
+    discountPercent: product.discountPercent,
+    aloneFreight: yuanLabel(totals.freightFen),
+    aloneTotal: yuanLabel(totals.totalFen),
+    aloneTotalFen: totals.totalFen,
+    recommended: recId === p.id,
+  };
+}
+
+function relatedFromOthers(others: CatalogProduct[], cas: string): RelatedPack[] {
+  const byPack = new Map<string, CatalogProduct[]>();
+  for (const p of others) {
+    const k = packCompareKey(p);
+    const arr = byPack.get(k) || [];
+    arr.push(p);
+    byPack.set(k, arr);
+  }
+  return [...byPack.entries()]
+    .map(([, list]) => {
+      const cheapest = [...list].sort((a, b) => saleFenOf(a) - saleFenOf(b))[0];
+      return {
+        packSize: cheapest.packSize || cheapest.spec,
+        spec: cheapest.spec,
+        cas,
+        brandCount: new Set(list.map((x) => x.brand)).size,
+        skuCount: list.length,
+        cheapest: yuanLabel(saleFenOf(cheapest)),
+      };
+    })
+    .slice(0, 8);
+}
+
+function packHintFromQuery(query: string): string {
+  const m = query.match(/(\d+(?:\.\d+)?\s*(?:ml|mL|ML|L|l|g|kg|mg|毫升|升|克))/);
+  return m?.[1] || "";
+}
+
+function pickPrimaryPool(
+  all: CatalogProduct[],
+  hint?: { packSize?: string; spec?: string; query?: string },
+) {
+  if (!all.length) return { primary: [] as CatalogProduct[], related: [] as CatalogProduct[] };
+  const buckets = new Map<string, CatalogProduct[]>();
+  for (const p of all) {
+    const k = packCompareKey(p);
+    const arr = buckets.get(k) || [];
+    arr.push(p);
+    buckets.set(k, arr);
+  }
+  const cas = normalizeCas(all[0].cas);
+  const hintPack = hint?.packSize || hint?.spec || packHintFromQuery(hint?.query || "");
+  let primaryKey = "";
+  if (cas && hintPack) {
+    const dummy = packCompareKey({
+      cas,
+      packSize: hint?.packSize || hintPack,
+      spec: hint?.spec || hintPack,
+      compareGroup: "",
+      name: "",
+    });
+    if (buckets.has(dummy)) primaryKey = dummy;
+    else {
+      const n = hintPack.replace(/\s+/g, "").toLowerCase();
+      primaryKey =
+        [...buckets.keys()].find((k) => k.includes(n) || k.endsWith(`|${n.replace(/毫升/g, "ml")}`)) || "";
     }
-    const expanded = await expandGroup(products);
-    const primaryKey = groupKey(products[0]);
-    const same = expanded.filter((p) => groupKey(p) === primaryKey);
-    const pool = same.length > 1 ? same : expanded.filter((p) => groupKey(p) === primaryKey);
-    const sorted = [...pool].sort((a, b) => salePriceFen(a.priceFen, a.discountPercent) - salePriceFen(b.priceFen, b.discountPercent));
-    const rec = sorted.find((p) => p.stock > 0) ?? sorted[0];
-    groups.push({
+  }
+  if (!primaryKey) {
+    const ranked = [...buckets.entries()].sort((a, b) => {
+      const brandsA = new Set(a[1].map((p) => p.brand)).size;
+      const brandsB = new Set(b[1].map((p) => p.brand)).size;
+      if (brandsB !== brandsA) return brandsB - brandsA;
+      return b[1].length - a[1].length;
+    });
+    primaryKey = ranked[0]?.[0] || "";
+  }
+  const primary = buckets.get(primaryKey) || all;
+  const related = all.filter((p) => packCompareKey(p) !== primaryKey);
+  return { primary, related };
+}
+
+function assembleOneGroup(
+  need: CompareNeed,
+  pool: CatalogProduct[],
+  hint?: { packSize?: string; spec?: string; query?: string; ambiguous?: boolean },
+): CompareGroupResult {
+  if (!pool.length) {
+    return {
       query: need.query,
       quantity: need.quantity,
-      title: rec?.name || need.query,
-      groupKey: primaryKey,
-      recommendedId: rec?.id ?? null,
-      options: sorted.map((p) => {
-        const saleFen = salePriceFen(p.priceFen, p.discountPercent);
-        const totals = landedAlone({
-          priceFen: saleFen,
-          quantity: need.quantity,
-          coldChain: p.coldChain,
-          hazardous: p.hazardous,
-        });
-        const product = serializeProduct(p);
-        return {
-          product,
-          quantity: need.quantity,
-          unitPrice: yuanLabel(saleFen),
-          originalUnitPrice: yuanLabel(p.priceFen),
-          amount: yuanLabel(saleFen * need.quantity),
-          originalAmount: yuanLabel(p.priceFen * need.quantity),
-          discountPercent: product.discountPercent,
-          aloneFreight: yuanLabel(totals.freightFen),
-          aloneTotal: yuanLabel(totals.totalFen),
-          aloneTotalFen: totals.totalFen,
-          recommended: rec?.id === p.id,
-        };
-      }),
-    });
+      title: need.query,
+      groupKey: "",
+      cas: "",
+      packSize: "",
+      ambiguous: Boolean(hint?.ambiguous),
+      recommendedId: null,
+      options: [],
+      related: [],
+    };
   }
+  const cas = uniqueNormalizedCas(pool)[0] || "";
+  const { primary, related } = cas
+    ? pickPrimaryPool(pool, { packSize: hint?.packSize, spec: hint?.spec, query: hint?.query || need.query })
+    : { primary: pool, related: [] as CatalogProduct[] };
+  const sorted = [...primary].sort((a, b) => saleFenOf(a) - saleFenOf(b));
+  const rec = sorted.find((p) => p.stock > 0) ?? sorted[0];
+  const recId = rec?.id ?? null;
+  return {
+    query: need.query,
+    quantity: need.quantity,
+    title: rec?.name || need.query,
+    groupKey: rec ? packCompareKey(rec) : cas,
+    cas,
+    packSize: rec?.packSize || rec?.spec || "",
+    ambiguous: Boolean(hint?.ambiguous),
+    recommendedId: recId,
+    options: sorted.map((p) => mapOption(p, need.quantity, recId)),
+    related: cas ? relatedFromOthers(related, cas) : [],
+  };
+}
 
-  const bestLines = groups
+async function wrapGroups(groups: CompareGroupResult[], userId?: string) {
+  const comboSource = groups.filter((g) => !g.ambiguous && g.options.length);
+  const bestLines = comboSource
     .map((g) => {
       const opt = g.options.find((o) => o.recommended) ?? g.options[0];
       return opt
@@ -145,7 +244,7 @@ export async function compareReagents(
     })
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
-  const priceyLines = groups
+  const priceyLines = comboSource
     .map((g) => {
       const opt = [...g.options].sort((a, b) => b.product.priceFen - a.product.priceFen)[0];
       return opt
@@ -206,7 +305,110 @@ export async function compareReagents(
   };
 }
 
+export async function compareByCas(
+  cas: string,
+  opts?: { quantity?: number; packHint?: string; specHint?: string; query?: string; userId?: string },
+) {
+  const key = normalizeCas(cas);
+  const quantity = Math.max(1, opts?.quantity || 1);
+  const need: CompareNeed = { query: opts?.query || key || cas, quantity };
+  if (!key) {
+    return wrapGroups(
+      [
+        {
+          query: need.query,
+          quantity,
+          title: need.query,
+          groupKey: "",
+          cas: "",
+          packSize: "",
+          ambiguous: false,
+          recommendedId: null,
+          options: [],
+          related: [],
+        },
+      ],
+      opts?.userId,
+    );
+  }
+  const products = await fetchProductsByCas(key);
+  const group = assembleOneGroup(need, products, {
+    packSize: opts?.packHint,
+    spec: opts?.specHint,
+    query: need.query,
+  });
+  return wrapGroups([group], opts?.userId);
+}
+
+async function groupFromNameSearch(need: CompareNeed): Promise<CompareGroupResult[]> {
+  const casInQuery = extractCas(need.query);
+  if (casInQuery) {
+    const all = await fetchProductsByCas(casInQuery);
+    return [
+      assembleOneGroup(need, all, {
+        query: need.query,
+        packSize: packHintFromQuery(need.query),
+      }),
+    ];
+  }
+
+  const found = await searchCatalog(need.query, { limit: 8 });
+  const products = preferNameHits(found.products, need.query);
+  if (!products.length) {
+    return [assembleOneGroup(need, [])];
+  }
+
+  const cases = uniqueNormalizedCas(products);
+  if (cases.length === 1) {
+    const all = await fetchProductsByCas(cases[0]);
+    const seed = products.find((p) => normalizeCas(p.cas) === cases[0]) || products[0];
+    return [
+      assembleOneGroup(need, all, {
+        packSize: seed.packSize,
+        spec: seed.spec,
+        query: need.query,
+      }),
+    ];
+  }
+  if (cases.length === 0) {
+    const expanded = await fetchCompareGroup(products[0]);
+    return [assembleOneGroup(need, expanded, { query: need.query })];
+  }
+
+  const groups: CompareGroupResult[] = [];
+  for (const cas of cases.slice(0, 4)) {
+    const all = await fetchProductsByCas(cas);
+    const seed = products.find((p) => normalizeCas(p.cas) === cas);
+    const g = assembleOneGroup(need, all, {
+      packSize: seed?.packSize,
+      spec: seed?.spec,
+      query: need.query,
+      ambiguous: true,
+    });
+    g.title = `${seed?.name || need.query} · CAS ${cas}`;
+    groups.push(g);
+  }
+  return groups;
+}
+
+export async function compareReagents(needs: CompareNeed[], userId?: string) {
+  const groups: CompareGroupResult[] = [];
+  for (const need of needs) {
+    groups.push(...(await groupFromNameSearch(need)));
+  }
+  return wrapGroups(groups, userId);
+}
+
 export async function compareAndQuote(query: string, userId?: string) {
+  const cas = extractCas(query);
+  if (cas && !/[、，]|和|与|以及|还有|\+/.test(query.replace(cas, ""))) {
+    return compareByCas(cas, {
+      quantity: parseCompareNeeds(query)[0]?.quantity || 1,
+      query,
+      packHint: packHintFromQuery(query),
+      userId,
+    });
+  }
   return compareReagents(parseCompareNeeds(query), userId);
 }
 

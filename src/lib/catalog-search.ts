@@ -3,6 +3,73 @@ import { prisma } from "@/lib/db";
 export const CATALOG_SEARCH_LIMIT_MAX = 50;
 export const CATALOG_SEARCH_LIMIT_DEFAULT = 20;
 export const COMPARE_GROUP_LIMIT = 24;
+export const COMPARE_CAS_FETCH_LIMIT = 80;
+
+const CAS_SHAPE = /^(\d{2,7})-(\d{2})-(\d)$/;
+
+/** Normalize CAS; empty / placeholder values stay empty — never invent a CAS. */
+export function normalizeCas(raw: string): string {
+  const s = String(raw || "")
+    .trim()
+    .replace(/\s+/g, "")
+    .replace(/[–—−]/g, "-");
+  if (!s || s === "-" || s === "/" || s === "—" || s === "无" || /^n\/?a$/i.test(s)) return "";
+  const m = s.match(CAS_SHAPE);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
+}
+
+export function extractCas(text: string): string | null {
+  const m = String(text || "").match(/\b\d{2,7}-\d{2}-\d\b/);
+  return m ? normalizeCas(m[0]) || null : null;
+}
+
+export function normalizePack(raw: string): string {
+  return String(raw || "")
+    .replace(/\s+/g, "")
+    .toLowerCase()
+    .replace(/毫升/g, "ml")
+    .replace(/升/g, "l")
+    .replace(/千克/g, "kg")
+    .replace(/毫克/g, "mg")
+    .replace(/克/g, "g")
+    .replace(/[/／]?(瓶|支|盒|袋|桶)$/g, "");
+}
+
+export function preferNameHits<T extends { name: string; nameEn?: string }>(products: T[], query: string): T[] {
+  const q = query.replace(/\s+/g, "").toLowerCase();
+  if (q.length < 2) return products;
+  const tight = products.filter((p) => {
+    const n = `${p.name}${p.nameEn || ""}`.replace(/\s+/g, "").toLowerCase();
+    return n.includes(q);
+  });
+  return tight.length ? tight : products;
+}
+
+export function uniqueNormalizedCas<T extends { cas?: string }>(rows: T[]): string[] {
+  const set = new Set<string>();
+  for (const r of rows) {
+    const c = normalizeCas(r.cas || "");
+    if (c) set.add(c);
+  }
+  return [...set];
+}
+
+/** Apples-to-apples key: CAS + pack when CAS exists; else compareGroup (耗材). */
+export function packCompareKey(p: {
+  cas: string;
+  packSize: string;
+  spec: string;
+  compareGroup: string;
+  name: string;
+}) {
+  const cas = normalizeCas(p.cas);
+  if (cas) {
+    const pack = normalizePack(p.packSize) || normalizePack(p.spec);
+    return pack ? `${cas}|${pack}` : cas;
+  }
+  if (p.compareGroup) return `g:${p.compareGroup}`;
+  return `n:${p.name}`;
+}
 
 type ProductRow = Awaited<ReturnType<typeof prisma.product.findMany>>[number];
 
@@ -115,11 +182,18 @@ export async function searchProductsIndexed(q: string, opts: SearchCatalogOpts =
     });
   }
 
+  const casExact = normalizeCas(query);
   const exact = await prisma.product.findMany({
     where: {
       AND: [
         brand ? { brand } : {},
-        { OR: [{ sku: query }, { cas: query }, { id: query }] },
+        {
+          OR: [
+            { sku: query },
+            { id: query },
+            ...(casExact ? [{ cas: casExact }] : []),
+          ],
+        },
       ],
     },
     take,
@@ -217,17 +291,32 @@ async function likeSearch(query: string, brand: string | undefined, take: number
   return products;
 }
 
-export async function fetchCompareGroup(seed: ProductRow, limit = COMPARE_GROUP_LIMIT) {
-  const key = seed.compareGroup || seed.cas;
-  if (!key) return [seed];
-  const extra = await prisma.product.findMany({
-    where: seed.compareGroup
-      ? { compareGroup: seed.compareGroup }
-      : { cas: seed.cas, packSize: seed.packSize },
-    take: Math.min(limit, COMPARE_GROUP_LIMIT),
+export async function fetchProductsByCas(cas: string, limit = COMPARE_CAS_FETCH_LIMIT): Promise<ProductRow[]> {
+  const key = normalizeCas(cas);
+  if (!key) return [];
+  const take = Math.min(Math.max(1, limit), COMPARE_CAS_FETCH_LIMIT);
+  return prisma.product.findMany({
+    where: { cas: key },
+    take,
     orderBy: { priceFen: "asc" },
   });
-  const map = new Map<string, ProductRow>();
-  for (const p of [seed, ...extra]) map.set(p.id, p);
-  return [...map.values()].slice(0, COMPARE_GROUP_LIMIT);
+}
+
+export async function fetchCompareGroup(seed: ProductRow, limit = COMPARE_GROUP_LIMIT) {
+  const cas = normalizeCas(seed.cas);
+  if (cas) {
+    const byCas = await fetchProductsByCas(cas, COMPARE_CAS_FETCH_LIMIT);
+    if (byCas.length) return byCas;
+  }
+  if (seed.compareGroup) {
+    const extra = await prisma.product.findMany({
+      where: { compareGroup: seed.compareGroup },
+      take: Math.min(limit, COMPARE_GROUP_LIMIT),
+      orderBy: { priceFen: "asc" },
+    });
+    const map = new Map<string, ProductRow>();
+    for (const p of [seed, ...extra]) map.set(p.id, p);
+    return [...map.values()].slice(0, COMPARE_GROUP_LIMIT);
+  }
+  return [seed];
 }

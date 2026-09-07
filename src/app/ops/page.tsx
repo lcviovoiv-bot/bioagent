@@ -232,14 +232,14 @@ export default function OpsPage() {
       <section>
         <h2 className="text-lg font-semibold">商品目录索引</h2>
         <p className="mt-1 text-sm text-neutral-500">
-          百万级货盘写入 Product + FTS，不进知识库。检索最多 20 条；比价只拉同一 compareGroup/CAS。xlsx 请走本区或履约上传（识别到货号列即导入目录）。
+          品牌表按 CAS 导入与对齐；货号仅品牌内标识（可跨品牌重复）。检索最多 20 条；比价：名称命中 → 取 CAS → 拉齐各品牌，再按包装分组。无 CAS 耗材走 compareGroup。xlsx 请走本区或履约上传。
         </p>
         <div className="mt-3 space-y-3 rounded-xl border bg-white p-4">
-          <p className="text-sm text-neutral-600">当前目录 {catalogTotal} 条 SKU</p>
+          <p className="text-sm text-neutral-600">当前目录 {catalogTotal} 条（brand+sku）</p>
           <div className="flex flex-wrap gap-2">
             <Input
               className="max-w-xs"
-              placeholder="货号 / CAS / 中文名，例如 戊硫醇 或 A100028"
+              placeholder="名称 / CAS / 货号，例如 乙腈 或 75-05-8"
               value={catalogQ}
               onChange={(e) => setCatalogQ(e.target.value)}
               onKeyDown={(e) => {
@@ -315,7 +315,7 @@ export default function OpsPage() {
           </div>
           <ul className="space-y-1 text-sm">
             {catalogHits.map((p) => (
-              <li key={p.sku} className="rounded-lg border px-3 py-2">
+              <li key={`${p.brand}-${p.sku}`} className="rounded-lg border px-3 py-2">
                 <span className="font-medium">{p.name}</span>
                 <span className="text-neutral-500">
                   {" "}
