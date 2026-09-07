@@ -44,6 +44,7 @@ type Ctx = {
   lastTestId?: string;
   lastQuoteId?: string;
   lastOrderId?: string;
+  lastKind?: "product" | "test";
 };
 
 const CAS = /\b\d{2,7}-\d{2}-\d\b/;
@@ -126,7 +127,7 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
     }
   }
 
-  if (/售后|退货|复测|异议/.test(q)) {
+  if ((/售后|退货|复测|异议/.test(q) && !/政策|规则|须知|说明/.test(q))) {
     const orderId = q.match(ORD)?.[0] ?? ctx.lastOrderId;
     if (!orderId) {
       const orders = await listOrders(userId);
@@ -202,12 +203,15 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
     const cas = q.match(CAS)?.[0];
     const sku = q.match(SKU)?.[0];
     let product = cas || sku ? await getProduct(cas || sku || "") : null;
-    if (!product && ctx.lastProductId) product = await getProduct(ctx.lastProductId);
+    if (!product && ctx.lastProductId && ctx.lastKind !== "test") product = await getProduct(ctx.lastProductId);
     let test = sku ? await getTestService(sku) : null;
-    if (!test && /检测|测试|分析/.test(q) && ctx.lastTestId) test = await getTestService(ctx.lastTestId);
+    if (!test && ctx.lastTestId && (ctx.lastKind === "test" || /检测|测试|分析|委托/.test(q) || !product)) {
+      test = await getTestService(ctx.lastTestId);
+    }
+    if (ctx.lastKind === "test" && test) product = null;
     if (!product && !test) {
-      const found = await searchCatalog(q.replace(/报价|多少钱|询价/g, ""));
-      if (found.products[0]) product = found.products[0];
+      const found = await searchCatalog(q.replace(/报价|多少钱|询价/g, "").trim());
+      if (found.products[0] && ctx.lastKind !== "test") product = found.products[0];
       else if (found.tests[0]) test = found.tests[0];
     }
     if (product) {
@@ -219,7 +223,7 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
       return {
         reply: `已生成检测委托报价，有效期 7 天。确认后生成待付款委托单，付款后按取样须知寄样。回复「下单」确认。`,
         cards: [{ kind: "quote", quote: serializeQuote(quote) }],
-        context: { lastQuoteId: quote.id, lastTestId: test.id },
+        context: { lastQuoteId: quote.id, lastTestId: test.id, lastKind: "test" as const },
       };
     }
   }
@@ -276,14 +280,14 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
       return {
         reply: productBlurb(p),
         cards: [{ kind: "products", items: [serializeProduct(p)] }],
-        context: { lastProductId: p.id },
+        context: { lastProductId: p.id, lastKind: "product" as const },
       };
     }
     if (t) {
       return {
         reply: testBlurb(t),
         cards: [{ kind: "tests", items: [serializeTest(t)] }],
-        context: { lastTestId: t.id },
+        context: { lastTestId: t.id, lastKind: "test" as const },
       };
     }
   }
@@ -303,11 +307,12 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
     const firstP = catalog.products[0];
     const firstT = catalog.tests[0];
     return {
-      reply: `${bits.join("，")}。点卡片「加入报价」，或直接说「报价 2 瓶」。`,
+      reply: `${bits.join("，")}。点卡片加入报价，或直接说「报价」。`,
       cards,
       context: {
         lastProductId: firstP?.id,
         lastTestId: firstT?.id,
+        lastKind: (firstT && !firstP ? "test" : "product") as "product" | "test",
       },
     };
   }
@@ -343,7 +348,7 @@ function quoteReply(quote: Awaited<ReturnType<typeof createOrUpdateQuote>>, haza
   return {
     reply: `报价已生成，含税含运，有效期至 ${quote.validUntil.toISOString().slice(0, 10)}。回复「下单」生成待付款订单。${extra}`,
     cards: [{ kind: "quote" as const, quote: serializeQuote(quote) }],
-    context: { lastQuoteId: quote.id },
+    context: { lastQuoteId: quote.id, lastKind: "product" as const },
   };
 }
 
