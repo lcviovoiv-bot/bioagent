@@ -138,13 +138,15 @@ function slugFromTitle(title: string) {
 export function writeKnowledgeFile(file: string, body: string) {
   mkdirSync(dir(), { recursive: true });
   const base = file.replace(/^.*[/\\]/, "");
-  if (!base.endsWith(".md") || base !== file.replace(/^.*[/\\]/, "")) {
+  if (!base.endsWith(".md")) {
     throw new KnowledgeUploadError("知识库文件名无效");
   }
   writeFileSync(join(dir(), base), body.endsWith("\n") ? body : `${body}\n`, "utf8");
   invalidateKnowledgeCache();
   return { file: base, title: body.split("\n")[0]?.replace(/^#\s*/, "") || base };
 }
+
+export function saveKnowledge(title: string, body: string): KnowledgeSaveResult {
   mkdirSync(dir(), { recursive: true });
   const slug = slugFromTitle(title);
   let file = `${Date.now()}-${slug}.md`;
@@ -196,7 +198,10 @@ export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer 
 
   if (ext === ".xlsx" || ext === ".xls") {
     try {
-      const docs = excelBufferToKnowledgeDocs(input.buffer, rawName);
+      const docs = excelBufferToKnowledgeDocs(input.buffer, rawName, {
+        forceAladdin: /阿拉丁|aladdin|sheet1_\d+/i.test(rawName),
+        catalogTitle: /sheet1_\d+/i.test(rawName) ? `阿拉丁产品目录（${stemFromFilename(rawName)}）` : undefined,
+      });
       return docs.map((d) => {
         const saved = saveKnowledge(d.title, d.body);
         return d.warning ? { ...saved, warning: d.warning } : saved;
