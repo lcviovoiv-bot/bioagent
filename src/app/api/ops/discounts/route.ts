@@ -3,11 +3,24 @@ import { prisma } from "@/lib/db";
 import { clampDiscountPercent, MAX_DISCOUNT_PERCENT, salePriceFen } from "@/lib/discount";
 import { yuanLabel } from "@/lib/format";
 
-export async function GET() {
-  const products = await prisma.product.findMany({ orderBy: [{ brand: "asc" }, { name: "asc" }] });
-  const brands = [...new Set(products.map((p) => p.brand))];
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const brand = url.searchParams.get("brand")?.trim() || undefined;
+  const q = url.searchParams.get("q")?.trim() || undefined;
+  const take = Math.min(80, Math.max(1, Number(url.searchParams.get("limit") || 40)));
+  const total = await prisma.product.count({ where: brand ? { brand } : {} });
+  const products = q
+    ? (await (await import("@/lib/tools")).searchCatalog(q, { brand, limit: take })).products
+    : await prisma.product.findMany({
+        where: brand ? { brand } : undefined,
+        orderBy: [{ brand: "asc" }, { name: "asc" }],
+        take,
+      });
+  const brands = [...new Set((await prisma.product.findMany({ select: { brand: true }, distinct: ["brand"] })).map((p) => p.brand))];
   return NextResponse.json({
     brands,
+    total,
+    truncated: total > products.length,
     products: products.map((p) => {
       const discountPercent = clampDiscountPercent(p.discountPercent);
       const saleFen = salePriceFen(p.priceFen, discountPercent);
@@ -54,7 +67,7 @@ export async function PATCH(req: Request) {
       if (!result.count) {
         return NextResponse.json({ error: `没有找到品牌「${brand}」的商品` }, { status: 400 });
       }
-      return GET();
+      return GET(req);
     }
 
     const items = Array.isArray(data.items) ? data.items : [];
@@ -83,7 +96,7 @@ export async function PATCH(req: Request) {
         data: { discountPercent: clampDiscountPercent(n) },
       });
     }
-    return GET();
+    return GET(req);
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "保存失败" }, { status: 400 });
   }

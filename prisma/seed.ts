@@ -875,6 +875,12 @@ async function main() {
   });
   await prisma.testService.createMany({ data: tests });
 
+  const { importAladdinKnowledgeDumps } = await import("@/lib/catalog-import");
+  const { ensureProductFts } = await import("@/lib/catalog-search");
+  const catalog = await importAladdinKnowledgeDumps();
+  await ensureProductFts();
+  console.log(`Imported catalog dumps: ${catalog.upserted} SKUs`);
+
   const pendingQuote = await prisma.quote.create({
     data: {
       userId: DEMO_USER_ID,

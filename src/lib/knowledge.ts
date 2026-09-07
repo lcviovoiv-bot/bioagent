@@ -9,6 +9,11 @@ export type KnowledgeSaveResult = { file: string; title: string; warning?: strin
 export const MAX_KNOWLEDGE_FILE_BYTES = 10 * 1024 * 1024;
 export const ALLOWED_KNOWLEDGE_EXTS = [".md", ".txt", ".pdf", ".xlsx", ".xls"] as const;
 
+/** Full SKU tables belong in Product FTS, not RAG. */
+export function isCatalogDumpFile(file: string) {
+  return /aladdin-sheet1-001-p\d+/i.test(file) || /^catalog-dump-/i.test(file);
+}
+
 export class KnowledgeUploadError extends Error {
   constructor(message: string) {
     super(message);
@@ -28,7 +33,7 @@ export function listKnowledge(): KnowledgeDoc[] {
   if (cache) return cache;
   mkdirSync(dir(), { recursive: true });
   cache = readdirSync(dir())
-    .filter((f) => f.endsWith(".md"))
+    .filter((f) => f.endsWith(".md") && !isCatalogDumpFile(f))
     .sort((a, b) => statSync(join(dir(), b)).mtimeMs - statSync(join(dir(), a)).mtimeMs)
     .map((file) => {
       const body = readFileSync(join(dir(), file), "utf8");
@@ -198,6 +203,22 @@ export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer 
 
   if (ext === ".xlsx" || ext === ".xls") {
     try {
+      const { tryParseExcelCatalog, upsertCatalogRows, catalogNoteMarkdown } = await import("@/lib/catalog-import");
+      const catalogRows = tryParseExcelCatalog(input.buffer, rawName);
+      if (catalogRows && catalogRows.length) {
+        const imported = await upsertCatalogRows(catalogRows, rawName);
+        const note = catalogNoteMarkdown(imported);
+        const saved = saveKnowledge(
+          `已导入商品目录（${imported.brands.join("、") || stemFromFilename(rawName)}）`,
+          note,
+        );
+        return [
+          {
+            ...saved,
+            warning: `已写入商品目录 ${imported.upserted} 条（FTS 索引），知识库仅保留本条备忘，未把全表拆进 Markdown。`,
+          },
+        ];
+      }
       const docs = excelBufferToKnowledgeDocs(input.buffer, rawName, {
         forceAladdin: /阿拉丁|aladdin|sheet1_\d+/i.test(rawName),
         catalogTitle: /sheet1_\d+/i.test(rawName) ? `阿拉丁产品目录（${stemFromFilename(rawName)}）` : undefined,

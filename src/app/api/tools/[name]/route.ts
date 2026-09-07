@@ -19,13 +19,19 @@ export async function GET(req: Request, ctx: { params: Promise<{ name: string }>
   try {
     switch (name) {
       case "search_knowledge": {
-        const { searchKnowledge } = await import("@/lib/knowledge");
+        const { searchKnowledge, excerptKnowledge } = await import("@/lib/knowledge");
         return NextResponse.json(
-          searchKnowledge(q.get("q") || "").map((d) => ({ title: d.title, body: d.body })),
+          searchKnowledge(q.get("q") || "").map((d) => ({
+            title: d.title,
+            body: excerptKnowledge(d.body, q.get("q") || "", 1200),
+          })),
         );
       }
       case "search_catalog": {
-        const data = await tools.searchCatalog(q.get("q") || "");
+        const data = await tools.searchCatalog(q.get("q") || "", {
+          brand: q.get("brand") || undefined,
+          limit: Number(q.get("limit") || 20),
+        });
         return NextResponse.json({
           products: data.products.map(tools.serializeProduct),
           tests: data.tests.map(tools.serializeTest),

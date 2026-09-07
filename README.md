@@ -16,7 +16,7 @@ npm run dev
 
 - 客服：首页对话（示例：乙腈比价、乙腈和甲醇最优价、水质重金属、查订单）
 - 我的：`/me`（含试剂耗材购物车 `/me/cart`）
-- 履约（内部发货/出报告）：`/ops`（知识库可粘贴 Markdown 或上传 .md / .txt / .pdf / .xlsx / .xls）。履约台可按品牌/商品设折扣，报价卡展示原价与优惠价。
+- 履约（内部发货/出报告）：`/ops`（目录检索/导入 + 知识库政策文档 + 折扣）。报价卡展示原价与优惠价。
 
 试剂耗材支持多品牌比价：客服按含运含税到岸价给出最优组合卡片，可下单或加入购物车。**检测服务不参与比价、不进购物车。** 品牌对照见 `data/knowledge/brands.md`。
 
@@ -32,10 +32,25 @@ npm run dev
 
 工具鉴权 Header：`Authorization: Bearer` + `TOOL_API_TOKEN`
 
+## 百万级货盘架构（知识库 vs 目录索引）
+
+不要把 100 万 SKU 放进 `data/knowledge/*.md` 或 LLM 上下文。知识库只放政策、取样、开票、短品牌说明。价格 / 库存 / CAS / 货号活在 **Product 目录索引**。
+
+当前演示（SQLite）：
+
+1. **源数据**：`Product.sku` 唯一；`compareGroup`（CAS + 包装 + 纯度）用于比价；`brand`、`priceFen`、`discountPercent`。
+2. **检索**：`src/lib/catalog-search.ts` 维护 FTS5（trigram，中文子串尽力而为），导入后重建。查询 `LIMIT 20–50`，失败则 LIKE。Agent 工具 `search_catalog(q, brand?, limit)` 只回顶部命中。
+3. **比价**：`compare_catalog` / `compareReagents` 先检索再按 `compareGroup` **只拉同组**（通常不到 20 个品牌），禁止百万行扫描。
+4. **导入**：xlsx/csv/md 表头映射（货号、现价、Cas编号…）→ upsert。履约台 `POST /api/ops/catalog-import`，或上传带货号列的 Excel 到知识库接口（会写入目录 + 一条备忘，不再拆 13 篇 Markdown）。种子会导入已有的阿拉丁 Sheet1_001 拆表（约 5k）。演示上限 2 万行/次。
+5. **报价**：只用索引行的 `priceFen` + 折扣 + 运费规则，模型不得编价格。
+6. **到 100 万**：同一套 API 换成 Postgres（GIN / `pg_trgm`）或 Typesense/Meilisearch sidecar。不要一上来上 Elasticsearch，除非已有运维理由。
+
+履约台打开 http://127.0.0.1:43127/ops 可检索目录、导入分片表。
+
 ## 替换你的资料
 
-- **知识库**：在履约台 `/ops` 可粘贴 Markdown 或上传文件（`.md` / `.txt` / `.pdf` / `.xlsx` / `.xls`，单文件 ≤ 10MB）。上传会抽成 Markdown 写入 `data/knowledge/`（文件名形如 `时间戳-标题.md`）。Excel 只读第一个工作表，行数较多时会拆成多篇。也可把 Markdown 直接放到该目录。客服会检索这些内容回答政策、取样、开票等问题。
-- **商品目录**：编辑 `prisma/seed.ts` 后执行 `npm run db:reset`。
+- **知识库**：履约台粘贴或上传政策类 `.md` / `.txt` / `.pdf`。带货号/现价的产品表走 **商品目录索引**，不要当 RAG 语料。
+- **商品目录**：`POST /api/ops/catalog-import` 上传分片 xlsx（如 Sheet1_split_5000），或编辑 `prisma/seed.ts` 后 `npm run db:reset`。
 - **人设 / Dify 工具 / FastGPT HTTP 节点**：见 `integrations/`。
 
 对话默认走 DeepSeek（`.env` 中 `AGENT_PROVIDER=deepseek`）。无 Key 或调用失败时回退本地规则引擎。

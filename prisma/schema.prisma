@@ -47,6 +47,7 @@ model Product {
   id          String  @id
   sku         String  @unique
   name        String
+  nameEn      String  @default("")
   brand       String
   cas         String  @default("")
   purity      String  @default("")
@@ -63,6 +64,10 @@ model Product {
   description String
   coaUrl      String  @default("/docs/coa-demo.pdf")
   sdsUrl      String  @default("/docs/sds-demo.pdf")
+
+  @@index([compareGroup])
+  @@index([cas])
+  @@index([brand])
 }
 
 model TestService {

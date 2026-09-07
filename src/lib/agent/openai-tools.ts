@@ -33,10 +33,14 @@ export const OPENAI_TOOLS = [
     type: "function" as const,
     function: {
       name: "search_catalog",
-      description: "按关键词、CAS、货号搜索试剂耗材与检测项目",
+      description: "检索商品目录索引（FTS）。只返回前 20–50 条，禁止把全量货盘塞进对话。价格以目录为准。",
       parameters: {
         type: "object",
-        properties: { q: { type: "string" } },
+        properties: {
+          q: { type: "string", description: "名称 / 货号 / CAS / 规格" },
+          brand: { type: "string", description: "可选品牌过滤" },
+          limit: { type: "integer", description: "1–50，默认 20" },
+        },
         required: ["q"],
       },
     },
@@ -69,7 +73,7 @@ export const OPENAI_TOOLS = [
     type: "function" as const,
     function: {
       name: "compare_catalog",
-      description: "仅试剂耗材多品牌比价。可同时比多个品，返回含运含税最优组合。检测项目不要调用此工具。",
+      description: "仅试剂耗材多品牌比价：按 CAS/compareGroup 只拉同组（通常 <20 品牌），禁止全表扫描。检测项目不要调用。",
       parameters: {
         type: "object",
         properties: {
@@ -321,12 +325,14 @@ export async function executeAgentTool(
     case "search_knowledge": {
       const hits = searchKnowledge(String(args.q || ""), 5);
       return {
-        json: hits.map((h) => ({ title: h.title, body: excerptKnowledge(h.body, String(args.q || ""), 2000) })),
+        json: hits.map((h) => ({ title: h.title, body: excerptKnowledge(h.body, String(args.q || ""), 1200) })),
         cards: [],
       };
     }
     case "search_catalog": {
-      const data = await tools.searchCatalog(String(args.q || ""));
+      const limit = Math.min(50, Math.max(1, Number(args.limit || 20)));
+      const brand = args.brand ? String(args.brand) : undefined;
+      const data = await tools.searchCatalog(String(args.q || ""), { brand, limit });
       const cards: ChatCard[] = [];
       if (data.products.length) cards.push({ kind: "products", items: data.products.map(tools.serializeProduct) });
       if (data.tests.length) cards.push({ kind: "tests", items: data.tests.map(tools.serializeTest) });

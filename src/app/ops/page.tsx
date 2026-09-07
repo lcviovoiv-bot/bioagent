@@ -46,6 +46,13 @@ export default function OpsPage() {
   const [body, setBody] = useState("");
   const [pasting, setPasting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [catalogQ, setCatalogQ] = useState("");
+  const [catalogHits, setCatalogHits] = useState<
+    { sku: string; name: string; brand: string; cas: string; salePrice: string; stock: number }[]
+  >([]);
+  const [catalogTotal, setCatalogTotal] = useState(0);
+  const [catalogImporting, setCatalogImporting] = useState(false);
+  const catalogFileRef = useRef<HTMLInputElement | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -82,8 +89,22 @@ export default function OpsPage() {
       .catch(() => setDocsError("知识库列表加载失败，请刷新重试"))
       .finally(() => setDocsLoading(false));
   }
+  function loadCatalog(q = catalogQ) {
+    const qs = new URLSearchParams();
+    if (q.trim()) qs.set("q", q.trim());
+    qs.set("limit", "20");
+    fetch(`/api/ops/catalog?${qs}`)
+      .then((r) => r.json())
+      .then((data: { total?: number; products?: typeof catalogHits }) => {
+        setCatalogTotal(data.total ?? 0);
+        setCatalogHits(data.products ?? []);
+      })
+      .catch(() => {});
+  }
+
   useEffect(() => {
     load();
+    loadCatalog("");
   }, []);
 
   async function act(orderId: string, action: string) {
@@ -205,6 +226,105 @@ export default function OpsPage() {
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-semibold">商品目录索引</h2>
+        <p className="mt-1 text-sm text-neutral-500">
+          百万级货盘写入 Product + FTS，不进知识库。检索最多 20 条；比价只拉同一 compareGroup/CAS。xlsx 请走本区或履约上传（识别到货号列即导入目录）。
+        </p>
+        <div className="mt-3 space-y-3 rounded-xl border bg-white p-4">
+          <p className="text-sm text-neutral-600">当前目录 {catalogTotal} 条 SKU</p>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              className="max-w-xs"
+              placeholder="货号 / CAS / 中文名，例如 戊硫醇 或 A100028"
+              value={catalogQ}
+              onChange={(e) => setCatalogQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") loadCatalog(catalogQ);
+              }}
+            />
+            <Button variant="secondary" onClick={() => loadCatalog(catalogQ)}>
+              检索
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={catalogImporting}
+              onClick={async () => {
+                setCatalogImporting(true);
+                try {
+                  const res = await fetch("/api/ops/catalog-import", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ fromKnowledge: true }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) {
+                    toast.error(data.error || "导入失败");
+                    return;
+                  }
+                  toast.success(`已从阿拉丁 Markdown 导入 ${data.upserted} 条`);
+                  load();
+                  loadCatalog(catalogQ);
+                } catch {
+                  toast.error("导入失败");
+                } finally {
+                  setCatalogImporting(false);
+                }
+              }}
+            >
+              {catalogImporting ? "导入中…" : "导入知识库中的阿拉丁表"}
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input ref={catalogFileRef} type="file" accept=".xlsx,.xls,.csv,.md" />
+            <Button
+              className="pressable rounded-full bg-[#007aff]"
+              disabled={catalogImporting}
+              onClick={async () => {
+                const f = catalogFileRef.current?.files?.[0];
+                if (!f) {
+                  toast.error("请选择 xlsx/csv/md");
+                  return;
+                }
+                setCatalogImporting(true);
+                const form = new FormData();
+                form.append("file", f);
+                try {
+                  const res = await fetch("/api/ops/catalog-import", { method: "POST", body: form });
+                  const data = await res.json();
+                  if (!res.ok) {
+                    toast.error(data.error || "导入失败");
+                    return;
+                  }
+                  toast.success(`已写入目录 ${data.upserted} 条`);
+                  if (catalogFileRef.current) catalogFileRef.current.value = "";
+                  load();
+                  loadCatalog(catalogQ);
+                } catch {
+                  toast.error("导入失败");
+                } finally {
+                  setCatalogImporting(false);
+                }
+              }}
+            >
+              上传到目录索引
+            </Button>
+          </div>
+          <ul className="space-y-1 text-sm">
+            {catalogHits.map((p) => (
+              <li key={p.sku} className="rounded-lg border px-3 py-2">
+                <span className="font-medium">{p.name}</span>
+                <span className="text-neutral-500">
+                  {" "}
+                  · {p.brand} · {p.sku} · {p.cas || "无CAS"} · {p.salePrice} · 库存 {p.stock}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {!catalogHits.length && <p className="text-sm text-neutral-400">无命中。先导入目录或换关键词。</p>}
         </div>
       </section>
 
@@ -385,7 +505,7 @@ export default function OpsPage() {
       <section>
         <h2 className="text-lg font-semibold">知识库</h2>
         <p className="mt-1 text-sm text-neutral-500">
-          可粘贴 Markdown 或上传文件（.md / .txt / .pdf / .xlsx / .xls，单文件不超过 10MB）。Excel 会读取第一个工作表并转成 Markdown；超过约 500 行会拆成多篇。PDF 会尽力抽取文本再写入；扫描件可能失败，请改用文本。客服会按内容回答政策、取样等问题。阿拉丁等品牌产品表请直接上传 xlsx，不要只发本机路径。
+          知识库只放政策、取样、开票、短品牌说明。带货号/现价的产品表会自动写入商品目录索引，不会再拆成几千行 Markdown 塞进对话。政策类文件仍可粘贴或上传（.md / .txt / .pdf / 非货盘 xlsx）。
         </p>
 
         <div className="mt-3 space-y-2 rounded-xl border bg-white p-4">

@@ -1,8 +1,10 @@
-import { prisma } from "@/lib/db";
 import { salePriceFen } from "@/lib/discount";
 import { freightDetail, freightFor, quoteTotals } from "@/lib/freight";
 import { yuanLabel } from "@/lib/format";
+import { fetchCompareGroup } from "@/lib/catalog-search";
 import { createOrUpdateQuote, searchCatalog, serializeProduct, serializeQuote } from "@/lib/tools";
+
+type CatalogProduct = Awaited<ReturnType<typeof searchCatalog>>["products"][number];
 
 export type CompareNeed = { query: string; quantity: number };
 
@@ -33,20 +35,10 @@ function groupKey(p: { compareGroup: string; cas: string; name: string }) {
   return p.compareGroup || p.cas || p.name;
 }
 
-async function expandGroup(seedProducts: Awaited<ReturnType<typeof prisma.product.findMany>>) {
-  const keys = [...new Set(seedProducts.map(groupKey).filter(Boolean))];
-  if (!keys.length) return seedProducts;
-  const extra = await prisma.product.findMany({
-    where: {
-      OR: [
-        { compareGroup: { in: keys } },
-        { cas: { in: keys.filter((k) => /^\d/.test(k)) } },
-      ],
-    },
-  });
-  const map = new Map<string, (typeof extra)[number]>();
-  for (const p of [...seedProducts, ...extra]) map.set(p.id, p);
-  return [...map.values()];
+async function expandGroup(seedProducts: CatalogProduct[]) {
+  const seed = seedProducts[0];
+  if (!seed) return seedProducts;
+  return fetchCompareGroup(seed);
 }
 
 function landedAlone(p: { priceFen: number; quantity: number; coldChain: boolean; hazardous: boolean }) {
@@ -83,7 +75,7 @@ export async function compareReagents(
   }[] = [];
 
   for (const need of needs) {
-    const found = await searchCatalog(need.query);
+    const found = await searchCatalog(need.query, { limit: 8 });
     const products = found.products;
     if (!products.length) {
       groups.push({

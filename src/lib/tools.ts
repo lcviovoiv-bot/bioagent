@@ -9,40 +9,18 @@ export type CatalogHit =
   | { type: "product"; item: Awaited<ReturnType<typeof prisma.product.findMany>>[number] }
   | { type: "test"; item: Awaited<ReturnType<typeof prisma.testService.findMany>>[number] };
 
-export async function searchCatalog(q: string) {
+export async function searchCatalog(q: string, opts?: { brand?: string; limit?: number }) {
+  const { searchProductsIndexed } = await import("@/lib/catalog-search");
   const query = q.trim();
+  const take = opts?.limit;
   if (!query) {
     const [products, tests] = await Promise.all([
-      prisma.product.findMany({ take: 8 }),
+      searchProductsIndexed("", { brand: opts?.brand, limit: take ?? 8 }),
       prisma.testService.findMany({ take: 6 }),
     ]);
     return { products, tests };
   }
-  const fieldOr = (t: string) => [
-    { name: { contains: t } },
-    { sku: { contains: t } },
-    { cas: { contains: t } },
-    { brand: { contains: t } },
-    { category: { contains: t } },
-    { spec: { contains: t } },
-    { description: { contains: t } },
-  ];
-  let products = await prisma.product.findMany({
-    where: { OR: fieldOr(query) },
-    take: 24,
-  });
-  if (!products.length) {
-    const tokens = query
-      .split(/[\s,，/+]+/)
-      .map((t) => t.replace(/级$/, ""))
-      .filter((t) => t.length >= 2 && !/^\d+[lL毫升瓶支]?$/.test(t));
-    if (tokens.length) {
-      products = await prisma.product.findMany({
-        where: { AND: tokens.map((t) => ({ OR: fieldOr(t) })) },
-        take: 24,
-      });
-    }
-  }
+  const products = await searchProductsIndexed(query, { brand: opts?.brand, limit: take });
   const tests = await prisma.testService.findMany({
     where: {
       OR: [
@@ -546,6 +524,7 @@ export function serializeProduct(p: NonNullable<Awaited<ReturnType<typeof getPro
     coldChain: p.coldChain,
     hazardous: p.hazardous,
     description: p.description,
+    nameEn: p.nameEn || "",
   };
 }
 
