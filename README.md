@@ -54,5 +54,6 @@ npm run dev
 - **知识库**：履约台粘贴或上传政策类 `.md` / `.txt` / `.pdf`。带货号/现价的产品表走 **商品目录索引**，不要当 RAG 语料。
 - **商品目录**：`POST /api/ops/catalog-import` 上传分片 xlsx（如 Sheet1_split_5000），或编辑 `prisma/seed.ts` 后 `npm run db:reset`。
 - **人设 / Dify 工具 / FastGPT HTTP 节点**：见 `integrations/`。
+- **飞书运营后台（可选）**：通知 / Bitable 货盘同步 / 审批草图见 [`integrations/feishu/README.md`](integrations/feishu/README.md)；交易与 CAS 检索仍在本系统。
 
 对话默认走 DeepSeek（`.env` 中 `AGENT_PROVIDER=deepseek`）。无 Key 或调用失败时回退本地规则引擎。
