@@ -34,16 +34,18 @@ npm run dev
 
 ## 百万级货盘架构（知识库 vs 目录索引）
 
-不要把 100 万 SKU 放进 `data/knowledge/*.md` 或 LLM 上下文。知识库只放政策、取样、开票、短品牌说明。价格 / 库存 / CAS / 货号活在 **Product 目录索引**。
+不要把 100 万行放进 `data/knowledge/*.md` 或 LLM 上下文。知识库只放政策、取样、开票、短品牌说明。价格 / 库存 / CAS / 货号活在 **Product 目录索引**。
+
+**品牌表按 CAS 导入；货号仅品牌内标识，CAS 跨品牌唯一对齐。**
 
 当前演示（SQLite）：
 
-1. **源数据**：货号仅品牌内唯一（`@@unique([brand, sku])`），跨品牌可重复；跨品牌对齐用 `cas`；无 CAS 时用 `compareGroup`；另有 `brand`、`priceFen`、`discountPercent`。
-2. **检索**：`src/lib/catalog-search.ts` 维护 FTS5（trigram，中文子串尽力而为），导入后重建。查询 `LIMIT 20–50`，失败则 LIKE。Agent 工具 `search_catalog(q, brand?, limit)` 只回顶部命中。
-3. **比价**：名称检索命中某一品牌后读取 CAS，`compareByCas` / `compare_catalog?cas=` 用 `WHERE cas = ?` 拉齐各品牌（忽略空 CAS）。有 CAS 时优先于 `compareGroup`。无 CAS 耗材仍按 compareGroup。同一 CAS 多种包装按 packSize 对齐，其它包装作相关规格。禁止百万行扫描。
-4. **导入**：xlsx/csv/md 表头映射（货号、现价、Cas编号…）→ upsert。履约台 `POST /api/ops/catalog-import`，或上传带货号列的 Excel 到知识库接口（会写入目录 + 一条备忘，不再拆 13 篇 Markdown）。种子会导入已有的阿拉丁 Sheet1_001 拆表（约 5k）。演示上限 2 万行/次。
+1. **源数据**：货号仅品牌内唯一（`@@unique([brand, sku])`），跨品牌可重复；跨品牌对齐用 `cas`；无 CAS 时用 `compareGroup`（禁止编造 CAS）；另有 `brand`、`priceFen`、`discountPercent`。
+2. **检索**：`src/lib/catalog-search.ts` 维护 FTS5（trigram），导入后重建。`search_catalog` 按名称/货号/CAS 命中某品牌行，`LIMIT 20–50`。
+3. **比价**：名称命中 → 读 CAS → `compareByCas` / `WHERE cas = ?` 拉齐各品牌；同 CAS 再按包装分组。无 CAS 才走 `compareGroup`。禁止全表扫描。
+4. **导入**：xlsx/csv/md（品牌、货号、现价、Cas编号…）→ 按 **品牌+货号** upsert，写入规范化 CAS（包装变体靠 packSize 区分）。履约台 `POST /api/ops/catalog-import`；种子导入阿拉丁 Sheet1_001 + 演示乙腈多品牌（同 CAS `75-05-8`，货号可跨品牌重复）。演示上限 2 万行/次。
 5. **报价**：只用索引行的 `priceFen` + 折扣 + 运费规则，模型不得编价格。
-6. **到 100 万**：同一套 API 换成 Postgres（GIN / `pg_trgm`）或 Typesense/Meilisearch sidecar。不要一上来上 Elasticsearch，除非已有运维理由。
+6. **到 100 万**：同一套 API 换成 Postgres（GIN / `pg_trgm`）或 Typesense/Meilisearch sidecar。
 
 履约台打开 http://127.0.0.1:43127/ops 可检索目录、导入分片表。
 

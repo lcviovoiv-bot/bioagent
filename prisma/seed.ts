@@ -454,7 +454,8 @@ async function main() {
   const brandAlts = [
     {
       id: "p-acn-sinopharm",
-      sku: "RG-ACN-HPLC-4L-GY",
+      // 故意与科析同货号：货号仅品牌内唯一，跨品牌对齐靠 CAS
+      sku: "RG-ACN-HPLC-4L",
       name: "乙腈 HPLC 级",
       brand: "国药集团",
       cas: "75-05-8",
