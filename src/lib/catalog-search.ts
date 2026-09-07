@@ -56,32 +56,15 @@ export async function ensureProductFts(): Promise<boolean> {
             tokenize = 'trigram'
           );
         `);
-        await prisma.$executeRawUnsafe(`
-          CREATE TRIGGER IF NOT EXISTS product_ai AFTER INSERT ON Product BEGIN
-            INSERT INTO product_fts(rowid, id, name, name_en, sku, cas, brand, spec, pack_size)
-            VALUES (new.rowid, new.id, new.name, new.nameEn, new.sku, new.cas, new.brand, new.spec, new.packSize);
-          END;
-        `);
-        await prisma.$executeRawUnsafe(`
-          CREATE TRIGGER IF NOT EXISTS product_ad AFTER DELETE ON Product BEGIN
-            INSERT INTO product_fts(product_fts, rowid, id, name, name_en, sku, cas, brand, spec, pack_size)
-            VALUES ('delete', old.rowid, old.id, old.name, old.nameEn, old.sku, old.cas, old.brand, old.spec, old.packSize);
-          END;
-        `);
-        await prisma.$executeRawUnsafe(`
-          CREATE TRIGGER IF NOT EXISTS product_au AFTER UPDATE ON Product BEGIN
-            INSERT INTO product_fts(product_fts, rowid, id, name, name_en, sku, cas, brand, spec, pack_size)
-            VALUES ('delete', old.rowid, old.id, old.name, old.nameEn, old.sku, old.cas, old.brand, old.spec, old.packSize);
-            INSERT INTO product_fts(rowid, id, name, name_en, sku, cas, brand, spec, pack_size)
-            VALUES (new.rowid, new.id, new.name, new.nameEn, new.sku, new.cas, new.brand, new.spec, new.packSize);
-          END;
-        `);
+        await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS product_ai`);
+        await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS product_ad`);
+        await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS product_au`);
         const count = await prisma.product.count();
-        const ftsCount = (await prisma.$queryRawUnsafe<{ n: number }[]>(
+        const ftsCount = (await prisma.$queryRawUnsafe<{ n: bigint | number }[]>(
           `SELECT COUNT(*) AS n FROM product_fts`,
         )) as { n: bigint | number }[];
         const n = Number(ftsCount[0]?.n ?? 0);
-        if (count > 0 && n < count) {
+        if (n !== count) {
           await rebuildProductFts();
         }
         return true;
@@ -95,7 +78,24 @@ export async function ensureProductFts(): Promise<boolean> {
 }
 
 export async function rebuildProductFts() {
-  await prisma.$executeRawUnsafe(`INSERT INTO product_fts(product_fts) VALUES('rebuild')`);
+  await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS product_fts`);
+  await prisma.$executeRawUnsafe(`
+    CREATE VIRTUAL TABLE product_fts USING fts5(
+      id UNINDEXED,
+      name,
+      name_en,
+      sku,
+      cas,
+      brand,
+      spec,
+      pack_size,
+      tokenize = 'trigram'
+    );
+  `);
+  await prisma.$executeRawUnsafe(`
+    INSERT INTO product_fts(rowid, id, name, name_en, sku, cas, brand, spec, pack_size)
+    SELECT rowid, id, name, nameEn, sku, cas, brand, spec, packSize FROM Product
+  `);
 }
 
 export type SearchCatalogOpts = {
@@ -126,6 +126,17 @@ export async function searchProductsIndexed(q: string, opts: SearchCatalogOpts =
   });
   if (exact.length) return exact;
 
+  const preferred = await prisma.product.findMany({
+    where: {
+      AND: [
+        brand ? { brand } : {},
+        { OR: [{ name: query }, { name: { startsWith: query } }] },
+      ],
+    },
+    take,
+    orderBy: { name: "asc" },
+  });
+
   const ftsOk = await ensureProductFts();
   if (ftsOk) {
     try {
@@ -146,17 +157,26 @@ export async function searchProductsIndexed(q: string, opts: SearchCatalogOpts =
             take,
           );
       const ids = rows.map((r) => r.id);
-      if (ids.length) {
-        const products = await prisma.product.findMany({ where: { id: { in: ids } } });
+      if (ids.length || preferred.length) {
+        const products = ids.length
+          ? await prisma.product.findMany({ where: { id: { in: ids } } })
+          : [];
         const order = new Map(ids.map((id, i) => [id, i]));
-        return products.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+        const ranked = products.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+        return mergePreferred(preferred, ranked, take);
       }
     } catch (err) {
       console.warn("[catalog-search] FTS MATCH failed, LIKE fallback", err);
     }
   }
 
-  return likeSearch(query, brand, take);
+  return mergePreferred(preferred, await likeSearch(query, brand, take), take);
+}
+
+function mergePreferred(preferred: ProductRow[], rest: ProductRow[], take: number) {
+  const map = new Map<string, ProductRow>();
+  for (const p of [...preferred, ...rest]) map.set(p.id, p);
+  return [...map.values()].slice(0, take);
 }
 
 function fieldOr(t: string) {

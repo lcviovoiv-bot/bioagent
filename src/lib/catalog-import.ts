@@ -259,6 +259,12 @@ export async function upsertCatalogRows(
     unique.push(r);
   }
 
+  resetProductFtsCache();
+  await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS product_ai`);
+  await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS product_ad`);
+  await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS product_au`);
+  await ensureProductFts();
+
   for (let i = 0; i < unique.length; i += CATALOG_UPSERT_BATCH) {
     const batch = unique.slice(i, i + CATALOG_UPSERT_BATCH);
     await Promise.all(
