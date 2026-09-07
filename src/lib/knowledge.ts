@@ -1,7 +1,17 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 
 export type KnowledgeDoc = { id: string; title: string; body: string; file: string };
+
+export const MAX_KNOWLEDGE_FILE_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_KNOWLEDGE_EXTS = [".md", ".txt", ".pdf"] as const;
+
+export class KnowledgeUploadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "KnowledgeUploadError";
+  }
+}
 
 const dir = () => join(process.cwd(), "data/knowledge");
 
@@ -64,17 +74,80 @@ export function formatKnowledgeForPrompt(q: string) {
     .join("\n\n---\n\n");
 }
 
-export function saveKnowledge(title: string, body: string) {
-  mkdirSync(dir(), { recursive: true });
-  const slug =
+function slugFromTitle(title: string) {
+  return (
     title
       .trim()
       .replace(/[^\w\u4e00-\u9fa5-]+/g, "-")
       .replace(/^-|-$/g, "")
-      .slice(0, 40) || "note";
-  const file = `${Date.now()}-${slug}.md`;
+      .slice(0, 40) || "note"
+  );
+}
+
+export function saveKnowledge(title: string, body: string) {
+  mkdirSync(dir(), { recursive: true });
+  const slug = slugFromTitle(title);
+  let file = `${Date.now()}-${slug}.md`;
+  for (let i = 2; existsSync(join(dir(), file)); i++) {
+    file = `${Date.now()}-${slug}-${i}.md`;
+  }
   const text = body.trim().startsWith("#") ? body.trim() + "\n" : `# ${title.trim()}\n\n${body.trim()}\n`;
   writeFileSync(join(dir(), file), text, "utf8");
   invalidateKnowledgeCache();
   return { file, title: title.trim() };
+}
+
+function fileExt(name: string) {
+  const i = name.lastIndexOf(".");
+  return i >= 0 ? name.slice(i).toLowerCase() : "";
+}
+
+function stemFromFilename(name: string) {
+  const base = name.replace(/^.*[/\\]/, "");
+  const i = base.lastIndexOf(".");
+  return (i > 0 ? base.slice(0, i) : base).trim() || "未命名文档";
+}
+
+async function extractPdfText(buffer: Buffer): Promise<string> {
+  try {
+    const { extractText, getDocumentProxy } = await import("unpdf");
+    const pdf = await getDocumentProxy(new Uint8Array(buffer));
+    const { text } = await extractText(pdf, { mergePages: true });
+    const joined = Array.isArray(text) ? text.join("\n\n") : String(text || "");
+    return joined.replace(/\u0000/g, "").trim();
+  } catch {
+    throw new KnowledgeUploadError("PDF 解析失败，请改用 Markdown 或纯文本");
+  }
+}
+
+export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer }) {
+  const rawName = input.name.replace(/^.*[/\\]/, "") || "upload";
+  if (!input.buffer.length) {
+    throw new KnowledgeUploadError(`${rawName} 文件为空`);
+  }
+  if (input.buffer.length > MAX_KNOWLEDGE_FILE_BYTES) {
+    throw new KnowledgeUploadError(`${rawName} 超过 5MB 上限`);
+  }
+
+  const ext = fileExt(rawName);
+  if (!(ALLOWED_KNOWLEDGE_EXTS as readonly string[]).includes(ext)) {
+    throw new KnowledgeUploadError(`${rawName} 类型不支持，仅接受 .md / .txt / .pdf`);
+  }
+
+  let body: string;
+  if (ext === ".pdf") {
+    body = await extractPdfText(input.buffer);
+    if (!body) {
+      throw new KnowledgeUploadError(`${rawName} 未能提取到文本（可能是扫描件），请改用 .md 或 .txt`);
+    }
+  } else {
+    body = input.buffer.toString("utf8").replace(/^\uFEFF/, "").trim();
+    if (!body) {
+      throw new KnowledgeUploadError(`${rawName} 内容为空`);
+    }
+  }
+
+  const heading = body.split("\n")[0]?.replace(/^#\s*/, "").trim();
+  const title = heading || stemFromFilename(rawName);
+  return saveKnowledge(title, body);
 }

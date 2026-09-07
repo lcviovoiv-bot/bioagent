@@ -33,6 +33,9 @@ yarn-error.log*
 # env files
 .env
 .env.local
+
+# Runtime knowledge uploads (timestamp-slug.md). Seeded policy files stay tracked.
+data/knowledge/[0-9]*-*.md
 prisma/dev.db
 prisma/dev.db-journal
 
