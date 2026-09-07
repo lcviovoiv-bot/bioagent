@@ -16,7 +16,7 @@ npm run dev
 
 - 客服：首页对话（示例：乙腈比价、乙腈和甲醇最优价、水质重金属、查订单）
 - 我的：`/me`（含试剂耗材购物车 `/me/cart`）
-- 履约（内部发货/出报告）：`/ops`（知识库可粘贴 Markdown 或上传 .md / .txt / .pdf）。履约台可按品牌/商品设折扣，报价卡展示原价与优惠价。
+- 履约（内部发货/出报告）：`/ops`（知识库可粘贴 Markdown 或上传 .md / .txt / .pdf / .xlsx / .xls）。履约台可按品牌/商品设折扣，报价卡展示原价与优惠价。
 
 试剂耗材支持多品牌比价：客服按含运含税到岸价给出最优组合卡片，可下单或加入购物车。**检测服务不参与比价、不进购物车。** 品牌对照见 `data/knowledge/brands.md`。
 
@@ -34,7 +34,7 @@ npm run dev
 
 ## 替换你的资料
 
-- **知识库**：在履约台 `/ops` 可粘贴 Markdown 或上传文件（`.md` / `.txt` / `.pdf`，单文件 ≤ 5MB）。上传会抽成 Markdown 写入 `data/knowledge/`（文件名形如 `时间戳-标题.md`）。也可把 Markdown 直接放到该目录。客服会检索这些内容回答政策、取样、开票等问题。
+- **知识库**：在履约台 `/ops` 可粘贴 Markdown 或上传文件（`.md` / `.txt` / `.pdf` / `.xlsx` / `.xls`，单文件 ≤ 10MB）。上传会抽成 Markdown 写入 `data/knowledge/`（文件名形如 `时间戳-标题.md`）。Excel 只读第一个工作表，行数较多时会拆成多篇。也可把 Markdown 直接放到该目录。客服会检索这些内容回答政策、取样、开票等问题。
 - **商品目录**：编辑 `prisma/seed.ts` 后执行 `npm run db:reset`。
 - **人设 / Dify 工具 / FastGPT HTTP 节点**：见 `integrations/`。
 

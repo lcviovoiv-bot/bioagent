@@ -1,10 +1,13 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "fs";
 import { join } from "path";
 
-export type KnowledgeDoc = { id: string; title: string; body: string; file: string };
+import { excelBufferToKnowledgeDocs } from "@/lib/excel-knowledge";
 
-export const MAX_KNOWLEDGE_FILE_BYTES = 5 * 1024 * 1024;
-export const ALLOWED_KNOWLEDGE_EXTS = [".md", ".txt", ".pdf"] as const;
+export type KnowledgeDoc = { id: string; title: string; body: string; file: string };
+export type KnowledgeSaveResult = { file: string; title: string; warning?: string };
+
+export const MAX_KNOWLEDGE_FILE_BYTES = 10 * 1024 * 1024;
+export const ALLOWED_KNOWLEDGE_EXTS = [".md", ".txt", ".pdf", ".xlsx", ".xls"] as const;
 
 export class KnowledgeUploadError extends Error {
   constructor(message: string) {
@@ -85,7 +88,7 @@ function slugFromTitle(title: string) {
   );
 }
 
-export function saveKnowledge(title: string, body: string) {
+export function saveKnowledge(title: string, body: string): KnowledgeSaveResult {
   mkdirSync(dir(), { recursive: true });
   const slug = slugFromTitle(title);
   let file = `${Date.now()}-${slug}.md`;
@@ -121,18 +124,31 @@ async function extractPdfText(buffer: Buffer): Promise<string> {
   }
 }
 
-export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer }) {
+export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer }): Promise<KnowledgeSaveResult[]> {
   const rawName = input.name.replace(/^.*[/\\]/, "") || "upload";
   if (!input.buffer.length) {
     throw new KnowledgeUploadError(`${rawName} 文件为空`);
   }
   if (input.buffer.length > MAX_KNOWLEDGE_FILE_BYTES) {
-    throw new KnowledgeUploadError(`${rawName} 超过 5MB 上限`);
+    throw new KnowledgeUploadError(`${rawName} 超过 10MB 上限`);
   }
 
   const ext = fileExt(rawName);
   if (!(ALLOWED_KNOWLEDGE_EXTS as readonly string[]).includes(ext)) {
-    throw new KnowledgeUploadError(`${rawName} 类型不支持，仅接受 .md / .txt / .pdf`);
+    throw new KnowledgeUploadError(`${rawName} 类型不支持，仅接受 .md / .txt / .pdf / .xlsx / .xls`);
+  }
+
+  if (ext === ".xlsx" || ext === ".xls") {
+    try {
+      const docs = excelBufferToKnowledgeDocs(input.buffer, rawName);
+      return docs.map((d) => {
+        const saved = saveKnowledge(d.title, d.body);
+        return d.warning ? { ...saved, warning: d.warning } : saved;
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : `${rawName} Excel 解析失败`;
+      throw new KnowledgeUploadError(message);
+    }
   }
 
   let body: string;
@@ -150,5 +166,5 @@ export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer 
 
   const heading = body.split("\n")[0]?.replace(/^#\s*/, "").trim();
   const title = heading || stemFromFilename(rawName);
-  return saveKnowledge(title, body);
+  return [saveKnowledge(title, body)];
 }

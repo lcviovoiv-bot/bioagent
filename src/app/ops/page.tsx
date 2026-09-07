@@ -140,6 +140,7 @@ export default function OpsPage() {
       const data = await res.json();
       const saved = (data.saved as { file: string; title: string }[] | undefined) ?? [];
       const errors = (data.errors as { name: string; error: string }[] | undefined) ?? [];
+      const warnings = (data.warnings as string[] | undefined) ?? [];
       if (!res.ok && !saved.length) {
         const msg = data.error || "上传失败";
         setUploadError(msg);
@@ -148,6 +149,11 @@ export default function OpsPage() {
       }
       if (saved.length) {
         toast.success(`已写入 ${saved.length} 篇，客服下一句就会检索到`);
+      }
+      if (warnings.length) {
+        const msg = [...new Set(warnings)].join("；");
+        setUploadError(msg);
+        toast.message(msg);
       }
       if (errors.length) {
         const msg = errors.map((e) => `${e.name}：${e.error}`).join("；");
@@ -379,7 +385,7 @@ export default function OpsPage() {
       <section>
         <h2 className="text-lg font-semibold">知识库</h2>
         <p className="mt-1 text-sm text-neutral-500">
-          可粘贴 Markdown 或上传文件（.md / .txt / .pdf，单文件不超过 5MB）。PDF 会尽力抽取文本再写入；扫描件可能失败，请改用文本。客服会按内容回答政策、取样等问题。
+          可粘贴 Markdown 或上传文件（.md / .txt / .pdf / .xlsx / .xls，单文件不超过 10MB）。Excel 会读取第一个工作表并转成 Markdown；超过约 500 行会拆成多篇。PDF 会尽力抽取文本再写入；扫描件可能失败，请改用文本。客服会按内容回答政策、取样等问题。阿拉丁等品牌产品表请直接上传 xlsx，不要只发本机路径。
         </p>
 
         <div className="mt-3 space-y-2 rounded-xl border bg-white p-4">
@@ -405,7 +411,7 @@ export default function OpsPage() {
           <Input
             ref={fileRef}
             type="file"
-            accept=".md,.txt,.pdf,text/markdown,text/plain,application/pdf"
+            accept=".md,.txt,.pdf,.xlsx,.xls,text/markdown,text/plain,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             multiple
             onChange={(e) => {
               setSelectedFiles(Array.from(e.target.files ?? []));

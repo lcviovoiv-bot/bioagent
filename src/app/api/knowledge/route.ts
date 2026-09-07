@@ -34,18 +34,25 @@ async function handleMultipart(req: Request) {
     return NextResponse.json({ error: "请选择要上传的文件" }, { status: 400 });
   }
 
-  const saved: { file: string; title: string }[] = [];
+  const saved: { file: string; title: string; warning?: string }[] = [];
   const errors: { name: string; error: string }[] = [];
+  const warnings: string[] = [];
 
   for (const file of files) {
     if (file.size > MAX_KNOWLEDGE_FILE_BYTES) {
-      errors.push({ name: file.name, error: "超过 5MB 上限" });
+      errors.push({ name: file.name, error: "超过 10MB 上限" });
       continue;
     }
     try {
       const buffer = Buffer.from(await file.arrayBuffer());
-      const result = await saveKnowledgeUpload({ name: file.name, buffer });
-      saved.push(result);
+      const results = await saveKnowledgeUpload({ name: file.name, buffer });
+      saved.push(...results);
+      for (const r of results) {
+        if (r.warning) {
+          const line = `${file.name}：${r.warning}`;
+          if (!warnings.includes(line)) warnings.push(line);
+        }
+      }
     } catch (err) {
       const message =
         err instanceof KnowledgeUploadError ? err.message : `${file.name} 写入失败`;
@@ -55,12 +62,12 @@ async function handleMultipart(req: Request) {
 
   if (!saved.length) {
     return NextResponse.json(
-      { error: errors[0]?.error || "上传失败", saved, errors },
+      { error: errors[0]?.error || "上传失败", saved, errors, warnings },
       { status: 400 },
     );
   }
 
-  return NextResponse.json({ saved, errors });
+  return NextResponse.json({ saved, errors, warnings });
 }
 
 export async function POST(req: Request) {
