@@ -72,7 +72,7 @@ export function ChatView() {
           <div className="rounded-[20px] bg-white/90 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
             <p className="text-[22px] font-bold tracking-[-0.03em] text-[#1c1c1e]">你好</p>
             <p className="mt-2 text-[15px] leading-relaxed text-[#3a3a3c]">
-              按 CAS、货号说话即可。试剂耗材支持多品牌比价（含运费），检测项目单独委托。
+              主营业务为试剂耗材和分析测试，发送CAS、货号、试剂名称即可出现产品信息，发送测试项目即可出现委托要求。
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {QUICK.map((q) => (

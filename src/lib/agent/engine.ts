@@ -470,7 +470,7 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
 
   return {
     reply:
-      "我是科析智能客服，可以帮你找试剂耗材、多品牌比价、检测项目、出报价、下单、查物流/检测进度、开票和售后。试试：「乙腈比价」「乙腈和甲醇最优价」「水质重金属」「查订单」。",
+      "我是科析智能客服。主营业务为试剂耗材和分析测试，发送CAS、货号、试剂名称即可出现产品信息，发送测试项目即可出现委托要求。",
     cards: [],
     context: {},
   };
