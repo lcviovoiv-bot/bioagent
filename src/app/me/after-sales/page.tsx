@@ -70,7 +70,7 @@ export default function AfterSalesPage() {
           </label>
           {opened && <Input placeholder="批次号" value={batchNo} onChange={(e) => setBatchNo(e.target.value)} />}
           <Textarea placeholder="原因" value={reason} onChange={(e) => setReason(e.target.value)} />
-          <Button className="bg-[#07c160]" onClick={submit} disabled={!orderId}>
+          <Button className="pressable rounded-full bg-[#007aff]" onClick={submit} disabled={!orderId}>
             提交申请
           </Button>
         </div>

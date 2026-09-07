@@ -34,7 +34,7 @@ function OrdersInner() {
           <Link
             key={f.key}
             href={f.key === "all" ? "/me/orders" : `/me/orders?status=${f.key}`}
-            className={`shrink-0 rounded-full px-3 py-1 text-xs ${status === f.key ? "bg-[#07c160] text-white" : "bg-white"}`}
+            className={`pressable shrink-0 rounded-full px-3 py-1.5 text-[13px] ${status === f.key ? "bg-[#1c1c1e] text-white" : "bg-white text-[#1c1c1e]"}`}
           >
             {f.label}
           </Link>
@@ -44,19 +44,19 @@ function OrdersInner() {
         {orders && orders.length === 0 && (
           <div className="rounded-xl bg-white p-8 text-center text-sm text-neutral-500">
             该状态下暂无订单。
-            <Link href="/" className="mt-2 block text-[#07c160]">
+            <Link href="/" className="mt-2 block text-[#007aff]">
               去找客服下单
             </Link>
           </div>
         )}
         {orders?.map((o) => (
-          <Link key={o.id} href={`/me/orders/${o.id}`} className="block rounded-xl bg-white p-4 shadow-sm">
+          <Link key={o.id} href={`/me/orders/${o.id}`} className="pressable block rounded-[14px] bg-white p-4">
             <div className="flex justify-between text-sm">
               <span>{o.id}</span>
-              <span className="text-[#07c160]">{o.statusLabel}</span>
+              <span className="text-[#007aff]">{o.statusLabel}</span>
             </div>
             <p className="mt-2 text-neutral-600">{o.items.map((i) => i.name).join("、")}</p>
-            <p className="mt-1 text-right text-[#fa5151]">{o.total}</p>
+            <p className="mt-1 text-right text-[17px] font-semibold tabular-nums">{o.total}</p>
           </Link>
         ))}
       </div>

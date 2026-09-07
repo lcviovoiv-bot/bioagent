@@ -66,7 +66,7 @@ export default function AddressesPage() {
         {list.map((a) => (
           <div key={a.id} className="rounded-xl bg-white p-4 text-sm">
             <p className="font-medium">
-              {a.label} {a.isDefault && <span className="text-[#07c160]">默认</span>}
+              {a.label} {a.isDefault && <span className="text-[#007aff]">默认</span>}
             </p>
             <p>
               {a.receiver} {a.phone}
@@ -92,7 +92,7 @@ export default function AddressesPage() {
           <Input value={form.detail} onChange={(e) => setForm({ ...form, detail: e.target.value })} />
           <Label>危化/冷链备注</Label>
           <Input value={form.hazardNote} onChange={(e) => setForm({ ...form, hazardNote: e.target.value })} />
-          <Button className="bg-[#07c160]" onClick={save}>
+          <Button className="pressable rounded-full bg-[#007aff]" onClick={save}>
             保存
           </Button>
         </div>

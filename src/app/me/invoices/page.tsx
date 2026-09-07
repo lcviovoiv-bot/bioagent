@@ -65,7 +65,7 @@ export default function InvoicesPage() {
             <option value="special">增值税专用发票</option>
           </select>
           <Input value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Button className="bg-[#07c160]" onClick={submit}>
+          <Button className="pressable rounded-full bg-[#007aff]" onClick={submit}>
             提交开票
           </Button>
         </div>

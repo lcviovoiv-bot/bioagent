@@ -70,7 +70,7 @@ export default function OpsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 p-6">
       <section>
-        <h1 className="text-xl font-semibold">履约工作台</h1>
+        <h1 className="text-[28px] font-bold tracking-[-0.03em]">履约工作台</h1>
         <p className="mt-1 text-sm text-neutral-500">把待发货标为已发货，或推进检测收样/出报告。</p>
         <div className="mt-4 space-y-3">
           {orders.map((o) => (
@@ -86,7 +86,7 @@ export default function OpsPage() {
                 </div>
                 <div className="flex gap-2">
                   {o.status === "pending_ship" && (
-                    <Button className="bg-[#07c160]" onClick={() => act(o.id, "ship")}>
+                    <Button className="pressable rounded-full bg-[#007aff]" onClick={() => act(o.id, "ship")}>
                       发货
                     </Button>
                   )}
@@ -116,7 +116,7 @@ export default function OpsPage() {
             value={body}
             onChange={(e) => setBody(e.target.value)}
           />
-          <Button className="bg-[#07c160]" onClick={addDoc} disabled={!title.trim() || !body.trim()}>
+          <Button className="pressable rounded-full bg-[#007aff]" onClick={addDoc} disabled={!title.trim() || !body.trim()}>
             写入知识库
           </Button>
         </div>

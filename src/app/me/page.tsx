@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PhoneShell } from "@/components/mini/PhoneShell";
-import { ChevronRight, FileText, MapPin, RotateCcw, FlaskConical } from "lucide-react";
+import { ChevronRight, FileText, MapPin, RotateCcw, MessageCircle } from "lucide-react";
 
 type Me = {
   user: { nickname: string; orgName: string; department: string };
@@ -30,39 +30,41 @@ export default function MePage() {
 
   return (
     <PhoneShell title="我的">
-      <div className="space-y-3 p-3 pb-8">
-        {err && <p className="text-center text-sm text-red-500">{err}</p>}
-        <div className="rounded-xl bg-gradient-to-br from-[#07c160] to-[#06ad56] p-4 text-white">
-          <p className="text-lg font-medium">{me?.user.nickname ?? "加载中…"}</p>
-          <p className="mt-1 text-sm text-white/90">{me?.user.orgName}</p>
-          <p className="text-xs text-white/80">{me?.user.department}</p>
+      <div className="space-y-6 px-4 pb-10 pt-2">
+        {err && <p className="text-center text-[13px] text-[#ff3b30]">{err}</p>}
+        <div>
+          <p className="text-[34px] font-bold tracking-[-0.03em] text-[#1c1c1e]">{me?.user.nickname ?? "…"}</p>
+          <p className="text-[15px] text-[#8e8e93]">{me?.user.orgName}</p>
+          <p className="text-[13px] text-[#8e8e93]">{me?.user.department}</p>
         </div>
-        <div className="rounded-xl bg-white p-3 shadow-sm">
-          <div className="mb-2 flex items-center justify-between">
-            <p className="font-medium">我的订单</p>
-            <Link href="/me/orders" className="flex items-center text-xs text-neutral-400">
-              全部 <ChevronRight className="h-4 w-4" />
+        <section>
+          <div className="mb-2 flex items-end justify-between px-1">
+            <p className="text-[13px] font-semibold tracking-wide text-[#8e8e93] uppercase">订单</p>
+            <Link href="/me/orders" className="text-[13px] text-[#007aff]">
+              全部
             </Link>
           </div>
-          <div className="grid grid-cols-4 text-center">
-            {TABS.map((t) => (
-              <Link key={t.key} href={`/me/orders?status=${t.key}`} className="py-2">
-                <p className="text-lg font-semibold">{me?.counts[t.key] ?? 0}</p>
-                <p className="text-xs text-neutral-500">{t.label}</p>
+          <div className="grid grid-cols-4 overflow-hidden rounded-[14px] bg-white">
+            {TABS.map((t, i) => (
+              <Link
+                key={t.key}
+                href={`/me/orders?status=${t.key}`}
+                className={`pressable py-3 text-center ${i ? "border-l border-black/5" : ""}`}
+              >
+                <p className="text-[22px] font-semibold tabular-nums">{me?.counts[t.key] ?? 0}</p>
+                <p className="text-[11px] text-[#8e8e93]">{t.label}</p>
               </Link>
             ))}
           </div>
-        </div>
-        <div className="overflow-hidden rounded-xl bg-white shadow-sm">
-          <Item href="/me/invoices" icon={<FileText className="h-5 w-5 text-[#07c160]" />} title="申请开票" sub="普票 / 专票" />
-          <Item href="/me/addresses" icon={<MapPin className="h-5 w-5 text-[#07c160]" />} title="地址管理" sub="含冷链与危化备注" />
-          <Item href="/me/after-sales" icon={<RotateCcw className="h-5 w-5 text-[#07c160]" />} title="售后 / 退货" sub="试剂规则与检测复测" />
-          <Item href="/" icon={<FlaskConical className="h-5 w-5 text-[#07c160]" />} title="联系人工" sub="去客服说明需求即可转接" />
-        </div>
-        <p className="text-center text-xs text-neutral-400">
-          <Link href="/ops" className="underline">
-            履约工作台（内部）
-          </Link>
+        </section>
+        <section className="overflow-hidden rounded-[14px] bg-white">
+          <Item href="/me/invoices" icon={<FileText className="h-5 w-5 text-[#007aff]" />} title="申请开票" sub="普票 / 专票" />
+          <Item href="/me/addresses" icon={<MapPin className="h-5 w-5 text-[#34c759]" />} title="地址管理" sub="含冷链与危化备注" />
+          <Item href="/me/after-sales" icon={<RotateCcw className="h-5 w-5 text-[#ff9500]" />} title="售后 / 退货" sub="试剂规则与检测复测" />
+          <Item href="/" icon={<MessageCircle className="h-5 w-5 text-[#5856d6]" />} title="联系人工" sub="去客服说明需求即可转接" last />
+        </section>
+        <p className="text-center text-[13px] text-[#8e8e93]">
+          <Link href="/ops">履约工作台</Link>
         </p>
       </div>
     </PhoneShell>
@@ -74,20 +76,22 @@ function Item({
   icon,
   title,
   sub,
+  last,
 }: {
   href: string;
   icon: React.ReactNode;
   title: string;
   sub: string;
+  last?: boolean;
 }) {
   return (
-    <Link href={href} className="flex items-center gap-3 border-b border-black/5 px-4 py-3 last:border-0">
+    <Link href={href} className={`pressable flex items-center gap-3 px-4 py-3 ${last ? "" : "border-b border-black/5"}`}>
       {icon}
-      <div className="flex-1">
-        <p>{title}</p>
-        <p className="text-xs text-neutral-400">{sub}</p>
+      <div className="min-w-0 flex-1">
+        <p className="text-[17px]">{title}</p>
+        <p className="text-[13px] text-[#8e8e93]">{sub}</p>
       </div>
-      <ChevronRight className="h-4 w-4 text-neutral-300" />
+      <ChevronRight className="h-4 w-4 text-[#c7c7cc]" />
     </Link>
   );
 }

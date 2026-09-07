@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Send } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import type { ChatCard } from "@/lib/agent/engine";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -69,18 +69,18 @@ export function ChatView() {
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
         {messages.length === 0 && (
-          <div className="rounded-xl bg-white p-4 text-sm text-neutral-600 shadow-sm">
-            <p className="font-medium text-neutral-900">科析智能客服</p>
-            <p className="mt-2 leading-relaxed">
-              按 CAS、货号或检测项目说话即可。我可以报价、下单、查进度、开票和登记售后。无需逛商城。
+          <div className="rounded-[20px] bg-white/90 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <p className="text-[22px] font-bold tracking-[-0.03em] text-[#1c1c1e]">你好</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-[#3a3a3c]">
+              按 CAS、货号或检测项目说话即可。我可以报价、下单、查进度、开票和登记售后。
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               {QUICK.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => send(q)}
-                  className="rounded-full border border-[#07c160]/40 bg-[#07c160]/5 px-3 py-1 text-xs text-[#07c160]"
+                  className="pressable rounded-full bg-[#007aff]/10 px-3.5 py-1.5 text-[13px] font-medium text-[#007aff]"
                 >
                   {q}
                 </button>
@@ -90,16 +90,10 @@ export function ChatView() {
         )}
         {messages.map((m) => (
           <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
-            <div
-              className={
-                m.role === "user"
-                  ? "max-w-[82%] rounded-lg bg-[#95ec69] px-3 py-2 text-[15px] leading-relaxed text-neutral-900"
-                  : "max-w-[82%] space-y-2"
-              }
-            >
+            <div className={m.role === "user" ? "max-w-[82%]" : "max-w-[86%] space-y-2"}>
               {m.role === "assistant" ? (
                 <>
-                  <div className="rounded-lg bg-white px-3 py-2 text-[15px] leading-relaxed whitespace-pre-wrap shadow-sm">
+                  <div className="rounded-[20px] rounded-bl-md bg-[#e9e9eb] px-3.5 py-2.5 text-[17px] leading-snug whitespace-pre-wrap text-[#1c1c1e]">
                     {m.content}
                   </div>
                   {m.cards?.map((c, i) => (
@@ -107,21 +101,21 @@ export function ChatView() {
                   ))}
                 </>
               ) : (
-                m.content
+                <div className="rounded-[20px] rounded-br-md bg-[#007aff] px-3.5 py-2.5 text-[17px] leading-snug text-white">
+                  {m.content}
+                </div>
               )}
             </div>
           </div>
         ))}
         {loading && (
-          <div className="rounded-lg bg-white px-3 py-2 text-sm text-neutral-500 shadow-sm">
-            正在查询目录 / 知识库…
-          </div>
+          <div className="w-fit rounded-[20px] bg-[#e9e9eb] px-4 py-2 text-[13px] text-[#8e8e93]">正在查询…</div>
         )}
-        {error && <div className="text-center text-xs text-red-500">{error}，已可重试或换种说法。</div>}
+        {error && <div className="text-center text-[13px] text-[#ff3b30]">{error}</div>}
         <div ref={bottom} />
       </div>
       <form
-        className="flex items-end gap-2 border-t border-black/5 bg-[#f7f7f7] px-3 py-2"
+        className="glass flex items-end gap-2 px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
@@ -131,8 +125,8 @@ export function ChatView() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           rows={1}
-          placeholder="CAS / 货号 / 检测项目 / 订单号"
-          className="min-h-[40px] flex-1 resize-none rounded-md border-0 bg-white px-3 py-2 text-[15px] outline-none ring-1 ring-black/5"
+          placeholder="信息"
+          className="min-h-[36px] flex-1 resize-none rounded-full border-0 bg-[rgba(120,120,128,0.12)] px-4 py-2 text-[17px] outline-none"
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -140,9 +134,13 @@ export function ChatView() {
             }
           }}
         />
-        <Button type="submit" size="icon" className="bg-[#07c160] hover:bg-[#06ad56]" disabled={loading}>
-          <Send className="h-4 w-4" />
-        </Button>
+        <button
+          type="submit"
+          disabled={loading || !input.trim()}
+          className="pressable flex size-9 shrink-0 items-center justify-center rounded-full bg-[#007aff] text-white disabled:opacity-40"
+        >
+          <ArrowUp className="h-5 w-5" strokeWidth={2.5} />
+        </button>
       </form>
     </div>
   );
@@ -161,29 +159,29 @@ function CardBlock({
     return (
       <div className="space-y-2">
         {card.items.map((p) => (
-          <div key={p.id} className="rounded-lg bg-white p-3 shadow-sm">
+          <div key={p.id} className="rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-medium">{p.name}</p>
-                <p className="text-xs text-neutral-500">
+                <p className="text-[17px] font-semibold tracking-[-0.02em]">{p.name}</p>
+                <p className="text-[13px] text-[#8e8e93]">
                   {p.brand} · {p.sku}
                   {p.cas ? ` · CAS ${p.cas}` : ""}
                 </p>
               </div>
-              <p className="text-[#fa5151]">{p.price}</p>
+              <p className="text-[17px] font-semibold tabular-nums">{p.price}</p>
             </div>
-            <p className="mt-1 text-xs text-neutral-600">
+            <p className="mt-1 text-[13px] text-[#3a3a3c]">
               {p.spec} · 库存 {p.stock} · {p.leadDays} 天货期
             </p>
             <div className="mt-2 flex flex-wrap gap-1">
               {p.coldChain && <Badge variant="secondary">冷链</Badge>}
               {p.hazardous && <Badge variant="destructive">危化</Badge>}
             </div>
-            <div className="mt-2 flex gap-2">
-              <Button size="sm" className="bg-[#07c160] hover:bg-[#06ad56]" onClick={() => onAction(`给 ${p.sku} 报价 1 瓶`)}>
+            <div className="mt-3 flex gap-2">
+              <Button size="sm" className="pressable rounded-full bg-[#007aff]" onClick={() => onAction(`给 ${p.sku} 报价 1 瓶`)}>
                 加入报价
               </Button>
-              <Button size="sm" variant="outline" onClick={() => onAction(`要 ${p.sku} 的 COA`)}>
+              <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onAction(`要 ${p.sku} 的 COA`)}>
                 COA
               </Button>
             </div>
@@ -196,16 +194,16 @@ function CardBlock({
     return (
       <div className="space-y-2">
         {card.items.map((t) => (
-          <div key={t.id} className="rounded-lg bg-white p-3 shadow-sm">
+          <div key={t.id} className="rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
             <div className="flex justify-between">
-              <p className="font-medium">{t.name}</p>
-              <p className="text-[#fa5151]">{t.price}</p>
+              <p className="text-[17px] font-semibold">{t.name}</p>
+              <p className="text-[17px] font-semibold tabular-nums">{t.price}</p>
             </div>
-            <p className="text-xs text-neutral-500">{t.method}</p>
-            <p className="mt-1 text-xs">周期 {t.turnaroundDays} 工作日 · {t.sampleReq}</p>
+            <p className="text-[13px] text-[#8e8e93]">{t.method}</p>
+            <p className="mt-1 text-[13px]">周期 {t.turnaroundDays} 工作日 · {t.sampleReq}</p>
             <Button
               size="sm"
-              className="mt-2 bg-[#07c160] hover:bg-[#06ad56]"
+              className="pressable mt-3 rounded-full bg-[#007aff]"
               onClick={() => onAction(`给检测项目 ${t.code} 报价`)}
             >
               委托报价
@@ -218,20 +216,20 @@ function CardBlock({
   if (card.kind === "quote") {
     const q = card.quote;
     return (
-      <div className="rounded-lg bg-white p-3 shadow-sm">
-        <p className="font-medium">报价单 {q.id.slice(0, 8)}</p>
-        <ul className="mt-2 space-y-1 text-sm">
+      <div className="rounded-[18px] bg-white p-4">
+        <p className="text-[13px] font-medium text-[#8e8e93]">报价单</p>
+        <ul className="mt-2 space-y-1 text-[15px]">
           {q.items.map((i) => (
             <li key={i.refId}>
               {i.name} × {i.quantity} {i.amount}
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-sm text-neutral-600">
+        <p className="mt-2 text-[13px] text-[#8e8e93]">
           运费 {q.freight} · 税 {q.tax}
         </p>
-        <p className="text-lg font-semibold text-[#fa5151]">{q.total}</p>
-        <Button size="sm" className="mt-2 bg-[#07c160]" onClick={() => onAction("下单")}>
+        <p className="text-[22px] font-bold tracking-[-0.03em] tabular-nums">{q.total}</p>
+        <Button size="sm" className="pressable mt-3 rounded-full bg-[#007aff]" onClick={() => onAction("下单")}>
           确认下单
         </Button>
       </div>
@@ -240,33 +238,35 @@ function CardBlock({
   if (card.kind === "order") {
     const o = card.order;
     return (
-      <div className="rounded-lg bg-white p-3 shadow-sm">
-        <p className="font-medium">{o.id}</p>
-        <p className="text-sm text-[#07c160]">{o.statusLabel}</p>
-        <p className="text-[#fa5151]">{o.total}</p>
-        <Button size="sm" variant="outline" className="mt-2" onClick={() => onOpenOrder(o.id)}>
-          订单详情
-        </Button>
-        {o.status === "pending_pay" && (
-          <Button size="sm" className="mt-2 ml-2 bg-[#07c160]" onClick={() => onAction(`微信支付 ${o.id}`)}>
-            去支付
+      <div className="rounded-[18px] bg-white p-4">
+        <p className="text-[13px] text-[#8e8e93]">{o.id}</p>
+        <p className="text-[15px] font-semibold text-[#007aff]">{o.statusLabel}</p>
+        <p className="text-[20px] font-bold tabular-nums">{o.total}</p>
+        <div className="mt-3 flex gap-2">
+          <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onOpenOrder(o.id)}>
+            详情
           </Button>
-        )}
+          {o.status === "pending_pay" && (
+            <Button size="sm" className="pressable rounded-full bg-[#007aff]" onClick={() => onAction(`微信支付 ${o.id}`)}>
+              去支付
+            </Button>
+          )}
+        </div>
       </div>
     );
   }
   if (card.kind === "orders") {
     return (
-      <div className="space-y-2">
-        {card.orders.map((o) => (
+      <div className="overflow-hidden rounded-[18px] bg-white">
+        {card.orders.map((o, i) => (
           <button
             key={o.id}
             type="button"
-            className="block w-full rounded-lg bg-white p-3 text-left shadow-sm"
+            className={`pressable block w-full px-4 py-3 text-left ${i ? "border-t border-black/5" : ""}`}
             onClick={() => onOpenOrder(o.id)}
           >
-            <p className="text-sm font-medium">{o.id}</p>
-            <p className="text-xs text-neutral-500">
+            <p className="text-[15px] font-medium">{o.id}</p>
+            <p className="text-[13px] text-[#8e8e93]">
               {o.statusLabel} · {o.total}
             </p>
           </button>
@@ -276,21 +276,21 @@ function CardBlock({
   }
   if (card.kind === "doc") {
     return (
-      <a href={card.url} className="block rounded-lg bg-white p-3 text-sm text-[#576b95] shadow-sm" target="_blank">
+      <a href={card.url} className="block rounded-[18px] bg-white p-4 text-[15px] text-[#007aff]" target="_blank">
         下载 {card.name} {card.docKind.toUpperCase()}
       </a>
     );
   }
   if (card.kind === "pay") {
     return (
-      <div className="rounded-lg bg-white p-3 text-sm shadow-sm">
-        <p>应付 {card.total}</p>
-        <p className="mt-1 text-xs text-neutral-500">{card.bank}</p>
-        <div className="mt-2 flex gap-2">
-          <Button size="sm" className="bg-[#07c160]" onClick={() => onAction(`微信支付 ${card.orderId}`)}>
-            模拟微信支付
+      <div className="rounded-[18px] bg-white p-4 text-[15px]">
+        <p className="font-semibold">应付 {card.total}</p>
+        <p className="mt-1 text-[13px] text-[#8e8e93]">{card.bank}</p>
+        <div className="mt-3 flex gap-2">
+          <Button size="sm" className="pressable rounded-full bg-[#007aff]" onClick={() => onAction(`微信支付 ${card.orderId}`)}>
+            Apple Pay 模拟
           </Button>
-          <Button size="sm" variant="outline" onClick={() => onAction(`我已转账 ${card.orderId}`)}>
+          <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onAction(`我已转账 ${card.orderId}`)}>
             我已转账
           </Button>
         </div>
@@ -299,7 +299,7 @@ function CardBlock({
   }
   if (card.kind === "handoff") {
     return (
-      <div className="rounded-lg bg-amber-50 p-3 text-sm">
+      <div className="rounded-[18px] bg-[#fff3cd] p-4 text-[15px]">
         工单 {card.ticketId}：{card.message}
       </div>
     );
