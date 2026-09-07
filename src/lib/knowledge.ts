@@ -38,8 +38,7 @@ export function listKnowledge(): KnowledgeDoc[] {
   return cache;
 }
 
-export function searchKnowledge(q: string, limit = 4) {
-  const docs = listKnowledge();
+export function knowledgeQueryKeys(q: string): string[] {
   const keys = new Set<string>();
   for (const part of q.split(/[\s,，。？?、；;！!：:]+/)) {
     const t = part.trim();
@@ -52,7 +51,57 @@ export function searchKnowledge(q: string, limit = 4) {
     if (/[\u4e00-\u9fa5]{2}/.test(two)) keys.add(two);
     if (/[\u4e00-\u9fa5]{3}/.test(three)) keys.add(three);
   }
-  const keyList = [...keys];
+  return [...keys];
+}
+
+export function excerptKnowledge(body: string, q: string, maxChars = 1800): string {
+  const keys = knowledgeQueryKeys(q);
+  if (!keys.length) return body.slice(0, maxChars);
+  if (body.length <= maxChars) return body;
+
+  const lines = body.split("\n");
+  const headerIdx = lines.findIndex((l) => l.startsWith("|") && !/^\|\s*-+/.test(l));
+  const preface = (headerIdx >= 0 ? lines.slice(0, headerIdx) : lines.slice(0, 12))
+    .join("\n")
+    .trim();
+  const header = headerIdx >= 0 ? lines[headerIdx] : "";
+  const sep = headerIdx >= 0 && lines[headerIdx + 1]?.includes("---") ? lines[headerIdx + 1] : "";
+  const dataStart = headerIdx >= 0 ? headerIdx + (sep ? 2 : 1) : 0;
+  const dataLines = headerIdx >= 0 ? lines.slice(dataStart).filter((l) => l.startsWith("|")) : lines;
+
+  const scored = dataLines
+    .map((line) => {
+      let score = 0;
+      for (const k of keys) {
+        if (k && line.includes(k)) score += k.length;
+      }
+      return { line, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  if (!scored.length) return body.slice(0, maxChars);
+
+  const chunks: string[] = [];
+  if (preface) chunks.push(preface);
+  if (header) chunks.push(header);
+  if (sep) chunks.push(sep);
+  let used = chunks.join("\n").length;
+  for (const row of scored) {
+    if (used + row.line.length + 1 > maxChars) break;
+    chunks.push(row.line);
+    used += row.line.length + 1;
+  }
+  if (chunks.length <= (preface ? 1 : 0) + (header ? 1 : 0) + (sep ? 1 : 0)) {
+    const first = scored[0].line;
+    return `${chunks.join("\n")}\n${first}`.slice(0, maxChars);
+  }
+  return chunks.join("\n");
+}
+
+export function searchKnowledge(q: string, limit = 4) {
+  const docs = listKnowledge();
+  const keyList = knowledgeQueryKeys(q);
   if (!keyList.length) return docs.slice(0, limit);
   const scored = docs
     .map((d) => {
@@ -73,9 +122,7 @@ export function searchKnowledge(q: string, limit = 4) {
 export function formatKnowledgeForPrompt(q: string) {
   const hits = searchKnowledge(q, 4);
   if (!hits.length) return "（知识库未命中与本问题直接相关的条目。不要编造政策或价格。）";
-  return hits
-    .map((d) => `### ${d.title}\n${d.body.slice(0, 1800)}`)
-    .join("\n\n---\n\n");
+  return hits.map((d) => `### ${d.title}\n${excerptKnowledge(d.body, q, 1800)}`).join("\n\n---\n\n");
 }
 
 function slugFromTitle(title: string) {
@@ -88,7 +135,16 @@ function slugFromTitle(title: string) {
   );
 }
 
-export function saveKnowledge(title: string, body: string): KnowledgeSaveResult {
+export function writeKnowledgeFile(file: string, body: string) {
+  mkdirSync(dir(), { recursive: true });
+  const base = file.replace(/^.*[/\\]/, "");
+  if (!base.endsWith(".md") || base !== file.replace(/^.*[/\\]/, "")) {
+    throw new KnowledgeUploadError("知识库文件名无效");
+  }
+  writeFileSync(join(dir(), base), body.endsWith("\n") ? body : `${body}\n`, "utf8");
+  invalidateKnowledgeCache();
+  return { file: base, title: body.split("\n")[0]?.replace(/^#\s*/, "") || base };
+}
   mkdirSync(dir(), { recursive: true });
   const slug = slugFromTitle(title);
   let file = `${Date.now()}-${slug}.md`;

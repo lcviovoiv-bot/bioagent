@@ -1,5 +1,5 @@
 import { compareReagents, looksLikeMultiReagent, parseCompareNeeds, wantsReagentCompare } from "@/lib/compare";
-import { searchKnowledge } from "@/lib/knowledge";
+import { excerptKnowledge, searchKnowledge } from "@/lib/knowledge";
 import {
   DEMO_USER_ID,
   addToCart,
@@ -462,7 +462,10 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
   const docs = searchKnowledge(q);
   if (docs.length) {
     return {
-      reply: docs.map((d) => d.body.replace(/^#.*\n/, "").trim()).join("\n\n").slice(0, 800),
+      reply: docs
+        .map((d) => excerptKnowledge(d.body.replace(/^#.*\n/, "").trim(), q, 900))
+        .join("\n\n")
+        .slice(0, 1600),
       cards: [],
       context: {},
     };

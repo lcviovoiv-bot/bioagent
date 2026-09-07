@@ -2,7 +2,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import type { ChatCard } from "@/lib/agent/engine";
 import { DEMO_USER_ID } from "@/lib/format";
-import { searchKnowledge } from "@/lib/knowledge";
+import { excerptKnowledge, searchKnowledge } from "@/lib/knowledge";
 import * as tools from "@/lib/tools";
 
 export function loadSystemPrompt() {
@@ -321,7 +321,7 @@ export async function executeAgentTool(
     case "search_knowledge": {
       const hits = searchKnowledge(String(args.q || ""), 5);
       return {
-        json: hits.map((h) => ({ title: h.title, body: h.body.slice(0, 2000) })),
+        json: hits.map((h) => ({ title: h.title, body: excerptKnowledge(h.body, String(args.q || ""), 2000) })),
         cards: [],
       };
     }

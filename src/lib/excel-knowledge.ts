@@ -15,6 +15,21 @@ function looksAladdin(name: string): boolean {
   return /阿拉丁|aladdin/i.test(name);
 }
 
+function ensureAladdinBrand(header: string[], data: string[][]): { header: string[]; data: string[][] } {
+  const idx = header.findIndex((h) => h === "品牌" || h.toLowerCase() === "brand");
+  if (idx < 0) {
+    return { header: ["品牌", ...header], data: data.map((r) => ["阿拉丁", ...r]) };
+  }
+  return {
+    header,
+    data: data.map((r) => {
+      const copy = [...r];
+      copy[idx] = copy[idx] || "阿拉丁";
+      return copy;
+    }),
+  };
+}
+
 function padRow(row: unknown[], width: number): string[] {
   const out: string[] = [];
   for (let i = 0; i < width; i++) out.push(cellText(row[i]));
@@ -31,6 +46,7 @@ function markdownTable(header: string[], rows: string[][]): string {
 export function excelBufferToKnowledgeDocs(
   buffer: Buffer,
   filename: string,
+  opts?: { forceAladdin?: boolean; catalogTitle?: string },
 ): { title: string; body: string; warning?: string }[] {
   let workbook: XLSX.WorkBook;
   try {
@@ -56,7 +72,7 @@ export function excelBufferToKnowledgeDocs(
     throw new Error(`${filename} 首个工作表为空`);
   }
 
-  const header = padRow(nonempty[0], Math.max(1, nonempty[0].length));
+  let header = padRow(nonempty[0], Math.max(1, nonempty[0].length));
   let data = nonempty.slice(1).map((row) => padRow(row, header.length));
   const total = data.length;
   if (!total) {
@@ -72,8 +88,18 @@ export function excelBufferToKnowledgeDocs(
   }
 
   const stem = filename.replace(/\.[^.]+$/, "") || "产品表";
-  const aladdin = looksAladdin(filename) || looksAladdin(sheetName) || header.some((h) => looksAladdin(h));
-  const baseTitle = aladdin ? `阿拉丁产品目录（${stem}）` : `${stem}（${sheetName}）`;
+  const aladdin =
+    Boolean(opts?.forceAladdin) ||
+    looksAladdin(filename) ||
+    looksAladdin(sheetName) ||
+    looksAladdin(opts?.catalogTitle || "") ||
+    header.some((h) => looksAladdin(h));
+  if (aladdin) {
+    const branded = ensureAladdinBrand(header, data);
+    header = branded.header;
+    data = branded.data;
+  }
+  const baseTitle = opts?.catalogTitle || (aladdin ? `阿拉丁产品目录（${stem}）` : `${stem}（${sheetName}）`);
   const chunks: { title: string; body: string; warning?: string }[] = [];
   const parts = Math.max(1, Math.ceil(data.length / EXCEL_ROWS_PER_DOC));
 
