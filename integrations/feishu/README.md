@@ -4,6 +4,37 @@
 
 当前履约台：http://127.0.0.1:43127/ops（可与飞书并行）。
 
+## 能否当数据库
+
+**一句话**：飞书可作为运营侧的用户/订单管理界面与部分数据台账，**不建议**作为唯一交易数据库。可行组合是「飞书管运营视图 + 本系统（Prisma / 正规 DB）管账本」。
+
+### 能做多少
+
+| 场景 | 结论 |
+| --- | --- |
+| 用户管理看板 | 可行：通讯录 / Bitable 客户档案做实验室客户视图；登录态、默认地址仍在本系统（或后续微信身份） |
+| 订单管理看板 | 可行：Bitable 订单表 + 状态列做履约视图；**写入权威**仍是 Prisma `Order`，单向同步到飞书展示 |
+| 运营改状态回写 | 可选：飞书改状态 → webhook → 本系统；必须有冲突策略与幂等键（`orderId`） |
+| 货盘录入 | 可行：Bitable 录入 → `catalog-import` → Product/FTS（见 Phase B） |
+| 唯一交易库 | **不建议** |
+
+### 若强行飞书当唯一 DB 的问题
+
+对照本仓库模型（`User` / `Address` / `Product` / `CartItem` / `Quote`+`QuoteItem` / `Order`+`OrderItem` / `Payment` / `Shipment`）与 `src/lib/tools.ts` 状态机（`pending_pay` → `pending_ship`|`awaiting_sample` → … → `completed`；`mockPay` / `opsAdvance` 等）：
+
+1. **无 ACID 多表事务**：下单需同时写 Order、OrderItem、改 Quote、可选扣库存；支付要幂等写 Payment + 改状态。Bitable 无跨表事务，并发下易半成功。
+2. **订单状态机一致性**：状态守卫在应用层（如非 `pending_pay` 不可付）；表格人手改列无法保证合法迁移，双向同步易打架。
+3. **关联查询弱**：用户–地址–订单–明细–支付–物流是多跳 join；Bitable 靠关联字段/查找，复杂列表与客服工具链成本高。
+4. **百万商品 CAS 检索**：单表记录常见上限约 **2 万行/表**，读接口约 **20 次/秒**、写约 **50 次/秒**，且同文档写宜串行；无法替代 Product FTS / 百万货盘检索。
+5. **聊天热路径延迟**：`/api/chat` 工具直接查本地库；每次 `search_catalog` 打飞书 API 会叠加 RTT + 限流，不可用。
+6. **备份 / 审计 / 类型**：开放平台限流（如 1254290）、字段类型偏弱（金额「分」易被浮点/文本弄脏），合规审计不如自有 DB。
+
+### 推荐主从
+
+- **Source of truth**：Prisma（SQLite → Postgres）上的 User / Order / Quote / Payment / Cart / Product。
+- **飞书**：管理平台 UI（用户档案、订单看板）+ 群通知 / 审批；默认 **本系统 → 飞书单向镜像**；若运营回写，明确主从与冲突策略。
+- **明确不要**：把 Product 百万行放进 Bitable，或每次 `search_catalog` 打 Bitable。
+
 ## 能力对照
 
 | 飞书能力 | 本项目用途 | 对接方式 |
