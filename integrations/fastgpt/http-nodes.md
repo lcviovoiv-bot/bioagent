@@ -12,8 +12,13 @@ Header: `Authorization: Bearer {FASTGPT_API_KEY}`
 | --- | --- | --- |
 | 检索知识库 | GET | `/api/tools/search_knowledge?q={{query}}` |
 | 搜目录 | GET | `/api/tools/search_catalog?q={{query}}` |
+| 比价（仅试剂耗材） | POST | `/api/tools/compare_catalog` |
 | 商品 | GET | `/api/tools/get_product?id={{id}}` |
 | 检测项目 | GET | `/api/tools/get_test_service?id={{id}}` |
+| 购物车 | GET | `/api/tools/list_cart` |
+| 加购 | POST | `/api/tools/add_to_cart` |
+| 购物车比价 | POST | `/api/tools/compare_cart` |
+| 购物车结算 | POST | `/api/tools/checkout_cart` |
 | 报价 | POST | `/api/tools/create_or_update_quote` |
 | 下单 | POST | `/api/tools/confirm_quote_to_order` |
 | 查单 | GET | `/api/tools/get_order?id={{orderId}}` |
@@ -21,4 +26,4 @@ Header: `Authorization: Bearer {FASTGPT_API_KEY}`
 | 开票 | POST | `/api/tools/apply_invoice` |
 | 售后 | POST | `/api/tools/apply_after_sale` |
 
-知识库：直接上传仓库 `data/knowledge/*.md`（退货、开票、冷链、取样、FAQ）。
+知识库：直接上传仓库 `data/knowledge/*.md`（退货、开票、冷链、取样、FAQ、多品牌对照 brands.md）。

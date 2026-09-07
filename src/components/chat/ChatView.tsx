@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: ChatCard[] };
 
-const QUICK = ["乙腈 HPLC", "水质重金属", "查订单", "申请开票", "售后政策"];
+const QUICK = ["乙腈比价", "乙腈和甲醇最优价", "购物车", "水质重金属", "查订单"];
 
 export function ChatView() {
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -72,7 +72,7 @@ export function ChatView() {
           <div className="rounded-[20px] bg-white/90 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
             <p className="text-[22px] font-bold tracking-[-0.03em] text-[#1c1c1e]">你好</p>
             <p className="mt-2 text-[15px] leading-relaxed text-[#3a3a3c]">
-              按 CAS、货号或检测项目说话即可。我可以报价、下单、查进度、开票和登记售后。
+              按 CAS、货号说话即可。试剂耗材支持多品牌比价（含运费），检测项目单独委托。
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {QUICK.map((q) => (
@@ -179,8 +179,16 @@ function CardBlock({
             </div>
             <div className="mt-3 flex gap-2">
               <Button size="sm" className="pressable rounded-full bg-[#007aff]" onClick={() => onAction(`给 ${p.sku} 报价 1 瓶`)}>
-                加入报价
+                下单报价
               </Button>
+              <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onAction(`加入购物车 ${p.sku}`)}>
+                加入购物车
+              </Button>
+              {p.compareGroup && (
+                <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onAction(`${p.name} 比价`)}>
+                  比价
+                </Button>
+              )}
               <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onAction(`要 ${p.sku} 的 COA`)}>
                 COA
               </Button>
@@ -226,10 +234,11 @@ function CardBlock({
           ))}
         </ul>
         <p className="mt-2 text-[13px] text-[#8e8e93]">
-          运费 {q.freight} · 税 {q.tax}
+          运费 {q.freight}
+          {q.freightNote ? `（${q.freightNote}）` : ""} · 税 {q.tax}
         </p>
         <p className="text-[22px] font-bold tracking-[-0.03em] tabular-nums">{q.total}</p>
-        <Button size="sm" className="pressable mt-3 rounded-full bg-[#007aff]" onClick={() => onAction("下单")}>
+        <Button size="sm" className="pressable mt-3 rounded-full bg-[#007aff]" onClick={() => onAction(`下单报价 ${q.id}`)}>
           确认下单
         </Button>
       </div>
@@ -294,6 +303,135 @@ function CardBlock({
             我已转账
           </Button>
         </div>
+      </div>
+    );
+  }
+  if (card.kind === "compare") {
+    const c = card.compare;
+    return (
+      <div className="space-y-2">
+        {c.groups.map((g) => (
+          <div key={g.query + g.groupKey} className="rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
+            <p className="text-[13px] font-medium text-[#8e8e93]">
+              {g.title} × {g.quantity}
+            </p>
+            {!g.options.length && <p className="mt-2 text-[13px] text-[#8e8e93]">目录中没有可对比的试剂耗材。</p>}
+            <div className="mt-2 space-y-2">
+              {g.options.map((o) => (
+                <div key={o.product.id} className="rounded-[14px] bg-[#f2f2f7] px-3 py-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[15px] font-semibold">
+                        {o.product.brand}
+                        {o.recommended && <span className="ml-1 text-[11px] font-medium text-[#34c759]">推荐</span>}
+                      </p>
+                      <p className="text-[12px] text-[#8e8e93]">{o.product.sku}</p>
+                    </div>
+                    <p className="text-[15px] font-semibold tabular-nums">{o.unitPrice}</p>
+                  </div>
+                  <p className="text-[12px] text-[#8e8e93]">
+                    单独下单含运含税 {o.aloneTotal}（运费 {o.aloneFreight}）
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      className="pressable h-7 rounded-full bg-[#007aff] px-3 text-[12px]"
+                      onClick={() => onAction(`选用 ${o.product.sku}`)}
+                    >
+                      选用
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="pressable h-7 rounded-full px-3 text-[12px]"
+                      onClick={() => onAction(`加入购物车 ${o.product.sku}`)}
+                    >
+                      加购
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="pressable h-7 rounded-full px-3 text-[12px]"
+                      onClick={() => onAction(`下单 ${o.product.sku}`)}
+                    >
+                      下单
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+        {c.combo.lines.length > 0 && (
+          <div className="rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
+            <p className="text-[13px] font-medium text-[#8e8e93]">最优价组合</p>
+            <ul className="mt-2 space-y-1 text-[15px]">
+              {c.combo.lines.map((l) => (
+                <li key={l.refId}>
+                  {l.brand} {l.name} × {l.quantity} {l.amount}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[13px] text-[#8e8e93]">{c.combo.freightNote}</p>
+            <p className="text-[13px] text-[#8e8e93]">
+              货价 {c.combo.subtotal} · 运费 {c.combo.freight} · 税 {c.combo.tax}
+            </p>
+            <p className="text-[22px] font-bold tracking-[-0.03em] tabular-nums">{c.combo.total}</p>
+            {c.combo.savingsFen > 0 && (
+              <p className="text-[13px] text-[#34c759]">相对高价品牌组合节省 {c.combo.savings}</p>
+            )}
+            <div className="mt-3 flex gap-2">
+              <Button
+                size="sm"
+                className="pressable rounded-full bg-[#007aff]"
+                onClick={() => onAction(c.combo.quote ? `下单报价 ${c.combo.quote.id}` : "下单")}
+              >
+                确认下单
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="pressable rounded-full"
+                onClick={() => onAction("把最优组合加入购物车")}
+              >
+                加入购物车
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (card.kind === "cart") {
+    const cart = card.cart;
+    return (
+      <div className="rounded-[18px] bg-white p-4">
+        <p className="text-[13px] font-medium text-[#8e8e93]">试剂耗材购物车</p>
+        {!cart.items.length && <p className="mt-2 text-[13px] text-[#8e8e93]">还没有商品</p>}
+        <ul className="mt-2 space-y-1 text-[15px]">
+          {cart.items.map((i) => (
+            <li key={i.id}>
+              {i.product.brand} {i.product.name} × {i.quantity} {i.amount}
+            </li>
+          ))}
+        </ul>
+        {!!cart.items.length && (
+          <>
+            <p className="mt-2 text-[13px] text-[#8e8e93]">
+              运费 {cart.freight}
+              {cart.freightNote ? `（${cart.freightNote}）` : ""} · 税 {cart.tax}
+            </p>
+            <p className="text-[20px] font-bold tabular-nums">{cart.total}</p>
+            <div className="mt-3 flex gap-2">
+              <Button size="sm" className="pressable rounded-full bg-[#007aff]" onClick={() => onAction("结算购物车")}>
+                结算报价
+              </Button>
+              <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onAction("购物车比价")}>
+                再比价
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     );
   }

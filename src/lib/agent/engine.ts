@@ -1,8 +1,12 @@
+import { compareReagents, looksLikeMultiReagent, parseCompareNeeds, wantsReagentCompare } from "@/lib/compare";
 import { searchKnowledge } from "@/lib/knowledge";
 import {
   DEMO_USER_ID,
+  addToCart,
   applyAfterSale,
   applyInvoice,
+  checkoutCart,
+  compareCart,
   confirmQuoteToOrder,
   confirmReceive,
   createOrUpdateQuote,
@@ -11,6 +15,7 @@ import {
   getTestService,
   handoffToHuman,
   listAddresses,
+  listCart,
   listOrders,
   mockPay,
   requestDocument,
@@ -30,7 +35,9 @@ export type ChatCard =
   | { kind: "orders"; orders: ReturnType<typeof serializeOrder>[] }
   | { kind: "doc"; name: string; docKind: string; url: string; note: string }
   | { kind: "handoff"; ticketId: string; message: string }
-  | { kind: "pay"; orderId: string; total: string; bank?: string };
+  | { kind: "pay"; orderId: string; total: string; bank?: string }
+  | { kind: "compare"; compare: Awaited<ReturnType<typeof compareReagents>> }
+  | { kind: "cart"; cart: Awaited<ReturnType<typeof listCart>> };
 
 export type AgentResult = {
   reply: string;
@@ -45,7 +52,38 @@ type Ctx = {
   lastQuoteId?: string;
   lastOrderId?: string;
   lastKind?: "product" | "test";
+  lastComboSkus?: { sku: string; quantity: number }[];
 };
+
+function compareReply(cmp: Awaited<ReturnType<typeof compareReagents>>) {
+  const ok = cmp.groups.filter((g) => g.options.length);
+  const miss = cmp.groups.filter((g) => !g.options.length).map((g) => g.query);
+  const extra = miss.length ? `未纳入比价：${miss.join("、")}（检测服务不参与试剂耗材比价）。` : "";
+  if (!ok.length) {
+    return {
+      reply: `比价只针对试剂耗材。${extra || "请发 CAS、货号或试剂名称，例如「乙腈 HPLC」。"}`,
+      cards: [] as ChatCard[],
+      context: {},
+    };
+  }
+  const rec = ok
+    .map((g) => {
+      const o = g.options.find((x) => x.recommended);
+      return o ? `${g.title}选 ${o.product.brand}` : "";
+    })
+    .filter(Boolean)
+    .join("，");
+  return {
+    reply: `已按试剂耗材多品牌比到岸价（货价+运费+13%税）。最优组合：${rec}，合计 ${cmp.combo.total}（${cmp.combo.freightNote}）。相对全选高价品牌约省 ${cmp.combo.savings}。可点卡片下单或加入购物车。${extra}`,
+    cards: [{ kind: "compare" as const, compare: cmp }],
+    context: {
+      lastQuoteId: cmp.combo.quote?.id,
+      lastProductId: ok[0]?.recommendedId ?? undefined,
+      lastKind: "product" as const,
+      lastComboSkus: cmp.combo.lines.map((l) => ({ sku: l.sku, quantity: l.quantity })),
+    },
+  };
+}
 
 const CAS = /\b\d{2,7}-\d{2}-\d\b/;
 const SKU = /\b(?:RG|CS|TS)-[A-Z0-9-]+\b/i;
@@ -175,8 +213,95 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
     };
   }
 
+  if (/最优组合加入购物车|把最优组合加入/.test(q)) {
+    if (!ctx.lastQuoteId) return { reply: "还没有比价结果。先说「乙腈比价」。", cards: [], context: {} };
+    const quote = await prisma.quote.findFirst({
+      where: { id: ctx.lastQuoteId, userId },
+      include: { items: true },
+    });
+    if (!quote) return { reply: "找不到刚才的组合报价。", cards: [], context: {} };
+    for (const item of quote.items) {
+      if (item.kind !== "product") continue;
+      await addToCart(userId, item.refId, item.quantity);
+    }
+    const cart = await listCart(userId);
+    return {
+      reply: `最优组合已放入试剂耗材购物车，共 ${cart.count} 件，预估 ${cart.total}。`,
+      cards: [{ kind: "cart", cart }],
+      context: { lastQuoteId: quote.id, lastKind: "product" },
+    };
+  }
+
+  if (/加入购物车|加购/.test(q)) {
+    const sku = q.match(SKU)?.[0] || ctx.lastProductId;
+    if (!sku) return { reply: "请先指定试剂或耗材货号，再加入购物车。检测服务不能加购。", cards: [], context: {} };
+    try {
+      await addToCart(userId, sku, Number(q.match(/(\d+)\s*(瓶|支|箱|个|份|盒)/)?.[1] ?? 1));
+      const cart = await listCart(userId);
+      return {
+        reply: `已加入购物车（仅试剂耗材）。当前 ${cart.count} 件，预估含运含税 ${cart.total}。可说「购物车比价」或「结算购物车」。`,
+        cards: [{ kind: "cart", cart }],
+        context: { lastProductId: sku, lastKind: "product" },
+      };
+    } catch (e) {
+      return { reply: e instanceof Error ? e.message : "加购失败", cards: [], context: {} };
+    }
+  }
+
+  if (/购物车/.test(q)) {
+    try {
+      if (/比价|最优/.test(q)) {
+        const cmp = await compareCart(userId);
+        return compareReply(cmp);
+      }
+      if (/结算|下单|报价/.test(q)) {
+        const quote = await checkoutCart(userId);
+        return {
+          reply: `已按购物车试剂耗材生成报价，含运含税 ${serializeQuote(quote).total}。回复「下单」确认。`,
+          cards: [{ kind: "quote", quote: serializeQuote(quote) }],
+          context: { lastQuoteId: quote.id, lastKind: "product" },
+        };
+      }
+      const cart = await listCart(userId);
+      if (!cart.items.length) return { reply: "购物车是空的。试剂耗材卡片上可点「加入购物车」。", cards: [], context: {} };
+      return {
+        reply: `购物车 ${cart.count} 件，预估 ${cart.total}（含运费 ${cart.freight}）。可「购物车比价」换成更便宜的品牌，或「结算购物车」。`,
+        cards: [{ kind: "cart", cart }],
+        context: {},
+      };
+    } catch (e) {
+      return { reply: e instanceof Error ? e.message : "购物车失败", cards: [], context: {} };
+    }
+  }
+
+  if (/选用/.test(q)) {
+    const sku = q.match(SKU)?.[0];
+    if (!sku) return { reply: "请指定要选用的货号。", cards: [], context: {} };
+    const product = await getProduct(sku);
+    if (!product) return { reply: `未找到 ${sku}。`, cards: [], context: {} };
+    const qty = Number(q.match(/(\d+)\s*(瓶|支|箱|个|份|盒)/)?.[1] ?? 1);
+    const quote = await createOrUpdateQuote(userId, [{ kind: "product", refId: product.id, quantity: qty }]);
+    return quoteReply(quote, product.hazardous);
+  }
+
+  if (wantsReagentCompare(q) || looksLikeMultiReagent(q)) {
+    const needs = parseCompareNeeds(q);
+    const cmp = await compareReagents(needs, userId);
+    return compareReply(cmp);
+  }
+
   if (/下单|确认报价|就这[个份]/.test(q)) {
-    let quoteId = ctx.lastQuoteId;
+    const sku = q.match(SKU)?.[0];
+    let quoteId = q.match(/报价[:：\s]*([a-z0-9]{20,})/i)?.[1];
+    if (!quoteId && sku) {
+      const product = await getProduct(sku);
+      if (product) {
+        const qty = Number(q.match(/(\d+)\s*(瓶|支|箱|个|份|盒)/)?.[1] ?? 1);
+        const quote = await createOrUpdateQuote(userId, [{ kind: "product", refId: product.id, quantity: qty }]);
+        quoteId = quote.id;
+      }
+    }
+    quoteId = quoteId ?? ctx.lastQuoteId;
     if (!quoteId) {
       return { reply: "还没有报价单。先告诉我要买的试剂/检测项目和数量，我来出报价。", cards: [], context: {} };
     }
@@ -274,9 +399,11 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
   const cas = q.match(CAS)?.[0];
   const sku = q.match(SKU)?.[0];
   if (cas || sku) {
-    const p = await getProduct(cas || sku || "");
+    const p = cas || sku ? await getProduct(cas || sku || "") : null;
     const t = sku ? await getTestService(sku) : null;
     if (p) {
+      const cmp = await compareReagents([{ query: p.sku, quantity: 1 }], userId);
+      if (cmp.groups.some((g) => g.options.length > 1)) return compareReply(cmp);
       return {
         reply: productBlurb(p),
         cards: [{ kind: "products", items: [serializeProduct(p)] }],
@@ -293,6 +420,21 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
   }
 
   const catalog = await searchCatalog(q);
+  if (catalog.products.length) {
+    const cmp = await compareReagents(parseCompareNeeds(q), userId);
+    if (cmp.groups.some((g) => g.options.length > 1)) {
+      const cards: ChatCard[] = [{ kind: "compare", compare: cmp }];
+      if (catalog.tests.length) cards.push({ kind: "tests", items: catalog.tests.map(serializeTest) });
+      const r = compareReply(cmp);
+      return {
+        ...r,
+        cards,
+        reply: catalog.tests.length
+          ? `${r.reply} 另找到检测项目，检测不参与比价，可单独委托。`
+          : r.reply,
+      };
+    }
+  }
   if (catalog.products.length || catalog.tests.length) {
     const bits: string[] = [];
     if (catalog.products.length) bits.push(`找到 ${catalog.products.length} 个试剂/耗材`);
@@ -328,7 +470,7 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
 
   return {
     reply:
-      "我是科析智能客服，可以帮你找试剂耗材、检测项目、出报价、下单、查物流/检测进度、开票和售后。试试：「乙腈 HPLC」「CAS 75-05-8」「水质重金属」「查订单」。",
+      "我是科析智能客服，可以帮你找试剂耗材、多品牌比价、检测项目、出报价、下单、查物流/检测进度、开票和售后。试试：「乙腈比价」「乙腈和甲醇最优价」「水质重金属」「查订单」。",
     cards: [],
     context: {},
   };

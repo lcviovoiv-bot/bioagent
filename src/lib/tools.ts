@@ -1,24 +1,12 @@
 import { prisma } from "@/lib/db";
 import { AFTER_SALE_POLICY, DEMO_USER_ID, displayStatus, yuanLabel } from "@/lib/format";
-import { searchKnowledge } from "@/lib/knowledge";
+import { freightDetail, freightFor, freightNoteFromFen, quoteTotals } from "@/lib/freight";
+import { listKnowledge, searchKnowledge } from "@/lib/knowledge";
 import { nanoid } from "nanoid";
-
-const TAX_RATE = 0.13;
 
 export type CatalogHit =
   | { type: "product"; item: Awaited<ReturnType<typeof prisma.product.findMany>>[number] }
   | { type: "test"; item: Awaited<ReturnType<typeof prisma.testService.findMany>>[number] };
-
-function freightFor(items: { coldChain?: boolean; hazardous?: boolean; kind: string }[]) {
-  const hasTest = items.some((i) => i.kind === "test");
-  if (hasTest && items.every((i) => i.kind === "test")) return 0;
-  const cold = items.some((i) => i.coldChain);
-  const hazard = items.some((i) => i.hazardous);
-  let f = 1200;
-  if (cold) f = 3500;
-  if (hazard) f += 2300;
-  return f;
-}
 
 export async function searchCatalog(q: string) {
   const query = q.trim();
@@ -29,19 +17,31 @@ export async function searchCatalog(q: string) {
     ]);
     return { products, tests };
   }
-  const products = await prisma.product.findMany({
-    where: {
-      OR: [
-        { name: { contains: query } },
-        { sku: { contains: query } },
-        { cas: { contains: query } },
-        { brand: { contains: query } },
-        { category: { contains: query } },
-        { description: { contains: query } },
-      ],
-    },
-    take: 8,
+  const fieldOr = (t: string) => [
+    { name: { contains: t } },
+    { sku: { contains: t } },
+    { cas: { contains: t } },
+    { brand: { contains: t } },
+    { category: { contains: t } },
+    { spec: { contains: t } },
+    { description: { contains: t } },
+  ];
+  let products = await prisma.product.findMany({
+    where: { OR: fieldOr(query) },
+    take: 24,
   });
+  if (!products.length) {
+    const tokens = query
+      .split(/[\s,，/+]+/)
+      .map((t) => t.replace(/级$/, ""))
+      .filter((t) => t.length >= 2 && !/^\d+[lL毫升瓶支]?$/.test(t));
+    if (tokens.length) {
+      products = await prisma.product.findMany({
+        where: { AND: tokens.map((t) => ({ OR: fieldOr(t) })) },
+        take: 24,
+      });
+    }
+  }
   const tests = await prisma.testService.findMany({
     where: {
       OR: [
@@ -117,8 +117,7 @@ export async function createOrUpdateQuote(userId: string, lines: QuoteLine[], qu
 
   const subtotalFen = items.reduce((s, i) => s + i.amountFen, 0);
   const freightFen = freightFor(items);
-  const taxFen = Math.round((subtotalFen + freightFen) * TAX_RATE);
-  const totalFen = subtotalFen + freightFen + taxFen;
+  const { taxFen, totalFen } = quoteTotals(subtotalFen, freightFen);
   const validUntil = new Date(Date.now() + 7 * 86400000);
 
   const data = {
@@ -461,6 +460,7 @@ export function serializeQuote(q: Awaited<ReturnType<typeof createOrUpdateQuote>
     tax: yuanLabel(q.taxFen),
     total: yuanLabel(q.totalFen),
     totalFen: q.totalFen,
+    freightNote: freightNoteFromFen(q.freightFen),
     items: q.items.map((i) => ({
       kind: i.kind,
       refId: i.refId,
@@ -507,6 +507,7 @@ export function serializeProduct(p: NonNullable<Awaited<ReturnType<typeof getPro
     purity: p.purity,
     spec: p.spec,
     packSize: p.packSize,
+    compareGroup: p.compareGroup,
     price: yuanLabel(p.priceFen),
     priceFen: p.priceFen,
     stock: p.stock,
@@ -531,6 +532,107 @@ export function serializeTest(t: NonNullable<Awaited<ReturnType<typeof getTestSe
     priceFen: t.priceFen,
     description: t.description,
   };
+}
+
+export async function addToCart(userId: string, refId: string, quantity = 1) {
+  const p = await getProduct(refId);
+  if (!p) throw new Error("购物车仅支持试剂耗材，请先指定货号");
+  const qty = Math.max(1, quantity);
+  const existing = await prisma.cartItem.findUnique({
+    where: { userId_kind_refId: { userId, kind: "product", refId: p.id } },
+  });
+  if (existing) {
+    return prisma.cartItem.update({
+      where: { id: existing.id },
+      data: { quantity: existing.quantity + qty },
+    });
+  }
+  return prisma.cartItem.create({
+    data: { userId, kind: "product", refId: p.id, quantity: qty },
+  });
+}
+
+export async function updateCartQty(userId: string, refId: string, quantity: number) {
+  const p = await getProduct(refId);
+  if (!p) throw new Error("未找到商品");
+  const qty = Math.max(0, Math.floor(quantity));
+  if (qty === 0) {
+    await prisma.cartItem.deleteMany({ where: { userId, kind: "product", refId: p.id } });
+    return null;
+  }
+  const existing = await prisma.cartItem.findUnique({
+    where: { userId_kind_refId: { userId, kind: "product", refId: p.id } },
+  });
+  if (existing) {
+    return prisma.cartItem.update({ where: { id: existing.id }, data: { quantity: qty } });
+  }
+  return prisma.cartItem.create({ data: { userId, kind: "product", refId: p.id, quantity: qty } });
+}
+
+export async function removeFromCart(userId: string, refId: string) {
+  const p = await getProduct(refId);
+  const id = p?.id || refId;
+  await prisma.cartItem.deleteMany({ where: { userId, kind: "product", refId: id } });
+}
+
+export async function clearCart(userId: string) {
+  await prisma.cartItem.deleteMany({ where: { userId } });
+}
+
+export async function listCart(userId: string) {
+  const rows = await prisma.cartItem.findMany({ where: { userId }, orderBy: { createdAt: "asc" } });
+  const items = [];
+  for (const row of rows) {
+    const p = await getProduct(row.refId);
+    if (!p) continue;
+    items.push({
+      id: row.id,
+      quantity: row.quantity,
+      amount: yuanLabel(p.priceFen * row.quantity),
+      product: serializeProduct(p),
+    });
+  }
+  const freightItems = items.map((i) => ({
+    kind: "product" as const,
+    coldChain: i.product.coldChain,
+    hazardous: i.product.hazardous,
+  }));
+  const subtotalFen = items.reduce((s, i) => s + i.product.priceFen * i.quantity, 0);
+  const detail = freightDetail(freightItems);
+  const totals = quoteTotals(subtotalFen, detail.fen);
+  return {
+    items,
+    count: items.reduce((s, i) => s + i.quantity, 0),
+    subtotal: yuanLabel(totals.subtotalFen),
+    freight: yuanLabel(totals.freightFen),
+    freightNote: detail.note,
+    tax: yuanLabel(totals.taxFen),
+    total: yuanLabel(totals.totalFen),
+  };
+}
+
+export async function checkoutCart(userId: string) {
+  const cart = await listCart(userId);
+  if (!cart.items.length) throw new Error("购物车是空的");
+  return createOrUpdateQuote(
+    userId,
+    cart.items.map((i) => ({ kind: "product" as const, refId: i.product.id, quantity: i.quantity })),
+  );
+}
+
+export async function cartCount(userId: string) {
+  const rows = await prisma.cartItem.findMany({ where: { userId } });
+  return rows.reduce((s, r) => s + r.quantity, 0);
+}
+
+export async function compareCart(userId: string) {
+  const cart = await listCart(userId);
+  if (!cart.items.length) throw new Error("购物车是空的");
+  const { compareReagents } = await import("@/lib/compare");
+  return compareReagents(
+    cart.items.map((i) => ({ query: i.product.sku, quantity: i.quantity })),
+    userId,
+  );
 }
 
 export { searchKnowledge, listKnowledge };

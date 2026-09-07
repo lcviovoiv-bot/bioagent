@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PhoneShell } from "@/components/mini/PhoneShell";
-import { ChevronRight, FileText, MapPin, RotateCcw, MessageCircle } from "lucide-react";
+import { ChevronRight, FileText, MapPin, RotateCcw, MessageCircle, ShoppingCart } from "lucide-react";
 
 type Me = {
   user: { nickname: string; orgName: string; department: string };
   counts: Record<string, number>;
+  cartCount?: number;
 };
 
 const TABS = [
@@ -58,6 +59,7 @@ export default function MePage() {
           </div>
         </section>
         <section className="overflow-hidden rounded-[14px] bg-white">
+          <Item href="/me/cart" icon={<ShoppingCart className="h-5 w-5 text-[#007aff]" />} title="试剂耗材购物车" sub={me?.cartCount ? `${me.cartCount} 件` : "比价后加购，检测不进车"} />
           <Item href="/me/invoices" icon={<FileText className="h-5 w-5 text-[#007aff]" />} title="申请开票" sub="普票 / 专票" />
           <Item href="/me/addresses" icon={<MapPin className="h-5 w-5 text-[#34c759]" />} title="地址管理" sub="含冷链与危化备注" />
           <Item href="/me/after-sales" icon={<RotateCcw className="h-5 w-5 text-[#ff9500]" />} title="售后 / 退货" sub="试剂规则与检测复测" />

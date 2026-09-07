@@ -17,12 +17,13 @@ model User {
   phone        String
   taxNo        String
   createdAt    DateTime @default(now())
-  addresses    Address[]
-  quotes       Quote[]
-  orders       Order[]
-  invoices     Invoice[]
-  afterSales   AfterSale[]
+  addresses     Address[]
+  quotes        Quote[]
+  orders        Order[]
+  invoices      Invoice[]
+  afterSales    AfterSale[]
   conversations Conversation[]
+  cartItems     CartItem[]
 }
 
 model Address {
@@ -51,8 +52,9 @@ model Product {
   purity      String  @default("")
   spec        String
   packSize    String
-  category    String
-  priceFen    Int
+  category     String
+  compareGroup String  @default("")
+  priceFen     Int
   stock       Int
   leadDays    Int
   coldChain   Boolean @default(false)
@@ -72,6 +74,18 @@ model TestService {
   reportType      String
   priceFen        Int
   description     String
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  kind      String   @default("product")
+  refId     String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, kind, refId])
 }
 
 model Quote {

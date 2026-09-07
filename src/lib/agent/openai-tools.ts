@@ -13,7 +13,7 @@ export function loadSystemPrompt() {
 
 回答政策、取样、开票、冷链、危化、售后时，必须依据系统提供的「知识库摘录」或 search_knowledge 工具结果。摘录没有的内容明确说不确定，并引导转人工或让用户补充。价格、库存、订单只能来自工具，不能来自知识库臆造。
 
-工具返回的商品/报价/订单会以卡片展示，你的文字简短说明即可。`;
+工具返回的商品/报价/订单会以卡片展示，你的文字简短说明即可。比价仅针对试剂耗材多品牌，检测服务不要拿来比价。购物车也只放试剂耗材。报价必须含运费与税。`;
 }
 
 export const OPENAI_TOOLS = [
@@ -62,6 +62,96 @@ export const OPENAI_TOOLS = [
         type: "object",
         properties: { id: { type: "string" } },
         required: ["id"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "compare_catalog",
+      description: "仅试剂耗材多品牌比价。可同时比多个品，返回含运含税最优组合。检测项目不要调用此工具。",
+      parameters: {
+        type: "object",
+        properties: {
+          needs: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                query: { type: "string" },
+                quantity: { type: "integer" },
+              },
+              required: ["query"],
+            },
+          },
+        },
+        required: ["needs"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "add_to_cart",
+      description: "试剂耗材加入购物车",
+      parameters: {
+        type: "object",
+        properties: {
+          refId: { type: "string" },
+          quantity: { type: "integer" },
+        },
+        required: ["refId"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "list_cart",
+      description: "查看试剂耗材购物车",
+      parameters: { type: "object", properties: {} },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "compare_cart",
+      description: "对购物车内试剂耗材做多品牌比价并给出最优组合",
+      parameters: { type: "object", properties: {} },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "checkout_cart",
+      description: "按购物车当前货号生成报价",
+      parameters: { type: "object", properties: {} },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "remove_from_cart",
+      description: "从购物车移除试剂耗材",
+      parameters: {
+        type: "object",
+        properties: { refId: { type: "string" } },
+        required: ["refId"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "update_cart",
+      description: "更新购物车数量，quantity 为 0 则删除",
+      parameters: {
+        type: "object",
+        properties: {
+          refId: { type: "string" },
+          quantity: { type: "integer" },
+        },
+        required: ["refId", "quantity"],
       },
     },
   },
@@ -259,6 +349,48 @@ export async function executeAgentTool(
       if (!t) return { json: { error: "not found" }, cards: [] };
       const item = tools.serializeTest(t);
       return { json: item, cards: [{ kind: "tests", items: [item] }] };
+    }
+    case "compare_catalog": {
+      const { compareReagents, parseCompareNeeds } = await import("@/lib/compare");
+      let needs = ((args.needs as { query?: string; quantity?: number }[]) || [])
+        .filter((n) => n.query)
+        .map((n) => ({ query: String(n.query), quantity: Number(n.quantity || 1) }));
+      if (!needs.length) {
+        needs = parseCompareNeeds(String(args.q || args.query || ""));
+      }
+      const cmp = await compareReagents(needs, userId);
+      const cards: ChatCard[] = cmp.groups.some((g) => g.options.length)
+        ? [{ kind: "compare", compare: cmp }]
+        : [];
+      return { json: cmp, cards };
+    }
+    case "add_to_cart": {
+      await tools.addToCart(userId, String(args.refId), Number(args.quantity || 1));
+      const cart = await tools.listCart(userId);
+      return { json: cart, cards: [{ kind: "cart", cart }] };
+    }
+    case "list_cart": {
+      const cart = await tools.listCart(userId);
+      return { json: cart, cards: [{ kind: "cart", cart }] };
+    }
+    case "compare_cart": {
+      const cmp = await tools.compareCart(userId);
+      return { json: cmp, cards: [{ kind: "compare", compare: cmp }] };
+    }
+    case "checkout_cart": {
+      const quote = await tools.checkoutCart(userId);
+      const q = tools.serializeQuote(quote);
+      return { json: q, cards: [{ kind: "quote", quote: q }] };
+    }
+    case "remove_from_cart": {
+      await tools.removeFromCart(userId, String(args.refId));
+      const cart = await tools.listCart(userId);
+      return { json: cart, cards: [{ kind: "cart", cart }] };
+    }
+    case "update_cart": {
+      await tools.updateCartQty(userId, String(args.refId), Number(args.quantity || 0));
+      const cart = await tools.listCart(userId);
+      return { json: cart, cards: [{ kind: "cart", cart }] };
     }
     case "create_or_update_quote": {
       const lines = (args.lines as { kind: "product" | "test"; refId: string; quantity: number }[]) || [];

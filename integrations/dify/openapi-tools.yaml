@@ -17,6 +17,7 @@ paths:
           schema: { type: string }
       responses:
         "200": { description: 知识条目 }
+  /api/tools/search_catalog:
     get:
       operationId: search_catalog
       summary: 按关键词、CAS、货号搜索试剂耗材与检测项目
@@ -201,3 +202,54 @@ paths:
                 reason: { type: string }
       responses:
         "200": { description: 工单 }
+  /api/tools/compare_catalog:
+    post:
+      operationId: compare_catalog
+      summary: 试剂耗材多品牌比价（含运含税最优组合）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                needs:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      query: { type: string }
+                      quantity: { type: integer }
+      responses:
+        "200": { description: 比价结果 }
+  /api/tools/list_cart:
+    get:
+      operationId: list_cart
+      summary: 查看试剂耗材购物车
+      responses:
+        "200": { description: 购物车 }
+  /api/tools/add_to_cart:
+    post:
+      operationId: add_to_cart
+      summary: 加入购物车
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refId: { type: string }
+                quantity: { type: integer }
+      responses:
+        "200": { description: 购物车 }
+  /api/tools/compare_cart:
+    post:
+      operationId: compare_cart
+      summary: 购物车多品牌再比价
+      responses:
+        "200": { description: 比价 }
+  /api/tools/checkout_cart:
+    post:
+      operationId: checkout_cart
+      summary: 购物车生成报价
+      responses:
+        "200": { description: 报价单 }

@@ -49,6 +49,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ name: string }>
       }
       case "list_addresses":
         return NextResponse.json(await tools.listAddresses(userId));
+      case "list_cart":
+        return NextResponse.json(await tools.listCart(userId));
+      case "compare_catalog": {
+        const { compareAndQuote } = await import("@/lib/compare");
+        return NextResponse.json(await compareAndQuote(q.get("q") || "", userId));
+      }
       default:
         return NextResponse.json({ error: `unknown tool ${name}` }, { status: 404 });
     }
@@ -115,6 +121,27 @@ export async function POST(req: Request, ctx: { params: Promise<{ name: string }
         );
       case "handoff_to_human":
         return NextResponse.json(await tools.handoffToHuman(userId, String(body.reason || "")));
+      case "compare_catalog": {
+        const { compareReagents } = await import("@/lib/compare");
+        const needs = ((body.needs as { query?: string; quantity?: number }[]) || []).map((n) => ({
+          query: String(n.query || ""),
+          quantity: Number(n.quantity || 1),
+        }));
+        return NextResponse.json(await compareReagents(needs, userId));
+      }
+      case "add_to_cart":
+        await tools.addToCart(userId, String(body.refId), Number(body.quantity || 1));
+        return NextResponse.json(await tools.listCart(userId));
+      case "compare_cart":
+        return NextResponse.json(await tools.compareCart(userId));
+      case "checkout_cart":
+        return NextResponse.json(tools.serializeQuote(await tools.checkoutCart(userId)));
+      case "remove_from_cart":
+        await tools.removeFromCart(userId, String(body.refId));
+        return NextResponse.json(await tools.listCart(userId));
+      case "update_cart":
+        await tools.updateCartQty(userId, String(body.refId), Number(body.quantity || 0));
+        return NextResponse.json(await tools.listCart(userId));
       default:
         return NextResponse.json({ error: `unknown tool ${name}` }, { status: 404 });
     }
