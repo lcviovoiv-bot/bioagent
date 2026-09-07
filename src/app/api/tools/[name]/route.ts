@@ -139,7 +139,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ name: string }
       case "handoff_to_human":
         return NextResponse.json(await tools.handoffToHuman(userId, String(body.reason || "")));
       case "compare_catalog": {
-        const { compareByCas, compareReagents } = await import("@/lib/compare");
+        const { compareAndQuote, compareByCas, compareReagents } = await import("@/lib/compare");
         const cas = String(body.cas || "");
         if (cas) {
           return NextResponse.json(
@@ -151,11 +151,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ name: string }
             }),
           );
         }
-        const needs = ((body.needs as { query?: string; quantity?: number }[]) || []).map((n) => ({
-          query: String(n.query || ""),
-          quantity: Number(n.quantity || 1),
-        }));
-        return NextResponse.json(await compareReagents(needs, userId));
+        const rawNeeds = (body.needs as { query?: string; quantity?: number }[]) || [];
+        if (rawNeeds.length) {
+          const needs = rawNeeds.map((n) => ({
+            query: String(n.query || ""),
+            quantity: Number(n.quantity || 1),
+          }));
+          return NextResponse.json(await compareReagents(needs, userId));
+        }
+        const q = String(body.query || body.q || "");
+        return NextResponse.json(await compareAndQuote(q, userId));
       }
       case "add_to_cart":
         await tools.addToCart(userId, String(body.refId), Number(body.quantity || 1));
