@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "fs";
 import { join } from "path";
 
 export type KnowledgeDoc = { id: string; title: string; body: string; file: string };
@@ -26,6 +26,7 @@ export function listKnowledge(): KnowledgeDoc[] {
   mkdirSync(dir(), { recursive: true });
   cache = readdirSync(dir())
     .filter((f) => f.endsWith(".md"))
+    .sort((a, b) => statSync(join(dir(), b)).mtimeMs - statSync(join(dir(), a)).mtimeMs)
     .map((file) => {
       const body = readFileSync(join(dir(), file), "utf8");
       const title = body.split("\n")[0]?.replace(/^#\s*/, "") || file;
