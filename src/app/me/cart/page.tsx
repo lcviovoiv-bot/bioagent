@@ -11,7 +11,16 @@ type Cart = {
     id: string;
     quantity: number;
     amount: string;
-    product: { id: string; sku: string; name: string; brand: string; price: string };
+    product: {
+      id: string;
+      sku: string;
+      name: string;
+      brand: string;
+      price: string;
+      originalPrice?: string;
+      salePrice?: string;
+      discountPercent?: number;
+    };
   }[];
   count: number;
   subtotal: string;
@@ -96,7 +105,12 @@ export default function CartPage() {
                   +
                 </button>
               </div>
-              <p className="font-semibold tabular-nums">{i.amount}</p>
+              <div className="text-right">
+                {!!i.product.discountPercent && (
+                  <p className="text-[12px] text-[#8e8e93] line-through">{i.product.originalPrice}</p>
+                )}
+                <p className="font-semibold tabular-nums">{i.amount}</p>
+              </div>
             </div>
             <button
               type="button"

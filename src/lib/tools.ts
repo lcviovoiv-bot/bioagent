@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { clampDiscountPercent, salePriceFen } from "@/lib/discount";
 import { AFTER_SALE_POLICY, DEMO_USER_ID, displayStatus, yuanLabel } from "@/lib/format";
 import { freightDetail, freightFor, freightNoteFromFen, quoteTotals } from "@/lib/freight";
 import { listKnowledge, searchKnowledge } from "@/lib/knowledge";
@@ -79,6 +80,8 @@ export async function createOrUpdateQuote(userId: string, lines: QuoteLine[], qu
     quantity: number;
     unitPriceFen: number;
     amountFen: number;
+    originalUnitPriceFen: number;
+    discountPercent: number;
     coldChain?: boolean;
     hazardous?: boolean;
   }[] = [];
@@ -88,14 +91,18 @@ export async function createOrUpdateQuote(userId: string, lines: QuoteLine[], qu
       const p = await getProduct(line.refId);
       if (!p) throw new Error(`未找到商品 ${line.refId}`);
       const qty = Math.max(1, line.quantity);
+      const discountPercent = clampDiscountPercent(p.discountPercent);
+      const unit = salePriceFen(p.priceFen, discountPercent);
       items.push({
         kind: "product",
         refId: p.id,
         name: p.name,
         spec: p.spec,
         quantity: qty,
-        unitPriceFen: p.priceFen,
-        amountFen: p.priceFen * qty,
+        unitPriceFen: unit,
+        amountFen: unit * qty,
+        originalUnitPriceFen: p.priceFen,
+        discountPercent,
         coldChain: p.coldChain,
         hazardous: p.hazardous,
       });
@@ -111,6 +118,8 @@ export async function createOrUpdateQuote(userId: string, lines: QuoteLine[], qu
         quantity: qty,
         unitPriceFen: t.priceFen,
         amountFen: t.priceFen * qty,
+        originalUnitPriceFen: t.priceFen,
+        discountPercent: 0,
       });
     }
   }
@@ -451,25 +460,40 @@ export async function getUser(userId = DEMO_USER_ID) {
 }
 
 export function serializeQuote(q: Awaited<ReturnType<typeof createOrUpdateQuote>>) {
+  const originalSubtotalFen = q.items.reduce((s, i) => {
+    const originalUnit = i.originalUnitPriceFen || i.unitPriceFen;
+    return s + originalUnit * i.quantity;
+  }, 0);
+  const hasDiscount = q.items.some((i) => (i.discountPercent ?? 0) > 0);
   return {
     id: q.id,
     status: q.status,
     validUntil: q.validUntil,
+    originalSubtotal: yuanLabel(originalSubtotalFen),
+    originalSubtotalFen,
     subtotal: yuanLabel(q.subtotalFen),
     freight: yuanLabel(q.freightFen),
     tax: yuanLabel(q.taxFen),
     total: yuanLabel(q.totalFen),
     totalFen: q.totalFen,
+    hasDiscount,
     freightNote: freightNoteFromFen(q.freightFen),
-    items: q.items.map((i) => ({
-      kind: i.kind,
-      refId: i.refId,
-      name: i.name,
-      spec: i.spec,
-      quantity: i.quantity,
-      unitPrice: yuanLabel(i.unitPriceFen),
-      amount: yuanLabel(i.amountFen),
-    })),
+    items: q.items.map((i) => {
+      const discountPercent = i.discountPercent ?? 0;
+      const originalUnit = i.originalUnitPriceFen || i.unitPriceFen;
+      return {
+        kind: i.kind,
+        refId: i.refId,
+        name: i.name,
+        spec: i.spec,
+        quantity: i.quantity,
+        discountPercent,
+        originalUnitPrice: yuanLabel(originalUnit),
+        originalAmount: yuanLabel(originalUnit * i.quantity),
+        unitPrice: yuanLabel(i.unitPriceFen),
+        amount: yuanLabel(i.amountFen),
+      };
+    }),
   };
 }
 
@@ -497,6 +521,8 @@ export function serializeOrder(o: NonNullable<Awaited<ReturnType<typeof getOrder
 }
 
 export function serializeProduct(p: NonNullable<Awaited<ReturnType<typeof getProduct>>>) {
+  const discountPercent = clampDiscountPercent(p.discountPercent);
+  const saleFen = salePriceFen(p.priceFen, discountPercent);
   return {
     id: p.id,
     type: "product" as const,
@@ -508,8 +534,13 @@ export function serializeProduct(p: NonNullable<Awaited<ReturnType<typeof getPro
     spec: p.spec,
     packSize: p.packSize,
     compareGroup: p.compareGroup,
-    price: yuanLabel(p.priceFen),
-    priceFen: p.priceFen,
+    discountPercent,
+    originalPrice: yuanLabel(p.priceFen),
+    originalPriceFen: p.priceFen,
+    salePrice: yuanLabel(saleFen),
+    salePriceFen: saleFen,
+    price: yuanLabel(saleFen),
+    priceFen: saleFen,
     stock: p.stock,
     leadDays: p.leadDays,
     coldChain: p.coldChain,
@@ -585,11 +616,12 @@ export async function listCart(userId: string) {
   for (const row of rows) {
     const p = await getProduct(row.refId);
     if (!p) continue;
+    const product = serializeProduct(p);
     items.push({
       id: row.id,
       quantity: row.quantity,
-      amount: yuanLabel(p.priceFen * row.quantity),
-      product: serializeProduct(p),
+      amount: yuanLabel(product.priceFen * row.quantity),
+      product,
     });
   }
   const freightItems = items.map((i) => ({

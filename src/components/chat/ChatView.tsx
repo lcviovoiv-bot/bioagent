@@ -168,7 +168,17 @@ function CardBlock({
                   {p.cas ? ` · CAS ${p.cas}` : ""}
                 </p>
               </div>
-              <p className="text-[17px] font-semibold tabular-nums">{p.price}</p>
+              <div className="text-right">
+                {p.discountPercent > 0 ? (
+                  <>
+                    <p className="text-[12px] text-[#8e8e93] line-through tabular-nums">{p.originalPrice}</p>
+                    <p className="text-[17px] font-semibold tabular-nums text-[#ff3b30]">{p.salePrice}</p>
+                    <p className="text-[11px] text-[#ff3b30]">折扣 {p.discountPercent}%</p>
+                  </>
+                ) : (
+                  <p className="text-[17px] font-semibold tabular-nums">{p.price}</p>
+                )}
+              </div>
             </div>
             <p className="mt-1 text-[13px] text-[#3a3a3c]">
               {p.spec} · 库存 {p.stock} · {p.leadDays} 天货期
@@ -226,13 +236,28 @@ function CardBlock({
     return (
       <div className="rounded-[18px] bg-white p-4">
         <p className="text-[13px] font-medium text-[#8e8e93]">报价单</p>
-        <ul className="mt-2 space-y-1 text-[15px]">
+        <ul className="mt-2 space-y-2 text-[15px]">
           {q.items.map((i) => (
             <li key={i.refId}>
-              {i.name} × {i.quantity} {i.amount}
+              <p>
+                {i.name} × {i.quantity}
+              </p>
+              {i.discountPercent > 0 ? (
+                <p className="text-[13px] text-[#8e8e93]">
+                  原价 {i.originalAmount} · 折扣 {i.discountPercent}% ·{" "}
+                  <span className="font-semibold text-[#ff3b30]">优惠价 {i.amount}</span>
+                </p>
+              ) : (
+                <p className="tabular-nums">{i.amount}</p>
+              )}
             </li>
           ))}
         </ul>
+        {q.hasDiscount && (
+          <p className="mt-2 text-[13px] text-[#8e8e93]">
+            原价小计 {q.originalSubtotal} · 优惠后货价 {q.subtotal}
+          </p>
+        )}
         <p className="mt-2 text-[13px] text-[#8e8e93]">
           运费 {q.freight}
           {q.freightNote ? `（${q.freightNote}）` : ""} · 税 {q.tax}
@@ -327,7 +352,17 @@ function CardBlock({
                       </p>
                       <p className="text-[12px] text-[#8e8e93]">{o.product.sku}</p>
                     </div>
-                    <p className="text-[15px] font-semibold tabular-nums">{o.unitPrice}</p>
+                    <div className="text-right">
+                      {o.discountPercent > 0 ? (
+                        <>
+                          <p className="text-[12px] text-[#8e8e93] line-through tabular-nums">{o.originalUnitPrice}</p>
+                          <p className="text-[15px] font-semibold tabular-nums text-[#ff3b30]">{o.unitPrice}</p>
+                          <p className="text-[11px] text-[#ff3b30]">折扣 {o.discountPercent}%</p>
+                        </>
+                      ) : (
+                        <p className="text-[15px] font-semibold tabular-nums">{o.unitPrice}</p>
+                      )}
+                    </div>
                   </div>
                   <p className="text-[12px] text-[#8e8e93]">
                     单独下单含运含税 {o.aloneTotal}（运费 {o.aloneFreight}）
@@ -368,13 +403,20 @@ function CardBlock({
             <ul className="mt-2 space-y-1 text-[15px]">
               {c.combo.lines.map((l) => (
                 <li key={l.refId}>
-                  {l.brand} {l.name} × {l.quantity} {l.amount}
+                  <span>
+                    {l.brand} {l.name} × {l.quantity} {l.amount}
+                  </span>
+                  {!!l.discountPercent && l.originalAmount && (
+                    <span className="ml-1 text-[13px] text-[#8e8e93]">
+                      （原价 {l.originalAmount}，折扣 {l.discountPercent}%）
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
             <p className="mt-2 text-[13px] text-[#8e8e93]">{c.combo.freightNote}</p>
             <p className="text-[13px] text-[#8e8e93]">
-              货价 {c.combo.subtotal} · 运费 {c.combo.freight} · 税 {c.combo.tax}
+              优惠后货价 {c.combo.subtotal} · 运费 {c.combo.freight} · 税 {c.combo.tax}
             </p>
             <p className="text-[22px] font-bold tracking-[-0.03em] tabular-nums">{c.combo.total}</p>
             {c.combo.savingsFen > 0 && (

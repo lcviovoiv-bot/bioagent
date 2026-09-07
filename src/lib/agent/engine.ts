@@ -478,7 +478,12 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
 
 function productBlurb(p: NonNullable<Awaited<ReturnType<typeof getProduct>>>) {
   const flags = [p.coldChain ? "冷链" : null, p.hazardous ? "危化" : null].filter(Boolean).join("，");
-  return `${p.brand} ${p.name}（${p.sku}）${p.cas ? ` CAS ${p.cas}` : ""}，${p.spec}，库存 ${p.stock}，货期 ${p.leadDays} 天，${serializeProduct(p).price}${flags ? `，${flags}` : ""}。${p.description} 回复「报价」或指定数量即可出报价单。`;
+  const s = serializeProduct(p);
+  const price =
+    s.discountPercent > 0
+      ? `原价 ${s.originalPrice}，折扣 ${s.discountPercent}%，优惠价 ${s.salePrice}`
+      : s.price;
+  return `${p.brand} ${p.name}（${p.sku}）${p.cas ? ` CAS ${p.cas}` : ""}，${p.spec}，库存 ${p.stock}，货期 ${p.leadDays} 天，${price}${flags ? `，${flags}` : ""}。${p.description} 回复「报价」或指定数量即可出报价单。`;
 }
 
 function testBlurb(t: NonNullable<Awaited<ReturnType<typeof getTestService>>>) {

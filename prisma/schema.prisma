@@ -55,6 +55,7 @@ model Product {
   category     String
   compareGroup String  @default("")
   priceFen     Int
+  discountPercent Int  @default(0)
   stock       Int
   leadDays    Int
   coldChain   Boolean @default(false)
@@ -114,6 +115,8 @@ model QuoteItem {
   quantity    Int
   unitPriceFen Int
   amountFen   Int
+  originalUnitPriceFen Int @default(0)
+  discountPercent      Int @default(0)
 }
 
 model Order {

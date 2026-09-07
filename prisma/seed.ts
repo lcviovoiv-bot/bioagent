@@ -853,10 +853,24 @@ async function main() {
     "p-water-sinopharm": "water-hplc-4l",
   };
 
+  function demoDiscount(brand: string) {
+    if (brand === "科析") return 8;
+    if (brand === "国药集团") return 5;
+    return 0;
+  }
+
   await prisma.product.createMany({
     data: [
-      ...products.map((p) => ({ ...p, compareGroup: compareGroupById[p.id] || "" })),
-      ...brandAlts.map((p) => ({ ...p, compareGroup: altGroup[p.id] || "" })),
+      ...products.map((p) => ({
+        ...p,
+        compareGroup: compareGroupById[p.id] || "",
+        discountPercent: demoDiscount(p.brand),
+      })),
+      ...brandAlts.map((p) => ({
+        ...p,
+        compareGroup: altGroup[p.id] || "",
+        discountPercent: demoDiscount(p.brand),
+      })),
     ],
   });
   await prisma.testService.createMany({ data: tests });
@@ -880,6 +894,8 @@ async function main() {
             quantity: 1,
             unitPriceFen: 28600,
             amountFen: 28600,
+            originalUnitPriceFen: 28600,
+            discountPercent: 0,
           },
         ],
       },

@@ -17,11 +17,31 @@ type Order = {
 
 type Doc = { id: string; file: string; title: string; preview: string };
 
+type DiscountProduct = {
+  id: string;
+  sku: string;
+  name: string;
+  brand: string;
+  spec: string;
+  discountPercent: number;
+  originalPrice: string;
+  salePrice: string;
+};
+
 export default function OpsPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [docsLoading, setDocsLoading] = useState(true);
   const [docsError, setDocsError] = useState<string | null>(null);
+  const [discountProducts, setDiscountProducts] = useState<DiscountProduct[]>([]);
+  const [discountBrands, setDiscountBrands] = useState<string[]>([]);
+  const [discountFilter, setDiscountFilter] = useState("全部品牌");
+  const [discountDraft, setDiscountDraft] = useState<Record<string, string>>({});
+  const [discountLoading, setDiscountLoading] = useState(true);
+  const [discountError, setDiscountError] = useState<string | null>(null);
+  const [discountSaveError, setDiscountSaveError] = useState<string | null>(null);
+  const [discountSaving, setDiscountSaving] = useState(false);
+  const [brandPercent, setBrandPercent] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [pasting, setPasting] = useState(false);
@@ -35,6 +55,20 @@ export default function OpsPage() {
       .then((r) => r.json())
       .then(setOrders)
       .catch(() => {});
+    setDiscountLoading(true);
+    fetch("/api/ops/discounts")
+      .then(async (r) => {
+        if (!r.ok) throw new Error("load");
+        return r.json();
+      })
+      .then((data: { brands: string[]; products: DiscountProduct[] }) => {
+        setDiscountBrands(data.brands);
+        setDiscountProducts(data.products);
+        setDiscountDraft(Object.fromEntries(data.products.map((p) => [p.id, String(p.discountPercent)])));
+        setDiscountError(null);
+      })
+      .catch(() => setDiscountError("折扣目录加载失败，请刷新重试"))
+      .finally(() => setDiscountLoading(false));
     setDocsLoading(true);
     fetch("/api/knowledge")
       .then(async (r) => {
@@ -165,6 +199,180 @@ export default function OpsPage() {
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-semibold">品牌/商品折扣</h2>
+        <p className="mt-1 text-sm text-neutral-500">
+          仅试剂耗材可设折扣。0 为无折扣，最高 90%。报价卡会展示原价、折扣与优惠价；检测服务仍按原价。
+        </p>
+        <div className="mt-3 rounded-xl border bg-white p-4">
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-sm">
+              筛选品牌
+              <select
+                className="mt-1 block h-9 rounded-md border bg-transparent px-2 text-sm"
+                value={discountFilter}
+                onChange={(e) => setDiscountFilter(e.target.value)}
+              >
+                <option>全部品牌</option>
+                {discountBrands.map((b) => (
+                  <option key={b}>{b}</option>
+                ))}
+              </select>
+            </label>
+            {discountFilter !== "全部品牌" && (
+              <>
+                <label className="text-sm">
+                  整品牌折扣 %
+                  <Input
+                    className="mt-1 w-28"
+                    inputMode="numeric"
+                    placeholder="例如 8"
+                    value={brandPercent}
+                    onChange={(e) => setBrandPercent(e.target.value)}
+                  />
+                </label>
+                <Button
+                  variant="secondary"
+                  disabled={discountSaving}
+                  onClick={async () => {
+                    setDiscountSaveError(null);
+                    if (!brandPercent.trim()) {
+                      setDiscountSaveError("请填写整品牌折扣百分比");
+                      toast.error("请填写整品牌折扣百分比");
+                      return;
+                    }
+                    setDiscountSaving(true);
+                    try {
+                      const res = await fetch("/api/ops/discounts", {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          brand: discountFilter,
+                          discountPercent: Number(brandPercent),
+                        }),
+                      });
+                      const data = await res.json();
+                      if (!res.ok) {
+                        const msg = data.error || "保存失败";
+                        setDiscountSaveError(msg);
+                        toast.error(msg);
+                        return;
+                      }
+                      setDiscountBrands(data.brands);
+                      setDiscountProducts(data.products);
+                      setDiscountDraft(
+                        Object.fromEntries(data.products.map((p: DiscountProduct) => [p.id, String(p.discountPercent)])),
+                      );
+                      toast.success(`已为「${discountFilter}」设置折扣`);
+                    } catch {
+                      setDiscountSaveError("网络异常，保存失败");
+                      toast.error("网络异常，保存失败");
+                    } finally {
+                      setDiscountSaving(false);
+                    }
+                  }}
+                >
+                  应用到该品牌
+                </Button>
+              </>
+            )}
+          </div>
+          {discountLoading && <p className="mt-3 text-sm text-neutral-400">正在加载商品折扣…</p>}
+          {discountError && <p className="mt-3 text-sm text-red-600">{discountError}</p>}
+          {!discountLoading && !discountError && discountProducts.length === 0 && (
+            <p className="mt-3 text-sm text-neutral-400">暂无试剂商品，无法设置折扣。</p>
+          )}
+          <div className="mt-3 space-y-4">
+            {(discountFilter === "全部品牌" ? discountBrands : [discountFilter]).map((brand) => {
+              const rows = discountProducts.filter((p) => p.brand === brand);
+              if (!rows.length) return null;
+              return (
+                <div key={brand}>
+                  <p className="mb-2 text-sm font-medium">{brand}</p>
+                  <ul className="space-y-2">
+                    {rows.map((p) => (
+                      <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+                        <div>
+                          <p className="font-medium">
+                            {p.name} · {p.sku}
+                          </p>
+                          <p className="text-xs text-neutral-500">
+                            原价 {p.originalPrice} · 优惠价 {p.salePrice}
+                          </p>
+                        </div>
+                        <label className="flex items-center gap-1 text-xs text-neutral-500">
+                          折扣 %
+                          <Input
+                            className="h-8 w-16"
+                            inputMode="numeric"
+                            value={discountDraft[p.id] ?? String(p.discountPercent)}
+                            onChange={(e) => setDiscountDraft((d) => ({ ...d, [p.id]: e.target.value }))}
+                          />
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+          {discountSaveError && <p className="mt-3 text-sm text-red-600">{discountSaveError}</p>}
+          <Button
+            className="pressable mt-4 rounded-full bg-[#007aff]"
+            disabled={discountSaving || discountLoading || !discountProducts.length}
+            onClick={async () => {
+              setDiscountSaveError(null);
+              const visible =
+                discountFilter === "全部品牌"
+                  ? discountProducts
+                  : discountProducts.filter((p) => p.brand === discountFilter);
+              if (!visible.length) {
+                setDiscountSaveError("当前没有可保存的商品");
+                toast.error("当前没有可保存的商品");
+                return;
+              }
+              const items = visible.map((p) => ({
+                id: p.id,
+                discountPercent: Number(discountDraft[p.id]),
+              }));
+              if (items.some((i) => !Number.isFinite(i.discountPercent))) {
+                setDiscountSaveError("请填写 0–90 的折扣百分比");
+                toast.error("请填写 0–90 的折扣百分比");
+                return;
+              }
+              setDiscountSaving(true);
+              try {
+                const res = await fetch("/api/ops/discounts", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ items }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                  const msg = data.error || "保存失败";
+                  setDiscountSaveError(msg);
+                  toast.error(msg);
+                  return;
+                }
+                setDiscountBrands(data.brands);
+                setDiscountProducts(data.products);
+                setDiscountDraft(
+                  Object.fromEntries(data.products.map((p: DiscountProduct) => [p.id, String(p.discountPercent)])),
+                );
+                toast.success("折扣已保存，新报价将按优惠价计算");
+              } catch {
+                setDiscountSaveError("网络异常，保存失败");
+                toast.error("网络异常，保存失败");
+              } finally {
+                setDiscountSaving(false);
+              }
+            }}
+          >
+            {discountSaving ? "保存中…" : "保存折扣"}
+          </Button>
         </div>
       </section>
 

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { salePriceFen } from "@/lib/discount";
 import { freightDetail, freightFor, quoteTotals } from "@/lib/freight";
 import { yuanLabel } from "@/lib/format";
 import { createOrUpdateQuote, searchCatalog, serializeProduct, serializeQuote } from "@/lib/tools";
@@ -70,7 +71,10 @@ export async function compareReagents(
       product: ReturnType<typeof serializeProduct>;
       quantity: number;
       unitPrice: string;
+      originalUnitPrice: string;
       amount: string;
+      originalAmount: string;
+      discountPercent: number;
       aloneFreight: string;
       aloneTotal: string;
       aloneTotalFen: number;
@@ -96,7 +100,7 @@ export async function compareReagents(
     const primaryKey = groupKey(products[0]);
     const same = expanded.filter((p) => groupKey(p) === primaryKey);
     const pool = same.length > 1 ? same : expanded.filter((p) => groupKey(p) === primaryKey);
-    const sorted = [...pool].sort((a, b) => a.priceFen - b.priceFen);
+    const sorted = [...pool].sort((a, b) => salePriceFen(a.priceFen, a.discountPercent) - salePriceFen(b.priceFen, b.discountPercent));
     const rec = sorted.find((p) => p.stock > 0) ?? sorted[0];
     groups.push({
       query: need.query,
@@ -105,17 +109,22 @@ export async function compareReagents(
       groupKey: primaryKey,
       recommendedId: rec?.id ?? null,
       options: sorted.map((p) => {
+        const saleFen = salePriceFen(p.priceFen, p.discountPercent);
         const totals = landedAlone({
-          priceFen: p.priceFen,
+          priceFen: saleFen,
           quantity: need.quantity,
           coldChain: p.coldChain,
           hazardous: p.hazardous,
         });
+        const product = serializeProduct(p);
         return {
-          product: serializeProduct(p),
+          product,
           quantity: need.quantity,
-          unitPrice: yuanLabel(p.priceFen),
-          amount: yuanLabel(p.priceFen * need.quantity),
+          unitPrice: yuanLabel(saleFen),
+          originalUnitPrice: yuanLabel(p.priceFen),
+          amount: yuanLabel(saleFen * need.quantity),
+          originalAmount: yuanLabel(p.priceFen * need.quantity),
+          discountPercent: product.discountPercent,
           aloneFreight: yuanLabel(totals.freightFen),
           aloneTotal: yuanLabel(totals.totalFen),
           aloneTotalFen: totals.totalFen,
@@ -180,14 +189,19 @@ export async function compareReagents(
     groups,
     combo: {
       quote,
-      lines: bestLines.map((l) => ({
-        refId: l.refId,
-        name: l.name,
-        brand: l.brand,
-        sku: l.sku,
-        quantity: l.quantity,
-        amount: yuanLabel(l.amountFen),
-      })),
+      lines: bestLines.map((l) => {
+        const opt = groups.flatMap((g) => g.options).find((o) => o.product.id === l.refId);
+        return {
+          refId: l.refId,
+          name: l.name,
+          brand: l.brand,
+          sku: l.sku,
+          quantity: l.quantity,
+          amount: yuanLabel(l.amountFen),
+          originalAmount: opt?.originalAmount,
+          discountPercent: opt?.discountPercent ?? 0,
+        };
+      }),
       subtotal: yuanLabel(bestTotals.subtotalFen),
       freight: yuanLabel(bestTotals.freightFen),
       freightNote: bestFreight.note,
