@@ -113,7 +113,9 @@ export function ChatView() {
           </div>
         ))}
         {loading && (
-          <div className="rounded-lg bg-white px-3 py-2 text-sm text-neutral-500 shadow-sm">正在查库存 / 算运费…</div>
+          <div className="rounded-lg bg-white px-3 py-2 text-sm text-neutral-500 shadow-sm">
+            正在查询目录 / 知识库…
+          </div>
         )}
         {error && <div className="text-center text-xs text-red-500">{error}，已可重试或换种说法。</div>}
         <div ref={bottom} />

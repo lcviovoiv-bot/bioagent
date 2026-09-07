@@ -1,4 +1,5 @@
 import { runLocalAgent, type AgentResult } from "@/lib/agent/engine";
+import { hasDeepseek, runDeepseekAgent } from "@/lib/agent/deepseek";
 import { DEMO_USER_ID } from "@/lib/format";
 
 export async function runChat(input: {
@@ -8,6 +9,16 @@ export async function runChat(input: {
 }): Promise<AgentResult> {
   const provider = (process.env.AGENT_PROVIDER || "local").toLowerCase();
   const userId = input.userId ?? DEMO_USER_ID;
+
+  if ((provider === "deepseek" || provider === "openai") && hasDeepseek()) {
+    try {
+      return await runDeepseekAgent({ ...input, userId });
+    } catch (e) {
+      const fallback = await runLocalAgent({ ...input, userId });
+      fallback.reply = `${fallback.reply}\n\n（大模型暂时不可用：${e instanceof Error ? e.message : "error"}，已改用本地规则回复）`;
+      return fallback;
+    }
+  }
 
   if (provider === "dify" && process.env.DIFY_API_KEY) {
     return proxyDify(input.query, input.conversationId, userId);

@@ -10,6 +10,7 @@ Header: `Authorization: Bearer {FASTGPT_API_KEY}`
 
 | 能力 | 方法 | URL |
 | --- | --- | --- |
+| 检索知识库 | GET | `/api/tools/search_knowledge?q={{query}}` |
 | 搜目录 | GET | `/api/tools/search_catalog?q={{query}}` |
 | 商品 | GET | `/api/tools/get_product?id={{id}}` |
 | 检测项目 | GET | `/api/tools/get_test_service?id={{id}}` |

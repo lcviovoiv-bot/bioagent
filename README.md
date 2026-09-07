@@ -32,4 +32,8 @@ npm run dev
 
 ## 替换你的资料
 
-编辑 `prisma/seed.ts` 或后续改为导入 JSON；政策文案放在 `data/knowledge/*.md`。
+- **知识库**：在履约台 `/ops` 粘贴文章，或把 Markdown 放到 `data/knowledge/`。客服会检索这些内容回答政策、取样、开票等问题。
+- **商品目录**：编辑 `prisma/seed.ts` 后执行 `npm run db:reset`。
+- **人设 / Dify 工具 / FastGPT HTTP 节点**：见 `integrations/`。
+
+对话默认走 DeepSeek（`.env` 中 `AGENT_PROVIDER=deepseek`）。无 Key 或调用失败时回退本地规则引擎。

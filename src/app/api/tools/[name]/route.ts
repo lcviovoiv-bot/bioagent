@@ -18,6 +18,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ name: string }>
   const userId = q.get("userId") || DEMO_USER_ID;
   try {
     switch (name) {
+      case "search_knowledge": {
+        const { searchKnowledge } = await import("@/lib/knowledge");
+        return NextResponse.json(
+          searchKnowledge(q.get("q") || "").map((d) => ({ title: d.title, body: d.body })),
+        );
+      }
       case "search_catalog": {
         const data = await tools.searchCatalog(q.get("q") || "");
         return NextResponse.json({

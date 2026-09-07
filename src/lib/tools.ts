@@ -533,5 +533,5 @@ export function serializeTest(t: NonNullable<Awaited<ReturnType<typeof getTestSe
   };
 }
 
-export { searchKnowledge };
+export { searchKnowledge, listKnowledge };
 export { DEMO_USER_ID };

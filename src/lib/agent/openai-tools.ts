@@ -1,0 +1,348 @@
+import { readFileSync } from "fs";
+import { join } from "path";
+import type { ChatCard } from "@/lib/agent/engine";
+import { DEMO_USER_ID } from "@/lib/format";
+import { searchKnowledge } from "@/lib/knowledge";
+import * as tools from "@/lib/tools";
+
+export function loadSystemPrompt() {
+  const base = readFileSync(join(process.cwd(), "integrations/prompts/system.md"), "utf8");
+  return `${base}
+
+## 知识库
+
+回答政策、取样、开票、冷链、危化、售后时，必须依据系统提供的「知识库摘录」或 search_knowledge 工具结果。摘录没有的内容明确说不确定，并引导转人工或让用户补充。价格、库存、订单只能来自工具，不能来自知识库臆造。
+
+工具返回的商品/报价/订单会以卡片展示，你的文字简短说明即可。`;
+}
+
+export const OPENAI_TOOLS = [
+  {
+    type: "function" as const,
+    function: {
+      name: "search_knowledge",
+      description: "检索知识库（退货政策、开票、冷链危化、取样须知、FAQ 及用户上传资料）",
+      parameters: {
+        type: "object",
+        properties: { q: { type: "string", description: "检索关键词或用户原话" } },
+        required: ["q"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "search_catalog",
+      description: "按关键词、CAS、货号搜索试剂耗材与检测项目",
+      parameters: {
+        type: "object",
+        properties: { q: { type: "string" } },
+        required: ["q"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_product",
+      description: "按 id / 货号 / CAS 取商品详情",
+      parameters: {
+        type: "object",
+        properties: { id: { type: "string" } },
+        required: ["id"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_test_service",
+      description: "按 id / 项目代码取检测服务",
+      parameters: {
+        type: "object",
+        properties: { id: { type: "string" } },
+        required: ["id"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "create_or_update_quote",
+      description: "生成报价单。lines 为商品或检测行",
+      parameters: {
+        type: "object",
+        properties: {
+          lines: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                kind: { type: "string", enum: ["product", "test"] },
+                refId: { type: "string" },
+                quantity: { type: "integer" },
+              },
+              required: ["kind", "refId", "quantity"],
+            },
+          },
+        },
+        required: ["lines"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "confirm_quote_to_order",
+      description: "把报价确认成待付款订单",
+      parameters: {
+        type: "object",
+        properties: { quoteId: { type: "string" } },
+        required: ["quoteId"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "list_orders",
+      description: "列出当前用户订单",
+      parameters: {
+        type: "object",
+        properties: { status: { type: "string" } },
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_order",
+      description: "查询订单详情",
+      parameters: {
+        type: "object",
+        properties: { id: { type: "string" } },
+        required: ["id"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "mock_pay",
+      description: "模拟支付。method 为 wechat 或 transfer",
+      parameters: {
+        type: "object",
+        properties: {
+          orderId: { type: "string" },
+          method: { type: "string", enum: ["wechat", "transfer"] },
+        },
+        required: ["orderId"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "confirm_receive",
+      description: "确认收货或确认检测报告",
+      parameters: {
+        type: "object",
+        properties: { orderId: { type: "string" } },
+        required: ["orderId"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "list_addresses",
+      description: "列出收货地址",
+      parameters: { type: "object", properties: {} },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "apply_invoice",
+      description: "申请开票 type=normal 普票 / special 专票",
+      parameters: {
+        type: "object",
+        properties: {
+          orderId: { type: "string" },
+          type: { type: "string", enum: ["normal", "special"] },
+          email: { type: "string" },
+        },
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "apply_after_sale",
+      description: "申请退货或检测异议",
+      parameters: {
+        type: "object",
+        properties: {
+          orderId: { type: "string" },
+          type: { type: "string" },
+          reason: { type: "string" },
+          opened: { type: "boolean" },
+          batchNo: { type: "string" },
+        },
+        required: ["orderId", "reason"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "request_document",
+      description: "索取 COA 或 SDS",
+      parameters: {
+        type: "object",
+        properties: {
+          refId: { type: "string" },
+          kind: { type: "string", enum: ["coa", "sds"] },
+        },
+        required: ["refId"],
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "handoff_to_human",
+      description: "转人工",
+      parameters: {
+        type: "object",
+        properties: { reason: { type: "string" } },
+        required: ["reason"],
+      },
+    },
+  },
+];
+
+export async function executeAgentTool(
+  name: string,
+  args: Record<string, unknown>,
+  userId = DEMO_USER_ID,
+): Promise<{ json: unknown; cards: ChatCard[] }> {
+  switch (name) {
+    case "search_knowledge": {
+      const hits = searchKnowledge(String(args.q || ""), 5);
+      return {
+        json: hits.map((h) => ({ title: h.title, body: h.body.slice(0, 2000) })),
+        cards: [],
+      };
+    }
+    case "search_catalog": {
+      const data = await tools.searchCatalog(String(args.q || ""));
+      const cards: ChatCard[] = [];
+      if (data.products.length) cards.push({ kind: "products", items: data.products.map(tools.serializeProduct) });
+      if (data.tests.length) cards.push({ kind: "tests", items: data.tests.map(tools.serializeTest) });
+      return {
+        json: {
+          products: data.products.map(tools.serializeProduct),
+          tests: data.tests.map(tools.serializeTest),
+        },
+        cards,
+      };
+    }
+    case "get_product": {
+      const p = await tools.getProduct(String(args.id || ""));
+      if (!p) return { json: { error: "not found" }, cards: [] };
+      const item = tools.serializeProduct(p);
+      return { json: item, cards: [{ kind: "products", items: [item] }] };
+    }
+    case "get_test_service": {
+      const t = await tools.getTestService(String(args.id || ""));
+      if (!t) return { json: { error: "not found" }, cards: [] };
+      const item = tools.serializeTest(t);
+      return { json: item, cards: [{ kind: "tests", items: [item] }] };
+    }
+    case "create_or_update_quote": {
+      const lines = (args.lines as { kind: "product" | "test"; refId: string; quantity: number }[]) || [];
+      const quote = await tools.createOrUpdateQuote(userId, lines);
+      const q = tools.serializeQuote(quote);
+      return { json: q, cards: [{ kind: "quote", quote: q }] };
+    }
+    case "confirm_quote_to_order": {
+      const order = await tools.confirmQuoteToOrder(userId, String(args.quoteId));
+      const full = await tools.getOrder(userId, order.id);
+      const o = tools.serializeOrder(full as never);
+      return {
+        json: o,
+        cards: [
+          { kind: "order", order: o },
+          {
+            kind: "pay",
+            orderId: o.id,
+            total: o.total,
+            bank: "对公转账：户名 演示科析商贸（上海）有限公司，账号 123456789000，开户行 演示银行张江支行。",
+          },
+        ],
+      };
+    }
+    case "list_orders": {
+      const orders = await tools.listOrders(userId, args.status as string | undefined);
+      const list = orders.map((o) => tools.serializeOrder(o as never));
+      return { json: list, cards: [{ kind: "orders", orders: list }] };
+    }
+    case "get_order": {
+      const o = await tools.getOrder(userId, String(args.id));
+      if (!o) return { json: { error: "not found" }, cards: [] };
+      const s = tools.serializeOrder(o as never);
+      return { json: s, cards: [{ kind: "order", order: s }] };
+    }
+    case "mock_pay": {
+      const paid = await tools.mockPay(
+        userId,
+        String(args.orderId),
+        args.method === "transfer" ? "transfer" : "wechat",
+      );
+      const full = await tools.getOrder(userId, paid.id);
+      const s = tools.serializeOrder(full as never);
+      return { json: s, cards: [{ kind: "order", order: s }] };
+    }
+    case "confirm_receive": {
+      const o = await tools.confirmReceive(userId, String(args.orderId));
+      return { json: { id: o.id, status: o.status }, cards: [] };
+    }
+    case "list_addresses":
+      return { json: await tools.listAddresses(userId), cards: [] };
+    case "apply_invoice": {
+      const inv = await tools.applyInvoice(userId, {
+        orderId: args.orderId as string | undefined,
+        type: args.type === "special" ? "special" : "normal",
+        email: String(args.email || "linyan@demo.edu.cn"),
+      });
+      return { json: inv, cards: [] };
+    }
+    case "apply_after_sale": {
+      const row = await tools.applyAfterSale(userId, {
+        orderId: String(args.orderId),
+        type: String(args.type || "return"),
+        reason: String(args.reason || ""),
+        opened: Boolean(args.opened),
+        batchNo: args.batchNo as string | undefined,
+      });
+      return { json: row, cards: [] };
+    }
+    case "request_document": {
+      const doc = await tools.requestDocument(String(args.refId), args.kind === "sds" ? "sds" : "coa");
+      return {
+        json: doc,
+        cards: [{ kind: "doc", name: doc.name, docKind: doc.kind, url: doc.url, note: doc.note }],
+      };
+    }
+    case "handoff_to_human": {
+      const h = await tools.handoffToHuman(userId, String(args.reason || ""));
+      return {
+        json: h,
+        cards: [{ kind: "handoff", ticketId: h.ticketId, message: h.message }],
+      };
+    }
+    default:
+      return { json: { error: `unknown tool ${name}` }, cards: [] };
+  }
+}

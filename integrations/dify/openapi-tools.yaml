@@ -6,7 +6,17 @@ info:
 servers:
   - url: http://localhost:43127
 paths:
-  /api/tools/search_catalog:
+  /api/tools/search_knowledge:
+    get:
+      operationId: search_knowledge
+      summary: 检索知识库（政策、取样、开票、FAQ 及上传资料）
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: 知识条目 }
     get:
       operationId: search_catalog
       summary: 按关键词、CAS、货号搜索试剂耗材与检测项目
