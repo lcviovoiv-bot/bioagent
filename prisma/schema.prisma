@@ -1,0 +1,212 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id
+  nickname     String
+  avatar       String   @default("")
+  orgName      String
+  department   String
+  contactName  String
+  phone        String
+  taxNo        String
+  createdAt    DateTime @default(now())
+  addresses    Address[]
+  quotes       Quote[]
+  orders       Order[]
+  invoices     Invoice[]
+  afterSales   AfterSale[]
+  conversations Conversation[]
+}
+
+model Address {
+  id         String  @id @default(cuid())
+  userId     String
+  user       User    @relation(fields: [userId], references: [id])
+  label      String
+  receiver   String
+  phone      String
+  province   String
+  city       String
+  district   String
+  detail     String
+  isDefault  Boolean @default(false)
+  coldChain  Boolean @default(false)
+  hazardNote String  @default("")
+  orders     Order[]
+}
+
+model Product {
+  id          String  @id
+  sku         String  @unique
+  name        String
+  brand       String
+  cas         String  @default("")
+  purity      String  @default("")
+  spec        String
+  packSize    String
+  category    String
+  priceFen    Int
+  stock       Int
+  leadDays    Int
+  coldChain   Boolean @default(false)
+  hazardous   Boolean @default(false)
+  description String
+  coaUrl      String  @default("/docs/coa-demo.pdf")
+  sdsUrl      String  @default("/docs/sds-demo.pdf")
+}
+
+model TestService {
+  id              String @id
+  code            String @unique
+  name            String
+  method          String
+  sampleReq       String
+  turnaroundDays  Int
+  reportType      String
+  priceFen        Int
+  description     String
+}
+
+model Quote {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  status      String      @default("draft")
+  subtotalFen Int
+  freightFen  Int
+  taxFen      Int
+  totalFen    Int
+  validUntil  DateTime
+  createdAt   DateTime    @default(now())
+  items       QuoteItem[]
+  orders      Order[]
+}
+
+model QuoteItem {
+  id          String  @id @default(cuid())
+  quoteId     String
+  quote       Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  kind        String
+  refId       String
+  name        String
+  spec        String
+  quantity    Int
+  unitPriceFen Int
+  amountFen   Int
+}
+
+model Order {
+  id           String      @id
+  userId       String
+  user         User        @relation(fields: [userId], references: [id])
+  addressId    String?
+  address      Address?    @relation(fields: [addressId], references: [id])
+  quoteId      String?
+  quote        Quote?      @relation(fields: [quoteId], references: [id])
+  kind         String
+  status       String
+  payMethod    String      @default("")
+  subtotalFen  Int
+  freightFen   Int
+  taxFen       Int
+  totalFen     Int
+  remark       String      @default("")
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  items        OrderItem[]
+  payments     Payment[]
+  shipments    Shipment[]
+  invoices     Invoice[]
+  afterSales   AfterSale[]
+}
+
+model OrderItem {
+  id           String @id @default(cuid())
+  orderId      String
+  order        Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind         String
+  refId        String
+  name         String
+  spec         String
+  quantity     Int
+  unitPriceFen Int
+  amountFen    Int
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id])
+  method    String
+  amountFen Int
+  status    String
+  createdAt DateTime @default(now())
+}
+
+model Shipment {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       Order     @relation(fields: [orderId], references: [id])
+  carrier     String
+  trackingNo  String
+  status      String
+  coldChain   Boolean   @default(false)
+  shippedAt   DateTime?
+  deliveredAt DateTime?
+}
+
+model Invoice {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  orderId     String?
+  order       Order?   @relation(fields: [orderId], references: [id])
+  type        String
+  title       String
+  taxNo       String
+  email       String
+  amountFen   Int
+  status      String
+  createdAt   DateTime @default(now())
+}
+
+model AfterSale {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id])
+  type        String
+  reason      String
+  opened      Boolean  @default(false)
+  batchNo     String   @default("")
+  status      String
+  reply       String   @default("")
+  createdAt   DateTime @default(now())
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  context   String    @default("{}")
+  createdAt DateTime  @default(now())
+  messages  Message[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String
+  payload        String       @default("{}")
+  createdAt      DateTime     @default(now())
+}

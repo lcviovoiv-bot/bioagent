@@ -1,0 +1,91 @@
+import { runLocalAgent, type AgentResult } from "@/lib/agent/engine";
+import { DEMO_USER_ID } from "@/lib/format";
+
+export async function runChat(input: {
+  query: string;
+  conversationId?: string;
+  userId?: string;
+}): Promise<AgentResult> {
+  const provider = (process.env.AGENT_PROVIDER || "local").toLowerCase();
+  const userId = input.userId ?? DEMO_USER_ID;
+
+  if (provider === "dify" && process.env.DIFY_API_KEY) {
+    return proxyDify(input.query, input.conversationId, userId);
+  }
+  if (provider === "fastgpt" && process.env.FASTGPT_API_KEY) {
+    return proxyFastgpt(input.query, input.conversationId, userId);
+  }
+
+  try {
+    return await runLocalAgent(input);
+  } catch (e) {
+    return {
+      reply: e instanceof Error ? e.message : "处理失败，请换一种说法或转人工。",
+      cards: [],
+      conversationId: input.conversationId || "",
+      context: {},
+    };
+  }
+}
+
+async function proxyDify(query: string, conversationId: string | undefined, user: string): Promise<AgentResult> {
+  const base = (process.env.DIFY_BASE_URL || "https://api.dify.ai/v1").replace(/\/$/, "");
+  const res = await fetch(`${base}/chat-messages`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.DIFY_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      inputs: {},
+      query,
+      response_mode: "blocking",
+      user,
+      conversation_id: conversationId || "",
+    }),
+  });
+  const data = (await res.json()) as {
+    answer?: string;
+    conversation_id?: string;
+    message?: string;
+  };
+  if (!res.ok) {
+    return runLocalAgent({ query, conversationId, userId: user });
+  }
+  return {
+    reply: data.answer || data.message || "（Dify 无文本返回）",
+    cards: [],
+    conversationId: data.conversation_id || conversationId || "",
+    context: {},
+  };
+}
+
+async function proxyFastgpt(query: string, conversationId: string | undefined, user: string): Promise<AgentResult> {
+  const base = (process.env.FASTGPT_BASE_URL || "").replace(/\/$/, "");
+  if (!base) return runLocalAgent({ query, conversationId, userId: user });
+  const res = await fetch(`${base}/v1/chat/completions`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.FASTGPT_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      chatId: conversationId,
+      stream: false,
+      detail: false,
+      messages: [{ role: "user", content: query }],
+      variables: { userId: user },
+    }),
+  });
+  const data = (await res.json()) as {
+    choices?: { message?: { content?: string } }[];
+    chatId?: string;
+  };
+  if (!res.ok) return runLocalAgent({ query, conversationId, userId: user });
+  return {
+    reply: data.choices?.[0]?.message?.content || "（FastGPT 无文本返回）",
+    cards: [],
+    conversationId: data.chatId || conversationId || "",
+    context: {},
+  };
+}
