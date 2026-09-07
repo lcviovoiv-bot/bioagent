@@ -70,7 +70,7 @@ export function ChatView() {
       <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
         {messages.length === 0 && (
           <div className="rounded-[20px] bg-white/90 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-            <p className="text-[22px] font-bold tracking-[-0.03em] text-[#1c1c1e]">你好</p>
+            <p className="text-[22px] font-bold tracking-[-0.03em] text-[#1c1c1e]">您好，欢迎光临</p>
             <p className="mt-2 text-[15px] leading-relaxed text-[#3a3a3c]">
               主营业务为试剂耗材和分析测试，发送CAS、货号、试剂名称即可出现产品信息，发送测试项目即可出现委托要求。
             </p>
