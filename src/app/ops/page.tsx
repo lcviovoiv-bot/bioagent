@@ -505,7 +505,7 @@ export default function OpsPage() {
       <section>
         <h2 className="text-lg font-semibold">知识库</h2>
         <p className="mt-1 text-sm text-neutral-500">
-          知识库只放政策、取样、开票、短品牌说明。带货号/现价的产品表会自动写入商品目录索引，不会再拆成几千行 Markdown 塞进对话。政策类文件仍可粘贴或上传（.md / .txt / .pdf / 非货盘 xlsx）。
+          政策、取样、开票说明可粘贴或上传（.md / .txt / .pdf / xlsx）。阿拉丁 Sheet1_001 已拆成知识库 Markdown（`aladdin-sheet1-001-p01.md` 起），客服可按货号/名称检索；报价库存仍以商品目录为准。
         </p>
 
         <div className="mt-3 space-y-2 rounded-xl border bg-white p-4">

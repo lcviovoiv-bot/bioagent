@@ -9,11 +9,6 @@ export type KnowledgeSaveResult = { file: string; title: string; warning?: strin
 export const MAX_KNOWLEDGE_FILE_BYTES = 10 * 1024 * 1024;
 export const ALLOWED_KNOWLEDGE_EXTS = [".md", ".txt", ".pdf", ".xlsx", ".xls"] as const;
 
-/** Full SKU tables belong in Product FTS, not RAG. */
-export function isCatalogDumpFile(file: string) {
-  return /aladdin-sheet1-001-p\d+/i.test(file) || /^catalog-dump-/i.test(file);
-}
-
 export class KnowledgeUploadError extends Error {
   constructor(message: string) {
     super(message);
@@ -33,7 +28,7 @@ export function listKnowledge(): KnowledgeDoc[] {
   if (cache) return cache;
   mkdirSync(dir(), { recursive: true });
   cache = readdirSync(dir())
-    .filter((f) => f.endsWith(".md") && !isCatalogDumpFile(f))
+    .filter((f) => f.endsWith(".md"))
     .sort((a, b) => statSync(join(dir(), b)).mtimeMs - statSync(join(dir(), a)).mtimeMs)
     .map((file) => {
       const body = readFileSync(join(dir(), file), "utf8");
