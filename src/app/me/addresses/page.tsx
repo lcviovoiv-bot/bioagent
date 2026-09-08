@@ -95,9 +95,9 @@ export default function AddressesPage() {
         {list.map((a) => (
           <div key={a.id} className="rounded-xl bg-white p-4 text-sm">
             <div className="flex items-center justify-between gap-3">
-              <p className="min-w-0 font-medium">
-                {a.label} {a.isDefault && <span className="text-[#007aff]">默认</span>}
-              </p>
+              <div className="min-w-0">
+                {a.isDefault && <span className="font-medium text-[#007aff]">默认</span>}
+              </div>
               <button
                 type="button"
                 className="pressable shrink-0 text-[15px] text-[#007aff] disabled:opacity-50"
