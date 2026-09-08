@@ -127,6 +127,29 @@ export default function OpsPage() {
   }
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const s = sp.get("section");
+    if (
+      s === "orders" ||
+      s === "knowledge" ||
+      s === "catalog" ||
+      s === "discounts" ||
+      s === "sem" ||
+      s === "pricing" ||
+      s === "test-orders" ||
+      s === "overview"
+    ) {
+      setSection(s);
+    }
+    const brand = sp.get("brand")?.trim();
+    if (brand) {
+      setDiscountFilter(brand);
+      setSection("discounts");
+    }
+  }, []);
+
+  useEffect(() => {
     load();
     loadCatalog("");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initial mount only
