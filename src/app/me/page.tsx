@@ -146,9 +146,6 @@ export default function MePage() {
           />
           <Item href="/" icon={<MessageCircle className="h-5 w-5 text-[#5856d6]" />} title="联系人工" sub="去客服说明需求即可转接" last />
         </section>
-        <p className="text-center text-[13px] text-[#8e8e93]">
-          <Link href="/ops">履约工作台</Link>
-        </p>
       </div>
     </PhoneShell>
   );
