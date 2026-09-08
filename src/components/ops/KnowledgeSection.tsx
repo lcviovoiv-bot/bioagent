@@ -419,7 +419,7 @@ export function KnowledgeSection({
     <div>
       <SectionHeader
         title="数据库"
-        description="试剂耗材按品牌分表浏览；分析测试按测试项目分类；通用/政策仍可粘贴或上传文档。客服 RAG 与品牌折扣逻辑不变。"
+        description="试剂耗材按品牌中心白名单分表浏览（含目录别名归并）；分析测试按测试项目分类；通用/政策仍可粘贴或上传文档。客服 RAG 与品牌折扣逻辑不变。"
       />
 
       <div className="space-y-6">

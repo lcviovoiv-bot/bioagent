@@ -53,21 +53,24 @@ export function DiscountsSection({
 }) {
   const selectedMeta = discountFilter !== "全部品牌" ? brandMeta[discountFilter] : undefined;
   const suggested = selectedMeta?.suggestedDiscountPercent;
+  // When a whitelist brand is selected, API already filtered via aliases; group rows by Product.brand.
   const brandsToShow =
-    discountFilter === "全部品牌" ? discountBrands.filter((b) => discountProducts.some((p) => p.brand === b)) : [discountFilter];
+    discountFilter === "全部品牌"
+      ? [...new Set(discountProducts.map((p) => p.brand))].sort((a, b) => a.localeCompare(b, "zh-CN"))
+      : [...new Set(discountProducts.map((p) => p.brand))].sort((a, b) => a.localeCompare(b, "zh-CN"));
 
   return (
     <div>
       <SectionHeader
         title="品牌折扣"
-        description="按品牌设置折扣百分比，一键应用到该品牌全部商品；目录原价不变，报价/比价/购物车按优惠价。检测服务不受影响。品牌列表来自商品目录与「试剂耗材品牌中心」。"
+        description="按品牌设置折扣百分比，一键应用到该品牌全部商品；目录原价不变，报价/比价/购物车按优惠价。检测服务不受影响。品牌列表仅来自「试剂耗材品牌中心」白名单；目录别名（如国药集团、阿拉丁、Merck、科析）会归入对应正式名一并应用。"
       />
 
       <div className="space-y-6">
         <SettingsGroup title="按品牌设置（主路径）">
           <SettingsRow
             title="选择品牌"
-            description="先选品牌，再填写折扣 %。含品牌中心名录与已入库品牌。"
+            description="先选品牌，再填写折扣 %。仅品牌中心白名单；别名商品计入对应正式品牌。"
             control={
               <select
                 className="h-8 max-w-[220px] rounded-[7px] border border-black/10 bg-white px-2 text-sm"
@@ -156,13 +159,18 @@ export function DiscountsSection({
           )}
           {!discountLoading &&
             !discountError &&
-            brandsToShow.map((brand) => {
-              const rows = discountProducts.filter((p) => p.brand === brand);
+            brandsToShow.map((catalogBrand) => {
+              const rows = discountProducts.filter((p) => p.brand === catalogBrand);
               if (!rows.length) return null;
+              const aliasHint =
+                discountFilter !== "全部品牌" && catalogBrand !== discountFilter
+                  ? `（目录品牌，归属「${discountFilter}」）`
+                  : "";
               return (
-                <div key={brand}>
+                <div key={catalogBrand}>
                   <div className="border-b border-black/[0.06] px-4 py-2 text-[13px] font-medium text-neutral-500">
-                    {brand}
+                    {catalogBrand}
+                    {aliasHint}
                     {truncated ? " · 仅显示部分，整品牌应用仍会更新全部" : ""}
                   </div>
                   {rows.map((p) => (

@@ -1,4 +1,10 @@
 import { prisma } from "@/lib/db";
+import {
+  catalogKeysForWhitelistBrand,
+  findBrandCenterEntry,
+  loadBrandCenter,
+  listWhitelistBrandNames,
+} from "@/lib/brand-center";
 
 export const BRAND_TABLE_LIMIT_DEFAULT = 80;
 export const BRAND_TABLE_LIMIT_MAX = 100;
@@ -9,19 +15,51 @@ function clampBrandLimit(limit?: number) {
   return Math.min(BRAND_TABLE_LIMIT_MAX, Math.floor(n));
 }
 
-/** Brand chips for ops 数据库：试剂耗材 — Product.brand with counts. */
+/**
+ * Brand chips for ops 数据库：试剂耗材 — whitelist formal names only,
+ * with counts rolled up from Product.brand aliases (e.g. 国药集团 → 国药试剂).
+ */
 export async function listCatalogBrands() {
+  const center = loadBrandCenter();
   const groups = await prisma.product.groupBy({
     by: ["brand"],
     _count: { _all: true },
     orderBy: { _count: { brand: "desc" } },
   });
-  return groups.map((g) => ({ brand: g.brand, count: g._count._all }));
+  const catalogBrands = groups.map((g) => g.brand);
+  const countByCatalog = new Map(groups.map((g) => [g.brand, g._count._all]));
+
+  const chips = center.map((entry) => {
+    const keys = catalogKeysForWhitelistBrand(entry, catalogBrands);
+    let count = 0;
+    for (const k of keys) count += countByCatalog.get(k) ?? 0;
+    return { brand: entry.name, count };
+  });
+
+  // Prefer brands that have catalog rows; keep zero-count whitelist brands at the end
+  // so ops still sees the full 品牌中心清单 when browsing.
+  chips.sort((a, b) => {
+    if (b.count !== a.count) return b.count - a.count;
+    return a.brand.localeCompare(b.brand, "zh-CN");
+  });
+  return chips;
+}
+
+/** Resolve whitelist chip name → Product.brand IN (…) for table queries. */
+export function resolveBrandFilterValues(brand: string): string[] {
+  const center = loadBrandCenter();
+  const entry = findBrandCenterEntry(brand, center);
+  if (!entry) {
+    // Unknown brand: only exact match (should not appear as chip after whitelist).
+    return brand.trim() ? [brand.trim()] : [];
+  }
+  return catalogKeysForWhitelistBrand(entry);
 }
 
 /**
- * Paginated product rows for one brand (ops HTML table).
+ * Paginated product rows for one whitelist brand (ops HTML table).
  * Search is brand-scoped LIKE on sku/name/cas/nameEn — safe for 5k Aladdin SKUs.
+ * Brand filter expands aliases (阿拉丁化学试剂网 → also 阿拉丁).
  */
 export async function listBrandProducts(opts: {
   brand: string;
@@ -39,10 +77,14 @@ export async function listBrandProducts(opts: {
     return { total: 0, page, limit: take, products: [] as Awaited<ReturnType<typeof prisma.product.findMany>> };
   }
 
+  const brandValues = resolveBrandFilterValues(brand);
+  const brandWhere =
+    brandValues.length === 1 ? { brand: brandValues[0] } : { brand: { in: brandValues } };
+
   const where = q
     ? {
         AND: [
-          { brand },
+          brandWhere,
           {
             OR: [
               { sku: { contains: q } },
@@ -55,7 +97,7 @@ export async function listBrandProducts(opts: {
           },
         ],
       }
-    : { brand };
+    : brandWhere;
 
   const [total, products] = await Promise.all([
     prisma.product.count({ where }),
@@ -69,3 +111,5 @@ export async function listBrandProducts(opts: {
 
   return { total, page, limit: take, products };
 }
+
+export { listWhitelistBrandNames };

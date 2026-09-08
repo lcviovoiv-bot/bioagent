@@ -9,15 +9,19 @@ export type BrandCenterEntry = {
   website: string;
   freightNote: string;
   supplier: string;
+  /** Product.brand values that map to this whitelist brand. */
   catalogAliases: string[];
 };
 
 type BrandCenterFile = {
   source?: string;
+  whitelistCount?: number;
+  aliasNotes?: string;
   brands: BrandCenterEntry[];
 };
 
 let cached: BrandCenterEntry[] | null = null;
+let cachedNotes: string | null = null;
 
 function brandCenterPath() {
   return path.join(process.cwd(), "data", "brand-center.json");
@@ -28,11 +32,23 @@ export function loadBrandCenter(): BrandCenterEntry[] {
   const file = brandCenterPath();
   if (!existsSync(file)) {
     cached = [];
+    cachedNotes = "";
     return cached;
   }
   const raw = JSON.parse(readFileSync(file, "utf8")) as BrandCenterFile;
   cached = Array.isArray(raw.brands) ? raw.brands : [];
+  cachedNotes = typeof raw.aliasNotes === "string" ? raw.aliasNotes : "";
   return cached;
+}
+
+export function getBrandAliasNotes(): string {
+  loadBrandCenter();
+  return cachedNotes || "";
+}
+
+/** Whitelist formal names only (品牌中心清单). */
+export function listWhitelistBrandNames(center: BrandCenterEntry[] = loadBrandCenter()) {
+  return center.map((e) => e.name);
 }
 
 /** Normalize for loose matching: strip spaces/punct, lowercase latin. */
@@ -45,6 +61,49 @@ export function normalizeBrandKey(name: string) {
     .replace(/化学试剂网|生物科技有限公司|科技有限公司|有限公司/g, "")
     .replace(/[\s\-_.·・，,：:]/g, "")
     .replace(/\//g, "");
+}
+
+function brandsLooselyMatch(a: string, b: string) {
+  const na = normalizeBrandKey(a);
+  const nb = normalizeBrandKey(b);
+  if (!na || !nb) return false;
+  return na === nb || na.includes(nb) || nb.includes(na);
+}
+
+/** Find 品牌中心 entry for a whitelist name or catalog alias. */
+export function findBrandCenterEntry(
+  brand: string,
+  center: BrandCenterEntry[] = loadBrandCenter(),
+): BrandCenterEntry | undefined {
+  const selected = brand.trim();
+  if (!selected) return undefined;
+  return (
+    center.find((e) => e.name === selected) ||
+    center.find((e) => e.catalogAliases.includes(selected)) ||
+    center.find((e) => brandsLooselyMatch(e.name, selected)) ||
+    center.find((e) => e.catalogAliases.some((a) => brandsLooselyMatch(a, selected)))
+  );
+}
+
+/** All Product.brand keys that belong to one whitelist brand (name + aliases). */
+export function catalogKeysForWhitelistBrand(
+  entry: BrandCenterEntry,
+  catalogBrands?: string[],
+): string[] {
+  const keys = new Set<string>([entry.name, ...entry.catalogAliases]);
+  if (catalogBrands?.length) {
+    for (const b of catalogBrands) {
+      if (keys.has(b)) continue;
+      if (brandsLooselyMatch(b, entry.name)) {
+        keys.add(b);
+        continue;
+      }
+      if (entry.catalogAliases.some((a) => a === b || brandsLooselyMatch(a, b))) {
+        keys.add(b);
+      }
+    }
+  }
+  return [...keys];
 }
 
 /**
@@ -60,18 +119,21 @@ export function resolveCatalogBrandsForDiscount(
   if (!selected) return [];
 
   const exact = catalogBrands.filter((b) => b === selected);
-  if (exact.length) return exact;
-
-  const entry =
-    center.find((e) => e.name === selected) ||
-    center.find((e) => e.catalogAliases.includes(selected)) ||
-    center.find((e) => normalizeBrandKey(e.name) === normalizeBrandKey(selected));
-
-  const candidates = new Set<string>();
-  if (entry) {
-    for (const a of entry.catalogAliases) candidates.add(a);
-    candidates.add(entry.name);
+  if (exact.length) {
+    const entry = findBrandCenterEntry(selected, center);
+    if (entry) {
+      const expanded = catalogBrands.filter((b) =>
+        catalogKeysForWhitelistBrand(entry, catalogBrands).includes(b),
+      );
+      if (expanded.length) return [...new Set(expanded)];
+    }
+    return exact;
   }
+
+  const entry = findBrandCenterEntry(selected, center);
+  if (!entry) return [];
+
+  const candidates = new Set(catalogKeysForWhitelistBrand(entry, catalogBrands));
   candidates.add(selected);
 
   const matched = catalogBrands.filter((b) => {
@@ -88,64 +150,32 @@ export function resolveCatalogBrandsForDiscount(
   return matched.length ? [...new Set(matched)] : [];
 }
 
-/** Brands shown in ops: catalog brands ∪ 品牌中心, catalog names win when aliased. */
+/**
+ * Brands shown in ops 品牌折扣 / chips: **whitelist only** (品牌中心正式名).
+ * Catalog-only brands (科析、洁管…) are folded in via catalogAliases — they do not appear as chips.
+ */
 export function mergeBrandOptions(catalogBrands: string[], center: BrandCenterEntry[] = loadBrandCenter()) {
-  const byKey = new Map<string, string>();
-  for (const b of catalogBrands) {
-    byKey.set(normalizeBrandKey(b) || b, b);
-  }
-  const extras: { name: string; suggestedDiscountPercent: number | null; productCountHint: string }[] = [];
-  for (const e of center) {
-    const key = normalizeBrandKey(e.name) || e.name;
-    const catalogHit =
-      catalogBrands.find((b) => e.catalogAliases.includes(b)) ||
-      catalogBrands.find((b) => {
-        const nb = normalizeBrandKey(b);
-        return nb && (nb === key || nb.includes(key) || key.includes(nb));
-      });
-    if (catalogHit) {
-      byKey.set(normalizeBrandKey(catalogHit) || catalogHit, catalogHit);
-    } else if (!byKey.has(key)) {
-      extras.push({
-        name: e.name,
-        suggestedDiscountPercent: e.suggestedDiscountPercent,
-        productCountHint: "目录暂无商品",
-      });
-      byKey.set(key, e.name);
-    }
-  }
-
-  const names = [...new Set([...catalogBrands, ...extras.map((e) => e.name)])].sort((a, b) =>
-    a.localeCompare(b, "zh-CN"),
-  );
-
+  const brands = center.map((e) => e.name);
   const meta = new Map<string, { suggestedDiscountPercent: number | null; fromCenter: boolean }>();
   for (const e of center) {
-    const resolved =
-      catalogBrands.find((b) => b === e.name || e.catalogAliases.includes(b)) ||
-      catalogBrands.find((b) => {
-        const nb = normalizeBrandKey(b);
-        const ne = normalizeBrandKey(e.name);
-        return nb && ne && (nb === ne || nb.includes(ne) || ne.includes(nb));
-      }) ||
-      e.name;
-    meta.set(resolved, {
+    meta.set(e.name, {
       suggestedDiscountPercent: e.suggestedDiscountPercent,
       fromCenter: true,
     });
   }
-
-  return { brands: names, meta, centerCount: center.length };
+  // Touch catalogBrands so callers keep passing it (counts resolved via aliases elsewhere).
+  void catalogBrands;
+  return { brands, meta, centerCount: center.length };
 }
 
 export function getSuggestedDiscount(brand: string, center: BrandCenterEntry[] = loadBrandCenter()) {
-  const entry =
-    center.find((e) => e.name === brand) ||
-    center.find((e) => e.catalogAliases.includes(brand)) ||
-    center.find((e) => {
-      const nb = normalizeBrandKey(brand);
-      const ne = normalizeBrandKey(e.name);
-      return nb && ne && (nb === ne || nb.includes(ne) || ne.includes(nb));
-    });
-  return entry?.suggestedDiscountPercent ?? null;
+  return findBrandCenterEntry(brand, center)?.suggestedDiscountPercent ?? null;
+}
+
+/** Map a Product.brand (or chip name) to whitelist formal name, if any. */
+export function toWhitelistBrandName(
+  brand: string,
+  center: BrandCenterEntry[] = loadBrandCenter(),
+): string | null {
+  return findBrandCenterEntry(brand, center)?.name ?? null;
 }

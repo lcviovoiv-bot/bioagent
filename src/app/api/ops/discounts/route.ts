@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { clampDiscountPercent, MAX_DISCOUNT_PERCENT, salePriceFen } from "@/lib/discount";
 import { yuanLabel } from "@/lib/format";
 import {
+  catalogKeysForWhitelistBrand,
+  findBrandCenterEntry,
   getSuggestedDiscount,
   loadBrandCenter,
   mergeBrandOptions,
@@ -20,11 +22,12 @@ async function discountPayload(req: Request, extra?: { updated?: number; applied
     distinct: ["brand"],
   });
   const catalogBrands = catalogBrandRows.map((p) => p.brand);
-  const { brands, meta, centerCount } = mergeBrandOptions(catalogBrands);
+  const center = loadBrandCenter();
+  const { brands, meta, centerCount } = mergeBrandOptions(catalogBrands, center);
 
   const resolvedBrands =
     brand && brand !== "全部品牌"
-      ? resolveCatalogBrandsForDiscount(brand, catalogBrands)
+      ? resolveCatalogBrandsForDiscount(brand, catalogBrands, center)
       : undefined;
 
   const where =
@@ -55,29 +58,54 @@ async function discountPayload(req: Request, extra?: { updated?: number; applied
     _count: { _all: true },
     _avg: { discountPercent: true },
   });
-  const statsByBrand = Object.fromEntries(
+  const statsByCatalog = Object.fromEntries(
     brandStats.map((s) => [
       s.brand,
       {
         productCount: s._count._all,
         avgDiscountPercent: Math.round(s._avg.discountPercent ?? 0),
+        weight: s._count._all,
       },
     ]),
   );
+
+  function rolledStats(whitelistName: string) {
+    const entry = findBrandCenterEntry(whitelistName, center);
+    const keys = entry
+      ? catalogKeysForWhitelistBrand(entry, catalogBrands)
+      : [whitelistName];
+    let productCount = 0;
+    let weighted = 0;
+    let weight = 0;
+    for (const k of keys) {
+      const s = statsByCatalog[k];
+      if (!s) continue;
+      productCount += s.productCount;
+      weighted += s.avgDiscountPercent * s.weight;
+      weight += s.weight;
+    }
+    return {
+      productCount,
+      avgDiscountPercent: weight ? Math.round(weighted / weight) : 0,
+    };
+  }
 
   return NextResponse.json({
     brands,
     centerCount,
     brandMeta: Object.fromEntries(
-      brands.map((b) => [
-        b,
-        {
-          suggestedDiscountPercent: meta.get(b)?.suggestedDiscountPercent ?? getSuggestedDiscount(b),
-          fromCenter: Boolean(meta.get(b)?.fromCenter),
-          productCount: statsByBrand[b]?.productCount ?? 0,
-          avgDiscountPercent: statsByBrand[b]?.avgDiscountPercent ?? 0,
-        },
-      ]),
+      brands.map((b) => {
+        const rolled = rolledStats(b);
+        return [
+          b,
+          {
+            suggestedDiscountPercent: meta.get(b)?.suggestedDiscountPercent ?? getSuggestedDiscount(b),
+            fromCenter: Boolean(meta.get(b)?.fromCenter),
+            productCount: rolled.productCount,
+            avgDiscountPercent: rolled.avgDiscountPercent,
+          },
+        ];
+      }),
     ),
     total,
     truncated: total > products.length,
