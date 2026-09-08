@@ -14,7 +14,7 @@ export function OverviewSection({
   docs: Doc[];
   catalogTotal: number;
   discountProducts: DiscountProduct[];
-  onNavigate: (id: "orders" | "knowledge" | "catalog" | "discounts") => void;
+  onNavigate: (id: "orders" | "knowledge" | "catalog" | "discounts" | "pricing" | "test-orders") => void;
 }) {
   const pending = orders.filter((o) =>
     ["pending_ship", "awaiting_sample", "in_testing"].includes(o.status),
@@ -79,6 +79,35 @@ export function OverviewSection({
                 onClick={() => onNavigate("discounts")}
               >
                 {discounted} 件 →
+              </button>
+            }
+          />
+        </SettingsGroup>
+
+        <SettingsGroup title="检测">
+          <SettingsRow
+            title="检测报价"
+            description="为 SEM 等委托选项设置 priceFen。"
+            control={
+              <button
+                type="button"
+                className="text-sm font-medium text-[#007aff]"
+                onClick={() => onNavigate("pricing")}
+              >
+                配置 →
+              </button>
+            }
+          />
+          <SettingsRow
+            title="测试清单"
+            description="下载已提交的检测委托/报价清单。"
+            control={
+              <button
+                type="button"
+                className="text-sm font-medium text-[#007aff]"
+                onClick={() => onNavigate("test-orders")}
+              >
+                查看 →
               </button>
             }
           />

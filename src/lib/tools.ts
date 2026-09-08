@@ -91,25 +91,70 @@ export async function getTestService(id: string) {
 
 type QuoteLine = { kind: "product" | "test"; refId: string; quantity: number };
 
+type QuoteItemInput = {
+  kind: string;
+  refId: string;
+  name: string;
+  spec: string;
+  quantity: number;
+  unitPriceFen: number;
+  amountFen: number;
+  originalUnitPriceFen: number;
+  discountPercent: number;
+  coldChain?: boolean;
+  hazardous?: boolean;
+};
+
+async function persistQuote(
+  userId: string,
+  items: QuoteItemInput[],
+  quoteId?: string,
+  remark?: string,
+  totalsOverride?: { subtotalFen: number; freightFen: number; taxFen: number; totalFen: number },
+) {
+  const subtotalFen = totalsOverride?.subtotalFen ?? items.reduce((s, i) => s + i.amountFen, 0);
+  const freightFen = totalsOverride?.freightFen ?? freightFor(items);
+  const computed = quoteTotals(subtotalFen, freightFen);
+  const taxFen = totalsOverride?.taxFen ?? computed.taxFen;
+  const totalFen = totalsOverride?.totalFen ?? computed.totalFen;
+  const validUntil = new Date(Date.now() + 7 * 86400000);
+
+  const data = {
+    userId,
+    status: "sent",
+    subtotalFen,
+    freightFen,
+    taxFen,
+    totalFen,
+    validUntil,
+    remark: remark || "",
+    items: {
+      create: items.map(({ coldChain, hazardous, ...rest }) => rest),
+    },
+  };
+
+  if (quoteId) {
+    await prisma.quoteItem.deleteMany({ where: { quoteId } });
+    return prisma.quote.update({
+      where: { id: quoteId },
+      data: {
+        ...data,
+        items: data.items,
+      },
+      include: { items: true },
+    });
+  }
+
+  return prisma.quote.create({ data, include: { items: true } });
+}
+
 export async function createOrUpdateQuote(
   userId: string,
   lines: QuoteLine[],
   quoteId?: string,
   remark?: string,
 ) {
-  const items: {
-    kind: string;
-    refId: string;
-    name: string;
-    spec: string;
-    quantity: number;
-    unitPriceFen: number;
-    amountFen: number;
-    originalUnitPriceFen: number;
-    discountPercent: number;
-    coldChain?: boolean;
-    hazardous?: boolean;
-  }[] = [];
+  const items: QuoteItemInput[] = [];
 
   for (const line of lines) {
     if (line.kind === "product") {
@@ -149,38 +194,60 @@ export async function createOrUpdateQuote(
     }
   }
 
-  const subtotalFen = items.reduce((s, i) => s + i.amountFen, 0);
-  const freightFen = freightFor(items);
-  const { taxFen, totalFen } = quoteTotals(subtotalFen, freightFen);
-  const validUntil = new Date(Date.now() + 7 * 86400000);
+  return persistQuote(userId, items, quoteId, remark);
+}
 
-  const data = {
-    userId,
-    status: "sent",
-    subtotalFen,
-    freightFen,
-    taxFen,
-    totalFen,
-    validUntil,
-    remark: remark || "",
-    items: {
-      create: items.map(({ coldChain, hazardous, ...rest }) => rest),
-    },
-  };
-
-  if (quoteId) {
-    await prisma.quoteItem.deleteMany({ where: { quoteId } });
-    return prisma.quote.update({
-      where: { id: quoteId },
-      data: {
-        ...data,
-        items: data.items,
-      },
-      include: { items: true },
+/** 检测委托：按选项计价生成报价行（报价单即测试清单）。 */
+export async function createOrUpdateIntakeQuote(opts: {
+  userId: string;
+  testServiceId: string;
+  lines: Array<{
+    name: string;
+    spec: string;
+    quantity: number;
+    unitPriceFen: number;
+    amountFen: number;
+    key?: string;
+  }>;
+  subtotalFen: number;
+  freightFen: number;
+  taxFen: number;
+  totalFen: number;
+  quoteId?: string;
+  remark?: string;
+}) {
+  const items: QuoteItemInput[] = opts.lines.map((l, idx) => ({
+    kind: "test",
+    refId: opts.testServiceId,
+    name: l.name,
+    spec: l.spec || (l.key ? `清单项 ${l.key}` : "检测选项"),
+    quantity: Math.max(1, l.quantity),
+    unitPriceFen: l.unitPriceFen,
+    amountFen: l.amountFen,
+    originalUnitPriceFen: l.unitPriceFen,
+    discountPercent: 0,
+  }));
+  if (!items.length) {
+    const t = await getTestService(opts.testServiceId);
+    if (!t) throw new Error(`未找到检测项目 ${opts.testServiceId}`);
+    items.push({
+      kind: "test",
+      refId: t.id,
+      name: t.name,
+      spec: t.method,
+      quantity: 1,
+      unitPriceFen: t.priceFen,
+      amountFen: t.priceFen,
+      originalUnitPriceFen: t.priceFen,
+      discountPercent: 0,
     });
   }
-
-  return prisma.quote.create({ data, include: { items: true } });
+  return persistQuote(opts.userId, items, opts.quoteId, opts.remark, {
+    subtotalFen: opts.subtotalFen,
+    freightFen: opts.freightFen,
+    taxFen: opts.taxFen,
+    totalFen: opts.totalFen,
+  });
 }
 
 export async function confirmQuoteToOrder(userId: string, quoteId: string, addressId?: string) {

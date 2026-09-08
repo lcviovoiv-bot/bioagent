@@ -16,7 +16,7 @@ npm run dev
 
 - 客服：首页对话（示例：乙腈比价、乙腈和甲醇最优价、水质重金属、查订单）
 - 我的：`/me`（含试剂耗材购物车 `/me/cart`）
-- 履约（内部发货/出报告）：`/ops`（目录检索/导入 + 知识库政策文档 + 折扣）。报价卡展示原价与优惠价。
+- 履约（内部发货/出报告）：`/ops`（目录检索/导入 + 知识库 + 折扣 + **检测报价 / 测试清单**）。报价卡展示原价与优惠价；检测报价单即选项清单。
 
 试剂耗材支持多品牌比价：先按名称找到货，再用 CAS 拉齐各品牌到岸价。**检测服务不参与比价、不进购物车。** 品牌对照见 `data/knowledge/brands.md`。
 
@@ -30,9 +30,36 @@ npm run dev
 2. 字段 `type`：`text` | `number` | `single` | `multi` | `textarea` | `upload`；可设 `required`、`options`、`sections`。
 3. 对话命中 `aliases`（如「SEM」「扫描电镜」）时，本地引擎 / DeepSeek 工具 `start_test_intake` 打开 `kind: "intake"` 卡片。
 4. 用户在卡片内点选、填写，并 `POST /api/intake/upload` 上传图片 / PDF / Word（存 `uploads/intake/`，gitignore 二进制）。
-5. 「提交并报价」→ `submit_test_intake` / `POST /api/intake/submit` → 按检测基础价 `createOrUpdateQuote`，委托摘要写入报价/订单 `remark`。
+5. 「提交并报价」→ `submit_test_intake` / `POST /api/intake/submit` → **按选项计价**生成报价行项目（报价单即测试清单），委托摘要写入 `remark`。
 
 SEM 为首个完整示例：schema 见 `data/test-intakes/sem.json`，预约须知/仪器详情见 `data/knowledge/sem-*.md`。
+
+### 检测选项计价（SEM 及可扩展）
+
+价格存在 `data/test-intakes/<id>.json` 的选项字段 `priceFen`（分），履约台「检测报价」可在线改价并保存。
+
+**公式（单位：分）：**
+
+```
+qty      = max(1, answers.sampleCount)          # 或 pricing.quantityFieldId
+baseFen  = schema.pricing.baseFen ?? TestService.priceFen
+baseAmt  = baseFen × (pricing.basePerSample !== false ? qty : 1)
+optAmt   = Σ 已选选项： (priceFen||0) × (perSample ? qty : 1)
+subtotal = baseAmt + optAmt
+freight  = 0                                    # 纯检测委托通常无运费
+tax      = round((subtotal + freight) × 0.13)
+total    = subtotal + freight + tax
+```
+
+**为新检测加选项价：**
+
+1. 复制/新建 `data/test-intakes/<id>.json`，设置 `testServiceId` / `aliases` / `sections`。
+2. 在需要计费的 `options[]` 项上加 `"priceFen": 3000`（元×100），可选 `"perSample": true`（×样品数）。
+3. 可选 `pricing: { basePerSample, quantityFieldId, linePrefix, baseFen }`；不写 `baseFen` 则用目录 `TestService.priceFen`。
+4. 样品数量字段加 `"pricingRole": "quantity"`（或靠默认 `sampleCount`）。
+5. 履约台打开「检测报价」核对；「测试清单」可 `GET /api/ops/test-orders/[id]/download` 下载 Markdown。
+
+实现：`src/lib/intake/pricing.ts`；对话卡片实时合计见 `IntakeCard`。
 
 ## 对接 Dify / FastGPT（可选）
 
