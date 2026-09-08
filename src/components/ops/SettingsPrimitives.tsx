@@ -25,23 +25,53 @@ export function SettingsRow({
   control,
   children,
   className,
+  onClick,
 }: {
   title: string;
   description?: string;
   control?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
+  onClick?: () => void;
 }) {
+  const interactive = Boolean(onClick);
   return (
     <div className={cn("border-b border-black/[0.06] last:border-b-0", className)}>
-      <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div
+        className={cn(
+          "flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
+          interactive &&
+            "cursor-pointer transition-colors hover:bg-black/[0.03] focus-visible:bg-black/[0.03] focus-visible:outline-none",
+        )}
+        role={interactive ? "button" : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        onClick={onClick}
+        onKeyDown={
+          interactive
+            ? (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onClick?.();
+                }
+              }
+            : undefined
+        }
+      >
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-medium leading-snug text-[#1c1c1e]">{title}</p>
           {description ? (
             <p className="mt-0.5 text-[13px] leading-snug text-neutral-500">{description}</p>
           ) : null}
         </div>
-        {control ? <div className="shrink-0 sm:self-center">{control}</div> : null}
+        {control ? (
+          <div
+            className="shrink-0 sm:self-center"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            {control}
+          </div>
+        ) : null}
       </div>
       {children ? <div className="border-t border-black/[0.06] px-4 py-3">{children}</div> : null}
     </div>

@@ -60,3 +60,63 @@ export type TestOrderRow = {
   updatedAt: string;
   downloadUrl: string;
 };
+
+export type TestOrderDetail = {
+  id: string;
+  schemaId: string;
+  testServiceId: string;
+  title: string;
+  testCode: string;
+  status: string;
+  quoteId?: string | null;
+  orderId?: string | null;
+  summary?: string;
+  answerSections: {
+    id: string;
+    title: string;
+    fields: {
+      id: string;
+      label: string;
+      type: string;
+      display: string;
+      value: unknown;
+    }[];
+  }[];
+  files: {
+    id: string;
+    name: string;
+    mime: string;
+    size: number;
+    url: string;
+    fieldId: string;
+  }[];
+  pricing: {
+    quantity: number;
+    baseFen: number;
+    subtotalFen: number;
+    freightFen: number;
+    taxFen: number;
+    totalFen: number;
+    subtotal: string;
+    freight: string;
+    tax: string;
+    total: string;
+    lines: {
+      key: string;
+      name: string;
+      spec: string;
+      quantity: number;
+      unitPrice: string;
+      amount: string;
+      role: string;
+    }[];
+  };
+  createdAt: string;
+  updatedAt: string;
+  downloadUrl: string;
+  subtotal: string;
+  tax: string;
+  freight: string;
+  total: string;
+  totalFen: number;
+};
