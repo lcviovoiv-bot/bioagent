@@ -1,0 +1,38 @@
+export type Order = {
+  id: string;
+  status: string;
+  statusLabel: string;
+  kind: string;
+  total: string;
+  items: { name: string }[];
+};
+
+export type Doc = { id: string; file: string; title: string; preview: string };
+
+export type DiscountProduct = {
+  id: string;
+  sku: string;
+  name: string;
+  brand: string;
+  spec: string;
+  discountPercent: number;
+  originalPrice: string;
+  salePrice: string;
+};
+
+export type CatalogHit = {
+  sku: string;
+  name: string;
+  brand: string;
+  cas: string;
+  salePrice: string;
+  stock: number;
+};
+
+export type OpsSectionId =
+  | "overview"
+  | "orders"
+  | "knowledge"
+  | "catalog"
+  | "discounts"
+  | "sem";
