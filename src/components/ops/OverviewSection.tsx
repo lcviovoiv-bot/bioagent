@@ -1,0 +1,96 @@
+"use client";
+
+import { SectionHeader, SettingsGroup, SettingsRow } from "@/components/ops/SettingsPrimitives";
+import type { Doc, DiscountProduct, Order } from "@/components/ops/types";
+
+export function OverviewSection({
+  orders,
+  docs,
+  catalogTotal,
+  discountProducts,
+  onNavigate,
+}: {
+  orders: Order[];
+  docs: Doc[];
+  catalogTotal: number;
+  discountProducts: DiscountProduct[];
+  onNavigate: (id: "orders" | "knowledge" | "catalog" | "discounts") => void;
+}) {
+  const pending = orders.filter((o) =>
+    ["pending_ship", "awaiting_sample", "in_testing"].includes(o.status),
+  ).length;
+  const discounted = discountProducts.filter((p) => p.discountPercent > 0).length;
+
+  return (
+    <div>
+      <SectionHeader
+        title="概览"
+        description="履约后台总览。从左侧切换各业务模块；本页汇总关键计数。"
+      />
+
+      <div className="space-y-6">
+        <SettingsGroup title="业务快照">
+          <SettingsRow
+            title="待处理订单"
+            description="待发货、待收样或检测中。"
+            control={
+              <button
+                type="button"
+                className="text-sm font-medium text-[#007aff]"
+                onClick={() => onNavigate("orders")}
+              >
+                {pending} 单 →
+              </button>
+            }
+          />
+          <SettingsRow
+            title="知识库文档"
+            description="可供客服检索的已入库文档。"
+            control={
+              <button
+                type="button"
+                className="text-sm font-medium text-[#007aff]"
+                onClick={() => onNavigate("knowledge")}
+              >
+                {docs.length} 篇 →
+              </button>
+            }
+          />
+          <SettingsRow
+            title="商品目录"
+            description="brand+sku 索引条数。"
+            control={
+              <button
+                type="button"
+                className="text-sm font-medium text-[#007aff]"
+                onClick={() => onNavigate("catalog")}
+              >
+                {catalogTotal} 条 →
+              </button>
+            }
+          />
+          <SettingsRow
+            title="已设折扣商品"
+            description="折扣百分比大于 0 的试剂。"
+            control={
+              <button
+                type="button"
+                className="text-sm font-medium text-[#007aff]"
+                onClick={() => onNavigate("discounts")}
+              >
+                {discounted} 件 →
+              </button>
+            }
+          />
+        </SettingsGroup>
+
+        <SettingsGroup title="说明">
+          <SettingsRow
+            title="后台布局"
+            description="本页采用设置面板式左右栏：左侧导航，右侧仅展示当前模块。不使用手机壳。"
+          />
+        </SettingsGroup>
+      </div>
+    </div>
+  );
+}

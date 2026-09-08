@@ -1,0 +1,244 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import {
+  ArrowLeft,
+  BookOpen,
+  ClipboardList,
+  FlaskConical,
+  LayoutDashboard,
+  PackageSearch,
+  Percent,
+  Search,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { OpsSectionId } from "@/components/ops/types";
+
+const NAV: {
+  id: OpsSectionId;
+  label: string;
+  keywords: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+}[] = [
+  {
+    id: "orders",
+    label: "履约订单",
+    keywords: "履约 订单 发货 收样 出报告 orders",
+    icon: ClipboardList,
+  },
+  {
+    id: "knowledge",
+    label: "知识库",
+    keywords: "知识库 文档 上传 粘贴 knowledge",
+    icon: BookOpen,
+  },
+  {
+    id: "catalog",
+    label: "商品目录",
+    keywords: "商品 目录 导入 阿拉丁 catalog cas sku",
+    icon: PackageSearch,
+  },
+  {
+    id: "discounts",
+    label: "品牌折扣",
+    keywords: "品牌 折扣 优惠 discount",
+    icon: Percent,
+  },
+  {
+    id: "sem",
+    label: "检测委托配置",
+    keywords: "检测 委托 SEM 配置 intake",
+    icon: FlaskConical,
+  },
+  {
+    id: "overview",
+    label: "概览",
+    keywords: "概览 overview 总览",
+    icon: LayoutDashboard,
+  },
+];
+
+export function OpsShell({
+  active,
+  onNavigate,
+  children,
+}: {
+  active: OpsSectionId;
+  onNavigate: (id: OpsSectionId) => void;
+  children: React.ReactNode;
+}) {
+  const [query, setQuery] = useState("");
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return NAV;
+    return NAV.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) || item.keywords.toLowerCase().includes(q),
+    );
+  }, [query]);
+
+  function select(id: OpsSectionId) {
+    onNavigate(id);
+    setMobileOpen(false);
+  }
+
+  const activeLabel = NAV.find((n) => n.id === active)?.label ?? "履约后台";
+
+  return (
+    <div className="flex min-h-dvh bg-white text-[#1c1c1e]">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-dvh w-[240px] shrink-0 flex-col border-r border-black/[0.06] bg-[#f7f7f7] md:flex">
+        <div className="px-3 pt-4 pb-2">
+          <Link
+            href="/me"
+            className="pressable inline-flex items-center gap-1.5 rounded-[7px] px-2 py-1.5 text-[13px] text-neutral-600 hover:bg-black/[0.04]"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.8} />
+            返回
+          </Link>
+        </div>
+
+        <div className="px-3 pb-3">
+          <label className="relative block">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="搜索设置"
+              className="h-8 w-full rounded-[7px] border-0 bg-black/[0.05] pr-3 pl-8 text-[13px] outline-none placeholder:text-neutral-400 focus:bg-white focus:ring-1 focus:ring-black/10"
+            />
+          </label>
+        </div>
+
+        <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-4">
+          {filtered.length === 0 ? (
+            <p className="px-3 py-2 text-[13px] text-neutral-400">无匹配项</p>
+          ) : (
+            filtered.map((item) => {
+              const Icon = item.icon;
+              const selected = item.id === active;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => select(item.id)}
+                  className={cn(
+                    "pressable flex w-full items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-left text-[13.5px] transition-colors",
+                    selected
+                      ? "bg-black/[0.07] font-medium text-[#1c1c1e]"
+                      : "text-neutral-700 hover:bg-black/[0.04]",
+                  )}
+                >
+                  <Icon className="h-[18px] w-[18px] shrink-0 opacity-80" strokeWidth={1.7} />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })
+          )}
+        </nav>
+
+        <div className="mt-auto flex items-center gap-2.5 border-t border-black/[0.06] px-3 py-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-300 text-[12px] font-semibold text-white">
+            科
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-medium">科析履约</p>
+            <p className="truncate text-[11px] text-neutral-500">后台管理</p>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Mobile top bar + collapsible nav */}
+        <div className="border-b border-black/[0.06] bg-[#f7f7f7] md:hidden">
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+            <Link
+              href="/me"
+              className="pressable inline-flex items-center gap-1 rounded-[7px] px-1.5 py-1 text-[13px] text-[#007aff]"
+            >
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.8} />
+              返回
+            </Link>
+            <button
+              type="button"
+              className="pressable rounded-[7px] bg-black/[0.06] px-3 py-1.5 text-[13px] font-medium"
+              onClick={() => setMobileOpen((v) => !v)}
+            >
+              {activeLabel}
+              <span className="ml-1 text-neutral-400">{mobileOpen ? "▴" : "▾"}</span>
+            </button>
+            <span className="w-12" />
+          </div>
+
+          {mobileOpen && (
+            <div className="space-y-2 border-t border-black/[0.06] px-3 py-3">
+              <label className="relative block">
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="搜索设置"
+                  className="h-8 w-full rounded-[7px] border-0 bg-black/[0.05] pr-3 pl-8 text-[13px] outline-none placeholder:text-neutral-400"
+                />
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {filtered.map((item) => {
+                  const selected = item.id === active;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => select(item.id)}
+                      className={cn(
+                        "rounded-[7px] px-2.5 py-1.5 text-[12.5px]",
+                        selected
+                          ? "bg-black/[0.1] font-medium"
+                          : "bg-white text-neutral-600",
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+                {filtered.length === 0 && (
+                  <p className="text-[13px] text-neutral-400">无匹配项</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {!mobileOpen && (
+            <div className="flex gap-1 overflow-x-auto px-3 pb-2.5">
+              {NAV.map((item) => {
+                const selected = item.id === active;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => select(item.id)}
+                    className={cn(
+                      "shrink-0 rounded-[7px] px-2.5 py-1.5 text-[12.5px]",
+                      selected
+                        ? "bg-black/[0.1] font-medium"
+                        : "bg-white/80 text-neutral-600",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <main className="min-h-0 flex-1 overflow-y-auto bg-white">
+          <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-8 sm:py-10">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}
