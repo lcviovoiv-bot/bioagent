@@ -32,7 +32,7 @@ const NAV: {
   {
     id: "knowledge",
     label: "知识库",
-    keywords: "知识库 文档 上传 粘贴 knowledge",
+    keywords: "知识库 文档 上传 粘贴 knowledge 试剂 分析测试 分类",
     icon: BookOpen,
   },
   {

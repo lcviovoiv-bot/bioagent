@@ -3,18 +3,23 @@ import {
   KnowledgeUploadError,
   MAX_KNOWLEDGE_FILE_BYTES,
   listKnowledge,
+  normalizeKnowledgeCategory,
   saveKnowledge,
   saveKnowledgeUpload,
+  stripKnowledgeMeta,
 } from "@/lib/knowledge";
 
 export const runtime = "nodejs";
 
-export async function GET() {
-  const docs = listKnowledge().map((d) => ({
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const category = url.searchParams.get("category");
+  const docs = listKnowledge({ category }).map((d) => ({
     id: d.id,
     file: d.file,
     title: d.title,
-    preview: d.body.slice(0, 160),
+    category: d.category,
+    preview: stripKnowledgeMeta(d.body).slice(0, 160),
   }));
   return NextResponse.json(docs);
 }
@@ -29,12 +34,14 @@ function collectFiles(form: FormData): File[] {
 
 async function handleMultipart(req: Request) {
   const form = await req.formData();
+  const categoryRaw = String(form.get("category") || "").trim();
+  const category = normalizeKnowledgeCategory(categoryRaw) || categoryRaw || null;
   const files = collectFiles(form);
   if (!files.length) {
     return NextResponse.json({ error: "请选择要上传的文件" }, { status: 400 });
   }
 
-  const saved: { file: string; title: string; warning?: string }[] = [];
+  const saved: { file: string; title: string; category: string; warning?: string }[] = [];
   const errors: { name: string; error: string }[] = [];
   const warnings: string[] = [];
 
@@ -45,7 +52,7 @@ async function handleMultipart(req: Request) {
     }
     try {
       const buffer = Buffer.from(await file.arrayBuffer());
-      const results = await saveKnowledgeUpload({ name: file.name, buffer });
+      const results = await saveKnowledgeUpload({ name: file.name, buffer, category });
       saved.push(...results);
       for (const r of results) {
         if (r.warning) {
@@ -76,10 +83,10 @@ export async function POST(req: Request) {
     return handleMultipart(req);
   }
 
-  const body = (await req.json()) as { title?: string; body?: string };
+  const body = (await req.json()) as { title?: string; body?: string; category?: string };
   const title = body.title?.trim();
   const text = body.body?.trim();
   if (!title || !text) return NextResponse.json({ error: "需要 title 和 body" }, { status: 400 });
-  const saved = saveKnowledge(title, text);
+  const saved = saveKnowledge(title, text, body.category);
   return NextResponse.json(saved);
 }

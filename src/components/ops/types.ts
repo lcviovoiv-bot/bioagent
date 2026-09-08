@@ -7,7 +7,13 @@ export type Order = {
   items: { name: string }[];
 };
 
-export type Doc = { id: string; file: string; title: string; preview: string };
+export type Doc = {
+  id: string;
+  file: string;
+  title: string;
+  preview: string;
+  category?: "试剂耗材" | "分析测试" | "通用";
+};
 
 export type DiscountProduct = {
   id: string;

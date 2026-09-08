@@ -5,11 +5,22 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SectionHeader, SettingsGroup, SettingsRow } from "@/components/ops/SettingsPrimitives";
 import type { Doc } from "@/components/ops/types";
+import { cn } from "@/lib/utils";
+
+export const KNOWLEDGE_CATEGORY_FILTERS = ["全部", "试剂耗材", "分析测试", "通用"] as const;
+export type KnowledgeCategoryFilter = (typeof KNOWLEDGE_CATEGORY_FILTERS)[number];
+export type KnowledgeCategoryChoice = Exclude<KnowledgeCategoryFilter, "全部">;
 
 export function KnowledgeSection({
   docs,
   docsLoading,
   docsError,
+  categoryFilter,
+  setCategoryFilter,
+  pasteCategory,
+  setPasteCategory,
+  uploadCategory,
+  setUploadCategory,
   title,
   body,
   pasting,
@@ -27,6 +38,12 @@ export function KnowledgeSection({
   docs: Doc[];
   docsLoading: boolean;
   docsError: string | null;
+  categoryFilter: KnowledgeCategoryFilter;
+  setCategoryFilter: (v: KnowledgeCategoryFilter) => void;
+  pasteCategory: KnowledgeCategoryChoice;
+  setPasteCategory: (v: KnowledgeCategoryChoice) => void;
+  uploadCategory: KnowledgeCategoryChoice;
+  setUploadCategory: (v: KnowledgeCategoryChoice) => void;
   title: string;
   body: string;
   pasting: boolean;
@@ -41,18 +58,20 @@ export function KnowledgeSection({
   onPaste: () => void;
   onUpload: () => void;
 }) {
+  const categoryChoices: KnowledgeCategoryChoice[] = ["试剂耗材", "分析测试", "通用"];
+
   return (
     <div>
       <SectionHeader
         title="知识库"
-        description="政策、取样、开票、分析测试说明可粘贴或上传（.md / .txt / .pdf / .docx / xlsx）。阿拉丁 Sheet1_001 已拆成知识库 Markdown，客服可按货号/名称检索；报价库存仍以商品目录为准。"
+        description="按试剂耗材、分析测试、通用分类管理。政策/取样/开票可粘贴或上传（.md / .txt / .pdf / .docx / xlsx）。客服检索仍跨分类；本页筛选仅用于履约台浏览。"
       />
 
       <div className="space-y-6">
         <SettingsGroup title="粘贴写入">
           <SettingsRow
             title="标题与正文"
-            description="写入后客服下一句就会检索到。"
+            description="写入后客服下一句就会检索到。分类会写入文件头 <!-- category: … -->。"
             control={
               <Button
                 size="sm"
@@ -65,6 +84,20 @@ export function KnowledgeSection({
             }
           >
             <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[12px] text-neutral-500">分类</span>
+                <select
+                  className="h-8 rounded-[7px] border-0 bg-white px-2 text-[13px] text-[#1c1c1e]"
+                  value={pasteCategory}
+                  onChange={(e) => setPasteCategory(e.target.value as KnowledgeCategoryChoice)}
+                >
+                  {categoryChoices.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <Input
                 className="rounded-[7px] bg-white"
                 placeholder="标题，例如：色谱柱保养须知"
@@ -85,7 +118,7 @@ export function KnowledgeSection({
         <SettingsGroup title="上传文件">
           <SettingsRow
             title="选择文件"
-            description="支持多选 .md / .txt / .pdf / .docx / xlsx。"
+            description="支持多选 .md / .txt / .pdf / .docx / xlsx。未指定时按文件名推断，默认通用。"
             control={
               <Button
                 size="sm"
@@ -98,6 +131,20 @@ export function KnowledgeSection({
             }
           >
             <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[12px] text-neutral-500">分类</span>
+                <select
+                  className="h-8 rounded-[7px] border-0 bg-white px-2 text-[13px] text-[#1c1c1e]"
+                  value={uploadCategory}
+                  onChange={(e) => setUploadCategory(e.target.value as KnowledgeCategoryChoice)}
+                >
+                  {categoryChoices.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <Input
                 ref={fileRef}
                 type="file"
@@ -123,22 +170,44 @@ export function KnowledgeSection({
           </SettingsRow>
         </SettingsGroup>
 
-        <SettingsGroup title="已入库文档">
-          {docsLoading && <SettingsRow title="正在加载知识库…" />}
-          {docsError && <SettingsRow title={docsError} description="请刷新重试。" />}
-          {!docsLoading && !docsError && docs.length === 0 && (
-            <SettingsRow title="暂无文档" description="粘贴或上传后会出现在这里。" />
-          )}
-          {!docsLoading &&
-            !docsError &&
-            docs.map((d) => (
-              <SettingsRow
-                key={d.id}
-                title={d.title}
-                description={`${d.file} · ${d.preview}`}
-              />
-            ))}
-        </SettingsGroup>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <h3 className="text-[13px] font-medium text-neutral-500">已入库文档</h3>
+            <div className="flex flex-wrap gap-2">
+              {KNOWLEDGE_CATEGORY_FILTERS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={cn(
+                    "pressable h-8 rounded-[7px] px-3 text-[13px] font-medium transition-colors",
+                    categoryFilter === c
+                      ? "bg-[#007aff] text-white"
+                      : "bg-[#e5e5ea] text-[#1c1c1e] hover:bg-[#d8d8de]",
+                  )}
+                  onClick={() => setCategoryFilter(c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          </div>
+          <SettingsGroup>
+            {docsLoading && <SettingsRow title="正在加载知识库…" />}
+            {docsError && <SettingsRow title={docsError} description="请刷新重试。" />}
+            {!docsLoading && !docsError && docs.length === 0 && (
+              <SettingsRow title="暂无文档" description="粘贴或上传后会出现在这里。" />
+            )}
+            {!docsLoading &&
+              !docsError &&
+              docs.map((d) => (
+                <SettingsRow
+                  key={d.id}
+                  title={d.title}
+                  description={`${d.category || "通用"} · ${d.file} · ${d.preview}`}
+                />
+              ))}
+          </SettingsGroup>
+        </div>
       </div>
     </div>
   );

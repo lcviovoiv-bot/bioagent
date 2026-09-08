@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { OpsShell } from "@/components/ops/OpsShell";
 import { OverviewSection } from "@/components/ops/OverviewSection";
 import { OrdersSection } from "@/components/ops/OrdersSection";
-import { KnowledgeSection } from "@/components/ops/KnowledgeSection";
+import { KnowledgeSection, type KnowledgeCategoryChoice, type KnowledgeCategoryFilter } from "@/components/ops/KnowledgeSection";
 import { CatalogSection } from "@/components/ops/CatalogSection";
 import { DiscountsSection, type BrandDiscountMeta } from "@/components/ops/DiscountsSection";
 import { SemConfigSection } from "@/components/ops/SemConfigSection";
@@ -35,6 +35,9 @@ export default function OpsPage() {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [docsLoading, setDocsLoading] = useState(true);
   const [docsError, setDocsError] = useState<string | null>(null);
+  const [knowledgeFilter, setKnowledgeFilter] = useState<KnowledgeCategoryFilter>("全部");
+  const [pasteCategory, setPasteCategory] = useState<KnowledgeCategoryChoice>("通用");
+  const [uploadCategory, setUploadCategory] = useState<KnowledgeCategoryChoice>("通用");
   const [discountProducts, setDiscountProducts] = useState<DiscountProduct[]>([]);
   const [discountBrands, setDiscountBrands] = useState<string[]>([]);
   const [brandMeta, setBrandMeta] = useState<Record<string, BrandDiscountMeta>>({});
@@ -94,11 +97,7 @@ export default function OpsPage() {
       .finally(() => setDiscountLoading(false));
   }
 
-  function load() {
-    fetch("/api/ops")
-      .then((r) => r.json())
-      .then(setOrders)
-      .catch(() => {});
+  function loadDocs() {
     setDocsLoading(true);
     fetch("/api/knowledge")
       .then(async (r) => {
@@ -111,6 +110,14 @@ export default function OpsPage() {
       })
       .catch(() => setDocsError("知识库列表加载失败，请刷新重试"))
       .finally(() => setDocsLoading(false));
+  }
+
+  function load() {
+    fetch("/api/ops")
+      .then((r) => r.json())
+      .then(setOrders)
+      .catch(() => {});
+    loadDocs();
   }
 
   function loadCatalog(q = catalogQ) {
@@ -183,7 +190,7 @@ export default function OpsPage() {
       const res = await fetch("/api/knowledge", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, body }),
+        body: JSON.stringify({ title, body, category: pasteCategory }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -210,6 +217,7 @@ export default function OpsPage() {
     setUploading(true);
     setUploadError(null);
     const form = new FormData();
+    form.append("category", uploadCategory);
     for (const f of selectedFiles) form.append("file", f);
     try {
       const res = await fetch("/api/knowledge", { method: "POST", body: form });
@@ -411,9 +419,19 @@ export default function OpsPage() {
       {section === "orders" && <OrdersSection orders={orders} onAct={act} />}
       {section === "knowledge" && (
         <KnowledgeSection
-          docs={docs}
+          docs={
+            knowledgeFilter === "全部"
+              ? docs
+              : docs.filter((d) => (d.category || "通用") === knowledgeFilter)
+          }
           docsLoading={docsLoading}
           docsError={docsError}
+          categoryFilter={knowledgeFilter}
+          setCategoryFilter={setKnowledgeFilter}
+          pasteCategory={pasteCategory}
+          setPasteCategory={setPasteCategory}
+          uploadCategory={uploadCategory}
+          setUploadCategory={setUploadCategory}
           title={title}
           body={body}
           pasting={pasting}

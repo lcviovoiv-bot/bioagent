@@ -18,7 +18,7 @@ export async function POST(req: Request) {
       if (body.fromKnowledge) {
         const imported = await importAladdinKnowledgeDumps();
         if (imported.upserted) {
-          saveKnowledge("已导入阿拉丁 Sheet1_001", catalogNoteMarkdown(imported));
+          saveKnowledge("已导入阿拉丁 Sheet1_001", catalogNoteMarkdown(imported), "试剂耗材");
         }
         return NextResponse.json(imported);
       }
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
 
     const imported = await upsertCatalogRows(rows, name);
     if (imported.upserted) {
-      saveKnowledge(`已导入商品目录 ${name}`, catalogNoteMarkdown(imported));
+      saveKnowledge(`已导入商品目录 ${name}`, catalogNoteMarkdown(imported), "试剂耗材");
     }
     return NextResponse.json(imported);
   } catch (e) {

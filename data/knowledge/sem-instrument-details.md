@@ -1,3 +1,5 @@
+<!-- category: 分析测试 -->
+
 # SEM 仪器详情
 
 关键词：仪器详情、形貌、能谱、EDS、点扫、线扫、Mapping、Zeiss。

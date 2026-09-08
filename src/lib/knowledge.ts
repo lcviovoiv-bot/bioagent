@@ -3,8 +3,22 @@ import { join } from "path";
 
 import { excelBufferToKnowledgeDocs } from "@/lib/excel-knowledge";
 
-export type KnowledgeDoc = { id: string; title: string; body: string; file: string };
-export type KnowledgeSaveResult = { file: string; title: string; warning?: string };
+export const KNOWLEDGE_CATEGORIES = ["试剂耗材", "分析测试", "通用"] as const;
+export type KnowledgeCategory = (typeof KNOWLEDGE_CATEGORIES)[number];
+
+export type KnowledgeDoc = {
+  id: string;
+  title: string;
+  body: string;
+  file: string;
+  category: KnowledgeCategory;
+};
+export type KnowledgeSaveResult = {
+  file: string;
+  title: string;
+  category: KnowledgeCategory;
+  warning?: string;
+};
 
 export const MAX_KNOWLEDGE_FILE_BYTES = 10 * 1024 * 1024;
 export const ALLOWED_KNOWLEDGE_EXTS = [".md", ".txt", ".pdf", ".docx", ".xlsx", ".xls"] as const;
@@ -24,18 +38,128 @@ export function invalidateKnowledgeCache() {
   cache = null;
 }
 
-export function listKnowledge(): KnowledgeDoc[] {
-  if (cache) return cache;
-  mkdirSync(dir(), { recursive: true });
-  cache = readdirSync(dir())
-    .filter((f) => f.endsWith(".md"))
-    .sort((a, b) => statSync(join(dir(), b)).mtimeMs - statSync(join(dir(), a)).mtimeMs)
-    .map((file) => {
-      const body = readFileSync(join(dir(), file), "utf8");
-      const title = body.split("\n")[0]?.replace(/^#\s*/, "") || file;
-      return { id: file.replace(/\.md$/, ""), title, body, file };
-    });
-  return cache;
+export function normalizeKnowledgeCategory(raw?: string | null): KnowledgeCategory | null {
+  if (!raw) return null;
+  const t = raw.trim();
+  if ((KNOWLEDGE_CATEGORIES as readonly string[]).includes(t)) return t as KnowledgeCategory;
+  const lower = t.toLowerCase();
+  if (/试剂|耗材|brand|aladdin|product/.test(lower)) return "试剂耗材";
+  if (/分析|测试|检测|sem|取样|sampling/.test(lower)) return "分析测试";
+  if (/通用|政策|faq|退货|开票|运费|shipping|invoice|return/.test(lower)) return "通用";
+  return null;
+}
+
+/** Strip persisted category meta so title/preview stay clean for RAG & UI. */
+export function stripKnowledgeMeta(body: string): string {
+  let t = body.replace(/^\uFEFF/, "");
+  t = t.replace(/^\s*<!--\s*category:\s*[^>]*-->\s*/i, "");
+  if (t.startsWith("---")) {
+    const end = t.indexOf("\n---", 3);
+    if (end >= 0) {
+      const fm = t.slice(3, end);
+      if (/^\s*category\s*:/m.test(fm) && !/^\s*(title|id)\s*:/m.test(fm)) {
+        t = t.slice(end + 4).replace(/^\r?\n+/, "");
+      }
+    }
+  }
+  return t;
+}
+
+export function parseCategoryFromBody(body: string): KnowledgeCategory | null {
+  const html = body.match(/<!--\s*category:\s*([^->]+?)\s*-->/i);
+  if (html) {
+    const c = normalizeKnowledgeCategory(html[1]);
+    if (c) return c;
+  }
+  if (body.trimStart().startsWith("---")) {
+    const raw = body.trimStart();
+    const end = raw.indexOf("\n---", 3);
+    if (end > 0) {
+      const fm = raw.slice(3, end);
+      const m = fm.match(/^\s*category\s*:\s*(.+)\s*$/m);
+      if (m) {
+        const c = normalizeKnowledgeCategory(m[1].replace(/^["']|["']$/g, ""));
+        if (c) return c;
+      }
+    }
+  }
+  const firstLine = body.split(/\r?\n/, 1)[0] || "";
+  const tag = firstLine.match(/^\s*(?:#\s*)?(?:category|分类)\s*[:：]\s*(.+)\s*$/i);
+  if (tag) {
+    const c = normalizeKnowledgeCategory(tag[1]);
+    if (c) return c;
+  }
+  return null;
+}
+
+/** Filename / path heuristics — fallback when no explicit tag. */
+export function inferCategoryFromFile(file: string): KnowledgeCategory | null {
+  const base = file.replace(/^.*[/\\]/, "").replace(/\.md$/i, "").toLowerCase();
+  if (/^sem[-_]|[-_]sem$|sampling|取样|分析测试|检测委托|预约须知|仪器详情/.test(base)) {
+    return "分析测试";
+  }
+  if (/brand|aladdin|product-import|试剂|耗材|色谱柱/.test(base)) {
+    return "试剂耗材";
+  }
+  if (/return|invoice|faq|shipping|退货|开票|运费|冷链政策/.test(base)) {
+    return "通用";
+  }
+  return null;
+}
+
+function inferCategoryFromText(text: string): KnowledgeCategory | null {
+  const s = text.slice(0, 800);
+  if (/SEM|扫描电镜|分析测试|取样须知|检测委托|仪器详情|预约须知/.test(s)) return "分析测试";
+  if (/阿拉丁|品牌对照|试剂耗材|货号|CAS|产品目录/.test(s) && !/退货|开票|运费/.test(s.slice(0, 80))) {
+    return "试剂耗材";
+  }
+  if (/退货|售后|开票|发票|运费|冷链|FAQ|常见问题/.test(s)) return "通用";
+  return null;
+}
+
+export function resolveKnowledgeCategory(input: {
+  file?: string;
+  title?: string;
+  body?: string;
+  category?: string | null;
+}): KnowledgeCategory {
+  return (
+    normalizeKnowledgeCategory(input.category) ||
+    parseCategoryFromBody(input.body || "") ||
+    (input.file ? inferCategoryFromFile(input.file) : null) ||
+    inferCategoryFromText(`${input.title || ""}\n${input.body || ""}`) ||
+    "通用"
+  );
+}
+
+export function withCategoryHeader(body: string, category: KnowledgeCategory): string {
+  const stripped = stripKnowledgeMeta(body).trim();
+  const core = stripped.endsWith("\n") ? stripped : `${stripped}\n`;
+  return `<!-- category: ${category} -->\n\n${core}`;
+}
+
+function titleFromBody(body: string, fallback: string): string {
+  const plain = stripKnowledgeMeta(body);
+  const line = plain.split(/\r?\n/).find((l) => l.trim()) || "";
+  return line.replace(/^#\s*/, "").trim() || fallback;
+}
+
+export function listKnowledge(opts?: { category?: string | null }): KnowledgeDoc[] {
+  if (!cache) {
+    mkdirSync(dir(), { recursive: true });
+    cache = readdirSync(dir())
+      .filter((f) => f.endsWith(".md"))
+      .sort((a, b) => statSync(join(dir(), b)).mtimeMs - statSync(join(dir(), a)).mtimeMs)
+      .map((file) => {
+        const body = readFileSync(join(dir(), file), "utf8");
+        const title = titleFromBody(body, file);
+        const category = resolveKnowledgeCategory({ file, title, body });
+        return { id: file.replace(/\.md$/, ""), title, body, file, category };
+      });
+  }
+  const filter = normalizeKnowledgeCategory(opts?.category);
+  if (!filter) return cache;
+  return cache.filter((d) => d.category === filter);
 }
 
 export function knowledgeQueryKeys(q: string): string[] {
@@ -55,11 +179,12 @@ export function knowledgeQueryKeys(q: string): string[] {
 }
 
 export function excerptKnowledge(body: string, q: string, maxChars = 1800): string {
+  const plain = stripKnowledgeMeta(body);
   const keys = knowledgeQueryKeys(q);
-  if (!keys.length) return body.slice(0, maxChars);
-  if (body.length <= maxChars) return body;
+  if (!keys.length) return plain.slice(0, maxChars);
+  if (plain.length <= maxChars) return plain;
 
-  const lines = body.split("\n");
+  const lines = plain.split("\n");
   const headerIdx = lines.findIndex((l) => l.startsWith("|") && !/^\|\s*-+/.test(l));
   const preface = (headerIdx >= 0 ? lines.slice(0, headerIdx) : lines.slice(0, 12))
     .join("\n")
@@ -80,7 +205,7 @@ export function excerptKnowledge(body: string, q: string, maxChars = 1800): stri
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score);
 
-  if (!scored.length) return body.slice(0, maxChars);
+  if (!scored.length) return plain.slice(0, maxChars);
 
   const chunks: string[] = [];
   if (preface) chunks.push(preface);
@@ -99,19 +224,28 @@ export function excerptKnowledge(body: string, q: string, maxChars = 1800): stri
   return chunks.join("\n");
 }
 
+function categoryBoostForQuery(q: string, category: KnowledgeCategory): number {
+  if (/SEM|扫描电镜|取样|分析测试|检测委托|仪器|预约须知/.test(q) && category === "分析测试") return 3;
+  if (/试剂|耗材|阿拉丁|品牌|CAS|货号|色谱柱/.test(q) && category === "试剂耗材") return 3;
+  if (/退货|售后|开票|发票|运费|冷链|FAQ|常见问题/.test(q) && category === "通用") return 2;
+  return 0;
+}
+
 export function searchKnowledge(q: string, limit = 4) {
+  // RAG stays global across categories; only lightly boost matching category.
   const docs = listKnowledge();
   const keyList = knowledgeQueryKeys(q);
   if (!keyList.length) return docs.slice(0, limit);
   const scored = docs
     .map((d) => {
-      const text = `${d.title}\n${d.body}`;
+      const text = `${d.title}\n${stripKnowledgeMeta(d.body)}`;
       let score = 0;
       for (const k of keyList) {
         if (!k) continue;
         if (text.includes(k)) score += Math.min(k.length, 6);
         if (d.title.includes(k)) score += 6;
       }
+      if (score > 0) score += categoryBoostForQuery(q, d.category);
       return { ...d, score };
     })
     .filter((d) => d.score > 0)
@@ -135,28 +269,43 @@ function slugFromTitle(title: string) {
   );
 }
 
-export function writeKnowledgeFile(file: string, body: string) {
+export function writeKnowledgeFile(
+  file: string,
+  body: string,
+  category?: string | null,
+): KnowledgeSaveResult {
   mkdirSync(dir(), { recursive: true });
   const base = file.replace(/^.*[/\\]/, "");
   if (!base.endsWith(".md")) {
     throw new KnowledgeUploadError("知识库文件名无效");
   }
-  writeFileSync(join(dir(), base), body.endsWith("\n") ? body : `${body}\n`, "utf8");
+  const title = titleFromBody(body, base);
+  const cat = resolveKnowledgeCategory({ file: base, title, body, category });
+  const text = withCategoryHeader(body.endsWith("\n") ? body : `${body}\n`, cat);
+  writeFileSync(join(dir(), base), text.endsWith("\n") ? text : `${text}\n`, "utf8");
   invalidateKnowledgeCache();
-  return { file: base, title: body.split("\n")[0]?.replace(/^#\s*/, "") || base };
+  return { file: base, title, category: cat };
 }
 
-export function saveKnowledge(title: string, body: string): KnowledgeSaveResult {
+export function saveKnowledge(
+  title: string,
+  body: string,
+  category?: string | null,
+): KnowledgeSaveResult {
   mkdirSync(dir(), { recursive: true });
   const slug = slugFromTitle(title);
   let file = `${Date.now()}-${slug}.md`;
   for (let i = 2; existsSync(join(dir(), file)); i++) {
     file = `${Date.now()}-${slug}-${i}.md`;
   }
-  const text = body.trim().startsWith("#") ? body.trim() + "\n" : `# ${title.trim()}\n\n${body.trim()}\n`;
-  writeFileSync(join(dir(), file), text, "utf8");
+  const raw = body.trim().startsWith("#")
+    ? `${body.trim()}\n`
+    : `# ${title.trim()}\n\n${body.trim()}\n`;
+  const cat = resolveKnowledgeCategory({ file, title: title.trim(), body: raw, category });
+  const text = withCategoryHeader(raw, cat);
+  writeFileSync(join(dir(), file), text.endsWith("\n") ? text : `${text}\n`, "utf8");
   invalidateKnowledgeCache();
-  return { file, title: title.trim() };
+  return { file, title: title.trim(), category: cat };
 }
 
 function fileExt(name: string) {
@@ -203,7 +352,11 @@ async function extractDocxText(buffer: Buffer): Promise<string> {
   }
 }
 
-export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer }): Promise<KnowledgeSaveResult[]> {
+export async function saveKnowledgeUpload(input: {
+  name: string;
+  buffer: Buffer;
+  category?: string | null;
+}): Promise<KnowledgeSaveResult[]> {
   const rawName = input.name.replace(/^.*[/\\]/, "") || "upload";
   if (!input.buffer.length) {
     throw new KnowledgeUploadError(`${rawName} 文件为空`);
@@ -217,6 +370,11 @@ export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer 
     throw new KnowledgeUploadError(`${rawName} 类型不支持，仅接受 .md / .txt / .pdf / .docx / .xlsx / .xls`);
   }
 
+  const preferred =
+    normalizeKnowledgeCategory(input.category) ||
+    inferCategoryFromFile(rawName) ||
+    null;
+
   if (ext === ".xlsx" || ext === ".xls") {
     try {
       const { tryParseExcelCatalog, upsertCatalogRows, catalogNoteMarkdown } = await import("@/lib/catalog-import");
@@ -227,6 +385,7 @@ export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer 
         const saved = saveKnowledge(
           `已导入商品目录（${imported.brands.join("、") || stemFromFilename(rawName)}）`,
           note,
+          preferred || "试剂耗材",
         );
         return [
           {
@@ -240,7 +399,7 @@ export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer 
         catalogTitle: /sheet1_\d+/i.test(rawName) ? `阿拉丁产品目录（${stemFromFilename(rawName)}）` : undefined,
       });
       return docs.map((d) => {
-        const saved = saveKnowledge(d.title, d.body);
+        const saved = saveKnowledge(d.title, d.body, preferred || "试剂耗材");
         return d.warning ? { ...saved, warning: d.warning } : saved;
       });
     } catch (err) {
@@ -267,7 +426,6 @@ export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer 
     }
   }
 
-  const heading = body.split("\n")[0]?.replace(/^#\s*/, "").trim();
-  const title = heading || stemFromFilename(rawName);
-  return [saveKnowledge(title, body)];
+  const title = titleFromBody(body, stemFromFilename(rawName));
+  return [saveKnowledge(title, body, preferred)];
 }

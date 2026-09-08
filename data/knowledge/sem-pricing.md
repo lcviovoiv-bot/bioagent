@@ -1,3 +1,5 @@
+<!-- category: 分析测试 -->
+
 # SEM 价格
 
 > **系统计价**：对话委托与履约台以 `data/test-intakes/sem.json` 选项 `priceFen` + `TestService`（`t-sem`）基础价为准，见 README「检测选项计价」。下列表格为资料文档参考口径。
