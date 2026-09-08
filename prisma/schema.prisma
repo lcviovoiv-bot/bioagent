@@ -130,11 +130,16 @@ model IntakeSession {
   answers        String   @default("{}")
   summary        String   @default("")
   quoteId        String?
+  /// 履约台上传的测试结果 ZIP（相对仓库根路径，如 uploads/test-results/<id>/xxx.zip）
+  resultZipPath       String    @default("")
+  resultZipName       String    @default("")
+  resultZipUploadedAt DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@index([userId, schemaId])
   @@index([conversationId])
+  @@index([quoteId])
 }
 
 model QuoteItem {

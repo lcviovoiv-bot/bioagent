@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { yuanLabel } from "@/lib/format";
 import { priceIntakeAnswers, serializeIntakePricing } from "@/lib/intake/pricing";
+import { serializeResultZipMeta } from "@/lib/intake/result-zip";
 import { getIntakeSchema } from "@/lib/intake/schema";
 import type { IntakeAnswers, IntakeField, IntakeUploadMeta } from "@/lib/intake/types";
 import { getTestService } from "@/lib/tools";
@@ -106,6 +107,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     downloadUrl: `/api/ops/test-orders/${row.id}/download`,
+    resultZip: serializeResultZipMeta(row),
+    resultZipUploadUrl: `/api/ops/test-orders/${row.id}/result-zip`,
     subtotal: pricing.subtotal,
     tax: pricing.tax,
     freight: pricing.freight,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -60,6 +60,8 @@ export function TestOrdersSection() {
   const [detail, setDetail] = useState<TestOrderDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
+  const [uploadingResult, setUploadingResult] = useState(false);
+  const resultInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback((filter: StatusFilterKey) => {
     setLoading(true);
@@ -120,11 +122,44 @@ export function TestOrdersSection() {
     toast.success("开始下载测试单");
   };
 
+  async function uploadResultZip(file: File) {
+    if (!detail) return;
+    if (!file.name.toLowerCase().endsWith(".zip")) {
+      toast.error("仅支持 .zip 压缩包");
+      return;
+    }
+    setUploadingResult(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch(detail.resultZipUploadUrl, { method: "POST", body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || "上传失败");
+        return;
+      }
+      setDetail((prev) =>
+        prev
+          ? {
+              ...prev,
+              resultZip: data.resultZip ?? prev.resultZip,
+            }
+          : prev,
+      );
+      toast.success("测试结果已上传");
+    } catch {
+      toast.error("上传失败");
+    } finally {
+      setUploadingResult(false);
+      if (resultInputRef.current) resultInputRef.current.value = "";
+    }
+  }
+
   return (
     <div>
       <SectionHeader
         title="测试清单"
-        description="每个检测委托会话即一份测试单。可下载 Markdown 清单（选项答案 + 费用明细 + 合计）。点击委托可查看订单详情。"
+        description="每个检测委托会话即一份测试单。可下载 Markdown 清单（选项答案 + 费用明细 + 合计），并上传测试结果 ZIP 供用户在订单详情下载。点击委托可查看订单详情。"
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -308,6 +343,56 @@ export function TestOrdersSection() {
                       无上传文件
                     </p>
                   )}
+                </section>
+
+                <section>
+                  <h3 className="mb-2 text-[13px] font-medium text-neutral-500">测试结果</h3>
+                  <div className="space-y-3 rounded-[8px] bg-[#f5f5f5] px-3.5 py-3">
+                    {detail.resultZip ? (
+                      <div className="space-y-1">
+                        <p className="text-[13px] font-medium text-[#1c1c1e]">
+                          {detail.resultZip.name}
+                        </p>
+                        <p className="text-[12px] text-neutral-500">
+                          上传于 {formatTs(detail.resultZip.uploadedAt)}
+                        </p>
+                        <button
+                          type="button"
+                          className="text-[13px] font-medium text-[#007aff] hover:underline"
+                          onClick={() => {
+                            window.open(detail.resultZip!.opsDownloadUrl, "_blank");
+                            toast.success("开始下载测试结果");
+                          }}
+                        >
+                          下载测试结果
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="text-[13px] text-neutral-500">尚未上传测试结果压缩包</p>
+                    )}
+                    <input
+                      ref={resultInputRef}
+                      type="file"
+                      accept=".zip,application/zip,application/x-zip-compressed"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void uploadResultZip(f);
+                      }}
+                    />
+                    <Button
+                      variant="outline"
+                      className="pressable w-full"
+                      disabled={uploadingResult}
+                      onClick={() => resultInputRef.current?.click()}
+                    >
+                      {uploadingResult
+                        ? "上传中…"
+                        : detail.resultZip
+                          ? "重新上传测试结果"
+                          : "上传测试结果"}
+                    </Button>
+                  </div>
                 </section>
 
                 {detail.summary ? (

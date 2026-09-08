@@ -157,6 +157,13 @@ export type TestOrderDetail = {
   createdAt: string;
   updatedAt: string;
   downloadUrl: string;
+  resultZip: {
+    name: string;
+    uploadedAt: string | null;
+    path: string;
+    opsDownloadUrl: string;
+  } | null;
+  resultZipUploadUrl: string;
   subtotal: string;
   tax: string;
   freight: string;

@@ -19,12 +19,18 @@ type Order = {
   items: { name: string; spec: string; quantity: number; amountFen: number }[];
   shipments: { trackingNo: string; carrier: string; status: string }[];
   address: { detail: string; receiver: string } | null;
+  resultZip?: {
+    name: string;
+    uploadedAt: string | null;
+    downloadUrl: string;
+  } | null;
 };
 
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [order, setOrder] = useState<Order | null>(null);
+  const [downloadingResult, setDownloadingResult] = useState(false);
 
   function load() {
     apiFetch(`/api/orders/${id}`)
@@ -48,6 +54,33 @@ export default function OrderDetailPage() {
     }
     setOrder(data);
     toast.success("已更新");
+  }
+
+  async function downloadResultZip() {
+    if (!order?.resultZip?.downloadUrl) return;
+    setDownloadingResult(true);
+    try {
+      const res = await apiFetch(order.resultZip.downloadUrl);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error || "下载失败");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = order.resultZip.name || "测试结果.zip";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success("开始下载测试结果");
+    } catch {
+      toast.error("下载失败");
+    } finally {
+      setDownloadingResult(false);
+    }
   }
 
   if (!order) {
@@ -90,6 +123,25 @@ export default function OrderDetailPage() {
         {order.shipments?.[0] && (
           <div className="rounded-xl bg-white p-4 text-sm">
             物流 {order.shipments[0].carrier} {order.shipments[0].trackingNo}
+          </div>
+        )}
+        {(order.kind === "test" || order.kind === "mixed") && (
+          <div className="rounded-xl bg-white p-4 text-sm">
+            <p className="text-neutral-400">测试结果</p>
+            {order.resultZip ? (
+              <div className="mt-2 space-y-2">
+                <p className="font-medium text-[#1c1c1e]">{order.resultZip.name}</p>
+                <Button
+                  className="pressable w-full rounded-full bg-[#007aff]"
+                  disabled={downloadingResult}
+                  onClick={() => void downloadResultZip()}
+                >
+                  {downloadingResult ? "下载中…" : "下载测试结果"}
+                </Button>
+              </div>
+            ) : (
+              <p className="mt-2 text-neutral-500">报告尚未就绪，请稍后再来下载</p>
+            )}
           </div>
         )}
         <div className="flex flex-wrap gap-2">

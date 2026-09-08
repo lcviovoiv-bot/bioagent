@@ -47,6 +47,8 @@ prisma/dev.db-journal
 /uploads/sem-source/**
 /uploads/intake/**
 !/uploads/intake/.gitkeep
+/uploads/test-results/**
+!/uploads/test-results/.gitkeep
 
 # vercel
 .vercel
