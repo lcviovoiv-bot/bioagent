@@ -1,10 +1,20 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { isOpsOrderBucket, OPS_ORDER_BUCKET_STATUSES } from "@/lib/format";
 import { opsAdvance } from "@/lib/tools";
 import { serializeOrder } from "@/lib/tools";
 
-export async function GET() {
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const bucketParam = searchParams.get("bucket");
+
+  const where =
+    bucketParam && isOpsOrderBucket(bucketParam)
+      ? { status: { in: [...OPS_ORDER_BUCKET_STATUSES[bucketParam]] } }
+      : undefined;
+
   const orders = await prisma.order.findMany({
+    where,
     include: { items: true, shipments: true, payments: true, address: true },
     orderBy: { createdAt: "desc" },
   });

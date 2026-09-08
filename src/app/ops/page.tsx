@@ -33,6 +33,7 @@ type DiscountResponse = {
 export default function OpsPage() {
   const [section, setSection] = useState<OpsSectionId>("orders");
   const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersReloadToken, setOrdersReloadToken] = useState(0);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [docsLoading, setDocsLoading] = useState(true);
   const [docsError, setDocsError] = useState<string | null>(null);
@@ -182,6 +183,7 @@ export default function OpsPage() {
       return;
     }
     toast.success("已推进");
+    setOrdersReloadToken((n) => n + 1);
     load();
   }
 
@@ -417,7 +419,9 @@ export default function OpsPage() {
           onNavigate={setSection}
         />
       )}
-      {section === "orders" && <OrdersSection orders={orders} onAct={act} />}
+      {section === "orders" && (
+        <OrdersSection onAct={act} reloadToken={ordersReloadToken} />
+      )}
       {section === "users" && <UsersSection />}
       {section === "knowledge" && (
         <KnowledgeSection

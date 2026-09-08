@@ -2,6 +2,7 @@
 
 import { SectionHeader, SettingsGroup, SettingsRow } from "@/components/ops/SettingsPrimitives";
 import type { Doc, DiscountProduct, OpsSectionId, Order } from "@/components/ops/types";
+import { OPS_ORDER_BUCKET_STATUSES } from "@/lib/format";
 
 export function OverviewSection({
   orders,
@@ -16,8 +17,11 @@ export function OverviewSection({
   discountProducts: DiscountProduct[];
   onNavigate: (id: OpsSectionId) => void;
 }) {
-  const pending = orders.filter((o) =>
-    ["pending_ship", "awaiting_sample", "in_testing"].includes(o.status),
+  const actionable = orders.filter((o) =>
+    [
+      ...OPS_ORDER_BUCKET_STATUSES.paid,
+      "in_testing",
+    ].includes(o.status),
   ).length;
   const discounted = discountProducts.filter((p) => p.discountPercent > 0).length;
 
@@ -31,15 +35,15 @@ export function OverviewSection({
       <div className="space-y-6">
         <SettingsGroup title="业务快照">
           <SettingsRow
-            title="待处理订单"
-            description="待发货、待收样或检测中。"
+            title="订单管理"
+            description="待付款 / 已付款 / 已发货 / 已完成；含待发货、待收样与检测中需操作单。"
             control={
               <button
                 type="button"
                 className="text-sm font-medium text-[#007aff]"
                 onClick={() => onNavigate("orders")}
               >
-                {pending} 单 →
+                {actionable} 待办 →
               </button>
             }
           />

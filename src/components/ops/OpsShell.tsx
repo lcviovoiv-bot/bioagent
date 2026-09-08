@@ -26,8 +26,8 @@ const NAV: {
 }[] = [
   {
     id: "orders",
-    label: "履约订单",
-    keywords: "履约 订单 发货 收样 出报告 orders",
+    label: "订单管理",
+    keywords: "订单管理 履约 订单 发货 收样 出报告 待付款 已付款 已发货 已完成 orders",
     icon: ClipboardList,
   },
   {
