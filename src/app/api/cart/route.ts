@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { DEMO_USER_ID } from "@/lib/format";
+import { resolveUserId } from "@/lib/auth";
 import {
+  addToCart,
   checkoutCart,
   clearCart,
   compareCart,
@@ -11,11 +12,11 @@ import {
   serializeOrder,
   serializeQuote,
   updateCartQty,
-  addToCart,
 } from "@/lib/tools";
 
-export async function GET() {
-  const cart = await listCart(DEMO_USER_ID);
+export async function GET(req: Request) {
+  const userId = (await resolveUserId(req))!;
+  const cart = await listCart(userId);
   return NextResponse.json(cart);
 }
 
@@ -24,35 +25,37 @@ export async function POST(req: Request) {
     action?: string;
     refId?: string;
     quantity?: number;
+    userId?: string;
   };
+  const userId = (await resolveUserId(req, { bodyUserId: body.userId }))!;
   const action = body.action || "add";
   try {
     if (action === "add") {
-      await addToCart(DEMO_USER_ID, String(body.refId), Number(body.quantity || 1));
-      return NextResponse.json(await listCart(DEMO_USER_ID));
+      await addToCart(userId, String(body.refId), Number(body.quantity || 1));
+      return NextResponse.json(await listCart(userId));
     }
     if (action === "remove") {
-      await removeFromCart(DEMO_USER_ID, String(body.refId));
-      return NextResponse.json(await listCart(DEMO_USER_ID));
+      await removeFromCart(userId, String(body.refId));
+      return NextResponse.json(await listCart(userId));
     }
     if (action === "update") {
-      await updateCartQty(DEMO_USER_ID, String(body.refId), Number(body.quantity ?? 1));
-      return NextResponse.json(await listCart(DEMO_USER_ID));
+      await updateCartQty(userId, String(body.refId), Number(body.quantity ?? 1));
+      return NextResponse.json(await listCart(userId));
     }
     if (action === "checkout") {
-      const quote = await checkoutCart(DEMO_USER_ID);
-      const created = await confirmQuoteToOrder(DEMO_USER_ID, quote.id);
-      await clearCart(DEMO_USER_ID);
-      const order = await getOrder(DEMO_USER_ID, created.id);
+      const quote = await checkoutCart(userId);
+      const created = await confirmQuoteToOrder(userId, quote.id);
+      await clearCart(userId);
+      const order = await getOrder(userId, created.id);
       return NextResponse.json({
-        cart: await listCart(DEMO_USER_ID),
+        cart: await listCart(userId),
         quote: serializeQuote(quote),
         order: serializeOrder(order as never),
       });
     }
     if (action === "compare") {
-      const compare = await compareCart(DEMO_USER_ID);
-      return NextResponse.json({ cart: await listCart(DEMO_USER_ID), compare });
+      const compare = await compareCart(userId);
+      return NextResponse.json({ cart: await listCart(userId), compare });
     }
     return NextResponse.json({ error: "unknown action" }, { status: 400 });
   } catch (e) {
