@@ -125,7 +125,11 @@ ${kb}`;
 
   if (!reply) reply = cards.length ? "已为你准备好结果，请查看卡片。" : "我这边暂时没有生成文字回复，请再问一次。";
 
-  const filledCompare = cards.filter((c) => c.kind === "compare" && c.compare.groups.some((g) => g.options.length));
+  const filledCompare = cards.filter(
+    (c) =>
+      c.kind === "compare" &&
+      c.compare.groups.some((g) => g.options.length || (g.packGroups?.length || 0) > 0),
+  );
   const merged: ChatCard[] = filledCompare.length
     ? [...filledCompare, ...cards.filter((c) => c.kind !== "compare" && c.kind !== "products")]
     : cards.filter((c) => c.kind !== "compare" || c.compare.groups.some((g) => g.options.length));

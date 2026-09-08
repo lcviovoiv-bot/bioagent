@@ -340,99 +340,221 @@ function CardBlock({
   }
   if (card.kind === "compare") {
     const c = card.compare;
+    const singlePackUi =
+      c.groups.length === 1 &&
+      !c.groups[0].ambiguous &&
+      (c.groups[0].packGroups?.length || 0) >= 2 &&
+      !c.groups[0].packFocused;
+
     return (
       <div className="space-y-2">
-        {c.groups.map((g) => (
-          <div key={g.query + g.groupKey + (g.cas || "")} className="rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
-            <p className="text-[13px] font-medium text-[#8e8e93]">
-              {g.title} × {g.quantity}
-            </p>
-            {(g.cas || g.packSize) && (
-              <p className="text-[12px] text-[#8e8e93]">
-                {g.cas ? `CAS ${g.cas}` : "无 CAS · 规格组"}
-                {g.packSize ? ` · ${g.packSize}` : ""}
-                {g.ambiguous ? " · 名称对应多个 CAS" : ""}
-              </p>
-            )}
-            {!g.options.length && <p className="mt-2 text-[13px] text-[#8e8e93]">目录中没有可对比的试剂耗材。</p>}
-            <div className="mt-2 space-y-2">
-              {g.options.map((o) => (
-                <div key={o.product.id} className="rounded-[14px] bg-[#f2f2f7] px-3 py-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-[15px] font-semibold">
-                        {o.product.brand}
-                        {o.recommended && <span className="ml-1 text-[11px] font-medium text-[#34c759]">推荐</span>}
-                      </p>
-                      <p className="text-[12px] text-[#8e8e93]">
-                        {o.product.sku}
-                        {o.product.cas ? ` · CAS ${o.product.cas}` : ""}
-                        {o.product.packSize ? ` · ${o.product.packSize}` : ""}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      {o.discountPercent > 0 ? (
-                        <>
-                          <p className="text-[12px] text-[#8e8e93] line-through tabular-nums">{o.originalUnitPrice}</p>
-                          <p className="text-[15px] font-semibold tabular-nums text-[#ff3b30]">{o.unitPrice}</p>
-                          <p className="text-[11px] text-[#ff3b30]">折扣 {o.discountPercent}%</p>
-                        </>
-                      ) : (
-                        <p className="text-[15px] font-semibold tabular-nums">{o.unitPrice}</p>
-                      )}
-                    </div>
-                  </div>
-                  <p className="text-[12px] text-[#8e8e93]">
-                    单独下单含运含税 {o.aloneTotal}（运费 {o.aloneFreight}）
+        {c.groups.map((g) => {
+          const showPackCards =
+            c.groups.length === 1 && !g.ambiguous && (g.packGroups?.length || 0) >= 2;
+          const showBrandTable = !showPackCards || g.packFocused;
+          return (
+            <div key={g.query + g.groupKey + (g.cas || "")} className="space-y-2">
+              {showPackCards && (
+                <div className="rounded-[18px] bg-white p-3 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
+                  <p className="px-1 text-[13px] font-medium text-[#8e8e93]">
+                    {g.title} · 规格价格
+                    {g.cas ? ` · CAS ${g.cas}` : ""}
+                    {g.quantity > 1 ? ` × ${g.quantity}` : ""}
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      className="pressable h-7 rounded-full bg-[#007aff] px-3 text-[12px]"
-                      onClick={() => onAction(`选用 ${o.product.sku}`)}
-                    >
-                      选用
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="pressable h-7 rounded-full px-3 text-[12px]"
-                      onClick={() => onAction(`加入购物车 ${o.product.sku}`)}
-                    >
-                      加购
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="pressable h-7 rounded-full px-3 text-[12px]"
-                      onClick={() => onAction(`下单 ${o.product.sku}`)}
-                    >
-                      下单
-                    </Button>
+                  <p className="mt-0.5 px-1 text-[12px] text-[#8e8e93]">
+                    左右对照包装规格，每卡默认推荐该规格最低到岸价品牌
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {g.packGroups.map((pg) => {
+                      const o = pg.option;
+                      const active = g.groupKey === pg.groupKey;
+                      return (
+                        <div
+                          key={pg.groupKey}
+                          className={`rounded-[14px] p-3 ${
+                            active ? "bg-[#007aff]/10 ring-1 ring-[#007aff]/30" : "bg-[#f2f2f7]"
+                          }`}
+                        >
+                          <p className="text-[15px] font-semibold tracking-[-0.02em]">
+                            {pg.packSize || pg.spec || "规格"}
+                          </p>
+                          <p className="mt-0.5 text-[12px] text-[#8e8e93]">
+                            {o.product.brand}
+                            {pg.brandCount > 1 ? ` · ${pg.brandCount} 品牌` : ""}
+                          </p>
+                          <div className="mt-1.5">
+                            {o.discountPercent > 0 ? (
+                              <>
+                                <p className="text-[11px] text-[#8e8e93] line-through tabular-nums">
+                                  {o.originalUnitPrice}
+                                </p>
+                                <p className="text-[16px] font-semibold tabular-nums text-[#ff3b30]">
+                                  {o.unitPrice}
+                                </p>
+                                <p className="text-[11px] text-[#ff3b30]">折扣 {o.discountPercent}%</p>
+                              </>
+                            ) : (
+                              <p className="text-[16px] font-semibold tabular-nums">{o.unitPrice}</p>
+                            )}
+                          </div>
+                          <p className="mt-1 text-[11px] leading-snug text-[#8e8e93]">
+                            含运含税 {o.aloneTotal}
+                            <br />
+                            运费 {o.aloneFreight}
+                          </p>
+                          <div className="mt-2 flex flex-col gap-1.5">
+                            <Button
+                              size="sm"
+                              className="pressable h-7 w-full rounded-full bg-[#007aff] px-2 text-[12px]"
+                              onClick={() => onAction(`下单 ${o.product.sku}`)}
+                            >
+                              下单
+                            </Button>
+                            <div className="flex gap-1">
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                className="pressable h-7 flex-1 rounded-full px-1.5 text-[11px]"
+                                onClick={() => onAction(`加入购物车 ${o.product.sku}`)}
+                              >
+                                加购
+                              </Button>
+                              {pg.brandCount > 1 ? (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  className="pressable h-7 flex-1 rounded-full px-1.5 text-[11px]"
+                                  onClick={() =>
+                                    onAction(
+                                      g.cas
+                                        ? `CAS ${g.cas} ${pg.packSize || pg.spec} 比价`
+                                        : `${pg.title} ${pg.packSize || pg.spec} 比价`,
+                                    )
+                                  }
+                                >
+                                  比价
+                                </Button>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  className="pressable h-7 flex-1 rounded-full px-1.5 text-[11px]"
+                                  onClick={() => onAction(`选用 ${o.product.sku}`)}
+                                >
+                                  选用
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-              ))}
-            </div>
-            {!!g.related?.length && (
-              <div className="mt-3 rounded-[14px] border border-black/5 px-3 py-2">
-                <p className="text-[12px] text-[#8e8e93]">同 CAS 其他包装（未纳入本次比价）</p>
-                <div className="mt-1 space-y-1">
-                  {g.related.map((r) => (
-                    <button
-                      key={`${r.cas}-${r.packSize}-${r.spec}`}
-                      type="button"
-                      className="pressable block w-full rounded-[10px] px-1 py-1 text-left text-[12px] text-[#007aff]"
-                      onClick={() => onAction(`CAS ${r.cas} ${r.packSize} 比价`)}
-                    >
-                      {r.packSize || r.spec} · {r.brandCount} 品牌 · 低至 {r.cheapest}
-                    </button>
-                  ))}
+              )}
+
+              {showBrandTable && (
+                <div className="rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
+                  <p className="text-[13px] font-medium text-[#8e8e93]">
+                    {showPackCards ? `${g.packSize || "当前规格"} · 品牌比价` : `${g.title} × ${g.quantity}`}
+                  </p>
+                  {(g.cas || g.packSize) && (
+                    <p className="text-[12px] text-[#8e8e93]">
+                      {g.cas ? `CAS ${g.cas}` : "无 CAS · 规格组"}
+                      {g.packSize ? ` · ${g.packSize}` : ""}
+                      {g.ambiguous ? " · 名称对应多个 CAS" : ""}
+                    </p>
+                  )}
+                  {!g.options.length && (
+                    <p className="mt-2 text-[13px] text-[#8e8e93]">目录中没有可对比的试剂耗材。</p>
+                  )}
+                  <div className="mt-2 space-y-2">
+                    {g.options.map((o) => (
+                      <div key={o.product.id} className="rounded-[14px] bg-[#f2f2f7] px-3 py-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-[15px] font-semibold">
+                              {o.product.brand}
+                              {o.recommended && (
+                                <span className="ml-1 text-[11px] font-medium text-[#34c759]">推荐</span>
+                              )}
+                            </p>
+                            <p className="text-[12px] text-[#8e8e93]">
+                              {o.product.sku}
+                              {o.product.cas ? ` · CAS ${o.product.cas}` : ""}
+                              {o.product.packSize ? ` · ${o.product.packSize}` : ""}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            {o.discountPercent > 0 ? (
+                              <>
+                                <p className="text-[12px] text-[#8e8e93] line-through tabular-nums">
+                                  {o.originalUnitPrice}
+                                </p>
+                                <p className="text-[15px] font-semibold tabular-nums text-[#ff3b30]">
+                                  {o.unitPrice}
+                                </p>
+                                <p className="text-[11px] text-[#ff3b30]">折扣 {o.discountPercent}%</p>
+                              </>
+                            ) : (
+                              <p className="text-[15px] font-semibold tabular-nums">{o.unitPrice}</p>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-[12px] text-[#8e8e93]">
+                          单独下单含运含税 {o.aloneTotal}（运费 {o.aloneFreight}）
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button
+                            size="sm"
+                            className="pressable h-7 rounded-full bg-[#007aff] px-3 text-[12px]"
+                            onClick={() => onAction(`选用 ${o.product.sku}`)}
+                          >
+                            选用
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            className="pressable h-7 rounded-full px-3 text-[12px]"
+                            onClick={() => onAction(`加入购物车 ${o.product.sku}`)}
+                          >
+                            加购
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            className="pressable h-7 rounded-full px-3 text-[12px]"
+                            onClick={() => onAction(`下单 ${o.product.sku}`)}
+                          >
+                            下单
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {!showPackCards && !!g.related?.length && (
+                    <div className="mt-3 rounded-[14px] border border-black/5 px-3 py-2">
+                      <p className="text-[12px] text-[#8e8e93]">同 CAS 其他包装（未纳入本次比价）</p>
+                      <div className="mt-1 space-y-1">
+                        {g.related.map((r) => (
+                          <button
+                            key={`${r.cas}-${r.packSize}-${r.spec}`}
+                            type="button"
+                            className="pressable block w-full rounded-[10px] px-1 py-1 text-left text-[12px] text-[#007aff]"
+                            onClick={() => onAction(`CAS ${r.cas} ${r.packSize} 比价`)}
+                          >
+                            {r.packSize || r.spec} · {r.brandCount} 品牌 · 低至 {r.cheapest}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
-          </div>
-        ))}
-        {c.combo.lines.length > 0 && (
+              )}
+            </div>
+          );
+        })}
+        {!singlePackUi && c.combo.lines.length > 0 && (
           <div className="rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
             <p className="text-[13px] font-medium text-[#8e8e93]">最优价组合</p>
             <ul className="mt-2 space-y-1 text-[15px]">
@@ -474,6 +596,14 @@ function CardBlock({
                 加入购物车
               </Button>
             </div>
+          </div>
+        )}
+        {singlePackUi && c.combo.lines.length > 0 && (
+          <div className="rounded-[18px] bg-white px-4 py-3 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
+            <p className="text-[12px] text-[#8e8e93]">
+              参考：按推荐规格到岸价约 {c.combo.total}
+              {c.combo.freightNote ? `（${c.combo.freightNote}）` : ""}，点上方规格卡直接下单更准。
+            </p>
           </div>
         )}
       </div>

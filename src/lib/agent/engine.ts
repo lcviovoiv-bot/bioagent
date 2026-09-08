@@ -57,8 +57,8 @@ type Ctx = {
 };
 
 function compareReply(cmp: Awaited<ReturnType<typeof compareReagents>>) {
-  const ok = cmp.groups.filter((g) => g.options.length);
-  const miss = cmp.groups.filter((g) => !g.options.length).map((g) => g.query);
+  const ok = cmp.groups.filter((g) => g.options.length || g.packGroups?.length);
+  const miss = cmp.groups.filter((g) => !g.options.length && !g.packGroups?.length).map((g) => g.query);
   const extra = miss.length ? `未纳入比价：${miss.join("、")}（检测服务不参与试剂耗材比价）。` : "";
   if (!ok.length) {
     return {
@@ -76,6 +76,24 @@ function compareReply(cmp: Awaited<ReturnType<typeof compareReagents>>) {
       context: {
         lastProductId: ok[0]?.recommendedId ?? undefined,
         lastKind: "product" as const,
+      },
+    };
+  }
+  const single = ok.length === 1 && !ok[0].ambiguous;
+  const packs = ok[0]?.packGroups || [];
+  if (single && packs.length >= 2 && !ok[0].packFocused) {
+    const names = packs
+      .slice(0, 6)
+      .map((p) => `${p.packSize || p.spec}（${p.option.product.brand} ${p.option.unitPrice}）`)
+      .join("、");
+    return {
+      reply: `已按 CAS ${ok[0].cas || "规格组"} 整理 ${packs.length} 种包装规格价格卡（含运费与折扣）。点卡片可下单、加购，或「比价」查看该规格多品牌。例如：${names}。${extra}`,
+      cards: [{ kind: "compare" as const, compare: cmp }],
+      context: {
+        lastQuoteId: cmp.combo.quote?.id,
+        lastProductId: packs[0]?.option.product.id ?? ok[0]?.recommendedId ?? undefined,
+        lastKind: "product" as const,
+        lastComboSkus: cmp.combo.lines.map((l) => ({ sku: l.sku, quantity: l.quantity })),
       },
     };
   }
@@ -464,7 +482,9 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
     const cmp = await compareReagents(parseCompareNeeds(q), userId);
     const uniqueCas = casList.length === 1;
     const multiBrand = cmp.groups.some((g) => g.options.length > 1);
-    const hasOptions = cmp.groups.some((g) => g.options.length >= 1);
+    const hasOptions = cmp.groups.some(
+      (g) => g.options.length >= 1 || (g.packGroups?.length || 0) >= 1,
+    );
     if (hasOptions && (uniqueCas || multiBrand || wantsReagentCompare(q))) {
       const cards: ChatCard[] = [{ kind: "compare", compare: cmp }];
       if (catalog.tests.length) cards.push({ kind: "tests", items: catalog.tests.map(serializeTest) });

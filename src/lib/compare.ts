@@ -6,6 +6,7 @@ import {
   fetchCompareGroup,
   fetchProductsByCas,
   normalizeCas,
+  normalizePack,
   packCompareKey,
   preferNameHits,
   uniqueNormalizedCas,
@@ -62,6 +63,20 @@ export type RelatedPack = {
   cheapest: string;
 };
 
+/** One pack/spec price card: cheapest (or in-stock) brand for cas+packSize. */
+export type PackSpecCard = {
+  packSize: string;
+  spec: string;
+  cas: string;
+  title: string;
+  groupKey: string;
+  brandCount: number;
+  skuCount: number;
+  quantity: number;
+  option: CompareOption;
+  options: CompareOption[];
+};
+
 export type CompareGroupResult = {
   query: string;
   quantity: number;
@@ -70,9 +85,13 @@ export type CompareGroupResult = {
   cas: string;
   packSize: string;
   ambiguous: boolean;
+  /** True when query already pinned a pack; brand table is primary. */
+  packFocused: boolean;
   recommendedId: string | null;
   options: CompareOption[];
   related: RelatedPack[];
+  /** All cas+packSize buckets as first-class price cards. */
+  packGroups: PackSpecCard[];
 };
 
 export type CompareResult = Awaited<ReturnType<typeof wrapGroups>>;
@@ -132,6 +151,68 @@ function relatedFromOthers(others: CatalogProduct[], cas: string): RelatedPack[]
       };
     })
     .slice(0, 8);
+}
+
+function packVolumeScore(pack: string): number {
+  const n = normalizePack(pack);
+  const multi = n.match(/^(\d+)[x×](\d+(?:\.\d+)?)(ml|l|g|kg|mg)/);
+  if (multi) {
+    const unit = multi[3];
+    const one = Number(multi[2]) * (unit === "l" ? 1000 : unit === "kg" ? 1000 : unit === "mg" ? 0.001 : 1);
+    return Number(multi[1]) * one;
+  }
+  const m = n.match(/(\d+(?:\.\d+)?)(ml|l|g|kg|mg)/);
+  if (!m) return Number.POSITIVE_INFINITY;
+  const v = Number(m[1]);
+  const u = m[2];
+  if (u === "l") return v * 1000;
+  if (u === "kg") return v * 1000;
+  if (u === "mg") return v * 0.001;
+  return v;
+}
+
+function buildPackGroups(
+  pool: CatalogProduct[],
+  need: CompareNeed,
+  cas: string,
+  title: string,
+): PackSpecCard[] {
+  if (!pool.length) return [];
+  const buckets = new Map<string, CatalogProduct[]>();
+  for (const p of pool) {
+    const k = packCompareKey(p);
+    const arr = buckets.get(k) || [];
+    arr.push(p);
+    buckets.set(k, arr);
+  }
+  return [...buckets.entries()]
+    .map(([groupKey, list]) => {
+      const sorted = [...list].sort((a, b) => saleFenOf(a) - saleFenOf(b));
+      const rec = sorted.find((p) => p.stock > 0) ?? sorted[0];
+      const recId = rec?.id ?? null;
+      const options = sorted.map((p) => mapOption(p, need.quantity, recId));
+      const option = options.find((o) => o.recommended) ?? options[0];
+      return {
+        packSize: rec?.packSize || rec?.spec || "",
+        spec: rec?.spec || "",
+        cas,
+        title: rec?.name || title,
+        groupKey,
+        brandCount: new Set(list.map((x) => x.brand)).size,
+        skuCount: list.length,
+        quantity: need.quantity,
+        option,
+        options,
+      };
+    })
+    .filter((g) => Boolean(g.option))
+    .sort((a, b) => {
+      const va = packVolumeScore(a.packSize || a.spec);
+      const vb = packVolumeScore(b.packSize || b.spec);
+      if (va !== vb) return va - vb;
+      return a.option.aloneTotalFen - b.option.aloneTotalFen;
+    })
+    .slice(0, 16);
 }
 
 function packHintFromQuery(query: string): string {
@@ -197,29 +278,39 @@ function assembleOneGroup(
       cas: "",
       packSize: "",
       ambiguous: Boolean(hint?.ambiguous),
+      packFocused: false,
       recommendedId: null,
       options: [],
       related: [],
+      packGroups: [],
     };
   }
   const cas = uniqueNormalizedCas(pool)[0] || "";
+  const queryPackHint = packHintFromQuery(hint?.query || need.query);
+  const packFocused = Boolean(queryPackHint);
   const { primary, related } = cas
     ? pickPrimaryPool(pool, { packSize: hint?.packSize, spec: hint?.spec, query: hint?.query || need.query })
     : { primary: pool, related: [] as CatalogProduct[] };
   const sorted = [...primary].sort((a, b) => saleFenOf(a) - saleFenOf(b));
   const rec = sorted.find((p) => p.stock > 0) ?? sorted[0];
   const recId = rec?.id ?? null;
+  const title = rec?.name || need.query;
+  const packGroups = cas
+    ? buildPackGroups(pool, need, cas, title)
+    : buildPackGroups(primary, need, "", title);
   return {
     query: need.query,
     quantity: need.quantity,
-    title: rec?.name || need.query,
+    title,
     groupKey: rec ? packCompareKey(rec) : cas,
     cas,
     packSize: rec?.packSize || rec?.spec || "",
     ambiguous: Boolean(hint?.ambiguous),
+    packFocused,
     recommendedId: recId,
     options: sorted.map((p) => mapOption(p, need.quantity, recId)),
     related: cas ? relatedFromOthers(related, cas) : [],
+    packGroups,
   };
 }
 
@@ -323,9 +414,11 @@ export async function compareByCas(
           cas: "",
           packSize: "",
           ambiguous: false,
+          packFocused: false,
           recommendedId: null,
           options: [],
           related: [],
+          packGroups: [],
         },
       ],
       opts?.userId,
