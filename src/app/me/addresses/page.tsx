@@ -23,6 +23,7 @@ type Addr = {
 
 export default function AddressesPage() {
   const [list, setList] = useState<Addr[]>([]);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [form, setForm] = useState({
     label: "新地址",
     receiver: "",
@@ -37,8 +38,15 @@ export default function AddressesPage() {
 
   function load() {
     apiFetch("/api/addresses")
-      .then((r) => r.json())
-      .then(setList);
+      .then(async (r) => {
+        if (!r.ok) throw new Error("load failed");
+        return r.json();
+      })
+      .then(setList)
+      .catch(() => {
+        toast.error("加载地址失败");
+        setList([]);
+      });
   }
   useEffect(() => {
     load();
@@ -57,6 +65,27 @@ export default function AddressesPage() {
     load();
   }
 
+  async function remove(id: string) {
+    if (deletingId) return;
+    setDeletingId(id);
+    try {
+      const res = await apiFetch(`/api/addresses?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error || "删除失败");
+        return;
+      }
+      toast.success("已删除");
+      load();
+    } catch {
+      toast.error("删除失败");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   return (
     <PhoneShell title="地址管理">
       <div className="space-y-3 p-3 pb-10">
@@ -65,9 +94,19 @@ export default function AddressesPage() {
         )}
         {list.map((a) => (
           <div key={a.id} className="rounded-xl bg-white p-4 text-sm">
-            <p className="font-medium">
-              {a.label} {a.isDefault && <span className="text-[#007aff]">默认</span>}
-            </p>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                {a.isDefault && <span className="font-medium text-[#007aff]">默认</span>}
+              </div>
+              <button
+                type="button"
+                className="pressable shrink-0 text-[15px] text-[#007aff] disabled:opacity-50"
+                disabled={deletingId === a.id}
+                onClick={() => remove(a.id)}
+              >
+                {deletingId === a.id ? "删除中…" : "删除"}
+              </button>
+            </div>
             <p>
               {a.receiver} {a.phone}
             </p>

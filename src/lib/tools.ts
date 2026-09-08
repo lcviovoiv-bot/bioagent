@@ -396,6 +396,15 @@ export async function upsertAddress(
   return prisma.address.create({ data: { ...input, userId, isDefault: input.isDefault ?? false } });
 }
 
+export async function deleteAddress(userId: string, id: string) {
+  const existing = await prisma.address.findFirst({ where: { id, userId } });
+  if (!existing) throw new Error("地址不存在");
+  // Keep historical orders; addressId is optional on Order.
+  await prisma.order.updateMany({ where: { addressId: id }, data: { addressId: null } });
+  await prisma.address.delete({ where: { id } });
+  return { ok: true };
+}
+
 export async function applyInvoice(
   userId: string,
   input: { orderId?: string; type: "normal" | "special"; email: string },
