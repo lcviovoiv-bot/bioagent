@@ -423,6 +423,108 @@ export function KnowledgeSection({
       />
 
       <div className="space-y-6">
+        <SettingsGroup title="粘贴写入">
+          <SettingsRow
+            title="标题与正文"
+            description="写入后客服下一句就会检索到。分类会写入文件头 <!-- category: … -->。"
+            control={
+              <Button
+                size="sm"
+                className="pressable h-8 rounded-[7px] bg-[#007aff] px-3"
+                onClick={onPaste}
+                disabled={!title.trim() || !body.trim() || pasting}
+              >
+                {pasting ? "写入中…" : "写入数据库"}
+              </Button>
+            }
+          >
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[12px] text-neutral-500">分类</span>
+                <select
+                  className="h-8 rounded-[7px] border-0 bg-white px-2 text-[13px] text-[#1c1c1e]"
+                  value={pasteCategory}
+                  onChange={(e) => setPasteCategory(e.target.value as KnowledgeCategoryChoice)}
+                >
+                  {categoryChoices.map((c) => (
+                    <option key={c} value={c}>
+                      {c === "通用" ? "通用 / 政策" : c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Input
+                className="rounded-[7px] bg-white"
+                placeholder="标题，例如：色谱柱保养须知"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+              <Textarea
+                rows={6}
+                className="rounded-[7px] bg-white"
+                placeholder="正文。可含取样要求、报价口径、品牌手册摘要等。"
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+              />
+            </div>
+          </SettingsRow>
+        </SettingsGroup>
+
+        <SettingsGroup title="上传文件">
+          <SettingsRow
+            title="选择文件"
+            description="支持多选 .md / .txt / .pdf / .docx / xlsx。未指定时按文件名推断，默认通用。"
+            control={
+              <Button
+                size="sm"
+                className="pressable h-8 rounded-[7px] bg-[#007aff] px-3"
+                onClick={onUpload}
+                disabled={uploading || !selectedFiles.length}
+              >
+                {uploading ? "上传中…" : "上传到数据库"}
+              </Button>
+            }
+          >
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[12px] text-neutral-500">分类</span>
+                <select
+                  className="h-8 rounded-[7px] border-0 bg-white px-2 text-[13px] text-[#1c1c1e]"
+                  value={uploadCategory}
+                  onChange={(e) => setUploadCategory(e.target.value as KnowledgeCategoryChoice)}
+                >
+                  {categoryChoices.map((c) => (
+                    <option key={c} value={c}>
+                      {c === "通用" ? "通用 / 政策" : c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Input
+                ref={fileRef}
+                type="file"
+                className="rounded-[7px] bg-white"
+                accept=".md,.txt,.pdf,.docx,.xlsx,.xls,text/markdown,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                multiple
+                onChange={(e) => {
+                  setSelectedFiles(Array.from(e.target.files ?? []));
+                  setUploadError(null);
+                }}
+              />
+              {selectedFiles.length > 0 && (
+                <ul className="text-xs text-neutral-500">
+                  {selectedFiles.map((f) => (
+                    <li key={`${f.name}-${f.size}`}>
+                      {f.name} · {(f.size / 1024).toFixed(1)} KB
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {uploadError && <p className="text-sm text-red-600">{uploadError}</p>}
+            </div>
+          </SettingsRow>
+        </SettingsGroup>
+
         <div className="space-y-2">
           <h3 className="px-1 text-[13px] font-medium text-neutral-500">一级分类</h3>
           <ChipRow
@@ -597,108 +699,6 @@ export function KnowledgeSection({
             </SettingsGroup>
           </div>
         )}
-
-        <SettingsGroup title="粘贴写入">
-          <SettingsRow
-            title="标题与正文"
-            description="写入后客服下一句就会检索到。分类会写入文件头 <!-- category: … -->。"
-            control={
-              <Button
-                size="sm"
-                className="pressable h-8 rounded-[7px] bg-[#007aff] px-3"
-                onClick={onPaste}
-                disabled={!title.trim() || !body.trim() || pasting}
-              >
-                {pasting ? "写入中…" : "写入数据库"}
-              </Button>
-            }
-          >
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[12px] text-neutral-500">分类</span>
-                <select
-                  className="h-8 rounded-[7px] border-0 bg-white px-2 text-[13px] text-[#1c1c1e]"
-                  value={pasteCategory}
-                  onChange={(e) => setPasteCategory(e.target.value as KnowledgeCategoryChoice)}
-                >
-                  {categoryChoices.map((c) => (
-                    <option key={c} value={c}>
-                      {c === "通用" ? "通用 / 政策" : c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <Input
-                className="rounded-[7px] bg-white"
-                placeholder="标题，例如：色谱柱保养须知"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-              <Textarea
-                rows={6}
-                className="rounded-[7px] bg-white"
-                placeholder="正文。可含取样要求、报价口径、品牌手册摘要等。"
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-              />
-            </div>
-          </SettingsRow>
-        </SettingsGroup>
-
-        <SettingsGroup title="上传文件">
-          <SettingsRow
-            title="选择文件"
-            description="支持多选 .md / .txt / .pdf / .docx / xlsx。未指定时按文件名推断，默认通用。"
-            control={
-              <Button
-                size="sm"
-                className="pressable h-8 rounded-[7px] bg-[#007aff] px-3"
-                onClick={onUpload}
-                disabled={uploading || !selectedFiles.length}
-              >
-                {uploading ? "上传中…" : "上传到数据库"}
-              </Button>
-            }
-          >
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[12px] text-neutral-500">分类</span>
-                <select
-                  className="h-8 rounded-[7px] border-0 bg-white px-2 text-[13px] text-[#1c1c1e]"
-                  value={uploadCategory}
-                  onChange={(e) => setUploadCategory(e.target.value as KnowledgeCategoryChoice)}
-                >
-                  {categoryChoices.map((c) => (
-                    <option key={c} value={c}>
-                      {c === "通用" ? "通用 / 政策" : c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <Input
-                ref={fileRef}
-                type="file"
-                className="rounded-[7px] bg-white"
-                accept=".md,.txt,.pdf,.docx,.xlsx,.xls,text/markdown,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                multiple
-                onChange={(e) => {
-                  setSelectedFiles(Array.from(e.target.files ?? []));
-                  setUploadError(null);
-                }}
-              />
-              {selectedFiles.length > 0 && (
-                <ul className="text-xs text-neutral-500">
-                  {selectedFiles.map((f) => (
-                    <li key={`${f.name}-${f.size}`}>
-                      {f.name} · {(f.size / 1024).toFixed(1)} KB
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {uploadError && <p className="text-sm text-red-600">{uploadError}</p>}
-            </div>
-          </SettingsRow>
-        </SettingsGroup>
       </div>
     </div>
   );
