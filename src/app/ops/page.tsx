@@ -505,7 +505,7 @@ export default function OpsPage() {
       <section>
         <h2 className="text-lg font-semibold">知识库</h2>
         <p className="mt-1 text-sm text-neutral-500">
-          政策、取样、开票说明可粘贴或上传（.md / .txt / .pdf / xlsx）。阿拉丁 Sheet1_001 已拆成知识库 Markdown（`aladdin-sheet1-001-p01.md` 起），客服可按货号/名称检索；报价库存仍以商品目录为准。
+          政策、取样、开票、分析测试说明可粘贴或上传（.md / .txt / .pdf / .docx / xlsx）。阿拉丁 Sheet1_001 已拆成知识库 Markdown（`aladdin-sheet1-001-p01.md` 起），客服可按货号/名称检索；报价库存仍以商品目录为准。
         </p>
 
         <div className="mt-3 space-y-2 rounded-xl border bg-white p-4">
@@ -531,7 +531,7 @@ export default function OpsPage() {
           <Input
             ref={fileRef}
             type="file"
-            accept=".md,.txt,.pdf,.xlsx,.xls,text/markdown,text/plain,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            accept=".md,.txt,.pdf,.docx,.xlsx,.xls,text/markdown,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             multiple
             onChange={(e) => {
               setSelectedFiles(Array.from(e.target.files ?? []));

@@ -7,7 +7,7 @@ export type KnowledgeDoc = { id: string; title: string; body: string; file: stri
 export type KnowledgeSaveResult = { file: string; title: string; warning?: string };
 
 export const MAX_KNOWLEDGE_FILE_BYTES = 10 * 1024 * 1024;
-export const ALLOWED_KNOWLEDGE_EXTS = [".md", ".txt", ".pdf", ".xlsx", ".xls"] as const;
+export const ALLOWED_KNOWLEDGE_EXTS = [".md", ".txt", ".pdf", ".docx", ".xlsx", ".xls"] as const;
 
 export class KnowledgeUploadError extends Error {
   constructor(message: string) {
@@ -182,6 +182,27 @@ async function extractPdfText(buffer: Buffer): Promise<string> {
   }
 }
 
+async function extractDocxText(buffer: Buffer): Promise<string> {
+  try {
+    const mammoth = await import("mammoth");
+    const result = await mammoth.convertToMarkdown({ buffer });
+    let md = String(result.value || "")
+      .replace(/\u0000/g, "")
+      // mammoth escapes markdown punctuation; undo so RAG phrase search works
+      .replace(/\\([\\`*_{}\[\]()#+.!|-])/g, "$1")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    if (md) return md;
+    const plain = await mammoth.extractRawText({ buffer });
+    return String(plain.value || "")
+      .replace(/\u0000/g, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  } catch {
+    throw new KnowledgeUploadError("Word (.docx) 解析失败，请改用 Markdown 或纯文本");
+  }
+}
+
 export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer }): Promise<KnowledgeSaveResult[]> {
   const rawName = input.name.replace(/^.*[/\\]/, "") || "upload";
   if (!input.buffer.length) {
@@ -193,7 +214,7 @@ export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer 
 
   const ext = fileExt(rawName);
   if (!(ALLOWED_KNOWLEDGE_EXTS as readonly string[]).includes(ext)) {
-    throw new KnowledgeUploadError(`${rawName} 类型不支持，仅接受 .md / .txt / .pdf / .xlsx / .xls`);
+    throw new KnowledgeUploadError(`${rawName} 类型不支持，仅接受 .md / .txt / .pdf / .docx / .xlsx / .xls`);
   }
 
   if (ext === ".xlsx" || ext === ".xls") {
@@ -233,6 +254,11 @@ export async function saveKnowledgeUpload(input: { name: string; buffer: Buffer 
     body = await extractPdfText(input.buffer);
     if (!body) {
       throw new KnowledgeUploadError(`${rawName} 未能提取到文本（可能是扫描件），请改用 .md 或 .txt`);
+    }
+  } else if (ext === ".docx") {
+    body = await extractDocxText(input.buffer);
+    if (!body) {
+      throw new KnowledgeUploadError(`${rawName} 未能提取到文本，请改用 .md 或 .txt`);
     }
   } else {
     body = input.buffer.toString("utf8").replace(/^\uFEFF/, "").trim();
