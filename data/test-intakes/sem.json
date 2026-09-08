@@ -32,7 +32,8 @@
           "type": "number",
           "required": true,
           "defaultValue": 1,
-          "placeholder": "请输入样品数量"
+          "placeholder": "请输入样品数量",
+          "pricingRole": "quantity"
         },
         {
           "id": "sampleIds",
@@ -115,7 +116,9 @@
             },
             {
               "value": "radioactive",
-              "label": "有放射性"
+              "label": "有放射性",
+              "priceFen": 10000,
+              "perSample": true
             }
           ]
         },
@@ -151,11 +154,15 @@
             },
             {
               "value": "weak",
-              "label": "含有，弱磁"
+              "label": "含有，弱磁",
+              "priceFen": 5000,
+              "perSample": true
             },
             {
               "value": "strong",
-              "label": "含有，强磁"
+              "label": "含有，强磁",
+              "priceFen": 5000,
+              "perSample": true
             }
           ]
         }
@@ -218,35 +225,51 @@
           "options": [
             {
               "value": "surface",
-              "label": "表面形貌观察"
+              "label": "表面形貌观察",
+              "priceFen": 5000,
+              "perSample": true
             },
             {
               "value": "microstructure",
-              "label": "微观结构分析"
+              "label": "微观结构分析",
+              "priceFen": 5000,
+              "perSample": true
             },
             {
               "value": "particle_size",
-              "label": "粒径/尺寸观察"
+              "label": "粒径/尺寸观察",
+              "priceFen": 5000,
+              "perSample": true
             },
             {
               "value": "cross_section",
-              "label": "截面/膜层观察"
+              "label": "截面/膜层观察",
+              "priceFen": 8000,
+              "perSample": true
             },
             {
               "value": "dispersion",
-              "label": "分散性/团聚分析"
+              "label": "分散性/团聚分析",
+              "priceFen": 5000,
+              "perSample": true
             },
             {
               "value": "defect",
-              "label": "失效缺陷分析"
+              "label": "失效缺陷分析",
+              "priceFen": 8000,
+              "perSample": true
             },
             {
               "value": "eds",
-              "label": "成分辅助分析 (EDS)"
+              "label": "成分辅助分析 (EDS)",
+              "priceFen": 3000,
+              "perSample": true
             },
             {
               "value": "other",
-              "label": "其他"
+              "label": "其他",
+              "priceFen": 0,
+              "perSample": false
             }
           ]
         }
@@ -306,17 +329,23 @@
             {
               "value": "500nm",
               "label": "500nm",
-              "image": "/uploads/sem/sem-img-09.png"
+              "image": "/uploads/sem/sem-img-09.png",
+              "priceFen": 500,
+              "perSample": true
             },
             {
               "value": "200nm",
               "label": "200nm",
-              "image": "/uploads/sem/sem-img-10.png"
+              "image": "/uploads/sem/sem-img-10.png",
+              "priceFen": 800,
+              "perSample": true
             },
             {
               "value": "100nm",
               "label": "100nm",
-              "image": "/uploads/sem/sem-img-11.png"
+              "image": "/uploads/sem/sem-img-11.png",
+              "priceFen": 1000,
+              "perSample": true
             },
             {
               "value": "other_scale",
@@ -345,19 +374,27 @@
           "options": [
             {
               "value": "8-12",
-              "label": "8-12张 (默认)"
+              "label": "8-12张 (默认)",
+              "priceFen": 0,
+              "perSample": false
             },
             {
               "value": "16",
-              "label": "16张"
+              "label": "16张",
+              "priceFen": 2000,
+              "perSample": true
             },
             {
               "value": "20",
-              "label": "20张"
+              "label": "20张",
+              "priceFen": 4000,
+              "perSample": true
             },
             {
               "value": "24",
-              "label": "24张"
+              "label": "24张",
+              "priceFen": 6000,
+              "perSample": true
             }
           ]
         }
@@ -383,5 +420,10 @@
         }
       ]
     }
-  ]
+  ],
+  "pricing": {
+    "basePerSample": true,
+    "quantityFieldId": "sampleCount",
+    "linePrefix": "SEM"
+  }
 }

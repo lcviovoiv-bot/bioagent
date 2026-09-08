@@ -9,6 +9,8 @@ import { KnowledgeSection } from "@/components/ops/KnowledgeSection";
 import { CatalogSection } from "@/components/ops/CatalogSection";
 import { DiscountsSection } from "@/components/ops/DiscountsSection";
 import { SemConfigSection } from "@/components/ops/SemConfigSection";
+import { PricingConfigSection } from "@/components/ops/PricingConfigSection";
+import { TestOrdersSection } from "@/components/ops/TestOrdersSection";
 import type {
   CatalogHit,
   DiscountProduct,
@@ -382,6 +384,8 @@ export default function OpsPage() {
         />
       )}
       {section === "sem" && <SemConfigSection />}
+      {section === "pricing" && <PricingConfigSection />}
+      {section === "test-orders" && <TestOrdersSection />}
     </OpsShell>
   );
 }

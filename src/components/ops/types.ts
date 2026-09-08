@@ -35,4 +35,22 @@ export type OpsSectionId =
   | "knowledge"
   | "catalog"
   | "discounts"
-  | "sem";
+  | "sem"
+  | "pricing"
+  | "test-orders";
+
+export type TestOrderRow = {
+  id: string;
+  schemaId: string;
+  testServiceId: string;
+  title: string;
+  testCode: string;
+  status: string;
+  quoteId?: string | null;
+  summary?: string;
+  totalFen: number;
+  total: string;
+  createdAt: string;
+  updatedAt: string;
+  downloadUrl: string;
+};

@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync, existsSync } from "fs";
+import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
 import { join } from "path";
-import type { IntakeAnswers, IntakeField, IntakeSchema } from "@/lib/intake/types";
+import type { IntakeAnswers, IntakeField, IntakeOption, IntakeSchema } from "@/lib/intake/types";
 
 const DIR = join(process.cwd(), "data/test-intakes");
 
@@ -16,6 +16,84 @@ export function loadIntakeSchemas(force = false): IntakeSchema[] {
     .filter((f) => f.endsWith(".json"))
     .map((f) => JSON.parse(readFileSync(join(DIR, f), "utf8")) as IntakeSchema);
   return cache;
+}
+
+export function invalidateIntakeSchemaCache() {
+  cache = null;
+}
+
+/** Persist intake schema JSON (ops 检测报价配置). */
+export function saveIntakeSchema(schema: IntakeSchema): IntakeSchema {
+  if (!schema?.id) throw new Error("schema.id required");
+  if (!existsSync(DIR)) mkdirSync(DIR, { recursive: true });
+  const file = join(DIR, `${schema.id}.json`);
+  writeFileSync(file, `${JSON.stringify(schema, null, 2)}\n`, "utf8");
+  invalidateIntakeSchemaCache();
+  return getIntakeSchema(schema.id)!;
+}
+
+export type OptionPricePatch = {
+  fieldId: string;
+  optionValue: string;
+  priceFen: number;
+  perSample?: boolean;
+};
+
+/** Update option priceFen / perSample in place and save. */
+export function patchIntakeOptionPrices(schemaId: string, patches: OptionPricePatch[]): IntakeSchema {
+  const existing = getIntakeSchema(schemaId);
+  if (!existing) throw new Error(`委托表单不存在：${schemaId}`);
+  const schema = JSON.parse(JSON.stringify(existing)) as IntakeSchema;
+  const fields = allFields(schema);
+  for (const p of patches) {
+    const field = fields.find((f) => f.id === p.fieldId);
+    if (!field?.options) throw new Error(`字段不存在：${p.fieldId}`);
+    const opt = field.options.find((o) => o.value === p.optionValue);
+    if (!opt) throw new Error(`选项不存在：${p.fieldId}/${p.optionValue}`);
+    const fen = Math.max(0, Math.round(Number(p.priceFen) || 0));
+    opt.priceFen = fen;
+    if (typeof p.perSample === "boolean") opt.perSample = p.perSample;
+    else opt.perSample = fen > 0;
+  }
+  if (schema.pricing == null) {
+    schema.pricing = {
+      basePerSample: true,
+      quantityFieldId: "sampleCount",
+      linePrefix: schema.testCode || schema.id.toUpperCase(),
+    };
+  }
+  return saveIntakeSchema(schema);
+}
+
+export function listPricedOptions(schema: IntakeSchema): Array<{
+  sectionId: string;
+  sectionTitle: string;
+  fieldId: string;
+  fieldLabel: string;
+  option: IntakeOption;
+}> {
+  const out: Array<{
+    sectionId: string;
+    sectionTitle: string;
+    fieldId: string;
+    fieldLabel: string;
+    option: IntakeOption;
+  }> = [];
+  for (const sec of schema.sections) {
+    for (const field of sec.fields) {
+      if (field.type !== "single" && field.type !== "multi") continue;
+      for (const option of field.options || []) {
+        out.push({
+          sectionId: sec.id,
+          sectionTitle: sec.title,
+          fieldId: field.id,
+          fieldLabel: field.label,
+          option,
+        });
+      }
+    }
+  }
+  return out;
 }
 
 export function getIntakeSchema(id: string): IntakeSchema | null {

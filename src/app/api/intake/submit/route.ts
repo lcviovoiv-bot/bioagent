@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     if (result.quote) cards.push({ kind: "quote", quote: result.quote });
     return NextResponse.json({
       ...result,
-      reply: `委托信息已收齐，已按 ${result.session.test?.name || "检测项目"} 基础价生成报价。确认后可下单；附加项（如 EDS/加拍）可在备注中后续沟通。`,
+      reply: `委托信息已收齐，已按选项计价生成报价（报价单即测试清单，合计 ${result.session.pricing?.total || result.quote?.total || ""}）。确认后可下单。`,
       cards,
     });
   } catch (e) {

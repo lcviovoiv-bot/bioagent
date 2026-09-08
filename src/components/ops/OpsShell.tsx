@@ -6,11 +6,13 @@ import {
   ArrowLeft,
   BookOpen,
   ClipboardList,
+  Download,
   FlaskConical,
   LayoutDashboard,
   PackageSearch,
   Percent,
   Search,
+  Tags,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { OpsSectionId } from "@/components/ops/types";
@@ -50,6 +52,18 @@ const NAV: {
     label: "检测委托配置",
     keywords: "检测 委托 SEM 配置 intake",
     icon: FlaskConical,
+  },
+  {
+    id: "pricing",
+    label: "检测报价",
+    keywords: "检测报价 配置 SEM 选项 priceFen intake pricing",
+    icon: Tags,
+  },
+  {
+    id: "test-orders",
+    label: "测试清单",
+    keywords: "测试清单 测试单 下载 委托 quote checklist",
+    icon: Download,
   },
   {
     id: "overview",

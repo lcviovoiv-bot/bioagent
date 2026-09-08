@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { SerializedIntakeSession } from "@/lib/intake/session";
 import type { IntakeAnswers, IntakeField, IntakeUploadMeta } from "@/lib/intake/types";
+import { priceIntakeAnswers, serializeIntakePricing } from "@/lib/intake/pricing";
+import { yuanLabel } from "@/lib/format";
 import type { ChatCard } from "@/lib/agent/engine";
 
 type Props = {
@@ -16,11 +18,13 @@ function Chip({
   active,
   label,
   image,
+  priceFen,
   onClick,
 }: {
   active: boolean;
   label: string;
   image?: string;
+  priceFen?: number;
   onClick: () => void;
 }) {
   return (
@@ -38,6 +42,11 @@ function Chip({
         <img src={image} alt="" className="size-7 rounded-full object-cover" />
       ) : null}
       <span>{label}</span>
+      {typeof priceFen === "number" && priceFen > 0 ? (
+        <span className={`tabular-nums ${active ? "text-[#007aff]" : "text-[#8e8e93]"}`}>
+          +{yuanLabel(priceFen)}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -62,6 +71,10 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
   const missingSet = useMemo(() => new Set(session.missing), [session.missing]);
   const schema = session.schema;
   const quoted = session.status === "quoted";
+  const livePricing = useMemo(() => {
+    const base = session.test?.priceFen ?? schema.pricing?.baseFen ?? 0;
+    return serializeIntakePricing(priceIntakeAnswers(schema, answers, base));
+  }, [schema, answers, session.test?.priceFen]);
 
   function setField(field: IntakeField, value: unknown) {
     setAnswers((prev) => {
@@ -226,6 +239,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
                 active={cur === o.value}
                 label={o.label}
                 image={o.image}
+                priceFen={o.priceFen}
                 onClick={() => !quoted && setField(field, o.value)}
               />
             ))}
@@ -246,6 +260,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
                 active={cur.includes(o.value)}
                 label={o.label}
                 image={o.image}
+                priceFen={o.priceFen}
                 onClick={() => !quoted && toggleMulti(field, o.value)}
               />
             ))}
@@ -360,24 +375,48 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
         }}
       />
 
-      <div className="mt-4 flex items-center justify-between gap-2">
-        <p className="text-[12px] text-[#8e8e93]">
+      <div className="mt-4 rounded-[14px] border border-black/10 bg-[#f2f2f7] px-3 py-3">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[12px] text-[#8e8e93]">实时合计（含税）</p>
+            <p className="text-[22px] font-semibold tabular-nums tracking-[-0.02em] text-[#ff3b30]">
+              {livePricing.total}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#8e8e93]">
+              小计 {livePricing.subtotal} · 税 {livePricing.tax} · 运费 {livePricing.freight}
+              {livePricing.quantity > 1 ? ` · ${livePricing.quantity} 样` : ""}
+            </p>
+          </div>
+          <Button
+            size="sm"
+            className="pressable rounded-full bg-[#007aff]"
+            disabled={quoted || submitting}
+            onClick={() => void submit()}
+          >
+            {quoted ? "已报价" : submitting ? "提交中…" : "提交并报价"}
+          </Button>
+        </div>
+        {!quoted && livePricing.lines.filter((l) => l.amountFen > 0).length > 1 ? (
+          <ul className="mt-2 max-h-28 space-y-0.5 overflow-y-auto border-t border-black/5 pt-2 text-[11px] text-[#3a3a3c]">
+            {livePricing.lines
+              .filter((l) => l.role === "base" || l.amountFen > 0)
+              .map((l) => (
+                <li key={l.key} className="flex justify-between gap-2">
+                  <span className="truncate">{l.name}</span>
+                  <span className="shrink-0 tabular-nums">{l.amount}</span>
+                </li>
+              ))}
+          </ul>
+        ) : null}
+        <p className="mt-2 text-[12px] text-[#8e8e93]">
           {quoted
-            ? "已生成报价"
+            ? "已生成报价（报价单即测试清单）"
             : saving
               ? "保存中…"
               : session.missing.length
                 ? `待填 ${session.missing.length} 项`
                 : "必填项已齐，可提交报价"}
         </p>
-        <Button
-          size="sm"
-          className="pressable rounded-full bg-[#007aff]"
-          disabled={quoted || submitting}
-          onClick={() => void submit()}
-        >
-          {quoted ? "已报价" : submitting ? "提交中…" : "提交并报价"}
-        </Button>
       </div>
       {error && <p className="mt-2 text-[13px] text-[#ff3b30]">{error}</p>}
     </div>

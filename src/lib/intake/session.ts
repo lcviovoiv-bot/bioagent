@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { DEMO_USER_ID } from "@/lib/format";
+import { priceIntakeAnswers, serializeIntakePricing } from "@/lib/intake/pricing";
 import {
   defaultAnswers,
   formatAnswersSummary,
@@ -8,7 +9,12 @@ import {
   resolveIntakeByQuery,
 } from "@/lib/intake/schema";
 import type { IntakeAnswers, IntakeSchema, IntakeUploadMeta } from "@/lib/intake/types";
-import { createOrUpdateQuote, getTestService, serializeQuote, serializeTest } from "@/lib/tools";
+import {
+  createOrUpdateIntakeQuote,
+  getTestService,
+  serializeQuote,
+  serializeTest,
+} from "@/lib/tools";
 
 export type SerializedIntakeSession = {
   id: string;
@@ -22,6 +28,7 @@ export type SerializedIntakeSession = {
   schema: IntakeSchema;
   test?: ReturnType<typeof serializeTest>;
   summary?: string;
+  pricing?: ReturnType<typeof serializeIntakePricing>;
 };
 
 function parseAnswers(raw: string): IntakeAnswers {
@@ -44,6 +51,7 @@ export async function serializeIntakeSession(row: {
   if (!schema) throw new Error(`委托表单定义不存在：${row.schemaId}`);
   const answers = { ...defaultAnswers(schema), ...parseAnswers(row.answers) };
   const test = await getTestService(row.testServiceId);
+  const breakdown = priceIntakeAnswers(schema, answers, test?.priceFen ?? 0);
   return {
     id: row.id,
     schemaId: row.schemaId,
@@ -56,6 +64,7 @@ export async function serializeIntakeSession(row: {
     schema,
     test: test ? serializeTest(test) : undefined,
     summary: formatAnswersSummary(schema, answers),
+    pricing: serializeIntakePricing(breakdown),
   };
 }
 
@@ -164,16 +173,29 @@ export async function submitTestIntake(
   }
 
   const summary = formatAnswersSummary(session.schema, session.answers);
-  const qty = Math.max(1, Number(session.answers.sampleCount || 1));
-  let quote = null as Awaited<ReturnType<typeof createOrUpdateQuote>> | null;
+  const test = await getTestService(session.testServiceId);
+  const breakdown = priceIntakeAnswers(session.schema, session.answers, test?.priceFen ?? 0);
+  let quote = null as Awaited<ReturnType<typeof createOrUpdateIntakeQuote>> | null;
 
   if (opts?.createQuote !== false) {
-    quote = await createOrUpdateQuote(
+    quote = await createOrUpdateIntakeQuote({
       userId,
-      [{ kind: "test", refId: session.testServiceId, quantity: qty }],
-      session.quoteId || undefined,
-      summary,
-    );
+      testServiceId: session.testServiceId,
+      lines: breakdown.lines.map((l) => ({
+        name: l.name,
+        spec: l.spec,
+        quantity: l.quantity,
+        unitPriceFen: l.unitPriceFen,
+        amountFen: l.amountFen,
+        key: l.key,
+      })),
+      subtotalFen: breakdown.subtotalFen,
+      freightFen: breakdown.freightFen,
+      taxFen: breakdown.taxFen,
+      totalFen: breakdown.totalFen,
+      quoteId: session.quoteId || undefined,
+      remark: summary,
+    });
   }
 
   const updated = await prisma.intakeSession.update({
