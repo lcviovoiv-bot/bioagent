@@ -24,6 +24,7 @@ model User {
   afterSales    AfterSale[]
   conversations Conversation[]
   cartItems     CartItem[]
+  intakeSessions IntakeSession[]
 }
 
 model Address {
@@ -106,10 +107,30 @@ model Quote {
   freightFen  Int
   taxFen      Int
   totalFen    Int
+  remark      String      @default("")
   validUntil  DateTime
   createdAt   DateTime    @default(now())
   items       QuoteItem[]
   orders      Order[]
+}
+
+/// 分析测试委托填写会话（字段来自 data/test-intakes/*.json）
+model IntakeSession {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  conversationId String?
+  testServiceId  String
+  schemaId       String
+  status         String   @default("draft")
+  answers        String   @default("{}")
+  summary        String   @default("")
+  quoteId        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId, schemaId])
+  @@index([conversationId])
 }
 
 model QuoteItem {

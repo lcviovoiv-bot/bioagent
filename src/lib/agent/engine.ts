@@ -27,10 +27,14 @@ import {
   serializeTest,
 } from "@/lib/tools";
 import { prisma } from "@/lib/db";
+import { resolveIntakeByQuery } from "@/lib/intake/schema";
+import { startTestIntake } from "@/lib/intake/session";
+import type { SerializedIntakeSession } from "@/lib/intake/session";
 
 export type ChatCard =
   | { kind: "products"; items: ReturnType<typeof serializeProduct>[] }
   | { kind: "tests"; items: ReturnType<typeof serializeTest>[] }
+  | { kind: "intake"; session: SerializedIntakeSession }
   | { kind: "quote"; quote: ReturnType<typeof serializeQuote> }
   | { kind: "order"; order: ReturnType<typeof serializeOrder> }
   | { kind: "orders"; orders: ReturnType<typeof serializeOrder>[] }
@@ -52,6 +56,7 @@ type Ctx = {
   lastTestId?: string;
   lastQuoteId?: string;
   lastOrderId?: string;
+  lastIntakeId?: string;
   lastKind?: "product" | "test";
   lastComboSkus?: { sku: string; quantity: number }[];
 };
@@ -151,7 +156,7 @@ export async function runLocalAgent(input: {
   const conv = await ensureConversation(input.conversationId, userId);
   const ctx = parseCtx(conv.context);
   const q = input.query.trim();
-  const result = await interpret(q, ctx, userId);
+  const result = await interpret(q, ctx, userId, conv.id);
   const nextCtx = { ...ctx, ...result.context };
   await prisma.conversation.update({
     where: { id: conv.id },
@@ -171,8 +176,47 @@ export async function runLocalAgent(input: {
   return { ...result, conversationId: conv.id, context: nextCtx };
 }
 
-async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<AgentResult, "conversationId">> {
+async function interpret(
+  q: string,
+  ctx: Ctx,
+  userId: string,
+  conversationId?: string,
+): Promise<Omit<AgentResult, "conversationId">> {
   const lower = q.toLowerCase();
+
+  // 分析测试委托：SEM 等可配置 intake
+  const wantsIntake =
+    /填写.*委托|开始.*委托|委托填写|委托要求|start_test_intake/i.test(q) ||
+    (!/比价|购物车|订单|开票|coa|sds/i.test(q) && Boolean(resolveIntakeByQuery(q)));
+  if (wantsIntake) {
+    const schema = resolveIntakeByQuery(q) || (ctx.lastTestId ? resolveIntakeByQuery(ctx.lastTestId) : null);
+    if (schema) {
+      try {
+        const session = await startTestIntake({
+          userId,
+          conversationId,
+          schemaId: schema.id,
+          testServiceId: schema.testServiceId,
+          query: q,
+        });
+        const cards: ChatCard[] = [];
+        if (session.test) cards.push({ kind: "tests", items: [session.test] });
+        cards.push({ kind: "intake", session });
+        return {
+          reply: `已打开「${schema.title}」委托卡片。请在卡片中点选/填写必填项，并上传参考图或 PDF/Word，完成后点「提交并报价」。也可先看预约须知与仪器详情。`,
+          cards,
+          context: {
+            lastTestId: session.testServiceId,
+            lastIntakeId: session.id,
+            lastKind: "test" as const,
+          },
+        };
+      } catch (e) {
+        return { reply: e instanceof Error ? e.message : "无法启动委托填写", cards: [], context: {} };
+      }
+    }
+  }
+
 
   if (/人工|转人工|投诉经理|合同/.test(q)) {
     const h = await handoffToHuman(userId, q);
@@ -379,6 +423,24 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
       return quoteReply(quote, product.hazardous);
     }
     if (test) {
+      const schema = resolveIntakeByQuery(test.id) || resolveIntakeByQuery(test.code);
+      if (schema) {
+        const session = await startTestIntake({
+          userId,
+          conversationId,
+          testServiceId: test.id,
+          schemaId: schema.id,
+          query: q,
+        });
+        return {
+          reply: `该检测需先填写委托要求。请在卡片中完善样品与测试信息并上传参考资料，提交后生成报价。`,
+          cards: [
+            { kind: "tests", items: [serializeTest(test)] },
+            { kind: "intake", session },
+          ],
+          context: { lastTestId: test.id, lastIntakeId: session.id, lastKind: "test" as const },
+        };
+      }
       const quote = await createOrUpdateQuote(userId, [{ kind: "test", refId: test.id, quantity: qty }]);
       return {
         reply: `已生成检测委托报价，有效期 7 天。确认后生成待付款委托单，付款后按取样须知寄样。回复「下单」确认。`,
@@ -456,6 +518,28 @@ async function interpret(q: string, ctx: Ctx, userId: string): Promise<Omit<Agen
       };
     }
     if (t) {
+      const schema = resolveIntakeByQuery(t.id) || resolveIntakeByQuery(t.code);
+      if (schema) {
+        try {
+          const session = await startTestIntake({
+          userId,
+          conversationId,
+          testServiceId: t.id,
+          schemaId: schema.id,
+          query: q,
+        });
+          return {
+            reply: `${testBlurb(t)} 已打开委托填写卡片，完善后可直接报价。`,
+            cards: [
+              { kind: "tests", items: [serializeTest(t)] },
+              { kind: "intake", session },
+            ],
+            context: { lastTestId: t.id, lastIntakeId: session.id, lastKind: "test" as const },
+          };
+        } catch {
+          /* fall through */
+        }
+      }
       return {
         reply: testBlurb(t),
         cards: [{ kind: "tests", items: [serializeTest(t)] }],
@@ -553,7 +637,7 @@ function productBlurb(p: NonNullable<Awaited<ReturnType<typeof getProduct>>>) {
 }
 
 function testBlurb(t: NonNullable<Awaited<ReturnType<typeof getTestService>>>) {
-  return `${t.name}（${t.code}），方法 ${t.method}，周期 ${t.turnaroundDays} 个工作日，${serializeTest(t).price}。样品要求：${t.sampleReq}。回复「报价」生成委托报价。`;
+  return `${t.name}（${t.code}），方法 ${t.method}，周期 ${t.turnaroundDays} 个工作日，${serializeTest(t).price}。样品要求：${t.sampleReq}。` + (serializeTest(t).intakeSchemaId ? "请填写委托卡片后提交报价。" : "回复「报价」生成委托报价。");
 }
 
 function quoteReply(quote: Awaited<ReturnType<typeof createOrUpdateQuote>>, hazardous?: boolean) {

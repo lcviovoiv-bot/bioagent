@@ -22,6 +22,18 @@ npm run dev
 
 演示账号已写入种子数据（华东师范大学生命科学学院 / 林研）。
 
+## 分析测试委托（可配置 intake）
+
+检测项目用 **JSON schema** 驱动对话内委托卡片，而不是在 React 里为每个项目硬编码表单。
+
+1. 在 `data/test-intakes/<id>.json` 新增定义（`testServiceId` 对齐 `TestService`，如 SEM → `t-sem` / `TS-SEM`）。
+2. 字段 `type`：`text` | `number` | `single` | `multi` | `textarea` | `upload`；可设 `required`、`options`、`sections`。
+3. 对话命中 `aliases`（如「SEM」「扫描电镜」）时，本地引擎 / DeepSeek 工具 `start_test_intake` 打开 `kind: "intake"` 卡片。
+4. 用户在卡片内点选、填写，并 `POST /api/intake/upload` 上传图片 / PDF / Word（存 `uploads/intake/`，gitignore 二进制）。
+5. 「提交并报价」→ `submit_test_intake` / `POST /api/intake/submit` → 按检测基础价 `createOrUpdateQuote`，委托摘要写入报价/订单 `remark`。
+
+SEM 为首个完整示例：schema 见 `data/test-intakes/sem.json`，预约须知/仪器详情见 `data/knowledge/sem-*.md`。
+
 ## 对接 Dify / FastGPT（可选）
 
 不部署它们的引擎。把 `.env` 中 `AGENT_PROVIDER` 设为 `dify` 或 `fastgpt` 并填 Key。

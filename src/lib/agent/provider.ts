@@ -1,6 +1,7 @@
 import { runLocalAgent, type AgentResult } from "@/lib/agent/engine";
 import { hasDeepseek, runDeepseekAgent } from "@/lib/agent/deepseek";
 import { DEMO_USER_ID } from "@/lib/format";
+import { resolveIntakeByQuery } from "@/lib/intake/schema";
 
 export async function runChat(input: {
   query: string;
@@ -9,6 +10,18 @@ export async function runChat(input: {
 }): Promise<AgentResult> {
   const provider = (process.env.AGENT_PROVIDER || "local").toLowerCase();
   const userId = input.userId ?? DEMO_USER_ID;
+  const q = input.query.trim();
+
+  // Prefer deterministic local intake wizard for configured tests (SEM etc.)
+  const intake = resolveIntakeByQuery(q);
+  const intakeIntent =
+    Boolean(intake) &&
+    (/填写.*委托|开始.*委托|委托填写|委托要求/i.test(q) ||
+      (intake?.aliases || []).some((a) => a.toLowerCase() === q.toLowerCase()) ||
+      /^(SEM|扫描电镜|扫描电子显微镜|材料\s*SEM|TS-SEM)$/i.test(q));
+  if (intakeIntent) {
+    return runLocalAgent({ ...input, userId });
+  }
 
   if ((provider === "deepseek" || provider === "openai") && hasDeepseek()) {
     try {

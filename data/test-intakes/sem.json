@@ -61,15 +61,42 @@
           "type": "multi",
           "required": true,
           "options": [
-            { "value": "stable", "label": "样品稳定" },
-            { "value": "crumbly", "label": "样品易掉渣" },
-            { "value": "decomposes", "label": "样品易分解" },
-            { "value": "oxidizes", "label": "样品易氧化" },
-            { "value": "hygroscopic", "label": "样品易吸潮" },
-            { "value": "melts", "label": "样品易融化" },
-            { "value": "flammable", "label": "样品易起火" },
-            { "value": "fragile", "label": "样品易碎" },
-            { "value": "other", "label": "其他" }
+            {
+              "value": "stable",
+              "label": "样品稳定"
+            },
+            {
+              "value": "crumbly",
+              "label": "样品易掉渣"
+            },
+            {
+              "value": "decomposes",
+              "label": "样品易分解"
+            },
+            {
+              "value": "oxidizes",
+              "label": "样品易氧化"
+            },
+            {
+              "value": "hygroscopic",
+              "label": "样品易吸潮"
+            },
+            {
+              "value": "melts",
+              "label": "样品易融化"
+            },
+            {
+              "value": "flammable",
+              "label": "样品易起火"
+            },
+            {
+              "value": "fragile",
+              "label": "样品易碎"
+            },
+            {
+              "value": "other",
+              "label": "其他"
+            }
           ]
         },
         {
@@ -78,9 +105,18 @@
           "type": "single",
           "required": true,
           "options": [
-            { "value": "none", "label": "无放射性，且无放射性元素" },
-            { "value": "elements_only", "label": "无放射性，但有放射性元素" },
-            { "value": "radioactive", "label": "有放射性" }
+            {
+              "value": "none",
+              "label": "无放射性，且无放射性元素"
+            },
+            {
+              "value": "elements_only",
+              "label": "无放射性，但有放射性元素"
+            },
+            {
+              "value": "radioactive",
+              "label": "有放射性"
+            }
           ]
         },
         {
@@ -89,9 +125,18 @@
           "type": "single",
           "required": true,
           "options": [
-            { "value": "none", "label": "不含有" },
-            { "value": "non_volatile", "label": "含有，不易挥发" },
-            { "value": "volatile", "label": "含有，易挥发" }
+            {
+              "value": "none",
+              "label": "不含有"
+            },
+            {
+              "value": "non_volatile",
+              "label": "含有，不易挥发"
+            },
+            {
+              "value": "volatile",
+              "label": "含有，易挥发"
+            }
           ]
         },
         {
@@ -100,9 +145,18 @@
           "type": "single",
           "required": true,
           "options": [
-            { "value": "no", "label": "否" },
-            { "value": "weak", "label": "含有，弱磁" },
-            { "value": "strong", "label": "含有，强磁" }
+            {
+              "value": "no",
+              "label": "否"
+            },
+            {
+              "value": "weak",
+              "label": "含有，弱磁"
+            },
+            {
+              "value": "strong",
+              "label": "含有，强磁"
+            }
           ]
         }
       ]
@@ -118,10 +172,22 @@
           "required": true,
           "defaultValue": "any",
           "options": [
-            { "value": "any", "label": "无要求" },
-            { "value": "tescan", "label": "TESCAN (泰斯肯)" },
-            { "value": "zeiss", "label": "ZEISS (蔡司)" },
-            { "value": "hitachi", "label": "Hitachi (日立)" }
+            {
+              "value": "any",
+              "label": "无要求"
+            },
+            {
+              "value": "tescan",
+              "label": "TESCAN (泰斯肯)"
+            },
+            {
+              "value": "zeiss",
+              "label": "ZEISS (蔡司)"
+            },
+            {
+              "value": "hitachi",
+              "label": "Hitachi (日立)"
+            }
           ]
         },
         {
@@ -130,9 +196,18 @@
           "type": "single",
           "required": true,
           "options": [
-            { "value": "liquid", "label": "液体" },
-            { "value": "powder", "label": "粉末" },
-            { "value": "bulk_film", "label": "块体/薄膜（注意标记测试面）" }
+            {
+              "value": "liquid",
+              "label": "液体"
+            },
+            {
+              "value": "powder",
+              "label": "粉末"
+            },
+            {
+              "value": "bulk_film",
+              "label": "块体/薄膜（注意标记测试面）"
+            }
           ]
         },
         {
@@ -141,14 +216,38 @@
           "type": "multi",
           "required": true,
           "options": [
-            { "value": "surface", "label": "表面形貌观察" },
-            { "value": "microstructure", "label": "微观结构分析" },
-            { "value": "particle_size", "label": "粒径/尺寸观察" },
-            { "value": "cross_section", "label": "截面/膜层观察" },
-            { "value": "dispersion", "label": "分散性/团聚分析" },
-            { "value": "defect", "label": "失效缺陷分析" },
-            { "value": "eds", "label": "成分辅助分析 (EDS)" },
-            { "value": "other", "label": "其他" }
+            {
+              "value": "surface",
+              "label": "表面形貌观察"
+            },
+            {
+              "value": "microstructure",
+              "label": "微观结构分析"
+            },
+            {
+              "value": "particle_size",
+              "label": "粒径/尺寸观察"
+            },
+            {
+              "value": "cross_section",
+              "label": "截面/膜层观察"
+            },
+            {
+              "value": "dispersion",
+              "label": "分散性/团聚分析"
+            },
+            {
+              "value": "defect",
+              "label": "失效缺陷分析"
+            },
+            {
+              "value": "eds",
+              "label": "成分辅助分析 (EDS)"
+            },
+            {
+              "value": "other",
+              "label": "其他"
+            }
           ]
         }
       ]
@@ -164,19 +263,69 @@
           "required": true,
           "hint": "可多选",
           "options": [
-            { "value": "200um", "label": "200μm" },
-            { "value": "100um", "label": "100μm" },
-            { "value": "50um", "label": "50μm" },
-            { "value": "20um", "label": "20μm" },
-            { "value": "10um", "label": "10μm" },
-            { "value": "5um", "label": "5μm" },
-            { "value": "2um", "label": "2μm" },
-            { "value": "1um", "label": "1μm" },
-            { "value": "500nm", "label": "500nm" },
-            { "value": "200nm", "label": "200nm" },
-            { "value": "100nm", "label": "100nm" },
-            { "value": "other_scale", "label": "其他标尺" },
-            { "value": "method_default", "label": "按照方法默认标尺" }
+            {
+              "value": "200um",
+              "label": "200μm",
+              "image": "/uploads/sem/sem-img-01.png"
+            },
+            {
+              "value": "100um",
+              "label": "100μm",
+              "image": "/uploads/sem/sem-img-02.png"
+            },
+            {
+              "value": "50um",
+              "label": "50μm",
+              "image": "/uploads/sem/sem-img-03.png"
+            },
+            {
+              "value": "20um",
+              "label": "20μm",
+              "image": "/uploads/sem/sem-img-04.png"
+            },
+            {
+              "value": "10um",
+              "label": "10μm",
+              "image": "/uploads/sem/sem-img-05.png"
+            },
+            {
+              "value": "5um",
+              "label": "5μm",
+              "image": "/uploads/sem/sem-img-06.png"
+            },
+            {
+              "value": "2um",
+              "label": "2μm",
+              "image": "/uploads/sem/sem-img-07.png"
+            },
+            {
+              "value": "1um",
+              "label": "1μm",
+              "image": "/uploads/sem/sem-img-08.png"
+            },
+            {
+              "value": "500nm",
+              "label": "500nm",
+              "image": "/uploads/sem/sem-img-09.png"
+            },
+            {
+              "value": "200nm",
+              "label": "200nm",
+              "image": "/uploads/sem/sem-img-10.png"
+            },
+            {
+              "value": "100nm",
+              "label": "100nm",
+              "image": "/uploads/sem/sem-img-11.png"
+            },
+            {
+              "value": "other_scale",
+              "label": "其他标尺"
+            },
+            {
+              "value": "method_default",
+              "label": "按照方法默认标尺"
+            }
           ]
         },
         {
@@ -194,10 +343,22 @@
           "required": true,
           "defaultValue": "8-12",
           "options": [
-            { "value": "8-12", "label": "8-12张 (默认)" },
-            { "value": "16", "label": "16张" },
-            { "value": "20", "label": "20张" },
-            { "value": "24", "label": "24张" }
+            {
+              "value": "8-12",
+              "label": "8-12张 (默认)"
+            },
+            {
+              "value": "16",
+              "label": "16张"
+            },
+            {
+              "value": "20",
+              "label": "20张"
+            },
+            {
+              "value": "24",
+              "label": "24张"
+            }
           ]
         }
       ]
@@ -211,7 +372,12 @@
           "label": "请务必根据测试要求给出相应的参考图",
           "type": "upload",
           "required": true,
-          "accept": ["image/*", ".pdf", ".doc", ".docx"],
+          "accept": [
+            "image/*",
+            ".pdf",
+            ".doc",
+            ".docx"
+          ],
           "placeholder": "SEM形貌参考图 / 能谱点扫线扫参考图；支持图片、PDF、Word",
           "help": "为了帮助您获得满意的结果，请尽可能提供参考图片或文献（可上传）。可分别标注「SEM形貌参考图」与「能谱点扫/线扫参考图」。"
         }

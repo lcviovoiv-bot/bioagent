@@ -6,10 +6,11 @@ import { ArrowUp } from "lucide-react";
 import type { ChatCard } from "@/lib/agent/engine";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { IntakeCard } from "@/components/chat/IntakeCard";
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: ChatCard[] };
 
-const QUICK = ["乙腈 HPLC", "戊硫醇", "乙腈比价", "乙腈和甲醇最优价", "购物车", "水质重金属"];
+const QUICK = ["SEM", "扫描电镜", "乙腈 HPLC", "乙腈比价", "水质重金属", "购物车"];
 
 export function ChatView() {
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -28,6 +29,18 @@ export function ChatView() {
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
+
+  function appendAssistant(content: string, cards?: ChatCard[]) {
+    setMessages((m) => [
+      ...m,
+      {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content,
+        cards,
+      },
+    ]);
+  }
 
   async function send(text: string) {
     const query = text.trim();
@@ -49,15 +62,7 @@ export function ChatView() {
         setCid(data.conversation_id);
         localStorage.setItem("kx_cid", data.conversation_id);
       }
-      setMessages((m) => [
-        ...m,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: data.reply,
-          cards: data.cards,
-        },
-      ]);
+      appendAssistant(data.reply, data.cards);
     } catch (e) {
       setError(e instanceof Error ? e.message : "网络异常");
     } finally {
@@ -72,7 +77,7 @@ export function ChatView() {
           <div className="rounded-[20px] bg-white/90 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
             <p className="text-[22px] font-bold tracking-[-0.03em] text-[#1c1c1e]">您好，欢迎光临</p>
             <p className="mt-2 text-[15px] leading-relaxed text-[#3a3a3c]">
-              主营试剂耗材与分析测试。先按名称找到货，再用 CAS 拉齐各品牌比价（品牌品名可能不同，CAS 唯一）。无 CAS 的耗材按规格组对照。发送测试项目即可出现委托要求。
+              主营试剂耗材与分析测试。试剂可按 CAS 比价；检测项目（如 SEM）通过可配置委托卡片收集需求并上传参考资料后报价。
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {QUICK.map((q) => (
@@ -97,7 +102,13 @@ export function ChatView() {
                     {m.content}
                   </div>
                   {m.cards?.map((c, i) => (
-                    <CardBlock key={i} card={c} onAction={send} onOpenOrder={(id) => router.push(`/me/orders/${id}`)} />
+                    <CardBlock
+                      key={i}
+                      card={c}
+                      onAction={send}
+                      onOpenOrder={(id) => router.push(`/me/orders/${id}`)}
+                      onCards={appendAssistant}
+                    />
                   ))}
                 </>
               ) : (
@@ -150,11 +161,16 @@ function CardBlock({
   card,
   onAction,
   onOpenOrder,
+  onCards,
 }: {
   card: ChatCard;
   onAction: (t: string) => void;
   onOpenOrder: (id: string) => void;
+  onCards: (reply: string, cards: ChatCard[]) => void;
 }) {
+  if (card.kind === "intake") {
+    return <IntakeCard session={card.session} onAction={onAction} onCards={onCards} />;
+  }
   if (card.kind === "products") {
     return (
       <div className="space-y-2">
@@ -218,23 +234,28 @@ function CardBlock({
   if (card.kind === "tests") {
     return (
       <div className="space-y-2">
-        {card.items.map((t) => (
-          <div key={t.id} className="rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
-            <div className="flex justify-between">
-              <p className="text-[17px] font-semibold">{t.name}</p>
-              <p className="text-[17px] font-semibold tabular-nums">{t.price}</p>
+        {card.items.map((t) => {
+          const intake = Boolean(t.intakeSchemaId);
+          return (
+            <div key={t.id} className="rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
+              <div className="flex justify-between">
+                <p className="text-[17px] font-semibold">{t.name}</p>
+                <p className="text-[17px] font-semibold tabular-nums">{t.price}</p>
+              </div>
+              <p className="text-[13px] text-[#8e8e93]">{t.method}</p>
+              <p className="mt-1 text-[13px]">
+                周期 {t.turnaroundDays} 工作日 · {t.sampleReq}
+              </p>
+              <Button
+                size="sm"
+                className="pressable mt-3 rounded-full bg-[#007aff]"
+                onClick={() => onAction(intake ? `填写 ${t.code} 委托` : `给检测项目 ${t.code} 报价`)}
+              >
+                {intake ? "填写委托要求" : "委托报价"}
+              </Button>
             </div>
-            <p className="text-[13px] text-[#8e8e93]">{t.method}</p>
-            <p className="mt-1 text-[13px]">周期 {t.turnaroundDays} 工作日 · {t.sampleReq}</p>
-            <Button
-              size="sm"
-              className="pressable mt-3 rounded-full bg-[#007aff]"
-              onClick={() => onAction(`给检测项目 ${t.code} 报价`)}
-            >
-              委托报价
-            </Button>
-          </div>
-        ))}
+          );
+        })}
       </div>
     );
   }
@@ -260,6 +281,11 @@ function CardBlock({
             </li>
           ))}
         </ul>
+        {q.remark ? (
+          <p className="mt-2 max-h-24 overflow-y-auto whitespace-pre-wrap text-[12px] leading-relaxed text-[#8e8e93]">
+            {q.remark}
+          </p>
+        ) : null}
         {q.hasDiscount && (
           <p className="mt-2 text-[13px] text-[#8e8e93]">
             原价小计 {q.originalSubtotal} · 优惠后货价 {q.subtotal}

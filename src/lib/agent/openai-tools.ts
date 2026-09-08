@@ -318,6 +318,37 @@ export const OPENAI_TOOLS = [
       },
     },
   },
+  {
+    type: "function" as const,
+    function: {
+      name: "start_test_intake",
+      description:
+        "开始分析测试委托填写。用户提到 SEM/扫描电镜/材料 SEM 或其它已配置委托项目时调用。返回可交互 intake 卡片（字段来自 data/test-intakes/*.json）。",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "用户原话或项目关键词，如 SEM" },
+          testServiceId: { type: "string", description: "可选，如 t-sem / TS-SEM" },
+          schemaId: { type: "string", description: "可选，如 sem" },
+        },
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "submit_test_intake",
+      description: "提交委托答案并生成检测报价。answers 为字段 id→值；也可只传 sessionId（用已保存答案）。",
+      parameters: {
+        type: "object",
+        properties: {
+          sessionId: { type: "string" },
+          answers: { type: "object", description: "字段答案补丁" },
+        },
+        required: ["sessionId"],
+      },
+    },
+  },
 ];
 
 export async function executeAgentTool(
@@ -358,7 +389,17 @@ export async function executeAgentTool(
       const t = await tools.getTestService(String(args.id || ""));
       if (!t) return { json: { error: "not found" }, cards: [] };
       const item = tools.serializeTest(t);
-      return { json: item, cards: [{ kind: "tests", items: [item] }] };
+      const cards: ChatCard[] = [{ kind: "tests", items: [item] }];
+      if (item.intakeSchemaId) {
+        const { startTestIntake } = await import("@/lib/intake/session");
+        try {
+          const session = await startTestIntake({ userId, testServiceId: t.id, schemaId: item.intakeSchemaId });
+          cards.push({ kind: "intake", session });
+        } catch {
+          /* ignore */
+        }
+      }
+      return { json: item, cards };
     }
     case "compare_catalog": {
       const { compareByCas, compareReagents, parseCompareNeeds } = await import("@/lib/compare");
@@ -496,6 +537,30 @@ export async function executeAgentTool(
         json: h,
         cards: [{ kind: "handoff", ticketId: h.ticketId, message: h.message }],
       };
+    }
+    case "start_test_intake": {
+      const { startTestIntake } = await import("@/lib/intake/session");
+      const session = await startTestIntake({
+        userId,
+        query: args.query ? String(args.query) : undefined,
+        testServiceId: args.testServiceId ? String(args.testServiceId) : undefined,
+        schemaId: args.schemaId ? String(args.schemaId) : undefined,
+      });
+      const cards: ChatCard[] = [];
+      if (session.test) cards.push({ kind: "tests", items: [session.test] });
+      cards.push({ kind: "intake", session });
+      return { json: session, cards };
+    }
+    case "submit_test_intake": {
+      const { submitTestIntake } = await import("@/lib/intake/session");
+      const result = await submitTestIntake(String(args.sessionId), {
+        userId,
+        answers: (args.answers as Record<string, unknown>) || undefined,
+        createQuote: true,
+      });
+      const cards: ChatCard[] = [{ kind: "intake", session: result.session }];
+      if (result.quote) cards.push({ kind: "quote", quote: result.quote });
+      return { json: result, cards };
     }
     default:
       return { json: { error: `unknown tool ${name}` }, cards: [] };
