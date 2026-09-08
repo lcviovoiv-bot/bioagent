@@ -2,25 +2,87 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { clampDiscountPercent, MAX_DISCOUNT_PERCENT, salePriceFen } from "@/lib/discount";
 import { yuanLabel } from "@/lib/format";
+import {
+  getSuggestedDiscount,
+  loadBrandCenter,
+  mergeBrandOptions,
+  resolveCatalogBrandsForDiscount,
+} from "@/lib/brand-center";
 
-export async function GET(req: Request) {
+async function discountPayload(req: Request, extra?: { updated?: number; appliedBrands?: string[] }) {
   const url = new URL(req.url);
   const brand = url.searchParams.get("brand")?.trim() || undefined;
   const q = url.searchParams.get("q")?.trim() || undefined;
-  const take = Math.min(80, Math.max(1, Number(url.searchParams.get("limit") || 40)));
-  const total = await prisma.product.count({ where: brand ? { brand } : {} });
+  const take = Math.min(200, Math.max(1, Number(url.searchParams.get("limit") || 80)));
+
+  const catalogBrandRows = await prisma.product.findMany({
+    select: { brand: true },
+    distinct: ["brand"],
+  });
+  const catalogBrands = catalogBrandRows.map((p) => p.brand);
+  const { brands, meta, centerCount } = mergeBrandOptions(catalogBrands);
+
+  const resolvedBrands =
+    brand && brand !== "全部品牌"
+      ? resolveCatalogBrandsForDiscount(brand, catalogBrands)
+      : undefined;
+
+  const where =
+    resolvedBrands && resolvedBrands.length > 0
+      ? { brand: { in: resolvedBrands } }
+      : brand && brand !== "全部品牌"
+        ? { brand }
+        : undefined;
+
+  const total = await prisma.product.count({ where: where ?? {} });
   const products = q
-    ? (await (await import("@/lib/tools")).searchCatalog(q, { brand, limit: take })).products
+    ? (
+        await (
+          await import("@/lib/tools")
+        ).searchCatalog(q, {
+          brand: resolvedBrands?.[0] || brand,
+          limit: take,
+        })
+      ).products
     : await prisma.product.findMany({
-        where: brand ? { brand } : undefined,
+        where,
         orderBy: [{ brand: "asc" }, { name: "asc" }],
         take,
       });
-  const brands = [...new Set((await prisma.product.findMany({ select: { brand: true }, distinct: ["brand"] })).map((p) => p.brand))];
+
+  const brandStats = await prisma.product.groupBy({
+    by: ["brand"],
+    _count: { _all: true },
+    _avg: { discountPercent: true },
+  });
+  const statsByBrand = Object.fromEntries(
+    brandStats.map((s) => [
+      s.brand,
+      {
+        productCount: s._count._all,
+        avgDiscountPercent: Math.round(s._avg.discountPercent ?? 0),
+      },
+    ]),
+  );
+
   return NextResponse.json({
     brands,
+    centerCount,
+    brandMeta: Object.fromEntries(
+      brands.map((b) => [
+        b,
+        {
+          suggestedDiscountPercent: meta.get(b)?.suggestedDiscountPercent ?? getSuggestedDiscount(b),
+          fromCenter: Boolean(meta.get(b)?.fromCenter),
+          productCount: statsByBrand[b]?.productCount ?? 0,
+          avgDiscountPercent: statsByBrand[b]?.avgDiscountPercent ?? 0,
+        },
+      ]),
+    ),
     total,
     truncated: total > products.length,
+    updated: extra?.updated,
+    appliedBrands: extra?.appliedBrands,
     products: products.map((p) => {
       const discountPercent = clampDiscountPercent(p.discountPercent);
       const saleFen = salePriceFen(p.priceFen, discountPercent);
@@ -38,6 +100,10 @@ export async function GET(req: Request) {
       };
     }),
   });
+}
+
+export async function GET(req: Request) {
+  return discountPayload(req);
 }
 
 export async function PATCH(req: Request) {
@@ -60,14 +126,30 @@ export async function PATCH(req: Request) {
     if (typeof data.brand === "string" && data.brand.trim() && data.discountPercent !== undefined) {
       const brand = data.brand.trim();
       const discountPercent = clampDiscountPercent(data.discountPercent);
+      const catalogBrands = (
+        await prisma.product.findMany({ select: { brand: true }, distinct: ["brand"] })
+      ).map((p) => p.brand);
+      const appliedBrands = resolveCatalogBrandsForDiscount(brand, catalogBrands, loadBrandCenter());
+      if (!appliedBrands.length) {
+        return NextResponse.json(
+          { error: `没有找到品牌「${brand}」对应的目录商品（可先在商品目录导入该品牌 SKU）` },
+          { status: 400 },
+        );
+      }
       const result = await prisma.product.updateMany({
-        where: { brand },
+        where: { brand: { in: appliedBrands } },
         data: { discountPercent },
       });
       if (!result.count) {
         return NextResponse.json({ error: `没有找到品牌「${brand}」的商品` }, { status: 400 });
       }
-      return GET(req);
+      const url = new URL(req.url);
+      url.searchParams.set("brand", appliedBrands[0] || brand);
+      url.searchParams.set("limit", "80");
+      return discountPayload(new Request(url), {
+        updated: result.count,
+        appliedBrands,
+      });
     }
 
     const items = Array.isArray(data.items) ? data.items : [];
@@ -96,7 +178,7 @@ export async function PATCH(req: Request) {
         data: { discountPercent: clampDiscountPercent(n) },
       });
     }
-    return GET(req);
+    return discountPayload(req, { updated: items.length });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "保存失败" }, { status: 400 });
   }

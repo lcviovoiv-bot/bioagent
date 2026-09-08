@@ -7,7 +7,7 @@ import { OverviewSection } from "@/components/ops/OverviewSection";
 import { OrdersSection } from "@/components/ops/OrdersSection";
 import { KnowledgeSection } from "@/components/ops/KnowledgeSection";
 import { CatalogSection } from "@/components/ops/CatalogSection";
-import { DiscountsSection } from "@/components/ops/DiscountsSection";
+import { DiscountsSection, type BrandDiscountMeta } from "@/components/ops/DiscountsSection";
 import { SemConfigSection } from "@/components/ops/SemConfigSection";
 import { PricingConfigSection } from "@/components/ops/PricingConfigSection";
 import { TestOrdersSection } from "@/components/ops/TestOrdersSection";
@@ -19,6 +19,16 @@ import type {
   Order,
 } from "@/components/ops/types";
 
+type DiscountResponse = {
+  brands: string[];
+  products: DiscountProduct[];
+  brandMeta?: Record<string, BrandDiscountMeta>;
+  total?: number;
+  truncated?: boolean;
+  updated?: number;
+  appliedBrands?: string[];
+};
+
 export default function OpsPage() {
   const [section, setSection] = useState<OpsSectionId>("orders");
   const [orders, setOrders] = useState<Order[]>([]);
@@ -27,6 +37,7 @@ export default function OpsPage() {
   const [docsError, setDocsError] = useState<string | null>(null);
   const [discountProducts, setDiscountProducts] = useState<DiscountProduct[]>([]);
   const [discountBrands, setDiscountBrands] = useState<string[]>([]);
+  const [brandMeta, setBrandMeta] = useState<Record<string, BrandDiscountMeta>>({});
   const [discountFilter, setDiscountFilter] = useState("全部品牌");
   const [discountDraft, setDiscountDraft] = useState<Record<string, string>>({});
   const [discountLoading, setDiscountLoading] = useState(true);
@@ -34,6 +45,9 @@ export default function OpsPage() {
   const [discountSaveError, setDiscountSaveError] = useState<string | null>(null);
   const [discountSaving, setDiscountSaving] = useState(false);
   const [brandPercent, setBrandPercent] = useState("");
+  const [lastUpdatedCount, setLastUpdatedCount] = useState<number | null>(null);
+  const [discountTotal, setDiscountTotal] = useState(0);
+  const [discountTruncated, setDiscountTruncated] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [pasting, setPasting] = useState(false);
@@ -47,25 +61,44 @@ export default function OpsPage() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
+  function applyDiscountData(data: DiscountResponse, opts?: { brand?: string }) {
+    setDiscountBrands(data.brands);
+    setDiscountProducts(data.products);
+    setBrandMeta(data.brandMeta ?? {});
+    setDiscountDraft(Object.fromEntries(data.products.map((p) => [p.id, String(p.discountPercent)])));
+    setDiscountTotal(data.total ?? data.products.length);
+    setDiscountTruncated(Boolean(data.truncated));
+    setDiscountError(null);
+    const brand = opts?.brand;
+    if (brand && brand !== "全部品牌") {
+      const meta = data.brandMeta?.[brand];
+      const avg = meta?.avgDiscountPercent;
+      const suggested = meta?.suggestedDiscountPercent;
+      if (avg && avg > 0) setBrandPercent(String(avg));
+      else if (suggested != null) setBrandPercent(String(suggested));
+    }
+  }
+
+  function loadDiscounts(brand = discountFilter) {
+    setDiscountLoading(true);
+    const qs = new URLSearchParams();
+    if (brand && brand !== "全部品牌") qs.set("brand", brand);
+    qs.set("limit", brand && brand !== "全部品牌" ? "80" : "40");
+    fetch(`/api/ops/discounts?${qs}`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error("load");
+        return r.json();
+      })
+      .then((data: DiscountResponse) => applyDiscountData(data, { brand }))
+      .catch(() => setDiscountError("折扣目录加载失败，请刷新重试"))
+      .finally(() => setDiscountLoading(false));
+  }
+
   function load() {
     fetch("/api/ops")
       .then((r) => r.json())
       .then(setOrders)
       .catch(() => {});
-    setDiscountLoading(true);
-    fetch("/api/ops/discounts")
-      .then(async (r) => {
-        if (!r.ok) throw new Error("load");
-        return r.json();
-      })
-      .then((data: { brands: string[]; products: DiscountProduct[] }) => {
-        setDiscountBrands(data.brands);
-        setDiscountProducts(data.products);
-        setDiscountDraft(Object.fromEntries(data.products.map((p) => [p.id, String(p.discountPercent)])));
-        setDiscountError(null);
-      })
-      .catch(() => setDiscountError("折扣目录加载失败，请刷新重试"))
-      .finally(() => setDiscountLoading(false));
     setDocsLoading(true);
     fetch("/api/knowledge")
       .then(async (r) => {
@@ -96,7 +129,15 @@ export default function OpsPage() {
   useEffect(() => {
     load();
     loadCatalog("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- initial mount only
   }, []);
+
+  useEffect(() => {
+    setLastUpdatedCount(null);
+    setDiscountSaveError(null);
+    loadDiscounts(discountFilter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when brand filter changes
+  }, [discountFilter]);
 
   async function act(orderId: string, action: string) {
     const res = await fetch("/api/ops", {
@@ -236,9 +277,21 @@ export default function OpsPage() {
 
   async function applyBrandDiscount() {
     setDiscountSaveError(null);
+    setLastUpdatedCount(null);
+    if (discountFilter === "全部品牌") {
+      setDiscountSaveError("请先选择品牌");
+      toast.error("请先选择品牌");
+      return;
+    }
     if (!brandPercent.trim()) {
-      setDiscountSaveError("请填写整品牌折扣百分比");
-      toast.error("请填写整品牌折扣百分比");
+      setDiscountSaveError("请填写品牌折扣百分比");
+      toast.error("请填写品牌折扣百分比");
+      return;
+    }
+    const pct = Number(brandPercent);
+    if (!Number.isFinite(pct)) {
+      setDiscountSaveError("请填写 0–90 的折扣百分比");
+      toast.error("请填写 0–90 的折扣百分比");
       return;
     }
     setDiscountSaving(true);
@@ -248,22 +301,25 @@ export default function OpsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           brand: discountFilter,
-          discountPercent: Number(brandPercent),
+          discountPercent: pct,
         }),
       });
-      const data = await res.json();
+      const data = (await res.json()) as DiscountResponse & { error?: string };
       if (!res.ok) {
         const msg = data.error || "保存失败";
         setDiscountSaveError(msg);
         toast.error(msg);
         return;
       }
-      setDiscountBrands(data.brands);
-      setDiscountProducts(data.products);
-      setDiscountDraft(
-        Object.fromEntries(data.products.map((p: DiscountProduct) => [p.id, String(p.discountPercent)])),
-      );
-      toast.success(`已为「${discountFilter}」设置折扣`);
+      applyDiscountData(data, { brand: data.appliedBrands?.[0] || discountFilter });
+      const n = data.updated ?? 0;
+      setLastUpdatedCount(n);
+      const applied = data.appliedBrands?.length ? data.appliedBrands.join("、") : discountFilter;
+      toast.success(`已为「${applied}」应用 ${pct}% 折扣，更新 ${n} 个商品`);
+      setBrandPercent(String(pct));
+      if (data.appliedBrands?.[0] && data.appliedBrands[0] !== discountFilter) {
+        setDiscountFilter(data.appliedBrands[0]);
+      }
     } catch {
       setDiscountSaveError("网络异常，保存失败");
       toast.error("网络异常，保存失败");
@@ -274,6 +330,7 @@ export default function OpsPage() {
 
   async function saveDiscounts() {
     setDiscountSaveError(null);
+    setLastUpdatedCount(null);
     const visible =
       discountFilter === "全部品牌"
         ? discountProducts
@@ -299,19 +356,16 @@ export default function OpsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items }),
       });
-      const data = await res.json();
+      const data = (await res.json()) as DiscountResponse & { error?: string };
       if (!res.ok) {
         const msg = data.error || "保存失败";
         setDiscountSaveError(msg);
         toast.error(msg);
         return;
       }
-      setDiscountBrands(data.brands);
-      setDiscountProducts(data.products);
-      setDiscountDraft(
-        Object.fromEntries(data.products.map((p: DiscountProduct) => [p.id, String(p.discountPercent)])),
-      );
-      toast.success("折扣已保存，新报价将按优惠价计算");
+      applyDiscountData(data);
+      setLastUpdatedCount(data.updated ?? items.length);
+      toast.success(`单品折扣已保存（${data.updated ?? items.length} 条），新报价将按优惠价计算`);
     } catch {
       setDiscountSaveError("网络异常，保存失败");
       toast.error("网络异常，保存失败");
@@ -369,6 +423,7 @@ export default function OpsPage() {
         <DiscountsSection
           discountProducts={discountProducts}
           discountBrands={discountBrands}
+          brandMeta={brandMeta}
           discountFilter={discountFilter}
           discountDraft={discountDraft}
           discountLoading={discountLoading}
@@ -376,6 +431,9 @@ export default function OpsPage() {
           discountSaveError={discountSaveError}
           discountSaving={discountSaving}
           brandPercent={brandPercent}
+          lastUpdatedCount={lastUpdatedCount}
+          truncated={discountTruncated}
+          totalForBrand={discountTotal}
           setDiscountFilter={setDiscountFilter}
           setDiscountDraft={setDiscountDraft}
           setBrandPercent={setBrandPercent}
