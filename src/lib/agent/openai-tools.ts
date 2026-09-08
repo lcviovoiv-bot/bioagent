@@ -75,7 +75,7 @@ export const OPENAI_TOOLS = [
     function: {
       name: "compare_catalog",
       description:
-        "试剂耗材多品牌比价。优先传 cas：SQL WHERE cas = 规范化CAS（忽略空 CAS），只拉该物质各品牌 SKU，再按包装分组。禁止全表扫描。名称检索请先 search_catalog；若命中多个不同 CAS，把候选展示给用户再比。无 CAS 的耗材（枪头/离心管）用 needs.query 走 compareGroup。检测项目不要调用。",
+        "试剂耗材多品牌比价与规格价格卡。优先传 cas：SQL WHERE cas = 规范化CAS（忽略空 CAS），只拉该物质各品牌 SKU，再按包装分组。单试剂多包装时结果含 packGroups（每包装一张价格卡，默认该规格最低到岸价品牌，含运费折扣）；回复应引导用户点规格卡下单/加购，或点「比价」看该规格多品牌。禁止全表扫描。名称检索请先 search_catalog；若命中多个不同 CAS，把候选展示给用户再比。无 CAS 的耗材（枪头/离心管）用 needs.query 走 compareGroup。检测项目不要调用。",
       parameters: {
         type: "object",
         properties: {
