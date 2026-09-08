@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { DEMO_USER_ID } from "@/lib/format";
 import type { AgentResult, ChatCard } from "@/lib/agent/engine";
+import { compareReply, shouldShowPackSpecCards } from "@/lib/agent/engine";
 import { executeAgentTool, loadSystemPrompt, OPENAI_TOOLS } from "@/lib/agent/openai-tools";
 import { formatKnowledgeForPrompt } from "@/lib/knowledge";
 
@@ -133,6 +134,13 @@ ${kb}`;
   const merged: ChatCard[] = filledCompare.length
     ? [...filledCompare, ...cards.filter((c) => c.kind !== "compare" && c.kind !== "products")]
     : cards.filter((c) => c.kind !== "compare" || c.compare.groups.some((g) => g.options.length));
+
+  // DeepSeek often writes a 4L brand markdown table because full compare JSON was truncated;
+  // when 规格价格卡 apply, force the deterministic pack-card reply so UI + copy stay aligned.
+  const packCompare = merged.find((c) => c.kind === "compare" && shouldShowPackSpecCards(c.compare));
+  if (packCompare && packCompare.kind === "compare") {
+    reply = compareReply(packCompare.compare).reply;
+  }
 
   await prisma.message.create({
     data: { conversationId: conv.id, role: "user", content: input.query.trim() },

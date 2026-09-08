@@ -2,6 +2,23 @@ import { runLocalAgent, type AgentResult } from "@/lib/agent/engine";
 import { hasDeepseek, runDeepseekAgent } from "@/lib/agent/deepseek";
 import { DEMO_USER_ID } from "@/lib/format";
 import { resolveIntakeByQuery } from "@/lib/intake/schema";
+import { extractCas } from "@/lib/catalog-search";
+import { wantsReagentCompare } from "@/lib/compare";
+
+/** Prefer local agent for single-reagent catalog → 规格价格卡 (DeepSeek tool JSON truncates packGroups). */
+function preferLocalPackSpecPath(q: string) {
+  if (
+    /委托|订单|购物车|开票|转人工|地址|发票|售后|支付|转账|怎么|如何|为什么|是什么|预约须知|仪器详情|COA|SDS/i.test(
+      q,
+    )
+  ) {
+    return false;
+  }
+  if (wantsReagentCompare(q) || extractCas(q)) return true;
+  // Short bare product names: 乙腈 / 乙腈 HPLC / 甲醇 AR
+  if (/^[\u4e00-\u9fffA-Za-z0-9\s\-·.%/]{1,28}$/.test(q.trim()) && !/[?？]/.test(q)) return true;
+  return false;
+}
 
 export async function runChat(input: {
   query: string;
@@ -24,6 +41,10 @@ export async function runChat(input: {
   }
   // Knowledge buttons from intake cards: keep local RAG for stable Chinese excerpts
   if (/预约须知|仪器详情/.test(q) && /SEM|扫描电镜|电镜/i.test(q)) {
+    return runLocalAgent({ ...input, userId });
+  }
+  // Single-reagent search / 比价 → local pack-spec cards (SEM/ops DeepSeek path unchanged elsewhere)
+  if (preferLocalPackSpecPath(q)) {
     return runLocalAgent({ ...input, userId });
   }
 

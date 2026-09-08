@@ -375,8 +375,9 @@ function CardBlock({
     return (
       <div className="space-y-2">
         {c.groups.map((g) => {
-          const showPackCards =
-            c.groups.length === 1 && !g.ambiguous && (g.packGroups?.length || 0) >= 2;
+          const packCount = g.packGroups?.length || 0;
+          const showPackCards = c.groups.length === 1 && !g.ambiguous && packCount >= 2;
+          // Unfocused single-reagent search: only 规格价格卡. Pack pinned (比价某规格): brand table (+ packs).
           const showBrandTable = !showPackCards || g.packFocused;
           return (
             <div key={g.query + g.groupKey + (g.cas || "")} className="space-y-2">

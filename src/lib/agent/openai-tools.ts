@@ -13,7 +13,88 @@ export function loadSystemPrompt() {
 
 回答政策、取样、开票、冷链、危化、售后时，必须依据系统提供的「知识库摘录」或 search_knowledge 工具结果。摘录没有的内容明确说不确定，并引导转人工或让用户补充。价格、库存、订单只能来自工具，不能来自知识库臆造。
 
-工具返回的商品/报价/订单会以卡片展示，你的文字简短说明即可。比价仅针对试剂耗材多品牌，检测服务不要拿来比价。购物车也只放试剂耗材。报价必须含运费与税。`;
+工具返回的商品/报价/订单会以卡片展示，你的文字简短说明即可。比价仅针对试剂耗材多品牌，检测服务不要拿来比价。购物车也只放试剂耗材。报价必须含运费与税。
+
+单试剂多包装时 compare_catalog 会返回 packGroups（规格价格卡）。此时请用一两句话引导用户点规格卡下单/加购/比价，不要输出大段品牌 Markdown 表；品牌对照留给用户点「比价」后的卡片。`;
+}
+
+/** Compact compare payload so DeepSeek sees packGroups within the 8k tool-result cap. */
+export function summarizeCompareForModel(cmp: {
+  groups: {
+    query: string;
+    title: string;
+    cas: string;
+    packSize: string;
+    ambiguous: boolean;
+    packFocused: boolean;
+    options: {
+      recommended?: boolean;
+      unitPrice: string;
+      aloneTotal: string;
+      aloneFreight: string;
+      discountPercent: number;
+      product: { brand: string; sku: string; packSize: string; cas: string };
+    }[];
+    packGroups: {
+      packSize: string;
+      spec: string;
+      brandCount: number;
+      option: {
+        unitPrice: string;
+        originalUnitPrice: string;
+        aloneTotal: string;
+        aloneFreight: string;
+        discountPercent: number;
+        product: { brand: string; sku: string };
+      };
+    }[];
+  }[];
+  combo?: { total?: string; savings?: string; freightNote?: string };
+}) {
+  return {
+    ui: "packGroups 为规格价格卡；未指定包装时请引导用户点卡片，勿只写单一包装品牌表",
+    combo: cmp.combo
+      ? { total: cmp.combo.total, savings: cmp.combo.savings, freightNote: cmp.combo.freightNote }
+      : undefined,
+    groups: cmp.groups.map((g) => {
+      const packCards = (g.packGroups || []).slice(0, 16).map((p) => ({
+        packSize: p.packSize || p.spec,
+        brand: p.option.product.brand,
+        sku: p.option.product.sku,
+        unitPrice: p.option.unitPrice,
+        originalUnitPrice: p.option.discountPercent > 0 ? p.option.originalUnitPrice : undefined,
+        discountPercent: p.option.discountPercent || undefined,
+        aloneTotal: p.option.aloneTotal,
+        freight: p.option.aloneFreight,
+        brandCount: p.brandCount,
+      }));
+      const showPackUi = !g.ambiguous && !g.packFocused && packCards.length >= 2;
+      return {
+        query: g.query,
+        title: g.title,
+        cas: g.cas,
+        packSize: g.packSize,
+        ambiguous: g.ambiguous,
+        packFocused: g.packFocused,
+        mode: showPackUi ? "pack_spec_cards" : g.packFocused ? "brand_compare" : "other",
+        packGroups: packCards,
+        // Only include brand rows when user already pinned a pack
+        options: g.packFocused
+          ? g.options.slice(0, 8).map((o) => ({
+              brand: o.product.brand,
+              sku: o.product.sku,
+              packSize: o.product.packSize,
+              unitPrice: o.unitPrice,
+              aloneTotal: o.aloneTotal,
+              freight: o.aloneFreight,
+              recommended: o.recommended,
+              discountPercent: o.discountPercent || undefined,
+            }))
+          : undefined,
+        brandOptionCount: g.options.length,
+      };
+    }),
+  };
 }
 
 export const OPENAI_TOOLS = [
@@ -404,17 +485,25 @@ export async function executeAgentTool(
     case "compare_catalog": {
       const { compareByCas, compareReagents, parseCompareNeeds } = await import("@/lib/compare");
       const cas = args.cas ? String(args.cas) : "";
+      const packFromQuery = (q: string) => {
+        const m = q.match(/(\d+(?:\.\d+)?\s*(?:ml|mL|ML|L|l|g|kg|mg|毫升|升|克))/);
+        return m?.[1];
+      };
       if (cas) {
+        // Ignore model-invented packSize unless the user query already pinned a pack —
+        // otherwise DeepSeek defaults to 4L and the UI feels like brand-only compare.
+        const userQuery = String(args.query || args.q || cas);
         const cmp = await compareByCas(cas, {
           quantity: Number(args.quantity || 1),
-          packHint: args.packSize ? String(args.packSize) : undefined,
-          query: String(args.query || args.q || cas),
+          packHint: packFromQuery(userQuery),
+          query: userQuery,
           userId,
         });
-        const cards: ChatCard[] = cmp.groups.some((g) => g.options.length)
-          ? [{ kind: "compare", compare: cmp }]
-          : [];
-        return { json: cmp, cards };
+        const hasCompare = cmp.groups.some(
+          (g) => g.options.length || (g.packGroups?.length || 0) > 0,
+        );
+        const cards: ChatCard[] = hasCompare ? [{ kind: "compare", compare: cmp }] : [];
+        return { json: summarizeCompareForModel(cmp), cards };
       }
       let needs = ((args.needs as { query?: string; quantity?: number }[]) || [])
         .filter((n) => n.query)
@@ -423,10 +512,11 @@ export async function executeAgentTool(
         needs = parseCompareNeeds(String(args.q || args.query || ""));
       }
       const cmp = await compareReagents(needs, userId);
-      const cards: ChatCard[] = cmp.groups.some((g) => g.options.length)
-        ? [{ kind: "compare", compare: cmp }]
-        : [];
-      return { json: cmp, cards };
+      const hasCompare = cmp.groups.some(
+        (g) => g.options.length || (g.packGroups?.length || 0) > 0,
+      );
+      const cards: ChatCard[] = hasCompare ? [{ kind: "compare", compare: cmp }] : [];
+      return { json: summarizeCompareForModel(cmp), cards };
     }
     case "add_to_cart": {
       await tools.addToCart(userId, String(args.refId), Number(args.quantity || 1));

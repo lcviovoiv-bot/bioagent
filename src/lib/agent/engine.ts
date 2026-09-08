@@ -61,7 +61,20 @@ type Ctx = {
   lastComboSkus?: { sku: string; quantity: number }[];
 };
 
-function compareReply(cmp: Awaited<ReturnType<typeof compareReagents>>) {
+/** True when UI should show multi-pack 规格价格卡 instead of brand table. */
+export function shouldShowPackSpecCards(cmp: Awaited<ReturnType<typeof compareReagents>>) {
+  const g = cmp.groups[0];
+  return Boolean(
+    cmp.groups.length === 1 &&
+      g &&
+      !g.ambiguous &&
+      !g.packFocused &&
+      (g.packGroups?.length || 0) >= 2,
+  );
+}
+
+/** Shared compare reply (local agent + DeepSeek post-process). */
+export function compareReply(cmp: Awaited<ReturnType<typeof compareReagents>>) {
   const ok = cmp.groups.filter((g) => g.options.length || g.packGroups?.length);
   const miss = cmp.groups.filter((g) => !g.options.length && !g.packGroups?.length).map((g) => g.query);
   const extra = miss.length ? `未纳入比价：${miss.join("、")}（检测服务不参与试剂耗材比价）。` : "";
