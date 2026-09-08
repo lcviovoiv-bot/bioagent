@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { PhoneShell } from "@/components/mini/PhoneShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
 import { yuanLabel } from "@/lib/format";
+import { apiFetch } from "@/lib/session";
+import { toast } from "sonner";
 
 type Inv = { id: string; type: string; title: string; status: string; amountFen: number; email: string };
 type Order = { id: string; status: string; total: string };
@@ -18,18 +19,17 @@ export default function InvoicesPage() {
   const [email, setEmail] = useState("linyan@demo.edu.cn");
 
   useEffect(() => {
-    fetch("/api/invoices")
+    apiFetch("/api/invoices")
       .then((r) => r.json())
       .then(setList);
-    fetch("/api/orders")
+    apiFetch("/api/orders")
       .then((r) => r.json())
       .then(setOrders);
   }, []);
 
   async function submit() {
-    const res = await fetch("/api/invoices", {
+    const res = await apiFetch("/api/invoices", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orderId: orderId || undefined, type, email }),
     });
     const data = await res.json();

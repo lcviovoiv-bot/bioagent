@@ -5,6 +5,7 @@ import { PhoneShell } from "@/components/mini/PhoneShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { apiFetch } from "@/lib/session";
 import { toast } from "sonner";
 
 type Row = { id: string; status: string; reply: string; reason: string; orderId: string };
@@ -19,10 +20,10 @@ export default function AfterSalesPage() {
   const [batchNo, setBatchNo] = useState("");
 
   useEffect(() => {
-    fetch("/api/after-sales")
+    apiFetch("/api/after-sales")
       .then((r) => r.json())
       .then(setList);
-    fetch("/api/orders")
+    apiFetch("/api/orders")
       .then((r) => r.json())
       .then((os: Order[]) => {
         setOrders(os);
@@ -31,9 +32,8 @@ export default function AfterSalesPage() {
   }, []);
 
   async function submit() {
-    const res = await fetch("/api/after-sales", {
+    const res = await apiFetch("/api/after-sales", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orderId, reason, opened, batchNo }),
     });
     const data = await res.json();

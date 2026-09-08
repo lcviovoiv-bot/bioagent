@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PhoneShell } from "@/components/mini/PhoneShell";
 import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/session";
 import { toast } from "sonner";
 
 type Order = {
@@ -26,7 +27,7 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState<Order | null>(null);
 
   function load() {
-    fetch(`/api/orders/${id}`)
+    apiFetch(`/api/orders/${id}`)
       .then((r) => r.json())
       .then(setOrder);
   }
@@ -36,9 +37,8 @@ export default function OrderDetailPage() {
   }, [id]);
 
   async function act(action: string, method?: string) {
-    const res = await fetch(`/api/orders/${id}`, {
+    const res = await apiFetch(`/api/orders/${id}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, method }),
     });
     const data = await res.json();

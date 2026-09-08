@@ -5,6 +5,7 @@ import { PhoneShell } from "@/components/mini/PhoneShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { apiFetch } from "@/lib/session";
 import { toast } from "sonner";
 
 type Addr = {
@@ -35,7 +36,7 @@ export default function AddressesPage() {
   });
 
   function load() {
-    fetch("/api/addresses")
+    apiFetch("/api/addresses")
       .then((r) => r.json())
       .then(setList);
   }
@@ -44,9 +45,8 @@ export default function AddressesPage() {
   }, []);
 
   async function save() {
-    const res = await fetch("/api/addresses", {
+    const res = await apiFetch("/api/addresses", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
     });
     if (!res.ok) {

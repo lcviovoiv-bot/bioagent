@@ -1,8 +1,17 @@
 import { PrismaClient } from "@prisma/client";
+import { randomBytes, scryptSync } from "crypto";
 
 const prisma = new PrismaClient();
 
 export const DEMO_USER_ID = "user-demo";
+/** Demo login: phone 13800138000 / password demo1234 */
+export const DEMO_LOGIN_PASSWORD = "demo1234";
+
+function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString("hex");
+  const hash = scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
 
 const products = [
   {
@@ -395,6 +404,7 @@ async function main() {
       department: "蛋白质组学课题组",
       contactName: "林研",
       phone: "13800138000",
+      passwordHash: hashPassword(DEMO_LOGIN_PASSWORD),
       taxNo: "12300000MA1A2B3C4D",
       avatar: "",
     },

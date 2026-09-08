@@ -3,12 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
+import { apiFetch, getStoredUserId } from "@/lib/session";
 
 export function CartButton() {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
-    fetch("/api/me")
+    if (!getStoredUserId()) {
+      setCount(0);
+      return;
+    }
+    apiFetch("/api/me")
       .then((r) => r.json())
       .then((d) => setCount(Number(d.cartCount || 0)))
       .catch(() => setCount(0));

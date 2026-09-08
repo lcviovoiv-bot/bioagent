@@ -22,6 +22,13 @@ npm run dev
 
 演示账号已写入种子数据（华东师范大学生命科学学院 / 林研）。
 
+### 登录 / 注册（H5）
+
+- 页面：`/login`、`/register`；「我的」未登录时显示登录/注册入口。
+- 会话：浏览器 `localStorage` 存 `kx_userId` + `kx_token`；请求头带 `X-User-Id`（可选 `X-Auth-Token`）。
+- API：`POST /api/auth/login`、`POST /api/auth/register`、`GET /api/auth/me`；购物车/订单等亦认 `X-User-Id`（无会话时回退演示用户 `user-demo`，客服对话仍可用演示用户）。
+- **演示登录**：手机号 `13800138000`，密码 `demo1234`（种子用户 `user-demo`）。
+
 ## 分析测试委托（可配置 intake）
 
 检测项目用 **JSON schema** 驱动对话内委托卡片，而不是在 React 里为每个项目硬编码表单。

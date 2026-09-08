@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PhoneShell } from "@/components/mini/PhoneShell";
+import { apiFetch } from "@/lib/session";
 import { Suspense } from "react";
 
 type Order = { id: string; statusLabel: string; total: string; items: { name: string }[]; kind: string };
@@ -22,7 +23,7 @@ function OrdersInner() {
   const [orders, setOrders] = useState<Order[] | null>(null);
 
   useEffect(() => {
-    fetch(`/api/orders?status=${status === "all" ? "" : status}`)
+    apiFetch(`/api/orders?status=${status === "all" ? "" : status}`)
       .then((r) => r.json())
       .then(setOrders);
   }, [status]);

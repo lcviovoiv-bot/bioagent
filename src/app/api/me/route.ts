@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
-import { DEMO_USER_ID } from "@/lib/format";
+import { publicUser, resolveUserId } from "@/lib/auth";
 import { cartCount, getUser, listOrders, serializeOrder } from "@/lib/tools";
 
-export async function GET() {
-  const user = await getUser(DEMO_USER_ID);
-  const orders = await listOrders(DEMO_USER_ID);
+export async function GET(req: Request) {
+  const userId = await resolveUserId(req, { fallbackDemo: false });
+  if (!userId) {
+    return NextResponse.json({ authenticated: false, user: null, counts: {}, cartCount: 0, orders: [] });
+  }
+
+  const user = await getUser(userId);
+  const orders = await listOrders(userId);
   const counts = {
     pending_pay: orders.filter((o) => o.status === "pending_pay").length,
     pending_ship: orders.filter((o) =>
@@ -14,9 +19,11 @@ export async function GET() {
     completed: orders.filter((o) => o.status === "completed").length,
   };
   return NextResponse.json({
-    user,
+    authenticated: true,
+    userId,
+    user: publicUser(user),
     counts,
-    cartCount: await cartCount(DEMO_USER_ID),
+    cartCount: await cartCount(userId),
     orders: orders.map((o) => serializeOrder(o as never)),
   });
 }

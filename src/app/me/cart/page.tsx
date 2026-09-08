@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PhoneShell } from "@/components/mini/PhoneShell";
 import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/session";
 
 type Cart = {
   items: {
@@ -37,7 +38,7 @@ export default function CartPage() {
   const router = useRouter();
 
   async function load() {
-    const r = await fetch("/api/cart");
+    const r = await apiFetch("/api/cart");
     const d = await r.json();
     setCart(d);
   }
@@ -50,9 +51,8 @@ export default function CartPage() {
     setBusy(true);
     setErr("");
     try {
-      const r = await fetch("/api/cart", {
+      const r = await apiFetch("/api/cart", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       const d = await r.json();

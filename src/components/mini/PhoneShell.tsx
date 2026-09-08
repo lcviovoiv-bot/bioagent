@@ -17,8 +17,10 @@ export function PhoneShell({
   fill?: boolean;
 }) {
   const pathname = usePathname();
-  const tab = pathname.startsWith("/me") ? "me" : pathname.startsWith("/ops") ? "ops" : "chat";
-  const nested = pathname.startsWith("/me/");
+  const authPage = pathname === "/login" || pathname === "/register";
+  const tab =
+    pathname.startsWith("/me") || authPage ? "me" : pathname.startsWith("/ops") ? "ops" : "chat";
+  const nested = pathname.startsWith("/me/") || authPage;
 
   return (
     <div className="min-h-dvh bg-neutral-950 md:flex md:items-center md:justify-center md:py-8">
