@@ -1,20 +1,20 @@
 "use client";
 
 import { SectionHeader, SettingsGroup, SettingsRow } from "@/components/ops/SettingsPrimitives";
-import type { Doc, DiscountProduct, OpsSectionId, Order } from "@/components/ops/types";
+import type { Doc, OpsSectionId, Order } from "@/components/ops/types";
 import { OPS_ORDER_BUCKET_STATUSES } from "@/lib/format";
 
 export function OverviewSection({
   orders,
   docs,
   catalogTotal,
-  discountProducts,
+  discountedCount,
   onNavigate,
 }: {
   orders: Order[];
   docs: Doc[];
   catalogTotal: number;
-  discountProducts: DiscountProduct[];
+  discountedCount: number;
   onNavigate: (id: OpsSectionId) => void;
 }) {
   const actionable = orders.filter((o) =>
@@ -23,7 +23,6 @@ export function OverviewSection({
       "in_testing",
     ].includes(o.status),
   ).length;
-  const discounted = discountProducts.filter((p) => p.discountPercent > 0).length;
 
   return (
     <div>
@@ -95,7 +94,7 @@ export function OverviewSection({
                 className="text-sm font-medium text-[#007aff]"
                 onClick={() => onNavigate("discounts")}
               >
-                {discounted} 件 →
+                {discountedCount} 件 →
               </button>
             }
           />

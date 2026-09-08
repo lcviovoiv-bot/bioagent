@@ -15,7 +15,8 @@ async function discountPayload(req: Request, extra?: { updated?: number; applied
   const url = new URL(req.url);
   const brand = url.searchParams.get("brand")?.trim() || undefined;
   const q = url.searchParams.get("q")?.trim() || undefined;
-  const take = Math.min(200, Math.max(1, Number(url.searchParams.get("limit") || 80)));
+  // Search-first UX: default top 20 hits; never auto-dump dozens of SKUs without q.
+  const take = Math.min(200, Math.max(1, Number(url.searchParams.get("limit") || 20)));
 
   const catalogBrandRows = await prisma.product.findMany({
     select: { brand: true },
@@ -37,21 +38,32 @@ async function discountPayload(req: Request, extra?: { updated?: number; applied
         ? { brand }
         : undefined;
 
-  const total = await prisma.product.count({ where: where ?? {} });
-  const products = q
-    ? (
-        await (
-          await import("@/lib/tools")
-        ).searchCatalog(q, {
-          brand: resolvedBrands?.[0] || brand,
+  const [total, discountedCount] = await Promise.all([
+    prisma.product.count({ where: where ?? {} }),
+    prisma.product.count({
+      where: { ...(where ?? {}), discountPercent: { gt: 0 } },
+    }),
+  ]);
+
+  type ProductRow = Awaited<ReturnType<typeof prisma.product.findMany>>[number];
+  let products: ProductRow[] = [];
+  if (q) {
+    const { searchCatalog } = await import("@/lib/tools");
+    if (resolvedBrands && resolvedBrands.length > 1) {
+      const allow = new Set(resolvedBrands);
+      const hits = (
+        await searchCatalog(q, { limit: Math.min(200, take * 5) })
+      ).products;
+      products = hits.filter((p) => allow.has(p.brand)).slice(0, take);
+    } else {
+      products = (
+        await searchCatalog(q, {
+          brand: resolvedBrands?.[0] || (brand !== "全部品牌" ? brand : undefined),
           limit: take,
         })
-      ).products
-    : await prisma.product.findMany({
-        where,
-        orderBy: [{ brand: "asc" }, { name: "asc" }],
-        take,
-      });
+      ).products;
+    }
+  }
 
   const brandStats = await prisma.product.groupBy({
     by: ["brand"],
@@ -108,7 +120,8 @@ async function discountPayload(req: Request, extra?: { updated?: number; applied
       }),
     ),
     total,
-    truncated: total > products.length,
+    discountedCount,
+    truncated: Boolean(q) && total > products.length,
     updated: extra?.updated,
     appliedBrands: extra?.appliedBrands,
     products: products.map((p) => {
@@ -172,8 +185,9 @@ export async function PATCH(req: Request) {
         return NextResponse.json({ error: `没有找到品牌「${brand}」的商品` }, { status: 400 });
       }
       const url = new URL(req.url);
-      url.searchParams.set("brand", appliedBrands[0] || brand);
-      url.searchParams.set("limit", "80");
+      // Prefer whitelist brand for meta; do not dump SKU list after brand apply.
+      url.searchParams.set("brand", brand);
+      url.searchParams.delete("q");
       return discountPayload(new Request(url), {
         updated: result.count,
         appliedBrands,
@@ -206,6 +220,7 @@ export async function PATCH(req: Request) {
         data: { discountPercent: clampDiscountPercent(n) },
       });
     }
+    // Preserve caller's q/brand so search hits refresh after PATCH items.
     return discountPayload(req, { updated: items.length });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "保存失败" }, { status: 400 });

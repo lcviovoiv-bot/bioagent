@@ -25,6 +25,7 @@ type DiscountResponse = {
   products: DiscountProduct[];
   brandMeta?: Record<string, BrandDiscountMeta>;
   total?: number;
+  discountedCount?: number;
   truncated?: boolean;
   updated?: number;
   appliedBrands?: string[];
@@ -46,13 +47,16 @@ export default function OpsPage() {
   const [discountFilter, setDiscountFilter] = useState("全部品牌");
   const [discountDraft, setDiscountDraft] = useState<Record<string, string>>({});
   const [discountLoading, setDiscountLoading] = useState(true);
+  const [discountSearching, setDiscountSearching] = useState(false);
   const [discountError, setDiscountError] = useState<string | null>(null);
   const [discountSaveError, setDiscountSaveError] = useState<string | null>(null);
   const [discountSaving, setDiscountSaving] = useState(false);
   const [brandPercent, setBrandPercent] = useState("");
   const [lastUpdatedCount, setLastUpdatedCount] = useState<number | null>(null);
   const [discountTotal, setDiscountTotal] = useState(0);
-  const [discountTruncated, setDiscountTruncated] = useState(false);
+  const [discountedCount, setDiscountedCount] = useState(0);
+  const [discountSearchQ, setDiscountSearchQ] = useState("");
+  const [discountHasSearched, setDiscountHasSearched] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [pasting, setPasting] = useState(false);
@@ -66,14 +70,16 @@ export default function OpsPage() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  function applyDiscountData(data: DiscountResponse, opts?: { brand?: string }) {
+  function applyDiscountMeta(data: DiscountResponse, opts?: { brand?: string; keepProducts?: boolean }) {
     setDiscountBrands(data.brands);
-    setDiscountProducts(data.products);
     setBrandMeta(data.brandMeta ?? {});
-    setDiscountDraft(Object.fromEntries(data.products.map((p) => [p.id, String(p.discountPercent)])));
-    setDiscountTotal(data.total ?? data.products.length);
-    setDiscountTruncated(Boolean(data.truncated));
+    setDiscountTotal(data.total ?? 0);
+    if (typeof data.discountedCount === "number") setDiscountedCount(data.discountedCount);
     setDiscountError(null);
+    if (!opts?.keepProducts) {
+      setDiscountProducts(data.products);
+      setDiscountDraft(Object.fromEntries(data.products.map((p) => [p.id, String(p.discountPercent)])));
+    }
     const brand = opts?.brand;
     if (brand && brand !== "全部品牌") {
       const meta = data.brandMeta?.[brand];
@@ -84,19 +90,51 @@ export default function OpsPage() {
     }
   }
 
+  /** Load brand chips / meta only — no SKU dump (search-first 单品覆盖). */
   function loadDiscounts(brand = discountFilter) {
     setDiscountLoading(true);
     const qs = new URLSearchParams();
     if (brand && brand !== "全部品牌") qs.set("brand", brand);
-    qs.set("limit", brand && brand !== "全部品牌" ? "80" : "40");
     fetch(`/api/ops/discounts?${qs}`)
       .then(async (r) => {
         if (!r.ok) throw new Error("load");
         return r.json();
       })
-      .then((data: DiscountResponse) => applyDiscountData(data, { brand }))
+      .then((data: DiscountResponse) => {
+        applyDiscountMeta(data, { brand, keepProducts: false });
+        setDiscountProducts([]);
+        setDiscountDraft({});
+        setDiscountHasSearched(false);
+      })
       .catch(() => setDiscountError("折扣目录加载失败，请刷新重试"))
       .finally(() => setDiscountLoading(false));
+  }
+
+  function searchDiscountProducts(q = discountSearchQ, brand = discountFilter) {
+    const query = q.trim();
+    if (!query) {
+      setDiscountProducts([]);
+      setDiscountDraft({});
+      setDiscountHasSearched(false);
+      return;
+    }
+    setDiscountSearching(true);
+    setDiscountSaveError(null);
+    const qs = new URLSearchParams();
+    qs.set("q", query);
+    qs.set("limit", "20");
+    if (brand && brand !== "全部品牌") qs.set("brand", brand);
+    fetch(`/api/ops/discounts?${qs}`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error("search");
+        return r.json();
+      })
+      .then((data: DiscountResponse) => {
+        applyDiscountMeta(data, { brand, keepProducts: false });
+        setDiscountHasSearched(true);
+      })
+      .catch(() => setDiscountError("搜索失败，请重试"))
+      .finally(() => setDiscountSearching(false));
   }
 
   function loadDocs() {
@@ -167,6 +205,8 @@ export default function OpsPage() {
   useEffect(() => {
     setLastUpdatedCount(null);
     setDiscountSaveError(null);
+    setDiscountSearchQ("");
+    setDiscountHasSearched(false);
     loadDiscounts(discountFilter);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when brand filter changes
   }, [discountFilter]);
@@ -345,15 +385,21 @@ export default function OpsPage() {
         toast.error(msg);
         return;
       }
-      applyDiscountData(data, { brand: data.appliedBrands?.[0] || discountFilter });
+      applyDiscountMeta(data, {
+        brand: data.appliedBrands?.[0] || discountFilter,
+        keepProducts: true,
+      });
+      // Brand apply updates all SKUs; clear stale search hits so list stays empty until next search.
+      setDiscountProducts([]);
+      setDiscountDraft({});
+      setDiscountHasSearched(false);
+      setDiscountSearchQ("");
       const n = data.updated ?? 0;
       setLastUpdatedCount(n);
       const applied = data.appliedBrands?.length ? data.appliedBrands.join("、") : discountFilter;
       toast.success(`已为「${applied}」应用 ${pct}% 折扣，更新 ${n} 个商品`);
       setBrandPercent(String(pct));
-      if (data.appliedBrands?.[0] && data.appliedBrands[0] !== discountFilter) {
-        setDiscountFilter(data.appliedBrands[0]);
-      }
+      // Keep whitelist brand selected (appliedBrands are catalog aliases like「阿拉丁」).
     } catch {
       setDiscountSaveError("网络异常，保存失败");
       toast.error("网络异常，保存失败");
@@ -365,13 +411,10 @@ export default function OpsPage() {
   async function saveDiscounts() {
     setDiscountSaveError(null);
     setLastUpdatedCount(null);
-    const visible =
-      discountFilter === "全部品牌"
-        ? discountProducts
-        : discountProducts.filter((p) => p.brand === discountFilter);
+    const visible = discountProducts;
     if (!visible.length) {
-      setDiscountSaveError("当前没有可保存的商品");
-      toast.error("当前没有可保存的商品");
+      setDiscountSaveError("请先搜索商品后再保存单品折扣");
+      toast.error("请先搜索商品后再保存单品折扣");
       return;
     }
     const items = visible.map((p) => ({
@@ -385,7 +428,11 @@ export default function OpsPage() {
     }
     setDiscountSaving(true);
     try {
-      const res = await fetch("/api/ops/discounts", {
+      const qs = new URLSearchParams();
+      if (discountSearchQ.trim()) qs.set("q", discountSearchQ.trim());
+      qs.set("limit", "20");
+      if (discountFilter && discountFilter !== "全部品牌") qs.set("brand", discountFilter);
+      const res = await fetch(`/api/ops/discounts?${qs}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items }),
@@ -397,7 +444,8 @@ export default function OpsPage() {
         toast.error(msg);
         return;
       }
-      applyDiscountData(data);
+      applyDiscountMeta(data, { keepProducts: false });
+      setDiscountHasSearched(true);
       setLastUpdatedCount(data.updated ?? items.length);
       toast.success(`单品折扣已保存（${data.updated ?? items.length} 条），新报价将按优惠价计算`);
     } catch {
@@ -415,7 +463,7 @@ export default function OpsPage() {
           orders={orders}
           docs={docs}
           catalogTotal={catalogTotal}
-          discountProducts={discountProducts}
+          discountedCount={discountedCount}
           onNavigate={setSection}
         />
       )}
@@ -470,17 +518,21 @@ export default function OpsPage() {
           discountFilter={discountFilter}
           discountDraft={discountDraft}
           discountLoading={discountLoading}
+          discountSearching={discountSearching}
           discountError={discountError}
           discountSaveError={discountSaveError}
           discountSaving={discountSaving}
           brandPercent={brandPercent}
           lastUpdatedCount={lastUpdatedCount}
-          truncated={discountTruncated}
           totalForBrand={discountTotal}
+          discountSearchQ={discountSearchQ}
+          hasSearched={discountHasSearched}
           setDiscountFilter={setDiscountFilter}
           setDiscountDraft={setDiscountDraft}
           setBrandPercent={setBrandPercent}
+          setDiscountSearchQ={setDiscountSearchQ}
           onApplyBrand={applyBrandDiscount}
+          onSearchProducts={() => searchDiscountProducts()}
           onSave={saveDiscounts}
         />
       )}

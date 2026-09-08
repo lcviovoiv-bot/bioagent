@@ -19,17 +19,21 @@ export function DiscountsSection({
   discountFilter,
   discountDraft,
   discountLoading,
+  discountSearching,
   discountError,
   discountSaveError,
   discountSaving,
   brandPercent,
   lastUpdatedCount,
-  truncated,
   totalForBrand,
+  discountSearchQ,
+  hasSearched,
   setDiscountFilter,
   setDiscountDraft,
   setBrandPercent,
+  setDiscountSearchQ,
   onApplyBrand,
+  onSearchProducts,
   onSave,
 }: {
   discountProducts: DiscountProduct[];
@@ -38,26 +42,29 @@ export function DiscountsSection({
   discountFilter: string;
   discountDraft: Record<string, string>;
   discountLoading: boolean;
+  discountSearching: boolean;
   discountError: string | null;
   discountSaveError: string | null;
   discountSaving: boolean;
   brandPercent: string;
   lastUpdatedCount: number | null;
-  truncated: boolean;
   totalForBrand: number;
+  discountSearchQ: string;
+  hasSearched: boolean;
   setDiscountFilter: (v: string) => void;
   setDiscountDraft: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   setBrandPercent: (v: string) => void;
+  setDiscountSearchQ: (v: string) => void;
   onApplyBrand: () => void;
+  onSearchProducts: () => void;
   onSave: () => void;
 }) {
   const selectedMeta = discountFilter !== "全部品牌" ? brandMeta[discountFilter] : undefined;
   const suggested = selectedMeta?.suggestedDiscountPercent;
-  // When a whitelist brand is selected, API already filtered via aliases; group rows by Product.brand.
-  const brandsToShow =
-    discountFilter === "全部品牌"
-      ? [...new Set(discountProducts.map((p) => p.brand))].sort((a, b) => a.localeCompare(b, "zh-CN"))
-      : [...new Set(discountProducts.map((p) => p.brand))].sort((a, b) => a.localeCompare(b, "zh-CN"));
+  const brandsToShow = [...new Set(discountProducts.map((p) => p.brand))].sort((a, b) =>
+    a.localeCompare(b, "zh-CN"),
+  );
+  const busy = discountLoading || discountSearching;
 
   return (
     <div>
@@ -146,7 +153,33 @@ export function DiscountsSection({
         </SettingsGroup>
 
         <SettingsGroup title="单品覆盖（可选）">
-          {discountLoading && <SettingsRow title="正在加载商品折扣…" />}
+          <SettingsRow
+            title="搜索商品"
+            description="先按货号、名称或 CAS 搜索，再对命中结果改折扣。不默认罗列品牌下全部 SKU。"
+            control={
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Input
+                  className="h-8 w-44 rounded-[7px] bg-white sm:w-56"
+                  placeholder="货号 / 名称 / CAS"
+                  value={discountSearchQ}
+                  onChange={(e) => setDiscountSearchQ(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") onSearchProducts();
+                  }}
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-8 rounded-[7px] px-3"
+                  disabled={busy || !discountSearchQ.trim()}
+                  onClick={onSearchProducts}
+                >
+                  {discountSearching ? "搜索中…" : "搜索"}
+                </Button>
+              </div>
+            }
+          />
+          {discountLoading && <SettingsRow title="正在加载品牌折扣…" />}
           {discountError && <SettingsRow title={discountError} description="请刷新重试。" />}
           {!discountLoading && !discountError && discountFilter !== "全部品牌" && totalForBrand === 0 && (
             <SettingsRow
@@ -154,10 +187,16 @@ export function DiscountsSection({
               description="可从商品目录导入后再应用折扣；品牌中心名录仍可保留供后续使用。"
             />
           )}
-          {!discountLoading && !discountError && discountFilter === "全部品牌" && discountProducts.length === 0 && (
-            <SettingsRow title="暂无试剂商品" description="无法设置折扣。" />
+          {!busy &&
+            !discountError &&
+            !hasSearched &&
+            !(discountFilter !== "全部品牌" && totalForBrand === 0) && (
+              <SettingsRow title="输入货号、名称或 CAS 搜索后再改单品折扣" />
+            )}
+          {!busy && !discountError && hasSearched && discountProducts.length === 0 && (
+            <SettingsRow title="未找到匹配商品" description="请换货号、名称或 CAS 再试。" />
           )}
-          {!discountLoading &&
+          {!busy &&
             !discountError &&
             brandsToShow.map((catalogBrand) => {
               const rows = discountProducts.filter((p) => p.brand === catalogBrand);
@@ -171,7 +210,7 @@ export function DiscountsSection({
                   <div className="border-b border-black/[0.06] px-4 py-2 text-[13px] font-medium text-neutral-500">
                     {catalogBrand}
                     {aliasHint}
-                    {truncated ? " · 仅显示部分，整品牌应用仍会更新全部" : ""}
+                    {` · 显示 ${rows.length} 条命中`}
                   </div>
                   {rows.map((p) => (
                     <SettingsRow
@@ -200,23 +239,21 @@ export function DiscountsSection({
 
         <SettingsGroup title="保存单品覆盖">
           <SettingsRow
-            title="保存当前列表折扣"
-            description="仅保存下方已加载的单品覆盖；整品牌请用上方「应用到该品牌全部商品」。"
+            title="保存当前搜索结果折扣"
+            description="仅保存上方搜索命中的单品覆盖；整品牌请用上方「应用到该品牌全部商品」。"
             control={
               <Button
                 size="sm"
                 variant="secondary"
                 className="h-8 rounded-[7px] px-3"
-                disabled={discountSaving || discountLoading || !discountProducts.length}
+                disabled={discountSaving || busy || !discountProducts.length}
                 onClick={onSave}
               >
                 {discountSaving ? "保存中…" : "保存单品折扣"}
               </Button>
             }
           >
-            {discountFilter === "全部品牌" && discountSaveError ? (
-              <p className="text-sm text-red-600">{discountSaveError}</p>
-            ) : null}
+            {discountSaveError ? <p className="text-sm text-red-600">{discountSaveError}</p> : null}
           </SettingsRow>
         </SettingsGroup>
       </div>
