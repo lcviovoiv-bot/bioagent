@@ -314,27 +314,85 @@ async function interpret(
     if (!quote) return { reply: "找不到刚才的组合报价。", cards: [], context: {} };
     for (const item of quote.items) {
       if (item.kind !== "product") continue;
-      await addToCart(userId, item.refId, item.quantity);
+      await addToCart(userId, item.refId, item.quantity, "product");
     }
     const cart = await listCart(userId);
     return {
-      reply: `最优组合已放入试剂耗材购物车，共 ${cart.count} 件，预估 ${cart.total}。`,
+      reply: `最优组合已放入购物车，共 ${cart.count} 件，预估 ${cart.total}。`,
       cards: [{ kind: "cart", cart }],
       context: { lastQuoteId: quote.id, lastKind: "product" },
     };
   }
 
+  if (/报价加入购物车|把报价加入购物车/.test(q)) {
+    const after = q.replace(/^.*?报价加入购物车\s*/i, "").trim();
+    const quoteId = (after && !/\s/.test(after) ? after : null) || ctx.lastQuoteId;
+    if (!quoteId) return { reply: "请先生成报价，再加入购物车。", cards: [], context: {} };
+    const quote = await prisma.quote.findFirst({
+      where: { id: quoteId, userId },
+      include: { items: true },
+    });
+    if (!quote) return { reply: "找不到该报价单。", cards: [], context: {} };
+    const seen = new Set<string>();
+    for (const item of quote.items) {
+      const key = `${item.kind}:${item.refId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      await addToCart(userId, item.refId, item.quantity, item.kind === "test" ? "test" : "product");
+    }
+    const cart = await listCart(userId);
+    return {
+      reply: `报价行已加入购物车，共 ${cart.count} 件（试剂 ${cart.productCount} · 检测 ${cart.testCount}），预估 ${cart.total}。可继续加购其他检测后一并结算。`,
+      cards: [{ kind: "cart", cart }],
+      context: { lastQuoteId: quote.id },
+    };
+  }
+
   if (/加入购物车|加购/.test(q)) {
-    const sku = q.match(SKU)?.[0] || ctx.lastProductId;
-    if (!sku) return { reply: "请先指定试剂或耗材货号，再加入购物车。检测服务不能加购。", cards: [], context: {} };
+    const code = q.match(SKU)?.[0];
+    const qty = Number(q.match(/(\d+)\s*(瓶|支|箱|个|份|盒|项|样)/)?.[1] ?? 1);
     try {
-      await addToCart(userId, sku, Number(q.match(/(\d+)\s*(瓶|支|箱|个|份|盒)/)?.[1] ?? 1));
-      const cart = await listCart(userId);
-      return {
-        reply: `已加入购物车（仅试剂耗材）。当前 ${cart.count} 件，预估含运含税 ${cart.total}。可说「购物车比价」或「结算购物车」。`,
-        cards: [{ kind: "cart", cart }],
-        context: { lastProductId: sku, lastKind: "product" },
-      };
+      if (code) {
+        const test = await getTestService(code);
+        const product = test ? null : await getProduct(code);
+        if (test) {
+          await addToCart(userId, test.id, qty, "test");
+          const cart = await listCart(userId);
+          return {
+            reply: `已将检测「${test.name}」加入购物车。当前 ${cart.count} 件（检测 ${cart.testCount}），预估含税 ${cart.total}。可继续加购其他检测后「结算购物车」。`,
+            cards: [{ kind: "cart", cart }],
+            context: { lastTestId: test.id, lastKind: "test" },
+          };
+        }
+        if (product) {
+          await addToCart(userId, product.id, qty, "product");
+          const cart = await listCart(userId);
+          return {
+            reply: `已加入购物车。当前 ${cart.count} 件，预估含运含税 ${cart.total}。可说「购物车比价」或「结算购物车」。`,
+            cards: [{ kind: "cart", cart }],
+            context: { lastProductId: product.id, lastKind: "product" },
+          };
+        }
+      }
+      if (ctx.lastKind === "test" && ctx.lastTestId) {
+        await addToCart(userId, ctx.lastTestId, qty, "test");
+        const cart = await listCart(userId);
+        return {
+          reply: `已将检测服务加入购物车。当前 ${cart.count} 件（检测 ${cart.testCount}），预估含税 ${cart.total}。可继续加购后一并结算。`,
+          cards: [{ kind: "cart", cart }],
+          context: { lastTestId: ctx.lastTestId, lastKind: "test" },
+        };
+      }
+      if (ctx.lastProductId) {
+        await addToCart(userId, ctx.lastProductId, qty, "product");
+        const cart = await listCart(userId);
+        return {
+          reply: `已加入购物车。当前 ${cart.count} 件，预估含运含税 ${cart.total}。可说「购物车比价」或「结算购物车」。`,
+          cards: [{ kind: "cart", cart }],
+          context: { lastProductId: ctx.lastProductId, lastKind: "product" },
+        };
+      }
+      return { reply: "请先指定试剂货号或检测项目代码，再加入购物车。", cards: [], context: {} };
     } catch (e) {
       return { reply: e instanceof Error ? e.message : "加购失败", cards: [], context: {} };
     }
@@ -348,16 +406,22 @@ async function interpret(
       }
       if (/结算|下单|报价/.test(q)) {
         const quote = await checkoutCart(userId);
+        const sq = serializeQuote(quote);
+        const hasTest = quote.items.some((i) => i.kind === "test");
         return {
-          reply: `已按购物车试剂耗材生成报价，含运含税 ${serializeQuote(quote).total}。回复「下单」确认。`,
-          cards: [{ kind: "quote", quote: serializeQuote(quote) }],
-          context: { lastQuoteId: quote.id, lastKind: "product" },
+          reply: hasTest
+            ? `已按购物车生成报价（含检测服务），含运含税 ${sq.total}。回复「下单」确认，可一次付多笔检测。`
+            : `已按购物车生成报价，含运含税 ${sq.total}。回复「下单」确认。`,
+          cards: [{ kind: "quote", quote: sq }],
+          context: { lastQuoteId: quote.id, lastKind: hasTest ? "test" : "product" },
         };
       }
       const cart = await listCart(userId);
-      if (!cart.items.length) return { reply: "购物车是空的。试剂耗材卡片上可点「加入购物车」。", cards: [], context: {} };
+      if (!cart.items.length) {
+        return { reply: "购物车是空的。试剂或检测卡片上可点「加入购物车」。", cards: [], context: {} };
+      }
       return {
-        reply: `购物车 ${cart.count} 件，预估 ${cart.total}（含运费 ${cart.freight}）。可「购物车比价」换成更便宜的品牌，或「结算购物车」。`,
+        reply: `购物车 ${cart.count} 件（试剂 ${cart.productCount} · 检测 ${cart.testCount}），预估 ${cart.total}（含运费 ${cart.freight}）。可「结算购物车」一次付款；试剂可「购物车比价」。`,
         cards: [{ kind: "cart", cart }],
         context: {},
       };

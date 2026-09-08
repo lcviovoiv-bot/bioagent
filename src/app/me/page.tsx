@@ -123,8 +123,8 @@ export default function MePage() {
           <Item
             href={loggedIn ? "/me/cart" : "/login"}
             icon={<ShoppingCart className="h-5 w-5 text-[#007aff]" />}
-            title="试剂耗材购物车"
-            sub={loggedIn && me?.cartCount ? `${me.cartCount} 件` : "比价后加购，检测不进车"}
+            title="购物车"
+            sub={loggedIn && me?.cartCount ? `${me.cartCount} 件` : undefined}
           />
           <Item
             href={loggedIn ? "/me/invoices" : "/login"}
@@ -161,7 +161,7 @@ function Item({
   href: string;
   icon: React.ReactNode;
   title: string;
-  sub: string;
+  sub?: string;
   last?: boolean;
 }) {
   return (
@@ -169,7 +169,7 @@ function Item({
       {icon}
       <div className="min-w-0 flex-1">
         <p className="text-[17px]">{title}</p>
-        <p className="text-[13px] text-[#8e8e93]">{sub}</p>
+        {sub ? <p className="text-[13px] text-[#8e8e93]">{sub}</p> : null}
       </div>
       <ChevronRight className="h-4 w-4 text-[#c7c7cc]" />
     </Link>

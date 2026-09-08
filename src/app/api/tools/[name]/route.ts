@@ -163,17 +163,31 @@ export async function POST(req: Request, ctx: { params: Promise<{ name: string }
         return NextResponse.json(await compareAndQuote(q, userId));
       }
       case "add_to_cart":
-        await tools.addToCart(userId, String(body.refId), Number(body.quantity || 1));
+        await tools.addToCart(
+          userId,
+          String(body.refId),
+          Number(body.quantity || 1),
+          body.kind ? String(body.kind) : undefined,
+        );
         return NextResponse.json(await tools.listCart(userId));
       case "compare_cart":
         return NextResponse.json(await tools.compareCart(userId));
       case "checkout_cart":
         return NextResponse.json(tools.serializeQuote(await tools.checkoutCart(userId)));
       case "remove_from_cart":
-        await tools.removeFromCart(userId, String(body.refId));
+        await tools.removeFromCart(
+          userId,
+          String(body.refId),
+          body.kind ? String(body.kind) : undefined,
+        );
         return NextResponse.json(await tools.listCart(userId));
       case "update_cart":
-        await tools.updateCartQty(userId, String(body.refId), Number(body.quantity || 0));
+        await tools.updateCartQty(
+          userId,
+          String(body.refId),
+          Number(body.quantity || 0),
+          body.kind ? String(body.kind) : undefined,
+        );
         return NextResponse.json(await tools.listCart(userId));
       default:
         return NextResponse.json({ error: `unknown tool ${name}` }, { status: 404 });

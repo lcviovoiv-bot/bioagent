@@ -246,13 +246,23 @@ function CardBlock({
               <p className="mt-1 text-[13px]">
                 周期 {t.turnaroundDays} 工作日 · {t.sampleReq}
               </p>
-              <Button
-                size="sm"
-                className="pressable mt-3 rounded-full bg-[#007aff]"
-                onClick={() => onAction(intake ? `填写 ${t.code} 委托` : `给检测项目 ${t.code} 报价`)}
-              >
-                {intake ? "填写委托要求" : "委托报价"}
-              </Button>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  className="pressable rounded-full bg-[#007aff]"
+                  onClick={() => onAction(intake ? `填写 ${t.code} 委托` : `给检测项目 ${t.code} 报价`)}
+                >
+                  {intake ? "填写委托要求" : "委托报价"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="pressable rounded-full"
+                  onClick={() => onAction(`加入购物车 ${t.code}`)}
+                >
+                  加入购物车
+                </Button>
+              </div>
             </div>
           );
         })}
@@ -296,9 +306,21 @@ function CardBlock({
           {q.freightNote ? `（${q.freightNote}）` : ""} · 税 {q.tax}
         </p>
         <p className="text-[22px] font-bold tracking-[-0.03em] tabular-nums">{q.total}</p>
-        <Button size="sm" className="pressable mt-3 rounded-full bg-[#007aff]" onClick={() => onAction(`下单报价 ${q.id}`)}>
-          确认下单
-        </Button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" className="pressable rounded-full bg-[#007aff]" onClick={() => onAction(`下单报价 ${q.id}`)}>
+            确认下单
+          </Button>
+          {q.items.some((i) => i.kind === "test") ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="pressable rounded-full"
+              onClick={() => onAction(`报价加入购物车 ${q.id}`)}
+            >
+              加入购物车
+            </Button>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -640,14 +662,26 @@ function CardBlock({
     const cart = card.cart;
     return (
       <div className="rounded-[18px] bg-white p-4">
-        <p className="text-[13px] font-medium text-[#8e8e93]">试剂耗材购物车</p>
+        <p className="text-[13px] font-medium text-[#8e8e93]">购物车</p>
         {!cart.items.length && <p className="mt-2 text-[13px] text-[#8e8e93]">还没有商品</p>}
         <ul className="mt-2 space-y-1 text-[15px]">
-          {cart.items.map((i) => (
-            <li key={i.id}>
-              {i.product.brand} {i.product.name} × {i.quantity} {i.amount}
-            </li>
-          ))}
+          {cart.items.map((i) => {
+            if (i.kind === "test" && i.test) {
+              return (
+                <li key={i.id}>
+                  [检测] {i.test.name} × {i.quantity} {i.amount}
+                </li>
+              );
+            }
+            if (i.product) {
+              return (
+                <li key={i.id}>
+                  {i.product.brand} {i.product.name} × {i.quantity} {i.amount}
+                </li>
+              );
+            }
+            return null;
+          })}
         </ul>
         {!!cart.items.length && (
           <>
@@ -660,9 +694,11 @@ function CardBlock({
               <Button size="sm" className="pressable rounded-full bg-[#007aff]" onClick={() => onAction("结算购物车")}>
                 结算报价
               </Button>
-              <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onAction("购物车比价")}>
-                再比价
-              </Button>
+              {(cart.productCount ?? cart.items.some((i) => i.kind === "product")) ? (
+                <Button size="sm" variant="secondary" className="pressable rounded-full" onClick={() => onAction("购物车比价")}>
+                  再比价
+                </Button>
+              ) : null}
             </div>
           </>
         )}

@@ -668,12 +668,35 @@ export function serializeTest(t: NonNullable<Awaited<ReturnType<typeof getTestSe
   };
 }
 
-export async function addToCart(userId: string, refId: string, quantity = 1) {
+export type CartKind = "product" | "test";
+
+async function resolveCartRef(
+  refId: string,
+  kindHint?: string,
+): Promise<{ kind: CartKind; id: string }> {
+  const hint = kindHint === "test" || kindHint === "product" ? kindHint : undefined;
+  if (hint === "test") {
+    const t = await getTestService(refId);
+    if (!t) throw new Error("未找到检测项目");
+    return { kind: "test", id: t.id };
+  }
+  if (hint === "product") {
+    const p = await getProduct(refId);
+    if (!p) throw new Error("未找到商品");
+    return { kind: "product", id: p.id };
+  }
   const p = await getProduct(refId);
-  if (!p) throw new Error("购物车仅支持试剂耗材，请先指定货号");
+  if (p) return { kind: "product", id: p.id };
+  const t = await getTestService(refId);
+  if (t) return { kind: "test", id: t.id };
+  throw new Error("未找到可加购的试剂或检测项目");
+}
+
+export async function addToCart(userId: string, refId: string, quantity = 1, kindHint?: string) {
+  const { kind, id } = await resolveCartRef(refId, kindHint);
   const qty = Math.max(1, quantity);
   const existing = await prisma.cartItem.findUnique({
-    where: { userId_kind_refId: { userId, kind: "product", refId: p.id } },
+    where: { userId_kind_refId: { userId, kind, refId: id } },
   });
   if (existing) {
     return prisma.cartItem.update({
@@ -682,31 +705,46 @@ export async function addToCart(userId: string, refId: string, quantity = 1) {
     });
   }
   return prisma.cartItem.create({
-    data: { userId, kind: "product", refId: p.id, quantity: qty },
+    data: { userId, kind, refId: id, quantity: qty },
   });
 }
 
-export async function updateCartQty(userId: string, refId: string, quantity: number) {
-  const p = await getProduct(refId);
-  if (!p) throw new Error("未找到商品");
+export async function updateCartQty(
+  userId: string,
+  refId: string,
+  quantity: number,
+  kindHint?: string,
+) {
+  const { kind, id } = await resolveCartRef(refId, kindHint);
   const qty = Math.max(0, Math.floor(quantity));
   if (qty === 0) {
-    await prisma.cartItem.deleteMany({ where: { userId, kind: "product", refId: p.id } });
+    await prisma.cartItem.deleteMany({ where: { userId, kind, refId: id } });
     return null;
   }
   const existing = await prisma.cartItem.findUnique({
-    where: { userId_kind_refId: { userId, kind: "product", refId: p.id } },
+    where: { userId_kind_refId: { userId, kind, refId: id } },
   });
   if (existing) {
     return prisma.cartItem.update({ where: { id: existing.id }, data: { quantity: qty } });
   }
-  return prisma.cartItem.create({ data: { userId, kind: "product", refId: p.id, quantity: qty } });
+  return prisma.cartItem.create({ data: { userId, kind, refId: id, quantity: qty } });
 }
 
-export async function removeFromCart(userId: string, refId: string) {
+export async function removeFromCart(userId: string, refId: string, kindHint?: string) {
+  if (kindHint === "product" || kindHint === "test") {
+    const { kind, id } = await resolveCartRef(refId, kindHint);
+    await prisma.cartItem.deleteMany({ where: { userId, kind, refId: id } });
+    return;
+  }
   const p = await getProduct(refId);
-  const id = p?.id || refId;
-  await prisma.cartItem.deleteMany({ where: { userId, kind: "product", refId: id } });
+  const t = await getTestService(refId);
+  if (p) await prisma.cartItem.deleteMany({ where: { userId, kind: "product", refId: p.id } });
+  if (t) await prisma.cartItem.deleteMany({ where: { userId, kind: "test", refId: t.id } });
+  if (!p && !t) {
+    await prisma.cartItem.deleteMany({
+      where: { userId, OR: [{ refId }, { kind: "product", refId }, { kind: "test", refId }] },
+    });
+  }
 }
 
 export async function clearCart(userId: string) {
@@ -715,29 +753,67 @@ export async function clearCart(userId: string) {
 
 export async function listCart(userId: string) {
   const rows = await prisma.cartItem.findMany({ where: { userId }, orderBy: { createdAt: "asc" } });
-  const items = [];
+  const items: Array<{
+    id: string;
+    kind: CartKind;
+    refId: string;
+    quantity: number;
+    amount: string;
+    amountFen: number;
+    unitPriceFen: number;
+    product?: ReturnType<typeof serializeProduct>;
+    test?: ReturnType<typeof serializeTest>;
+  }> = [];
   for (const row of rows) {
+    if (row.kind === "test") {
+      const t = await getTestService(row.refId);
+      if (!t) continue;
+      const test = serializeTest(t);
+      const amountFen = test.priceFen * row.quantity;
+      items.push({
+        id: row.id,
+        kind: "test",
+        refId: test.id,
+        quantity: row.quantity,
+        amount: yuanLabel(amountFen),
+        amountFen,
+        unitPriceFen: test.priceFen,
+        test,
+      });
+      continue;
+    }
     const p = await getProduct(row.refId);
     if (!p) continue;
     const product = serializeProduct(p);
+    const amountFen = product.priceFen * row.quantity;
     items.push({
       id: row.id,
+      kind: "product",
+      refId: product.id,
       quantity: row.quantity,
-      amount: yuanLabel(product.priceFen * row.quantity),
+      amount: yuanLabel(amountFen),
+      amountFen,
+      unitPriceFen: product.priceFen,
       product,
     });
   }
-  const freightItems = items.map((i) => ({
-    kind: "product" as const,
-    coldChain: i.product.coldChain,
-    hazardous: i.product.hazardous,
-  }));
-  const subtotalFen = items.reduce((s, i) => s + i.product.priceFen * i.quantity, 0);
+  const freightItems = items.map((i) =>
+    i.kind === "product" && i.product
+      ? {
+          kind: "product" as const,
+          coldChain: i.product.coldChain,
+          hazardous: i.product.hazardous,
+        }
+      : { kind: "test" as const },
+  );
+  const subtotalFen = items.reduce((s, i) => s + i.amountFen, 0);
   const detail = freightDetail(freightItems);
   const totals = quoteTotals(subtotalFen, detail.fen);
   return {
     items,
     count: items.reduce((s, i) => s + i.quantity, 0),
+    productCount: items.filter((i) => i.kind === "product").reduce((s, i) => s + i.quantity, 0),
+    testCount: items.filter((i) => i.kind === "test").reduce((s, i) => s + i.quantity, 0),
     subtotal: yuanLabel(totals.subtotalFen),
     freight: yuanLabel(totals.freightFen),
     freightNote: detail.note,
@@ -751,7 +827,11 @@ export async function checkoutCart(userId: string) {
   if (!cart.items.length) throw new Error("购物车是空的");
   return createOrUpdateQuote(
     userId,
-    cart.items.map((i) => ({ kind: "product" as const, refId: i.product.id, quantity: i.quantity })),
+    cart.items.map((i) => ({
+      kind: i.kind,
+      refId: i.refId,
+      quantity: i.quantity,
+    })),
   );
 }
 
@@ -762,10 +842,17 @@ export async function cartCount(userId: string) {
 
 export async function compareCart(userId: string) {
   const cart = await listCart(userId);
-  if (!cart.items.length) throw new Error("购物车是空的");
+  const productLines = cart.items.filter((i) => i.kind === "product" && i.product);
+  if (!productLines.length) {
+    throw new Error(
+      cart.testCount
+        ? "购物车内暂无试剂耗材，检测服务不参与比价；可直接结算"
+        : "购物车是空的",
+    );
+  }
   const { compareReagents } = await import("@/lib/compare");
   return compareReagents(
-    cart.items.map((i) => ({ query: i.product.sku, quantity: i.quantity })),
+    productLines.map((i) => ({ query: i.product!.sku, quantity: i.quantity })),
     userId,
   );
 }

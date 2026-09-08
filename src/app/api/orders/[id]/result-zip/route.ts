@@ -17,7 +17,8 @@ function contentDisposition(filename: string) {
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const userId = (await resolveUserId(req))!;
+  const userId = await resolveUserId(req);
+  if (!userId) return NextResponse.json({ error: "未登录" }, { status: 401 });
   const order = await getOrder(userId, id);
   if (!order) return NextResponse.json({ error: "订单不存在" }, { status: 404 });
   if (order.kind !== "test" && order.kind !== "mixed") {

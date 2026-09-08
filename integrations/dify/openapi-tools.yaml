@@ -248,13 +248,13 @@ paths:
   /api/tools/list_cart:
     get:
       operationId: list_cart
-      summary: 查看试剂耗材购物车
+      summary: 查看购物车（试剂 + 检测）
       responses:
         "200": { description: 购物车 }
   /api/tools/add_to_cart:
     post:
       operationId: add_to_cart
-      summary: 加入购物车
+      summary: 加入购物车（试剂或检测）
       requestBody:
         content:
           application/json:
@@ -262,6 +262,7 @@ paths:
               type: object
               properties:
                 refId: { type: string }
+                kind: { type: string, enum: [product, test] }
                 quantity: { type: integer }
       responses:
         "200": { description: 购物车 }

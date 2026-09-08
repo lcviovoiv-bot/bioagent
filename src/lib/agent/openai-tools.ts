@@ -13,7 +13,7 @@ export function loadSystemPrompt() {
 
 回答政策、取样、开票、冷链、危化、售后时，必须依据系统提供的「知识库摘录」或 search_knowledge 工具结果。摘录没有的内容明确说不确定，并引导转人工或让用户补充。价格、库存、订单只能来自工具，不能来自知识库臆造。
 
-工具返回的商品/报价/订单会以卡片展示，你的文字简短说明即可。比价仅针对试剂耗材多品牌，检测服务不要拿来比价。购物车也只放试剂耗材。报价必须含运费与税。
+工具返回的商品/报价/订单会以卡片展示，你的文字简短说明即可。比价仅针对试剂耗材多品牌，检测服务不要拿来比价。购物车可同时放试剂耗材与检测服务，用户可多选检测一并结算。报价必须含运费与税。
 
 单试剂多包装时 compare_catalog 会返回 packGroups（规格价格卡）。此时请用一两句话引导用户点规格卡下单/加购/比价，不要输出大段品牌 Markdown 表；品牌对照留给用户点「比价」后的卡片。`;
 }
@@ -182,11 +182,12 @@ export const OPENAI_TOOLS = [
     type: "function" as const,
     function: {
       name: "add_to_cart",
-      description: "试剂耗材加入购物车",
+      description: "将试剂耗材或检测服务加入购物车。kind 为 product（试剂）或 test（检测）；可不传，系统按货号/项目代码自动识别。",
       parameters: {
         type: "object",
         properties: {
-          refId: { type: "string" },
+          refId: { type: "string", description: "商品 id/货号，或检测 id/代码（如 TS-SEM）" },
+          kind: { type: "string", enum: ["product", "test"] },
           quantity: { type: "integer" },
         },
         required: ["refId"],
@@ -197,7 +198,7 @@ export const OPENAI_TOOLS = [
     type: "function" as const,
     function: {
       name: "list_cart",
-      description: "查看试剂耗材购物车",
+      description: "查看购物车（试剂 + 检测）",
       parameters: { type: "object", properties: {} },
     },
   },
@@ -205,7 +206,7 @@ export const OPENAI_TOOLS = [
     type: "function" as const,
     function: {
       name: "compare_cart",
-      description: "对购物车内试剂耗材做多品牌比价并给出最优组合",
+      description: "对购物车内试剂耗材做多品牌比价并给出最优组合（检测行跳过）",
       parameters: { type: "object", properties: {} },
     },
   },
@@ -213,7 +214,7 @@ export const OPENAI_TOOLS = [
     type: "function" as const,
     function: {
       name: "checkout_cart",
-      description: "按购物车当前货号生成报价",
+      description: "按购物车当前行（试剂与检测）生成报价，可一次结算多项检测",
       parameters: { type: "object", properties: {} },
     },
   },
@@ -221,10 +222,13 @@ export const OPENAI_TOOLS = [
     type: "function" as const,
     function: {
       name: "remove_from_cart",
-      description: "从购物车移除试剂耗材",
+      description: "从购物车移除试剂或检测",
       parameters: {
         type: "object",
-        properties: { refId: { type: "string" } },
+        properties: {
+          refId: { type: "string" },
+          kind: { type: "string", enum: ["product", "test"] },
+        },
         required: ["refId"],
       },
     },
@@ -238,6 +242,7 @@ export const OPENAI_TOOLS = [
         type: "object",
         properties: {
           refId: { type: "string" },
+          kind: { type: "string", enum: ["product", "test"] },
           quantity: { type: "integer" },
         },
         required: ["refId", "quantity"],
@@ -519,7 +524,12 @@ export async function executeAgentTool(
       return { json: summarizeCompareForModel(cmp), cards };
     }
     case "add_to_cart": {
-      await tools.addToCart(userId, String(args.refId), Number(args.quantity || 1));
+      await tools.addToCart(
+        userId,
+        String(args.refId),
+        Number(args.quantity || 1),
+        args.kind ? String(args.kind) : undefined,
+      );
       const cart = await tools.listCart(userId);
       return { json: cart, cards: [{ kind: "cart", cart }] };
     }
@@ -537,12 +547,21 @@ export async function executeAgentTool(
       return { json: q, cards: [{ kind: "quote", quote: q }] };
     }
     case "remove_from_cart": {
-      await tools.removeFromCart(userId, String(args.refId));
+      await tools.removeFromCart(
+        userId,
+        String(args.refId),
+        args.kind ? String(args.kind) : undefined,
+      );
       const cart = await tools.listCart(userId);
       return { json: cart, cards: [{ kind: "cart", cart }] };
     }
     case "update_cart": {
-      await tools.updateCartQty(userId, String(args.refId), Number(args.quantity || 0));
+      await tools.updateCartQty(
+        userId,
+        String(args.refId),
+        Number(args.quantity || 0),
+        args.kind ? String(args.kind) : undefined,
+      );
       const cart = await tools.listCart(userId);
       return { json: cart, cards: [{ kind: "cart", cart }] };
     }

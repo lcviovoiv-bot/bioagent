@@ -387,14 +387,26 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
               {livePricing.quantity > 1 ? ` · ${livePricing.quantity} 样` : ""}
             </p>
           </div>
-          <Button
-            size="sm"
-            className="pressable rounded-full bg-[#007aff]"
-            disabled={quoted || submitting}
-            onClick={() => void submit()}
-          >
-            {quoted ? "已报价" : submitting ? "提交中…" : "提交并报价"}
-          </Button>
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            {quoted && session.test?.code ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="pressable rounded-full"
+                onClick={() => onAction(`加入购物车 ${session.test!.code}`)}
+              >
+                加入购物车
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              className="pressable rounded-full bg-[#007aff]"
+              disabled={quoted || submitting}
+              onClick={() => void submit()}
+            >
+              {quoted ? "已报价" : submitting ? "提交中…" : "提交并报价"}
+            </Button>
+          </div>
         </div>
         {!quoted && livePricing.lines.filter((l) => l.amountFen > 0).length > 1 ? (
           <ul className="mt-2 max-h-28 space-y-0.5 overflow-y-auto border-t border-black/5 pt-2 text-[11px] text-[#3a3a3c]">

@@ -24,22 +24,24 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as {
     action?: string;
     refId?: string;
+    kind?: string;
     quantity?: number;
     userId?: string;
   };
   const userId = (await resolveUserId(req, { bodyUserId: body.userId }))!;
   const action = body.action || "add";
+  const kind = body.kind;
   try {
     if (action === "add") {
-      await addToCart(userId, String(body.refId), Number(body.quantity || 1));
+      await addToCart(userId, String(body.refId), Number(body.quantity || 1), kind);
       return NextResponse.json(await listCart(userId));
     }
     if (action === "remove") {
-      await removeFromCart(userId, String(body.refId));
+      await removeFromCart(userId, String(body.refId), kind);
       return NextResponse.json(await listCart(userId));
     }
     if (action === "update") {
-      await updateCartQty(userId, String(body.refId), Number(body.quantity ?? 1));
+      await updateCartQty(userId, String(body.refId), Number(body.quantity ?? 1), kind);
       return NextResponse.json(await listCart(userId));
     }
     if (action === "checkout") {

@@ -6,23 +6,37 @@ import { useRouter } from "next/navigation";
 import { PhoneShell } from "@/components/mini/PhoneShell";
 import { Button } from "@/components/ui/button";
 
-type Cart = {
-  items: {
+type CartItem = {
+  id: string;
+  kind: "product" | "test";
+  refId: string;
+  quantity: number;
+  amount: string;
+  product?: {
     id: string;
-    quantity: number;
-    amount: string;
-    product: {
-      id: string;
-      sku: string;
-      name: string;
-      brand: string;
-      price: string;
-      originalPrice?: string;
-      salePrice?: string;
-      discountPercent?: number;
-    };
-  }[];
+    sku: string;
+    name: string;
+    brand: string;
+    price: string;
+    originalPrice?: string;
+    salePrice?: string;
+    discountPercent?: number;
+  };
+  test?: {
+    id: string;
+    code: string;
+    name: string;
+    method: string;
+    price: string;
+    turnaroundDays: number;
+  };
+};
+
+type Cart = {
+  items: CartItem[];
   count: number;
+  productCount?: number;
+  testCount?: number;
   subtotal: string;
   freight: string;
   freightNote?: string;
@@ -82,52 +96,79 @@ export default function CartPage() {
             <div className="rounded-[14px] bg-white p-8 text-center text-[15px] text-[#8e8e93]">
               购物车是空的。
               <Link href="/" className="mt-2 block text-[#007aff]">
-                去客服比价加购
+                去客服加购试剂或检测
               </Link>
             </div>
           )}
-          {cart?.items.map((i) => (
-            <div key={i.id} className="rounded-[14px] bg-white p-4">
-              <p className="text-[17px] font-semibold">{i.product.name}</p>
-              <p className="text-[13px] text-[#8e8e93]">
-                {i.product.brand} · {i.product.sku}
-              </p>
-              <div className="mt-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    className="pressable size-7 rounded-full bg-[#f2f2f7]"
-                    disabled={busy}
-                    onClick={() => post({ action: "update", refId: i.product.id, quantity: i.quantity - 1 })}
-                  >
-                    −
-                  </button>
-                  <span className="w-6 text-center tabular-nums">{i.quantity}</span>
-                  <button
-                    type="button"
-                    className="pressable size-7 rounded-full bg-[#f2f2f7]"
-                    disabled={busy}
-                    onClick={() => post({ action: "update", refId: i.product.id, quantity: i.quantity + 1 })}
-                  >
-                    +
-                  </button>
+          {cart?.items.map((i) => {
+            const isTest = i.kind === "test";
+            const title = isTest ? i.test?.name : i.product?.name;
+            const meta = isTest
+              ? `${i.test?.code || ""} · ${i.test?.method || ""}`
+              : `${i.product?.brand || ""} · ${i.product?.sku || ""}`;
+            return (
+              <div key={i.id} className="rounded-[14px] bg-white p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[17px] font-semibold">{title}</p>
+                  <span className="shrink-0 rounded-md bg-[#f2f2f7] px-1.5 py-0.5 text-[11px] text-[#8e8e93]">
+                    {isTest ? "检测" : "试剂"}
+                  </span>
                 </div>
-                <div className="text-right">
-                  {!!i.product.discountPercent && (
-                    <p className="text-[12px] text-[#8e8e93] line-through">{i.product.originalPrice}</p>
-                  )}
-                  <p className="font-semibold tabular-nums">{i.amount}</p>
+                <p className="text-[13px] text-[#8e8e93]">{meta}</p>
+                {isTest && i.test?.turnaroundDays ? (
+                  <p className="mt-1 text-[12px] text-[#8e8e93]">周期 {i.test.turnaroundDays} 工作日</p>
+                ) : null}
+                <div className="mt-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      className="pressable size-7 rounded-full bg-[#f2f2f7]"
+                      disabled={busy}
+                      onClick={() =>
+                        post({
+                          action: "update",
+                          kind: i.kind,
+                          refId: i.refId,
+                          quantity: i.quantity - 1,
+                        })
+                      }
+                    >
+                      −
+                    </button>
+                    <span className="w-6 text-center tabular-nums">{i.quantity}</span>
+                    <button
+                      type="button"
+                      className="pressable size-7 rounded-full bg-[#f2f2f7]"
+                      disabled={busy}
+                      onClick={() =>
+                        post({
+                          action: "update",
+                          kind: i.kind,
+                          refId: i.refId,
+                          quantity: i.quantity + 1,
+                        })
+                      }
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="text-right">
+                    {!isTest && !!i.product?.discountPercent && (
+                      <p className="text-[12px] text-[#8e8e93] line-through">{i.product.originalPrice}</p>
+                    )}
+                    <p className="font-semibold tabular-nums">{i.amount}</p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  className="mt-2 text-[13px] text-[#ff3b30]"
+                  onClick={() => post({ action: "remove", kind: i.kind, refId: i.refId })}
+                >
+                  移除
+                </button>
               </div>
-              <button
-                type="button"
-                className="mt-2 text-[13px] text-[#ff3b30]"
-                onClick={() => post({ action: "remove", refId: i.product.id })}
-              >
-                移除
-              </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {hasItems && cart && (
