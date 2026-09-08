@@ -141,8 +141,8 @@ export function OpsShell({
         </nav>
 
         <div className="mt-auto flex items-center gap-2.5 border-t border-black/[0.06] px-3 py-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-300 text-[12px] font-semibold text-white">
-            科
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-800 text-[11px] font-semibold tracking-tight text-white">
+            KX
           </div>
           <div className="min-w-0">
             <p className="truncate text-[13px] font-medium">科析履约</p>
