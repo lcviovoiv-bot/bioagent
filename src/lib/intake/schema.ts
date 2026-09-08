@@ -35,11 +35,15 @@ export function resolveIntakeByQuery(q: string): IntakeSchema | null {
     }
   }
 
+  // Avoid hijacking knowledge queries (预约须知 / 仪器详情 / FAQ)
+  if (/预约须知|仪器详情|常见问题|多少钱|价格|喷金|寄样/.test(raw)) return null;
+
   const ranked = schemas
     .flatMap((s) => s.aliases.map((a) => ({ s, a })))
     .sort((x, y) => y.a.length - x.a.length);
   for (const { s, a } of ranked) {
-    if (a.length >= 2 && lower.includes(a.toLowerCase())) return s;
+    if (a.length < 4) continue; // short aliases like SEM only exact-match above
+    if (lower.includes(a.toLowerCase())) return s;
   }
 
   for (const s of schemas) {

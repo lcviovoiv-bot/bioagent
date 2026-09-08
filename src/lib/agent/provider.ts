@@ -22,6 +22,10 @@ export async function runChat(input: {
   if (intakeIntent) {
     return runLocalAgent({ ...input, userId });
   }
+  // Knowledge buttons from intake cards: keep local RAG for stable Chinese excerpts
+  if (/预约须知|仪器详情/.test(q) && /SEM|扫描电镜|电镜/i.test(q)) {
+    return runLocalAgent({ ...input, userId });
+  }
 
   if ((provider === "deepseek" || provider === "openai") && hasDeepseek()) {
     try {
