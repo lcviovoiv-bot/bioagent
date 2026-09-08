@@ -468,15 +468,6 @@ export async function setDefaultInvoiceHeader(userId: string, id: string) {
   return prisma.invoiceHeader.update({ where: { id }, data: { isDefault: true } });
 }
 
-const INVOICE_ELIGIBLE_STATUSES = new Set([
-  "pending_ship",
-  "awaiting_sample",
-  "in_testing",
-  "pending_receive",
-  "report_ready",
-  "completed",
-]);
-
 export function isInvoiceEligibleStatus(status: string) {
   // 已付款后的各履约态均可开票（排除待付款）
   return Boolean(status) && status !== "pending_pay";
