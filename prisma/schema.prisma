@@ -22,10 +22,11 @@ model User {
   addresses     Address[]
   quotes        Quote[]
   orders        Order[]
-  invoices      Invoice[]
-  afterSales    AfterSale[]
-  conversations Conversation[]
-  cartItems     CartItem[]
+  invoices       Invoice[]
+  invoiceHeaders InvoiceHeader[]
+  afterSales     AfterSale[]
+  conversations  Conversation[]
+  cartItems      CartItem[]
   intakeSessions IntakeSession[]
 
   @@index([phone])
@@ -217,19 +218,51 @@ model Shipment {
   deliveredAt DateTime?
 }
 
+/// 用户保存的发票抬头（可设默认、供申请开票时选择）
+model InvoiceHeader {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  title            String
+  taxNo            String
+  bankName         String   @default("")
+  bankAccount      String   @default("")
+  regAddress       String   @default("")
+  regPhone         String   @default("")
+  recipientName    String   @default("")
+  recipientAddress String   @default("")
+  email            String   @default("")
+  isDefault        Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId])
+}
+
 model Invoice {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id])
-  orderId     String?
-  order       Order?   @relation(fields: [orderId], references: [id])
-  type        String
-  title       String
-  taxNo       String
-  email       String
-  amountFen   Int
-  status      String
-  createdAt   DateTime @default(now())
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  /// 首个关联订单（兼容对话开票工具与单订单查询）
+  orderId          String?
+  order            Order?   @relation(fields: [orderId], references: [id])
+  /// JSON 字符串数组，关联的全部订单 id
+  orderIdsJson     String   @default("[]")
+  type             String
+  title            String
+  taxNo            String
+  bankName         String   @default("")
+  bankAccount      String   @default("")
+  regAddress       String   @default("")
+  regPhone         String   @default("")
+  recipientName    String   @default("")
+  recipientAddress String   @default("")
+  email            String
+  amountFen        Int
+  /// pending | issued | rejected
+  status           String
+  headerId         String?
+  createdAt        DateTime @default(now())
 }
 
 model AfterSale {

@@ -620,6 +620,7 @@ export async function executeAgentTool(
         orderId: args.orderId as string | undefined,
         type: args.type === "special" ? "special" : "normal",
         email: String(args.email || "linyan@demo.edu.cn"),
+        status: "issued",
       });
       return { json: inv, cards: [] };
     }

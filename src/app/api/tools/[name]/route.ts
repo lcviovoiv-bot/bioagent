@@ -120,6 +120,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ name: string }
             orderId: body.orderId as string | undefined,
             type: body.type === "special" ? "special" : "normal",
             email: String(body.email || "linyan@demo.edu.cn"),
+            status: "issued",
           }),
         );
       case "apply_after_sale":

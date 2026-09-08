@@ -405,31 +405,210 @@ export async function deleteAddress(userId: string, id: string) {
   return { ok: true };
 }
 
-export async function applyInvoice(
-  userId: string,
-  input: { orderId?: string; type: "normal" | "special"; email: string },
-) {
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-  if (input.type === "special" && !user.taxNo) throw new Error("专票需要纳税人识别号");
-  let amountFen = 0;
-  if (input.orderId) {
-    const order = await getOrder(userId, input.orderId);
-    if (!order) throw new Error("订单不存在");
-    if (order.status === "pending_pay") throw new Error("请先完成付款再开票");
-    amountFen = order.totalFen;
+export type InvoiceHeaderInput = {
+  id?: string;
+  title: string;
+  taxNo: string;
+  bankName?: string;
+  bankAccount?: string;
+  regAddress?: string;
+  regPhone?: string;
+  recipientName?: string;
+  recipientAddress?: string;
+  email?: string;
+  isDefault?: boolean;
+};
+
+export async function listInvoiceHeaders(userId: string) {
+  return prisma.invoiceHeader.findMany({
+    where: { userId },
+    orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+  });
+}
+
+export async function upsertInvoiceHeader(userId: string, input: InvoiceHeaderInput) {
+  const title = input.title.trim();
+  const taxNo = input.taxNo.trim();
+  if (!title) throw new Error("请填写发票抬头");
+  if (!taxNo) throw new Error("请填写企业税号");
+  const data = {
+    title,
+    taxNo,
+    bankName: (input.bankName || "").trim(),
+    bankAccount: (input.bankAccount || "").trim(),
+    regAddress: (input.regAddress || "").trim(),
+    regPhone: (input.regPhone || "").trim(),
+    recipientName: (input.recipientName || "").trim(),
+    recipientAddress: (input.recipientAddress || "").trim(),
+    email: (input.email || "").trim(),
+    isDefault: Boolean(input.isDefault),
+  };
+  if (data.isDefault) {
+    await prisma.invoiceHeader.updateMany({ where: { userId }, data: { isDefault: false } });
   }
+  if (input.id) {
+    const existing = await prisma.invoiceHeader.findFirst({ where: { id: input.id, userId } });
+    if (!existing) throw new Error("抬头不存在");
+    return prisma.invoiceHeader.update({ where: { id: input.id }, data });
+  }
+  return prisma.invoiceHeader.create({ data: { ...data, userId } });
+}
+
+export async function deleteInvoiceHeader(userId: string, id: string) {
+  const existing = await prisma.invoiceHeader.findFirst({ where: { id, userId } });
+  if (!existing) throw new Error("抬头不存在");
+  await prisma.invoiceHeader.delete({ where: { id } });
+  return { ok: true };
+}
+
+export async function setDefaultInvoiceHeader(userId: string, id: string) {
+  const existing = await prisma.invoiceHeader.findFirst({ where: { id, userId } });
+  if (!existing) throw new Error("抬头不存在");
+  await prisma.invoiceHeader.updateMany({ where: { userId }, data: { isDefault: false } });
+  return prisma.invoiceHeader.update({ where: { id }, data: { isDefault: true } });
+}
+
+const INVOICE_ELIGIBLE_STATUSES = new Set([
+  "pending_ship",
+  "awaiting_sample",
+  "in_testing",
+  "pending_receive",
+  "report_ready",
+  "completed",
+]);
+
+export function isInvoiceEligibleStatus(status: string) {
+  // 已付款后的各履约态均可开票（排除待付款）
+  return Boolean(status) && status !== "pending_pay";
+}
+
+export type ApplyInvoiceInput = {
+  orderId?: string;
+  orderIds?: string[];
+  type: "normal" | "special";
+  email?: string;
+  title?: string;
+  taxNo?: string;
+  bankName?: string;
+  bankAccount?: string;
+  regAddress?: string;
+  regPhone?: string;
+  recipientName?: string;
+  recipientAddress?: string;
+  headerId?: string;
+  /** 对话工具等演示路径可立即开具；H5 表单默认 pending */
+  status?: "pending" | "issued";
+  saveHeader?: boolean;
+  setDefaultHeader?: boolean;
+};
+
+export async function applyInvoice(userId: string, input: ApplyInvoiceInput) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+
+  const orderIds = Array.from(
+    new Set(
+      [...(input.orderIds || []), ...(input.orderId ? [input.orderId] : [])]
+        .map((id) => id.trim())
+        .filter(Boolean),
+    ),
+  );
+
+  let amountFen = 0;
+  for (const oid of orderIds) {
+    const order = await getOrder(userId, oid);
+    if (!order) throw new Error(`订单不存在：${oid}`);
+    if (order.status === "pending_pay") throw new Error("请先完成付款再开票");
+    if (!isInvoiceEligibleStatus(order.status)) throw new Error(`订单 ${oid} 当前状态不可开票`);
+    amountFen += order.totalFen;
+  }
+
+  let headerSnapshot = {
+    title: (input.title || "").trim() || user.orgName,
+    taxNo: (input.taxNo || "").trim() || user.taxNo,
+    bankName: (input.bankName || "").trim(),
+    bankAccount: (input.bankAccount || "").trim(),
+    regAddress: (input.regAddress || "").trim(),
+    regPhone: (input.regPhone || "").trim(),
+    recipientName: (input.recipientName || "").trim(),
+    recipientAddress: (input.recipientAddress || "").trim(),
+    email: (input.email || "").trim() || "linyan@demo.edu.cn",
+  };
+
+  if (input.headerId) {
+    const header = await prisma.invoiceHeader.findFirst({
+      where: { id: input.headerId, userId },
+    });
+    if (!header) throw new Error("所选抬头不存在");
+    headerSnapshot = {
+      title: header.title,
+      taxNo: header.taxNo,
+      bankName: header.bankName,
+      bankAccount: header.bankAccount,
+      regAddress: header.regAddress,
+      regPhone: header.regPhone,
+      recipientName: header.recipientName,
+      recipientAddress: header.recipientAddress,
+      email: (input.email || header.email || headerSnapshot.email).trim(),
+    };
+  }
+
+  if (!headerSnapshot.title) throw new Error("请填写发票抬头");
+  if (!headerSnapshot.taxNo) throw new Error("请填写企业税号");
+  if (input.type === "special" && !headerSnapshot.taxNo) {
+    throw new Error("专票需要纳税人识别号");
+  }
+
+  let headerId = input.headerId || null;
+  if (input.saveHeader) {
+    const saved = await upsertInvoiceHeader(userId, {
+      id: input.headerId,
+      ...headerSnapshot,
+      isDefault: Boolean(input.setDefaultHeader),
+    });
+    headerId = saved.id;
+  } else if (input.setDefaultHeader && headerId) {
+    await setDefaultInvoiceHeader(userId, headerId);
+  }
+
+  const status = input.status || (orderIds.length ? "pending" : "issued");
+
   return prisma.invoice.create({
     data: {
       userId,
-      orderId: input.orderId,
+      orderId: orderIds[0] || null,
+      orderIdsJson: JSON.stringify(orderIds),
       type: input.type,
-      title: user.orgName,
-      taxNo: user.taxNo,
-      email: input.email,
+      title: headerSnapshot.title,
+      taxNo: headerSnapshot.taxNo,
+      bankName: headerSnapshot.bankName,
+      bankAccount: headerSnapshot.bankAccount,
+      regAddress: headerSnapshot.regAddress,
+      regPhone: headerSnapshot.regPhone,
+      recipientName: headerSnapshot.recipientName,
+      recipientAddress: headerSnapshot.recipientAddress,
+      email: headerSnapshot.email,
       amountFen,
-      status: "issued",
+      status,
+      headerId,
     },
   });
+}
+
+export function serializeInvoice(inv: Awaited<ReturnType<typeof applyInvoice>>) {
+  let orderIds: string[] = [];
+  try {
+    orderIds = JSON.parse(inv.orderIdsJson || "[]") as string[];
+  } catch {
+    orderIds = inv.orderId ? [inv.orderId] : [];
+  }
+  if (!orderIds.length && inv.orderId) orderIds = [inv.orderId];
+  return {
+    ...inv,
+    orderIds,
+    statusLabel:
+      inv.status === "issued" ? "已开具" : inv.status === "rejected" ? "已驳回" : "处理中",
+    typeLabel: inv.type === "special" ? "增值税专用发票" : "电子普通发票",
+  };
 }
 
 export async function applyAfterSale(
@@ -552,7 +731,8 @@ export async function opsAdvance(orderId: string, action: "ship" | "receive_samp
 }
 
 export async function listInvoices(userId: string) {
-  return prisma.invoice.findMany({ where: { userId }, orderBy: { createdAt: "desc" } });
+  const rows = await prisma.invoice.findMany({ where: { userId }, orderBy: { createdAt: "desc" } });
+  return rows.map(serializeInvoice);
 }
 
 export async function listAfterSales(userId: string) {

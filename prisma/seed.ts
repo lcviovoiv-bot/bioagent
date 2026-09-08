@@ -384,6 +384,7 @@ async function main() {
   await prisma.conversation.deleteMany();
   await prisma.afterSale.deleteMany();
   await prisma.invoice.deleteMany();
+  await prisma.invoiceHeader.deleteMany();
   await prisma.shipment.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.orderItem.deleteMany();
@@ -407,6 +408,22 @@ async function main() {
       passwordHash: hashPassword(DEMO_LOGIN_PASSWORD),
       taxNo: "12300000MA1A2B3C4D",
       avatar: "",
+    },
+  });
+
+  await prisma.invoiceHeader.create({
+    data: {
+      userId: DEMO_USER_ID,
+      title: "华东师范大学生命科学学院",
+      taxNo: "12300000MA1A2B3C4D",
+      bankName: "中国银行上海闵行支行",
+      bankAccount: "4563512345678901234",
+      regAddress: "上海市闵行区东川路 500 号",
+      regPhone: "021-54340000",
+      recipientName: "林研",
+      recipientAddress: "上海市闵行区东川路 500 号实验楼 3 楼 312",
+      email: "linyan@demo.edu.cn",
+      isDefault: true,
     },
   });
 

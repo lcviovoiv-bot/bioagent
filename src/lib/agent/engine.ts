@@ -246,7 +246,7 @@ async function interpret(
     const email = emailMatch?.[0] ?? "linyan@demo.edu.cn";
     const orderId = q.match(ORD)?.[0] ?? ctx.lastOrderId;
     try {
-      const inv = await applyInvoice(userId, { orderId, type, email });
+      const inv = await applyInvoice(userId, { orderId, type, email, status: "issued" });
       return {
         reply: `已申请${type === "special" ? "增值税专用发票" : "电子普通发票"}，抬头为课题组所属单位，发送至 ${email}。发票号 ${inv.id.slice(0, 8)}，演示环境已开具。`,
         cards: [],

@@ -160,7 +160,7 @@ export default function OrderDetailPage() {
               {order.kind === "test" ? "确认报告" : "确认收货"}
             </Button>
           )}
-          <Button variant="outline" onClick={() => router.push("/me/invoices")}>
+          <Button variant="outline" onClick={() => router.push(`/me/invoices?orderId=${order.id}`)}>
             申请开票
           </Button>
           <Button variant="outline" onClick={() => router.push("/me/after-sales")}>
