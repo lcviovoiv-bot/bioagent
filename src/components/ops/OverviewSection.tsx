@@ -46,8 +46,8 @@ export function OverviewSection({
             }
           />
           <SettingsRow
-            title="知识库文档"
-            description="可供客服检索的已入库文档。"
+            title="数据库"
+            description="试剂耗材按品牌分表；分析测试按项目；政策文档入库。"
             control={
               <button
                 type="button"

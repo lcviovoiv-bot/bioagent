@@ -71,7 +71,7 @@ export function CatalogSection({
 
         <SettingsGroup title="导入">
           <SettingsRow
-            title="从知识库导入阿拉丁表"
+            title="从数据库文档导入阿拉丁表"
             description="读取已入库的阿拉丁 Markdown 并写入目录索引。"
             control={
               <Button

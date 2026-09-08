@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,9 +8,230 @@ import { SectionHeader, SettingsGroup, SettingsRow } from "@/components/ops/Sett
 import type { Doc } from "@/components/ops/types";
 import { cn } from "@/lib/utils";
 
+export const DATABASE_CATEGORY_TABS = ["试剂耗材", "分析测试", "通用"] as const;
+export type DatabaseCategoryTab = (typeof DATABASE_CATEGORY_TABS)[number];
+
+/** @deprecated use DATABASE_CATEGORY_TABS — kept for paste/upload category choice */
 export const KNOWLEDGE_CATEGORY_FILTERS = ["全部", "试剂耗材", "分析测试", "通用"] as const;
 export type KnowledgeCategoryFilter = (typeof KNOWLEDGE_CATEGORY_FILTERS)[number];
 export type KnowledgeCategoryChoice = Exclude<KnowledgeCategoryFilter, "全部">;
+
+type BrandChip = { brand: string; count: number };
+
+type CatalogRow = {
+  id: string;
+  sku: string;
+  name: string;
+  brand: string;
+  cas: string;
+  purity?: string;
+  spec: string;
+  packSize: string;
+  discountPercent: number;
+  originalPrice: string;
+  salePrice: string;
+  stock: number;
+};
+
+type TestProject = {
+  id: string;
+  code: string;
+  name: string;
+  shortLabel: string;
+  method: string;
+  sampleReq: string;
+  turnaroundDays: number;
+  reportType: string;
+  price: string;
+  description: string;
+  intakeSchemaId: string | null;
+  intakeTitle: string | null;
+  aliases: string[];
+  sectionCount: number;
+  fieldCount: number;
+};
+
+function docMatchesProject(doc: Doc, project: TestProject): boolean {
+  const hay = `${doc.title}\n${doc.file}\n${doc.preview || ""}`.toLowerCase();
+  const keys = [
+    project.shortLabel,
+    project.code,
+    project.name,
+    ...project.aliases,
+    ...(project.intakeSchemaId ? [project.intakeSchemaId] : []),
+  ]
+    .filter(Boolean)
+    .map((k) => String(k).toLowerCase());
+
+  if (/sem|扫描电镜/.test(project.shortLabel + project.name + project.code)) {
+    keys.push("sem", "扫描电镜", "扫描电子显微镜", "预约须知", "仪器详情");
+  }
+  if (/重金属|水质/.test(project.name)) {
+    keys.push("重金属", "水质", "icp");
+  }
+  return keys.some((k) => k.length >= 2 && hay.includes(k));
+}
+
+function ChipRow({
+  items,
+  active,
+  onSelect,
+}: {
+  items: { key: string; label: string; hint?: string }[];
+  active: string | null;
+  onSelect: (key: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {items.map((item) => (
+        <button
+          key={item.key}
+          type="button"
+          className={cn(
+            "pressable h-8 max-w-full rounded-[7px] px-3 text-[13px] font-medium transition-colors",
+            active === item.key
+              ? "bg-[#007aff] text-white"
+              : "bg-[#e5e5ea] text-[#1c1c1e] hover:bg-[#d8d8de]",
+          )}
+          onClick={() => onSelect(item.key)}
+          title={item.hint}
+        >
+          <span className="truncate">{item.label}</span>
+          {item.hint ? (
+            <span className={cn("ml-1.5 text-[11px]", active === item.key ? "text-white/80" : "text-neutral-500")}>
+              {item.hint}
+            </span>
+          ) : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ProductBrandTable({
+  brand,
+  rows,
+  total,
+  page,
+  pageCount,
+  limit,
+  loading,
+  error,
+  q,
+  setQ,
+  onSearch,
+  onPage,
+}: {
+  brand: string;
+  rows: CatalogRow[];
+  total: number;
+  page: number;
+  pageCount: number;
+  limit: number;
+  loading: boolean;
+  error: string | null;
+  q: string;
+  setQ: (v: string) => void;
+  onSearch: () => void;
+  onPage: (p: number) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h3 className="text-[15px] font-semibold text-[#1c1c1e]">{brand} · 产品表</h3>
+          <p className="mt-0.5 text-[12.5px] text-neutral-500">
+            共 {total} 条 · 每页 {limit} · 第 {page}/{pageCount} 页
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            className="h-8 w-full max-w-xs rounded-[7px] bg-white sm:w-56"
+            placeholder="货号 / 名称 / CAS"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") onSearch();
+            }}
+          />
+          <Button size="sm" variant="secondary" className="h-8 rounded-[7px] px-3" onClick={onSearch}>
+            检索
+          </Button>
+        </div>
+      </div>
+
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      {loading && <p className="text-[13px] text-neutral-500">加载产品中…</p>}
+
+      <div className="overflow-x-auto rounded-[8px] border border-black/[0.06] bg-white">
+        <table className="min-w-[720px] w-full border-collapse text-left text-[12.5px]">
+          <thead className="bg-[#f5f5f5] text-[12px] text-neutral-500">
+            <tr>
+              {["货号", "名称", "CAS", "规格", "包装", "目录价", "折扣", "售价", "库存"].map((h) => (
+                <th key={h} className="whitespace-nowrap px-3 py-2.5 font-medium">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {!loading && rows.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="px-3 py-8 text-center text-neutral-500">
+                  无匹配产品
+                </td>
+              </tr>
+            ) : (
+              rows.map((p) => (
+                <tr key={p.id} className="border-t border-black/[0.05] hover:bg-black/[0.02]">
+                  <td className="whitespace-nowrap px-3 py-2 font-mono text-[12px]">{p.sku}</td>
+                  <td className="max-w-[200px] truncate px-3 py-2 font-medium" title={p.name}>
+                    {p.name}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2 font-mono text-[12px] text-neutral-600">
+                    {p.cas || "—"}
+                  </td>
+                  <td className="max-w-[120px] truncate px-3 py-2 text-neutral-600" title={p.purity || p.spec}>
+                    {p.purity || p.spec || "—"}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2">{p.packSize || "—"}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-neutral-600">{p.originalPrice}</td>
+                  <td className="whitespace-nowrap px-3 py-2">
+                    {p.discountPercent > 0 ? `${p.discountPercent}%` : "—"}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2 font-medium">{p.salePrice}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{p.stock}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          className="h-8 rounded-[7px]"
+          disabled={page <= 1 || loading}
+          onClick={() => onPage(page - 1)}
+        >
+          上一页
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="h-8 rounded-[7px]"
+          disabled={page >= pageCount || loading}
+          onClick={() => onPage(page + 1)}
+        >
+          下一页
+        </Button>
+        <span className="text-[12px] text-neutral-500">仅加载当前页，避免大品牌卡顿</span>
+      </div>
+    </div>
+  );
+}
 
 export function KnowledgeSection({
   docs,
@@ -38,6 +260,7 @@ export function KnowledgeSection({
   docs: Doc[];
   docsLoading: boolean;
   docsError: string | null;
+  /** Top-level category: 试剂耗材 | 分析测试 | 通用 (「全部」 maps to 试剂耗材). */
   categoryFilter: KnowledgeCategoryFilter;
   setCategoryFilter: (v: KnowledgeCategoryFilter) => void;
   pasteCategory: KnowledgeCategoryChoice;
@@ -58,16 +281,323 @@ export function KnowledgeSection({
   onPaste: () => void;
   onUpload: () => void;
 }) {
+  const topTab: DatabaseCategoryTab =
+    categoryFilter === "全部" || categoryFilter === "试剂耗材"
+      ? "试剂耗材"
+      : categoryFilter === "分析测试"
+        ? "分析测试"
+        : "通用";
+
   const categoryChoices: KnowledgeCategoryChoice[] = ["试剂耗材", "分析测试", "通用"];
+
+  const [brands, setBrands] = useState<BrandChip[]>([]);
+  const [brandsLoading, setBrandsLoading] = useState(false);
+  const [activeBrand, setActiveBrand] = useState<string | null>(null);
+  const [brandQ, setBrandQ] = useState("");
+  const [brandPage, setBrandPage] = useState(1);
+  const [tableRows, setTableRows] = useState<CatalogRow[]>([]);
+  const [tableTotal, setTableTotal] = useState(0);
+  const [tableLimit, setTableLimit] = useState(80);
+  const [tablePageCount, setTablePageCount] = useState(1);
+  const [tableLoading, setTableLoading] = useState(false);
+  const [tableError, setTableError] = useState<string | null>(null);
+
+  const [projects, setProjects] = useState<TestProject[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (topTab !== "试剂耗材") return;
+    setBrandsLoading(true);
+    fetch("/api/ops/catalog?brands=1")
+      .then(async (r) => {
+        if (!r.ok) throw new Error("brands");
+        return r.json();
+      })
+      .then((data: { brands?: BrandChip[] }) => {
+        const list = data.brands ?? [];
+        setBrands(list);
+        setActiveBrand((prev) => {
+          if (prev && list.some((b) => b.brand === prev)) return prev;
+          return list[0]?.brand ?? null;
+        });
+      })
+      .catch(() => setBrands([]))
+      .finally(() => setBrandsLoading(false));
+  }, [topTab]);
+
+  function loadBrandTable(brand: string, page: number, q: string) {
+    setTableLoading(true);
+    setTableError(null);
+    const qs = new URLSearchParams({
+      brand,
+      page: String(page),
+      limit: "80",
+      table: "1",
+    });
+    if (q.trim()) qs.set("q", q.trim());
+    fetch(`/api/ops/catalog?${qs}`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error("table");
+        return r.json();
+      })
+      .then(
+        (data: {
+          products?: CatalogRow[];
+          total?: number;
+          page?: number;
+          pageCount?: number;
+          limit?: number;
+        }) => {
+          setTableRows(data.products ?? []);
+          setTableTotal(data.total ?? 0);
+          setBrandPage(data.page ?? page);
+          setTablePageCount(data.pageCount ?? 1);
+          setTableLimit(data.limit ?? 80);
+        },
+      )
+      .catch(() => {
+        setTableError("产品表加载失败");
+        setTableRows([]);
+      })
+      .finally(() => setTableLoading(false));
+  }
+
+  useEffect(() => {
+    if (topTab !== "试剂耗材" || !activeBrand) return;
+    loadBrandTable(activeBrand, 1, "");
+    setBrandQ("");
+    setBrandPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when brand/tab changes
+  }, [topTab, activeBrand]);
+
+  useEffect(() => {
+    if (topTab !== "分析测试") return;
+    setProjectsLoading(true);
+    fetch("/api/ops/test-services")
+      .then(async (r) => {
+        if (!r.ok) throw new Error("projects");
+        return r.json();
+      })
+      .then((data: { projects?: TestProject[] }) => {
+        const list = data.projects ?? [];
+        setProjects(list);
+        setProjectsError(null);
+        setActiveProjectId((prev) => {
+          if (prev && list.some((p) => p.id === prev)) return prev;
+          const sem = list.find((p) => /sem|扫描电镜/i.test(`${p.shortLabel}${p.name}${p.code}`));
+          return sem?.id ?? list[0]?.id ?? null;
+        });
+      })
+      .catch(() => setProjectsError("测试项目加载失败，请刷新重试"))
+      .finally(() => setProjectsLoading(false));
+  }, [topTab]);
+
+  const activeProject = useMemo(
+    () => projects.find((p) => p.id === activeProjectId) ?? null,
+    [projects, activeProjectId],
+  );
+
+  const projectDocs = useMemo(() => {
+    if (!activeProject) return [];
+    const analysisDocs = docs.filter((d) => (d.category || "通用") === "分析测试");
+    const matched = analysisDocs.filter((d) => docMatchesProject(d, activeProject));
+    return matched.length ? matched : analysisDocs.slice(0, 0);
+  }, [docs, activeProject]);
+
+  const generalDocs = useMemo(
+    () => docs.filter((d) => (d.category || "通用") === "通用"),
+    [docs],
+  );
+
+  function selectTop(tab: DatabaseCategoryTab) {
+    setCategoryFilter(tab);
+  }
 
   return (
     <div>
       <SectionHeader
-        title="知识库"
-        description="按试剂耗材、分析测试、通用分类管理。政策/取样/开票可粘贴或上传（.md / .txt / .pdf / .docx / xlsx）。客服检索仍跨分类；本页筛选仅用于履约台浏览。"
+        title="数据库"
+        description="试剂耗材按品牌分表浏览；分析测试按测试项目分类；通用/政策仍可粘贴或上传文档。客服 RAG 与品牌折扣逻辑不变。"
       />
 
       <div className="space-y-6">
+        <div className="space-y-2">
+          <h3 className="px-1 text-[13px] font-medium text-neutral-500">一级分类</h3>
+          <ChipRow
+            items={DATABASE_CATEGORY_TABS.map((c) => ({
+              key: c,
+              label: c === "通用" ? "通用 / 政策" : c,
+            }))}
+            active={topTab}
+            onSelect={(k) => selectTop(k as DatabaseCategoryTab)}
+          />
+        </div>
+
+        {topTab === "试剂耗材" && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <h3 className="px-1 text-[13px] font-medium text-neutral-500">二级 · 品牌</h3>
+              {brandsLoading && <p className="px-1 text-[13px] text-neutral-500">加载品牌…</p>}
+              {!brandsLoading && brands.length === 0 && (
+                <p className="px-1 text-[13px] text-neutral-500">暂无商品目录，请先在「商品目录」导入。</p>
+              )}
+              <ChipRow
+                items={brands.map((b) => ({
+                  key: b.brand,
+                  label: b.brand,
+                  hint: String(b.count),
+                }))}
+                active={activeBrand}
+                onSelect={(k) => setActiveBrand(k)}
+              />
+            </div>
+
+            {activeBrand && (
+              <ProductBrandTable
+                brand={activeBrand}
+                rows={tableRows}
+                total={tableTotal}
+                page={brandPage}
+                pageCount={tablePageCount}
+                limit={tableLimit}
+                loading={tableLoading}
+                error={tableError}
+                q={brandQ}
+                setQ={setBrandQ}
+                onSearch={() => loadBrandTable(activeBrand, 1, brandQ)}
+                onPage={(p) => loadBrandTable(activeBrand, p, brandQ)}
+              />
+            )}
+
+            <SettingsGroup title="试剂相关知识文档（备忘）">
+              {docsLoading && <SettingsRow title="正在加载…" />}
+              {!docsLoading &&
+                docs
+                  .filter((d) => d.category === "试剂耗材")
+                  .slice(0, 12)
+                  .map((d) => (
+                    <SettingsRow
+                      key={d.id}
+                      title={d.title}
+                      description={`${d.file} · ${d.preview}`}
+                    />
+                  ))}
+              {!docsLoading && docs.filter((d) => d.category === "试剂耗材").length === 0 && (
+                <SettingsRow title="暂无试剂类知识文档" description="产品以表格为准；备忘可在下方上传。" />
+              )}
+            </SettingsGroup>
+          </div>
+        )}
+
+        {topTab === "分析测试" && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <h3 className="px-1 text-[13px] font-medium text-neutral-500">二级 · 测试项目</h3>
+              {projectsLoading && <p className="px-1 text-[13px] text-neutral-500">加载测试项目…</p>}
+              {projectsError && <p className="px-1 text-sm text-red-600">{projectsError}</p>}
+              <ChipRow
+                items={projects.map((p) => ({
+                  key: p.id,
+                  label: p.shortLabel,
+                  hint: p.code,
+                }))}
+                active={activeProjectId}
+                onSelect={(k) => setActiveProjectId(k)}
+              />
+            </div>
+
+            {activeProject && (
+              <div className="space-y-3">
+                <div>
+                  <h3 className="text-[15px] font-semibold text-[#1c1c1e]">
+                    {activeProject.shortLabel} · {activeProject.name}
+                  </h3>
+                  <p className="mt-0.5 text-[12.5px] text-neutral-500">
+                    {activeProject.code}
+                    {activeProject.intakeSchemaId ? ` · 委托表单 ${activeProject.intakeSchemaId}` : " · 暂无 intake 表单"}
+                  </p>
+                </div>
+
+                <div className="overflow-x-auto rounded-[8px] border border-black/[0.06] bg-white">
+                  <table className="min-w-[520px] w-full border-collapse text-left text-[12.5px]">
+                    <thead className="bg-[#f5f5f5] text-[12px] text-neutral-500">
+                      <tr>
+                        {["字段", "内容"].map((h) => (
+                          <th key={h} className="px-3 py-2.5 font-medium">
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[
+                        ["方法", activeProject.method],
+                        ["样品要求", activeProject.sampleReq],
+                        ["周期", `${activeProject.turnaroundDays} 个工作日`],
+                        ["报告", activeProject.reportType],
+                        ["目录价", activeProject.price],
+                        [
+                          "委托表单",
+                          activeProject.intakeSchemaId
+                            ? `${activeProject.intakeTitle || activeProject.intakeSchemaId} · ${activeProject.sectionCount} 组 / ${activeProject.fieldCount} 字段`
+                            : "未配置（可在「检测委托配置」查看）",
+                        ],
+                        ["说明", activeProject.description],
+                      ].map(([k, v]) => (
+                        <tr key={k} className="border-t border-black/[0.05]">
+                          <td className="w-28 whitespace-nowrap px-3 py-2 font-medium text-neutral-600">{k}</td>
+                          <td className="px-3 py-2 leading-snug">{v}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <SettingsGroup title="相关知识文档">
+                  {docsLoading && <SettingsRow title="正在加载…" />}
+                  {!docsLoading && projectDocs.length === 0 && (
+                    <SettingsRow
+                      title="暂无匹配文档"
+                      description="可将 SEM 预约须知等上传并标记为「分析测试」。"
+                    />
+                  )}
+                  {!docsLoading &&
+                    projectDocs.map((d) => (
+                      <SettingsRow
+                        key={d.id}
+                        title={d.title}
+                        description={`${d.file} · ${d.preview}`}
+                      />
+                    ))}
+                </SettingsGroup>
+              </div>
+            )}
+          </div>
+        )}
+
+        {topTab === "通用" && (
+          <div className="space-y-4">
+            <SettingsGroup title="政策 / FAQ 文档">
+              {docsLoading && <SettingsRow title="正在加载数据库文档…" />}
+              {docsError && <SettingsRow title={docsError} description="请刷新重试。" />}
+              {!docsLoading && !docsError && generalDocs.length === 0 && (
+                <SettingsRow title="暂无通用文档" description="粘贴或上传后会出现在这里。" />
+              )}
+              {!docsLoading &&
+                !docsError &&
+                generalDocs.map((d) => (
+                  <SettingsRow
+                    key={d.id}
+                    title={d.title}
+                    description={`${d.file} · ${d.preview}`}
+                  />
+                ))}
+            </SettingsGroup>
+          </div>
+        )}
+
         <SettingsGroup title="粘贴写入">
           <SettingsRow
             title="标题与正文"
@@ -79,7 +609,7 @@ export function KnowledgeSection({
                 onClick={onPaste}
                 disabled={!title.trim() || !body.trim() || pasting}
               >
-                {pasting ? "写入中…" : "写入知识库"}
+                {pasting ? "写入中…" : "写入数据库"}
               </Button>
             }
           >
@@ -93,7 +623,7 @@ export function KnowledgeSection({
                 >
                   {categoryChoices.map((c) => (
                     <option key={c} value={c}>
-                      {c}
+                      {c === "通用" ? "通用 / 政策" : c}
                     </option>
                   ))}
                 </select>
@@ -105,7 +635,7 @@ export function KnowledgeSection({
                 onChange={(e) => setTitle(e.target.value)}
               />
               <Textarea
-                rows={8}
+                rows={6}
                 className="rounded-[7px] bg-white"
                 placeholder="正文。可含取样要求、报价口径、品牌手册摘要等。"
                 value={body}
@@ -126,7 +656,7 @@ export function KnowledgeSection({
                 onClick={onUpload}
                 disabled={uploading || !selectedFiles.length}
               >
-                {uploading ? "上传中…" : "上传到知识库"}
+                {uploading ? "上传中…" : "上传到数据库"}
               </Button>
             }
           >
@@ -140,7 +670,7 @@ export function KnowledgeSection({
                 >
                   {categoryChoices.map((c) => (
                     <option key={c} value={c}>
-                      {c}
+                      {c === "通用" ? "通用 / 政策" : c}
                     </option>
                   ))}
                 </select>
@@ -169,46 +699,10 @@ export function KnowledgeSection({
             </div>
           </SettingsRow>
         </SettingsGroup>
-
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <h3 className="text-[13px] font-medium text-neutral-500">已入库文档</h3>
-            <div className="flex flex-wrap gap-2">
-              {KNOWLEDGE_CATEGORY_FILTERS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={cn(
-                    "pressable h-8 rounded-[7px] px-3 text-[13px] font-medium transition-colors",
-                    categoryFilter === c
-                      ? "bg-[#007aff] text-white"
-                      : "bg-[#e5e5ea] text-[#1c1c1e] hover:bg-[#d8d8de]",
-                  )}
-                  onClick={() => setCategoryFilter(c)}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          </div>
-          <SettingsGroup>
-            {docsLoading && <SettingsRow title="正在加载知识库…" />}
-            {docsError && <SettingsRow title={docsError} description="请刷新重试。" />}
-            {!docsLoading && !docsError && docs.length === 0 && (
-              <SettingsRow title="暂无文档" description="粘贴或上传后会出现在这里。" />
-            )}
-            {!docsLoading &&
-              !docsError &&
-              docs.map((d) => (
-                <SettingsRow
-                  key={d.id}
-                  title={d.title}
-                  description={`${d.category || "通用"} · ${d.file} · ${d.preview}`}
-                />
-              ))}
-          </SettingsGroup>
-        </div>
       </div>
     </div>
   );
 }
+
+/** Alias for clearer imports. */
+export const DatabaseSection = KnowledgeSection;

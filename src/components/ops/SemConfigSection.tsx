@@ -90,7 +90,7 @@ export function SemConfigSection() {
         <SettingsGroup title="后续可编辑">
           <SettingsRow
             title="取样须知 / 报价口径"
-            description="知识库已有 SEM 预约须知与报价说明；表单字段编辑器尚未接入。"
+            description="数据库已有 SEM 预约须知与报价说明；表单字段编辑器尚未接入。"
             control={
               <span className="rounded-[7px] bg-white px-2.5 py-1 text-xs text-neutral-500">
                 待接入

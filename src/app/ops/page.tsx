@@ -35,9 +35,9 @@ export default function OpsPage() {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [docsLoading, setDocsLoading] = useState(true);
   const [docsError, setDocsError] = useState<string | null>(null);
-  const [knowledgeFilter, setKnowledgeFilter] = useState<KnowledgeCategoryFilter>("全部");
-  const [pasteCategory, setPasteCategory] = useState<KnowledgeCategoryChoice>("通用");
-  const [uploadCategory, setUploadCategory] = useState<KnowledgeCategoryChoice>("通用");
+  const [knowledgeFilter, setKnowledgeFilter] = useState<KnowledgeCategoryFilter>("试剂耗材");
+  const [pasteCategory, setPasteCategory] = useState<KnowledgeCategoryChoice>("试剂耗材");
+  const [uploadCategory, setUploadCategory] = useState<KnowledgeCategoryChoice>("试剂耗材");
   const [discountProducts, setDiscountProducts] = useState<DiscountProduct[]>([]);
   const [discountBrands, setDiscountBrands] = useState<string[]>([]);
   const [brandMeta, setBrandMeta] = useState<Record<string, BrandDiscountMeta>>({});
@@ -108,7 +108,7 @@ export default function OpsPage() {
         setDocs(data);
         setDocsError(null);
       })
-      .catch(() => setDocsError("知识库列表加载失败，请刷新重试"))
+      .catch(() => setDocsError("数据库列表加载失败，请刷新重试"))
       .finally(() => setDocsLoading(false));
   }
 
@@ -197,7 +197,7 @@ export default function OpsPage() {
         toast.error(data.error || "保存失败");
         return;
       }
-      toast.success("已写入知识库，客服下一句就会检索到");
+      toast.success("已写入数据库，客服下一句就会检索到");
       setTitle("");
       setBody("");
       load();
@@ -419,11 +419,7 @@ export default function OpsPage() {
       {section === "orders" && <OrdersSection orders={orders} onAct={act} />}
       {section === "knowledge" && (
         <KnowledgeSection
-          docs={
-            knowledgeFilter === "全部"
-              ? docs
-              : docs.filter((d) => (d.category || "通用") === knowledgeFilter)
-          }
+          docs={docs}
           docsLoading={docsLoading}
           docsError={docsError}
           categoryFilter={knowledgeFilter}

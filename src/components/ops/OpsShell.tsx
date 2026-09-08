@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   ArrowLeft,
-  BookOpen,
   ClipboardList,
+  Database,
   Download,
   FlaskConical,
   LayoutDashboard,
@@ -31,9 +31,9 @@ const NAV: {
   },
   {
     id: "knowledge",
-    label: "知识库",
-    keywords: "知识库 文档 上传 粘贴 knowledge 试剂 分析测试 分类",
-    icon: BookOpen,
+    label: "数据库",
+    keywords: "数据库 知识库 文档 上传 粘贴 knowledge 试剂 分析测试 分类 品牌 产品表",
+    icon: Database,
   },
   {
     id: "catalog",
@@ -250,7 +250,7 @@ export function OpsShell({
         </div>
 
         <main className="min-h-0 flex-1 overflow-y-auto bg-white">
-          <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-8 sm:py-10">{children}</div>
+          <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">{children}</div>
         </main>
       </div>
     </div>
