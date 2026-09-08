@@ -295,6 +295,11 @@ export async function confirmQuoteToOrder(userId: string, quoteId: string, addre
     include: { items: true, address: true },
   });
   await prisma.quote.update({ where: { id: quote.id }, data: { status: "confirmed" } });
+  // Keep IntakeSession / 测试清单 in sync so ops can filter「已下单」
+  await prisma.intakeSession.updateMany({
+    where: { quoteId: quote.id },
+    data: { status: "ordered" },
+  });
   return order;
 }
 
