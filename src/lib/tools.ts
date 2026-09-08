@@ -3,6 +3,7 @@ import { clampDiscountPercent, salePriceFen } from "@/lib/discount";
 import { AFTER_SALE_POLICY, DEMO_USER_ID, displayStatus, yuanLabel } from "@/lib/format";
 import { freightDetail, freightFor, freightNoteFromFen, quoteTotals } from "@/lib/freight";
 import { listKnowledge, searchKnowledge } from "@/lib/knowledge";
+import { getIntakeSchema, resolveIntakeByQuery } from "@/lib/intake/schema";
 import { nanoid } from "nanoid";
 
 export type CatalogHit =
@@ -20,6 +21,35 @@ export async function searchCatalog(q: string, opts?: { brand?: string; limit?: 
     ]);
     return { products, tests };
   }
+
+  const intake = resolveIntakeByQuery(query);
+  if (intake) {
+    const test = await getTestService(intake.testServiceId);
+    const exactAlias = intake.aliases.some((a) => a.toLowerCase() === query.toLowerCase());
+    const shortOrAlias =
+      exactAlias ||
+      /^(SEM|扫描电镜|扫描电子显微镜|材料\s*SEM|TS-SEM)$/i.test(query) ||
+      query.length <= 12;
+    if (test && shortOrAlias) {
+      return { products: [], tests: [test] };
+    }
+    const products = await searchProductsIndexed(query, { brand: opts?.brand, limit: take });
+    const tests = await prisma.testService.findMany({
+      where: {
+        OR: [
+          { id: intake.testServiceId },
+          { name: { contains: query } },
+          { code: { contains: query } },
+          { method: { contains: query } },
+          { description: { contains: query } },
+        ],
+      },
+      take: 8,
+    });
+    const ordered = test ? [test, ...tests.filter((t) => t.id !== test.id)] : tests;
+    return { products, tests: ordered };
+  }
+
   const products = await searchProductsIndexed(query, { brand: opts?.brand, limit: take });
   const tests = await prisma.testService.findMany({
     where: {
@@ -32,6 +62,11 @@ export async function searchCatalog(q: string, opts?: { brand?: string; limit?: 
     },
     take: 8,
   });
+  const bySchema = getIntakeSchema(query);
+  if (bySchema) {
+    const t = await getTestService(bySchema.testServiceId);
+    if (t && !tests.some((x) => x.id === t.id)) tests.unshift(t);
+  }
   return { products, tests };
 }
 
@@ -56,7 +91,12 @@ export async function getTestService(id: string) {
 
 type QuoteLine = { kind: "product" | "test"; refId: string; quantity: number };
 
-export async function createOrUpdateQuote(userId: string, lines: QuoteLine[], quoteId?: string) {
+export async function createOrUpdateQuote(
+  userId: string,
+  lines: QuoteLine[],
+  quoteId?: string,
+  remark?: string,
+) {
   const items: {
     kind: string;
     refId: string;
@@ -99,7 +139,7 @@ export async function createOrUpdateQuote(userId: string, lines: QuoteLine[], qu
         kind: "test",
         refId: t.id,
         name: t.name,
-        spec: t.method,
+        spec: remark ? `${t.method}｜见委托备注` : t.method,
         quantity: qty,
         unitPriceFen: t.priceFen,
         amountFen: t.priceFen * qty,
@@ -122,6 +162,7 @@ export async function createOrUpdateQuote(userId: string, lines: QuoteLine[], qu
     taxFen,
     totalFen,
     validUntil,
+    remark: remark || "",
     items: {
       create: items.map(({ coldChain, hazardous, ...rest }) => rest),
     },
@@ -171,6 +212,7 @@ export async function confirmQuoteToOrder(userId: string, quoteId: string, addre
       freightFen: quote.freightFen,
       taxFen: quote.taxFen,
       totalFen: quote.totalFen,
+      remark: quote.remark || "",
       items: {
         create: quote.items.map((i) => ({
           kind: i.kind,
@@ -454,6 +496,7 @@ export function serializeQuote(q: Awaited<ReturnType<typeof createOrUpdateQuote>
     id: q.id,
     status: q.status,
     validUntil: q.validUntil,
+    remark: "remark" in q ? String((q as { remark?: string }).remark || "") : "",
     originalSubtotal: yuanLabel(originalSubtotalFen),
     originalSubtotalFen,
     subtotal: yuanLabel(q.subtotalFen),
@@ -536,6 +579,7 @@ export function serializeProduct(p: NonNullable<Awaited<ReturnType<typeof getPro
 }
 
 export function serializeTest(t: NonNullable<Awaited<ReturnType<typeof getTestService>>>) {
+  const intakeSchemaId = getIntakeSchema(t.id)?.id || getIntakeSchema(t.code)?.id || null;
   return {
     id: t.id,
     type: "test" as const,
@@ -548,6 +592,7 @@ export function serializeTest(t: NonNullable<Awaited<ReturnType<typeof getTestSe
     price: yuanLabel(t.priceFen),
     priceFen: t.priceFen,
     description: t.description,
+    intakeSchemaId,
   };
 }
 
