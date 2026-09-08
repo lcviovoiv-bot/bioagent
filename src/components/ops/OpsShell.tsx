@@ -13,6 +13,7 @@ import {
   Percent,
   Search,
   Tags,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { OpsSectionId } from "@/components/ops/types";
@@ -28,6 +29,12 @@ const NAV: {
     label: "履约订单",
     keywords: "履约 订单 发货 收样 出报告 orders",
     icon: ClipboardList,
+  },
+  {
+    id: "users",
+    label: "用户管理",
+    keywords: "用户 客户 账号 nickname org phone users 林研",
+    icon: Users,
   },
   {
     id: "knowledge",

@@ -38,12 +38,55 @@ export type CatalogHit = {
 export type OpsSectionId =
   | "overview"
   | "orders"
+  | "users"
   | "knowledge"
   | "catalog"
   | "discounts"
   | "sem"
   | "pricing"
   | "test-orders";
+
+export type OpsUserRow = {
+  id: string;
+  nickname: string;
+  orgName: string;
+  department: string;
+  contactName: string;
+  phone: string;
+  taxNo: string;
+  orderCount: number;
+  addressCount: number;
+  createdAt: string;
+};
+
+export type OpsUserDetail = OpsUserRow & {
+  avatar: string;
+  quoteCount: number;
+  addresses: {
+    id: string;
+    label: string;
+    receiver: string;
+    phone: string;
+    province: string;
+    city: string;
+    district: string;
+    detail: string;
+    isDefault: boolean;
+    coldChain: boolean;
+    hazardNote: string;
+    fullAddress: string;
+  }[];
+  recentOrders: {
+    id: string;
+    kind: string;
+    status: string;
+    statusLabel: string;
+    total: string;
+    totalFen: number;
+    createdAt: string;
+    items: { name: string }[];
+  }[];
+};
 
 export type TestOrderRow = {
   id: string;

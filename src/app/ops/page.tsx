@@ -11,6 +11,7 @@ import { DiscountsSection, type BrandDiscountMeta } from "@/components/ops/Disco
 import { SemConfigSection } from "@/components/ops/SemConfigSection";
 import { PricingConfigSection } from "@/components/ops/PricingConfigSection";
 import { TestOrdersSection } from "@/components/ops/TestOrdersSection";
+import { UsersSection } from "@/components/ops/UsersSection";
 import type {
   CatalogHit,
   DiscountProduct,
@@ -417,6 +418,7 @@ export default function OpsPage() {
         />
       )}
       {section === "orders" && <OrdersSection orders={orders} onAct={act} />}
+      {section === "users" && <UsersSection />}
       {section === "knowledge" && (
         <KnowledgeSection
           docs={docs}

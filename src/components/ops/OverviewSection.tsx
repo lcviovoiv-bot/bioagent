@@ -1,7 +1,7 @@
 "use client";
 
 import { SectionHeader, SettingsGroup, SettingsRow } from "@/components/ops/SettingsPrimitives";
-import type { Doc, DiscountProduct, Order } from "@/components/ops/types";
+import type { Doc, DiscountProduct, OpsSectionId, Order } from "@/components/ops/types";
 
 export function OverviewSection({
   orders,
@@ -14,9 +14,7 @@ export function OverviewSection({
   docs: Doc[];
   catalogTotal: number;
   discountProducts: DiscountProduct[];
-  onNavigate: (
-    id: "orders" | "knowledge" | "catalog" | "discounts" | "sem" | "pricing" | "test-orders",
-  ) => void;
+  onNavigate: (id: OpsSectionId) => void;
 }) {
   const pending = orders.filter((o) =>
     ["pending_ship", "awaiting_sample", "in_testing"].includes(o.status),
@@ -42,6 +40,19 @@ export function OverviewSection({
                 onClick={() => onNavigate("orders")}
               >
                 {pending} 单 →
+              </button>
+            }
+          />
+          <SettingsRow
+            title="用户管理"
+            description="Prisma 用户资料、地址与订单摘要。"
+            control={
+              <button
+                type="button"
+                className="text-sm font-medium text-[#007aff]"
+                onClick={() => onNavigate("users")}
+              >
+                查看 →
               </button>
             }
           />
