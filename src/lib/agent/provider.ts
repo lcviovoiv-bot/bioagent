@@ -39,6 +39,14 @@ export async function runChat(input: {
   if (intakeIntent) {
     return runLocalAgent({ ...input, userId });
   }
+  // Cart add / settle / compare: keep local so 检测与试剂加购可靠落库
+  if (
+    /加入购物车|加购|报价加入购物车|把报价加入购物车|最优组合加入购物车|把最优组合加入|结算购物车|购物车比价|^购物车$/.test(
+      q,
+    )
+  ) {
+    return runLocalAgent({ ...input, userId });
+  }
   // Knowledge buttons from intake cards: keep local RAG for stable Chinese excerpts
   if (/预约须知|仪器详情/.test(q) && /SEM|扫描电镜|电镜/i.test(q)) {
     return runLocalAgent({ ...input, userId });
