@@ -16,7 +16,7 @@ export const KNOWLEDGE_CATEGORY_FILTERS = ["全部", "试剂耗材", "分析测�
 export type KnowledgeCategoryFilter = (typeof KNOWLEDGE_CATEGORY_FILTERS)[number];
 export type KnowledgeCategoryChoice = Exclude<KnowledgeCategoryFilter, "全部">;
 
-type BrandChip = { brand: string; count: number };
+type BrandChip = { brand: string; count: number; aliases?: string[] };
 
 type CatalogRow = {
   id: string;
@@ -119,6 +119,7 @@ function ProductBrandTable({
   error,
   q,
   setQ,
+  hasSearched,
   onSearch,
   onPage,
 }: {
@@ -132,16 +133,20 @@ function ProductBrandTable({
   error: string | null;
   q: string;
   setQ: (v: string) => void;
+  hasSearched: boolean;
   onSearch: () => void;
   onPage: (p: number) => void;
 }) {
+  const canSearch = q.trim().length > 0;
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h3 className="text-[15px] font-semibold text-[#1c1c1e]">{brand} · 产品表</h3>
           <p className="mt-0.5 text-[12.5px] text-neutral-500">
-            共 {total} 条 · 每页 {limit} · 第 {page}/{pageCount} 页
+            {hasSearched
+              ? `共 ${total} 条命中 · 每页 ${limit} · 第 ${page}/${pageCount} 页`
+              : "先按货号、名称或 CAS 检索；不默认罗列该品牌全部 SKU。"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -151,11 +156,17 @@ function ProductBrandTable({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") onSearch();
+              if (e.key === "Enter" && canSearch) onSearch();
             }}
           />
-          <Button size="sm" variant="secondary" className="h-8 rounded-[7px] px-3" onClick={onSearch}>
-            检索
+          <Button
+            size="sm"
+            variant="secondary"
+            className="h-8 rounded-[7px] px-3"
+            disabled={loading || !canSearch}
+            onClick={onSearch}
+          >
+            {loading ? "检索中…" : "检索"}
           </Button>
         </div>
       </div>
@@ -163,72 +174,82 @@ function ProductBrandTable({
       {error && <p className="text-sm text-red-600">{error}</p>}
       {loading && <p className="text-[13px] text-neutral-500">加载产品中…</p>}
 
-      <div className="overflow-x-auto rounded-[8px] border border-black/[0.06] bg-white">
-        <table className="min-w-[720px] w-full border-collapse text-left text-[12.5px]">
-          <thead className="bg-[#f5f5f5] text-[12px] text-neutral-500">
-            <tr>
-              {["货号", "名称", "CAS", "规格", "包装", "目录价", "折扣", "售价", "库存"].map((h) => (
-                <th key={h} className="whitespace-nowrap px-3 py-2.5 font-medium">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {!loading && rows.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="px-3 py-8 text-center text-neutral-500">
-                  无匹配产品
-                </td>
-              </tr>
-            ) : (
-              rows.map((p) => (
-                <tr key={p.id} className="border-t border-black/[0.05] hover:bg-black/[0.02]">
-                  <td className="whitespace-nowrap px-3 py-2 font-mono text-[12px]">{p.sku}</td>
-                  <td className="max-w-[200px] truncate px-3 py-2 font-medium" title={p.name}>
-                    {p.name}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2 font-mono text-[12px] text-neutral-600">
-                    {p.cas || "—"}
-                  </td>
-                  <td className="max-w-[120px] truncate px-3 py-2 text-neutral-600" title={p.purity || p.spec}>
-                    {p.purity || p.spec || "—"}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2">{p.packSize || "—"}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-neutral-600">{p.originalPrice}</td>
-                  <td className="whitespace-nowrap px-3 py-2">
-                    {p.discountPercent > 0 ? `${p.discountPercent}%` : "—"}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2 font-medium">{p.salePrice}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{p.stock}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      {!loading && !hasSearched && (
+        <p className="rounded-[8px] border border-black/[0.06] bg-white px-3 py-8 text-center text-[13px] text-neutral-500">
+          输入货号、名称或 CAS 后检索「{brand}」下的产品
+        </p>
+      )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="secondary"
-          className="h-8 rounded-[7px]"
-          disabled={page <= 1 || loading}
-          onClick={() => onPage(page - 1)}
-        >
-          上一页
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="h-8 rounded-[7px]"
-          disabled={page >= pageCount || loading}
-          onClick={() => onPage(page + 1)}
-        >
-          下一页
-        </Button>
-        <span className="text-[12px] text-neutral-500">仅加载当前页，避免大品牌卡顿</span>
-      </div>
+      {hasSearched && (
+        <>
+          <div className="overflow-x-auto rounded-[8px] border border-black/[0.06] bg-white">
+            <table className="min-w-[720px] w-full border-collapse text-left text-[12.5px]">
+              <thead className="bg-[#f5f5f5] text-[12px] text-neutral-500">
+                <tr>
+                  {["货号", "名称", "CAS", "规格", "包装", "目录价", "折扣", "售价", "库存"].map((h) => (
+                    <th key={h} className="whitespace-nowrap px-3 py-2.5 font-medium">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {!loading && rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="px-3 py-8 text-center text-neutral-500">
+                      无匹配产品
+                    </td>
+                  </tr>
+                ) : (
+                  rows.map((p) => (
+                    <tr key={p.id} className="border-t border-black/[0.05] hover:bg-black/[0.02]">
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[12px]">{p.sku}</td>
+                      <td className="max-w-[200px] truncate px-3 py-2 font-medium" title={p.name}>
+                        {p.name}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[12px] text-neutral-600">
+                        {p.cas || "—"}
+                      </td>
+                      <td className="max-w-[120px] truncate px-3 py-2 text-neutral-600" title={p.purity || p.spec}>
+                        {p.purity || p.spec || "—"}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2">{p.packSize || "—"}</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-neutral-600">{p.originalPrice}</td>
+                      <td className="whitespace-nowrap px-3 py-2">
+                        {p.discountPercent > 0 ? `${p.discountPercent}%` : "—"}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 font-medium">{p.salePrice}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{p.stock}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              className="h-8 rounded-[7px]"
+              disabled={page <= 1 || loading}
+              onClick={() => onPage(page - 1)}
+            >
+              上一页
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="h-8 rounded-[7px]"
+              disabled={page >= pageCount || loading}
+              onClick={() => onPage(page + 1)}
+            >
+              下一页
+            </Button>
+            <span className="text-[12px] text-neutral-500">仅加载当前页命中结果</span>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -292,9 +313,13 @@ export function KnowledgeSection({
 
   const [brands, setBrands] = useState<BrandChip[]>([]);
   const [brandsLoading, setBrandsLoading] = useState(false);
+  const [brandSearchQ, setBrandSearchQ] = useState("");
+  const [brandHasSearched, setBrandHasSearched] = useState(false);
+  const [brandSearchError, setBrandSearchError] = useState<string | null>(null);
   const [activeBrand, setActiveBrand] = useState<string | null>(null);
-  const [brandQ, setBrandQ] = useState("");
-  const [brandPage, setBrandPage] = useState(1);
+  const [productQ, setProductQ] = useState("");
+  const [productPage, setProductPage] = useState(1);
+  const [productHasSearched, setProductHasSearched] = useState(false);
   const [tableRows, setTableRows] = useState<CatalogRow[]>([]);
   const [tableTotal, setTableTotal] = useState(0);
   const [tableLimit, setTableLimit] = useState(80);
@@ -307,10 +332,28 @@ export function KnowledgeSection({
   const [projectsError, setProjectsError] = useState<string | null>(null);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (topTab !== "试剂耗材") return;
+  function clearProductTable() {
+    setTableRows([]);
+    setTableTotal(0);
+    setProductPage(1);
+    setTablePageCount(1);
+    setProductQ("");
+    setProductHasSearched(false);
+    setTableError(null);
+    setTableLoading(false);
+  }
+
+  function searchBrands(q = brandSearchQ) {
+    const query = q.trim();
+    if (!query) {
+      setBrandSearchError("请输入品牌名或别名后再检索");
+      return;
+    }
     setBrandsLoading(true);
-    fetch("/api/ops/catalog?brands=1")
+    setBrandSearchError(null);
+    setBrandHasSearched(true);
+    const qs = new URLSearchParams({ brands: "1", q: query });
+    fetch(`/api/ops/catalog?${qs}`)
       .then(async (r) => {
         if (!r.ok) throw new Error("brands");
         return r.json();
@@ -318,25 +361,38 @@ export function KnowledgeSection({
       .then((data: { brands?: BrandChip[] }) => {
         const list = data.brands ?? [];
         setBrands(list);
-        setActiveBrand((prev) => {
-          if (prev && list.some((b) => b.brand === prev)) return prev;
-          return list[0]?.brand ?? null;
-        });
+        // Never auto-select (avoids defaulting to 阿拉丁化学试剂网).
+        setActiveBrand(null);
+        clearProductTable();
       })
-      .catch(() => setBrands([]))
+      .catch(() => {
+        setBrands([]);
+        setBrandSearchError("品牌检索失败，请重试");
+      })
       .finally(() => setBrandsLoading(false));
-  }, [topTab]);
+  }
+
+  function selectBrand(brand: string) {
+    setActiveBrand(brand);
+    clearProductTable();
+  }
 
   function loadBrandTable(brand: string, page: number, q: string) {
+    const query = q.trim();
+    if (!query) {
+      setTableError("请输入货号、名称或 CAS 后再检索");
+      return;
+    }
     setTableLoading(true);
     setTableError(null);
+    setProductHasSearched(true);
     const qs = new URLSearchParams({
       brand,
       page: String(page),
       limit: "80",
       table: "1",
+      q: query,
     });
-    if (q.trim()) qs.set("q", q.trim());
     fetch(`/api/ops/catalog?${qs}`)
       .then(async (r) => {
         if (!r.ok) throw new Error("table");
@@ -352,7 +408,7 @@ export function KnowledgeSection({
         }) => {
           setTableRows(data.products ?? []);
           setTableTotal(data.total ?? 0);
-          setBrandPage(data.page ?? page);
+          setProductPage(data.page ?? page);
           setTablePageCount(data.pageCount ?? 1);
           setTableLimit(data.limit ?? 80);
         },
@@ -365,12 +421,15 @@ export function KnowledgeSection({
   }
 
   useEffect(() => {
-    if (topTab !== "试剂耗材" || !activeBrand) return;
-    loadBrandTable(activeBrand, 1, "");
-    setBrandQ("");
-    setBrandPage(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when brand/tab changes
-  }, [topTab, activeBrand]);
+    if (topTab !== "试剂耗材") return;
+    // Reset search-first state when entering 试剂耗材; do not dump all brands.
+    setBrands([]);
+    setBrandHasSearched(false);
+    setBrandSearchError(null);
+    setActiveBrand(null);
+    clearProductTable();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset on tab enter
+  }, [topTab]);
 
   useEffect(() => {
     if (topTab !== "分析测试") return;
@@ -419,7 +478,7 @@ export function KnowledgeSection({
     <div>
       <SectionHeader
         title="数据库"
-        description="试剂耗材按品牌中心白名单分表浏览（含目录别名归并）；分析测试按测试项目分类；通用/政策仍可粘贴或上传文档。客服 RAG 与品牌折扣逻辑不变。"
+        description="试剂耗材按品牌检索后分表查看（支持别名，如「阿拉丁」→ 阿拉丁化学试剂网）；产品表同样按货号/名称/CAS 检索，不默认罗列全部 SKU。分析测试按测试项目分类；通用/政策仍可粘贴或上传文档。客服 RAG 与品牌折扣逻辑不变。"
       />
 
       <div className="space-y-6">
@@ -539,38 +598,78 @@ export function KnowledgeSection({
 
         {topTab === "试剂耗材" && (
           <div className="space-y-4">
-            <div className="space-y-2">
-              <h3 className="px-1 text-[13px] font-medium text-neutral-500">二级 · 品牌</h3>
-              {brandsLoading && <p className="px-1 text-[13px] text-neutral-500">加载品牌…</p>}
-              {!brandsLoading && brands.length === 0 && (
-                <p className="px-1 text-[13px] text-neutral-500">暂无商品目录，请先在「商品目录」导入。</p>
-              )}
-              <ChipRow
-                items={brands.map((b) => ({
-                  key: b.brand,
-                  label: b.brand,
-                  hint: String(b.count),
-                }))}
-                active={activeBrand}
-                onSelect={(k) => setActiveBrand(k)}
+            <SettingsGroup title="二级 · 品牌检索">
+              <SettingsRow
+                title="搜索品牌"
+                description="输入正式名或别名（如 阿拉丁、国药集团、Merck）后检索；不默认罗列全部白名单品牌。"
+                control={
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Input
+                      className="h-8 w-44 rounded-[7px] bg-white sm:w-56"
+                      placeholder="品牌名 / 别名"
+                      value={brandSearchQ}
+                      onChange={(e) => setBrandSearchQ(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && brandSearchQ.trim()) searchBrands();
+                      }}
+                    />
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="h-8 rounded-[7px] px-3"
+                      disabled={brandsLoading || !brandSearchQ.trim()}
+                      onClick={() => searchBrands()}
+                    >
+                      {brandsLoading ? "检索中…" : "检索"}
+                    </Button>
+                  </div>
+                }
               />
-            </div>
+              {brandSearchError && (
+                <SettingsRow title={brandSearchError} description="请换关键词重试。" />
+              )}
+              {!brandsLoading && !brandHasSearched && !brandSearchError && (
+                <SettingsRow title="输入品牌名或别名后检索" description="命中后再点选品牌，下方产品表标题会跟随变化。" />
+              )}
+              {!brandsLoading && brandHasSearched && brands.length === 0 && !brandSearchError && (
+                <SettingsRow title="未找到匹配品牌" description="可试正式名或目录别名，例如「阿拉丁」「麦克林」。" />
+              )}
+              {brands.length > 0 && (
+                <div className="space-y-2 px-4 pb-4">
+                  <p className="text-[12px] text-neutral-500">命中 {brands.length} 个品牌 · 点选后打开产品检索</p>
+                  <ChipRow
+                    items={brands.map((b) => ({
+                      key: b.brand,
+                      label: b.brand,
+                      hint: String(b.count),
+                    }))}
+                    active={activeBrand}
+                    onSelect={selectBrand}
+                  />
+                </div>
+              )}
+            </SettingsGroup>
 
             {activeBrand && (
               <ProductBrandTable
                 brand={activeBrand}
                 rows={tableRows}
                 total={tableTotal}
-                page={brandPage}
+                page={productPage}
                 pageCount={tablePageCount}
                 limit={tableLimit}
                 loading={tableLoading}
                 error={tableError}
-                q={brandQ}
-                setQ={setBrandQ}
-                onSearch={() => loadBrandTable(activeBrand, 1, brandQ)}
-                onPage={(p) => loadBrandTable(activeBrand, p, brandQ)}
+                q={productQ}
+                setQ={setProductQ}
+                hasSearched={productHasSearched}
+                onSearch={() => loadBrandTable(activeBrand, 1, productQ)}
+                onPage={(p) => loadBrandTable(activeBrand, p, productQ)}
               />
+            )}
+
+            {!activeBrand && brandHasSearched && brands.length > 0 && (
+              <p className="px-1 text-[13px] text-neutral-500">请从上方命中结果中选择品牌，产品表标题将显示所选品牌名。</p>
             )}
 
             <SettingsGroup title="试剂相关知识文档（备忘）">

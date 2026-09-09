@@ -4,6 +4,7 @@ import {
   findBrandCenterEntry,
   loadBrandCenter,
   listWhitelistBrandNames,
+  normalizeBrandKey,
 } from "@/lib/brand-center";
 
 export const BRAND_TABLE_LIMIT_DEFAULT = 80;
@@ -15,11 +16,30 @@ function clampBrandLimit(limit?: number) {
   return Math.min(BRAND_TABLE_LIMIT_MAX, Math.floor(n));
 }
 
+function brandChipMatchesQuery(
+  brand: string,
+  aliases: string[],
+  q: string,
+): boolean {
+  const raw = q.trim();
+  if (!raw) return true;
+  const hay = [brand, ...aliases];
+  const lower = raw.toLowerCase();
+  if (hay.some((h) => h.toLowerCase().includes(lower))) return true;
+  const nq = normalizeBrandKey(raw);
+  if (!nq) return false;
+  return hay.some((h) => {
+    const nh = normalizeBrandKey(h);
+    return nh.includes(nq) || nq.includes(nh);
+  });
+}
+
 /**
  * Brand chips for ops 数据库：试剂耗材 — whitelist formal names only,
  * with counts rolled up from Product.brand aliases (e.g. 国药集团 → 国药试剂).
+ * Optional `q` filters by formal name or catalog alias (search-first UX).
  */
-export async function listCatalogBrands() {
+export async function listCatalogBrands(opts?: { q?: string }) {
   const center = loadBrandCenter();
   const groups = await prisma.product.groupBy({
     by: ["brand"],
@@ -29,15 +49,23 @@ export async function listCatalogBrands() {
   const catalogBrands = groups.map((g) => g.brand);
   const countByCatalog = new Map(groups.map((g) => [g.brand, g._count._all]));
 
-  const chips = center.map((entry) => {
+  let chips = center.map((entry) => {
     const keys = catalogKeysForWhitelistBrand(entry, catalogBrands);
     let count = 0;
     for (const k of keys) count += countByCatalog.get(k) ?? 0;
-    return { brand: entry.name, count };
+    return {
+      brand: entry.name,
+      count,
+      aliases: entry.catalogAliases ?? [],
+    };
   });
 
-  // Prefer brands that have catalog rows; keep zero-count whitelist brands at the end
-  // so ops still sees the full 品牌中心清单 when browsing.
+  const q = (opts?.q || "").trim();
+  if (q) {
+    chips = chips.filter((c) => brandChipMatchesQuery(c.brand, c.aliases, q));
+  }
+
+  // Prefer brands that have catalog rows; keep zero-count whitelist brands at the end.
   chips.sort((a, b) => {
     if (b.count !== a.count) return b.count - a.count;
     return a.brand.localeCompare(b.brand, "zh-CN");

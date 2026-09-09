@@ -7,9 +7,10 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
 
   if (url.searchParams.get("brands") === "1") {
-    const brands = await listCatalogBrands();
+    const brandQ = url.searchParams.get("q")?.trim() || undefined;
+    const brands = await listCatalogBrands({ q: brandQ });
     const total = brands.reduce((n, b) => n + b.count, 0);
-    return NextResponse.json({ total, brands });
+    return NextResponse.json({ total, brands, q: brandQ || "" });
   }
 
   const brand = url.searchParams.get("brand")?.trim() || undefined;
