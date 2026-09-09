@@ -800,7 +800,7 @@ export function serializeOrder(o: NonNullable<Awaited<ReturnType<typeof getOrder
   };
 }
 
-export function serializeProduct(p: NonNullable<Awaited<ReturnType<typeof getProduct>>>) {
+export function serializeProduct(p: NonNullable<Awaited<ReturnType<typeof getProduct>>> & { chemTags?: string[] }) {
   const discountPercent = clampDiscountPercent(p.discountPercent);
   const saleFen = salePriceFen(p.priceFen, discountPercent);
   return {
@@ -825,9 +825,23 @@ export function serializeProduct(p: NonNullable<Awaited<ReturnType<typeof getPro
     leadDays: p.leadDays,
     coldChain: p.coldChain,
     hazardous: p.hazardous,
+    chemTags: p.chemTags || [],
     description: p.description,
     nameEn: p.nameEn || "",
   };
+}
+
+/** Attach official chem-list tags by CAS（轻量：单品/少量 CAS）. */
+export async function withChemTags<T extends { cas?: string; chemTags?: string[] }>(product: T): Promise<T> {
+  const cas = product.cas || "";
+  if (!cas) return { ...product, chemTags: product.chemTags || [] };
+  try {
+    const { chemTagsForCas } = await import("@/lib/chem-hazard");
+    const chemTags = await chemTagsForCas(cas);
+    return { ...product, chemTags };
+  } catch {
+    return { ...product, chemTags: product.chemTags || [] };
+  }
 }
 
 export function serializeTest(t: NonNullable<Awaited<ReturnType<typeof getTestService>>>) {

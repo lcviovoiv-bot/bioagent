@@ -103,6 +103,27 @@ total    = subtotal + freight + tax
 
 履约台打开 http://127.0.0.1:43127/ops 可检索目录、导入分片表。
 
+## 中国官方化学品目录（危化判定）
+
+按 **规范化 CAS**（及中文名别名）匹配国家公开目录，给商品打标签：危化 / 易制毒一~三类 / 易制爆 / 剧毒 / 特别管控；IECSC 为现有物质子集。
+
+| listCode | 目录 | 行数约 | 来源要点 |
+| --- | --- | --- | --- |
+| WHP | 危险化学品目录（2015）+ 柴油补充 | ~2829 | 十部门公告；结构化镜像 [chemtools whp2015](https://chemtools.cn/whp/whp2015.html)；官方 MEM 公告入口 |
+| YZD | 易制毒条例附表 + 增补至 2025-06 | ~49 | [国务院公报条例](https://www.gov.cn/gongbao/content/2005/content_91170.htm)；CAS 对照高校公开整理版 |
+| YZB | 易制爆危险化学品名录（2021） | ~74 | 公安部 2021 年版；高校 HTML/PDF 结构化 |
+| JUDU | 剧毒（危化目录「剧毒」备注） | ~148 | 同 WHP 备注字段 |
+| TEGUAN | 特别管控危险化学品目录（第一版） | 20 | [应急管理部等 2020 年第 3 号](https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/202012/t20201207_374272.shtml) |
+| IECSC | 中国现有化学物质名录 | 子集 ~2.7k | [生态环境部名录页](https://www.mee.gov.cn/ywgz/gtfwyhxpgl/hxphjgl/wzml/)；**非全量**，`possiblyNewChemical` 不主动误报 |
+
+- 数据：`data/chem-lists/*.json` + `SOURCES.json`；大体积 `raw/` 已 gitignore  
+- 模型：`ChemInventoryEntry`（Prisma）  
+- 导入：`npm run db:import-chem-lists`（seed 结束也会跑）  
+- 判定库：`src/lib/chem-hazard.ts`（多目录可同时命中；严重度：剧毒/特控 > 易制毒/易制爆 > 危化 > IECSC）  
+- API：`GET /api/chem-hazard?cas=67-64-1`；`?stats=1`；`?browse=1&listCode=YZD`  
+- 工具：`GET/POST /api/tools/chem_hazard`；比价结果带 `chemTags`；履约台「危化目录」  
+- **免责声明**：辅助运营/合规 UX，**非法律意见**；以主管部门最新官方文本为准。未编造 CAS。
+
 ## 替换你的资料
 
 - **知识库**：履约台粘贴或上传政策类 `.md` / `.txt` / `.pdf`。带货号/现价的产品表走 **商品目录索引**，不要当 RAG 语料。

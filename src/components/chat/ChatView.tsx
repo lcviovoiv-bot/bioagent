@@ -202,6 +202,14 @@ function CardBlock({
             <div className="mt-2 flex flex-wrap gap-1">
               {p.coldChain && <Badge variant="secondary">冷链</Badge>}
               {p.hazardous && <Badge variant="destructive">危化</Badge>}
+              {(p.chemTags || [])
+                .filter((t: string) => t !== "危化目录" && t !== "危化")
+                .slice(0, 4)
+                .map((t: string) => (
+                  <Badge key={t} variant="outline">
+                    {t}
+                  </Badge>
+                ))}
             </div>
             <div className="mt-3 flex gap-2">
               <Button size="sm" className="pressable rounded-full bg-[#007aff]" onClick={() => onAction(`给 ${p.sku} 报价 1 瓶`)}>

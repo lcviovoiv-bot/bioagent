@@ -298,3 +298,30 @@ model Message {
   payload        String       @default("{}")
   createdAt      DateTime     @default(now())
 }
+
+/// 国家官方/政府公开目录化学品条目（危化、易制毒、易制爆、剧毒、特控、IECSC 等）
+/// Matching: normalize CAS → match any list; one substance may hit multiple lists.
+model ChemInventoryEntry {
+  id            String   @id @default(cuid())
+  /// WHP | YZD | YZB | JUDU | TEGUAN | IECSC
+  listCode      String
+  casNormalized String   @default("")
+  casRaw        String   @default("")
+  nameZh        String
+  /// JSON string array of Chinese aliases
+  nameAliases   String   @default("[]")
+  category      String   @default("")
+  hazardClass   String   @default("")
+  /// e.g. 易制毒 1/2/3；特控
+  controlLevel  String   @default("")
+  source        String   @default("")
+  version       String   @default("")
+  remark        String   @default("")
+  extraJson     String   @default("{}")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([casNormalized, listCode])
+  @@index([listCode, casNormalized])
+  @@index([nameZh])
+}

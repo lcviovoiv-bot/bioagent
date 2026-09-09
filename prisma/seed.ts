@@ -1078,6 +1078,19 @@ async function main() {
   });
 
   console.log("Seeded demo catalog, user, addresses and orders.");
+
+  // Official chem inventories (idempotent replace per listCode)
+  try {
+    const { spawnSync } = await import("child_process");
+    const r = spawnSync("npx", ["tsx", "scripts/import-chem-lists.ts"], {
+      cwd: process.cwd(),
+      encoding: "utf-8",
+      stdio: "inherit",
+    });
+    if (r.status !== 0) console.warn("chem-list import exited", r.status);
+  } catch (e) {
+    console.warn("chem-list import skipped:", e);
+  }
 }
 
 main()

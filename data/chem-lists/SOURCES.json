@@ -1,0 +1,44 @@
+{
+  "generatedAt": "2026-09-09",
+  "disclaimer": "本数据用于试剂运营/合规辅助展示，不构成法律意见。请以主管部门最新官方文本为准。",
+  "lists": {
+    "WHP": {
+      "name": "危险化学品目录",
+      "version": "2015+2022柴油补充",
+      "official": "https://www.mem.gov.cn/gk/gwgg/xgxywj/wxhxp_228/201503/t20150309_232632.shtml",
+      "rows": 2829,
+      "notes": "chemtools HTML 源自 Excel，已修复被日期化的 CAS（如 1975-5-8→75-05-8）"
+    },
+    "YZD": {
+      "name": "易制毒化学品",
+      "version": "条例附表+增补至2025-06",
+      "official": "https://www.gov.cn/gongbao/content/2005/content_91170.htm",
+      "rows": 49
+    },
+    "YZB": {
+      "name": "易制爆危险化学品名录",
+      "version": "2021",
+      "official": "公安部《易制爆危险化学品名录》（2021年版）",
+      "rows": 74
+    },
+    "JUDU": {
+      "name": "剧毒化学品（危化目录剧毒备注）",
+      "version": "2015",
+      "official": "危险化学品目录（2015版）备注",
+      "rows": 148
+    },
+    "TEGUAN": {
+      "name": "特别管控危险化学品目录",
+      "version": "2020第一版",
+      "official": "https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/202012/t20201207_374272.shtml",
+      "rows": 20
+    },
+    "IECSC": {
+      "name": "中国现有化学物质名录（子集）",
+      "version": "subset-2026-09",
+      "official": "https://www.mee.gov.cn/ywgz/gtfwyhxpgl/hxphjgl/wzml/",
+      "rows": 2711,
+      "coverageComplete": false
+    }
+  }
+}

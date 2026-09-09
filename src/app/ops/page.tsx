@@ -7,6 +7,7 @@ import { OverviewSection } from "@/components/ops/OverviewSection";
 import { OrdersSection } from "@/components/ops/OrdersSection";
 import { KnowledgeSection, type KnowledgeCategoryChoice, type KnowledgeCategoryFilter } from "@/components/ops/KnowledgeSection";
 import { CatalogSection } from "@/components/ops/CatalogSection";
+import { ChemHazardSection } from "@/components/ops/ChemHazardSection";
 import { DiscountsSection, type BrandDiscountMeta } from "@/components/ops/DiscountsSection";
 import { SemConfigSection } from "@/components/ops/SemConfigSection";
 import { PricingConfigSection } from "@/components/ops/PricingConfigSection";
@@ -510,6 +511,7 @@ export default function OpsPage() {
           onUploadFile={uploadCatalogFile}
         />
       )}
+      {section === "chem-hazard" && <ChemHazardSection />}
       {section === "discounts" && (
         <DiscountsSection
           discountProducts={discountProducts}

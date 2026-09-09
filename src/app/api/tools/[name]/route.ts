@@ -39,7 +39,19 @@ export async function GET(req: Request, ctx: { params: Promise<{ name: string }>
       }
       case "get_product": {
         const p = await tools.getProduct(q.get("id") || "");
-        return NextResponse.json(p ? tools.serializeProduct(p) : { error: "not found" });
+        if (!p) return NextResponse.json({ error: "not found" });
+        const enriched = await tools.withChemTags(p);
+        return NextResponse.json(tools.serializeProduct(enriched));
+      }
+      case "chem_hazard": {
+        const { lookupChemHazard, chemInventoryStats } = await import("@/lib/chem-hazard");
+        if (q.get("stats") === "1") return NextResponse.json(await chemInventoryStats());
+        return NextResponse.json(
+          await lookupChemHazard({
+            cas: q.get("cas") || "",
+            name: q.get("name") || q.get("q") || "",
+          }),
+        );
       }
       case "get_test_service": {
         const t = await tools.getTestService(q.get("id") || "");
@@ -139,6 +151,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ name: string }
         );
       case "handoff_to_human":
         return NextResponse.json(await tools.handoffToHuman(userId, String(body.reason || "")));
+      case "chem_hazard": {
+        const { lookupChemHazard, chemInventoryStats } = await import("@/lib/chem-hazard");
+        if (body.stats) return NextResponse.json(await chemInventoryStats());
+        return NextResponse.json(
+          await lookupChemHazard({
+            cas: String(body.cas || ""),
+            name: String(body.name || body.q || ""),
+          }),
+        );
+      }
       case "compare_catalog": {
         const { compareAndQuote, compareByCas, compareReagents } = await import("@/lib/compare");
         const cas = String(body.cas || "");

@@ -92,6 +92,9 @@ export type CompareGroupResult = {
   related: RelatedPack[];
   /** All cas+packSize buckets as first-class price cards. */
   packGroups: PackSpecCard[];
+  /** Official chem-list tags for this CAS（危化/易制毒…） */
+  chemTags?: string[];
+  chemRiskLabel?: string;
 };
 
 export type CompareResult = Awaited<ReturnType<typeof wrapGroups>>;
@@ -315,6 +318,34 @@ function assembleOneGroup(
 }
 
 async function wrapGroups(groups: CompareGroupResult[], userId?: string) {
+  try {
+    const { lookupChemHazardBatch } = await import("@/lib/chem-hazard");
+    const cases = [...new Set(groups.map((g) => g.cas).filter(Boolean))];
+    if (cases.length) {
+      const map = await lookupChemHazardBatch(cases);
+      for (const g of groups) {
+        if (!g.cas) continue;
+        const hit = map.get(g.cas);
+        if (!hit) continue;
+        g.chemTags = hit.tags.filter((t) => t !== "IECSC现有物质");
+        g.chemRiskLabel = hit.riskLabel;
+        const tags = g.chemTags;
+        for (const opt of g.options) {
+          opt.product = { ...opt.product, chemTags: tags };
+        }
+        for (const pg of g.packGroups) {
+          pg.option.product = { ...pg.option.product, chemTags: tags };
+          pg.options = pg.options.map((o) => ({
+            ...o,
+            product: { ...o.product, chemTags: tags },
+          }));
+        }
+      }
+    }
+  } catch {
+    /* chem inventory optional */
+  }
+
   const comboSource = groups.filter((g) => !g.ambiguous && g.options.length);
   const bestLines = comboSource
     .map((g) => {

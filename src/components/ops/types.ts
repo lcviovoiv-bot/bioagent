@@ -41,6 +41,7 @@ export type OpsSectionId =
   | "users"
   | "knowledge"
   | "catalog"
+  | "chem-hazard"
   | "discounts"
   | "sem"
   | "pricing"

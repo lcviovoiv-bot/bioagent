@@ -12,6 +12,7 @@ import {
   PackageSearch,
   Percent,
   Search,
+  ShieldAlert,
   Tags,
   Users,
 } from "lucide-react";
@@ -47,6 +48,12 @@ const NAV: {
     label: "商品目录",
     keywords: "商品 目录 导入 阿拉丁 catalog cas sku",
     icon: PackageSearch,
+  },
+  {
+    id: "chem-hazard",
+    label: "危化目录",
+    keywords: "危化 易制毒 易制爆 剧毒 特控 IECSC chem hazard cas 目录",
+    icon: ShieldAlert,
   },
   {
     id: "discounts",

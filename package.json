@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts"
+    "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
+    "db:import-chem-lists": "tsx scripts/import-chem-lists.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
