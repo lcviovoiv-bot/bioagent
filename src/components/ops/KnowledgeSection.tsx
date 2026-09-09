@@ -329,6 +329,8 @@ export function KnowledgeSection({
 
   const [projects, setProjects] = useState<TestProject[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectSearchQ, setProjectSearchQ] = useState("");
+  const [projectHasSearched, setProjectHasSearched] = useState(false);
   const [projectsError, setProjectsError] = useState<string | null>(null);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
@@ -341,6 +343,13 @@ export function KnowledgeSection({
     setProductHasSearched(false);
     setTableError(null);
     setTableLoading(false);
+  }
+
+  function clearProjectSelection() {
+    setProjects([]);
+    setActiveProjectId(null);
+    setProjectsError(null);
+    setProjectsLoading(false);
   }
 
   function searchBrands(q = brandSearchQ) {
@@ -431,10 +440,17 @@ export function KnowledgeSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset on tab enter
   }, [topTab]);
 
-  useEffect(() => {
-    if (topTab !== "分析测试") return;
+  function searchProjects(q = projectSearchQ) {
+    const query = q.trim();
+    if (!query) {
+      setProjectsError("请输入测试项目名、代号或别名后再检索");
+      return;
+    }
     setProjectsLoading(true);
-    fetch("/api/ops/test-services")
+    setProjectsError(null);
+    setProjectHasSearched(true);
+    const qs = new URLSearchParams({ q: query });
+    fetch(`/api/ops/test-services?${qs}`)
       .then(async (r) => {
         if (!r.ok) throw new Error("projects");
         return r.json();
@@ -442,15 +458,27 @@ export function KnowledgeSection({
       .then((data: { projects?: TestProject[] }) => {
         const list = data.projects ?? [];
         setProjects(list);
-        setProjectsError(null);
-        setActiveProjectId((prev) => {
-          if (prev && list.some((p) => p.id === prev)) return prev;
-          const sem = list.find((p) => /sem|扫描电镜/i.test(`${p.shortLabel}${p.name}${p.code}`));
-          return sem?.id ?? list[0]?.id ?? null;
-        });
+        // Never auto-select (avoids defaulting to SEM forever).
+        setActiveProjectId(null);
       })
-      .catch(() => setProjectsError("测试项目加载失败，请刷新重试"))
+      .catch(() => {
+        setProjects([]);
+        setProjectsError("测试项目检索失败，请重试");
+      })
       .finally(() => setProjectsLoading(false));
+  }
+
+  function selectProject(id: string) {
+    setActiveProjectId(id);
+  }
+
+  useEffect(() => {
+    if (topTab !== "分析测试") return;
+    // Reset search-first state when entering 分析测试; do not dump all projects.
+    setProjectSearchQ("");
+    setProjectHasSearched(false);
+    clearProjectSelection();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset on tab enter
   }, [topTab]);
 
   const activeProject = useMemo(
@@ -478,7 +506,7 @@ export function KnowledgeSection({
     <div>
       <SectionHeader
         title="数据库"
-        description="试剂耗材按品牌检索后分表查看（支持别名，如「阿拉丁」→ 阿拉丁化学试剂网）；产品表同样按货号/名称/CAS 检索，不默认罗列全部 SKU。分析测试按测试项目分类；通用/政策仍可粘贴或上传文档。客服 RAG 与品牌折扣逻辑不变。"
+        description="试剂耗材按品牌检索后分表查看（支持别名，如「阿拉丁」→ 阿拉丁化学试剂网）；产品表同样按货号/名称/CAS 检索，不默认罗列全部 SKU。分析测试按测试项目名/代号/别名检索后再查看详情与文档；通用/政策仍可粘贴或上传文档。客服 RAG 与品牌折扣逻辑不变。"
       />
 
       <div className="space-y-6">
@@ -694,20 +722,65 @@ export function KnowledgeSection({
 
         {topTab === "分析测试" && (
           <div className="space-y-4">
-            <div className="space-y-2">
-              <h3 className="px-1 text-[13px] font-medium text-neutral-500">二级 · 测试项目</h3>
-              {projectsLoading && <p className="px-1 text-[13px] text-neutral-500">加载测试项目…</p>}
-              {projectsError && <p className="px-1 text-sm text-red-600">{projectsError}</p>}
-              <ChipRow
-                items={projects.map((p) => ({
-                  key: p.id,
-                  label: p.shortLabel,
-                  hint: p.code,
-                }))}
-                active={activeProjectId}
-                onSelect={(k) => setActiveProjectId(k)}
+            <SettingsGroup title="二级 · 测试项目检索">
+              <SettingsRow
+                title="搜索测试项目"
+                description="输入正式名、短名、代号或别名（如 SEM、扫描电镜、HPLC、ICP）后检索；不默认罗列全部测试项目。"
+                control={
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Input
+                      className="h-8 w-44 rounded-[7px] bg-white sm:w-56"
+                      placeholder="项目名 / 代号 / 别名"
+                      value={projectSearchQ}
+                      onChange={(e) => setProjectSearchQ(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && projectSearchQ.trim()) searchProjects();
+                      }}
+                    />
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="h-8 rounded-[7px] px-3"
+                      disabled={projectsLoading || !projectSearchQ.trim()}
+                      onClick={() => searchProjects()}
+                    >
+                      {projectsLoading ? "检索中…" : "检索"}
+                    </Button>
+                  </div>
+                }
               />
-            </div>
+              {projectsError && (
+                <SettingsRow title={projectsError} description="请换关键词重试。" />
+              )}
+              {!projectsLoading && !projectHasSearched && !projectsError && (
+                <SettingsRow
+                  title="输入测试项目名或别名后检索"
+                  description="命中后再点选项目，下方详情标题与相关文档会跟随变化。"
+                />
+              )}
+              {!projectsLoading && projectHasSearched && projects.length === 0 && !projectsError && (
+                <SettingsRow
+                  title="未找到匹配测试项目"
+                  description="可试短名、代号或别名，例如「SEM」「扫描电镜」「HPLC」。"
+                />
+              )}
+              {projects.length > 0 && (
+                <div className="space-y-2 px-4 pb-4">
+                  <p className="text-[12px] text-neutral-500">
+                    命中 {projects.length} 个测试项目 · 点选后打开项目详情
+                  </p>
+                  <ChipRow
+                    items={projects.map((p) => ({
+                      key: p.id,
+                      label: p.shortLabel,
+                      hint: p.code,
+                    }))}
+                    active={activeProjectId}
+                    onSelect={selectProject}
+                  />
+                </div>
+              )}
+            </SettingsGroup>
 
             {activeProject && (
               <div className="space-y-3">
@@ -717,7 +790,9 @@ export function KnowledgeSection({
                   </h3>
                   <p className="mt-0.5 text-[12.5px] text-neutral-500">
                     {activeProject.code}
-                    {activeProject.intakeSchemaId ? ` · 委托表单 ${activeProject.intakeSchemaId}` : " · 暂无 intake 表单"}
+                    {activeProject.intakeSchemaId
+                      ? ` · 委托表单 ${activeProject.intakeSchemaId}`
+                      : " · 暂无 intake 表单"}
                   </p>
                 </div>
 
@@ -761,7 +836,7 @@ export function KnowledgeSection({
                   {!docsLoading && projectDocs.length === 0 && (
                     <SettingsRow
                       title="暂无匹配文档"
-                      description="可将 SEM 预约须知等上传并标记为「分析测试」。"
+                      description={`可将「${activeProject.shortLabel}」相关须知上传并标记为「分析测试」。`}
                     />
                   )}
                   {!docsLoading &&
@@ -774,6 +849,12 @@ export function KnowledgeSection({
                     ))}
                 </SettingsGroup>
               </div>
+            )}
+
+            {!activeProject && projectHasSearched && projects.length > 0 && (
+              <p className="px-1 text-[13px] text-neutral-500">
+                请从上方命中结果中选择测试项目，详情标题与相关文档将跟随所选项目。
+              </p>
             )}
           </div>
         )}

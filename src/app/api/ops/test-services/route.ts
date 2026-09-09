@@ -5,9 +5,55 @@ import { yuanLabel } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-/** Analysis-test projects for ops 数据库 second-level chips. */
-export async function GET() {
+function shortLabelFor(name: string, code: string): string {
+  const hay = `${name} ${code}`;
+  if (/SEM|扫描电镜/i.test(hay)) return "SEM";
+  if (/重金属|水质/i.test(name)) return "水质重金属";
+  if (/ICP/i.test(name)) return "ICP-MS";
+  if (/HPLC/i.test(name)) return "HPLC";
+  if (/GC-?MS|农药/i.test(name)) return "农药残留";
+  if (/微生物/i.test(name)) return "微生物";
+  if (/蛋白/i.test(name)) return "蛋白质";
+  if (/内毒素/i.test(name)) return "内毒素";
+  return name.slice(0, 12);
+}
+
+function projectMatchesQuery(
+  project: {
+    code: string;
+    name: string;
+    shortLabel: string;
+    method: string;
+    description: string;
+    aliases: string[];
+    intakeSchemaId: string | null;
+    intakeTitle: string | null;
+  },
+  q: string,
+): boolean {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return true;
+  const hay = [
+    project.code,
+    project.name,
+    project.shortLabel,
+    project.method,
+    project.description,
+    project.intakeSchemaId ?? "",
+    project.intakeTitle ?? "",
+    ...project.aliases,
+  ]
+    .join("\n")
+    .toLowerCase();
+  return hay.includes(needle);
+}
+
+/** Analysis-test projects for ops 数据库 second-level chips (search-driven). */
+export async function GET(req: Request) {
   try {
+    const url = new URL(req.url);
+    const q = url.searchParams.get("q")?.trim() || "";
+
     const [services, schemas] = await Promise.all([
       prisma.testService.findMany({ orderBy: { name: "asc" } }),
       Promise.resolve(loadIntakeSchemas(true)),
@@ -16,27 +62,9 @@ export async function GET() {
     const byService = new Map(schemas.map((s) => [s.testServiceId, s]));
     const byCode = new Map(schemas.map((s) => [s.testCode.toLowerCase(), s]));
 
-    const projects = services.map((t) => {
+    let projects = services.map((t) => {
       const schema = byService.get(t.id) || byCode.get(t.code.toLowerCase()) || null;
-      const shortLabel =
-        /SEM|扫描电镜/i.test(`${t.name} ${t.code}`)
-          ? "SEM"
-          : /重金属|水质/i.test(t.name)
-            ? "水质重金属"
-            : /ICP/i.test(t.name)
-              ? "ICP-MS"
-              : /HPLC/i.test(t.name)
-                ? "HPLC"
-                : /GC-?MS|农药/i.test(t.name)
-                  ? "农药残留"
-                  : /微生物/i.test(t.name)
-                    ? "微生物"
-                    : /蛋白/i.test(t.name)
-                      ? "蛋白质"
-                      : /内毒素/i.test(t.name)
-                        ? "内毒素"
-                        : t.name.slice(0, 12);
-
+      const shortLabel = shortLabelFor(t.name, t.code);
       const fields = schema ? allFields(schema) : [];
 
       return {
@@ -59,7 +87,11 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({ projects });
+    if (q) {
+      projects = projects.filter((p) => projectMatchesQuery(p, q));
+    }
+
+    return NextResponse.json({ projects, q });
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "load failed", projects: [] },
