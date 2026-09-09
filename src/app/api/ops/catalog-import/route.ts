@@ -7,10 +7,14 @@ import {
   upsertCatalogRows,
 } from "@/lib/catalog-import";
 import { saveKnowledge } from "@/lib/knowledge";
+import { requireOpsWrite } from "@/lib/ops-auth";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
+  const auth = await requireOpsWrite(req, "catalog");
+  if ("error" in auth) return auth.error;
+
   const contentType = req.headers.get("content-type") || "";
   try {
     if (contentType.includes("application/json")) {

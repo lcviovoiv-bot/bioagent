@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { displayStatus, yuanLabel } from "@/lib/format";
+import { requireOpsWrite } from "@/lib/ops-auth";
 
 function serializeAddress(a: {
   id: string;
@@ -99,6 +100,9 @@ type PatchBody = {
 };
 
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const auth = await requireOpsWrite(req, "users");
+  if ("error" in auth) return auth.error;
+
   const { id } = await ctx.params;
   const existing = await prisma.user.findUnique({ where: { id } });
   if (!existing) {

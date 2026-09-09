@@ -45,7 +45,8 @@ export type OpsSectionId =
   | "discounts"
   | "sem"
   | "pricing"
-  | "test-orders";
+  | "test-orders"
+  | "admins";
 
 export type OpsUserRow = {
   id: string;

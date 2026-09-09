@@ -13,11 +13,14 @@ import {
   Percent,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Tags,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { OpsSectionId } from "@/components/ops/types";
+import type { OpsSessionAdmin } from "@/lib/ops-session";
+import { adminCanAccess } from "@/lib/ops-session";
 
 const NAV: {
   id: OpsSectionId;
@@ -85,35 +88,57 @@ const NAV: {
     keywords: "概览 overview 总览",
     icon: LayoutDashboard,
   },
+  {
+    id: "admins",
+    label: "管理员账号",
+    keywords: "管理员 子管理员 权限 admin ops login",
+    icon: ShieldCheck,
+  },
 ];
 
 export function OpsShell({
   active,
   onNavigate,
   children,
+  admin,
+  onLogout,
 }: {
   active: OpsSectionId;
   onNavigate: (id: OpsSectionId) => void;
   children: React.ReactNode;
+  admin?: OpsSessionAdmin | null;
+  onLogout?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const allowedNav = useMemo(() => {
+    if (!admin) return NAV;
+    return NAV.filter((item) => adminCanAccess(admin, item.id));
+  }, [admin]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return NAV;
-    return NAV.filter(
+    if (!q) return allowedNav;
+    return allowedNav.filter(
       (item) =>
         item.label.toLowerCase().includes(q) || item.keywords.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [query, allowedNav]);
 
   function select(id: OpsSectionId) {
     onNavigate(id);
     setMobileOpen(false);
   }
 
-  const activeLabel = NAV.find((n) => n.id === active)?.label ?? "履约后台";
+  const activeLabel =
+    allowedNav.find((n) => n.id === active)?.label ??
+    NAV.find((n) => n.id === active)?.label ??
+    "履约后台";
+
+  const footerName = admin?.username || "科析履约";
+  const footerSub =
+    admin?.role === "super" ? "超级管理员" : admin ? "子管理员" : "后台管理";
 
   return (
     <div className="flex min-h-dvh bg-white text-[#1c1c1e]">
@@ -168,14 +193,25 @@ export function OpsShell({
           )}
         </nav>
 
-        <div className="mt-auto flex items-center gap-2.5 border-t border-black/[0.06] px-3 py-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-800 text-[11px] font-semibold tracking-tight text-white">
-            KX
+        <div className="mt-auto border-t border-black/[0.06] px-3 py-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-800 text-[11px] font-semibold tracking-tight text-white">
+              {(footerName.slice(0, 2) || "KX").toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-medium">{footerName}</p>
+              <p className="truncate text-[11px] text-neutral-500">{footerSub}</p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-medium">科析履约</p>
-            <p className="truncate text-[11px] text-neutral-500">后台管理</p>
-          </div>
+          {onLogout ? (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="pressable mt-2 w-full rounded-[7px] px-2 py-1.5 text-left text-[12.5px] text-neutral-500 hover:bg-black/[0.04] hover:text-neutral-800"
+            >
+              退出登录
+            </button>
+          ) : null}
         </div>
       </aside>
 
@@ -199,7 +235,17 @@ export function OpsShell({
               {activeLabel}
               <span className="ml-1 text-neutral-400">{mobileOpen ? "▴" : "▾"}</span>
             </button>
-            <span className="w-12" />
+            {onLogout ? (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="pressable text-[12px] text-neutral-500"
+              >
+                退出
+              </button>
+            ) : (
+              <span className="w-12" />
+            )}
           </div>
 
           {mobileOpen && (
@@ -241,7 +287,7 @@ export function OpsShell({
 
           {!mobileOpen && (
             <div className="flex gap-1 overflow-x-auto px-3 pb-2.5">
-              {NAV.map((item) => {
+              {allowedNav.map((item) => {
                 const selected = item.id === active;
                 return (
                   <button

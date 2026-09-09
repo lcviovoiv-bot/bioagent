@@ -16,7 +16,7 @@ npm run dev
 
 - 客服：首页对话（示例：乙腈比价、乙腈和甲醇最优价、水质重金属、查订单）
 - 我的：`/me`（含购物车 `/me/cart`，试剂与检测可同车结算；**申请开票** `/me/invoices`）
-- 履约（内部发货/出报告）：`/ops`（目录检索/导入 + 知识库 + 折扣 + **检测报价 / 测试清单** + **用户管理**）。报价卡展示原价与优惠价；检测报价单即选项清单；用户管理读写 Prisma `User`（非飞书）。
+- 履约（内部发货/出报告）：`/ops`（目录检索/导入 + 知识库 + 折扣 + **检测报价 / 测试清单** + **用户管理** + **管理员账号**）。需先登录；报价卡展示原价与优惠价；检测报价单即选项清单；用户管理读写 Prisma `User`（非飞书）；管理员账号读写 `AdminUser`（与 C 端用户分离）。
 
 ### 申请开票（H5）
 
@@ -35,6 +35,35 @@ npm run dev
 - 会话：浏览器 `localStorage` 存 `kx_userId` + `kx_token`；请求头带 `X-User-Id`（可选 `X-Auth-Token`）。
 - API：`POST /api/auth/login`、`POST /api/auth/register`、`GET /api/auth/me`；购物车/订单等亦认 `X-User-Id`（无会话时回退演示用户 `user-demo`，客服对话仍可用演示用户）。
 - **演示登录**：手机号 `13800138000`，密码 `demo1234`（种子用户 `user-demo`）。
+
+### 履约台登录 / 管理员账号
+
+- 页面：`/ops/login`；登录后进入 `/ops`。未登录访问 `/ops` 会跳转登录页。
+- 会话：浏览器 `localStorage` 存 `kx_adminId` + `kx_ops_token`（与 C 端 `kx_userId` / `kx_token` 独立）；写操作请求头带 `X-Admin-Id` + `X-Ops-Token`。
+- API：
+  - `POST /api/ops/auth/login` — 用户名/密码登录
+  - `GET /api/ops/auth/me` — 当前管理员
+  - `GET/POST /api/ops/admins` — 列表 / 创建子管理员（需 `admins` 权限，仅超管）
+  - `GET/PATCH/DELETE /api/ops/admins/[id]` — 详情 / 改权限·停用·重置密码 / 删除
+- **演示超管**：用户名 `admin`，密码 `admin123`（种子可重置；生产请立即轮换）。
+- **角色**：`super` 拥有全部板块；`sub` 仅见 `permissionsJson` 中勾选的板块。深链到无权限板块显示「无权限」。
+- **权限 key（对应导航）**：
+
+| key | 中文 |
+| --- | --- |
+| `overview` | 概览 |
+| `orders` | 订单管理 |
+| `users` | 用户管理 |
+| `knowledge` | 数据库 |
+| `catalog` | 商品目录 |
+| `chem-hazard` | 危化目录 |
+| `discounts` | 品牌折扣 |
+| `sem` | 检测委托配置 |
+| `pricing` | 检测报价 |
+| `test-orders` | 测试清单 |
+| `admins` | 管理员账号（仅超管，不可赋给子管理员） |
+
+- 写接口（订单推进、折扣、目录导入、用户 CRUD、知识库写入、检测报价、结果 ZIP 等）需管理员会话；读接口演示可仍开放。
 
 ## 分析测试委托（可配置 intake）
 

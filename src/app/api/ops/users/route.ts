@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { requireOpsWrite } from "@/lib/ops-auth";
 
 function serializeUserListItem(row: {
   id: string;
@@ -74,6 +75,9 @@ type CreateBody = {
 
 /** Create a user (demo / ops). Accepts PATCH or POST. */
 async function createUser(req: NextRequest) {
+  const auth = await requireOpsWrite(req, "users");
+  if ("error" in auth) return auth.error;
+
   let body: CreateBody;
   try {
     body = (await req.json()) as CreateBody;

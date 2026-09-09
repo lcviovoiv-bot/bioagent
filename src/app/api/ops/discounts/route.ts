@@ -10,6 +10,7 @@ import {
   mergeBrandOptions,
   resolveCatalogBrandsForDiscount,
 } from "@/lib/brand-center";
+import { requireOpsWrite } from "@/lib/ops-auth";
 
 async function discountPayload(req: Request, extra?: { updated?: number; appliedBrands?: string[] }) {
   const url = new URL(req.url);
@@ -148,6 +149,9 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  const auth = await requireOpsWrite(req, "discounts");
+  if ("error" in auth) return auth.error;
+
   let body: unknown;
   try {
     body = await req.json();

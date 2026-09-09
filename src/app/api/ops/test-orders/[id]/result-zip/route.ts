@@ -13,6 +13,7 @@ import {
   resultZipAbsPath,
   serializeResultZipMeta,
 } from "@/lib/intake/result-zip";
+import { requireOpsWrite } from "@/lib/ops-auth";
 
 export const runtime = "nodejs";
 
@@ -46,6 +47,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 }
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const auth = await requireOpsWrite(req, "test-orders");
+  if ("error" in auth) return auth.error;
+
   const { id } = await ctx.params;
   const row = await prisma.intakeSession.findUnique({ where: { id } });
   if (!row) return NextResponse.json({ error: "测试单不存在" }, { status: 404 });

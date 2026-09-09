@@ -7,6 +7,7 @@ import {
   patchIntakeOptionPrices,
   saveIntakeSchema,
 } from "@/lib/intake/schema";
+import { requireOpsWrite } from "@/lib/ops-auth";
 import { getTestService } from "@/lib/tools";
 
 export async function GET(req: Request) {
@@ -55,6 +56,9 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  const auth = await requireOpsWrite(req, "pricing");
+  if ("error" in auth) return auth.error;
+
   try {
     const body = (await req.json()) as {
       schemaId?: string;

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { SectionHeader, SettingsGroup, SettingsRow } from "@/components/ops/SettingsPrimitives";
 import type { OpsUserDetail, OpsUserRow } from "@/components/ops/types";
+import { opsFetch } from "@/lib/ops-session";
 import { toast } from "sonner";
 
 function formatTs(value?: string | null) {
@@ -148,9 +149,8 @@ export function UsersSection() {
     }
     setSaving(true);
     try {
-      const res = await fetch(`/api/ops/users/${selectedId}`, {
+      const res = await opsFetch(`/api/ops/users/${selectedId}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(draft),
       });
       const body = await res.json().catch(() => ({}));
@@ -177,9 +177,8 @@ export function UsersSection() {
     }
     setCreating(true);
     try {
-      const res = await fetch("/api/ops/users", {
+      const res = await opsFetch("/api/ops/users", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(createDraft),
       });
       const body = await res.json().catch(() => ({}));

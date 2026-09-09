@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isOpsOrderBucket, OPS_ORDER_BUCKET_STATUSES } from "@/lib/format";
+import { requireOpsWrite } from "@/lib/ops-auth";
 import { opsAdvance } from "@/lib/tools";
 import { serializeOrder } from "@/lib/tools";
 
@@ -22,6 +23,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const auth = await requireOpsWrite(req, "orders");
+  if ("error" in auth) return auth.error;
+
   const body = (await req.json()) as { orderId: string; action: "ship" | "receive_sample" | "finish_test" };
   try {
     const o = await opsAdvance(body.orderId, body.action);

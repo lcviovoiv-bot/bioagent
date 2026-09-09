@@ -8,6 +8,7 @@ import {
   saveKnowledgeUpload,
   stripKnowledgeMeta,
 } from "@/lib/knowledge";
+import { requireOpsWrite } from "@/lib/ops-auth";
 
 export const runtime = "nodejs";
 
@@ -78,6 +79,9 @@ async function handleMultipart(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const auth = await requireOpsWrite(req, "knowledge");
+  if ("error" in auth) return auth.error;
+
   const contentType = req.headers.get("content-type") || "";
   if (contentType.includes("multipart/form-data")) {
     return handleMultipart(req);

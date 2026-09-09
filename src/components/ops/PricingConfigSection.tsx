@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SectionHeader, SettingsGroup, SettingsRow } from "@/components/ops/SettingsPrimitives";
+import { opsFetch } from "@/lib/ops-session";
 import { toast } from "sonner";
 
 type SchemaMeta = { id: string; title: string; testCode: string; testServiceId: string };
@@ -118,9 +119,8 @@ export function PricingConfigSection() {
         if (!Number.isFinite(fen)) throw new Error("基础价无效");
         body.baseFen = fen;
       }
-      const res = await fetch("/api/ops/test-pricing", {
+      const res = await opsFetch("/api/ops/test-pricing", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       const data = await res.json();

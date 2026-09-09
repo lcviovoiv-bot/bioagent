@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { OpsShell } from "@/components/ops/OpsShell";
 import { OverviewSection } from "@/components/ops/OverviewSection";
@@ -13,6 +14,8 @@ import { SemConfigSection } from "@/components/ops/SemConfigSection";
 import { PricingConfigSection } from "@/components/ops/PricingConfigSection";
 import { TestOrdersSection } from "@/components/ops/TestOrdersSection";
 import { UsersSection } from "@/components/ops/UsersSection";
+import { AdminAccountsSection } from "@/components/ops/AdminAccountsSection";
+import { SectionHeader } from "@/components/ops/SettingsPrimitives";
 import type {
   CatalogHit,
   DiscountProduct,
@@ -20,6 +23,17 @@ import type {
   OpsSectionId,
   Order,
 } from "@/components/ops/types";
+import {
+  adminCanAccess,
+  clearOpsSession,
+  getCachedOpsAdmin,
+  getStoredOpsAdminId,
+  getStoredOpsToken,
+  opsFetch,
+  setOpsSession,
+  type OpsSessionAdmin,
+} from "@/lib/ops-session";
+import type { PublicAdmin } from "@/lib/ops-permissions";
 
 type DiscountResponse = {
   brands: string[];
@@ -33,6 +47,9 @@ type DiscountResponse = {
 };
 
 export default function OpsPage() {
+  const router = useRouter();
+  const [authReady, setAuthReady] = useState(false);
+  const [admin, setAdmin] = useState<OpsSessionAdmin | null>(null);
   const [section, setSection] = useState<OpsSectionId>("orders");
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersReloadToken, setOrdersReloadToken] = useState(0);
@@ -176,6 +193,40 @@ export default function OpsPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const adminId = getStoredOpsAdminId();
+    const token = getStoredOpsToken();
+    if (!adminId || !token) {
+      router.replace("/ops/login");
+      return;
+    }
+    const cached = getCachedOpsAdmin();
+    if (cached) setAdmin(cached);
+
+    opsFetch("/api/ops/auth/me")
+      .then(async (r) => {
+        if (!r.ok) throw new Error("auth");
+        return r.json();
+      })
+      .then((data: { admin: PublicAdmin }) => {
+        const next: OpsSessionAdmin = {
+          id: data.admin.id,
+          username: data.admin.username,
+          role: data.admin.role,
+          permissions: data.admin.permissions,
+          active: data.admin.active,
+        };
+        setAdmin(next);
+        setOpsSession(data.admin.id, token, next);
+        setAuthReady(true);
+      })
+      .catch(() => {
+        clearOpsSession();
+        router.replace("/ops/login");
+      });
+  }, [router]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     const sp = new URLSearchParams(window.location.search);
     const s = sp.get("section");
     if (
@@ -188,7 +239,8 @@ export default function OpsPage() {
       s === "sem" ||
       s === "pricing" ||
       s === "test-orders" ||
-      s === "overview"
+      s === "overview" ||
+      s === "admins"
     ) {
       setSection(s);
     }
@@ -200,10 +252,34 @@ export default function OpsPage() {
   }, []);
 
   useEffect(() => {
+    if (!authReady) return;
     load();
     loadCatalog("");
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- initial mount only
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- initial mount after auth
+  }, [authReady]);
+
+  useEffect(() => {
+    if (!authReady || !admin) return;
+    if (adminCanAccess(admin, section)) return;
+    const preferred: OpsSectionId[] = [
+      "orders",
+      "overview",
+      "users",
+      "knowledge",
+      "catalog",
+      "chem-hazard",
+      "discounts",
+      "sem",
+      "pricing",
+      "test-orders",
+      "admins",
+    ];
+    const first = preferred.find((id) => adminCanAccess(admin, id));
+    if (!first || first === section) return;
+    const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    // Deep-link to forbidden section keeps 「无权限」; default landing jumps to first allowed.
+    if (!sp?.get("section")) setSection(first);
+  }, [authReady, admin, section]);
 
   useEffect(() => {
     setLastUpdatedCount(null);
@@ -215,9 +291,8 @@ export default function OpsPage() {
   }, [discountFilter]);
 
   async function act(orderId: string, action: string) {
-    const res = await fetch("/api/ops", {
+    const res = await opsFetch("/api/ops", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orderId, action }),
     });
     const data = await res.json();
@@ -233,9 +308,8 @@ export default function OpsPage() {
   async function addDoc() {
     setPasting(true);
     try {
-      const res = await fetch("/api/knowledge", {
+      const res = await opsFetch("/api/knowledge", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, body, category: pasteCategory }),
       });
       const data = await res.json();
@@ -266,7 +340,7 @@ export default function OpsPage() {
     form.append("category", uploadCategory);
     for (const f of selectedFiles) form.append("file", f);
     try {
-      const res = await fetch("/api/knowledge", { method: "POST", body: form });
+      const res = await opsFetch("/api/knowledge", { method: "POST", body: form });
       const data = await res.json();
       const saved = (data.saved as { file: string; title: string }[] | undefined) ?? [];
       const errors = (data.errors as { name: string; error: string }[] | undefined) ?? [];
@@ -305,9 +379,8 @@ export default function OpsPage() {
   async function importCatalogFromKnowledge() {
     setCatalogImporting(true);
     try {
-      const res = await fetch("/api/ops/catalog-import", {
+      const res = await opsFetch("/api/ops/catalog-import", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fromKnowledge: true }),
       });
       const data = await res.json();
@@ -335,7 +408,7 @@ export default function OpsPage() {
     const form = new FormData();
     form.append("file", f);
     try {
-      const res = await fetch("/api/ops/catalog-import", { method: "POST", body: form });
+      const res = await opsFetch("/api/ops/catalog-import", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) {
         toast.error(data.error || "导入失败");
@@ -373,9 +446,8 @@ export default function OpsPage() {
     }
     setDiscountSaving(true);
     try {
-      const res = await fetch("/api/ops/discounts", {
+      const res = await opsFetch("/api/ops/discounts", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           brand: discountFilter,
           discountPercent: pct,
@@ -435,9 +507,8 @@ export default function OpsPage() {
       if (discountSearchQ.trim()) qs.set("q", discountSearchQ.trim());
       qs.set("limit", "20");
       if (discountFilter && discountFilter !== "全部品牌") qs.set("brand", discountFilter);
-      const res = await fetch(`/api/ops/discounts?${qs}`, {
+      const res = await opsFetch(`/api/ops/discounts?${qs}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items }),
       });
       const data = (await res.json()) as DiscountResponse & { error?: string };
@@ -459,8 +530,33 @@ export default function OpsPage() {
     }
   }
 
+  function logout() {
+    clearOpsSession();
+    router.replace("/ops/login");
+  }
+
+  function navigate(id: OpsSectionId) {
+    setSection(id);
+  }
+
+  if (!authReady || !admin) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-white text-[14px] text-neutral-500">
+        正在验证登录…
+      </div>
+    );
+  }
+
+  const allowed = adminCanAccess(admin, section);
+
   return (
-    <OpsShell active={section} onNavigate={setSection}>
+    <OpsShell active={section} onNavigate={navigate} admin={admin} onLogout={logout}>
+      {!allowed ? (
+        <div className="space-y-2">
+          <SectionHeader title="无权限" description="当前账号无权访问此板块，请联系超级管理员调整权限。" />
+        </div>
+      ) : (
+        <>
       {section === "overview" && (
         <OverviewSection
           orders={orders}
@@ -543,6 +639,9 @@ export default function OpsPage() {
       {section === "sem" && <SemConfigSection />}
       {section === "pricing" && <PricingConfigSection />}
       {section === "test-orders" && <TestOrdersSection />}
+      {section === "admins" && <AdminAccountsSection currentAdminId={admin.id} />}
+        </>
+      )}
     </OpsShell>
   );
 }

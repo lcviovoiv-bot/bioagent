@@ -396,6 +396,20 @@ async function main() {
   await prisma.product.deleteMany();
   await prisma.testService.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.adminUser.deleteMany();
+
+  /** Ops demo super-admin: username admin / password admin123 */
+  const DEMO_OPS_USERNAME = "admin";
+  const DEMO_OPS_PASSWORD = "admin123";
+  await prisma.adminUser.create({
+    data: {
+      username: DEMO_OPS_USERNAME,
+      passwordHash: hashPassword(DEMO_OPS_PASSWORD),
+      role: "super",
+      permissionsJson: "[]",
+      active: true,
+    },
+  });
 
   await prisma.user.create({
     data: {
@@ -1078,6 +1092,7 @@ async function main() {
   });
 
   console.log("Seeded demo catalog, user, addresses and orders.");
+  console.log(`Ops super-admin: ${DEMO_OPS_USERNAME} / ${DEMO_OPS_PASSWORD}`);
 
   // Official chem inventories (idempotent replace per listCode)
   try {

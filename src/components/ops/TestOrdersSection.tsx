@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/sheet";
 import { SectionHeader, SettingsGroup, SettingsRow } from "@/components/ops/SettingsPrimitives";
 import type { TestOrderDetail, TestOrderRow } from "@/components/ops/types";
+import { opsFetch } from "@/lib/ops-session";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -132,7 +133,7 @@ export function TestOrdersSection() {
     try {
       const form = new FormData();
       form.append("file", file);
-      const res = await fetch(detail.resultZipUploadUrl, { method: "POST", body: form });
+      const res = await opsFetch(detail.resultZipUploadUrl, { method: "POST", body: form });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(data.error || "上传失败");
