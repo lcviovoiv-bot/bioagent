@@ -180,8 +180,10 @@ export default function OpsPage() {
     const s = sp.get("section");
     if (
       s === "orders" ||
+      s === "users" ||
       s === "knowledge" ||
       s === "catalog" ||
+      s === "chem-hazard" ||
       s === "discounts" ||
       s === "sem" ||
       s === "pricing" ||
