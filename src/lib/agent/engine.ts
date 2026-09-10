@@ -210,7 +210,6 @@ async function interpret(
           query: q,
         });
         const cards: ChatCard[] = [];
-        if (session.test) cards.push({ kind: "tests", items: [session.test] });
         cards.push({ kind: "intake", session });
         return {
           reply: "",
@@ -507,11 +506,8 @@ async function interpret(
           query: q,
         });
         return {
-          reply: `该检测需先填写委托要求。请在卡片中完善样品与测试信息并上传参考资料，提交后生成报价。`,
-          cards: [
-            { kind: "tests", items: [serializeTest(test)] },
-            { kind: "intake", session },
-          ],
+          reply: "",
+          cards: [{ kind: "intake", session }],
           context: { lastTestId: test.id, lastIntakeId: session.id, lastKind: "test" as const },
         };
       }
@@ -604,10 +600,7 @@ async function interpret(
         });
           return {
             reply: "",
-            cards: [
-              { kind: "tests", items: [serializeTest(t)] },
-              { kind: "intake", session },
-            ],
+            cards: [{ kind: "intake", session }],
             context: { lastTestId: t.id, lastIntakeId: session.id, lastKind: "test" as const },
           };
         } catch {
@@ -627,7 +620,6 @@ async function interpret(
     const casList = uniqueNormalizedCas(preferNameHits(catalog.products, q));
     if (casList.length > 1 && !wantsReagentCompare(q)) {
       const cards: ChatCard[] = [{ kind: "products", items: catalog.products.map(serializeProduct) }];
-      if (catalog.tests.length) cards.push({ kind: "tests", items: catalog.tests.map(serializeTest) });
       return {
         reply: `先按名称找到货，再用 CAS 拉齐各品牌比价。当前命中多个 CAS（${casList.slice(0, 6).join("、")}），请点某一条「比价」或回复具体 CAS。无 CAS 的耗材仍按规格组对照。`,
         cards,
@@ -645,48 +637,78 @@ async function interpret(
     );
     if (hasOptions && (uniqueCas || multiBrand || wantsReagentCompare(q))) {
       const cards: ChatCard[] = [{ kind: "compare", compare: cmp }];
-      if (catalog.tests.length) cards.push({ kind: "tests", items: catalog.tests.map(serializeTest) });
       const r = compareReply(cmp);
       return {
         ...r,
         cards,
-        reply: catalog.tests.length
-          ? `${r.reply} 另找到检测项目，检测不参与比价，可单独委托。`
-          : r.reply,
+        reply: r.reply,
       };
     }
   }
   if (catalog.products.length || catalog.tests.length) {
+    // Intake-backed tests: open the form directly — no redundant service summary card.
+    if (!catalog.products.length && catalog.tests.length) {
+      const t = catalog.tests[0];
+      const schema = resolveIntakeByQuery(t.id) || resolveIntakeByQuery(t.code);
+      if (schema) {
+        try {
+          const session = await startTestIntake({
+            userId,
+            conversationId,
+            testServiceId: t.id,
+            schemaId: schema.id,
+            query: q,
+          });
+          return {
+            reply: "",
+            cards: [{ kind: "intake", session }],
+            context: { lastTestId: t.id, lastIntakeId: session.id, lastKind: "test" as const },
+          };
+        } catch {
+          /* fall through */
+        }
+      }
+    }
     const bits: string[] = [];
     if (catalog.products.length) bits.push(`找到 ${catalog.products.length} 个试剂/耗材`);
-    if (catalog.tests.length) bits.push(`${catalog.tests.length} 项检测服务`);
+    const plainTests = catalog.tests.filter(
+      (t) => !resolveIntakeByQuery(t.id) && !resolveIntakeByQuery(t.code),
+    );
+    if (plainTests.length) bits.push(`${plainTests.length} 项检测服务`);
+    else if (catalog.tests.length && catalog.products.length) {
+      bits.push(`${catalog.tests.length} 项检测（请直接发送项目名填写委托）`);
+    }
     const cards: ChatCard[] = [];
     if (catalog.products.length) {
       cards.push({ kind: "products", items: catalog.products.map(serializeProduct) });
     }
-    if (catalog.tests.length) {
-      cards.push({ kind: "tests", items: catalog.tests.map(serializeTest) });
+    if (plainTests.length) {
+      cards.push({ kind: "tests", items: plainTests.map(serializeTest) });
     }
-    const firstP = catalog.products[0];
-    const firstT = catalog.tests[0];
-    return {
-      reply: `${bits.join("，")}。先按名称找到货，再用 CAS 拉齐各品牌比价。点卡片「比价」或直接说「报价」。`,
-      cards,
-      context: {
-        lastProductId: firstP?.id,
-        lastTestId: firstT?.id,
-        lastKind: (firstT && !firstP ? "test" : "product") as "product" | "test",
-      },
-    };
+    if (!cards.length && !bits.length) {
+      /* keep falling through */
+    } else if (cards.length || bits.length) {
+      const firstP = catalog.products[0];
+      const firstT = catalog.tests[0];
+      return {
+        reply: `${bits.join("，")}。先按名称找到货，再用 CAS 拉齐各品牌比价。点卡片「比价」或直接说「报价」。`,
+        cards,
+        context: {
+          lastProductId: firstP?.id,
+          lastTestId: firstT?.id,
+          lastKind: (firstT && !firstP ? "test" : "product") as "product" | "test",
+        },
+      };
+    }
   }
 
-  const docs = searchKnowledge(q);
+  const docs = searchKnowledge(q, /预约须知|仪器详情/.test(q) ? 1 : 4);
   if (docs.length) {
     return {
       reply: docs
-        .map((d) => excerptKnowledge(d.body.replace(/^#.*\n/, "").trim(), q, 900))
+        .map((d) => excerptKnowledge(d.body.replace(/^#.*\n/, "").trim(), q, 1600))
         .join("\n\n")
-        .slice(0, 1600),
+        .slice(0, 2000),
       cards: [],
       context: {},
     };

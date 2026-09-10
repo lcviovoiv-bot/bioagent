@@ -225,10 +225,52 @@ export function excerptKnowledge(body: string, q: string, maxChars = 1800): stri
 }
 
 function categoryBoostForQuery(q: string, category: KnowledgeCategory): number {
-  if (/SEM|扫描电镜|取样|分析测试|检测委托|仪器|预约须知/.test(q) && category === "分析测试") return 3;
+  if (/SEM|扫描电镜|取样|分析测试|检测委托|仪器|预约须知|拉曼|Raman|ICP/.test(q) && category === "分析测试")
+    return 3;
   if (/试剂|耗材|阿拉丁|品牌|CAS|货号|色谱柱/.test(q) && category === "试剂耗材") return 3;
   if (/退货|售后|开票|发票|运费|冷链|FAQ|常见问题/.test(q) && category === "通用") return 2;
   return 0;
+}
+
+/** 「拉曼 预约须知」/「SEM 仪器详情」→ 只保留对应仪器 + 文档类型的知识条目。 */
+function scopeInstrumentDocHits<T extends { title: string; file: string; score: number }>(
+  q: string,
+  scored: T[],
+): T[] {
+  const wantsBooking = /预约须知/.test(q);
+  const wantsInstrument = /仪器详情/.test(q);
+  if (!wantsBooking && !wantsInstrument) return scored;
+
+  const tip = q
+    .replace(/预约须知|仪器详情/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+  if (!tip) return scored;
+
+  const kindRe = wantsBooking
+    ? /预约须知|booking-notes|booking_notes/
+    : /仪器详情|instrument-details|instrument_details/;
+
+  const filtered = scored.filter((d) => {
+    const hay = `${d.title}\n${d.file}`.toLowerCase();
+    if (!kindRe.test(hay)) return false;
+    if (hay.includes(tip)) return true;
+    // token fallback: 拉曼 / Raman / SEM / ICP …
+    const tokens = tip.split(/[\s、，,]+/).filter((t) => t.length >= 2);
+    return tokens.some((t) => hay.includes(t));
+  });
+
+  if (!filtered.length) return scored;
+  // Prefer exact title/file match on tip, then score
+  return filtered.sort((a, b) => {
+    const aHay = `${a.title} ${a.file}`.toLowerCase();
+    const bHay = `${b.title} ${b.file}`.toLowerCase();
+    const aExact = aHay.includes(tip) ? 1 : 0;
+    const bExact = bHay.includes(tip) ? 1 : 0;
+    if (aExact !== bExact) return bExact - aExact;
+    return b.score - a.score;
+  });
 }
 
 export function searchKnowledge(q: string, limit = 4) {
@@ -250,7 +292,11 @@ export function searchKnowledge(q: string, limit = 4) {
     })
     .filter((d) => d.score > 0)
     .sort((a, b) => b.score - a.score);
-  return scored.slice(0, limit);
+
+  const scoped = scopeInstrumentDocHits(q, scored);
+  // Intake 「预约须知 / 仪器详情」按钮：只返回该项目对应的一条知识库正文
+  const capped = /预约须知|仪器详情/.test(q) ? Math.min(limit, 1) : limit;
+  return scoped.slice(0, capped);
 }
 
 export function formatKnowledgeForPrompt(q: string) {

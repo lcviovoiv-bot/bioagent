@@ -456,7 +456,29 @@ export async function executeAgentTool(
       const data = await tools.searchCatalog(String(args.q || ""), { brand, limit });
       const cards: ChatCard[] = [];
       if (data.products.length) cards.push({ kind: "products", items: data.products.map(tools.serializeProduct) });
-      if (data.tests.length) cards.push({ kind: "tests", items: data.tests.map(tools.serializeTest) });
+      const plainTests = data.tests.filter((t) => {
+        const item = tools.serializeTest(t);
+        return !item.intakeSchemaId;
+      });
+      if (plainTests.length) cards.push({ kind: "tests", items: plainTests.map(tools.serializeTest) });
+      // Single intake-backed test → open form directly
+      if (!data.products.length && data.tests.length === 1) {
+        const item = tools.serializeTest(data.tests[0]);
+        if (item.intakeSchemaId) {
+          const { startTestIntake } = await import("@/lib/intake/session");
+          try {
+            const session = await startTestIntake({
+              userId,
+              testServiceId: data.tests[0].id,
+              schemaId: item.intakeSchemaId,
+              query: String(args.q || ""),
+            });
+            return { json: { products: [], tests: [item] }, cards: [{ kind: "intake", session }] };
+          } catch {
+            /* fall through */
+          }
+        }
+      }
       return {
         json: {
           products: data.products.map(tools.serializeProduct),
@@ -475,7 +497,7 @@ export async function executeAgentTool(
       const t = await tools.getTestService(String(args.id || ""));
       if (!t) return { json: { error: "not found" }, cards: [] };
       const item = tools.serializeTest(t);
-      const cards: ChatCard[] = [{ kind: "tests", items: [item] }];
+      const cards: ChatCard[] = [];
       if (item.intakeSchemaId) {
         const { startTestIntake } = await import("@/lib/intake/session");
         try {
@@ -485,6 +507,7 @@ export async function executeAgentTool(
           /* ignore */
         }
       }
+      if (!cards.length) cards.push({ kind: "tests", items: [item] });
       return { json: item, cards };
     }
     case "compare_catalog": {
@@ -657,7 +680,6 @@ export async function executeAgentTool(
         schemaId: args.schemaId ? String(args.schemaId) : undefined,
       });
       const cards: ChatCard[] = [];
-      if (session.test) cards.push({ kind: "tests", items: [session.test] });
       cards.push({ kind: "intake", session });
       return { json: session, cards };
     }
