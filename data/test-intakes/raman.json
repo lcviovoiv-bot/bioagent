@@ -4,7 +4,6 @@
   "testCode": "TS-RAMAN",
   "title": "拉曼光谱（Raman）",
   "subtitle": "设置拉曼光谱（Raman）测试",
-  "prompt": "请填写拉曼测试需求",
   "aliases": [
     "Raman",
     "raman",
