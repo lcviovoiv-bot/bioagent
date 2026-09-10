@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 function shortLabelFor(name: string, code: string): string {
   const hay = `${name} ${code}`;
   if (/SEM|扫描电镜/i.test(hay)) return "SEM";
+  if (/ICP-OES\/MS|ICP-OES|电感耦合等离子体光谱\/质谱/i.test(hay)) return "ICP-OES/MS";
   if (/重金属|水质/i.test(name)) return "水质重金属";
   if (/ICP/i.test(name)) return "ICP-MS";
   if (/HPLC/i.test(name)) return "HPLC";
@@ -89,6 +90,8 @@ export async function GET(req: Request) {
 
     if (q) {
       projects = projects.filter((p) => projectMatchesQuery(p, q));
+      // Prefer projects with landed intake schemas when searching analysis tests.
+      projects.sort((a, b) => Number(Boolean(b.intakeSchemaId)) - Number(Boolean(a.intakeSchemaId)));
     }
 
     return NextResponse.json({ projects, q });
