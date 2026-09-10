@@ -72,9 +72,9 @@ export function ChatView() {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
-      <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
+      <div className="flex-1 space-y-3 overflow-y-auto py-3">
         {messages.length === 0 && (
-          <div className="rounded-[20px] bg-white/90 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <div className="mx-3 rounded-[20px] bg-white/90 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
             <p className="text-[22px] font-bold tracking-[-0.03em] text-[#1c1c1e]">您好，欢迎光临</p>
             <p className="mt-2 text-[15px] leading-relaxed text-[#3a3a3c]">
               主营试剂耗材与分析测试。试剂可按 CAS 比价；检测项目（如 SEM）通过可配置委托卡片收集需求并上传参考资料后报价。
@@ -93,38 +93,39 @@ export function ChatView() {
             </div>
           </div>
         )}
-        {messages.map((m) => (
-          <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
-            <div className={m.role === "user" ? "max-w-[82%]" : "max-w-[86%] space-y-2"}>
-              {m.role === "assistant" ? (
-                <>
-                  {m.content.trim() ? (
-                    <div className="rounded-[20px] rounded-bl-md bg-[#e9e9eb] px-3.5 py-2.5 text-[17px] leading-snug whitespace-pre-wrap text-[#1c1c1e]">
-                      {m.content}
-                    </div>
-                  ) : null}
-                  {m.cards?.map((c, i) => (
-                    <CardBlock
-                      key={i}
-                      card={c}
-                      onAction={send}
-                      onOpenOrder={(id) => router.push(`/me/orders/${id}`)}
-                      onCards={appendAssistant}
-                    />
-                  ))}
-                </>
-              ) : (
-                <div className="rounded-[20px] rounded-br-md bg-[#007aff] px-3.5 py-2.5 text-[17px] leading-snug text-white">
-                  {m.content}
-                </div>
-              )}
+        {messages.map((m) =>
+          m.role === "user" ? (
+            <div key={m.id} className="flex justify-end px-3">
+              <div className="max-w-[82%] rounded-[20px] rounded-br-md bg-[#007aff] px-3.5 py-2.5 text-[17px] leading-snug text-white">
+                {m.content}
+              </div>
             </div>
-          </div>
-        ))}
-        {loading && (
-          <div className="w-fit rounded-[20px] bg-[#e9e9eb] px-4 py-2 text-[13px] text-[#8e8e93]">正在查询…</div>
+          ) : (
+            <div key={m.id} className="w-full space-y-2">
+              {m.content.trim() ? (
+                <div className="px-3">
+                  <div className="max-w-[86%] rounded-[20px] rounded-bl-md bg-[#e9e9eb] px-3.5 py-2.5 text-[17px] leading-snug whitespace-pre-wrap text-[#1c1c1e]">
+                    {m.content}
+                  </div>
+                </div>
+              ) : null}
+              {m.cards?.map((c, i) => (
+                <div key={i} className="w-full px-1.5 sm:px-2">
+                  <CardBlock
+                    card={c}
+                    onAction={send}
+                    onOpenOrder={(id) => router.push(`/me/orders/${id}`)}
+                    onCards={appendAssistant}
+                  />
+                </div>
+              ))}
+            </div>
+          ),
         )}
-        {error && <div className="text-center text-[13px] text-[#ff3b30]">{error}</div>}
+        {loading && (
+          <div className="mx-3 w-fit rounded-[20px] bg-[#e9e9eb] px-4 py-2 text-[13px] text-[#8e8e93]">正在查询…</div>
+        )}
+        {error && <div className="px-3 text-center text-[13px] text-[#ff3b30]">{error}</div>}
         <div ref={bottom} />
       </div>
       <form
