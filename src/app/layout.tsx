@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "科析智能客服",
+  title: "研域智能客服",
   description: "试剂耗材与分析测试服务智能客服",
 };
 

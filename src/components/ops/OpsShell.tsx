@@ -136,7 +136,7 @@ export function OpsShell({
     NAV.find((n) => n.id === active)?.label ??
     "履约后台";
 
-  const footerName = admin?.username || "科析履约";
+  const footerName = admin?.username || "研域履约";
   const footerSub =
     admin?.role === "super" ? "超级管理员" : admin ? "子管理员" : "后台管理";
 

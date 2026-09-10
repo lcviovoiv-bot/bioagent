@@ -18,7 +18,7 @@ const products = [
     id: "p-acn-hplc",
     sku: "RG-ACN-HPLC-4L",
     name: "乙腈 HPLC 级",
-    brand: "科析",
+    brand: "研域",
     cas: "75-05-8",
     purity: "≥99.9%",
     spec: "HPLC 级 / 4 L",
@@ -35,7 +35,7 @@ const products = [
     id: "p-meoh-hplc",
     sku: "RG-MEOH-HPLC-4L",
     name: "甲醇 HPLC 级",
-    brand: "科析",
+    brand: "研域",
     cas: "67-56-1",
     purity: "≥99.9%",
     spec: "HPLC 级 / 4 L",
@@ -137,7 +137,7 @@ const products = [
     id: "p-hcl",
     sku: "RG-HCL-500",
     name: "盐酸 优级纯",
-    brand: "科析",
+    brand: "研域",
     cas: "7647-01-0",
     purity: "36–38%",
     spec: "GR / 500 mL",
@@ -154,7 +154,7 @@ const products = [
     id: "p-edta",
     sku: "RG-EDTA-500G",
     name: "EDTA 二钠",
-    brand: "科析",
+    brand: "研域",
     cas: "6381-92-6",
     purity: "≥99%",
     spec: "AR / 500 g",
@@ -239,7 +239,7 @@ const products = [
     id: "p-c18",
     sku: "CS-COL-C18",
     name: "C18 色谱柱 4.6×250 mm",
-    brand: "科析",
+    brand: "研域",
     cas: "",
     purity: "5 μm",
     spec: "分析柱",
@@ -273,7 +273,7 @@ const products = [
     id: "p-water",
     sku: "RG-WATER-4L",
     name: "超纯水 HPLC 级",
-    brand: "科析",
+    brand: "研域",
     cas: "7732-18-5",
     purity: "18.2 MΩ·cm",
     spec: "4 L",
@@ -508,7 +508,7 @@ async function main() {
   const brandAlts = [
     {
       id: "p-acn-sinopharm",
-      // 故意与科析同货号：货号仅品牌内唯一，跨品牌对齐靠 CAS
+      // 故意与研域同货号：货号仅品牌内唯一，跨品牌对齐靠 CAS
       sku: "RG-ACN-HPLC-4L",
       name: "乙腈 HPLC 级",
       brand: "国药集团",
@@ -909,7 +909,7 @@ async function main() {
   };
 
   function demoDiscount(brand: string) {
-    if (brand === "科析") return 8;
+    if (brand === "研域") return 8;
     if (brand === "国药集团") return 5;
     return 0;
   }

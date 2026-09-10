@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: 科析试剂耗材与检测服务工具
+  title: 研域试剂耗材与检测服务工具
   version: 1.0.0
   description: 粘贴到 Dify「自定义工具」。鉴权 Bearer，与 TOOL_API_TOKEN 一致。
 servers:

@@ -59,7 +59,7 @@ export default function OpsLoginPage() {
     <div className="flex min-h-dvh items-center justify-center bg-[#f7f7f7] px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <p className="text-[28px] font-bold tracking-[-0.03em] text-[#1c1c1e]">科析履约</p>
+          <p className="text-[28px] font-bold tracking-[-0.03em] text-[#1c1c1e]">研域履约</p>
           <p className="mt-1.5 text-[14px] text-neutral-500">管理员登录</p>
         </div>
 

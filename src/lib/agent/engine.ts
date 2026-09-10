@@ -463,7 +463,7 @@ async function interpret(
     }
     const order = await confirmQuoteToOrder(userId, quoteId);
     const bank =
-      "对公转账：户名 演示科析商贸（上海）有限公司，账号 123456789000，开户行 演示银行张江支行。也可模拟微信支付。";
+      "对公转账：户名 演示研域商贸（上海）有限公司，账号 123456789000，开户行 演示银行张江支行。也可模拟微信支付。";
     return {
       reply: `已根据报价生成订单 ${order.id}，应付 ${serializeOrder((await getOrder(userId, order.id)) as never).total}。说「微信支付」或「我已转账」即可完成演示支付。\n${bank}`,
       cards: [
@@ -697,7 +697,7 @@ async function interpret(
 
   return {
     reply:
-      "我是科析智能客服。先按名称找到货，再用 CAS 拉齐各品牌比价。发送试剂名称、CAS、货号即可出现产品信息；发送测试项目即可出现委托要求。",
+      "我是研域智能客服。先按名称找到货，再用 CAS 拉齐各品牌比价。发送试剂名称、CAS、货号即可出现产品信息；发送测试项目即可出现委托要求。",
     cards: [],
     context: {},
   };

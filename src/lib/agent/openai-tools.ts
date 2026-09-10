@@ -583,7 +583,7 @@ export async function executeAgentTool(
             kind: "pay",
             orderId: o.id,
             total: o.total,
-            bank: "对公转账：户名 演示科析商贸（上海）有限公司，账号 123456789000，开户行 演示银行张江支行。",
+            bank: "对公转账：户名 演示研域商贸（上海）有限公司，账号 123456789000，开户行 演示银行张江支行。",
           },
         ],
       };

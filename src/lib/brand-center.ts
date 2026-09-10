@@ -152,7 +152,7 @@ export function resolveCatalogBrandsForDiscount(
 
 /**
  * Brands shown in ops 品牌折扣 / chips: **whitelist only** (品牌中心正式名).
- * Catalog-only brands (科析、洁管…) are folded in via catalogAliases — they do not appear as chips.
+ * Catalog-only brands (研域、洁管…) are folded in via catalogAliases — they do not appear as chips.
  */
 export function mergeBrandOptions(catalogBrands: string[], center: BrandCenterEntry[] = loadBrandCenter()) {
   const brands = center.map((e) => e.name);

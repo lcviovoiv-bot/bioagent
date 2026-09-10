@@ -4,7 +4,7 @@ import { CartButton } from "@/components/mini/CartButton";
 
 export default function ChatPage() {
   return (
-    <PhoneShell title="科析客服" fill extra={<CartButton />}>
+    <PhoneShell title="研域客服" fill extra={<CartButton />}>
       <ChatView />
     </PhoneShell>
   );

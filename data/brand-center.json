@@ -1,7 +1,7 @@
 {
   "source": "试剂耗材品牌中心.xlsx",
   "whitelistCount": 53,
-  "aliasNotes": "Ops 品牌芯片与品牌折扣仅展示本清单正式名。Product.brand 别名映射：阿拉丁→阿拉丁化学试剂网；国药集团→国药试剂；Merck/Sigma/Millipore→默克sigma试剂官网；Fisher/Gibco/Thermo→Fisher Scientific；索莱宝/蓝海生物→索莱宝试剂官网；科析→迈瑞达（演示自有试剂，乙腈等仍可用）；洁管/科进/Axygen/Corning/Nunc→欣维尔（演示耗材）；核酶/ExCell/南极血清→翌圣生物；月旭/Agilent→安耐吉化学。未列入别名的目录品牌不出现在芯片中，但 Product 行保留（含阿拉丁 5000 导入）。",
+  "aliasNotes": "Ops 品牌芯片与品牌折扣仅展示本清单正式名。Product.brand 别名映射：阿拉丁→阿拉丁化学试剂网；国药集团→国药试剂；Merck/Sigma/Millipore→默克sigma试剂官网；Fisher/Gibco/Thermo→Fisher Scientific；索莱宝/蓝海生物→索莱宝试剂官网；研域→迈瑞达（演示自有试剂，乙腈等仍可用）；洁管/科进/Axygen/Corning/Nunc→欣维尔（演示耗材）；核酶/ExCell/南极血清→翌圣生物；月旭/Agilent→安耐吉化学。未列入别名的目录品牌不出现在芯片中，但 Product 行保留（含阿拉丁 5000 导入）。",
   "brands": [
     {
       "name": "阿拉丁化学试剂网",
@@ -583,7 +583,7 @@
       "freightNote": "包邮，含税运",
       "supplier": "微信号:mreda_YLZ 叶柳珍\n微信号:ding-7599 卢梭",
       "catalogAliases": [
-        "科析"
+        "研域"
       ]
     }
   ]

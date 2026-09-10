@@ -47,7 +47,7 @@ export default function LoginPage() {
       <form onSubmit={onSubmit} className="space-y-5 px-4 pb-10 pt-4">
         <div>
           <p className="text-[28px] font-bold tracking-[-0.02em] text-[#1c1c1e]">欢迎回来</p>
-          <p className="mt-1 text-[15px] text-[#8e8e93]">使用手机号登录科析账户</p>
+          <p className="mt-1 text-[15px] text-[#8e8e93]">使用手机号登录研域账户</p>
         </div>
 
         <div className="overflow-hidden rounded-[14px] bg-white">
