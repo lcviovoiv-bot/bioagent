@@ -41,14 +41,17 @@ function Chip({
   label,
   image,
   priceFen,
+  hidePrice,
   onClick,
 }: {
   active: boolean;
   label: string;
   image?: string;
   priceFen?: number;
+  hidePrice?: boolean;
   onClick: () => void;
 }) {
+  const showPrice = !hidePrice && typeof priceFen === "number" && priceFen > 0;
   return (
     <button
       type="button"
@@ -64,7 +67,7 @@ function Chip({
         <img src={image} alt="" className="size-7 rounded-full object-cover" />
       ) : null}
       <span>{label}</span>
-      {typeof priceFen === "number" && priceFen > 0 ? (
+      {showPrice ? (
         <span className={`tabular-nums ${active ? "text-[#007aff]" : "text-[#8e8e93]"}`}>
           +{yuanLabel(priceFen)}
         </span>
@@ -314,7 +317,10 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
                 active={cur === o.value}
                 label={o.label}
                 image={o.image}
-                priceFen={o.priceFen}
+                priceFen={
+                  field.hideOptionPrice || o.hideOptionPrice ? undefined : o.priceFen
+                }
+                hidePrice={Boolean(field.hideOptionPrice || o.hideOptionPrice)}
                 onClick={() => !quoted && onChange(o.value)}
               />
             ))}
@@ -335,7 +341,10 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
                 active={cur.includes(o.value)}
                 label={o.label}
                 image={o.image}
-                priceFen={o.priceFen}
+                priceFen={
+                  field.hideOptionPrice || o.hideOptionPrice ? undefined : o.priceFen
+                }
+                hidePrice={Boolean(field.hideOptionPrice || o.hideOptionPrice)}
                 onClick={() => !quoted && toggleMulti(field, o.value, bag, onChange)}
               />
             ))}
