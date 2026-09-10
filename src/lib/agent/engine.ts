@@ -100,12 +100,9 @@ export function compareReply(cmp: Awaited<ReturnType<typeof compareReagents>>) {
   const single = ok.length === 1 && !ok[0].ambiguous;
   const packs = ok[0]?.packGroups || [];
   if (single && packs.length >= 2 && !ok[0].packFocused) {
-    const names = packs
-      .slice(0, 6)
-      .map((p) => `${p.packSize || p.spec}（${p.option.product.brand} ${p.option.unitPrice}）`)
-      .join("、");
     return {
-      reply: `已按 CAS ${ok[0].cas || "规格组"} 整理 ${packs.length} 种包装规格价格卡（含运费与折扣）。点卡片可下单、加购，或「比价」查看该规格多品牌。例如：${names}。${extra}`,
+      // No assistant bubble — pack-spec cards alone are enough.
+      reply: "",
       cards: [{ kind: "compare" as const, compare: cmp }],
       context: {
         lastQuoteId: cmp.combo.quote?.id,
