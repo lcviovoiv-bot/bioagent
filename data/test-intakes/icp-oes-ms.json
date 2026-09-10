@@ -87,13 +87,123 @@
           ]
         },
         {
+          "id": "sampleSubtype",
+          "label": "具体样本类型",
+          "type": "single",
+          "required": true,
+          "labelFromParent": true,
+          "labelSuffix": "具体样本类型",
+          "showWhen": {
+            "fieldId": "sampleType",
+            "in": [
+              "polymer",
+              "alloy_metal",
+              "metal_oxide",
+              "composite",
+              "carbon",
+              "geo",
+              "bio_food",
+              "env_waste",
+              "semiconductor",
+              "cyanide",
+              "other"
+            ]
+          },
+          "optionsByParent": {
+            "polymer": [
+              { "value": "plastic_rubber", "label": "塑料/橡胶" },
+              { "value": "oil", "label": "油类" },
+              { "value": "other", "label": "其他" }
+            ],
+            "alloy_metal": [
+              { "value": "common_alloy", "label": "普通金属合金" },
+              { "value": "precious", "label": "纯贵金属/贵金属合金" },
+              { "value": "carbon_supported_pm", "label": "碳载型贵金属" },
+              { "value": "other", "label": "其他" }
+            ],
+            "metal_oxide": [
+              { "value": "cr2o3", "label": "氧化铬" },
+              { "value": "al2o3", "label": "氧化铝" },
+              { "value": "feox", "label": "氧化铁" },
+              { "value": "tio2", "label": "氧化钛" },
+              { "value": "cuox", "label": "氧化铜" },
+              { "value": "y2o3", "label": "氧化钇" },
+              { "value": "zro2", "label": "氧化锆" },
+              { "value": "ceo2", "label": "氧化铈" },
+              { "value": "other", "label": "其他" }
+            ],
+            "composite": [
+              { "value": "fiber_reinforced", "label": "纤维增强复合材料" },
+              { "value": "metal_matrix", "label": "金属基复合材料" },
+              { "value": "other", "label": "其他" }
+            ],
+            "carbon": [
+              { "value": "anode_carbon", "label": "负极碳材料" },
+              { "value": "coal", "label": "煤" },
+              { "value": "carbon_composite", "label": "各种碳的复合物" },
+              { "value": "graphite", "label": "石墨类" },
+              { "value": "other", "label": "其他" }
+            ],
+            "geo": [
+              { "value": "rock_ore", "label": "岩石/矿石/矿物" },
+              { "value": "soil", "label": "土壤" },
+              { "value": "other", "label": "其他" }
+            ],
+            "bio_food": [
+              { "value": "plant_animal", "label": "植物或动物组织" },
+              { "value": "food", "label": "食品类" },
+              { "value": "cosmetic", "label": "化妆品" },
+              { "value": "cell_blood", "label": "细胞/血液等生物样品" },
+              { "value": "other", "label": "其他" }
+            ],
+            "env_waste": [
+              { "value": "wastewater", "label": "废水" },
+              { "value": "sediment_sludge", "label": "土壤/沉积物/污泥" },
+              { "value": "solid_waste_dust", "label": "固体废物/灰尘/尾气颗粒物" },
+              { "value": "other", "label": "其他" }
+            ],
+            "semiconductor": [
+              { "value": "oled", "label": "OLED材料" },
+              { "value": "polysilicon", "label": "多晶硅" },
+              { "value": "other", "label": "其他" }
+            ],
+            "cyanide": [
+              { "value": "cn_compound", "label": "含氰基(-CN)化合物" },
+              { "value": "other", "label": "其他" }
+            ],
+            "other": [
+              { "value": "other", "label": "其他" }
+            ]
+          }
+        },
+        {
           "id": "sampleForm",
           "label": "样品形态",
           "type": "single",
           "required": true,
+          "help": "样品形态填写帮助：粉末、块状等请选「固体」；溶液、悬浊液请选「液体」。已前处理的澄清溶液也选「液体」，并如实填写溶剂、有机物、高盐与 HF。",
           "options": [
             { "value": "solid", "label": "固体" },
             { "value": "liquid", "label": "液体" }
+          ]
+        },
+        {
+          "id": "solvent",
+          "label": "溶剂是什么",
+          "type": "text",
+          "required": true,
+          "placeholder": "例如：水、稀硝酸等",
+          "showWhen": { "fieldId": "sampleForm", "equals": "liquid" }
+        },
+        {
+          "id": "containsOrganic",
+          "label": "是否含有有机物",
+          "type": "single",
+          "required": true,
+          "showWhen": { "fieldId": "sampleForm", "in": ["solid", "liquid"] },
+          "options": [
+            { "value": "none_confirmed", "label": "已确认不含有有机物" },
+            { "value": "contains", "label": "含有" }
           ]
         },
         {
@@ -101,7 +211,19 @@
           "label": "是否是高盐样品",
           "type": "single",
           "required": true,
-          "defaultValue": "no",
+          "help": "高盐样品填写帮助：基体盐分很高（如海水、高盐废水、高盐缓冲液等）时选「是」，便于实验室评估稀释与基体干扰。不确定请联系项目经理。",
+          "showWhen": { "fieldId": "sampleForm", "equals": "liquid" },
+          "options": [
+            { "value": "yes", "label": "是" },
+            { "value": "no", "label": "否" }
+          ]
+        },
+        {
+          "id": "containsHF",
+          "label": "是否含有HF",
+          "type": "single",
+          "required": true,
+          "showWhen": { "fieldId": "sampleForm", "equals": "liquid" },
           "options": [
             { "value": "yes", "label": "是" },
             { "value": "no", "label": "否" }
@@ -175,7 +297,7 @@
           "label": "前处理具体指什么",
           "type": "single",
           "required": true,
-          "visibleWhen": { "fieldId": "needPretreatment", "equals": "yes" },
+          "showWhen": { "fieldId": "needPretreatment", "equals": "yes" },
           "options": [
             {
               "value": "acid",

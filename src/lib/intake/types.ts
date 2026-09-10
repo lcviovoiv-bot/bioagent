@@ -26,6 +26,12 @@ export type IntakeField = {
   type: IntakeFieldType;
   required?: boolean;
   options?: IntakeOption[];
+  /**
+   * Cascading options keyed by parent field value (same bag).
+   * When set, effective options = optionsByParent[parentValue] (or [] if missing).
+   * Parent field id comes from showWhen / visibleWhen.fieldId.
+   */
+  optionsByParent?: Record<string, IntakeOption[]>;
   defaultValue?: string | number | string[];
   placeholder?: string;
   hint?: string;
@@ -33,8 +39,20 @@ export type IntakeField = {
   accept?: string[];
   /** Mark number field used as sample quantity multiplier. */
   pricingRole?: "quantity";
-  /** Conditional visibility within the same answer bag (group or shared). */
+  /**
+   * Conditional visibility within the same answer bag (group or shared).
+   * Prefer `showWhen` in new schemas; `visibleWhen` kept for SEM / older JSON.
+   */
   visibleWhen?: IntakeVisibleWhen;
+  /** Alias of visibleWhen (config-driven cascades). */
+  showWhen?: IntakeVisibleWhen;
+  /**
+   * When true with a parent rule, display label = `{parentOptionLabel}{labelSuffix}`.
+   * Fallback label uses the static `label` field.
+   */
+  labelFromParent?: boolean;
+  /** Appended after parent option label when labelFromParent (default: 具体样本类型). */
+  labelSuffix?: string;
 };
 
 export type IntakeSectionScope = "group" | "shared";

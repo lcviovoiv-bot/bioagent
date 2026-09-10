@@ -11,11 +11,18 @@ import type {
 } from "@/lib/intake/types";
 import { priceIntakeAnswers, serializeIntakePricing } from "@/lib/intake/pricing";
 import {
+  applyFieldChange,
   defaultGroupAnswers,
+  fieldVisibilityRule,
+  findField,
   getSampleGroups,
+  groupFields,
   groupSections,
   isFieldVisible,
+  resolveFieldLabelWithParent,
+  resolveFieldOptions,
   sampleGroupsEnabled,
+  sharedFields,
   sharedSections,
 } from "@/lib/intake/helpers";
 import { yuanLabel } from "@/lib/format";
@@ -101,11 +108,19 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
   }
 
   function setSharedField(field: IntakeField, value: unknown) {
-    commitAnswers({ ...answers, [field.id]: value });
+    const fields = multiGroup ? sharedFields(schema) : allSchemaFields();
+    commitAnswers(applyFieldChange(fields, answers, field.id, value));
+  }
+
+  function allSchemaFields() {
+    return schema.sections.flatMap((s) => s.fields);
   }
 
   function setGroupField(groupIndex: number, field: IntakeField, value: unknown) {
-    const nextGroups = groups.map((g, i) => (i === groupIndex ? { ...g, [field.id]: value } : g));
+    const nextGroups = groups.map((g, i) => {
+      if (i !== groupIndex) return g;
+      return applyFieldChange(groupFields(schema), g, field.id, value) as IntakeSampleGroupAnswers;
+    });
     commitAnswers({ ...answers, groups: nextGroups });
   }
 
@@ -222,11 +237,15 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
     if (!isFieldVisible(field, bag)) return null;
     const required = Boolean(field.required);
     const bad = missingSet.has(missingKey);
+    const rule = fieldVisibilityRule(field);
+    const parentField = rule?.fieldId ? findField(schema, rule.fieldId) : undefined;
+    const displayLabel = resolveFieldLabelWithParent(field, bag, parentField);
+    const options = resolveFieldOptions(field, bag);
     const label = (
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         <p className="text-[14px] font-semibold text-[#1c1c1e]">
           {required && <span className="mr-0.5 text-[#ff9500]">*</span>}
-          {field.label}
+          {displayLabel}
           {field.hint ? <span className="ml-1 text-[12px] font-normal text-[#8e8e93]">【{field.hint}】</span> : null}
         </p>
         {field.help ? (
@@ -287,7 +306,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
         <div key={missingKey} className="mt-3">
           {label}
           <div className="flex flex-wrap gap-2">
-            {(field.options || []).map((o) => (
+            {options.map((o) => (
               <Chip
                 key={o.value}
                 active={cur === o.value}
@@ -308,7 +327,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
         <div key={missingKey} className="mt-3">
           {label}
           <div className="flex flex-wrap gap-2">
-            {(field.options || []).map((o) => (
+            {options.map((o) => (
               <Chip
                 key={o.value}
                 active={cur.includes(o.value)}

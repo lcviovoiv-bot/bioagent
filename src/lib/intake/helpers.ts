@@ -1,6 +1,7 @@
 import type {
   IntakeAnswers,
   IntakeField,
+  IntakeOption,
   IntakeSampleGroupAnswers,
   IntakeSchema,
   IntakeSection,
@@ -36,10 +37,28 @@ export function sharedFields(schema: IntakeSchema): IntakeField[] {
   return sharedSections(schema).flatMap((s) => s.fields);
 }
 
+/** Prefer showWhen; fall back to visibleWhen (SEM / legacy). */
+export function fieldVisibilityRule(field: IntakeField): IntakeVisibleWhen | undefined {
+  return field.showWhen?.fieldId ? field.showWhen : field.visibleWhen;
+}
+
 export function isFieldVisible(field: IntakeField, bag: IntakeAnswers): boolean {
-  const rule = field.visibleWhen;
-  if (!rule?.fieldId) return true;
-  return matchesVisibleWhen(rule, bag[rule.fieldId]);
+  const rule = fieldVisibilityRule(field);
+  if (!rule?.fieldId) {
+    // optionsByParent alone: show only when parent value has a defined option list
+    if (field.optionsByParent && Object.keys(field.optionsByParent).length) {
+      return false;
+    }
+    return true;
+  }
+  const parentVal = bag[rule.fieldId];
+  if (!matchesVisibleWhen(rule, parentVal)) return false;
+  // If cascading options are configured, hide when this parent value has no options
+  if (field.optionsByParent && Object.keys(field.optionsByParent).length) {
+    const key = String(parentVal ?? "");
+    return Array.isArray(field.optionsByParent[key]) && field.optionsByParent[key].length > 0;
+  }
+  return true;
 }
 
 function matchesVisibleWhen(rule: IntakeVisibleWhen, value: unknown): boolean {
@@ -50,6 +69,88 @@ function matchesVisibleWhen(rule: IntakeVisibleWhen, value: unknown): boolean {
     return String(value) === String(rule.equals);
   }
   return value !== undefined && value !== null && value !== "";
+}
+
+/** Effective chip/select options for a field given the current answer bag. */
+export function resolveFieldOptions(field: IntakeField, bag: IntakeAnswers): IntakeOption[] {
+  if (field.optionsByParent && Object.keys(field.optionsByParent).length) {
+    const rule = fieldVisibilityRule(field);
+    const parentId = rule?.fieldId;
+    if (parentId) {
+      const key = String(bag[parentId] ?? "");
+      return field.optionsByParent[key] || [];
+    }
+  }
+  return field.options || [];
+}
+
+/** Display label, including cascading「父选项 + 具体样本类型」. */
+export function resolveFieldLabel(field: IntakeField, bag: IntakeAnswers): string {
+  if (!field.labelFromParent) return field.label;
+  const rule = fieldVisibilityRule(field);
+  if (!rule?.fieldId) return field.label;
+  const parentId = rule.fieldId;
+  const parentVal = String(bag[parentId] ?? "");
+  // Look up parent field label from options living on sibling fields is done by caller
+  // via resolveFieldLabelWithParent; here use parent value as last resort.
+  const suffix = field.labelSuffix ?? "具体样本类型";
+  if (!parentVal) return field.label || suffix;
+  return `${parentVal}${suffix}`;
+}
+
+/**
+ * Resolve cascading label using the parent field's option labels when available.
+ */
+export function resolveFieldLabelWithParent(
+  field: IntakeField,
+  bag: IntakeAnswers,
+  parentField?: IntakeField | null,
+): string {
+  if (!field.labelFromParent) return field.label;
+  const rule = fieldVisibilityRule(field);
+  if (!rule?.fieldId) return field.label;
+  const parentVal = String(bag[rule.fieldId] ?? "");
+  const suffix = field.labelSuffix ?? "具体样本类型";
+  if (!parentVal) return field.label || suffix;
+  const parentLabel =
+    parentField?.options?.find((o) => o.value === parentVal)?.label ||
+    resolveFieldOptions(parentField || field, bag).find((o) => o.value === parentVal)?.label ||
+    parentVal;
+  return `${parentLabel}${suffix}`;
+}
+
+/** Fields in `fields` that depend on `parentFieldId` (visibility or optionsByParent). */
+export function dependentFields(fields: IntakeField[], parentFieldId: string): IntakeField[] {
+  return fields.filter((f) => {
+    const rule = fieldVisibilityRule(f);
+    if (rule?.fieldId === parentFieldId) return true;
+    return false;
+  });
+}
+
+/**
+ * Apply a field change and clear dependent child values (same bag).
+ * Recurses so grandchild cascades also reset.
+ */
+export function applyFieldChange(
+  fields: IntakeField[],
+  bag: IntakeAnswers,
+  fieldId: string,
+  value: unknown,
+): IntakeAnswers {
+  const next: IntakeAnswers = { ...bag, [fieldId]: value };
+  const queue = [fieldId];
+  const cleared = new Set<string>();
+  while (queue.length) {
+    const parentId = queue.shift()!;
+    for (const child of dependentFields(fields, parentId)) {
+      if (cleared.has(child.id) || child.id === fieldId) continue;
+      next[child.id] = emptyFieldValue(child);
+      cleared.add(child.id);
+      queue.push(child.id);
+    }
+  }
+  return next;
 }
 
 function emptyFieldValue(f: IntakeField): unknown {
@@ -148,19 +249,26 @@ export function missingRequired(schema: IntakeSchema, answers: IntakeAnswers): s
   return missing;
 }
 
-function formatFieldValue(f: IntakeField, v: unknown): string {
+function formatFieldValue(f: IntakeField, bag: IntakeAnswers, v: unknown): string {
   if (f.type === "upload") {
     const files = Array.isArray(v) ? (v as { name?: string }[]) : [];
     return files.length ? files.map((x) => x.name || "文件").join("、") : "无";
   }
+  const opts = resolveFieldOptions(f, bag);
   if (f.type === "multi") {
     const vals = Array.isArray(v) ? (v as string[]) : [];
-    return vals.map((x) => f.options?.find((o) => o.value === x)?.label || x).join("、");
+    return vals.map((x) => opts.find((o) => o.value === x)?.label || x).join("、");
   }
   if (f.type === "single") {
-    return f.options?.find((o) => o.value === v)?.label || String(v ?? "");
+    return opts.find((o) => o.value === v)?.label || String(v ?? "");
   }
   return String(v ?? "");
+}
+
+function labelForSummary(schema: IntakeSchema, field: IntakeField, bag: IntakeAnswers): string {
+  const rule = fieldVisibilityRule(field);
+  const parent = rule?.fieldId ? findField(schema, rule.fieldId) : undefined;
+  return resolveFieldLabelWithParent(field, bag, parent);
 }
 
 export function formatAnswersSummary(schema: IntakeSchema, answers: IntakeAnswers): string {
@@ -173,16 +281,16 @@ export function formatAnswersSummary(schema: IntakeSchema, answers: IntakeAnswer
       for (const sec of groupSections(schema)) {
         for (const f of sec.fields) {
           if (!isFieldVisible(f, bag)) continue;
-          const text = formatFieldValue(f, bag[f.id]);
-          if (text) lines.push(`${f.label}：${text}`);
+          const text = formatFieldValue(f, bag, bag[f.id]);
+          if (text) lines.push(`${labelForSummary(schema, f, bag)}：${text}`);
         }
       }
     });
     for (const sec of sharedSections(schema)) {
       for (const f of sec.fields) {
         if (!isFieldVisible(f, answers)) continue;
-        const text = formatFieldValue(f, answers[f.id]);
-        if (text) lines.push(`${f.label}：${text}`);
+        const text = formatFieldValue(f, answers, answers[f.id]);
+        if (text) lines.push(`${labelForSummary(schema, f, answers)}：${text}`);
       }
     }
     return lines.join("\n");
@@ -191,8 +299,8 @@ export function formatAnswersSummary(schema: IntakeSchema, answers: IntakeAnswer
   for (const sec of schema.sections) {
     for (const f of sec.fields) {
       if (!isFieldVisible(f, answers)) continue;
-      const text = formatFieldValue(f, answers[f.id]);
-      if (text) lines.push(`${f.label}：${text}`);
+      const text = formatFieldValue(f, answers, answers[f.id]);
+      if (text) lines.push(`${labelForSummary(schema, f, answers)}：${text}`);
     }
   }
   return lines.join("\n");
@@ -203,13 +311,20 @@ export function findField(schema: IntakeSchema, fieldId: string): IntakeField | 
 }
 
 /** Resolve missing key to human label (supports g0:fieldId). */
-export function missingLabel(schema: IntakeSchema, key: string): string {
+export function missingLabel(schema: IntakeSchema, key: string, answers?: IntakeAnswers): string {
   const m = /^g(\d+):(.+)$/.exec(key);
   if (m) {
     const f = findField(schema, m[2]);
     const title = schema.sampleGroups?.groupTitle || "样品组";
-    return `${title}${Number(m[1]) + 1}·${f?.label || m[2]}`;
+    const gi = Number(m[1]);
+    const bag =
+      answers && sampleGroupsEnabled(schema)
+        ? getSampleGroups(schema, answers)[gi]
+        : undefined;
+    const label = bag && f ? labelForSummary(schema, f, bag) : f?.label || m[2];
+    return `${title}${gi + 1}·${label}`;
   }
   const f = findField(schema, key);
+  if (f && answers) return labelForSummary(schema, f, answers);
   return f?.label || key;
 }

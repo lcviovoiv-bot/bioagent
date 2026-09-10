@@ -5,8 +5,11 @@ import { allFields } from "@/lib/intake/helpers";
 
 export {
   allFields,
+  applyFieldChange,
   defaultAnswers,
   defaultGroupAnswers,
+  dependentFields,
+  fieldVisibilityRule,
   findField,
   formatAnswersSummary,
   getSampleGroups,
@@ -16,6 +19,9 @@ export {
   missingLabel,
   missingRequired,
   newSampleGroupId,
+  resolveFieldLabel,
+  resolveFieldLabelWithParent,
+  resolveFieldOptions,
   sampleGroupsEnabled,
   sectionScope,
   sharedFields,

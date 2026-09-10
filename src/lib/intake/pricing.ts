@@ -6,6 +6,7 @@ import {
   groupFields,
   groupSections,
   isFieldVisible,
+  resolveFieldOptions,
   sampleGroupsEnabled,
   sharedSections,
 } from "@/lib/intake/helpers";
@@ -78,8 +79,9 @@ function appendOptionLines(opts: {
   const { fields, bag, qty, prefix, keyPrefix, nameSuffix, lines } = opts;
   for (const field of fields) {
     if (field.type !== "single" && field.type !== "multi") continue;
-    if (!field.options?.length) continue;
     if (!isFieldVisible(field, bag)) continue;
+    const options = resolveFieldOptions(field, bag);
+    if (!options.length) continue;
 
     const selected: string[] =
       field.type === "multi"
@@ -91,7 +93,7 @@ function appendOptionLines(opts: {
           : [];
 
     for (const value of selected) {
-      const opt = field.options.find((o) => o.value === value);
+      const opt = options.find((o) => o.value === value);
       if (!opt) continue;
       if (opt.priceFen === undefined) continue;
       const unit = Math.max(0, Math.round(opt.priceFen));
