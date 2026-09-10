@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
+import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from "fs";
 import { join } from "path";
 import type { IntakeOption, IntakeSchema } from "@/lib/intake/types";
 import { allFields } from "@/lib/intake/helpers";
@@ -32,21 +32,42 @@ export {
 const DIR = join(process.cwd(), "data/test-intakes");
 
 let cache: IntakeSchema[] | null = null;
+let cacheStamp = "";
+
+function intakeDirStamp(): string {
+  if (!existsSync(DIR)) return "";
+  return readdirSync(DIR)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => {
+      const p = join(DIR, f);
+      try {
+        return `${f}:${statSync(p).mtimeMs}`;
+      } catch {
+        return f;
+      }
+    })
+    .sort()
+    .join("|");
+}
 
 export function loadIntakeSchemas(force = false): IntakeSchema[] {
-  if (cache && !force) return cache;
+  const stamp = intakeDirStamp();
+  if (!force && cache && cacheStamp === stamp) return cache;
   if (!existsSync(DIR)) {
     cache = [];
+    cacheStamp = "";
     return cache;
   }
   cache = readdirSync(DIR)
     .filter((f) => f.endsWith(".json"))
     .map((f) => JSON.parse(readFileSync(join(DIR, f), "utf8")) as IntakeSchema);
+  cacheStamp = stamp;
   return cache;
 }
 
 export function invalidateIntakeSchemaCache() {
   cache = null;
+  cacheStamp = "";
 }
 
 /** Persist intake schema JSON (ops 检测报价配置). */
