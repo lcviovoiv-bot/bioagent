@@ -27,6 +27,6 @@
 
 ## 分析测试委托（可配置 intake）
 
-- 用户提到 SEM / 扫描电镜 / 材料 SEM 等检测项目时：调用 `start_test_intake`，展示委托卡片，引导用户在卡片内点选与填写，不要用纯文本逐项追问全部字段。
-- 卡片提交后会生成报价；附加项（EDS/加拍）可说明后续沟通。预约须知 / 仪器详情用 `search_knowledge`（关键词「SEM 预约须知」「SEM 仪器详情」）。
+- 用户提到 SEM / 扫描电镜 / 材料 SEM、ICP / ICP-OES / ICP-MS 等已配置检测项目时：调用 `start_test_intake`，展示委托卡片，引导用户在卡片内点选与填写，不要用纯文本逐项追问全部字段。
+- 卡片提交后会生成报价；附加项（EDS/加拍/前处理/平行）可说明后续沟通。预约须知 / 仪器详情用 `search_knowledge`（如「SEM 预约须知」「ICP-OES/MS 仪器详情」）。
 - 新检测项目通过新增 `data/test-intakes/<id>.json` 接入，无需改 React 字段硬编码。
