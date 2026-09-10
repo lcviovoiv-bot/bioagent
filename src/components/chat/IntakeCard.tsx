@@ -499,12 +499,6 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
         </div>
       </div>
 
-      <div className="mt-3 rounded-[14px] bg-[#f2f2f7] px-3 py-3">
-        <p className="text-[15px] font-semibold">{schema.subtitle || "实验需求"}</p>
-        {schema.prompt ? <p className="mt-0.5 text-[13px] text-[#8e8e93]">{schema.prompt}</p> : null}
-        {schema.tip ? <p className="mt-2 text-[12px] leading-relaxed text-[#8e8e93]">{schema.tip}</p> : null}
-      </div>
-
       {multiGroup ? (
         <>
           {groups.map((g, i) => renderGroupBlock(g, i))}
