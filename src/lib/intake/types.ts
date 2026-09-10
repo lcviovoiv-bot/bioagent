@@ -50,6 +50,8 @@ export type IntakeField = {
   defaultValue?: string | number | string[];
   placeholder?: string;
   hint?: string;
+  /** Static helper under the control (orange notes in lab forms). */
+  note?: string;
   help?: string;
   accept?: string[];
   /** Mark number field used as sample quantity multiplier; elements for element picker. */

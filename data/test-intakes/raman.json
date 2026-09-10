@@ -1,0 +1,239 @@
+{
+  "id": "raman",
+  "testServiceId": "t-raman",
+  "testCode": "TS-RAMAN",
+  "title": "拉曼光谱（Raman）",
+  "subtitle": "设置拉曼光谱（Raman）测试",
+  "prompt": "请填写拉曼测试需求",
+  "tip": "温馨提示：最终结果将严格依据本页填写的实验条件执行；完善信息有助于项目经理确认仪器与方法。",
+  "aliases": [
+    "Raman",
+    "raman",
+    "拉曼",
+    "拉曼光谱",
+    "拉曼光谱仪",
+    "拉曼测试",
+    "TS-RAMAN",
+    "设置拉曼光谱",
+    "设置拉曼光谱（Raman）测试"
+  ],
+  "knowledgeQueries": {
+    "bookingNotes": "拉曼 预约须知",
+    "instrumentDetails": "拉曼 仪器详情"
+  },
+  "sections": [
+    {
+      "id": "basic",
+      "title": "样品基本信息",
+      "fields": [
+        {
+          "id": "sampleCount",
+          "label": "样品数量",
+          "type": "number",
+          "required": true,
+          "defaultValue": 1,
+          "placeholder": "请输入样品数量",
+          "pricingRole": "quantity"
+        },
+        {
+          "id": "sampleIds",
+          "label": "样品编号",
+          "type": "text",
+          "required": true,
+          "defaultValue": "1",
+          "placeholder": "默认 1,2,3…",
+          "note": "1. 复杂编号容易出错，系统默认按 1、2、3… 编号；\n2. 若不改默认编号，请将实物样品对应标注为 1、2、3；\n3. 若使用自定义编号请尽量简化（暂不支持中文编号）。"
+        },
+        {
+          "id": "composition",
+          "label": "样品具体成分（包含主要成分及添加物）",
+          "type": "text",
+          "required": true,
+          "placeholder": "请填写主要化学成分",
+          "note": "请填写送检样品的主要化学成分，如有负载、掺杂、复合、改性等请详细说明。"
+        },
+        {
+          "id": "sampleState",
+          "label": "样品状态",
+          "type": "single",
+          "required": true,
+          "options": [
+            { "value": "powder", "label": "粉末" },
+            { "value": "liquid", "label": "液体" },
+            { "value": "bulk_film", "label": "块体/薄膜" },
+            { "value": "fiber", "label": "纤维" },
+            { "value": "semisolid", "label": "半固体/膏状物" }
+          ]
+        },
+        {
+          "id": "testType",
+          "label": "测试类型",
+          "type": "single",
+          "required": true,
+          "defaultValue": "routine",
+          "options": [
+            { "value": "routine", "label": "常规测试", "priceFen": 0, "hideOptionPrice": true },
+            {
+              "value": "sers",
+              "label": "表面增强",
+              "priceFen": 8000,
+              "perSample": true
+            },
+            {
+              "value": "cloud",
+              "label": "云现场",
+              "priceFen": 5000,
+              "perSample": true
+            }
+          ]
+        },
+        {
+          "id": "nanoMetal",
+          "label": "纳米增强金属颗粒类型",
+          "type": "single",
+          "required": true,
+          "showWhen": { "fieldId": "testType", "equals": "sers" },
+          "options": [
+            { "value": "au_np", "label": "纳米金" },
+            { "value": "ag_np", "label": "纳米银" },
+            { "value": "au_film", "label": "纳米金膜" },
+            { "value": "ag_film", "label": "纳米银膜" },
+            { "value": "self", "label": "自备溶液" }
+          ],
+          "note": "1. 多数材料难以与其他金属形成等离子体增强，导致信号微弱或缺失；\n2. 不同材料对纳米金属的匹配性不同，只有合适的组合才能产生等离子体增强。"
+        },
+        {
+          "id": "sampleType",
+          "label": "样本类型",
+          "type": "single",
+          "required": true,
+          "options": [
+            { "value": "graphene", "label": "石墨烯" },
+            { "value": "cnt", "label": "碳纳米管" },
+            { "value": "biochar", "label": "生物炭" },
+            { "value": "noncarbon_2d", "label": "非碳二维层状材料" },
+            { "value": "electrolyte", "label": "电解液" },
+            { "value": "metal_oxide", "label": "金属氧化物" },
+            { "value": "semiconductor", "label": "半导体材料" },
+            { "value": "other", "label": "其他" }
+          ]
+        },
+        {
+          "id": "testRequirements",
+          "label": "具体测试要求、参考文献及图片",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "测试选取位置、范围大小、采点间隔、单点采集时间、步长大小等要求请详细说明",
+          "note": "请添加相关文献或参考图，便于测试时参考（可在下方附件上传）。"
+        },
+        {
+          "id": "references",
+          "label": "参考文献 / 参考图",
+          "type": "upload",
+          "required": false,
+          "accept": ["image/*", ".pdf", ".doc", ".docx"],
+          "placeholder": "可上传参考文献、谱图或位置标注图（图片 / PDF / Word）"
+        }
+      ]
+    },
+    {
+      "id": "method",
+      "title": "测试方法与参数",
+      "fields": [
+        {
+          "id": "scanMode",
+          "label": "测试模式",
+          "type": "single",
+          "required": true,
+          "defaultValue": "single",
+          "options": [
+            { "value": "single", "label": "单点扫描", "priceFen": 0, "hideOptionPrice": true },
+            {
+              "value": "mapping",
+              "label": "mapping（面扫描）",
+              "priceFen": 12000,
+              "perSample": true
+            }
+          ]
+        },
+        {
+          "id": "compassMethod",
+          "label": "是否选择指南针推荐方法?",
+          "type": "single",
+          "required": true,
+          "defaultValue": "qb_electrolyte",
+          "options": [
+            {
+              "value": "qb_electrolyte",
+              "label": "《QB/电解液高信噪拉曼检测法》"
+            },
+            { "value": "no", "label": "否" }
+          ],
+          "note": "交付标准（选用推荐方法时）：\n• 交付格式：提供 3 个测试数据点；客户需要时可提供数据谱图。\n• 交付数据质量：基线干净，信噪比 SNR ≥ 50:1，荧光干扰可控。SNR 定义为信号峰高与噪声均方根之比。"
+        },
+        {
+          "id": "laserWavelength",
+          "label": "方法默认的激光器波长",
+          "type": "single",
+          "required": true,
+          "defaultValue": "532",
+          "options": [{ "value": "532", "label": "532nm" }]
+        },
+        {
+          "id": "wavenumberRange",
+          "label": "测试波数范围",
+          "type": "text",
+          "required": true,
+          "placeholder": "输入整数范围，如 50-4000",
+          "note": "请提供具体测试范围，一般测试范围为 50-4000 cm⁻¹；某些仪器最小测试并非从 50 开始，项目经理收到后会联系确认。"
+        },
+        {
+          "id": "pointCountMode",
+          "label": "测试点数",
+          "type": "single",
+          "required": true,
+          "defaultValue": "default3",
+          "options": [
+            { "value": "default3", "label": "默认测试3个点" },
+            { "value": "other", "label": "其他点数" }
+          ]
+        },
+        {
+          "id": "pointCountOther",
+          "label": "其他测试点数",
+          "type": "number",
+          "required": true,
+          "placeholder": "请输入点数",
+          "showWhen": { "fieldId": "pointCountMode", "equals": "other" }
+        },
+        {
+          "id": "pointAreaReq",
+          "label": "请说明选点区域要求",
+          "type": "text",
+          "required": true,
+          "placeholder": "如无要求请填写「无要求」",
+          "note": "请描述样品具体的测试位置，如：测试标记区域，打点偏向于褐色区域。如无要求请填写「无要求」。"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "留言",
+      "fields": [
+        {
+          "id": "remarks",
+          "label": "实验留言",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "可选：补充说明、特殊要求等"
+        }
+      ]
+    }
+  ],
+  "pricing": {
+    "baseFen": 18000,
+    "basePerSample": true,
+    "quantityFieldId": "sampleCount",
+    "linePrefix": "Raman"
+  }
+}

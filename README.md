@@ -72,7 +72,7 @@ npm run dev
 1. 在 `data/test-intakes/<id>.json` 新增定义（`testServiceId` 对齐 `TestService`，如 SEM → `t-sem` / `TS-SEM`，ICP-OES/MS → `t-icp-oes-ms` / `TS-ICP-OES-MS`）。
 2. 字段 `type`：`text` | `number` | `single` | `multi` | `textarea` | `upload`；可设 `required`、`options`、`sections`、`visibleWhen`（条件显示）。
 3. 可选 `sampleGroups.enabled`：多样品组（`sections[].scope` 为 `group` / `shared`），对话卡片支持「+ 新增样品组」。
-4. 对话命中 `aliases`（如「SEM」「ICP」「ICP-OES/MS」）时，本地引擎 / DeepSeek 工具 `start_test_intake` 打开 `kind: "intake"` 卡片。
+4. 对话命中 `aliases`（如「SEM」「ICP」「ICP-OES/MS」「拉曼」「Raman」）时，本地引擎 / DeepSeek 工具 `start_test_intake` 打开 `kind: "intake"` 卡片。
 5. 用户在卡片内点选、填写，并 `POST /api/intake/upload` 上传图片 / PDF / Word（存 `uploads/intake/`，gitignore 二进制）。
 6. 「提交并报价」→ `submit_test_intake` / `POST /api/intake/submit` → **按选项计价**生成报价行项目（报价单即测试清单），委托摘要写入 `remark`。
 
@@ -80,6 +80,7 @@ npm run dev
 
 - SEM：`data/test-intakes/sem.json`，知识库 `data/knowledge/sem-*.md`
 - ICP-OES/MS：`data/test-intakes/icp-oes-ms.json`，知识库 `data/knowledge/icp-oes-ms-*.md`（`showWhen`/`optionsByParent` 级联：样品类型→具体样本类型；样品形态固体/液体→有机物/溶剂/高盐/HF；前处理仅在「需要前处理=是」时必填）
+- 拉曼光谱（Raman）：`data/test-intakes/raman.json`，知识库 `data/knowledge/raman-*.md`（测试类型→表面增强时显示纳米金属；测试点数「其他」时填写点数）
 
 ### 检测选项计价（SEM / ICP 及可扩展）
 

@@ -358,6 +358,17 @@ const tests = [
       "按元素个数计价：ICP-OES ¥30/元素，ICP-MS ¥50/元素；前处理/平行另计。测试项目选项不加价。",
   },
   {
+    id: "t-raman",
+    code: "TS-RAMAN",
+    name: "拉曼光谱（Raman）",
+    method: "拉曼光谱；可选表面增强 / mapping",
+    sampleReq: "粉末/液体/块体薄膜/纤维/半固体；表面增强需匹配纳米金属",
+    turnaroundDays: 5,
+    reportType: "谱图与数据点报告",
+    priceFen: 18000,
+    description: "常规/表面增强/云现场；单点或 mapping。基础价按样，增强与面扫另计。",
+  },
+  {
     id: "t-gcms",
     code: "TS-PEST-GCMS",
     name: "农药残留 GC-MS",

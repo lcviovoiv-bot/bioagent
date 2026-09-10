@@ -28,6 +28,11 @@ import {
 } from "@/lib/intake/helpers";
 import { yuanLabel } from "@/lib/format";
 import type { ChatCard } from "@/lib/agent/engine";
+
+function FieldNote({ note }: { note?: string }) {
+  if (!note) return null;
+  return <p className="mt-1.5 whitespace-pre-line text-[12px] leading-relaxed text-[#b85c38]">{note}</p>;
+}
 import { ElementPickerField } from "@/components/chat/PeriodicTablePicker";
 
 type Props = {
@@ -283,6 +288,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
               bad ? "border-[#ff3b30]" : "border-black/15"
             }`}
           />
+          <FieldNote note={field.note} />
         </div>
       );
     }
@@ -301,6 +307,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
               bad ? "border-[#ff3b30]" : "border-black/15"
             }`}
           />
+          <FieldNote note={field.note} />
         </div>
       );
     }
@@ -325,6 +332,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
               />
             ))}
           </div>
+          <FieldNote note={field.note} />
         </div>
       );
     }
@@ -349,6 +357,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
               />
             ))}
           </div>
+          <FieldNote note={field.note} />
         </div>
       );
     }
@@ -421,6 +430,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
               <p className="mt-2 text-[12px] text-[#34c759]">{uploadMsg}</p>
             ) : null}
           </div>
+          <FieldNote note={field.note} />
         </div>
       );
     }
