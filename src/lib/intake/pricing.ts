@@ -10,6 +10,11 @@ import {
   sampleGroupsEnabled,
   sharedSections,
 } from "@/lib/intake/helpers";
+import {
+  appendElementPriceLines,
+  selectedElementSymbols,
+  shouldSkipZeroOptionLine,
+} from "@/lib/intake/element-pricing";
 import type {
   IntakeAnswers,
   IntakeField,
@@ -20,6 +25,13 @@ import type {
   IntakeSchema,
 } from "@/lib/intake/types";
 
+export {
+  countSelectedElements,
+  elementPricingFieldIds,
+  resolvePricePerElementFen,
+  selectedElementSymbols,
+} from "@/lib/intake/element-pricing";
+
 /**
  * SEM / 检测选项计价公式（分）：
  *
@@ -29,7 +41,8 @@ import type {
  *                unit = option.priceFen || 0
  *                qty' = (option.perSample ?? unit > 0) ? qty : 1
  *                unit * qty'
- *   subtotal = baseAmt + optAmt
+ *   elemAmt  = (若配置 elementPricing) selectedElementCount × pricePerElementFen
+ *   subtotal = baseAmt + optAmt + elemAmt
  *   freight  = 0（纯检测委托）
  *   tax      = round(subtotal * 0.13)
  *   total    = subtotal + freight + tax
@@ -76,7 +89,7 @@ function appendOptionLines(opts: {
   nameSuffix: string;
   lines: IntakePriceLine[];
 }) {
-  const { fields, bag, qty, prefix, keyPrefix, nameSuffix, lines } = opts;
+  const { schema, fields, bag, qty, prefix, keyPrefix, nameSuffix, lines } = opts;
   for (const field of fields) {
     if (field.type !== "single" && field.type !== "multi") continue;
     if (!isFieldVisible(field, bag)) continue;
@@ -97,6 +110,7 @@ function appendOptionLines(opts: {
       if (!opt) continue;
       if (opt.priceFen === undefined) continue;
       const unit = Math.max(0, Math.round(opt.priceFen));
+      if (shouldSkipZeroOptionLine(schema, field, opt, unit)) continue;
       const lineQty = optionPerSample(opt) ? qty : 1;
       lines.push({
         key: `${keyPrefix}${field.id}:${opt.value}`,
@@ -123,17 +137,20 @@ export function buildIntakePriceLines(
   const prefix = linePrefix(schema);
   const lines: IntakePriceLine[] = [];
 
-  const baseQty = basePerSample ? qty : 1;
-  lines.push({
-    key: "base",
-    fieldId: "_base",
-    name: `${prefix}·基础检测`,
-    spec: schema.title,
-    quantity: baseQty,
-    unitPriceFen: baseFen,
-    amountFen: baseFen * baseQty,
-    role: "base",
-  });
+  const roundedBase = Math.max(0, Math.round(baseFen));
+  if (roundedBase > 0) {
+    const baseQty = basePerSample ? qty : 1;
+    lines.push({
+      key: "base",
+      fieldId: "_base",
+      name: `${prefix}·基础检测`,
+      spec: schema.title,
+      quantity: baseQty,
+      unitPriceFen: roundedBase,
+      amountFen: roundedBase * baseQty,
+      role: "base",
+    });
+  }
 
   if (sampleGroupsEnabled(schema)) {
     const groups = getSampleGroups(schema, answers);
@@ -141,14 +158,24 @@ export function buildIntakePriceLines(
     const fields = groupFields(schema);
     groups.forEach((bag: IntakeSampleGroupAnswers, i) => {
       const gQty = quantityFromBag(schema, bag);
+      const nameSuffix = groups.length > 1 ? `（${gTitle}${i + 1}）` : "";
+      const keyPrefix = `g${i}:`;
       appendOptionLines({
         schema,
         fields,
         bag,
         qty: gQty,
         prefix,
-        keyPrefix: `g${i}:`,
-        nameSuffix: groups.length > 1 ? `（${gTitle}${i + 1}）` : "",
+        keyPrefix,
+        nameSuffix,
+        lines,
+      });
+      appendElementPriceLines({
+        schema,
+        bag,
+        prefix,
+        keyPrefix,
+        nameSuffix,
         lines,
       });
     });
@@ -174,6 +201,14 @@ export function buildIntakePriceLines(
     fields: allFields(schema),
     bag: answers,
     qty,
+    prefix,
+    keyPrefix: "",
+    nameSuffix: "",
+    lines,
+  });
+  appendElementPriceLines({
+    schema,
+    bag: answers,
     prefix,
     keyPrefix: "",
     nameSuffix: "",
@@ -249,9 +284,17 @@ export function formatTestOrderMarkdown(opts: {
   lines.push("");
   lines.push("## 计价公式");
   lines.push("");
-  lines.push(
-    "`合计 = 基础价×(按样数?) + Σ(已选选项单价×样数?)`；运费通常为 0；税额 = round((小计+运费)×13%)。多样品组时按组分别累计样品数与选项费。",
-  );
+  if (schema.pricing?.elementPricing) {
+    const oes = schema.pricing.elementPricing.oes?.pricePerElementFen ?? 3000;
+    const ms = schema.pricing.elementPricing.ms?.pricePerElementFen ?? 5000;
+    lines.push(
+      `\`合计 = (元素数 × 单价) + Σ(其它选项如有)\`；ICP-OES 路径 ¥${(oes / 100).toFixed(0)}/元素，ICP-MS 路径 ¥${(ms / 100).toFixed(0)}/元素；运费通常为 0；税额 = round((小计+运费)×13%)。`,
+    );
+  } else {
+    lines.push(
+      "`合计 = 基础价×(按样数?) + Σ(已选选项单价×样数?)`；运费通常为 0；税额 = round((小计+运费)×13%)。多样品组时按组分别累计样品数与选项费。",
+    );
+  }
   lines.push("");
   lines.push("## 委托选项（测试清单）");
   lines.push("");
@@ -323,6 +366,10 @@ function formatMdValue(f: IntakeField, v: unknown): string {
   if (f.type === "upload") {
     const files = Array.isArray(v) ? (v as { name?: string }[]) : [];
     return files.length ? files.map((x) => x.name || "文件").join("、") : "—";
+  }
+  if (f.type === "elementPicker") {
+    const syms = selectedElementSymbols(v);
+    return syms.length ? `${syms.join("、")}（${syms.length} 个）` : "—";
   }
   if (f.type === "multi") {
     const vals = Array.isArray(v) ? (v as string[]) : [];

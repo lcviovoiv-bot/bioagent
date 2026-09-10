@@ -353,9 +353,9 @@ const tests = [
       "粉末/块状≥100mg；需前处理水质≥50mL，其它液体宜10mL；已前处理澄清液10mL（无F/有机物）；高盐/含氰/Li>2%如实申报",
     turnaroundDays: 7,
     reportType: "元素含量 / 半定量报告",
-    priceFen: 18000,
+    priceFen: 3000,
     description:
-      "ICPOES(ppm)/ICPMS(ppb)/全元素半定量；文档未列价，占位价可在履约台「检测报价」调整。",
+      "按元素个数计价：ICP-OES ¥30/元素，ICP-MS ¥50/元素；前处理/平行另计。测试项目选项不加价。",
   },
   {
     id: "t-gcms",

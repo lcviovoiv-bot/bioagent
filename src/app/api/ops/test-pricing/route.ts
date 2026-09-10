@@ -9,6 +9,14 @@ import {
 } from "@/lib/intake/schema";
 import { requireOpsWrite } from "@/lib/ops-auth";
 import { getTestService } from "@/lib/tools";
+import type { IntakeElementRateGroup } from "@/lib/intake/types";
+
+function formulaFor(schema: { pricing?: { elementPricing?: unknown; basePerSample?: boolean } }) {
+  if (schema.pricing?.elementPricing) {
+    return "total = (元素数×OES/MS单价) + Σ(其它选项单价×样数?)；运费通常 0；税 = round((小计+运费)×13%)。测试项目本身不加价。";
+  }
+  return "total = baseFen×(按样数?) + Σ(已选选项单价×样数?)；运费通常 0；税 = round((小计+运费)×13%)";
+}
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -28,6 +36,7 @@ export async function GET(req: Request) {
     price: yuanLabel(row.option.priceFen ?? 0),
     perSample: row.option.perSample ?? (row.option.priceFen ?? 0) > 0,
     hasPrice: row.option.priceFen !== undefined,
+    hideOptionPrice: Boolean(row.option.hideOptionPrice),
   }));
   return NextResponse.json({
     schemas: schemas.map((s) => ({
@@ -49,8 +58,8 @@ export async function GET(req: Request) {
     baseFen: schema.pricing?.baseFen ?? test?.priceFen ?? 0,
     basePerSample: schema.pricing?.basePerSample !== false,
     quantityFieldId: schema.pricing?.quantityFieldId || "sampleCount",
-    formula:
-      "total = baseFen×(按样数?) + Σ(已选选项单价×样数?)；运费通常 0；税 = round((小计+运费)×13%)",
+    elementPricing: schema.pricing?.elementPricing || null,
+    formula: formulaFor(schema),
     options,
   });
 }
@@ -66,6 +75,12 @@ export async function PATCH(req: Request) {
       basePerSample?: boolean;
       quantityFieldId?: string;
       linePrefix?: string;
+      elementPricing?: {
+        fieldId?: string;
+        testProjectFieldId?: string;
+        oes?: IntakeElementRateGroup;
+        ms?: IntakeElementRateGroup;
+      };
       patches?: Array<{
         fieldId: string;
         optionValue: string;
@@ -98,6 +113,39 @@ export async function PATCH(req: Request) {
       schema = saveIntakeSchema(next);
     }
 
+    if (body.elementPricing && typeof body.elementPricing === "object") {
+      const next = JSON.parse(JSON.stringify(schema)) as typeof schema;
+      const cur = next.pricing?.elementPricing || {
+        fieldId: "selectedElements",
+        testProjectFieldId: "testProject",
+      };
+      const patch = body.elementPricing;
+      next.pricing = {
+        ...(next.pricing || {}),
+        elementPricing: {
+          fieldId: patch.fieldId || cur.fieldId || "selectedElements",
+          testProjectFieldId: patch.testProjectFieldId || cur.testProjectFieldId || "testProject",
+          oes: patch.oes
+            ? {
+                pricePerElementFen: Math.max(0, Math.round(Number(patch.oes.pricePerElementFen) || 0)),
+                projects: patch.oes.projects?.length
+                  ? patch.oes.projects
+                  : cur.oes?.projects || ["icpoes", "full_oes"],
+              }
+            : cur.oes,
+          ms: patch.ms
+            ? {
+                pricePerElementFen: Math.max(0, Math.round(Number(patch.ms.pricePerElementFen) || 0)),
+                projects: patch.ms.projects?.length
+                  ? patch.ms.projects
+                  : cur.ms?.projects || ["icpms", "full_ms"],
+              }
+            : cur.ms,
+        },
+      };
+      schema = saveIntakeSchema(next);
+    }
+
     if (body.patches?.length) {
       schema = patchIntakeOptionPrices(schemaId, body.patches);
     }
@@ -107,6 +155,7 @@ export async function PATCH(req: Request) {
       ok: true,
       schema,
       baseFen: schema.pricing?.baseFen ?? test?.priceFen ?? 0,
+      elementPricing: schema.pricing?.elementPricing || null,
       options: listPricedOptions(schema).map((row) => ({
         fieldId: row.fieldId,
         optionValue: row.option.value,

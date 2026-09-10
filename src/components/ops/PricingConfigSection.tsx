@@ -19,7 +19,15 @@ type OptRow = {
   price: string;
   perSample: boolean;
   hasPrice: boolean;
+  hideOptionPrice?: boolean;
 };
+type ElementPricing = {
+  fieldId?: string;
+  testProjectFieldId?: string;
+  oes?: { pricePerElementFen: number; projects: string[] };
+  ms?: { pricePerElementFen: number; projects: string[] };
+};
+
 
 function fenToYuanInput(fen: number) {
   return (fen / 100).toFixed(2);
@@ -41,6 +49,9 @@ export function PricingConfigSection() {
   const [useServiceBase, setUseServiceBase] = useState(true);
   const [serviceBase, setServiceBase] = useState("—");
   const [formula, setFormula] = useState("");
+  const [elementPricing, setElementPricing] = useState<ElementPricing | null>(null);
+  const [oesYuan, setOesYuan] = useState("30.00");
+  const [msYuan, setMsYuan] = useState("50.00");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +83,10 @@ export function PricingConfigSection() {
       setBaseYuan(fenToYuanInput(data.baseFen || 0));
       setServiceBase(data.test?.price || "—");
       setFormula(data.formula || "");
+      const ep = (data.elementPricing || data.schema?.pricing?.elementPricing || null) as ElementPricing | null;
+      setElementPricing(ep);
+      setOesYuan(fenToYuanInput(ep?.oes?.pricePerElementFen ?? 3000));
+      setMsYuan(fenToYuanInput(ep?.ms?.pricePerElementFen ?? 5000));
     } catch (e) {
       setError(e instanceof Error ? e.message : "加载失败");
     } finally {
@@ -111,13 +126,24 @@ export function PricingConfigSection() {
       const body: Record<string, unknown> = {
         schemaId,
         patches,
-        basePerSample: true,
+        basePerSample: elementPricing ? false : true,
       };
       if (useServiceBase) body.baseFen = null;
       else {
         const fen = yuanToFen(baseYuan);
         if (!Number.isFinite(fen)) throw new Error("基础价无效");
         body.baseFen = fen;
+      }
+      if (elementPricing) {
+        const oesFen = yuanToFen(oesYuan);
+        const msFen = yuanToFen(msYuan);
+        if (!Number.isFinite(oesFen) || !Number.isFinite(msFen)) throw new Error("元素单价无效");
+        body.elementPricing = {
+          fieldId: elementPricing.fieldId || "selectedElements",
+          testProjectFieldId: elementPricing.testProjectFieldId || "testProject",
+          oes: { pricePerElementFen: oesFen, projects: elementPricing.oes?.projects || ["icpoes", "full_oes"] },
+          ms: { pricePerElementFen: msFen, projects: elementPricing.ms?.projects || ["icpms", "full_ms"] },
+        };
       }
       const res = await opsFetch("/api/ops/test-pricing", {
         method: "PATCH",
@@ -186,7 +212,33 @@ export function PricingConfigSection() {
         </Button>
       </div>
 
-      {loading && <p className="text-sm text-neutral-400">加载中…</p>}
+      
+      {elementPricing ? (
+        <SettingsGroup title="按元素计价（ICP）">
+          <SettingsRow
+            title="ICP-OES 单价 / 元素"
+            description={`适用于 ${(elementPricing.oes?.projects || ["icpoes", "full_oes"]).join("、")}`}
+            control={
+              <label className="flex items-center gap-1 text-xs text-neutral-500">
+                元
+                <Input className="h-8 w-24" inputMode="decimal" value={oesYuan} onChange={(e) => setOesYuan(e.target.value)} />
+              </label>
+            }
+          />
+          <SettingsRow
+            title="ICP-MS 单价 / 元素"
+            description={`适用于 ${(elementPricing.ms?.projects || ["icpms", "full_ms"]).join("、")}`}
+            control={
+              <label className="flex items-center gap-1 text-xs text-neutral-500">
+                元
+                <Input className="h-8 w-24" inputMode="decimal" value={msYuan} onChange={(e) => setMsYuan(e.target.value)} />
+              </label>
+            }
+          />
+        </SettingsGroup>
+      ) : null}
+
+{loading && <p className="text-sm text-neutral-400">加载中…</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <div className="space-y-6">

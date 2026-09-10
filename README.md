@@ -85,7 +85,7 @@ npm run dev
 
 价格存在 `data/test-intakes/<id>.json` 的选项字段 `priceFen`（分），履约台「检测报价」可在线改价并保存。
 
-**公式（单位：分）：**
+**SEM 公式（单位：分）：**
 
 ```
 qty      = max(1, answers.sampleCount)          # 或 pricing.quantityFieldId；多样品组为各组之和
@@ -98,18 +98,28 @@ tax      = round((subtotal + freight) × 0.13)
 total    = subtotal + freight + tax
 ```
 
-ICP 占位价（可在「检测报价」改）：基础 ¥180/样；ICPMS +¥80；全元素 OES +¥150；全元素 MS +¥220；前处理 ¥30–90；平行 2/3 次 +¥50/+¥100（均为分×100 存在 JSON）。
+**ICP-OES/MS 按元素计价：**
+
+```
+元素费 = selectedElements.length × pricePerElementFen
+  - OES 路径（ICPOES / 全元素 OES）：默认 3000 分/元素（¥30）
+  - MS 路径（ICPMS / 全元素 MS）：默认 5000 分/元素（¥50）
+测试项目选项 priceFen=0（卡片不展示 +¥）；前处理/平行等其它选项仍按选项价
+subtotal = 元素费 + Σ其它选项；baseFen 默认 0
+```
+
+配置见 `pricing.elementPricing`；周期表字段 `type: "elementPicker"` / `selectedElements`。
 
 **为新检测加选项价：**
 
 1. 复制/新建 `data/test-intakes/<id>.json`，设置 `testServiceId` / `aliases` / `sections`。
 2. 在需要计费的 `options[]` 项上加 `"priceFen": 3000`（元×100），可选 `"perSample": true`（×样品数）。
-3. 可选 `pricing: { basePerSample, quantityFieldId, linePrefix, baseFen }`；不写 `baseFen` 则用目录 `TestService.priceFen`。
+3. 可选 `pricing: { basePerSample, quantityFieldId, linePrefix, baseFen, elementPricing }`；不写 `baseFen` 则用目录 `TestService.priceFen`。
 4. 样品数量字段加 `"pricingRole": "quantity"`（或靠默认 `sampleCount`）。
 5. 履约台打开「检测报价」核对；「测试清单」可 `GET /api/ops/test-orders/[id]/download` 下载 Markdown。
 6. **测试结果 ZIP**：履约台「测试清单」详情内「上传测试结果」→ `POST /api/ops/test-orders/[id]/result-zip`（仅 `.zip`，存 `uploads/test-results/`）；用户订单详情在报告就绪后显示「下载测试结果」→ `GET /api/orders/[id]/result-zip`（校验订单归属）。
 
-实现：`src/lib/intake/pricing.ts` + `helpers.ts`；对话卡片实时合计见 `IntakeCard`。
+实现：`src/lib/intake/pricing.ts` + `element-pricing.ts` + `helpers.ts`；对话卡片实时合计见 `IntakeCard`。
 
 ## 对接 Dify / FastGPT（可选）
 
