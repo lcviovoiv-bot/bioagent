@@ -379,11 +379,11 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
 
     if (field.type === "upload") {
       const files = Array.isArray(bag[field.id]) ? (bag[field.id] as IntakeUploadMeta[]) : [];
-      const isSemRefs = field.id === "references";
+      const isSemRefs = schema.id === "sem" && field.id === "references";
       return (
         <div key={missingKey} className="mt-3">
           {label}
-          {field.placeholder ? (
+          {field.placeholder && !isSemRefs ? (
             <p className="mb-2 text-[12px] leading-relaxed text-[#8e8e93]">{field.placeholder}</p>
           ) : null}
           <div className={`rounded-[12px] border bg-[#fafafa] p-3 ${bad ? "border-[#ff3b30]" : "border-black/15"}`}>
@@ -395,9 +395,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
                 <p className="mt-2 text-[13px] font-semibold">SEM形貌参考图：</p>
                 <p className="text-[13px] font-semibold">能谱点扫/线扫参考图：</p>
               </>
-            ) : (
-              <p className="text-[12px] text-[#8e8e93]">点击下方按钮上传附件（图片 / PDF / Word）</p>
-            )}
+            ) : null}
             <ul className="mt-2 space-y-1">
               {files.map((f) => (
                 <li key={f.id} className="truncate text-[13px] text-[#007aff]">
