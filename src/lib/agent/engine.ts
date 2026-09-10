@@ -216,7 +216,7 @@ async function interpret(
         if (session.test) cards.push({ kind: "tests", items: [session.test] });
         cards.push({ kind: "intake", session });
         return {
-          reply: `已打开「${schema.title}」委托卡片。请在卡片中点选/填写必填项，并上传参考图或 PDF/Word，完成后点「提交并报价」。也可先看预约须知与仪器详情。`,
+          reply: "",
           cards,
           context: {
             lastTestId: session.testServiceId,
@@ -606,7 +606,7 @@ async function interpret(
           query: q,
         });
           return {
-            reply: `${testBlurb(t)} 已打开委托填写卡片，完善后可直接报价。`,
+            reply: "",
             cards: [
               { kind: "tests", items: [serializeTest(t)] },
               { kind: "intake", session },

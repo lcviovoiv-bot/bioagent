@@ -98,9 +98,11 @@ export function ChatView() {
             <div className={m.role === "user" ? "max-w-[82%]" : "max-w-[86%] space-y-2"}>
               {m.role === "assistant" ? (
                 <>
-                  <div className="rounded-[20px] rounded-bl-md bg-[#e9e9eb] px-3.5 py-2.5 text-[17px] leading-snug whitespace-pre-wrap text-[#1c1c1e]">
-                    {m.content}
-                  </div>
+                  {m.content.trim() ? (
+                    <div className="rounded-[20px] rounded-bl-md bg-[#e9e9eb] px-3.5 py-2.5 text-[17px] leading-snug whitespace-pre-wrap text-[#1c1c1e]">
+                      {m.content}
+                    </div>
+                  ) : null}
                   {m.cards?.map((c, i) => (
                     <CardBlock
                       key={i}

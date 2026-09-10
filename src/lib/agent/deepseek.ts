@@ -124,7 +124,12 @@ ${kb}`;
     break;
   }
 
-  if (!reply) reply = cards.length ? "已为你准备好结果，请查看卡片。" : "我这边暂时没有生成文字回复，请再问一次。";
+  const hasIntakeCard = cards.some((c) => c.kind === "intake");
+  if (hasIntakeCard && (/已打开.*委托|委托卡片|提交并报价|预约须知与仪器详情/.test(reply) || !reply)) {
+    reply = "";
+  } else if (!reply) {
+    reply = cards.length ? "已为你准备好结果，请查看卡片。" : "我这边暂时没有生成文字回复，请再问一次。";
+  }
 
   const filledCompare = cards.filter(
     (c) =>
