@@ -121,16 +121,14 @@
           "label": "具体测试要求、参考文献及图片",
           "type": "textarea",
           "required": false,
-          "placeholder": "测试选取位置、范围大小、采点间隔、单点采集时间、步长大小等要求请详细说明",
-          "note": "请添加相关文献或参考图，便于测试时参考（可在下方附件上传）。"
+          "placeholder": "测试选取位置、范围大小、采点间隔、单点采集时间、步长大小等要求请详细说明"
         },
         {
           "id": "references",
           "label": "参考文献 / 参考图",
           "type": "upload",
           "required": false,
-          "accept": ["image/*", ".pdf", ".doc", ".docx"],
-          "placeholder": "可上传参考文献、谱图或位置标注图（图片 / PDF / Word）"
+          "accept": ["image/*", ".pdf", ".doc", ".docx"]
         }
       ]
     },
@@ -166,8 +164,7 @@
               "label": "《QB/电解液高信噪拉曼检测法》"
             },
             { "value": "no", "label": "否" }
-          ],
-          "note": "交付标准（选用推荐方法时）：\n• 交付格式：提供 3 个测试数据点；客户需要时可提供数据谱图。\n• 交付数据质量：基线干净，信噪比 SNR ≥ 50:1，荧光干扰可控。SNR 定义为信号峰高与噪声均方根之比。"
+          ]
         },
         {
           "id": "laserWavelength",
