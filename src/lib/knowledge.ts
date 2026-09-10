@@ -44,7 +44,7 @@ export function normalizeKnowledgeCategory(raw?: string | null): KnowledgeCatego
   if ((KNOWLEDGE_CATEGORIES as readonly string[]).includes(t)) return t as KnowledgeCategory;
   const lower = t.toLowerCase();
   if (/试剂|耗材|brand|aladdin|product/.test(lower)) return "试剂耗材";
-  if (/分析|测试|检测|sem|取样|sampling/.test(lower)) return "分析测试";
+  if (/分析|测试|检测|sem|icp|取样|sampling/.test(lower)) return "分析测试";
   if (/通用|政策|faq|退货|开票|运费|shipping|invoice|return/.test(lower)) return "通用";
   return null;
 }

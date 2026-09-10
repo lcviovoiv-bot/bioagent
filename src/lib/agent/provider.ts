@@ -29,13 +29,15 @@ export async function runChat(input: {
   const userId = input.userId ?? DEMO_USER_ID;
   const q = input.query.trim();
 
-  // Prefer deterministic local intake wizard for configured tests (SEM etc.)
+  // Prefer deterministic local intake wizard for configured tests (SEM / ICP-OES/MS etc.)
   const intake = resolveIntakeByQuery(q);
   const intakeIntent =
     Boolean(intake) &&
     (/填写.*委托|开始.*委托|委托填写|委托要求/i.test(q) ||
       (intake?.aliases || []).some((a) => a.toLowerCase() === q.toLowerCase()) ||
-      /^(SEM|扫描电镜|扫描电子显微镜|材料\s*SEM|TS-SEM)$/i.test(q));
+      /^(SEM|扫描电镜|扫描电子显微镜|材料\s*SEM|TS-SEM|ICP|ICP-OES|ICP-MS|ICP-OES\/MS|TS-ICP-OES-MS)$/i.test(
+        q,
+      ));
   if (intakeIntent) {
     return runLocalAgent({ ...input, userId });
   }
@@ -48,7 +50,7 @@ export async function runChat(input: {
     return runLocalAgent({ ...input, userId });
   }
   // Knowledge buttons from intake cards: keep local RAG for stable Chinese excerpts
-  if (/预约须知|仪器详情/.test(q) && /SEM|扫描电镜|电镜/i.test(q)) {
+  if (/预约须知|仪器详情/.test(q) && /SEM|扫描电镜|电镜|ICP|OES|质谱|等离子体/i.test(q)) {
     return runLocalAgent({ ...input, userId });
   }
   // Single-reagent search / 比价 → local pack-spec cards (SEM/ops DeepSeek path unchanged elsewhere)

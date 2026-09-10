@@ -409,13 +409,13 @@ export const OPENAI_TOOLS = [
     function: {
       name: "start_test_intake",
       description:
-        "开始分析测试委托填写。用户提到 SEM/扫描电镜/材料 SEM 或其它已配置委托项目时调用。返回可交互 intake 卡片（字段来自 data/test-intakes/*.json）。",
+        "开始分析测试委托填写。用户提到 SEM/扫描电镜、ICP/ICP-OES/ICP-MS 或其它已配置委托项目时调用。返回可交互 intake 卡片（字段来自 data/test-intakes/*.json）。",
       parameters: {
         type: "object",
         properties: {
-          query: { type: "string", description: "用户原话或项目关键词，如 SEM" },
-          testServiceId: { type: "string", description: "可选，如 t-sem / TS-SEM" },
-          schemaId: { type: "string", description: "可选，如 sem" },
+          query: { type: "string", description: "用户原话或项目关键词，如 SEM、ICP-OES/MS" },
+          testServiceId: { type: "string", description: "可选，如 t-sem / TS-SEM / t-icp-oes-ms" },
+          schemaId: { type: "string", description: "可选，如 sem / icp-oes-ms" },
         },
       },
     },

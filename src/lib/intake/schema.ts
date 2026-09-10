@@ -1,6 +1,26 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
 import { join } from "path";
-import type { IntakeAnswers, IntakeField, IntakeOption, IntakeSchema } from "@/lib/intake/types";
+import type { IntakeOption, IntakeSchema } from "@/lib/intake/types";
+import { allFields } from "@/lib/intake/helpers";
+
+export {
+  allFields,
+  defaultAnswers,
+  defaultGroupAnswers,
+  findField,
+  formatAnswersSummary,
+  getSampleGroups,
+  groupFields,
+  groupSections,
+  isFieldVisible,
+  missingLabel,
+  missingRequired,
+  newSampleGroupId,
+  sampleGroupsEnabled,
+  sectionScope,
+  sharedFields,
+  sharedSections,
+} from "@/lib/intake/helpers";
 
 const DIR = join(process.cwd(), "data/test-intakes");
 
@@ -120,7 +140,7 @@ export function resolveIntakeByQuery(q: string): IntakeSchema | null {
     .flatMap((s) => s.aliases.map((a) => ({ s, a })))
     .sort((x, y) => y.a.length - x.a.length);
   for (const { s, a } of ranked) {
-    if (a.length < 4) continue; // short aliases like SEM only exact-match above
+    if (a.length < 4) continue; // short aliases like SEM / ICP only exact-match above
     if (lower.includes(a.toLowerCase())) return s;
   }
 
@@ -128,59 +148,6 @@ export function resolveIntakeByQuery(q: string): IntakeSchema | null {
     if (s.title && lower.includes(s.title.toLowerCase())) return s;
   }
   return null;
-}
-
-export function allFields(schema: IntakeSchema): IntakeField[] {
-  return schema.sections.flatMap((sec) => sec.fields);
-}
-
-export function defaultAnswers(schema: IntakeSchema): IntakeAnswers {
-  const out: IntakeAnswers = {};
-  for (const f of allFields(schema)) {
-    if (f.defaultValue !== undefined) out[f.id] = f.defaultValue;
-    else if (f.type === "multi" || f.type === "upload") out[f.id] = [];
-    else out[f.id] = "";
-  }
-  return out;
-}
-
-export function missingRequired(schema: IntakeSchema, answers: IntakeAnswers): string[] {
-  const missing: string[] = [];
-  for (const f of allFields(schema)) {
-    if (!f.required) continue;
-    const v = answers[f.id];
-    if (f.type === "multi" || f.type === "upload") {
-      if (!Array.isArray(v) || v.length === 0) missing.push(f.id);
-    } else if (f.type === "number") {
-      if (v === "" || v === null || v === undefined || Number.isNaN(Number(v))) missing.push(f.id);
-    } else if (v === "" || v === null || v === undefined) {
-      missing.push(f.id);
-    }
-  }
-  return missing;
-}
-
-export function formatAnswersSummary(schema: IntakeSchema, answers: IntakeAnswers): string {
-  const lines: string[] = [`【${schema.title}】委托摘要`];
-  for (const sec of schema.sections) {
-    for (const f of sec.fields) {
-      const v = answers[f.id];
-      let text = "";
-      if (f.type === "upload") {
-        const files = Array.isArray(v) ? (v as { name?: string }[]) : [];
-        text = files.length ? files.map((x) => x.name || "文件").join("、") : "无";
-      } else if (f.type === "multi") {
-        const vals = Array.isArray(v) ? (v as string[]) : [];
-        text = vals.map((x) => f.options?.find((o) => o.value === x)?.label || x).join("、");
-      } else if (f.type === "single") {
-        text = f.options?.find((o) => o.value === v)?.label || String(v ?? "");
-      } else {
-        text = String(v ?? "");
-      }
-      if (text) lines.push(`${f.label}：${text}`);
-    }
-  }
-  return lines.join("\n");
 }
 
 export function hasIntakeForTest(testServiceId: string): boolean {

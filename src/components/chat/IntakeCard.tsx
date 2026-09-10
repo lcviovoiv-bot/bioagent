@@ -3,8 +3,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { SerializedIntakeSession } from "@/lib/intake/session";
-import type { IntakeAnswers, IntakeField, IntakeUploadMeta } from "@/lib/intake/types";
+import type {
+  IntakeAnswers,
+  IntakeField,
+  IntakeSampleGroupAnswers,
+  IntakeUploadMeta,
+} from "@/lib/intake/types";
 import { priceIntakeAnswers, serializeIntakePricing } from "@/lib/intake/pricing";
+import {
+  defaultGroupAnswers,
+  getSampleGroups,
+  groupSections,
+  isFieldVisible,
+  sampleGroupsEnabled,
+  sharedSections,
+} from "@/lib/intake/helpers";
 import { yuanLabel } from "@/lib/format";
 import type { ChatCard } from "@/lib/agent/engine";
 
@@ -71,18 +84,49 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
   const missingSet = useMemo(() => new Set(session.missing), [session.missing]);
   const schema = session.schema;
   const quoted = session.status === "quoted";
+  const multiGroup = sampleGroupsEnabled(schema);
+  const groups = useMemo(
+    () => (multiGroup ? getSampleGroups(schema, answers) : []),
+    [multiGroup, schema, answers],
+  );
   const livePricing = useMemo(() => {
     const base = session.test?.priceFen ?? schema.pricing?.baseFen ?? 0;
     return serializeIntakePricing(priceIntakeAnswers(schema, answers, base));
   }, [schema, answers, session.test?.priceFen]);
 
-  function setField(field: IntakeField, value: unknown) {
-    setAnswers((prev) => {
-      const next = { ...prev, [field.id]: value };
-      scheduleSave(next);
-      return next;
-    });
+  function commitAnswers(next: IntakeAnswers) {
+    setAnswers(next);
+    scheduleSave(next);
     setError("");
+  }
+
+  function setSharedField(field: IntakeField, value: unknown) {
+    commitAnswers({ ...answers, [field.id]: value });
+  }
+
+  function setGroupField(groupIndex: number, field: IntakeField, value: unknown) {
+    const nextGroups = groups.map((g, i) => (i === groupIndex ? { ...g, [field.id]: value } : g));
+    commitAnswers({ ...answers, groups: nextGroups });
+  }
+
+  function addGroup() {
+    if (quoted) return;
+    const max = schema.sampleGroups?.max ?? 20;
+    if (groups.length >= max) {
+      setError(`最多 ${max} 个样品组`);
+      return;
+    }
+    commitAnswers({ ...answers, groups: [...groups, defaultGroupAnswers(schema)] });
+  }
+
+  function removeGroup(index: number) {
+    if (quoted) return;
+    const min = schema.sampleGroups?.min ?? 1;
+    if (groups.length <= min) return;
+    commitAnswers({
+      ...answers,
+      groups: groups.filter((_, i) => i !== index),
+    });
   }
 
   function scheduleSave(next: IntakeAnswers) {
@@ -156,17 +200,28 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
     }
   }
 
-  function toggleMulti(field: IntakeField, value: string) {
-    const cur = Array.isArray(answers[field.id]) ? ([...(answers[field.id] as string[])]) : [];
+  function toggleMulti(
+    field: IntakeField,
+    value: string,
+    bag: IntakeAnswers,
+    apply: (next: unknown) => void,
+  ) {
+    const cur = Array.isArray(bag[field.id]) ? ([...(bag[field.id] as string[])]) : [];
     const idx = cur.indexOf(value);
     if (idx >= 0) cur.splice(idx, 1);
     else cur.push(value);
-    setField(field, cur);
+    apply(cur);
   }
 
-  function renderField(field: IntakeField) {
+  function renderField(
+    field: IntakeField,
+    bag: IntakeAnswers,
+    missingKey: string,
+    onChange: (value: unknown) => void,
+  ) {
+    if (!isFieldVisible(field, bag)) return null;
     const required = Boolean(field.required);
-    const bad = missingSet.has(field.id);
+    const bad = missingSet.has(missingKey);
     const label = (
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         <p className="text-[14px] font-semibold text-[#1c1c1e]">
@@ -188,16 +243,15 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
 
     if (field.type === "text" || field.type === "number") {
       return (
-        <div key={field.id} className="mt-3">
+        <div key={missingKey} className="mt-3">
           {label}
           <input
             type={field.type === "number" ? "number" : "text"}
             disabled={quoted}
-            value={String(answers[field.id] ?? "")}
+            value={String(bag[field.id] ?? "")}
             placeholder={field.placeholder}
             onChange={(e) =>
-              setField(
-                field,
+              onChange(
                 field.type === "number" ? (e.target.value === "" ? "" : Number(e.target.value)) : e.target.value,
               )
             }
@@ -211,14 +265,14 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
 
     if (field.type === "textarea") {
       return (
-        <div key={field.id} className="mt-3">
+        <div key={missingKey} className="mt-3">
           {label}
           <textarea
             disabled={quoted}
             rows={3}
-            value={String(answers[field.id] ?? "")}
+            value={String(bag[field.id] ?? "")}
             placeholder={field.placeholder}
-            onChange={(e) => setField(field, e.target.value)}
+            onChange={(e) => onChange(e.target.value)}
             className={`w-full resize-y rounded-[10px] border bg-white px-3 py-2 text-[15px] outline-none ${
               bad ? "border-[#ff3b30]" : "border-black/15"
             }`}
@@ -228,9 +282,9 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
     }
 
     if (field.type === "single") {
-      const cur = String(answers[field.id] ?? "");
+      const cur = String(bag[field.id] ?? "");
       return (
-        <div key={field.id} className="mt-3">
+        <div key={missingKey} className="mt-3">
           {label}
           <div className="flex flex-wrap gap-2">
             {(field.options || []).map((o) => (
@@ -240,7 +294,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
                 label={o.label}
                 image={o.image}
                 priceFen={o.priceFen}
-                onClick={() => !quoted && setField(field, o.value)}
+                onClick={() => !quoted && onChange(o.value)}
               />
             ))}
           </div>
@@ -249,9 +303,9 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
     }
 
     if (field.type === "multi") {
-      const cur = Array.isArray(answers[field.id]) ? (answers[field.id] as string[]) : [];
+      const cur = Array.isArray(bag[field.id]) ? (bag[field.id] as string[]) : [];
       return (
-        <div key={field.id} className="mt-3">
+        <div key={missingKey} className="mt-3">
           {label}
           <div className="flex flex-wrap gap-2">
             {(field.options || []).map((o) => (
@@ -261,7 +315,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
                 label={o.label}
                 image={o.image}
                 priceFen={o.priceFen}
-                onClick={() => !quoted && toggleMulti(field, o.value)}
+                onClick={() => !quoted && toggleMulti(field, o.value, bag, onChange)}
               />
             ))}
           </div>
@@ -270,17 +324,26 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
     }
 
     if (field.type === "upload") {
-      const files = Array.isArray(answers[field.id]) ? (answers[field.id] as IntakeUploadMeta[]) : [];
+      const files = Array.isArray(bag[field.id]) ? (bag[field.id] as IntakeUploadMeta[]) : [];
+      const isSemRefs = field.id === "references";
       return (
-        <div key={field.id} className="mt-3">
+        <div key={missingKey} className="mt-3">
           {label}
-          {field.placeholder ? <p className="mb-2 text-[12px] leading-relaxed text-[#8e8e93]">{field.placeholder}</p> : null}
+          {field.placeholder ? (
+            <p className="mb-2 text-[12px] leading-relaxed text-[#8e8e93]">{field.placeholder}</p>
+          ) : null}
           <div className={`rounded-[12px] border bg-[#fafafa] p-3 ${bad ? "border-[#ff3b30]" : "border-black/15"}`}>
-            <p className="text-[12px] text-[#ff9500]">
-              为了帮助您获得满意的结果，请尽可能提供参考图片（可复制或上传）！
-            </p>
-            <p className="mt-2 text-[13px] font-semibold">SEM形貌参考图：</p>
-            <p className="text-[13px] font-semibold">能谱点扫/线扫参考图：</p>
+            {isSemRefs ? (
+              <>
+                <p className="text-[12px] text-[#ff9500]">
+                  为了帮助您获得满意的结果，请尽可能提供参考图片（可复制或上传）！
+                </p>
+                <p className="mt-2 text-[13px] font-semibold">SEM形貌参考图：</p>
+                <p className="text-[13px] font-semibold">能谱点扫/线扫参考图：</p>
+              </>
+            ) : (
+              <p className="text-[12px] text-[#8e8e93]">点击下方按钮上传附件（图片 / PDF / Word）</p>
+            )}
             <ul className="mt-2 space-y-1">
               {files.map((f) => (
                 <li key={f.id} className="truncate text-[13px] text-[#007aff]">
@@ -305,11 +368,13 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
                     fileRef.current?.click();
                   }}
                 >
-                  {uploading ? "上传中…" : "上传图片/PDF/Word"}
+                  {uploading ? "上传中…" : isSemRefs ? "上传图片/PDF/Word" : "上传"}
                 </Button>
               </div>
             )}
-            {uploadMsg && <p className="mt-2 text-[12px] text-[#34c759]">{uploadMsg}</p>}
+            {uploadMsg && uploadFieldRef.current === field.id ? (
+              <p className="mt-2 text-[12px] text-[#34c759]">{uploadMsg}</p>
+            ) : null}
           </div>
         </div>
       );
@@ -318,8 +383,38 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
     return null;
   }
 
+  function renderGroupBlock(bag: IntakeSampleGroupAnswers, index: number) {
+    const gTitle = schema.sampleGroups?.groupTitle || "样品组";
+    return (
+      <div key={bag._id || index} className="mt-4 rounded-[14px] border border-black/10 bg-white p-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[14px] font-semibold text-[#1c1c1e]">
+            {gTitle} {index + 1}
+          </p>
+          {!quoted && groups.length > (schema.sampleGroups?.min ?? 1) ? (
+            <button
+              type="button"
+              className="pressable text-[12px] text-[#ff3b30]"
+              onClick={() => removeGroup(index)}
+            >
+              删除
+            </button>
+          ) : null}
+        </div>
+        {groupSections(schema).map((sec) => (
+          <div key={sec.id} className="mt-3">
+            <p className="text-[13px] font-medium text-[#8e8e93]">{sec.title}</p>
+            {sec.fields.map((f) =>
+              renderField(f, bag, `g${index}:${f.id}`, (value) => setGroupField(index, f, value)),
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
-    <div className="max-h-[70vh] overflow-y-auto rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
+    <div className="relative max-h-[70vh] overflow-y-auto rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-[17px] font-semibold tracking-[-0.02em] text-[#1c1c1e]">{schema.title}</p>
@@ -357,12 +452,28 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
         {schema.tip ? <p className="mt-2 text-[12px] leading-relaxed text-[#8e8e93]">{schema.tip}</p> : null}
       </div>
 
-      {schema.sections.map((sec) => (
-        <div key={sec.id} className="mt-4">
-          <p className="text-[13px] font-medium text-[#8e8e93]">{sec.title}</p>
-          {sec.fields.map((f) => renderField(f))}
-        </div>
-      ))}
+      {multiGroup ? (
+        <>
+          {groups.map((g, i) => renderGroupBlock(g, i))}
+          {sharedSections(schema).map((sec) => (
+            <div key={sec.id} className="mt-4">
+              <p className="text-[13px] font-medium text-[#8e8e93]">{sec.title}</p>
+              {sec.fields.map((f) =>
+                renderField(f, answers, f.id, (value) => setSharedField(f, value)),
+              )}
+            </div>
+          ))}
+        </>
+      ) : (
+        schema.sections.map((sec) => (
+          <div key={sec.id} className="mt-4">
+            <p className="text-[13px] font-medium text-[#8e8e93]">{sec.title}</p>
+            {sec.fields.map((f) =>
+              renderField(f, answers, f.id, (value) => setSharedField(f, value)),
+            )}
+          </div>
+        ))
+      )}
 
       <input
         ref={fileRef}
@@ -431,6 +542,16 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
         </p>
       </div>
       {error && <p className="mt-2 text-[13px] text-[#ff3b30]">{error}</p>}
+
+      {multiGroup && !quoted ? (
+        <button
+          type="button"
+          onClick={addGroup}
+          className="pressable sticky bottom-2 float-right mt-3 rounded-full bg-[#007aff] px-4 py-2.5 text-[13px] font-medium text-white shadow-md"
+        >
+          + {schema.sampleGroups?.addLabel || "新增样品组"}
+        </button>
+      ) : null}
     </div>
   );
 }

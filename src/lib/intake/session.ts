@@ -3,8 +3,10 @@ import { DEMO_USER_ID } from "@/lib/format";
 import { priceIntakeAnswers, serializeIntakePricing } from "@/lib/intake/pricing";
 import {
   defaultAnswers,
+  findField,
   formatAnswersSummary,
   getIntakeSchema,
+  missingLabel,
   missingRequired,
   resolveIntakeByQuery,
 } from "@/lib/intake/schema";
@@ -80,7 +82,7 @@ export async function startTestIntake(opts: {
   if (opts.schemaId) schema = getIntakeSchema(opts.schemaId);
   if (!schema && opts.testServiceId) schema = getIntakeSchema(opts.testServiceId);
   if (!schema && opts.query) schema = resolveIntakeByQuery(opts.query);
-  if (!schema) throw new Error("未找到对应的检测委托表单，请说明测试项目（如 SEM）");
+  if (!schema) throw new Error("未找到对应的检测委托表单，请说明测试项目（如 SEM、ICP-OES/MS）");
 
   const test = await getTestService(schema.testServiceId);
   if (!test) throw new Error(`检测项目未入库：${schema.testServiceId}`);
@@ -144,7 +146,7 @@ export async function attachUpload(
   if (!row) throw new Error("委托会话不存在");
   const schema = getIntakeSchema(row.schemaId);
   if (!schema) throw new Error("委托表单定义不存在");
-  const field = schema.sections.flatMap((s) => s.fields).find((f) => f.id === fieldId);
+  const field = findField(schema, fieldId);
   if (!field || field.type !== "upload") throw new Error("无效的上传字段");
   const current = { ...defaultAnswers(schema), ...parseAnswers(row.answers) };
   const list = Array.isArray(current[fieldId]) ? ([...(current[fieldId] as IntakeUploadMeta[])]) : [];
@@ -165,10 +167,7 @@ export async function submitTestIntake(
     : await serializeIntakeSession(existing);
 
   if (session.missing.length) {
-    const labels = session.missing.map((id) => {
-      const f = session.schema.sections.flatMap((s) => s.fields).find((x) => x.id === id);
-      return f?.label || id;
-    });
+    const labels = session.missing.map((id) => missingLabel(session.schema, id));
     throw new Error(`请先完善必填项：${labels.join("、")}`);
   }
 

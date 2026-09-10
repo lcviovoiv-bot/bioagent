@@ -1,0 +1,308 @@
+{
+  "id": "icp-oes-ms",
+  "testServiceId": "t-icp-oes-ms",
+  "testCode": "TS-ICP-OES-MS",
+  "title": "电感耦合等离子体光谱/质谱仪 (ICP-OES/MS)",
+  "subtitle": "实验需求",
+  "prompt": "请告诉我您的实验需求",
+  "tip": "温馨提示：此处填写的信息将用于智能推荐实验条件；最终结果以实际检测条件为准。",
+  "aliases": [
+    "ICP",
+    "ICP-OES",
+    "ICP-MS",
+    "ICPOES",
+    "ICPMS",
+    "ICP-OES/MS",
+    "ICP OES",
+    "ICP MS",
+    "电感耦合等离子体",
+    "电感耦合等离子体光谱",
+    "电感耦合等离子体质谱",
+    "电感耦合等离子体发射",
+    "电感耦合等离子体光谱/质谱仪",
+    "等离子体光谱",
+    "等离子体质谱",
+    "TS-ICP-OES-MS",
+    "t-icp-oes-ms"
+  ],
+  "knowledgeQueries": {
+    "bookingNotes": "ICP-OES/MS 预约须知",
+    "instrumentDetails": "ICP-OES/MS 仪器详情"
+  },
+  "sampleGroups": {
+    "enabled": true,
+    "addLabel": "新增样品组",
+    "groupTitle": "样品组",
+    "min": 1,
+    "max": 20
+  },
+  "sections": [
+    {
+      "id": "sample-basic",
+      "title": "样品基本信息",
+      "scope": "group",
+      "fields": [
+        {
+          "id": "sampleCount",
+          "label": "样品数量",
+          "type": "number",
+          "required": true,
+          "defaultValue": 1,
+          "placeholder": "请输入样品数量",
+          "pricingRole": "quantity"
+        },
+        {
+          "id": "sampleIds",
+          "label": "样品编号",
+          "type": "text",
+          "required": true,
+          "defaultValue": "1",
+          "placeholder": "请输入样品编号"
+        },
+        {
+          "id": "composition",
+          "label": "样品具体成分（包含主要成分及添加物）",
+          "type": "text",
+          "required": true,
+          "placeholder": "请填写主要成分及添加物"
+        },
+        {
+          "id": "sampleType",
+          "label": "样品类型",
+          "type": "single",
+          "required": true,
+          "help": "样品类型填写帮助：请按材料主体选择最接近的一类；含多种组分时选占比最大者，或选「其他」并在成分栏说明。含氰基(-CN)化合物请务必如实勾选。",
+          "options": [
+            { "value": "polymer", "label": "高分子材料" },
+            { "value": "alloy_metal", "label": "合金与金属材料" },
+            { "value": "metal_oxide", "label": "金属氧化物" },
+            { "value": "composite", "label": "复合材料" },
+            { "value": "carbon", "label": "碳材料" },
+            { "value": "geo", "label": "地矿与岩土材料" },
+            { "value": "bio_food", "label": "生物与食品材料" },
+            { "value": "env_waste", "label": "环境与工业固废材料" },
+            { "value": "semiconductor", "label": "半导体材料" },
+            { "value": "cyanide", "label": "含氰基(-CN)化合物" },
+            { "value": "other", "label": "其他" }
+          ]
+        },
+        {
+          "id": "sampleForm",
+          "label": "样品形态",
+          "type": "single",
+          "required": true,
+          "options": [
+            { "value": "solid", "label": "固体" },
+            { "value": "liquid", "label": "液体" }
+          ]
+        },
+        {
+          "id": "highSalt",
+          "label": "是否是高盐样品",
+          "type": "single",
+          "required": true,
+          "options": [
+            { "value": "yes", "label": "是" },
+            { "value": "no", "label": "否" }
+          ]
+        },
+        {
+          "id": "elementConcentration",
+          "label": "待测元素大致含量或者浓度",
+          "type": "text",
+          "required": true,
+          "placeholder": "例如：Fe 10–50 ppm，或未知请写「未知」"
+        },
+        {
+          "id": "testPurpose",
+          "label": "测试目的",
+          "type": "text",
+          "required": true,
+          "placeholder": "请说明测试目的"
+        }
+      ]
+    },
+    {
+      "id": "method",
+      "title": "测试项目与前处理",
+      "scope": "group",
+      "fields": [
+        {
+          "id": "testProject",
+          "label": "测试项目",
+          "type": "single",
+          "required": true,
+          "options": [
+            {
+              "value": "icpoes",
+              "label": "ICPOES（适合待测元素浓度ppm级别）",
+              "priceFen": 0,
+              "perSample": true
+            },
+            {
+              "value": "icpms",
+              "label": "ICPMS（适合待测元素浓度ppb级别）",
+              "priceFen": 8000,
+              "perSample": true
+            },
+            {
+              "value": "full_oes",
+              "label": "全元素分析（ICP-OES，定性半定量测试）",
+              "priceFen": 15000,
+              "perSample": true
+            },
+            {
+              "value": "full_ms",
+              "label": "全元素分析（ICP-MS，定性半定量测试）",
+              "priceFen": 22000,
+              "perSample": true
+            }
+          ]
+        },
+        {
+          "id": "needPretreatment",
+          "label": "样品是否需要前处理",
+          "type": "single",
+          "required": true,
+          "options": [
+            { "value": "yes", "label": "是" },
+            { "value": "no", "label": "否" }
+          ]
+        },
+        {
+          "id": "pretreatmentDetail",
+          "label": "前处理具体指什么",
+          "type": "single",
+          "required": true,
+          "visibleWhen": { "fieldId": "needPretreatment", "equals": "yes" },
+          "options": [
+            {
+              "value": "acid",
+              "label": "酸溶",
+              "priceFen": 3000,
+              "perSample": true
+            },
+            {
+              "value": "alkali",
+              "label": "碱溶",
+              "priceFen": 3000,
+              "perSample": true
+            },
+            {
+              "value": "dry_ash",
+              "label": "干灰化",
+              "priceFen": 4000,
+              "perSample": true
+            },
+            {
+              "value": "microwave",
+              "label": "微波消解",
+              "priceFen": 5000,
+              "perSample": true
+            },
+            {
+              "value": "reactor",
+              "label": "反应釜消解",
+              "priceFen": 6000,
+              "perSample": true
+            },
+            {
+              "value": "super_microwave",
+              "label": "超级微波消解",
+              "priceFen": 8000,
+              "perSample": true
+            },
+            {
+              "value": "alkali_fusion",
+              "label": "高温碱熔融",
+              "priceFen": 8000,
+              "perSample": true
+            },
+            {
+              "value": "ash_then_microwave",
+              "label": "干灰化后微波消解",
+              "priceFen": 9000,
+              "perSample": true
+            },
+            {
+              "value": "other",
+              "label": "其它前处理方式",
+              "priceFen": 0,
+              "perSample": false
+            }
+          ]
+        },
+        {
+          "id": "allowModeSwitch",
+          "label": "是否需要实验室根据实际情况更换OES/MS测试模式",
+          "type": "single",
+          "required": true,
+          "options": [
+            { "value": "yes", "label": "是" },
+            { "value": "no", "label": "否" }
+          ]
+        },
+        {
+          "id": "parallel",
+          "label": "是否需要做平行？",
+          "type": "single",
+          "required": true,
+          "options": [
+            {
+              "value": "none",
+              "label": "不需要",
+              "priceFen": 0,
+              "perSample": false
+            },
+            {
+              "value": "x2",
+              "label": "2次平行",
+              "priceFen": 5000,
+              "perSample": true
+            },
+            {
+              "value": "x3",
+              "label": "3次平行",
+              "priceFen": 10000,
+              "perSample": true
+            },
+            {
+              "value": "other",
+              "label": "其他",
+              "priceFen": 0,
+              "perSample": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "留言与附件",
+      "scope": "shared",
+      "fields": [
+        {
+          "id": "remarks",
+          "label": "实验留言",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "可选：补充说明、特殊要求等"
+        },
+        {
+          "id": "attachments",
+          "label": "附件",
+          "type": "upload",
+          "required": false,
+          "accept": ["image/*", ".pdf", ".doc", ".docx"],
+          "placeholder": "可上传样品说明、谱图参考或文献（图片 / PDF / Word）",
+          "help": "选填。支持图片、PDF、Word。"
+        }
+      ]
+    }
+  ],
+  "pricing": {
+    "basePerSample": true,
+    "quantityFieldId": "sampleCount",
+    "linePrefix": "ICP"
+  }
+}

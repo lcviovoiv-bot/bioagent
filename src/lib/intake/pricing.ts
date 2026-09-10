@@ -1,16 +1,23 @@
 import { quoteTotals } from "@/lib/freight";
 import { yuanLabel } from "@/lib/format";
+import {
+  allFields,
+  getSampleGroups,
+  groupFields,
+  groupSections,
+  isFieldVisible,
+  sampleGroupsEnabled,
+  sharedSections,
+} from "@/lib/intake/helpers";
 import type {
   IntakeAnswers,
+  IntakeField,
   IntakeOption,
   IntakePriceBreakdown,
   IntakePriceLine,
+  IntakeSampleGroupAnswers,
   IntakeSchema,
 } from "@/lib/intake/types";
-
-function allFields(schema: IntakeSchema) {
-  return schema.sections.flatMap((sec) => sec.fields);
-}
 
 /**
  * SEM / 检测选项计价公式（分）：
@@ -26,16 +33,27 @@ function allFields(schema: IntakeSchema) {
  *   tax      = round(subtotal * 0.13)
  *   total    = subtotal + freight + tax
  *
+ * 多样品组（sampleGroups.enabled）：qty = Σ 各组样品数；选项按组分别计价后合计。
+ *
  * baseFen 优先 schema.pricing.baseFen，否则用 TestService.priceFen。
  * 报价单行项目 = 基础价一行 + 每个有计价的已选选项一行（即测试清单）。
  */
 
-export function resolveQuantity(schema: IntakeSchema, answers: IntakeAnswers): number {
+function quantityFromBag(schema: IntakeSchema, bag: IntakeAnswers): number {
   const fieldId = schema.pricing?.quantityFieldId || "sampleCount";
-  const raw = answers[fieldId];
+  const raw = bag[fieldId];
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 1) return 1;
   return Math.floor(n);
+}
+
+export function resolveQuantity(schema: IntakeSchema, answers: IntakeAnswers): number {
+  if (sampleGroupsEnabled(schema)) {
+    const groups = getSampleGroups(schema, answers);
+    const sum = groups.reduce((s, g) => s + quantityFromBag(schema, g), 0);
+    return Math.max(1, sum);
+  }
+  return quantityFromBag(schema, answers);
 }
 
 function optionPerSample(opt: IntakeOption): boolean {
@@ -45,6 +63,52 @@ function optionPerSample(opt: IntakeOption): boolean {
 
 function linePrefix(schema: IntakeSchema): string {
   return schema.pricing?.linePrefix || schema.testCode || schema.title;
+}
+
+function appendOptionLines(opts: {
+  schema: IntakeSchema;
+  fields: IntakeField[];
+  bag: IntakeAnswers;
+  qty: number;
+  prefix: string;
+  keyPrefix: string;
+  nameSuffix: string;
+  lines: IntakePriceLine[];
+}) {
+  const { fields, bag, qty, prefix, keyPrefix, nameSuffix, lines } = opts;
+  for (const field of fields) {
+    if (field.type !== "single" && field.type !== "multi") continue;
+    if (!field.options?.length) continue;
+    if (!isFieldVisible(field, bag)) continue;
+
+    const selected: string[] =
+      field.type === "multi"
+        ? Array.isArray(bag[field.id])
+          ? (bag[field.id] as string[])
+          : []
+        : bag[field.id] !== undefined && bag[field.id] !== ""
+          ? [String(bag[field.id])]
+          : [];
+
+    for (const value of selected) {
+      const opt = field.options.find((o) => o.value === value);
+      if (!opt) continue;
+      if (opt.priceFen === undefined) continue;
+      const unit = Math.max(0, Math.round(opt.priceFen));
+      const lineQty = optionPerSample(opt) ? qty : 1;
+      lines.push({
+        key: `${keyPrefix}${field.id}:${opt.value}`,
+        fieldId: field.id,
+        optionValue: opt.value,
+        name: `${prefix}·${opt.label}${nameSuffix}`,
+        spec: field.label,
+        quantity: lineQty,
+        unitPriceFen: unit,
+        amountFen: unit * lineQty,
+        role: "option",
+      });
+    }
+  }
 }
 
 export function buildIntakePriceLines(
@@ -69,41 +133,50 @@ export function buildIntakePriceLines(
     role: "base",
   });
 
-  for (const field of allFields(schema)) {
-    if (field.type !== "single" && field.type !== "multi") continue;
-    if (!field.options?.length) continue;
-
-    const selected: string[] =
-      field.type === "multi"
-        ? Array.isArray(answers[field.id])
-          ? (answers[field.id] as string[])
-          : []
-        : answers[field.id] !== undefined && answers[field.id] !== ""
-          ? [String(answers[field.id])]
-          : [];
-
-    for (const value of selected) {
-      const opt = field.options.find((o) => o.value === value);
-      if (!opt) continue;
-      // Include option in checklist when priceFen is explicitly set (incl. 0),
-      // or when it has a positive price. Skip unset/undefined free labels.
-      if (opt.priceFen === undefined) continue;
-      const unit = Math.max(0, Math.round(opt.priceFen));
-      const lineQty = optionPerSample(opt) ? qty : 1;
-      lines.push({
-        key: `${field.id}:${opt.value}`,
-        fieldId: field.id,
-        optionValue: opt.value,
-        name: `${prefix}·${opt.label}`,
-        spec: field.label,
-        quantity: lineQty,
-        unitPriceFen: unit,
-        amountFen: unit * lineQty,
-        role: "option",
+  if (sampleGroupsEnabled(schema)) {
+    const groups = getSampleGroups(schema, answers);
+    const gTitle = schema.sampleGroups?.groupTitle || "样品组";
+    const fields = groupFields(schema);
+    groups.forEach((bag: IntakeSampleGroupAnswers, i) => {
+      const gQty = quantityFromBag(schema, bag);
+      appendOptionLines({
+        schema,
+        fields,
+        bag,
+        qty: gQty,
+        prefix,
+        keyPrefix: `g${i}:`,
+        nameSuffix: groups.length > 1 ? `（${gTitle}${i + 1}）` : "",
+        lines,
       });
-    }
+    });
+    // Shared single/multi options (rare) still priced once without sample multiplier from groups
+    const shared = schema.sections
+      .filter((s) => s.scope === "shared")
+      .flatMap((s) => s.fields);
+    appendOptionLines({
+      schema,
+      fields: shared,
+      bag: answers,
+      qty: 1,
+      prefix,
+      keyPrefix: "",
+      nameSuffix: "",
+      lines,
+    });
+    return lines;
   }
 
+  appendOptionLines({
+    schema,
+    fields: allFields(schema),
+    bag: answers,
+    qty,
+    prefix,
+    keyPrefix: "",
+    nameSuffix: "",
+    lines,
+  });
   return lines;
 }
 
@@ -175,31 +248,46 @@ export function formatTestOrderMarkdown(opts: {
   lines.push("## 计价公式");
   lines.push("");
   lines.push(
-    "`合计 = 基础价×(按样数?) + Σ(已选选项单价×样数?)`；运费通常为 0；税额 = round((小计+运费)×13%)。",
+    "`合计 = 基础价×(按样数?) + Σ(已选选项单价×样数?)`；运费通常为 0；税额 = round((小计+运费)×13%)。多样品组时按组分别累计样品数与选项费。",
   );
   lines.push("");
   lines.push("## 委托选项（测试清单）");
   lines.push("");
-  for (const sec of schema.sections) {
-    lines.push(`### ${sec.title}`);
-    lines.push("");
-    for (const f of sec.fields) {
-      const v = answers[f.id];
-      let text = "";
-      if (f.type === "upload") {
-        const files = Array.isArray(v) ? (v as { name?: string }[]) : [];
-        text = files.length ? files.map((x) => x.name || "文件").join("、") : "无";
-      } else if (f.type === "multi") {
-        const vals = Array.isArray(v) ? (v as string[]) : [];
-        text = vals.map((x) => f.options?.find((o) => o.value === x)?.label || x).join("、");
-      } else if (f.type === "single") {
-        text = f.options?.find((o) => o.value === v)?.label || String(v ?? "");
-      } else {
-        text = String(v ?? "");
+
+  if (sampleGroupsEnabled(schema)) {
+    const groups = getSampleGroups(schema, answers);
+    const gTitle = schema.sampleGroups?.groupTitle || "样品组";
+    groups.forEach((bag, i) => {
+      lines.push(`### ${gTitle} ${i + 1}`);
+      lines.push("");
+      for (const sec of groupSections(schema)) {
+        lines.push(`#### ${sec.title}`);
+        lines.push("");
+        for (const f of sec.fields) {
+          if (!isFieldVisible(f, bag)) continue;
+          lines.push(`- **${f.label}**：${formatMdValue(f, bag[f.id])}`);
+        }
+        lines.push("");
       }
-      lines.push(`- **${f.label}**：${text || "—"}`);
+    });
+    for (const sec of sharedSections(schema)) {
+      lines.push(`### ${sec.title}`);
+      lines.push("");
+      for (const f of sec.fields) {
+        if (!isFieldVisible(f, answers)) continue;
+        lines.push(`- **${f.label}**：${formatMdValue(f, answers[f.id])}`);
+      }
+      lines.push("");
     }
-    lines.push("");
+  } else {
+    for (const sec of schema.sections) {
+      lines.push(`### ${sec.title}`);
+      lines.push("");
+      for (const f of sec.fields) {
+        lines.push(`- **${f.label}**：${formatMdValue(f, answers[f.id])}`);
+      }
+      lines.push("");
+    }
   }
 
   lines.push("## 费用明细");
@@ -227,4 +315,19 @@ export function formatTestOrderMarkdown(opts: {
     lines.push("");
   }
   return lines.join("\n");
+}
+
+function formatMdValue(f: IntakeField, v: unknown): string {
+  if (f.type === "upload") {
+    const files = Array.isArray(v) ? (v as { name?: string }[]) : [];
+    return files.length ? files.map((x) => x.name || "文件").join("、") : "—";
+  }
+  if (f.type === "multi") {
+    const vals = Array.isArray(v) ? (v as string[]) : [];
+    return vals.map((x) => f.options?.find((o) => o.value === x)?.label || x).join("、") || "—";
+  }
+  if (f.type === "single") {
+    return f.options?.find((o) => o.value === v)?.label || String(v ?? "") || "—";
+  }
+  return String(v ?? "") || "—";
 }

@@ -197,7 +197,7 @@ async function interpret(
 ): Promise<Omit<AgentResult, "conversationId">> {
   const lower = q.toLowerCase();
 
-  // 分析测试委托：SEM 等可配置 intake
+  // 分析测试委托：SEM / ICP-OES/MS 等可配置 intake
   const wantsIntake =
     /填写.*委托|开始.*委托|委托填写|委托要求|start_test_intake/i.test(q) ||
     (!/比价|购物车|订单|开票|coa|sds/i.test(q) && Boolean(resolveIntakeByQuery(q)));

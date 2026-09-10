@@ -3,7 +3,15 @@ import { prisma } from "@/lib/db";
 import { yuanLabel } from "@/lib/format";
 import { priceIntakeAnswers, serializeIntakePricing } from "@/lib/intake/pricing";
 import { serializeResultZipMeta } from "@/lib/intake/result-zip";
-import { getIntakeSchema } from "@/lib/intake/schema";
+import {
+  getIntakeSchema,
+  getSampleGroups,
+  groupSections,
+  isFieldVisible,
+  sampleGroupsEnabled,
+  sharedFields,
+  sharedSections,
+} from "@/lib/intake/schema";
 import type { IntakeAnswers, IntakeField, IntakeUploadMeta } from "@/lib/intake/types";
 import { getTestService } from "@/lib/tools";
 
@@ -25,25 +33,44 @@ function formatAnswerDisplay(field: IntakeField, value: unknown): string {
   return String(value);
 }
 
-function collectUploads(answers: IntakeAnswers, schemaFields: IntakeField[]): IntakeUploadMeta[] {
+function pushUploads(files: IntakeUploadMeta[], field: IntakeField, list: unknown) {
+  if (field.type !== "upload" || !Array.isArray(list)) return;
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const meta = item as Partial<IntakeUploadMeta>;
+    if (!meta.url) continue;
+    files.push({
+      id: meta.id || meta.url,
+      name: meta.name || "文件",
+      mime: meta.mime || "",
+      size: typeof meta.size === "number" ? meta.size : 0,
+      url: meta.url,
+      fieldId: meta.fieldId || field.id,
+    });
+  }
+}
+
+function collectUploads(
+  answers: IntakeAnswers,
+  schema: NonNullable<ReturnType<typeof getIntakeSchema>>,
+): IntakeUploadMeta[] {
   const files: IntakeUploadMeta[] = [];
-  for (const field of schemaFields) {
-    if (field.type !== "upload") continue;
-    const list = answers[field.id];
-    if (!Array.isArray(list)) continue;
-    for (const item of list) {
-      if (!item || typeof item !== "object") continue;
-      const meta = item as Partial<IntakeUploadMeta>;
-      if (!meta.url) continue;
-      files.push({
-        id: meta.id || meta.url,
-        name: meta.name || "文件",
-        mime: meta.mime || "",
-        size: typeof meta.size === "number" ? meta.size : 0,
-        url: meta.url,
-        fieldId: meta.fieldId || field.id,
-      });
+  if (sampleGroupsEnabled(schema)) {
+    for (const field of sharedFields(schema)) {
+      pushUploads(files, field, answers[field.id]);
     }
+    const groups = getSampleGroups(schema, answers);
+    for (const bag of groups) {
+      for (const sec of groupSections(schema)) {
+        for (const field of sec.fields) {
+          pushUploads(files, field, bag[field.id]);
+        }
+      }
+    }
+    return files;
+  }
+  for (const field of schema.sections.flatMap((s) => s.fields)) {
+    pushUploads(files, field, answers[field.id]);
   }
   return files;
 }
@@ -66,19 +93,50 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 
   const breakdown = priceIntakeAnswers(schema, answers, test?.priceFen ?? 0);
   const pricing = serializeIntakePricing(breakdown);
-  const fields = schema.sections.flatMap((sec) => sec.fields);
 
-  const answerSections = schema.sections.map((sec) => ({
-    id: sec.id,
-    title: sec.title,
-    fields: sec.fields.map((f) => ({
-      id: f.id,
-      label: f.label,
-      type: f.type,
-      display: formatAnswerDisplay(f, answers[f.id]),
-      value: answers[f.id] ?? null,
-    })),
-  }));
+  const answerSections = sampleGroupsEnabled(schema)
+    ? [
+        ...getSampleGroups(schema, answers).flatMap((bag, i) => {
+          const gTitle = schema.sampleGroups?.groupTitle || "样品组";
+          return groupSections(schema).map((sec) => ({
+            id: `g${i}-${sec.id}`,
+            title: `${gTitle} ${i + 1} · ${sec.title}`,
+            fields: sec.fields
+              .filter((f) => isFieldVisible(f, bag))
+              .map((f) => ({
+                id: f.id,
+                label: f.label,
+                type: f.type,
+                display: formatAnswerDisplay(f, bag[f.id]),
+                value: bag[f.id] ?? null,
+              })),
+          }));
+        }),
+        ...sharedSections(schema).map((sec) => ({
+          id: sec.id,
+          title: sec.title,
+          fields: sec.fields
+            .filter((f) => isFieldVisible(f, answers))
+            .map((f) => ({
+              id: f.id,
+              label: f.label,
+              type: f.type,
+              display: formatAnswerDisplay(f, answers[f.id]),
+              value: answers[f.id] ?? null,
+            })),
+        })),
+      ]
+    : schema.sections.map((sec) => ({
+        id: sec.id,
+        title: sec.title,
+        fields: sec.fields.map((f) => ({
+          id: f.id,
+          label: f.label,
+          type: f.type,
+          display: formatAnswerDisplay(f, answers[f.id]),
+          value: answers[f.id] ?? null,
+        })),
+      }));
 
   let orderId: string | null = null;
   if (row.quoteId) {
@@ -102,7 +160,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     summary: row.summary,
     answers,
     answerSections,
-    files: collectUploads(answers, fields),
+    files: collectUploads(answers, schema),
     pricing,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

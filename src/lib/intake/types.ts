@@ -13,6 +13,13 @@ export type IntakeOption = {
   perSample?: boolean;
 };
 
+/** Show field only when another answer matches (same scope: group or shared). */
+export type IntakeVisibleWhen = {
+  fieldId: string;
+  equals?: string | number | boolean;
+  in?: Array<string | number | boolean>;
+};
+
 export type IntakeField = {
   id: string;
   label: string;
@@ -26,12 +33,32 @@ export type IntakeField = {
   accept?: string[];
   /** Mark number field used as sample quantity multiplier. */
   pricingRole?: "quantity";
+  /** Conditional visibility within the same answer bag (group or shared). */
+  visibleWhen?: IntakeVisibleWhen;
 };
+
+export type IntakeSectionScope = "group" | "shared";
 
 export type IntakeSection = {
   id: string;
   title: string;
   fields: IntakeField[];
+  /**
+   * When sampleGroups.enabled:
+   * - group (default): fields repeat per 样品组
+   * - shared: once for the whole intake (留言/附件等)
+   */
+  scope?: IntakeSectionScope;
+};
+
+export type IntakeSampleGroupsConfig = {
+  enabled: boolean;
+  /** FAB / button label, default 新增样品组 */
+  addLabel?: string;
+  /** Heading prefix, default 样品组 */
+  groupTitle?: string;
+  min?: number;
+  max?: number;
 };
 
 export type IntakePricingConfig = {
@@ -61,6 +88,8 @@ export type IntakeSchema = {
     instrumentDetails?: string;
   };
   pricing?: IntakePricingConfig;
+  /** Multi sample-group intake (ICP 等). SEM 等扁平表单可不设。 */
+  sampleGroups?: IntakeSampleGroupsConfig;
   sections: IntakeSection[];
 };
 
@@ -74,6 +103,9 @@ export type IntakeUploadMeta = {
 };
 
 export type IntakeAnswers = Record<string, unknown>;
+
+/** One sample group bag when sampleGroups.enabled. */
+export type IntakeSampleGroupAnswers = IntakeAnswers & { _id?: string };
 
 export type IntakePriceLine = {
   key: string;

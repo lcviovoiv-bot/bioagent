@@ -345,6 +345,18 @@ const tests = [
     description: "含 8 张典型形貌图，EDS 另计。",
   },
   {
+    id: "t-icp-oes-ms",
+    code: "TS-ICP-OES-MS",
+    name: "电感耦合等离子体光谱/质谱 (ICP-OES/MS)",
+    method: "ICP-OES / ICP-MS，可前处理",
+    sampleReq: "固体或液体；高盐/含氰请如实申报；需前处理请注明方式",
+    turnaroundDays: 7,
+    reportType: "元素含量报告",
+    priceFen: 18000,
+    description:
+      "支持 ICPOES(ppm)、ICPMS(ppb) 与全元素半定量；前处理/平行另计。占位价可在履约台「检测报价」调整。",
+  },
+  {
     id: "t-gcms",
     code: "TS-PEST-GCMS",
     name: "农药残留 GC-MS",

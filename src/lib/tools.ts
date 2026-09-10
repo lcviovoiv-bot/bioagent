@@ -28,7 +28,9 @@ export async function searchCatalog(q: string, opts?: { brand?: string; limit?: 
     const exactAlias = intake.aliases.some((a) => a.toLowerCase() === query.toLowerCase());
     const shortOrAlias =
       exactAlias ||
-      /^(SEM|扫描电镜|扫描电子显微镜|材料\s*SEM|TS-SEM)$/i.test(query) ||
+      /^(SEM|扫描电镜|扫描电子显微镜|材料\s*SEM|TS-SEM|ICP|ICP-OES|ICP-MS|ICP-OES\/MS|TS-ICP-OES-MS)$/i.test(
+        query,
+      ) ||
       query.length <= 12;
     if (test && shortOrAlias) {
       return { products: [], tests: [test] };

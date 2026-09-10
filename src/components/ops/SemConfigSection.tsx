@@ -41,7 +41,7 @@ export function SemConfigSection() {
     <div>
       <SectionHeader
         title="检测委托配置"
-        description="SEM / 分析测试委托的表单结构来自 data/test-intakes。此处只读预览；客服对话里的 Intake 卡片会按该配置收集样品信息并报价。"
+        description="SEM / ICP-OES/MS 等分析测试委托的表单结构来自 data/test-intakes。此处只读预览；客服对话里的 Intake 卡片会按该配置收集样品信息并报价。"
       />
 
       <div className="space-y-6">
@@ -90,7 +90,7 @@ export function SemConfigSection() {
         <SettingsGroup title="后续可编辑">
           <SettingsRow
             title="取样须知 / 报价口径"
-            description="数据库已有 SEM 预约须知与报价说明；表单字段编辑器尚未接入。"
+            description="数据库已有 SEM / ICP 预约须知与报价说明；表单字段编辑器尚未接入。"
             control={
               <span className="rounded-[7px] bg-white px-2.5 py-1 text-xs text-neutral-500">
                 待接入
