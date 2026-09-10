@@ -5,7 +5,7 @@
   "title": "电感耦合等离子体光谱/质谱仪 (ICP-OES/MS)",
   "subtitle": "实验需求",
   "prompt": "请告诉我您的实验需求",
-  "tip": "温馨提示：此处填写的信息将用于智能推荐实验条件；最终结果以实际检测条件为准。",
+  "tip": "温馨提示：此处填写的信息将用于智能推荐实验条件",
   "aliases": [
     "ICP",
     "ICP-OES",
@@ -101,6 +101,7 @@
           "label": "是否是高盐样品",
           "type": "single",
           "required": true,
+          "defaultValue": "no",
           "options": [
             { "value": "yes", "label": "是" },
             { "value": "no", "label": "否" }
@@ -111,7 +112,7 @@
           "label": "待测元素大致含量或者浓度",
           "type": "text",
           "required": true,
-          "placeholder": "例如：Fe 10–50 ppm，或未知请写「未知」"
+          "placeholder": "OES 宜 ppm 级，MS 宜 ppb 级；未知请写「未知」"
         },
         {
           "id": "testPurpose",

@@ -348,13 +348,14 @@ const tests = [
     id: "t-icp-oes-ms",
     code: "TS-ICP-OES-MS",
     name: "电感耦合等离子体光谱/质谱 (ICP-OES/MS)",
-    method: "ICP-OES / ICP-MS，可前处理",
-    sampleReq: "固体或液体；高盐/含氰请如实申报；需前处理请注明方式",
+    method: "ICP-OES / ICP-MS（Thermo Scientific iCAP PRO）；可前处理",
+    sampleReq:
+      "粉末/块状≥100mg；需前处理水质≥50mL，其它液体宜10mL；已前处理澄清液10mL（无F/有机物）；高盐/含氰/Li>2%如实申报",
     turnaroundDays: 7,
-    reportType: "元素含量报告",
+    reportType: "元素含量 / 半定量报告",
     priceFen: 18000,
     description:
-      "支持 ICPOES(ppm)、ICPMS(ppb) 与全元素半定量；前处理/平行另计。占位价可在履约台「检测报价」调整。",
+      "ICPOES(ppm)/ICPMS(ppb)/全元素半定量；文档未列价，占位价可在履约台「检测报价」调整。",
   },
   {
     id: "t-gcms",
