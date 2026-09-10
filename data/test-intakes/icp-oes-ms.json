@@ -299,8 +299,7 @@
           "defaultValue": [],
           "placeholder": "选择元素",
           "pricingRole": "elements",
-          "hint": "按已确认元素个数计价：OES ¥30/元素，MS ¥50/元素",
-          "help": "请点击「选择元素」从周期表勾选待测元素；ICPOES/ICPMS 至少选 1 个。全元素分析（定性半定量）可不选。报价按元素数×路径单价（OES ¥30 / MS ¥50）。"
+          "hint": "按已确认元素个数计价：OES ¥30/元素，MS ¥50/元素"
         },
         {
           "id": "needPretreatment",
