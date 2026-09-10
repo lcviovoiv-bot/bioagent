@@ -79,7 +79,7 @@ npm run dev
 已落地示例：
 
 - SEM：`data/test-intakes/sem.json`，知识库 `data/knowledge/sem-*.md`
-- ICP-OES/MS：`data/test-intakes/icp-oes-ms.json`，知识库 `data/knowledge/icp-oes-ms-*.md`（前处理仅在「需要前处理=是」时必填）
+- ICP-OES/MS：`data/test-intakes/icp-oes-ms.json`，知识库 `data/knowledge/icp-oes-ms-*.md`（`showWhen`/`optionsByParent` 级联：样品类型→具体样本类型；样品形态固体/液体→有机物/溶剂/高盐/HF；前处理仅在「需要前处理=是」时必填）
 
 ### 检测选项计价（SEM / ICP 及可扩展）
 
