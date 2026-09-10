@@ -1,4 +1,12 @@
-export type IntakeFieldType = "text" | "number" | "single" | "multi" | "textarea" | "upload";
+export type IntakeFieldType =
+  | "text"
+  | "number"
+  | "single"
+  | "multi"
+  | "textarea"
+  | "upload"
+  /** Periodic-table multi-select (ICP); answer is string[] of element symbols. */
+  | "elementPicker";
 
 export type IntakeOption = {
   value: string;
@@ -11,6 +19,8 @@ export type IntakeOption = {
    * Default: true when priceFen > 0; false when priceFen is 0/undefined.
    */
   perSample?: boolean;
+  /** Force-hide +¥ chip even when priceFen > 0. */
+  hideOptionPrice?: boolean;
 };
 
 /** Show field only when another answer matches (same scope: group or shared). */
@@ -25,6 +35,11 @@ export type IntakeField = {
   label: string;
   type: IntakeFieldType;
   required?: boolean;
+  /**
+   * When set with required=true, only enforce required if the rule matches
+   * (e.g. ICP targeted methods require elements; 全元素分析 may leave optional).
+   */
+  requiredWhen?: IntakeVisibleWhen;
   options?: IntakeOption[];
   /**
    * Cascading options keyed by parent field value (same bag).
@@ -37,8 +52,8 @@ export type IntakeField = {
   hint?: string;
   help?: string;
   accept?: string[];
-  /** Mark number field used as sample quantity multiplier. */
-  pricingRole?: "quantity";
+  /** Mark number field used as sample quantity multiplier; elements for element picker. */
+  pricingRole?: "quantity" | "elements";
   /**
    * Conditional visibility within the same answer bag (group or shared).
    * Prefer `showWhen` in new schemas; `visibleWhen` kept for SEM / older JSON.
@@ -53,6 +68,16 @@ export type IntakeField = {
   labelFromParent?: boolean;
   /** Appended after parent option label when labelFromParent (default: 具体样本类型). */
   labelSuffix?: string;
+  /** Hide +¥ addon on all option chips for this field (ICP 测试项目等). */
+  hideOptionPrice?: boolean;
+};
+
+/** Per-element rate group (ICP-OES vs ICP-MS). */
+export type IntakeElementRateGroup = {
+  /** Fen per selected element. */
+  pricePerElementFen: number;
+  /** testProject option values that use this rate. */
+  projects: string[];
 };
 
 export type IntakeSectionScope = "group" | "shared";
@@ -90,6 +115,20 @@ export type IntakePricingConfig = {
   quantityFieldId?: string;
   /** Display name prefix for quote checklist lines (default schema title short / testCode). */
   linePrefix?: string;
+  /**
+   * ICP-style: quote includes selectedElementCount × pricePerElementFen
+   * (rate chosen by test project path). Option-level testProject priceFen should be 0.
+   */
+  elementPricing?: {
+    /** Answer field holding confirmed symbols (string[]). Default selectedElements. */
+    fieldId?: string;
+    /** Test project field id. Default testProject. */
+    testProjectFieldId?: string;
+    /** ICP-OES path (ICPOES ppm + 全元素 ICP-OES). */
+    oes?: IntakeElementRateGroup;
+    /** ICP-MS path (ICPMS ppb + 全元素 ICP-MS). */
+    ms?: IntakeElementRateGroup;
+  };
 };
 
 export type IntakeSchema = {
@@ -134,8 +173,8 @@ export type IntakePriceLine = {
   quantity: number;
   unitPriceFen: number;
   amountFen: number;
-  /** base | option */
-  role: "base" | "option";
+  /** base | option | elements */
+  role: "base" | "option" | "elements";
 };
 
 export type IntakePriceBreakdown = {

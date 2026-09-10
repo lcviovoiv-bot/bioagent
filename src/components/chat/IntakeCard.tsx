@@ -18,6 +18,7 @@ import {
   getSampleGroups,
   groupFields,
   groupSections,
+  isFieldRequired,
   isFieldVisible,
   resolveFieldLabelWithParent,
   resolveFieldOptions,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/intake/helpers";
 import { yuanLabel } from "@/lib/format";
 import type { ChatCard } from "@/lib/agent/engine";
+import { ElementPickerField } from "@/components/chat/PeriodicTablePicker";
 
 type Props = {
   session: SerializedIntakeSession;
@@ -235,7 +237,7 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
     onChange: (value: unknown) => void,
   ) {
     if (!isFieldVisible(field, bag)) return null;
-    const required = Boolean(field.required);
+    const required = isFieldRequired(field, bag);
     const bad = missingSet.has(missingKey);
     const rule = fieldVisibilityRule(field);
     const parentField = rule?.fieldId ? findField(schema, rule.fieldId) : undefined;
@@ -339,6 +341,21 @@ export function IntakeCard({ session: initial, onAction, onCards }: Props) {
             ))}
           </div>
         </div>
+      );
+    }
+
+    if (field.type === "elementPicker") {
+      const cur = Array.isArray(bag[field.id]) ? (bag[field.id] as string[]) : [];
+      return (
+        <ElementPickerField
+          key={missingKey}
+          label={label}
+          required={required}
+          bad={bad}
+          value={cur}
+          quoted={quoted}
+          onChange={onChange}
+        />
       );
     }
 

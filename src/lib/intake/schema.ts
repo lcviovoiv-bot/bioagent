@@ -15,6 +15,7 @@ export {
   getSampleGroups,
   groupFields,
   groupSections,
+  isFieldRequired,
   isFieldVisible,
   missingLabel,
   missingRequired,

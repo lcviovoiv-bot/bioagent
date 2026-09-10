@@ -255,32 +255,52 @@
           "label": "测试项目",
           "type": "single",
           "required": true,
+          "hideOptionPrice": true,
           "options": [
             {
               "value": "icpoes",
               "label": "ICPOES（适合待测元素浓度ppm级别）",
               "priceFen": 0,
-              "perSample": true
+              "perSample": false,
+              "hideOptionPrice": true
             },
             {
               "value": "icpms",
               "label": "ICPMS（适合待测元素浓度ppb级别）",
-              "priceFen": 8000,
-              "perSample": true
+              "priceFen": 0,
+              "perSample": false,
+              "hideOptionPrice": true
             },
             {
               "value": "full_oes",
               "label": "全元素分析（ICP-OES，定性半定量测试）",
-              "priceFen": 15000,
-              "perSample": true
+              "priceFen": 0,
+              "perSample": false,
+              "hideOptionPrice": true
             },
             {
               "value": "full_ms",
               "label": "全元素分析（ICP-MS，定性半定量测试）",
-              "priceFen": 22000,
-              "perSample": true
+              "priceFen": 0,
+              "perSample": false,
+              "hideOptionPrice": true
             }
           ]
+        },
+        {
+          "id": "selectedElements",
+          "label": "具体测试元素",
+          "type": "elementPicker",
+          "required": true,
+          "requiredWhen": {
+            "fieldId": "testProject",
+            "in": ["icpoes", "icpms"]
+          },
+          "defaultValue": [],
+          "placeholder": "选择元素",
+          "pricingRole": "elements",
+          "hint": "按已确认元素个数计价：OES ¥30/元素，MS ¥50/元素",
+          "help": "请点击「选择元素」从周期表勾选待测元素；ICPOES/ICPMS 至少选 1 个。全元素分析（定性半定量）可不选。报价按元素数×路径单价（OES ¥30 / MS ¥50）。"
         },
         {
           "id": "needPretreatment",
@@ -424,8 +444,21 @@
     }
   ],
   "pricing": {
-    "basePerSample": true,
+    "baseFen": 0,
+    "basePerSample": false,
     "quantityFieldId": "sampleCount",
-    "linePrefix": "ICP"
+    "linePrefix": "ICP",
+    "elementPricing": {
+      "fieldId": "selectedElements",
+      "testProjectFieldId": "testProject",
+      "oes": {
+        "pricePerElementFen": 3000,
+        "projects": ["icpoes", "full_oes"]
+      },
+      "ms": {
+        "pricePerElementFen": 5000,
+        "projects": ["icpms", "full_ms"]
+      }
+    }
   }
 }

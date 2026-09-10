@@ -20,9 +20,10 @@ function formatAnswerDisplay(field: IntakeField, value: unknown): string {
     const files = Array.isArray(value) ? (value as { name?: string }[]) : [];
     return files.length ? files.map((x) => x.name || "文件").join("、") : "—";
   }
-  if (field.type === "multi") {
+  if (field.type === "multi" || field.type === "elementPicker") {
     const vals = Array.isArray(value) ? (value as string[]) : [];
     if (!vals.length) return "—";
+    if (field.type === "elementPicker") return vals.join("、");
     return vals.map((x) => field.options?.find((o) => o.value === x)?.label || x).join("、");
   }
   if (field.type === "single") {

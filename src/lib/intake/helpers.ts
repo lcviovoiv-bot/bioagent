@@ -155,7 +155,7 @@ export function applyFieldChange(
 
 function emptyFieldValue(f: IntakeField): unknown {
   if (f.defaultValue !== undefined) return f.defaultValue;
-  if (f.type === "multi" || f.type === "upload") return [];
+  if (f.type === "multi" || f.type === "upload" || f.type === "elementPicker") return [];
   return "";
 }
 
@@ -208,13 +208,21 @@ export function defaultAnswers(schema: IntakeSchema): IntakeAnswers {
 }
 
 function isEmptyRequired(field: IntakeField, v: unknown): boolean {
-  if (field.type === "multi" || field.type === "upload") {
+  if (field.type === "multi" || field.type === "upload" || field.type === "elementPicker") {
     return !Array.isArray(v) || v.length === 0;
   }
   if (field.type === "number") {
     return v === "" || v === null || v === undefined || Number.isNaN(Number(v));
   }
   return v === "" || v === null || v === undefined;
+}
+
+/** Whether required is enforced for this field given the current answer bag. */
+export function isFieldRequired(field: IntakeField, bag: IntakeAnswers): boolean {
+  if (!field.required) return false;
+  const rule = field.requiredWhen;
+  if (!rule?.fieldId) return true;
+  return matchesVisibleWhen(rule, bag[rule.fieldId]);
 }
 
 /**
@@ -228,13 +236,13 @@ export function missingRequired(schema: IntakeSchema, answers: IntakeAnswers): s
     const groups = getSampleGroups(schema, answers);
     groups.forEach((bag, gi) => {
       for (const f of groupFields(schema)) {
-        if (!f.required) continue;
+        if (!isFieldRequired(f, bag)) continue;
         if (!isFieldVisible(f, bag)) continue;
         if (isEmptyRequired(f, bag[f.id])) missing.push(`g${gi}:${f.id}`);
       }
     });
     for (const f of sharedFields(schema)) {
-      if (!f.required) continue;
+      if (!isFieldRequired(f, answers)) continue;
       if (!isFieldVisible(f, answers)) continue;
       if (isEmptyRequired(f, answers[f.id])) missing.push(f.id);
     }
@@ -242,7 +250,7 @@ export function missingRequired(schema: IntakeSchema, answers: IntakeAnswers): s
   }
 
   for (const f of allFields(schema)) {
-    if (!f.required) continue;
+    if (!isFieldRequired(f, answers)) continue;
     if (!isFieldVisible(f, answers)) continue;
     if (isEmptyRequired(f, answers[f.id])) missing.push(f.id);
   }
@@ -253,6 +261,10 @@ function formatFieldValue(f: IntakeField, bag: IntakeAnswers, v: unknown): strin
   if (f.type === "upload") {
     const files = Array.isArray(v) ? (v as { name?: string }[]) : [];
     return files.length ? files.map((x) => x.name || "文件").join("、") : "无";
+  }
+  if (f.type === "elementPicker") {
+    const vals = Array.isArray(v) ? (v as string[]) : [];
+    return vals.length ? vals.join("、") : "";
   }
   const opts = resolveFieldOptions(f, bag);
   if (f.type === "multi") {
