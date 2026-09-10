@@ -153,22 +153,8 @@
           ]
         },
         {
-          "id": "compassMethod",
-          "label": "是否选择指南针推荐方法?",
-          "type": "single",
-          "required": true,
-          "defaultValue": "qb_electrolyte",
-          "options": [
-            {
-              "value": "qb_electrolyte",
-              "label": "《QB/电解液高信噪拉曼检测法》"
-            },
-            { "value": "no", "label": "否" }
-          ]
-        },
-        {
           "id": "laserWavelength",
-          "label": "方法默认的激光器波长",
+          "label": "激光器波长",
           "type": "single",
           "required": true,
           "defaultValue": "532",
