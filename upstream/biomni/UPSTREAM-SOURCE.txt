@@ -1,0 +1,17 @@
+Vendored snapshot of the canonical Biomni project (snap-stanford/Biomni).
+This file is added by lcviovoiv-bot/BioMaster for provenance; it is not part of upstream.
+
+Canonical repository: https://github.com/snap-stanford/Biomni
+Default branch (copied): main
+Commit SHA (copied): 400c1f366b96a35ca253e13c9b06c5076af41d65
+Commit date: 2026-01-15T04:23:42Z
+Homepage: https://biomni.stanford.edu
+
+License files found in this snapshot (kept in place):
+  - LICENSE            Apache License 2.0
+  - license_info.md    data-source license table (not a substitute for LICENSE)
+  - pyproject.toml     license = "Apache-2.0", license-files = ["LICENSE"]
+  - README.md          "Biomni itself is Apache 2.0-licensed..."
+  - NO NOTICE / COPYING / COPYRIGHT files at repo root
+
+Copied on: 2026-09-14
