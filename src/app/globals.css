@@ -133,8 +133,7 @@
     -webkit-font-smoothing: antialiased;
   }
   body {
-    @apply bg-background text-foreground;
-    background: #000;
+    @apply bg-slate-950 text-slate-100;
   }
   h1, .display {
     letter-spacing: -0.02em;

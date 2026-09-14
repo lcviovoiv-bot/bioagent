@@ -3,14 +3,14 @@ import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "研域智能客服",
-  description: "试剂耗材与分析测试服务智能客服",
+  title: "智生云算",
+  description: "AI 驱动的自动化生信分析与云端算力调度",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN" className="h-full antialiased">
-      <body className="min-h-full bg-black text-[#1c1c1e]">
+    <html lang="zh-CN" className="h-full">
+      <body className="min-h-full bg-slate-950 text-slate-100 antialiased">
         {children}
         <Toaster />
       </body>

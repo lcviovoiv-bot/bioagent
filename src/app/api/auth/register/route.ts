@@ -1,69 +1,25 @@
 import { NextResponse } from "next/server";
-import { nanoid } from "nanoid";
-import {
-  hashPassword,
-  isValidPhone,
-  issueToken,
-  normalizePhone,
-  publicUser,
-  verifyPassword,
-} from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { hashPassword, isValidPhone, issueToken, normalizePhone, publicUser } from "@/lib/auth";
+import { newId } from "@/lib/ids";
 
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as {
-    nickname?: string;
-    phone?: string;
-    password?: string;
-    orgName?: string;
-    department?: string;
-    contactName?: string;
-  };
-
-  const nickname = (body.nickname || "").trim();
+  const body = (await req.json()) as { phone?: string; password?: string; nickname?: string; orgName?: string };
   const phone = normalizePhone(body.phone || "");
-  const password = body.password || "";
-  const orgName = (body.orgName || "").trim();
-  const department = (body.department || "").trim();
-  const contactName = (body.contactName || nickname).trim();
-
-  if (!nickname) {
-    return NextResponse.json({ error: "请填写昵称" }, { status: 400 });
-  }
-  if (!isValidPhone(phone)) {
-    return NextResponse.json({ error: "请填写正确的 11 位手机号" }, { status: 400 });
-  }
-  if (password.length < 6) {
-    return NextResponse.json({ error: "密码至少 6 位" }, { status: 400 });
-  }
-
-  const taken = await prisma.user.findFirst({ where: { phone } });
-  if (taken) {
-    return NextResponse.json({ error: "该手机号已注册" }, { status: 409 });
-  }
-
+  if (!isValidPhone(phone)) return NextResponse.json({ error: "请填写大陆 11 位手机号" }, { status: 400 });
+  if (!body.password || body.password.length < 6) return NextResponse.json({ error: "密码至少 6 位" }, { status: 400 });
+  const exists = await prisma.user.findFirst({ where: { phone } });
+  if (exists) return NextResponse.json({ error: "该手机号已注册" }, { status: 409 });
   const user = await prisma.user.create({
     data: {
-      id: `user-${nanoid(10)}`,
-      nickname,
+      id: newId("user"),
+      nickname: body.nickname || "研究者",
+      orgName: body.orgName || "未填写单位",
       phone,
-      passwordHash: hashPassword(password),
-      orgName,
-      department,
-      contactName: contactName || nickname,
-      taxNo: "",
-      avatar: "",
+      passwordHash: hashPassword(body.password),
+      wallet: { create: { availableFen: 5000, frozenFen: 0 } },
+      projects: { create: { name: "默认项目" } },
     },
   });
-
-  const token = issueToken(user.id);
-  return NextResponse.json(
-    {
-      ok: true,
-      token,
-      userId: user.id,
-      user: publicUser(user),
-    },
-    { status: 201 },
-  );
+  return NextResponse.json({ user: publicUser(user), token: issueToken(user.id) });
 }

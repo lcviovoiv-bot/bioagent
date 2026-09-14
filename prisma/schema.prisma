@@ -12,278 +12,88 @@ model User {
   nickname     String
   avatar       String   @default("")
   orgName      String
-  department   String
-  contactName  String
+  department   String   @default("")
+  contactName  String   @default("")
   phone        String
-  /// scrypt salt:hash；空表示尚未设置登录密码（仅演示/履约台创建）
   passwordHash String   @default("")
-  taxNo        String
   createdAt    DateTime @default(now())
-  addresses     Address[]
-  quotes        Quote[]
-  orders        Order[]
-  invoices       Invoice[]
-  invoiceHeaders InvoiceHeader[]
-  afterSales     AfterSale[]
-  conversations  Conversation[]
-  cartItems      CartItem[]
-  intakeSessions IntakeSession[]
+
+  wallet        UserWallet?
+  projects      Project[]
+  conversations Conversation[]
+  plans         AnalysisPlan[]
+  jobs          Job[]
+  bills         TaskBill[]
+  ledger        WalletLedger[]
 
   @@index([phone])
 }
 
-model Address {
-  id         String  @id @default(cuid())
-  userId     String
-  user       User    @relation(fields: [userId], references: [id])
-  label      String
-  receiver   String
-  phone      String
-  province   String
-  city       String
-  district   String
-  detail     String
-  isDefault  Boolean @default(false)
-  coldChain  Boolean @default(false)
-  hazardNote String  @default("")
-  orders     Order[]
+model AdminUser {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         String   @default("super")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
 }
 
-model Product {
-  id          String  @id
-  /// 货号仅品牌内标识，跨品牌可重复；跨品牌对齐用 cas
-  sku         String
-  name        String
-  nameEn      String  @default("")
-  brand       String
-  cas         String  @default("")
-  purity      String  @default("")
-  spec        String
-  packSize    String
-  category     String
-  compareGroup String  @default("")
-  priceFen     Int
-  discountPercent Int  @default(0)
-  stock       Int
-  leadDays    Int
-  coldChain   Boolean @default(false)
-  hazardous   Boolean @default(false)
-  description String
-  coaUrl      String  @default("/docs/coa-demo.pdf")
-  sdsUrl      String  @default("/docs/sds-demo.pdf")
-
-  @@unique([brand, sku])
-  @@index([compareGroup])
-  @@index([cas])
-  @@index([brand])
-  @@index([sku])
-}
-
-model TestService {
-  id              String @id
-  code            String @unique
-  name            String
-  method          String
-  sampleReq       String
-  turnaroundDays  Int
-  reportType      String
-  priceFen        Int
-  description     String
-}
-
-model CartItem {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  kind      String   @default("product")
-  refId     String
-  quantity  Int      @default(1)
-  createdAt DateTime @default(now())
-
-  @@unique([userId, kind, refId])
-}
-
-model Quote {
-  id          String      @id @default(cuid())
-  userId      String
-  user        User        @relation(fields: [userId], references: [id])
-  status      String      @default("draft")
-  subtotalFen Int
-  freightFen  Int
-  taxFen      Int
-  totalFen    Int
-  remark      String      @default("")
-  validUntil  DateTime
-  createdAt   DateTime    @default(now())
-  items       QuoteItem[]
-  orders      Order[]
-}
-
-/// 分析测试委托填写会话（字段来自 data/test-intakes/*.json）
-model IntakeSession {
-  id             String   @id @default(cuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id])
-  conversationId String?
-  testServiceId  String
-  schemaId       String
-  status         String   @default("draft")
-  answers        String   @default("{}")
-  summary        String   @default("")
-  quoteId        String?
-  /// 履约台上传的测试结果 ZIP（相对仓库根路径，如 uploads/test-results/<id>/xxx.zip）
-  resultZipPath       String    @default("")
-  resultZipName       String    @default("")
-  resultZipUploadedAt DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  @@index([userId, schemaId])
-  @@index([conversationId])
-  @@index([quoteId])
-}
-
-model QuoteItem {
-  id          String  @id @default(cuid())
-  quoteId     String
-  quote       Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  kind        String
-  refId       String
-  name        String
-  spec        String
-  quantity    Int
-  unitPriceFen Int
-  amountFen   Int
-  originalUnitPriceFen Int @default(0)
-  discountPercent      Int @default(0)
-}
-
-model Order {
-  id           String      @id
-  userId       String
-  user         User        @relation(fields: [userId], references: [id])
-  addressId    String?
-  address      Address?    @relation(fields: [addressId], references: [id])
-  quoteId      String?
-  quote        Quote?      @relation(fields: [quoteId], references: [id])
-  kind         String
-  status       String
-  payMethod    String      @default("")
-  subtotalFen  Int
-  freightFen   Int
-  taxFen       Int
-  totalFen     Int
-  remark       String      @default("")
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  items        OrderItem[]
-  payments     Payment[]
-  shipments    Shipment[]
-  invoices     Invoice[]
-  afterSales   AfterSale[]
-}
-
-model OrderItem {
+model UserWallet {
   id           String @id @default(cuid())
-  orderId      String
-  order        Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  kind         String
-  refId        String
-  name         String
-  spec         String
-  quantity     Int
-  unitPriceFen Int
-  amountFen    Int
+  userId       String @unique
+  user         User   @relation(fields: [userId], references: [id])
+  availableFen Int    @default(0)
+  frozenFen    Int    @default(0)
+  updatedAt    DateTime @updatedAt
 }
 
-model Payment {
-  id        String   @id @default(cuid())
-  orderId   String
-  order     Order    @relation(fields: [orderId], references: [id])
-  method    String
-  amountFen Int
-  status    String
-  createdAt DateTime @default(now())
-}
-
-model Shipment {
-  id          String    @id @default(cuid())
-  orderId     String
-  order       Order     @relation(fields: [orderId], references: [id])
-  carrier     String
-  trackingNo  String
-  status      String
-  coldChain   Boolean   @default(false)
-  shippedAt   DateTime?
-  deliveredAt DateTime?
-}
-
-/// 用户保存的发票抬头（可设默认、供申请开票时选择）
-model InvoiceHeader {
-  id               String   @id @default(cuid())
-  userId           String
-  user             User     @relation(fields: [userId], references: [id])
-  title            String
-  taxNo            String
-  bankName         String   @default("")
-  bankAccount      String   @default("")
-  regAddress       String   @default("")
-  regPhone         String   @default("")
-  recipientName    String   @default("")
-  recipientAddress String   @default("")
-  email            String   @default("")
-  isDefault        Boolean  @default(false)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-
-  @@index([userId])
-}
-
-model Invoice {
-  id               String   @id @default(cuid())
-  userId           String
-  user             User     @relation(fields: [userId], references: [id])
-  /// 首个关联订单（兼容对话开票工具与单订单查询）
-  orderId          String?
-  order            Order?   @relation(fields: [orderId], references: [id])
-  /// JSON 字符串数组，关联的全部订单 id
-  orderIdsJson     String   @default("[]")
-  type             String
-  title            String
-  taxNo            String
-  bankName         String   @default("")
-  bankAccount      String   @default("")
-  regAddress       String   @default("")
-  regPhone         String   @default("")
-  recipientName    String   @default("")
-  recipientAddress String   @default("")
-  email            String
-  amountFen        Int
-  /// pending | issued | rejected
-  status           String
-  headerId         String?
-  createdAt        DateTime @default(now())
-}
-
-model AfterSale {
+/// Append-only money movements. Never update available/frozen without a row here.
+model WalletLedger {
   id          String   @id @default(cuid())
   userId      String
   user        User     @relation(fields: [userId], references: [id])
-  orderId     String
-  order       Order    @relation(fields: [orderId], references: [id])
-  type        String
-  reason      String
-  opened      Boolean  @default(false)
-  batchNo     String   @default("")
-  status      String
-  reply       String   @default("")
+  billId      String?
+  kind        String
+  amountFen   Int
+  availableAfterFen Int
+  frozenAfterFen    Int
+  note        String   @default("")
   createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  name      String
+  createdAt DateTime @default(now())
+  files     ProjectFile[]
+  plans     AnalysisPlan[]
+  jobs      Job[]
+}
+
+model ProjectFile {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind      String
+  name      String
+  relPath   String
+  mime      String   @default("application/octet-stream")
+  size      Int
+  sha256    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
 }
 
 model Conversation {
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id])
+  projectId String?
   context   String    @default("{}")
   createdAt DateTime  @default(now())
   messages  Message[]
@@ -299,47 +109,67 @@ model Message {
   createdAt      DateTime     @default(now())
 }
 
-/// 履约台管理员账号（与 C 端 User 分离）
-/// role: super | sub；permissionsJson 为权限 key 字符串数组（super 忽略，视为全权限）
-model AdminUser {
-  id              String   @id @default(cuid())
-  username        String   @unique
-  /// scrypt salt:hash
-  passwordHash    String
-  /// super | sub
-  role            String   @default("sub")
-  /// JSON string array of OpsPermissionKey, e.g. ["orders","catalog"]
-  permissionsJson String   @default("[]")
-  active          Boolean  @default(true)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+model AnalysisPlan {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id])
+  pipelineId  String
+  status      String   @default("draft")
+  paramsJson  String   @default("{}")
+  cpus        Int      @default(4)
+  memMb       Int      @default(8192)
+  timeSec     Int      @default(1800)
+  sampleCount Int      @default(1)
+  estimateFen Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  jobs        Job[]
 
-  @@index([active])
+  @@index([userId, status])
 }
 
-/// 国家官方/政府公开目录化学品条目（危化、易制毒、易制爆、剧毒、特控、IECSC 等）
-/// Matching: normalize CAS → match any list; one substance may hit multiple lists.
-model ChemInventoryEntry {
-  id            String   @id @default(cuid())
-  /// WHP | YZD | YZB | JUDU | TEGUAN | IECSC
-  listCode      String
-  casNormalized String   @default("")
-  casRaw        String   @default("")
-  nameZh        String
-  /// JSON string array of Chinese aliases
-  nameAliases   String   @default("[]")
-  category      String   @default("")
-  hazardClass   String   @default("")
-  /// e.g. 易制毒 1/2/3；特控
-  controlLevel  String   @default("")
-  source        String   @default("")
-  version       String   @default("")
-  remark        String   @default("")
-  extraJson     String   @default("{}")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+model Job {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id])
+  planId      String?
+  plan        AnalysisPlan? @relation(fields: [planId], references: [id])
+  pipelineId  String
+  adapter     String    @default("mock")
+  externalId  String    @default("")
+  status      String    @default("queued")
+  cpus        Int
+  memMb       Int
+  timeSec     Int
+  logTail     String    @default("")
+  error       String    @default("")
+  /// Test hook: if > 0, watchdog uses this as accrued compute fen
+  forceAccruedFen Int   @default(0)
+  startedAt   DateTime?
+  endedAt     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  bill        TaskBill?
 
-  @@index([casNormalized, listCode])
-  @@index([listCode, casNormalized])
-  @@index([nameZh])
+  @@index([userId, status])
+}
+
+model TaskBill {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  jobId       String   @unique
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  estimateFen Int
+  frozenFen   Int
+  computeFen  Int      @default(0)
+  tokenFen    Int      @default(0)
+  actualFen   Int      @default(0)
+  status      String   @default("running")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
