@@ -35,7 +35,11 @@ export async function tickWatchdog(jobId?: string) {
         adapterStatus = st.status;
         await prisma.job.update({
           where: { id: job.id },
-          data: { logTail: st.logTail, status: st.status === "completed" ? job.status : st.status },
+          data: {
+            logTail: st.logTail,
+            // Leave completed/failed/cancelled to syncJob so bills still settle.
+            status: ["completed", "failed", "cancelled"].includes(st.status) ? job.status : st.status,
+          },
         });
       } catch {
         elapsedSec = job.startedAt ? Math.max(1, Math.round((Date.now() - job.startedAt.getTime()) / 1000)) : 1;

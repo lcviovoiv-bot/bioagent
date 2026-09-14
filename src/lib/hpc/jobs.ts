@@ -191,11 +191,30 @@ export async function listJobOutputs(userId: string, projectId: string, jobId: s
   return out;
 }
 
+async function settleFailedOrCancelled(job: {
+  id: string;
+  cpus: number;
+  startedAt: Date | null;
+  bill: { id: string; status: string; tokenFen: number } | null;
+  elapsedSec?: number;
+}) {
+  if (!job.bill || job.bill.status !== "running") return;
+  const elapsed =
+    job.elapsedSec ??
+    (job.startedAt ? Math.max(1, Math.round((Date.now() - job.startedAt.getTime()) / 1000)) : 1);
+  const compute = coreHourFen(job.cpus, elapsed);
+  await settleBill({ billId: job.bill.id, actualFen: compute + job.bill.tokenFen, note: "失败/取消结算" });
+}
+
 export async function syncJob(jobId: string) {
   await tickWatchdog(jobId);
   const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
   if (!job) throw new Error("job missing");
-  if (["completed", "failed", "paused_forfeit", "cancelled"].includes(job.status)) return job;
+  if (["failed", "cancelled"].includes(job.status)) {
+    await settleFailedOrCancelled(job);
+    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+  }
+  if (["completed", "paused_forfeit"].includes(job.status)) return job;
 
   const adapter = getAdapter(job.adapter);
   if (!job.externalId) return job;
@@ -243,10 +262,7 @@ export async function syncJob(jobId: string) {
       where: { id: job.id },
       data: { status: st.status, logTail: st.logTail, endedAt: new Date(), error: st.status },
     });
-    if (job.bill) {
-      const compute = coreHourFen(job.cpus, st.elapsedSec);
-      await settleBill({ billId: job.bill.id, actualFen: compute + job.bill.tokenFen, note: "失败/取消结算" });
-    }
+    await settleFailedOrCancelled({ ...job, elapsedSec: st.elapsedSec });
   } else {
     await prisma.job.update({
       where: { id: job.id },
