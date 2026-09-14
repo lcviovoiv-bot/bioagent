@@ -15,11 +15,21 @@ type PlanCard = {
 type Card = {
   kind: string;
   plan?: PlanCard;
-  items?: { id: string; name: string; description: string; comingSoon?: boolean }[];
+  items?: {
+    id?: string;
+    name: string;
+    description?: string;
+    comingSoon?: boolean;
+    detectedKind?: string;
+    summary?: string;
+    issues?: { level: string; message: string }[];
+  }[];
   availableFen?: number;
   frozenFen?: number;
   jobId?: string;
   status?: string;
+  headline?: string;
+  readyFor?: string[];
 };
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Card[] };
@@ -114,7 +124,7 @@ export function ChatPane({
               上传数据后，可做 Bulk RNA-Seq、科研画图，或让开源 BioGenius 规划 ChIP-seq / 单细胞等流程。计划需你确认后才会预冻结积分。
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "用 BioGenius 规划 ChIP-seq", "查看积分余额"].map((q) => (
+              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "检查上传的数据", "用 BioGenius 规划 ChIP-seq", "查看积分余额"].map((q) => (
                 <button
                   key={q}
                   type="button"
@@ -191,6 +201,34 @@ function ChatCardView({ card, onPlan }: { card: Card; onPlan: (id: string) => vo
     return (
       <div className="mt-2 rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-slate-300">
         可用 {creditsFromFen(card.availableFen ?? 0)} 积分 · 冻结 {creditsFromFen(card.frozenFen ?? 0)} 积分
+      </div>
+    );
+  }
+  if (card.kind === "data_qa") {
+    return (
+      <div className="mt-2 rounded-lg border border-amber-800/60 bg-slate-950 px-2 py-2 text-xs text-amber-100/90">
+        <div className="font-medium text-amber-200">{card.headline || "数据体检"}</div>
+        {card.readyFor?.length ? (
+          <div className="mt-1 text-[11px] text-emerald-300">可继续：{card.readyFor.join("、")}</div>
+        ) : null}
+        <ul className="mt-1 space-y-1 text-[11px] text-slate-400">
+          {(card.items || []).map((it) => (
+            <li key={it.name}>
+              <span className="text-slate-200">
+                {it.name} · {it.detectedKind}
+              </span>
+              <div>{it.summary}</div>
+              {(it.issues || [])
+                .filter((i) => i.level !== "info")
+                .slice(0, 4)
+                .map((i) => (
+                  <div key={i.message} className={i.level === "error" ? "text-rose-300" : "text-amber-200/80"}>
+                    [{i.level}] {i.message}
+                  </div>
+                ))}
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }

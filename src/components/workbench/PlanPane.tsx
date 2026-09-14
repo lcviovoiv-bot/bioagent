@@ -53,6 +53,7 @@ export function PlanPane({
   const [pathInput, setPathInput] = useState("");
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [qaText, setQaText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
 
@@ -85,12 +86,28 @@ export function PlanPane({
     el.setAttribute("directory", "");
   }, []);
 
-  async function uploadOne(f: File) {
-    const fd = new FormData();
-    fd.append("file", f);
-    const res = await fetch("/api/files", { method: "POST", headers: authHeaders(), body: fd });
+  async function runInspect() {
+    const res = await fetch("/api/files/inspect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ llm: true }),
+    });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || `${f.name} 上传失败`);
+    if (!res.ok) {
+      setError(data.error || "数据体检失败");
+      return;
+    }
+    setQaText(data.assistant || data.report?.headline || "体检完成");
+    const errors = (data.report?.profiles || []).flatMap(
+      (p: { issues?: { level: string; message: string }[] }) =>
+        (p.issues || []).filter((i) => i.level === "error" || i.level === "warn").map((i) => i.message),
+    );
+    const cross = (data.report?.crossIssues || [])
+      .filter((i: { level: string }) => i.level !== "info")
+      .map((i: { message: string }) => i.message);
+    const msgs = [...errors, ...cross];
+    if (msgs.length) setError(msgs.slice(0, 4).join("；"));
+    else setError("");
   }
 
   async function uploadMany(list: FileList | File[]) {
@@ -104,19 +121,27 @@ export function PlanPane({
     setUploading(true);
     setError("");
     const failed: string[] = [];
+    const profiles: string[] = [];
     let ok = 0;
     try {
       for (const f of filesToUpload) {
         try {
-          await uploadOne(f);
+          const fd = new FormData();
+          fd.append("file", f);
+          const res = await fetch("/api/files", { method: "POST", headers: authHeaders(), body: fd });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || `${f.name} 上传失败`);
           ok += 1;
+          if (data.profile?.summary) profiles.push(data.profile.summary);
         } catch (e) {
           failed.push(e instanceof Error ? e.message : f.name);
         }
       }
-      if (ok) setNote(`已上传 ${ok} 个小文件${failed.length ? `，${failed.length} 个失败` : ""}`);
+      if (ok) setNote(`已上传 ${ok} 个小文件，正在体检…${failed.length ? `（${failed.length} 个失败）` : ""}`);
       if (failed.length) setError(failed.slice(0, 3).join("；"));
       await refresh();
+      if (ok) await runInspect();
+      else if (profiles.length) setQaText(profiles.join("\n"));
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -297,6 +322,21 @@ npx tsx cli/biogenius.ts sync ./fastq --dataset <id>`}
             ))}
             {files.length === 0 && <li>尚未上传小文件；仅跑演示时可跳过。</li>}
           </ul>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              disabled={uploading || files.length === 0}
+              onClick={() => void runInspect()}
+              className="rounded border border-slate-600 px-2 py-1 text-[11px] text-slate-200 hover:border-sky-600 disabled:opacity-50"
+            >
+              重新体检
+            </button>
+          </div>
+          {qaText ? (
+            <div className="mt-2 whitespace-pre-wrap rounded-lg border border-amber-900/50 bg-amber-950/20 px-2 py-2 text-[11px] leading-relaxed text-amber-100/90">
+              {qaText}
+            </div>
+          ) : null}
         </div>
 
         <div>

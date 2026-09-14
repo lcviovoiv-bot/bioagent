@@ -58,6 +58,7 @@ export function stageFileName(kind: string, filename: string, pipelineId: string
     if (inferred === "table" || inferred === "counts" || /\.(tsv|csv)$/i.test(filename)) return "table.tsv";
     return null;
   }
-  if (inferred === "counts" || inferred === "table") return "counts.tsv";
+  // Bulk RNA-Seq: only real count matrices, never DEG tables.
+  if (inferred === "counts") return "counts.tsv";
   return null;
 }

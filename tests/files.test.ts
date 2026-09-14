@@ -20,6 +20,11 @@ describe("stageFileName", () => {
     assert.equal(stageFileName("table", "deg.tsv", "plot-agent-v1"), "table.tsv");
   });
 
+  it("does not stage DEG tables into Bulk RNA-Seq counts", () => {
+    assert.equal(stageFileName("table", "deg.tsv", "bulk-rnaseq-v1"), null);
+    assert.equal(stageFileName("input", "deg_padj.tsv", "bulk-rnaseq-v1"), null);
+  });
+
   it("keeps original names for BioGenius jobs", () => {
     assert.equal(stageFileName("input", "sample_R1.fastq.gz", "biogenius-v1"), "sample_R1.fastq.gz");
     assert.equal(stageFileName("input", "bad name.bam", "biogenius-v1"), "bad_name.bam");

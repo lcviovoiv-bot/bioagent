@@ -5,8 +5,12 @@ import { classifyZhishengQuery } from "@/lib/agent/classify";
 import { generateZhishengReply, llmConfigured } from "@/lib/agent/llm";
 import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
 import { datasetFileSpecs } from "@/lib/datasets";
+import { projectDataReport, profileTableFile } from "@/lib/data/profile";
+import { summarizeDataReport } from "@/lib/data/summarize";
 import { COMING_SOON, PIPELINES, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
+import { readFile } from "fs/promises";
+import { join } from "path";
 
 export type ChatCard =
   | {
@@ -28,7 +32,13 @@ export type ChatCard =
     }
   | { kind: "pipelines"; items: { id: string; name: string; description: string; comingSoon?: boolean }[] }
   | { kind: "wallet"; availableFen: number; frozenFen: number }
-  | { kind: "job"; jobId: string; status: string; logTail: string };
+  | { kind: "job"; jobId: string; status: string; logTail: string }
+  | {
+      kind: "data_qa";
+      headline: string;
+      readyFor: string[];
+      items: { name: string; detectedKind: string; summary: string; issues: { level: string; message: string }[] }[];
+    };
 
 export async function runZhisheng(input: {
   query: string;
@@ -129,6 +139,52 @@ export async function runZhisheng(input: {
       cards.push({
         kind: "pipelines",
         items: PIPELINES.map((p) => ({ id: p.id, name: p.name, description: p.description })),
+      });
+    }
+  } else if (intent === "data_qa") {
+    const files = await prisma.projectFile.findMany({
+      where: { projectId: project.id, kind: { in: ["input", "counts", "metadata", "table"] } },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    });
+    const profiles = [];
+    for (const f of files) {
+      if (!/\.(tsv|csv|txt)$/i.test(f.name)) continue;
+      try {
+        const text = await readFile(join(process.cwd(), "blobs", f.relPath), "utf8");
+        profiles.push(
+          profileTableFile({
+            name: f.name,
+            text,
+            declaredKind: f.kind as "counts" | "metadata" | "table" | "input",
+          }),
+        );
+      } catch {
+        /* skip */
+      }
+    }
+    if (!profiles.length) {
+      reply ||= "还没有可体检的表格文件。请先在中间栏上传 counts.tsv / metadata.tsv，或 deg.tsv。";
+    } else {
+      const report = projectDataReport(profiles);
+      const llm = await summarizeDataReport(report);
+      reply = llm.reply;
+      tokenFen += llm.tokenFen;
+      cards.push({
+        kind: "data_qa",
+        headline: report.headline,
+        readyFor: report.readyFor,
+        items: report.profiles.map((p) => ({
+          name: p.name,
+          detectedKind: p.detectedKind,
+          summary: p.summary,
+          issues: [
+            ...p.issues,
+            ...report.crossIssues.filter(
+              (i) => i.code === "sample_mismatch" || i.code === "extra_meta" || i.code === "paired",
+            ),
+          ].map((i) => ({ level: i.level, message: i.message })),
+        })),
       });
     }
   } else if (intent === "coming_soon") {
