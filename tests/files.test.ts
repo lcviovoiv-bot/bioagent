@@ -20,8 +20,8 @@ describe("stageFileName", () => {
     assert.equal(stageFileName("table", "deg.tsv", "plot-agent-v1"), "table.tsv");
   });
 
-  it("keeps original names for BioMaster jobs", () => {
-    assert.equal(stageFileName("input", "sample_R1.fastq.gz", "biomaster-v1"), "sample_R1.fastq.gz");
-    assert.equal(stageFileName("input", "bad name.bam", "biomaster-v1"), "bad_name.bam");
+  it("keeps original names for BioGenius jobs", () => {
+    assert.equal(stageFileName("input", "sample_R1.fastq.gz", "biogenius-v1"), "sample_R1.fastq.gz");
+    assert.equal(stageFileName("input", "bad name.bam", "biogenius-v1"), "bad_name.bam");
   });
 });

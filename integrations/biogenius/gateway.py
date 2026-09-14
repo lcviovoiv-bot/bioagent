@@ -1,4 +1,4 @@
-"""HTTP gateway wrapping ai4nucleome/BioMaster Plan / Execute / Debug / Check."""
+"""HTTP gateway wrapping BioGenius Plan / Execute / Debug / Check agents."""
 
 from __future__ import annotations
 
@@ -18,19 +18,19 @@ from pydantic import BaseModel, Field
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-ROOT = Path(__file__).resolve().parents[2] / "vendor" / "biomaster"
+ROOT = Path(__file__).resolve().parents[2] / "vendor" / "biogenius"
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
-from agents.Biomaster import Biomaster  # noqa: E402
+from agents.BioGenius import BioGenius  # noqa: E402
 from hash_embeddings import HashingEmbeddings  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-log = logging.getLogger("biomaster-gateway")
+log = logging.getLogger("biogenius-gateway")
 
-app = FastAPI(title="智生云算 · BioMaster Gateway", version="0.1.0")
+app = FastAPI(title="智生云算 · BioGenius Gateway", version="0.1.0")
 
 JOBS: dict[str, dict[str, Any]] = {}
 LOCK = threading.Lock()
@@ -46,21 +46,21 @@ def base_url() -> str:
 
 
 def model_name() -> str:
-    return os.environ.get("DEEPSEEK_MODEL") or os.environ.get("BIOMASTER_MODEL") or "deepseek-chat"
+    return os.environ.get("DEEPSEEK_MODEL") or os.environ.get("BIOGENIUS_MODEL") or "deepseek-chat"
 
 
-def make_manager(task_id: str, executor: bool) -> Biomaster:
+def make_manager(task_id: str, executor: bool) -> BioGenius:
     key = api_key()
     if not key:
         raise RuntimeError("LLM_API_KEY / DEEPSEEK_API_KEY is empty")
-    return Biomaster(
+    return BioGenius(
         key,
         base_url(),
         Model=model_name(),
         embedding_model="hashing-local",
         tool_model=model_name(),
         excutor=executor,
-        Repeat=int(os.environ.get("BIOMASTER_REPEAT") or "2"),
+        Repeat=int(os.environ.get("BIOGENIUS_REPEAT") or "2"),
         id=task_id,
         output_dir=str(ROOT / "output"),
         chroma_db_dir=str(ROOT / "chroma_db_zhisheng"),
@@ -125,7 +125,7 @@ def health():
         "llm": bool(api_key()),
         "root": str(ROOT),
         "agents": ["PLAN", "TASK/EXECUTE", "DEBUG", "CHECK"],
-        "source": "ai4nucleome/BioMaster master (Patterns)",
+        "source": "BioGenius Plan/Execute/Debug/Check (Patterns)",
     }
 
 
@@ -193,7 +193,7 @@ def execute(req: ExecuteRequest):
         JOBS[req.taskId]["started"] = time.time()
         JOBS[req.taskId]["log"] = (JOBS[req.taskId].get("log") or "") + "EXECUTE started (TASK+DEBUG+CHECK)\n"
     threading.Thread(target=_run_execute, args=(req.taskId, files, req.workDir), daemon=True).start()
-    return {"taskId": req.taskId, "status": "running", "externalId": f"biomaster-{req.taskId}"}
+    return {"taskId": req.taskId, "status": "running", "externalId": f"biogenius-{req.taskId}"}
 
 
 @app.get("/jobs/{task_id}")

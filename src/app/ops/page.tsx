@@ -20,7 +20,7 @@ export default function OpsPage() {
       <Link href="/" className="text-sm text-sky-400">
         ← 工作台
       </Link>
-      <h1 className="mt-4 text-2xl font-semibold">BioMaster 运维台</h1>
+      <h1 className="mt-4 text-2xl font-semibold">BioGenius 运维台</h1>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <section className="rounded-xl border border-slate-800 p-4">
           <h2 className="text-sm text-slate-400">Pipeline 版本</h2>

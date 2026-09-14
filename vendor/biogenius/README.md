@@ -1,12 +1,12 @@
 <div  align="center">    
- <img src="./source/Biomaster.svg" width = "100" height = "100" alt="BioMaster" align=center />
+ <img src="./source/BioGenius.svg" width = "100" height = "100" alt="BioGenius" align=center />
 </div>
 
-# 🧬 BioMaster: Multi-agent System for Automated Bioinformatics Analysis Workflow
+# 🧬 BioGenius: Multi-agent System for Automated Bioinformatics Analysis Workflow
 
 [![BioRxiv](https://img.shields.io/badge/bioRxiv-10.1101%2F2025.01.23.634608-brightgreen.svg)](https://www.biorxiv.org/content/10.1101/2025.01.23.634608v1.abstract)
 
-**BioMaster** is a sophisticated, multi-agent framework that leverages large language models (LLMs) and dynamic knowledge retrieval to automate and streamline complex bioinformatics workflows. Designed specifically to tackle the challenges of modern bioinformatics, BioMaster improves accuracy, efficiency, reproducibility, and scalability across diverse omics data types, including RNA-seq, ChIP-seq, single-cell analysis, spatial transcriptomics, and Hi-C data processing.
+**BioGenius** is a sophisticated, multi-agent framework that leverages large language models (LLMs) and dynamic knowledge retrieval to automate and streamline complex bioinformatics workflows. Designed specifically to tackle the challenges of modern bioinformatics, BioGenius improves accuracy, efficiency, reproducibility, and scalability across diverse omics data types, including RNA-seq, ChIP-seq, single-cell analysis, spatial transcriptomics, and Hi-C data processing.
 
 ---
 ## News
@@ -23,7 +23,7 @@
   - Specialized agents (Plan, Task, Debug, and Check Agents) collaboratively handle task decomposition, execution, validation, and error recovery.
 
 - **📚 Dynamic Retrieval-Augmented Generation (RAG)**
-  - Dynamically retrieves and integrates domain-specific knowledge, allowing BioMaster to adapt rapidly to emerging bioinformatics tools and specialized workflows.
+  - Dynamically retrieves and integrates domain-specific knowledge, allowing BioGenius to adapt rapidly to emerging bioinformatics tools and specialized workflows.
 
 - **🔍 Advanced Error Handling & Recovery**
   - Robust error detection and automated debugging mechanisms minimize propagation of errors across workflow steps, ensuring reliability and reproducibility.
@@ -32,7 +32,7 @@
   - Efficiently manages memory, enabling stable and consistent performance even in complex, long-running workflows.
 
 - **⚙️ Extensible & Customizable**
-  - Supports easy integration of custom bioinformatics tools, scripts, and workflows, empowering researchers to extend BioMaster according to their specific analysis needs.
+  - Supports easy integration of custom bioinformatics tools, scripts, and workflows, empowering researchers to extend BioGenius according to their specific analysis needs.
 
 - **🖥️ Interactive UI**
   - User-friendly graphical interface allows users without extensive computational expertise to effortlessly manage, execute, and monitor bioinformatics workflows.
@@ -40,7 +40,7 @@
 ---
 ## 📌 Supported Bioinformatics Workflows
 
-BioMaster autonomously handles a diverse range of bioinformatics analyses across multiple omics modalities:
+BioGenius autonomously handles a diverse range of bioinformatics analyses across multiple omics modalities:
 
 ### 🧬 **RNA-seq Analysis**
 - DEG analysis (Differentially Expressed Genes)
@@ -105,17 +105,17 @@ BioMaster autonomously handles a diverse range of bioinformatics analyses across
 ---
 ## 📖 Documentation
 
-You can find the read the doc documentation in the [docs](https://biomaster.readthedocs.io/en/latest/) folder.
+You can find the read the doc documentation in the [docs](https://biogenius.readthedocs.io/en/latest/) folder.
 
 ## 📖 Installation
 
-You can install BioMaster using the following steps:
+You can install BioGenius using the following steps:
 
 1. Clone the repository:
 
 ```sh
-git clone https://github.com/yourusername/BioMaster.git
-cd BioMaster
+git clone https://github.com/yourusername/BioGenius.git
+cd BioGenius
 ```
 
 2. Install the required dependencies:
@@ -145,7 +145,7 @@ PS: Linux has been tested for direct installation, but Windows and Mac have not 
 
 ### RAG Update
 
-Biomaster uses two types of Retrieval-Augmented Generation (RAG) systems:
+BioGenius uses two types of Retrieval-Augmented Generation (RAG) systems:
 - **PLAN RAG**: Used during the planning phase.
 - **EXECUTE RAG**: Used during the execution phase.
 
@@ -263,11 +263,11 @@ Notes:
 - Do not use all available knowledge by default. It’s recommended to selectively use only the 
   knowledge relevant to your task to ensure efficiency and relevance.
 
-- Keep the knowledge concise and high quality. Biomaster is designed to handle most tasks 
+- Keep the knowledge concise and high quality. BioGenius is designed to handle most tasks 
   out-of-the-box, and does not require additional installation steps 
   (e.g., installing R packages via `sudo`).
 
-### Use Biomaster in Terminal
+### Use BioGenius in Terminal
 
 #### How to Run the Example
 
@@ -277,9 +277,9 @@ The example code is located in the `./examples/` folder.
    - Open `run.py` or `examples/file.py` and insert your OpenAI API key and base URL.
 
 2. **Move the example script**  
-   - Move `examples/file.py` into the root directory of Biomaster:
+   - Move `examples/file.py` into the root directory of BioGenius:
      ```bash
-     mv examples/file.py ./BioMaster/
+     mv examples/file.py ./BioGenius/
      ```
 
 3. **Download the data**  
@@ -298,7 +298,7 @@ The example code is located in the `./examples/` folder.
 
 
 ```yaml
-# BioMaster settings
+# BioGenius settings
     # Experimental model configuration reported in the original config:
     # main model: o1-2024-12-17
     # embedding model: text-embedding-ada-002
@@ -334,12 +334,12 @@ The example code is located in the `./examples/` folder.
     # Configuration guide:
     # api.main: API key and OpenAI-compatible base URL for main/tool models.
     # api.embedding: API key and base URL for the embedding model.
-    # api.ollama: local Ollama service config; used when biomaster.use_ollama is true.
+    # api.ollama: local Ollama service config; used when biogenius.use_ollama is true.
     # models.main: model used for planning, execution, checking, and debugging.
     # models.tool: optional cheaper/faster model; defaults to main if omitted.
     # models.embedding: embedding model used by RAG retrieval.
-    # biomaster.id: unique task ID; outputs are written under this ID.
-    # biomaster.generate_plan: true to generate a new plan; false to reuse/edit one.
+    # biogenius.id: unique task ID; outputs are written under this ID.
+    # biogenius.generate_plan: true to generate a new plan; false to reuse/edit one.
     # data.files: each item should be "path: description".
     # data.goal: natural-language analysis goal for the workflow.
 api:
@@ -362,8 +362,8 @@ models:
   embedding: "BAAI/bge-m3"
 
 
-# Biomaster settings
-biomaster:
+# BioGenius settings
+biogenius:
   executor: true
   id: '005'
   generate_plan: true
@@ -399,8 +399,8 @@ models:
   embedding: "bge-m3"
 
 
-# Biomaster settings
-biomaster:
+# BioGenius settings
+biogenius:
   executor: true
   id: '005'
   generate_plan: true
@@ -410,10 +410,10 @@ Note: If you want to use a local LLM, we suggest choosing a model with more than
 
 #### How to Read the Output
 
-Biomaster stores all output files in the `./output/` directory.
+BioGenius stores all output files in the `./output/` directory.
 
 - `./output/{id}_PLAN.json`  
-  Contains the full execution plan. Biomaster will follow this step-by-step.
+  Contains the full execution plan. BioGenius will follow this step-by-step.
 
 - `./output/{id}_Step_{step_number}.sh`  
   The shell script generated for a specific step.  
@@ -444,7 +444,7 @@ Biomaster stores all output files in the `./output/` directory.
    ```yaml
    generate_plan: false
    ```
-   This will prevent Biomaster from generating a new plan.
+   This will prevent BioGenius from generating a new plan.
 
 3. Manually edit the plan in:
    ```text
@@ -474,7 +474,7 @@ Biomaster stores all output files in the `./output/` directory.
      ```text
      ./output/{id}_Step_{step_number}.sh
      ```
-   - **Do not delete** the related `DEBUG_Output` JSON file — Biomaster will reuse it and execute the updated script.
+   - **Do not delete** the related `DEBUG_Output` JSON file — BioGenius will reuse it and execute the updated script.
 
 4. Run the script again:
    ```bash
@@ -514,11 +514,11 @@ data:
    python run.py
    ```
    
-### Use Biomaster in UI Mode
+### Use BioGenius in UI Mode
 
 #### 1. Start the UI
 
-Run the following command to launch the Biomaster UI:
+Run the following command to launch the BioGenius UI:
 
 ```bash
 conda activate agent
@@ -553,12 +553,12 @@ Set your **Base URL** and **API Key** in the designated fields in the UI.
 Provide the following inputs:
 - **Task ID**: A unique identifier for this task.
 - **Input Data Path**: Path to your data.
-- **Goal**: A description of the analysis you want Biomaster to perform.
+- **Goal**: A description of the analysis you want BioGenius to perform.
 
 ---
 
 #### 6. Generate the Plan  
-Click the **"Generate Plan"** button to allow Biomaster to generate a task execution plan.
+Click the **"Generate Plan"** button to allow BioGenius to generate a task execution plan.
 
 ---
 
@@ -588,11 +588,11 @@ Click the **"Load and Show"** button to:
 
 ---
 ##  📧 Citation
-if you use BioMaster in your work, please cite the following paper:
+if you use BioGenius in your work, please cite the following paper:
 
 ```bibtex
-@article{su2025biomaster,
-  title={BioMaster: Multi-agent System for Automated Bioinformatics Analysis Workflow},
+@article{su2025biogenius,
+  title={BioGenius: Multi-agent System for Automated Bioinformatics Analysis Workflow},
   author={Su, Houcheng and Long, Weicai and Zhang, Yanlin},
   journal={bioRxiv},
   pages={2025--01},
@@ -601,7 +601,7 @@ if you use BioMaster in your work, please cite the following paper:
 }
 ```
 
-You can also join Biomaster community:
+You can also join BioGenius community:
 
 1. Discord:
 
@@ -610,7 +610,7 @@ You can also join Biomaster community:
 2. wechat:
 
 <div  align="center">    
- <img src="./source/wechat.jpg" width = "400"  alt="BioMaster" align=center />
+ <img src="./source/wechat.jpg" width = "400"  alt="BioGenius" align=center />
 </div>
 
 ## License
@@ -625,4 +625,4 @@ This project is licensed under the following terms:
 ## Acknowledgments
 
 - This project uses the [langchain](https://github.com/hwchase17/langchain) library for integration with OpenAI and other tools.
-- Thanks to all contributors and the open-source community for making BioMaster possible!
+- Thanks to all contributors and the open-source community for making BioGenius possible!

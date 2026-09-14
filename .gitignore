@@ -41,13 +41,13 @@ prisma/test.db-journal
 /test.db
 /blobs
 
-vendor/biomaster/.venv/
-vendor/biomaster/chroma_db/
-vendor/biomaster/chroma_db_zhisheng/
-vendor/biomaster/output/
-vendor/biomaster/token.txt
-vendor/biomaster/**/__pycache__/
-integrations/biomaster/__pycache__/
+vendor/biogenius/.venv/
+vendor/biogenius/chroma_db/
+vendor/biogenius/chroma_db_zhisheng/
+vendor/biogenius/output/
+vendor/biogenius/token.txt
+vendor/biogenius/**/__pycache__/
+integrations/biogenius/__pycache__/
 
 # vercel
 .vercel

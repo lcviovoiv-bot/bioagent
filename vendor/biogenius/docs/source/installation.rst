@@ -5,8 +5,8 @@ Installation Guide
 
 .. code-block:: bash
 
-   git clone https://github.com/yourusername/BioMaster.git
-   cd BioMaster
+   git clone https://github.com/yourusername/BioGenius.git
+   cd BioGenius
 
 2. Create and activate environment:
 

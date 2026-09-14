@@ -68,7 +68,7 @@ export async function confirmAndSubmit(planId: string, userId: string) {
   await mkdir(join(workDir, "out"), { recursive: true });
   await stageInputs(userId, plan.projectId, workDir, plan.pipelineId);
 
-  const adapterName = plan.pipelineId === "biomaster-v1" ? "biomaster" : process.env.HPC_ADAPTER || "local";
+  const adapterName = plan.pipelineId === "biogenius-v1" ? "biogenius" : process.env.HPC_ADAPTER || "local";
   await prisma.job.create({
     data: {
       id: jobId,
@@ -100,7 +100,7 @@ export async function confirmAndSubmit(planId: string, userId: string) {
 
   const adapter = getAdapter(adapterName);
   const params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
-  if (plan.pipelineId === "biomaster-v1") {
+  if (plan.pipelineId === "biogenius-v1") {
     const { readdir } = await import("fs/promises");
     try {
       const names = await readdir(join(workDir, "in"));
@@ -148,12 +148,12 @@ async function stageInputs(userId: string, projectId: string, workDir: string, p
   if (copied === 0) {
     const demoCounts = join(process.cwd(), "data/demo/counts.tsv");
     const demoMeta = join(process.cwd(), "data/demo/metadata.tsv");
-    const biomasterDemo = join(process.cwd(), "vendor/biomaster/data/demo-counts.tsv");
+    const biogeniusDemo = join(process.cwd(), "vendor/biogenius/data/demo-counts.tsv");
     try {
       if (pipelineId === "plot-agent-v1") {
         await copyFile(join(process.cwd(), "data/demo/deg.tsv"), join(destIn, "table.tsv"));
-      } else if (pipelineId === "biomaster-v1") {
-        await copyFile(biomasterDemo, join(destIn, "demo-counts.tsv"));
+      } else if (pipelineId === "biogenius-v1") {
+        await copyFile(biogeniusDemo, join(destIn, "demo-counts.tsv"));
       } else {
         await copyFile(demoCounts, join(destIn, "counts.tsv"));
         await copyFile(demoMeta, join(destIn, "metadata.tsv"));

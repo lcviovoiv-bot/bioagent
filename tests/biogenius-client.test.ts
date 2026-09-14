@@ -1,9 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { planSteps } from "../src/lib/biomaster/client";
+import { planSteps } from "../src/lib/biogenius/client";
 
 describe("planSteps", () => {
-  it("formats BioMaster PLAN.json steps", () => {
+  it("formats BioGenius PLAN.json steps", () => {
     const steps = planSteps({
       plan: [
         { step_number: 1, description: "QC", tools: "FastQC" },

@@ -1,5 +1,5 @@
 import type { AdapterStatus, HpcAdapter, JobStatus, SubmitRequest } from "@/lib/hpc/types";
-import { biomasterExecute, biomasterStatus, biomasterStop } from "@/lib/biomaster/client";
+import { biogeniusExecute, biogeniusStatus, biogeniusStop } from "@/lib/biogenius/client";
 
 function mapStatus(s: string): JobStatus {
   if (s === "completed" || s === "planned") return s === "planned" ? "running" : "completed";
@@ -8,15 +8,15 @@ function mapStatus(s: string): JobStatus {
   return "running";
 }
 
-export const biomasterAdapter: HpcAdapter = {
-  name: "biomaster",
+export const biogeniusAdapter: HpcAdapter = {
+  name: "biogenius",
 
   async submit(req: SubmitRequest) {
     const params = req.params || {};
     const taskId = String(params.taskId || req.jobId.replace(/^job_/, "bm")).slice(0, 24);
     const files = Array.isArray(params.files) ? (params.files as string[]) : [];
-    const goal = String(params.goal || "run the confirmed BioMaster analysis plan");
-    const started = await biomasterExecute({
+    const goal = String(params.goal || "run the confirmed BioGenius analysis plan");
+    const started = await biogeniusExecute({
       taskId,
       files,
       goal,
@@ -26,7 +26,7 @@ export const biomasterAdapter: HpcAdapter = {
   },
 
   async status(externalId: string): Promise<AdapterStatus> {
-    const st = await biomasterStatus(externalId);
+    const st = await biogeniusStatus(externalId);
     const extra = (st.steps || [])
       .map((s) => `step ${s.step}: ${s.stats === true ? "ok" : s.stats === false ? "fail" : "pending"} ${s.analyze || ""}`)
       .join("\n");
@@ -39,6 +39,6 @@ export const biomasterAdapter: HpcAdapter = {
   },
 
   async cancel(externalId: string) {
-    await biomasterStop(externalId);
+    await biogeniusStop(externalId);
   },
 };

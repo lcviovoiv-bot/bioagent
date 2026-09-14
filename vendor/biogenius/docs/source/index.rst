@@ -1,6 +1,6 @@
-.. BioMaster documentation master file
+.. BioGenius documentation master file
 
-Welcome to BioMaster's documentation!
+Welcome to BioGenius's documentation!
 =====================================
 
 .. toctree::

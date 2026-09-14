@@ -8,7 +8,7 @@ export type JobStatus =
   | "paused_forfeit"
   | "cancelled";
 
-export type AdapterName = "mock" | "local" | "tianhe-yh" | "biomaster";
+export type AdapterName = "mock" | "local" | "tianhe-yh" | "biogenius";
 
 export type SubmitRequest = {
   jobId: string;

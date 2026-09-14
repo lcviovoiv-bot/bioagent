@@ -1,6 +1,6 @@
-import { BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN, BIOMASTER_PRICE_FEN } from "@/lib/money";
+import { BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN, BIOGENIUS_PRICE_FEN } from "@/lib/money";
 
-export type PipelineId = "bulk-rnaseq-v1" | "plot-agent-v1" | "biomaster-v1";
+export type PipelineId = "bulk-rnaseq-v1" | "plot-agent-v1" | "biogenius-v1";
 
 export type PipelineDef = {
   id: PipelineId;
@@ -36,10 +36,10 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 600,
   },
   {
-    id: "biomaster-v1",
-    name: "BioMaster 多智能体分析",
-    description: "ai4nucleome Plan / Execute / Debug / Check（Patterns 论文实现）",
-    priceFen: BIOMASTER_PRICE_FEN,
+    id: "biogenius-v1",
+    name: "BioGenius 多智能体分析",
+    description: "BioGenius Plan / Execute / Debug / Check（Patterns 论文实现）",
+    priceFen: BIOGENIUS_PRICE_FEN,
     priceMode: "per_run",
     defaultCpus: 8,
     defaultMemMb: 16384,

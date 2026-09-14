@@ -1,7 +1,7 @@
 Knowledge Management with RAG
 =============================
 
-BioMaster employs a dual Retrieval-Augmented Generation (RAG) system to dynamically access and utilize relevant domain knowledge for planning and execution:
+BioGenius employs a dual Retrieval-Augmented Generation (RAG) system to dynamically access and utilize relevant domain knowledge for planning and execution:
 
 - **PLAN RAG** – Guides high-level workflow decomposition
 - **EXECUTE RAG** – Provides detailed tool/script usage for task execution

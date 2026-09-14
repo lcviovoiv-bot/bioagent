@@ -3,7 +3,7 @@ import re
 import glob
 import json
 import gradio as gr
-from agents.Biomaster import Biomaster
+from agents.BioGenius import BioGenius
 
 # Global manager object, convenient for sharing between different button callbacks
 manager = None
@@ -156,8 +156,8 @@ def generate_plan(api_key, base_url, goal, datalist, sample_id):
     Call manager.execute_PLAN(goal, datalist), and return status message.
     """
     global manager
-    # Create a new Biomaster instance each time a Plan is generated
-    manager = Biomaster(api_key, base_url, excutor=True, id=sample_id)
+    # Create a new BioGenius instance each time a Plan is generated
+    manager = BioGenius(api_key, base_url, excutor=True, id=sample_id)
     manager.execute_PLAN(goal, parse_datalist(datalist))
     return "Plan generated."
 
@@ -169,7 +169,7 @@ def execute_plan(api_key, base_url, goal, datalist, sample_id):
     global manager
     # If manager hasn't been created yet, create it here
     if manager is None:
-        manager = Biomaster(api_key, base_url, excutor=True, id=sample_id)
+        manager = BioGenius(api_key, base_url, excutor=True, id=sample_id)
     manager.execute_TASK(parse_datalist(datalist))
     return "Plan executed."
 
@@ -528,7 +528,7 @@ function() {
     };
 }
 """) as demo:
-    gr.Markdown("## Biomaster")
+    gr.Markdown("## BioGenius")
 
     # Create hidden sample_id storage for button callbacks
     sample_id_state = gr.State("")

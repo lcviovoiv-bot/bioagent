@@ -31,7 +31,7 @@ export default function RegisterPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
-      <h1 className="text-2xl font-semibold text-sky-300">注册 BioMaster</h1>
+      <h1 className="text-2xl font-semibold text-sky-300">注册 BioGenius</h1>
       <p className="mt-1 text-sm text-slate-400">智生云算账号</p>
       <form onSubmit={onSubmit} className="mt-6 space-y-3">
         <input placeholder="手机号" className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2" value={phone} onChange={(e) => setPhone(e.target.value)} />

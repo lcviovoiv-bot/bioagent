@@ -1,7 +1,7 @@
-How to Use BioMaster
+How to Use BioGenius
 ====================
 
-BioMaster can be used both via **command-line (CLI)** and through a **graphical user interface (GUI)**. It supports fully automated multi-agent orchestration and task execution with detailed output tracking.
+BioGenius can be used both via **command-line (CLI)** and through a **graphical user interface (GUI)**. It supports fully automated multi-agent orchestration and task execution with detailed output tracking.
 
 Using from Terminal (CLI)
 -------------------------
@@ -24,7 +24,7 @@ Using from Terminal (CLI)
 
      .. code-block:: bash
 
-        mv examples/file.py ./BioMaster/
+        mv examples/file.py ./BioGenius/
 
    - Download and place required data in the `./data/` directory:
    
@@ -34,7 +34,7 @@ Using from Terminal (CLI)
 
    .. code-block:: python
 
-      manager = Biomaster(api_key, base_url, excutor=True, id='001')
+      manager = BioGenius(api_key, base_url, excutor=True, id='001')
 
 4. **Run the script**
 
@@ -92,7 +92,7 @@ Using from UI (GUI)
 Output Format
 -------------
 
-BioMaster generates structured outputs:
+BioGenius generates structured outputs:
 
 - **Execution Plan**:  
   ``output/{id}_PLAN.json`` – Full step-by-step plan

@@ -46,8 +46,10 @@ export function Workbench() {
     <div className="flex h-screen flex-col">
       <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-2.5">
         <div>
-          <div className="text-sm font-semibold tracking-wide text-sky-300">BioMaster · 智生云算</div>
-          <div className="text-xs text-slate-400">智生 · 分析计划确认后才调度算力</div>
+          <div className="text-sm font-semibold tracking-wide text-sky-300">BioGenius · 智生云算</div>
+          <div className="text-xs text-slate-400">
+            AI-Driven Bioinformatics Agent Platform · 智生：AI 智能体驱动的生信分析平台
+          </div>
         </div>
         <div className="flex items-center gap-3 text-xs text-slate-300">
           <span>

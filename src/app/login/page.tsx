@@ -30,11 +30,15 @@ export default function LoginPage() {
   return (
     <div className="mx-auto grid min-h-screen max-w-5xl items-center gap-10 px-6 py-12 lg:grid-cols-2">
       <div>
-        <p className="text-xs uppercase tracking-[0.2em] text-sky-500">BioMaster</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-sky-500">BioGenius</p>
         <h1 className="mt-2 text-4xl font-semibold text-sky-300">智生云算</h1>
+        <p className="mt-1 text-sm font-medium text-sky-200/90">
+          AI-Driven Bioinformatics Agent Platform
+        </p>
+        <p className="mt-1 text-sm text-slate-300">智生：AI 智能体驱动的生信分析平台</p>
         <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-400">
-          与智生对话、上传数据、确认分析计划后才会预冻结积分并调度计算。首期开放 Plot Agent、Bulk RNA-Seq，以及开源
-          BioMaster（Plan / Execute / Debug / Check）。人源 WGS 与 96 核租用暂不开放。
+          与智生对话、上传数据、确认分析计划后才会预冻结积分并调度计算。首期开放 Plot Agent、Bulk RNA-Seq，以及
+          BioGenius（Plan / Execute / Debug / Check）。人源 WGS 与 96 核租用暂不开放。
         </p>
         <ul className="mt-6 space-y-2 text-sm text-slate-300">
           <li>· 未确认计划不扣费，完成后按核时 + Token 多退少补</li>

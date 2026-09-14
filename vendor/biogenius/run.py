@@ -1,4 +1,4 @@
-from agents.Biomaster import Biomaster
+from agents.BioGenius import BioGenius
 from langchain_core.messages import HumanMessage
 import yaml
 import json
@@ -31,10 +31,10 @@ if __name__ == "__main__":
     embedding_base_url = config['api']['embedding']['base_url']
     
     # Ollama settings
-    use_ollama = config.get('biomaster', {}).get('use_ollama', False)
+    use_ollama = config.get('biogenius', {}).get('use_ollama', False)
     ollama_config = config.get('api', {}).get('ollama', {})
     ollama_enabled = ollama_config.get('enabled', False)
-    # Use ollama if specified in both biomaster and ollama sections
+    # Use ollama if specified in both biogenius and ollama sections
     use_ollama = use_ollama and ollama_enabled
     ollama_base_url = ollama_config.get('base_url', 'http://localhost:11434')
     
@@ -43,10 +43,10 @@ if __name__ == "__main__":
     tool_model = config['models'].get('tool', Model)  # Use main model if tool model not specified
     embedding_model = config['models']['embedding']
     
-    # Get Biomaster settings from configuration
-    excutor = config['biomaster']['executor']
-    ids = config['biomaster']['id']
-    generate_plan = config['biomaster'].get('generate_plan', True)  # Default to True
+    # Get BioGenius settings from configuration
+    excutor = config['biogenius']['executor']
+    ids = config['biogenius']['id']
+    generate_plan = config['biogenius'].get('generate_plan', True)  # Default to True
     
     # Get data and goal from configuration
     datalist = config['data']['files']
@@ -57,8 +57,8 @@ if __name__ == "__main__":
     print(f"Model: {Model}")
     print(f"Embedding model: {embedding_model}")
 
-    # Initialize Biomaster instance
-    manager = Biomaster(
+    # Initialize BioGenius instance
+    manager = BioGenius(
         api_key, 
         base_url,
         excutor=excutor,

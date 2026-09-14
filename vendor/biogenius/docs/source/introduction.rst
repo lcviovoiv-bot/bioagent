@@ -1,9 +1,9 @@
-Introduction to BioMaster
+Introduction to BioGenius
 =========================
 
-**BioMaster** is an advanced, multi-agent framework designed to automate and manage complex bioinformatics workflows using Large Language Models (LLMs), task decomposition, and retrieval-augmented knowledge integration.
+**BioGenius** is an advanced, multi-agent framework designed to automate and manage complex bioinformatics workflows using Large Language Models (LLMs), task decomposition, and retrieval-augmented knowledge integration.
 
-By simulating expert-level reasoning and execution, BioMaster enables fast, reproducible, and accurate analysis across various omics modalities — all without requiring extensive programming skills.
+By simulating expert-level reasoning and execution, BioGenius enables fast, reproducible, and accurate analysis across various omics modalities — all without requiring extensive programming skills.
 
 Key Capabilities
 ----------------
@@ -12,7 +12,7 @@ Key Capabilities
   Specialized agents (Plan, Task, Check, and Debug) work cooperatively to handle planning, execution, validation, and automatic error recovery.
 
 - **⚡ Fully Automated Pipelines**  
-  From raw data to final results, BioMaster manages the entire bioinformatics pipeline, including quality control, alignment, quantification, and downstream analysis.
+  From raw data to final results, BioGenius manages the entire bioinformatics pipeline, including quality control, alignment, quantification, and downstream analysis.
 
 - **🔍 Retrieval-Augmented Generation (RAG)**  
   Combines preloaded domain knowledge and live script/tool documentation to dynamically plan and execute workflows with adaptive flexibility.
@@ -29,7 +29,7 @@ Key Capabilities
 Supported Workflows
 -------------------
 
-BioMaster supports a broad spectrum of omics and sequencing workflows, including but not limited to:
+BioGenius supports a broad spectrum of omics and sequencing workflows, including but not limited to:
 
 - **🧬 RNA-seq**: DEG analysis, splicing, APA, fusion genes, circRNA, functional enrichment  
 - **🔬 ChIP-seq**: Peak calling, motif discovery  
@@ -44,7 +44,7 @@ For full details and example workflows, visit the GitHub repository or refer to 
 Resources
 ---------
 
-- 🔗 [GitHub Repository](https://github.com/yourusername/BioMaster)
+- 🔗 [GitHub Repository](https://github.com/yourusername/BioGenius)
 - 📄 [BioRxiv Preprint](https://www.biorxiv.org/content/10.1101/2025.01.23.634608v1.abstract)
 - 🧭 [Workflow Knowledge Documentation](../doc/Plan_Knowledge.json)
 

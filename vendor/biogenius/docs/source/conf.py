@@ -4,7 +4,7 @@ import os
 import sys
 sys.path.insert(0, os.path.abspath('../..'))  # 将项目根目录加入路径
 
-project = 'BioMaster'
+project = 'BioGenius'
 author = 'Su Houcheng et al.'
 release = '0.1'
 

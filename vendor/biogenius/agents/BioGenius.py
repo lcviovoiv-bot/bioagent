@@ -31,7 +31,7 @@ from .ollama import OllamaEmbeddings
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
 
-class Biomaster:
+class BioGenius:
     def __init__(
         self,
         api_key: str,
@@ -52,7 +52,7 @@ class Biomaster:
         embeddings_override=None,  # Optional local embeddings (智生云算 gateway)
     ):
         # Set USER_AGENT environment variable to eliminate warnings
-        os.environ['USER_AGENT'] = 'Biomaster/1.0'
+        os.environ['USER_AGENT'] = 'BioGenius/1.0'
         
         self.api_key = api_key
         self.base_url = base_url

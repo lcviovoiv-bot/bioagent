@@ -1,4 +1,4 @@
-from agents.Biomaster import Biomaster
+from agents.BioGenius import BioGenius
 from langchain_core.messages import HumanMessage
 import json
 # Example of using the agent
@@ -8,7 +8,7 @@ if __name__ == "__main__":
     api_key = ''
     base_url = ''
     # you can choose other base url
-    manager = Biomaster(api_key, base_url,excutor=True,id='001')
+    manager = BioGenius(api_key, base_url,excutor=True,id='001')
     
     # example data you can find the google drive link in the README.md,which is in the WGS/WES example data folder.
     # you can also download the data from the link below
