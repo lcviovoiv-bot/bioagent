@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
+import { generateZhishengReply, llmConfigured } from "@/lib/agent/llm";
 import { COMING_SOON, PIPELINES, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 
@@ -41,21 +42,30 @@ export async function runZhisheng(input: {
   await prisma.message.create({ data: { conversationId: conv.id, role: "user", content: input.query } });
 
   const cards: ChatCard[] = [];
-  let reply = "";
   const q = input.query.trim();
-  let tokenFen = 8;
+  const intent = classifyZhishengQuery(q);
+  let reply = "";
+  let tokenFen = 0;
 
-  if (process.env.DEEPSEEK_API_KEY) {
+  if (llmConfigured()) {
     try {
-      const llm = await callDeepseek(q);
+      const history = await prisma.message.findMany({
+        where: { conversationId: conv.id },
+        orderBy: { createdAt: "asc" },
+        take: 20,
+      });
+      const llm = await generateZhishengReply({
+        query: q,
+        intent,
+        history: history.map((m) => ({ role: m.role, content: m.content })),
+      });
       reply = llm.reply;
       tokenFen = llm.tokenFen;
     } catch {
       reply = "";
+      tokenFen = 0;
     }
   }
-
-  const intent = classifyZhishengQuery(q);
   if (intent === "wallet") {
     const w = await prisma.userWallet.findUnique({ where: { userId: input.userId } });
     cards.push({ kind: "wallet", availableFen: w?.availableFen ?? 0, frozenFen: w?.frozenFen ?? 0 });
@@ -160,34 +170,6 @@ function toPlanCard(
       params: JSON.parse(plan.paramsJson || "{}"),
     },
   };
-}
-
-async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: number }> {
-  const key = process.env.DEEPSEEK_API_KEY!;
-  const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
-  const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
-  const res = await fetch(`${base}/chat/completions`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model,
-      messages: [
-        {
-          role: "system",
-          content:
-            "你是智生，BioMaster 智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。不要编造价格，不要声称已提交超算。人源 WGS 与单细胞需说明即将上线/合规未开放。中文简短回答。",
-        },
-        { role: "user", content: query },
-      ],
-    }),
-  });
-  const data = (await res.json()) as {
-    choices?: { message?: { content?: string } }[];
-    usage?: { total_tokens?: number };
-  };
-  const reply = data.choices?.[0]?.message?.content?.trim() || "";
-  const tokens = data.usage?.total_tokens || 400;
-  return { reply, tokenFen: Math.max(1, Math.ceil(tokens / 200)) };
 }
 
 export { estimateFrozenFen, pipelinePriceFen };
