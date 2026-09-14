@@ -19,4 +19,9 @@ describe("stageFileName", () => {
   it("stages plot inputs as table.tsv", () => {
     assert.equal(stageFileName("table", "deg.tsv", "plot-agent-v1"), "table.tsv");
   });
+
+  it("keeps original names for BioMaster jobs", () => {
+    assert.equal(stageFileName("input", "sample_R1.fastq.gz", "biomaster-v1"), "sample_R1.fastq.gz");
+    assert.equal(stageFileName("input", "bad name.bam", "biomaster-v1"), "bad_name.bam");
+  });
 });

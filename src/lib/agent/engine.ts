@@ -3,6 +3,7 @@ import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
 import { generateZhishengReply, llmConfigured } from "@/lib/agent/llm";
+import { biomasterPlan, planSteps } from "@/lib/biomaster/client";
 import { COMING_SOON, PIPELINES, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 
@@ -98,13 +99,42 @@ export async function runZhisheng(input: {
     );
     reply ||=
       "已根据对话起草 Bulk RNA-Seq 计划（counts 矩阵直入 DESeq 风格分析）。人源 WGS 暂不开放。请确认计划后再提交超算/本地任务。";
+  } else if (intent === "biomaster") {
+    try {
+      const files = await prisma.projectFile.findMany({
+        where: { projectId: project.id },
+        orderBy: { createdAt: "asc" },
+        take: 20,
+      });
+      const fileSpecs =
+        files.length > 0
+          ? files.map((f) => `./blobs/${f.relPath}: ${f.name}`)
+          : ["./data/demo-counts.tsv: gene-by-sample count matrix (demo)"];
+      const bm = await biomasterPlan({ goal: q, files: fileSpecs });
+      const plan = await createDraftPlan({
+        userId: input.userId,
+        projectId: project.id,
+        pipelineId: "biomaster-v1",
+        params: { goal: q, taskId: bm.taskId, plan: bm.plan, files: fileSpecs },
+        sampleCount: 1,
+      });
+      const steps = planSteps(bm.plan);
+      cards.push(toPlanCard(plan, steps.length ? steps : ["Plan Agent 已生成步骤", "确认后 Execute / Debug / Check"]));
+      reply ||= `已调用开源 BioMaster 的 Plan Agent，生成 ${(bm.plan.plan || []).length} 步分析。确认后才会进入 Execute（TASK）、Debug 与 Check。未确认不扣费。`;
+    } catch (e) {
+      reply ||= `BioMaster 网关暂不可用（${e instanceof Error ? e.message : "error"}）。请先运行 npm run biomaster:gateway`;
+      cards.push({
+        kind: "pipelines",
+        items: PIPELINES.map((p) => ({ id: p.id, name: p.name, description: p.description })),
+      });
+    }
   } else if (intent === "coming_soon") {
     cards.push({
       kind: "pipelines",
       items: COMING_SOON.map((p) => ({ id: p.id, name: p.name, description: p.price, comingSoon: true })),
     });
     reply ||=
-      "单细胞、人源 WGS/WES、96 核交互沙箱即将上线。人源重测序需人类遗传资源合规，BioMaster 暂不承接。首期请用 Plot Agent 或 Bulk RNA-Seq（counts 直入）。";
+      "96 核交互沙箱即将上线。人源 WGS/WES 需人类遗传资源合规，BioMaster 暂不承接人源重测序。可用开源 BioMaster 规划非人源组学流程，或走 Bulk RNA-Seq counts 直入。";
   } else if (intent === "catalog") {
     cards.push({
       kind: "pipelines",
@@ -113,10 +143,11 @@ export async function runZhisheng(input: {
         ...COMING_SOON.map((p) => ({ id: p.id, name: p.name, description: p.price, comingSoon: true })),
       ],
     });
-    reply ||= "首期开放 Plot Agent 与 Bulk RNA-Seq。单细胞、WGS、96 核租用即将上线。";
+    reply ||=
+      "首期开放 Plot Agent、Bulk RNA-Seq（counts 直入），以及开源 BioMaster（Plan / Execute / Debug / Check）规划单细胞 / ChIP-seq / Hi-C。人源 WGS/WES 与 96 核租用仍未开放。";
   } else {
     reply ||=
-      "我是智生，BioMaster 智生云算的分析助手。你可以：1）上传 counts/metadata；2）让我起草 RNA-Seq 或画图计划；3）确认后才会预冻结积分并调度计算。";
+      "我是智生，BioMaster 智生云算的分析助手。你可以：1）上传数据；2）让我起草 Plot / Bulk RNA-Seq / BioMaster 多智能体计划；3）确认后才会预冻结积分并调度计算。";
     cards.push({
       kind: "pipelines",
       items: [

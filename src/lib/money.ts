@@ -4,6 +4,7 @@ export const FEN_PER_CORE_HOUR = 5; // ¥0.05
 export const ESTIMATE_BUFFER = 1.3;
 export const PLOT_PRICE_FEN = 40;
 export const BULK_RNASEQ_PER_SAMPLE_FEN = 600;
+export const BIOMASTER_PRICE_FEN = 800;
 
 export function creditsFromFen(fen: number): string {
   return (fen / FEN_PER_CREDIT).toFixed(2);

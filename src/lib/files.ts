@@ -50,6 +50,9 @@ export function inferInputKind(filename: string): InputKind {
 /** Destination name inside job `in/` or null if the file should not be staged. */
 export function stageFileName(kind: string, filename: string, pipelineId: string): string | null {
   const inferred = (kind === "input" ? inferInputKind(filename) : kind) as string;
+  if (pipelineId === "biomaster-v1") {
+    return filename.replace(/[^a-zA-Z0-9._-]+/g, "_") || "input.bin";
+  }
   if (inferred === "metadata") return "metadata.tsv";
   if (pipelineId === "plot-agent-v1") {
     if (inferred === "table" || inferred === "counts" || /\.(tsv|csv)$/i.test(filename)) return "table.tsv";

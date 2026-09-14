@@ -10,7 +10,8 @@
     "test": "tsx --test tests/*.test.ts",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts"
+    "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
+    "biomaster:gateway": "vendor/biomaster/.venv/bin/python -m uvicorn gateway:app --app-dir integrations/biomaster --host 0.0.0.0 --port 43128"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

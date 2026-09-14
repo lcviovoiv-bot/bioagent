@@ -111,10 +111,10 @@ export function ChatPane({
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm leading-relaxed text-slate-300">
             <p className="font-medium text-slate-100">你好，我是智生。</p>
             <p className="mt-2">
-              上传 counts / metadata，告诉我要做 Bulk RNA-Seq 或画火山图。计划需你确认后才会预冻结积分。
+              上传数据后，可做 Bulk RNA-Seq、科研画图，或让开源 BioMaster 规划 ChIP-seq / 单细胞等流程。计划需你确认后才会预冻结积分。
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "查看积分余额", "单细胞能做吗"].map((q) => (
+              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "用 BioMaster 规划 ChIP-seq", "查看积分余额"].map((q) => (
                 <button
                   key={q}
                   type="button"
