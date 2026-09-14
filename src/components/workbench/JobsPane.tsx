@@ -84,7 +84,7 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
                   await fetch(`/api/jobs/${current.id}`, {
                     method: "PATCH",
                     headers: { "Content-Type": "application/json", ...authHeaders() },
-                    body: JSON.stringify({ forceAccruedFen: 999999 }),
+                    body: JSON.stringify({ forceAccruedFen: (current.bill?.frozenFen || 1) + 1 }),
                   });
                   await load();
                 }}

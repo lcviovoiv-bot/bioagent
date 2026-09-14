@@ -84,7 +84,7 @@ export async function settleBill(input: { billId: string; actualFen: number; not
     const takeFromAvailable = Math.min(overflow, wallet.availableFen);
 
     const nextAvailable = wallet.availableFen + refund - takeFromAvailable;
-    const nextFrozen = wallet.frozenFen - bill.frozenFen;
+    const nextFrozen = Math.max(0, wallet.frozenFen - bill.frozenFen);
 
     const next = await tx.userWallet.update({
       where: { userId: bill.userId },
@@ -119,13 +119,10 @@ export async function forfeitBill(input: { billId: string; actualFen: number; no
       return { bill, wallet: await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } }) };
     }
     const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } });
-    const charge = Math.min(actualFen, bill.frozenFen + wallet.availableFen);
-    const fromFrozen = Math.min(charge, bill.frozenFen);
-    const fromAvailable = charge - fromFrozen;
-    const refundFrozen = bill.frozenFen - fromFrozen;
-
-    const nextAvailable = wallet.availableFen - fromAvailable + refundFrozen;
-    const nextFrozen = wallet.frozenFen - bill.frozenFen;
+    const charge = Math.min(actualFen, bill.frozenFen);
+    const refundFrozen = bill.frozenFen - charge;
+    const nextAvailable = wallet.availableFen + refundFrozen;
+    const nextFrozen = Math.max(0, wallet.frozenFen - bill.frozenFen);
 
     const next = await tx.userWallet.update({
       where: { userId: bill.userId },

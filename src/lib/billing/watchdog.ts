@@ -51,7 +51,8 @@ export async function tickWatchdog(jobId?: string) {
       forceAccruedFen: job.forceAccruedFen,
     });
 
-    if (current >= job.bill.frozenFen + wallet.availableFen) {
+    // Trip at the prepaid freeze cap so availableFen is never drained to zero.
+    if (current >= job.bill.frozenFen) {
       try {
         await adapter.cancel(job.externalId);
       } catch {
