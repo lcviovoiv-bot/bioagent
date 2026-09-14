@@ -1,0 +1,9 @@
+skills:
+- name: biomaster
+  layer: registry
+  path: .opencode/skills/biomaster/SKILL.md
+  description: BioMaster conversational bioinformatics assistant; starts workflows
+    only after execution intent or empty activation.
+  source: manual
+  status: active
+  domain: bioinformatics

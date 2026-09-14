@@ -1,0 +1,26 @@
+Vendored snapshot of the canonical BioMaster project (ai4nucleome/BioMaster).
+This file is added by lcviovoiv-bot/BioMaster for provenance; it is not part of upstream.
+
+Canonical repository: https://github.com/ai4nucleome/BioMaster
+Default branch (copied): v2.0-alpha1
+Commit SHA (copied): 6f98a63aa1823304403475b1929424ccf9d4ec46
+Commit date: 2026-07-14T06:25:11Z
+
+Paper / reproduction branch (NOT copied into this tree):
+  branch: master
+  commit: c2a7590acd5c9db6d96cd4029a4a91d981771d11
+  note: upstream README says use `master` to reproduce the Patterns paper
+        and `v2.0-alpha1` for the current OpenCode-based interface.
+        GitHub default_branch is v2.0-alpha1, so that snapshot is what was copied.
+
+License files found in this snapshot:
+  - NO root LICENSE / NOTICE / COPYING / COPYRIGHT (GitHub licenseInfo is null)
+  - BioMaster/LICENSE                          MIT, Copyright (c) 2025 opencode
+  - BioMaster/packages/ui/LICENSE              MIT, Copyright (c) 2025 opencode
+  - BioMaster/packages/http-recorder/LICENSE   MIT, Copyright (c) 2025 opencode
+  - BioMaster/packages/docs/LICENSE            MIT, Copyright (c) 2023 Mintlify
+  - CITATION.cff                               academic attribution (not a software license)
+  - docs/biomaster-project-readme.md           states a LICENSE should be added
+                                               before public release for explicit reuse terms
+
+Copied on: 2026-09-14
