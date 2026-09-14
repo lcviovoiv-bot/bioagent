@@ -4,6 +4,7 @@ import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
 import { generateZhishengReply, llmConfigured } from "@/lib/agent/llm";
 import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
+import { datasetFileSpecs } from "@/lib/datasets";
 import { COMING_SOON, PIPELINES, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 
@@ -106,9 +107,11 @@ export async function runZhisheng(input: {
         orderBy: { createdAt: "asc" },
         take: 20,
       });
+      const registered = await datasetFileSpecs(input.userId, project.id);
+      const webSpecs = files.map((f) => `./blobs/${f.relPath}: ${f.name}`);
       const fileSpecs =
-        files.length > 0
-          ? files.map((f) => `./blobs/${f.relPath}: ${f.name}`)
+        registered.length || webSpecs.length
+          ? [...registered, ...webSpecs]
           : ["./data/demo-counts.tsv: gene-by-sample count matrix (demo)"];
       const bm = await biogeniusPlan({ goal: q, files: fileSpecs });
       const plan = await createDraftPlan({
@@ -120,7 +123,7 @@ export async function runZhisheng(input: {
       });
       const steps = planSteps(bm.plan);
       cards.push(toPlanCard(plan, steps.length ? steps : ["Plan Agent 已生成步骤", "确认后 Execute / Debug / Check"]));
-      reply ||= `已调用开源 BioGenius 的 Plan Agent，生成 ${(bm.plan.plan || []).length} 步分析。确认后才会进入 Execute（TASK）、Debug 与 Check。未确认不扣费。`;
+      reply ||= `已调用 BioGenius Plan Agent，生成 ${(bm.plan.plan || []).length} 步分析（已纳入 ${registered.length} 条登记数据 URI）。确认后才会 Execute / Debug / Check。未确认不扣费。`;
     } catch (e) {
       reply ||= `BioGenius 网关暂不可用（${e instanceof Error ? e.message : "error"}）。请先运行 npm run biogenius:gateway`;
       cards.push({

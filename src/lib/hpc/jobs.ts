@@ -102,12 +102,15 @@ export async function confirmAndSubmit(planId: string, userId: string) {
   const params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
   if (plan.pipelineId === "biogenius-v1") {
     const { readdir } = await import("fs/promises");
+    const { datasetFileSpecs } = await import("@/lib/datasets");
     try {
       const names = await readdir(join(workDir, "in"));
       params.files = names.map((n) => `${join(workDir, "in", n)}: uploaded ${n}`);
     } catch {
       params.files = params.files || [];
     }
+    const registered = await datasetFileSpecs(userId, plan.projectId);
+    params.files = [...registered, ...((params.files as string[]) || [])];
     params.workDir = workDir;
   }
   const submitted = await adapter.submit({

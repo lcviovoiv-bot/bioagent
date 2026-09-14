@@ -3,7 +3,7 @@
 **BioGenius: AI-Driven Bioinformatics Agent Platform**  
 **智生：AI 智能体驱动的生信分析平台**
 
-一站式 AI 智能体驱动的自动化生信分析平台。用户与 **智生** 对话、上传数据、确认分析计划后，积分预冻结并调度计算。
+一站式 AI 智能体驱动的自动化生信分析平台。用户与 **智生** 对话、上传/登记数据、确认分析计划后，积分预冻结并调度计算。
 
 内置 Plan / Execute / Debug / Check 多智能体引擎（Patterns 论文实现），源码在 `vendor/biogenius/`。
 
@@ -31,7 +31,29 @@ npm run dev                 # :43127 工作台
 
 未确认计划不会扣费。完成后按实际核时 + Token **多退少补**。欠费熔断不会把可用余额清零。
 
-对话默认走 DeepSeek（`.env` 里的 `LLM_API_KEY` / `DEEPSEEK_API_KEY`）。未配置 Key 时智生回退到规则回复。计划卡片与扣费仍由系统规则生成。
+## 数据接入（TB 级最优方案）
+
+| 场景 | 做法 |
+|------|------|
+| **最优**：数据已在 Server/超算 | CLI / 工作台 **登记绝对路径**（`hpc:///...`），不搬字节，任务就近读 |
+| **兜底**：必须进平台对象存储 | `biogenius sync` 流式直传（不经网页表单、不经 Next 内存） |
+| 小文件 counts/metadata | 网页上传，**≤50MB** |
+
+```bash
+# 登录（凭证写入 ~/.biogenius/config.json）
+npm run biogenius -- login --phone 13800138000 --password demo1234
+
+# 1) 就近计算：只登记路径
+npm run biogenius -- dataset register-path /data/wgs/sample_R1.fastq.gz
+
+# 2) 必须上传时：直传对象存储
+npm run biogenius -- dataset create --name cohort-A
+npm run biogenius -- sync ./fastq --dataset <dataset-id>
+
+npm run biogenius -- dataset list
+```
+
+默认 `OBJECT_STORE=local`（落盘 `blobs/object-store/`）。生产可切 S3/OSS 兼容存储（同 CLI 契约）。
 
 ## 首期范围
 

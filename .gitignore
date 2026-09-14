@@ -40,6 +40,10 @@ prisma/test.db
 prisma/test.db-journal
 /test.db
 /blobs
+/.biogenius
+
+# object-store local mode (CLI sync target)
+/blobs/object-store/
 
 vendor/biogenius/.venv/
 vendor/biogenius/chroma_db/

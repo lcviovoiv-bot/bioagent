@@ -18,6 +18,14 @@ type Plan = {
 
 type Pipe = { id: string; name: string; description: string; comingSoon?: boolean };
 
+type Dataset = {
+  id: string;
+  name: string;
+  source: string;
+  status: string;
+  objects?: { id: string; name: string; uri: string; kind: string; status: string; sizeBytes: string }[];
+};
+
 export function PlanPane({
   planId,
   onSubmitted,
@@ -26,17 +34,20 @@ export function PlanPane({
   onSubmitted: (jobId: string) => void;
 }) {
   const [files, setFiles] = useState<{ id: string; name: string; kind: string }[]>([]);
+  const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [pipelines, setPipelines] = useState<Pipe[]>([]);
   const [comingSoon, setComingSoon] = useState<Pipe[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [pathInput, setPathInput] = useState("");
 
   async function refresh() {
     const res = await fetch("/api/projects", { headers: authHeaders() });
     const data = await res.json();
     setFiles(data.files || []);
+    setDatasets(data.datasets || []);
     setPipelines(data.pipelines || []);
     setComingSoon(
       (data.comingSoon || []).map((p: { id: string; name: string; price?: string }) => ({
@@ -61,6 +72,30 @@ export function PlanPane({
     const data = await res.json();
     if (!res.ok) setError(data.error || "上传失败");
     await refresh();
+  }
+
+  async function registerPath() {
+    const path = pathInput.trim();
+    if (!path) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/datasets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ action: "register-path", path }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "登记失败");
+        return;
+      }
+      setNote(`已登记路径 ${data.object?.uri || path}（不上传字节）`);
+      setPathInput("");
+      await refresh();
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function confirm() {
@@ -90,8 +125,54 @@ export function PlanPane({
         项目文件 / 分析计划
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
+        <div className="rounded-xl border border-sky-900/60 bg-sky-950/20 p-3">
+          <div className="text-xs font-medium text-sky-300">TB 级数据（最优）</div>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+            优先就近计算：在 Server/超算登记绝对路径，不搬原始 FASTQ。必须入平台时用 CLI 直传对象存储。
+          </p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-950/80 p-2 text-[10px] leading-relaxed text-slate-400">
+{`npx tsx cli/biogenius.ts login --phone 13800138000 --password demo1234
+npx tsx cli/biogenius.ts dataset register-path /data/wgs/R1.fastq.gz
+npx tsx cli/biogenius.ts sync ./fastq --dataset <id>`}
+          </pre>
+          <div className="mt-2 flex gap-2">
+            <input
+              value={pathInput}
+              onChange={(e) => setPathInput(e.target.value)}
+              placeholder="/data/wgs/sample_R1.fastq.gz"
+              className="h-8 flex-1 rounded border border-slate-700 bg-slate-950 px-2 text-xs"
+            />
+            <button
+              type="button"
+              disabled={busy || !pathInput.trim()}
+              onClick={() => void registerPath()}
+              className="h-8 rounded bg-sky-700 px-2 text-xs text-white disabled:opacity-50"
+            >
+              登记路径
+            </button>
+          </div>
+          <ul className="mt-2 space-y-1 text-[11px] text-slate-400">
+            {datasets.map((d) => (
+              <li key={d.id} className="rounded border border-slate-800 px-2 py-1">
+                <div className="flex justify-between gap-2 text-slate-200">
+                  <span>{d.name}</span>
+                  <span className="text-slate-500">
+                    {d.source} · {d.status}
+                  </span>
+                </div>
+                {(d.objects || []).slice(0, 4).map((o) => (
+                  <div key={o.id} className="truncate text-slate-500">
+                    {o.kind} · {o.uri}
+                  </div>
+                ))}
+              </li>
+            ))}
+            {datasets.length === 0 && <li>尚无登记数据集。TB 原始数据请走 CLI / 路径登记。</li>}
+          </ul>
+        </div>
+
         <div>
-          <div className="mb-2 text-xs text-slate-500">上传 counts.tsv / metadata.tsv（≤50MB）</div>
+          <div className="mb-2 text-xs text-slate-500">小文件网页上传（counts / metadata，≤50MB）</div>
           <input
             type="file"
             className="block w-full text-xs text-slate-400"
@@ -106,7 +187,7 @@ export function PlanPane({
                 {f.kind} · {f.name}
               </li>
             ))}
-            {files.length === 0 && <li>尚未上传，确认任务时将使用演示小鼠 counts。</li>}
+            {files.length === 0 && <li>尚未上传小文件；仅跑演示时可跳过。</li>}
           </ul>
         </div>
 
