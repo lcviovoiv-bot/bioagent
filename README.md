@@ -3,7 +3,7 @@
 **BioGenius: AI-Driven Bioinformatics Agent Platform**  
 **智生：AI 智能体驱动的生信分析平台**
 
-一站式 AI 智能体驱动的自动化生信分析平台。用户与 **智生** 对话、上传/登记数据、确认分析计划后，积分预冻结并调度计算。
+一站式 AI 智能体驱动的自动化生信分析平台（仓库：[lcviovoiv-bot/BioGenius](https://github.com/lcviovoiv-bot/BioGenius)）。用户与 **智生** 对话、上传/登记数据、确认分析计划后，积分预冻结并调度计算。
 
 内置 Plan / Execute / Debug / Check 多智能体引擎（Patterns 论文实现），源码在 `vendor/biogenius/`。
 
