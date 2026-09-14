@@ -1,8 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { authHeaders } from "@/lib/client-auth";
 import { creditsFromFen } from "@/lib/money";
+
+const SMALL_FILE_ACCEPT = ".tsv,.csv,.txt,.svg,.png,.jpg,.jpeg,.json";
+const SMALL_FILE_EXTS = new Set([".tsv", ".csv", ".txt", ".svg", ".png", ".jpg", ".jpeg", ".json"]);
+
+function isAllowedSmallFile(name: string) {
+  const i = name.lastIndexOf(".");
+  if (i < 0) return false;
+  return SMALL_FILE_EXTS.has(name.slice(i).toLowerCase());
+}
 
 type Plan = {
   id: string;
@@ -42,6 +51,10 @@ export function PlanPane({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [pathInput, setPathInput] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
     const res = await fetch("/api/projects", { headers: authHeaders() });
@@ -65,13 +78,50 @@ export function PlanPane({
     void Promise.resolve().then(() => refresh());
   }, [planId]);
 
-  async function upload(f: File) {
+  useEffect(() => {
+    const el = folderInputRef.current;
+    if (!el) return;
+    el.setAttribute("webkitdirectory", "");
+    el.setAttribute("directory", "");
+  }, []);
+
+  async function uploadOne(f: File) {
     const fd = new FormData();
     fd.append("file", f);
     const res = await fetch("/api/files", { method: "POST", headers: authHeaders(), body: fd });
     const data = await res.json();
-    if (!res.ok) setError(data.error || "上传失败");
-    await refresh();
+    if (!res.ok) throw new Error(data.error || `${f.name} 上传失败`);
+  }
+
+  async function uploadMany(list: FileList | File[]) {
+    const filesToUpload = Array.from(list).filter(
+      (f) => f.size > 0 && !f.name.startsWith(".") && isAllowedSmallFile(f.name),
+    );
+    if (!filesToUpload.length) {
+      setError("未选中可上传文件（仅 tsv/csv/txt/图片/json，且 ≤50MB）");
+      return;
+    }
+    setUploading(true);
+    setError("");
+    const failed: string[] = [];
+    let ok = 0;
+    try {
+      for (const f of filesToUpload) {
+        try {
+          await uploadOne(f);
+          ok += 1;
+        } catch (e) {
+          failed.push(e instanceof Error ? e.message : f.name);
+        }
+      }
+      if (ok) setNote(`已上传 ${ok} 个小文件${failed.length ? `，${failed.length} 个失败` : ""}`);
+      if (failed.length) setError(failed.slice(0, 3).join("；"));
+      await refresh();
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (folderInputRef.current) folderInputRef.current.value = "";
+    }
   }
 
   async function registerPath() {
@@ -174,13 +224,71 @@ npx tsx cli/biogenius.ts sync ./fastq --dataset <id>`}
         <div>
           <div className="mb-2 text-xs text-slate-500">小文件网页上传（counts / metadata，≤50MB）</div>
           <input
+            ref={fileInputRef}
             type="file"
-            className="block w-full text-xs text-slate-400"
+            multiple
+            accept={SMALL_FILE_ACCEPT}
+            className="hidden"
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void upload(f);
+              if (e.target.files?.length) void uploadMany(e.target.files);
             }}
           />
+          <input
+            ref={folderInputRef}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files?.length) void uploadMany(e.target.files);
+            }}
+          />
+          <div
+            className={`rounded-xl border border-dashed px-3 py-4 transition-colors ${
+              dragOver ? "border-sky-500 bg-sky-950/40" : "border-slate-700 bg-slate-950/50"
+            }`}
+            onDragEnter={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              if (e.dataTransfer.files?.length) void uploadMany(e.dataTransfer.files);
+            }}
+          >
+            <p className="text-center text-xs text-slate-400">
+              {uploading ? "上传中…" : "拖拽文件到此处，或打开文件夹选择"}
+            </p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+                className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-600 disabled:opacity-50"
+              >
+                选择文件
+              </button>
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={() => folderInputRef.current?.click()}
+                className="rounded-lg border border-slate-600 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:border-sky-600 disabled:opacity-50"
+              >
+                打开文件夹
+              </button>
+            </div>
+            <p className="mt-2 text-center text-[10px] text-slate-500">
+              支持多选；「打开文件夹」会选取该目录内文件（tsv/csv/txt/图片/json）
+            </p>
+          </div>
           <ul className="mt-2 space-y-1 text-xs text-slate-400">
             {files.map((f) => (
               <li key={f.id}>
