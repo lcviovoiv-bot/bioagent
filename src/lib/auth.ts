@@ -68,11 +68,16 @@ export async function resolveUserId(
   req: Request,
   opts?: { fallbackDemo?: boolean },
 ): Promise<string | null> {
+  const url = new URL(req.url);
   const fromHeader = headerValue(req, SESSION_USER_HEADER);
-  const fromQuery = new URL(req.url).searchParams.get("userId")?.trim() || "";
+  const fromQuery = url.searchParams.get("userId")?.trim() || "";
   const candidate = fromHeader || fromQuery;
   if (candidate) {
-    const token = headerValue(req, SESSION_TOKEN_HEADER) || headerValue(req, "authorization").replace(/^Bearer\s+/i, "");
+    const token =
+      headerValue(req, SESSION_TOKEN_HEADER) ||
+      headerValue(req, "authorization").replace(/^Bearer\s+/i, "") ||
+      url.searchParams.get("token")?.trim() ||
+      "";
     if (token && !tokenMatches(candidate, token)) {
       return opts?.fallbackDemo ? DEMO_USER_ID : null;
     }

@@ -3,7 +3,7 @@ import { extname } from "path";
 import { resolveUserId } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ensureProject } from "@/lib/hpc/jobs";
-import { sha256, writeBlob } from "@/lib/files";
+import { sha256, writeBlob, inferInputKind } from "@/lib/files";
 
 const MAX = 50 * 1024 * 1024;
 const OK = new Set([".tsv", ".csv", ".txt", ".svg", ".png", ".jpg", ".json"]);
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const rec = await prisma.projectFile.create({
     data: {
       projectId: project.id,
-      kind: "input",
+      kind: inferInputKind(file.name),
       name: file.name,
       relPath: rel,
       mime: file.type || "text/plain",

@@ -1,14 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { authHeaders } from "@/lib/client-auth";
+import { creditsFromFen } from "@/lib/money";
+
+type PlanCard = {
+  id: string;
+  name: string;
+  estimateCredits: string;
+  steps: string[];
+  status?: string;
+};
 
 type Card = {
   kind: string;
-  plan?: { id: string; name: string; estimateCredits: string; steps: string[] };
+  plan?: PlanCard;
+  items?: { id: string; name: string; description: string; comingSoon?: boolean }[];
+  availableFen?: number;
+  frozenFen?: number;
+  jobId?: string;
+  status?: string;
 };
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Card[] };
+
+const CONV_KEY = "zs_conversationId";
 
 export function ChatPane({
   onPlan,
@@ -21,6 +37,41 @@ export function ChatPane({
   const [input, setInput] = useState("");
   const [cid, setCid] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const saved = typeof window !== "undefined" ? localStorage.getItem(CONV_KEY) || "" : "";
+    fetch(`/api/chat${saved ? `?conversationId=${encodeURIComponent(saved)}` : ""}`, { headers: authHeaders() })
+      .then((r) => {
+        if (r.status === 401) {
+          onNeedLogin();
+          return null;
+        }
+        return r.json();
+      })
+      .then((data) => {
+        if (!data) return;
+        if (data.conversationId) {
+          setCid(data.conversationId);
+          localStorage.setItem(CONV_KEY, data.conversationId);
+        }
+        if (Array.isArray(data.messages) && data.messages.length) {
+          setMessages(
+            data.messages.map((m: Msg) => ({
+              id: m.id,
+              role: m.role === "user" ? "user" : "assistant",
+              content: m.content,
+              cards: m.cards,
+            })),
+          );
+          const plan = [...data.messages]
+            .reverse()
+            .flatMap((m: Msg) => m.cards || [])
+            .find((c: Card) => c.kind === "plan")?.plan;
+          if (plan?.id) onPlan(plan.id);
+        }
+      })
+      .catch(() => undefined);
+  }, [onNeedLogin, onPlan]);
 
   async function send(text: string) {
     const query = text.trim();
@@ -36,7 +87,10 @@ export function ChatPane({
       });
       if (res.status === 401) return onNeedLogin();
       const data = await res.json();
-      if (data.conversationId) setCid(data.conversationId);
+      if (data.conversationId) {
+        setCid(data.conversationId);
+        localStorage.setItem(CONV_KEY, data.conversationId);
+      }
       const cards = (data.cards || []) as Card[];
       const plan = cards.find((c) => c.kind === "plan")?.plan;
       if (plan?.id) onPlan(plan.id);
@@ -56,9 +110,11 @@ export function ChatPane({
         {messages.length === 0 && (
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm leading-relaxed text-slate-300">
             <p className="font-medium text-slate-100">你好，我是智生。</p>
-            <p className="mt-2">上传 counts / metadata，告诉我要做 Bulk RNA-Seq 或画火山图。计划需你确认后才会预冻结积分。</p>
+            <p className="mt-2">
+              上传 counts / metadata，告诉我要做 Bulk RNA-Seq 或画火山图。计划需你确认后才会预冻结积分。
+            </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "查看积分余额"].map((q) => (
+              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "查看积分余额", "单细胞能做吗"].map((q) => (
                 <button
                   key={q}
                   type="button"
@@ -81,18 +137,9 @@ export function ChatPane({
               }
             >
               {m.content}
-              {m.cards?.map((c, i) =>
-                c.kind === "plan" && c.plan ? (
-                  <button
-                    key={i}
-                    type="button"
-                    className="mt-2 block w-full rounded-lg border border-sky-700/50 bg-slate-950 px-2 py-2 text-left text-xs text-sky-200"
-                    onClick={() => onPlan(c.plan!.id)}
-                  >
-                    计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
-                  </button>
-                ) : null,
-              )}
+              {m.cards?.map((c, i) => (
+                <ChatCardView key={`${m.id}-${i}`} card={c} onPlan={onPlan} />
+              ))}
             </div>
           </div>
         ))}
@@ -117,4 +164,55 @@ export function ChatPane({
       </form>
     </section>
   );
+}
+
+function ChatCardView({ card, onPlan }: { card: Card; onPlan: (id: string) => void }) {
+  if (card.kind === "plan" && card.plan) {
+    return (
+      <button
+        type="button"
+        className="mt-2 block w-full rounded-lg border border-sky-700/50 bg-slate-950 px-2 py-2 text-left text-xs text-sky-200"
+        onClick={() => onPlan(card.plan!.id)}
+      >
+        <div>
+          计划 {card.plan.name} · 预估 {card.plan.estimateCredits} 积分
+        </div>
+        {card.plan.steps?.length ? (
+          <ol className="mt-1 list-decimal pl-4 text-[11px] text-slate-400">
+            {card.plan.steps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        ) : null}
+      </button>
+    );
+  }
+  if (card.kind === "wallet") {
+    return (
+      <div className="mt-2 rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-slate-300">
+        可用 {creditsFromFen(card.availableFen ?? 0)} 积分 · 冻结 {creditsFromFen(card.frozenFen ?? 0)} 积分
+      </div>
+    );
+  }
+  if (card.kind === "pipelines" && card.items?.length) {
+    return (
+      <ul className="mt-2 space-y-1">
+        {card.items.map((p) => (
+          <li
+            key={p.id}
+            className={`rounded-lg border px-2 py-1.5 text-xs ${
+              p.comingSoon ? "border-slate-800 text-slate-500" : "border-slate-700 text-slate-200"
+            }`}
+          >
+            <div className="flex justify-between gap-2">
+              <span>{p.name}</span>
+              {p.comingSoon ? <span>即将上线</span> : null}
+            </div>
+            <div className="mt-0.5 text-[11px] text-slate-500">{p.description}</div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return null;
 }

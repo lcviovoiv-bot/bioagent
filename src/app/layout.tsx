@@ -3,8 +3,8 @@ import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "智生云算",
-  description: "AI 驱动的自动化生信分析与云端算力调度",
+  title: "BioMaster · 智生云算",
+  description: "BioMaster 智生云算：与智生对话、确认分析计划后调度算力。首期 Plot Agent 与 Bulk RNA-Seq。",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

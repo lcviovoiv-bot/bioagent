@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
+import { classifyZhishengQuery } from "@/lib/agent/classify";
 import { COMING_SOON, PIPELINES, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 
@@ -54,11 +55,12 @@ export async function runZhisheng(input: {
     }
   }
 
-  if (/积分|钱包|余额/.test(q)) {
+  const intent = classifyZhishengQuery(q);
+  if (intent === "wallet") {
     const w = await prisma.userWallet.findUnique({ where: { userId: input.userId } });
     cards.push({ kind: "wallet", availableFen: w?.availableFen ?? 0, frozenFen: w?.frozenFen ?? 0 });
     reply ||= `当前可用 ${creditsFromFen(w?.availableFen ?? 0)} 积分，冻结 ${creditsFromFen(w?.frozenFen ?? 0)} 积分。1 积分 = ¥1。`;
-  } else if (/画图|火山|pca|plot/i.test(q)) {
+  } else if (intent === "plot") {
     const plan = await createDraftPlan({
       userId: input.userId,
       projectId: project.id,
@@ -68,7 +70,7 @@ export async function runZhisheng(input: {
     });
     cards.push(toPlanCard(plan, ["读取表格", "禁网沙箱出图", "回传 SVG"]));
     reply ||= "已起草 Plot Agent 计划。请在中间栏核对后点击「确认并提交」。未确认不会扣费。";
-  } else if (/rna|转录组|差异|deseq|bulk/i.test(q)) {
+  } else if (intent === "rnaseq") {
     const plan = await createDraftPlan({
       userId: input.userId,
       projectId: project.id,
@@ -86,7 +88,14 @@ export async function runZhisheng(input: {
     );
     reply ||=
       "已根据对话起草 Bulk RNA-Seq 计划（counts 矩阵直入 DESeq 风格分析）。人源 WGS 暂不开放。请确认计划后再提交超算/本地任务。";
-  } else if (/流程|pipeline|能做什么|服务/.test(q)) {
+  } else if (intent === "coming_soon") {
+    cards.push({
+      kind: "pipelines",
+      items: COMING_SOON.map((p) => ({ id: p.id, name: p.name, description: p.price, comingSoon: true })),
+    });
+    reply ||=
+      "单细胞、人源 WGS/WES、96 核交互沙箱即将上线。人源重测序需人类遗传资源合规，BioMaster 暂不承接。首期请用 Plot Agent 或 Bulk RNA-Seq（counts 直入）。";
+  } else if (intent === "catalog") {
     cards.push({
       kind: "pipelines",
       items: [
@@ -97,10 +106,13 @@ export async function runZhisheng(input: {
     reply ||= "首期开放 Plot Agent 与 Bulk RNA-Seq。单细胞、WGS、96 核租用即将上线。";
   } else {
     reply ||=
-      "我是智生，智生云算的分析助手。你可以：1）上传 counts/metadata；2）让我起草 RNA-Seq 或画图计划；3）确认后才会预冻结积分并调度计算。";
+      "我是智生，BioMaster 智生云算的分析助手。你可以：1）上传 counts/metadata；2）让我起草 RNA-Seq 或画图计划；3）确认后才会预冻结积分并调度计算。";
     cards.push({
       kind: "pipelines",
-      items: PIPELINES.map((p) => ({ id: p.id, name: p.name, description: p.description })),
+      items: [
+        ...PIPELINES.map((p) => ({ id: p.id, name: p.name, description: p.description })),
+        ...COMING_SOON.map((p) => ({ id: p.id, name: p.name, description: p.price, comingSoon: true })),
+      ],
     });
   }
 
@@ -163,7 +175,7 @@ async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: n
         {
           role: "system",
           content:
-            "你是智生，智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。不要编造价格，不要声称已提交超算。人源 WGS 需说明合规未开放。中文简短回答。",
+            "你是智生，BioMaster 智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。不要编造价格，不要声称已提交超算。人源 WGS 与单细胞需说明即将上线/合规未开放。中文简短回答。",
         },
         { role: "user", content: query },
       ],

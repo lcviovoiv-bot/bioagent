@@ -17,6 +17,7 @@ export function Workbench() {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [latestPlanId, setLatestPlanId] = useState<string>("");
+  const [activeJobId, setActiveJobId] = useState<string>("");
   const [refreshJobs, setRefreshJobs] = useState(0);
 
   const loadMe = useCallback(async () => {
@@ -29,8 +30,13 @@ export function Workbench() {
   }, [router]);
 
   useEffect(() => {
-    loadMe();
+    void Promise.resolve().then(() => loadMe());
   }, [loadMe]);
+
+  const onNeedLogin = useCallback(() => {
+    router.replace("/login");
+  }, [router]);
+  const onPlan = useCallback((id: string) => setLatestPlanId(id), []);
 
   if (!me) {
     return <div className="flex h-screen items-center justify-center text-slate-400">加载智生云算…</div>;
@@ -40,7 +46,7 @@ export function Workbench() {
     <div className="flex h-screen flex-col">
       <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-2.5">
         <div>
-          <div className="text-sm font-semibold tracking-wide text-sky-300">智生云算</div>
+          <div className="text-sm font-semibold tracking-wide text-sky-300">BioMaster · 智生云算</div>
           <div className="text-xs text-slate-400">智生 · 分析计划确认后才调度算力</div>
         </div>
         <div className="flex items-center gap-3 text-xs text-slate-300">
@@ -66,18 +72,16 @@ export function Workbench() {
         </div>
       </header>
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-3">
-        <ChatPane
-          onPlan={(id) => setLatestPlanId(id)}
-          onNeedLogin={() => router.replace("/login")}
-        />
+        <ChatPane onPlan={onPlan} onNeedLogin={onNeedLogin} />
         <PlanPane
           planId={latestPlanId}
-          onSubmitted={() => {
+          onSubmitted={(jobId) => {
+            setActiveJobId(jobId);
             setRefreshJobs((n) => n + 1);
             loadMe();
           }}
         />
-        <JobsPane tick={refreshJobs} onWallet={loadMe} />
+        <JobsPane tick={refreshJobs} activeJobId={activeJobId} onWallet={loadMe} />
       </div>
     </div>
   );

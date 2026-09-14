@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { authHeaders } from "@/lib/client-auth";
+import { authHeaders, fileAuthQuery } from "@/lib/client-auth";
+
+type Output = { name: string; relPath: string; size: number; preview?: boolean };
 
 type Job = {
   id: string;
@@ -9,29 +11,93 @@ type Job = {
   pipelineId: string;
   logTail: string;
   cpus: number;
+  userId?: string;
+  projectId?: string;
   bill?: { frozenFen: number; actualFen: number; status: string };
+  outputs?: Output[];
 };
 
-export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => void }) {
+export function JobsPane({
+  tick,
+  activeJobId,
+  onWallet,
+}: {
+  tick: number;
+  activeJobId: string;
+  onWallet: () => void;
+}) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [current, setCurrent] = useState<Job | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [report, setReport] = useState("");
+
+  async function loadOne(id: string) {
+    const one = await fetch(`/api/jobs/${id}`, { headers: authHeaders() }).then((r) => r.json());
+    setCurrent(one.job);
+    onWallet();
+    return one.job as Job;
+  }
 
   async function load() {
     const res = await fetch("/api/jobs", { headers: authHeaders() });
     const data = await res.json();
-    setJobs(data.jobs || []);
-    if (data.jobs?.[0]) {
-      const one = await fetch(`/api/jobs/${data.jobs[0].id}`, { headers: authHeaders() }).then((r) => r.json());
-      setCurrent(one.job);
-      onWallet();
-    }
+    const list = (data.jobs || []) as Job[];
+    setJobs(list);
+    const pick = activeJobId && list.some((j) => j.id === activeJobId) ? activeJobId : list[0]?.id;
+    if (pick) await loadOne(pick);
   }
 
   useEffect(() => {
-    load();
-    const t = setInterval(load, 2500);
+    void Promise.resolve().then(() => load());
+    const t = setInterval(() => void load(), 2500);
     return () => clearInterval(t);
-  }, [tick]);
+  }, [tick, activeJobId]);
+
+  useEffect(() => {
+    const svg = current?.outputs?.find((o) => o.name.endsWith(".svg"));
+    const md = current?.outputs?.find((o) => o.name.endsWith(".md"));
+    let objectUrl = "";
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      setPreviewUrl("");
+      setReport("");
+    });
+    if (svg) {
+      fetch(`/api/files/${svg.relPath}`, { headers: authHeaders() })
+        .then((r) => (r.ok ? r.blob() : null))
+        .then((b) => {
+          if (!b || cancelled) return;
+          objectUrl = URL.createObjectURL(b);
+          setPreviewUrl(objectUrl);
+        })
+        .catch(() => undefined);
+    }
+    if (md) {
+      fetch(`/api/files/${md.relPath}`, { headers: authHeaders() })
+        .then((r) => (r.ok ? r.text() : ""))
+        .then((text) => {
+          if (!cancelled) setReport(text);
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [current?.id, current?.status, current?.outputs?.length]);
+
+  async function downloadPack(id: string) {
+    const res = await fetch(`/api/jobs/${id}/download?${fileAuthQuery()}`, { headers: authHeaders() });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${id}-delivery.tgz`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <section className="flex min-h-0 flex-col bg-slate-950">
@@ -43,11 +109,10 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
           <button
             key={j.id}
             type="button"
-            onClick={async () => {
-              const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
-              setCurrent(one.job);
-            }}
-            className="block w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-left hover:border-sky-700"
+            onClick={() => void loadOne(j.id)}
+            className={`block w-full rounded-lg border px-3 py-2 text-left hover:border-sky-700 ${
+              current?.id === j.id ? "border-sky-600 bg-slate-900" : "border-slate-800 bg-slate-900"
+            }`}
           >
             <div className="flex justify-between text-xs">
               <span className="text-slate-200">{j.pipelineId}</span>
@@ -68,13 +133,29 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
             <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[11px] text-slate-400">
               {current.logTail || "等待日志…"}
             </pre>
+            {previewUrl && (
+              // SVG blob preview from job outputs; next/image does not apply.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={previewUrl} alt="分析结果图" className="mt-3 w-full rounded-lg border border-slate-800" />
+            )}
+            {report && (
+              <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[11px] text-slate-300">{report}</pre>
+            )}
+            {current.outputs && current.outputs.length > 0 && (
+              <ul className="mt-2 space-y-1 text-[11px] text-slate-400">
+                {current.outputs.map((o) => (
+                  <li key={o.relPath}>{o.name}</li>
+                ))}
+              </ul>
+            )}
             {current.status === "completed" && (
-              <a
+              <button
+                type="button"
                 className="mt-2 inline-block text-xs text-sky-300 underline"
-                href={`/api/jobs/${current.id}/download`}
+                onClick={() => void downloadPack(current.id)}
               >
                 下载交付包
-              </a>
+              </button>
             )}
             {current.status === "running" && (
               <button

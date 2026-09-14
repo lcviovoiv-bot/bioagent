@@ -34,27 +34,12 @@ yarn-error.log*
 .env
 .env.local
 
-# Runtime knowledge uploads (timestamp-slug.md). Seeded policy files stay tracked.
-data/knowledge/[0-9]*-*.md
-# Large raw chem-list downloads (HTML/PDF/DOC); keep processed JSON under data/chem-lists/
-data/chem-lists/raw/
 prisma/dev.db
 prisma/dev.db-journal
 prisma/test.db
 prisma/test.db-journal
+/test.db
 /blobs
-
-
-# SEM / intake binary uploads (keep dirs; markdown references /uploads/sem/*)
-/public/uploads/sem/**
-!/public/uploads/sem/.gitkeep
-/uploads/sem/**
-!/uploads/sem/.gitkeep
-/uploads/sem-source/**
-/uploads/intake/**
-!/uploads/intake/.gitkeep
-/uploads/test-results/**
-!/uploads/test-results/.gitkeep
 
 # vercel
 .vercel

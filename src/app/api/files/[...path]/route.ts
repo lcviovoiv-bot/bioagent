@@ -12,11 +12,18 @@ export async function GET(req: Request, ctx: { params: Promise<{ path: string[] 
   try {
     const buf = await readFile(blobPath(path));
     const name = path[path.length - 1] || "file";
-    const type = name.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream";
+    const type = name.endsWith(".svg")
+      ? "image/svg+xml"
+      : name.endsWith(".md") || name.endsWith(".txt") || name.endsWith(".tsv")
+        ? "text/plain; charset=utf-8"
+        : name.endsWith(".png")
+          ? "image/png"
+          : "application/octet-stream";
+    const inline = /\.(svg|png|jpg|jpeg|gif|md|txt|tsv|csv)$/i.test(name);
     return new NextResponse(buf, {
       headers: {
         "Content-Type": type,
-        "Content-Disposition": `attachment; filename="${name}"`,
+        "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${name}"`,
       },
     });
   } catch {

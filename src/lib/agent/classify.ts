@@ -1,0 +1,11 @@
+export type ZhishengIntent = "wallet" | "plot" | "rnaseq" | "coming_soon" | "catalog" | "help";
+
+export function classifyZhishengQuery(query: string): ZhishengIntent {
+  const q = query.trim();
+  if (/积分|钱包|余额/.test(q)) return "wallet";
+  if (/单细胞|scrna|wgs|wes|全基因组|人类遗传|96.?核|租核/i.test(q)) return "coming_soon";
+  if (/画图|火山|pca|plot|柱状/i.test(q)) return "plot";
+  if (/rna|转录组|差异|deseq|bulk/i.test(q)) return "rnaseq";
+  if (/流程|pipeline|能做什么|服务|目录/.test(q)) return "catalog";
+  return "help";
+}

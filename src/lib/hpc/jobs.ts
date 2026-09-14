@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { freezeForJob, settleBill } from "@/lib/billing/wallet";
 import { tickWatchdog } from "@/lib/billing/watchdog";
 import { getAdapter } from "@/lib/hpc/adapter";
-import { jobWorkDir, writeBlob } from "@/lib/files";
+import { jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
 import { getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
@@ -117,17 +117,19 @@ export async function confirmAndSubmit(planId: string, userId: string) {
 }
 
 async function stageInputs(userId: string, projectId: string, workDir: string, pipelineId: string) {
-  const files = await prisma.projectFile.findMany({ where: { projectId, kind: "input" } });
+  const files = await prisma.projectFile.findMany({
+    where: { projectId, kind: { in: ["input", "counts", "metadata", "table"] } },
+    orderBy: { createdAt: "asc" },
+  });
   const destIn = join(workDir, "in");
   let copied = 0;
   for (const f of files) {
+    const destName = stageFileName(f.kind, f.name, pipelineId);
+    if (!destName) continue;
     try {
       const buf = await readFile(join(process.cwd(), "blobs", f.relPath));
-      const name = f.name.toLowerCase().includes("meta") ? "metadata.tsv" : pipelineId === "plot-agent-v1" ? "table.tsv" : "counts.tsv";
-      if (f.name.toLowerCase().includes("count") || f.name.endsWith(".tsv") || f.name.endsWith(".csv")) {
-        await writeFile(join(destIn, name), buf);
-        copied += 1;
-      }
+      await writeFile(join(destIn, destName), buf);
+      copied += 1;
     } catch {
       /* skip */
     }
@@ -136,17 +138,43 @@ async function stageInputs(userId: string, projectId: string, workDir: string, p
     const demoCounts = join(process.cwd(), "data/demo/counts.tsv");
     const demoMeta = join(process.cwd(), "data/demo/metadata.tsv");
     try {
-      await copyFile(demoCounts, join(destIn, pipelineId === "plot-agent-v1" ? "table.tsv" : "counts.tsv"));
-      await copyFile(demoMeta, join(destIn, "metadata.tsv"));
       if (pipelineId === "plot-agent-v1") {
-        await copyFile(join(process.cwd(), "data/demo/deg.tsv"), join(destIn, "table.tsv")).catch(async () => {
-          await copyFile(demoCounts, join(destIn, "table.tsv"));
-        });
+        await copyFile(join(process.cwd(), "data/demo/deg.tsv"), join(destIn, "table.tsv"));
+      } else {
+        await copyFile(demoCounts, join(destIn, "counts.tsv"));
+        await copyFile(demoMeta, join(destIn, "metadata.tsv"));
       }
     } catch {
       await writeBlob([userId, projectId, "demo", "placeholder.txt"], "missing demo");
     }
   }
+}
+
+export async function listJobOutputs(userId: string, projectId: string, jobId: string) {
+  const { readdir, stat } = await import("fs/promises");
+  const dir = join(jobWorkDir(userId, projectId, jobId), "out");
+  let names: string[] = [];
+  try {
+    names = await readdir(dir);
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const name of names) {
+    let size = 0;
+    try {
+      size = (await stat(join(dir, name))).size;
+    } catch {
+      /* skip */
+    }
+    out.push({
+      name,
+      size,
+      relPath: `${userId}/${projectId}/${jobId}/out/${name}`.replaceAll("\\", "/"),
+      preview: /\.(svg|md|txt|tsv)$/i.test(name),
+    });
+  }
+  return out;
 }
 
 export async function syncJob(jobId: string) {
@@ -224,14 +252,21 @@ async function indexOutputs(userId: string, projectId: string, jobId: string) {
     return;
   }
   for (const name of names) {
+    let size = 0;
+    try {
+      const { stat } = await import("fs/promises");
+      size = (await stat(join(dir, name))).size;
+    } catch {
+      /* skip */
+    }
     await prisma.projectFile.create({
       data: {
         projectId,
         kind: name.endsWith(".svg") ? "plot" : "output",
         name,
-        relPath: join(userId, projectId, jobId, "out", name),
+        relPath: `${userId}/${projectId}/${jobId}/out/${name}`,
         mime: name.endsWith(".svg") ? "image/svg+xml" : "text/plain",
-        size: 0,
+        size,
       },
     });
   }

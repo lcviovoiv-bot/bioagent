@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { authHeaders } from "@/lib/client-auth";
+import { creditsFromFen } from "@/lib/money";
 
 type Plan = {
   id: string;
@@ -15,9 +16,19 @@ type Plan = {
   paramsJson: string;
 };
 
-export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted: () => void }) {
+type Pipe = { id: string; name: string; description: string; comingSoon?: boolean };
+
+export function PlanPane({
+  planId,
+  onSubmitted,
+}: {
+  planId: string;
+  onSubmitted: (jobId: string) => void;
+}) {
   const [files, setFiles] = useState<{ id: string; name: string; kind: string }[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
+  const [pipelines, setPipelines] = useState<Pipe[]>([]);
+  const [comingSoon, setComingSoon] = useState<Pipe[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -26,12 +37,21 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
     const res = await fetch("/api/projects", { headers: authHeaders() });
     const data = await res.json();
     setFiles(data.files || []);
+    setPipelines(data.pipelines || []);
+    setComingSoon(
+      (data.comingSoon || []).map((p: { id: string; name: string; price?: string }) => ({
+        id: p.id,
+        name: p.name,
+        description: p.price || "",
+        comingSoon: true,
+      })),
+    );
     const found = (data.plans || []).find((p: Plan) => p.id === planId) || data.plans?.[0];
     setPlan(found || null);
   }
 
   useEffect(() => {
-    refresh();
+    void Promise.resolve().then(() => refresh());
   }, [planId]);
 
   async function upload(f: File) {
@@ -55,12 +75,14 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
         return;
       }
       setNote(`已提交任务 ${data.job.id}，积分已预冻结。`);
-      onSubmitted();
+      onSubmitted(data.job.id);
       await refresh();
     } finally {
       setBusy(false);
     }
   }
+
+  const pipeName = pipelines.find((p) => p.id === plan?.pipelineId)?.name || plan?.pipelineId;
 
   return (
     <section className="flex min-h-0 flex-col border-r border-slate-800 bg-[#0b1220]">
@@ -88,18 +110,35 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
           </ul>
         </div>
 
+        <div>
+          <div className="mb-2 text-xs text-slate-500">流程目录</div>
+          <ul className="space-y-1 text-xs">
+            {pipelines.map((p) => (
+              <li key={p.id} className="rounded-lg border border-slate-800 px-2 py-1.5 text-slate-200">
+                {p.name}
+                <div className="text-[11px] text-slate-500">{p.description}</div>
+              </li>
+            ))}
+            {comingSoon.map((p) => (
+              <li key={p.id} className="rounded-lg border border-slate-900 px-2 py-1.5 text-slate-500">
+                {p.name} · 即将上线
+              </li>
+            ))}
+          </ul>
+        </div>
+
         {!plan ? (
           <p className="text-slate-500">先和智生对话生成计划。未确认不会扣费。</p>
         ) : (
           <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-            <div className="font-medium text-slate-100">{plan.pipelineId}</div>
+            <div className="font-medium text-slate-100">{pipeName}</div>
             <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-400">
               <div>核数 {plan.cpus}</div>
               <div>内存 {plan.memMb} MB</div>
               <div>墙钟 {Math.round(plan.timeSec / 60)} 分钟</div>
               <div>样本 {plan.sampleCount}</div>
             </div>
-            <div className="mt-3 text-sky-300">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
+            <div className="mt-3 text-sky-300">预估冻结 {creditsFromFen(plan.estimateFen)} 积分</div>
             <p className="mt-2 text-xs text-amber-200/80">
               人源 WGS/WES 需人类遗传资源合规，平台暂不承接。提交即预冻结，完成后多退少补。
             </p>

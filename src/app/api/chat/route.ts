@@ -4,14 +4,19 @@ import { resolveUserId } from "@/lib/auth";
 import { runZhisheng } from "@/lib/agent/engine";
 
 export async function GET(req: Request) {
-  const userId = await resolveUserId(req);
+  const userId = await resolveUserId(req, { fallbackDemo: false });
+  if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
   const conversationId = new URL(req.url).searchParams.get("conversationId");
-  if (!conversationId) return NextResponse.json({ messages: [] });
+  const conv = conversationId
+    ? await prisma.conversation.findFirst({ where: { id: conversationId, userId } })
+    : await prisma.conversation.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
+  if (!conv) return NextResponse.json({ messages: [], conversationId: "" });
   const messages = await prisma.message.findMany({
-    where: { conversationId, conversation: { userId: userId || undefined } },
+    where: { conversationId: conv.id },
     orderBy: { createdAt: "asc" },
   });
   return NextResponse.json({
+    conversationId: conv.id,
     messages: messages.map((m) => ({
       id: m.id,
       role: m.role,

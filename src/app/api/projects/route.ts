@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { resolveUserId } from "@/lib/auth";
+import { COMING_SOON, PIPELINES } from "@/lib/pipelines/catalog";
 import { ensureProject } from "@/lib/hpc/jobs";
 
 export async function GET(req: Request) {
@@ -12,5 +13,11 @@ export async function GET(req: Request) {
     orderBy: { createdAt: "desc" },
     take: 10,
   });
-  return NextResponse.json({ project, files, plans });
+  return NextResponse.json({
+    project,
+    files,
+    plans,
+    pipelines: PIPELINES,
+    comingSoon: COMING_SOON,
+  });
 }
