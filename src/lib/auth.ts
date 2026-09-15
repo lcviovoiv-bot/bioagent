@@ -1,8 +1,11 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 
 export const SESSION_USER_HEADER = "x-user-id";
 export const SESSION_TOKEN_HEADER = "x-auth-token";
+export const SESSION_COOKIE_USER = "zs_user";
+export const SESSION_COOKIE_TOKEN = "zs_token";
 export const DEMO_USER_ID = "user-demo";
 export const DEMO_LOGIN_PHONE = "13800138000";
 export const DEMO_LOGIN_PASSWORD = "demo1234";
@@ -34,7 +37,7 @@ export function issueToken(userId: string): string {
 }
 
 export function tokenMatches(userId: string, token: string | null | undefined): boolean {
-  if (!token) return true;
+  if (!userId || !token) return false;
   return token === issueToken(userId);
 }
 
@@ -64,23 +67,76 @@ function headerValue(req: Request, name: string) {
   return req.headers.get(name)?.trim() || "";
 }
 
+export function parseCookies(req: Request): Record<string, string> {
+  const raw = req.headers.get("cookie") || "";
+  const out: Record<string, string> = {};
+  for (const part of raw.split(";")) {
+    const i = part.indexOf("=");
+    if (i < 0) continue;
+    const key = part.slice(0, i).trim();
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(part.slice(i + 1).trim());
+    } catch {
+      out[key] = part.slice(i + 1).trim();
+    }
+  }
+  return out;
+}
+
+function cookiePair(name: string, value: string, maxAge: number) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+}
+
+export function attachSessionCookies(res: NextResponse, userId: string, token: string) {
+  res.headers.append("Set-Cookie", cookiePair(SESSION_COOKIE_USER, userId, 60 * 60 * 24 * 30));
+  res.headers.append("Set-Cookie", cookiePair(SESSION_COOKIE_TOKEN, token, 60 * 60 * 24 * 30));
+  return res;
+}
+
+export function clearSessionCookies(res: NextResponse) {
+  res.headers.append("Set-Cookie", cookiePair(SESSION_COOKIE_USER, "", 0));
+  res.headers.append("Set-Cookie", cookiePair(SESSION_COOKIE_TOKEN, "", 0));
+  return res;
+}
+
+export function unauthorized(message = "unauthenticated") {
+  return NextResponse.json({ error: message }, { status: 401 });
+}
+
 export async function resolveUserId(
   req: Request,
   opts?: { fallbackDemo?: boolean },
 ): Promise<string | null> {
+  const cookies = parseCookies(req);
   const fromHeader = headerValue(req, SESSION_USER_HEADER);
-  const fromQuery = new URL(req.url).searchParams.get("userId")?.trim() || "";
-  const candidate = fromHeader || fromQuery;
-  if (candidate) {
-    const token = headerValue(req, SESSION_TOKEN_HEADER) || headerValue(req, "authorization").replace(/^Bearer\s+/i, "");
-    if (token && !tokenMatches(candidate, token)) {
-      return opts?.fallbackDemo ? DEMO_USER_ID : null;
-    }
-    const exists = await prisma.user.findUnique({ where: { id: candidate }, select: { id: true } });
-    if (exists) return exists.id;
+  const fromCookie = cookies[SESSION_COOKIE_USER] || "";
+  const candidate = fromHeader || fromCookie;
+  const token =
+    headerValue(req, SESSION_TOKEN_HEADER) ||
+    headerValue(req, "authorization").replace(/^Bearer\s+/i, "") ||
+    cookies[SESSION_COOKIE_TOKEN] ||
+    "";
+
+  if (!candidate || !tokenMatches(candidate, token)) {
     return opts?.fallbackDemo ? DEMO_USER_ID : null;
   }
-  return opts?.fallbackDemo === false ? null : DEMO_USER_ID;
+  const exists = await prisma.user.findUnique({ where: { id: candidate }, select: { id: true } });
+  if (exists) return exists.id;
+  return opts?.fallbackDemo ? DEMO_USER_ID : null;
+}
+
+export async function requireUserId(req: Request): Promise<string | null> {
+  return resolveUserId(req, { fallbackDemo: false });
+}
+
+export async function isOpsAdmin(req: Request): Promise<boolean> {
+  const username = headerValue(req, "x-admin-user");
+  const password = headerValue(req, "x-admin-password");
+  if (!username || !password) return false;
+  const row = await prisma.adminUser.findUnique({ where: { username } });
+  return Boolean(row?.active && verifyPassword(password, row.passwordHash));
 }
 
 const PHONE_RE = /^1\d{10}$/;

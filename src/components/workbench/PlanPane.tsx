@@ -105,11 +105,11 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
             </p>
             <button
               type="button"
-              disabled={busy || plan.status === "confirmed"}
+              disabled={busy || plan.status === "confirmed" || plan.status === "confirming"}
               onClick={() => void confirm()}
               className="mt-3 w-full rounded-lg bg-emerald-600 py-2 text-sm font-medium text-white disabled:opacity-50"
             >
-              {plan.status === "confirmed" ? "已确认提交" : busy ? "提交中…" : "确认并提交"}
+              {plan.status === "confirmed" || plan.status === "confirming" ? "已确认提交" : busy ? "提交中…" : "确认并提交"}
             </button>
           </div>
         )}

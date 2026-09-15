@@ -7,9 +7,9 @@ import { getAdapter } from "@/lib/hpc/adapter";
 import { jobWorkDir, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
-import { getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
+import { COMING_SOON, getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
-import { runPlot } from "@/lib/plot/run";
+import { runPlotInSandbox } from "@/lib/plot/sandbox";
 
 export async function ensureProject(userId: string, name = "默认项目") {
   const existing = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
@@ -27,6 +27,8 @@ export async function createDraftPlan(input: {
   memMb?: number;
   timeSec?: number;
 }) {
+  const closed = COMING_SOON.find((c) => c.id === input.pipelineId);
+  if (closed) throw new Error(closed.refusal);
   const pipe = getPipeline(input.pipelineId);
   const sampleCount = input.sampleCount ?? 6;
   const cpus = input.cpus ?? pipe.defaultCpus;
@@ -54,66 +56,116 @@ export async function createDraftPlan(input: {
   });
 }
 
+async function existingJobForPlan(planId: string, userId: string) {
+  return prisma.job.findFirst({ where: { planId, userId }, orderBy: { createdAt: "desc" } });
+}
+
+async function revertPlanToDraft(planId: string) {
+  await prisma.analysisPlan.updateMany({
+    where: { id: planId, status: { in: ["confirming"] } },
+    data: { status: "draft" },
+  });
+}
+
 export async function confirmAndSubmit(planId: string, userId: string) {
   const plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
   if (!plan) throw new Error("计划不存在");
-  if (plan.status === "confirmed") {
-    const existing = await prisma.job.findFirst({ where: { planId: plan.id }, orderBy: { createdAt: "desc" } });
+
+  if (plan.status === "confirmed" || plan.status === "confirming") {
+    const existing = await existingJobForPlan(plan.id, userId);
     if (existing) return existing;
+    if (plan.status === "confirmed") throw new Error("计划已确认但任务缺失");
+  }
+
+  const claimed = await prisma.analysisPlan.updateMany({
+    where: { id: planId, userId, status: "draft" },
+    data: { status: "confirming" },
+  });
+  if (claimed.count === 0) {
+    const existing = await existingJobForPlan(planId, userId);
+    if (existing) return existing;
+    const fresh = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
+    if (fresh?.status === "confirming") {
+      const ageMs = Date.now() - fresh.updatedAt.getTime();
+      if (ageMs < 30_000) throw new Error("计划正在提交，请稍后刷新");
+      await revertPlanToDraft(planId);
+      throw new Error("上次提交中断，请重试");
+    }
+    throw new Error("计划无法提交");
   }
 
   const jobId = newId("job");
   const workDir = jobWorkDir(userId, plan.projectId, jobId);
-  await mkdir(join(workDir, "in"), { recursive: true });
-  await mkdir(join(workDir, "out"), { recursive: true });
-  await stageInputs(userId, plan.projectId, workDir, plan.pipelineId);
-
-  await prisma.job.create({
-    data: {
-      id: jobId,
-      userId,
-      projectId: plan.projectId,
-      planId: plan.id,
-      pipelineId: plan.pipelineId,
-      adapter: process.env.HPC_ADAPTER || "local",
-      status: "queued",
-      cpus: plan.cpus,
-      memMb: plan.memMb,
-      timeSec: plan.timeSec,
-    },
-  });
-
   try {
-    await freezeForJob({
-      userId,
-      jobId,
-      pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount),
-      cpus: plan.cpus,
-      timeSec: plan.timeSec,
-      tokenEstimateFen: 15,
+    await mkdir(join(workDir, "in"), { recursive: true });
+    await mkdir(join(workDir, "out"), { recursive: true });
+    await stageInputs(userId, plan.projectId, workDir, plan.pipelineId);
+
+    await prisma.job.create({
+      data: {
+        id: jobId,
+        userId,
+        projectId: plan.projectId,
+        planId: plan.id,
+        pipelineId: plan.pipelineId,
+        adapter: process.env.HPC_ADAPTER || "local",
+        status: "queued",
+        cpus: plan.cpus,
+        memMb: plan.memMb,
+        timeSec: plan.timeSec,
+      },
+    });
+
+    try {
+      await freezeForJob({
+        userId,
+        jobId,
+        pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount),
+        cpus: plan.cpus,
+        timeSec: plan.timeSec,
+        tokenEstimateFen: 15,
+      });
+    } catch (e) {
+      await prisma.job.update({ where: { id: jobId }, data: { status: "failed", error: String(e) } });
+      await revertPlanToDraft(plan.id);
+      throw e;
+    }
+
+    const adapter = getAdapter();
+    const params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
+    let submitted: { externalId: string };
+    try {
+      submitted = await adapter.submit({
+        jobId,
+        pipelineId: plan.pipelineId,
+        cpus: plan.cpus,
+        memMb: plan.memMb,
+        timeSec: plan.timeSec,
+        workDir,
+        params,
+      });
+    } catch (e) {
+      const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
+      if (job?.bill && job.bill.status === "running") {
+        await settleBill({ billId: job.bill.id, actualFen: 0, note: "适配器提交失败，已解冻" });
+      }
+      await prisma.job.update({
+        where: { id: jobId },
+        data: { status: "failed", error: String(e instanceof Error ? e.message : e) },
+      });
+      await revertPlanToDraft(plan.id);
+      throw e;
+    }
+
+    await prisma.analysisPlan.update({ where: { id: plan.id }, data: { status: "confirmed" } });
+    return prisma.job.update({
+      where: { id: jobId },
+      data: { externalId: submitted.externalId, status: "running", startedAt: new Date() },
     });
   } catch (e) {
-    await prisma.job.update({ where: { id: jobId }, data: { status: "failed", error: String(e) } });
+    await revertPlanToDraft(plan.id);
     throw e;
   }
-
-  const adapter = getAdapter();
-  const params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
-  const submitted = await adapter.submit({
-    jobId,
-    pipelineId: plan.pipelineId,
-    cpus: plan.cpus,
-    memMb: plan.memMb,
-    timeSec: plan.timeSec,
-    workDir,
-    params,
-  });
-
-  await prisma.analysisPlan.update({ where: { id: plan.id }, data: { status: "confirmed" } });
-  return prisma.job.update({
-    where: { id: jobId },
-    data: { externalId: submitted.externalId, status: "running", startedAt: new Date() },
-  });
 }
 
 async function stageInputs(userId: string, projectId: string, workDir: string, pipelineId: string) {
@@ -170,7 +222,7 @@ export async function syncJob(jobId: string) {
         } else {
           const src = join(workDir, "in", "table.tsv");
           const text = await readFile(src, "utf8").catch(async () => readFile(join(process.cwd(), "data/demo/deg.tsv"), "utf8"));
-          await runPlot({ kind: "volcano", sourceText: text, outDir: join(workDir, "out") });
+          await runPlotInSandbox({ kind: "volcano", sourceText: text, workDir, outDir: join(workDir, "out") });
         }
       } catch {
         /* fixture best-effort */

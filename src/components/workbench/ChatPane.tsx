@@ -5,6 +5,7 @@ import { authHeaders } from "@/lib/client-auth";
 
 type Card = {
   kind: string;
+  text?: string;
   plan?: { id: string; name: string; estimateCredits: string; steps: string[] };
 };
 
@@ -91,6 +92,13 @@ export function ChatPane({
                   >
                     计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
                   </button>
+                ) : c.kind === "notice" && c.text ? (
+                  <div
+                    key={i}
+                    className="mt-2 rounded-lg border border-amber-700/60 bg-amber-950/50 px-2 py-2 text-xs text-amber-100"
+                  >
+                    {c.text}
+                  </div>
                 ) : null,
               )}
             </div>

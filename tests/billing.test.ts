@@ -125,3 +125,38 @@ describe("watchdog accrued", () => {
     assert.equal(n, 10001);
   });
 });
+
+describe("confirmAndSubmit is idempotent", () => {
+  it("double confirm freezes once and returns the same job", async () => {
+    process.env.HPC_ADAPTER = "mock";
+    const { confirmAndSubmit, createDraftPlan } = await import("../src/lib/hpc/jobs");
+    const prisma = new PrismaClient();
+    const uid = "u-confirm";
+    await prisma.user.create({
+      data: {
+        id: uid,
+        nickname: "c",
+        orgName: "x",
+        phone: "13900000009",
+        wallet: { create: { availableFen: 20000, frozenFen: 0 } },
+      },
+    });
+    const project = await prisma.project.create({ data: { userId: uid, name: "p" } });
+    const plan = await createDraftPlan({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "plot-agent-v1",
+      sampleCount: 1,
+    });
+    const first = await confirmAndSubmit(plan.id, uid);
+    const second = await confirmAndSubmit(plan.id, uid);
+    assert.equal(first.id, second.id);
+    const bills = await prisma.taskBill.findMany({ where: { userId: uid } });
+    assert.equal(bills.length, 1);
+    const ledgers = await prisma.walletLedger.findMany({ where: { userId: uid, kind: "freeze" } });
+    assert.equal(ledgers.length, 1);
+    const fresh = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } });
+    assert.equal(fresh.status, "confirmed");
+    await prisma.$disconnect();
+  });
+});

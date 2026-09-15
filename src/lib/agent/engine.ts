@@ -3,6 +3,7 @@ import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { COMING_SOON, PIPELINES, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
+import { routeZhishengQuery } from "@/lib/agent/policy";
 
 export type ChatCard =
   | {
@@ -24,7 +25,20 @@ export type ChatCard =
     }
   | { kind: "pipelines"; items: { id: string; name: string; description: string; comingSoon?: boolean }[] }
   | { kind: "wallet"; availableFen: number; frozenFen: number }
-  | { kind: "job"; jobId: string; status: string; logTail: string };
+  | { kind: "job"; jobId: string; status: string; logTail: string }
+  | { kind: "notice"; tone: "warn" | "info"; text: string };
+
+function catalogCard(includeComingSoon: boolean): ChatCard {
+  return {
+    kind: "pipelines",
+    items: [
+      ...PIPELINES.map((p) => ({ id: p.id, name: p.name, description: p.description })),
+      ...(includeComingSoon
+        ? COMING_SOON.map((p) => ({ id: p.id, name: p.name, description: p.price, comingSoon: true }))
+        : []),
+    ],
+  };
+}
 
 export async function runZhisheng(input: {
   query: string;
@@ -40,11 +54,12 @@ export async function runZhisheng(input: {
   await prisma.message.create({ data: { conversationId: conv.id, role: "user", content: input.query } });
 
   const cards: ChatCard[] = [];
-  let reply = "";
   const q = input.query.trim();
-  let tokenFen = 8;
+  const route = routeZhishengQuery(q);
+  let reply = "";
+  let tokenFen = route.kind === "closed" ? 0 : 8;
 
-  if (process.env.DEEPSEEK_API_KEY) {
+  if (process.env.DEEPSEEK_API_KEY && route.kind !== "closed") {
     try {
       const llm = await callDeepseek(q);
       reply = llm.reply;
@@ -54,21 +69,25 @@ export async function runZhisheng(input: {
     }
   }
 
-  if (/积分|钱包|余额/.test(q)) {
+  if (route.kind === "closed") {
+    reply = `${route.offering.refusal} 首期请使用 Plot Agent 或 Bulk RNA-Seq。未确认不会扣费。`;
+    cards.push({ kind: "notice", tone: "warn", text: reply });
+    cards.push(catalogCard(true));
+  } else if (route.kind === "wallet") {
     const w = await prisma.userWallet.findUnique({ where: { userId: input.userId } });
     cards.push({ kind: "wallet", availableFen: w?.availableFen ?? 0, frozenFen: w?.frozenFen ?? 0 });
     reply ||= `当前可用 ${creditsFromFen(w?.availableFen ?? 0)} 积分，冻结 ${creditsFromFen(w?.frozenFen ?? 0)} 积分。1 积分 = ¥1。`;
-  } else if (/画图|火山|pca|plot/i.test(q)) {
+  } else if (route.kind === "plot") {
     const plan = await createDraftPlan({
       userId: input.userId,
       projectId: project.id,
       pipelineId: "plot-agent-v1",
-      params: { kind: /pca/i.test(q) ? "pca" : /柱|bar/i.test(q) ? "bar" : "volcano" },
+      params: { kind: route.plotKind },
       sampleCount: 1,
     });
     cards.push(toPlanCard(plan, ["读取表格", "禁网沙箱出图", "回传 SVG"]));
     reply ||= "已起草 Plot Agent 计划。请在中间栏核对后点击「确认并提交」。未确认不会扣费。";
-  } else if (/rna|转录组|差异|deseq|bulk/i.test(q)) {
+  } else if (route.kind === "rnaseq") {
     const plan = await createDraftPlan({
       userId: input.userId,
       projectId: project.id,
@@ -86,22 +105,13 @@ export async function runZhisheng(input: {
     );
     reply ||=
       "已根据对话起草 Bulk RNA-Seq 计划（counts 矩阵直入 DESeq 风格分析）。人源 WGS 暂不开放。请确认计划后再提交超算/本地任务。";
-  } else if (/流程|pipeline|能做什么|服务/.test(q)) {
-    cards.push({
-      kind: "pipelines",
-      items: [
-        ...PIPELINES.map((p) => ({ id: p.id, name: p.name, description: p.description })),
-        ...COMING_SOON.map((p) => ({ id: p.id, name: p.name, description: p.price, comingSoon: true })),
-      ],
-    });
+  } else if (route.kind === "catalog") {
+    cards.push(catalogCard(true));
     reply ||= "首期开放 Plot Agent 与 Bulk RNA-Seq。单细胞、WGS、96 核租用即将上线。";
   } else {
     reply ||=
       "我是智生，智生云算的分析助手。你可以：1）上传 counts/metadata；2）让我起草 RNA-Seq 或画图计划；3）确认后才会预冻结积分并调度计算。";
-    cards.push({
-      kind: "pipelines",
-      items: PIPELINES.map((p) => ({ id: p.id, name: p.name, description: p.description })),
-    });
+    cards.push(catalogCard(false));
   }
 
   const running = await prisma.taskBill.findFirst({
@@ -163,7 +173,7 @@ async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: n
         {
           role: "system",
           content:
-            "你是智生，智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。不要编造价格，不要声称已提交超算。人源 WGS 需说明合规未开放。中文简短回答。",
+            "你是智生，智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。不要编造价格，不要声称已提交超算。人源 WGS、单细胞、96 核租用未开放，不得起草这些计划。中文简短回答。",
         },
         { role: "user", content: query },
       ],

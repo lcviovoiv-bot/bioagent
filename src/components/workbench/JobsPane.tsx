@@ -76,7 +76,7 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
                 下载交付包
               </a>
             )}
-            {current.status === "running" && (
+            {current.status === "running" && process.env.NODE_ENV !== "production" && (
               <button
                 type="button"
                 className="mt-2 block text-xs text-rose-300"

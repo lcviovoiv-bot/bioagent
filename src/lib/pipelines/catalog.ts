@@ -37,10 +37,40 @@ export const PIPELINES: PipelineDef[] = [
   },
 ];
 
-export const COMING_SOON = [
-  { id: "scrna-seq-v1", name: "单细胞 RNA-Seq", price: "¥15–30 / 样本" },
-  { id: "wgs-v1", name: "WGS 重测序", price: "合规完成后开放" },
-  { id: "sandbox-96", name: "96 核交互沙箱", price: "即将上线" },
+export type ComingSoonDef = {
+  id: string;
+  name: string;
+  price: string;
+  refusal: string;
+  aliases: string[];
+  keywords: string[];
+};
+
+export const COMING_SOON: ComingSoonDef[] = [
+  {
+    id: "scrna-seq-v1",
+    name: "单细胞 RNA-Seq",
+    price: "¥15–30 / 样本",
+    refusal: "单细胞 RNA-Seq 首期未开放，不能按 Bulk RNA-Seq 提交或计费。",
+    aliases: ["单细胞", "scRNA", "scRNA-seq", "10x"],
+    keywords: ["单细胞转录组", "scrna"],
+  },
+  {
+    id: "wgs-v1",
+    name: "WGS 重测序",
+    price: "合规完成后开放",
+    refusal: "人源 WGS/WES 需人类遗传资源合规，平台暂不承接。",
+    aliases: ["WGS", "WES", "全基因组", "外显子组"],
+    keywords: ["人类遗传资源", "人源重测序"],
+  },
+  {
+    id: "sandbox-96",
+    name: "96 核交互沙箱",
+    price: "即将上线",
+    refusal: "96 核交互沙箱即将上线，当前不可租用或提交。",
+    aliases: ["96核", "96 核"],
+    keywords: ["租核", "交互沙箱"],
+  },
 ];
 
 export function getPipeline(id: string): PipelineDef {

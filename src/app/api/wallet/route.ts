@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { resolveUserId } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 import { recharge } from "@/lib/billing/wallet";
 
 export async function GET(req: Request) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const wallet = await prisma.userWallet.findUnique({ where: { userId } });
   const ledger = await prisma.walletLedger.findMany({
     where: { userId },
@@ -16,7 +17,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const body = (await req.json()) as { amountFen?: number };
   const amount = Math.max(0, Math.round(body.amountFen || 0));
   if (!amount) return NextResponse.json({ error: "amountFen required" }, { status: 400 });

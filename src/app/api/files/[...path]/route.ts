@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
-import { resolveUserId } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 import { blobPath } from "@/lib/files";
 import { readFile } from "fs/promises";
 
 export async function GET(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const { path } = await ctx.params;
-  if (path[0] !== userId && userId !== "user-demo") {
+  if (path[0] !== userId) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   try {
