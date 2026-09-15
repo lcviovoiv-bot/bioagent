@@ -125,3 +125,54 @@ describe("watchdog accrued", () => {
     assert.equal(n, 10001);
   });
 });
+
+describe("live pipeline submit", () => {
+  it("submits enrichment stub and rejects human WGS", async () => {
+    process.env.HPC_ADAPTER = "local";
+    const { createDraftPlan, confirmAndSubmit, syncJob } = await import("../src/lib/hpc/jobs");
+    const { ComplianceBlockedError } = await import("../src/lib/pipelines/catalog");
+    const prisma = new PrismaClient();
+    const uid = "u-pipe";
+    await prisma.user.create({
+      data: {
+        id: uid,
+        nickname: "pipe",
+        orgName: "x",
+        phone: "13900000003",
+        wallet: { create: { availableFen: 20000, frozenFen: 0 } },
+      },
+    });
+    const project = await prisma.project.create({ data: { userId: uid, name: "p3" } });
+
+    const enrich = await createDraftPlan({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "enrichment-v1",
+      sampleCount: 1,
+    });
+    const job = await confirmAndSubmit(enrich.id, uid);
+    assert.equal(job.pipelineId, "enrichment-v1");
+    assert.ok(job.id);
+    let synced = job;
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      synced = await syncJob(job.id);
+      if (synced.status === "completed") break;
+    }
+    assert.equal(synced.status, "completed");
+
+    const wgs = await createDraftPlan({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "wgs-v1",
+      params: { species: "human" },
+    });
+    await assert.rejects(
+      () => confirmAndSubmit(wgs.id, uid),
+      (e: unknown) => e instanceof ComplianceBlockedError,
+    );
+    const leftover = await prisma.job.count({ where: { pipelineId: "wgs-v1", userId: uid } });
+    assert.equal(leftover, 0);
+    await prisma.$disconnect();
+  });
+});

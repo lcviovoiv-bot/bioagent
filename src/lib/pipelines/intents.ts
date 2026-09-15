@@ -1,0 +1,76 @@
+import { getPipeline } from "@/lib/pipelines/catalog";
+
+export type PipelineIntent = {
+  pipelineId: string;
+  params: Record<string, unknown>;
+  sampleCount: number;
+};
+
+function speciesFromQuery(q: string): "human" | "mouse" | "other" | undefined {
+  if (/小鼠|mouse|mice|mus musculus/i.test(q)) return "mouse";
+  if (/大鼠|rat|rattus/i.test(q)) return "other";
+  if (/人源|人类|human|homo sapiens/i.test(q)) return "human";
+  return undefined;
+}
+
+function hit(q: string, ...parts: RegExp[]): boolean {
+  return parts.some((re) => re.test(q));
+}
+
+/**
+ * 从用户话术选择流程。更具体的 assay 必须排在 bulk RNA 之前，避免「单细胞 RNA」误路由到 bulk。
+ */
+export function matchPipelineIntent(query: string): PipelineIntent | null {
+  const q = query.trim();
+  if (!q) return null;
+
+  const species = speciesFromQuery(q);
+  const pack = (id: string, params: Record<string, unknown> = {}, sampleCount?: number): PipelineIntent => {
+    const pipe = getPipeline(id);
+    const defaultSpecies =
+      pipe.submitPolicy === "human_genetic_resources" ? "human" : "mouse";
+    return {
+      pipelineId: id,
+      params: { species: species ?? defaultSpecies, ...params },
+      sampleCount: sampleCount ?? pipe.defaultSamples,
+    };
+  };
+
+  if (hit(q, /96\s*核|交互沙箱|sandbox-96|租核/i)) return pack("sandbox-96", { kind: "sandbox" });
+  if (hit(q, /gwas|全基因组关联/i)) return pack("gwas-v1");
+  if (hit(q, /wes|外显子组|外显子测序/i)) return pack("wes-v1");
+  if (hit(q, /\bwgs\b|全基因组重测序|全基因组测序|重测序基因组/i) && !hit(q, /wes|外显子|关联/i)) {
+    return pack("wgs-v1");
+  }
+  if (hit(q, /肿瘤突变|突变解读|maf\b|vep/i)) return pack("tumor-mut-pack-v1");
+  if (hit(q, /长读长|pacbio|nanopore|ont\b|long[- ]?read/i)) return pack("longread-v1");
+  if (hit(q, /perturb-?seq|crispr\s*筛|扰动筛选/i)) return pack("perturb-seq-v1");
+  if (hit(q, /蛋白组|proteom|质谱定量/i)) return pack("proteomics-v1");
+  if (hit(q, /结构查询|分子对接|alphafold|口袋预测/i)) return pack("structure-query-v1");
+  if (hit(q, /调控网络|多组学|grn\b|gene regulatory/i)) return pack("multiomics-grn-v1");
+  if (hit(q, /空间转录|visium|stereo-?seq|spatial/i)) return pack("spatial-tx-v1");
+  if (hit(q, /scatac|multiome|单细胞\s*atac|atac.*单细胞/i)) return pack("scatac-multiome-v1");
+  if (hit(q, /拟时序|轨迹分析|rna velocity|velocity/i)) return pack("trajectory-v1");
+  if (hit(q, /细胞通讯|cellchat|配体.?受体|nichenet/i)) return pack("cell-comm-v1");
+  if (hit(q, /tcr|bcr|组库|免疫组库|vdj/i)) return pack("tcr-bcr-v1");
+  if (hit(q, /宏基因组|metagenome|16s/i)) return pack("metagenome-v1");
+  if (hit(q, /\bhi-?c\b|染色质构象/i)) return pack("hic-v1");
+  if (hit(q, /甲基化|rrbs|wgbs|bisulfite/i)) return pack("methylation-v1");
+  if (hit(q, /chip-?seq|cut&tag|cutnrun|cut[- ]?tag/i)) return pack("chipseq-v1");
+  if (hit(q, /atac/i) && !hit(q, /scatac|单细胞|multiome/i)) return pack("atac-bulk-v1");
+  if (hit(q, /mirna|miRNA|小\s*RNA|small rna/i)) return pack("mirna-seq-v1");
+  if (hit(q, /单细胞|scrna|scRNA|sc-?rna|10x|cellranger/i)) return pack("scrna-seq-v1");
+  if (hit(q, /富集|go\/kegg|kegg|reactome|\bGO\b/i)) return pack("enrichment-v1");
+  if (hit(q, /发表级|图版|plot-pro|组图/i)) return pack("plot-pro-v1", { kind: "volcano" });
+  if (hit(q, /画图|火山|pca|plot|柱状图/i)) {
+    const kind = /pca/i.test(q) ? "pca" : /柱|bar/i.test(q) ? "bar" : "volcano";
+    return pack("plot-agent-v1", { kind }, 1);
+  }
+  if (hit(q, /fastq|全流程|fastp|hisat/i) && hit(q, /rna|转录组|bulk/i)) {
+    return pack("bulk-rnaseq-fastq-v1");
+  }
+  if (hit(q, /bulk|rna-?seq|转录组|差异|deseq/i) && !hit(q, /单细胞|scrna|空间/i)) {
+    return pack("bulk-rnaseq-v1", { treatGroup: "treat", ctrlGroup: "ctrl" });
+  }
+  return null;
+}

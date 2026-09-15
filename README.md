@@ -23,9 +23,9 @@ npm run dev
 
 ## 首期范围
 
-- Plot Agent（禁网沙箱出 SVG）
-- Bulk RNA-Seq（counts 直入差异分析 + 报告）
-- 人源 WGS / 单细胞 / 96 核租用：目录灰显，不开放
+- Plot Agent（禁网沙箱出 SVG）与 Bulk RNA-Seq（counts 直入差异分析）
+- 路线图分析已上线为可提交目录（单细胞、富集、ChIP、空间转录组、96 核沙箱等）；天河依赖流程以本地/模拟占位交付
+- 人源 WGS/WES：目录可见，默认合规拦截（运维可设 `OPS_ALLOW_HUMAN_WGS=1`）
 
 ## 计费
 

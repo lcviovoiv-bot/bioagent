@@ -5,7 +5,7 @@ import Link from "next/link";
 
 export default function OpsPage() {
   const [data, setData] = useState<{
-    pipelines?: { id: string; name: string }[];
+    pipelines?: { id: string; name: string; priceCopy?: string; requiresTianhe?: string }[];
     comingSoon?: { id: string; name: string }[];
     jobs?: { id: string; status: string; pipelineId: string; user?: { phone: string } }[];
     ledgers?: { id: string; kind: string; amountFen: number; note: string }[];
@@ -26,7 +26,12 @@ export default function OpsPage() {
           <h2 className="text-sm text-slate-400">Pipeline 版本</h2>
           <ul className="mt-2 text-sm">
             {data.pipelines?.map((p) => (
-              <li key={p.id}>{p.name}</li>
+              <li key={p.id} className="flex justify-between gap-2 text-slate-200">
+                <span>{p.name}</span>
+                <span className="text-xs text-slate-500">
+                  {p.priceCopy} · {p.requiresTianhe === "tianhe" ? "天河" : p.requiresTianhe === "hybrid" ? "混合" : "本地"}
+                </span>
+              </li>
             ))}
             {data.comingSoon?.map((p) => (
               <li key={p.id} className="text-slate-500">

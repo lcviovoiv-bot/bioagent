@@ -1,11 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
+import { tianheBadgeLabel, type TianheRequirement } from "@/lib/pipelines/catalog";
+
+type PipelineItem = {
+  id: string;
+  name: string;
+  description: string;
+  comingSoon?: boolean;
+  requiresTianhe?: TianheRequirement;
+  priceCopy?: string;
+};
 
 type Card = {
   kind: string;
-  plan?: { id: string; name: string; estimateCredits: string; steps: string[] };
+  plan?: { id: string; name: string; estimateCredits: string; steps: string[]; complianceBlocked?: boolean };
+  items?: PipelineItem[];
 };
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Card[] };
@@ -21,6 +33,25 @@ export function ChatPane({
   const [input, setInput] = useState("");
   const [cid, setCid] = useState("");
   const [loading, setLoading] = useState(false);
+
+  async function pickPipeline(item: PipelineItem) {
+    if (item.comingSoon) {
+      toast.message("即将上线", { description: `${item.name} 暂不可提交` });
+      return;
+    }
+    const res = await fetch("/api/plans", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ pipelineId: item.id }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast.error(data.error || "无法起草计划");
+      return;
+    }
+    onPlan(data.plan.id);
+    toast.success(`已起草「${item.name}」`);
+  }
 
   async function send(text: string) {
     const query = text.trim();
@@ -56,18 +87,23 @@ export function ChatPane({
         {messages.length === 0 && (
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm leading-relaxed text-slate-300">
             <p className="font-medium text-slate-100">你好，我是智生。</p>
-            <p className="mt-2">上传 counts / metadata，告诉我要做 Bulk RNA-Seq 或画火山图。计划需你确认后才会预冻结积分。</p>
+            <p className="mt-2">
+              中间栏可直接选择分析流程。也可以告诉我要做 Bulk RNA-Seq、单细胞或画火山图。计划需你确认后才会预冻结积分。人源
+              WGS 合规未开放。
+            </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "查看积分余额"].map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => send(q)}
-                  className="rounded-full bg-sky-500/10 px-3 py-1 text-xs text-sky-300 hover:bg-sky-500/20"
-                >
-                  {q}
-                </button>
-              ))}
+              {["帮我做 bulk RNA-seq 差异分析", "做单细胞 RNA-Seq", "GO/KEGG 富集", "画一张火山图", "查看积分余额"].map(
+                (q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => send(q)}
+                    className="rounded-full bg-sky-500/10 px-3 py-1 text-xs text-sky-300 hover:bg-sky-500/20"
+                  >
+                    {q}
+                  </button>
+                ),
+              )}
             </div>
           </div>
         )}
@@ -81,18 +117,52 @@ export function ChatPane({
               }
             >
               {m.content}
-              {m.cards?.map((c, i) =>
-                c.kind === "plan" && c.plan ? (
-                  <button
-                    key={i}
-                    type="button"
-                    className="mt-2 block w-full rounded-lg border border-sky-700/50 bg-slate-950 px-2 py-2 text-left text-xs text-sky-200"
-                    onClick={() => onPlan(c.plan!.id)}
-                  >
-                    计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
-                  </button>
-                ) : null,
-              )}
+              {m.cards?.map((c, i) => {
+                if (c.kind === "plan" && c.plan) {
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      className="mt-2 block w-full rounded-lg border border-sky-700/50 bg-slate-950 px-2 py-2 text-left text-xs text-sky-200"
+                      onClick={() => onPlan(c.plan!.id)}
+                    >
+                      计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
+                      {c.plan.complianceBlocked ? " · 合规未开放" : ""}
+                    </button>
+                  );
+                }
+                if (c.kind === "pipelines" && c.items?.length) {
+                  return (
+                    <div key={i} className="mt-2 space-y-1">
+                      {c.items.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => void pickPipeline(item)}
+                          className={
+                            item.comingSoon
+                              ? "block w-full cursor-not-allowed rounded-lg border border-slate-800 bg-slate-950/40 px-2 py-2 text-left text-xs text-slate-500"
+                              : "block w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-left text-xs text-slate-200 hover:border-sky-600"
+                          }
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span>{item.name}</span>
+                            <span className="shrink-0 text-[10px] text-slate-400">
+                              {item.comingSoon
+                                ? "即将上线"
+                                : item.requiresTianhe
+                                  ? tianheBadgeLabel(item.requiresTianhe)
+                                  : ""}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-slate-500">{item.priceCopy || item.description}</div>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                }
+                return null;
+              })}
             </div>
           </div>
         ))}

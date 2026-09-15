@@ -1,7 +1,17 @@
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
-import { COMING_SOON, PIPELINES, pipelinePriceFen } from "@/lib/pipelines/catalog";
+import {
+  COMING_SOON,
+  HUMAN_WGS_MESSAGE,
+  PIPELINES,
+  catalogListItems,
+  defaultPlanSteps,
+  getPipeline,
+  isHumanGeneticBlocked,
+  pipelinePriceFen,
+} from "@/lib/pipelines/catalog";
+import { matchPipelineIntent } from "@/lib/pipelines/intents";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 
 export type ChatCard =
@@ -20,9 +30,22 @@ export type ChatCard =
         estimateCredits: string;
         steps: string[];
         params: Record<string, unknown>;
+        requiresTianhe?: string;
+        complianceBlocked?: boolean;
       };
     }
-  | { kind: "pipelines"; items: { id: string; name: string; description: string; comingSoon?: boolean }[] }
+  | {
+      kind: "pipelines";
+      items: {
+        id: string;
+        name: string;
+        description: string;
+        comingSoon?: boolean;
+        requiresTianhe?: string;
+        priceCopy?: string;
+        phase?: string;
+      }[];
+    }
   | { kind: "wallet"; availableFen: number; frozenFen: number }
   | { kind: "job"; jobId: string; status: string; logTail: string };
 
@@ -58,50 +81,36 @@ export async function runZhisheng(input: {
     const w = await prisma.userWallet.findUnique({ where: { userId: input.userId } });
     cards.push({ kind: "wallet", availableFen: w?.availableFen ?? 0, frozenFen: w?.frozenFen ?? 0 });
     reply ||= `当前可用 ${creditsFromFen(w?.availableFen ?? 0)} 积分，冻结 ${creditsFromFen(w?.frozenFen ?? 0)} 积分。1 积分 = ¥1。`;
-  } else if (/画图|火山|pca|plot/i.test(q)) {
-    const plan = await createDraftPlan({
-      userId: input.userId,
-      projectId: project.id,
-      pipelineId: "plot-agent-v1",
-      params: { kind: /pca/i.test(q) ? "pca" : /柱|bar/i.test(q) ? "bar" : "volcano" },
-      sampleCount: 1,
-    });
-    cards.push(toPlanCard(plan, ["读取表格", "禁网沙箱出图", "回传 SVG"]));
-    reply ||= "已起草 Plot Agent 计划。请在中间栏核对后点击「确认并提交」。未确认不会扣费。";
-  } else if (/rna|转录组|差异|deseq|bulk/i.test(q)) {
-    const plan = await createDraftPlan({
-      userId: input.userId,
-      projectId: project.id,
-      pipelineId: "bulk-rnaseq-v1",
-      params: { species: "mouse", treatGroup: "treat", ctrlGroup: "ctrl" },
-      sampleCount: 6,
-    });
-    cards.push(
-      toPlanCard(plan, [
-        "质控（演示跳过 FASTQ）",
-        "比对（演示跳过，天河模板已预留）",
-        "counts → 差异分析",
-        "火山图与报告回传",
-      ]),
-    );
+  } else if (/流程|pipeline|能做什么|服务|价目|目录/.test(q)) {
+    cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
     reply ||=
-      "已根据对话起草 Bulk RNA-Seq 计划（counts 矩阵直入 DESeq 风格分析）。人源 WGS 暂不开放。请确认计划后再提交超算/本地任务。";
-  } else if (/流程|pipeline|能做什么|服务/.test(q)) {
-    cards.push({
-      kind: "pipelines",
-      items: [
-        ...PIPELINES.map((p) => ({ id: p.id, name: p.name, description: p.description })),
-        ...COMING_SOON.map((p) => ({ id: p.id, name: p.name, description: p.price, comingSoon: true })),
-      ],
-    });
-    reply ||= "首期开放 Plot Agent 与 Bulk RNA-Seq。单细胞、WGS、96 核租用即将上线。";
+      "当前可提交 Plot Agent、Bulk RNA-Seq 以及路线图分析（单细胞、富集、ChIP、空间转录组等）。人源 WGS/WES 可见但默认合规拦截。天河依赖流程以占位交付，确认后才会预冻结积分。";
   } else {
-    reply ||=
-      "我是智生，智生云算的分析助手。你可以：1）上传 counts/metadata；2）让我起草 RNA-Seq 或画图计划；3）确认后才会预冻结积分并调度计算。";
-    cards.push({
-      kind: "pipelines",
-      items: PIPELINES.map((p) => ({ id: p.id, name: p.name, description: p.description })),
-    });
+    const intent = matchPipelineIntent(q);
+    if (intent) {
+      const pipe = getPipeline(intent.pipelineId);
+      const plan = await createDraftPlan({
+        userId: input.userId,
+        projectId: project.id,
+        pipelineId: pipe.id,
+        params: intent.params,
+        sampleCount: intent.sampleCount,
+      });
+      const blocked = isHumanGeneticBlocked(pipe.id, intent.params);
+      cards.push(toPlanCard(plan, defaultPlanSteps(pipe), { complianceBlocked: blocked }));
+      if (blocked) {
+        reply = `${pipe.name} 计划已起草，但${HUMAN_WGS_MESSAGE}`;
+      } else {
+        reply ||= `已起草「${pipe.name}」计划（${pipe.priceCopy}，${pipe.requiresTianhe === "tianhe" ? "天河占位" : pipe.requiresTianhe === "hybrid" ? "混合" : "本地"}）。请在中间栏核对后点击「确认并提交」。未确认不会扣费。`;
+      }
+    } else {
+      reply ||=
+        "我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）让我起草 RNA-Seq、单细胞或画图计划；4）确认后才会预冻结积分并调度计算。人源 WGS 暂不开放提交。";
+      cards.push({
+        kind: "pipelines",
+        items: catalogListItems().filter((p) => p.phase === "P0" || p.id === "scrna-seq-v1" || p.id === "enrichment-v1"),
+      });
+    }
   }
 
   const running = await prisma.taskBill.findFirst({
@@ -129,6 +138,7 @@ function toPlanCard(
     paramsJson: string;
   },
   steps: string[],
+  extra?: { complianceBlocked?: boolean },
 ): ChatCard {
   const pipe = PIPELINES.find((p) => p.id === plan.pipelineId);
   return {
@@ -146,6 +156,8 @@ function toPlanCard(
       estimateCredits: creditsFromFen(plan.estimateFen),
       steps,
       params: JSON.parse(plan.paramsJson || "{}"),
+      requiresTianhe: pipe?.requiresTianhe,
+      complianceBlocked: extra?.complianceBlocked,
     },
   };
 }
@@ -154,6 +166,7 @@ async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: n
   const key = process.env.DEEPSEEK_API_KEY!;
   const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
   const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
+  const ids = PIPELINES.map((p) => p.id).join("、");
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -163,7 +176,10 @@ async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: n
         {
           role: "system",
           content:
-            "你是智生，智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。不要编造价格，不要声称已提交超算。人源 WGS 需说明合规未开放。中文简短回答。",
+            "你是智生，智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。不要编造价格，不要声称已提交超算。" +
+            "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
+            "人源 WGS/WES 需说明人类遗传资源合规未开放、不可提交；非人源可走占位流程。" +
+            `可调度流程 id：${ids}。中文简短回答。`,
         },
         { role: "user", content: query },
       ],
@@ -178,4 +194,4 @@ async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: n
   return { reply, tokenFen: Math.max(1, Math.ceil(tokens / 200)) };
 }
 
-export { estimateFrozenFen, pipelinePriceFen };
+export { estimateFrozenFen, pipelinePriceFen, COMING_SOON };
