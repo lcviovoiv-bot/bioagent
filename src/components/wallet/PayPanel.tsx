@@ -48,7 +48,7 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
           amountFen,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || "下单失败");
         return;
@@ -69,7 +69,7 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
         method: "POST",
         headers: authHeaders(),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || "确认失败");
         return;
