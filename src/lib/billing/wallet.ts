@@ -164,11 +164,14 @@ export async function rechargeInTx(
   amountFen: number,
   note = "充值",
 ) {
+  if (!Number.isInteger(amountFen) || amountFen <= 0) {
+    throw new Error("充值金额必须为正整数分");
+  }
   const wallet = await tx.userWallet.update({
     where: { userId },
     data: { availableFen: { increment: amountFen } },
   });
-  await tx.walletLedger.create({
+  const ledger = await tx.walletLedger.create({
     data: {
       userId,
       kind: "recharge",
@@ -176,6 +179,16 @@ export async function rechargeInTx(
       availableAfterFen: wallet.availableFen,
       frozenAfterFen: wallet.frozenFen,
       note,
+    },
+  });
+  await tx.rechargeOrder.create({
+    data: {
+      userId,
+      amountFen,
+      status: "completed",
+      ledgerId: ledger.id,
+      note,
+      paidAt: new Date(),
     },
   });
   return wallet;

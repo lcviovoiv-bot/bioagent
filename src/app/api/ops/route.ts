@@ -12,11 +12,20 @@ export async function GET(req: Request) {
     take: 50,
   });
   const ledgers = await prisma.walletLedger.findMany({ orderBy: { createdAt: "desc" }, take: 40 });
+  const invoiceRequests = await prisma.invoiceRequest.findMany({
+    include: {
+      user: { select: { phone: true, nickname: true, orgName: true } },
+      items: true,
+    },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+  });
   return NextResponse.json({
     pipelines: PIPELINES,
     comingSoon: COMING_SOON,
     jobs,
     ledgers,
+    invoiceRequests,
     scope: "global",
     admin: gate.admin.username,
   });

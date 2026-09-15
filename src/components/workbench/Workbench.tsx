@@ -55,6 +55,9 @@ export function Workbench() {
           <Link className="rounded bg-muted px-2 py-1 hover:bg-accent" href="/wallet">
             可用 {(me.wallet.availableFen / 100).toFixed(2)} 积分
           </Link>
+          <Link className="hover:text-sky-700 dark:hover:text-sky-300" href="/invoices">
+            开票
+          </Link>
           <Link className="hover:text-sky-700 dark:hover:text-sky-300" href="/ops">
             运维
           </Link>

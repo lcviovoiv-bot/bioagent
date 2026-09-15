@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { DEMO_LOGIN_PASSWORD, DEMO_USER_ID, hashPassword } from "../src/lib/auth";
+import { recharge } from "../src/lib/billing/wallet";
+import { upsertInvoiceProfile } from "../src/lib/billing/invoice";
 
 const prisma = new PrismaClient();
 
@@ -19,29 +21,40 @@ async function main() {
   });
   await prisma.userWallet.upsert({
     where: { userId: user.id },
-    update: { availableFen: 20000, frozenFen: 0 },
-    create: { userId: user.id, availableFen: 20000, frozenFen: 0 },
+    update: {},
+    create: { userId: user.id, availableFen: 0, frozenFen: 0 },
   });
-  await prisma.walletLedger.create({
-    data: {
-      userId: user.id,
-      kind: "recharge",
-      amountFen: 20000,
-      availableAfterFen: 20000,
-      frozenAfterFen: 0,
-      note: "演示充值 200 积分",
-    },
-  });
-  await prisma.project.create({
-    data: { userId: user.id, name: "演示项目 · 小鼠 RNA-Seq" },
-  });
+  const rechargeCount = await prisma.rechargeOrder.count({ where: { userId: user.id } });
+  if (rechargeCount === 0) {
+    await recharge(user.id, 20000, "演示充值 200 积分");
+  }
+  const profileCount = await prisma.invoiceProfile.count({ where: { userId: user.id } });
+  if (profileCount === 0) {
+    await upsertInvoiceProfile(user.id, {
+      title: "中南大学生命科学学院",
+      taxId: "12430000444920070C",
+      invoiceType: "vat_normal",
+      companyAddress: "湖南省长沙市岳麓区麓山南路932号",
+      companyPhone: "0731-88888888",
+      bankName: "中国银行长沙岳麓支行",
+      bankAccount: "6228480400000000001",
+      email: "linyan@csu.edu.cn",
+      isDefault: true,
+    });
+  }
+  const projectCount = await prisma.project.count({ where: { userId: user.id } });
+  if (projectCount === 0) {
+    await prisma.project.create({
+      data: { userId: user.id, name: "演示项目 · 小鼠 RNA-Seq" },
+    });
+  }
   await prisma.adminUser.upsert({
     where: { username: "admin" },
     update: {},
     create: { username: "admin", passwordHash: hashPassword("admin123"), role: "super" },
   });
-  console.log("seeded", user.phone, "wallet 200 credits");
+  const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: user.id } });
+  console.log("seeded", user.phone, "wallet", wallet.availableFen, "fen");
 }
 
-main()
-  .finally(() => prisma.$disconnect());
+main().finally(() => prisma.$disconnect());

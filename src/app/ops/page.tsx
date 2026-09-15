@@ -2,20 +2,41 @@
 
 import { useEffect, useState } from "react";
 import { PageNav } from "@/components/page-nav";
+import { creditsFromFen } from "@/lib/money";
+import { INVOICE_STATUS_LABEL, INVOICE_TYPE_LABEL, type InvoiceType } from "@/lib/billing/invoice-rules";
+
+type InvoiceRequestRow = {
+  id: string;
+  amountFen: number;
+  status: string;
+  invoiceType: string;
+  titleSnapshot: string;
+  taxIdSnapshot: string;
+  emailSnapshot: string;
+  invoiceNumber: string;
+  invoiceUrl: string;
+  adminNote: string;
+  userNote: string;
+  createdAt: string;
+  user?: { phone: string; nickname: string; orgName: string };
+};
 
 export default function OpsPage() {
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [authed, setAuthed] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [data, setData] = useState<{
     pipelines?: { id: string; name: string; priceCopy?: string; requiresTianhe?: string }[];
     comingSoon?: { id: string; name: string }[];
     jobs?: { id: string; status: string; pipelineId: string; user?: { phone: string } }[];
     ledgers?: { id: string; kind: string; amountFen: number; note: string }[];
+    invoiceRequests?: InvoiceRequestRow[];
     admin?: string;
     error?: string;
   }>({});
+  const [drafts, setDrafts] = useState<Record<string, { invoiceNumber: string; invoiceUrl: string; adminNote: string }>>({});
 
   async function load() {
     const r = await fetch("/api/ops");
@@ -49,6 +70,33 @@ export default function OpsPage() {
     await load();
   }
 
+  function draft(id: string) {
+    return drafts[id] || { invoiceNumber: "", invoiceUrl: "", adminNote: "" };
+  }
+
+  async function fulfill(id: string, action: "issue" | "reject") {
+    setMessage("");
+    setError("");
+    const body = draft(id);
+    const res = await fetch(`/api/ops/invoices/${id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action,
+        ...body,
+      }),
+    });
+    const payload = await res.json();
+    if (!res.ok) {
+      setError(payload.error || "处理失败");
+      return;
+    }
+    setMessage(action === "issue" ? "已开具发票" : "已驳回申请");
+    await load();
+  }
+
+  const fieldClass = "rounded-lg border border-input bg-background px-3 py-1.5 text-sm";
+
   return (
     <div className="mx-auto max-w-5xl px-6 py-8">
       <PageNav />
@@ -75,6 +123,8 @@ export default function OpsPage() {
       ) : (
         <>
           <p className="mt-2 text-xs text-muted-foreground">已登录 {data.admin || "admin"}</p>
+          {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
+          {message && <p className="mt-3 text-sm text-emerald-600">{message}</p>}
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <section className="rounded-xl border border-border bg-card p-4">
               <h2 className="text-sm text-muted-foreground">Pipeline 版本</h2>
@@ -98,6 +148,86 @@ export default function OpsPage() {
               </ul>
             </section>
           </div>
+          <section className="mt-4 rounded-xl border border-border bg-card p-4">
+            <h2 className="text-sm text-muted-foreground">开票申请</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              处理待开票申请使用当前管理员会话。发票号码与链接手工回填，不对接税控 API。
+            </p>
+            <ul className="mt-3 space-y-3">
+              {data.invoiceRequests?.map((req) => {
+                const d = draft(req.id);
+                return (
+                  <li key={req.id} className="rounded-lg border border-border p-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        {req.user?.nickname} · {req.user?.phone} · {creditsFromFen(req.amountFen)} 积分
+                      </span>
+                      <span
+                        className={
+                          req.status === "pending"
+                            ? "text-amber-600"
+                            : req.status === "issued"
+                              ? "text-emerald-600"
+                              : "text-rose-600"
+                        }
+                      >
+                        {INVOICE_STATUS_LABEL[req.status as keyof typeof INVOICE_STATUS_LABEL] || req.status}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {req.titleSnapshot} · {req.taxIdSnapshot} ·{" "}
+                      {INVOICE_TYPE_LABEL[req.invoiceType as InvoiceType] || req.invoiceType} · {req.emailSnapshot}
+                    </div>
+                    {req.userNote ? <div className="mt-1 text-xs text-muted-foreground">用户备注：{req.userNote}</div> : null}
+                    {req.status !== "pending" && req.invoiceNumber ? (
+                      <div className="mt-1 text-xs">发票号码 {req.invoiceNumber}</div>
+                    ) : null}
+                    {req.status === "pending" && (
+                      <div className="mt-3 grid gap-2 md:grid-cols-3">
+                        <input
+                          className={fieldClass}
+                          placeholder="发票号码"
+                          value={d.invoiceNumber}
+                          onChange={(e) => setDrafts((cur) => ({ ...cur, [req.id]: { ...d, invoiceNumber: e.target.value } }))}
+                        />
+                        <input
+                          className={fieldClass}
+                          placeholder="发票链接 / 下载地址"
+                          value={d.invoiceUrl}
+                          onChange={(e) => setDrafts((cur) => ({ ...cur, [req.id]: { ...d, invoiceUrl: e.target.value } }))}
+                        />
+                        <input
+                          className={fieldClass}
+                          placeholder="备注 / 驳回原因"
+                          value={d.adminNote}
+                          onChange={(e) => setDrafts((cur) => ({ ...cur, [req.id]: { ...d, adminNote: e.target.value } }))}
+                        />
+                        <div className="flex gap-2 md:col-span-3">
+                          <button
+                            type="button"
+                            className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs text-white"
+                            onClick={() => fulfill(req.id, "issue")}
+                          >
+                            标记已开票
+                          </button>
+                          <button
+                            type="button"
+                            className="rounded-lg bg-muted px-3 py-1.5 text-xs"
+                            onClick={() => fulfill(req.id, "reject")}
+                          >
+                            驳回
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+              {(!data.invoiceRequests || data.invoiceRequests.length === 0) && (
+                <li className="text-muted-foreground">暂无开票申请</li>
+              )}
+            </ul>
+          </section>
           <section className="mt-4 rounded-xl border border-border bg-card p-4">
             <h2 className="text-sm text-muted-foreground">钱包流水</h2>
             <ul className="mt-2 space-y-1 text-xs">
