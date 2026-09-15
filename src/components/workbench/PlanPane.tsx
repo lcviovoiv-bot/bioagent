@@ -63,22 +63,26 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
   }
 
   return (
-    <section className="flex min-h-0 flex-col border-r border-slate-800 bg-[#0b1220]">
-      <div className="border-b border-slate-800 px-3 py-2 text-xs uppercase tracking-wider text-slate-500">
+    <section className="flex min-h-0 flex-col border-r border-border bg-background">
+      <div className="border-b border-border px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground">
         项目文件 / 分析计划
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
-        <div>
-          <div className="mb-2 text-xs text-slate-500">上传 counts.tsv / metadata.tsv（≤50MB）</div>
-          <input
-            type="file"
-            className="block w-full text-xs text-slate-400"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void upload(f);
-            }}
-          />
-          <ul className="mt-2 space-y-1 text-xs text-slate-400">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="mb-2 text-xs text-muted-foreground">上传 counts.tsv / metadata.tsv（≤50MB）</div>
+          <label className="flex cursor-pointer flex-col gap-2 rounded-lg border border-dashed border-border bg-background px-3 py-3 hover:border-sky-400 dark:hover:border-sky-500">
+            <span className="text-sm font-medium text-foreground">选择文件</span>
+            <span className="text-xs text-muted-foreground">支持 counts.tsv / metadata.tsv</span>
+            <input
+              type="file"
+              className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-secondary-foreground"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void upload(f);
+              }}
+            />
+          </label>
+          <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
             {files.map((f) => (
               <li key={f.id}>
                 {f.kind} · {f.name}
@@ -89,18 +93,20 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
         </div>
 
         {!plan ? (
-          <p className="text-slate-500">先和智生对话生成计划。未确认不会扣费。</p>
+          <p className="text-muted-foreground">先和智生对话生成计划。未确认不会扣费。</p>
         ) : (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-            <div className="font-medium text-slate-100">{plan.pipelineId}</div>
-            <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-400">
+          <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+            <div className="font-medium text-foreground">{plan.pipelineId}</div>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
               <div>核数 {plan.cpus}</div>
               <div>内存 {plan.memMb} MB</div>
               <div>墙钟 {Math.round(plan.timeSec / 60)} 分钟</div>
               <div>样本 {plan.sampleCount}</div>
             </div>
-            <div className="mt-3 text-sky-300">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
-            <p className="mt-2 text-xs text-amber-200/80">
+            <div className="mt-3 text-sky-700 dark:text-sky-300">
+              预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分
+            </div>
+            <p className="mt-2 text-xs text-amber-800 dark:text-amber-200/80">
               人源 WGS/WES 需人类遗传资源合规，平台暂不承接。提交即预冻结，完成后多退少补。
             </p>
             <button
@@ -113,8 +119,8 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
             </button>
           </div>
         )}
-        {error && <p className="text-sm text-rose-400">{error}</p>}
-        {note && <p className="text-sm text-emerald-300">{note}</p>}
+        {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+        {note && <p className="text-sm text-emerald-700 dark:text-emerald-300">{note}</p>}
       </div>
     </section>
   );
