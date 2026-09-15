@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { authHeaders } from "@/lib/client-auth";
+import { PayPanel } from "@/components/wallet/PayPanel";
 
 export default function WalletPage() {
   const [data, setData] = useState<{
@@ -27,20 +28,7 @@ export default function WalletPage() {
         可用 {((data.wallet?.availableFen ?? 0) / 100).toFixed(2)} · 冻结 {((data.wallet?.frozenFen ?? 0) / 100).toFixed(2)}{" "}
         （1 积分 = ¥1）
       </p>
-      <button
-        type="button"
-        className="mt-3 rounded-lg bg-slate-800 px-3 py-1.5 text-sm"
-        onClick={async () => {
-          await fetch("/api/wallet", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", ...authHeaders() },
-            body: JSON.stringify({ amountFen: 10000 }),
-          });
-          await load();
-        }}
-      >
-        演示充值 100 积分
-      </button>
+      <PayPanel onPaid={() => void load()} />
       <ul className="mt-6 space-y-2 text-sm text-slate-300">
         {(data.ledger || []).map((l) => (
           <li key={l.id} className="rounded-lg border border-slate-800 px-3 py-2">

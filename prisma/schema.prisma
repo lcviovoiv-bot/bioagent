@@ -25,6 +25,7 @@ model User {
   jobs          Job[]
   bills         TaskBill[]
   ledger        WalletLedger[]
+  payments      PaymentOrder[]
 
   @@index([phone])
 }
@@ -156,6 +157,26 @@ model Job {
   bill        TaskBill?
 
   @@index([userId, status])
+}
+
+/// Wallet top-up via WeChat / Alipay / WeCom / UnionPay (云闪付).
+/// Live provider webhooks are not wired; sandbox complete credits the wallet.
+model PaymentOrder {
+  id              String    @id
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  channel         String
+  instrument      String    @default("checkout")
+  amountFen       Int
+  status          String    @default("pending")
+  providerOrderId String    @default("")
+  note            String    @default("")
+  paidAt          DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
 }
 
 model TaskBill {
