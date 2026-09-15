@@ -83,9 +83,9 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-      <h2 className="text-sm font-medium text-slate-100">充值支付</h2>
-      <p className="mt-1 text-xs leading-relaxed text-slate-400">
+    <section className="mt-6 rounded-xl border border-border bg-card p-4 shadow-sm">
+      <h2 className="text-sm font-medium text-foreground">充值支付</h2>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
         对接微信支付、支付宝、企业微信、云闪付。云闪付一条银联通道即可使用储蓄卡、信用卡、公务卡，不必按卡种重复入网。
       </p>
 
@@ -98,14 +98,14 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
             className={
               amountFen === fen
                 ? "rounded-lg bg-sky-600 px-3 py-1.5 text-xs text-white"
-                : "rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+                : "rounded-lg bg-secondary px-3 py-1.5 text-xs text-secondary-foreground hover:bg-accent"
             }
           >
             {(fen / 100).toFixed(0)} 积分
           </button>
         ))}
       </div>
-      <label className="mt-3 block text-xs text-slate-500">
+      <label className="mt-3 block text-xs text-muted-foreground">
         自定义金额（积分）
         <input
           type="number"
@@ -113,7 +113,7 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
           step={1}
           value={amountFen / 100}
           onChange={(e) => setAmountFen(Math.max(1, Math.round(Number(e.target.value) * 100)))}
-          className="mt-1 w-40 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100"
+          className="mt-1 w-40 rounded-lg border border-input bg-background px-2 py-1 text-sm text-foreground"
         />
       </label>
 
@@ -125,19 +125,19 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
             onClick={() => setChannel(id)}
             className={
               channel === id
-                ? "rounded-xl border border-sky-500 bg-sky-500/10 px-3 py-2 text-left"
-                : "rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-left hover:border-slate-600"
+                ? "rounded-xl border border-sky-500 bg-sky-50 px-3 py-2 text-left dark:bg-sky-500/10"
+                : "rounded-xl border border-border bg-background px-3 py-2 text-left hover:border-sky-300 dark:hover:border-sky-700"
             }
           >
-            <div className="text-sm text-slate-100">{CHANNEL_LABEL[id]}</div>
-            <div className="mt-1 text-[11px] leading-relaxed text-slate-500">{CHANNEL_PLAN[id].blurb}</div>
+            <div className="text-sm text-foreground">{CHANNEL_LABEL[id]}</div>
+            <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{CHANNEL_PLAN[id].blurb}</div>
           </button>
         ))}
       </div>
 
       {channel === "unionpay" && (
         <div className="mt-3">
-          <div className="text-xs text-slate-400">云闪付付款工具（同一银联商户号）</div>
+          <div className="text-xs text-muted-foreground">云闪付付款工具（同一银联商户号）</div>
           <div className="mt-2 flex flex-wrap gap-2">
             {UNIONPAY_INSTRUMENTS.map((id) => (
               <button
@@ -147,20 +147,20 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
                 className={
                   instrument === id
                     ? "rounded-full bg-sky-600 px-3 py-1 text-xs text-white"
-                    : "rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:bg-slate-700"
+                    : "rounded-full bg-secondary px-3 py-1 text-xs text-secondary-foreground hover:bg-accent"
                 }
               >
                 {UNIONPAY_INSTRUMENT_LABEL[id]}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-amber-200/80">
+          <p className="mt-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200/80">
             公务卡是银联标准贷记卡，走云闪付收银台即可。高校报销请保留发票与签购要素（交易时间、卡号后四位、授权号）。单位公务卡可能限制部分 MCC，入网时请向收单机构确认。
           </p>
         </div>
       )}
 
-      <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/80 p-3 text-[11px] leading-relaxed text-slate-500">
+      <div className="mt-3 rounded-lg border border-border bg-muted/50 p-3 text-[11px] leading-relaxed text-muted-foreground">
         <div>生产产品：{plan.liveProduct}</div>
         <div className="mt-1">PC：{plan.scenes.pc}</div>
         <div className="mt-1">通知：{plan.notifyPath}</div>
@@ -187,12 +187,13 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
         )}
       </div>
       {pending && (
-        <p className="mt-2 text-xs text-slate-400">
-          订单 {pending.id} · {(pending.amountFen / 100).toFixed(2)} 积分 · {CHANNEL_LABEL[pending.channel as PaymentChannel] ?? pending.channel}
+        <p className="mt-2 text-xs text-muted-foreground">
+          订单 {pending.id} · {(pending.amountFen / 100).toFixed(2)} 积分 ·{" "}
+          {CHANNEL_LABEL[pending.channel as PaymentChannel] ?? pending.channel}
         </p>
       )}
-      {hint && <p className="mt-2 text-xs text-emerald-300">{hint}</p>}
-      {error && <p className="mt-2 text-xs text-rose-400">{error}</p>}
+      {hint && <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">{hint}</p>}
+      {error && <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
     </section>
   );
 }
