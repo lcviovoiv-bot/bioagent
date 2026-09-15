@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { authHeaders } from "@/lib/client-auth";
 import { creditsFromFen } from "@/lib/money";
@@ -76,6 +76,7 @@ export default function InvoicesPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const historyRef = useRef<HTMLElement | null>(null);
 
   async function load() {
     setLoading(true);
@@ -190,6 +191,7 @@ export default function InvoicesPage() {
     setSelected({});
     setUserNote("");
     await load();
+    historyRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   const fieldClass = "w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm";
@@ -349,7 +351,7 @@ export default function InvoicesPage() {
         </form>
       </section>
 
-      <section className="mt-8 rounded-xl border border-slate-800 p-4">
+      <section ref={historyRef} className="mt-8 rounded-xl border border-slate-800 p-4">
         <h2 className="text-lg font-medium">开票记录</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {requests.map((r) => (
