@@ -75,7 +75,6 @@ export function PlanPane({
     }
     onDrafted(data.plan.id);
     toast.success("已起草分析计划，确认后才会扣费");
-    await refresh();
   }
 
   async function confirm() {
@@ -137,8 +136,6 @@ export function PlanPane({
           </ul>
         </div>
 
-        <PipelineCatalog onPick={(id) => void draftPipeline(id)} />
-
         {!plan ? (
           <p className="text-slate-500">选择流程或与智生对话生成计划。未确认不会扣费。</p>
         ) : (
@@ -181,6 +178,8 @@ export function PlanPane({
         )}
         {error && <p className="text-sm text-rose-400">{error}</p>}
         {note && <p className="text-sm text-emerald-300">{note}</p>}
+
+        <PipelineCatalog onPick={(id) => void draftPipeline(id)} />
       </div>
     </section>
   );
