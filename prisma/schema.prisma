@@ -73,6 +73,7 @@ model Project {
   files     ProjectFile[]
   plans     AnalysisPlan[]
   jobs      Job[]
+  uploads   UploadSession[]
 }
 
 model ProjectFile {
@@ -83,10 +84,35 @@ model ProjectFile {
   name      String
   relPath   String
   mime      String   @default("application/octet-stream")
-  size      Int
+  /// Byte size; BigInt so tens-of-GB inputs fit.
+  size      BigInt
   sha256    String   @default("")
+  uploadMethod String @default("direct")
   createdAt DateTime @default(now())
 
+  @@index([projectId])
+}
+
+/// Multipart / object-store upload session for large inputs.
+model UploadSession {
+  id           String   @id
+  userId       String
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name         String
+  mime         String   @default("application/octet-stream")
+  sizeBytes    BigInt
+  method       String
+  partSize     Int
+  partCount    Int
+  receivedJson String   @default("[]")
+  status       String   @default("pending")
+  relPath      String   @default("")
+  fileId       String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId, status])
   @@index([projectId])
 }
 

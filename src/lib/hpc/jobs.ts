@@ -231,7 +231,7 @@ async function indexOutputs(userId: string, projectId: string, jobId: string) {
         name,
         relPath: join(userId, projectId, jobId, "out", name),
         mime: name.endsWith(".svg") ? "image/svg+xml" : "text/plain",
-        size: 0,
+        size: BigInt(0),
       },
     });
   }

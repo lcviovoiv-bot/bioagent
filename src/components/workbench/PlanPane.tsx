@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { authHeaders } from "@/lib/client-auth";
+import { FileUploader } from "@/components/workbench/FileUploader";
 
 type Plan = {
   id: string;
@@ -15,8 +16,10 @@ type Plan = {
   paramsJson: string;
 };
 
+type ListedFile = { id: string; name: string; kind: string; size?: number; uploadMethod?: string };
+
 export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted: () => void }) {
-  const [files, setFiles] = useState<{ id: string; name: string; kind: string }[]>([]);
+  const [files, setFiles] = useState<ListedFile[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,15 +36,6 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
   useEffect(() => {
     refresh();
   }, [planId]);
-
-  async function upload(f: File) {
-    const fd = new FormData();
-    fd.append("file", f);
-    const res = await fetch("/api/files", { method: "POST", headers: authHeaders(), body: fd });
-    const data = await res.json();
-    if (!res.ok) setError(data.error || "上传失败");
-    await refresh();
-  }
 
   async function confirm() {
     if (!plan) return;
@@ -68,29 +62,7 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
         项目文件 / 分析计划
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
-        <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-          <div className="mb-2 text-xs text-muted-foreground">上传 counts.tsv / metadata.tsv（≤50MB）</div>
-          <label className="flex cursor-pointer flex-col gap-2 rounded-lg border border-dashed border-border bg-background px-3 py-3 hover:border-sky-400 dark:hover:border-sky-500">
-            <span className="text-sm font-medium text-foreground">选择文件</span>
-            <span className="text-xs text-muted-foreground">支持 counts.tsv / metadata.tsv</span>
-            <input
-              type="file"
-              className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-secondary-foreground"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void upload(f);
-              }}
-            />
-          </label>
-          <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
-            {files.map((f) => (
-              <li key={f.id}>
-                {f.kind} · {f.name}
-              </li>
-            ))}
-            {files.length === 0 && <li>尚未上传，确认任务时将使用演示小鼠 counts。</li>}
-          </ul>
-        </div>
+        <FileUploader files={files} onChanged={refresh} />
 
         {!plan ? (
           <p className="text-muted-foreground">先和智生对话生成计划。未确认不会扣费。</p>

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { resolveUserId } from "@/lib/auth";
 import { ensureProject } from "@/lib/hpc/jobs";
+import { serializeFile } from "@/lib/uploads/session";
 
 export async function GET(req: Request) {
   const userId = (await resolveUserId(req))!;
@@ -12,5 +13,5 @@ export async function GET(req: Request) {
     orderBy: { createdAt: "desc" },
     take: 10,
   });
-  return NextResponse.json({ project, files, plans });
+  return NextResponse.json({ project, files: files.map(serializeFile), plans });
 }
