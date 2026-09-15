@@ -61,6 +61,7 @@ export function PlanPane({
 
   async function draftPipeline(pipelineId: string) {
     setError("");
+    setNote("");
     const res = await fetch("/api/plans", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
