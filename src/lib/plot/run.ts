@@ -1,3 +1,7 @@
+/**
+ * Plot rendering is CPU/SVG only: do not import http/https/net/dns/fetch here.
+ * Network and path isolation are enforced by `runPlotInSandbox`.
+ */
 import { writeFile } from "fs/promises";
 import { join } from "path";
 import { parseTsv, type DegRow } from "@/lib/pipelines/deseq";

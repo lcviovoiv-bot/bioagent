@@ -9,7 +9,7 @@ import { newId } from "@/lib/ids";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
 import { getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
-import { runPlot } from "@/lib/plot/run";
+import { runPlotInSandbox } from "@/lib/plot/sandbox";
 
 export async function ensureProject(userId: string, name = "默认项目") {
   const existing = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
@@ -170,7 +170,7 @@ export async function syncJob(jobId: string) {
         } else {
           const src = join(workDir, "in", "table.tsv");
           const text = await readFile(src, "utf8").catch(async () => readFile(join(process.cwd(), "data/demo/deg.tsv"), "utf8"));
-          await runPlot({ kind: "volcano", sourceText: text, outDir: join(workDir, "out") });
+          await runPlotInSandbox({ workDir, kind: "volcano", sourceText: text, outDir: join(workDir, "out") });
         }
       } catch {
         /* fixture best-effort */

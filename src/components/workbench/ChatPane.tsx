@@ -6,6 +6,9 @@ import { authHeaders } from "@/lib/client-auth";
 type Card = {
   kind: string;
   plan?: { id: string; name: string; estimateCredits: string; steps: string[] };
+  text?: string;
+  docs?: { id: string; title: string; snippet: string }[];
+  items?: { id: string; name: string; comingSoon?: boolean }[];
 };
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Card[] };
@@ -56,9 +59,9 @@ export function ChatPane({
         {messages.length === 0 && (
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm leading-relaxed text-slate-300">
             <p className="font-medium text-slate-100">你好，我是智生。</p>
-            <p className="mt-2">上传 counts / metadata，告诉我要做 Bulk RNA-Seq 或画火山图。计划需你确认后才会预冻结积分。</p>
+            <p className="mt-2">上传 counts / metadata，告诉我要做 Bulk RNA-Seq 或画火山图。计划需你确认后才会预冻结积分。任务失败可让我根据日志修订。</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "查看积分余额"].map((q) => (
+              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "查看积分余额", "根据日志修订计划"].map((q) => (
                 <button
                   key={q}
                   type="button"
@@ -81,18 +84,39 @@ export function ChatPane({
               }
             >
               {m.content}
-              {m.cards?.map((c, i) =>
-                c.kind === "plan" && c.plan ? (
-                  <button
-                    key={i}
-                    type="button"
-                    className="mt-2 block w-full rounded-lg border border-sky-700/50 bg-slate-950 px-2 py-2 text-left text-xs text-sky-200"
-                    onClick={() => onPlan(c.plan!.id)}
-                  >
-                    计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
-                  </button>
-                ) : null,
-              )}
+              {m.cards?.map((c, i) => {
+                if (c.kind === "plan" && c.plan) {
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      className="mt-2 block w-full rounded-lg border border-sky-700/50 bg-slate-950 px-2 py-2 text-left text-xs text-sky-200"
+                      onClick={() => onPlan(c.plan!.id)}
+                    >
+                      计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
+                    </button>
+                  );
+                }
+                if (c.kind === "notice" && c.text) {
+                  return (
+                    <p key={i} className="mt-2 rounded-lg border border-amber-800/60 bg-amber-950/40 px-2 py-1.5 text-xs text-amber-200">
+                      {c.text}
+                    </p>
+                  );
+                }
+                if (c.kind === "citations" && c.docs?.length) {
+                  return (
+                    <div key={i} className="mt-2 flex flex-wrap gap-1">
+                      {c.docs.map((d) => (
+                        <span key={d.id} className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400" title={d.snippet}>
+                          依据 · {d.title}
+                        </span>
+                      ))}
+                    </div>
+                  );
+                }
+                return null;
+              })}
             </div>
           </div>
         ))}

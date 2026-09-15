@@ -100,8 +100,11 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
               <div>样本 {plan.sampleCount}</div>
             </div>
             <div className="mt-3 text-sky-300">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
+            {plan.paramsJson && plan.paramsJson !== "{}" && (
+              <pre className="mt-2 max-h-24 overflow-auto whitespace-pre-wrap text-[11px] text-slate-500">{plan.paramsJson}</pre>
+            )}
             <p className="mt-2 text-xs text-amber-200/80">
-              人源 WGS/WES 需人类遗传资源合规，平台暂不承接。提交即预冻结，完成后多退少补。
+              人源 WGS/WES 需人类遗传资源合规，平台暂不承接。提交即预冻结，完成后多退少补。修订计划同样需要再次确认。
             </p>
             <button
               type="button"

@@ -2,8 +2,9 @@ import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import type { AdapterStatus, HpcAdapter, SubmitRequest } from "@/lib/hpc/types";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
-import { runPlot } from "@/lib/plot/run";
+import { runPlotInSandbox } from "@/lib/plot/sandbox";
 import { readFile } from "fs/promises";
+import { assertInsideSandbox } from "@/lib/sandbox/boundary";
 
 type Rec = {
   req: SubmitRequest;
@@ -43,10 +44,10 @@ export class LocalRunnerAdapter implements HpcAdapter {
         return;
       }
       if (rec.req.pipelineId === "plot-agent-v1") {
-        const src = String(rec.req.params.sourcePath || join(workDir, "in", "table.tsv"));
+        const src = assertInsideSandbox(workDir, String(rec.req.params.sourcePath || join(workDir, "in", "table.tsv")));
         const kind = (rec.req.params.kind as "volcano" | "pca" | "bar") || "volcano";
         const text = await readFile(src, "utf8");
-        const result = await runPlot({ kind, sourceText: text, outDir: join(workDir, "out") });
+        const result = await runPlotInSandbox({ workDir, kind, sourceText: text, outDir: join(workDir, "out") });
         rec.log += result.log;
         rec.status = "completed";
       } else if (rec.req.pipelineId === "bulk-rnaseq-v1") {
