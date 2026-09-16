@@ -16,11 +16,16 @@ export const biogeniusAdapter: HpcAdapter = {
     const taskId = String(params.taskId || req.jobId.replace(/^job_/, "bm")).slice(0, 24);
     const files = Array.isArray(params.files) ? (params.files as string[]) : [];
     const goal = String(params.goal || "run the confirmed BioGenius analysis plan");
+    const confirmToken = String(params.confirmToken || "");
+    if (!confirmToken) {
+      throw new Error("BioGenius /execute forbidden: confirmToken required (call /confirm first)");
+    }
     const started = await biogeniusExecute({
       taskId,
       files,
       goal,
       workDir: req.workDir,
+      confirmToken,
     });
     return { externalId: started.externalId };
   },

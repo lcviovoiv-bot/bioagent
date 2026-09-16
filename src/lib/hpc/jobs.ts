@@ -9,6 +9,18 @@ import { ACTIVE_JOB_STATUSES, MissingInputError, RunningJobCapError, maxRunningP
 import { allowlistedQueue } from "@/lib/hpc/his";
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
+import { nanoid } from "nanoid";
+import { advanceBiogeniusOrchestration } from "@/lib/hpc/orchestration";
+import {
+  assertCanConfirm,
+  assertCanSubmit,
+  initialWorkflowStage,
+  parseWorkflowMeta,
+  serializeWorkflowMeta,
+  shortPathCompletedStage,
+  usesStepOrchestration,
+  type WorkflowMeta,
+} from "@/lib/workflow/stages";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
 import { assertPipelineSubmittable, getPipeline, pipelinePriceFen, pipelineRuntimePin } from "@/lib/pipelines/catalog";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
@@ -57,6 +69,7 @@ export async function createDraftPlan(input: {
       timeSec,
       sampleCount,
       estimateFen,
+      workflowStage: initialWorkflowStage(),
     },
   });
 }
@@ -65,10 +78,10 @@ async function existingJobForPlan(planId: string, userId: string) {
   return prisma.job.findFirst({ where: { planId, userId }, orderBy: { createdAt: "desc" } });
 }
 
-async function revertPlanToDraft(planId: string) {
+async function revertPlanToDraft(planId: string, workflowStage = "plan") {
   await prisma.analysisPlan.updateMany({
     where: { id: planId, status: { in: ["confirming"] } },
-    data: { status: "draft" },
+    data: { status: "draft", workflowStage },
   });
 }
 
@@ -86,9 +99,12 @@ export async function confirmAndSubmit(
     if (plan.status === "confirmed") throw new Error("计划已确认但任务缺失");
   }
 
+  const planStage = (plan.workflowStage || "plan") as import("@/lib/workflow/stages").WorkflowStage;
+  assertCanConfirm(plan.status, planStage);
+
   const claimed = await prisma.analysisPlan.updateMany({
     where: { id: planId, userId, status: "draft" },
-    data: { status: "confirming" },
+    data: { status: "confirming", workflowStage: "confirm" },
   });
   if (claimed.count === 0) {
     const existing = await existingJobForPlan(planId, userId);
@@ -126,6 +142,13 @@ export async function confirmAndSubmit(
 
   const jobId = newId("job");
   const workDir = jobWorkDir(userId, plan.projectId, jobId);
+  const confirmToken = nanoid(24);
+  const orchestration = usesStepOrchestration(plan.pipelineId);
+  const workflowMeta: WorkflowMeta = {
+    confirmToken,
+    orchestration,
+    totalSteps: plan.pipelineId === "biogenius-v1" ? undefined : 1,
+  };
   try {
     await mkdir(join(workDir, "in"), { recursive: true });
     await mkdir(join(workDir, "out"), { recursive: true });
@@ -140,6 +163,8 @@ export async function confirmAndSubmit(
         pipelineId: plan.pipelineId,
         adapter: adapterName,
         status: "queued",
+        workflowStage: "execute",
+        workflowMetaJson: serializeWorkflowMeta(workflowMeta),
         cpus: plan.cpus,
         memMb: plan.memMb,
         timeSec: plan.timeSec,
@@ -188,27 +213,50 @@ export async function confirmAndSubmit(
 
     let submitted: { externalId: string };
     try {
-      if (adapter.stageIn && adapterName === "tianhe-yh") {
-        await adapter.stageIn({
-          userId,
+      assertCanSubmit("confirming", "confirm");
+      if (orchestration && plan.pipelineId === "biogenius-v1") {
+        const taskId = String(planParams.taskId || jobId.replace(/^job_/, "bm")).slice(0, 24);
+        workflowMeta.taskId = taskId;
+        workflowMeta.totalSteps = Array.isArray((planParams.plan as { plan?: unknown[] })?.plan)
+          ? ((planParams.plan as { plan?: unknown[] }).plan?.length ?? 1)
+          : 1;
+        await prisma.job.update({
+          where: { id: jobId },
+          data: { workflowMetaJson: serializeWorkflowMeta(workflowMeta) },
+        });
+        const files = Array.isArray(planParams.files) ? (planParams.files as string[]) : [];
+        await advanceBiogeniusOrchestration({
           jobId,
-          projectId: plan.projectId,
-          pipelineId: plan.pipelineId,
+          userId,
+          taskId,
           workDir,
+          files,
+          confirmToken,
+        });
+        submitted = { externalId: `biogenius-${taskId}` };
+      } else {
+        if (adapter.stageIn && adapterName === "tianhe-yh") {
+          await adapter.stageIn({
+            userId,
+            jobId,
+            projectId: plan.projectId,
+            pipelineId: plan.pipelineId,
+            workDir,
+          });
+        }
+        submitted = await adapter.submit({
+          jobId,
+          pipelineId: plan.pipelineId,
+          cpus: plan.cpus,
+          memMb: plan.memMb,
+          timeSec: plan.timeSec,
+          workDir,
+          params: { ...params, confirmToken },
+          userId,
+          projectId: plan.projectId,
+          queue,
         });
       }
-      submitted = await adapter.submit({
-        jobId,
-        pipelineId: plan.pipelineId,
-        cpus: plan.cpus,
-        memMb: plan.memMb,
-        timeSec: plan.timeSec,
-        workDir,
-        params,
-        userId,
-        projectId: plan.projectId,
-        queue,
-      });
     } catch (e) {
       const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
       if (job?.bill && job.bill.status === "running") {
@@ -232,12 +280,16 @@ export async function confirmAndSubmit(
       if (conv) await prisma.conversation.update({ where: { id: conv.id }, data: { jobId } });
     }
 
-    await prisma.analysisPlan.update({ where: { id: plan.id }, data: { status: "confirmed" } });
+    await prisma.analysisPlan.update({
+      where: { id: plan.id },
+      data: { status: "confirmed", workflowStage: "execute" },
+    });
     const running = await prisma.job.update({
       where: { id: jobId },
       data: {
         externalId: submitted.externalId,
         status: "running",
+        workflowStage: "execute",
         startedAt: new Date(),
         adapterStatus: "running",
       },
@@ -330,9 +382,26 @@ async function stageInputs(
 
 export async function syncJob(jobId: string) {
   await tickWatchdog(jobId);
-  const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
+  const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true, plan: true } });
   if (!job) throw new Error("job missing");
   if (["completed", "failed", "paused_forfeit", "cancelled"].includes(job.status)) return job;
+
+  const meta = parseWorkflowMeta(job.workflowMetaJson);
+  if (meta.orchestration && job.adapter === "biogenius" && job.pipelineId === "biogenius-v1") {
+    const planParams = job.plan ? (JSON.parse(job.plan.paramsJson || "{}") as Record<string, unknown>) : {};
+    const taskId = String(planParams.taskId || job.externalId.replace(/^biogenius-/, "") || job.id).slice(0, 24);
+    const files = Array.isArray(planParams.files) ? (planParams.files as string[]) : [];
+    const workDir = jobWorkDir(job.userId, job.projectId, job.id);
+    await advanceBiogeniusOrchestration({
+      jobId: job.id,
+      userId: job.userId,
+      taskId,
+      workDir,
+      files,
+      confirmToken: meta.confirmToken || "",
+    });
+    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+  }
 
   const adapter = getAdapter(job.adapter);
   if (!job.externalId) return job;
@@ -386,13 +455,35 @@ export async function syncJob(jobId: string) {
         note: "任务完成结算",
       });
     }
-    await prisma.job.update({ where: { id: job.id }, data: { status: "completed" } });
-    await indexOutputs(job.userId, job.projectId, job.id);
-  } else if (st.status === "failed" || st.status === "cancelled") {
     await prisma.job.update({
       where: { id: job.id },
-      data: { status: st.status, logTail: st.logTail, endedAt: new Date(), error: st.status },
+      data: { status: "completed", workflowStage: shortPathCompletedStage() },
     });
+    if (job.planId) {
+      await prisma.analysisPlan.update({
+        where: { id: job.planId },
+        data: { workflowStage: shortPathCompletedStage() },
+      });
+    }
+    await indexOutputs(job.userId, job.projectId, job.id);
+  } else if (st.status === "failed" || st.status === "cancelled") {
+    const revise = job.adapter === "biogenius";
+    await prisma.job.update({
+      where: { id: job.id },
+      data: {
+        status: st.status,
+        workflowStage: revise ? "revise_draft" : job.workflowStage,
+        logTail: st.logTail,
+        endedAt: new Date(),
+        error: st.status,
+      },
+    });
+    if (revise && job.planId) {
+      await prisma.analysisPlan.update({
+        where: { id: job.planId },
+        data: { status: "draft", workflowStage: "revise_draft" },
+      });
+    }
     if (job.bill) {
       const compute = coreHourFen(job.cpus, st.elapsedSec);
       await settleBill({ billId: job.bill.id, actualFen: compute + job.bill.tokenFen, note: "失败/取消结算" });

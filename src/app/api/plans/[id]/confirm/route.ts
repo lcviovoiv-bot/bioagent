@@ -4,6 +4,7 @@ import { confirmAndSubmit } from "@/lib/hpc/jobs";
 import { InsufficientBalanceError } from "@/lib/billing/wallet";
 import { MissingInputError, RunningJobCapError } from "@/lib/hpc/limits";
 import { HisAccountNotProvisionedError, HisGatewayNotConnectedError } from "@/lib/hpc/his";
+import { WorkflowGateError } from "@/lib/workflow/stages";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const userId = await requireUserId(req);
@@ -25,6 +26,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     }
     if (e instanceof MissingInputError) {
       return NextResponse.json({ error: e.message }, { status: 400 });
+    }
+    if (e instanceof WorkflowGateError) {
+      return NextResponse.json({ error: e.message, required: e.required, current: e.current }, { status: 403 });
     }
     if (e instanceof HisAccountNotProvisionedError || e instanceof HisGatewayNotConnectedError) {
       return NextResponse.json({ error: e.message }, { status: 503 });

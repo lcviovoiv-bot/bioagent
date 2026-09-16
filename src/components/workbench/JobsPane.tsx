@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { authHeaders } from "@/lib/client-auth";
+import { WorkflowPipeline } from "@/components/workbench/WorkflowPipeline";
+import type { WorkflowStage } from "@/lib/workflow/stages";
 
 type Job = {
   id: string;
   status: string;
+  workflowStage?: string;
   pipelineId: string;
   logTail: string;
   cpus: number;
@@ -59,6 +62,9 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
         {current && (
           <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
             <div className="text-foreground">{current.status}</div>
+            <div className="mt-2">
+              <WorkflowPipeline current={(current.workflowStage || "execute") as WorkflowStage} compact />
+            </div>
             {current.bill && (
               <div className="mt-1 text-xs text-muted-foreground">
                 冻结 {(current.bill.frozenFen / 100).toFixed(2)} · 实结 {(current.bill.actualFen / 100).toFixed(2)} ·{" "}
