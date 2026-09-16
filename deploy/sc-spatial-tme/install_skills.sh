@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
+# =============================================================================
+# UNIQUE FI skill install entry for BioGenius scRNA → Spatial → TME deploy.
+# =============================================================================
 # Sparse-checkout FreedomIntelligence/OpenClaw-Medical-Skills skills/, then copy
-# ONLY the selected scRNA → Spatial → TME skill list.
+# ONLY the selected Phase list (PHASE1..6). Never install the full ~869 tree.
+#
+# HARD RULES (operator freeze):
+#   - This script is the ONLY install entry — do not `cp skills/*` or clone full.
+#   - Always: git sparse-checkout of skills/ + copy selected dirs only.
+#   - Never: full-tree copy of ~869 FI skill directories into DEST.
 #
 # Does NOT copy BioMaster proprietary openclaw-* wrappers.
 # Alias names are remapped to real FI directory names.
@@ -107,6 +115,18 @@ resolve_skill() {
     openclaw-compbioagent-explorer)
       printf '%s\n' 'compbioagent-explorer'
       ;;
+    openclaw-bioinformatics-singlecell|bioinformatics-singlecell)
+      printf '%s\n' 'bioinformatics-singlecell'
+      ;;
+    openclaw-fastq-analysis|fastq-analysis)
+      printf '%s\n' 'fastq-analysis'
+      ;;
+    openclaw-ngs-analysis|ngs-analysis)
+      printf '%s\n' 'ngs-analysis'
+      ;;
+    openclaw-data-visualization-biomedical|data-visualization-biomedical)
+      printf '%s\n' 'data-visualization-biomedical'
+      ;;
     *)
       printf '%s\n' "$1"
       ;;
@@ -114,10 +134,15 @@ resolve_skill() {
 }
 
 # Selected skill list from sc-spatial-tme-deploy.md (logical names / aliases OK)
+# Phase 1 = must-have sc + NGS + viz + spatial IO chain — still a small subset of ~869.
 PHASE1_SKILLS=(
+  bioinformatics-singlecell
   single-cell-rna-qc
   single-preprocessing
   single-clustering
+  fastq-analysis
+  ngs-analysis
+  data-visualization-biomedical
   bio-spatial-transcriptomics-spatial-data-io
   bio-spatial-transcriptomics-spatial-preprocessing
   bio-spatial-transcriptomics-spatial-neighbors
@@ -203,6 +228,10 @@ copy_selected() {
   while IFS= read -r logical; do
     [[ -z "$logical" ]] && continue
     real="$(resolve_skill "$logical")"
+    # Guard: never accept a glob / whole-tree path as a "skill"
+    if [[ "$real" == *"*"* || "$real" == "." || "$real" == ".." ]]; then
+      die "Refusing unsafe skill name '$real' (selected dirs only; never full 869)"
+    fi
     src="$CACHE_DIR/skills/$real"
     if [[ ! -d "$src" ]]; then
       log "MISSING: $logical → skills/$real (not in FI tree at $FI_REF)"
@@ -220,6 +249,7 @@ copy_selected() {
   done < <(select_skills | awk 'NF && !seen[$0]++')
 
   log "Done. copied=$copied missing=$missing DEST=$DEST PHASE=$PHASE"
+  log "Policy: sparse + selected only — never cp skills/* / full ~869 tree."
   if [[ "$missing" -gt 0 ]]; then
     log "Some skills were missing — check FI ref / aliases (openclaw-fi-map)."
   fi
@@ -229,12 +259,16 @@ main() {
   command -v git >/dev/null || die "git required"
   log "FI_REPO_URL=$FI_REPO_URL FI_REF=$FI_REF"
   log "DEST=$DEST PHASE=$PHASE"
+  log "Install policy: unique entry=$0 ; sparse + selected only ; never full ~869"
   sparse_checkout
   copy_selected
   log "Mount this directory into compose as OPENCLAW_SKILLS_HOST=$DEST"
   log "Alternate OpenClaw path: DEST=\$HOME/.openclaw/skills $0"
   if [[ "$PHASE" == "all" || "$PHASE" == "6" ]]; then
     log "NOTE: tme-immune-profiling-agent is Phase 6 — install last by design."
+  fi
+  if [[ "$PHASE" == "all" || "$PHASE" == "2" || "$PHASE" == "1" ]]; then
+    log "Phase2 required next: ./post-install-sc-base.sh (CellTypist download_models; needs network)."
   fi
 }
 

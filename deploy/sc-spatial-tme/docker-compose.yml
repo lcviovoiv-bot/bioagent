@@ -9,6 +9,12 @@
 # Scanpy / Squidpy are CPU-only on sc-base. Do not merge spatial-r into sc-base.
 # Human WGS/WES remain hard-blocked at the BioGenius platform layer.
 # Do not claim Tianhe / HPC capacity from this compose file.
+#
+# Operator notes (not auto-run by compose):
+#   - FI skills: ONLY via ./install_skills.sh (sparse + selected; never full ~869).
+#   - Phase 2 required after sc-base is up: ./post-install-sc-base.sh
+#     (CellTypist download_models; needs network; does NOT pull Biomni lakes).
+#   - Annotation triad stays three install units — never merge into one skill.
 
 name: biogenius-sc-spatial-tme
 
