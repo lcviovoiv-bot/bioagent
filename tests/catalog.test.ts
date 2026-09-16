@@ -208,6 +208,8 @@ describe("pipeline catalog", () => {
     assert.equal(NEW_CHAIN_SKU_IDS.length, 13);
     for (const id of Object.values(CHAIN_HUBS)) {
       assert.ok(live.has(id), id);
+    }
+    for (const id of NEW_CHAIN_SKU_IDS) {
       assert.notEqual(getPipeline(id).requiresTianhe, "tianhe", id);
     }
   });
