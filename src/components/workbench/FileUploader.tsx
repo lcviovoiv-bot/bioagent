@@ -6,18 +6,36 @@ import {
   chooseUploadStrategy,
   formatBytes,
   METHOD_LABEL,
+  OK_UPLOAD_EXTS,
   type UploadMethod,
 } from "@/lib/uploads/strategy";
 
-type ListedFile = { id: string; name: string; kind: string; size?: number; uploadMethod?: string };
+export type ListedFile = { id: string; name: string; kind: string; size?: number; uploadMethod?: string };
+
+export type ListedDataset = {
+  id: string;
+  name: string;
+  source: string;
+  status: string;
+  objects?: { id: string; name: string; uri: string; kind: string; status: string; sizeBytes: string }[];
+};
 
 const CONCURRENCY = 3;
+const ACCEPT = [...OK_UPLOAD_EXTS].join(",");
+
+function methodStatus(method: UploadMethod, size: number): string {
+  if (method === "direct") return `已判定：直传 POST /api/files（${formatBytes(size)}）`;
+  if (method === "chunked") return `已判定：分片上传，每片 8MB（${formatBytes(size)}）`;
+  return `已判定：对象存储多分片，每片 64MB（${formatBytes(size)}）`;
+}
 
 export function FileUploader({
   files,
+  datasets,
   onChanged,
 }: {
   files: ListedFile[];
+  datasets: ListedDataset[];
   onChanged: () => void | Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
@@ -26,12 +44,7 @@ export function FileUploader({
   const [qaText, setQaText] = useState("");
   const [progress, setProgress] = useState(0);
   const [dragOver, setDragOver] = useState(false);
-  const [picked, setPicked] = useState<{
-    name: string;
-    size: number;
-    method: UploadMethod;
-    reason: string;
-  } | null>(null);
+  const [pathInput, setPathInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
 
@@ -141,15 +154,9 @@ export function FileUploader({
         try {
           const strategy = chooseUploadStrategy(f.size);
           lastStrategy = strategy.method;
-          setPicked({
-            name: f.name,
-            size: f.size,
-            method: strategy.method,
-            reason: strategy.reason,
-          });
+          setInfo(methodStatus(strategy.method, f.size));
           setProgress(0);
           if (strategy.method === "direct") {
-            setInfo(`已判定：直传（${formatBytes(f.size)}）`);
             setProgress(0.2);
             const data = await uploadDirect(f);
             setProgress(1);
@@ -178,15 +185,37 @@ export function FileUploader({
     }
   }
 
+  async function registerPath() {
+    const path = pathInput.trim();
+    if (!path) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/datasets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ action: "register-path", path }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "登记失败");
+        return;
+      }
+      setInfo(`已登记路径 ${data.object?.uri || path}（不上传字节）`);
+      setPathInput("");
+      await onChanged();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div>
-      <div className="mb-2 text-xs text-slate-500">
-        网页上传：拖拽 / 多选后按体积自动分流（≤50MB 直传 · 50MB–5GB 分片 · &gt;5GB 对象存储多分片）
-      </div>
+    <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
       <input
         ref={fileInputRef}
         type="file"
         multiple
+        accept={ACCEPT}
         disabled={busy}
         className="hidden"
         onChange={(e) => {
@@ -204,8 +233,8 @@ export function FileUploader({
         }}
       />
       <div
-        className={`rounded-xl border border-dashed px-3 py-4 transition-colors ${
-          dragOver ? "border-sky-500 bg-sky-950/40" : "border-slate-700 bg-slate-950/50"
+        className={`rounded-lg border border-dashed px-3 py-4 transition-colors ${
+          dragOver ? "border-sky-500 bg-sky-50" : "border-border bg-muted/50"
         }`}
         onDragEnter={(e) => {
           e.preventDefault();
@@ -225,15 +254,15 @@ export function FileUploader({
           if (e.dataTransfer.files?.length) void uploadMany(e.dataTransfer.files);
         }}
       >
-        <p className="text-center text-xs text-slate-400">
-          {busy ? "上传中…" : "拖拽文件到此处，或打开文件夹选择"}
+        <p className="text-center text-xs text-muted-foreground">
+          {busy ? "处理中…" : "拖拽文件到此处，或选择文件 / 打开文件夹"}
         </p>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           <button
             type="button"
             disabled={busy}
             onClick={() => fileInputRef.current?.click()}
-            className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-600 disabled:opacity-50"
+            className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-50"
           >
             选择文件
           </button>
@@ -241,36 +270,48 @@ export function FileUploader({
             type="button"
             disabled={busy}
             onClick={() => folderInputRef.current?.click()}
-            className="rounded-lg border border-slate-600 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:border-sky-600 disabled:opacity-50"
+            className="rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground hover:border-sky-500 disabled:opacity-50"
           >
             打开文件夹
           </button>
         </div>
-        <p className="mt-2 text-center text-[10px] text-slate-500">
-          支持多选；counts / metadata / fastq.gz / bam 等。大文件按分片上传，不整包进内存。
+        <p className="mt-2 text-center text-[10px] text-muted-foreground">
+          选完后按体积自动分流：≤50MB 直传 · 50MB–5GB 分片 8MB · &gt;5GB 对象存储 64MB（上限 50GB）
         </p>
       </div>
 
-      {picked && (
-        <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs leading-relaxed text-slate-400">
-          <div className="font-medium text-slate-200">
-            {picked.name} · {formatBytes(picked.size)}
-          </div>
-          <div className="mt-1">
-            自动方式：
-            <span className="ml-1 rounded bg-sky-500/10 px-1.5 py-0.5 text-sky-300">{METHOD_LABEL[picked.method]}</span>
-          </div>
-          <div className="mt-1">{picked.reason}</div>
-        </div>
-      )}
+      <form
+        className="mt-2 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void registerPath();
+        }}
+      >
+        <input
+          value={pathInput}
+          onChange={(e) => setPathInput(e.target.value)}
+          placeholder="可选：hpc:// 或绝对路径（不搬字节）"
+          disabled={busy}
+          className="h-8 flex-1 rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus:border-sky-500"
+        />
+        <button
+          type="submit"
+          disabled={busy || !pathInput.trim()}
+          className="h-8 shrink-0 rounded-lg border border-input bg-background px-2 text-xs text-foreground hover:border-sky-500 disabled:opacity-50"
+        >
+          登记路径
+        </button>
+      </form>
+
+      {info && <p className="mt-2 text-xs text-sky-700">{info}</p>}
 
       {(busy || progress > 0) && (
-        <div className="mt-3">
-          <div className="mb-1 flex justify-between text-[11px] text-slate-500">
+        <div className="mt-2">
+          <div className="mb-1 flex justify-between text-[11px] text-muted-foreground">
             <span>{busy ? "上传中…" : "进度"}</span>
             <span>{Math.round(progress * 100)}%</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-slate-800">
+          <div className="h-2 overflow-hidden rounded-full bg-muted">
             <div
               className="h-full rounded-full bg-sky-600 transition-[width]"
               style={{ width: `${Math.max(4, Math.round(progress * 100))}%` }}
@@ -279,10 +320,9 @@ export function FileUploader({
         </div>
       )}
 
-      {info && <p className="mt-2 text-xs text-emerald-300">{info}</p>}
-      {error && <p className="mt-2 text-xs text-rose-400">{error}</p>}
+      {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
 
-      <ul className="mt-3 space-y-1 text-xs text-slate-400">
+      <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
         {files.map((f) => (
           <li key={f.id}>
             {f.kind} · {f.name}
@@ -290,7 +330,24 @@ export function FileUploader({
             {f.uploadMethod ? ` · ${METHOD_LABEL[f.uploadMethod as UploadMethod] || f.uploadMethod}` : ""}
           </li>
         ))}
-        {files.length === 0 && <li>尚未上传小文件；仅跑演示时可跳过。</li>}
+        {datasets.map((d) => (
+          <li key={d.id} className="rounded-md border border-border bg-muted/40 px-2 py-1">
+            <div className="flex justify-between gap-2 text-foreground">
+              <span>{d.name}</span>
+              <span className="text-muted-foreground">
+                {d.source} · {d.status}
+              </span>
+            </div>
+            {(d.objects || []).slice(0, 4).map((o) => (
+              <div key={o.id} className="truncate">
+                {o.kind} · {o.uri}
+              </div>
+            ))}
+          </li>
+        ))}
+        {files.length === 0 && datasets.length === 0 && (
+          <li>尚未上传或登记文件；仅跑演示时可跳过。</li>
+        )}
       </ul>
 
       <div className="mt-2 flex gap-2">
@@ -298,13 +355,13 @@ export function FileUploader({
           type="button"
           disabled={busy || files.length === 0}
           onClick={() => void runInspect()}
-          className="rounded border border-slate-600 px-2 py-1 text-[11px] text-slate-200 hover:border-sky-600 disabled:opacity-50"
+          className="rounded-lg border border-input px-2 py-1 text-[11px] text-foreground hover:border-sky-500 disabled:opacity-50"
         >
           重新体检
         </button>
       </div>
       {qaText ? (
-        <div className="mt-2 whitespace-pre-wrap rounded-lg border border-amber-900/50 bg-amber-950/20 px-2 py-2 text-[11px] leading-relaxed text-amber-100/90">
+        <div className="mt-2 whitespace-pre-wrap rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-[11px] leading-relaxed text-amber-900">
           {qaText}
         </div>
       ) : null}
