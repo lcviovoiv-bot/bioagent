@@ -36,6 +36,34 @@ export function matchPipelineIntent(query: string): PipelineIntent | null {
   };
 
   if (hit(q, /96\s*核|交互沙箱|sandbox-96|租核/i)) return pack("sandbox-96", { kind: "sandbox" });
+  if (hit(q, /文献检索|pubmed|arxiv|scholar/i)) return pack("literature-search-v1");
+  if (hit(q, /实验方案|protocols? lookup|thermo.?fisher 方案/i)) return pack("protocols-lookup-v1");
+  if (hit(q, /液体工作站|pylabrobot/i)) return pack("lab-liquid-handler-v1");
+  if (hit(q, /uniprot|clinvar|数据库查询|opentarget|encode 库/i)) return pack("database-query-v1");
+  if (hit(q, /admet|药物安全|ddi\b|fda 不良/i)) return pack("pharmacology-admet-v1");
+  if (hit(q, /酶动力学|圆二色|itc\b|生化光谱/i)) return pack("enzyme-kinetics-v1");
+  if (hit(q, /nnunet|影像配准|生物影像/i)) return pack("bioimaging-seg-v1");
+  if (hit(q, /糖基化|glycosyl/i)) return pack("glycoengineering-v1");
+  if (hit(q, /无细胞表达|cell-?free/i)) return pack("cell-free-tx-v1");
+  if (hit(q, /分子克隆|质粒|引物设计|golden gate|sgrna 设计/i)) return pack("molbio-clone-v1");
+  if (hit(q, /合成生物学|基因回路|密码子优化/i)) return pack("synbio-circuit-v1");
+  if (hit(q, /通量平衡|\bfba\b|代谢网络/i)) return pack("fba-metabolic-v1");
+  if (hit(q, /病理影像|microct|血栓组织/i)) return pack("pathology-image-v1");
+  if (hit(q, /生理信号|血流动力|纤毛频率/i)) return pack("physiology-v1");
+  if (hit(q, /流式|facs|免疫分型/i)) return pack("flow-cyto-v1");
+  if (hit(q, /蛋白设计|ligandmpnn|bindcraft/i)) return pack("protein-design-v1");
+  if (hit(q, /生物工程/i)) return pack("bioengineering-v1");
+  if (hit(q, /遗传度|heritability/i)) return pack("heritability-v1");
+  if (hit(q, /infercnv|肿瘤克隆|肿瘤异质/i)) return pack("infercnv-v1");
+  if (hit(q, /肿瘤 cnv|\bnmf\b|拷贝数纯度/i)) return pack("cancer-cnv-v1");
+  if (hit(q, /增强子.?基因|enhancer-gene/i)) return pack("enhancer-gene-v1");
+  if (hit(q, /染色质状态|co-accessibility/i)) return pack("chromatin-state-v1");
+  if (hit(q, /单细胞注释|celltypist|cell type annotation/i)) return pack("sc-annotation-v1");
+  if (hit(q, /批次整合|harmony|scvi 整合/i)) return pack("sc-batch-v1");
+  if (hit(q, /免疫学表型|cfse|细胞因子/i)) return pack("immunology-assay-v1");
+  if (hit(q, /细菌基因组|菌落计数|生物膜/i)) return pack("bacterial-genome-v1");
+  if (hit(q, /crispr 编辑|cas9 突变|编辑结局/i)) return pack("crispr-edit-v1");
+  if (hit(q, /motif|homer|转录因子结合|tfbs/i)) return pack("tf-motif-v1");
   if (hit(q, /gwas|全基因组关联/i)) return pack("gwas-v1");
   if (hit(q, /wes|外显子组|外显子测序/i)) return pack("wes-v1");
   if (hit(q, /\bwgs\b|全基因组重测序|全基因组测序|重测序基因组/i) && !hit(q, /wes|外显子|关联/i)) {

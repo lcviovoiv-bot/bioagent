@@ -47,7 +47,11 @@ export async function runPipelineStub(input: {
   const outDir = join(input.workDir, "out");
   await mkdir(outDir, { recursive: true });
 
-  const lines = [`[stub] ${pipe.name} (${pipe.id})`, `[stub] credits=${pipe.priceCopy}`];
+  const lines = [
+    `[stub] ${pipe.name} (${pipe.id})`,
+    `[stub] credits=${pipe.priceCopy}`,
+    `[stub] domain=${pipe.domain} adapter=local requiresTianhe=${pipe.requiresTianhe} (not yhbatch)`,
+  ];
 
   if (pipe.id === "plot-pro-v1") {
     const src = join(input.workDir, "in", "table.tsv");

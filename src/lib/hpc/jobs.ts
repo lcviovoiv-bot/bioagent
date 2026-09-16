@@ -302,6 +302,7 @@ async function stageInputs(
   const demoMeta = join(process.cwd(), "data/demo/metadata.tsv");
   const biogeniusDemo = join(process.cwd(), "vendor/biogenius/data/demo-counts.tsv");
   try {
+    const biomniDir = join(process.cwd(), "data/demo/biomni");
     if (pipelineId === "plot-agent-v1") {
       await copyFile(join(process.cwd(), "data/demo/deg.tsv"), join(destIn, "table.tsv")).catch(async () => {
         await copyFile(demoCounts, join(destIn, "table.tsv"));
@@ -315,7 +316,13 @@ async function stageInputs(
       await copyFile(demoCounts, join(destIn, "counts.tsv"));
       await copyFile(demoMeta, join(destIn, "metadata.tsv"));
     }
-    await writeFile(join(workDir, "out", "demo-note.txt"), "explicit mouse demo inputs (useDemoData=true)\n");
+    await copyFile(join(biomniDir, "genes.txt"), join(destIn, "biomni-genes.txt")).catch(() => undefined);
+    await copyFile(join(biomniDir, "addgene_grna_head.csv"), join(destIn, "biomni-grna.csv")).catch(() => undefined);
+    await copyFile(join(biomniDir, "plentiCRISPR.fa"), join(destIn, "biomni-plentiCRISPR.fa")).catch(() => undefined);
+    await writeFile(
+      join(workDir, "out", "demo-note.txt"),
+      "explicit mouse demo inputs (useDemoData=true) plus Biomni bundled snippets under data/demo/biomni/\n",
+    );
   } catch {
     await writeBlob([userId, projectId, "demo", "placeholder.txt"], "missing demo");
   }

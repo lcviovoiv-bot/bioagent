@@ -7,7 +7,9 @@ export function PipelineCatalog({ onPick }: { onPick: (pipelineId: string) => vo
   const groups = pipelinesByBiomniDomain().filter((g) => g.items.length > 0);
   return (
     <div className="space-y-3">
-      <div className="text-xs text-slate-500">按生物医学学科选择分析流程（确认后才扣积分）</div>
+      <div className="text-xs text-slate-500">
+        按 Biomni 22 个学科领域选择分析流程（确认后才扣积分；空领域不展示）
+      </div>
       {groups.map((g) => (
         <DomainGroup key={g.domain} domain={g.domain} label={g.label} count={g.items.length}>
           <ul className="space-y-1">

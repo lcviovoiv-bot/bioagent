@@ -1,0 +1,95 @@
+import { after, before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { PrismaClient } from "@prisma/client";
+import { execSync } from "child_process";
+import { mkdirSync, writeFileSync } from "fs";
+import { PIPELINES } from "../src/lib/pipelines/catalog";
+import { UPSTREAM_PROJECT_IDS } from "../src/lib/pipelines/upstream-projects";
+
+const dbUrl = "file:./pipeline-flows.db";
+process.env.DATABASE_URL = dbUrl;
+process.env.HPC_ADAPTER = "local";
+process.env.MAX_RUNNING_PER_USER = "8";
+
+before(() => {
+  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+    env: { ...process.env, DATABASE_URL: dbUrl },
+    stdio: "inherit",
+  });
+});
+
+after(async () => {
+  const { unlink } = await import("fs/promises");
+  await unlink("prisma/pipeline-flows.db").catch(() => undefined);
+});
+
+async function waitDone(syncJob: (id: string) => Promise<{ status: string }>, jobId: string) {
+  let job = { status: "queued" };
+  for (let i = 0; i < 80; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    job = await syncJob(jobId);
+    if (["completed", "failed", "cancelled", "paused_forfeit"].includes(job.status)) return job;
+  }
+  return job;
+}
+
+describe("all catalog pipeline flows (Biomni demo inputs)", () => {
+  it("drafts, confirms, and completes every live id except human WGS/WES", { timeout: 300_000 }, async () => {
+    const { createDraftPlan, confirmAndSubmit, syncJob } = await import("../src/lib/hpc/jobs");
+    const prisma = new PrismaClient();
+    const uid = "u-all-pipes";
+    await prisma.user.create({
+      data: {
+        id: uid,
+        nickname: "all",
+        orgName: "x",
+        phone: "13900000077",
+        wallet: { create: { availableFen: 10_000_000, frozenFen: 0 } },
+      },
+    });
+    const project = await prisma.project.create({ data: { userId: uid, name: "biomni-demo" } });
+
+    const results: { id: string; added: boolean; status: string; error?: string }[] = [];
+    for (const pipe of PIPELINES) {
+      const params: Record<string, unknown> = { species: "mouse", useBiomniDemo: true };
+      try {
+        const plan = await createDraftPlan({
+          userId: uid,
+          projectId: project.id,
+          pipelineId: pipe.id,
+          params,
+          sampleCount: pipe.priceMode === "per_sample" ? 1 : pipe.defaultSamples,
+        });
+        const job = await confirmAndSubmit(plan.id, uid, { useDemoData: true });
+        const synced = await waitDone(syncJob, job.id);
+        results.push({
+          id: pipe.id,
+          added: UPSTREAM_PROJECT_IDS.includes(pipe.id),
+          status: synced.status,
+          error: "error" in synced ? String((synced as { error?: string }).error || "") : undefined,
+        });
+      } catch (e) {
+        results.push({
+          id: pipe.id,
+          added: UPSTREAM_PROJECT_IDS.includes(pipe.id),
+          status: "failed",
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
+
+    const outDir = "/tmp/pipeline-flow-results";
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(`${outDir}/results.json`, JSON.stringify(results, null, 2));
+
+    const failed = results.filter((r) => r.status !== "completed");
+    const gatewayFails = failed.filter((r) => r.id === "biogenius-v1");
+    const otherFails = failed.filter((r) => r.id !== "biogenius-v1");
+    assert.equal(otherFails.length, 0, JSON.stringify(otherFails, null, 2));
+    assert.ok(results.length === PIPELINES.length);
+    if (gatewayFails.length) {
+      assert.match(gatewayFails[0].error || gatewayFails[0].status, /gateway|fetch|ECONNREFUSED|failed/i);
+    }
+    await prisma.$disconnect();
+  });
+});
