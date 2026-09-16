@@ -1,22 +1,31 @@
 import { NextResponse } from "next/server";
-import { CHANNEL_PLAN, isPaymentChannel } from "@/lib/payments/catalog";
+import { isPaymentChannel } from "@/lib/payments/catalog";
+import { PaymentError } from "@/lib/payments/orders";
+import { creditVerifiedNotify, notifySuccessBody, verifyPaymentNotify } from "@/lib/payments/notify";
 
-/**
- * Live provider callbacks land here after merchant keys are wired.
- * Until then we refuse to credit the wallet from an unverified notify.
- */
-export async function POST(_req: Request, ctx: { params: Promise<{ channel: string }> }) {
+export const runtime = "nodejs";
+
+export async function POST(req: Request, ctx: { params: Promise<{ channel: string }> }) {
   const { channel } = await ctx.params;
   if (!isPaymentChannel(channel)) {
     return NextResponse.json({ error: "unknown channel" }, { status: 404 });
   }
-  const plan = CHANNEL_PLAN[channel];
-  return NextResponse.json(
-    {
-      error: "notify_not_wired",
-      message: "生产环境需验签后再调用入账。本地请在钱包页用沙箱确认到账。",
-      expected: plan.notifyPath,
-    },
-    { status: 501 },
-  );
+  const rawBody = await req.text();
+  try {
+    const verified = await verifyPaymentNotify({ channel, headers: req.headers, rawBody });
+    const result = await creditVerifiedNotify(verified);
+    const body = notifySuccessBody(channel, verified.mode);
+    if (typeof body === "string") {
+      return new NextResponse(body, {
+        status: 200,
+        headers: { "content-type": channel === "wechat" || channel === "wecom" ? "application/xml" : "text/plain" },
+      });
+    }
+    return NextResponse.json({ ...body, alreadyPaid: result.alreadyPaid, orderId: result.order.id });
+  } catch (e) {
+    if (e instanceof PaymentError) {
+      return NextResponse.json({ error: e.message }, { status: e.status });
+    }
+    throw e;
+  }
 }

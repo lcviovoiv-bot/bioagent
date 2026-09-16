@@ -154,6 +154,9 @@ describe("pipeline catalog", () => {
     const plot = items.find((p) => p.id === "plot-agent-v1");
     assert.ok(plot?.description.includes("演示分析"));
     assert.equal(plot?.description.includes("禁网沙箱"), false);
+    const fastq = items.find((p) => p.id === "bulk-rnaseq-fastq-v1");
+    assert.ok(fastq?.description.includes("非天河"));
+    assert.equal(fastq?.description.includes("本期模板占位交付"), false);
   });
 });
 

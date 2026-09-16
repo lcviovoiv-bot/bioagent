@@ -131,4 +131,26 @@ describe("confirmAndSubmit", () => {
     assert.equal(other.jobId, null);
     await prisma.$disconnect();
   });
+
+  it("stages demo FASTQ into job in/ for bulk-rnaseq-fastq-v1", async () => {
+    const { confirmAndSubmit, createDraftPlan } = await import("../src/lib/hpc/jobs");
+    const { jobWorkDir } = await import("../src/lib/files");
+    const { readFile } = await import("fs/promises");
+    const { join } = await import("path");
+    const uid = "u-fastq";
+    const { prisma, project } = await seed(uid, "13900000036", 80000);
+    const plan = await createDraftPlan({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "bulk-rnaseq-fastq-v1",
+      sampleCount: 1,
+    });
+    const job = await confirmAndSubmit(plan.id, uid, { useDemoData: true });
+    const r1 = await readFile(join(jobWorkDir(uid, project.id, job.id), "in", "sample_R1.fastq"), "utf8");
+    assert.match(r1, /^@demo/);
+    assert.ok(job.externalId);
+    assert.equal(job.adapter, "mock");
+    assert.equal(job.externalId.startsWith("yh-"), false);
+    await prisma.$disconnect();
+  });
 });
