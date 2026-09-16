@@ -29,6 +29,9 @@ model User {
   payments      PaymentOrder[]
   sessions      Session[]
   smsChallenges SmsChallenge[]
+  rechargeOrders  RechargeOrder[]
+  invoiceProfiles InvoiceProfile[]
+  invoiceRequests InvoiceRequest[]
 
   @@index([phone])
 }
@@ -120,8 +123,84 @@ model WalletLedger {
   frozenAfterFen    Int
   note        String   @default("")
   createdAt   DateTime @default(now())
+  rechargeOrder RechargeOrder?
 
   @@index([userId, createdAt])
+}
+
+/// Completed (or pending) wallet top-ups. Invoiceable amount is paid fen minus active invoice allocations.
+model RechargeOrder {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  amountFen   Int
+  status      String   @default("completed")
+  ledgerId    String?  @unique
+  ledger      WalletLedger? @relation(fields: [ledgerId], references: [id])
+  note        String   @default("")
+  createdAt   DateTime @default(now())
+  paidAt      DateTime?
+  invoiceItems InvoiceRequestItem[]
+
+  @@index([userId, createdAt])
+}
+
+model InvoiceProfile {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  title          String
+  taxId          String
+  invoiceType    String   @default("vat_normal")
+  companyAddress String   @default("")
+  companyPhone   String   @default("")
+  bankName       String   @default("")
+  bankAccount    String   @default("")
+  email          String   @default("")
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  requests       InvoiceRequest[]
+
+  @@index([userId])
+}
+
+model InvoiceRequest {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  profileId      String?
+  profile        InvoiceProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  amountFen      Int
+  status         String   @default("pending")
+  invoiceType    String
+  titleSnapshot  String
+  taxIdSnapshot  String
+  emailSnapshot  String   @default("")
+  extraSnapshot  String   @default("{}")
+  invoiceNumber  String   @default("")
+  invoiceUrl     String   @default("")
+  adminNote      String   @default("")
+  userNote       String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  issuedAt       DateTime?
+  items          InvoiceRequestItem[]
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model InvoiceRequestItem {
+  id              String        @id @default(cuid())
+  requestId       String
+  request         InvoiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  rechargeOrderId String
+  rechargeOrder   RechargeOrder  @relation(fields: [rechargeOrderId], references: [id])
+  amountFen       Int
+
+  @@unique([requestId, rechargeOrderId])
+  @@index([rechargeOrderId])
 }
 
 model Project {
