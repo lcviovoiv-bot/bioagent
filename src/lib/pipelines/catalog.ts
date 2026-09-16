@@ -558,11 +558,31 @@ export const PIPELINE_DOMAIN: Record<string, BiomniDomain> = Object.fromEntries(
 
 export const HUMAN_GENETICS_REFUSAL = "人源 WGS/WES 需人类遗传资源合规，平台暂不承接。";
 
-export type PipelineMaturity = "demo" | "stub" | "local-fastq";
+export type PipelineMaturity = "demo" | "stub" | "local-fastq" | "hybrid";
+
+const HYBRID_CHAIN_IDS = new Set([
+  "ngs-analysis-v1",
+  "bulk-bridge-v1",
+  "spatial-neighbors-v1",
+  "spatial-stats-v1",
+  "spatial-domains-v1",
+  "spatial-comm-v1",
+  "spatial-deconv-v1",
+  "sc-annotation-v1",
+  "sc-cellagent-v1",
+  "sc-foundation-v1",
+  "st-agent-v1",
+  "spatial-agent-v1",
+  "tooluniverse-bus-v1",
+  "tme-immune-v1",
+  "biogenius-v1",
+  "plot-pro-v1",
+]);
 
 export function pipelineMaturity(id: string): PipelineMaturity {
   if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "demo";
   if (id === "bulk-rnaseq-fastq-v1") return "local-fastq";
+  if (HYBRID_CHAIN_IDS.has(id)) return "hybrid";
   return "stub";
 }
 
@@ -685,11 +705,13 @@ export function catalogHonestyNote(id: string): string {
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径，非天河 yhbatch";
   if (id === "sc-annotation-v1") return "参考注释层；CellTypist 首次需联网下载模型；env=sc-base+sc-r";
   if (id === "sc-cellagent-v1") return "CellAgent 注释层，env-biomni，非参考模型包";
-  if (id === "sc-foundation-v1") return "foundation 注释层；建议 GPU；不与 CellTypist 混成一个安装单元";
+  if (id === "sc-foundation-v1") return "foundation 注释层 stub；建议 GPU；不与 CellTypist 混成一个安装单元";
   if (id === "spatial-deconv-v1") return "spatial-r（RCTD/SPOTlight），不与 sc-base 混装";
   if (id === "tooluniverse-bus-v1") return "工具总线，不是 Scanpy 替代；优先级低于原子节点";
   if (id === "tme-immune-v1") return "Phase 6 最后装；env-biomni";
+  if (id === "proteomics-v1") return "占位；DVP 硬件链未部署时仅作映射 SKU";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";
+  if (pipelineMaturity(id) === "hybrid") return "混合编排 / 专家节点，非天河全流程";
   return "占位流程，非科学交付";
 }
 

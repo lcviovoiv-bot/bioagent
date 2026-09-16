@@ -200,3 +200,314 @@ export function installPhaseOf(id: string, fallbackPhase?: InstallPhase): Instal
   if (fallbackPhase) return fallbackPhase;
   return EXISTING_SKU_RUNTIME[id]?.installPhase ?? 5;
 }
+
+/** Product-facing coverage for the 39 proprietary inventory aliases (not product SKU names). */
+export type CoverageStatus = "implemented" | "stub" | "deferred";
+
+export type CoverageRow = {
+  alias: string;
+  sku: string;
+  status: CoverageStatus;
+  /** Public FI skill dir and/or Biomni Apache tool ids — never proprietary openclaw bodies. */
+  publicBasis: string;
+  env: RuntimeEnvName | RuntimeEnvName[];
+  /** Required when status === "deferred". */
+  deferredReason?: string;
+};
+
+/**
+ * Honest maturity of each of the 39 capability slots after independent reimplementation.
+ * - implemented: capability-specific local/hybrid wiring (orchestration or real adapter)
+ * - stub: labeled placeholder; boundary documented
+ * - deferred: catalog alias exists but full runtime intentionally not shipped
+ */
+export const OPENCLAW_39_COVERAGE: CoverageRow[] = [
+  {
+    alias: "openclaw-bioinformatics-singlecell",
+    sku: "scrna-seq-v1",
+    status: "implemented",
+    publicBasis: "FI bioinformatics-singlecell; Biomni annotate_celltype_scRNA / scvi+harmony embeddings",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-biomni",
+    sku: "biogenius-v1",
+    status: "implemented",
+    publicBasis: "FI biomni; Biomni Apache agent framework (env-biomni)",
+    env: "env-biomni",
+  },
+  {
+    alias: "openclaw-bulk-to-single-deconvolution",
+    sku: "bulk-bridge-v1",
+    status: "implemented",
+    publicBasis: "FI bulk-to-single-deconvolution; mode=deconv hybrid bridge",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-bulk-trajblend-interpolation",
+    sku: "bulk-bridge-v1",
+    status: "implemented",
+    publicBasis: "FI bulk-trajblend-interpolation; mode=trajblend hybrid bridge",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-compbioagent-explorer",
+    sku: "biogenius-v1",
+    status: "stub",
+    publicBasis: "FI compbioagent-explorer capability boundary; routes to biogenius Plan/Execute hub",
+    env: "env-biomni",
+  },
+  {
+    alias: "openclaw-data-visualization-biomedical",
+    sku: "plot-pro-v1",
+    status: "implemented",
+    publicBasis: "FI data-visualization-biomedical; local Plot Agent volcano/PCA/bar",
+    env: "local",
+  },
+  {
+    alias: "openclaw-deep-visual-proteomics-agent",
+    sku: "proteomics-v1",
+    status: "deferred",
+    publicBasis: "FI deep-visual-proteomics-agent boundary; Biomni biochemistry proteomics tools",
+    env: "sc-base",
+    deferredReason: "Laser microdissection + MS DVP hardware chain not in deploy stack; catalog maps to proteomics-v1 stub only",
+  },
+  {
+    alias: "openclaw-fastq-analysis",
+    sku: "bulk-rnaseq-fastq-v1",
+    status: "implemented",
+    publicBasis: "FI fastq-analysis; local fastp/HISAT2/featureCounts or QC-lite",
+    env: "ngs-cli",
+  },
+  {
+    alias: "openclaw-image-analysis",
+    sku: "bioimaging-seg-v1",
+    status: "stub",
+    publicBasis: "FI image-analysis / Biomni bioimaging segmentation tools",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-lobster-bioinformatics",
+    sku: "biogenius-v1",
+    status: "deferred",
+    publicBasis: "FI lobster-bioinformatics boundary; agent hub alias only",
+    env: "env-biomni",
+    deferredReason: "lobster-ai runtime is not bundled; maps to biogenius-v1 hub without shipping Lobster",
+  },
+  {
+    alias: "openclaw-ngs-analysis",
+    sku: "ngs-analysis-v1",
+    status: "implemented",
+    publicBasis: "FI ngs-analysis; ngs-cli orchestration + FASTQ delegate; human WGS/WES hard-blocked",
+    env: "ngs-cli",
+  },
+  {
+    alias: "openclaw-rna-velocity-agent",
+    sku: "trajectory-v1",
+    status: "stub",
+    publicBasis: "FI rna-velocity-agent; sc-base trajectory/velocity expert",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-scfoundation-model-agent",
+    sku: "sc-foundation-v1",
+    status: "stub",
+    publicBasis: "FI scfoundation-model-agent; Phase 4 foundation layer (scGPT/scFoundation)",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-scrna-qc",
+    sku: "scrna-seq-v1",
+    status: "implemented",
+    publicBasis: "FI single-cell-rna-qc; sc-base MAD QC path on scrna hub",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-single-annotation",
+    sku: "sc-annotation-v1",
+    status: "implemented",
+    publicBasis: "FI bio-single-cell-cell-annotation; CellTypist/SingleR/Azimuth/scPred; Biomni annotate_celltype_scRNA",
+    env: ["sc-base", "sc-r"],
+  },
+  {
+    alias: "openclaw-single-cell-rna-qc",
+    sku: "scrna-seq-v1",
+    status: "implemented",
+    publicBasis: "FI single-cell-rna-qc; scverse/Scanpy MAD QC on scrna hub",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-single-cellphone-db",
+    sku: "cell-comm-v1",
+    status: "stub",
+    publicBasis: "FI single-cellphone-db / CellPhoneDB-style LR; sc-base cell-comm expert",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-single-clustering",
+    sku: "scrna-seq-v1",
+    status: "implemented",
+    publicBasis: "FI single-clustering; scrna hub clustering path",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-single-downstream-analysis",
+    sku: "scrna-seq-v1",
+    status: "stub",
+    publicBasis: "FI single-downstream-analysis; scrna hub Phase 2 downstream",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-single-multiomics",
+    sku: "scatac-multiome-v1",
+    status: "stub",
+    publicBasis: "FI single-multiomics; scatac-multiome hub",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-single-preprocessing",
+    sku: "scrna-seq-v1",
+    status: "implemented",
+    publicBasis: "FI single-preprocessing; scrna hub normalize/HVG/PCA",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-single-to-spatial-mapping",
+    sku: "spatial-deconv-v1",
+    status: "implemented",
+    publicBasis: "FI single-to-spatial-mapping; spatial-r RCTD/SPOTlight expert",
+    env: "spatial-r",
+  },
+  {
+    alias: "openclaw-spatial-communication",
+    sku: "spatial-comm-v1",
+    status: "implemented",
+    publicBasis: "FI bio-spatial-transcriptomics-spatial-communication; sc-base COMMOT-style expert",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-spatial-data-io",
+    sku: "spatial-tx-v1",
+    status: "implemented",
+    publicBasis: "FI bio-spatial-transcriptomics-spatial-data-io; spatial-tx step=io",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-spatial-deconvolution",
+    sku: "spatial-deconv-v1",
+    status: "implemented",
+    publicBasis: "FI bio-spatial-transcriptomics-spatial-deconvolution; spatial-r RCTD/SPOTlight",
+    env: "spatial-r",
+  },
+  {
+    alias: "openclaw-spatial-domains",
+    sku: "spatial-domains-v1",
+    status: "implemented",
+    publicBasis: "FI bio-spatial-transcriptomics-spatial-domains; sc-base domains expert",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-spatial-multiomics",
+    sku: "spatial-tx-v1",
+    status: "stub",
+    publicBasis: "FI bio-spatial-transcriptomics-spatial-multiomics; high-res spatial on spatial-tx hub",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-spatial-neighbors",
+    sku: "spatial-neighbors-v1",
+    status: "implemented",
+    publicBasis: "FI bio-spatial-transcriptomics-spatial-neighbors; sc-base kNN/Delaunay expert",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-spatial-preprocessing",
+    sku: "spatial-tx-v1",
+    status: "implemented",
+    publicBasis: "FI bio-spatial-transcriptomics-spatial-preprocessing; spatial-tx step=preprocess",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-spatial-proteomics",
+    sku: "proteomics-v1",
+    status: "stub",
+    publicBasis: "FI bio-spatial-transcriptomics-spatial-proteomics; proteomics spatial expert",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-spatial-statistics",
+    sku: "spatial-stats-v1",
+    status: "implemented",
+    publicBasis: "FI bio-spatial-transcriptomics-spatial-statistics; Moran/Geary expert",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-spatial-visualization",
+    sku: "plot-pro-v1",
+    status: "implemented",
+    publicBasis: "FI bio-spatial-transcriptomics-spatial-visualization; plot-pro viz step",
+    env: "local",
+  },
+  {
+    alias: "openclaw-spatialagent",
+    sku: "spatial-agent-v1",
+    status: "implemented",
+    publicBasis: "FI spatial-agent; env-biomni hub orchestrating ordered spatial experts",
+    env: "env-biomni",
+  },
+  {
+    alias: "openclaw-stagent",
+    sku: "st-agent-v1",
+    status: "implemented",
+    publicBasis: "FI spatial-transcriptomics-agent; env-biomni ST workflow hub",
+    env: "env-biomni",
+  },
+  {
+    alias: "openclaw-tme-immune-profiling-agent",
+    sku: "tme-immune-v1",
+    status: "implemented",
+    publicBasis: "FI tme-immune-profiling-agent; Phase 6 env-biomni TME hub",
+    env: "env-biomni",
+  },
+  {
+    alias: "openclaw-tooluniverse-immune-repertoire-analysis",
+    sku: "tcr-bcr-v1",
+    status: "stub",
+    publicBasis: "FI tooluniverse-immune-repertoire-analysis; atomic TCR/BCR node (not bus)",
+    env: "sc-base",
+  },
+  {
+    alias: "openclaw-tooluniverse-single-cell",
+    sku: "tooluniverse-bus-v1",
+    status: "implemented",
+    publicBasis: "FI tooluniverse-single-cell; ToolUniverse bus ≠ Scanpy",
+    env: "env-biomni",
+  },
+  {
+    alias: "openclaw-tooluniverse-spatial-transcriptomics",
+    sku: "tooluniverse-bus-v1",
+    status: "implemented",
+    publicBasis: "FI tooluniverse-spatial-transcriptomics; ToolUniverse bus",
+    env: "env-biomni",
+  },
+  {
+    alias: "openclaw-universal-single-cell-annotator",
+    sku: "sc-foundation-v1",
+    status: "stub",
+    publicBasis: "FI universal-single-cell-annotator; foundation annotation layer",
+    env: "sc-base",
+  },
+];
+
+export function coverageCounts() {
+  const implemented = OPENCLAW_39_COVERAGE.filter((r) => r.status === "implemented").length;
+  const stub = OPENCLAW_39_COVERAGE.filter((r) => r.status === "stub").length;
+  const deferred = OPENCLAW_39_COVERAGE.filter((r) => r.status === "deferred").length;
+  return { total: OPENCLAW_39_COVERAGE.length, implemented, stub, deferred, nonStub: implemented };
+}
+
+export function coverageForAlias(alias: string): CoverageRow {
+  const row = OPENCLAW_39_COVERAGE.find((r) => r.alias === alias);
+  if (!row) throw new Error(`unknown coverage alias ${alias}`);
+  return row;
+}

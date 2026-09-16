@@ -25,8 +25,10 @@ import {
   EXISTING_SKU_RUNTIME,
   FI_ALIAS_TO_SKU,
   NEW_CHAIN_SKU_IDS,
+  OPENCLAW_39_COVERAGE,
   SIBLING_DEPLOY_ROOT,
   SPATIAL_PIPELINE_ORDER,
+  coverageCounts,
 } from "../src/lib/pipelines/analysis-chain";
 import {
   BIOMASTER_PROPRIETARY_COUNT,
@@ -288,6 +290,36 @@ describe("deploy-phase chain", () => {
     assert.equal(neigh?.sku, "spatial-neighbors-v1");
     const tu = FI_ALIAS_TO_SKU.find((a) => a.alias === "openclaw-tooluniverse-single-cell");
     assert.equal(tu?.sku, "tooluniverse-bus-v1");
+  });
+
+  it("covers all 39 proprietary aliases with status matrix", () => {
+    assert.equal(OPENCLAW_39_COVERAGE.length, 39);
+    assert.equal(FI_ALIAS_TO_SKU.length, 39);
+    const counts = coverageCounts();
+    assert.equal(counts.total, 39);
+    assert.equal(counts.implemented + counts.stub + counts.deferred, 39);
+    assert.equal(counts.implemented, 26);
+    assert.equal(counts.stub, 11);
+    assert.equal(counts.deferred, 2);
+    const live = new Set(PIPELINES.map((p) => p.id));
+    for (const row of OPENCLAW_39_COVERAGE) {
+      assert.ok(live.has(row.sku), row.alias);
+      assert.equal(row.sku.startsWith("openclaw-"), false, row.alias);
+      assert.ok(row.publicBasis.length > 8, row.alias);
+      const alias = FI_ALIAS_TO_SKU.find((a) => a.alias === row.alias);
+      assert.equal(alias?.sku, row.sku, row.alias);
+      if (row.status === "deferred") {
+        assert.ok(row.deferredReason && row.deferredReason.length > 12, row.alias);
+      }
+    }
+    assert.equal(
+      OPENCLAW_39_COVERAGE.find((r) => r.alias === "openclaw-lobster-bioinformatics")?.status,
+      "deferred",
+    );
+    assert.equal(
+      OPENCLAW_39_COVERAGE.find((r) => r.alias === "openclaw-deep-visual-proteomics-agent")?.status,
+      "deferred",
+    );
   });
 });
 
