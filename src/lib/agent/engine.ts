@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { COMING_SOON, HUMAN_GENETICS_REFUSAL, PIPELINES, catalogListItems, defaultPlanSteps, getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
+import { bioskillsForPipeline } from "@/lib/agent/bioskills-retrieve";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { diagnoseFailure, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
@@ -206,21 +207,31 @@ export async function runZhisheng(input: {
     if (retrieved) {
       try {
         const pipe = getPipeline(retrieved.pipelineId);
+        const matchedSkills = bioskillsForPipeline(q, pipe.id);
         const plan = await createDraftPlan({
           userId: input.userId,
           projectId: project.id,
           pipelineId: pipe.id,
-          params: retrieved.params,
+          params: {
+            ...retrieved.params,
+            ...(matchedSkills.length
+              ? { upstreamBioskills: matchedSkills.map((s) => ({ id: s.id, name: s.name })) }
+              : {}),
+          },
           sampleCount: retrieved.sampleCount,
         });
         cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
+        const skillHint =
+          matchedSkills.length > 0
+            ? ` 已匹配 ${matchedSkills.length} 条 BioSkills 知识（${matchedSkills.map((s) => s.name).join("、")}）。`
+            : "";
         const honesty =
           pipe.id === "plot-agent-v1" || pipe.id === "bulk-rnaseq-v1"
             ? "这是本地演示分析，不是超算。"
             : "这是占位流程，交付包不是科学结果。";
         const routeNote = retrieved.source === "lexical" ? "（目录检索匹配）" : "（话术兜底匹配）";
         reply ||=
-          `已起草「${pipe.name}」计划${routeNote}（${pipe.priceCopy}）。${honesty}请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
+          `已起草「${pipe.name}」计划${routeNote}（${pipe.priceCopy}）。${skillHint}${honesty}请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
       } catch (e) {
         reply = e instanceof Error ? e.message : "无法起草计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
