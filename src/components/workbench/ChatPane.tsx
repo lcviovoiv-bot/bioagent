@@ -28,6 +28,7 @@ type Card = {
   readyFor?: string[];
   text?: string;
   items?: Array<PipelineItem | DataQaItem>;
+  docs?: { id: string; title: string; snippet: string }[];
 };
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Card[] };
@@ -192,6 +193,21 @@ export function ChatPane({
                       className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-100"
                     >
                       {c.text}
+                    </div>
+                  );
+                }
+                if (c.kind === "citations" && c.docs?.length) {
+                  return (
+                    <div key={i} className="mt-2 flex flex-wrap gap-1">
+                      {c.docs.map((d) => (
+                        <span
+                          key={d.id}
+                          className="rounded-md border border-border bg-background px-2 py-0.5 text-[10px] text-muted-foreground"
+                          title={d.snippet}
+                        >
+                          依据 · {d.title}
+                        </span>
+                      ))}
                     </div>
                   );
                 }

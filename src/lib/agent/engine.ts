@@ -11,6 +11,8 @@ import {
   chainStepsByGroup,
   chainStepsToBiogeniusPlan,
 } from "@/lib/agent/chain-templates";
+import { decomposeQuery } from "@/lib/agent/decompose-query";
+import { formatCitations, searchKnowHow, type KnowHowHit } from "@/lib/agent/knowhow";
 import { gpuTierLabel, gpuTierOfSku } from "@/lib/pipelines/analysis-chain";
 import {
   externalDepBadges,
@@ -57,6 +59,7 @@ export type ChatCard =
   | { kind: "wallet"; availableFen: number; frozenFen: number }
   | { kind: "job"; jobId: string; status: string; logTail: string }
   | { kind: "notice"; tone: "warn" | "info"; text: string }
+  | { kind: "citations"; docs: { id: string; title: string; snippet: string }[] }
   | {
       kind: "data_qa";
       headline: string;
@@ -329,6 +332,12 @@ export async function runZhisheng(input: {
     }
   }
 
+  // Additive Know-How citations only — does not change retrieve/revise routing.
+  if (reply && !cards.some((c) => c.kind === "wallet" && cards.length === 1)) {
+    const khQuery = classifyZhishengQuery(q) === "coming_soon" ? `${q} 合规 WGS` : q;
+    reply = attachKnowHow(khQuery, reply, cards);
+  }
+
   if (conv.jobId && tokenFen > 0) {
     const bound = await prisma.taskBill.findFirst({
       where: { jobId: conv.jobId, status: "running" },
@@ -340,6 +349,23 @@ export async function runZhisheng(input: {
     data: { conversationId: conv.id, role: "assistant", content: reply, payload: JSON.stringify({ cards }) },
   });
   return { reply, cards, conversationId: conv.id };
+}
+
+function pushCitations(cards: ChatCard[], hits?: KnowHowHit[]) {
+  if (!hits?.length) return;
+  cards.push({
+    kind: "citations",
+    docs: hits.map((h) => ({ id: h.id, title: h.title, snippet: h.snippet })),
+  });
+}
+
+function attachKnowHow(query: string, reply: string, cards: ChatCard[]): string {
+  const hits = searchKnowHow(query, 2);
+  if (!hits.length) return reply;
+  pushCitations(cards, hits);
+  const cite = formatCitations(hits);
+  if (cite && !reply.includes("依据：")) return `${reply} ${cite}`.trim();
+  return reply;
 }
 
 function toPlanCard(
