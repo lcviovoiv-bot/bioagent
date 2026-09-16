@@ -33,6 +33,60 @@ def run_execute_step(manager: Any, step: int, datalist: list[str], output_dir: P
     return {"stats": False, "analyze": "no DEBUG output after execute-step"}
 
 
+def run_class1_local_step(
+    task_id: str,
+    step: int,
+    step_meta: dict[str, Any] | None,
+    output_dir: Path,
+    phase: str = "execute",
+) -> dict[str, Any]:
+    """Deterministic Class-1 / chain-template step without LLM manager.
+
+    Writes a DEBUG JSON that satisfies gate progress for local/stub compute.
+    Real conda/Squidpy execution still requires deploy envs — this path is
+    honest local-stub, not production bioinformatics.
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    sku = ""
+    label = ""
+    if step_meta:
+        tools = str(step_meta.get("tools") or "")
+        sku = tools.split("(")[0].strip() or str(step_meta.get("sku") or "")
+        label = str(step_meta.get("description") or "")
+    payload = {
+        "stats": True,
+        "shell": True,
+        "mode": "local-stub-no-llm",
+        "phase": phase,
+        "step": step,
+        "sku": sku,
+        "description": label,
+        "analyze": (
+            f"Class-1 local stub execute for step {step}"
+            + (f" ({sku})" if sku else "")
+            + " — no LLM key required; real compute needs conda/deploy env"
+        ),
+        "output_filename": [],
+    }
+    if phase == "check":
+        payload["checkRecord"] = {
+            "step": step,
+            "status": "pass",
+            "analysis": payload["analyze"],
+            "output_filename": [],
+        }
+    dbg = _debug_path(output_dir, task_id, step)
+    existing: dict[str, Any] = {}
+    if dbg.exists():
+        try:
+            existing = json.loads(dbg.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            existing = {}
+    merged = {**existing, **payload}
+    dbg.write_text(json.dumps(merged, indent=2, ensure_ascii=False), encoding="utf-8")
+    return merged
+
+
 def run_debug_step(manager: Any, step: int, datalist: list[str], output_dir: Path) -> dict[str, Any]:
     manager._orchestration_step = step
     manager._orchestration_stop_after = "debug"

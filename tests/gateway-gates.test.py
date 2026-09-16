@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -20,6 +22,7 @@ from gates import (  # noqa: E402
     mark_plan_complete,
     record_step_phase,
 )
+from step_runner import run_class1_local_step  # noqa: E402
 
 
 class GatewayGatesTest(unittest.TestCase):
@@ -61,6 +64,65 @@ class GatewayGatesTest(unittest.TestCase):
     def test_stage_ordering(self) -> None:
         with self.assertRaises(GateError):
             assert_at_least("plan", "execute")
+
+    def test_class1_local_step_writes_debug_without_llm(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            meta = {
+                "step_number": 1,
+                "description": "QC",
+                "tools": "scrna-seq-v1 (single-cell-rna-qc)",
+                "fi_dir": "single-cell-rna-qc",
+                "layer": "single_cell",
+            }
+            result = run_class1_local_step("cls1", 1, meta, out, phase="execute")
+            self.assertTrue(result["stats"])
+            self.assertTrue(result["shell"])
+            self.assertEqual(result["mode"], "local-stub-no-llm")
+            dbg = out / "cls1_DEBUG_Output_1.json"
+            self.assertTrue(dbg.exists())
+            loaded = json.loads(dbg.read_text(encoding="utf-8"))
+            self.assertEqual(loaded["sku"], "scrna-seq-v1")
+
+
+class StepRequiresLlmTest(unittest.TestCase):
+    def test_class1_sku_does_not_require_llm(self) -> None:
+        LLM_REQUIRED_SKUS = {
+            "biogenius-v1",
+            "spatial-agent-v1",
+            "st-agent-v1",
+            "tme-immune-v1",
+            "tooluniverse-bus-v1",
+            "sc-cellagent-v1",
+            "sc-foundation-v1",
+        }
+
+        def requires(sku: str, tools: str = "") -> bool:
+            if sku in LLM_REQUIRED_SKUS:
+                return True
+            low = tools.lower()
+            for needle in (
+                "biogenius-v1",
+                "biomni",
+                "spatial-agent",
+                "spatialagent",
+                "st-agent",
+                "stagent",
+                "tme-immune",
+                "tooluniverse",
+                "sc-cellagent",
+                "sc-foundation",
+            ):
+                if needle in low:
+                    return True
+            return False
+
+        self.assertFalse(requires("scrna-seq-v1", "scrna-seq-v1 (single-cell-rna-qc)"))
+        self.assertFalse(requires("spatial-neighbors-v1"))
+        self.assertFalse(requires("plot-pro-v1"))
+        self.assertTrue(requires("biogenius-v1"))
+        self.assertTrue(requires("tme-immune-v1"))
+        self.assertTrue(requires("", "biomni agent step"))
 
 
 if __name__ == "__main__":

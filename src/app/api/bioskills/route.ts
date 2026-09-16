@@ -7,7 +7,10 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** Read-only BioSkills index: list or search the 185 upstream bioskills subset. */
+/** Read-only BioSkills index: list or search the 185 upstream bioskills subset.
+ *  These are SOP/index entries (`executable: false`, `role: "index"`), not runnable product skills.
+ *  Execution goes through the bound `pipelineId` catalog SKU.
+ */
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const q = url.searchParams.get("q")?.trim() ?? "";
@@ -19,6 +22,9 @@ export async function GET(req: Request) {
     const alignment = verifyBioskillsRegistryAlignment();
     return NextResponse.json({
       root: "upstream/biomaster/.opencode/bioskills",
+      role: "index",
+      executable: false,
+      note: "Bioskills are retrieve/SOP index only; run via bound pipelineId SKU",
       alignment,
       refresh: "npm run bioskills:index",
       upstreamRefresh: "git submodule update --init --recursive upstream/biomaster",
@@ -30,6 +36,8 @@ export async function GET(req: Request) {
     return NextResponse.json({
       query: q,
       count: hits.length,
+      role: "index",
+      executable: false,
       skills: hits.map(({ skillPath: _p, ...rest }) => rest),
     });
   }
@@ -39,6 +47,8 @@ export async function GET(req: Request) {
   return NextResponse.json({
     count: skills.length,
     total: all.length,
+    role: "index",
+    executable: false,
     skills: skills.map(({ skillPath: _p, ...rest }) => rest),
   });
 }

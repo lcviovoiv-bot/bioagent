@@ -12,6 +12,8 @@ type PipelineItem = {
   comingSoon?: boolean;
   priceCopy?: string;
   domain?: BiomniDomain;
+  maturity?: string;
+  formalUse?: string;
 };
 
 type DataQaItem = {
@@ -235,6 +237,16 @@ export function ChatPane({
                                 }
                               >
                                 <div>{item.name}</div>
+                                {(item.maturity || item.formalUse) && (
+                                  <div className="mt-0.5 flex flex-wrap gap-1 text-[10px] text-muted-foreground">
+                                    {item.maturity ? (
+                                      <span className="rounded border border-border px-1">{item.maturity}</span>
+                                    ) : null}
+                                    {item.formalUse ? (
+                                      <span className="rounded border border-border px-1">{item.formalUse}</span>
+                                    ) : null}
+                                  </div>
+                                )}
                                 <div className="mt-0.5 text-[11px] text-muted-foreground">
                                   {item.priceCopy || item.description}
                                 </div>

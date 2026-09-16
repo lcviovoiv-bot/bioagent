@@ -1,7 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { catalogHonestyNote, pipelinesByBiomniDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
+import {
+  catalogHonestyNote,
+  pipelineMaturity,
+  pipelinesByBiomniDomain,
+  type BiomniDomain,
+} from "@/lib/pipelines/catalog";
+import { formalUseLabel, formalUseOfSku } from "@/lib/pipelines/formal-use";
 
 export function PipelineCatalog({ onPick }: { onPick: (pipelineId: string) => void }) {
   const groups = pipelinesByBiomniDomain().filter((g) => g.items.length > 0);
@@ -13,22 +19,30 @@ export function PipelineCatalog({ onPick }: { onPick: (pipelineId: string) => vo
       {groups.map((g) => (
         <DomainGroup key={g.domain} domain={g.domain} label={g.label} count={g.items.length}>
           <ul className="space-y-1">
-            {g.items.map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  onClick={() => onPick(p.id)}
-                  className="flex w-full items-start justify-between gap-2 rounded-lg border border-border bg-muted/40 px-2 py-1.5 text-left hover:border-sky-500"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-xs text-foreground">{p.name}</div>
-                    <div className="truncate text-[11px] text-muted-foreground">
-                      {p.priceCopy} · {catalogHonestyNote(p.id)}
+            {g.items.map((p) => {
+              const maturity = pipelineMaturity(p.id);
+              const formal = formalUseOfSku(p.id);
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => onPick(p.id)}
+                    className="flex w-full items-start justify-between gap-2 rounded-lg border border-border bg-muted/40 px-2 py-1.5 text-left hover:border-sky-500"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-xs text-foreground">{p.name}</div>
+                      <div className="mt-0.5 flex flex-wrap gap-1 text-[10px] text-muted-foreground">
+                        <span className="rounded border border-border px-1">{maturity}</span>
+                        <span className="rounded border border-border px-1">{formalUseLabel(formal)}</span>
+                      </div>
+                      <div className="truncate text-[11px] text-muted-foreground">
+                        {p.priceCopy} · {catalogHonestyNote(p.id)}
+                      </div>
                     </div>
-                  </div>
-                </button>
-              </li>
-            ))}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </DomainGroup>
       ))}

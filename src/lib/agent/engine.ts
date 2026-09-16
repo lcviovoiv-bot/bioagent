@@ -3,7 +3,7 @@ import { join } from "path";
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
-import { COMING_SOON, HUMAN_GENETICS_REFUSAL, PIPELINES, catalogListItems, defaultPlanSteps, getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
+import { COMING_SOON, HUMAN_GENETICS_REFUSAL, PIPELINES, catalogListItems, defaultPlanSteps, getPipeline, pipelineMaturity, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { bioskillsForPipeline } from "@/lib/agent/bioskills-retrieve";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
 import {
@@ -19,6 +19,7 @@ import {
   externalDepNote,
   mergeExternalDeps,
 } from "@/lib/pipelines/external-deps";
+import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { diagnoseFailure, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
 import { CONFIRM_COPY } from "@/lib/plan/status";
@@ -220,13 +221,24 @@ export async function runZhisheng(input: {
             externalDeps,
             externalDepBadges: externalDepBadges(externalDeps),
             externalDepNote: externalDepNote(pipe.id),
+            maturity: pipelineMaturity(pipe.id),
+            formalUse: formalUseOfSku(pipe.id),
+            needs: formalNeedsOfSku(pipe.id),
             plan: templatePlan,
             chainDomains: decomposed.domains,
             gatewayDelegateNote: decomposed.delegateSku
               ? `${decomposed.delegateSku} 为 ${decomposed.parentSku || pipe.id} 下 ST 专精子节点；gateway 逐步 delegate 尚未全接线，计划 UI 已展示层级。`
               : undefined,
             ...(matchedSkills.length
-              ? { upstreamBioskills: matchedSkills.map((s) => ({ id: s.id, name: s.name })) }
+              ? {
+                  upstreamBioskills: matchedSkills.map((s) => ({
+                    id: s.id,
+                    name: s.name,
+                    role: "index" as const,
+                    executable: false as const,
+                    pipelineId: s.pipelineId,
+                  })),
+                }
               : {}),
           },
           sampleCount: 1,
@@ -234,7 +246,7 @@ export async function runZhisheng(input: {
         cards.push(toPlanCard(plan, stepLabels));
         const skillHint =
           matchedSkills.length > 0
-            ? ` 已匹配 ${matchedSkills.length} 条 BioSkills 知识（${matchedSkills.map((s) => s.name).join("、")}）。`
+            ? ` 已匹配 ${matchedSkills.length} 条 BioSkills 知识索引（非独立 runner；执行走 ${pipe.id}：${matchedSkills.map((s) => s.name).join("、")}）。`
             : "";
         const hubHint =
           decomposed.delegateSku && decomposed.parentSku
@@ -298,8 +310,19 @@ export async function runZhisheng(input: {
               externalDeps: pipe.externalDeps,
               externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
               externalDepNote: externalDepNote(pipe.id),
+              maturity: pipelineMaturity(pipe.id),
+              formalUse: formalUseOfSku(pipe.id),
+              needs: formalNeedsOfSku(pipe.id),
               ...(matchedSkills.length
-                ? { upstreamBioskills: matchedSkills.map((s) => ({ id: s.id, name: s.name })) }
+                ? {
+                    upstreamBioskills: matchedSkills.map((s) => ({
+                      id: s.id,
+                      name: s.name,
+                      role: "index" as const,
+                      executable: false as const,
+                      pipelineId: s.pipelineId,
+                    })),
+                  }
                 : {}),
             },
             sampleCount: retrieved.sampleCount,
@@ -307,12 +330,17 @@ export async function runZhisheng(input: {
           cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
           const skillHint =
             matchedSkills.length > 0
-              ? ` 已匹配 ${matchedSkills.length} 条 BioSkills 知识（${matchedSkills.map((s) => s.name).join("、")}）。`
+              ? ` 已匹配 ${matchedSkills.length} 条 BioSkills 知识索引（非独立 runner；执行走 ${pipe.id}：${matchedSkills.map((s) => s.name).join("、")}）。`
               : "";
+          const formal = formalUseOfSku(pipe.id);
           const honesty =
             pipe.id === "plot-agent-v1" || pipe.id === "bulk-rnaseq-v1"
               ? "这是本地演示分析，不是超算。"
-              : "这是占位流程，交付包不是科学结果。";
+              : formal === "needs_env"
+                ? "已接线混合编排；真计算需部署环境（formalUse=needs_env），缺省为 stub adapter。"
+                : formal === "stub"
+                  ? "这是占位流程，交付包不是科学结果。"
+                  : "请核对就绪状态后再确认。";
           const routeNote = retrieved.source === "lexical" ? "（目录检索匹配）" : "（话术兜底匹配）";
           reply ||=
             `已起草「${pipe.name}」计划${routeNote}（${pipe.priceCopy}）。${skillHint}${honesty}请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;

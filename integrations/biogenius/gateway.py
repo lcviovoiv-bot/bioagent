@@ -40,6 +40,7 @@ from gates import (  # noqa: E402
 from step_runner import (  # noqa: E402
     plan_step_count,
     run_check_step,
+    run_class1_local_step,
     run_debug_step,
     run_execute_step,
     write_report_if_allowed,
@@ -65,6 +66,71 @@ def base_url() -> str:
 
 def model_name() -> str:
     return os.environ.get("DEEPSEEK_MODEL") or os.environ.get("BIOGENIUS_MODEL") or "deepseek-chat"
+
+
+# Class 2/3/4/5 SKUs — LLM is decision/codegen/orchestrator (see openclaw-39-execution-classes).
+LLM_REQUIRED_SKUS = frozenset(
+    {
+        "biogenius-v1",
+        "spatial-agent-v1",
+        "st-agent-v1",
+        "tme-immune-v1",
+        "tooluniverse-bus-v1",
+        "sc-cellagent-v1",
+        "sc-foundation-v1",
+    }
+)
+
+
+def _sku_from_plan_step(step_obj: dict[str, Any] | None) -> str:
+    if not step_obj:
+        return ""
+    tools = str(step_obj.get("tools") or "")
+    # tools may be "scrna-seq-v1" or "scrna-seq-v1 (single-cell-rna-qc)"
+    sku = tools.split("(")[0].strip()
+    if sku:
+        return sku
+    return str(step_obj.get("sku") or "").strip()
+
+
+def load_plan_step(task_id: str, step: int) -> dict[str, Any] | None:
+    path = ROOT / "output" / f"{task_id}_PLAN.json"
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    plan = data.get("plan") if isinstance(data, dict) else None
+    if not isinstance(plan, list):
+        return None
+    for item in plan:
+        if isinstance(item, dict) and int(item.get("step_number") or 0) == step:
+            return item
+    if 1 <= step <= len(plan) and isinstance(plan[step - 1], dict):
+        return plan[step - 1]
+    return None
+
+
+def step_requires_llm(task_id: str, step: int) -> bool:
+    """Class-1 local/stub template steps do not need an LLM key; Class 2/5 agents do."""
+    step_obj = load_plan_step(task_id, step)
+    sku = _sku_from_plan_step(step_obj)
+    if sku in LLM_REQUIRED_SKUS:
+        return True
+    tools = str((step_obj or {}).get("tools") or "").lower()
+    for needle in (
+        "biogenius-v1",
+        "biomni",
+        "spatial-agent",
+        "spatialagent",
+        "st-agent",
+        "stagent",
+        "tme-immune",
+        "tooluniverse",
+        "sc-cellagent",
+        "sc-foundation",
+    ):
+        if needle in tools:
+            return True
+    return False
 
 
 def make_manager(task_id: str, executor: bool) -> BioGenius:
@@ -325,14 +391,26 @@ def execute_step(req: StepRequest):
         rec.setdefault("started", time.time())
         rec["log"] = (rec.get("log") or "") + f"EXECUTE step {req.step} started\n"
     try:
-        manager = make_manager(req.taskId, executor=True)
-        out = run_execute_step(manager, req.step, files, ROOT / "output")
+        if step_requires_llm(req.taskId, req.step):
+            manager = make_manager(req.taskId, executor=True)
+            out = run_execute_step(manager, req.step, files, ROOT / "output")
+        else:
+            meta = load_plan_step(req.taskId, req.step)
+            out = run_class1_local_step(req.taskId, req.step, meta, ROOT / "output", phase="execute")
+            log.info("EXECUTE step %s via Class-1 local stub (no LLM)", req.step)
         passed = out.get("stats") is not False and out.get("shell")
         with LOCK:
             record_step_phase(rec, req.step, "execute", passed=bool(passed))
             rec["log"] = (rec.get("log") or "") + f"EXECUTE step {req.step} {'passed' if passed else 'failed'}\n"
         _copy_artifacts(req.taskId, req.workDir)
-        return {"taskId": req.taskId, "step": req.step, "phase": "execute", "passed": passed, "output": out}
+        return {
+            "taskId": req.taskId,
+            "step": req.step,
+            "phase": "execute",
+            "passed": passed,
+            "mode": out.get("mode") or "llm",
+            "output": out,
+        }
     except GateError as e:
         raise _gate_http(e) from e
     except Exception as e:
@@ -354,8 +432,12 @@ def debug_step(req: StepRequest):
             raise _gate_http(e) from e
         rec["log"] = (rec.get("log") or "") + f"DEBUG step {req.step} started\n"
     try:
-        manager = make_manager(req.taskId, executor=True)
-        out = run_debug_step(manager, req.step, files, ROOT / "output")
+        if step_requires_llm(req.taskId, req.step):
+            manager = make_manager(req.taskId, executor=True)
+            out = run_debug_step(manager, req.step, files, ROOT / "output")
+        else:
+            meta = load_plan_step(req.taskId, req.step)
+            out = run_class1_local_step(req.taskId, req.step, meta, ROOT / "output", phase="debug")
         passed = out.get("stats") is True
         with LOCK:
             record_step_phase(rec, req.step, "debug", passed=passed, analysis=out.get("analyze", ""))
@@ -379,11 +461,15 @@ def check_step(req: StepRequest):
             raise _gate_http(e) from e
         rec["log"] = (rec.get("log") or "") + f"CHECK step {req.step} started\n"
     try:
-        manager = make_manager(req.taskId, executor=False)
-        out = run_check_step(manager, req.step, ROOT / "output")
+        if step_requires_llm(req.taskId, req.step):
+            manager = make_manager(req.taskId, executor=False)
+            out = run_check_step(manager, req.step, ROOT / "output")
+        else:
+            meta = load_plan_step(req.taskId, req.step)
+            out = run_class1_local_step(req.taskId, req.step, meta, ROOT / "output", phase="check")
         passed = out.get("stats") is True
         with LOCK:
-            record_step_phase(rec, req.step, "check", passed=passed, analysis=out.get("analysis", ""))
+            record_step_phase(rec, req.step, "check", passed=passed, analysis=out.get("analysis", out.get("analyze", "")))
             if passed and req.step >= rec.get("totalSteps", req.step):
                 rec["status"] = "completed"
                 try:
