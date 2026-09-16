@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authHeaders, clearSession } from "@/lib/client-auth";
+import { PRODUCT_NAME_ZH, SLOGAN_ZH } from "@/lib/brand";
 import { ChatPane } from "@/components/workbench/ChatPane";
 import { PlanPane } from "@/components/workbench/PlanPane";
 import { JobsPane } from "@/components/workbench/JobsPane";
@@ -36,7 +37,7 @@ export function Workbench() {
   if (!me) {
     return (
       <div className="flex h-screen items-center justify-center text-muted-foreground">
-        加载智生云算…
+        加载{PRODUCT_NAME_ZH}…
       </div>
     );
   }
@@ -45,8 +46,8 @@ export function Workbench() {
     <div className="flex h-screen flex-col bg-background">
       <header className="flex items-center justify-between border-b border-border bg-card px-4 py-2.5">
         <div>
-          <div className="text-sm font-semibold tracking-wide text-sky-700 dark:text-sky-300">智生云算</div>
-          <div className="text-xs text-muted-foreground">智生 · 分析计划确认后才调度算力</div>
+          <div className="text-sm font-semibold tracking-wide text-sky-700 dark:text-sky-300">{PRODUCT_NAME_ZH}</div>
+          <div className="text-xs text-muted-foreground">{SLOGAN_ZH}</div>
         </div>
         <div className="flex items-center gap-3 text-xs text-foreground/80">
           <span>
