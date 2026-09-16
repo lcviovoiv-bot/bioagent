@@ -7,11 +7,14 @@ import { FileUploader, type ListedFile } from "@/components/workbench/FileUpload
 import { PipelineCatalog } from "@/components/workbench/PipelineCatalog";
 import { getPipeline } from "@/lib/pipelines/catalog";
 import { CONFIRM_COPY, PLAN_STATUS } from "@/lib/plan/status";
+import { WorkflowPipeline } from "@/components/workbench/WorkflowPipeline";
+import type { WorkflowStage } from "@/lib/workflow/stages";
 
 type Plan = {
   id: string;
   pipelineId: string;
   status: string;
+  workflowStage?: string;
   cpus: number;
   memMb: number;
   timeSec: number;
@@ -113,6 +116,9 @@ export function PlanPane({
           <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
             <div className="font-medium text-foreground">{pipe?.name || plan.pipelineId}</div>
             {pipe && <div className="mt-1 text-xs text-muted-foreground">{pipe.priceCopy}</div>}
+            <div className="mt-3">
+              <WorkflowPipeline current={(plan.workflowStage || "plan") as WorkflowStage} compact />
+            </div>
             <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
               <div>核数 {plan.cpus}</div>
               <div>内存 {plan.memMb} MB</div>
@@ -149,7 +155,9 @@ export function PlanPane({
                 ? CONFIRM_COPY.approved
                 : busy
                   ? CONFIRM_COPY.approving
-                  : CONFIRM_COPY.approveButton}
+                  : plan.workflowStage === "revise_draft"
+                    ? "重新批准并预冻结"
+                    : CONFIRM_COPY.approveButton}
             </button>
           </div>
         )}

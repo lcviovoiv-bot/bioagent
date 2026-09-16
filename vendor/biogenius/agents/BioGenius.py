@@ -64,6 +64,9 @@ class BioGenius:
         self.stop_flag = False  # Flag
         self.token_log_path = token_log_path
         self.tool_model = tool_model
+        # 智生云算 L3 stepwise orchestration (None = run all steps)
+        self._orchestration_step = None
+        self._orchestration_stop_after = None  # "execute" | "debug" | "check" | None
         
         # Ollama settings
         self.use_ollama = use_ollama
@@ -546,6 +549,8 @@ class BioGenius:
         # 使用plan_data而不是PLAN_results_dict['plan']
         for i in range(1, len(PLAN_results_dict['plan']) + 1):
             print("Step:", i)
+            if self._orchestration_step is not None and i != self._orchestration_step:
+                continue
             self.check_stop()
             if self.stop_flag:
                 break
@@ -630,6 +635,10 @@ class BioGenius:
 
                 # Write as sh script
                 shell_script_path = self.shell_writing(TASK_results, i)
+                if self._orchestration_stop_after == "execute":
+                    stub = {"stats": None, "analyze": "execute shell written", "shell": TASK_results, "output_filename": []}
+                    self.save_progress(stub, self.output_dir, f"DEBUG_Output_{i}.json")
+                    return PLAN_results_dict
                 # Execute script
 
                 self.check_stop()
@@ -674,6 +683,9 @@ class BioGenius:
                     DEBUG_output_dict = json.loads(DEBUG_output)
                     self.save_progress(DEBUG_output_dict, self.output_dir, f"DEBUG_Output_{i}.json")
 
+                    if self._orchestration_stop_after == "debug":
+                        return PLAN_results_dict
+
                     print(DEBUG_output_dict.get("stats", False))
                     # Only perform checks if stats is True
                     if DEBUG_output_dict.get("stats", False):
@@ -695,6 +707,8 @@ class BioGenius:
                             
                             # Success - move to next step
                             previous_output_filenames = step['output_filename']
+                            if self._orchestration_stop_after == "check":
+                                return PLAN_results_dict
                             break
                         else:
                             # File verification failed, give DebugAgent another chance

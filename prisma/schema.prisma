@@ -258,11 +258,15 @@ model AnalysisPlan {
   timeSec     Int      @default(1800)
   sampleCount Int      @default(1)
   estimateFen Int      @default(0)
+  /// plan | confirm | execute | debug | check | revise_draft | completed
+  workflowStage String @default("plan")
+  workflowMetaJson String @default("{}")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   jobs        Job[]
 
   @@index([userId, status])
+  @@index([userId, workflowStage])
 }
 
 model Job {
@@ -288,6 +292,9 @@ model Job {
   error       String    @default("")
   /// Test hook: if > 0, watchdog uses this as accrued compute fen
   forceAccruedFen Int   @default(0)
+  /// Mirrors AnalysisPlan workflow gate; persisted across refresh.
+  workflowStage String @default("plan")
+  workflowMetaJson String @default("{}")
   startedAt   DateTime?
   endedAt     DateTime?
   createdAt   DateTime  @default(now())
@@ -295,6 +302,7 @@ model Job {
   bill        TaskBill?
 
   @@index([userId, status])
+  @@index([userId, workflowStage])
   @@index([externalId])
 }
 
