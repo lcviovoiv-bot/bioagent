@@ -26,6 +26,7 @@ type Card = {
   plan?: { id: string; name: string; estimateCredits: string; steps: string[] };
   headline?: string;
   readyFor?: string[];
+  text?: string;
   items?: Array<PipelineItem | DataQaItem>;
 };
 
@@ -170,6 +171,16 @@ export function ChatPane({
                           </li>
                         ))}
                       </ul>
+                    </div>
+                  );
+                }
+                if (c.kind === "notice" && c.text) {
+                  return (
+                    <div
+                      key={i}
+                      className="mt-2 rounded-lg border border-amber-700/60 bg-amber-950/50 px-2 py-2 text-xs text-amber-100"
+                    >
+                      {c.text}
                     </div>
                   );
                 }

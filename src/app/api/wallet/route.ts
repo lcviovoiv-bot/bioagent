@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { resolveUserId } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 
 export async function GET(req: Request) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const wallet = await prisma.userWallet.findUnique({ where: { userId } });
   const ledger = await prisma.walletLedger.findMany({
     where: { userId },

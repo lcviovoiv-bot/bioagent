@@ -64,7 +64,7 @@ export function Workbench() {
             className="text-muted-foreground hover:text-foreground"
             onClick={() => {
               clearSession();
-              router.replace("/login");
+              void fetch("/api/auth/logout", { method: "POST" }).finally(() => router.replace("/login"));
             }}
           >
             退出

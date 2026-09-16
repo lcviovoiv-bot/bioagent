@@ -2,7 +2,7 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import { join } from "path";
 import { NextResponse } from "next/server";
-import { resolveUserId } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { jobWorkDir } from "@/lib/files";
 import { readFile } from "fs/promises";
@@ -10,7 +10,8 @@ import { readFile } from "fs/promises";
 const exec = promisify(execFile);
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const { id } = await ctx.params;
   const job = await prisma.job.findFirst({ where: { id, userId } });
   if (!job) return NextResponse.json({ error: "not found" }, { status: 404 });

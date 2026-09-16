@@ -18,6 +18,9 @@ export type SubmitRequest = {
   timeSec: number;
   workDir: string;
   params: Record<string, unknown>;
+  userId?: string;
+  projectId?: string;
+  queue?: string;
 };
 
 export type AdapterStatus = {
@@ -27,9 +30,19 @@ export type AdapterStatus = {
   logTail: string;
 };
 
+export type StageRequest = {
+  userId: string;
+  jobId: string;
+  projectId: string;
+  pipelineId: string;
+  workDir: string;
+};
+
 export interface HpcAdapter {
   name: AdapterName;
   submit(req: SubmitRequest): Promise<{ externalId: string }>;
   status(externalId: string): Promise<AdapterStatus>;
   cancel(externalId: string): Promise<void>;
+  stageIn?(req: StageRequest): Promise<void>;
+  stageOut?(req: StageRequest): Promise<void>;
 }

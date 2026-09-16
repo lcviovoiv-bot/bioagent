@@ -44,8 +44,10 @@ prisma/test.db
 prisma/test.db-journal
 prisma/upload-test.db
 prisma/upload-test.db-journal
-prisma/pay-test.db
-prisma/pay-test.db-journal
+prisma/auth-session.db
+prisma/auth-session.db-journal
+prisma/jobs-flow.db
+prisma/jobs-flow.db-journal
 /blobs
 /.biogenius
 

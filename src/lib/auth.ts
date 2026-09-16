@@ -1,13 +1,19 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 
 export const SESSION_USER_HEADER = "x-user-id";
 export const SESSION_TOKEN_HEADER = "x-auth-token";
+export const SESSION_COOKIE = "zs_session";
+export const OPS_COOKIE = "zs_ops";
 export const DEMO_USER_ID = "user-demo";
 export const DEMO_LOGIN_PHONE = "13800138000";
 export const DEMO_LOGIN_PASSWORD = "demo1234";
 export const DEMO_ADMIN_USER = "admin";
 export const DEMO_ADMIN_PASSWORD = "admin123";
+
+const USER_SESSION_TTL_SEC = 60 * 60 * 24 * 7;
+const ADMIN_SESSION_TTL_SEC = 60 * 60 * 12;
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
@@ -29,13 +35,161 @@ export function verifyPassword(password: string, stored: string): boolean {
   }
 }
 
-export function issueToken(userId: string): string {
-  return createHash("sha256").update(`zs:${userId}`).digest("hex").slice(0, 32);
+export function hashSessionToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
 }
 
-export function tokenMatches(userId: string, token: string | null | undefined): boolean {
-  if (!token) return true;
-  return token === issueToken(userId);
+function newOpaqueToken(): string {
+  return randomBytes(32).toString("hex");
+}
+
+export function parseCookies(req: Request): Record<string, string> {
+  const raw = req.headers.get("cookie") || "";
+  const out: Record<string, string> = {};
+  for (const part of raw.split(";")) {
+    const i = part.indexOf("=");
+    if (i < 0) continue;
+    const key = part.slice(0, i).trim();
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(part.slice(i + 1).trim());
+    } catch {
+      out[key] = part.slice(i + 1).trim();
+    }
+  }
+  return out;
+}
+
+function headerValue(req: Request, name: string) {
+  return req.headers.get(name)?.trim() || "";
+}
+
+function cookiePair(name: string, value: string, maxAge: number) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+}
+
+export function attachSessionCookie(res: NextResponse, token: string) {
+  res.headers.append("Set-Cookie", cookiePair(SESSION_COOKIE, token, USER_SESSION_TTL_SEC));
+  return res;
+}
+
+export function attachOpsCookie(res: NextResponse, token: string) {
+  res.headers.append("Set-Cookie", cookiePair(OPS_COOKIE, token, ADMIN_SESSION_TTL_SEC));
+  return res;
+}
+
+export function clearSessionCookies(res: NextResponse) {
+  res.headers.append("Set-Cookie", cookiePair(SESSION_COOKIE, "", 0));
+  return res;
+}
+
+export function clearOpsCookie(res: NextResponse) {
+  res.headers.append("Set-Cookie", cookiePair(OPS_COOKIE, "", 0));
+  return res;
+}
+
+export function unauthorized(message = "unauthenticated") {
+  return NextResponse.json({ error: message }, { status: 401 });
+}
+
+export function forbidden(message = "forbidden") {
+  return NextResponse.json({ error: message }, { status: 403 });
+}
+
+export async function createUserSession(userId: string): Promise<string> {
+  const token = newOpaqueToken();
+  const expiresAt = new Date(Date.now() + USER_SESSION_TTL_SEC * 1000);
+  await prisma.session.create({
+    data: { userId, tokenHash: hashSessionToken(token), expiresAt },
+  });
+  return token;
+}
+
+export async function createAdminSession(adminUserId: string): Promise<string> {
+  const token = newOpaqueToken();
+  const expiresAt = new Date(Date.now() + ADMIN_SESSION_TTL_SEC * 1000);
+  await prisma.adminSession.create({
+    data: { adminUserId, tokenHash: hashSessionToken(token), expiresAt },
+  });
+  return token;
+}
+
+export async function revokeUserSessionToken(token: string | null | undefined) {
+  if (!token) return;
+  await prisma.session.updateMany({
+    where: { tokenHash: hashSessionToken(token), revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+}
+
+export async function revokeAdminSessionToken(token: string | null | undefined) {
+  if (!token) return;
+  await prisma.adminSession.updateMany({
+    where: { tokenHash: hashSessionToken(token), revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+}
+
+function readBearerOrHeaderToken(req: Request): string {
+  const cookies = parseCookies(req);
+  return (
+    headerValue(req, SESSION_TOKEN_HEADER) ||
+    headerValue(req, "authorization").replace(/^Bearer\s+/i, "") ||
+    cookies[SESSION_COOKIE] ||
+    ""
+  );
+}
+
+/**
+ * Resolve the caller. Query `?userId=` is ignored. Empty token is never a demo fallback.
+ * Demo login still issues a normal session for `user-demo`.
+ */
+export async function resolveUserId(
+  req: Request,
+  opts?: { fallbackDemo?: boolean },
+): Promise<string | null> {
+  const token = readBearerOrHeaderToken(req);
+  const headerUser = headerValue(req, SESSION_USER_HEADER);
+  if (!token) {
+    return opts?.fallbackDemo ? DEMO_USER_ID : null;
+  }
+  const row = await prisma.session.findUnique({
+    where: { tokenHash: hashSessionToken(token) },
+    select: { userId: true, expiresAt: true, revokedAt: true },
+  });
+  if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) {
+    return opts?.fallbackDemo ? DEMO_USER_ID : null;
+  }
+  if (headerUser && headerUser !== row.userId) return null;
+  return row.userId;
+}
+
+export async function requireUserId(req: Request): Promise<string | null> {
+  return resolveUserId(req, { fallbackDemo: false });
+}
+
+export async function resolveAdmin(req: Request): Promise<{ id: string; username: string; role: string } | null> {
+  const cookies = parseCookies(req);
+  const token = cookies[OPS_COOKIE] || headerValue(req, "x-ops-token");
+  if (!token) return null;
+  const row = await prisma.adminSession.findUnique({
+    where: { tokenHash: hashSessionToken(token) },
+    include: { admin: true },
+  });
+  if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
+  if (!row.admin.active) return null;
+  return { id: row.admin.id, username: row.admin.username, role: row.admin.role };
+}
+
+export async function requireAdmin(req: Request): Promise<
+  { admin: { id: string; username: string; role: string } } | NextResponse
+> {
+  const admin = await resolveAdmin(req);
+  if (admin) return { admin };
+  const userId = await requireUserId(req);
+  if (userId) return forbidden("ops_requires_admin_session");
+  return unauthorized();
 }
 
 export function publicUser(user: {
@@ -58,29 +212,6 @@ export function publicUser(user: {
     phone: user.phone,
     createdAt: user.createdAt,
   };
-}
-
-function headerValue(req: Request, name: string) {
-  return req.headers.get(name)?.trim() || "";
-}
-
-export async function resolveUserId(
-  req: Request,
-  opts?: { fallbackDemo?: boolean },
-): Promise<string | null> {
-  const fromHeader = headerValue(req, SESSION_USER_HEADER);
-  const fromQuery = new URL(req.url).searchParams.get("userId")?.trim() || "";
-  const candidate = fromHeader || fromQuery;
-  if (candidate) {
-    const token = headerValue(req, SESSION_TOKEN_HEADER) || headerValue(req, "authorization").replace(/^Bearer\s+/i, "");
-    if (token && !tokenMatches(candidate, token)) {
-      return opts?.fallbackDemo ? DEMO_USER_ID : null;
-    }
-    const exists = await prisma.user.findUnique({ where: { id: candidate }, select: { id: true } });
-    if (exists) return exists.id;
-    return opts?.fallbackDemo ? DEMO_USER_ID : null;
-  }
-  return opts?.fallbackDemo === false ? null : DEMO_USER_ID;
 }
 
 const PHONE_RE = /^1\d{10}$/;

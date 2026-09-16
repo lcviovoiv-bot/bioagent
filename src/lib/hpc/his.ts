@@ -1,0 +1,70 @@
+/** HIS / Changsha HPC Gateway credentials. End users never SSH. */
+
+export class HisAccountNotProvisionedError extends Error {
+  constructor(
+    message = "HIS 账号未开通：缺少 HPC_GATEWAY_HOST、HPC_SSH_KEY（或 HPC_GATEWAY_KEY）与 HPC_HIS_ACCOUNT。天河适配器已预留接口，不会伪造超算作业。",
+  ) {
+    super(message);
+    this.name = "HisAccountNotProvisionedError";
+  }
+}
+
+export class HisGatewayNotConnectedError extends Error {
+  constructor(
+    message = "HIS 网关 yhbatch 客户端未接通：拒绝伪造 cluster id 或把任务标成已在超算运行。",
+  ) {
+    super(message);
+    this.name = "HisGatewayNotConnectedError";
+  }
+}
+
+export type HisConfig = {
+  host: string;
+  sshKey: string;
+  account: string;
+  user: string;
+};
+
+export function readHisConfig(): HisConfig | null {
+  const host = process.env.HPC_GATEWAY_HOST?.trim() || "";
+  const sshKey = (process.env.HPC_SSH_KEY || process.env.HPC_GATEWAY_KEY || "").trim();
+  const account = process.env.HPC_HIS_ACCOUNT?.trim() || "";
+  const user = process.env.HPC_GATEWAY_USER?.trim() || account;
+  if (!host || !sshKey || !account) return null;
+  return { host, sshKey, account, user };
+}
+
+export function isHisProvisioned(): boolean {
+  return readHisConfig() !== null;
+}
+
+export function assertHisProvisioned(): HisConfig {
+  const cfg = readHisConfig();
+  if (!cfg) throw new HisAccountNotProvisionedError();
+  return cfg;
+}
+
+export const TIANHE_SCRATCH_ROOT = "/scratch/zhisheng";
+export const TIANHE_IMAGE_PREFIX = "/home/bio_platform/images";
+export const TIANHE_REF_DIR = "/public/ref_genomes";
+export const ALLOWED_YH_QUEUES = ["normal", "debug", "gpu", "bio"] as const;
+
+export function tianheScratchDir(userId: string, jobId: string) {
+  const u = userId.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const j = jobId.replace(/[^a-zA-Z0-9._-]/g, "_");
+  return `${TIANHE_SCRATCH_ROOT}/${u}/${j}`;
+}
+
+export function allowlistedQueue(candidate: string | undefined, fallback: string) {
+  const q = (candidate || fallback || "normal").trim();
+  return (ALLOWED_YH_QUEUES as readonly string[]).includes(q) ? q : fallback || "normal";
+}
+
+export function wallclockHms(timeSec: number) {
+  const sec = Math.max(1, Math.round(timeSec));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
+}

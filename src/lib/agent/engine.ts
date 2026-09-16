@@ -3,7 +3,7 @@ import { join } from "path";
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
-import { COMING_SOON, PIPELINES, catalogListItems, defaultPlanSteps, getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
+import { COMING_SOON, HUMAN_GENETICS_REFUSAL, PIPELINES, catalogListItems, defaultPlanSteps, getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { matchPipelineIntent } from "@/lib/pipelines/intents";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
 import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
@@ -42,6 +42,7 @@ export type ChatCard =
     }
   | { kind: "wallet"; availableFen: number; frozenFen: number }
   | { kind: "job"; jobId: string; status: string; logTail: string }
+  | { kind: "notice"; tone: "warn" | "info"; text: string }
   | {
       kind: "data_qa";
       headline: string;
@@ -130,7 +131,7 @@ export async function runZhisheng(input: {
   } else if (/流程|pipeline|能做什么|服务|价目|目录/.test(q)) {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
     reply ||=
-      "当前目录全部可提交。ChIP / 单细胞 / Hi-C 对话会走 BioGenius Plan Agent。确认分析计划后才会预冻结积分并调度计算。";
+      "目录可点，但只有 Plot Agent 与 counts 版 Bulk RNA-Seq 是演示分析；其余是占位 runner，不是科学流程，也没有天河作业。人源 WGS/WES 默认不可提交。";
   } else if (classifyZhishengQuery(q) === "biogenius") {
     try {
       const files = await prisma.projectFile.findMany({
@@ -161,25 +162,35 @@ export async function runZhisheng(input: {
       });
     }
   } else if (classifyZhishengQuery(q) === "coming_soon") {
-    reply ||=
-      "96 核交互沙箱与人源遗传资源 WGS 对话暂不走 Plan Agent。目录里仍有占位条目，全国上线前不要当真流程。";
+    reply ||= HUMAN_GENETICS_REFUSAL + " 96 核交互沙箱也未接通。目录占位不是真流程。";
+    cards.push({ kind: "notice", tone: "warn", text: reply });
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
   } else {
     const intent = matchPipelineIntent(q);
     if (intent) {
-      const pipe = getPipeline(intent.pipelineId);
-      const plan = await createDraftPlan({
-        userId: input.userId,
-        projectId: project.id,
-        pipelineId: pipe.id,
-        params: intent.params,
-        sampleCount: intent.sampleCount,
-      });
-      cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
-      reply ||= `已起草「${pipe.name}」计划（${pipe.priceCopy}）。请在中间栏核对后点击「确认并提交」。未确认不会扣积分。`;
+      try {
+        const pipe = getPipeline(intent.pipelineId);
+        const plan = await createDraftPlan({
+          userId: input.userId,
+          projectId: project.id,
+          pipelineId: pipe.id,
+          params: intent.params,
+          sampleCount: intent.sampleCount,
+        });
+        cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
+        const honesty =
+          pipe.id === "plot-agent-v1" || pipe.id === "bulk-rnaseq-v1"
+            ? "这是本地演示分析，不是超算。"
+            : "这是占位流程，交付包不是科学结果。";
+        reply ||= `已起草「${pipe.name}」计划（${pipe.priceCopy}）。${honesty}请在中间栏核对后点击「确认并提交」。未确认不会扣积分。`;
+      } catch (e) {
+        reply = e instanceof Error ? e.message : "无法起草计划";
+        cards.push({ kind: "notice", tone: "warn", text: reply });
+        cards.push({ kind: "pipelines", items: catalogListItems() });
+      }
     } else {
       reply ||=
-        "我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）让我起草 RNA-Seq、画图或用 BioGenius 规划 ChIP / 单细胞 / Hi-C；4）确认后才会预冻结积分并调度计算。";
+        "我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）让我起草 RNA-Seq、画图或用 BioGenius 规划 ChIP / 单细胞 / Hi-C；4）确认后才会预冻结积分并调度计算。占位目录不是科学上线。";
       cards.push({
         kind: "pipelines",
         items: catalogListItems(),
@@ -187,11 +198,12 @@ export async function runZhisheng(input: {
     }
   }
 
-  const running = await prisma.taskBill.findFirst({
-    where: { userId: input.userId, status: "running" },
-    orderBy: { createdAt: "desc" },
-  });
-  if (running && tokenFen > 0) await addTokenFen(running.id, tokenFen);
+  if (conv.jobId && tokenFen > 0) {
+    const bound = await prisma.taskBill.findFirst({
+      where: { jobId: conv.jobId, status: "running" },
+    });
+    if (bound) await addTokenFen(bound.id, tokenFen);
+  }
 
   await prisma.message.create({
     data: { conversationId: conv.id, role: "assistant", content: reply, payload: JSON.stringify({ cards }) },
@@ -247,9 +259,10 @@ async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: n
         {
           role: "system",
           content:
-            "你是智生，智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。用积分描述费用，不要用人民币符号。不要声称已提交超算。" +
+            "你是智生，智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。用积分描述费用，不要用人民币符号。不要声称已提交超算或已禁网沙箱。" +
             "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
-            `全部流程均可提交。可调度流程 id：${ids}。中文简短回答。`,
+            "除 Plot Agent 与 counts 版 Bulk RNA-Seq 外，目录条目是占位 runner，不是科学流程。人源 WGS/WES 未合规，不得起草人源计划。" +
+            `可调度流程 id（占位仍可点，但不要说已生产上线）：${ids}。中文简短回答。`,
         },
         { role: "user", content: query },
       ],
