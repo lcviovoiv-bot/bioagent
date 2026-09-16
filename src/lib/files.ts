@@ -35,3 +35,30 @@ export function jobWorkDir(userId: string, projectId: string, jobId: string) {
 export function relJobPath(userId: string, projectId: string, jobId: string, ...rest: string[]) {
   return join(userId, projectId, jobId, ...rest);
 }
+
+export type InputKind = "counts" | "metadata" | "table" | "input";
+
+export function inferInputKind(filename: string): InputKind {
+  const n = filename.toLowerCase();
+  if (/(meta|sample)/.test(n)) return "metadata";
+  if (/(deg|volcano|padj|log2)/.test(n)) return "table";
+  if (/count/.test(n)) return "counts";
+  if (n.endsWith(".tsv") || n.endsWith(".csv")) return "table";
+  return "input";
+}
+
+/** Destination name inside job `in/` or null if the file should not be staged. */
+export function stageFileName(kind: string, filename: string, pipelineId: string): string | null {
+  const inferred = (kind === "input" ? inferInputKind(filename) : kind) as string;
+  if (pipelineId === "biogenius-v1") {
+    return filename.replace(/[^a-zA-Z0-9._-]+/g, "_") || "input.bin";
+  }
+  if (inferred === "metadata") return "metadata.tsv";
+  if (pipelineId === "plot-agent-v1") {
+    if (inferred === "table" || inferred === "counts" || /\.(tsv|csv)$/i.test(filename)) return "table.tsv";
+    return null;
+  }
+  // Bulk RNA-Seq: only real count matrices, never DEG tables.
+  if (inferred === "counts") return "counts.tsv";
+  return null;
+}

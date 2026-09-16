@@ -25,6 +25,7 @@ model User {
   jobs          Job[]
   bills         TaskBill[]
   ledger        WalletLedger[]
+  datasets      Dataset[]
 
   @@index([phone])
 }
@@ -70,8 +71,52 @@ model Project {
   name      String
   createdAt DateTime @default(now())
   files     ProjectFile[]
+  datasets  Dataset[]
   plans     AnalysisPlan[]
   jobs      Job[]
+  uploads   UploadSession[]
+}
+
+/// Large / TB-scale inputs: prefer external_path (compute near data); object for CLI sync.
+model Dataset {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  /// external_path | object | web
+  source    String
+  /// ready | uploading | incomplete
+  status    String   @default("ready")
+  note      String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  objects   DatasetObject[]
+
+  @@index([userId, createdAt])
+  @@index([projectId])
+}
+
+model DatasetObject {
+  id         String   @id @default(cuid())
+  datasetId  String
+  dataset    Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  name       String
+  /// hpc:///path | bgostore://key | s3://bucket/key
+  uri        String
+  objectKey  String   @default("")
+  /// fastq | bam | counts | metadata | other
+  kind       String   @default("other")
+  sizeBytes  BigInt   @default(0)
+  sha256     String   @default("")
+  /// registered | uploading | uploaded
+  status     String   @default("registered")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([datasetId])
+  @@index([uri])
 }
 
 model ProjectFile {
@@ -82,10 +127,35 @@ model ProjectFile {
   name      String
   relPath   String
   mime      String   @default("application/octet-stream")
-  size      Int
+  /// Byte size; BigInt so tens-of-GB inputs fit.
+  size      BigInt
   sha256    String   @default("")
+  uploadMethod String @default("direct")
   createdAt DateTime @default(now())
 
+  @@index([projectId])
+}
+
+/// Multipart / object-store upload session for large inputs.
+model UploadSession {
+  id           String   @id
+  userId       String
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name         String
+  mime         String   @default("application/octet-stream")
+  sizeBytes    BigInt
+  method       String
+  partSize     Int
+  partCount    Int
+  receivedJson String   @default("[]")
+  status       String   @default("pending")
+  relPath      String   @default("")
+  fileId       String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId, status])
   @@index([projectId])
 }
 

@@ -42,7 +42,13 @@ prisma/dev.db
 prisma/dev.db-journal
 prisma/test.db
 prisma/test.db-journal
+prisma/upload-test.db
+prisma/upload-test.db-journal
 /blobs
+/.biogenius
+
+# object-store local mode (CLI sync target)
+/blobs/object-store/
 
 
 # SEM / intake binary uploads (keep dirs; markdown references /uploads/sem/*)

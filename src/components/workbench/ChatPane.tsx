@@ -6,6 +6,14 @@ import { authHeaders } from "@/lib/client-auth";
 type Card = {
   kind: string;
   plan?: { id: string; name: string; estimateCredits: string; steps: string[] };
+  headline?: string;
+  readyFor?: string[];
+  items?: {
+    name: string;
+    detectedKind?: string;
+    summary?: string;
+    issues?: { level: string; message: string }[];
+  }[];
 };
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Card[] };
@@ -58,7 +66,7 @@ export function ChatPane({
             <p className="font-medium text-slate-100">你好，我是智生。</p>
             <p className="mt-2">上传 counts / metadata，告诉我要做 Bulk RNA-Seq 或画火山图。计划需你确认后才会预冻结积分。</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "查看积分余额"].map((q) => (
+              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "检查上传的数据", "查看积分余额"].map((q) => (
                 <button
                   key={q}
                   type="button"
@@ -91,6 +99,34 @@ export function ChatPane({
                   >
                     计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
                   </button>
+                ) : c.kind === "data_qa" ? (
+                  <div key={i} className="mt-2 rounded-lg border border-amber-800/60 bg-slate-950 px-2 py-2 text-xs text-amber-100/90">
+                    <div className="font-medium text-amber-200">{c.headline || "数据体检"}</div>
+                    {c.readyFor?.length ? (
+                      <div className="mt-1 text-[11px] text-emerald-300">可继续：{c.readyFor.join("、")}</div>
+                    ) : null}
+                    <ul className="mt-1 space-y-1 text-[11px] text-slate-400">
+                      {(c.items || []).map((it) => (
+                        <li key={it.name}>
+                          <span className="text-slate-200">
+                            {it.name} · {it.detectedKind}
+                          </span>
+                          <div>{it.summary}</div>
+                          {(it.issues || [])
+                            .filter((issue) => issue.level !== "info")
+                            .slice(0, 4)
+                            .map((issue) => (
+                              <div
+                                key={issue.message}
+                                className={issue.level === "error" ? "text-rose-300" : "text-amber-200/80"}
+                              >
+                                [{issue.level}] {issue.message}
+                              </div>
+                            ))}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ) : null,
               )}
             </div>
