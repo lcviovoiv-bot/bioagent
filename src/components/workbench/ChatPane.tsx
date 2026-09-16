@@ -95,12 +95,14 @@ export function ChatPane({
   }
 
   return (
-    <section className="flex min-h-0 flex-col border-r border-slate-800 bg-slate-950">
-      <div className="border-b border-slate-800 px-3 py-2 text-xs uppercase tracking-wider text-slate-500">智生对话</div>
+    <section className="flex min-h-0 flex-col border-r border-border bg-card text-foreground">
+      <div className="border-b border-border px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground">
+        智生对话
+      </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {messages.length === 0 && (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm leading-relaxed text-slate-300">
-            <p className="font-medium text-slate-100">你好，我是智生。</p>
+          <div className="rounded-xl border border-border bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
+            <p className="font-medium text-foreground">你好，我是智生。</p>
             <p className="mt-2">
               中间栏可直接选择分析流程。也可以告诉我要做 Bulk RNA-Seq、单细胞或画火山图。计划需你确认后才会预冻结积分。
             </p>
@@ -111,7 +113,7 @@ export function ChatPane({
                     key={q}
                     type="button"
                     onClick={() => send(q)}
-                    className="rounded-full bg-sky-500/10 px-3 py-1 text-xs text-sky-300 hover:bg-sky-500/20"
+                    className="rounded-full bg-sky-500/10 px-3 py-1 text-xs text-sky-700 hover:bg-sky-500/20 dark:text-sky-300"
                   >
                     {q}
                   </button>
@@ -126,7 +128,7 @@ export function ChatPane({
               className={
                 m.role === "user"
                   ? "max-w-[90%] rounded-2xl bg-sky-600 px-3 py-2 text-sm text-white"
-                  : "max-w-[95%] rounded-2xl bg-slate-900 px-3 py-2 text-sm text-slate-200"
+                  : "max-w-[95%] rounded-2xl border border-border bg-muted/60 px-3 py-2 text-sm text-foreground"
               }
             >
               {m.content}
@@ -136,7 +138,7 @@ export function ChatPane({
                     <button
                       key={i}
                       type="button"
-                      className="mt-2 block w-full rounded-lg border border-sky-700/50 bg-slate-950 px-2 py-2 text-left text-xs text-sky-200"
+                      className="mt-2 block w-full rounded-lg border border-sky-200 bg-background px-2 py-2 text-left text-xs text-sky-700 dark:border-sky-700/50 dark:text-sky-200"
                       onClick={() => onPlan(c.plan!.id)}
                     >
                       计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
@@ -145,15 +147,20 @@ export function ChatPane({
                 }
                 if (c.kind === "data_qa") {
                   return (
-                    <div key={i} className="mt-2 rounded-lg border border-amber-800/60 bg-slate-950 px-2 py-2 text-xs text-amber-100/90">
-                      <div className="font-medium text-amber-200">{c.headline || "数据体检"}</div>
+                    <div
+                      key={i}
+                      className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-background dark:text-amber-100/90"
+                    >
+                      <div className="font-medium text-amber-800 dark:text-amber-200">{c.headline || "数据体检"}</div>
                       {c.readyFor?.length ? (
-                        <div className="mt-1 text-[11px] text-emerald-300">可继续：{c.readyFor.join("、")}</div>
+                        <div className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-300">
+                          可继续：{c.readyFor.join("、")}
+                        </div>
                       ) : null}
-                      <ul className="mt-1 space-y-1 text-[11px] text-slate-400">
+                      <ul className="mt-1 space-y-1 text-[11px] text-muted-foreground">
                         {(c.items || []).filter((it): it is DataQaItem => "name" in it).map((it) => (
                           <li key={it.name}>
-                            <span className="text-slate-200">
+                            <span className="text-foreground">
                               {it.name} · {it.detectedKind}
                             </span>
                             <div>{it.summary}</div>
@@ -163,7 +170,11 @@ export function ChatPane({
                               .map((issue) => (
                                 <div
                                   key={issue.message}
-                                  className={issue.level === "error" ? "text-rose-300" : "text-amber-200/80"}
+                                  className={
+                                    issue.level === "error"
+                                      ? "text-rose-600 dark:text-rose-300"
+                                      : "text-amber-700 dark:text-amber-200/80"
+                                  }
                                 >
                                   [{issue.level}] {issue.message}
                                 </div>
@@ -178,7 +189,7 @@ export function ChatPane({
                   return (
                     <div
                       key={i}
-                      className="mt-2 rounded-lg border border-amber-700/60 bg-amber-950/50 px-2 py-2 text-xs text-amber-100"
+                      className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-100"
                     >
                       {c.text}
                     </div>
@@ -191,9 +202,9 @@ export function ChatPane({
                     <div key={i} className="mt-2 space-y-2">
                       {groupCatalogItemsByDomain(catalogItems).map((g) => (
                         <div key={g.domain}>
-                          <div className="mb-1 text-[11px] text-slate-500">
+                          <div className="mb-1 text-[11px] text-muted-foreground">
                             {g.label}
-                            <span className="ml-1 font-mono text-[10px] text-slate-600">{g.domain}</span>
+                            <span className="ml-1 font-mono text-[10px] text-muted-foreground/70">{g.domain}</span>
                           </div>
                           <div className="space-y-1">
                             {g.items.map((item) => (
@@ -203,12 +214,12 @@ export function ChatPane({
                                 onClick={() => void pickPipeline(item)}
                                 className={
                                   item.comingSoon
-                                    ? "block w-full cursor-not-allowed rounded-lg border border-slate-800 bg-slate-950/40 px-2 py-2 text-left text-xs text-slate-500"
-                                    : "block w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-left text-xs text-slate-200 hover:border-sky-600"
+                                    ? "block w-full cursor-not-allowed rounded-lg border border-border bg-muted/40 px-2 py-2 text-left text-xs text-muted-foreground"
+                                    : "block w-full rounded-lg border border-border bg-background px-2 py-2 text-left text-xs text-foreground hover:border-sky-500"
                                 }
                               >
                                 <div>{item.name}</div>
-                                <div className="mt-0.5 text-[11px] text-slate-500">
+                                <div className="mt-0.5 text-[11px] text-muted-foreground">
                                   {item.priceCopy || item.description}
                                 </div>
                               </button>
@@ -224,10 +235,10 @@ export function ChatPane({
             </div>
           </div>
         ))}
-        {loading && <div className="text-xs text-slate-500">智生思考中…</div>}
+        {loading && <div className="text-xs text-muted-foreground">智生思考中…</div>}
       </div>
       <form
-        className="flex gap-2 border-t border-slate-800 p-3"
+        className="flex gap-2 border-t border-border p-3"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
@@ -237,7 +248,7 @@ export function ChatPane({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="对智生说：分析计划、画图、查积分…"
-          className="h-10 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm outline-none focus:border-sky-500"
+          className="h-10 flex-1 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-sky-500"
         />
         <button type="submit" className="h-10 rounded-lg bg-sky-600 px-3 text-sm font-medium text-white hover:bg-sky-500">
           发送
