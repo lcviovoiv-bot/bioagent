@@ -24,6 +24,7 @@ import {
 } from "@/lib/workflow/stages";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
 import { assertPipelineSubmittable, getPipeline, pipelinePriceFen, pipelineRuntimePin } from "@/lib/pipelines/catalog";
+import { assertExternalDepsConfigured, externalDepsOfSku } from "@/lib/pipelines/external-deps";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { runPipelineStub } from "@/lib/pipelines/stub";
@@ -124,16 +125,21 @@ export async function confirmAndSubmit(
     ...(JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>),
     ...(opts?.useDemoData ? { useDemoData: true } : {}),
   };
+  const chainSteps = Array.isArray(planParams.chainSteps)
+    ? (planParams.chainSteps as BiogeniusChainStep[])
+    : null;
   try {
     assertPipelineSubmittable(plan.pipelineId, planParams);
+    if (!opts?.useDemoData) {
+      const chainSkuIds = chainSteps?.map((s) => String(s.sku)).filter(Boolean);
+      assertExternalDepsConfigured(plan.pipelineId, externalDepsOfSku(plan.pipelineId), {
+        chainSkuIds,
+      });
+    }
   } catch (e) {
     await revertPlanToDraft(plan.id);
     throw e;
   }
-
-  const chainSteps = Array.isArray(planParams.chainSteps)
-    ? (planParams.chainSteps as BiogeniusChainStep[])
-    : null;
   const chainOrchestration = Boolean(chainSteps?.length && usesStepOrchestration(plan.pipelineId));
   const adapterName =
     plan.pipelineId === "biogenius-v1" || chainOrchestration

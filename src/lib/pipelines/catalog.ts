@@ -1,5 +1,18 @@
 import { BIOGENIUS_PRICE_FEN, BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN } from "@/lib/money";
-import { EXISTING_SKU_RUNTIME } from "@/lib/pipelines/analysis-chain";
+import {
+  EXISTING_SKU_RUNTIME,
+  gpuTierLabel,
+  gpuTierOfSku,
+  layerRoleOfSku,
+  type GpuTier,
+  type LayerRole,
+} from "@/lib/pipelines/analysis-chain";
+import {
+  externalDepBadges,
+  externalDepNote,
+  externalDepsOfSku,
+  type NetworkProfile,
+} from "@/lib/pipelines/external-deps";
 import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
 import { UPSTREAM_PROJECTS } from "@/lib/pipelines/upstream-projects";
 
@@ -30,12 +43,18 @@ export type PipelineDef = {
   moduleName?: string;
   defaultQueue?: string;
   yhbatchScript?: string;
-  /** Runtime isolate; names match deploy/sc-spatial-tme compose services. */
+  /** Runtime isolate; names match deploy/sc-spatial-tme compose services. Never merge envs. */
   runtimeEnv?: RuntimeEnvName | RuntimeEnvName[];
   installPhase?: InstallPhase;
   fiSkillDir?: string;
   networkDeps?: string[];
   runtimeNotes?: string;
+  /** Orthogonal capability tier (L1–L4). */
+  layerRole?: LayerRole;
+  /** Orthogonal GPU hint — not a false dependency on torch mention alone. */
+  gpuTier?: GpuTier;
+  /** External / network dependency flags. */
+  externalDeps?: NetworkProfile[];
 };
 
 /** Hub hierarchy: child SKU → umbrella parent (P1 spatialagent → stagent). */
@@ -541,13 +560,23 @@ const CORE_PIPELINES: PipelineDef[] = [
 
 function withSiblingRuntime(p: PipelineDef): PipelineDef {
   const meta = EXISTING_SKU_RUNTIME[p.id];
-  if (!meta) return p;
+  const layerRole = p.layerRole ?? layerRoleOfSku(p.id);
+  const gpuTier = p.gpuTier ?? gpuTierOfSku(p.id);
+  const externalDeps = p.externalDeps ?? externalDepsOfSku(p.id);
+  const base = meta
+    ? {
+        ...p,
+        runtimeEnv: p.runtimeEnv ?? meta.runtimeEnv,
+        installPhase: p.installPhase ?? meta.installPhase,
+        fiSkillDir: p.fiSkillDir ?? meta.fiSkillDir,
+        networkDeps: p.networkDeps ?? meta.networkDeps,
+      }
+    : p;
   return {
-    ...p,
-    runtimeEnv: p.runtimeEnv ?? meta.runtimeEnv,
-    installPhase: p.installPhase ?? meta.installPhase,
-    fiSkillDir: p.fiSkillDir ?? meta.fiSkillDir,
-    networkDeps: p.networkDeps ?? meta.networkDeps,
+    ...base,
+    ...(layerRole ? { layerRole } : {}),
+    ...(gpuTier ? { gpuTier } : {}),
+    ...(externalDeps ? { externalDeps } : {}),
   };
 }
 
@@ -708,9 +737,14 @@ export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "人源默认不可提交（合规未完成）";
   if (id === "ngs-analysis-v1") return "ngs-cli 编排；人源 WGS/WES 不可提交，非天河";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径，非天河 yhbatch";
-  if (id === "sc-annotation-v1") return "参考注释层；CellTypist 首次需联网下载模型；env=sc-base+sc-r";
+  if (id === "sc-annotation-v1") {
+    return "参考注释层；CellTypist→sc-base，SingleR/Azimuth→sc-r；勿合并安装单元";
+  }
   if (id === "sc-cellagent-v1") return "CellAgent 注释层，env-biomni，非参考模型包";
-  if (id === "sc-foundation-v1") return "foundation 注释层 stub；建议 GPU；不与 CellTypist 混成一个安装单元";
+  if (id === "sc-foundation-v1") {
+    const tier = gpuTierOfSku(id);
+    return `foundation 注释层 Phase 4；${tier ? gpuTierLabel(tier) : "GPU"}；不与 CellTypist 混装`;
+  }
   if (id === "spatial-deconv-v1") return "spatial-r（RCTD/SPOTlight），不与 sc-base 混装";
   if (id === "tooluniverse-bus-v1") return "工具总线，不是 Scanpy 替代；优先级低于原子节点";
   if (id === "tme-immune-v1") return "Phase 6 最后装；env-biomni";
