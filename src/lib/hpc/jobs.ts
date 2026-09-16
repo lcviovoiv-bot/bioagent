@@ -10,6 +10,7 @@ import { allowlistedQueue } from "@/lib/hpc/his";
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
 import { nanoid } from "nanoid";
+import { biogeniusPlan, type BiogeniusChainStep } from "@/lib/biogenius/client";
 import { advanceBiogeniusOrchestration } from "@/lib/hpc/orchestration";
 import {
   assertCanConfirm,
@@ -130,7 +131,14 @@ export async function confirmAndSubmit(
     throw e;
   }
 
-  const adapterName = plan.pipelineId === "biogenius-v1" ? "biogenius" : process.env.HPC_ADAPTER || "local";
+  const chainSteps = Array.isArray(planParams.chainSteps)
+    ? (planParams.chainSteps as BiogeniusChainStep[])
+    : null;
+  const chainOrchestration = Boolean(chainSteps?.length && usesStepOrchestration(plan.pipelineId));
+  const adapterName =
+    plan.pipelineId === "biogenius-v1" || chainOrchestration
+      ? "biogenius"
+      : process.env.HPC_ADAPTER || "local";
   const cap = maxRunningPerUser(adapterName);
   const running = await prisma.job.count({
     where: { userId, status: { in: [...ACTIVE_JOB_STATUSES] } },
@@ -143,11 +151,18 @@ export async function confirmAndSubmit(
   const jobId = newId("job");
   const workDir = jobWorkDir(userId, plan.projectId, jobId);
   const confirmToken = nanoid(24);
-  const orchestration = usesStepOrchestration(plan.pipelineId);
+  const orchestration = usesStepOrchestration(plan.pipelineId) || chainOrchestration;
   const workflowMeta: WorkflowMeta = {
     confirmToken,
     orchestration,
-    totalSteps: plan.pipelineId === "biogenius-v1" ? undefined : 1,
+    chainTemplateId: typeof planParams.chainTemplateId === "string" ? planParams.chainTemplateId : undefined,
+    totalSteps:
+      plan.pipelineId === "biogenius-v1" || chainOrchestration
+        ? chainSteps?.length ??
+          (Array.isArray((planParams.plan as { plan?: unknown[] })?.plan)
+            ? ((planParams.plan as { plan?: unknown[] }).plan?.length ?? undefined)
+            : undefined)
+        : 1,
   };
   try {
     await mkdir(join(workDir, "in"), { recursive: true });
@@ -198,7 +213,7 @@ export async function confirmAndSubmit(
     if (registered.length) {
       params.files = [...registered, ...((params.files as string[]) || [])];
     }
-    if (plan.pipelineId === "biogenius-v1") {
+    if (plan.pipelineId === "biogenius-v1" || chainOrchestration) {
       const { readdir } = await import("fs/promises");
       try {
         const names = await readdir(join(workDir, "in"));
@@ -214,26 +229,43 @@ export async function confirmAndSubmit(
     let submitted: { externalId: string };
     try {
       assertCanSubmit("confirming", "confirm");
-      if (orchestration && plan.pipelineId === "biogenius-v1") {
+      if (orchestration && (plan.pipelineId === "biogenius-v1" || chainOrchestration)) {
         const taskId = String(planParams.taskId || jobId.replace(/^job_/, "bm")).slice(0, 24);
         workflowMeta.taskId = taskId;
-        workflowMeta.totalSteps = Array.isArray((planParams.plan as { plan?: unknown[] })?.plan)
-          ? ((planParams.plan as { plan?: unknown[] }).plan?.length ?? 1)
-          : 1;
+        const files = Array.isArray(params.files) ? (params.files as string[]) : [];
+        if (chainOrchestration && chainSteps && !planParams.taskId) {
+          const bm = await biogeniusPlan({
+            goal: String(planParams.goal || planParams.chainTemplateName || "chain analysis"),
+            files,
+            taskId,
+            chainTemplateId: String(planParams.chainTemplateId || ""),
+            chainSteps,
+          });
+          params.taskId = bm.taskId;
+          params.plan = bm.plan;
+          workflowMeta.totalSteps = (bm.plan.plan || []).length || chainSteps.length;
+        } else {
+          workflowMeta.totalSteps = Array.isArray((planParams.plan as { plan?: unknown[] })?.plan)
+            ? ((planParams.plan as { plan?: unknown[] }).plan?.length ?? 1)
+            : chainSteps?.length ?? 1;
+        }
         await prisma.job.update({
           where: { id: jobId },
-          data: { workflowMetaJson: serializeWorkflowMeta(workflowMeta) },
+          data: { workflowMetaJson: serializeWorkflowMeta(workflowMeta), adapter: adapterName },
         });
-        const files = Array.isArray(planParams.files) ? (planParams.files as string[]) : [];
+        await prisma.analysisPlan.update({
+          where: { id: plan.id },
+          data: { paramsJson: JSON.stringify({ ...planParams, ...params }) },
+        });
         await advanceBiogeniusOrchestration({
           jobId,
           userId,
-          taskId,
+          taskId: String(params.taskId || taskId),
           workDir,
           files,
           confirmToken,
         });
-        submitted = { externalId: `biogenius-${taskId}` };
+        submitted = { externalId: `biogenius-${String(params.taskId || taskId)}` };
       } else {
         if (adapter.stageIn && adapterName === "tianhe-yh") {
           await adapter.stageIn({
@@ -387,8 +419,13 @@ export async function syncJob(jobId: string) {
   if (["completed", "failed", "paused_forfeit", "cancelled"].includes(job.status)) return job;
 
   const meta = parseWorkflowMeta(job.workflowMetaJson);
-  if (meta.orchestration && job.adapter === "biogenius" && job.pipelineId === "biogenius-v1") {
-    const planParams = job.plan ? (JSON.parse(job.plan.paramsJson || "{}") as Record<string, unknown>) : {};
+  const planParams = job.plan ? (JSON.parse(job.plan.paramsJson || "{}") as Record<string, unknown>) : {};
+  const hasChainSteps = Array.isArray(planParams.chainSteps) && planParams.chainSteps.length > 0;
+  if (
+    meta.orchestration &&
+    job.adapter === "biogenius" &&
+    (job.pipelineId === "biogenius-v1" || hasChainSteps)
+  ) {
     const taskId = String(planParams.taskId || job.externalId.replace(/^biogenius-/, "") || job.id).slice(0, 24);
     const files = Array.isArray(planParams.files) ? (planParams.files as string[]) : [];
     const workDir = jobWorkDir(job.userId, job.projectId, job.id);

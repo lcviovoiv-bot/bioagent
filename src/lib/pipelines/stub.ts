@@ -191,7 +191,17 @@ AAATGCC1\tB_cell\treference\tAzimuth
     await writeOrchestration(outDir, pipe.id, ["scrna-seq-v1", "spatial-tx-v1"], { role: "bus_not_scanpy" });
     lines.push("[tooluniverse] bus only; lower priority than atomic skills");
   } else if (pipe.id === "tme-immune-v1") {
-    await writeOrchestration(outDir, pipe.id, TME_EXPERT_IDS, { phenotype: "immune_hot_placeholder" });
+    const chainSteps = Array.isArray(input.params?.chainSteps)
+      ? (input.params!.chainSteps as { sku: string }[])
+      : null;
+    const experts = chainSteps?.length
+      ? [...new Set(chainSteps.map((s) => s.sku))]
+      : TME_EXPERT_IDS;
+    await writeOrchestration(outDir, pipe.id, experts, {
+      phenotype: "immune_hot_placeholder",
+      chainTemplateId: input.params?.chainTemplateId,
+      chainStepCount: chainSteps?.length,
+    });
     const tsv = `sample\tCD8\tTreg\tTAM\tphenotype
 S1\t0.18\t0.04\t0.11\thot_placeholder
 S2\t0.03\t0.09\t0.22\tcold_placeholder

@@ -6,6 +6,8 @@ import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { COMING_SOON, HUMAN_GENETICS_REFUSAL, PIPELINES, catalogListItems, defaultPlanSteps, getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { bioskillsForPipeline } from "@/lib/agent/bioskills-retrieve";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
+import { chainStepLabels, chainStepsToBiogeniusPlan } from "@/lib/agent/chain-templates";
+import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { diagnoseFailure, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
 import { CONFIRM_COPY } from "@/lib/plan/status";
@@ -135,35 +137,6 @@ export async function runZhisheng(input: {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
     reply ||=
       "目录可点，但只有 Plot Agent 与 counts 版 Bulk RNA-Seq 是演示分析；其余是占位 runner，不是科学流程，也没有天河作业。人源 WGS/WES 默认不可提交。";
-  } else if (classifyZhishengQuery(q) === "biogenius") {
-    try {
-      const files = await prisma.projectFile.findMany({
-        where: { projectId: project.id },
-        orderBy: { createdAt: "asc" },
-        take: 20,
-      });
-      const fileSpecs =
-        files.length > 0
-          ? files.map((f) => `./blobs/${f.relPath}: ${f.name}`)
-          : ["./data/demo-counts.tsv: gene-by-sample count matrix (demo)"];
-      const bm = await biogeniusPlan({ goal: q, files: fileSpecs });
-      const plan = await createDraftPlan({
-        userId: input.userId,
-        projectId: project.id,
-        pipelineId: "biogenius-v1",
-        params: { goal: q, taskId: bm.taskId, plan: bm.plan, files: fileSpecs },
-        sampleCount: 1,
-      });
-      const steps = planSteps(bm.plan);
-      cards.push(toPlanCard(plan, steps.length ? steps : defaultPlanSteps(getPipeline("biogenius-v1"))));
-      reply ||= `已调用开源 BioGenius 的 Plan Agent，生成 ${(bm.plan.plan || []).length} 步分析。确认后才会进入 Execute（TASK）、Debug 与 Check。未确认不扣积分。`;
-    } catch (e) {
-      reply ||= `BioGenius 网关暂不可用（${e instanceof Error ? e.message : "error"}）。请先运行 npm run biogenius:gateway`;
-      cards.push({
-        kind: "pipelines",
-        items: catalogListItems(),
-      });
-    }
   } else if (classifyZhishengQuery(q) === "coming_soon") {
     reply ||= HUMAN_GENETICS_REFUSAL + " 96 核交互沙箱也未接通。目录占位不是真流程。";
     cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -203,47 +176,115 @@ export async function runZhisheng(input: {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
     reply ||= "目录可点；确认后才批准进入逐步编排。Plot / Bulk 为演示，其余多为占位 runner。";
   } else {
-    const retrieved = selectPipelineFromQuery(q);
-    if (retrieved) {
+    const decomposed = decomposeQuery(q);
+    if (decomposed.mode === "chain" && decomposed.steps?.length && decomposed.primarySku) {
       try {
-        const pipe = getPipeline(retrieved.pipelineId);
+        const pipe = getPipeline(decomposed.primarySku);
         const matchedSkills = bioskillsForPipeline(q, pipe.id);
+        const stepLabels = chainStepLabels(decomposed.steps);
+        const templatePlan = chainStepsToBiogeniusPlan(decomposed.steps, q);
         const plan = await createDraftPlan({
           userId: input.userId,
           projectId: project.id,
           pipelineId: pipe.id,
           params: {
-            ...retrieved.params,
+            goal: q,
+            chainTemplateId: decomposed.templateId,
+            chainTemplateName: decomposed.templateName,
+            chainSteps: decomposed.steps,
+            plan: templatePlan,
+            chainDomains: decomposed.domains,
             ...(matchedSkills.length
               ? { upstreamBioskills: matchedSkills.map((s) => ({ id: s.id, name: s.name })) }
               : {}),
           },
-          sampleCount: retrieved.sampleCount,
+          sampleCount: 1,
         });
-        cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
+        cards.push(toPlanCard(plan, stepLabels));
         const skillHint =
           matchedSkills.length > 0
             ? ` 已匹配 ${matchedSkills.length} 条 BioSkills 知识（${matchedSkills.map((s) => s.name).join("、")}）。`
             : "";
-        const honesty =
-          pipe.id === "plot-agent-v1" || pipe.id === "bulk-rnaseq-v1"
-            ? "这是本地演示分析，不是超算。"
-            : "这是占位流程，交付包不是科学结果。";
-        const routeNote = retrieved.source === "lexical" ? "（目录检索匹配）" : "（话术兜底匹配）";
         reply ||=
-          `已起草「${pipe.name}」计划${routeNote}（${pipe.priceCopy}）。${skillHint}${honesty}请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
+          `已按「${decomposed.templateName}」模板分解为 ${decomposed.steps.length} 步多 Skill 链（主 hub：${pipe.name}）。${skillHint}` +
+          `步骤已绑定 FI SKU，不会由 LLM 随意发明节点。确认后才会进入逐步 Execute / Debug / Check 并预冻结积分。${CONFIRM_COPY.draftHint}`;
       } catch (e) {
-        reply = e instanceof Error ? e.message : "无法起草计划";
+        reply = e instanceof Error ? e.message : "无法起草链式计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
         cards.push({ kind: "pipelines", items: catalogListItems() });
       }
+    } else if (classifyZhishengQuery(q) === "biogenius") {
+      try {
+        const files = await prisma.projectFile.findMany({
+          where: { projectId: project.id },
+          orderBy: { createdAt: "asc" },
+          take: 20,
+        });
+        const fileSpecs =
+          files.length > 0
+            ? files.map((f) => `./blobs/${f.relPath}: ${f.name}`)
+            : ["./data/demo-counts.tsv: gene-by-sample count matrix (demo)"];
+        const bm = await biogeniusPlan({ goal: q, files: fileSpecs });
+        const plan = await createDraftPlan({
+          userId: input.userId,
+          projectId: project.id,
+          pipelineId: "biogenius-v1",
+          params: { goal: q, taskId: bm.taskId, plan: bm.plan, files: fileSpecs },
+          sampleCount: 1,
+        });
+        const steps = planSteps(bm.plan);
+        cards.push(toPlanCard(plan, steps.length ? steps : defaultPlanSteps(getPipeline("biogenius-v1"))));
+        reply ||= `已调用开源 BioGenius 的 Plan Agent，生成 ${(bm.plan.plan || []).length} 步分析。确认后才会进入 Execute（TASK）、Debug 与 Check。未确认不扣积分。`;
+      } catch (e) {
+        reply ||= `BioGenius 网关暂不可用（${e instanceof Error ? e.message : "error"}）。请先运行 npm run biogenius:gateway`;
+        cards.push({
+          kind: "pipelines",
+          items: catalogListItems(),
+        });
+      }
     } else {
-      reply ||=
-        `我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）让我起草 RNA-Seq、画图或用 BioGenius 规划 ChIP / 单细胞 / Hi-C；4）确认后才会批准进入逐步编排并预冻结积分。任务失败可说「根据日志修订计划」。占位目录不是科学上线。`;
-      cards.push({
-        kind: "pipelines",
-        items: catalogListItems(),
-      });
+      const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+      if (retrieved) {
+        try {
+          const pipe = getPipeline(retrieved.pipelineId);
+          const matchedSkills = bioskillsForPipeline(q, pipe.id);
+          const plan = await createDraftPlan({
+            userId: input.userId,
+            projectId: project.id,
+            pipelineId: pipe.id,
+            params: {
+              ...retrieved.params,
+              ...(matchedSkills.length
+                ? { upstreamBioskills: matchedSkills.map((s) => ({ id: s.id, name: s.name })) }
+                : {}),
+            },
+            sampleCount: retrieved.sampleCount,
+          });
+          cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
+          const skillHint =
+            matchedSkills.length > 0
+              ? ` 已匹配 ${matchedSkills.length} 条 BioSkills 知识（${matchedSkills.map((s) => s.name).join("、")}）。`
+              : "";
+          const honesty =
+            pipe.id === "plot-agent-v1" || pipe.id === "bulk-rnaseq-v1"
+              ? "这是本地演示分析，不是超算。"
+              : "这是占位流程，交付包不是科学结果。";
+          const routeNote = retrieved.source === "lexical" ? "（目录检索匹配）" : "（话术兜底匹配）";
+          reply ||=
+            `已起草「${pipe.name}」计划${routeNote}（${pipe.priceCopy}）。${skillHint}${honesty}请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
+        } catch (e) {
+          reply = e instanceof Error ? e.message : "无法起草计划";
+          cards.push({ kind: "notice", tone: "warn", text: reply });
+          cards.push({ kind: "pipelines", items: catalogListItems() });
+        }
+      } else {
+        reply ||=
+          `我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）用自然语言描述复杂课题（如肺癌空间单细胞 TME），我会自动分解为多 Skill 链；4）确认后才会批准进入逐步编排并预冻结积分。任务失败可说「根据日志修订计划」。占位目录不是科学上线。`;
+        cards.push({
+          kind: "pipelines",
+          items: catalogListItems(),
+        });
+      }
     }
   }
 

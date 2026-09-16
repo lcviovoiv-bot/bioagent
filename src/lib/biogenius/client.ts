@@ -51,10 +51,22 @@ export async function biogeniusHealth(): Promise<{ ok: boolean; agents?: string[
   }
 }
 
+export type BiogeniusChainStep = {
+  sku: string;
+  fiDir?: string;
+  label: string;
+  layer?: string;
+  phase?: number;
+  spatialStep?: string;
+};
+
 export async function biogeniusPlan(input: {
   goal: string;
   files?: string[];
   taskId?: string;
+  /** When set, gateway writes PLAN.json from template — LLM only fills params, not steps. */
+  chainTemplateId?: string;
+  chainSteps?: BiogeniusChainStep[];
 }): Promise<{ taskId: string; plan: BiogeniusPlan; status: string; workflowStage?: string }> {
   const res = await fetch(`${gatewayUrl()}/plan`, {
     method: "POST",

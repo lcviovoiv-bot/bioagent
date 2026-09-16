@@ -24,6 +24,7 @@ export type WorkflowMeta = {
   checkFailed?: boolean;
   reportBlocked?: boolean;
   orchestration?: boolean;
+  chainTemplateId?: string;
 };
 
 export const WORKFLOW_STAGE_LABELS: Record<WorkflowStage, string> = {
