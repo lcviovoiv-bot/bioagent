@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
-import { FileUploader } from "@/components/workbench/FileUploader";
+import { FileUploader, type ListedDataset, type ListedFile } from "@/components/workbench/FileUploader";
 import { PipelineCatalog } from "@/components/workbench/PipelineCatalog";
 import { getPipeline } from "@/lib/pipelines/catalog";
 
@@ -19,16 +19,6 @@ type Plan = {
   paramsJson: string;
 };
 
-type ListedFile = { id: string; name: string; kind: string; size?: number; uploadMethod?: string };
-
-type Dataset = {
-  id: string;
-  name: string;
-  source: string;
-  status: string;
-  objects?: { id: string; name: string; uri: string; kind: string; status: string; sizeBytes: string }[];
-};
-
 export function PlanPane({
   planId,
   onSubmitted,
@@ -39,12 +29,11 @@ export function PlanPane({
   onDrafted: (id: string) => void;
 }) {
   const [files, setFiles] = useState<ListedFile[]>([]);
-  const [datasets, setDatasets] = useState<Dataset[]>([]);
+  const [datasets, setDatasets] = useState<ListedDataset[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const [pathInput, setPathInput] = useState("");
   const [useDemoData, setUseDemoData] = useState(false);
 
   async function refresh() {
@@ -59,30 +48,6 @@ export function PlanPane({
   useEffect(() => {
     void Promise.resolve().then(() => refresh());
   }, [planId]);
-
-  async function registerPath() {
-    const path = pathInput.trim();
-    if (!path) return;
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch("/api/datasets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ action: "register-path", path }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "登记失败");
-        return;
-      }
-      setNote(`已登记路径 ${data.object?.uri || path}（不上传字节）`);
-      setPathInput("");
-      await refresh();
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function draftPipeline(pipelineId: string) {
     setError("");
@@ -136,74 +101,28 @@ export function PlanPane({
   }
 
   return (
-    <section className="flex min-h-0 flex-col border-r border-slate-800 bg-[#0b1220]">
-      <div className="border-b border-slate-800 px-3 py-2 text-xs uppercase tracking-wider text-slate-500">
+    <section className="flex min-h-0 flex-col border-r border-border bg-card text-foreground">
+      <div className="border-b border-border px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground">
         项目文件 / 分析计划
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
-        <div className="rounded-xl border border-sky-900/60 bg-sky-950/20 p-3">
-          <div className="text-xs font-medium text-sky-300">TB 级数据（最优）</div>
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-            优先就近计算：在 Server/超算登记绝对路径或 hpc://，不搬原始 FASTQ。必须入平台时用 CLI 直传对象存储。
-          </p>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-950/80 p-2 text-[10px] leading-relaxed text-slate-400">
-{`npx tsx cli/biogenius.ts login --phone 13800138000 --password demo1234
-npx tsx cli/biogenius.ts dataset register-path /data/wgs/R1.fastq.gz
-npx tsx cli/biogenius.ts sync ./fastq --dataset <id>`}
-          </pre>
-          <div className="mt-2 flex gap-2">
-            <input
-              value={pathInput}
-              onChange={(e) => setPathInput(e.target.value)}
-              placeholder="/data/wgs/sample_R1.fastq.gz"
-              className="h-8 flex-1 rounded border border-slate-700 bg-slate-950 px-2 text-xs"
-            />
-            <button
-              type="button"
-              disabled={busy || !pathInput.trim()}
-              onClick={() => void registerPath()}
-              className="h-8 rounded bg-sky-700 px-2 text-xs text-white disabled:opacity-50"
-            >
-              登记路径
-            </button>
-          </div>
-          <ul className="mt-2 space-y-1 text-[11px] text-slate-400">
-            {datasets.map((d) => (
-              <li key={d.id} className="rounded border border-slate-800 px-2 py-1">
-                <div className="flex justify-between gap-2 text-slate-200">
-                  <span>{d.name}</span>
-                  <span className="text-slate-500">
-                    {d.source} · {d.status}
-                  </span>
-                </div>
-                {(d.objects || []).slice(0, 4).map((o) => (
-                  <div key={o.id} className="truncate text-slate-500">
-                    {o.kind} · {o.uri}
-                  </div>
-                ))}
-              </li>
-            ))}
-            {datasets.length === 0 && <li>尚无登记数据集。TB 原始数据请走 CLI / 路径登记。</li>}
-          </ul>
-        </div>
-
-        <FileUploader files={files} onChanged={refresh} />
+        <FileUploader files={files} datasets={datasets} onChanged={refresh} />
 
         {!plan ? (
-          <p className="text-slate-500">选择流程或与智生对话生成计划。未确认不会扣积分。</p>
+          <p className="text-muted-foreground">选择流程或与智生对话生成计划。未确认不会扣积分。</p>
         ) : (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-            <div className="font-medium text-slate-100">{pipe?.name || plan.pipelineId}</div>
-            {pipe && <div className="mt-1 text-xs text-slate-400">{pipe.priceCopy}</div>}
-            <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-400">
+          <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+            <div className="font-medium text-foreground">{pipe?.name || plan.pipelineId}</div>
+            {pipe && <div className="mt-1 text-xs text-muted-foreground">{pipe.priceCopy}</div>}
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
               <div>核数 {plan.cpus}</div>
               <div>内存 {plan.memMb} MB</div>
               <div>墙钟 {Math.round(plan.timeSec / 60)} 分钟</div>
               <div>样本 {plan.sampleCount}</div>
             </div>
-            <div className="mt-3 text-sky-300">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
-            <p className="mt-2 text-xs text-amber-200/80">提交即预冻结积分，完成后多退少补。未上传时不会偷偷用小鼠演示数据。</p>
-            <label className="mt-2 flex items-start gap-2 text-xs text-slate-400">
+            <div className="mt-3 text-sky-700">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
+            <p className="mt-2 text-xs text-amber-800">提交即预冻结积分，完成后多退少补。未上传时不会偷偷用小鼠演示数据。</p>
+            <label className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
               <input
                 type="checkbox"
                 className="mt-0.5"
@@ -222,8 +141,8 @@ npx tsx cli/biogenius.ts sync ./fastq --dataset <id>`}
             </button>
           </div>
         )}
-        {error && <p className="text-sm text-rose-400">{error}</p>}
-        {note && <p className="text-sm text-emerald-300">{note}</p>}
+        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {note && <p className="text-sm text-emerald-700">{note}</p>}
 
         <PipelineCatalog onPick={(id) => void draftPipeline(id)} />
       </div>
