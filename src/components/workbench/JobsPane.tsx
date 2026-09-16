@@ -34,8 +34,8 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
   }, [tick]);
 
   return (
-    <section className="flex min-h-0 flex-col bg-slate-950">
-      <div className="border-b border-slate-800 px-3 py-2 text-xs uppercase tracking-wider text-slate-500">
+    <section className="flex min-h-0 flex-col bg-card text-foreground">
+      <div className="border-b border-border px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground">
         任务 / 账单 / 结果
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-sm">
@@ -47,30 +47,30 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
               const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
               setCurrent(one.job);
             }}
-            className="block w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-left hover:border-sky-700"
+            className="block w-full rounded-lg border border-border bg-muted/40 px-3 py-2 text-left hover:border-sky-500"
           >
             <div className="flex justify-between text-xs">
-              <span className="text-slate-200">{j.pipelineId}</span>
-              <span className="text-sky-300">{j.status}</span>
+              <span className="text-foreground">{j.pipelineId}</span>
+              <span className="text-sky-700 dark:text-sky-300">{j.status}</span>
             </div>
-            <div className="mt-1 text-[11px] text-slate-500">{j.id}</div>
+            <div className="mt-1 text-[11px] text-muted-foreground">{j.id}</div>
           </button>
         ))}
         {current && (
-          <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-            <div className="text-slate-200">{current.status}</div>
+          <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+            <div className="text-foreground">{current.status}</div>
             {current.bill && (
-              <div className="mt-1 text-xs text-slate-400">
+              <div className="mt-1 text-xs text-muted-foreground">
                 冻结 {(current.bill.frozenFen / 100).toFixed(2)} · 实结 {(current.bill.actualFen / 100).toFixed(2)} ·{" "}
                 {current.bill.status}
               </div>
             )}
-            <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[11px] text-slate-400">
+            <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[11px] text-muted-foreground">
               {current.logTail || "等待日志…"}
             </pre>
             {current.status === "completed" && (
               <a
-                className="mt-2 inline-block text-xs text-sky-300 underline"
+                className="mt-2 inline-block text-xs text-sky-700 underline dark:text-sky-300"
                 href={`/api/jobs/${current.id}/download`}
               >
                 下载交付包
