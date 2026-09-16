@@ -4,8 +4,10 @@ import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { COMING_SOON, HUMAN_GENETICS_REFUSAL, PIPELINES, catalogListItems, defaultPlanSteps, getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
-import { matchPipelineIntent } from "@/lib/pipelines/intents";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
+import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
+import { diagnoseFailure, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
+import { CONFIRM_COPY } from "@/lib/plan/status";
 import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
@@ -165,24 +167,60 @@ export async function runZhisheng(input: {
     reply ||= HUMAN_GENETICS_REFUSAL + " 96 核交互沙箱也未接通。目录占位不是真流程。";
     cards.push({ kind: "notice", tone: "warn", text: reply });
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
-  } else {
-    const intent = matchPipelineIntent(q);
-    if (intent) {
+  } else if (isReviseIntent(q)) {
+    const failedJob = await loadLatestFailedJob(input.userId);
+    if (!failedJob) {
+      reply ||=
+        `当前没有失败任务可修订。请先确认并批准进入逐步编排；若失败，把日志发给我即可起草修订计划。${CONFIRM_COPY.draftHint}`;
+    } else {
+      const proposal = diagnoseFailure(failedJob);
       try {
-        const pipe = getPipeline(intent.pipelineId);
+        const pipe = getPipeline(proposal.pipelineId);
+        const plan = await createDraftPlan({
+          userId: input.userId,
+          projectId: project.id,
+          pipelineId: proposal.pipelineId,
+          params: proposal.params,
+          sampleCount: proposal.sampleCount,
+        });
+        const steps = proposal.stepsHint.length ? proposal.stepsHint : defaultPlanSteps(pipe);
+        cards.push(toPlanCard(plan, steps));
+        cards.push({
+          kind: "job",
+          jobId: failedJob.id,
+          status: "failed",
+          logTail: failedJob.logTail.slice(-1500),
+        });
+        reply ||=
+          `${proposal.reason} 已起草修订计划，请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
+      } catch (e) {
+        reply = e instanceof Error ? e.message : "无法起草修订计划";
+        cards.push({ kind: "notice", tone: "warn", text: reply });
+      }
+    }
+  } else if (retrieveMetaIntent(q) === "catalog") {
+    cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
+    reply ||= "目录可点；确认后才批准进入逐步编排。Plot / Bulk 为演示，其余多为占位 runner。";
+  } else {
+    const retrieved = selectPipelineFromQuery(q);
+    if (retrieved) {
+      try {
+        const pipe = getPipeline(retrieved.pipelineId);
         const plan = await createDraftPlan({
           userId: input.userId,
           projectId: project.id,
           pipelineId: pipe.id,
-          params: intent.params,
-          sampleCount: intent.sampleCount,
+          params: retrieved.params,
+          sampleCount: retrieved.sampleCount,
         });
         cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
         const honesty =
           pipe.id === "plot-agent-v1" || pipe.id === "bulk-rnaseq-v1"
             ? "这是本地演示分析，不是超算。"
             : "这是占位流程，交付包不是科学结果。";
-        reply ||= `已起草「${pipe.name}」计划（${pipe.priceCopy}）。${honesty}请在中间栏核对后点击「确认并提交」。未确认不会扣积分。`;
+        const routeNote = retrieved.source === "lexical" ? "（目录检索匹配）" : "（话术兜底匹配）";
+        reply ||=
+          `已起草「${pipe.name}」计划${routeNote}（${pipe.priceCopy}）。${honesty}请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
       } catch (e) {
         reply = e instanceof Error ? e.message : "无法起草计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -190,7 +228,7 @@ export async function runZhisheng(input: {
       }
     } else {
       reply ||=
-        "我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）让我起草 RNA-Seq、画图或用 BioGenius 规划 ChIP / 单细胞 / Hi-C；4）确认后才会预冻结积分并调度计算。占位目录不是科学上线。";
+        `我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）让我起草 RNA-Seq、画图或用 BioGenius 规划 ChIP / 单细胞 / Hi-C；4）确认后才会批准进入逐步编排并预冻结积分。任务失败可说「根据日志修订计划」。占位目录不是科学上线。`;
       cards.push({
         kind: "pipelines",
         items: catalogListItems(),
@@ -259,7 +297,9 @@ async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: n
         {
           role: "system",
           content:
-            "你是智生，智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。用积分描述费用，不要用人民币符号。不要声称已提交超算或已禁网沙箱。" +
+            "你是智生，智生云算生信助手。你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
+            "用户确认后才会批准进入逐步编排并预冻结积分；编排是逐步节点，不是一键黑盒跑完。" +
+            "用积分描述费用，不要用人民币符号。" +
             "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
             "除 Plot Agent 与 counts 版 Bulk RNA-Seq 外，目录条目是占位 runner，不是科学流程。人源 WGS/WES 未合规，不得起草人源计划。" +
             `可调度流程 id（占位仍可点，但不要说已生产上线）：${ids}。中文简短回答。`,
@@ -275,6 +315,29 @@ async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: n
   const reply = data.choices?.[0]?.message?.content?.trim() || "";
   const tokens = data.usage?.total_tokens || 400;
   return { reply, tokenFen: Math.max(1, Math.ceil(tokens / 200)) };
+}
+
+async function loadLatestFailedJob(userId: string): Promise<FailedJobSnapshot | null> {
+  const job = await prisma.job.findFirst({
+    where: { userId, status: { in: ["failed", "paused_forfeit"] } },
+    orderBy: { createdAt: "desc" },
+    include: { plan: true },
+  });
+  if (!job) return null;
+  let params: Record<string, unknown> = {};
+  try {
+    params = JSON.parse(job.plan?.paramsJson || "{}") as Record<string, unknown>;
+  } catch {
+    params = {};
+  }
+  return {
+    id: job.id,
+    pipelineId: job.pipelineId,
+    error: job.error || "",
+    logTail: job.logTail || "",
+    params,
+    sampleCount: job.plan?.sampleCount,
+  };
 }
 
 export { estimateFrozenFen, pipelinePriceFen, COMING_SOON };

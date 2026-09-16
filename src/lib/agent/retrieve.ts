@@ -1,0 +1,155 @@
+import { getPipeline, PIPELINES } from "@/lib/pipelines/catalog";
+import { matchPipelineIntent } from "@/lib/pipelines/intents";
+import { extractSampleCount, lexicalScore, normalizeQuery } from "@/lib/agent/text";
+import { PIPELINE_RETRIEVAL, PLOT_KIND_TEMPLATES, SPECIES_TEMPLATES } from "@/lib/agent/retrieval-index";
+
+export type RetrievedPipeline = {
+  pipelineId: string;
+  name: string;
+  score: number;
+  params: Record<string, unknown>;
+  sampleCount: number;
+  source: "lexical" | "regex";
+  templateId?: string;
+};
+
+export type MetaIntent = "wallet" | "catalog" | null;
+
+const META = [
+  { id: "wallet", aliases: ["积分", "钱包", "余额", "账单"], keywords: ["充值", "冻结"] },
+  { id: "catalog", aliases: ["能做什么", "有哪些流程", "服务目录", "开放哪些"], keywords: ["pipeline", "价目"] },
+] as const;
+
+export function retrieveMetaIntent(query: string): MetaIntent {
+  const q = normalizeQuery(query);
+  const wallet = lexicalScore(q, META[0].aliases, META[0].keywords);
+  const catalog = lexicalScore(q, META[1].aliases, META[1].keywords);
+  if (wallet === 0 && catalog === 0) return null;
+  return wallet >= catalog ? "wallet" : "catalog";
+}
+
+function pickSpeciesTemplate(q: string) {
+  let best: { id: string; score: number; defaults: Record<string, unknown>; sampleCount: number } | undefined;
+  for (const t of SPECIES_TEMPLATES) {
+    const score = lexicalScore(q, t.aliases);
+    if (score <= 0) continue;
+    if (!best || score > best.score) best = { id: t.id, score, defaults: t.defaults, sampleCount: t.sampleCount };
+  }
+  return best;
+}
+
+function pickPlotKind(q: string) {
+  let best: { id: string; score: number; defaults: Record<string, unknown> } | undefined;
+  for (const t of PLOT_KIND_TEMPLATES) {
+    const score = lexicalScore(q, t.aliases);
+    if (score <= 0) continue;
+    if (!best || score > best.score) best = { id: t.id, score, defaults: t.defaults };
+  }
+  return best;
+}
+
+function scorePipeline(query: string, pipelineId: string, name: string, description: string): number {
+  const meta = PIPELINE_RETRIEVAL[pipelineId];
+  const aliases = [pipelineId, name, ...(meta?.aliases ?? [])];
+  const keywords = [...(meta?.keywords ?? []), ...description.split(/[\s，。、；]+/).filter((w) => w.length >= 3)];
+  let score = lexicalScore(query, aliases, keywords);
+  if (pipelineId === "bulk-rnaseq-v1" && pickSpeciesTemplate(normalizeQuery(query))) score += 6;
+  if (pipelineId === "plot-agent-v1" && pickPlotKind(normalizeQuery(query))) score += 6;
+  return score;
+}
+
+/** Rank catalog pipelines by lexical overlap with the user query. */
+export function retrievePipelines(query: string, limit = 5): RetrievedPipeline[] {
+  const q = normalizeQuery(query);
+  if (!q) return [];
+
+  const hits = PIPELINES.map((p) => {
+    const score = scorePipeline(q, p.id, p.name, p.description);
+    const drafted = draftParamsForPipeline(p.id, query);
+    return {
+      pipelineId: p.id,
+      name: p.name,
+      score,
+      params: drafted.params,
+      sampleCount: drafted.sampleCount,
+      source: "lexical" as const,
+      templateId: drafted.templateId,
+    };
+  })
+    .filter((h) => h.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
+
+  return hits;
+}
+
+function draftParamsForPipeline(pipelineId: string, query: string): {
+  params: Record<string, unknown>;
+  sampleCount: number;
+  templateId?: string;
+} {
+  const pipe = getPipeline(pipelineId);
+  const params: Record<string, unknown> = { ...(PIPELINE_RETRIEVAL[pipelineId]?.paramHints ?? {}) };
+  let templateId: string | undefined;
+  let sampleCount = extractSampleCount(query) ?? pipe.defaultSamples;
+
+  if (pipelineId === "bulk-rnaseq-v1") {
+    const species = pickSpeciesTemplate(normalizeQuery(query));
+    if (species) {
+      Object.assign(params, species.defaults);
+      sampleCount = extractSampleCount(query) ?? species.sampleCount;
+      templateId = species.id;
+    } else {
+      params.species = params.species ?? "mouse";
+      params.treatGroup = params.treatGroup ?? "treat";
+      params.ctrlGroup = params.ctrlGroup ?? "ctrl";
+    }
+  }
+
+  if (pipelineId === "plot-agent-v1") {
+    const kind = pickPlotKind(normalizeQuery(query));
+    if (kind) {
+      Object.assign(params, kind.defaults);
+      templateId = kind.id;
+    } else if (!params.kind) {
+      params.kind = "volcano";
+    }
+    sampleCount = 1;
+  }
+
+  return { params, sampleCount, templateId };
+}
+
+function disambiguatePlotVsBulk(query: string, hits: RetrievedPipeline[]): RetrievedPipeline | null {
+  const plot = hits.find((h) => h.pipelineId === "plot-agent-v1");
+  const bulk = hits.find((h) => h.pipelineId === "bulk-rnaseq-v1");
+  if (!plot || !bulk) return null;
+  const q = normalizeQuery(query);
+  const wantsRnaseq = /rna|转录组|差异分析|deseq|counts|表达矩阵/.test(q);
+  const wantsDraw = /画一张|画图|plot agent|出张图/.test(q);
+  if (wantsRnaseq && !wantsDraw) return bulk;
+  if (wantsDraw && !wantsRnaseq) return plot;
+  return plot.score >= bulk.score ? plot : bulk;
+}
+
+/** Select the best pipeline; regex intent is a thin fallback when lexical score is weak. */
+export function selectPipelineFromQuery(query: string): RetrievedPipeline | null {
+  const hits = retrievePipelines(query, 8);
+  const best = disambiguatePlotVsBulk(query, hits) ?? hits[0];
+  if (best && best.score >= 12) return best;
+
+  const intent = matchPipelineIntent(query);
+  if (intent) {
+    const pipe = getPipeline(intent.pipelineId);
+    return {
+      pipelineId: intent.pipelineId,
+      name: pipe.name,
+      score: Math.max(best?.score ?? 0, 8),
+      params: intent.params,
+      sampleCount: intent.sampleCount,
+      source: "regex",
+    };
+  }
+
+  return best && best.score > 0 ? best : null;
+}

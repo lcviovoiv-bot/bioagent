@@ -68,6 +68,11 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
             <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[11px] text-muted-foreground">
               {current.logTail || "等待日志…"}
             </pre>
+            {current.status === "failed" && (
+              <p className="mt-2 text-xs text-amber-800 dark:text-amber-200/90">
+                任务失败。可在左侧对智生说「根据日志修订计划」；修订后仍须确认才会再次预冻结积分。
+              </p>
+            )}
             {current.status === "completed" && (
               <a
                 className="mt-2 inline-block text-xs text-sky-700 underline dark:text-sky-300"
