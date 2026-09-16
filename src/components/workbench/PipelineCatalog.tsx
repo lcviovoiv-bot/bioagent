@@ -1,21 +1,20 @@
 "use client";
 
-import { PHASE_LABEL, PIPELINES, type PipelinePhase } from "@/lib/pipelines/catalog";
-
-const PHASES: PipelinePhase[] = ["P0", "P1", "P2", "P3"];
+import type { ReactNode } from "react";
+import { pipelinesByBiomniDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
 
 export function PipelineCatalog({ onPick }: { onPick: (pipelineId: string) => void }) {
+  const groups = pipelinesByBiomniDomain();
   return (
     <div className="space-y-3">
-      <div className="text-xs text-slate-500">选择分析流程（确认后才扣积分）</div>
-      {PHASES.map((phase) => {
-        const items = PIPELINES.filter((p) => p.phase === phase);
-        if (items.length === 0) return null;
-        return (
-          <div key={phase}>
-            <div className="mb-1 text-[11px] uppercase tracking-wide text-slate-500">{PHASE_LABEL[phase]}</div>
+      <div className="text-xs text-slate-500">按生物医学学科选择分析流程（确认后才扣积分）</div>
+      {groups.map((g) => (
+        <DomainGroup key={g.domain} domain={g.domain} label={g.label} count={g.items.length}>
+          {g.items.length === 0 ? (
+            <p className="px-2 py-1 text-[11px] text-slate-600">暂无流程</p>
+          ) : (
             <ul className="space-y-1">
-              {items.map((p) => (
+              {g.items.map((p) => (
                 <li key={p.id}>
                   <button
                     type="button"
@@ -30,9 +29,35 @@ export function PipelineCatalog({ onPick }: { onPick: (pipelineId: string) => vo
                 </li>
               ))}
             </ul>
-          </div>
-        );
-      })}
+          )}
+        </DomainGroup>
+      ))}
     </div>
   );
 }
+
+function DomainGroup({
+  domain,
+  label,
+  count,
+  children,
+}: {
+  domain: BiomniDomain;
+  label: string;
+  count: number;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <div className="mb-1 flex items-baseline justify-between gap-2">
+        <div className="text-[11px] tracking-wide text-slate-500">
+          {label}
+          <span className="ml-1 font-mono text-[10px] text-slate-600">{domain}</span>
+        </div>
+        <span className="text-[10px] text-slate-600">{count}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+

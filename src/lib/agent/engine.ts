@@ -31,7 +31,7 @@ export type ChatCard =
         description: string;
         comingSoon?: boolean;
         priceCopy?: string;
-        phase?: string;
+        domain?: string;
       }[];
     }
   | { kind: "wallet"; availableFen: number; frozenFen: number }
@@ -91,7 +91,7 @@ export async function runZhisheng(input: {
         "我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）让我起草 RNA-Seq、单细胞或画图计划；4）确认后才会预冻结积分并调度计算。";
       cards.push({
         kind: "pipelines",
-        items: catalogListItems().filter((p) => p.phase === "P0" || p.id === "scrna-seq-v1" || p.id === "enrichment-v1"),
+        items: catalogListItems(),
       });
     }
   }

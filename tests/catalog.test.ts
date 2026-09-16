@@ -1,12 +1,18 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  BIOMNI_DOMAINS,
   COMING_SOON,
+  PIPELINE_DOMAIN,
   PIPELINES,
   assertPipelineSubmittable,
+  catalogListItems,
   creditsCopy,
   getPipeline,
+  groupCatalogItemsByDomain,
+  pipelineDomain,
   pipelinePriceFen,
+  pipelinesByBiomniDomain,
 } from "../src/lib/pipelines/catalog";
 import { matchPipelineIntent } from "../src/lib/pipelines/intents";
 
@@ -70,6 +76,63 @@ describe("pipeline catalog", () => {
     assert.equal(pipelinePriceFen("enrichment-v1", 9), 150);
     assert.equal(pipelinePriceFen("scrna-seq-v1", 3), 6000);
     assert.equal(pipelinePriceFen("sandbox-96", 1, 7200), 4000);
+  });
+
+  it("maps every live pipeline 1:1 onto Biomni's 22 domains", () => {
+    assert.deepEqual([...BIOMNI_DOMAINS], [
+      "literature",
+      "biochemistry",
+      "bioimaging",
+      "bioengineering",
+      "biophysics",
+      "glycoengineering",
+      "cancer_biology",
+      "cell_biology",
+      "molecular_biology",
+      "genetics",
+      "genomics",
+      "immunology",
+      "microbiology",
+      "pathology",
+      "pharmacology",
+      "physiology",
+      "synthetic_biology",
+      "systems_biology",
+      "support_tools",
+      "database",
+      "lab_automation",
+      "protocols",
+    ]);
+    assert.equal(BIOMNI_DOMAINS.length, 22);
+    const ids = PIPELINES.map((p) => p.id).sort();
+    assert.deepEqual(Object.keys(PIPELINE_DOMAIN).sort(), ids);
+    for (const p of PIPELINES) {
+      assert.equal(p.domain, PIPELINE_DOMAIN[p.id], p.id);
+      assert.equal(pipelineDomain(p.id), p.domain, p.id);
+      assert.ok((BIOMNI_DOMAINS as readonly string[]).includes(p.domain), p.id);
+    }
+    assert.equal(pipelineDomain("scrna-seq-v1"), "genomics");
+    assert.equal(pipelineDomain("chipseq-v1"), "genomics");
+    assert.equal(pipelineDomain("wgs-v1"), "genetics");
+    assert.equal(pipelineDomain("tcr-bcr-v1"), "immunology");
+    assert.equal(pipelineDomain("metagenome-v1"), "microbiology");
+    assert.equal(pipelineDomain("plot-agent-v1"), "support_tools");
+    assert.equal(pipelineDomain("sandbox-96"), "lab_automation");
+    const grouped = pipelinesByBiomniDomain();
+    assert.deepEqual(
+      grouped.map((g) => g.domain),
+      [...BIOMNI_DOMAINS],
+    );
+    assert.equal(
+      grouped.reduce((n, g) => n + g.items.length, 0),
+      PIPELINES.length,
+    );
+    const chatGroups = groupCatalogItemsByDomain(catalogListItems());
+    assert.ok(chatGroups.every((g) => g.items.length > 0));
+    assert.equal(
+      chatGroups.reduce((n, g) => n + g.items.length, 0),
+      PIPELINES.length,
+    );
   });
 
   it("allows human WGS/WES submit like other live ids", () => {

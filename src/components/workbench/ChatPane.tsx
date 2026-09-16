@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
+import { groupCatalogItemsByDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
 
 type PipelineItem = {
   id: string;
@@ -10,6 +11,7 @@ type PipelineItem = {
   description: string;
   comingSoon?: boolean;
   priceCopy?: string;
+  domain?: BiomniDomain;
 };
 
 type Card = {
@@ -129,21 +131,33 @@ export function ChatPane({
                 }
                 if (c.kind === "pipelines" && c.items?.length) {
                   return (
-                    <div key={i} className="mt-2 space-y-1">
-                      {c.items.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => void pickPipeline(item)}
-                          className={
-                            item.comingSoon
-                              ? "block w-full cursor-not-allowed rounded-lg border border-slate-800 bg-slate-950/40 px-2 py-2 text-left text-xs text-slate-500"
-                              : "block w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-left text-xs text-slate-200 hover:border-sky-600"
-                          }
-                        >
-                          <div>{item.name}</div>
-                          <div className="mt-0.5 text-[11px] text-slate-500">{item.priceCopy || item.description}</div>
-                        </button>
+                    <div key={i} className="mt-2 space-y-2">
+                      {groupCatalogItemsByDomain(c.items).map((g) => (
+                        <div key={g.domain}>
+                          <div className="mb-1 text-[11px] text-slate-500">
+                            {g.label}
+                            <span className="ml-1 font-mono text-[10px] text-slate-600">{g.domain}</span>
+                          </div>
+                          <div className="space-y-1">
+                            {g.items.map((item) => (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => void pickPipeline(item)}
+                                className={
+                                  item.comingSoon
+                                    ? "block w-full cursor-not-allowed rounded-lg border border-slate-800 bg-slate-950/40 px-2 py-2 text-left text-xs text-slate-500"
+                                    : "block w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-left text-xs text-slate-200 hover:border-sky-600"
+                                }
+                              >
+                                <div>{item.name}</div>
+                                <div className="mt-0.5 text-[11px] text-slate-500">
+                                  {item.priceCopy || item.description}
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       ))}
                     </div>
                   );

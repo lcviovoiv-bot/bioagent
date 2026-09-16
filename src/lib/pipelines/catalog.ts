@@ -1,7 +1,6 @@
 import { BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN } from "@/lib/money";
 
 export type TianheRequirement = "tianhe" | "local" | "hybrid";
-export type PipelinePhase = "P0" | "P1" | "P2" | "P3";
 export type PriceMode = "per_sample" | "per_run" | "per_hour";
 
 export type PipelineDef = {
@@ -17,7 +16,8 @@ export type PipelineDef = {
   defaultTimeSec: number;
   defaultSamples: number;
   requiresTianhe: TianheRequirement;
-  phase: PipelinePhase;
+  /** Biomni 学科桶，与 biomni/tool/{domain}.py 对齐 */
+  domain: BiomniDomain;
 };
 
 export type ComingSoonDef = {
@@ -26,8 +26,85 @@ export type ComingSoonDef = {
   price: string;
   requiresTianhe: TianheRequirement;
   description?: string;
-  phase?: PipelinePhase;
+  domain?: BiomniDomain;
 };
+
+/** Biomni `read_module2api()` 的 22 个学科领域，顺序与 biomni/utils.py 一致。 */
+export const BIOMNI_DOMAINS = [
+  "literature",
+  "biochemistry",
+  "bioimaging",
+  "bioengineering",
+  "biophysics",
+  "glycoengineering",
+  "cancer_biology",
+  "cell_biology",
+  "molecular_biology",
+  "genetics",
+  "genomics",
+  "immunology",
+  "microbiology",
+  "pathology",
+  "pharmacology",
+  "physiology",
+  "synthetic_biology",
+  "systems_biology",
+  "support_tools",
+  "database",
+  "lab_automation",
+  "protocols",
+] as const;
+
+export type BiomniDomain = (typeof BIOMNI_DOMAINS)[number];
+
+export const DOMAIN_LABEL: Record<BiomniDomain, string> = {
+  literature: "文献",
+  biochemistry: "生物化学",
+  bioimaging: "生物成像",
+  bioengineering: "生物工程",
+  biophysics: "生物物理",
+  glycoengineering: "糖工程",
+  cancer_biology: "肿瘤生物学",
+  cell_biology: "细胞生物学",
+  molecular_biology: "分子生物学",
+  genetics: "遗传学",
+  genomics: "基因组学",
+  immunology: "免疫学",
+  microbiology: "微生物学",
+  pathology: "病理学",
+  pharmacology: "药理学",
+  physiology: "生理学",
+  synthetic_biology: "合成生物学",
+  systems_biology: "系统生物学",
+  support_tools: "辅助工具",
+  database: "数据库",
+  lab_automation: "实验自动化",
+  protocols: "实验方案",
+};
+
+export function pipelineDomain(id: string): BiomniDomain {
+  const live = PIPELINES.find((p) => p.id === id);
+  if (live) return live.domain;
+  const soon = COMING_SOON.find((p) => p.id === id);
+  if (soon?.domain) return soon.domain;
+  throw new Error(`missing biomni domain for ${id}`);
+}
+
+export function pipelinesByBiomniDomain() {
+  return BIOMNI_DOMAINS.map((domain) => ({
+    domain,
+    label: DOMAIN_LABEL[domain],
+    items: PIPELINES.filter((p) => p.domain === domain),
+  }));
+}
+
+export function groupCatalogItemsByDomain<T extends { domain?: BiomniDomain }>(items: T[]) {
+  return BIOMNI_DOMAINS.map((domain) => ({
+    domain,
+    label: DOMAIN_LABEL[domain],
+    items: items.filter((p) => p.domain === domain),
+  })).filter((g) => g.items.length > 0);
+}
 
 export function creditsCopy(priceFen: number, unit: string): string {
   const n = priceFen / 100;
@@ -48,7 +125,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 120,
     defaultSamples: 1,
     requiresTianhe: "local",
-    phase: "P0",
+    domain: "support_tools",
   },
   {
     id: "bulk-rnaseq-v1",
@@ -62,7 +139,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 600,
     defaultSamples: 6,
     requiresTianhe: "local",
-    phase: "P0",
+    domain: "genomics",
   },
   {
     id: "scrna-seq-v1",
@@ -76,7 +153,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 1800,
     defaultSamples: 4,
     requiresTianhe: "hybrid",
-    phase: "P1",
+    domain: "genomics",
   },
   {
     id: "enrichment-v1",
@@ -90,7 +167,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 180,
     defaultSamples: 1,
     requiresTianhe: "local",
-    phase: "P1",
+    domain: "genomics",
   },
   {
     id: "plot-pro-v1",
@@ -104,7 +181,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 180,
     defaultSamples: 1,
     requiresTianhe: "local",
-    phase: "P1",
+    domain: "support_tools",
   },
   {
     id: "chipseq-v1",
@@ -118,7 +195,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 2400,
     defaultSamples: 4,
     requiresTianhe: "tianhe",
-    phase: "P1",
+    domain: "genomics",
   },
   {
     id: "atac-bulk-v1",
@@ -132,7 +209,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 2400,
     defaultSamples: 4,
     requiresTianhe: "tianhe",
-    phase: "P1",
+    domain: "genomics",
   },
   {
     id: "mirna-seq-v1",
@@ -146,7 +223,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 1200,
     defaultSamples: 6,
     requiresTianhe: "tianhe",
-    phase: "P1",
+    domain: "genomics",
   },
   {
     id: "bulk-rnaseq-fastq-v1",
@@ -160,7 +237,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 6,
     requiresTianhe: "tianhe",
-    phase: "P1",
+    domain: "genomics",
   },
   {
     id: "spatial-tx-v1",
@@ -174,7 +251,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 1,
     requiresTianhe: "tianhe",
-    phase: "P2",
+    domain: "genomics",
   },
   {
     id: "scatac-multiome-v1",
@@ -188,7 +265,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 2,
     requiresTianhe: "tianhe",
-    phase: "P2",
+    domain: "genomics",
   },
   {
     id: "trajectory-v1",
@@ -202,7 +279,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 1200,
     defaultSamples: 1,
     requiresTianhe: "hybrid",
-    phase: "P2",
+    domain: "genomics",
   },
   {
     id: "cell-comm-v1",
@@ -216,7 +293,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 900,
     defaultSamples: 1,
     requiresTianhe: "hybrid",
-    phase: "P2",
+    domain: "cell_biology",
   },
   {
     id: "tcr-bcr-v1",
@@ -230,7 +307,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 1200,
     defaultSamples: 4,
     requiresTianhe: "hybrid",
-    phase: "P2",
+    domain: "immunology",
   },
   {
     id: "wes-v1",
@@ -244,7 +321,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 2,
     requiresTianhe: "tianhe",
-    phase: "P2",
+    domain: "genetics",
   },
   {
     id: "wgs-v1",
@@ -258,7 +335,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 7200,
     defaultSamples: 1,
     requiresTianhe: "tianhe",
-    phase: "P2",
+    domain: "genetics",
   },
   {
     id: "metagenome-v1",
@@ -272,7 +349,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 4,
     requiresTianhe: "tianhe",
-    phase: "P2",
+    domain: "microbiology",
   },
   {
     id: "hic-v1",
@@ -286,7 +363,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 7200,
     defaultSamples: 2,
     requiresTianhe: "tianhe",
-    phase: "P2",
+    domain: "genomics",
   },
   {
     id: "methylation-v1",
@@ -300,7 +377,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 4,
     requiresTianhe: "tianhe",
-    phase: "P2",
+    domain: "genetics",
   },
   {
     id: "sandbox-96",
@@ -314,7 +391,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 1,
     requiresTianhe: "tianhe",
-    phase: "P2",
+    domain: "lab_automation",
   },
   {
     id: "perturb-seq-v1",
@@ -328,7 +405,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 2,
     requiresTianhe: "tianhe",
-    phase: "P3",
+    domain: "genetics",
   },
   {
     id: "proteomics-v1",
@@ -342,7 +419,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 1800,
     defaultSamples: 6,
     requiresTianhe: "hybrid",
-    phase: "P3",
+    domain: "biochemistry",
   },
   {
     id: "structure-query-v1",
@@ -356,7 +433,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 600,
     defaultSamples: 1,
     requiresTianhe: "local",
-    phase: "P3",
+    domain: "biophysics",
   },
   {
     id: "multiomics-grn-v1",
@@ -370,7 +447,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 2400,
     defaultSamples: 1,
     requiresTianhe: "hybrid",
-    phase: "P3",
+    domain: "systems_biology",
   },
   {
     id: "gwas-v1",
@@ -384,7 +461,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 1,
     requiresTianhe: "tianhe",
-    phase: "P3",
+    domain: "genetics",
   },
   {
     id: "tumor-mut-pack-v1",
@@ -398,7 +475,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 2400,
     defaultSamples: 1,
     requiresTianhe: "tianhe",
-    phase: "P3",
+    domain: "cancer_biology",
   },
   {
     id: "longread-v1",
@@ -412,19 +489,16 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 7200,
     defaultSamples: 1,
     requiresTianhe: "tianhe",
-    phase: "P3",
+    domain: "genomics",
   },
 ];
 
+export const PIPELINE_DOMAIN: Record<string, BiomniDomain> = Object.fromEntries(
+  PIPELINES.map((p) => [p.id, p.domain]),
+);
+
 /** 真正未上线的条目。路线图分析已进入 PIPELINES，避免双列表。 */
 export const COMING_SOON: ComingSoonDef[] = [];
-
-export const PHASE_LABEL: Record<PipelinePhase, string> = {
-  P0: "已开放",
-  P1: "P1 标准分析",
-  P2: "P2 进阶组学",
-  P3: "P3 探索分析",
-};
 
 export function getPipeline(id: string): PipelineDef {
   const p = PIPELINES.find((x) => x.id === id);
@@ -481,7 +555,7 @@ export function catalogListItems(opts?: { includeComingSoon?: boolean }) {
     description: `${p.description} · ${p.priceCopy}`,
     comingSoon: false as const,
     priceCopy: p.priceCopy,
-    phase: p.phase,
+    domain: p.domain,
   }));
   if (!opts?.includeComingSoon) return live;
   return [
@@ -492,7 +566,7 @@ export function catalogListItems(opts?: { includeComingSoon?: boolean }) {
       description: p.description || p.price,
       comingSoon: true as const,
       priceCopy: p.price,
-      phase: p.phase,
+      domain: p.domain,
     })),
   ];
 }
