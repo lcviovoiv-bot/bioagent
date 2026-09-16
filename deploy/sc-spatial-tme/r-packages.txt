@@ -1,0 +1,25 @@
+# R packages for sc-r and spatial-r images.
+# Format: name | role | phase | notes
+#
+# Prefer Bioconductor / CRAN pins via install-r-packages.R.
+# Heavy / flaky packages are OPTIONAL Phase 3 — do not pretend one-shot install works for all.
+
+# --- Phase 3 core (sc-r) ---
+Seurat|sc-r|phase3|CRAN; pin major.minor in install script
+BiocManager|sc-r|phase3|CRAN bootstrap for Bioconductor
+SingleR|sc-r|phase3|Bioconductor
+celldex|sc-r|phase3|Bioconductor reference sets (network download)
+SingleCellExperiment|sc-r|phase3|Bioconductor
+
+# --- Phase 3 optional / version-lock sensitive (sc-r) ---
+# Azimuth|sc-r|phase3-optional|SatijaLab; SeuratData + Azimuth version lock required; often fails on cold install
+# scPred|sc-r|phase3-optional|CRAN/GitHub; depends on Seurat object schema; pin before production
+
+# --- Phase 3 spatial deconvolution (spatial-r ONLY — do not merge into sc-base or sc-r) ---
+# spacexr|spatial-r|phase3-optional|RCTD (CRAN/GitHub spacexr); version lock with SeuratObject
+# SPOTlight|spatial-r|phase3-optional|Bioconductor; NMF stack; separate env from sc-r
+
+# Install notes:
+# 1. Run install-r-packages.R with TARGET=sc-r or TARGET=spatial-r.
+# 2. Azimuth / scPred / RCTD / SPOTlight need explicit version pins per release train.
+# 3. Do not combine spatial-r deconvolution packages into sc-base Python image.

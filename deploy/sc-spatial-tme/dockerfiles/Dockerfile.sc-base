@@ -1,0 +1,18 @@
+# syntax=docker/dockerfile:1.6
+# sc-base: Python 3.11 micromamba — Scanpy/Squidpy CPU stack
+FROM mambaorg/micromamba:1.5.10-jammy
+
+ARG MAMBA_DOCKERFILE_ACTIVATE=1
+COPY --chown=$MAMBA_USER:$MAMBA_USER environment-sc-base.yml /tmp/environment-sc-base.yml
+RUN micromamba install -y -n base -f /tmp/environment-sc-base.yml \
+    && micromamba clean --all --yes
+
+ENV PATH="/opt/conda/bin:${PATH}" \
+    MAMBA_ROOT_PREFIX=/opt/conda \
+    PYTHONUNBUFFERED=1 \
+    # CellTypist models download on first use — needs egress
+    CELLTYPIST_FOLDER=/data/celltypist-models
+
+WORKDIR /work
+USER $MAMBA_USER
+CMD ["bash"]

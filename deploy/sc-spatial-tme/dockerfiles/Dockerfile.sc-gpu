@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1.6
+# sc-gpu: optional foundation-model profile (scFoundation / scGPT).
+# Scanpy/Squidpy stay on sc-base (CPU). Enable only with --profile gpu.
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    MAMBA_ROOT_PREFIX=/opt/conda \
+    PATH="/opt/conda/bin:${PATH}"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      curl ca-certificates bzip2 \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/1.5.10 \
+      | tar -xvj -C /usr/local/bin --strip-components=1 bin/micromamba
+
+COPY environment-sc-base.yml /tmp/environment-sc-base.yml
+RUN micromamba create -y -n sc-gpu -f /tmp/environment-sc-base.yml \
+    && micromamba run -n sc-gpu pip install --no-cache-dir \
+         "torch==2.2.2+cu121" --index-url https://download.pytorch.org/whl/cu121 \
+    && micromamba clean --all --yes
+
+# Foundation model packages are NOT preinstalled — pin per release after license review.
+# Example (manual): pip install scgpt  # check license before production
+ENV CONDA_DEFAULT_ENV=sc-gpu \
+    PATH="/opt/conda/envs/sc-gpu/bin:${PATH}"
+WORKDIR /work
+CMD ["bash"]
