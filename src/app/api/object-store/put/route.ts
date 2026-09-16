@@ -13,6 +13,13 @@ export async function PUT(req: Request) {
   if (key !== verified.objectKey) return NextResponse.json({ error: "key mismatch" }, { status: 400 });
   if (!req.body) return NextResponse.json({ error: "empty body" }, { status: 400 });
 
+  const { objectStoreMode } = await import("@/lib/object-store");
+  if (objectStoreMode() !== "local") {
+    return NextResponse.json(
+      { error: "OBJECT_STORE 已切到 COS/OSS/S3，请用预签名 URL 直传，不要写 blobs/object-store/" },
+      { status: 409 },
+    );
+  }
   try {
     const size = await streamPutLocalObject(key, req.body);
     return NextResponse.json({ ok: true, objectKey: key, sizeBytes: size });

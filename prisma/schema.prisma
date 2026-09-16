@@ -28,8 +28,25 @@ model User {
   datasets      Dataset[]
   payments      PaymentOrder[]
   sessions      Session[]
+  smsChallenges SmsChallenge[]
 
   @@index([phone])
+}
+
+/// One-time SMS code for register/login. Only the hash is stored.
+model SmsChallenge {
+  id         String    @id @default(cuid())
+  phone      String
+  purpose    String
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([phone, purpose, createdAt])
 }
 
 model AdminUser {
@@ -259,6 +276,9 @@ model Job {
   adapter     String    @default("mock")
   externalId  String    @default("")
   status      String    @default("queued")
+  /// Adapter-side snapshot so local/mock status survives process restart.
+  adapterStatus String  @default("")
+  adapterElapsedSec Int @default(0)
   cpus        Int
   memMb       Int
   timeSec     Int
@@ -273,10 +293,11 @@ model Job {
   bill        TaskBill?
 
   @@index([userId, status])
+  @@index([externalId])
 }
 
 /// Wallet top-up via WeChat / Alipay / WeCom / UnionPay (云闪付).
-/// Live provider webhooks are not wired; sandbox complete credits the wallet.
+/// Production notify verifies provider signatures then credits; sandbox HMAC still allowed.
 model PaymentOrder {
   id              String    @id
   userId          String

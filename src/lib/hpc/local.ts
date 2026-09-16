@@ -1,10 +1,11 @@
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, readFile, writeFile } from "fs/promises";
 import { join } from "path";
 import type { AdapterStatus, HpcAdapter, SubmitRequest } from "@/lib/hpc/types";
+import { persistAdapterSnapshot, loadAdapterSnapshot } from "@/lib/hpc/persist";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
+import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { runPlotIsolated } from "@/lib/plot/isolated";
-import { readFile } from "fs/promises";
 import { assertInside } from "@/lib/files";
 
 type Rec = {
@@ -18,6 +19,10 @@ type Rec = {
 
 const store = new Map<string, Rec>();
 
+export function resetLocalAdapterMemory() {
+  store.clear();
+}
+
 export class LocalRunnerAdapter implements HpcAdapter {
   name = "local" as const;
 
@@ -28,10 +33,17 @@ export class LocalRunnerAdapter implements HpcAdapter {
       started: Date.now(),
       cancelled: false,
       status: "running",
-      log: `[local] submit ${req.pipelineId}\n`,
+      log: `[local] submit ${req.pipelineId}（非天河）\n`,
       elapsedSec: 1,
     };
     store.set(externalId, rec);
+    await persistAdapterSnapshot({
+      externalId,
+      jobId: req.jobId,
+      status: "running",
+      elapsedSec: 1,
+      logTail: rec.log,
+    });
     void this.run(externalId, rec);
     return { externalId };
   }
@@ -42,6 +54,13 @@ export class LocalRunnerAdapter implements HpcAdapter {
     try {
       if (rec.cancelled) {
         rec.status = "cancelled";
+        await persistAdapterSnapshot({
+          externalId,
+          jobId: rec.req.jobId,
+          status: rec.status,
+          elapsedSec: rec.elapsedSec,
+          logTail: rec.log,
+        });
         return;
       }
       if (rec.req.pipelineId === "plot-agent-v1") {
@@ -61,6 +80,16 @@ export class LocalRunnerAdapter implements HpcAdapter {
           },
         });
         rec.status = "completed";
+      } else if (rec.req.pipelineId === "bulk-rnaseq-fastq-v1") {
+        const result = await runBulkRnaseqFastqLocal({
+          workDir,
+          cpus: rec.req.cpus,
+          onLog: (l) => {
+            rec.log += l + "\n";
+          },
+        });
+        rec.log += result.log;
+        rec.status = "completed";
       } else {
         const stub = await runPipelineStub({
           pipelineId: rec.req.pipelineId,
@@ -72,18 +101,56 @@ export class LocalRunnerAdapter implements HpcAdapter {
       }
       rec.elapsedSec = Math.max(1, Math.round((Date.now() - rec.started) / 1000));
       await writeFile(join(workDir, "out", "task.log"), rec.log);
+      await persistAdapterSnapshot({
+        externalId,
+        jobId: rec.req.jobId,
+        status: rec.status,
+        elapsedSec: rec.elapsedSec,
+        logTail: rec.log,
+      });
     } catch (e) {
       rec.status = "failed";
       rec.log += String(e instanceof Error ? e.message : e) + "\n";
       rec.elapsedSec = Math.max(1, Math.round((Date.now() - rec.started) / 1000));
+      await persistAdapterSnapshot({
+        externalId,
+        jobId: rec.req.jobId,
+        status: rec.status,
+        elapsedSec: rec.elapsedSec,
+        logTail: rec.log,
+      });
     }
   }
 
   async status(externalId: string): Promise<AdapterStatus> {
     const rec = store.get(externalId);
-    if (!rec) return { externalId, status: "failed", elapsedSec: 0, logTail: "unknown job" };
-    rec.elapsedSec = Math.max(1, Math.round((Date.now() - rec.started) / 1000));
-    return { externalId, status: rec.status, elapsedSec: rec.elapsedSec, logTail: rec.log.slice(-4000) };
+    if (rec) {
+      rec.elapsedSec = Math.max(1, Math.round((Date.now() - rec.started) / 1000));
+      return { externalId, status: rec.status, elapsedSec: rec.elapsedSec, logTail: rec.log.slice(-4000) };
+    }
+    const snap = await loadAdapterSnapshot(externalId);
+    if (!snap || !snap.adapterStatus) {
+      return {
+        externalId,
+        status: "failed",
+        elapsedSec: 0,
+        logTail: "local adapter 进程已重启且无落盘快照；不会把该作业标成天河运行",
+      };
+    }
+    if (snap.adapterStatus === "running") {
+      return {
+        externalId,
+        status: "failed",
+        elapsedSec: snap.adapterElapsedSec,
+        logTail: `${snap.logTail}\n[local] 进程重启，内存 runner 已丢失。本地路径不是天河，请重提。`,
+      };
+    }
+    return {
+      externalId,
+      status: snap.adapterStatus as AdapterStatus["status"],
+      elapsedSec: snap.adapterElapsedSec,
+      logTail: snap.logTail,
+    };
   }
 
   async cancel(externalId: string) {
@@ -92,6 +159,11 @@ export class LocalRunnerAdapter implements HpcAdapter {
       rec.cancelled = true;
       rec.status = "cancelled";
     }
+    await persistAdapterSnapshot({
+      externalId,
+      status: "cancelled",
+      logTail: "[local] cancelled",
+    });
   }
 }
 

@@ -10,16 +10,33 @@ export default function RegisterPage() {
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [smsCode, setSmsCode] = useState("");
   const [nickname, setNickname] = useState("");
   const [orgName, setOrgName] = useState("");
+  const [smsHint, setSmsHint] = useState("");
   const [error, setError] = useState("");
+
+  async function sendSms() {
+    setError("");
+    const res = await fetch("/api/auth/sms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone, purpose: "register" }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error || "验证码发送失败");
+      return;
+    }
+    setSmsHint("验证码已发送");
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, password, nickname, orgName }),
+      body: JSON.stringify({ phone, password, nickname, orgName, smsCode }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -43,13 +60,32 @@ export default function RegisterPage() {
             className="w-full rounded-lg border border-input bg-background px-3 py-2 dark:bg-card"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
+            autoComplete="tel"
           />
+          <div className="flex gap-2">
+            <input
+              inputMode="numeric"
+              placeholder="短信验证码"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 dark:bg-card"
+              value={smsCode}
+              onChange={(e) => setSmsCode(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={sendSms}
+              className="shrink-0 rounded-lg border border-sky-600 px-3 text-sm text-sky-700 hover:bg-sky-50 dark:text-sky-300"
+            >
+              获取验证码
+            </button>
+          </div>
+          {smsHint && <p className="text-xs text-muted-foreground">{smsHint}</p>}
           <input
             placeholder="密码"
             type="password"
             className="w-full rounded-lg border border-input bg-background px-3 py-2 dark:bg-card"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
           />
           <input
             placeholder="昵称"

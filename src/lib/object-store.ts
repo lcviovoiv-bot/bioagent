@@ -4,12 +4,20 @@ import { mkdir, rename, stat, writeFile } from "fs/promises";
 import { dirname, join, resolve } from "path";
 import { pipeline } from "stream/promises";
 import { Readable } from "stream";
+import {
+  objectStoreVendor,
+  objectUriForKey,
+  publicObjectUrl,
+  readS3CompatConfig,
+  s3GetObject,
+  s3PutObject,
+  signS3Request,
+} from "@/lib/object-store-s3";
 
-export type ObjectStoreMode = "local" | "s3";
+export type ObjectStoreMode = "local" | "s3" | "cos" | "oss";
 
 export function objectStoreMode(): ObjectStoreMode {
-  const m = (process.env.OBJECT_STORE || "local").toLowerCase();
-  return m === "s3" ? "s3" : "local";
+  return objectStoreVendor();
 }
 
 export function objectStoreRoot() {
@@ -40,11 +48,9 @@ export function buildObjectKey(userId: string, projectId: string, datasetId: str
 }
 
 export function objectUri(objectKey: string) {
-  if (objectStoreMode() === "s3") {
-    const bucket = process.env.S3_BUCKET || "biogenius";
-    return `s3://${bucket}/${objectKey}`;
-  }
-  return `bgostore://${objectKey}`;
+  const mode = objectStoreMode();
+  if (mode === "local") return `bgostore://${objectKey}`;
+  return objectUriForKey(readS3CompatConfig(), objectKey);
 }
 
 export function signUploadToken(input: {
@@ -93,7 +99,6 @@ export async function createPresignedUpload(input: {
   sha256?: string;
 }) {
   const objectKey = buildObjectKey(input.userId, input.projectId, input.datasetId, input.filename);
-  const uri = objectUri(objectKey);
   const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
   const token = signUploadToken({
     userId: input.userId,
@@ -101,19 +106,36 @@ export async function createPresignedUpload(input: {
     datasetId: input.datasetId,
     expiresAt,
   });
-
-  if (objectStoreMode() === "s3") {
-    if (!process.env.S3_BUCKET || !process.env.S3_ACCESS_KEY_ID) {
-      throw new Error("OBJECT_STORE=s3 需要配置 S3_BUCKET / S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY");
-    }
-    throw new Error("S3 预签名尚未在本环境启用；请用 OBJECT_STORE=local 或登记 HPC 路径");
+  const mode = objectStoreMode();
+  if (mode !== "local") {
+    const cfg = readS3CompatConfig();
+    const signed = signS3Request({
+      cfg,
+      method: "PUT",
+      objectKey,
+      expiresSec: 12 * 60 * 60,
+    });
+    return {
+      mode,
+      objectKey,
+      uri: objectUriForKey(cfg, objectKey),
+      expiresAt,
+      headers: {
+        "Content-Type": "application/octet-stream",
+      },
+      uploadUrl: signed.url,
+      partSizeBytes: Number(process.env.OBJECT_STORE_PART_SIZE || 32 * 1024 * 1024),
+      sizeBytes: input.sizeBytes,
+      sha256: input.sha256 || "",
+      publicUrl: publicObjectUrl(cfg, objectKey),
+    };
   }
 
   const base = publicApiBase(input.req);
   return {
     mode: "local" as const,
     objectKey,
-    uri,
+    uri: objectUri(objectKey),
     expiresAt,
     headers: {
       "Content-Type": "application/octet-stream",
@@ -166,4 +188,54 @@ export async function streamPutLocalObject(objectKey: string, body: ReadableStre
   await pipeline(nodeReadable, out);
   await rename(tmp, full);
   return (await stat(full)).size;
+}
+
+export async function putObjectBytes(objectKey: string, body: Buffer) {
+  const mode = objectStoreMode();
+  if (mode === "local") return putLocalObject(objectKey, body);
+  await s3PutObject(readS3CompatConfig(), objectKey, body);
+  return body.length;
+}
+
+function parseObjectUri(uri: string): { scheme: string; bucket?: string; key: string; absPath?: string } | null {
+  const m = uri.match(/^(bgostore|s3|cos|oss|hpc|file):\/\/(.+)$/i);
+  if (!m) return null;
+  const scheme = m[1].toLowerCase();
+  const rest = m[2];
+  if (scheme === "bgostore") return { scheme, key: rest.replace(/^\/+/, "") };
+  if (scheme === "hpc" || scheme === "file") {
+    const abs = rest.startsWith("/") ? rest : `/${rest}`;
+    return { scheme, key: abs.replace(/^\/+/, ""), absPath: abs };
+  }
+  const slash = rest.indexOf("/");
+  if (slash < 0) return { scheme, bucket: rest, key: "" };
+  return { scheme, bucket: rest.slice(0, slash), key: rest.slice(slash + 1) };
+}
+
+/** Read object bytes from local disk, S3-compatible store, or a local hpc:// path. */
+export async function readObjectBytes(uriOrKey: string): Promise<Buffer> {
+  const { readFile } = await import("fs/promises");
+  if (!uriOrKey.includes("://")) {
+    return readFile(join(objectStoreRoot(), uriOrKey));
+  }
+  const parsed = parseObjectUri(uriOrKey);
+  if (!parsed) throw new Error(`unsupported object uri: ${uriOrKey}`);
+  if (parsed.scheme === "bgostore") {
+    return readFile(join(objectStoreRoot(), parsed.key));
+  }
+  if (parsed.absPath) {
+    return readFile(parsed.absPath);
+  }
+  const cfg = readS3CompatConfig();
+  if (parsed.bucket && parsed.bucket !== cfg.bucket) {
+    throw new Error(`对象存储桶不匹配：${parsed.bucket} ≠ ${cfg.bucket}`);
+  }
+  return s3GetObject(cfg, parsed.key);
+}
+
+export async function stageObjectToFile(uriOrKey: string, destPath: string) {
+  const buf = await readObjectBytes(uriOrKey);
+  await mkdir(dirname(destPath), { recursive: true });
+  await writeFile(destPath, buf);
+  return buf.length;
 }

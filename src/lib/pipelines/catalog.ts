@@ -248,7 +248,8 @@ export const PIPELINES: PipelineDef[] = [
   {
     id: "bulk-rnaseq-fastq-v1",
     name: "Bulk RNA-Seq 全流程 FASTQ",
-    description: "在 counts 价基础上叠加质控比对（+2–4 积分 / 样本 + 核时）；本期模板占位交付",
+    description:
+      "把 FASTQ stage 进作业 in/ 后走 fastp → HISAT2 → featureCounts；无 HIS 时用本地路径（或 QC-lite），不声称天河",
     priceFen: 900,
     priceMode: "per_sample",
     priceCopy: creditsCopy(900, "样本"),
@@ -256,7 +257,7 @@ export const PIPELINES: PipelineDef[] = [
     defaultMemMb: 16384,
     defaultTimeSec: 3600,
     defaultSamples: 6,
-    requiresTianhe: "tianhe",
+    requiresTianhe: "hybrid",
     domain: "genomics",
     imageSif: "/home/bio_platform/images/rnaseq_pipeline_v1.0.sif",
     imageVersion: "v1.0",
@@ -523,10 +524,12 @@ export const PIPELINE_DOMAIN: Record<string, BiomniDomain> = Object.fromEntries(
 
 export const HUMAN_GENETICS_REFUSAL = "人源 WGS/WES 需人类遗传资源合规，平台暂不承接。";
 
-export type PipelineMaturity = "demo" | "stub";
+export type PipelineMaturity = "demo" | "stub" | "local-fastq";
 
 export function pipelineMaturity(id: string): PipelineMaturity {
-  return id === "plot-agent-v1" || id === "bulk-rnaseq-v1" ? "demo" : "stub";
+  if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "demo";
+  if (id === "bulk-rnaseq-fastq-v1") return "local-fastq";
+  return "stub";
 }
 
 export function pipelineRuntimePin(p: PipelineDef): {
@@ -597,12 +600,21 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "bulk-rnaseq-v1") {
     return ["质控（演示跳过 FASTQ）", "比对（演示跳过）", "counts → 差异分析", "火山图与报告回传"];
   }
+  if (p.id === "bulk-rnaseq-fastq-v1") {
+    return [
+      "FASTQ stage 进作业 in/",
+      "本地 fastp → HISAT2 → featureCounts（或 QC-lite）",
+      "天河 yhbatch 仅在 HIS 接通后走预留适配器",
+      "写出 counts / 报告（日志标明非天河）",
+    ];
+  }
   if (p.id === "biogenius-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
 export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "人源默认不可提交（合规未完成）";
+  if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径，非天河 yhbatch";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";
   return "占位流程，非科学交付";
 }

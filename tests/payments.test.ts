@@ -75,3 +75,71 @@ describe("payment order sandbox credit", () => {
     await prisma.$disconnect();
   });
 });
+
+describe("production notify", () => {
+  it("rejects unsigned callbacks", async () => {
+    const { POST } = await import("../src/app/api/payments/notify/[channel]/route");
+    const res = await POST(
+      new Request("http://localhost/api/payments/notify/wechat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ orderId: "pay_nope", amountFen: 100, ts: 1 }),
+      }),
+      { params: Promise.resolve({ channel: "wechat" }) },
+    );
+    assert.ok(res.status === 401 || res.status === 400);
+    assert.notEqual(res.status, 501);
+  });
+
+  it("credits wallet after sandbox HMAC and is idempotent", async () => {
+    const { createPaymentOrder } = await import("../src/lib/payments/orders");
+    const { sandboxNotifySignature } = await import("../src/lib/payments/notify");
+    const { POST } = await import("../src/app/api/payments/notify/[channel]/route");
+    const prisma = new PrismaClient();
+    const uid = "u-pay-notify";
+    await prisma.user.create({
+      data: {
+        id: uid,
+        nickname: "payn",
+        orgName: "x",
+        phone: "13900000019",
+        wallet: { create: { availableFen: 50, frozenFen: 0 } },
+      },
+    });
+    const { order } = await createPaymentOrder({
+      userId: uid,
+      channel: "wechat",
+      amountFen: 2000,
+    });
+    const ts = Date.now();
+    const sig = sandboxNotifySignature({
+      orderId: order.id,
+      amountFen: 2000,
+      channel: "wechat",
+      ts,
+    });
+    const res = await POST(
+      new Request("http://localhost/api/payments/notify/wechat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ orderId: order.id, amountFen: 2000, ts, sig }),
+      }),
+      { params: Promise.resolve({ channel: "wechat" }) },
+    );
+    assert.equal(res.status, 200, await res.clone().text());
+    const again = await POST(
+      new Request("http://localhost/api/payments/notify/wechat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ orderId: order.id, amountFen: 2000, ts, sig }),
+      }),
+      { params: Promise.resolve({ channel: "wechat" }) },
+    );
+    assert.equal(again.status, 200);
+    const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+    assert.equal(wallet.availableFen, 2050);
+    const paid = await prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+    assert.equal(paid.status, "paid");
+    await prisma.$disconnect();
+  });
+});

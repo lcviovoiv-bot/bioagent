@@ -4,15 +4,18 @@ import { prisma } from "@/lib/db";
 import { freezeForJob, settleBill } from "@/lib/billing/wallet";
 import { tickWatchdog } from "@/lib/billing/watchdog";
 import { getAdapter } from "@/lib/hpc/adapter";
+import { persistAdapterSnapshot } from "@/lib/hpc/persist";
 import { ACTIVE_JOB_STATUSES, MissingInputError, RunningJobCapError, maxRunningPerUser } from "@/lib/hpc/limits";
 import { allowlistedQueue } from "@/lib/hpc/his";
-import { jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
+import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
 import { assertPipelineSubmittable, getPipeline, pipelinePriceFen, pipelineRuntimePin } from "@/lib/pipelines/catalog";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
+import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { runPlotIsolated } from "@/lib/plot/isolated";
+import { stageObjectToFile } from "@/lib/object-store";
 
 export async function ensureProject(userId: string, name = "默认项目") {
   const existing = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
@@ -230,10 +233,22 @@ export async function confirmAndSubmit(
     }
 
     await prisma.analysisPlan.update({ where: { id: plan.id }, data: { status: "confirmed" } });
-    return prisma.job.update({
+    const running = await prisma.job.update({
       where: { id: jobId },
-      data: { externalId: submitted.externalId, status: "running", startedAt: new Date() },
+      data: {
+        externalId: submitted.externalId,
+        status: "running",
+        startedAt: new Date(),
+        adapterStatus: "running",
+      },
     });
+    await persistAdapterSnapshot({
+      externalId: submitted.externalId,
+      jobId,
+      status: "running",
+      elapsedSec: 1,
+    });
+    return running;
   } catch (e) {
     await revertPlanToDraft(plan.id);
     throw e;
@@ -248,7 +263,7 @@ async function stageInputs(
   params: Record<string, unknown>,
 ) {
   const files = await prisma.projectFile.findMany({
-    where: { projectId, kind: { in: ["input", "counts", "metadata", "table"] } },
+    where: { projectId, kind: { in: ["input", "counts", "metadata", "table", "fastq"] } },
   });
   const destIn = join(workDir, "in");
   let copied = 0;
@@ -263,10 +278,21 @@ async function stageInputs(
       /* skip */
     }
   }
-  const datasetCount = await prisma.datasetObject.count({
-    where: { dataset: { projectId, userId } },
+  const objects = await prisma.datasetObject.findMany({
+    where: { dataset: { projectId, userId }, status: { in: ["registered", "uploaded"] } },
   });
-  if (copied > 0 || datasetCount > 0) return;
+  for (const obj of objects) {
+    if (pipelineId === "bulk-rnaseq-fastq-v1" && obj.kind !== "fastq" && !isFastqFilename(obj.name)) continue;
+    const destName = stageFileName(obj.kind || "input", obj.name, pipelineId);
+    if (!destName) continue;
+    try {
+      await stageObjectToFile(obj.uri || obj.objectKey, join(destIn, destName));
+      copied += 1;
+    } catch {
+      /* remote HPC path may not exist on this host */
+    }
+  }
+  if (copied > 0) return;
 
   if (params.useDemoData !== true) {
     throw new MissingInputError();
@@ -282,6 +308,9 @@ async function stageInputs(
       });
     } else if (pipelineId === "biogenius-v1") {
       await copyFile(biogeniusDemo, join(destIn, "demo-counts.tsv"));
+    } else if (pipelineId === "bulk-rnaseq-fastq-v1") {
+      await copyFile(join(process.cwd(), "data/demo/sample_R1.fastq"), join(destIn, "sample_R1.fastq"));
+      await copyFile(join(process.cwd(), "data/demo/sample_R2.fastq"), join(destIn, "sample_R2.fastq"));
     } else {
       await copyFile(demoCounts, join(destIn, "counts.tsv"));
       await copyFile(demoMeta, join(destIn, "metadata.tsv"));
@@ -310,6 +339,8 @@ export async function syncJob(jobId: string) {
       try {
         if (job.pipelineId === "bulk-rnaseq-v1") {
           await runBulkRnaseqLocal({ workDir, onLog: () => undefined });
+        } else if (job.pipelineId === "bulk-rnaseq-fastq-v1") {
+          await runBulkRnaseqFastqLocal({ workDir, onLog: () => undefined });
         } else if (job.pipelineId === "plot-agent-v1") {
           const src = join(workDir, "in", "table.tsv");
           const text = await readFile(src, "utf8");

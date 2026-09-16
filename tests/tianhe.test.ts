@@ -91,4 +91,18 @@ describe("TianheYhAdapter reserved interface", () => {
     delete process.env.HPC_SSH_KEY;
     delete process.env.HPC_HIS_ACCOUNT;
   });
+
+  it("local FASTQ logs never claim Tianhe", async () => {
+    const { runBulkRnaseqFastqLocal } = await import("../src/lib/pipelines/bulk-rnaseq-fastq");
+    const { mkdtemp, mkdir, writeFile, readFile } = await import("fs/promises");
+    const { tmpdir } = await import("os");
+    const { join } = await import("path");
+    const dir = await mkdtemp(join(tmpdir(), "th-fastq-"));
+    await mkdir(join(dir, "in"), { recursive: true });
+    await mkdir(join(dir, "out"), { recursive: true });
+    await writeFile(join(dir, "in", "sample_R1.fastq"), await readFile(join(process.cwd(), "data/demo/sample_R1.fastq")));
+    const result = await runBulkRnaseqFastqLocal({ workDir: dir });
+    assert.match(result.log, /不是天河/);
+    assert.equal(/yh-\d|已在超算/.test(result.log), false);
+  });
 });

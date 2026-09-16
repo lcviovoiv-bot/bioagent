@@ -48,6 +48,14 @@ prisma/auth-session.db
 prisma/auth-session.db-journal
 prisma/jobs-flow.db
 prisma/jobs-flow.db-journal
+prisma/sms-test.db
+prisma/sms-test.db-journal
+prisma/persist-test.db
+prisma/persist-test.db-journal
+prisma/fastq-test.db
+prisma/fastq-test.db-journal
+prisma/store-test.db
+prisma/store-test.db-journal
 /blobs
 /.biogenius
 
