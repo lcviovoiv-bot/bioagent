@@ -128,12 +128,22 @@ Fibroblast\t0.29
     lines.push(`[bulk-bridge] mode=${mode} (not yhbatch)`);
   } else if (pipe.id === "spatial-agent-v1" || pipe.id === "st-agent-v1") {
     const experts = SPATIAL_PIPELINE_ORDER.map((s) => s.sku).filter((id, i, arr) => arr.indexOf(id) === i);
+    const parentHub = String(input.params?.parentHub || "");
+    const isSt = pipe.id === "st-agent-v1";
     await writeOrchestration(outDir, pipe.id, experts, {
       order: SPATIAL_PIPELINE_ORDER.map((s) => `${s.step}:${s.sku}`).join(" > "),
       spatial_r_deconv: "spatial-deconv-v1",
       runtime: "env-biomni",
+      parentHub: isSt ? parentHub || "spatial-agent-v1" : undefined,
+      hypothesis_synthesis: !isSt && Boolean(input.params?.hypothesisSynthesis),
+      codegen: isSt ? "STAgent" : undefined,
+      delegateSku: isSt ? "st-agent-v1" : undefined,
     });
-    lines.push(`[${pipe.id}] spatial order io>preprocess>neighbors>stats>domains>viz/comm (not yhbatch)`);
+    lines.push(
+      isSt
+        ? `[st-agent-v1] ST workflow codegen under ${parentHub || "spatial-agent-v1"} umbrella (not yhbatch)`
+        : `[spatial-agent-v1] hypothesis + expert orchestration io>preprocess>neighbors>stats>domains>viz/comm`,
+    );
   } else if (pipe.id === "spatial-deconv-v1") {
     const tsv = `spot\tT_cell\tMonocyte\tB_cell
 spotA\t0.4\t0.3\t0.3
@@ -191,7 +201,17 @@ AAATGCC1\tB_cell\treference\tAzimuth
     await writeOrchestration(outDir, pipe.id, ["scrna-seq-v1", "spatial-tx-v1"], { role: "bus_not_scanpy" });
     lines.push("[tooluniverse] bus only; lower priority than atomic skills");
   } else if (pipe.id === "tme-immune-v1") {
-    await writeOrchestration(outDir, pipe.id, TME_EXPERT_IDS, { phenotype: "immune_hot_placeholder" });
+    const chainSteps = Array.isArray(input.params?.chainSteps)
+      ? (input.params!.chainSteps as { sku: string }[])
+      : null;
+    const experts = chainSteps?.length
+      ? [...new Set(chainSteps.map((s) => s.sku))]
+      : TME_EXPERT_IDS;
+    await writeOrchestration(outDir, pipe.id, experts, {
+      phenotype: "immune_hot_placeholder",
+      chainTemplateId: input.params?.chainTemplateId,
+      chainStepCount: chainSteps?.length,
+    });
     const tsv = `sample\tCD8\tTreg\tTAM\tphenotype
 S1\t0.18\t0.04\t0.11\thot_placeholder
 S2\t0.03\t0.09\t0.22\tcold_placeholder

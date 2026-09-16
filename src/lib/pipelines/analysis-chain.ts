@@ -48,6 +48,7 @@ export const SPATIAL_PIPELINE_ORDER: { sku: string; step: string; fiDir: string 
   { sku: "spatial-domains-v1", step: "domains", fiDir: "bio-spatial-transcriptomics-spatial-domains" },
   { sku: "plot-pro-v1", step: "visualization", fiDir: "bio-spatial-transcriptomics-spatial-visualization" },
   { sku: "spatial-comm-v1", step: "communication", fiDir: "bio-spatial-transcriptomics-spatial-communication" },
+  // Optional P2 tail (stub): { sku: "spatial-tx-v1", step: "multiomics", fiDir: "bio-spatial-transcriptomics-spatial-multiomics" },
 ];
 
 export const SPATIAL_EXPERT_IDS = SPATIAL_PIPELINE_ORDER.map((s) => s.sku).filter(

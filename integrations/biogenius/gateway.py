@@ -88,10 +88,21 @@ def make_manager(task_id: str, executor: bool) -> BioGenius:
     )
 
 
+class ChainStepModel(BaseModel):
+    sku: str
+    fiDir: str | None = None
+    label: str
+    layer: str | None = None
+    phase: int | None = None
+    spatialStep: str | None = None
+
+
 class PlanRequest(BaseModel):
     goal: str
     files: list[str] = Field(default_factory=list)
     taskId: str | None = None
+    chainTemplateId: str | None = None
+    chainSteps: list[ChainStepModel] = Field(default_factory=list)
 
 
 class ConfirmRequest(BaseModel):
@@ -226,13 +237,45 @@ def health():
     }
 
 
+def _plan_from_chain_template(
+    goal: str,
+    steps: list[ChainStepModel],
+    template_id: str | None = None,
+) -> dict[str, Any]:
+    """Template-first PLAN.json — steps bound to FI SKUs, not LLM-invented."""
+    plan_steps = []
+    for i, step in enumerate(steps, start=1):
+        tools = step.sku
+        if step.fiDir:
+            tools = f"{step.sku} ({step.fiDir})"
+        plan_steps.append(
+            {
+                "step_number": i,
+                "description": step.label,
+                "tools": tools,
+                "fi_dir": step.fiDir,
+                "spatial_step": step.spatialStep,
+                "layer": step.layer,
+                "phase": step.phase,
+            }
+        )
+    out: dict[str, Any] = {"goal": goal, "plan": plan_steps}
+    if template_id:
+        out["chainTemplateId"] = template_id
+    return out
+
+
 @app.post("/plan")
 def plan(req: PlanRequest):
     task_id = (req.taskId or f"zs{int(time.time())}")[:24]
     files = req.files or ["./data/demo-counts.tsv: gene-by-sample count matrix"]
     try:
-        manager = make_manager(task_id, executor=False)
-        result = manager.execute_PLAN(req.goal, files)
+        if req.chainSteps:
+            result = _plan_from_chain_template(req.goal, req.chainSteps, req.chainTemplateId)
+            log.info("PLAN from chain template %s (%d steps)", req.chainTemplateId, len(req.chainSteps))
+        else:
+            manager = make_manager(task_id, executor=False)
+            result = manager.execute_PLAN(req.goal, files)
         if not result:
             raise RuntimeError("PLAN agent returned empty result")
         plan_file = plan_path(task_id)

@@ -328,7 +328,9 @@ describe("pipeline intents", () => {
     assert.equal(matchPipelineIntent("做单细胞 RNA-Seq")?.pipelineId, "scrna-seq-v1");
     assert.equal(matchPipelineIntent("帮我跑 scrna 聚类")?.pipelineId, "scrna-seq-v1");
     assert.equal(matchPipelineIntent("帮我做 bulk RNA-seq 差异分析")?.pipelineId, "bulk-rnaseq-v1");
-    assert.equal(matchPipelineIntent("空间转录组 visium")?.pipelineId, "spatial-agent-v1");
+    assert.equal(matchPipelineIntent("空间转录组 visium")?.pipelineId, "st-agent-v1");
+    assert.equal(matchPipelineIntent("空间转录组 visium")?.params.parentHub, "spatial-agent-v1");
+    assert.equal(matchPipelineIntent("空间组学机制假说")?.pipelineId, "spatial-agent-v1");
     assert.equal(matchPipelineIntent("空间反卷积 RCTD")?.pipelineId, "spatial-deconv-v1");
     assert.equal(matchPipelineIntent("肿瘤微环境免疫刻画")?.pipelineId, "tme-immune-v1");
     assert.equal(matchPipelineIntent("bulk 反卷积")?.pipelineId, "bulk-bridge-v1");

@@ -62,19 +62,33 @@ export function matchPipelineIntent(query: string): PipelineIntent | null {
   if (hit(q, /tooluniverse|工具总线/i)) return pack("tooluniverse-bus-v1");
   if (hit(q, /scgpt|scfoundation|基础模型注释|universal.?annotator/i)) return pack("sc-foundation-v1");
   if (hit(q, /cellagent|语言模型注释/i)) return pack("sc-cellagent-v1");
-  if (hit(q, /bulk.?反卷积|细胞组成估计|bulk2single|trajblend|轨迹插值/i)) {
+  if (hit(q, /bulk.?反卷积|细胞组成估计|bulk2single|bulk.?to.?single|trajblend|轨迹插值/i)) {
     const mode = /trajblend|轨迹插值/i.test(q) ? "trajblend" : "deconv";
     return pack("bulk-bridge-v1", { mode });
   }
-  if (hit(q, /空间反卷积|spot.*细胞比例|single2spatial|rctd|spotlight/i)) {
-    return pack("spatial-deconv-v1");
+  if (hit(q, /single2spatial|single.?to.?spatial|单细胞.*映射到空间|映射到空间/i)) {
+    return pack("spatial-deconv-v1", { mode: "mapping" });
+  }
+  if (hit(q, /空间反卷积|spot.*细胞比例|rctd|spotlight/i)) {
+    return pack("spatial-deconv-v1", { mode: "deconv" });
   }
   if (hit(q, /空间邻域|spatial.?neighbors/i)) return pack("spatial-neighbors-v1");
   if (hit(q, /空间统计|moran|geary|空间自相关/i)) return pack("spatial-stats-v1");
   if (hit(q, /空间结构域|spatial.?domain/i)) return pack("spatial-domains-v1");
-  if (hit(q, /空间通讯|空间.?细胞通讯|commot/i)) return pack("spatial-comm-v1");
-  if (hit(q, /stagent|空间转录组工作流|spatial-transcriptomics-agent/i)) return pack("st-agent-v1");
-  if (hit(q, /空间智能体|spatial.?agent|空间组学智能/i)) return pack("spatial-agent-v1");
+  if (hit(q, /commot|空间.*通讯|spatial.*comm|邻域.*配体|空间.*配体.?受体/i)) {
+    return pack("spatial-comm-v1");
+  }
+  if (hit(q, /cellphone|cellphonedb|单细胞.*配体|单细胞.*通讯|cellchat|nichenet/i) && !hit(q, /commot|空间.*通讯|spatial/i)) {
+    return pack("cell-comm-v1");
+  }
+  if (hit(q, /visium|xenium|stereo-?seq|空间转录组工作流|stagent|10x\s*空间/i)) {
+    return pack("st-agent-v1", { parentHub: "spatial-agent-v1" });
+  }
+  if (hit(q, /机制|假说|hypothesis|组织解读|空间组学智能/i)) {
+    return pack("spatial-agent-v1", { hypothesisSynthesis: true });
+  }
+  if (hit(q, /stagent|空间转录组工作流|spatial-transcriptomics-agent/i)) return pack("st-agent-v1", { parentHub: "spatial-agent-v1" });
+  if (hit(q, /空间智能体|spatial.?agent/i)) return pack("spatial-agent-v1");
   if (hit(q, /\bngs\b|下一代测序|测序管线/i) && !hit(q, /wes|wgs|外显子|全基因组/i)) {
     return pack("ngs-analysis-v1");
   }
@@ -95,10 +109,12 @@ export function matchPipelineIntent(query: string): PipelineIntent | null {
   if (hit(q, /蛋白组|proteom|质谱定量/i)) return pack("proteomics-v1");
   if (hit(q, /结构查询|分子对接|alphafold|口袋预测/i)) return pack("structure-query-v1");
   if (hit(q, /调控网络|多组学|grn\b|gene regulatory/i)) return pack("multiomics-grn-v1");
-  if (hit(q, /空间转录|visium|stereo-?seq|spatial/i)) return pack("spatial-agent-v1");
+  if (hit(q, /空间转录|spatial/i)) return pack("spatial-agent-v1");
   if (hit(q, /scatac|multiome|单细胞\s*atac|atac.*单细胞/i)) return pack("scatac-multiome-v1");
   if (hit(q, /拟时序|轨迹分析|rna velocity|velocity/i)) return pack("trajectory-v1");
-  if (hit(q, /细胞通讯|cellchat|配体.?受体|nichenet/i)) return pack("cell-comm-v1");
+  if (hit(q, /细胞通讯|cellchat|配体.?受体|nichenet/i) && !hit(q, /空间|spatial|commot/i)) {
+    return pack("cell-comm-v1");
+  }
   if (hit(q, /tcr|bcr|组库|免疫组库|vdj/i)) return pack("tcr-bcr-v1");
   if (hit(q, /宏基因组|metagenome|16s/i)) return pack("metagenome-v1");
   if (hit(q, /\bhi-?c\b|染色质构象/i)) return pack("hic-v1");
