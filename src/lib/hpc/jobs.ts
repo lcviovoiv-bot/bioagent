@@ -24,6 +24,7 @@ import {
 } from "@/lib/workflow/stages";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
 import { assertPipelineSubmittable, getPipeline, pipelinePriceFen, pipelineRuntimePin } from "@/lib/pipelines/catalog";
+import { assertExternalDepsConfigured, externalDepsOfSku } from "@/lib/pipelines/external-deps";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { runPipelineStub } from "@/lib/pipelines/stub";
@@ -126,6 +127,10 @@ export async function confirmAndSubmit(
   };
   try {
     assertPipelineSubmittable(plan.pipelineId, planParams);
+    const chainSkuIds = chainSteps?.map((s) => String(s.sku)).filter(Boolean);
+    assertExternalDepsConfigured(plan.pipelineId, externalDepsOfSku(plan.pipelineId), {
+      chainSkuIds,
+    });
   } catch (e) {
     await revertPlanToDraft(plan.id);
     throw e;

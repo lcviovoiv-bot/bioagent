@@ -1,4 +1,4 @@
-import type { ChainLayer } from "@/lib/pipelines/analysis-chain";
+import type { ChainLayer, LayerRole } from "@/lib/pipelines/analysis-chain";
 import { SPATIAL_PIPELINE_ORDER } from "@/lib/pipelines/analysis-chain";
 import {
   isSpatialHypothesisQuery,
@@ -16,6 +16,8 @@ export type ChainTemplateStep = {
   skillAlias?: string;
   label: string;
   layer: ChainLayer;
+  /** Orthogonal capability tier (L1–L4). */
+  layerRole: LayerRole;
   phase: number;
   group: ChainGroup;
   /** Spatial hub sub-step id when reusing spatial-tx-v1 / scrna-seq-v1. */
@@ -24,6 +26,8 @@ export type ChainTemplateStep = {
   qcRole?: "expert" | "tool";
   /** spatial-deconv-v1 mode (#19 mapping vs #22 deconv). */
   mode?: "mapping" | "deconv";
+  /** Parallel branch flag — e.g. deconv does not block neighbors. */
+  parallelBranch?: boolean;
   params?: Record<string, unknown>;
 };
 
@@ -43,10 +47,11 @@ const SPATIAL_LABELS: Record<string, string> = {
   qc: "空间 QC",
   normalize: "空间归一化",
   neighbors: "空间邻域图",
-  statistics: "空间统计",
+  statistics: "空间统计 (Moran/Geary/Squidpy)",
   domains: "空间结构域",
   visualization: "空间可视化",
   communication: "空间细胞通讯",
+  multiomics: "空间多组学融合 (stub)",
 };
 
 /** Visible io → qc → normalize under spatial-tx-v1 (zero SKU change). */
@@ -58,6 +63,7 @@ export function spatialIoQcNormalizeSteps(): ChainTemplateStep[] {
       skillAlias: "openclaw-spatial-data-io",
       label: SPATIAL_LABELS.io,
       layer: "spatial",
+      layerRole: "atomic",
       phase: 1,
       group: "Spatial",
       spatialStep: "io",
@@ -68,6 +74,7 @@ export function spatialIoQcNormalizeSteps(): ChainTemplateStep[] {
       skillAlias: "openclaw-spatial-preprocessing",
       label: SPATIAL_LABELS.qc,
       layer: "spatial",
+      layerRole: "atomic",
       phase: 1,
       group: "Spatial",
       spatialStep: "qc",
@@ -77,6 +84,7 @@ export function spatialIoQcNormalizeSteps(): ChainTemplateStep[] {
       fiDir: "bio-spatial-transcriptomics-spatial-preprocessing",
       label: SPATIAL_LABELS.normalize,
       layer: "spatial",
+      layerRole: "atomic",
       phase: 1,
       group: "Spatial",
       spatialStep: "normalize",
@@ -84,35 +92,83 @@ export function spatialIoQcNormalizeSteps(): ChainTemplateStep[] {
   ];
 }
 
-function spatialExpertSteps(fromStep?: string): ChainTemplateStep[] {
+/**
+ * Spatial expert steps for Plan UI.
+ * Runtime install order stays SPATIAL_PIPELINE_ORDER (neighbors before domains/stats).
+ * Plan presentation: neighbors → statistics → domains → communication → visualization
+ * (viz last on main Python path; multiomics optional stub after).
+ * Deconv is injected separately as a parallel Mapping branch.
+ */
+function spatialExpertSteps(): ChainTemplateStep[] {
   const skip = new Set(["io", "preprocessing"]);
   const labels = { ...SPATIAL_LABELS, preprocessing: SPATIAL_LABELS.qc };
-  return SPATIAL_PIPELINE_ORDER.filter((s) => !skip.has(s.step))
-    .filter((s) => !fromStep || s.step !== fromStep)
-    .map((s) => ({
-      sku: s.sku,
-      fiDir: s.fiDir,
-      skillAlias: s.fiDir.includes("communication")
-        ? "openclaw-spatial-communication"
-        : s.fiDir.includes("statistics")
-          ? "openclaw-spatial-statistics"
-          : undefined,
-      label: labels[s.step as keyof typeof labels] || s.step,
-      layer: "spatial" as ChainLayer,
-      phase: s.step === "communication" ? 2 : 1,
-      group: "Spatial" as ChainGroup,
-      spatialStep: s.step,
-    }));
+  const base = SPATIAL_PIPELINE_ORDER.filter((s) => !skip.has(s.step)).map((s) => ({
+    sku: s.sku,
+    fiDir: s.fiDir,
+    skillAlias: s.fiDir.includes("communication")
+      ? "openclaw-spatial-communication"
+      : s.fiDir.includes("statistics")
+        ? "openclaw-spatial-statistics"
+        : s.fiDir.includes("neighbors")
+          ? "openclaw-spatial-neighbors"
+          : s.fiDir.includes("domains")
+            ? "openclaw-spatial-domains"
+            : s.fiDir.includes("visualization")
+              ? "openclaw-spatial-visualization"
+              : undefined,
+    label: labels[s.step as keyof typeof labels] || s.step,
+    layer: "spatial" as ChainLayer,
+    layerRole: (s.layerRole ?? "atomic") as LayerRole,
+    phase: s.step === "communication" ? 2 : 1,
+    group: "Spatial" as ChainGroup,
+    spatialStep: s.step,
+  }));
+
+  // Plan order: keep neighbors→stats→domains (compute-correct), then comm, then viz last.
+  const order = ["neighbors", "statistics", "domains", "communication", "visualization"];
+  return order
+    .map((step) => base.find((s) => s.spatialStep === step))
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
 }
 
-/** scrna-seq-v1 hub: #16 tool QC + #14 expert QC + preprocess → cluster → annotation. */
+function spatialMultiomicsStubStep(): ChainTemplateStep {
+  return {
+    sku: "spatial-tx-v1",
+    fiDir: "bio-spatial-transcriptomics-spatial-multiomics",
+    skillAlias: "openclaw-spatial-multiomics",
+    label: SPATIAL_LABELS.multiomics,
+    layer: "spatial",
+    layerRole: "workflow",
+    phase: 2,
+    group: "Spatial",
+    spatialStep: "multiomics",
+  };
+}
+
+/**
+ * scRNA main chain DAG (user-confirmed):
+ * preprocess → qc (#16 tool + #14 expert) → cluster → annotation → downstream → velocity
+ * Annotation = reference mapping (CellTypist/SingleR/Azimuth/scPred), not marker lookup.
+ */
 export const SCRNA_PIPELINE_STEPS: ChainTemplateStep[] = [
+  {
+    sku: "scrna-seq-v1",
+    fiDir: "single-preprocessing",
+    skillAlias: "openclaw-single-preprocessing",
+    label: "单细胞预处理与归一化",
+    layer: "single_cell",
+    layerRole: "workflow",
+    phase: 1,
+    group: "scRNA",
+    spatialStep: "preprocess",
+  },
   {
     sku: "scrna-seq-v1",
     fiDir: "single-cell-rna-qc",
     skillAlias: "openclaw-single-cell-rna-qc",
     label: "单细胞 QC 工具 (#16 MAD)",
     layer: "single_cell",
+    layerRole: "atomic",
     phase: 1,
     group: "scRNA",
     spatialStep: "qc-tool",
@@ -124,6 +180,7 @@ export const SCRNA_PIPELINE_STEPS: ChainTemplateStep[] = [
     skillAlias: "openclaw-scrna-qc",
     label: "单细胞 QC 专家 (#14 doublet/ambient)",
     layer: "single_cell",
+    layerRole: "atomic",
     phase: 1,
     group: "scRNA",
     spatialStep: "qc-expert",
@@ -131,20 +188,11 @@ export const SCRNA_PIPELINE_STEPS: ChainTemplateStep[] = [
   },
   {
     sku: "scrna-seq-v1",
-    fiDir: "single-preprocessing",
-    skillAlias: "openclaw-single-preprocessing",
-    label: "单细胞预处理与归一化",
-    layer: "single_cell",
-    phase: 1,
-    group: "scRNA",
-    spatialStep: "preprocess",
-  },
-  {
-    sku: "scrna-seq-v1",
     fiDir: "single-clustering",
     skillAlias: "openclaw-single-clustering",
     label: "聚类",
     layer: "single_cell",
+    layerRole: "atomic",
     phase: 1,
     group: "scRNA",
     spatialStep: "cluster",
@@ -153,13 +201,40 @@ export const SCRNA_PIPELINE_STEPS: ChainTemplateStep[] = [
     sku: "sc-annotation-v1",
     fiDir: "bio-single-cell-cell-annotation",
     skillAlias: "openclaw-single-annotation",
-    label: "细胞注释",
+    label: "细胞注释（参考层 CellTypist/SingleR/Azimuth/scPred）",
     layer: "single_cell",
+    layerRole: "atomic",
     phase: 2,
     group: "scRNA",
   },
+  {
+    sku: "scrna-seq-v1",
+    fiDir: "single-downstream-analysis",
+    skillAlias: "openclaw-single-downstream-analysis",
+    label: "下游分析 (DEG/AUCell)",
+    layer: "single_cell",
+    layerRole: "atomic",
+    phase: 2,
+    group: "scRNA",
+    spatialStep: "downstream",
+  },
+  {
+    sku: "trajectory-v1",
+    fiDir: "rna-velocity-agent",
+    skillAlias: "openclaw-rna-velocity-agent",
+    label: "RNA velocity / 轨迹",
+    layer: "single_cell",
+    layerRole: "atomic",
+    phase: 2,
+    group: "scRNA",
+    spatialStep: "velocity",
+  },
 ];
 
+/**
+ * Deconv / mapping as **parallel branch** — does not block neighbors.
+ * mode=deconv → atomic spot deconv; mode=mapping → workflow single→spatial.
+ */
 export function spatialDeconvStep(query: string, group: ChainGroup = "Mapping"): ChainTemplateStep {
   const mode = spatialDeconvMode(query);
   return {
@@ -167,11 +242,13 @@ export function spatialDeconvStep(query: string, group: ChainGroup = "Mapping"):
     fiDir:
       mode === "mapping" ? "single-to-spatial-mapping" : "bio-spatial-transcriptomics-spatial-deconvolution",
     skillAlias: mode === "mapping" ? "openclaw-single-to-spatial-mapping" : "openclaw-spatial-deconvolution",
-    label: spatialDeconvLabel(mode),
-    layer: mode === "mapping" ? "single_to_spatial" : "single_to_spatial",
+    label: `${spatialDeconvLabel(mode)}（并行分支）`,
+    layer: "single_to_spatial",
+    layerRole: mode === "mapping" ? "workflow" : "atomic",
     phase: 2,
     group,
     mode,
+    parallelBranch: true,
     params: { mode },
   };
 }
@@ -184,6 +261,7 @@ function hubDelegateSteps(query: string): ChainTemplateStep[] {
       fiDir: "spatial-agent",
       label: "空间组学总伞 (spatial-agent-v1)",
       layer: "spatial",
+      layerRole: "orchestrator",
       phase: 5,
       group: "Hub",
     },
@@ -193,6 +271,7 @@ function hubDelegateSteps(query: string): ChainTemplateStep[] {
       skillAlias: "openclaw-stagent",
       label: "ST 专精工作流 (st-agent-v1 · Visium/Xenium)",
       layer: "spatial",
+      layerRole: "orchestrator",
       phase: 5,
       group: "Hub",
       spatialStep: "st-delegate",
@@ -205,7 +284,8 @@ function buildLungCancerTmeSteps(query: string): ChainTemplateStep[] {
     ...hubDelegateSteps(query),
     ...spatialIoQcNormalizeSteps(),
     spatialDeconvStep(query),
-    ...spatialExpertSteps().filter((s) => !["qc", "normalize", "io"].includes(s.spatialStep || "")),
+    ...spatialExpertSteps(),
+    spatialMultiomicsStubStep(),
     ...SCRNA_PIPELINE_STEPS.filter((s) => s.sku === "sc-annotation-v1"),
     {
       sku: "tme-immune-v1",
@@ -213,6 +293,7 @@ function buildLungCancerTmeSteps(query: string): ChainTemplateStep[] {
       skillAlias: "openclaw-tme-immune-profiling-agent",
       label: "TME 免疫微环境刻画",
       layer: "tme",
+      layerRole: "orchestrator",
       phase: 6,
       group: "TME",
     },
@@ -221,6 +302,7 @@ function buildLungCancerTmeSteps(query: string): ChainTemplateStep[] {
       fiDir: "tme-immune-profiling-agent",
       label: "潜在生物标志物筛选",
       layer: "tme",
+      layerRole: "orchestrator",
       phase: 6,
       group: "TME",
       spatialStep: "biomarker",
@@ -234,12 +316,14 @@ function buildSpatialTmeSteps(query: string): ChainTemplateStep[] {
     ...spatialIoQcNormalizeSteps(),
     spatialDeconvStep(query),
     ...spatialExpertSteps(),
+    spatialMultiomicsStubStep(),
     ...SCRNA_PIPELINE_STEPS.filter((s) => s.sku === "sc-annotation-v1"),
     {
       sku: "tme-immune-v1",
       fiDir: "tme-immune-profiling-agent",
       label: "TME 免疫微环境",
       layer: "tme",
+      layerRole: "orchestrator",
       phase: 6,
       group: "TME",
     },
@@ -253,6 +337,7 @@ function buildSpatialOnlySteps(query: string, opts?: { stDelegate?: boolean }): 
     ...spatialIoQcNormalizeSteps(),
     spatialDeconvStep(query),
     ...spatialExpertSteps(),
+    spatialMultiomicsStubStep(),
   ];
 }
 
@@ -324,7 +409,9 @@ export function chainStepLabels(steps: ChainTemplateStep[]): string[] {
   return steps.map((s, i) => {
     const role = s.qcRole ? ` · QC-${s.qcRole}` : "";
     const mode = s.mode ? ` · mode=${s.mode}` : "";
-    return `${i + 1}. [${s.group}] ${s.label}（${s.sku}${role}${mode}）`;
+    const lr = s.layerRole ? ` · ${s.layerRole}` : "";
+    const par = s.parallelBranch ? " · parallel" : "";
+    return `${i + 1}. [${s.group}] ${s.label}（${s.sku}${role}${mode}${lr}${par}）`;
   });
 }
 
@@ -349,10 +436,12 @@ export function chainStepsToBiogeniusPlan(steps: ChainTemplateStep[], goal: stri
       fi_dir: s.fiDir,
       spatial_step: s.spatialStep,
       layer: s.layer,
+      layer_role: s.layerRole,
       phase: s.phase,
       group: s.group,
       qc_role: s.qcRole,
       mode: s.mode,
+      parallel_branch: s.parallelBranch,
       params: s.params,
     })),
   };

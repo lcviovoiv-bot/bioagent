@@ -102,6 +102,9 @@ export function PlanPane({
     parentSku?: string;
     delegateSku?: string;
     gatewayDelegateNote?: string;
+    gpuHint?: string;
+    externalDepBadges?: string;
+    externalDepNote?: string;
   } = {};
   try {
     if (plan) {
@@ -135,6 +138,17 @@ export function PlanPane({
               <div>墙钟 {Math.round(plan.timeSec / 60)} 分钟</div>
               <div>样本 {plan.sampleCount}</div>
             </div>
+            {(chainMeta.gpuHint || chainMeta.externalDepBadges) && (
+              <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+                {chainMeta.gpuHint ? <span>GPU：{chainMeta.gpuHint}</span> : null}
+                {chainMeta.externalDepBadges ? (
+                  <span>外部依赖：{chainMeta.externalDepBadges}</span>
+                ) : null}
+              </div>
+            )}
+            {chainMeta.externalDepNote ? (
+              <p className="mt-1 text-[10px] text-amber-800">{chainMeta.externalDepNote}</p>
+            ) : null}
             {chainMeta.chainGroups?.length ? (
               <div className="mt-3 space-y-2 rounded-lg border border-border bg-muted/30 p-2 text-xs">
                 <div className="font-medium text-foreground">多 Skill 链分组</div>

@@ -89,3 +89,5 @@ integrations/biogenius/__pycache__/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+prisma/*.db
+prisma/*.db

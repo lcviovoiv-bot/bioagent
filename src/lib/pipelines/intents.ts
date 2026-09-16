@@ -1,4 +1,10 @@
 import { getPipeline } from "@/lib/pipelines/catalog";
+import {
+  bulkBridgeMode,
+  isBulkBridgeQuery,
+  isSpatialDeconvQuery,
+  isSpatialMappingQuery,
+} from "@/lib/agent/routing-hints";
 
 export type PipelineIntent = {
   pipelineId: string;
@@ -19,6 +25,7 @@ function hit(q: string, ...parts: RegExp[]): boolean {
 
 /**
  * 从用户话术选择流程。更具体的 assay 必须排在 bulk RNA 之前，避免「单细胞 RNA」误路由到 bulk。
+ * Hard rule: bulk/Bulk2Single never → spatial-deconv; RCTD/spot never → bulk-bridge.
  */
 export function matchPipelineIntent(query: string): PipelineIntent | null {
   const q = query.trim();
@@ -62,16 +69,18 @@ export function matchPipelineIntent(query: string): PipelineIntent | null {
   if (hit(q, /tooluniverse|工具总线/i)) return pack("tooluniverse-bus-v1");
   if (hit(q, /scgpt|scfoundation|基础模型注释|universal.?annotator/i)) return pack("sc-foundation-v1");
   if (hit(q, /cellagent|语言模型注释/i)) return pack("sc-cellagent-v1");
-  if (hit(q, /bulk.?反卷积|细胞组成估计|bulk2single|bulk.?to.?single|trajblend|轨迹插值/i)) {
-    const mode = /trajblend|轨迹插值/i.test(q) ? "trajblend" : "deconv";
-    return pack("bulk-bridge-v1", { mode });
+
+  // --- Deconvolution fork (hard separation) ---
+  if (isBulkBridgeQuery(q)) {
+    return pack("bulk-bridge-v1", { mode: bulkBridgeMode(q) });
   }
-  if (hit(q, /single2spatial|single.?to.?spatial|单细胞.*映射到空间|映射到空间/i)) {
+  if (isSpatialMappingQuery(q)) {
     return pack("spatial-deconv-v1", { mode: "mapping" });
   }
-  if (hit(q, /空间反卷积|spot.*细胞比例|rctd|spotlight/i)) {
+  if (isSpatialDeconvQuery(q)) {
     return pack("spatial-deconv-v1", { mode: "deconv" });
   }
+
   if (hit(q, /空间邻域|spatial.?neighbors/i)) return pack("spatial-neighbors-v1");
   if (hit(q, /空间统计|moran|geary|空间自相关/i)) return pack("spatial-stats-v1");
   if (hit(q, /空间结构域|spatial.?domain/i)) return pack("spatial-domains-v1");
@@ -87,7 +96,9 @@ export function matchPipelineIntent(query: string): PipelineIntent | null {
   if (hit(q, /机制|假说|hypothesis|组织解读|空间组学智能/i)) {
     return pack("spatial-agent-v1", { hypothesisSynthesis: true });
   }
-  if (hit(q, /stagent|空间转录组工作流|spatial-transcriptomics-agent/i)) return pack("st-agent-v1", { parentHub: "spatial-agent-v1" });
+  if (hit(q, /stagent|空间转录组工作流|spatial-transcriptomics-agent/i)) {
+    return pack("st-agent-v1", { parentHub: "spatial-agent-v1" });
+  }
   if (hit(q, /空间智能体|spatial.?agent/i)) return pack("spatial-agent-v1");
   if (hit(q, /\bngs\b|下一代测序|测序管线/i) && !hit(q, /wes|wgs|外显子|全基因组/i)) {
     return pack("ngs-analysis-v1");

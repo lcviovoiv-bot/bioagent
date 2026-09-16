@@ -1,7 +1,14 @@
 import { getPipeline, PIPELINES } from "@/lib/pipelines/catalog";
 import { matchPipelineIntent } from "@/lib/pipelines/intents";
+import {
+  canBePrimarySku,
+  isAtomicSku,
+  isOrchestratorSku,
+  layerRoleOfSku,
+} from "@/lib/pipelines/analysis-chain";
 import { extractSampleCount, lexicalScore, normalizeQuery } from "@/lib/agent/text";
 import { PIPELINE_RETRIEVAL, PLOT_KIND_TEMPLATES, SPECIES_TEMPLATES } from "@/lib/agent/retrieval-index";
+import { isClearlyAtomicIntent } from "@/lib/agent/routing-hints";
 
 export type RetrievedPipeline = {
   pipelineId: string;
@@ -11,6 +18,7 @@ export type RetrievedPipeline = {
   sampleCount: number;
   source: "lexical" | "regex";
   templateId?: string;
+  layerRole?: string;
 };
 
 export type MetaIntent = "wallet" | "catalog" | null;
@@ -55,6 +63,15 @@ function scorePipeline(query: string, pipelineId: string, name: string, descript
   let score = lexicalScore(query, aliases, keywords);
   if (pipelineId === "bulk-rnaseq-v1" && pickSpeciesTemplate(normalizeQuery(query))) score += 6;
   if (pipelineId === "plot-agent-v1" && pickPlotKind(normalizeQuery(query))) score += 6;
+
+  // Soft rule: prefer orchestrator over atomic when both match complex research queries.
+  const role = layerRoleOfSku(pipelineId);
+  const q = normalizeQuery(query);
+  const complex = /微环境|tme|肺癌|课题|全流程|标志物|biomarker|免疫刻画/i.test(q);
+  if (complex && role === "orchestrator") score += 10;
+  if (complex && role === "atomic") score -= 8;
+  if (complex && role === "specialist") score -= 4;
+
   return score;
 }
 
@@ -74,6 +91,7 @@ export function retrievePipelines(query: string, limit = 5): RetrievedPipeline[]
       sampleCount: drafted.sampleCount,
       source: "lexical" as const,
       templateId: drafted.templateId,
+      layerRole: layerRoleOfSku(p.id),
     };
   })
     .filter((h) => h.score > 0)
@@ -132,24 +150,56 @@ function disambiguatePlotVsBulk(query: string, hits: RetrievedPipeline[]): Retri
   return plot.score >= bulk.score ? plot : bulk;
 }
 
+/**
+ * Prefer orchestrator when both orchestrator and atomic match.
+ * Never promote atomic SKU to orchestrator role / complex primary.
+ */
+function applyLayerRoleGate(query: string, hit: RetrievedPipeline | null): RetrievedPipeline | null {
+  if (!hit) return null;
+  const role = layerRoleOfSku(hit.pipelineId);
+  const complex = /微环境|tme|肺癌|课题|全流程|标志物|biomarker|免疫刻画|空间单细胞/i.test(
+    normalizeQuery(query),
+  );
+
+  if (complex && isAtomicSku(hit.pipelineId) && !isClearlyAtomicIntent(query)) {
+    const hits = retrievePipelines(query, 8);
+    const orch = hits.find((h) => isOrchestratorSku(h.pipelineId) && canBePrimarySku(h.pipelineId));
+    if (orch) return { ...orch, layerRole: layerRoleOfSku(orch.pipelineId) };
+    const wf = hits.find((h) => layerRoleOfSku(h.pipelineId) === "workflow");
+    if (wf) return { ...wf, layerRole: layerRoleOfSku(wf.pipelineId) };
+    // Refuse atomic as complex primary — caller should chain-decompose.
+    return null;
+  }
+
+  if (role === "atomic" && complex && !isClearlyAtomicIntent(query)) {
+    return null;
+  }
+
+  return { ...hit, layerRole: role };
+}
+
 /** Select the best pipeline; regex intent is a thin fallback when lexical score is weak. */
 export function selectPipelineFromQuery(query: string): RetrievedPipeline | null {
   const hits = retrievePipelines(query, 8);
   const best = disambiguatePlotVsBulk(query, hits) ?? hits[0];
-  if (best && best.score >= 12) return best;
+  if (best && best.score >= 12) {
+    return applyLayerRoleGate(query, best);
+  }
 
   const intent = matchPipelineIntent(query);
   if (intent) {
     const pipe = getPipeline(intent.pipelineId);
-    return {
+    const gated = applyLayerRoleGate(query, {
       pipelineId: intent.pipelineId,
       name: pipe.name,
       score: Math.max(best?.score ?? 0, 8),
       params: intent.params,
       sampleCount: intent.sampleCount,
       source: "regex",
-    };
+      layerRole: layerRoleOfSku(intent.pipelineId),
+    });
+    return gated;
   }
 
-  return best && best.score > 0 ? best : null;
+  return applyLayerRoleGate(query, best && best.score > 0 ? best : null);
 }

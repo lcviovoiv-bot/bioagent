@@ -11,7 +11,12 @@ import {
   chainStepsByGroup,
   chainStepsToBiogeniusPlan,
 } from "@/lib/agent/chain-templates";
-import { decomposeQuery } from "@/lib/agent/decompose-query";
+import { gpuTierLabel, gpuTierOfSku } from "@/lib/pipelines/analysis-chain";
+import {
+  externalDepBadges,
+  externalDepNote,
+  mergeExternalDeps,
+} from "@/lib/pipelines/external-deps";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { diagnoseFailure, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
 import { CONFIRM_COPY } from "@/lib/plan/status";
@@ -188,6 +193,11 @@ export async function runZhisheng(input: {
         const stepLabels = chainStepLabels(decomposed.steps);
         const templatePlan = chainStepsToBiogeniusPlan(decomposed.steps, q);
         const grouped = chainStepsByGroup(decomposed.steps);
+        const chainSkuIds = decomposed.steps.map((s) => s.sku);
+        const externalDeps = mergeExternalDeps(
+          pipe.externalDeps ?? [],
+          ...chainSkuIds.map((id) => getPipeline(id).externalDeps ?? []),
+        );
         const plan = await createDraftPlan({
           userId: input.userId,
           projectId: project.id,
@@ -201,6 +211,12 @@ export async function runZhisheng(input: {
             chainStepsByGroup: grouped,
             parentSku: decomposed.parentSku,
             delegateSku: decomposed.delegateSku,
+            primaryLayerRole: pipe.layerRole,
+            gpuTier: pipe.gpuTier,
+            gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
+            externalDeps,
+            externalDepBadges: externalDepBadges(externalDeps),
+            externalDepNote: externalDepNote(pipe.id),
             plan: templatePlan,
             chainDomains: decomposed.domains,
             gatewayDelegateNote: decomposed.delegateSku
@@ -273,6 +289,12 @@ export async function runZhisheng(input: {
             pipelineId: pipe.id,
             params: {
               ...retrieved.params,
+              gpuTier: pipe.gpuTier,
+              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
+              layerRole: pipe.layerRole,
+              externalDeps: pipe.externalDeps,
+              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
+              externalDepNote: externalDepNote(pipe.id),
               ...(matchedSkills.length
                 ? { upstreamBioskills: matchedSkills.map((s) => ({ id: s.id, name: s.name })) }
                 : {}),

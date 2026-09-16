@@ -9,10 +9,16 @@ import {
   type ChainTemplateStep,
 } from "@/lib/agent/chain-templates";
 import {
+  isClearlyAtomicIntent,
   isSpatialHypothesisQuery,
   isStSpecificQuery,
 } from "@/lib/agent/routing-hints";
 import { selectPipelineFromQuery, type RetrievedPipeline } from "@/lib/agent/retrieve";
+import {
+  canBePrimarySku,
+  isAtomicSku,
+  layerRoleOfSku,
+} from "@/lib/pipelines/analysis-chain";
 
 export type DecomposeMode = "single-hub" | "chain";
 
@@ -22,7 +28,7 @@ export type DecomposedQuery = {
   templateName?: string;
   steps?: ChainTemplateStep[];
   primarySku?: string;
-  /** Umbrella hub (spatial-agent-v1) when ST delegate is active. */
+  /** Umbrella hub (spatial-agent-v1 / tme-immune-v1) when children are active. */
   parentSku?: string;
   delegateSku?: string;
   chainGroups?: ChainGroup[];
@@ -67,6 +73,10 @@ function isMultiDomain(flags: DomainFlags): boolean {
 }
 
 function matchTemplate(q: string, flags: DomainFlags): ChainTemplate | undefined {
+  // ST Visium/Xenium end-to-end wins over spatial+tme keyword overlap (e.g. 免疫浸润).
+  if (isStSpecificQuery(q) && !flags.lung && !flags.biomarker) {
+    return CHAIN_TEMPLATES.find((t) => t.id === "spatial-only");
+  }
   for (const template of CHAIN_TEMPLATES) {
     if (template.patterns.some((re) => re.test(q))) return template;
   }
@@ -106,6 +116,14 @@ function resolveHubHierarchy(template: ChainTemplate, q: string): {
   if (st && template.primarySku === "spatial-agent-v1") {
     return { primarySku: "spatial-agent-v1", parentSku: "spatial-agent-v1", delegateSku: "st-agent-v1" };
   }
+  // TME templates: tme-immune-v1 is TOP umbrella; spatial/sc are children.
+  if (template.primarySku === "tme-immune-v1") {
+    return {
+      primarySku: "tme-immune-v1",
+      parentSku: "tme-immune-v1",
+      delegateSku: st ? "st-agent-v1" : template.delegateSku,
+    };
+  }
   return {
     primarySku: template.primarySku,
     parentSku: parentSku || template.parentSku,
@@ -117,6 +135,9 @@ function packChain(template: ChainTemplate, q: string, domains: string[]): Decom
   const steps = resolveTemplateSteps(template, q);
   assertNoOpenclawProductIds(steps);
   const hubs = resolveHubHierarchy(template, q);
+  if (!canBePrimarySku(hubs.primarySku) && isAtomicSku(hubs.primarySku)) {
+    throw new Error(`chain primary must not be atomic SKU: ${hubs.primarySku}`);
+  }
   return {
     mode: "chain",
     templateId: template.id,
@@ -132,10 +153,15 @@ function packChain(template: ChainTemplate, q: string, domains: string[]): Decom
 
 function isSimpleSingleHub(q: string, flags: DomainFlags): boolean {
   if (flags.plot && !flags.spatial && !flags.scrna && !flags.tme) return true;
+  if (isClearlyAtomicIntent(q) && !isMultiDomain(flags)) return true;
   const retrieved = selectPipelineFromQuery(q);
   if (!retrieved) return false;
   if (retrieved.pipelineId === "plot-agent-v1" && flags.plot) return true;
-  if (retrieved.score >= 12 && !isMultiDomain(flags)) return true;
+  if (retrieved.score >= 12 && !isMultiDomain(flags)) {
+    // Atomic may be sole hub only for clearly atomic / non-complex intents.
+    if (isAtomicSku(retrieved.pipelineId) && !isClearlyAtomicIntent(q)) return false;
+    return true;
+  }
   return false;
 }
 
@@ -145,7 +171,13 @@ export function decomposeQuery(query: string): DecomposedQuery {
   const domains = domainTags(flags);
 
   if (isSimpleSingleHub(q, flags)) {
-    return { mode: "single-hub", retrieved: selectPipelineFromQuery(q), domains };
+    const retrieved = selectPipelineFromQuery(q);
+    // Never promote atomic to orchestrator primary for complex multi-domain.
+    if (retrieved && isAtomicSku(retrieved.pipelineId) && isMultiDomain(flags)) {
+      const template = matchTemplate(q, flags);
+      if (template) return packChain(template, q, domains);
+    }
+    return { mode: "single-hub", retrieved, domains };
   }
 
   const template = matchTemplate(q, flags);
@@ -159,6 +191,9 @@ export function decomposeQuery(query: string): DecomposedQuery {
 
   const retrieved = selectPipelineFromQuery(q);
   if (retrieved && retrieved.score >= 8 && !isMultiDomain(flags)) {
+    if (isAtomicSku(retrieved.pipelineId) && !isClearlyAtomicIntent(q) && !canBePrimarySku(retrieved.pipelineId)) {
+      if (template) return packChain(template, q, domains);
+    }
     return { mode: "single-hub", retrieved, domains };
   }
 
@@ -167,4 +202,12 @@ export function decomposeQuery(query: string): DecomposedQuery {
   }
 
   return { mode: "single-hub", retrieved, domains };
+}
+
+/** Expose for tests: primary SKU layerRole must not be atomic for chain mode. */
+export function assertChainPrimaryRole(primarySku: string): void {
+  const role = layerRoleOfSku(primarySku);
+  if (role === "atomic") {
+    throw new Error(`atomic SKU ${primarySku} cannot be chain primary / orchestrator`);
+  }
 }
