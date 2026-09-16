@@ -1,0 +1,163 @@
+import { after, before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { execSync } from "child_process";
+import { PrismaClient } from "@prisma/client";
+import { retrievePipelines, selectPipelineFromQuery } from "../src/lib/agent/retrieve";
+import { diagnoseFailure, isReviseIntent } from "../src/lib/agent/revise";
+import { lexicalScore } from "../src/lib/agent/text";
+
+const dbUrl = "file:./retrieve-revise.db";
+process.env.DATABASE_URL = dbUrl;
+process.env.DEEPSEEK_API_KEY = "";
+
+describe("lexicalScore", () => {
+  it("ranks longer exact alias hits above weak keyword overlap", () => {
+    const bulk = lexicalScore("帮我做 bulk RNA-seq 差异分析", ["bulk rna-seq", "转录组"], ["counts", "deseq"]);
+    const plot = lexicalScore("帮我做 bulk RNA-seq 差异分析", ["画图", "plot"], ["volcano"]);
+    assert.ok(bulk > plot);
+  });
+});
+
+describe("retrievePipelines / selectPipelineFromQuery", () => {
+  it("selects Bulk RNA-Seq for counts / DESeq intents", () => {
+    const hit = selectPipelineFromQuery("帮我做 bulk RNA-seq 差异分析");
+    assert.equal(hit?.pipelineId, "bulk-rnaseq-v1");
+    assert.ok(hit!.score >= 12);
+    const counts = selectPipelineFromQuery("用 counts 矩阵做表达量分析");
+    assert.equal(counts?.pipelineId, "bulk-rnaseq-v1");
+  });
+
+  it("selects Plot Agent for volcano / 画图 intents", () => {
+    const hit = selectPipelineFromQuery("画一张火山图");
+    assert.equal(hit?.pipelineId, "plot-agent-v1");
+    assert.equal(hit?.params.kind, "volcano");
+  });
+
+  it("attaches species templates for bulk RNA-Seq", () => {
+    const mouse = selectPipelineFromQuery("小鼠 RNA-seq 差异分析");
+    assert.equal(mouse?.pipelineId, "bulk-rnaseq-v1");
+    assert.equal(mouse?.params.species, "mouse");
+    const plant = selectPipelineFromQuery("拟南芥转录组");
+    assert.equal(plant?.pipelineId, "bulk-rnaseq-v1");
+    assert.equal(plant?.params.species, "arabidopsis");
+  });
+
+  it("ranks plot above bulk for explicit draw intents", () => {
+    const hits = retrievePipelines("科研画图 柱状图");
+    assert.equal(hits[0]?.pipelineId, "plot-agent-v1");
+  });
+
+  it("falls back to regex intent for specialized assays", () => {
+    const hit = selectPipelineFromQuery("空间反卷积 RCTD");
+    assert.equal(hit?.pipelineId, "spatial-deconv-v1");
+    assert.equal(hit?.source, "regex");
+  });
+});
+
+describe("revise intent and diagnoseFailure", () => {
+  it("detects revise phrasing", () => {
+    assert.equal(isReviseIntent("根据日志修订计划"), true);
+    assert.equal(isReviseIntent("帮我做 bulk RNA-seq"), false);
+  });
+
+  it("proposes more samples when groups are too small", () => {
+    const proposal = diagnoseFailure({
+      id: "job_x",
+      pipelineId: "bulk-rnaseq-v1",
+      error: "每个分组至少 2 个样本",
+      logTail: "[deseq] treat=treat ctrl=ctrl genes=10 samples=2",
+      params: { species: "mouse", treatGroup: "treat", ctrlGroup: "ctrl" },
+      sampleCount: 2,
+    });
+    assert.ok(proposal.sampleCount >= 6);
+    assert.equal(proposal.params.revisedFromJobId, "job_x");
+    assert.match(proposal.reason, /分组/);
+  });
+
+  it("switches volcano to bar when log2FC is missing", () => {
+    const proposal = diagnoseFailure({
+      id: "job_plot",
+      pipelineId: "plot-agent-v1",
+      error: "差异表需要 gene 与 log2FC 列",
+      logTail: "差异表需要 gene 与 log2FC 列",
+      params: { kind: "volcano" },
+      sampleCount: 1,
+    });
+    assert.equal(proposal.params.kind, "bar");
+  });
+});
+
+describe("engine: revise creates draft without freeze", () => {
+  before(() => {
+    execSync("npx prisma db push --skip-generate --accept-data-loss", {
+      env: { ...process.env, DATABASE_URL: dbUrl },
+      stdio: "inherit",
+    });
+  });
+
+  after(async () => {
+    const { unlink } = await import("fs/promises");
+    await unlink("prisma/retrieve-revise.db").catch(() => undefined);
+  });
+
+  it("drafts revision plan without charging", async () => {
+    const { runZhisheng } = await import("../src/lib/agent/engine");
+    const prisma = new PrismaClient();
+    const uid = "u-revise-p0";
+    await prisma.user.create({
+      data: {
+        id: uid,
+        nickname: "revise",
+        orgName: "x",
+        phone: "13900000888",
+        wallet: { create: { availableFen: 20000, frozenFen: 0 } },
+      },
+    });
+
+    const project = await prisma.project.create({ data: { userId: uid, name: "p" } });
+    const failedPlan = await prisma.analysisPlan.create({
+      data: {
+        userId: uid,
+        projectId: project.id,
+        pipelineId: "bulk-rnaseq-v1",
+        status: "confirmed",
+        paramsJson: JSON.stringify({ species: "mouse", treatGroup: "treat", ctrlGroup: "ctrl" }),
+        cpus: 4,
+        memMb: 8192,
+        timeSec: 600,
+        sampleCount: 2,
+        estimateFen: 100,
+      },
+    });
+    await prisma.job.create({
+      data: {
+        id: "job-revise-p0",
+        userId: uid,
+        projectId: project.id,
+        planId: failedPlan.id,
+        pipelineId: "bulk-rnaseq-v1",
+        adapter: "mock",
+        status: "failed",
+        cpus: 4,
+        memMb: 8192,
+        timeSec: 600,
+        error: "每个分组至少 2 个样本",
+        logTail: "[deseq] samples=2\n每个分组至少 2 个样本\n",
+      },
+    });
+
+    const revised = await runZhisheng({ query: "任务失败了，根据日志修订计划再跑一次", userId: uid });
+    const revCard = revised.cards.find((c) => c.kind === "plan");
+    assert.ok(revCard && revCard.kind === "plan");
+    assert.equal(revCard.plan.status, "draft");
+    assert.ok(revCard.plan.sampleCount >= 6);
+    assert.equal(revCard.plan.params.revisedFromJobId, "job-revise-p0");
+    assert.match(revised.reply, /未确认/);
+    assert.doesNotMatch(revised.reply, /已提交超算|已经扣费/);
+
+    const bills = await prisma.taskBill.count({ where: { userId: uid } });
+    assert.equal(bills, 0, "unconfirmed revision must not freeze credits");
+
+    await prisma.$disconnect();
+  });
+});

@@ -6,6 +6,7 @@ import { authHeaders } from "@/lib/client-auth";
 import { FileUploader, type ListedFile } from "@/components/workbench/FileUploader";
 import { PipelineCatalog } from "@/components/workbench/PipelineCatalog";
 import { getPipeline } from "@/lib/pipelines/catalog";
+import { CONFIRM_COPY, PLAN_STATUS } from "@/lib/plan/status";
 
 type Plan = {
   id: string;
@@ -82,8 +83,8 @@ export function PlanPane({
         toast.error(data.error || "提交失败");
         return;
       }
-      setNote(`已提交任务 ${data.job.id}，积分已预冻结。`);
-      toast.success("已确认提交，积分已预冻结");
+      setNote(`${CONFIRM_COPY.approvedDetail} 任务 ${data.job.id}`);
+      toast.success(CONFIRM_COPY.approvedDetail);
       onSubmitted();
       await refresh();
     } finally {
@@ -119,7 +120,9 @@ export function PlanPane({
               <div>样本 {plan.sampleCount}</div>
             </div>
             <div className="mt-3 text-sky-700">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
-            <p className="mt-2 text-xs text-amber-800">提交即预冻结积分，完成后多退少补。未勾选演示数据时，不会自动用小鼠数据。</p>
+            <p className="mt-2 text-xs text-amber-800">
+              {CONFIRM_COPY.draftHint} 批准即预冻结积分，完成后多退少补。未勾选演示数据时，不会自动用小鼠数据。
+            </p>
             <label className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
               <input
                 type="checkbox"
@@ -131,11 +134,22 @@ export function PlanPane({
             </label>
             <button
               type="button"
-              disabled={busy || plan.status === "confirmed" || plan.status === "confirming"}
+              disabled={
+                busy ||
+                plan.status === PLAN_STATUS.confirmed ||
+                plan.status === PLAN_STATUS.confirming ||
+                plan.status === PLAN_STATUS.planning
+              }
               onClick={() => void confirm()}
               className="mt-3 w-full rounded-lg bg-emerald-600 py-2 text-sm font-medium text-white disabled:opacity-50"
             >
-              {plan.status === "confirmed" || plan.status === "confirming" ? "已确认提交" : busy ? "提交中…" : "确认并提交"}
+              {plan.status === PLAN_STATUS.confirmed ||
+              plan.status === PLAN_STATUS.confirming ||
+              plan.status === PLAN_STATUS.planning
+                ? CONFIRM_COPY.approved
+                : busy
+                  ? CONFIRM_COPY.approving
+                  : CONFIRM_COPY.approveButton}
             </button>
           </div>
         )}
