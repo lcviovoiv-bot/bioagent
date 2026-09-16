@@ -7,8 +7,9 @@ import { getAdapter } from "@/lib/hpc/adapter";
 import { jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
-import { getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
+import { assertPipelineSubmittable, getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
+import { runPipelineStub } from "@/lib/pipelines/stub";
 import { runPlot } from "@/lib/plot/run";
 
 export async function ensureProject(userId: string, name = "默认项目") {
@@ -28,12 +29,13 @@ export async function createDraftPlan(input: {
   timeSec?: number;
 }) {
   const pipe = getPipeline(input.pipelineId);
-  const sampleCount = input.sampleCount ?? 6;
+  const sampleCount = input.sampleCount ?? pipe.defaultSamples ?? 1;
   const cpus = input.cpus ?? pipe.defaultCpus;
   const memMb = input.memMb ?? pipe.defaultMemMb;
   const timeSec = input.timeSec ?? pipe.defaultTimeSec;
+  const params = { ...(input.params || {}) };
   const estimateFen = estimateFrozenFen({
-    pipelinePriceFen: pipelinePriceFen(pipe.id, sampleCount),
+    pipelinePriceFen: pipelinePriceFen(pipe.id, sampleCount, timeSec),
     cpus,
     timeSec,
     tokenEstimateFen: 15,
@@ -44,7 +46,7 @@ export async function createDraftPlan(input: {
       projectId: input.projectId,
       pipelineId: pipe.id,
       status: "draft",
-      paramsJson: JSON.stringify(input.params || {}),
+      paramsJson: JSON.stringify(params),
       cpus,
       memMb,
       timeSec,
@@ -61,6 +63,9 @@ export async function confirmAndSubmit(planId: string, userId: string) {
     const existing = await prisma.job.findFirst({ where: { planId: plan.id }, orderBy: { createdAt: "desc" } });
     if (existing) return existing;
   }
+
+  const planParams = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
+  assertPipelineSubmittable(plan.pipelineId, planParams);
 
   const jobId = newId("job");
   const workDir = jobWorkDir(userId, plan.projectId, jobId);
@@ -87,7 +92,7 @@ export async function confirmAndSubmit(planId: string, userId: string) {
     await freezeForJob({
       userId,
       jobId,
-      pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount),
+      pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount, plan.timeSec),
       cpus: plan.cpus,
       timeSec: plan.timeSec,
       tokenEstimateFen: 15,
@@ -173,10 +178,14 @@ export async function syncJob(jobId: string) {
       try {
         if (job.pipelineId === "bulk-rnaseq-v1") {
           await runBulkRnaseqLocal({ workDir, onLog: () => undefined });
-        } else {
+        } else if (job.pipelineId === "plot-agent-v1") {
           const src = join(workDir, "in", "table.tsv");
-          const text = await readFile(src, "utf8").catch(async () => readFile(join(process.cwd(), "data/demo/deg.tsv"), "utf8"));
+          const text = await readFile(src, "utf8").catch(async () =>
+            readFile(join(process.cwd(), "data/demo/deg.tsv"), "utf8"),
+          );
           await runPlot({ kind: "volcano", sourceText: text, outDir: join(workDir, "out") });
+        } else {
+          await runPipelineStub({ pipelineId: job.pipelineId, workDir });
         }
       } catch {
         /* fixture best-effort */
@@ -196,7 +205,7 @@ export async function syncJob(jobId: string) {
       });
       await settleBill({
         billId: job.bill.id,
-        actualFen: compute + job.bill.tokenFen + pipelinePriceFen(job.pipelineId, samples),
+        actualFen: compute + job.bill.tokenFen + pipelinePriceFen(job.pipelineId, samples, job.timeSec),
         note: "任务完成结算",
       });
     }

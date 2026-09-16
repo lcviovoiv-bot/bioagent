@@ -1,0 +1,161 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  BIOMNI_DOMAINS,
+  COMING_SOON,
+  PIPELINE_DOMAIN,
+  PIPELINES,
+  assertPipelineSubmittable,
+  catalogListItems,
+  creditsCopy,
+  getPipeline,
+  groupCatalogItemsByDomain,
+  pipelineDomain,
+  pipelinePriceFen,
+  pipelinesByBiomniDomain,
+} from "../src/lib/pipelines/catalog";
+import { matchPipelineIntent } from "../src/lib/pipelines/intents";
+
+const LIVE_IDS = [
+  "plot-agent-v1",
+  "bulk-rnaseq-v1",
+  "scrna-seq-v1",
+  "enrichment-v1",
+  "plot-pro-v1",
+  "chipseq-v1",
+  "atac-bulk-v1",
+  "mirna-seq-v1",
+  "bulk-rnaseq-fastq-v1",
+  "spatial-tx-v1",
+  "scatac-multiome-v1",
+  "trajectory-v1",
+  "cell-comm-v1",
+  "tcr-bcr-v1",
+  "wes-v1",
+  "wgs-v1",
+  "metagenome-v1",
+  "hic-v1",
+  "methylation-v1",
+  "sandbox-96",
+  "perturb-seq-v1",
+  "proteomics-v1",
+  "structure-query-v1",
+  "multiomics-grn-v1",
+  "gwas-v1",
+  "tumor-mut-pack-v1",
+  "longread-v1",
+];
+
+describe("pipeline catalog", () => {
+  it("exports live ids with requiresTianhe and integer fen prices", () => {
+    const ids = PIPELINES.map((p) => p.id);
+    for (const id of LIVE_IDS) assert.ok(ids.includes(id), `missing ${id}`);
+    for (const p of PIPELINES) {
+      assert.ok(["tianhe", "local", "hybrid"].includes(p.requiresTianhe), p.id);
+      assert.ok(Number.isInteger(p.priceFen) && p.priceFen > 0, p.id);
+      assert.ok(p.priceCopy.includes("积分"), p.id);
+      assert.equal(p.priceCopy.includes("¥"), false, p.id);
+      assert.ok(p.name.length > 1, p.id);
+    }
+    assert.equal(PIPELINES.find((p) => p.id === "plot-agent-v1")?.priceFen, 40);
+    assert.equal(PIPELINES.find((p) => p.id === "bulk-rnaseq-v1")?.priceFen, 600);
+  });
+
+  it("does not double-list coming-soon vs live", () => {
+    const live = new Set(PIPELINES.map((p) => p.id));
+    for (const p of COMING_SOON) assert.equal(live.has(p.id), false);
+  });
+
+  it("getPipeline rejects unknown and coming-soon ids", () => {
+    assert.equal(getPipeline("enrichment-v1").id, "enrichment-v1");
+    assert.throws(() => getPipeline("not-a-pipeline"), /unknown pipeline/);
+    assert.throws(() => getPipeline("sandbox-96-coming"), /unknown pipeline/);
+  });
+
+  it("pipelinePriceFen uses sample and hour modes", () => {
+    assert.equal(pipelinePriceFen("enrichment-v1", 9), 150);
+    assert.equal(pipelinePriceFen("scrna-seq-v1", 3), 6000);
+    assert.equal(pipelinePriceFen("sandbox-96", 1, 7200), 4000);
+  });
+
+  it("maps every live pipeline 1:1 onto Biomni's 22 domains", () => {
+    assert.deepEqual([...BIOMNI_DOMAINS], [
+      "literature",
+      "biochemistry",
+      "bioimaging",
+      "bioengineering",
+      "biophysics",
+      "glycoengineering",
+      "cancer_biology",
+      "cell_biology",
+      "molecular_biology",
+      "genetics",
+      "genomics",
+      "immunology",
+      "microbiology",
+      "pathology",
+      "pharmacology",
+      "physiology",
+      "synthetic_biology",
+      "systems_biology",
+      "support_tools",
+      "database",
+      "lab_automation",
+      "protocols",
+    ]);
+    assert.equal(BIOMNI_DOMAINS.length, 22);
+    const ids = PIPELINES.map((p) => p.id).sort();
+    assert.deepEqual(Object.keys(PIPELINE_DOMAIN).sort(), ids);
+    for (const p of PIPELINES) {
+      assert.equal(p.domain, PIPELINE_DOMAIN[p.id], p.id);
+      assert.equal(pipelineDomain(p.id), p.domain, p.id);
+      assert.ok((BIOMNI_DOMAINS as readonly string[]).includes(p.domain), p.id);
+    }
+    assert.equal(pipelineDomain("scrna-seq-v1"), "genomics");
+    assert.equal(pipelineDomain("chipseq-v1"), "genomics");
+    assert.equal(pipelineDomain("wgs-v1"), "genetics");
+    assert.equal(pipelineDomain("tcr-bcr-v1"), "immunology");
+    assert.equal(pipelineDomain("metagenome-v1"), "microbiology");
+    assert.equal(pipelineDomain("plot-agent-v1"), "support_tools");
+    assert.equal(pipelineDomain("sandbox-96"), "lab_automation");
+    const grouped = pipelinesByBiomniDomain();
+    assert.deepEqual(
+      grouped.map((g) => g.domain),
+      [...BIOMNI_DOMAINS],
+    );
+    assert.equal(
+      grouped.reduce((n, g) => n + g.items.length, 0),
+      PIPELINES.length,
+    );
+    const chatGroups = groupCatalogItemsByDomain(catalogListItems());
+    assert.ok(chatGroups.every((g) => g.items.length > 0));
+    assert.equal(
+      chatGroups.reduce((n, g) => n + g.items.length, 0),
+      PIPELINES.length,
+    );
+  });
+
+  it("allows human WGS/WES submit like other live ids", () => {
+    assert.equal(assertPipelineSubmittable("wgs-v1", { species: "human" }).id, "wgs-v1");
+    assert.equal(assertPipelineSubmittable("wes-v1", { species: "human" }).id, "wes-v1");
+    assert.equal(assertPipelineSubmittable("enrichment-v1").id, "enrichment-v1");
+    assert.equal(creditsCopy(2000, "样本"), "20 积分 / 样本");
+  });
+});
+
+describe("pipeline intents", () => {
+  it("does not route scRNA to bulk", () => {
+    assert.equal(matchPipelineIntent("做单细胞 RNA-Seq")?.pipelineId, "scrna-seq-v1");
+    assert.equal(matchPipelineIntent("帮我跑 scrna 聚类")?.pipelineId, "scrna-seq-v1");
+    assert.equal(matchPipelineIntent("帮我做 bulk RNA-seq 差异分析")?.pipelineId, "bulk-rnaseq-v1");
+    assert.equal(matchPipelineIntent("空间转录组 visium")?.pipelineId, "spatial-tx-v1");
+  });
+
+  it("routes enrichment, plot, and WGS species", () => {
+    assert.equal(matchPipelineIntent("GO/KEGG 富集")?.pipelineId, "enrichment-v1");
+    assert.equal(matchPipelineIntent("画一张火山图")?.pipelineId, "plot-agent-v1");
+    assert.equal(matchPipelineIntent("人源 WGS 重测序")?.pipelineId, "wgs-v1");
+    assert.equal(matchPipelineIntent("人源 WGS 重测序")?.params.species, "human");
+    assert.equal(matchPipelineIntent("小鼠全基因组重测序")?.params.species, "mouse");
+  });
+});

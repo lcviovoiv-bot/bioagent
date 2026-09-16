@@ -15,7 +15,7 @@ export async function runBulkRnaseqLocal(input: {
   const out = join(input.workDir, "out");
   await mkdir(out, { recursive: true });
   log("[qc] skip FASTQ QC — 演示入口为 counts 矩阵直入");
-  log("[align] skip HISAT2 — 天河模板见 pipelines/submit_rna_seq.yhbatch.sh");
+  log("[align] skip HISAT2 — 比对模板见 pipelines/submit_rna_seq.yhbatch.sh");
   log("[count] using uploaded / demo count matrix");
 
   const countsText = await readFile(input.countsPath || join(input.workDir, "in", "counts.tsv"), "utf8");
@@ -43,8 +43,6 @@ ${deg
   .slice(0, 10)
   .map((d) => `- ${d.gene}: log2FC=${d.log2FC.toFixed(2)} padj=${d.padj.toExponential(2)}`)
   .join("\n")}
-
-> 人源 WGS/WES 需人类遗传资源合规，本平台首期不承接。
 `;
   await writeFile(join(out, "report.md"), report);
   log("[report] wrote deg.tsv volcano.svg report.md");

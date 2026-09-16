@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import type { AdapterStatus, HpcAdapter, SubmitRequest } from "@/lib/hpc/types";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
+import { runPipelineStub } from "@/lib/pipelines/stub";
 import { runPlot } from "@/lib/plot/run";
 import { readFile } from "fs/promises";
 
@@ -60,7 +61,13 @@ export class LocalRunnerAdapter implements HpcAdapter {
         });
         rec.status = "completed";
       } else {
-        throw new Error("unsupported pipeline");
+        const stub = await runPipelineStub({
+          pipelineId: rec.req.pipelineId,
+          workDir,
+          params: rec.req.params,
+        });
+        rec.log += stub.log;
+        rec.status = "completed";
       }
       rec.elapsedSec = Math.max(1, Math.round((Date.now() - rec.started) / 1000));
       await writeFile(join(workDir, "out", "task.log"), rec.log);

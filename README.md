@@ -42,10 +42,9 @@ npm run biogenius -- sync ./fastq --dataset <dataset-id>
 
 ## 首期范围
 
-- Plot Agent（禁网沙箱出 SVG）
-- Bulk RNA-Seq（counts 直入差异分析 + 报告）
-- 人源 WGS / 单细胞 / 96 核租用：目录灰显，不开放
+- Plot Agent、Bulk RNA-Seq 与路线图分析目录全部可提交（占位交付）
+- 计费以积分为展示单位（1 积分 = 100 fen）
 
 ## 计费
 
-`1 积分 = ¥1 = 100 fen`。算力展示价 5 fen / 核时（¥0.05）。
+`1 积分 = 100 fen`。算力按核时计积分。

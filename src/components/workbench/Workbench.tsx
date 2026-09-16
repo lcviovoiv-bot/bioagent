@@ -72,6 +72,7 @@ export function Workbench() {
         />
         <PlanPane
           planId={latestPlanId}
+          onDrafted={(id) => setLatestPlanId(id)}
           onSubmitted={() => {
             setRefreshJobs((n) => n + 1);
             loadMe();

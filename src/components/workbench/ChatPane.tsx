@@ -1,22 +1,39 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
+import { groupCatalogItemsByDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
+
+type PipelineItem = {
+  id: string;
+  name: string;
+  description: string;
+  comingSoon?: boolean;
+  priceCopy?: string;
+  domain?: BiomniDomain;
+};
+
+type DataQaItem = {
+  name: string;
+  detectedKind?: string;
+  summary?: string;
+  issues?: { level: string; message: string }[];
+};
 
 type Card = {
   kind: string;
   plan?: { id: string; name: string; estimateCredits: string; steps: string[] };
   headline?: string;
   readyFor?: string[];
-  items?: {
-    name: string;
-    detectedKind?: string;
-    summary?: string;
-    issues?: { level: string; message: string }[];
-  }[];
+  items?: Array<PipelineItem | DataQaItem>;
 };
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Card[] };
+
+function isPipelineItem(item: PipelineItem | DataQaItem): item is PipelineItem {
+  return "id" in item && typeof item.id === "string";
+}
 
 export function ChatPane({
   onPlan,
@@ -29,6 +46,25 @@ export function ChatPane({
   const [input, setInput] = useState("");
   const [cid, setCid] = useState("");
   const [loading, setLoading] = useState(false);
+
+  async function pickPipeline(item: PipelineItem) {
+    if (item.comingSoon) {
+      toast.message("即将上线", { description: `${item.name} 暂不可提交` });
+      return;
+    }
+    const res = await fetch("/api/plans", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ pipelineId: item.id }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast.error(data.error || "无法起草计划");
+      return;
+    }
+    onPlan(data.plan.id);
+    toast.success(`已起草「${item.name}」`);
+  }
 
   async function send(text: string) {
     const query = text.trim();
@@ -64,18 +100,22 @@ export function ChatPane({
         {messages.length === 0 && (
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm leading-relaxed text-slate-300">
             <p className="font-medium text-slate-100">你好，我是智生。</p>
-            <p className="mt-2">上传 counts / metadata，告诉我要做 Bulk RNA-Seq 或画火山图。计划需你确认后才会预冻结积分。</p>
+            <p className="mt-2">
+              中间栏可直接选择分析流程。也可以告诉我要做 Bulk RNA-Seq、单细胞或画火山图。计划需你确认后才会预冻结积分。
+            </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {["帮我做 bulk RNA-seq 差异分析", "画一张火山图", "检查上传的数据", "查看积分余额"].map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => send(q)}
-                  className="rounded-full bg-sky-500/10 px-3 py-1 text-xs text-sky-300 hover:bg-sky-500/20"
-                >
-                  {q}
-                </button>
-              ))}
+              {["帮我做 bulk RNA-seq 差异分析", "做单细胞 RNA-Seq", "GO/KEGG 富集", "画一张火山图", "检查上传的数据", "查看积分余额"].map(
+                (q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => send(q)}
+                    className="rounded-full bg-sky-500/10 px-3 py-1 text-xs text-sky-300 hover:bg-sky-500/20"
+                  >
+                    {q}
+                  </button>
+                ),
+              )}
             </div>
           </div>
         )}
@@ -89,46 +129,87 @@ export function ChatPane({
               }
             >
               {m.content}
-              {m.cards?.map((c, i) =>
-                c.kind === "plan" && c.plan ? (
-                  <button
-                    key={i}
-                    type="button"
-                    className="mt-2 block w-full rounded-lg border border-sky-700/50 bg-slate-950 px-2 py-2 text-left text-xs text-sky-200"
-                    onClick={() => onPlan(c.plan!.id)}
-                  >
-                    计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
-                  </button>
-                ) : c.kind === "data_qa" ? (
-                  <div key={i} className="mt-2 rounded-lg border border-amber-800/60 bg-slate-950 px-2 py-2 text-xs text-amber-100/90">
-                    <div className="font-medium text-amber-200">{c.headline || "数据体检"}</div>
-                    {c.readyFor?.length ? (
-                      <div className="mt-1 text-[11px] text-emerald-300">可继续：{c.readyFor.join("、")}</div>
-                    ) : null}
-                    <ul className="mt-1 space-y-1 text-[11px] text-slate-400">
-                      {(c.items || []).map((it) => (
-                        <li key={it.name}>
-                          <span className="text-slate-200">
-                            {it.name} · {it.detectedKind}
-                          </span>
-                          <div>{it.summary}</div>
-                          {(it.issues || [])
-                            .filter((issue) => issue.level !== "info")
-                            .slice(0, 4)
-                            .map((issue) => (
-                              <div
-                                key={issue.message}
-                                className={issue.level === "error" ? "text-rose-300" : "text-amber-200/80"}
+              {m.cards?.map((c, i) => {
+                if (c.kind === "plan" && c.plan) {
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      className="mt-2 block w-full rounded-lg border border-sky-700/50 bg-slate-950 px-2 py-2 text-left text-xs text-sky-200"
+                      onClick={() => onPlan(c.plan!.id)}
+                    >
+                      计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
+                    </button>
+                  );
+                }
+                if (c.kind === "data_qa") {
+                  return (
+                    <div key={i} className="mt-2 rounded-lg border border-amber-800/60 bg-slate-950 px-2 py-2 text-xs text-amber-100/90">
+                      <div className="font-medium text-amber-200">{c.headline || "数据体检"}</div>
+                      {c.readyFor?.length ? (
+                        <div className="mt-1 text-[11px] text-emerald-300">可继续：{c.readyFor.join("、")}</div>
+                      ) : null}
+                      <ul className="mt-1 space-y-1 text-[11px] text-slate-400">
+                        {(c.items || []).filter((it): it is DataQaItem => "name" in it).map((it) => (
+                          <li key={it.name}>
+                            <span className="text-slate-200">
+                              {it.name} · {it.detectedKind}
+                            </span>
+                            <div>{it.summary}</div>
+                            {(it.issues || [])
+                              .filter((issue) => issue.level !== "info")
+                              .slice(0, 4)
+                              .map((issue) => (
+                                <div
+                                  key={issue.message}
+                                  className={issue.level === "error" ? "text-rose-300" : "text-amber-200/80"}
+                                >
+                                  [{issue.level}] {issue.message}
+                                </div>
+                              ))}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                }
+                if (c.kind === "pipelines" && c.items?.length) {
+                  const catalogItems = c.items.filter(isPipelineItem);
+                  if (!catalogItems.length) return null;
+                  return (
+                    <div key={i} className="mt-2 space-y-2">
+                      {groupCatalogItemsByDomain(catalogItems).map((g) => (
+                        <div key={g.domain}>
+                          <div className="mb-1 text-[11px] text-slate-500">
+                            {g.label}
+                            <span className="ml-1 font-mono text-[10px] text-slate-600">{g.domain}</span>
+                          </div>
+                          <div className="space-y-1">
+                            {g.items.map((item) => (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => void pickPipeline(item)}
+                                className={
+                                  item.comingSoon
+                                    ? "block w-full cursor-not-allowed rounded-lg border border-slate-800 bg-slate-950/40 px-2 py-2 text-left text-xs text-slate-500"
+                                    : "block w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-left text-xs text-slate-200 hover:border-sky-600"
+                                }
                               >
-                                [{issue.level}] {issue.message}
-                              </div>
+                                <div>{item.name}</div>
+                                <div className="mt-0.5 text-[11px] text-slate-500">
+                                  {item.priceCopy || item.description}
+                                </div>
+                              </button>
                             ))}
-                        </li>
+                          </div>
+                        </div>
                       ))}
-                    </ul>
-                  </div>
-                ) : null,
-              )}
+                    </div>
+                  );
+                }
+                return null;
+              })}
             </div>
           </div>
         ))}

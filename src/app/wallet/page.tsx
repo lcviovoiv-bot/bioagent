@@ -24,8 +24,8 @@ export default function WalletPage() {
       </Link>
       <h1 className="mt-4 text-2xl font-semibold">钱包</h1>
       <p className="text-slate-400">
-        可用 {((data.wallet?.availableFen ?? 0) / 100).toFixed(2)} · 冻结 {((data.wallet?.frozenFen ?? 0) / 100).toFixed(2)}{" "}
-        （1 积分 = ¥1）
+        可用 {((data.wallet?.availableFen ?? 0) / 100).toFixed(2)} 积分 · 冻结 {((data.wallet?.frozenFen ?? 0) / 100).toFixed(2)}{" "}
+        积分
       </p>
       <button
         type="button"

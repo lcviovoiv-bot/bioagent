@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { FileUploader } from "@/components/workbench/FileUploader";
+import { PipelineCatalog } from "@/components/workbench/PipelineCatalog";
+import { getPipeline } from "@/lib/pipelines/catalog";
 
 type Plan = {
   id: string;
@@ -26,7 +29,15 @@ type Dataset = {
   objects?: { id: string; name: string; uri: string; kind: string; status: string; sizeBytes: string }[];
 };
 
-export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted: () => void }) {
+export function PlanPane({
+  planId,
+  onSubmitted,
+  onDrafted,
+}: {
+  planId: string;
+  onSubmitted: () => void;
+  onDrafted: (id: string) => void;
+}) {
   const [files, setFiles] = useState<ListedFile[]>([]);
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -72,6 +83,25 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
     }
   }
 
+  async function draftPipeline(pipelineId: string) {
+    setError("");
+    setNote("");
+    const res = await fetch("/api/plans", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ pipelineId }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      const msg = data.error || "无法起草计划";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+    onDrafted(data.plan.id);
+    toast.success("已起草分析计划，确认后才会扣积分");
+  }
+
   async function confirm() {
     if (!plan) return;
     setBusy(true);
@@ -81,14 +111,23 @@ export function PlanPane({ planId, onSubmitted }: { planId: string; onSubmitted:
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "提交失败");
+        toast.error(data.error || "提交失败");
         return;
       }
       setNote(`已提交任务 ${data.job.id}，积分已预冻结。`);
+      toast.success("已确认提交，积分已预冻结");
       onSubmitted();
       await refresh();
     } finally {
       setBusy(false);
     }
+  }
+
+  let pipe = null as ReturnType<typeof getPipeline> | null;
+  try {
+    if (plan) pipe = getPipeline(plan.pipelineId);
+  } catch {
+    pipe = null;
   }
 
   return (
@@ -146,10 +185,11 @@ npx tsx cli/biogenius.ts sync ./fastq --dataset <id>`}
         <FileUploader files={files} onChanged={refresh} />
 
         {!plan ? (
-          <p className="text-slate-500">先和智生对话生成计划。未确认不会扣费。</p>
+          <p className="text-slate-500">选择流程或与智生对话生成计划。未确认不会扣积分。</p>
         ) : (
           <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-            <div className="font-medium text-slate-100">{plan.pipelineId}</div>
+            <div className="font-medium text-slate-100">{pipe?.name || plan.pipelineId}</div>
+            {pipe && <div className="mt-1 text-xs text-slate-400">{pipe.priceCopy}</div>}
             <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-400">
               <div>核数 {plan.cpus}</div>
               <div>内存 {plan.memMb} MB</div>
@@ -157,9 +197,7 @@ npx tsx cli/biogenius.ts sync ./fastq --dataset <id>`}
               <div>样本 {plan.sampleCount}</div>
             </div>
             <div className="mt-3 text-sky-300">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
-            <p className="mt-2 text-xs text-amber-200/80">
-              人源 WGS/WES 需人类遗传资源合规，平台暂不承接。提交即预冻结，完成后多退少补。
-            </p>
+            <p className="mt-2 text-xs text-amber-200/80">提交即预冻结积分，完成后多退少补。</p>
             <button
               type="button"
               disabled={busy || plan.status === "confirmed"}
@@ -172,6 +210,8 @@ npx tsx cli/biogenius.ts sync ./fastq --dataset <id>`}
         )}
         {error && <p className="text-sm text-rose-400">{error}</p>}
         {note && <p className="text-sm text-emerald-300">{note}</p>}
+
+        <PipelineCatalog onPick={(id) => void draftPipeline(id)} />
       </div>
     </section>
   );
