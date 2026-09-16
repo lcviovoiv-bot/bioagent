@@ -275,16 +275,6 @@ export function FileUploader({
         {files.length === 0 && <li>尚未上传文件；仅跑演示时可跳过。</li>}
       </ul>
 
-      <div className="mt-2 flex gap-2">
-        <button
-          type="button"
-          disabled={busy || files.length === 0}
-          onClick={() => void runInspect()}
-          className="rounded-lg border border-input px-2 py-1 text-[11px] text-foreground hover:border-sky-500 disabled:opacity-50"
-        >
-          重新体检
-        </button>
-      </div>
       {qaText ? (
         <div className="mt-2 whitespace-pre-wrap rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-[11px] leading-relaxed text-amber-900">
           {qaText}
