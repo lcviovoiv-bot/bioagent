@@ -4,12 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { PipelineCatalog } from "@/components/workbench/PipelineCatalog";
-import {
-  getPipeline,
-  HUMAN_WGS_MESSAGE,
-  isHumanGeneticBlocked,
-  tianheBadgeLabel,
-} from "@/lib/pipelines/catalog";
+import { getPipeline } from "@/lib/pipelines/catalog";
 
 type Plan = {
   id: string;
@@ -75,7 +70,7 @@ export function PlanPane({
       return;
     }
     onDrafted(data.plan.id);
-    toast.success("已起草分析计划，确认后才会扣费");
+    toast.success("已起草分析计划，确认后才会扣积分");
   }
 
   async function confirm() {
@@ -100,16 +95,11 @@ export function PlanPane({
   }
 
   let pipe = null as ReturnType<typeof getPipeline> | null;
-  let params: Record<string, unknown> = {};
   try {
-    if (plan) {
-      pipe = getPipeline(plan.pipelineId);
-      params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
-    }
+    if (plan) pipe = getPipeline(plan.pipelineId);
   } catch {
     pipe = null;
   }
-  const blocked = plan ? isHumanGeneticBlocked(plan.pipelineId, params) : false;
 
   return (
     <section className="flex min-h-0 flex-col border-r border-slate-800 bg-[#0b1220]">
@@ -138,17 +128,10 @@ export function PlanPane({
         </div>
 
         {!plan ? (
-          <p className="text-slate-500">选择流程或与智生对话生成计划。未确认不会扣费。</p>
+          <p className="text-slate-500">选择流程或与智生对话生成计划。未确认不会扣积分。</p>
         ) : (
           <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="font-medium text-slate-100">{pipe?.name || plan.pipelineId}</div>
-              {pipe && (
-                <span className="shrink-0 rounded-full border border-slate-700 px-2 py-0.5 text-[10px] text-slate-300">
-                  {tianheBadgeLabel(pipe.requiresTianhe)}
-                </span>
-              )}
-            </div>
+            <div className="font-medium text-slate-100">{pipe?.name || plan.pipelineId}</div>
             {pipe && <div className="mt-1 text-xs text-slate-400">{pipe.priceCopy}</div>}
             <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-400">
               <div>核数 {plan.cpus}</div>
@@ -157,23 +140,14 @@ export function PlanPane({
               <div>样本 {plan.sampleCount}</div>
             </div>
             <div className="mt-3 text-sky-300">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
-            {pipe?.requiresTianhe === "tianhe" && (
-              <p className="mt-2 text-xs text-slate-400">天河依赖：本期以本地/模拟占位交付，yhbatch 模板已预留。</p>
-            )}
-            <p className="mt-2 text-xs text-amber-200/80">{blocked ? HUMAN_WGS_MESSAGE : "提交即预冻结，完成后多退少补。"}</p>
+            <p className="mt-2 text-xs text-amber-200/80">提交即预冻结积分，完成后多退少补。</p>
             <button
               type="button"
-              disabled={busy || plan.status === "confirmed" || blocked}
+              disabled={busy || plan.status === "confirmed"}
               onClick={() => void confirm()}
               className="mt-3 w-full rounded-lg bg-emerald-600 py-2 text-sm font-medium text-white disabled:opacity-50"
             >
-              {plan.status === "confirmed"
-                ? "已确认提交"
-                : blocked
-                  ? "合规未开放"
-                  : busy
-                    ? "提交中…"
-                    : "确认并提交"}
+              {plan.status === "confirmed" ? "已确认提交" : busy ? "提交中…" : "确认并提交"}
             </button>
           </div>
         )}

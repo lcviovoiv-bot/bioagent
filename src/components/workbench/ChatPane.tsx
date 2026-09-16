@@ -3,20 +3,18 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
-import { tianheBadgeLabel, type TianheRequirement } from "@/lib/pipelines/catalog";
 
 type PipelineItem = {
   id: string;
   name: string;
   description: string;
   comingSoon?: boolean;
-  requiresTianhe?: TianheRequirement;
   priceCopy?: string;
 };
 
 type Card = {
   kind: string;
-  plan?: { id: string; name: string; estimateCredits: string; steps: string[]; complianceBlocked?: boolean };
+  plan?: { id: string; name: string; estimateCredits: string; steps: string[] };
   items?: PipelineItem[];
 };
 
@@ -88,8 +86,7 @@ export function ChatPane({
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm leading-relaxed text-slate-300">
             <p className="font-medium text-slate-100">你好，我是智生。</p>
             <p className="mt-2">
-              中间栏可直接选择分析流程。也可以告诉我要做 Bulk RNA-Seq、单细胞或画火山图。计划需你确认后才会预冻结积分。人源
-              WGS 合规未开放。
+              中间栏可直接选择分析流程。也可以告诉我要做 Bulk RNA-Seq、单细胞或画火山图。计划需你确认后才会预冻结积分。
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {["帮我做 bulk RNA-seq 差异分析", "做单细胞 RNA-Seq", "GO/KEGG 富集", "画一张火山图", "查看积分余额"].map(
@@ -127,7 +124,6 @@ export function ChatPane({
                       onClick={() => onPlan(c.plan!.id)}
                     >
                       计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
-                      {c.plan.complianceBlocked ? " · 合规未开放" : ""}
                     </button>
                   );
                 }
@@ -145,16 +141,7 @@ export function ChatPane({
                               : "block w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-left text-xs text-slate-200 hover:border-sky-600"
                           }
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span>{item.name}</span>
-                            <span className="shrink-0 text-[10px] text-slate-400">
-                              {item.comingSoon
-                                ? "即将上线"
-                                : item.requiresTianhe
-                                  ? tianheBadgeLabel(item.requiresTianhe)
-                                  : ""}
-                            </span>
-                          </div>
+                          <div>{item.name}</div>
                           <div className="mt-0.5 text-[11px] text-slate-500">{item.priceCopy || item.description}</div>
                         </button>
                       ))}

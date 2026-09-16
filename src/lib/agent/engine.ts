@@ -1,16 +1,7 @@
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
-import {
-  COMING_SOON,
-  HUMAN_WGS_MESSAGE,
-  PIPELINES,
-  catalogListItems,
-  defaultPlanSteps,
-  getPipeline,
-  isHumanGeneticBlocked,
-  pipelinePriceFen,
-} from "@/lib/pipelines/catalog";
+import { COMING_SOON, PIPELINES, catalogListItems, defaultPlanSteps, getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { matchPipelineIntent } from "@/lib/pipelines/intents";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 
@@ -30,8 +21,6 @@ export type ChatCard =
         estimateCredits: string;
         steps: string[];
         params: Record<string, unknown>;
-        requiresTianhe?: string;
-        complianceBlocked?: boolean;
       };
     }
   | {
@@ -41,7 +30,6 @@ export type ChatCard =
         name: string;
         description: string;
         comingSoon?: boolean;
-        requiresTianhe?: string;
         priceCopy?: string;
         phase?: string;
       }[];
@@ -80,11 +68,11 @@ export async function runZhisheng(input: {
   if (/积分|钱包|余额/.test(q)) {
     const w = await prisma.userWallet.findUnique({ where: { userId: input.userId } });
     cards.push({ kind: "wallet", availableFen: w?.availableFen ?? 0, frozenFen: w?.frozenFen ?? 0 });
-    reply ||= `当前可用 ${creditsFromFen(w?.availableFen ?? 0)} 积分，冻结 ${creditsFromFen(w?.frozenFen ?? 0)} 积分。1 积分 = ¥1。`;
+    reply ||= `当前可用 ${creditsFromFen(w?.availableFen ?? 0)} 积分，冻结 ${creditsFromFen(w?.frozenFen ?? 0)} 积分。`;
   } else if (/流程|pipeline|能做什么|服务|价目|目录/.test(q)) {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
     reply ||=
-      "当前可提交 Plot Agent、Bulk RNA-Seq 以及路线图分析（单细胞、富集、ChIP、空间转录组等）。人源 WGS/WES 可见但默认合规拦截。天河依赖流程以占位交付，确认后才会预冻结积分。";
+      "当前目录全部可提交。确认分析计划后才会预冻结积分并调度计算。";
   } else {
     const intent = matchPipelineIntent(q);
     if (intent) {
@@ -96,16 +84,11 @@ export async function runZhisheng(input: {
         params: intent.params,
         sampleCount: intent.sampleCount,
       });
-      const blocked = isHumanGeneticBlocked(pipe.id, intent.params);
-      cards.push(toPlanCard(plan, defaultPlanSteps(pipe), { complianceBlocked: blocked }));
-      if (blocked) {
-        reply = `${pipe.name} 计划已起草，但${HUMAN_WGS_MESSAGE}`;
-      } else {
-        reply ||= `已起草「${pipe.name}」计划（${pipe.priceCopy}，${pipe.requiresTianhe === "tianhe" ? "天河占位" : pipe.requiresTianhe === "hybrid" ? "混合" : "本地"}）。请在中间栏核对后点击「确认并提交」。未确认不会扣费。`;
-      }
+      cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
+      reply ||= `已起草「${pipe.name}」计划（${pipe.priceCopy}）。请在中间栏核对后点击「确认并提交」。未确认不会扣积分。`;
     } else {
       reply ||=
-        "我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）让我起草 RNA-Seq、单细胞或画图计划；4）确认后才会预冻结积分并调度计算。人源 WGS 暂不开放提交。";
+        "我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）让我起草 RNA-Seq、单细胞或画图计划；4）确认后才会预冻结积分并调度计算。";
       cards.push({
         kind: "pipelines",
         items: catalogListItems().filter((p) => p.phase === "P0" || p.id === "scrna-seq-v1" || p.id === "enrichment-v1"),
@@ -138,7 +121,6 @@ function toPlanCard(
     paramsJson: string;
   },
   steps: string[],
-  extra?: { complianceBlocked?: boolean },
 ): ChatCard {
   const pipe = PIPELINES.find((p) => p.id === plan.pipelineId);
   return {
@@ -156,8 +138,6 @@ function toPlanCard(
       estimateCredits: creditsFromFen(plan.estimateFen),
       steps,
       params: JSON.parse(plan.paramsJson || "{}"),
-      requiresTianhe: pipe?.requiresTianhe,
-      complianceBlocked: extra?.complianceBlocked,
     },
   };
 }
@@ -176,10 +156,9 @@ async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: n
         {
           role: "system",
           content:
-            "你是智生，智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。不要编造价格，不要声称已提交超算。" +
+            "你是智生，智生云算生信助手。只协助制定分析计划、解释结果、引导用户确认后提交。用积分描述费用，不要用人民币符号。不要声称已提交超算。" +
             "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
-            "人源 WGS/WES 需说明人类遗传资源合规未开放、不可提交；非人源可走占位流程。" +
-            `可调度流程 id：${ids}。中文简短回答。`,
+            `全部流程均可提交。可调度流程 id：${ids}。中文简短回答。`,
         },
         { role: "user", content: query },
       ],

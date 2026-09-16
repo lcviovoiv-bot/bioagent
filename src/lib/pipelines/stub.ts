@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "fs/promises";
 import { join } from "path";
-import { getPipeline, tianheBadgeLabel } from "@/lib/pipelines/catalog";
+import { getPipeline } from "@/lib/pipelines/catalog";
 import { runPlot } from "@/lib/plot/run";
 
 function logLines(lines: string[], onLog?: (line: string) => void) {
@@ -47,18 +47,7 @@ export async function runPipelineStub(input: {
   const outDir = join(input.workDir, "out");
   await mkdir(outDir, { recursive: true });
 
-  const lines = [
-    `[stub] ${pipe.name} (${pipe.id})`,
-    `[stub] requiresTianhe=${pipe.requiresTianhe} badge=${tianheBadgeLabel(pipe.requiresTianhe)}`,
-    `[stub] phase=${pipe.phase} price=${pipe.priceCopy}`,
-  ];
-  if (pipe.requiresTianhe === "tianhe") {
-    lines.push("[tianhe] 天河 yhbatch 模板预留，本期以本地/模拟占位结果交付，非完整科学流程");
-  } else if (pipe.requiresTianhe === "hybrid") {
-    lines.push("[hybrid] 本地步骤已跑通；重计算/FASTQ 比对仍为天河占位");
-  } else {
-    lines.push("[local] 本地禁网沙箱占位执行");
-  }
+  const lines = [`[stub] ${pipe.name} (${pipe.id})`, `[stub] credits=${pipe.priceCopy}`];
 
   if (pipe.id === "plot-pro-v1") {
     const src = join(input.workDir, "in", "table.tsv");
@@ -87,8 +76,7 @@ export async function runPipelineStub(input: {
   const report = `# ${pipe.name}
 
 - pipeline: \`${pipe.id}\`
-- 执行模式: ${tianheBadgeLabel(pipe.requiresTianhe)}（占位）
-- 价格: ${pipe.priceCopy}
+- 积分: ${pipe.priceCopy}
 
 本期交付为产品路径占位结果，不代表完整生产级生信准确性。
 `;

@@ -127,10 +127,9 @@ describe("watchdog accrued", () => {
 });
 
 describe("live pipeline submit", () => {
-  it("submits enrichment stub and rejects human WGS", async () => {
+  it("submits enrichment stub and human WGS", async () => {
     process.env.HPC_ADAPTER = "local";
     const { createDraftPlan, confirmAndSubmit, syncJob } = await import("../src/lib/hpc/jobs");
-    const { ComplianceBlockedError } = await import("../src/lib/pipelines/catalog");
     const prisma = new PrismaClient();
     const uid = "u-pipe";
     await prisma.user.create({
@@ -139,7 +138,7 @@ describe("live pipeline submit", () => {
         nickname: "pipe",
         orgName: "x",
         phone: "13900000003",
-        wallet: { create: { availableFen: 20000, frozenFen: 0 } },
+        wallet: { create: { availableFen: 50000, frozenFen: 0 } },
       },
     });
     const project = await prisma.project.create({ data: { userId: uid, name: "p3" } });
@@ -167,12 +166,8 @@ describe("live pipeline submit", () => {
       pipelineId: "wgs-v1",
       params: { species: "human" },
     });
-    await assert.rejects(
-      () => confirmAndSubmit(wgs.id, uid),
-      (e: unknown) => e instanceof ComplianceBlockedError,
-    );
-    const leftover = await prisma.job.count({ where: { pipelineId: "wgs-v1", userId: uid } });
-    assert.equal(leftover, 0);
+    const wgsJob = await confirmAndSubmit(wgs.id, uid);
+    assert.equal(wgsJob.pipelineId, "wgs-v1");
     await prisma.$disconnect();
   });
 });

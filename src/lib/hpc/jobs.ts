@@ -34,9 +34,6 @@ export async function createDraftPlan(input: {
   const memMb = input.memMb ?? pipe.defaultMemMb;
   const timeSec = input.timeSec ?? pipe.defaultTimeSec;
   const params = { ...(input.params || {}) };
-  if (pipe.submitPolicy === "human_genetic_resources" && params.species == null) {
-    params.species = "human";
-  }
   const estimateFen = estimateFrozenFen({
     pipelinePriceFen: pipelinePriceFen(pipe.id, sampleCount, timeSec),
     cpus,

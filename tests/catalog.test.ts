@@ -2,12 +2,10 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   COMING_SOON,
-  ComplianceBlockedError,
-  HUMAN_WGS_MESSAGE,
   PIPELINES,
   assertPipelineSubmittable,
+  creditsCopy,
   getPipeline,
-  isHumanGeneticBlocked,
   pipelinePriceFen,
 } from "../src/lib/pipelines/catalog";
 import { matchPipelineIntent } from "../src/lib/pipelines/intents";
@@ -49,7 +47,8 @@ describe("pipeline catalog", () => {
     for (const p of PIPELINES) {
       assert.ok(["tianhe", "local", "hybrid"].includes(p.requiresTianhe), p.id);
       assert.ok(Number.isInteger(p.priceFen) && p.priceFen > 0, p.id);
-      assert.ok(p.priceCopy.includes("¥") || p.priceCopy.includes("积分"), p.id);
+      assert.ok(p.priceCopy.includes("积分"), p.id);
+      assert.equal(p.priceCopy.includes("¥"), false, p.id);
       assert.ok(p.name.length > 1, p.id);
     }
     assert.equal(PIPELINES.find((p) => p.id === "plot-agent-v1")?.priceFen, 40);
@@ -73,17 +72,11 @@ describe("pipeline catalog", () => {
     assert.equal(pipelinePriceFen("sandbox-96", 1, 7200), 4000);
   });
 
-  it("blocks human WGS/WES submit and allows mouse WGS", () => {
-    assert.equal(isHumanGeneticBlocked("wgs-v1", { species: "human" }), true);
-    assert.equal(isHumanGeneticBlocked("wgs-v1", { species: "mouse" }), false);
-    assert.equal(isHumanGeneticBlocked("enrichment-v1", { species: "human" }), false);
-    assert.throws(
-      () => assertPipelineSubmittable("wgs-v1", { species: "human" }),
-      (e: unknown) => e instanceof ComplianceBlockedError && String(e.message).includes("合规"),
-    );
-    assert.equal(assertPipelineSubmittable("wgs-v1", { species: "mouse" }).id, "wgs-v1");
+  it("allows human WGS/WES submit like other live ids", () => {
+    assert.equal(assertPipelineSubmittable("wgs-v1", { species: "human" }).id, "wgs-v1");
+    assert.equal(assertPipelineSubmittable("wes-v1", { species: "human" }).id, "wes-v1");
     assert.equal(assertPipelineSubmittable("enrichment-v1").id, "enrichment-v1");
-    assert.match(HUMAN_WGS_MESSAGE, /人类遗传资源/);
+    assert.equal(creditsCopy(2000, "样本"), "20 积分 / 样本");
   });
 });
 

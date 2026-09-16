@@ -28,9 +28,7 @@ export default function OpsPage() {
             {data.pipelines?.map((p) => (
               <li key={p.id} className="flex justify-between gap-2 text-slate-200">
                 <span>{p.name}</span>
-                <span className="text-xs text-slate-500">
-                  {p.priceCopy} · {p.requiresTianhe === "tianhe" ? "天河" : p.requiresTianhe === "hybrid" ? "混合" : "本地"}
-                </span>
+                <span className="text-xs text-slate-500">{p.priceCopy}</span>
               </li>
             ))}
             {data.comingSoon?.map((p) => (

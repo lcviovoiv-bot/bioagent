@@ -27,8 +27,7 @@ export function matchPipelineIntent(query: string): PipelineIntent | null {
   const species = speciesFromQuery(q);
   const pack = (id: string, params: Record<string, unknown> = {}, sampleCount?: number): PipelineIntent => {
     const pipe = getPipeline(id);
-    const defaultSpecies =
-      pipe.submitPolicy === "human_genetic_resources" ? "human" : "mouse";
+    const defaultSpecies = id === "wgs-v1" || id === "wes-v1" ? "human" : "mouse";
     return {
       pipelineId: id,
       params: { species: species ?? defaultSpecies, ...params },
