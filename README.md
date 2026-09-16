@@ -18,7 +18,8 @@ npm run dev
 - 演示登录：`13800138000` / `demo1234`（中南大学 · 林研，钱包 200 积分）
 - 工作台：左智生对话 · 中文件与计划确认 · 右任务账单
 - 钱包 `/wallet`（微信 / 支付宝 / 企微 / 云闪付沙箱）· 运维 `/ops`
-- BioGenius 网关：`npm run biogenius:gateway`（`:43128`）；对话里 ChIP / 单细胞 / Hi-C 走 Plan Agent
+- BioGenius 网关：`npm run biogenius:gateway`（`:43128`，缺 venv 时会自动创建并装依赖）；对话里 ChIP / 单细胞 / Hi-C 走 Plan Agent
+- 网关是常驻 **uvicorn** 进程，**不能**跑在 Vercel Serverless 上；本地 / 桌面演示 / 自管 VM 另开终端跑上述命令。Next 通过 `BIOGENIUS_GATEWAY`（默认 `http://127.0.0.1:43128`）调用 `/health`、`/plan`、`/execute`
 
 未确认计划不会扣费。完成后按实际核时 + Token **多退少补**。欠费熔断不会把可用余额清零。
 
