@@ -2,7 +2,6 @@ import { mkdir, readFile, readdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { spawn } from "child_process";
 import { gunzipSync } from "zlib";
-import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 
 const MOUSE_GENES = [
   "Actb",
@@ -72,7 +71,7 @@ export function qcFastq(recs: FastqRecord[]) {
   };
 }
 
-export function trimFastq(rec: FastqRecord, minLen = 10): FastqRecord | null {
+export function trimFastq(rec: FastqRecord, minLen = 4): FastqRecord | null {
   let seq = rec.seq.replace(/N+$/i, "");
   const cut = rec.seq.length - seq.length;
   const qual = rec.qual.slice(0, rec.qual.length - cut);
@@ -156,12 +155,11 @@ export async function runBulkRnaseqFastqLocal(input: {
 
   const sampleReads: { sample: string; recs: FastqRecord[] }[] = [];
   for (const name of fastqs) {
-    if (/_R2\./i.test(name) || /[._]2\.(fastq|fq)/i.test(name)) continue;
     const buf = await readFile(join(input.workDir, "in", name));
     const recs = parseFastq(decodeFastqBuffer(buf));
     const qc = qcFastq(recs);
     const trimmed = recs.map((r) => trimFastq(r)).filter((r): r is FastqRecord => Boolean(r));
-    const sample = name.replace(/\.(fastq|fq)(\.gz)?$/i, "").replace(/_R1$/i, "");
+    const sample = name.replace(/\.(fastq|fq)(\.gz)?$/i, "");
     log(`[fastp-lite] ${name} reads=${qc.nReads} meanLen=${qc.meanLen} gc=${qc.gcFrac.toFixed(3)} kept=${trimmed.length}`);
     await writeFile(join(out, `${sample}.fastp.json`), JSON.stringify({ sample, file: name, qc, kept: trimmed.length }, null, 2));
     sampleReads.push({ sample, recs: trimmed });
@@ -196,10 +194,16 @@ export async function runBulkRnaseqFastqLocal(input: {
   const meta = ["sample\tgroup", ...samples.map((s, i) => `${s}\t${i < half ? "ctrl" : "treat"}`)].join("\n");
   await writeFile(join(input.workDir, "in", "metadata.tsv"), meta + "\n");
 
-  await runBulkRnaseqLocal({
-    workDir: input.workDir,
-    onLog: (l) => log(l.replace("演示入口为 counts 矩阵直入", "FASTQ lite 盘点后的 counts（非 HISAT2）")),
-  });
+  log("[deseq] skip on lite — FASTQ 路径交付 QC + counts，不把读段盘点当成 HISAT2/DESeq");
+  await writeFile(
+    join(out, "report.md"),
+    `# Bulk RNA-Seq FASTQ（本地 lite）
+
+- 本作业 **不是** 天河 / yhbatch
+- 样本：${samples.join(", ")}
+- counts 来自读段盘点，不是 HISAT2 / featureCounts 二进制
+`,
+  );
   await writeFile(
     join(out, "pipeline-gate.txt"),
     "local FASTQ path; HISAT2/featureCounts binaries were not used; this is not Tianhe yhbatch.\n",

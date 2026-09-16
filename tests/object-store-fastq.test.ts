@@ -117,7 +117,7 @@ IIIIIIII
     assert.match(counts, /NOT Tianhe/);
     const gate = await readFile(join(dir, "out", "pipeline-gate.txt"), "utf8");
     assert.match(gate, /not Tianhe/);
-    const deg = await readFile(join(dir, "out", "deg.tsv"), "utf8");
-    assert.match(deg, /gene/);
+    const report = await readFile(join(dir, "out", "report.md"), "utf8");
+    assert.match(report, /不是.*天河/);
   });
 });
