@@ -1,4 +1,4 @@
-import { BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN } from "@/lib/money";
+import { BIOGENIUS_PRICE_FEN, BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN } from "@/lib/money";
 
 export type TianheRequirement = "tianhe" | "local" | "hybrid";
 export type PriceMode = "per_sample" | "per_run" | "per_hour";
@@ -125,6 +125,20 @@ export const PIPELINES: PipelineDef[] = [
     defaultTimeSec: 120,
     defaultSamples: 1,
     requiresTianhe: "local",
+    domain: "support_tools",
+  },
+  {
+    id: "biogenius-v1",
+    name: "BioGenius 多智能体分析",
+    description: "Plan / Execute / Debug / Check（Patterns 论文实现）；ChIP / scRNA / Hi-C 对话走此计划",
+    priceFen: BIOGENIUS_PRICE_FEN,
+    priceMode: "per_run",
+    priceCopy: creditsCopy(BIOGENIUS_PRICE_FEN, "次"),
+    defaultCpus: 8,
+    defaultMemMb: 16384,
+    defaultTimeSec: 3600,
+    defaultSamples: 1,
+    requiresTianhe: "hybrid",
     domain: "support_tools",
   },
   {
@@ -545,6 +559,7 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "bulk-rnaseq-v1") {
     return ["质控（演示跳过 FASTQ）", "比对（演示跳过）", "counts → 差异分析", "火山图与报告回传"];
   }
+  if (p.id === "biogenius-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 

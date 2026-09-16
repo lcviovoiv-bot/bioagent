@@ -44,8 +44,18 @@ prisma/test.db
 prisma/test.db-journal
 prisma/upload-test.db
 prisma/upload-test.db-journal
+prisma/pay-test.db
+prisma/pay-test.db-journal
 /blobs
 /.biogenius
+
+vendor/biogenius/.venv/
+vendor/biogenius/chroma_db/
+vendor/biogenius/chroma_db_zhisheng/
+vendor/biogenius/output/
+vendor/biogenius/token.txt
+vendor/biogenius/**/__pycache__/
+integrations/biogenius/__pycache__/
 
 # object-store local mode (CLI sync target)
 /blobs/object-store/

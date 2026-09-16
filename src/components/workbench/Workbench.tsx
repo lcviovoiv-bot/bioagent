@@ -7,6 +7,7 @@ import { authHeaders, clearSession } from "@/lib/client-auth";
 import { ChatPane } from "@/components/workbench/ChatPane";
 import { PlanPane } from "@/components/workbench/PlanPane";
 import { JobsPane } from "@/components/workbench/JobsPane";
+import { SettingsButton } from "@/components/settings/settings-sheet";
 
 export type Me = {
   user: { id: string; nickname: string; orgName: string };
@@ -33,29 +34,34 @@ export function Workbench() {
   }, [loadMe]);
 
   if (!me) {
-    return <div className="flex h-screen items-center justify-center text-slate-400">加载智生云算…</div>;
+    return (
+      <div className="flex h-screen items-center justify-center text-muted-foreground">
+        加载智生云算…
+      </div>
+    );
   }
 
   return (
-    <div className="flex h-screen flex-col">
-      <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-2.5">
+    <div className="flex h-screen flex-col bg-background">
+      <header className="flex items-center justify-between border-b border-border bg-card px-4 py-2.5">
         <div>
-          <div className="text-sm font-semibold tracking-wide text-sky-300">智生云算</div>
-          <div className="text-xs text-slate-400">智生 · 分析计划确认后才调度算力</div>
+          <div className="text-sm font-semibold tracking-wide text-sky-700 dark:text-sky-300">智生云算</div>
+          <div className="text-xs text-muted-foreground">智生 · 分析计划确认后才调度算力</div>
         </div>
-        <div className="flex items-center gap-3 text-xs text-slate-300">
+        <div className="flex items-center gap-3 text-xs text-foreground/80">
           <span>
             {me.user.nickname} · {me.user.orgName}
           </span>
-          <Link className="rounded bg-slate-800 px-2 py-1 hover:bg-slate-700" href="/wallet">
+          <Link className="rounded bg-muted px-2 py-1 hover:bg-accent" href="/wallet">
             可用 {(me.wallet.availableFen / 100).toFixed(2)} 积分
           </Link>
-          <Link className="hover:text-sky-300" href="/ops">
+          <Link className="hover:text-sky-700 dark:hover:text-sky-300" href="/ops">
             运维
           </Link>
+          <SettingsButton />
           <button
             type="button"
-            className="text-slate-500 hover:text-slate-200"
+            className="text-muted-foreground hover:text-foreground"
             onClick={() => {
               clearSession();
               router.replace("/login");

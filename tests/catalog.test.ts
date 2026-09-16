@@ -18,6 +18,7 @@ import { matchPipelineIntent } from "../src/lib/pipelines/intents";
 
 const LIVE_IDS = [
   "plot-agent-v1",
+  "biogenius-v1",
   "bulk-rnaseq-v1",
   "scrna-seq-v1",
   "enrichment-v1",
@@ -59,6 +60,8 @@ describe("pipeline catalog", () => {
     }
     assert.equal(PIPELINES.find((p) => p.id === "plot-agent-v1")?.priceFen, 40);
     assert.equal(PIPELINES.find((p) => p.id === "bulk-rnaseq-v1")?.priceFen, 600);
+    assert.equal(PIPELINES.find((p) => p.id === "biogenius-v1")?.priceFen, 800);
+    assert.equal(PIPELINES.find((p) => p.id === "biogenius-v1")?.priceMode, "per_run");
   });
 
   it("does not double-list coming-soon vs live", () => {
@@ -117,6 +120,7 @@ describe("pipeline catalog", () => {
     assert.equal(pipelineDomain("tcr-bcr-v1"), "immunology");
     assert.equal(pipelineDomain("metagenome-v1"), "microbiology");
     assert.equal(pipelineDomain("plot-agent-v1"), "support_tools");
+    assert.equal(pipelineDomain("biogenius-v1"), "support_tools");
     assert.equal(pipelineDomain("sandbox-96"), "lab_automation");
     const grouped = pipelinesByBiomniDomain();
     assert.deepEqual(

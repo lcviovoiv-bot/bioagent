@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { resolveUserId } from "@/lib/auth";
-import { recharge } from "@/lib/billing/wallet";
 
 export async function GET(req: Request) {
   const userId = (await resolveUserId(req))!;
@@ -15,11 +14,9 @@ export async function GET(req: Request) {
   return NextResponse.json({ wallet, ledger, bills });
 }
 
-export async function POST(req: Request) {
-  const userId = (await resolveUserId(req))!;
-  const body = (await req.json()) as { amountFen?: number };
-  const amount = Math.max(0, Math.round(body.amountFen || 0));
-  if (!amount) return NextResponse.json({ error: "amountFen required" }, { status: 400 });
-  const wallet = await recharge(userId, amount, "演示充值");
-  return NextResponse.json({ wallet });
+export async function POST() {
+  return NextResponse.json(
+    { error: "demo_recharge_removed", message: "请使用钱包页支付通道充值（沙箱可确认到账）。" },
+    { status: 410 },
+  );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { authHeaders } from "@/lib/client-auth";
+import { PageNav } from "@/components/page-nav";
+import { PayPanel } from "@/components/wallet/PayPanel";
 
 export default function WalletPage() {
   const [data, setData] = useState<{
@@ -19,31 +20,16 @@ export default function WalletPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-8">
-      <Link href="/" className="text-sm text-sky-400">
-        ← 工作台
-      </Link>
+      <PageNav />
       <h1 className="mt-4 text-2xl font-semibold">钱包</h1>
-      <p className="text-slate-400">
-        可用 {((data.wallet?.availableFen ?? 0) / 100).toFixed(2)} 积分 · 冻结 {((data.wallet?.frozenFen ?? 0) / 100).toFixed(2)}{" "}
-        积分
+      <p className="text-muted-foreground">
+        可用 {((data.wallet?.availableFen ?? 0) / 100).toFixed(2)} · 冻结 {((data.wallet?.frozenFen ?? 0) / 100).toFixed(2)}{" "}
+        （1 积分 = ¥1）
       </p>
-      <button
-        type="button"
-        className="mt-3 rounded-lg bg-slate-800 px-3 py-1.5 text-sm"
-        onClick={async () => {
-          await fetch("/api/wallet", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", ...authHeaders() },
-            body: JSON.stringify({ amountFen: 10000 }),
-          });
-          await load();
-        }}
-      >
-        演示充值 100 积分
-      </button>
-      <ul className="mt-6 space-y-2 text-sm text-slate-300">
+      <PayPanel onPaid={() => void load()} />
+      <ul className="mt-6 space-y-2 text-sm text-foreground/80">
         {(data.ledger || []).map((l) => (
-          <li key={l.id} className="rounded-lg border border-slate-800 px-3 py-2">
+          <li key={l.id} className="rounded-lg border border-border bg-card px-3 py-2">
             {l.kind} · {(l.amountFen / 100).toFixed(2)} · {l.note}
           </li>
         ))}
