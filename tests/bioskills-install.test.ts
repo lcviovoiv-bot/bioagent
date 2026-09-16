@@ -76,6 +76,7 @@ methods:
 
     const index = getBioskillsIndex();
     assert.equal(index.length, 185);
+    assert.ok(index.every((s) => s.executable === false && s.role === "index"));
     const scanpy = searchBioskills("scanpy 单细胞聚类");
     assert.ok(scanpy.length > 0);
     assert.ok(scanpy.some((s) => s.pipelineId === "scrna-seq-v1"));

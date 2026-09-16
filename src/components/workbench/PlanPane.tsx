@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { FileUploader, type ListedFile } from "@/components/workbench/FileUploader";
 import { PipelineCatalog } from "@/components/workbench/PipelineCatalog";
-import { getPipeline } from "@/lib/pipelines/catalog";
+import { getPipeline, pipelineMaturity } from "@/lib/pipelines/catalog";
+import { formalUseLabel, formalUseOfSku } from "@/lib/pipelines/formal-use";
 import { CONFIRM_COPY, PLAN_STATUS } from "@/lib/plan/status";
 import { WorkflowPipeline } from "@/components/workbench/WorkflowPipeline";
 import type { WorkflowStage } from "@/lib/workflow/stages";
@@ -105,6 +106,9 @@ export function PlanPane({
     gpuHint?: string;
     externalDepBadges?: string;
     externalDepNote?: string;
+    formalUse?: string;
+    maturity?: string;
+    upstreamBioskills?: { id: string; name: string; role?: string; executable?: boolean }[];
   } = {};
   try {
     if (plan) {
@@ -114,6 +118,9 @@ export function PlanPane({
   } catch {
     pipe = null;
   }
+
+  const maturity = plan ? pipelineMaturity(plan.pipelineId) : null;
+  const formal = plan ? formalUseOfSku(plan.pipelineId) : null;
 
   return (
     <section className="flex min-h-0 flex-col border-r border-border bg-muted/40 text-foreground">
@@ -138,6 +145,18 @@ export function PlanPane({
               <div>墙钟 {Math.round(plan.timeSec / 60)} 分钟</div>
               <div>样本 {plan.sampleCount}</div>
             </div>
+            {(maturity || formal) && (
+              <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+                {maturity ? (
+                  <span className="rounded border border-border px-1.5 py-0.5">成熟度：{maturity}</span>
+                ) : null}
+                {formal ? (
+                  <span className="rounded border border-border px-1.5 py-0.5">
+                    就绪：{formalUseLabel(formal)} ({formal})
+                  </span>
+                ) : null}
+              </div>
+            )}
             {(chainMeta.gpuHint || chainMeta.externalDepBadges) && (
               <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
                 {chainMeta.gpuHint ? <span>GPU：{chainMeta.gpuHint}</span> : null}
@@ -148,6 +167,13 @@ export function PlanPane({
             )}
             {chainMeta.externalDepNote ? (
               <p className="mt-1 text-[10px] text-amber-800">{chainMeta.externalDepNote}</p>
+            ) : null}
+            {chainMeta.upstreamBioskills?.length ? (
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                BioSkills 知识索引（非独立 runner）：
+                {chainMeta.upstreamBioskills.map((s) => s.name).join("、")}
+                → 执行走 {plan.pipelineId}
+              </p>
             ) : null}
             {chainMeta.chainGroups?.length ? (
               <div className="mt-3 space-y-2 rounded-lg border border-border bg-muted/30 p-2 text-xs">

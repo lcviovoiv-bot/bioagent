@@ -21,6 +21,10 @@ export type BioskillRecord = {
   shipped: boolean;
   proprietary: boolean;
   skillPath: string;
+  /** Bioskills are SOP/index only — never independently runnable product skills. */
+  executable: false;
+  /** Index/retrieve role; execution goes through bound pipelineId SKU. */
+  role: "index";
 };
 
 type SkillFrontmatter = {
@@ -95,6 +99,8 @@ function readSkillRecord(dirName: string): BioskillRecord | null {
     shipped: registry.shipped,
     proprietary: registry.proprietary ?? false,
     skillPath,
+    executable: false,
+    role: "index",
   };
 }
 

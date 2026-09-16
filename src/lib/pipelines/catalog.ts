@@ -13,6 +13,7 @@ import {
   externalDepsOfSku,
   type NetworkProfile,
 } from "@/lib/pipelines/external-deps";
+import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
 import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
 import { UPSTREAM_PROJECTS } from "@/lib/pipelines/upstream-projects";
 
@@ -204,7 +205,8 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "scrna-seq-v1",
     name: "单细胞 RNA-Seq 标准",
-    description: "Cell Ranger / Scanpy 风格质控聚类占位；按样本计费，复杂项目可按细胞数阶梯上调",
+    description:
+      "Scanpy 风格质控聚类混合编排（OpenClaw 已接线）；真计算需 sc-base，缺省走 stub adapter",
     priceFen: 2000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(2000, "样本"),
@@ -307,7 +309,8 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "spatial-tx-v1",
     name: "空间转录组",
-    description: "Visium / Stereo-seq 切片级占位分析，空间配准模板预留",
+    description:
+      "Visium / Stereo-seq 混合编排 hub（IO/预处理已接线）；真计算需 sc-base，缺省 stub adapter",
     priceFen: 6000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(6000, "切片"),
@@ -315,7 +318,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 65536,
     defaultTimeSec: 3600,
     defaultSamples: 1,
-    requiresTianhe: "tianhe",
+    requiresTianhe: "hybrid",
     domain: "genomics",
   },
   {
@@ -611,6 +614,9 @@ const HYBRID_CHAIN_IDS = new Set([
   "tme-immune-v1",
   "biogenius-v1",
   "plot-pro-v1",
+  /** Wired OpenClaw hubs — hybrid maturity; formalUse=needs_env (sc-base), not stub. */
+  "scrna-seq-v1",
+  "spatial-tx-v1",
 ]);
 
 export function pipelineMaturity(id: string): PipelineMaturity {
@@ -737,6 +743,12 @@ export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "人源默认不可提交（合规未完成）";
   if (id === "ngs-analysis-v1") return "ngs-cli 编排；人源 WGS/WES 不可提交，非天河";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径，非天河 yhbatch";
+  if (id === "scrna-seq-v1") {
+    return "混合编排（OpenClaw 已接线）；真计算需 sc-base / conda Phase1，当前 stub adapter · formalUse=needs_env";
+  }
+  if (id === "spatial-tx-v1") {
+    return "混合编排（空间 IO/预处理 hub）；真计算需 sc-base，当前 stub adapter · formalUse=needs_env";
+  }
   if (id === "sc-annotation-v1") {
     return "参考注释层；CellTypist→sc-base，SingleR/Azimuth→sc-r；勿合并安装单元";
   }
@@ -763,6 +775,8 @@ export function catalogListItems(opts?: { includeComingSoon?: boolean }) {
     priceCopy: p.priceCopy,
     domain: p.domain,
     maturity: pipelineMaturity(p.id),
+    formalUse: formalUseOfSku(p.id),
+    needs: formalNeedsOfSku(p.id),
   }));
   if (!opts?.includeComingSoon) return live;
   return [
@@ -774,6 +788,8 @@ export function catalogListItems(opts?: { includeComingSoon?: boolean }) {
       comingSoon: true as const,
       priceCopy: p.price,
       domain: p.domain,
+      formalUse: "stub" as const,
+      needs: [] as string[],
     })),
   ];
 }
