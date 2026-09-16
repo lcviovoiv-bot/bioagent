@@ -45,6 +45,7 @@ export function PlanPane({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [pathInput, setPathInput] = useState("");
+  const [useDemoData, setUseDemoData] = useState(false);
 
   async function refresh() {
     const res = await fetch("/api/projects", { headers: authHeaders() });
@@ -107,7 +108,11 @@ export function PlanPane({
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/plans/${plan.id}/confirm`, { method: "POST", headers: authHeaders() });
+      const res = await fetch(`/api/plans/${plan.id}/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ useDemoData }),
+      });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "提交失败");
@@ -197,14 +202,23 @@ npx tsx cli/biogenius.ts sync ./fastq --dataset <id>`}
               <div>样本 {plan.sampleCount}</div>
             </div>
             <div className="mt-3 text-sky-300">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
-            <p className="mt-2 text-xs text-amber-200/80">提交即预冻结积分，完成后多退少补。</p>
+            <p className="mt-2 text-xs text-amber-200/80">提交即预冻结积分，完成后多退少补。未上传时不会偷偷用小鼠演示数据。</p>
+            <label className="mt-2 flex items-start gap-2 text-xs text-slate-400">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={useDemoData}
+                onChange={(e) => setUseDemoData(e.target.checked)}
+              />
+              <span>未上传文件时，使用小鼠演示数据（会在日志里标明）</span>
+            </label>
             <button
               type="button"
-              disabled={busy || plan.status === "confirmed"}
+              disabled={busy || plan.status === "confirmed" || plan.status === "confirming"}
               onClick={() => void confirm()}
               className="mt-3 w-full rounded-lg bg-emerald-600 py-2 text-sm font-medium text-white disabled:opacity-50"
             >
-              {plan.status === "confirmed" ? "已确认提交" : busy ? "提交中…" : "确认并提交"}
+              {plan.status === "confirmed" || plan.status === "confirming" ? "已确认提交" : busy ? "提交中…" : "确认并提交"}
             </button>
           </div>
         )}

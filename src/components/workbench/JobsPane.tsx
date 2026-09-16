@@ -76,22 +76,6 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
                 下载交付包
               </a>
             )}
-            {current.status === "running" && (
-              <button
-                type="button"
-                className="mt-2 block text-xs text-rose-300"
-                onClick={async () => {
-                  await fetch(`/api/jobs/${current.id}`, {
-                    method: "PATCH",
-                    headers: { "Content-Type": "application/json", ...authHeaders() },
-                    body: JSON.stringify({ forceAccruedFen: (current.bill?.frozenFen || 1) + 1 }),
-                  });
-                  await load();
-                }}
-              >
-                模拟欠费熔断（测试）
-              </button>
-            )}
           </div>
         )}
       </div>

@@ -1,16 +1,18 @@
 import { NextResponse } from "next/server";
-import { resolveUserId } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { prisma } from "@/lib/db";
 
 export async function GET(req: Request) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const plans = await prisma.analysisPlan.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 20 });
   return NextResponse.json({ plans });
 }
 
 export async function POST(req: Request) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const body = (await req.json()) as {
     pipelineId?: string;
     sampleCount?: number;

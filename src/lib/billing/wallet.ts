@@ -34,18 +34,18 @@ export async function freezeForJob(input: {
   });
 
   return prisma.$transaction(async (tx) => {
-    const wallet = await tx.userWallet.findUnique({ where: { userId: input.userId } });
-    if (!wallet) throw new Error("wallet missing");
-    if (wallet.availableFen < frozenFen) {
-      throw new InsufficientBalanceError(frozenFen, wallet.availableFen);
-    }
-    const next = await tx.userWallet.update({
-      where: { userId: input.userId },
+    const claimed = await tx.userWallet.updateMany({
+      where: { userId: input.userId, availableFen: { gte: frozenFen } },
       data: {
-        availableFen: wallet.availableFen - frozenFen,
-        frozenFen: wallet.frozenFen + frozenFen,
+        availableFen: { decrement: frozenFen },
+        frozenFen: { increment: frozenFen },
       },
     });
+    if (claimed.count !== 1) {
+      const wallet = await tx.userWallet.findUnique({ where: { userId: input.userId } });
+      throw new InsufficientBalanceError(frozenFen, wallet?.availableFen ?? 0);
+    }
+    const next = await tx.userWallet.findUniqueOrThrow({ where: { userId: input.userId } });
     const bill = await tx.taskBill.create({
       data: {
         userId: input.userId,
@@ -81,10 +81,8 @@ export async function settleBill(input: { billId: string; actualFen: number; not
     const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } });
     const charge = Math.min(actualFen, bill.frozenFen);
     const refund = bill.frozenFen - charge;
-    const overflow = Math.max(0, actualFen - bill.frozenFen);
-    const takeFromAvailable = Math.min(overflow, wallet.availableFen);
 
-    const nextAvailable = wallet.availableFen + refund - takeFromAvailable;
+    const nextAvailable = wallet.availableFen + refund;
     const nextFrozen = Math.max(0, wallet.frozenFen - bill.frozenFen);
 
     const next = await tx.userWallet.update({
@@ -93,17 +91,17 @@ export async function settleBill(input: { billId: string; actualFen: number; not
     });
     const updated = await tx.taskBill.update({
       where: { id: bill.id },
-      data: { actualFen, status: "settled" },
+      data: { actualFen: charge, status: "settled" },
     });
     await tx.walletLedger.create({
       data: {
         userId: bill.userId,
         billId: bill.id,
         kind: "settle",
-        amountFen: actualFen,
+        amountFen: charge,
         availableAfterFen: next.availableFen,
         frozenAfterFen: next.frozenFen,
-        note: input.note || "精准结算（多退少补）",
+        note: input.note || (actualFen > bill.frozenFen ? "精准结算（仅冻结核，溢出不扣可用）" : "精准结算（多退少补）"),
       },
     });
     return { bill: updated, wallet: next };

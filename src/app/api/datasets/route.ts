@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { resolveUserId } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 import {
   createDataset,
   listDatasets,
@@ -8,8 +8,8 @@ import {
 } from "@/lib/datasets";
 
 export async function GET(req: Request) {
-  const userId = await resolveUserId(req, { fallbackDemo: false });
-  if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const datasets = await listDatasets(userId);
   return NextResponse.json({
     datasets: datasets.map((d) => serializeDataset(d)),
@@ -22,8 +22,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const userId = await resolveUserId(req, { fallbackDemo: false });
-  if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const body = (await req.json()) as {
     action?: string;
     name?: string;

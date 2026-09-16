@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { resolveUserId } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 import { saveDirectUpload, UploadError } from "@/lib/uploads/session";
 
 export async function POST(req: Request) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   try {
     const form = await req.formData();
     const file = form.get("file");

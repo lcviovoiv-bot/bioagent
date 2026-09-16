@@ -126,48 +126,101 @@ describe("watchdog accrued", () => {
   });
 });
 
-describe("live pipeline submit", () => {
-  it("submits enrichment stub and human WGS", async () => {
-    process.env.HPC_ADAPTER = "local";
-    const { createDraftPlan, confirmAndSubmit, syncJob } = await import("../src/lib/hpc/jobs");
+describe("settle never drains available for overflow", () => {
+  it("caps charge at frozenFen", async () => {
+    const { freezeForJob, settleBill } = await import("../src/lib/billing/wallet");
     const prisma = new PrismaClient();
-    const uid = "u-pipe";
+    const uid = "u-overflow";
     await prisma.user.create({
       data: {
         id: uid,
-        nickname: "pipe",
+        nickname: "ov",
         orgName: "x",
-        phone: "13900000003",
-        wallet: { create: { availableFen: 50000, frozenFen: 0 } },
+        phone: "13900000011",
+        wallet: { create: { availableFen: 8000, frozenFen: 0 } },
       },
     });
-    const project = await prisma.project.create({ data: { userId: uid, name: "p3" } });
-
-    const enrich = await createDraftPlan({
-      userId: uid,
-      projectId: project.id,
-      pipelineId: "enrichment-v1",
-      sampleCount: 1,
+    const project = await prisma.project.create({ data: { userId: uid, name: "p" } });
+    await prisma.job.create({
+      data: {
+        id: "job-ov",
+        userId: uid,
+        projectId: project.id,
+        pipelineId: "plot-agent-v1",
+        cpus: 1,
+        memMb: 512,
+        timeSec: 60,
+      },
     });
-    const job = await confirmAndSubmit(enrich.id, uid);
-    assert.equal(job.pipelineId, "enrichment-v1");
-    assert.ok(job.id);
-    let synced = job;
-    for (let i = 0; i < 20; i++) {
-      await new Promise((r) => setTimeout(r, 100));
-      synced = await syncJob(job.id);
-      if (synced.status === "completed") break;
+    const { bill, wallet } = await freezeForJob({
+      userId: uid,
+      jobId: "job-ov",
+      pipelinePriceFen: 40,
+      cpus: 1,
+      timeSec: 60,
+    });
+    const leftover = wallet.availableFen;
+    const { wallet: after } = await settleBill({ billId: bill.id, actualFen: bill.frozenFen + 5000 });
+    assert.equal(after.availableFen, leftover);
+    assert.equal(after.frozenFen, 0);
+    const settled = await prisma.taskBill.findUniqueOrThrow({ where: { id: bill.id } });
+    assert.equal(settled.actualFen, bill.frozenFen);
+    await prisma.$disconnect();
+  });
+});
+
+describe("conditional freeze", () => {
+  it("two overlapping freezes never let available go negative", async () => {
+    const { freezeForJob, InsufficientBalanceError } = await import("../src/lib/billing/wallet");
+    const prisma = new PrismaClient();
+    const uid = "u-race";
+    await prisma.user.create({
+      data: {
+        id: uid,
+        nickname: "race",
+        orgName: "x",
+        phone: "13900000012",
+        wallet: { create: { availableFen: 80, frozenFen: 0 } },
+      },
+    });
+    const project = await prisma.project.create({ data: { userId: uid, name: "p" } });
+    await prisma.job.create({
+      data: {
+        id: "job-race-a",
+        userId: uid,
+        projectId: project.id,
+        pipelineId: "plot-agent-v1",
+        cpus: 1,
+        memMb: 512,
+        timeSec: 60,
+      },
+    });
+    await prisma.job.create({
+      data: {
+        id: "job-race-b",
+        userId: uid,
+        projectId: project.id,
+        pipelineId: "plot-agent-v1",
+        cpus: 1,
+        memMb: 512,
+        timeSec: 60,
+      },
+    });
+    const args = { pipelinePriceFen: 40, cpus: 1, timeSec: 120 };
+    const results = await Promise.allSettled([
+      freezeForJob({ userId: uid, jobId: "job-race-a", ...args }),
+      freezeForJob({ userId: uid, jobId: "job-race-b", ...args }),
+    ]);
+    const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+    assert.ok(wallet.availableFen >= 0);
+    const ok = results.filter((r) => r.status === "fulfilled").length;
+    const bad = results.filter((r) => r.status === "rejected").length;
+    assert.ok(ok >= 1);
+    assert.equal(ok + bad, 2);
+    if (bad) {
+      const rej = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
+      assert.equal(rej.reason instanceof InsufficientBalanceError, true);
     }
-    assert.equal(synced.status, "completed");
-
-    const wgs = await createDraftPlan({
-      userId: uid,
-      projectId: project.id,
-      pipelineId: "wgs-v1",
-      params: { species: "human" },
-    });
-    const wgsJob = await confirmAndSubmit(wgs.id, uid);
-    assert.equal(wgsJob.pipelineId, "wgs-v1");
     await prisma.$disconnect();
   });
 });

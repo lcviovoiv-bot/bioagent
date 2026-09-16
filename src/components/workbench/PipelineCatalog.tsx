@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { pipelinesByBiomniDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
+import { catalogHonestyNote, pipelinesByBiomniDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
 
 export function PipelineCatalog({ onPick }: { onPick: (pipelineId: string) => void }) {
   const groups = pipelinesByBiomniDomain().filter((g) => g.items.length > 0);
@@ -20,7 +20,9 @@ export function PipelineCatalog({ onPick }: { onPick: (pipelineId: string) => vo
                 >
                   <div className="min-w-0">
                     <div className="truncate text-xs text-slate-100">{p.name}</div>
-                    <div className="truncate text-[11px] text-slate-500">{p.priceCopy}</div>
+                    <div className="truncate text-[11px] text-slate-500">
+                      {p.priceCopy} · {catalogHonestyNote(p.id)}
+                    </div>
                   </div>
                 </button>
               </li>

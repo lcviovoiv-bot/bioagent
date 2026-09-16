@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { resolveUserId } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 import { CHANNEL_LABEL, CHANNEL_PLAN, PAYMENT_CHANNELS } from "@/lib/payments/catalog";
 import { createPaymentOrder, listPaymentOrders, PaymentError } from "@/lib/payments/orders";
 
 export async function GET(req: Request) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const orders = await listPaymentOrders(userId);
   return NextResponse.json({
     orders,
@@ -17,7 +18,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const body = (await req.json()) as { channel?: string; instrument?: string; amountFen?: number };
   try {
     const result = await createPaymentOrder({

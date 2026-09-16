@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { resolveUserId } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 import { putUploadPart, readBodyBuffer, UploadError } from "@/lib/uploads/session";
 import { prisma } from "@/lib/db";
 import { PART_SIZE_OBJECT } from "@/lib/uploads/strategy";
 
 export async function PUT(req: Request, ctx: { params: Promise<{ id: string; n: string }> }) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const { id, n } = await ctx.params;
   const partNumber = Number(n);
   try {

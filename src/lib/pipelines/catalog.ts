@@ -18,6 +18,12 @@ export type PipelineDef = {
   requiresTianhe: TianheRequirement;
   /** Biomni 学科桶，与 biomni/tool/{domain}.py 对齐 */
   domain: BiomniDomain;
+  /** Shared HIS SIF path. Same pin for every tenant. */
+  imageSif?: string;
+  imageVersion?: string;
+  moduleName?: string;
+  defaultQueue?: string;
+  yhbatchScript?: string;
 };
 
 export type ComingSoonDef = {
@@ -116,7 +122,7 @@ export const PIPELINES: PipelineDef[] = [
   {
     id: "plot-agent-v1",
     name: "Plot Agent 科研画图",
-    description: "禁网沙箱出图（火山图 / PCA / 柱状图），按次计费",
+    description: "本地出图（火山图 / PCA / 柱状图），按次计费。非隔离沙箱、非超算。",
     priceFen: PLOT_PRICE_FEN,
     priceMode: "per_run",
     priceCopy: creditsCopy(PLOT_PRICE_FEN, "次"),
@@ -144,7 +150,7 @@ export const PIPELINES: PipelineDef[] = [
   {
     id: "bulk-rnaseq-v1",
     name: "Bulk RNA-Seq 标准分析",
-    description: "支持 counts 矩阵直入差异分析；完整 fastp/HISAT2 比对模板预留",
+    description: "counts 矩阵演示差异分析；跳过 FASTQ QC / HISAT2，不是超算全流程",
     priceFen: BULK_RNASEQ_PER_SAMPLE_FEN,
     priceMode: "per_sample",
     priceCopy: creditsCopy(BULK_RNASEQ_PER_SAMPLE_FEN, "样本"),
@@ -252,6 +258,10 @@ export const PIPELINES: PipelineDef[] = [
     defaultSamples: 6,
     requiresTianhe: "tianhe",
     domain: "genomics",
+    imageSif: "/home/bio_platform/images/rnaseq_pipeline_v1.0.sif",
+    imageVersion: "v1.0",
+    defaultQueue: "normal",
+    yhbatchScript: "pipelines/submit_rna_seq.yhbatch.sh",
   },
   {
     id: "spatial-tx-v1",
@@ -511,6 +521,31 @@ export const PIPELINE_DOMAIN: Record<string, BiomniDomain> = Object.fromEntries(
   PIPELINES.map((p) => [p.id, p.domain]),
 );
 
+export const HUMAN_GENETICS_REFUSAL = "人源 WGS/WES 需人类遗传资源合规，平台暂不承接。";
+
+export type PipelineMaturity = "demo" | "stub";
+
+export function pipelineMaturity(id: string): PipelineMaturity {
+  return id === "plot-agent-v1" || id === "bulk-rnaseq-v1" ? "demo" : "stub";
+}
+
+export function pipelineRuntimePin(p: PipelineDef): {
+  sifPath: string;
+  moduleName: string;
+  imageVersion: string;
+  queue: string;
+  script: string;
+} {
+  const imageVersion = p.imageVersion || "v1.0";
+  return {
+    sifPath: p.imageSif || `/home/bio_platform/images/${p.id}-${imageVersion}.sif`,
+    moduleName: p.moduleName || "singularity",
+    imageVersion,
+    queue: p.defaultQueue || (p.requiresTianhe === "local" ? "local" : "normal"),
+    script: p.yhbatchScript || "pipelines/submit_rna_seq.yhbatch.sh",
+  };
+}
+
 /** 真正未上线的条目。路线图分析已进入 PIPELINES，避免双列表。 */
 export const COMING_SOON: ComingSoonDef[] = [];
 
@@ -547,15 +582,18 @@ export function inferSpecies(params?: Record<string, unknown> | null): "human" |
   return "other";
 }
 
-export function assertPipelineSubmittable(id: string, _params?: Record<string, unknown> | null): PipelineDef {
+export function assertPipelineSubmittable(id: string, params?: Record<string, unknown> | null): PipelineDef {
   if (isComingSoon(id)) {
     throw new Error(`pipeline ${id} 即将上线，暂不可提交`);
+  }
+  if ((id === "wgs-v1" || id === "wes-v1") && inferSpecies(params) === "human") {
+    throw new Error(HUMAN_GENETICS_REFUSAL);
   }
   return getPipeline(id);
 }
 
 export function defaultPlanSteps(p: PipelineDef): string[] {
-  if (p.id === "plot-agent-v1") return ["读取表格", "禁网沙箱出图", "回传 SVG"];
+  if (p.id === "plot-agent-v1") return ["读取表格", "本地出图（非沙箱）", "回传 SVG"];
   if (p.id === "bulk-rnaseq-v1") {
     return ["质控（演示跳过 FASTQ）", "比对（演示跳过）", "counts → 差异分析", "火山图与报告回传"];
   }
@@ -563,14 +601,21 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
+export function catalogHonestyNote(id: string): string {
+  if (id === "wgs-v1" || id === "wes-v1") return "人源默认不可提交（合规未完成）";
+  if (pipelineMaturity(id) === "demo") return "演示分析，非超算";
+  return "占位流程，非科学交付";
+}
+
 export function catalogListItems(opts?: { includeComingSoon?: boolean }) {
   const live = PIPELINES.map((p) => ({
     id: p.id,
     name: p.name,
-    description: `${p.description} · ${p.priceCopy}`,
+    description: `${p.description} · ${p.priceCopy} · ${catalogHonestyNote(p.id)}`,
     comingSoon: false as const,
     priceCopy: p.priceCopy,
     domain: p.domain,
+    maturity: pipelineMaturity(p.id),
   }));
   if (!opts?.includeComingSoon) return live;
   return [

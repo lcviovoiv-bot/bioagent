@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import { mkdir, writeFile, readFile } from "fs/promises";
-import { dirname, join, resolve } from "path";
+import { dirname, isAbsolute, join, resolve, sep } from "path";
 
 export function blobRoot() {
   return resolve(process.cwd(), "blobs");
@@ -9,7 +9,18 @@ export function blobRoot() {
 export function blobPath(parts: string[]) {
   const root = blobRoot();
   const full = resolve(root, ...parts);
-  if (!full.startsWith(root)) throw new Error("invalid path");
+  const prefix = root.endsWith(sep) ? root : root + sep;
+  if (full !== root && !full.startsWith(prefix)) throw new Error("invalid path");
+  return full;
+}
+
+export function assertInside(root: string, target: string) {
+  const base = resolve(root);
+  const full = isAbsolute(target) ? resolve(target) : resolve(base, target);
+  const prefix = base.endsWith(sep) ? base : base + sep;
+  if (full !== base && !full.startsWith(prefix)) {
+    throw new Error(`path escape: ${target}`);
+  }
   return full;
 }
 

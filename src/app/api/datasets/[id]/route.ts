@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { resolveUserId } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 import { completeObjectUpload, prepareObjectUpload, serializeDataset } from "@/lib/datasets";
 import { prisma } from "@/lib/db";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const userId = await resolveUserId(req, { fallbackDemo: false });
-  if (!userId) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   const { id } = await ctx.params;
   const body = (await req.json()) as {
     action?: "presign" | "complete";

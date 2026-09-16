@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { resolveUserId } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 import { initUploadSession, UploadError } from "@/lib/uploads/session";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
 
 export async function POST(req: Request) {
-  const userId = (await resolveUserId(req))!;
+  const userId = await requireUserId(req);
+  if (!userId) return unauthorized();
   try {
     const body = (await req.json()) as { name?: string; sizeBytes?: number; mime?: string };
     const { session, strategy } = await initUploadSession({

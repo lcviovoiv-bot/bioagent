@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { hashPassword, isValidPhone, issueToken, normalizePhone, publicUser } from "@/lib/auth";
+import { attachSessionCookie, createUserSession, hashPassword, isValidPhone, normalizePhone, publicUser } from "@/lib/auth";
 import { newId } from "@/lib/ids";
 
 export async function POST(req: Request) {
@@ -21,5 +21,8 @@ export async function POST(req: Request) {
       projects: { create: { name: "默认项目" } },
     },
   });
-  return NextResponse.json({ user: publicUser(user), token: issueToken(user.id) });
+  const token = await createUserSession(user.id);
+  const res = NextResponse.json({ user: publicUser(user), token });
+  attachSessionCookie(res, token);
+  return res;
 }

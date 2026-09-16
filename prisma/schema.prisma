@@ -27,6 +27,7 @@ model User {
   ledger        WalletLedger[]
   datasets      Dataset[]
   payments      PaymentOrder[]
+  sessions      Session[]
 
   @@index([phone])
 }
@@ -38,6 +39,47 @@ model AdminUser {
   role         String   @default("super")
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
+  sessions     AdminSession[]
+  audits       OpsAudit[]
+}
+
+/// Opaque user session. Cookie `zs_session` holds the raw token; only the hash is stored.
+model Session {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  @@index([userId])
+}
+
+/// Admin session for `/ops`. Cookie `zs_ops`. User sessions never authorize ops.
+model AdminSession {
+  id          String    @id @default(cuid())
+  adminUserId String
+  admin       AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+
+  @@index([adminUserId])
+}
+
+model OpsAudit {
+  id           String    @id @default(cuid())
+  adminUserId  String
+  admin        AdminUser @relation(fields: [adminUserId], references: [id])
+  action       String
+  targetJobId  String    @default("")
+  targetUserId String    @default("")
+  note         String    @default("")
+  createdAt    DateTime  @default(now())
+
+  @@index([adminUserId, createdAt])
 }
 
 model UserWallet {
@@ -165,9 +207,13 @@ model Conversation {
   userId    String
   user      User      @relation(fields: [userId], references: [id])
   projectId String?
+  /// When set, chat token fen accrue only on this job's running bill.
+  jobId     String?
   context   String    @default("{}")
   createdAt DateTime  @default(now())
   messages  Message[]
+
+  @@index([userId, jobId])
 }
 
 model Message {

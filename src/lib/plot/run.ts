@@ -105,6 +105,6 @@ export async function runPlot(input: {
   }
   const file = join(input.outDir, `${input.kind}.svg`);
   await writeFile(file, svg, "utf8");
-  const log = `[plot] kind=${input.kind} ms=${Date.now() - started} sandbox=no-network timeout=120s\n`;
+  const log = `[plot] kind=${input.kind} ms=${Date.now() - started}\n`;
   return { file, log };
 }
