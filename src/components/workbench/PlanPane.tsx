@@ -116,7 +116,7 @@ export function PlanPane({
   }
 
   return (
-    <section className="flex min-h-0 flex-col border-r border-border bg-card text-foreground">
+    <section className="flex min-h-0 flex-col border-r border-border bg-muted/40 text-foreground">
       <div className="border-b border-border px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground">
         项目文件 / 分析计划
       </div>
@@ -126,7 +126,7 @@ export function PlanPane({
         {!plan ? (
           <p className="text-muted-foreground">选择流程或与智生对话生成计划。未确认不会扣积分。</p>
         ) : (
-          <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-3">
             <div className="font-medium text-foreground">{pipe?.name || plan.pipelineId}</div>
             {pipe && <div className="mt-1 text-xs text-muted-foreground">{pipe.priceCopy}</div>}
             <div className="mt-3">

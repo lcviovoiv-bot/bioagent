@@ -95,13 +95,13 @@ export function ChatPane({
   }
 
   return (
-    <section className="flex min-h-0 flex-col border-r border-border bg-card text-foreground">
+    <section className="flex min-h-0 flex-col border-r border-border bg-background text-foreground">
       <div className="border-b border-border px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground">
         智生对话
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {messages.length === 0 && (
-          <div className="rounded-xl border border-border bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">
+          <div className="rounded-xl border border-border bg-card p-4 text-sm leading-relaxed text-muted-foreground">
             <p className="font-medium text-foreground">你好，我是智生。</p>
             <p className="mt-2">
               中间栏可直接选择分析流程。也可以告诉我要做 Bulk RNA-Seq、单细胞或画火山图。计划需你确认后才会预冻结积分。
@@ -113,7 +113,7 @@ export function ChatPane({
                     key={q}
                     type="button"
                     onClick={() => send(q)}
-                    className="rounded-full bg-sky-500/10 px-3 py-1 text-xs text-sky-700 hover:bg-sky-500/20 dark:text-sky-300"
+                    className="rounded-full bg-sky-50 px-3 py-1 text-xs text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
                   >
                     {q}
                   </button>
@@ -128,7 +128,7 @@ export function ChatPane({
               className={
                 m.role === "user"
                   ? "max-w-[90%] rounded-2xl bg-sky-600 px-3 py-2 text-sm text-white"
-                  : "max-w-[95%] rounded-2xl border border-border bg-muted/60 px-3 py-2 text-sm text-foreground"
+                  : "max-w-[95%] rounded-2xl bg-muted px-3 py-2 text-sm text-foreground"
               }
             >
               {m.content}
@@ -138,7 +138,7 @@ export function ChatPane({
                     <button
                       key={i}
                       type="button"
-                      className="mt-2 block w-full rounded-lg border border-sky-200 bg-background px-2 py-2 text-left text-xs text-sky-700 dark:border-sky-700/50 dark:text-sky-200"
+                      className="mt-2 block w-full rounded-lg border border-sky-200 bg-sky-50 px-2 py-2 text-left text-xs text-sky-800 dark:border-sky-700/50 dark:bg-slate-950 dark:text-sky-200"
                       onClick={() => onPlan(c.plan!.id)}
                     >
                       计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
@@ -248,7 +248,7 @@ export function ChatPane({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="对智生说：分析计划、画图、查积分…"
-          className="h-10 flex-1 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-sky-500"
+          className="h-10 flex-1 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-sky-500 dark:bg-card"
         />
         <button type="submit" className="h-10 rounded-lg bg-sky-600 px-3 text-sm font-medium text-white hover:bg-sky-500">
           发送

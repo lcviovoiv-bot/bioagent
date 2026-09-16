@@ -37,7 +37,7 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
   }, [tick]);
 
   return (
-    <section className="flex min-h-0 flex-col bg-card text-foreground">
+    <section className="flex min-h-0 flex-col bg-background text-foreground">
       <div className="border-b border-border px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground">
         任务 / 账单 / 结果
       </div>
@@ -50,7 +50,7 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
               const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
               setCurrent(one.job);
             }}
-            className="block w-full rounded-lg border border-border bg-muted/40 px-3 py-2 text-left hover:border-sky-500"
+            className="block w-full rounded-lg border border-border bg-card px-3 py-2 text-left hover:border-sky-400 dark:hover:border-sky-700"
           >
             <div className="flex justify-between text-xs">
               <span className="text-foreground">{j.pipelineId}</span>
@@ -60,7 +60,7 @@ export function JobsPane({ tick, onWallet }: { tick: number; onWallet: () => voi
           </button>
         ))}
         {current && (
-          <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+          <div className="rounded-xl border border-border bg-card p-3">
             <div className="text-foreground">{current.status}</div>
             <div className="mt-2">
               <WorkflowPipeline current={(current.workflowStage || "execute") as WorkflowStage} compact />
