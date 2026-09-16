@@ -181,8 +181,7 @@ async function cmdSync(args: string[]) {
     const put = await fetch(uploadUrl, {
       method: "PUT",
       headers,
-      // @ts-expect-error Node fetch accepts stream
-      body: bodyStream,
+      body: bodyStream as unknown as BodyInit,
       duplex: "half",
     } as RequestInit);
     if (!put.ok) {

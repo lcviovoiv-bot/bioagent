@@ -203,7 +203,7 @@ async function assembleParts(session: {
 
   const hash = createHash("sha256");
   const out = createWriteStream(tmp);
-  let total = 0n;
+  let total = BigInt(0);
 
   try {
     for (let i = 0; i < session.partCount; i++) {
