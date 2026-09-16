@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { execSync } from "child_process";
 import { mkdirSync, writeFileSync } from "fs";
 import { PIPELINES } from "../src/lib/pipelines/catalog";
+import { INDEPENDENT_PROJECT_IDS } from "../src/lib/pipelines/independent-projects";
 import { UPSTREAM_PROJECT_IDS } from "../src/lib/pipelines/upstream-projects";
 
 const dbUrl = "file:./pipeline-flows.db";
@@ -64,14 +65,14 @@ describe("all catalog pipeline flows (Biomni demo inputs)", () => {
         const synced = await waitDone(syncJob, job.id);
         results.push({
           id: pipe.id,
-          added: UPSTREAM_PROJECT_IDS.includes(pipe.id),
+          added: UPSTREAM_PROJECT_IDS.includes(pipe.id) || INDEPENDENT_PROJECT_IDS.includes(pipe.id),
           status: synced.status,
           error: "error" in synced ? String((synced as { error?: string }).error || "") : undefined,
         });
       } catch (e) {
         results.push({
           id: pipe.id,
-          added: UPSTREAM_PROJECT_IDS.includes(pipe.id),
+          added: UPSTREAM_PROJECT_IDS.includes(pipe.id) || INDEPENDENT_PROJECT_IDS.includes(pipe.id),
           status: "failed",
           error: e instanceof Error ? e.message : String(e),
         });

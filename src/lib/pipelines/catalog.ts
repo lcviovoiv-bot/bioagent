@@ -1,8 +1,13 @@
 import { BIOGENIUS_PRICE_FEN, BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN } from "@/lib/money";
+import { EXISTING_SKU_RUNTIME } from "@/lib/pipelines/analysis-chain";
+import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
 import { UPSTREAM_PROJECTS } from "@/lib/pipelines/upstream-projects";
 
 export type TianheRequirement = "tianhe" | "local" | "hybrid";
 export type PriceMode = "per_sample" | "per_run" | "per_hour";
+/** Compose service names under sibling-owned `deploy/sc-spatial-tme/` — do not merge envs. */
+export type RuntimeEnvName = "sc-base" | "sc-r" | "spatial-r" | "env-biomni" | "ngs-cli" | "local";
+export type InstallPhase = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type PipelineDef = {
   id: string;
@@ -25,6 +30,12 @@ export type PipelineDef = {
   moduleName?: string;
   defaultQueue?: string;
   yhbatchScript?: string;
+  /** Runtime isolate; names match deploy/sc-spatial-tme compose services. */
+  runtimeEnv?: RuntimeEnvName | RuntimeEnvName[];
+  installPhase?: InstallPhase;
+  fiSkillDir?: string;
+  networkDeps?: string[];
+  runtimeNotes?: string;
 };
 
 export type ComingSoonDef = {
@@ -523,7 +534,23 @@ const CORE_PIPELINES: PipelineDef[] = [
   },
 ];
 
-export const PIPELINES: PipelineDef[] = [...CORE_PIPELINES, ...UPSTREAM_PROJECTS];
+function withSiblingRuntime(p: PipelineDef): PipelineDef {
+  const meta = EXISTING_SKU_RUNTIME[p.id];
+  if (!meta) return p;
+  return {
+    ...p,
+    runtimeEnv: p.runtimeEnv ?? meta.runtimeEnv,
+    installPhase: p.installPhase ?? meta.installPhase,
+    fiSkillDir: p.fiSkillDir ?? meta.fiSkillDir,
+    networkDeps: p.networkDeps ?? meta.networkDeps,
+  };
+}
+
+export const PIPELINES: PipelineDef[] = [
+  ...CORE_PIPELINES,
+  ...UPSTREAM_PROJECTS,
+  ...INDEPENDENT_PROJECTS,
+].map(withSiblingRuntime);
 
 export const PIPELINE_DOMAIN: Record<string, BiomniDomain> = Object.fromEntries(
   PIPELINES.map((p) => [p.id, p.domain]),
@@ -599,6 +626,12 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
   if ((id === "wgs-v1" || id === "wes-v1") && inferSpecies(params) === "human") {
     throw new Error(HUMAN_GENETICS_REFUSAL);
   }
+  if (id === "ngs-analysis-v1" && inferSpecies(params) === "human") {
+    const assay = String(params?.assay ?? params?.kind ?? params?.pipeline ?? "").toLowerCase();
+    if (/wes|wgs|variant|mutect|germline|somatic|外显子|全基因组/.test(assay)) {
+      throw new Error(HUMAN_GENETICS_REFUSAL);
+    }
+  }
   return getPipeline(id);
 }
 
@@ -616,12 +649,46 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     ];
   }
   if (p.id === "biogenius-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
+  if (p.id === "ngs-analysis-v1") {
+    return ["判定 assay", "人源 WGS/WES 拒绝", "编排 FASTQ 本地 / bulk / 单细胞节点", "回传编排报告（非天河）"];
+  }
+  if (p.id === "bulk-bridge-v1") {
+    return ["读取 bulk 与单细胞参考", "deconv 或 trajblend", "写出比例表 / 过渡细胞占位"];
+  }
+  if (p.id === "spatial-agent-v1") {
+    return ["按 io→preprocess→neighbors→stats→domains→viz/comm 调专家", "合成组织假说", "回传编排清单"];
+  }
+  if (p.id === "st-agent-v1") {
+    return ["ST 工作流：IO/质控", "可选 spatial-r 反卷积", "结构域与可视化", "回传工作流清单"];
+  }
+  if (p.id === "tme-immune-v1") {
+    return ["确认 Phase 1–5 节点已装", "bulk 免疫组成", "单细胞 + 空间分布", "热/冷/排斥分类占位"];
+  }
+  if (p.id === "sc-annotation-v1") {
+    return ["参考注释（CellTypist / SingleR / Azimuth / scPred）", "如缺模型则联网下载 CellTypist", "回传标签表"];
+  }
+  if (p.id === "sc-cellagent-v1") {
+    return ["CellAgent 层注释", "与参考层交叉核对", "回传标签（env-biomni）"];
+  }
+  if (p.id === "sc-foundation-v1") {
+    return ["检查 GPU / sc-base", "foundation 零样本注释占位", "不与参考层混装"];
+  }
+  if (p.id === "tooluniverse-bus-v1") {
+    return ["作为工具总线转发", "不替代 Scanpy 原子节点", "回传路由表"];
+  }
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
 export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "人源默认不可提交（合规未完成）";
+  if (id === "ngs-analysis-v1") return "ngs-cli 编排；人源 WGS/WES 不可提交，非天河";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径，非天河 yhbatch";
+  if (id === "sc-annotation-v1") return "参考注释层；CellTypist 首次需联网下载模型；env=sc-base+sc-r";
+  if (id === "sc-cellagent-v1") return "CellAgent 注释层，env-biomni，非参考模型包";
+  if (id === "sc-foundation-v1") return "foundation 注释层；建议 GPU；不与 CellTypist 混成一个安装单元";
+  if (id === "spatial-deconv-v1") return "spatial-r（RCTD/SPOTlight），不与 sc-base 混装";
+  if (id === "tooluniverse-bus-v1") return "工具总线，不是 Scanpy 替代；优先级低于原子节点";
+  if (id === "tme-immune-v1") return "Phase 6 最后装；env-biomni";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";
   return "占位流程，非科学交付";
 }
