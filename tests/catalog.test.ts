@@ -16,6 +16,18 @@ import {
 } from "../src/lib/pipelines/catalog";
 import { matchPipelineIntent } from "../src/lib/pipelines/intents";
 import { UPSTREAM_PROJECT_IDS } from "../src/lib/pipelines/upstream-projects";
+import { INDEPENDENT_PROJECT_IDS } from "../src/lib/pipelines/independent-projects";
+import {
+  ANNOTATION_LAYERS,
+  ARCHITECTURE_ROLES,
+  CHAIN_HUBS,
+  CHAIN_LAYERS,
+  EXISTING_SKU_RUNTIME,
+  FI_ALIAS_TO_SKU,
+  NEW_CHAIN_SKU_IDS,
+  SIBLING_DEPLOY_ROOT,
+  SPATIAL_PIPELINE_ORDER,
+} from "../src/lib/pipelines/analysis-chain";
 import {
   BIOMASTER_PROPRIETARY_COUNT,
   BIOMASTER_SHIPPED_COUNT,
@@ -152,6 +164,13 @@ describe("pipeline catalog", () => {
       assert.ok(ids.includes(id), `missing upstream project ${id}`);
       assert.notEqual(getPipeline(id).requiresTianhe, "tianhe", id);
     }
+    for (const id of INDEPENDENT_PROJECT_IDS) {
+      assert.ok(ids.includes(id), `missing chain project ${id}`);
+      assert.notEqual(getPipeline(id).requiresTianhe, "tianhe", id);
+      assert.equal(id.startsWith("openclaw-"), false, id);
+    }
+    assert.equal(INDEPENDENT_PROJECT_IDS.length, NEW_CHAIN_SKU_IDS.length);
+    assert.equal(PIPELINES.map((p) => p.id).length, new Set(PIPELINES.map((p) => p.id)).size);
   });
 
   it("maps every Biomni tool and BioMaster skill onto Biomni domains", () => {
@@ -166,12 +185,40 @@ describe("pipeline catalog", () => {
     }
     assert.equal(BIOMNI_TOOLS.length, 224);
     assert.equal(BIOMASTER_SKILLS.filter((s) => s.id.startsWith("openclaw-")).every((s) => s.proprietary && !s.shipped), true);
+    assert.equal(PIPELINES.some((p) => p.id.startsWith("openclaw-")), false);
+    assert.equal(FI_ALIAS_TO_SKU.length, 39);
+    assert.equal(ARCHITECTURE_ROLES.length, 12);
+    assert.deepEqual([...CHAIN_LAYERS], [
+      "agent",
+      "ngs",
+      "bulk",
+      "single_cell",
+      "multiomics",
+      "single_to_spatial",
+      "spatial",
+      "tme",
+    ]);
+    for (const a of FI_ALIAS_TO_SKU) {
+      assert.equal(a.sku, BIOMASTER_SKILLS.find((s) => s.id === a.alias)?.pipelineId, a.alias);
+      assert.ok(live.has(a.sku), a.alias);
+    }
+    const newIds = new Set<string>(NEW_CHAIN_SKU_IDS);
+    assert.equal(FI_ALIAS_TO_SKU.filter((a) => newIds.has(a.sku)).length, 16);
+    assert.equal(FI_ALIAS_TO_SKU.filter((a) => !newIds.has(a.sku)).length, 23);
+    assert.equal(NEW_CHAIN_SKU_IDS.length, 13);
+    for (const id of Object.values(CHAIN_HUBS)) {
+      assert.ok(live.has(id), id);
+    }
+    for (const id of NEW_CHAIN_SKU_IDS) {
+      assert.notEqual(getPipeline(id).requiresTianhe, "tianhe", id);
+    }
   });
 
   it("blocks human WGS/WES and allows explicit mouse", () => {
     assert.throws(() => assertPipelineSubmittable("wgs-v1", { species: "human" }), /人类遗传资源/);
     assert.throws(() => assertPipelineSubmittable("wes-v1"), /人类遗传资源/);
-    assert.equal(assertPipelineSubmittable("wgs-v1", { species: "mouse" }).id, "wgs-v1");
+    assert.throws(() => assertPipelineSubmittable("ngs-analysis-v1", { species: "human", assay: "wes" }), /人类遗传资源/);
+    assert.equal(assertPipelineSubmittable("ngs-analysis-v1", { species: "mouse", assay: "rna" }).id, "ngs-analysis-v1");
     assert.equal(assertPipelineSubmittable("enrichment-v1").id, "enrichment-v1");
     assert.equal(creditsCopy(2000, "样本"), "20 积分 / 样本");
   });
@@ -186,6 +233,61 @@ describe("pipeline catalog", () => {
     const fastq = items.find((p) => p.id === "bulk-rnaseq-fastq-v1");
     assert.ok(fastq?.description.includes("非天河"));
     assert.equal(fastq?.description.includes("本期模板占位交付"), false);
+    const anno = items.find((p) => p.id === "sc-annotation-v1");
+    assert.ok(anno?.description.includes("CellTypist"));
+    assert.ok(anno?.description.includes("联网"));
+    const tme = items.find((p) => p.id === "tme-immune-v1");
+    assert.ok(tme?.description.includes("Phase 6"));
+    const bus = items.find((p) => p.id === "tooluniverse-bus-v1");
+    assert.ok(bus?.description.includes("Scanpy"));
+  });
+});
+
+describe("deploy-phase chain", () => {
+  it("keeps annotation as three install units", () => {
+    assert.equal(ANNOTATION_LAYERS.length, 3);
+    const ids = ANNOTATION_LAYERS.map((l) => l.id);
+    assert.deepEqual(ids, ["sc-annotation-v1", "sc-cellagent-v1", "sc-foundation-v1"]);
+    assert.equal(new Set(ids).size, 3);
+    assert.ok(getPipeline("sc-annotation-v1").networkDeps?.some((d) => /celltypist/i.test(d)));
+    assert.equal(getPipeline("sc-foundation-v1").installPhase, 4);
+    assert.equal(getPipeline("sc-cellagent-v1").runtimeEnv, "env-biomni");
+  });
+
+  it("fixes spatial expert order and runtime isolates", () => {
+    assert.deepEqual(
+      SPATIAL_PIPELINE_ORDER.map((s) => s.step),
+      ["io", "preprocessing", "neighbors", "statistics", "domains", "visualization", "communication"],
+    );
+    assert.equal(getPipeline("spatial-deconv-v1").runtimeEnv, "spatial-r");
+    assert.equal(getPipeline("ngs-analysis-v1").runtimeEnv, "ngs-cli");
+    assert.equal(getPipeline("spatial-agent-v1").runtimeEnv, "env-biomni");
+    assert.equal(getPipeline("tme-immune-v1").installPhase, 6);
+    for (const p of PIPELINES.filter((x) => INDEPENDENT_PROJECT_IDS.includes(x.id))) {
+      assert.ok(p.installPhase, p.id);
+      assert.ok(p.runtimeEnv, p.id);
+      assert.notEqual(p.requiresTianhe, "tianhe", p.id);
+    }
+    const phases = INDEPENDENT_PROJECT_IDS.map((id) => getPipeline(id).installPhase!);
+    assert.equal(Math.max(...phases), 6);
+    assert.equal(getPipeline("tme-immune-v1").installPhase, Math.max(...phases));
+    assert.equal(SIBLING_DEPLOY_ROOT, "deploy/sc-spatial-tme");
+    assert.ok(EXISTING_SKU_RUNTIME["sc-annotation-v1"].networkDeps?.[0].includes("celltypist"));
+    for (const [id, meta] of Object.entries(EXISTING_SKU_RUNTIME)) {
+      const p = getPipeline(id);
+      assert.deepEqual(p.runtimeEnv, meta.runtimeEnv, id);
+      assert.equal(p.installPhase, meta.installPhase, id);
+    }
+  });
+
+  it("records FI dirs that differ from aliases", () => {
+    const anno = FI_ALIAS_TO_SKU.find((a) => a.alias === "openclaw-single-annotation");
+    assert.equal(anno?.fiDir, "bio-single-cell-cell-annotation");
+    const neigh = FI_ALIAS_TO_SKU.find((a) => a.alias === "openclaw-spatial-neighbors");
+    assert.equal(neigh?.fiDir, "bio-spatial-transcriptomics-spatial-neighbors");
+    assert.equal(neigh?.sku, "spatial-neighbors-v1");
+    const tu = FI_ALIAS_TO_SKU.find((a) => a.alias === "openclaw-tooluniverse-single-cell");
+    assert.equal(tu?.sku, "tooluniverse-bus-v1");
   });
 });
 
@@ -194,7 +296,15 @@ describe("pipeline intents", () => {
     assert.equal(matchPipelineIntent("做单细胞 RNA-Seq")?.pipelineId, "scrna-seq-v1");
     assert.equal(matchPipelineIntent("帮我跑 scrna 聚类")?.pipelineId, "scrna-seq-v1");
     assert.equal(matchPipelineIntent("帮我做 bulk RNA-seq 差异分析")?.pipelineId, "bulk-rnaseq-v1");
-    assert.equal(matchPipelineIntent("空间转录组 visium")?.pipelineId, "spatial-tx-v1");
+    assert.equal(matchPipelineIntent("空间转录组 visium")?.pipelineId, "spatial-agent-v1");
+    assert.equal(matchPipelineIntent("空间反卷积 RCTD")?.pipelineId, "spatial-deconv-v1");
+    assert.equal(matchPipelineIntent("肿瘤微环境免疫刻画")?.pipelineId, "tme-immune-v1");
+    assert.equal(matchPipelineIntent("bulk 反卷积")?.pipelineId, "bulk-bridge-v1");
+    assert.equal(matchPipelineIntent("scGPT 基础模型注释")?.pipelineId, "sc-foundation-v1");
+    assert.equal(matchPipelineIntent("CellAgent 注释")?.pipelineId, "sc-cellagent-v1");
+    assert.equal(matchPipelineIntent("空间邻域图")?.pipelineId, "spatial-neighbors-v1");
+    assert.equal(matchPipelineIntent("ST 工作流 stagent")?.pipelineId, "st-agent-v1");
+    assert.equal(matchPipelineIntent("跑一下 NGS 管线")?.pipelineId, "ngs-analysis-v1");
   });
 
   it("routes enrichment, plot, and WGS species", () => {

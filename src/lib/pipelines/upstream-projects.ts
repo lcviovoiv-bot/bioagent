@@ -388,8 +388,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   }),
   project({
     id: "sc-annotation-v1",
-    name: "单细胞注释",
-    description: `CellTypist / PopV / marker 注释占位（非完整 Cell Ranger）。${HONEST_HYBRID}`,
+    name: "单细胞参考注释",
+    description: `参考层：CellTypist / SingleR / Azimuth / scPred。CellTypist 装包后仍需联网 download_models。不与 CellAgent/foundation 混成一个安装单元。${HONEST_HYBRID}`,
     priceFen: 800,
     priceMode: "per_run",
     unit: "项目",
@@ -399,6 +399,11 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "hybrid",
     domain: "genomics",
+    runtimeEnv: ["sc-base", "sc-r"],
+    installPhase: 2,
+    fiSkillDir: "bio-single-cell-cell-annotation",
+    networkDeps: ["celltypist.models.download_models — first run needs network"],
+    runtimeNotes: "Reference annotation layer only. Do not merge with CellAgent or foundation SKUs.",
   }),
   project({
     id: "sc-batch-v1",
