@@ -305,10 +305,10 @@ export function FileUploader({
 
       {info && <p className="mt-2 text-xs text-sky-700">{info}</p>}
 
-      {(busy || progress > 0) && (
+      {busy && (
         <div className="mt-2">
           <div className="mb-1 flex justify-between text-[11px] text-muted-foreground">
-            <span>{busy ? "上传中…" : "进度"}</span>
+            <span>上传中…</span>
             <span>{Math.round(progress * 100)}%</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-muted">
