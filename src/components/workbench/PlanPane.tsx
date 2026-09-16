@@ -96,8 +96,18 @@ export function PlanPane({
   }
 
   let pipe = null as ReturnType<typeof getPipeline> | null;
+  let chainMeta: {
+    chainGroups?: string[];
+    chainStepsByGroup?: Record<string, { label: string; sku: string; group?: string }[]>;
+    parentSku?: string;
+    delegateSku?: string;
+    gatewayDelegateNote?: string;
+  } = {};
   try {
-    if (plan) pipe = getPipeline(plan.pipelineId);
+    if (plan) {
+      pipe = getPipeline(plan.pipelineId);
+      chainMeta = JSON.parse(plan.paramsJson || "{}") as typeof chainMeta;
+    }
   } catch {
     pipe = null;
   }
@@ -125,6 +135,34 @@ export function PlanPane({
               <div>墙钟 {Math.round(plan.timeSec / 60)} 分钟</div>
               <div>样本 {plan.sampleCount}</div>
             </div>
+            {chainMeta.chainGroups?.length ? (
+              <div className="mt-3 space-y-2 rounded-lg border border-border bg-muted/30 p-2 text-xs">
+                <div className="font-medium text-foreground">多 Skill 链分组</div>
+                {chainMeta.parentSku && chainMeta.delegateSku ? (
+                  <div className="text-muted-foreground">
+                    层级：{chainMeta.parentSku} → {chainMeta.delegateSku}
+                  </div>
+                ) : null}
+                {chainMeta.chainGroups.map((g) => {
+                  const steps = chainMeta.chainStepsByGroup?.[g] || [];
+                  return (
+                    <div key={g}>
+                      <div className="text-[11px] font-medium text-sky-700">{g}</div>
+                      <ul className="mt-0.5 list-inside list-decimal text-[11px] text-muted-foreground">
+                        {steps.map((s, i) => (
+                          <li key={`${g}-${i}`}>
+                            {s.label} · {s.sku}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+                {chainMeta.gatewayDelegateNote ? (
+                  <p className="text-[10px] text-amber-800">{chainMeta.gatewayDelegateNote}</p>
+                ) : null}
+              </div>
+            ) : null}
             <div className="mt-3 text-sky-700">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
             <p className="mt-2 text-xs text-amber-800">
               {CONFIRM_COPY.draftHint} 批准即预冻结积分，完成后多退少补。未勾选演示数据时，不会自动用小鼠数据。

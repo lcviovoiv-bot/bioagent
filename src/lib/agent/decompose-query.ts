@@ -2,9 +2,16 @@ import { normalizeQuery } from "@/lib/agent/text";
 import {
   CHAIN_TEMPLATES,
   assertNoOpenclawProductIds,
+  computeChainGroups,
+  resolveTemplateSteps,
+  type ChainGroup,
   type ChainTemplate,
   type ChainTemplateStep,
 } from "@/lib/agent/chain-templates";
+import {
+  isSpatialHypothesisQuery,
+  isStSpecificQuery,
+} from "@/lib/agent/routing-hints";
 import { selectPipelineFromQuery, type RetrievedPipeline } from "@/lib/agent/retrieve";
 
 export type DecomposeMode = "single-hub" | "chain";
@@ -15,9 +22,11 @@ export type DecomposedQuery = {
   templateName?: string;
   steps?: ChainTemplateStep[];
   primarySku?: string;
-  /** Populated in single-hub mode from retrieve. */
+  /** Umbrella hub (spatial-agent-v1) when ST delegate is active. */
+  parentSku?: string;
+  delegateSku?: string;
+  chainGroups?: ChainGroup[];
   retrieved?: RetrievedPipeline | null;
-  /** Matched domain tags for debugging / UI hints. */
   domains?: string[];
 };
 
@@ -82,7 +91,45 @@ function matchTemplate(q: string, flags: DomainFlags): ChainTemplate | undefined
   return undefined;
 }
 
-/** Simple plot / single-assay queries stay on one hub SKU. */
+function resolveHubHierarchy(template: ChainTemplate, q: string): {
+  primarySku: string;
+  parentSku?: string;
+  delegateSku?: string;
+} {
+  const st = isStSpecificQuery(q) && !isSpatialHypothesisQuery(q);
+  const parentSku = template.parentSku || (st ? "spatial-agent-v1" : undefined);
+  const delegateSku = st ? "st-agent-v1" : template.delegateSku;
+
+  if (template.id === "spatial-only" && st) {
+    return { primarySku: "spatial-agent-v1", parentSku: "spatial-agent-v1", delegateSku: "st-agent-v1" };
+  }
+  if (st && template.primarySku === "spatial-agent-v1") {
+    return { primarySku: "spatial-agent-v1", parentSku: "spatial-agent-v1", delegateSku: "st-agent-v1" };
+  }
+  return {
+    primarySku: template.primarySku,
+    parentSku: parentSku || template.parentSku,
+    delegateSku,
+  };
+}
+
+function packChain(template: ChainTemplate, q: string, domains: string[]): DecomposedQuery {
+  const steps = resolveTemplateSteps(template, q);
+  assertNoOpenclawProductIds(steps);
+  const hubs = resolveHubHierarchy(template, q);
+  return {
+    mode: "chain",
+    templateId: template.id,
+    templateName: template.name,
+    steps,
+    primarySku: hubs.primarySku,
+    parentSku: hubs.parentSku,
+    delegateSku: hubs.delegateSku,
+    chainGroups: computeChainGroups(steps),
+    domains,
+  };
+}
+
 function isSimpleSingleHub(q: string, flags: DomainFlags): boolean {
   if (flags.plot && !flags.spatial && !flags.scrna && !flags.tme) return true;
   const retrieved = selectPipelineFromQuery(q);
@@ -92,10 +139,6 @@ function isSimpleSingleHub(q: string, flags: DomainFlags): boolean {
   return false;
 }
 
-/**
- * Decompose a natural-language research query into a template-bound multi-skill chain
- * or a single catalog hub SKU.
- */
 export function decomposeQuery(query: string): DecomposedQuery {
   const q = query.trim();
   const flags = detectDomains(q);
@@ -107,27 +150,11 @@ export function decomposeQuery(query: string): DecomposedQuery {
 
   const template = matchTemplate(q, flags);
   if (template && (isMultiDomain(flags) || template.id === "lung-cancer-tme-demo")) {
-    assertNoOpenclawProductIds(template.steps);
-    return {
-      mode: "chain",
-      templateId: template.id,
-      templateName: template.name,
-      steps: template.steps,
-      primarySku: template.primarySku,
-      domains,
-    };
+    return packChain(template, q, domains);
   }
 
   if (template && template.id !== "scrna-only" && template.id !== "spatial-only") {
-    assertNoOpenclawProductIds(template.steps);
-    return {
-      mode: "chain",
-      templateId: template.id,
-      templateName: template.name,
-      steps: template.steps,
-      primarySku: template.primarySku,
-      domains,
-    };
+    return packChain(template, q, domains);
   }
 
   const retrieved = selectPipelineFromQuery(q);
@@ -136,15 +163,7 @@ export function decomposeQuery(query: string): DecomposedQuery {
   }
 
   if (template && isMultiDomain(flags)) {
-    assertNoOpenclawProductIds(template.steps);
-    return {
-      mode: "chain",
-      templateId: template.id,
-      templateName: template.name,
-      steps: template.steps,
-      primarySku: template.primarySku,
-      domains,
-    };
+    return packChain(template, q, domains);
   }
 
   return { mode: "single-hub", retrieved, domains };

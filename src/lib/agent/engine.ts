@@ -6,7 +6,11 @@ import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { COMING_SOON, HUMAN_GENETICS_REFUSAL, PIPELINES, catalogListItems, defaultPlanSteps, getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { bioskillsForPipeline } from "@/lib/agent/bioskills-retrieve";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
-import { chainStepLabels, chainStepsToBiogeniusPlan } from "@/lib/agent/chain-templates";
+import {
+  chainStepLabels,
+  chainStepsByGroup,
+  chainStepsToBiogeniusPlan,
+} from "@/lib/agent/chain-templates";
 import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { diagnoseFailure, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
@@ -183,6 +187,7 @@ export async function runZhisheng(input: {
         const matchedSkills = bioskillsForPipeline(q, pipe.id);
         const stepLabels = chainStepLabels(decomposed.steps);
         const templatePlan = chainStepsToBiogeniusPlan(decomposed.steps, q);
+        const grouped = chainStepsByGroup(decomposed.steps);
         const plan = await createDraftPlan({
           userId: input.userId,
           projectId: project.id,
@@ -192,8 +197,15 @@ export async function runZhisheng(input: {
             chainTemplateId: decomposed.templateId,
             chainTemplateName: decomposed.templateName,
             chainSteps: decomposed.steps,
+            chainGroups: decomposed.chainGroups,
+            chainStepsByGroup: grouped,
+            parentSku: decomposed.parentSku,
+            delegateSku: decomposed.delegateSku,
             plan: templatePlan,
             chainDomains: decomposed.domains,
+            gatewayDelegateNote: decomposed.delegateSku
+              ? `${decomposed.delegateSku} 为 ${decomposed.parentSku || pipe.id} 下 ST 专精子节点；gateway 逐步 delegate 尚未全接线，计划 UI 已展示层级。`
+              : undefined,
             ...(matchedSkills.length
               ? { upstreamBioskills: matchedSkills.map((s) => ({ id: s.id, name: s.name })) }
               : {}),
@@ -205,8 +217,15 @@ export async function runZhisheng(input: {
           matchedSkills.length > 0
             ? ` 已匹配 ${matchedSkills.length} 条 BioSkills 知识（${matchedSkills.map((s) => s.name).join("、")}）。`
             : "";
+        const hubHint =
+          decomposed.delegateSku && decomposed.parentSku
+            ? ` 编排层级：${decomposed.parentSku} → ${decomposed.delegateSku}（ST 专精）。`
+            : "";
+        const groupHint = decomposed.chainGroups?.length
+          ? ` 分组：${decomposed.chainGroups.join(" → ")}。`
+          : "";
         reply ||=
-          `已按「${decomposed.templateName}」模板分解为 ${decomposed.steps.length} 步多 Skill 链（主 hub：${pipe.name}）。${skillHint}` +
+          `已按「${decomposed.templateName}」模板分解为 ${decomposed.steps.length} 步多 Skill 链（主 hub：${pipe.name}）。${hubHint}${groupHint}${skillHint}` +
           `步骤已绑定 FI SKU，不会由 LLM 随意发明节点。确认后才会进入逐步 Execute / Debug / Check 并预冻结积分。${CONFIRM_COPY.draftHint}`;
       } catch (e) {
         reply = e instanceof Error ? e.message : "无法起草链式计划";

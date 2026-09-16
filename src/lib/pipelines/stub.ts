@@ -128,12 +128,22 @@ Fibroblast\t0.29
     lines.push(`[bulk-bridge] mode=${mode} (not yhbatch)`);
   } else if (pipe.id === "spatial-agent-v1" || pipe.id === "st-agent-v1") {
     const experts = SPATIAL_PIPELINE_ORDER.map((s) => s.sku).filter((id, i, arr) => arr.indexOf(id) === i);
+    const parentHub = String(input.params?.parentHub || "");
+    const isSt = pipe.id === "st-agent-v1";
     await writeOrchestration(outDir, pipe.id, experts, {
       order: SPATIAL_PIPELINE_ORDER.map((s) => `${s.step}:${s.sku}`).join(" > "),
       spatial_r_deconv: "spatial-deconv-v1",
       runtime: "env-biomni",
+      parentHub: isSt ? parentHub || "spatial-agent-v1" : undefined,
+      hypothesis_synthesis: !isSt && Boolean(input.params?.hypothesisSynthesis),
+      codegen: isSt ? "STAgent" : undefined,
+      delegateSku: isSt ? "st-agent-v1" : undefined,
     });
-    lines.push(`[${pipe.id}] spatial order io>preprocess>neighbors>stats>domains>viz/comm (not yhbatch)`);
+    lines.push(
+      isSt
+        ? `[st-agent-v1] ST workflow codegen under ${parentHub || "spatial-agent-v1"} umbrella (not yhbatch)`
+        : `[spatial-agent-v1] hypothesis + expert orchestration io>preprocess>neighbors>stats>domains>viz/comm`,
+    );
   } else if (pipe.id === "spatial-deconv-v1") {
     const tsv = `spot\tT_cell\tMonocyte\tB_cell
 spotA\t0.4\t0.3\t0.3

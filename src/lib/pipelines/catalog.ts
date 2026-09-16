@@ -38,6 +38,11 @@ export type PipelineDef = {
   runtimeNotes?: string;
 };
 
+/** Hub hierarchy: child SKU → umbrella parent (P1 spatialagent → stagent). */
+export const PIPELINE_PARENT_HUB: Partial<Record<string, string>> = {
+  "st-agent-v1": "spatial-agent-v1",
+};
+
 export type ComingSoonDef = {
   id: string;
   name: string;
