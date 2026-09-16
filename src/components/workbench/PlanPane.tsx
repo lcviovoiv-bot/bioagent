@@ -119,7 +119,7 @@ export function PlanPane({
               <div>样本 {plan.sampleCount}</div>
             </div>
             <div className="mt-3 text-sky-700">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
-            <p className="mt-2 text-xs text-amber-800">提交即预冻结积分，完成后多退少补。未上传时不会偷偷用小鼠演示数据。</p>
+            <p className="mt-2 text-xs text-amber-800">提交即预冻结积分，完成后多退少补。未勾选演示数据时，不会自动用小鼠数据。</p>
             <label className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
               <input
                 type="checkbox"
