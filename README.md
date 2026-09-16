@@ -21,6 +21,25 @@ npm run dev
 
 未确认计划不会扣费。完成后按实际核时 + Token **多退少补**。欠费熔断不会把可用余额清零。
 
+## 数据接入
+
+| 场景 | 做法 |
+|------|------|
+| **最优**：数据已在 Server/超算 | CLI / 工作台 **登记绝对路径**（`hpc:///...`），不搬字节，任务就近读 |
+| **网页**：按体积自动分流 | ≤50MB 直传；50MB–5GB 分片（8MB）；>5GB 对象存储多分片（64MB，上限 50GB） |
+| **兜底**：必须进平台对象存储 | `biogenius sync` 流式直传（不经网页表单、不经 Next 内存） |
+
+网页支持拖拽、多选与「打开文件夹」。上传表格后会自动体检（counts / metadata / DEG）。
+
+```bash
+npm run biogenius -- login --phone 13800138000 --password demo1234
+npm run biogenius -- dataset register-path /data/wgs/sample_R1.fastq.gz
+npm run biogenius -- dataset create --name cohort-A
+npm run biogenius -- sync ./fastq --dataset <dataset-id>
+```
+
+默认 `OBJECT_STORE=local`（落盘 `blobs/object-store/`）。
+
 ## 首期范围
 
 - Plot Agent（禁网沙箱出 SVG）

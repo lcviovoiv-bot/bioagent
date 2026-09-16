@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { freezeForJob, settleBill } from "@/lib/billing/wallet";
 import { tickWatchdog } from "@/lib/billing/watchdog";
 import { getAdapter } from "@/lib/hpc/adapter";
-import { jobWorkDir, writeBlob } from "@/lib/files";
+import { jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
 import { getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
@@ -99,6 +99,11 @@ export async function confirmAndSubmit(planId: string, userId: string) {
 
   const adapter = getAdapter();
   const params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
+  const { datasetFileSpecs } = await import("@/lib/datasets");
+  const registered = await datasetFileSpecs(userId, plan.projectId);
+  if (registered.length) {
+    params.files = [...registered, ...((params.files as string[]) || [])];
+  }
   const submitted = await adapter.submit({
     jobId,
     pipelineId: plan.pipelineId,
@@ -117,17 +122,18 @@ export async function confirmAndSubmit(planId: string, userId: string) {
 }
 
 async function stageInputs(userId: string, projectId: string, workDir: string, pipelineId: string) {
-  const files = await prisma.projectFile.findMany({ where: { projectId, kind: "input" } });
+  const files = await prisma.projectFile.findMany({
+    where: { projectId, kind: { in: ["input", "counts", "metadata", "table"] } },
+  });
   const destIn = join(workDir, "in");
   let copied = 0;
   for (const f of files) {
     try {
+      const name = stageFileName(f.kind, f.name, pipelineId);
+      if (!name) continue;
       const buf = await readFile(join(process.cwd(), "blobs", f.relPath));
-      const name = f.name.toLowerCase().includes("meta") ? "metadata.tsv" : pipelineId === "plot-agent-v1" ? "table.tsv" : "counts.tsv";
-      if (f.name.toLowerCase().includes("count") || f.name.endsWith(".tsv") || f.name.endsWith(".csv")) {
-        await writeFile(join(destIn, name), buf);
-        copied += 1;
-      }
+      await writeFile(join(destIn, name), buf);
+      copied += 1;
     } catch {
       /* skip */
     }
@@ -231,7 +237,7 @@ async function indexOutputs(userId: string, projectId: string, jobId: string) {
         name,
         relPath: join(userId, projectId, jobId, "out", name),
         mime: name.endsWith(".svg") ? "image/svg+xml" : "text/plain",
-        size: 0,
+        size: BigInt(0),
       },
     });
   }
