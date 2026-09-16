@@ -142,9 +142,45 @@ spotC\t0.1\t0.2\t0.7
 `;
     await writeFile(join(outDir, "result.tsv"), tsv, "utf8");
     lines.push("[spatial-deconv] spatial-r RCTD/SPOTlight placeholder");
-  } else if (pipe.id === "spatial-neighbors-v1" || pipe.id === "spatial-stats-v1" || pipe.id === "spatial-domains-v1" || pipe.id === "spatial-comm-v1") {
-    await writeGenericTable(outDir, pipe.id);
-    lines.push(`[${pipe.id}] sc-base spatial expert node`);
+  } else if (pipe.id === "spatial-neighbors-v1") {
+    const tsv = `spot\tneighbor\tedge_type\tdistance
+spotA\tspotB\tknn\t1.0
+spotA\tspotC\tdelaunay\t1.4
+spotB\tspotC\tradius\t0.8
+`;
+    await writeFile(join(outDir, "result.tsv"), tsv, "utf8");
+    lines.push("[spatial-neighbors] sc-base kNN/Delaunay/radius graph (hybrid stub)");
+  } else if (pipe.id === "spatial-stats-v1") {
+    const tsv = `feature\tmoran_i\tgeary_c\tp_value
+CD3D\t0.42\t0.31\t0.001
+MS4A1\t0.28\t0.44\t0.02
+COL1A1\t0.55\t0.22\t0.0004
+`;
+    await writeFile(join(outDir, "result.tsv"), tsv, "utf8");
+    lines.push("[spatial-stats] sc-base Moran/Geary spatial autocorrelation (hybrid stub)");
+  } else if (pipe.id === "spatial-domains-v1") {
+    const tsv = `spot\tdomain\tn_neighbors
+spotA\ttumor_core\t6
+spotB\tstroma\t5
+spotC\timmune_niche\t7
+`;
+    await writeFile(join(outDir, "result.tsv"), tsv, "utf8");
+    lines.push("[spatial-domains] sc-base expression+neighborhood domains (hybrid stub)");
+  } else if (pipe.id === "spatial-comm-v1") {
+    const tsv = `sender\treceiver\tligand\treceptor\tscore
+T_cell\tMacrophage\tIFNG\tIFNGR1\t0.71
+Fibroblast\tT_cell\tCXCL12\tCXCR4\t0.58
+`;
+    await writeFile(join(outDir, "result.tsv"), tsv, "utf8");
+    lines.push("[spatial-comm] sc-base ligand–receptor + neighborhood (hybrid stub)");
+  } else if (pipe.id === "sc-annotation-v1") {
+    const tsv = `barcode\tcelltype\tlayer\tbackend
+AAACCTG1\tT_cell\treference\tCellTypist
+AAACCTG2\tMonocyte\treference\tSingleR
+AAATGCC1\tB_cell\treference\tAzimuth
+`;
+    await writeFile(join(outDir, "result.tsv"), tsv, "utf8");
+    lines.push("[sc-annotation] reference layer CellTypist/SingleR/Azimuth/scPred (network for CellTypist models)");
   } else if (pipe.id === "sc-cellagent-v1") {
     await writeFile(join(outDir, "result.tsv"), "barcode\tcellagent_label\nAAACCTG1\tT_cell\n", "utf8");
     lines.push("[sc-cellagent] CellAgent layer; not CellTypist reference");
