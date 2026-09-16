@@ -1,4 +1,5 @@
 import { BIOGENIUS_PRICE_FEN, BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN } from "@/lib/money";
+import { UPSTREAM_PROJECTS } from "@/lib/pipelines/upstream-projects";
 
 export type TianheRequirement = "tianhe" | "local" | "hybrid";
 export type PriceMode = "per_sample" | "per_run" | "per_hour";
@@ -35,7 +36,11 @@ export type ComingSoonDef = {
   domain?: BiomniDomain;
 };
 
-/** Biomni `read_module2api()` 的 22 个学科领域，顺序与 biomni/utils.py 一致。 */
+/**
+ * Biomni `read_module2api()` 的 22 个学科领域，顺序与
+ * `upstream/biomni/biomni/utils.py` 完全一致。这是目录分组的唯一分类规则，
+ * 不另造智生桶。空桶按 Biomni UI（该 22 个领域均有工具）处理：有条目才展示。
+ */
 export const BIOMNI_DOMAINS = [
   "literature",
   "biochemistry",
@@ -118,7 +123,7 @@ export function creditsCopy(priceFen: number, unit: string): string {
   return `${amount} 积分 / ${unit}`;
 }
 
-export const PIPELINES: PipelineDef[] = [
+const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "plot-agent-v1",
     name: "Plot Agent 科研画图",
@@ -517,6 +522,8 @@ export const PIPELINES: PipelineDef[] = [
     domain: "genomics",
   },
 ];
+
+export const PIPELINES: PipelineDef[] = [...CORE_PIPELINES, ...UPSTREAM_PROJECTS];
 
 export const PIPELINE_DOMAIN: Record<string, BiomniDomain> = Object.fromEntries(
   PIPELINES.map((p) => [p.id, p.domain]),

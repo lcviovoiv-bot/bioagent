@@ -15,6 +15,16 @@ import {
   pipelinesByBiomniDomain,
 } from "../src/lib/pipelines/catalog";
 import { matchPipelineIntent } from "../src/lib/pipelines/intents";
+import { UPSTREAM_PROJECT_IDS } from "../src/lib/pipelines/upstream-projects";
+import {
+  BIOMASTER_PROPRIETARY_COUNT,
+  BIOMASTER_SHIPPED_COUNT,
+  BIOMASTER_SKILL_COUNT,
+  BIOMNI_TOOL_COUNT,
+  BIOMNI_TOOLS,
+  BIOMASTER_SKILLS,
+  UPSTREAM_ENTRIES,
+} from "../src/lib/pipelines/upstream-map";
 
 const LIVE_IDS = [
   "plot-agent-v1",
@@ -133,10 +143,29 @@ describe("pipeline catalog", () => {
     );
     const chatGroups = groupCatalogItemsByDomain(catalogListItems());
     assert.ok(chatGroups.every((g) => g.items.length > 0));
+    assert.equal(chatGroups.length, BIOMNI_DOMAINS.length);
     assert.equal(
       chatGroups.reduce((n, g) => n + g.items.length, 0),
       PIPELINES.length,
     );
+    for (const id of UPSTREAM_PROJECT_IDS) {
+      assert.ok(ids.includes(id), `missing upstream project ${id}`);
+      assert.notEqual(getPipeline(id).requiresTianhe, "tianhe", id);
+    }
+  });
+
+  it("maps every Biomni tool and BioMaster skill onto Biomni domains", () => {
+    assert.equal(BIOMNI_TOOL_COUNT, 224);
+    assert.equal(BIOMASTER_SKILL_COUNT, 185);
+    assert.equal(BIOMASTER_PROPRIETARY_COUNT, 39);
+    assert.equal(BIOMASTER_SHIPPED_COUNT, 146);
+    const live = new Set(PIPELINES.map((p) => p.id));
+    for (const e of UPSTREAM_ENTRIES) {
+      assert.ok((BIOMNI_DOMAINS as readonly string[]).includes(e.domain), e.id);
+      assert.ok(live.has(e.pipelineId), `${e.id} -> ${e.pipelineId}`);
+    }
+    assert.equal(BIOMNI_TOOLS.length, 224);
+    assert.equal(BIOMASTER_SKILLS.filter((s) => s.id.startsWith("openclaw-")).every((s) => s.proprietary && !s.shipped), true);
   });
 
   it("blocks human WGS/WES and allows explicit mouse", () => {
@@ -174,5 +203,8 @@ describe("pipeline intents", () => {
     assert.equal(matchPipelineIntent("人源 WGS 重测序")?.pipelineId, "wgs-v1");
     assert.equal(matchPipelineIntent("人源 WGS 重测序")?.params.species, "human");
     assert.equal(matchPipelineIntent("小鼠全基因组重测序")?.params.species, "mouse");
+    assert.equal(matchPipelineIntent("单细胞注释 CellTypist")?.pipelineId, "sc-annotation-v1");
+    assert.equal(matchPipelineIntent("文献检索 pubmed")?.pipelineId, "literature-search-v1");
+    assert.equal(matchPipelineIntent("ADMET 药物安全")?.pipelineId, "pharmacology-admet-v1");
   });
 });
