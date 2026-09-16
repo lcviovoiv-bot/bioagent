@@ -73,6 +73,7 @@ export async function confirmAndSubmit(planId: string, userId: string) {
   await mkdir(join(workDir, "out"), { recursive: true });
   await stageInputs(userId, plan.projectId, workDir, plan.pipelineId);
 
+  const adapterName = plan.pipelineId === "biogenius-v1" ? "biogenius" : process.env.HPC_ADAPTER || "local";
   await prisma.job.create({
     data: {
       id: jobId,
@@ -80,7 +81,7 @@ export async function confirmAndSubmit(planId: string, userId: string) {
       projectId: plan.projectId,
       planId: plan.id,
       pipelineId: plan.pipelineId,
-      adapter: process.env.HPC_ADAPTER || "local",
+      adapter: adapterName,
       status: "queued",
       cpus: plan.cpus,
       memMb: plan.memMb,
@@ -102,12 +103,21 @@ export async function confirmAndSubmit(planId: string, userId: string) {
     throw e;
   }
 
-  const adapter = getAdapter();
+  const adapter = getAdapter(adapterName);
   const params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
   const { datasetFileSpecs } = await import("@/lib/datasets");
   const registered = await datasetFileSpecs(userId, plan.projectId);
   if (registered.length) {
     params.files = [...registered, ...((params.files as string[]) || [])];
+  }
+  if (plan.pipelineId === "biogenius-v1") {
+    const { readdir } = await import("fs/promises");
+    try {
+      const names = await readdir(join(workDir, "in"));
+      params.files = [...(Array.isArray(params.files) ? (params.files as string[]) : []), ...names.map((n) => `${join(workDir, "in", n)}: uploaded ${n}`)];
+    } catch {
+      /* staged files optional */
+    }
   }
   const submitted = await adapter.submit({
     jobId,
@@ -146,13 +156,17 @@ async function stageInputs(userId: string, projectId: string, workDir: string, p
   if (copied === 0) {
     const demoCounts = join(process.cwd(), "data/demo/counts.tsv");
     const demoMeta = join(process.cwd(), "data/demo/metadata.tsv");
+    const biogeniusDemo = join(process.cwd(), "vendor/biogenius/data/demo-counts.tsv");
     try {
-      await copyFile(demoCounts, join(destIn, pipelineId === "plot-agent-v1" ? "table.tsv" : "counts.tsv"));
-      await copyFile(demoMeta, join(destIn, "metadata.tsv"));
       if (pipelineId === "plot-agent-v1") {
         await copyFile(join(process.cwd(), "data/demo/deg.tsv"), join(destIn, "table.tsv")).catch(async () => {
           await copyFile(demoCounts, join(destIn, "table.tsv"));
         });
+      } else if (pipelineId === "biogenius-v1") {
+        await copyFile(biogeniusDemo, join(destIn, "demo-counts.tsv"));
+      } else {
+        await copyFile(demoCounts, join(destIn, "counts.tsv"));
+        await copyFile(demoMeta, join(destIn, "metadata.tsv"));
       }
     } catch {
       await writeBlob([userId, projectId, "demo", "placeholder.txt"], "missing demo");

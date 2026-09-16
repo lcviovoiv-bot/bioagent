@@ -104,7 +104,7 @@ export function ChatPane({
               中间栏可直接选择分析流程。也可以告诉我要做 Bulk RNA-Seq、单细胞或画火山图。计划需你确认后才会预冻结积分。
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {["帮我做 bulk RNA-seq 差异分析", "做单细胞 RNA-Seq", "GO/KEGG 富集", "画一张火山图", "检查上传的数据", "查看积分余额"].map(
+              {["帮我做 bulk RNA-seq 差异分析", "用 BioGenius 规划 ChIP-seq", "做单细胞 RNA-Seq", "画一张火山图", "检查上传的数据", "查看积分余额"].map(
                 (q) => (
                   <button
                     key={q}

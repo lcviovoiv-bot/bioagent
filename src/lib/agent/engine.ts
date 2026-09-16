@@ -5,6 +5,8 @@ import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { COMING_SOON, PIPELINES, catalogListItems, defaultPlanSteps, getPipeline, pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { matchPipelineIntent } from "@/lib/pipelines/intents";
+import { classifyZhishengQuery } from "@/lib/agent/classify";
+import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { summarizeDataReport } from "@/lib/data/summarize";
@@ -128,7 +130,40 @@ export async function runZhisheng(input: {
   } else if (/流程|pipeline|能做什么|服务|价目|目录/.test(q)) {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
     reply ||=
-      "当前目录全部可提交。确认分析计划后才会预冻结积分并调度计算。";
+      "当前目录全部可提交。ChIP / 单细胞 / Hi-C 对话会走 BioGenius Plan Agent。确认分析计划后才会预冻结积分并调度计算。";
+  } else if (classifyZhishengQuery(q) === "biogenius") {
+    try {
+      const files = await prisma.projectFile.findMany({
+        where: { projectId: project.id },
+        orderBy: { createdAt: "asc" },
+        take: 20,
+      });
+      const fileSpecs =
+        files.length > 0
+          ? files.map((f) => `./blobs/${f.relPath}: ${f.name}`)
+          : ["./data/demo-counts.tsv: gene-by-sample count matrix (demo)"];
+      const bm = await biogeniusPlan({ goal: q, files: fileSpecs });
+      const plan = await createDraftPlan({
+        userId: input.userId,
+        projectId: project.id,
+        pipelineId: "biogenius-v1",
+        params: { goal: q, taskId: bm.taskId, plan: bm.plan, files: fileSpecs },
+        sampleCount: 1,
+      });
+      const steps = planSteps(bm.plan);
+      cards.push(toPlanCard(plan, steps.length ? steps : defaultPlanSteps(getPipeline("biogenius-v1"))));
+      reply ||= `已调用开源 BioGenius 的 Plan Agent，生成 ${(bm.plan.plan || []).length} 步分析。确认后才会进入 Execute（TASK）、Debug 与 Check。未确认不扣积分。`;
+    } catch (e) {
+      reply ||= `BioGenius 网关暂不可用（${e instanceof Error ? e.message : "error"}）。请先运行 npm run biogenius:gateway`;
+      cards.push({
+        kind: "pipelines",
+        items: catalogListItems(),
+      });
+    }
+  } else if (classifyZhishengQuery(q) === "coming_soon") {
+    reply ||=
+      "96 核交互沙箱与人源遗传资源 WGS 对话暂不走 Plan Agent。目录里仍有占位条目，全国上线前不要当真流程。";
+    cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
   } else {
     const intent = matchPipelineIntent(q);
     if (intent) {
@@ -144,7 +179,7 @@ export async function runZhisheng(input: {
       reply ||= `已起草「${pipe.name}」计划（${pipe.priceCopy}）。请在中间栏核对后点击「确认并提交」。未确认不会扣积分。`;
     } else {
       reply ||=
-        "我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）让我起草 RNA-Seq、单细胞或画图计划；4）确认后才会预冻结积分并调度计算。";
+        "我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）让我起草 RNA-Seq、画图或用 BioGenius 规划 ChIP / 单细胞 / Hi-C；4）确认后才会预冻结积分并调度计算。";
       cards.push({
         kind: "pipelines",
         items: catalogListItems(),

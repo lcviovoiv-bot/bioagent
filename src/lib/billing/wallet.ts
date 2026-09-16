@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { estimateFrozenFen } from "@/lib/money";
 
@@ -156,21 +157,28 @@ export async function addTokenFen(billId: string, tokenFen: number) {
 }
 
 export async function recharge(userId: string, amountFen: number, note = "充值") {
-  return prisma.$transaction(async (tx) => {
-    const wallet = await tx.userWallet.update({
-      where: { userId },
-      data: { availableFen: { increment: amountFen } },
-    });
-    await tx.walletLedger.create({
-      data: {
-        userId,
-        kind: "recharge",
-        amountFen,
-        availableAfterFen: wallet.availableFen,
-        frozenAfterFen: wallet.frozenFen,
-        note,
-      },
-    });
-    return wallet;
+  return prisma.$transaction((tx) => rechargeInTx(tx, userId, amountFen, note));
+}
+
+export async function rechargeInTx(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  amountFen: number,
+  note = "充值",
+) {
+  const wallet = await tx.userWallet.update({
+    where: { userId },
+    data: { availableFen: { increment: amountFen } },
   });
+  await tx.walletLedger.create({
+    data: {
+      userId,
+      kind: "recharge",
+      amountFen,
+      availableAfterFen: wallet.availableFen,
+      frozenAfterFen: wallet.frozenFen,
+      note,
+    },
+  });
+  return wallet;
 }
