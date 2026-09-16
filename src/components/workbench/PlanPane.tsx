@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
-import { FileUploader, type ListedDataset, type ListedFile } from "@/components/workbench/FileUploader";
+import { FileUploader, type ListedFile } from "@/components/workbench/FileUploader";
 import { PipelineCatalog } from "@/components/workbench/PipelineCatalog";
 import { getPipeline } from "@/lib/pipelines/catalog";
 
@@ -29,7 +29,6 @@ export function PlanPane({
   onDrafted: (id: string) => void;
 }) {
   const [files, setFiles] = useState<ListedFile[]>([]);
-  const [datasets, setDatasets] = useState<ListedDataset[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,7 +39,6 @@ export function PlanPane({
     const res = await fetch("/api/projects", { headers: authHeaders() });
     const data = await res.json();
     setFiles(data.files || []);
-    setDatasets(data.datasets || []);
     const found = (data.plans || []).find((p: Plan) => p.id === planId) || data.plans?.[0];
     setPlan(found || null);
   }
@@ -106,7 +104,7 @@ export function PlanPane({
         项目文件 / 分析计划
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
-        <FileUploader files={files} datasets={datasets} onChanged={refresh} />
+        <FileUploader files={files} onChanged={refresh} />
 
         {!plan ? (
           <p className="text-muted-foreground">选择流程或与智生对话生成计划。未确认不会扣积分。</p>

@@ -12,14 +12,6 @@ import {
 
 export type ListedFile = { id: string; name: string; kind: string; size?: number; uploadMethod?: string };
 
-export type ListedDataset = {
-  id: string;
-  name: string;
-  source: string;
-  status: string;
-  objects?: { id: string; name: string; uri: string; kind: string; status: string; sizeBytes: string }[];
-};
-
 const CONCURRENCY = 3;
 const ACCEPT = [...OK_UPLOAD_EXTS].join(",");
 
@@ -31,11 +23,9 @@ function methodStatus(method: UploadMethod, size: number): string {
 
 export function FileUploader({
   files,
-  datasets,
   onChanged,
 }: {
   files: ListedFile[];
-  datasets: ListedDataset[];
   onChanged: () => void | Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
@@ -44,7 +34,6 @@ export function FileUploader({
   const [qaText, setQaText] = useState("");
   const [progress, setProgress] = useState(0);
   const [dragOver, setDragOver] = useState(false);
-  const [pathInput, setPathInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
 
@@ -185,30 +174,6 @@ export function FileUploader({
     }
   }
 
-  async function registerPath() {
-    const path = pathInput.trim();
-    if (!path) return;
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch("/api/datasets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ action: "register-path", path }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error || "登记失败");
-        return;
-      }
-      setInfo(`已登记路径 ${data.object?.uri || path}（不上传字节）`);
-      setPathInput("");
-      await onChanged();
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
       <input
@@ -280,29 +245,6 @@ export function FileUploader({
         </p>
       </div>
 
-      <form
-        className="mt-2 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void registerPath();
-        }}
-      >
-        <input
-          value={pathInput}
-          onChange={(e) => setPathInput(e.target.value)}
-          placeholder="可选：hpc:// 或绝对路径（不搬字节）"
-          disabled={busy}
-          className="h-8 flex-1 rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus:border-sky-500"
-        />
-        <button
-          type="submit"
-          disabled={busy || !pathInput.trim()}
-          className="h-8 shrink-0 rounded-lg border border-input bg-background px-2 text-xs text-foreground hover:border-sky-500 disabled:opacity-50"
-        >
-          登记路径
-        </button>
-      </form>
-
       {info && <p className="mt-2 text-xs text-sky-700">{info}</p>}
 
       {busy && (
@@ -330,24 +272,7 @@ export function FileUploader({
             {f.uploadMethod ? ` · ${METHOD_LABEL[f.uploadMethod as UploadMethod] || f.uploadMethod}` : ""}
           </li>
         ))}
-        {datasets.map((d) => (
-          <li key={d.id} className="rounded-md border border-border bg-muted/40 px-2 py-1">
-            <div className="flex justify-between gap-2 text-foreground">
-              <span>{d.name}</span>
-              <span className="text-muted-foreground">
-                {d.source} · {d.status}
-              </span>
-            </div>
-            {(d.objects || []).slice(0, 4).map((o) => (
-              <div key={o.id} className="truncate">
-                {o.kind} · {o.uri}
-              </div>
-            ))}
-          </li>
-        ))}
-        {files.length === 0 && datasets.length === 0 && (
-          <li>尚未上传或登记文件；仅跑演示时可跳过。</li>
-        )}
+        {files.length === 0 && <li>尚未上传文件；仅跑演示时可跳过。</li>}
       </ul>
 
       <div className="mt-2 flex gap-2">
