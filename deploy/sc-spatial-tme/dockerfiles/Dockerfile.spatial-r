@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1.6
+# spatial-r: RCTD (spacexr) / SPOTlight only — do NOT merge into sc-base or sc-r.
+FROM rocker/r-ver:4.3.3
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential \
+      libcurl4-openssl-dev \
+      libssl-dev \
+      libxml2-dev \
+      libfontconfig1-dev \
+      libharfbuzz-dev \
+      libfribidi-dev \
+      libfreetype6-dev \
+      libpng-dev \
+      libtiff5-dev \
+      libjpeg-dev \
+      libhdf5-dev \
+      zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY install-r-packages.R /opt/sc-spatial-tme/install-r-packages.R
+COPY r-packages.txt /opt/sc-spatial-tme/r-packages.txt
+# Core Bioc scaffolding only; RCTD/SPOTlight stay commented until version-locked
+ENV TARGET=spatial-r BIOC_VERSION=3.18
+RUN Rscript /opt/sc-spatial-tme/install-r-packages.R
+
+WORKDIR /work
+CMD ["R"]

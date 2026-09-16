@@ -1,0 +1,143 @@
+# BioGenius — scRNA → Spatial → TME deploy stack
+# Spec: project Agent Store docs/sc-spatial-tme-deploy.md
+#
+# Default services (no profile): sc-base, sc-r, spatial-r, ngs-cli
+# Optional:
+#   --profile biomni  → isolated Biomni agent (stricter)
+#   --profile gpu     → foundation-model image only (NVIDIA)
+#
+# Scanpy / Squidpy are CPU-only on sc-base. Do not merge spatial-r into sc-base.
+# Human WGS/WES remain hard-blocked at the BioGenius platform layer.
+# Do not claim Tianhe / HPC capacity from this compose file.
+
+name: biogenius-sc-spatial-tme
+
+x-skills-mount: &skills-mount
+  type: bind
+  source: ${OPENCLAW_SKILLS_HOST:-${HOME}/openclaw-bio/skills}
+  target: /skills
+  read_only: true
+
+x-data-mount: &data-mount
+  type: bind
+  source: ${SCRATCH_HOST:-./scratch}
+  target: /data
+
+services:
+  sc-base:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.sc-base
+    image: biogenius/sc-base:phase1
+    working_dir: /work
+    volumes:
+      - *data-mount
+      - *skills-mount
+      - ./:/opt/sc-spatial-tme:ro
+    environment:
+      CELLTYPIST_FOLDER: /data/celltypist-models
+      BIOGENIUS_BLOCK_HUMAN_WGS_WES: "1"
+      OPENCLAW_SKILLS: /skills
+    stdin_open: true
+    tty: true
+    networks: [scnet]
+
+  sc-r:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.sc-r
+    image: biogenius/sc-r:phase3
+    working_dir: /work
+    volumes:
+      - *data-mount
+      - ./:/opt/sc-spatial-tme:ro
+    environment:
+      TARGET: sc-r
+      BIOGENIUS_BLOCK_HUMAN_WGS_WES: "1"
+    stdin_open: true
+    tty: true
+    networks: [scnet]
+
+  spatial-r:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.spatial-r
+    image: biogenius/spatial-r:phase3
+    working_dir: /work
+    volumes:
+      - *data-mount
+      - ./:/opt/sc-spatial-tme:ro
+    environment:
+      TARGET: spatial-r
+      BIOGENIUS_BLOCK_HUMAN_WGS_WES: "1"
+    stdin_open: true
+    tty: true
+    networks: [scnet]
+
+  ngs-cli:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.ngs-cli
+    image: biogenius/ngs-cli:rna
+    working_dir: /work
+    volumes:
+      - *data-mount
+    environment:
+      BIOGENIUS_BLOCK_HUMAN_WGS_WES: "1"
+    stdin_open: true
+    tty: true
+    networks: [scnet]
+
+  biomni:
+    profiles: ["biomni"]
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.biomni
+    image: biogenius/biomni:strict
+    working_dir: /work
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    volumes:
+      - *data-mount
+      - *skills-mount
+    environment:
+      BIOMNI_STRICT: "1"
+      BIOGENIUS_BLOCK_HUMAN_WGS_WES: "1"
+      OPENCLAW_SKILLS: /skills
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stdin_open: true
+    tty: true
+    networks: [scnet]
+
+  sc-gpu:
+    profiles: ["gpu"]
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.sc-gpu
+    image: biogenius/sc-gpu:foundation
+    working_dir: /work
+    volumes:
+      - *data-mount
+      - *skills-mount
+    environment:
+      BIOGENIUS_BLOCK_HUMAN_WGS_WES: "1"
+      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    stdin_open: true
+    tty: true
+    networks: [scnet]
+
+networks:
+  scnet:
+    driver: bridge

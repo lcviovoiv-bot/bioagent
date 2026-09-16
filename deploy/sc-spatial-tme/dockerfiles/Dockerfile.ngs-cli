@@ -1,0 +1,20 @@
+# syntax=docker/dockerfile:1.6
+# ngs-cli: fastp, FastQC, MultiQC, STAR, samtools
+# Human WGS/WES remain hard-blocked at the BioGenius platform layer — this image
+# is for RNA-seq / scRNA FASTQ QC + align helpers only.
+FROM mambaorg/micromamba:1.5.10-jammy
+
+ARG MAMBA_DOCKERFILE_ACTIVATE=1
+RUN micromamba install -y -n base -c conda-forge -c bioconda \
+      python=3.11 \
+      fastp>=0.23 \
+      fastqc>=0.12 \
+      multiqc>=1.21 \
+      star>=2.7.11 \
+      samtools>=1.19 \
+    && micromamba clean --all --yes
+
+ENV PATH="/opt/conda/bin:${PATH}"
+WORKDIR /work
+USER $MAMBA_USER
+CMD ["bash"]

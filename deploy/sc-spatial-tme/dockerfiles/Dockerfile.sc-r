@@ -1,0 +1,35 @@
+# syntax=docker/dockerfile:1.6
+# sc-r: R 4.3 + optional Python bridge (reticulate). NOT merged with biomni or spatial-r.
+FROM rocker/r-ver:4.3.3
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential \
+      libcurl4-openssl-dev \
+      libssl-dev \
+      libxml2-dev \
+      libfontconfig1-dev \
+      libharfbuzz-dev \
+      libfribidi-dev \
+      libfreetype6-dev \
+      libpng-dev \
+      libtiff5-dev \
+      libjpeg-dev \
+      libhdf5-dev \
+      zlib1g-dev \
+      python3 \
+      python3-pip \
+      python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+# Optional light Python bridge for Seurat↔AnnData (not a full sc-base)
+RUN pip3 install --no-cache-dir "anndata>=0.10" "numpy>=1.26" "pandas>=2.2" \
+    && R -e "install.packages(c('reticulate'), repos='https://cloud.r-project.org')"
+
+COPY install-r-packages.R /opt/sc-spatial-tme/install-r-packages.R
+COPY r-packages.txt /opt/sc-spatial-tme/r-packages.txt
+ENV TARGET=sc-r BIOC_VERSION=3.18
+RUN Rscript /opt/sc-spatial-tme/install-r-packages.R
+
+WORKDIR /work
+CMD ["R"]
