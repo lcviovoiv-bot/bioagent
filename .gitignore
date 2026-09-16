@@ -36,6 +36,7 @@ yarn-error.log*
 
 # Runtime knowledge uploads (timestamp-slug.md). Seeded policy files stay tracked.
 data/knowledge/[0-9]*-*.md
+data/bioskills-index.json
 # Large raw chem-list downloads (HTML/PDF/DOC); keep processed JSON under data/chem-lists/
 data/chem-lists/raw/
 prisma/dev.db
