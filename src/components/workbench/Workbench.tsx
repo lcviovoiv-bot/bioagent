@@ -2,13 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authHeaders, clearSession } from "@/lib/client-auth";
 import { PRODUCT_NAME_ZH, SLOGAN_ZH } from "@/lib/brand";
 import { ChatPane } from "@/components/workbench/ChatPane";
 import { PlanPane } from "@/components/workbench/PlanPane";
 import { JobsPane } from "@/components/workbench/JobsPane";
 import { SettingsButton } from "@/components/settings/settings-sheet";
+import {
+  WORKBENCH_MODES,
+  WORKBENCH_MODE_HINTS,
+  WORKBENCH_MODE_LABELS,
+  parseWorkbenchMode,
+  type WorkbenchMode,
+} from "@/lib/workbench/mode";
 
 export type Me = {
   user: { id: string; nickname: string; orgName: string };
@@ -17,9 +24,12 @@ export type Me = {
 
 export function Workbench() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [me, setMe] = useState<Me | null>(null);
   const [latestPlanId, setLatestPlanId] = useState<string>("");
   const [refreshJobs, setRefreshJobs] = useState(0);
+  const [reviseNonce, setReviseNonce] = useState(0);
+  const [mode, setMode] = useState<WorkbenchMode>(() => parseWorkbenchMode(searchParams.get("mode")) || "orchestrate");
 
   const loadMe = useCallback(async () => {
     const res = await fetch("/api/auth/me", { headers: authHeaders() });
@@ -34,6 +44,19 @@ export function Workbench() {
     loadMe();
   }, [loadMe]);
 
+  useEffect(() => {
+    const fromUrl = parseWorkbenchMode(searchParams.get("mode"));
+    if (fromUrl && fromUrl !== mode) setMode(fromUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync URL → state only
+  }, [searchParams]);
+
+  function selectMode(next: WorkbenchMode) {
+    setMode(next);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("mode", next);
+    router.replace(`/?${params.toString()}`, { scroll: false });
+  }
+
   if (!me) {
     return (
       <div className="flex h-screen items-center justify-center text-muted-foreground">
@@ -44,10 +67,35 @@ export function Workbench() {
 
   return (
     <div className="flex h-screen flex-col bg-background">
-      <header className="flex items-center justify-between border-b border-border bg-card px-4 py-2.5">
-        <div>
-          <div className="text-sm font-semibold tracking-wide text-sky-700 dark:text-sky-300">{PRODUCT_NAME_ZH}</div>
-          <div className="text-xs text-muted-foreground">{SLOGAN_ZH}</div>
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <div>
+            <div className="text-sm font-semibold tracking-wide text-sky-700 dark:text-sky-300">{PRODUCT_NAME_ZH}</div>
+            <div className="text-xs text-muted-foreground">{SLOGAN_ZH}</div>
+          </div>
+          <div
+            className="flex rounded-lg border border-border bg-background p-0.5"
+            role="tablist"
+            aria-label="工作台模式"
+          >
+            {WORKBENCH_MODES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                title={WORKBENCH_MODE_HINTS[m]}
+                onClick={() => selectMode(m)}
+                className={
+                  mode === m
+                    ? "rounded-md bg-sky-600 px-2.5 py-1 text-xs font-medium text-white"
+                    : "rounded-md px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                }
+              >
+                {WORKBENCH_MODE_LABELS[m]}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="flex items-center gap-3 text-xs text-foreground/80">
           <span>
@@ -75,20 +123,31 @@ export function Workbench() {
           </button>
         </div>
       </header>
+      <p className="border-b border-border bg-muted/40 px-4 py-1 text-[11px] text-muted-foreground">
+        {WORKBENCH_MODE_HINTS[mode]} · 跑算前均须确认并预冻结
+      </p>
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-3">
         <ChatPane
+          mode={mode}
+          reviseNonce={reviseNonce}
           onPlan={(id) => setLatestPlanId(id)}
           onNeedLogin={() => router.replace("/login")}
         />
         <PlanPane
           planId={latestPlanId}
+          mode={mode}
           onDrafted={(id) => setLatestPlanId(id)}
+          onRequestRevise={() => setReviseNonce((n) => n + 1)}
           onSubmitted={() => {
             setRefreshJobs((n) => n + 1);
             loadMe();
           }}
         />
-        <JobsPane tick={refreshJobs} onWallet={loadMe} />
+        <JobsPane
+          tick={refreshJobs}
+          onWallet={loadMe}
+          onRequestRevise={() => setReviseNonce((n) => n + 1)}
+        />
       </div>
     </div>
   );

@@ -30,6 +30,7 @@ import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { runPlotIsolated } from "@/lib/plot/isolated";
 import { stageObjectToFile } from "@/lib/object-store";
+import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 
 export async function ensureProject(userId: string, name = "默认项目") {
   const existing = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
@@ -47,7 +48,7 @@ export async function createDraftPlan(input: {
   memMb?: number;
   timeSec?: number;
 }) {
-  const params = { ...(input.params || {}) };
+  const params = { ...hubHierarchyParams(input.pipelineId, input.params), ...(input.params || {}) };
   const pipe = assertPipelineSubmittable(input.pipelineId, params);
   const sampleCount = input.sampleCount ?? pipe.defaultSamples ?? 1;
   const cpus = input.cpus ?? pipe.defaultCpus;
