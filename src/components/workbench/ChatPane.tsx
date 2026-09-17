@@ -50,11 +50,11 @@ function isPipelineItem(item: PipelineItem | DataQaItem): item is PipelineItem {
   return "id" in item && typeof item.id === "string";
 }
 
-const MODE_CHIPS: Record<WorkbenchMode, string[]> = {
-  explore: ["肺癌空间微环境有哪些常见分析假设？", "空间转录组与单细胞如何互补？", "人源 WGS 能否直接提交？"],
-  orchestrate: ["帮我分析肺癌空间单细胞数据，找出免疫抑制微环境", "用 BioGenius 规划 ChIP-seq", "做单细胞 RNA-Seq 编排"],
-  catalog: ["查看分析目录", "帮我做 bulk RNA-seq 差异分析", "画一张火山图"],
-};
+const ANALYSIS_CHIPS = [
+  "帮我分析肺癌空间单细胞数据，找出免疫抑制微环境",
+  "用 BioGenius 规划 ChIP-seq",
+  "做单细胞 RNA-Seq 分析",
+];
 
 export function ChatPane({
   mode,
@@ -165,7 +165,7 @@ export function ChatPane({
               任何跑算路径都须你确认后才会预冻结积分。
             </Typography>
             <div className="mt-3 flex flex-wrap gap-2">
-              {MODE_CHIPS[mode].map((q) => (
+              {ANALYSIS_CHIPS.map((q) => (
                 <Button
                   key={q}
                   size="sm"
@@ -364,13 +364,7 @@ export function ChatPane({
           aria-label="对话输入"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={
-            mode === "explore"
-              ? "探索假设 / 文献式问题…"
-              : mode === "catalog"
-                ? "问目录或点选中间栏…"
-                : "描述编排课题、修订计划…"
-          }
+          placeholder="描述分析课题、修订计划…"
           fullWidth
           variant="secondary"
           className="h-10 rounded-lg border border-input bg-background dark:bg-card"

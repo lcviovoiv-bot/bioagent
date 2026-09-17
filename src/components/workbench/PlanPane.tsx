@@ -15,7 +15,6 @@ import {
   usesStepOrchestration,
   type WorkflowStage,
 } from "@/lib/workflow/stages";
-import type { WorkbenchMode } from "@/lib/workbench/mode";
 
 type Plan = {
   id: string;
@@ -32,13 +31,11 @@ type Plan = {
 
 export function PlanPane({
   planId,
-  mode,
   onSubmitted,
   onDrafted,
   onRequestRevise,
 }: {
   planId: string;
-  mode: WorkbenchMode;
   onSubmitted: () => void;
   onDrafted: (id: string) => void;
   onRequestRevise?: () => void;
@@ -159,8 +156,6 @@ export function PlanPane({
   const parentSku = chainMeta.parentSku || parentFromHub;
   const delegateSku =
     chainMeta.delegateSku || (parentFromHub ? plan?.pipelineId : undefined);
-  const showCatalog = mode !== "explore";
-
   return (
     <section className="flex min-h-0 flex-col border-r border-border bg-muted/40 text-foreground">
       <div className="border-b border-border px-3 py-2">
@@ -173,9 +168,7 @@ export function PlanPane({
 
         {!plan ? (
           <Typography.Paragraph size="sm" color="muted">
-            {mode === "explore"
-              ? "探索模式不会默认起草冻结作业。在对话中升级为草案，或切换到目录/编排后再确认。"
-              : "选择流程或与智生对话生成计划。未确认不会扣积分。"}
+            选择流程或与智生对话生成计划。未确认不会扣积分。
           </Typography.Paragraph>
         ) : (
           <div className="rounded-xl border border-border bg-card p-3">
@@ -382,13 +375,7 @@ export function PlanPane({
           </Typography>
         )}
 
-        {showCatalog ? (
-          <PipelineCatalog onPick={(id) => void draftPipeline(id)} />
-        ) : (
-          <Typography type="body-xs" color="muted">
-            探索模式隐藏目录点选；切换到「目录」可短路径起草。
-          </Typography>
-        )}
+        <PipelineCatalog onPick={(id) => void draftPipeline(id)} />
       </div>
     </section>
   );
