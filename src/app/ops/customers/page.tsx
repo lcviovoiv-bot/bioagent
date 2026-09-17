@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { PageNav } from "@/components/page-nav";
-import { OpsNav } from "@/components/ops/ops-nav";
+import { OpsPageHeader } from "@/components/ops/ops-shell";
 import { creditsFromFen } from "@/lib/money";
 
 type CustomerRow = {
@@ -19,7 +18,6 @@ type CustomerRow = {
 
 export default function OpsCustomersPage() {
   const [authed, setAuthed] = useState(false);
-  const [admin, setAdmin] = useState("");
   const [q, setQ] = useState("");
   const [draft, setDraft] = useState("");
   const [users, setUsers] = useState<CustomerRow[]>([]);
@@ -46,7 +44,6 @@ export default function OpsCustomersPage() {
       return;
     }
     setAuthed(true);
-    setAdmin(json.admin || "");
     setUsers(json.users || []);
     setTotal(json.total || 0);
     setLoading(false);
@@ -63,35 +60,39 @@ export default function OpsCustomersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-8">
-      <PageNav />
-      <h1 className="mt-4 text-2xl font-semibold">客户管理</h1>
-      <p className="mt-1 text-xs text-muted-foreground">
-        运维专属：客户信息、积分流水、订单。不进入用户工作台。
-      </p>
-      <OpsNav active="customers" />
+    <>
+      <OpsPageHeader
+        title="客户管理"
+        description="运维专属：客户信息、积分流水、订单。不进入用户工作台。"
+      />
 
       {!authed ? (
-        <p className="mt-6 text-sm text-rose-600">
-          {error || "未登录"}。请先前往 <Link href="/ops" className="underline">运维台登录</Link>。
+        <p className="text-sm text-rose-600">
+          {error || "未登录"}。请先前往{" "}
+          <Link href="/ops" className="underline">
+            运维台登录
+          </Link>
+          。
         </p>
       ) : (
         <>
-          <p className="mt-2 text-xs text-muted-foreground">已登录 {admin}</p>
-          <form onSubmit={search} className="mt-4 flex flex-wrap gap-2">
+          <form onSubmit={search} className="mb-4 flex flex-wrap gap-2">
             <input
-              className="min-w-[220px] flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm"
+              className="min-w-[240px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-slate-400 focus:bg-white"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="搜索手机号 / 昵称 / 单位 / 用户 ID"
             />
-            <button type="submit" className="rounded-lg bg-sky-600 px-4 py-2 text-sm text-white">
+            <button
+              type="submit"
+              className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
+            >
               搜索
             </button>
             {q ? (
               <button
                 type="button"
-                className="rounded-lg bg-muted px-3 py-2 text-sm"
+                className="rounded-xl bg-slate-100 px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-200"
                 onClick={() => {
                   setDraft("");
                   setQ("");
@@ -102,53 +103,58 @@ export default function OpsCustomersPage() {
               </button>
             ) : null}
           </form>
-          {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
-          <p className="mt-3 text-xs text-muted-foreground">
+
+          {error ? <p className="mb-3 text-sm text-rose-600">{error}</p> : null}
+          <p className="mb-3 text-xs text-slate-500">
             共 {total} 位客户{q ? ` · 关键词「${q}」` : ""}
             {loading ? " · 加载中…" : ""}
           </p>
-          <div className="mt-3 overflow-x-auto rounded-xl border border-border">
+
+          <div className="overflow-x-auto rounded-2xl border border-slate-200">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="bg-muted/40 text-xs text-muted-foreground">
+              <thead className="bg-slate-50 text-xs text-slate-500">
                 <tr>
-                  <th className="px-3 py-2 font-medium">客户</th>
-                  <th className="px-3 py-2 font-medium">手机号</th>
-                  <th className="px-3 py-2 font-medium">单位</th>
-                  <th className="px-3 py-2 font-medium">可用积分</th>
-                  <th className="px-3 py-2 font-medium">任务/订单</th>
-                  <th className="px-3 py-2 font-medium">注册时间</th>
+                  <th className="px-4 py-3 font-medium">客户</th>
+                  <th className="px-4 py-3 font-medium">手机号</th>
+                  <th className="px-4 py-3 font-medium">单位</th>
+                  <th className="px-4 py-3 font-medium">可用积分</th>
+                  <th className="px-4 py-3 font-medium">任务/订单</th>
+                  <th className="px-4 py-3 font-medium">注册时间</th>
                 </tr>
               </thead>
               <tbody>
                 {users.map((u) => (
-                  <tr key={u.id} className="border-t border-border">
-                    <td className="px-3 py-2">
-                      <Link href={`/ops/customers/${u.id}`} className="text-sky-700 hover:underline dark:text-sky-400">
+                  <tr key={u.id} className="border-t border-slate-100 hover:bg-slate-50/80">
+                    <td className="px-4 py-3">
+                      <Link
+                        href={`/ops/customers/${u.id}`}
+                        className="font-medium text-slate-900 hover:underline"
+                      >
                         {u.nickname || u.contactName || "—"}
                       </Link>
-                      <div className="text-[11px] text-muted-foreground">{u.id}</div>
+                      <div className="text-[11px] text-slate-400">{u.id}</div>
                     </td>
-                    <td className="px-3 py-2">{u.phone}</td>
-                    <td className="px-3 py-2">{u.orgName || "—"}</td>
-                    <td className="px-3 py-2">
+                    <td className="px-4 py-3">{u.phone}</td>
+                    <td className="px-4 py-3">{u.orgName || "—"}</td>
+                    <td className="px-4 py-3">
                       {u.wallet ? creditsFromFen(u.wallet.availableFen) : "—"}
                       {u.wallet && u.wallet.frozenFen > 0 ? (
-                        <span className="ml-1 text-xs text-muted-foreground">
+                        <span className="ml-1 text-xs text-slate-400">
                           （冻 {creditsFromFen(u.wallet.frozenFen)}）
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-3 py-2 text-xs text-muted-foreground">
+                    <td className="px-4 py-3 text-xs text-slate-500">
                       任务 {u._count.jobs} · 支付 {u._count.payments} · 充值 {u._count.rechargeOrders}
                     </td>
-                    <td className="px-3 py-2 text-xs text-muted-foreground">
+                    <td className="px-4 py-3 text-xs text-slate-500">
                       {new Date(u.createdAt).toLocaleString("zh-CN")}
                     </td>
                   </tr>
                 ))}
                 {!loading && users.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">
+                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                       无匹配客户
                     </td>
                   </tr>
@@ -158,6 +164,6 @@ export default function OpsCustomersPage() {
           </div>
         </>
       )}
-    </div>
+    </>
   );
 }
