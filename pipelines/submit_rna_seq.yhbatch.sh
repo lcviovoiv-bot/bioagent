@@ -18,7 +18,7 @@ ZS_JOB_ID="${ZS_JOB_ID:-${1:-}}"
 ZS_CPUS="${ZS_CPUS:-8}"
 ZS_MEM_MB="${ZS_MEM_MB:-16384}"
 ZS_TIME_HMS="${ZS_TIME_HMS:-01:00:00}"
-ZS_QUEUE="${ZS_QUEUE:-normal}"
+ZS_QUEUE="${ZS_QUEUE:-ft_test}"
 TASK_ID="${ZS_JOB_ID:?job id}"
 TENANT_ID="${ZS_USER_ID:?user id}"
 

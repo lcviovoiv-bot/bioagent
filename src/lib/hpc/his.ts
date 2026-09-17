@@ -49,11 +49,22 @@ export const TIANHE_SCRATCH_ROOT_DEFAULT = "/scratch/zhisheng";
 export const TIANHE_IMAGE_PREFIX = "/home/bio_platform/images";
 export const TIANHE_REF_DIR = "/public/ref_genomes";
 /**
- * Partition allowlist. Handbook example is `hpc_test`; legacy names kept until yhinfo
- * confirms the account whitelist on-prem. Prefer `hpc_test` for dry/gold samples.
+ * Partition allowlist (ln2 `yhi`/`yhinfo -s` for `hnyy_lc`, 2026-09-17):
+ * real partitions are `ft_test` / `mt_test`. Handbook `hpc_test` and legacy names
+ * kept as harmless allowlist entries; they are not available on this account.
+ * Prefer `ft_test` (or `TIANHE_DEFAULT_QUEUE`) for dry/gold samples.
  */
-export const ALLOWED_YH_QUEUES = ["hpc_test", "normal", "debug", "gpu", "bio"] as const;
-export const DEFAULT_YH_QUEUE = "hpc_test";
+export const ALLOWED_YH_QUEUES = [
+  "ft_test",
+  "mt_test",
+  "hpc_test",
+  "normal",
+  "debug",
+  "gpu",
+  "bio",
+] as const;
+/** Built-in default when env unset; override with TIANHE_DEFAULT_QUEUE (must be allowlisted). */
+export const DEFAULT_YH_QUEUE = "ft_test";
 
 export function tianheScratchRoot() {
   return process.env.TIANHE_SCRATCH_ROOT?.trim() || TIANHE_SCRATCH_ROOT_DEFAULT;
@@ -62,6 +73,12 @@ export function tianheScratchRoot() {
 /** @deprecated Prefer tianheScratchRoot() — kept as alias for callers expecting a string const. */
 export const TIANHE_SCRATCH_ROOT = TIANHE_SCRATCH_ROOT_DEFAULT;
 
+export function defaultYhQueue() {
+  const fromEnv = process.env.TIANHE_DEFAULT_QUEUE?.trim();
+  if (fromEnv && (ALLOWED_YH_QUEUES as readonly string[]).includes(fromEnv)) return fromEnv;
+  return DEFAULT_YH_QUEUE;
+}
+
 export function tianheScratchDir(userId: string, jobId: string) {
   const u = userId.replace(/[^a-zA-Z0-9._-]/g, "_");
   const j = jobId.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -69,10 +86,11 @@ export function tianheScratchDir(userId: string, jobId: string) {
 }
 
 export function allowlistedQueue(candidate: string | undefined, fallback: string) {
-  const q = (candidate || fallback || DEFAULT_YH_QUEUE).trim();
+  const def = defaultYhQueue();
+  const q = (candidate || fallback || def).trim();
   if ((ALLOWED_YH_QUEUES as readonly string[]).includes(q)) return q;
-  const fb = (fallback || DEFAULT_YH_QUEUE).trim();
-  return (ALLOWED_YH_QUEUES as readonly string[]).includes(fb) ? fb : DEFAULT_YH_QUEUE;
+  const fb = (fallback || def).trim();
+  return (ALLOWED_YH_QUEUES as readonly string[]).includes(fb) ? fb : def;
 }
 
 export function wallclockHms(timeSec: number) {

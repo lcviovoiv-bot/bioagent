@@ -303,7 +303,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     domain: "genomics",
     imageSif: "/home/bio_platform/images/rnaseq_pipeline_v1.0.sif",
     imageVersion: "v1.0",
-    defaultQueue: "normal",
+    defaultQueue: "ft_test",
     yhbatchScript: "pipelines/submit_rna_seq.yhbatch.sh",
   },
   {

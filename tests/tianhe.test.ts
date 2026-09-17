@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { getAdapter } from "../src/lib/hpc/adapter";
 import {
   ALLOWED_YH_QUEUES,
+  DEFAULT_YH_QUEUE,
   HisAccountNotProvisionedError,
   HisGatewayNotConnectedError,
   allowlistedQueue,
+  defaultYhQueue,
   tianheScratchDir,
 } from "../src/lib/hpc/his";
 import {
@@ -23,6 +25,8 @@ function clearHisEnv() {
   delete process.env.HPC_GATEWAY_KEY;
   delete process.env.HPC_HIS_ACCOUNT;
   delete process.env.HPC_GATEWAY_USER;
+  delete process.env.TIANHE_DEFAULT_QUEUE;
+  delete process.env.TIANHE_SCRATCH_ROOT;
 }
 
 function setHisEnv() {
@@ -76,7 +80,7 @@ describe("TianheYhAdapter reserved interface", () => {
       workDir: "/tmp/x",
       params: {},
       userId: "user-demo",
-      queue: "hpc_test",
+      queue: "ft_test",
     });
     assert.equal(spec.scratch, "/scratch/zhisheng/user-demo/job_abc");
     assert.equal(spec.scratchIn, "/scratch/zhisheng/user-demo/job_abc/in");
@@ -84,7 +88,7 @@ describe("TianheYhAdapter reserved interface", () => {
     assert.equal(spec.cpus, 8);
     assert.equal(spec.memMb, 16384);
     assert.equal(spec.timeHms, "01:00:00");
-    assert.equal(spec.queue, "hpc_test");
+    assert.equal(spec.queue, "ft_test");
     assert.equal(spec.sifPath, "/home/bio_platform/images/rnaseq_pipeline_v1.0.sif");
     assert.equal(spec.connected, false);
     assert.ok(spec.argv[0] === "yhbatch");
@@ -93,10 +97,20 @@ describe("TianheYhAdapter reserved interface", () => {
     assert.match(pin.sifPath, /plot-agent-v1/);
   });
 
-  it("allowlist includes handbook hpc_test", () => {
+  it("allowlist prefers ft_test/mt_test from ln2 yhi; keeps handbook names", () => {
+    assert.equal(DEFAULT_YH_QUEUE, "ft_test");
+    assert.equal(defaultYhQueue(), "ft_test");
+    assert.ok((ALLOWED_YH_QUEUES as readonly string[]).includes("ft_test"));
+    assert.ok((ALLOWED_YH_QUEUES as readonly string[]).includes("mt_test"));
     assert.ok((ALLOWED_YH_QUEUES as readonly string[]).includes("hpc_test"));
-    assert.equal(allowlistedQueue("hpc_test", "normal"), "hpc_test");
-    assert.equal(allowlistedQueue("nope", "hpc_test"), "hpc_test");
+    assert.equal(allowlistedQueue("ft_test", "normal"), "ft_test");
+    assert.equal(allowlistedQueue("mt_test", "ft_test"), "mt_test");
+    assert.equal(allowlistedQueue("nope", "ft_test"), "ft_test");
+    assert.equal(allowlistedQueue(undefined, "local"), "ft_test");
+    process.env.TIANHE_DEFAULT_QUEUE = "mt_test";
+    assert.equal(defaultYhQueue(), "mt_test");
+    assert.equal(allowlistedQueue("nope", "local"), "mt_test");
+    delete process.env.TIANHE_DEFAULT_QUEUE;
   });
 
   it("submit/status/cancel/stage throw account not provisioned without HIS env", async () => {
@@ -158,7 +172,7 @@ describe("TianheYhAdapter reserved interface", () => {
           }
           if (cmd.includes("yhqueue") || cmd.includes("yhq")) {
             return {
-              stdout: "JOBID PARTITION NAME USER ST TIME NODES\n424242 hpc_test zs-u1-job_z hnyy_lc R 0:01 1\n",
+              stdout: "JOBID PARTITION NAME USER ST TIME NODES\n424242 ft_test zs-u1-job_z hnyy_lc R 0:01 1\n",
               stderr: "",
               code: 0,
             };
@@ -181,12 +195,12 @@ describe("TianheYhAdapter reserved interface", () => {
       memMb: 8192,
       timeSec: 600,
       workDir: "/tmp/x",
-      params: { queue: "hpc_test" },
+      params: { queue: "ft_test" },
       userId: "u1",
-      queue: "hpc_test",
+      queue: "ft_test",
     });
     assert.equal(submitted.externalId, "yh-424242");
-    assert.ok(calls.some((c) => c.startsWith("yhbatch") && c.includes("-p") && c.includes("hpc_test")));
+    assert.ok(calls.some((c) => c.startsWith("yhbatch") && c.includes("-p") && c.includes("ft_test")));
 
     const st = await tianheAdapter.status("yh-424242");
     assert.equal(st.status, "running");
@@ -237,7 +251,7 @@ describe("TianheYhAdapter reserved interface", () => {
   it("parseYhbatchJobId never invents ids", () => {
     assert.equal(parseYhbatchJobId("Submitted batch job 99\n"), "99");
     assert.equal(parseYhbatchJobId("no job here"), null);
-    assert.equal(parseYhqueueStatus("424242 hpc_test zs R 1:00 1", "424242").state, "running");
+    assert.equal(parseYhqueueStatus("424242 ft_test zs R 1:00 1", "424242").state, "running");
     assert.equal(parseYhqueueStatus("nothing", "1").found, false);
   });
 
