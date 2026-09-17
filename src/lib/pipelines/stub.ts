@@ -47,7 +47,7 @@ async function writeOrchestration(
   outDir: string,
   hubId: string,
   experts: readonly string[],
-  extra: Record<string, string> = {},
+  extra: Record<string, string | number | boolean | undefined> = {},
 ) {
   const plan = {
     hub: hubId,

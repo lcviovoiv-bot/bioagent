@@ -216,15 +216,15 @@ function parseObjectUri(uri: string): { scheme: string; bucket?: string; key: st
 export async function readObjectBytes(uriOrKey: string): Promise<Buffer> {
   const { readFile } = await import("fs/promises");
   if (!uriOrKey.includes("://")) {
-    return readFile(join(objectStoreRoot(), uriOrKey));
+    return readFile(/*turbopackIgnore: true*/ join(objectStoreRoot(), uriOrKey));
   }
   const parsed = parseObjectUri(uriOrKey);
   if (!parsed) throw new Error(`unsupported object uri: ${uriOrKey}`);
   if (parsed.scheme === "bgostore") {
-    return readFile(join(objectStoreRoot(), parsed.key));
+    return readFile(/*turbopackIgnore: true*/ join(objectStoreRoot(), parsed.key));
   }
   if (parsed.absPath) {
-    return readFile(parsed.absPath);
+    return readFile(/*turbopackIgnore: true*/ parsed.absPath);
   }
   const cfg = readS3CompatConfig();
   if (parsed.bucket && parsed.bucket !== cfg.bucket) {
