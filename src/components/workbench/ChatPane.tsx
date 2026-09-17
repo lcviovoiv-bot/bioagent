@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button, Chip, Input, ScrollShadow, Typography } from "@heroui/react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { groupCatalogItemsByDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
@@ -145,26 +146,35 @@ export function ChatPane({
 
   return (
     <section className="flex min-h-0 flex-col border-r border-border bg-background text-foreground">
-      <div className="border-b border-border px-3 py-2 text-xs text-muted-foreground">
-        <span className="uppercase tracking-wider">智生对话</span>
-        <span className="ml-2 text-sky-700 dark:text-sky-300">· {WORKBENCH_MODE_LABELS[mode]}</span>
+      <div className="flex items-baseline gap-2 border-b border-border px-3 py-2">
+        <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
+          智生对话
+        </Typography>
+        <Typography type="body-xs" className="text-sky-700 dark:text-sky-300">
+          · {WORKBENCH_MODE_LABELS[mode]}
+        </Typography>
       </div>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+      <ScrollShadow className="min-h-0 flex-1 space-y-3 p-3" hideScrollBar={false}>
         {messages.length === 0 && (
-          <div className="rounded-xl border border-border bg-card p-4 text-sm leading-relaxed text-muted-foreground">
-            <p className="font-medium text-foreground">你好，我是智生。</p>
-            <p className="mt-2">{WORKBENCH_MODE_HINTS[mode]}</p>
-            <p className="mt-1 text-xs">任何跑算路径都须你确认后才会预冻结积分。</p>
+          <div className="rounded-xl border border-border bg-card p-4">
+            <Typography.Paragraph weight="medium">你好，我是智生。</Typography.Paragraph>
+            <Typography.Paragraph size="sm" color="muted" className="mt-2">
+              {WORKBENCH_MODE_HINTS[mode]}
+            </Typography.Paragraph>
+            <Typography type="body-xs" color="muted" className="mt-1">
+              任何跑算路径都须你确认后才会预冻结积分。
+            </Typography>
             <div className="mt-3 flex flex-wrap gap-2">
               {MODE_CHIPS[mode].map((q) => (
-                <button
+                <Button
                   key={q}
-                  type="button"
-                  onClick={() => send(q)}
-                  className="rounded-md bg-sky-50 px-3 py-1 text-xs text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
+                  size="sm"
+                  variant="secondary"
+                  className="bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
+                  onPress={() => void send(q)}
                 >
                   {q}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -174,11 +184,19 @@ export function ChatPane({
             <div
               className={
                 m.role === "user"
-                  ? "max-w-[90%] rounded-2xl bg-sky-600 px-3 py-2 text-sm text-white"
-                  : "max-w-[95%] rounded-2xl bg-muted px-3 py-2 text-sm text-foreground"
+                  ? "max-w-[90%] rounded-2xl bg-sky-600 px-3 py-2 text-white"
+                  : "max-w-[95%] rounded-2xl bg-muted px-3 py-2 text-foreground"
               }
             >
-              {m.content}
+              {m.role === "user" ? (
+                <Typography.Paragraph size="sm" className="text-white">
+                  {m.content}
+                </Typography.Paragraph>
+              ) : (
+                <Typography.Prose>
+                  <Typography.Paragraph size="sm">{m.content}</Typography.Paragraph>
+                </Typography.Prose>
+              )}
               {m.cards?.map((c, i) => {
                 if (c.kind === "plan" && c.plan) {
                   return (
@@ -201,7 +219,9 @@ export function ChatPane({
                       onClick={() => void upgradeDraft(c)}
                     >
                       升级为草案 · {c.name || c.pipelineId}
-                      <div className="mt-0.5 text-[11px] opacity-80">{c.reason}</div>
+                      <Typography type="body-xs" className="mt-0.5 opacity-80">
+                        {c.reason}
+                      </Typography>
                     </button>
                   );
                 }
@@ -209,27 +229,32 @@ export function ChatPane({
                   return (
                     <div
                       key={i}
-                      className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-background dark:text-amber-100/90"
+                      className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-amber-900 dark:border-amber-800/60 dark:bg-background dark:text-amber-100/90"
                     >
-                      <div className="font-medium text-amber-800 dark:text-amber-200">{c.headline || "数据体检"}</div>
+                      <Typography type="body-xs" weight="medium" className="text-amber-800 dark:text-amber-200">
+                        {c.headline || "数据体检"}
+                      </Typography>
                       {c.readyFor?.length ? (
-                        <div className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-300">
+                        <Typography type="body-xs" className="mt-1 text-emerald-700 dark:text-emerald-300">
                           可继续：{c.readyFor.join("、")}
-                        </div>
+                        </Typography>
                       ) : null}
-                      <ul className="mt-1 space-y-1 text-[11px] text-muted-foreground">
+                      <ul className="mt-1 space-y-1">
                         {(c.items || []).filter((it): it is DataQaItem => "name" in it).map((it) => (
                           <li key={it.name}>
-                            <span className="text-foreground">
+                            <Typography type="body-xs">
                               {it.name} · {it.detectedKind}
-                            </span>
-                            <div>{it.summary}</div>
+                            </Typography>
+                            <Typography type="body-xs" color="muted">
+                              {it.summary}
+                            </Typography>
                             {(it.issues || [])
                               .filter((issue) => issue.level !== "info")
                               .slice(0, 4)
                               .map((issue) => (
-                                <div
+                                <Typography
                                   key={issue.message}
+                                  type="body-xs"
                                   className={
                                     issue.level === "error"
                                       ? "text-rose-600 dark:text-rose-300"
@@ -237,7 +262,7 @@ export function ChatPane({
                                   }
                                 >
                                   [{issue.level}] {issue.message}
-                                </div>
+                                </Typography>
                               ))}
                           </li>
                         ))}
@@ -249,9 +274,11 @@ export function ChatPane({
                   return (
                     <div
                       key={i}
-                      className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-100"
+                      className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 dark:border-amber-700/60 dark:bg-amber-950/50"
                     >
-                      {c.text}
+                      <Typography type="body-xs" className="text-amber-900 dark:text-amber-100">
+                        {c.text}
+                      </Typography>
                     </div>
                   );
                 }
@@ -259,13 +286,9 @@ export function ChatPane({
                   return (
                     <div key={i} className="mt-2 flex flex-wrap gap-1">
                       {c.docs.map((d) => (
-                        <span
-                          key={d.id}
-                          className="rounded-md border border-border bg-background px-2 py-0.5 text-[10px] text-muted-foreground"
-                          title={d.snippet}
-                        >
+                        <Chip key={d.id} size="sm" variant="secondary" title={d.snippet}>
                           依据 · {d.title}
-                        </span>
+                        </Chip>
                       ))}
                     </div>
                   );
@@ -277,10 +300,10 @@ export function ChatPane({
                     <div key={i} className="mt-2 space-y-2">
                       {groupCatalogItemsByDomain(catalogItems).map((g) => (
                         <div key={g.domain}>
-                          <div className="mb-1 text-[11px] text-muted-foreground">
-                            {g.label}
-                            <span className="ml-1 font-mono text-[10px] text-muted-foreground/70">{g.domain}</span>
-                          </div>
+                          <Typography type="body-xs" color="muted" className="mb-1">
+                            {g.label}{" "}
+                            <Typography.Code className="ml-1 opacity-70">{g.domain}</Typography.Code>
+                          </Typography>
                           <div className="space-y-1">
                             {g.items.map((item) => (
                               <button
@@ -289,24 +312,28 @@ export function ChatPane({
                                 onClick={() => void pickPipeline(item)}
                                 className={
                                   item.comingSoon
-                                    ? "block w-full cursor-not-allowed rounded-lg border border-border bg-muted/40 px-2 py-2 text-left text-xs text-muted-foreground"
-                                    : "block w-full rounded-lg border border-border bg-background px-2 py-2 text-left text-xs text-foreground hover:border-sky-500"
+                                    ? "block w-full cursor-not-allowed rounded-lg border border-border bg-muted/40 px-2 py-2 text-left text-muted-foreground"
+                                    : "block w-full rounded-lg border border-border bg-background px-2 py-2 text-left text-foreground hover:border-sky-500"
                                 }
                               >
-                                <div>{item.name}</div>
+                                <Typography type="body-xs">{item.name}</Typography>
                                 {(item.maturity || item.formalUse) && (
-                                  <div className="mt-0.5 flex flex-wrap gap-1 text-[10px] text-muted-foreground">
+                                  <div className="mt-0.5 flex flex-wrap gap-1">
                                     {item.maturity ? (
-                                      <span className="rounded border border-border px-1">{item.maturity}</span>
+                                      <Chip size="sm" variant="tertiary">
+                                        {item.maturity}
+                                      </Chip>
                                     ) : null}
                                     {item.formalUse ? (
-                                      <span className="rounded border border-border px-1">{item.formalUse}</span>
+                                      <Chip size="sm" variant="tertiary">
+                                        {item.formalUse}
+                                      </Chip>
                                     ) : null}
                                   </div>
                                 )}
-                                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                                <Typography type="body-xs" color="muted" className="mt-0.5">
                                   {item.priceCopy || item.description}
-                                </div>
+                                </Typography>
                               </button>
                             ))}
                           </div>
@@ -320,8 +347,12 @@ export function ChatPane({
             </div>
           </div>
         ))}
-        {loading && <div className="text-xs text-muted-foreground">智生思考中…</div>}
-      </div>
+        {loading && (
+          <Typography type="body-xs" color="muted">
+            智生思考中…
+          </Typography>
+        )}
+      </ScrollShadow>
       <form
         className="flex gap-2 border-t border-border p-3"
         onSubmit={(e) => {
@@ -329,7 +360,8 @@ export function ChatPane({
           send(input);
         }}
       >
-        <input
+        <Input
+          aria-label="对话输入"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={
@@ -339,11 +371,18 @@ export function ChatPane({
                 ? "问目录或点选中间栏…"
                 : "描述编排课题、修订计划…"
           }
-          className="h-10 flex-1 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-sky-500 dark:bg-card"
+          fullWidth
+          variant="secondary"
+          className="h-10 rounded-lg border border-input bg-background dark:bg-card"
         />
-        <button type="submit" className="h-10 rounded-lg bg-sky-600 px-3 text-sm font-medium text-white hover:bg-sky-500">
+        <Button
+          type="submit"
+          variant="primary"
+          className="h-10 shrink-0 bg-sky-600 text-white"
+          isDisabled={loading}
+        >
           发送
-        </button>
+        </Button>
       </form>
     </section>
   );

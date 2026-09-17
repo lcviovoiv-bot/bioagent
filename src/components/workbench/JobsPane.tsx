@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Card, Chip, EmptyState, ScrollShadow, Typography } from "@heroui/react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { WorkflowPipeline } from "@/components/workbench/WorkflowPipeline";
@@ -21,6 +22,14 @@ type Job = {
   cpus: number;
   bill?: { frozenFen: number; actualFen: number; status: string };
 };
+
+function jobStatusColor(status: string): "default" | "accent" | "success" | "warning" | "danger" {
+  if (status === "completed" || status === "succeeded") return "success";
+  if (status === "failed" || status === "error") return "danger";
+  if (status === "running" || status === "queued" || status === "confirming") return "accent";
+  if (status === "cancelled") return "warning";
+  return "default";
+}
 
 export function JobsPane({
   tick,
@@ -60,30 +69,49 @@ export function JobsPane({
 
   return (
     <section className="flex min-h-0 flex-col bg-background text-foreground">
-      <div className="border-b border-border px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground">
-        任务 / 账单 / 结果
+      <div className="border-b border-border px-3 py-2">
+        <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
+          任务 / 账单 / 结果
+        </Typography>
       </div>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-sm">
+      <ScrollShadow className="min-h-0 flex-1 space-y-3 p-3">
+        {jobs.length === 0 && !current ? (
+          <EmptyState className="rounded-xl border border-border bg-card py-8 text-center">
+            <Typography type="body-sm" color="muted">
+              暂无任务。确认分析计划后会出现在这里。
+            </Typography>
+          </EmptyState>
+        ) : null}
         {jobs.map((j) => (
-          <button
+          <Card
             key={j.id}
-            type="button"
-            onClick={async () => {
-              const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
-              setCurrent(one.job);
-            }}
-            className="block w-full rounded-lg border border-border bg-card px-3 py-2 text-left hover:border-sky-400 dark:hover:border-sky-700"
+            className="w-full cursor-pointer border border-border bg-card px-3 py-2 text-left hover:border-sky-400 dark:hover:border-sky-700"
+            render={(props) => (
+              <button
+                {...props}
+                type="button"
+                onClick={async (e) => {
+                  props.onClick?.(e);
+                  const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
+                  setCurrent(one.job);
+                }}
+              />
+            )}
           >
-            <div className="flex justify-between text-xs">
-              <span className="text-foreground">{j.pipelineId}</span>
-              <span className="text-sky-700 dark:text-sky-300">{j.status}</span>
+            <div className="flex items-center justify-between gap-2">
+              <Typography type="body-xs">{j.pipelineId}</Typography>
+              <Chip size="sm" color={jobStatusColor(j.status)} variant="soft">
+                {j.status}
+              </Chip>
             </div>
-            <div className="mt-1 text-[11px] text-muted-foreground">{j.id}</div>
-          </button>
+            <Typography.Code className="mt-1 block opacity-80">{j.id}</Typography.Code>
+          </Card>
         ))}
         {current && (
-          <div className="rounded-xl border border-border bg-card p-3">
-            <div className="text-foreground">{current.status}</div>
+          <Card className="border border-border bg-card p-3">
+            <Chip size="sm" color={jobStatusColor(current.status)} variant="soft">
+              {current.status}
+            </Chip>
             <div className="mt-2">
               <WorkflowPipeline
                 current={(current.workflowStage || "execute") as WorkflowStage}
@@ -102,12 +130,12 @@ export function JobsPane({
               />
             </div>
             {current.bill && (
-              <div className="mt-1 text-xs text-muted-foreground">
+              <Typography type="body-xs" color="muted" className="mt-1">
                 冻结 {(current.bill.frozenFen / 100).toFixed(2)} · 实结 {(current.bill.actualFen / 100).toFixed(2)} ·{" "}
                 {current.bill.status}
-              </div>
+              </Typography>
             )}
-            <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[11px] text-muted-foreground">
+            <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-muted-foreground">
               {current.logTail || "等待日志…"}
             </pre>
             {needsRevise && (
@@ -123,9 +151,9 @@ export function JobsPane({
               </button>
             )}
             {current.status === "failed" && !needsRevise && (
-              <p className="mt-2 text-xs text-amber-800 dark:text-amber-200/90">
+              <Typography type="body-xs" className="mt-2 text-amber-800 dark:text-amber-200/90">
                 任务失败。可在左侧对智生说「根据日志修订计划」；修订后仍须确认才会再次预冻结积分。
-              </p>
+              </Typography>
             )}
             {current.status === "completed" && (
               <a
@@ -135,9 +163,9 @@ export function JobsPane({
                 下载交付包
               </a>
             )}
-          </div>
+          </Card>
         )}
-      </div>
+      </ScrollShadow>
     </section>
   );
 }

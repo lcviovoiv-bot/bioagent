@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Typography } from "@heroui/react";
 import { authHeaders, clearSession } from "@/lib/client-auth";
 import { PRODUCT_NAME_ZH, SLOGAN_ZH } from "@/lib/brand";
 import { ChatPane } from "@/components/workbench/ChatPane";
@@ -59,8 +60,10 @@ export function Workbench() {
 
   if (!me) {
     return (
-      <div className="flex h-screen items-center justify-center text-muted-foreground">
-        加载{PRODUCT_NAME_ZH}…
+      <div className="flex h-screen items-center justify-center">
+        <Typography type="body-sm" color="muted">
+          加载{PRODUCT_NAME_ZH}…
+        </Typography>
       </div>
     );
   }
@@ -70,8 +73,12 @@ export function Workbench() {
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <div>
-            <div className="text-sm font-semibold tracking-wide text-sky-700 dark:text-sky-300">{PRODUCT_NAME_ZH}</div>
-            <div className="text-xs text-muted-foreground">{SLOGAN_ZH}</div>
+            <Typography.Heading level={5} weight="semibold" className="tracking-wide text-sky-700 dark:text-sky-300">
+              {PRODUCT_NAME_ZH}
+            </Typography.Heading>
+            <Typography type="body-xs" color="muted">
+              {SLOGAN_ZH}
+            </Typography>
           </div>
           <div
             className="flex rounded-lg border border-border bg-background p-0.5"
@@ -123,9 +130,13 @@ export function Workbench() {
           </button>
         </div>
       </header>
-      <p className="border-b border-border bg-muted/40 px-4 py-1 text-[11px] text-muted-foreground">
+      <Typography
+        type="body-xs"
+        color="muted"
+        className="border-b border-border bg-muted/40 px-4 py-1"
+      >
         {WORKBENCH_MODE_HINTS[mode]} · 跑算前均须确认并预冻结
-      </p>
+      </Typography>
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-3">
         <ChatPane
           mode={mode}

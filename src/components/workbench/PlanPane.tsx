@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Typography } from "@heroui/react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { FileUploader, type ListedFile } from "@/components/workbench/FileUploader";
@@ -162,22 +163,30 @@ export function PlanPane({
 
   return (
     <section className="flex min-h-0 flex-col border-r border-border bg-muted/40 text-foreground">
-      <div className="border-b border-border px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground">
-        项目文件 / 分析计划
+      <div className="border-b border-border px-3 py-2">
+        <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
+          项目文件 / 分析计划
+        </Typography>
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
         <FileUploader files={files} onChanged={refresh} />
 
         {!plan ? (
-          <p className="text-muted-foreground">
+          <Typography.Paragraph size="sm" color="muted">
             {mode === "explore"
               ? "探索模式不会默认起草冻结作业。在对话中升级为草案，或切换到目录/编排后再确认。"
               : "选择流程或与智生对话生成计划。未确认不会扣积分。"}
-          </p>
+          </Typography.Paragraph>
         ) : (
           <div className="rounded-xl border border-border bg-card p-3">
-            <div className="font-medium text-foreground">{pipe?.name || plan.pipelineId}</div>
-            {pipe && <div className="mt-1 text-xs text-muted-foreground">{pipe.priceCopy}</div>}
+            <Typography.Heading level={4} weight="medium">
+              {pipe?.name || plan.pipelineId}
+            </Typography.Heading>
+            {pipe && (
+              <Typography type="body-xs" color="muted" className="mt-1">
+                {pipe.priceCopy}
+              </Typography>
+            )}
             <div className="mt-3">
               <WorkflowPipeline
                 current={(plan.workflowStage || "plan") as WorkflowStage}
@@ -196,69 +205,105 @@ export function PlanPane({
               />
             </div>
             {(parentSku || delegateSku) && (
-              <div className="mt-2 rounded-md border border-border bg-muted/30 px-2 py-1.5 text-[11px] text-muted-foreground">
-                <span className="font-medium text-foreground">Hub 层级</span>
-                {": "}
-                {parentSku || "—"}
-                {delegateSku ? ` → ${delegateSku}` : ""}
-                {plan.pipelineId === "spatial-agent-v1" && !delegateSku
-                  ? "（伞 hub；Visium/Xenium 专精委派 st-agent-v1）"
-                  : null}
+              <div className="mt-2 rounded-md border border-border bg-muted/30 px-2 py-1.5">
+                <Typography type="body-xs" color="muted">
+                  <Typography type="body-xs" weight="medium" className="text-foreground">
+                    Hub 层级
+                  </Typography>
+                  {": "}
+                  {parentSku || "—"}
+                  {delegateSku ? ` → ${delegateSku}` : ""}
+                  {plan.pipelineId === "spatial-agent-v1" && !delegateSku
+                    ? "（伞 hub；Visium/Xenium 专精委派 st-agent-v1）"
+                    : null}
+                </Typography>
               </div>
             )}
-            <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-              <div>核数 {plan.cpus}</div>
-              <div>内存 {plan.memMb} MB</div>
-              <div>墙钟 {Math.round(plan.timeSec / 60)} 分钟</div>
-              <div>样本 {plan.sampleCount}</div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <Typography type="body-xs" color="muted">
+                核数 {plan.cpus}
+              </Typography>
+              <Typography type="body-xs" color="muted">
+                内存 {plan.memMb} MB
+              </Typography>
+              <Typography type="body-xs" color="muted">
+                墙钟 {Math.round(plan.timeSec / 60)} 分钟
+              </Typography>
+              <Typography type="body-xs" color="muted">
+                样本 {plan.sampleCount}
+              </Typography>
             </div>
             {(maturity || formal) && (
-              <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {maturity ? (
-                  <span className="rounded border border-border px-1.5 py-0.5">成熟度：{maturity}</span>
+                  <Typography
+                    type="body-xs"
+                    color="muted"
+                    className="rounded border border-border px-1.5 py-0.5"
+                  >
+                    成熟度：{maturity}
+                  </Typography>
                 ) : null}
                 {formal ? (
-                  <span className="rounded border border-border px-1.5 py-0.5">
+                  <Typography
+                    type="body-xs"
+                    color="muted"
+                    className="rounded border border-border px-1.5 py-0.5"
+                  >
                     就绪：{formalUseLabel(formal)} ({formal})
-                  </span>
+                  </Typography>
                 ) : null}
               </div>
             )}
             {(chainMeta.gpuHint || chainMeta.externalDepBadges) && (
-              <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
-                {chainMeta.gpuHint ? <span>GPU：{chainMeta.gpuHint}</span> : null}
+              <div className="mt-2 flex flex-wrap gap-2">
+                {chainMeta.gpuHint ? (
+                  <Typography type="body-xs" color="muted">
+                    GPU：{chainMeta.gpuHint}
+                  </Typography>
+                ) : null}
                 {chainMeta.externalDepBadges ? (
-                  <span>外部依赖：{chainMeta.externalDepBadges}</span>
+                  <Typography type="body-xs" color="muted">
+                    外部依赖：{chainMeta.externalDepBadges}
+                  </Typography>
                 ) : null}
               </div>
             )}
             {chainMeta.externalDepNote ? (
-              <p className="mt-1 text-[10px] text-amber-800">{chainMeta.externalDepNote}</p>
+              <Typography type="body-xs" className="mt-1 text-amber-800">
+                {chainMeta.externalDepNote}
+              </Typography>
             ) : null}
             {chainMeta.upstreamBioskills?.length ? (
-              <p className="mt-1 text-[10px] text-muted-foreground">
+              <Typography type="body-xs" color="muted" className="mt-1">
                 BioSkills 知识索引（非独立 runner）：
                 {chainMeta.upstreamBioskills.map((s) => s.name).join("、")}
                 → 执行走 {plan.pipelineId}
-              </p>
+              </Typography>
             ) : null}
             {chainMeta.chainGroups?.length ? (
-              <div className="mt-3 space-y-2 rounded-lg border border-border bg-muted/30 p-2 text-xs">
-                <div className="font-medium text-foreground">多 Skill 链分组</div>
+              <div className="mt-3 space-y-2 rounded-lg border border-border bg-muted/30 p-2">
+                <Typography type="body-xs" weight="medium">
+                  多 Skill 链分组
+                </Typography>
                 {parentSku && delegateSku ? (
-                  <div className="text-muted-foreground">
+                  <Typography type="body-xs" color="muted">
                     层级：{parentSku} → {delegateSku}
-                  </div>
+                  </Typography>
                 ) : null}
                 {chainMeta.chainGroups.map((g) => {
                   const steps = chainMeta.chainStepsByGroup?.[g] || [];
                   return (
                     <div key={g}>
-                      <div className="text-[11px] font-medium text-sky-700">{g}</div>
-                      <ul className="mt-0.5 list-inside list-decimal text-[11px] text-muted-foreground">
+                      <Typography type="body-xs" weight="medium" className="text-sky-700">
+                        {g}
+                      </Typography>
+                      <ul className="mt-0.5 list-inside list-decimal">
                         {steps.map((s, i) => (
                           <li key={`${g}-${i}`}>
-                            {s.label} · {s.sku}
+                            <Typography type="body-xs" color="muted">
+                              {s.label} · <Typography.Code>{s.sku}</Typography.Code>
+                            </Typography>
                           </li>
                         ))}
                       </ul>
@@ -266,16 +311,22 @@ export function PlanPane({
                   );
                 })}
                 {chainMeta.gatewayDelegateNote ? (
-                  <p className="text-[10px] text-amber-800">{chainMeta.gatewayDelegateNote}</p>
+                  <Typography type="body-xs" className="text-amber-800">
+                    {chainMeta.gatewayDelegateNote}
+                  </Typography>
                 ) : null}
               </div>
             ) : chainMeta.gatewayDelegateNote ? (
-              <p className="mt-2 text-[10px] text-amber-800">{chainMeta.gatewayDelegateNote}</p>
+              <Typography type="body-xs" className="mt-2 text-amber-800">
+                {chainMeta.gatewayDelegateNote}
+              </Typography>
             ) : null}
-            <div className="mt-3 text-sky-700">预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分</div>
-            <p className="mt-2 text-xs text-amber-800">
+            <Typography type="body-sm" className="mt-3 text-sky-700">
+              预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分
+            </Typography>
+            <Typography type="body-xs" className="mt-2 text-amber-800">
               {CONFIRM_COPY.draftHint} 批准即预冻结积分，完成后多退少补。未勾选演示数据时，不会自动用小鼠数据。
-            </p>
+            </Typography>
             <label className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
               <input
                 type="checkbox"
@@ -320,13 +371,23 @@ export function PlanPane({
             </button>
           </div>
         )}
-        {error && <p className="text-sm text-rose-600">{error}</p>}
-        {note && <p className="text-sm text-emerald-700">{note}</p>}
+        {error && (
+          <Typography type="body-sm" className="text-rose-600">
+            {error}
+          </Typography>
+        )}
+        {note && (
+          <Typography type="body-sm" className="text-emerald-700">
+            {note}
+          </Typography>
+        )}
 
         {showCatalog ? (
           <PipelineCatalog onPick={(id) => void draftPipeline(id)} />
         ) : (
-          <p className="text-xs text-muted-foreground">探索模式隐藏目录点选；切换到「目录」可短路径起草。</p>
+          <Typography type="body-xs" color="muted">
+            探索模式隐藏目录点选；切换到「目录」可短路径起草。
+          </Typography>
         )}
       </div>
     </section>
