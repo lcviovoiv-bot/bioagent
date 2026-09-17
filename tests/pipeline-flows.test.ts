@@ -84,12 +84,18 @@ describe("all catalog pipeline flows (Biomni demo inputs)", () => {
     writeFileSync(`${outDir}/results.json`, JSON.stringify(results, null, 2));
 
     const failed = results.filter((r) => r.status !== "completed");
-    const gatewayFails = failed.filter((r) => r.id === "biogenius-v1");
-    const otherFails = failed.filter((r) => r.id !== "biogenius-v1");
+    const gatewayDown = failed.filter(
+      (r) =>
+        r.id === "biogenius-v1" &&
+        /fetch failed|ECONNREFUSED|gateway down|network/i.test(r.error || ""),
+    );
+    const otherFails = failed.filter((r) => !(r.id === "biogenius-v1" && gatewayDown.includes(r)));
     assert.equal(otherFails.length, 0, JSON.stringify(otherFails, null, 2));
     assert.ok(results.length === PIPELINES.length);
-    if (gatewayFails.length) {
-      assert.match(gatewayFails[0].error || gatewayFails[0].status, /gateway|fetch|ECONNREFUSED|failed/i);
+    if (gatewayDown.length) {
+      assert.fail(
+        `biogenius-v1 needs gateway (:43128). Install python3-venv then: npm run biogenius:gateway — ${gatewayDown[0].error}`,
+      );
     }
     await prisma.$disconnect();
   });

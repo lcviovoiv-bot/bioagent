@@ -11,6 +11,7 @@ import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/fil
 import { newId } from "@/lib/ids";
 import { nanoid } from "nanoid";
 import { biogeniusPlan, type BiogeniusChainStep } from "@/lib/biogenius/client";
+import { BIOGENIUS_DEMO_TEMPLATE_ID, biogeniusDemoChainSteps } from "@/lib/biogenius/demo-plan";
 import { advanceBiogeniusOrchestration } from "@/lib/hpc/orchestration";
 import {
   assertCanConfirm,
@@ -240,17 +241,36 @@ export async function confirmAndSubmit(
         const taskId = String(planParams.taskId || jobId.replace(/^job_/, "bm")).slice(0, 24);
         workflowMeta.taskId = taskId;
         const files = Array.isArray(params.files) ? (params.files as string[]) : [];
-        if (chainOrchestration && chainSteps && !planParams.taskId) {
+        // Always call gateway /plan before confirm/execute when this job has no prior taskId.
+        // Catalog-drafted biogenius-v1 used to skip /plan and hit GET /jobs → "unknown task".
+        if (!planParams.taskId) {
+          const useDemo = opts?.useDemoData === true || planParams.useDemoData === true;
+          let stepsForPlan = chainSteps?.length ? chainSteps : null;
+          let templateId = String(planParams.chainTemplateId || "");
+          if (!stepsForPlan?.length && useDemo) {
+            stepsForPlan = biogeniusDemoChainSteps();
+            templateId = templateId || BIOGENIUS_DEMO_TEMPLATE_ID;
+          }
           const bm = await biogeniusPlan({
-            goal: String(planParams.goal || planParams.chainTemplateName || "chain analysis"),
+            goal: String(
+              planParams.goal ||
+                planParams.chainTemplateName ||
+                (useDemo ? "BioGenius Biomni demo (template PLAN, no LLM)" : "BioGenius analysis"),
+            ),
             files,
             taskId,
-            chainTemplateId: String(planParams.chainTemplateId || ""),
-            chainSteps,
+            ...(stepsForPlan?.length
+              ? { chainTemplateId: templateId, chainSteps: stepsForPlan }
+              : {}),
           });
           params.taskId = bm.taskId;
           params.plan = bm.plan;
-          workflowMeta.totalSteps = (bm.plan.plan || []).length || chainSteps.length;
+          if (stepsForPlan?.length) {
+            params.chainSteps = stepsForPlan;
+            params.chainTemplateId = templateId;
+            workflowMeta.chainTemplateId = templateId;
+          }
+          workflowMeta.totalSteps = (bm.plan.plan || []).length || stepsForPlan?.length || 1;
         } else {
           workflowMeta.totalSteps = Array.isArray((planParams.plan as { plan?: unknown[] })?.plan)
             ? ((planParams.plan as { plan?: unknown[] }).plan?.length ?? 1)
