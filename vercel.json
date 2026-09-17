@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "prisma generate && export DATABASE_URL=\"file:$(pwd)/prisma/dev.db\" && rm -f prisma/dev.db node_modules/.prisma/client/dev.db && prisma db push --skip-generate && npx tsx prisma/seed.ts && cp -f prisma/dev.db node_modules/.prisma/client/dev.db && python3 -c \"import sqlite3; c=sqlite3.connect('prisma/dev.db'); n=c.execute('select count(*) from User').fetchone()[0]; print('seed-ok', n); assert n>0\" && next build",
+  "buildCommand": "bash scripts/vercel-build.sh",
   "installCommand": "npm ci"
 }

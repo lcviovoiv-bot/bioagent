@@ -4,7 +4,6 @@ import { recharge } from "../src/lib/billing/wallet";
 import { upsertInvoiceProfile } from "../src/lib/billing/invoice";
 
 const prisma = new PrismaClient();
-console.log("seed DATABASE_URL", process.env.DATABASE_URL);
 
 async function main() {
   const user = await prisma.user.upsert({
