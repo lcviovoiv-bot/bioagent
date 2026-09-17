@@ -7,13 +7,22 @@ import { PrismaClient } from "@prisma/client";
  * next to the Prisma client (always NFT-traced) and copy to /tmp per cold start.
  * Durable production must use Postgres/Neon — this path is demo/ephemeral only.
  */
+function isServerlessRuntime(): boolean {
+  return Boolean(
+    process.env.VERCEL ||
+      process.env.AWS_LAMBDA_FUNCTION_NAME ||
+      process.env.VERCEL_ENV ||
+      process.cwd() === "/var/task",
+  );
+}
+
 function candidateSeedPaths(configured: string): string[] {
   const rel = configured.replace(/^file:/, "").replace(/^\.\//, "");
   const cwd = process.cwd();
   return [
-    rel.startsWith("/") ? rel : join(cwd, "prisma", rel),
-    join(cwd, "prisma", "dev.db"),
     join(cwd, "node_modules", ".prisma", "client", "dev.db"),
+    join(cwd, "prisma", "dev.db"),
+    rel.startsWith("/") ? rel : join(cwd, "prisma", rel),
     join(cwd, "..", "node_modules", ".prisma", "client", "dev.db"),
   ];
 }
@@ -22,9 +31,10 @@ function resolveDatabaseUrl(): string | undefined {
   const configured = process.env.DATABASE_URL;
   if (!configured) return configured;
   if (!configured.startsWith("file:")) return configured;
-  if (!process.env.VERCEL) return configured;
+  if (!isServerlessRuntime()) return configured;
 
   const destAbs = "/tmp/biogenius-demo.db";
+  // Always refresh from the immutable seed so cold starts see demo users.
   for (const sourceAbs of candidateSeedPaths(configured)) {
     try {
       if (existsSync(/*turbopackIgnore: true*/ sourceAbs)) {
@@ -35,7 +45,16 @@ function resolveDatabaseUrl(): string | undefined {
       // try next candidate
     }
   }
-  return existsSync(/*turbopackIgnore: true*/ destAbs) ? `file:${destAbs}` : configured;
+  if (existsSync(/*turbopackIgnore: true*/ destAbs)) {
+    return `file:${destAbs}`;
+  }
+  // Last resort: open traced seed read-only if present (may fail on writes).
+  for (const sourceAbs of candidateSeedPaths(configured)) {
+    if (existsSync(/*turbopackIgnore: true*/ sourceAbs)) {
+      return `file:${sourceAbs}`;
+    }
+  }
+  return configured;
 }
 
 const databaseUrl = resolveDatabaseUrl();
