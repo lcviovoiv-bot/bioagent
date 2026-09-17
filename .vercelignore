@@ -1,0 +1,9 @@
+# Keep upload small and skip typecheck noise
+upstream
+vendor/biogenius/doc
+.git
+**/.git
+data/demo/*.fastq
+*.md
+!README.md
+tests
