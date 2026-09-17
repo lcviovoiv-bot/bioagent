@@ -159,9 +159,6 @@ export function ChatPane({
             <Typography.Paragraph size="sm" color="muted" className="mt-2">
               {WORKBENCH_MODE_HINTS[mode]}
             </Typography.Paragraph>
-            <Typography type="body-xs" color="muted" className="mt-1">
-              任何跑算路径都须你确认后才会预冻结积分。
-            </Typography>
             <div className="mt-3 flex flex-wrap gap-2">
               {ANALYSIS_CHIPS.map((q) => (
                 <Button
