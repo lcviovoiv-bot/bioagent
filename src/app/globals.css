@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* HeroUI v3 — after Tailwind; BioGenius :root below wins shared token names */
+@import "@heroui/styles";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -86,6 +88,12 @@
   --apple-gray: #64748b;
   --apple-bg: #ffffff;
   --apple-sep: rgba(15, 23, 42, 0.12);
+  /* HeroUI accent aliases → BioGenius sky primary (keep light theme compatible) */
+  --accent: #0284c7;
+  --accent-foreground: #ffffff;
+  --accent-hover: #0369a1;
+  --surface: #ffffff;
+  --surface-foreground: #0f172a;
 }
 
 .dark {
@@ -125,6 +133,11 @@
   --apple-gray: #94a3b8;
   --apple-bg: #020617;
   --apple-sep: rgba(148, 163, 184, 0.24);
+  --accent: #38bdf8;
+  --accent-foreground: #0f172a;
+  --accent-hover: #7dd3fc;
+  --surface: #0f172a;
+  --surface-foreground: #f1f5f9;
 }
 
 @layer base {
@@ -145,6 +158,10 @@
     letter-spacing: -0.02em;
     line-height: 1.15;
     font-weight: 700;
+  }
+  /* HeroUI Typography color="muted" expects a text gray; BioGenius --muted is a surface tint */
+  .typography--color-muted {
+    color: var(--muted-foreground);
   }
 }
 
