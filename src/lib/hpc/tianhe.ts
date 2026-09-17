@@ -6,6 +6,7 @@ import {
   TIANHE_REF_DIR,
   assertHisProvisioned,
   allowlistedQueue,
+  defaultYhQueue,
   isHisProvisioned,
   readHisConfig,
   tianheScratchDir,
@@ -62,7 +63,7 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
   const pin = pipelineRuntimePin(pipe);
   const queue = allowlistedQueue(
     typeof req.params.queue === "string" ? req.params.queue : req.queue,
-    pin.queue === "local" ? "hpc_test" : pin.queue,
+    pin.queue === "local" || pin.queue === "normal" ? defaultYhQueue() : pin.queue,
   );
   const scratch = tianheScratchDir(userId, req.jobId);
   const jobName = `zs-${userId}-${req.jobId}`;
