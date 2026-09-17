@@ -27,15 +27,15 @@ function resolveDatabaseUrl(): string | undefined {
   const destAbs = "/tmp/biogenius-demo.db";
   for (const sourceAbs of candidateSeedPaths(configured)) {
     try {
-      if (existsSync(sourceAbs)) {
-        copyFileSync(sourceAbs, destAbs);
+      if (existsSync(/*turbopackIgnore: true*/ sourceAbs)) {
+        copyFileSync(/*turbopackIgnore: true*/ sourceAbs, destAbs);
         break;
       }
     } catch {
       // try next candidate
     }
   }
-  return existsSync(destAbs) ? `file:${destAbs}` : configured;
+  return existsSync(/*turbopackIgnore: true*/ destAbs) ? `file:${destAbs}` : configured;
 }
 
 const databaseUrl = resolveDatabaseUrl();

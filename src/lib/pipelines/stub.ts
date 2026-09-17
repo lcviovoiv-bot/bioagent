@@ -209,7 +209,8 @@ AAATGCC1\tB_cell\treference\tAzimuth
       : TME_EXPERT_IDS;
     await writeOrchestration(outDir, pipe.id, experts, {
       phenotype: "immune_hot_placeholder",
-      chainTemplateId: input.params?.chainTemplateId,
+      chainTemplateId:
+        typeof input.params?.chainTemplateId === "string" ? input.params.chainTemplateId : undefined,
       chainStepCount: chainSteps?.length,
     });
     const tsv = `sample\tCD8\tTreg\tTAM\tphenotype
