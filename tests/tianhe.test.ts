@@ -8,6 +8,8 @@ import {
   HisGatewayNotConnectedError,
   allowlistedQueue,
   defaultYhQueue,
+  isHisProvisioned,
+  readHisConfig,
   tianheScratchDir,
 } from "../src/lib/hpc/his";
 import {
@@ -23,6 +25,7 @@ function clearHisEnv() {
   delete process.env.HPC_GATEWAY_HOST;
   delete process.env.HPC_SSH_KEY;
   delete process.env.HPC_GATEWAY_KEY;
+  delete process.env.HPC_GATEWAY_PASSWORD;
   delete process.env.HPC_HIS_ACCOUNT;
   delete process.env.HPC_GATEWAY_USER;
   delete process.env.TIANHE_DEFAULT_QUEUE;
@@ -135,6 +138,43 @@ describe("TianheYhAdapter reserved interface", () => {
       (e: unknown) => e instanceof HisAccountNotProvisionedError,
     );
     await assert.rejects(() => tianheAdapter.cancel("yh-1"), (e: unknown) => e instanceof HisAccountNotProvisionedError);
+  });
+
+  it("accepts HPC_GATEWAY_PASSWORD as HIS provision (key optional)", () => {
+    clearHisEnv();
+    process.env.HPC_GATEWAY_HOST = "25.8.100.22";
+    process.env.HPC_HIS_ACCOUNT = "hnyy_lc";
+    process.env.HPC_GATEWAY_USER = "hnyy_lc";
+    process.env.HPC_GATEWAY_PASSWORD = "not-a-real-secret";
+    assert.equal(isHisProvisioned(), true);
+    const cfg = readHisConfig();
+    assert.ok(cfg);
+    assert.equal(cfg?.password, "not-a-real-secret");
+    assert.equal(cfg?.sshKey, "");
+    delete process.env.HPC_GATEWAY_PASSWORD;
+    assert.equal(isHisProvisioned(), false);
+  });
+
+  it("password-provisioned but unreachable gateway still refuses fake yh- id", async () => {
+    clearHisEnv();
+    process.env.HPC_GATEWAY_HOST = "25.8.100.22";
+    process.env.HPC_HIS_ACCOUNT = "hnyy_lc";
+    process.env.HPC_GATEWAY_PASSWORD = "not-a-real-secret";
+    setTianheGatewayFactory(() => mockClient({ probe: async () => false }));
+    await assert.rejects(
+      () =>
+        tianheAdapter.submit({
+          jobId: "job_pw",
+          pipelineId: "bulk-rnaseq-fastq-v1",
+          cpus: 2,
+          memMb: 4096,
+          timeSec: 300,
+          workDir: "/tmp/x",
+          params: {},
+          userId: "u1",
+        }),
+      (e: unknown) => e instanceof HisGatewayNotConnectedError,
+    );
   });
 
   it("with HIS env but unreachable gateway refuses to fake a cluster id", async () => {

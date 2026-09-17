@@ -2,7 +2,7 @@
 
 export class HisAccountNotProvisionedError extends Error {
   constructor(
-    message = "HIS 账号未开通：缺少 HPC_GATEWAY_HOST、HPC_SSH_KEY（或 HPC_GATEWAY_KEY）与 HPC_HIS_ACCOUNT。天河适配器已预留接口，不会伪造超算作业。",
+    message = "HIS 账号未开通：缺少 HPC_GATEWAY_HOST、HPC_HIS_ACCOUNT，以及 HPC_SSH_KEY|HPC_GATEWAY_KEY 或 HPC_GATEWAY_PASSWORD。天河适配器已预留接口，不会伪造超算作业。",
   ) {
     super(message);
     this.name = "HisAccountNotProvisionedError";
@@ -20,7 +20,10 @@ export class HisGatewayNotConnectedError extends Error {
 
 export type HisConfig = {
   host: string;
+  /** Private key path or PEM; empty when using password auth. */
   sshKey: string;
+  /** Optional password for smoke / interim accounts (prefer key in production). */
+  password?: string;
   account: string;
   user: string;
 };
@@ -28,10 +31,12 @@ export type HisConfig = {
 export function readHisConfig(): HisConfig | null {
   const host = process.env.HPC_GATEWAY_HOST?.trim() || "";
   const sshKey = (process.env.HPC_SSH_KEY || process.env.HPC_GATEWAY_KEY || "").trim();
+  const password = process.env.HPC_GATEWAY_PASSWORD?.trim() || "";
   const account = process.env.HPC_HIS_ACCOUNT?.trim() || "";
   const user = process.env.HPC_GATEWAY_USER?.trim() || account;
-  if (!host || !sshKey || !account) return null;
-  return { host, sshKey, account, user };
+  if (!host || !account) return null;
+  if (!sshKey && !password) return null;
+  return { host, sshKey, password: password || undefined, account, user };
 }
 
 export function isHisProvisioned(): boolean {
