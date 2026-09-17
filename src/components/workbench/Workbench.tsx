@@ -10,10 +10,7 @@ import { ChatPane } from "@/components/workbench/ChatPane";
 import { PlanPane } from "@/components/workbench/PlanPane";
 import { JobsPane } from "@/components/workbench/JobsPane";
 import { SettingsButton } from "@/components/settings/settings-sheet";
-import {
-  DEFAULT_WORKBENCH_MODE,
-  WORKBENCH_MODE_HINTS,
-} from "@/lib/workbench/mode";
+import { DEFAULT_WORKBENCH_MODE } from "@/lib/workbench/mode";
 
 export type Me = {
   user: { id: string; nickname: string; orgName: string };
@@ -91,13 +88,6 @@ export function Workbench() {
           </button>
         </div>
       </header>
-      <Typography
-        type="body-xs"
-        color="muted"
-        className="border-b border-border bg-muted/40 px-4 py-1"
-      >
-        {WORKBENCH_MODE_HINTS[mode]} · 跑算前均须确认并预冻结
-      </Typography>
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-3">
         <ChatPane
           mode={mode}
