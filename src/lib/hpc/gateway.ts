@@ -1,9 +1,9 @@
 /**
  * Changsha Tianhe login-node SSH gateway client (on-prem only).
- * Vercel must not hold keys; inject a fake client in unit tests — never invent yh- ids.
+ * Vercel must not hold keys/passwords; inject a fake client in unit tests — never invent yh- ids.
  */
 import { spawn } from "node:child_process";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { access, constants, mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HisConfig } from "@/lib/hpc/his";
@@ -62,13 +62,13 @@ async function resolveIdentityFile(sshKey: string): Promise<{ path: string; clea
 function runProcess(
   command: string,
   args: string[],
-  opts?: { timeoutMs?: number },
+  opts?: { timeoutMs?: number; env?: NodeJS.ProcessEnv },
 ): Promise<GatewayExecResult> {
   const timeoutMs = opts?.timeoutMs ?? 30_000;
   return new Promise((resolve) => {
     const child = spawn(command, args, {
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK },
+      env: opts?.env ?? { ...process.env, SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK },
     });
     let stdout = "";
     let stderr = "";
@@ -100,33 +100,119 @@ function runProcess(
   });
 }
 
-/** OpenSSH BatchMode client against a Changsha login node. */
+async function pathExists(path: string) {
+  try {
+    await access(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function resolveSshpass(): Promise<string | null> {
+  for (const candidate of ["sshpass", "/usr/bin/sshpass", "/usr/local/bin/sshpass"]) {
+    if (candidate === "sshpass") {
+      const which = await runProcess("sh", ["-c", "command -v sshpass"], { timeoutMs: 5_000 });
+      if (which.code === 0 && which.stdout.trim()) return which.stdout.trim();
+      continue;
+    }
+    if (await pathExists(candidate)) return candidate;
+  }
+  return null;
+}
+
+type SshAuthMode =
+  | { kind: "key"; identityPath: string; cleanup?: () => Promise<void> }
+  | { kind: "password"; password: string; askpassPath?: string; cleanup?: () => Promise<void> };
+
+async function resolveAuth(cfg: HisConfig): Promise<SshAuthMode> {
+  if (cfg.sshKey) {
+    const id = await resolveIdentityFile(cfg.sshKey);
+    return { kind: "key", identityPath: id.path, cleanup: id.cleanup };
+  }
+  const password = cfg.password?.trim();
+  if (!password) {
+    throw new Error("HIS gateway requires HPC_SSH_KEY|HPC_GATEWAY_KEY or HPC_GATEWAY_PASSWORD");
+  }
+  return { kind: "password", password };
+}
+
+/**
+ * OpenSSH client against a Changsha login node.
+ * Prefers key + BatchMode; password auth via sshpass (-e) or SSH_ASKPASS (no TTY).
+ */
 export function createSshGatewayClient(cfg: HisConfig): TianheGatewayClient {
   const target = `${cfg.user}@${cfg.host}`;
 
   async function ssh(remoteCommand: string, timeoutMs = 30_000): Promise<GatewayExecResult> {
-    const id = await resolveIdentityFile(cfg.sshKey);
+    const auth = await resolveAuth(cfg);
     try {
+      const baseArgs = [
+        "-o",
+        "StrictHostKeyChecking=accept-new",
+        "-o",
+        "ConnectTimeout=10",
+        target,
+        remoteCommand,
+      ];
+
+      if (auth.kind === "key") {
+        return await runProcess(
+          "ssh",
+          ["-i", auth.identityPath, "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes", ...baseArgs],
+          { timeoutMs },
+        );
+      }
+
+      const sshpass = await resolveSshpass();
+      if (sshpass) {
+        return await runProcess(
+          sshpass,
+          ["-e", "ssh", "-o", "NumberOfPasswordPrompts=1", "-o", "PreferredAuthentications=password", "-o", "PubkeyAuthentication=no", ...baseArgs],
+          {
+            timeoutMs,
+            env: {
+              ...process.env,
+              SSHPASS: auth.password,
+              SSH_AUTH_SOCK: "",
+            },
+          },
+        );
+      }
+
+      // Fallback: OpenSSH SSH_ASKPASS (works on Linux / WSL / macOS without sshpass).
+      const dir = await mkdtemp(join(tmpdir(), "tianhe-askpass-"));
+      const askpass = join(dir, "askpass.sh");
+      await writeFile(askpass, "#!/bin/sh\nprintf '%s\\n' \"$HPC_GATEWAY_PASSWORD\"\n", { mode: 0o700 });
+      auth.askpassPath = askpass;
+      auth.cleanup = async () => {
+        await rm(dir, { recursive: true, force: true });
+      };
       return await runProcess(
         "ssh",
         [
-          "-i",
-          id.path,
           "-o",
-          "BatchMode=yes",
+          "NumberOfPasswordPrompts=1",
           "-o",
-          "StrictHostKeyChecking=accept-new",
+          "PreferredAuthentications=password",
           "-o",
-          "ConnectTimeout=10",
-          "-o",
-          "IdentitiesOnly=yes",
-          target,
-          remoteCommand,
+          "PubkeyAuthentication=no",
+          ...baseArgs,
         ],
-        { timeoutMs },
+        {
+          timeoutMs,
+          env: {
+            ...process.env,
+            HPC_GATEWAY_PASSWORD: auth.password,
+            SSH_ASKPASS: askpass,
+            SSH_ASKPASS_REQUIRE: "force",
+            DISPLAY: process.env.DISPLAY || ":0",
+            SSH_AUTH_SOCK: "",
+          },
+        },
       );
     } finally {
-      await id.cleanup?.();
+      await auth.cleanup?.();
     }
   }
 
