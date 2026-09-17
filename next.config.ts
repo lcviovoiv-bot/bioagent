@@ -9,6 +9,14 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./prisma/dev.db", "./prisma/schema.prisma"],
   },
+  outputFileTracingExcludes: {
+    "/**": [
+      "./upstream/biomaster/BioMaster/**",
+      "./vendor/biogenius/doc/**",
+      "./deploy/**",
+      "./tests/**",
+    ],
+  },
 };
 
 export default nextConfig;

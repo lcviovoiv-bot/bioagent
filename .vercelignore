@@ -1,9 +1,8 @@
-# Keep upload small and skip typecheck noise
-upstream
-vendor/biogenius/doc
 .git
 **/.git
-data/demo/*.fastq
-*.md
-!README.md
+# Heavy trees not needed at runtime for demo Next shell
+upstream/biomaster/BioMaster
+vendor/biogenius/doc
+deploy
 tests
+data/demo/*.fastq
