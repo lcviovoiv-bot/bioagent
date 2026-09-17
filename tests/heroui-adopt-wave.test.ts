@@ -1,0 +1,70 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+
+function read(rel: string) {
+  return readFileSync(join(root, rel), "utf8");
+}
+
+describe("HeroUI ADOPT wave (workbench hybrid)", () => {
+  it("keeps muted Typography mapped to muted-foreground", () => {
+    const css = read("src/app/globals.css");
+    assert.match(css, /\.typography--color-muted[\s\S]*muted-foreground/);
+    assert.match(css, /--background:\s*#ffffff/);
+    assert.match(css, /--accent:\s*#0284c7/);
+  });
+
+  it("ADOPTs brand + SLOGAN Typography in workbench header", () => {
+    const wb = read("src/components/workbench/Workbench.tsx");
+    assert.match(wb, /from "@heroui\/react"/);
+    assert.match(wb, /Typography\.Heading/);
+    assert.match(wb, /PRODUCT_NAME_ZH/);
+    assert.match(wb, /SLOGAN_ZH/);
+    assert.match(wb, /type="body-xs"[\s\S]*color="muted"/);
+  });
+
+  it("ADOPTs Chat shell Typography + Button/Input; keeps send logic", () => {
+    const chat = read("src/components/workbench/ChatPane.tsx");
+    assert.match(chat, /from "@heroui\/react"/);
+    assert.match(chat, /\bButton\b/);
+    assert.match(chat, /\bInput\b/);
+    assert.match(chat, /Typography\.Paragraph|Typography\.Prose/);
+    assert.match(chat, /ScrollShadow/);
+    assert.match(chat, /\/api\/chat/);
+    assert.match(chat, /onPress/);
+  });
+
+  it("ADOPTs Jobs shell Chip/Card/EmptyState; KEEP revise native button", () => {
+    const jobs = read("src/components/workbench/JobsPane.tsx");
+    assert.match(jobs, /from "@heroui\/react"/);
+    assert.match(jobs, /\bChip\b/);
+    assert.match(jobs, /\bCard\b/);
+    assert.match(jobs, /\bEmptyState\b/);
+    assert.match(jobs, /Typography/);
+    assert.match(jobs, /修订并再确认/);
+    // revise CTA stays native <button>, not HeroUI Button
+    assert.match(jobs, /<button[\s\S]*修订并再确认/);
+    assert.doesNotMatch(jobs, /<Button[\s\S]*修订并再确认/);
+  });
+
+  it("ADOPTs Plan titles/muted Typography; KEEP confirm + upload + checkbox", () => {
+    const plan = read("src/components/workbench/PlanPane.tsx");
+    assert.match(plan, /from "@heroui\/react"/);
+    assert.match(plan, /Typography\.Heading/);
+    assert.match(plan, /FileUploader/);
+    assert.match(plan, /type="checkbox"/);
+    assert.match(plan, /\/api\/plans\/\$\{plan\.id\}\/confirm/);
+    assert.match(plan, /bg-emerald-600/);
+    assert.doesNotMatch(plan, /from "@heroui\/react".*Button|Button.*from "@heroui\/react"/);
+    // confirm remains native button
+    assert.match(plan, /<button[\s\S]*CONFIRM_COPY\.approveButton|CONFIRM_COPY\.approveButton/);
+  });
+
+  it("does not invent a second type scale in globals", () => {
+    const css = read("src/app/globals.css");
+    assert.doesNotMatch(css, /--heroui-font-size|--type-scale/);
+  });
+});
