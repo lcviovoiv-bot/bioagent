@@ -1,8 +1,6 @@
 .git
 **/.git
-# Heavy trees not needed at runtime for demo Next shell
 upstream/biomaster/BioMaster
 vendor/biogenius/doc
 deploy
 tests
-data/demo/*.fastq

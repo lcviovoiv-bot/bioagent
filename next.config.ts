@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
       "./vendor/biogenius/doc/**",
       "./deploy/**",
       "./tests/**",
+      "./data/demo/*.fastq",
     ],
   },
 };
