@@ -19,6 +19,7 @@ describe("HeroUI login pilot", () => {
     assert.ok(tw >= 0 && heroui > tw, "HeroUI styles must follow Tailwind import");
     assert.match(css, /--accent:\s*#0284c7/);
     assert.match(css, /--background:\s*#ffffff/);
+    assert.match(css, /\.typography--color-muted[\s\S]*muted-foreground/);
   });
 
   it("migrates login page to HeroUI Button/Card/Input/Typography", () => {
