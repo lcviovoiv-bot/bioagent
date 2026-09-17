@@ -85,18 +85,22 @@ export function JobsPane({
         {jobs.map((j) => (
           <Card
             key={j.id}
+            role="button"
+            tabIndex={0}
             className="w-full cursor-pointer border border-border bg-card px-3 py-2 text-left hover:border-sky-400 dark:hover:border-sky-700"
-            render={(props) => (
-              <button
-                {...props}
-                type="button"
-                onClick={async (e) => {
-                  props.onClick?.(e);
+            onClick={async () => {
+              const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
+              setCurrent(one.job);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                void (async () => {
                   const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
                   setCurrent(one.job);
-                }}
-              />
-            )}
+                })();
+              }
+            }}
           >
             <div className="flex items-center justify-between gap-2">
               <Typography type="body-xs">{j.pipelineId}</Typography>
