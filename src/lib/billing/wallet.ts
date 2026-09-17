@@ -193,3 +193,63 @@ export async function rechargeInTx(
   });
   return wallet;
 }
+
+/**
+ * Ops-only available-balance adjust. Writes WalletLedger (kind ops_adjust).
+ * Does NOT create RechargeOrder (avoids fake invoiceable top-ups).
+ * Positive amountFen credits; negative debits available only (never touches frozen).
+ */
+export async function opsAdjustAvailable(input: {
+  userId: string;
+  amountFen: number;
+  note: string;
+}) {
+  const amountFen = Math.trunc(input.amountFen);
+  if (!Number.isInteger(amountFen) || amountFen === 0) {
+    throw new Error("调整金额须为非零整数分");
+  }
+  const note = input.note.trim();
+  if (!note) throw new Error("须填写调整备注");
+
+  return prisma.$transaction(async (tx) => {
+    if (amountFen > 0) {
+      const wallet = await tx.userWallet.update({
+        where: { userId: input.userId },
+        data: { availableFen: { increment: amountFen } },
+      });
+      const ledger = await tx.walletLedger.create({
+        data: {
+          userId: input.userId,
+          kind: "ops_adjust",
+          amountFen,
+          availableAfterFen: wallet.availableFen,
+          frozenAfterFen: wallet.frozenFen,
+          note,
+        },
+      });
+      return { wallet, ledger };
+    }
+
+    const need = Math.abs(amountFen);
+    const claimed = await tx.userWallet.updateMany({
+      where: { userId: input.userId, availableFen: { gte: need } },
+      data: { availableFen: { decrement: need } },
+    });
+    if (claimed.count !== 1) {
+      const wallet = await tx.userWallet.findUnique({ where: { userId: input.userId } });
+      throw new InsufficientBalanceError(need, wallet?.availableFen ?? 0);
+    }
+    const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: input.userId } });
+    const ledger = await tx.walletLedger.create({
+      data: {
+        userId: input.userId,
+        kind: "ops_adjust",
+        amountFen,
+        availableAfterFen: wallet.availableFen,
+        frozenAfterFen: wallet.frozenFen,
+        note,
+      },
+    });
+    return { wallet, ledger };
+  });
+}

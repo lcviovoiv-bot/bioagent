@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { PageNav } from "@/components/page-nav";
+import { OpsNav } from "@/components/ops/ops-nav";
 import { creditsFromFen } from "@/lib/money";
 import { INVOICE_STATUS_LABEL, INVOICE_TYPE_LABEL, type InvoiceType } from "@/lib/billing/invoice-rules";
 
@@ -102,6 +104,7 @@ export default function OpsPage() {
       <PageNav />
       <h1 className="mt-4 text-2xl font-semibold">运维台</h1>
       <p className="mt-1 text-xs text-muted-foreground">独立管理员会话（zs_ops）。用户登录不能查看全站任务与手机号。</p>
+      <OpsNav active="overview" />
       {!authed ? (
         <form onSubmit={login} className="mt-6 max-w-sm space-y-3 rounded-xl border border-border bg-card p-4">
           <input
@@ -125,6 +128,12 @@ export default function OpsPage() {
           <p className="mt-2 text-xs text-muted-foreground">已登录 {data.admin || "admin"}</p>
           {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
           {message && <p className="mt-3 text-sm text-emerald-600">{message}</p>}
+          <p className="mt-3 text-sm">
+            <Link href="/ops/customers" className="text-sky-700 hover:underline dark:text-sky-400">
+              打开客户管理 →
+            </Link>
+            <span className="ml-2 text-xs text-muted-foreground">信息 · 积分 · 订单</span>
+          </p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <section className="rounded-xl border border-border bg-card p-4">
               <h2 className="text-sm text-muted-foreground">Pipeline 版本</h2>

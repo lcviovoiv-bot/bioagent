@@ -1,0 +1,66 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
+import { InsufficientBalanceError, opsAdjustAvailable } from "@/lib/billing/wallet";
+import { fenFromCredits } from "@/lib/money";
+
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const gate = await requireAdmin(req);
+  if (gate instanceof NextResponse) return gate;
+
+  const { id } = await ctx.params;
+  const user = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+  if (!user) return NextResponse.json({ error: "客户不存在" }, { status: 404 });
+
+  const body = (await req.json().catch(() => ({}))) as {
+    amountFen?: number;
+    credits?: number;
+    note?: string;
+  };
+
+  let amountFen: number | null = null;
+  if (typeof body.amountFen === "number" && Number.isFinite(body.amountFen)) {
+    amountFen = Math.trunc(body.amountFen);
+  } else if (typeof body.credits === "number" && Number.isFinite(body.credits)) {
+    amountFen = fenFromCredits(body.credits);
+  }
+
+  if (amountFen === null || amountFen === 0) {
+    return NextResponse.json({ error: "须提供非零 amountFen 或 credits" }, { status: 400 });
+  }
+
+  const note = (body.note || "").trim();
+  if (!note) {
+    return NextResponse.json({ error: "须填写调整备注" }, { status: 400 });
+  }
+
+  try {
+    const { wallet, ledger } = await opsAdjustAvailable({
+      userId: id,
+      amountFen,
+      note: `运维调整：${note}`,
+    });
+    await prisma.opsAudit.create({
+      data: {
+        adminUserId: gate.admin.id,
+        action: "wallet_ops_adjust",
+        targetUserId: id,
+        note: `${amountFen} fen · ${note}`,
+      },
+    });
+    return NextResponse.json({
+      wallet,
+      ledger,
+      admin: gate.admin.username,
+    });
+  } catch (e) {
+    if (e instanceof InsufficientBalanceError) {
+      return NextResponse.json(
+        { error: e.message, needFen: e.needFen, availableFen: e.availableFen },
+        { status: 402 },
+      );
+    }
+    const message = e instanceof Error ? e.message : "调整失败";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
