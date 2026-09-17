@@ -191,7 +191,7 @@ export function PlanPane({
                 内存 {plan.memMb} MB
               </Typography>
               <Typography type="body-xs" color="muted">
-                墙钟 {Math.round(plan.timeSec / 60)} 分钟
+                预计时长 {Math.round(plan.timeSec / 60)} 分钟
               </Typography>
               <Typography type="body-xs" color="muted">
                 样本 {plan.sampleCount}
