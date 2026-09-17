@@ -44,20 +44,35 @@ export function assertHisProvisioned(): HisConfig {
   return cfg;
 }
 
-export const TIANHE_SCRATCH_ROOT = "/scratch/zhisheng";
+/** Default scratch root; override with TIANHE_SCRATCH_ROOT after center confirms writable path. */
+export const TIANHE_SCRATCH_ROOT_DEFAULT = "/scratch/zhisheng";
 export const TIANHE_IMAGE_PREFIX = "/home/bio_platform/images";
 export const TIANHE_REF_DIR = "/public/ref_genomes";
-export const ALLOWED_YH_QUEUES = ["normal", "debug", "gpu", "bio"] as const;
+/**
+ * Partition allowlist. Handbook example is `hpc_test`; legacy names kept until yhinfo
+ * confirms the account whitelist on-prem. Prefer `hpc_test` for dry/gold samples.
+ */
+export const ALLOWED_YH_QUEUES = ["hpc_test", "normal", "debug", "gpu", "bio"] as const;
+export const DEFAULT_YH_QUEUE = "hpc_test";
+
+export function tianheScratchRoot() {
+  return process.env.TIANHE_SCRATCH_ROOT?.trim() || TIANHE_SCRATCH_ROOT_DEFAULT;
+}
+
+/** @deprecated Prefer tianheScratchRoot() — kept as alias for callers expecting a string const. */
+export const TIANHE_SCRATCH_ROOT = TIANHE_SCRATCH_ROOT_DEFAULT;
 
 export function tianheScratchDir(userId: string, jobId: string) {
   const u = userId.replace(/[^a-zA-Z0-9._-]/g, "_");
   const j = jobId.replace(/[^a-zA-Z0-9._-]/g, "_");
-  return `${TIANHE_SCRATCH_ROOT}/${u}/${j}`;
+  return `${tianheScratchRoot()}/${u}/${j}`;
 }
 
 export function allowlistedQueue(candidate: string | undefined, fallback: string) {
-  const q = (candidate || fallback || "normal").trim();
-  return (ALLOWED_YH_QUEUES as readonly string[]).includes(q) ? q : fallback || "normal";
+  const q = (candidate || fallback || DEFAULT_YH_QUEUE).trim();
+  if ((ALLOWED_YH_QUEUES as readonly string[]).includes(q)) return q;
+  const fb = (fallback || DEFAULT_YH_QUEUE).trim();
+  return (ALLOWED_YH_QUEUES as readonly string[]).includes(fb) ? fb : DEFAULT_YH_QUEUE;
 }
 
 export function wallclockHms(timeSec: number) {
