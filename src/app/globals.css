@@ -159,10 +159,12 @@
     line-height: 1.15;
     font-weight: 700;
   }
-  /* HeroUI Typography color="muted" expects a text gray; BioGenius --muted is a surface tint */
-  .typography--color-muted {
-    color: var(--muted-foreground);
-  }
+}
+
+/* Unlayered so it wins HeroUI .typography--color-muted { @apply text-muted }
+   BioGenius --muted is a surface tint (#f8fafc); captions need --muted-foreground. */
+.typography--color-muted {
+  color: var(--muted-foreground) !important;
 }
 
 .pressable {
