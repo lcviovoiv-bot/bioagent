@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Typography } from "@heroui/react";
 import { authHeaders, clearSession } from "@/lib/client-auth";
 import { PRODUCT_NAME_ZH, SLOGAN_ZH } from "@/lib/brand";
@@ -11,11 +11,8 @@ import { PlanPane } from "@/components/workbench/PlanPane";
 import { JobsPane } from "@/components/workbench/JobsPane";
 import { SettingsButton } from "@/components/settings/settings-sheet";
 import {
-  WORKBENCH_MODES,
+  DEFAULT_WORKBENCH_MODE,
   WORKBENCH_MODE_HINTS,
-  WORKBENCH_MODE_LABELS,
-  parseWorkbenchMode,
-  type WorkbenchMode,
 } from "@/lib/workbench/mode";
 
 export type Me = {
@@ -25,12 +22,12 @@ export type Me = {
 
 export function Workbench() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [me, setMe] = useState<Me | null>(null);
   const [latestPlanId, setLatestPlanId] = useState<string>("");
   const [refreshJobs, setRefreshJobs] = useState(0);
   const [reviseNonce, setReviseNonce] = useState(0);
-  const [mode, setMode] = useState<WorkbenchMode>(() => parseWorkbenchMode(searchParams.get("mode")) || "orchestrate");
+  /** Analysis-only surface (former 编排); mode picker removed. */
+  const mode = DEFAULT_WORKBENCH_MODE;
 
   const loadMe = useCallback(async () => {
     const res = await fetch("/api/auth/me", { headers: authHeaders() });
@@ -44,19 +41,6 @@ export function Workbench() {
   useEffect(() => {
     loadMe();
   }, [loadMe]);
-
-  useEffect(() => {
-    const fromUrl = parseWorkbenchMode(searchParams.get("mode"));
-    if (fromUrl && fromUrl !== mode) setMode(fromUrl);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync URL → state only
-  }, [searchParams]);
-
-  function selectMode(next: WorkbenchMode) {
-    setMode(next);
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("mode", next);
-    router.replace(`/?${params.toString()}`, { scroll: false });
-  }
 
   if (!me) {
     return (
@@ -79,29 +63,6 @@ export function Workbench() {
             <Typography type="body-xs" color="muted">
               {SLOGAN_ZH}
             </Typography>
-          </div>
-          <div
-            className="flex rounded-lg border border-border bg-background p-0.5"
-            role="tablist"
-            aria-label="工作台模式"
-          >
-            {WORKBENCH_MODES.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="tab"
-                aria-selected={mode === m}
-                title={WORKBENCH_MODE_HINTS[m]}
-                onClick={() => selectMode(m)}
-                className={
-                  mode === m
-                    ? "rounded-md bg-sky-600 px-2.5 py-1 text-xs font-medium text-white"
-                    : "rounded-md px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-                }
-              >
-                {WORKBENCH_MODE_LABELS[m]}
-              </button>
-            ))}
           </div>
         </div>
         <div className="flex items-center gap-3 text-xs text-foreground/80">
@@ -146,7 +107,6 @@ export function Workbench() {
         />
         <PlanPane
           planId={latestPlanId}
-          mode={mode}
           onDrafted={(id) => setLatestPlanId(id)}
           onRequestRevise={() => setReviseNonce((n) => n + 1)}
           onSubmitted={() => {

@@ -283,7 +283,7 @@ export async function runZhisheng(input: {
         const groupHint = decomposed.chainGroups?.length
           ? ` 分组：${decomposed.chainGroups.join(" → ")}。`
           : "";
-        const modeHint = mode === "orchestrate" ? "【编排模式】" : "";
+        const modeHint = mode === "orchestrate" ? "【分析模式】" : "";
         reply ||=
           `${modeHint}已按「${decomposed.templateName}」模板分解为 ${decomposed.steps.length} 步多 Skill 链（主 hub：${pipe.name}）。${hubHint}${groupHint}${skillHint}` +
           `中间栏将展示 Plan→Confirm→Exec→Debug→Check 逐步门禁。确认后才会预冻结积分。${CONFIRM_COPY.draftHint}`;
@@ -333,14 +333,14 @@ export async function runZhisheng(input: {
           });
           cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
           reply ||=
-            `【编排模式】已起草「${pipe.name}」。若该 SKU 支持逐步编排，确认后走 Plan→Confirm→Exec→Debug→Check；Check 失败须修订并再确认。未确认不扣积分。${CONFIRM_COPY.draftHint}`;
+            `【分析模式】已起草「${pipe.name}」。若该 SKU 支持逐步编排，确认后走 Plan→Confirm→Exec→Debug→Check；Check 失败须修订并再确认。未确认不扣积分。${CONFIRM_COPY.draftHint}`;
         } catch (e) {
           reply = e instanceof Error ? e.message : "无法起草计划";
           cards.push({ kind: "notice", tone: "warn", text: reply });
         }
       } else {
         reply ||=
-          "【编排模式】请描述多域课题（如肺癌空间单细胞 TME），或点选 spatial-agent / TME / BioGenius 等编排 SKU。确认后才冻结积分。";
+          "【分析模式】请描述多域课题（如肺癌空间单细胞 TME），或点选 spatial-agent / TME / BioGenius 等分析 SKU。确认后才冻结积分。";
         cards.push({ kind: "pipelines", items: catalogListItems() });
       }
     } else if (classifyZhishengQuery(q) === "biogenius") {
@@ -507,7 +507,7 @@ async function buildExploreReply(q: string, cards: ChatCard[]): Promise<string> 
     }
     return (
       `【探索模式】按课题可理解为「${decomposed.templateName}」方向（约 ${decomposed.steps?.length || "?"} 步），` +
-      `这是文献/假设式探讨，不是已冻结作业。可切换到「编排」或点击下方升级为草案；升级后仍须确认才预冻结。`
+      `这是文献/假设式探讨，不是已冻结作业。可点击下方升级为草案；升级后仍须确认才预冻结。`
     );
   }
 
@@ -544,7 +544,7 @@ async function buildExploreReply(q: string, cards: ChatCard[]): Promise<string> 
   cards.push({ kind: "pipelines", items: catalogListItems() });
   return (
     "【探索模式】我可以帮你检索目录与 Know-How、讨论假设与文献式问题。" +
-    "不会默认起草冻结作业。若要跑 Plot / Bulk 演示或编排链，请点「升级为草案」或切换到编排/目录模式。"
+    "不会默认起草冻结作业。若要跑 Plot / Bulk 演示或分析链，请点「升级为草案」。"
   );
 }
 

@@ -1,19 +1,24 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  DEFAULT_WORKBENCH_MODE,
   isWorkbenchMode,
   parseWorkbenchMode,
+  WORKBENCH_MODE_LABELS,
   WORKBENCH_MODES,
 } from "../src/lib/workbench/mode";
 import { hubHierarchyParams } from "../src/lib/pipelines/hub-hierarchy";
 import { usesStepOrchestration } from "../src/lib/workflow/stages";
 
 describe("workbench mode", () => {
-  it("parses explore / orchestrate / catalog", () => {
+  it("parses explore / orchestrate / catalog and 分析 alias", () => {
     assert.equal(parseWorkbenchMode("explore"), "explore");
     assert.equal(parseWorkbenchMode("编排"), "orchestrate");
+    assert.equal(parseWorkbenchMode("分析"), "orchestrate");
     assert.equal(parseWorkbenchMode("目录"), "catalog");
     assert.equal(parseWorkbenchMode("nope"), null);
+    assert.equal(DEFAULT_WORKBENCH_MODE, "orchestrate");
+    assert.equal(WORKBENCH_MODE_LABELS.orchestrate, "分析");
     assert.ok(WORKBENCH_MODES.every(isWorkbenchMode));
   });
 });
