@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Card, Chip, EmptyState, ScrollShadow, Typography } from "@heroui/react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
+import { getPipeline } from "@/lib/pipelines/catalog";
 import { WorkflowPipeline } from "@/components/workbench/WorkflowPipeline";
 import {
   parseWorkflowMeta,
@@ -29,6 +30,51 @@ function jobStatusColor(status: string): "default" | "accent" | "success" | "war
   if (status === "running" || status === "queued" || status === "confirming") return "accent";
   if (status === "cancelled") return "warning";
   return "default";
+}
+
+function jobStatusLabel(status: string): string {
+  switch (status) {
+    case "queued":
+      return "排队中";
+    case "running":
+      return "运行中";
+    case "confirming":
+      return "确认中";
+    case "completed":
+    case "succeeded":
+      return "已完成";
+    case "failed":
+    case "error":
+      return "失败";
+    case "cancelled":
+      return "已取消";
+    default:
+      return status;
+  }
+}
+
+function billStatusLabel(status: string): string {
+  switch (status) {
+    case "frozen":
+    case "running":
+      return "已预冻结";
+    case "settled":
+      return "已结算";
+    case "refunded":
+      return "已退还";
+    case "failed":
+      return "计费异常";
+    default:
+      return status;
+  }
+}
+
+function pipelineTitle(pipelineId: string): string {
+  try {
+    return getPipeline(pipelineId).name;
+  } catch {
+    return "分析任务";
+  }
 }
 
 export function JobsPane({
@@ -103,19 +149,23 @@ export function JobsPane({
             }}
           >
             <div className="flex items-center justify-between gap-2">
-              <Typography type="body-xs">{j.pipelineId}</Typography>
+              <Typography type="body-xs">{pipelineTitle(j.pipelineId)}</Typography>
               <Chip size="sm" color={jobStatusColor(j.status)} variant="soft">
-                {j.status}
+                {jobStatusLabel(j.status)}
               </Chip>
             </div>
-            <Typography.Code className="mt-1 block opacity-80">{j.id}</Typography.Code>
           </Card>
         ))}
         {current && (
           <Card className="border border-border bg-card p-3">
-            <Chip size="sm" color={jobStatusColor(current.status)} variant="soft">
-              {current.status}
-            </Chip>
+            <div className="flex items-center justify-between gap-2">
+              <Typography type="body-xs" weight="medium">
+                {pipelineTitle(current.pipelineId)}
+              </Typography>
+              <Chip size="sm" color={jobStatusColor(current.status)} variant="soft">
+                {jobStatusLabel(current.status)}
+              </Chip>
+            </div>
             <div className="mt-2">
               <WorkflowPipeline
                 current={(current.workflowStage || "execute") as WorkflowStage}
@@ -136,7 +186,7 @@ export function JobsPane({
             {current.bill && (
               <Typography type="body-xs" color="muted" className="mt-1">
                 冻结 {(current.bill.frozenFen / 100).toFixed(2)} · 实结 {(current.bill.actualFen / 100).toFixed(2)} ·{" "}
-                {current.bill.status}
+                {billStatusLabel(current.bill.status)}
               </Typography>
             )}
             <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-muted-foreground">

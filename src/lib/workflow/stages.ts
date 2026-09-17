@@ -28,11 +28,11 @@ export type WorkflowMeta = {
 };
 
 export const WORKFLOW_STAGE_LABELS: Record<WorkflowStage, string> = {
-  plan: "Plan",
-  confirm: "用户确认",
-  execute: "Execute",
-  debug: "Debug",
-  check: "Check",
+  plan: "计划",
+  confirm: "确认",
+  execute: "执行",
+  debug: "排查",
+  check: "校验",
   revise_draft: "修订计划",
   completed: "完成",
 };

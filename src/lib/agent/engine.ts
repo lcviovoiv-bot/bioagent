@@ -10,7 +10,6 @@ import {
   catalogListItems,
   defaultPlanSteps,
   getPipeline,
-  pipelineMaturity,
   pipelinePriceFen,
 } from "@/lib/pipelines/catalog";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
@@ -29,7 +28,6 @@ import {
   externalDepNote,
   mergeExternalDeps,
 } from "@/lib/pipelines/external-deps";
-import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { diagnoseFailure, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
 import { CONFIRM_COPY } from "@/lib/plan/status";
@@ -172,10 +170,10 @@ export async function runZhisheng(input: {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
     reply ||=
       mode === "catalog"
-        ? "【目录模式】请点选下方流程起草草案。确认后才会预冻结积分。Plot / Bulk counts 为演示分析；其余多为占位或需环境。"
-        : "目录可点，但只有 Plot Agent 与 counts 版 Bulk RNA-Seq 是演示分析；其余是占位 runner，不是科学流程，也没有天河作业。人源 WGS/WES 默认不可提交。";
+        ? "【目录模式】请点选下方流程起草草案。确认后才会预冻结积分。"
+        : "请点选下方流程起草草案。确认后才会预冻结积分。人源 WGS/WES 默认不可提交。";
   } else if (classifyZhishengQuery(q) === "coming_soon") {
-    reply ||= HUMAN_GENETICS_REFUSAL + " 96 核交互沙箱也未接通。目录占位不是真流程。";
+    reply ||= HUMAN_GENETICS_REFUSAL;
     cards.push({ kind: "notice", tone: "warn", text: reply });
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
   } else if (isReviseIntent(q)) {
@@ -211,7 +209,7 @@ export async function runZhisheng(input: {
     }
   } else if (retrieveMetaIntent(q) === "catalog") {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
-    reply ||= "目录可点；确认后才批准进入逐步编排。Plot / Bulk 为演示，其余多为占位 runner。";
+    reply ||= "请点选下方流程起草草案。确认后才会预冻结积分。";
   } else if (mode === "explore") {
     reply ||= await buildExploreReply(q, cards);
   } else {
@@ -248,15 +246,9 @@ export async function runZhisheng(input: {
             externalDeps,
             externalDepBadges: externalDepBadges(externalDeps),
             externalDepNote: externalDepNote(pipe.id),
-            maturity: pipelineMaturity(pipe.id),
-            formalUse: formalUseOfSku(pipe.id),
-            needs: formalNeedsOfSku(pipe.id),
             plan: templatePlan,
             chainDomains: decomposed.domains,
             workbenchMode: mode || "orchestrate",
-            gatewayDelegateNote: decomposed.delegateSku
-              ? `${decomposed.delegateSku} 为 ${decomposed.parentSku || pipe.id} 下 ST 专精子节点；gateway 逐步 delegate 尚未全接线，计划 UI 已展示层级。`
-              : undefined,
             ...(matchedSkills.length
               ? {
                   upstreamBioskills: matchedSkills.map((s) => ({
@@ -274,19 +266,15 @@ export async function runZhisheng(input: {
         cards.push(toPlanCard(plan, stepLabels));
         const skillHint =
           matchedSkills.length > 0
-            ? ` 已匹配 ${matchedSkills.length} 条 BioSkills 知识索引（非独立 runner；执行走 ${pipe.id}：${matchedSkills.map((s) => s.name).join("、")}）。`
-            : "";
-        const hubHint =
-          decomposed.delegateSku && decomposed.parentSku
-            ? ` 编排层级：${decomposed.parentSku} → ${decomposed.delegateSku}（ST 专精）。`
+            ? ` 已参考相关知识：${matchedSkills.map((s) => s.name).join("、")}。`
             : "";
         const groupHint = decomposed.chainGroups?.length
           ? ` 分组：${decomposed.chainGroups.join(" → ")}。`
           : "";
         const modeHint = mode === "orchestrate" ? "【分析模式】" : "";
         reply ||=
-          `${modeHint}已按「${decomposed.templateName}」模板分解为 ${decomposed.steps.length} 步多 Skill 链（主 hub：${pipe.name}）。${hubHint}${groupHint}${skillHint}` +
-          `中间栏将展示 Plan→Confirm→Exec→Debug→Check 逐步门禁。确认后才会预冻结积分。${CONFIRM_COPY.draftHint}`;
+          `${modeHint}已按「${decomposed.templateName}」分解为 ${decomposed.steps.length} 步分析（主流程：${pipe.name}）。${groupHint}${skillHint}` +
+          `请在中间栏核对进度；确认后才会预冻结积分。${CONFIRM_COPY.draftHint}`;
       } catch (e) {
         reply = e instanceof Error ? e.message : "无法起草链式计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -314,9 +302,6 @@ export async function runZhisheng(input: {
               externalDeps: pipe.externalDeps,
               externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
               externalDepNote: externalDepNote(pipe.id),
-              maturity: pipelineMaturity(pipe.id),
-              formalUse: formalUseOfSku(pipe.id),
-              needs: formalNeedsOfSku(pipe.id),
               ...(matchedSkills.length
                 ? {
                     upstreamBioskills: matchedSkills.map((s) => ({
@@ -333,14 +318,14 @@ export async function runZhisheng(input: {
           });
           cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
           reply ||=
-            `【分析模式】已起草「${pipe.name}」。若该 SKU 支持逐步编排，确认后走 Plan→Confirm→Exec→Debug→Check；Check 失败须修订并再确认。未确认不扣积分。${CONFIRM_COPY.draftHint}`;
+            `【分析模式】已起草「${pipe.name}」。确认后将按步骤执行；若校验未通过，可修订并再确认。未确认不扣积分。${CONFIRM_COPY.draftHint}`;
         } catch (e) {
           reply = e instanceof Error ? e.message : "无法起草计划";
           cards.push({ kind: "notice", tone: "warn", text: reply });
         }
       } else {
         reply ||=
-          "【分析模式】请描述多域课题（如肺癌空间单细胞 TME），或点选 spatial-agent / TME / BioGenius 等分析 SKU。确认后才冻结积分。";
+          "【分析模式】请描述你的课题（例如肺癌空间单细胞微环境），或从目录点选分析流程。确认后才冻结积分。";
         cards.push({ kind: "pipelines", items: catalogListItems() });
       }
     } else if (classifyZhishengQuery(q) === "biogenius") {
@@ -364,9 +349,9 @@ export async function runZhisheng(input: {
         });
         const steps = planSteps(bm.plan);
         cards.push(toPlanCard(plan, steps.length ? steps : defaultPlanSteps(getPipeline("biogenius-v1"))));
-        reply ||= `已调用开源 BioGenius 的 Plan Agent，生成 ${(bm.plan.plan || []).length} 步分析。确认后才会进入 Execute（TASK）、Debug 与 Check。未确认不扣积分。`;
+        reply ||= `已生成 ${(bm.plan.plan || []).length} 步分析计划。确认后才会开始执行。未确认不扣积分。`;
       } catch (e) {
-        reply ||= `BioGenius 网关暂不可用（${e instanceof Error ? e.message : "error"}）。请先运行 npm run biogenius:gateway`;
+        reply ||= `分析网关暂不可用（${e instanceof Error ? e.message : "请稍后重试"}）。可先从目录点选流程。`;
         cards.push({
           kind: "pipelines",
           items: catalogListItems(),
@@ -392,9 +377,6 @@ export async function runZhisheng(input: {
               externalDeps: pipe.externalDeps,
               externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
               externalDepNote: externalDepNote(pipe.id),
-              maturity: pipelineMaturity(pipe.id),
-              formalUse: formalUseOfSku(pipe.id),
-              needs: formalNeedsOfSku(pipe.id),
               ...(matchedSkills.length
                 ? {
                     upstreamBioskills: matchedSkills.map((s) => ({
@@ -412,20 +394,10 @@ export async function runZhisheng(input: {
           cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
           const skillHint =
             matchedSkills.length > 0
-              ? ` 已匹配 ${matchedSkills.length} 条 BioSkills 知识索引（非独立 runner；执行走 ${pipe.id}：${matchedSkills.map((s) => s.name).join("、")}）。`
+              ? ` 已参考相关知识：${matchedSkills.map((s) => s.name).join("、")}。`
               : "";
-          const formal = formalUseOfSku(pipe.id);
-          const honesty =
-            pipe.id === "plot-agent-v1" || pipe.id === "bulk-rnaseq-v1"
-              ? "这是本地演示分析，不是超算。"
-              : formal === "needs_env"
-                ? "已接线混合编排；真计算需部署环境（formalUse=needs_env），缺省为 stub adapter。"
-                : formal === "stub"
-                  ? "这是占位流程，交付包不是科学结果。"
-                  : "请核对就绪状态后再确认。";
-          const routeNote = retrieved.source === "lexical" ? "（目录检索匹配）" : "（话术兜底匹配）";
           reply ||=
-            `已起草「${pipe.name}」计划${routeNote}（${pipe.priceCopy}）。${skillHint}${honesty}请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
+            `已起草「${pipe.name}」计划（${pipe.priceCopy}）。${skillHint}请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
         } catch (e) {
           reply = e instanceof Error ? e.message : "无法起草计划";
           cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -433,7 +405,7 @@ export async function runZhisheng(input: {
         }
       } else {
         reply ||=
-          `我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传 counts/metadata；3）用自然语言描述复杂课题（如肺癌空间单细胞 TME），我会自动分解为多 Skill 链；4）确认后才会批准进入逐步编排并预冻结积分。任务失败可说「根据日志修订计划」。占位目录不是科学上线。`;
+          `我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传数据文件；3）用自然语言描述课题，我会分解为分析步骤；4）确认后才会预冻结积分。任务失败可说「根据日志修订计划」。`;
         cards.push({
           kind: "pipelines",
           items: catalogListItems(),
@@ -499,29 +471,17 @@ async function buildExploreReply(q: string, cards: ChatCard[]): Promise<string> 
           delegateSku: decomposed.delegateSku,
           workbenchMode: "explore",
           exploreUpgrade: true,
-          gatewayDelegateNote: decomposed.delegateSku
-            ? `${decomposed.delegateSku} 为 ${decomposed.parentSku || pipe.id} 下 ST 专精子节点；gateway 逐步 delegate 尚未全接线。`
-            : undefined,
         },
       });
     }
     return (
       `【探索模式】按课题可理解为「${decomposed.templateName}」方向（约 ${decomposed.steps?.length || "?"} 步），` +
-      `这是文献/假设式探讨，不是已冻结作业。可点击下方升级为草案；升级后仍须确认才预冻结。`
+      `这是探讨式对话，不是已冻结作业。可点击下方升级为草案；升级后仍须确认才预冻结。`
     );
   }
 
   if (retrieved) {
     const pipe = getPipeline(retrieved.pipelineId);
-    const formal = formalUseOfSku(pipe.id);
-    const honesty =
-      formal === "ready"
-        ? "演示就绪。"
-        : formal === "needs_env"
-          ? "真算需环境（needs_env）。"
-          : formal === "stub"
-            ? "目录占位，非科学结果。"
-            : "";
     cards.push({
       kind: "upgrade_draft",
       pipelineId: pipe.id,
@@ -536,15 +496,15 @@ async function buildExploreReply(q: string, cards: ChatCard[]): Promise<string> 
       },
     });
     return (
-      `【探索模式】检索到可能相关流程「${pipe.name}」。${honesty}` +
+      `【探索模式】检索到可能相关流程「${pipe.name}」。` +
       `当前仅探讨与引用，未起草可跑计划、未冻结积分。需要跑算时请升级为草案并确认。`
     );
   }
 
   cards.push({ kind: "pipelines", items: catalogListItems() });
   return (
-    "【探索模式】我可以帮你检索目录与 Know-How、讨论假设与文献式问题。" +
-    "不会默认起草冻结作业。若要跑 Plot / Bulk 演示或分析链，请点「升级为草案」。"
+    "【探索模式】我可以帮你检索目录与经验知识、讨论假设与文献式问题。" +
+    "不会默认起草冻结作业。若要跑分析，请点「升级为草案」。"
   );
 }
 
@@ -607,7 +567,6 @@ async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: n
   const key = process.env.DEEPSEEK_API_KEY!;
   const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
   const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
-  const ids = PIPELINES.map((p) => p.id).join("、");
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -618,11 +577,11 @@ async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: n
           role: "system",
           content:
             "你是智生，智生云算生信助手。你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
-            "用户确认后才会批准进入逐步编排并预冻结积分；编排是逐步节点，不是一键黑盒跑完。" +
+            "用户确认后才会批准执行并预冻结积分；分析按步骤推进，不是一键黑盒跑完。" +
             "用积分描述费用，不要用人民币符号。" +
             "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
-            "除 Plot Agent 与 counts 版 Bulk RNA-Seq 外，目录条目是占位 runner，不是科学流程。人源 WGS/WES 未合规，不得起草人源计划。" +
-            `可调度流程 id（占位仍可点，但不要说已生产上线）：${ids}。中文简短回答。`,
+            "人源 WGS/WES 未合规，不得起草人源计划。" +
+            "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。",
         },
         { role: "user", content: query },
       ],

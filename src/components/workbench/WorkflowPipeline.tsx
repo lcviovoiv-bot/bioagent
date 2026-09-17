@@ -32,7 +32,7 @@ export function WorkflowPipeline({
 }: {
   current: WorkflowStage;
   compact?: boolean;
-  /** Per-step Exec→Debug→Check records when orchestration is active. */
+  /** Per-step execute → debug → check records when orchestration is active. */
   steps?: StepCheckRecord[];
   /** Check fail / revise_draft CTA */
   onRevise?: () => void;
@@ -45,7 +45,7 @@ export function WorkflowPipeline({
     <div className="space-y-2">
       <ol
         className={`flex ${compact ? "flex-wrap gap-1" : "flex-col gap-1.5"}`}
-        aria-label="工作流门禁"
+        aria-label="分析进度"
       >
         {STAGE_ORDER.map((stage, i) => {
           const passed = !isRevise && rank > i;
@@ -62,13 +62,12 @@ export function WorkflowPipeline({
               <Typography
                 type="body-xs"
                 color={locked && !active && !passed ? "muted" : undefined}
-                className={active || passed ? undefined : undefined}
               >
                 {WORKFLOW_STAGE_LABELS[stage]}
               </Typography>
               {locked && !compact && (
                 <Typography type="body-xs" color="muted">
-                  （锁定）
+                  （待开始）
                 </Typography>
               )}
             </li>
@@ -77,7 +76,7 @@ export function WorkflowPipeline({
         {isRevise && (
           <li className="rounded-md bg-amber-100 px-2 py-1 dark:bg-amber-950">
             <Typography type="body-xs" className="text-amber-900 dark:text-amber-100">
-              Check 未通过 — 需修订计划并重新确认预冻结
+              校验未通过 — 请修订计划并重新确认预冻结
             </Typography>
           </li>
         )}
@@ -93,7 +92,7 @@ export function WorkflowPipeline({
       {showSteps && (
         <div className="rounded-md border border-border bg-muted/20 p-2">
           <Typography type="body-xs" weight="medium" className="mb-1">
-            逐步 Exec → Debug → Check
+            逐步进度
           </Typography>
           <ul className="space-y-1">
             {steps!.map((s) => (
@@ -102,17 +101,17 @@ export function WorkflowPipeline({
                   步骤 {s.step}
                 </Typography>
                 <Typography type="body-xs" color="muted">
-                  Exec {phaseMark(s.execute)}
+                  执行 {phaseMark(s.execute)}
                 </Typography>
                 <Typography type="body-xs" color="muted">
-                  Debug {phaseMark(s.debug)}
+                  排查 {phaseMark(s.debug)}
                 </Typography>
                 <Typography
                   type="body-xs"
                   color="muted"
                   className={s.check === "failed" ? "text-rose-600" : undefined}
                 >
-                  Check {phaseMark(s.check)}
+                  校验 {phaseMark(s.check)}
                 </Typography>
                 {s.checkAnalysis ? (
                   <Typography type="body-xs" className="truncate text-amber-800">
