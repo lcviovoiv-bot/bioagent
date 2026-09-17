@@ -18,8 +18,6 @@ type PipelineItem = {
   comingSoon?: boolean;
   priceCopy?: string;
   domain?: BiomniDomain;
-  maturity?: string;
-  formalUse?: string;
 };
 
 type DataQaItem = {
@@ -114,7 +112,7 @@ export function ChatPane({
       return;
     }
     onPlan(data.plan.id);
-    toast.success(`已升级为草案「${card.name || card.pipelineId}」— 仍须确认才预冻结`);
+    toast.success(`已升级为草案「${card.name || "分析计划"}」— 仍须确认才预冻结`);
   }
 
   async function send(text: string) {
@@ -218,7 +216,7 @@ export function ChatPane({
                       className="mt-2 block w-full rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-2 text-left text-xs text-emerald-900 dark:border-emerald-700/50 dark:bg-emerald-950/40 dark:text-emerald-100"
                       onClick={() => void upgradeDraft(c)}
                     >
-                      升级为草案 · {c.name || c.pipelineId}
+                      升级为草案 · {c.name || "分析计划"}
                       <Typography type="body-xs" className="mt-0.5 opacity-80">
                         {c.reason}
                       </Typography>
@@ -261,7 +259,7 @@ export function ChatPane({
                                       : "text-amber-700 dark:text-amber-200/80"
                                   }
                                 >
-                                  [{issue.level}] {issue.message}
+                                  {issue.message}
                                 </Typography>
                               ))}
                           </li>
@@ -301,8 +299,7 @@ export function ChatPane({
                       {groupCatalogItemsByDomain(catalogItems).map((g) => (
                         <div key={g.domain}>
                           <Typography type="body-xs" color="muted" className="mb-1">
-                            {g.label}{" "}
-                            <Typography.Code className="ml-1 opacity-70">{g.domain}</Typography.Code>
+                            {g.label}
                           </Typography>
                           <div className="space-y-1">
                             {g.items.map((item) => (
@@ -317,22 +314,8 @@ export function ChatPane({
                                 }
                               >
                                 <Typography type="body-xs">{item.name}</Typography>
-                                {(item.maturity || item.formalUse) && (
-                                  <div className="mt-0.5 flex flex-wrap gap-1">
-                                    {item.maturity ? (
-                                      <Chip size="sm" variant="tertiary">
-                                        {item.maturity}
-                                      </Chip>
-                                    ) : null}
-                                    {item.formalUse ? (
-                                      <Chip size="sm" variant="tertiary">
-                                        {item.formalUse}
-                                      </Chip>
-                                    ) : null}
-                                  </div>
-                                )}
                                 <Typography type="body-xs" color="muted" className="mt-0.5">
-                                  {item.priceCopy || item.description}
+                                  {item.priceCopy || item.name}
                                 </Typography>
                               </button>
                             ))}

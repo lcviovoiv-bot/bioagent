@@ -6,8 +6,7 @@ import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { FileUploader, type ListedFile } from "@/components/workbench/FileUploader";
 import { PipelineCatalog } from "@/components/workbench/PipelineCatalog";
-import { getPipeline, PIPELINE_PARENT_HUB, pipelineMaturity } from "@/lib/pipelines/catalog";
-import { formalUseLabel, formalUseOfSku } from "@/lib/pipelines/formal-use";
+import { getPipeline } from "@/lib/pipelines/catalog";
 import { CONFIRM_COPY, PLAN_STATUS } from "@/lib/plan/status";
 import { WorkflowPipeline } from "@/components/workbench/WorkflowPipeline";
 import {
@@ -128,17 +127,8 @@ export function PlanPane({
   let pipe = null as ReturnType<typeof getPipeline> | null;
   let chainMeta: {
     chainGroups?: string[];
-    chainStepsByGroup?: Record<string, { label: string; sku: string; group?: string }[]>;
+    chainStepsByGroup?: Record<string, { label: string; sku?: string; group?: string }[]>;
     chainSteps?: { label?: string; sku?: string }[];
-    parentSku?: string;
-    delegateSku?: string;
-    gatewayDelegateNote?: string;
-    gpuHint?: string;
-    externalDepBadges?: string;
-    externalDepNote?: string;
-    formalUse?: string;
-    maturity?: string;
-    upstreamBioskills?: { id: string; name: string; role?: string; executable?: boolean }[];
   } = {};
   try {
     if (plan) {
@@ -149,13 +139,9 @@ export function PlanPane({
     pipe = null;
   }
 
-  const maturity = plan ? pipelineMaturity(plan.pipelineId) : null;
-  const formal = plan ? formalUseOfSku(plan.pipelineId) : null;
-  const orchestration = plan ? usesStepOrchestration(plan.pipelineId) || Boolean(chainMeta.chainSteps?.length) : false;
-  const parentFromHub = plan ? PIPELINE_PARENT_HUB[plan.pipelineId] : undefined;
-  const parentSku = chainMeta.parentSku || parentFromHub;
-  const delegateSku =
-    chainMeta.delegateSku || (parentFromHub ? plan?.pipelineId : undefined);
+  const orchestration = plan
+    ? usesStepOrchestration(plan.pipelineId) || Boolean(chainMeta.chainSteps?.length)
+    : false;
   return (
     <section className="flex min-h-0 flex-col border-r border-border bg-muted/40 text-foreground">
       <div className="border-b border-border px-3 py-2">
@@ -173,7 +159,7 @@ export function PlanPane({
         ) : (
           <div className="rounded-xl border border-border bg-card p-3">
             <Typography.Heading level={4} weight="medium">
-              {pipe?.name || plan.pipelineId}
+              {pipe?.name || "分析计划"}
             </Typography.Heading>
             {pipe && (
               <Typography type="body-xs" color="muted" className="mt-1">
@@ -197,21 +183,6 @@ export function PlanPane({
                 }
               />
             </div>
-            {(parentSku || delegateSku) && (
-              <div className="mt-2 rounded-md border border-border bg-muted/30 px-2 py-1.5">
-                <Typography type="body-xs" color="muted">
-                  <Typography type="body-xs" weight="medium" className="text-foreground">
-                    Hub 层级
-                  </Typography>
-                  {": "}
-                  {parentSku || "—"}
-                  {delegateSku ? ` → ${delegateSku}` : ""}
-                  {plan.pipelineId === "spatial-agent-v1" && !delegateSku
-                    ? "（伞 hub；Visium/Xenium 专精委派 st-agent-v1）"
-                    : null}
-                </Typography>
-              </div>
-            )}
             <div className="mt-2 grid grid-cols-2 gap-2">
               <Typography type="body-xs" color="muted">
                 核数 {plan.cpus}
@@ -226,64 +197,11 @@ export function PlanPane({
                 样本 {plan.sampleCount}
               </Typography>
             </div>
-            {(maturity || formal) && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {maturity ? (
-                  <Typography
-                    type="body-xs"
-                    color="muted"
-                    className="rounded border border-border px-1.5 py-0.5"
-                  >
-                    成熟度：{maturity}
-                  </Typography>
-                ) : null}
-                {formal ? (
-                  <Typography
-                    type="body-xs"
-                    color="muted"
-                    className="rounded border border-border px-1.5 py-0.5"
-                  >
-                    就绪：{formalUseLabel(formal)} ({formal})
-                  </Typography>
-                ) : null}
-              </div>
-            )}
-            {(chainMeta.gpuHint || chainMeta.externalDepBadges) && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {chainMeta.gpuHint ? (
-                  <Typography type="body-xs" color="muted">
-                    GPU：{chainMeta.gpuHint}
-                  </Typography>
-                ) : null}
-                {chainMeta.externalDepBadges ? (
-                  <Typography type="body-xs" color="muted">
-                    外部依赖：{chainMeta.externalDepBadges}
-                  </Typography>
-                ) : null}
-              </div>
-            )}
-            {chainMeta.externalDepNote ? (
-              <Typography type="body-xs" className="mt-1 text-amber-800">
-                {chainMeta.externalDepNote}
-              </Typography>
-            ) : null}
-            {chainMeta.upstreamBioskills?.length ? (
-              <Typography type="body-xs" color="muted" className="mt-1">
-                BioSkills 知识索引（非独立 runner）：
-                {chainMeta.upstreamBioskills.map((s) => s.name).join("、")}
-                → 执行走 {plan.pipelineId}
-              </Typography>
-            ) : null}
             {chainMeta.chainGroups?.length ? (
               <div className="mt-3 space-y-2 rounded-lg border border-border bg-muted/30 p-2">
                 <Typography type="body-xs" weight="medium">
-                  多 Skill 链分组
+                  分析步骤
                 </Typography>
-                {parentSku && delegateSku ? (
-                  <Typography type="body-xs" color="muted">
-                    层级：{parentSku} → {delegateSku}
-                  </Typography>
-                ) : null}
                 {chainMeta.chainGroups.map((g) => {
                   const steps = chainMeta.chainStepsByGroup?.[g] || [];
                   return (
@@ -295,7 +213,7 @@ export function PlanPane({
                         {steps.map((s, i) => (
                           <li key={`${g}-${i}`}>
                             <Typography type="body-xs" color="muted">
-                              {s.label} · <Typography.Code>{s.sku}</Typography.Code>
+                              {s.label}
                             </Typography>
                           </li>
                         ))}
@@ -303,16 +221,7 @@ export function PlanPane({
                     </div>
                   );
                 })}
-                {chainMeta.gatewayDelegateNote ? (
-                  <Typography type="body-xs" className="text-amber-800">
-                    {chainMeta.gatewayDelegateNote}
-                  </Typography>
-                ) : null}
               </div>
-            ) : chainMeta.gatewayDelegateNote ? (
-              <Typography type="body-xs" className="mt-2 text-amber-800">
-                {chainMeta.gatewayDelegateNote}
-              </Typography>
             ) : null}
             <Typography type="body-sm" className="mt-3 text-sky-700">
               预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分
