@@ -19,7 +19,9 @@ npm run dev
 - 工作台：左智生对话 · 中文件与计划确认 · 右任务账单
 - 钱包 `/wallet`（微信 / 支付宝 / 企微 / 云闪付沙箱）· 开票 `/invoices` · 运维 `/ops`
 - BioGenius 网关：`npm run biogenius:gateway`（`:43128`，缺 venv 时会自动创建并装依赖）；对话里 ChIP / 单细胞 / Hi-C 走 Plan Agent
+- **系统依赖**：Debian/Ubuntu 需 `python3-venv`（或 `python3.12-venv`），否则 `python3 -m venv` 失败 → 网关起不来 → `fetch failed`。安装：`sudo apt install python3.12-venv`
 - 网关是常驻 **uvicorn** 进程，**不能**跑在 Vercel Serverless 上；本地 / 桌面演示 / 自管 VM 另开终端跑上述命令。Next 通过 `BIOGENIUS_GATEWAY`（默认 `http://127.0.0.1:43128`）调用 `/health`、`/plan`、`/execute`
+- `biogenius-v1` 确认前必须先 `/plan`。`useDemoData=true` 时用 Class-1 template PLAN（无 LLM）；生产路径仍需 `DEEPSEEK_API_KEY` / `LLM_API_KEY`
 
 未确认计划不会扣费。完成后按实际核时 + Token **多退少补**。欠费熔断不会把可用余额清零。
 
