@@ -38,6 +38,13 @@ export async function advanceBiogeniusOrchestration(input: {
   const steps: StepCheckRecord[] = [...(meta.steps || [])];
   const rec = steps.find((s) => s.step === step) || { step };
 
+  const syncStepRec = () => {
+    const idx = steps.findIndex((s) => s.step === step);
+    if (idx >= 0) steps[idx] = rec;
+    else steps.push(rec);
+    meta.steps = steps;
+  };
+
   try {
     if (!meta.confirmedAt) {
       await biogeniusConfirm({ taskId: input.taskId, confirmToken: input.confirmToken });
@@ -53,6 +60,7 @@ export async function advanceBiogeniusOrchestration(input: {
         workDir: input.workDir,
       });
       rec.execute = out.passed ? "passed" : "failed";
+      syncStepRec();
       if (!out.passed) return failJob(input.jobId, job.planId, meta, step, "execute failed");
     }
 
@@ -64,6 +72,7 @@ export async function advanceBiogeniusOrchestration(input: {
         files: input.files,
       });
       rec.debug = out.passed ? "passed" : "failed";
+      syncStepRec();
       if (!out.passed) return failJob(input.jobId, job.planId, meta, step, "debug failed");
     }
 
@@ -76,6 +85,7 @@ export async function advanceBiogeniusOrchestration(input: {
           workDir: input.workDir,
         });
         rec.check = out.passed ? "passed" : "failed";
+        syncStepRec();
         if (!out.passed) {
           return failJob(input.jobId, job.planId, markCheckFailed(meta, step, out.checkRecord?.analysis || "check failed"), step, "check failed");
         }
@@ -85,9 +95,7 @@ export async function advanceBiogeniusOrchestration(input: {
       }
     }
 
-    const idx = steps.findIndex((s) => s.step === step);
-    if (idx >= 0) steps[idx] = rec;
-    else steps.push(rec);
+    syncStepRec();
 
     if (step < total) {
       const nextMeta: WorkflowMeta = {
