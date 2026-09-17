@@ -8,8 +8,10 @@ describe("knowhow corpus", () => {
     const ids = docs.map((d) => d.id).sort();
     assert.deepEqual(ids, [
       "compliance-human-genetics",
+      "lung-tme-exploration",
       "qc-standards",
       "report-checklist",
+      "spatial-st-hierarchy",
       "species-defaults",
     ]);
   });
@@ -36,5 +38,12 @@ describe("knowhow corpus", () => {
   it("retrieves report checklist for volcano / 交付 phrasing", () => {
     const hits = searchKnowHow("画一张火山图 报告 checklist", 2);
     assert.ok(hits.some((h) => h.id === "report-checklist" || h.id === "qc-standards"));
+  });
+
+  it("retrieves spatial / ST hierarchy and lung TME explore docs", () => {
+    const spatial = searchKnowHow("Visium 空间转录组 st-agent hub 层级", 3);
+    assert.ok(spatial.some((h) => h.id === "spatial-st-hierarchy"));
+    const tme = searchKnowHow("肺癌 微环境 免疫 探索 假设 TME", 3);
+    assert.ok(tme.some((h) => h.id === "lung-tme-exploration"));
   });
 });

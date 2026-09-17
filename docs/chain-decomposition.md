@@ -43,7 +43,11 @@ BioGenius workbench 支持用一句自然语言描述复杂课题，系统自动
 
 - **spatial-agent-v1**：宽编排 + 假说合成（`CHAIN_HUBS.spatial`）
 - **st-agent-v1**：ST 专精工作流；catalog `PIPELINE_PARENT_HUB` 指向伞 hub
-- Gateway 逐步 delegate 尚未全接线；计划 UI 与 stub 已展示层级与 `codegen: STAgent` 差异
+- **计划 UI**：目录点选 / retrieve 起草时也会写入 `parentSku` / `delegateSku` + `gatewayDelegateNote`（见 `hubHierarchyParams`）
+- **Gateway 缺口（仍未全接线）**：
+  - `/execute-step` 尚未按 parent→child 把 spatial-agent 步真实委派给 st-agent runner
+  - 逐步 meta 里的 delegate 进度与 FI `codegen: STAgent` 差异仍依赖 stub / 文档诚实说明
+  - 不破坏现有 spatial-only 模板；缺 env 时保持 needs_env / stub，不伪造天河
 
 ## 源码
 
@@ -52,6 +56,7 @@ BioGenius workbench 支持用一句自然语言描述复杂课题，系统自动
 | 模板 | `src/lib/agent/chain-templates.ts` |
 | 分解 | `src/lib/agent/decompose-query.ts` |
 | 混淆对 | `src/lib/agent/routing-hints.ts`, `src/lib/pipelines/intents.ts` |
+| Hub 参数 | `src/lib/pipelines/hub-hierarchy.ts` |
 | Draft | `src/lib/agent/engine.ts` |
 | UI | `src/components/workbench/PlanPane.tsx` |
 | Gateway | `integrations/biogenius/gateway.py` |

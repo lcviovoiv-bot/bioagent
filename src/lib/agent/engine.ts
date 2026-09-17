@@ -3,7 +3,17 @@ import { join } from "path";
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
-import { COMING_SOON, HUMAN_GENETICS_REFUSAL, PIPELINES, catalogListItems, defaultPlanSteps, getPipeline, pipelineMaturity, pipelinePriceFen } from "@/lib/pipelines/catalog";
+import {
+  COMING_SOON,
+  HUMAN_GENETICS_REFUSAL,
+  PIPELINES,
+  catalogListItems,
+  defaultPlanSteps,
+  getPipeline,
+  pipelineMaturity,
+  pipelinePriceFen,
+} from "@/lib/pipelines/catalog";
+import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 import { bioskillsForPipeline } from "@/lib/agent/bioskills-retrieve";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
 import {
@@ -13,7 +23,7 @@ import {
 } from "@/lib/agent/chain-templates";
 import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { formatCitations, searchKnowHow, type KnowHowHit } from "@/lib/agent/knowhow";
-import { gpuTierLabel, gpuTierOfSku } from "@/lib/pipelines/analysis-chain";
+import { gpuTierLabel } from "@/lib/pipelines/analysis-chain";
 import {
   externalDepBadges,
   externalDepNote,
@@ -27,6 +37,7 @@ import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { summarizeDataReport } from "@/lib/data/summarize";
+import { isWorkbenchMode, type WorkbenchMode } from "@/lib/workbench/mode";
 
 export type ChatCard =
   | {
@@ -62,6 +73,14 @@ export type ChatCard =
   | { kind: "notice"; tone: "warn" | "info"; text: string }
   | { kind: "citations"; docs: { id: string; title: string; snippet: string }[] }
   | {
+      kind: "upgrade_draft";
+      pipelineId: string;
+      name: string;
+      reason: string;
+      sampleCount?: number;
+      params?: Record<string, unknown>;
+    }
+  | {
       kind: "data_qa";
       headline: string;
       readyFor: string[];
@@ -72,7 +91,10 @@ export async function runZhisheng(input: {
   query: string;
   userId: string;
   conversationId?: string;
-}): Promise<{ reply: string; cards: ChatCard[]; conversationId: string }> {
+  /** Workbench entry mode — same confirm gate; changes retrieve vs draft aggressiveness. */
+  mode?: WorkbenchMode;
+}): Promise<{ reply: string; cards: ChatCard[]; conversationId: string; mode?: WorkbenchMode }> {
+  const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
   const project = await ensureProject(input.userId);
   let conv = input.conversationId
     ? await prisma.conversation.findFirst({ where: { id: input.conversationId, userId: input.userId } })
@@ -146,10 +168,12 @@ export async function runZhisheng(input: {
         })),
       });
     }
-  } else if (/流程|pipeline|能做什么|服务|价目|目录/.test(q)) {
+  } else if (mode === "catalog" || /流程|pipeline|能做什么|服务|价目|目录/.test(q)) {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
     reply ||=
-      "目录可点，但只有 Plot Agent 与 counts 版 Bulk RNA-Seq 是演示分析；其余是占位 runner，不是科学流程，也没有天河作业。人源 WGS/WES 默认不可提交。";
+      mode === "catalog"
+        ? "【目录模式】请点选下方流程起草草案。确认后才会预冻结积分。Plot / Bulk counts 为演示分析；其余多为占位或需环境。"
+        : "目录可点，但只有 Plot Agent 与 counts 版 Bulk RNA-Seq 是演示分析；其余是占位 runner，不是科学流程，也没有天河作业。人源 WGS/WES 默认不可提交。";
   } else if (classifyZhishengQuery(q) === "coming_soon") {
     reply ||= HUMAN_GENETICS_REFUSAL + " 96 核交互沙箱也未接通。目录占位不是真流程。";
     cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -188,9 +212,12 @@ export async function runZhisheng(input: {
   } else if (retrieveMetaIntent(q) === "catalog") {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
     reply ||= "目录可点；确认后才批准进入逐步编排。Plot / Bulk 为演示，其余多为占位 runner。";
+  } else if (mode === "explore") {
+    reply ||= await buildExploreReply(q, cards);
   } else {
     const decomposed = decomposeQuery(q);
-    if (decomposed.mode === "chain" && decomposed.steps?.length && decomposed.primarySku) {
+    const preferChain = mode === "orchestrate" || decomposed.mode === "chain";
+    if (preferChain && decomposed.mode === "chain" && decomposed.steps?.length && decomposed.primarySku) {
       try {
         const pipe = getPipeline(decomposed.primarySku);
         const matchedSkills = bioskillsForPipeline(q, pipe.id);
@@ -226,6 +253,7 @@ export async function runZhisheng(input: {
             needs: formalNeedsOfSku(pipe.id),
             plan: templatePlan,
             chainDomains: decomposed.domains,
+            workbenchMode: mode || "orchestrate",
             gatewayDelegateNote: decomposed.delegateSku
               ? `${decomposed.delegateSku} 为 ${decomposed.parentSku || pipe.id} 下 ST 专精子节点；gateway 逐步 delegate 尚未全接线，计划 UI 已展示层级。`
               : undefined,
@@ -255,12 +283,64 @@ export async function runZhisheng(input: {
         const groupHint = decomposed.chainGroups?.length
           ? ` 分组：${decomposed.chainGroups.join(" → ")}。`
           : "";
+        const modeHint = mode === "orchestrate" ? "【编排模式】" : "";
         reply ||=
-          `已按「${decomposed.templateName}」模板分解为 ${decomposed.steps.length} 步多 Skill 链（主 hub：${pipe.name}）。${hubHint}${groupHint}${skillHint}` +
-          `步骤已绑定 FI SKU，不会由 LLM 随意发明节点。确认后才会进入逐步 Execute / Debug / Check 并预冻结积分。${CONFIRM_COPY.draftHint}`;
+          `${modeHint}已按「${decomposed.templateName}」模板分解为 ${decomposed.steps.length} 步多 Skill 链（主 hub：${pipe.name}）。${hubHint}${groupHint}${skillHint}` +
+          `中间栏将展示 Plan→Confirm→Exec→Debug→Check 逐步门禁。确认后才会预冻结积分。${CONFIRM_COPY.draftHint}`;
       } catch (e) {
         reply = e instanceof Error ? e.message : "无法起草链式计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
+        cards.push({ kind: "pipelines", items: catalogListItems() });
+      }
+    } else if (mode === "orchestrate" && classifyZhishengQuery(q) !== "biogenius") {
+      // Orchestrate without a chain hit: still draft retrieved SKU but nudge toward timeline SKUs.
+      const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+      if (retrieved) {
+        try {
+          const pipe = getPipeline(retrieved.pipelineId);
+          const matchedSkills = bioskillsForPipeline(q, pipe.id);
+          const hierarchy = hubHierarchyParams(pipe.id, retrieved.params);
+          const plan = await createDraftPlan({
+            userId: input.userId,
+            projectId: project.id,
+            pipelineId: pipe.id,
+            params: {
+              ...retrieved.params,
+              ...hierarchy,
+              workbenchMode: "orchestrate",
+              gpuTier: pipe.gpuTier,
+              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
+              layerRole: pipe.layerRole,
+              externalDeps: pipe.externalDeps,
+              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
+              externalDepNote: externalDepNote(pipe.id),
+              maturity: pipelineMaturity(pipe.id),
+              formalUse: formalUseOfSku(pipe.id),
+              needs: formalNeedsOfSku(pipe.id),
+              ...(matchedSkills.length
+                ? {
+                    upstreamBioskills: matchedSkills.map((s) => ({
+                      id: s.id,
+                      name: s.name,
+                      role: "index" as const,
+                      executable: false as const,
+                      pipelineId: s.pipelineId,
+                    })),
+                  }
+                : {}),
+            },
+            sampleCount: retrieved.sampleCount,
+          });
+          cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
+          reply ||=
+            `【编排模式】已起草「${pipe.name}」。若该 SKU 支持逐步编排，确认后走 Plan→Confirm→Exec→Debug→Check；Check 失败须修订并再确认。未确认不扣积分。${CONFIRM_COPY.draftHint}`;
+        } catch (e) {
+          reply = e instanceof Error ? e.message : "无法起草计划";
+          cards.push({ kind: "notice", tone: "warn", text: reply });
+        }
+      } else {
+        reply ||=
+          "【编排模式】请描述多域课题（如肺癌空间单细胞 TME），或点选 spatial-agent / TME / BioGenius 等编排 SKU。确认后才冻结积分。";
         cards.push({ kind: "pipelines", items: catalogListItems() });
       }
     } else if (classifyZhishengQuery(q) === "biogenius") {
@@ -279,7 +359,7 @@ export async function runZhisheng(input: {
           userId: input.userId,
           projectId: project.id,
           pipelineId: "biogenius-v1",
-          params: { goal: q, taskId: bm.taskId, plan: bm.plan, files: fileSpecs },
+          params: { goal: q, taskId: bm.taskId, plan: bm.plan, files: fileSpecs, workbenchMode: mode },
           sampleCount: 1,
         });
         const steps = planSteps(bm.plan);
@@ -298,12 +378,14 @@ export async function runZhisheng(input: {
         try {
           const pipe = getPipeline(retrieved.pipelineId);
           const matchedSkills = bioskillsForPipeline(q, pipe.id);
+          const hierarchy = hubHierarchyParams(pipe.id, retrieved.params);
           const plan = await createDraftPlan({
             userId: input.userId,
             projectId: project.id,
             pipelineId: pipe.id,
             params: {
               ...retrieved.params,
+              ...hierarchy,
               gpuTier: pipe.gpuTier,
               gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
               layerRole: pipe.layerRole,
@@ -360,10 +442,15 @@ export async function runZhisheng(input: {
     }
   }
 
-  // Additive Know-How citations only — does not change retrieve/revise routing.
+  // Additive Know-How citations — explore mode always prefers cites; others additive.
   if (reply && !cards.some((c) => c.kind === "wallet" && cards.length === 1)) {
-    const khQuery = classifyZhishengQuery(q) === "coming_soon" ? `${q} 合规 WGS` : q;
-    reply = attachKnowHow(khQuery, reply, cards);
+    const khQuery =
+      classifyZhishengQuery(q) === "coming_soon"
+        ? `${q} 合规 WGS`
+        : mode === "explore"
+          ? `${q} 探索 假设 Know-How 空间 TME`
+          : q;
+    reply = attachKnowHow(khQuery, reply, cards, mode === "explore" ? 3 : 2);
   }
 
   if (conv.jobId && tokenFen > 0) {
@@ -374,21 +461,107 @@ export async function runZhisheng(input: {
   }
 
   await prisma.message.create({
-    data: { conversationId: conv.id, role: "assistant", content: reply, payload: JSON.stringify({ cards }) },
+    data: {
+      conversationId: conv.id,
+      role: "assistant",
+      content: reply,
+      payload: JSON.stringify({ cards, mode }),
+    },
   });
-  return { reply, cards, conversationId: conv.id };
+  return { reply, cards, conversationId: conv.id, mode };
 }
+
+/** Explore path: retrieve + Know-How; no auto draft; upgrade CTA only. */
+async function buildExploreReply(q: string, cards: ChatCard[]): Promise<string> {
+  const decomposed = decomposeQuery(q);
+  const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+  const hits = searchKnowHow(`${q} 探索 假设 空间 TME 单细胞`, 3);
+  if (hits.length) pushCitations(cards, hits);
+
+  if (decomposed.mode === "chain" && decomposed.templateName) {
+    const pipe = decomposed.primarySku ? getPipeline(decomposed.primarySku) : null;
+    const name = pipe?.name || decomposed.primarySku || "多 Skill 链";
+    if (pipe) {
+      cards.push({
+        kind: "upgrade_draft",
+        pipelineId: pipe.id,
+        name,
+        reason: `升级为「${decomposed.templateName}」编排草案（仍须确认）`,
+        sampleCount: 1,
+        params: {
+          goal: q,
+          chainTemplateId: decomposed.templateId,
+          chainTemplateName: decomposed.templateName,
+          chainSteps: decomposed.steps,
+          chainGroups: decomposed.chainGroups,
+          chainStepsByGroup: decomposed.steps ? chainStepsByGroup(decomposed.steps) : undefined,
+          parentSku: decomposed.parentSku,
+          delegateSku: decomposed.delegateSku,
+          workbenchMode: "explore",
+          exploreUpgrade: true,
+          gatewayDelegateNote: decomposed.delegateSku
+            ? `${decomposed.delegateSku} 为 ${decomposed.parentSku || pipe.id} 下 ST 专精子节点；gateway 逐步 delegate 尚未全接线。`
+            : undefined,
+        },
+      });
+    }
+    return (
+      `【探索模式】按课题可理解为「${decomposed.templateName}」方向（约 ${decomposed.steps?.length || "?"} 步），` +
+      `这是文献/假设式探讨，不是已冻结作业。可切换到「编排」或点击下方升级为草案；升级后仍须确认才预冻结。`
+    );
+  }
+
+  if (retrieved) {
+    const pipe = getPipeline(retrieved.pipelineId);
+    const formal = formalUseOfSku(pipe.id);
+    const honesty =
+      formal === "ready"
+        ? "演示就绪。"
+        : formal === "needs_env"
+          ? "真算需环境（needs_env）。"
+          : formal === "stub"
+            ? "目录占位，非科学结果。"
+            : "";
+    cards.push({
+      kind: "upgrade_draft",
+      pipelineId: pipe.id,
+      name: pipe.name,
+      reason: `升级为「${pipe.name}」草案（仍须确认）`,
+      sampleCount: retrieved.sampleCount,
+      params: {
+        ...retrieved.params,
+        ...hubHierarchyParams(pipe.id, retrieved.params),
+        workbenchMode: "explore",
+        exploreUpgrade: true,
+      },
+    });
+    return (
+      `【探索模式】检索到可能相关流程「${pipe.name}」。${honesty}` +
+      `当前仅探讨与引用，未起草可跑计划、未冻结积分。需要跑算时请升级为草案并确认。`
+    );
+  }
+
+  cards.push({ kind: "pipelines", items: catalogListItems() });
+  return (
+    "【探索模式】我可以帮你检索目录与 Know-How、讨论假设与文献式问题。" +
+    "不会默认起草冻结作业。若要跑 Plot / Bulk 演示或编排链，请点「升级为草案」或切换到编排/目录模式。"
+  );
+}
+
+/** Enrich spatial / ST hub hierarchy for plan UI (catalog or retrieve). */
+export { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 
 function pushCitations(cards: ChatCard[], hits?: KnowHowHit[]) {
   if (!hits?.length) return;
+  if (cards.some((c) => c.kind === "citations")) return;
   cards.push({
     kind: "citations",
     docs: hits.map((h) => ({ id: h.id, title: h.title, snippet: h.snippet })),
   });
 }
 
-function attachKnowHow(query: string, reply: string, cards: ChatCard[]): string {
-  const hits = searchKnowHow(query, 2);
+function attachKnowHow(query: string, reply: string, cards: ChatCard[], limit = 2): string {
+  const hits = searchKnowHow(query, limit);
   if (!hits.length) return reply;
   pushCitations(cards, hits);
   const cite = formatCitations(hits);

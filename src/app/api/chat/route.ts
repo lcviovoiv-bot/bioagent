@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireUserId, unauthorized } from "@/lib/auth";
 import { runZhisheng } from "@/lib/agent/engine";
+import { parseWorkbenchMode } from "@/lib/workbench/mode";
 
 export async function GET(req: Request) {
   const userId = await requireUserId(req);
@@ -25,8 +26,14 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
-  const body = (await req.json()) as { query?: string; conversationId?: string };
+  const body = (await req.json()) as { query?: string; conversationId?: string; mode?: string };
   if (!body.query?.trim()) return NextResponse.json({ error: "query required" }, { status: 400 });
-  const result = await runZhisheng({ query: body.query, userId, conversationId: body.conversationId });
+  const mode = parseWorkbenchMode(body.mode) ?? undefined;
+  const result = await runZhisheng({
+    query: body.query,
+    userId,
+    conversationId: body.conversationId,
+    mode,
+  });
   return NextResponse.json(result);
 }

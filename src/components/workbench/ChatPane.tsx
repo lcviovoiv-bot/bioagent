@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { groupCatalogItemsByDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
+import {
+  WORKBENCH_MODE_HINTS,
+  WORKBENCH_MODE_LABELS,
+  type WorkbenchMode,
+} from "@/lib/workbench/mode";
 
 type PipelineItem = {
   id: string;
@@ -31,6 +36,11 @@ type Card = {
   text?: string;
   items?: Array<PipelineItem | DataQaItem>;
   docs?: { id: string; title: string; snippet: string }[];
+  pipelineId?: string;
+  name?: string;
+  reason?: string;
+  sampleCount?: number;
+  params?: Record<string, unknown>;
 };
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Card[] };
@@ -39,10 +49,20 @@ function isPipelineItem(item: PipelineItem | DataQaItem): item is PipelineItem {
   return "id" in item && typeof item.id === "string";
 }
 
+const MODE_CHIPS: Record<WorkbenchMode, string[]> = {
+  explore: ["肺癌空间微环境有哪些常见分析假设？", "空间转录组与单细胞如何互补？", "人源 WGS 能否直接提交？"],
+  orchestrate: ["帮我分析肺癌空间单细胞数据，找出免疫抑制微环境", "用 BioGenius 规划 ChIP-seq", "做单细胞 RNA-Seq 编排"],
+  catalog: ["查看分析目录", "帮我做 bulk RNA-seq 差异分析", "画一张火山图"],
+};
+
 export function ChatPane({
+  mode,
+  reviseNonce,
   onPlan,
   onNeedLogin,
 }: {
+  mode: WorkbenchMode;
+  reviseNonce?: number;
   onPlan: (id: string) => void;
   onNeedLogin: () => void;
 }) {
@@ -50,6 +70,12 @@ export function ChatPane({
   const [input, setInput] = useState("");
   const [cid, setCid] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!reviseNonce) return;
+    void send("根据日志修订计划");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per nonce
+  }, [reviseNonce]);
 
   async function pickPipeline(item: PipelineItem) {
     if (item.comingSoon) {
@@ -70,6 +96,26 @@ export function ChatPane({
     toast.success(`已起草「${item.name}」`);
   }
 
+  async function upgradeDraft(card: Card) {
+    if (!card.pipelineId) return;
+    const res = await fetch("/api/plans", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({
+        pipelineId: card.pipelineId,
+        sampleCount: card.sampleCount,
+        params: card.params,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast.error(data.error || "无法升级为草案");
+      return;
+    }
+    onPlan(data.plan.id);
+    toast.success(`已升级为草案「${card.name || card.pipelineId}」— 仍须确认才预冻结`);
+  }
+
   async function send(text: string) {
     const query = text.trim();
     if (!query || loading) return;
@@ -80,7 +126,7 @@ export function ChatPane({
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ query, conversationId: cid }),
+        body: JSON.stringify({ query, conversationId: cid, mode }),
       });
       if (res.status === 401) return onNeedLogin();
       const data = await res.json();
@@ -99,29 +145,27 @@ export function ChatPane({
 
   return (
     <section className="flex min-h-0 flex-col border-r border-border bg-background text-foreground">
-      <div className="border-b border-border px-3 py-2 text-xs uppercase tracking-wider text-muted-foreground">
-        智生对话
+      <div className="border-b border-border px-3 py-2 text-xs text-muted-foreground">
+        <span className="uppercase tracking-wider">智生对话</span>
+        <span className="ml-2 text-sky-700 dark:text-sky-300">· {WORKBENCH_MODE_LABELS[mode]}</span>
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {messages.length === 0 && (
           <div className="rounded-xl border border-border bg-card p-4 text-sm leading-relaxed text-muted-foreground">
             <p className="font-medium text-foreground">你好，我是智生。</p>
-            <p className="mt-2">
-              中间栏可直接选择分析流程。也可以告诉我要做 Bulk RNA-Seq、单细胞或画火山图。计划需你确认后才会预冻结积分。
-            </p>
+            <p className="mt-2">{WORKBENCH_MODE_HINTS[mode]}</p>
+            <p className="mt-1 text-xs">任何跑算路径都须你确认后才会预冻结积分。</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {["帮我做 bulk RNA-seq 差异分析", "用 BioGenius 规划 ChIP-seq", "做单细胞 RNA-Seq", "画一张火山图", "检查上传的数据", "查看积分余额"].map(
-                (q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => send(q)}
-                    className="rounded-full bg-sky-50 px-3 py-1 text-xs text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
-                  >
-                    {q}
-                  </button>
-                ),
-              )}
+              {MODE_CHIPS[mode].map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => send(q)}
+                  className="rounded-md bg-sky-50 px-3 py-1 text-xs text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
+                >
+                  {q}
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -145,6 +189,19 @@ export function ChatPane({
                       onClick={() => onPlan(c.plan!.id)}
                     >
                       计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
+                    </button>
+                  );
+                }
+                if (c.kind === "upgrade_draft" && c.pipelineId) {
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      className="mt-2 block w-full rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-2 text-left text-xs text-emerald-900 dark:border-emerald-700/50 dark:bg-emerald-950/40 dark:text-emerald-100"
+                      onClick={() => void upgradeDraft(c)}
+                    >
+                      升级为草案 · {c.name || c.pipelineId}
+                      <div className="mt-0.5 text-[11px] opacity-80">{c.reason}</div>
                     </button>
                   );
                 }
@@ -275,7 +332,13 @@ export function ChatPane({
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="对智生说：分析计划、画图、查积分…"
+          placeholder={
+            mode === "explore"
+              ? "探索假设 / 文献式问题…"
+              : mode === "catalog"
+                ? "问目录或点选中间栏…"
+                : "描述编排课题、修订计划…"
+          }
           className="h-10 flex-1 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-sky-500 dark:bg-card"
         />
         <button type="submit" className="h-10 rounded-lg bg-sky-600 px-3 text-sm font-medium text-white hover:bg-sky-500">
