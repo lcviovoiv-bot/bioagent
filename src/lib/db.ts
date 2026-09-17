@@ -3,15 +3,25 @@ import { join } from "path";
 import { PrismaClient } from "@prisma/client";
 
 /**
- * On Vercel, the filesystem is read-only except /tmp. Ship a seeded SQLite
- * next to the Prisma client (always NFT-traced) and copy to /tmp per cold start.
+ * On Vercel *runtime*, copy the seeded SQLite into /tmp (only writable path).
+ * Never mutate DATABASE_URL during `vercel build` / seed — that would redirect
+ * Prisma seed into /tmp while the packaged prisma/dev.db stays empty.
+ *
  * Durable production must use Postgres/Neon — this path is demo/ephemeral only.
  */
-function isServerlessRuntime(): boolean {
+function isVercelRuntime(): boolean {
+  // Vercel CLI sets VERCEL=1 during local `vercel build` as well; only redirect
+  // when a real serverless/runtime signal is present.
+  if (process.env.VERCEL !== "1" && !process.env.VERCEL_ENV) return false;
+  if (process.env.VERCEL_ENV === "development") return false;
+  // Local `vercel build` / `vercel deploy --temporary` build phase:
+  if (process.env.NEXT_PHASE === "phase-production-build") return false;
+  if (process.argv.some((a) => a.includes("prisma/seed") || a.endsWith("seed.ts"))) {
+    return false;
+  }
   return Boolean(
-    process.env.VERCEL ||
-      process.env.AWS_LAMBDA_FUNCTION_NAME ||
-      process.env.VERCEL_ENV ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+      process.env.VERCEL_REGION ||
       process.cwd() === "/var/task",
   );
 }
@@ -23,7 +33,6 @@ function candidateSeedPaths(configured: string): string[] {
     join(cwd, "node_modules", ".prisma", "client", "dev.db"),
     join(cwd, "prisma", "dev.db"),
     rel.startsWith("/") ? rel : join(cwd, "prisma", rel),
-    join(cwd, "..", "node_modules", ".prisma", "client", "dev.db"),
   ];
 }
 
@@ -31,10 +40,9 @@ function resolveDatabaseUrl(): string | undefined {
   const configured = process.env.DATABASE_URL;
   if (!configured) return configured;
   if (!configured.startsWith("file:")) return configured;
-  if (!isServerlessRuntime()) return configured;
+  if (!isVercelRuntime()) return configured;
 
   const destAbs = "/tmp/biogenius-demo.db";
-  // Always refresh from the immutable seed so cold starts see demo users.
   for (const sourceAbs of candidateSeedPaths(configured)) {
     try {
       if (existsSync(/*turbopackIgnore: true*/ sourceAbs)) {
@@ -48,7 +56,6 @@ function resolveDatabaseUrl(): string | undefined {
   if (existsSync(/*turbopackIgnore: true*/ destAbs)) {
     return `file:${destAbs}`;
   }
-  // Last resort: open traced seed read-only if present (may fail on writes).
   for (const sourceAbs of candidateSeedPaths(configured)) {
     if (existsSync(/*turbopackIgnore: true*/ sourceAbs)) {
       return `file:${sourceAbs}`;
