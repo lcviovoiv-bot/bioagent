@@ -2,6 +2,8 @@
 
 一站式 AI 驱动的自动化生信分析平台。用户与 **智生** 对话、上传数据、确认分析计划后，积分预冻结并调度计算（首期 Local/Mock；天河新一代 `yhbatch` 模板见 `pipelines/submit_rna_seq.yhbatch.sh`）。
 
+全系统深潜（架构、计费、网关、目录 SKU 与风险）：[`docs/BIOGENIUS-DEEP-DIVE.md`](docs/BIOGENIUS-DEEP-DIVE.md)。
+
 ## 本地运行
 
 ```bash

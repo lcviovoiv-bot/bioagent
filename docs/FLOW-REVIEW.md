@@ -1,5 +1,7 @@
 # 智生云算（BioGenius）端到端逻辑审计
 
+> **历史审计**（基线 `f3814bf`）。当前 `main` 全系统深潜见 [`BIOGENIUS-DEEP-DIVE.md`](./BIOGENIUS-DEEP-DIVE.md)。下文多条 P0（鉴权、ops 裸奔、静默 demo 矩阵、天河 throw、scRNA→Bulk）已被后续 PR 修复，请勿当现状清单。
+
 - **审计对象**：仓库根产品（`src/`、`prisma/`、`pipelines/`、`tests/`），基线 `main` @ `f3814bf`（含已合并的 PR #2 `upstream/` 快照）。
 - **不在范围内**：`upstream/`（BioMaster / Biomni 第三方只读快照，产品运行时不 import）。
 - **方法**：按真实函数追踪「入口 → 对话起草 → 确认冻结 → 调度 → 看门狗 / 结算」，对照 schema、测试与开放 PR。不臆造未实现行为。
