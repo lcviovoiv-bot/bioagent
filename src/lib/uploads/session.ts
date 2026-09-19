@@ -352,6 +352,21 @@ export async function saveDirectUpload(input: { userId: string; file: File }) {
   return { file: serializeFile(rec), profile: publicProfile(profile, cleaned) };
 }
 
+/** Delete an uploaded file: the DB row is the source of truth, the blob
+ * unlink is best-effort (a Windows file lock must not fail the delete). */
+export async function deleteProjectFile(input: { userId: string; fileId: string }) {
+  const file = await prisma.projectFile.findUnique({
+    where: { id: input.fileId },
+    include: { project: { select: { userId: true } } },
+  });
+  if (!file || file.project.userId !== input.userId) {
+    throw new UploadError("文件不存在", 404);
+  }
+  await prisma.projectFile.delete({ where: { id: file.id } });
+  await rm(blobPath([file.relPath]), { force: true }).catch(() => undefined);
+  return { ok: true };
+}
+
 /** Stream a Request body into a Buffer with size guard (for parts only). */
 export async function readBodyBuffer(req: Request, maxBytes: number): Promise<Buffer> {
   const ab = await req.arrayBuffer();

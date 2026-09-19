@@ -10,10 +10,26 @@ import {
   type UploadMethod,
 } from "@/lib/uploads/strategy";
 
-export type ListedFile = { id: string; name: string; kind: string; size?: number; uploadMethod?: string };
+export type ListedFile = {
+  id: string;
+  name: string;
+  kind: string;
+  size?: number;
+  uploadMethod?: string;
+  createdAt?: string;
+};
 
 const CONCURRENCY = 3;
 const ACCEPT = [...OK_UPLOAD_EXTS].join(",");
+
+/** Short local timestamp (MM-DD HH:mm) for the managed file list. */
+function formatWhen(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
 
 /**
  * ProjectFile kinds written by a finished run (see the output indexing in
@@ -41,9 +57,35 @@ export function FileUploader({
   const [qaText, setQaText] = useState("");
   const [progress, setProgress] = useState(0);
   const [dragOver, setDragOver] = useState(false);
+  // Managed file list: collapsed by default so the upload box stays clean;
+  // expanding reveals per-file delete. Two-step confirm avoids accidental deletes.
+  const [manageOpen, setManageOpen] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const uploaded = files.filter((f) => !JOB_ARTIFACT_KINDS.has(f.kind));
+
+  async function deleteFile(id: string) {
+    if (confirmDeleteId !== id) {
+      setConfirmDeleteId(id);
+      return;
+    }
+    setDeleteBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/files/${id}`, { method: "DELETE", headers: authHeaders() });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "删除失败");
+        return;
+      }
+      setConfirmDeleteId("");
+      await onChanged();
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
 
   useEffect(() => {
     const el = folderInputRef.current;
@@ -272,16 +314,66 @@ export function FileUploader({
 
       {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
 
-      <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
-        {uploaded.map((f) => (
-          <li key={f.id}>
-            {f.kind} · {f.name}
-            {typeof f.size === "number" ? ` · ${formatBytes(f.size)}` : ""}
-            {f.uploadMethod ? ` · ${METHOD_LABEL[f.uploadMethod as UploadMethod] || f.uploadMethod}` : ""}
-          </li>
-        ))}
-        {uploaded.length === 0 && <li>尚未上传文件；仅跑演示时可跳过。</li>}
-      </ul>
+      <div className="mt-3 border-t border-border pt-2">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium text-foreground">已上传文件（{uploaded.length}）</span>
+          <button
+            type="button"
+            onClick={() => {
+              setManageOpen((v) => !v);
+              setConfirmDeleteId("");
+            }}
+            className="text-xs text-sky-600 hover:underline"
+          >
+            {manageOpen ? "收起" : "管理"}
+          </button>
+        </div>
+        {uploaded.length === 0 ? (
+          <p className="mt-1 text-xs text-muted-foreground">尚未上传文件；仅跑演示时可跳过。</p>
+        ) : manageOpen ? (
+          <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1">
+            {uploaded.map((f) => {
+              const when = formatWhen(f.createdAt);
+              const method =
+                f.uploadMethod && f.uploadMethod !== "direct"
+                  ? ` · ${METHOD_LABEL[f.uploadMethod as UploadMethod] || f.uploadMethod}`
+                  : "";
+              return (
+                <li
+                  key={f.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-2 py-1.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs text-foreground" title={f.name}>
+                      <span className="mr-1.5 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                        {f.kind}
+                      </span>
+                      {f.name}
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-muted-foreground">
+                      {typeof f.size === "number" ? formatBytes(f.size) : ""}
+                      {when ? ` · ${when}` : ""}
+                      {method}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={deleteBusy}
+                    onClick={() => void deleteFile(f.id)}
+                    className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] disabled:opacity-50 ${
+                      confirmDeleteId === f.id
+                        ? "border-rose-300 bg-rose-50 text-rose-600 hover:bg-rose-100"
+                        : "border-input text-muted-foreground hover:border-rose-300 hover:text-rose-600"
+                    }`}
+                  >
+                    {confirmDeleteId === f.id ? "确认删除" : "删除"}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </div>
 
       {qaText ? (
         <div className="mt-2 whitespace-pre-wrap rounded-lg border border-amber-200 bg-amber-50 px-2 py-2 text-[11px] leading-relaxed text-amber-900">

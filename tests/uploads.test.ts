@@ -123,3 +123,39 @@ describe("chunked assemble", () => {
     await prisma.$disconnect();
   });
 });
+
+describe("delete uploaded file", () => {
+  it("removes the row and blob for the owner, refuses strangers", async () => {
+    const { saveDirectUpload, deleteProjectFile } = await import("../src/lib/uploads/session");
+    const prisma = new PrismaClient();
+    const uid = "u-del";
+    await prisma.user.create({
+      data: {
+        id: uid,
+        nickname: "del",
+        orgName: "x",
+        phone: "13900000099",
+        wallet: { create: { availableFen: 0, frozenFen: 0 } },
+      },
+    });
+
+    const saved = await saveDirectUpload({
+      userId: uid,
+      file: new File([Buffer.from("gene,s1\nG1,5\n")], "tiny.csv"),
+    });
+    const fileId = saved.file.id;
+    const diskPath = join(process.cwd(), "blobs", saved.file.relPath);
+    await readFile(diskPath); // blob exists before delete
+
+    // Ownership scoping: another user's delete must not touch the file.
+    await assert.rejects(() => deleteProjectFile({ userId: "u-nobody", fileId }), /不存在/);
+    await readFile(diskPath); // still there after the refused delete
+
+    await deleteProjectFile({ userId: uid, fileId });
+    const gone = await prisma.projectFile.findUnique({ where: { id: fileId } });
+    assert.equal(gone, null);
+    await assert.rejects(() => readFile(diskPath)); // blob removed from disk
+
+    await prisma.$disconnect();
+  });
+});
