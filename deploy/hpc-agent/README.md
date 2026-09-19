@@ -139,3 +139,18 @@ python3 biogenius_hpc_agent.py
 云端先造一条可领取的作业（参考仓库根目录 `scripts/seed-hpc-agent-job.ts`），
 `/api/agents/claim` 返回该作业后 Agent 会自动推进。任何情况下都不要把
 `BIOGENIUS_AGENT_DRY_RUN=1` 用于真实超算提交。
+
+## 结果文件回传
+
+Agent 在作业完成后会把 `<scratch>/<userId>/<jobId>/out/` 下的文件通过
+`/api/agents/jobs/:id/upload` 回传到云端，云端写入对应的本地作业目录，
+用户随后可通过 `/api/jobs/:id/download` 下载 `delivery.tgz`。
+
+当前实现采用 base64 JSON 小文件上传，适合表格、报告和小图；
+FASTQ/BAM/h5ad 等大文件应使用共享存储或对象存储直传，避免通过控制平面内存转发。
+
+云端需确保：
+
+- `HPC_ADAPTER=hpc-agent`
+- `BIOGENIUS_PUBLIC_URL` 是 Agent 可达的公网地址（生产不能用 `http://127.0.0.1:43127`）
+- `BIOGENIUS_AGENT_TOKEN` 与 Agent 侧一致

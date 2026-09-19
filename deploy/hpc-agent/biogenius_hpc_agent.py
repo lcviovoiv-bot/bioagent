@@ -8,6 +8,7 @@ submits it with yhbatch, and sends scheduler state back over HTTPS.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -236,6 +237,40 @@ class Agent:
             payload["artifacts"] = artifacts
         return self.request("POST", f"/api/agents/jobs/{job_id}/status", payload)
 
+    def upload_artifacts(
+        self,
+        job_id: str,
+        lease_token: str,
+        out_dir: Path,
+    ) -> dict[str, Any]:
+        """Upload result files from agent scratch out/ back to the cloud.
+
+        Large files should use shared storage or multipart in production; this
+        base64 path is the minimal portable fallback for tables and reports.
+        """
+        files: list[dict[str, Any]] = []
+        for path in sorted(p for p in out_dir.rglob("*") if p.is_file()):
+            rel = str(path.relative_to(out_dir)).replace("\\", "/")
+            data = path.read_bytes()
+            files.append(
+                {
+                    "path": rel,
+                    "contentBase64": base64.b64encode(data).decode("ascii"),
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                }
+            )
+        if not files:
+            return {"jobId": job_id, "written": [], "failed": [], "note": "out_dir empty"}
+        return self.request(
+            "POST",
+            f"/api/agents/jobs/{job_id}/upload",
+            {
+                "agentId": self.agent_id,
+                "leaseToken": lease_token,
+                "files": files,
+            },
+        )
+
     def job_dir(self, job: dict[str, Any]) -> Path:
         user_id = safe_component(str(job["userId"]), "user id")
         job_id = str(job["jobId"])
@@ -282,6 +317,23 @@ class Agent:
             raise ValueError(f"queue is not allowlisted: {queue}")
         if self.dry_run:
             cluster_id = str(900000 + self.dry_poll)
+            out_dir = work_dir / "out"
+            out_dir.mkdir(parents=True, exist_ok=True)
+            # Pseudo outputs so dry-run can exercise upload / delivery.
+            (out_dir / "differential_expression_results.tsv").write_text(
+                "gene\tbase_mean\tlog2_fold_change\tpadj\n"
+                "GeneA\t307.72\t2.03\t3.0e-119\n"
+                "GeneB\t140.51\t-1.33\t6.7e-32\n",
+                encoding="utf-8",
+            )
+            (out_dir / "REPORT.md").write_text(
+                "# Dry-run pseudo report\n\n"
+                "- pipeline: bulk-rnaseq-fastq-v1\n"
+                "- adapter: hpc-agent\n"
+                "- status: completed (dry-run)\n"
+                "- 本交付为 dry-run 伪结果，用于验证回传链路。\n",
+                encoding="utf-8",
+            )
             return f"yh-{cluster_id}", "dry-run: yhbatch call skipped (BIOGENIUS_AGENT_DRY_RUN=1)"
         cpus = min(self.max_cpus, max(1, int(job.get("cpus") or 1)))
         mem_mb = min(self.max_mem_mb, max(512, int(job.get("memMb") or 512)))
@@ -430,6 +482,12 @@ class Agent:
                 status, scheduler_log = self.scheduler_status(external_id)
                 elapsed = max(1, int(time.time() - float(job.get("startedAt") or time.time())))
                 if status in TERMINAL:
+                    # Upload before the terminal callback so the lease is still valid.
+                    if status == "completed":
+                        try:
+                            self.upload_artifacts(job_id, lease, work_dir / "out")
+                        except Exception as upload_error:
+                            print(f"[biogenius-agent] upload failed: {upload_error}", file=sys.stderr)
                     self.callback(
                         job_id,
                         lease,

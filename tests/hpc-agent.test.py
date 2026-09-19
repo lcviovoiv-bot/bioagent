@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import importlib.util
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,6 +42,32 @@ class HpcAgentTest(unittest.TestCase):
             manifest = AGENT.artifact_manifest(root)
             self.assertEqual(manifest[0]["path"], "result.txt")
             self.assertEqual(len(manifest[0]["sha256"]), 64)
+
+    def test_upload_artifacts_payload(self) -> None:
+        """upload_artifacts should base64-encode files and include sha256 hashes."""
+        os.environ["BIOGENIUS_CLOUD_URL"] = "http://localhost:9999"
+        os.environ["BIOGENIUS_AGENT_ID"] = "test-agent"
+        os.environ["BIOGENIUS_AGENT_TOKEN"] = "test-token"
+        os.environ["BIOGENIUS_AGENT_PIPELINES"] = "bulk-rnaseq-fastq-v1"
+        os.environ["BIOGENIUS_SCRATCH_ROOT"] = tempfile.mkdtemp()
+        a = AGENT.Agent()
+        captured: dict[str, Any] = {}
+        a.request = lambda method, path, payload: captured.update({"method": method, "path": path, "payload": payload}) or {"jobId": "job_test", "written": ["result.tsv"], "failed": []}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "result.tsv").write_bytes(b"gene\tvalue\nA\t1\n")
+            a.upload_artifacts("job_test", "lease_123", out)
+        self.assertEqual(captured["method"], "POST")
+        self.assertEqual(captured["path"], "/api/agents/jobs/job_test/upload")
+        payload = captured["payload"]
+        self.assertEqual(payload["agentId"], "test-agent")
+        self.assertEqual(payload["leaseToken"], "lease_123")
+        self.assertEqual(len(payload["files"]), 1)
+        file = payload["files"][0]
+        self.assertEqual(file["path"], "result.tsv")
+        raw = "gene\tvalue\nA\t1\n".encode("utf-8")
+        self.assertEqual(file["contentBase64"], base64.b64encode(raw).decode("ascii"))
+        self.assertEqual(file["sha256"], hashlib.sha256(raw).hexdigest())
 
 
 if __name__ == "__main__":
