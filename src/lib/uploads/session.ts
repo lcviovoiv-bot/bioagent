@@ -258,18 +258,26 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
 
   const assembled = await assembleParts(session);
   const rel = `${session.userId}/${session.projectId}/in/${assembled.stored}`;
-  const file = await prisma.projectFile.create({
-    data: {
-      projectId: session.projectId,
-      kind: inferInputKind(session.name),
-      name: session.name,
-      relPath: rel,
-      mime: session.mime,
-      size: session.sizeBytes,
-      sha256: assembled.digest,
-      uploadMethod: session.method,
-    },
+  // Content-addressed idempotency (same as saveDirectUpload): re-uploading the
+  // same bytes must not pile up duplicate list entries.
+  const existing = await prisma.projectFile.findFirst({
+    where: { projectId: session.projectId, sha256: assembled.digest },
+    orderBy: { createdAt: "desc" },
   });
+  const file =
+    existing ??
+    (await prisma.projectFile.create({
+      data: {
+        projectId: session.projectId,
+        kind: inferInputKind(session.name),
+        name: session.name,
+        relPath: rel,
+        mime: session.mime,
+        size: session.sizeBytes,
+        sha256: assembled.digest,
+        uploadMethod: session.method,
+      },
+    }));
 
   const done = await prisma.uploadSession.update({
     where: { id: session.id },
@@ -314,9 +322,20 @@ export async function saveDirectUpload(input: { userId: string; file: File }) {
   }
 
   const id = sha256(buf).slice(0, 12);
+  const digest = sha256(buf);
   const ext = extname(input.file.name || "").toLowerCase();
   const stored = `${id}${ext || ".tsv"}`;
   const rel = `${input.userId}/${project.id}/in/${stored}`;
+  // Content-addressed idempotency: re-uploading the same bytes into the same
+  // project must not create a duplicate list entry (the row id is a generated
+  // cuid, so without this guard every re-upload piled up duplicates).
+  const existing = await prisma.projectFile.findFirst({
+    where: { projectId: project.id, sha256: digest },
+    orderBy: { createdAt: "desc" },
+  });
+  if (existing) {
+    return { file: serializeFile(existing), profile: publicProfile(profile, cleaned) };
+  }
   await writeBlob([input.userId, project.id, "in", stored], buf);
   const rec = await prisma.projectFile.create({
     data: {
@@ -326,7 +345,7 @@ export async function saveDirectUpload(input: { userId: string; file: File }) {
       relPath: rel,
       mime: input.file.type || "text/plain",
       size: BigInt(buf.length),
-      sha256: sha256(buf),
+      sha256: digest,
       uploadMethod: "direct",
     },
   });
