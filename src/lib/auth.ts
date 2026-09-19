@@ -6,14 +6,18 @@ export const SESSION_USER_HEADER = "x-user-id";
 export const SESSION_TOKEN_HEADER = "x-auth-token";
 export const SESSION_COOKIE = "zs_session";
 export const OPS_COOKIE = "zs_ops";
+export const OPS_CLI_TOKEN_HEADER = "x-ops-cli-token";
 export const DEMO_USER_ID = "user-demo";
 export const DEMO_LOGIN_PHONE = "13800138000";
 export const DEMO_LOGIN_PASSWORD = "demo1234";
 export const DEMO_ADMIN_USER = "admin";
 export const DEMO_ADMIN_PASSWORD = "admin123";
+export const SUPER_ADMIN_ROLE = "super";
 
 const USER_SESSION_TTL_SEC = 60 * 60 * 24 * 7;
 const ADMIN_SESSION_TTL_SEC = 60 * 60 * 12;
+/** AI-ops CLI sessions: shorter than browser ops. */
+export const OPS_CLI_SESSION_TTL_SEC = 60 * 60 * 2;
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
@@ -115,6 +119,15 @@ export async function createAdminSession(adminUserId: string): Promise<string> {
   return token;
 }
 
+export async function createOpsCliSession(adminUserId: string): Promise<{ token: string; expiresAt: Date }> {
+  const token = newOpaqueToken();
+  const expiresAt = new Date(Date.now() + OPS_CLI_SESSION_TTL_SEC * 1000);
+  await prisma.opsSession.create({
+    data: { adminUserId, tokenHash: hashSessionToken(token), expiresAt, label: "ai-ops-cli" },
+  });
+  return { token, expiresAt };
+}
+
 export async function revokeUserSessionToken(token: string | null | undefined) {
   if (!token) return;
   await prisma.session.updateMany({
@@ -126,6 +139,14 @@ export async function revokeUserSessionToken(token: string | null | undefined) {
 export async function revokeAdminSessionToken(token: string | null | undefined) {
   if (!token) return;
   await prisma.adminSession.updateMany({
+    where: { tokenHash: hashSessionToken(token), revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+}
+
+export async function revokeOpsCliSessionToken(token: string | null | undefined) {
+  if (!token) return;
+  await prisma.opsSession.updateMany({
     where: { tokenHash: hashSessionToken(token), revokedAt: null },
     data: { revokedAt: new Date() },
   });
@@ -190,6 +211,58 @@ export async function requireAdmin(req: Request): Promise<
   const userId = await requireUserId(req);
   if (userId) return forbidden("ops_requires_admin_session");
   return unauthorized();
+}
+
+export async function resolveOpsCliAdmin(
+  req: Request,
+): Promise<{ id: string; username: string; role: string; expiresAt: Date } | null> {
+  const token = headerValue(req, OPS_CLI_TOKEN_HEADER);
+  if (!token) return null;
+  const row = await prisma.opsSession.findUnique({
+    where: { tokenHash: hashSessionToken(token) },
+    include: { admin: true },
+  });
+  if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
+  if (!row.admin.active) return null;
+  return {
+    id: row.admin.id,
+    username: row.admin.username,
+    role: row.admin.role,
+    expiresAt: row.expiresAt,
+  };
+}
+
+/** AI-ops CLI: active OpsSession + role === super only. */
+export async function requireSuperAdmin(
+  req: Request,
+): Promise<{ admin: { id: string; username: string; role: string; expiresAt?: Date } } | NextResponse> {
+  const cli = await resolveOpsCliAdmin(req);
+  if (cli) {
+    if (cli.role !== SUPER_ADMIN_ROLE) return forbidden("ops_cli_requires_super");
+    return { admin: cli };
+  }
+  const browser = await resolveAdmin(req);
+  if (browser) {
+    if (browser.role !== SUPER_ADMIN_ROLE) return forbidden("ops_requires_super");
+    return { admin: browser };
+  }
+  const userId = await requireUserId(req);
+  if (userId) return forbidden("ops_requires_admin_session");
+  return unauthorized();
+}
+
+/** Prefer CLI token; fall back to browser super for review UI. */
+export async function requireOpsCliSuper(
+  req: Request,
+): Promise<{ admin: { id: string; username: string; role: string; expiresAt: Date } } | NextResponse> {
+  const cli = await resolveOpsCliAdmin(req);
+  if (!cli) {
+    const userId = await requireUserId(req);
+    if (userId) return forbidden("ops_requires_admin_session");
+    return unauthorized("ops_cli_session_required");
+  }
+  if (cli.role !== SUPER_ADMIN_ROLE) return forbidden("ops_cli_requires_super");
+  return { admin: cli };
 }
 
 export function publicUser(user: {

@@ -12,6 +12,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "biogenius": "tsx cli/biogenius.ts",
+    "ai-ops": "tsx cli/ai-ops.ts",
     "biogenius:gateway": "bash scripts/biogenius-gateway.sh",
     "biogenius:worker": "tsx scripts/biogenius-worker.ts",
     "bioskills:index": "tsx scripts/build-bioskills-index.ts",
