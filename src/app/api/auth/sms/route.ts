@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { SmsError, issueSmsCode, type SmsPurpose } from "@/lib/sms";
 
 export async function POST(req: Request) {
-  const body = (await req.json()) as { phone?: string; purpose?: string };
+  // Malformed client payloads fall back to an empty object so the route
+  // answers JSON (bad request) instead of an unhandled parse error.
+  const body = (await req.json().catch(() => ({}))) as { phone?: string; purpose?: string };
   const purpose = body.purpose === "login" ? "login" : body.purpose === "register" ? "register" : "";
   if (!purpose) return NextResponse.json({ error: "purpose 须为 register 或 login" }, { status: 400 });
   try {

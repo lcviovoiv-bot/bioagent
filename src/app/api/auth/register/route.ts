@@ -5,7 +5,9 @@ import { newId } from "@/lib/ids";
 import { SmsError, consumeSmsCode, smsRequired } from "@/lib/sms";
 
 export async function POST(req: Request) {
-  const body = (await req.json()) as {
+  // Malformed client payloads fall back to an empty object so the route
+  // answers JSON (bad request) instead of an unhandled parse error.
+  const body = (await req.json().catch(() => ({}))) as {
     phone?: string;
     password?: string;
     nickname?: string;

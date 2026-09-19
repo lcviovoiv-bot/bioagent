@@ -17,19 +17,32 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  /** Never crash the page on an empty/HTML/invalid response body (e.g. a 500). */
+  async function readJson(res: Response) {
+    try {
+      return (await res.json()) as { error?: string; sandbox?: boolean; user?: { id: string }; token?: string };
+    } catch {
+      return {};
+    }
+  }
+
   async function sendSms() {
     setError("");
-    const res = await fetch("/api/auth/sms", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, purpose: "login" }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "验证码发送失败");
-      return;
+    try {
+      const res = await fetch("/api/auth/sms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, purpose: "login" }),
+      });
+      const data = await readJson(res);
+      if (!res.ok) {
+        setError(data.error || `验证码发送失败（HTTP ${res.status}）`);
+        return;
+      }
+      setSmsHint(data.sandbox ? "沙箱已发码（演示号可免验证码）" : "验证码已发送");
+    } catch {
+      setError("网络异常，验证码发送失败");
     }
-    setSmsHint(data.sandbox ? "沙箱已发码（演示号可免验证码）" : "验证码已发送");
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -42,13 +55,19 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone, password, smsCode }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) {
-        setError(data.error || "登录失败");
+        setError(data.error || `登录失败（HTTP ${res.status}）`);
+        return;
+      }
+      if (!data.user?.id || !data.token) {
+        setError("登录响应异常，请重试");
         return;
       }
       saveSession(data.user.id, data.token);
       router.replace("/");
+    } catch {
+      setError("网络异常，登录失败");
     } finally {
       setBusy(false);
     }

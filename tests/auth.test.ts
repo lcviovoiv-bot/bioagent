@@ -9,7 +9,12 @@ import { GET as getFile } from "../src/app/api/files/[...path]/route";
 const dbUrl = "file:./auth-session.db";
 process.env.DATABASE_URL = dbUrl;
 
-before(() => {
+before(async () => {
+  // Explicit cleanup: a Windows-locked unlink in a previous run leaks rows
+  // into the next run as unique-constraint failures. Always start empty.
+  const { rm } = await import("fs/promises");
+  await rm("prisma/auth-session.db", { force: true }).catch(() => undefined);
+  await rm("prisma/auth-session.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",

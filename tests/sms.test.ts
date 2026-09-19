@@ -13,7 +13,12 @@ process.env.SMS_SANDBOX = "1";
 process.env.SMS_REQUIRED = "1";
 process.env.SMS_PROVIDER = "sandbox";
 
-before(() => {
+before(async () => {
+  // Explicit cleanup: a Windows-locked unlink in a previous run leaks rows
+  // into the next run as unique-constraint failures. Always start empty.
+  const { rm } = await import("fs/promises");
+  await rm("prisma/sms-test.db", { force: true }).catch(() => undefined);
+  await rm("prisma/sms-test.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",

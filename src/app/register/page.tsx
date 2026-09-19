@@ -16,35 +16,56 @@ export default function RegisterPage() {
   const [smsHint, setSmsHint] = useState("");
   const [error, setError] = useState("");
 
+  /** Never crash the page on an empty/HTML/invalid response body (e.g. a 500). */
+  async function readJson(res: Response) {
+    try {
+      return (await res.json()) as { error?: string; user?: { id: string }; token?: string };
+    } catch {
+      return {};
+    }
+  }
+
   async function sendSms() {
     setError("");
-    const res = await fetch("/api/auth/sms", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, purpose: "register" }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "验证码发送失败");
-      return;
+    try {
+      const res = await fetch("/api/auth/sms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, purpose: "register" }),
+      });
+      const data = await readJson(res);
+      if (!res.ok) {
+        setError(data.error || `验证码发送失败（HTTP ${res.status}）`);
+        return;
+      }
+      setSmsHint("验证码已发送");
+    } catch {
+      setError("网络异常，验证码发送失败");
     }
-    setSmsHint("验证码已发送");
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, password, nickname, orgName, smsCode }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "注册失败");
-      return;
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, password, nickname, orgName, smsCode }),
+      });
+      const data = await readJson(res);
+      if (!res.ok) {
+        setError(data.error || `注册失败（HTTP ${res.status}）`);
+        return;
+      }
+      if (!data.user?.id || !data.token) {
+        setError("注册响应异常，请重试");
+        return;
+      }
+      saveSession(data.user.id, data.token);
+      router.replace("/");
+    } catch {
+      setError("网络异常，注册失败");
     }
-    saveSession(data.user.id, data.token);
-    router.replace("/");
   }
 
   return (
