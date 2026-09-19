@@ -88,7 +88,12 @@ describe("revise intent and diagnoseFailure", () => {
 });
 
 describe("engine: revise creates draft without freeze", () => {
-  before(() => {
+  before(async () => {
+    // Remove leftovers from a prior crashed run so `db push` always starts
+    // from an empty database (unlink failures are ignored on purpose).
+    const { rm } = await import("fs/promises");
+    await rm("prisma/retrieve-revise.db", { force: true }).catch(() => undefined);
+    await rm("prisma/retrieve-revise.db-journal", { force: true }).catch(() => undefined);
     execSync("npx prisma db push --skip-generate --accept-data-loss", {
       env: { ...process.env, DATABASE_URL: dbUrl },
       stdio: "inherit",

@@ -16,13 +16,21 @@ describe("production gating", () => {
       delete process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
       assert.equal(stubProductionSubmissionAllowed(), false, "production must default to refusing stub SKUs");
       assert.throws(() => assertPipelineSubmittable("enrichment-v1", {}), /stub/, "stub SKU submission must be refused");
-      // Real / hybrid / local SKUs stay submittable in production.
+      // Placeholder hybrid SKUs are refused too: their local runner writes
+      // constants, so billing them in production was the tme-immune incident.
+      assert.throws(() => assertPipelineSubmittable("tme-immune-v1", {}), /stub/, "unwired hybrid SKU must be refused in production");
+      assert.throws(() => assertPipelineSubmittable("spatial-neighbors-v1", {}), /stub/, "hybrid/ready placeholder must be refused in production");
+      // Real / wired SKUs stay submittable in production: local real runners,
+      // local FASTQ, and the BioGenius gateway chain (missing credentials fail
+      // closed later at confirm via assertExternalDepsConfigured).
       assert.ok(assertPipelineSubmittable("biogenius-v1", {}));
+      assert.ok(assertPipelineSubmittable("plot-agent-v1", {}));
       assert.ok(assertPipelineSubmittable("bulk-rnaseq-fastq-v1", {}));
-      // Explicit operator opt-in re-enables stubs.
+      // Explicit operator opt-in re-enables placeholders.
       process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION = "1";
       assert.equal(stubProductionSubmissionAllowed(), true);
       assert.ok(assertPipelineSubmittable("enrichment-v1", {}));
+      assert.ok(assertPipelineSubmittable("tme-immune-v1", {}));
     } finally {
       if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = prevNodeEnv;
@@ -39,6 +47,7 @@ describe("production gating", () => {
       delete process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
       process.env.NODE_ENV = "development";
       assert.ok(assertPipelineSubmittable("enrichment-v1", {}));
+      assert.ok(assertPipelineSubmittable("tme-immune-v1", {}), "dev keeps placeholder SKUs submittable for demos");
     } finally {
       if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = prevNodeEnv;

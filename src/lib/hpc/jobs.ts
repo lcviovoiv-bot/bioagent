@@ -25,7 +25,7 @@ import {
   type WorkflowMeta,
 } from "@/lib/workflow/stages";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
-import { assertPipelineSubmittable, getPipeline, pipelinePriceFen, pipelineRuntimePin } from "@/lib/pipelines/catalog";
+import { assertPipelineSubmittable, getPipeline, pipelinePriceFen, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
 import { assertExternalDepsConfigured, externalDepsOfSku } from "@/lib/pipelines/external-deps";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
@@ -744,16 +744,19 @@ async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: s
 
 /**
  * Per-SKU delivery acceptance: a completed job must actually contain the
- * SKU's declared required outputs. Empty list = SKU has no declared
- * acceptance yet (follow-up catalog work), never a silent pass for SKUs that
- * do declare outputs.
+ * SKU's declared required outputs. SKUs without an explicit deliverySpec
+ * whose runner assembles the stub/gateway delivery envelope fall back to
+ * REPORT.md + MANIFEST.tsv (see catalog.requiredOutputsFor), so a completed
+ * job with an empty out/ fails acceptance and settles as failed instead of
+ * billing as a deliverable. demo / local-fastq runners keep their own
+ * acceptance (they do not assemble that envelope).
  */
 async function missingRequiredOutputs(workDir: string, pipelineId: string): Promise<string[]> {
-  const spec = getPipeline(pipelineId).deliverySpec;
-  if (!spec?.requiredOutputs?.length) return [];
+  const required = requiredOutputsFor(pipelineId);
+  if (!required.length) return [];
   const { access } = await import("fs/promises");
   const missing: string[] = [];
-  for (const rel of spec.requiredOutputs) {
+  for (const rel of required) {
     try {
       await access(join(workDir, "out", rel));
     } catch {

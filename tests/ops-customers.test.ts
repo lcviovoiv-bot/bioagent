@@ -11,7 +11,13 @@ import { POST as adjustWallet } from "../src/app/api/ops/customers/[id]/wallet/r
 const dbUrl = "file:./ops-customers.db";
 process.env.DATABASE_URL = dbUrl;
 
-before(() => {
+before(async () => {
+  // Remove leftovers from a prior crashed run so `db push` always starts from
+  // an empty database (Windows may keep the file locked by a lingering
+  // Prisma engine; unlink failures are ignored on purpose).
+  const { rm } = await import("fs/promises");
+  await rm("prisma/ops-customers.db", { force: true }).catch(() => undefined);
+  await rm("prisma/ops-customers.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",

@@ -642,13 +642,50 @@ export function pipelineMaturity(id: string): PipelineMaturity {
 }
 
 /**
- * Stub SKUs have no real computation wired. They must never be sold or
+ * Placeholder SKUs have no real computation wired. They must never be sold or
  * billed in production unless the operator explicitly opts in via
  * BIOGENIUS_ALLOW_STUB_PRODUCTION=1 (fail-closed default).
  */
 export function stubProductionSubmissionAllowed(): boolean {
   if (process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION === "1") return true;
   return process.env.NODE_ENV !== "production";
+}
+
+/**
+ * SKUs whose execution path performs real computation today: the local real
+ * runners (demo / local-fastq maturities) plus the BioGenius gateway chain
+ * (biogenius-v1, whose missing credentials already fail closed at confirm via
+ * assertExternalDepsConfigured). Every other catalog entry — maturity stub OR
+ * hybrid — executes placeholder constants via runPipelineStub and must never
+ * be billed in production.
+ *
+ * This deliberately does NOT derive from formalUseOfSku: formalUse needs_env
+ * conflates "operator-configurable credentials missing" (biogenius-v1 — the
+ * flagship path) with "no implementation exists at all" (tme-immune-v1 — the
+ * underlying skill is not shipped), and formalUse ready still covers hybrid
+ * SKUs whose local runner writes constants (spatial-*, ngs-analysis-v1).
+ */
+export function productionComputeWired(id: string): boolean {
+  const maturity = pipelineMaturity(id);
+  return maturity === "demo" || maturity === "local-fastq" || id === "biogenius-v1";
+}
+
+/**
+ * Fallback delivery acceptance for SKUs whose execution path is the stub or
+ * gateway delivery assembler: both organizeStubDelivery (local stub runner)
+ * and integrations/biogenius/delivery.py (gateway) always write REPORT.md and
+ * MANIFEST.tsv, so a completed job missing them produced nothing deliverable
+ * and must not settle as a successful billed run. demo / local-fastq SKUs keep
+ * their own (or no) acceptance — their runners do not assemble this envelope.
+ */
+export const DEFAULT_DELIVERY_ACCEPTANCE_OUTPUTS = ["REPORT.md", "MANIFEST.tsv"] as const;
+
+export function requiredOutputsFor(id: string): string[] {
+  const spec = getPipeline(id).deliverySpec;
+  if (spec?.requiredOutputs?.length) return [...spec.requiredOutputs];
+  const maturity = pipelineMaturity(id);
+  if (maturity === "stub" || maturity === "hybrid") return [...DEFAULT_DELIVERY_ACCEPTANCE_OUTPUTS];
+  return [];
 }
 
 export function pipelineRuntimePin(p: PipelineDef): {
@@ -717,9 +754,9 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
       throw new Error(HUMAN_GENETICS_REFUSAL);
     }
   }
-  if (!stubProductionSubmissionAllowed() && pipelineMaturity(id) === "stub") {
+  if (!stubProductionSubmissionAllowed() && !productionComputeWired(id)) {
     throw new Error(
-      `pipeline ${id} 未接入真实计算（stub），生产环境禁止提交；演示请走 useDemoData，或显式设置 BIOGENIUS_ALLOW_STUB_PRODUCTION=1`,
+      `pipeline ${id} 未接入生产级真实计算（stub/占位 runner），生产环境禁止提交计费；演示请走 useDemoData，或显式设置 BIOGENIUS_ALLOW_STUB_PRODUCTION=1`,
     );
   }
   return getPipeline(id);

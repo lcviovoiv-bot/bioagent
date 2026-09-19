@@ -34,4 +34,20 @@ describe("application stub delivery", () => {
     assert.ok(root.includes("MANIFEST.tsv"));
     assert.deepEqual(await readdir(join(outDir, "figures")), ["FIGURE_INDEX.md"]);
   });
+
+  it("delivery acceptance falls back to REPORT.md + MANIFEST.tsv for stub/hybrid SKUs only", async () => {
+    const { requiredOutputsFor } = await import("../src/lib/pipelines/catalog");
+    // Stub and hybrid SKUs execute via runPipelineStub / the gateway delivery
+    // assembler, which always write REPORT.md + MANIFEST.tsv — a completed job
+    // missing them produced nothing deliverable and must not bill as success.
+    assert.deepEqual(requiredOutputsFor("enrichment-v1"), ["REPORT.md", "MANIFEST.tsv"]);
+    assert.deepEqual(requiredOutputsFor("tme-immune-v1"), ["REPORT.md", "MANIFEST.tsv"]);
+    assert.deepEqual(requiredOutputsFor("spatial-neighbors-v1"), ["REPORT.md", "MANIFEST.tsv"]);
+    assert.deepEqual(requiredOutputsFor("biogenius-v1"), ["REPORT.md", "MANIFEST.tsv"]);
+    // Explicit per-SKU specs win over the fallback.
+    assert.deepEqual(requiredOutputsFor("bulk-rnaseq-fastq-v1"), ["counts.txt", "task.log"]);
+    // demo / local-fastq runners do not assemble the envelope: no fallback.
+    assert.deepEqual(requiredOutputsFor("plot-agent-v1"), []);
+    assert.deepEqual(requiredOutputsFor("bulk-rnaseq-v1"), []);
+  });
 });

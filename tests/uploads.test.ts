@@ -14,7 +14,13 @@ import {
 const dbUrl = "file:./upload-test.db";
 process.env.DATABASE_URL = dbUrl;
 
-before(() => {
+before(async () => {
+  // Remove leftovers from a prior crashed run so `db push` always starts from
+  // an empty database (Windows may keep the file locked by a lingering
+  // Prisma engine; unlink failures are ignored on purpose).
+  const { rm } = await import("fs/promises");
+  await rm("prisma/upload-test.db", { force: true }).catch(() => undefined);
+  await rm("prisma/upload-test.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",

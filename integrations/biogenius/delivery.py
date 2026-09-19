@@ -119,7 +119,7 @@ def assemble_delivery(work_dir: str | Path, task_id: str, rec: dict, root: Path,
     idx = ["# 出版级图表索引", ""]
     idx += [f"- `{name}` — step {step}：{desc}（300 dpi）" for _, name, step, desc in figs]
     if not figs:
-        idx.append("- 本次执行没有步骤产出图表文件（存根步骤不生成图表；生产运行在 HPC 环境产出）。")
+        idx.append("- 本次执行没有步骤产出图表文件（存根步骤不生成图表；该步骤的真实计算尚未接通，仅更换运行环境不会自动产出）。")
     (fig_dir / "FIGURE_INDEX.md").write_text("\n".join(idx) + "\n", encoding="utf-8")
 
     # 4. reproducible code

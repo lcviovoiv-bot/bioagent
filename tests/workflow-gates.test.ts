@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { execSync } from "child_process";
+import { rmSync } from "fs";
 import { HUMAN_GENETICS_REFUSAL } from "../src/lib/pipelines/catalog";
 import {
   WorkflowGateError,
@@ -16,6 +17,11 @@ const dbUrl = "file:./workflow-gates.db";
 process.env.DATABASE_URL = dbUrl;
 process.env.HPC_ADAPTER = "mock";
 
+// Remove leftovers from a prior crashed run so `db push` always starts from an
+// empty database (Windows may keep the file locked by a lingering Prisma
+// engine; unlink failures are ignored on purpose).
+rmSync("prisma/workflow-gates.db", { force: true });
+rmSync("prisma/workflow-gates.db-journal", { force: true });
 execSync("npx prisma db push --skip-generate --accept-data-loss", {
   env: { ...process.env, DATABASE_URL: dbUrl },
   stdio: "inherit",

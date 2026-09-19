@@ -64,7 +64,7 @@ export async function organizeStubDelivery(input: StubDeliveryInput): Promise<vo
   await writeFile(join(dirs.code, "REPRODUCE.md"), codeReadme, "utf8");
   await writeFile(
     join(dirs.code, "environment.txt"),
-    `pipeline: ${pipelineId}\nadapter: local\nnote: ${methodNote || "stub adapter — production runs on HPC deploy env"}\n`,
+    `pipeline: ${pipelineId}\nadapter: local\nnote: ${methodNote || "stub adapter — 占位执行器，真实计算尚未接通；不作为生产级科学交付"}\n`,
     "utf8",
   );
   manifest.push({ category: "code", path: "REPRODUCE.md", sizeBytes: Buffer.byteLength(codeReadme, "utf8") });
@@ -98,6 +98,6 @@ ${methodNote || ""}
 
   const figureIndex = figurePaths.length
     ? `# 图表索引\n\n${figurePaths.map((p) => `- ${p}`).join("\n")}\n`
-    : `# 图表索引\n\n本期未生成图片文件。生产运行请使用 HPC 部署环境获得出版级图表。\n`;
+    : `# 图表索引\n\n本期为占位交付，未生成图片文件：该流程的真实计算尚未接通（见 REPORT.md），仅更换运行环境不会自动产出图表。\n`;
   await writeFile(join(dirs.figures, "FIGURE_INDEX.md"), figureIndex, "utf8");
 }
