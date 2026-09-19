@@ -30,19 +30,19 @@ const PRIMARY_NAV: NavItem[] = [
 
 const SECTION_NAV: NavItem[] = [
   {
-    href: "/ops#jobs",
+    href: "/ops/jobs",
     label: "任务",
-    match: (pathname, hash) => pathname === "/ops" && hash === "#jobs",
+    match: (pathname) => pathname.startsWith("/ops/jobs"),
   },
   {
-    href: "/ops#invoices",
+    href: "/ops/invoices",
     label: "开票申请",
-    match: (pathname, hash) => pathname === "/ops" && hash === "#invoices",
+    match: (pathname) => pathname.startsWith("/ops/invoices"),
   },
   {
-    href: "/ops#ledgers",
+    href: "/ops/ledgers",
     label: "钱包流水",
-    match: (pathname, hash) => pathname === "/ops" && hash === "#ledgers",
+    match: (pathname) => pathname.startsWith("/ops/ledgers"),
   },
 ];
 
