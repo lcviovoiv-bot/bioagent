@@ -21,6 +21,11 @@ const PRIMARY_NAV: NavItem[] = [
     label: "客户管理",
     match: (pathname) => pathname.startsWith("/ops/customers"),
   },
+  {
+    href: "/ops/reviews",
+    label: "变更审批",
+    match: (pathname) => pathname.startsWith("/ops/reviews"),
+  },
 ];
 
 const SECTION_NAV: NavItem[] = [
