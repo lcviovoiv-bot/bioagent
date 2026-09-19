@@ -15,6 +15,13 @@ export type ListedFile = { id: string; name: string; kind: string; size?: number
 const CONCURRENCY = 3;
 const ACCEPT = [...OK_UPLOAD_EXTS].join(",");
 
+/**
+ * ProjectFile kinds written by a finished run (see the output indexing in
+ * lib/hpc/jobs.ts). They are delivery artifacts, not uploads, so the upload
+ * panel must not list them — they are reached through the job's result package.
+ */
+const JOB_ARTIFACT_KINDS = new Set(["output", "plot"]);
+
 function methodStatus(method: UploadMethod, size: number): string {
   if (method === "direct") return `已判定：直传 POST /api/files（${formatBytes(size)}）`;
   if (method === "chunked") return `已判定：分片上传，每片 8MB（${formatBytes(size)}）`;
@@ -36,6 +43,7 @@ export function FileUploader({
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
+  const uploaded = files.filter((f) => !JOB_ARTIFACT_KINDS.has(f.kind));
 
   useEffect(() => {
     const el = folderInputRef.current;
@@ -265,14 +273,14 @@ export function FileUploader({
       {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
 
       <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
-        {files.map((f) => (
+        {uploaded.map((f) => (
           <li key={f.id}>
             {f.kind} · {f.name}
             {typeof f.size === "number" ? ` · ${formatBytes(f.size)}` : ""}
             {f.uploadMethod ? ` · ${METHOD_LABEL[f.uploadMethod as UploadMethod] || f.uploadMethod}` : ""}
           </li>
         ))}
-        {files.length === 0 && <li>尚未上传文件；仅跑演示时可跳过。</li>}
+        {uploaded.length === 0 && <li>尚未上传文件；仅跑演示时可跳过。</li>}
       </ul>
 
       {qaText ? (
