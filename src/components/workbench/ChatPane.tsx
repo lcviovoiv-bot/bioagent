@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ReactMarkdown from "react-markdown";
 import { Button, Chip, Input, ScrollShadow, Typography } from "@heroui/react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
@@ -188,9 +189,12 @@ export function ChatPane({
                   {m.content}
                 </Typography.Paragraph>
               ) : (
-                <Typography.Prose>
-                  <Typography.Paragraph size="sm">{m.content}</Typography.Paragraph>
-                </Typography.Prose>
+                /* The LLM replies in structured markdown (numbered steps, bold,
+                   bullets) — render it instead of collapsing newlines into one
+                   dense paragraph. */
+                <div className="max-w-none text-[13px] leading-relaxed [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-2 [&_blockquote]:text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_h1]:my-2 [&_h1]:text-sm [&_h1]:font-semibold [&_h2]:my-2 [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:my-1 [&_h3]:font-semibold [&_li]:my-0.5 [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_p]:first:mt-0 [&_p]:last:mb-0 [&_strong]:font-semibold [&_table]:my-2 [&_table]:w-full [&_table]:text-xs [&_th]:border [&_th]:border-border [&_th]:px-1 [&_th]:py-0.5 [&_td]:border [&_td]:border-border [&_td]:px-1 [&_td]:py-0.5 [&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-5">
+                  <ReactMarkdown>{m.content}</ReactMarkdown>
+                </div>
               )}
               {m.cards?.map((c, i) => {
                 if (c.kind === "plan" && c.plan) {
