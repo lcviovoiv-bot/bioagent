@@ -572,7 +572,8 @@ class BioGenius:
             print(related_docs)
             # Add traversed file paths to step['input filename']
             additional_files = self.get_all_files_in_output_folder()
-            step['input_filename'].extend(additional_files)
+            # LLM-generated plans may omit input_filename; default it instead of KeyError
+            step.setdefault('input_filename', []).extend(additional_files)
 
             self.check_stop()
             if self.stop_flag:
@@ -581,7 +582,7 @@ class BioGenius:
             # print(step['input_filename'])
 
             generated_files = self._get_output_files()
-            step['input_filename'].extend(generated_files)
+            step.setdefault('input_filename', []).extend(generated_files)
             step['input_filename'] = list(set(step['input_filename']))  # Remove duplicates
             print(step['input_filename'])
 
@@ -600,10 +601,9 @@ class BioGenius:
                     if self.stop_flag:
                         break
                     # extract data from datalist
-                    # Assume step['input_filename'] already exists and is a list
                     new_input_filenames = [item.split(':')[0] for item in step_datalist]
                     # Update step['input_filename'], ensure no duplicate file paths
-                    step['input_filename'] = list(set(step['input_filename'] + new_input_filenames))
+                    step['input_filename'] = list(set(step.get('input_filename', []) + new_input_filenames))
                     # print(step['input_filename'])
 
                     TASK_input = {

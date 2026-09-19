@@ -23,6 +23,7 @@ from gates import (  # noqa: E402
     record_step_phase,
 )
 from step_runner import run_class1_local_step  # noqa: E402
+import gateway  # noqa: E402
 
 
 class GatewayGatesTest(unittest.TestCase):
@@ -83,6 +84,42 @@ class GatewayGatesTest(unittest.TestCase):
             self.assertTrue(dbg.exists())
             loaded = json.loads(dbg.read_text(encoding="utf-8"))
             self.assertEqual(loaded["sku"], "scrna-seq-v1")
+
+
+class PlanStepNormalizationTest(unittest.TestCase):
+    """Regression: LLM plans without input_filename crashed the vendor agent
+    with KeyError('input_filename') — steps must be normalized at the boundary."""
+
+    def test_normalize_fills_missing_and_null_lists(self) -> None:
+        step = gateway._normalize_plan_step({"step_number": 12, "input_filename": None})
+        self.assertEqual(step["input_filename"], [])
+        self.assertEqual(step["output_filename"], [])
+        keep = gateway._normalize_plan_step({"input_filename": ["a.tsv"], "output_filename": ["b.tsv"]})
+        self.assertEqual(keep["input_filename"], ["a.tsv"])
+        self.assertEqual(keep["output_filename"], ["b.tsv"])
+
+    def test_load_plan_step_normalizes_legacy_plans(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            old_root = gateway.ROOT
+            gateway.ROOT = Path(tmp)
+            try:
+                legacy = {
+                    "goal": "g",
+                    "plan": [
+                        {"step_number": 1, "description": "io", "output_filename": ["x.tsv"]},
+                        {"step_number": 2, "description": "deconv"},
+                    ],
+                }
+                (Path(tmp) / "output").mkdir()
+                (Path(tmp) / "output" / "t9_PLAN.json").write_text(json.dumps(legacy), encoding="utf-8")
+                s1 = gateway.load_plan_step("t9", 1)
+                self.assertEqual(s1["input_filename"], [])
+                self.assertEqual(s1["output_filename"], ["x.tsv"])
+                s2 = gateway.load_plan_step("t9", 2)
+                self.assertEqual(s2["input_filename"], [])
+                self.assertEqual(s2["output_filename"], [])
+            finally:
+                gateway.ROOT = old_root
 
 
 class StepRequiresLlmTest(unittest.TestCase):

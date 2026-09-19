@@ -131,6 +131,18 @@ def _sku_from_plan_step(step_obj: dict[str, Any] | None) -> str:
     return str(step_obj.get("sku") or "").strip()
 
 
+def _normalize_plan_step(step: dict[str, Any]) -> dict[str, Any]:
+    """Ensure the filename lists the vendor BioGenius agent mutates always exist.
+
+    LLM-generated plans omit input_filename/output_filename on some steps;
+    agents/BioGenius.py then dies with KeyError('input_filename').
+    """
+    for key in ("input_filename", "output_filename"):
+        if not isinstance(step.get(key), list):
+            step[key] = []
+    return step
+
+
 def load_plan_step(task_id: str, step: int) -> dict[str, Any] | None:
     path = ROOT / "output" / f"{task_id}_PLAN.json"
     if not path.exists():
@@ -141,9 +153,9 @@ def load_plan_step(task_id: str, step: int) -> dict[str, Any] | None:
         return None
     for item in plan:
         if isinstance(item, dict) and int(item.get("step_number") or 0) == step:
-            return item
+            return _normalize_plan_step(item)
     if 1 <= step <= len(plan) and isinstance(plan[step - 1], dict):
-        return plan[step - 1]
+        return _normalize_plan_step(plan[step - 1])
     return None
 
 
@@ -479,6 +491,11 @@ def plan(req: PlanRequest):
             result = manager.execute_PLAN(req.goal, files)
         if not result:
             raise RuntimeError("PLAN agent returned empty result")
+        # Boundary normalization: every step must carry the filename lists the
+        # vendor agent mutates in place, whatever the LLM returned.
+        for step in result.get("plan") or []:
+            if isinstance(step, dict):
+                _normalize_plan_step(step)
         plan_file = plan_path(task_id)
         plan_file.parent.mkdir(parents=True, exist_ok=True)
         plan_file.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
