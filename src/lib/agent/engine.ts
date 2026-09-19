@@ -106,12 +106,21 @@ export async function runZhisheng(input: {
   const q = input.query.trim();
   let tokenFen = 8;
 
-  if (process.env.DEEPSEEK_API_KEY) {
+  // Accept either env name for the LLM key (matches hasLlmApiKeyConfigured /
+  // summarize.ts); the chat entry previously hardcoded DEEPSEEK_API_KEY, so a
+  // deployment configuring only LLM_API_KEY never woke the LLM in chat.
+  // BIOGENIUS_CHAT_LLM=0 force-disables the LLM (rule replies only) — used by
+  // tests that assert on deterministic canned text and by ops wanting a
+  // deterministic assistant.
+  const llmDisabled = process.env.BIOGENIUS_CHAT_LLM === "0";
+  const llmKey = llmDisabled ? "" : process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
+  if (llmKey) {
     try {
-      const llm = await callDeepseek(q);
+      const llm = await callDeepseek(q, llmKey);
       reply = llm.reply;
       tokenFen = llm.tokenFen;
-    } catch {
+    } catch (e) {
+      console.error("[zhisheng] llm call failed; falling back to rule reply:", e instanceof Error ? e.message : e);
       reply = "";
     }
   }
@@ -414,6 +423,13 @@ export async function runZhisheng(input: {
     }
   }
 
+  // The chat is the primary catalog surface. Before the gateway/token fixes,
+  // plan-drafting failures pushed the pipeline catalog as an error fallback;
+  // now that drafting succeeds, keep the directory visible in every reply.
+  if (!cards.some((c) => c.kind === "pipelines")) {
+    cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
+  }
+
   // Additive Know-How citations — explore mode always prefers cites; others additive.
   if (reply && !cards.some((c) => c.kind === "wallet" && cards.length === 1)) {
     const khQuery =
@@ -563,8 +579,8 @@ function toPlanCard(
   };
 }
 
-async function callDeepseek(query: string): Promise<{ reply: string; tokenFen: number }> {
-  const key = process.env.DEEPSEEK_API_KEY!;
+async function callDeepseek(query: string, apiKey: string): Promise<{ reply: string; tokenFen: number }> {
+  const key = apiKey;
   const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
   const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
   const res = await fetch(`${base}/chat/completions`, {

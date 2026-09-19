@@ -8,7 +8,11 @@ import { lexicalScore } from "../src/lib/agent/text";
 
 const dbUrl = "file:./retrieve-revise.db";
 process.env.DATABASE_URL = dbUrl;
+// Deterministic canned replies: tsx auto-loads the developer .env, which may
+// provide the LLM key under either name — force the rule engine in tests.
 process.env.DEEPSEEK_API_KEY = "";
+delete process.env.LLM_API_KEY;
+process.env.BIOGENIUS_CHAT_LLM = "0";
 
 describe("lexicalScore", () => {
   it("ranks longer exact alias hits above weak keyword overlap", () => {
