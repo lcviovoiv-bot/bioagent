@@ -129,6 +129,9 @@ export function PlanPane({
     chainGroups?: string[];
     chainStepsByGroup?: Record<string, { label: string; sku?: string; group?: string }[]>;
     chainSteps?: { label?: string; sku?: string }[];
+    // Gateway/LLM plans (biogenius-v1, tme-immune-v1): the agent gateway's
+    // PLAN steps stored verbatim in paramsJson.
+    plan?: { goal?: string; plan?: { step_number?: number; description?: string; tools?: string }[] };
   } = {};
   try {
     if (plan) {
@@ -142,6 +145,7 @@ export function PlanPane({
   const orchestration = plan
     ? usesStepOrchestration(plan.pipelineId) || Boolean(chainMeta.chainSteps?.length)
     : false;
+  const gatewaySteps = chainMeta.plan?.plan ?? [];
   return (
     <section className="flex min-h-0 flex-col border-r border-border bg-muted/40 text-foreground">
       <div className="border-b border-border px-3 py-2">
@@ -183,6 +187,27 @@ export function PlanPane({
                 }
               />
             </div>
+            {gatewaySteps.length > 0 && (
+              <div className="mt-3 space-y-2 rounded-lg border border-border bg-muted/30 p-2">
+                <Typography type="body-xs" weight="medium">
+                  分析步骤
+                </Typography>
+                <ol className="list-inside list-decimal space-y-1">
+                  {gatewaySteps.map((s, i) => (
+                    <li key={s.step_number ?? i}>
+                      <Typography type="body-xs" color="muted">
+                        {s.description || `步骤 ${s.step_number ?? i + 1}`}
+                      </Typography>
+                      {s.tools ? (
+                        <Typography type="body-xs" color="muted" className="text-[10px] opacity-75">
+                          {s.tools}
+                        </Typography>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
             <div className="mt-2 grid grid-cols-2 gap-2">
               <Typography type="body-xs" color="muted">
                 核数 {plan.cpus}
