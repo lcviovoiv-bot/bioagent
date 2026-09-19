@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "fs/promises";
+import { mkdir, readdir, readFile, unlink, writeFile } from "fs/promises";
 import { join } from "path";
 
 export type StubDeliveryInput = {
@@ -40,7 +40,9 @@ export async function organizeStubDelivery(input: StubDeliveryInput): Promise<vo
       name === "results" ||
       name === "figures" ||
       name === "code" ||
-      name === "task.log"
+      name === "task.log" ||
+      name === "REPORT.md" ||
+      name === "MANIFEST.tsv"
     )
       continue;
     const src = join(outDir, name);
@@ -48,6 +50,7 @@ export async function organizeStubDelivery(input: StubDeliveryInput): Promise<vo
     const dest = join(dirs[category], name);
     const buf = await readFile(src);
     await writeFile(dest, buf);
+    await unlink(src);
     manifest.push({ category, path: name, sizeBytes: buf.length });
     if (category === "figures") figurePaths.push(name);
   }
