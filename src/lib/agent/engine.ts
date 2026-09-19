@@ -209,8 +209,10 @@ export async function runZhisheng(input: {
           status: "failed",
           logTail: failedJob.logTail.slice(-1500),
         });
-        reply ||=
-          `${proposal.reason} 已起草修订计划，请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
+        // Overwrite (not ||=) the pre-branch LLM small talk: it asks the user
+        // to "paste the logs" while we just READ the failed job's logs and
+        // drafted the revision — the deterministic action reply is the truth.
+        reply = `${proposal.reason} 已起草修订计划，请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
       } catch (e) {
         reply = e instanceof Error ? e.message : "无法起草修订计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -576,6 +578,7 @@ async function callDeepseek(query: string, apiKey: string): Promise<{ reply: str
   const key = apiKey;
   const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
   const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
+  const nowCn = new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -585,6 +588,7 @@ async function callDeepseek(query: string, apiKey: string): Promise<{ reply: str
         {
           role: "system",
           content:
+            `当前日期时间：${nowCn}（北京时间）。用户提到「今天/最近/最新」等时间时以此为基准，不要凭记忆猜测日期。` +
             "你是智生，智生云算生信助手。你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
             "用户确认后才会批准执行并预冻结积分；分析按步骤推进，不是一键黑盒跑完。" +
             "用积分描述费用，不要用人民币符号。" +
