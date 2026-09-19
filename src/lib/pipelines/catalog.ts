@@ -56,6 +56,14 @@ export type PipelineDef = {
   gpuTier?: GpuTier;
   /** External / network dependency flags. */
   externalDeps?: NetworkProfile[];
+  /**
+   * Commercial delivery acceptance: minimum explicit inputs the job must bind,
+   * and outputs that must exist in out/ before completion is accepted/billed.
+   */
+  deliverySpec?: {
+    minInputs: number;
+    requiredOutputs: string[];
+  };
 };
 
 /** Hub hierarchy: child SKU → umbrella parent (P1 spatialagent → stagent). */
@@ -305,6 +313,13 @@ const CORE_PIPELINES: PipelineDef[] = [
     imageVersion: "v1.0",
     defaultQueue: "ft_test",
     yhbatchScript: "pipelines/submit_rna_seq.yhbatch.sh",
+    // Both local paths (tools + QC-lite) and the yhbatch script produce a real
+    // counts matrix; the log file is always written. Billed completion requires
+    // them, so an empty/failed run can never pass as delivered.
+    deliverySpec: {
+      minInputs: 1,
+      requiredOutputs: ["counts.txt", "task.log"],
+    },
   },
   {
     id: "spatial-tx-v1",
@@ -626,6 +641,16 @@ export function pipelineMaturity(id: string): PipelineMaturity {
   return "stub";
 }
 
+/**
+ * Stub SKUs have no real computation wired. They must never be sold or
+ * billed in production unless the operator explicitly opts in via
+ * BIOGENIUS_ALLOW_STUB_PRODUCTION=1 (fail-closed default).
+ */
+export function stubProductionSubmissionAllowed(): boolean {
+  if (process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION === "1") return true;
+  return process.env.NODE_ENV !== "production";
+}
+
 export function pipelineRuntimePin(p: PipelineDef): {
   sifPath: string;
   moduleName: string;
@@ -691,6 +716,11 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
     if (/wes|wgs|variant|mutect|germline|somatic|外显子|全基因组/.test(assay)) {
       throw new Error(HUMAN_GENETICS_REFUSAL);
     }
+  }
+  if (!stubProductionSubmissionAllowed() && pipelineMaturity(id) === "stub") {
+    throw new Error(
+      `pipeline ${id} 未接入真实计算（stub），生产环境禁止提交；演示请走 useDemoData，或显式设置 BIOGENIUS_ALLOW_STUB_PRODUCTION=1`,
+    );
   }
   return getPipeline(id);
 }

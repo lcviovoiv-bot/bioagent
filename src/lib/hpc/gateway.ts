@@ -19,6 +19,8 @@ export type TianheGatewayClient = {
   /** Lightweight reachability check (e.g. `true` / `pwd`). */
   probe(): Promise<boolean>;
   exec(command: string): Promise<GatewayExecResult>;
+  upload?(localPath: string, remotePath: string): Promise<GatewayExecResult>;
+  download?(remotePath: string, localPath: string): Promise<GatewayExecResult>;
 };
 
 export type TianheGatewayFactory = (cfg: HisConfig) => TianheGatewayClient;
@@ -216,6 +218,28 @@ export function createSshGatewayClient(cfg: HisConfig): TianheGatewayClient {
     }
   }
 
+  async function scp(direction: "upload" | "download", localPath: string, remotePath: string) {
+    const auth = await resolveAuth(cfg);
+    try {
+      const endpoints =
+        direction === "upload"
+          ? [localPath, `${target}:${remotePath}`]
+          : [`${target}:${remotePath}`, localPath];
+      const args = ["-r", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=10"];
+      if (auth.kind === "key") {
+        return runProcess("scp", ["-i", auth.identityPath, "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes", ...args, ...endpoints], { timeoutMs: 10 * 60_000 });
+      }
+      const sshpass = await resolveSshpass();
+      if (!sshpass) throw new Error("password SCP requires sshpass; prefer HPC_SSH_KEY");
+      return runProcess(sshpass, ["-e", "scp", "-o", "NumberOfPasswordPrompts=1", "-o", "PreferredAuthentications=password", "-o", "PubkeyAuthentication=no", ...args, ...endpoints], {
+        timeoutMs: 10 * 60_000,
+        env: { ...process.env, SSHPASS: auth.password, SSH_AUTH_SOCK: "" },
+      });
+    } finally {
+      await auth.cleanup?.();
+    }
+  }
+
   return {
     async probe() {
       const r = await ssh("pwd", 15_000);
@@ -223,6 +247,12 @@ export function createSshGatewayClient(cfg: HisConfig): TianheGatewayClient {
     },
     async exec(command: string) {
       return ssh(command);
+    },
+    async upload(localPath: string, remotePath: string) {
+      return scp("upload", localPath, remotePath);
+    },
+    async download(remotePath: string, localPath: string) {
+      return scp("download", localPath, remotePath);
     },
   };
 }

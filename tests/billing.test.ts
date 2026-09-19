@@ -5,10 +5,15 @@ import { execSync } from "child_process";
 import { estimateFrozenFen, FEN_PER_CORE_HOUR } from "../src/lib/money";
 import { accruedFen } from "../src/lib/billing/watchdog";
 
-const dbUrl = "file:./test.db";
+const dbUrl = "file:./billing-test.db";
 process.env.DATABASE_URL = dbUrl;
 
-before(() => {
+before(async () => {
+  // Own database + explicit cleanup (a Windows-locked unlink in a previous
+  // run used to leak rows into the next run as unique-constraint failures).
+  const { rm } = await import("fs/promises");
+  await rm("prisma/billing-test.db", { force: true }).catch(() => undefined);
+  await rm("prisma/billing-test.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -17,7 +22,7 @@ before(() => {
 
 after(async () => {
   const { unlink } = await import("fs/promises");
-  await unlink("prisma/test.db").catch(() => undefined);
+  await unlink("prisma/billing-test.db").catch(() => undefined);
 });
 
 describe("estimateFrozenFen", () => {

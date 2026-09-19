@@ -1,11 +1,12 @@
 import { copyFile, mkdir, readFile, writeFile } from "fs/promises";
+import { createHash } from "crypto";
 import { join } from "path";
 import { prisma } from "@/lib/db";
 import { freezeForJob, settleBill } from "@/lib/billing/wallet";
 import { tickWatchdog } from "@/lib/billing/watchdog";
 import { getAdapter } from "@/lib/hpc/adapter";
 import { persistAdapterSnapshot } from "@/lib/hpc/persist";
-import { ACTIVE_JOB_STATUSES, MissingInputError, RunningJobCapError, maxRunningPerUser } from "@/lib/hpc/limits";
+import { ACTIVE_JOB_STATUSES, InputBindingError, MissingInputError, RunningJobCapError, maxRunningPerUser } from "@/lib/hpc/limits";
 import { allowlistedQueue } from "@/lib/hpc/his";
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
@@ -183,9 +184,10 @@ export async function confirmAndSubmit(
   try {
     await mkdir(join(workDir, "in"), { recursive: true });
     await mkdir(join(workDir, "out"), { recursive: true });
-    await stageInputs(userId, plan.projectId, workDir, plan.pipelineId, planParams, {
+    const inputManifest = await stageInputs(userId, plan.projectId, workDir, plan.pipelineId, planParams, {
       allowExternalPaths: adapterName === "hpc-agent",
     });
+    planParams.inputManifest = inputManifest;
 
     await prisma.job.create({
       data: {
@@ -226,11 +228,7 @@ export async function confirmAndSubmit(
       pin.queue,
     );
     const params = { ...planParams };
-    const { datasetFileSpecs } = await import("@/lib/datasets");
-    const registered = await datasetFileSpecs(userId, plan.projectId);
-    if (registered.length) {
-      params.files = [...registered, ...((params.files as string[]) || [])];
-    }
+    params.files = inputManifest.map((file) => `${file.stagedPath}: ${file.name} (${file.kind}, sha256=${file.sha256})`);
     if (plan.pipelineId === "biogenius-v1" || chainOrchestration) {
       const { readdir } = await import("fs/promises");
       try {
@@ -384,6 +382,28 @@ export async function confirmAndSubmit(
   }
 }
 
+type BoundInput = {
+  id: string;
+  name: string;
+  kind: string;
+  sizeBytes: string;
+  sha256: string;
+  stagedPath: string;
+  source: "project_file" | "dataset_object" | "demo";
+};
+
+function selectedIds(params: Record<string, unknown>, key: "inputFileIds" | "datasetObjectIds") {
+  const raw = params[key];
+  if (!Array.isArray(raw)) return [];
+  const ids = raw.map(String).filter(Boolean);
+  if (new Set(ids).size !== ids.length) throw new InputBindingError(`${key} contains duplicate IDs`);
+  return ids;
+}
+
+function sha256Buffer(buf: Buffer) {
+  return createHash("sha256").update(buf).digest("hex");
+}
+
 async function stageInputs(
   userId: string,
   projectId: string,
@@ -391,44 +411,58 @@ async function stageInputs(
   pipelineId: string,
   params: Record<string, unknown>,
   opts?: { allowExternalPaths?: boolean },
-) {
-  const files = await prisma.projectFile.findMany({
-    where: { projectId, kind: { in: ["input", "counts", "metadata", "table", "fastq"] } },
-  });
-  const destIn = join(workDir, "in");
-  let copied = 0;
-  for (const f of files) {
-    try {
-      const name = stageFileName(f.kind, f.name, pipelineId);
-      if (!name) continue;
-      const buf = await readFile(join(process.cwd(), "blobs", f.relPath));
-      await writeFile(join(destIn, name), buf);
-      copied += 1;
-    } catch {
-      /* skip */
-    }
+): Promise<BoundInput[]> {
+  const selectedFileIds = selectedIds(params, "inputFileIds");
+  const selectedObjectIds = selectedIds(params, "datasetObjectIds");
+  const useDemo = params.useDemoData === true;
+  if (!useDemo && selectedFileIds.length + selectedObjectIds.length === 0) {
+    throw new MissingInputError();
   }
-  const objects = await prisma.datasetObject.findMany({
-    where: { dataset: { projectId, userId }, status: { in: ["registered", "uploaded"] } },
-  });
+  const files = selectedFileIds.length
+    ? await prisma.projectFile.findMany({ where: { id: { in: selectedFileIds }, projectId } })
+    : [];
+  if (files.length !== selectedFileIds.length) throw new InputBindingError("selected project file is missing or belongs to another project");
+  const destIn = join(workDir, "in");
+  const manifest: BoundInput[] = [];
+  const targets = new Set<string>();
+  for (const f of files) {
+    const name = stageFileName(f.kind, f.name, pipelineId);
+    if (!name) throw new InputBindingError(`unsupported selected input: ${f.name}`);
+    if (targets.has(name)) throw new InputBindingError(`selected inputs collide at ${name}`);
+    const buf = await readFile(join(process.cwd(), "blobs", f.relPath));
+    const sha256 = sha256Buffer(buf);
+    if (f.sha256 && f.sha256 !== sha256) throw new InputBindingError(`sha256 mismatch for ${f.name}`);
+    await writeFile(join(destIn, name), buf);
+    targets.add(name);
+    manifest.push({ id: f.id, name: f.name, kind: f.kind, sizeBytes: String(buf.length), sha256, stagedPath: join(destIn, name), source: "project_file" });
+  }
+  const objects = selectedObjectIds.length
+    ? await prisma.datasetObject.findMany({ where: { id: { in: selectedObjectIds }, dataset: { projectId, userId }, status: { in: ["registered", "uploaded"] } } })
+    : [];
+  if (objects.length !== selectedObjectIds.length) throw new InputBindingError("selected dataset object is missing, unavailable, or belongs to another project");
   for (const obj of objects) {
     if (pipelineId === "bulk-rnaseq-fastq-v1" && obj.kind !== "fastq" && !isFastqFilename(obj.name)) continue;
     const destName = stageFileName(obj.kind || "input", obj.name, pipelineId);
-    if (!destName) continue;
-    try {
-      await stageObjectToFile(obj.uri || obj.objectKey, join(destIn, destName));
-      copied += 1;
-    } catch {
-      /* remote HPC path may not exist on this host */
+    if (!destName) throw new InputBindingError(`unsupported selected dataset object: ${obj.name}`);
+    if (targets.has(destName)) throw new InputBindingError(`selected inputs collide at ${destName}`);
+    if (opts?.allowExternalPaths && obj.uri.startsWith("hpc://")) {
+      manifest.push({ id: obj.id, name: obj.name, kind: obj.kind, sizeBytes: obj.sizeBytes.toString(), sha256: obj.sha256, stagedPath: obj.uri, source: "dataset_object" });
+      targets.add(destName);
+      continue;
     }
+    const size = await stageObjectToFile(obj.uri || obj.objectKey, join(destIn, destName));
+    const buf = await readFile(join(destIn, destName));
+    const sha256 = sha256Buffer(buf);
+    if (obj.sha256 && obj.sha256 !== sha256) throw new InputBindingError(`sha256 mismatch for ${obj.name}`);
+    manifest.push({ id: obj.id, name: obj.name, kind: obj.kind, sizeBytes: String(size), sha256, stagedPath: join(destIn, destName), source: "dataset_object" });
+    targets.add(destName);
   }
-  if (copied > 0) return;
-
-  if (opts?.allowExternalPaths && objects.some((obj) => obj.uri.startsWith("hpc://"))) return;
-  if (params.useDemoData !== true) {
-    throw new MissingInputError();
+  const minInputs = getPipeline(pipelineId).deliverySpec?.minInputs ?? 0;
+  if (!useDemo && minInputs > 0 && manifest.length < minInputs) {
+    throw new InputBindingError(`${pipelineId} 需要至少 ${minInputs} 个显式输入，实际绑定 ${manifest.length} 个`);
   }
-
+  if (manifest.length) return manifest;
+  if (!useDemo) throw new MissingInputError();
   const demoCounts = join(process.cwd(), "data/demo/counts.tsv");
   const demoMeta = join(process.cwd(), "data/demo/metadata.tsv");
   const biogeniusDemo = join(process.cwd(), "vendor/biogenius/data/demo-counts.tsv");
@@ -454,16 +488,25 @@ async function stageInputs(
       join(workDir, "out", "demo-note.txt"),
       "explicit mouse demo inputs (useDemoData=true) plus Biomni bundled snippets under data/demo/biomni/\n",
     );
+    for (const name of await (await import("fs/promises")).readdir(destIn)) {
+      const path = join(destIn, name);
+      const buf = await readFile(path);
+      manifest.push({ id: `demo:${name}`, name, kind: "demo", sizeBytes: String(buf.length), sha256: sha256Buffer(buf), stagedPath: path, source: "demo" });
+    }
   } catch {
-    await writeBlob([userId, projectId, "demo", "placeholder.txt"], "missing demo");
+    throw new MissingInputError();
   }
+  return manifest;
 }
 
 export async function syncJob(jobId: string) {
   await tickWatchdog(jobId);
   const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true, plan: true } });
   if (!job) throw new Error("job missing");
-  if (["completed", "failed", "paused_forfeit", "cancelled"].includes(job.status)) return job;
+  if (["completed", "failed", "paused_forfeit", "cancelled"].includes(job.status)) {
+    await finalizeTerminalJob(job);
+    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+  }
 
   const meta = parseWorkflowMeta(job.workflowMetaJson);
   const planParams = job.plan ? (JSON.parse(job.plan.paramsJson || "{}") as Record<string, unknown>) : {};
@@ -492,6 +535,8 @@ export async function syncJob(jobId: string) {
     } finally {
       await releaseBiogeniusLease(job.id, lease);
     }
+    const advanced = await prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+    if (["completed", "failed", "cancelled"].includes(advanced.status)) await finalizeTerminalJob(advanced);
     return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
   }
 
@@ -529,6 +574,23 @@ export async function syncJob(jobId: string) {
         workDir,
       });
     }
+    const missingOutputs = await missingRequiredOutputs(workDir, job.pipelineId);
+    if (missingOutputs.length > 0) {
+      await prisma.job.update({
+        where: { id: job.id },
+        data: {
+          status: "failed",
+          endedAt: new Date(),
+          error: `交付验收失败：缺少必需产物 ${missingOutputs.join(", ")}`,
+          logTail: st.logTail,
+        },
+      });
+      if (job.bill) {
+        const compute = coreHourFen(job.cpus, st.elapsedSec);
+        await settleBill({ billId: job.bill.id, actualFen: compute + job.bill.tokenFen, note: "交付验收失败结算" });
+      }
+      return prisma.job.findUniqueOrThrow({ where: { id: jobId } });
+    }
     await prisma.job.update({
       where: { id: job.id },
       data: { status: "needs_review", logTail: st.logTail, endedAt: new Date() },
@@ -557,6 +619,7 @@ export async function syncJob(jobId: string) {
         data: { workflowStage: shortPathCompletedStage() },
       });
     }
+    await writeDeliveryProvenance(job, { status: st.status, elapsedSec: st.elapsedSec });
     await indexOutputs(job.userId, job.projectId, job.id);
   } else if (st.status === "failed" || st.status === "cancelled") {
     const revise = job.adapter === "biogenius";
@@ -590,6 +653,140 @@ export async function syncJob(jobId: string) {
 }
 
 /**
+ * Minimal job shape for delivery provenance + terminal finalization. The
+ * prisma Job (with bill/plan includes) satisfies this structurally.
+ */
+type FinalizableJob = {
+  id: string;
+  userId: string;
+  projectId: string;
+  pipelineId: string;
+  adapter: string;
+  externalId: string;
+  status: string;
+  cpus: number;
+  memMb: number;
+  timeSec: number;
+  adapterElapsedSec: number;
+  startedAt: Date | null;
+  endedAt: Date | null;
+  workflowMetaJson: string | null;
+  bill?: { id: string; status: string; tokenFen: number } | null;
+  plan?: { sampleCount: number; paramsJson: string } | null;
+};
+
+/**
+ * Ship delivery provenance inside every completed package: exact input
+ * binding (ids + sha256), runtime/container pin, scheduler id, queue, timing,
+ * and execution mode. This is what makes a delivered result auditable and
+ * reproducible, and what separates live from dry-run deliveries.
+ */
+async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: string; elapsedSec: number }) {
+  const pipe = getPipeline(job.pipelineId);
+  const pin = pipelineRuntimePin(pipe);
+  let planParams: Record<string, unknown> = {};
+  if (job.plan?.paramsJson) {
+    try {
+      planParams = JSON.parse(job.plan.paramsJson) as Record<string, unknown>;
+    } catch {
+      planParams = {};
+    }
+  }
+  const meta = parseWorkflowMeta(job.workflowMetaJson);
+  const boundInputs = Array.isArray(planParams.inputManifest) ? planParams.inputManifest : [];
+  const provenance = {
+    schema: "biogenius.delivery-provenance/v1",
+    jobId: job.id,
+    pipelineId: job.pipelineId,
+    pipelineName: pipe.name,
+    adapter: job.adapter,
+    executionMode: meta.agentDryRun === true || meta.agentExecutionMode === "dry_run" ? "dry_run" : "live",
+    schedulerExternalId: job.externalId || null,
+    queue: typeof planParams.queue === "string" ? planParams.queue : pin.queue,
+    resources: { cpus: job.cpus, memMb: job.memMb, timeSec: job.timeSec },
+    runtime: {
+      sifPath: pin.sifPath,
+      imageVersion: pin.imageVersion,
+      moduleName: pin.moduleName,
+      script: pin.script,
+    },
+    inputs: boundInputs.map((entry) => {
+      const e = entry as Record<string, unknown>;
+      return {
+        id: String(e.id ?? ""),
+        name: String(e.name ?? ""),
+        kind: String(e.kind ?? ""),
+        sizeBytes: String(e.sizeBytes ?? ""),
+        sha256: String(e.sha256 ?? ""),
+        stagedPath: String(e.stagedPath ?? ""),
+        source: String(e.source ?? ""),
+      };
+    }),
+    timing: {
+      startedAt: job.startedAt ? job.startedAt.toISOString() : null,
+      endedAt: (job.endedAt ?? new Date()).toISOString(),
+      adapterElapsedSec: Math.max(0, Math.round(outcome.elapsedSec)),
+    },
+    outcome: { status: outcome.status },
+    generatedAt: new Date().toISOString(),
+  };
+  try {
+    await writeFile(
+      join(jobWorkDir(job.userId, job.projectId, job.id), "out", "PROVENANCE.json"),
+      JSON.stringify(provenance, null, 2),
+    );
+  } catch (error) {
+    // Metadata write must not block completion: the artifact gate + acceptance
+    // checks already prove the delivery itself. Surface in the server log.
+    console.error("[provenance] write failed", job.id, error);
+  }
+}
+
+/**
+ * Per-SKU delivery acceptance: a completed job must actually contain the
+ * SKU's declared required outputs. Empty list = SKU has no declared
+ * acceptance yet (follow-up catalog work), never a silent pass for SKUs that
+ * do declare outputs.
+ */
+async function missingRequiredOutputs(workDir: string, pipelineId: string): Promise<string[]> {
+  const spec = getPipeline(pipelineId).deliverySpec;
+  if (!spec?.requiredOutputs?.length) return [];
+  const { access } = await import("fs/promises");
+  const missing: string[] = [];
+  for (const rel of spec.requiredOutputs) {
+    try {
+      await access(join(workDir, "out", rel));
+    } catch {
+      missing.push(rel);
+    }
+  }
+  return missing;
+}
+
+async function finalizeTerminalJob(job: FinalizableJob) {
+  const elapsedSec =
+    job.adapterElapsedSec ||
+    (job.startedAt ? Math.max(1, Math.round(((job.endedAt || new Date()).getTime() - job.startedAt.getTime()) / 1000)) : 1);
+  if (job.bill?.status === "running") {
+    const compute = coreHourFen(job.cpus, elapsedSec);
+    const actual =
+      job.status === "completed"
+        ? compute + job.bill.tokenFen + pipelinePriceFen(job.pipelineId, job.plan?.sampleCount ?? 1, job.timeSec)
+        : compute + job.bill.tokenFen;
+    await prisma.taskBill.update({ where: { id: job.bill.id }, data: { computeFen: compute } });
+    await settleBill({ billId: job.bill.id, actualFen: actual, note: `terminal:${job.status}` });
+  }
+  if (job.status === "completed") {
+    await writeDeliveryProvenance(job, { status: job.status, elapsedSec });
+    await indexOutputs(job.userId, job.projectId, job.id);
+  }
+  await prisma.job.updateMany({
+    where: { id: job.id, endedAt: null },
+    data: { endedAt: new Date() },
+  });
+}
+
+/**
  * Serialize gateway phase transitions across the worker and browser polling.
  * A lease expires after a process crash so a later worker can resume the task.
  */
@@ -617,23 +814,50 @@ async function releaseBiogeniusLease(jobId: string, token: string) {
 }
 
 async function indexOutputs(userId: string, projectId: string, jobId: string) {
-  const { readdir } = await import("fs/promises");
+  const { readdir, readFile, stat } = await import("fs/promises");
   const dir = join(jobWorkDir(userId, projectId, jobId), "out");
-  let names: string[] = [];
+  const names: string[] = [];
   try {
-    names = await readdir(dir);
+    const walk = async (root: string, prefix = ""): Promise<void> => {
+      for (const entry of await readdir(root, { withFileTypes: true })) {
+        const rel = prefix ? join(prefix, entry.name) : entry.name;
+        if (entry.isDirectory()) await walk(join(root, entry.name), rel);
+        else if (entry.isFile()) names.push(rel);
+      }
+    };
+    await walk(dir);
   } catch {
     return;
   }
+  const relPrefix = join(userId, projectId, jobId, "out");
+  await prisma.projectFile.deleteMany({ where: { projectId, relPath: { startsWith: relPrefix } } });
   for (const name of names) {
+    const full = join(dir, name);
+    const info = await stat(full);
+    const hash = createHash("sha256").update(await readFile(full)).digest("hex");
+    const lower = name.toLowerCase();
+    const mime = lower.endsWith(".png")
+      ? "image/png"
+      : lower.endsWith(".svg")
+        ? "image/svg+xml"
+        : lower.endsWith(".pdf")
+          ? "application/pdf"
+          : lower.endsWith(".json")
+            ? "application/json"
+            : lower.endsWith(".tsv")
+              ? "text/tab-separated-values"
+              : lower.endsWith(".md") || lower.endsWith(".txt")
+                ? "text/plain"
+                : "application/octet-stream";
     await prisma.projectFile.create({
       data: {
         projectId,
-        kind: name.endsWith(".svg") ? "plot" : "output",
+        kind: mime.startsWith("image/") ? "plot" : "output",
         name,
-        relPath: join(userId, projectId, jobId, "out", name),
-        mime: name.endsWith(".svg") ? "image/svg+xml" : "text/plain",
-        size: BigInt(0),
+        relPath: join(relPrefix, name),
+        mime,
+        size: BigInt(info.size),
+        sha256: hash,
       },
     });
   }

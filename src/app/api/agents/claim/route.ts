@@ -3,12 +3,29 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { agentAuthorized, agentIdAllowed, agentTokenConfigured } from "@/lib/hpc/agent-auth";
 import { getPipeline, pipelineRuntimePin } from "@/lib/pipelines/catalog";
+import { logAgentEvent } from "@/lib/hpc/agent-channel";
 
 type ClaimBody = {
   agentId?: string;
   maxJobs?: number;
   capabilities?: string[];
 };
+
+type ClaimableJob = {
+  id: string;
+  userId: string;
+  projectId: string;
+  pipelineId: string;
+  cpus: number;
+  memMb: number;
+  timeSec: number;
+  externalId: string;
+  startedAt: Date | null;
+  agentLeaseToken: string | null;
+  plan: { paramsJson: string } | null;
+};
+
+const CLAIM_MINUTES = 15;
 
 function allowedPipelines() {
   return new Set(
@@ -23,16 +40,18 @@ function unauthorized() {
   return NextResponse.json({ error: "agent authentication failed" }, { status: 401 });
 }
 
-function jobPayload(job: {
-  id: string;
-  userId: string;
-  projectId: string;
-  pipelineId: string;
-  cpus: number;
-  memMb: number;
-  timeSec: number;
-  plan: { paramsJson: string } | null;
-}, leaseToken: string) {
+/** A real scheduler id ("yh-...") means yhbatch already ran for this job. */
+function isSchedulerExternalId(externalId: string) {
+  return externalId.startsWith("yh-");
+}
+
+/**
+ * Payload handed to the pull agent. `externalId` + `resume` carry an already
+ * submitted scheduler job so a restarted agent resumes instead of submitting a
+ * second yhbatch. `startedAt` is the immutable elapsed baseline saved once at
+ * first claim; status callbacks must never overwrite it.
+ */
+function jobPayload(job: ClaimableJob, leaseToken: string, now: Date) {
   const params = JSON.parse(job.plan?.paramsJson || "{}") as Record<string, unknown>;
   const pipe = getPipeline(job.pipelineId);
   const pin = pipelineRuntimePin(pipe);
@@ -40,6 +59,7 @@ function jobPayload(job: {
     typeof params.queue === "string"
       ? params.queue
       : process.env.BIOGENIUS_HPC_DEFAULT_QUEUE || pin.queue;
+  const submitted = isSchedulerExternalId(job.externalId);
   return {
     jobId: job.id,
     userId: job.userId,
@@ -53,6 +73,9 @@ function jobPayload(job: {
     params,
     script: pin.script,
     leaseToken,
+    externalId: submitted ? job.externalId : "",
+    startedAt: (job.startedAt ?? now).toISOString(),
+    resume: submitted,
   };
 }
 
@@ -72,9 +95,43 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "agent capabilities required" }, { status: 400 });
   }
   const now = new Date();
-  const until = new Date(now.getTime() + 15 * 60 * 1000);
+  const until = new Date(now.getTime() + CLAIM_MINUTES * 60 * 1000);
   const jobs: ReturnType<typeof jobPayload>[] = [];
+  const resumedIds = new Set<string>();
 
+  // Resume-first: jobs this agent already submitted to the scheduler
+  // (externalId = "yh-..." from a prior running callback) whose claim lapsed.
+  // Returning the scheduler id + immutable startedAt is what prevents a
+  // duplicate yhbatch after an agent restart.
+  const resumeCandidates = await prisma.job.findMany({
+    where: {
+      adapter: "hpc-agent",
+      agentId,
+      pipelineId: { in: requested },
+      status: { in: ["queued", "running"] },
+      externalId: { startsWith: "yh-" },
+      OR: [{ agentLeaseUntil: null }, { agentLeaseUntil: { lt: now } }],
+    },
+    include: { plan: { select: { paramsJson: true } } },
+    orderBy: { updatedAt: "asc" },
+    take: maxJobs,
+  });
+
+  for (const candidate of resumeCandidates) {
+    if (jobs.length >= maxJobs) break;
+    const leaseToken = candidate.agentLeaseToken || nanoid(32);
+    await prisma.job.updateMany({
+      where: { id: candidate.id, adapter: "hpc-agent", externalId: { startsWith: "yh-" } },
+      data: {
+        agentLeaseUntil: until,
+        ...(candidate.agentLeaseToken ? {} : { agentLeaseToken: leaseToken }),
+      },
+    });
+    resumedIds.add(candidate.id);
+    jobs.push(jobPayload(candidate, leaseToken, now));
+  }
+
+  // Fresh queued jobs fill the remaining slots (CAS on the lease).
   const candidates = await prisma.job.findMany({
     where: {
       adapter: "hpc-agent",
@@ -89,6 +146,7 @@ export async function POST(req: Request) {
 
   for (const candidate of candidates) {
     if (jobs.length >= maxJobs) break;
+    if (resumedIds.has(candidate.id)) continue;
     const leaseToken = nanoid(32);
     const claimed = await prisma.job.updateMany({
       where: {
@@ -97,9 +155,16 @@ export async function POST(req: Request) {
         status: "queued",
         OR: [{ agentLeaseUntil: null }, { agentLeaseUntil: { lt: now } }],
       },
-      data: { agentId, agentLeaseUntil: until, agentLeaseToken: leaseToken },
+      data: {
+        agentId,
+        agentLeaseUntil: until,
+        agentLeaseToken: leaseToken,
+        // Immutable elapsed baseline: set once at first claim, never
+        // overwritten by status callbacks.
+        startedAt: candidate.startedAt ?? now,
+      },
     });
-    if (claimed.count === 1) jobs.push(jobPayload(candidate, leaseToken));
+    if (claimed.count === 1) jobs.push(jobPayload(candidate, leaseToken, now));
   }
 
   const cancelled = await prisma.job.findMany({
@@ -109,8 +174,20 @@ export async function POST(req: Request) {
       status: { in: ["cancelled", "paused_forfeit"] },
     },
     select: { id: true, externalId: true },
+    orderBy: { updatedAt: "asc" },
     take: 20,
   });
+
+  await logAgentEvent({
+    event: "claim",
+    agentId,
+    detail: {
+      jobIds: jobs.map((job) => job.jobId),
+      resumeIds: [...resumedIds],
+      cancelIds: cancelled.map((job) => job.id),
+    },
+  });
+
   return NextResponse.json({
     agentId,
     jobs,

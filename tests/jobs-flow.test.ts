@@ -13,7 +13,13 @@ process.env.HPC_ADAPTER = "mock";
 process.env.BIOGENIUS_AGENT_PIPELINES = "";
 process.env.BIOGENIUS_HPC_DEFAULT_QUEUE = "";
 
-before(() => {
+before(async () => {
+  // Remove leftovers from a prior crashed run so `db push` always starts from
+  // an empty database (Windows may keep the file locked by a lingering
+  // Prisma engine; unlink failures are ignored on purpose).
+  const { rm } = await import("fs/promises");
+  await rm("prisma/jobs-flow.db", { force: true }).catch(() => undefined);
+  await rm("prisma/jobs-flow.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -158,6 +164,58 @@ describe("confirmAndSubmit", () => {
     await prisma.$disconnect();
   });
 
+  it("completes a demo fastq job with provenance, acceptance, and real output indexing", async () => {
+    const { confirmAndSubmit, createDraftPlan, syncJob } = await import("../src/lib/hpc/jobs");
+    const { jobWorkDir } = await import("../src/lib/files");
+    const { readFile } = await import("fs/promises");
+    const { join } = await import("path");
+    const uid = "u-complete";
+    const { prisma, project } = await seed(uid, "13900000038", 80000);
+    const plan = await createDraftPlan({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "bulk-rnaseq-fastq-v1",
+      sampleCount: 1,
+    });
+    const job = await confirmAndSubmit(plan.id, uid, { useDemoData: true });
+
+    let row = job;
+    for (let i = 0; i < 24 && !["completed", "failed"].includes(row.status); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      row = await syncJob(job.id);
+    }
+    assert.equal(row.status, "completed", `job must complete through the real local path (got ${row.status}: ${row.error ?? ""})`);
+
+    const workDir = jobWorkDir(uid, project.id, job.id);
+    // The acceptance gate passed: real pipeline outputs exist.
+    const counts = await readFile(join(workDir, "out", "counts.txt"), "utf8");
+    assert.match(counts, /Geneid\tChr\t/);
+    // Provenance ships inside the delivered package.
+    const provenance = JSON.parse(await readFile(join(workDir, "out", "PROVENANCE.json"), "utf8")) as {
+      schema: string;
+      pipelineId: string;
+      executionMode: string;
+      adapter: string;
+      inputs: Array<{ sha256: string }>;
+    };
+    assert.equal(provenance.schema, "biogenius.delivery-provenance/v1");
+    assert.equal(provenance.pipelineId, "bulk-rnaseq-fastq-v1");
+    assert.equal(provenance.executionMode, "live");
+    assert.equal(provenance.adapter, "mock");
+    assert.ok(Array.isArray(provenance.inputs) && provenance.inputs.length > 0, "bound inputs must be recorded");
+    assert.match(provenance.inputs[0].sha256, /^[a-f0-9]{64}$/);
+    // Recursive indexing recorded real size + sha256, not placeholders.
+    const files = await prisma.projectFile.findMany({ where: { projectId: project.id } });
+    const countsFile = files.find((file) => file.name === "counts.txt");
+    assert.ok(countsFile, "counts.txt must be indexed");
+    assert.ok(Number(countsFile.size) > 0, "indexed size must be real");
+    assert.match(countsFile.sha256 ?? "", /^[a-f0-9]{64}$/);
+    // Completion settled the bill.
+    const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: job.id } });
+    assert.equal(bill.status, "settled");
+    await prisma.$disconnect();
+  });
+
   it("routes allowlisted pipeline to hpc-agent and keeps the job claimable (queued)", async () => {
     process.env.BIOGENIUS_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
     const { confirmAndSubmit, createDraftPlan } = await import("../src/lib/hpc/jobs");
@@ -166,8 +224,9 @@ describe("confirmAndSubmit", () => {
     const dataset = await prisma.dataset.create({
       data: { userId: uid, projectId: project.id, name: "hpc-demo", source: "external_path", status: "ready" },
     });
+    const objects = [];
     for (const name of ["demo_R1.fastq", "demo_R2.fastq"]) {
-      await prisma.datasetObject.create({
+      objects.push(await prisma.datasetObject.create({
         data: {
           datasetId: dataset.id,
           name,
@@ -175,13 +234,14 @@ describe("confirmAndSubmit", () => {
           kind: "fastq",
           status: "registered",
         },
-      });
+      }));
     }
     const plan = await createDraftPlan({
       userId: uid,
       projectId: project.id,
       pipelineId: "bulk-rnaseq-fastq-v1",
       sampleCount: 1,
+      params: { datasetObjectIds: objects.map((object) => object.id) },
     });
     const job = await confirmAndSubmit(plan.id, uid);
     assert.equal(job.adapter, "hpc-agent");

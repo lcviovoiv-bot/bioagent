@@ -21,6 +21,14 @@ BIOGENIUS_AGENT_TOKEN=由云端管理员生成的随机长令牌
 BIOGENIUS_AGENT_PIPELINES=bulk-rnaseq-fastq-v1
 BIOGENIUS_HPC_ACCOUNT=你的天河账号
 BIOGENIUS_SCRIPT_BULK_RNASEQ_FASTQ_V1=/opt/biogenius/pipelines/submit_rna_seq.yhbatch.sh
+# 结果回传：小文件直传的严格上限（须与云端 BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES 一致）
+BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES=8388608
+# 大文件（超过直传上限）发布到的共享存储目录，云端可见（NFS 挂载）。
+# 未配置时大文件会导致任务判定失败，而不是虚假完成。
+# BIOGENIUS_SHARED_ARTIFACT_ROOT=/mnt/shared/biogenius-artifacts
+# 恢复用的持久状态目录（已提交的调度 ID / 计时基线 / 已取消集合）。
+# 默认 <BIOGENIUS_SCRATCH_ROOT>/agent-state。
+# BIOGENIUS_AGENT_STATE_DIR=/scratch/zhisheng/agent-state
 ```
 
 云端任务的默认队列应设置为超算中心实际批准的队列，例如 `ft_test`；不要使用
@@ -114,9 +122,23 @@ ssh -NT -o ExitOnForwardFailure=yes \
 然后在超算 Agent 上使用 `BIOGENIUS_CLOUD_URL=http://127.0.0.1:43127`。
 这只适合联调，不是生产公网方案；SSH 会话断开后通道也会断。
 
-当前 Agent 回传的是调度状态、日志尾部和输出文件 SHA-256 清单。
-大结果文件的 OSS/S3 直传和签名 URL 需要在接入云端对象存储后再启用，
-不会把 FASTQ/BAM/h5ad 通过控制平面内存转发。
+当前 Agent 回传的是调度状态、日志尾部和输出文件的 **manifest-first** 清单
+（路径 + sizeBytes + sha256）。小文件（不超过
+`BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES`，默认 8 MiB）以带 sha256 校验的
+base64 直传；更大的文件发布到 `BIOGENIUS_SHARED_ARTIFACT_ROOT` 共享存储并以
+`share://<agentId>/<jobId>/<relpath>` 引用回传，绝不把 FASTQ/BAM/h5ad 通过
+控制平面内存转发。任一文件未能送达（超限且无共享存储、校验失败、云端未受理
+引用）都会让 Agent 回传 `failed`，而不是虚假的 `completed`。
+
+## 重启恢复（防重复 yhbatch）
+
+云端在首次 claim 时写入不可变的 `startedAt`，并在 claim 载荷里返回该作业已经
+提交的调度外部 ID（`yh-...`）与 `resume=true`；Agent 重启后会继续轮询已提交的
+调度作业，而不会再次 `yhbatch`。为覆盖「yhbatch 成功但 running 回调尚未到达
+云端」的崩溃窗口，Agent 在本地状态目录持久化已提交的外部 ID，重启后据此恢复。
+Agent 的每次状态回调都携带 `dryRun` / `executionMode` 标记；云端把
+`dry_run` 终态视为**不计费**完成（结算 0），并写入结构化事件日志
+（云端 `data/hpc-agent-events.ndjson`，可用 `BIOGENIUS_AGENT_EVENT_LOG` 覆盖）。
 
 ## 无 yhbatch 环境的 dry-run 联调
 
@@ -146,11 +168,24 @@ Agent 在作业完成后会把 `<scratch>/<userId>/<jobId>/out/` 下的文件通
 `/api/agents/jobs/:id/upload` 回传到云端，云端写入对应的本地作业目录，
 用户随后可通过 `/api/jobs/:id/download` 下载 `delivery.tgz`。
 
-当前实现采用 base64 JSON 小文件上传，适合表格、报告和小图；
-FASTQ/BAM/h5ad 等大文件应使用共享存储或对象存储直传，避免通过控制平面内存转发。
+新的 manifest-first 协议：
+
+- 请求体包含完整 `manifest`（path/sizeBytes/sha256/可选 ref）。
+- ≤ 直传上限的文件放在 `files`（contentBase64 + 必填 sha256，服务端校验哈希
+  和大小，超限或哈希不符进入 `failed`）。
+- 更大的文件发布到共享存储并放在 `references`（`share://` 或 `hpc://` 引用），
+  云端只登记引用，不做内存转发。
+- 响应含 `written` / `referenced` / `failed` / `manifestComplete`；manifest 中
+  任何条目既未写入也未登记引用即视为部分送达，Agent 据此把任务回传 `failed`。
+
+旧版 Agent（仅 `files`，无 manifest/references）仍然可用：直传仍受同样的大小
+与 sha256 校验约束，响应仍包含 `written` / `failed`。云端若未返回 `referenced`
+字段且 Agent 发送了引用，Agent 会判定协议不兼容并失败，而不是虚假完成。
 
 云端需确保：
 
 - `HPC_ADAPTER=hpc-agent`
 - `BIOGENIUS_PUBLIC_URL` 是 Agent 可达的公网地址（生产不能用 `http://127.0.0.1:43127`）
 - `BIOGENIUS_AGENT_TOKEN` 与 Agent 侧一致
+- `BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES` 与 Agent 侧一致
+- 下载侧解析 `share://` 引用时映射到共享存储根目录（NFS 挂载路径）

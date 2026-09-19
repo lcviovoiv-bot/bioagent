@@ -21,6 +21,11 @@ export class PaymentError extends Error {
 }
 
 export function sandboxPaymentsEnabled() {
+  // Production must explicitly opt into sandbox money; fail-closed by default
+  // so a real deployment never credits wallets from a fake payment channel.
+  if (process.env.NODE_ENV === "production") {
+    return process.env.PAYMENT_SANDBOX === "1";
+  }
   return process.env.PAYMENT_SANDBOX !== "0";
 }
 

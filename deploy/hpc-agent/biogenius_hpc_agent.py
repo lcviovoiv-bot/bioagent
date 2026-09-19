@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +91,23 @@ def parse_yhqueue_status(text: str, job_id: str) -> tuple[str, str]:
 def format_hms(seconds: int) -> str:
     seconds = max(1, int(seconds))
     return f"{seconds // 3600:02d}:{(seconds % 3600) // 60:02d}:{seconds % 60:02d}"
+
+
+def parse_iso_time(value: Any) -> float | None:
+    """Parse an ISO-8601 (or epoch float) timestamp from a claim payload."""
+    if value is None or not str(value).strip():
+        return None
+    text = str(value).strip()
+    try:
+        return float(text)
+    except ValueError:
+        pass
+    try:
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        return float(datetime.fromisoformat(text).timestamp())
+    except ValueError:
+        return None
 
 
 def safe_component(value: str, field: str) -> str:
@@ -166,6 +185,20 @@ class Agent:
         # Validates claim → auth → allowlist → status callback against the cloud.
         self.dry_run = os.environ.get("BIOGENIUS_AGENT_DRY_RUN", "0").strip() in {"1", "true", "yes"}
         self.dry_poll = 0
+        # Artifact delivery: direct base64 upload is allowed only for files at
+        # or below this strict bound (mirrors the cloud's
+        # BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES). Larger outputs must be
+        # published to shared storage and referenced as share:// URIs; without a
+        # shared root the agent refuses to report completion.
+        self.direct_upload_max_bytes = max(
+            64 * 1024,
+            int(os.environ.get("BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES", "8388608")),
+        )
+        shared_root = os.environ.get("BIOGENIUS_SHARED_ARTIFACT_ROOT", "").strip()
+        self.shared_artifact_root = Path(shared_root).resolve() if shared_root else None
+        self.state_dir = Path(
+            os.environ.get("BIOGENIUS_AGENT_STATE_DIR", "") or (self.scratch_root / "agent-state")
+        ).resolve()
         # A fast job can leave yhqueue before yhacct accounting settles. Keep
         # polling as "running" for this many consecutive misses before declaring
         # the job truly missing/lost.
@@ -230,6 +263,10 @@ class Agent:
             "status": status,
             "elapsedSec": elapsed_sec,
             "logTail": log_tail[-4000:],
+            # Machine-readable dry-run markers on EVERY callback so the cloud
+            # never mistakes a dry-run terminal for a billable completion.
+            "dryRun": self.dry_run,
+            "executionMode": "dry_run" if self.dry_run else "live",
         }
         if external_id:
             payload["externalId"] = external_id
@@ -243,33 +280,181 @@ class Agent:
         lease_token: str,
         out_dir: Path,
     ) -> dict[str, Any]:
-        """Upload result files from agent scratch out/ back to the cloud.
+        """Deliver result files back to the cloud, manifest-first.
 
-        Large files should use shared storage or multipart in production; this
-        base64 path is the minimal portable fallback for tables and reports.
+        Small files (<= direct_upload_max_bytes) travel as verified base64
+        payloads with sha256. Larger files are published to shared storage and
+        sent only as share:// references, never as base64 JSON. Any artifact
+        that cannot be delivered raises so the caller reports the job as
+        failed, never completed.
         """
+        manifest = artifact_manifest(out_dir)
+        if not manifest:
+            return {"jobId": job_id, "manifest": [], "written": [], "referenced": [], "note": "out_dir empty"}
         files: list[dict[str, Any]] = []
-        for path in sorted(p for p in out_dir.rglob("*") if p.is_file()):
-            rel = str(path.relative_to(out_dir)).replace("\\", "/")
-            data = path.read_bytes()
-            files.append(
-                {
-                    "path": rel,
-                    "contentBase64": base64.b64encode(data).decode("ascii"),
-                    "sha256": hashlib.sha256(data).hexdigest(),
-                }
+        references: list[dict[str, Any]] = []
+        ref_by_path: dict[str, str] = {}
+        for entry in manifest:
+            source = out_dir / entry["path"]
+            if entry["sizeBytes"] <= self.direct_upload_max_bytes:
+                files.append(
+                    {
+                        "path": entry["path"],
+                        "sizeBytes": entry["sizeBytes"],
+                        "sha256": entry["sha256"],
+                        "contentBase64": base64.b64encode(source.read_bytes()).decode("ascii"),
+                    }
+                )
+            else:
+                ref = self._publish_reference(job_id, entry["path"], source)
+                ref_by_path[entry["path"]] = ref
+                references.append(
+                    {
+                        "path": entry["path"],
+                        "sizeBytes": entry["sizeBytes"],
+                        "sha256": entry["sha256"],
+                        "ref": ref,
+                    }
+                )
+        payload: dict[str, Any] = {
+            "agentId": self.agent_id,
+            "leaseToken": lease_token,
+            "manifest": manifest,
+            "files": files,
+            "references": references,
+        }
+        response = self.request("POST", f"/api/agents/jobs/{job_id}/upload", payload)
+
+        written = set(str(x) for x in (response.get("written") or []))
+        referenced = set(str(x) for x in (response.get("referenced") or []))
+        server_failed = list(response.get("failed") or [])
+        if references and "referenced" not in response:
+            # Old control planes predate the reference protocol and silently
+            # ignore `references`; that must never be mistaken for delivery.
+            raise RuntimeError(
+                f"cloud ignored {len(references)} shared-storage reference(s); "
+                "control plane is too old for the manifest/reference protocol"
             )
-        if not files:
-            return {"jobId": job_id, "written": [], "failed": [], "note": "out_dir empty"}
-        return self.request(
-            "POST",
-            f"/api/agents/jobs/{job_id}/upload",
-            {
-                "agentId": self.agent_id,
-                "leaseToken": lease_token,
-                "files": files,
-            },
-        )
+        missing = [
+            entry["path"]
+            for entry in manifest
+            if entry["path"] not in written and entry["path"] not in referenced
+        ]
+        if missing:
+            raise RuntimeError(
+                "artifact delivery incomplete; cloud out/ missing: " + ", ".join(sorted(missing))
+            )
+        if server_failed:
+            reasons = "; ".join(
+                f"{item.get('path')}: {item.get('reason')}" if isinstance(item, dict) else str(item)
+                for item in server_failed
+            )
+            raise RuntimeError(f"artifact upload failed: {reasons}")
+        manifest_out = [
+            {**entry, **({"ref": ref_by_path[entry["path"]]} if entry["path"] in ref_by_path else {})}
+            for entry in manifest
+        ]
+        return {
+            "jobId": job_id,
+            "manifest": manifest_out,
+            "written": sorted(written),
+            "referenced": sorted(referenced),
+        }
+
+    # --- durable resume state ------------------------------------------------
+    # The cloud only learns a scheduler id from the first "running" callback. A
+    # crash between yhbatch success and that callback would otherwise cause a
+    # duplicate submit after restart; the state file bridges that window.
+
+    def load_state(self, job_id: str) -> dict[str, Any]:
+        try:
+            with (self.state_dir / f"{job_id}.json").open("r", encoding="utf-8") as handle:
+                data = json.load(handle)
+                return data if isinstance(data, dict) else {}
+        except (OSError, json.JSONDecodeError):
+            return {}
+
+    def save_state(self, job_id: str, **fields: Any) -> dict[str, Any]:
+        self.state_dir.mkdir(parents=True, exist_ok=True)
+        data = self.load_state(job_id)
+        data.update(fields)
+        data["updatedAt"] = time.time()
+        tmp = self.state_dir / f"{job_id}.tmp"
+        with tmp.open("w", encoding="utf-8") as handle:
+            json.dump(data, handle, ensure_ascii=False, sort_keys=True)
+        tmp.replace(self.state_dir / f"{job_id}.json")
+        return data
+
+    def drop_state(self, job_id: str) -> None:
+        for name in (f"{job_id}.json", f"{job_id}.tmp"):
+            try:
+                (self.state_dir / name).unlink(missing_ok=True)
+            except OSError:
+                pass
+
+    def load_cancelled(self) -> set[str]:
+        try:
+            with (self.state_dir / "cancelled.json").open("r", encoding="utf-8") as handle:
+                data = json.load(handle)
+                return set(str(x) for x in (data.get("externalIds") or []))
+        except (OSError, json.JSONDecodeError):
+            return set()
+
+    def record_cancelled(self, external_id: str) -> None:
+        self.state_dir.mkdir(parents=True, exist_ok=True)
+        known = self.load_cancelled()
+        known.add(external_id)
+        tmp = self.state_dir / "cancelled.tmp"
+        with tmp.open("w", encoding="utf-8") as handle:
+            json.dump({"externalIds": sorted(known), "updatedAt": time.time()}, handle, ensure_ascii=False)
+        tmp.replace(self.state_dir / "cancelled.json")
+
+    def _decide_external(self, job: dict[str, Any], local_external: str) -> tuple[str, str]:
+        """Pick the scheduler external id for a job, resuming when possible.
+
+        Priority: cloud resume payload / scheduler id, then this agent's
+        durable local state (covers the crash window before the first "running"
+        callback reached the cloud). An empty return means a fresh yhbatch
+        submit.
+        """
+        cloud_external = str(job.get("externalId") or "")
+        if bool(job.get("resume")) or cloud_external.startswith("yh-"):
+            return cloud_external, "agent resumed existing yh job (cloud externalId)"
+        if local_external.startswith("yh-"):
+            return local_external, "agent resumed yh job from local state (cloud not yet updated)"
+        return "", ""
+
+    def _effective_started_at(
+        self, job_id: str, job: dict[str, Any], state: dict[str, Any]
+    ) -> float | None:
+        """Immutable elapsed baseline for this job.
+
+        Prefers the claim payload's startedAt (set once by the cloud at first
+        claim, returned again on resume) and falls back to durable local state;
+        otherwise None and the caller seeds it on the first "running" poll.
+        """
+        return parse_iso_time(job.get("startedAt")) or parse_iso_time(state.get("startedAt"))
+
+    def _publish_reference(self, job_id: str, rel: str, source: Path) -> str:
+        """Place an artifact on shared storage and return its share:// ref."""
+        if self.shared_artifact_root is None:
+            raise RuntimeError(
+                f"artifact {rel} is too large for direct upload "
+                f"(BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES={self.direct_upload_max_bytes}) "
+                "and BIOGENIUS_SHARED_ARTIFACT_ROOT is not configured"
+            )
+        safe_rel = Path(rel)
+        if safe_rel.is_absolute() or ".." in safe_rel.parts:
+            raise RuntimeError(f"unsafe artifact path for shared storage: {rel}")
+        dest = self.shared_artifact_root / self.agent_id / job_id / safe_rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            if dest.exists() or dest.is_symlink():
+                dest.unlink()
+            os.link(source, dest)
+        except OSError:
+            shutil.copy2(source, dest)
+        return f"share://{self.agent_id}/{job_id}/{rel}"
 
     def job_dir(self, job: dict[str, Any]) -> Path:
         user_id = safe_component(str(job["userId"]), "user id")
@@ -470,24 +655,36 @@ class Agent:
         work_dir = self.job_dir(job)
         work_dir.mkdir(parents=True, exist_ok=True)
         (work_dir / "out").mkdir(exist_ok=True)
+        state = self.load_state(job_id)
         try:
             self.prepare_inputs(job, work_dir)
-            current_external = str(job.get("externalId") or "")
-            if current_external.startswith("yh-"):
-                external_id, log_tail = current_external, "agent resumed existing yh job"
+            # Restart-safe resume: claim payload carries the scheduler external
+            # id for jobs this agent already submitted; durable local state
+            # covers the crash window before the first "running" callback.
+            external_id, log_tail = self._decide_external(job, str(state.get("externalId") or ""))
+            if external_id:
+                state = self.save_state(job_id, externalId=external_id)
             else:
                 external_id, log_tail = self.submit(job, work_dir)
+                state = self.save_state(job_id, externalId=external_id)
             self.callback(job_id, lease, "running", external_id=external_id, log_tail=log_tail)
+
+            started_at = self._effective_started_at(job_id, job, state)
             while True:
                 status, scheduler_log = self.scheduler_status(external_id)
-                elapsed = max(1, int(time.time() - float(job.get("startedAt") or time.time())))
+                if status == "running" and started_at is None:
+                    started_at = time.time()
+                    state = self.save_state(job_id, startedAt=started_at)
+                elapsed = max(1, int(time.time() - started_at)) if started_at else 1
                 if status in TERMINAL:
-                    # Upload before the terminal callback so the lease is still valid.
+                    artifacts = None
                     if status == "completed":
-                        try:
-                            self.upload_artifacts(job_id, lease, work_dir / "out")
-                        except Exception as upload_error:
-                            print(f"[biogenius-agent] upload failed: {upload_error}", file=sys.stderr)
+                        # Upload before the terminal callback so the lease is
+                        # still valid. Any delivery failure raises and the job
+                        # is reported "failed" with the audited error instead
+                        # of a false "completed".
+                        delivery = self.upload_artifacts(job_id, lease, work_dir / "out")
+                        artifacts = delivery.get("manifest")
                     self.callback(
                         job_id,
                         lease,
@@ -495,20 +692,41 @@ class Agent:
                         external_id=external_id,
                         elapsed_sec=elapsed,
                         log_tail=scheduler_log,
-                        artifacts=artifact_manifest(work_dir / "out") if status == "completed" else None,
+                        artifacts=artifacts,
                     )
+                    self.drop_state(job_id)
                     return
                 self.callback(job_id, lease, status, external_id=external_id, elapsed_sec=elapsed, log_tail=scheduler_log)
                 time.sleep(self.poll_seconds)
         except Exception as error:
-            self.callback(job_id, lease, "failed", log_tail=str(error))
+            message = str(error)
+            print(f"[biogenius-agent] job {job_id} failed: {message}", file=sys.stderr)
+            try:
+                self.callback(
+                    job_id,
+                    lease,
+                    "failed",
+                    external_id=str(state.get("externalId") or ""),
+                    log_tail=message,
+                )
+            except Exception:
+                pass
+            # Keep the state file: the yhbatch job may still be alive and must
+            # be resumed (never re-submitted) after a restart.
 
     def run(self) -> None:
+        cancelled = self.load_cancelled()
         while True:
             try:
                 response = self.claim()
                 for item in response.get("cancel") or []:
-                    self.cancel(str(item.get("externalId") or ""))
+                    external_id = str(item.get("externalId") or "")
+                    # The cancel list is returned on every claim; dedupe so a
+                    # scheduler job is yhcancelled at most once (idempotent).
+                    if external_id and external_id not in cancelled:
+                        self.cancel(external_id)
+                        cancelled.add(external_id)
+                        self.record_cancelled(external_id)
                 jobs = response.get("jobs") or []
                 if jobs:
                     for job in jobs:

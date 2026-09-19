@@ -22,6 +22,31 @@ import {
   type TianheGatewayClient,
 } from "@/lib/hpc/gateway";
 import { getPipeline, pipelineRuntimePin } from "@/lib/pipelines/catalog";
+import { createHash } from "crypto";
+import { mkdir, readFile, readdir, rm } from "fs/promises";
+import { join, relative } from "path";
+
+async function localFiles(root: string) {
+  const files: string[] = [];
+  const walk = async (dir: string) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) await walk(path);
+      else if (entry.isFile()) files.push(path);
+    }
+  };
+  try {
+    await walk(root);
+  } catch {
+    // Missing/unreadable input dir is reported as "empty" so stage-in fails
+    // with an explicit, actionable error instead of a raw ENOENT.
+  }
+  return files;
+}
+
+async function sha256Path(path: string) {
+  return createHash("sha256").update(await readFile(path)).digest("hex");
+}
 
 /**
  * Tianhe HIS adapter (Changsha).
@@ -156,15 +181,19 @@ export class TianheYhAdapter implements HpcAdapter {
         `stage-in mkdir 失败（code=${r.code}）：${(r.stderr || r.stdout).trim().slice(0, 500) || "unknown"}`,
       );
     }
-    // File transfer (scp/rsync) is on-prem agent responsibility once dirs exist.
-    // Mark readiness with a stamp so submit can assert stage completed.
-    const stamp = await client.exec(
-      `printf '%s\\n' ${shellQuote(req.workDir)} > ${shellQuote(`${scratch}/in/.stage_in_ok`)}`,
-    );
-    if (stamp.code !== 0) {
-      throw new HisGatewayNotConnectedError(
-        `stage-in stamp 失败（code=${stamp.code}）：拒绝假装已上载。`,
-      );
+    if (!client.upload) throw new HisGatewayNotConnectedError("HIS 客户端未实现文件上传，拒绝假装 stage-in 完成。");
+    const inputRoot = join(req.workDir, "in");
+    const files = await localFiles(inputRoot);
+    if (files.length === 0) throw new HisGatewayNotConnectedError("stage-in 输入目录为空。");
+    for (const file of files) {
+      const rel = relative(inputRoot, file).replace(/\\/g, "/");
+      const remote = `${scratch}/in/${rel}`;
+      await client.exec(`mkdir -p ${shellQuote(remote.slice(0, remote.lastIndexOf("/")))}`);
+      const copied = await client.upload(file, remote);
+      if (copied.code !== 0) throw new HisGatewayNotConnectedError(`stage-in 上传失败：${rel}`);
+      const expected = await sha256Path(file);
+      const verified = await client.exec(`printf '%s  %s\\n' ${shellQuote(expected)} ${shellQuote(remote)} | sha256sum -c -`);
+      if (verified.code !== 0) throw new HisGatewayNotConnectedError(`stage-in SHA-256 校验失败：${rel}`);
     }
   }
 
@@ -172,15 +201,26 @@ export class TianheYhAdapter implements HpcAdapter {
   async stageOut(req: StageRequest): Promise<void> {
     const scratch = tianheScratchDir(req.userId, req.jobId);
     const { client } = await requireLiveGateway("stage-out");
-    const stamp = await client.exec(
-      `printf '%s\\n' ${shellQuote(req.workDir)} > ${shellQuote(`${scratch}/out/.stage_out_ok`)}`,
-    );
-    if (stamp.code !== 0) {
-      throw new HisGatewayNotConnectedError(
-        `stage-out stamp 失败（code=${stamp.code}）：拒绝假装已回传。`,
-      );
+    if (!client.download) throw new HisGatewayNotConnectedError("HIS 客户端未实现结果下载，拒绝假装 stage-out 完成。");
+    const manifest = await client.exec(`cd ${shellQuote(`${scratch}/out`)} && find . -type f -print0 | sort -z | xargs -0 -r sha256sum`);
+    if (manifest.code !== 0 || !manifest.stdout.trim()) throw new HisGatewayNotConnectedError("超算 out/ 为空或无法生成 SHA-256 清单。");
+    await mkdir(req.workDir, { recursive: true });
+    // scp -r nests a stale remote dir INSIDE an existing local out/ (out/out/…).
+    // Always start from a clean target so verification paths stay exact.
+    await rm(join(req.workDir, "out"), { recursive: true, force: true });
+    const copied = await client.download(`${scratch}/out`, req.workDir);
+    if (copied.code !== 0) throw new HisGatewayNotConnectedError("stage-out 下载失败。");
+    for (const line of manifest.stdout.trim().split(/\r?\n/)) {
+      const match = line.match(/^([a-f0-9]{64})\s+\*?\.\/(.+)$/i);
+      if (!match) throw new HisGatewayNotConnectedError("远端结果清单格式无效。");
+      const local = join(req.workDir, "out", match[2]);
+      if ((await sha256Path(local)) !== match[1].toLowerCase()) {
+        throw new HisGatewayNotConnectedError(`stage-out SHA-256 校验失败：${match[2]}`);
+      }
     }
-    const cleanup = await client.exec(`rm -rf ${shellQuote(`${scratch}/work`)}`);
+    // Verified download is on the platform now; reclaim the whole per-job
+    // scratch tree (in/work/out) so HIS storage never leaks per delivered job.
+    const cleanup = await client.exec(`rm -rf ${shellQuote(scratch)}`);
     if (cleanup.code !== 0) {
       throw new HisGatewayNotConnectedError(
         `stage-out cleanup 失败（code=${cleanup.code}）：${(cleanup.stderr || cleanup.stdout).trim().slice(0, 400)}`,

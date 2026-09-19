@@ -18,12 +18,51 @@ export type BiogeniusStepStatus = {
   checkRecord?: { step: number; status: string; analysis?: string };
 };
 
+export const BIOGENIUS_GATEWAY_TOKEN_HEADER = "X-BioGenius-Gateway-Token";
+
 function gatewayUrl() {
   return (process.env.BIOGENIUS_GATEWAY || "http://127.0.0.1:43128").replace(/\/$/, "");
 }
 
 export function biogeniusGatewayUrl() {
   return gatewayUrl();
+}
+
+/** Explicit test mode: allows gateway calls without the service token. Never enable in production. */
+export function biogeniusGatewayTestMode() {
+  return process.env.BIOGENIUS_GATEWAY_TEST_MODE === "1";
+}
+
+function gatewayToken() {
+  return (process.env.BIOGENIUS_GATEWAY_TOKEN || "").trim();
+}
+
+/**
+ * Fail closed: without BIOGENIUS_GATEWAY_TOKEN the client refuses to call the
+ * gateway (outside explicit BIOGENIUS_GATEWAY_TEST_MODE=1). The gateway rejects
+ * every endpoint except GET /health without the token, so calling it anyway
+ * could only produce 401/503 errors — better to fail with a clear config error.
+ */
+function requireGatewayToken(): string {
+  const token = gatewayToken();
+  if (!token && !biogeniusGatewayTestMode()) {
+    throw new Error(
+      "BIOGENIUS_GATEWAY_TOKEN is not configured — refusing to call the BioGenius gateway (fail closed); set it in .env (see .env.example)",
+    );
+  }
+  return token;
+}
+
+function gatewayHeaders(): Record<string, string> {
+  const token = requireGatewayToken();
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers[BIOGENIUS_GATEWAY_TOKEN_HEADER] = token;
+  return headers;
+}
+
+function gatewayAuthHeaders(): Record<string, string> {
+  const token = requireGatewayToken();
+  return token ? { [BIOGENIUS_GATEWAY_TOKEN_HEADER]: token } : {};
 }
 
 async function parseJson(res: Response) {
@@ -43,7 +82,7 @@ async function parseJson(res: Response) {
 
 export async function biogeniusHealth(): Promise<{ ok: boolean; agents?: string[]; detail?: string }> {
   try {
-    const res = await fetch(`${gatewayUrl()}/health`, { cache: "no-store" });
+    const res = await fetch(`${gatewayUrl()}/health`, { cache: "no-store", headers: gatewayAuthHeaders() });
     if (!res.ok) return { ok: false, detail: `HTTP ${res.status}` };
     return (await res.json()) as { ok: boolean; agents?: string[] };
   } catch (e) {
@@ -63,15 +102,20 @@ export type BiogeniusChainStep = {
 export async function biogeniusPlan(input: {
   goal: string;
   files?: string[];
+  /**
+   * Deprecated and never sent: the gateway generates taskId server-side and
+   * returns it in the response; client-chosen task ids are not accepted.
+   */
   taskId?: string;
   /** When set, gateway writes PLAN.json from template — LLM only fills params, not steps. */
   chainTemplateId?: string;
   chainSteps?: BiogeniusChainStep[];
 }): Promise<{ taskId: string; plan: BiogeniusPlan; status: string; workflowStage?: string }> {
+  const { goal, files, chainTemplateId, chainSteps } = input;
   const res = await fetch(`${gatewayUrl()}/plan`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
+    headers: gatewayHeaders(),
+    body: JSON.stringify({ goal, files, chainTemplateId, chainSteps }),
     signal: AbortSignal.timeout(180_000),
   });
   const data = await parseJson(res);
@@ -90,7 +134,7 @@ export async function biogeniusConfirm(input: {
 }): Promise<{ taskId: string; workflowStage: string; confirmToken: string }> {
   const res = await fetch(`${gatewayUrl()}/confirm`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: gatewayHeaders(),
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(30_000),
   });
@@ -106,11 +150,12 @@ export async function biogeniusExecuteStep(input: {
   taskId: string;
   step: number;
   files?: string[];
+  /** Must resolve inside the gateway allowlist (BIOGENIUS_WORK_DIR_ROOTS) or the request is rejected 400. */
   workDir?: string;
 }): Promise<{ passed: boolean; phase: string; step: number }> {
   const res = await fetch(`${gatewayUrl()}/execute-step`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: gatewayHeaders(),
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(300_000),
   });
@@ -125,7 +170,7 @@ export async function biogeniusDebugStep(input: {
 }): Promise<{ passed: boolean; phase: string; step: number }> {
   const res = await fetch(`${gatewayUrl()}/debug`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: gatewayHeaders(),
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(300_000),
   });
@@ -136,11 +181,12 @@ export async function biogeniusDebugStep(input: {
 export async function biogeniusCheckStep(input: {
   taskId: string;
   step: number;
+  /** Must resolve inside the gateway allowlist (BIOGENIUS_WORK_DIR_ROOTS) or the request is rejected 400. */
   workDir?: string;
 }): Promise<{ passed: boolean; checkRecord?: { analysis?: string; status?: string } }> {
   const res = await fetch(`${gatewayUrl()}/check`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: gatewayHeaders(),
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(120_000),
   });
@@ -155,12 +201,13 @@ export async function biogeniusExecute(input: {
   taskId: string;
   files?: string[];
   goal?: string;
+  /** Must resolve inside the gateway allowlist (BIOGENIUS_WORK_DIR_ROOTS) or the request is rejected 400. */
   workDir?: string;
   confirmToken?: string;
 }): Promise<{ externalId: string; status: string }> {
   const res = await fetch(`${gatewayUrl()}/execute`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: gatewayHeaders(),
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(30_000),
   });
@@ -182,7 +229,10 @@ export async function biogeniusStatus(taskId: string): Promise<{
   steps?: BiogeniusStepStatus[];
 }> {
   const id = taskId.replace(/^biogenius-/, "");
-  const res = await fetch(`${gatewayUrl()}/jobs/${encodeURIComponent(id)}`, { cache: "no-store" });
+  const res = await fetch(`${gatewayUrl()}/jobs/${encodeURIComponent(id)}`, {
+    cache: "no-store",
+    headers: gatewayAuthHeaders(),
+  });
   const data = await parseJson(res);
   return {
     status: String(data.status || "running"),
@@ -201,7 +251,10 @@ export async function biogeniusStatus(taskId: string): Promise<{
 
 export async function biogeniusStop(taskId: string) {
   const id = taskId.replace(/^biogenius-/, "");
-  await fetch(`${gatewayUrl()}/jobs/${encodeURIComponent(id)}/stop`, { method: "POST" }).catch(() => undefined);
+  await fetch(`${gatewayUrl()}/jobs/${encodeURIComponent(id)}/stop`, {
+    method: "POST",
+    headers: gatewayHeaders(),
+  }).catch(() => undefined);
 }
 
 export function planSteps(plan: BiogeniusPlan): string[] {

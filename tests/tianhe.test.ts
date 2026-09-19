@@ -1,5 +1,9 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "crypto";
+import { mkdir as fsMkdir, mkdtemp, readFile as fsReadFile, rm as fsRm, writeFile as fsWriteFile } from "fs/promises";
+import { tmpdir } from "os";
+import { dirname, join } from "path";
 import { getAdapter } from "../src/lib/hpc/adapter";
 import {
   ALLOWED_YH_QUEUES,
@@ -247,21 +251,6 @@ describe("TianheYhAdapter reserved interface", () => {
 
     await tianheAdapter.cancel("yh-424242");
     assert.ok(calls.some((c) => c === "yhcancel 424242"));
-
-    await tianheAdapter.stageIn({
-      userId: "u1",
-      jobId: "job_z",
-      projectId: "p",
-      pipelineId: "bulk-rnaseq-fastq-v1",
-      workDir: "/tmp/x",
-    });
-    await tianheAdapter.stageOut({
-      userId: "u1",
-      jobId: "job_z",
-      projectId: "p",
-      pipelineId: "bulk-rnaseq-fastq-v1",
-      workDir: "/tmp/x",
-    });
   });
 
   it("connected path refuses when yhbatch returns no jobid", async () => {
@@ -307,5 +296,218 @@ describe("TianheYhAdapter reserved interface", () => {
     const result = await runBulkRnaseqFastqLocal({ workDir: dir });
     assert.match(result.log, /不是天河/);
     assert.equal(/yh-\d|已在超算/.test(result.log), false);
+  });
+});
+
+/**
+ * In-memory "remote filesystem" so stage-in/out move real bytes through
+ * upload/download and every SHA-256 check is computed from actual content.
+ */
+function transferMock(opts?: {
+  corruptUpload?: boolean;
+  corruptDownload?: boolean;
+  noUpload?: boolean;
+  noDownload?: boolean;
+}) {
+  const remoteFiles = new Map<string, Buffer>();
+  const execCalls: string[] = [];
+  const sha256 = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
+  const client: TianheGatewayClient = {
+    probe: async () => true,
+    exec: async (cmd: string) => {
+      execCalls.push(cmd);
+      if (cmd.startsWith("mkdir")) return { stdout: "", stderr: "", code: 0 };
+      const verify = cmd.match(/printf '%s  %s\\n' ([a-f0-9]{64}) (\S+) \| sha256sum -c -/);
+      if (verify) {
+        const bytes = remoteFiles.get(verify[2]);
+        if (!bytes) return { stdout: "", stderr: `${verify[2]}: no such file`, code: 1 };
+        if (sha256(bytes) !== verify[1]) return { stdout: `${verify[2]}: FAILED`, stderr: "checksum mismatch", code: 1 };
+        return { stdout: `${verify[2]}: OK`, stderr: "", code: 0 };
+      }
+      const find = cmd.match(/cd (\S+) && find \. -type f/);
+      if (find) {
+        const dir = find[1];
+        const stdout = [...remoteFiles.entries()]
+          .filter(([p]) => p.startsWith(`${dir}/`))
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([p, b]) => `${sha256(b)}  ./${p.slice(dir.length + 1)}`)
+          .join("\n");
+        return { stdout, stderr: "", code: 0 };
+      }
+      if (cmd.startsWith("rm -rf")) {
+        const target = cmd.slice(7).trim();
+        for (const key of [...remoteFiles.keys()]) {
+          if (key === target || key.startsWith(`${target}/`)) remoteFiles.delete(key);
+        }
+        return { stdout: "", stderr: "", code: 0 };
+      }
+      return { stdout: "", stderr: "", code: 0 };
+    },
+    ...(opts?.noUpload
+      ? {}
+      : {
+          upload: async (localPath: string, remotePath: string) => {
+            const content = await fsReadFile(localPath);
+            remoteFiles.set(remotePath, opts?.corruptUpload ? Buffer.concat([content, Buffer.from("bit-rot")]) : content);
+            return { stdout: "", stderr: "", code: 0 };
+          },
+        }),
+    ...(opts?.noDownload
+      ? {}
+      : {
+          download: async (remotePath: string, localPath: string) => {
+            const base = remotePath.split("/").pop() || "out";
+            for (const [p, b] of remoteFiles) {
+              if (!p.startsWith(`${remotePath}/`)) continue;
+              const dest = join(localPath, base, p.slice(remotePath.length + 1));
+              await fsMkdir(dirname(dest), { recursive: true });
+              await fsWriteFile(dest, opts?.corruptDownload ? Buffer.concat([b, Buffer.from("bit-rot")]) : b);
+            }
+            return { stdout: "", stderr: "", code: 0 };
+          },
+        }),
+  };
+  return { client, remoteFiles, execCalls };
+}
+
+describe("Tianhe real byte transfer (stage-in/out)", () => {
+  it("stage-in uploads every input file and verifies remote sha256sum", async () => {
+    setHisEnv();
+    const dir = await mkdtemp(join(tmpdir(), "th-transfer-"));
+    const workDir = join(dir, "work");
+    await fsMkdir(join(workDir, "in", "sub"), { recursive: true });
+    await fsWriteFile(join(workDir, "in", "counts.tsv"), "gene\tA\nB\t2\n");
+    await fsWriteFile(join(workDir, "in", "sub", "meta.tsv"), "sample\tcond\n");
+    const mock = transferMock();
+    setTianheGatewayFactory(() => mock.client);
+    await tianheAdapter.stageIn({
+      userId: "u1",
+      jobId: "job_tr1",
+      projectId: "p",
+      pipelineId: "bulk-rnaseq-v1",
+      workDir,
+    });
+    const scratch = tianheScratchDir("u1", "job_tr1");
+    assert.deepEqual(
+      [...mock.remoteFiles.keys()].map((k) => k.replace(`${scratch}/in/`, "")).sort(),
+      ["counts.tsv", "sub/meta.tsv"],
+      "every local input file must be uploaded (nested included)",
+    );
+    assert.ok(
+      mock.execCalls.some((c) => c.includes("sha256sum -c -")),
+      "remote sha256 verification must run for uploaded bytes",
+    );
+    await fsRm(dir, { recursive: true, force: true });
+  });
+
+  it("stage-in fails closed when the client cannot upload", async () => {
+    setHisEnv();
+    const dir = await mkdtemp(join(tmpdir(), "th-noupload-"));
+    const workDir = join(dir, "work");
+    await fsMkdir(join(workDir, "in"), { recursive: true });
+    await fsWriteFile(join(workDir, "in", "counts.tsv"), "x\n");
+    setTianheGatewayFactory(() => transferMock({ noUpload: true }).client);
+    await assert.rejects(
+      () =>
+        tianheAdapter.stageIn({ userId: "u1", jobId: "job_tr2", projectId: "p", pipelineId: "bulk-rnaseq-v1", workDir }),
+      (e: unknown) => e instanceof HisGatewayNotConnectedError && /未实现文件上传/.test((e as Error).message),
+      "a client without byte transfer must never let stage-in pass",
+    );
+    await fsRm(dir, { recursive: true, force: true });
+  });
+
+  it("stage-in refuses an empty/missing input dir instead of faking stage", async () => {
+    setHisEnv();
+    const dir = await mkdtemp(join(tmpdir(), "th-emptyin-"));
+    setTianheGatewayFactory(() => transferMock().client);
+    await assert.rejects(
+      () =>
+        tianheAdapter.stageIn({ userId: "u1", jobId: "job_tr2b", projectId: "p", pipelineId: "bulk-rnaseq-v1", workDir: dir }),
+      (e: unknown) => e instanceof HisGatewayNotConnectedError && /stage-in 输入目录为空/.test((e as Error).message),
+    );
+    await fsRm(dir, { recursive: true, force: true });
+  });
+
+  it("stage-in rejects corrupted transfer bytes (remote hash mismatch)", async () => {
+    setHisEnv();
+    const dir = await mkdtemp(join(tmpdir(), "th-corruptup-"));
+    const workDir = join(dir, "work");
+    await fsMkdir(join(workDir, "in"), { recursive: true });
+    await fsWriteFile(join(workDir, "in", "counts.tsv"), "gene\tA\n");
+    setTianheGatewayFactory(() => transferMock({ corruptUpload: true }).client);
+    await assert.rejects(
+      () =>
+        tianheAdapter.stageIn({ userId: "u1", jobId: "job_tr4", projectId: "p", pipelineId: "bulk-rnaseq-v1", workDir }),
+      (e: unknown) => e instanceof HisGatewayNotConnectedError && /stage-in SHA-256 校验失败/.test((e as Error).message),
+    );
+    await fsRm(dir, { recursive: true, force: true });
+  });
+
+  it("stage-out fails closed when the client cannot download", async () => {
+    setHisEnv();
+    const dir = await mkdtemp(join(tmpdir(), "th-nodl-"));
+    setTianheGatewayFactory(() => transferMock({ noDownload: true }).client);
+    await assert.rejects(
+      () =>
+        tianheAdapter.stageOut({ userId: "u1", jobId: "job_tr5", projectId: "p", pipelineId: "bulk-rnaseq-v1", workDir: dir }),
+      (e: unknown) => e instanceof HisGatewayNotConnectedError && /未实现结果下载/.test((e as Error).message),
+    );
+    await fsRm(dir, { recursive: true, force: true });
+  });
+
+  it("stage-out rejects an empty remote out dir", async () => {
+    setHisEnv();
+    const dir = await mkdtemp(join(tmpdir(), "th-emptyout-"));
+    setTianheGatewayFactory(() => transferMock().client);
+    await assert.rejects(
+      () =>
+        tianheAdapter.stageOut({ userId: "u1", jobId: "job_tr6", projectId: "p", pipelineId: "bulk-rnaseq-v1", workDir: dir }),
+      (e: unknown) => e instanceof HisGatewayNotConnectedError && /out\/ 为空/.test((e as Error).message),
+    );
+    await fsRm(dir, { recursive: true, force: true });
+  });
+
+  it("stage-out downloads real bytes, verifies local sha256, and cleans the whole scratch", async () => {
+    setHisEnv();
+    const dir = await mkdtemp(join(tmpdir(), "th-out-"));
+    const workDir = join(dir, "work");
+    await fsMkdir(workDir, { recursive: true });
+    const mock = transferMock();
+    const scratch = tianheScratchDir("u1", "job_tr7");
+    const report = Buffer.from("gene,log2fc,pvalue\nA,1.2,0.001\n");
+    mock.remoteFiles.set(`${scratch}/out/report.tsv`, report);
+    mock.remoteFiles.set(`${scratch}/out/figs/volcano.png`, Buffer.from("fakepng"));
+    setTianheGatewayFactory(() => mock.client);
+    await tianheAdapter.stageOut({
+      userId: "u1",
+      jobId: "job_tr7",
+      projectId: "p",
+      pipelineId: "bulk-rnaseq-v1",
+      workDir,
+    });
+    assert.equal((await fsReadFile(join(workDir, "out", "report.tsv"))).toString("utf8"), report.toString("utf8"));
+    assert.equal((await fsReadFile(join(workDir, "out", "figs", "volcano.png"))).toString("utf8"), "fakepng");
+    assert.ok(
+      mock.execCalls.some((c) => c === `rm -rf ${scratch}`),
+      "the whole per-job scratch tree must be reclaimed after a verified download",
+    );
+    await fsRm(dir, { recursive: true, force: true });
+  });
+
+  it("stage-out rejects corrupted downloads (local hash mismatch)", async () => {
+    setHisEnv();
+    const dir = await mkdtemp(join(tmpdir(), "th-corruptdl-"));
+    const workDir = join(dir, "work");
+    await fsMkdir(workDir, { recursive: true });
+    const mock = transferMock({ corruptDownload: true });
+    const scratch = tianheScratchDir("u1", "job_tr8");
+    mock.remoteFiles.set(`${scratch}/out/report.tsv`, Buffer.from("gene,log2fc\nA,1.2\n"));
+    setTianheGatewayFactory(() => mock.client);
+    await assert.rejects(
+      () =>
+        tianheAdapter.stageOut({ userId: "u1", jobId: "job_tr8", projectId: "p", pipelineId: "bulk-rnaseq-v1", workDir }),
+      (e: unknown) => e instanceof HisGatewayNotConnectedError && /stage-out SHA-256 校验失败/.test((e as Error).message),
+    );
+    await fsRm(dir, { recursive: true, force: true });
   });
 });

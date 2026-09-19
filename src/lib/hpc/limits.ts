@@ -21,3 +21,10 @@ export class MissingInputError extends Error {
     this.name = "MissingInputError";
   }
 }
+
+export class InputBindingError extends Error {
+  status = 400;
+  constructor(message: string) {
+    super(message);
+  }
+}

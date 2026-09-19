@@ -34,5 +34,14 @@ export BIOGENIUS_YHACCT="${BIOGENIUS_YHACCT:-yhacct}"
 # --- dry-run toggle (set to 1 for cloud/agent handshake testing without real yhbatch) ---
 export BIOGENIUS_AGENT_DRY_RUN="${BIOGENIUS_AGENT_DRY_RUN:-0}"
 
+# --- result delivery (must match cloud BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES) ---
+export BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES="${BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES:-8388608}"
+if [[ -n "${BIOGENIUS_SHARED_ARTIFACT_ROOT:-}" ]]; then
+  export BIOGENIUS_SHARED_ARTIFACT_ROOT
+fi
+if [[ -n "${BIOGENIUS_AGENT_STATE_DIR:-}" ]]; then
+  export BIOGENIUS_AGENT_STATE_DIR
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 exec python3 "${SCRIPT_DIR}/biogenius_hpc_agent.py"

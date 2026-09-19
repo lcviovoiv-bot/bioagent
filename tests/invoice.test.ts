@@ -9,10 +9,16 @@ import {
 } from "../src/lib/billing/invoice-rules";
 import { validateInvoiceProfile } from "../src/lib/billing/invoice-profile";
 
-const dbUrl = "file:./test.db";
+const dbUrl = "file:./invoice-test.db";
 process.env.DATABASE_URL = dbUrl;
 
-before(() => {
+before(async () => {
+  // Own database + explicit cleanup: billing.test.ts used to share
+  // file:./test.db, and a Windows-locked unlink there leaked rows into this
+  // suite as unique-constraint failures. Always start from an empty database.
+  const { rm } = await import("fs/promises");
+  await rm("prisma/invoice-test.db", { force: true }).catch(() => undefined);
+  await rm("prisma/invoice-test.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -21,7 +27,7 @@ before(() => {
 
 after(async () => {
   const { unlink } = await import("fs/promises");
-  await unlink("prisma/test.db").catch(() => undefined);
+  await unlink("prisma/invoice-test.db").catch(() => undefined);
 });
 
 describe("remainingInvoiceableFen", () => {

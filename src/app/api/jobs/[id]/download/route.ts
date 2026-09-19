@@ -1,13 +1,80 @@
-import { execFile } from "child_process";
-import { promisify } from "util";
-import { join } from "path";
+import { spawn } from "child_process";
+import { createHash } from "crypto";
+import { createReadStream } from "fs";
+import { access, copyFile, mkdir } from "fs/promises";
+import { Readable } from "stream";
 import { NextResponse } from "next/server";
 import { requireUserId, unauthorized } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { jobWorkDir } from "@/lib/files";
-import { readFile } from "fs/promises";
+import { dirname, join } from "path";
 
-const exec = promisify(execFile);
+type ReferencedArtifact = { path: string; sha256: string; ref: string };
+
+async function sha256File(path: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = createHash("sha256");
+    const stream = createReadStream(path);
+    stream.on("data", (chunk) => hash.update(chunk));
+    stream.on("error", reject);
+    stream.on("end", () => resolve(hash.digest("hex")));
+  });
+}
+
+function safeRelSegments(raw: string): string[] {
+  const segments = raw.replace(/\\/g, "/").split("/");
+  if (segments.some((segment) => !segment || segment === "." || segment === "..")) {
+    throw new Error(`非法产物路径：${raw}`);
+  }
+  return segments;
+}
+
+/**
+ * Large agent artifacts are delivered as shared-storage references
+ * (share://agentId/jobId/relpath) instead of base64 through the control
+ * plane. Materialize them into the local out/ (with SHA-256 verification) so
+ * the streamed tarball is the complete verified delivery — never a package
+ * that silently omits the big files.
+ */
+async function materializeSharedReferences(job: {
+  userId: string;
+  projectId: string;
+  id: string;
+  agentArtifactsJson: string;
+}) {
+  let envelope: { referenced?: ReferencedArtifact[] } = {};
+  try {
+    envelope = JSON.parse(job.agentArtifactsJson || "{}") as typeof envelope;
+  } catch {
+    envelope = {};
+  }
+  const references = Array.isArray(envelope.referenced) ? envelope.referenced : [];
+  if (references.length === 0) return;
+  const root = process.env.BIOGENIUS_SHARED_ARTIFACT_ROOT?.trim();
+  if (!root) {
+    throw new Error("BIOGENIUS_SHARED_ARTIFACT_ROOT 未配置：share:// 引用产物无法物化，拒绝不完整的交付包");
+  }
+  const dir = jobWorkDir(job.userId, job.projectId, job.id);
+  for (const ref of references) {
+    if (ref.ref.startsWith("hpc://")) {
+      throw new Error(`hpc:// 引用仍留在超算侧，无法交付：${ref.path}（请先把该产物发布到共享存储）`);
+    }
+    if (!ref.ref.startsWith("share://")) {
+      throw new Error(`未知的产物引用协议：${ref.ref}`);
+    }
+    const refSegments = safeRelSegments(ref.ref.slice("share://".length));
+    if (refSegments.length < 3) {
+      throw new Error(`非法共享存储引用：${ref.ref}`);
+    }
+    const source = join(root, ...refSegments);
+    const dest = join(dir, "out", ...safeRelSegments(ref.path));
+    await mkdir(dirname(dest), { recursive: true });
+    await copyFile(source, dest);
+    if ((await sha256File(dest)) !== ref.sha256.toLowerCase()) {
+      throw new Error(`共享产物 SHA-256 校验失败：${ref.path}`);
+    }
+  }
+}
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const userId = await requireUserId(req);
@@ -15,15 +82,26 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const { id } = await ctx.params;
   const job = await prisma.job.findFirst({ where: { id, userId } });
   if (!job) return NextResponse.json({ error: "not found" }, { status: 404 });
+  if (job.status !== "completed") {
+    return NextResponse.json({ error: "delivery is available only after verified completion" }, { status: 409 });
+  }
   const dir = jobWorkDir(job.userId, job.projectId, job.id);
-  const dest = join(dir, "delivery.tgz");
   try {
-    await exec("tar", ["-czf", dest, "-C", dir, "out"]);
-    const buf = await readFile(dest);
-    return new NextResponse(buf, {
+    await materializeSharedReferences(job);
+  } catch (e) {
+    return NextResponse.json({ error: e instanceof Error ? e.message : "artifact staging failed" }, { status: 502 });
+  }
+  try {
+    await access(`${dir}/out`);
+    const tar = spawn("tar", ["-czf", "-", "-C", dir, "out"], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const stream = Readable.toWeb(tar.stdout) as ReadableStream;
+    return new NextResponse(stream, {
       headers: {
         "Content-Type": "application/gzip",
         "Content-Disposition": `attachment; filename="${id}-delivery.tgz"`,
+        "Cache-Control": "no-store",
       },
     });
   } catch (e) {

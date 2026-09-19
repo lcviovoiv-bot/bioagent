@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { validateInvoiceProfile, type InvoiceProfileInput } from "@/lib/billing/invoice-profile";
+import { sandboxPaymentsEnabled } from "@/lib/payments/orders";
 import {
   InvoiceError,
   assertCanAllocate,
@@ -84,12 +85,24 @@ export async function deleteInvoiceProfile(userId: string, id: string) {
   return { ok: true };
 }
 
+/**
+ * Sandbox-paid recharges are not real revenue. When sandbox money is live in a
+ * production deployment, invoice requests must be rejected outright: real
+ * invoices may only be issued against real provider callbacks.
+ */
+export function sandboxInvoicingBlocked(): boolean {
+  return process.env.NODE_ENV === "production" && sandboxPaymentsEnabled();
+}
+
 export async function submitInvoiceRequest(input: {
   userId: string;
   profileId: string;
   items: { rechargeOrderId: string; amountFen: number }[];
   userNote?: string;
 }) {
+  if (sandboxInvoicingBlocked()) {
+    throw new InvoiceError("沙箱支付充值不可开票：生产环境需接入真实支付回调后方可开票");
+  }
   const items = input.items.map((item) => ({
     rechargeOrderId: item.rechargeOrderId,
     amountFen: item.amountFen,

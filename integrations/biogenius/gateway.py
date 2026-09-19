@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
@@ -27,6 +28,15 @@ os.chdir(ROOT)
 
 from agents.BioGenius import BioGenius  # noqa: E402
 from hash_embeddings import HashingEmbeddings  # noqa: E402
+from gateway_auth import (  # noqa: E402
+    GATEWAY_TOKEN_HEADER,
+    GatewayError,
+    authorize_request,
+    gateway_token,
+    new_task_id,
+    require_task_id,
+    resolve_work_dir,
+)
 from gates import (  # noqa: E402
     GateError,
     assert_confirmed,
@@ -50,6 +60,33 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger("biogenius-gateway")
 
 app = FastAPI(title="智生云算 · BioGenius Gateway", version="0.2.0")
+
+
+@app.middleware("http")
+async def require_service_token(request: Request, call_next):
+    """P0: every endpoint except GET /health requires the service token.
+
+    Client-supplied BIOGENIUS_GATEWAY_TOKEN is compared in constant time; a
+    gateway without a token configured serves nothing but /health (503 fail
+    closed). Covers /docs, /redoc and /openapi.json too.
+    """
+    try:
+        authorize_request(
+            request.url.path,
+            request.headers.get(GATEWAY_TOKEN_HEADER, ""),
+            gateway_token(),
+        )
+    except GatewayError as e:
+        log.warning("auth rejected %s %s: %s", request.method, request.url.path, e.detail)
+        return JSONResponse({"detail": e.detail}, status_code=e.status_code)
+    return await call_next(request)
+
+
+@app.exception_handler(GatewayError)
+async def gateway_error_handler(_request: Request, exc: GatewayError) -> JSONResponse:
+    """Map handler-level hardening rejections (bad taskId / workDir) to 4xx."""
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
 
 JOBS: dict[str, dict[str, Any]] = {}
 LOCK = threading.Lock()
@@ -165,9 +202,10 @@ class ChainStepModel(BaseModel):
 
 
 class PlanRequest(BaseModel):
+    """Client-chosen taskId is NOT accepted — /plan always generates one server-side."""
+
     goal: str
     files: list[str] = Field(default_factory=list)
-    taskId: str | None = None
     chainTemplateId: str | None = None
     chainSteps: list[ChainStepModel] = Field(default_factory=list)
 
@@ -277,10 +315,10 @@ def _gate_http(e: GateError) -> HTTPException:
     return HTTPException(status_code=403, detail=e.detail)
 
 
-def _copy_artifacts(task_id: str, work_dir: str | None) -> None:
-    if not work_dir:
+def _copy_artifacts(task_id: str, work_dir: Path | None) -> None:
+    if work_dir is None:
         return
-    dest = Path(work_dir) / "out"
+    dest = work_dir / "out"
     dest.mkdir(parents=True, exist_ok=True)
     src = ROOT / "output" / task_id
     if src.exists():
@@ -292,7 +330,7 @@ def _copy_artifacts(task_id: str, work_dir: str | None) -> None:
         shutil.copy(plan_path(task_id), dest / "PLAN.json")
 
 
-def _run_execute(task_id: str, files: list[str], work_dir: str | None):
+def _run_execute(task_id: str, files: list[str], work_dir: Path | None):
     try:
         with LOCK:
             rec = JOBS[task_id]
@@ -331,6 +369,7 @@ def health():
     return {
         "ok": True,
         "llm": bool(api_key()),
+        "gatewayTokenConfigured": bool(gateway_token()),
         "root": str(ROOT),
         "agents": ["PLAN", "TASK/EXECUTE", "DEBUG", "CHECK"],
         "endpoints": ["/plan", "/confirm", "/execute-step", "/debug", "/check", "/execute"],
@@ -428,7 +467,8 @@ def _plan_from_chain_template(
 
 @app.post("/plan")
 def plan(req: PlanRequest):
-    task_id = (req.taskId or f"zs{int(time.time())}")[:24]
+    # P0: task ids are server-generated; a client-supplied taskId is ignored.
+    task_id = new_task_id()
     files = req.files or ["./data/demo-counts.tsv: gene-by-sample count matrix"]
     try:
         if req.chainSteps:
@@ -459,27 +499,31 @@ def plan(req: PlanRequest):
 
 @app.post("/confirm")
 def confirm(req: ConfirmRequest):
+    task_id = require_task_id(req.taskId)
     with LOCK:
-        rec = task_state(req.taskId) or init_task_state(req.taskId)
-        JOBS[req.taskId] = rec
-        if not plan_path(req.taskId).exists():
+        rec = task_state(task_id) or init_task_state(task_id)
+        JOBS[task_id] = rec
+        if not plan_path(task_id).exists():
             raise HTTPException(status_code=404, detail="plan missing; call /plan first")
         try:
             token = req.confirmToken or str(uuid.uuid4())
             mark_confirmed(rec, token)
             rec["log"] = (rec.get("log") or "") + "CONFIRM gate passed\n"
-            persist_task_state(req.taskId, rec)
+            persist_task_state(task_id, rec)
         except GateError as e:
             raise _gate_http(e) from e
-    return {"taskId": req.taskId, "workflowStage": "execute", "confirmToken": rec["confirmToken"]}
+    return {"taskId": task_id, "workflowStage": "execute", "confirmToken": rec["confirmToken"]}
 
 
 @app.post("/execute-step")
 def execute_step(req: StepRequest):
-    rec = task_state(req.taskId) or init_task_state(req.taskId)
-    JOBS[req.taskId] = rec
+    task_id = require_task_id(req.taskId)
+    # P0: work dir must resolve inside the server allowlist (BIOGENIUS_WORK_DIR_ROOTS).
+    work_dir = resolve_work_dir(req.workDir)
+    rec = task_state(task_id) or init_task_state(task_id)
+    JOBS[task_id] = rec
     files = req.files or rec.get("files") or []
-    if not plan_path(req.taskId).exists():
+    if not plan_path(task_id).exists():
         raise HTTPException(status_code=404, detail="plan missing; call /plan first")
     with LOCK:
         try:
@@ -489,15 +533,15 @@ def execute_step(req: StepRequest):
         rec["status"] = "running"
         rec.setdefault("started", time.time())
         rec["log"] = (rec.get("log") or "") + f"EXECUTE step {req.step} started\n"
-        persist_task_state(req.taskId, rec)
+        persist_task_state(task_id, rec)
     try:
-        if step_requires_llm(req.taskId, req.step):
-            manager = make_manager(req.taskId, executor=True)
+        if step_requires_llm(task_id, req.step):
+            manager = make_manager(task_id, executor=True)
             out = run_execute_step(manager, req.step, files, ROOT / "output")
         else:
-            meta = load_plan_step(req.taskId, req.step)
+            meta = load_plan_step(task_id, req.step)
             out = run_class1_local_step(
-                req.taskId,
+                task_id,
                 req.step,
                 meta,
                 ROOT / "output",
@@ -509,10 +553,10 @@ def execute_step(req: StepRequest):
         with LOCK:
             record_step_phase(rec, req.step, "execute", passed=bool(passed))
             rec["log"] = (rec.get("log") or "") + f"EXECUTE step {req.step} {'passed' if passed else 'failed'}\n"
-            persist_task_state(req.taskId, rec)
-        _copy_artifacts(req.taskId, req.workDir)
+            persist_task_state(task_id, rec)
+        _copy_artifacts(task_id, work_dir)
         return {
-            "taskId": req.taskId,
+            "taskId": task_id,
             "step": req.step,
             "phase": "execute",
             "passed": passed,
@@ -526,14 +570,15 @@ def execute_step(req: StepRequest):
         with LOCK:
             rec["status"] = "failed"
             rec["error"] = str(e)
-            persist_task_state(req.taskId, rec)
+            persist_task_state(task_id, rec)
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @app.post("/debug")
 def debug_step(req: StepRequest):
-    rec = task_state(req.taskId) or init_task_state(req.taskId)
-    JOBS[req.taskId] = rec
+    task_id = require_task_id(req.taskId)
+    rec = task_state(task_id) or init_task_state(task_id)
+    JOBS[task_id] = rec
     files = req.files or rec.get("files") or []
     with LOCK:
         try:
@@ -541,21 +586,21 @@ def debug_step(req: StepRequest):
         except GateError as e:
             raise _gate_http(e) from e
         rec["log"] = (rec.get("log") or "") + f"DEBUG step {req.step} started\n"
-        persist_task_state(req.taskId, rec)
+        persist_task_state(task_id, rec)
     try:
-        if step_requires_llm(req.taskId, req.step):
-            manager = make_manager(req.taskId, executor=True)
+        if step_requires_llm(task_id, req.step):
+            manager = make_manager(task_id, executor=True)
             out = run_debug_step(manager, req.step, files, ROOT / "output")
         else:
-            meta = load_plan_step(req.taskId, req.step)
-            out = run_class1_local_step(req.taskId, req.step, meta, ROOT / "output", phase="debug")
+            meta = load_plan_step(task_id, req.step)
+            out = run_class1_local_step(task_id, req.step, meta, ROOT / "output", phase="debug")
         passed = out.get("stats") is True
         with LOCK:
             record_step_phase(rec, req.step, "debug", passed=passed, analysis=out.get("analyze", ""))
             rec["stage"] = "check"
             rec["log"] = (rec.get("log") or "") + f"DEBUG step {req.step} {'passed' if passed else 'failed'}\n"
-            persist_task_state(req.taskId, rec)
-        return {"taskId": req.taskId, "step": req.step, "phase": "debug", "passed": passed, "output": out}
+            persist_task_state(task_id, rec)
+        return {"taskId": task_id, "step": req.step, "phase": "debug", "passed": passed, "output": out}
     except GateError as e:
         raise _gate_http(e) from e
     except Exception as e:
@@ -565,38 +610,47 @@ def debug_step(req: StepRequest):
 
 @app.post("/check")
 def check_step(req: StepRequest):
-    rec = task_state(req.taskId) or init_task_state(req.taskId)
-    JOBS[req.taskId] = rec
+    task_id = require_task_id(req.taskId)
+    # P0: work dir must resolve inside the server allowlist (BIOGENIUS_WORK_DIR_ROOTS).
+    work_dir = resolve_work_dir(req.workDir)
+    rec = task_state(task_id) or init_task_state(task_id)
+    JOBS[task_id] = rec
     with LOCK:
         try:
             assert_step_phase(rec, req.step, "check")
         except GateError as e:
             raise _gate_http(e) from e
         rec["log"] = (rec.get("log") or "") + f"CHECK step {req.step} started\n"
-        persist_task_state(req.taskId, rec)
+        persist_task_state(task_id, rec)
     try:
-        if step_requires_llm(req.taskId, req.step):
-            manager = make_manager(req.taskId, executor=False)
+        if step_requires_llm(task_id, req.step):
+            manager = make_manager(task_id, executor=False)
             out = run_check_step(manager, req.step, ROOT / "output")
         else:
-            meta = load_plan_step(req.taskId, req.step)
-            out = run_class1_local_step(req.taskId, req.step, meta, ROOT / "output", phase="check")
+            meta = load_plan_step(task_id, req.step)
+            out = run_class1_local_step(task_id, req.step, meta, ROOT / "output", phase="check")
         passed = out.get("stats") is True
-        _copy_artifacts(req.taskId, req.workDir)
+        _copy_artifacts(task_id, work_dir)
         with LOCK:
             record_step_phase(rec, req.step, "check", passed=passed, analysis=out.get("analysis", out.get("analyze", "")))
             if passed and req.step >= rec.get("totalSteps", req.step):
                 rec["status"] = "completed"
                 try:
                     forbid_report(rec)
-                    write_report_if_allowed(req.workDir, req.taskId, rec, ROOT, HERE)
+                    write_report_if_allowed(
+                        str(work_dir) if work_dir is not None else None,
+                        task_id,
+                        rec,
+                        ROOT,
+                        HERE,
+                    )
                 except GateError:
                     pass
             rec["log"] = (rec.get("log") or "") + f"CHECK step {req.step} {'passed' if passed else 'FAILED → revise_draft'}\n"
-            persist_task_state(req.taskId, rec)
+            persist_task_state(task_id, rec)
         status = 403 if not passed else 200
         body = {
-            "taskId": req.taskId,
+            "taskId": task_id,
             "step": req.step,
             "phase": "check",
             "passed": passed,
@@ -619,11 +673,14 @@ def check_step(req: StepRequest):
 @app.post("/execute")
 def execute(req: ExecuteRequest):
     """Legacy fused TASK+DEBUG+CHECK — hard-gated: requires explicit confirm, no auto-plan."""
-    if not plan_path(req.taskId).exists():
+    task_id = require_task_id(req.taskId)
+    # P0: work dir must resolve inside the server allowlist (BIOGENIUS_WORK_DIR_ROOTS).
+    work_dir = resolve_work_dir(req.workDir)
+    if not plan_path(task_id).exists():
         raise HTTPException(status_code=404, detail="plan missing; call /plan first — auto-plan from goal forbidden")
     with LOCK:
-        rec = task_state(req.taskId) or init_task_state(req.taskId)
-        JOBS[req.taskId] = rec
+        rec = task_state(task_id) or init_task_state(task_id)
+        JOBS[task_id] = rec
         if not rec.get("confirmed"):
             if req.confirmToken:
                 try:
@@ -640,13 +697,14 @@ def execute(req: ExecuteRequest):
         rec["status"] = "running"
         rec["started"] = time.time()
         rec["log"] = (rec.get("log") or "") + "EXECUTE started (legacy fused TASK+DEBUG+CHECK)\n"
-        persist_task_state(req.taskId, rec)
-    threading.Thread(target=_run_execute, args=(req.taskId, files, req.workDir), daemon=True).start()
-    return {"taskId": req.taskId, "status": "running", "externalId": f"biogenius-{req.taskId}"}
+        persist_task_state(task_id, rec)
+    threading.Thread(target=_run_execute, args=(task_id, files, work_dir), daemon=True).start()
+    return {"taskId": task_id, "status": "running", "externalId": f"biogenius-{task_id}"}
 
 
 @app.get("/jobs/{task_id}")
 def job_status(task_id: str):
+    task_id = require_task_id(task_id)
     payload = status_payload(task_id)
     if payload["status"] == "unknown" and not plan_path(task_id).exists():
         raise HTTPException(status_code=404, detail="unknown task")
@@ -655,6 +713,7 @@ def job_status(task_id: str):
 
 @app.post("/jobs/{task_id}/stop")
 def stop(task_id: str):
+    task_id = require_task_id(task_id)
     with LOCK:
         rec = task_state(task_id)
         if rec is not None:

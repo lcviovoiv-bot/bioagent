@@ -25,6 +25,9 @@ export type WorkflowMeta = {
   reportBlocked?: boolean;
   orchestration?: boolean;
   chainTemplateId?: string;
+  /** HPC-agent execution mode markers; dry-run completions are non-billable pseudo results. */
+  agentExecutionMode?: "live" | "dry_run";
+  agentDryRun?: boolean;
 };
 
 export const WORKFLOW_STAGE_LABELS: Record<WorkflowStage, string> = {
