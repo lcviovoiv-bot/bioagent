@@ -423,13 +423,6 @@ export async function runZhisheng(input: {
     }
   }
 
-  // The chat is the primary catalog surface. Before the gateway/token fixes,
-  // plan-drafting failures pushed the pipeline catalog as an error fallback;
-  // now that drafting succeeds, keep the directory visible in every reply.
-  if (!cards.some((c) => c.kind === "pipelines")) {
-    cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
-  }
-
   // Additive Know-How citations — explore mode always prefers cites; others additive.
   if (reply && !cards.some((c) => c.kind === "wallet" && cards.length === 1)) {
     const khQuery =
