@@ -60,7 +60,10 @@ model AdminUser {
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
   sessions     AdminSession[]
+  opsSessions  OpsSession[]
   audits       OpsAudit[]
+  changeRequests OpsChangeRequest[] @relation("OpsChangeProposedBy")
+  approvals    OpsApproval[]
 }
 
 /// Opaque user session. Cookie `zs_session` holds the raw token; only the hash is stored.
@@ -100,6 +103,64 @@ model OpsAudit {
   createdAt    DateTime  @default(now())
 
   @@index([adminUserId, createdAt])
+}
+
+/// AI-ops CLI session. Header `x-ops-cli-token`. Super-admin only; shorter TTL than browser AdminSession.
+model OpsSession {
+  id          String    @id @default(cuid())
+  adminUserId String
+  admin       AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+  label       String    @default("ai-ops-cli")
+
+  @@index([adminUserId])
+}
+
+/// Pending / approved ops mutation intent. Side effects only after apply with approval token.
+model OpsChangeRequest {
+  id                 String    @id @default(cuid())
+  /// pending | approved | rejected | applied | expired | cancelled
+  status             String    @default("pending")
+  /// propose | sensitive
+  track              String    @default("propose")
+  /// e.g. wallet.adjust | invoice.fulfill | noop.ping
+  action             String
+  resourceType       String    @default("")
+  resourceId         String    @default("")
+  payloadJson        String    @default("{}")
+  /// Required when track=sensitive (user/wallet/invoice mutations).
+  reason             String    @default("")
+  proposedById       String
+  proposedBy         AdminUser @relation("OpsChangeProposedBy", fields: [proposedById], references: [id])
+  approvalTokenHash  String?   @unique
+  approvalExpiresAt  DateTime?
+  appliedAt          DateTime?
+  resultJson         String    @default("{}")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  approvals          OpsApproval[]
+
+  @@index([status, createdAt])
+  @@index([proposedById])
+  @@index([track, status])
+}
+
+model OpsApproval {
+  id              String           @id @default(cuid())
+  changeRequestId String
+  changeRequest   OpsChangeRequest @relation(fields: [changeRequestId], references: [id], onDelete: Cascade)
+  reviewerId      String
+  reviewer        AdminUser        @relation(fields: [reviewerId], references: [id])
+  /// approve | reject
+  decision        String
+  note            String           @default("")
+  createdAt       DateTime         @default(now())
+
+  @@index([changeRequestId])
+  @@index([reviewerId])
 }
 
 model UserWallet {
