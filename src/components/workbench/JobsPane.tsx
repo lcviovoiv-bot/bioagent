@@ -21,6 +21,9 @@ type Job = {
   planId?: string;
   logTail: string;
   cpus: number;
+  createdAt?: string;
+  startedAt?: string;
+  endedAt?: string;
   bill?: { frozenFen: number; actualFen: number; status: string };
 };
 
@@ -75,6 +78,26 @@ function pipelineTitle(pipelineId: string): string {
   } catch {
     return "分析任务";
   }
+}
+
+/** Local-time "YYYY-MM-DD HH:mm"; empty string for missing/invalid input. */
+function formatDateTime(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** 提交/开始/结束 summary line; omits parts the job does not have yet. */
+function jobTimeLine(j: Pick<Job, "createdAt" | "startedAt" | "endedAt">): string {
+  return [
+    j.createdAt ? `提交 ${formatDateTime(j.createdAt)}` : "",
+    j.startedAt ? `开始 ${formatDateTime(j.startedAt)}` : "",
+    j.endedAt ? `结束 ${formatDateTime(j.endedAt)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function JobsPane({
@@ -154,6 +177,11 @@ export function JobsPane({
                 {jobStatusLabel(j.status)}
               </Chip>
             </div>
+            {(j.createdAt || j.startedAt) && (
+              <Typography type="body-xs" color="muted" className="mt-0.5">
+                {jobTimeLine(j)}
+              </Typography>
+            )}
           </Card>
         ))}
         {current && (
@@ -166,6 +194,11 @@ export function JobsPane({
                 {jobStatusLabel(current.status)}
               </Chip>
             </div>
+            {(current.createdAt || current.startedAt || current.endedAt) && (
+              <Typography type="body-xs" color="muted" className="mt-0.5">
+                {jobTimeLine(current)}
+              </Typography>
+            )}
             <div className="mt-2">
               <WorkflowPipeline
                 current={(current.workflowStage || "execute") as WorkflowStage}
