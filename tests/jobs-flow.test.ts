@@ -8,6 +8,10 @@ import { MissingInputError, RunningJobCapError } from "../src/lib/hpc/limits";
 const dbUrl = "file:./jobs-flow.db";
 process.env.DATABASE_URL = dbUrl;
 process.env.HPC_ADAPTER = "mock";
+// PrismaClient eagerly loads .env on construction (even from test imports), so
+// neutralize control-plane vars that would otherwise re-route to hpc-agent.
+process.env.BIOGENIUS_AGENT_PIPELINES = "";
+process.env.BIOGENIUS_HPC_DEFAULT_QUEUE = "";
 
 before(() => {
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
@@ -151,6 +155,44 @@ describe("confirmAndSubmit", () => {
     assert.ok(job.externalId);
     assert.equal(job.adapter, "mock");
     assert.equal(job.externalId.startsWith("yh-"), false);
+    await prisma.$disconnect();
+  });
+
+  it("routes allowlisted pipeline to hpc-agent and keeps the job claimable (queued)", async () => {
+    process.env.BIOGENIUS_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
+    const { confirmAndSubmit, createDraftPlan } = await import("../src/lib/hpc/jobs");
+    const uid = "u-agent";
+    const { prisma, project } = await seed(uid, "13900000037", 80000);
+    const dataset = await prisma.dataset.create({
+      data: { userId: uid, projectId: project.id, name: "hpc-demo", source: "external_path", status: "ready" },
+    });
+    for (const name of ["demo_R1.fastq", "demo_R2.fastq"]) {
+      await prisma.datasetObject.create({
+        data: {
+          datasetId: dataset.id,
+          name,
+          uri: `hpc:///data/zhisheng/${name}`,
+          kind: "fastq",
+          status: "registered",
+        },
+      });
+    }
+    const plan = await createDraftPlan({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "bulk-rnaseq-fastq-v1",
+      sampleCount: 1,
+    });
+    const job = await confirmAndSubmit(plan.id, uid);
+    assert.equal(job.adapter, "hpc-agent");
+    assert.equal(job.status, "queued");
+    assert.equal(job.agentLeaseToken, null, "lease must stay free until the agent claims it");
+    assert.ok(job.externalId?.startsWith("agent-"));
+    const claimable = await prisma.job.count({
+      where: { id: job.id, adapter: "hpc-agent", status: "queued", agentLeaseUntil: null },
+    });
+    assert.equal(claimable, 1);
+    delete process.env.BIOGENIUS_AGENT_PIPELINES;
     await prisma.$disconnect();
   });
 });

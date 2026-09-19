@@ -13,18 +13,21 @@
 
 set -euo pipefail
 
+# 位置参数兜底（Agent 提交时显式传入，不依赖 yhbatch 是否 export 环境变量）：
+#   $1 = job id, $2 = user id, $3 = cpus, $4 = mem Mb, $5 = wallclock,
+#   $6 = queue, $7 = scratch dir, $8 = SIF, $9 = reference dir
 ZS_USER_ID="${ZS_USER_ID:-${2:-}}"
 ZS_JOB_ID="${ZS_JOB_ID:-${1:-}}"
-ZS_CPUS="${ZS_CPUS:-8}"
-ZS_MEM_MB="${ZS_MEM_MB:-16384}"
-ZS_TIME_HMS="${ZS_TIME_HMS:-01:00:00}"
-ZS_QUEUE="${ZS_QUEUE:-ft_test}"
+ZS_CPUS="${ZS_CPUS:-${3:-8}}"
+ZS_MEM_MB="${ZS_MEM_MB:-${4:-16384}}"
+ZS_TIME_HMS="${ZS_TIME_HMS:-${5:-01:00:00}}"
+ZS_QUEUE="${ZS_QUEUE:-${6:-ft_test}}"
 TASK_ID="${ZS_JOB_ID:?job id}"
 TENANT_ID="${ZS_USER_ID:?user id}"
 
-CONTAINER_SIF="${CONTAINER_SIF:-/home/bio_platform/images/rnaseq_pipeline_v1.0.sif}"
-DATA_DIR="/scratch/zhisheng/${TENANT_ID}/${TASK_ID}"
-REF_DIR="${REF_DIR:-/public/ref_genomes/mm10}"
+DATA_DIR="${ZS_SCRATCH_DIR:-${7:-${ZS_SCRATCH_ROOT:-/scratch/zhisheng}/${TENANT_ID}/${TASK_ID}}}"
+CONTAINER_SIF="${CONTAINER_SIF:-${8:-/home/bio_platform/images/rnaseq_pipeline_v1.0.sif}}"
+REF_DIR="${REF_DIR:-${9:-/public/ref_genomes/mm10}}"
 
 echo "=== [$(date)] 智生云算 RNA-Seq ${TASK_ID} tenant=${TENANT_ID} queue=${ZS_QUEUE} cpus=${ZS_CPUS} memMb=${ZS_MEM_MB} time=${ZS_TIME_HMS} ==="
 echo "scratch=${DATA_DIR} (in/out/work)  本脚本只有在 yhbatch 真提交后才会在超算跑；仓库里执行它不等于已对接天河。"

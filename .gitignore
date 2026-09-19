@@ -65,6 +65,8 @@ vendor/biogenius/chroma_db/
 vendor/biogenius/chroma_db_zhisheng/
 vendor/biogenius/output/
 vendor/biogenius/token.txt
+**/__pycache__/
+deploy/hpc-agent/*.env.ln2
 vendor/biogenius/**/__pycache__/
 integrations/biogenius/__pycache__/
 

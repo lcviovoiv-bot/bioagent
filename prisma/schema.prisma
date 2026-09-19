@@ -374,6 +374,14 @@ model Job {
   /// Mirrors AnalysisPlan workflow gate; persisted across refresh.
   workflowStage String @default("plan")
   workflowMetaJson String @default("{}")
+  /// Short-lived claim used by the BioGenius worker and API polling to serialize one phase.
+  workerLeaseUntil DateTime?
+  workerLeaseToken String?
+  /// Pull-based HPC execution agent claim and result manifest.
+  agentId           String    @default("")
+  agentLeaseUntil   DateTime?
+  agentLeaseToken   String?
+  agentArtifactsJson String   @default("[]")
   startedAt   DateTime?
   endedAt     DateTime?
   createdAt   DateTime  @default(now())

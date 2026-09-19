@@ -60,7 +60,7 @@ describe("adapter status persistence", () => {
 describe("yhbatch template", () => {
   it("uses /scratch/zhisheng and env-driven cpus, not hardcoded 16/64G", async () => {
     const text = await readFile(join(process.cwd(), "pipelines/submit_rna_seq.yhbatch.sh"), "utf8");
-    assert.match(text, /\/scratch\/zhisheng\/\$\{TENANT_ID\}\/\$\{TASK_ID\}/);
+    assert.match(text, /(?:ZS_SCRATCH_DIR|\/scratch\/zhisheng\/\$\{TENANT_ID\}\/\$\{TASK_ID\})/);
     assert.match(text, /ZS_CPUS/);
     assert.match(text, /fastp/);
     assert.match(text, /hisat2/);

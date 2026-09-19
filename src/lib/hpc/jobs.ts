@@ -143,9 +143,17 @@ export async function confirmAndSubmit(
     throw e;
   }
   const chainOrchestration = Boolean(chainSteps?.length && usesStepOrchestration(plan.pipelineId));
+  const agentPipelines = new Set(
+    (process.env.BIOGENIUS_AGENT_PIPELINES || "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean),
+  );
   const adapterName =
     plan.pipelineId === "biogenius-v1" || chainOrchestration
       ? "biogenius"
+      : agentPipelines.has(plan.pipelineId)
+        ? "hpc-agent"
       : process.env.HPC_ADAPTER || "local";
   const cap = maxRunningPerUser(adapterName);
   const running = await prisma.job.count({
@@ -175,7 +183,9 @@ export async function confirmAndSubmit(
   try {
     await mkdir(join(workDir, "in"), { recursive: true });
     await mkdir(join(workDir, "out"), { recursive: true });
-    await stageInputs(userId, plan.projectId, workDir, plan.pipelineId, planParams);
+    await stageInputs(userId, plan.projectId, workDir, plan.pipelineId, planParams, {
+      allowExternalPaths: adapterName === "hpc-agent",
+    });
 
     await prisma.job.create({
       data: {
@@ -341,25 +351,33 @@ export async function confirmAndSubmit(
 
     await prisma.analysisPlan.update({
       where: { id: plan.id },
-      data: { status: "confirmed", workflowStage: "execute" },
+      data: { status: "confirmed", workflowStage: "execute", paramsJson: JSON.stringify(params) },
     });
-    const running = await prisma.job.update({
+    const agentPending = adapterName === "hpc-agent";
+    const jobAfterSubmit = await prisma.job.update({
       where: { id: jobId },
-      data: {
-        externalId: submitted.externalId,
-        status: "running",
-        workflowStage: "execute",
-        startedAt: new Date(),
-        adapterStatus: "running",
-      },
+      data: agentPending
+        ? {
+            externalId: submitted.externalId,
+            status: "queued",
+            workflowStage: "execute",
+            adapterStatus: "queued",
+          }
+        : {
+            externalId: submitted.externalId,
+            status: "running",
+            workflowStage: "execute",
+            startedAt: new Date(),
+            adapterStatus: "running",
+          },
     });
     await persistAdapterSnapshot({
       externalId: submitted.externalId,
       jobId,
-      status: "running",
+      status: agentPending ? "queued" : "running",
       elapsedSec: 1,
     });
-    return running;
+    return jobAfterSubmit;
   } catch (e) {
     await revertPlanToDraft(plan.id);
     throw e;
@@ -372,6 +390,7 @@ async function stageInputs(
   workDir: string,
   pipelineId: string,
   params: Record<string, unknown>,
+  opts?: { allowExternalPaths?: boolean },
 ) {
   const files = await prisma.projectFile.findMany({
     where: { projectId, kind: { in: ["input", "counts", "metadata", "table", "fastq"] } },
@@ -405,6 +424,7 @@ async function stageInputs(
   }
   if (copied > 0) return;
 
+  if (opts?.allowExternalPaths && objects.some((obj) => obj.uri.startsWith("hpc://"))) return;
   if (params.useDemoData !== true) {
     throw new MissingInputError();
   }
@@ -453,17 +473,25 @@ export async function syncJob(jobId: string) {
     job.adapter === "biogenius" &&
     (job.pipelineId === "biogenius-v1" || hasChainSteps)
   ) {
+    const lease = await claimBiogeniusLease(job.id);
+    if (!lease) {
+      return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+    }
     const taskId = String(planParams.taskId || job.externalId.replace(/^biogenius-/, "") || job.id).slice(0, 24);
     const files = Array.isArray(planParams.files) ? (planParams.files as string[]) : [];
     const workDir = jobWorkDir(job.userId, job.projectId, job.id);
-    await advanceBiogeniusOrchestration({
-      jobId: job.id,
-      userId: job.userId,
-      taskId,
-      workDir,
-      files,
-      confirmToken: meta.confirmToken || "",
-    });
+    try {
+      await advanceBiogeniusOrchestration({
+        jobId: job.id,
+        userId: job.userId,
+        taskId,
+        workDir,
+        files,
+        confirmToken: meta.confirmToken || "",
+      });
+    } finally {
+      await releaseBiogeniusLease(job.id, lease);
+    }
     return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
   }
 
@@ -559,6 +587,33 @@ export async function syncJob(jobId: string) {
     });
   }
   return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+}
+
+/**
+ * Serialize gateway phase transitions across the worker and browser polling.
+ * A lease expires after a process crash so a later worker can resume the task.
+ */
+async function claimBiogeniusLease(jobId: string): Promise<string | null> {
+  const token = nanoid(24);
+  const now = new Date();
+  const until = new Date(now.getTime() + 15 * 60 * 1000);
+  const claimed = await prisma.job.updateMany({
+    where: {
+      id: jobId,
+      adapter: "biogenius",
+      status: { in: ["queued", "running"] },
+      OR: [{ workerLeaseUntil: null }, { workerLeaseUntil: { lt: now } }],
+    },
+    data: { workerLeaseUntil: until, workerLeaseToken: token },
+  });
+  return claimed.count === 1 ? token : null;
+}
+
+async function releaseBiogeniusLease(jobId: string, token: string) {
+  await prisma.job.updateMany({
+    where: { id: jobId, workerLeaseToken: token },
+    data: { workerLeaseUntil: null, workerLeaseToken: null },
+  });
 }
 
 async function indexOutputs(userId: string, projectId: string, jobId: string) {
