@@ -338,6 +338,65 @@ def health():
     }
 
 
+def _step_output_filenames(step: ChainStepModel) -> list[str]:
+    """Declared outputs per chain step (mirrors chain-templates.ts stepOutputFilenames)."""
+    sku = step.sku
+    spatial = step.spatialStep
+    if sku == "spatial-tx-v1":
+        if spatial == "io":
+            return ["processed_data/spatial_counts.tsv"]
+        if spatial == "qc":
+            return ["results/qc_metrics.tsv"]
+        if spatial == "normalize":
+            return ["processed_data/normalized_spatial_counts.tsv"]
+        if spatial == "multiomics":
+            return ["results/multiomics_stub.tsv"]
+        return []
+    if sku == "spatial-neighbors-v1":
+        return ["results/neighbor_graph.tsv"]
+    if sku == "spatial-stats-v1":
+        return ["results/spatial_autocorrelation.tsv"]
+    if sku == "spatial-domains-v1":
+        return ["results/spatial_domains.tsv"]
+    if sku == "spatial-comm-v1":
+        return ["results/cell_communication.tsv"]
+    if sku == "spatial-deconv-v1":
+        return ["results/deconvolution_fractions.tsv"]
+    if sku == "scrna-seq-v1":
+        if spatial == "preprocess":
+            return ["processed_data/scrna_normalized_counts.tsv"]
+        if spatial and spatial.startswith("qc"):
+            return ["results/qc_metrics.tsv"]
+        if spatial == "cluster":
+            return ["results/clusters.tsv"]
+        if spatial == "downstream":
+            return ["results/differential_expression_results.tsv"]
+        if spatial == "velocity":
+            return ["results/trajectory_pseudotime.tsv"]
+        return []
+    if sku == "sc-annotation-v1":
+        return ["results/celltype_annotations.tsv"]
+    if sku == "trajectory-v1":
+        return ["results/trajectory_pseudotime.tsv"]
+    if sku == "enrichment-v1":
+        return ["results/enrichment_results.tsv"]
+    if sku == "tme-immune-v1":
+        if spatial == "biomarker":
+            return ["results/biomarker_candidates.tsv"]
+        return ["results/immune_phenotype.tsv"]
+    if sku == "plot-pro-v1":
+        return ["figures/visualization_plot.svg"]
+    if sku in ("bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1"):
+        return [
+            "processed_data/filtered_counts.tsv",
+            "processed_data/normalized_counts.tsv",
+            "results/differential_expression_results.tsv",
+            "figures/MA_plot.png",
+            "figures/volcano_plot.png",
+        ]
+    return []
+
+
 def _plan_from_chain_template(
     goal: str,
     steps: list[ChainStepModel],
@@ -358,6 +417,7 @@ def _plan_from_chain_template(
                 "spatial_step": step.spatialStep,
                 "layer": step.layer,
                 "phase": step.phase,
+                "output_filename": _step_output_filenames(step),
             }
         )
     out: dict[str, Any] = {"goal": goal, "plan": plan_steps}

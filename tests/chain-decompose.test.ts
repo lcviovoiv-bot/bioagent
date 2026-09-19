@@ -5,6 +5,7 @@ import {
   CHAIN_TEMPLATES,
   computeChainGroups,
   spatialIoQcNormalizeSteps,
+  chainStepsToBiogeniusPlan,
 } from "../src/lib/agent/chain-templates";
 import { decomposeQuery } from "../src/lib/agent/decompose-query";
 import { matchPipelineIntent } from "../src/lib/pipelines/intents";
@@ -143,5 +144,27 @@ describe("chain group helpers", () => {
     assert.ok(groups.includes("Spatial"));
     assert.ok(groups.includes("TME"));
     assert.ok(groups.includes("Mapping"));
+  });
+});
+
+describe("chainStepsToBiogeniusPlan", () => {
+  it("emits output_filename for every chain step", () => {
+    const plan = chainStepsToBiogeniusPlan(LUNG_CANCER_TME_DEMO_STEPS, LUNG_QUERY);
+    assert.ok(plan.plan.length >= 10);
+    for (const step of plan.plan) {
+      assert.ok(Array.isArray(step.output_filename), `step ${step.step_number} missing output_filename`);
+      assert.ok(step.output_filename.length > 0, `step ${step.step_number} has empty output_filename`);
+    }
+  });
+
+  it("maps spatial-stats to spatial_autocorrelation and scrna cluster to clusters", () => {
+    const lungPlan = chainStepsToBiogeniusPlan(LUNG_CANCER_TME_DEMO_STEPS, LUNG_QUERY);
+    const stats = lungPlan.plan.find((s) => (s.tools as string).includes("spatial-stats-v1"));
+    assert.ok(stats?.output_filename.some((f) => f.includes("spatial_autocorrelation")));
+
+    const scrnaTemplate = CHAIN_TEMPLATES.find((t) => t.id === "scrna-only")!;
+    const scrnaPlan = chainStepsToBiogeniusPlan(scrnaTemplate.steps, "单细胞分析");
+    const cluster = scrnaPlan.plan.find((s) => (s.tools as string).includes("scrna-seq-v1") && s.spatial_step === "cluster");
+    assert.ok(cluster?.output_filename.some((f) => f.includes("clusters")));
   });
 });

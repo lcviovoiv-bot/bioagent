@@ -30,6 +30,7 @@ except Exception:  # pragma: no cover - degrade honestly
 
 FIGURE_DPI = 300
 PRODUCIBLE_KEYS = (
+    # bulk RNA-seq
     "filtered_counts",
     "normalized_counts",
     "differential_expression",
@@ -37,6 +38,28 @@ PRODUCIBLE_KEYS = (
     "deg_",
     "ma_plot",
     "volcano",
+    # scRNA / spatial / enrichment / TME stubs (honest demo outputs)
+    "qc_metrics",
+    "clusters",
+    "celltype_annotations",
+    "annotation",
+    "enrichment",
+    "spatial_autocorrelation",
+    "moran",
+    "spatial_domains",
+    "domains",
+    "cell_communication",
+    "communication",
+    "deconvolution",
+    "fractions",
+    "multiomics",
+    "trajectory",
+    "pseudotime",
+    "immune_phenotype",
+    "immune",
+    "neighbor_graph",
+    "neighbors",
+    "visualization_plot",
 )
 GROUPS_NOTE = "演示分组：s1–s3 为对照，s4–s6 为处理（demo 数据按两组构造）"
 
@@ -177,6 +200,116 @@ def _volcano_plot(path: Path, genes: list[str], lfc: np.ndarray, p: np.ndarray, 
     plt.close(fig)
 
 
+STUB_NOTE = "# 本地演示存根：以下为示例数据，生产运行请使用 HPC 部署环境获得真实结果。\n"
+
+
+def _stub_tsv(path: Path, header: str, rows: list[str]) -> None:
+    path.write_text(STUB_NOTE + header + "\n" + "\n".join(rows) + "\n", encoding="utf-8")
+
+
+def produce_stub(name: str, target: Path) -> bool:
+    """Honest demo stub for non-RNA-seq analysis domains.
+
+    Writes a small example TSV and clearly marks it as a local placeholder.
+    Returns True when a stub was written.
+    """
+    low = name.lower()
+    if "qc_metrics" in low or "qc" in low:
+        _stub_tsv(target, "sample\ttotal_reads\tmapped_reads\tmito_percent", [
+            "s1\t12000000\t10800000\t5.2",
+            "s2\t11500000\t10350000\t6.1",
+            "s3\t13000000\t11700000\t4.8",
+        ])
+        return True
+    if "clusters" in low:
+        _stub_tsv(target, "barcode\tcluster\tumap_1\tumap_2", [
+            "AAACCTG1\t0\t-2.1\t1.4",
+            "AAACCTG2\t1\t3.2\t-0.7",
+            "AAATGCC1\t2\t0.5\t2.9",
+        ])
+        return True
+    if "celltype_annotations" in low or "annotation" in low:
+        _stub_tsv(target, "barcode\tcelltype\tscore", [
+            "AAACCTG1\tT_cell\t0.91",
+            "AAACCTG2\tMonocyte\t0.85",
+            "AAATGCC1\tB_cell\t0.88",
+        ])
+        return True
+    if "enrichment" in low:
+        _stub_tsv(target, "term\tsource\tpadj\tgenes", [
+            "GO:0006915\tGO_BP\t1.2e-4\tBax,Bcl2",
+            "hsa04115\tKEGG\t3.4e-3\tp53,Mdm2",
+            "R-HSA-109606\tReactome\t8.1e-3\tCasp3,Casp9",
+        ])
+        return True
+    if "spatial_autocorrelation" in low or "moran" in low:
+        _stub_tsv(target, "feature\tmoran_i\tgeary_c\tp_value", [
+            "CD3D\t0.42\t0.31\t0.001",
+            "MS4A1\t0.28\t0.44\t0.02",
+            "COL1A1\t0.55\t0.22\t0.0004",
+        ])
+        return True
+    if "spatial_domains" in low or "domains" in low:
+        _stub_tsv(target, "spot\tdomain\tn_neighbors", [
+            "spotA\ttumor_core\t6",
+            "spotB\tstroma\t5",
+            "spotC\timmune_niche\t7",
+        ])
+        return True
+    if "cell_communication" in low or "communication" in low:
+        _stub_tsv(target, "sender\treceiver\tligand\treceptor\tscore", [
+            "T_cell\tMacrophage\tIFNG\tIFNGR1\t0.71",
+            "Fibroblast\tT_cell\tCXCL12\tCXCR4\t0.58",
+        ])
+        return True
+    if "deconvolution" in low or "fractions" in low:
+        _stub_tsv(target, "spot\tT_cell\tMonocyte\tB_cell", [
+            "spotA\t0.4\t0.3\t0.3",
+            "spotB\t0.2\t0.5\t0.3",
+            "spotC\t0.1\t0.2\t0.7",
+        ])
+        return True
+    if "multiomics" in low:
+        _stub_tsv(target, "spot\ttranscriptomics\tproteomics\tintegration_score", [
+            "spotA\t0.7\t0.5\t0.6",
+            "spotB\t0.6\t0.4\t0.5",
+            "spotC\t0.8\t0.3\t0.55",
+        ])
+        return True
+    if "trajectory" in low or "pseudotime" in low:
+        _stub_tsv(target, "barcode\tpseudotime\tbranch", [
+            "AAACCTG1\t0.12\t0",
+            "AAACCTG2\t0.45\t1",
+            "AAATGCC1\t0.89\t0",
+        ])
+        return True
+    if "immune_phenotype" in low or "immune" in low:
+        _stub_tsv(target, "sample\tCD8\tTreg\tTAM\tphenotype", [
+            "S1\t0.18\t0.04\t0.11\thot_placeholder",
+            "S2\t0.03\t0.09\t0.22\tcold_placeholder",
+        ])
+        return True
+    if "neighbor_graph" in low or "neighbors" in low:
+        _stub_tsv(target, "spot\tneighbor\tedge_type\tdistance", [
+            "spotA\tspotB\tknn\t1.0",
+            "spotA\tspotC\tdelaunay\t1.4",
+            "spotB\tspotC\tradius\t0.8",
+        ])
+        return True
+    if "visualization_plot" in low:
+        target.write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420">\n'
+            '  <rect width="100%" height="100%" fill="#f8fafc"/>\n'
+            '  <text x="320" y="40" text-anchor="middle" font-size="16">本地可视化占位图</text>\n'
+            '  <text x="320" y="210" text-anchor="middle" font-size="12" fill="#64748b">生产运行请使用 HPC 部署环境</text>\n'
+            '</svg>\n',
+            encoding="utf-8",
+        )
+        return True
+    return False
+
+
 def produce(declared: list[str], out_dir: Path, data_path: Path | None) -> list[Path]:
     """Produce declared output files (by basename keyword) inside out_dir.
 
@@ -237,6 +370,8 @@ def produce(declared: list[str], out_dir: Path, data_path: Path | None) -> list[
             _volcano_plot(target, genes, lfc, p, padj)
             if target.exists():
                 produced.append(target)
+        elif produce_stub(name, target):
+            produced.append(target)
 
     return produced
 

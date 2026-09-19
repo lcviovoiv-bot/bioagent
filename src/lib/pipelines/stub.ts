@@ -7,6 +7,7 @@ import {
   TME_EXPERT_IDS,
 } from "@/lib/pipelines/analysis-chain";
 import { isFastqName, runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
+import { organizeStubDelivery } from "@/lib/pipelines/delivery";
 import { runPlot } from "@/lib/plot/run";
 
 function logLines(lines: string[], onLog?: (line: string) => void) {
@@ -223,14 +224,14 @@ S2\t0.03\t0.09\t0.22\tcold_placeholder
     lines.push("[stub] wrote result.tsv placeholder");
   }
 
-  const report = `# ${pipe.name}
+  await organizeStubDelivery({
+    outDir,
+    pipelineId: pipe.id,
+    pipelineName: pipe.name,
+    priceCopy: pipe.priceCopy,
+    note: "本期交付为产品路径占位结果，不代表完整生产级生信准确性。",
+  });
 
-- pipeline: \`${pipe.id}\`
-- 积分: ${pipe.priceCopy}
-
-本期交付为产品路径占位结果，不代表完整生产级生信准确性。
-`;
-  await writeFile(join(outDir, "report.md"), report, "utf8");
   const log = logLines(lines, input.onLog);
   await writeFile(join(outDir, "task.log"), log, "utf8");
   return { log };

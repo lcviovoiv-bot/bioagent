@@ -425,6 +425,52 @@ export function chainStepsByGroup(steps: ChainTemplateStep[]): Record<ChainGroup
   return out;
 }
 
+/** Declared output filenames for a chain step (drives local compute + delivery). */
+function stepOutputFilenames(step: ChainTemplateStep): string[] {
+  const { sku, spatialStep } = step;
+
+  if (sku === "spatial-tx-v1") {
+    if (spatialStep === "io") return ["processed_data/spatial_counts.tsv"];
+    if (spatialStep === "qc") return ["results/qc_metrics.tsv"];
+    if (spatialStep === "normalize") return ["processed_data/normalized_spatial_counts.tsv"];
+    if (spatialStep === "multiomics") return ["results/multiomics_stub.tsv"];
+    return [];
+  }
+  if (sku === "spatial-neighbors-v1") return ["results/neighbor_graph.tsv"];
+  if (sku === "spatial-stats-v1") return ["results/spatial_autocorrelation.tsv"];
+  if (sku === "spatial-domains-v1") return ["results/spatial_domains.tsv"];
+  if (sku === "spatial-comm-v1") return ["results/cell_communication.tsv"];
+  if (sku === "spatial-deconv-v1") return ["results/deconvolution_fractions.tsv"];
+  if (sku === "scrna-seq-v1") {
+    if (spatialStep === "preprocess") return ["processed_data/scrna_normalized_counts.tsv"];
+    if (spatialStep?.startsWith("qc")) return ["results/qc_metrics.tsv"];
+    if (spatialStep === "cluster") return ["results/clusters.tsv"];
+    if (spatialStep === "downstream") return ["results/differential_expression_results.tsv"];
+    if (spatialStep === "velocity") return ["results/trajectory_pseudotime.tsv"];
+    return [];
+  }
+  if (sku === "sc-annotation-v1") return ["results/celltype_annotations.tsv"];
+  if (sku === "trajectory-v1") return ["results/trajectory_pseudotime.tsv"];
+  if (sku === "enrichment-v1") return ["results/enrichment_results.tsv"];
+  if (sku === "tme-immune-v1") {
+    if (spatialStep === "biomarker") return ["results/biomarker_candidates.tsv"];
+    return ["results/immune_phenotype.tsv"];
+  }
+  if (sku === "plot-pro-v1") {
+    return ["figures/visualization_plot.svg"];
+  }
+  if (sku === "bulk-rnaseq-v1" || sku === "bulk-rnaseq-fastq-v1") {
+    return [
+      "processed_data/filtered_counts.tsv",
+      "processed_data/normalized_counts.tsv",
+      "results/differential_expression_results.tsv",
+      "figures/MA_plot.png",
+      "figures/volcano_plot.png",
+    ];
+  }
+  return [];
+}
+
 /** BioGenius gateway PLAN.json shape — steps fixed by template, not LLM-invented. */
 export function chainStepsToBiogeniusPlan(steps: ChainTemplateStep[], goal: string) {
   return {
@@ -443,6 +489,7 @@ export function chainStepsToBiogeniusPlan(steps: ChainTemplateStep[], goal: stri
       mode: s.mode,
       parallel_branch: s.parallelBranch,
       params: s.params,
+      output_filename: stepOutputFilenames(s),
     })),
   };
 }
