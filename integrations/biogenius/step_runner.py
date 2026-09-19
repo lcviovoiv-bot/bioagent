@@ -39,13 +39,18 @@ def run_class1_local_step(
     step_meta: dict[str, Any] | None,
     output_dir: Path,
     phase: str = "execute",
+    data_path: Path | None = None,
 ) -> dict[str, Any]:
     """Deterministic Class-1 / chain-template step without LLM manager.
 
-    Writes a DEBUG JSON that satisfies gate progress for local/stub compute.
-    Real conda/Squidpy execution still requires deploy envs — this path is
-    honest local-stub, not production bioinformatics.
+    Execute phase performs honest local demo compute for outputs the plan
+    DECLARES and local_analyze can produce (numpy DESeq2-methodology demo);
+    other steps stay local-stub. Check phase verifies declared producible
+    outputs actually exist. Real conda/Squidpy execution still requires deploy
+    envs — not production bioinformatics.
     """
+    import local_analyze
+
     output_dir.mkdir(parents=True, exist_ok=True)
     sku = ""
     label = ""
@@ -53,7 +58,15 @@ def run_class1_local_step(
         tools = str(step_meta.get("tools") or "")
         sku = tools.split("(")[0].strip() or str(step_meta.get("sku") or "")
         label = str(step_meta.get("description") or "")
-    payload = {
+    declared = [
+        Path(str(f).split(":")[0].strip()).name
+        for f in (step_meta or {}).get("output_filename") or []
+        if str(f).strip()
+    ]
+    producible = [b for b in declared if local_analyze.is_producible(b)]
+    skipped = [b for b in declared if not local_analyze.is_producible(b)]
+
+    payload: dict[str, Any] = {
         "stats": True,
         "shell": True,
         "mode": "local-stub-no-llm",
@@ -66,15 +79,44 @@ def run_class1_local_step(
             + (f" ({sku})" if sku else "")
             + " — no LLM key required; real compute needs conda/deploy env"
         ),
-        "output_filename": [],
     }
+
+    if phase == "execute" and producible and data_path and data_path.exists():
+        produced = local_analyze.produce(declared, output_dir / task_id, data_path)
+        if produced:
+            payload["mode"] = "local-demo-compute"
+            payload["output_filename"] = [p.name for p in produced]
+            payload["analyze"] = (
+                f"本地真实计算产出 {len(produced)} 个计划声明文件"
+                + f"（{', '.join(p.name for p in produced)}）。"
+                + local_analyze.METHOD_NOTE
+            )
+
+    if phase == "debug":
+        payload["analyze"] = (
+            f"DEBUG for step {step}: "
+            + ("本地产出文件已生成（见 output_filename）。" if producible else "存根模式，无产出文件。")
+        )
+
     if phase == "check":
+        task_out = output_dir / task_id
+        missing = [b for b in producible if not (task_out / b).exists()]
+        ok = not missing
+        payload["stats"] = ok
+        analysis = (
+            f"声明产出核验：{len(producible) - len(missing)}/{len(producible)} 个本地可产出文件存在。"
+            + (f"缺失：{missing}。" if missing else "")
+            + (f"本地不执行（生产环境运行）：{skipped}。" if skipped else "")
+            + ("未声明产出文件，按存根通过。" if not declared else "")
+        )
+        payload["analyze"] = analysis
         payload["checkRecord"] = {
             "step": step,
-            "status": "pass",
-            "analysis": payload["analyze"],
-            "output_filename": [],
+            "status": "pass" if ok else "fail",
+            "analysis": analysis,
+            "output_filename": declared,
         }
+
     dbg = _debug_path(output_dir, task_id, step)
     existing: dict[str, Any] = {}
     if dbg.exists():
@@ -117,15 +159,25 @@ def run_check_step(manager: Any, step: int, output_dir: Path) -> dict[str, Any]:
     return {"stats": results.get("stats", False), "analysis": results.get("analysis", ""), "checkRecord": record}
 
 
-def write_report_if_allowed(work_dir: str | None, task_id: str, rec: dict) -> None:
+def write_report_if_allowed(
+    work_dir: str | None,
+    task_id: str,
+    rec: dict,
+    root: Path | None = None,
+    here: Path | None = None,
+) -> None:
+    """Assemble the four-category delivery package (gated: checks must pass)."""
     from gates import forbid_report
 
     forbid_report(rec)
     if not work_dir:
         return
-    dest = Path(work_dir) / "out" / "REPORT.md"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    lines = [f"# BioGenius delivery report — {task_id}", "", "All checks passed.", ""]
-    for sk, st in sorted(rec.get("steps", {}).items(), key=lambda x: int(x[0])):
-        lines.append(f"- Step {sk}: execute={st.get('execute')} debug={st.get('debug')} check={st.get('check')}")
-    dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    from delivery import assemble_delivery
+
+    assemble_delivery(
+        work_dir,
+        task_id,
+        rec,
+        root or Path.cwd(),
+        here or Path(__file__).resolve().parent,
+    )

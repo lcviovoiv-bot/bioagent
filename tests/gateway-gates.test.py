@@ -125,5 +125,118 @@ class StepRequiresLlmTest(unittest.TestCase):
         self.assertTrue(requires("", "biomni agent step"))
 
 
+try:
+    import numpy  # noqa: F401
+
+    HAS_NUMPY = True
+except Exception:  # pragma: no cover
+    HAS_NUMPY = False
+
+DEMO_DATA = Path(__file__).resolve().parents[1] / "vendor" / "biogenius" / "data" / "demo-counts.tsv"
+
+
+@unittest.skipUnless(HAS_NUMPY and DEMO_DATA.exists(), "numpy + demo counts required")
+class LocalDemoComputeTest(unittest.TestCase):
+    META = {
+        "step_number": 1,
+        "description": "Filter then plot (demo)",
+        "tools": "deseq-demo",
+        "output_filename": [
+            "./output/001/filtered_counts.tsv: filtered gene-by-sample count matrix",
+            "./output/001/volcano_plot.png: volcano plot of differential expression",
+        ],
+    }
+
+    def test_execute_produces_declared_outputs_then_check_verifies(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            r1 = run_class1_local_step("demo1", 1, self.META, out, phase="execute", data_path=DEMO_DATA)
+            self.assertEqual(r1["mode"], "local-demo-compute")
+            self.assertTrue((out / "demo1" / "filtered_counts.tsv").exists())
+            self.assertTrue((out / "demo1" / "volcano_plot.png").exists())
+            self.assertTrue(r1["output_filename"])
+
+            r2 = run_class1_local_step("demo1", 1, self.META, out, phase="debug")
+            self.assertTrue(r2["stats"])
+            self.assertEqual(r2["output_filename"], r1["output_filename"])
+
+            r3 = run_class1_local_step("demo1", 1, self.META, out, phase="check")
+            self.assertTrue(r3["stats"])
+            self.assertEqual(r3["checkRecord"]["status"], "pass")
+
+    def test_check_fails_when_declared_output_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            r = run_class1_local_step("demo2", 1, self.META, out, phase="check")
+            self.assertFalse(r["stats"])
+            self.assertEqual(r["checkRecord"]["status"], "fail")
+
+
+class DeliveryAssembleTest(unittest.TestCase):
+    def test_assemble_delivery_builds_four_categories(self) -> None:
+        from delivery import assemble_delivery  # noqa: E402
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "root"
+            work = Path(tmp) / "work"
+            (root / "output" / "del1").mkdir(parents=True)
+            (root / "output" / "del1" / "filtered_counts.tsv").write_text("gene\ts1\n", encoding="utf-8")
+            (root / "output" / "del1" / "volcano_plot.png").write_text("png", encoding="utf-8")
+            (root / "output" / "del1" / "step1.R").write_text("# code", encoding="utf-8")
+            plan = {
+                "plan": [
+                    {
+                        "step_number": 1,
+                        "description": "filter counts",
+                        "tools": "deseq-demo",
+                        "output_filename": ["./output/001/filtered_counts.tsv: filtered matrix"],
+                    },
+                    {
+                        "step_number": 2,
+                        "description": "volcano",
+                        "tools": "plot",
+                        "output_filename": ["./output/001/volcano_plot.png: volcano"],
+                    },
+                ]
+            }
+            (root / "output" / "del1_PLAN.json").write_text(json.dumps(plan), encoding="utf-8")
+            (root / "output" / "del1_DEBUG_Output_1.json").write_text(
+                json.dumps(
+                    {
+                        "sku": "deseq-demo",
+                        "description": "filter counts",
+                        "output_filename": ["D:\\abs\\path\\filtered_counts.tsv"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            rec = {
+                "status": "completed",
+                "totalSteps": 2,
+                "steps": {"1": {"execute": "passed", "debug": "passed", "check": "passed"}},
+            }
+            # raw flattened copies like _copy_artifacts would leave them
+            (work / "out").mkdir(parents=True)
+            (work / "out" / "filtered_counts.tsv").write_text("gene\ts1\n", encoding="utf-8")
+
+            assemble_delivery(work, "del1", rec, root, HERE)
+
+            self.assertTrue((work / "out" / "processed_data" / "filtered_counts.tsv").exists())
+            self.assertTrue((work / "out" / "figures" / "volcano_plot.png").exists())
+            self.assertTrue((work / "out" / "code" / "step1.R").exists())
+            self.assertTrue((work / "out" / "code" / "local_analyze.py").exists())
+            self.assertTrue((work / "out" / "code" / "REPRODUCE.md").exists())
+            self.assertTrue((work / "out" / "code" / "environment.txt").exists())
+            self.assertTrue((work / "out" / "results" / "results_summary.tsv").exists())
+            summary = (work / "out" / "results" / "results_summary.tsv").read_text(encoding="utf-8")
+            self.assertIn("filtered_counts.tsv", summary)
+            self.assertTrue((work / "out" / "MANIFEST.tsv").exists())
+            report = (work / "out" / "REPORT.md").read_text(encoding="utf-8")
+            self.assertIn("处理过的数据", report)
+            self.assertIn("出版级图表", report)
+            self.assertIn("可复现代码", report)
+            self.assertFalse((work / "out" / "filtered_counts.tsv").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

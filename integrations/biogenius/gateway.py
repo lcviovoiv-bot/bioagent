@@ -436,8 +436,15 @@ def execute_step(req: StepRequest):
             out = run_execute_step(manager, req.step, files, ROOT / "output")
         else:
             meta = load_plan_step(req.taskId, req.step)
-            out = run_class1_local_step(req.taskId, req.step, meta, ROOT / "output", phase="execute")
-            log.info("EXECUTE step %s via Class-1 local stub (no LLM)", req.step)
+            out = run_class1_local_step(
+                req.taskId,
+                req.step,
+                meta,
+                ROOT / "output",
+                phase="execute",
+                data_path=ROOT / "data" / "demo-counts.tsv",
+            )
+            log.info("EXECUTE step %s via Class-1 local path (mode=%s)", req.step, out.get("mode"))
         passed = out.get("stats") is not False and out.get("shell")
         with LOCK:
             record_step_phase(rec, req.step, "execute", passed=bool(passed))
@@ -515,18 +522,18 @@ def check_step(req: StepRequest):
             meta = load_plan_step(req.taskId, req.step)
             out = run_class1_local_step(req.taskId, req.step, meta, ROOT / "output", phase="check")
         passed = out.get("stats") is True
+        _copy_artifacts(req.taskId, req.workDir)
         with LOCK:
             record_step_phase(rec, req.step, "check", passed=passed, analysis=out.get("analysis", out.get("analyze", "")))
             if passed and req.step >= rec.get("totalSteps", req.step):
                 rec["status"] = "completed"
                 try:
                     forbid_report(rec)
-                    write_report_if_allowed(req.workDir, req.taskId, rec)
+                    write_report_if_allowed(req.workDir, req.taskId, rec, ROOT, HERE)
                 except GateError:
                     pass
             rec["log"] = (rec.get("log") or "") + f"CHECK step {req.step} {'passed' if passed else 'FAILED → revise_draft'}\n"
             persist_task_state(req.taskId, rec)
-        _copy_artifacts(req.taskId, req.workDir)
         status = 403 if not passed else 200
         body = {
             "taskId": req.taskId,
