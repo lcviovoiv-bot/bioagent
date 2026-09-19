@@ -95,3 +95,6 @@ integrations/biogenius/__pycache__/
 next-env.d.ts
 prisma/*.db
 prisma/*.db
+
+# External reference/simulated test datasets (downloaded, ~6MB; see scripts/test-external-data.ts)
+data/external-test/
