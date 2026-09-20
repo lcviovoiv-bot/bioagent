@@ -6,8 +6,10 @@ import base64
 import hashlib
 import importlib.util
 import os
+import shutil
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -207,6 +209,30 @@ class HpcAgentTest(unittest.TestCase):
             (out / "big.bam").write_bytes(b"x" * 70000)
             with self.assertRaisesRegex(RuntimeError, "too old for the manifest/reference protocol"):
                 a.upload_artifacts("job_test", "lease_1", out)
+
+    def test_prepare_inputs_dereferences_copies(self) -> None:
+        """Staged inputs must be real byte copies, never symlinks.
+
+        The Tianhe Lustre compute nodes resolve job-dir symlinks as the link
+        itself (reads return the ~55-byte target string), so a symlink stage-in
+        hands the pipeline empty inputs even though the source is intact.
+        """
+        a = fresh_agent(BIOGENIUS_ALLOWED_INPUT_ROOTS=tempfile.gettempdir())
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "sample_R1.fastq.gz"
+            src.write_bytes(b"real-bytes-not-a-link")
+            work = Path(tempfile.mkdtemp(prefix="bg-work-"))
+            try:
+                # Drive-letter paths cannot round-trip through hpc:// URIs; the
+                # copy behavior (not URI parsing, covered separately) is what
+                # this test pins, so resolve the URI directly.
+                with mock.patch.object(AGENT, "parse_hpc_path", return_value=str(src)):
+                    a.prepare_inputs({"files": ["hpc:///data/sample_R1.fastq.gz"]}, work)
+                staged = work / "in" / "sample_R1.fastq.gz"
+                self.assertFalse(staged.is_symlink())
+                self.assertEqual(staged.read_bytes(), b"real-bytes-not-a-link")
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
 
     def test_state_resume_bridges_crash_window(self) -> None:
         """Local state lets a restart resume the submitted job, not re-submit."""

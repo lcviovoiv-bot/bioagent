@@ -474,7 +474,7 @@ class Agent:
         input_dir = work_dir / "in"
         input_dir.mkdir(parents=True, exist_ok=True)
         files = job.get("files") or []
-        linked = 0
+        copied = 0
         for item in files:
             source = parse_hpc_path(str(item))
             if not source:
@@ -485,9 +485,13 @@ class Agent:
             target = input_dir / source_path.name
             if target.exists() or target.is_symlink():
                 target.unlink()
-            target.symlink_to(source_path)
-            linked += 1
-        if linked == 0:
+            # Dereference-copy instead of symlinking: the Tianhe Lustre
+            # compute nodes resolve job-dir symlinks as the link itself
+            # (reads return the ~55-byte target string), so every staged
+            # input must be a real copy of the source bytes.
+            shutil.copy2(source_path, target)
+            copied += 1
+        if copied == 0:
             raise ValueError("no hpc:/// input was provided; production agent will not use demo data")
 
     def submit(self, job: dict[str, Any], work_dir: Path) -> tuple[str, str]:
