@@ -564,6 +564,13 @@ class Agent:
                         "ZS_SCRATCH_DIR",
                         "CONTAINER_SIF",
                         "REF_DIR",
+                        # Pipeline tool overrides (absolute paths deployed under
+                        # the scratch QC dir); empty when unset, and the batch
+                        # script treats empty as "use the default".
+                        "FASTP",
+                        "FASTQC",
+                        "BIOGENIUS_QC_PYTHON",
+                        "BIOGENIUS_QC_HELPER",
                     ]
                 ),
                 str(script),
