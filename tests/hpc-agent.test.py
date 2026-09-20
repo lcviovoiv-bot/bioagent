@@ -234,6 +234,37 @@ class HpcAgentTest(unittest.TestCase):
             finally:
                 shutil.rmtree(work, ignore_errors=True)
 
+    def test_scheduler_status_counts_live_yhacct_rows(self) -> None:
+        """A yhacct RUNNING row must read as running, never as a missing poll.
+
+        On the Tianhe login node yhqueue -u <account> can come back empty for a
+        pending job, so yhacct is the only source that still shows the job; the
+        old regex only knew terminal states and ran out the missing-poll clock
+        against a healthy cluster run.
+        """
+        a = fresh_agent(BIOGENIUS_HPC_ACCOUNT="hnyy_lc")
+
+        class FakeRun:
+            def __init__(self, stdout: str) -> None:
+                self.stdout = stdout
+                self.stderr = ""
+                self.returncode = 0
+
+        def fake_run(cmd, **kwargs):
+            if cmd[0].endswith("yhqueue"):
+                return FakeRun("")
+            return FakeRun(
+                "  JobID       JobName  Partition    Account  AllocCPUS      State ExitCode\n"
+                "  6048334     zs-64a6+     ft_test      trial         64    RUNNING      0:0\n"
+                "  6048334.bat+      batch              trial         64    RUNNING      0:0"
+            )
+
+        with mock.patch.object(AGENT.subprocess, "run", side_effect=fake_run):
+            status, raw = a.scheduler_status("yh-6048334")
+        self.assertEqual(status, "running")
+        self.assertIn("RUNNING", raw)
+        self.assertEqual(a.missing_polls, 0)
+
     def test_state_resume_bridges_crash_window(self) -> None:
         """Local state lets a restart resume the submitted job, not re-submit."""
         a = fresh_agent()

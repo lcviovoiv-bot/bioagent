@@ -627,20 +627,30 @@ class Agent:
             check=False,
         )
         text = f"{account.stdout}\n{account.stderr}"
-        # Rows use a compact State token (e.g. COMPLETED/CD, FAILED/F, CANCELLED/CA).
-        state_match = re.search(rf"\b(?:COMPLETED|CD|DONE|FAILED|FAIL|CANCELLED|CANCELED|CA)\b", text, re.IGNORECASE)
+        # Only rows carrying this job id describe its state; scanning the whole
+        # table would let other jobs' rows (or headers) match the state regex.
+        rows = "\n".join(line for line in text.splitlines() if cluster_id in line)
+        # Rows use a compact State token, terminal (COMPLETED/CD, FAILED/F,
+        # CANCELLED/CA) or live (RUNNING/R, PENDING/PD).
+        state_match = re.search(
+            r"\b(COMPLETED|CD|DONE|RUNNING|R|PENDING|PD|FAILED|FAIL|CANCELLED|CANCELED|CA)\b",
+            rows,
+            re.IGNORECASE,
+        )
         if state_match:
             state = state_match.group(0).upper()
             self.missing_polls = 0
+            if state in {"RUNNING", "R", "PENDING", "PD"}:
+                return "running", rows.strip()[-2000:]
             if state in {"COMPLETED", "CD", "DONE"}:
                 # ExitCode column like "0:0" indicates success; non-zero exit is a failed run.
-                exit_match = re.search(r"\b([1-9][0-9]*):[0-9]+\b", text)
+                exit_match = re.search(r"\b([1-9][0-9]*):[0-9]+\b", rows)
                 if exit_match:
-                    return "failed", text.strip()[-2000:]
-                return "completed", text.strip()[-2000:]
+                    return "failed", rows.strip()[-2000:]
+                return "completed", rows.strip()[-2000:]
             if state in {"CANCELLED", "CANCELED", "CA"}:
-                return "cancelled", text.strip()[-2000:]
-            return "failed", text.strip()[-2000:]
+                return "cancelled", rows.strip()[-2000:]
+            return "failed", rows.strip()[-2000:]
         self.missing_polls += 1
         if self.missing_polls <= self.max_missing_polls:
             return "running", (
