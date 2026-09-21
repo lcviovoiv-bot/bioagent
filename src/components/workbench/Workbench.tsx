@@ -435,9 +435,12 @@ export function Workbench() {
         {/* Left sidebar — project / dataset navigation */}
         {leftOpen ? (
           <aside className="flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
-            <div className="flex items-center gap-2 border-b border-sidebar-border px-3 py-2.5">
-              <span className="flex-1 truncate text-sm font-semibold tracking-tight">
-                {SLOGAN_ZH}
+            <div className="flex items-center justify-between gap-2 border-b border-sidebar-border px-2 py-2.5">
+              <span
+                className="flex size-7 items-center justify-center text-sidebar-foreground/70"
+                title={SLOGAN_ZH}
+              >
+                <Icon.panelLeft />
               </span>
               <button
                 type="button"
