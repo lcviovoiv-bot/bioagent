@@ -793,6 +793,11 @@ async function finalizeTerminalJob(job: FinalizableJob) {
     await writeDeliveryProvenance(job, { status: job.status, elapsedSec });
     await indexOutputs(job.userId, job.projectId, job.id);
   }
+  if (job.status === "failed") {
+    // L1 self-improvement: sediment a postmortem lesson (idempotent, fail-closed).
+    const { ingestFailedJob } = await import("@/lib/ops/postmortem");
+    await ingestFailedJob(job.id);
+  }
   await prisma.job.updateMany({
     where: { id: job.id, endedAt: null },
     data: { endedAt: new Date() },

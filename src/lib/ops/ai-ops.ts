@@ -1,12 +1,21 @@
 import { randomBytes } from "crypto";
+import { execSync } from "child_process";
+import { existsSync, mkdirSync, writeFileSync } from "fs";
+import { isAbsolute, join, relative, resolve } from "path";
 import { prisma } from "@/lib/db";
 import { hashSessionToken } from "@/lib/auth";
 import { InsufficientBalanceError, opsAdjustAvailable } from "@/lib/billing/wallet";
 import { fenFromCredits } from "@/lib/money";
+import { LESSONS_ROOT, lessonFileForJob } from "@/lib/ops/lessons";
 
 export const OPS_CLI_APPROVAL_TTL_SEC = 60 * 30;
 
-export const SENSITIVE_ACTIONS = new Set(["wallet.adjust", "invoice.fulfill"]);
+export const SENSITIVE_ACTIONS = new Set(["wallet.adjust", "invoice.fulfill", "code.propose"]);
+
+/** L5: file writes are gated to text sources the repo actually contains. */
+const CODE_PROPOSE_EXTENSIONS = new Set([".ts", ".tsx", ".md", ".json", ".py", ".sh", ".ps1", ".prisma"]);
+const CODE_PROPOSE_MAX_FILES = 10;
+const CODE_PROPOSE_MAX_BYTES = 200_000;
 
 export type ChangePublic = {
   id: string;
@@ -205,6 +214,108 @@ async function executeAction(
     return { ok: true, ping: true };
   }
 
+  if (action === "lesson.review") {
+    // Informational request: the lesson file is already sedimented (L1); the
+    // queue entry exists so a human curates/promotes it (L4). Nothing to exec.
+    return { ok: true, informational: true };
+  }
+
+  // L4: publish curated knowledge into the lesson store after approval.
+  if (action === "lesson.publish") {
+    const jobId = typeof payload.jobId === "string" ? payload.jobId : "";
+    const content = typeof payload.content === "string" ? payload.content : "";
+    if (!jobId || !content.trim()) throw new Error("lesson_payload_invalid");
+    if (!/^[\w-]+$/.test(jobId)) throw new Error("lesson_jobid_invalid");
+    const file = lessonFileForJob(LESSONS_ROOT, jobId);
+    if (!resolve(file).startsWith(resolve(LESSONS_ROOT))) throw new Error("lesson_path_escaped");
+    mkdirSync(LESSONS_ROOT, { recursive: true });
+    writeFileSync(file, content, "utf8");
+    await prisma.opsAudit.create({
+      data: { adminUserId, action: "ai_ops_apply:lesson.publish", targetJobId: jobId, note: jobId },
+    });
+    return { file, bytes: content.length };
+  }
+
+  // L5: system-proposed code change — branch, gate (tsc), commit, push; a
+  // human merges the PR. Never touches main directly, never skips the gate.
+  if (action === "code.propose") {
+    const files = Array.isArray(payload.files) ? payload.files : [];
+    if (files.length === 0 || files.length > CODE_PROPOSE_MAX_FILES) throw new Error("files_invalid");
+    const clean: { path: string; content: string }[] = [];
+    for (const f of files) {
+      const p = typeof (f as { path?: unknown }).path === "string" ? (f as { path: string }).path : "";
+      const c = typeof (f as { content?: unknown }).content === "string" ? (f as { content: string }).content : "";
+      if (!p || !c) throw new Error("files_invalid");
+      const norm = relative(process.cwd(), resolve(process.cwd(), p));
+      if (!norm || norm.startsWith("..") || isAbsolute(norm)) throw new Error("files_invalid");
+      if (!CODE_PROPOSE_EXTENSIONS.has(norm.slice(norm.lastIndexOf(".")))) throw new Error("files_invalid");
+      if (Buffer.byteLength(c, "utf8") > CODE_PROPOSE_MAX_BYTES) throw new Error("files_invalid");
+      clean.push({ path: norm, content: c });
+    }
+    const commitMessage = typeof payload.commitMessage === "string" ? payload.commitMessage.trim() : "";
+    if (!commitMessage) throw new Error("commit_message_required");
+
+    const git = (args: string, opts?: { input?: string }) =>
+      execSync(`git ${args}`, {
+        cwd: process.cwd(),
+        encoding: "utf8",
+        input: opts?.input,
+        timeout: 120_000,
+      }).trim();
+
+    if (git("status --porcelain") !== "") throw new Error("repo_dirty");
+    const base = git("rev-parse --abbrev-ref HEAD");
+    const branch = typeof payload.branch === "string" && /^[\w./-]+$/.test(payload.branch)
+      ? payload.branch
+      : `self-improve/${Date.now()}`;
+    git(`checkout -b ${JSON.stringify(branch)}`);
+    try {
+      for (const f of clean) {
+        mkdirSync(join(f.path, ".."), { recursive: true });
+        writeFileSync(f.path, f.content, "utf8");
+      }
+      let gateTail = "";
+      try {
+        execSync("npx tsc --noEmit", { cwd: process.cwd(), encoding: "utf8", timeout: 600_000, stdio: "pipe" });
+      } catch (e) {
+        gateTail = String((e as { stdout?: Buffer; stderr?: Buffer }).stderr || (e as { stdout?: Buffer }).stdout || e).slice(-2000);
+        throw Object.assign(new Error("code_gate_failed"), { gateTail });
+      }
+      for (const f of clean) git(`add ${JSON.stringify(f.path)}`);
+      git("commit", { input: commitMessage });
+    } catch (e) {
+      // Fail closed: restore the base branch and drop the proposal branch.
+      git(`checkout ${JSON.stringify(base)}`);
+      try {
+        git(`branch -D ${JSON.stringify(branch)}`);
+      } catch {
+        /* first proposal left nothing to clean */
+      }
+      await prisma.opsAudit.create({
+        data: { adminUserId, action: "ai_ops_apply:code.propose.gate_failed", note: branch },
+      });
+      throw e;
+    }
+    git(`checkout ${JSON.stringify(base)}`);
+    let pushed = false;
+    let compareUrl = "";
+    try {
+      const remote = git("remote get-url origin").includes("git@github.com")
+        ? "origin"
+        : "git@github.com:lcviovoiv-bot/BioGenius.git";
+      git(`push ${remote} ${JSON.stringify(branch)}:${JSON.stringify(branch)}`);
+      pushed = true;
+      const repoPath = remote === "origin" ? git("remote get-url origin").replace(/^git@github\.com:/, "").replace(/\.git$/, "") : "lcviovoiv-bot/BioGenius";
+      compareUrl = `https://github.com/${repoPath}/compare/main...${branch}`;
+    } catch {
+      pushed = false;
+    }
+    await prisma.opsAudit.create({
+      data: { adminUserId, action: "ai_ops_apply:code.propose", note: `${branch} pushed=${pushed}` },
+    });
+    return { branch, pushed, compareUrl, files: clean.map((f) => f.path) };
+  }
+
   if (action === "wallet.adjust") {
     const userId = typeof payload.userId === "string" ? payload.userId : "";
     if (!userId) throw new Error("userId_required");
@@ -353,6 +464,13 @@ export function errorStatus(code: string): number {
     case "amount_required":
     case "note_required":
     case "invoice_payload_invalid":
+    case "lesson_payload_invalid":
+    case "lesson_jobid_invalid":
+    case "lesson_path_escaped":
+    case "files_invalid":
+    case "commit_message_required":
+    case "repo_dirty":
+    case "code_gate_failed":
     case "unsupported_action":
       return 400;
     default:

@@ -489,3 +489,20 @@ model TaskBill {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+/// L3 self-improvement memory: a recurring failure signature accumulates an
+/// additive parameter patch that later diagnosis merges into its proposal.
+model ParamTune {
+  id         String   @id @default(cuid())
+  pipelineId String
+  /// Normalized failure signature (ids/numbers stripped, whitespace collapsed).
+  signature  String
+  /// Additive JSON patch suggested for the pipeline params.
+  patchJson  String   @default("{}")
+  hits       Int      @default(1)
+  /// Last job that reinforced this tune.
+  lastJobId  String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@unique([pipelineId, signature])
+}

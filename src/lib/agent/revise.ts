@@ -194,9 +194,20 @@ export async function diagnoseFailurePreferred(
   failedJob: FailedJobSnapshot,
   opts: { apiKey?: string; baseUrl?: string; model?: string; userHint?: string; disableLlm?: boolean } = {},
 ): Promise<RevisionProposal> {
+  let proposal: RevisionProposal;
   if (!opts.disableLlm && process.env.BIOGENIUS_CHAT_LLM !== "0") {
-    const proposal = await diagnoseFailureWithLlm(failedJob, opts);
-    if (proposal) return proposal;
+    proposal = (await diagnoseFailureWithLlm(failedJob, opts)) ?? diagnoseFailure(failedJob);
+  } else {
+    proposal = diagnoseFailure(failedJob);
   }
-  return diagnoseFailure(failedJob);
+  // L3 self-improvement: merge the remembered patch for this failure signature
+  // (additive memory — a fresh, more specific diagnosis still wins per key).
+  try {
+    const { failureSignature, tunedParamsFor } = await import("@/lib/ops/param-tune");
+    const tune = await tunedParamsFor(failedJob.pipelineId, failureSignature(failedJob.error));
+    if (tune) proposal = { ...proposal, params: { ...tune, ...proposal.params } };
+  } catch {
+    // Memory is best-effort; diagnosis must work without the DB layer.
+  }
+  return proposal;
 }

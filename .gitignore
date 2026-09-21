@@ -45,6 +45,8 @@ data/knowledge/[0-9]*-*.md
 data/bioskills-index.json
 # HPC-agent structured event trail (append-only NDJSON; env-overridable).
 data/hpc-agent-events*.ndjson
+# Auto-sedimented failure postmortems (runtime knowledge, not source)
+data/lessons/
 # Large raw chem-list downloads (HTML/PDF/DOC); keep processed JSON under data/chem-lists/
 data/chem-lists/raw/
 prisma/dev.db

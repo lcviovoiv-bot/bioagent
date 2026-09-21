@@ -15,6 +15,9 @@ process.env.MAX_RUNNING_PER_USER = "8";
 // pipeline list would otherwise force bulk-rnaseq-fastq-v1 onto the hpc-agent
 // adapter, where no agent exists in the sandbox and the job sticks queued.
 process.env.BIOGENIUS_AGENT_PIPELINES = "";
+// This suite intentionally produces failed jobs (negative gates); keep the
+// self-improvement loop out of the sandbox repo tree.
+process.env.BIOGENIUS_SELF_IMPROVE = "0";
 
 before(async () => {
   // Remove leftovers from a prior crashed run so `db push` always starts from
