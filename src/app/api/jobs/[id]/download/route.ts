@@ -83,11 +83,13 @@ async function materializeSharedReferences(job: {
       // the SSH gateway. scp keeps the bytes binary-safe (exec would not).
     }
     if (!fetched) {
-      let client: ReturnType<typeof createGatewayClient>;
-      try {
-        client = createGatewayClient(readHisConfig());
-      } catch {
+      const cfg = readHisConfig();
+      if (!cfg) {
         throw new Error("共享存储不可本地读取且 HPC 网关未配置，无法拉取 share:// 产物");
+      }
+      const client = createGatewayClient(cfg);
+      if (!client.download) {
+        throw new Error("HPC 网关客户端不支持文件下载，无法拉取 share:// 产物");
       }
       const result = await client.download(source, dest);
       if (result.code !== 0) {

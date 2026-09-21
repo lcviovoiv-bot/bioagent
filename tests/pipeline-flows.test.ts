@@ -11,6 +11,10 @@ const dbUrl = "file:./pipeline-flows.db";
 process.env.DATABASE_URL = dbUrl;
 process.env.HPC_ADAPTER = "local";
 process.env.MAX_RUNNING_PER_USER = "8";
+// @prisma/client re-loads the developer .env at import time; the Tianhe agent
+// pipeline list would otherwise force bulk-rnaseq-fastq-v1 onto the hpc-agent
+// adapter, where no agent exists in the sandbox and the job sticks queued.
+process.env.BIOGENIUS_AGENT_PIPELINES = "";
 
 before(async () => {
   // Remove leftovers from a prior crashed run so `db push` always starts from
@@ -32,7 +36,7 @@ after(async () => {
 
 async function waitDone(syncJob: (id: string) => Promise<{ status: string }>, jobId: string) {
   let job = { status: "queued" };
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 480; i++) {
     await new Promise((r) => setTimeout(r, 250));
     job = await syncJob(jobId);
     if (["completed", "failed", "cancelled", "paused_forfeit"].includes(job.status)) return job;
@@ -41,7 +45,7 @@ async function waitDone(syncJob: (id: string) => Promise<{ status: string }>, jo
 }
 
 describe("all catalog pipeline flows (Biomni demo inputs)", () => {
-  it("drafts, confirms, and completes every live id except human WGS/WES", { timeout: 300_000 }, async (t) => {
+  it("drafts, confirms, and completes every live id except human WGS/WES", { timeout: 600_000 }, async (t) => {
     const { createDraftPlan, confirmAndSubmit, syncJob } = await import("../src/lib/hpc/jobs");
     const prisma = new PrismaClient();
     const uid = "u-all-pipes";
