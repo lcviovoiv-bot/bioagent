@@ -1,12 +1,14 @@
 import { spawn } from "child_process";
 import { createHash } from "crypto";
 import { createReadStream } from "fs";
-import { access, copyFile, mkdir } from "fs/promises";
+import { access, constants, copyFile, mkdir } from "fs/promises";
 import { Readable } from "stream";
 import { NextResponse } from "next/server";
 import { requireUserId, unauthorized } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { jobWorkDir } from "@/lib/files";
+import { createGatewayClient } from "@/lib/hpc/gateway";
+import { readHisConfig } from "@/lib/hpc/his";
 import { dirname, join } from "path";
 
 type ReferencedArtifact = { path: string; sha256: string; ref: string };
@@ -66,10 +68,32 @@ async function materializeSharedReferences(job: {
     if (refSegments.length < 3) {
       throw new Error(`非法共享存储引用：${ref.ref}`);
     }
-    const source = join(root, ...refSegments);
+    // POSIX path for the cluster side; never path.join — the ref may live on a
+    // remote host and a Windows join would emit backslashes into the SSH call.
+    const source = `${root.replace(/\/+$/, "")}/${refSegments.join("/")}`;
     const dest = join(dir, "out", ...safeRelSegments(ref.path));
     await mkdir(dirname(dest), { recursive: true });
-    await copyFile(source, dest);
+    let fetched = false;
+    try {
+      await access(source, constants.R_OK);
+      await copyFile(source, dest);
+      fetched = true;
+    } catch {
+      // Not a local mount — the shared root lives cluster-side; pull it over
+      // the SSH gateway. scp keeps the bytes binary-safe (exec would not).
+    }
+    if (!fetched) {
+      let client: ReturnType<typeof createGatewayClient>;
+      try {
+        client = createGatewayClient(readHisConfig());
+      } catch {
+        throw new Error("共享存储不可本地读取且 HPC 网关未配置，无法拉取 share:// 产物");
+      }
+      const result = await client.download(source, dest);
+      if (result.code !== 0) {
+        throw new Error(`共享产物经 SSH 拉取失败：${ref.path} ${result.stderr.trim().slice(-300)}`);
+      }
+    }
     if ((await sha256File(dest)) !== ref.sha256.toLowerCase()) {
       throw new Error(`共享产物 SHA-256 校验失败：${ref.path}`);
     }

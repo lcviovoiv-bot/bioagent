@@ -152,9 +152,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     });
   }
 
-  // Manifest-first completeness: every manifest entry must be either written
-  // (direct content) or referenced (shared storage). Anything missing means the
-  // job must not be reported completed.
+  // Manifest-first completeness: every manifest entry must be delivered either
+  // as direct content or via a shared-storage reference covering the same path.
+  // Anything missing means the job must not be reported completed.
   const writtenSet = new Set(written);
   const referencedSet = new Set(referenced.map((entry) => entry.path));
   const missingManifest = new Set<string>();
@@ -165,7 +165,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       recordFailed(String(entry.path || ""), "invalid manifest path");
       continue;
     }
-    const covered = entry.ref ? referencedSet.has(relPath) : writtenSet.has(relPath);
+    const covered = writtenSet.has(relPath) || referencedSet.has(relPath);
     if (!covered) {
       missingManifest.add(relPath);
       recordFailed(relPath, "not delivered (neither direct content nor shared-storage reference)");
