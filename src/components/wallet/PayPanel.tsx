@@ -32,8 +32,6 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
   const [hint, setHint] = useState("");
   const [pending, setPending] = useState<Order | null>(null);
 
-  const plan = CHANNEL_PLAN[channel];
-
   async function createOrder() {
     setBusy(true);
     setError("");
@@ -86,7 +84,7 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
     <section className="mt-6 rounded-xl border border-border bg-card p-4 shadow-sm">
       <h2 className="text-sm font-medium text-foreground">充值支付</h2>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-        对接微信支付、支付宝、企业微信、云闪付。云闪付一条银联通道即可使用储蓄卡、信用卡、公务卡，不必按卡种重复入网。
+        1 积分 = ¥1，支付完成后积分自动到账。请选择充值金额与支付方式。
       </p>
 
       <div className="mt-3 flex flex-wrap gap-2">
@@ -130,14 +128,14 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
             }
           >
             <div className="text-sm text-foreground">{CHANNEL_LABEL[id]}</div>
-            <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{CHANNEL_PLAN[id].blurb}</div>
+            <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{CHANNEL_PLAN[id].userBlurb}</div>
           </button>
         ))}
       </div>
 
       {channel === "unionpay" && (
         <div className="mt-3">
-          <div className="text-xs text-muted-foreground">云闪付付款工具（同一银联商户号）</div>
+          <div className="text-xs text-muted-foreground">选择付款方式</div>
           <div className="mt-2 flex flex-wrap gap-2">
             {UNIONPAY_INSTRUMENTS.map((id) => (
               <button
@@ -155,16 +153,10 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
             ))}
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200/80">
-            公务卡是银联标准贷记卡，走云闪付收银台即可。高校报销请保留发票与签购要素（交易时间、卡号后四位、授权号）。单位公务卡可能限制部分 MCC，入网时请向收单机构确认。
+            如需报销，请保留发票与支付凭证（交易时间、卡号后四位、授权号）。
           </p>
         </div>
       )}
-
-      <div className="mt-3 rounded-lg border border-border bg-muted/50 p-3 text-[11px] leading-relaxed text-muted-foreground">
-        <div>生产产品：{plan.liveProduct}</div>
-        <div className="mt-1">PC：{plan.scenes.pc}</div>
-        <div className="mt-1">通知：{plan.notifyPath}</div>
-      </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
         <button

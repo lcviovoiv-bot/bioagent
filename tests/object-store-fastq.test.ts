@@ -101,7 +101,7 @@ IIIIIIII
     assert.equal(trimmed[0]?.seq, "ACGT");
   });
 
-  it("runs lite FASTQ path without claiming Tianhe", async () => {
+  it("runs lite FASTQ path, logs stay free of Tianhe wording", async () => {
     const dir = await mkdtemp(join(tmpdir(), "fastq-"));
     await mkdir(join(dir, "in"), { recursive: true });
     await mkdir(join(dir, "out"), { recursive: true });
@@ -111,13 +111,17 @@ IIIIIIII
     await writeFile(join(dir, "in", "sample_R2.fastq"), r2);
     const result = await runBulkRnaseqFastqLocal({ workDir: dir, cpus: 2 });
     assert.equal(result.mode, "lite");
-    assert.match(result.log, /不是天河/);
+    assert.equal(result.log.includes("Tianhe"), false);
+    assert.equal(result.log.includes("天河"), false);
     assert.equal(result.log.includes("yhbatch 成功"), false);
     const counts = await readFile(join(dir, "out", "counts.txt"), "utf8");
-    assert.match(counts, /NOT Tianhe/);
+    assert.match(counts, /QC-level read tally/);
+    assert.equal(counts.includes("Tianhe"), false);
     const gate = await readFile(join(dir, "out", "pipeline-gate.txt"), "utf8");
-    assert.match(gate, /not Tianhe/);
+    assert.match(gate, /QC-level read tally/);
+    assert.equal(gate.includes("Tianhe"), false);
     const report = await readFile(join(dir, "out", "report.md"), "utf8");
-    assert.match(report, /不是.*天河/);
+    assert.equal(report.includes("天河"), false);
+    assert.equal(report.includes("Tianhe"), false);
   });
 });

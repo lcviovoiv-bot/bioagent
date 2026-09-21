@@ -20,7 +20,7 @@ export class MockHpcAdapter implements HpcAdapter {
       jobId: req.jobId,
       status: "running",
       elapsedSec: 1,
-      logTail: `[mock] submit ${req.pipelineId}（非天河）\n`,
+      logTail: `[mock] submit ${req.pipelineId}\n`,
     });
     return { externalId };
   }
@@ -60,7 +60,7 @@ export class MockHpcAdapter implements HpcAdapter {
     const finishAfter = rec.req.pipelineId === "plot-agent-v1" ? 1 : 4;
     if (sec >= finishAfter) {
       rec.doneAt = rec.doneAt ?? Date.now();
-      const logTail = `[mock] ${rec.req.pipelineId} completed in ${finishAfter}s（非天河）\n`;
+      const logTail = `[mock] ${rec.req.pipelineId} completed in ${finishAfter}s\n`;
       await persistAdapterSnapshot({
         externalId,
         status: "completed",

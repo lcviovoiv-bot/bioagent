@@ -20,13 +20,14 @@ export function buildCheckout(channel: PaymentChannel, instrument: string): Chec
       mode: channel === "wechat" ? "qr" : "redirect",
       product: plan.liveProduct,
       notifyPath: plan.notifyPath,
-      hint: `${instrumentLabel(channel, instrument)}：已配置商户密钥，生产将${channel === "wechat" ? "展示收款码" : "跳转收银台"}。`,
+      hint: `${instrumentLabel(channel, instrument)}：${channel === "wechat" ? "请扫码完成支付" : "即将跳转收银台"}。`,
     };
   }
   return {
     mode: "sandbox",
     product: plan.liveProduct,
     notifyPath: plan.notifyPath,
-    hint: `${instrumentLabel(channel, instrument)}：当前为沙箱。生产对接 ${plan.liveProduct}，异步通知 ${plan.notifyPath}。`,
+    // User-facing only — the merchant/integration details live on `product`/`notifyPath`.
+    hint: `${instrumentLabel(channel, instrument)}：当前为沙箱环境，可点「沙箱确认到账」完成测试入账。`,
   };
 }

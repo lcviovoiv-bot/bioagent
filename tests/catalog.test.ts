@@ -233,7 +233,8 @@ describe("pipeline catalog", () => {
     assert.ok(plot?.description.includes("演示分析"));
     assert.equal(plot?.description.includes("禁网沙箱"), false);
     const fastq = items.find((p) => p.id === "bulk-rnaseq-fastq-v1");
-    assert.ok(fastq?.description.includes("非天河"));
+    assert.ok(fastq?.description.includes("本地执行"));
+    assert.equal(fastq?.description.includes("天河"), false);
     assert.equal(fastq?.description.includes("本期模板占位交付"), false);
     const anno = items.find((p) => p.id === "sc-annotation-v1");
     assert.ok(anno?.description.includes("CellTypist"));

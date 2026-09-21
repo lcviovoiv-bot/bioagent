@@ -8,7 +8,7 @@ import { requireUserId, unauthorized } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { jobWorkDir } from "@/lib/files";
 import { createGatewayClient } from "@/lib/hpc/gateway";
-import { readHisConfig } from "@/lib/hpc/his";
+import { assertHisProvisioned } from "@/lib/hpc/his";
 import { dirname, join } from "path";
 
 type ReferencedArtifact = { path: string; sha256: string; ref: string };
@@ -83,13 +83,19 @@ async function materializeSharedReferences(job: {
       // the SSH gateway. scp keeps the bytes binary-safe (exec would not).
     }
     if (!fetched) {
-      const cfg = readHisConfig();
-      if (!cfg) {
+      let client: ReturnType<typeof createGatewayClient>;
+      try {
+        // assertHisProvisioned throws when the gateway env is missing; it also
+        // narrows HisConfig | null to HisConfig for createGatewayClient.
+        client = createGatewayClient(assertHisProvisioned());
+      } catch {
         throw new Error("共享存储不可本地读取且 HPC 网关未配置，无法拉取 share:// 产物");
       }
-      const client = createGatewayClient(cfg);
+      // download is optional on the client type (test fakes may omit it), but
+      // the SSH gateway always implements it. Fail loudly rather than skip the
+      // fetch and then report a misleading SHA-256 mismatch.
       if (!client.download) {
-        throw new Error("HPC 网关客户端不支持文件下载，无法拉取 share:// 产物");
+        throw new Error("HPC 网关不支持下载，无法拉取 share:// 产物");
       }
       const result = await client.download(source, dest);
       if (result.code !== 0) {

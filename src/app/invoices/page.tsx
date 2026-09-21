@@ -59,9 +59,11 @@ const emptyForm = {
 };
 
 function statusClass(status: string) {
-  if (status === "issued") return "text-emerald-400";
-  if (status === "rejected") return "text-rose-400";
-  return "text-amber-300";
+  // 400-level shades wash out on white; pair every state with a darker light-mode
+  // tone and keep the bright one for dark mode.
+  if (status === "issued") return "text-emerald-600 dark:text-emerald-400";
+  if (status === "rejected") return "text-destructive";
+  return "text-amber-600 dark:text-amber-300";
 }
 
 export default function InvoicesPage() {
@@ -194,109 +196,33 @@ export default function InvoicesPage() {
     historyRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  const fieldClass = "w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm";
+  // Theme-aware: uses design tokens so light mode is not stuck on a dark
+  // surface. `bg-background` keeps inputs white in light mode and near-black in
+  // dark mode, matching wallet/ops pages.
+  const fieldClass =
+    "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/30";
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <Link href="/" className="text-sky-400">
+        <Link href="/" className="text-primary transition-colors hover:opacity-80">
           ← 工作台
         </Link>
-        <Link href="/wallet" className="text-slate-400 hover:text-sky-300">
+        <Link href="/wallet" className="text-muted-foreground transition-colors hover:text-foreground">
           钱包
         </Link>
       </div>
-      <h1 className="mt-4 text-2xl font-semibold">开票</h1>
-      <p className="mt-1 text-sm text-slate-400">仅可对已完成的充值订单申请增值税发票，不能超过已付金额，也不能重复开具同一笔额度。</p>
-      {error && <p className="mt-3 text-sm text-rose-400">{error}</p>}
-      {message && <p className="mt-3 text-sm text-emerald-400">{message}</p>}
-      {loading && <p className="mt-3 text-sm text-slate-500">加载中…</p>}
+      <h1 className="mt-4 text-2xl font-semibold text-foreground">开票</h1>
+      <p className="mt-1 text-sm text-muted-foreground">仅可对已完成的充值订单申请增值税发票，不能超过已付金额，也不能重复开具同一笔额度。</p>
+      {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+      {message && <p className="mt-3 text-sm text-emerald-600 dark:text-emerald-400">{message}</p>}
+      {loading && <p className="mt-3 text-sm text-muted-foreground">加载中…</p>}
 
-      <section className="mt-8 rounded-xl border border-slate-800 p-4">
-        <h2 className="text-lg font-medium">开票信息管理</h2>
-        <ul className="mt-3 space-y-2 text-sm">
-          {profiles.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 px-3 py-2">
-              <div>
-                <div>
-                  {p.title} · {p.taxId}
-                  {p.isDefault ? <span className="ml-2 text-xs text-sky-400">默认</span> : null}
-                </div>
-                <div className="text-xs text-slate-500">
-                  {INVOICE_TYPE_LABEL[p.invoiceType as InvoiceType] || p.invoiceType} · {p.email}
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button type="button" className="text-sky-400" onClick={() => fillForm(p)}>
-                  编辑
-                </button>
-                <button type="button" className="text-rose-400" onClick={() => removeProfile(p.id)}>
-                  删除
-                </button>
-              </div>
-            </li>
-          ))}
-          {profiles.length === 0 && <li className="text-slate-500">尚未保存开票信息</li>}
-        </ul>
-        <button type="button" className="mt-3 text-sm text-sky-400" onClick={() => fillForm()}>
-          + 新建开票信息
-        </button>
-        <form onSubmit={saveProfile} className="mt-4 grid gap-3 md:grid-cols-2">
-          <label className="text-xs text-slate-400">
-            发票类型
-            <select
-              className={`${fieldClass} mt-1`}
-              value={form.invoiceType}
-              onChange={(e) => setForm({ ...form, invoiceType: e.target.value as InvoiceType })}
-            >
-              <option value="vat_normal">增值税普通发票</option>
-              <option value="vat_special">增值税专用发票</option>
-            </select>
-          </label>
-          <label className="text-xs text-slate-400">
-            发票抬头
-            <input className={`${fieldClass} mt-1`} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-          </label>
-          <label className="text-xs text-slate-400">
-            纳税人识别号 / 税号
-            <input className={`${fieldClass} mt-1`} value={form.taxId} onChange={(e) => setForm({ ...form, taxId: e.target.value })} required />
-          </label>
-          <label className="text-xs text-slate-400">
-            接收电子发票邮箱
-            <input type="email" className={`${fieldClass} mt-1`} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
-          </label>
-          <label className="text-xs text-slate-400">
-            单位地址{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
-            <input className={`${fieldClass} mt-1`} value={form.companyAddress} onChange={(e) => setForm({ ...form, companyAddress: e.target.value })} />
-          </label>
-          <label className="text-xs text-slate-400">
-            单位电话{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
-            <input className={`${fieldClass} mt-1`} value={form.companyPhone} onChange={(e) => setForm({ ...form, companyPhone: e.target.value })} />
-          </label>
-          <label className="text-xs text-slate-400">
-            开户银行{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
-            <input className={`${fieldClass} mt-1`} value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} />
-          </label>
-          <label className="text-xs text-slate-400">
-            银行账号{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
-            <input className={`${fieldClass} mt-1`} value={form.bankAccount} onChange={(e) => setForm({ ...form, bankAccount: e.target.value })} />
-          </label>
-          <label className="flex items-center gap-2 text-sm text-slate-300 md:col-span-2">
-            <input type="checkbox" checked={form.isDefault} onChange={(e) => setForm({ ...form, isDefault: e.target.checked })} />
-            设为默认开票信息
-          </label>
-          <div className="md:col-span-2">
-            <button type="submit" className="rounded-lg bg-sky-600 px-4 py-2 text-sm">
-              {editingId ? "更新开票信息" : "保存开票信息"}
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section className="mt-8 rounded-xl border border-slate-800 p-4">
-        <h2 className="text-lg font-medium">根据充值订单申请开票</h2>
+      <section className="mt-8 rounded-xl border border-border bg-card p-4">
+        <h2 className="text-lg font-medium text-card-foreground">1. 申请开票</h2>
+        <p className="mt-1 text-xs text-muted-foreground">根据已完成的充值订单提交开票申请。</p>
         <form onSubmit={submitRequest} className="mt-4 space-y-3">
-          <label className="block text-xs text-slate-400">
+          <label className="block text-xs text-muted-foreground">
             使用开票信息
             <select className={`${fieldClass} mt-1`} value={profileId} onChange={(e) => setProfileId(e.target.value)} required>
               <option value="">请选择</option>
@@ -311,20 +237,20 @@ export default function InvoicesPage() {
             {invoiceable.map((order) => {
               const checked = selected[order.id] !== undefined;
               return (
-                <li key={order.id} className="rounded-lg border border-slate-800 px-3 py-2 text-sm">
+                <li key={order.id} className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
                   <label className="flex items-start gap-2">
                     <input type="checkbox" className="mt-1" checked={checked} onChange={() => toggleOrder(order)} />
                     <span className="flex-1">
                       <span className="block">
                         {creditsFromFen(order.amountFen)} 积分 · 可开 {creditsFromFen(order.remainingFen)}
                       </span>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-muted-foreground">
                         {order.note || "充值"} · {new Date(order.createdAt).toLocaleString("zh-CN")}
                       </span>
                     </span>
                   </label>
                   {checked && (
-                    <label className="mt-2 block text-xs text-slate-400">
+                    <label className="mt-2 block text-xs text-muted-foreground">
                       本次开票积分
                       <input
                         className={`${fieldClass} mt-1`}
@@ -339,23 +265,109 @@ export default function InvoicesPage() {
                 </li>
               );
             })}
-            {invoiceable.length === 0 && <li className="text-slate-500">暂无可开票充值订单。请先在钱包完成充值。</li>}
+            {invoiceable.length === 0 && <li className="text-muted-foreground">暂无可开票充值订单。请先在钱包完成充值。</li>}
           </ul>
-          <label className="block text-xs text-slate-400">
+          <label className="block text-xs text-muted-foreground">
             备注（选填）
             <textarea className={`${fieldClass} mt-1 min-h-16`} value={userNote} onChange={(e) => setUserNote(e.target.value)} />
           </label>
-          <button type="submit" className="rounded-lg bg-sky-600 px-4 py-2 text-sm" disabled={invoiceable.length === 0 || !profileId}>
+          <button
+            type="submit"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={invoiceable.length === 0 || !profileId}
+          >
             提交开票申请
           </button>
         </form>
       </section>
 
-      <section ref={historyRef} className="mt-8 rounded-xl border border-slate-800 p-4">
-        <h2 className="text-lg font-medium">开票记录</h2>
+      <section className="mt-8 rounded-xl border border-border bg-card p-4">
+        <h2 className="text-lg font-medium text-card-foreground">2. 开票信息管理</h2>
+        <p className="mt-1 text-xs text-muted-foreground">维护发票抬头、税号与接收邮箱，申请开票时可直接选用。</p>
+        <ul className="mt-3 space-y-2 text-sm">
+          {profiles.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2">
+              <div>
+                <div>
+                  {p.title} · {p.taxId}
+                  {p.isDefault ? <span className="ml-2 text-xs text-primary">默认</span> : null}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {INVOICE_TYPE_LABEL[p.invoiceType as InvoiceType] || p.invoiceType} · {p.email}
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button type="button" className="text-primary transition-colors hover:opacity-80" onClick={() => fillForm(p)}>
+                  编辑
+                </button>
+                <button type="button" className="text-destructive transition-colors hover:opacity-80" onClick={() => removeProfile(p.id)}>
+                  删除
+                </button>
+              </div>
+            </li>
+          ))}
+          {profiles.length === 0 && <li className="text-muted-foreground">尚未保存开票信息</li>}
+        </ul>
+        <button type="button" className="mt-3 text-sm text-primary transition-colors hover:opacity-80" onClick={() => fillForm()}>
+          + 新建开票信息
+        </button>
+        <form onSubmit={saveProfile} className="mt-4 grid gap-3 md:grid-cols-2">
+          <label className="text-xs text-muted-foreground">
+            发票类型
+            <select
+              className={`${fieldClass} mt-1`}
+              value={form.invoiceType}
+              onChange={(e) => setForm({ ...form, invoiceType: e.target.value as InvoiceType })}
+            >
+              <option value="vat_normal">增值税普通发票</option>
+              <option value="vat_special">增值税专用发票</option>
+            </select>
+          </label>
+          <label className="text-xs text-muted-foreground">
+            发票抬头
+            <input className={`${fieldClass} mt-1`} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+          </label>
+          <label className="text-xs text-muted-foreground">
+            纳税人识别号 / 税号
+            <input className={`${fieldClass} mt-1`} value={form.taxId} onChange={(e) => setForm({ ...form, taxId: e.target.value })} required />
+          </label>
+          <label className="text-xs text-muted-foreground">
+            接收电子发票邮箱
+            <input type="email" className={`${fieldClass} mt-1`} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+          </label>
+          <label className="text-xs text-muted-foreground">
+            单位地址{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
+            <input className={`${fieldClass} mt-1`} value={form.companyAddress} onChange={(e) => setForm({ ...form, companyAddress: e.target.value })} />
+          </label>
+          <label className="text-xs text-muted-foreground">
+            单位电话{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
+            <input className={`${fieldClass} mt-1`} value={form.companyPhone} onChange={(e) => setForm({ ...form, companyPhone: e.target.value })} />
+          </label>
+          <label className="text-xs text-muted-foreground">
+            开户银行{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
+            <input className={`${fieldClass} mt-1`} value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} />
+          </label>
+          <label className="text-xs text-muted-foreground">
+            银行账号{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
+            <input className={`${fieldClass} mt-1`} value={form.bankAccount} onChange={(e) => setForm({ ...form, bankAccount: e.target.value })} />
+          </label>
+          <label className="flex items-center gap-2 text-sm text-foreground md:col-span-2">
+            <input type="checkbox" checked={form.isDefault} onChange={(e) => setForm({ ...form, isDefault: e.target.checked })} />
+            设为默认开票信息
+          </label>
+          <div className="md:col-span-2">
+            <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
+              {editingId ? "更新开票信息" : "保存开票信息"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section ref={historyRef} className="mt-8 rounded-xl border border-border bg-card p-4">
+        <h2 className="text-lg font-medium text-card-foreground">3. 开票记录</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {requests.map((r) => (
-            <li key={r.id} className="rounded-lg border border-slate-800 px-3 py-2">
+            <li key={r.id} className="rounded-lg border border-border bg-background px-3 py-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>
                   {creditsFromFen(r.amountFen)} 积分 · {r.titleSnapshot}
@@ -364,20 +376,20 @@ export default function InvoicesPage() {
                   {INVOICE_STATUS_LABEL[r.status as keyof typeof INVOICE_STATUS_LABEL] || r.status}
                 </span>
               </div>
-              <div className="mt-1 text-xs text-slate-500">
+              <div className="mt-1 text-xs text-muted-foreground">
                 {INVOICE_TYPE_LABEL[r.invoiceType as InvoiceType] || r.invoiceType} · {r.taxIdSnapshot} ·{" "}
                 {new Date(r.createdAt).toLocaleString("zh-CN")}
               </div>
-              {r.invoiceNumber ? <div className="mt-1 text-xs text-slate-300">发票号码 {r.invoiceNumber}</div> : null}
+              {r.invoiceNumber ? <div className="mt-1 text-xs text-foreground">发票号码 {r.invoiceNumber}</div> : null}
               {r.invoiceUrl ? (
-                <a className="mt-1 block text-xs text-sky-400" href={r.invoiceUrl} target="_blank" rel="noreferrer">
+                <a className="mt-1 block text-xs text-primary transition-colors hover:opacity-80" href={r.invoiceUrl} target="_blank" rel="noreferrer">
                   {r.invoiceUrl}
                 </a>
               ) : null}
-              {r.adminNote ? <div className="mt-1 text-xs text-slate-400">运维说明：{r.adminNote}</div> : null}
+              {r.adminNote ? <div className="mt-1 text-xs text-muted-foreground">运维说明：{r.adminNote}</div> : null}
             </li>
           ))}
-          {requests.length === 0 && <li className="text-slate-500">暂无开票申请</li>}
+          {requests.length === 0 && <li className="text-muted-foreground">暂无开票申请</li>}
         </ul>
       </section>
     </div>

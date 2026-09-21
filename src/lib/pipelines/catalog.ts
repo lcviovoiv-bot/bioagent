@@ -299,7 +299,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "bulk-rnaseq-fastq-v1",
     name: "Bulk RNA-Seq 全流程 FASTQ",
     description:
-      "把 FASTQ stage 进作业 in/ 后走 fastp → HISAT2 → featureCounts；无 HIS 时用本地路径（或 QC-lite），不声称天河",
+      "把 FASTQ stage 进作业 in/ 后走 fastp → HISAT2 → featureCounts；无 HIS 时用本地路径（或 QC-lite），在本地执行",
     priceFen: 900,
     priceMode: "per_sample",
     priceCopy: creditsCopy(900, "样本"),
@@ -807,13 +807,13 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     return [
       "FASTQ stage 进作业 in/",
       "本地 fastp → HISAT2 → featureCounts（或 QC-lite）",
-      "天河 yhbatch 仅在 HIS 接通后走预留适配器",
-      "写出 counts / 报告（日志标明非天河）",
+      "HIS 接通后走预留适配器",
+      "写出 counts / 报告（本地执行）",
     ];
   }
   if (p.id === "biogenius-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
   if (p.id === "ngs-analysis-v1") {
-    return ["判定 assay", "人源 WGS/WES 拒绝", "编排 FASTQ 本地 / bulk / 单细胞节点", "回传编排报告（非天河）"];
+    return ["判定 assay", "人源 WGS/WES 拒绝", "编排 FASTQ 本地 / bulk / 单细胞节点", "回传编排报告（本地执行）"];
   }
   if (p.id === "bulk-bridge-v1") {
     return ["读取 bulk 与单细胞参考", "deconv 或 trajblend", "写出比例表 / 过渡细胞占位"];
@@ -844,8 +844,8 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
 
 export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "人源默认不可提交（合规未完成）";
-  if (id === "ngs-analysis-v1") return "ngs-cli 编排；人源 WGS/WES 不可提交，非天河";
-  if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径，非天河 yhbatch";
+  if (id === "ngs-analysis-v1") return "ngs-cli 编排；人源 WGS/WES 不可提交（本地执行）";
+  if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径（本地执行）";
   if (id === "scrna-seq-v1") {
     return "混合编排（OpenClaw 已接线）；真计算需 sc-base / conda Phase1，当前 stub adapter · formalUse=needs_env";
   }
@@ -865,7 +865,7 @@ export function catalogHonestyNote(id: string): string {
   if (id === "tme-immune-v1") return "Phase 6 最后装；env-biomni";
   if (id === "proteomics-v1") return "占位；DVP 硬件链未部署时仅作映射 SKU";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";
-  if (pipelineMaturity(id) === "hybrid") return "混合编排 / 专家节点，非天河全流程";
+  if (pipelineMaturity(id) === "hybrid") return "混合编排 / 专家节点（本地执行）";
   return "占位流程，非科学交付";
 }
 

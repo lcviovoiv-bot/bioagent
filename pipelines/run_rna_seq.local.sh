@@ -10,7 +10,7 @@ OUT="$WORK/out"
 WORKDIR="$WORK/work"
 mkdir -p "$OUT" "$WORKDIR"
 
-echo "[local-fastq] NOT Tianhe / NOT yhbatch  work=$WORK cpus=$CPUS"
+echo "[local-fastq] local run  work=$WORK cpus=$CPUS"
 
 if ! command -v fastp >/dev/null 2>&1 || ! command -v hisat2 >/dev/null 2>&1 || ! command -v featureCounts >/dev/null 2>&1 || ! command -v samtools >/dev/null 2>&1; then
   echo "[local-fastq] missing fastp/hisat2/samtools/featureCounts" >&2

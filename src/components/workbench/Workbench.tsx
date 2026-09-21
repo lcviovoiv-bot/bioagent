@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Typography } from "@heroui/react";
@@ -104,6 +104,35 @@ const Icon = {
       <path d="M2 6.5h12" />
     </svg>
   ),
+  chevUpDown: () => (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3" />
+    </svg>
+  ),
+  user: () => (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="8" cy="5.5" r="2.5" />
+      <path d="M3 13.5c0-2.2 2.2-3.5 5-3.5s5 1.3 5 3.5" />
+    </svg>
+  ),
+  gear: () => (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="8" cy="8" r="2" />
+      <path d="M8 1.5v2M8 12.5v2M14.5 8h-2M3.5 8h-2M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4M12.6 12.6l-1.4-1.4M4.8 4.8 3.4 3.4" />
+    </svg>
+  ),
+  eye: () => (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 8s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4z" />
+      <circle cx="8" cy="8" r="1.5" />
+    </svg>
+  ),
+  logout: () => (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6.5 14H3.5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h3" />
+      <path d="M10.5 11 14 8l-3.5-3M14 8H6.5" />
+    </svg>
+  ),
 };
 
 /** Group label used across the sidebar (mirrors ops-shell's uppercase micro-label). */
@@ -122,6 +151,155 @@ function sidebarRowClass(active: boolean): string {
     : "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground";
 }
 
+/** One row in the profile menu. Renders a button (or a Link when `href` is set). */
+function MenuRow({
+  icon,
+  label,
+  hint,
+  danger,
+  href,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  hint?: React.ReactNode;
+  danger?: boolean;
+  href?: string;
+  onClick?: () => void;
+}) {
+  const cls = [
+    "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs transition-colors",
+    danger
+      ? "text-destructive hover:bg-destructive/10"
+      : "text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+  ].join(" ");
+  const inner = (
+    <>
+      <span className={danger ? "shrink-0" : "shrink-0 text-muted-foreground"}>{icon}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {hint ? <span className="shrink-0 text-[11px] text-muted-foreground">{hint}</span> : null}
+    </>
+  );
+  if (href) {
+    return (
+      <Link href={href} className={cls}>
+        {inner}
+      </Link>
+    );
+  }
+  return (
+    <button type="button" className={cls} onClick={onClick}>
+      {inner}
+    </button>
+  );
+}
+
+/**
+ * Bottom-left profile card — mirrors the WorkBuddy account panel: an avatar
+ * header, two grouped menu blocks and a destructive logout row.
+ * Collapsed by default; expands upward as a popover list inside the sidebar.
+ */
+function ProfileCard({
+  nickname,
+  orgName,
+  availableFen,
+  onLogout,
+  onOpenSettings,
+}: {
+  nickname: string;
+  orgName: string;
+  availableFen: number;
+  onLogout: () => void;
+  onOpenSettings: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  // Close on outside click / Esc, matching the app's other popovers.
+  useEffect(() => {
+    if (!open) return;
+    function onDown(e: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const initial = (nickname || "?").trim().slice(0, 1);
+
+  return (
+    <div ref={wrapRef} className="relative border-t border-sidebar-border p-2">
+      {open ? (
+        <div className="mb-1.5 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <div className="flex items-center gap-2.5 border-b border-border px-3 py-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-medium text-primary">
+              {initial}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xs font-medium text-card-foreground">{nickname}</span>
+              <span className="block truncate text-[11px] text-muted-foreground">{orgName}</span>
+            </span>
+          </div>
+
+          <div className="space-y-0.5 p-1.5">
+            <MenuRow
+              icon={<Icon.wallet />}
+              label="积分余额"
+              hint={`${(availableFen / 100).toFixed(2)} 积分`}
+              href="/wallet"
+            />
+            <MenuRow icon={<Icon.card />} label="充值与开票" hint="开票" href="/invoices" />
+            <MenuRow icon={<Icon.user />} label="账号与单位" href="/wallet" />
+
+            <div className="my-1 h-px bg-border" />
+
+            <MenuRow
+              icon={<Icon.gear />}
+              label="设置"
+              onClick={() => {
+                setOpen(false);
+                onOpenSettings();
+              }}
+            />
+            <MenuRow icon={<Icon.eye />} label="外观" hint="浅色 / 深色" onClick={onOpenSettings} />
+            <MenuRow icon={<Icon.gear />} label="运维" href="/ops" />
+
+            <div className="my-1 h-px bg-border" />
+
+            <MenuRow icon={<Icon.logout />} label="退出登录" danger onClick={onLogout} />
+          </div>
+        </div>
+      ) : null}
+
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-sidebar-accent"
+        title={open ? "收起账号菜单" : "展开账号菜单"}
+      >
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-medium text-primary">
+          {initial}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-xs font-medium">{nickname}</span>
+          <span className="block truncate text-[11px] text-muted-foreground">{orgName}</span>
+        </span>
+        <span className="shrink-0 text-muted-foreground">
+          <Icon.chevUpDown />
+        </span>
+      </button>
+    </div>
+  );
+}
+
 export function Workbench() {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
@@ -135,6 +313,8 @@ export function Workbench() {
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [rightTab, setRightTab] = useState<RightTab>("plan");
+  /** Settings sheet is hoisted here so the profile menu can open it too. */
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Left sidebar data (same /api/projects the PlanPane already uses).
   const [plans, setPlans] = useState<SidebarPlan[]>([]);
@@ -191,6 +371,11 @@ export function Workbench() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const handleLogout = useCallback(() => {
+    clearSession();
+    void fetch("/api/auth/logout", { method: "POST" }).finally(() => router.replace("/login"));
+  }, [router]);
+
   const q = search.trim().toLowerCase();
   const filteredPlans = useMemo(
     () => plans.filter((p) => safePipelineName(p.pipelineId).toLowerCase().includes(q)),
@@ -233,45 +418,15 @@ export function Workbench() {
           )}
           <div className="min-w-0">
             <Typography.Heading level={5} weight="semibold" className="truncate tracking-wide text-primary">
-              {PRODUCT_NAME_ZH}
-            </Typography.Heading>
-            <Typography type="body-xs" color="muted" className="truncate">
               {SLOGAN_ZH}
-            </Typography>
+            </Typography.Heading>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-foreground/80">
-          <span className="hidden truncate text-muted-foreground sm:inline">
-            {me.user.nickname} · {me.user.orgName}
-          </span>
-          <Link
-            className="pressable flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1.5 font-medium hover:bg-accent"
-            href="/wallet"
-            title="钱包"
-          >
-            <span className="text-muted-foreground">
-              <Icon.wallet />
-            </span>
-            可用 {(me.wallet.availableFen / 100).toFixed(2)} 积分
-          </Link>
-          <Link className="rounded-md px-2 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" href="/invoices">
-            开票
-          </Link>
-          <Link className="rounded-md px-2 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" href="/ops">
-            运维
-          </Link>
-          <SettingsButton />
-          <button
-            type="button"
-            className="rounded-md px-2 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-            onClick={() => {
-              clearSession();
-              void fetch("/api/auth/logout", { method: "POST" }).finally(() => router.replace("/login"));
-            }}
-          >
-            退出
-          </button>
+        {/* Account / wallet / ops entries now live in the bottom-left profile
+            card, so the header only hosts the headless settings sheet. */}
+        <div className="flex items-center gap-2">
+          <SettingsButton open={settingsOpen} onOpenChange={setSettingsOpen} hideTrigger />
         </div>
       </header>
 
@@ -379,10 +534,13 @@ export function Workbench() {
               </div>
             </div>
 
-            <div className="border-t border-sidebar-border px-3 py-2.5">
-              <div className="truncate text-xs font-medium">{me.user.nickname}</div>
-              <div className="truncate text-[11px] text-muted-foreground">{me.user.orgName}</div>
-            </div>
+            <ProfileCard
+              nickname={me.user.nickname}
+              orgName={me.user.orgName}
+              availableFen={me.wallet.availableFen}
+              onLogout={handleLogout}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
           </aside>
         ) : (
           <button

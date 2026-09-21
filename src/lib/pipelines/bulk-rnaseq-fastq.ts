@@ -128,10 +128,10 @@ export async function runBulkRnaseqFastqLocal(input: {
   };
   const out = join(input.workDir, "out");
   await mkdir(out, { recursive: true });
-  log("[local-fastq] adapter=local 本路径不是天河 / 不是 yhbatch");
+  log("[local-fastq] adapter=local 本地执行路径");
   const fastqs = await listFastqInputs(input.workDir);
   if (!fastqs.length) {
-    throw new Error("job in/ 没有 FASTQ（.fq/.fastq/.gz）。不会改走天河。");
+    throw new Error("job in/ 没有 FASTQ（.fq/.fastq/.gz）。");
   }
   log(`[stage] FASTQ in in/: ${fastqs.join(", ")}`);
 
@@ -143,13 +143,13 @@ export async function runBulkRnaseqFastqLocal(input: {
   });
   if (tools.code === 0) {
     log(tools.stdout.trim() || "[tools] fastp → HISAT2 → featureCounts 完成本地二进制路径");
-    log("[local-fastq] tools path 完成（仍不是天河）");
+    log("[local-fastq] tools path 完成");
     await writeFile(join(out, "task.log"), lines.join("\n") + "\n");
     return { log: lines.join("\n") + "\n", mode: "tools" };
   }
   log(`[tools] 未跑通二进制（exit=${tools.code}）：${(tools.stderr || tools.stdout).trim().slice(0, 400) || "fastp/HISAT2/featureCounts 或索引缺失"}`);
   if (!localFastqLiteEnabled()) {
-    throw new Error("本地 FASTQ 路径未安装 fastp/HISAT2/featureCounts，且 RNASEQ_LOCAL_LITE=0。不会改走天河。");
+    throw new Error("本地 FASTQ 路径未安装 fastp/HISAT2/featureCounts，且 RNASEQ_LOCAL_LITE=0。");
   }
   log("[lite] RNASEQ_LOCAL_LITE：fastp 风格 QC/trim → 读段盘点（非 HISAT2 基因组比对）→ featureCounts 风格矩阵");
 
@@ -176,7 +176,7 @@ export async function runBulkRnaseqFastqLocal(input: {
   }
   const samples = sampleReads.map((s) => s.sample);
   const fc = [
-    `# local-fastq lite; NOT HISAT2; NOT Tianhe`,
+    `# local-fastq lite counts (QC-level read tally)`,
     ["Geneid", "Chr", "Start", "End", "Strand", "Length", ...samples].join("\t"),
     ...MOUSE_GENES.map((g, i) =>
       [g, "chr1", String(i * 1000 + 1), String(i * 1000 + 500), "+", "500", ...samples.map((s) => String(counts[g][s] || 0))].join(
@@ -199,16 +199,15 @@ export async function runBulkRnaseqFastqLocal(input: {
     join(out, "report.md"),
     `# Bulk RNA-Seq FASTQ（本地 lite）
 
-- 本作业 **不是** 天河 / yhbatch
 - 样本：${samples.join(", ")}
-- counts 来自读段盘点，不是 HISAT2 / featureCounts 二进制
+- counts 来自读段盘点（QC 级），未调用 HISAT2 / featureCounts 二进制
 `,
   );
   await writeFile(
     join(out, "pipeline-gate.txt"),
-    "local FASTQ path; HISAT2/featureCounts binaries were not used; this is not Tianhe yhbatch.\n",
+    "local FASTQ path; QC-level read tally; HISAT2/featureCounts binaries were not used.\n",
   );
-  log("[report] local FASTQ lite 完成（明确非天河）");
+  log("[report] local FASTQ lite 完成");
   await writeFile(join(out, "task.log"), lines.join("\n") + "\n");
   return { log: lines.join("\n") + "\n", mode: "lite" };
 }

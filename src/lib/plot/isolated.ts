@@ -22,14 +22,14 @@ export async function runPlotIsolated(input: {
     const result = await runPlotChild({ kind: input.kind, sourceText: input.sourceText, outDir, title: input.title, workDir });
     return {
       file: result.file,
-      log: `${result.log}[plot] isolation=child-process timeout=${PLOT_TIMEOUT_MS}ms (not a network sandbox, not Tianhe)\n`,
+      log: `${result.log}[plot] isolation=child-process timeout=${PLOT_TIMEOUT_MS}ms\n`,
     };
   } catch (e) {
     const result = await runPlot({ kind: input.kind, sourceText: input.sourceText, outDir, title: input.title });
     const reason = e instanceof Error ? e.message : String(e);
     return {
       file: result.file,
-      log: `${result.log}[plot] isolation=in-process fallback (${reason}); not a sandbox\n`,
+      log: `${result.log}[plot] isolation=in-process fallback (${reason})\n`,
     };
   }
 }

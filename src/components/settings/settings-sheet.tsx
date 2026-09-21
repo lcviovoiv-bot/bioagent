@@ -75,17 +75,31 @@ function AppearancePicker() {
   );
 }
 
-export function SettingsButton({ className }: { className?: string }) {
+export function SettingsButton({
+  className,
+  open,
+  onOpenChange,
+  hideTrigger,
+}: {
+  className?: string;
+  /** Controlled open state. Omit for the default self-managed trigger behaviour. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Render without the inline "设置" trigger (when opened from elsewhere). */
+  hideTrigger?: boolean;
+}) {
   return (
-    <Sheet>
-      <SheetTrigger
-        className={cn(
-          "cursor-pointer hover:text-sky-700 dark:hover:text-sky-300",
-          className,
-        )}
-      >
-        设置
-      </SheetTrigger>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      {hideTrigger ? null : (
+        <SheetTrigger
+          className={cn(
+            "cursor-pointer hover:text-sky-700 dark:hover:text-sky-300",
+            className,
+          )}
+        >
+          设置
+        </SheetTrigger>
+      )}
       <SheetContent side="right" className="w-full sm:max-w-sm">
         <SheetHeader>
           <SheetTitle>设置</SheetTitle>

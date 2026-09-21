@@ -7,7 +7,14 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 VENV="$ROOT/vendor/biogenius/.venv"
-PY="$VENV/bin/python"
+# Cross-platform venv layout: POSIX uses bin/, Windows uses Scripts/.
+if [[ -x "$VENV/Scripts/python.exe" ]]; then
+  PY="$VENV/Scripts/python.exe"
+  VENV_BIN="$VENV/Scripts"
+else
+  PY="$VENV/bin/python"
+  VENV_BIN="$VENV/bin"
+fi
 REQ="$ROOT/integrations/biogenius/requirements.txt"
 # P0 hardening: loopback-only by default. Override BIOGENIUS_GATEWAY_HOST only
 # behind an authenticated reverse proxy / private network — the shared token
@@ -43,16 +50,35 @@ fi
 
 if [[ ! -x "$PY" ]]; then
   echo "[biogenius:gateway] creating venv at vendor/biogenius/.venv"
-  if ! python3 -m venv "$VENV"; then
-    echo "[biogenius:gateway] python3 -m venv failed. On Debian/Ubuntu: sudo apt install python3-venv" >&2
+  # `python3` is not present on every platform (notably Windows); fall back to `python`.
+  VENV_PY="python3"
+  command -v python3 >/dev/null 2>&1 || VENV_PY="python"
+  # Create without pip first: in restricted/sandboxed environments the default
+  # ensurepip bootstrap can fail silently and leave an EMPTY venv directory.
+  # We add pip explicitly below, which reports real errors.
+  if ! "$VENV_PY" -m venv --without-pip "$VENV"; then
+    echo "[biogenius:gateway] $VENV_PY -m venv failed. On Debian/Ubuntu: sudo apt install python3-venv" >&2
     exit 1
   fi
+  # Re-resolve the interpreter path for the freshly created venv.
+  if [[ -x "$VENV/Scripts/python.exe" ]]; then
+    PY="$VENV/Scripts/python.exe"
+    VENV_BIN="$VENV/Scripts"
+  else
+    PY="$VENV/bin/python"
+    VENV_BIN="$VENV/bin"
+  fi
+fi
+
+if ! "$PY" -m pip --version >/dev/null 2>&1; then
+  echo "[biogenius:gateway] bootstrapping pip into the venv"
+  "$PY" -m ensurepip --upgrade
 fi
 
 if ! "$PY" -c "import uvicorn, fastapi" 2>/dev/null; then
   echo "[biogenius:gateway] installing integrations/biogenius/requirements.txt"
-  "$VENV/bin/pip" install -U pip
-  "$VENV/bin/pip" install -r "$REQ"
+  "$PY" -m pip install -U pip
+  "$PY" -m pip install -r "$REQ"
 fi
 
 if [[ ! -f "$ROOT/.env" && -f "$ROOT/.env.example" ]]; then
@@ -60,7 +86,10 @@ if [[ ! -f "$ROOT/.env" && -f "$ROOT/.env.example" ]]; then
   echo "[biogenius:gateway] wrote .env from .env.example (set DEEPSEEK_API_KEY for PLAN and BIOGENIUS_GATEWAY_TOKEN for auth)"
 fi
 
+# Run from the app dir itself: passing `--app-dir` while cwd is the repo root
+# makes uvicorn fail with 'Could not import module "gateway"' on Windows.
+cd "$ROOT/integrations/biogenius"
+
 exec "$PY" -m uvicorn gateway:app \
-  --app-dir "$ROOT/integrations/biogenius" \
   --host "$HOST" \
   --port "$PORT"

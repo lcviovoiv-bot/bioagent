@@ -39,7 +39,10 @@ export const UNIONPAY_INSTRUMENT_LABEL: Record<UnionPayInstrument, string> = {
 };
 
 export type ChannelPlan = {
+  /** 开发者向的通道说明（内部对接用，不在钱包页展示） */
   blurb: string;
+  /** 面向用户的通道说明（钱包页展示，只说用户关心的事） */
+  userBlurb: string;
   liveProduct: string;
   sandboxOnlyNote: string;
   /** 工作台 PC / 手机浏览器 / 微信内 / 企微内 怎么走 */
@@ -51,6 +54,7 @@ export type ChannelPlan = {
 export const CHANNEL_PLAN: Record<PaymentChannel, ChannelPlan> = {
   wechat: {
     blurb: "C 端主通道。PC 出 Native 收款码，微信内走 JSAPI，手机浏览器走 H5。资金进入微信支付商户号。",
+    userBlurb: "电脑上扫码，手机上直接跳转微信完成支付。",
     liveProduct: "Native 扫码 + JSAPI + H5（APIv3）",
     sandboxOnlyNote: "生产：统一下单拿到 code_url / prepay_id，以支付结果通知验签后入账。",
     scenes: {
@@ -63,6 +67,7 @@ export const CHANNEL_PLAN: Record<PaymentChannel, ChannelPlan> = {
   },
   alipay: {
     blurb: "C 端主通道。PC 电脑网站支付，手机网站支付。资金进入支付宝商户。",
+    userBlurb: "电脑和手机上均可跳转支付宝收银台完成支付。",
     liveProduct: "alipay.trade.page.pay / alipay.trade.wap.pay",
     sandboxOnlyNote: "生产：表单跳转支付宝收银台，以异步 notify_url 验签后入账，同步 return_url 只作展示。",
     scenes: {
@@ -75,6 +80,7 @@ export const CHANNEL_PLAN: Record<PaymentChannel, ChannelPlan> = {
   },
   wecom: {
     blurb: "企业微信不是第四套卡组织。对外收款 / 企微内 JSAPI 底层仍是微信支付商户号，适合销售在企微里向实验室客户收款，或员工在企微工作台自助充值。",
+    userBlurb: "在企业微信内打开即可充值，适合团队统一结算。",
     liveProduct: "企业微信对外收款 + 企微内 JSAPI（userid 换 openid）",
     sandboxOnlyNote: "生产需同一微信支付商户号绑定企业微信；自助充值用 JSAPI，销售收款用对外收款 paymentId。",
     scenes: {
@@ -87,6 +93,7 @@ export const CHANNEL_PLAN: Record<PaymentChannel, ChannelPlan> = {
   },
   unionpay: {
     blurb: "银联线上收银台 / 全渠道网关。用户在银联侧选择云闪付 APP、银行 APP、储蓄卡、信用卡或公务卡。商户只对接一条银联通道。",
+    userBlurb: "支持储蓄卡、信用卡、公务卡，在银联页面自选付款方式。",
     liveProduct: "银联线上收银台（通用版）或全渠道网关支付（bizType=000201）",
     sandboxOnlyNote: "生产跳转银联收银台；卡种由持卡人选择。独立入口可前置卡种，仍同一商户号。",
     scenes: {

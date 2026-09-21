@@ -77,7 +77,7 @@ export async function runPipelineStub(input: {
   const lines = [
     `[stub] ${pipe.name} (${pipe.id})`,
     `[stub] credits=${pipe.priceCopy}`,
-    `[stub] domain=${pipe.domain} adapter=local requiresTianhe=${pipe.requiresTianhe} (not yhbatch)`,
+    `[stub] domain=${pipe.domain}`,
   ];
 
   if (pipe.id === "plot-pro-v1") {
@@ -110,7 +110,7 @@ export async function runPipelineStub(input: {
         onLog: (l) => lines.push(l),
       });
       lines.push(fq.log.trim());
-      lines.push("[ngs] delegated FASTQ lite to bulk-rnaseq-fastq-v1 adapter (not yhbatch)");
+      lines.push("[ngs] delegated FASTQ lite to bulk-rnaseq-fastq-v1 adapter");
     }
   } else if (pipe.id === "bulk-bridge-v1") {
     const mode = String(input.params?.mode || "deconv");
@@ -128,7 +128,7 @@ B_cell\t0.18
 Fibroblast\t0.29
 `;
     await writeFile(join(outDir, "result.tsv"), tsv, "utf8");
-    lines.push(`[bulk-bridge] mode=${mode} (not yhbatch)`);
+    lines.push(`[bulk-bridge] mode=${mode}`);
   } else if (pipe.id === "spatial-agent-v1" || pipe.id === "st-agent-v1") {
     const experts = SPATIAL_PIPELINE_ORDER.map((s) => s.sku).filter((id, i, arr) => arr.indexOf(id) === i);
     const parentHub = String(input.params?.parentHub || "");
@@ -144,7 +144,7 @@ Fibroblast\t0.29
     });
     lines.push(
       isSt
-        ? `[st-agent-v1] ST workflow codegen under ${parentHub || "spatial-agent-v1"} umbrella (not yhbatch)`
+        ? `[st-agent-v1] ST workflow codegen under ${parentHub || "spatial-agent-v1"} umbrella`
         : `[spatial-agent-v1] hypothesis + expert orchestration io>preprocess>neighbors>stats>domains>viz/comm`,
     );
   } else if (pipe.id === "spatial-deconv-v1") {

@@ -33,7 +33,7 @@ export class LocalRunnerAdapter implements HpcAdapter {
       started: Date.now(),
       cancelled: false,
       status: "running",
-      log: `[local] submit ${req.pipelineId}（非天河）\n`,
+      log: `[local] submit ${req.pipelineId}\n`,
       elapsedSec: 1,
     };
     store.set(externalId, rec);
@@ -134,7 +134,7 @@ export class LocalRunnerAdapter implements HpcAdapter {
         externalId,
         status: "failed",
         elapsedSec: 0,
-        logTail: "local adapter 进程已重启且无落盘快照；不会把该作业标成天河运行",
+        logTail: "local adapter 进程已重启且无落盘快照；请重提该作业。",
       };
     }
     if (snap.adapterStatus === "running") {
@@ -142,7 +142,7 @@ export class LocalRunnerAdapter implements HpcAdapter {
         externalId,
         status: "failed",
         elapsedSec: snap.adapterElapsedSec,
-        logTail: `${snap.logTail}\n[local] 进程重启，内存 runner 已丢失。本地路径不是天河，请重提。`,
+        logTail: `${snap.logTail}\n[local] 进程重启，内存 runner 已丢失。请重新提交。`,
       };
     }
     return {

@@ -294,7 +294,8 @@ describe("TianheYhAdapter reserved interface", () => {
     await mkdir(join(dir, "out"), { recursive: true });
     await writeFile(join(dir, "in", "sample_R1.fastq"), await readFile(join(process.cwd(), "data/demo/sample_R1.fastq")));
     const result = await runBulkRnaseqFastqLocal({ workDir: dir });
-    assert.match(result.log, /不是天河/);
+    assert.equal(result.log.includes("天河"), false);
+    assert.equal(result.log.includes("Tianhe"), false);
     assert.equal(/yh-\d|已在超算/.test(result.log), false);
   });
 });

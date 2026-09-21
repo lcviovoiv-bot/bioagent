@@ -23,7 +23,9 @@ describe("HeroUI ADOPT wave (workbench hybrid)", () => {
     assert.match(wb, /Typography\.Heading/);
     assert.match(wb, /PRODUCT_NAME_ZH/);
     assert.match(wb, /SLOGAN_ZH/);
-    assert.match(wb, /type="body-xs"[\s\S]*color="muted"/);
+    // Header renders the slogan as the single title line (brand mark dropped
+    // from the top bar; account/wallet entries live in the profile card).
+    assert.match(wb, /Typography\.Heading[\s\S]{0,120}\{SLOGAN_ZH\}/);
   });
 
   it("ADOPTs Chat shell Typography + Button/Input; keeps send logic", () => {
