@@ -437,7 +437,7 @@ export function Workbench() {
           <aside className="flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
             <div className="flex items-center gap-2 border-b border-sidebar-border px-3 py-2.5">
               <span className="flex-1 truncate text-sm font-semibold tracking-tight">
-                {PRODUCT_NAME_ZH}
+                {SLOGAN_ZH}
               </span>
               <button
                 type="button"
