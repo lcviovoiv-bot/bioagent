@@ -161,6 +161,69 @@ export function verifyBioskillsRegistryAlignment(): BioskillsAlignmentReport {
 
 export type RetrievedBioskill = BioskillRecord & { score: number };
 
+/**
+ * BioMaster-style role isolation (fail-closed).
+ *
+ * Upstream BioSkills are namespaced by an id prefix that declares which agent
+ * role may load them. BioGenius must respect the same boundary: the planning
+ * surface must never retrieve execution-level knowledge (and vice versa), so a
+ * mis-routed skill cannot leak commands into a plan it does not belong to.
+ *
+ *   plan-    workflow/planning knowledge   → plan role only
+ *   exec-    execution knowledge           → execute role only
+ *   verify-  output verification knowledge → check role only
+ *   debug-   failure-diagnosis knowledge   → debug role only
+ *   (no prefix) domain/hub knowledge       → shared, all roles
+ */
+export type SkillRole = "plan" | "execute" | "check" | "debug";
+
+/** Agent surface requesting skills. Maps 1:1 onto the four-agent pipeline. */
+export type SkillRoleScope =
+  | "plan"
+  | "execute"
+  | "check"
+  | "debug"
+  | "catalog"
+  | "shared";
+
+const ROLE_PREFIX: Record<Exclude<SkillRoleScope, "catalog" | "shared">, SkillRole> = {
+  plan: "plan",
+  execute: "execute",
+  check: "check",
+  debug: "debug",
+};
+
+/** Prefix → role. Longest-match first so `verify-`/`debug-` win over `v`/`d`. */
+const PREFIX_ROLE: { prefix: string; role: SkillRole }[] = [
+  { prefix: "verify-", role: "check" },
+  { prefix: "debug-", role: "debug" },
+  { prefix: "exec-", role: "execute" },
+  { prefix: "plan-", role: "plan" },
+];
+
+/** Declared role for a skill id, or null when it is shared/unprefixed. */
+export function skillRoleOf(skillId: string): SkillRole | null {
+  for (const { prefix, role } of PREFIX_ROLE) {
+    if (skillId.startsWith(prefix)) return role;
+  }
+  return null;
+}
+
+/**
+ * Fail-closed role gate.
+ * - shared scope: allow everything (cross-role survey, index building)
+ * - catalog scope: allow everything (management UI must see all skills)
+ * - role scope: unprefixed (shared) skills pass; prefixed skills only pass when
+ *   their declared role matches the requesting role.
+ */
+export function isSkillAllowedForScope(skillId: string, scope: SkillRoleScope): boolean {
+  if (scope === "shared" || scope === "catalog") return true;
+  const declared = skillRoleOf(skillId);
+  if (declared === null) return true; // domain/hub knowledge is role-agnostic
+  return declared === ROLE_PREFIX[scope];
+}
+
+
 function scoreBioskill(query: string, skill: BioskillRecord): number {
   const q = normalizeQuery(query);
   const aliases = [skill.id, skill.name, skill.primaryTool, ...skill.methods];
@@ -189,14 +252,17 @@ function scoreBioskill(query: string, skill: BioskillRecord): number {
 /** Rank shipped bioskills by lexical overlap (proprietary catalog-only entries optional). */
 export function searchBioskills(
   query: string,
-  opts: { limit?: number; includeProprietary?: boolean } = {},
+  opts: { limit?: number; includeProprietary?: boolean; scope?: SkillRoleScope } = {},
 ): RetrievedBioskill[] {
-  const { limit = 8, includeProprietary = false } = opts;
+  const { limit = 8, includeProprietary = false, scope = "shared" } = opts;
   const q = normalizeQuery(query);
   if (!q) return [];
 
   return getBioskillsIndex()
     .filter((s) => includeProprietary || (s.shipped && !s.proprietary))
+    // Fail-closed role isolation: a plan agent never receives exec-/verify-/
+    // debug- knowledge, and vice versa.
+    .filter((s) => isSkillAllowedForScope(s.id, scope))
     .map((skill) => ({ ...skill, score: scoreBioskill(q, skill) }))
     .filter((s) => s.score > 0)
     .sort((a, b) => b.score - a.score)

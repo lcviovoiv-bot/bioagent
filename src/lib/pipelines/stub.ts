@@ -48,7 +48,9 @@ async function writeOrchestration(
   outDir: string,
   hubId: string,
   experts: readonly string[],
-  extra: Record<string, string> = {},
+  // Free-form orchestration metadata: spread verbatim into orchestration.json,
+  // so allow non-string scalars (the optional flags below are boolean/undefined).
+  extra: Record<string, string | number | boolean | undefined> = {},
 ) {
   const plan = {
     hub: hubId,
@@ -208,10 +210,12 @@ AAATGCC1\tB_cell\treference\tAzimuth
     const experts = chainSteps?.length
       ? [...new Set(chainSteps.map((s) => s.sku))]
       : TME_EXPERT_IDS;
+    const chainStepCount = chainSteps?.length;
     await writeOrchestration(outDir, pipe.id, experts, {
       phenotype: "immune_hot_placeholder",
-      chainTemplateId: input.params?.chainTemplateId,
-      chainStepCount: chainSteps?.length,
+      chainTemplateId:
+        typeof input.params?.chainTemplateId === "string" ? input.params.chainTemplateId : undefined,
+      chainStepCount: typeof chainStepCount === "number" ? chainStepCount : undefined,
     });
     const tsv = `sample\tCD8\tTreg\tTAM\tphenotype
 S1\t0.18\t0.04\t0.11\thot_placeholder

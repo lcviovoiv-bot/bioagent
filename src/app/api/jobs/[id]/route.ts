@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUserId, unauthorized } from "@/lib/auth";
 import { cancelJob, syncJob } from "@/lib/hpc/jobs";
 import { prisma } from "@/lib/db";
+import { describeResumeState, parseWorkflowMeta } from "@/lib/workflow/stages";
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const userId = await requireUserId(req);
@@ -10,7 +11,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const job = await prisma.job.findFirst({ where: { id, userId } });
   if (!job) return NextResponse.json({ error: "not found" }, { status: 404 });
   const synced = await syncJob(id);
-  return NextResponse.json({ job: synced });
+
+  // BioMaster `--resume` parity: surface a durable resume cursor derived from
+  // PROJECT_LOG + step records, so a returning session knows where to continue
+  // without replaying the chat transcript.
+  const resume = describeResumeState(parseWorkflowMeta(synced.workflowMetaJson));
+
+  return NextResponse.json({ job: synced, resume });
 }
 
 export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {

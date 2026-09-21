@@ -25,7 +25,7 @@ import {
   type WorkflowMeta,
 } from "@/lib/workflow/stages";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
-import { assertPipelineSubmittable, getPipeline, pipelinePriceFen, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
+import { assertPipelineSubmittable, assertPlanRouteEvidence, getPipeline, pipelinePriceFen, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
 import { assertExternalDepsConfigured, externalDepsOfSku } from "@/lib/pipelines/external-deps";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
@@ -49,9 +49,19 @@ export async function createDraftPlan(input: {
   cpus?: number;
   memMb?: number;
   timeSec?: number;
+  /** Optional route provenance (BioMaster selected_route_id parity). */
+  routeSource?: string;
 }) {
-  const params = { ...hubHierarchyParams(input.pipelineId, input.params), ...(input.params || {}) };
+  const params = {
+    ...hubHierarchyParams(input.pipelineId, input.params),
+    ...(input.params || {}),
+    // Persist route evidence so a plan always records which route selected it.
+    selectedRouteId: input.pipelineId,
+    selectedRouteSource: input.routeSource || "catalog",
+  };
   const pipe = assertPipelineSubmittable(input.pipelineId, params);
+  // BioMaster parity: a plan must carry resolvable route evidence.
+  assertPlanRouteEvidence(input.pipelineId, params);
   const sampleCount = input.sampleCount ?? pipe.defaultSamples ?? 1;
   const cpus = input.cpus ?? pipe.defaultCpus;
   const memMb = input.memMb ?? pipe.defaultMemMb;

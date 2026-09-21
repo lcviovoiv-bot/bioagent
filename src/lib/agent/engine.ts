@@ -29,7 +29,7 @@ import {
   mergeExternalDeps,
 } from "@/lib/pipelines/external-deps";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
-import { diagnoseFailure, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
+import { diagnoseFailurePreferred, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
 import { CONFIRM_COPY } from "@/lib/plan/status";
 import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
@@ -191,7 +191,9 @@ export async function runZhisheng(input: {
       reply ||=
         `当前没有失败任务可修订。请先确认并批准进入逐步编排；若失败，把日志发给我即可起草修订计划。${CONFIRM_COPY.draftHint}`;
     } else {
-      const proposal = diagnoseFailure(failedJob);
+      // LLM-first revision (BioMaster "Revise plan" parity); deterministic rules
+      // remain the fallback when no key is set or the model output is unusable.
+      const proposal = await diagnoseFailurePreferred(failedJob, { userHint: q });
       try {
         const pipe = getPipeline(proposal.pipelineId);
         const plan = await createDraftPlan({
@@ -212,7 +214,8 @@ export async function runZhisheng(input: {
         // Overwrite (not ||=) the pre-branch LLM small talk: it asks the user
         // to "paste the logs" while we just READ the failed job's logs and
         // drafted the revision — the deterministic action reply is the truth.
-        reply = `${proposal.reason} 已起草修订计划，请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
+        const sourceHint = proposal.source === "llm" ? "（智生已阅读日志并重写参数）" : "";
+        reply = `${proposal.reason}${sourceHint} 已起草修订计划，请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
       } catch (e) {
         reply = e instanceof Error ? e.message : "无法起草修订计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });

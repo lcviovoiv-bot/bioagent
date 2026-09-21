@@ -762,6 +762,42 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
   return getPipeline(id);
 }
 
+/**
+ * BioMaster parity: "PLAN.yaml creation is invalid without SQLite route search
+ * evidence (`selected_route_id`)" — a plan must be grounded in a resolvable
+ * route, not hand-picked from memory.
+ *
+ * BioGenius resolves routes from its own catalog registry rather than SQLite, so
+ * the equivalent evidence is the catalog route that produced this pipeline plus
+ * the intent that selected it. This gate fails closed when a plan carries neither
+ * a resolvable pipeline route nor (optionally required) route provenance.
+ */
+export function assertPlanRouteEvidence(
+  pipelineId: string,
+  params?: Record<string, unknown> | null,
+  opts: { requireProvenance?: boolean } = {},
+): PipelineDef {
+  const pipe = getPipeline(pipelineId); // throws on an unknown route id
+  const provenance = readRouteProvenance(params);
+  if (opts.requireProvenance && !provenance) {
+    throw new Error(
+      "计划缺少路由证据（selected_route_id / routeSource）：无法确认该计划由检索得到，已拒绝生成。请通过检索或目录点选起草计划。",
+    );
+  }
+  return pipe;
+}
+
+/** Route provenance carried on plan params, if any. */
+export function readRouteProvenance(
+  params?: Record<string, unknown> | null,
+): { source: string; routeId: string } | null {
+  if (!params) return null;
+  const routeId = String(params.selectedRouteId ?? params.selected_route_id ?? params.pipelineId ?? "").trim();
+  const source = String(params.routeSource ?? params.selectedRouteSource ?? "").trim();
+  if (!routeId) return null;
+  return { source: source || "catalog", routeId };
+}
+
 export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "plot-agent-v1") return ["读取表格", "本地出图（非沙箱）", "回传 SVG"];
   if (p.id === "bulk-rnaseq-v1") {

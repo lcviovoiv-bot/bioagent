@@ -7,6 +7,7 @@ import {
 } from "@/lib/biogenius/client";
 import { prisma } from "@/lib/db";
 import {
+  appendProjectLog,
   assertCanAdvancePhase,
   markCheckFailed,
   parseWorkflowMeta,
@@ -29,7 +30,8 @@ export async function advanceBiogeniusOrchestration(input: {
     return { done: true, failed: job?.status === "failed" };
   }
 
-  const meta = parseWorkflowMeta(job.workflowMetaJson);
+  // Reassigned as durable PROJECT_LOG entries are appended per phase.
+  let meta = parseWorkflowMeta(job.workflowMetaJson);
   const st = await biogeniusStatus(input.taskId);
   const total = st.totalSteps || meta.totalSteps || 1;
   let step = meta.currentStep || 1;
@@ -61,6 +63,14 @@ export async function advanceBiogeniusOrchestration(input: {
       });
       rec.execute = out.passed ? "passed" : "failed";
       syncStepRec();
+      // Durable PROJECT_LOG entry: a fresh session can see what ran and why it
+      // failed without replaying the chat transcript.
+      meta = appendProjectLog(meta, {
+        step,
+        phase: "execute",
+        status: out.passed ? "passed" : "failed",
+        summary: out.passed ? `第 ${step} 步执行完成` : `第 ${step} 步执行失败`,
+      });
       if (!out.passed) return failJob(input.jobId, job.planId, meta, step, "execute failed");
     }
 
@@ -73,6 +83,13 @@ export async function advanceBiogeniusOrchestration(input: {
       });
       rec.debug = out.passed ? "passed" : "failed";
       syncStepRec();
+      meta = appendProjectLog(meta, {
+        step,
+        phase: "debug",
+        status: out.passed ? "passed" : "failed",
+        summary: out.passed ? `第 ${step} 步排查无异常` : `第 ${step} 步排查发现问题`,
+        evidence: out.passed ? undefined : "debug failed",
+      });
       if (!out.passed) return failJob(input.jobId, job.planId, meta, step, "debug failed");
     }
 
@@ -87,11 +104,42 @@ export async function advanceBiogeniusOrchestration(input: {
         rec.check = out.passed ? "passed" : "failed";
         syncStepRec();
         if (!out.passed) {
-          return failJob(input.jobId, job.planId, markCheckFailed(meta, step, out.checkRecord?.analysis || "check failed"), step, "check failed");
+          const analysis = out.checkRecord?.analysis || "check failed";
+          return failJob(
+            input.jobId,
+            job.planId,
+            appendProjectLog(meta, {
+              step,
+              phase: "check",
+              status: "failed",
+              summary: `第 ${step} 步校验未通过`,
+              evidence: analysis,
+            }),
+            step,
+            "check failed",
+          );
         }
+        meta = appendProjectLog(meta, {
+          step,
+          phase: "check",
+          status: "passed",
+          summary: `第 ${step} 步校验通过`,
+        });
       } catch (e) {
         const msg = e instanceof Error ? e.message : "check failed";
-        return failJob(input.jobId, job.planId, markCheckFailed(meta, step, msg), step, msg);
+        return failJob(
+          input.jobId,
+          job.planId,
+          appendProjectLog(markCheckFailed(meta, step, msg), {
+            step,
+            phase: "check",
+            status: "failed",
+            summary: `第 ${step} 步校验异常`,
+            evidence: msg,
+          }),
+          step,
+          msg,
+        );
       }
     }
 

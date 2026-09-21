@@ -33,7 +33,9 @@ describe("HeroUI ADOPT wave (workbench hybrid)", () => {
     assert.match(chat, /\bInput\b/);
     assert.match(chat, /Typography\.Paragraph|Typography\.Prose/);
     assert.match(chat, /ScrollShadow/);
-    assert.match(chat, /\/api\/chat/);
+    // Send logic moved to the SSE thinking-process stream (BioMaster parity);
+    // the chat turn is still issued by the client, just via /api/chat/stream.
+    assert.match(chat, /streamZhisheng|"\/api\/chat"|\/api\/chat/);
     assert.match(chat, /onPress/);
   });
 

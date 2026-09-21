@@ -81,7 +81,8 @@ export function withVerifiedEnvelope(existing: string, incoming: ArtifactEnvelop
 }
 
 export type AgentEvent = {
-  ts: string;
+  /** Stamped automatically by logAgentEvent when the caller omits it. */
+  ts?: string;
   event: "claim" | "status" | "upload" | "cancel" | "lease" | "error";
   agentId?: string;
   jobId?: string;

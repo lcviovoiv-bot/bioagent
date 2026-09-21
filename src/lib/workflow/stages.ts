@@ -28,6 +28,27 @@ export type WorkflowMeta = {
   /** HPC-agent execution mode markers; dry-run completions are non-billable pseudo results. */
   agentExecutionMode?: "live" | "dry_run";
   agentDryRun?: boolean;
+  /** BioMaster-style durable project log (PROJECT_LOG parity) — resume without chat history. */
+  projectLog?: ProjectLogEntry[];
+  /** Last phase the pipeline reached; lets a new session resume mid-flight. */
+  lastPhase?: WorkflowStage;
+  /** ISO timestamp of the last durable state write. */
+  updatedAt?: string;
+};
+
+/**
+ * One durable, auditable step record — the BioGenius analogue of BioMaster's
+ * `PROJECT_LOG.yaml`. It must be detailed enough for a fresh session to resume
+ * the project without reading the chat transcript.
+ */
+export type ProjectLogEntry = {
+  step: number;
+  stepId?: string;
+  phase: WorkflowStage;
+  status: "started" | "passed" | "failed" | "revised";
+  summary: string;
+  evidence?: string;
+  at: string;
 };
 
 export const WORKFLOW_STAGE_LABELS: Record<WorkflowStage, string> = {
@@ -142,6 +163,80 @@ export function markCheckFailed(meta: WorkflowMeta, step: number, analysis: stri
 
 export function initialWorkflowStage(): WorkflowStage {
   return "plan";
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * Durable project log + resume (BioMaster `PROJECT_LOG.yaml` / `--resume` parity).
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/** Append one durable step record and stamp the resume cursor. */
+export function appendProjectLog(
+  meta: WorkflowMeta,
+  entry: Omit<ProjectLogEntry, "at"> & { at?: string },
+): WorkflowMeta {
+  const at = entry.at || new Date().toISOString();
+  const projectLog = [...(meta.projectLog || []), { ...entry, at }];
+  return {
+    ...meta,
+    projectLog,
+    lastPhase: entry.phase,
+    currentStep: entry.step,
+    updatedAt: at,
+  };
+}
+
+/**
+ * The next step that still needs work, derived from durable state alone.
+ * Used by a fresh session to resume without the chat transcript.
+ */
+export function nextPendingStep(meta: WorkflowMeta): number | null {
+  if (meta.checkFailed || meta.reportBlocked) {
+    // Blocked: resume must re-run the step that failed its check.
+    return meta.currentStep ?? 1;
+  }
+  const steps = meta.steps || [];
+  const total = meta.totalSteps ?? steps.length;
+  if (total <= 0) return null;
+  for (let n = 1; n <= total; n++) {
+    const rec = steps.find((s) => s.step === n);
+    const done = rec?.execute === "passed" && rec?.debug === "passed" && rec?.check === "passed";
+    if (!done) return n;
+  }
+  return null;
+}
+
+/** Human-readable resume summary for a returning session. */
+export function describeResumeState(meta: WorkflowMeta): {
+  resumable: boolean;
+  nextStep: number | null;
+  lastPhase?: WorkflowStage;
+  blocked: boolean;
+  summary: string;
+} {
+  const next = nextPendingStep(meta);
+  const blocked = Boolean(meta.checkFailed || meta.reportBlocked);
+  const done = (meta.steps || []).filter(
+    (s) => s.execute === "passed" && s.debug === "passed" && s.check === "passed",
+  ).length;
+  const total = meta.totalSteps ?? (meta.steps || []).length;
+  if (next === null) {
+    return {
+      resumable: false,
+      nextStep: null,
+      lastPhase: meta.lastPhase,
+      blocked,
+      summary: total > 0 ? `全部 ${total} 步已通过校验，可生成报告。` : "尚无可恢复的步骤。",
+    };
+  }
+  return {
+    resumable: true,
+    nextStep: next,
+    lastPhase: meta.lastPhase,
+    blocked,
+    summary: blocked
+      ? `第 ${next} 步校验未通过，需修订后重试（已完成 ${done}/${total}）。`
+      : `可从第 ${next} 步继续（已完成 ${done}/${total}）。`,
+  };
 }
 
 export function shortPathCompletedStage(): WorkflowStage {

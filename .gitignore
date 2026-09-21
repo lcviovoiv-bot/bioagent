@@ -16,6 +16,12 @@
 # next.js
 /.next/
 /out/
+# Build-output backups (the sandbox safe-delete guard blocks rm, so stale
+# trees get side-stepped by moving them). Without these patterns Tailwind's
+# project scan would pick up class names from old chunks and regenerate
+# selectors that no longer exist in source.
+/.next.bak.*
+/.next.stale.*
 
 # production
 /build

@@ -13,9 +13,12 @@ export type BioskillsRetrievalResult = {
 /**
  * Retrieve upstream BioSkills knowledge for a user query.
  * Shipped skills (146) are searchable; 39 proprietary openclaw-* remain catalog-only.
+ *
+ * The chat entry drafts plans, so retrieval runs in the `plan` role: exec-,
+ * verify- and debug- skills are excluded (fail-closed role isolation).
  */
 export function retrieveBioskillsForQuery(query: string, limit = 5): BioskillsRetrievalResult {
-  const skills = searchBioskills(query, { limit, includeProprietary: false });
+  const skills = searchBioskills(query, { limit, includeProprietary: false, scope: "plan" });
   const regexIntent = matchPipelineIntent(query);
 
   if (skills.length > 0) {
@@ -45,7 +48,7 @@ export function retrieveBioskillsForQuery(query: string, limit = 5): BioskillsRe
 /** Pick top shipped bioskills that reinforce an already-selected pipeline SKU. */
 export function bioskillsForPipeline(query: string, pipelineId: string, limit = 3): RetrievedBioskill[] {
   const q = normalizeQuery(query);
-  return searchBioskills(query, { limit: 12, includeProprietary: false })
+  return searchBioskills(query, { limit: 12, includeProprietary: false, scope: "plan" })
     .filter((s) => s.pipelineId === pipelineId)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)

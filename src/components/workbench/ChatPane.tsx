@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Button, Chip, Input, ScrollShadow, Typography } from "@heroui/react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
+import { streamZhisheng, type ProgressStage } from "@/lib/agent/stream-client";
 import { groupCatalogItemsByDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
 import {
   WORKBENCH_MODE_HINTS,
@@ -70,6 +71,9 @@ export function ChatPane({
   const [input, setInput] = useState("");
   const [cid, setCid] = useState("");
   const [loading, setLoading] = useState(false);
+  /** Live progress stages for the in-flight turn (BioMaster "thinking" parity). */
+  const [progress, setProgress] = useState<ProgressStage[]>([]);
+  const streamRef = useRef<{ abort: () => void } | null>(null);
 
   useEffect(() => {
     if (!reviseNonce) return;
@@ -122,25 +126,52 @@ export function ChatPane({
     setInput("");
     setMessages((m) => [...m, { id: crypto.randomUUID(), role: "user", content: query }]);
     setLoading(true);
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ query, conversationId: cid, mode }),
+    setProgress([]);
+
+    // Accumulate the turn, then commit one assistant message on completion so
+    // the streamed reply/cards land atomically.
+    let finalReply = "";
+    let finalCards: Card[] = [];
+
+    const finish = () => {
+      setMessages((m) => {
+        if (!finalReply && !finalCards.length) return m;
+        return [...m, { id: crypto.randomUUID(), role: "assistant", content: finalReply, cards: finalCards }];
       });
-      if (res.status === 401) return onNeedLogin();
-      const data = await res.json();
-      if (data.conversationId) setCid(data.conversationId);
-      const cards = (data.cards || []) as Card[];
-      const plan = cards.find((c) => c.kind === "plan")?.plan;
-      if (plan?.id) onPlan(plan.id);
-      setMessages((m) => [
-        ...m,
-        { id: crypto.randomUUID(), role: "assistant", content: data.reply, cards },
-      ]);
-    } finally {
+      if (finalCards.length) {
+        const plan = (finalCards as Card[]).find((c) => c.kind === "plan")?.plan;
+        if (plan?.id) onPlan(plan.id);
+      }
       setLoading(false);
-    }
+      setProgress([]);
+      streamRef.current = null;
+    };
+
+    streamRef.current = streamZhisheng(
+      { query, conversationId: cid, mode },
+      {
+        onStage: (s) =>
+          setProgress((prev) => {
+            // Mark prior stages done as the next one arrives.
+            const settled = prev.map((p) => ({ ...p, done: true }));
+            return [...settled, s];
+          }),
+        onReply: (r) => {
+          finalReply = r;
+        },
+        onCards: (cards) => {
+          finalCards = cards as Card[];
+        },
+        onDone: (payload) => {
+          if (payload.conversationId) setCid(payload.conversationId);
+          finish();
+        },
+        onError: (message) => {
+          toast.error(message);
+          finish();
+        },
+      },
+    );
   }
 
   return (
@@ -191,8 +222,10 @@ export function ChatPane({
               ) : (
                 /* The LLM replies in structured markdown (numbered steps, bold,
                    bullets) — render it instead of collapsing newlines into one
-                   dense paragraph. */
-                <div className="max-w-none text-[13px] leading-relaxed [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-2 [&_blockquote]:text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_h1]:my-2 [&_h1]:text-sm [&_h1]:font-semibold [&_h2]:my-2 [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:my-1 [&_h3]:font-semibold [&_li]:my-0.5 [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_p]:first:mt-0 [&_p]:last:mb-0 [&_strong]:font-semibold [&_table]:my-2 [&_table]:w-full [&_table]:text-xs [&_th]:border [&_th]:border-border [&_th]:px-1 [&_th]:py-0.5 [&_td]:border [&_td]:border-border [&_td]:px-1 [&_td]:py-0.5 [&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-5">
+                   dense paragraph. Styling lives in `.chat-markdown`
+                   (globals.css): the equivalent arbitrary-variant chain
+                   produced invalid escaped selectors in the CSS build. */
+                <div className="chat-markdown">
                   <ReactMarkdown>{m.content}</ReactMarkdown>
                 </div>
               )}
@@ -331,10 +364,37 @@ export function ChatPane({
             </div>
           </div>
         ))}
+        {/* Thinking-process stream (BioMaster status-card parity). */}
         {loading && (
-          <Typography type="body-xs" color="muted">
-            智生思考中…
-          </Typography>
+          <div className="rounded-xl border border-border bg-card px-3 py-2">
+            <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
+              智生工作中
+            </Typography>
+            <ol className="mt-1.5 space-y-1">
+              {progress.length === 0 ? (
+                <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="inline-block size-1.5 animate-pulse rounded-full bg-primary" />
+                  正在理解你的请求…
+                </li>
+              ) : (
+                progress.map((p, i) => (
+                  <li key={`${p.phase}-${i}`} className="flex items-start gap-2 text-xs">
+                    <span
+                      className={
+                        p.done
+                          ? "mt-0.5 inline-block size-1.5 shrink-0 rounded-full bg-emerald-500"
+                          : "mt-0.5 inline-block size-1.5 shrink-0 animate-pulse rounded-full bg-primary"
+                      }
+                    />
+                    <span className={p.done ? "text-muted-foreground" : "text-foreground"}>
+                      {p.label}
+                      {p.detail ? <span className="ml-1 text-muted-foreground">· {p.detail}</span> : null}
+                    </span>
+                  </li>
+                ))
+              )}
+            </ol>
+          </div>
         )}
       </ScrollShadow>
       <form
