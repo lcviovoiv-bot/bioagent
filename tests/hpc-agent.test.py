@@ -163,8 +163,39 @@ class HpcAgentTest(unittest.TestCase):
         self.assertEqual(payload["files"], [])
         self.assertEqual(payload["references"][0]["path"], "big.bam")
         self.assertEqual(payload["references"][0]["ref"], "share://test-agent/job_test/big.bam")
+        # Regression: the manifest itself must carry the ref — the control
+        # plane's completeness gate resolves referenced paths via entry.ref.
+        self.assertEqual(payload["manifest"][0]["ref"], "share://test-agent/job_test/big.bam")
         self.assertTrue((Path(shared) / "test-agent" / "job_test" / "big.bam").is_file())
         self.assertEqual(result["manifest"][0]["ref"], "share://test-agent/job_test/big.bam")
+        self.assertEqual(result["referenced"], ["big.bam"])
+
+    def test_upload_accepts_object_shaped_referenced_echo(self) -> None:
+        """The control plane echoes referenced as rich objects; paths must still match."""
+        a = fresh_agent(
+            BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES=65536,
+            BIOGENIUS_SHARED_ARTIFACT_ROOT=tempfile.mkdtemp(prefix="bg-shared-"),
+        )
+        # Rich-object echo, as produced by the control plane upload route.
+        fake = {
+            "jobId": "job_test",
+            "written": ["result.tsv"],
+            "referenced": [
+                {
+                    "path": "big.bam",
+                    "sizeBytes": 70000,
+                    "sha256": "0" * 64,
+                    "ref": "share://test-agent/job_test/big.bam",
+                }
+            ],
+            "failed": [],
+        }
+        a.request = lambda method, path, payload: fake
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "result.tsv").write_text("gene\tvalue\n", encoding="utf-8")
+            (out / "big.bam").write_bytes(b"x" * 70000)
+            result = a.upload_artifacts("job_test", "lease_1", out)
         self.assertEqual(result["referenced"], ["big.bam"])
 
     def test_upload_artifacts_raises_on_partial_delivery(self) -> None:

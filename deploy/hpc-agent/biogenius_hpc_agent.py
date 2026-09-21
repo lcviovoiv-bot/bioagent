@@ -316,6 +316,10 @@ class Agent:
                         "ref": ref,
                     }
                 )
+                # The manifest must carry the ref too: the control plane's
+                # completeness gate treats a manifest entry as covered only if
+                # it was written directly or resolved via its own ref field.
+                entry["ref"] = ref
         payload: dict[str, Any] = {
             "agentId": self.agent_id,
             "leaseToken": lease_token,
@@ -325,8 +329,21 @@ class Agent:
         }
         response = self.request("POST", f"/api/agents/jobs/{job_id}/upload", payload)
 
-        written = set(str(x) for x in (response.get("written") or []))
-        referenced = set(str(x) for x in (response.get("referenced") or []))
+        # The control plane echoes written as path strings and referenced as
+        # rich objects ({path, sha256, ref, ...}); accept either shape so the
+        # completeness check below compares paths, never dict reprs.
+        def delivery_paths(entries: Any) -> set:
+            out: set = set()
+            for item in entries or []:
+                if isinstance(item, dict):
+                    if item.get("path"):
+                        out.add(str(item["path"]))
+                elif item:
+                    out.add(str(item))
+            return out
+
+        written = delivery_paths(response.get("written"))
+        referenced = delivery_paths(response.get("referenced"))
         server_failed = list(response.get("failed") or [])
         if references and "referenced" not in response:
             # Old control planes predate the reference protocol and silently
