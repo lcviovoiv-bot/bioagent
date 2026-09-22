@@ -297,3 +297,26 @@ func TestConfirmPlanHTTP(t *testing.T) {
 		t.Fatalf("empty status=%d body=%s", missing.Code, body)
 	}
 }
+
+func TestConfirmPlanFillsOmittedCatalogPrice(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	uid := seedUser(t, pool, 100000)
+	svc := newSvc(pool)
+	in := ConfirmInput{PipelineID: "plot-agent-v1", CPUs: 1, MemMb: 1024, TimeSec: 3600, SampleCount: 4}
+	res, err := svc.ConfirmPlan(ctx, uid, "plan_priced", in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Job.PipelinePriceFen != 40 {
+		t.Fatalf("price=%d want 40", res.Job.PipelinePriceFen)
+	}
+	perSample := ConfirmInput{PipelineID: "bulk-rnaseq-v1", CPUs: 1, TimeSec: 1, SampleCount: 2}
+	second, err := svc.ConfirmPlan(ctx, uid, "plan_samples", perSample)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.Job.PipelinePriceFen != 1200 {
+		t.Fatalf("per-sample price=%d want 1200", second.Job.PipelinePriceFen)
+	}
+}

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: BioGenius Control Plane
-  version: 0.6.0-p6
+  version: 0.7.0-p7
 paths:
   /health:
     get:
@@ -11,10 +11,44 @@ paths:
           description: OK
   /v1/catalog:
     get:
-      summary: List catalog SKUs (P0 seed)
+      summary: List billing SKUs synced from Next catalog.ts
       responses:
         "200":
-          description: Catalog list
+          description: Catalog list (id, priceFen, priceMode, defaults, maturity)
+  /v1/catalog/{id}:
+    get:
+      summary: One billing SKU
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: SKU
+        "404":
+          description: Unknown pipeline
+  /v1/auth/register:
+    post:
+      summary: Create user, 5000 fen wallet, and zs_session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password]
+              properties:
+                phone: { type: string, description: Mainland 11-digit phone }
+                password: { type: string, description: At least 6 characters }
+                nickname: { type: string }
+      responses:
+        "200":
+          description: User + session cookie
+        "400":
+          description: Invalid phone or password
+        "409":
+          description: Phone already registered
   /v1/auth/login:
     post:
       summary: Demo login (phone + password); sets zs_session cookie

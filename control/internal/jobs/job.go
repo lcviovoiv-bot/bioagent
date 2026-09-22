@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/catalog"
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
 )
 
@@ -51,6 +52,21 @@ type CreateInput struct {
 	TimeSec          int    `json:"timeSec"`
 	PipelinePriceFen int64  `json:"pipelinePriceFen"`
 	TokenEstimateFen int64  `json:"tokenEstimateFen"`
+	SampleCount      int    `json:"sampleCount"`
+}
+
+// fillCatalogPrice copies the Next catalog price when the caller omitted it
+// (zero). A positive pipelinePriceFen stays as an explicit quote, including
+// unknown pipeline ids used by tests and bgctl.
+func fillCatalogPrice(pipelineID string, price int64, sampleCount, timeSec int) int64 {
+	if price != 0 {
+		return price
+	}
+	got, ok := catalog.PriceFen(pipelineID, sampleCount, timeSec)
+	if !ok {
+		return price
+	}
+	return got
 }
 
 type Service struct {
@@ -85,6 +101,10 @@ func (s *Service) CreateAndStart(ctx context.Context, userID string, in CreateIn
 		return nil, fmt.Errorf("pipelineId required")
 	}
 	defaults(&in)
+	in.PipelinePriceFen = fillCatalogPrice(in.PipelineID, in.PipelinePriceFen, in.SampleCount, in.TimeSec)
+	if err := s.assertCapacity(ctx, s.Pool, userID); err != nil {
+		return nil, err
+	}
 	jobID, err := newID()
 	if err != nil {
 		return nil, err

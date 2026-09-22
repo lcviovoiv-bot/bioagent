@@ -68,13 +68,16 @@ export const CONFIRM_TOKEN_ESTIMATE_FEN = 15;
 
 /**
  * Fill the Go confirm body. An explicit pipelineId is kept. Otherwise copy
- * price and resources from the Prisma plan. Omitted tokenEstimateFen becomes 15.
+ * the Prisma plan's pipeline and resources. Price is copied only when the
+ * caller already has one; an omitted price is filled by Go from its catalog.
+ * Omitted tokenEstimateFen becomes 15.
  */
 export function withConfirmDefaults(
   body: Record<string, unknown>,
   plan?: {
     pipelineId: string;
-    pipelinePriceFen: number;
+    pipelinePriceFen?: number;
+    sampleCount?: number;
     cpus: number;
     memMb: number;
     timeSec: number;
@@ -84,7 +87,8 @@ export function withConfirmDefaults(
   const hasPipeline = typeof next.pipelineId === "string" && next.pipelineId.trim() !== "";
   if (!hasPipeline && plan) {
     next.pipelineId = plan.pipelineId;
-    next.pipelinePriceFen = plan.pipelinePriceFen;
+    if (plan.pipelinePriceFen != null) next.pipelinePriceFen = plan.pipelinePriceFen;
+    if (plan.sampleCount != null) next.sampleCount = plan.sampleCount;
     next.cpus = plan.cpus;
     next.memMb = plan.memMb;
     next.timeSec = plan.timeSec;

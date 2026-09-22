@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { attachSessionCookie, createUserSession, hashPassword, isValidPhone, normalizePhone, publicUser } from "@/lib/auth";
+import { controlProxyEnabled } from "@/lib/control/config";
+import { proxyAuthRegister } from "@/lib/control/handlers";
 import { newId } from "@/lib/ids";
 import { SmsError, consumeSmsCode, smsRequired } from "@/lib/sms";
 
 export async function POST(req: Request) {
+  if (controlProxyEnabled()) return proxyAuthRegister(req);
   // Malformed client payloads fall back to an empty object so the route
   // answers JSON (bad request) instead of an unhandled parse error.
   const body = (await req.json().catch(() => ({}))) as {

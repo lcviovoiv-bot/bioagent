@@ -18,6 +18,7 @@ type ConfirmInput struct {
 	MemMb            int
 	TimeSec          int
 	TokenEstimateFen *int64
+	SampleCount      int
 }
 
 type ConfirmResult struct {
@@ -36,9 +37,10 @@ func (s *Service) ConfirmPlan(ctx context.Context, userID, planID string, in Con
 	if planID == "" || in.PipelineID == "" {
 		return nil, ErrInvalidConfirm
 	}
-	if in.PipelinePriceFen < 0 || in.CPUs < 0 || in.MemMb < 0 || in.TimeSec < 0 {
+	if in.PipelinePriceFen < 0 || in.CPUs < 0 || in.MemMb < 0 || in.TimeSec < 0 || in.SampleCount < 0 {
 		return nil, billing.ErrInvalidAmount
 	}
+	in.PipelinePriceFen = fillCatalogPrice(in.PipelineID, in.PipelinePriceFen, in.SampleCount, in.TimeSec)
 	token := billing.ConfirmTokenEstimateFen
 	if in.TokenEstimateFen != nil {
 		if *in.TokenEstimateFen < 0 {
@@ -99,6 +101,9 @@ WHERE user_id=$1 AND plan_id=$2 FOR UPDATE`, userID, planID).Scan(&status, &exis
 		return &ConfirmResult{Job: job, Bill: bill}, nil
 	}
 
+	if err := s.assertCapacity(ctx, tx, userID); err != nil {
+		return nil, err
+	}
 	jobID, err := newID()
 	if err != nil {
 		return nil, err

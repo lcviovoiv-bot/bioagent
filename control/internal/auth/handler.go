@@ -19,6 +19,7 @@ type loginReq struct {
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {
+	mux.HandleFunc("POST /v1/auth/register", h.Signup)
 	mux.HandleFunc("POST /v1/auth/login", h.Login)
 	mux.HandleFunc("POST /v1/auth/logout", h.Logout)
 	mux.HandleFunc("GET /v1/me", RequireUser(h.Me))
@@ -47,7 +48,11 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"error":"invalid credentials"}`))
 		return
 	}
-	raw, exp, err := CreateSession(r.Context(), h.Pool, id)
+	h.issueSession(w, r, id)
+}
+
+func (h *Handler) issueSession(w http.ResponseWriter, r *http.Request, userID string) {
+	raw, exp, err := CreateSession(r.Context(), h.Pool, userID)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		_, _ = w.Write([]byte(`{"error":"session create failed"}`))

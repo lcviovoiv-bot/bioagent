@@ -73,7 +73,7 @@ function json(res: ServerResponse, status: number, body: unknown, setCookie?: st
 }
 
 function handle(url: string, req: IncomingMessage, res: ServerResponse, body: string) {
-  if (url === "/v1/auth/login" && req.method === "POST") {
+  if ((url === "/v1/auth/login" || url === "/v1/auth/register") && req.method === "POST") {
     const parsed = JSON.parse(body) as { phone?: string; password?: string };
     if (!parsed.phone || !parsed.password) {
       json(res, 400, { error: "invalid body" });
@@ -269,6 +269,17 @@ describe("control proxy config", () => {
       },
     );
     assert.equal(withConfirmDefaults({ pipelineId: "keep", tokenEstimateFen: 0 }).tokenEstimateFen, 0);
+    assert.deepEqual(
+      withConfirmDefaults({}, { pipelineId: "bulk-rnaseq-v1", sampleCount: 2, cpus: 4, memMb: 8192, timeSec: 600 }),
+      {
+        pipelineId: "bulk-rnaseq-v1",
+        sampleCount: 2,
+        cpus: 4,
+        memMb: 8192,
+        timeSec: 600,
+        tokenEstimateFen: 15,
+      },
+    );
   });
 });
 
@@ -311,6 +322,22 @@ describe("flag-gated routes", () => {
     assert.equal(loginBody.user.nickname, "演示");
     assert.match(setCookieHeader(loggedIn), /zs_session=sess-token/);
     assert.equal(hits[0].url, "/v1/auth/login");
+
+    const { POST: register } = await import("../src/app/api/auth/register/route");
+    const registered = await register(
+      new Request("http://localhost/api/auth/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ phone: "13900006621", password: "secret1", nickname: "测试员" }),
+      }),
+    );
+    const registeredBody = (await registered.json()) as { token: string; user: { nickname: string; orgName: string } };
+    assert.equal(registered.status, 200);
+    assert.equal(registeredBody.token, "sess-token");
+    assert.equal(registeredBody.user.nickname, "演示");
+    assert.equal(registeredBody.user.orgName, "");
+    assert.equal(hits.at(-1)?.url, "/v1/auth/register");
+    assert.match(hits.at(-1)?.body || "", /13900006621/);
 
     const meRes = await me(
       new Request("http://localhost/api/auth/me", { headers: { "x-auth-token": loginBody.token } }),
