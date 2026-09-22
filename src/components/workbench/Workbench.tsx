@@ -201,6 +201,7 @@ function MenuRow({
   icon,
   label,
   hint,
+  actions,
   danger,
   href,
   onClick,
@@ -208,6 +209,8 @@ function MenuRow({
   icon: React.ReactNode;
   label: string;
   hint?: React.ReactNode;
+  /** Right-side action links (e.g. 充值 / 开票). When set, the row itself is not a link. */
+  actions?: { label: string; href: string }[];
   danger?: boolean;
   href?: string;
   onClick?: () => void;
@@ -218,13 +221,33 @@ function MenuRow({
       ? "text-destructive hover:bg-destructive/10"
       : "text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-foreground",
   ].join(" ");
+  const actionNode =
+    actions && actions.length > 0 ? (
+      <span className="flex shrink-0 items-center gap-2">
+        {actions.map((a) => (
+          <Link
+            key={a.href + a.label}
+            href={a.href}
+            className="text-[11px] text-primary hover:underline"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {a.label}
+          </Link>
+        ))}
+      </span>
+    ) : hint ? (
+      <span className="shrink-0 text-[11px] text-muted-foreground">{hint}</span>
+    ) : null;
   const inner = (
     <>
       <span className={danger ? "shrink-0" : "shrink-0 text-muted-foreground"}>{icon}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {hint ? <span className="shrink-0 text-[11px] text-muted-foreground">{hint}</span> : null}
+      {actionNode}
     </>
   );
+  if (actions && actions.length > 0) {
+    return <div className={cls}>{inner}</div>;
+  }
   if (href) {
     return (
       <Link href={href} className={cls}>
@@ -300,7 +323,14 @@ function ProfileCard({
               hint={`${(availableFen / 100).toFixed(2)} 积分`}
               href="/wallet"
             />
-            <MenuRow icon={<Icon.card />} label="充值与开票" hint="开票" href="/invoices" />
+            <MenuRow
+              icon={<Icon.card />}
+              label="充值与开票"
+              actions={[
+                { label: "充值", href: "/wallet" },
+                { label: "开票", href: "/invoices" },
+              ]}
+            />
             <MenuRow icon={<Icon.user />} label="账号与单位" href="/wallet" />
 
             <div className="my-1 h-px bg-border" />

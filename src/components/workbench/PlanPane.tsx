@@ -54,10 +54,22 @@ export function PlanPane({
 
   async function refresh() {
     const res = await fetch("/api/projects", { headers: authHeaders() });
-    const data = await res.json();
+    let data: { files?: ListedFile[]; plans?: Plan[]; error?: string } = {};
+    try {
+      const raw = await res.text();
+      data = raw ? (JSON.parse(raw) as typeof data) : {};
+    } catch {
+      toast.error("Failed to load project (invalid JSON)");
+      return;
+    }
+    if (!res.ok) {
+      toast.error(data.error || `Failed to load project (${res.status})`);
+      return;
+    }
     setFiles(data.files || []);
     const found = (data.plans || []).find((p: Plan) => p.id === planId) || data.plans?.[0];
-    setPlan(found || null);
+    if (found) setPlan(found);
+    else if (!planId) setPlan(null);
 
     if (found?.id) {
       try {
@@ -100,6 +112,7 @@ export function PlanPane({
       toast.error(msg);
       return;
     }
+    setPlan(data.plan as Plan);
     onDrafted(data.plan.id);
     toast.success("已起草分析计划，确认后才会扣积分");
   }
