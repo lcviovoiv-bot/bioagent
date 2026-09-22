@@ -35,6 +35,7 @@ import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { summarizeDataReport } from "@/lib/data/summarize";
+import { latestFilesByName } from "@/lib/uploads/session";
 import { isWorkbenchMode, type WorkbenchMode } from "@/lib/workbench/mode";
 
 export type ChatCard =
@@ -130,11 +131,15 @@ export async function runZhisheng(input: {
     cards.push({ kind: "wallet", availableFen: w?.availableFen ?? 0, frozenFen: w?.frozenFen ?? 0 });
     reply ||= `当前可用 ${creditsFromFen(w?.availableFen ?? 0)} 积分，冻结 ${creditsFromFen(w?.frozenFen ?? 0)} 积分。`;
   } else if (/检查.*数据|数据.*(质控|体检|清洗|对不对)|体检|清洗数据|看看.*(文件|数据)|上传.*(对不对|什么)/.test(q)) {
-    const files = await prisma.projectFile.findMany({
-      where: { projectId: project.id, kind: { in: ["input", "counts", "metadata", "table"] } },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    });
+    // Same-name re-uploads supersede older copies: profiling a stale duplicate
+    // would keep reporting blockers the user already fixed.
+    const files = latestFilesByName(
+      await prisma.projectFile.findMany({
+        where: { projectId: project.id, kind: { in: ["input", "counts", "metadata", "table"] } },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+    );
     const profiles = [];
     for (const f of files) {
       if (!/\.(tsv|csv|txt)$/i.test(f.name)) continue;
@@ -344,11 +349,15 @@ export async function runZhisheng(input: {
       }
     } else if (classifyZhishengQuery(q) === "biogenius") {
       try {
-        const files = await prisma.projectFile.findMany({
-          where: { projectId: project.id },
-          orderBy: { createdAt: "asc" },
-          take: 20,
-        });
+        // Latest copy per filename — a re-uploaded file must supersede the
+        // stale one it replaces (otherwise both get staged into the plan).
+        const files = latestFilesByName(
+          await prisma.projectFile.findMany({
+            where: { projectId: project.id },
+            orderBy: { createdAt: "asc" },
+            take: 20,
+          }),
+        );
         const fileSpecs =
           files.length > 0
             ? files.map((f) => `./blobs/${f.relPath}: ${f.name}`)

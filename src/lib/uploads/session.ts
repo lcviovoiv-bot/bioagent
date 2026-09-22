@@ -382,3 +382,18 @@ export function methodOf(sessionMethod: string): UploadMethod {
   }
   return "chunked";
 }
+
+/**
+ * Same-name re-uploads must REPLACE earlier ones in analysis contexts, not
+ * compete with them: the newest record per filename wins. This mirrors the
+ * workbench's managed-list semantics and keeps data-QA / plan staging from
+ * tripping over a superseded (e.g. broken-header) copy of the same file.
+ */
+export function latestFilesByName<T extends { name: string; createdAt: Date }>(files: T[]): T[] {
+  const byName = new Map<string, T>();
+  for (const f of files) {
+    const prev = byName.get(f.name);
+    if (!prev || f.createdAt.getTime() > prev.createdAt.getTime()) byName.set(f.name, f);
+  }
+  return [...byName.values()];
+}
