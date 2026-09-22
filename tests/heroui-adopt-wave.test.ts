@@ -76,17 +76,32 @@ describe("HeroUI ADOPT wave (workbench hybrid)", () => {
     assert.match(chat, /onPress/);
   });
 
-  it("Chat panes auto-scroll to the newest message", () => {
+  it("Chat auto-scrolls on user turns only, never on assistant replies", () => {
     const chat = read("src/components/workbench/ChatPane.tsx");
     // The list viewport is a ref onto HeroUI ScrollShadow's div.
     assert.match(chat, /listRef\s*=\s*useRef<HTMLDivElement>/);
     assert.match(chat, /<ScrollShadow[\s\S]{0,120}ref=\{listRef\}/);
-    assert.match(chat, /onScroll=\{handleScroll\}/);
-    // Appending a message or a progress stage scrolls the viewport to the end.
-    assert.match(chat, /\}, \[messages, progress\]\)/);
     assert.match(chat, /scrollTo\(\{\s*top:\s*el\.scrollHeight/);
-    // Sending re-pins, so a manual scroll-up cannot strand the new message.
-    assert.match(chat, /pinnedRef\.current\s*=\s*true/);
+    // The effect fires when the last message is a user turn. Assistant turns
+    // and streamed progress leave the viewport alone, so a long reply can never
+    // yank it out from under someone still reading.
+    assert.match(chat, /last\?\.role !== "user"\) return/);
+    assert.match(chat, /\}, \[messages\]\)/);
+    assert.doesNotMatch(chat, /\[messages, progress\]/);
+    assert.doesNotMatch(chat, /pinnedRef/);
+  });
+
+  it("renders the chat catalog card collapsed by default", () => {
+    const chat = read("src/components/workbench/ChatPane.tsx");
+    // A workspace-wide pipeline list is long, so it ships as one summary row
+    // (caret + label + count) and only expands when asked.
+    assert.match(chat, /function PipelineCards\(/);
+    assert.match(chat, /const \[open, setOpen\] = useState\(false\)/);
+    assert.match(chat, /分析项目目录/);
+    assert.match(chat, /aria-expanded=\{open\}/);
+    assert.match(chat, /<PipelineCards[\s\S]{0,120}items=\{catalogItems\}/);
+    // The grouped list is rendered inside the disclosure body.
+    assert.match(chat, /\{open \? \([\s\S]{0,400}groupCatalogItemsByDomain\(items\)/);
   });
 
   it("ADOPTs Jobs shell Chip/Card/EmptyState; KEEP revise native button", () => {

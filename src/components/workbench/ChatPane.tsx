@@ -56,6 +56,96 @@ const ANALYSIS_CHIPS = [
   "做单细胞 RNA-Seq 分析",
 ];
 
+/** Disclosure caret, 11px so it sits on the text baseline of a body-xs row. */
+function ChevronDown({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      width="11"
+      height="11"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="m4 6 4 4 4-4" />
+    </svg>
+  );
+}
+
+/**
+ * A catalog result inside a chat turn. The list is long (every pipeline the
+ * workspace can run, grouped by domain), so it ships collapsed into a single
+ * summary row — otherwise one 「有哪些分析项目」 question buries the rest of the
+ * conversation. The count keeps the folded row informative.
+ */
+function PipelineCards({
+  items,
+  onPick,
+}: {
+  items: PipelineItem[];
+  onPick: (item: PipelineItem) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-2 rounded-lg border border-border bg-background">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-1.5 rounded-lg px-2 py-2 text-left hover:bg-muted/60"
+      >
+        <span
+          className={`shrink-0 text-muted-foreground transition-transform duration-150 ${
+            open ? "rotate-0" : "-rotate-90"
+          }`}
+        >
+          <ChevronDown />
+        </span>
+        <Typography type="body-xs" weight="medium">
+          分析项目目录
+        </Typography>
+        <Typography type="body-xs" color="muted" className="ml-auto shrink-0 tabular-nums">
+          {items.length}
+        </Typography>
+      </button>
+      {open ? (
+        <div className="space-y-2 border-t border-border p-2">
+          {groupCatalogItemsByDomain(items).map((g) => (
+            <div key={g.domain}>
+              <Typography type="body-xs" color="muted" className="mb-1">
+                {g.label}
+              </Typography>
+              <div className="space-y-1">
+                {g.items.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onPick(item)}
+                    className={
+                      item.comingSoon
+                        ? "block w-full cursor-not-allowed rounded-lg border border-border bg-muted/40 px-2 py-2 text-left text-muted-foreground"
+                        : "block w-full rounded-lg border border-border bg-background px-2 py-2 text-left text-foreground hover:border-sky-500"
+                    }
+                  >
+                    <Typography type="body-xs">{item.name}</Typography>
+                    <Typography type="body-xs" color="muted" className="mt-0.5">
+                      {item.priceCopy || item.name}
+                    </Typography>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function ChatPane({
   mode,
   reviseNonce,
@@ -76,30 +166,20 @@ export function ChatPane({
   const streamRef = useRef<{ abort: () => void } | null>(null);
   /** The message viewport — HeroUI ScrollShadow forwards `ref` to its div. */
   const listRef = useRef<HTMLDivElement>(null);
-  /**
-   * Whether the list is pinned to the newest message. Sending re-pins it;
-   * scrolling up unpins it, so a streaming reply never yanks the user away
-   * from history they deliberately scrolled back to read.
-   */
-  const pinnedRef = useRef(true);
 
   /**
-   * Keep the newest message in view. Runs after every append (user turn and
-   * committed assistant turn) and on each progress update, so the streamed
-   * "智生工作中" block stays visible as it grows.
+   * Follow the newest message — but only after the *user* sends one. Assistant
+   * turns and live progress stay put on purpose: a long reply (plus the
+   * catalog card that can ride along with it) would otherwise drag the
+   * viewport out from under someone still reading the answer, and chasing a
+   * streamed reply is exactly the jitter the user asked us to drop.
    */
   useEffect(() => {
     const el = listRef.current;
-    if (!el || !pinnedRef.current) return;
+    const last = messages[messages.length - 1];
+    if (!el || last?.role !== "user") return;
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [messages, progress]);
-
-  /** Treat "within one message of the bottom" as still pinned. */
-  function handleScroll() {
-    const el = listRef.current;
-    if (!el) return;
-    pinnedRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-  }
+  }, [messages]);
 
   useEffect(() => {
     if (!reviseNonce) return;
@@ -150,9 +230,8 @@ export function ChatPane({
     const query = text.trim();
     if (!query || loading) return;
     setInput("");
-    // Sending always returns the view to the newest message, even if the user
-    // had scrolled back through history.
-    pinnedRef.current = true;
+    // Appending the user turn is what drives the auto-scroll effect below;
+    // assistant turns deliberately do not move the viewport.
     setMessages((m) => [...m, { id: crypto.randomUUID(), role: "user", content: query }]);
     setLoading(true);
     setProgress([]);
@@ -215,7 +294,6 @@ export function ChatPane({
       </div>
       <ScrollShadow
         ref={listRef}
-        onScroll={handleScroll}
         className="min-h-0 flex-1 space-y-3 p-3"
         hideScrollBar={false}
       >
@@ -363,34 +441,11 @@ export function ChatPane({
                   const catalogItems = c.items.filter(isPipelineItem);
                   if (!catalogItems.length) return null;
                   return (
-                    <div key={i} className="mt-2 space-y-2">
-                      {groupCatalogItemsByDomain(catalogItems).map((g) => (
-                        <div key={g.domain}>
-                          <Typography type="body-xs" color="muted" className="mb-1">
-                            {g.label}
-                          </Typography>
-                          <div className="space-y-1">
-                            {g.items.map((item) => (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => void pickPipeline(item)}
-                                className={
-                                  item.comingSoon
-                                    ? "block w-full cursor-not-allowed rounded-lg border border-border bg-muted/40 px-2 py-2 text-left text-muted-foreground"
-                                    : "block w-full rounded-lg border border-border bg-background px-2 py-2 text-left text-foreground hover:border-sky-500"
-                                }
-                              >
-                                <Typography type="body-xs">{item.name}</Typography>
-                                <Typography type="body-xs" color="muted" className="mt-0.5">
-                                  {item.priceCopy || item.name}
-                                </Typography>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <PipelineCards
+                      key={i}
+                      items={catalogItems}
+                      onPick={(item) => void pickPipeline(item)}
+                    />
                   );
                 }
                 return null;
