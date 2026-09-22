@@ -299,3 +299,27 @@ func TestInsufficientBalanceNoSubmit(t *testing.T) {
 		t.Fatalf("wallet changed: before=%+v after=%+v", before, after)
 	}
 }
+
+func TestCreateFillsOmittedCatalogPriceAndCapsActiveJobs(t *testing.T) {
+	t.Setenv("MAX_RUNNING_PER_USER", "2")
+	pool := testPool(t)
+	ctx := context.Background()
+	uid := seedUser(t, pool, 100000)
+	svc := newSvc(pool)
+	in := CreateInput{PipelineID: "bulk-rnaseq-v1", SampleCount: 2, CPUs: 1, TimeSec: 1, MemMb: 512}
+	first, err := svc.CreateAndStart(ctx, uid, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.PipelinePriceFen != 1200 {
+		t.Fatalf("price=%d want 1200", first.PipelinePriceFen)
+	}
+	if _, err := svc.CreateAndStart(ctx, uid, in); err != nil {
+		t.Fatal(err)
+	}
+	_, err = svc.CreateAndStart(ctx, uid, in)
+	var cap *CapError
+	if !errors.As(err, &cap) || cap.Limit != 2 {
+		t.Fatalf("want cap 2, got %v", err)
+	}
+}

@@ -6,7 +6,6 @@ import { MissingInputError, RunningJobCapError } from "@/lib/hpc/limits";
 import { HisAccountNotProvisionedError, HisGatewayNotConnectedError } from "@/lib/hpc/his";
 import { WorkflowGateError } from "@/lib/workflow/stages";
 import { prisma } from "@/lib/db";
-import { pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { withConfirmDefaults } from "@/lib/control/adapt";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { proxyPlanConfirm } from "@/lib/control/handlers";
@@ -30,7 +29,7 @@ async function bodyForConfirmProxy(req: Request, planId: string): Promise<string
     return JSON.stringify(
       withConfirmDefaults(body, {
         pipelineId: plan.pipelineId,
-        pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount, plan.timeSec),
+        sampleCount: plan.sampleCount,
         cpus: plan.cpus,
         memMb: plan.memMb,
         timeSec: plan.timeSec,

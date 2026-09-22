@@ -27,8 +27,8 @@ export function safeJobId(id: string): string | null {
   return id;
 }
 
-export async function proxyAuthLogin(req: Request) {
-  const up = await callControl(req, "/v1/auth/login", { method: "POST" });
+async function proxyAuthSession(req: Request, path: "/v1/auth/login" | "/v1/auth/register") {
+  const up = await callControl(req, path, { method: "POST" });
   const http = httpOk(up);
   if (http instanceof NextResponse) return http;
   if (!http.json || typeof http.json !== "object") return passthrough(http);
@@ -39,6 +39,14 @@ export async function proxyAuthLogin(req: Request) {
     { ...body, user: adaptControlUser(body.user), token },
     http.setCookies,
   );
+}
+
+export function proxyAuthLogin(req: Request) {
+  return proxyAuthSession(req, "/v1/auth/login");
+}
+
+export function proxyAuthRegister(req: Request) {
+  return proxyAuthSession(req, "/v1/auth/register");
 }
 
 export async function proxyAuthLogout(req: Request) {

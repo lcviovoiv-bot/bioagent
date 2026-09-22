@@ -14,6 +14,16 @@ import (
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
 )
 
+func writeCap(w http.ResponseWriter, err error) bool {
+	var capped *CapError
+	if !errors.As(err, &capped) {
+		return false
+	}
+	w.WriteHeader(http.StatusTooManyRequests)
+	_ = json.NewEncoder(w).Encode(map[string]any{"error": capped.Error(), "limit": capped.Limit})
+	return true
+}
+
 var planIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
 
 type Handler struct {
@@ -48,6 +58,9 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	job, err := h.Service.CreateAndStart(r.Context(), u.ID, req)
 	if err != nil {
+		if writeCap(w, err) {
+			return
+		}
 		if errors.Is(err, billing.ErrInsufficientBalance) {
 			// job row may still be returned in failed state
 			if job != nil {
@@ -157,6 +170,7 @@ type confirmBody struct {
 	MemMb            int    `json:"memMb"`
 	TimeSec          int    `json:"timeSec"`
 	TokenEstimateFen *int64 `json:"tokenEstimateFen"`
+	SampleCount      int    `json:"sampleCount"`
 }
 
 func (h *Handler) ConfirmPlan(w http.ResponseWriter, r *http.Request) {
@@ -183,6 +197,7 @@ func (h *Handler) ConfirmPlan(w http.ResponseWriter, r *http.Request) {
 		MemMb:            req.MemMb,
 		TimeSec:          req.TimeSec,
 		TokenEstimateFen: req.TokenEstimateFen,
+		SampleCount:      req.SampleCount,
 	})
 	if err != nil {
 		mapConfirmErr(w, err)
@@ -192,6 +207,9 @@ func (h *Handler) ConfirmPlan(w http.ResponseWriter, r *http.Request) {
 }
 
 func mapConfirmErr(w http.ResponseWriter, err error) {
+	if writeCap(w, err) {
+		return
+	}
 	var bal *billing.BalanceError
 	if errors.As(err, &bal) {
 		w.WriteHeader(http.StatusPaymentRequired)
@@ -224,6 +242,9 @@ func writeErr(w http.ResponseWriter, code int, msg string) {
 }
 
 func mapJobErr(w http.ResponseWriter, err error) {
+	if writeCap(w, err) {
+		return
+	}
 	switch {
 	case errors.Is(err, ErrJobNotFound):
 		writeErr(w, http.StatusNotFound, "job not found")
