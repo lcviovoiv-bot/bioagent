@@ -74,6 +74,32 @@ export function ChatPane({
   /** Live progress stages for the in-flight turn (BioMaster "thinking" parity). */
   const [progress, setProgress] = useState<ProgressStage[]>([]);
   const streamRef = useRef<{ abort: () => void } | null>(null);
+  /** The message viewport — HeroUI ScrollShadow forwards `ref` to its div. */
+  const listRef = useRef<HTMLDivElement>(null);
+  /**
+   * Whether the list is pinned to the newest message. Sending re-pins it;
+   * scrolling up unpins it, so a streaming reply never yanks the user away
+   * from history they deliberately scrolled back to read.
+   */
+  const pinnedRef = useRef(true);
+
+  /**
+   * Keep the newest message in view. Runs after every append (user turn and
+   * committed assistant turn) and on each progress update, so the streamed
+   * "智生工作中" block stays visible as it grows.
+   */
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || !pinnedRef.current) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [messages, progress]);
+
+  /** Treat "within one message of the bottom" as still pinned. */
+  function handleScroll() {
+    const el = listRef.current;
+    if (!el) return;
+    pinnedRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  }
 
   useEffect(() => {
     if (!reviseNonce) return;
@@ -124,6 +150,9 @@ export function ChatPane({
     const query = text.trim();
     if (!query || loading) return;
     setInput("");
+    // Sending always returns the view to the newest message, even if the user
+    // had scrolled back through history.
+    pinnedRef.current = true;
     setMessages((m) => [...m, { id: crypto.randomUUID(), role: "user", content: query }]);
     setLoading(true);
     setProgress([]);
@@ -184,7 +213,12 @@ export function ChatPane({
           · {WORKBENCH_MODE_LABELS[mode]}
         </Typography>
       </div>
-      <ScrollShadow className="min-h-0 flex-1 space-y-3 p-3" hideScrollBar={false}>
+      <ScrollShadow
+        ref={listRef}
+        onScroll={handleScroll}
+        className="min-h-0 flex-1 space-y-3 p-3"
+        hideScrollBar={false}
+      >
         {messages.length === 0 && (
           <div className="rounded-xl border border-border bg-card p-4">
             <Typography.Paragraph weight="medium">你好，我是智生。</Typography.Paragraph>

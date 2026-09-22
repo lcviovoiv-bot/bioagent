@@ -41,6 +41,19 @@ describe("HeroUI ADOPT wave (workbench hybrid)", () => {
     assert.match(chat, /onPress/);
   });
 
+  it("Chat panes auto-scroll to the newest message", () => {
+    const chat = read("src/components/workbench/ChatPane.tsx");
+    // The list viewport is a ref onto HeroUI ScrollShadow's div.
+    assert.match(chat, /listRef\s*=\s*useRef<HTMLDivElement>/);
+    assert.match(chat, /<ScrollShadow[\s\S]{0,120}ref=\{listRef\}/);
+    assert.match(chat, /onScroll=\{handleScroll\}/);
+    // Appending a message or a progress stage scrolls the viewport to the end.
+    assert.match(chat, /\}, \[messages, progress\]\)/);
+    assert.match(chat, /scrollTo\(\{\s*top:\s*el\.scrollHeight/);
+    // Sending re-pins, so a manual scroll-up cannot strand the new message.
+    assert.match(chat, /pinnedRef\.current\s*=\s*true/);
+  });
+
   it("ADOPTs Jobs shell Chip/Card/EmptyState; KEEP revise native button", () => {
     const jobs = read("src/components/workbench/JobsPane.tsx");
     assert.match(jobs, /from "@heroui\/react"/);
