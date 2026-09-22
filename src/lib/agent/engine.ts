@@ -2,7 +2,7 @@ import { readFile } from "fs/promises";
 import { join } from "path";
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
-import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
+import { attachPlanRun, createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import {
   COMING_SOON,
   HUMAN_GENETICS_REFUSAL,
@@ -22,7 +22,8 @@ import {
 } from "@/lib/agent/chain-templates";
 import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
-import { dataToolSchemas, runDataTool, type DataToolContext } from "@/lib/agent/data-tools";
+import { DATA_TOOL_NAMES, dataToolSchemas, runDataTool, type DataToolContext, type DataToolName } from "@/lib/agent/data-tools";
+import { biomniCatalogDigest, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
 import { formatCitations, searchKnowHow, type KnowHowHit } from "@/lib/agent/knowhow";
 import { gpuTierLabel } from "@/lib/pipelines/analysis-chain";
 import {
@@ -215,7 +216,7 @@ export async function runZhisheng(input: {
           sampleCount: proposal.sampleCount,
         });
         const steps = proposal.stepsHint.length ? proposal.stepsHint : defaultPlanSteps(pipe);
-        cards.push(toPlanCard(plan, steps));
+        cards.push(await planCardWithRun(plan, steps));
         cards.push({
           kind: "job",
           jobId: failedJob.id,
@@ -288,7 +289,7 @@ export async function runZhisheng(input: {
           },
           sampleCount: 1,
         });
-        cards.push(toPlanCard(plan, stepLabels));
+        cards.push(await planCardWithRun(plan, stepLabels));
         const skillHint =
           matchedSkills.length > 0
             ? ` 已参考相关知识：${matchedSkills.map((s) => s.name).join("、")}。`
@@ -341,7 +342,7 @@ export async function runZhisheng(input: {
             },
             sampleCount: retrieved.sampleCount,
           });
-          cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
+          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
           reply ||=
             `【分析模式】已起草「${pipe.name}」。确认后将按步骤执行；若校验未通过，可修订并再确认。未确认不扣积分。${CONFIRM_COPY.draftHint}`;
         } catch (e) {
@@ -377,7 +378,7 @@ export async function runZhisheng(input: {
           sampleCount: 1,
         });
         const steps = planSteps(bm.plan);
-        cards.push(toPlanCard(plan, steps.length ? steps : defaultPlanSteps(getPipeline("biogenius-v1"))));
+        cards.push(await planCardWithRun(plan, steps.length ? steps : defaultPlanSteps(getPipeline("biogenius-v1"))));
         reply ||= `已生成 ${(bm.plan.plan || []).length} 步分析计划。确认后才会开始执行。未确认不扣积分。`;
       } catch (e) {
         reply ||= `分析网关暂不可用（${e instanceof Error ? e.message : "请稍后重试"}）。可先从目录点选流程。`;
@@ -420,7 +421,7 @@ export async function runZhisheng(input: {
             },
             sampleCount: retrieved.sampleCount,
           });
-          cards.push(toPlanCard(plan, defaultPlanSteps(pipe)));
+          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
           const skillHint =
             matchedSkills.length > 0
               ? ` 已参考相关知识：${matchedSkills.map((s) => s.name).join("、")}。`
@@ -558,6 +559,22 @@ function attachKnowHow(query: string, reply: string, cards: ChatCard[], limit = 
   return reply;
 }
 
+/**
+ * Build a plan card, first giving the plan its step contract and run state.
+ *
+ * Every drafted plan therefore carries machine-checkable acceptance criteria
+ * and a real state machine (see lib/agent/orchestrator.ts) instead of bare
+ * labels — that is the difference between 智生 holding a run and 智生 printing
+ * a list. Attachment is best-effort: a plan is still usable without it.
+ */
+async function planCardWithRun(
+  plan: Parameters<typeof toPlanCard>[0],
+  steps: string[],
+): Promise<ChatCard> {
+  await attachPlanRun(plan.id, steps).catch(() => undefined);
+  return toPlanCard(plan, steps);
+}
+
 function toPlanCard(
   plan: {
     id: string;
@@ -638,7 +655,10 @@ async function callDeepseek(
       (ctx
         ? "你可以用 list_uploaded_files / read_uploaded_table 读取用户上传的数据（只读）。" +
           "任何涉及「我的数据/我上传的文件/样本数/分组/列名」的问题，必须先调用工具看清真实内容再回答，" +
-          "不要凭猜测；工具返回为空或报错时，如实说明并给出下一步建议。"
+          "不要凭猜测；工具返回为空或报错时，如实说明并给出下一步建议。" +
+          biomniCatalogDigest() +
+          "凡是工具返回的数值，直接引用工具结果，不要用你记忆中的数据集规模替代它。" +
+          "需要算力/环境的工具只能说「提交给分析网关执行」，不得声称已经跑出结果。"
         : "") +
       "对话历史会一并提供：用户用「它/这个/刚才那个/改成…」等指代时，按上文理解并直接沿用已确认的参数，" +
       "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已起草计划时，修订请求应基于该计划而非另起一个。" +
@@ -651,6 +671,10 @@ async function callDeepseek(
     { role: "user", content: query },
   ];
 
+  // One flat tool namespace for the model: read-only access to the user's own
+  // uploads, plus the Biomni bridge. Dispatch is by name below.
+  const toolSchemas = () => [...dataToolSchemas(), ...biomniToolSchemas()];
+
   async function post(withTools: boolean, msgs: LlmMessage[]) {
     const res = await fetch(`${base}/chat/completions`, {
       method: "POST",
@@ -658,7 +682,7 @@ async function callDeepseek(
       body: JSON.stringify({
         model,
         messages: msgs,
-        ...(withTools ? { tools: dataToolSchemas(), tool_choice: "auto" } : {}),
+        ...(withTools ? { tools: toolSchemas(), tool_choice: "auto" } : {}),
       }),
     });
     return (await res.json()) as {
@@ -700,13 +724,31 @@ async function callDeepseek(
     // rejects the next request otherwise.
     messages.push({ role: "assistant", content: msg?.content || "", tool_calls: calls });
     for (const call of calls) {
-      const out = await runDataTool(call.function.name, call.function.arguments || "", ctx!);
+      const out = await dispatchAgentTool(call.function.name, call.function.arguments || "", ctx);
       messages.push({ role: "tool", tool_call_id: call.id, content: out });
     }
   }
 
   if (!reply && !tokens) tokens = 400;
   return { reply, tokenFen: Math.max(1, Math.ceil(tokens / 200)) };
+}
+
+/**
+ * Route one tool call to the right namespace.
+ *
+ * Names are namespaced by registry, not by prefix, so an unknown name is
+ * rejected rather than silently mis-dispatched.
+ */
+export async function dispatchAgentTool(
+  name: string,
+  argsJson: string,
+  ctx?: DataToolContext,
+): Promise<string> {
+  if ((DATA_TOOL_NAMES as readonly string[]).includes(name)) {
+    if (!ctx) return `错误：工具「${name}」需要项目上下文，当前不可用。`;
+    return runDataTool(name as DataToolName, argsJson, ctx);
+  }
+  return runBiomniTool(name, argsJson);
 }
 
 /**

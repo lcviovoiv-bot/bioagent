@@ -1,6 +1,7 @@
 import { generateText } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import type { DataIssue, FileProfile } from "@/lib/data/profile";
+import { factsFromDataReport, guard, type Fact } from "@/lib/agent/grounding";
 
 function llmApiKey() {
   return process.env.LLM_API_KEY || process.env.DEEPSEEK_API_KEY || "";
@@ -19,12 +20,28 @@ function deepseekBaseUrl() {
   return raw.endsWith("/v1") ? raw : `${raw}/v1`;
 }
 
+const SYSTEM_PROMPT = `你是智生，智生云算数据质控助手。用中文简短说明上传数据体检结果。
+只基于给定 JSON 事实作答；不要编造样本数或统计结果。
+硬性要求：回复中出现的每一个数字都必须能在给定 JSON 里找到，或是它们的算术组合（和/差/比/百分比）。
+不要引用你记忆中任何公开数据集的规模（例如某个数据集"通常有多少基因"）——用户文件的实际行列数以 JSON 为准，二者不一致时以 JSON 为准。
+若文件是 DEG 却被当成 counts，要明确提醒：DEG 用于画图，counts+metadata 才用于 Bulk RNA-Seq。
+给出下一步：补文件 / 换流程 / 可以确认提交。`;
+
+export type DataSummary = {
+  reply: string;
+  tokenFen: number;
+  /** False when the model was rejected and the deterministic text was used. */
+  grounded: boolean;
+  /** Populated when a reply was rejected for ungrounded numbers. */
+  violations?: string[];
+};
+
 export async function summarizeDataReport(input: {
   headline: string;
   profiles: FileProfile[];
   crossIssues: DataIssue[];
   readyFor: string[];
-}): Promise<{ reply: string; tokenFen: number }> {
+}): Promise<DataSummary> {
   const facts = {
     headline: input.headline,
     readyFor: input.readyFor,
@@ -51,7 +68,15 @@ export async function summarizeDataReport(input: {
       : "请按问题清单修正后再提交。",
   ].join("\n");
 
-  if (!llmConfigured()) return { reply: fallback, tokenFen: 0 };
+  if (!llmConfigured()) return { reply: fallback, tokenFen: 0, grounded: true };
+
+  // The allowance is built from what the deterministic profiler counted — the
+  // only numbers this reply is allowed to contain.
+  const allowedFacts: Fact[] = factsFromDataReport({
+    profiles: input.profiles,
+    crossIssues: input.crossIssues,
+    readyFor: input.readyFor,
+  });
 
   try {
     const provider = createOpenAI({
@@ -59,19 +84,40 @@ export async function summarizeDataReport(input: {
       baseURL: deepseekBaseUrl(),
       name: "deepseek",
     });
-    const result = await generateText({
-      model: provider.chat(process.env.DEEPSEEK_MODEL || "deepseek-chat"),
-      system: `你是智生，BioGenius 数据质控助手。用中文简短说明上传数据体检结果。
-只基于给定 JSON 事实，不要编造样本数或统计结果。
-若文件是 DEG 却被当成 counts，要明确提醒：DEG 用于画图，counts+metadata 才用于 Bulk RNA-Seq。
-给出下一步：补文件 / 换流程 / 可以确认提交。`,
-      messages: [{ role: "user", content: JSON.stringify(facts) }],
-    });
-    return {
-      reply: result.text.trim() || fallback,
-      tokenFen: tokenFenFromUsage(result.usage?.totalTokens),
-    };
+    const model = provider.chat(process.env.DEEPSEEK_MODEL || "deepseek-chat");
+
+    let tokens = 0;
+    let repairHint: string | undefined;
+    const violations: string[] = [];
+
+    // One repair attempt, then fall back. Two chances for the model to comply,
+    // and a deterministic answer if it will not.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = await generateText({
+        model,
+        system: SYSTEM_PROMPT,
+        messages: [
+          { role: "user", content: JSON.stringify(facts) },
+          ...(repairHint ? [{ role: "user" as const, content: repairHint }] : []),
+        ],
+      });
+      tokens += result.usage?.totalTokens || 0;
+
+      const text = result.text.trim();
+      if (!text) return { reply: fallback, tokenFen: tokenFenFromUsage(tokens), grounded: true };
+
+      const verdict = guard(text, allowedFacts, { query: facts.headline });
+      if (verdict.ok) return { reply: text, tokenFen: tokenFenFromUsage(tokens), grounded: true };
+
+      violations.push(verdict.reason);
+      console.warn(`[grounding] rejected 数据体检 summary (attempt ${attempt + 1}): ${verdict.reason}`);
+      repairHint =
+        `上一版回复被系统拒绝：${verdict.reason}` +
+        `请重写，只使用上面 JSON 中出现的数字（或其算术组合），不要引用任何记忆中的数据集规模。`;
+    }
+
+    return { reply: fallback, tokenFen: tokenFenFromUsage(tokens), grounded: false, violations };
   } catch {
-    return { reply: fallback, tokenFen: 0 };
+    return { reply: fallback, tokenFen: 0, grounded: true };
   }
 }

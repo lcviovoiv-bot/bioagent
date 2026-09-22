@@ -33,6 +33,8 @@ import { runPipelineStub } from "@/lib/pipelines/stub";
 import { runPlotIsolated } from "@/lib/plot/isolated";
 import { stageObjectToFile } from "@/lib/object-store";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
+import { toPlanSteps, withRun } from "@/lib/agent/plan-steps";
+import { createRun } from "@/lib/agent/orchestrator";
 
 export async function ensureProject(userId: string, name = "默认项目") {
   const existing = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
@@ -91,6 +93,40 @@ export async function createDraftPlan(input: {
 
 async function existingJobForPlan(planId: string, userId: string) {
   return prisma.job.findFirst({ where: { planId, userId }, orderBy: { createdAt: "desc" } });
+}
+
+/**
+ * Give a freshly drafted plan BioMaster-style step contracts and a run state.
+ *
+ * BioGenius plans used to carry only human step labels, so "how far along is
+ * this run" was unfalsifiable and nothing could gate it. This writes into the
+ * plan's own `paramsJson`, so no schema change is needed:
+ *
+ *   - `stepContracts` — each step's objective, expected outputs, and
+ *     machine-evaluable acceptance criteria;
+ *   - `runState` — the intake → plan → execute → debug → check state machine
+ *     that refuses to advance a step whose acceptance criteria are not met.
+ *
+ * Best-effort by design: a plan without a run is still draftable and
+ * submittable, so a failure here must never block drafting.
+ */
+export async function attachPlanRun(planId: string, labels: string[]) {
+  if (!labels.length) return null;
+  const plan = await prisma.analysisPlan.findUnique({ where: { id: planId } });
+  if (!plan) return null;
+  let params: Record<string, unknown> = {};
+  try {
+    params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
+  } catch {
+    params = {};
+  }
+  const stepContracts = toPlanSteps(labels);
+  const run = createRun({ runId: `run_${planId}`, steps: stepContracts });
+  await prisma.analysisPlan.update({
+    where: { id: planId },
+    data: { paramsJson: JSON.stringify(withRun({ ...params, stepContracts }, run)) },
+  });
+  return run;
 }
 
 async function revertPlanToDraft(planId: string, workflowStage = "plan") {
