@@ -62,6 +62,7 @@ func seedUser(t *testing.T, pool *pgxpool.Pool, available int64) string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM plan_confirms WHERE user_id=$1`, uid)
 		_, _ = pool.Exec(context.Background(), `DELETE FROM jobs WHERE user_id=$1`, uid)
 		_, _ = pool.Exec(context.Background(), `DELETE FROM wallet_ledger WHERE user_id=$1`, uid)
 		_, _ = pool.Exec(context.Background(), `DELETE FROM task_bills WHERE user_id=$1`, uid)
@@ -77,7 +78,7 @@ func newSvc(pool *pgxpool.Pool) *Service {
 }
 
 // cheapInput avoids compute cost so freeze = ceil(100*1.3)=130.
-// CPUs/TimeSec must be >0 to skip defaults; use tiny values that floor to 0 compute... 
+// CPUs/TimeSec must be >0 to skip defaults; use tiny values that floor to 0 compute...
 // ComputeFen = 5 * cpus * (timeSec/3600); with cpus=1 timeSec=1 → 5/3600 ≈ 0.0014 → total 100.0014 → ceil*1.3 = 131.
 // So pass pipeline-only via custom: we use CPUs=1 TimeSec=1 and accept FrozenFen from billing.
 func cheapInput() CreateInput {

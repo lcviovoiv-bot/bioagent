@@ -45,7 +45,10 @@ CREATE TABLE IF NOT EXISTS catalog_sku (
 	if err := migrateP1AuthWallet(ctx, pool); err != nil {
 		return err
 	}
-	return migrateP2Jobs(ctx, pool)
+	if err := migrateP2Jobs(ctx, pool); err != nil {
+		return err
+	}
+	return migrateP5PlanConfirm(ctx, pool)
 }
 
 func migrateP1AuthWallet(ctx context.Context, pool *pgxpool.Pool) error {
@@ -160,7 +163,6 @@ VALUES ($1, 100000, 0)`, userID)
 	return tx.Commit(ctx)
 }
 
-
 func migrateP2Jobs(ctx context.Context, pool *pgxpool.Pool) error {
 	// Serialize concurrent migrators (go test -p packages).
 	conn, err := pool.Acquire(ctx)
@@ -219,6 +221,59 @@ CREATE INDEX IF NOT EXISTS jobs_user_status_idx ON jobs(user_id, status);
 	}
 
 	_, err = tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p2_jobs")
+	if err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func migrateP5PlanConfirm(ctx context.Context, pool *pgxpool.Pool) error {
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(2026092205)`); err != nil {
+		return err
+	}
+	defer func() { _, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock(2026092205)`) }()
+
+	var exists bool
+	err = conn.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = $1)`,
+		"20260922_p5_plan_confirm",
+	).Scan(&exists)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	_, err = tx.Exec(ctx, `
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS plan_id TEXT NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS jobs_user_plan_idx ON jobs(user_id, plan_id);
+
+CREATE TABLE IF NOT EXISTS plan_confirms (
+  user_id TEXT NOT NULL REFERENCES users(id),
+  plan_id TEXT NOT NULL,
+  job_id TEXT,
+  bill_id TEXT,
+  status TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, plan_id)
+);
+`)
+	if err != nil {
+		return fmt.Errorf("p5 schema: %w", err)
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p5_plan_confirm")
 	if err != nil {
 		return err
 	}

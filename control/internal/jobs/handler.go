@@ -3,7 +3,9 @@ package jobs
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
+	"regexp"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -11,6 +13,8 @@ import (
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
 )
+
+var planIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
 
 type Handler struct {
 	Pool    *pgxpool.Pool
@@ -30,6 +34,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/jobs/{id}", auth.RequireUser(h.Get))
 	mux.HandleFunc("POST /v1/jobs/{id}/sync", auth.RequireUser(h.Sync))
 	mux.HandleFunc("POST /v1/jobs/{id}/cancel", auth.RequireUser(h.Cancel))
+	mux.HandleFunc("POST /v1/plans/{id}/confirm", auth.RequireUser(h.ConfirmPlan))
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
@@ -107,6 +112,74 @@ func (h *Handler) Cancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = json.NewEncoder(w).Encode(job)
+}
+
+type confirmBody struct {
+	PipelineID       string `json:"pipelineId"`
+	PipelinePriceFen int64  `json:"pipelinePriceFen"`
+	CPUs             int    `json:"cpus"`
+	MemMb            int    `json:"memMb"`
+	TimeSec          int    `json:"timeSec"`
+	TokenEstimateFen *int64 `json:"tokenEstimateFen"`
+}
+
+func (h *Handler) ConfirmPlan(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if h.Service == nil || h.Pool == nil {
+		writeErr(w, http.StatusServiceUnavailable, "db unavailable")
+		return
+	}
+	u := auth.UserFromContext(r.Context())
+	id := r.PathValue("id")
+	if !planIDPattern.MatchString(id) {
+		writeErr(w, http.StatusBadRequest, "invalid id")
+		return
+	}
+	var req confirmBody
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		writeErr(w, http.StatusBadRequest, "invalid body")
+		return
+	}
+	res, err := h.Service.ConfirmPlan(r.Context(), u.ID, id, ConfirmInput{
+		PipelineID:       req.PipelineID,
+		PipelinePriceFen: req.PipelinePriceFen,
+		CPUs:             req.CPUs,
+		MemMb:            req.MemMb,
+		TimeSec:          req.TimeSec,
+		TokenEstimateFen: req.TokenEstimateFen,
+	})
+	if err != nil {
+		mapConfirmErr(w, err)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(res)
+}
+
+func mapConfirmErr(w http.ResponseWriter, err error) {
+	var bal *billing.BalanceError
+	if errors.As(err, &bal) {
+		w.WriteHeader(http.StatusPaymentRequired)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"error":        bal.Error(),
+			"needFen":      bal.NeedFen,
+			"availableFen": bal.AvailableFen,
+		})
+		return
+	}
+	switch {
+	case errors.Is(err, ErrInvalidConfirm):
+		writeErr(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, billing.ErrInvalidAmount):
+		writeErr(w, http.StatusBadRequest, "invalid amount")
+	case errors.Is(err, ErrPlanJobMissing):
+		writeErr(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, ErrJobNotFound):
+		writeErr(w, http.StatusNotFound, "job not found")
+	case errors.Is(err, billing.ErrInsufficientBalance):
+		writeErr(w, http.StatusPaymentRequired, "insufficient balance")
+	default:
+		writeErr(w, http.StatusInternalServerError, err.Error())
+	}
 }
 
 func writeErr(w http.ResponseWriter, code int, msg string) {

@@ -5,11 +5,50 @@ import { InsufficientBalanceError } from "@/lib/billing/wallet";
 import { MissingInputError, RunningJobCapError } from "@/lib/hpc/limits";
 import { HisAccountNotProvisionedError, HisGatewayNotConnectedError } from "@/lib/hpc/his";
 import { WorkflowGateError } from "@/lib/workflow/stages";
+import { prisma } from "@/lib/db";
+import { pipelinePriceFen } from "@/lib/pipelines/catalog";
+import { withConfirmDefaults } from "@/lib/control/adapt";
+import { controlProxyEnabled } from "@/lib/control/config";
+import { proxyPlanConfirm } from "@/lib/control/handlers";
+
+async function bodyForConfirmProxy(req: Request, planId: string): Promise<string> {
+  const raw = await req.text();
+  if (!raw) return JSON.stringify(withConfirmDefaults({}));
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return raw;
+  const body = parsed as Record<string, unknown>;
+  const hasPipeline = typeof body.pipelineId === "string" && body.pipelineId.trim() !== "";
+  if (hasPipeline) return JSON.stringify(withConfirmDefaults(body));
+  try {
+    const plan = await prisma.analysisPlan.findUnique({ where: { id: planId } });
+    if (!plan) return JSON.stringify(withConfirmDefaults(body));
+    return JSON.stringify(
+      withConfirmDefaults(body, {
+        pipelineId: plan.pipelineId,
+        pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount, plan.timeSec),
+        cpus: plan.cpus,
+        memMb: plan.memMb,
+        timeSec: plan.timeSec,
+      }),
+    );
+  } catch {
+    return JSON.stringify(withConfirmDefaults(body));
+  }
+}
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
+  if (controlProxyEnabled()) {
+    const body = await bodyForConfirmProxy(req, id);
+    return proxyPlanConfirm(req, id, body);
+  }
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
-  const { id } = await ctx.params;
   const body = (await req.json().catch(() => ({}))) as { useDemoData?: boolean; conversationId?: string };
   try {
     const job = await confirmAndSubmit(id, userId, {
