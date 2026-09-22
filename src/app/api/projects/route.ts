@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUserId, unauthorized } from "@/lib/auth";
+import { requireLinkedUser } from "@/lib/control/session-user";
 import { ensureProject } from "@/lib/hpc/jobs";
 import { serializeFile } from "@/lib/uploads/session";
 
 export async function GET(req: Request) {
-  const userId = await requireUserId(req);
-  if (!userId) return unauthorized();
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof NextResponse) return userId;
   const project = await ensureProject(userId);
   const files = await prisma.projectFile.findMany({ where: { projectId: project.id }, orderBy: { createdAt: "desc" } });
   const datasets = await prisma.dataset.findMany({
@@ -29,9 +29,9 @@ export async function GET(req: Request) {
     })),
     plans,
     dataGuidance: {
-      preferred: "TB 级原始数据请在 Server 用 CLI 登记路径（不上传）",
-      fallback: "必须入平台时用 CLI sync 直传对象存储",
-      webLimit: "网页按体积自动分流：≤50MB 直传 · 50MB–5GB 分片 · >5GB 对象存储多分片",
+      preferred: "TB-level raw data: register Server/CLI paths (no upload)",
+      fallback: "When platform ingest is required: CLI sync to object storage",
+      webLimit: "Web auto-routes by size: <=50MB direct, 50MB-5GB chunked, >5GB multipart object storage",
     },
   });
 }
