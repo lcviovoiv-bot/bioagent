@@ -5,6 +5,8 @@ import { isAbsolute, join, relative, resolve } from "path";
 import { prisma } from "@/lib/db";
 import { hashSessionToken } from "@/lib/auth";
 import { InsufficientBalanceError, opsAdjustAvailable } from "@/lib/billing/wallet";
+import { adjustWalletByPhone } from "@/lib/control/billing";
+import { controlProxyEnabled } from "@/lib/control/config";
 import { fenFromCredits } from "@/lib/money";
 import { LESSONS_ROOT, lessonFileForJob } from "@/lib/ops/lessons";
 
@@ -329,8 +331,25 @@ async function executeAction(
     const note = typeof payload.note === "string" ? payload.note.trim() : "";
     if (!note) throw new Error("note_required");
 
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, phone: true } });
     if (!user) throw new Error("user_not_found");
+
+    if (controlProxyEnabled()) {
+      const { wallet, ledger } = await adjustWalletByPhone({
+        phone: user.phone,
+        amountFen,
+        note: `AI-ops 审批执行：${note}`,
+      });
+      await prisma.opsAudit.create({
+        data: {
+          adminUserId,
+          action: "ai_ops_apply:wallet.adjust",
+          targetUserId: userId,
+          note: `${amountFen} fen · ${note}`,
+        },
+      });
+      return { wallet, ledgerId: ledger.id };
+    }
 
     const { wallet, ledger } = await opsAdjustAvailable({
       userId,

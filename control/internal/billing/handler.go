@@ -4,11 +4,14 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
 )
+
+var phonePattern = regexp.MustCompile(`^[0-9]{8,20}$`)
 
 type Handler struct {
 	Pool *pgxpool.Pool
@@ -20,6 +23,11 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/wallet/freeze", auth.RequireUser(h.Freeze))
 	mux.HandleFunc("POST /v1/wallet/settle", auth.RequireUser(h.Settle))
 	mux.HandleFunc("POST /v1/wallet/forfeit", auth.RequireUser(h.Forfeit))
+	// Server-side 入账 and ops adjust. The caller is Next (payment notify has no
+	// user cookie; ops uses zs_ops). BIOGENIUS_CONTROL_SERVICE_TOKEN required.
+	mux.HandleFunc("POST /v1/internal/wallet/credit", h.InternalCredit)
+	mux.HandleFunc("POST /v1/internal/wallet/adjust", h.InternalAdjust)
+	mux.HandleFunc("GET /v1/internal/wallets/{phone}", h.InternalGet)
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
@@ -34,7 +42,9 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 type rechargeReq struct {
-	AmountFen int64 `json:"amountFen"`
+	AmountFen      int64  `json:"amountFen"`
+	Note           string `json:"note"`
+	IdempotencyKey string `json:"idempotencyKey"`
 }
 
 func (h *Handler) Recharge(w http.ResponseWriter, r *http.Request) {
@@ -45,12 +55,137 @@ func (h *Handler) Recharge(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid body")
 		return
 	}
-	wal, err := Recharge(r.Context(), h.Pool, u.ID, req.AmountFen)
+	res, err := Credit(r.Context(), h.Pool, u.ID, CreditInput{
+		AmountFen:      req.AmountFen,
+		Note:           req.Note,
+		IdempotencyKey: req.IdempotencyKey,
+	})
 	if err != nil {
 		mapBillingErr(w, err)
 		return
 	}
-	_ = json.NewEncoder(w).Encode(wal)
+	writeCredit(w, res)
+}
+
+type internalCreditReq struct {
+	Phone          string `json:"phone"`
+	AmountFen      int64  `json:"amountFen"`
+	Note           string `json:"note"`
+	IdempotencyKey string `json:"idempotencyKey"`
+}
+
+func (h *Handler) InternalCredit(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if !h.allowService(w, r) {
+		return
+	}
+	var req internalCreditReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || !phonePattern.MatchString(req.Phone) {
+		writeErr(w, http.StatusBadRequest, "invalid body")
+		return
+	}
+	if req.IdempotencyKey == "" {
+		writeErr(w, http.StatusBadRequest, "idempotencyKey required")
+		return
+	}
+	userID, err := UserIDByPhone(r.Context(), h.Pool, req.Phone)
+	if err != nil {
+		mapBillingErr(w, err)
+		return
+	}
+	res, err := Credit(r.Context(), h.Pool, userID, CreditInput{
+		AmountFen:      req.AmountFen,
+		Note:           req.Note,
+		IdempotencyKey: req.IdempotencyKey,
+	})
+	if err != nil {
+		mapBillingErr(w, err)
+		return
+	}
+	writeCredit(w, res)
+}
+
+type internalAdjustReq struct {
+	Phone     string `json:"phone"`
+	AmountFen int64  `json:"amountFen"`
+	Note      string `json:"note"`
+}
+
+func (h *Handler) InternalAdjust(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if !h.allowService(w, r) {
+		return
+	}
+	var req internalAdjustReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || !phonePattern.MatchString(req.Phone) {
+		writeErr(w, http.StatusBadRequest, "invalid body")
+		return
+	}
+	userID, err := UserIDByPhone(r.Context(), h.Pool, req.Phone)
+	if err != nil {
+		mapBillingErr(w, err)
+		return
+	}
+	res, err := AdjustAvailable(r.Context(), h.Pool, userID, req.AmountFen, req.Note)
+	if err != nil {
+		mapBillingErr(w, err)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(res)
+}
+
+func (h *Handler) InternalGet(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if !h.allowService(w, r) {
+		return
+	}
+	phone := r.PathValue("phone")
+	if !phonePattern.MatchString(phone) {
+		writeErr(w, http.StatusBadRequest, "invalid phone")
+		return
+	}
+	userID, err := UserIDByPhone(r.Context(), h.Pool, phone)
+	if err != nil {
+		mapBillingErr(w, err)
+		return
+	}
+	wal, err := GetWallet(r.Context(), h.Pool, userID)
+	if err != nil {
+		mapBillingErr(w, err)
+		return
+	}
+	ledger, err := ListLedger(r.Context(), h.Pool, userID, 50)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "ledger lookup failed")
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{"wallet": wal, "ledger": ledger})
+}
+
+func (h *Handler) allowService(w http.ResponseWriter, r *http.Request) bool {
+	ok, status, msg := auth.ServiceAuth(r)
+	if !ok {
+		writeErr(w, status, msg)
+		return false
+	}
+	if h.Pool == nil {
+		writeErr(w, http.StatusServiceUnavailable, "db unavailable")
+		return false
+	}
+	return true
+}
+
+func writeCredit(w http.ResponseWriter, res *CreditResult) {
+	body := map[string]any{
+		"userId":       res.Wallet.UserID,
+		"availableFen": res.Wallet.Available,
+		"frozenFen":    res.Wallet.Frozen,
+		"updatedAt":    res.Wallet.UpdatedAt,
+	}
+	if res.AlreadyCredited {
+		body["alreadyCredited"] = true
+	}
+	_ = json.NewEncoder(w).Encode(body)
 }
 
 type freezeReq struct {
@@ -125,6 +260,16 @@ func writeErr(w http.ResponseWriter, code int, msg string) {
 }
 
 func mapBillingErr(w http.ResponseWriter, err error) {
+	var bal *BalanceError
+	if errors.As(err, &bal) {
+		w.WriteHeader(http.StatusPaymentRequired)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"error":        bal.Error(),
+			"needFen":      bal.NeedFen,
+			"availableFen": bal.AvailableFen,
+		})
+		return
+	}
 	switch {
 	case errors.Is(err, ErrInsufficientBalance):
 		writeErr(w, http.StatusPaymentRequired, "insufficient balance")
@@ -134,6 +279,8 @@ func mapBillingErr(w http.ResponseWriter, err error) {
 		writeErr(w, http.StatusConflict, "bill not running")
 	case errors.Is(err, ErrInvalidAmount):
 		writeErr(w, http.StatusBadRequest, "invalid amount")
+	case errors.Is(err, ErrUserNotFound):
+		writeErr(w, http.StatusNotFound, "user not found")
 	default:
 		writeErr(w, http.StatusInternalServerError, err.Error())
 	}

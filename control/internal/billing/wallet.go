@@ -257,47 +257,14 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 	return &bill, nil
 }
 
-// Recharge increments available and writes a ledger row.
+// Recharge increments available and writes a ledger row. Same as Credit with
+// note "recharge" and no idempotency key.
 func Recharge(ctx context.Context, pool *pgxpool.Pool, userID string, amountFen int64) (*Wallet, error) {
-	if amountFen <= 0 {
-		return nil, ErrInvalidAmount
-	}
-	tx, err := pool.Begin(ctx)
+	res, err := Credit(ctx, pool, userID, CreditInput{AmountFen: amountFen, Note: "recharge"})
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
-
-	tag, err := tx.Exec(ctx, `
-UPDATE user_wallets
-SET available = available + $2, updated_at = now()
-WHERE user_id = $1`, userID, amountFen)
-	if err != nil {
-		return nil, err
-	}
-	if tag.RowsAffected() == 0 {
-		return nil, fmt.Errorf("wallet missing for user %s", userID)
-	}
-
-	var avail, frz int64
-	if err := tx.QueryRow(ctx, `SELECT available, frozen FROM user_wallets WHERE user_id = $1`, userID).Scan(&avail, &frz); err != nil {
-		return nil, err
-	}
-	ledID, err := newID()
-	if err != nil {
-		return nil, err
-	}
-	_, err = tx.Exec(ctx, `
-INSERT INTO wallet_ledger(id, user_id, kind, amount, balance_available, balance_frozen, ref_id, note)
-VALUES ($1, $2, 'recharge', $3, $4, $5, NULL, 'recharge')`,
-		ledID, userID, amountFen, avail, frz)
-	if err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, err
-	}
-	return &Wallet{UserID: userID, Available: avail, Frozen: frz, UpdatedAt: time.Now().UTC()}, nil
+	return res.Wallet, nil
 }
 
 func GetBillByJobID(ctx context.Context, pool *pgxpool.Pool, userID, jobID string) (*TaskBill, error) {

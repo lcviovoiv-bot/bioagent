@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { InsufficientBalanceError, opsAdjustAvailable } from "@/lib/billing/wallet";
+import { ControlCallError, adjustWalletByPhone } from "@/lib/control/billing";
+import { controlProxyEnabled } from "@/lib/control/config";
 import { fenFromCredits } from "@/lib/money";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -9,7 +11,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (gate instanceof NextResponse) return gate;
 
   const { id } = await ctx.params;
-  const user = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+  const user = await prisma.user.findUnique({ where: { id }, select: { id: true, phone: true } });
   if (!user) return NextResponse.json({ error: "客户不存在" }, { status: 404 });
 
   const body = (await req.json().catch(() => ({}))) as {
@@ -35,6 +37,26 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
 
   try {
+    if (controlProxyEnabled()) {
+      const { wallet, ledger } = await adjustWalletByPhone({
+        phone: user.phone,
+        amountFen,
+        note: `运维调整：${note}`,
+      });
+      await prisma.opsAudit.create({
+        data: {
+          adminUserId: gate.admin.id,
+          action: "wallet_ops_adjust",
+          targetUserId: id,
+          note: `${amountFen} fen · ${note}`,
+        },
+      });
+      return NextResponse.json({
+        wallet,
+        ledger,
+        admin: gate.admin.username,
+      });
+    }
     const { wallet, ledger } = await opsAdjustAvailable({
       userId: id,
       amountFen,
@@ -59,6 +81,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         { error: e.message, needFen: e.needFen, availableFen: e.availableFen },
         { status: 402 },
       );
+    }
+    if (e instanceof ControlCallError) {
+      return NextResponse.json({ error: e.message }, { status: e.status });
     }
     const message = e instanceof Error ? e.message : "调整失败";
     return NextResponse.json({ error: message }, { status: 400 });

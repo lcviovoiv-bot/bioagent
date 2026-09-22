@@ -35,6 +35,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/jobs/{id}/sync", auth.RequireUser(h.Sync))
 	mux.HandleFunc("POST /v1/jobs/{id}/cancel", auth.RequireUser(h.Cancel))
 	mux.HandleFunc("POST /v1/plans/{id}/confirm", auth.RequireUser(h.ConfirmPlan))
+	mux.HandleFunc("POST /v1/internal/jobs/{id}/forfeit", h.InternalForfeit)
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
@@ -95,6 +96,41 @@ func (h *Handler) Sync(w http.ResponseWriter, r *http.Request) {
 	u := auth.UserFromContext(r.Context())
 	id := r.PathValue("id")
 	job, err := h.Service.Sync(r.Context(), u.ID, id)
+	if err != nil {
+		mapJobErr(w, err)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(job)
+}
+
+func (h *Handler) InternalForfeit(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	ok, status, msg := auth.ServiceAuth(r)
+	if !ok {
+		writeErr(w, status, msg)
+		return
+	}
+	if h.Service == nil || h.Pool == nil {
+		writeErr(w, http.StatusServiceUnavailable, "db unavailable")
+		return
+	}
+	id := r.PathValue("id")
+	if !planIDPattern.MatchString(id) {
+		writeErr(w, http.StatusBadRequest, "invalid id")
+		return
+	}
+	var req struct {
+		ActualFen int64 `json:"actualFen"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		writeErr(w, http.StatusBadRequest, "invalid body")
+		return
+	}
+	if req.ActualFen < 0 {
+		writeErr(w, http.StatusBadRequest, "invalid amount")
+		return
+	}
+	job, err := h.Service.PauseForfeit(r.Context(), id, req.ActualFen)
 	if err != nil {
 		mapJobErr(w, err)
 		return

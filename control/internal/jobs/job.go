@@ -310,9 +310,47 @@ FROM jobs WHERE status='running' AND adapter='mock' ORDER BY started_at ASC NULL
 	return out, rows.Err()
 }
 
+// PauseForfeit charges min(actual, frozen) and releases the rest, then marks
+// the job paused_forfeit. A settled bill is left alone. Repeating a forfeit
+// does not charge again.
+func (s *Service) PauseForfeit(ctx context.Context, jobID string, actualFen int64) (*Job, error) {
+	if actualFen < 0 {
+		return nil, billing.ErrInvalidAmount
+	}
+	j, err := s.getByID(ctx, jobID)
+	if err != nil {
+		return nil, err
+	}
+	if j.Status == "paused_forfeit" {
+		return j, nil
+	}
+	if isTerminal(j.Status) {
+		return nil, ErrJobNotCancellable
+	}
+	if j.BillID == nil || *j.BillID == "" {
+		return nil, billing.ErrBillNotFound
+	}
+	bill, err := billing.ForfeitBill(ctx, s.Pool, j.UserID, j.ID, actualFen)
+	if err != nil {
+		return nil, err
+	}
+	if bill.Status == "settled" {
+		return nil, ErrJobNotCancellable
+	}
+	now := time.Now().UTC()
+	_, err = s.Pool.Exec(ctx, `
+UPDATE jobs SET status='paused_forfeit', ended_at=$2, updated_at=$2,
+  log_tail = log_tail || $3
+WHERE id=$1`, j.ID, now, "\n[watchdog] 欠费熔断，已保护现场\n")
+	if err != nil {
+		return nil, err
+	}
+	return s.getByID(ctx, j.ID)
+}
+
 func isTerminal(status string) bool {
 	switch status {
-	case "completed", "failed", "cancelled":
+	case "completed", "failed", "cancelled", "paused_forfeit":
 		return true
 	default:
 		return false

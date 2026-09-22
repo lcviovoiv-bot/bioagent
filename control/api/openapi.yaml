@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: BioGenius Control Plane
-  version: 0.5.0-p5
+  version: 0.6.0-p6
 paths:
   /health:
     get:
@@ -67,9 +67,13 @@ paths:
               required: [amountFen]
               properties:
                 amountFen: { type: integer }
+                note: { type: string }
+                idempotencyKey:
+                  type: string
+                  description: Same user + key credits once. Repeat responses set alreadyCredited.
       responses:
         "200":
-          description: Updated wallet
+          description: Updated wallet (alreadyCredited when the key was already posted)
   /v1/wallet/freeze:
     post:
       summary: Freeze estimate for a job (creates running task_bill)
@@ -229,3 +233,96 @@ paths:
           description: Cancelled job
         "409":
           description: Not cancellable
+  /v1/internal/wallet/credit:
+    post:
+      summary: Credit a wallet by phone (service token, idempotent)
+      parameters:
+        - name: X-Biogenius-Service-Token
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, amountFen, idempotencyKey]
+              properties:
+                phone: { type: string }
+                amountFen: { type: integer }
+                note: { type: string }
+                idempotencyKey: { type: string }
+      responses:
+        "200":
+          description: Wallet, alreadyCredited when the key was already posted
+        "401":
+          description: Bad service token
+        "503":
+          description: BIOGENIUS_CONTROL_SERVICE_TOKEN unset
+  /v1/internal/wallet/adjust:
+    post:
+      summary: Ops adjust available balance by phone (never touches frozen)
+      parameters:
+        - name: X-Biogenius-Service-Token
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, amountFen, note]
+              properties:
+                phone: { type: string }
+                amountFen: { type: integer, description: "Non-zero. Negative debits available only." }
+                note: { type: string }
+      responses:
+        "200":
+          description: "{ wallet, ledger } kind ops_adjust"
+        "402":
+          description: "余额不足：需要 needFen 分，可用 availableFen 分"
+  /v1/internal/wallets/{phone}:
+    get:
+      summary: Wallet plus recent ledger for a phone (service token)
+      parameters:
+        - name: phone
+          in: path
+          required: true
+          schema: { type: string }
+        - name: X-Biogenius-Service-Token
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: "{ wallet, ledger }"
+        "404":
+          description: User not found
+  /v1/internal/jobs/{id}/forfeit:
+    post:
+      summary: Forfeit a running job and mark paused_forfeit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: X-Biogenius-Service-Token
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                actualFen: { type: integer, description: "Charged min(actual, frozen). Default 0 releases the freeze." }
+      responses:
+        "200":
+          description: Job in paused_forfeit
+        "409":
+          description: Job not forfeitable (terminal or bill already settled)
