@@ -86,6 +86,63 @@ curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/wallet
 - `deploy/docker-compose.yml`
 - `api/openapi.yaml`
 
+## 与 Next.js 一起跑（P3）
+
+Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的登录 / 登出 / `me`、钱包余额与充值、作业创建 / 列表 / 详情 / sync / 取消转到 `biogeniusd`。聊天、计划确认、发票、支付、短信注册、Python agent 网关继续走 Next/Prisma。
+
+```bash
+# 终端 A — Postgres + biogeniusd :18080
+./scripts/dev-up.sh
+curl -s http://127.0.0.1:18080/health
+
+# 终端 B — 仓库根的 .env
+# BIOGENIUS_CONTROL_URL=http://127.0.0.1:18080
+# BIOGENIUS_CONTROL_PROXY=1
+npm run dev
+```
+
+冒烟用本服务的演示账号 `13800000000` / `demo1234`（Next 种子账号是 `13800138000`，不在这份 Postgres 里）。
+
+```bash
+# 登录。JSON 里的 token 从 Set-Cookie zs_session 取出，供现有登录页写入 localStorage。
+curl -s -c /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"phone":"13800000000","password":"demo1234"}' \
+  http://127.0.0.1:43127/api/auth/login
+
+curl -s -b /tmp/zs.ck http://127.0.0.1:43127/api/auth/me
+curl -s -b /tmp/zs.ck http://127.0.0.1:43127/api/wallet
+
+# 充值（Go POST /v1/wallet/recharge）。代理关闭时 POST /api/wallet 仍是 410。
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"amountFen":1000}' \
+  http://127.0.0.1:43127/api/wallet
+
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"pipelineId":"demo-pipe","pipelinePriceFen":100,"cpus":1,"timeSec":1}' \
+  http://127.0.0.1:43127/api/jobs
+
+curl -s -b /tmp/zs.ck -X POST http://127.0.0.1:43127/api/jobs/<id>/sync
+curl -s -b /tmp/zs.ck -X DELETE http://127.0.0.1:43127/api/jobs/<id>
+curl -s -b /tmp/zs.ck -X POST http://127.0.0.1:43127/api/auth/logout
+```
+
+会话：cookie 名都是 `zs_session`。代理把浏览器的 `Cookie` 和 Go 的 `Set-Cookie` 转回去。Next 客户端还会把 token 放在 `X-Auth-Token`（或 `Authorization: Bearer`）；代理按 Next 的优先级（header，然后 Bearer，然后 cookie）把选中的 token 写成上游的 `zs_session`。两套库存的是不同的 session 行，切换 `BIOGENIUS_CONTROL_PROXY` 后需要重新登录。
+
+Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做查询，sync 走 `POST /api/jobs/:id/sync`（`biogeniusd` 的 worker 仍会自己推进 mock 作业）。`GET /api/wallet` 包成 `{ wallet, ledger: [], bills: [] }`，因为 Go 的 `GET /v1/wallet` 只有余额。作业下载、postmortem、计划确认创建的 Prisma 作业留在 Next。
+
+| Next | Go | 代理打开时的响应 |
+| --- | --- | --- |
+| `POST /api/auth/login` | `POST /v1/auth/login` | Go JSON，另加 `token`；`displayName` 抄到 `nickname` |
+| `POST /api/auth/logout` | `POST /v1/auth/logout` | 原样，含清 cookie |
+| `GET /api/auth/me` | `GET /v1/me` | `user.nickname` / 空的 `orgName` |
+| `GET /api/wallet` | `GET /v1/wallet` | `{ wallet, ledger: [], bills: [] }` |
+| `POST /api/wallet` | `POST /v1/wallet/recharge` | 同上。关闭时代理不介入，仍 410 |
+| `GET /api/jobs` | `GET /v1/jobs` | `{ jobs }` |
+| `POST /api/jobs` | `POST /v1/jobs` | `{ job, resume: null }`，状态码沿用 Go。关闭时 405 |
+| `GET /api/jobs/:id` | `GET /v1/jobs/:id` | `{ job, resume: null }` |
+| `POST /api/jobs/:id/sync` | `POST /v1/jobs/:id/sync` | `{ job, resume: null }`。关闭时 404 |
+| `DELETE /api/jobs/:id` | `POST /v1/jobs/:id/cancel` | `{ job, resume: null }` |
+
 ## 迁移
 
 - `20260922_p0_init` — schema_migrations + catalog_sku

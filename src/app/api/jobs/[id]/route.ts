@@ -3,8 +3,11 @@ import { requireUserId, unauthorized } from "@/lib/auth";
 import { cancelJob, syncJob } from "@/lib/hpc/jobs";
 import { prisma } from "@/lib/db";
 import { describeResumeState, parseWorkflowMeta } from "@/lib/workflow/stages";
+import { controlProxyEnabled } from "@/lib/control/config";
+import { proxyJobCancel, proxyJobGet } from "@/lib/control/handlers";
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (controlProxyEnabled()) return proxyJobGet(req, (await ctx.params).id);
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
   const { id } = await ctx.params;
@@ -21,6 +24,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 }
 
 export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (controlProxyEnabled()) return proxyJobCancel(req, (await ctx.params).id);
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
   const { id } = await ctx.params;

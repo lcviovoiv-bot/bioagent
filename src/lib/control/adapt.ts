@@ -1,0 +1,71 @@
+import { CONTROL_SESSION_COOKIE } from "@/lib/control/config";
+
+/** Workbench reads nickname/orgName. Go users expose displayName. */
+export function adaptControlUser(user: unknown): unknown {
+  if (!user || typeof user !== "object") return user;
+  const u = user as Record<string, unknown>;
+  const display = typeof u.displayName === "string" ? u.displayName : "";
+  const phone = typeof u.phone === "string" ? u.phone : "";
+  const nickname =
+    typeof u.nickname === "string" && u.nickname ? u.nickname : display || phone;
+  return {
+    ...u,
+    nickname,
+    orgName: typeof u.orgName === "string" ? u.orgName : "",
+    avatar: typeof u.avatar === "string" ? u.avatar : "",
+    department: typeof u.department === "string" ? u.department : "",
+    contactName: typeof u.contactName === "string" ? u.contactName : "",
+  };
+}
+
+export function tokenFromSetCookie(
+  setCookies: string[],
+  name = CONTROL_SESSION_COOKIE,
+): string {
+  for (const raw of setCookies) {
+    const pair = raw.split(";")[0] ?? "";
+    const i = pair.indexOf("=");
+    if (i < 0) continue;
+    if (pair.slice(0, i).trim() !== name) continue;
+    const value = pair.slice(i + 1).trim();
+    if (!value) return "";
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  }
+  return "";
+}
+
+export function asWalletEnvelope(body: unknown): {
+  wallet: unknown;
+  ledger: unknown[];
+  bills: unknown[];
+} {
+  if (body && typeof body === "object" && "wallet" in body) {
+    const wrapped = body as { wallet: unknown; ledger?: unknown; bills?: unknown };
+    return {
+      wallet: wrapped.wallet,
+      ledger: Array.isArray(wrapped.ledger) ? wrapped.ledger : [],
+      bills: Array.isArray(wrapped.bills) ? wrapped.bills : [],
+    };
+  }
+  return { wallet: body, ledger: [], bills: [] };
+}
+
+export function asJobsEnvelope(body: unknown): { jobs: unknown[] } {
+  if (Array.isArray(body)) return { jobs: body };
+  if (body && typeof body === "object" && "jobs" in body) {
+    const jobs = (body as { jobs: unknown }).jobs;
+    return { jobs: Array.isArray(jobs) ? jobs : [] };
+  }
+  return { jobs: [] };
+}
+
+export function asJobEnvelope(body: unknown): { job: unknown; resume: null } {
+  if (body && typeof body === "object" && "job" in body) {
+    return { job: (body as { job: unknown }).job, resume: null };
+  }
+  return { job: body, resume: null };
+}
