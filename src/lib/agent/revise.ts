@@ -126,6 +126,7 @@ export async function diagnoseFailureWithLlm(
     "只允许调整分析参数与样本数；若判断问题在输入数据本身，则在 reason 里明确说明需要用户补充什么。",
     "严格只输出一个 JSON 对象，不要 markdown 代码围栏，不要额外解释。JSON 结构：",
     '{"reason": "一句话说明病因与修改理由（中文，面向研究者）", "sampleCount": <整数>, "params": {<要覆盖的参数字段>}, "stepsHint": ["下一步操作1","下一步操作2"]}',
+    "stepsHint 按执行顺序逐条写，每条一句。不要用 markdown 表格把步骤堆在一起；若需要说明输入、参数或产出，写进对应那一条短句。",
   ].join("\n");
 
   const userPayload = {
