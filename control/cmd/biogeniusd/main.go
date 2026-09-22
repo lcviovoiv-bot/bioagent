@@ -1,0 +1,118 @@
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/catalog"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/config"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/db"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/jobs"
+)
+
+const version = "0.3.0-p2"
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Fprintf(os.Stderr, "usage: biogeniusd <serve|migrate|version>\n")
+		os.Exit(2)
+	}
+	cmd := os.Args[1]
+	switch cmd {
+	case "version":
+		fmt.Println("biogeniusd " + version)
+	case "migrate":
+		cfg := config.Load()
+		ctx := context.Background()
+		pool, err := db.Connect(ctx, cfg.DatabaseURL)
+		if err != nil {
+			log.Fatalf("db: %v", err)
+		}
+		defer pool.Close()
+		if err := db.Migrate(ctx, pool); err != nil {
+			log.Fatalf("migrate: %v", err)
+		}
+		fmt.Println("migrate ok")
+	case "serve":
+		serve()
+	default:
+		fmt.Fprintf(os.Stderr, "unknown command %q\n", cmd)
+		os.Exit(2)
+	}
+}
+
+func serve() {
+	addr := flag.String("addr", ":8080", "listen address")
+	flag.CommandLine.Parse(os.Args[2:])
+
+	cfg := config.Load()
+	ctx := context.Background()
+	pool, err := db.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		log.Printf("warning: db not ready yet: %v (health/catalog still serve)", err)
+	} else {
+		defer pool.Close()
+		if err := db.Migrate(ctx, pool); err != nil {
+			log.Printf("warning: migrate: %v", err)
+		}
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		status := "ok"
+		dbOK := false
+		if pool != nil {
+			if err := pool.Ping(r.Context()); err == nil {
+				dbOK = true
+			}
+		}
+		fmt.Fprintf(w, `{"status":%q,"service":"biogeniusd","version":%q,"db":%v,"time":%q}`,
+			status, version, dbOK, time.Now().UTC().Format(time.RFC3339))
+	})
+	mux.HandleFunc("GET /v1/catalog", catalog.HandleList)
+
+	authH := &auth.Handler{Pool: pool}
+	authH.Register(mux)
+	billH := &billing.Handler{Pool: pool}
+	billH.Register(mux)
+
+	adapter := hpc.NewMockAdapter()
+	jobsH := jobs.NewHandler(pool, adapter)
+	jobsH.Register(mux)
+
+	handler := auth.Middleware(pool)(mux)
+
+	srv := &http.Server{Addr: *addr, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
+
+	workerCtx, workerCancel := context.WithCancel(context.Background())
+	defer workerCancel()
+	if pool != nil {
+		jobs.StartWorker(workerCtx, jobsH.Service, 2*time.Second)
+	}
+
+	go func() {
+		log.Printf("biogeniusd %s listening on %s", version, *addr)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatal(err)
+		}
+	}()
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+	<-stop
+	workerCancel()
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = srv.Shutdown(shutdownCtx)
+}

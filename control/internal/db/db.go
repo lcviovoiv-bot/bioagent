@@ -1,0 +1,234 @@
+package db
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
+)
+
+func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, err
+	}
+	cfg.MaxConns = 8
+	cfg.MinConns = 1
+	cfg.MaxConnLifetime = time.Minute
+	return pgxpool.NewWithConfig(ctx, cfg)
+}
+
+func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	_, err := pool.Exec(ctx, `
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version TEXT PRIMARY KEY,
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+INSERT INTO schema_migrations(version) VALUES ('20260922_p0_init')
+ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS catalog_sku (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  maturity TEXT NOT NULL DEFAULT 'stub',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+`)
+	if err != nil {
+		return fmt.Errorf("p0 migrate: %w", err)
+	}
+	if err := migrateP1AuthWallet(ctx, pool); err != nil {
+		return err
+	}
+	return migrateP2Jobs(ctx, pool)
+}
+
+func migrateP1AuthWallet(ctx context.Context, pool *pgxpool.Pool) error {
+	var exists bool
+	err := pool.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = $1)`,
+		"20260922_p1_auth_wallet",
+	).Scan(&exists)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	_, err = tx.Exec(ctx, `
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  phone TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  display_name TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  revoked_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS user_wallets (
+  user_id TEXT PRIMARY KEY REFERENCES users(id),
+  available BIGINT NOT NULL DEFAULT 0 CHECK (available >= 0),
+  frozen BIGINT NOT NULL DEFAULT 0 CHECK (frozen >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS wallet_ledger (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  kind TEXT NOT NULL,
+  amount BIGINT NOT NULL,
+  balance_available BIGINT NOT NULL,
+  balance_frozen BIGINT NOT NULL,
+  ref_id TEXT,
+  note TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS task_bills (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  job_id TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL,
+  frozen_fen BIGINT NOT NULL,
+  actual_fen BIGINT,
+  note TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  settled_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_token_hash ON sessions(token_hash);
+CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_wallet_ledger_user_id ON wallet_ledger(user_id);
+CREATE INDEX IF NOT EXISTS idx_task_bills_user_id ON task_bills(user_id);
+`)
+	if err != nil {
+		return fmt.Errorf("p1 schema: %w", err)
+	}
+
+	// Seed demo user + wallet if phone not present.
+	var demoExists bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE phone = $1)`, "13800000000").Scan(&demoExists); err != nil {
+		return err
+	}
+	if !demoExists {
+		userID, err := randomHex(16)
+		if err != nil {
+			return err
+		}
+		hash, err := bcrypt.GenerateFromPassword([]byte("demo1234"), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+INSERT INTO users(id, phone, password_hash, display_name)
+VALUES ($1, $2, $3, $4)`, userID, "13800000000", string(hash), "Demo User")
+		if err != nil {
+			return fmt.Errorf("seed user: %w", err)
+		}
+		_, err = tx.Exec(ctx, `
+INSERT INTO user_wallets(user_id, available, frozen)
+VALUES ($1, 100000, 0)`, userID)
+		if err != nil {
+			return fmt.Errorf("seed wallet: %w", err)
+		}
+	}
+
+	_, err = tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p1_auth_wallet")
+	if err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+
+func migrateP2Jobs(ctx context.Context, pool *pgxpool.Pool) error {
+	// Serialize concurrent migrators (go test -p packages).
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(2026092202)`); err != nil {
+		return err
+	}
+	defer func() { _, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock(2026092202)`) }()
+
+	var exists bool
+	err = conn.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = $1)`,
+		"20260922_p2_jobs",
+	).Scan(&exists)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	_, err = tx.Exec(ctx, `
+CREATE TABLE IF NOT EXISTS jobs (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  pipeline_id TEXT NOT NULL,
+  adapter TEXT NOT NULL DEFAULT 'mock',
+  status TEXT NOT NULL DEFAULT 'queued',
+  external_id TEXT NOT NULL DEFAULT '',
+  cpus INT NOT NULL DEFAULT 1,
+  mem_mb INT NOT NULL DEFAULT 1024,
+  time_sec INT NOT NULL DEFAULT 3600,
+  pipeline_price_fen INT NOT NULL DEFAULT 0,
+  token_estimate_fen INT NOT NULL DEFAULT 0,
+  bill_id TEXT,
+  error TEXT NOT NULL DEFAULT '',
+  log_tail TEXT NOT NULL DEFAULT '',
+  started_at TIMESTAMPTZ,
+  ended_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS jobs_user_status_idx ON jobs(user_id, status);
+`)
+	if err != nil {
+		return fmt.Errorf("p2 schema: %w", err)
+	}
+
+	_, err = tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p2_jobs")
+	if err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func randomHex(nBytes int) (string, error) {
+	b := make([]byte, nBytes)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
+}

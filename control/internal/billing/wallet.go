@@ -1,0 +1,297 @@
+package billing
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type Wallet struct {
+	UserID    string    `json:"userId"`
+	Available int64     `json:"availableFen"`
+	Frozen    int64     `json:"frozenFen"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type TaskBill struct {
+	ID        string     `json:"id"`
+	UserID    string     `json:"userId"`
+	JobID     string     `json:"jobId"`
+	Status    string     `json:"status"`
+	FrozenFen int64      `json:"frozenFen"`
+	ActualFen *int64     `json:"actualFen,omitempty"`
+	Note      string     `json:"note"`
+	CreatedAt time.Time  `json:"createdAt"`
+	SettledAt *time.Time `json:"settledAt,omitempty"`
+}
+
+func newID() (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
+}
+
+func GetWallet(ctx context.Context, pool *pgxpool.Pool, userID string) (*Wallet, error) {
+	var w Wallet
+	err := pool.QueryRow(ctx, `
+SELECT user_id, available, frozen, updated_at
+FROM user_wallets WHERE user_id = $1`, userID).Scan(&w.UserID, &w.Available, &w.Frozen, &w.UpdatedAt)
+	if err != nil {
+		return nil, err
+	}
+	return &w, nil
+}
+
+// FreezeForJob deducts available into frozen and creates a running task_bill + ledger.
+func FreezeForJob(ctx context.Context, pool *pgxpool.Pool, userID, jobID string, est EstimateInput) (*TaskBill, error) {
+	frozen := FrozenFen(est)
+	if frozen < 0 {
+		return nil, ErrInvalidAmount
+	}
+	if frozen == 0 {
+		// Still allow zero-freeze bills for free jobs.
+	}
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+
+	tag, err := tx.Exec(ctx, `
+UPDATE user_wallets
+SET available = available - $2,
+    frozen = frozen + $2,
+    updated_at = now()
+WHERE user_id = $1 AND available >= $2`, userID, frozen)
+	if err != nil {
+		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, ErrInsufficientBalance
+	}
+
+	billID, err := newID()
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC()
+	_, err = tx.Exec(ctx, `
+INSERT INTO task_bills(id, user_id, job_id, status, frozen_fen, created_at)
+VALUES ($1, $2, $3, 'running', $4, $5)`, billID, userID, jobID, frozen, now)
+	if err != nil {
+		return nil, fmt.Errorf("insert bill: %w", err)
+	}
+
+	var avail, frz int64
+	if err := tx.QueryRow(ctx, `SELECT available, frozen FROM user_wallets WHERE user_id = $1`, userID).Scan(&avail, &frz); err != nil {
+		return nil, err
+	}
+	ledID, err := newID()
+	if err != nil {
+		return nil, err
+	}
+	_, err = tx.Exec(ctx, `
+INSERT INTO wallet_ledger(id, user_id, kind, amount, balance_available, balance_frozen, ref_id, note)
+VALUES ($1, $2, 'freeze', $3, $4, $5, $6, $7)`,
+		ledID, userID, frozen, avail, frz, billID, "freeze for job "+jobID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return &TaskBill{
+		ID:        billID,
+		UserID:    userID,
+		JobID:     jobID,
+		Status:    "running",
+		FrozenFen: frozen,
+		CreatedAt: now,
+	}, nil
+}
+
+// SettleBill charges min(actual, frozen), refunds the rest. Idempotent if already settled.
+func SettleBill(ctx context.Context, pool *pgxpool.Pool, userID, jobID string, actualFen int64) (*TaskBill, error) {
+	return finalizeBill(ctx, pool, userID, jobID, actualFen, "settled")
+}
+
+// ForfeitBill uses the same charge/refund math; never zeros available. Idempotent if forfeit/settled.
+func ForfeitBill(ctx context.Context, pool *pgxpool.Pool, userID, jobID string, actualFen int64) (*TaskBill, error) {
+	return finalizeBill(ctx, pool, userID, jobID, actualFen, "forfeit")
+}
+
+func finalizeBill(ctx context.Context, pool *pgxpool.Pool, userID, jobID string, actualFen int64, targetStatus string) (*TaskBill, error) {
+	if actualFen < 0 {
+		return nil, ErrInvalidAmount
+	}
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+
+	var bill TaskBill
+	var actualNull *int64
+	var settledAt *time.Time
+	err = tx.QueryRow(ctx, `
+SELECT id, user_id, job_id, status, frozen_fen, actual_fen, note, created_at, settled_at
+FROM task_bills WHERE job_id = $1 AND user_id = $2 FOR UPDATE`, jobID, userID).Scan(
+		&bill.ID, &bill.UserID, &bill.JobID, &bill.Status, &bill.FrozenFen,
+		&actualNull, &bill.Note, &bill.CreatedAt, &settledAt,
+	)
+	if err == pgx.ErrNoRows {
+		return nil, ErrBillNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	bill.ActualFen = actualNull
+	bill.SettledAt = settledAt
+
+	// Idempotency
+	if targetStatus == "settled" && bill.Status == "settled" {
+		return &bill, nil
+	}
+	if targetStatus == "forfeit" && (bill.Status == "forfeit" || bill.Status == "settled") {
+		return &bill, nil
+	}
+	if bill.Status != "running" {
+		return nil, ErrBillNotRunning
+	}
+
+	charge := actualFen
+	if charge > bill.FrozenFen {
+		charge = bill.FrozenFen
+	}
+	refund := bill.FrozenFen - charge
+
+	note := bill.Note
+	if actualFen > bill.FrozenFen {
+		note = "精准结算（仅冻结核，溢出不扣可用）"
+	}
+
+	// available += refund; frozen = max(0, frozen - bill.frozenFen)
+	// NEVER set available = 0 as a forfeit penalty.
+	tag, err := tx.Exec(ctx, `
+UPDATE user_wallets
+SET available = available + $2,
+    frozen = GREATEST(0, frozen - $3),
+    updated_at = now()
+WHERE user_id = $1`, userID, refund, bill.FrozenFen)
+	if err != nil {
+		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, fmt.Errorf("wallet missing for user %s", userID)
+	}
+
+	now := time.Now().UTC()
+	_, err = tx.Exec(ctx, `
+UPDATE task_bills
+SET status = $2, actual_fen = $3, note = $4, settled_at = $5
+WHERE id = $1`, bill.ID, targetStatus, charge, note, now)
+	if err != nil {
+		return nil, err
+	}
+
+	var avail, frz int64
+	if err := tx.QueryRow(ctx, `SELECT available, frozen FROM user_wallets WHERE user_id = $1`, userID).Scan(&avail, &frz); err != nil {
+		return nil, err
+	}
+	ledID, err := newID()
+	if err != nil {
+		return nil, err
+	}
+	kind := "settle"
+	if targetStatus == "forfeit" {
+		kind = "forfeit"
+	}
+	_, err = tx.Exec(ctx, `
+INSERT INTO wallet_ledger(id, user_id, kind, amount, balance_available, balance_frozen, ref_id, note)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		ledID, userID, kind, charge, avail, frz, bill.ID, note)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+
+	bill.Status = targetStatus
+	bill.ActualFen = &charge
+	bill.Note = note
+	bill.SettledAt = &now
+	return &bill, nil
+}
+
+// Recharge increments available and writes a ledger row.
+func Recharge(ctx context.Context, pool *pgxpool.Pool, userID string, amountFen int64) (*Wallet, error) {
+	if amountFen <= 0 {
+		return nil, ErrInvalidAmount
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+
+	tag, err := tx.Exec(ctx, `
+UPDATE user_wallets
+SET available = available + $2, updated_at = now()
+WHERE user_id = $1`, userID, amountFen)
+	if err != nil {
+		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, fmt.Errorf("wallet missing for user %s", userID)
+	}
+
+	var avail, frz int64
+	if err := tx.QueryRow(ctx, `SELECT available, frozen FROM user_wallets WHERE user_id = $1`, userID).Scan(&avail, &frz); err != nil {
+		return nil, err
+	}
+	ledID, err := newID()
+	if err != nil {
+		return nil, err
+	}
+	_, err = tx.Exec(ctx, `
+INSERT INTO wallet_ledger(id, user_id, kind, amount, balance_available, balance_frozen, ref_id, note)
+VALUES ($1, $2, 'recharge', $3, $4, $5, NULL, 'recharge')`,
+		ledID, userID, amountFen, avail, frz)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return &Wallet{UserID: userID, Available: avail, Frozen: frz, UpdatedAt: time.Now().UTC()}, nil
+}
+
+func GetBillByJobID(ctx context.Context, pool *pgxpool.Pool, userID, jobID string) (*TaskBill, error) {
+	var bill TaskBill
+	var actualNull *int64
+	var settledAt *time.Time
+	err := pool.QueryRow(ctx, `
+SELECT id, user_id, job_id, status, frozen_fen, actual_fen, note, created_at, settled_at
+FROM task_bills WHERE job_id = $1 AND user_id = $2`, jobID, userID).Scan(
+		&bill.ID, &bill.UserID, &bill.JobID, &bill.Status, &bill.FrozenFen,
+		&actualNull, &bill.Note, &bill.CreatedAt, &settledAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	bill.ActualFen = actualNull
+	bill.SettledAt = settledAt
+	return &bill, nil
+}

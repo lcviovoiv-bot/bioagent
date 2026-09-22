@@ -109,3 +109,8 @@ data/external-test/
 
 # Local UI verification screenshots (ad-hoc Playwright captures, not deliverables)
 /_shots/
+
+# Go control plane binaries (module source stays tracked)
+/control/biogeniusd
+/control/bgctl
+*.exe

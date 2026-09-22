@@ -1,0 +1,193 @@
+openapi: 3.0.3
+info:
+  title: BioGenius Control Plane
+  version: 0.3.0-p2
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+  /v1/catalog:
+    get:
+      summary: List catalog SKUs (P0 seed)
+      responses:
+        "200":
+          description: Catalog list
+  /v1/auth/login:
+    post:
+      summary: Demo login (phone + password); sets zs_session cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password]
+              properties:
+                phone: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Logged in
+        "401":
+          description: Invalid credentials
+  /v1/auth/logout:
+    post:
+      summary: Revoke session and clear cookie
+      responses:
+        "200":
+          description: Logged out
+  /v1/me:
+    get:
+      summary: Current user + wallet balances (requires session)
+      responses:
+        "200":
+          description: User + wallet
+        "401":
+          description: Unauthorized
+  /v1/wallet:
+    get:
+      summary: Wallet balances
+      responses:
+        "200":
+          description: Wallet
+        "401":
+          description: Unauthorized
+  /v1/wallet/recharge:
+    post:
+      summary: Add fen to available balance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amountFen]
+              properties:
+                amountFen: { type: integer }
+      responses:
+        "200":
+          description: Updated wallet
+  /v1/wallet/freeze:
+    post:
+      summary: Freeze estimate for a job (creates running task_bill)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jobId]
+              properties:
+                jobId: { type: string }
+                pipelinePriceFen: { type: integer }
+                cpus: { type: number }
+                timeSec: { type: number }
+                tokenEstimateFen: { type: integer }
+      responses:
+        "200":
+          description: Task bill
+        "402":
+          description: Insufficient balance
+  /v1/wallet/settle:
+    post:
+      summary: Settle a running bill (idempotent if settled)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jobId, actualFen]
+              properties:
+                jobId: { type: string }
+                actualFen: { type: integer }
+      responses:
+        "200":
+          description: Settled bill
+  /v1/wallet/forfeit:
+    post:
+      summary: Forfeit a running bill (never zeros available; idempotent if forfeit/settled)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jobId, actualFen]
+              properties:
+                jobId: { type: string }
+                actualFen: { type: integer }
+      responses:
+        "200":
+          description: Forfeit bill
+  /v1/jobs:
+    get:
+      summary: List current user's jobs
+      responses:
+        "200":
+          description: Job list
+        "401":
+          description: Unauthorized
+    post:
+      summary: Create job — freeze credits then mock submit (hard gate)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pipelineId]
+              properties:
+                pipelineId: { type: string }
+                cpus: { type: integer }
+                memMb: { type: integer }
+                timeSec: { type: integer }
+                pipelinePriceFen: { type: integer }
+                tokenEstimateFen: { type: integer }
+      responses:
+        "201":
+          description: Job created and submitted
+        "402":
+          description: Insufficient balance (job left failed, not submitted)
+        "401":
+          description: Unauthorized
+  /v1/jobs/{id}:
+    get:
+      summary: Get job by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Job
+        "404":
+          description: Not found
+  /v1/jobs/{id}/sync:
+    post:
+      summary: Poll adapter; settle/forfeit on terminal status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated job
+  /v1/jobs/{id}/cancel:
+    post:
+      summary: Cancel running job and forfeit bill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Cancelled job
+        "409":
+          description: Not cancellable

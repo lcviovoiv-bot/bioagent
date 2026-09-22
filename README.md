@@ -25,6 +25,10 @@ npm run dev
 
 未确认计划不会扣费。完成后按实际核时 + Token **多退少补**。欠费熔断不会把可用余额清零。
 
+## Go 控制面
+
+Go 控制面在 [`control/`](control/)（Postgres）：鉴权与会话、钱包预冻结 / 结算 / 熔断、Mock HPC 作业、`bgctl`。默认 `:18080`。演示手机号 `13800000000` / 密码 `demo1234`（初始 100000 fen）。说明见 [`control/README.md`](control/README.md)。
+
 充值会写入 `RechargeOrder`（与钱包分账同一笔流水）。可对已完成充值订单申请增值税发票；运维在 `/ops` 手工回填发票号码后标记已开票。
 
 ## 数据接入
