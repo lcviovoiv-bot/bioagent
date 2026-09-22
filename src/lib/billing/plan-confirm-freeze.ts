@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { freezeForJob, forfeitBill, settleBill, InsufficientBalanceError } from "@/lib/billing/wallet";
+import { ControlCallError, releaseControlBill } from "@/lib/control/billing";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { callControl } from "@/lib/control/proxy";
 import { estimateFrozenFen } from "@/lib/money";
@@ -38,11 +39,29 @@ function estimateOf(input: FreezeInput) {
   });
 }
 
-async function releaseControlFreeze(request: Request, jobId: string, actualFen: number, mode: "settle" | "forfeit") {
+async function releaseControlFreeze(
+  request: Request | undefined,
+  jobId: string,
+  actualFen: number,
+  mode: "settle" | "forfeit",
+) {
+  const amount = Math.max(0, Math.round(actualFen));
+  if (!request) {
+    try {
+      await releaseControlBill(jobId, amount, mode);
+    } catch (e) {
+      if (e instanceof ControlCallError && e.status === 409) return;
+      if (e instanceof ControlCallError) {
+        throw new ControlFreezeError(e.message, e.status);
+      }
+      throw e;
+    }
+    return;
+  }
   const path = mode === "forfeit" ? "/v1/wallet/forfeit" : "/v1/wallet/settle";
   const up = await callControl(request, path, {
     method: "POST",
-    body: JSON.stringify({ jobId, actualFen }),
+    body: JSON.stringify({ jobId, actualFen: amount }),
   });
   if (up.kind !== "http") {
     throw new ControlFreezeError("控制面不可达，冻结未能释放", 502);
@@ -51,9 +70,11 @@ async function releaseControlFreeze(request: Request, jobId: string, actualFen: 
   // Idempotent close: Go returns 409 when the bill is already settled.
   if (up.status === 409) return;
   const message =
-    up.json && typeof up.json === "object" && "error" in up.json
-      ? String((up.json as { error: unknown }).error)
-      : "控制面释放冻结失败";
+    up.status === 401
+      ? "控制面会话无效。切换 BIOGENIUS_CONTROL_PROXY 后请重新登录一次；余额在 Go 账本。"
+      : up.json && typeof up.json === "object" && "error" in up.json
+        ? String((up.json as { error: unknown }).error)
+        : "控制面释放冻结失败";
   throw new ControlFreezeError(message, up.status);
 }
 
@@ -86,7 +107,14 @@ export async function freezeForPlanConfirm(input: FreezeInput, opts?: { request?
     throw new ControlFreezeError("控制面不可达，未冻结积分", 502);
   }
   if (up.status === 402) {
-    throw new InsufficientBalanceError(estimateOf(input), 0);
+    const denied = (up.json && typeof up.json === "object" ? up.json : {}) as { needFen?: number; availableFen?: number };
+    throw new InsufficientBalanceError(
+      typeof denied.needFen === "number" ? denied.needFen : estimateOf(input),
+      typeof denied.availableFen === "number" ? denied.availableFen : 0,
+    );
+  }
+  if (up.status === 401) {
+    throw new ControlFreezeError("控制面会话无效。切换 BIOGENIUS_CONTROL_PROXY 后请重新登录一次；余额在 Go 账本。", 401);
   }
   if (up.status < 200 || up.status >= 300) {
     const message =
@@ -98,6 +126,7 @@ export async function freezeForPlanConfirm(input: FreezeInput, opts?: { request?
 
   const body = (up.json && typeof up.json === "object" ? up.json : {}) as { id?: string; frozenFen?: number };
   const frozenFen = typeof body.frozenFen === "number" ? body.frozenFen : estimateOf(input);
+  const controlBillId = typeof body.id === "string" ? body.id : "";
   try {
     await prisma.taskBill.create({
       data: {
@@ -106,6 +135,8 @@ export async function freezeForPlanConfirm(input: FreezeInput, opts?: { request?
         estimateFen: frozenFen,
         frozenFen,
         status: "running",
+        billingAuthority: "control",
+        controlBillId,
       },
     });
   } catch (e) {
@@ -119,9 +150,19 @@ export async function freezeForPlanConfirm(input: FreezeInput, opts?: { request?
   };
 }
 
+function ownsControlFreeze(input: {
+  billingAuthority?: string | null;
+  workflowMetaJson?: string | null;
+}) {
+  if (input.billingAuthority === "control") return true;
+  const meta = parseWorkflowMeta(input.workflowMetaJson);
+  return meta.billingAuthority === "control" || meta.controlBilled === true;
+}
+
 /**
  * Close a running bill on the same authority that froze it.
- * Control bills without a user request stay running so a later task-card poll can release the Go freeze.
+ * Control freezes settle on Go (session cookie when present, otherwise the service token).
+ * The Prisma wallet is not moved for those bills.
  */
 export async function closeJobBill(input: {
   billId: string;
@@ -133,12 +174,10 @@ export async function closeJobBill(input: {
   request?: Request;
 }) {
   const mode = input.mode || "settle";
-  const meta = parseWorkflowMeta(input.workflowMetaJson);
-  if (meta.billingAuthority === "control") {
-    if (!input.request) return;
+  const bill = await prisma.taskBill.findUnique({ where: { id: input.billId } });
+  if (!bill || bill.status === "settled" || bill.status === "forfeit") return;
+  if (ownsControlFreeze({ billingAuthority: bill.billingAuthority, workflowMetaJson: input.workflowMetaJson })) {
     await releaseControlFreeze(input.request, input.jobId, input.actualFen, mode);
-    const bill = await prisma.taskBill.findUnique({ where: { id: input.billId } });
-    if (!bill || bill.status === "settled" || bill.status === "forfeit") return;
     await prisma.taskBill.update({
       where: { id: bill.id },
       data: {

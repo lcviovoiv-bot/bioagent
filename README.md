@@ -27,9 +27,9 @@ npm run dev
 
 ## Go 控制面
 
-Go 控制面在 [`control/`](control/)（Postgres）：鉴权与会话、钱包预冻结 / 结算 / 熔断、Mock HPC 作业、`bgctl`。默认 `:18080`。演示手机号 `13800000000` / 密码 `demo1234`（初始 100000 fen）。说明见 [`control/README.md`](control/README.md)。
+Go 控制面在 [`control/`](control/)（Postgres）：鉴权与会话、钱包预冻结 / 结算 / 熔断、Mock HPC 作业、`bgctl`。默认 `:18080`。演示手机号 `13800138000` / 密码 `demo1234`（初始 20000 fen，与 Prisma 种子相同）。说明见 [`control/README.md`](control/README.md)。
 
-Next 默认仍用 Prisma 处理登录、钱包、作业和计划确认。`BIOGENIUS_CONTROL_PROXY=1` 时，这些路由改走 `biogeniusd`（`BIOGENIUS_CONTROL_URL`，默认 `http://127.0.0.1:18080`）：`/api/auth/register`、`/api/auth/login`、`/api/auth/logout`、`/api/auth/me`、`/api/wallet`、`/api/jobs`、`POST /api/plans/:id/confirm`（冻结积分，不调用 Python 网关），以及充值入账、运维调账、作业熔断。省略的流水线价格由 Go 目录补上。两边的会话 cookie 都叫 `zs_session`；代理转发 `Cookie` 和 `Set-Cookie`，并在没有 cookie 时按 Next 的顺序用 `X-Auth-Token` 或 `Authorization: Bearer` 补上。登录 JSON 会带上从 cookie 取出的 `token`，现有登录页才能 `saveSession`。支付下单、聊天、计划起草、发票、短信验证码和 Python 网关继续走 Next。和 `biogeniusd` 一起跑的步骤在 [`control/README.md`](control/README.md)。
+Next 默认仍用 Prisma 处理登录、钱包、作业和计划确认。`BIOGENIUS_CONTROL_PROXY=1` 时，登录、钱包、以及没有本地任务记录的作业接口改走 `biogeniusd`（`BIOGENIUS_CONTROL_URL`，默认 `http://127.0.0.1:18080`）。计划批准仍在 Next 提交（tianhe-yh / hpc-agent / mock / biogenius sidecar），积分预冻结和任务结束时的结算 / 熔断记在 Go。切换该开关后如果会话 cookie 换了签发方，重新登录一次；余额在 Go。充值入账和运维调账也进 Go。两边的会话 cookie 都叫 `zs_session`；代理转发 `Cookie` 和 `Set-Cookie`，并在没有 cookie 时按 Next 的顺序用 `X-Auth-Token` 或 `Authorization: Bearer` 补上。登录 JSON 会带上从 cookie 取出的 `token`，现有登录页才能 `saveSession`。支付下单、聊天、计划起草、发票、短信验证码和 Python 网关继续走 Next。和 `biogeniusd` 一起跑的步骤在 [`control/README.md`](control/README.md)。
 
 充值会写入 `RechargeOrder`（与钱包分账同一笔流水）。可对已完成充值订单申请增值税发票；运维在 `/ops` 手工回填发票号码后标记已开票。
 

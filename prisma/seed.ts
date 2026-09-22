@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { DEMO_LOGIN_PASSWORD, DEMO_USER_ID, hashPassword } from "../src/lib/auth";
+import { DEMO_LOGIN_PASSWORD, DEMO_LOGIN_PHONE, DEMO_SEED_AVAILABLE_FEN, DEMO_USER_ID, hashPassword } from "../src/lib/auth";
 import { recharge } from "../src/lib/billing/wallet";
 import { upsertInvoiceProfile } from "../src/lib/billing/invoice";
 
@@ -15,7 +15,7 @@ async function main() {
       orgName: "中南大学生命科学学院",
       department: "生物信息学",
       contactName: "林研",
-      phone: "13800138000",
+      phone: DEMO_LOGIN_PHONE,
       passwordHash: hashPassword(DEMO_LOGIN_PASSWORD),
     },
   });
@@ -26,7 +26,7 @@ async function main() {
   });
   const rechargeCount = await prisma.rechargeOrder.count({ where: { userId: user.id } });
   if (rechargeCount === 0) {
-    await recharge(user.id, 20000, "演示充值 200 积分");
+    await recharge(user.id, DEMO_SEED_AVAILABLE_FEN, "演示充值 200 积分");
   }
   const profileCount = await prisma.invoiceProfile.count({ where: { userId: user.id } });
   if (profileCount === 0) {

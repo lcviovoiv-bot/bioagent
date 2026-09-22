@@ -274,6 +274,7 @@ export async function confirmAndSubmit(
         { request: opts?.billingRequest },
       );
       workflowMeta.billingAuthority = frozen.authority;
+      workflowMeta.controlBilled = frozen.authority === "control";
       if (frozen.controlBillId) workflowMeta.controlBillId = frozen.controlBillId;
       await prisma.job.update({
         where: { id: jobId },
@@ -727,7 +728,8 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         jobId: job.id,
         workflowMetaJson: job.workflowMetaJson,
         actualFen: compute + job.bill.tokenFen,
-        note: "失败/取消结算",
+        note: st.status === "cancelled" ? "取消结算" : "失败结算",
+        mode: st.status === "cancelled" ? "forfeit" : "settle",
         request: opts?.request,
       });
     }
@@ -865,12 +867,14 @@ async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?: Reque
         ? compute + job.bill.tokenFen + pipelinePriceFen(job.pipelineId, job.plan?.sampleCount ?? 1, job.timeSec)
         : compute + job.bill.tokenFen;
     await prisma.taskBill.update({ where: { id: job.bill.id }, data: { computeFen: compute } });
+    const forfeit = job.status === "cancelled" || job.status === "paused_forfeit";
     await closeJobBill({
       billId: job.bill.id,
       jobId: job.id,
       workflowMetaJson: job.workflowMetaJson,
       actualFen: actual,
       note: `terminal:${job.status}`,
+      mode: forfeit ? "forfeit" : "settle",
       request: opts?.request,
     });
   }
@@ -979,6 +983,7 @@ export async function cancelJob(jobId: string, userId: string, opts?: { request?
       workflowMetaJson: job.workflowMetaJson,
       actualFen: job.bill.tokenFen,
       note: "用户取消",
+      mode: "forfeit",
       request: opts?.request,
     });
   }

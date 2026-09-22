@@ -486,6 +486,10 @@ model TaskBill {
   tokenFen    Int      @default(0)
   actualFen   Int      @default(0)
   status      String   @default("running")
+  /// `local` — Prisma wallet owns the freeze. `control` — Go wallet owns it; this row is a mirror and must not move availableFen.
+  billingAuthority String @default("local")
+  /// Go task_bills.id when billingAuthority is control. Empty for Prisma freezes.
+  controlBillId    String @default("")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }

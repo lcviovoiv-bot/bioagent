@@ -148,6 +148,35 @@ export async function adjustWalletByPhone(input: {
   return { wallet: asWallet(body.wallet), ledger };
 }
 
+/** Session-less settle/forfeit for Next jobs whose freeze lives in Go. Idempotent 409 is success. */
+export async function releaseControlBill(jobId: string, actualFen: number, mode: "settle" | "forfeit"): Promise<unknown> {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(jobId)) throw new ControlCallError("invalid id", 400);
+  const path = mode === "forfeit" ? "/v1/internal/wallet/forfeit" : "/v1/internal/wallet/settle";
+  const http = await serviceCall(path, "POST", { jobId, actualFen: Math.max(0, Math.round(actualFen)) });
+  return http.json;
+}
+
+/** `no` only on a definite 404. Transport and auth failures stay `unknown`. */
+export async function controlUserByPhone(phone: string): Promise<"yes" | "no" | "unknown"> {
+  const token = controlServiceToken();
+  if (!token) return "unknown";
+  let safe: string;
+  try {
+    safe = safePhone(phone);
+  } catch {
+    return "unknown";
+  }
+  const up = await callControl(new Request(`http://control.internal/v1/internal/wallets/${safe}`), `/v1/internal/wallets/${safe}`, {
+    method: "GET",
+    body: null,
+    headers: { [SERVICE_HEADER]: token },
+  });
+  if (up.kind !== "http") return "unknown";
+  if (up.status === 404) return "no";
+  if (up.status >= 200 && up.status < 300) return "yes";
+  return "unknown";
+}
+
 /** Null when the phone is not a Go user. Other failures throw. */
 export async function lookupWalletByPhone(phone: string): Promise<{ wallet: ControlWallet; ledger: ControlLedger[] } | null> {
   const token = controlServiceToken();

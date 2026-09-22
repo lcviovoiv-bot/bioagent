@@ -36,6 +36,8 @@ export type WorkflowMeta = {
    * Settlement must follow the same authority so a mirrored bill does not move the local wallet.
    */
   billingAuthority?: "local" | "control";
+  /** True when the freeze lives in Go. Settle/forfeit must call biogeniusd, not Prisma. */
+  controlBilled?: boolean;
   controlBillId?: string;
   /** Last phase the pipeline reached; lets a new session resume mid-flight. */
   lastPhase?: WorkflowStage;

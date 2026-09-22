@@ -10,6 +10,8 @@ export const OPS_CLI_TOKEN_HEADER = "x-ops-cli-token";
 export const DEMO_USER_ID = "user-demo";
 export const DEMO_LOGIN_PHONE = "13800138000";
 export const DEMO_LOGIN_PASSWORD = "demo1234";
+/** Prisma seed and Go demo wallet. 200 积分. */
+export const DEMO_SEED_AVAILABLE_FEN = 20000;
 export const DEMO_ADMIN_USER = "admin";
 export const DEMO_ADMIN_PASSWORD = "admin123";
 export const SUPER_ADMIN_ROLE = "super";

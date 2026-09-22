@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { tickWatchdog } from "@/lib/billing/watchdog";
+import { ControlFreezeError, closeJobBill } from "@/lib/billing/plan-confirm-freeze";
 import { ControlCallError, forfeitControlJob } from "@/lib/control/billing";
 import { controlProxyEnabled } from "@/lib/control/config";
+import { parseWorkflowMeta } from "@/lib/workflow/stages";
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const gate = await requireAdmin(req);
@@ -18,6 +20,35 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       typeof body.forceAccruedFen === "number" && Number.isFinite(body.forceAccruedFen)
         ? Math.max(0, Math.round(body.forceAccruedFen))
         : 0;
+    const local = await prisma.job.findUnique({ where: { id }, include: { bill: true } }).catch(() => null);
+    const meta = parseWorkflowMeta(local?.workflowMetaJson);
+    if (
+      local?.bill &&
+      (local.bill.billingAuthority === "control" || meta.billingAuthority === "control" || meta.controlBilled === true)
+    ) {
+      try {
+        await closeJobBill({
+          billId: local.bill.id,
+          jobId: local.id,
+          workflowMetaJson: local.workflowMetaJson,
+          actualFen,
+          note: "ops 熔断",
+          mode: "forfeit",
+        });
+        await prisma.job.update({
+          where: { id: local.id },
+          data: { status: "paused_forfeit", endedAt: new Date() },
+        });
+        const job = await prisma.job.findUnique({ where: { id }, include: { bill: true } });
+        return NextResponse.json({ job });
+      } catch (e) {
+        if (e instanceof ControlCallError || e instanceof ControlFreezeError) {
+          return NextResponse.json({ error: e.message }, { status: e.status });
+        }
+        const message = e instanceof Error ? e.message : "forfeit failed";
+        return NextResponse.json({ error: message }, { status: 502 });
+      }
+    }
     try {
       const job = await forfeitControlJob(id, actualFen);
       if (typeof body.forceAccruedFen === "number") {
