@@ -230,6 +230,11 @@ VALUES ($1, $2, 'ops_adjust', $3, $4, $5, NULL, $6, $7)`,
 	}, nil
 }
 
+// LookupCredit returns the ledger row for a user's idempotency key, or nil.
+func LookupCredit(ctx context.Context, pool *pgxpool.Pool, userID, key string) (*LedgerEntry, error) {
+	return ledgerByIdempotency(ctx, pool, userID, key)
+}
+
 func UserIDByPhone(ctx context.Context, pool *pgxpool.Pool, phone string) (string, error) {
 	phone = strings.TrimSpace(phone)
 	if phone == "" {
