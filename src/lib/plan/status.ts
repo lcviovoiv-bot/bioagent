@@ -12,6 +12,11 @@
 
 export const PLAN_STATUS = {
   draft: "draft",
+  /**
+   * User locked the plan in chat. Visible on the task card for a second review.
+   * Does not freeze credits and does not submit to Tianhe.
+   */
+  locked: "locked",
   confirming: "confirming",
   confirmed: "confirmed",
   /** Reserved: BioGenius / ngs-cli step graph assembly after user approval */
@@ -35,11 +40,15 @@ export const JOB_STATUS = {
 export type JobStatus = (typeof JOB_STATUS)[keyof typeof JOB_STATUS];
 
 export const CONFIRM_COPY = {
-  /** Shown on the primary approve button while plan is draft */
-  approveButton: "确认并批准进入逐步编排",
+  /** Chat action: pin the plan for task-card review. Does not submit. */
+  lockButton: "锁定计划",
+  /** Primary CTA on the task card once the plan is locked */
+  approveButton: "批准",
   approving: "批准中…",
   approved: "已批准进入逐步编排",
   /** After approve succeeds */
   approvedDetail: "已批准进入逐步编排，积分已预冻结。",
-  draftHint: "批准后将逐步编排各分析节点，不是一键黑盒跑完。",
+  draftHint: "请先在对话中锁定计划，再在右侧任务卡批准。锁定不扣积分、不提交天河。",
+  lockedHint: "计划已锁定。请复核步骤、工具与预估后点击批准，才会预冻结并进入逐步编排。",
+  lockFirst: "请先在对话中锁定计划",
 } as const;

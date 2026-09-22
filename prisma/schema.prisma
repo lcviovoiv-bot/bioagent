@@ -390,7 +390,7 @@ model AnalysisPlan {
   projectId   String
   project     Project  @relation(fields: [projectId], references: [id])
   pipelineId  String
-  /// draft | confirming | confirmed | planning | orchestrating | done (see src/lib/plan/status.ts)
+  /// draft | locked | confirming | confirmed | planning | orchestrating | done (see src/lib/plan/status.ts)
   status      String   @default("draft")
   paramsJson  String   @default("{}")
   cpus        Int      @default(4)

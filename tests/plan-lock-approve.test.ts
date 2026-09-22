@@ -1,0 +1,222 @@
+import { after, before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { once } from "node:events";
+import { PrismaClient } from "@prisma/client";
+import { execSync } from "child_process";
+import { WorkflowGateError, assertCanSubmit } from "../src/lib/workflow/stages";
+
+const dbUrl = "file:./plan-lock.db";
+process.env.DATABASE_URL = dbUrl;
+process.env.HPC_ADAPTER = "mock";
+process.env.BIOGENIUS_AGENT_PIPELINES = "";
+process.env.BIOGENIUS_CONTROL_PROXY = "0";
+
+before(async () => {
+  const { rm } = await import("fs/promises");
+  await rm("prisma/plan-lock.db", { force: true }).catch(() => undefined);
+  await rm("prisma/plan-lock.db-journal", { force: true }).catch(() => undefined);
+  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+    env: { ...process.env, DATABASE_URL: dbUrl },
+    stdio: "inherit",
+  });
+});
+
+after(async () => {
+  const { unlink } = await import("fs/promises");
+  await unlink("prisma/plan-lock.db").catch(() => undefined);
+});
+
+describe("plan summary and approve routing", () => {
+  it("summarizes gateway steps and tools", async () => {
+    const { summarizePlan, readPlanSummary } = await import("../src/lib/plan/summary");
+    const paramsJson = JSON.stringify({
+      plan: { plan: [{ description: "画火山图", tools: "plot" }, { description: "写出报告", tools: "report" }] },
+    });
+    const summary = summarizePlan({ pipelineId: "plot-agent-v1", estimateFen: 260, paramsJson });
+    assert.deepEqual(
+      summary.steps.map((s) => s.label),
+      ["画火山图", "写出报告"],
+    );
+    assert.deepEqual(summary.tools, ["plot", "report"]);
+    const locked = readPlanSummary({
+      pipelineId: "plot-agent-v1",
+      estimateFen: 1,
+      paramsJson: JSON.stringify({ lockedSummary: { ...summary, lockedAt: "2026-01-01T00:00:00.000Z" } }),
+    });
+    assert.equal(locked.lockedAt, "2026-01-01T00:00:00.000Z");
+    assert.equal(locked.estimateFen, 260);
+  });
+
+  it("routes approve onto existing Tianhe adapters and keeps the gateway sidecar", async () => {
+    const { resolveApproveAdapter } = await import("../src/lib/hpc/approve-adapter");
+    const prev = process.env.HPC_ADAPTER;
+    const prevAgent = process.env.BIOGENIUS_AGENT_PIPELINES;
+    try {
+      process.env.HPC_ADAPTER = "tianhe-yh";
+      process.env.BIOGENIUS_AGENT_PIPELINES = "";
+      assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "tianhe-yh");
+      assert.equal(resolveApproveAdapter({ pipelineId: "biogenius-v1", chainOrchestration: false }), "biogenius");
+      assert.equal(resolveApproveAdapter({ pipelineId: "bulk-rnaseq-v1", chainOrchestration: true }), "biogenius");
+      process.env.HPC_ADAPTER = "local";
+      process.env.BIOGENIUS_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
+      assert.equal(
+        resolveApproveAdapter({ pipelineId: "bulk-rnaseq-fastq-v1", chainOrchestration: false }),
+        "hpc-agent",
+      );
+      process.env.HPC_ADAPTER = "hpc-agent";
+      process.env.BIOGENIUS_AGENT_PIPELINES = "";
+      assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "hpc-agent");
+    } finally {
+      if (prev === undefined) delete process.env.HPC_ADAPTER;
+      else process.env.HPC_ADAPTER = prev;
+      if (prevAgent === undefined) delete process.env.BIOGENIUS_AGENT_PIPELINES;
+      else process.env.BIOGENIUS_AGENT_PIPELINES = prevAgent;
+      process.env.HPC_ADAPTER = "mock";
+      process.env.BIOGENIUS_AGENT_PIPELINES = "";
+    }
+  });
+
+  it("refuses adapter.submit while a plan is only locked", () => {
+    assert.throws(() => assertCanSubmit("locked", "plan"), (e: unknown) => e instanceof WorkflowGateError);
+    const src = readFileSync(new URL("../src/lib/plan/lock.ts", import.meta.url), "utf8");
+    assert.doesNotMatch(src, /confirmAndSubmit|getAdapter|freezeForJob|tianheAdapter|yhbatch/);
+    const route = readFileSync(new URL("../src/app/api/plans/[id]/confirm/route.ts", import.meta.url), "utf8");
+    assert.match(route, /status === "draft"/);
+    assert.match(route, /billingRequest/);
+  });
+});
+
+async function seed(uid: string, phone: string) {
+  const prisma = new PrismaClient();
+  await prisma.user.create({
+    data: {
+      id: uid,
+      nickname: uid,
+      orgName: "x",
+      phone,
+      wallet: { create: { availableFen: 20000, frozenFen: 0 } },
+    },
+  });
+  const project = await prisma.project.create({ data: { userId: uid, name: "p" } });
+  return { prisma, project };
+}
+
+describe("chat lock then approve", () => {
+  it("lock does not freeze or submit; approve does", async () => {
+    const { createDraftPlan, confirmAndSubmit } = await import("../src/lib/hpc/jobs");
+    const { lockChatPlan } = await import("../src/lib/plan/lock");
+    const uid = "u-lock";
+    const { prisma, project } = await seed(uid, "13900001001");
+    const plan = await createDraftPlan({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "plot-agent-v1",
+      sampleCount: 1,
+      params: { plan: { plan: [{ description: "读取表格", tools: "table" }] } },
+    });
+    const locked = await lockChatPlan(plan.id, uid);
+    assert.equal(locked.status, "locked");
+    const again = await lockChatPlan(plan.id, uid);
+    assert.equal(again.id, locked.id);
+    assert.equal(await prisma.job.count({ where: { userId: uid } }), 0);
+    const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+    assert.equal(wallet.availableFen, 20000);
+    assert.equal(wallet.frozenFen, 0);
+    const params = JSON.parse(locked.paramsJson) as { lockedSummary?: { steps?: { label: string }[]; tools?: string[] } };
+    assert.equal(params.lockedSummary?.steps?.[0]?.label, "读取表格");
+    assert.deepEqual(params.lockedSummary?.tools, ["table"]);
+
+    process.env.HPC_ADAPTER = "mock";
+    const job = await confirmAndSubmit(locked.id, uid, { useDemoData: true });
+    assert.equal(job.adapter, "mock");
+    const bills = await prisma.taskBill.findMany({ where: { userId: uid } });
+    assert.equal(bills.length, 1);
+    const ledgers = await prisma.walletLedger.findMany({ where: { userId: uid, kind: "freeze" } });
+    assert.equal(ledgers.length, 1);
+    const after = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+    assert.ok(after.frozenFen > 0);
+    assert.ok(after.availableFen < 20000);
+    await prisma.$disconnect();
+  });
+
+  it("approve freezes through the Go proxy when the flag is on, then submits the existing adapter", async () => {
+    const hits: { url: string; body: string }[] = [];
+    const server = createServer(async (req, res) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(Buffer.from(chunk));
+      const body = Buffer.concat(chunks).toString("utf8");
+      hits.push({ url: req.url || "", body });
+      handleControl(req, res, body);
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("no port");
+
+    const prevUrl = process.env.BIOGENIUS_CONTROL_URL;
+    const prevFlag = process.env.BIOGENIUS_CONTROL_PROXY;
+    process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${addr.port}`;
+    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    process.env.HPC_ADAPTER = "mock";
+
+    const { createDraftPlan, confirmAndSubmit } = await import("../src/lib/hpc/jobs");
+    const { lockChatPlan } = await import("../src/lib/plan/lock");
+    const uid = "u-proxy";
+    const { prisma, project } = await seed(uid, "13900001002");
+    try {
+      const plan = await createDraftPlan({
+        userId: uid,
+        projectId: project.id,
+        pipelineId: "plot-agent-v1",
+        sampleCount: 1,
+      });
+      await lockChatPlan(plan.id, uid);
+      const req = new Request("http://localhost/api/plans/x/confirm", {
+        method: "POST",
+        headers: { cookie: "zs_session=sess", "content-type": "application/json" },
+        body: JSON.stringify({ useDemoData: true }),
+      });
+      const job = await confirmAndSubmit(plan.id, uid, { useDemoData: true, billingRequest: req });
+      assert.equal(job.adapter, "mock");
+      assert.equal(hits.some((h) => h.url === "/v1/wallet/freeze"), true);
+      const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+      assert.equal(wallet.availableFen, 20000);
+      assert.equal(wallet.frozenFen, 0);
+      const bills = await prisma.taskBill.findMany({ where: { userId: uid } });
+      assert.equal(bills.length, 1);
+      assert.equal(bills[0]?.status, "running");
+      const meta = JSON.parse(job.workflowMetaJson || "{}") as { billingAuthority?: string };
+      assert.equal(meta.billingAuthority, "control");
+      const ledgers = await prisma.walletLedger.findMany({ where: { userId: uid, kind: "freeze" } });
+      assert.equal(ledgers.length, 0);
+    } finally {
+      if (prevUrl === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
+      else process.env.BIOGENIUS_CONTROL_URL = prevUrl;
+      if (prevFlag === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
+      else process.env.BIOGENIUS_CONTROL_PROXY = prevFlag;
+      process.env.BIOGENIUS_CONTROL_PROXY = "0";
+      process.env.HPC_ADAPTER = "mock";
+      await prisma.$disconnect();
+      await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+    }
+  });
+});
+
+function handleControl(req: IncomingMessage, res: ServerResponse, body: string) {
+  if (req.url === "/v1/wallet/freeze" && req.method === "POST") {
+    const parsed = JSON.parse(body) as { jobId?: string };
+    const payload = JSON.stringify({
+      id: "bill-control",
+      jobId: parsed.jobId,
+      status: "running",
+      frozenFen: 130,
+    });
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(payload);
+    return;
+  }
+  res.writeHead(404, { "content-type": "application/json" });
+  res.end(JSON.stringify({ error: "not found" }));
+}

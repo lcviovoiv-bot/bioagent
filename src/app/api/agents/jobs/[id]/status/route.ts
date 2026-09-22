@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { agentAuthorized, agentIdAllowed, agentTokenConfigured } from "@/lib/hpc/agent-auth";
 import { syncJob } from "@/lib/hpc/jobs";
-import { settleBill } from "@/lib/billing/wallet";
 import {
   executionModeOf,
   logAgentEvent,
@@ -174,9 +173,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       },
     });
     if (current.bill) {
-      await settleBill({ billId: current.bill.id, actualFen: 0, note: "dry-run agent 完成不计费" }).catch(
-        () => undefined,
-      );
+      const { closeJobBill } = await import("@/lib/billing/plan-confirm-freeze");
+      await closeJobBill({
+        billId: current.bill.id,
+        jobId: id,
+        workflowMetaJson: current.workflowMetaJson,
+        actualFen: 0,
+        note: "dry-run agent 完成不计费",
+      }).catch(() => undefined);
     }
     await prisma.job.updateMany({
       where: { id, agentLeaseToken: body.leaseToken },

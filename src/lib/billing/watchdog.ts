@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { forfeitBill } from "@/lib/billing/wallet";
 import { getAdapter } from "@/lib/hpc/adapter";
 import { coreHourFen } from "@/lib/money";
+import { parseWorkflowMeta } from "@/lib/workflow/stages";
 
 export function accruedFen(input: {
   cpus: number;
@@ -40,6 +41,13 @@ export async function tickWatchdog(jobId?: string) {
       } catch {
         elapsedSec = job.startedAt ? Math.max(1, Math.round((Date.now() - job.startedAt.getTime()) / 1000)) : 1;
       }
+    }
+
+    // Go-proxy freezes are not in the Prisma wallet. Forfeiting locally would
+    // credit availableFen for a freeze that never happened here.
+    if (parseWorkflowMeta(job.workflowMetaJson).billingAuthority === "control") {
+      results.push({ jobId: job.id, action: "control_billing" });
+      continue;
     }
 
     const wallet = await prisma.userWallet.findUnique({ where: { userId: job.userId } });

@@ -201,7 +201,7 @@ export async function runZhisheng(input: {
     const failedJob = await loadLatestFailedJob(input.userId);
     if (!failedJob) {
       reply ||=
-        `当前没有失败任务可修订。请先确认并批准进入逐步编排；若失败，把日志发给我即可起草修订计划。${CONFIRM_COPY.draftHint}`;
+        `当前没有失败任务可修订。请先锁定计划并在右侧任务卡批准进入逐步编排；若失败，把日志发给我即可起草修订计划。${CONFIRM_COPY.draftHint}`;
     } else {
       // LLM-first revision (BioMaster "Revise plan" parity); deterministic rules
       // remain the fallback when no key is set or the model output is unusable.
@@ -227,7 +227,7 @@ export async function runZhisheng(input: {
         // to "paste the logs" while we just READ the failed job's logs and
         // drafted the revision — the deterministic action reply is the truth.
         const sourceHint = proposal.source === "llm" ? "（智生已阅读日志并重写参数）" : "";
-        reply = `${proposal.reason}${sourceHint} 已起草修订计划，请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
+        reply = `${proposal.reason}${sourceHint} 已起草修订计划。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
       } catch (e) {
         reply = e instanceof Error ? e.message : "无法起草修订计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -300,7 +300,7 @@ export async function runZhisheng(input: {
         const modeHint = mode === "orchestrate" ? "【分析模式】" : "";
         reply ||=
           `${modeHint}已按「${decomposed.templateName}」分解为 ${decomposed.steps.length} 步分析（主流程：${pipe.name}）。${groupHint}${skillHint}` +
-          `请在中间栏核对进度；确认后才会预冻结积分。${CONFIRM_COPY.draftHint}`;
+          `请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡复核后点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
       } catch (e) {
         reply = e instanceof Error ? e.message : "无法起草链式计划";
         cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -344,7 +344,7 @@ export async function runZhisheng(input: {
           });
           cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
           reply ||=
-            `【分析模式】已起草「${pipe.name}」。确认后将按步骤执行；若校验未通过，可修订并再确认。未确认不扣积分。${CONFIRM_COPY.draftHint}`;
+            `【分析模式】已起草「${pipe.name}」。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」后按步骤执行。${CONFIRM_COPY.draftHint}`;
         } catch (e) {
           reply = e instanceof Error ? e.message : "无法起草计划";
           cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -379,7 +379,7 @@ export async function runZhisheng(input: {
         });
         const steps = planSteps(bm.plan);
         cards.push(await planCardWithRun(plan, steps.length ? steps : defaultPlanSteps(getPipeline("biogenius-v1"))));
-        reply ||= `已生成 ${(bm.plan.plan || []).length} 步分析计划。确认后才会开始执行。未确认不扣积分。`;
+        reply ||= `已生成 ${(bm.plan.plan || []).length} 步分析计划。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」后才会执行。${CONFIRM_COPY.draftHint}`;
       } catch (e) {
         reply ||= `分析网关暂不可用（${e instanceof Error ? e.message : "请稍后重试"}）。可先从目录点选流程。`;
         cards.push({
@@ -427,7 +427,7 @@ export async function runZhisheng(input: {
               ? ` 已参考相关知识：${matchedSkills.map((s) => s.name).join("、")}。`
               : "";
           reply ||=
-            `已起草「${pipe.name}」计划（${pipe.priceCopy}）。${skillHint}请在中间栏核对后点击「${CONFIRM_COPY.approveButton}」。未确认不会扣积分。${CONFIRM_COPY.draftHint}`;
+            `已起草「${pipe.name}」计划（${pipe.priceCopy}）。${skillHint}请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
         } catch (e) {
           reply = e instanceof Error ? e.message : "无法起草计划";
           cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -435,7 +435,7 @@ export async function runZhisheng(input: {
         }
       } else {
         reply ||=
-          `我是智生，智生云算的分析助手。你可以：1）在中间栏选择分析流程；2）上传数据文件；3）用自然语言描述课题，我会分解为分析步骤；4）确认后才会预冻结积分。任务失败可说「根据日志修订计划」。`;
+          `我是智生，智生云算的分析助手。你可以：1）选择分析流程；2）上传数据文件；3）用自然语言描述课题，我会分解为分析步骤；4）在对话中锁定计划后，到右侧任务卡批准才会预冻结积分并提交计算。任务失败可说「根据日志修订计划」。`;
         cards.push({
           kind: "pipelines",
           items: catalogListItems(),
@@ -651,7 +651,7 @@ async function callDeepseek(
     content:
       `当前日期时间：${nowCn}（北京时间）。用户提到「今天/最近/最新」等时间时以此为基准，不要凭记忆猜测日期。` +
       "你是智生，智生云算生信助手。你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
-      "用户确认后才会批准执行并预冻结积分；分析按步骤推进，不是一键黑盒跑完。" +
+      "用户须先在对话中锁定计划，再在右侧任务卡点击批准后才会预冻结积分并逐步编排；锁定本身不会提交天河。分析按步骤推进，不是一键黑盒跑完。" +
       "用积分描述费用，不要用人民币符号。" +
       "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
       "人源 WGS/WES 未合规，不得起草人源计划。" +

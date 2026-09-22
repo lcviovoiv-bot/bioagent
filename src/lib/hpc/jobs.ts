@@ -2,9 +2,10 @@ import { copyFile, mkdir, readFile, writeFile } from "fs/promises";
 import { createHash } from "crypto";
 import { join } from "path";
 import { prisma } from "@/lib/db";
-import { freezeForJob, settleBill } from "@/lib/billing/wallet";
+import { closeJobBill, freezeForPlanConfirm } from "@/lib/billing/plan-confirm-freeze";
 import { tickWatchdog } from "@/lib/billing/watchdog";
 import { getAdapter } from "@/lib/hpc/adapter";
+import { resolveApproveAdapter } from "@/lib/hpc/approve-adapter";
 import { persistAdapterSnapshot } from "@/lib/hpc/persist";
 import { ACTIVE_JOB_STATUSES, InputBindingError, MissingInputError, RunningJobCapError, maxRunningPerUser } from "@/lib/hpc/limits";
 import { allowlistedQueue } from "@/lib/hpc/his";
@@ -130,16 +131,32 @@ export async function attachPlanRun(planId: string, labels: string[]) {
 }
 
 async function revertPlanToDraft(planId: string, workflowStage = "plan") {
+  const plan = await prisma.analysisPlan.findUnique({ where: { id: planId } });
+  let locked = false;
+  if (plan?.paramsJson) {
+    try {
+      const params = JSON.parse(plan.paramsJson) as { planLocked?: boolean; lockedSummary?: unknown };
+      locked = params.planLocked === true || Boolean(params.lockedSummary);
+    } catch {
+      locked = false;
+    }
+  }
+  const stage =
+    locked && plan?.workflowStage === "revise_draft"
+      ? "revise_draft"
+      : locked
+        ? "plan"
+        : workflowStage;
   await prisma.analysisPlan.updateMany({
     where: { id: planId, status: { in: ["confirming"] } },
-    data: { status: "draft", workflowStage },
+    data: { status: locked ? "locked" : "draft", workflowStage: stage },
   });
 }
 
 export async function confirmAndSubmit(
   planId: string,
   userId: string,
-  opts?: { useDemoData?: boolean; conversationId?: string },
+  opts?: { useDemoData?: boolean; conversationId?: string; billingRequest?: Request },
 ) {
   const plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
   if (!plan) throw new Error("计划不存在");
@@ -154,7 +171,7 @@ export async function confirmAndSubmit(
   assertCanConfirm(plan.status, planStage);
 
   const claimed = await prisma.analysisPlan.updateMany({
-    where: { id: planId, userId, status: "draft" },
+    where: { id: planId, userId, status: { in: ["draft", "locked"] } },
     data: { status: "confirming", workflowStage: "confirm" },
   });
   if (claimed.count === 0) {
@@ -190,18 +207,10 @@ export async function confirmAndSubmit(
     throw e;
   }
   const chainOrchestration = Boolean(chainSteps?.length && usesStepOrchestration(plan.pipelineId));
-  const agentPipelines = new Set(
-    (process.env.BIOGENIUS_AGENT_PIPELINES || "")
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean),
-  );
-  const adapterName =
-    plan.pipelineId === "biogenius-v1" || chainOrchestration
-      ? "biogenius"
-      : agentPipelines.has(plan.pipelineId)
-        ? "hpc-agent"
-      : process.env.HPC_ADAPTER || "local";
+  const adapterName = resolveApproveAdapter({
+    pipelineId: plan.pipelineId,
+    chainOrchestration,
+  });
   const cap = maxRunningPerUser(adapterName);
   const running = await prisma.job.count({
     where: { userId, status: { in: [...ACTIVE_JOB_STATUSES] } },
@@ -253,13 +262,22 @@ export async function confirmAndSubmit(
     });
 
     try {
-      await freezeForJob({
-        userId,
-        jobId,
-        pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount, plan.timeSec),
-        cpus: plan.cpus,
-        timeSec: plan.timeSec,
-        tokenEstimateFen: 15,
+      const frozen = await freezeForPlanConfirm(
+        {
+          userId,
+          jobId,
+          pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount, plan.timeSec),
+          cpus: plan.cpus,
+          timeSec: plan.timeSec,
+          tokenEstimateFen: 15,
+        },
+        { request: opts?.billingRequest },
+      );
+      workflowMeta.billingAuthority = frozen.authority;
+      if (frozen.controlBillId) workflowMeta.controlBillId = frozen.controlBillId;
+      await prisma.job.update({
+        where: { id: jobId },
+        data: { workflowMetaJson: serializeWorkflowMeta(workflowMeta) },
       });
     } catch (e) {
       await prisma.job.update({ where: { id: jobId }, data: { status: "failed", error: String(e) } });
@@ -373,7 +391,14 @@ export async function confirmAndSubmit(
     } catch (e) {
       const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
       if (job?.bill && job.bill.status === "running") {
-        await settleBill({ billId: job.bill.id, actualFen: 0, note: "适配器提交失败，已解冻" });
+        await closeJobBill({
+          billId: job.bill.id,
+          jobId,
+          workflowMetaJson: job.workflowMetaJson,
+          actualFen: 0,
+          note: "适配器提交失败，已解冻",
+          request: opts?.billingRequest,
+        });
       }
       await prisma.job.update({
         where: { id: jobId },
@@ -545,12 +570,12 @@ async function stageInputs(
   return manifest;
 }
 
-export async function syncJob(jobId: string) {
+export async function syncJob(jobId: string, opts?: { request?: Request }) {
   await tickWatchdog(jobId);
   const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true, plan: true } });
   if (!job) throw new Error("job missing");
   if (["completed", "failed", "paused_forfeit", "cancelled"].includes(job.status)) {
-    await finalizeTerminalJob(job);
+    await finalizeTerminalJob(job, opts);
     return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
   }
 
@@ -582,7 +607,7 @@ export async function syncJob(jobId: string) {
       await releaseBiogeniusLease(job.id, lease);
     }
     const advanced = await prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
-    if (["completed", "failed", "cancelled"].includes(advanced.status)) await finalizeTerminalJob(advanced);
+    if (["completed", "failed", "cancelled"].includes(advanced.status)) await finalizeTerminalJob(advanced, opts);
     return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
   }
 
@@ -633,7 +658,14 @@ export async function syncJob(jobId: string) {
       });
       if (job.bill) {
         const compute = coreHourFen(job.cpus, st.elapsedSec);
-        await settleBill({ billId: job.bill.id, actualFen: compute + job.bill.tokenFen, note: "交付验收失败结算" });
+        await closeJobBill({
+          billId: job.bill.id,
+          jobId: job.id,
+          workflowMetaJson: job.workflowMetaJson,
+          actualFen: compute + job.bill.tokenFen,
+          note: "交付验收失败结算",
+          request: opts?.request,
+        });
       }
       return prisma.job.findUniqueOrThrow({ where: { id: jobId } });
     }
@@ -649,10 +681,13 @@ export async function syncJob(jobId: string) {
         where: { id: job.bill.id },
         data: { computeFen: compute },
       });
-      await settleBill({
+      await closeJobBill({
         billId: job.bill.id,
+        jobId: job.id,
+        workflowMetaJson: job.workflowMetaJson,
         actualFen: compute + job.bill.tokenFen + pipelinePriceFen(job.pipelineId, samples, job.timeSec),
         note: "任务完成结算",
+        request: opts?.request,
       });
     }
     await prisma.job.update({
@@ -687,7 +722,14 @@ export async function syncJob(jobId: string) {
     }
     if (job.bill) {
       const compute = coreHourFen(job.cpus, st.elapsedSec);
-      await settleBill({ billId: job.bill.id, actualFen: compute + job.bill.tokenFen, note: "失败/取消结算" });
+      await closeJobBill({
+        billId: job.bill.id,
+        jobId: job.id,
+        workflowMetaJson: job.workflowMetaJson,
+        actualFen: compute + job.bill.tokenFen,
+        note: "失败/取消结算",
+        request: opts?.request,
+      });
     }
   } else {
     await prisma.job.update({
@@ -812,7 +854,7 @@ async function missingRequiredOutputs(workDir: string, pipelineId: string): Prom
   return missing;
 }
 
-async function finalizeTerminalJob(job: FinalizableJob) {
+async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?: Request }) {
   const elapsedSec =
     job.adapterElapsedSec ||
     (job.startedAt ? Math.max(1, Math.round(((job.endedAt || new Date()).getTime() - job.startedAt.getTime()) / 1000)) : 1);
@@ -823,7 +865,14 @@ async function finalizeTerminalJob(job: FinalizableJob) {
         ? compute + job.bill.tokenFen + pipelinePriceFen(job.pipelineId, job.plan?.sampleCount ?? 1, job.timeSec)
         : compute + job.bill.tokenFen;
     await prisma.taskBill.update({ where: { id: job.bill.id }, data: { computeFen: compute } });
-    await settleBill({ billId: job.bill.id, actualFen: actual, note: `terminal:${job.status}` });
+    await closeJobBill({
+      billId: job.bill.id,
+      jobId: job.id,
+      workflowMetaJson: job.workflowMetaJson,
+      actualFen: actual,
+      note: `terminal:${job.status}`,
+      request: opts?.request,
+    });
   }
   if (job.status === "completed") {
     await writeDeliveryProvenance(job, { status: job.status, elapsedSec });
@@ -917,14 +966,21 @@ async function indexOutputs(userId: string, projectId: string, jobId: string) {
   }
 }
 
-export async function cancelJob(jobId: string, userId: string) {
+export async function cancelJob(jobId: string, userId: string, opts?: { request?: Request }) {
   const job = await prisma.job.findFirst({ where: { id: jobId, userId }, include: { bill: true } });
   if (!job) throw new Error("job missing");
   const adapter = getAdapter(job.adapter);
   if (job.externalId) await adapter.cancel(job.externalId);
   await prisma.job.update({ where: { id: job.id }, data: { status: "cancelled", endedAt: new Date() } });
   if (job.bill && job.bill.status === "running") {
-    await settleBill({ billId: job.bill.id, actualFen: job.bill.tokenFen, note: "用户取消" });
+    await closeJobBill({
+      billId: job.bill.id,
+      jobId: job.id,
+      workflowMetaJson: job.workflowMetaJson,
+      actualFen: job.bill.tokenFen,
+      note: "用户取消",
+      request: opts?.request,
+    });
   }
   return prisma.job.findUniqueOrThrow({ where: { id: jobId } });
 }
