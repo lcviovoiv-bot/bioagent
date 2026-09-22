@@ -22,6 +22,7 @@ import {
 } from "@/lib/agent/chain-templates";
 import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
+import { dataToolSchemas, runDataTool, type DataToolContext } from "@/lib/agent/data-tools";
 import { formatCitations, searchKnowHow, type KnowHowHit } from "@/lib/agent/knowhow";
 import { gpuTierLabel } from "@/lib/pipelines/analysis-chain";
 import {
@@ -122,7 +123,7 @@ export async function runZhisheng(input: {
   const llmKey = llmDisabled ? "" : process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
   if (llmKey) {
     try {
-      const llm = await callDeepseek(q, llmKey, history);
+      const llm = await callDeepseek(q, llmKey, history, { projectId: project.id });
       reply = llm.reply;
       tokenFen = llm.tokenFen;
     } catch (e) {
@@ -591,54 +592,134 @@ function toPlanCard(
   };
 }
 
+/** How many tool round-trips a single turn may take before answering. */
+export const MAX_TOOL_ROUNDS = 3;
+
+type ToolCall = { id: string; type?: string; function: { name: string; arguments?: string } };
+type LlmMessage = {
+  role: string;
+  content?: string | null;
+  tool_calls?: ToolCall[];
+  tool_call_id?: string;
+};
+
 /**
- * One chat completion for a turn.
+ * One chat completion for a turn, with a bounded read-only tool loop.
  *
  * `history` is the prior transcript of this conversation (see
  * lib/agent/history.ts). It is replayed as real user/assistant messages rather
  * than pasted into the system prompt so the model treats it as conversation
  * rather than instructions — that is what makes 「它」「刚才那个」 resolve.
+ *
+ * `ctx` enables the upload-reading tools (lib/agent/data-tools.ts). Without it
+ * the call degrades to a plain completion, which is what the deterministic
+ * tests exercise.
  */
 async function callDeepseek(
   query: string,
   apiKey: string,
   history: HistoryTurn[] = [],
+  ctx?: DataToolContext,
 ): Promise<{ reply: string; tokenFen: number }> {
   const key = apiKey;
   const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
   const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
   const nowCn = new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
-  const res = await fetch(`${base}/chat/completions`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model,
-      messages: [
-        {
-          role: "system",
-          content:
-            `当前日期时间：${nowCn}（北京时间）。用户提到「今天/最近/最新」等时间时以此为基准，不要凭记忆猜测日期。` +
-            "你是智生，智生云算生信助手。你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
-            "用户确认后才会批准执行并预冻结积分；分析按步骤推进，不是一键黑盒跑完。" +
-            "用积分描述费用，不要用人民币符号。" +
-            "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
-            "人源 WGS/WES 未合规，不得起草人源计划。" +
-            "对话历史会一并提供：用户用「它/这个/刚才那个/改成…」等指代时，按上文理解并直接沿用已确认的参数，" +
-            "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已起草计划时，修订请求应基于该计划而非另起一个。" +
-            "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。",
-        },
-        ...history,
-        { role: "user", content: query },
-      ],
-    }),
-  });
-  const data = (await res.json()) as {
-    choices?: { message?: { content?: string } }[];
-    usage?: { total_tokens?: number };
+
+  const system: LlmMessage = {
+    role: "system",
+    content:
+      `当前日期时间：${nowCn}（北京时间）。用户提到「今天/最近/最新」等时间时以此为基准，不要凭记忆猜测日期。` +
+      "你是智生，智生云算生信助手。你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
+      "用户确认后才会批准执行并预冻结积分；分析按步骤推进，不是一键黑盒跑完。" +
+      "用积分描述费用，不要用人民币符号。" +
+      "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
+      "人源 WGS/WES 未合规，不得起草人源计划。" +
+      (ctx
+        ? "你可以用 list_uploaded_files / read_uploaded_table 读取用户上传的数据（只读）。" +
+          "任何涉及「我的数据/我上传的文件/样本数/分组/列名」的问题，必须先调用工具看清真实内容再回答，" +
+          "不要凭猜测；工具返回为空或报错时，如实说明并给出下一步建议。"
+        : "") +
+      "对话历史会一并提供：用户用「它/这个/刚才那个/改成…」等指代时，按上文理解并直接沿用已确认的参数，" +
+      "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已起草计划时，修订请求应基于该计划而非另起一个。" +
+      "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。",
   };
-  const reply = data.choices?.[0]?.message?.content?.trim() || "";
-  const tokens = data.usage?.total_tokens || 400;
+
+  const messages: LlmMessage[] = [
+    system,
+    ...history.map((h) => ({ role: h.role, content: h.content })),
+    { role: "user", content: query },
+  ];
+
+  async function post(withTools: boolean, msgs: LlmMessage[]) {
+    const res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages: msgs,
+        ...(withTools ? { tools: dataToolSchemas(), tool_choice: "auto" } : {}),
+      }),
+    });
+    return (await res.json()) as {
+      choices?: { message?: LlmMessage }[];
+      usage?: { total_tokens?: number };
+    };
+  }
+
+  let tokens = 0;
+  let reply = "";
+  // The tools are an enhancement, not a hard requirement: a provider (or a
+  // proxy) that rejects the `tools` field must still yield a usable answer.
+  let toolsUsable = Boolean(ctx);
+
+  for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+    let data;
+    try {
+      data = await post(toolsUsable, messages);
+    } catch (e) {
+      if (toolsUsable) {
+        toolsUsable = false;
+        data = await post(false, messages);
+      } else {
+        throw e;
+      }
+    }
+    tokens += data.usage?.total_tokens || 0;
+    const msg = data.choices?.[0]?.message;
+    const calls = (msg?.tool_calls || []).filter((c) => c?.function?.name);
+
+    if (!calls.length) {
+      reply = msg?.content?.trim() || "";
+      break;
+    }
+    if (round === MAX_TOOL_ROUNDS) break; // budget spent: answer with what we have
+
+    // Canonical tool-calling order: the assistant turn that requested the tools
+    // must be echoed back, and every tool_call_id must be answered — the API
+    // rejects the next request otherwise.
+    messages.push({ role: "assistant", content: msg?.content || "", tool_calls: calls });
+    for (const call of calls) {
+      const out = await runDataTool(call.function.name, call.function.arguments || "", ctx!);
+      messages.push({ role: "tool", tool_call_id: call.id, content: out });
+    }
+  }
+
+  if (!reply && !tokens) tokens = 400;
   return { reply, tokenFen: Math.max(1, Math.ceil(tokens / 200)) };
+}
+
+/**
+ * Test seam: drive the LLM turn (including the tool loop) without the rule
+ * engine, so the tool contract can be asserted independently of routing.
+ */
+export async function callZhishengWithTools(
+  query: string,
+  apiKey: string,
+  history: HistoryTurn[] = [],
+  ctx?: DataToolContext,
+): Promise<string> {
+  return (await callDeepseek(query, apiKey, history, ctx)).reply;
 }
 
 async function loadLatestFailedJob(userId: string): Promise<FailedJobSnapshot | null> {
