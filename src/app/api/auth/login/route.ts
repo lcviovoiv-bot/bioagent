@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { attachSessionCookie, createUserSession, normalizePhone, publicUser, verifyPassword } from "@/lib/auth";
+import { controlProxyEnabled } from "@/lib/control/config";
+import { proxyAuthLogin } from "@/lib/control/handlers";
 import { SmsError, consumeSmsCode, smsRequired } from "@/lib/sms";
 
 /** Two mutually exclusive sign-in paths offered by the login page. */
@@ -11,6 +13,7 @@ function parseMode(raw: unknown): LoginMode {
 }
 
 export async function POST(req: Request) {
+  if (controlProxyEnabled()) return proxyAuthLogin(req);
   // Malformed client payloads fall back to an empty object so the route
   // answers JSON (bad request) instead of an unhandled parse error.
   const body = (await req.json().catch(() => ({}))) as {

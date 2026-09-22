@@ -2,8 +2,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireUserId, unauthorized } from "@/lib/auth";
 import { tickWatchdog } from "@/lib/billing/watchdog";
+import { controlProxyEnabled } from "@/lib/control/config";
+import { proxyJobsCreate, proxyJobsList } from "@/lib/control/handlers";
 
 export async function GET(req: Request) {
+  if (controlProxyEnabled()) return proxyJobsList(req);
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
   await tickWatchdog();
@@ -14,4 +17,12 @@ export async function GET(req: Request) {
     take: 30,
   });
   return NextResponse.json({ jobs });
+}
+
+/** Go job create. Flag off keeps the previous surface: this collection is GET-only. */
+export async function POST(req: Request) {
+  if (!controlProxyEnabled()) {
+    return NextResponse.json({ error: "method not allowed" }, { status: 405, headers: { Allow: "GET" } });
+  }
+  return proxyJobsCreate(req);
 }
