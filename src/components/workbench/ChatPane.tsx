@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Button, Chip, Input, ScrollShadow, Typography } from "@heroui/react";
 import { toast } from "sonner";
-import { authHeaders } from "@/lib/client-auth";
+import { USER_KEY, authHeaders } from "@/lib/client-auth";
 import { streamZhisheng, type ProgressStage } from "@/lib/agent/stream-client";
 import { groupCatalogItemsByDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
 import {
@@ -55,6 +55,15 @@ const ANALYSIS_CHIPS = [
   "用 BioGenius 规划 ChIP-seq",
   "做单细胞 RNA-Seq 分析",
 ];
+
+/**
+ * Where the active thread id is remembered. Namespaced by account so two users
+ * sharing a browser never resume each other's conversation.
+ */
+function cidStorageKey() {
+  if (typeof window === "undefined") return "";
+  return `zs_chatCid:${localStorage.getItem(USER_KEY) || "anon"}`;
+}
 
 /** Disclosure caret, 11px so it sits on the text baseline of a body-xs row. */
 function ChevronDown({ className = "" }: { className?: string }) {
@@ -161,6 +170,8 @@ export function ChatPane({
   const [input, setInput] = useState("");
   const [cid, setCid] = useState("");
   const [loading, setLoading] = useState(false);
+  /** True while the stored thread is being replayed, so the greeting does not flash. */
+  const [restoring, setRestoring] = useState(true);
   /** Live progress stages for the in-flight turn (BioMaster "thinking" parity). */
   const [progress, setProgress] = useState<ProgressStage[]>([]);
   const streamRef = useRef<{ abort: () => void } | null>(null);
@@ -186,6 +197,64 @@ export function ChatPane({
     void send("根据日志修订计划");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per nonce
   }, [reviseNonce]);
+
+  /**
+   * Resume the remembered thread on mount.
+   *
+   * `cid` used to live only in component state, so every refresh silently began
+   * a brand-new conversation — the transcript was in the database all along, it
+   * was just never read back. The id is now persisted per account and the prior
+   * turns are replayed into the view.
+   */
+  useEffect(() => {
+    const key = cidStorageKey();
+    const saved = key ? localStorage.getItem(key) : null;
+    if (!saved) {
+      setRestoring(false);
+      return;
+    }
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/chat?conversationId=${encodeURIComponent(saved)}`, {
+          headers: authHeaders(),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          messages?: { id: string; role: string; content: string; cards?: Card[] }[];
+        };
+        if (!alive || !data.messages?.length) return;
+        // Adopt the id only once it proved readable. If the thread was deleted
+        // or belongs to another account the GET comes back empty, and we start
+        // clean rather than posting turns into a conversation we cannot see.
+        setCid(saved);
+        setMessages(
+          data.messages.map((m) => ({
+            id: m.id,
+            role: m.role === "assistant" ? "assistant" : "user",
+            content: m.content,
+            cards: m.cards,
+          })),
+        );
+      } catch {
+        /* A failed restore just means a fresh thread. */
+      } finally {
+        if (alive) setRestoring(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  /** Start a clean thread — the only way to leave the remembered context. */
+  function startNewThread() {
+    const key = cidStorageKey();
+    if (key) localStorage.removeItem(key);
+    setCid("");
+    setMessages([]);
+    setProgress([]);
+  }
 
   async function pickPipeline(item: PipelineItem) {
     if (item.comingSoon) {
@@ -271,7 +340,11 @@ export function ChatPane({
           finalCards = cards as Card[];
         },
         onDone: (payload) => {
-          if (payload.conversationId) setCid(payload.conversationId);
+          if (payload.conversationId) {
+            setCid(payload.conversationId);
+            const key = cidStorageKey();
+            if (key) localStorage.setItem(key, payload.conversationId);
+          }
           finish();
         },
         onError: (message) => {
@@ -291,13 +364,24 @@ export function ChatPane({
         <Typography type="body-xs" className="text-sky-700 dark:text-sky-300">
           · {WORKBENCH_MODE_LABELS[mode]}
         </Typography>
+        {messages.length > 0 ? (
+          <button
+            type="button"
+            onClick={startNewThread}
+            className="ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            新对话
+          </button>
+        ) : null}
       </div>
       <ScrollShadow
         ref={listRef}
         className="min-h-0 flex-1 space-y-3 p-3"
         hideScrollBar={false}
       >
-        {messages.length === 0 && (
+        {/* Held back until the stored thread has been replayed, so the greeting
+            never flashes over history that is about to arrive. */}
+        {!restoring && messages.length === 0 && (
           <div className="rounded-xl border border-border bg-card p-4">
             <Typography.Paragraph weight="medium">你好，我是智生。</Typography.Paragraph>
             <Typography.Paragraph size="sm" color="muted" className="mt-2">

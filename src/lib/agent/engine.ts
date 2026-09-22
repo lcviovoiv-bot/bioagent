@@ -21,6 +21,7 @@ import {
   chainStepsToBiogeniusPlan,
 } from "@/lib/agent/chain-templates";
 import { decomposeQuery } from "@/lib/agent/decompose-query";
+import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
 import { formatCitations, searchKnowHow, type KnowHowHit } from "@/lib/agent/knowhow";
 import { gpuTierLabel } from "@/lib/pipelines/analysis-chain";
 import {
@@ -100,6 +101,10 @@ export async function runZhisheng(input: {
     : null;
   if (!conv) conv = await prisma.conversation.create({ data: { userId: input.userId, projectId: project.id } });
 
+  // Read the transcript BEFORE recording this turn, so the window handed to the
+  // model is exactly the prior conversation (no duplicated current query).
+  const history = await loadConversationHistory({ conversationId: conv.id, userId: input.userId });
+
   await prisma.message.create({ data: { conversationId: conv.id, role: "user", content: input.query } });
 
   const cards: ChatCard[] = [];
@@ -117,7 +122,7 @@ export async function runZhisheng(input: {
   const llmKey = llmDisabled ? "" : process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
   if (llmKey) {
     try {
-      const llm = await callDeepseek(q, llmKey);
+      const llm = await callDeepseek(q, llmKey, history);
       reply = llm.reply;
       tokenFen = llm.tokenFen;
     } catch (e) {
@@ -586,7 +591,19 @@ function toPlanCard(
   };
 }
 
-async function callDeepseek(query: string, apiKey: string): Promise<{ reply: string; tokenFen: number }> {
+/**
+ * One chat completion for a turn.
+ *
+ * `history` is the prior transcript of this conversation (see
+ * lib/agent/history.ts). It is replayed as real user/assistant messages rather
+ * than pasted into the system prompt so the model treats it as conversation
+ * rather than instructions — that is what makes 「它」「刚才那个」 resolve.
+ */
+async function callDeepseek(
+  query: string,
+  apiKey: string,
+  history: HistoryTurn[] = [],
+): Promise<{ reply: string; tokenFen: number }> {
   const key = apiKey;
   const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
   const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
@@ -606,8 +623,11 @@ async function callDeepseek(query: string, apiKey: string): Promise<{ reply: str
             "用积分描述费用，不要用人民币符号。" +
             "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
             "人源 WGS/WES 未合规，不得起草人源计划。" +
+            "对话历史会一并提供：用户用「它/这个/刚才那个/改成…」等指代时，按上文理解并直接沿用已确认的参数，" +
+            "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已起草计划时，修订请求应基于该计划而非另起一个。" +
             "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。",
         },
+        ...history,
         { role: "user", content: query },
       ],
     }),
