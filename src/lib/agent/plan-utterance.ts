@@ -1,8 +1,6 @@
 import { prisma } from "@/lib/db";
-import { confirmAndSubmit } from "@/lib/hpc/jobs";
 import { summarizePlan } from "@/lib/plan/summary";
 import { lockChatPlan } from "@/lib/plan/lock";
-import { CONFIRM_COPY } from "@/lib/plan/status";
 import {
   PLAN_UTTERANCE_COPY,
   classifyPlanUtterance,
@@ -87,31 +85,24 @@ export async function findPlanInContext(
   return null;
 }
 
-async function reload(planId: string, userId: string): Promise<PlanRow | null> {
-  const plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
-  return plan ? asPlanRow(plan) : null;
-}
-
 /**
  * Apply 「确认计划」/「批准」to the plan in context.
  *
  * Lock uses `lockChatPlan` — the same function as `POST /api/plans/:id/lock`.
- * Approve uses `confirmAndSubmit` — the same function as `POST /api/plans/:id/confirm`
- * — and only after the plan is locked, so the freeze gate stays intact.
+ * Chat 「批准」does not call confirm. Billing stays on the task-card approve button.
  */
 export async function applyPlanUtterance(input: {
   query: string;
   userId: string;
   conversationId: string;
   planId?: string;
-  billingRequest?: Request;
 }): Promise<PlanUtteranceOutcome | null> {
   const kind: PlanUtteranceKind | null = classifyPlanUtterance(input.query);
   if (!kind) return null;
 
   const plan = await findPlanInContext(input.userId, input.conversationId, input.planId);
   if (kind === "lock") return lockFromUtterance(plan, input.userId);
-  return approveFromUtterance(plan, input);
+  return approveFromUtterance(plan);
 }
 
 async function lockFromUtterance(plan: PlanRow | null, userId: string): Promise<PlanUtteranceOutcome> {
@@ -150,10 +141,7 @@ async function lockFromUtterance(plan: PlanRow | null, userId: string): Promise<
   };
 }
 
-async function approveFromUtterance(
-  plan: PlanRow | null,
-  input: { userId: string; conversationId: string; billingRequest?: Request },
-): Promise<PlanUtteranceOutcome> {
+async function approveFromUtterance(plan: PlanRow | null): Promise<PlanUtteranceOutcome> {
   if (!plan) {
     return { reply: PLAN_UTTERANCE_COPY.approveNoPlan, approved: false, plan: null, steps: [], job: null };
   }
@@ -169,43 +157,29 @@ async function approveFromUtterance(
   if (plan.status === "confirming") {
     return { reply: PLAN_UTTERANCE_COPY.approving, approved: false, plan, steps: stepsOf(plan), job: null };
   }
-  if (plan.status !== "locked" && plan.status !== "confirmed") {
+  if (plan.status === "confirmed") {
     return {
-      reply: `当前计划状态是「${plan.status}」，不能批准。请在右侧任务卡查看。`,
+      reply: PLAN_UTTERANCE_COPY.alreadyApproved,
       approved: false,
       plan,
       steps: stepsOf(plan),
       job: null,
     };
   }
-
-  const already = plan.status === "confirmed";
-  try {
-    const job = await confirmAndSubmit(plan.id, input.userId, {
-      conversationId: input.conversationId,
-      billingRequest: input.billingRequest,
-    });
-    const fresh = (await reload(plan.id, input.userId)) ?? plan;
+  if (plan.status !== "locked") {
     return {
-      reply: already ? PLAN_UTTERANCE_COPY.alreadyApproved : PLAN_UTTERANCE_COPY.approved,
-      approved: !already,
-      plan: fresh,
-      steps: stepsOf(fresh),
-      job: { id: job.id, status: job.status, logTail: job.logTail || "" },
-    };
-  } catch (e) {
-    const message = e instanceof Error ? e.message : "批准失败";
-    if (/正在提交/.test(message)) {
-      const fresh = (await reload(plan.id, input.userId)) ?? plan;
-      return { reply: PLAN_UTTERANCE_COPY.approving, approved: false, plan: fresh, steps: stepsOf(fresh), job: null };
-    }
-    const fresh = (await reload(plan.id, input.userId)) ?? plan;
-    return {
-      reply: `未能批准：${message} 请在右侧任务卡点击「${CONFIRM_COPY.approveButton}」重试。`,
+      reply: `当前计划状态是「${plan.status}」，不能在对话里批准。请在右侧任务卡查看。`,
       approved: false,
-      plan: fresh,
-      steps: stepsOf(fresh),
+      plan,
+      steps: stepsOf(plan),
       job: null,
     };
   }
+  return {
+    reply: PLAN_UTTERANCE_COPY.approveOnCard,
+    approved: false,
+    plan,
+    steps: stepsOf(plan),
+    job: null,
+  };
 }

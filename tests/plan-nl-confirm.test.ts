@@ -65,20 +65,22 @@ describe("plan utterance classification", () => {
     assert.equal(only, PLAN_UTTERANCE_COPY.scrubFallback);
     assert.equal(scrubUncommittedRunClaims(PLAN_UTTERANCE_COPY.locked), PLAN_UTTERANCE_COPY.locked);
     assert.equal(replyClaimsUncommittedRun(PLAN_UTTERANCE_COPY.locked), false);
-    assert.equal(replyClaimsUncommittedRun(PLAN_UTTERANCE_COPY.approved), false);
+    assert.equal(replyClaimsUncommittedRun(PLAN_UTTERANCE_COPY.approveOnCard), false);
   });
 
-  it("wires chat confirm onto lockChatPlan and the lock button's route", () => {
+  it("wires chat confirm onto lockChatPlan and keeps approve off the chat path", () => {
     const utterance = read("src/lib/agent/plan-utterance.ts");
     const engine = read("src/lib/agent/engine.ts");
     const lockRoute = read("src/app/api/plans/[id]/lock/route.ts");
     const chat = read("src/components/workbench/ChatPane.tsx");
     assert.match(utterance, /lockChatPlan/);
-    assert.match(utterance, /confirmAndSubmit/);
+    assert.match(utterance, /approveOnCard/);
+    assert.doesNotMatch(utterance, /confirmAndSubmit/);
     assert.match(lockRoute, /lockChatPlan/);
     assert.match(engine, /applyPlanUtterance/);
     assert.match(engine, /scrubUncommittedRunClaims/);
     assert.match(engine, /不得说「计划已确认并进入执行队列」或「正在提交分析网关」/);
+    assert.match(engine, /对话里说「批准」不会预冻结积分，也不会提交计算/);
     assert.match(chat, /shouldInvokeLockApi\(query, activePlan\)/);
     assert.match(chat, /await lockPlan\(lockId\)/);
     assert.match(chat, /\/api\/plans\/\$\{planId\}\/lock/);
@@ -248,9 +250,11 @@ describe("natural-language confirm locks, then approve freezes", () => {
     await prisma.$disconnect();
   });
 
-  it("批准 after lock freezes once; a second 批准 is idempotent", async () => {
-    const { createDraftPlan } = await import("../src/lib/hpc/jobs");
+  it("chat 批准 does not submit; the task-card confirm freezes and delivers a commented script", async () => {
+    const { createDraftPlan, confirmAndSubmit, syncJob } = await import("../src/lib/hpc/jobs");
     const { runZhisheng } = await import("../src/lib/agent/engine");
+    const { jobWorkDir } = await import("../src/lib/files");
+    const { readFile } = await import("node:fs/promises");
     const uid = "u-nl-approve";
     const { prisma, project } = await seed(uid, "13900002005");
     const body = "gene\tlog2FoldChange\tpadj\nTp53\t1.2\t0.01\n";
@@ -272,29 +276,29 @@ describe("natural-language confirm locks, then approve freezes", () => {
       projectId: project.id,
       pipelineId: "plot-agent-v1",
       sampleCount: 1,
-      params: { inputFileIds: [file.id] },
+      params: {
+        inputFileIds: [file.id],
+        plan: { plan: [{ description: "绘制火山图", tools: "plot" }] },
+      },
     });
     const locked = await runZhisheng({ query: "就按这份计划", userId: uid, planId: plan.id });
     assert.equal(locked.reply, PLAN_UTTERANCE_COPY.locked);
     assert.equal((await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } })).status, "locked");
 
-    const approved = await runZhisheng({
+    const chatted = await runZhisheng({
       query: "批准",
       userId: uid,
       planId: plan.id,
       conversationId: locked.conversationId,
     });
-    assert.equal(approved.reply, PLAN_UTTERANCE_COPY.approved);
-    assert.match(approved.reply, /预冻结/);
-    assert.doesNotMatch(approved.reply, BANNED);
-    assert.equal((await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } })).status, "confirmed");
-    const jobs = await prisma.job.findMany({ where: { userId: uid } });
-    assert.equal(jobs.length, 1);
-    const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
-    assert.ok(wallet.frozenFen > 0);
-    assert.ok(wallet.availableFen < 20000);
-    const ledgers = await prisma.walletLedger.findMany({ where: { userId: uid, kind: "freeze" } });
-    assert.equal(ledgers.length, 1);
+    assert.equal(chatted.reply, PLAN_UTTERANCE_COPY.approveOnCard);
+    assert.match(chatted.reply, /不会预冻结/);
+    assert.doesNotMatch(chatted.reply, BANNED);
+    assert.equal((await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } })).status, "locked");
+    assert.equal(await prisma.job.count({ where: { userId: uid } }), 0);
+    const before = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+    assert.equal(before.frozenFen, 0);
+    assert.equal(before.availableFen, 20000);
 
     const again = await runZhisheng({
       query: "批准执行",
@@ -302,18 +306,39 @@ describe("natural-language confirm locks, then approve freezes", () => {
       planId: plan.id,
       conversationId: locked.conversationId,
     });
-    assert.equal(again.reply, PLAN_UTTERANCE_COPY.alreadyApproved);
-    assert.doesNotMatch(again.reply, BANNED);
-    const jobsAfter = await prisma.job.findMany({ where: { userId: uid } });
-    assert.equal(jobsAfter.length, 1);
-    assert.equal(jobsAfter[0]?.id, jobs[0]?.id);
-    const walletAfter = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
-    assert.equal(walletAfter.frozenFen, wallet.frozenFen);
-    assert.equal(walletAfter.availableFen, wallet.availableFen);
+    assert.equal(again.reply, PLAN_UTTERANCE_COPY.approveOnCard);
+    assert.equal(await prisma.job.count({ where: { userId: uid } }), 0);
+
+    const job = await confirmAndSubmit(plan.id, uid);
+    assert.equal((await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } })).status, "confirmed");
+    const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+    assert.ok(wallet.frozenFen > 0);
+    const ledgers = await prisma.walletLedger.findMany({ where: { userId: uid, kind: "freeze" } });
+    assert.equal(ledgers.length, 1);
+
+    const done = await syncJob(job.id);
+    assert.equal(done.status, "completed", done.error ?? done.status);
+    const outDir = join(jobWorkDir(uid, project.id, job.id), "out");
+    const script = await readFile(join(outDir, "code", "analysis.py"), "utf8");
+    assert.match(script, /步骤 1：绘制火山图/);
+    assert.match(script, /随机种子/);
+    assert.match(script, /python3 code\/analysis\.py/);
+    assert.equal(script.includes("智生"), false);
+    const env = JSON.parse(await readFile(join(outDir, "code", "environment.json"), "utf8")) as { seed: number; rerun: string };
+    assert.equal(typeof env.seed, "number");
+    assert.equal(env.rerun, "python3 code/analysis.py");
+    const steps = await readFile(join(outDir, "results", "analysis_steps.tsv"), "utf8");
+    assert.match(steps, /绘制火山图/);
+    const svg = await readFile(join(outDir, "volcano.svg"), "utf8");
+    assert.equal(svg.includes("智生"), false);
+    assert.equal(svg.includes("BioGenius"), false);
+    assert.match(svg, /log2FC/);
+    const report = await readFile(join(outDir, "REPORT.md"), "utf8");
+    assert.match(report, /code\/analysis\.py/);
     await prisma.$disconnect();
   });
 
-  it("批准 without inputs reverts to locked and does not claim a queue", async () => {
+  it("chat 批准 without inputs stays locked and does not freeze", async () => {
     const { createDraftPlan } = await import("../src/lib/hpc/jobs");
     const { runZhisheng } = await import("../src/lib/agent/engine");
     const uid = "u-nl-nofile";
@@ -326,11 +351,12 @@ describe("natural-language confirm locks, then approve freezes", () => {
     });
     await runZhisheng({ query: "确认计划", userId: uid, planId: plan.id });
     const turned = await runZhisheng({ query: "批准", userId: uid, planId: plan.id });
-    assert.match(turned.reply, /未上传输入文件|未能批准/);
+    assert.equal(turned.reply, PLAN_UTTERANCE_COPY.approveOnCard);
     assert.doesNotMatch(turned.reply, BANNED);
     assert.equal(replyClaimsUncommittedRun(turned.reply), false);
     const fresh = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } });
     assert.equal(fresh.status, "locked");
+    assert.equal(await prisma.job.count({ where: { userId: uid } }), 0);
     const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
     assert.equal(wallet.frozenFen, 0);
     assert.equal(wallet.availableFen, 20000);

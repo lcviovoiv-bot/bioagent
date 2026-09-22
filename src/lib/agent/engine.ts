@@ -100,7 +100,7 @@ export async function runZhisheng(input: {
   mode?: WorkbenchMode;
   /** Plan the workbench is showing, so 「确认计划」locks that draft. */
   planId?: string;
-  /** Forwarded to confirmAndSubmit so approve freezes on the same session as the task card. */
+  /** Unused for chat approve. Freeze stays on the task-card confirm route. */
   billingRequest?: Request;
 }): Promise<{ reply: string; cards: ChatCard[]; conversationId: string; mode?: WorkbenchMode }> {
   const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
@@ -138,7 +138,6 @@ export async function runZhisheng(input: {
       userId: input.userId,
       conversationId: conv.id,
       planId: input.planId,
-      billingRequest: input.billingRequest,
     });
     if (outcome) {
       reply = outcome.reply;
@@ -690,9 +689,9 @@ async function callDeepseek(
     content:
       `当前日期时间：${nowCn}（北京时间）。用户提到「今天/最近/最新」等时间时以此为基准，不要凭记忆猜测日期。` +
       "你是智生，智生云算生信助手。你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
-      "不得说「计划已确认并进入执行队列」或「正在提交分析网关」，除非本轮锁定并且批准接口都已成功。" +
+      "不得说「计划已确认并进入执行队列」或「正在提交分析网关」。" +
       "用户说「确认计划」「按这个执行」「就按这份计划」「确认」只表示锁定草案，锁定本身不会提交天河、不会进入执行队列。" +
-      "用户须先在对话中锁定计划，再在右侧任务卡点击批准后才会预冻结积分并逐步编排。分析按步骤推进，不是一键黑盒跑完。" +
+      "对话里说「批准」不会预冻结积分，也不会提交计算。用户须在右侧任务卡点击批准后才会预冻结积分并逐步编排。分析按步骤推进，不是一键黑盒跑完。" +
       "用积分描述费用，不要用人民币符号。" +
       "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
       "人源 WGS/WES 未合规，不得起草人源计划。" +

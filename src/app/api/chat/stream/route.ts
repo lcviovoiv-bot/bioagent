@@ -36,7 +36,7 @@ function prefaceStages(query: string, mode?: string): StageEvent[] {
     return stages;
   }
   if (isPlanApproveUtterance(q)) {
-    stages.push({ phase: "approve", label: "批准已锁定计划", detail: "将预冻结积分并提交" });
+    stages.push({ phase: "approve", label: "请到右侧任务卡批准", detail: "对话不会预冻结，也不会提交计算" });
     return stages;
   }
 

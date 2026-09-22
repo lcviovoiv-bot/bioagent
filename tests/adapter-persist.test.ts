@@ -71,6 +71,8 @@ describe("yhbatch template", () => {
     assert.match(text, /fastp/);
     assert.match(text, /hisat2/);
     assert.match(text, /featureCounts/);
+    assert.match(text, /ZS_ANALYSIS_SCRIPT/);
+    assert.match(text, /python3/);
     assert.match(text, /in\/out\/work/);
     assert.equal(text.includes("/scratch/jobs/${TASK_ID}"), false);
     assert.equal(/--cpus-per-task=16/.test(text), false);

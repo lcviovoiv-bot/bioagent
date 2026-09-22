@@ -4,7 +4,7 @@ import { CONFIRM_COPY } from "@/lib/plan/status";
  * Natural-language gate between a chat draft and the right-hand task card.
  *
  * 「确认计划」locks (same outcome as 锁定计划). It does not freeze or submit.
- * 「批准」is a separate utterance and only runs after the plan is already locked.
+ * 「批准」in chat never freezes or submits. The user approves on the task card.
  */
 
 const PREFIX = "(?:(?:好的|好|行|可以|嗯|恩|请|帮我|那就|那)[，,\\s]*)?";
@@ -27,9 +27,9 @@ export const PLAN_UTTERANCE_COPY = {
   noPlan: "当前没有可锁定的草案。请先描述课题或从目录点选流程，起草后再说「确认计划」。",
   approveNeedsLock: `计划尚未锁定，不能批准。请先说「确认计划」或点击「${CONFIRM_COPY.lockButton}」，再到右侧任务卡点击「${CONFIRM_COPY.approveButton}」。批准才会预冻结积分。`,
   approveNoPlan: `当前没有已锁定的计划可批准。请先起草并确认计划，再在右侧任务卡点击「${CONFIRM_COPY.approveButton}」。`,
-  approved: `${CONFIRM_COPY.approvedDetail} 请在右侧任务卡查看进度。`,
-  alreadyApproved: `这份计划已经批准并进入逐步编排，积分已预冻结。请在右侧任务卡查看进度，无需重复批准。`,
-  approving: "计划正在批准提交中。请在右侧任务卡查看，不要重复批准。",
+  approveOnCard: `请在右侧任务卡点击「${CONFIRM_COPY.approveButton}」。在对话里说「批准」不会预冻结积分，也不会提交计算。`,
+  alreadyApproved: `这份计划已在右侧任务卡批准。请在任务卡查看进度。在对话里再说「批准」不会重复提交。`,
+  approving: "计划正在右侧任务卡的批准流程中。请在任务卡查看。在对话里说「批准」不会再次提交。",
   scrubFallback:
     "我不能在锁定和批准都完成之前声称任务已经提交。请先锁定计划，再在右侧任务卡点击「批准」。",
 } as const;
