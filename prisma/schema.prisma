@@ -467,11 +467,19 @@ model PaymentOrder {
   providerOrderId String    @default("")
   note            String    @default("")
   paidAt          DateTime?
+  /// Go credit for `payment:<id>` when BIOGENIUS_CONTROL_PROXY=1.
+  /// `none` — not a Go credit (flag off, or not attempted). `credited` — Go accepted the key. `failed` — last attempt did not land.
+  controlCreditStatus String   @default("none")
+  /// Go wallet_ledger.id when controlCreditStatus is credited.
+  controlLedgerId     String   @default("")
+  /// Idempotency key posted to Go. Empty until a control credit is attempted.
+  controlCreditKey    String   @default("")
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
   @@index([userId, createdAt])
   @@index([status])
+  @@index([controlCreditStatus])
 }
 
 model TaskBill {
