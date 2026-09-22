@@ -122,6 +122,7 @@ type CallInit = {
   method?: string;
   /** null forces an empty body. Omit to copy the incoming body for write methods. */
   body?: string | null;
+  headers?: Record<string, string>;
 };
 
 export async function callControl(req: Request, path: string, init?: CallInit): Promise<ControlUpstream> {
@@ -134,6 +135,11 @@ export async function callControl(req: Request, path: string, init?: CallInit): 
   const method = (init?.method || req.method || "GET").toUpperCase();
   const headers = new Headers();
   headers.set("accept", "application/json");
+  if (init?.headers) {
+    for (const [key, value] of Object.entries(init.headers)) {
+      if (value) headers.set(key, value);
+    }
+  }
   const cookie = cookieHeaderForControl(req);
   if (cookie) headers.set("cookie", cookie);
 

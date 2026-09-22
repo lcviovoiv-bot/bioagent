@@ -48,7 +48,10 @@ CREATE TABLE IF NOT EXISTS catalog_sku (
 	if err := migrateP2Jobs(ctx, pool); err != nil {
 		return err
 	}
-	return migrateP5PlanConfirm(ctx, pool)
+	if err := migrateP5PlanConfirm(ctx, pool); err != nil {
+		return err
+	}
+	return migrateP6BillingCredit(ctx, pool)
 }
 
 func migrateP1AuthWallet(ctx context.Context, pool *pgxpool.Pool) error {
@@ -274,6 +277,51 @@ CREATE TABLE IF NOT EXISTS plan_confirms (
 		return fmt.Errorf("p5 schema: %w", err)
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p5_plan_confirm")
+	if err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func migrateP6BillingCredit(ctx context.Context, pool *pgxpool.Pool) error {
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(2026092206)`); err != nil {
+		return err
+	}
+	defer func() { _, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock(2026092206)`) }()
+
+	var exists bool
+	err = conn.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = $1)`,
+		"20260922_p6_billing_credit",
+	).Scan(&exists)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	_, err = tx.Exec(ctx, `
+ALTER TABLE wallet_ledger ADD COLUMN IF NOT EXISTS idempotency_key TEXT NOT NULL DEFAULT '';
+CREATE UNIQUE INDEX IF NOT EXISTS wallet_ledger_user_idem_uidx
+  ON wallet_ledger(user_id, idempotency_key)
+  WHERE idempotency_key <> '';
+`)
+	if err != nil {
+		return fmt.Errorf("p6 schema: %w", err)
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p6_billing_credit")
 	if err != nil {
 		return err
 	}

@@ -10,6 +10,7 @@ var (
 	ErrBillNotFound        = errors.New("bill not found")
 	ErrBillNotRunning      = errors.New("bill not in running status")
 	ErrInvalidAmount       = errors.New("invalid amount")
+	ErrUserNotFound        = errors.New("user not found")
 )
 
 // BalanceError is the plan-confirm 402. It matches Next.js InsufficientBalanceError

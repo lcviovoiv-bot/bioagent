@@ -20,7 +20,7 @@ import (
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/jobs"
 )
 
-const version = "0.5.0-p5"
+const version = "0.6.0-p6"
 
 func main() {
 	if len(os.Args) < 2 {

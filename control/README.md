@@ -1,13 +1,13 @@
-# biogenius-control（P2：Job 编排 + Mock HPC；P4：bgctl CLI；P5：计划确认冻结）
+# biogenius-control（P2：Job 编排 + Mock HPC；P4：bgctl CLI；P5：计划确认冻结；P6：入账 / 调账 / 熔断）
 
-智生云算 Go 控制面：API 骨架 + Postgres + auth session + wallet + jobs（freeze → mock run → settle/forfeit）+ 计划确认冻结 + `bgctl` CLI。
+智生云算 Go 控制面：API 骨架 + Postgres + auth session + wallet + jobs（freeze → mock run → settle/forfeit）+ 计划确认冻结 + 充值入账 / 运维调账 / 作业熔断 + `bgctl` CLI。
 
 ## 已在本机验证
 
 - Go 1.24.4
 - Docker 26.1 + 容器 `biogenius-pg`（Postgres 16，端口 5432）
 - `biogeniusd` 监听 **:18080**（8080 被其他服务占用）
-- 服务版本 `0.5.0-p5`；CLI `bgctl` `0.4.0-p4`
+- 服务版本 `0.6.0-p6`；CLI `bgctl` `0.4.0-p4`
 
 ## 启动
 
@@ -88,7 +88,7 @@ curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/wallet
 
 ## 与 Next.js 一起跑（P3）
 
-Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的登录 / 登出 / `me`、钱包余额与充值、作业创建 / 列表 / 详情 / sync / 取消，以及 `POST /api/plans/:id/confirm` 转到 `biogeniusd`。聊天、计划起草、发票、支付、短信注册、Python agent 网关继续走 Next/Prisma。
+Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的登录 / 登出 / `me`、钱包余额与充值、作业创建 / 列表 / 详情 / sync / 取消、`POST /api/plans/:id/confirm`，以及下面的入账 / 调账 / 熔断转到 `biogeniusd`。聊天、计划起草、发票与税、支付下单（通道与收银台）、短信注册、Python agent 网关继续走 Next/Prisma。支付**入账**（沙箱确认、渠道 notify）只把余额写到 Go，支付订单仍在 Prisma。
 
 ```bash
 # 终端 A — Postgres + biogeniusd :18080
@@ -98,6 +98,8 @@ curl -s http://127.0.0.1:18080/health
 # 终端 B — 仓库根的 .env
 # BIOGENIUS_CONTROL_URL=http://127.0.0.1:18080
 # BIOGENIUS_CONTROL_PROXY=1
+# 支付 notify 入账、运维调账、作业熔断需要。浏览器不带这个头。
+# BIOGENIUS_CONTROL_SERVICE_TOKEN=replace-with-a-long-random-string
 npm run dev
 ```
 
@@ -143,6 +145,14 @@ Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做
 | `POST /api/jobs/:id/sync` | `POST /v1/jobs/:id/sync` | `{ job, resume: null }`。关闭时 404 |
 | `DELETE /api/jobs/:id` | `POST /v1/jobs/:id/cancel` | `{ job, resume: null }` |
 | `POST /api/plans/:id/confirm` | `POST /v1/plans/:id/confirm` | `{ job, bill }`。关闭时仍走 Prisma `confirmAndSubmit` |
+| `POST /api/payments/:id/complete` | `POST /v1/wallet/recharge` | `{ order, wallet, alreadyPaid }`。cookie 转发。`idempotencyKey=payment:<orderId>`。关闭时 Prisma `rechargeInTx` |
+| `POST /api/payments/notify/:channel` | `POST /v1/internal/wallet/credit` | 验签仍在 Next。入账按订单主人手机号，服务令牌 `X-Biogenius-Service-Token`。同一 `payment:<orderId>` 只入账一次。关闭时 Prisma `rechargeInTx` |
+| `POST /api/ops/customers/:id/wallet` | `POST /v1/internal/wallet/adjust` | `{ wallet, ledger, admin }`。只动 available，402 带 `needFen` / `availableFen`。关闭时 Prisma `opsAdjustAvailable` |
+| `POST /api/ops/ai/changes/:id/apply`（`wallet.adjust`） | `POST /v1/internal/wallet/adjust` | 其它 apply 动作仍在 Next。关闭时 Prisma |
+| `PATCH /api/ops/jobs/:id` | `POST /v1/internal/jobs/:id/forfeit` | `{ job }`，状态 `paused_forfeit`。`actualFen` 取 `forceAccruedFen`（缺省 0）。关闭时 Prisma watchdog |
+| `GET /api/ops/customers/:id` | `GET /v1/internal/wallets/:phone` | 打开且 Go 有该手机号时，用 Go 的余额和流水盖过 Prisma 展示。写路径不会退回 Prisma |
+
+`POST /api/payments`（下单 / 收银台）不代理。发票、聊天、Python agent 状态回调里的 Prisma 结算也不代理：flag 打开时计划确认不会在 Prisma 里建可结算的任务。
 
 ## 计划确认冻结（P5）
 
@@ -179,3 +189,23 @@ curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
 - `20260922_p1_auth_wallet` — users / sessions / user_wallets / wallet_ledger / task_bills + demo seed
 - `20260922_p2_jobs` — jobs 表 + user/status 索引
 - `20260922_p5_plan_confirm` — `jobs.plan_id` + `plan_confirms`（user+plan → job/bill）
+- `20260922_p6_billing_credit` — `wallet_ledger.idempotency_key`（同一用户非空 key 唯一）
+
+## 充值入账 / 运维调账 / 熔断（P6）
+
+- `POST /v1/wallet/recharge` 增加可选 `note`、`idempotencyKey`。同一用户对同一 key 再记一笔不再加 available，响应带 `alreadyCredited: true`
+- `POST /v1/internal/wallet/credit`：`{ phone, amountFen, note, idempotencyKey }`。没有用户 cookie。`BIOGENIUS_CONTROL_SERVICE_TOKEN` 为空时 **503** `control_service_unconfigured`；令牌不对 **401**
+- `POST /v1/internal/wallet/adjust`：`{ phone, amountFen, note }`。正数加 available，负数只扣 available（`available >= |amount|`），不动 frozen，不写充值单。余额不足 **402**，`余额不足：需要 N 分，可用 M 分`
+- `GET /v1/internal/wallets/{phone}`：`{ wallet, ledger }`
+- `POST /v1/internal/jobs/{id}/forfeit`：`{ actualFen }`。`charge = min(actual, frozen)`，退回差额，作业改为 `paused_forfeit`。已熔断再调一次不加扣。已结算的单子返回 **409**，不改状态
+
+```bash
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"amountFen":1000,"note":"微信支付到账","idempotencyKey":"payment:pay_demo"}' \
+  http://127.0.0.1:18080/v1/wallet/recharge
+
+curl -s -H 'Content-Type: application/json' \
+  -H "X-Biogenius-Service-Token: $BIOGENIUS_CONTROL_SERVICE_TOKEN" \
+  -d '{"phone":"13800000000","amountFen":-100,"note":"运维调整：纠错"}' \
+  http://127.0.0.1:18080/v1/internal/wallet/adjust
+```

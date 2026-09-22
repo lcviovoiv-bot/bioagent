@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
+import { ControlCallError } from "@/lib/control/billing";
+import { controlProxyEnabled } from "@/lib/control/config";
 import { isPaymentChannel } from "@/lib/payments/catalog";
+import { creditNotifyViaControl } from "@/lib/payments/control-credit";
 import { PaymentError } from "@/lib/payments/orders";
 import { creditVerifiedNotify, notifySuccessBody, verifyPaymentNotify } from "@/lib/payments/notify";
 
@@ -13,7 +16,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ channel: strin
   const rawBody = await req.text();
   try {
     const verified = await verifyPaymentNotify({ channel, headers: req.headers, rawBody });
-    const result = await creditVerifiedNotify(verified);
+    const result = controlProxyEnabled() ? await creditNotifyViaControl(verified) : await creditVerifiedNotify(verified);
     const body = notifySuccessBody(channel, verified.mode);
     if (typeof body === "string") {
       return new NextResponse(body, {
@@ -24,6 +27,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ channel: strin
     return NextResponse.json({ ...body, alreadyPaid: result.alreadyPaid, orderId: result.order.id });
   } catch (e) {
     if (e instanceof PaymentError) {
+      return NextResponse.json({ error: e.message }, { status: e.status });
+    }
+    if (e instanceof ControlCallError) {
       return NextResponse.json({ error: e.message }, { status: e.status });
     }
     throw e;
