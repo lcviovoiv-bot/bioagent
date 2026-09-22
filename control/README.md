@@ -149,7 +149,8 @@ Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做
 | `DELETE /api/jobs/:id` | `POST /v1/jobs/:id/cancel` | `{ job, resume: null }` |
 | `POST /api/plans/:id/confirm` | `POST /v1/wallet/freeze`（结算 `POST /v1/wallet/settle` 或服务令牌 `POST /v1/internal/wallet/settle`；取消 / 熔断走 forfeit） | 批准仍 `confirmAndSubmit`：Go 冻结，Next 适配器提交。账单带 `billingAuthority=control` 与 Go `controlBillId`。关闭时只动 Prisma。Go 的 `POST /v1/plans/:id/confirm` 仍只记账，不提交天河 |
 | `POST /api/payments/:id/complete` | `POST /v1/wallet/recharge` | `{ order, wallet, alreadyPaid }`。cookie 转发。`idempotencyKey=payment:<orderId>`。关闭时 Prisma `rechargeInTx` |
-| `POST /api/payments/notify/:channel` | `POST /v1/internal/wallet/credit` | 验签仍在 Next。入账按订单主人手机号，服务令牌 `X-Biogenius-Service-Token`。同一 `payment:<orderId>` 只入账一次。关闭时 Prisma `rechargeInTx` |
+| `POST /api/payments/notify/:channel` | `POST /v1/internal/wallet/credit` | 验签仍在 Next。入账按订单主人手机号，服务令牌 `X-Biogenius-Service-Token`。同一 `payment:<orderId>` 只入账一次。成功后 Prisma 订单 `controlCreditStatus=credited` 并记下 Go `controlLedgerId`。关闭时 Prisma `rechargeInTx`，状态保持 `none` |
+| `GET /api/ops/payments/reconciliation` | `POST /v1/internal/wallet/credit/lookup` | 运维会话。对照 Prisma 支付单和 Go 流水：`aligned` / `mismatch` / `failed` / `pending` / `local` / `unchecked`。收银台页面仍在 Next |
 | `POST /api/ops/customers/:id/wallet` | `POST /v1/internal/wallet/adjust` | `{ wallet, ledger, admin }`。只动 available，402 带 `needFen` / `availableFen`。关闭时 Prisma `opsAdjustAvailable` |
 | `POST /api/ops/ai/changes/:id/apply`（`wallet.adjust`） | `POST /v1/internal/wallet/adjust` | 其它 apply 动作仍在 Next。关闭时 Prisma |
 | `PATCH /api/ops/jobs/:id` | `POST /v1/internal/jobs/:id/forfeit` | `{ job }`，状态 `paused_forfeit`。`actualFen` 取 `forceAccruedFen`（缺省 0）。关闭时 Prisma watchdog |
@@ -205,6 +206,7 @@ curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
 - `POST /v1/internal/wallet/credit`：`{ phone, amountFen, note, idempotencyKey }`。没有用户 cookie。`BIOGENIUS_CONTROL_SERVICE_TOKEN` 为空时 **503** `control_service_unconfigured`；令牌不对 **401**
 - `POST /v1/internal/wallet/adjust`：`{ phone, amountFen, note }`。正数加 available，负数只扣 available（`available >= |amount|`），不动 frozen，不写充值单。余额不足 **402**，`余额不足：需要 N 分，可用 M 分`
 - `GET /v1/internal/wallets/{phone}`：`{ wallet, ledger }`
+- `POST /v1/internal/wallet/credit/lookup`：`{ phone, idempotencyKey }` → `{ found, ledgerId, amountFen }`。同一把服务令牌。没有用户或没有这把 key 时 `found: false`。Next 运维对账用它核对 Prisma 支付单，不搬收银台
 - `POST /v1/internal/jobs/{id}/forfeit`：`{ actualFen }`。`charge = min(actual, frozen)`，退回差额，作业改为 `paused_forfeit`。已熔断再调一次不加扣。已结算的单子返回 **409**，不改状态
 
 ```bash
