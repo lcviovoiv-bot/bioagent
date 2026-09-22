@@ -26,7 +26,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
-  const body = (await req.json()) as { query?: string; conversationId?: string; mode?: string };
+  const body = (await req.json()) as { query?: string; conversationId?: string; mode?: string; planId?: string };
   if (!body.query?.trim()) return NextResponse.json({ error: "query required" }, { status: 400 });
   const mode = parseWorkbenchMode(body.mode) ?? undefined;
   const result = await runZhisheng({
@@ -34,6 +34,8 @@ export async function POST(req: Request) {
     userId,
     conversationId: body.conversationId,
     mode,
+    planId: body.planId,
+    billingRequest: req,
   });
   return NextResponse.json(result);
 }

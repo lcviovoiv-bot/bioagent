@@ -401,10 +401,14 @@ export async function confirmAndSubmit(
           request: opts?.billingRequest,
         });
       }
-      await prisma.job.update({
-        where: { id: jobId },
-        data: { status: "failed", error: String(e instanceof Error ? e.message : e) },
-      });
+      // stageInputs can fail before the job row exists (no files, demo unchecked).
+      // Still revert the plan so a chat 「批准」can be retried from the task card.
+      if (job) {
+        await prisma.job.update({
+          where: { id: jobId },
+          data: { status: "failed", error: String(e instanceof Error ? e.message : e) },
+        });
+      }
       await revertPlanToDraft(plan.id);
       throw e;
     }

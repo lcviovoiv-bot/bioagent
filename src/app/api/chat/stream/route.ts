@@ -2,6 +2,7 @@ import { requireUserId, unauthorized } from "@/lib/auth";
 import { runZhisheng } from "@/lib/agent/engine";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
+import { isPlanApproveUtterance, isPlanLockUtterance } from "@/lib/agent/plan-intent";
 import { isReviseIntent } from "@/lib/agent/revise";
 
 /**
@@ -30,6 +31,15 @@ function prefaceStages(query: string, mode?: string): StageEvent[] {
   const q = query.trim();
   const stages: StageEvent[] = [{ phase: "understand", label: "理解课题", detail: q.slice(0, 60) }];
 
+  if (isPlanLockUtterance(q)) {
+    stages.push({ phase: "lock", label: "锁定计划", detail: "不会预冻结，也不会提交天河" });
+    return stages;
+  }
+  if (isPlanApproveUtterance(q)) {
+    stages.push({ phase: "approve", label: "批准已锁定计划", detail: "将预冻结积分并提交" });
+    return stages;
+  }
+
   if (/积分|钱包|余额/.test(q)) {
     stages.push({ phase: "wallet", label: "读取钱包余额" });
   } else if (/检查.*数据|数据.*(质控|体检|清洗) |体检|清洗数据/.test(q)) {
@@ -52,7 +62,7 @@ export async function POST(req: Request) {
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
 
-  let body: { query?: string; conversationId?: string; mode?: string };
+  let body: { query?: string; conversationId?: string; mode?: string; planId?: string };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -86,7 +96,14 @@ export async function POST(req: Request) {
 
         send("stage", { phase: "generate", label: "生成回复", detail: "整理结构化结果" });
 
-        const result = await runZhisheng({ query, userId, conversationId: body.conversationId, mode });
+        const result = await runZhisheng({
+          query,
+          userId,
+          conversationId: body.conversationId,
+          mode,
+          planId: body.planId,
+          billingRequest: req,
+        });
 
         send("reply", { reply: result.reply });
         send("cards", { cards: result.cards });

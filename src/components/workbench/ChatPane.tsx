@@ -12,6 +12,7 @@ import {
   WORKBENCH_MODE_LABELS,
   type WorkbenchMode,
 } from "@/lib/workbench/mode";
+import { shouldInvokeLockApi } from "@/lib/agent/plan-intent";
 import { CONFIRM_COPY } from "@/lib/plan/status";
 
 type PipelineItem = {
@@ -32,7 +33,7 @@ type DataQaItem = {
 
 type Card = {
   kind: string;
-  plan?: { id: string; name: string; estimateCredits: string; steps: string[] };
+  plan?: { id: string; name: string; estimateCredits: string; steps: string[]; status?: string };
   headline?: string;
   readyFor?: string[];
   text?: string;
@@ -159,20 +160,29 @@ function PipelineCards({
 export function ChatPane({
   mode,
   reviseNonce,
+  focusPlanId = "",
+  focusPlanStatus = "",
   onPlan,
   onPlanLocked,
+  onPlanApproved,
   onNeedLogin,
 }: {
   mode: WorkbenchMode;
   reviseNonce?: number;
+  /** Plan the right dock is showing, so 「确认计划」can lock it. */
+  focusPlanId?: string;
+  focusPlanStatus?: string;
   onPlan: (id: string) => void;
   onPlanLocked: (id: string) => void;
+  onPlanApproved?: (id: string) => void;
   onNeedLogin: () => void;
 }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [cid, setCid] = useState("");
   const [loading, setLoading] = useState(false);
+  /** Draft or locked plan this thread is talking about. */
+  const [activePlan, setActivePlan] = useState<{ id: string; status: string } | null>(null);
   /** True while the stored thread is being replayed, so the greeting does not flash. */
   const [restoring, setRestoring] = useState(true);
   /** Live progress stages for the in-flight turn (BioMaster "thinking" parity). */
@@ -194,6 +204,14 @@ export function ChatPane({
     if (!el || last?.role !== "user") return;
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+    if (!focusPlanId) return;
+    setActivePlan((prev) => {
+      if (prev?.id === focusPlanId && prev.status) return prev;
+      return { id: focusPlanId, status: focusPlanStatus || "" };
+    });
+  }, [focusPlanId, focusPlanStatus]);
 
   useEffect(() => {
     if (!reviseNonce) return;
@@ -231,14 +249,20 @@ export function ChatPane({
         // or belongs to another account the GET comes back empty, and we start
         // clean rather than posting turns into a conversation we cannot see.
         setCid(saved);
-        setMessages(
-          data.messages.map((m) => ({
-            id: m.id,
-            role: m.role === "assistant" ? "assistant" : "user",
-            content: m.content,
-            cards: m.cards,
-          })),
-        );
+        const restored = data.messages.map((m) => ({
+          id: m.id,
+          role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
+          content: m.content,
+          cards: m.cards,
+        }));
+        setMessages(restored);
+        for (let i = restored.length - 1; i >= 0; i--) {
+          const plan = restored[i].cards?.find((c) => c.kind === "plan")?.plan;
+          if (plan?.id) {
+            setActivePlan({ id: plan.id, status: plan.status || "" });
+            break;
+          }
+        }
       } catch {
         /* A failed restore just means a fresh thread. */
       } finally {
@@ -275,6 +299,7 @@ export function ChatPane({
       return;
     }
     onPlan(data.plan.id);
+    setActivePlan({ id: data.plan.id, status: "draft" });
     toast.success(`已起草「${item.name}」`);
   }
 
@@ -295,10 +320,11 @@ export function ChatPane({
       return;
     }
     onPlan(data.plan.id);
+    setActivePlan({ id: data.plan.id, status: "draft" });
     toast.success(`已升级为草案「${card.name || "分析计划"}」— 请锁定后再到任务卡批准`);
   }
 
-  async function lockPlan(planId: string) {
+  async function lockPlan(planId: string): Promise<boolean> {
     const res = await fetch(`/api/plans/${planId}/lock`, {
       method: "POST",
       headers: authHeaders(),
@@ -306,21 +332,29 @@ export function ChatPane({
     const data = await res.json();
     if (!res.ok) {
       toast.error(data.error || "无法锁定计划");
-      return;
+      return false;
     }
     onPlanLocked(planId);
     toast.success("已锁定计划。请在右侧任务卡复核后批准；锁定不会提交天河。");
+    return true;
   }
 
   async function send(text: string) {
     const query = text.trim();
     if (!query || loading) return;
+    const lockId = shouldInvokeLockApi(query, activePlan);
     setInput("");
     // Appending the user turn is what drives the auto-scroll effect below;
     // assistant turns deliberately do not move the viewport.
     setMessages((m) => [...m, { id: crypto.randomUUID(), role: "user", content: query }]);
     setLoading(true);
     setProgress([]);
+    // Same POST as the 锁定计划 button, so the task card can show 待批准
+    // before the assistant reply lands.
+    if (lockId) {
+      const ok = await lockPlan(lockId);
+      if (ok) setActivePlan({ id: lockId, status: "locked" });
+    }
 
     // Accumulate the turn, then commit one assistant message on completion so
     // the streamed reply/cards land atomically.
@@ -334,7 +368,12 @@ export function ChatPane({
       });
       if (finalCards.length) {
         const plan = (finalCards as Card[]).find((c) => c.kind === "plan")?.plan;
-        if (plan?.id) onPlan(plan.id);
+        if (plan?.id) {
+          setActivePlan({ id: plan.id, status: plan.status || "" });
+          if (plan.status === "locked") onPlanLocked(plan.id);
+          else if (plan.status === "confirmed" || plan.status === "confirming") onPlanApproved?.(plan.id);
+          else onPlan(plan.id);
+        }
       }
       setLoading(false);
       setProgress([]);
@@ -342,7 +381,7 @@ export function ChatPane({
     };
 
     streamRef.current = streamZhisheng(
-      { query, conversationId: cid, mode },
+      { query, conversationId: cid, mode, planId: lockId || activePlan?.id || undefined },
       {
         onStage: (s) =>
           setProgress((prev) => {
