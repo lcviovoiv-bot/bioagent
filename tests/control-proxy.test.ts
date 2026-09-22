@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { once } from "node:events";
 import { SESSION_COOKIE } from "../src/lib/auth";
-import { adaptControlUser, asJobEnvelope, asJobsEnvelope, asWalletEnvelope, tokenFromSetCookie } from "../src/lib/control/adapt";
+import { adaptControlUser, asConfirmEnvelope, asJobEnvelope, asJobsEnvelope, asWalletEnvelope, tokenFromSetCookie, withConfirmDefaults } from "../src/lib/control/adapt";
 import { CONTROL_SESSION_COOKIE, controlBaseUrl, controlProxyEnabled, DEFAULT_CONTROL_URL } from "../src/lib/control/config";
 import { cookieHeaderForControl, sessionTokenFromRequest } from "../src/lib/control/proxy";
 
@@ -130,6 +130,19 @@ function handle(url: string, req: IncomingMessage, res: ServerResponse, body: st
     json(res, 200, { id: "job1", status: "cancelled" });
     return;
   }
+  const planConfirm = url.match(/^\/v1\/plans\/([^/]+)\/confirm$/);
+  if (planConfirm && req.method === "POST") {
+    const parsed = body ? (JSON.parse(body) as { pipelinePriceFen?: number; tokenEstimateFen?: number }) : {};
+    if (parsed.pipelinePriceFen === 1) {
+      json(res, 402, { error: "余额不足：需要 117 分，可用 10 分", needFen: 117, availableFen: 10 });
+      return;
+    }
+    json(res, 200, {
+      job: { id: "job-confirm", planId: decodeURIComponent(planConfirm[1]), status: "queued", billId: "bill1" },
+      bill: { id: "bill1", jobId: "job-confirm", status: "running", frozenFen: parsed.tokenEstimateFen === 15 ? 62 : 0 },
+    });
+    return;
+  }
   json(res, 404, { error: "no such mock" });
 }
 
@@ -190,6 +203,23 @@ describe("control proxy config", () => {
     });
     assert.deepEqual(asJobsEnvelope([{ id: "j" }]), { jobs: [{ id: "j" }] });
     assert.deepEqual(asJobEnvelope({ id: "j" }), { job: { id: "j" }, resume: null });
+    assert.deepEqual(asConfirmEnvelope({ job: { id: "j" }, bill: { id: "b" } }), {
+      job: { id: "j" },
+      bill: { id: "b" },
+    });
+    assert.deepEqual(
+      withConfirmDefaults({ useDemoData: true }, { pipelineId: "plot-agent-v1", pipelinePriceFen: 40, cpus: 1, memMb: 512, timeSec: 600 }),
+      {
+        useDemoData: true,
+        pipelineId: "plot-agent-v1",
+        pipelinePriceFen: 40,
+        cpus: 1,
+        memMb: 512,
+        timeSec: 600,
+        tokenEstimateFen: 15,
+      },
+    );
+    assert.equal(withConfirmDefaults({ pipelineId: "keep", tokenEstimateFen: 0 }).tokenEstimateFen, 0);
   });
 });
 
@@ -325,6 +355,59 @@ describe("flag-gated routes", () => {
     const body = (await res.json()) as { error: string };
     assert.equal(body.error, "control_unreachable");
     process.env.BIOGENIUS_CONTROL_URL = url;
+  });
+
+  it("proxies plan confirm and passes through insufficient balance", async () => {
+    hits.length = 0;
+    const { POST } = await import("../src/app/api/plans/[id]/confirm/route");
+    process.env.BIOGENIUS_CONTROL_PROXY = "0";
+    const before = hits.length;
+    const off = await POST(new Request("http://localhost/api/plans/plan_abc/confirm", { method: "POST" }), {
+      params: Promise.resolve({ id: "plan_abc" }),
+    });
+    assert.equal(off.status, 401);
+    assert.equal(hits.length, before);
+
+    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    const bad = await POST(new Request("http://localhost/api/plans/../x/confirm", { method: "POST" }), {
+      params: Promise.resolve({ id: "../x" }),
+    });
+    assert.equal(bad.status, 400);
+    assert.equal(hits.length, before);
+
+    const ok = await POST(
+      new Request("http://localhost/api/plans/plan_abc/confirm", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: "zs_session=sess-token" },
+        body: JSON.stringify({ pipelineId: "plot-agent-v1", pipelinePriceFen: 40, cpus: 1, timeSec: 3600, useDemoData: true }),
+      }),
+      { params: Promise.resolve({ id: "plan_abc" }) },
+    );
+    assert.equal(ok.status, 200);
+    const okBody = (await ok.json()) as { job: { id: string; planId: string }; bill: { frozenFen: number } };
+    assert.equal(okBody.job.id, "job-confirm");
+    assert.equal(okBody.job.planId, "plan_abc");
+    assert.equal(okBody.bill.frozenFen, 62);
+    const forwarded = JSON.parse(hits.at(-1)?.body || "{}") as { tokenEstimateFen?: number; useDemoData?: boolean };
+    assert.equal(forwarded.tokenEstimateFen, 15);
+    assert.equal(forwarded.useDemoData, true);
+    assert.equal(hits.at(-1)?.url, "/v1/plans/plan_abc/confirm");
+    assert.match(hits.at(-1)?.cookie || "", /zs_session=sess-token/);
+
+    const poor = await POST(
+      new Request("http://localhost/api/plans/plan_poor/confirm", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-auth-token": "sess-token" },
+        body: JSON.stringify({ pipelineId: "plot-agent-v1", pipelinePriceFen: 1, cpus: 1, timeSec: 1 }),
+      }),
+      { params: Promise.resolve({ id: "plan_poor" }) },
+    );
+    assert.equal(poor.status, 402);
+    const poorBody = (await poor.json()) as { error: string; needFen: number; availableFen: number };
+    assert.equal(poorBody.error, "余额不足：需要 117 分，可用 10 分");
+    assert.equal(poorBody.needFen, 117);
+    assert.equal(poorBody.availableFen, 10);
+    assert.match(hits.at(-1)?.cookie || "", /zs_session=sess-token/);
   });
 
   it("passes through Go 401 without inventing a user", async () => {

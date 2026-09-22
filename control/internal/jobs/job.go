@@ -16,13 +16,16 @@ import (
 )
 
 var (
-	ErrJobNotFound      = errors.New("job not found")
+	ErrJobNotFound       = errors.New("job not found")
 	ErrJobNotCancellable = errors.New("job not cancellable")
+	ErrPlanJobMissing    = errors.New("计划已确认但任务缺失")
+	ErrInvalidConfirm    = errors.New("pipelineId required")
 )
 
 type Job struct {
 	ID               string     `json:"id"`
 	UserID           string     `json:"userId"`
+	PlanID           string     `json:"planId,omitempty"`
 	PipelineID       string     `json:"pipelineId"`
 	Adapter          string     `json:"adapter"`
 	Status           string     `json:"status"`
@@ -161,7 +164,7 @@ func (s *Service) Get(ctx context.Context, userID, jobID string) (*Job, error) {
 
 func (s *Service) List(ctx context.Context, userID string) ([]Job, error) {
 	rows, err := s.Pool.Query(ctx, `
-SELECT id, user_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
+SELECT id, user_id, plan_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
   pipeline_price_fen, token_estimate_fen, bill_id, error, log_tail,
   started_at, ended_at, created_at, updated_at
 FROM jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100`, userID)
@@ -288,7 +291,7 @@ UPDATE jobs SET status='cancelled', ended_at=$2, updated_at=$2 WHERE id=$1`, j.I
 // ListRunningIDs returns (userID, jobID) pairs for background sync.
 func (s *Service) ListRunning(ctx context.Context) ([]Job, error) {
 	rows, err := s.Pool.Query(ctx, `
-SELECT id, user_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
+SELECT id, user_id, plan_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
   pipeline_price_fen, token_estimate_fen, bill_id, error, log_tail,
   started_at, ended_at, created_at, updated_at
 FROM jobs WHERE status='running' AND adapter='mock' ORDER BY started_at ASC NULLS LAST LIMIT 50`)
@@ -316,9 +319,17 @@ func isTerminal(status string) bool {
 	}
 }
 
+type rowQuery interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 func (s *Service) getByID(ctx context.Context, jobID string) (*Job, error) {
-	row := s.Pool.QueryRow(ctx, `
-SELECT id, user_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
+	return getJobQ(ctx, s.Pool, jobID)
+}
+
+func getJobQ(ctx context.Context, q rowQuery, jobID string) (*Job, error) {
+	row := q.QueryRow(ctx, `
+SELECT id, user_id, plan_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
   pipeline_price_fen, token_estimate_fen, bill_id, error, log_tail,
   started_at, ended_at, created_at, updated_at
 FROM jobs WHERE id=$1`, jobID)
@@ -337,7 +348,7 @@ func scanJob(row scannable) (*Job, error) {
 	var j Job
 	var billID *string
 	err := row.Scan(
-		&j.ID, &j.UserID, &j.PipelineID, &j.Adapter, &j.Status, &j.ExternalID,
+		&j.ID, &j.UserID, &j.PlanID, &j.PipelineID, &j.Adapter, &j.Status, &j.ExternalID,
 		&j.CPUs, &j.MemMb, &j.TimeSec, &j.PipelinePriceFen, &j.TokenEstimateFen,
 		&billID, &j.Error, &j.LogTail, &j.StartedAt, &j.EndedAt, &j.CreatedAt, &j.UpdatedAt,
 	)

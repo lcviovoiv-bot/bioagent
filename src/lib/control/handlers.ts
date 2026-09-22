@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   adaptControlUser,
+  asConfirmEnvelope,
   asJobEnvelope,
   asJobsEnvelope,
   asWalletEnvelope,
@@ -112,4 +113,14 @@ export function proxyJobSync(req: Request, id: string) {
 
 export function proxyJobCancel(req: Request, id: string) {
   return proxyJobPost(req, id, "cancel");
+}
+
+/** POST /api/plans/:id/confirm → POST /v1/plans/:id/confirm. `body` is the JSON already prepared. */
+export async function proxyPlanConfirm(req: Request, id: string, body: string) {
+  const safe = safeJobId(id);
+  if (!safe) return NextResponse.json({ error: "invalid id" }, { status: 400 });
+  const up = await callControl(req, `/v1/plans/${safe}/confirm`, { method: "POST", body });
+  const http = httpOk(up);
+  if (http instanceof NextResponse) return http;
+  return jsonWithSetCookies(http.status, asConfirmEnvelope(http.json), http.setCookies);
 }

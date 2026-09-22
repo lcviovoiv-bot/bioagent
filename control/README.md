@@ -1,13 +1,13 @@
-# biogenius-control（P2：Job 编排 + Mock HPC；P4：bgctl CLI）
+# biogenius-control（P2：Job 编排 + Mock HPC；P4：bgctl CLI；P5：计划确认冻结）
 
-智生云算 Go 控制面：API 骨架 + Postgres + auth session + wallet + jobs（freeze → mock run → settle/forfeit）+ `bgctl` CLI。
+智生云算 Go 控制面：API 骨架 + Postgres + auth session + wallet + jobs（freeze → mock run → settle/forfeit）+ 计划确认冻结 + `bgctl` CLI。
 
 ## 已在本机验证
 
 - Go 1.24.4
 - Docker 26.1 + 容器 `biogenius-pg`（Postgres 16，端口 5432）
 - `biogeniusd` 监听 **:18080**（8080 被其他服务占用）
-- 服务版本 `0.3.0-p2`；CLI `bgctl` `0.4.0-p4`
+- 服务版本 `0.5.0-p5`；CLI `bgctl` `0.4.0-p4`
 
 ## 启动
 
@@ -88,7 +88,7 @@ curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/wallet
 
 ## 与 Next.js 一起跑（P3）
 
-Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的登录 / 登出 / `me`、钱包余额与充值、作业创建 / 列表 / 详情 / sync / 取消转到 `biogeniusd`。聊天、计划确认、发票、支付、短信注册、Python agent 网关继续走 Next/Prisma。
+Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的登录 / 登出 / `me`、钱包余额与充值、作业创建 / 列表 / 详情 / sync / 取消，以及 `POST /api/plans/:id/confirm` 转到 `biogeniusd`。聊天、计划起草、发票、支付、短信注册、Python agent 网关继续走 Next/Prisma。
 
 ```bash
 # 终端 A — Postgres + biogeniusd :18080
@@ -128,7 +128,7 @@ curl -s -b /tmp/zs.ck -X POST http://127.0.0.1:43127/api/auth/logout
 
 会话：cookie 名都是 `zs_session`。代理把浏览器的 `Cookie` 和 Go 的 `Set-Cookie` 转回去。Next 客户端还会把 token 放在 `X-Auth-Token`（或 `Authorization: Bearer`）；代理按 Next 的优先级（header，然后 Bearer，然后 cookie）把选中的 token 写成上游的 `zs_session`。两套库存的是不同的 session 行，切换 `BIOGENIUS_CONTROL_PROXY` 后需要重新登录。
 
-Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做查询，sync 走 `POST /api/jobs/:id/sync`（`biogeniusd` 的 worker 仍会自己推进 mock 作业）。`GET /api/wallet` 包成 `{ wallet, ledger: [], bills: [] }`，因为 Go 的 `GET /v1/wallet` 只有余额。作业下载、postmortem、计划确认创建的 Prisma 作业留在 Next。
+Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做查询，sync 走 `POST /api/jobs/:id/sync`（`biogeniusd` 的 worker 仍会自己推进 mock 作业）。`GET /api/wallet` 包成 `{ wallet, ledger: [], bills: [] }`，因为 Go 的 `GET /v1/wallet` 只有余额。作业下载、postmortem、计划起草留在 Next。代理打开时，计划确认只做冻结（见下节），不提交 Python 网关。
 
 | Next | Go | 代理打开时的响应 |
 | --- | --- | --- |
@@ -142,9 +142,40 @@ Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做
 | `GET /api/jobs/:id` | `GET /v1/jobs/:id` | `{ job, resume: null }` |
 | `POST /api/jobs/:id/sync` | `POST /v1/jobs/:id/sync` | `{ job, resume: null }`。关闭时 404 |
 | `DELETE /api/jobs/:id` | `POST /v1/jobs/:id/cancel` | `{ job, resume: null }` |
+| `POST /api/plans/:id/confirm` | `POST /v1/plans/:id/confirm` | `{ job, bill }`。关闭时仍走 Prisma `confirmAndSubmit` |
+
+## 计划确认冻结（P5）
+
+`POST /v1/plans/{planId}/confirm` 做 Next `confirmAndSubmit` → `freezeForJob` 的扣款，不调用 Python agent 网关，也不走 mock HPC submit。
+
+- 登录用户（`zs_session`）
+- 冻结额与 `src/lib/money.ts` 的 `estimateFrozenFen` 相同：`max(ceil(核时分×1.3), 核时分) + token + pipelinePrice`。核时分 = `ceil(cpus × timeSec × 5 / 3600)`。请求没写 `tokenEstimateFen` 时用 **15**（确认路径的固定垫付）
+- 原子条件：`available >= frozen` 才扣可用、加冻结，并写入 `task_bills`（running）+ `wallet_ledger`（freeze）
+- `plan_confirms` 记下 `planId` / `jobId` / `billId`。同一用户对同一 plan 再确认返回原来的 job，不再冻第二次
+- 余额不足：**402**，`{"error":"余额不足：需要 N 分，可用 M 分","needFen":N,"availableFen":M}`，钱包不变，plan 保持 open，充值后可重试
+- 之后结算：`POST /v1/wallet/settle`（`jobId` + `actualFen`）。取消：`POST /v1/jobs/{jobId}/cancel`（Forfeit，不把 available 打成 0）
+
+```bash
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"pipelineId":"plot-agent-v1","pipelinePriceFen":40,"cpus":1,"memMb":1024,"timeSec":3600}' \
+  http://127.0.0.1:18080/v1/plans/plan_demo1/confirm
+
+# 再确认一次：同一个 job id，冻结流水仍是一条
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"pipelineId":"plot-agent-v1","pipelinePriceFen":40,"cpus":1,"timeSec":3600}' \
+  http://127.0.0.1:18080/v1/plans/plan_demo1/confirm
+
+# 结算（actual 不超过冻结额；差额退回 available）
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"jobId":"<jobId>","actualFen":10}' \
+  http://127.0.0.1:18080/v1/wallet/settle
+```
+
+经 Next（`BIOGENIUS_CONTROL_PROXY=1`）时路径是 `POST /api/plans/plan_demo1/confirm`，cookie 同样转发。请求里已有 `pipelineId` 就原样带上，并在省略 token 时补 15。没有 `pipelineId` 时，Next 若能在 Prisma 读到该计划，会补上 `pipelinePriceFen` / `cpus` / `memMb` / `timeSec`。计划起草接口仍在 Prisma。
 
 ## 迁移
 
 - `20260922_p0_init` — schema_migrations + catalog_sku
 - `20260922_p1_auth_wallet` — users / sessions / user_wallets / wallet_ledger / task_bills + demo seed
 - `20260922_p2_jobs` — jobs 表 + user/status 索引
+- `20260922_p5_plan_confirm` — `jobs.plan_id` + `plan_confirms`（user+plan → job/bill）
