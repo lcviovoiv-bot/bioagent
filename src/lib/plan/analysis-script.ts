@@ -2,6 +2,18 @@ import { spawn } from "child_process";
 import { mkdir, readFile, readdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { getPipeline } from "@/lib/pipelines/catalog";
+import {
+  CUSTOMER_RERUN,
+  readClusterScript,
+  renderDifferentialScript,
+  renderGuide,
+  renderPlotScript,
+  renderRequirements,
+  renderRunScript,
+  shipsClusterScript,
+  shipsDifferential,
+  type CustomerFile,
+} from "@/lib/plan/customer-code";
 import { readPlanSummary } from "@/lib/plan/summary";
 
 /** Stable seed so the same plan reproduces the same script. */
@@ -138,8 +150,12 @@ if __name__ == "__main__":
       pipelineName: input.pipelineName,
       sampleCount: input.sampleCount,
       seed,
-      python: "3",
+      python: ">=3.9",
       pythonRequires: ["stdlib"],
+      requirements: "code/requirements.txt",
+      rerunFigures: CUSTOMER_RERUN.figures,
+      rerunAll: CUSTOMER_RERUN.all,
+      guide: "使用说明.md",
       inputs: inputs.map((file) => ({
         name: file.name,
         path: file.stagedPath || `in/${file.name}`,
@@ -154,19 +170,29 @@ if __name__ == "__main__":
 
   const reproduce = `# 复现说明
 
+完整说明见同目录的 \`使用说明.md\`（交付包根目录也有一份）。
+
 在解压后的交付目录（\`code/\` 与 \`figures/\`、\`results/\` 同级）执行：
 
 \`\`\`bash
+${CUSTOMER_RERUN.all}
+\`\`\`
+
+分步命令：
+
+\`\`\`bash
 ${RERUN}
+${CUSTOMER_RERUN.figures}
 \`\`\`
 
 作业目录里同样可以执行上面的命令（该目录同时有 \`in/\` 与 \`out/\`）。
 
-- 随机种子：\`${seed}\`（也写在 \`code/analysis.py\` 与 \`code/environment.json\`）
+- 随机种子：\`${seed}\`（\`code/seed.txt\`、\`code/analysis.py\`、\`code/environment.json\`）
 - 输入：${inputs.map((file) => `\`${file.stagedPath || `in/${file.name}`}\``).join("、")}
-- 步骤脚本与中文注释：\`code/analysis.py\`
-- 环境与参数：\`code/environment.json\`
-- 图件在 \`figures/\`，像素里不含产品名称。
+- 步骤脚本：\`code/analysis.py\`（中文注释）
+- 作图脚本：\`code/plot_figures.py\`（中文注释；图内不含产品名称）
+- 环境：Python >= 3.9，仅标准库，见 \`code/requirements.txt\`
+- 图件在 \`figures/\`。图注在 \`使用说明.md\`，不写进图片像素。
 `;
 
   return { seed, script, reproduce, environment: environment + "\n" };
@@ -176,14 +202,59 @@ export async function writeAnalysisBundle(workDir: string, input: AnalysisScript
   const bundle = renderAnalysisBundle(input);
   const dir = join(workDir, "code");
   await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, "analysis.py"), bundle.script, "utf8");
-  await writeFile(join(dir, "REPRODUCE.md"), bundle.reproduce, "utf8");
-  await writeFile(join(dir, "environment.json"), bundle.environment, "utf8");
-  await writeFile(
-    join(dir, "environment.txt"),
-    `pipeline: ${input.pipelineId}\nseed: ${bundle.seed}\nrerun: ${RERUN}\npython: 3\n`,
-    "utf8",
-  );
+  const files: CustomerFile[] = [
+    { name: "analysis.py", body: bundle.script, purpose: "按锁定步骤写出分析记录，带中文注释" },
+    { name: "plot_figures.py", body: renderPlotScript(), purpose: "从差异表重画火山图；图片像素不含产品名称" },
+    { name: "requirements.txt", body: renderRequirements(), purpose: "Python 版本说明；本次只用标准库" },
+    { name: "run.sh", body: renderRunScript(), purpose: "依次运行分析和作图" },
+    { name: "seed.txt", body: `${bundle.seed}\n`, purpose: "本次随机种子" },
+    {
+      name: "params.json",
+      body:
+        JSON.stringify(
+          {
+            pipelineId: input.pipelineId,
+            sampleCount: input.sampleCount,
+            seed: bundle.seed,
+            figure: { kind: "volcano", padj: 0.05, absLog2Fc: 1, title: "Volcano plot" },
+          },
+          null,
+          2,
+        ) + "\n",
+      purpose: "流水线、样本数、种子和作图阈值",
+    },
+    { name: "environment.json", body: bundle.environment, purpose: "版本、种子、输入路径和复现命令" },
+    {
+      name: "environment.txt",
+      body: `pipeline: ${input.pipelineId}\nseed: ${bundle.seed}\npython: >=3.9\nrerun: ${RERUN}\nrerun_figures: ${CUSTOMER_RERUN.figures}\nrerun_all: ${CUSTOMER_RERUN.all}\nrequirements: stdlib\n`,
+      purpose: "环境摘要，便于直接打开查看",
+    },
+    { name: "REPRODUCE.md", body: bundle.reproduce, purpose: "短复现说明，详细步骤见使用说明" },
+  ];
+  if (shipsDifferential(input.pipelineId)) {
+    files.push({
+      name: "differential.py",
+      body: renderDifferentialScript(),
+      purpose: "从 counts 和 metadata 计算差异表",
+    });
+  }
+  if (shipsClusterScript(input.pipelineId)) {
+    const cluster = await readClusterScript();
+    if (cluster) {
+      files.push({
+        name: "cluster_submit.sh",
+        body: cluster,
+        purpose: "天河作业脚本副本；本地复现用 run.sh",
+      });
+    }
+  }
+  files.push({ name: "使用说明.md", body: "", purpose: "文件说明、环境、命令、输入输出、种子和图注" });
+  const guide = renderGuide({ ...input, seed: bundle.seed, files });
+  const guideFile = files.find((file) => file.name === "使用说明.md");
+  if (guideFile) guideFile.body = guide;
+  for (const file of files) {
+    await writeFile(join(dir, file.name), file.body, "utf8");
+  }
   return bundle;
 }
 
@@ -262,6 +333,13 @@ export async function publishAnalysisCode(workDir: string): Promise<void> {
   } catch (error) {
     console.error("[analysis-script] run failed", error instanceof Error ? error.message : error);
   }
+  const plot = join(workDir, "code", "plot_figures.py");
+  try {
+    await readFile(plot, "utf8");
+    await runPython(plot, workDir);
+  } catch (error) {
+    console.error("[analysis-script] figure script failed", error instanceof Error ? error.message : error);
+  }
   const dest = join(workDir, "out", "code");
   await mkdir(dest, { recursive: true });
   for (const name of await readdir(join(workDir, "code"))) {
@@ -278,7 +356,13 @@ export async function publishAnalysisCode(workDir: string): Promise<void> {
   }
   if (!report.includes("code/analysis.py")) {
     const extra =
-      "\n## 可复现代码\n\n- `code/analysis.py` — 带中文步骤注释的分析脚本\n- `code/REPRODUCE.md` — 复现命令、种子与输入路径\n- `code/environment.json` — 版本、种子、参数\n";
+      "\n## 可复现代码\n\n- `使用说明.md` — 每个文件的用途、环境、复现命令、输入输出、种子和图注\n- `code/analysis.py` — 带中文步骤注释的分析脚本\n- `code/plot_figures.py` — 重画火山图的作图脚本\n- `code/requirements.txt` — Python >= 3.9，仅标准库\n- `code/run.sh` — `bash code/run.sh`\n";
     await writeFile(reportPath, report ? `${report.trim()}\n${extra}` : `# 交付\n${extra}`, "utf8");
+  }
+  try {
+    const guide = await readFile(join(workDir, "code", "使用说明.md"));
+    await writeFile(join(workDir, "out", "使用说明.md"), guide);
+  } catch {
+    /* guide is optional for older work dirs */
   }
 }

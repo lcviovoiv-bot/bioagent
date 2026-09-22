@@ -333,6 +333,13 @@ describe("natural-language confirm locks, then approve freezes", () => {
     assert.equal(svg.includes("智生"), false);
     assert.equal(svg.includes("BioGenius"), false);
     assert.match(svg, /log2FC/);
+    const plot = await readFile(join(outDir, "code", "plot_figures.py"), "utf8");
+    assert.match(plot, /步骤 1/);
+    assert.equal(plot.includes("智生"), false);
+    const guide = await readFile(join(outDir, "使用说明.md"), "utf8");
+    assert.match(guide, /bash code\/run\.sh/);
+    assert.match(guide, /requirements\.txt/);
+    assert.match(guide, /图注/);
     const report = await readFile(join(outDir, "REPORT.md"), "utf8");
     assert.match(report, /code\/analysis\.py/);
     await prisma.$disconnect();
