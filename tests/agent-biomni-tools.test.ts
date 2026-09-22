@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { getPipeline } from "../src/lib/pipelines/catalog";
 import {
   BIOMNI_TOOLS,
   biomniCatalogDigest,
@@ -131,16 +132,27 @@ describe("biomni / native pure tools", () => {
   });
 });
 
-describe("biomni / routed tools are honest", () => {
-  it("refuses to run a GPU tool and points at the gateway", async () => {
-    const out = await runBiomniTool("create_scvi_embeddings_scRNA", "{}");
-    assert.match(out, /不能在对话中直接运行/);
-    assert.match(out, /分析网关/);
-    assert.match(out, /不要声称已经跑出结果/);
+describe("biomni / routed tools are honest and now reachable", () => {
+  it("binds every routed tool to a runnable SKU", () => {
+    const routed = BIOMNI_TOOLS.filter((t) => t.kind === "routed");
+    assert.ok(routed.length >= 5);
+    for (const t of routed) {
+      assert.ok(t.pipelineId, `${t.name} must name the SKU that can run it`);
+    }
+    // Every bound SKU has to actually exist in the catalogue.
+    for (const t of routed) assert.ok(getPipeline(t.pipelineId!), `${t.pipelineId} is not a pipeline`);
   });
 
-  it("refuses the python REPL", async () => {
-    assert.match(await runBiomniTool("run_python_repl", JSON.stringify({ command: "print(1)" })), /python/);
+  it("explains what it needs when there is no project to draft into", async () => {
+    const out = await runBiomniTool("create_scvi_embeddings_scRNA", "{}");
+    assert.match(out, /不能在对话中直接运行/);
+    assert.match(out, /工作台/);
+    assert.doesNotMatch(out, /已起草|已完成|跑完/);
+  });
+
+  it("never claims a result before the user confirms", async () => {
+    const out = await runBiomniTool("run_python_repl", JSON.stringify({ command: "print(1)" }));
+    assert.doesNotMatch(out, /执行结果|已完成|输出为/);
   });
 });
 

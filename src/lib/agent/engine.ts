@@ -124,7 +124,7 @@ export async function runZhisheng(input: {
   const llmKey = llmDisabled ? "" : process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
   if (llmKey) {
     try {
-      const llm = await callDeepseek(q, llmKey, history, { projectId: project.id });
+      const llm = await callDeepseek(q, llmKey, history, { projectId: project.id, userId: input.userId });
       reply = llm.reply;
       tokenFen = llm.tokenFen;
     } catch (e) {
@@ -609,6 +609,9 @@ function toPlanCard(
   };
 }
 
+/** Tool context for one turn: what to read, and who may have a plan drafted. */
+type AgentToolContext = DataToolContext & { userId?: string };
+
 /** How many tool round-trips a single turn may take before answering. */
 export const MAX_TOOL_ROUNDS = 3;
 
@@ -636,7 +639,7 @@ async function callDeepseek(
   query: string,
   apiKey: string,
   history: HistoryTurn[] = [],
-  ctx?: DataToolContext,
+  ctx?: AgentToolContext,
 ): Promise<{ reply: string; tokenFen: number }> {
   const key = apiKey;
   const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
@@ -742,13 +745,18 @@ async function callDeepseek(
 export async function dispatchAgentTool(
   name: string,
   argsJson: string,
-  ctx?: DataToolContext,
+  ctx?: AgentToolContext,
 ): Promise<string> {
   if ((DATA_TOOL_NAMES as readonly string[]).includes(name)) {
     if (!ctx) return `错误：工具「${name}」需要项目上下文，当前不可用。`;
     return runDataTool(name as DataToolName, argsJson, ctx);
   }
-  return runBiomniTool(name, argsJson);
+  // Routed Biomni tools need to know whose project to draft a plan into; native
+  // ones only need the caller's blobs (and some need nothing at all).
+  return runBiomniTool(name, argsJson, {
+    projectId: ctx?.projectId,
+    userId: ctx?.userId,
+  });
 }
 
 /**
@@ -759,7 +767,7 @@ export async function callZhishengWithTools(
   query: string,
   apiKey: string,
   history: HistoryTurn[] = [],
-  ctx?: DataToolContext,
+  ctx?: AgentToolContext,
 ): Promise<string> {
   return (await callDeepseek(query, apiKey, history, ctx)).reply;
 }

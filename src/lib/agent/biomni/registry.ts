@@ -19,6 +19,8 @@
  * the turn.
  */
 
+import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
+
 export type BiomniToolKind = "native" | "routed";
 
 export type BiomniParam = {
@@ -37,6 +39,12 @@ export type BiomniToolMeta = {
   summary: string;
   /** What a `routed` tool needs before the gateway can run it. */
   needs?: ("network" | "python" | "gpu" | "large-data")[];
+  /**
+   * For a `routed` tool: the BioGenius SKU that can actually run it. Routing is
+   * the difference between "we know about this tool" and "you can use it" —
+   * a routed tool without a SKU is still unreachable, and says so.
+   */
+  pipelineId?: string;
   params: BiomniParam[];
 };
 
@@ -356,6 +364,7 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     kind: "routed",
     summary: "用 scVI 生成单细胞嵌入表示。",
     needs: ["python", "gpu", "large-data"],
+    pipelineId: "scrna-seq-v1",
     params: [
       { name: "adata_filename", type: "string", required: true, description: "AnnData 文件名" },
       { name: "batch_key", type: "string", required: true, description: "批次列名" },
@@ -368,6 +377,7 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     kind: "routed",
     summary: "单细胞亚群自动注释（细胞类型标注）。",
     needs: ["python", "large-data"],
+    pipelineId: "scrna-seq-v1",
     params: [
       { name: "adata_filename", type: "string", required: true, description: "AnnData 文件名" },
       { name: "cluster_key", type: "string", required: true, description: "聚类列名" },
@@ -379,6 +389,7 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     kind: "routed",
     summary: "用 MACS2 做 ChIP-seq peak calling。",
     needs: ["python", "large-data"],
+    pipelineId: "chipseq-v1",
     params: [
       { name: "sample_files", type: "string[]", required: true, description: "处理组 BAM 文件" },
       { name: "control_files", type: "string[]", description: "对照组 BAM 文件" },
@@ -391,6 +402,7 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     kind: "routed",
     summary: "分析 Hi-C 染色质互作。",
     needs: ["python", "large-data"],
+    pipelineId: "hic-v1",
     params: [
       { name: "hic_file_path", type: "string", required: true, description: ".hic 文件路径" },
       { name: "regulatory_elements_bed", type: "string", required: true, description: "调控元件 BED" },
@@ -402,6 +414,7 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     kind: "routed",
     summary: "用 ESM 蛋白语言模型生成基因/蛋白嵌入。",
     needs: ["python", "gpu"],
+    pipelineId: "structure-query-v1",
     params: [{ name: "sequence", type: "string", required: true, description: "蛋白序列" }],
   },
   {
@@ -410,6 +423,7 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     kind: "routed",
     summary: "在受控 Python 沙箱中执行代码片段。",
     needs: ["python"],
+    pipelineId: "sandbox-96",
     params: [{ name: "command", type: "string", required: true, description: "要执行的 Python 代码" }],
   },
 ];
@@ -432,7 +446,8 @@ export function biomniCatalogDigest(): string {
     .join("、");
   return (
     `可用生信工具（Biomni 原生，可直接调用）：${native}。` +
-    `需要算力/环境的重工具（需经分析网关，不要说已直接跑完）：${routed}。`
+    `重工具（需 python/gpu，交给分析网关：可起草为确认门控的分析计划，未确认不扣积分，` +
+    `在确认前不要声称已经跑出结果）：${routed}。`
   );
 }
 
@@ -473,6 +488,12 @@ export type BiomniContext = {
   /** Injectable for tests; defaults to global fetch. */
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /**
+   * Present when the caller can draft a plan on the user's behalf. Without
+   * these, a routed tool can only explain what it needs.
+   */
+  userId?: string;
+  projectId?: string;
 };
 
 const USER_AGENT = "BioGenius-Zhisheng/1.0 (biomni bridge)";
@@ -678,10 +699,71 @@ const NATIVE_IMPL: Record<string, Impl> = {
 };
 
 /**
+ * A routed tool: hand the work to a real SKU.
+ *
+ * The tool still will not run inside the chat — a GPU job is not something a
+ * chat turn can do. But instead of ending the conversation, it drafts a plan
+ * for the SKU that can run it. Drafting is free and reversible, and the
+ * platform's own confirm gate still stands between the draft and any spend, so
+ * this never bypasses 「未确认不扣积分」.
+ */
+async function routeToGateway(
+  meta: BiomniToolMeta,
+  args: Record<string, unknown>,
+  ctx: BiomniContext,
+): Promise<string> {
+  const needs = (meta.needs ?? []).join(" / ") || "额外运行环境";
+  const head = `「${meta.name}」（Biomni ${meta.module}）需要 ${needs}，不能在对话中直接运行。`;
+
+  if (!ctx.userId || !ctx.projectId) {
+    return `${head}请在工作台中打开一个项目后再调用它，我会把它起草成可执行的分析计划。`;
+  }
+  if (!meta.pipelineId) {
+    return `${head}该工具尚未绑定可执行的分析流程，暂时无法提交。`;
+  }
+
+  // Loaded lazily: the registry must stay importable without a database, so
+  // the pure-tool tests never need one.
+  let jobs: typeof import("@/lib/hpc/jobs");
+  try {
+    jobs = await import("@/lib/hpc/jobs");
+  } catch {
+    return `${head}分析网关暂不可用，请稍后再试。`;
+  }
+
+  try {
+    const pipe = getPipeline(meta.pipelineId);
+    const plan = await jobs.createDraftPlan({
+      userId: ctx.userId,
+      projectId: ctx.projectId,
+      pipelineId: meta.pipelineId,
+      params: {
+        goal: `Biomni 工具 ${meta.name}`,
+        biomniTool: meta.name,
+        biomniModule: meta.module,
+        biomniArgs: args,
+        workbenchMode: "orchestrate",
+      },
+      sampleCount: 1,
+      routeSource: `biomni:${meta.module}`,
+    });
+    await jobs.attachPlanRun(plan.id, defaultPlanSteps(pipe));
+    return [
+      head,
+      `已把它起草为「${pipe.name}」分析计划（草稿 ${plan.id}，${pipe.priceCopy}）。`,
+      `请在中间栏核对后点击确认 —— 未确认不会预冻结积分，也不会开始计算。`,
+    ].join("");
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return `${head}暂未能起草计划：${msg}`;
+  }
+}
+
+/**
  * Run one Biomni tool. Always resolves to a string.
  *
- * A `routed` tool is not executed here and says so explicitly — the bridge must
- * never let the model believe GPU work has happened when it has not.
+ * A `routed` tool is not executed here: it is drafted as a confirm-gated plan,
+ * so the model can never claim GPU work happened when it has not.
  */
 export async function runBiomniTool(
   name: string,
@@ -691,13 +773,6 @@ export async function runBiomniTool(
   const meta = biomniTool(name);
   if (!meta) return `错误：未知 Biomni 工具「${name}」。可用：${biomniToolNames("native").join("、")}`;
 
-  if (meta.kind === "routed") {
-    return (
-      `「${name}」（Biomni ${meta.module}）需要 ${(meta.needs ?? []).join(" / ")}，不能在对话中直接运行。` +
-      `请把它作为分析计划的一步提交给分析网关执行；在此之前不要声称已经跑出结果。`
-    );
-  }
-
   let args: Record<string, unknown> = {};
   if (argsJson) {
     try {
@@ -706,6 +781,8 @@ export async function runBiomniTool(
       args = {};
     }
   }
+
+  if (meta.kind === "routed") return await routeToGateway(meta, args, ctx);
 
   const impl = NATIVE_IMPL[name];
   if (!impl) return `错误：工具「${name}」标记为原生但尚未实现（内部不一致）。`;
