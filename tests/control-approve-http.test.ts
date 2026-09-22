@@ -118,6 +118,20 @@ describe("flag-on HTTP approve", () => {
       assert.equal(await prisma.userWallet.count({ where: { userId: linked.id } }), 0);
       const bill = await prisma.taskBill.findFirstOrThrow({ where: { userId: linked.id } });
       assert.equal(bill.billingAuthority, "control");
+
+      const { POST: createPay } = await import("../src/app/api/payments/route");
+      const checkout = await createPay(
+        new Request("http://localhost/api/payments", {
+          method: "POST",
+          headers: { ...cookie, "content-type": "application/json" },
+          body: JSON.stringify({ channel: "wechat", amountFen: 1000 }),
+        }),
+      );
+      assert.equal(checkout.status, 200, await checkout.clone().text());
+      const paid = (await checkout.json()) as { order: { userId: string; status: string } };
+      assert.equal(paid.order.userId, linked.id);
+      assert.equal(paid.order.status, "pending");
+      assert.equal(await prisma.userWallet.count({ where: { userId: linked.id } }), 0);
       await prisma.$disconnect();
     } finally {
       if (prevUrl === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
