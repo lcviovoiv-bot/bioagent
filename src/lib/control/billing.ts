@@ -54,6 +54,12 @@ function throwIfError(up: ControlHttp): void {
   throw new ControlCallError(typeof body.error === "string" ? body.error : "control_error", up.status);
 }
 
+export type ControlCreditResult = ControlWallet & {
+  ledgerId: string;
+  /** Null when the control response omitted the ledger amount. */
+  ledgerAmountFen: number | null;
+};
+
 function asWallet(body: unknown): ControlWallet {
   const w = (body && typeof body === "object" ? body : {}) as Partial<ControlWallet>;
   return {
@@ -62,6 +68,15 @@ function asWallet(body: unknown): ControlWallet {
     frozenFen: typeof w.frozenFen === "number" ? w.frozenFen : 0,
     updatedAt: typeof w.updatedAt === "string" ? w.updatedAt : undefined,
     alreadyCredited: w.alreadyCredited === true,
+  };
+}
+
+function asCredit(body: unknown): ControlCreditResult {
+  const extra = (body && typeof body === "object" ? body : {}) as { ledgerId?: unknown; ledgerAmountFen?: unknown };
+  return {
+    ...asWallet(body),
+    ledgerId: typeof extra.ledgerId === "string" ? extra.ledgerId : "",
+    ledgerAmountFen: typeof extra.ledgerAmountFen === "number" ? extra.ledgerAmountFen : null,
   };
 }
 
@@ -90,7 +105,7 @@ function safePhone(phone: string): string {
 export async function creditSessionWallet(
   req: Request,
   input: { amountFen: number; note: string; idempotencyKey: string },
-): Promise<ControlWallet> {
+): Promise<ControlCreditResult> {
   const up = httpOrThrow(
     await callControl(req, "/v1/wallet/recharge", {
       method: "POST",
@@ -102,7 +117,7 @@ export async function creditSessionWallet(
     }),
   );
   throwIfError(up);
-  return asWallet(up.json);
+  return asCredit(up.json);
 }
 
 export async function readSessionWallet(req: Request): Promise<ControlWallet> {
@@ -117,14 +132,43 @@ export async function creditWalletByPhone(input: {
   amountFen: number;
   note: string;
   idempotencyKey: string;
-}): Promise<ControlWallet> {
+}): Promise<ControlCreditResult> {
   const http = await serviceCall("/v1/internal/wallet/credit", "POST", {
     phone: safePhone(input.phone),
     amountFen: input.amountFen,
     note: input.note,
     idempotencyKey: input.idempotencyKey,
   });
-  return asWallet(http.json);
+  return asCredit(http.json);
+}
+
+/** Live check of one Go credit. Null means the control plane could not be read. */
+export async function lookupControlCredit(
+  phone: string,
+  idempotencyKey: string,
+): Promise<{ found: true; ledgerId: string; amountFen: number } | { found: false } | null> {
+  const key = idempotencyKey.trim();
+  if (!key || key.length > 200) return null;
+  let http;
+  try {
+    http = await serviceCall("/v1/internal/wallet/credit/lookup", "POST", {
+      phone: safePhone(phone),
+      idempotencyKey: key,
+    });
+  } catch {
+    return null;
+  }
+  const body = (http.json && typeof http.json === "object" ? http.json : {}) as {
+    found?: unknown;
+    ledgerId?: unknown;
+    amountFen?: unknown;
+  };
+  if (body.found !== true) return { found: false };
+  return {
+    found: true,
+    ledgerId: typeof body.ledgerId === "string" ? body.ledgerId : "",
+    amountFen: typeof body.amountFen === "number" ? body.amountFen : 0,
+  };
 }
 
 export async function adjustWalletByPhone(input: {
