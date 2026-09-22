@@ -1,4 +1,5 @@
-import { requireUserId, unauthorized } from "@/lib/auth";
+import { NextResponse } from "next/server";
+import { requireLinkedUser } from "@/lib/control/session-user";
 import { runZhisheng } from "@/lib/agent/engine";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
@@ -49,8 +50,8 @@ function prefaceStages(query: string, mode?: string): StageEvent[] {
 }
 
 export async function POST(req: Request) {
-  const userId = await requireUserId(req);
-  if (!userId) return unauthorized();
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof NextResponse) return userId;
 
   let body: { query?: string; conversationId?: string; mode?: string };
   try {

@@ -90,7 +90,7 @@ curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/wallet
 
 Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的注册 / 登录 / 登出 / `me`、钱包余额与充值、没有本地任务时的作业列表 / 详情 / sync / 取消，以及入账 / 调账 / Go 作业熔断转到 `biogeniusd`。计划批准仍走 Next：在 Go 上预冻结，再由现有适配器（tianhe-yh / hpc-agent / mock / biogenius sidecar）提交。任务结束或取消时 Next 调用 Go settle / forfeit，不改 Prisma 钱包里那笔冻结。聊天、计划起草与锁定、发票与税、支付下单（通道与收银台）、短信验证码、Python agent 网关继续走 Next。支付**入账**（沙箱确认、渠道 notify）只把余额写到 Go，支付订单仍在 Prisma。注册在代理打开时不写 Prisma 用户，也不建默认项目。
 
-切换 `BIOGENIUS_CONTROL_PROXY` 后，如果浏览器里的 `zs_session` 是另一边签发的，重新登录一次。代理打开时余额在 Go。
+切换 `BIOGENIUS_CONTROL_PROXY` 后，如果浏览器里的 `zs_session` 是另一边签发的，重新登录一次。代理打开时余额在 Go。聊天、锁定和文件会按 `/v1/me` 的手机号补一条 Prisma 用户（空密码、不复制 Go 钱包），这样 Go cookie 也能起草和锁定计划。批准仍走 Next `confirmAndSubmit`，不调用 Go `ConfirmPlan`。
 
 ```bash
 # 终端 A — Postgres + biogeniusd :18080
