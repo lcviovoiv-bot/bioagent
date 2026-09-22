@@ -2,13 +2,13 @@
 
 > 只根据仓库代码与官方文档整理，**不发明能力**。BioGenius 条目带产品成熟度与 `formalUse`；Biomni / BioMaster 写的是上游工具或技能本身，不等于智生云算已经能按同样深度交付。
 >
-> 基线：本仓库 `main` 目录代码 + vendored `upstream/biomni`、`upstream/biomaster`。补充阅读：[PR #50 `docs/BIOGENIUS-DEEP-DIVE.md`](https://github.com/lcviovoiv-bot/BioGenius/blob/cursor/biogenius-deep-dive-da8d/docs/BIOGENIUS-DEEP-DIVE.md)（PR 分支，main 上可能尚未合并）。
+> 基线：本仓库目录代码（`src/lib/pipelines/`）+ vendored `upstream/biomni`、`upstream/biomaster`。控制面与计费以 [`control/README.md`](../control/README.md) 和根 [`README.md`](../README.md) 为准。本清单只列分析项目。
 
 ## 怎么读这份清单
 
 | 平台 | 单位 | 数量（本仓库能核对到的） | 对实验室意味着什么 |
 | --- | --- | ---: | --- |
-| **智生云算 BioGenius** | 可点选的分析 SKU | 69（`COMING_SOON` 为空） | 产品目录。真正非占位计算很少：Plot / Bulk counts 演示、有条件的本地 FASTQ；其余多为 stub 或需 conda/API。 |
+| **智生云算 BioGenius** | 可点选的分析 SKU | 69（`COMING_SOON` 为空） | 产品目录。真正非占位计算很少：Plot / Bulk counts 演示、有条件的本地 FASTQ，以及 `biogenius-v1`。生产环境默认拒绝未接线的 stub/hybrid 提交（`productionComputeWired`；`BIOGENIUS_ALLOW_STUB_PRODUCTION=1` 才放开）。 |
 | **Biomni**（Stanford snap-stanford/Biomni，Apache 2.0） | `read_module2api()` 学科工具 | 224 个函数，22 个学科桶 | 通用生物医学 AI 智能体的工具表。智生**运行时不 import** `biomni` Python 包，也不默认下载约 11GB data lake。 |
 | **BioMaster**（ai4nucleome/BioMaster 快照） | bioskills + 3 条种子路由 | 185 条技能（146 可检索 + 39 条 `openclaw-*` 专有槽）；3 条 `pipeline_routes` | SOP/索引知识。智生只检索 `SKILL.md`，**不把技能当独立可执行产品**。 |
 
