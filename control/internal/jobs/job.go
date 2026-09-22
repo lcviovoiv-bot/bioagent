@@ -12,17 +12,21 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/catalog"
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
 )
 
 var (
-	ErrJobNotFound      = errors.New("job not found")
+	ErrJobNotFound       = errors.New("job not found")
 	ErrJobNotCancellable = errors.New("job not cancellable")
+	ErrPlanJobMissing    = errors.New("计划已确认但任务缺失")
+	ErrInvalidConfirm    = errors.New("pipelineId required")
 )
 
 type Job struct {
 	ID               string     `json:"id"`
 	UserID           string     `json:"userId"`
+	PlanID           string     `json:"planId,omitempty"`
 	PipelineID       string     `json:"pipelineId"`
 	Adapter          string     `json:"adapter"`
 	Status           string     `json:"status"`
@@ -48,6 +52,21 @@ type CreateInput struct {
 	TimeSec          int    `json:"timeSec"`
 	PipelinePriceFen int64  `json:"pipelinePriceFen"`
 	TokenEstimateFen int64  `json:"tokenEstimateFen"`
+	SampleCount      int    `json:"sampleCount"`
+}
+
+// fillCatalogPrice copies the Next catalog price when the caller omitted it
+// (zero). A positive pipelinePriceFen stays as an explicit quote, including
+// unknown pipeline ids used by tests and bgctl.
+func fillCatalogPrice(pipelineID string, price int64, sampleCount, timeSec int) int64 {
+	if price != 0 {
+		return price
+	}
+	got, ok := catalog.PriceFen(pipelineID, sampleCount, timeSec)
+	if !ok {
+		return price
+	}
+	return got
 }
 
 type Service struct {
@@ -82,6 +101,10 @@ func (s *Service) CreateAndStart(ctx context.Context, userID string, in CreateIn
 		return nil, fmt.Errorf("pipelineId required")
 	}
 	defaults(&in)
+	in.PipelinePriceFen = fillCatalogPrice(in.PipelineID, in.PipelinePriceFen, in.SampleCount, in.TimeSec)
+	if err := s.assertCapacity(ctx, s.Pool, userID); err != nil {
+		return nil, err
+	}
 	jobID, err := newID()
 	if err != nil {
 		return nil, err
@@ -161,7 +184,7 @@ func (s *Service) Get(ctx context.Context, userID, jobID string) (*Job, error) {
 
 func (s *Service) List(ctx context.Context, userID string) ([]Job, error) {
 	rows, err := s.Pool.Query(ctx, `
-SELECT id, user_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
+SELECT id, user_id, plan_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
   pipeline_price_fen, token_estimate_fen, bill_id, error, log_tail,
   started_at, ended_at, created_at, updated_at
 FROM jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100`, userID)
@@ -288,7 +311,7 @@ UPDATE jobs SET status='cancelled', ended_at=$2, updated_at=$2 WHERE id=$1`, j.I
 // ListRunningIDs returns (userID, jobID) pairs for background sync.
 func (s *Service) ListRunning(ctx context.Context) ([]Job, error) {
 	rows, err := s.Pool.Query(ctx, `
-SELECT id, user_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
+SELECT id, user_id, plan_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
   pipeline_price_fen, token_estimate_fen, bill_id, error, log_tail,
   started_at, ended_at, created_at, updated_at
 FROM jobs WHERE status='running' AND adapter='mock' ORDER BY started_at ASC NULLS LAST LIMIT 50`)
@@ -307,18 +330,64 @@ FROM jobs WHERE status='running' AND adapter='mock' ORDER BY started_at ASC NULL
 	return out, rows.Err()
 }
 
+// PauseForfeit charges min(actual, frozen) and releases the rest, then marks
+// the job paused_forfeit. A settled bill is left alone. Repeating a forfeit
+// does not charge again.
+func (s *Service) PauseForfeit(ctx context.Context, jobID string, actualFen int64) (*Job, error) {
+	if actualFen < 0 {
+		return nil, billing.ErrInvalidAmount
+	}
+	j, err := s.getByID(ctx, jobID)
+	if err != nil {
+		return nil, err
+	}
+	if j.Status == "paused_forfeit" {
+		return j, nil
+	}
+	if isTerminal(j.Status) {
+		return nil, ErrJobNotCancellable
+	}
+	if j.BillID == nil || *j.BillID == "" {
+		return nil, billing.ErrBillNotFound
+	}
+	bill, err := billing.ForfeitBill(ctx, s.Pool, j.UserID, j.ID, actualFen)
+	if err != nil {
+		return nil, err
+	}
+	if bill.Status == "settled" {
+		return nil, ErrJobNotCancellable
+	}
+	now := time.Now().UTC()
+	_, err = s.Pool.Exec(ctx, `
+UPDATE jobs SET status='paused_forfeit', ended_at=$2, updated_at=$2,
+  log_tail = log_tail || $3
+WHERE id=$1`, j.ID, now, "\n[watchdog] 欠费熔断，已保护现场\n")
+	if err != nil {
+		return nil, err
+	}
+	return s.getByID(ctx, j.ID)
+}
+
 func isTerminal(status string) bool {
 	switch status {
-	case "completed", "failed", "cancelled":
+	case "completed", "failed", "cancelled", "paused_forfeit":
 		return true
 	default:
 		return false
 	}
 }
 
+type rowQuery interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 func (s *Service) getByID(ctx context.Context, jobID string) (*Job, error) {
-	row := s.Pool.QueryRow(ctx, `
-SELECT id, user_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
+	return getJobQ(ctx, s.Pool, jobID)
+}
+
+func getJobQ(ctx context.Context, q rowQuery, jobID string) (*Job, error) {
+	row := q.QueryRow(ctx, `
+SELECT id, user_id, plan_id, pipeline_id, adapter, status, external_id, cpus, mem_mb, time_sec,
   pipeline_price_fen, token_estimate_fen, bill_id, error, log_tail,
   started_at, ended_at, created_at, updated_at
 FROM jobs WHERE id=$1`, jobID)
@@ -337,7 +406,7 @@ func scanJob(row scannable) (*Job, error) {
 	var j Job
 	var billID *string
 	err := row.Scan(
-		&j.ID, &j.UserID, &j.PipelineID, &j.Adapter, &j.Status, &j.ExternalID,
+		&j.ID, &j.UserID, &j.PlanID, &j.PipelineID, &j.Adapter, &j.Status, &j.ExternalID,
 		&j.CPUs, &j.MemMb, &j.TimeSec, &j.PipelinePriceFen, &j.TokenEstimateFen,
 		&billID, &j.Error, &j.LogTail, &j.StartedAt, &j.EndedAt, &j.CreatedAt, &j.UpdatedAt,
 	)

@@ -20,7 +20,7 @@ import (
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/jobs"
 )
 
-const version = "0.3.0-p2"
+const version = "0.7.0-p7"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -80,7 +80,7 @@ func serve() {
 		fmt.Fprintf(w, `{"status":%q,"service":"biogeniusd","version":%q,"db":%v,"time":%q}`,
 			status, version, dbOK, time.Now().UTC().Format(time.RFC3339))
 	})
-	mux.HandleFunc("GET /v1/catalog", catalog.HandleList)
+	catalog.Register(mux)
 
 	authH := &auth.Handler{Pool: pool}
 	authH.Register(mux)

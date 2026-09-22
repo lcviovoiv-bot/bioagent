@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { once } from "node:events";
 import { SESSION_COOKIE } from "../src/lib/auth";
-import { adaptControlUser, asJobEnvelope, asJobsEnvelope, asWalletEnvelope, tokenFromSetCookie } from "../src/lib/control/adapt";
+import { adaptControlUser, asConfirmEnvelope, asJobEnvelope, asJobsEnvelope, asWalletEnvelope, tokenFromSetCookie, withConfirmDefaults } from "../src/lib/control/adapt";
 import { CONTROL_SESSION_COOKIE, controlBaseUrl, controlProxyEnabled, DEFAULT_CONTROL_URL } from "../src/lib/control/config";
 import { cookieHeaderForControl, sessionTokenFromRequest } from "../src/lib/control/proxy";
 
@@ -13,6 +13,7 @@ const hits: Hit[] = [];
 let server: ReturnType<typeof createServer>;
 const prevUrl = process.env.BIOGENIUS_CONTROL_URL;
 const prevFlag = process.env.BIOGENIUS_CONTROL_PROXY;
+const prevService = process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
 
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -36,6 +37,7 @@ before(async () => {
   if (!addr || typeof addr === "string") throw new Error("no port");
   process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${addr.port}`;
   process.env.BIOGENIUS_CONTROL_PROXY = "1";
+  process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "svc-test";
 });
 
 after(async () => {
@@ -43,6 +45,8 @@ after(async () => {
   else process.env.BIOGENIUS_CONTROL_URL = prevUrl;
   if (prevFlag === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
   else process.env.BIOGENIUS_CONTROL_PROXY = prevFlag;
+  if (prevService === undefined) delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+  else process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = prevService;
   await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
 });
 
@@ -69,7 +73,7 @@ function json(res: ServerResponse, status: number, body: unknown, setCookie?: st
 }
 
 function handle(url: string, req: IncomingMessage, res: ServerResponse, body: string) {
-  if (url === "/v1/auth/login" && req.method === "POST") {
+  if ((url === "/v1/auth/login" || url === "/v1/auth/register") && req.method === "POST") {
     const parsed = JSON.parse(body) as { phone?: string; password?: string };
     if (!parsed.phone || !parsed.password) {
       json(res, 400, { error: "invalid body" });
@@ -88,6 +92,51 @@ function handle(url: string, req: IncomingMessage, res: ServerResponse, body: st
   }
   if (url === "/v1/auth/logout" && req.method === "POST") {
     json(res, 200, { ok: true }, "zs_session=; Path=/; HttpOnly; Max-Age=0");
+    return;
+  }
+  if (url.startsWith("/v1/internal/")) {
+    const service = String(req.headers["x-biogenius-service-token"] || "");
+    if (service !== "svc-test") {
+      json(res, service ? 401 : 503, { error: service ? "unauthorized" : "control_service_unconfigured" });
+      return;
+    }
+    if (url === "/v1/internal/wallet/credit" && req.method === "POST") {
+      const parsed = JSON.parse(body) as { amountFen?: number };
+      json(res, 200, {
+        userId: "u-phone",
+        availableFen: 1000 + (parsed.amountFen || 0),
+        frozenFen: 0,
+        updatedAt: "2026-09-22T00:00:00Z",
+      });
+      return;
+    }
+    if (url === "/v1/internal/wallet/adjust" && req.method === "POST") {
+      const parsed = JSON.parse(body) as { amountFen?: number; note?: string; phone?: string };
+      if ((parsed.amountFen || 0) < -100000) {
+        json(res, 402, { error: "余额不足：需要 999999 分，可用 10 分", needFen: 999999, availableFen: 10 });
+        return;
+      }
+      json(res, 200, {
+        wallet: { userId: "u-phone", availableFen: 500 + (parsed.amountFen || 0), frozenFen: 3 },
+        ledger: {
+          id: "led1",
+          userId: "u-phone",
+          kind: "ops_adjust",
+          amountFen: parsed.amountFen,
+          availableAfterFen: 500 + (parsed.amountFen || 0),
+          frozenAfterFen: 3,
+          note: parsed.note,
+          createdAt: "2026-09-22T00:00:00Z",
+        },
+      });
+      return;
+    }
+    const forfeit = url.match(/^\/v1\/internal\/jobs\/([^/]+)\/forfeit$/);
+    if (forfeit && req.method === "POST") {
+      json(res, 200, { id: forfeit[1], status: "paused_forfeit" });
+      return;
+    }
+    json(res, 404, { error: "not found" });
     return;
   }
   const token = sessionOf(req.headers.cookie || "");
@@ -128,6 +177,19 @@ function handle(url: string, req: IncomingMessage, res: ServerResponse, body: st
   }
   if (url === "/v1/jobs/job1/cancel" && req.method === "POST") {
     json(res, 200, { id: "job1", status: "cancelled" });
+    return;
+  }
+  const planConfirm = url.match(/^\/v1\/plans\/([^/]+)\/confirm$/);
+  if (planConfirm && req.method === "POST") {
+    const parsed = body ? (JSON.parse(body) as { pipelinePriceFen?: number; tokenEstimateFen?: number }) : {};
+    if (parsed.pipelinePriceFen === 1) {
+      json(res, 402, { error: "余额不足：需要 117 分，可用 10 分", needFen: 117, availableFen: 10 });
+      return;
+    }
+    json(res, 200, {
+      job: { id: "job-confirm", planId: decodeURIComponent(planConfirm[1]), status: "queued", billId: "bill1" },
+      bill: { id: "bill1", jobId: "job-confirm", status: "running", frozenFen: parsed.tokenEstimateFen === 15 ? 62 : 0 },
+    });
     return;
   }
   json(res, 404, { error: "no such mock" });
@@ -190,6 +252,34 @@ describe("control proxy config", () => {
     });
     assert.deepEqual(asJobsEnvelope([{ id: "j" }]), { jobs: [{ id: "j" }] });
     assert.deepEqual(asJobEnvelope({ id: "j" }), { job: { id: "j" }, resume: null });
+    assert.deepEqual(asConfirmEnvelope({ job: { id: "j" }, bill: { id: "b" } }), {
+      job: { id: "j" },
+      bill: { id: "b" },
+    });
+    assert.deepEqual(
+      withConfirmDefaults({ useDemoData: true }, { pipelineId: "plot-agent-v1", pipelinePriceFen: 40, cpus: 1, memMb: 512, timeSec: 600 }),
+      {
+        useDemoData: true,
+        pipelineId: "plot-agent-v1",
+        pipelinePriceFen: 40,
+        cpus: 1,
+        memMb: 512,
+        timeSec: 600,
+        tokenEstimateFen: 15,
+      },
+    );
+    assert.equal(withConfirmDefaults({ pipelineId: "keep", tokenEstimateFen: 0 }).tokenEstimateFen, 0);
+    assert.deepEqual(
+      withConfirmDefaults({}, { pipelineId: "bulk-rnaseq-v1", sampleCount: 2, cpus: 4, memMb: 8192, timeSec: 600 }),
+      {
+        pipelineId: "bulk-rnaseq-v1",
+        sampleCount: 2,
+        cpus: 4,
+        memMb: 8192,
+        timeSec: 600,
+        tokenEstimateFen: 15,
+      },
+    );
   });
 });
 
@@ -232,6 +322,22 @@ describe("flag-gated routes", () => {
     assert.equal(loginBody.user.nickname, "演示");
     assert.match(setCookieHeader(loggedIn), /zs_session=sess-token/);
     assert.equal(hits[0].url, "/v1/auth/login");
+
+    const { POST: register } = await import("../src/app/api/auth/register/route");
+    const registered = await register(
+      new Request("http://localhost/api/auth/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ phone: "13900006621", password: "secret1", nickname: "测试员" }),
+      }),
+    );
+    const registeredBody = (await registered.json()) as { token: string; user: { nickname: string; orgName: string } };
+    assert.equal(registered.status, 200);
+    assert.equal(registeredBody.token, "sess-token");
+    assert.equal(registeredBody.user.nickname, "演示");
+    assert.equal(registeredBody.user.orgName, "");
+    assert.equal(hits.at(-1)?.url, "/v1/auth/register");
+    assert.match(hits.at(-1)?.body || "", /13900006621/);
 
     const meRes = await me(
       new Request("http://localhost/api/auth/me", { headers: { "x-auth-token": loginBody.token } }),
@@ -327,11 +433,142 @@ describe("flag-gated routes", () => {
     process.env.BIOGENIUS_CONTROL_URL = url;
   });
 
+  it("proxies plan confirm and passes through insufficient balance", async () => {
+    hits.length = 0;
+    const { POST } = await import("../src/app/api/plans/[id]/confirm/route");
+    process.env.BIOGENIUS_CONTROL_PROXY = "0";
+    const before = hits.length;
+    const off = await POST(new Request("http://localhost/api/plans/plan_abc/confirm", { method: "POST" }), {
+      params: Promise.resolve({ id: "plan_abc" }),
+    });
+    assert.equal(off.status, 401);
+    assert.equal(hits.length, before);
+
+    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    const bad = await POST(new Request("http://localhost/api/plans/../x/confirm", { method: "POST" }), {
+      params: Promise.resolve({ id: "../x" }),
+    });
+    assert.equal(bad.status, 400);
+    assert.equal(hits.length, before);
+
+    const ok = await POST(
+      new Request("http://localhost/api/plans/plan_abc/confirm", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: "zs_session=sess-token" },
+        body: JSON.stringify({ pipelineId: "plot-agent-v1", pipelinePriceFen: 40, cpus: 1, timeSec: 3600, useDemoData: true }),
+      }),
+      { params: Promise.resolve({ id: "plan_abc" }) },
+    );
+    assert.equal(ok.status, 200);
+    const okBody = (await ok.json()) as { job: { id: string; planId: string }; bill: { frozenFen: number } };
+    assert.equal(okBody.job.id, "job-confirm");
+    assert.equal(okBody.job.planId, "plan_abc");
+    assert.equal(okBody.bill.frozenFen, 62);
+    const forwarded = JSON.parse(hits.at(-1)?.body || "{}") as { tokenEstimateFen?: number; useDemoData?: boolean };
+    assert.equal(forwarded.tokenEstimateFen, 15);
+    assert.equal(forwarded.useDemoData, true);
+    assert.equal(hits.at(-1)?.url, "/v1/plans/plan_abc/confirm");
+    assert.match(hits.at(-1)?.cookie || "", /zs_session=sess-token/);
+
+    const poor = await POST(
+      new Request("http://localhost/api/plans/plan_poor/confirm", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-auth-token": "sess-token" },
+        body: JSON.stringify({ pipelineId: "plot-agent-v1", pipelinePriceFen: 1, cpus: 1, timeSec: 1 }),
+      }),
+      { params: Promise.resolve({ id: "plan_poor" }) },
+    );
+    assert.equal(poor.status, 402);
+    const poorBody = (await poor.json()) as { error: string; needFen: number; availableFen: number };
+    assert.equal(poorBody.error, "余额不足：需要 117 分，可用 10 分");
+    assert.equal(poorBody.needFen, 117);
+    assert.equal(poorBody.availableFen, 10);
+    assert.match(hits.at(-1)?.cookie || "", /zs_session=sess-token/);
+  });
+
   it("passes through Go 401 without inventing a user", async () => {
     const { GET: me } = await import("../src/app/api/auth/me/route");
     const res = await me(new Request("http://localhost/api/auth/me"));
     assert.equal(res.status, 401);
     const body = (await res.json()) as { error: string };
     assert.equal(body.error, "unauthorized");
+  });
+
+  it("keeps payment complete and ops adjust off Go when the flag is off", async () => {
+    process.env.BIOGENIUS_CONTROL_PROXY = "0";
+    const before = hits.length;
+    const { POST: complete } = await import("../src/app/api/payments/[id]/complete/route");
+    const { POST: adjust } = await import("../src/app/api/ops/customers/[id]/wallet/route");
+    const { PATCH: forfeit } = await import("../src/app/api/ops/jobs/[id]/route");
+    const paid = await complete(new Request("http://localhost/api/payments/pay_1/complete", { method: "POST" }), {
+      params: Promise.resolve({ id: "pay_1" }),
+    });
+    const adjusted = await adjust(new Request("http://localhost/api/ops/customers/u/wallet", { method: "POST" }), {
+      params: Promise.resolve({ id: "u" }),
+    });
+    const paused = await forfeit(new Request("http://localhost/api/ops/jobs/job1", { method: "PATCH" }), {
+      params: Promise.resolve({ id: "job1" }),
+    });
+    assert.equal(paid.status, 401);
+    assert.equal(adjusted.status, 401);
+    assert.equal(paused.status, 401);
+    assert.equal(hits.length, before);
+    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+  });
+
+  it("proxies session recharge, phone credit, ops adjust, and job forfeit", async () => {
+    hits.length = 0;
+    const { creditSessionWallet, creditWalletByPhone, adjustWalletByPhone, forfeitControlJob } = await import(
+      "../src/lib/control/billing"
+    );
+    const { POST: complete } = await import("../src/app/api/payments/[id]/complete/route");
+
+    const anon = await complete(new Request("http://localhost/api/payments/pay_1/complete", { method: "POST" }), {
+      params: Promise.resolve({ id: "pay_1" }),
+    });
+    assert.equal(anon.status, 401);
+    assert.equal(hits.at(-1)?.url, "/v1/me");
+
+    const wallet = await creditSessionWallet(
+      new Request("http://localhost/api/payments/pay_1/complete", {
+        method: "POST",
+        headers: { cookie: "zs_session=sess-token" },
+      }),
+      { amountFen: 2000, note: "微信支付到账", idempotencyKey: "payment:pay_1" },
+    );
+    assert.equal(wallet.availableFen, 101000);
+    assert.equal(hits.at(-1)?.url, "/v1/wallet/recharge");
+    assert.match(hits.at(-1)?.cookie || "", /zs_session=sess-token/);
+    const posted = JSON.parse(hits.at(-1)?.body || "{}") as { idempotencyKey?: string; amountFen?: number };
+    assert.equal(posted.idempotencyKey, "payment:pay_1");
+    assert.equal(posted.amountFen, 2000);
+
+    const credited = await creditWalletByPhone({
+      phone: "13800000000",
+      amountFen: 2000,
+      note: "沙箱 notify 入账",
+      idempotencyKey: "payment:pay_1",
+    });
+    assert.equal(credited.availableFen, 3000);
+    assert.equal(hits.at(-1)?.url, "/v1/internal/wallet/credit");
+    assert.equal(hits.at(-1)?.method, "POST");
+
+    const adjusted = await adjustWalletByPhone({ phone: "13800000000", amountFen: -100, note: "运维调整：纠错" });
+    assert.equal(adjusted.wallet.frozenFen, 3);
+    assert.equal(adjusted.ledger.kind, "ops_adjust");
+    assert.equal(adjusted.ledger.amountFen, -100);
+    assert.equal(hits.at(-1)?.url, "/v1/internal/wallet/adjust");
+
+    const { InsufficientBalanceError } = await import("../src/lib/billing/wallet");
+    await assert.rejects(
+      () => adjustWalletByPhone({ phone: "13800000000", amountFen: -999999, note: "运维调整：过大" }),
+      (err: unknown) => err instanceof InsufficientBalanceError && err.needFen === 999999 && err.availableFen === 10,
+    );
+
+    const job = (await forfeitControlJob("job_abc", 40)) as { id: string; status: string };
+    assert.equal(job.status, "paused_forfeit");
+    assert.equal(hits.at(-1)?.url, "/v1/internal/jobs/job_abc/forfeit");
+    const forfeitBody = JSON.parse(hits.at(-1)?.body || "{}") as { actualFen?: number };
+    assert.equal(forfeitBody.actualFen, 40);
   });
 });

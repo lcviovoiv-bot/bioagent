@@ -62,6 +62,7 @@ func seedUser(t *testing.T, pool *pgxpool.Pool, available int64) string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM plan_confirms WHERE user_id=$1`, uid)
 		_, _ = pool.Exec(context.Background(), `DELETE FROM jobs WHERE user_id=$1`, uid)
 		_, _ = pool.Exec(context.Background(), `DELETE FROM wallet_ledger WHERE user_id=$1`, uid)
 		_, _ = pool.Exec(context.Background(), `DELETE FROM task_bills WHERE user_id=$1`, uid)
@@ -77,7 +78,7 @@ func newSvc(pool *pgxpool.Pool) *Service {
 }
 
 // cheapInput avoids compute cost so freeze = ceil(100*1.3)=130.
-// CPUs/TimeSec must be >0 to skip defaults; use tiny values that floor to 0 compute... 
+// CPUs/TimeSec must be >0 to skip defaults; use tiny values that floor to 0 compute...
 // ComputeFen = 5 * cpus * (timeSec/3600); with cpus=1 timeSec=1 → 5/3600 ≈ 0.0014 → total 100.0014 → ceil*1.3 = 131.
 // So pass pipeline-only via custom: we use CPUs=1 TimeSec=1 and accept FrozenFen from billing.
 func cheapInput() CreateInput {
@@ -230,6 +231,49 @@ func TestCancelWhileRunningForfeits(t *testing.T) {
 	}
 }
 
+func TestPauseForfeitCapsChargeAndIsIdempotent(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	uid := seedUser(t, pool, 10000)
+	svc := newSvc(pool)
+	in := cheapInput()
+	frozen := expectedFrozen(in)
+
+	job, err := svc.CreateAndStart(ctx, uid, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paused, err := svc.PauseForfeit(ctx, job.ID, frozen+5000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if paused.Status != "paused_forfeit" {
+		t.Fatalf("status=%s", paused.Status)
+	}
+	bill, err := billing.GetBillByJobID(ctx, pool, uid, job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bill.Status != "forfeit" || bill.ActualFen == nil || *bill.ActualFen != frozen {
+		t.Fatalf("bill=%+v want charge %d", bill, frozen)
+	}
+	w, _ := billing.GetWallet(ctx, pool, uid)
+	if w.Frozen != 0 || w.Available != 10000-frozen {
+		t.Fatalf("wallet avail=%d frozen=%d want avail %d frozen 0", w.Available, w.Frozen, 10000-frozen)
+	}
+	again, err := svc.PauseForfeit(ctx, job.ID, frozen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.Status != "paused_forfeit" {
+		t.Fatalf("repeat status=%s", again.Status)
+	}
+	w2, _ := billing.GetWallet(ctx, pool, uid)
+	if w2.Available != w.Available || w2.Frozen != 0 {
+		t.Fatalf("repeat changed wallet %+v", w2)
+	}
+}
+
 func TestInsufficientBalanceNoSubmit(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
@@ -253,5 +297,29 @@ func TestInsufficientBalanceNoSubmit(t *testing.T) {
 	after, _ := billing.GetWallet(ctx, pool, uid)
 	if after.Available != before.Available || after.Frozen != before.Frozen {
 		t.Fatalf("wallet changed: before=%+v after=%+v", before, after)
+	}
+}
+
+func TestCreateFillsOmittedCatalogPriceAndCapsActiveJobs(t *testing.T) {
+	t.Setenv("MAX_RUNNING_PER_USER", "2")
+	pool := testPool(t)
+	ctx := context.Background()
+	uid := seedUser(t, pool, 100000)
+	svc := newSvc(pool)
+	in := CreateInput{PipelineID: "bulk-rnaseq-v1", SampleCount: 2, CPUs: 1, TimeSec: 1, MemMb: 512}
+	first, err := svc.CreateAndStart(ctx, uid, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.PipelinePriceFen != 1200 {
+		t.Fatalf("price=%d want 1200", first.PipelinePriceFen)
+	}
+	if _, err := svc.CreateAndStart(ctx, uid, in); err != nil {
+		t.Fatal(err)
+	}
+	_, err = svc.CreateAndStart(ctx, uid, in)
+	var cap *CapError
+	if !errors.As(err, &cap) || cap.Limit != 2 {
+		t.Fatalf("want cap 2, got %v", err)
 	}
 }

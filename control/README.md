@@ -1,13 +1,13 @@
-# biogenius-control（P2：Job 编排 + Mock HPC；P4：bgctl CLI）
+# biogenius-control（P2：Job 编排 + Mock HPC；P4：bgctl CLI；P5：计划确认冻结；P6：入账 / 调账 / 熔断；P7：注册 + 目录计价 + 并发上限）
 
-智生云算 Go 控制面：API 骨架 + Postgres + auth session + wallet + jobs（freeze → mock run → settle/forfeit）+ `bgctl` CLI。
+智生云算 Go 控制面：API 骨架 + Postgres + auth session + wallet + jobs（freeze → mock run → settle/forfeit）+ 计划确认冻结 + 充值入账 / 运维调账 / 作业熔断 + 注册 + 目录计价 + `bgctl` CLI。
 
 ## 已在本机验证
 
 - Go 1.24.4
 - Docker 26.1 + 容器 `biogenius-pg`（Postgres 16，端口 5432）
 - `biogeniusd` 监听 **:18080**（8080 被其他服务占用）
-- 服务版本 `0.3.0-p2`；CLI `bgctl` `0.4.0-p4`
+- 服务版本 `0.7.0-p7`；CLI `bgctl` `0.4.0-p4`
 
 ## 启动
 
@@ -88,7 +88,7 @@ curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/wallet
 
 ## 与 Next.js 一起跑（P3）
 
-Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的登录 / 登出 / `me`、钱包余额与充值、作业创建 / 列表 / 详情 / sync / 取消转到 `biogeniusd`。聊天、计划确认、发票、支付、短信注册、Python agent 网关继续走 Next/Prisma。
+Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的注册 / 登录 / 登出 / `me`、钱包余额与充值、作业创建 / 列表 / 详情 / sync / 取消、`POST /api/plans/:id/confirm`，以及入账 / 调账 / 熔断转到 `biogeniusd`。聊天、计划起草、发票与税、支付下单（通道与收银台）、短信验证码、Python agent 网关继续走 Next/Prisma。支付**入账**（沙箱确认、渠道 notify）只把余额写到 Go，支付订单仍在 Prisma。注册在代理打开时不写 Prisma 用户，也不建默认项目。
 
 ```bash
 # 终端 A — Postgres + biogeniusd :18080
@@ -98,6 +98,8 @@ curl -s http://127.0.0.1:18080/health
 # 终端 B — 仓库根的 .env
 # BIOGENIUS_CONTROL_URL=http://127.0.0.1:18080
 # BIOGENIUS_CONTROL_PROXY=1
+# 支付 notify 入账、运维调账、作业熔断需要。浏览器不带这个头。
+# BIOGENIUS_CONTROL_SERVICE_TOKEN=replace-with-a-long-random-string
 npm run dev
 ```
 
@@ -128,10 +130,11 @@ curl -s -b /tmp/zs.ck -X POST http://127.0.0.1:43127/api/auth/logout
 
 会话：cookie 名都是 `zs_session`。代理把浏览器的 `Cookie` 和 Go 的 `Set-Cookie` 转回去。Next 客户端还会把 token 放在 `X-Auth-Token`（或 `Authorization: Bearer`）；代理按 Next 的优先级（header，然后 Bearer，然后 cookie）把选中的 token 写成上游的 `zs_session`。两套库存的是不同的 session 行，切换 `BIOGENIUS_CONTROL_PROXY` 后需要重新登录。
 
-Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做查询，sync 走 `POST /api/jobs/:id/sync`（`biogeniusd` 的 worker 仍会自己推进 mock 作业）。`GET /api/wallet` 包成 `{ wallet, ledger: [], bills: [] }`，因为 Go 的 `GET /v1/wallet` 只有余额。作业下载、postmortem、计划确认创建的 Prisma 作业留在 Next。
+Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做查询，sync 走 `POST /api/jobs/:id/sync`（`biogeniusd` 的 worker 仍会自己推进 mock 作业）。`GET /api/wallet` 包成 `{ wallet, ledger: [], bills: [] }`，因为 Go 的 `GET /v1/wallet` 只有余额。作业下载、postmortem、计划起草留在 Next。代理打开时，计划确认只做冻结（见下节），不提交 Python 网关。
 
 | Next | Go | 代理打开时的响应 |
 | --- | --- | --- |
+| `POST /api/auth/register` | `POST /v1/auth/register` | `{ user, token }`。`displayName` 抄到 `nickname`，`orgName` 为空。新钱包 available **5000** fen，不写流水。重复手机号 **409**。关闭时仍走 Prisma（含短信校验和默认项目） |
 | `POST /api/auth/login` | `POST /v1/auth/login` | Go JSON，另加 `token`；`displayName` 抄到 `nickname` |
 | `POST /api/auth/logout` | `POST /v1/auth/logout` | 原样，含清 cookie |
 | `GET /api/auth/me` | `GET /v1/me` | `user.nickname` / 空的 `orgName` |
@@ -142,9 +145,103 @@ Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做
 | `GET /api/jobs/:id` | `GET /v1/jobs/:id` | `{ job, resume: null }` |
 | `POST /api/jobs/:id/sync` | `POST /v1/jobs/:id/sync` | `{ job, resume: null }`。关闭时 404 |
 | `DELETE /api/jobs/:id` | `POST /v1/jobs/:id/cancel` | `{ job, resume: null }` |
+| `POST /api/plans/:id/confirm` | `POST /v1/plans/:id/confirm` | `{ job, bill }`。关闭时仍走 Prisma `confirmAndSubmit` |
+| `POST /api/payments/:id/complete` | `POST /v1/wallet/recharge` | `{ order, wallet, alreadyPaid }`。cookie 转发。`idempotencyKey=payment:<orderId>`。关闭时 Prisma `rechargeInTx` |
+| `POST /api/payments/notify/:channel` | `POST /v1/internal/wallet/credit` | 验签仍在 Next。入账按订单主人手机号，服务令牌 `X-Biogenius-Service-Token`。同一 `payment:<orderId>` 只入账一次。关闭时 Prisma `rechargeInTx` |
+| `POST /api/ops/customers/:id/wallet` | `POST /v1/internal/wallet/adjust` | `{ wallet, ledger, admin }`。只动 available，402 带 `needFen` / `availableFen`。关闭时 Prisma `opsAdjustAvailable` |
+| `POST /api/ops/ai/changes/:id/apply`（`wallet.adjust`） | `POST /v1/internal/wallet/adjust` | 其它 apply 动作仍在 Next。关闭时 Prisma |
+| `PATCH /api/ops/jobs/:id` | `POST /v1/internal/jobs/:id/forfeit` | `{ job }`，状态 `paused_forfeit`。`actualFen` 取 `forceAccruedFen`（缺省 0）。关闭时 Prisma watchdog |
+| `GET /api/ops/customers/:id` | `GET /v1/internal/wallets/:phone` | 打开且 Go 有该手机号时，用 Go 的余额和流水盖过 Prisma 展示。写路径不会退回 Prisma |
+
+`POST /api/payments`（下单 / 收银台）不代理。发票、聊天、Python agent 状态回调里的 Prisma 结算也不代理：flag 打开时计划确认不会在 Prisma 里建可结算的任务。
+
+代理打开且请求没带 `pipelinePriceFen`（或为 0）时，确认和创建作业用 Go 目录里的 SKU 价（`per_run` / `per_sample` × `sampleCount` / `per_hour` × 小时）。正数报价保持原样，未知 pipeline 且报价为 0 时仍按 0。同时处于 `queued` / `running` / `staging_out` 的作业默认最多 **2** 个（`MAX_RUNNING_PER_USER`），超出返回 **429** `{ error, limit }`。同一 plan 的再次确认不占新名额。
+
+## 计划确认冻结（P5）
+
+`POST /v1/plans/{planId}/confirm` 做 Next `confirmAndSubmit` → `freezeForJob` 的扣款，不调用 Python agent 网关，也不走 mock HPC submit。
+
+- 登录用户（`zs_session`）
+- 冻结额与 `src/lib/money.ts` 的 `estimateFrozenFen` 相同：`max(ceil(核时分×1.3), 核时分) + token + pipelinePrice`。核时分 = `ceil(cpus × timeSec × 5 / 3600)`。请求没写 `tokenEstimateFen` 时用 **15**（确认路径的固定垫付）
+- 原子条件：`available >= frozen` 才扣可用、加冻结，并写入 `task_bills`（running）+ `wallet_ledger`（freeze）
+- `plan_confirms` 记下 `planId` / `jobId` / `billId`。同一用户对同一 plan 再确认返回原来的 job，不再冻第二次
+- 余额不足：**402**，`{"error":"余额不足：需要 N 分，可用 M 分","needFen":N,"availableFen":M}`，钱包不变，plan 保持 open，充值后可重试
+- 之后结算：`POST /v1/wallet/settle`（`jobId` + `actualFen`）。取消：`POST /v1/jobs/{jobId}/cancel`（Forfeit，不把 available 打成 0）
+
+```bash
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"pipelineId":"plot-agent-v1","pipelinePriceFen":40,"cpus":1,"memMb":1024,"timeSec":3600}' \
+  http://127.0.0.1:18080/v1/plans/plan_demo1/confirm
+
+# 再确认一次：同一个 job id，冻结流水仍是一条
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"pipelineId":"plot-agent-v1","pipelinePriceFen":40,"cpus":1,"timeSec":3600}' \
+  http://127.0.0.1:18080/v1/plans/plan_demo1/confirm
+
+# 结算（actual 不超过冻结额；差额退回 available）
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"jobId":"<jobId>","actualFen":10}' \
+  http://127.0.0.1:18080/v1/wallet/settle
+```
+
+经 Next（`BIOGENIUS_CONTROL_PROXY=1`）时路径是 `POST /api/plans/plan_demo1/confirm`，cookie 同样转发。请求里已有 `pipelineId` 就原样带上，并在省略 token 时补 15。没有 `pipelineId` 时，Next 若能在 Prisma 读到该计划，会补上 `pipelineId` / `sampleCount` / `cpus` / `memMb` / `timeSec`，**不再**在 Next 里算 `pipelinePriceFen`。省略的价格由 Go 目录补上。计划起草接口仍在 Prisma。
 
 ## 迁移
 
 - `20260922_p0_init` — schema_migrations + catalog_sku
 - `20260922_p1_auth_wallet` — users / sessions / user_wallets / wallet_ledger / task_bills + demo seed
 - `20260922_p2_jobs` — jobs 表 + user/status 索引
+- `20260922_p5_plan_confirm` — `jobs.plan_id` + `plan_confirms`（user+plan → job/bill）
+- `20260922_p6_billing_credit` — `wallet_ledger.idempotency_key`（同一用户非空 key 唯一）
+
+## 充值入账 / 运维调账 / 熔断（P6）
+
+- `POST /v1/wallet/recharge` 增加可选 `note`、`idempotencyKey`。同一用户对同一 key 再记一笔不再加 available，响应带 `alreadyCredited: true`
+- `POST /v1/internal/wallet/credit`：`{ phone, amountFen, note, idempotencyKey }`。没有用户 cookie。`BIOGENIUS_CONTROL_SERVICE_TOKEN` 为空时 **503** `control_service_unconfigured`；令牌不对 **401**
+- `POST /v1/internal/wallet/adjust`：`{ phone, amountFen, note }`。正数加 available，负数只扣 available（`available >= |amount|`），不动 frozen，不写充值单。余额不足 **402**，`余额不足：需要 N 分，可用 M 分`
+- `GET /v1/internal/wallets/{phone}`：`{ wallet, ledger }`
+- `POST /v1/internal/jobs/{id}/forfeit`：`{ actualFen }`。`charge = min(actual, frozen)`，退回差额，作业改为 `paused_forfeit`。已熔断再调一次不加扣。已结算的单子返回 **409**，不改状态
+
+```bash
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"amountFen":1000,"note":"微信支付到账","idempotencyKey":"payment:pay_demo"}' \
+  http://127.0.0.1:18080/v1/wallet/recharge
+
+curl -s -H 'Content-Type: application/json' \
+  -H "X-Biogenius-Service-Token: $BIOGENIUS_CONTROL_SERVICE_TOKEN" \
+  -d '{"phone":"13800000000","amountFen":-100,"note":"运维调整：纠错"}' \
+  http://127.0.0.1:18080/v1/internal/wallet/adjust
+```
+
+## 注册 / 目录计价 / 并发上限（P7）
+
+- `POST /v1/auth/register`：`{ phone, password, nickname? }`。手机号须为大陆 11 位。密码至少 6 位。昵称缺省「研究者」。bcrypt 存密码。钱包 available = 5000，不写 `wallet_ledger`（与 Next 注册赠送一致）。成功后 `Set-Cookie: zs_session`，响应形状与登录相同。重复手机号 **409** `该手机号已注册`
+- `GET /v1/catalog` 返回 `control/internal/catalog/skus.json`（69 个 SKU 的 id / 价格 / priceMode / 默认资源 / maturity）。`GET /v1/catalog/{id}` 取一条。这份表是 `src/lib/pipelines/catalog.ts` 的计费字段快照；展示文案、学科分组、检索仍在 Next
+- 确认和创建作业在 `pipelinePriceFen` 为 0 且 SKU 已知时，用与 `pipelinePriceFen()` 相同的规则填价。调用方写了正数则沿用（测试和自定义 pipeline）
+- 活跃作业（`queued` / `running` / `staging_out`）默认每人 2 个。`MAX_RUNNING_PER_USER` 可改。超限 **429**
+
+```bash
+curl -s -c /tmp/zs-new.ck -H 'Content-Type: application/json' \
+  -d '{"phone":"13900006621","password":"secret1","nickname":"测试员"}' \
+  http://127.0.0.1:18080/v1/auth/register
+
+curl -s http://127.0.0.1:18080/v1/catalog/plot-agent-v1
+```
+
+## 留在 Next / Python 的控制面之外
+
+下面这些不再往 Go 搬。代理关闭时行为不变；代理打开时它们也不改写 Go 钱包或 Go 作业。
+
+| 仍在 Next 或 Python | 原因 |
+| --- | --- |
+| `POST /api/auth/sms`、短信挑战 | 渠道验证码。代理打开时登录和注册在进入短信校验之前就转到 Go，与现有登录一致 |
+| 运维登录（`zs_ops`）和运维台除调账 / 熔断以外的读写 | 管理员会话，不是用户控制面。余额写已在 Go |
+| `GET/POST /api/plans` 计划起草 | 草稿文本。确认冻结已在 Go |
+| 项目 / 文件 / 上传 / 数据集 | 工作区数据。Go 没有项目表。注册不在 Prisma 建用户 |
+| `GET /api/jobs/:id/download`、`POST /api/jobs/:id/postmortem` | 产物交付和失败复盘，不是编排 |
+| 发票与税 | 不改钱包余额 |
+| `POST /api/payments` 下单 | 收银台。入账已在 Go |
+| `/api/agents/*`、Python FastAPI / LangGraph | 计算网关，不纳入这次迁移 |
+| 天河 / 本地 / BioGenius 真实提交 | 只在 Prisma 的 `confirmAndSubmit` 上跑。代理打开时确认只冻结；`POST /v1/jobs` 已走 Go 的 mock adapter |
+| 目录里的展示、学科、检索、BioSkills | 界面和起草。计费字段已在 Go |
+| Prisma 表 | 不整库删除 |

@@ -682,6 +682,7 @@ export function Workbench() {
                     loadMe();
                   }}
                   onRequestRevise={() => setReviseNonce((n) => n + 1)}
+                  plots={files.filter((f) => f.kind === "plot")}
                 />
               )}
               {rightTab === "files" && (

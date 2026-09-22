@@ -89,10 +89,9 @@ export async function runPipelineStub(input: {
       kind: (input.params?.kind as "volcano" | "pca" | "bar") || "volcano",
       sourceText: text,
       outDir,
-      title: "智生 · 发表级图版（占位）",
     });
     lines.push(plot.log.trim());
-    lines.push("[plot-pro] 已叠加组图占位注记");
+    lines.push("[plot-pro] 图件仅含坐标轴与数据，不含产品水印");
   } else if (pipe.id === "enrichment-v1") {
     await writeEnrichment(outDir);
     lines.push("[enrichment] wrote GO/KEGG/Reactome placeholder table");

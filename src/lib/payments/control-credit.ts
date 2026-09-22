@@ -1,0 +1,143 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { ControlCallError, creditSessionWallet, creditWalletByPhone, readSessionWallet } from "@/lib/control/billing";
+import { callControl, passthrough, transportFailure } from "@/lib/control/proxy";
+import { CHANNEL_LABEL, instrumentLabel, type PaymentChannel } from "@/lib/payments/catalog";
+import { PaymentError, sandboxPaymentsEnabled } from "@/lib/payments/orders";
+import type { VerifiedNotify } from "@/lib/payments/notify";
+
+function phoneFromMe(body: unknown): string {
+  if (!body || typeof body !== "object") return "";
+  const user = (body as { user?: unknown }).user;
+  if (!user || typeof user !== "object") return "";
+  const phone = (user as { phone?: unknown }).phone;
+  return typeof phone === "string" ? phone : "";
+}
+
+async function markOrderPaid(
+  order: { id: string; userId: string; amountFen: number },
+  note: string,
+  providerOrderId: string,
+) {
+  const now = new Date();
+  await prisma.$transaction(async (tx) => {
+    const claimed = await tx.paymentOrder.updateMany({
+      where: { id: order.id, status: "pending" },
+      data: { status: "paid", paidAt: now, providerOrderId, note },
+    });
+    if (claimed.count !== 1) return;
+    await tx.rechargeOrder.create({
+      data: {
+        userId: order.userId,
+        amountFen: order.amountFen,
+        status: "completed",
+        note,
+        paidAt: now,
+      },
+    });
+  });
+  return prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+}
+
+function controlErrorResponse(e: unknown): NextResponse | null {
+  if (e instanceof ControlCallError) {
+    return NextResponse.json({ error: e.message }, { status: e.status });
+  }
+  return null;
+}
+
+/**
+ * Sandbox confirm. Payment order stays in Prisma. Available balance is credited
+ * on the Go wallet of the zs_session user, and only when that user's phone owns
+ * the order. Prisma userWallet / walletLedger are not written.
+ */
+export async function completeSandboxViaControl(req: Request, orderId: string): Promise<NextResponse> {
+  if (!sandboxPaymentsEnabled()) {
+    return NextResponse.json({ error: "未开启沙箱支付" }, { status: 403 });
+  }
+  const me = await callControl(req, "/v1/me", { method: "GET" });
+  const transport = transportFailure(me);
+  if (transport) return transport;
+  if (me.kind !== "http") return NextResponse.json({ error: "control_unreachable" }, { status: 502 });
+  if (me.status !== 200) return passthrough(me);
+  const phone = phoneFromMe(me.json);
+  if (!phone) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  const order = await prisma.paymentOrder.findUnique({
+    where: { id: orderId },
+    include: { user: { select: { phone: true } } },
+  });
+  if (!order || order.user.phone !== phone) {
+    return NextResponse.json({ error: "订单不存在" }, { status: 404 });
+  }
+  if (order.status === "paid") {
+    try {
+      const wallet = await readSessionWallet(req);
+      return NextResponse.json({ order, wallet, alreadyPaid: true });
+    } catch (e) {
+      const res = controlErrorResponse(e);
+      if (res) return res;
+      throw e;
+    }
+  }
+  if (order.status !== "pending") {
+    return NextResponse.json({ error: "订单已关闭，无法支付" }, { status: 400 });
+  }
+
+  const channel = order.channel as PaymentChannel;
+  const label = instrumentLabel(channel, order.instrument);
+  const note = `${CHANNEL_LABEL[channel]}到账 · ${label}`;
+  try {
+    const wallet = await creditSessionWallet(req, {
+      amountFen: order.amountFen,
+      note,
+      idempotencyKey: `payment:${order.id}`,
+    });
+    const paid = await markOrderPaid(order, note, `sandbox_${order.id}`);
+    return NextResponse.json({ order: paid, wallet, alreadyPaid: false });
+  } catch (e) {
+    const res = controlErrorResponse(e);
+    if (res) return res;
+    throw e;
+  }
+}
+
+/**
+ * Verified provider notify. Signature checks stay in Next. The wallet credit
+ * is Go's, keyed by the order owner's phone and `payment:<orderId>`.
+ */
+export async function creditNotifyViaControl(verified: VerifiedNotify) {
+  const order = await prisma.paymentOrder.findUnique({
+    where: { id: verified.orderId },
+    include: { user: { select: { phone: true } } },
+  });
+  if (!order) throw new PaymentError("订单不存在", 404);
+  const expectedChannel = order.channel === "wecom" ? "wechat" : order.channel;
+  const incoming = verified.channel === "wecom" ? "wechat" : verified.channel;
+  if (expectedChannel !== incoming && order.channel !== verified.channel) {
+    throw new PaymentError("通道不匹配", 400);
+  }
+  if (order.amountFen !== verified.amountFen) {
+    throw new PaymentError("金额不匹配", 400);
+  }
+  if (order.status === "paid") {
+    return { order, alreadyPaid: true as const };
+  }
+  if (order.status !== "pending") {
+    throw new PaymentError("订单已关闭，无法入账", 409);
+  }
+  const channel = order.channel as PaymentChannel;
+  const label = instrumentLabel(channel, order.instrument);
+  const note =
+    verified.mode === "sandbox"
+      ? `沙箱 notify 入账 · ${label}`
+      : `${CHANNEL_LABEL[channel]} notify 验签入账 · ${label}`;
+  await creditWalletByPhone({
+    phone: order.user.phone,
+    amountFen: order.amountFen,
+    note,
+    idempotencyKey: `payment:${order.id}`,
+  });
+  const paid = await markOrderPaid(order, note, verified.providerOrderId);
+  return { order: paid, alreadyPaid: false as const };
+}

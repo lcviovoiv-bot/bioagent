@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   adaptControlUser,
+  asConfirmEnvelope,
   asJobEnvelope,
   asJobsEnvelope,
   asWalletEnvelope,
@@ -26,8 +27,8 @@ export function safeJobId(id: string): string | null {
   return id;
 }
 
-export async function proxyAuthLogin(req: Request) {
-  const up = await callControl(req, "/v1/auth/login", { method: "POST" });
+async function proxyAuthSession(req: Request, path: "/v1/auth/login" | "/v1/auth/register") {
+  const up = await callControl(req, path, { method: "POST" });
   const http = httpOk(up);
   if (http instanceof NextResponse) return http;
   if (!http.json || typeof http.json !== "object") return passthrough(http);
@@ -38,6 +39,14 @@ export async function proxyAuthLogin(req: Request) {
     { ...body, user: adaptControlUser(body.user), token },
     http.setCookies,
   );
+}
+
+export function proxyAuthLogin(req: Request) {
+  return proxyAuthSession(req, "/v1/auth/login");
+}
+
+export function proxyAuthRegister(req: Request) {
+  return proxyAuthSession(req, "/v1/auth/register");
 }
 
 export async function proxyAuthLogout(req: Request) {
@@ -112,4 +121,14 @@ export function proxyJobSync(req: Request, id: string) {
 
 export function proxyJobCancel(req: Request, id: string) {
   return proxyJobPost(req, id, "cancel");
+}
+
+/** POST /api/plans/:id/confirm → POST /v1/plans/:id/confirm. `body` is the JSON already prepared. */
+export async function proxyPlanConfirm(req: Request, id: string, body: string) {
+  const safe = safeJobId(id);
+  if (!safe) return NextResponse.json({ error: "invalid id" }, { status: 400 });
+  const up = await callControl(req, `/v1/plans/${safe}/confirm`, { method: "POST", body });
+  const http = httpOk(up);
+  if (http instanceof NextResponse) return http;
+  return jsonWithSetCookies(http.status, asConfirmEnvelope(http.json), http.setCookies);
 }

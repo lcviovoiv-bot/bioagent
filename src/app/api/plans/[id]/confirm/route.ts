@@ -7,13 +7,51 @@ import { ControlFreezeError } from "@/lib/billing/plan-confirm-freeze";
 import { MissingInputError, RunningJobCapError } from "@/lib/hpc/limits";
 import { HisAccountNotProvisionedError, HisGatewayNotConnectedError } from "@/lib/hpc/his";
 import { WorkflowGateError } from "@/lib/workflow/stages";
+import { prisma } from "@/lib/db";
+import { withConfirmDefaults } from "@/lib/control/adapt";
+import { controlProxyEnabled } from "@/lib/control/config";
+import { proxyPlanConfirm } from "@/lib/control/handlers";
+
+async function bodyForConfirmProxy(req: Request, planId: string): Promise<string> {
+  const raw = await req.text();
+  if (!raw) return JSON.stringify(withConfirmDefaults({}));
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return raw;
+  const body = parsed as Record<string, unknown>;
+  const hasPipeline = typeof body.pipelineId === "string" && body.pipelineId.trim() !== "";
+  if (hasPipeline) return JSON.stringify(withConfirmDefaults(body));
+  try {
+    const plan = await prisma.analysisPlan.findUnique({ where: { id: planId } });
+    if (!plan) return JSON.stringify(withConfirmDefaults(body));
+    return JSON.stringify(
+      withConfirmDefaults(body, {
+        pipelineId: plan.pipelineId,
+        sampleCount: plan.sampleCount,
+        cpus: plan.cpus,
+        memMb: plan.memMb,
+        timeSec: plan.timeSec,
+      }),
+    );
+  } catch {
+    return JSON.stringify(withConfirmDefaults(body));
+  }
+}
 
 const LOCK_REQUIRED = "请先在对话中锁定计划。锁定不会提交天河；批准后才会预冻结并进入逐步编排。";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
+  if (controlProxyEnabled()) {
+    const body = await bodyForConfirmProxy(req, id);
+    return proxyPlanConfirm(req, id, body);
+  }
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
-  const { id } = await ctx.params;
   const body = (await req.json().catch(() => ({}))) as { useDemoData?: boolean; conversationId?: string };
   const existing = await prisma.analysisPlan.findFirst({ where: { id, userId } });
   if (!existing) return NextResponse.json({ error: "计划不存在" }, { status: 404 });

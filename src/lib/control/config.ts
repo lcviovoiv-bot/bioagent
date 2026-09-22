@@ -11,6 +11,11 @@ export function controlProxyEnabled(): boolean {
   return (process.env.BIOGENIUS_CONTROL_PROXY ?? "").trim() === "1";
 }
 
+/** Shared secret for Next → biogeniusd wallet credit and ops adjust. Empty means those calls are refused. */
+export function controlServiceToken(): string {
+  return (process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN ?? "").trim();
+}
+
 /** Origin only (`http://host:port`). Trailing slashes are ignored. */
 export function controlBaseUrl(): string {
   const raw = (process.env.BIOGENIUS_CONTROL_URL || DEFAULT_CONTROL_URL).trim();

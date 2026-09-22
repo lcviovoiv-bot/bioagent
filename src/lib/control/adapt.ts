@@ -63,6 +63,48 @@ export function asJobsEnvelope(body: unknown): { jobs: unknown[] } {
   return { jobs: [] };
 }
 
+/** Token pad confirmAndSubmit passes to freezeForJob when the client omits it. */
+export const CONFIRM_TOKEN_ESTIMATE_FEN = 15;
+
+/**
+ * Fill the Go confirm body. An explicit pipelineId is kept. Otherwise copy
+ * the Prisma plan's pipeline and resources. Price is copied only when the
+ * caller already has one; an omitted price is filled by Go from its catalog.
+ * Omitted tokenEstimateFen becomes 15.
+ */
+export function withConfirmDefaults(
+  body: Record<string, unknown>,
+  plan?: {
+    pipelineId: string;
+    pipelinePriceFen?: number;
+    sampleCount?: number;
+    cpus: number;
+    memMb: number;
+    timeSec: number;
+  } | null,
+): Record<string, unknown> {
+  const next = { ...body };
+  const hasPipeline = typeof next.pipelineId === "string" && next.pipelineId.trim() !== "";
+  if (!hasPipeline && plan) {
+    next.pipelineId = plan.pipelineId;
+    if (plan.pipelinePriceFen != null) next.pipelinePriceFen = plan.pipelinePriceFen;
+    if (plan.sampleCount != null) next.sampleCount = plan.sampleCount;
+    next.cpus = plan.cpus;
+    next.memMb = plan.memMb;
+    next.timeSec = plan.timeSec;
+  }
+  if (next.tokenEstimateFen == null) next.tokenEstimateFen = CONFIRM_TOKEN_ESTIMATE_FEN;
+  return next;
+}
+
+export function asConfirmEnvelope(body: unknown): { job: unknown; bill: unknown } {
+  if (body && typeof body === "object" && "job" in body) {
+    const wrapped = body as { job: unknown; bill?: unknown };
+    return { job: wrapped.job, bill: wrapped.bill ?? null };
+  }
+  return { job: body, bill: null };
+}
+
 export function asJobEnvelope(body: unknown): { job: unknown; resume: null } {
   if (body && typeof body === "object" && "job" in body) {
     return { job: (body as { job: unknown }).job, resume: null };

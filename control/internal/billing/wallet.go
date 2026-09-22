@@ -4,12 +4,20 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+// Querier is the subset of pgxpool.Pool and pgx.Tx used by wallet writes.
+type Querier interface {
+	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
 
 type Wallet struct {
 	UserID    string    `json:"userId"`
@@ -52,18 +60,31 @@ FROM user_wallets WHERE user_id = $1`, userID).Scan(&w.UserID, &w.Available, &w.
 // FreezeForJob deducts available into frozen and creates a running task_bill + ledger.
 func FreezeForJob(ctx context.Context, pool *pgxpool.Pool, userID, jobID string, est EstimateInput) (*TaskBill, error) {
 	frozen := FrozenFen(est)
-	if frozen < 0 {
-		return nil, ErrInvalidAmount
-	}
-	if frozen == 0 {
-		// Still allow zero-freeze bills for free jobs.
-	}
-
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
+
+	bill, err := FreezeAmount(ctx, tx, userID, jobID, frozen)
+	if err != nil {
+		if errors.As(err, new(*BalanceError)) {
+			return nil, ErrInsufficientBalance
+		}
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return bill, nil
+}
+
+// FreezeAmount moves `frozen` fen from available to frozen inside an existing
+// transaction. available >= frozen is required. A miss returns *BalanceError.
+func FreezeAmount(ctx context.Context, tx Querier, userID, jobID string, frozen int64) (*TaskBill, error) {
+	if frozen < 0 {
+		return nil, ErrInvalidAmount
+	}
 
 	tag, err := tx.Exec(ctx, `
 UPDATE user_wallets
@@ -75,7 +96,12 @@ WHERE user_id = $1 AND available >= $2`, userID, frozen)
 		return nil, err
 	}
 	if tag.RowsAffected() == 0 {
-		return nil, ErrInsufficientBalance
+		var avail int64
+		err := tx.QueryRow(ctx, `SELECT available FROM user_wallets WHERE user_id = $1`, userID).Scan(&avail)
+		if err != nil {
+			avail = 0
+		}
+		return nil, &BalanceError{NeedFen: frozen, AvailableFen: avail}
 	}
 
 	billID, err := newID()
@@ -103,10 +129,6 @@ INSERT INTO wallet_ledger(id, user_id, kind, amount, balance_available, balance_
 VALUES ($1, $2, 'freeze', $3, $4, $5, $6, $7)`,
 		ledID, userID, frozen, avail, frz, billID, "freeze for job "+jobID)
 	if err != nil {
-		return nil, err
-	}
-
-	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
 	return &TaskBill{
@@ -235,59 +257,33 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 	return &bill, nil
 }
 
-// Recharge increments available and writes a ledger row.
+// Recharge increments available and writes a ledger row. Same as Credit with
+// note "recharge" and no idempotency key.
 func Recharge(ctx context.Context, pool *pgxpool.Pool, userID string, amountFen int64) (*Wallet, error) {
-	if amountFen <= 0 {
-		return nil, ErrInvalidAmount
-	}
-	tx, err := pool.Begin(ctx)
+	res, err := Credit(ctx, pool, userID, CreditInput{AmountFen: amountFen, Note: "recharge"})
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
-
-	tag, err := tx.Exec(ctx, `
-UPDATE user_wallets
-SET available = available + $2, updated_at = now()
-WHERE user_id = $1`, userID, amountFen)
-	if err != nil {
-		return nil, err
-	}
-	if tag.RowsAffected() == 0 {
-		return nil, fmt.Errorf("wallet missing for user %s", userID)
-	}
-
-	var avail, frz int64
-	if err := tx.QueryRow(ctx, `SELECT available, frozen FROM user_wallets WHERE user_id = $1`, userID).Scan(&avail, &frz); err != nil {
-		return nil, err
-	}
-	ledID, err := newID()
-	if err != nil {
-		return nil, err
-	}
-	_, err = tx.Exec(ctx, `
-INSERT INTO wallet_ledger(id, user_id, kind, amount, balance_available, balance_frozen, ref_id, note)
-VALUES ($1, $2, 'recharge', $3, $4, $5, NULL, 'recharge')`,
-		ledID, userID, amountFen, avail, frz)
-	if err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, err
-	}
-	return &Wallet{UserID: userID, Available: avail, Frozen: frz, UpdatedAt: time.Now().UTC()}, nil
+	return res.Wallet, nil
 }
 
 func GetBillByJobID(ctx context.Context, pool *pgxpool.Pool, userID, jobID string) (*TaskBill, error) {
+	return QueryBill(ctx, pool, userID, jobID)
+}
+
+func QueryBill(ctx context.Context, q Querier, userID, jobID string) (*TaskBill, error) {
 	var bill TaskBill
 	var actualNull *int64
 	var settledAt *time.Time
-	err := pool.QueryRow(ctx, `
+	err := q.QueryRow(ctx, `
 SELECT id, user_id, job_id, status, frozen_fen, actual_fen, note, created_at, settled_at
 FROM task_bills WHERE job_id = $1 AND user_id = $2`, jobID, userID).Scan(
 		&bill.ID, &bill.UserID, &bill.JobID, &bill.Status, &bill.FrozenFen,
 		&actualNull, &bill.Note, &bill.CreatedAt, &settledAt,
 	)
+	if err == pgx.ErrNoRows {
+		return nil, ErrBillNotFound
+	}
 	if err != nil {
 		return nil, err
 	}
