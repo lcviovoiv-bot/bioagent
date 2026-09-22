@@ -1,23 +1,37 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
 import { requireUserId, unauthorized } from "@/lib/auth";
 import { confirmAndSubmit } from "@/lib/hpc/jobs";
 import { InsufficientBalanceError } from "@/lib/billing/wallet";
+import { ControlFreezeError } from "@/lib/billing/plan-confirm-freeze";
 import { MissingInputError, RunningJobCapError } from "@/lib/hpc/limits";
 import { HisAccountNotProvisionedError, HisGatewayNotConnectedError } from "@/lib/hpc/his";
 import { WorkflowGateError } from "@/lib/workflow/stages";
+
+const LOCK_REQUIRED = "请先在对话中锁定计划。锁定不会提交天河；批准后才会预冻结并进入逐步编排。";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
   const { id } = await ctx.params;
   const body = (await req.json().catch(() => ({}))) as { useDemoData?: boolean; conversationId?: string };
+  const existing = await prisma.analysisPlan.findFirst({ where: { id, userId } });
+  if (!existing) return NextResponse.json({ error: "计划不存在" }, { status: 404 });
+  // Chat lock is the only way onto the task card. Draft confirm used to submit immediately.
+  if (existing.status === "draft") {
+    return NextResponse.json({ error: LOCK_REQUIRED }, { status: 409 });
+  }
   try {
     const job = await confirmAndSubmit(id, userId, {
       useDemoData: body.useDemoData === true,
       conversationId: body.conversationId,
+      billingRequest: req,
     });
-    return NextResponse.json({ job });
+    return NextResponse.json({ job, computeTarget: job.adapter });
   } catch (e) {
+    if (e instanceof ControlFreezeError) {
+      return NextResponse.json({ error: e.message }, { status: e.status });
+    }
     if (e instanceof InsufficientBalanceError) {
       return NextResponse.json({ error: e.message, needFen: e.needFen, availableFen: e.availableFen }, { status: 402 });
     }

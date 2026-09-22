@@ -11,6 +11,9 @@ import {
   usesStepOrchestration,
   type WorkflowStage,
 } from "@/lib/workflow/stages";
+import { CONFIRM_COPY, PLAN_STATUS } from "@/lib/plan/status";
+import { readPlanSummary } from "@/lib/plan/summary";
+import { PlanSummaryList } from "@/components/workbench/PlanSummaryList";
 
 type Job = {
   id: string;
@@ -100,13 +103,142 @@ function jobTimeLine(j: Pick<Job, "createdAt" | "startedAt" | "endedAt">): strin
     .join(" · ");
 }
 
+type FocusedPlan = {
+  id: string;
+  pipelineId: string;
+  status: string;
+  estimateFen: number;
+  paramsJson: string;
+  cpus: number;
+  memMb: number;
+  timeSec: number;
+  sampleCount: number;
+};
+
+/**
+ * Right-hand task card. Shows the chat-locked plan for a second review.
+ * 批准 is the only control that freezes credits and starts orchestration.
+ */
+function LockedPlanTaskCard({
+  planId,
+  tick,
+  onApproved,
+}: {
+  planId: string;
+  tick: number;
+  onApproved: () => void;
+}) {
+  const [plan, setPlan] = useState<FocusedPlan | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [useDemoData, setUseDemoData] = useState(false);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (!planId) {
+      setPlan(null);
+      return;
+    }
+    let alive = true;
+    void (async () => {
+      const res = await fetch(`/api/plans/${planId}`, { headers: authHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (alive) setPlan(data.plan || null);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [planId, tick]);
+
+  if (!plan || plan.status === PLAN_STATUS.confirmed || plan.status === PLAN_STATUS.confirming) return null;
+  const summary = readPlanSummary(plan);
+  const ready = plan.status === PLAN_STATUS.locked;
+
+  async function approve() {
+    if (!plan || !ready) return;
+    setBusy(true);
+    setNote("");
+    try {
+      const res = await fetch(`/api/plans/${plan.id}/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ useDemoData }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "批准失败");
+        return;
+      }
+      const target = String(data.computeTarget || data.job?.adapter || "");
+      const where =
+        target === "tianhe-yh" || target === "hpc-agent"
+          ? "已提交天河。"
+          : target === "biogenius"
+            ? "已进入分析网关逐步编排。"
+            : "";
+      setNote(`${CONFIRM_COPY.approvedDetail} ${where}`.trim());
+      toast.success(`${CONFIRM_COPY.approvedDetail} ${where}`.trim());
+      onApproved();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="border border-emerald-600/40 bg-card p-3">
+      <div className="flex items-center justify-between gap-2">
+        <Typography type="body-xs" weight="medium">
+          {pipelineTitle(plan.pipelineId)}
+        </Typography>
+        <Chip size="sm" color={ready ? "warning" : "default"} variant="soft">
+          {ready ? "待批准" : "未锁定"}
+        </Chip>
+      </div>
+      <PlanSummaryList summary={summary} title={ready ? "待批准任务" : "计划摘要"} />
+      <Typography type="body-xs" color="muted" className="mt-2">
+        核数 {plan.cpus} · 内存 {plan.memMb} MB · 约 {Math.round(plan.timeSec / 60)} 分钟 · 样本 {plan.sampleCount}
+      </Typography>
+      <Typography type="body-xs" className="mt-2 text-amber-800 dark:text-amber-200/90">
+        {ready ? CONFIRM_COPY.lockedHint : CONFIRM_COPY.draftHint}
+      </Typography>
+      <label className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={useDemoData}
+          onChange={(e) => setUseDemoData(e.target.checked)}
+          disabled={!ready}
+        />
+        <span>未上传文件时，使用小鼠演示数据（会在日志里标明）</span>
+      </label>
+      <button
+        type="button"
+        disabled={busy || !ready}
+        onClick={() => void approve()}
+        className="mt-3 w-full rounded-lg bg-emerald-600 py-2 text-sm font-medium text-white disabled:opacity-50"
+      >
+        {ready ? (busy ? CONFIRM_COPY.approving : CONFIRM_COPY.approveButton) : CONFIRM_COPY.lockFirst}
+      </button>
+      {note ? (
+        <Typography type="body-xs" className="mt-2 text-emerald-700">
+          {note}
+        </Typography>
+      ) : null}
+    </Card>
+  );
+}
+
 export function JobsPane({
   tick,
+  focusPlanId = "",
   onWallet,
+  onApproved,
   onRequestRevise,
 }: {
   tick: number;
+  focusPlanId?: string;
   onWallet: () => void;
+  onApproved?: () => void;
   onRequestRevise?: () => void;
 }) {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -144,10 +276,13 @@ export function JobsPane({
         </Typography>
       </div>
       <ScrollShadow className="min-h-0 flex-1 space-y-3 p-3">
-        {jobs.length === 0 && !current ? (
+        {focusPlanId ? (
+          <LockedPlanTaskCard planId={focusPlanId} tick={tick} onApproved={() => onApproved?.()} />
+        ) : null}
+        {jobs.length === 0 && !current && !focusPlanId ? (
           <EmptyState className="rounded-xl border border-border bg-card py-8 text-center">
             <Typography type="body-sm" color="muted">
-              暂无任务。确认分析计划后会出现在这里。
+              暂无任务。在对话中锁定计划并在此批准后，任务会出现在这里。
             </Typography>
           </EmptyState>
         ) : null}

@@ -12,6 +12,7 @@ import {
   WORKBENCH_MODE_LABELS,
   type WorkbenchMode,
 } from "@/lib/workbench/mode";
+import { CONFIRM_COPY } from "@/lib/plan/status";
 
 type PipelineItem = {
   id: string;
@@ -159,11 +160,13 @@ export function ChatPane({
   mode,
   reviseNonce,
   onPlan,
+  onPlanLocked,
   onNeedLogin,
 }: {
   mode: WorkbenchMode;
   reviseNonce?: number;
   onPlan: (id: string) => void;
+  onPlanLocked: (id: string) => void;
   onNeedLogin: () => void;
 }) {
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -292,7 +295,21 @@ export function ChatPane({
       return;
     }
     onPlan(data.plan.id);
-    toast.success(`已升级为草案「${card.name || "分析计划"}」— 仍须确认才预冻结`);
+    toast.success(`已升级为草案「${card.name || "分析计划"}」— 请锁定后再到任务卡批准`);
+  }
+
+  async function lockPlan(planId: string) {
+    const res = await fetch(`/api/plans/${planId}/lock`, {
+      method: "POST",
+      headers: authHeaders(),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast.error(data.error || "无法锁定计划");
+      return;
+    }
+    onPlanLocked(planId);
+    toast.success("已锁定计划。请在右侧任务卡复核后批准；锁定不会提交天河。");
   }
 
   async function send(text: string) {
@@ -428,14 +445,21 @@ export function ChatPane({
               {m.cards?.map((c, i) => {
                 if (c.kind === "plan" && c.plan) {
                   return (
-                    <button
+                    <div
                       key={i}
-                      type="button"
-                      className="mt-2 block w-full rounded-lg border border-sky-200 bg-sky-50 px-2 py-2 text-left text-xs text-sky-800 dark:border-sky-700/50 dark:bg-slate-950 dark:text-sky-200"
-                      onClick={() => onPlan(c.plan!.id)}
+                      className="mt-2 rounded-lg border border-sky-200 bg-sky-50 px-2 py-2 text-xs text-sky-800 dark:border-sky-700/50 dark:bg-slate-950 dark:text-sky-200"
                     >
-                      计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
-                    </button>
+                      <button type="button" className="block w-full text-left" onClick={() => onPlan(c.plan!.id)}>
+                        计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
+                      </button>
+                      <button
+                        type="button"
+                        className="mt-2 w-full rounded-md bg-sky-700 py-1.5 text-xs font-medium text-white hover:bg-sky-800"
+                        onClick={() => void lockPlan(c.plan!.id)}
+                      >
+                        {CONFIRM_COPY.lockButton}
+                      </button>
+                    </div>
                   );
                 }
                 if (c.kind === "upgrade_draft" && c.pipelineId) {

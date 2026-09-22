@@ -30,6 +30,13 @@ export type WorkflowMeta = {
   agentDryRun?: boolean;
   /** BioMaster-style durable project log (PROJECT_LOG parity) — resume without chat history. */
   projectLog?: ProjectLogEntry[];
+  /**
+   * `local` — Prisma wallet freeze (flag off).
+   * `control` — Go `POST /v1/wallet/freeze` when BIOGENIUS_CONTROL_PROXY=1.
+   * Settlement must follow the same authority so a mirrored bill does not move the local wallet.
+   */
+  billingAuthority?: "local" | "control";
+  controlBillId?: string;
   /** Last phase the pipeline reached; lets a new session resume mid-flight. */
   lastPhase?: WorkflowStage;
   /** ISO timestamp of the last durable state write. */
@@ -115,7 +122,7 @@ export function assertStageAtLeast(current: WorkflowStage, required: WorkflowSta
 }
 
 export function assertCanConfirm(planStatus: string, workflowStage: WorkflowStage): void {
-  if (workflowStage === "revise_draft" || planStatus === "draft") return;
+  if (workflowStage === "revise_draft" || planStatus === "draft" || planStatus === "locked") return;
   if (planStatus === "confirmed" || planStatus === "confirming") return;
   throw new WorkflowGateError("confirm", workflowStage, "计划状态不允许确认");
 }

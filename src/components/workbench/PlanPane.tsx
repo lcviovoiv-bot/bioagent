@@ -8,6 +8,8 @@ import { FileUploader, type ListedFile } from "@/components/workbench/FileUpload
 import { PipelineCatalog } from "@/components/workbench/PipelineCatalog";
 import { getPipeline } from "@/lib/pipelines/catalog";
 import { CONFIRM_COPY, PLAN_STATUS } from "@/lib/plan/status";
+import { readPlanSummary } from "@/lib/plan/summary";
+import { PlanSummaryList } from "@/components/workbench/PlanSummaryList";
 import { WorkflowPipeline } from "@/components/workbench/WorkflowPipeline";
 import {
   parseWorkflowMeta,
@@ -30,11 +32,14 @@ type Plan = {
 
 export function PlanPane({
   planId,
+  planRefresh = 0,
   onSubmitted,
   onDrafted,
   onRequestRevise,
 }: {
   planId: string;
+  /** Bumped when chat lock or task-card approve changes plan status without changing the id. */
+  planRefresh?: number;
   onSubmitted: () => void;
   onDrafted: (id: string) => void;
   onRequestRevise?: () => void;
@@ -78,7 +83,7 @@ export function PlanPane({
 
   useEffect(() => {
     void Promise.resolve().then(() => refresh());
-  }, [planId]);
+  }, [planId, planRefresh]);
 
   async function draftPipeline(pipelineId: string) {
     setError("");
@@ -115,8 +120,15 @@ export function PlanPane({
         toast.error(data.error || "提交失败");
         return;
       }
-      setNote(`${CONFIRM_COPY.approvedDetail} 任务 ${data.job.id}`);
-      toast.success(CONFIRM_COPY.approvedDetail);
+      const target = String(data.computeTarget || data.job?.adapter || "");
+      const where =
+        target === "tianhe-yh" || target === "hpc-agent"
+          ? "已提交天河。"
+          : target === "biogenius"
+            ? "已进入分析网关逐步编排。"
+            : "";
+      setNote(`${CONFIRM_COPY.approvedDetail} ${where} 任务 ${data.job.id}`.trim());
+      toast.success(`${CONFIRM_COPY.approvedDetail} ${where}`.trim());
       onSubmitted();
       await refresh();
     } finally {
@@ -145,7 +157,9 @@ export function PlanPane({
   const orchestration = plan
     ? usesStepOrchestration(plan.pipelineId) || Boolean(chainMeta.chainSteps?.length)
     : false;
-  const gatewaySteps = chainMeta.plan?.plan ?? [];
+  const summary = plan ? readPlanSummary(plan) : null;
+  const awaitingLock = plan?.status === PLAN_STATUS.draft;
+  const readyToApprove = plan?.status === PLAN_STATUS.locked;
   return (
     <section className="flex min-h-0 flex-col border-r border-border bg-muted/40 text-foreground">
       <div className="border-b border-border px-3 py-2">
@@ -187,27 +201,7 @@ export function PlanPane({
                 }
               />
             </div>
-            {gatewaySteps.length > 0 && (
-              <div className="mt-3 space-y-2 rounded-lg border border-border bg-muted/30 p-2">
-                <Typography type="body-xs" weight="medium">
-                  分析步骤
-                </Typography>
-                <ol className="list-inside list-decimal space-y-1">
-                  {gatewaySteps.map((s, i) => (
-                    <li key={s.step_number ?? i}>
-                      <Typography type="body-xs" color="muted">
-                        {s.description || `步骤 ${s.step_number ?? i + 1}`}
-                      </Typography>
-                      {s.tools ? (
-                        <Typography type="body-xs" color="muted" className="text-[10px] opacity-75">
-                          {s.tools}
-                        </Typography>
-                      ) : null}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
+            {summary ? <PlanSummaryList summary={summary} /> : null}
             <div className="mt-2 grid grid-cols-2 gap-2">
               <Typography type="body-xs" color="muted">
                 核数 {plan.cpus}
@@ -222,37 +216,9 @@ export function PlanPane({
                 样本 {plan.sampleCount}
               </Typography>
             </div>
-            {chainMeta.chainGroups?.length ? (
-              <div className="mt-3 space-y-2 rounded-lg border border-border bg-muted/30 p-2">
-                <Typography type="body-xs" weight="medium">
-                  分析步骤
-                </Typography>
-                {chainMeta.chainGroups.map((g) => {
-                  const steps = chainMeta.chainStepsByGroup?.[g] || [];
-                  return (
-                    <div key={g}>
-                      <Typography type="body-xs" weight="medium" className="text-sky-700">
-                        {g}
-                      </Typography>
-                      <ul className="mt-0.5 list-inside list-decimal">
-                        {steps.map((s, i) => (
-                          <li key={`${g}-${i}`}>
-                            <Typography type="body-xs" color="muted">
-                              {s.label}
-                            </Typography>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : null}
-            <Typography type="body-sm" className="mt-3 text-sky-700">
-              预估冻结 {(plan.estimateFen / 100).toFixed(2)} 积分
-            </Typography>
             <Typography type="body-xs" className="mt-2 text-amber-800">
-              {CONFIRM_COPY.draftHint} 批准即预冻结积分，完成后多退少补。未勾选演示数据时，不会自动用小鼠数据。
+              {readyToApprove ? CONFIRM_COPY.lockedHint : CONFIRM_COPY.draftHint}{" "}
+              批准即预冻结积分，完成后多退少补。未勾选演示数据时，不会自动用小鼠数据。
             </Typography>
             <label className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
               <input
@@ -277,24 +243,17 @@ export function PlanPane({
             )}
             <button
               type="button"
-              disabled={
-                busy ||
-                plan.status === PLAN_STATUS.confirmed ||
-                plan.status === PLAN_STATUS.confirming ||
-                plan.status === PLAN_STATUS.planning
-              }
+              disabled={busy || !readyToApprove}
               onClick={() => void confirm()}
               className="mt-3 w-full rounded-lg bg-emerald-600 py-2 text-sm font-medium text-white disabled:opacity-50"
             >
-              {plan.status === PLAN_STATUS.confirmed ||
-              plan.status === PLAN_STATUS.confirming ||
-              plan.status === PLAN_STATUS.planning
-                ? CONFIRM_COPY.approved
-                : busy
+              {readyToApprove
+                ? busy
                   ? CONFIRM_COPY.approving
-                  : plan.workflowStage === "revise_draft"
-                    ? "重新批准并预冻结"
-                    : CONFIRM_COPY.approveButton}
+                  : CONFIRM_COPY.approveButton
+                : awaitingLock
+                  ? CONFIRM_COPY.lockFirst
+                  : CONFIRM_COPY.approved}
             </button>
           </div>
         )}

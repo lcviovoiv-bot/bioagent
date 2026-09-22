@@ -33,6 +33,8 @@ function planStatusLabel(s: string): string {
   switch (s) {
     case "draft":
       return "草稿";
+    case "locked":
+      return "已锁定";
     case "confirming":
       return "确认中";
     case "confirmed":
@@ -347,6 +349,7 @@ export function Workbench() {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [latestPlanId, setLatestPlanId] = useState<string>("");
+  const [planRefresh, setPlanRefresh] = useState(0);
   const [refreshJobs, setRefreshJobs] = useState(0);
   const [reviseNonce, setReviseNonce] = useState(0);
   /** Analysis-only surface (former 编排); mode picker removed. */
@@ -431,6 +434,14 @@ export function Workbench() {
     setLatestPlanId(id);
     setRightOpen(true);
     setRightTab("plan");
+  }, []);
+
+  /** Chat lock pins the plan; the jobs tab is the reconfirm task card. */
+  const openLockedPlan = useCallback((id: string) => {
+    setLatestPlanId(id);
+    setPlanRefresh((n) => n + 1);
+    setRightOpen(true);
+    setRightTab("jobs");
   }, []);
 
   if (!me) {
@@ -605,6 +616,7 @@ export function Workbench() {
             mode={mode}
             reviseNonce={reviseNonce}
             onPlan={openPlan}
+            onPlanLocked={openLockedPlan}
             onNeedLogin={() => router.replace("/login")}
           />
         </main>
@@ -649,10 +661,12 @@ export function Workbench() {
               {rightTab === "plan" && (
                 <PlanPane
                   planId={latestPlanId}
+                  planRefresh={planRefresh}
                   onDrafted={(id) => setLatestPlanId(id)}
                   onRequestRevise={() => setReviseNonce((n) => n + 1)}
                   onSubmitted={() => {
                     setRefreshJobs((n) => n + 1);
+                    setPlanRefresh((n) => n + 1);
                     loadMe();
                   }}
                 />
@@ -660,7 +674,13 @@ export function Workbench() {
               {rightTab === "jobs" && (
                 <JobsPane
                   tick={refreshJobs}
+                  focusPlanId={latestPlanId}
                   onWallet={loadMe}
+                  onApproved={() => {
+                    setRefreshJobs((n) => n + 1);
+                    setPlanRefresh((n) => n + 1);
+                    loadMe();
+                  }}
                   onRequestRevise={() => setReviseNonce((n) => n + 1)}
                 />
               )}
