@@ -15,6 +15,7 @@ import {
   type StepCheckRecord,
   type WorkflowMeta,
 } from "@/lib/workflow/stages";
+import { syncRunAfterCheck, syncRunAfterExecute, syncRunFailed } from "@/lib/agent/run-sync";
 
 /** Advance BioGenius L3 orchestration one phase if the prior gate passed. */
 export async function advanceBiogeniusOrchestration(input: {
@@ -71,7 +72,21 @@ export async function advanceBiogeniusOrchestration(input: {
         status: out.passed ? "passed" : "failed",
         summary: out.passed ? `第 ${step} 步执行完成` : `第 ${step} 步执行失败`,
       });
-      if (!out.passed) return failJob(input.jobId, job.planId, meta, step, "execute failed");
+      if (!out.passed) {
+        if (job.planId) {
+          await syncRunFailed({ planId: job.planId, step, error: "execute failed" }).catch(() => undefined);
+        }
+        return failJob(input.jobId, job.planId, meta, step, "execute failed");
+      }
+      // The step really ran: read what it produced off disk and let the step's
+      // acceptance criteria judge it. This is what moves the plan's runState.
+      if (job.planId) {
+        await syncRunAfterExecute({
+          planId: job.planId,
+          step,
+          workDir: input.workDir,
+        }).catch(() => undefined);
+      }
     }
 
     if (rec.debug !== "passed") {
@@ -90,7 +105,12 @@ export async function advanceBiogeniusOrchestration(input: {
         summary: out.passed ? `第 ${step} 步排查无异常` : `第 ${step} 步排查发现问题`,
         evidence: out.passed ? undefined : "debug failed",
       });
-      if (!out.passed) return failJob(input.jobId, job.planId, meta, step, "debug failed");
+      if (!out.passed) {
+        if (job.planId) {
+          await syncRunFailed({ planId: job.planId, step, error: "debug failed" }).catch(() => undefined);
+        }
+        return failJob(input.jobId, job.planId, meta, step, "debug failed");
+      }
     }
 
     if (rec.check !== "passed") {
@@ -105,6 +125,13 @@ export async function advanceBiogeniusOrchestration(input: {
         syncStepRec();
         if (!out.passed) {
           const analysis = out.checkRecord?.analysis || "check failed";
+          if (job.planId) {
+            await syncRunFailed({
+              planId: job.planId,
+              step,
+              error: `check failed: ${analysis}`,
+            }).catch(() => undefined);
+          }
           return failJob(
             input.jobId,
             job.planId,
@@ -125,8 +152,22 @@ export async function advanceBiogeniusOrchestration(input: {
           status: "passed",
           summary: `第 ${step} 步校验通过`,
         });
+        // External check passed, but the run only advances if the step's own
+        // acceptance criteria also hold — that is the gate.
+        if (job.planId) {
+          await syncRunAfterCheck({
+            planId: job.planId,
+            step,
+            passed: true,
+            detail: out.checkRecord?.analysis,
+            workDir: input.workDir,
+          }).catch(() => undefined);
+        }
       } catch (e) {
         const msg = e instanceof Error ? e.message : "check failed";
+        if (job.planId) {
+          await syncRunFailed({ planId: job.planId, step, error: msg }).catch(() => undefined);
+        }
         return failJob(
           input.jobId,
           job.planId,

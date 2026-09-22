@@ -73,9 +73,12 @@ export type PlanStep = {
 
 export type StepArtifact = {
   name: string;
+  /** Data rows of a table. Absent for a file we cannot measure (binary). */
   rows?: number;
   cols?: number;
   columns?: string[];
+  /** Real byte size — how a non-measurable file proves it is not empty. */
+  bytes?: number;
   empty?: boolean;
 };
 
@@ -177,7 +180,12 @@ export function evaluateCriterion(criterion: string, artifacts: StepArtifact[]):
   const fail = (detail: string): CriterionResult => ({ criterion: c, ok: false, detail });
 
   const totalRows = artifacts.reduce((n, a) => n + (a.rows ?? 0), 0);
-  const nonEmpty = artifacts.filter((a) => (a.rows ?? 0) > 0 && a.empty !== true).length;
+  // A measurable table must have rows; a file we cannot measure (an image, a
+  // gzipped matrix) proves non-emptiness by its bytes instead. Without that
+  // second rule a figure-only step would look empty and be gate-blocked.
+  const nonEmpty = artifacts.filter((a) =>
+    a.rows !== undefined ? a.rows > 0 && a.empty !== true : (a.bytes ?? 0) > 0,
+  ).length;
   const widest = artifacts.reduce((n, a) => Math.max(n, a.cols ?? 0), 0);
 
   const named = (name: string) =>
