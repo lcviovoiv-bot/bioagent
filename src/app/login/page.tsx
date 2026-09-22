@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Card, Input, Typography } from "@heroui/react";
-import { PRODUCT_NAME_ZH, SLOGAN_ZH } from "@/lib/brand";
+import { PRODUCT_NAME_ZH, TAGLINE_ZH } from "@/lib/brand";
 import { saveSession } from "@/lib/client-auth";
 import { SettingsButton } from "@/components/settings/settings-sheet";
 
@@ -154,7 +154,7 @@ export default function LoginPage() {
               {PRODUCT_NAME_ZH}
             </Typography.Heading>
             <Typography.Paragraph size="sm" color="muted">
-              {SLOGAN_ZH}
+              {TAGLINE_ZH}
             </Typography.Paragraph>
             <Typography type="body-sm" color="muted">
               登录后与智生制定分析计划

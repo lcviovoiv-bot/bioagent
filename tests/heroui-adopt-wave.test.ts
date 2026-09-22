@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { PRODUCT_NAME_ZH, SLOGAN_ZH, TAGLINE_ZH } from "../src/lib/brand";
 
 const root = process.cwd();
 
@@ -26,6 +27,19 @@ describe("HeroUI ADOPT wave (workbench hybrid)", () => {
     // Header renders the slogan as the single title line (brand mark dropped
     // from the top bar; account/wallet entries live in the profile card).
     assert.match(wb, /Typography\.Heading[\s\S]{0,120}\{SLOGAN_ZH\}/);
+  });
+
+  it("composes the ZH slogan from the brand name + tagline", () => {
+    // The app title reads 智生云算：AI 智能体驱动的生信分析平台.
+    assert.ok(SLOGAN_ZH.startsWith(PRODUCT_NAME_ZH), "slogan must lead with the brand name");
+    assert.equal(SLOGAN_ZH, `${PRODUCT_NAME_ZH}：${TAGLINE_ZH}`);
+
+    // The login card already prints the product name as its headline, so it
+    // shows the tagline alone — rendering SLOGAN_ZH there would print 智生云算
+    // twice inside one card.
+    const login = read("src/app/login/page.tsx");
+    assert.match(login, /TAGLINE_ZH/);
+    assert.doesNotMatch(login, /SLOGAN_ZH/);
   });
 
   it("collapses the 分析项目 sidebar group by default", () => {
