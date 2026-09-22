@@ -4,9 +4,21 @@ import { requireUserId, unauthorized } from "@/lib/auth";
 import { tickWatchdog } from "@/lib/billing/watchdog";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { proxyJobsCreate, proxyJobsList } from "@/lib/control/handlers";
+import { localUserIdForRequest } from "@/lib/control/session-user";
 
 export async function GET(req: Request) {
-  if (controlProxyEnabled()) return proxyJobsList(req);
+  if (controlProxyEnabled()) {
+    const userId = await localUserIdForRequest(req);
+    if (!userId) return proxyJobsList(req);
+    await tickWatchdog();
+    const jobs = await prisma.job.findMany({
+      where: { userId },
+      include: { bill: true, plan: true },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+    });
+    return NextResponse.json({ jobs });
+  }
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
   await tickWatchdog();

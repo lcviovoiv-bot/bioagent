@@ -206,3 +206,28 @@ func TestSettleIdempotent(t *testing.T) {
 		t.Fatalf("wallet changed on idempotent settle: %+v vs %+v", w1, w2)
 	}
 }
+
+func TestSettleByJobRefundsRemainder(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	uid := seedTestUser(t, pool, 5000)
+	job := "job-byid-" + uid[:8]
+	if _, err := FreezeForJob(ctx, pool, uid, job, EstimateInput{PipelinePriceFen: 100}); err != nil {
+		t.Fatal(err)
+	}
+	bill, err := SettleBillByJob(ctx, pool, job, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bill.Status != "settled" || bill.ActualFen == nil || *bill.ActualFen != 50 {
+		t.Fatalf("bill=%+v", bill)
+	}
+	w, _ := GetWallet(ctx, pool, uid)
+	// freeze 130 from 5000 → 4870 frozen 130; settle charge 50 refund 80 → 4950 / 0
+	if w.Available != 4950 || w.Frozen != 0 {
+		t.Fatalf("wallet avail=%d frozen=%d", w.Available, w.Frozen)
+	}
+	if w.Available == 0 {
+		t.Fatal("settle must not zero available")
+	}
+}

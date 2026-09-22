@@ -7,8 +7,18 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
+)
+
+// Canonical demo account. Must match Prisma seed (src/lib/auth.ts + prisma/seed.ts):
+// phone 13800138000, password demo1234, available 20000 fen (200 积分).
+const (
+	DemoPhone        = "13800138000"
+	DemoPassword     = "demo1234"
+	DemoAvailableFen = 20000
+	DemoDisplayName  = "林研"
 )
 
 func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
@@ -51,7 +61,10 @@ CREATE TABLE IF NOT EXISTS catalog_sku (
 	if err := migrateP5PlanConfirm(ctx, pool); err != nil {
 		return err
 	}
-	return migrateP6BillingCredit(ctx, pool)
+	if err := migrateP6BillingCredit(ctx, pool); err != nil {
+		return err
+	}
+	return migrateP7DemoAlign(ctx, pool)
 }
 
 func migrateP1AuthWallet(ctx context.Context, pool *pgxpool.Pool) error {
@@ -132,31 +145,8 @@ CREATE INDEX IF NOT EXISTS idx_task_bills_user_id ON task_bills(user_id);
 	}
 
 	// Seed demo user + wallet if phone not present.
-	var demoExists bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE phone = $1)`, "13800000000").Scan(&demoExists); err != nil {
+	if err := seedDemoUser(ctx, tx); err != nil {
 		return err
-	}
-	if !demoExists {
-		userID, err := randomHex(16)
-		if err != nil {
-			return err
-		}
-		hash, err := bcrypt.GenerateFromPassword([]byte("demo1234"), bcrypt.DefaultCost)
-		if err != nil {
-			return err
-		}
-		_, err = tx.Exec(ctx, `
-INSERT INTO users(id, phone, password_hash, display_name)
-VALUES ($1, $2, $3, $4)`, userID, "13800000000", string(hash), "Demo User")
-		if err != nil {
-			return fmt.Errorf("seed user: %w", err)
-		}
-		_, err = tx.Exec(ctx, `
-INSERT INTO user_wallets(user_id, available, frozen)
-VALUES ($1, 100000, 0)`, userID)
-		if err != nil {
-			return fmt.Errorf("seed wallet: %w", err)
-		}
 	}
 
 	_, err = tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p1_auth_wallet")
@@ -326,6 +316,74 @@ CREATE UNIQUE INDEX IF NOT EXISTS wallet_ledger_user_idem_uidx
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// Databases that already applied p1 still have the old 13800000000 / 100000 seed.
+// Add the canonical demo user without changing an existing wallet balance.
+func migrateP7DemoAlign(ctx context.Context, pool *pgxpool.Pool) error {
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(2026092207)`); err != nil {
+		return err
+	}
+	defer func() { _, _ = conn.Exec(context.Background(), `SELECT pg_advisory_unlock(2026092207)`) }()
+
+	var exists bool
+	err = conn.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = $1)`,
+		"20260922_p7_demo_align",
+	).Scan(&exists)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := seedDemoUser(ctx, tx); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p7_demo_align"); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func seedDemoUser(ctx context.Context, tx pgx.Tx) error {
+	var demoExists bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM users WHERE phone = $1)`, DemoPhone).Scan(&demoExists); err != nil {
+		return err
+	}
+	if demoExists {
+		return nil
+	}
+	userID, err := randomHex(16)
+	if err != nil {
+		return err
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(DemoPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+INSERT INTO users(id, phone, password_hash, display_name)
+VALUES ($1, $2, $3, $4)`, userID, DemoPhone, string(hash), DemoDisplayName); err != nil {
+		return fmt.Errorf("seed user: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+INSERT INTO user_wallets(user_id, available, frozen)
+VALUES ($1, $2, 0)`, userID, DemoAvailableFen); err != nil {
+		return fmt.Errorf("seed wallet: %w", err)
+	}
+	return nil
 }
 
 func randomHex(nBytes int) (string, error) {
