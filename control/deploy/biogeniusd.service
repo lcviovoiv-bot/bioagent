@@ -1,0 +1,13 @@
+[Unit]
+Description=BioGenius control plane (biogeniusd)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/biogeniusd serve --addr :18080
+Restart=on-failure
+NoNewPrivileges=true
+# HIS / SSH material does not belong on the HTTP process.
+
+[Install]
+WantedBy=multi-user.target

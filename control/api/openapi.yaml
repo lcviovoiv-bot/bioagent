@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: BioGenius control plane
+  version: 0.1.0
+  description: |
+    Scaffold HTTP API for biogeniusd. Session, wallet freeze/settle, and mock HPC jobs.
+    This is not the Next.js workbench API and it does not call the Python gateway.
+servers:
+  - url: http://127.0.0.1:18080
+paths:
+  /healthz:
+    get:
+      summary: Process is up
+      responses:
+        "200":
+          description: ok
+  /readyz:
+    get:
+      summary: Ready to serve
+      description: When CONTROL_DATABASE_URL is unset the memory store is ready. A postgres URL is pinged.
+      responses:
+        "200":
+          description: ready
+        "503":
+          description: postgres ping failed
+  /v1/catalog/pipelines:
+    get:
+      summary: Demo pipeline prices
+      responses:
+        "200":
+          description: plot-agent-v1 (40), bulk-rnaseq-v1 (600), biogenius-v1 (800)
+  /v1/auth/login:
+    post:
+      summary: Phone and password login
+      description: |
+        Demo phone 13800000000 password demo1234. Sets HttpOnly cookie zs_session and returns the raw token.
+        Empty credentials are never treated as a demo fallback.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password]
+              properties:
+                phone: {type: string}
+                password: {type: string}
+      responses:
+        "200":
+          description: session
+        "401":
+          description: invalid credentials
+  /v1/auth/logout:
+    post:
+      summary: Revoke the current session
+      responses:
+        "200":
+          description: revoked
+  /v1/auth/me:
+    get:
+      summary: Current user
+      parameters:
+        - $ref: "#/components/parameters/Bearer"
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: user
+        "401":
+          description: missing, expired, revoked, or X-User-Id mismatch
+  /v1/wallet:
+    get:
+      summary: Available and frozen fen
+      parameters:
+        - $ref: "#/components/parameters/Bearer"
+      responses:
+        "200":
+          description: wallet
+  /v1/wallet/ledger:
+    get:
+      summary: Append-only ledger
+      parameters:
+        - $ref: "#/components/parameters/Bearer"
+      responses:
+        "200":
+          description: entries
+  /v1/jobs:
+    get:
+      summary: List jobs without syncing them
+      parameters:
+        - $ref: "#/components/parameters/Bearer"
+      responses:
+        "200":
+          description: jobs
+    post:
+      summary: Freeze an estimate and submit a mock HPC job
+      parameters:
+        - $ref: "#/components/parameters/Bearer"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pipelineId]
+              properties:
+                pipelineId: {type: string}
+                cpus: {type: integer, default: 1}
+                timeSec: {type: integer, default: 60}
+                tokenEstimateFen: {type: integer, default: 0}
+      responses:
+        "201":
+          description: running mock job
+        "409":
+          description: insufficient balance; available fen is unchanged
+  /v1/jobs/{id}:
+    get:
+      summary: Sync a mock job
+      description: A running mock job completes and its bill is settled. A second call does not write another settle ledger line.
+      parameters:
+        - $ref: "#/components/parameters/Bearer"
+        - $ref: "#/components/parameters/JobId"
+      responses:
+        "200":
+          description: job
+  /v1/jobs/{id}/sync:
+    post:
+      summary: Same sync as GET /v1/jobs/{id}
+      parameters:
+        - $ref: "#/components/parameters/Bearer"
+        - $ref: "#/components/parameters/JobId"
+      responses:
+        "200":
+          description: job
+components:
+  parameters:
+    Bearer:
+      name: Authorization
+      in: header
+      required: false
+      schema: {type: string}
+      description: Bearer token. X-Auth-Token and cookie zs_session are also accepted.
+    UserId:
+      name: X-User-Id
+      in: header
+      required: false
+      schema: {type: string}
+      description: When set, must match the session user or the request is 401.
+    JobId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string}
