@@ -27,6 +27,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	// user cookie; ops uses zs_ops). BIOGENIUS_CONTROL_SERVICE_TOKEN required.
 	mux.HandleFunc("POST /v1/internal/wallet/credit", h.InternalCredit)
 	mux.HandleFunc("POST /v1/internal/wallet/adjust", h.InternalAdjust)
+	mux.HandleFunc("POST /v1/internal/wallet/settle", h.InternalSettle)
+	mux.HandleFunc("POST /v1/internal/wallet/forfeit", h.InternalForfeit)
 	mux.HandleFunc("GET /v1/internal/wallets/{phone}", h.InternalGet)
 }
 
@@ -231,6 +233,42 @@ func (h *Handler) Settle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	bill, err := SettleBill(r.Context(), h.Pool, u.ID, req.JobID, req.ActualFen)
+	if err != nil {
+		mapBillingErr(w, err)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(bill)
+}
+
+func (h *Handler) InternalSettle(w http.ResponseWriter, r *http.Request) {
+	h.internalClose(w, r, "settle")
+}
+
+func (h *Handler) InternalForfeit(w http.ResponseWriter, r *http.Request) {
+	h.internalClose(w, r, "forfeit")
+}
+
+func (h *Handler) internalClose(w http.ResponseWriter, r *http.Request, mode string) {
+	w.Header().Set("Content-Type", "application/json")
+	if !h.allowService(w, r) {
+		return
+	}
+	var req settleReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.JobID == "" {
+		writeErr(w, http.StatusBadRequest, "invalid body")
+		return
+	}
+	if req.ActualFen < 0 {
+		writeErr(w, http.StatusBadRequest, "invalid amount")
+		return
+	}
+	var bill *TaskBill
+	var err error
+	if mode == "forfeit" {
+		bill, err = ForfeitBillByJob(r.Context(), h.Pool, req.JobID, req.ActualFen)
+	} else {
+		bill, err = SettleBillByJob(r.Context(), h.Pool, req.JobID, req.ActualFen)
+	}
 	if err != nil {
 		mapBillingErr(w, err)
 		return

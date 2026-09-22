@@ -433,7 +433,7 @@ describe("flag-gated routes", () => {
     process.env.BIOGENIUS_CONTROL_URL = url;
   });
 
-  it("proxies plan confirm and passes through insufficient balance", async () => {
+  it("does not hand plan approve to Go job create when the local user is missing", async () => {
     hits.length = 0;
     const { POST } = await import("../src/app/api/plans/[id]/confirm/route");
     process.env.BIOGENIUS_CONTROL_PROXY = "0";
@@ -451,39 +451,22 @@ describe("flag-gated routes", () => {
     assert.equal(bad.status, 400);
     assert.equal(hits.length, before);
 
-    const ok = await POST(
+    const missing = await POST(
       new Request("http://localhost/api/plans/plan_abc/confirm", {
         method: "POST",
         headers: { "content-type": "application/json", cookie: "zs_session=sess-token" },
-        body: JSON.stringify({ pipelineId: "plot-agent-v1", pipelinePriceFen: 40, cpus: 1, timeSec: 3600, useDemoData: true }),
+        body: JSON.stringify({ useDemoData: true }),
       }),
       { params: Promise.resolve({ id: "plan_abc" }) },
     );
-    assert.equal(ok.status, 200);
-    const okBody = (await ok.json()) as { job: { id: string; planId: string }; bill: { frozenFen: number } };
-    assert.equal(okBody.job.id, "job-confirm");
-    assert.equal(okBody.job.planId, "plan_abc");
-    assert.equal(okBody.bill.frozenFen, 62);
-    const forwarded = JSON.parse(hits.at(-1)?.body || "{}") as { tokenEstimateFen?: number; useDemoData?: boolean };
-    assert.equal(forwarded.tokenEstimateFen, 15);
-    assert.equal(forwarded.useDemoData, true);
-    assert.equal(hits.at(-1)?.url, "/v1/plans/plan_abc/confirm");
-    assert.match(hits.at(-1)?.cookie || "", /zs_session=sess-token/);
-
-    const poor = await POST(
-      new Request("http://localhost/api/plans/plan_poor/confirm", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-auth-token": "sess-token" },
-        body: JSON.stringify({ pipelineId: "plot-agent-v1", pipelinePriceFen: 1, cpus: 1, timeSec: 1 }),
-      }),
-      { params: Promise.resolve({ id: "plan_poor" }) },
+    const missingBody = (await missing.json()) as { error?: string };
+    assert.ok(missing.status === 409 || missing.status === 503);
+    assert.ok(missingBody.error === "control_user_missing" || missingBody.error === "control_user_lookup_failed");
+    assert.equal(
+      hits.some((hit) => hit.url.includes("/v1/plans/")),
+      false,
     );
-    assert.equal(poor.status, 402);
-    const poorBody = (await poor.json()) as { error: string; needFen: number; availableFen: number };
-    assert.equal(poorBody.error, "余额不足：需要 117 分，可用 10 分");
-    assert.equal(poorBody.needFen, 117);
-    assert.equal(poorBody.availableFen, 10);
-    assert.match(hits.at(-1)?.cookie || "", /zs_session=sess-token/);
+    process.env.BIOGENIUS_CONTROL_PROXY = "1";
   });
 
   it("passes through Go 401 without inventing a user", async () => {

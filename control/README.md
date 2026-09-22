@@ -18,13 +18,13 @@ curl -s http://127.0.0.1:18080/health
 
 ## Demo 账号
 
-- 手机号 `13800000000` / 密码 `demo1234`
-- 初始钱包 100000 fen available
+- 手机号 `13800138000` / 密码 `demo1234`
+- 初始钱包 20000 fen available（200 积分，与 Prisma `prisma/seed.ts` 相同）
 
 ```bash
 # login → cookie zs_session
 curl -s -c /tmp/zs.ck -H 'Content-Type: application/json' \
-  -d '{"phone":"13800000000","password":"demo1234"}' \
+  -d '{"phone":"13800138000","password":"demo1234"}' \
   http://127.0.0.1:18080/v1/auth/login
 
 curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/me
@@ -38,7 +38,7 @@ go build -o /tmp/bgctl ./cmd/bgctl
 export BIOGENIUS_API=http://127.0.0.1:18080   # default
 
 /tmp/bgctl version
-/tmp/bgctl login --phone 13800000000 --password demo1234
+/tmp/bgctl login --phone 13800138000 --password demo1234
 /tmp/bgctl me
 /tmp/bgctl wallet
 /tmp/bgctl wallet recharge --fen 1000
@@ -88,7 +88,9 @@ curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/wallet
 
 ## 与 Next.js 一起跑（P3）
 
-Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的注册 / 登录 / 登出 / `me`、钱包余额与充值、作业创建 / 列表 / 详情 / sync / 取消、`POST /api/plans/:id/confirm`，以及入账 / 调账 / 熔断转到 `biogeniusd`。聊天、计划起草、发票与税、支付下单（通道与收银台）、短信验证码、Python agent 网关继续走 Next/Prisma。支付**入账**（沙箱确认、渠道 notify）只把余额写到 Go，支付订单仍在 Prisma。注册在代理打开时不写 Prisma 用户，也不建默认项目。
+Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的注册 / 登录 / 登出 / `me`、钱包余额与充值、没有本地任务时的作业列表 / 详情 / sync / 取消，以及入账 / 调账 / Go 作业熔断转到 `biogeniusd`。计划批准仍走 Next：在 Go 上预冻结，再由现有适配器（tianhe-yh / hpc-agent / mock / biogenius sidecar）提交。任务结束或取消时 Next 调用 Go settle / forfeit，不改 Prisma 钱包里那笔冻结。聊天、计划起草与锁定、发票与税、支付下单（通道与收银台）、短信验证码、Python agent 网关继续走 Next。支付**入账**（沙箱确认、渠道 notify）只把余额写到 Go，支付订单仍在 Prisma。注册在代理打开时不写 Prisma 用户，也不建默认项目。
+
+切换 `BIOGENIUS_CONTROL_PROXY` 后，如果浏览器里的 `zs_session` 是另一边签发的，重新登录一次。代理打开时余额在 Go。
 
 ```bash
 # 终端 A — Postgres + biogeniusd :18080
@@ -103,12 +105,12 @@ curl -s http://127.0.0.1:18080/health
 npm run dev
 ```
 
-冒烟用本服务的演示账号 `13800000000` / `demo1234`（Next 种子账号是 `13800138000`，不在这份 Postgres 里）。
+冒烟用同一演示账号 `13800138000` / `demo1234`（Prisma 种子与 Go `20260922_p7_demo_align` 都是这个手机号，初始 20000 fen）。切换 `BIOGENIUS_CONTROL_PROXY` 后如果会话 cookie 的签发方变了，重新登录一次。代理打开时余额在 Go；代理关闭时余额在 Prisma。
 
 ```bash
 # 登录。JSON 里的 token 从 Set-Cookie zs_session 取出，供现有登录页写入 localStorage。
 curl -s -c /tmp/zs.ck -H 'Content-Type: application/json' \
-  -d '{"phone":"13800000000","password":"demo1234"}' \
+  -d '{"phone":"13800138000","password":"demo1234"}' \
   http://127.0.0.1:43127/api/auth/login
 
 curl -s -b /tmp/zs.ck http://127.0.0.1:43127/api/auth/me
@@ -145,7 +147,7 @@ Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做
 | `GET /api/jobs/:id` | `GET /v1/jobs/:id` | `{ job, resume: null }` |
 | `POST /api/jobs/:id/sync` | `POST /v1/jobs/:id/sync` | `{ job, resume: null }`。关闭时 404 |
 | `DELETE /api/jobs/:id` | `POST /v1/jobs/:id/cancel` | `{ job, resume: null }` |
-| `POST /api/plans/:id/confirm` | `POST /v1/plans/:id/confirm` | `{ job, bill }`。关闭时仍走 Prisma `confirmAndSubmit` |
+| `POST /api/plans/:id/confirm` | `POST /v1/wallet/freeze`（结算 `POST /v1/wallet/settle` 或服务令牌 `POST /v1/internal/wallet/settle`；取消 / 熔断走 forfeit） | 批准仍 `confirmAndSubmit`：Go 冻结，Next 适配器提交。账单带 `billingAuthority=control` 与 Go `controlBillId`。关闭时只动 Prisma。Go 的 `POST /v1/plans/:id/confirm` 仍只记账，不提交天河 |
 | `POST /api/payments/:id/complete` | `POST /v1/wallet/recharge` | `{ order, wallet, alreadyPaid }`。cookie 转发。`idempotencyKey=payment:<orderId>`。关闭时 Prisma `rechargeInTx` |
 | `POST /api/payments/notify/:channel` | `POST /v1/internal/wallet/credit` | 验签仍在 Next。入账按订单主人手机号，服务令牌 `X-Biogenius-Service-Token`。同一 `payment:<orderId>` 只入账一次。关闭时 Prisma `rechargeInTx` |
 | `POST /api/ops/customers/:id/wallet` | `POST /v1/internal/wallet/adjust` | `{ wallet, ledger, admin }`。只动 available，402 带 `needFen` / `availableFen`。关闭时 Prisma `opsAdjustAvailable` |
@@ -153,13 +155,15 @@ Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做
 | `PATCH /api/ops/jobs/:id` | `POST /v1/internal/jobs/:id/forfeit` | `{ job }`，状态 `paused_forfeit`。`actualFen` 取 `forceAccruedFen`（缺省 0）。关闭时 Prisma watchdog |
 | `GET /api/ops/customers/:id` | `GET /v1/internal/wallets/:phone` | 打开且 Go 有该手机号时，用 Go 的余额和流水盖过 Prisma 展示。写路径不会退回 Prisma |
 
-`POST /api/payments`（下单 / 收银台）不代理。发票、聊天、Python agent 状态回调里的 Prisma 结算也不代理：flag 打开时计划确认不会在 Prisma 里建可结算的任务。
+`POST /api/payments`（下单 / 收银台）不代理。发票和聊天不代理。Python agent 状态回调在 flag 打开且账单 `billingAuthority=control` 时结算 Go 冻结（服务令牌），不把 Prisma `availableFen` 加上一笔从未在 Prisma 发生的退款。本地 watchdog 对这类账单同样只 forfeit Go。
 
 代理打开且请求没带 `pipelinePriceFen`（或为 0）时，确认和创建作业用 Go 目录里的 SKU 价（`per_run` / `per_sample` × `sampleCount` / `per_hour` × 小时）。正数报价保持原样，未知 pipeline 且报价为 0 时仍按 0。同时处于 `queued` / `running` / `staging_out` 的作业默认最多 **2** 个（`MAX_RUNNING_PER_USER`），超出返回 **429** `{ error, limit }`。同一 plan 的再次确认不占新名额。
 
 ## 计划确认冻结（P5）
 
-`POST /v1/plans/{planId}/confirm` 做 Next `confirmAndSubmit` → `freezeForJob` 的扣款，不调用 Python agent 网关，也不走 mock HPC submit。
+Next 在 `BIOGENIUS_CONTROL_PROXY=1` 时的批准不走这条路由：它调用 `POST /v1/wallet/freeze`（jobId 是 Next 任务 id），再用 tianhe-yh / hpc-agent / mock / biogenius sidecar 提交。结束、取消、watchdog 熔断调用 `POST /v1/wallet/settle|forfeit`（有会话 cookie）或 `POST /v1/internal/wallet/settle|forfeit`（`X-Biogenius-Service-Token`，按 jobId 找到账单）。`charge = min(actual, frozen)`，退还差额，不会把 available 打成 0。Prisma 只留镜像账单（`billingAuthority=control`，`controlBillId`），不动本地钱包。
+
+`POST /v1/plans/{planId}/confirm` 仍是 Go 自己的冻结记录，不调用 Python agent 网关，也不走 HPC submit。
 
 - 登录用户（`zs_session`）
 - 冻结额与 `src/lib/money.ts` 的 `estimateFrozenFen` 相同：`max(ceil(核时分×1.3), 核时分) + token + pipelinePrice`。核时分 = `ceil(cpus × timeSec × 5 / 3600)`。请求没写 `tokenEstimateFen` 时用 **15**（确认路径的固定垫付）
@@ -191,6 +195,7 @@ curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
 - `20260922_p0_init` — schema_migrations + catalog_sku
 - `20260922_p1_auth_wallet` — users / sessions / user_wallets / wallet_ledger / task_bills + demo seed
 - `20260922_p2_jobs` — jobs 表 + user/status 索引
+- `20260922_p7_demo_align` — 补种与 Prisma 相同的演示账号 `13800138000` / `demo1234` / 20000 fen（已有该手机号则不改余额）
 - `20260922_p5_plan_confirm` — `jobs.plan_id` + `plan_confirms`（user+plan → job/bill）
 - `20260922_p6_billing_credit` — `wallet_ledger.idempotency_key`（同一用户非空 key 唯一）
 
@@ -209,7 +214,7 @@ curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
 
 curl -s -H 'Content-Type: application/json' \
   -H "X-Biogenius-Service-Token: $BIOGENIUS_CONTROL_SERVICE_TOKEN" \
-  -d '{"phone":"13800000000","amountFen":-100,"note":"运维调整：纠错"}' \
+  -d '{"phone":"13800138000","amountFen":-100,"note":"运维调整：纠错"}' \
   http://127.0.0.1:18080/v1/internal/wallet/adjust
 ```
 

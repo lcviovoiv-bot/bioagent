@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { closeJobBill } from "@/lib/billing/plan-confirm-freeze";
 import { forfeitBill } from "@/lib/billing/wallet";
 import { getAdapter } from "@/lib/hpc/adapter";
 import { coreHourFen } from "@/lib/money";
@@ -43,21 +44,48 @@ export async function tickWatchdog(jobId?: string) {
       }
     }
 
-    // Go-proxy freezes are not in the Prisma wallet. Forfeiting locally would
-    // credit availableFen for a freeze that never happened here.
-    if (parseWorkflowMeta(job.workflowMetaJson).billingAuthority === "control") {
-      results.push({ jobId: job.id, action: "control_billing" });
-      continue;
-    }
-
-    const wallet = await prisma.userWallet.findUnique({ where: { userId: job.userId } });
-    if (!wallet) continue;
     const current = accruedFen({
       cpus: job.cpus,
       elapsedSec,
       tokenFen: job.bill.tokenFen,
       forceAccruedFen: job.forceAccruedFen,
     });
+    const meta = parseWorkflowMeta(job.workflowMetaJson);
+    const controlOwned =
+      job.bill.billingAuthority === "control" || meta.billingAuthority === "control" || meta.controlBilled === true;
+    // Go freezes never lived in the Prisma wallet. Do not credit availableFen here.
+    if (controlOwned) {
+      if (current >= job.bill.frozenFen) {
+        try {
+          await adapter.cancel(job.externalId);
+        } catch {
+          /* ignore */
+        }
+        try {
+          await closeJobBill({
+            billId: job.bill.id,
+            jobId: job.id,
+            workflowMetaJson: job.workflowMetaJson,
+            actualFen: current,
+            note: "watchdog 熔断",
+            mode: "forfeit",
+          });
+          await prisma.job.update({
+            where: { id: job.id },
+            data: { status: "paused_forfeit", endedAt: new Date(), logTail: job.logTail + "\n[watchdog] 欠费熔断，已保护现场\n" },
+          });
+          results.push({ jobId: job.id, action: "paused_forfeit" });
+        } catch {
+          results.push({ jobId: job.id, action: "control_forfeit_failed" });
+        }
+        continue;
+      }
+      results.push({ jobId: job.id, action: "control_billing" });
+      continue;
+    }
+
+    const wallet = await prisma.userWallet.findUnique({ where: { userId: job.userId } });
+    if (!wallet) continue;
 
     // Trip at the prepaid freeze cap so availableFen is never drained to zero.
     if (current >= job.bill.frozenFen) {

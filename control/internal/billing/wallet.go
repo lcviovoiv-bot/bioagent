@@ -141,6 +141,32 @@ VALUES ($1, $2, 'freeze', $3, $4, $5, $6, $7)`,
 	}, nil
 }
 
+// SettleBillByJob charges the bill keyed by job id. Used when Next owns the job
+// row and only the Go wallet freeze exists. Same math as SettleBill.
+func SettleBillByJob(ctx context.Context, pool *pgxpool.Pool, jobID string, actualFen int64) (*TaskBill, error) {
+	return finalizeBillByJob(ctx, pool, jobID, actualFen, "settled")
+}
+
+// ForfeitBillByJob releases a Go freeze by job id. Never zeros available.
+func ForfeitBillByJob(ctx context.Context, pool *pgxpool.Pool, jobID string, actualFen int64) (*TaskBill, error) {
+	return finalizeBillByJob(ctx, pool, jobID, actualFen, "forfeit")
+}
+
+func finalizeBillByJob(ctx context.Context, pool *pgxpool.Pool, jobID string, actualFen int64, targetStatus string) (*TaskBill, error) {
+	if jobID == "" {
+		return nil, ErrBillNotFound
+	}
+	var userID string
+	err := pool.QueryRow(ctx, `SELECT user_id FROM task_bills WHERE job_id = $1`, jobID).Scan(&userID)
+	if err == pgx.ErrNoRows {
+		return nil, ErrBillNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return finalizeBill(ctx, pool, userID, jobID, actualFen, targetStatus)
+}
+
 // SettleBill charges min(actual, frozen), refunds the rest. Idempotent if already settled.
 func SettleBill(ctx context.Context, pool *pgxpool.Pool, userID, jobID string, actualFen int64) (*TaskBill, error) {
 	return finalizeBill(ctx, pool, userID, jobID, actualFen, "settled")
