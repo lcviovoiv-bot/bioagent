@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { readFile } from "fs/promises";
 import { join } from "path";
-import { requireUserId, unauthorized } from "@/lib/auth";
+import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { ensureProject } from "@/lib/hpc/jobs";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { summarizeDataReport } from "@/lib/data/summarize";
 
 export async function POST(req: Request) {
-  const userId = await requireUserId(req);
-  if (!userId) return unauthorized();
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof NextResponse) return userId;
   const project = await ensureProject(userId);
   const body = (await req.json().catch(() => ({}))) as { llm?: boolean };
   const files = await prisma.projectFile.findMany({

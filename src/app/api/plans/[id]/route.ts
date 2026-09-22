@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireUserId, unauthorized } from "@/lib/auth";
+import { requireLinkedUser } from "@/lib/control/session-user";
 import { syncJob } from "@/lib/hpc/jobs";
 
 /** Plan plus its latest job, for the right-hand task card. Not proxied to Go. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const userId = await requireUserId(req);
-  if (!userId) return unauthorized();
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof NextResponse) return userId;
   const { id } = await ctx.params;
   const plan = await prisma.analysisPlan.findFirst({ where: { id, userId } });
   if (!plan) return NextResponse.json({ error: "计划不存在" }, { status: 404 });

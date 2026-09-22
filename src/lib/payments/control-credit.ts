@@ -1,10 +1,24 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { ControlCallError, creditSessionWallet, creditWalletByPhone, readSessionWallet } from "@/lib/control/billing";
+import {
+  ControlCallError,
+  creditSessionWallet,
+  creditWalletByPhone,
+  readSessionWallet,
+  type ControlCreditResult,
+} from "@/lib/control/billing";
 import { callControl, passthrough, transportFailure } from "@/lib/control/proxy";
 import { CHANNEL_LABEL, instrumentLabel, type PaymentChannel } from "@/lib/payments/catalog";
 import { PaymentError, sandboxPaymentsEnabled } from "@/lib/payments/orders";
 import type { VerifiedNotify } from "@/lib/payments/notify";
+
+export function paymentCreditKey(orderId: string): string {
+  return `payment:${orderId}`;
+}
+
+function logControlCredit(fields: Record<string, string | number | boolean>) {
+  console.info(JSON.stringify({ event: "payment_control_credit", ...fields }));
+}
 
 function phoneFromMe(body: unknown): string {
   if (!body || typeof body !== "object") return "";
@@ -14,27 +28,72 @@ function phoneFromMe(body: unknown): string {
   return typeof phone === "string" ? phone : "";
 }
 
+async function markControlFailed(orderId: string) {
+  await prisma.paymentOrder.updateMany({
+    where: { id: orderId, status: "pending" },
+    data: { controlCreditStatus: "failed", controlCreditKey: paymentCreditKey(orderId) },
+  });
+}
+
 async function markOrderPaid(
   order: { id: string; userId: string; amountFen: number },
   note: string,
   providerOrderId: string,
+  credit: ControlCreditResult,
 ) {
+  if (credit.ledgerAmountFen != null && credit.ledgerAmountFen !== order.amountFen) {
+    await markControlFailed(order.id);
+    logControlCredit({
+      orderId: order.id,
+      amountFen: order.amountFen,
+      ledgerAmountFen: credit.ledgerAmountFen,
+      result: "amount_mismatch",
+      alreadyCredited: credit.alreadyCredited === true,
+    });
+    throw new PaymentError("入账金额与订单不一致", 409);
+  }
   const now = new Date();
+  const key = paymentCreditKey(order.id);
   await prisma.$transaction(async (tx) => {
     const claimed = await tx.paymentOrder.updateMany({
       where: { id: order.id, status: "pending" },
-      data: { status: "paid", paidAt: now, providerOrderId, note },
-    });
-    if (claimed.count !== 1) return;
-    await tx.rechargeOrder.create({
       data: {
-        userId: order.userId,
-        amountFen: order.amountFen,
-        status: "completed",
-        note,
+        status: "paid",
         paidAt: now,
+        providerOrderId,
+        note,
+        controlCreditStatus: "credited",
+        controlLedgerId: credit.ledgerId,
+        controlCreditKey: key,
       },
     });
+    if (claimed.count === 1) {
+      await tx.rechargeOrder.create({
+        data: {
+          userId: order.userId,
+          amountFen: order.amountFen,
+          status: "completed",
+          note,
+          paidAt: now,
+        },
+      });
+      return;
+    }
+    await tx.paymentOrder.updateMany({
+      where: { id: order.id, status: "paid" },
+      data: {
+        controlCreditStatus: "credited",
+        controlLedgerId: credit.ledgerId,
+        controlCreditKey: key,
+      },
+    });
+  });
+  logControlCredit({
+    orderId: order.id,
+    amountFen: order.amountFen,
+    ledgerId: credit.ledgerId,
+    result: "credited",
+    alreadyCredited: credit.alreadyCredited === true,
   });
   return prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
 }
@@ -91,13 +150,20 @@ export async function completeSandboxViaControl(req: Request, orderId: string): 
     const wallet = await creditSessionWallet(req, {
       amountFen: order.amountFen,
       note,
-      idempotencyKey: `payment:${order.id}`,
+      idempotencyKey: paymentCreditKey(order.id),
     });
-    const paid = await markOrderPaid(order, note, `sandbox_${order.id}`);
+    const paid = await markOrderPaid(order, note, `sandbox_${order.id}`, wallet);
     return NextResponse.json({ order: paid, wallet, alreadyPaid: false });
   } catch (e) {
+    if (!(e instanceof PaymentError)) {
+      await markControlFailed(order.id);
+      logControlCredit({ orderId: order.id, amountFen: order.amountFen, result: "failed" });
+    }
     const res = controlErrorResponse(e);
     if (res) return res;
+    if (e instanceof PaymentError) {
+      return NextResponse.json({ error: e.message }, { status: e.status });
+    }
     throw e;
   }
 }
@@ -132,12 +198,19 @@ export async function creditNotifyViaControl(verified: VerifiedNotify) {
     verified.mode === "sandbox"
       ? `沙箱 notify 入账 · ${label}`
       : `${CHANNEL_LABEL[channel]} notify 验签入账 · ${label}`;
-  await creditWalletByPhone({
-    phone: order.user.phone,
-    amountFen: order.amountFen,
-    note,
-    idempotencyKey: `payment:${order.id}`,
-  });
-  const paid = await markOrderPaid(order, note, verified.providerOrderId);
+  let credit;
+  try {
+    credit = await creditWalletByPhone({
+      phone: order.user.phone,
+      amountFen: order.amountFen,
+      note,
+      idempotencyKey: paymentCreditKey(order.id),
+    });
+  } catch (e) {
+    await markControlFailed(order.id);
+    logControlCredit({ orderId: order.id, amountFen: order.amountFen, result: "failed" });
+    throw e;
+  }
+  const paid = await markOrderPaid(order, note, verified.providerOrderId, credit);
   return { order: paid, alreadyPaid: false as const };
 }

@@ -26,6 +26,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	// Server-side 入账 and ops adjust. The caller is Next (payment notify has no
 	// user cookie; ops uses zs_ops). BIOGENIUS_CONTROL_SERVICE_TOKEN required.
 	mux.HandleFunc("POST /v1/internal/wallet/credit", h.InternalCredit)
+	mux.HandleFunc("POST /v1/internal/wallet/credit/lookup", h.InternalCreditLookup)
 	mux.HandleFunc("POST /v1/internal/wallet/adjust", h.InternalAdjust)
 	mux.HandleFunc("POST /v1/internal/wallet/settle", h.InternalSettle)
 	mux.HandleFunc("POST /v1/internal/wallet/forfeit", h.InternalForfeit)
@@ -107,6 +108,53 @@ func (h *Handler) InternalCredit(w http.ResponseWriter, r *http.Request) {
 	writeCredit(w, res)
 }
 
+type creditLookupReq struct {
+	Phone          string `json:"phone"`
+	IdempotencyKey string `json:"idempotencyKey"`
+}
+
+func (h *Handler) InternalCreditLookup(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if !h.allowService(w, r) {
+		return
+	}
+	var req creditLookupReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || !phonePattern.MatchString(req.Phone) {
+		writeErr(w, http.StatusBadRequest, "invalid body")
+		return
+	}
+	key := req.IdempotencyKey
+	if key == "" || len(key) > 200 {
+		writeErr(w, http.StatusBadRequest, "idempotencyKey required")
+		return
+	}
+	userID, err := UserIDByPhone(r.Context(), h.Pool, req.Phone)
+	if err != nil {
+		if errors.Is(err, ErrUserNotFound) {
+			_ = json.NewEncoder(w).Encode(map[string]any{"found": false})
+			return
+		}
+		mapBillingErr(w, err)
+		return
+	}
+	entry, err := LookupCredit(r.Context(), h.Pool, userID, key)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "ledger lookup failed")
+		return
+	}
+	if entry == nil {
+		_ = json.NewEncoder(w).Encode(map[string]any{"found": false})
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"found":          true,
+		"ledgerId":       entry.ID,
+		"amountFen":      entry.AmountFen,
+		"idempotencyKey": key,
+		"userId":         entry.UserID,
+	})
+}
+
 type internalAdjustReq struct {
 	Phone     string `json:"phone"`
 	AmountFen int64  `json:"amountFen"`
@@ -186,6 +234,10 @@ func writeCredit(w http.ResponseWriter, res *CreditResult) {
 	}
 	if res.AlreadyCredited {
 		body["alreadyCredited"] = true
+	}
+	if res.Ledger != nil {
+		body["ledgerId"] = res.Ledger.ID
+		body["ledgerAmountFen"] = res.Ledger.AmountFen
 	}
 	_ = json.NewEncoder(w).Encode(body)
 }

@@ -32,6 +32,27 @@ func TestInternalCreditRequiresServiceToken(t *testing.T) {
 	}
 }
 
+func TestInternalCreditLookupRequiresServiceToken(t *testing.T) {
+	h := &Handler{}
+	prev := os.Getenv("BIOGENIUS_CONTROL_SERVICE_TOKEN")
+	t.Cleanup(func() { _ = os.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", prev) })
+	_ = os.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", "")
+	req := httptest.NewRequest(http.MethodPost, "/v1/internal/wallet/credit/lookup", strings.NewReader(`{"phone":"13800138000","idempotencyKey":"payment:pay_x"}`))
+	rec := httptest.NewRecorder()
+	h.InternalCreditLookup(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("unset token status=%d", rec.Code)
+	}
+	_ = os.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", "svc-secret")
+	req = httptest.NewRequest(http.MethodPost, "/v1/internal/wallet/credit/lookup", strings.NewReader(`{"phone":"13800138000","idempotencyKey":"payment:pay_x"}`))
+	req.Header.Set("X-Biogenius-Service-Token", "nope")
+	rec = httptest.NewRecorder()
+	h.InternalCreditLookup(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("bad token status=%d", rec.Code)
+	}
+}
+
 func TestInternalSettleRequiresServiceToken(t *testing.T) {
 	h := &Handler{}
 	prev := os.Getenv("BIOGENIUS_CONTROL_SERVICE_TOKEN")
