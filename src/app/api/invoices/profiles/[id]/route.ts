@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireUserId } from "@/lib/auth";
+import { requireLinkedUser } from "@/lib/control/session-user";
 import { deleteInvoiceProfile, upsertInvoiceProfile } from "@/lib/billing/invoice";
 import { invoiceErrorResponse } from "@/lib/api";
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const userId = await requireUserId(req);
-  if (!userId) return NextResponse.json({ error: "请先登录" }, { status: 401 });
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof NextResponse) return userId;
   const { id } = await ctx.params;
   try {
     const body = await req.json();
@@ -17,8 +17,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 }
 
 export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const userId = await requireUserId(req);
-  if (!userId) return NextResponse.json({ error: "请先登录" }, { status: 401 });
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof NextResponse) return userId;
   const { id } = await ctx.params;
   try {
     const result = await deleteInvoiceProfile(userId, id);
