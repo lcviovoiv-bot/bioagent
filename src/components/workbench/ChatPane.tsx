@@ -14,6 +14,9 @@ import {
 } from "@/lib/workbench/mode";
 import { shouldInvokeLockApi } from "@/lib/agent/plan-intent";
 import { CONFIRM_COPY } from "@/lib/plan/status";
+import { summaryFromPlanCard } from "@/lib/plan/summary";
+import { rewritePlanMarkdownTables } from "@/lib/plan/present";
+import { PlanSummaryList } from "@/components/workbench/PlanSummaryList";
 
 type PipelineItem = {
   id: string;
@@ -33,7 +36,16 @@ type DataQaItem = {
 
 type Card = {
   kind: string;
-  plan?: { id: string; name: string; estimateCredits: string; steps: string[]; status?: string };
+  plan?: {
+    id: string;
+    name: string;
+    estimateCredits: string;
+    steps: string[];
+    status?: string;
+    pipelineId?: string;
+    estimateFen?: number;
+    params?: Record<string, unknown>;
+  };
   headline?: string;
   readyFor?: string[];
   text?: string;
@@ -50,6 +62,12 @@ type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Ca
 
 function isPipelineItem(item: PipelineItem | DataQaItem): item is PipelineItem {
   return "id" in item && typeof item.id === "string";
+}
+
+function PlanCardSteps({ plan }: { plan: NonNullable<Card["plan"]> }) {
+  const summary = summaryFromPlanCard(plan);
+  if (!summary?.steps.length) return null;
+  return <PlanSummaryList summary={summary} title="计划步骤" showEstimate={false} framed={false} />;
 }
 
 const ANALYSIS_CHIPS = [
@@ -478,7 +496,7 @@ export function ChatPane({
                    (globals.css): the equivalent arbitrary-variant chain
                    produced invalid escaped selectors in the CSS build. */
                 <div className="chat-markdown">
-                  <ReactMarkdown>{m.content}</ReactMarkdown>
+                  <ReactMarkdown>{rewritePlanMarkdownTables(m.content)}</ReactMarkdown>
                 </div>
               )}
               {m.cards?.map((c, i) => {
@@ -491,6 +509,7 @@ export function ChatPane({
                       <button type="button" className="block w-full text-left" onClick={() => onPlan(c.plan!.id)}>
                         计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
                       </button>
+                      <PlanCardSteps plan={c.plan} />
                       <button
                         type="button"
                         className="mt-2 w-full rounded-md bg-sky-700 py-1.5 text-xs font-medium text-white hover:bg-sky-800"

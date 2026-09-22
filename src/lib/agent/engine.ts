@@ -36,6 +36,7 @@ import { diagnoseFailurePreferred, isReviseIntent, type FailedJobSnapshot } from
 import { classifyPlanUtterance, scrubUncommittedRunClaims } from "@/lib/agent/plan-intent";
 import { applyPlanUtterance } from "@/lib/agent/plan-utterance";
 import { summarizePlan } from "@/lib/plan/summary";
+import { PLAN_LIST_STYLE_PROMPT, rewritePlanMarkdownTables } from "@/lib/plan/present";
 import { CONFIRM_COPY } from "@/lib/plan/status";
 import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
@@ -492,6 +493,7 @@ export async function runZhisheng(input: {
   }
 
   if (!approvedThisTurn) reply = scrubUncommittedRunClaims(reply);
+  reply = rewritePlanMarkdownTables(reply);
 
   if (conv.jobId && tokenFen > 0) {
     const bound = await prisma.taskBill.findFirst({
@@ -705,7 +707,8 @@ async function callDeepseek(
         : "") +
       "对话历史会一并提供：用户用「它/这个/刚才那个/改成…」等指代时，按上文理解并直接沿用已确认的参数，" +
       "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已起草计划时，修订请求应基于该计划而非另起一个。" +
-      "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。",
+      "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。" +
+      PLAN_LIST_STYLE_PROMPT,
   };
 
   const messages: LlmMessage[] = [
