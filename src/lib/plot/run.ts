@@ -1,31 +1,21 @@
 import { writeFile } from "fs/promises";
 import { join } from "path";
 import { parseTsv, type DegRow } from "@/lib/pipelines/deseq";
+import {
+  figureTitle,
+  publicationSvg,
+  type PlotKind,
+} from "@/lib/plot/captions";
 
-export type PlotKind = "volcano" | "pca" | "bar";
-
-/**
- * Journal-facing titles written into figure files.
- * Product names stay in the app shell (see FIGURE_UI_CAPTIONS), never in pixels.
- */
-export const SCIENTIFIC_TITLES: Record<PlotKind, string> = {
-  volcano: "Volcano plot",
-  bar: "Bar chart",
-  pca: "Sample means",
-};
-
-/**
- * Product captions for HTML around a figure (card label, figcaption).
- * Do not pass these into SVG/PNG writers or delivery image files.
- */
-export const FIGURE_UI_CAPTIONS: Record<PlotKind, string> = {
-  volcano: "智生 · 火山图",
-  bar: "智生 · 柱状图",
-  pca: "智生 · 样本均值",
-};
-
-/** Product marks that must not be rasterized or saved inside a figure. */
-const PRODUCT_MARK = /智生|biogenius|云算/i;
+export {
+  FIGURE_UI_CAPTIONS,
+  SCIENTIFIC_TITLES,
+  figureScientificAlt,
+  figureTitle,
+  figureUiCaption,
+  publicationSvg,
+  type PlotKind,
+} from "@/lib/plot/captions";
 
 const PAPER_BG = "#ffffff";
 const AXIS = "#334155";
@@ -39,19 +29,12 @@ function xmlText(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** Scientific title for a figure file. Branded or empty input falls back. */
-export function figureTitle(kind: PlotKind, requested?: string): string {
-  const raw = requested?.trim() ?? "";
-  if (!raw || PRODUCT_MARK.test(raw)) return SCIENTIFIC_TITLES[kind];
-  return raw;
-}
-
 function svgWrap(inner: string, w = 640, h = 420) {
-  return `<?xml version="1.0" encoding="UTF-8"?>
+  return publicationSvg(`<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <rect width="100%" height="100%" fill="${PAPER_BG}"/>
   ${inner}
-</svg>`;
+</svg>`);
 }
 
 function titleText(kind: PlotKind, title: string | undefined, w: number): string {

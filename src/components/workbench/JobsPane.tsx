@@ -5,6 +5,8 @@ import { Card, Chip, EmptyState, ScrollShadow, Typography } from "@heroui/react"
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { getPipeline } from "@/lib/pipelines/catalog";
+import { FigureFrame } from "@/components/workbench/FigureFrame";
+import { type ListedFile } from "@/components/workbench/FileUploader";
 import { WorkflowPipeline } from "@/components/workbench/WorkflowPipeline";
 import {
   parseWorkflowMeta,
@@ -100,14 +102,23 @@ function jobTimeLine(j: Pick<Job, "createdAt" | "startedAt" | "endedAt">): strin
     .join(" · ");
 }
 
+function plotsForJob(jobId: string, plots: ListedFile[]): ListedFile[] {
+  return plots.filter((f) => {
+    if (f.kind !== "plot" || !f.relPath) return false;
+    return f.relPath.split(/[/\\]/).includes(jobId);
+  });
+}
+
 export function JobsPane({
   tick,
   onWallet,
   onRequestRevise,
+  plots = [],
 }: {
   tick: number;
   onWallet: () => void;
   onRequestRevise?: () => void;
+  plots?: ListedFile[];
 }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [current, setCurrent] = useState<Job | null>(null);
@@ -242,6 +253,9 @@ export function JobsPane({
                 任务失败。可在左侧对智生说「根据日志修订计划」；修订后仍须确认才会再次预冻结积分。
               </Typography>
             )}
+            {plotsForJob(current.id, plots).map((f) => (
+              <FigureFrame key={f.id} name={f.name} relPath={f.relPath || ""} />
+            ))}
             {current.status === "completed" && (
               <a
                 className="mt-2 inline-block text-xs text-sky-700 underline dark:text-sky-300"

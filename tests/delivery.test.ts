@@ -35,6 +35,28 @@ describe("application stub delivery", () => {
     assert.deepEqual(await readdir(join(outDir, "figures")), ["FIGURE_INDEX.md"]);
   });
 
+  it("copies figures without product text and keeps the brand in REPORT.md", async () => {
+    const outDir = await mkdtemp(join(tmpdir(), "biogenius-delivery-fig-"));
+    tempDirs.push(outDir);
+    await writeFile(
+      join(outDir, "volcano.svg"),
+      `<svg xmlns="http://www.w3.org/2000/svg"><text>智生 · 火山图</text><text>log2FC</text></svg>`,
+      "utf8",
+    );
+    await organizeStubDelivery({
+      outDir,
+      pipelineId: "plot-pro-v1",
+      pipelineName: "发表级图版扩展",
+      priceCopy: "demo",
+    });
+    const { readFile } = await import("fs/promises");
+    const svg = await readFile(join(outDir, "figures", "volcano.svg"), "utf8");
+    assert.equal(svg.includes("智生"), false);
+    assert.match(svg, /log2FC/);
+    const report = await readFile(join(outDir, "REPORT.md"), "utf8");
+    assert.match(report, /发表级图版扩展/);
+  });
+
   it("delivery acceptance falls back to REPORT.md + MANIFEST.tsv for stub/hybrid SKUs only", async () => {
     const { requiredOutputsFor } = await import("../src/lib/pipelines/catalog");
     // Stub and hybrid SKUs execute via runPipelineStub / the gateway delivery

@@ -10,6 +10,8 @@ import {
   SCIENTIFIC_TITLES,
   barSvg,
   figureTitle,
+  figureUiCaption,
+  publicationSvg,
   runPlot,
   volcanoSvg,
 } from "../src/lib/plot/run";
@@ -89,5 +91,12 @@ describe("plot isolation", () => {
     assert.equal(svg.includes("智生"), false);
     assert.match(svg, /Volcano plot/);
     assert.equal(barSvg(["x"], [1], FIGURE_UI_CAPTIONS.bar).includes("智生"), false);
+    assert.equal(figureUiCaption("out/figures/volcano.svg"), "智生 · 火山图");
+    assert.equal(figureUiCaption("figures/bar.svg"), "智生 · 柱状图");
+    assert.equal(figureUiCaption("figures/MA_plot.png"), null);
+    assert.equal(figureUiCaption("figures/barcode.png"), null);
+    const planted = publicationSvg(`<svg><text>智生 · 火山图</text><text>log2FC</text></svg>`);
+    assert.equal(planted.includes("智生"), false);
+    assert.match(planted, /log2FC/);
   });
 });

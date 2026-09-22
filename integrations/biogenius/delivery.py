@@ -15,11 +15,18 @@ deliverables.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from datetime import datetime
 from pathlib import Path
 
 FIG_EXTS = (".png", ".pdf", ".svg", ".jpg", ".jpeg")
+# BioMaster writes plots with savefig and keeps the product name in the report
+# shell. Strip the same marks if a step SVG still has them painted in.
+_PRODUCT_TEXT = re.compile(
+    r"<text\b[^>]*>[^<]*(?:智生|BioGenius|biogenius|云算)[^<]*</text>",
+    re.IGNORECASE,
+)
 CODE_EXTS = (".py", ".r", ".sh", ".ipynb")
 TABLE_EXTS = (".tsv", ".csv", ".txt")
 RESULT_KEYS = ("differential", "de_results", "deg", "result", "summary", "marker", "score", "enrich", "statistic")
@@ -92,7 +99,11 @@ def assemble_delivery(work_dir: str | Path, task_id: str, rec: dict, root: Path,
             cat = _classify(p.name)
             dest = out / cat
             dest.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(p, dest / p.name)
+            if cat == "figures" and p.suffix.lower() == ".svg":
+                raw = p.read_text(encoding="utf-8")
+                (dest / p.name).write_text(_PRODUCT_TEXT.sub("", raw), encoding="utf-8")
+            else:
+                shutil.copy2(p, dest / p.name)
             step_no, desc = _declared_by(plan, p.name)
             produced_files.append((cat, p.name, step_no, desc))
             manifest.append({"category": cat, "file": f"{cat}/{p.name}", "step": step_no, "description": desc})
