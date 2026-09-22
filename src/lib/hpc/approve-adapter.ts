@@ -1,6 +1,6 @@
 import type { AdapterName } from "@/lib/hpc/types";
 
-const ADAPTERS: readonly AdapterName[] = ["mock", "local", "tianhe-yh", "hpc-agent", "biogenius"];
+const ADAPTERS: readonly AdapterName[] = ["mock", "local", "tianhe-yh", "tianhe-stub", "hpc-agent", "biogenius"];
 
 function configuredAdapter(): AdapterName {
   const name = (process.env.HPC_ADAPTER || "local").trim();

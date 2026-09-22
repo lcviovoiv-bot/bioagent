@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import struct
 from datetime import datetime
 from pathlib import Path
 
@@ -27,12 +28,40 @@ _PRODUCT_TEXT = re.compile(
     r"<text\b[^>]*>[^<]*(?:智生|BioGenius|biogenius|云算)[^<]*</text>",
     re.IGNORECASE,
 )
+_PRODUCT_MARK = re.compile(r"智生|BioGenius|biogenius|云算", re.IGNORECASE)
+_PNG_SIG = b"\x89PNG\r\n\x1a\n"
+_PNG_TEXT = {b"tEXt", b"iTXt", b"zTXt"}
 CODE_EXTS = (".py", ".r", ".sh", ".ipynb")
 TABLE_EXTS = (".tsv", ".csv", ".txt")
 RESULT_KEYS = ("differential", "de_results", "deg", "result", "summary", "marker", "score", "enrich", "statistic")
 DATA_KEYS = ("filtered", "normalized", "counts", "matrix", "size_factor", "qc", "norm_")
 
 CATEGORIES = ("processed_data", "results", "figures", "code")
+
+
+def _png_drop_product_text(data: bytes) -> bytes:
+    """Drop PNG text chunks whose title/comment contains a product mark."""
+    if not data.startswith(_PNG_SIG):
+        return data
+    out = bytearray(_PNG_SIG)
+    i = len(_PNG_SIG)
+    changed = False
+    while i + 12 <= len(data):
+        length = struct.unpack(">I", data[i : i + 4])[0]
+        end = i + 12 + length
+        if end > len(data):
+            return data
+        ctype = data[i + 4 : i + 8]
+        payload = data[i + 8 : i + 8 + length]
+        drop = ctype in _PNG_TEXT and _PRODUCT_MARK.search(payload.decode("utf-8", "replace"))
+        if drop:
+            changed = True
+        else:
+            out += data[i:end]
+        i = end
+        if ctype == b"IEND":
+            break
+    return bytes(out) if changed else data
 
 
 def _base(raw: str) -> str:
@@ -102,6 +131,8 @@ def assemble_delivery(work_dir: str | Path, task_id: str, rec: dict, root: Path,
             if cat == "figures" and p.suffix.lower() == ".svg":
                 raw = p.read_text(encoding="utf-8")
                 (dest / p.name).write_text(_PRODUCT_TEXT.sub("", raw), encoding="utf-8")
+            elif cat == "figures" and p.suffix.lower() == ".png":
+                (dest / p.name).write_bytes(_png_drop_product_text(p.read_bytes()))
             else:
                 shutil.copy2(p, dest / p.name)
             step_no, desc = _declared_by(plan, p.name)

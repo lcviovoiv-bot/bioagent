@@ -1,4 +1,6 @@
-export type PlotKind = "volcano" | "pca" | "bar";
+/** Chart types that write figure files. A new kind must get a scientific title and a plot-test sample. */
+export const PLOT_KINDS = ["volcano", "pca", "bar"] as const;
+export type PlotKind = (typeof PLOT_KINDS)[number];
 
 /**
  * Journal-facing titles written into figure files.
@@ -65,4 +67,38 @@ export function figureScientificAlt(fileName: string): string {
  */
 export function publicationSvg(svg: string): string {
   return svg.replace(/<text\b[^>]*>[^<]*(?:智生|BioGenius|biogenius|云算)[^<]*<\/text>/gi, "");
+}
+
+const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const PNG_TEXT_CHUNKS = new Set(["tEXt", "iTXt", "zTXt"]);
+
+/**
+ * Figure bytes safe to save. SVG text nodes and PNG title/text chunks lose
+ * product marks. Other files are unchanged.
+ */
+export function publicationFigureBytes(name: string, body: Buffer): Buffer {
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".svg")) return Buffer.from(publicationSvg(body.toString("utf8")), "utf8");
+  if (lower.endsWith(".png")) return stripPngProductText(body);
+  return body;
+}
+
+function stripPngProductText(body: Buffer): Buffer {
+  if (body.length < PNG_SIG.length || !body.subarray(0, PNG_SIG.length).equals(PNG_SIG)) return body;
+  const kept: Buffer[] = [PNG_SIG];
+  let offset = PNG_SIG.length;
+  let changed = false;
+  while (offset + 12 <= body.length) {
+    const length = body.readUInt32BE(offset);
+    const end = offset + 12 + length;
+    if (end > body.length) return body;
+    const type = body.subarray(offset + 4, offset + 8).toString("latin1");
+    const payload = body.subarray(offset + 8, offset + 8 + length);
+    const drop = PNG_TEXT_CHUNKS.has(type) && PRODUCT_MARK.test(payload.toString("utf8"));
+    if (drop) changed = true;
+    else kept.push(body.subarray(offset, end));
+    offset = end;
+    if (type === "IEND") break;
+  }
+  return changed ? Buffer.concat(kept) : body;
 }

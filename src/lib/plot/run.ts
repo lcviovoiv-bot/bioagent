@@ -9,10 +9,12 @@ import {
 
 export {
   FIGURE_UI_CAPTIONS,
+  PLOT_KINDS,
   SCIENTIFIC_TITLES,
   figureScientificAlt,
   figureTitle,
   figureUiCaption,
+  publicationFigureBytes,
   publicationSvg,
   type PlotKind,
 } from "@/lib/plot/captions";

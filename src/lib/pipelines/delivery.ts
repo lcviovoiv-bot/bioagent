@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, unlink, writeFile } from "fs/promises";
 import { join } from "path";
-import { publicationSvg } from "@/lib/plot/captions";
+import { publicationFigureBytes } from "@/lib/plot/captions";
 
 export type StubDeliveryInput = {
   outDir: string;
@@ -50,8 +50,11 @@ export async function organizeStubDelivery(input: StubDeliveryInput): Promise<vo
     const category = categoryForFile(name);
     const dest = join(dirs[category], name);
     const buf = await readFile(src);
+    const lower = name.toLowerCase();
     const body =
-      category === "figures" && name.toLowerCase().endsWith(".svg") ? publicationSvg(buf.toString("utf8")) : buf;
+      category === "figures" && (lower.endsWith(".svg") || lower.endsWith(".png"))
+        ? publicationFigureBytes(name, buf)
+        : buf;
     await writeFile(dest, body);
     await unlink(src);
     const sizeBytes = typeof body === "string" ? Buffer.byteLength(body, "utf8") : body.length;
