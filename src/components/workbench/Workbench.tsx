@@ -422,6 +422,7 @@ export function Workbench() {
     void fetch("/api/auth/logout", { method: "POST" }).finally(() => router.replace("/login"));
   }, [router]);
 
+  const focusedPlan = plans.find((p) => p.id === latestPlanId);
   const q = search.trim().toLowerCase();
   const filteredPlans = useMemo(
     () => plans.filter((p) => safePipelineName(p.pipelineId).toLowerCase().includes(q)),
@@ -440,9 +441,22 @@ export function Workbench() {
   const openLockedPlan = useCallback((id: string) => {
     setLatestPlanId(id);
     setPlanRefresh((n) => n + 1);
+    setRefreshJobs((n) => n + 1);
     setRightOpen(true);
     setRightTab("jobs");
   }, []);
+
+  const onPlanApproved = useCallback(
+    (id: string) => {
+      setLatestPlanId(id);
+      setPlanRefresh((n) => n + 1);
+      setRefreshJobs((n) => n + 1);
+      setRightOpen(true);
+      setRightTab("jobs");
+      loadMe();
+    },
+    [loadMe],
+  );
 
   if (!me) {
     return (
@@ -615,8 +629,11 @@ export function Workbench() {
           <ChatPane
             mode={mode}
             reviseNonce={reviseNonce}
+            focusPlanId={latestPlanId}
+            focusPlanStatus={focusedPlan?.status || ""}
             onPlan={openPlan}
             onPlanLocked={openLockedPlan}
+            onPlanApproved={onPlanApproved}
             onNeedLogin={() => router.replace("/login")}
           />
         </main>

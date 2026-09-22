@@ -48,6 +48,23 @@ async function sha256Path(path: string) {
   return createHash("sha256").update(await readFile(path)).digest("hex");
 }
 
+/** Upload a local tree and verify each file. Missing trees upload nothing. */
+async function uploadVerified(client: TianheGatewayClient, localRoot: string, remoteRoot: string): Promise<number> {
+  if (!client.upload) throw new HisGatewayNotConnectedError("HIS 客户端未实现文件上传，拒绝假装 stage-in 完成。");
+  const files = await localFiles(localRoot);
+  for (const file of files) {
+    const rel = relative(localRoot, file).replace(/\\/g, "/");
+    const remote = `${remoteRoot}/${rel}`;
+    await client.exec(`mkdir -p ${shellQuote(remote.slice(0, remote.lastIndexOf("/")))}`);
+    const copied = await client.upload(file, remote);
+    if (copied.code !== 0) throw new HisGatewayNotConnectedError(`stage-in 上传失败：${rel}`);
+    const expected = await sha256Path(file);
+    const verified = await client.exec(`printf '%s  %s\\n' ${shellQuote(expected)} ${shellQuote(remote)} | sha256sum -c -`);
+    if (verified.code !== 0) throw new HisGatewayNotConnectedError(`stage-in SHA-256 校验失败：${rel}`);
+  }
+  return files.length;
+}
+
 /**
  * Tianhe HIS adapter (Changsha).
  * Users never SSH. Platform account submits yhbatch from an on-prem agent holding the key.
@@ -76,6 +93,8 @@ export type YhbatchSubmitSpec = {
   containall: true;
   script: string;
   argv: string[];
+  /** Remote path of the locked-plan analysis program, when one was generated. */
+  analysisScript?: string;
   externalIdPrefix: "yh-";
   /** True only when HIS env credentials are present (probe still required before submit). */
   connected: boolean;
@@ -107,6 +126,9 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
     req.jobId,
     userId,
   ];
+  const analysisRel =
+    typeof req.params.analysisScript === "string" ? req.params.analysisScript.replace(/^\/+/, "") : "";
+  const analysisScript = analysisRel ? `${scratch}/${analysisRel}` : undefined;
   return {
     adapter: "tianhe-yh",
     jobName,
@@ -129,6 +151,7 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
     containall: true,
     script,
     argv,
+    analysisScript,
     externalIdPrefix: "yh-",
     connected: isHisProvisioned(),
   };
@@ -158,9 +181,12 @@ async function requireLiveGateway(action: string): Promise<{ cfg: HisConfig; cli
   return { cfg, client };
 }
 
-function yhbatchRemoteCommand(spec: YhbatchSubmitSpec) {
+export function yhbatchRemoteCommand(spec: YhbatchSubmitSpec) {
   // Prefer argv form matching handbook: yhbatch with resource flags + script.
-  return spec.argv.map(shellQuote).join(" ");
+  // The analysis program is an env prefix so $1 stays the job id and $3 stays CPUs.
+  const cmd = spec.argv.map(shellQuote).join(" ");
+  if (!spec.analysisScript) return cmd;
+  return `ZS_ANALYSIS_SCRIPT=${shellQuote(spec.analysisScript)} ${cmd}`;
 }
 
 export class TianheYhAdapter implements HpcAdapter {
@@ -174,7 +200,7 @@ export class TianheYhAdapter implements HpcAdapter {
   async stageIn(req: StageRequest): Promise<void> {
     const scratch = tianheScratchDir(req.userId, req.jobId);
     const { client } = await requireLiveGateway("stage-in");
-    const mkdirCmd = `mkdir -p ${shellQuote(`${scratch}/in`)} ${shellQuote(`${scratch}/out`)} ${shellQuote(`${scratch}/work`)}`;
+    const mkdirCmd = `mkdir -p ${shellQuote(`${scratch}/in`)} ${shellQuote(`${scratch}/out`)} ${shellQuote(`${scratch}/work`)} ${shellQuote(`${scratch}/code`)}`;
     const r = await client.exec(mkdirCmd);
     if (r.code !== 0) {
       throw new HisGatewayNotConnectedError(
@@ -182,19 +208,9 @@ export class TianheYhAdapter implements HpcAdapter {
       );
     }
     if (!client.upload) throw new HisGatewayNotConnectedError("HIS 客户端未实现文件上传，拒绝假装 stage-in 完成。");
-    const inputRoot = join(req.workDir, "in");
-    const files = await localFiles(inputRoot);
-    if (files.length === 0) throw new HisGatewayNotConnectedError("stage-in 输入目录为空。");
-    for (const file of files) {
-      const rel = relative(inputRoot, file).replace(/\\/g, "/");
-      const remote = `${scratch}/in/${rel}`;
-      await client.exec(`mkdir -p ${shellQuote(remote.slice(0, remote.lastIndexOf("/")))}`);
-      const copied = await client.upload(file, remote);
-      if (copied.code !== 0) throw new HisGatewayNotConnectedError(`stage-in 上传失败：${rel}`);
-      const expected = await sha256Path(file);
-      const verified = await client.exec(`printf '%s  %s\\n' ${shellQuote(expected)} ${shellQuote(remote)} | sha256sum -c -`);
-      if (verified.code !== 0) throw new HisGatewayNotConnectedError(`stage-in SHA-256 校验失败：${rel}`);
-    }
+    const inputCount = await uploadVerified(client, join(req.workDir, "in"), `${scratch}/in`);
+    if (inputCount === 0) throw new HisGatewayNotConnectedError("stage-in 输入目录为空。");
+    await uploadVerified(client, join(req.workDir, "code"), `${scratch}/code`);
   }
 
   /** Stage scratch out/ → delivery, then delete that scratch tree. */

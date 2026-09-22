@@ -32,6 +32,23 @@ REF_DIR="${REF_DIR:-${9:-/public/ref_genomes/mm10}}"
 echo "=== [$(date)] 智生云算 RNA-Seq ${TASK_ID} tenant=${TENANT_ID} queue=${ZS_QUEUE} cpus=${ZS_CPUS} memMb=${ZS_MEM_MB} time=${ZS_TIME_HMS} ==="
 echo "scratch=${DATA_DIR} (in/out/work)  本脚本只有在 yhbatch 真提交后才会在超算跑；仓库里执行它不等于已对接天河。"
 
+# 锁定计划生成的分析脚本。由适配器以 ZS_ANALYSIS_SCRIPT 传入，不占用 $3（$3 仍是 CPU 兜底）。
+run_locked_analysis() {
+  if [[ -n "${ZS_ANALYSIS_SCRIPT:-}" && -f "${ZS_ANALYSIS_SCRIPT}" ]]; then
+    echo "=== running analysis script ${ZS_ANALYSIS_SCRIPT} ==="
+    python3 "${ZS_ANALYSIS_SCRIPT}"
+  fi
+}
+
+# 没有 FASTQ 时 RNA-seq 容器无输入。若已带上分析脚本，直接跑脚本并成功退出。
+shopt -s nullglob
+host_r1=(${DATA_DIR}/in/*_R1.f*q* ${DATA_DIR}/in/*_1.f*q*)
+if [[ ${#host_r1[@]} -eq 0 && -n "${ZS_ANALYSIS_SCRIPT:-}" && -f "${ZS_ANALYSIS_SCRIPT}" ]]; then
+  run_locked_analysis
+  echo "=== [$(date)] done ${TASK_ID} (analysis script, no FASTQ) ==="
+  exit 0
+fi
+
 # 天河侧请用 yhbatch 提交；singularity/apptainer 版本以中心手册为准。
 singularity exec \
   --containall \
@@ -63,5 +80,7 @@ singularity exec \
     fi
     featureCounts -T \$CPUS -a /ref/genes.gtf -o /workspace/out/counts.txt /workspace/work/aligned.bam
   "
+
+run_locked_analysis
 
 echo "=== [$(date)] done ${TASK_ID} ==="

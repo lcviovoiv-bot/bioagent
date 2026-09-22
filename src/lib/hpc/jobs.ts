@@ -32,6 +32,7 @@ import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { runPlotIsolated } from "@/lib/plot/isolated";
+import { analysisInputFromPlan, publishAnalysisCode, writeAnalysisBundle } from "@/lib/plan/analysis-script";
 import { stageObjectToFile } from "@/lib/object-store";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 import { toPlanSteps, withRun } from "@/lib/agent/plan-steps";
@@ -151,6 +152,26 @@ async function revertPlanToDraft(planId: string, workflowStage = "plan") {
     where: { id: planId, status: { in: ["confirming"] } },
     data: { status: locked ? "locked" : "draft", workflowStage: stage },
   });
+}
+
+/** Write the customer-readable analysis program before the adapter sees the job. */
+async function attachAnalysisBundle(
+  workDir: string,
+  plan: { id: string; pipelineId: string; sampleCount: number; estimateFen: number },
+  params: Record<string, unknown>,
+) {
+  const bundle = await writeAnalysisBundle(
+    workDir,
+    analysisInputFromPlan({
+      id: plan.id,
+      pipelineId: plan.pipelineId,
+      sampleCount: plan.sampleCount,
+      estimateFen: plan.estimateFen,
+      paramsJson: JSON.stringify(params),
+    }),
+  );
+  params.analysisScript = "code/analysis.py";
+  params.analysisSeed = bundle.seed;
 }
 
 export async function confirmAndSubmit(
@@ -349,6 +370,7 @@ export async function confirmAndSubmit(
             ? ((planParams.plan as { plan?: unknown[] }).plan?.length ?? 1)
             : chainSteps?.length ?? 1;
         }
+        await attachAnalysisBundle(workDir, plan, params);
         await prisma.job.update({
           where: { id: jobId },
           data: { workflowMetaJson: serializeWorkflowMeta(workflowMeta), adapter: adapterName },
@@ -367,6 +389,7 @@ export async function confirmAndSubmit(
         });
         submitted = { externalId: `biogenius-${String(params.taskId || taskId)}` };
       } else {
+        await attachAnalysisBundle(workDir, plan, params);
         if (adapter.stageIn && adapterName === "tianhe-yh") {
           await adapter.stageIn({
             userId,
@@ -401,10 +424,14 @@ export async function confirmAndSubmit(
           request: opts?.billingRequest,
         });
       }
-      await prisma.job.update({
-        where: { id: jobId },
-        data: { status: "failed", error: String(e instanceof Error ? e.message : e) },
-      });
+      // stageInputs can fail before the job row exists (no files, demo unchecked).
+      // Still revert the plan so the task-card 批准 can be retried.
+      if (job) {
+        await prisma.job.update({
+          where: { id: jobId },
+          data: { status: "failed", error: String(e instanceof Error ? e.message : e) },
+        });
+      }
       await revertPlanToDraft(plan.id);
       throw e;
     }
@@ -646,6 +673,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         workDir,
       });
     }
+    await publishAnalysisCode(workDir);
     const missingOutputs = await missingRequiredOutputs(workDir, job.pipelineId);
     if (missingOutputs.length > 0) {
       await prisma.job.update({
@@ -800,6 +828,14 @@ async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: s
       moduleName: pin.moduleName,
       script: pin.script,
     },
+    analysis:
+      typeof planParams.analysisScript === "string"
+        ? {
+            script: planParams.analysisScript,
+            seed: typeof planParams.analysisSeed === "number" ? planParams.analysisSeed : null,
+            rerun: "python3 code/analysis.py",
+          }
+        : null,
     inputs: boundInputs.map((entry) => {
       const e = entry as Record<string, unknown>;
       return {
@@ -879,6 +915,7 @@ async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?: Reque
     });
   }
   if (job.status === "completed") {
+    await publishAnalysisCode(jobWorkDir(job.userId, job.projectId, job.id));
     await writeDeliveryProvenance(job, { status: job.status, elapsedSec });
     await indexOutputs(job.userId, job.projectId, job.id);
   }

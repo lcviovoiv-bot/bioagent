@@ -22,7 +22,7 @@ import {
   setTianheGatewayFactory,
   type TianheGatewayClient,
 } from "../src/lib/hpc/gateway";
-import { buildYhbatchSpec, tianheAdapter } from "../src/lib/hpc/tianhe";
+import { buildYhbatchSpec, tianheAdapter, yhbatchRemoteCommand } from "../src/lib/hpc/tianhe";
 import { getPipeline, pipelineRuntimePin } from "../src/lib/pipelines/catalog";
 
 function clearHisEnv() {
@@ -99,6 +99,27 @@ describe("TianheYhAdapter reserved interface", () => {
     assert.equal(spec.sifPath, "/home/bio_platform/images/rnaseq_pipeline_v1.0.sif");
     assert.equal(spec.connected, false);
     assert.ok(spec.argv[0] === "yhbatch");
+    assert.equal(spec.argv.at(-2), "job_abc");
+    assert.equal(spec.argv.at(-1), "user-demo");
+    assert.equal(spec.analysisScript, undefined);
+    assert.equal(yhbatchRemoteCommand(spec).startsWith("yhbatch "), true);
+    const withScript = buildYhbatchSpec({
+      jobId: "job_abc",
+      pipelineId: "bulk-rnaseq-fastq-v1",
+      cpus: 8,
+      memMb: 16384,
+      timeSec: 3600,
+      workDir: "/tmp/x",
+      params: { analysisScript: "code/analysis.py" },
+      userId: "user-demo",
+      queue: "ft_test",
+    });
+    assert.equal(withScript.analysisScript, "/scratch/zhisheng/user-demo/job_abc/code/analysis.py");
+    assert.equal(withScript.argv.at(-2), "job_abc");
+    assert.equal(withScript.argv.at(-1), "user-demo");
+    assert.equal(withScript.argv.includes("code/analysis.py"), false);
+    const remote = yhbatchRemoteCommand(withScript);
+    assert.match(remote, /^ZS_ANALYSIS_SCRIPT=\/scratch\/zhisheng\/user-demo\/job_abc\/code\/analysis\.py yhbatch /);
     assert.equal(tianheScratchDir("u1", "j1"), "/scratch/zhisheng/u1/j1");
     const pin = pipelineRuntimePin(getPipeline("plot-agent-v1"));
     assert.match(pin.sifPath, /plot-agent-v1/);
@@ -398,6 +419,30 @@ describe("Tianhe real byte transfer (stage-in/out)", () => {
       mock.execCalls.some((c) => c.includes("sha256sum -c -")),
       "remote sha256 verification must run for uploaded bytes",
     );
+    await fsRm(dir, { recursive: true, force: true });
+  });
+
+  it("stage-in also uploads code/ when an analysis script is present", async () => {
+    setHisEnv();
+    const dir = await mkdtemp(join(tmpdir(), "th-code-"));
+    const workDir = join(dir, "work");
+    await fsMkdir(join(workDir, "in"), { recursive: true });
+    await fsMkdir(join(workDir, "code"), { recursive: true });
+    await fsWriteFile(join(workDir, "in", "counts.tsv"), "gene\tA\n");
+    await fsWriteFile(join(workDir, "code", "analysis.py"), "# 步骤 1：计数\nprint(1)\n");
+    const mock = transferMock();
+    setTianheGatewayFactory(() => mock.client);
+    await tianheAdapter.stageIn({
+      userId: "u1",
+      jobId: "job_code",
+      projectId: "p",
+      pipelineId: "bulk-rnaseq-v1",
+      workDir,
+    });
+    const scratch = tianheScratchDir("u1", "job_code");
+    assert.equal(mock.remoteFiles.has(`${scratch}/in/counts.tsv`), true);
+    assert.equal(mock.remoteFiles.has(`${scratch}/code/analysis.py`), true);
+    assert.match(mock.remoteFiles.get(`${scratch}/code/analysis.py`)?.toString("utf8") ?? "", /步骤 1：计数/);
     await fsRm(dir, { recursive: true, force: true });
   });
 

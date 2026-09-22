@@ -33,8 +33,11 @@ import {
 } from "@/lib/pipelines/external-deps";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { diagnoseFailurePreferred, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
-import { CONFIRM_COPY } from "@/lib/plan/status";
+import { classifyPlanUtterance, scrubUncommittedRunClaims } from "@/lib/agent/plan-intent";
+import { applyPlanUtterance } from "@/lib/agent/plan-utterance";
+import { summarizePlan } from "@/lib/plan/summary";
 import { PLAN_LIST_STYLE_PROMPT, rewritePlanMarkdownTables } from "@/lib/plan/present";
+import { CONFIRM_COPY } from "@/lib/plan/status";
 import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
@@ -96,6 +99,10 @@ export async function runZhisheng(input: {
   conversationId?: string;
   /** Workbench entry mode — same confirm gate; changes retrieve vs draft aggressiveness. */
   mode?: WorkbenchMode;
+  /** Plan the workbench is showing, so 「确认计划」locks that draft. */
+  planId?: string;
+  /** Unused for chat approve. Freeze stays on the task-card confirm route. */
+  billingRequest?: Request;
 }): Promise<{ reply: string; cards: ChatCard[]; conversationId: string; mode?: WorkbenchMode }> {
   const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
   const project = await ensureProject(input.userId);
@@ -123,7 +130,33 @@ export async function runZhisheng(input: {
   // deterministic assistant.
   const llmDisabled = process.env.BIOGENIUS_CHAT_LLM === "0";
   const llmKey = llmDisabled ? "" : process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
-  if (llmKey) {
+  let approvedThisTurn = false;
+  const utterance = classifyPlanUtterance(q);
+  if (utterance) {
+    // Deterministic lock/approve. Do not let the model claim the job is queued.
+    const outcome = await applyPlanUtterance({
+      query: q,
+      userId: input.userId,
+      conversationId: conv.id,
+      planId: input.planId,
+    });
+    if (outcome) {
+      reply = outcome.reply;
+      approvedThisTurn = outcome.approved;
+      if (outcome.plan) {
+        const labels = outcome.steps.length ? outcome.steps : summarizePlan(outcome.plan).steps.map((s) => s.label);
+        cards.push(toPlanCard(outcome.plan, labels));
+      }
+      if (outcome.job) {
+        cards.push({
+          kind: "job",
+          jobId: outcome.job.id,
+          status: outcome.job.status,
+          logTail: outcome.job.logTail,
+        });
+      }
+    }
+  } else if (llmKey) {
     try {
       const llm = await callDeepseek(q, llmKey, history, { projectId: project.id, userId: input.userId });
       reply = llm.reply;
@@ -134,6 +167,7 @@ export async function runZhisheng(input: {
     }
   }
 
+  if (!utterance) {
   if (/积分|钱包|余额/.test(q)) {
     const w = await prisma.userWallet.findUnique({ where: { userId: input.userId } });
     cards.push({ kind: "wallet", availableFen: w?.availableFen ?? 0, frozenFen: w?.frozenFen ?? 0 });
@@ -444,9 +478,11 @@ export async function runZhisheng(input: {
       }
     }
   }
+  }
 
   // Additive Know-How citations — explore mode always prefers cites; others additive.
-  if (reply && !cards.some((c) => c.kind === "wallet" && cards.length === 1)) {
+  // Lock/approve replies stay exact: citations must not bury the 批准 instruction.
+  if (!utterance && reply && !cards.some((c) => c.kind === "wallet" && cards.length === 1)) {
     const khQuery =
       classifyZhishengQuery(q) === "coming_soon"
         ? `${q} 合规 WGS`
@@ -456,14 +492,15 @@ export async function runZhisheng(input: {
     reply = attachKnowHow(khQuery, reply, cards, mode === "explore" ? 3 : 2);
   }
 
+  if (!approvedThisTurn) reply = scrubUncommittedRunClaims(reply);
+  reply = rewritePlanMarkdownTables(reply);
+
   if (conv.jobId && tokenFen > 0) {
     const bound = await prisma.taskBill.findFirst({
       where: { jobId: conv.jobId, status: "running" },
     });
     if (bound) await addTokenFen(bound.id, tokenFen);
   }
-
-  reply = rewritePlanMarkdownTables(reply);
 
   await prisma.message.create({
     data: {
@@ -654,7 +691,9 @@ async function callDeepseek(
     content:
       `当前日期时间：${nowCn}（北京时间）。用户提到「今天/最近/最新」等时间时以此为基准，不要凭记忆猜测日期。` +
       "你是智生，智生云算生信助手。你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
-      "用户须先在对话中锁定计划，再在右侧任务卡点击批准后才会预冻结积分并逐步编排；锁定本身不会提交天河。分析按步骤推进，不是一键黑盒跑完。" +
+      "不得说「计划已确认并进入执行队列」或「正在提交分析网关」。" +
+      "用户说「确认计划」「按这个执行」「就按这份计划」「确认」只表示锁定草案，锁定本身不会提交天河、不会进入执行队列。" +
+      "对话里说「批准」不会预冻结积分，也不会提交计算。用户须在右侧任务卡点击批准后才会预冻结积分并逐步编排。分析按步骤推进，不是一键黑盒跑完。" +
       "用积分描述费用，不要用人民币符号。" +
       "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
       "人源 WGS/WES 未合规，不得起草人源计划。" +
@@ -664,7 +703,7 @@ async function callDeepseek(
           "不要凭猜测；工具返回为空或报错时，如实说明并给出下一步建议。" +
           biomniCatalogDigest() +
           "凡是工具返回的数值，直接引用工具结果，不要用你记忆中的数据集规模替代它。" +
-          "需要算力/环境的工具只能说「提交给分析网关执行」，不得声称已经跑出结果。"
+          "需要算力/环境的工具只能说「批准后才会交给分析网关」，不得说「正在提交分析网关」或「计划已确认并进入执行队列」，也不得声称已经跑出结果。"
         : "") +
       "对话历史会一并提供：用户用「它/这个/刚才那个/改成…」等指代时，按上文理解并直接沿用已确认的参数，" +
       "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已起草计划时，修订请求应基于该计划而非另起一个。" +

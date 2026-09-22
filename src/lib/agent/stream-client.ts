@@ -26,7 +26,7 @@ export type StreamHandlers = {
  * POST with auth headers. Returns an abort function so the caller can cancel.
  */
 export function streamZhisheng(
-  body: { query: string; conversationId?: string; mode?: string },
+  body: { query: string; conversationId?: string; mode?: string; planId?: string },
   handlers: StreamHandlers,
 ): { abort: () => void } {
   const controller = new AbortController();
