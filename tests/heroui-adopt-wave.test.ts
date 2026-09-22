@@ -28,6 +28,27 @@ describe("HeroUI ADOPT wave (workbench hybrid)", () => {
     assert.match(wb, /Typography\.Heading[\s\S]{0,120}\{SLOGAN_ZH\}/);
   });
 
+  it("collapses the 分析项目 sidebar group by default", () => {
+    const wb = read("src/components/workbench/Workbench.tsx");
+    // The group header doubles as a disclosure toggle whose body is unmounted
+    // while closed, and the group opts into the collapsed default so the rail
+    // opens as a short, scannable list.
+    assert.match(wb, /function CollapsibleSidebarGroup\(/);
+    assert.match(wb, /defaultOpen = false/);
+    assert.match(wb, /\{open \? <div>\{children\}<\/div> : null\}/);
+    assert.match(wb, /<CollapsibleSidebarGroup label="分析项目" count=\{filteredPlans\.length\}>/);
+    assert.match(wb, /<\/CollapsibleSidebarGroup>/);
+    // 数据集 keeps the plain label — only the projects group folds.
+    assert.match(wb, /<SidebarGroupLabel>数据集<\/SidebarGroupLabel>/);
+  });
+
+  it("keeps the left rail header icon-only (no clipped brand text)", () => {
+    const wb = read("src/components/workbench/Workbench.tsx");
+    // panelLeft glyph stands in for the brand mark; the slogan survives only
+    // as a tooltip so the header cannot render truncated text.
+    assert.match(wb, /title=\{SLOGAN_ZH\}[\s\S]{0,200}<Icon\.panelLeft \/>/);
+  });
+
   it("ADOPTs Chat shell Typography + Button/Input; keeps send logic", () => {
     const chat = read("src/components/workbench/ChatPane.tsx");
     assert.match(chat, /from "@heroui\/react"/);

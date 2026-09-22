@@ -75,6 +75,11 @@ const Icon = {
       <path d="M6 4l4 4-4 4" />
     </svg>
   ),
+  chevD: () => (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m4 6 4 4 4-4" />
+    </svg>
+  ),
   plus: () => (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
       <path d="M8 3v10M3 8h10" />
@@ -141,6 +146,44 @@ function SidebarGroupLabel({ children }: { children: React.ReactNode }) {
     <p className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
       {children}
     </p>
+  );
+}
+
+/**
+ * Sidebar section whose header doubles as a disclosure toggle. Collapsed by
+ * default so the rail opens as a short, scannable list; the item count stays
+ * visible while collapsed so the section is never a mystery box.
+ */
+function CollapsibleSidebarGroup({
+  label,
+  count,
+  defaultOpen = false,
+  children,
+}: {
+  label: string;
+  count: number;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="mb-1 flex w-full items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+      >
+        <span
+          className={`shrink-0 transition-transform duration-150 ${open ? "rotate-0" : "-rotate-90"}`}
+        >
+          <Icon.chevD />
+        </span>
+        <span className="truncate">{label}</span>
+        <span className="ml-auto shrink-0 text-[10px] tabular-nums opacity-70">{count}</span>
+      </button>
+      {open ? <div>{children}</div> : null}
+    </div>
   );
 }
 
@@ -483,8 +526,7 @@ export function Workbench() {
             </div>
 
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 pb-3">
-              <div>
-                <SidebarGroupLabel>分析项目</SidebarGroupLabel>
+              <CollapsibleSidebarGroup label="分析项目" count={filteredPlans.length}>
                 {filteredPlans.length === 0 ? (
                   <p className="px-2 text-xs text-muted-foreground">
                     暂无项目。与智生对话或点「新建分析」。
@@ -512,7 +554,7 @@ export function Workbench() {
                     })}
                   </ul>
                 )}
-              </div>
+              </CollapsibleSidebarGroup>
 
               <div>
                 <SidebarGroupLabel>数据集</SidebarGroupLabel>
