@@ -1,51 +1,93 @@
-# BioGenius 控制面（Go）
+# biogenius-control（P2：Job 编排 + Mock HPC；P4：bgctl CLI）
 
-`biogeniusd` 是工作台旁边的控制面骨架：会话、钱包预冻结 / 结算、Mock HPC 作业，以及 `bgctl`。它**不**替换 Next.js（`:43127`）或 Python 网关（`:43128`），默认也不连 Postgres。
+智生云算 Go 控制面：API 骨架 + Postgres + auth session + wallet + jobs（freeze → mock run → settle/forfeit）+ `bgctl` CLI。
 
-## 运行
+## 已在本机验证
 
-需要 Go 1.23 或更新版本。
+- Go 1.24.4
+- Docker 26.1 + 容器 `biogenius-pg`（Postgres 16，端口 5432）
+- `biogeniusd` 监听 **:18080**（8080 被其他服务占用）
+- 服务版本 `0.3.0-p2`；CLI `bgctl` `0.4.0-p4`
 
-```bash
-cd control
-go run ./cmd/biogeniusd serve
-```
-
-默认监听 `:18080`（`CONTROL_ADDR` 或 `--addr` 可改）。
-
-演示账号（只存在于这个进程的内存里）：
-
-- 手机号 `13800000000`
-- 密码 `demo1234`
-- 钱包 200 积分（20000 fen）
-
-工作台演示号仍是 `13800138000`，两者不是同一个库。
+## 启动
 
 ```bash
-go run ./cmd/bgctl login --phone 13800000000 --password demo1234
-go run ./cmd/bgctl wallet
-go run ./cmd/bgctl jobs submit --pipeline plot-agent-v1
-go run ./cmd/bgctl jobs sync <job-id>
+./scripts/dev-up.sh
+curl -s http://127.0.0.1:18080/health
 ```
 
-口令也可以放在 `BGCTL_PASSWORD`，避免写进 shell 历史。登录后的 token 在 `~/.biogenius/bgctl.json`（权限 `0600`），与现有 `~/.biogenius/config.json` 分开。
+## Demo 账号
 
-`biogeniusd worker` 对已保存的会话（或演示号）把 `running` 的 mock 作业同步到完成。`biogeniusd migrate` 在未设置 `CONTROL_DATABASE_URL` 时直接退出 0；设成 `postgres://` 或 `postgresql://` 时应用 `deploy/schema.sql`。
-
-## 行为
-
-- 会话只存 SHA-256。请求可带 `Authorization: Bearer`、`X-Auth-Token` 或 cookie `zs_session`。空 token **不会**落到演示用户。`X-User-Id` 与会话不一致则 401。
-- 冻结用条件扣减：余额不够则不写账单、不改钱包。
-- 结算只从冻结额里扣 `min(实际, 冻结)`，溢出不扣可用余额。重复结算不写第二条 `settle`。
-- 熔断（`forfeit`）把剩余冻结退回可用，不会把可用余额打成 0。
-- Mock 适配器的外部 id 形如 `mock-<jobId>`。天河在这个骨架里只返回「HIS 账号未开通」，响应里没有 `yh-` id。
-- 目录是三条例目：`plot-agent-v1` 40 fen、`bulk-rnaseq-v1` 600 fen、`biogenius-v1` 800 fen。契约见 `api/openapi.yaml`。
-
-## 测试
+- 手机号 `13800000000` / 密码 `demo1234`
+- 初始钱包 100000 fen available
 
 ```bash
-cd control
-go test ./...
+# login → cookie zs_session
+curl -s -c /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"phone":"13800000000","password":"demo1234"}' \
+  http://127.0.0.1:18080/v1/auth/login
+
+curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/me
 ```
 
-没有 Postgres 时，`internal/store/postgres` 里需要数据库的用例会 `Skip`。内存里的鉴权、钱包和作业测试不依赖数据库。
+## bgctl CLI（P4）
+
+```bash
+go build -o /tmp/bgctl ./cmd/bgctl
+
+export BIOGENIUS_API=http://127.0.0.1:18080   # default
+
+/tmp/bgctl version
+/tmp/bgctl login --phone 13800000000 --password demo1234
+/tmp/bgctl me
+/tmp/bgctl wallet
+/tmp/bgctl wallet recharge --fen 1000
+/tmp/bgctl jobs list
+/tmp/bgctl jobs create --pipeline demo-pipe --cpus 1 --time-sec 1 --price-fen 100
+/tmp/bgctl jobs get <id>
+/tmp/bgctl jobs sync <id>
+/tmp/bgctl jobs cancel <id>
+/tmp/bgctl logout
+```
+
+- Session cookie `zs_session` 持久化到 `~/.biogenius/session`（home 不可用时 `/tmp/biogenius-session`）
+- HTTP 非 2xx 时非零退出
+
+## Jobs（P2）
+
+硬门禁：**未成功 freeze 不得 Submit**。
+
+```bash
+# create + freeze + mock submit
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"pipelineId":"demo-pipe","pipelinePriceFen":100,"cpus":1,"timeSec":1}' \
+  http://127.0.0.1:18080/v1/jobs
+
+# sync（mock：第 1 次 running，第 2 次 completed + settle）
+curl -s -b /tmp/zs.ck -X POST http://127.0.0.1:18080/v1/jobs/<id>/sync
+
+curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/wallet
+```
+
+- 后台 worker 每 2s 自动 Sync running mock jobs
+- cancel → ForfeitBill（释放冻结，不扣光 available）
+
+## 钱包语义（对齐 Next.js wallet.ts）
+
+- **freeze**：`frozenFen = ceil((pipeline + compute + token) * 1.3)`；atomic 扣 available≥frozen
+- **settle / forfeit**：`charge = min(actual, frozen)`，退还差额；溢出不扣可用
+- **recharge**：增加 available + ledger
+
+## 目录
+
+- `cmd/biogeniusd` — serve / migrate / version
+- `cmd/bgctl` — ops CLI（auth / wallet / jobs）
+- `internal/{auth,billing,catalog,jobs,hpc,biogeniusclient,config,db}`
+- `deploy/docker-compose.yml`
+- `api/openapi.yaml`
+
+## 迁移
+
+- `20260922_p0_init` — schema_migrations + catalog_sku
+- `20260922_p1_auth_wallet` — users / sessions / user_wallets / wallet_ledger / task_bills + demo seed
+- `20260922_p2_jobs` — jobs 表 + user/status 索引

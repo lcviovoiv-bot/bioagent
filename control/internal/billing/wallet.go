@@ -1,170 +1,297 @@
-// Package billing is the in-memory wallet invariant used by the control plane.
-// Settle charges min(actual, frozen) and refunds the rest. Overflow never debits available.
-// Forfeit never zeroes a leftover available balance.
 package billing
 
-import "errors"
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"time"
 
-const (
-	StatusRunning = "running"
-	StatusSettled = "settled"
-	StatusForfeit = "forfeit"
-
-	KindFreeze   = "freeze"
-	KindSettle   = "settle"
-	KindForfeit  = "forfeit"
-	KindRecharge = "recharge"
-	KindGrant    = "grant"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var (
-	ErrInsufficientBalance = errors.New("insufficient balance")
-	ErrBillMissing         = errors.New("bill missing")
-	ErrBadAmount           = errors.New("amount must be a positive integer")
-)
-
-// Wallet is available and frozen fen for one user.
 type Wallet struct {
-	AvailableFen int64 `json:"availableFen"`
-	FrozenFen    int64 `json:"frozenFen"`
+	UserID    string    `json:"userId"`
+	Available int64     `json:"availableFen"`
+	Frozen    int64     `json:"frozenFen"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
-// Bill is the 1:1 charge record for a job.
-type Bill struct {
-	ID          string
-	UserID      string
-	JobID       string
-	EstimateFen int64
-	FrozenFen   int64
-	ActualFen   int64
-	Status      string
+type TaskBill struct {
+	ID        string     `json:"id"`
+	UserID    string     `json:"userId"`
+	JobID     string     `json:"jobId"`
+	Status    string     `json:"status"`
+	FrozenFen int64      `json:"frozenFen"`
+	ActualFen *int64     `json:"actualFen,omitempty"`
+	Note      string     `json:"note"`
+	CreatedAt time.Time  `json:"createdAt"`
+	SettledAt *time.Time `json:"settledAt,omitempty"`
 }
 
-// LedgerEntry is an append-only wallet line.
-type LedgerEntry struct {
-	UserID            string `json:"userId"`
-	BillID            string `json:"billId,omitempty"`
-	Kind              string `json:"kind"`
-	AmountFen         int64  `json:"amountFen"`
-	AvailableAfterFen int64  `json:"availableAfterFen"`
-	FrozenAfterFen    int64  `json:"frozenAfterFen"`
-	Note              string `json:"note"`
+func newID() (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
 }
 
-// Freeze moves need fen from available to frozen. On failure the wallet is unchanged.
-func Freeze(w *Wallet, bill *Bill, need int64, note string) (LedgerEntry, error) {
-	if w == nil || bill == nil {
-		return LedgerEntry{}, ErrBillMissing
+func GetWallet(ctx context.Context, pool *pgxpool.Pool, userID string) (*Wallet, error) {
+	var w Wallet
+	err := pool.QueryRow(ctx, `
+SELECT user_id, available, frozen, updated_at
+FROM user_wallets WHERE user_id = $1`, userID).Scan(&w.UserID, &w.Available, &w.Frozen, &w.UpdatedAt)
+	if err != nil {
+		return nil, err
 	}
-	if need <= 0 {
-		return LedgerEntry{}, ErrBadAmount
-	}
-	if w.AvailableFen < need {
-		return LedgerEntry{}, ErrInsufficientBalance
-	}
-	w.AvailableFen -= need
-	w.FrozenFen += need
-	bill.EstimateFen = need
-	bill.FrozenFen = need
-	bill.Status = StatusRunning
-	bill.ActualFen = 0
-	return ledger(w, bill, KindFreeze, need, note), nil
+	return &w, nil
 }
 
-// Settle releases this bill's freeze. actualFen above frozen is not taken from available.
-// A bill that is already settled is left unchanged and written is false.
-func Settle(w *Wallet, bill *Bill, actualFen int64, note string) (LedgerEntry, bool, error) {
-	if w == nil || bill == nil || bill.ID == "" {
-		return LedgerEntry{}, false, ErrBillMissing
+// FreezeForJob deducts available into frozen and creates a running task_bill + ledger.
+func FreezeForJob(ctx context.Context, pool *pgxpool.Pool, userID, jobID string, est EstimateInput) (*TaskBill, error) {
+	frozen := FrozenFen(est)
+	if frozen < 0 {
+		return nil, ErrInvalidAmount
 	}
-	if bill.Status == StatusSettled {
-		return LedgerEntry{}, false, nil
+	if frozen == 0 {
+		// Still allow zero-freeze bills for free jobs.
 	}
-	if actualFen < 0 {
-		actualFen = 0
-	}
-	charge := actualFen
-	if charge > bill.FrozenFen {
-		charge = bill.FrozenFen
-	}
-	refund := bill.FrozenFen - charge
-	w.AvailableFen += refund
-	w.FrozenFen -= bill.FrozenFen
-	if w.FrozenFen < 0 {
-		w.FrozenFen = 0
-	}
-	bill.ActualFen = charge
-	bill.Status = StatusSettled
-	if note == "" {
-		if actualFen > bill.FrozenFen {
-			note = "精准结算（仅冻结核，溢出不扣可用）"
-		} else {
-			note = "精准结算（多退）"
-		}
-	}
-	return ledger(w, bill, KindSettle, charge, note), true, nil
-}
 
-// Forfeit settles accrued usage from the freeze and returns the remainder to available.
-// It never sets available to zero by itself. Already settled or forfeited bills are no-ops.
-func Forfeit(w *Wallet, bill *Bill, actualFen int64, note string) (LedgerEntry, bool, error) {
-	if w == nil || bill == nil || bill.ID == "" {
-		return LedgerEntry{}, false, ErrBillMissing
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, err
 	}
-	if bill.Status == StatusForfeit || bill.Status == StatusSettled {
-		return LedgerEntry{}, false, nil
-	}
-	if actualFen < 0 {
-		actualFen = 0
-	}
-	charge := actualFen
-	if charge > bill.FrozenFen {
-		charge = bill.FrozenFen
-	}
-	refund := bill.FrozenFen - charge
-	w.AvailableFen += refund
-	w.FrozenFen -= bill.FrozenFen
-	if w.FrozenFen < 0 {
-		w.FrozenFen = 0
-	}
-	bill.ActualFen = charge
-	bill.Status = StatusForfeit
-	if note == "" {
-		note = "欠费熔断结算，未清零可用余额"
-	}
-	return ledger(w, bill, KindForfeit, charge, note), true, nil
-}
+	defer tx.Rollback(ctx)
 
-// Recharge credits available and appends a ledger line. It does not touch frozen.
-func Recharge(w *Wallet, userID string, amountFen int64, note string) (LedgerEntry, error) {
-	if w == nil {
-		return LedgerEntry{}, ErrBillMissing
+	tag, err := tx.Exec(ctx, `
+UPDATE user_wallets
+SET available = available - $2,
+    frozen = frozen + $2,
+    updated_at = now()
+WHERE user_id = $1 AND available >= $2`, userID, frozen)
+	if err != nil {
+		return nil, err
 	}
-	if amountFen <= 0 {
-		return LedgerEntry{}, ErrBadAmount
+	if tag.RowsAffected() == 0 {
+		return nil, ErrInsufficientBalance
 	}
-	w.AvailableFen += amountFen
-	if note == "" {
-		note = "充值"
+
+	billID, err := newID()
+	if err != nil {
+		return nil, err
 	}
-	return LedgerEntry{
-		UserID:            userID,
-		Kind:              KindRecharge,
-		AmountFen:         amountFen,
-		AvailableAfterFen: w.AvailableFen,
-		FrozenAfterFen:    w.FrozenFen,
-		Note:              note,
+	now := time.Now().UTC()
+	_, err = tx.Exec(ctx, `
+INSERT INTO task_bills(id, user_id, job_id, status, frozen_fen, created_at)
+VALUES ($1, $2, $3, 'running', $4, $5)`, billID, userID, jobID, frozen, now)
+	if err != nil {
+		return nil, fmt.Errorf("insert bill: %w", err)
+	}
+
+	var avail, frz int64
+	if err := tx.QueryRow(ctx, `SELECT available, frozen FROM user_wallets WHERE user_id = $1`, userID).Scan(&avail, &frz); err != nil {
+		return nil, err
+	}
+	ledID, err := newID()
+	if err != nil {
+		return nil, err
+	}
+	_, err = tx.Exec(ctx, `
+INSERT INTO wallet_ledger(id, user_id, kind, amount, balance_available, balance_frozen, ref_id, note)
+VALUES ($1, $2, 'freeze', $3, $4, $5, $6, $7)`,
+		ledID, userID, frozen, avail, frz, billID, "freeze for job "+jobID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return &TaskBill{
+		ID:        billID,
+		UserID:    userID,
+		JobID:     jobID,
+		Status:    "running",
+		FrozenFen: frozen,
+		CreatedAt: now,
 	}, nil
 }
 
-func ledger(w *Wallet, bill *Bill, kind string, amount int64, note string) LedgerEntry {
-	return LedgerEntry{
-		UserID:            bill.UserID,
-		BillID:            bill.ID,
-		Kind:              kind,
-		AmountFen:         amount,
-		AvailableAfterFen: w.AvailableFen,
-		FrozenAfterFen:    w.FrozenFen,
-		Note:              note,
+// SettleBill charges min(actual, frozen), refunds the rest. Idempotent if already settled.
+func SettleBill(ctx context.Context, pool *pgxpool.Pool, userID, jobID string, actualFen int64) (*TaskBill, error) {
+	return finalizeBill(ctx, pool, userID, jobID, actualFen, "settled")
+}
+
+// ForfeitBill uses the same charge/refund math; never zeros available. Idempotent if forfeit/settled.
+func ForfeitBill(ctx context.Context, pool *pgxpool.Pool, userID, jobID string, actualFen int64) (*TaskBill, error) {
+	return finalizeBill(ctx, pool, userID, jobID, actualFen, "forfeit")
+}
+
+func finalizeBill(ctx context.Context, pool *pgxpool.Pool, userID, jobID string, actualFen int64, targetStatus string) (*TaskBill, error) {
+	if actualFen < 0 {
+		return nil, ErrInvalidAmount
 	}
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+
+	var bill TaskBill
+	var actualNull *int64
+	var settledAt *time.Time
+	err = tx.QueryRow(ctx, `
+SELECT id, user_id, job_id, status, frozen_fen, actual_fen, note, created_at, settled_at
+FROM task_bills WHERE job_id = $1 AND user_id = $2 FOR UPDATE`, jobID, userID).Scan(
+		&bill.ID, &bill.UserID, &bill.JobID, &bill.Status, &bill.FrozenFen,
+		&actualNull, &bill.Note, &bill.CreatedAt, &settledAt,
+	)
+	if err == pgx.ErrNoRows {
+		return nil, ErrBillNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	bill.ActualFen = actualNull
+	bill.SettledAt = settledAt
+
+	// Idempotency
+	if targetStatus == "settled" && bill.Status == "settled" {
+		return &bill, nil
+	}
+	if targetStatus == "forfeit" && (bill.Status == "forfeit" || bill.Status == "settled") {
+		return &bill, nil
+	}
+	if bill.Status != "running" {
+		return nil, ErrBillNotRunning
+	}
+
+	charge := actualFen
+	if charge > bill.FrozenFen {
+		charge = bill.FrozenFen
+	}
+	refund := bill.FrozenFen - charge
+
+	note := bill.Note
+	if actualFen > bill.FrozenFen {
+		note = "精准结算（仅冻结核，溢出不扣可用）"
+	}
+
+	// available += refund; frozen = max(0, frozen - bill.frozenFen)
+	// NEVER set available = 0 as a forfeit penalty.
+	tag, err := tx.Exec(ctx, `
+UPDATE user_wallets
+SET available = available + $2,
+    frozen = GREATEST(0, frozen - $3),
+    updated_at = now()
+WHERE user_id = $1`, userID, refund, bill.FrozenFen)
+	if err != nil {
+		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, fmt.Errorf("wallet missing for user %s", userID)
+	}
+
+	now := time.Now().UTC()
+	_, err = tx.Exec(ctx, `
+UPDATE task_bills
+SET status = $2, actual_fen = $3, note = $4, settled_at = $5
+WHERE id = $1`, bill.ID, targetStatus, charge, note, now)
+	if err != nil {
+		return nil, err
+	}
+
+	var avail, frz int64
+	if err := tx.QueryRow(ctx, `SELECT available, frozen FROM user_wallets WHERE user_id = $1`, userID).Scan(&avail, &frz); err != nil {
+		return nil, err
+	}
+	ledID, err := newID()
+	if err != nil {
+		return nil, err
+	}
+	kind := "settle"
+	if targetStatus == "forfeit" {
+		kind = "forfeit"
+	}
+	_, err = tx.Exec(ctx, `
+INSERT INTO wallet_ledger(id, user_id, kind, amount, balance_available, balance_frozen, ref_id, note)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		ledID, userID, kind, charge, avail, frz, bill.ID, note)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+
+	bill.Status = targetStatus
+	bill.ActualFen = &charge
+	bill.Note = note
+	bill.SettledAt = &now
+	return &bill, nil
+}
+
+// Recharge increments available and writes a ledger row.
+func Recharge(ctx context.Context, pool *pgxpool.Pool, userID string, amountFen int64) (*Wallet, error) {
+	if amountFen <= 0 {
+		return nil, ErrInvalidAmount
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+
+	tag, err := tx.Exec(ctx, `
+UPDATE user_wallets
+SET available = available + $2, updated_at = now()
+WHERE user_id = $1`, userID, amountFen)
+	if err != nil {
+		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, fmt.Errorf("wallet missing for user %s", userID)
+	}
+
+	var avail, frz int64
+	if err := tx.QueryRow(ctx, `SELECT available, frozen FROM user_wallets WHERE user_id = $1`, userID).Scan(&avail, &frz); err != nil {
+		return nil, err
+	}
+	ledID, err := newID()
+	if err != nil {
+		return nil, err
+	}
+	_, err = tx.Exec(ctx, `
+INSERT INTO wallet_ledger(id, user_id, kind, amount, balance_available, balance_frozen, ref_id, note)
+VALUES ($1, $2, 'recharge', $3, $4, $5, NULL, 'recharge')`,
+		ledID, userID, amountFen, avail, frz)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return &Wallet{UserID: userID, Available: avail, Frozen: frz, UpdatedAt: time.Now().UTC()}, nil
+}
+
+func GetBillByJobID(ctx context.Context, pool *pgxpool.Pool, userID, jobID string) (*TaskBill, error) {
+	var bill TaskBill
+	var actualNull *int64
+	var settledAt *time.Time
+	err := pool.QueryRow(ctx, `
+SELECT id, user_id, job_id, status, frozen_fen, actual_fen, note, created_at, settled_at
+FROM task_bills WHERE job_id = $1 AND user_id = $2`, jobID, userID).Scan(
+		&bill.ID, &bill.UserID, &bill.JobID, &bill.Status, &bill.FrozenFen,
+		&actualNull, &bill.Note, &bill.CreatedAt, &settledAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	bill.ActualFen = actualNull
+	bill.SettledAt = settledAt
+	return &bill, nil
 }

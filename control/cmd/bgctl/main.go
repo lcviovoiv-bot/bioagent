@@ -1,287 +1,438 @@
-// Command bgctl is the control-plane CLI.
-//
-//	bgctl login --phone 13800000000 --password demo1234
-//	bgctl me
-//	bgctl wallet
-//	bgctl jobs submit --pipeline plot-agent-v1
-//	bgctl jobs list
-//	bgctl jobs get <id>
-//	bgctl jobs sync <id>
 package main
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
+	"strings"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/client"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/store"
+	"github.com/spf13/cobra"
 )
 
+const cliVersion = "0.4.0-p4"
+
 func main() {
-	if len(os.Args) < 2 {
-		usage()
-		os.Exit(2)
+	root := &cobra.Command{
+		Use:           "bgctl",
+		Short:         "BioGenius control-plane CLI",
+		SilenceUsage:  true,
+		SilenceErrors: true,
 	}
-	switch os.Args[1] {
-	case "login":
-		os.Exit(login(os.Args[2:]))
-	case "me":
-		os.Exit(me(os.Args[2:]))
-	case "wallet":
-		os.Exit(wallet(os.Args[2:]))
-	case "jobs":
-		os.Exit(jobs(os.Args[2:]))
-	case "-h", "--help", "help":
-		usage()
-	default:
-		fmt.Fprintf(os.Stderr, "unknown command %q\n", os.Args[1])
-		usage()
-		os.Exit(2)
+
+	root.AddCommand(versionCmd())
+	root.AddCommand(loginCmd())
+	root.AddCommand(logoutCmd())
+	root.AddCommand(meCmd())
+	root.AddCommand(walletCmd())
+	root.AddCommand(jobsCmd())
+
+	if err := root.Execute(); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
 	}
 }
 
-func usage() {
-	fmt.Fprintf(os.Stderr, `bgctl — BioGenius control-plane CLI
-
-  bgctl login --phone %s [--password %s]
-  bgctl me
-  bgctl wallet
-  bgctl jobs submit [--pipeline plot-agent-v1] [--cpus 1] [--time 60]
-  bgctl jobs list
-  bgctl jobs get <id>
-  bgctl jobs sync <id>
-
-Server default http://127.0.0.1:18080 (flag --server or CONTROL_URL).
-Token file: ~/.biogenius/bgctl.json (mode 0600). Password may come from BGCTL_PASSWORD.
-`, store.DemoPhone, store.DemoPassword)
-}
-
-type config struct {
-	Server string `json:"server"`
-	Token  string `json:"token"`
-}
-
-func login(args []string) int {
-	fs := flag.NewFlagSet("login", flag.ContinueOnError)
-	server := fs.String("server", defaultServer(), "control plane base URL")
-	phone := fs.String("phone", store.DemoPhone, "phone")
-	password := fs.String("password", os.Getenv("BGCTL_PASSWORD"), "password (or BGCTL_PASSWORD)")
-	if err := fs.Parse(args); err != nil {
-		return 2
-	}
-	pw := *password
-	if pw == "" && *phone == store.DemoPhone {
-		pw = store.DemoPassword
-	}
-	if pw == "" {
-		fmt.Fprintln(os.Stderr, "password required (--password or BGCTL_PASSWORD)")
-		return 2
-	}
-	c := &client.Client{BaseURL: *server}
-	token, user, err := c.Login(*phone, pw)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "login: %v\n", err)
-		return 1
-	}
-	if err := save(config{Server: *server, Token: token}); err != nil {
-		fmt.Fprintf(os.Stderr, "save config: %v\n", err)
-		return 1
-	}
-	fmt.Printf("logged in %s (%s)\n", user.Phone, user.Nickname)
-	return 0
-}
-
-func me(args []string) int {
-	c, code := authed(args, "me")
-	if c == nil {
-		return code
-	}
-	user, err := c.Me()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "me: %v\n", err)
-		return 1
-	}
-	fmt.Printf("%s\t%s\t%s\n", user.ID, user.Phone, user.Nickname)
-	return 0
-}
-
-func wallet(args []string) int {
-	c, code := authed(args, "wallet")
-	if c == nil {
-		return code
-	}
-	w, err := c.Wallet()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "wallet: %v\n", err)
-		return 1
-	}
-	fmt.Printf("available_fen=%d frozen_fen=%d\n", w.AvailableFen, w.FrozenFen)
-	return 0
-}
-
-func jobs(args []string) int {
-	if len(args) == 0 {
-		usage()
-		return 2
-	}
-	switch args[0] {
-	case "submit":
-		return submit(args[1:])
-	case "list":
-		return list(args[1:])
-	case "get":
-		return syncOne(args[1:], "get")
-	case "sync":
-		return syncOne(args[1:], "sync")
-	default:
-		fmt.Fprintf(os.Stderr, "unknown jobs command %q\n", args[0])
-		return 2
+func versionCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "version",
+		Short: "Print CLI version; probe server /health",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			fmt.Printf("bgctl %s\n", cliVersion)
+			c, err := newClient()
+			if err != nil {
+				return err
+			}
+			code, data, err := c.do("GET", "/health", nil)
+			if err != nil {
+				fmt.Printf("server: unreachable (%v)\n", err)
+				return nil
+			}
+			if code != 200 {
+				fmt.Printf("server: HTTP %d\n", code)
+				return nil
+			}
+			var h struct {
+				Status  string `json:"status"`
+				Service string `json:"service"`
+				Version string `json:"version"`
+			}
+			_ = json.Unmarshal(data, &h)
+			fmt.Printf("server: %s %s (%s) @ %s\n", h.Service, h.Version, h.Status, c.base)
+			return nil
+		},
 	}
 }
 
-func submit(args []string) int {
-	fs := flag.NewFlagSet("jobs submit", flag.ContinueOnError)
-	server := fs.String("server", "", "control plane base URL")
-	pipeline := fs.String("pipeline", "plot-agent-v1", "pipeline id")
-	cpus := fs.Int("cpus", 1, "cpus")
-	timeSec := fs.Int("time", 60, "wall time seconds")
-	if err := fs.Parse(args); err != nil {
-		return 2
+func loginCmd() *cobra.Command {
+	var phone, password string
+	cmd := &cobra.Command{
+		Use:   "login",
+		Short: "Login and persist zs_session cookie",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if phone == "" || password == "" {
+				return fmt.Errorf("--phone and --password required")
+			}
+			c, err := newClient()
+			if err != nil {
+				return err
+			}
+			code, data, err := c.do("POST", "/v1/auth/login", map[string]string{
+				"phone":    phone,
+				"password": password,
+			})
+			if err != nil {
+				return err
+			}
+			if err := c.mustOK(code, data); err != nil {
+				return err
+			}
+			var resp struct {
+				User struct {
+					ID          string `json:"id"`
+					Phone       string `json:"phone"`
+					DisplayName string `json:"displayName"`
+				} `json:"user"`
+				Expires string `json:"expires"`
+			}
+			_ = json.Unmarshal(data, &resp)
+			fmt.Printf("logged in as %s (%s) expires %s\n",
+				resp.User.Phone, resp.User.DisplayName, resp.Expires)
+			fmt.Printf("session: %s\n", c.sessPath)
+			return nil
+		},
 	}
-	c, err := clientFrom(*server)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "%v\n", err)
-		return 1
-	}
-	job, err := c.SubmitJob(*pipeline, *cpus, *timeSec)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "submit: %v\n", err)
-		return 1
-	}
-	fmt.Printf("%s\t%s\t%s\t%s\n", job.ID, job.Status, job.Adapter, job.ExternalID)
-	return 0
+	cmd.Flags().StringVar(&phone, "phone", "", "phone number")
+	cmd.Flags().StringVar(&password, "password", "", "password")
+	return cmd
 }
 
-func list(args []string) int {
-	c, code := authed(args, "jobs list")
-	if c == nil {
-		return code
+func logoutCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "logout",
+		Short: "Logout and clear local session",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c, err := newClient()
+			if err != nil {
+				return err
+			}
+			code, data, err := c.do("POST", "/v1/auth/logout", nil)
+			if err != nil {
+				return err
+			}
+			_ = c.clearSession()
+			if err := c.mustOK(code, data); err != nil {
+				// still cleared local; report server error
+				return err
+			}
+			fmt.Println("logged out")
+			return nil
+		},
 	}
-	jobs, err := c.ListJobs()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "list: %v\n", err)
-		return 1
-	}
-	for _, job := range jobs {
-		fmt.Printf("%s\t%s\t%s\t%s\n", job.ID, job.PipelineID, job.Status, job.BillStatus)
-	}
-	return 0
 }
 
-func syncOne(args []string, name string) int {
-	fs := flag.NewFlagSet("jobs "+name, flag.ContinueOnError)
-	server := fs.String("server", "", "control plane base URL")
-	if err := fs.Parse(args); err != nil {
-		return 2
+func meCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "me",
+		Short: "Show current user + wallet snapshot",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c, err := newClient()
+			if err != nil {
+				return err
+			}
+			code, data, err := c.do("GET", "/v1/me", nil)
+			if err != nil {
+				return err
+			}
+			if err := c.mustOK(code, data); err != nil {
+				return err
+			}
+			var resp struct {
+				User struct {
+					ID          string `json:"id"`
+					Phone       string `json:"phone"`
+					DisplayName string `json:"displayName"`
+				} `json:"user"`
+				Wallet struct {
+					AvailableFen int64 `json:"availableFen"`
+					FrozenFen    int64 `json:"frozenFen"`
+				} `json:"wallet"`
+			}
+			if err := json.Unmarshal(data, &resp); err != nil {
+				fmt.Println(prettyJSON(data))
+				return nil
+			}
+			fmt.Printf("user %s phone=%s name=%s\n", resp.User.ID, resp.User.Phone, resp.User.DisplayName)
+			fmt.Printf("wallet available=%d fen frozen=%d fen\n", resp.Wallet.AvailableFen, resp.Wallet.FrozenFen)
+			return nil
+		},
 	}
-	if fs.NArg() != 1 {
-		fmt.Fprintf(os.Stderr, "usage: bgctl jobs %s <id>\n", name)
-		return 2
-	}
-	c, err := clientFrom(*server)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "%v\n", err)
-		return 1
-	}
-	job, err := c.SyncJob(fs.Arg(0))
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "%s: %v\n", name, err)
-		return 1
-	}
-	fmt.Printf("%s\t%s\t%s\t%s\n", job.ID, job.Status, job.BillStatus, job.ExternalID)
-	return 0
 }
 
-func authed(args []string, name string) (*client.Client, int) {
-	fs := flag.NewFlagSet(name, flag.ContinueOnError)
-	server := fs.String("server", "", "control plane base URL")
-	if err := fs.Parse(args); err != nil {
-		return nil, 2
+func walletCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "wallet",
+		Short: "Show wallet balance",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c, err := newClient()
+			if err != nil {
+				return err
+			}
+			code, data, err := c.do("GET", "/v1/wallet", nil)
+			if err != nil {
+				return err
+			}
+			if err := c.mustOK(code, data); err != nil {
+				return err
+			}
+			var w struct {
+				UserID       string `json:"userId"`
+				AvailableFen int64  `json:"availableFen"`
+				FrozenFen    int64  `json:"frozenFen"`
+			}
+			if err := json.Unmarshal(data, &w); err != nil {
+				fmt.Println(prettyJSON(data))
+				return nil
+			}
+			fmt.Printf("wallet available=%d fen frozen=%d fen (user %s)\n",
+				w.AvailableFen, w.FrozenFen, w.UserID)
+			return nil
+		},
 	}
-	c, err := clientFrom(*server)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "%v\n", err)
-		return nil, 1
+
+	var fen int64
+	recharge := &cobra.Command{
+		Use:   "recharge",
+		Short: "Recharge wallet (amountFen)",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if fen <= 0 {
+				return fmt.Errorf("--fen must be > 0")
+			}
+			c, err := newClient()
+			if err != nil {
+				return err
+			}
+			code, data, err := c.do("POST", "/v1/wallet/recharge", map[string]int64{
+				"amountFen": fen,
+			})
+			if err != nil {
+				return err
+			}
+			if err := c.mustOK(code, data); err != nil {
+				return err
+			}
+			var w struct {
+				AvailableFen int64 `json:"availableFen"`
+				FrozenFen    int64 `json:"frozenFen"`
+			}
+			_ = json.Unmarshal(data, &w)
+			fmt.Printf("recharged +%d fen → available=%d frozen=%d\n", fen, w.AvailableFen, w.FrozenFen)
+			return nil
+		},
 	}
-	return c, 0
+	recharge.Flags().Int64Var(&fen, "fen", 0, "amount in fen")
+	cmd.AddCommand(recharge)
+	return cmd
 }
 
-func clientFrom(server string) (*client.Client, error) {
-	cfg, err := load()
-	if err != nil {
-		return nil, err
+func jobsCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "jobs",
+		Short: "Job operations",
 	}
-	if server != "" {
-		cfg.Server = server
-	}
-	if cfg.Server == "" {
-		cfg.Server = defaultServer()
-	}
-	if cfg.Token == "" {
-		return nil, fmt.Errorf("not logged in; run bgctl login")
-	}
-	return &client.Client{BaseURL: cfg.Server, Token: cfg.Token}, nil
+	cmd.AddCommand(jobsListCmd())
+	cmd.AddCommand(jobsCreateCmd())
+	cmd.AddCommand(jobsGetCmd())
+	cmd.AddCommand(jobsSyncCmd())
+	cmd.AddCommand(jobsCancelCmd())
+	return cmd
 }
 
-func defaultServer() string {
-	if v := os.Getenv("CONTROL_URL"); v != "" {
-		return v
+func printJob(data []byte) error {
+	var j struct {
+		ID               string `json:"id"`
+		PipelineID       string `json:"pipelineId"`
+		Status           string `json:"status"`
+		ExternalID       string `json:"externalId"`
+		CPUs             int    `json:"cpus"`
+		TimeSec          int    `json:"timeSec"`
+		PipelinePriceFen int64  `json:"pipelinePriceFen"`
+		Error            string `json:"error"`
 	}
-	return "http://127.0.0.1:18080"
+	if err := json.Unmarshal(data, &j); err != nil {
+		fmt.Println(prettyJSON(data))
+		return nil
+	}
+	line := fmt.Sprintf("job %s status=%s pipe=%s cpus=%d timeSec=%d priceFen=%d",
+		j.ID, j.Status, j.PipelineID, j.CPUs, j.TimeSec, j.PipelinePriceFen)
+	if j.ExternalID != "" {
+		line += " ext=" + j.ExternalID
+	}
+	if j.Error != "" {
+		line += " err=" + j.Error
+	}
+	fmt.Println(line)
+	return nil
 }
 
-func configPath() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
+func jobsListCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "list",
+		Short: "List jobs",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c, err := newClient()
+			if err != nil {
+				return err
+			}
+			code, data, err := c.do("GET", "/v1/jobs", nil)
+			if err != nil {
+				return err
+			}
+			if err := c.mustOK(code, data); err != nil {
+				return err
+			}
+			var list []struct {
+				ID         string `json:"id"`
+				PipelineID string `json:"pipelineId"`
+				Status     string `json:"status"`
+				CPUs       int    `json:"cpus"`
+				TimeSec    int    `json:"timeSec"`
+			}
+			if err := json.Unmarshal(data, &list); err != nil {
+				fmt.Println(prettyJSON(data))
+				return nil
+			}
+			if len(list) == 0 {
+				fmt.Println("(no jobs)")
+				return nil
+			}
+			for _, j := range list {
+				fmt.Printf("%s  %-12s  pipe=%s  cpus=%d  timeSec=%d\n",
+					j.ID, j.Status, j.PipelineID, j.CPUs, j.TimeSec)
+			}
+			return nil
+		},
 	}
-	return filepath.Join(home, ".biogenius", "bgctl.json"), nil
 }
 
-func load() (config, error) {
-	path, err := configPath()
-	if err != nil {
-		return config{}, err
+func jobsCreateCmd() *cobra.Command {
+	var pipeline string
+	var cpus, timeSec int
+	var priceFen int64
+	cmd := &cobra.Command{
+		Use:   "create",
+		Short: "Create job (freeze + mock submit)",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if pipeline == "" {
+				return fmt.Errorf("--pipeline required")
+			}
+			c, err := newClient()
+			if err != nil {
+				return err
+			}
+			body := map[string]any{
+				"pipelineId":       pipeline,
+				"cpus":             cpus,
+				"timeSec":          timeSec,
+				"pipelinePriceFen": priceFen,
+			}
+			code, data, err := c.do("POST", "/v1/jobs", body)
+			if err != nil {
+				return err
+			}
+			// 201 created; 402 may include job
+			if code == 402 {
+				fmt.Fprintln(os.Stderr, "insufficient balance")
+				_ = printJob(extractJob(data))
+				return fmt.Errorf("HTTP 402: insufficient balance")
+			}
+			if err := c.mustOK(code, data, 200, 201); err != nil {
+				return err
+			}
+			return printJob(data)
+		},
 	}
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return config{}, fmt.Errorf("not logged in; run bgctl login")
-		}
-		return config{}, err
-	}
-	var cfg config
-	if err := json.Unmarshal(raw, &cfg); err != nil {
-		return config{}, err
-	}
-	return cfg, nil
+	cmd.Flags().StringVar(&pipeline, "pipeline", "", "pipeline id")
+	cmd.Flags().IntVar(&cpus, "cpus", 1, "CPUs")
+	cmd.Flags().IntVar(&timeSec, "time-sec", 1, "time limit seconds")
+	cmd.Flags().Int64Var(&priceFen, "price-fen", 100, "pipeline price fen")
+	return cmd
 }
 
-func save(cfg config) error {
-	path, err := configPath()
-	if err != nil {
-		return err
+func extractJob(data []byte) []byte {
+	var wrap struct {
+		Job json.RawMessage `json:"job"`
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
+	if json.Unmarshal(data, &wrap) == nil && len(wrap.Job) > 0 {
+		return wrap.Job
 	}
-	raw, err := json.MarshalIndent(cfg, "", "  ")
-	if err != nil {
-		return err
+	return data
+}
+
+func jobsGetCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "get <id>",
+		Short: "Get job by id",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c, err := newClient()
+			if err != nil {
+				return err
+			}
+			id := strings.TrimSpace(args[0])
+			code, data, err := c.do("GET", "/v1/jobs/"+id, nil)
+			if err != nil {
+				return err
+			}
+			if err := c.mustOK(code, data); err != nil {
+				return err
+			}
+			return printJob(data)
+		},
 	}
-	raw = append(raw, '\n')
-	return os.WriteFile(path, raw, 0o600)
+}
+
+func jobsSyncCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "sync <id>",
+		Short: "Sync job status from HPC adapter",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c, err := newClient()
+			if err != nil {
+				return err
+			}
+			id := strings.TrimSpace(args[0])
+			code, data, err := c.do("POST", "/v1/jobs/"+id+"/sync", nil)
+			if err != nil {
+				return err
+			}
+			if err := c.mustOK(code, data); err != nil {
+				return err
+			}
+			return printJob(data)
+		},
+	}
+}
+
+func jobsCancelCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "cancel <id>",
+		Short: "Cancel job (forfeit bill)",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c, err := newClient()
+			if err != nil {
+				return err
+			}
+			id := strings.TrimSpace(args[0])
+			code, data, err := c.do("POST", "/v1/jobs/"+id+"/cancel", nil)
+			if err != nil {
+				return err
+			}
+			if err := c.mustOK(code, data); err != nil {
+				return err
+			}
+			return printJob(data)
+		},
+	}
 }

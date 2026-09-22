@@ -27,7 +27,7 @@ npm run dev
 
 ## Go 控制面
 
-Go 控制面在 [`control/`](control/)：鉴权与会话、钱包预冻结 / 结算、Mock HPC 作业、`bgctl`。默认监听 `:18080`。演示手机号 `13800000000`，密码 `demo1234`。说明见 [`control/README.md`](control/README.md)。Next 工作台和 Python 网关仍按上面的方式启动。
+Go 控制面在 [`control/`](control/)（Postgres）：鉴权与会话、钱包预冻结 / 结算 / 熔断、Mock HPC 作业、`bgctl`。默认 `:18080`。演示手机号 `13800000000` / 密码 `demo1234`（初始 100000 fen）。说明见 [`control/README.md`](control/README.md)。
 
 充值会写入 `RechargeOrder`（与钱包分账同一笔流水）。可对已完成充值订单申请增值税发票；运维在 `/ops` 手工回填发票号码后标记已开票。
 
