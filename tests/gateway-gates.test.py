@@ -274,6 +274,26 @@ class DeliveryAssembleTest(unittest.TestCase):
             self.assertIn("可复现代码", report)
             self.assertFalse((work / "out" / "filtered_counts.tsv").exists())
 
+    def test_figure_svg_drops_product_text_report_keeps_brand(self) -> None:
+        from delivery import assemble_delivery  # noqa: E402
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "root"
+            work = Path(tmp) / "work"
+            (root / "output" / "del2").mkdir(parents=True)
+            (root / "output" / "del2" / "volcano.svg").write_text(
+                '<svg><text>智生 · 火山图</text><text>log2FC</text></svg>',
+                encoding="utf-8",
+            )
+            (root / "output" / "del2_PLAN.json").write_text("{}", encoding="utf-8")
+            rec = {"status": "completed", "totalSteps": 0, "steps": {}}
+            assemble_delivery(work, "del2", rec, root, HERE)
+            svg = (work / "out" / "figures" / "volcano.svg").read_text(encoding="utf-8")
+            self.assertNotIn("智生", svg)
+            self.assertIn("log2FC", svg)
+            report = (work / "out" / "REPORT.md").read_text(encoding="utf-8")
+            self.assertIn("BioGenius", report)
+
 
 if __name__ == "__main__":
     unittest.main()

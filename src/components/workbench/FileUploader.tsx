@@ -14,6 +14,7 @@ export type ListedFile = {
   id: string;
   name: string;
   kind: string;
+  relPath?: string;
   size?: number;
   uploadMethod?: string;
   createdAt?: string;
