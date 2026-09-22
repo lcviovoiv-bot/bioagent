@@ -5,8 +5,11 @@ import { InsufficientBalanceError } from "@/lib/billing/wallet";
 import { MissingInputError, RunningJobCapError } from "@/lib/hpc/limits";
 import { HisAccountNotProvisionedError, HisGatewayNotConnectedError } from "@/lib/hpc/his";
 import { WorkflowGateError } from "@/lib/workflow/stages";
+import { controlProxyEnabled } from "@/lib/control/config";
+import { proxyPlanConfirm } from "@/lib/control/handlers";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (controlProxyEnabled()) return proxyPlanConfirm(req, (await ctx.params).id);
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
   const { id } = await ctx.params;

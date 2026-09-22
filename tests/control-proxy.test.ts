@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { once } from "node:events";
 import { SESSION_COOKIE } from "../src/lib/auth";
-import { adaptControlUser, asJobEnvelope, asJobsEnvelope, asWalletEnvelope, tokenFromSetCookie } from "../src/lib/control/adapt";
+import {
+  adaptControlUser,
+  asBillEnvelope,
+  asJobEnvelope,
+  asJobsEnvelope,
+  asWalletEnvelope,
+  jobCreateFromPlanConfirm,
+  tokenFromSetCookie,
+} from "../src/lib/control/adapt";
 import { CONTROL_SESSION_COOKIE, controlBaseUrl, controlProxyEnabled, DEFAULT_CONTROL_URL } from "../src/lib/control/config";
 import { cookieHeaderForControl, sessionTokenFromRequest } from "../src/lib/control/proxy";
 
@@ -110,6 +118,23 @@ function handle(url: string, req: IncomingMessage, res: ServerResponse, body: st
     json(res, 200, { userId: "u-demo", availableFen: 101000, frozenFen: 20, updatedAt: "2026-09-22T00:00:00Z" });
     return;
   }
+  if (url === "/v1/wallet/freeze" && req.method === "POST") {
+    const parsed = JSON.parse(body) as { jobId?: string };
+    if (parsed.jobId === "poor") {
+      json(res, 402, { error: "insufficient balance" });
+      return;
+    }
+    json(res, 200, { id: "bill1", userId: "u-demo", jobId: parsed.jobId, status: "running", frozenFen: 131 });
+    return;
+  }
+  if (url === "/v1/wallet/settle" && req.method === "POST") {
+    json(res, 200, { id: "bill1", userId: "u-demo", jobId: "job-settle", status: "settled", frozenFen: 131, actualFen: 50 });
+    return;
+  }
+  if (url === "/v1/wallet/forfeit" && req.method === "POST") {
+    json(res, 200, { id: "bill2", userId: "u-demo", jobId: "job-forfeit", status: "forfeit", frozenFen: 131, actualFen: 0 });
+    return;
+  }
   if (url === "/v1/jobs" && req.method === "GET") {
     json(res, 200, [{ id: "job1", pipelineId: "demo-pipe", status: "running" }]);
     return;
@@ -190,6 +215,19 @@ describe("control proxy config", () => {
     });
     assert.deepEqual(asJobsEnvelope([{ id: "j" }]), { jobs: [{ id: "j" }] });
     assert.deepEqual(asJobEnvelope({ id: "j" }), { job: { id: "j" }, resume: null });
+    assert.deepEqual(asBillEnvelope({ id: "b", status: "running", frozenFen: 131 }), {
+      bill: { id: "b", status: "running", frozenFen: 131 },
+    });
+    assert.deepEqual(jobCreateFromPlanConfirm("demo-pipe", { pipelinePriceFen: 100, cpus: 1, timeSec: 1, useDemoData: true }), {
+      pipelineId: "demo-pipe",
+      pipelinePriceFen: 100,
+      cpus: 1,
+      timeSec: 1,
+    });
+    assert.deepEqual(jobCreateFromPlanConfirm("plan_abc", { pipelineId: "bulk-rnaseq-v1", memMb: 2048 }), {
+      pipelineId: "bulk-rnaseq-v1",
+      memMb: 2048,
+    });
   });
 });
 
@@ -325,6 +363,119 @@ describe("flag-gated routes", () => {
     const body = (await res.json()) as { error: string };
     assert.equal(body.error, "control_unreachable");
     process.env.BIOGENIUS_CONTROL_URL = url;
+  });
+
+  it("proxies plan confirm and wallet freeze, settle, and forfeit", async () => {
+    hits.length = 0;
+    const { POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route");
+    const { POST: freeze } = await import("../src/app/api/wallet/freeze/route");
+    const { POST: settle } = await import("../src/app/api/wallet/settle/route");
+    const { POST: forfeit } = await import("../src/app/api/wallet/forfeit/route");
+    const cookie = { cookie: "zs_session=sess-token", "content-type": "application/json" };
+
+    const confirmed = await confirm(
+      new Request("http://localhost/api/plans/demo-pipe/confirm", {
+        method: "POST",
+        headers: cookie,
+        body: JSON.stringify({ pipelinePriceFen: 100, cpus: 1, timeSec: 1, useDemoData: true }),
+      }),
+      { params: Promise.resolve({ id: "demo-pipe" }) },
+    );
+    assert.equal(confirmed.status, 201);
+    const confirmedBody = (await confirmed.json()) as { job: { id: string }; resume: null };
+    assert.equal(confirmedBody.job.id, "job1");
+    assert.equal(confirmedBody.resume, null);
+    assert.equal(hits.at(-1)?.url, "/v1/jobs");
+    assert.equal(hits.at(-1)?.method, "POST");
+    assert.deepEqual(JSON.parse(hits.at(-1)?.body || "{}"), {
+      pipelineId: "demo-pipe",
+      pipelinePriceFen: 100,
+      cpus: 1,
+      timeSec: 1,
+    });
+    assert.match(hits.at(-1)?.cookie || "", /zs_session=sess-token/);
+
+    const named = await confirm(
+      new Request("http://localhost/api/plans/plan_abc/confirm", {
+        method: "POST",
+        headers: cookie,
+        body: JSON.stringify({ pipelineId: "bulk-rnaseq-v1" }),
+      }),
+      { params: Promise.resolve({ id: "plan_abc" }) },
+    );
+    assert.equal(named.status, 201);
+    assert.equal(JSON.parse(hits.at(-1)?.body || "{}").pipelineId, "bulk-rnaseq-v1");
+
+    const badId = await confirm(new Request("http://localhost/api/plans/../x/confirm", { method: "POST" }), {
+      params: Promise.resolve({ id: "../x" }),
+    });
+    assert.equal(badId.status, 400);
+
+    const frozen = await freeze(
+      new Request("http://localhost/api/wallet/freeze", {
+        method: "POST",
+        headers: cookie,
+        body: JSON.stringify({ jobId: "job-freeze", pipelinePriceFen: 100, cpus: 1, timeSec: 1 }),
+      }),
+    );
+    assert.equal(frozen.status, 200);
+    const frozenBody = (await frozen.json()) as { bill: { status: string; frozenFen: number } };
+    assert.equal(frozenBody.bill.status, "running");
+    assert.equal(frozenBody.bill.frozenFen, 131);
+    assert.equal(hits.at(-1)?.url, "/v1/wallet/freeze");
+    assert.match(hits.at(-1)?.body || "", /job-freeze/);
+
+    const settled = await settle(
+      new Request("http://localhost/api/wallet/settle", {
+        method: "POST",
+        headers: cookie,
+        body: JSON.stringify({ jobId: "job-settle", actualFen: 50 }),
+      }),
+    );
+    assert.equal(settled.status, 200);
+    const settledBody = (await settled.json()) as { bill: { status: string; actualFen: number } };
+    assert.equal(settledBody.bill.status, "settled");
+    assert.equal(settledBody.bill.actualFen, 50);
+    assert.equal(hits.at(-1)?.url, "/v1/wallet/settle");
+
+    const forfeited = await forfeit(
+      new Request("http://localhost/api/wallet/forfeit", {
+        method: "POST",
+        headers: cookie,
+        body: JSON.stringify({ jobId: "job-forfeit", actualFen: 0 }),
+      }),
+    );
+    assert.equal(forfeited.status, 200);
+    const forfeitedBody = (await forfeited.json()) as { bill: { status: string } };
+    assert.equal(forfeitedBody.bill.status, "forfeit");
+    assert.equal(hits.at(-1)?.url, "/v1/wallet/forfeit");
+
+    const poor = await freeze(
+      new Request("http://localhost/api/wallet/freeze", {
+        method: "POST",
+        headers: cookie,
+        body: JSON.stringify({ jobId: "poor" }),
+      }),
+    );
+    assert.equal(poor.status, 402);
+    const poorBody = (await poor.json()) as { error: string };
+    assert.equal(poorBody.error, "insufficient balance");
+  });
+
+  it("keeps wallet freeze, settle, and forfeit off the control plane when the flag is off", async () => {
+    process.env.BIOGENIUS_CONTROL_PROXY = "0";
+    const beforeCount = hits.length;
+    const { POST: freeze } = await import("../src/app/api/wallet/freeze/route");
+    const { POST: settle } = await import("../src/app/api/wallet/settle/route");
+    const { POST: forfeit } = await import("../src/app/api/wallet/forfeit/route");
+    const frozen = await freeze(new Request("http://localhost/api/wallet/freeze", { method: "POST" }));
+    const settled = await settle(new Request("http://localhost/api/wallet/settle", { method: "POST" }));
+    const forfeited = await forfeit(new Request("http://localhost/api/wallet/forfeit", { method: "POST" }));
+    assert.equal(frozen.status, 404);
+    assert.equal(settled.status, 404);
+    assert.equal(forfeited.status, 404);
+    assert.equal(hits.length, beforeCount);
+    process.env.BIOGENIUS_CONTROL_PROXY = "1";
   });
 
   it("passes through Go 401 without inventing a user", async () => {

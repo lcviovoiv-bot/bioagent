@@ -88,7 +88,7 @@ curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/wallet
 
 ## 与 Next.js 一起跑（P3）
 
-Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的登录 / 登出 / `me`、钱包余额与充值、作业创建 / 列表 / 详情 / sync / 取消转到 `biogeniusd`。聊天、计划确认、发票、支付、短信注册、Python agent 网关继续走 Next/Prisma。
+Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的登录 / 登出 / `me`、钱包余额与充值、冻结 / 结算 / 熔断、作业创建 / 列表 / 详情 / sync / 取消、以及计划确认转到 `biogeniusd`。计划起草、聊天、发票、支付、短信注册、Python agent 网关继续走 Next/Prisma。
 
 ```bash
 # 终端 A — Postgres + biogeniusd :18080
@@ -123,12 +123,33 @@ curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
 
 curl -s -b /tmp/zs.ck -X POST http://127.0.0.1:43127/api/jobs/<id>/sync
 curl -s -b /tmp/zs.ck -X DELETE http://127.0.0.1:43127/api/jobs/<id>
+# 计划确认 = Go 创建作业（先 freeze 再 mock submit）。路径 id 当作 pipelineId，除非 body 自己带了 pipelineId。
+# 关闭代理时这条仍走 Prisma confirmAndSubmit，需要 Next 里已有的 draft plan。
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"pipelinePriceFen":100,"cpus":1,"timeSec":1}' \
+  http://127.0.0.1:43127/api/plans/demo-pipe/confirm
+
+# 显式冻结 / 结算 / 熔断（Go POST /v1/wallet/freeze|settle|forfeit）。
+# 作业跑完的结算仍在 POST /api/jobs/:id/sync；取消仍是 DELETE /api/jobs/:id（Go forfeit）。
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"jobId":"bill-job-1","pipelinePriceFen":100,"cpus":1,"timeSec":1}' \
+  http://127.0.0.1:43127/api/wallet/freeze
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"jobId":"bill-job-1","actualFen":50}' \
+  http://127.0.0.1:43127/api/wallet/settle
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"jobId":"bill-job-2","pipelinePriceFen":100,"cpus":1,"timeSec":1}' \
+  http://127.0.0.1:43127/api/wallet/freeze
+curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
+  -d '{"jobId":"bill-job-2","actualFen":0}' \
+  http://127.0.0.1:43127/api/wallet/forfeit
+
 curl -s -b /tmp/zs.ck -X POST http://127.0.0.1:43127/api/auth/logout
 ```
 
 会话：cookie 名都是 `zs_session`。代理把浏览器的 `Cookie` 和 Go 的 `Set-Cookie` 转回去。Next 客户端还会把 token 放在 `X-Auth-Token`（或 `Authorization: Bearer`）；代理按 Next 的优先级（header，然后 Bearer，然后 cookie）把选中的 token 写成上游的 `zs_session`。两套库存的是不同的 session 行，切换 `BIOGENIUS_CONTROL_PROXY` 后需要重新登录。
 
-Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做查询，sync 走 `POST /api/jobs/:id/sync`（`biogeniusd` 的 worker 仍会自己推进 mock 作业）。`GET /api/wallet` 包成 `{ wallet, ledger: [], bills: [] }`，因为 Go 的 `GET /v1/wallet` 只有余额。作业下载、postmortem、计划确认创建的 Prisma 作业留在 Next。
+Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做查询，sync 走 `POST /api/jobs/:id/sync`（`biogeniusd` 的 worker 仍会自己推进 mock 作业，终态时 settle 或 forfeit）。`GET /api/wallet` 包成 `{ wallet, ledger: [], bills: [] }`，因为 Go 的 `GET /v1/wallet` 只有余额。作业下载、postmortem、计划起草留在 Next。代理打开时 `POST /api/plans/:id/confirm` 不读 Prisma 计划，而是创建 Go mock 作业：路径里的 id 当作 `pipelineId`（body 里的 `pipelineId` 优先），`useDemoData` 不会转发。显式 `POST /api/wallet/freeze|settle|forfeit` 把 Go 的 task bill 包成 `{ bill }`；代理关闭时这三条是 404，Prisma 的确认 / 结算 / 熔断路径不变。
 
 | Next | Go | 代理打开时的响应 |
 | --- | --- | --- |
@@ -141,7 +162,11 @@ Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做
 | `POST /api/jobs` | `POST /v1/jobs` | `{ job, resume: null }`，状态码沿用 Go。关闭时 405 |
 | `GET /api/jobs/:id` | `GET /v1/jobs/:id` | `{ job, resume: null }` |
 | `POST /api/jobs/:id/sync` | `POST /v1/jobs/:id/sync` | `{ job, resume: null }`。关闭时 404 |
-| `DELETE /api/jobs/:id` | `POST /v1/jobs/:id/cancel` | `{ job, resume: null }` |
+| `DELETE /api/jobs/:id` | `POST /v1/jobs/:id/cancel` | `{ job, resume: null }`（Go 侧 forfeit） |
+| `POST /api/plans/:id/confirm` | `POST /v1/jobs` | `{ job, resume: null }`。路径 id 或 body.`pipelineId`。关闭时仍走 Prisma |
+| `POST /api/wallet/freeze` | `POST /v1/wallet/freeze` | `{ bill }`。关闭时 404 |
+| `POST /api/wallet/settle` | `POST /v1/wallet/settle` | `{ bill }`。关闭时 404。作业终态结算仍走 sync |
+| `POST /api/wallet/forfeit` | `POST /v1/wallet/forfeit` | `{ bill }`。关闭时 404。取消作业仍走 DELETE |
 
 ## 迁移
 
