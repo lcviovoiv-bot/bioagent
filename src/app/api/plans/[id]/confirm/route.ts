@@ -12,6 +12,9 @@ import { safeJobId } from "@/lib/control/handlers";
 
 const LOCK_REQUIRED = "请先在对话中锁定计划。锁定不会提交天河；批准后才会预冻结并进入逐步编排。";
 
+// Flag-on 批准 must not call Go ConfirmPlan. That path only freezes and inserts
+// adapter=confirm with an empty external id, which never reaches Tianhe adapters.
+
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   if (!safeJobId(id)) return NextResponse.json({ error: "invalid id" }, { status: 400 });

@@ -123,7 +123,11 @@ export function proxyJobCancel(req: Request, id: string) {
   return proxyJobPost(req, id, "cancel");
 }
 
-/** POST /api/plans/:id/confirm → POST /v1/plans/:id/confirm. `body` is the JSON already prepared. */
+/**
+ * Direct Go plan confirm. Next HTTP 批准 must not call this: ConfirmPlan inserts
+ * adapter=confirm with an empty external id and does not run Next HPC adapters.
+ * `body` is the JSON already prepared.
+ */
 export async function proxyPlanConfirm(req: Request, id: string, body: string) {
   const safe = safeJobId(id);
   if (!safe) return NextResponse.json({ error: "invalid id" }, { status: 400 });

@@ -460,8 +460,12 @@ describe("flag-gated routes", () => {
       { params: Promise.resolve({ id: "plan_abc" }) },
     );
     const missingBody = (await missing.json()) as { error?: string };
-    assert.ok(missing.status === 409 || missing.status === 503);
-    assert.ok(missingBody.error === "control_user_missing" || missingBody.error === "control_user_lookup_failed");
+    assert.ok(missing.status === 404 || missing.status === 409 || missing.status === 503);
+    assert.ok(
+      missingBody.error === "计划不存在" ||
+        missingBody.error === "control_user_missing" ||
+        missingBody.error === "control_user_lookup_failed",
+    );
     assert.equal(
       hits.some((hit) => hit.url.includes("/v1/plans/")),
       false,

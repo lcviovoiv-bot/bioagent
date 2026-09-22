@@ -4,10 +4,33 @@ import { requireUserId, unauthorized } from "@/lib/auth";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { callControl, passthrough, transportFailure } from "@/lib/control/proxy";
 
-function phoneFromMe(body: unknown): string {
-  if (!body || typeof body !== "object") return "";
-  const user = (body as { user?: { phone?: unknown } }).user;
-  return typeof user?.phone === "string" ? user.phone : "";
+function profileFromMe(body: unknown): { phone: string; displayName: string } {
+  if (!body || typeof body !== "object") return { phone: "", displayName: "" };
+  const user = (body as { user?: { phone?: unknown; displayName?: unknown } }).user;
+  const phone = typeof user?.phone === "string" ? user.phone : "";
+  const displayName = typeof user?.displayName === "string" ? user.displayName.trim() : "";
+  return { phone, displayName };
+}
+
+/**
+ * Local row for a Go session phone. Does not copy the Go password hash or wallet.
+ * An existing Prisma user with that phone is reused as-is.
+ */
+export async function upsertPrismaUserByPhone(phone: string, displayName: string): Promise<string> {
+  const existing = await prisma.user.findFirst({ where: { phone }, select: { id: true } });
+  if (existing) return existing.id;
+  const id = `go_${phone}`;
+  const nickname = (displayName || "用户").slice(0, 40);
+  try {
+    await prisma.user.create({
+      data: { id, phone, nickname, orgName: "", passwordHash: "" },
+    });
+    return id;
+  } catch {
+    const again = await prisma.user.findFirst({ where: { phone }, select: { id: true } });
+    if (again) return again.id;
+    throw new Error("control_user_link_failed");
+  }
 }
 
 /**
@@ -26,7 +49,7 @@ export async function localUserIdForRequest(req: Request): Promise<string | null
   try {
     const up = await callControl(req, "/v1/me", { method: "GET" });
     if (up.kind !== "http" || up.status !== 200) return null;
-    const phone = phoneFromMe(up.json);
+    const phone = profileFromMe(up.json).phone;
     if (!phone) return null;
     const user = await prisma.user.findFirst({ where: { phone }, select: { id: true } });
     return user?.id ?? null;
@@ -36,11 +59,11 @@ export async function localUserIdForRequest(req: Request): Promise<string | null
 }
 
 /**
- * Plan approve caller. Proxy off: Prisma session. Proxy on: Prisma session, or
- * the Go session's phone when that phone exists locally. A Go phone with no
- * Prisma user is a 409, not a silent Go-only job.
+ * Caller for chat, lock, files, and plan approve.
+ * Proxy off: Prisma session. Proxy on: Prisma session, or a Go `/v1/me` phone
+ * upserted into Prisma with an empty password and no wallet row.
  */
-export async function requirePlanUser(req: Request): Promise<string | NextResponse> {
+export async function requireLinkedUser(req: Request): Promise<string | NextResponse> {
   let local: string | null = null;
   try {
     local = await requireUserId(req);
@@ -54,22 +77,16 @@ export async function requirePlanUser(req: Request): Promise<string | NextRespon
   if (up.kind !== "http") return transportFailure(up) ?? unauthorized();
   if (up.status === 401) return unauthorized();
   if (up.status < 200 || up.status >= 300) return passthrough(up);
-  const phone = phoneFromMe(up.json);
+  const { phone, displayName } = profileFromMe(up.json);
   if (!phone) return unauthorized();
   try {
-    const user = await prisma.user.findFirst({ where: { phone }, select: { id: true } });
-    if (!user) {
-      return NextResponse.json(
-        {
-          error: "control_user_missing",
-          phone,
-          message: "控制面会话对应的手机号在本地用户表中不存在。请用同一演示账号播种 Prisma 与 Go 后再登录。",
-        },
-        { status: 409 },
-      );
-    }
-    return user.id;
+    return await upsertPrismaUserByPhone(phone, displayName);
   } catch {
     return NextResponse.json({ error: "control_user_lookup_failed" }, { status: 503 });
   }
+}
+
+/** Plan approve uses the same phone link as chat and lock. */
+export async function requirePlanUser(req: Request): Promise<string | NextResponse> {
+  return requireLinkedUser(req);
 }
