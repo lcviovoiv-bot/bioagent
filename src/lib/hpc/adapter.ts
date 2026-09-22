@@ -2,6 +2,7 @@ import { localAdapter } from "@/lib/hpc/local";
 import { mockAdapter } from "@/lib/hpc/mock";
 import { biogeniusAdapter } from "@/lib/hpc/biogenius";
 import { tianheAdapter } from "@/lib/hpc/tianhe";
+import { tianheStubAdapter } from "@/lib/hpc/tianhe-stub";
 import { hpcAgentAdapter } from "@/lib/hpc/agent";
 import type { AdapterName, HpcAdapter } from "@/lib/hpc/types";
 
@@ -11,5 +12,6 @@ export function getAdapter(name?: string): HpcAdapter {
   if (n === "biogenius") return biogeniusAdapter;
   if (n === "hpc-agent") return hpcAgentAdapter;
   if (n === "tianhe-yh") return tianheAdapter;
+  if (n === "tianhe-stub") return tianheStubAdapter;
   return localAdapter;
 }

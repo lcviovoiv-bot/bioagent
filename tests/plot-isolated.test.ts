@@ -1,13 +1,18 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { mkdtemp, readFile, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
+import { fileURLToPath } from "node:url";
+import { crc32 } from "node:zlib";
 import { assertInside } from "../src/lib/files";
 import { runPlotIsolated } from "../src/lib/plot/isolated";
 import {
   FIGURE_UI_CAPTIONS,
+  PLOT_KINDS,
   SCIENTIFIC_TITLES,
+  publicationFigureBytes,
   barSvg,
   figureTitle,
   figureUiCaption,
@@ -99,4 +104,85 @@ describe("plot isolation", () => {
     assert.equal(planted.includes("智生"), false);
     assert.match(planted, /log2FC/);
   });
+
+  it("every registered chart type keeps product marks out of the figure file", async () => {
+    assert.deepEqual([...PLOT_KINDS].sort(), Object.keys(SCIENTIFIC_TITLES).sort());
+    assert.deepEqual([...PLOT_KINDS].sort(), Object.keys(FIGURE_UI_CAPTIONS).sort());
+    const outDir = await mkdtemp(join(tmpdir(), "plot-kinds-"));
+    for (const kind of PLOT_KINDS) {
+      assert.equal(BRAND.test(SCIENTIFIC_TITLES[kind]), false, kind);
+      const requested = `${FIGURE_UI_CAPTIONS[kind]} BioGenius 云算`;
+      const result = await runPlot({
+        kind,
+        sourceText: sampleFor(kind),
+        outDir,
+        title: requested,
+      });
+      const svg = await readFile(result.file, "utf8");
+      assert.equal(BRAND.test(svg), false, kind);
+      assert.match(svg, new RegExp(SCIENTIFIC_TITLES[kind].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+      const titles = [...svg.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map((match) => match[1]);
+      for (const title of titles) assert.equal(BRAND.test(title), false, `${kind} title ${title}`);
+    }
+  });
+
+  it("plot writers besides the UI caption table cannot literal-embed a product name", () => {
+    const dir = fileURLToPath(new URL("../src/lib/plot/", import.meta.url));
+    const files = readdirSync(dir).filter((name) => name.endsWith(".ts") && name !== "captions.ts");
+    assert.ok(files.includes("run.ts"));
+    for (const name of files) {
+      assert.equal(BRAND.test(readFileSync(join(dir, name), "utf8")), false, name);
+    }
+  });
+
+  it("drops product marks from PNG title text chunks", () => {
+    const png = pngWithTextChunks([
+      ["Title", "智生 · 热图"],
+      ["Comment", "BioGenius 云算"],
+      ["Note", "log2FC"],
+    ]);
+    const cleaned = publicationFigureBytes("heatmap.png", png);
+    const text = cleaned.toString("utf8");
+    assert.equal(BRAND.test(text), false);
+    assert.match(text, /log2FC/);
+    assert.equal(publicationFigureBytes("notes.txt", Buffer.from("智生")).toString("utf8"), "智生");
+  });
 });
+
+function sampleFor(kind: (typeof PLOT_KINDS)[number]): string {
+  switch (kind) {
+    case "volcano":
+      return DEG;
+    case "bar":
+      return "lab\tv\nA\t1\nB\t2\n";
+    case "pca":
+      return "gene\ts1\ts2\ng1\t1\t4\ng2\t3\t2\n";
+    default: {
+      const missing: never = kind;
+      throw new Error(`add a publication sample for chart type ${String(missing)}`);
+    }
+  }
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const name = Buffer.from(type, "latin1");
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length, 0);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([name, data])) >>> 0, 0);
+  return Buffer.concat([length, name, data, crc]);
+}
+
+function pngWithTextChunks(chunks: Array<[string, string]>): Buffer {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(1, 0);
+  ihdr.writeUInt32BE(1, 4);
+  ihdr[8] = 8;
+  const parts = [sig, pngChunk("IHDR", ihdr)];
+  for (const [keyword, value] of chunks) {
+    parts.push(pngChunk("tEXt", Buffer.concat([Buffer.from(keyword, "latin1"), Buffer.from([0]), Buffer.from(value, "utf8")])));
+  }
+  parts.push(pngChunk("IEND", Buffer.alloc(0)));
+  return Buffer.concat(parts);
+}

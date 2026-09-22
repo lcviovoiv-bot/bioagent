@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { billingRowsFromCatalog, catalogBillingDrift } from "../src/lib/pipelines/catalog-drift";
 import {
   BIOMNI_DOMAINS,
   COMING_SOON,
@@ -12,7 +13,6 @@ import {
   getPipeline,
   groupCatalogItemsByDomain,
   pipelineDomain,
-  pipelineMaturity,
   pipelinePriceFen,
   pipelinesByBiomniDomain,
 } from "../src/lib/pipelines/catalog";
@@ -109,30 +109,17 @@ describe("pipeline catalog", () => {
 
   it("Go catalog snapshot matches billing fields", () => {
     const raw = readFileSync(new URL("../control/internal/catalog/skus.json", import.meta.url), "utf8");
-    const snap = JSON.parse(raw) as Array<{
-      id: string;
-      name: string;
-      description: string;
-      priceFen: number;
-      priceMode: string;
-      defaultCpus: number;
-      defaultMemMb: number;
-      defaultTimeSec: number;
-      maturity: string;
-    }>;
-    assert.equal(snap.length, PIPELINES.length);
-    snap.forEach((sku, i) => {
-      const p = PIPELINES[i];
-      assert.equal(sku.id, p.id);
-      assert.equal(sku.name, p.name);
-      assert.equal(sku.description, p.description);
-      assert.equal(sku.priceFen, p.priceFen);
-      assert.equal(sku.priceMode, p.priceMode);
-      assert.equal(sku.defaultCpus, p.defaultCpus);
-      assert.equal(sku.defaultMemMb, p.defaultMemMb);
-      assert.equal(sku.defaultTimeSec, p.defaultTimeSec);
-      assert.equal(sku.maturity, pipelineMaturity(p.id));
-    });
+    const errors = catalogBillingDrift(JSON.parse(raw));
+    assert.deepEqual(errors, [], errors.join("\n"));
+    assert.equal(billingRowsFromCatalog().length, PIPELINES.length);
+  });
+
+  it("catalog drift reporter names the billing field that moved", () => {
+    const rows = billingRowsFromCatalog().map((row) => ({ ...row }));
+    rows[0] = { ...rows[0], priceFen: Number(rows[0].priceFen) + 1 };
+    const errors = catalogBillingDrift(rows);
+    assert.match(errors.join("\n"), /priceFen/);
+    assert.match(catalogBillingDrift({}).join("\n"), /JSON array/);
   });
 
   it("maps every live pipeline 1:1 onto Biomni's 22 domains", () => {
