@@ -1,5 +1,26 @@
 import { NextResponse } from "next/server";
-import { SmsError, issueSmsCode, type SmsPurpose } from "@/lib/sms";
+import { SmsError, issueSmsCode, smsRequired, type SmsPurpose } from "@/lib/sms";
+
+/** Normalise `?purpose=`; anything other than "register" means "login". */
+function parsePurpose(raw: string | null): SmsPurpose {
+  return raw === "register" ? "register" : "login";
+}
+
+/**
+ * Policy probe. The login page asks this before rendering, so a password
+ * sign-in can hide the SMS row entirely when the deployment does not require a
+ * code (sandbox demo account, or SMS_REQUIRED=0). It reports policy only — it
+ * never reveals whether a phone is registered, and it never issues a code.
+ */
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const purpose = parsePurpose(url.searchParams.get("purpose"));
+  const phone = url.searchParams.get("phone") || "";
+  return NextResponse.json({
+    required: smsRequired(purpose, phone),
+    sandbox: process.env.SMS_SANDBOX !== "0",
+  });
+}
 
 export async function POST(req: Request) {
   // Malformed client payloads fall back to an empty object so the route
