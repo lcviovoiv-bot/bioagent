@@ -17,6 +17,7 @@ export type ExecutionLedgerInput = {
   resources?: { cpus?: number; memMb?: number; timeSec?: number; elapsedSec?: number };
   cost?: { computeFen?: number; tokenFen?: number; actualFen?: number };
   checkReport?: unknown;
+  placement?: unknown;
 };
 
 export type CheckReport = {
@@ -61,6 +62,7 @@ export async function appendExecutionLedger(input: ExecutionLedgerInput) {
         resources: input.resources ?? {},
         cost: input.cost ?? {},
         checkReport: input.checkReport ?? null,
+        placement: input.placement ?? null,
       }),
       },
     });
