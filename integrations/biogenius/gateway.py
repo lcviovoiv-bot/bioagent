@@ -232,6 +232,7 @@ class StepRequest(BaseModel):
     step: int = Field(ge=1)
     files: list[str] = Field(default_factory=list)
     workDir: str | None = None
+    script: str | None = None
 
 
 class ExecuteRequest(BaseModel):
@@ -321,6 +322,17 @@ def status_payload(task_id: str) -> dict[str, Any]:
         "plan": plan,
         "steps": steps,
     }
+
+
+def _event(task_id: str, event: str, payload: dict[str, Any]) -> None:
+    with LOCK:
+        rec = JOBS.get(task_id) or load_task_state(task_id)
+        if rec is None:
+            return
+        events = rec.setdefault("events", [])
+        events.append({"event": event, "at": time.time(), **payload})
+        rec["events"] = events[-200:]
+        persist_task_state(task_id, rec)
 
 
 def _gate_http(e: GateError) -> HTTPException:
@@ -571,6 +583,7 @@ def execute_step(req: StepRequest):
             record_step_phase(rec, req.step, "execute", passed=bool(passed))
             rec["log"] = (rec.get("log") or "") + f"EXECUTE step {req.step} {'passed' if passed else 'failed'}\n"
             persist_task_state(task_id, rec)
+        _event(task_id, "step", {"step": req.step, "phase": "execute", "passed": bool(passed), "output": out})
         _copy_artifacts(task_id, work_dir)
         return {
             "taskId": task_id,
@@ -617,6 +630,7 @@ def debug_step(req: StepRequest):
             rec["stage"] = "check"
             rec["log"] = (rec.get("log") or "") + f"DEBUG step {req.step} {'passed' if passed else 'failed'}\n"
             persist_task_state(task_id, rec)
+        _event(task_id, "step", {"step": req.step, "phase": "debug", "passed": passed, "output": out})
         return {"taskId": task_id, "step": req.step, "phase": "debug", "passed": passed, "output": out}
     except GateError as e:
         raise _gate_http(e) from e
@@ -665,6 +679,7 @@ def check_step(req: StepRequest):
                     pass
             rec["log"] = (rec.get("log") or "") + f"CHECK step {req.step} {'passed' if passed else 'FAILED → revise_draft'}\n"
             persist_task_state(task_id, rec)
+        _event(task_id, "step", {"step": req.step, "phase": "check", "passed": passed, "checkRecord": out.get("checkRecord")})
         status = 403 if not passed else 200
         body = {
             "taskId": task_id,
@@ -726,6 +741,18 @@ def job_status(task_id: str):
     if payload["status"] == "unknown" and not plan_path(task_id).exists():
         raise HTTPException(status_code=404, detail="unknown task")
     return payload
+
+
+@app.get("/jobs/{task_id}/events")
+def job_events(task_id: str, after: int = 0):
+    task_id = require_task_id(task_id)
+    if after < 0:
+        raise HTTPException(status_code=400, detail="after must be non-negative")
+    rec = task_state(task_id)
+    if rec is None and not plan_path(task_id).exists():
+        raise HTTPException(status_code=404, detail="unknown task")
+    events = (rec or {}).get("events") or []
+    return {"taskId": task_id, "events": events[after:], "next": len(events)}
 
 
 @app.post("/jobs/{task_id}/stop")

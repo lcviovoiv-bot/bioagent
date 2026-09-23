@@ -50,6 +50,7 @@ def init_task_state(task_id: str, *, goal: str = "", files: list | None = None) 
         "log": "",
         "error": "",
         "started": None,
+        "events": [],
     }
 
 

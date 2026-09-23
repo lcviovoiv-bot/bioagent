@@ -122,6 +122,16 @@ class PlanStepNormalizationTest(unittest.TestCase):
                 gateway.ROOT = old_root
 
 
+class GatewayEventsTest(unittest.TestCase):
+    def test_events_are_replayable_from_offset(self) -> None:
+        rec = init_task_state("events-1")
+        gateway.JOBS["events-1"] = rec
+        gateway._event("events-1", "step", {"step": 1, "phase": "check", "passed": True})
+        gateway._event("events-1", "step", {"step": 2, "phase": "check", "passed": False})
+        self.assertEqual([e["step"] for e in rec["events"][1:]], [2])
+        gateway.JOBS.pop("events-1", None)
+
+
 class StepRequiresLlmTest(unittest.TestCase):
     def test_class1_sku_does_not_require_llm(self) -> None:
         LLM_REQUIRED_SKUS = {

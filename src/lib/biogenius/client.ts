@@ -227,6 +227,7 @@ export async function biogeniusStatus(taskId: string): Promise<{
   currentStep?: number;
   totalSteps?: number;
   steps?: BiogeniusStepStatus[];
+  events?: Array<Record<string, unknown>>;
 }> {
   const id = taskId.replace(/^biogenius-/, "");
   const res = await fetch(`${gatewayUrl()}/jobs/${encodeURIComponent(id)}`, {
@@ -246,6 +247,23 @@ export async function biogeniusStatus(taskId: string): Promise<{
     currentStep: Number(data.currentStep || 0),
     totalSteps: Number(data.totalSteps || 0),
     steps: data.steps as BiogeniusStepStatus[] | undefined,
+    events: data.events as Array<Record<string, unknown>> | undefined,
+  };
+}
+
+export async function biogeniusEvents(taskId: string, after = 0): Promise<{
+  events: Array<Record<string, unknown>>;
+  next: number;
+}> {
+  const id = taskId.replace(/^biogenius-/, "");
+  const res = await fetch(
+    `${gatewayUrl()}/jobs/${encodeURIComponent(id)}/events?after=${Math.max(0, Math.floor(after))}`,
+    { cache: "no-store", headers: gatewayAuthHeaders() },
+  );
+  const data = await parseJson(res);
+  return {
+    events: Array.isArray(data.events) ? (data.events as Array<Record<string, unknown>>) : [],
+    next: Number(data.next || after),
   };
 }
 
