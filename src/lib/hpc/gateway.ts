@@ -15,6 +15,15 @@ export type GatewayExecResult = {
   code: number;
 };
 
+const MAX_REMOTE_OUTPUT_BYTES = 256 * 1024;
+
+function appendBounded(current: string, chunk: Buffer): string {
+  if (current.length >= MAX_REMOTE_OUTPUT_BYTES) return current;
+  const remaining = MAX_REMOTE_OUTPUT_BYTES - current.length;
+  const text = chunk.toString("utf8");
+  return current + text.slice(0, remaining);
+}
+
 export type TianheGatewayClient = {
   /** Lightweight reachability check (e.g. `true` / `pwd`). */
   probe(): Promise<boolean>;
@@ -85,10 +94,10 @@ function runProcess(
       finish(124);
     }, timeoutMs);
     child.stdout.on("data", (chunk: Buffer) => {
-      stdout += chunk.toString("utf8");
+      stdout = appendBounded(stdout, chunk);
     });
     child.stderr.on("data", (chunk: Buffer) => {
-      stderr += chunk.toString("utf8");
+      stderr = appendBounded(stderr, chunk);
     });
     child.on("error", (err) => {
       clearTimeout(timer);

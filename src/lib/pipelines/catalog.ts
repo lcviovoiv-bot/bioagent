@@ -611,6 +611,8 @@ export const PIPELINE_DOMAIN: Record<string, BiomniDomain> = Object.fromEntries(
 export const HUMAN_GENETICS_REFUSAL = "人源 WGS/WES 需人类遗传资源合规，平台暂不承接。";
 
 export type PipelineMaturity = "demo" | "stub" | "local-fastq" | "hybrid";
+export type PipelineCapabilityStatus = "live" | "configured" | "demo" | "stub" | "coming_soon";
+export type PipelineEvidenceKind = "real_tool" | "generated_script" | "mock" | "template" | "external_agent";
 
 const HYBRID_CHAIN_IDS = new Set([
   "ngs-analysis-v1",
@@ -639,6 +641,29 @@ export function pipelineMaturity(id: string): PipelineMaturity {
   if (id === "bulk-rnaseq-fastq-v1") return "local-fastq";
   if (HYBRID_CHAIN_IDS.has(id)) return "hybrid";
   return "stub";
+}
+
+/** Public capability state. This is intentionally stricter than catalog presence. */
+export function pipelineCapabilityStatus(id: string): PipelineCapabilityStatus {
+  if (isComingSoon(id)) return "coming_soon";
+  const maturity = pipelineMaturity(id);
+  if (maturity === "stub") return "stub";
+  if (maturity === "demo") return "demo";
+  if (id === "biogenius-v1") return "configured";
+  return "configured";
+}
+
+export function pipelineEvidenceKind(id: string): PipelineEvidenceKind {
+  if (pipelineCapabilityStatus(id) === "stub") return "template";
+  if (pipelineCapabilityStatus(id) === "demo") return "real_tool";
+  if (id === "biogenius-v1") return "external_agent";
+  if (id === "bulk-rnaseq-fastq-v1") return "real_tool";
+  return "generated_script";
+}
+
+export function pipelineIsBillable(id: string): boolean {
+  const status = pipelineCapabilityStatus(id);
+  return status === "live" || status === "configured" || status === "demo";
 }
 
 /**
@@ -878,6 +903,9 @@ export function catalogListItems(opts?: { includeComingSoon?: boolean }) {
     priceCopy: p.priceCopy,
     domain: p.domain,
     maturity: pipelineMaturity(p.id),
+    capabilityStatus: pipelineCapabilityStatus(p.id),
+    evidenceKind: pipelineEvidenceKind(p.id),
+    billable: pipelineIsBillable(p.id),
     formalUse: formalUseOfSku(p.id),
     needs: formalNeedsOfSku(p.id),
   }));
@@ -891,6 +919,9 @@ export function catalogListItems(opts?: { includeComingSoon?: boolean }) {
       comingSoon: true as const,
       priceCopy: p.price,
       domain: p.domain,
+      capabilityStatus: "coming_soon" as const,
+      evidenceKind: "template" as const,
+      billable: false as const,
       formalUse: "stub" as const,
       needs: [] as string[],
     })),

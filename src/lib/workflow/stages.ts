@@ -43,6 +43,9 @@ export type WorkflowMeta = {
   lastPhase?: WorkflowStage;
   /** ISO timestamp of the last durable state write. */
   updatedAt?: string;
+  capabilityStatus?: string;
+  evidenceKind?: string;
+  falseCompletionGuard?: "passed" | "blocked";
 };
 
 /**

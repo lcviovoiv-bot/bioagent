@@ -23,6 +23,22 @@ export type FileProfile = {
   summary: string;
 };
 
+export type DataContract = {
+  version: "biogenius.data-contract/v1";
+  ready: boolean;
+  blockingIssues: DataIssue[];
+  files: Array<{
+    name: string;
+    kind: InputKind;
+    rows: number;
+    cols: number;
+    sha256?: string;
+  }>;
+  sampleNames: string[];
+  groups: Record<string, number>;
+  suggestedPipelines: string[];
+};
+
 function looksNumeric(cell: string) {
   if (!cell.trim()) return true;
   return /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(cell.trim());
@@ -248,4 +264,31 @@ export function projectDataReport(profiles: FileProfile[]): {
   else headline = "已解析文件，但还不足以启动分析，请按提示补齐。";
 
   return { profiles, crossIssues, readyFor, headline };
+}
+
+export function buildDataContract(
+  profiles: FileProfile[],
+  hashes: Record<string, string> = {},
+): DataContract {
+  const report = projectDataReport(profiles);
+  const blockingIssues = [...profiles.flatMap((p) => p.issues), ...report.crossIssues].filter(
+    (issue) => issue.level === "error",
+  );
+  const counts = profiles.find((p) => p.detectedKind === "counts");
+  const meta = profiles.find((p) => p.detectedKind === "metadata");
+  return {
+    version: "biogenius.data-contract/v1",
+    ready: blockingIssues.length === 0 && report.readyFor.length > 0,
+    blockingIssues,
+    files: profiles.map((profile) => ({
+      name: profile.name,
+      kind: profile.detectedKind,
+      rows: profile.rows,
+      cols: profile.cols,
+      sha256: hashes[profile.name],
+    })),
+    sampleNames: [...new Set([...(counts?.samples || []), ...(meta?.samples || [])])],
+    groups: meta?.groups || {},
+    suggestedPipelines: report.readyFor,
+  };
 }
