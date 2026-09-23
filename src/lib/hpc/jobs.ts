@@ -26,7 +26,7 @@ import {
   type WorkflowMeta,
 } from "@/lib/workflow/stages";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
-import { assertPipelineSubmittable, assertPlanRouteEvidence, getPipeline, pipelinePriceFen, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
+import { assertPipelineSubmittable, assertPlanRouteEvidence, getPipeline, pipelineCapabilityStatus, pipelineEvidenceKind, pipelinePriceFen, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
 import { assertExternalDepsConfigured, externalDepsOfSku } from "@/lib/pipelines/external-deps";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
@@ -37,6 +37,8 @@ import { stageObjectToFile } from "@/lib/object-store";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 import { toPlanSteps, withRun } from "@/lib/agent/plan-steps";
 import { createRun } from "@/lib/agent/orchestrator";
+import { appendExecutionLedger, type CheckReport } from "@/lib/hpc/execution-ledger";
+import { buildDataContract } from "@/lib/data/profile";
 
 export async function ensureProject(userId: string, name = "默认项目") {
   const existing = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
@@ -248,6 +250,9 @@ export async function confirmAndSubmit(
   const workflowMeta: WorkflowMeta = {
     confirmToken,
     orchestration,
+    capabilityStatus: pipelineCapabilityStatus(plan.pipelineId),
+    evidenceKind: pipelineEvidenceKind(plan.pipelineId),
+    falseCompletionGuard: "blocked",
     chainTemplateId: typeof planParams.chainTemplateId === "string" ? planParams.chainTemplateId : undefined,
     totalSteps:
       plan.pipelineId === "biogenius-v1" || chainOrchestration
@@ -264,6 +269,29 @@ export async function confirmAndSubmit(
       allowExternalPaths: adapterName === "hpc-agent",
     });
     planParams.inputManifest = inputManifest;
+    const dataContract = buildDataContract(
+      inputManifest
+        .filter((entry) => ["counts", "metadata", "table"].includes(String(entry.kind)))
+        .map((entry) => ({
+          name: String(entry.name),
+          declaredKind: String(entry.kind) as "counts" | "metadata" | "table",
+          detectedKind: String(entry.kind) as "counts" | "metadata" | "table",
+          kindChanged: false,
+          rows: 1,
+          cols: 1,
+          headers: [],
+          issues: [],
+          summary: `${String(entry.name)} bound`,
+        })),
+      Object.fromEntries(inputManifest.map((entry) => [String(entry.name), String(entry.sha256 || "")])),
+    );
+    planParams.dataContract = dataContract;
+    if (!opts?.useDemoData && dataContract.blockingIssues.length) {
+      await revertPlanToDraft(plan.id);
+      throw new InputBindingError(
+        `数据合同未通过：${dataContract.blockingIssues.map((issue) => issue.message).join("；")}`,
+      );
+    }
 
     await prisma.job.create({
       data: {
@@ -280,6 +308,14 @@ export async function confirmAndSubmit(
         memMb: plan.memMb,
         timeSec: plan.timeSec,
       },
+    });
+    await appendExecutionLedger({
+      jobId,
+      phase: "submit",
+      status: "queued",
+      adapter: adapterName,
+      inputManifest,
+      evidenceKind: workflowMeta.evidenceKind,
     });
 
     try {
@@ -788,6 +824,7 @@ type FinalizableJob = {
   adapterElapsedSec: number;
   startedAt: Date | null;
   endedAt: Date | null;
+  error?: string;
   workflowMetaJson: string | null;
   bill?: { id: string; status: string; tokenFen: number } | null;
   plan?: { sampleCount: number; paramsJson: string } | null;
@@ -892,6 +929,45 @@ async function missingRequiredOutputs(workDir: string, pipelineId: string): Prom
   return missing;
 }
 
+async function hasNonEmptyRequiredOutputs(workDir: string, pipelineId: string): Promise<string[]> {
+  const required = requiredOutputsFor(pipelineId);
+  const { stat } = await import("fs/promises");
+  const missing: string[] = [];
+  for (const rel of required) {
+    try {
+      const info = await stat(join(workDir, "out", rel));
+      if (!info.isFile() || info.size === 0) missing.push(rel);
+    } catch {
+      missing.push(rel);
+    }
+  }
+  return missing;
+}
+
+async function buildCheckReport(workDir: string, pipelineId: string): Promise<CheckReport> {
+  const required = requiredOutputsFor(pipelineId);
+  const missing: string[] = [];
+  const empty: string[] = [];
+  const { stat } = await import("fs/promises");
+  for (const rel of required) {
+    try {
+      const info = await stat(join(workDir, "out", rel));
+      if (!info.isFile()) missing.push(rel);
+      else if (info.size === 0) empty.push(rel);
+    } catch {
+      missing.push(rel);
+    }
+  }
+  return {
+    schema: "biogenius.check-report/v1",
+    ok: missing.length === 0 && empty.length === 0,
+    required,
+    missing,
+    empty,
+    generatedAt: new Date().toISOString(),
+  };
+}
+
 async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?: Request }) {
   const elapsedSec =
     job.adapterElapsedSec ||
@@ -915,11 +991,75 @@ async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?: Reque
     });
   }
   if (job.status === "completed") {
+    const checkReport = await buildCheckReport(jobWorkDir(job.userId, job.projectId, job.id), job.pipelineId);
+    const invalidOutputs = [...checkReport.missing, ...checkReport.empty];
+    if (invalidOutputs.length) {
+      const meta = parseWorkflowMeta(job.workflowMetaJson);
+      await prisma.job.update({
+        where: { id: job.id },
+        data: {
+          status: "failed",
+          error: `完成门禁失败：必需交付物缺失或为空：${invalidOutputs.join(", ")}`,
+          workflowStage: "revise_draft",
+          workflowMetaJson: serializeWorkflowMeta({
+            ...meta,
+            falseCompletionGuard: "blocked",
+            checkFailed: true,
+            reportBlocked: true,
+          }),
+        },
+      });
+      return;
+    }
     await publishAnalysisCode(jobWorkDir(job.userId, job.projectId, job.id));
     await writeDeliveryProvenance(job, { status: job.status, elapsedSec });
     await indexOutputs(job.userId, job.projectId, job.id);
+    await appendExecutionLedger({
+      jobId: job.id,
+      phase: "terminal",
+      status: "completed",
+      adapter: job.adapter,
+      evidenceKind: parseWorkflowMeta(job.workflowMetaJson).evidenceKind,
+      resources: {
+        cpus: job.cpus,
+        memMb: job.memMb,
+        timeSec: job.timeSec,
+        elapsedSec,
+      },
+      cost: job.bill
+        ? {
+            computeFen: job.bill.status === "running" ? coreHourFen(job.cpus, elapsedSec) : undefined,
+            tokenFen: job.bill.tokenFen,
+            actualFen: undefined,
+          }
+        : undefined,
+      checkReport,
+    });
   }
   if (job.status === "failed") {
+    await appendExecutionLedger({
+      jobId: job.id,
+      phase: "terminal",
+      status: "failed",
+      adapter: job.adapter,
+      evidenceKind: parseWorkflowMeta(job.workflowMetaJson).evidenceKind,
+      error: job.error,
+      resources: {
+        cpus: job.cpus,
+        memMb: job.memMb,
+        timeSec: job.timeSec,
+        elapsedSec,
+      },
+      cost: job.bill ? { tokenFen: job.bill.tokenFen } : undefined,
+      checkReport: {
+        schema: "biogenius.check-report/v1",
+        ok: false,
+        required: [],
+        missing: [],
+        empty: [],
+        generatedAt: new Date().toISOString(),
+      },
+    });
     // L1 self-improvement: sediment a postmortem lesson (idempotent, fail-closed).
     const { ingestFailedJob } = await import("@/lib/ops/postmortem");
     await ingestFailedJob(job.id);

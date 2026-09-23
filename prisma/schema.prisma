@@ -448,10 +448,33 @@ model Job {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   bill        TaskBill?
+  executionLedger ExecutionLedger[]
 
   @@index([userId, status])
   @@index([userId, workflowStage])
   @@index([externalId])
+}
+
+model ExecutionLedger {
+  id                 String   @id @default(cuid())
+  jobId              String
+  job                Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  phase              String
+  status             String
+  adapter            String   @default("")
+  step               Int      @default(0)
+  commandDigest      String   @default("")
+  stdoutUri          String   @default("")
+  stderrUri          String   @default("")
+  inputManifestJson  String   @default("[]")
+  outputManifestJson String   @default("[]")
+  evidenceKind       String   @default("")
+  error              String   @default("")
+  createdAt          DateTime @default(now())
+
+  @@index([jobId, createdAt])
+  @@index([status, createdAt])
+  @@unique([jobId, phase, status, step])
 }
 
 /// Wallet top-up via WeChat / Alipay / WeCom / UnionPay (云闪付).

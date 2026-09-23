@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { createWriteStream } from "fs";
 import { mkdir, rename, stat, writeFile } from "fs/promises";
-import { dirname, join, resolve } from "path";
+import { dirname, join, resolve, sep } from "path";
 import { pipeline } from "stream/promises";
 import { Readable } from "stream";
 import {
@@ -25,12 +25,12 @@ export function objectStoreRoot() {
 }
 
 export function uploadSecret() {
-  return (
-    process.env.OBJECT_STORE_UPLOAD_SECRET ||
-    process.env.LLM_API_KEY ||
-    process.env.DEEPSEEK_API_KEY ||
-    "biogenius-dev-upload-secret"
-  );
+  const secret = (process.env.OBJECT_STORE_UPLOAD_SECRET || "").trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "test" || process.env.BIOGENIUS_TEST_MODE === "1") {
+    return "biogenius-test-upload-secret";
+  }
+  throw new Error("OBJECT_STORE_UPLOAD_SECRET is required outside test mode");
 }
 
 export function publicApiBase(req?: Request) {
@@ -198,30 +198,36 @@ export async function putObjectBytes(objectKey: string, body: Buffer) {
 }
 
 function parseObjectUri(uri: string): { scheme: string; bucket?: string; key: string; absPath?: string } | null {
-  const m = uri.match(/^(bgostore|s3|cos|oss|hpc|file):\/\/(.+)$/i);
+  const m = uri.match(/^(bgostore|s3|cos|oss):\/\/(.+)$/i);
   if (!m) return null;
   const scheme = m[1].toLowerCase();
   const rest = m[2];
   if (scheme === "bgostore") return { scheme, key: rest.replace(/^\/+/, "") };
-  if (scheme === "hpc" || scheme === "file") {
-    const abs = rest.startsWith("/") ? rest : `/${rest}`;
-    return { scheme, key: abs.replace(/^\/+/, ""), absPath: abs };
-  }
   const slash = rest.indexOf("/");
   if (slash < 0) return { scheme, bucket: rest, key: "" };
   return { scheme, bucket: rest.slice(0, slash), key: rest.slice(slash + 1) };
 }
 
-/** Read object bytes from local disk, S3-compatible store, or a local hpc:// path. */
+function safeLocalObjectPath(objectKey: string): string {
+  if (!objectKey || objectKey.includes("\0")) throw new Error("invalid object key");
+  const root = objectStoreRoot();
+  const full = resolve(root, objectKey);
+  if (full !== root && !full.startsWith(`${root}${sep}`)) {
+    throw new Error("invalid object key");
+  }
+  return full;
+}
+
+/** Read object bytes from the configured object store only. */
 export async function readObjectBytes(uriOrKey: string): Promise<Buffer> {
   const { readFile } = await import("fs/promises");
   if (!uriOrKey.includes("://")) {
-    return readFile(join(objectStoreRoot(), uriOrKey));
+    return readFile(safeLocalObjectPath(uriOrKey));
   }
   const parsed = parseObjectUri(uriOrKey);
   if (!parsed) throw new Error(`unsupported object uri: ${uriOrKey}`);
   if (parsed.scheme === "bgostore") {
-    return readFile(join(objectStoreRoot(), parsed.key));
+    return readFile(safeLocalObjectPath(parsed.key));
   }
   if (parsed.absPath) {
     return readFile(parsed.absPath);

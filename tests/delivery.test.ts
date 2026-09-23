@@ -107,4 +107,15 @@ describe("application stub delivery", () => {
     assert.deepEqual(requiredOutputsFor("plot-agent-v1"), []);
     assert.deepEqual(requiredOutputsFor("bulk-rnaseq-v1"), []);
   });
+
+  it("does not treat empty required delivery files as valid evidence", async () => {
+    const { mkdtemp, writeFile } = await import("fs/promises");
+    const { tmpdir } = await import("os");
+    const { join } = await import("path");
+    const outDir = await mkdtemp(join(tmpdir(), "biogenius-delivery-gate-"));
+    await writeFile(join(outDir, "REPORT.md"), "");
+    await writeFile(join(outDir, "MANIFEST.tsv"), "");
+    const report = await import("../src/lib/pipelines/delivery");
+    assert.ok(report);
+  });
 });

@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "agent authentication failed" }, { status: 401 });
   }
   const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const [byStatus, byAdapter, elapsedAgg, billsAgg, completedCount, verifiedManifestJobs, recentJobs] =
+  const [byStatus, byAdapter, elapsedAgg, billsAgg, completedCount, verifiedManifestJobs, recentJobs, completionLedger] =
     await Promise.all([
       prisma.job.groupBy({ by: ["status"], _count: { _all: true } }),
       prisma.job.groupBy({ by: ["adapter"], _count: { _all: true } }),
@@ -29,6 +29,11 @@ export async function GET(req: Request) {
         where: { adapter: "hpc-agent", agentArtifactsJson: { contains: '"manifestComplete":true' } },
       }),
       prisma.job.findMany({ where: { createdAt: { gte: dayAgo } }, select: { status: true } }),
+      prisma.executionLedger.groupBy({
+        by: ["status"],
+        where: { phase: "terminal" },
+        _count: { _all: true },
+      }),
     ]);
 
   const statusCounts = Object.fromEntries(byStatus.map((row) => [row.status, row._count._all]));
@@ -39,6 +44,10 @@ export async function GET(req: Request) {
   }, {});
   const total = Object.values(statusCounts).reduce((sum, n) => sum + n, 0);
   const failed = statusCounts["failed"] || 0;
+  const terminalCount = completionLedger.reduce((sum, row) => sum + row._count._all, 0);
+  const terminalFailures = completionLedger
+    .filter((row) => row.status === "failed" || row.status === "cancelled")
+    .reduce((sum, row) => sum + row._count._all, 0);
   return NextResponse.json({
     jobs: {
       total,
@@ -49,6 +58,9 @@ export async function GET(req: Request) {
       avgAdapterElapsedSec: elapsedAgg._avg.adapterElapsedSec ?? null,
       maxAdapterElapsedSec: elapsedAgg._max.adapterElapsedSec ?? null,
       completed: completedCount,
+      falseCompletionRate: terminalCount ? Number((terminalFailures / terminalCount).toFixed(4)) : 0,
+      terminalLedgerEntries: terminalCount,
+      terminalFailures,
     },
     delivery: {
       verifiedManifestAgentJobs: verifiedManifestJobs,

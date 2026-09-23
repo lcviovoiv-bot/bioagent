@@ -3,6 +3,7 @@ package auth
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -63,6 +64,7 @@ func (h *Handler) issueSession(w http.ResponseWriter, r *http.Request, userID st
 		Value:    raw,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   secureCookie(r),
 		SameSite: http.SameSiteLaxMode,
 		Expires:  exp,
 		MaxAge:   int(SessionTTL / time.Second),
@@ -89,11 +91,19 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   secureCookie(r),
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   -1,
 		Expires:  time.Unix(0, 0),
 	})
 	_, _ = w.Write([]byte(`{"ok":true}`))
+}
+
+func secureCookie(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+	return os.Getenv("BIOGENIUS_COOKIE_SECURE") == "1"
 }
 
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {

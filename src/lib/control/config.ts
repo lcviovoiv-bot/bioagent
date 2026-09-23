@@ -8,6 +8,7 @@ export const CONTROL_SESSION_COOKIE = "zs_session";
 export const DEFAULT_CONTROL_URL = "http://127.0.0.1:18080";
 
 export function controlProxyEnabled(): boolean {
+  if (process.env.NODE_ENV === "test" || process.env.BIOGENIUS_TEST_MODE === "1") return false;
   return (process.env.BIOGENIUS_CONTROL_PROXY ?? "").trim() === "1";
 }
 

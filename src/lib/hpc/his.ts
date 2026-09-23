@@ -36,6 +36,7 @@ export function readHisConfig(): HisConfig | null {
   const user = process.env.HPC_GATEWAY_USER?.trim() || account;
   if (!host || !account) return null;
   if (!sshKey && !password) return null;
+  if (password && !sshKey && process.env.NODE_ENV === "production") return null;
   return { host, sshKey, password: password || undefined, account, user };
 }
 
