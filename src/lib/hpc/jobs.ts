@@ -38,6 +38,8 @@ import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 import { toPlanSteps, withRun } from "@/lib/agent/plan-steps";
 import { createRun } from "@/lib/agent/orchestrator";
 import { appendExecutionLedger, type CheckReport } from "@/lib/hpc/execution-ledger";
+import { choosePlacement } from "@/lib/hpc/placement";
+import { recordRecoveryEvent } from "@/lib/hpc/recovery";
 import { buildDataContract } from "@/lib/data/profile";
 
 export async function ensureProject(userId: string, name = "默认项目") {
@@ -269,6 +271,14 @@ export async function confirmAndSubmit(
       allowExternalPaths: adapterName === "hpc-agent",
     });
     planParams.inputManifest = inputManifest;
+    const placement = choosePlacement(
+      inputManifest.map((entry) => ({
+        uri: String(entry.source || entry.stagedPath || ""),
+        sizeBytes: safeManifestSize(entry.sizeBytes),
+      })),
+      { preferredQueue: typeof planParams.queue === "string" ? planParams.queue : undefined },
+    );
+    planParams.placement = placement;
     const dataContract = buildDataContract(
       inputManifest
         .filter((entry) => ["counts", "metadata", "table"].includes(String(entry.kind)))
@@ -315,6 +325,7 @@ export async function confirmAndSubmit(
       status: "queued",
       adapter: adapterName,
       inputManifest,
+      placement,
       evidenceKind: workflowMeta.evidenceKind,
     });
 
@@ -515,6 +526,13 @@ export async function confirmAndSubmit(
     await revertPlanToDraft(plan.id);
     throw e;
   }
+}
+
+function safeManifestSize(value: unknown): bigint {
+  if (typeof value === "bigint") return value;
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return BigInt(value);
+  if (typeof value === "string" && /^\d+$/.test(value)) return BigInt(value);
+  return BigInt(0);
 }
 
 type BoundInput = {
@@ -994,6 +1012,12 @@ async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?: Reque
     const checkReport = await buildCheckReport(jobWorkDir(job.userId, job.projectId, job.id), job.pipelineId);
     const invalidOutputs = [...checkReport.missing, ...checkReport.empty];
     if (invalidOutputs.length) {
+      await recordRecoveryEvent({
+        jobId: job.id,
+        kind: "manual_intervention",
+        automated: false,
+        note: `delivery check failed: ${invalidOutputs.join(", ")}`,
+      });
       const meta = parseWorkflowMeta(job.workflowMetaJson);
       await prisma.job.update({
         where: { id: job.id },

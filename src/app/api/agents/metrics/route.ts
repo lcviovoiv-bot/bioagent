@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "agent authentication failed" }, { status: 401 });
   }
   const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const [byStatus, byAdapter, elapsedAgg, billsAgg, completedCount, verifiedManifestJobs, recentJobs, completionLedger] =
+  const [byStatus, byAdapter, elapsedAgg, billsAgg, completedCount, verifiedManifestJobs, recentJobs, completionLedger, recoveryAgg, deliveryLedger] =
     await Promise.all([
       prisma.job.groupBy({ by: ["status"], _count: { _all: true } }),
       prisma.job.groupBy({ by: ["adapter"], _count: { _all: true } }),
@@ -34,6 +34,17 @@ export async function GET(req: Request) {
         where: { phase: "terminal" },
         _count: { _all: true },
       }),
+      prisma.recoveryEvent.aggregate({
+        _count: { _all: true },
+        _avg: { durationSec: true },
+        where: { createdAt: { gte: dayAgo } },
+      }),
+      prisma.executionLedger.findMany({
+        where: { phase: "terminal" },
+        select: { status: true, outputManifestJson: true },
+        take: 10000,
+        orderBy: { createdAt: "desc" },
+      }),
     ]);
 
   const statusCounts = Object.fromEntries(byStatus.map((row) => [row.status, row._count._all]));
@@ -48,6 +59,15 @@ export async function GET(req: Request) {
   const terminalFailures = completionLedger
     .filter((row) => row.status === "failed" || row.status === "cancelled")
     .reduce((sum, row) => sum + row._count._all, 0);
+  const deliveryChecks = deliveryLedger.filter((row) => row.status === "completed");
+  const completeDeliveries = deliveryChecks.filter((row) => {
+    try {
+      const value = JSON.parse(row.outputManifestJson) as { checkReport?: { ok?: boolean } };
+      return value.checkReport?.ok === true;
+    } catch {
+      return false;
+    }
+  }).length;
   return NextResponse.json({
     jobs: {
       total,
@@ -61,9 +81,13 @@ export async function GET(req: Request) {
       falseCompletionRate: terminalCount ? Number((terminalFailures / terminalCount).toFixed(4)) : 0,
       terminalLedgerEntries: terminalCount,
       terminalFailures,
+      firstPassRate: completedCount ? Number((Math.max(0, completedCount - terminalFailures) / completedCount).toFixed(4)) : 0,
+      manualRecoveryEvents: recoveryAgg._count._all,
+      avgRecoveryDurationSec: recoveryAgg._avg.durationSec ?? null,
     },
     delivery: {
       verifiedManifestAgentJobs: verifiedManifestJobs,
+      completeDeliveryRate: deliveryChecks.length ? Number((completeDeliveries / deliveryChecks.length).toFixed(4)) : 0,
     },
     billing: {
       bills: billsAgg._count._all,

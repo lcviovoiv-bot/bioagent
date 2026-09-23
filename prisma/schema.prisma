@@ -314,6 +314,7 @@ model DatasetObject {
   status     String   @default("registered")
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+  placementHint String @default("")
 
   @@index([datasetId])
   @@index([uri])
@@ -449,10 +450,26 @@ model Job {
   updatedAt   DateTime  @updatedAt
   bill        TaskBill?
   executionLedger ExecutionLedger[]
+  recoveryEvents RecoveryEvent[]
 
   @@index([userId, status])
   @@index([userId, workflowStage])
   @@index([externalId])
+}
+
+model RecoveryEvent {
+  id        String   @id @default(cuid())
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  kind      String
+  step      Int      @default(0)
+  automated Boolean  @default(false)
+  durationSec Int    @default(0)
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([jobId, createdAt])
+  @@index([kind, createdAt])
 }
 
 model ExecutionLedger {
