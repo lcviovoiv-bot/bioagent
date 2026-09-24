@@ -558,3 +558,80 @@ model ParamTune {
   updatedAt  DateTime @updatedAt
   @@unique([pipelineId, signature])
 }
+
+/// ── Module 5 · Memory & RAG ────────────────────────────────────────────────
+/// SQLite ships no vector type, so embeddings are stored as JSON float arrays
+/// on KnowledgeChunk and compared in JS (see lib/rag/store.ts). The expected
+/// corpus here is small — SOP docs plus tens-to-hundreds of abstracts — where
+/// a full cosine scan costs well under a millisecond. Qdrant remains available
+/// for collections that outgrow that.
+
+/// One retrievable origin: a SOP doc, a catalog entry, a paper, or an episode.
+model KnowledgeSource {
+  id        String   @id @default(cuid())
+  /// sop | catalog | literature | episode | postmortem
+  kind      String
+  /// Stable external key: know-how doc id, "PMID:12345678", conversation id.
+  refId     String
+  title     String
+  url       String?
+  metaJson  String   @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  chunks    KnowledgeChunk[]
+
+  @@unique([kind, refId])
+  @@index([kind])
+}
+
+model KnowledgeChunk {
+  id        String          @id @default(cuid())
+  sourceId  String
+  source    KnowledgeSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  ordinal   Int
+  text      String
+  /// JSON-serialised float vector. Its dimension must match the configured
+  /// embedding provider; the store rejects mismatches rather than silently
+  /// scoring nonsense against stored vectors of another width.
+  embedding String
+  tokens    Int             @default(0)
+  createdAt DateTime        @default(now())
+
+  @@index([sourceId])
+}
+
+/// Bibliographic truth for ingested literature. Kept separate from chunks so
+/// re-ingesting the same query stays idempotent and citations carry a DOI.
+model LiteratureRef {
+  pmid      String   @id
+  title     String
+  abstract  String
+  journal   String?
+  year      String?
+  doi       String?
+  /// Search expression that surfaced this record.
+  query     String
+  indexedAt DateTime @default(now())
+
+  @@index([query])
+}
+
+/// Episodic memory — what actually worked. Complements ParamTune: that table
+/// remembers how failures were repaired, this one remembers which pipeline and
+/// parameters successfully answered a line of questioning.
+model MemoryEpisode {
+  id             String   @id @default(cuid())
+  /// Normalised query signature (see lib/rag/signature.ts).
+  signature      String
+  summary        String
+  pipelineId     String   @default("")
+  paramsJson     String   @default("{}")
+  jobId          String   @default("")
+  conversationId String   @default("")
+  hits           Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([signature, pipelineId])
+  @@index([signature])
+}

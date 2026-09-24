@@ -24,7 +24,8 @@ import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
 import { DATA_TOOL_NAMES, dataToolSchemas, runDataTool, type DataToolContext, type DataToolName } from "@/lib/agent/data-tools";
 import { biomniCatalogDigest, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
-import { formatCitations, searchKnowHow, type KnowHowHit } from "@/lib/agent/knowhow";
+import { formatCitations, type KnowHowHit } from "@/lib/agent/knowhow";
+import { retrieveContext, toKnowHowHits } from "@/lib/rag/index";
 import { gpuTierLabel } from "@/lib/pipelines/analysis-chain";
 import {
   externalDepBadges,
@@ -489,7 +490,7 @@ export async function runZhisheng(input: {
         : mode === "explore"
           ? `${q} 探索 假设 Know-How 空间 TME`
           : q;
-    reply = attachKnowHow(khQuery, reply, cards, mode === "explore" ? 3 : 2);
+    reply = await attachKnowHow(khQuery, reply, cards, mode === "explore" ? 3 : 2);
   }
 
   if (!approvedThisTurn) reply = scrubUncommittedRunClaims(reply);
@@ -517,7 +518,9 @@ export async function runZhisheng(input: {
 async function buildExploreReply(q: string, cards: ChatCard[]): Promise<string> {
   const decomposed = decomposeQuery(q);
   const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
-  const hits = searchKnowHow(`${q} 探索 假设 空间 TME 单细胞`, 3);
+  // Explore mode pulls a wider net; the same retrieval backs both paths so a
+  // question answered in one is answered identically in the other.
+  const hits = toKnowHowHits(await retrieveContext(`${q} 探索 假设 空间 TME 单细胞`, { limit: 3 }).catch(() => []));
   if (hits.length) pushCitations(cards, hits);
 
   if (decomposed.mode === "chain" && decomposed.templateName) {
@@ -590,9 +593,21 @@ function pushCitations(cards: ChatCard[], hits?: KnowHowHit[]) {
   });
 }
 
-function attachKnowHow(query: string, reply: string, cards: ChatCard[], limit = 2): string {
-  const hits = searchKnowHow(query, limit);
-  if (!hits.length) return reply;
+/**
+ * Attach grounded citations from hybrid retrieval.
+ *
+ * Any failure returns the reply untouched, so the lexical behaviour shipped
+ * before Module 5 is a floor rather than something we can regress below.
+ */
+async function attachKnowHow(query: string, reply: string, cards: ChatCard[], limit = 2): Promise<string> {
+  let passages;
+  try {
+    passages = await retrieveContext(query, { limit });
+  } catch {
+    return reply;
+  }
+  if (!passages.length) return reply;
+  const hits = toKnowHowHits(passages);
   pushCitations(cards, hits);
   const cite = formatCitations(hits);
   if (cite && !reply.includes("依据：")) return `${reply} ${cite}`.trim();

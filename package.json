@@ -19,7 +19,9 @@
     "biogenius:gateway": "bash scripts/biogenius-gateway.sh",
     "biogenius:worker": "tsx scripts/biogenius-worker.ts",
     "bioskills:index": "tsx scripts/build-bioskills-index.ts",
-    "tianhe:smoke": "tsx scripts/tianhe-yh-smoke.ts"
+    "tianhe:smoke": "tsx scripts/tianhe-yh-smoke.ts",
+    "knowledge:index": "tsx scripts/knowledge-index.ts",
+    "knowledge:probe": "tsx scripts/probe-retrieval.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
