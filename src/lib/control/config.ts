@@ -7,8 +7,20 @@ export const CONTROL_SESSION_COOKIE = "zs_session";
 
 export const DEFAULT_CONTROL_URL = "http://127.0.0.1:18080";
 
+/**
+ * The env flag is the single source of truth.
+ *
+ * This used to hard-return false under NODE_ENV=test / BIOGENIUS_TEST_MODE=1.
+ * That silently made the whole proxy branch unreachable from tests: the notify
+ * route fell through to the Prisma-only `creditVerifiedNotify`, so the suite
+ * asserting "Go holds the ledger, Prisma stays untouched" could never pass, and
+ * the proxy path shipped with zero coverage.
+ *
+ * Ambient leakage is prevented at the source instead — `scripts/test-env.ts`
+ * defaults the flag to "0", so a developer shell with PROXY=1 cannot hijack
+ * the suite, while a test that deliberately opts in still reaches the branch.
+ */
 export function controlProxyEnabled(): boolean {
-  if (process.env.NODE_ENV === "test" || process.env.BIOGENIUS_TEST_MODE === "1") return false;
   return (process.env.BIOGENIUS_CONTROL_PROXY ?? "").trim() === "1";
 }
 

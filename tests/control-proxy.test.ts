@@ -220,6 +220,32 @@ describe("control proxy config", () => {
     else process.env.BIOGENIUS_CONTROL_PROXY = flag;
   });
 
+  it("keeps the proxy branch reachable while test env vars are set", () => {
+    // Regression guard. controlProxyEnabled() used to hard-return false under
+    // NODE_ENV=test / BIOGENIUS_TEST_MODE=1, which made every proxy branch
+    // untestable: payment notify silently fell through to the Prisma-only
+    // `creditVerifiedNotify` and credited the local wallet instead of Go's.
+    // The suite asserting "Go holds the ledger" could therefore never pass.
+    const nodeEnv = process.env.NODE_ENV;
+    const testMode = process.env.BIOGENIUS_TEST_MODE;
+    const proxy = process.env.BIOGENIUS_CONTROL_PROXY;
+    try {
+      process.env.NODE_ENV = "test";
+      process.env.BIOGENIUS_TEST_MODE = "1";
+      process.env.BIOGENIUS_CONTROL_PROXY = "1";
+      assert.equal(controlProxyEnabled(), true, "test env vars must not disable an explicitly opted-in proxy");
+      process.env.BIOGENIUS_CONTROL_PROXY = "0";
+      assert.equal(controlProxyEnabled(), false);
+    } finally {
+      if (nodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = nodeEnv;
+      if (testMode === undefined) delete process.env.BIOGENIUS_TEST_MODE;
+      else process.env.BIOGENIUS_TEST_MODE = testMode;
+      if (proxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
+      else process.env.BIOGENIUS_CONTROL_PROXY = proxy;
+    }
+  });
+
   it("prefers X-Auth-Token, then Bearer, then the session cookie", () => {
     const header = new Request("http://localhost/api/auth/me", {
       headers: { "x-auth-token": "from-header", cookie: "zs_session=from-cookie" },

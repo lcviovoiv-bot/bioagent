@@ -1,69 +1,124 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import {
+  AppShell,
+  ShellIcon,
+  ShellPageHeader,
+  type ShellNavGroup,
+} from "@/components/layout/app-shell";
 
-type NavItem = {
-  href: string;
-  label: string;
-  match: (pathname: string, hash: string) => boolean;
-};
+/**
+ * Ops chrome built on the shared panel shell.
+ *
+ * This used to be a bespoke sidebar with literal palettes (bg-[#eceef1],
+ * text-slate-900 …). Those were unreadable the moment the dark class landed —
+ * slate-900 text on a near-black surface — and the nav had no icons, no
+ * collapse and no persistence, unlike the workbench. Everything now resolves
+ * through the same semantic tokens the workbench uses.
+ */
 
-const PRIMARY_NAV: NavItem[] = [
+const OPS_GROUPS: ShellNavGroup[] = [
   {
-    href: "/ops",
-    label: "总览",
-    match: (pathname, hash) => pathname === "/ops" && !hash,
+    id: "manage",
+    label: "管理",
+    items: [
+      {
+        id: "overview",
+        label: "总览",
+        href: "/ops",
+        icon: <ShellIcon.overview />,
+        match: (pathname) => pathname === "/ops",
+      },
+      {
+        id: "customers",
+        label: "客户管理",
+        href: "/ops/customers",
+        icon: <ShellIcon.users />,
+        match: (pathname) => pathname.startsWith("/ops/customers"),
+      },
+      {
+        id: "reviews",
+        label: "变更审批",
+        href: "/ops/reviews",
+        icon: <ShellIcon.review />,
+        match: (pathname) => pathname.startsWith("/ops/reviews"),
+      },
+      {
+        id: "conversations",
+        label: "用户交互",
+        href: "/ops/conversations",
+        icon: <ShellIcon.chat />,
+        match: (pathname) => pathname.startsWith("/ops/conversations"),
+      },
+    ],
   },
   {
-    href: "/ops/customers",
-    label: "客户管理",
-    match: (pathname) => pathname.startsWith("/ops/customers"),
-  },
-  {
-    href: "/ops/reviews",
-    label: "变更审批",
-    match: (pathname) => pathname.startsWith("/ops/reviews"),
+    id: "ops-data",
+    label: "运维数据",
+    items: [
+      {
+        id: "jobs",
+        label: "任务",
+        href: "/ops/jobs",
+        icon: <ShellIcon.tasks />,
+        match: (pathname) => pathname.startsWith("/ops/jobs"),
+      },
+      {
+        id: "invoices",
+        label: "开票申请",
+        href: "/ops/invoices",
+        icon: <ShellIcon.invoice />,
+        match: (pathname) => pathname.startsWith("/ops/invoices"),
+      },
+      {
+        id: "ledgers",
+        label: "钱包流水",
+        href: "/ops/ledgers",
+        icon: <ShellIcon.wallet />,
+        match: (pathname) => pathname.startsWith("/ops/ledgers"),
+      },
+    ],
   },
 ];
 
-const SECTION_NAV: NavItem[] = [
-  {
-    href: "/ops/jobs",
-    label: "任务",
-    match: (pathname) => pathname.startsWith("/ops/jobs"),
-  },
-  {
-    href: "/ops/invoices",
-    label: "开票申请",
-    match: (pathname) => pathname.startsWith("/ops/invoices"),
-  },
-  {
-    href: "/ops/ledgers",
-    label: "钱包流水",
-    match: (pathname) => pathname.startsWith("/ops/ledgers"),
-  },
-];
-
-function navClass(active: boolean) {
-  return active
-    ? "flex items-center rounded-lg bg-white px-3 py-2 text-sm font-medium text-slate-900 shadow-sm ring-1 ring-black/[0.04]"
-    : "flex items-center rounded-lg px-3 py-2 text-sm text-slate-600 transition-colors hover:bg-white/70 hover:text-slate-900";
+function OpsFooter({
+  authed,
+  admin,
+  onLogout,
+}: {
+  authed: boolean;
+  admin: string | null;
+  onLogout: () => void;
+}) {
+  if (!authed) {
+    return (
+      <div className="px-2 py-1 text-[11px] text-muted-foreground">未登录</div>
+    );
+  }
+  return (
+    <div className="flex items-center justify-between gap-2 px-2 py-1">
+      <div className="min-w-0">
+        <div className="truncate text-xs font-medium text-sidebar-foreground">{admin}</div>
+        <div className="text-[11px] text-muted-foreground">管理员 · zs_ops</div>
+      </div>
+      <button
+        type="button"
+        onClick={onLogout}
+        title="退出"
+        className="pressable shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+      >
+        <ShellIcon.logout />
+      </button>
+    </div>
+  );
 }
 
 export function OpsShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [hash, setHash] = useState("");
   const [admin, setAdmin] = useState<string | null>(null);
   const [authed, setAuthed] = useState(false);
-
-  useEffect(() => {
-    const syncHash = () => setHash(window.location.hash);
-    syncHash();
-    window.addEventListener("hashchange", syncHash);
-    return () => window.removeEventListener("hashchange", syncHash);
-  }, [pathname]);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,79 +158,22 @@ export function OpsShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#eceef1] text-slate-900 md:flex-row">
-      <aside className="flex w-full shrink-0 flex-col border-b border-black/[0.06] bg-[#f3f4f6] md:sticky md:top-0 md:h-screen md:w-[22%] md:min-w-[220px] md:max-w-[280px] md:border-b-0 md:border-r">
-        <div className="px-5 pb-4 pt-6">
-          <Link href="/ops" className="block">
-            <div className="text-lg font-semibold tracking-tight text-slate-900">智生云算</div>
-            <div className="mt-0.5 text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
-              ops
-            </div>
-          </Link>
-        </div>
-
-        <nav className="flex-1 overflow-y-auto px-3 pb-4">
-          <p className="mb-1.5 px-3 text-[11px] font-medium uppercase tracking-wide text-slate-400">
-            管理
-          </p>
-          <ul className="space-y-0.5">
-            {PRIMARY_NAV.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className={navClass(item.match(pathname, hash))}>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          <p className="mb-1.5 mt-6 px-3 text-[11px] font-medium uppercase tracking-wide text-slate-400">
-            运维数据
-          </p>
-          <ul className="space-y-0.5">
-            {SECTION_NAV.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className={navClass(item.match(pathname, hash))}>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="mt-auto border-t border-black/[0.06] px-4 py-4">
-          {authed ? (
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="truncate text-sm font-medium text-slate-800">{admin}</div>
-                <div className="text-[11px] text-slate-500">管理员 · zs_ops</div>
-              </div>
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="shrink-0 rounded-md px-2 py-1 text-xs text-slate-500 transition-colors hover:bg-white hover:text-slate-800"
-              >
-                退出
-              </button>
-            </div>
-          ) : (
-            <div className="text-xs text-slate-500">未登录</div>
-          )}
-          <Link
-            href="/"
-            className="mt-3 block text-[11px] text-slate-400 transition-colors hover:text-slate-700"
-          >
-            ← 返回工作台
-          </Link>
-        </div>
-      </aside>
-
-      <main className="min-h-screen min-w-0 flex-1 bg-white">
-        <div className="mx-auto w-full max-w-5xl px-8 py-8 md:px-10 md:py-10">{children}</div>
-      </main>
-    </div>
+    <AppShell
+      brand={{ title: "智生云算", subtitle: "ops", href: "/ops" }}
+      groups={OPS_GROUPS}
+      footer={<OpsFooter authed={authed} admin={admin} onLogout={() => void logout()} />}
+      homeHref="/"
+      storageKey="ops-shell-collapsed"
+    >
+      {children}
+    </AppShell>
   );
 }
 
+/**
+ * Page heading for ops routes. Thin re-export of the shared header so pages
+ * keep their existing import while inheriting token colours.
+ */
 export function OpsPageHeader({
   title,
   description,
@@ -185,15 +183,5 @@ export function OpsPageHeader({
   description?: string;
   actions?: ReactNode;
 }) {
-  return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-        {description ? (
-          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{description}</p>
-        ) : null}
-      </div>
-      {actions}
-    </div>
-  );
+  return <ShellPageHeader title={title} description={description} actions={actions} />;
 }
