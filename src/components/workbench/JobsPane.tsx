@@ -286,51 +286,15 @@ export function JobsPane({
           任务 / 账单 / 结果
         </Typography>
       </div>
-      <ScrollShadow className="min-h-0 flex-1 space-y-3 p-3">
-        {focusPlanId ? (
-          <LockedPlanTaskCard planId={focusPlanId} tick={tick} onApproved={() => onApproved?.()} />
-        ) : null}
-        {jobs.length === 0 && !current && !focusPlanId ? (
-          <EmptyState className="rounded-xl border border-border bg-card py-8 text-center">
-            <Typography type="body-sm" color="muted">
-              暂无任务。在对话中锁定计划并在此批准后，任务会出现在这里。
-            </Typography>
-          </EmptyState>
-        ) : null}
-        {jobs.map((j) => (
-          <Card
-            key={j.id}
-            role="button"
-            tabIndex={0}
-            className="w-full cursor-pointer border border-border bg-card px-3 py-2 text-left hover:border-sky-400 dark:hover:border-sky-700"
-            onClick={async () => {
-              const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
-              setCurrent(one.job);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                void (async () => {
-                  const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
-                  setCurrent(one.job);
-                })();
-              }
-            }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <Typography type="body-xs">{pipelineTitle(j.pipelineId)}</Typography>
-              <Chip size="sm" color={jobStatusColor(j.status)} variant="soft">
-                {jobStatusLabel(j.status)}
-              </Chip>
-            </div>
-            {(j.createdAt || j.startedAt) && (
-              <Typography type="body-xs" color="muted" className="mt-0.5">
-                {jobTimeLine(j)}
-              </Typography>
-            )}
-          </Card>
-        ))}
-        {current && (
+      {/*
+       * The selected job's detail used to render *after* the job list, so with
+       * more than a couple of tasks you had to scroll to the bottom of the dock
+       * to see what you had just clicked. It now lives outside the scrolling
+       * region: clicking a card reveals the detail immediately, and it stays
+       * put while the list below is browsed.
+       */}
+      {current && (
+        <div className="max-h-[55%] shrink-0 overflow-y-auto border-b border-border p-3">
           <Card className="border border-border bg-card p-3">
             <div className="flex items-center justify-between gap-2">
               <Typography type="body-xs" weight="medium">
@@ -400,7 +364,52 @@ export function JobsPane({
               </a>
             )}
           </Card>
-        )}
+        </div>
+      )}
+      <ScrollShadow className="min-h-0 flex-1 space-y-3 p-3">
+        {focusPlanId ? (
+          <LockedPlanTaskCard planId={focusPlanId} tick={tick} onApproved={() => onApproved?.()} />
+        ) : null}
+        {jobs.length === 0 && !current && !focusPlanId ? (
+          <EmptyState className="rounded-xl border border-border bg-card py-8 text-center">
+            <Typography type="body-sm" color="muted">
+              暂无任务。在对话中锁定计划并在此批准后，任务会出现在这里。
+            </Typography>
+          </EmptyState>
+        ) : null}
+        {jobs.map((j) => (
+          <Card
+            key={j.id}
+            role="button"
+            tabIndex={0}
+            className="w-full cursor-pointer border border-border bg-card px-3 py-2 text-left hover:border-sky-400 dark:hover:border-sky-700"
+            onClick={async () => {
+              const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
+              setCurrent(one.job);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                void (async () => {
+                  const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
+                  setCurrent(one.job);
+                })();
+              }
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <Typography type="body-xs">{pipelineTitle(j.pipelineId)}</Typography>
+              <Chip size="sm" color={jobStatusColor(j.status)} variant="soft">
+                {jobStatusLabel(j.status)}
+              </Chip>
+            </div>
+            {(j.createdAt || j.startedAt) && (
+              <Typography type="body-xs" color="muted" className="mt-0.5">
+                {jobTimeLine(j)}
+              </Typography>
+            )}
+          </Card>
+        ))}
       </ScrollShadow>
     </section>
   );
