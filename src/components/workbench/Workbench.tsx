@@ -382,6 +382,8 @@ export function Workbench() {
   const [planRefresh, setPlanRefresh] = useState(0);
   const [refreshJobs, setRefreshJobs] = useState(0);
   const [reviseNonce, setReviseNonce] = useState(0);
+  /** Bumped by 「新建分析」 so ChatPane opens a brand-new conversation. */
+  const [newThreadNonce, setNewThreadNonce] = useState(0);
   /** Analysis-only surface (former 编排); mode picker removed. */
   const mode = DEFAULT_WORKBENCH_MODE;
 
@@ -555,6 +557,10 @@ export function Workbench() {
               <button
                 type="button"
                 onClick={() => {
+                  // Same intent as the pane's own 「新对话」, raised from the
+                  // sidebar: a fresh analysis means a fresh thread, otherwise
+                  // the new request would keep riding the old context.
+                  setNewThreadNonce((n) => n + 1);
                   setLatestPlanId("");
                   setRightOpen(true);
                   setRightTab("plan");
@@ -659,6 +665,7 @@ export function Workbench() {
           <ChatPane
             mode={mode}
             reviseNonce={reviseNonce}
+            newThreadNonce={newThreadNonce}
             focusPlanId={latestPlanId}
             focusPlanStatus={focusedPlan?.status || ""}
             onPlan={openPlan}

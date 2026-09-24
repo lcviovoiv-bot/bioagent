@@ -178,6 +178,8 @@ function PipelineCards({
 export function ChatPane({
   mode,
   reviseNonce,
+  /** Bumped by the shell's 「新建分析」 button to open a fresh conversation. */
+  newThreadNonce,
   focusPlanId = "",
   focusPlanStatus = "",
   onPlan,
@@ -187,6 +189,8 @@ export function ChatPane({
 }: {
   mode: WorkbenchMode;
   reviseNonce?: number;
+  /** Bumped by the shell to start a new thread; see the effect below. */
+  newThreadNonce?: number;
   /** Plan the right dock is showing, so 「确认计划」can lock it. */
   focusPlanId?: string;
   focusPlanStatus?: string;
@@ -206,6 +210,12 @@ export function ChatPane({
   /** Live progress stages for the in-flight turn (BioMaster "thinking" parity). */
   const [progress, setProgress] = useState<ProgressStage[]>([]);
   const streamRef = useRef<{ abort: () => void } | null>(null);
+  /**
+   * Bumped every time a new thread starts. An in-flight reply captures this
+   * value and refuses to commit once it changed, so switching threads
+   * mid-stream cannot drop a stale answer into the fresh conversation.
+   */
+  const threadEpochRef = useRef(0);
   /** The message viewport — HeroUI ScrollShadow forwards `ref` to its div. */
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -236,6 +246,17 @@ export function ChatPane({
     void send("根据日志修订计划");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per nonce
   }, [reviseNonce]);
+
+  /**
+   * The shell's 「新建分析」 raises this nonce. Reusing the same trigger shape
+   * as `reviseNonce` keeps one idiom for "the container wants the pane to do
+   * something" instead of threading an imperative ref out of the child.
+   */
+  useEffect(() => {
+    if (!newThreadNonce) return;
+    startNewThread();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per nonce
+  }, [newThreadNonce]);
 
   /**
    * Resume the remembered thread on mount.
@@ -294,11 +315,18 @@ export function ChatPane({
 
   /** Start a clean thread — the only way to leave the remembered context. */
   function startNewThread() {
+    // Retire whatever is still streaming first: without this epoch bump its
+    // tail would land in the thread the user just opened.
+    threadEpochRef.current += 1;
+    streamRef.current?.abort();
+    streamRef.current = null;
     const key = cidStorageKey();
     if (key) localStorage.removeItem(key);
     setCid("");
     setMessages([]);
     setProgress([]);
+    setActivePlan(null);
+    setLoading(false);
   }
 
   async function pickPipeline(item: PipelineItem) {
@@ -360,6 +388,7 @@ export function ChatPane({
   async function send(text: string) {
     const query = text.trim();
     if (!query || loading) return;
+    const epoch = threadEpochRef.current;
     const lockId = shouldInvokeLockApi(query, activePlan);
     setInput("");
     // Appending the user turn is what drives the auto-scroll effect below;
@@ -371,7 +400,7 @@ export function ChatPane({
     // before the assistant reply lands.
     if (lockId) {
       const ok = await lockPlan(lockId);
-      if (ok) setActivePlan({ id: lockId, status: "locked" });
+      if (ok && threadEpochRef.current === epoch) setActivePlan({ id: lockId, status: "locked" });
     }
 
     // Accumulate the turn, then commit one assistant message on completion so
@@ -380,6 +409,9 @@ export function ChatPane({
     let finalCards: Card[] = [];
 
     const finish = () => {
+      // A newer thread took over while this reply streamed — drop the answer
+      // rather than appending it to a conversation the user already left.
+      if (threadEpochRef.current !== epoch) return;
       setMessages((m) => {
         if (!finalReply && !finalCards.length) return m;
         return [...m, { id: crypto.randomUUID(), role: "assistant", content: finalReply, cards: finalCards }];
