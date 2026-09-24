@@ -147,7 +147,7 @@ export default function LoginPage() {
       <div className="absolute top-4 right-6 z-10">
         <SettingsButton className="text-sm" />
       </div>
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
+      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-10">
         <Card className="border border-border bg-card shadow-sm">
           <Card.Header className="gap-1 px-5 pt-5">
             <Typography.Heading level={2} weight="semibold" className="text-sky-700 dark:text-sky-300">
@@ -195,6 +195,7 @@ export default function LoginPage() {
             <form onSubmit={onSubmit} className="mt-3 space-y-3">
               <Input
                 aria-label="手机号"
+                placeholder="手机号"
                 fullWidth
                 variant="secondary"
                 className="rounded-lg border border-input bg-background dark:bg-card"
@@ -208,6 +209,7 @@ export default function LoginPage() {
                 <Input
                   aria-label="密码"
                   type="password"
+                  placeholder="密码"
                   fullWidth
                   variant="secondary"
                   className="rounded-lg border border-input bg-background dark:bg-card"
@@ -258,14 +260,31 @@ export default function LoginPage() {
                 登录
               </Button>
             </form>
-            <Typography type="body-xs" color="muted" className="mt-4">
-              演示账号 <Typography.Code>13800138000</Typography.Code> /{" "}
-              <Typography.Code>demo1234</Typography.Code>
-              （沙箱免验证码）·{" "}
-              <Link href="/register" className="text-sky-700 dark:text-sky-400">
-                注册
-              </Link>
-            </Typography>
+          </Card.Content>
+        </Card>
+
+        {/*
+         * Registration gets its own card rather than a footnote link. Buried at
+         * the end of the form it read as small print, so the sign-up path was
+         * easy to miss — and it sat next to the demo credentials, which are
+         * gone now that this surface is customer-facing.
+         */}
+        <Card className="mt-4 border border-border bg-card shadow-sm">
+          <Card.Content className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div className="min-w-0">
+              <Typography type="body-sm" className="font-medium text-foreground">
+                还没有账号？
+              </Typography>
+              <Typography type="body-xs" color="muted" className="mt-0.5">
+                注册后即可提交分析任务、查看作业与账单
+              </Typography>
+            </div>
+            <Link
+              href="/register"
+              className="pressable shrink-0 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
+            >
+              免费注册
+            </Link>
           </Card.Content>
         </Card>
       </div>
