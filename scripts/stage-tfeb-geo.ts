@@ -17,14 +17,30 @@ function loadDotEnv() {
   }
 }
 
+/**
+ * Render a value as a safe Python single-quoted literal. The script body is
+ * delivered through a quoted heredoc (`<<'PY'`), so the shell does not expand
+ * it — but the text is still Python source, and an unescaped quote or newline
+ * in `remote` would break (or hijack) the generated string.
+ */
+function pythonLiteral(value: string): string {
+  const escaped = value
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'")
+    .replace(/\r/g, "\\r")
+    .replace(/\n/g, "\\n");
+  return `'${escaped}'`;
+}
+
 async function main() {
   loadDotEnv();
   const remote = process.argv[2];
   if (!remote) throw new Error("usage: stage-tfeb-geo.ts <remote>");
   const client = createGatewayClient(assertHisProvisioned());
+  const destination = `${remote}/data/geo/GSE140228/GSE140228_series_matrix.txt.gz`;
   const result = await client.exec(
     `mkdir -p ${shellQuote(`${remote}/data/geo/GSE140228`)} && ` +
-      `python3 - <<'PY'\nimport urllib.request\nurl='https://ftp.ncbi.nlm.nih.gov/geo/series/GSE140nnn/GSE140228/matrix/GSE140228_series_matrix.txt.gz'\nout='${remote}/data/geo/GSE140228/GSE140228_series_matrix.txt.gz'\nurllib.request.urlretrieve(url,out)\nprint(out)\nPY`,
+      `python3 - <<'PY'\nimport urllib.request\nurl='https://ftp.ncbi.nlm.nih.gov/geo/series/GSE140nnn/GSE140228/matrix/GSE140228_series_matrix.txt.gz'\nout=${pythonLiteral(destination)}\nurllib.request.urlretrieve(url,out)\nprint(out)\nPY`,
   );
   if (result.code !== 0) throw new Error(result.stderr || result.stdout);
   console.log(result.stdout);
