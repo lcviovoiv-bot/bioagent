@@ -303,7 +303,7 @@ function ProfileCard({
   const initial = (nickname || "?").trim().slice(0, 1);
 
   return (
-    <div ref={wrapRef} className="relative border-t border-sidebar-border p-2">
+    <div ref={wrapRef} className="relative border-t border-sidebar-border p-2.5">
       {open ? (
         <div className="mb-1.5 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
           <div className="flex items-center gap-2.5 border-b border-border px-3 py-2.5">
@@ -535,7 +535,9 @@ export function Workbench() {
         {/* Left sidebar — project / dataset navigation */}
         {leftOpen ? (
           <aside className="flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
-            <div className="flex items-center justify-between gap-2 border-b border-sidebar-border px-2 py-2.5">
+            {/* Height kept equal to the centre tab row / dock headers (37px) so the
+                vertical divider meets their bottom borders in a clean corner. */}
+            <div className="flex items-center justify-between gap-2 border-b border-sidebar-border px-2 py-1">
               <span
                 className="flex size-7 items-center justify-center text-sidebar-foreground/70"
                 title={SLOGAN_ZH}

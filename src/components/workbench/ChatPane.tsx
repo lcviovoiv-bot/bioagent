@@ -85,6 +85,30 @@ function cidStorageKey() {
   return `zs_chatCid:${localStorage.getItem(USER_KEY) || "anon"}`;
 }
 
+/**
+ * Send affordance: a single upward arrow, mirroring WorkBuddy's composer. Kept
+ * as a line icon (currentColor) so it inherits the button's foreground.
+ */
+function ArrowUp({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M8 13.5V3" />
+      <path d="m3.5 7.5 4.5-4.5 4.5 4.5" />
+    </svg>
+  );
+}
+
 /** Disclosure caret, 11px so it sits on the text baseline of a body-xs row. */
 function ChevronDown({ className = "" }: { className?: string }) {
   return (
@@ -703,10 +727,11 @@ export function ChatPane({
         <Button
           type="submit"
           variant="primary"
-          className="h-10 shrink-0 bg-sky-600 text-white"
+          aria-label="发送"
+          className="h-10 w-10 shrink-0 bg-sky-600 px-0 text-white"
           isDisabled={loading}
         >
-          发送
+          <ArrowUp />
         </Button>
       </form>
     </section>
