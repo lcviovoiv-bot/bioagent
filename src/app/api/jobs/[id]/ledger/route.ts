@@ -39,10 +39,30 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       ...entry,
       inputManifestJson: undefined,
       outputManifestJson: undefined,
-      inputManifest: safeJson(entry.inputManifestJson),
-      outputManifest: safeJson(entry.outputManifestJson),
+      inputManifest: redactManifest(safeJson(entry.inputManifestJson)),
+      outputManifest: redactManifest(safeJson(entry.outputManifestJson)),
     })),
   });
+}
+
+/**
+ * Terminal ledger rows persist delivery facts *and* the internal cost breakdown
+ * in one JSON blob. This is the user-facing job view, so expose only the
+ * delivery subset; billing stays readable through the ops-backed
+ * /api/ops/ledgers surface, which applies its own admin authorization.
+ */
+const USER_VISIBLE_MANIFEST_KEYS = ["manifest", "resources", "checkReport", "placement"] as const;
+
+function redactManifest(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const source = value as Record<string, unknown>;
+  const redacted: Record<string, unknown> = {};
+  for (const key of USER_VISIBLE_MANIFEST_KEYS) {
+    if (key in source) redacted[key] = source[key];
+  }
+  // Preserve whatever safeJson() produced for unparseable payloads.
+  if ("raw" in source) redacted.raw = source.raw;
+  return redacted;
 }
 
 function safeJson(value: string): unknown {

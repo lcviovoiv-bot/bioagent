@@ -1,3 +1,5 @@
+import { classifyFailure } from "@/lib/hpc/log-diagnosis";
+
 export type FailedJobSnapshot = {
   id: string;
   pipelineId: string;
@@ -25,12 +27,15 @@ export function isReviseIntent(query: string): boolean {
   return REVISE_RE.test(query);
 }
 
+/** Kept as its own constant so the HPC classifier can detect "no domain rule hit". */
+const GENERIC_REASON = "已阅读任务日志，建议按修订参数重新确认后再跑。";
+
 /** Deterministic rule-based diagnosis — always available, LLM-free fallback. */
 export function diagnoseFailure(failedJob: FailedJobSnapshot): RevisionProposal {
   const blob = `${failedJob.error}\n${failedJob.logTail}`;
   const params = { ...failedJob.params };
   let sampleCount = failedJob.sampleCount ?? 6;
-  let reason = "已阅读任务日志，建议按修订参数重新确认后再跑。";
+  let reason = GENERIC_REASON;
   const stepsHint: string[] = ["核对修订参数", "确认计划（才会预冻结）", "重新提交"];
 
   if (/每个分组至少 2 个样本/.test(blob)) {
@@ -49,6 +54,19 @@ export function diagnoseFailure(failedJob: FailedJobSnapshot): RevisionProposal 
     stepsHint.unshift("使用柱状图模板或改走 RNA-Seq");
   } else if (/unsupported pipeline|即将上线/.test(blob)) {
     reason = "该流程未开放或暂不可提交。请改用 Plot Agent 或 Bulk RNA-Seq。";
+  }
+
+  // L3 generic fallback: none of the domain rules above recognised this failure,
+  // so fall through to the HPC error-pattern catalogue (OOM / timeout / missing
+  // module / scheduler reject / segfault / ...). Deterministic only — no network.
+  if (reason === GENERIC_REASON) {
+    const diagnosis = classifyFailure({ error: failedJob.error, logTail: failedJob.logTail });
+    if (diagnosis.category !== "unknown") {
+      reason = `日志诊断为「${diagnosis.label}」（匹配规则 ${diagnosis.matchedPatterns.join("、")}）。${diagnosis.remediation}`;
+      stepsHint.unshift(`处理${diagnosis.label}`);
+      params.failureCategory = diagnosis.category;
+      params.failurePatterns = diagnosis.matchedPatterns.join(",");
+    }
   }
 
   params.revisedFromJobId = failedJob.id;
@@ -124,6 +142,7 @@ export async function diagnoseFailureWithLlm(
     "你是智生云算的「修订计划」助手，属于四智能体流水线中的 Plan 角色。",
     "任务：阅读失败作业的证据，给出一次「有界」的参数修订建议——不要重开任务、不要更换流程管线（pipelineId 不可改）、不要伪造已执行或已扣费。",
     "只允许调整分析参数与样本数；若判断问题在输入数据本身，则在 reason 里明确说明需要用户补充什么。",
+    "jobClassification 是确定性引擎给出的错误分类（可能为 null）。若非 null，你的诊断必须与之一致或更具体，不得推翻它。",
     "严格只输出一个 JSON 对象，不要 markdown 代码围栏，不要额外解释。JSON 结构：",
     '{"reason": "一句话说明病因与修改理由（中文，面向研究者）", "sampleCount": <整数>, "params": {<要覆盖的参数字段>}, "stepsHint": ["下一步操作1","下一步操作2"]}',
     "stepsHint 按执行顺序逐条写，每条一句。不要用 markdown 表格把步骤堆在一起；若需要说明输入、参数或产出，写进对应那一条短句。",
@@ -137,6 +156,14 @@ export async function diagnoseFailureWithLlm(
     currentSampleCount: failedJob.sampleCount ?? 6,
     userHint: opts.userHint || "",
     deterministicBaseline: { reason: fallback.reason, sampleCount: fallback.sampleCount },
+    // Deterministic engine result passed *into* the LLM so it refines rather
+    // than re-derives the diagnosis (and cannot silently contradict it).
+    jobClassification: (() => {
+      const diagnosis = classifyFailure({ error: failedJob.error, logTail: failedJob.logTail });
+      return diagnosis.category === "unknown"
+        ? null
+        : { category: diagnosis.category, label: diagnosis.label, patterns: diagnosis.matchedPatterns };
+    })(),
   };
 
   try {

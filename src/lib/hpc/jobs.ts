@@ -42,6 +42,25 @@ import { choosePlacement } from "@/lib/hpc/placement";
 import { recordRecoveryEvent } from "@/lib/hpc/recovery";
 import { buildDataContract } from "@/lib/data/profile";
 
+/**
+ * Map a staged input manifest onto the { uri, sizeBytes } shape choosePlacement
+ * consumes. `uri` must carry the *resolved location* of the input: staging
+ * records the real path in `stagedPath`, and registered dataset objects keep
+ * their source URI there (e.g. "hpc:///data/counts.tsv"), which is what lets
+ * data-local placement trigger.
+ *
+ * `source` is only the provenance enum (project_file | dataset_object | demo)
+ * and is never empty, so reading it first would mask every stagedPath.
+ */
+export function placementInputsFromManifest(
+  inputManifest: { stagedPath?: unknown; source?: unknown; sizeBytes?: unknown }[],
+): { uri: string; sizeBytes: bigint }[] {
+  return inputManifest.map((entry) => ({
+    uri: String(entry.stagedPath || entry.source || ""),
+    sizeBytes: safeManifestSize(entry.sizeBytes),
+  }));
+}
+
 export async function ensureProject(userId: string, name = "默认项目") {
   const existing = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
   if (existing) return existing;
@@ -271,13 +290,9 @@ export async function confirmAndSubmit(
       allowExternalPaths: adapterName === "hpc-agent",
     });
     planParams.inputManifest = inputManifest;
-    const placement = choosePlacement(
-      inputManifest.map((entry) => ({
-        uri: String(entry.source || entry.stagedPath || ""),
-        sizeBytes: safeManifestSize(entry.sizeBytes),
-      })),
-      { preferredQueue: typeof planParams.queue === "string" ? planParams.queue : undefined },
-    );
+    const placement = choosePlacement(placementInputsFromManifest(inputManifest), {
+      preferredQueue: typeof planParams.queue === "string" ? planParams.queue : undefined,
+    });
     planParams.placement = placement;
     const dataContract = buildDataContract(
       inputManifest
@@ -947,21 +962,6 @@ async function missingRequiredOutputs(workDir: string, pipelineId: string): Prom
   return missing;
 }
 
-async function hasNonEmptyRequiredOutputs(workDir: string, pipelineId: string): Promise<string[]> {
-  const required = requiredOutputsFor(pipelineId);
-  const { stat } = await import("fs/promises");
-  const missing: string[] = [];
-  for (const rel of required) {
-    try {
-      const info = await stat(join(workDir, "out", rel));
-      if (!info.isFile() || info.size === 0) missing.push(rel);
-    } catch {
-      missing.push(rel);
-    }
-  }
-  return missing;
-}
-
 async function buildCheckReport(workDir: string, pipelineId: string): Promise<CheckReport> {
   const required = requiredOutputsFor(pipelineId);
   const missing: string[] = [];
@@ -986,7 +986,8 @@ async function buildCheckReport(workDir: string, pipelineId: string): Promise<Ch
   };
 }
 
-async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?: Request }) {
+// Exported for the delivery-gate state-transition tests (see workflow-gates / delivery tests).
+export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?: Request }) {
   const elapsedSec =
     job.adapterElapsedSec ||
     (job.startedAt ? Math.max(1, Math.round(((job.endedAt || new Date()).getTime() - job.startedAt.getTime()) / 1000)) : 1);
