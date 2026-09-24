@@ -18,7 +18,7 @@ before(async () => {
   const { rm } = await import("node:fs/promises");
   await rm("prisma/approve-http.db", { force: true }).catch(() => undefined);
   await rm("prisma/approve-http.db-journal", { force: true }).catch(() => undefined);
-  execSync("./node_modules/.bin/prisma db push --skip-generate --accept-data-loss", {
+  execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
