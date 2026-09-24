@@ -67,7 +67,7 @@ export default function OpsCustomersPage() {
       />
 
       {!authed ? (
-        <p className="text-sm text-rose-600">
+        <p className="text-sm text-rose-600 dark:text-rose-400">
           {error || "未登录"}。请先前往{" "}
           <Link href="/ops" className="underline">
             运维台登录
@@ -78,21 +78,21 @@ export default function OpsCustomersPage() {
         <>
           <form onSubmit={search} className="mb-4 flex flex-wrap gap-2">
             <input
-              className="min-w-[240px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-slate-400 focus:bg-white"
+              className="min-w-[240px] flex-1 rounded-xl border border-border bg-muted px-3.5 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-card"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="搜索手机号 / 昵称 / 单位 / 用户 ID"
             />
             <button
               type="submit"
-              className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
+              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
             >
               搜索
             </button>
             {q ? (
               <button
                 type="button"
-                className="rounded-xl bg-slate-100 px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-200"
+                className="rounded-xl bg-muted px-3 py-2.5 text-sm text-foreground hover:bg-accent"
                 onClick={() => {
                   setDraft("");
                   setQ("");
@@ -104,15 +104,15 @@ export default function OpsCustomersPage() {
             ) : null}
           </form>
 
-          {error ? <p className="mb-3 text-sm text-rose-600">{error}</p> : null}
-          <p className="mb-3 text-xs text-slate-500">
+          {error ? <p className="mb-3 text-sm text-rose-600 dark:text-rose-400">{error}</p> : null}
+          <p className="mb-3 text-xs text-muted-foreground">
             共 {total} 位客户{q ? ` · 关键词「${q}」` : ""}
             {loading ? " · 加载中…" : ""}
           </p>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200">
+          <div className="overflow-x-auto rounded-2xl border border-border">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs text-slate-500">
+              <thead className="bg-muted text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">客户</th>
                   <th className="px-4 py-3 font-medium">手机号</th>
@@ -124,37 +124,37 @@ export default function OpsCustomersPage() {
               </thead>
               <tbody>
                 {users.map((u) => (
-                  <tr key={u.id} className="border-t border-slate-100 hover:bg-slate-50/80">
+                  <tr key={u.id} className="border-t border-border hover:bg-accent/80">
                     <td className="px-4 py-3">
                       <Link
                         href={`/ops/customers/${u.id}`}
-                        className="font-medium text-slate-900 hover:underline"
+                        className="font-medium text-foreground hover:underline"
                       >
                         {u.nickname || u.contactName || "—"}
                       </Link>
-                      <div className="text-[11px] text-slate-400">{u.id}</div>
+                      <div className="text-[11px] text-muted-foreground">{u.id}</div>
                     </td>
                     <td className="px-4 py-3">{u.phone}</td>
                     <td className="px-4 py-3">{u.orgName || "—"}</td>
                     <td className="px-4 py-3">
                       {u.wallet ? creditsFromFen(u.wallet.availableFen) : "—"}
                       {u.wallet && u.wallet.frozenFen > 0 ? (
-                        <span className="ml-1 text-xs text-slate-400">
+                        <span className="ml-1 text-xs text-muted-foreground">
                           （冻 {creditsFromFen(u.wallet.frozenFen)}）
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
                       任务 {u._count.jobs} · 支付 {u._count.payments} · 充值 {u._count.rechargeOrders}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
                       {new Date(u.createdAt).toLocaleString("zh-CN")}
                     </td>
                   </tr>
                 ))}
                 {!loading && users.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                       无匹配客户
                     </td>
                   </tr>

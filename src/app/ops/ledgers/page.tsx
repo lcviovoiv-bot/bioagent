@@ -76,7 +76,7 @@ export default function OpsLedgersPage() {
       />
 
       {!authed ? (
-        <p className="text-sm text-rose-600">
+        <p className="text-sm text-rose-600 dark:text-rose-400">
           {error || "未登录"}。请先前往{" "}
           <Link href="/ops" className="underline">
             运维台登录
@@ -87,13 +87,13 @@ export default function OpsLedgersPage() {
         <>
           <form onSubmit={search} className="mb-4 flex flex-wrap gap-2">
             <input
-              className="min-w-[240px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-slate-400 focus:bg-white"
+              className="min-w-[240px] flex-1 rounded-xl border border-border bg-muted px-3.5 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-card"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="搜索手机号 / 昵称 / 备注 / 流水 ID"
             />
             <select
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-slate-400 focus:bg-white"
+              className="rounded-xl border border-border bg-muted px-3 py-2.5 text-sm outline-none focus:border-ring focus:bg-card"
               value={kind}
               onChange={(e) => {
                 setKind(e.target.value);
@@ -108,14 +108,14 @@ export default function OpsLedgersPage() {
             </select>
             <button
               type="submit"
-              className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
+              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
             >
               搜索
             </button>
             {q || kind ? (
               <button
                 type="button"
-                className="rounded-xl bg-slate-100 px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-200"
+                className="rounded-xl bg-muted px-3 py-2.5 text-sm text-foreground hover:bg-accent"
                 onClick={() => {
                   setDraft("");
                   setQ("");
@@ -128,16 +128,16 @@ export default function OpsLedgersPage() {
             ) : null}
           </form>
 
-          {error ? <p className="mb-3 text-sm text-rose-600">{error}</p> : null}
-          <p className="mb-3 text-xs text-slate-500">
+          {error ? <p className="mb-3 text-sm text-rose-600 dark:text-rose-400">{error}</p> : null}
+          <p className="mb-3 text-xs text-muted-foreground">
             共 {total} 条流水{q ? ` · 关键词「${q}」` : ""}
             {kind ? ` · ${LEDGER_KIND_LABEL[kind] || kind}` : ""}
             {loading ? " · 加载中…" : ""}
           </p>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200">
+          <div className="overflow-x-auto rounded-2xl border border-border">
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs text-slate-500">
+              <thead className="bg-muted text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">时间</th>
                   <th className="px-4 py-3 font-medium">客户</th>
@@ -149,21 +149,21 @@ export default function OpsLedgersPage() {
               </thead>
               <tbody>
                 {ledgers.map((l) => (
-                  <tr key={l.id} className="border-t border-slate-100 hover:bg-slate-50/80">
-                    <td className="px-4 py-3 text-xs text-slate-500">
+                  <tr key={l.id} className="border-t border-border hover:bg-accent/80">
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
                       {new Date(l.createdAt).toLocaleString("zh-CN")}
-                      <div className="text-[11px] text-slate-400">{l.id}</div>
+                      <div className="text-[11px] text-muted-foreground">{l.id}</div>
                     </td>
                     <td className="px-4 py-3">
                       {l.user ? (
                         <>
                           <Link
                             href={`/ops/customers/${l.user.id}`}
-                            className="font-medium text-slate-900 hover:underline"
+                            className="font-medium text-foreground hover:underline"
                           >
                             {l.user.nickname || "—"}
                           </Link>
-                          <div className="text-[11px] text-slate-400">{l.user.phone}</div>
+                          <div className="text-[11px] text-muted-foreground">{l.user.phone}</div>
                         </>
                       ) : (
                         "—"
@@ -171,26 +171,26 @@ export default function OpsLedgersPage() {
                     </td>
                     <td className="px-4 py-3">{LEDGER_KIND_LABEL[l.kind] || l.kind}</td>
                     <td className="px-4 py-3">
-                      <span className={l.amountFen >= 0 ? "text-emerald-700" : "text-rose-700"}>
+                      <span className={l.amountFen >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}>
                         {l.amountFen >= 0 ? "+" : ""}
                         {creditsFromFen(l.amountFen)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
                       可用 {creditsFromFen(l.availableAfterFen)} · 冻{" "}
                       {creditsFromFen(l.frozenAfterFen)}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
                       {l.note || "—"}
                       {l.billId ? (
-                        <div className="text-[11px] text-slate-400">账单 {l.billId}</div>
+                        <div className="text-[11px] text-muted-foreground">账单 {l.billId}</div>
                       ) : null}
                     </td>
                   </tr>
                 ))}
                 {!loading && ledgers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                       暂无流水
                     </td>
                   </tr>

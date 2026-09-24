@@ -79,7 +79,7 @@ export default function OpsReviewsPage() {
       />
 
       {!authed ? (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           请先在{" "}
           <a className="underline" href="/ops">
             /ops
@@ -88,40 +88,40 @@ export default function OpsReviewsPage() {
         </p>
       ) : null}
 
-      {error ? <p className="mb-4 text-sm text-red-600">{error}</p> : null}
-      {message ? <p className="mb-4 text-sm text-emerald-700">{message}</p> : null}
+      {error ? <p className="mb-4 text-sm text-red-600 dark:text-red-400">{error}</p> : null}
+      {message ? <p className="mb-4 text-sm text-emerald-700 dark:text-emerald-400">{message}</p> : null}
 
       {lastToken ? (
-        <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+        <div className="mb-6 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm text-amber-950 dark:text-amber-100">
           <div className="font-medium">approvalToken（一次性）</div>
           <code className="mt-1 block break-all text-xs">{lastToken.token}</code>
-          <div className="mt-2 text-xs text-amber-800">
+          <div className="mt-2 text-xs text-amber-800 dark:text-amber-300">
             npm run ai-ops -- apply --id {lastToken.id} --token &lt;上方 token&gt;
           </div>
         </div>
       ) : null}
 
       {authed && rows.length === 0 ? (
-        <p className="text-sm text-slate-500">暂无待审敏感变更。</p>
+        <p className="text-sm text-muted-foreground">暂无待审敏感变更。</p>
       ) : null}
 
       <ul className="space-y-4">
         {rows.map((row) => (
-          <li key={row.id} className="rounded-lg border border-black/[0.06] px-4 py-4">
+          <li key={row.id} className="rounded-lg border border-border px-4 py-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-sm font-medium text-slate-900">
+                <div className="text-sm font-medium text-foreground">
                   {row.action}{" "}
-                  <span className="font-normal text-slate-400">· {row.id}</span>
+                  <span className="font-normal text-muted-foreground">· {row.id}</span>
                 </div>
-                <div className="mt-1 text-xs text-slate-500">
+                <div className="mt-1 text-xs text-muted-foreground">
                   提出人 {row.proposedBy} · {new Date(row.createdAt).toLocaleString()}
                 </div>
-                <div className="mt-2 text-sm text-slate-700">
-                  <span className="text-slate-500">原因：</span>
+                <div className="mt-2 text-sm text-foreground">
+                  <span className="text-muted-foreground">原因：</span>
                   {row.reason || "（无）"}
                 </div>
-                <pre className="mt-2 overflow-x-auto rounded bg-slate-50 p-2 text-xs text-slate-600">
+                <pre className="mt-2 overflow-x-auto rounded bg-muted p-2 text-xs text-muted-foreground">
                   {JSON.stringify(row.payloadPreview, null, 2)}
                 </pre>
               </div>
@@ -130,7 +130,7 @@ export default function OpsReviewsPage() {
                   type="button"
                   disabled={busyId === row.id}
                   onClick={() => void decide(row.id, "approve")}
-                  className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                  className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
                 >
                   批准
                 </button>
@@ -138,7 +138,7 @@ export default function OpsReviewsPage() {
                   type="button"
                   disabled={busyId === row.id}
                   onClick={() => void decide(row.id, "reject")}
-                  className="rounded-md border border-slate-200 px-3 py-1.5 text-xs text-slate-700 disabled:opacity-50"
+                  className="rounded-md border border-border px-3 py-1.5 text-xs text-foreground disabled:opacity-50"
                 >
                   拒绝
                 </button>
