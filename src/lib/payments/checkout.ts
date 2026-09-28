@@ -4,30 +4,138 @@ import {
   liveChannelConfigured,
   type PaymentChannel,
 } from "@/lib/payments/catalog";
+import { createAlipayCheckout, notifyUrlFor, returnUrlFor } from "@/lib/payments/providers/alipay";
+import { createWechatCheckout } from "@/lib/payments/providers/wechat";
+
+export type Scene = "pc" | "mobile" | "inApp";
 
 export type CheckoutIntent = {
   mode: "sandbox" | "qr" | "redirect";
   hint: string;
   product: string;
   notifyPath: string;
+  /** redirect 场景：浏览器跳转到这里（支付宝收银台 / 微信 H5） */
+  payUrl?: string;
+  /** qr 场景：把这个值渲染成二维码给用户扫（微信 Native） */
+  codeUrl?: string;
+  /** JSAPI 场景：前端用它拉起微信支付 */
+  prepayId?: string;
 };
 
-/** Live SDKs are not called until merchant keys are present; default is sandbox checkout. */
+/** 极简 UA 判定：仅用于决定出二维码还是跳转支付 App。 */
+export function detectScene(userAgent?: string): Scene {
+  const ua = (userAgent || "").toLowerCase();
+  if (ua.includes("micromessenger")) return "inApp";
+  if (/android|iphone|ipad|mobile/.test(ua)) return "mobile";
+  return "pc";
+}
+
+function wechatTradeType(scene: Scene) {
+  if (scene === "inApp") return "jsapi" as const;
+  if (scene === "mobile") return "h5" as const;
+  return "native" as const;
+}
+
+/**
+ * 沙箱意图。生产环境只有显式开启沙箱才允许走这里（见 orders.ts sandboxPaymentsEnabled）。
+ * 注意：这里故意不引入 PaymentError，避免与 orders.ts 形成循环依赖；
+ * 错误统一以普通 Error 抛出，由 orders.ts 转成 PaymentError。
+ */
 export function buildCheckout(channel: PaymentChannel, instrument: string): CheckoutIntent {
   const plan = CHANNEL_PLAN[channel];
-  if (process.env.LIVE_PAYMENTS === "1" && liveChannelConfigured(channel)) {
-    return {
-      mode: channel === "wechat" ? "qr" : "redirect",
-      product: plan.liveProduct,
-      notifyPath: plan.notifyPath,
-      hint: `${instrumentLabel(channel, instrument)}：${channel === "wechat" ? "请扫码完成支付" : "即将跳转收银台"}。`,
-    };
-  }
   return {
     mode: "sandbox",
     product: plan.liveProduct,
     notifyPath: plan.notifyPath,
-    // User-facing only — the merchant/integration details live on `product`/`notifyPath`.
     hint: `${instrumentLabel(channel, instrument)}：当前为沙箱环境，可点「沙箱确认到账」完成测试入账。`,
   };
+}
+
+export type CheckoutRequest = {
+  channel: PaymentChannel;
+  instrument: string;
+  orderId: string;
+  amountFen: number;
+  scene?: Scene;
+  clientIp?: string;
+  openid?: string;
+};
+
+/**
+ * 生成真实收款入口。
+ *
+ * 生产纪律：配置了 LIVE_PAYMENTS=1 且密钥齐全时，必须拿到真实付款地址/二维码；
+ * 失败一律抛错，**绝不退回沙箱**，以免出现「以为付了其实没付」的账目事故。
+ */
+export async function createCheckoutIntent(input: CheckoutRequest): Promise<CheckoutIntent> {
+  const plan = CHANNEL_PLAN[input.channel];
+  const label = instrumentLabel(input.channel, input.instrument);
+
+  if (process.env.LIVE_PAYMENTS !== "1" || !liveChannelConfigured(input.channel)) {
+    return buildCheckout(input.channel, input.instrument);
+  }
+
+  const scene = input.scene || "pc";
+  const subject = "账户充值";
+
+  // 企业微信通道底层复用同一个微信支付商户号
+  if (input.channel === "wechat" || input.channel === "wecom") {
+    const result = await createWechatCheckout({
+      orderId: input.orderId,
+      amountFen: input.amountFen,
+      description: subject,
+      notifyUrl: notifyUrlFor("wechat"),
+      // 微信内若还没拿到 openid，退化为 Native 扫码，保证任何场景都能付
+      tradeType: scene === "inApp" && !input.openid ? "native" : wechatTradeType(scene),
+      openid: input.openid,
+      clientIp: input.clientIp,
+    });
+    if (result.codeUrl) {
+      return {
+        mode: "qr",
+        product: plan.liveProduct,
+        notifyPath: plan.notifyPath,
+        codeUrl: result.codeUrl,
+        hint: `${label}：请使用微信扫描二维码完成支付。`,
+      };
+    }
+    if (result.h5Url) {
+      return {
+        mode: "redirect",
+        product: plan.liveProduct,
+        notifyPath: plan.notifyPath,
+        payUrl: result.h5Url,
+        hint: `${label}：即将跳转微信完成支付。`,
+      };
+    }
+    return {
+      mode: "redirect",
+      product: plan.liveProduct,
+      notifyPath: plan.notifyPath,
+      prepayId: result.prepayId,
+      hint: `${label}：请在微信内完成支付。`,
+    };
+  }
+
+  if (input.channel === "alipay") {
+    const result = createAlipayCheckout({
+      orderId: input.orderId,
+      amountFen: input.amountFen,
+      subject,
+      notifyUrl: notifyUrlFor("alipay"),
+      returnUrl: returnUrlFor({ orderId: input.orderId }),
+      product: scene === "pc" ? "page" : "wap",
+      sandbox: process.env.ALIPAY_USE_SANDBOX_GATEWAY === "1",
+    });
+    return {
+      mode: "redirect",
+      product: plan.liveProduct,
+      notifyPath: plan.notifyPath,
+      payUrl: result.payUrl,
+      hint: `${label}：即将跳转支付宝收银台完成支付。`,
+    };
+  }
+
+  // 银联/云闪付：对外支付要素尚未实现，明确报错而不是假装成功
+  throw new Error("云闪付通道尚未完成下单对接，请改用微信或支付宝");
 }
