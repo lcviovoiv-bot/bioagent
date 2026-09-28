@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { newId } from "@/lib/ids";
 import { rechargeInTx } from "@/lib/billing/wallet";
-import { buildCheckout, type CheckoutIntent } from "@/lib/payments/checkout";
+import { buildCheckout, createCheckoutIntent, type CheckoutIntent, type Scene } from "@/lib/payments/checkout";
 import {
   CHANNEL_LABEL,
   instrumentLabel,
@@ -34,6 +34,12 @@ export async function createPaymentOrder(input: {
   channel: string;
   instrument?: string;
   amountFen: number;
+  /** PC / 手机 / 微信内 —— 决定出二维码还是跳转 */
+  scene?: Scene;
+  /** H5 支付风控需要的用户终端 IP */
+  clientIp?: string;
+  /** JSAPI 支付所需 */
+  openid?: string;
 }): Promise<{ order: Awaited<ReturnType<typeof prisma.paymentOrder.create>>; checkout: CheckoutIntent }> {
   if (!isPaymentChannel(input.channel)) {
     throw new PaymentError("不支持的支付通道");
@@ -48,7 +54,7 @@ export async function createPaymentOrder(input: {
   const channel: PaymentChannel = input.channel;
   const instrument = normalizeInstrument(channel, input.instrument);
   const id = newId("pay");
-  const checkout = buildCheckout(channel, instrument);
+  // 先创建订单，再用订单号去通道侧下单：即便下单失败，订单仍留痕，便于排查与对账。
   const order = await prisma.paymentOrder.create({
     data: {
       id,
@@ -60,6 +66,23 @@ export async function createPaymentOrder(input: {
       note: `待支付 ${instrumentLabel(channel, instrument)}`,
     },
   });
+
+  let checkout: CheckoutIntent;
+  try {
+    checkout = await createCheckoutIntent({
+      channel,
+      instrument,
+      orderId: id,
+      amountFen,
+      scene: input.scene,
+      clientIp: input.clientIp,
+      openid: input.openid,
+    });
+  } catch (e) {
+    // 通道侧下单失败时保留订单（pending），由用户重试或运维处理，不做静默降级。
+    const message = e instanceof Error ? e.message : "下单失败";
+    throw new PaymentError(message, /尚未完成下单对接/.test(message) ? 501 : 502);
+  }
   return { order, checkout };
 }
 
