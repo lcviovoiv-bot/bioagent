@@ -316,6 +316,45 @@ function runPython(script: string, cwd: string): Promise<void> {
   });
 }
 
+const FIGURE_EXT = /\.(svg|png|jpg|jpeg|pdf)$/i;
+
+/**
+ * List the figures the run actually produced.
+ *
+ * Real HPC runs return charts drawn from their own outputs (counts.txt, STAR
+ * logs, QC tables). Those must be visible instead of the "placeholder, no
+ * figures" wording, which only applies when nothing was produced.
+ */
+async function appendFigureSection(workDir: string): Promise<void> {
+  const outDir = join(workDir, "out");
+  let names: string[] = [];
+  try {
+    names = (await readdir(outDir)).filter((name) => FIGURE_EXT.test(name)).sort();
+  } catch {
+    return;
+  }
+  const reportPath = join(outDir, "REPORT.md");
+  let report = "";
+  try {
+    report = await readFile(reportPath, "utf8");
+  } catch {
+    report = "";
+  }
+  const section = names.length
+    ? `\n## 出版级图表\n\n本次运行共产出 ${names.length} 张图表，均由真实计算结果绘制（见 \`FIGURE_INDEX.md\`）。\n\n${names
+        .map((name) => `- \`${name}\``)
+        .join("\n")}\n`
+    : "\n## 出版级图表\n\n本次运行未产出图表文件。\n";
+  const marker = "## 出版级图表";
+  const body = report.includes(marker)
+    ? report.replace(
+        new RegExp(`${marker}[\\s\\S]*?(?=\\n## |$)`),
+        section.trim().concat("\n"),
+      )
+    : `${report.trim()}\n${section}`;
+  await writeFile(reportPath, body.startsWith("#") ? body : `# 交付\n${body}`, "utf8");
+}
+
 /**
  * Copy the generated program into the delivery tree and run it once.
  * Failure to execute does not drop the script from the package.
@@ -359,6 +398,7 @@ export async function publishAnalysisCode(workDir: string): Promise<void> {
       "\n## 可复现代码\n\n- `使用说明.md` — 每个文件的用途、环境、复现命令、输入输出、种子和图注\n- `code/analysis.py` — 带中文步骤注释的分析脚本\n- `code/plot_figures.py` — 重画火山图的作图脚本\n- `code/requirements.txt` — Python >= 3.9，仅标准库\n- `code/run.sh` — `bash code/run.sh`\n";
     await writeFile(reportPath, report ? `${report.trim()}\n${extra}` : `# 交付\n${extra}`, "utf8");
   }
+  await appendFigureSection(workDir);
   try {
     const guide = await readFile(join(workDir, "code", "使用说明.md"));
     await writeFile(join(workDir, "out", "使用说明.md"), guide);
