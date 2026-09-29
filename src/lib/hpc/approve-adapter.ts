@@ -1,4 +1,5 @@
 import type { AdapterName } from "@/lib/hpc/types";
+import { getPipeline } from "@/lib/pipelines/catalog";
 
 const ADAPTERS: readonly AdapterName[] = ["mock", "local", "tianhe-yh", "tianhe-stub", "hpc-agent", "biogenius"];
 
@@ -33,5 +34,14 @@ export function resolveApproveAdapter(input: {
 }): AdapterName {
   if (input.pipelineId === "biogenius-v1" || input.chainOrchestration) return "biogenius";
   if (agentPipelines().has(input.pipelineId)) return "hpc-agent";
+  // A pipeline catalogued as requiresTianhe:"local" declares it never needs
+  // the cluster; pinning the whole deployment to HPC_ADAPTER=tianhe-yh must
+  // not drag those onto yhbatch (bulk-rnaseq-v1 counts runs shipped to the
+  // FASTQ STAR script and failed). Unknown pipelines keep the old behavior.
+  try {
+    if (getPipeline(input.pipelineId).requiresTianhe === "local") return "local";
+  } catch {
+    /* unknown pipeline id: fall through to the configured adapter */
+  }
   return configuredAdapter();
 }

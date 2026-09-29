@@ -41,6 +41,7 @@ import { appendExecutionLedger, type CheckReport } from "@/lib/hpc/execution-led
 import { choosePlacement } from "@/lib/hpc/placement";
 import { recordRecoveryEvent } from "@/lib/hpc/recovery";
 import { buildDataContract } from "@/lib/data/profile";
+import { latestFilesByName } from "@/lib/uploads/session";
 
 /**
  * Map a staged input manifest onto the { uri, sizeBytes } shape choosePlacement
@@ -81,13 +82,34 @@ export async function createDraftPlan(input: {
   /** Owning chat thread, so the sidebar can list the task that produced this plan. */
   conversationId?: string;
 }) {
-  const params = {
+  const params: Record<string, unknown> = {
     ...hubHierarchyParams(input.pipelineId, input.params),
     ...(input.params || {}),
     // Persist route evidence so a plan always records which route selected it.
     selectedRouteId: input.pipelineId,
     selectedRouteSource: input.routeSource || "catalog",
   };
+  // Auto-bind the project's own uploads (数据区) so approving a draft never
+  // dies on MissingInputError when the user already dropped matching files.
+  // Latest file wins per name (re-upload supersedes), only files the pipeline
+  // actually stages (stageFileName) are picked, explicit selection and the
+  // demo-data flag always take precedence.
+  const hasExplicitInputs =
+    Array.isArray(params.inputFileIds) ||
+    Array.isArray(params.datasetObjectIds) ||
+    params.useDemoData === true;
+  if (!hasExplicitInputs) {
+    const bindable = latestFilesByName(
+      await prisma.projectFile.findMany({
+        where: { projectId: input.projectId },
+        orderBy: { createdAt: "asc" },
+        take: 50,
+      }),
+    )
+      .filter((f) => stageFileName(f.kind, f.name, input.pipelineId))
+      .slice(0, 12);
+    if (bindable.length) params.inputFileIds = bindable.map((f) => f.id);
+  }
   const pipe = assertPipelineSubmittable(input.pipelineId, params);
   // BioMaster parity: a plan must carry resolvable route evidence.
   assertPlanRouteEvidence(input.pipelineId, params);
