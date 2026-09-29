@@ -19,7 +19,20 @@ export type Me = {
   wallet: { availableFen: number; frozenFen: number };
 };
 
-type SidebarPlan = { id: string; pipelineId: string; status: string };
+/**
+ * One row in 「分析项目」. Mirrors `WorkbenchTask` from
+ * `src/lib/workbench/tasks.ts` (declared locally so this client component never
+ * pulls the server-only module into the bundle).
+ */
+type SidebarTask = {
+  id: string;
+  conversationId: string;
+  planId: string;
+  title: string;
+  status: string;
+  pipelineId: string;
+  createdAt: string;
+};
 
 type RightTab = "plan" | "jobs" | "files";
 
@@ -29,8 +42,18 @@ const RIGHT_TABS: { id: RightTab; label: string }[] = [
   { id: "files", label: "文件" },
 ];
 
+/** MM-DD HH:mm — enough to tell two same-named tasks apart, no locale surprises. */
+function taskTimeLabel(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 function planStatusLabel(s: string): string {
   switch (s) {
+    case "chat":
+      return "对话中";
     case "draft":
       return "草稿";
     case "locked":
@@ -384,6 +407,11 @@ export function Workbench() {
   const [reviseNonce, setReviseNonce] = useState(0);
   /** Bumped by 「新建分析」 so ChatPane opens a brand-new conversation. */
   const [newThreadNonce, setNewThreadNonce] = useState(0);
+  /** Thread the centre pane is showing — the row highlighted in the left rail. */
+  const [activeConversationId, setActiveConversationId] = useState("");
+  /** Rail click target: the thread to replay, plus a nonce so re-clicks replay. */
+  const [loadConversationId, setLoadConversationId] = useState("");
+  const [loadConversationNonce, setLoadConversationNonce] = useState(0);
   /** Analysis-only surface (former 编排); mode picker removed. */
   const mode = DEFAULT_WORKBENCH_MODE;
 
@@ -394,8 +422,9 @@ export function Workbench() {
   /** Settings sheet is hoisted here so the profile menu can open it too. */
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  // Left sidebar data (same /api/projects the PlanPane already uses).
-  const [plans, setPlans] = useState<SidebarPlan[]>([]);
+  // Left sidebar data: files come from /api/projects, the task list from
+  // /api/conversations (threads + the plans they produced).
+  const [tasks, setTasks] = useState<SidebarTask[]>([]);
   const [files, setFiles] = useState<ListedFile[]>([]);
   const [search, setSearch] = useState("");
 
@@ -410,11 +439,18 @@ export function Workbench() {
 
   const loadSidebar = useCallback(async () => {
     try {
-      const res = await fetch("/api/projects", { headers: authHeaders() });
-      if (!res.ok) return;
-      const data = await res.json();
-      setPlans(data.plans || []);
-      setFiles(data.files || []);
+      const [projectsRes, tasksRes] = await Promise.all([
+        fetch("/api/projects", { headers: authHeaders() }),
+        fetch("/api/conversations", { headers: authHeaders() }),
+      ]);
+      if (projectsRes.ok) {
+        const data = await projectsRes.json();
+        setFiles(data.files || []);
+      }
+      if (tasksRes.ok) {
+        const data = await tasksRes.json();
+        setTasks(data.tasks || []);
+      }
     } catch {
       /* non-fatal: nav list just stays empty */
     }
@@ -454,19 +490,49 @@ export function Workbench() {
     void fetch("/api/auth/logout", { method: "POST" }).finally(() => router.replace("/login"));
   }, [router]);
 
-  const focusedPlan = plans.find((p) => p.id === latestPlanId);
   const q = search.trim().toLowerCase();
-  const filteredPlans = useMemo(
-    () => plans.filter((p) => safePipelineName(p.pipelineId).toLowerCase().includes(q)),
-    [plans, q],
+  const filteredTasks = useMemo(
+    () =>
+      tasks.filter(
+        (t) =>
+          t.title.toLowerCase().includes(q) || safePipelineName(t.pipelineId).toLowerCase().includes(q),
+      ),
+    [tasks, q],
   );
+  /** Status of the plan the right dock is showing, passed down to the chat pane. */
+  const focusedPlanStatus = tasks.find((t) => t.planId && t.planId === latestPlanId)?.status || "";
   const uploaded = useMemo(() => files.filter((f) => f.kind !== "output" && f.kind !== "plot"), [files]);
   const filteredFiles = useMemo(() => uploaded.filter((f) => f.name.toLowerCase().includes(q)), [uploaded, q]);
 
-  const openPlan = useCallback((id: string) => {
-    setLatestPlanId(id);
+  /**
+   * A plan was drafted/selected in the current thread. Refresh the rail so the
+   * task row picks up its new status right away.
+   */
+  const openPlan = useCallback(
+    (id: string) => {
+      setLatestPlanId(id);
+      setRightOpen(true);
+      setRightTab("plan");
+      void loadSidebar();
+    },
+    [loadSidebar],
+  );
+
+  /**
+   * Rail click on a remembered task: replay its thread in the centre pane and
+   * point the dock at whatever plan it carried. Tasks with no thread (plans
+   * drafted before pairing existed) fall back to the plan-only view.
+   */
+  const openTask = useCallback((task: SidebarTask) => {
+    setLatestPlanId(task.planId || "");
+    setPlanRefresh((n) => n + 1);
+    if (task.conversationId) {
+      setActiveConversationId(task.conversationId);
+      setLoadConversationId(task.conversationId);
+      setLoadConversationNonce((n) => n + 1);
+    }
     setRightOpen(true);
-    setRightTab("plan");
+    setRightTab(task.planId ? "plan" : "jobs");
   }, []);
 
   /** Chat lock pins the plan; the jobs tab is the reconfirm task card. */
@@ -476,6 +542,24 @@ export function Workbench() {
     setRefreshJobs((n) => n + 1);
     setRightOpen(true);
     setRightTab("jobs");
+  }, []);
+
+  /** A fresh thread got its first id — surface it in the rail immediately. */
+  const onThreadCreated = useCallback(
+    (conversationId: string) => {
+      setActiveConversationId(conversationId);
+      void loadSidebar();
+    },
+    [loadSidebar],
+  );
+
+  /**
+   * A remembered thread finished replaying. Trust the plan it actually carried
+   * over whatever the rail guessed, so the dock follows the transcript.
+   */
+  const onThreadRestored = useCallback((info: { conversationId: string; planId: string }) => {
+    setActiveConversationId(info.conversationId);
+    if (info.planId) setLatestPlanId(info.planId);
   }, []);
 
   const onPlanApproved = useCallback(
@@ -561,11 +645,16 @@ export function Workbench() {
                 onClick={() => {
                   // Same intent as the pane's own 「新对话」, raised from the
                   // sidebar: a fresh analysis means a fresh thread, otherwise
-                  // the new request would keep riding the old context.
+                  // the new request would keep riding the old context. The
+                  // thread we are leaving stays in the rail — it is stored
+                  // server-side, so this only clears the local focus.
                   setNewThreadNonce((n) => n + 1);
+                  setActiveConversationId("");
+                  setLoadConversationId("");
                   setLatestPlanId("");
                   setRightOpen(true);
                   setRightTab("plan");
+                  void loadSidebar();
                 }}
                 className="pressable flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-2 text-xs font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
               >
@@ -589,26 +678,34 @@ export function Workbench() {
             </div>
 
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 pb-3">
-              <CollapsibleSidebarGroup label="分析项目" count={filteredPlans.length}>
-                {filteredPlans.length === 0 ? (
+              <CollapsibleSidebarGroup label="分析项目" count={filteredTasks.length} defaultOpen>
+                {filteredTasks.length === 0 ? (
                   <p className="px-2 text-xs text-muted-foreground">
                     暂无项目。与智生对话或点「新建分析」。
                   </p>
                 ) : (
                   <ul className="space-y-0.5">
-                    {filteredPlans.map((p) => {
-                      const active = p.id === latestPlanId;
+                    {filteredTasks.map((t) => {
+                      const active = t.conversationId
+                        ? t.conversationId === activeConversationId
+                        : t.planId === latestPlanId;
                       return (
-                        <li key={p.id}>
+                        <li key={t.id}>
                           <button
                             type="button"
-                            onClick={() => openPlan(p.id)}
+                            onClick={() => openTask(t)}
                             className={sidebarRowClass(active)}
+                            title={t.title}
                           >
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs">{safePipelineName(p.pipelineId)}</span>
-                              <span className="block text-[10px] text-muted-foreground">
-                                {planStatusLabel(p.status)}
+                              <span className="block truncate text-xs">{t.title}</span>
+                              <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                                <span className="truncate">{planStatusLabel(t.status)}</span>
+                                {t.createdAt ? (
+                                  <span className="ml-auto shrink-0 tabular-nums">
+                                    {taskTimeLabel(t.createdAt)}
+                                  </span>
+                                ) : null}
                               </span>
                             </span>
                           </button>
@@ -668,12 +765,16 @@ export function Workbench() {
             mode={mode}
             reviseNonce={reviseNonce}
             newThreadNonce={newThreadNonce}
+            loadConversationId={loadConversationId}
+            loadConversationNonce={loadConversationNonce}
             focusPlanId={latestPlanId}
-            focusPlanStatus={focusedPlan?.status || ""}
+            focusPlanStatus={focusedPlanStatus}
             onPlan={openPlan}
             onPlanLocked={openLockedPlan}
             onPlanApproved={onPlanApproved}
             onNeedLogin={() => router.replace("/login")}
+            onThreadCreated={onThreadCreated}
+            onThreadRestored={onThreadRestored}
           />
         </main>
 
@@ -718,7 +819,7 @@ export function Workbench() {
                 <PlanPane
                   planId={latestPlanId}
                   planRefresh={planRefresh}
-                  onDrafted={(id) => setLatestPlanId(id)}
+                  onDrafted={openPlan}
                   onRequestRevise={() => setReviseNonce((n) => n + 1)}
                   onSubmitted={() => {
                     setRefreshJobs((n) => n + 1);

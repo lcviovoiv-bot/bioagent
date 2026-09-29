@@ -78,6 +78,8 @@ export async function createDraftPlan(input: {
   timeSec?: number;
   /** Optional route provenance (BioMaster selected_route_id parity). */
   routeSource?: string;
+  /** Owning chat thread, so the sidebar can list the task that produced this plan. */
+  conversationId?: string;
 }) {
   const params = {
     ...hubHierarchyParams(input.pipelineId, input.params),
@@ -104,6 +106,7 @@ export async function createDraftPlan(input: {
       userId: input.userId,
       projectId: input.projectId,
       pipelineId: pipe.id,
+      conversationId: input.conversationId || null,
       status: "draft",
       paramsJson: JSON.stringify(params),
       cpus,

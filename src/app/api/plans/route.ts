@@ -18,13 +18,20 @@ export async function POST(req: Request) {
     sampleCount?: number;
     cpus?: number;
     params?: Record<string, unknown>;
+    /** Chat thread that asked for this draft, so the sidebar can pair them. */
+    conversationId?: string;
   };
   if (!body.pipelineId) return NextResponse.json({ error: "pipelineId required" }, { status: 400 });
   const project = await ensureProject(userId);
+  // Only accept a thread the caller actually owns.
+  const ownedConversation = body.conversationId
+    ? await prisma.conversation.findFirst({ where: { id: body.conversationId, userId }, select: { id: true } })
+    : null;
   try {
     const plan = await createDraftPlan({
       userId,
       projectId: project.id,
+      conversationId: ownedConversation?.id,
       pipelineId: body.pipelineId,
       sampleCount: body.sampleCount,
       cpus: body.cpus,
