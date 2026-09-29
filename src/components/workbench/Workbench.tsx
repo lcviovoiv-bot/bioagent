@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { Typography } from "@heroui/react";
 import { authHeaders, clearSession } from "@/lib/client-auth";
-import { PRODUCT_NAME_ZH, SLOGAN_ZH } from "@/lib/brand";
+import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH, SLOGAN_ZH } from "@/lib/brand";
 import { ChatPane } from "@/components/workbench/ChatPane";
 import { PlanPane } from "@/components/workbench/PlanPane";
 import { JobsPane } from "@/components/workbench/JobsPane";
@@ -820,14 +819,20 @@ export function Workbench() {
               <Icon.panelLeft />
             </button>
           )}
-          <Image
-            src="/biogenius-horizontal.svg"
-            alt={PRODUCT_NAME_ZH}
-            width={169}
-            height={48}
-            priority
-            className="h-12 w-[169px] shrink-0 rounded-md bg-white object-contain px-0.5 py-0.5"
-          />
+          {/* Brand mark, split-rendered: the cell icon keeps its original size
+              while the wordmark is plain HTML text — so 「文字大一点」 never
+              scales the icon along with it (the old one-piece SVG did).
+              Transparent background; dark mode flips the wordmark to a light
+              tint so it stays readable on the glass header. */}
+          <div className="flex h-10 shrink-0 items-center gap-2 rounded-md px-2" title={PRODUCT_NAME_EN}>
+            <svg width="35" height="35" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+              <circle cx="50" cy="50" r="44" fill="#0F6E56" />
+              <rect x="53" y="28" width="14" height="44" rx="7" fill="#FFFFFF" />
+            </svg>
+            <span className="font-heading text-[22px] leading-none font-semibold tracking-tight text-[#10231D] dark:text-[#D9E6E0]">
+              {PRODUCT_NAME_EN}
+            </span>
+          </div>
           <div className="min-w-0">
             <Typography.Heading level={5} weight="semibold" className="truncate tracking-wide text-primary">
               {SLOGAN_ZH}
