@@ -13,6 +13,35 @@ after(async () => {
 });
 
 describe("analysis script bundle", () => {
+  it("lists produced figures without deleting later report sections", async () => {
+    const { mkdir, writeFile } = await import("node:fs/promises");
+    const workDir = await mkdtemp(join(tmpdir(), "analysis-figure-report-"));
+    dirs.push(workDir);
+    await writeAnalysisBundle(workDir, {
+      planId: "plan_figure_report",
+      pipelineId: "plot-agent-v1",
+      pipelineName: "Plot",
+      sampleCount: 1,
+      steps: [{ label: "绘制质控图", tools: "plot" }],
+      inputs: [{ name: "counts.tsv" }],
+    });
+    await mkdir(join(workDir, "out"), { recursive: true });
+    await writeFile(join(workDir, "out", "qc.png"), "png", "utf8");
+    await writeFile(
+      join(workDir, "out", "REPORT.md"),
+      "# 交付\n\n## 出版级图表\n\n旧内容\n\n## 结果说明\n\n该章节必须保留。\n",
+      "utf8",
+    );
+
+    await publishAnalysisCode(workDir);
+
+    const report = await readFile(join(workDir, "out", "REPORT.md"), "utf8");
+    assert.match(report, /本次运行共产出 1 张图表/);
+    assert.match(report, /`qc\.png`/);
+    assert.match(report, /## 结果说明\n\n该章节必须保留。/);
+    assert.match(report, /## 可复现代码/);
+  });
+
   it("comments each plan step in Chinese and records the seed and rerun command", async () => {
     const bundle = renderAnalysisBundle({
       planId: "plan_seed",
