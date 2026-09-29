@@ -34,14 +34,23 @@ export function resolveApproveAdapter(input: {
 }): AdapterName {
   if (input.pipelineId === "biogenius-v1" || input.chainOrchestration) return "biogenius";
   if (agentPipelines().has(input.pipelineId)) return "hpc-agent";
+  const configured = configuredAdapter();
   // A pipeline catalogued as requiresTianhe:"local" declares it never needs
   // the cluster; pinning the whole deployment to HPC_ADAPTER=tianhe-yh must
   // not drag those onto yhbatch (bulk-rnaseq-v1 counts runs shipped to the
-  // FASTQ STAR script and failed). Unknown pipelines keep the old behavior.
+  // FASTQ STAR script and failed). Only the real cluster adapters are
+  // overridden: an explicit mock / local / tianhe-stub pin is a deliberate
+  // operator or test choice and stays honored, so the settle suite can still
+  // exercise every adapter end to end. Unknown pipelines keep the old behavior.
   try {
-    if (getPipeline(input.pipelineId).requiresTianhe === "local") return "local";
+    if (
+      (configured === "tianhe-yh" || configured === "hpc-agent") &&
+      getPipeline(input.pipelineId).requiresTianhe === "local"
+    ) {
+      return "local";
+    }
   } catch {
     /* unknown pipeline id: fall through to the configured adapter */
   }
-  return configuredAdapter();
+  return configured;
 }

@@ -42,15 +42,17 @@ describe("HeroUI ADOPT wave (workbench hybrid)", () => {
     assert.doesNotMatch(login, /SLOGAN_ZH/);
   });
 
-  it("collapses the 分析项目 sidebar group by default", () => {
+  it("keeps the 分析项目 sidebar group collapsible and open by default", () => {
     const wb = read("src/components/workbench/Workbench.tsx");
     // The group header doubles as a disclosure toggle whose body is unmounted
-    // while closed, and the group opts into the collapsed default so the rail
-    // opens as a short, scannable list.
+    // while closed. The component's own default stays collapsed (short,
+    // scannable rail), while the 分析项目 task feed opts into defaultOpen so
+    // the user's projects are visible without a click (filteredTasks, not the
+    // old filteredPlans — the rail lists WorkbenchTask rows, not raw plans).
     assert.match(wb, /function CollapsibleSidebarGroup\(/);
     assert.match(wb, /defaultOpen = false/);
     assert.match(wb, /\{open \? <div>\{children\}<\/div> : null\}/);
-    assert.match(wb, /<CollapsibleSidebarGroup label="分析项目" count=\{filteredPlans\.length\}>/);
+    assert.match(wb, /<CollapsibleSidebarGroup label="分析项目" count=\{filteredTasks\.length\} defaultOpen>/);
     assert.match(wb, /<\/CollapsibleSidebarGroup>/);
     // 数据集 keeps the plain label — only the projects group folds.
     assert.match(wb, /<SidebarGroupLabel>数据集<\/SidebarGroupLabel>/);

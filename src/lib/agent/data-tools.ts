@@ -3,6 +3,7 @@ import { resolve, sep } from "path";
 import { prisma } from "@/lib/db";
 import { cleanTableText, detectTableKind } from "@/lib/data/profile";
 import { latestFilesByName } from "@/lib/uploads/session";
+import { extractPdfText, isPdfFilename } from "@/lib/literature/pdf";
 
 /**
  * Read-only data tools for 智生.
@@ -23,7 +24,7 @@ import { latestFilesByName } from "@/lib/uploads/session";
  *    broken turn.
  */
 
-export const DATA_TOOL_NAMES = ["list_uploaded_files", "read_uploaded_table"] as const;
+export const DATA_TOOL_NAMES = ["list_uploaded_files", "read_uploaded_table", "read_uploaded_pdf"] as const;
 export type DataToolName = (typeof DATA_TOOL_NAMES)[number];
 
 /** Extensions whose bytes are text we can safely show the model. */
@@ -32,6 +33,13 @@ export const PREVIEW_DEFAULT_ROWS = 20;
 export const PREVIEW_MAX_ROWS = 50;
 /** Guard against a 10 GB counts matrix: previews only ever read a prefix. */
 const READ_MAX_BYTES = 256 * 1024;
+
+/** PDF reading guards: bounded pages/chars and a hard byte ceiling. */
+const PDF_DEFAULT_PAGES = 60;
+const PDF_MAX_PAGES = 120;
+const PDF_DEFAULT_CHARS = 40_000;
+const PDF_MAX_CHARS = 120_000;
+const PDF_MAX_READ_BYTES = 64 * 1024 * 1024;
 
 export type DataToolContext = { projectId: string };
 
@@ -83,6 +91,30 @@ export function dataToolSchemas(): ToolSchema[] {
         },
       },
     },
+    {
+      type: "function",
+      function: {
+        name: "read_uploaded_pdf",
+        description:
+          "只读地抽取某个已上传 PDF 文献的正文文本（默认前 40k 字符，可指定页数上限）。用于阅读论文内容、方法学步骤、数据来源（GSE 编号等）。文件名必须来自 list_uploaded_files。图片型扫描 PDF 无法抽出文本时会如实说明。",
+        parameters: {
+          type: "object",
+          properties: {
+            name: { type: "string", description: "PDF 文件名，必须来自 list_uploaded_files 的返回结果" },
+            pages: {
+              type: "integer",
+              description: "最多解析前 N 页，默认 60",
+            },
+            maxChars: {
+              type: "integer",
+              description: "最多返回前 N 个字符，默认 40000",
+            },
+          },
+          required: ["name"],
+          additionalProperties: false,
+        },
+      },
+    },
   ];
 }
 
@@ -112,10 +144,14 @@ export function formatBytes(size: bigint): string {
 async function listUploadedFiles(ctx: DataToolContext): Promise<string> {
   const files = await loadUploadedFiles(ctx);
   if (!files.length) {
-    return "项目里还没有任何已上传的文件。请告诉用户可以在中间栏上传 counts/metadata 等数据文件。";
+    return "项目里还没有任何已上传的文件。请告诉用户可以在中间栏上传 counts/metadata 等数据文件，或 PDF 文献。";
   }
   const lines = files.map((f, i) => {
-    const readable = READABLE.test(f.name) ? "可预览" : "不可预览（非文本表格）";
+    const readable = READABLE.test(f.name)
+      ? "可预览"
+      : isPdfFilename(f.name)
+        ? "可读全文（PDF 文献，用 read_uploaded_pdf）"
+        : "不可预览（非文本表格）";
     return `${i + 1}. ${f.name} | kind=${f.kind} | ${formatBytes(f.size)} | ${readable} | 上传于 ${f.createdAt.toISOString().slice(0, 16).replace("T", " ")}`;
   });
   return `共 ${files.length} 个文件：\n${lines.join("\n")}`;
@@ -172,6 +208,48 @@ async function readUploadedTable(ctx: DataToolContext, args: Record<string, unkn
   ].join("\n");
 }
 
+async function readUploadedPdf(ctx: DataToolContext, args: Record<string, unknown>): Promise<string> {
+  const wanted = String(args.name ?? "").trim();
+  if (!wanted) return "错误：缺少 name 参数。请先调用 list_uploaded_files 获取准确文件名。";
+
+  const files = await loadUploadedFiles(ctx);
+  const file =
+    files.find((f) => f.name === wanted) ||
+    files.find((f) => f.name.toLowerCase() === wanted.toLowerCase());
+  if (!file) {
+    return `错误：项目里没有名为「${wanted}」的文件。现有文件：${files.map((f) => f.name).join("、") || "（无）"}`;
+  }
+  if (!isPdfFilename(file.name)) {
+    return `错误：「${file.name}」不是 PDF。读取表格请用 read_uploaded_table。`;
+  }
+
+  // Path safety: same containment re-check as read_uploaded_table.
+  const root = blobsRoot();
+  const abs = resolve(root, file.relPath);
+  if (abs !== root && !abs.startsWith(root + sep)) {
+    return "错误：文件路径越界，已拒绝读取。";
+  }
+
+  let buf: Buffer;
+  try {
+    buf = await readFile(abs);
+  } catch {
+    return `错误：无法读取「${file.name}」（文件可能未完整落盘）。`;
+  }
+  if (buf.length > PDF_MAX_READ_BYTES) buf = buf.subarray(0, PDF_MAX_READ_BYTES);
+
+  const pages = Math.min(Math.max(Number(args.pages) || PDF_DEFAULT_PAGES, 1), PDF_MAX_PAGES);
+  const maxChars = Math.min(Math.max(Number(args.maxChars) || PDF_DEFAULT_CHARS, 1000), PDF_MAX_CHARS);
+  const result = await extractPdfText(buf, { maxPages: pages, maxChars });
+  if (!result.ok) return `错误：无法解析 PDF「${file.name}」：${result.error}`;
+  if (!result.text.trim()) {
+    return `PDF「${file.name}」共 ${result.pages} 页，但没有可抽取的文本（可能是扫描图片型 PDF，需要 OCR）。`;
+  }
+
+  const body = result.truncated ? `${result.text}\n\n[仅展示前 ${result.pages} 页 / ${result.text.length} 字符，被截断]` : result.text;
+  return `PDF 文献「${file.name}」（解析 ${result.pages} 页，约 ${result.text.length} 字符${result.truncated ? "，已截断" : ""}）正文如下：\n\n${body}`;
+}
+
 /**
  * Execute one tool call. Always resolves to a string — never throws — so a
  * rejected or failed read becomes a sentence the model can act on.
@@ -192,6 +270,7 @@ export async function runDataTool(
   try {
     if (name === "list_uploaded_files") return await listUploadedFiles(ctx);
     if (name === "read_uploaded_table") return await readUploadedTable(ctx, args);
+    if (name === "read_uploaded_pdf") return await readUploadedPdf(ctx, args);
     return `错误：未知工具「${name}」。可用工具：${DATA_TOOL_NAMES.join("、")}。`;
   } catch (e) {
     return `工具执行出错：${e instanceof Error ? e.message : String(e)}`;

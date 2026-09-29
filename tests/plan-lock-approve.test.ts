@@ -54,11 +54,21 @@ describe("plan summary and approve routing", () => {
     const prev = process.env.HPC_ADAPTER;
     const prevAgent = process.env.BIOGENIUS_AGENT_PIPELINES;
     try {
+      // 生产钉死规则（0ba253e）：集群适配器不得接收 requiresTianhe:"local"
+      // 的 SKU —— 部署钉在 tianhe-yh 时本地 SKU 不能被拖去 yhbatch。
       process.env.HPC_ADAPTER = "tianhe-yh";
       process.env.BIOGENIUS_AGENT_PIPELINES = "";
-      assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "tianhe-yh");
+      assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "local");
       assert.equal(resolveApproveAdapter({ pipelineId: "biogenius-v1", chainOrchestration: false }), "biogenius");
       assert.equal(resolveApproveAdapter({ pipelineId: "bulk-rnaseq-v1", chainOrchestration: true }), "biogenius");
+      // 需要天河的 SKU 仍按钉死配置上集群。
+      assert.equal(resolveApproveAdapter({ pipelineId: "chipseq-v1", chainOrchestration: false }), "tianhe-yh");
+      assert.equal(resolveApproveAdapter({ pipelineId: "bulk-rnaseq-fastq-v1", chainOrchestration: false }), "tianhe-yh");
+      // 显式测试适配器（mock/tianhe-stub）与 local 保持生效，本地 SKU 也可测结算环路。
+      process.env.HPC_ADAPTER = "mock";
+      assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "mock");
+      process.env.HPC_ADAPTER = "tianhe-stub";
+      assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "tianhe-stub");
       process.env.HPC_ADAPTER = "local";
       process.env.BIOGENIUS_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
       assert.equal(
@@ -67,7 +77,8 @@ describe("plan summary and approve routing", () => {
       );
       process.env.HPC_ADAPTER = "hpc-agent";
       process.env.BIOGENIUS_AGENT_PIPELINES = "";
-      assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "hpc-agent");
+      assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "local");
+      assert.equal(resolveApproveAdapter({ pipelineId: "chipseq-v1", chainOrchestration: false }), "hpc-agent");
     } finally {
       if (prev === undefined) delete process.env.HPC_ADAPTER;
       else process.env.HPC_ADAPTER = prev;

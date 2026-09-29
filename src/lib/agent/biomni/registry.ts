@@ -20,6 +20,7 @@
  */
 
 import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
+import { isIP } from "node:net";
 
 export type BiomniToolKind = "native" | "routed";
 
@@ -219,6 +220,48 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     needs: ["network"],
     params: [
       { name: "protein_id", type: "string", required: true, description: "UniProt accession，如 P00533" },
+    ],
+  },
+  {
+    name: "query_pubmed",
+    module: "literature",
+    kind: "native",
+    summary: "在 PubMed 中检索文献，返回标题、作者、期刊与摘要。",
+    needs: ["network"],
+    params: [
+      { name: "query", type: "string", required: true, description: "检索词，如 TFEB hepatocellular carcinoma" },
+      { name: "max_papers", type: "integer", description: "返回条数，默认 5，最大 10" },
+    ],
+  },
+  {
+    name: "query_arxiv",
+    module: "literature",
+    kind: "native",
+    summary: "在 arXiv 中检索预印本，返回标题与摘要。",
+    needs: ["network"],
+    params: [
+      { name: "query", type: "string", required: true, description: "检索词" },
+      { name: "max_papers", type: "integer", description: "返回条数，默认 5，最大 10" },
+    ],
+  },
+  {
+    name: "extract_url_content",
+    module: "literature",
+    kind: "native",
+    summary: "抽取网页正文的文本内容（去掉导航/脚本等噪音）。",
+    needs: ["network"],
+    params: [{ name: "url", type: "string", required: true, description: "网页 URL" }],
+  },
+  {
+    name: "extract_pdf_content",
+    module: "literature",
+    kind: "native",
+    summary:
+      "抽取 PDF 文献的正文文本。给定 URL（非 .pdf 时先在页面里找 PDF 链接），下载后抽文本；用于阅读论文正文。",
+    needs: ["network"],
+    params: [
+      { name: "url", type: "string", required: true, description: "PDF 直链或含 PDF 链接的页面 URL" },
+      { name: "max_chars", type: "integer", description: "最多返回前 N 个字符，默认 40000" },
     ],
   },
   {
@@ -498,6 +541,50 @@ export type BiomniContext = {
 
 const USER_AGENT = "BioGenius-Zhisheng/1.0 (biomni bridge)";
 
+function blockedExternalUrl(raw: string): string | undefined {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return "缺少有效的 http(s) url。";
+  }
+  if (!/^https?:$/.test(parsed.protocol)) return "只允许访问 http(s) URL。";
+  if (parsed.username || parsed.password) return "URL 不允许携带账号或密码。";
+
+  const host = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".home.arpa")
+  ) {
+    return "为保护服务端安全，不允许访问本机或内网域名。";
+  }
+
+  const ipKind = isIP(host);
+  if (ipKind === 4) {
+    const octets = host.split(".").map(Number);
+    const [a, b] = octets;
+    const privateOrSpecial =
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 0) ||
+      (a === 192 && b === 168) ||
+      (a === 198 && (b === 18 || b === 19)) ||
+      a >= 224;
+    if (privateOrSpecial) return "为保护服务端安全，不允许访问回环、内网或特殊用途 IP。";
+  }
+  if (ipKind === 6 && (/^(::1|fe80:|fc|fd)/i.test(host) || host === "::")) {
+    return "为保护服务端安全，不允许访问回环、内网或特殊用途 IP。";
+  }
+  return undefined;
+}
+
 async function getJson(url: string, ctx: BiomniContext, accept = "application/json"): Promise<unknown> {
   const f = ctx.fetchImpl ?? fetch;
   const res = await f(url, {
@@ -522,6 +609,12 @@ function clampInt(v: unknown, def: number, max: number): number {
   const n = Number(v);
   if (!Number.isFinite(n) || n <= 0) return def;
   return Math.min(Math.floor(n), max);
+}
+
+type JsonRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): JsonRecord {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
 }
 
 type Impl = (args: Record<string, unknown>, ctx: BiomniContext) => Promise<string> | string;
@@ -557,26 +650,163 @@ const NATIVE_IMPL: Record<string, Impl> = {
   query_uniprot: async (args, ctx) => {
     const id = String(args.protein_id ?? "").trim();
     if (!id) return "错误：缺少 protein_id。";
-    const data = (await getJson(`https://rest.uniprot.org/uniprotkb/${encodeURIComponent(id)}.json`, ctx)) as Record<string, any>;
-    const seq = data.sequence?.length ?? "?";
-    const names = (data.proteinDescription?.recommendedName?.fullName?.value ?? "") as string;
-    const genes = (data.genes ?? []).map((g: any) => g.geneName?.value).filter(Boolean).join(", ");
+    const data = asRecord(await getJson(`https://rest.uniprot.org/uniprotkb/${encodeURIComponent(id)}.json`, ctx));
+    const sequence = asRecord(data.sequence);
+    const proteinDescription = asRecord(data.proteinDescription);
+    const recommendedName = asRecord(proteinDescription.recommendedName);
+    const fullName = asRecord(recommendedName.fullName);
+    const seq = sequence.length ?? "?";
+    const names = typeof fullName.value === "string" ? fullName.value : "";
+    const genes = (Array.isArray(data.genes) ? data.genes : [])
+      .map((gene) => asRecord(asRecord(gene).geneName).value)
+      .filter((gene): gene is string => typeof gene === "string" && Boolean(gene))
+      .join(", ");
     return [
       `UniProt ${data.primaryAccession ?? id}`,
       `蛋白名：${names || "—"}`,
       `基因：${genes || "—"}`,
-      `物种：${data.organism?.scientificName ?? "—"}`,
+      `物种：${asRecord(data.organism).scientificName ?? "—"}`,
       `序列长度：${seq} aa`,
       `是否已审阅：${data.entryType ?? "—"}`,
     ].join("\n");
   },
 
+  query_pubmed: async (args, ctx) => {
+    const q = String(args.query ?? "").trim();
+    if (!q) return "错误：缺少 query。";
+    const limit = clampInt(args.max_papers, 5, 10);
+    const search = asRecord(await getJson(
+      `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=${limit}&term=${encodeURIComponent(q)}`,
+      ctx,
+    ));
+    const searchResult = asRecord(search.esearchresult);
+    const ids = (Array.isArray(searchResult.idlist) ? searchResult.idlist : []).filter(
+      (id): id is string => typeof id === "string",
+    );
+    if (!ids.length) return `PubMed 中没有匹配「${q}」的文献。`;
+    const summary = asRecord(await getJson(
+      `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=${ids.join(",")}`,
+      ctx,
+    ));
+    const summaryResults = asRecord(summary.result);
+    const lines = ids.map((id) => {
+      const r = asRecord(summaryResults[id]);
+      const authorRows = Array.isArray(r.authors) ? r.authors : [];
+      const authors = authorRows
+        .slice(0, 3)
+        .map((author) => asRecord(author).name)
+        .filter((author): author is string => typeof author === "string" && Boolean(author));
+      const authorLine = authors.length
+        ? authors.join(", ") + (authorRows.length > 3 ? " 等" : "")
+        : "—";
+      return [
+        `- PMID ${id}（${r.pubdate ?? "—"}）`,
+        `  标题：${r.title ?? "—"}`,
+        `  作者：${authorLine}`,
+        `  期刊：${r.fulljournalname ?? r.source ?? "—"}`,
+      ].join("\n");
+    });
+    return `PubMed「${q}」（${ids.length} 条）：\n${lines.join("\n")}`;
+  },
+
+  query_arxiv: async (args, ctx) => {
+    const q = String(args.query ?? "").trim();
+    if (!q) return "错误：缺少 query。";
+    const limit = clampInt(args.max_papers, 5, 10);
+    const xml = await getText(
+      `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(q)}&start=0&max_results=${limit}`,
+      ctx,
+      "application/atom+xml",
+    );
+    const entries = xml
+      .split(/<entry>/)
+      .slice(1)
+      .map((e) => e.split("</entry>")[0]);
+    if (!entries.length) return `arXiv 中没有匹配「${q}」的预印本。`;
+    const pick = (entry: string, tag: string) => {
+      const m = entry.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`));
+      return m ? m[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim() : "—";
+    };
+    const lines = entries.map((e) => {
+      const idm = e.match(/<id>(.*?)<\/id>/);
+      return [
+        `- ${pick(e, "title")}`,
+        `  作者：${pick(e, "name")}`,
+        `  链接：${idm?.[1] ?? "—"}`,
+        `  摘要：${pick(e, "summary").slice(0, 300)}`,
+      ].join("\n");
+    });
+    return `arXiv「${q}」（${entries.length} 条）：\n${lines.join("\n")}`;
+  },
+
+  extract_url_content: async (args, ctx) => {
+    const url = String(args.url ?? "").trim();
+    const urlError = blockedExternalUrl(url);
+    if (urlError) return `错误：${urlError}`;
+    const html = await getText(url, ctx, "text/html");
+    const body = html.replace(/[\s\S]*<\/head>/i, "").replace(/<\/html>/i, "");
+    const stripped = body
+      .replace(/<(script|style|nav|header|footer|aside|iframe)[\s\S]*?<\/\1>/gi, "")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|h1|h2|h3|h4|h5|h6|li|div|tr)>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n\s*\n\s*\n+/g, "\n\n")
+      .trim();
+    if (!stripped) return `「${url}」没有可抽取的正文文本。`;
+    return stripped.slice(0, 20_000);
+  },
+
+  extract_pdf_content: async (args, ctx) => {
+    let url = String(args.url ?? "").trim();
+    const urlError = blockedExternalUrl(url);
+    if (urlError) return `错误：${urlError}`;
+    const maxChars = clampInt(args.max_chars, 40_000, 120_000);
+    const f = ctx.fetchImpl ?? fetch;
+
+    if (!url.toLowerCase().endsWith(".pdf")) {
+      // Same semantics as upstream: sniff the page for the first PDF link.
+      const page = await f(url, {
+        headers: { Accept: "text/html", "User-Agent": USER_AGENT },
+        signal: AbortSignal.timeout(ctx.timeoutMs ?? 8000),
+      });
+      if (!page.ok) return `错误：无法访问页面（HTTP ${page.status}）。`;
+      const html = await page.text();
+      const link = html.match(/href=["']([^"']+\.pdf)["']/i)?.[1];
+      if (!link) return `「${url}」页面上没有找到 PDF 链接。请提供 PDF 直链。`;
+      url = new URL(link, url).toString();
+      const pdfUrlError = blockedExternalUrl(url);
+      if (pdfUrlError) return `错误：${pdfUrlError}`;
+    }
+
+    const res = await f(url, {
+      headers: { Accept: "application/pdf", "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(ctx.timeoutMs ?? 8000),
+    });
+    if (!res.ok) return `错误：下载 PDF 失败（HTTP ${res.status}）。`;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.subarray(0, 5).toString("latin1") !== "%PDF-") {
+      return `错误：该 URL 返回的不是 PDF 文件。`;
+    }
+    const { extractPdfText } = await import("@/lib/literature/pdf");
+    const out = await extractPdfText(buf, { maxChars });
+    if (!out.ok) return `错误：${out.error}`;
+    if (!out.text.trim()) return "该 PDF 没有可抽取的文本（可能是扫描图片型，需要 OCR）。";
+    return out.text + (out.truncated ? `\n\n[文本已截断，共解析 ${out.pages} 页]` : "");
+  },
+
   query_alphafold: async (args, ctx) => {
     const id = String(args.protein_id ?? "").trim();
     if (!id) return "错误：缺少 protein_id。";
-    const data = (await getJson(`https://alphafold.ebi.ac.uk/api/prediction/${encodeURIComponent(id)}`, ctx)) as any[];
-    if (!Array.isArray(data) || !data.length) return `AlphaFold 中没有 ${id} 的预测结构。`;
-    return data
+    const data = await getJson(`https://alphafold.ebi.ac.uk/api/prediction/${encodeURIComponent(id)}`, ctx);
+    const rows = Array.isArray(data) ? data.map(asRecord) : [];
+    if (!rows.length) return `AlphaFold 中没有 ${id} 的预测结构。`;
+    return rows
       .slice(0, 3)
       .map((e) => `AlphaFold ${e.entryId ?? id}\n平均 pLDDT：${e.globalMetricValue ?? "—"}\n条目创建：${e.entryCreatedDate ?? "—"}`)
       .join("\n---\n");
@@ -585,28 +815,36 @@ const NATIVE_IMPL: Record<string, Impl> = {
   query_interpro: async (args, ctx) => {
     const id = String(args.protein_id ?? "").trim();
     if (!id) return "错误：缺少 protein_id。";
-    const data = (await getJson(
+    const data = asRecord(await getJson(
       `https://www.ebi.ac.uk/interpro/api/entry/all/protein/uniprot/${encodeURIComponent(id)}/?page_size=20`,
       ctx,
-    )) as any;
-    const results = data?.results ?? [];
+    ));
+    const results = Array.isArray(data.results) ? data.results.map(asRecord) : [];
     if (!results.length) return `InterPro 中没有 ${id} 的结构域注释。`;
     return results
       .slice(0, 15)
-      .map((r: any) => `- ${r.metadata?.accession} ${r.metadata?.name ?? ""}（${r.metadata?.type ?? ""}）`)
+      .map((r) => {
+        const metadata = asRecord(r.metadata);
+        return `- ${metadata.accession ?? "—"} ${metadata.name ?? ""}（${metadata.type ?? ""}）`;
+      })
       .join("\n");
   },
 
   query_pdb: async (args, ctx) => {
     const id = String(args.pdb_id ?? "").trim().toUpperCase();
     if (!id) return "错误：缺少 pdb_id。";
-    const data = (await getJson(`https://data.rcsb.org/rest/v1/core/entry/${encodeURIComponent(id)}`, ctx)) as any;
+    const data = asRecord(await getJson(`https://data.rcsb.org/rest/v1/core/entry/${encodeURIComponent(id)}`, ctx));
+    const struct = asRecord(data.struct);
+    const exptl = Array.isArray(data.exptl) ? data.exptl.map(asRecord) : [];
+    const entryInfo = asRecord(data.rcsb_entry_info);
+    const accessionInfo = asRecord(data.rcsb_accession_info);
+    const resolutions = Array.isArray(entryInfo.resolution_combined) ? entryInfo.resolution_combined : [];
     return [
       `PDB ${id}`,
-      `标题：${data.struct?.title ?? "—"}`,
-      `实验方法：${(data.exptl ?? []).map((e: any) => e.method).filter(Boolean).join(", ") || "—"}`,
-      `分辨率：${data.rcsb_entry_info?.resolution_combined?.[0] ?? "—"} Å`,
-      `发布日期：${data.rcsb_accession_info?.initial_release_date ?? "—"}`,
+      `标题：${struct.title ?? "—"}`,
+      `实验方法：${exptl.map((entry) => entry.method).filter(Boolean).join(", ") || "—"}`,
+      `分辨率：${resolutions[0] ?? "—"} Å`,
+      `发布日期：${accessionInfo.initial_release_date ?? "—"}`,
     ].join("\n");
   },
 
@@ -637,19 +875,25 @@ const NATIVE_IMPL: Record<string, Impl> = {
     const gene = String(args.gene_symbol ?? "").trim();
     if (!gene) return "错误：缺少 gene_symbol。";
     const limit = clampInt(args.limit, 10, 50);
-    const esearch = (await getJson(
+    const esearch = asRecord(await getJson(
       `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=clinvar&retmode=json&retmax=${limit}&term=${encodeURIComponent(`${gene}[gene]`)}`,
       ctx,
-    )) as any;
-    const ids: string[] = esearch?.esearchresult?.idlist ?? [];
+    ));
+    const esearchResult = asRecord(esearch.esearchresult);
+    const ids = (Array.isArray(esearchResult.idlist) ? esearchResult.idlist : []).filter(
+      (id): id is string => typeof id === "string",
+    );
     if (!ids.length) return `ClinVar 中没有 ${gene} 的变异记录。`;
-    const summary = (await getJson(
+    const summary = asRecord(await getJson(
       `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=clinvar&retmode=json&id=${ids.join(",")}`,
       ctx,
-    )) as any;
+    ));
+    const summaryResults = asRecord(summary.result);
     const lines = ids.map((id) => {
-      const r = summary?.result?.[id];
-      return `- ${id} ${r?.title ?? ""}（临床意义：${r?.germline_classification?.description ?? r?.clinical_significance?.description ?? "—"}）`;
+      const r = asRecord(summaryResults[id]);
+      const germline = asRecord(r.germline_classification);
+      const clinical = asRecord(r.clinical_significance);
+      return `- ${id} ${r.title ?? ""}（临床意义：${germline.description ?? clinical.description ?? "—"}）`;
     });
     return `ClinVar ${gene}（${ids.length} 条）：\n${lines.join("\n")}`;
   },
@@ -657,14 +901,19 @@ const NATIVE_IMPL: Record<string, Impl> = {
   query_dbsnp: async (args, ctx) => {
     const rsid = String(args.rsid ?? "").replace(/^rs/i, "").trim();
     if (!rsid) return "错误：缺少 rsid。";
-    const data = (await getJson(`https://api.ncbi.nlm.nih.gov/variation/v0/refsnp/${encodeURIComponent(rsid)}`, ctx)) as any;
-    const placements = (data?.primary_snapshot_data?.placements_with_allele ?? [])
-      .map((p: any) => p.seq_id)
+    const data = asRecord(await getJson(`https://api.ncbi.nlm.nih.gov/variation/v0/refsnp/${encodeURIComponent(rsid)}`, ctx));
+    const snapshot = asRecord(data.primary_snapshot_data);
+    const placements = (Array.isArray(snapshot.placements_with_allele) ? snapshot.placements_with_allele : [])
+      .map((placement) => asRecord(placement).seq_id)
       .filter(Boolean)
       .slice(0, 5);
+    const annotations = Array.isArray(snapshot.allele_annotations) ? snapshot.allele_annotations : [];
+    const firstAnnotation = asRecord(annotations[0]);
+    const frequencies: unknown[] = Array.isArray(firstAnnotation.frequency) ? firstAnnotation.frequency : [];
+    const firstFrequency = asRecord(frequencies[0]);
     return [
       `dbSNP rs${rsid}`,
-      `参考等位：${data?.primary_snapshot_data?.allele_annotations?.[0]?.frequency?.[0]?.allele_count ?? "—"}`,
+      `参考等位：${firstFrequency.allele_count ?? "—"}`,
       `定位：${placements.join(", ") || "—"}`,
     ].join("\n");
   },
@@ -685,15 +934,20 @@ const NATIVE_IMPL: Record<string, Impl> = {
     const gene = String(args.gene_name ?? "").trim();
     if (!gene) return "错误：缺少 gene_name。";
     const K = clampInt(args.K, 10, 50);
-    const data = (await getJson(
+    const data = await getJson(
       `https://maayanlab.cloud/archs4/api/coexpression/${encodeURIComponent(gene)}?limit=${K}`,
       ctx,
-    )) as any;
-    const list: any[] = Array.isArray(data) ? data : (data?.results ?? []);
+    );
+    const dataRecord = asRecord(data);
+    const list: JsonRecord[] = Array.isArray(data)
+      ? data.map(asRecord)
+      : Array.isArray(dataRecord.results)
+        ? dataRecord.results.map(asRecord)
+        : [];
     if (!list.length) return `ARCHS4 中没有 ${gene} 的共表达结果。`;
     return `ARCHS4 ${gene} 共表达基因（前 ${Math.min(K, list.length)} 个）：\n${list
       .slice(0, K)
-      .map((r: any, i: number) => `${i + 1}. ${r.gene ?? r.symbol ?? JSON.stringify(r)}${r.correlation !== undefined ? `（r=${r.correlation}）` : ""}`)
+      .map((r, i) => `${i + 1}. ${r.gene ?? r.symbol ?? JSON.stringify(r)}${r.correlation !== undefined ? `（r=${r.correlation}）` : ""}`)
       .join("\n")}`;
   },
 };

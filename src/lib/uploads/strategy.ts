@@ -107,4 +107,8 @@ export const OK_UPLOAD_EXTS = new Set([
   ".fa",
   ".fasta",
   ".h5ad",
+  // 文献 PDF：上传后服务端抽文本（read_uploaded_pdf / 文献复现）。
+  // BioMNI 只有 URL 版 extract_pdf_content；BioMaster 走 pdftotext 附件。
+  // 这里允许上传，能力入口见 src/lib/literature/。
+  ".pdf",
 ]);

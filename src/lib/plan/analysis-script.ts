@@ -45,6 +45,43 @@ export type AnalysisBundle = {
 
 const RERUN = "python3 code/analysis.py";
 
+/**
+ * Interpreter for the LOCAL publish run. Windows has no `python3` alias — the
+ * spawn dies with exit 9009 ("command not found") and the delivered bundle
+ * ships without its results/figures. Prefer `python`, then the `py` launcher,
+ * then `python3` (POSIX order: `python3` first); the first that answers is
+ * cached for the rest of the process.
+ */
+function pythonCandidates(): string[][] {
+  return process.platform === "win32"
+    ? [["python"], ["py", "-3"], ["python3"]]
+    : [["python3"], ["python"]];
+}
+
+let resolvedPythonArgv: string[] | null = null;
+
+/** Best guess without probing (used before the async resolve completes). */
+export function pythonCommand(): string {
+  return (resolvedPythonArgv ?? pythonCandidates()[0])[0];
+}
+
+async function resolvePythonArgv(): Promise<string[]> {
+  if (resolvedPythonArgv) return resolvedPythonArgv;
+  for (const argv of pythonCandidates()) {
+    const ok = await new Promise<boolean>((resolve) => {
+      const child = spawn(argv[0], [...argv.slice(1), "--version"], { stdio: "ignore" });
+      child.on("error", () => resolve(false));
+      child.on("close", (code) => resolve(code === 0));
+    });
+    if (ok) {
+      resolvedPythonArgv = argv;
+      return argv;
+    }
+  }
+  resolvedPythonArgv = pythonCandidates()[0];
+  return resolvedPythonArgv;
+}
+
 function pyString(value: string): string {
   return JSON.stringify(value);
 }
@@ -297,9 +334,10 @@ export function analysisInputFromPlan(plan: {
   };
 }
 
-function runPython(script: string, cwd: string): Promise<void> {
+async function runPython(script: string, cwd: string): Promise<void> {
+  const [cmd, ...prefix] = await resolvePythonArgv();
   return new Promise((resolve, reject) => {
-    const child = spawn("python3", [script], { cwd, stdio: "ignore" });
+    const child = spawn(cmd, [...prefix, script], { cwd, stdio: "ignore" });
     const timer = setTimeout(() => {
       child.kill("SIGKILL");
       reject(new Error("analysis script timeout"));

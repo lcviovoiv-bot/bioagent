@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { publishAnalysisCode, renderAnalysisBundle, writeAnalysisBundle } from "../src/lib/plan/analysis-script";
+import { publishAnalysisCode, pythonCommand, renderAnalysisBundle, writeAnalysisBundle } from "../src/lib/plan/analysis-script";
 
 const dirs: string[] = [];
 
@@ -134,7 +134,7 @@ describe("analysis script bundle", () => {
     });
     const differential = await readFile(join(bulk, "code", "differential.py"), "utf8");
     assert.match(differential, /大小因子|log2FC/);
-    assert.equal(spawnSync("python3", ["-m", "py_compile", join(bulk, "code", "differential.py")]).status, 0);
+    assert.equal(spawnSync(pythonCommand(), ["-m", "py_compile", join(bulk, "code", "differential.py")]).status, 0);
     const bulkGuide = await readFile(join(bulk, "code", "使用说明.md"), "utf8");
     assert.match(bulkGuide, /differential\.py/);
     await mkdir(join(bulk, "in"), { recursive: true });
@@ -149,7 +149,7 @@ describe("analysis script bundle", () => {
       "sample\tgroup\nA\tctrl\nB\tctrl\nC\ttreat\nD\ttreat\n",
       "utf8",
     );
-    assert.equal(spawnSync("python3", [join(bulk, "code", "differential.py")], { cwd: bulk }).status, 0);
+    assert.equal(spawnSync(pythonCommand(), [join(bulk, "code", "differential.py")], { cwd: bulk }).status, 0);
     const deg = await readFile(join(bulk, "out", "results", "deg.tsv"), "utf8");
     assert.match(deg, /Tp53/);
     assert.match(deg, /log2FC/);

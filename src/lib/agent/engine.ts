@@ -1,8 +1,16 @@
 import { readFile } from "fs/promises";
-import { join } from "path";
+import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { attachPlanRun, createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
+import { extractPdfText, isPdfFilename } from "@/lib/literature/pdf";
+import {
+  draftPaperReproductionPlan,
+  extractPaperSignals,
+  isPaperReadingIntent,
+  isPaperReproductionIntent,
+  type PaperSignals,
+} from "@/lib/literature/reproduce";
 import {
   COMING_SOON,
   HUMAN_GENETICS_REFUSAL,
@@ -226,6 +234,70 @@ export async function runZhisheng(input: {
           ].map((i) => ({ level: i.level, message: i.message })),
         })),
       });
+    }
+  } else if (isPaperReproductionIntent(q)) {
+    // 文献复现：上传的 PDF → 抽取方法学/数据源 → 确认门控的复现计划（草稿）。
+    // BioMNI 只有 URL 版抽取；BioMaster 走 pdftotext→BioSkill；这里走智生
+    // 自己的路线：服务端抽文本 + 确定性信号 + 计划起草。起草免费可逆，
+    // 锁定/批准/冻结仍在任务卡上，所以不绕过「未确认不扣积分」。
+    const pdfFiles = latestFilesByName(
+      await prisma.projectFile.findMany({
+        where: { projectId: project.id },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      }),
+    ).filter((f) => isPdfFilename(f.name));
+    const pdf = pdfFiles[0];
+    if (!pdf) {
+      reply ||=
+        "要复现文献，请先把论文 PDF 上传到中间栏（拖拽即可）。上传后我会抽取方法学与数据来源，起草成可确认的复现计划。";
+      cards.push({ kind: "notice", tone: "info", text: "等待文献 PDF：上传后即可起草复现计划（未确认不扣积分）。" });
+    } else {
+      const draft = await draftPaperReproductionPlan({
+        userId: input.userId,
+        projectId: project.id,
+        pdf: { name: pdf.name, relPath: pdf.relPath, sha256: pdf.sha256, size: pdf.size },
+        query: q,
+      });
+      if (!draft.ok) {
+        reply = `暂时无法起草复现计划：${draft.error}`;
+        cards.push({ kind: "notice", tone: "warn", text: reply });
+      } else {
+        const plan = await prisma.analysisPlan.findUnique({ where: { id: draft.draft.planId } });
+        if (plan) cards.push(toPlanCard(plan, draft.draft.steps));
+        // Override (not ||=): the pre-branch LLM cannot draft a provenance-bound
+        // reproduction plan — the deterministic action result is the truth.
+        reply =
+          `${draft.draft.summary}` +
+          `已起草为草稿，请在中间栏核对步骤后点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+      }
+    }
+  } else if (isPaperReadingIntent(q) && !reply) {
+    // 无 LLM（或 LLM 失败被清空）时的确定性文献摘要兜底；有 LLM 时模型会
+    // 自己调 read_uploaded_pdf，这里不覆盖它的回答。
+    const pdfFiles = latestFilesByName(
+      await prisma.projectFile.findMany({
+        where: { projectId: project.id },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      }),
+    ).filter((f) => isPdfFilename(f.name));
+    const pdf = pdfFiles[0];
+    if (pdf) {
+      const signals = await paperSignalsForProjectFile(pdf);
+      if (signals) {
+        const softwareLine = signals.software.length ? `；用到 ${signals.software.slice(0, 6).join("、")}` : "";
+        const dataLine = signals.geoAccessions.length
+          ? `；公开数据 ${signals.geoAccessions.slice(0, 3).join("、")}`
+          : "";
+        const doiLine = signals.doiList.length ? `（DOI ${signals.doiList[0]}）` : "";
+        reply =
+          `《${signals.title || pdf.name}》${doiLine}：` +
+          (signals.methodsText
+            ? `方法学段落已抽取${softwareLine}${dataLine}。`
+            : `未找到明确的方法学段落${softwareLine}${dataLine}。`) +
+          `需要复现时直接说「复现这篇文献」，我会起草确认门控的复现计划。`;
+      }
     }
   } else if (mode === "catalog" || /流程|pipeline|能做什么|服务|价目|目录/.test(q)) {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
@@ -531,6 +603,21 @@ export async function runZhisheng(input: {
 }
 
 /** Explore path: retrieve + Know-How; no auto draft; upgrade CTA only. */
+/** Read a project PDF blob and extract deterministic paper signals (never throws). */
+async function paperSignalsForProjectFile(pdf: { name: string; relPath: string }): Promise<PaperSignals | null> {
+  try {
+    const root = resolve(process.cwd(), "blobs");
+    const abs = resolve(root, pdf.relPath);
+    if (abs !== root && !abs.startsWith(root + sep)) return null;
+    const buf = await readFile(abs);
+    const out = await extractPdfText(buf, { maxChars: 40_000 });
+    if (!out.ok || !out.text.trim()) return null;
+    return extractPaperSignals(out.text);
+  } catch {
+    return null;
+  }
+}
+
 async function buildExploreReply(q: string, cards: ChatCard[]): Promise<string> {
   const decomposed = decomposeQuery(q);
   const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
@@ -730,6 +817,8 @@ async function callDeepseek(
       "人源 WGS/WES 未合规，不得起草人源计划。" +
       (ctx
         ? "你可以用 list_uploaded_files / read_uploaded_table 读取用户上传的数据（只读）。" +
+          "用户上传了 PDF 文献时，用 read_uploaded_pdf 读取论文正文；回答方法学、数据来源（GSE 编号）、结论等问题必须先读原文，不要凭记忆猜测论文内容。" +
+          "用户说「复现这篇文献/论文」时，如实在说明：平台会抽取论文方法学与数据信号并起草确认门控的复现计划（草稿），锁定与批准在中间栏/任务卡完成，未确认不扣积分。" +
           "任何涉及「我的数据/我上传的文件/样本数/分组/列名」的问题，必须先调用工具看清真实内容再回答，" +
           "不要凭猜测；工具返回为空或报错时，如实说明并给出下一步建议。" +
           biomniCatalogDigest() +
