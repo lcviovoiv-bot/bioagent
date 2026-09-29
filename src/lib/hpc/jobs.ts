@@ -102,7 +102,12 @@ export async function createDraftPlan(input: {
     const bindable = latestFilesByName(
       await prisma.projectFile.findMany({
         where: { projectId: input.projectId },
-        orderBy: { createdAt: "asc" },
+        // Newest-first: a delivered job re-imports 30+ output files into the
+        // project, so with createdAt asc + take 50 the user's freshly
+        // uploaded FASTQs fell outside the window and a bulk-rnaseq-fastq
+        // draft auto-bound an unrelated old metadata table instead of the
+        // uploaded reads. Newest-first keeps the user's own uploads in range.
+        orderBy: { createdAt: "desc" },
         take: 50,
       }),
     )
