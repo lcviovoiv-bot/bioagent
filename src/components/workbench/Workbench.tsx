@@ -825,9 +825,13 @@ export function Workbench() {
               Transparent background; dark mode flips the wordmark to a light
               tint so it stays readable on the glass header. */}
           <div className="flex h-10 shrink-0 items-center gap-2 rounded-md px-2" title={PRODUCT_NAME_EN}>
+            {/* Living-eye brand mark: the cursor drifts (saccade) inside the
+                cell and double-blinks, Grok-bot style. CSS in globals.css. */}
             <svg width="35" height="35" viewBox="0 0 100 100" fill="none" aria-hidden="true">
               <circle cx="50" cy="50" r="44" fill="#0F6E56" />
-              <rect x="53" y="28" width="14" height="44" rx="7" fill="#FFFFFF" />
+              <g className="brand-eye">
+                <rect className="brand-eye-lid" x="53" y="28" width="14" height="44" rx="7" fill="#FFFFFF" />
+              </g>
             </svg>
             <span className="font-heading text-[22px] leading-none font-semibold tracking-tight text-[#10231D] dark:text-[#D9E6E0]">
               {PRODUCT_NAME_EN}

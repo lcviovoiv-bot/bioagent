@@ -296,3 +296,40 @@
   padding: 0.125rem 0.25rem;
   border: 1px solid var(--border);
 }
+/* ── Brand mark "living eye" (Grok-style) ──────────────────────────────
+   The negative-space cursor inside the cell logo behaves like an eye:
+   saccade jumps to a new gaze, holds, jumps again; blinks are quick
+   double-lids on an offset cycle so the two rhythms never line up. */
+@keyframes brand-eye-drift {
+  0%, 3% { transform: translate(0, 0); }
+  4%, 9% { transform: translate(-7px, 2px); }
+  10%, 21% { transform: translate(5px, -3px); }
+  22%, 27% { transform: translate(0px, 4px); }
+  28%, 39% { transform: translate(-4px, -2px); }
+  40%, 53% { transform: translate(6px, 1px); }
+  54%, 69% { transform: translate(-2px, 3px); }
+  70%, 71% { transform: translate(3px, -3px); }
+  72%, 99% { transform: translate(0, 0); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes brand-eye-blink {
+  0%, 86% { transform: scaleY(1); }
+  88% { transform: scaleY(0.06); }
+  89.5% { transform: scaleY(1); }
+  91% { transform: scaleY(0.06); }
+  92.5%, 100% { transform: scaleY(1); }
+}
+.brand-eye {
+  animation: brand-eye-drift 11s ease-in-out infinite;
+}
+.brand-eye-lid {
+  animation: brand-eye-blink 6.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-eye,
+  .brand-eye-lid {
+    animation: none;
+  }
+}
