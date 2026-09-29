@@ -2,7 +2,14 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { execSync } from "child_process";
-import { hashSessionToken, requireUserId, resolveUserId } from "../src/lib/auth";
+import {
+  createOpsCliSession,
+  hashSessionToken,
+  hashPassword,
+  OPS_CLI_TOKEN_HEADER,
+  requireUserId,
+  resolveUserId,
+} from "../src/lib/auth";
 import { GET as getOps } from "../src/app/api/ops/route";
 import { GET as getFile } from "../src/app/api/files/[...path]/route";
 
@@ -69,6 +76,27 @@ describe("ops and files", () => {
       new Request("http://localhost/api/ops", { headers: { "x-auth-token": token } }),
     );
     assert.equal(res.status, 403);
+    await prisma.$disconnect();
+  });
+
+  it("GET /api/ops accepts an active AI-ops admin session", async () => {
+    const prisma = new PrismaClient();
+    const admin = await prisma.adminUser.create({
+      data: {
+        username: `ops-cli-${Date.now()}`,
+        passwordHash: hashPassword("admin123"),
+        role: "super",
+      },
+    });
+    const { token } = await createOpsCliSession(admin.id);
+    const res = await getOps(
+      new Request("http://localhost/api/ops", {
+        headers: { [OPS_CLI_TOKEN_HEADER]: token },
+      }),
+    );
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.admin, admin.username);
     await prisma.$disconnect();
   });
 

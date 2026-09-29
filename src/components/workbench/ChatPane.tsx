@@ -72,7 +72,7 @@ function PlanCardSteps({ plan }: { plan: NonNullable<Card["plan"]> }) {
 
 const ANALYSIS_CHIPS = [
   "帮我分析肺癌空间单细胞数据，找出免疫抑制微环境",
-  "用 BioGenius 规划 ChIP-seq",
+  "规划 ChIP-seq",
   "做单细胞 RNA-Seq 分析",
 ];
 

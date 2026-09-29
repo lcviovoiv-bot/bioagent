@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Typography } from "@heroui/react";
 import { authHeaders, clearSession } from "@/lib/client-auth";
 import { PRODUCT_NAME_ZH, SLOGAN_ZH } from "@/lib/brand";
@@ -354,7 +355,7 @@ function ProfileCard({
                 { label: "开票", href: "/invoices" },
               ]}
             />
-            <MenuRow icon={<Icon.user />} label="账号与单位" href="/wallet" />
+            <MenuRow icon={<Icon.user />} label="账号与单位" href="/account" />
 
             <div className="my-1 h-px bg-border" />
 
@@ -600,6 +601,14 @@ export function Workbench() {
               <Icon.panelLeft />
             </button>
           )}
+          <Image
+            src="/biogenius-horizontal.svg"
+            alt={PRODUCT_NAME_ZH}
+            width={140}
+            height={32}
+            priority
+            className="h-8 w-[140px] shrink-0 rounded-md bg-white object-contain px-1 py-1"
+          />
           <div className="min-w-0">
             <Typography.Heading level={5} weight="semibold" className="truncate tracking-wide text-primary">
               {SLOGAN_ZH}

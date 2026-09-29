@@ -210,6 +210,8 @@ export async function requireAdmin(req: Request): Promise<
 > {
   const admin = await resolveAdmin(req);
   if (admin) return { admin };
+  const cli = await resolveOpsCliAdmin(req);
+  if (cli) return { admin: cli };
   const userId = await requireUserId(req);
   if (userId) return forbidden("ops_requires_admin_session");
   return unauthorized();
