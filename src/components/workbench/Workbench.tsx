@@ -164,6 +164,28 @@ const Icon = {
       <path d="M10.5 11 14 8l-3.5-3M14 8H6.5" />
     </svg>
   ),
+  more: () => (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" stroke="none">
+      <circle cx="3.5" cy="8" r="1.2" />
+      <circle cx="8" cy="8" r="1.2" />
+      <circle cx="12.5" cy="8" r="1.2" />
+    </svg>
+  ),
+  pencil: () => (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M11.3 2.7a1.6 1.6 0 0 1 2.3 2.3L5 13.6l-3 .7.7-3z" />
+    </svg>
+  ),
+  trash: () => (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 4.5h11M6.5 2.5h3M5.5 4.5V3a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M4 4.5l.7 8a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8" />
+    </svg>
+  ),
+  check: () => (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m3.5 8.5 3 3 6-7" />
+    </svg>
+  ),
 };
 
 /** Group label used across the sidebar (mirrors ops-shell's uppercase micro-label). */
@@ -429,6 +451,43 @@ export function Workbench() {
   const [files, setFiles] = useState<ListedFile[]>([]);
   const [search, setSearch] = useState("");
 
+  // Rail task management (WorkBuddy-style row "…" menu): rename / delete /
+  // multi-select batch delete.
+  const [menuTaskId, setMenuTaskId] = useState("");
+  const [renamingId, setRenamingId] = useState("");
+  const [renameDraft, setRenameDraft] = useState("");
+  const [batchMode, setBatchMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  /** Close the row menu on outside click or Escape, like the profile menu. */
+  useEffect(() => {
+    if (!menuTaskId) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (!t?.closest("[data-task-menu]")) setMenuTaskId("");
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuTaskId("");
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuTaskId]);
+
+  const startRename = useCallback((t: SidebarTask) => {
+    setMenuTaskId("");
+    setRenamingId(t.id);
+    setRenameDraft(t.title);
+  }, []);
+
+  const exitBatchMode = useCallback(() => {
+    setBatchMode(false);
+    setSelectedIds(new Set());
+  }, []);
+
   const loadMe = useCallback(async () => {
     const res = await fetch("/api/auth/me", { headers: authHeaders() });
     if (!res.ok) {
@@ -456,6 +515,67 @@ export function Workbench() {
       /* non-fatal: nav list just stays empty */
     }
   }, []);
+
+  /** Persist the new title; optimistic local update keeps the rail snappy. */
+  const submitRename = useCallback(
+    async (taskId: string) => {
+      const title = renameDraft.trim();
+      setRenamingId("");
+      if (!title) return;
+      const res = await fetch(`/api/conversations/${encodeURIComponent(taskId)}`, {
+        method: "PATCH",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      if (res.ok) {
+        setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, title } : t)));
+        void loadSidebar();
+      }
+    },
+    [renameDraft, loadSidebar],
+  );
+
+  /** Delete tasks (thread + its plans + their jobs) one by one via the API. */
+  const deleteTasks = useCallback(
+    async (ids: string[]) => {
+      let failed = "";
+      for (const id of ids) {
+        const res = await fetch(`/api/conversations/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          headers: authHeaders(),
+        });
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          failed = data.error || "删除失败";
+          break;
+        }
+      }
+      if (failed) window.alert(failed);
+      // If what we were looking at just got deleted, clear the centre focus.
+      if (ids.includes(activeConversationId)) {
+        setActiveConversationId("");
+        setLoadConversationId("");
+        setLatestPlanId("");
+      }
+      setSelectedIds(new Set());
+      setBatchMode(false);
+      void loadSidebar();
+    },
+    [activeConversationId, loadSidebar],
+  );
+
+  const confirmDeleteTasks = useCallback(
+    (ids: string[]) => {
+      setMenuTaskId("");
+      if (ids.length === 0) return;
+      const msg =
+        ids.length === 1
+          ? "确定删除该任务？聊天记录与分析计划将一并删除。"
+          : `确定删除选中的 ${ids.length} 个任务？聊天记录与分析计划将一并删除。`;
+      if (window.confirm(msg)) void deleteTasks(ids);
+    },
+    [deleteTasks],
+  );
 
   useEffect(() => {
     loadMe();
@@ -693,35 +813,160 @@ export function Workbench() {
                     暂无项目。与智生对话或点「新建分析」。
                   </p>
                 ) : (
-                  <ul className="space-y-0.5">
-                    {filteredTasks.map((t) => {
-                      const active = t.conversationId
-                        ? t.conversationId === activeConversationId
-                        : t.planId === latestPlanId;
-                      return (
-                        <li key={t.id}>
+                  <>
+                    {/* Batch toolbar (WorkBuddy-style 批量操作). */}
+                    <div className="mb-1 flex items-center gap-2 px-1">
+                      {batchMode ? (
+                        <>
                           <button
                             type="button"
-                            onClick={() => openTask(t)}
-                            className={sidebarRowClass(active)}
-                            title={t.title}
+                            onClick={() => setSelectedIds(new Set(filteredTasks.map((t) => t.id)))}
+                            className="text-[11px] text-muted-foreground transition-colors hover:text-sidebar-foreground"
                           >
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs">{t.title}</span>
-                              <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                                <span className="truncate">{planStatusLabel(t.status)}</span>
-                                {t.createdAt ? (
-                                  <span className="ml-auto shrink-0 tabular-nums">
-                                    {taskTimeLabel(t.createdAt)}
-                                  </span>
-                                ) : null}
-                              </span>
-                            </span>
+                            全选
                           </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                          <span className="text-[11px] tabular-nums text-muted-foreground">
+                            已选 {selectedIds.size}
+                          </span>
+                          <span className="flex-1" />
+                          <button
+                            type="button"
+                            disabled={selectedIds.size === 0}
+                            onClick={() => confirmDeleteTasks([...selectedIds])}
+                            className="text-[11px] text-destructive transition-colors hover:text-destructive/80 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            删除
+                          </button>
+                          <button
+                            type="button"
+                            onClick={exitBatchMode}
+                            className="text-[11px] text-muted-foreground transition-colors hover:text-sidebar-foreground"
+                          >
+                            取消
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setBatchMode(true)}
+                          className="text-[11px] text-muted-foreground transition-colors hover:text-sidebar-foreground"
+                        >
+                          批量操作
+                        </button>
+                      )}
+                    </div>
+                    <ul className="space-y-0.5">
+                      {filteredTasks.map((t) => {
+                        const active = t.conversationId
+                          ? t.conversationId === activeConversationId
+                          : t.planId === latestPlanId;
+                        const renaming = renamingId === t.id;
+                        const selected = selectedIds.has(t.id);
+                        if (batchMode) {
+                          return (
+                            <li key={t.id}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSelectedIds((prev) => {
+                                    const next = new Set(prev);
+                                    if (next.has(t.id)) next.delete(t.id);
+                                    else next.add(t.id);
+                                    return next;
+                                  })
+                                }
+                                className={sidebarRowClass(active || selected)}
+                                title={t.title}
+                              >
+                                <span
+                                  className={`flex size-4 shrink-0 items-center justify-center rounded border ${
+                                    selected
+                                      ? "border-primary bg-primary text-primary-foreground"
+                                      : "border-sidebar-border"
+                                  }`}
+                                >
+                                  {selected ? <Icon.check /> : null}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-xs">{t.title}</span>
+                              </button>
+                            </li>
+                          );
+                        }
+                        return (
+                          <li key={t.id} className="group/row relative" data-task-menu>
+                            {renaming ? (
+                              <input
+                                autoFocus
+                                value={renameDraft}
+                                onChange={(e) => setRenameDraft(e.target.value)}
+                                onBlur={() => void submitRename(t.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") void submitRename(t.id);
+                                  if (e.key === "Escape") setRenamingId("");
+                                }}
+                                placeholder="任务名称"
+                                className="w-full rounded-lg border border-sidebar-border bg-background px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-ring"
+                              />
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => openTask(t)}
+                                  className={sidebarRowClass(active)}
+                                  title={t.title}
+                                >
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-xs">{t.title}</span>
+                                    <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                                      <span className="truncate">{planStatusLabel(t.status)}</span>
+                                      {t.createdAt ? (
+                                        <span className="ml-auto shrink-0 tabular-nums">
+                                          {taskTimeLabel(t.createdAt)}
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label="任务操作"
+                                  title="任务操作"
+                                  onClick={() => setMenuTaskId(menuTaskId === t.id ? "" : t.id)}
+                                  className={`absolute right-1 top-1.5 rounded-md bg-background/80 p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-sidebar-accent hover:text-sidebar-foreground focus:opacity-100 group-hover/row:opacity-100 ${
+                                    menuTaskId === t.id ? "opacity-100" : ""
+                                  }`}
+                                >
+                                  <Icon.more />
+                                </button>
+                                {menuTaskId === t.id ? (
+                                  <div className="absolute right-0 top-full z-20 mt-0.5 w-36 overflow-hidden rounded-xl border border-border bg-card py-1 shadow-lg">
+                                    <button
+                                      type="button"
+                                      disabled={!t.conversationId}
+                                      title={t.conversationId ? undefined : "历史计划行不支持重命名"}
+                                      onClick={() => startRename(t)}
+                                      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-sidebar-foreground transition-colors hover:bg-sidebar-accent disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                      <Icon.pencil />
+                                      重命名
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => confirmDeleteTasks([t.id])}
+                                      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-destructive transition-colors hover:bg-destructive/10"
+                                    >
+                                      <Icon.trash />
+                                      删除任务
+                                    </button>
+                                  </div>
+                                ) : null}
+                              </>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
                 )}
               </CollapsibleSidebarGroup>
 
