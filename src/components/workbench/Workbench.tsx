@@ -12,6 +12,16 @@ import { PlanPane } from "@/components/workbench/PlanPane";
 import { JobsPane } from "@/components/workbench/JobsPane";
 import { FileUploader, type ListedFile } from "@/components/workbench/FileUploader";
 import { SettingsButton } from "@/components/settings/settings-sheet";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { getPipeline } from "@/lib/pipelines/catalog";
 import { DEFAULT_WORKBENCH_MODE } from "@/lib/workbench/mode";
 
@@ -450,6 +460,8 @@ export function Workbench() {
   const [tasks, setTasks] = useState<SidebarTask[]>([]);
   const [files, setFiles] = useState<ListedFile[]>([]);
   const [search, setSearch] = useState("");
+  /** Pending delete confirmation — rendered as a centred in-app modal instead of window.confirm. */
+  const [deleteConfirm, setDeleteConfirm] = useState<{ ids: string[]; message: string } | null>(null);
 
   // Rail task management (WorkBuddy-style row "…" menu): rename / delete /
   // multi-select batch delete.
@@ -564,18 +576,15 @@ export function Workbench() {
     [activeConversationId, loadSidebar],
   );
 
-  const confirmDeleteTasks = useCallback(
-    (ids: string[]) => {
-      setMenuTaskId("");
-      if (ids.length === 0) return;
-      const msg =
-        ids.length === 1
-          ? "确定删除该任务？聊天记录与分析计划将一并删除。"
-          : `确定删除选中的 ${ids.length} 个任务？聊天记录与分析计划将一并删除。`;
-      if (window.confirm(msg)) void deleteTasks(ids);
-    },
-    [deleteTasks],
-  );
+  const confirmDeleteTasks = useCallback((ids: string[]) => {
+    setMenuTaskId("");
+    if (ids.length === 0) return;
+    const message =
+      ids.length === 1
+        ? "确定删除该任务？聊天记录与分析计划将一并删除。"
+        : `确定删除选中的 ${ids.length} 个任务？聊天记录与分析计划将一并删除。`;
+    setDeleteConfirm({ ids, message });
+  }, []);
 
   useEffect(() => {
     loadMe();
@@ -1120,6 +1129,33 @@ export function Workbench() {
           </button>
         )}
       </div>
+      <Dialog
+        open={deleteConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteConfirm(null);
+        }}
+      >
+        <DialogContent showCloseButton={false} className="max-w-xs gap-3">
+          <DialogHeader>
+            <DialogTitle>删除分析任务</DialogTitle>
+            <DialogDescription>{deleteConfirm?.message}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" size="sm" />}>取消</DialogClose>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                const ids = deleteConfirm?.ids ?? [];
+                setDeleteConfirm(null);
+                void deleteTasks(ids);
+              }}
+            >
+              删除
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
