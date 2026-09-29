@@ -822,18 +822,20 @@ export function Workbench() {
           {/* Brand mark, split-rendered: the cell icon keeps its original size
               while the wordmark is plain HTML text — so 「文字大一点」 never
               scales the icon along with it (the old one-piece SVG did).
-              Transparent background; dark mode flips the wordmark to a light
-              tint so it stays readable on the glass header. */}
+              Transparent background; the wordmark shares the cell's mint and
+              shifts to the lighter tint in dark mode so it stays readable. */}
           <div className="flex h-10 shrink-0 items-center gap-2 rounded-md px-2" title={PRODUCT_NAME_EN}>
             {/* Living-eye brand mark: the cursor drifts (saccade) inside the
-                cell and double-blinks, Grok-bot style. CSS in globals.css. */}
+                cell and double-blinks, Grok-bot style. CSS in globals.css.
+                Mint palette: light #059669 (3.8:1 on white), dark #34D399.
+                The wordmark matches the cell colour, per brand request. */}
             <svg width="35" height="35" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-              <circle cx="50" cy="50" r="44" fill="#0F6E56" />
+              <circle cx="50" cy="50" r="44" className="fill-[#059669] dark:fill-[#34D399]" />
               <g className="brand-eye">
-                <rect className="brand-eye-lid" x="53" y="28" width="14" height="44" rx="7" fill="#FFFFFF" />
+                <rect className="brand-eye-lid fill-[#FFFFFF] dark:fill-[#020617]" x="53" y="28" width="14" height="44" rx="7" />
               </g>
             </svg>
-            <span className="font-heading text-[22px] leading-none font-semibold tracking-tight text-[#10231D] dark:text-[#D9E6E0]">
+            <span className="font-heading text-[22px] leading-none font-semibold tracking-tight text-[#059669] dark:text-[#34D399]">
               {PRODUCT_NAME_EN}
             </span>
           </div>

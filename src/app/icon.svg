@@ -1,5 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" fill="none">
-  <!-- BioGenius mark · 02 负形细胞：圆形细胞膜 + 负形竖条光标 -->
-  <circle cx="50" cy="50" r="44" fill="#0F6E56"/>
-  <rect x="53" y="28" width="14" height="44" rx="7" fill="#FFFFFF"/>
+  <!-- BioGenius mark · 02 负形细胞：圆形细胞膜 + 负形竖条光标
+       薄荷绿配色：浅色 #059669（白底 3.8:1，达标）/ 深色 #34D399。
+       不支持 prefers-color-scheme 时回落到 fill 属性（浅色值）。 -->
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .cell { fill: #34D399; }
+      .cursor { fill: #020617; }
+    }
+  </style>
+  <circle class="cell" cx="50" cy="50" r="44" fill="#059669"/>
+  <rect class="cursor" x="53" y="28" width="14" height="44" rx="7" fill="#FFFFFF"/>
 </svg>
