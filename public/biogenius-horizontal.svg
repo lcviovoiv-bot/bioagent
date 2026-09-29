@@ -1,12 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="245" height="56" viewBox="0 0 245 56" fill="none">
-  <g transform="translate(0 6) scale(.44)">
-    <rect x="10" y="38" width="8" height="24" rx="4" fill="#0D1F22"/>
-    <rect x="22" y="28" width="8" height="44" rx="4" fill="#0D1F22"/>
-    <rect x="34" y="34" width="8" height="32" rx="4" fill="#0D1F22"/>
-    <rect x="46" y="20" width="8" height="60" rx="4" fill="#0D1F22"/>
-    <rect x="58" y="30" width="8" height="40" rx="4" fill="#0D1F22"/>
-    <rect x="82" y="24" width="8" height="52" rx="4" fill="#0D1F22"/>
-    <rect x="70" y="12" width="8" height="76" rx="4" fill="#14B8A6"/>
-  </g>
-  <text x="64" y="39" fill="#0D1F22" font-family="'Geist Mono','Cascadia Mono',monospace" font-size="30" font-weight="500" letter-spacing="-1">BioGenius</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="100" viewBox="0 0 352 100" fill="none">
+  <!-- 02 负形细胞 · A 横版组合：圆形细胞膜 + 负形竖条光标 -->
+  <circle cx="50" cy="50" r="44" fill="#0F6E56"/>
+  <rect x="53" y="28" width="14" height="44" rx="7" fill="#FFFFFF"/>
+  <text x="112" y="65" fill="#10231D" font-family="'Geist','Segoe UI',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif" font-size="42" font-weight="600" letter-spacing="-1.2">BioGenius</text>
 </svg>
