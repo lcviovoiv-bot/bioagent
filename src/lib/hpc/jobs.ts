@@ -8,7 +8,7 @@ import { getAdapter } from "@/lib/hpc/adapter";
 import { resolveApproveAdapter } from "@/lib/hpc/approve-adapter";
 import { persistAdapterSnapshot } from "@/lib/hpc/persist";
 import { ACTIVE_JOB_STATUSES, InputBindingError, MissingInputError, RunningJobCapError, maxRunningPerUser } from "@/lib/hpc/limits";
-import { allowlistedQueue } from "@/lib/hpc/his";
+import { allowlistedQueue, defaultYhQueue } from "@/lib/hpc/his";
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
 import { nanoid } from "nanoid";
@@ -398,7 +398,11 @@ export async function confirmAndSubmit(
     const pin = pipelineRuntimePin(getPipeline(plan.pipelineId));
     const queue = allowlistedQueue(
       typeof planParams.queue === "string" ? planParams.queue : undefined,
-      pin.queue,
+      // `pipelineRuntimePin` still emits the legacy `"normal"` default for SKUs
+      // without an explicit `defaultQueue`; that partition does not exist on
+      // ln2, so map it to the configured default here (same guard as
+      // `buildYhbatchSpec`) instead of submitting `-p normal` and failing.
+      pin.queue === "normal" ? defaultYhQueue() : pin.queue,
     );
     const params = { ...planParams };
     params.files = inputManifest.map((file) => `${file.stagedPath}: ${file.name} (${file.kind}, sha256=${file.sha256})`);

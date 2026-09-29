@@ -56,18 +56,17 @@ export const TIANHE_IMAGE_PREFIX = "/home/bio_platform/images";
 export const TIANHE_REF_DIR = "/public/ref_genomes";
 /**
  * Partition allowlist (ln2 `yhi`/`yhinfo -s` for `hnyy_lc`, 2026-09-17):
- * real partitions are `ft_test` / `mt_test`. Handbook `hpc_test` and legacy names
- * kept as harmless allowlist entries; they are not available on this account.
- * Prefer `ft_test` (or `TIANHE_DEFAULT_QUEUE`) for dry/gold samples.
+ * real partitions are `ft_test` / `mt_test` only. Handbook `hpc_test` and
+ * legacy names (`normal`, `debug`, `gpu`, `bio`) are NOT available on this
+ * account — keeping them allowlisted let `pipelineRuntimePin`'s legacy
+ * `"normal"` fallback through verbatim, and every default-queue submit died
+ * with `yhbatch: error: invalid partition specified: normal`. They are
+ * removed so `allowlistedQueue` falls back to `DEFAULT_YH_QUEUE` /
+ * `TIANHE_DEFAULT_QUEUE` instead.
  */
 export const ALLOWED_YH_QUEUES = [
   "ft_test",
   "mt_test",
-  "hpc_test",
-  "normal",
-  "debug",
-  "gpu",
-  "bio",
 ] as const;
 /** Built-in default when env unset; override with TIANHE_DEFAULT_QUEUE (must be allowlisted). */
 export const DEFAULT_YH_QUEUE = "ft_test";

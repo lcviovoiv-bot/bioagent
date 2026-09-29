@@ -125,16 +125,23 @@ describe("TianheYhAdapter reserved interface", () => {
     assert.match(pin.sifPath, /plot-agent-v1/);
   });
 
-  it("allowlist prefers ft_test/mt_test from ln2 yhi; keeps handbook names", () => {
+  it("allowlist only keeps real ln2 partitions; legacy names fall back to default", () => {
     assert.equal(DEFAULT_YH_QUEUE, "ft_test");
     assert.equal(defaultYhQueue(), "ft_test");
     assert.ok((ALLOWED_YH_QUEUES as readonly string[]).includes("ft_test"));
     assert.ok((ALLOWED_YH_QUEUES as readonly string[]).includes("mt_test"));
-    assert.ok((ALLOWED_YH_QUEUES as readonly string[]).includes("hpc_test"));
+    // Legacy/handbook names are NOT available on this account and must not be
+    // allowlisted: they used to let pin.queue "normal" through and every
+    // default-queue submit failed with invalid partition.
+    for (const legacy of ["hpc_test", "normal", "debug", "gpu", "bio"]) {
+      assert.ok(!(ALLOWED_YH_QUEUES as readonly string[]).includes(legacy));
+    }
     assert.equal(allowlistedQueue("ft_test", "normal"), "ft_test");
     assert.equal(allowlistedQueue("mt_test", "ft_test"), "mt_test");
     assert.equal(allowlistedQueue("nope", "ft_test"), "ft_test");
     assert.equal(allowlistedQueue(undefined, "local"), "ft_test");
+    assert.equal(allowlistedQueue(undefined, "normal"), "ft_test");
+    assert.equal(allowlistedQueue("nope", "normal"), "ft_test");
     process.env.TIANHE_DEFAULT_QUEUE = "mt_test";
     assert.equal(defaultYhQueue(), "mt_test");
     assert.equal(allowlistedQueue("nope", "local"), "mt_test");
