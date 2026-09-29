@@ -823,10 +823,10 @@ export function Workbench() {
           <Image
             src="/biogenius-horizontal.svg"
             alt={PRODUCT_NAME_ZH}
-            width={141}
-            height={40}
+            width={169}
+            height={48}
             priority
-            className="h-10 w-[141px] shrink-0 rounded-md bg-white object-contain px-0.5 py-0.5"
+            className="h-12 w-[169px] shrink-0 rounded-md bg-white object-contain px-0.5 py-0.5"
           />
           <div className="min-w-0">
             <Typography.Heading level={5} weight="semibold" className="truncate tracking-wide text-primary">
