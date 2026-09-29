@@ -78,6 +78,36 @@ export function serializeFile(rec: {
   };
 }
 
+/**
+ * Prisma uploadSession rows carry `sizeBytes: BigInt`; JSON.stringify on a
+ * BigInt throws `Do not know how to serialize a BigInt`. completeUploadSession
+ * used to return the raw row, so the merge itself succeeded (file created,
+ * staging cleaned) yet the route responded 500 and the UI reported
+ * 合并分片失败 — and the idempotent retry path 500'd the same way.
+ */
+export function serializeSession(rec: {
+  id: string;
+  userId: string;
+  projectId: string;
+  name: string;
+  mime: string;
+  sizeBytes: bigint | number;
+  method: string;
+  partSize: number;
+  partCount: number;
+  status: string;
+  receivedJson: string;
+  fileId: string | null;
+  relPath: string;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  return {
+    ...rec,
+    sizeBytes: typeof rec.sizeBytes === "bigint" ? Number(rec.sizeBytes) : rec.sizeBytes,
+  };
+}
+
 export function publicProfile(profile: FileProfile | null, cleaned: boolean): DirectUploadProfile | null {
   if (!profile) return null;
   return {
@@ -182,7 +212,7 @@ export async function putUploadPart(input: {
       status: "uploading",
     },
   });
-  return { session: next, received: [...received].sort((a, b) => a - b) };
+  return { session: serializeSession(next), received: [...received].sort((a, b) => a - b) };
 }
 
 async function assembleParts(session: {
@@ -242,7 +272,7 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
   }
   if (session.status === "completed" && session.fileId) {
     const file = await prisma.projectFile.findUnique({ where: { id: session.fileId } });
-    if (file) return { session, file: serializeFile(file) };
+    if (file) return { session: serializeSession(session), file: serializeFile(file) };
   }
   if (session.method === "direct") {
     throw new UploadError("直传请使用 /api/files");
@@ -293,7 +323,7 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
     force: true,
   }).catch(() => undefined);
 
-  return { session: done, file: serializeFile(file) };
+  return { session: serializeSession(done), file: serializeFile(file) };
 }
 
 export async function saveDirectUpload(input: { userId: string; file: File }) {

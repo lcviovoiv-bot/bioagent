@@ -108,6 +108,11 @@ describe("chunked assemble", () => {
     assert.equal(done.file.name, "big.tsv");
     assert.equal(done.file.uploadMethod, "chunked");
     assert.equal(Number(done.file.size), sizeBytes);
+    // Route-layer regression guard: the complete response passes through
+    // NextResponse.json, so a raw Prisma BigInt (sizeBytes) 500'd the merge
+    // even though the file itself was created — UI reported 合并分片失败.
+    assert.doesNotThrow(() => JSON.stringify(done.session));
+    assert.equal(Number((done.session as unknown as { sizeBytes: bigint }).sizeBytes), sizeBytes);
     const disk = await readFile(join(process.cwd(), "blobs", done.file.relPath));
     assert.equal(disk.length, sizeBytes);
     assert.equal(disk.subarray(0, 3).equals(Buffer.from([1, 1, 1])), true);
