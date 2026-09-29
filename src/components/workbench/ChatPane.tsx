@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Button, Chip, Input, ScrollShadow, Typography } from "@heroui/react";
 import { toast } from "sonner";
@@ -204,17 +204,29 @@ export function ChatPane({
   reviseNonce,
   /** Bumped by the shell's 「新建分析」 button to open a fresh conversation. */
   newThreadNonce,
+  /** Shell asks the pane to open a remembered task (left rail click). */
+  loadConversationId = "",
+  /** Bumped together with `loadConversationId` so re-clicking replays again. */
+  loadConversationNonce = 0,
   focusPlanId = "",
   focusPlanStatus = "",
   onPlan,
   onPlanLocked,
   onPlanApproved,
   onNeedLogin,
+  /** Fired once when a brand-new thread gets its id, so the rail can list it. */
+  onThreadCreated,
+  /** Fired after a remembered thread is replayed, with the plan it carried. */
+  onThreadRestored,
 }: {
   mode: WorkbenchMode;
   reviseNonce?: number;
   /** Bumped by the shell to start a new thread; see the effect below. */
   newThreadNonce?: number;
+  /** Conversation to replay; paired with `loadConversationNonce`. */
+  loadConversationId?: string;
+  /** Bumped per rail click so the same id can be re-opened after edits. */
+  loadConversationNonce?: number;
   /** Plan the right dock is showing, so 「确认计划」can lock it. */
   focusPlanId?: string;
   focusPlanStatus?: string;
@@ -222,6 +234,8 @@ export function ChatPane({
   onPlanLocked: (id: string) => void;
   onPlanApproved?: (id: string) => void;
   onNeedLogin: () => void;
+  onThreadCreated?: (conversationId: string) => void;
+  onThreadRestored?: (info: { conversationId: string; planId: string }) => void;
 }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -282,14 +296,65 @@ export function ChatPane({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per nonce
   }, [newThreadNonce]);
 
+  // Kept in a ref so replaying a thread never re-runs just because the shell
+  // re-created its callback on a later render.
+  const onThreadRestoredRef = useRef(onThreadRestored);
+  useEffect(() => {
+    onThreadRestoredRef.current = onThreadRestored;
+  }, [onThreadRestored]);
+
   /**
-   * Resume the remembered thread on mount.
+   * Replay a stored thread into the view.
    *
    * `cid` used to live only in component state, so every refresh silently began
    * a brand-new conversation — the transcript was in the database all along, it
-   * was just never read back. The id is now persisted per account and the prior
-   * turns are replayed into the view.
+   * was just never read back. The id is now persisted per account and prior
+   * turns are replayed, both on mount and when the left rail picks a task.
    */
+  const restoreThread = useCallback(async (id: string) => {
+    setRestoring(true);
+    try {
+      const res = await fetch(`/api/chat?conversationId=${encodeURIComponent(id)}`, {
+        headers: authHeaders(),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        messages?: { id: string; role: string; content: string; cards?: Card[] }[];
+      };
+      // Adopt the id only once it proved readable. If the thread was deleted or
+      // belongs to another account the GET comes back empty, and we start clean
+      // rather than posting turns into a conversation we cannot see.
+      if (!data.messages?.length) return;
+      setCid(id);
+      const key = cidStorageKey();
+      if (key) localStorage.setItem(key, id);
+      const restored = data.messages.map((m) => ({
+        id: m.id,
+        role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
+        content: m.content,
+        cards: m.cards,
+      }));
+      setMessages(restored);
+      setProgress([]);
+      setLoading(false);
+      let carried: { id: string; status: string } | null = null;
+      for (let i = restored.length - 1; i >= 0; i--) {
+        const plan = restored[i].cards?.find((c) => c.kind === "plan")?.plan;
+        if (plan?.id) {
+          carried = { id: plan.id, status: plan.status || "" };
+          break;
+        }
+      }
+      setActivePlan(carried);
+      onThreadRestoredRef.current?.({ conversationId: id, planId: carried?.id || "" });
+    } catch {
+      /* A failed restore just means a fresh thread. */
+    } finally {
+      setRestoring(false);
+    }
+  }, []);
+
+  /** Resume the remembered thread on mount. */
   useEffect(() => {
     const key = cidStorageKey();
     const saved = key ? localStorage.getItem(key) : null;
@@ -297,45 +362,21 @@ export function ChatPane({
       setRestoring(false);
       return;
     }
-    let alive = true;
-    void (async () => {
-      try {
-        const res = await fetch(`/api/chat?conversationId=${encodeURIComponent(saved)}`, {
-          headers: authHeaders(),
-        });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          messages?: { id: string; role: string; content: string; cards?: Card[] }[];
-        };
-        if (!alive || !data.messages?.length) return;
-        // Adopt the id only once it proved readable. If the thread was deleted
-        // or belongs to another account the GET comes back empty, and we start
-        // clean rather than posting turns into a conversation we cannot see.
-        setCid(saved);
-        const restored = data.messages.map((m) => ({
-          id: m.id,
-          role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
-          content: m.content,
-          cards: m.cards,
-        }));
-        setMessages(restored);
-        for (let i = restored.length - 1; i >= 0; i--) {
-          const plan = restored[i].cards?.find((c) => c.kind === "plan")?.plan;
-          if (plan?.id) {
-            setActivePlan({ id: plan.id, status: plan.status || "" });
-            break;
-          }
-        }
-      } catch {
-        /* A failed restore just means a fresh thread. */
-      } finally {
-        if (alive) setRestoring(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+    void restoreThread(saved);
+  }, [restoreThread]);
+
+  /**
+   * The left rail picked a remembered task. Retire anything still streaming
+   * first, then replay that thread here.
+   */
+  useEffect(() => {
+    if (!loadConversationNonce || !loadConversationId) return;
+    threadEpochRef.current += 1;
+    streamRef.current?.abort();
+    streamRef.current = null;
+    void restoreThread(loadConversationId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per nonce
+  }, [loadConversationNonce]);
 
   /** Start a clean thread — the only way to leave the remembered context. */
   function startNewThread() {
@@ -361,7 +402,7 @@ export function ChatPane({
     const res = await fetch("/api/plans", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
-      body: JSON.stringify({ pipelineId: item.id }),
+      body: JSON.stringify({ pipelineId: item.id, conversationId: cid || undefined }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -382,6 +423,7 @@ export function ChatPane({
         pipelineId: card.pipelineId,
         sampleCount: card.sampleCount,
         params: card.params,
+        conversationId: cid || undefined,
       }),
     });
     const data = await res.json();
@@ -471,6 +513,9 @@ export function ChatPane({
         },
         onDone: (payload) => {
           if (payload.conversationId) {
+            // First id for this thread: tell the rail so the task shows up
+            // immediately instead of waiting for the next refresh.
+            if (!cid) onThreadCreated?.(payload.conversationId);
             setCid(payload.conversationId);
             const key = cidStorageKey();
             if (key) localStorage.setItem(key, payload.conversationId);

@@ -367,6 +367,9 @@ model Conversation {
   projectId String?
   /// When set, chat token fen accrue only on this job's running bill.
   jobId     String?
+  /// Task label shown in the workbench sidebar — derived from the first user
+  /// turn so a thread that never produced a plan is still recognisable.
+  title     String?
   context   String    @default("{}")
   createdAt DateTime  @default(now())
   messages  Message[]
@@ -390,6 +393,9 @@ model AnalysisPlan {
   user        User     @relation(fields: [userId], references: [id])
   projectId   String
   project     Project  @relation(fields: [projectId], references: [id])
+  /// Owning chat thread. Set at draft time so the sidebar task list can pair a
+  /// conversation with the plan it produced (legacy plans stay null).
+  conversationId String?
   pipelineId  String
   /// draft | locked | confirming | confirmed | planning | orchestrating | done (see src/lib/plan/status.ts)
   status      String   @default("draft")
@@ -408,6 +414,7 @@ model AnalysisPlan {
 
   @@index([userId, status])
   @@index([userId, workflowStage])
+  @@index([userId, conversationId])
 }
 
 model Job {

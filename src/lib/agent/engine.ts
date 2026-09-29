@@ -45,6 +45,7 @@ import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { summarizeDataReport } from "@/lib/data/summarize";
 import { latestFilesByName } from "@/lib/uploads/session";
 import { isWorkbenchMode, type WorkbenchMode } from "@/lib/workbench/mode";
+import { taskTitleFromQuery } from "@/lib/workbench/tasks";
 
 export type ChatCard =
   | {
@@ -110,7 +111,10 @@ export async function runZhisheng(input: {
   let conv = input.conversationId
     ? await prisma.conversation.findFirst({ where: { id: input.conversationId, userId: input.userId } })
     : null;
-  if (!conv) conv = await prisma.conversation.create({ data: { userId: input.userId, projectId: project.id } });
+  if (!conv)
+    conv = await prisma.conversation.create({
+      data: { userId: input.userId, projectId: project.id, title: taskTitleFromQuery(input.query) },
+    });
 
   // Read the transcript BEFORE recording this turn, so the window handed to the
   // model is exactly the prior conversation (no duplicated current query).
@@ -511,6 +515,18 @@ export async function runZhisheng(input: {
       payload: JSON.stringify({ cards, mode }),
     },
   });
+
+  // Pair plans drafted this turn with the thread so the sidebar task list can
+  // offer them back; only unclaimed plans are touched, so a plan already owned
+  // by another thread keeps its owner.
+  const draftedPlanIds = cards.flatMap((c) => (c.kind === "plan" ? [c.plan.id] : []));
+  if (draftedPlanIds.length) {
+    await prisma.analysisPlan.updateMany({
+      where: { id: { in: draftedPlanIds }, conversationId: null },
+      data: { conversationId: conv.id },
+    });
+  }
+
   return { reply, cards, conversationId: conv.id, mode };
 }
 
