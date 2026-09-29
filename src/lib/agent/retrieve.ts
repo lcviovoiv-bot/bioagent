@@ -151,6 +151,27 @@ function disambiguatePlotVsBulk(query: string, hits: RetrievedPipeline[]): Retri
 }
 
 /**
+ * Bulk RNA-seq intent beats a standalone enrichment plan. Confirmation turns for
+ * a bulk differential analysis routinely re-mention "GO/KEGG/GSEA 富集", which
+ * would otherwise out-score the bulk pipeline (its alias set is smaller) and
+ * mis-create an enrichment-v1 plan — leaving the conversation with no real
+ * draft and the right pane showing a completed placeholder. When the query also
+ * matches a bulk pipeline AND a bulk intent keyword, prefer bulk: enrichment is
+ * a downstream step of the bulk analysis, never the top-level intent.
+ */
+function disambiguateBulkVsEnrichment(query: string, hits: RetrievedPipeline[]): RetrievedPipeline | null {
+  const bulk = hits.find(
+    (h) => h.pipelineId === "bulk-rnaseq-v1" || h.pipelineId === "bulk-rnaseq-fastq-v1",
+  );
+  const enrich = hits.find((h) => h.pipelineId === "enrichment-v1");
+  if (!bulk || !enrich) return null;
+  const q = normalizeQuery(query);
+  const bulkIntent =
+    /rna|转录组|差异分析|差异表达|deseq|counts|表达矩阵|bulk|配对|对照|处理组|control|treated|padj|log2fc/i.test(q);
+  return bulkIntent ? bulk : null;
+}
+
+/**
  * Prefer orchestrator when both orchestrator and atomic match.
  * Never promote atomic SKU to orchestrator role / complex primary.
  */
@@ -183,7 +204,10 @@ export function selectPipelineFromQuery(query: string): RetrievedPipeline | null
   const hits = retrievePipelines(query, 8);
   const best = disambiguatePlotVsBulk(query, hits) ?? hits[0];
   if (best && best.score >= 12) {
-    return applyLayerRoleGate(query, best);
+    // A bulk-analysis confirmation that re-mentions enrichment must stay a bulk
+    // plan; otherwise it mis-routes to enrichment-v1 (see disambiguateBulkVsEnrichment).
+    const bulkFirst = disambiguateBulkVsEnrichment(query, hits) ?? best;
+    return applyLayerRoleGate(query, bulkFirst);
   }
 
   const intent = matchPipelineIntent(query);
