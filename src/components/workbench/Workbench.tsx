@@ -93,6 +93,59 @@ function safePipelineName(pipelineId: string): string {
   }
 }
 
+/**
+ * Centre-pane placeholder for an orphan plan row — a plan drafted by
+ * 「新建分析」 that never got a conversation, so there is no transcript to
+ * replay. States the situation plainly and offers to continue the plan in a
+ * fresh thread (draft only; finished plans just point at the right dock).
+ */
+function OrphanPlanPane({
+  task,
+  attaching,
+  onContinue,
+}: {
+  task: SidebarTask;
+  attaching: boolean;
+  onContinue: () => void;
+}) {
+  const resumable = task.status === "draft";
+  return (
+    <div className="flex h-full items-center justify-center p-6">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-background p-6 text-center ring-1 ring-foreground/5">
+        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
+          </svg>
+        </div>
+        <h2 className="text-base font-medium text-foreground">{task.title}</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {safePipelineName(task.pipelineId)} · {planStatusLabel(task.status)} · {taskTimeLabel(task.createdAt)}
+        </p>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          该分析计划由「新建分析」直接创建，没有关联的聊天记录。
+        </p>
+        {resumable ? (
+          <>
+            <button
+              type="button"
+              onClick={onContinue}
+              disabled={attaching}
+              className="pressable mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {attaching ? "正在创建会话…" : "继续这个分析"}
+            </button>
+            <p className="mt-2 text-xs text-muted-foreground">
+              将创建一个新的分析会话并挂载该计划，可直接批准或继续追问。
+            </p>
+          </>
+        ) : (
+          <p className="mt-3 text-xs text-muted-foreground">可在右侧「计划 / 作业」面板查看该任务详情。</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* Inline stroke icons — 1.5px stroke + currentColor, matching the app's line-icon set. */
 const Icon = {
   panelLeft: () => (
@@ -462,6 +515,10 @@ export function Workbench() {
   const [search, setSearch] = useState("");
   /** Pending delete confirmation — rendered as a centred in-app modal instead of window.confirm. */
   const [deleteConfirm, setDeleteConfirm] = useState<{ ids: string[]; message: string } | null>(null);
+  /** Orphan plan row focused in the centre pane (no transcript attached to it). */
+  const [orphanTask, setOrphanTask] = useState<SidebarTask | null>(null);
+  /** True while 「继续这个分析」 is creating + attaching the conversation. */
+  const [attachingPlan, setAttachingPlan] = useState(false);
 
   // Rail task management (WorkBuddy-style row "…" menu): rename / delete /
   // multi-select batch delete.
@@ -657,13 +714,46 @@ export function Workbench() {
     setLatestPlanId(task.planId || "");
     setPlanRefresh((n) => n + 1);
     if (task.conversationId) {
+      setOrphanTask(null);
       setActiveConversationId(task.conversationId);
       setLoadConversationId(task.conversationId);
       setLoadConversationNonce((n) => n + 1);
+    } else {
+      // Orphan plan row (drafted by 「新建分析」 before thread pairing): no
+      // transcript exists, so swap the centre pane to an explicit placeholder
+      // instead of silently keeping the previous thread on screen.
+      setOrphanTask(task);
     }
     setRightOpen(true);
     setRightTab(task.planId ? "plan" : "jobs");
   }, []);
+
+  /**
+   * 「继续这个分析」 on the orphan-plan placeholder: create a fresh thread,
+   * attach the plan to it (idempotent server-side), and replay it in the chat
+   * pane — the plan card shows up via focusPlanId, ready to approve.
+   */
+  const continueOrphanPlan = useCallback(async () => {
+    const task = orphanTask;
+    if (!task?.planId || attachingPlan) return;
+    setAttachingPlan(true);
+    try {
+      const res = await fetch(`/api/plans/${encodeURIComponent(task.planId)}/attach-conversation`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { conversationId?: string };
+      if (!data.conversationId) return;
+      setOrphanTask(null);
+      setActiveConversationId(data.conversationId);
+      setLoadConversationId(data.conversationId);
+      setLoadConversationNonce((n) => n + 1);
+      void loadSidebar();
+    } finally {
+      setAttachingPlan(false);
+    }
+  }, [orphanTask, attachingPlan, loadSidebar]);
 
   /** Chat lock pins the plan; the jobs tab is the reconfirm task card. */
   const openLockedPlan = useCallback((id: string) => {
@@ -790,6 +880,7 @@ export function Workbench() {
                   setActiveConversationId("");
                   setLoadConversationId("");
                   setLatestPlanId("");
+                  setOrphanTask(null);
                   setRightOpen(true);
                   setRightTab("plan");
                   void loadSidebar();
@@ -1024,21 +1115,25 @@ export function Workbench() {
 
         {/* Center — the primary surface (智生对话) */}
         <main className="grid min-w-0 flex-1 grid-cols-1 bg-background">
-          <ChatPane
-            mode={mode}
-            reviseNonce={reviseNonce}
-            newThreadNonce={newThreadNonce}
-            loadConversationId={loadConversationId}
-            loadConversationNonce={loadConversationNonce}
-            focusPlanId={latestPlanId}
-            focusPlanStatus={focusedPlanStatus}
-            onPlan={openPlan}
-            onPlanLocked={openLockedPlan}
-            onPlanApproved={onPlanApproved}
-            onNeedLogin={() => router.replace("/login")}
-            onThreadCreated={onThreadCreated}
-            onThreadRestored={onThreadRestored}
-          />
+          {orphanTask ? (
+            <OrphanPlanPane task={orphanTask} attaching={attachingPlan} onContinue={() => void continueOrphanPlan()} />
+          ) : (
+            <ChatPane
+              mode={mode}
+              reviseNonce={reviseNonce}
+              newThreadNonce={newThreadNonce}
+              loadConversationId={loadConversationId}
+              loadConversationNonce={loadConversationNonce}
+              focusPlanId={latestPlanId}
+              focusPlanStatus={focusedPlanStatus}
+              onPlan={openPlan}
+              onPlanLocked={openLockedPlan}
+              onPlanApproved={onPlanApproved}
+              onNeedLogin={() => router.replace("/login")}
+              onThreadCreated={onThreadCreated}
+              onThreadRestored={onThreadRestored}
+            />
+          )}
         </main>
 
         {/* Right dock — collapsible tabbed panels (计划 / 作业 / 文件) */}

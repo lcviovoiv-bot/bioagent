@@ -311,7 +311,7 @@ export function ChatPane({
    * was just never read back. The id is now persisted per account and prior
    * turns are replayed, both on mount and when the left rail picks a task.
    */
-  const restoreThread = useCallback(async (id: string) => {
+  const restoreThread = useCallback(async (id: string, adoptEmpty = false) => {
     setRestoring(true);
     try {
       const res = await fetch(`/api/chat?conversationId=${encodeURIComponent(id)}`, {
@@ -320,11 +320,27 @@ export function ChatPane({
       if (!res.ok) return;
       const data = (await res.json()) as {
         messages?: { id: string; role: string; content: string; cards?: Card[] }[];
+        conversationExists?: boolean;
       };
       // Adopt the id only once it proved readable. If the thread was deleted or
       // belongs to another account the GET comes back empty, and we start clean
       // rather than posting turns into a conversation we cannot see.
-      if (!data.messages?.length) return;
+      if (!data.messages?.length) {
+        // Exception: a rail-driven load of an existing but empty thread
+        // (continue-this-analysis just attached an orphan plan). Adopt it so
+        // the next turn posts into that conversation instead of forking a new
+        // one — but only when the server confirmed it exists and is ours.
+        if (adoptEmpty && data.conversationExists) {
+          setCid(id);
+          const key = cidStorageKey();
+          if (key) localStorage.setItem(key, id);
+          setMessages([]);
+          setProgress([]);
+          setActivePlan(null);
+          onThreadRestoredRef.current?.({ conversationId: id, planId: "" });
+        }
+        return;
+      }
       setCid(id);
       const key = cidStorageKey();
       if (key) localStorage.setItem(key, id);
@@ -374,7 +390,7 @@ export function ChatPane({
     threadEpochRef.current += 1;
     streamRef.current?.abort();
     streamRef.current = null;
-    void restoreThread(loadConversationId);
+    void restoreThread(loadConversationId, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per nonce
   }, [loadConversationNonce]);
 
