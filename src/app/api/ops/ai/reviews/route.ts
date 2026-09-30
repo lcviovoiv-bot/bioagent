@@ -10,11 +10,16 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const status = url.searchParams.get("status") || "pending";
+  // No `track` param means every track. Pinning this to `sensitive` used to
+  // hide the `propose` rows (lesson.review / lesson.publish / noop.ping) that
+  // the Feishu outlet notifies about, so a notice could arrive for something
+  // the console showed no trace of.
+  const track = url.searchParams.get("track") || "";
   const take = Math.min(Number(url.searchParams.get("take") || 50), 100);
 
   const rows = await prisma.opsChangeRequest.findMany({
     where: {
-      track: "sensitive",
+      ...(track ? { track } : {}),
       ...(status === "all" ? {} : { status }),
     },
     orderBy: { createdAt: "desc" },

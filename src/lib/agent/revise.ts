@@ -1,4 +1,5 @@
 import { classifyFailure } from "@/lib/hpc/log-diagnosis";
+import { searchLessons } from "@/lib/ops/lessons";
 
 export type FailedJobSnapshot = {
   id: string;
@@ -8,6 +9,42 @@ export type FailedJobSnapshot = {
   params: Record<string, unknown>;
   sampleCount?: number;
 };
+
+/** A sedimented failure lesson the diagnosis may lean on (L2 direct retrieval). */
+export type SimilarLesson = {
+  jobId: string;
+  title: string;
+  snippet: string;
+};
+
+/**
+ * Historical failure lessons similar to this failure — the plan/debug roles'
+ * direct window into the L1 lesson store, independent of the L3 param memory.
+ *
+ * The failing job's own lesson is excluded: it either doesn't exist yet (this
+ * is the diagnosis that will write it) or is the very text being enriched.
+ */
+export function similarLessonsFor(failedJob: FailedJobSnapshot, limit = 3): SimilarLesson[] {
+  return searchLessons(`${failedJob.error} ${failedJob.logTail}`.trim(), {
+    pipelineId: failedJob.pipelineId,
+    limit,
+  })
+    .filter((lesson) => lesson.jobId !== failedJob.id)
+    .map((lesson) => ({
+      jobId: lesson.jobId,
+      title: lesson.title,
+      snippet: lessonSnippet(lesson.markdown),
+    }));
+}
+
+/** First content line of a lesson body, meta comment and headings stripped. */
+function lessonSnippet(markdown: string, max = 160): string {
+  const line = markdown
+    .split(/\n/)
+    .map((l) => l.trim())
+    .find((l) => l && !l.startsWith("<!--") && !l.startsWith("#") && !l.startsWith("```"));
+  return (line || markdown).replace(/\s+/g, " ").slice(0, max);
+}
 
 export type RevisionProposal = {
   pipelineId: string;
@@ -129,7 +166,7 @@ function clampSampleCount(value: unknown, fallback: number): number {
  */
 export async function diagnoseFailureWithLlm(
   failedJob: FailedJobSnapshot,
-  opts: { apiKey?: string; baseUrl?: string; model?: string; userHint?: string } = {},
+  opts: { apiKey?: string; baseUrl?: string; model?: string; userHint?: string; similarLessons?: SimilarLesson[] } = {},
 ): Promise<RevisionProposal | null> {
   const apiKey = opts.apiKey || process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
   if (!apiKey) return null;
@@ -143,6 +180,7 @@ export async function diagnoseFailureWithLlm(
     "任务：阅读失败作业的证据，给出一次「有界」的参数修订建议——不要重开任务、不要更换流程管线（pipelineId 不可改）、不要伪造已执行或已扣费。",
     "只允许调整分析参数与样本数；若判断问题在输入数据本身，则在 reason 里明确说明需要用户补充什么。",
     "jobClassification 是确定性引擎给出的错误分类（可能为 null）。若非 null，你的诊断必须与之一致或更具体，不得推翻它。",
+    "similarLessons 是同管线的历史失败复盘（可能为空）。与当前证据一致时可参考其结论与参数修正；与证据矛盾时以当前证据和 jobClassification 为准，不要照抄。",
     "严格只输出一个 JSON 对象，不要 markdown 代码围栏，不要额外解释。JSON 结构：",
     '{"reason": "一句话说明病因与修改理由（中文，面向研究者）", "sampleCount": <整数>, "params": {<要覆盖的参数字段>}, "stepsHint": ["下一步操作1","下一步操作2"]}',
     "stepsHint 按执行顺序逐条写，每条一句。不要用 markdown 表格把步骤堆在一起；若需要说明输入、参数或产出，写进对应那一条短句。",
@@ -156,6 +194,7 @@ export async function diagnoseFailureWithLlm(
     currentSampleCount: failedJob.sampleCount ?? 6,
     userHint: opts.userHint || "",
     deterministicBaseline: { reason: fallback.reason, sampleCount: fallback.sampleCount },
+    similarLessons: opts.similarLessons ?? [],
     // Deterministic engine result passed *into* the LLM so it refines rather
     // than re-derives the diagnosis (and cannot silently contradict it).
     jobClassification: (() => {
@@ -222,20 +261,40 @@ export async function diagnoseFailurePreferred(
   failedJob: FailedJobSnapshot,
   opts: { apiKey?: string; baseUrl?: string; model?: string; userHint?: string; disableLlm?: boolean } = {},
 ): Promise<RevisionProposal> {
+  // L2 direct retrieval: the matched historical lessons, independent of the
+  // param memory below — computed once, shared by the LLM prompt and the rule
+  // path's reason so both engines see the same prior experience.
+  const similarLessons = similarLessonsFor(failedJob);
+
   let proposal: RevisionProposal;
   if (!opts.disableLlm && process.env.BIOGENIUS_CHAT_LLM !== "0") {
-    proposal = (await diagnoseFailureWithLlm(failedJob, opts)) ?? diagnoseFailure(failedJob);
+    proposal =
+      (await diagnoseFailureWithLlm(failedJob, { ...opts, similarLessons })) ?? diagnoseFailure(failedJob);
   } else {
     proposal = diagnoseFailure(failedJob);
   }
   // L3 self-improvement: merge the remembered patch for this failure signature
   // (additive memory — a fresh, more specific diagnosis still wins per key).
+  // Fallback signature so empty-error jobs (mock-adapter style failures) find
+  // their remembered fix keyed from the log-tail-derived signature.
   try {
-    const { failureSignature, tunedParamsFor } = await import("@/lib/ops/param-tune");
-    const tune = await tunedParamsFor(failedJob.pipelineId, failureSignature(failedJob.error));
+    const { failureSignatureWithFallback, tunedParamsFor } = await import("@/lib/ops/param-tune");
+    const tune = await tunedParamsFor(
+      failedJob.pipelineId,
+      failureSignatureWithFallback(failedJob.error, failedJob.logTail),
+    );
     if (tune) proposal = { ...proposal, params: { ...tune, ...proposal.params } };
   } catch {
     // Memory is best-effort; diagnosis must work without the DB layer.
+  }
+  // Surface the retrieved lessons on the proposal: the debug role now reads
+  // prior postmortems directly, not only the patch they once produced.
+  if (similarLessons.length && !proposal.reason.includes("历史失败复盘")) {
+    const cited = similarLessons
+      .slice(0, 2)
+      .map((lesson) => `「${lesson.title}」(job ${lesson.jobId})`)
+      .join("、");
+    proposal = { ...proposal, reason: `${proposal.reason}（已参考历史失败复盘：${cited}）` };
   }
   return proposal;
 }

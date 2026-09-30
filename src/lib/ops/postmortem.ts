@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/db";
 import { diagnoseFailurePreferred } from "@/lib/agent/revise";
-import { failureSignature, recordFailureTune } from "@/lib/ops/param-tune";
+import { failureSignatureWithFallback, recordFailureTune } from "@/lib/ops/param-tune";
 import { LESSONS_ROOT, lessonExistsForJob, searchLessons, writeLesson } from "@/lib/ops/lessons";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
+import type { LessonSourceInput } from "@/lib/rag/corpus";
 
 /**
  * L1 self-improvement: turn a failed job into a sedimented lesson.
@@ -13,7 +14,9 @@ import { parseWorkflowMeta } from "@/lib/workflow/stages";
  *
  * Idempotency: one lesson file per jobId; a ops review request is proposed
  * only for the FIRST occurrence of a (pipelineId, signature) — recurrences
- * just reinforce the ParamTune memory.
+ * just reinforce the ParamTune memory. Jobs that fail without an error field
+ * derive their signature from the log tail's key lines, so they land in the
+ * same tune/review gates instead of leaking out of the loop.
  */
 
 const META_KEYS = new Set(["revisedFromJobId", "revisionReason", "revisionSource"]);
@@ -65,7 +68,7 @@ export async function buildPostmortem(jobId: string): Promise<PostmortemResult |
     { userHint: artifactsHint, disableLlm: process.env.BIOGENIUS_POSTMORTEM_LLM === "0" },
   );
 
-  const signature = failureSignature(job.error);
+  const signature = failureSignatureWithFallback(job.error, job.logTail);
   const similar = searchLessons(`${job.error} ${job.logTail}`, {
     pipelineId: job.pipelineId,
     limit: 3,
@@ -124,6 +127,24 @@ export async function buildPostmortem(jobId: string): Promise<PostmortemResult |
   };
 }
 
+/**
+ * Push a freshly written lesson into the retrieval index (best-effort).
+ *
+ * The lesson file on disk is the durable record; the vector row just makes it
+ * retrievable immediately. Disabled with the same BIOGENIUS_RAG kill switch as
+ * the rest of retrieval, and never allowed to fail the caller.
+ */
+async function indexLessonToRag(lesson: LessonSourceInput): Promise<void> {
+  if (process.env.BIOGENIUS_RAG === "0") return;
+  try {
+    const { createVectorStore } = await import("@/lib/rag/store");
+    const { upsertLessonSource } = await import("@/lib/rag/corpus");
+    await upsertLessonSource(createVectorStore(), lesson);
+  } catch {
+    /* best-effort: the full indexCorpus run is the repair path */
+  }
+}
+
 /** Choke-point ingest — call from finalizeTerminalJob when status === "failed". */
 export async function ingestFailedJob(jobId: string): Promise<PostmortemResult | null> {
   // Opt-in: set BIOGENIUS_SELF_IMPROVE=1 in the serving environment. Test
@@ -141,6 +162,15 @@ export async function ingestFailedJob(jobId: string): Promise<PostmortemResult |
       title: built.title,
       markdown: built.markdown,
       source: "rule",
+    });
+    await indexLessonToRag({
+      jobId: built.jobId,
+      pipelineId: built.pipelineId,
+      signature: built.signature,
+      source: "rule",
+      createdAt: new Date().toISOString(),
+      title: built.title,
+      markdown: built.markdown,
     });
 
     await recordFailureTune({
@@ -196,6 +226,15 @@ export async function enrichPostmortem(jobId: string): Promise<PostmortemResult 
     title: built.title,
     markdown: built.markdown,
     source: "llm",
+  });
+  await indexLessonToRag({
+    jobId: built.jobId,
+    pipelineId: built.pipelineId,
+    signature: built.signature,
+    source: "llm",
+    createdAt: new Date().toISOString(),
+    title: built.title,
+    markdown: built.markdown,
   });
   return { ...built, created: true };
 }

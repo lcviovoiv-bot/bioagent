@@ -1,7 +1,7 @@
 /**
  * Build / refresh the retrieval index.
  *
- *   tsx scripts/knowledge-index.ts                # SOP + catalog
+ *   tsx scripts/knowledge-index.ts                # SOP + catalog + 失败复盘 lessons
  *   tsx scripts/knowledge-index.ts --pubmed       # also pull literature
  *   tsx scripts/knowledge-index.ts --reset        # drop everything first
  *   tsx scripts/knowledge-index.ts --stats        # report only

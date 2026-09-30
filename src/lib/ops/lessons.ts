@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
-import { lexicalScore, normalizeQuery } from "@/lib/agent/text";
+import { cjkBigrams, lexicalScore, normalizeQuery } from "@/lib/agent/text";
 
 /**
  * L1/L2 self-improvement store.
@@ -8,9 +8,12 @@ import { lexicalScore, normalizeQuery } from "@/lib/agent/text";
  * Every failed job is sedimented into a lesson file (postmortem: symptom,
  * evidence, root cause, suggested param patch). Lessons are knowledge, not
  * behavior — they are written immediately (fail-closed diagnosis, no LLM on
- * the finalize path) and become retrievable by the plan/debug roles right
- * away. Promotion or curation of knowledge goes through the ops change-request
- * queue (L4) with human approval.
+ * the finalize path) and become retrievable right away: the lexical pass in
+ * lib/rag/retrieve.ts covers them with no index at all, the write paths push
+ * each new lesson into the vector store as a `postmortem` source, and failure
+ * diagnosis (lib/agent/revise.ts) cites them directly. Promotion or curation
+ * of knowledge goes through the ops change-request queue (L4) with human
+ * approval.
  */
 
 /** Tests may redirect the store; production/dev default to <cwd>/data/lessons. */
@@ -100,7 +103,16 @@ export function readLessons(root: string = LESSONS_ROOT): Lesson[] {
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
-/** L2 retrieval: lexical search over the lesson store (no vector index needed at this size). */
+/**
+ * L2 retrieval over the lesson store.
+ *
+ * `lexicalScore` matches the alias-contains direction (query ⊇ alias), which is
+ * right for SKUs and short signatures but blind for prose: a question about
+ * "每个分组样本不足" never contains the full lesson title. Lessons therefore score
+ * body hits directly — query tokens and CJK bigrams found in the markdown —
+ * the same direction the SOP corpus uses, plus the same-pipeline bonus the
+ * postmortem writer relies on.
+ */
 export function searchLessons(
   query: string,
   opts: { limit?: number; pipelineId?: string; root?: string } = {},
@@ -110,14 +122,25 @@ export function searchLessons(
   if (!q) return [];
   return readLessons(root)
     .map((lesson) => {
-      let score = lexicalScore(q, [lesson.title, lesson.jobId, lesson.signature], [
-        lesson.markdown,
-        lesson.pipelineId,
-      ]);
+      let score = lexicalScore(q, [lesson.title, lesson.jobId, lesson.signature], [lesson.pipelineId]);
+      score += bodyScore(q, lesson.markdown);
       if (pipelineId && lesson.pipelineId === pipelineId) score += 15;
       return { ...lesson, score };
     })
     .filter((l) => l.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
+}
+
+/** Token/bigram-in-body score — the direction that actually finds prose. */
+function bodyScore(q: string, body: string): number {
+  const lower = body.toLowerCase();
+  let score = 0;
+  for (const tok of q.split(/\s+/)) {
+    if (tok.length >= 2 && lower.includes(tok)) score += 2;
+  }
+  for (const gram of cjkBigrams(q)) {
+    if (lower.includes(gram)) score += 1;
+  }
+  return score;
 }

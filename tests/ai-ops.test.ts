@@ -230,4 +230,48 @@ describe("ai-ops triple protection", () => {
     assert.equal(json.result.ping, true);
     await prisma.$disconnect();
   });
+
+  it("lists every notified track, and filters on request", async () => {
+    // The Feishu outlet notifies for all tracks, so the console must be able to
+    // show them all. Pinning the list to `sensitive` meant a `propose` notice
+    // arrived with nothing to look at on the site.
+    const { prisma, token } = await seedSuper();
+    const headers = {
+      "Content-Type": "application/json",
+      [OPS_CLI_TOKEN_HEADER]: token,
+    };
+    const prop = await propose(
+      new Request("http://localhost/api/ops/ai/propose", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ action: "noop.ping", payload: {}, reason: "track visibility" }),
+      }),
+    );
+    assert.equal(prop.status, 201);
+    const { change } = await prop.json();
+    assert.equal(change.track, "propose");
+
+    const all = await listReviews(new Request("http://localhost/api/ops/ai/reviews?status=pending", { headers }));
+    const allJson = await all.json();
+    assert.ok(
+      allJson.reviews.some((r: { id: string }) => r.id === change.id),
+      "a propose-track row must be visible in the default view",
+    );
+
+    const onlySensitive = await listReviews(
+      new Request("http://localhost/api/ops/ai/reviews?status=pending&track=sensitive", { headers }),
+    );
+    const sensitiveJson = await onlySensitive.json();
+    assert.ok(
+      !sensitiveJson.reviews.some((r: { id: string }) => r.id === change.id),
+      "track=sensitive must still exclude propose rows",
+    );
+
+    const onlyPropose = await listReviews(
+      new Request("http://localhost/api/ops/ai/reviews?status=pending&track=propose", { headers }),
+    );
+    const proposeJson = await onlyPropose.json();
+    assert.ok(proposeJson.reviews.some((r: { id: string }) => r.id === change.id));
+    await prisma.$disconnect();
+  });
 });

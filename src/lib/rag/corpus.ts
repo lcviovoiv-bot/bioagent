@@ -1,17 +1,21 @@
 /**
  * Builds the retrievable corpus from what the project already owns.
  *
- * Two sources ship today: the hand-written SOP corpus under data/knowledge and
- * the pipeline catalog itself. The catalog matters more than it looks — most
- * user questions ("能跑单细胞吗") are answered precisely by one catalog entry,
- * and Lexical-only retrieval missed them whenever wording drifted.
+ * Three sources ship today: the hand-written SOP corpus under data/knowledge,
+ * the pipeline catalog itself, and the sedimented failure lessons under
+ * data/lessons (L1 store). The catalog matters more than it looks — most user
+ * questions ("能跑单细胞吗") are answered precisely by one catalog entry, and
+ * Lexical-only retrieval missed them whenever wording drifted. The lessons
+ * close the self-improvement loop: a failure only truly becomes experience
+ * when the plan/debug roles can retrieve it.
  */
 
+import { readLessons } from "@/lib/ops/lessons";
 import { loadKnowHowDocs } from "@/lib/agent/knowhow";
 import { PIPELINE_RETRIEVAL } from "@/lib/agent/retrieval-index";
 import { PIPELINES, pipelineDomain } from "@/lib/pipelines/catalog";
 import { chunkDocument, chunkEmbedText, estimateTokens } from "@/lib/rag/chunk";
-import type { KnowledgeKind, UpsertChunkInput, VectorStore } from "@/lib/rag/store";
+import type { KnowledgeKind, UpsertChunkInput, UpsertSourceResult, VectorStore } from "@/lib/rag/store";
 
 export type IndexReport = {
   kind: KnowledgeKind;
@@ -126,9 +130,76 @@ export async function indexPipelineCatalog(store: VectorStore): Promise<IndexRep
   return { kind: "catalog", sources: PIPELINES.length, chunks, dims, provider, degraded, failures };
 }
 
+/** Minimal shape needed to index one lesson; `Lesson` satisfies it. */
+export type LessonSourceInput = {
+  jobId: string;
+  pipelineId: string;
+  signature: string;
+  source: string;
+  createdAt: string;
+  title: string;
+  markdown: string;
+};
+
+/**
+ * Index one sedimented lesson as a `postmortem` source.
+ *
+ * This is the write-path seam: postmortem ingest and lesson.publish call it
+ * right after a lesson lands on disk, so retrieval sees the lesson without
+ * waiting for the next full `indexCorpus` run. refId is the jobId — the same
+ * idempotency key the L1 store uses.
+ */
+export async function upsertLessonSource(store: VectorStore, lesson: LessonSourceInput): Promise<UpsertSourceResult> {
+  const pieces = chunkDocument(lesson.markdown, { targetTokens: 220, overlapTokens: 40 });
+  if (!pieces.length) {
+    return { sourceId: "", chunkCount: 0, dims: 0, provider: "none", degraded: true };
+  }
+  return store.upsertSource({
+    kind: "postmortem",
+    refId: lesson.jobId,
+    title: lesson.title,
+    meta: {
+      pipelineId: lesson.pipelineId,
+      signature: lesson.signature,
+      source: lesson.source,
+      createdAt: lesson.createdAt,
+    },
+    chunks: pieces.map((piece): UpsertChunkInput => ({
+      text: piece.text,
+      ordinal: piece.ordinal,
+      tokens: piece.tokens,
+      embedText: chunkEmbedText(lesson.title, piece.text),
+    })),
+  });
+}
+
+/** Index every sedimented failure lesson (L1 store → `postmortem` kind). */
+export async function indexLessonCorpus(store: VectorStore): Promise<IndexReport> {
+  const lessons = readLessons();
+  const failures: string[] = [];
+  let chunks = 0;
+  let dims = 0;
+  let provider = "none";
+  let degraded = true;
+
+  for (const lesson of lessons) {
+    try {
+      const res = await upsertLessonSource(store, lesson);
+      chunks += res.chunkCount;
+      dims = res.dims;
+      provider = res.provider;
+      degraded = res.degraded;
+    } catch (error) {
+      failures.push(`${lesson.jobId}: ${(error as Error).message}`);
+    }
+  }
+
+  return { kind: "postmortem", sources: lessons.length, chunks, dims, provider, degraded, failures };
+}
+
 /** Index everything currently available. Safe to re-run; upserts replace. */
 export async function indexCorpus(store: VectorStore): Promise<IndexReport[]> {
-  return [await indexSopCorpus(store), await indexPipelineCatalog(store)];
+  return [await indexSopCorpus(store), await indexPipelineCatalog(store), await indexLessonCorpus(store)];
 }
 
 export { estimateTokens };

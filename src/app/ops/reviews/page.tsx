@@ -14,6 +14,22 @@ type ReviewRow = {
   payloadPreview: Record<string, unknown>;
 };
 
+/**
+ * `sensitive` gates execution (an approvalToken is minted); `propose` is a
+ * record of something the self-improvement loop queued for a human to look at.
+ * Both are notified, so both have to be visible here.
+ */
+const TRACK_FILTERS = [
+  { value: "", label: "全部" },
+  { value: "sensitive", label: "敏感" },
+  { value: "propose", label: "普通提案" },
+] as const;
+
+const TRACK_LABEL: Record<string, string> = {
+  sensitive: "敏感 · 批准后可执行",
+  propose: "普通提案 · 仅记录",
+};
+
 export default function OpsReviewsPage() {
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [error, setError] = useState("");
@@ -21,10 +37,14 @@ export default function OpsReviewsPage() {
   const [authed, setAuthed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [lastToken, setLastToken] = useState<{ id: string; token: string } | null>(null);
+  /** "" = every track. Filtering to `sensitive` only hid notified `propose` rows. */
+  const [track, setTrack] = useState<string>("");
 
   const load = useCallback(async () => {
     setError("");
-    const res = await fetch("/api/ops/ai/reviews?status=pending");
+    const query = new URLSearchParams({ status: "pending" });
+    if (track) query.set("track", track);
+    const res = await fetch(`/api/ops/ai/reviews?${query.toString()}`);
     const json = await res.json().catch(() => ({}));
     if (res.status === 401 || res.status === 403) {
       setAuthed(false);
@@ -38,7 +58,7 @@ export default function OpsReviewsPage() {
     }
     setAuthed(true);
     setRows(Array.isArray(json.reviews) ? json.reviews : []);
-  }, []);
+  }, [track]);
 
   useEffect(() => {
     void load();
@@ -75,7 +95,7 @@ export default function OpsReviewsPage() {
     <div>
       <OpsPageHeader
         title="变更审批"
-        description="AI-ops 敏感变更审阅队列。批准后须用 approvalToken 执行 apply；不会自动改数据。"
+        description="AI-ops 变更审阅队列（含敏感与普通提案）。敏感项批准后须用 approvalToken 执行 apply；不会自动改数据。"
       />
 
       {!authed ? (
@@ -86,6 +106,25 @@ export default function OpsReviewsPage() {
           </a>{" "}
           使用超管账号登录。
         </p>
+      ) : null}
+
+      {authed ? (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {TRACK_FILTERS.map((f) => (
+            <button
+              key={f.value || "all"}
+              type="button"
+              onClick={() => setTrack(f.value)}
+              className={`rounded-md border px-3 py-1.5 text-xs ${
+                track === f.value
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border text-foreground hover:border-primary"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
       ) : null}
 
       {error ? <p className="mb-4 text-sm text-red-600 dark:text-red-400">{error}</p> : null}
@@ -102,7 +141,9 @@ export default function OpsReviewsPage() {
       ) : null}
 
       {authed && rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">暂无待审敏感变更。</p>
+        <p className="text-sm text-muted-foreground">
+          {track ? "该轨道暂无待审变更。" : "暂无待审变更。"}
+        </p>
       ) : null}
 
       <ul className="space-y-4">
@@ -115,6 +156,15 @@ export default function OpsReviewsPage() {
                   <span className="font-normal text-muted-foreground">· {row.id}</span>
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
+                  <span
+                    className={
+                      row.track === "sensitive"
+                        ? "mr-2 rounded bg-amber-100 px-1.5 py-0.5 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200"
+                        : "mr-2 rounded bg-muted px-1.5 py-0.5"
+                    }
+                  >
+                    {TRACK_LABEL[row.track] || row.track}
+                  </span>
                   提出人 {row.proposedBy} · {new Date(row.createdAt).toLocaleString()}
                 </div>
                 <div className="mt-2 text-sm text-foreground">

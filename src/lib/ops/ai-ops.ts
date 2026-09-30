@@ -8,7 +8,7 @@ import { InsufficientBalanceError, opsAdjustAvailable } from "@/lib/billing/wall
 import { adjustWalletByPhone } from "@/lib/control/billing";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { fenFromCredits } from "@/lib/money";
-import { LESSONS_ROOT, lessonFileForJob } from "@/lib/ops/lessons";
+import { LESSONS_ROOT, lessonFileForJob, parseLessonMeta } from "@/lib/ops/lessons";
 
 export const OPS_CLI_APPROVAL_TTL_SEC = 60 * 30;
 
@@ -139,6 +139,28 @@ export async function proposeChange(input: {
     },
   });
 
+  // Push outlet (L4/L5): a proposal nobody hears about never gets curated.
+  // Fire-and-forget — the queue row above is the durable record; a missing or
+  // broken webhook must never fail the proposal itself.
+  void (async () => {
+    try {
+      const proposer = await prisma.adminUser.findUnique({
+        where: { id: input.proposedById },
+        select: { username: true },
+      });
+      const { notifyOpsChangeProposed } = await import("@/lib/ops/notify-feishu");
+      await notifyOpsChangeProposed({
+        id: row.id,
+        action,
+        track,
+        proposedBy: proposer?.username || input.proposedById,
+        reason,
+      });
+    } catch {
+      /* notification is best-effort */
+    }
+  })();
+
   return row;
 }
 
@@ -232,6 +254,28 @@ async function executeAction(
     if (!resolve(file).startsWith(resolve(LESSONS_ROOT))) throw new Error("lesson_path_escaped");
     mkdirSync(LESSONS_ROOT, { recursive: true });
     writeFileSync(file, content, "utf8");
+    // Curated lessons enter retrieval immediately (best-effort — the file above
+    // is the durable record; the vector index can be rebuilt any time).
+    if (process.env.BIOGENIUS_RAG !== "0") {
+      void (async () => {
+        try {
+          const meta = parseLessonMeta(content);
+          const { createVectorStore } = await import("@/lib/rag/store");
+          const { upsertLessonSource } = await import("@/lib/rag/corpus");
+          await upsertLessonSource(createVectorStore(), {
+            jobId,
+            pipelineId: meta?.pipelineId || "",
+            signature: meta?.signature || "",
+            source: meta?.source || "llm",
+            createdAt: meta?.createdAt || new Date().toISOString(),
+            title: content.match(/^# (.+)$/m)?.[1] || jobId,
+            markdown: content.replace(/<!-- biogenius-lesson \{.*?\} -->\n?/, ""),
+          });
+        } catch {
+          /* index refresh is best-effort */
+        }
+      })();
+    }
     await prisma.opsAudit.create({
       data: { adminUserId, action: "ai_ops_apply:lesson.publish", targetJobId: jobId, note: jobId },
     });

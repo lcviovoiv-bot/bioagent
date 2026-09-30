@@ -1,6 +1,9 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
+import { mkdtempSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
 import { PrismaClient } from "@prisma/client";
 import { retrievePipelines, selectPipelineFromQuery } from "../src/lib/agent/retrieve";
 import { diagnoseFailure, isReviseIntent } from "../src/lib/agent/revise";
@@ -13,6 +16,9 @@ process.env.DATABASE_URL = dbUrl;
 process.env.DEEPSEEK_API_KEY = "";
 delete process.env.LLM_API_KEY;
 process.env.BIOGENIUS_CHAT_LLM = "0";
+// Hermetic lesson store: diagnosis now retrieves historical lessons, and the
+// repo's real data/lessons must not leak into assertion-sensitive reasons.
+process.env.BIOGENIUS_LESSONS_ROOT = mkdtempSync(join(tmpdir(), "bg-lessons-revise-"));
 
 describe("lexicalScore", () => {
   it("ranks longer exact alias hits above weak keyword overlap", () => {

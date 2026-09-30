@@ -37,3 +37,14 @@ export function extractSampleCount(query: string): number | undefined {
   const n = Number(m[1]);
   return Number.isFinite(n) && n > 0 ? Math.min(96, n) : undefined;
 }
+
+/** Character bigrams over every CJK run — whitespace splitting alone is blind for Chinese. */
+export function cjkBigrams(text: string): string[] {
+  const grams: string[] = [];
+  const runs = text.match(/[\u4e00-\u9fff]+/g) ?? [];
+  for (const run of runs) {
+    if (run.length < 2) continue;
+    for (let i = 0; i + 2 <= run.length; i += 1) grams.push(run.slice(i, i + 2));
+  }
+  return grams;
+}

@@ -149,7 +149,7 @@ export default function OpsPage() {
               >
                 打开审批队列 →
               </Link>
-              <div className="mt-1.5 text-xs text-muted-foreground">AI-ops 敏感变更审阅</div>
+              <div className="mt-1.5 text-xs text-muted-foreground">AI-ops 变更审阅（敏感 + 普通提案）</div>
             </div>
           </div>
         </>

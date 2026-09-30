@@ -14,6 +14,7 @@
 
 import { lexicalScore, normalizeQuery } from "@/lib/agent/text";
 import { loadKnowHowDocs, type KnowHowHit } from "@/lib/agent/knowhow";
+import { searchLessons } from "@/lib/ops/lessons";
 import { PIPELINES } from "@/lib/pipelines/catalog";
 import { PIPELINE_RETRIEVAL } from "@/lib/agent/retrieval-index";
 import { embedTexts } from "@/lib/rag/embedding";
@@ -144,7 +145,8 @@ export function fuse(
 }
 
 /**
- * Lexical-only pass, covering both hand-written SOPs and the pipeline catalog.
+ * Lexical-only pass, covering hand-written SOPs, the pipeline catalog, and the
+ * sedimented failure lessons.
  *
  * Including the catalog in the *lexical* path matters more than it appears.
  * Catalog entries carry hand-curated synonym lists (`PIPELINE_RETRIEVAL`); when
@@ -152,12 +154,17 @@ export function fuse(
  * the vector path alone leaves queries like "单细胞" unable to reach the entry
  * the team already wrote an alias for. Matching curated aliases directly answers
  * those exactly, whether or not a real embedding model is reachable.
+ *
+ * Lessons ride the same principle: they must surface even with no vector index
+ * built at all, because a lesson nobody can retrieve is experience the system
+ * paid for and then forgot.
  */
 export function lexicalRetrieve(query: string, limit = 10, kinds?: KnowledgeKind[]): RetrievedPassage[] {
   const wanted = kinds?.length ? new Set(kinds) : null;
   const results: RetrievedPassage[] = [];
   if (!wanted || wanted.has("sop")) results.push(...lexicalSop(query, limit));
   if (!wanted || wanted.has("catalog")) results.push(...lexicalCatalog(query, limit));
+  if (!wanted || wanted.has("postmortem")) results.push(...lexicalLessons(query, limit));
   return results.sort((a, b) => b.lexicalScore - a.lexicalScore).slice(0, limit);
 }
 
@@ -225,6 +232,29 @@ function lexicalCatalog(query: string, limit: number): RetrievedPassage[] {
       lexicalScore: entry.score,
       meta: { pipelineId: entry.pipeline.id },
     }));
+}
+
+/**
+ * Lexical pass over sedimented failure lessons (L1 store → `postmortem`).
+ *
+ * `searchLessons` already scores title/signature against body with the shared
+ * lexical scorer and a same-pipeline bonus, so this stays consistent with the
+ * "similar cases" the postmortem writer sees — one retrieval behaviour, two
+ * consumers (chat grounding and failure diagnosis).
+ */
+function lexicalLessons(query: string, limit: number): RetrievedPassage[] {
+  return searchLessons(query, { limit }).map((lesson) => ({
+    id: `postmortem:${lesson.jobId}`,
+    title: lesson.title,
+    snippet: pickLine(lesson.markdown, normalizeQuery(query)) || firstSentence(lesson.markdown),
+    kind: "postmortem" as KnowledgeKind,
+    refId: lesson.jobId,
+    url: null,
+    score: lesson.score,
+    vectorScore: 0,
+    lexicalScore: lesson.score,
+    meta: { pipelineId: lesson.pipelineId, signature: lesson.signature },
+  }));
 }
 
 /**
