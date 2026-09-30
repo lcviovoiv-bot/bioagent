@@ -7,7 +7,14 @@ import { tickWatchdog } from "@/lib/billing/watchdog";
 import { getAdapter } from "@/lib/hpc/adapter";
 import { resolveApproveAdapter } from "@/lib/hpc/approve-adapter";
 import { persistAdapterSnapshot } from "@/lib/hpc/persist";
-import { ACTIVE_JOB_STATUSES, InputBindingError, MissingInputError, RunningJobCapError, maxRunningPerUser } from "@/lib/hpc/limits";
+import {
+  ACTIVE_JOB_STATUSES,
+  InputBindingError,
+  MissingInputError,
+  RunningJobCapError,
+  maxRunningPerUser,
+  maxRunningTotal,
+} from "@/lib/hpc/limits";
 import { allowlistedQueue, defaultYhQueue } from "@/lib/hpc/his";
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
@@ -292,6 +299,16 @@ export async function confirmAndSubmit(
   if (running >= cap) {
     await revertPlanToDraft(plan.id);
     throw new RunningJobCapError(cap);
+  }
+  // Credits are frozen at submit time, so a fleet-wide flood is worse than a
+  // single user's: cap the platform total on top of the per-user cap.
+  const totalCap = maxRunningTotal();
+  const totalRunning = await prisma.job.count({
+    where: { status: { in: [...ACTIVE_JOB_STATUSES] } },
+  });
+  if (totalRunning >= totalCap) {
+    await revertPlanToDraft(plan.id);
+    throw new RunningJobCapError(totalCap, "platform");
   }
 
   const jobId = newId("job");

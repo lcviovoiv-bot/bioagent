@@ -156,8 +156,11 @@ describe("confirmAndSubmit", () => {
       sampleCount: 1,
     });
     const job = await confirmAndSubmit(plan.id, uid, { useDemoData: true });
-    const r1 = await readFile(join(jobWorkDir(uid, project.id, job.id), "in", "sample_R1.fastq"), "utf8");
-    assert.match(r1, /^@demo/);
+    // Demo reads ship gzipped now (20k simulated pairs from the plasmid the
+    // Tianhe STAR index is built from); the pipeline globs `*_R1.f*q*`.
+    const r1 = await readFile(join(jobWorkDir(uid, project.id, job.id), "in", "sample_R1.fastq.gz"));
+    assert.equal(r1[0], 0x1f);
+    assert.equal(r1[1], 0x8b);
     assert.ok(job.externalId);
     assert.equal(job.adapter, "mock");
     assert.equal(job.externalId.startsWith("yh-"), false);
