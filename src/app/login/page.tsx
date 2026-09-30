@@ -28,8 +28,8 @@ const MODES: { id: LoginMode; label: string; hint: string }[] = [
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<LoginMode>("password");
-  const [phone, setPhone] = useState("13800138000");
-  const [password, setPassword] = useState("demo1234");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
   const [smsCode, setSmsCode] = useState("");
   const [smsHint, setSmsHint] = useState("");
   /** null = policy not yet known; the row stays hidden in password mode until
