@@ -1,0 +1,30 @@
+# ============================================================
+# /opt/biogenius/.ssh/config — SSH config for the `biogenius` user
+# (home dir is /opt/biogenius, see /etc/passwd).
+#
+# Two keys live here:
+#   id_ed25519_deploy  GitHub Deploy key (READ ONLY) — pulling the repo
+#   id_ed25519_ln2     login key for the Tianhe node — submitting/monitoring jobs
+#
+# Private keys are NEVER committed; this file only points at them.
+# Install with:  install -o biogenius -g biogenius -m 600 ssh-config.example \
+#                  /opt/biogenius/.ssh/config
+# ============================================================
+
+Host github.com
+    User git
+    IdentityFile /opt/biogenius/.ssh/id_ed25519_deploy
+    IdentitiesOnly yes
+    StrictHostKeyChecking accept-new
+
+# Tianhe login node. Direct TCP to :22 is blocked from this host — the
+# EasyConnect SOCKS5 proxy on 127.0.0.1:1080 is the only path out. The app
+# reads the same command from HPC_SSH_PROXY (see biogenius.env.example).
+Host 25.8.100.22 ln2
+    User hnyy_lc
+    IdentityFile /opt/biogenius/.ssh/id_ed25519_ln2
+    IdentitiesOnly yes
+    ProxyCommand nc -X 5 -x 127.0.0.1:1080 %h %p
+    ConnectTimeout 20
+    StrictHostKeyChecking accept-new
+    UserKnownHostsFile /opt/biogenius/.ssh/known_hosts

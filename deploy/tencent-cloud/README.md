@@ -1,0 +1,101 @@
+# 腾讯云部署（1.117.65.211 / biogenius.online）
+
+`deploy.sh` 是唯一入口：`sudo SKIP_NPM=1 /opt/biogenius/deploy.sh`（依赖没变就跳过 npm ci）。
+流程：备份数据库 → 拉 `origin/main` → 依赖 → `prisma generate` → `db push` → `next build` → 重启 → 健康检查。
+
+本目录只放**脚本与模板**，私钥、token、填好的 `.env` 一律不入库。
+
+## 文件
+
+| 文件 | 作用 |
+|---|---|
+| `deploy.sh` | 发布脚本（**部署到 `/opt/biogenius/deploy.sh`**） |
+| `biogenius.service` | systemd unit（`/etc/systemd/system/`） |
+| `backup-db.sh` | 数据库备份（cron 每天 03:00） |
+| `build-and-ship.sh` | 异地构建 + 产物同步（无 git 时的兜底路径） |
+| `check-domain.sh` | 域名/证书检查 |
+| `biogenius.env.example` | **systemd EnvironmentFile 模板** |
+| `ssh-config.example` | `biogenius` 用户的 SSH 配置模板 |
+
+## 首次搭建（一次性）
+
+### 1. Deploy key（GitHub，只读）
+
+```bash
+sudo -u biogenius ssh-keygen -t ed25519 -f /opt/biogenius/.ssh/id_ed25519_deploy -N '' -C 'biogenius-cloud-deploy'
+PUB=$(sudo cat /opt/biogenius/.ssh/id_ed25519_deploy.pub)
+# read_only 必须用 JSON body 传布尔，-f read_only=true 会被当字符串 → 实测拿到 false
+echo "{\"title\":\"biogenius-cloud-deploy\",\"key\":\"$PUB\",\"read_only\":true}" \
+  | gh api repos/lcviovoiv-bot/BioGenius/keys --input - --jq '.id, .read_only'
+```
+
+### 2. 把 app 目录变成 git 仓库
+
+```bash
+cd /opt/biogenius/app
+sudo -u biogenius git init -q -b main
+sudo -u biogenius git remote add origin git@github.com:lcviovoiv-bot/BioGenius.git
+sudo -u biogenius git fetch origin
+sudo -u biogenius git checkout -f main && sudo -u biogenius git reset --hard origin/main
+```
+
+两个必踩的坑：
+
+- **`Permission denied` 无法 unlink**：早期从 Windows 拷入的源码属主是 UID 197608，`git checkout -f` 替换不了。
+  `sudo find app -not -path '*/node_modules/*' -not -path '*/.next/*' -not -path '*/blobs/*' ! -user biogenius -exec chown biogenius:biogenius {} +`
+- **`dubious ownership`**：脚本以 root 跑 `git -C $APP_DIR rev-parse` 会触发 git 安全检查，`set -e` 下直接中断、后续全不执行。
+  脚本已改成 `sudo -u $APP_USER git ...`；另外给两个用户都加上：
+  `sudo git config --global --add safe.directory /opt/biogenius/app`
+
+### 3. ln2 登录密钥（天河）
+
+云端**无法直连** `25.8.100.22:22`（永远 timeout），只能走 EasyConnect 的 SOCKS5 `127.0.0.1:1080`。
+不要复用 `/opt/tianhe-link/keys/id_ed25519` 的副本（biogenius 用它报
+`identity_sign: contents do not match public`），直接新生成一把：
+
+```bash
+sudo -u biogenius ssh-keygen -t ed25519 -f /opt/biogenius/.ssh/id_ed25519_ln2 -N '' -C 'biogenius-cloud-ln2'
+PUB=$(sudo cat /opt/biogenius/.ssh/id_ed25519_ln2.pub)
+# 用隧道现有的 root 密钥登录一次，把新公钥追加到 ln2（追加，不覆盖）
+sudo ssh -i /opt/tianhe-link/keys/id_ed25519 \
+  -o ProxyCommand='nc -X 5 -x 127.0.0.1:1080 %h %p' \
+  -o BatchMode=yes -o StrictHostKeyChecking=accept-new hnyy_lc@25.8.100.22 \
+  "grep -q biogenius-cloud-ln2 ~/.ssh/authorized_keys || printf '%s\n' '$PUB' >> ~/.ssh/authorized_keys"
+```
+
+验证（必须能拿到 `ln2` 和 `hnyy_lc`）：
+
+```bash
+sudo -u biogenius ssh -i /opt/biogenius/.ssh/id_ed25519_ln2 \
+  -o ProxyCommand='nc -X 5 -x 127.0.0.1:1080 %h %p' -o BatchMode=yes hnyy_lc@25.8.100.22 'hostname; whoami'
+```
+
+### 4. 环境变量要**双写**
+
+systemd 读的是 `/opt/biogenius/biogenius.env`，**不是** `app/.env`。
+只改 `app/.env` 不会生效（Next 还可能在构建期内联），`HPC_*` 这类运行时变量两份都要有。
+
+```bash
+sudo install -o biogenius -g biogenius -m 600 biogenius.env.example /opt/biogenius/biogenius.env
+# 然后按实际值填写；同样的 HPC_* 三行也要写进 /opt/biogenius/app/.env
+```
+
+## 日常部署
+
+```bash
+sudo SKIP_NPM=1 /opt/biogenius/deploy.sh          # 常规（依赖未变）
+sudo /opt/biogenius/deploy.sh                      # package.json 变了
+sudo SKIP_GIT=1 SKIP_NPM=1 /opt/biogenius/deploy.sh # 已手工同步产物，只构建重启
+```
+
+## 参考基因组（易错）
+
+天河索引的物种**以 `ref/star_index/genomeParameters.txt` 为准**，不要信旧脚本：
+
+```
+--genomeFastaFiles .../qc-incoming/ecoli.fna     # E. coli K-12 MG1655 (NC_000913.3)
+--sjdbGTFfile     .../qc-incoming/ecoli.gtf
+```
+
+`scripts/rebuild-star-index.sh` 里的 `plentiCRISPR.fa` 是历史残留。演示数据
+（`data/demo/`）必须与索引同源，否则流程跑得完但 counts 全 0。

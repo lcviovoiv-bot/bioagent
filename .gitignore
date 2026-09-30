@@ -114,3 +114,10 @@ data/external-test/
 /control/biogeniusd
 /control/bgctl
 *.exe
+
+# Filled-in host config for the Tencent Cloud box: only *.example is tracked.
+deploy/tencent-cloud/*.env
+# Private keys never enter the repo (deploy key, ln2 login key, …)
+deploy/tencent-cloud/id_*
+deploy/tencent-cloud/*.pem
+deploy/tencent-cloud/*.key
