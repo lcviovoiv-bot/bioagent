@@ -710,7 +710,7 @@ async function stageInputs(
       join(workDir, "out", "demo-note.txt"),
       `explicit demo inputs (useDemoData=true) plus Biomni bundled snippets under data/demo/biomni/\n${
         pipelineId === "bulk-rnaseq-fastq-v1"
-          ? "FASTQ demo = 20k simulated paired reads (150bp) from the lentiCRISPR v2 plasmid that the STAR index is built from; see data/demo/ref/lentiCRISPRv2.fa\n"
+          ? "FASTQ demo = 20k simulated paired reads (150bp) sampled from the E. coli K-12 MG1655 genes the Tianhe STAR index is built from; see data/demo/ref/ecoli.fna + ecoli.gtf\n"
           : ""
       }`,
     );

@@ -5,25 +5,25 @@ Why this exists
 ---------------
 The old demo reads were four synthetic records (384 bytes). fastp, FastQC and
 STAR all passed on them, then featureCounts aborted with
-`ERROR: No paired-end reads were detected` — the credits were already frozen and
-the user had waited on the queue for nothing.
+`ERROR: No paired-end reads were detected` — credits already frozen, user waiting
+on the queue for nothing.
 
-The Tianhe reference used by the pipeline is built from the lentiCRISPR v2
-plasmid (see scripts/rebuild-star-index.sh: `--genomeFastaFiles
-"$REF_DIR/plentiCRISPR.fa"`), so demo reads must come from that same sequence to
-align at all. This script simulates a realistic small paired-end RNA-seq set
-from it: proper `_1/_2` mates, sequencing errors, adapter contamination and
-degrading 3' quality tails (so fastp actually has something to trim).
+What the Tianhe reference actually is
+-------------------------------------
+Read the index, not the old scripts: `ref/star_index/genomeParameters.txt` shows
+the index was built from `/vol8/home/hnyy_lc/zhisheng-test/qc-incoming/ecoli.fna`
+with `ecoli.gtf` — **E. coli K-12 MG1655 (NC_000913.3)**, NOT the lentiCRISPR
+plasmid that `scripts/rebuild-star-index.sh` still mentions. Demo reads must come
+from that exact FASTA or they align to nothing and every gene counts 0.
 
-Source of the sequence: NCBI nuccore MP527395.1 ("Sequence 27 from Patent
-EP3600449", 14,873 bp) — lentiCRISPR v2, Addgene #52961. Verified by the
-presence of Addgene's own sequencing primers hU6-F (GAGGGCCTATTTCCCATGATT) and
-LKO.1 5' (GACTATCATATGCTTACCGT). Plasmids are circular, so a different linear
-start point than Addgene's file is expected and harmless.
+So: sample fragments from the annotated exons of that genome (kept in
+data/demo/ref/), mutate them, add adapter read-through and degrading 3' quality
+so fastp actually has work to do. Reads fall inside genes, so featureCounts
+returns a non-zero matrix — the demo shows a real result, not an empty table.
 
 Usage
 -----
-    python3 scripts/generate-demo-fastq.py [REF_FASTA] [OUT_DIR] [PAIRS]
+    python3 scripts/generate-demo-fastq.py [GENOME_FASTA] [GTF] [OUT_DIR] [PAIRS]
 """
 import gzip
 import random
@@ -31,12 +31,17 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REF = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "demo" / "ref" / "lentiCRISPRv2.fa"
-OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "data" / "demo"
-PAIRS = int(sys.argv[3]) if len(sys.argv) > 3 else 20000
+REF_DIR = ROOT / "data" / "demo" / "ref"
+GENOME = Path(sys.argv[1]) if len(sys.argv) > 1 else REF_DIR / "ecoli.fna"
+GTF = Path(sys.argv[2]) if len(sys.argv) > 2 else REF_DIR / "ecoli.gtf"
+OUT = Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / "data" / "demo"
+PAIRS = int(sys.argv[4]) if len(sys.argv) > 4 else 20000
 
 READ_LEN = 150
 FRAGMENT = 320
+# Most reads come from genes; a minority from anywhere on the genome so the
+# alignment rate is not a giveaway-perfect 100%.
+INTERGENIC_SHARE = 0.15
 ADAPTER = "AGATCGGAAGAGCACACGTCTGAACTCCAGTCA"
 MUTATION_RATE = 0.02
 ADAPTER_RATE = 0.03
@@ -59,6 +64,21 @@ def read_fasta(path: Path) -> str:
     return "".join(seq).upper()
 
 
+def read_exons(path: Path) -> list[tuple[int, int]]:
+    """Exon intervals (0-based, half-open) long enough to hold a fragment."""
+    spans: list[tuple[int, int]] = []
+    for line in path.read_text().splitlines():
+        if line.startswith("#"):
+            continue
+        f = line.split("\t")
+        if len(f) < 8 or f[2] != "exon":
+            continue
+        start, end = int(f[3]) - 1, int(f[4])
+        if end - start >= FRAGMENT + 20:
+            spans.append((start, end))
+    return spans
+
+
 def mutate(seq: str) -> str:
     out = list(seq)
     for i in range(len(out)):
@@ -79,19 +99,23 @@ def quals(length: int) -> str:
 
 
 def main() -> None:
-    seq = read_fasta(REF)
-    if len(seq) < FRAGMENT:
-        raise SystemExit(f"reference too short: {len(seq)}")
+    seq = read_fasta(GENOME)
+    exons = read_exons(GTF)
+    if not exons:
+        raise SystemExit(f"no usable exons in {GTF}")
     OUT.mkdir(parents=True, exist_ok=True)
-    # Ship gzipped only: the pipeline globs `*_R1.f*q*` so `.fastq.gz` matches,
-    # and 20k pairs compress from 6.4 MB to 2.2 MB per mate.
     r1_path = OUT / "sample_R1.fastq.gz"
     r2_path = OUT / "sample_R2.fastq.gz"
+    weights = [e - s for s, e in exons]
     span = len(seq) - FRAGMENT
 
     with gzip.open(r1_path, "wt") as f1, gzip.open(r2_path, "wt") as f2:
         for i in range(PAIRS):
-            start = random.randint(0, span)
+            if random.random() < INTERGENIC_SHARE:
+                start = random.randint(0, span)
+            else:
+                s, e = random.choices(exons, weights=weights, k=1)[0]
+                start = random.randint(s, e - FRAGMENT - 1)
             frag = seq[start : start + FRAGMENT]
             r1 = mutate(frag[:READ_LEN])
             r2 = mutate(revcomp(frag[-READ_LEN:]))
@@ -106,7 +130,7 @@ def main() -> None:
             f1.write(f"{name}/1\n{r1}\n+\n{quals(len(r1))}\n")
             f2.write(f"{name}/2\n{r2}\n+\n{quals(len(r2))}\n")
 
-    print(f"wrote {PAIRS} pairs from {len(seq)} bp reference")
+    print(f"wrote {PAIRS} pairs from {len(seq)} bp genome, {len(exons)} exons")
     for p in (r1_path, r2_path):
         print(f"  {p.name}: {p.stat().st_size / 1e6:.2f} MB")
 

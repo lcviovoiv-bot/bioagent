@@ -148,8 +148,16 @@ describe("catalog drafts are usable end to end", () => {
       assert.equal(buf[1], 0x8b, `${name} must be gzip`);
       assert.ok(buf.length > 100_000, `${name} must hold tens of thousands of reads`);
     }
-    const ref = await readFile(join(process.cwd(), "data/demo/ref/lentiCRISPRv2.fa"), "utf8");
-    const bases = ref.split("\n").slice(1).join("").replace(/\s/g, "");
-    assert.ok(bases.length > 10_000, "demo reads must be simulated from a real reference");
+    // The reads must be simulated from the same FASTA the Tianhe STAR index was
+    // built from (E. coli K-12 MG1655), otherwise every gene counts 0.
+    const genome = await readFile(join(process.cwd(), "data/demo/ref/ecoli.fna"), "utf8");
+    const bases = genome
+      .split("\n")
+      .filter((l) => !l.startsWith(">"))
+      .join("")
+      .replace(/\s/g, "");
+    assert.ok(bases.length > 1_000_000, "reference genome must ship with the demo reads");
+    const gtf = await readFile(join(process.cwd(), "data/demo/ref/ecoli.gtf"), "utf8");
+    assert.ok(gtf.includes("exon"), "reference annotation must ship with the demo reads");
   });
 });
