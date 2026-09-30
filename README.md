@@ -41,7 +41,18 @@ Next 默认仍用 Prisma 处理登录、钱包、作业和计划确认。`BIOGEN
 | **网页**：按体积自动分流 | ≤50MB 直传；50MB–5GB 分片（8MB）；>5GB 对象存储多分片（64MB，上限 50GB） |
 | **兜底**：必须进平台对象存储 | `biogenius sync` 流式直传（不经网页表单、不经 Next 内存） |
 
-网页支持拖拽、多选与「打开文件夹」。上传表格后会自动体检（counts / metadata / DEG）。
+网页支持拖拽、多选与「打开文件夹」。把文件直接拖到**中间对话栏**松手即上传（等价于右侧文件面板），上传后只弹提示、不往对话里插消息。上传表格后会自动体检（counts / metadata / DEG）。
+
+可读正文的文件（PDF / Word / Excel / PPT）上传后，智生可用只读工具 `read_uploaded_pdf` / `read_uploaded_document` 读取原文再回答，不会凭记忆猜测内容：
+
+| 类型 | 扩展名 | 抽取结果 |
+| --- | --- | --- |
+| 文献 PDF | `.pdf` | 正文文本（默认前 60 页 / 40k 字符） |
+| Word | `.docx` | 正文段落 |
+| Excel | `.xlsx` | 各工作表表头 + 数据行（TSV） |
+| PowerPoint | `.pptx` | 按页标题/正文 + 讲者备注 |
+
+只收 OOXML。旧版二进制 `.doc` / `.xls` / `.ppt` 会被明确拒绝（另存为新格式即可）。
 
 ```bash
 npm run biogenius -- login --phone 13800138000 --password demo1234

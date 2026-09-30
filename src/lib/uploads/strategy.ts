@@ -111,4 +111,10 @@ export const OK_UPLOAD_EXTS = new Set([
   // BioMNI 只有 URL 版 extract_pdf_content；BioMaster 走 pdftotext 附件。
   // 这里允许上传，能力入口见 src/lib/literature/。
   ".pdf",
+  // Word / Excel / PowerPoint：中间对话栏可直接拖入，服务端抽正文
+  // （read_uploaded_document）。只收 OOXML（.docx/.xlsx/.pptx）——旧版二进制
+  // .doc/.xls/.ppt 无法抽取，宁可明确拒绝。
+  ".docx",
+  ".xlsx",
+  ".pptx",
 ]);

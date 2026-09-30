@@ -6,6 +6,8 @@ import { Button, Chip, Input, ScrollShadow, Typography } from "@heroui/react";
 import { toast } from "sonner";
 import { USER_KEY, authHeaders } from "@/lib/client-auth";
 import { streamZhisheng, type ProgressStage } from "@/lib/agent/stream-client";
+import { uploadFiles } from "@/lib/uploads/client";
+import { METHOD_LABEL } from "@/lib/uploads/strategy";
 import { groupCatalogItemsByDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
 import {
   WORKBENCH_MODE_HINTS,
@@ -218,6 +220,8 @@ export function ChatPane({
   onThreadCreated,
   /** Fired after a remembered thread is replayed, with the plan it carried. */
   onThreadRestored,
+  /** Fired after a drag-and-drop upload lands, so the file panel can refresh. */
+  onFilesChanged,
 }: {
   mode: WorkbenchMode;
   reviseNonce?: number;
@@ -236,6 +240,7 @@ export function ChatPane({
   onNeedLogin: () => void;
   onThreadCreated?: (conversationId: string) => void;
   onThreadRestored?: (info: { conversationId: string; planId: string }) => void;
+  onFilesChanged?: () => void | Promise<void>;
 }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -256,6 +261,56 @@ export function ChatPane({
   const threadEpochRef = useRef(0);
   /** The message viewport — HeroUI ScrollShadow forwards `ref` to its div. */
   const listRef = useRef<HTMLDivElement>(null);
+  /** True while a file is dragged over the pane, to show the drop hint. */
+  const [dragOver, setDragOver] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  /**
+   * dragenter/dragleave also fire for every child the pointer crosses, so a
+   * plain boolean flickers as the cursor moves across messages. Counting the
+   * enters and leaves keeps the hint stable until the drag really leaves.
+   */
+  const dragDepthRef = useRef(0);
+
+  /** Only react to actual file drags, not to text selections dragged in. */
+  function isFileDrag(e: React.DragEvent) {
+    return Array.from(e.dataTransfer?.types ?? []).includes("Files");
+  }
+
+  /**
+   * Drop-to-upload on the conversation pane.
+   *
+   * The only drop zone used to be the file panel on the right, yet the agent
+   * already told users 「请先把论文 PDF 上传到中间栏（拖拽即可）」 — a promise
+   * the middle column could not keep. Feedback is a toast only: the transcript
+   * stays a record of the conversation, not of file bookkeeping.
+   */
+  async function handleDrop(e: React.DragEvent) {
+    dragDepthRef.current = 0;
+    setDragOver(false);
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    const dropped = Array.from(e.dataTransfer.files ?? []);
+    if (!dropped.length) return;
+
+    setUploading(true);
+    const toastId = toast.loading(`正在上传 ${dropped.length} 个文件…`);
+    try {
+      const result = await uploadFiles(dropped);
+      await onFilesChanged?.();
+      if (result.uploaded.length) {
+        const methods = [...new Set(result.uploaded.map((f) => METHOD_LABEL[f.method]))].join(" / ");
+        toast.success(`已上传 ${result.uploaded.length} 个文件 · ${methods}`, { id: toastId });
+      } else {
+        toast.dismiss(toastId);
+      }
+      if (result.failed.length) {
+        const first = result.failed[0];
+        toast.error(`${result.failed.length} 个文件上传失败：${first.name} — ${first.error}`);
+      }
+    } finally {
+      setUploading(false);
+    }
+  }
 
   /**
    * Follow the newest message — but only after the *user* sends one. Assistant
@@ -547,7 +602,34 @@ export function ChatPane({
   }
 
   return (
-    <section className="flex min-h-0 flex-col border-r border-border bg-background text-foreground">
+    <section
+      className="relative flex min-h-0 flex-col border-r border-border bg-background text-foreground"
+      onDragEnter={(e) => {
+        if (!isFileDrag(e)) return;
+        e.preventDefault();
+        dragDepthRef.current += 1;
+        setDragOver(true);
+      }}
+      onDragOver={(e) => {
+        // Without preventDefault on dragover the browser refuses the drop and
+        // opens the file instead, navigating away from the workbench.
+        if (!isFileDrag(e)) return;
+        e.preventDefault();
+      }}
+      onDragLeave={(e) => {
+        if (!isFileDrag(e)) return;
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+        if (dragDepthRef.current === 0) setDragOver(false);
+      }}
+      onDrop={(e) => void handleDrop(e)}
+    >
+      {dragOver ? (
+        <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-sky-500 bg-sky-50/90 dark:bg-slate-900/90">
+          <Typography type="body-sm" className="text-sky-700 dark:text-sky-300">
+            {uploading ? "正在上传…" : "松手即上传到本项目（PDF / Word / Excel / PPT / 图片 / 表格 / FASTQ）"}
+          </Typography>
+        </div>
+      ) : null}
       <div className="flex items-baseline gap-2 border-b border-border px-3 py-2">
         <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
           智生对话

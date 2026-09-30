@@ -5,6 +5,13 @@ import { cleanTableText, detectTableKind } from "@/lib/data/profile";
 import { latestFilesByName } from "@/lib/uploads/session";
 import { isFastqFilename } from "@/lib/files";
 import { extractPdfText, isPdfFilename } from "@/lib/literature/pdf";
+import {
+  DOC_MAX_CHARS_DEFAULT,
+  DOC_MAX_CHARS_LIMIT,
+  documentKindLabel,
+  extractDocumentText,
+  isDocumentFilename,
+} from "@/lib/uploads/documents";
 
 /**
  * Read-only data tools for 智生.
@@ -25,7 +32,12 @@ import { extractPdfText, isPdfFilename } from "@/lib/literature/pdf";
  *    broken turn.
  */
 
-export const DATA_TOOL_NAMES = ["list_uploaded_files", "read_uploaded_table", "read_uploaded_pdf"] as const;
+export const DATA_TOOL_NAMES = [
+  "list_uploaded_files",
+  "read_uploaded_table",
+  "read_uploaded_pdf",
+  "read_uploaded_document",
+] as const;
 export type DataToolName = (typeof DATA_TOOL_NAMES)[number];
 
 /** Extensions whose bytes are text we can safely show the model. */
@@ -116,6 +128,26 @@ export function dataToolSchemas(): ToolSchema[] {
         },
       },
     },
+    {
+      type: "function",
+      function: {
+        name: "read_uploaded_document",
+        description:
+          "只读地抽取某个已上传 Office 文件的正文文本：Word（.docx）返回正文段落，Excel（.xlsx）返回各工作表的表头与数据行（TSV 形式），PowerPoint（.pptx）按页返回标题/正文与讲者备注。用于阅读方案、SOP、台账、样本登记表、汇报材料等文件。文件名必须来自 list_uploaded_files。旧版 .doc/.xls/.ppt 不支持，会如实说明。",
+        parameters: {
+          type: "object",
+          properties: {
+            name: { type: "string", description: "文件名，必须来自 list_uploaded_files 的返回结果" },
+            maxChars: {
+              type: "integer",
+              description: "最多返回前 N 个字符，默认 40000",
+            },
+          },
+          required: ["name"],
+          additionalProperties: false,
+        },
+      },
+    },
   ];
 }
 
@@ -154,7 +186,9 @@ async function listUploadedFiles(ctx: DataToolContext): Promise<string> {
         ? "可预览"
         : isPdfFilename(f.name)
           ? "可读全文（PDF 文献，用 read_uploaded_pdf）"
-          : "不可预览（非文本表格）";
+          : isDocumentFilename(f.name)
+            ? `可读全文（${documentKindLabel(f.name)}，用 read_uploaded_document）`
+            : "不可预览（非文本表格）";
     return `${i + 1}. ${f.name} | kind=${f.kind} | ${formatBytes(f.size)} | ${readable} | 上传于 ${f.createdAt.toISOString().slice(0, 16).replace("T", " ")}`;
   });
   return `共 ${files.length} 个文件：\n${lines.join("\n")}`;
@@ -253,11 +287,54 @@ async function readUploadedPdf(ctx: DataToolContext, args: Record<string, unknow
   return `PDF 文献「${file.name}」（解析 ${result.pages} 页，约 ${result.text.length} 字符${result.truncated ? "，已截断" : ""}）正文如下：\n\n${body}`;
 }
 
+/** Word / Excel: same containment and bounds rules as the PDF reader. */
+async function readUploadedDocument(ctx: DataToolContext, args: Record<string, unknown>): Promise<string> {
+  const wanted = String(args.name ?? "").trim();
+  if (!wanted) return "错误：缺少 name 参数。请先调用 list_uploaded_files 获取准确文件名。";
+
+  const files = await loadUploadedFiles(ctx);
+  const file =
+    files.find((f) => f.name === wanted) ||
+    files.find((f) => f.name.toLowerCase() === wanted.toLowerCase());
+  if (!file) {
+    return `错误：项目里没有名为「${wanted}」的文件。现有文件：${files.map((f) => f.name).join("、") || "（无）"}`;
+  }
+  if (!isDocumentFilename(file.name)) {
+    return `错误：「${file.name}」不是 Office 文档。PDF 用 read_uploaded_pdf，表格用 read_uploaded_table。`;
+  }
+
+  // Path safety: same containment re-check as read_uploaded_table.
+  const root = blobsRoot();
+  const abs = resolve(root, file.relPath);
+  if (abs !== root && !abs.startsWith(root + sep)) {
+    return "错误：文件路径越界，已拒绝读取。";
+  }
+
+  let buf: Buffer;
+  try {
+    buf = await readFile(abs);
+  } catch {
+    return `错误：无法读取「${file.name}」（文件可能未完整落盘）。`;
+  }
+
+  const maxChars = Math.min(
+    Math.max(Number(args.maxChars) || DOC_MAX_CHARS_DEFAULT, 1000),
+    DOC_MAX_CHARS_LIMIT,
+  );
+  const result = await extractDocumentText(buf, file.name, { maxChars });
+  if (!result.ok) return `错误：无法解析「${file.name}」：${result.error}`;
+
+  const label = documentKindLabel(file.name);
+  const body = result.truncated
+    ? `${result.text}\n\n[仅展示前 ${result.text.length} 字符，内容被截断；如需其余部分请指定 maxChars]`
+    : result.text;
+  return `${label}「${file.name}」（${result.detail}，约 ${result.text.length} 字符${result.truncated ? "，已截断" : ""}）正文如下：\n\n${body}`;
+}
+
 /**
  * Execute one tool call. Always resolves to a string — never throws — so a
  * rejected or failed read becomes a sentence the model can act on.
- */
-export async function runDataTool(
+ */export async function runDataTool(
   name: string,
   argsJson: string,
   ctx: DataToolContext,
@@ -274,6 +351,7 @@ export async function runDataTool(
     if (name === "list_uploaded_files") return await listUploadedFiles(ctx);
     if (name === "read_uploaded_table") return await readUploadedTable(ctx, args);
     if (name === "read_uploaded_pdf") return await readUploadedPdf(ctx, args);
+    if (name === "read_uploaded_document") return await readUploadedDocument(ctx, args);
     return `错误：未知工具「${name}」。可用工具：${DATA_TOOL_NAMES.join("、")}。`;
   } catch (e) {
     return `工具执行出错：${e instanceof Error ? e.message : String(e)}`;

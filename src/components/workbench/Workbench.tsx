@@ -1151,6 +1151,7 @@ export function Workbench() {
               onNeedLogin={() => router.replace("/login")}
               onThreadCreated={onThreadCreated}
               onThreadRestored={onThreadRestored}
+              onFilesChanged={loadSidebar}
             />
           )}
         </main>
