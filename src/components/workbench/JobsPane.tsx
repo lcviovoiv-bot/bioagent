@@ -116,6 +116,8 @@ type FocusedPlan = {
   id: string;
   pipelineId: string;
   status: string;
+  /** Null for catalog drafts created before thread pairing — see orphan handling below. */
+  conversationId?: string | null;
   estimateFen: number;
   paramsJson: string;
   cpus: number;
@@ -123,6 +125,9 @@ type FocusedPlan = {
   timeSec: number;
   sampleCount: number;
 };
+
+/** Pipelines whose bundled demo data cannot complete (must match the server's fail-fast list). */
+const DEMO_UNSUITABLE_PIPELINES = new Set(["bulk-rnaseq-fastq-v1"]);
 
 /**
  * Right-hand task card. Shows the chat-locked plan for a second review.
@@ -162,6 +167,43 @@ function LockedPlanTaskCard({
   if (!plan || plan.status === PLAN_STATUS.confirmed || plan.status === PLAN_STATUS.confirming) return null;
   const summary = readPlanSummary(plan);
   const ready = plan.status === PLAN_STATUS.locked;
+  /** Draft with no chat thread: nothing can lock it from the pane, so offer the fix here. */
+  const orphan = !ready && !plan.conversationId;
+  /** Demo inputs that provably cannot finish this pipeline — block them up front. */
+  const demoUnusable = DEMO_UNSUITABLE_PIPELINES.has(plan.pipelineId);
+
+  /**
+   * Give a threadless draft its own conversation, then lock it in one go.
+   * Without this the card can only say "请先在对话中锁定计划" — an instruction
+   * the user has no way to carry out.
+   */
+  async function attachAndLock() {
+    if (!plan || !orphan) return;
+    setBusy(true);
+    setNote("");
+    try {
+      const attach = await fetch(`/api/plans/${plan.id}/attach-conversation`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      const attachData = await attach.json().catch(() => ({}));
+      if (!attach.ok) {
+        toast.error(attachData.error || "无法为计划创建会话");
+        return;
+      }
+      const lock = await fetch(`/api/plans/${plan.id}/lock`, { method: "POST", headers: authHeaders() });
+      const lockData = await lock.json().catch(() => ({}));
+      if (!lock.ok) {
+        toast.error(lockData.error || "锁定失败");
+        return;
+      }
+      setPlan({ ...plan, status: PLAN_STATUS.locked });
+      toast.success("已创建会话并锁定计划，现在可批准执行");
+      onApproved();
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function approve() {
     if (!plan || !ready) return;
@@ -216,18 +258,33 @@ function LockedPlanTaskCard({
           className="mt-0.5"
           checked={useDemoData}
           onChange={(e) => setUseDemoData(e.target.checked)}
-          disabled={!ready}
+          disabled={!ready || demoUnusable}
         />
-        <span>未上传文件时，使用小鼠演示数据（会在日志里标明）</span>
+        <span>
+          {demoUnusable
+            ? "本流程不支持演示数据：内置演示 FASTQ 读段过少，会卡在 featureCounts。请上传真实 FASTQ。"
+            : "未上传文件时，使用小鼠演示数据（会在日志里标明）"}
+        </span>
       </label>
-      <button
-        type="button"
-        disabled={busy || !ready}
-        onClick={() => void approve()}
-        className="mt-3 w-full rounded-lg bg-emerald-600 py-2 text-sm font-medium text-white disabled:opacity-50"
-      >
-        {ready ? (busy ? CONFIRM_COPY.approving : CONFIRM_COPY.approveButton) : CONFIRM_COPY.lockFirst}
-      </button>
+      {orphan ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void attachAndLock()}
+          className="mt-3 w-full rounded-lg bg-primary py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+        >
+          {busy ? "正在挂载会话…" : "锁定并挂载会话"}
+        </button>
+      ) : (
+        <button
+          type="button"
+          disabled={busy || !ready}
+          onClick={() => void approve()}
+          className="mt-3 w-full rounded-lg bg-emerald-600 py-2 text-sm font-medium text-white disabled:opacity-50"
+        >
+          {ready ? (busy ? CONFIRM_COPY.approving : CONFIRM_COPY.approveButton) : CONFIRM_COPY.lockFirst}
+        </button>
+      )}
       {note ? (
         <Typography type="body-xs" className="mt-2 text-emerald-700">
           {note}

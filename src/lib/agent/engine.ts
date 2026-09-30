@@ -50,6 +50,8 @@ import { CONFIRM_COPY } from "@/lib/plan/status";
 import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
+import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
+import { isFastqFilename } from "@/lib/files";
 import { summarizeDataReport } from "@/lib/data/summarize";
 import { latestFilesByName } from "@/lib/uploads/session";
 import { isWorkbenchMode, type WorkbenchMode } from "@/lib/workbench/mode";
@@ -190,7 +192,7 @@ export async function runZhisheng(input: {
     // would keep reporting blockers the user already fixed.
     const files = latestFilesByName(
       await prisma.projectFile.findMany({
-        where: { projectId: project.id, kind: { in: ["input", "counts", "metadata", "table"] } },
+        where: { projectId: project.id, kind: { in: ["input", "counts", "metadata", "table", "fastq"] } },
         orderBy: { createdAt: "desc" },
         take: 20,
       }),
@@ -211,29 +213,95 @@ export async function runZhisheng(input: {
         /* skip */
       }
     }
-    if (!profiles.length) {
+    // Raw reads are part of the dataset too — profiling only tables made the
+    // assistant answer "样本对不上" while ignoring the FASTQ it was given.
+    const fastqFiles = files
+      .filter((f) => f.kind === "fastq" || isFastqFilename(f.name))
+      .map((f) => ({ id: f.id, name: f.name, relPath: f.relPath, size: 0 }));
+    const pairs = pairFastqFiles(fastqFiles);
+
+    if (!profiles.length && !pairs.length) {
       reply ||= "还没有可体检的表格文件。请先在中间栏上传 counts.tsv / metadata.tsv，或 deg.tsv。";
     } else {
-      const report = projectDataReport(profiles);
-      const llm = await summarizeDataReport(report);
-      reply = llm.reply;
-      tokenFen += llm.tokenFen;
+      const report = profiles.length ? projectDataReport(profiles) : null;
+      if (report) {
+        const llm = await summarizeDataReport(report);
+        reply = llm.reply;
+        tokenFen += llm.tokenFen;
+      }
+      const items: {
+        name: string;
+        detectedKind: string;
+        summary: string;
+        issues: { level: string; message: string }[];
+      }[] = report
+        ? report.profiles.map((p) => ({
+            name: p.name,
+            detectedKind: p.detectedKind,
+            summary: p.summary,
+            issues: [
+              ...p.issues,
+              ...report.crossIssues.filter(
+                (i) => i.code === "sample_mismatch" || i.code === "extra_meta" || i.code === "paired",
+              ),
+            ].map((i) => ({ level: i.level, message: i.message })),
+          }))
+        : [];
+      for (const p of pairs) {
+        items.push({
+          name: p.paired ? `${p.r1?.name} + ${p.r2?.name}` : (p.r1?.name || p.r2?.name || p.sample),
+          detectedKind: "fastq",
+          summary: `原始测序读段 · ${p.paired ? "双端配对（_1/_2）" : "单端"}`,
+          issues: p.paired
+            ? []
+            : [{ level: "warn", message: "未找到配对文件（_1/_2），将按单端处理" }],
+        });
+      }
+
       cards.push({
         kind: "data_qa",
-        headline: report.headline,
-        readyFor: report.readyFor,
-        items: report.profiles.map((p) => ({
-          name: p.name,
-          detectedKind: p.detectedKind,
-          summary: p.summary,
-          issues: [
-            ...p.issues,
-            ...report.crossIssues.filter(
-              (i) => i.code === "sample_mismatch" || i.code === "extra_meta" || i.code === "paired",
-            ),
-          ].map((i) => ({ level: i.level, message: i.message })),
-        })),
+        headline:
+          report?.headline ??
+          `检测到 ${pairs.length} 个样本的原始 FASTQ 读段`,
+        readyFor: report?.readyFor ?? ["bulk-rnaseq-fastq-v1"],
+        items,
       });
+
+      // User brought raw reads and asked for the full pipeline: propose the
+      // FASTQ SKU instead of stopping at a table report.
+      const wantsRawPipeline =
+        pairs.length > 0 && /全流程|原始数据|原始读段|raw|fastq|\bfq\b|测序|reads|双端|pair/i.test(q);
+      if (wantsRawPipeline) {
+        try {
+          const pipe = getPipeline("bulk-rnaseq-fastq-v1");
+          const plan = await createDraftPlan({
+            userId: input.userId,
+            projectId: project.id,
+            conversationId: conv.id,
+            pipelineId: pipe.id,
+            // _1/_2 is one sample — never bill it as two.
+            sampleCount: pairs.length,
+            params: {
+              goal: q,
+              fastqPairs: pairs.map((p) => ({
+                sample: p.sample,
+                paired: p.paired,
+                r1: p.r1?.name,
+                r2: p.r2?.name,
+              })),
+            },
+          });
+          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
+          const pairLines = fastqPairSummary(pairs).join("、");
+          const intro = `数据集里有 ${pairs.length} 个样本的 FASTQ：${pairLines}。已按「${pipe.name}」起草计划`;
+          reply = `${reply ? `${reply}\n\n` : ""}${intro}。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」后才会执行。${CONFIRM_COPY.draftHint}`;
+        } catch (e) {
+          const why = e instanceof Error ? e.message : "请稍后重试";
+          reply = `${reply ? `${reply}\n\n` : ""}已识别到 ${pairs.length} 个样本的 FASTQ，但起草计划失败：${why}`;
+        }
+      } else if (!report) {
+        reply ||= `检测到 ${pairs.length} 个样本的 FASTQ：${fastqPairSummary(pairs).join("、")}。要做 Bulk RNA-Seq 全流程，请说「用这些 FASTQ 做全流程」。`;
+      }
     }
   } else if (isPaperReproductionIntent(q)) {
     // 文献复现：上传的 PDF → 抽取方法学/数据源 → 确认门控的复现计划（草稿）。

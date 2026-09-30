@@ -12,6 +12,11 @@ import { safeJobId } from "@/lib/control/handlers";
 
 const LOCK_REQUIRED = "请先在对话中锁定计划。锁定不会提交天河；批准后才会预冻结并进入逐步编排。";
 
+/** Pipelines whose bundled demo inputs cannot complete (see the fail-fast check below). */
+const DEMO_UNSUITABLE_PIPELINES = new Set(["bulk-rnaseq-fastq-v1"]);
+const DEMO_UNSUITABLE_MESSAGE =
+  "本流程演示数据不适用：内置演示 FASTQ 只有数条读段，featureCounts 会报「No paired-end reads」。请上传真实 FASTQ（_1/_2 配对）后再批准。";
+
 // Flag-on 批准 must not call Go ConfirmPlan. That path only freezes and inserts
 // adapter=confirm with an empty external id, which never reaches Tianhe adapters.
 
@@ -27,6 +32,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   // Chat lock is the only way onto the task card. Draft confirm used to submit immediately.
   if (existing.status === "draft") {
     return NextResponse.json({ error: LOCK_REQUIRED }, { status: 409 });
+  }
+  /**
+   * Fail fast on demo data for the FASTQ pipeline. The bundled demo reads are
+   * four synthetic records — fastp/FastQC/STAR all pass, then featureCounts
+   * dies with "No paired-end reads were detected" after the credits are already
+   * frozen and the user has waited on the queue. Refuse before freezing.
+   */
+  if (body.useDemoData === true && DEMO_UNSUITABLE_PIPELINES.has(existing.pipelineId)) {
+    return NextResponse.json({ error: DEMO_UNSUITABLE_MESSAGE }, { status: 400 });
   }
   try {
     const job = await confirmAndSubmit(id, userId, {

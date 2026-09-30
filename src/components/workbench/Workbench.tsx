@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Typography } from "@heroui/react";
+import { toast } from "sonner";
 import { authHeaders, clearSession } from "@/lib/client-auth";
 import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH, SLOGAN_ZH } from "@/lib/brand";
 import { ChatPane } from "@/components/workbench/ChatPane";
@@ -741,9 +742,16 @@ export function Workbench() {
         method: "POST",
         headers: authHeaders(),
       });
-      if (!res.ok) return;
-      const data = (await res.json()) as { conversationId?: string };
-      if (!data.conversationId) return;
+      const data = (await res.json().catch(() => ({}))) as { conversationId?: string; error?: string };
+      if (!res.ok) {
+        // Never fail silently: the button used to do nothing at all here.
+        toast.error(data.error || "无法为该计划创建会话");
+        return;
+      }
+      if (!data.conversationId) {
+        toast.error("创建会话失败，请重试");
+        return;
+      }
       setOrphanTask(null);
       setActiveConversationId(data.conversationId);
       setLoadConversationId(data.conversationId);
