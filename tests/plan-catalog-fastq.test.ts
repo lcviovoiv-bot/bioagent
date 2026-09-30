@@ -137,6 +137,57 @@ describe("catalog drafts are usable end to end", () => {
     assert.equal(plan.sampleCount, 1, "_1/_2 is one sample");
   });
 
+  it("keeps an explicit FASTQ request independent from unrelated tables", async () => {
+    const { mkdir, rm, writeFile } = await import("fs/promises");
+    const { join } = await import("path");
+    const prisma = new PrismaClient();
+    const project = await prisma.project.findFirst({ where: { userId: U } });
+    assert.ok(project);
+
+    const inputDir = join(process.cwd(), "blobs", U, project.id, "in");
+    await mkdir(inputDir, { recursive: true });
+    await writeFile(join(inputDir, "unrelated_counts.tsv"), "gene\tctrl1\tctrl2\nTp53\t1\t2\n", "utf8");
+    await writeFile(
+      join(inputDir, "unrelated_metadata.tsv"),
+      "sample\tgroup\nSRR1\tcontrol\nSRR2\ttreated\n",
+      "utf8",
+    );
+    await prisma.projectFile.createMany({
+      data: [
+        {
+          projectId: project.id,
+          kind: "counts",
+          name: "unrelated_counts.tsv",
+          relPath: `${U}/${project.id}/in/unrelated_counts.tsv`,
+          size: 30,
+        },
+        {
+          projectId: project.id,
+          kind: "metadata",
+          name: "unrelated_metadata.tsv",
+          relPath: `${U}/${project.id}/in/unrelated_metadata.tsv`,
+          size: 40,
+        },
+      ],
+    });
+    await prisma.$disconnect();
+
+    try {
+      const { runZhisheng } = await import("../src/lib/agent/engine");
+      const result = await runZhisheng({
+        query: "不用 counts 表，只用我上传的 FASTQ 做 Bulk RNA-Seq 全流程（质控、比对、定量）",
+        userId: U,
+      });
+      assert.match(result.reply, /已按「Bulk RNA-Seq 全流程 FASTQ」起草计划/);
+      assert.doesNotMatch(result.reply, /样本对不上/);
+      const plan = result.cards.find((card) => card.kind === "plan");
+      assert.ok(plan && plan.kind === "plan");
+      if (plan?.kind === "plan") assert.equal(plan.plan.pipelineId, "bulk-rnaseq-fastq-v1");
+    } finally {
+      await rm(join(process.cwd(), "blobs", U, project.id), { recursive: true, force: true });
+    }
+  });
+
   it("ships real paired demo reads for the FASTQ pipeline", async () => {
     // Regression guard: the old demo was 4 synthetic records, which aligned but
     // left featureCounts with no pairs ("No paired-end reads were detected").

@@ -3,6 +3,7 @@ import { resolve, sep } from "path";
 import { prisma } from "@/lib/db";
 import { cleanTableText, detectTableKind } from "@/lib/data/profile";
 import { latestFilesByName } from "@/lib/uploads/session";
+import { isFastqFilename } from "@/lib/files";
 import { extractPdfText, isPdfFilename } from "@/lib/literature/pdf";
 
 /**
@@ -147,11 +148,13 @@ async function listUploadedFiles(ctx: DataToolContext): Promise<string> {
     return "项目里还没有任何已上传的文件。请告诉用户可以在中间栏上传 counts/metadata 等数据文件，或 PDF 文献。";
   }
   const lines = files.map((f, i) => {
-    const readable = READABLE.test(f.name)
-      ? "可预览"
-      : isPdfFilename(f.name)
-        ? "可读全文（PDF 文献，用 read_uploaded_pdf）"
-        : "不可预览（非文本表格）";
+    const readable = isFastqFilename(f.name)
+      ? "可用于 FASTQ 全流程（原始读段，仅展示文件元数据）"
+      : READABLE.test(f.name)
+        ? "可预览"
+        : isPdfFilename(f.name)
+          ? "可读全文（PDF 文献，用 read_uploaded_pdf）"
+          : "不可预览（非文本表格）";
     return `${i + 1}. ${f.name} | kind=${f.kind} | ${formatBytes(f.size)} | ${readable} | 上传于 ${f.createdAt.toISOString().slice(0, 16).replace("T", " ")}`;
   });
   return `共 ${files.length} 个文件：\n${lines.join("\n")}`;

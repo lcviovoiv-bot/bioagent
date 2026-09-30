@@ -187,7 +187,10 @@ export async function runZhisheng(input: {
     const w = await prisma.userWallet.findUnique({ where: { userId: input.userId } });
     cards.push({ kind: "wallet", availableFen: w?.availableFen ?? 0, frozenFen: w?.frozenFen ?? 0 });
     reply ||= `当前可用 ${creditsFromFen(w?.availableFen ?? 0)} 积分，冻结 ${creditsFromFen(w?.frozenFen ?? 0)} 积分。`;
-  } else if (/检查.*数据|数据.*(质控|体检|清洗|对不对)|体检|清洗数据|看看.*(文件|数据)|上传.*(对不对|什么)/.test(q)) {
+  } else if (
+    /检查.*数据|数据.*(质控|体检|清洗|对不对)|体检|清洗数据|看看.*(文件|数据)|上传.*(对不对|什么)/.test(q) ||
+    (/(fastq|\bfq\b|原始读段|测序)/i.test(q) && /(全流程|质控|比对|定量|分析)/i.test(q))
+  ) {
     // Same-name re-uploads supersede older copies: profiling a stale duplicate
     // would keep reporting blockers the user already fixed.
     const files = latestFilesByName(
@@ -219,11 +222,17 @@ export async function runZhisheng(input: {
       .filter((f) => f.kind === "fastq" || isFastqFilename(f.name))
       .map((f) => ({ id: f.id, name: f.name, relPath: f.relPath, size: 0 }));
     const pairs = pairFastqFiles(fastqFiles);
+    // A request that explicitly selects raw reads must not be blocked by an
+    // unrelated counts/metadata pair in the same project. The data-QA card
+    // still lists those tables when the user asks for a general inspection,
+    // but a FASTQ plan should be scoped to the FASTQ inputs.
+    const wantsRawPipeline =
+      pairs.length > 0 && /全流程|原始数据|原始读段|raw|fastq|\bfq\b|测序|reads|双端|pair/i.test(q);
 
     if (!profiles.length && !pairs.length) {
       reply ||= "还没有可体检的表格文件。请先在中间栏上传 counts.tsv / metadata.tsv，或 deg.tsv。";
     } else {
-      const report = profiles.length ? projectDataReport(profiles) : null;
+      const report = wantsRawPipeline ? null : profiles.length ? projectDataReport(profiles) : null;
       if (report) {
         const llm = await summarizeDataReport(report);
         reply = llm.reply;
@@ -269,8 +278,6 @@ export async function runZhisheng(input: {
 
       // User brought raw reads and asked for the full pipeline: propose the
       // FASTQ SKU instead of stopping at a table report.
-      const wantsRawPipeline =
-        pairs.length > 0 && /全流程|原始数据|原始读段|raw|fastq|\bfq\b|测序|reads|双端|pair/i.test(q);
       if (wantsRawPipeline) {
         try {
           const pipe = getPipeline("bulk-rnaseq-fastq-v1");
@@ -885,6 +892,7 @@ async function callDeepseek(
       "人源 WGS/WES 未合规，不得起草人源计划。" +
       (ctx
         ? "你可以用 list_uploaded_files / read_uploaded_table 读取用户上传的数据（只读）。" +
+          "FASTQ/FQ 原始读段不能按表格预览，但可以直接用于 Bulk RNA-Seq FASTQ 全流程；看到这类文件时不要说它们不可用。" +
           "用户上传了 PDF 文献时，用 read_uploaded_pdf 读取论文正文；回答方法学、数据来源（GSE 编号）、结论等问题必须先读原文，不要凭记忆猜测论文内容。" +
           "用户说「复现这篇文献/论文」时，如实在说明：平台会抽取论文方法学与数据信号并起草确认门控的复现计划（草稿），锁定与批准在中间栏/任务卡完成，未确认不扣积分。" +
           "任何涉及「我的数据/我上传的文件/样本数/分组/列名」的问题，必须先调用工具看清真实内容再回答，" +

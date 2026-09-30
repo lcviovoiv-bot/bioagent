@@ -72,6 +72,15 @@ before(async () => {
   await prisma.projectFile.create({
     data: { projectId: PID, kind: "input", name: "aligned.bam", relPath: rel("aligned.bam"), size: 4096 },
   });
+  await prisma.projectFile.create({
+    data: {
+      projectId: PID,
+      kind: "fastq",
+      name: "sample_R1.fastq.gz",
+      relPath: rel("sample_R1.fastq.gz"),
+      size: 4096,
+    },
+  });
   // A malformed row must not be able to read outside the blobs root.
   await prisma.projectFile.create({
     data: { projectId: PID, kind: "input", name: "escape.tsv", relPath: "../../../../etc/hosts", size: 10 },
@@ -94,6 +103,7 @@ describe("智生 data tools", () => {
     // The stale duplicate is superseded, so 「counts.tsv」 appears once.
     assert.equal(out.split("counts.tsv").length - 1, 1);
     assert.match(out, /不可预览/); // .bam
+    assert.match(out, /sample_R1\.fastq\.gz.*可用于 FASTQ 全流程/);
     assert.match(out, /可预览/);
   });
 
