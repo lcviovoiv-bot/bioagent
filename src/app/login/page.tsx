@@ -68,7 +68,13 @@ export default function LoginPage() {
   /** Never crash the page on an empty/HTML/invalid response body (e.g. a 500). */
   async function readJson(res: Response) {
     try {
-      return (await res.json()) as { error?: string; sandbox?: boolean; user?: { id: string }; token?: string };
+      return (await res.json()) as {
+        error?: string;
+        code?: string;
+        sandbox?: boolean;
+        user?: { id: string };
+        token?: string;
+      };
     } catch {
       return {};
     }
@@ -95,7 +101,14 @@ export default function LoginPage() {
         setError(data.error || `验证码发送失败（HTTP ${res.status}）`);
         return;
       }
-      setSmsHint(data.sandbox ? "沙箱已发码（演示号可免验证码）" : "验证码已发送");
+      // A sandbox deployment delivers nothing to the phone, so the code has to be
+      // shown here; otherwise it is already waiting in the user's messages.
+      if (data.code) {
+        setSmsCode(data.code);
+        setSmsHint(`当前未接通运营商短信，验证码为 ${data.code}`);
+        return;
+      }
+      setSmsHint("验证码已发送");
     } catch {
       setError("网络异常，验证码发送失败");
     }

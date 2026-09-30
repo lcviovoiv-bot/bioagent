@@ -6,7 +6,7 @@ import { Button, Card, Input, Typography } from "@heroui/react";
 import { PRODUCT_NAME_ZH } from "@/lib/brand";
 import { SettingsButton } from "@/components/settings/settings-sheet";
 
-type ApiResponse = { error?: string; sandbox?: boolean };
+type ApiResponse = { error?: string; code?: string; sandbox?: boolean };
 
 export default function ForgotPasswordPage() {
   const [phone, setPhone] = useState("");
@@ -48,7 +48,15 @@ export default function ForgotPasswordPage() {
         return;
       }
       setCooldown(60);
-      setHint(data.sandbox ? "沙箱验证码已生成，请查看开发日志" : "验证码已发送到手机");
+      // Sandbox deployments deliver nothing to the phone, so the server returns
+      // the code and it is filled in here instead of pointing at server logs the
+      // user cannot read.
+      if (data.code) {
+        setSmsCode(data.code);
+        setHint(`当前未接通运营商短信，验证码为 ${data.code}，可直接提交`);
+        return;
+      }
+      setHint("验证码已发送到手机");
     } catch {
       setError("网络异常，验证码发送失败");
     }

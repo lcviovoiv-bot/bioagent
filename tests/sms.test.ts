@@ -1,6 +1,8 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { POST as postSms } from "../src/app/api/auth/sms/route";
 import { POST as postRegister } from "../src/app/api/auth/register/route";
 import { POST as postLogin } from "../src/app/api/auth/login/route";
@@ -38,7 +40,9 @@ describe("sms verification", () => {
     assert.equal(smsRequired("login", "13900001111"), true);
   });
 
-  it("send endpoint does not echo the code", async () => {
+  it("echoes the code while delivery stays in the sandbox", async () => {
+    // Sandbox delivery reaches no phone, so the page has to receive the code —
+    // otherwise registration asks for a code the user cannot obtain.
     const res = await postSms(
       new Request("http://localhost/api/auth/sms", {
         method: "POST",
@@ -48,8 +52,78 @@ describe("sms verification", () => {
     );
     assert.equal(res.status, 200);
     const body = (await res.json()) as { code?: string; sandbox?: boolean };
-    assert.equal(body.code, undefined);
+    assert.match(body.code ?? "", /^\d{6}$/);
     assert.equal(body.sandbox, true);
+  });
+
+  it("treats a sandbox provider as sandbox even when the switch says live", async () => {
+    // SMS_PROVIDER=sandbox with SMS_SANDBOX=0 still sends nothing. Reporting it
+    // as live would hide the code and strand every user.
+    const previousSandbox = process.env.SMS_SANDBOX;
+    process.env.SMS_SANDBOX = "0";
+    try {
+      const res = await postSms(
+        new Request("http://localhost/api/auth/sms", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ phone: "13900001124", purpose: "register" }),
+        }),
+      );
+      assert.equal(res.status, 200);
+      const body = (await res.json()) as { code?: string; sandbox?: boolean };
+      assert.equal(body.sandbox, true);
+      assert.match(body.code ?? "", /^\d{6}$/);
+    } finally {
+      process.env.SMS_SANDBOX = previousSandbox;
+    }
+  });
+
+  it("hands the code to a production gateway without echoing it", async () => {
+    const delivered: Array<{ phone: string; purpose: string; code: string }> = [];
+    const gateway = createServer((req, res) => {
+      let raw = "";
+      req.on("data", (chunk) => {
+        raw += chunk;
+      });
+      req.on("end", () => {
+        delivered.push(JSON.parse(raw));
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end("{}");
+      });
+    });
+    await new Promise<void>((resolve) => gateway.listen(0, "127.0.0.1", resolve));
+    const port = (gateway.address() as AddressInfo).port;
+    const previous = {
+      sandbox: process.env.SMS_SANDBOX,
+      provider: process.env.SMS_PROVIDER,
+      webhook: process.env.SMS_WEBHOOK_URL,
+    };
+    process.env.SMS_SANDBOX = "0";
+    process.env.SMS_PROVIDER = "webhook";
+    process.env.SMS_WEBHOOK_URL = `http://127.0.0.1:${port}/sms`;
+    try {
+      const res = await postSms(
+        new Request("http://localhost/api/auth/sms", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ phone: "13900001123", purpose: "register" }),
+        }),
+      );
+      assert.equal(res.status, 200, await res.clone().text());
+      const body = (await res.json()) as { code?: string; sandbox?: boolean };
+      assert.equal(body.code, undefined);
+      assert.equal(body.sandbox, false);
+      assert.equal(delivered.length, 1);
+      assert.equal(delivered[0].phone, "13900001123");
+      assert.equal(delivered[0].purpose, "register");
+      assert.match(delivered[0].code, /^\d{6}$/);
+    } finally {
+      process.env.SMS_SANDBOX = previous.sandbox;
+      process.env.SMS_PROVIDER = previous.provider;
+      if (previous.webhook === undefined) delete process.env.SMS_WEBHOOK_URL;
+      else process.env.SMS_WEBHOOK_URL = previous.webhook;
+      await new Promise<void>((resolve) => gateway.close(() => resolve()));
+    }
   });
 
   it("rejects register without a code", async () => {
@@ -181,8 +255,14 @@ describe("sms verification", () => {
   it("does not leave a challenge when a production provider is incomplete", async () => {
     const previousSandbox = process.env.SMS_SANDBOX;
     const previousProvider = process.env.SMS_PROVIDER;
+    const previousCreds = ["SMS_TENCENT_SECRET_ID", "SMS_TENCENT_SECRET_KEY"].map(
+      (key) => [key, process.env[key]] as const,
+    );
     process.env.SMS_SANDBOX = "0";
     process.env.SMS_PROVIDER = "tencent";
+    // Clear inherited credentials so the incomplete-config path is what runs,
+    // and the suite can never fire a real message.
+    for (const [key] of previousCreds) process.env[key] = "";
     try {
       await assert.rejects(
         () => issueSmsCode({ phone: "13900001120", purpose: "register" }),

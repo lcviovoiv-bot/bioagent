@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { SmsError, issueSmsCode, smsRequired, type SmsPurpose } from "@/lib/sms";
+import { SmsError, issueSmsCode, smsRequired, smsSandboxDelivery, type SmsPurpose } from "@/lib/sms";
 
 /** Normalise the purpose used by the public SMS policy probe. */
 function parsePurpose(raw: string | null): SmsPurpose {
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const phone = url.searchParams.get("phone") || "";
   return NextResponse.json({
     required: smsRequired(purpose, phone),
-    sandbox: process.env.SMS_SANDBOX !== "0",
+    sandbox: smsSandboxDelivery(),
   });
 }
 
@@ -40,11 +40,16 @@ export async function POST(req: Request) {
   }
   try {
     const issued = await issueSmsCode({ phone: body.phone || "", purpose: purpose as SmsPurpose });
+    const sandbox = smsSandboxDelivery();
     return NextResponse.json({
       ok: true,
       expiresAt: issued.expiresAt.toISOString(),
       retryAfterSec: issued.retryAfterSec,
-      sandbox: process.env.SMS_SANDBOX !== "0",
+      sandbox,
+      // Sandbox never contacts an operator, so the code exists nowhere else.
+      // Returning it keeps registration and recovery usable until the real
+      // channel is live; the production path never includes this field.
+      ...(sandbox && issued.code ? { code: issued.code } : {}),
     });
   } catch (e) {
     if (e instanceof SmsError) {

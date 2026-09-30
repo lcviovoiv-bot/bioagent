@@ -19,7 +19,7 @@ export default function RegisterPage() {
   /** Never crash the page on an empty/HTML/invalid response body (e.g. a 500). */
   async function readJson(res: Response) {
     try {
-      return (await res.json()) as { error?: string; user?: { id: string }; token?: string };
+      return (await res.json()) as { error?: string; code?: string; sandbox?: boolean; user?: { id: string }; token?: string };
     } catch {
       return {};
     }
@@ -38,7 +38,15 @@ export default function RegisterPage() {
         setError(data.error || `验证码发送失败（HTTP ${res.status}）`);
         return;
       }
-      setSmsHint("验证码已发送");
+      // A sandbox deployment delivers nothing to the phone, so the server hands
+      // the code back and it is filled in here. Without this the form would
+      // demand a code the user has no way to obtain.
+      if (data.code) {
+        setSmsCode(data.code);
+        setSmsHint(`当前未接通运营商短信，验证码为 ${data.code}，可直接提交`);
+        return;
+      }
+      setSmsHint("验证码已发送，请查收短信");
     } catch {
       setError("网络异常，验证码发送失败");
     }

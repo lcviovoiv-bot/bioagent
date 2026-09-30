@@ -50,6 +50,17 @@ export function smsProviderName() {
   return (process.env.SMS_PROVIDER || "sandbox").toLowerCase();
 }
 
+/**
+ * True when delivery short-circuits locally instead of reaching an operator.
+ * Both the explicit switch and the sandbox provider count: a deployment that
+ * sets `SMS_SANDBOX=0` while leaving `SMS_PROVIDER=sandbox` still sends no
+ * real SMS, so every caller must report it as sandbox instead of claiming a
+ * message was delivered.
+ */
+export function smsSandboxDelivery() {
+  return smsSandboxEnabled() || smsProviderName() === "sandbox";
+}
+
 function hmacHex(key: string | Buffer, value: string) {
   return createHmac("sha256", key).update(value).digest("hex");
 }
@@ -143,7 +154,7 @@ async function postTencentSms(phone: string, purpose: SmsPurpose, code: string) 
 
 async function deliverCode(phone: string, purpose: SmsPurpose, code: string) {
   const provider = smsProviderName();
-  if (provider === "sandbox" || smsSandboxEnabled()) {
+  if (smsSandboxDelivery()) {
     if (process.env.SMS_DEBUG === "1") {
       console.info(`[sms:sandbox] ${purpose} ${phone} code=${code}`);
     }
@@ -228,7 +239,7 @@ export async function issueSmsCode(input: {
   return {
     expiresAt,
     retryAfterSec: Math.ceil(RESEND_MS / 1000),
-    ...(smsSandboxEnabled() ? { code } : {}),
+    ...(smsSandboxDelivery() ? { code } : {}),
   };
 }
 
