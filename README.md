@@ -60,3 +60,23 @@ npm run biogenius -- sync ./fastq --dataset <dataset-id>
 ## 计费
 
 `1 积分 = 100 fen`。算力按核时计积分。
+
+## 生产短信验证码
+
+注册和找回密码必须通过手机号验证码。生产环境可使用腾讯云短信直连，先在腾讯云完成短信签名、注册/登录/找回密码三个模板的审核，再在服务器环境变量中配置：
+
+```env
+SMS_SANDBOX=0
+SMS_REQUIRED=1
+SMS_PROVIDER=tencent
+SMS_TENCENT_SECRET_ID=...
+SMS_TENCENT_SECRET_KEY=...
+SMS_TENCENT_SDK_APP_ID=...
+SMS_TENCENT_SIGN_NAME=智生云算
+SMS_TENCENT_TEMPLATE_REGISTER=模板ID
+SMS_TENCENT_TEMPLATE_LOGIN=模板ID
+SMS_TENCENT_TEMPLATE_RESET_PASSWORD=模板ID
+SMS_TENCENT_REGION=ap-guangzhou
+```
+
+密钥只放在云服务器环境变量或密钥管理器中，不要写入 `.env.example`、Git 或聊天记录。修改后重启 `biogenius`，先用自己的手机号测试注册，再测试“忘记密码”和普通登录。
