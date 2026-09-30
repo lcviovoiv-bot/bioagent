@@ -8,6 +8,8 @@ import { FileUploader, type ListedFile } from "@/components/workbench/FileUpload
 import { PipelineCatalog } from "@/components/workbench/PipelineCatalog";
 import { getPipeline } from "@/lib/pipelines/catalog";
 import { CONFIRM_COPY, PLAN_STATUS } from "@/lib/plan/status";
+/** Pipelines whose bundled demo data cannot complete (mirrors the server's fail-fast list). */
+const DEMO_UNSUITABLE_PIPELINES = new Set(["bulk-rnaseq-fastq-v1"]);
 import { readPlanSummary } from "@/lib/plan/summary";
 import { PlanSummaryList } from "@/components/workbench/PlanSummaryList";
 import { WorkflowPipeline } from "@/components/workbench/WorkflowPipeline";
@@ -239,8 +241,13 @@ export function PlanPane({
                 className="mt-0.5"
                 checked={useDemoData}
                 onChange={(e) => setUseDemoData(e.target.checked)}
+                disabled={DEMO_UNSUITABLE_PIPELINES.has(plan.pipelineId)}
               />
-              <span>未上传文件时，使用小鼠演示数据（会在日志里标明）</span>
+              <span>
+                {DEMO_UNSUITABLE_PIPELINES.has(plan.pipelineId)
+                  ? "本流程不支持演示数据：内置演示 FASTQ 读段过少，会卡在 featureCounts。请上传真实 FASTQ。"
+                  : "未上传文件时，使用小鼠演示数据（会在日志里标明）"}
+              </span>
             </label>
             {plan.workflowStage === "revise_draft" && (
               <button

@@ -21,6 +21,11 @@ export type ListedFile = {
 };
 
 const CONCURRENCY = 3;
+/** Per-part retry budget — transient resets should never cost a full re-upload. */
+const PART_MAX_RETRIES = 4;
+const PART_RETRY_BASE_MS = 400;
+/** How many 「查缺失 → 补传 → 再合并」 rounds to attempt before giving up. */
+const COMPLETE_MAX_ROUNDS = 3;
 const ACCEPT = [...OK_UPLOAD_EXTS].join(",");
 
 /** Short local timestamp (MM-DD HH:mm) for the managed file list. */
@@ -123,21 +128,42 @@ export function FileUploader({
     let done = 0;
     const queue = Array.from({ length: partCount }, (_, i) => i);
 
+    /**
+     * One part, retried with exponential backoff. A momentary RST used to fail
+     * the whole upload; network hiccups are normal on a 100 MB transfer and
+     * must not cost the user a restart.
+     */
+    async function putPart(partNumber: number): Promise<void> {
+      const start = partNumber * partSize;
+      const end = Math.min(file.size, start + partSize);
+      const blob = file.slice(start, end);
+      let lastError = "";
+      for (let attempt = 0; attempt <= PART_MAX_RETRIES; attempt++) {
+        if (attempt > 0) {
+          await new Promise((r) => setTimeout(r, PART_RETRY_BASE_MS * 2 ** (attempt - 1)));
+        }
+        try {
+          const buf = new Uint8Array(await blob.arrayBuffer());
+          const res = await fetch(`/api/uploads/${uploadId}/parts/${partNumber}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/octet-stream", ...authHeaders() },
+            body: buf,
+          });
+          if (res.ok) return;
+          const data = await res.json().catch(() => ({}));
+          lastError = data.error || `HTTP ${res.status}`;
+        } catch (e) {
+          lastError = e instanceof Error ? e.message : "网络中断";
+        }
+      }
+      throw new Error(`分片 ${partNumber} 上传失败（已重试 ${PART_MAX_RETRIES} 次）：${lastError}`);
+    }
+
     async function worker() {
       while (queue.length) {
         const partNumber = queue.shift();
         if (partNumber === undefined) return;
-        const start = partNumber * partSize;
-        const end = Math.min(file.size, start + partSize);
-        const blob = file.slice(start, end);
-        const buf = new Uint8Array(await blob.arrayBuffer());
-        const res = await fetch(`/api/uploads/${uploadId}/parts/${partNumber}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/octet-stream", ...authHeaders() },
-          body: buf,
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || `分片 ${partNumber} 失败`);
+        await putPart(partNumber);
         done += 1;
         onPart(done, partCount);
       }
@@ -145,12 +171,38 @@ export function FileUploader({
 
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, partCount) }, () => worker()));
 
-    const fin = await fetch(`/api/uploads/${uploadId}/complete`, {
-      method: "POST",
-      headers: authHeaders(),
-    });
-    const finData = await fin.json().catch(() => ({}));
-    if (!fin.ok) throw new Error(finData.error || "合并分片失败");
+    /** Ask the server which parts landed, instead of guessing from one error. */
+    async function missingParts(): Promise<number[]> {
+      const res = await fetch(`/api/uploads/${uploadId}`, { headers: authHeaders() });
+      if (!res.ok) return [];
+      const data = (await res.json().catch(() => ({}))) as { missing?: number[] };
+      return Array.isArray(data.missing) ? data.missing : [];
+    }
+
+    async function complete(): Promise<{ ok: boolean; error: string }> {
+      const fin = await fetch(`/api/uploads/${uploadId}/complete`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      const finData = await fin.json().catch(() => ({}));
+      return { ok: fin.ok, error: finData.error || "合并分片失败" };
+    }
+
+    let result = await complete();
+    // Resume rather than restart: re-send only what the server is missing.
+    for (let round = 0; !result.ok && round < COMPLETE_MAX_ROUNDS; round++) {
+      const missing = await missingParts();
+      if (!missing.length) break;
+      setInfo(`检测到 ${missing.length} 个分片缺失，正在断点续传…`);
+      done = Math.max(0, done - missing.length);
+      for (const partNumber of missing) {
+        await putPart(partNumber);
+        done += 1;
+        onPart(Math.min(done, partCount), partCount);
+      }
+      result = await complete();
+    }
+    if (!result.ok) throw new Error(result.error);
   }
 
   async function runInspect() {

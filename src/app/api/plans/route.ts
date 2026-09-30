@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
+import { getPipeline } from "@/lib/pipelines/catalog";
+import { inferSampleCountFromFastq } from "@/lib/data/fastq";
 import { prisma } from "@/lib/db";
 
 export async function GET(req: Request) {
@@ -27,13 +29,39 @@ export async function POST(req: Request) {
   const ownedConversation = body.conversationId
     ? await prisma.conversation.findFirst({ where: { id: body.conversationId, userId }, select: { id: true } })
     : null;
+  /**
+   * Catalog drafts (right-rail 服务目录) arrive with no thread id. Without one
+   * the plan can never be locked from the chat side — the task card then shows
+   * the "lock first" hint forever and 批准 stays disabled. Give such a plan its
+   * own thread at birth so it is lockable from the start.
+   */
+  let thread = ownedConversation;
+  if (!thread) {
+    let label = "分析计划";
+    try {
+      label = getPipeline(body.pipelineId)?.name || label;
+    } catch {
+      /* unknown pipeline id: keep the fallback label */
+    }
+    thread = await prisma.conversation.create({
+      data: { userId, projectId: project.id, title: label },
+      select: { id: true },
+    });
+  }
   try {
+    // No explicit sample count: infer from the reads actually staged in the
+    // project. A `_1/_2` pair is one sample — falling back to the SKU default
+    // (6 for the FASTQ SKU) froze six samples' worth of credits for one.
+    const sampleCount =
+      typeof body.sampleCount === "number" && body.sampleCount > 0
+        ? body.sampleCount
+        : (await inferSampleCountFromFastq(project.id)) || undefined;
     const plan = await createDraftPlan({
       userId,
       projectId: project.id,
-      conversationId: ownedConversation?.id,
+      conversationId: thread?.id,
       pipelineId: body.pipelineId,
-      sampleCount: body.sampleCount,
+      sampleCount,
       cpus: body.cpus,
       params: body.params,
     });
