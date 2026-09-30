@@ -636,6 +636,18 @@ const HYBRID_CHAIN_IDS = new Set([
   "spatial-tx-v1",
 ]);
 
+/**
+ * Pipelines that consume raw reads.
+ *
+ * Their batch script aborts with `no R1 FASTQ in <in>` when nothing usable was
+ * staged, which used to happen AFTER the credits were frozen and the job was
+ * already queued on Tianhe. Submit-time validation needs to know which
+ * pipelines that applies to.
+ */
+export function pipelineRequiresFastqReads(id: string): boolean {
+  return id === "bulk-rnaseq-fastq-v1";
+}
+
 export function pipelineMaturity(id: string): PipelineMaturity {
   if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "demo";
   if (id === "bulk-rnaseq-fastq-v1") return "local-fastq";
