@@ -122,7 +122,15 @@ FEATURECOUNTS_PAIR_ARGS=()
 if [ -n "$R2C" ]; then
   FEATURECOUNTS_PAIR_ARGS=(-p --countReadPairs)
 fi
-"$FEATURECOUNTS" -T "$ZS_CPUS" "${FEATURECOUNTS_PAIR_ARGS[@]}" -t exon -g gene_id \
+# Minimal references (e.g. the plasmid GTF used for the demo data) annotate a
+# single `gene` line and no `exon`. Counting with -t exon then yields an empty
+# matrix — fall back to the feature the GTF actually declares.
+GTF_FEATURE="exon"
+if ! awk -F'\t' '$3=="exon"{found=1} END{exit !found}' "$REF_DIR/genes.gtf"; then
+  GTF_FEATURE="gene"
+  echo "genes.gtf has no exon rows; counting with -t gene"
+fi
+"$FEATURECOUNTS" -T "$ZS_CPUS" "${FEATURECOUNTS_PAIR_ARGS[@]}" -t "$GTF_FEATURE" -g gene_id \
   -a "$REF_DIR/genes.gtf" \
   -o "$OUT_DIR/counts.txt" \
   "$WORK_DIR/aligned.bam" > "$OUT_DIR/featurecounts.log" 2>&1

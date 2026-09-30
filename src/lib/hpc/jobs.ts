@@ -677,8 +677,11 @@ async function stageInputs(
     } else if (pipelineId === "biogenius-v1") {
       await copyFile(biogeniusDemo, join(destIn, "demo-counts.tsv"));
     } else if (pipelineId === "bulk-rnaseq-fastq-v1") {
-      await copyFile(join(process.cwd(), "data/demo/sample_R1.fastq"), join(destIn, "sample_R1.fastq"));
-      await copyFile(join(process.cwd(), "data/demo/sample_R2.fastq"), join(destIn, "sample_R2.fastq"));
+      // Real paired reads simulated from the plasmid the Tianhe STAR index is
+      // built from (data/demo/ref/lentiCRISPRv2.fa). The previous 4-record demo
+      // aligned fine but left featureCounts with no pairs to count.
+      await copyFile(join(process.cwd(), "data/demo/sample_R1.fastq.gz"), join(destIn, "sample_R1.fastq.gz"));
+      await copyFile(join(process.cwd(), "data/demo/sample_R2.fastq.gz"), join(destIn, "sample_R2.fastq.gz"));
     } else {
       await copyFile(demoCounts, join(destIn, "counts.tsv"));
       await copyFile(demoMeta, join(destIn, "metadata.tsv"));
@@ -688,7 +691,11 @@ async function stageInputs(
     await copyFile(join(biomniDir, "plentiCRISPR.fa"), join(destIn, "biomni-plentiCRISPR.fa")).catch(() => undefined);
     await writeFile(
       join(workDir, "out", "demo-note.txt"),
-      "explicit mouse demo inputs (useDemoData=true) plus Biomni bundled snippets under data/demo/biomni/\n",
+      `explicit demo inputs (useDemoData=true) plus Biomni bundled snippets under data/demo/biomni/\n${
+        pipelineId === "bulk-rnaseq-fastq-v1"
+          ? "FASTQ demo = 20k simulated paired reads (150bp) from the lentiCRISPR v2 plasmid that the STAR index is built from; see data/demo/ref/lentiCRISPRv2.fa\n"
+          : ""
+      }`,
     );
     for (const name of await (await import("fs/promises")).readdir(destIn)) {
       const path = join(destIn, name);
