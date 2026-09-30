@@ -1,0 +1,36 @@
+[Unit]
+Description=BioGenius Next.js service
+Documentation=https://github.com/lcviovoiv-bot/BioGenius
+After=network.target
+
+[Service]
+Type=simple
+User=__APP_USER__
+Group=__APP_USER__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__APP_ROOT__/biogenius.env
+
+# 固定监听本机 3000（不对公网暴露，由 Nginx 反代）；勿用 npm run start，脚本里写死了 43127
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=NEXT_TELEMETRY_DISABLED=1
+ExecStart=/usr/bin/node __APP_DIR__/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+# 安全加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=__APP_ROOT__
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=biogenius
+
+[Install]
+WantedBy=multi-user.target
