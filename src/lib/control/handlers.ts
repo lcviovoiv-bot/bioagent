@@ -36,11 +36,16 @@ async function proxyAuthSession(
   const http = httpOk(up);
   if (http instanceof NextResponse) return http;
   if (!http.json || typeof http.json !== "object") return passthrough(http);
-  const body = http.json as Record<string, unknown>;
-  const token = tokenFromSetCookie(http.setCookies) || (typeof body.token === "string" ? body.token : "");
+  // Named distinctly from the sibling helper below: two `const body` in one
+  // module made Turbopack fail the build ("the name `body` is defined multiple
+  // times") even though the scopes are separate.
+  const sessionBody = http.json as Record<string, unknown>;
+  const token =
+    tokenFromSetCookie(http.setCookies) ||
+    (typeof sessionBody.token === "string" ? sessionBody.token : "");
   return jsonWithSetCookies(
     http.status,
-    { ...body, user: adaptControlUser(body.user), token },
+    { ...sessionBody, user: adaptControlUser(sessionBody.user), token },
     http.setCookies,
   );
 }
@@ -73,10 +78,10 @@ export async function proxyAuthMe(req: Request) {
   const http = httpOk(up);
   if (http instanceof NextResponse) return http;
   if (!http.json || typeof http.json !== "object") return passthrough(http);
-  const body = http.json as Record<string, unknown>;
+  const meBody = http.json as Record<string, unknown>;
   return jsonWithSetCookies(
     http.status,
-    { ...body, user: adaptControlUser(body.user) },
+    { ...meBody, user: adaptControlUser(meBody.user) },
     http.setCookies,
   );
 }
