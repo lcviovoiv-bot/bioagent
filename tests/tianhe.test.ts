@@ -320,7 +320,11 @@ describe("TianheYhAdapter reserved interface", () => {
     const dir = await mkdtemp(join(tmpdir(), "th-fastq-"));
     await mkdir(join(dir, "in"), { recursive: true });
     await mkdir(join(dir, "out"), { recursive: true });
-    await writeFile(join(dir, "in", "sample_R1.fastq"), await readFile(join(process.cwd(), "data/demo/sample_R1.fastq")));
+    // Demo reads ship gzipped (see scripts/generate-demo-fastq.py).
+    await writeFile(
+      join(dir, "in", "sample_R1.fastq.gz"),
+      await readFile(join(process.cwd(), "data/demo/sample_R1.fastq.gz")),
+    );
     const result = await runBulkRnaseqFastqLocal({ workDir: dir });
     assert.equal(result.log.includes("天河"), false);
     assert.equal(result.log.includes("Tianhe"), false);
