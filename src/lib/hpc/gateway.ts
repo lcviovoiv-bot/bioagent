@@ -155,14 +155,35 @@ async function resolveAuth(cfg: HisConfig): Promise<SshAuthMode> {
 export function createSshGatewayClient(cfg: HisConfig): TianheGatewayClient {
   const target = `${cfg.user}@${cfg.host}`;
 
+  /**
+   * Some deployments cannot reach the login node directly — the cloud host, for
+   * example, only reaches ln2 through an EasyConnect SOCKS5 proxy, so a plain
+   * `ssh host` times out and every stage-in/stage-out fails with
+   * `HIS 网关不可达`. HPC_SSH_PROXY lets ops point SSH at that path without
+   * touching code, e.g.
+   *   HPC_SSH_PROXY="nc -X 5 -x 127.0.0.1:1080 %h %p"
+   */
+  function proxyArgs(): string[] {
+    const proxy = (process.env.HPC_SSH_PROXY || "").trim();
+    if (!proxy) return [];
+    return ["-o", `ProxyCommand=${proxy}`];
+  }
+
+  function connectTimeout(): number {
+    const raw = Number(process.env.HPC_SSH_CONNECT_TIMEOUT || "");
+    if (Number.isFinite(raw) && raw >= 1) return Math.min(Math.floor(raw), 120);
+    return (process.env.HPC_SSH_PROXY || "").trim() ? 20 : 10;
+  }
+
   async function ssh(remoteCommand: string, timeoutMs = 30_000): Promise<GatewayExecResult> {
     const auth = await resolveAuth(cfg);
     try {
       const baseArgs = [
+        ...proxyArgs(),
         "-o",
         "StrictHostKeyChecking=accept-new",
         "-o",
-        "ConnectTimeout=10",
+        `ConnectTimeout=${connectTimeout()}`,
         target,
         remoteCommand,
       ];
@@ -234,7 +255,14 @@ export function createSshGatewayClient(cfg: HisConfig): TianheGatewayClient {
         direction === "upload"
           ? [localPath, `${target}:${remotePath}`]
           : [`${target}:${remotePath}`, localPath];
-      const args = ["-r", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=10"];
+      const args = [
+        "-r",
+        ...proxyArgs(),
+        "-o",
+        "StrictHostKeyChecking=accept-new",
+        "-o",
+        `ConnectTimeout=${connectTimeout()}`,
+      ];
       if (auth.kind === "key") {
         return runProcess("scp", ["-i", auth.identityPath, "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes", ...args, ...endpoints], { timeoutMs: 10 * 60_000 });
       }
