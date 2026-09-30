@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, writeFile } from "fs/promises";
+import { copyFile, mkdir, readdir, readFile, writeFile } from "fs/promises";
 import { createHash } from "crypto";
 import { join } from "path";
 import { prisma } from "@/lib/db";
@@ -33,7 +33,17 @@ import {
   type WorkflowMeta,
 } from "@/lib/workflow/stages";
 import { coreHourFen, estimateFrozenFen } from "@/lib/money";
-import { assertPipelineSubmittable, assertPlanRouteEvidence, getPipeline, pipelineCapabilityStatus, pipelineEvidenceKind, pipelinePriceFen, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
+import {
+  assertPipelineSubmittable,
+  assertPlanRouteEvidence,
+  getPipeline,
+  pipelineCapabilityStatus,
+  pipelineEvidenceKind,
+  pipelinePriceFen,
+  pipelineRequiresFastqReads,
+  pipelineRuntimePin,
+  requiredOutputsFor,
+} from "@/lib/pipelines/catalog";
 import { assertExternalDepsConfigured, externalDepsOfSku } from "@/lib/pipelines/external-deps";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
@@ -363,6 +373,29 @@ export async function confirmAndSubmit(
       throw new InputBindingError(
         `数据合同未通过：${dataContract.blockingIssues.map((issue) => issue.message).join("；")}`,
       );
+    }
+
+    /**
+     * Read-consuming pipelines: refuse BEFORE the job row and the credit freeze
+     * exist when no mate-1 FASTQ actually landed in `in/`. The batch script only
+     * notices this on the node ("no R1 FASTQ in in/") — by then the user has
+     * waited on the queue and the credits are frozen.
+     */
+    // Dataset objects live on the cluster (hpc:///…): they are referenced, not
+    // copied, so a local `in/` is legitimately empty for them.
+    const hasRemoteInputs = inputManifest.some((entry) => entry.source === "dataset_object");
+    if (pipelineRequiresFastqReads(plan.pipelineId) && !hasRemoteInputs) {
+      const staged = await readdir(join(workDir, "in")).catch(() => [] as string[]);
+      const hasR1 = staged.some((name) => isFastqFilename(name) && /[._-](r?1)(\.|$)/i.test(name));
+      if (!hasR1) {
+        await revertPlanToDraft(plan.id);
+        const onlyR2 = staged.some((name) => isFastqFilename(name));
+        throw new InputBindingError(
+          onlyR2
+            ? "缺少 R1（_1/_R1）读段：只上传了 R2 文件，配对 FASTQ 无法比对。请补齐 _1/_2 两个文件后重新批准。"
+            : "未检测到 FASTQ 读段：该流程需要 _1/_2 配对的 FASTQ（.fastq/.fq/.gz）。请上传原始读段，或勾选「使用演示数据」后重新批准。",
+        );
+      }
     }
 
     await prisma.job.create({

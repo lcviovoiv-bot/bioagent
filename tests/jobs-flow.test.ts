@@ -142,6 +142,48 @@ describe("confirmAndSubmit", () => {
     await prisma.$disconnect();
   });
 
+  it("refuses a read pipeline before freezing when no R1 read was staged", async () => {
+    // Real regression: a job bound to only the _2 mate reached the node and died
+    // with "no R1 FASTQ in in/" AFTER the credits were frozen and the queue wait.
+    const { confirmAndSubmit, createDraftPlan } = await import("../src/lib/hpc/jobs");
+    const uid = "u-r2-only";
+    const { prisma, project } = await seed(uid, "13900000041");
+    const { writeBlob, sha256 } = await import("../src/lib/files");
+    // The blob must exist and match its recorded digest: staging copies real
+    // bytes, so a bare DB row raises ENOENT / sha256 mismatch before the R1
+    // check has anything to inspect.
+    const r2Bytes = Buffer.from("@r\nACGTACGTAC\n+\nIIIIIIIIII\n");
+    await writeBlob([uid, project.id, "in", "SRR1_2.fastq.gz"], r2Bytes);
+    await prisma.projectFile.create({
+      data: {
+        projectId: project.id,
+        kind: "fastq",
+        name: "SRR1_2.fastq.gz",
+        relPath: `${uid}/${project.id}/in/SRR1_2.fastq.gz`,
+        mime: "application/gzip",
+        size: BigInt(r2Bytes.length),
+        sha256: sha256(r2Bytes),
+      },
+    });
+    const plan = await createDraftPlan({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "bulk-rnaseq-fastq-v1",
+      sampleCount: 1,
+      params: { selectedInputs: [{ id: "f1", name: "SRR1_2.fastq.gz", kind: "fastq" }] },
+    });
+    await assert.rejects(
+      () => confirmAndSubmit(plan.id, uid, { useDemoData: false }),
+      /缺少 R1|未检测到 FASTQ/,
+    );
+    // Nothing may be billed: no job row, plan rolled back to draft.
+    const jobs = await prisma.job.count({ where: { userId: uid } });
+    assert.equal(jobs, 0);
+    const after = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } });
+    assert.equal(after.status, "draft");
+    await prisma.$disconnect();
+  });
+
   it("stages demo FASTQ into job in/ for bulk-rnaseq-fastq-v1", async () => {
     const { confirmAndSubmit, createDraftPlan } = await import("../src/lib/hpc/jobs");
     const { jobWorkDir } = await import("../src/lib/files");
