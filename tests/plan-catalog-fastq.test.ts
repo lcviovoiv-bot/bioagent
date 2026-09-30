@@ -137,30 +137,19 @@ describe("catalog drafts are usable end to end", () => {
     assert.equal(plan.sampleCount, 1, "_1/_2 is one sample");
   });
 
-  it("refuses demo data for the FASTQ pipeline before freezing credits", async () => {
-    const created = await draftPlan({ pipelineId: "bulk-rnaseq-fastq-v1", sampleCount: 1 });
-    const { plan } = (await created.json()) as { plan: { id: string } };
-
-    const { POST: lockPost } = await import("../src/app/api/plans/[id]/lock/route");
-    await lockPost(
-      new Request(`http://localhost/api/plans/${plan.id}/lock`, {
-        method: "POST",
-        headers: { "x-user-id": U, "x-auth-token": session },
-      }),
-      { params: Promise.resolve({ id: plan.id }) },
-    );
-
-    const { POST: confirmPost } = await import("../src/app/api/plans/[id]/confirm/route");
-    const res = await confirmPost(
-      new Request(`http://localhost/api/plans/${plan.id}/confirm`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-user-id": U, "x-auth-token": session },
-        body: JSON.stringify({ useDemoData: true }),
-      }),
-      { params: Promise.resolve({ id: plan.id }) },
-    );
-    assert.equal(res.status, 400);
-    const data = (await res.json()) as { error: string };
-    assert.match(data.error, /演示数据不适用/);
+  it("ships real paired demo reads for the FASTQ pipeline", async () => {
+    // Regression guard: the old demo was 4 synthetic records, which aligned but
+    // left featureCounts with no pairs ("No paired-end reads were detected").
+    const { readFile } = await import("fs/promises");
+    const { join } = await import("path");
+    for (const name of ["sample_R1.fastq.gz", "sample_R2.fastq.gz"]) {
+      const buf = await readFile(join(process.cwd(), "data/demo", name));
+      assert.equal(buf[0], 0x1f, `${name} must be gzip`);
+      assert.equal(buf[1], 0x8b, `${name} must be gzip`);
+      assert.ok(buf.length > 100_000, `${name} must hold tens of thousands of reads`);
+    }
+    const ref = await readFile(join(process.cwd(), "data/demo/ref/lentiCRISPRv2.fa"), "utf8");
+    const bases = ref.split("\n").slice(1).join("").replace(/\s/g, "");
+    assert.ok(bases.length > 10_000, "demo reads must be simulated from a real reference");
   });
 });

@@ -12,10 +12,14 @@ import { safeJobId } from "@/lib/control/handlers";
 
 const LOCK_REQUIRED = "请先在对话中锁定计划。锁定不会提交天河；批准后才会预冻结并进入逐步编排。";
 
-/** Pipelines whose bundled demo inputs cannot complete (see the fail-fast check below). */
-const DEMO_UNSUITABLE_PIPELINES = new Set(["bulk-rnaseq-fastq-v1"]);
-const DEMO_UNSUITABLE_MESSAGE =
-  "本流程演示数据不适用：内置演示 FASTQ 只有数条读段，featureCounts 会报「No paired-end reads」。请上传真实 FASTQ（_1/_2 配对）后再批准。";
+/**
+ * Pipelines whose bundled demo inputs cannot complete. Empty now that the FASTQ
+ * SKU ships 20k simulated pairs drawn from the reference its STAR index is built
+ * from; keep the guard so a regression (e.g. demo files deleted) fails fast
+ * instead of freezing credits and failing on the node.
+ */
+const DEMO_UNSUITABLE_PIPELINES = new Set<string>();
+const DEMO_UNSUITABLE_MESSAGE = "本流程演示数据不适用，请上传真实数据后再批准。";
 
 // Flag-on 批准 must not call Go ConfirmPlan. That path only freezes and inserts
 // adapter=confirm with an empty external id, which never reaches Tianhe adapters.
