@@ -65,17 +65,63 @@ log "next build（本机算力充足，不会 OOM）"
 npx next build
 
 # ---------- 4. 同步产物 ----------
-log "同步 node_modules 与 .next 到目标机（首次约数百 MB，后续增量）"
-rsync -az --delete \
-  --exclude '*.log' \
-  node_modules/ "${REMOTE}:${REMOTE_DIR}/node_modules/"
-rsync -az --delete \
-  .next/ "${REMOTE}:${REMOTE_DIR}/.next/"
+# 跨机器搬运 Turbopack 产物前，必须先确认没有绝对路径软链。
+# 否则 tar/rsync 会把 .next/node_modules/@prisma/client-<hash> 这种
+# 「指向本机构建路径」的软链原样带过去，云端形成死链，
+# 表现为「页面 200 但所有 API 500」（Cannot find module '@prisma/client-<hash>'）。
+log "扫描 .next 内的软链（跨机器搬运必须解引用）"
+LINKS="$(find .next -type l 2>/dev/null | head -20)"
+if [ -n "${LINKS}" ]; then
+  warn "发现软链，将以 --dereference 实体化后传输："
+  printf '%s\n' "${LINKS}" | sed 's/^/    /'
+fi
+
+log "打包 .next（排除 cache，解引用软链）"
+STAGE="$(mktemp -d)"
+trap 'rm -rf "${STAGE}"' EXIT
+tar cf - -C .next --exclude='cache' --dereference . | tar xf - -C "${STAGE}"
+
+# 硬校验：解引用后别名目录必须是实体目录，不能是链接
+ALIAS_DIR="$(find "${STAGE}/node_modules" -maxdepth 2 -name 'client-*' -type d 2>/dev/null | head -1 || true)"
+if find "${STAGE}" -type l 2>/dev/null | grep -q .; then
+  die "打包后仍存在软链，跨机器部署会形成死链。请检查 .next 生成过程。"
+fi
+log "软链检查通过（别名目录: ${ALIAS_DIR:-无}）"
+
+log "同步产物到目标机"
+rsync -a --delete \
+  "${STAGE}/" "${REMOTE}:${REMOTE_DIR}/.next/"
 
 # ---------- 5. 远端收尾 ----------
 log "远端修正权限并重启（不构建、不装依赖）"
 ssh "${REMOTE}" "sudo chown -R biogenius:biogenius '${REMOTE_DIR}' && \
   sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh"
 
-log "✅ 完成。云端已在运行最新构建产物。"
-warn "提醒：以后每次发版都走本脚本；云端不要再手动跑 npm run build。"
+# ---------- 6. 阻断式冒烟校验 ----------
+# 只测页面 200 是不够的：server 端外部模块加载失败时，静态页面照常 200。
+# 必须打一次真实 API。校验失败直接 die，避免「以为发成功了」。
+log "冒烟校验（页面 + 真实 API）"
+
+check() { # $1=描述 $2=curl 参数...
+  local desc="$1"; shift
+  local code
+  code="$(ssh "${REMOTE}" "curl -s -o /dev/null -w '%{http_code}' --max-time 25 $*" || true)"
+  if [ "${code}" != "200" ]; then
+    die "冒烟失败：${desc} 返回 HTTP ${code}"
+  fi
+  log "  ✓ ${desc} (200)"
+}
+
+check "首页"        "https://biogenius.online/"
+check "登录页"      "https://biogenius.online/login"
+check "登录接口"    "-X POST https://biogenius.online/api/auth/login -H 'Content-Type: application/json' -d '{\"phone\":\"13800138000\",\"password\":\"demo1234\",\"mode\":\"password\"}'"
+
+# 再确认服务端日志没有模块加载错误
+ERRS="$(ssh "${REMOTE}" "sudo journalctl -u biogenius --since '2 minutes ago' --no-pager 2>/dev/null | grep -c 'Cannot find module'" || true)"
+if [ "${ERRS}" != "0" ]; then
+  die "服务端日志出现 ${ERRS} 条 'Cannot find module'，部署未生效（疑似软链问题）。"
+fi
+log "  ✓ 服务端日志无模块加载错误"
+
+log "✅ 完成。云端已在运行最新构建产物，且通过 API 冒烟校验。"
+warn "提醒：以后每次发版都走本脚本；云端不要再手动跑 npm run build（2C2G 会 OOM 僵死整机）。"
