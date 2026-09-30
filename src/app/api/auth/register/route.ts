@@ -7,7 +7,6 @@ import { newId } from "@/lib/ids";
 import { SmsError, consumeSmsCode, smsRequired } from "@/lib/sms";
 
 export async function POST(req: Request) {
-  if (controlProxyEnabled()) return proxyAuthRegister(req);
   // Malformed client payloads fall back to an empty object so the route
   // answers JSON (bad request) instead of an unhandled parse error.
   const body = (await req.json().catch(() => ({}))) as {
@@ -29,6 +28,16 @@ export async function POST(req: Request) {
       }
       throw e;
     }
+  }
+  if (controlProxyEnabled()) {
+    return proxyAuthRegister(
+      req,
+      JSON.stringify({
+        phone,
+        password: body.password,
+        nickname: body.nickname || "",
+      }),
+    );
   }
   const exists = await prisma.user.findFirst({ where: { phone } });
   if (exists) return NextResponse.json({ error: "该手机号已注册" }, { status: 409 });

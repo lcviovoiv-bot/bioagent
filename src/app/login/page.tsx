@@ -259,6 +259,14 @@ export default function LoginPage() {
               <Button type="submit" variant="primary" fullWidth className="bg-sky-600 text-white" isDisabled={busy}>
                 登录
               </Button>
+              {mode === "password" && (
+                <Link
+                  href="/forgot-password"
+                  className="block text-center text-sm text-sky-700 hover:underline dark:text-sky-400"
+                >
+                  忘记密码？
+                </Link>
+              )}
             </form>
           </Card.Content>
         </Card>

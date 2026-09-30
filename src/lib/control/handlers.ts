@@ -27,8 +27,12 @@ export function safeJobId(id: string): string | null {
   return id;
 }
 
-async function proxyAuthSession(req: Request, path: "/v1/auth/login" | "/v1/auth/register") {
-  const up = await callControl(req, path, { method: "POST" });
+async function proxyAuthSession(
+  req: Request,
+  path: "/v1/auth/login" | "/v1/auth/register",
+  bodyJson?: string,
+) {
+  const up = await callControl(req, path, { method: "POST", body: bodyJson });
   const http = httpOk(up);
   if (http instanceof NextResponse) return http;
   if (!http.json || typeof http.json !== "object") return passthrough(http);
@@ -41,12 +45,20 @@ async function proxyAuthSession(req: Request, path: "/v1/auth/login" | "/v1/auth
   );
 }
 
-export function proxyAuthLogin(req: Request) {
-  return proxyAuthSession(req, "/v1/auth/login");
+export function proxyAuthLogin(req: Request, body?: string) {
+  return proxyAuthSession(req, "/v1/auth/login", body);
 }
 
-export function proxyAuthRegister(req: Request) {
-  return proxyAuthSession(req, "/v1/auth/register");
+export function proxyAuthRegister(req: Request, body?: string) {
+  return proxyAuthSession(req, "/v1/auth/register", body);
+}
+
+export function proxyAuthPasswordReset(req: Request, body?: string) {
+  return callControl(req, "/v1/auth/password-reset", { method: "POST", body }).then((up) => {
+    const http = httpOk(up);
+    if (http instanceof NextResponse) return http;
+    return jsonWithSetCookies(http.status, http.json ?? {}, http.setCookies);
+  });
 }
 
 export async function proxyAuthLogout(req: Request) {

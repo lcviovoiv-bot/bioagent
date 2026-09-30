@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { SmsError, issueSmsCode, smsRequired, type SmsPurpose } from "@/lib/sms";
 
-/** Normalise `?purpose=`; anything other than "register" means "login". */
+/** Normalise the purpose used by the public SMS policy probe. */
 function parsePurpose(raw: string | null): SmsPurpose {
-  return raw === "register" ? "register" : "login";
+  if (raw === "register" || raw === "reset-password") return raw;
+  return "login";
 }
 
 /**
@@ -26,8 +27,17 @@ export async function POST(req: Request) {
   // Malformed client payloads fall back to an empty object so the route
   // answers JSON (bad request) instead of an unhandled parse error.
   const body = (await req.json().catch(() => ({}))) as { phone?: string; purpose?: string };
-  const purpose = body.purpose === "login" ? "login" : body.purpose === "register" ? "register" : "";
-  if (!purpose) return NextResponse.json({ error: "purpose 须为 register 或 login" }, { status: 400 });
+  const purpose =
+    body.purpose === "login"
+      ? "login"
+      : body.purpose === "register"
+        ? "register"
+        : body.purpose === "reset-password"
+          ? "reset-password"
+          : "";
+  if (!purpose) {
+    return NextResponse.json({ error: "purpose 须为 register、login 或 reset-password" }, { status: 400 });
+  }
   try {
     const issued = await issueSmsCode({ phone: body.phone || "", purpose: purpose as SmsPurpose });
     return NextResponse.json({

@@ -19,9 +19,15 @@ type loginReq struct {
 	Password string `json:"password"`
 }
 
+type passwordResetReq struct {
+	Phone    string `json:"phone"`
+	Password string `json:"password"`
+}
+
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/auth/register", h.Signup)
 	mux.HandleFunc("POST /v1/auth/login", h.Login)
+	mux.HandleFunc("POST /v1/auth/password-reset", h.PasswordReset)
 	mux.HandleFunc("POST /v1/auth/logout", h.Logout)
 	mux.HandleFunc("GET /v1/me", RequireUser(h.Me))
 }
@@ -50,6 +56,70 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.issueSession(w, r, id)
+}
+
+// PasswordReset is called by Next only after its SMS challenge has been
+// consumed. Keeping the mutation in Go is required when control proxy mode is
+// enabled, because Go owns the authoritative password hash and sessions.
+func (h *Handler) PasswordReset(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if h.Pool == nil {
+		http.Error(w, `{"error":"db unavailable"}`, http.StatusServiceUnavailable)
+		return
+	}
+	var req passwordResetReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeAuthErr(w, http.StatusBadRequest, "invalid body")
+		return
+	}
+	phone := normalizePhone(req.Phone)
+	if !mainlandPhone.MatchString(phone) {
+		writeAuthErr(w, http.StatusBadRequest, "请填写大陆 11 位手机号")
+		return
+	}
+	if len(req.Password) < 6 {
+		writeAuthErr(w, http.StatusBadRequest, "新密码至少 6 位")
+		return
+	}
+	if len(req.Password) > 72 {
+		writeAuthErr(w, http.StatusBadRequest, "新密码最长 72 字节")
+		return
+	}
+	hash, err := HashPassword(req.Password)
+	if err != nil {
+		writeAuthErr(w, http.StatusInternalServerError, "password hash failed")
+		return
+	}
+	tx, err := h.Pool.Begin(r.Context())
+	if err != nil {
+		writeAuthErr(w, http.StatusInternalServerError, "db failed")
+		return
+	}
+	defer tx.Rollback(r.Context())
+
+	var userID string
+	if err := tx.QueryRow(r.Context(), `
+UPDATE users SET password_hash = $1
+WHERE phone = $2
+RETURNING id`, hash, phone).Scan(&userID); err != nil {
+		if err == pgx.ErrNoRows {
+			writeAuthErr(w, http.StatusNotFound, "该手机号未注册")
+			return
+		}
+		writeAuthErr(w, http.StatusInternalServerError, "password update failed")
+		return
+	}
+	if _, err := tx.Exec(r.Context(), `
+UPDATE sessions SET revoked_at = now()
+WHERE user_id = $1 AND revoked_at IS NULL`, userID); err != nil {
+		writeAuthErr(w, http.StatusInternalServerError, "session revoke failed")
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		writeAuthErr(w, http.StatusInternalServerError, "commit failed")
+		return
+	}
+	_, _ = w.Write([]byte(`{"ok":true}`))
 }
 
 func (h *Handler) issueSession(w http.ResponseWriter, r *http.Request, userID string) {
