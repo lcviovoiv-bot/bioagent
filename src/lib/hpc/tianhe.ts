@@ -10,6 +10,7 @@ import {
   isHisProvisioned,
   readHisConfig,
   tianheScratchDir,
+  tianheScratchRoot,
   wallclockHms,
   type HisConfig,
 } from "@/lib/hpc/his";
@@ -157,6 +158,100 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
   };
 }
 
+/**
+ * Where a job's `out/` is archived on the cluster before its scratch tree is
+ * reclaimed. `stageOut` deletes `in/work/out` after a verified download, and
+ * failed jobs never reach `stageOut` at all — without this archive a FAILED job
+ * leaves nothing behind (`yh-6059114`, `yh-6058894`: scratch already gone, no
+ * way to say why).
+ */
+function tianheLogArchiveDir(jobId: string): string {
+  const j = jobId.replace(/[^a-zA-Z0-9._-]/g, "_");
+  return `${tianheScratchRoot()}/job-logs/${j}`;
+}
+
+/**
+ * clusterId → "userId/jobId" index. `status()` only knows the cluster id, so
+ * without this map it cannot find the scratch tree of a failed job.
+ */
+function jobIndexDir(): string {
+  return `${tianheScratchRoot()}/job-logs/index`;
+}
+
+async function writeJobIndex(
+  client: Pick<TianheGatewayClient, "exec">,
+  clusterId: string,
+  rel: string,
+): Promise<void> {
+  try {
+    await client.exec(
+      `mkdir -p ${shellQuote(jobIndexDir())} && printf '%s' ${shellQuote(rel)} > ${shellQuote(`${jobIndexDir()}/${clusterId}`)}`,
+    );
+  } catch {
+    /* best-effort */
+  }
+}
+
+async function readJobIndex(
+  client: Pick<TianheGatewayClient, "exec">,
+  clusterId: string,
+): Promise<string> {
+  try {
+    const r = await client.exec(`cat ${shellQuote(`${jobIndexDir()}/${clusterId}`)} 2>/dev/null || true`);
+    return (r.stdout || "").trim();
+  } catch {
+    return "";
+  }
+}
+
+/** Best-effort copy of the scratch `out/` tree into the archive. Never throws. */
+async function archiveJobOut(
+  client: Pick<TianheGatewayClient, "exec">,
+  scratch: string,
+  jobId: string,
+): Promise<void> {
+  try {
+    const dest = tianheLogArchiveDir(jobId);
+    await client.exec(
+      `mkdir -p ${shellQuote(dest)} && cp -r ${shellQuote(`${scratch}/out`)}/. ${shellQuote(dest)}/ 2>/dev/null || true`,
+    );
+  } catch {
+    /* retention is best-effort: losing it must never fail the delivery */
+  }
+}
+
+/** Tail of the archived task.log, so the platform shows why a job died. */
+async function archivedLogTail(
+  client: Pick<TianheGatewayClient, "exec">,
+  jobId: string,
+  lines = 40,
+): Promise<string> {
+  try {
+    const r = await client.exec(`tail -n ${lines} ${shellQuote(`${tianheLogArchiveDir(jobId)}/task.log`)} 2>/dev/null || true`);
+    return (r.stdout || "").trim();
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * A failed job never reaches `stageOut`, so nothing would ever copy its logs
+ * and the scratch tree is reclaimed by the scheduler. Archive `out/` on the
+ * cluster (via the submit-time index) and return the tail of `task.log` so the
+ * platform can show *why* it failed instead of just "FAILED".
+ */
+async function failedJobLogTail(
+  client: Pick<TianheGatewayClient, "exec">,
+  clusterId: string,
+): Promise<string> {
+  const rel = await readJobIndex(client, clusterId);
+  if (!rel || rel.includes("/") === false) return "";
+  const jobId = rel.split("/").pop() || "";
+  await archiveJobOut(client, `${tianheScratchRoot()}/${rel}`, jobId);
+  const tail = await archivedLogTail(client, jobId);
+  return tail ? `\n--- 天河 task.log（已归档至 job-logs/${jobId}） ---\n${tail}` : "";
+}
+
 function refuseFakeCluster(action: string): never {
   assertHisProvisioned();
   throw new HisGatewayNotConnectedError(
@@ -234,6 +329,10 @@ export class TianheYhAdapter implements HpcAdapter {
         throw new HisGatewayNotConnectedError(`stage-out SHA-256 校验失败：${match[2]}`);
       }
     }
+    // Keep a copy of out/ before the scratch tree is reclaimed, so a delivered
+    // job can still be audited later.
+    await archiveJobOut(client, scratch, req.jobId);
+
     // Verified download is on the platform now; reclaim the whole per-job
     // scratch tree (in/work/out) so HIS storage never leaks per delivered job.
     const cleanup = await client.exec(`rm -rf ${shellQuote(scratch)}`);
@@ -255,6 +354,9 @@ export class TianheYhAdapter implements HpcAdapter {
         `yhbatch 提交失败或未返回 jobid（code=${r.code}；不会伪造 yh- id）：${(r.stderr || r.stdout).trim().slice(0, 800)}`,
       );
     }
+    // Remember which scratch tree this cluster job belongs to, so a later
+    // FAILED status can still find and archive its logs.
+    await writeJobIndex(client, jobId, `${req.userId}/${req.jobId}`);
     return { externalId: `yh-${jobId}` };
   }
 
@@ -297,7 +399,12 @@ export class TianheYhAdapter implements HpcAdapter {
       return { externalId, status: "cancelled", elapsedSec: 0, logTail: acctText.trim().slice(-4000) };
     }
     if (acct.code === 0 && /FAIL|TIMEOUT|NODE_FAIL/i.test(acctText)) {
-      return { externalId, status: "failed", elapsedSec: 0, logTail: acctText.trim().slice(-4000) };
+      return {
+        externalId,
+        status: "failed",
+        elapsedSec: 0,
+        logTail: `${await failedJobLogTail(client, clusterId)}\n${acctText.trim().slice(-3000)}`.trim(),
+      };
     }
     if (acct.code === 0 && /RUNNING|R\b|PENDING|PD\b/i.test(acctText)) {
       const st = /PENDING|PD\b/i.test(acctText) ? "queued" : "running";
@@ -308,7 +415,9 @@ export class TianheYhAdapter implements HpcAdapter {
       externalId,
       status: "failed",
       elapsedSec: 0,
-      logTail: `yhqueue/yhacct 未找到 job ${clusterId}；拒绝标成 running。\n${(q.stdout || q.stderr || acctText).trim().slice(-2000)}`,
+      logTail: `yhqueue/yhacct 未找到 job ${clusterId}；拒绝标成 running。\n${(q.stdout || q.stderr || acctText).trim().slice(-2000)}${
+        await failedJobLogTail(client, clusterId)
+      }`.trim(),
     };
   }
 
