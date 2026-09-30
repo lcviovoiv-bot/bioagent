@@ -9,7 +9,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| `deploy.sh` | 发布脚本（**部署到 `/opt/biogenius/deploy.sh`**） |
+| `deploy.sh` | 发布脚本（仓库版是唯一权威，见下方「软链」） |
 | `biogenius.service` | systemd unit（`/etc/systemd/system/`） |
 | `backup-db.sh` | 数据库备份（cron 每天 03:00） |
 | `build-and-ship.sh` | 异地构建 + 产物同步（无 git 时的兜底路径） |
@@ -78,6 +78,16 @@ systemd 读的是 `/opt/biogenius/biogenius.env`，**不是** `app/.env`。
 ```bash
 sudo install -o biogenius -g biogenius -m 600 biogenius.env.example /opt/biogenius/biogenius.env
 # 然后按实际值填写；同样的 HPC_* 三行也要写进 /opt/biogenius/app/.env
+```
+
+## 让仓库版成为唯一权威（软链）
+
+服务器上历史遗留了两份脚本（`/opt/biogenius/deploy.sh` 与 `app/deploy/tencent-cloud/deploy.sh`），
+很容易改错一份。把运行那份指向仓库版本，拉码即同步：
+
+```bash
+sudo ln -sf /opt/biogenius/app/deploy/tencent-cloud/deploy.sh /opt/biogenius/deploy.sh
+sudo bash -n /opt/biogenius/deploy.sh && echo ok
 ```
 
 ## 日常部署
