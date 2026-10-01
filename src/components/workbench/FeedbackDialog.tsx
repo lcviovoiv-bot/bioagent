@@ -18,7 +18,11 @@ import {
   FEEDBACK_CATEGORY_LABEL,
   FEEDBACK_CONTACT_MAX,
   FEEDBACK_CONTENT_MAX,
+  FEEDBACK_CONTENT_MIN,
   FEEDBACK_STATUS_LABEL,
+  FEEDBACK_TITLE_MAX,
+  FEEDBACK_TITLE_MIN,
+  describeFeedbackDraftProblem,
   type FeedbackCategory,
   type FeedbackStatus,
 } from "@/lib/feedback/rules";
@@ -84,6 +88,14 @@ export function FeedbackDialog({
   }
 
   async function submit() {
+    // Report the reason instead of relying on a silently disabled button: a
+    // greyed-out submit that never explains itself is indistinguishable from a
+    // broken page.
+    const problem = describeFeedbackDraftProblem(title, content);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setSubmitting(true);
     setError("");
     try {
@@ -107,8 +119,9 @@ export function FeedbackDialog({
     }
   }
 
-  const canSubmit =
-    title.trim().length >= 2 && content.trim().length >= 5 && !submitting;
+  /** Live per-field hints, shown only once the field has content but too little. */
+  const titleShort = title.trim().length > 0 && title.trim().length < FEEDBACK_TITLE_MIN;
+  const contentShort = content.trim().length > 0 && content.trim().length < FEEDBACK_CONTENT_MIN;
 
   const fieldClass =
     "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-ring";
@@ -170,6 +183,15 @@ export function FeedbackDialog({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="一句话概括问题，例如：拖拽上传 PPT 后没有反应"
             />
+            <p className="text-[11px] text-muted-foreground">
+              {titleShort ? (
+                <span className="text-amber-600 dark:text-amber-400">
+                  还差一点：标题至少 {FEEDBACK_TITLE_MIN} 个字
+                </span>
+              ) : (
+                `至少 ${FEEDBACK_TITLE_MIN} 个字，最多 ${FEEDBACK_TITLE_MAX} 字`
+              )}
+            </p>
           </div>
 
           <div className="space-y-1.5">
@@ -184,8 +206,19 @@ export function FeedbackDialog({
               onChange={(e) => setContent(e.target.value)}
               placeholder="操作步骤、期望结果、实际结果。如有报错信息可一并粘贴。"
             />
-            <p className="text-right text-[11px] text-muted-foreground">
-              {content.length} / {FEEDBACK_CONTENT_MAX}
+            <p className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <span>
+                {contentShort ? (
+                  <span className="text-amber-600 dark:text-amber-400">
+                    还差一点：详细描述至少 {FEEDBACK_CONTENT_MIN} 个字
+                  </span>
+                ) : (
+                  `至少 ${FEEDBACK_CONTENT_MIN} 个字`
+                )}
+              </span>
+              <span>
+                {content.length} / {FEEDBACK_CONTENT_MAX}
+              </span>
             </p>
           </div>
 
@@ -202,10 +235,6 @@ export function FeedbackDialog({
               placeholder="手机号 / 邮箱，便于我们回访"
             />
           </div>
-
-          {error ? (
-            <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>
-          ) : null}
         </div>
 
         {history.length > 0 ? (
@@ -235,11 +264,19 @@ export function FeedbackDialog({
           </div>
         ) : null}
 
+        {/* Kept next to the button: the reason a submit was refused is useless
+            if it renders above a long history the reporter has to scroll past. */}
+        {error ? (
+          <p className="text-sm text-rose-600 dark:text-rose-400" role="alert">
+            {error}
+          </p>
+        ) : null}
+
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
             关闭
           </Button>
-          <Button size="sm" disabled={!canSubmit} onClick={() => void submit()}>
+          <Button size="sm" disabled={submitting} onClick={() => void submit()}>
             {submitting ? "提交中…" : "提交反馈"}
           </Button>
         </DialogFooter>
