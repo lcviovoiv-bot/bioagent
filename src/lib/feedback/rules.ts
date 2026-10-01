@@ -92,26 +92,6 @@ export function normalizeFeedbackInput(input: unknown): NormalizedFeedback {
   return { category: rawCategory, title, content, contact };
 }
 
-/**
- * Why a draft cannot be submitted yet, in the reporter's own language, or null
- * when it is ready to send.
- *
- * The dialog used to just disable the submit button below the minimums. Nothing
- * said why, so a short title read as "the button is broken" rather than "add a
- * few more characters" — the exact dead-end a reporter cannot debug. The reason
- * is computed here so the button and the inline hints cannot disagree with what
- * the API will actually accept.
- */
-export function describeFeedbackDraftProblem(title: string, content: string): string | null {
-  const t = cleanText(title).replace(/\n+/g, " ");
-  const c = cleanText(content);
-  if (t.length < FEEDBACK_TITLE_MIN) return `标题至少 ${FEEDBACK_TITLE_MIN} 个字`;
-  if (t.length > FEEDBACK_TITLE_MAX) return `标题请精简到 ${FEEDBACK_TITLE_MAX} 字以内`;
-  if (c.length < FEEDBACK_CONTENT_MIN) return `详细描述至少 ${FEEDBACK_CONTENT_MIN} 个字`;
-  if (c.length > FEEDBACK_CONTENT_MAX) return `详细描述请精简到 ${FEEDBACK_CONTENT_MAX} 字以内`;
-  return null;
-}
-
 /** Triage note written by an ops admin. Empty is allowed (clears the note). */
 export function normalizeAdminNote(value: unknown): string {
   const note = cleanText(asString(value));
