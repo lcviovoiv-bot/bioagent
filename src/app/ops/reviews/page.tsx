@@ -30,6 +30,24 @@ const TRACK_LABEL: Record<string, string> = {
   propose: "普通提案 · 仅记录",
 };
 
+/**
+ * The inbox used to pin `status=pending`, so an approved row vanished the
+ * moment it was decided and there was no way to audit what had been approved.
+ */
+const STATUS_FILTERS = [
+  { value: "pending", label: "待审" },
+  { value: "approved", label: "已批准" },
+  { value: "rejected", label: "已拒绝" },
+  { value: "all", label: "全部" },
+] as const;
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: "待审",
+  approved: "已批准",
+  rejected: "已拒绝",
+  applied: "已执行",
+};
+
 export default function OpsReviewsPage() {
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [error, setError] = useState("");
@@ -39,10 +57,11 @@ export default function OpsReviewsPage() {
   const [lastToken, setLastToken] = useState<{ id: string; token: string } | null>(null);
   /** "" = every track. Filtering to `sensitive` only hid notified `propose` rows. */
   const [track, setTrack] = useState<string>("");
+  const [status, setStatus] = useState<string>("pending");
 
   const load = useCallback(async () => {
     setError("");
-    const query = new URLSearchParams({ status: "pending" });
+    const query = new URLSearchParams({ status });
     if (track) query.set("track", track);
     const res = await fetch(`/api/ops/ai/reviews?${query.toString()}`);
     const json = await res.json().catch(() => ({}));
@@ -58,7 +77,7 @@ export default function OpsReviewsPage() {
     }
     setAuthed(true);
     setRows(Array.isArray(json.reviews) ? json.reviews : []);
-  }, [track]);
+  }, [track, status]);
 
   useEffect(() => {
     void load();
@@ -109,21 +128,39 @@ export default function OpsReviewsPage() {
       ) : null}
 
       {authed ? (
-        <div className="mb-4 flex flex-wrap gap-2">
-          {TRACK_FILTERS.map((f) => (
-            <button
-              key={f.value || "all"}
-              type="button"
-              onClick={() => setTrack(f.value)}
-              className={`rounded-md border px-3 py-1.5 text-xs ${
-                track === f.value
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border text-foreground hover:border-primary"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="mb-4 space-y-2">
+          <div className="flex flex-wrap gap-2">
+            {STATUS_FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => setStatus(f.value)}
+                className={`rounded-md border px-3 py-1.5 text-xs ${
+                  status === f.value
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border text-foreground hover:border-primary"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {TRACK_FILTERS.map((f) => (
+              <button
+                key={f.value || "all"}
+                type="button"
+                onClick={() => setTrack(f.value)}
+                className={`rounded-md border px-3 py-1.5 text-xs ${
+                  track === f.value
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border text-foreground hover:border-primary"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
 
@@ -142,7 +179,7 @@ export default function OpsReviewsPage() {
 
       {authed && rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {track ? "该轨道暂无待审变更。" : "暂无待审变更。"}
+          {status === "pending" ? "暂无待审变更。" : "该筛选条件下没有记录。"}
         </p>
       ) : null}
 
@@ -165,6 +202,15 @@ export default function OpsReviewsPage() {
                   >
                     {TRACK_LABEL[row.track] || row.track}
                   </span>
+                  <span
+                    className={
+                      row.status === "pending"
+                        ? "mr-2 rounded bg-muted px-1.5 py-0.5"
+                        : "mr-2 rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200"
+                    }
+                  >
+                    {STATUS_LABEL[row.status] || row.status}
+                  </span>
                   提出人 {row.proposedBy} · {new Date(row.createdAt).toLocaleString()}
                 </div>
                 <div className="mt-2 text-sm text-foreground">
@@ -176,22 +222,28 @@ export default function OpsReviewsPage() {
                 </pre>
               </div>
               <div className="flex shrink-0 gap-2">
-                <button
-                  type="button"
-                  disabled={busyId === row.id}
-                  onClick={() => void decide(row.id, "approve")}
-                  className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
-                >
-                  批准
-                </button>
-                <button
-                  type="button"
-                  disabled={busyId === row.id}
-                  onClick={() => void decide(row.id, "reject")}
-                  className="rounded-md border border-border px-3 py-1.5 text-xs text-foreground disabled:opacity-50"
-                >
-                  拒绝
-                </button>
+                {row.status === "pending" ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busyId === row.id}
+                      onClick={() => void decide(row.id, "approve")}
+                      className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
+                    >
+                      批准
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === row.id}
+                      onClick={() => void decide(row.id, "reject")}
+                      className="rounded-md border border-border px-3 py-1.5 text-xs text-foreground disabled:opacity-50"
+                    >
+                      拒绝
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-xs text-muted-foreground">已处理，不可再审批</span>
+                )}
               </div>
             </div>
           </li>
