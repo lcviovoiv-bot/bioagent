@@ -205,6 +205,39 @@ describe("test-run guard", () => {
     });
   });
 
+  it("suppresses sends when the Node test runner is the only signal", async () => {
+    // Regression: `npx tsx --test tests/ai-ops.test.ts` skips the npm script's
+    // NODE_ENV / BIOGENIUS_TEST_MODE, so the guard stayed off, .env supplied a
+    // live lark-cli recipient, and the suite delivered real approval notices
+    // for proposals that only existed in a throwaway SQLite file. The runner's
+    // own NODE_TEST_CONTEXT has to arm the guard by itself.
+    setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
+    setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");
+    const saved = {
+      NODE_ENV: process.env.NODE_ENV,
+      BIOGENIUS_TEST_MODE: process.env.BIOGENIUS_TEST_MODE,
+      NODE_TEST_CONTEXT: process.env.NODE_TEST_CONTEXT,
+    };
+    delete process.env.NODE_ENV;
+    delete process.env.BIOGENIUS_TEST_MODE;
+    process.env.NODE_TEST_CONTEXT = "child-v8";
+    try {
+      await withoutOptIn(async () => {
+        stubFetch();
+        stubCli();
+        assert.equal(notificationsSuppressed(), true);
+        assert.equal(await notifyFeishu("标题", ["行"]), false);
+        assert.equal(recorded.length, 0, "no HTTP request may leave a test run");
+        assert.equal(cliCalls.length, 0, "no child process may be spawned in a test run");
+      });
+    } finally {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+
   it("suppresses the transports directly, not just the composite entry point", async () => {
     setEnv("BIOGENIUS_FEISHU_WEBHOOK_URL", "https://open.feishu.cn/open-apis/bot/v2/hook/unit");
     setEnv("BIOGENIUS_LARK_NOTIFY_USER", "ou_test_recipient");

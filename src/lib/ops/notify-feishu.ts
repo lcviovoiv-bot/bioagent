@@ -62,9 +62,22 @@ export function larkCliBin(): string {
  *
  * Tests that drive the transports against a stubbed fetch / stubbed child
  * process opt back in explicitly with BIOGENIUS_NOTIFY_ALLOW_IN_TESTS=1.
+ *
+ * The signals are deliberately independent of the launch command: the Node
+ * test runner's own NODE_TEST_CONTEXT is checked alongside the `npm test`
+ * script's variables, because running one suite directly is a normal thing to
+ * do and must not be able to deliver live messages.
  */
 export function notificationsSuppressed(): boolean {
   if ((process.env.BIOGENIUS_NOTIFY_ALLOW_IN_TESTS || "").trim() === "1") return false;
+  // Node's own test runner sets NODE_TEST_CONTEXT in every test-file child
+  // process, and it is the only signal that survives being launched directly.
+  // NODE_ENV/BIOGENIUS_TEST_MODE come from the `npm test` script, so running a
+  // single suite by hand (`npx tsx --test tests/ai-ops.test.ts`) left the guard
+  // disarmed; .env then supplied a live lark-cli recipient and the suite pushed
+  // real approval notices for proposals that only ever existed in a throwaway
+  // SQLite file. Never rely on how the run was started.
+  if (process.env.NODE_TEST_CONTEXT) return true;
   return process.env.NODE_ENV === "test" || (process.env.BIOGENIUS_TEST_MODE || "").trim() === "1";
 }
 

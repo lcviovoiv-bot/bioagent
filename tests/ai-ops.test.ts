@@ -20,6 +20,13 @@ const dbUrl = "file:./ai-ops.db";
 process.env.DATABASE_URL = dbUrl;
 
 before(async () => {
+  // Belt and braces. This suite drives proposeChange through the real HTTP
+  // routes, so `notifyOpsChangeProposed` runs for real. The test-mode guard in
+  // notify-feishu suppresses the send, but a regression there must not be able
+  // to spawn the machine's authenticated lark-cli and deliver live approval
+  // notices for proposals that only exist in this throwaway database.
+  const { setCliRunnerForTests } = await import("../src/lib/ops/notify-feishu");
+  setCliRunnerForTests(async () => ({ stdout: JSON.stringify({ ok: false, error: { type: "test-double" } }) }));
   // Remove leftovers from a prior crashed run so `db push` always starts from
   // an empty database (Windows may keep the file locked by a lingering
   // Prisma engine; unlink failures are ignored on purpose).
@@ -33,6 +40,8 @@ before(async () => {
 });
 
 after(async () => {
+  const { setCliRunnerForTests } = await import("../src/lib/ops/notify-feishu");
+  setCliRunnerForTests(null);
   const { unlink } = await import("fs/promises");
   await unlink("prisma/ai-ops.db").catch(() => undefined);
 });
@@ -272,6 +281,60 @@ describe("ai-ops triple protection", () => {
     );
     const proposeJson = await onlyPropose.json();
     assert.ok(proposeJson.reviews.some((r: { id: string }) => r.id === change.id));
+    await prisma.$disconnect();
+  });
+
+  it("filters by status so decided rows stay auditable", async () => {
+    // The console used to hard-code status=pending, so an approved row vanished
+    // the instant it was decided and nothing recorded what had been approved.
+    const { prisma, token } = await seedSuper();
+    const headers = {
+      "Content-Type": "application/json",
+      [OPS_CLI_TOKEN_HEADER]: token,
+    };
+    const prop = await propose(
+      new Request("http://localhost/api/ops/ai/propose", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ action: "noop.ping", payload: {}, reason: "status filter" }),
+      }),
+    );
+    const { change } = await prop.json();
+
+    const pendingBefore = await (
+      await listReviews(new Request("http://localhost/api/ops/ai/reviews?status=pending", { headers }))
+    ).json();
+    assert.ok(pendingBefore.reviews.some((r: { id: string }) => r.id === change.id));
+
+    const decided = await decide(
+      new Request(`http://localhost/api/ops/ai/reviews/${change.id}`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ decision: "approve", note: "status filter test" }),
+      }),
+      { params: Promise.resolve({ id: change.id }) },
+    );
+    assert.equal(decided.status, 200);
+
+    const pendingAfter = await (
+      await listReviews(new Request("http://localhost/api/ops/ai/reviews?status=pending", { headers }))
+    ).json();
+    assert.ok(
+      !pendingAfter.reviews.some((r: { id: string }) => r.id === change.id),
+      "an approved row must leave the pending inbox",
+    );
+
+    const approved = await (
+      await listReviews(new Request("http://localhost/api/ops/ai/reviews?status=approved", { headers }))
+    ).json();
+    const approvedRow = approved.reviews.find((r: { id: string }) => r.id === change.id);
+    assert.ok(approvedRow, "status=approved must surface the decided row");
+    assert.equal(approvedRow.status, "approved");
+
+    const every = await (
+      await listReviews(new Request("http://localhost/api/ops/ai/reviews?status=all", { headers }))
+    ).json();
+    assert.ok(every.reviews.some((r: { id: string }) => r.id === change.id));
     await prisma.$disconnect();
   });
 });
