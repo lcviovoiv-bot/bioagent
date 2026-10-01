@@ -46,6 +46,12 @@ export const ShellIcon = {
       <path d="M6 7.4h4M6 9.4h2.5" />
     </svg>
   ),
+  feedback: () => (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M13.5 8.2c0 2.4-2.5 4.3-5.5 4.3-.7 0-1.4-.1-2-.3L2.8 13.6l.9-2.5A4.2 4.2 0 0 1 2.5 8.2C2.5 5.8 5 3.9 8 3.9s5.5 1.9 5.5 4.3z" />
+      <path d="M8 5.9v2.6M8 10.3h.01" />
+    </svg>
+  ),
   tasks: () => (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2" y="2.5" width="12" height="11" rx="2" />

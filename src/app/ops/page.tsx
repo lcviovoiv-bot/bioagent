@@ -10,6 +10,8 @@ type Counts = {
   invoiceRequests: number;
   invoicePending: number;
   ledgers: number;
+  feedback: number;
+  feedbackPending: number;
   pipelines: number;
   comingSoon: number;
 };
@@ -29,6 +31,12 @@ const MODULES: {
     hint: (c) => (c.invoicePending > 0 ? `待处理 ${c.invoicePending}` : "无待处理"),
   },
   { href: "/ops/ledgers", label: "钱包流水", key: "ledgers" },
+  {
+    href: "/ops/feedback",
+    label: "问题反馈",
+    key: "feedback",
+    hint: (c) => (c.feedbackPending > 0 ? `待处理 ${c.feedbackPending}` : "无待处理"),
+  },
 ];
 
 export default function OpsPage() {

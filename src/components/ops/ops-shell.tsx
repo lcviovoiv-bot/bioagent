@@ -52,6 +52,13 @@ const OPS_GROUPS: ShellNavGroup[] = [
         icon: <ShellIcon.chat />,
         match: (pathname) => pathname.startsWith("/ops/conversations"),
       },
+      {
+        id: "feedback",
+        label: "问题反馈",
+        href: "/ops/feedback",
+        icon: <ShellIcon.feedback />,
+        match: (pathname) => pathname.startsWith("/ops/feedback"),
+      },
     ],
   },
   {

@@ -32,6 +32,7 @@ model User {
   rechargeOrders  RechargeOrder[]
   invoiceProfiles InvoiceProfile[]
   invoiceRequests InvoiceRequest[]
+  feedback        Feedback[]
 
   @@index([phone])
 }
@@ -64,6 +65,7 @@ model AdminUser {
   audits       OpsAudit[]
   changeRequests OpsChangeRequest[] @relation("OpsChangeProposedBy")
   approvals    OpsApproval[]
+  handledFeedback Feedback[] @relation("FeedbackHandledBy")
 }
 
 /// Opaque user session. Cookie `zs_session` holds the raw token; only the hash is stored.
@@ -641,4 +643,32 @@ model MemoryEpisode {
 
   @@unique([signature, pipelineId])
   @@index([signature])
+}
+
+/// User-submitted problem report / suggestion, filed from the workbench
+/// bottom-left account menu. Read-only triage: an ops admin moves it through
+/// pending -> processing -> resolved | rejected. Never touches billing.
+model Feedback {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// bug | suggestion | other
+  category    String     @default("bug")
+  title       String
+  content     String
+  /// Optional callback the reporter left (phone / email / 飞书). Snapshot only.
+  contact     String     @default("")
+  /// pending | processing | resolved | rejected
+  status      String     @default("pending")
+  /// Admin reply / triage note. Appended to, never overwritten by the reporter.
+  adminNote   String     @default("")
+  handledById String?
+  handledBy   AdminUser? @relation("FeedbackHandledBy", fields: [handledById], references: [id], onDelete: SetNull)
+  handledAt   DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([category])
 }

@@ -12,6 +12,7 @@ import { PlanPane } from "@/components/workbench/PlanPane";
 import { JobsPane } from "@/components/workbench/JobsPane";
 import { FileUploader, type ListedFile } from "@/components/workbench/FileUploader";
 import { SettingsButton } from "@/components/settings/settings-sheet";
+import { FeedbackDialog } from "@/components/workbench/FeedbackDialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -221,6 +222,12 @@ const Icon = {
       <circle cx="8" cy="8" r="1.5" />
     </svg>
   ),
+  feedback: () => (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M13.5 8.2c0 2.4-2.5 4.3-5.5 4.3-.7 0-1.4-.1-2-.3L2.8 13.6l.9-2.5A4.2 4.2 0 0 1 2.5 8.2C2.5 5.8 5 3.9 8 3.9s5.5 1.9 5.5 4.3z" />
+      <path d="M8 5.9v2.6M8 10.3h.01" />
+    </svg>
+  ),
   logout: () => (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M6.5 14H3.5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h3" />
@@ -382,12 +389,14 @@ function ProfileCard({
   availableFen,
   onLogout,
   onOpenSettings,
+  onOpenFeedback,
 }: {
   nickname: string;
   orgName: string;
   availableFen: number;
   onLogout: () => void;
   onOpenSettings: () => void;
+  onOpenFeedback: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -453,6 +462,14 @@ function ProfileCard({
               }}
             />
             <MenuRow icon={<Icon.eye />} label="外观" hint="浅色 / 深色" onClick={onOpenSettings} />
+            <MenuRow
+              icon={<Icon.feedback />}
+              label="问题反馈"
+              onClick={() => {
+                setOpen(false);
+                onOpenFeedback();
+              }}
+            />
             <MenuRow icon={<Icon.gear />} label="运维" href="/ops" />
 
             <div className="my-1 h-px bg-border" />
@@ -507,6 +524,8 @@ export function Workbench() {
   const [rightTab, setRightTab] = useState<RightTab>("plan");
   /** Settings sheet is hoisted here so the profile menu can open it too. */
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Problem-report dialog, likewise opened from the profile menu. */
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   // Left sidebar data: files come from /api/projects, the task list from
   // /api/conversations (threads + the plans they produced).
@@ -855,9 +874,10 @@ export function Workbench() {
         </div>
 
         {/* Account / wallet / ops entries now live in the bottom-left profile
-            card, so the header only hosts the headless settings sheet. */}
+            card, so the header only hosts the headless sheets. */}
         <div className="flex items-center gap-2">
           <SettingsButton open={settingsOpen} onOpenChange={setSettingsOpen} hideTrigger />
+          <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
         </div>
       </header>
 
@@ -1118,6 +1138,7 @@ export function Workbench() {
               availableFen={me.wallet.availableFen}
               onLogout={handleLogout}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenFeedback={() => setFeedbackOpen(true)}
             />
           </aside>
         ) : (
