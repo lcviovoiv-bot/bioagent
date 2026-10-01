@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { attachOpsCookie, createAdminSession, DEMO_ADMIN_USER, unauthorized, verifyPassword } from "@/lib/auth";
+import { attachOpsCookie, createAdminSession, unauthorized, verifyPassword } from "@/lib/auth";
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { username?: string; password?: string };
-  const username = (body.username || DEMO_ADMIN_USER).trim();
+  // No default username. `body.username || DEMO_ADMIN_USER` meant a blank field
+  // still authenticated as the built-in account, so the caller never had to know
+  // which admin it was logging in as — and the fallback advertised that name.
+  const username = (body.username || "").trim();
+  if (!username) {
+    return NextResponse.json({ error: "username_required" }, { status: 400 });
+  }
   const row = await prisma.adminUser.findUnique({ where: { username } });
   if (!row?.active || !verifyPassword(body.password || "", row.passwordHash)) {
     return unauthorized("管理员账号或密码错误");

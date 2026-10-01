@@ -40,7 +40,10 @@ const MODULES: {
 ];
 
 export default function OpsPage() {
-  const [username, setUsername] = useState("admin");
+  // Deliberately empty: pre-filling the built-in `admin` account handed the
+  // username to anyone who opened /ops and nudged them toward the default
+  // credentials. The operator must type both fields.
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [authed, setAuthed] = useState(false);
   const [error, setError] = useState("");
@@ -76,7 +79,7 @@ export default function OpsPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setError(json.error || "登录失败");
+      setError(json.error === "username_required" ? "请输入管理员用户名" : json.error || "登录失败");
       return;
     }
     await load();
@@ -100,6 +103,8 @@ export default function OpsPage() {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="管理员用户名"
+            autoComplete="off"
+            required
           />
           <input
             type="password"
@@ -107,6 +112,8 @@ export default function OpsPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="密码"
+            autoComplete="off"
+            required
           />
           {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
           <button className="w-full rounded-lg bg-primary py-2 text-sm font-medium text-primary-foreground hover:bg-[var(--accent-hover)]">

@@ -123,3 +123,92 @@ describe("ops and files", () => {
     await prisma.$disconnect();
   });
 });
+
+describe("ops login never falls back to a built-in account", () => {
+  /** Create the seeded `admin` account, so a fallback would actually succeed. */
+  async function seedBuiltinAdmin() {
+    const prisma = new PrismaClient();
+    await prisma.adminUser.upsert({
+      where: { username: "admin" },
+      update: { active: true },
+      create: { username: "admin", passwordHash: hashPassword("admin123"), role: "super" },
+    });
+    return prisma;
+  }
+
+  it("rejects a blank username instead of authenticating as admin", async () => {
+    // Regression: the route used `body.username || DEMO_ADMIN_USER`, so omitting
+    // the field logged you in as the built-in admin. The password here is
+    // correct on purpose — only the missing username may refuse the request.
+    const { POST: opsLogin } = await import("../src/app/api/ops/login/route");
+    const prisma = await seedBuiltinAdmin();
+
+    const res = await opsLogin(
+      new Request("http://localhost/api/ops/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: "admin123" }),
+      }),
+    );
+    assert.equal(res.status, 400);
+    assert.equal(((await res.json()) as { error: string }).error, "username_required");
+    await prisma.$disconnect();
+  });
+
+  it("treats a whitespace-only username as blank", async () => {
+    const { POST: opsLogin } = await import("../src/app/api/ops/login/route");
+    const prisma = await seedBuiltinAdmin();
+
+    const res = await opsLogin(
+      new Request("http://localhost/api/ops/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: "   ", password: "admin123" }),
+      }),
+    );
+    assert.equal(res.status, 400);
+    await prisma.$disconnect();
+  });
+
+  it("applies the same rule to the AI-ops CLI login", async () => {
+    const { POST: aiLogin } = await import("../src/app/api/ops/ai/login/route");
+    const prisma = await seedBuiltinAdmin();
+
+    const res = await aiLogin(
+      new Request("http://localhost/api/ops/ai/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: "admin123" }),
+      }),
+    );
+    assert.equal(res.status, 400);
+    assert.equal(((await res.json()) as { error: string }).error, "username_required");
+    await prisma.$disconnect();
+  });
+
+  it("still authenticates when the username is given explicitly", async () => {
+    const { POST: opsLogin } = await import("../src/app/api/ops/login/route");
+    const prisma = await seedBuiltinAdmin();
+
+    const res = await opsLogin(
+      new Request("http://localhost/api/ops/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: "admin", password: "admin123" }),
+      }),
+    );
+    assert.equal(res.status, 200);
+    assert.equal(((await res.json()) as { username: string }).username, "admin");
+    await prisma.$disconnect();
+  });
+
+  it("does not pre-fill the /ops login form with a username", async () => {
+    // The form shipped `useState("admin")`, which handed the built-in username
+    // to anyone opening /ops. Pin it: the field must start empty.
+    const { readFileSync } = await import("fs");
+    const src = readFileSync("src/app/ops/page.tsx", "utf8");
+    assert.doesNotMatch(src, /useState\(\s*["'`]admin["'`]\s*\)/);
+    assert.match(src, /const \[username, setUsername\] = useState\(""\)/);
+    assert.match(src, /const \[password, setPassword\] = useState\(""\)/);
+  });
+});

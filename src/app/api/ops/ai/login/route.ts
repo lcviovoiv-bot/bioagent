@@ -1,16 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import {
-  createOpsCliSession,
-  DEMO_ADMIN_USER,
-  SUPER_ADMIN_ROLE,
-  unauthorized,
-  verifyPassword,
-} from "@/lib/auth";
+import { createOpsCliSession, SUPER_ADMIN_ROLE, unauthorized, verifyPassword } from "@/lib/auth";
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { username?: string; password?: string };
-  const username = (body.username || DEMO_ADMIN_USER).trim();
+  // Same rule as /api/ops/login: an omitted username must not silently resolve
+  // to the built-in `admin` account.
+  const username = (body.username || "").trim();
+  if (!username) {
+    return NextResponse.json({ error: "username_required" }, { status: 400 });
+  }
   const row = await prisma.adminUser.findUnique({ where: { username } });
   if (!row?.active || !verifyPassword(body.password || "", row.passwordHash)) {
     return unauthorized("管理员账号或密码错误");
