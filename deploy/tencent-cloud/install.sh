@@ -23,10 +23,11 @@ die() { echo -e "\033[31m[error]\033[0m $*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die "请用 sudo 运行：sudo bash install.sh"
 
 # ---------- 1. 基础软件 ----------
-log "安装基础软件 (git / nginx / sqlite3 / certbot / curl)"
+log "安装基础软件 (git / nginx / sqlite3 / python3-venv / curl)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y git nginx sqlite3 curl ca-certificates gnupg
+# python3-venv：Plan/Execute 网关（biogenius-gateway.service）要建 venv。
+apt-get install -y git nginx sqlite3 curl ca-certificates gnupg python3 python3-venv
 
 # ---------- 2. Node 22 ----------
 if command -v node >/dev/null 2>&1 && [ "$(node -v | cut -d. -f1 | tr -d v)" = "${NODE_MAJOR}" ]; then
@@ -74,11 +75,17 @@ mkdir -p "${APP_ROOT}" "${BACKUP_DIR}"
 chown -R "${APP_USER}:${APP_USER}" "${APP_ROOT}"
 
 # ---------- 4. systemd 单元 ----------
-log "安装 systemd 单元"
-sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
-  "${KIT_DIR}/biogenius.service" > /etc/systemd/system/biogenius.service
+log "安装 systemd 单元（Next + Plan/Execute 网关）"
+install_unit() {
+  local src="$1" dest="$2"
+  sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
+    "${src}" > "${dest}"
+}
+install_unit "${KIT_DIR}/biogenius.service" /etc/systemd/system/biogenius.service
+install_unit "${KIT_DIR}/biogenius-gateway.service" /etc/systemd/system/biogenius-gateway.service
 systemctl daemon-reload
-systemctl enable biogenius
+# 网关只监听 127.0.0.1（unit 写死 BIOGENIUS_GATEWAY_HOST）。代码或 token 未就绪时先 enable，不 start。
+systemctl enable biogenius biogenius-gateway
 
 # ---------- 5. Nginx 站点 ----------
 # DOMAIN 环境变量：有备案完成的域名就填它，没有则保持 "_"（先用 IP 访问）
@@ -92,26 +99,37 @@ systemctl enable nginx
 systemctl reload nginx || systemctl start nginx
 
 # ---------- 6. 部署脚本与备份脚本 ----------
-log "安装 deploy.sh / backup-db.sh"
+log "安装 deploy.sh / backup-db.sh / preflight-env.sh"
 install -m 0755 "${KIT_DIR}/deploy.sh" "${APP_ROOT}/deploy.sh"
 install -m 0755 "${KIT_DIR}/backup-db.sh" "${APP_ROOT}/backup-db.sh"
+install -m 0755 "${KIT_DIR}/preflight-env.sh" "${APP_ROOT}/preflight-env.sh"
 
 # ---------- 7. 环境变量模板 ----------
+# DATABASE_URL 用 file:./dev.db。Prisma 相对 prisma/schema.prisma 解析，
+# 磁盘文件是 ${APP_DIR}/prisma/dev.db。file:./prisma/dev.db 会落到 prisma/prisma/dev.db。
 if [ ! -f "${CONF_DIR}/biogenius.env" ]; then
-  log "生成环境变量模板 ${CONF_DIR}/biogenius.env"
-  cat > "${CONF_DIR}/biogenius.env" <<'ENVEOF'
-# ---- BioGenius 生产环境变量 ----
-DATABASE_URL="file:./prisma/dev.db"
-NODE_ENV=production
-PORT=3000
-# 未部署 Go 控制服务 (18080) 时保持 0，走本地账号体系登录
-BIOGENIUS_CONTROL_PROXY=0
-# LLM_API_KEY=sk-xxxxxxxxxxxxxxxx
-ENVEOF
-  chmod 600 "${CONF_DIR}/biogenius.env"
-  chown "${APP_USER}:${APP_USER}" "${CONF_DIR}/biogenius.env"
+  log "生成环境变量模板 ${CONF_DIR}/biogenius.env（来自 biogenius.env.example）"
+  install -m 600 -o "${APP_USER}" -g "${APP_USER}" \
+    "${KIT_DIR}/biogenius.env.example" "${CONF_DIR}/biogenius.env"
 else
   warn "已存在 ${CONF_DIR}/biogenius.env，未覆盖"
+fi
+
+# biogenius.service 固定 NODE_ENV=production，所以无论文件里写没写都按生产门禁检查。
+# shellcheck disable=SC1091
+source "${KIT_DIR}/preflight-env.sh"
+preflight_production_env "${CONF_DIR}/biogenius.env" production \
+  || die "生产环境预检未通过。修正 ${CONF_DIR}/biogenius.env 后重跑 install.sh"
+
+token_line="$(grep -E '^[[:space:]]*(export[[:space:]]+)?BIOGENIUS_GATEWAY_TOKEN[[:space:]]*=' "${CONF_DIR}/biogenius.env" | tail -n 1 || true)"
+token_val="${token_line#*=}"
+token_val="${token_val%\"}"
+token_val="${token_val#\"}"
+token_val="${token_val%\'}"
+token_val="${token_val#\'}"
+if [ -z "$(printf '%s' "${token_val}" | tr -d '[:space:]')" ]; then
+  warn "BIOGENIUS_GATEWAY_TOKEN 仍为空。写入 ${CONF_DIR}/biogenius.env 后再 deploy，否则网关拒绝启动。"
+  warn "生成：python3 -c \"import secrets; print(secrets.token_urlsafe(32))\""
 fi
 
 # ---------- 8. 每日备份 cron ----------
@@ -127,17 +145,22 @@ fi
 # ---------- 9. 代码克隆（未完成则提示） ----------
 if [ -d "${APP_DIR}/.git" ]; then
   log "代码目录已存在：${APP_DIR}"
+  mkdir -p "${APP_DIR}/blobs"
+  chown "${APP_USER}:${APP_USER}" "${APP_DIR}/blobs"
 else
   warn "尚未克隆代码。请在配置 Deploy Key 后执行："
   cat <<TIP
 
     sudo -u ${APP_USER} -H git clone -b ${BRANCH} ${REPO} ${APP_DIR}
-    sudo nano ${CONF_DIR}/biogenius.env     # 填 LLM_API_KEY 等
-    sudo ${APP_ROOT}/deploy.sh              # 构建并上线
+    sudo nano ${CONF_DIR}/biogenius.env
+    # 至少写入 BIOGENIUS_GATEWAY_TOKEN（网关与 Next 共用这一份）
+    # 短信凭据未就绪时保持 SMS_SANDBOX=0 SMS_PROVIDER=tencent SMS_REQUIRED=0
+    sudo ${APP_ROOT}/preflight-env.sh ${CONF_DIR}/biogenius.env production
+    sudo ${APP_ROOT}/deploy.sh
 
 TIP
 fi
 
 log "初始化完成。"
-log "服务状态: systemctl status biogenius"
+log "服务: systemctl status biogenius biogenius-gateway"
 log "上线命令: sudo ${APP_ROOT}/deploy.sh"

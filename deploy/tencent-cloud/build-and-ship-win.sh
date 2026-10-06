@@ -95,7 +95,9 @@ ok "传输完成"
 log "落位（sudo）并重启服务"
 "${SSH[@]}" "sudo rsync -a --delete --exclude 'cache' ${STAGE_REMOTE}/ ${APP_DIR}/.next/ && \
   sudo chown -R biogenius:biogenius ${APP_DIR}/.next && \
-  sudo systemctl restart biogenius && sleep 8 && systemctl is-active biogenius" \
+  sudo systemctl restart biogenius && \
+  { systemctl cat biogenius-gateway >/dev/null 2>&1 && sudo systemctl restart biogenius-gateway || true; } && \
+  sleep 8 && systemctl is-active biogenius" \
   | grep -q '^active$' || die "服务未能启动"
 ok "服务 active"
 

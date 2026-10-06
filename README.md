@@ -21,6 +21,7 @@ npm run dev
 - BioGenius 网关：`npm run biogenius:gateway`（`:43128`，缺 venv 时会自动创建并装依赖）；对话里 ChIP / 单细胞 / Hi-C 走 Plan Agent
 - **系统依赖**：Debian/Ubuntu 需 `python3-venv`（或 `python3.12-venv`），否则 `python3 -m venv` 失败 → 网关起不来 → `fetch failed`。安装：`sudo apt install python3.12-venv`
 - 网关是常驻 **uvicorn** 进程，**不能**跑在 Vercel Serverless 上；本地 / 桌面演示 / 自管 VM 另开终端跑上述命令。Next 通过 `BIOGENIUS_GATEWAY`（默认 `http://127.0.0.1:43128`）调用 `/health`、`/plan`、`/execute`
+- 腾讯云上由 `biogenius-gateway.service` 拉起，只监听 `127.0.0.1:43128`（unit 写死，不要改成 `0.0.0.0`）。`BIOGENIUS_WORK_DIR_ROOTS` 必须是 `/opt/biogenius/app/blobs`，Windows 路径会让所有作业失败。见 [`deploy/tencent-cloud/README.md`](deploy/tencent-cloud/README.md)
 - `biogenius-v1` 确认前必须先 `/plan`。`useDemoData=true` 时用 Class-1 template PLAN（无 LLM）；生产路径仍需 `DEEPSEEK_API_KEY` / `LLM_API_KEY`
 
 未确认计划不会扣费。完成后按实际核时 + Token **多退少补**。欠费熔断不会把可用余额清零。
@@ -105,8 +106,18 @@ npx tsx scripts/sms-preflight.ts
 npx tsx scripts/sms-preflight.ts --send 13800138000
 ```
 
-只有预检退出码为 0，才把 `SMS_SANDBOX` 改成 `0` 并重启 `biogenius`。
+只有预检退出码为 0，才在生产机把 `SMS_REQUIRED` 设为 `1` 并重启 `biogenius`。生产环境的 `SMS_SANDBOX` 必须一直是 `0`。
 
-未接通运营商通道时（`SMS_SANDBOX=1` 或 `SMS_PROVIDER=sandbox`）不会发出任何短信，此时接口会把验证码返回给页面，注册、登录、找回密码页面直接显示并自动填入该验证码，保证签名报备期间用户仍能完成注册与找回密码。切到 `SMS_SANDBOX=0` 后接口不再返回验证码，改由运营商下发。
+本地开发可以保持 `SMS_SANDBOX=1`（或 `SMS_PROVIDER=sandbox`）：接口会把验证码返回给页面，方便联调。腾讯云生产机不能这样。沙箱把验证码写进 API 响应，找回密码即可接管账号。
+
+凭据还没配上时，生产机用下面这组过渡值。注册和重置密码会去调腾讯云、发现通道不完整，返回 503，响应里没有验证码。`SMS_REQUIRED=0` 只放开密码登录的短信二次校验，注册和重置密码仍然要验证码：
+
+```env
+SMS_SANDBOX=0
+SMS_PROVIDER=tencent
+SMS_REQUIRED=0
+```
+
+预检通过、签名和三个模板可用之后，把 `SMS_REQUIRED` 改为 `1`。网关 unit、作业目录、支付沙箱和 `DATABASE_URL` 的生产清单在 [`deploy/tencent-cloud/README.md`](deploy/tencent-cloud/README.md)。
 
 密钥只放在云服务器环境变量或密钥管理器中，不要写入 `.env.example`、Git 或聊天记录；一旦出现在聊天记录或工单里，应立即在腾讯云轮换。
