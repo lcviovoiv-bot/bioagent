@@ -292,6 +292,8 @@ async function executeAction(
       const p = typeof (f as { path?: unknown }).path === "string" ? (f as { path: string }).path : "";
       const c = typeof (f as { content?: unknown }).content === "string" ? (f as { content: string }).content : "";
       if (!p || !c) throw new Error("files_invalid");
+      // Drive-letter paths are absolute on Windows and a relative escape on Linux.
+      if (/^[A-Za-z]:[\\/]/.test(p) || p.includes("\\")) throw new Error("files_invalid");
       const norm = relative(process.cwd(), resolve(process.cwd(), p));
       if (!norm || norm.startsWith("..") || isAbsolute(norm)) throw new Error("files_invalid");
       if (!CODE_PROPOSE_EXTENSIONS.has(norm.slice(norm.lastIndexOf(".")))) throw new Error("files_invalid");
