@@ -17,8 +17,9 @@ export function renderPlotScript(): string {
 
 export function renderRequirements(): string {
   return `# Python >= 3.9
-# Standard library only. No pip packages, R, renv, or conda are required.
-# Check with: python3 --version
+# analysis.py and differential.py use the standard library only.
+# plot_figures.py needs numpy and matplotlib (Agg, DejaVu Sans). No pandas or scipy.
+# The production gateway venv already has them. Check with: python3 --version
 `;
 }
 
@@ -241,7 +242,7 @@ ${rows}
 ## 环境
 
 - Python 3.9 或更高。查看：\`python3 --version\`
-- 依赖见 \`code/requirements.txt\`。只用标准库，不用 \`pip install\`。
+- 依赖见 \`code/requirements.txt\`。分析脚本只用标准库。火山图需要 numpy 和 matplotlib（生产环境已安装）。
 - 这次任务不用 R、renv 或 conda。
 
 ## 复现命令
@@ -263,8 +264,8 @@ ${differential}${cluster}
 
 - 输入：${inputList}
 - 步骤记录：\`results/analysis_steps.tsv\`（作业目录里是 \`out/results/analysis_steps.tsv\`）
-- 火山图：\`figures/volcano.svg\`（1200×900）和 \`figures/volcano.png\`（2×）。作业目录里同时写 \`out/volcano.svg\`。
-- 每个基因写入 \`results/result.tsv\`（含 category：up/down/ns），计数和封顶说明在 \`results/summary.tsv\`。
+- 火山图：\`figures/volcano.svg\`、\`figures/volcano.png\`（8×6 in，300 dpi，2400×1800）和 \`figures/volcano.pdf\`。作业目录里同时写 \`out/volcano.svg\`。
+- 每个基因写入 \`results/result.tsv\`（含 category：up/down/ns/na），计数和封顶说明在 \`results/summary.tsv\`。
 - 没有 gene + log2FC 表时，作图脚本会跳过，不覆盖已有图。
 
 ## 种子和参数
@@ -273,7 +274,7 @@ ${differential}${cluster}
 - 分析脚本会设置 \`PYTHONHASHSEED\`。同一计划重复运行，步骤记录相同。
 - 作图不用随机抖动。同一张表得到同一张图。
 - 显著阈值：padj < 0.05 且 |log2FC| ≥ 1（可在 \`code/params.json\` 的 figure 里改）。虚线画在图上。
-- padj = 0 或小于 1e-300 时，-log10 封顶为最小正值（且不低于 1e-300），说明写在 \`results/summary.tsv\`。
+- padj 或 pvalue 为 NA 的行不画，只计数。padj ≤ 0、低于 1e-300，或 pvalue = 0 且没有可用 padj 时，-log10 封顶在最大有限值之上，并用菱形标出。说明写在 \`results/summary.tsv\`。
 - 默认标注显著性最高的 10 个基因；有 symbol / gene_symbol 列时用符号，否则用基因 ID。
 
 ## 图注

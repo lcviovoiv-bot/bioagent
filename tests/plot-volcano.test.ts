@@ -32,6 +32,7 @@ function decodePng(png: Buffer): { width: number; height: number; rgb: Buffer } 
   let offset = 8;
   let width = 0;
   let height = 0;
+  let channels = 3;
   const idats: Buffer[] = [];
   while (offset + 12 <= png.length) {
     const length = png.readUInt32BE(offset);
@@ -40,16 +41,24 @@ function decodePng(png: Buffer): { width: number; height: number; rgb: Buffer } 
     if (type === "IHDR") {
       width = data.readUInt32BE(0);
       height = data.readUInt32BE(4);
+      channels = data[9] === 6 ? 4 : 3;
     } else if (type === "IDAT") {
       idats.push(Buffer.from(data));
     } else if (type === "IEND") break;
     offset += 12 + length;
   }
   const raw = inflateSync(Buffer.concat(idats));
-  const stride = width * 3;
+  const stride = width * channels;
   const rgb = Buffer.alloc(width * height * 3);
   for (let y = 0; y < height; y++) {
-    raw.copy(rgb, y * stride, y * (stride + 1) + 1, y * (stride + 1) + 1 + stride);
+    const row = y * (stride + 1) + 1;
+    for (let x = 0; x < width; x++) {
+      const src = row + x * channels;
+      const dst = (y * width + x) * 3;
+      rgb[dst] = raw[src];
+      rgb[dst + 1] = raw[src + 1];
+      rgb[dst + 2] = raw[src + 2];
+    }
   }
   return { width, height, rgb };
 }
@@ -65,12 +74,12 @@ function inkIn(rgb: Buffer, width: number, x0: number, y0: number, x1: number, y
   return n;
 }
 
-function assertPublicationVolcano(svg: string, table: string, summary: string, index: string, png: Buffer) {
-  assert.match(svg, /width="1200"/);
-  assert.match(svg, /height="900"/);
+function assertPublicationVolcano(svg: string, table: string, summary: string, index: string, png: Buffer, plotted: number) {
+  assert.match(svg, /<svg\b/);
+  assert.match(svg, /DejaVu Sans|font-family/);
   assert.match(svg, /log2 fold change/);
   assert.match(svg, /-log10 adjusted p/);
-  assert.match(svg, /stroke-dasharray="6 4"/);
+  assert.match(svg, /stroke-dasharray/);
   assert.match(svg, /Volcano plot/);
   assert.match(svg, /Up /);
   assert.match(svg, /Down /);
@@ -78,26 +87,29 @@ function assertPublicationVolcano(svg: string, table: string, summary: string, i
   assert.match(svg, /GENE0/);
   assert.equal(svg.includes("Infinity"), false);
   assert.equal(svg.includes("NaN"), false);
-  assert.match(svg, new RegExp(`n_plotted=${N}`));
+  assert.match(svg, new RegExp(`n_plotted=${plotted}`));
   const dataRows = table.trim().split("\n");
   assert.equal(dataRows[0], "gene\tsymbol\tbaseMean\tlog2FC\tpvalue\tpadj\tnegLog10Padj\tcategory");
   assert.equal(dataRows.length, N + 1);
   assert.equal(dataRows.some((line) => line.endsWith("\tup")), true);
   assert.equal(dataRows.some((line) => line.endsWith("\tdown")), true);
   assert.equal(dataRows.some((line) => line.endsWith("\tns")), true);
+  assert.equal(dataRows.some((line) => line.endsWith("\tna")), true);
   const categories = dataRows.slice(1).map((line) => line.split("\t").at(-1));
-  assert.equal(categories.filter((item) => item === "up" || item === "down" || item === "ns").length, N);
+  assert.equal(categories.filter((item) => item === "up" || item === "down" || item === "ns" || item === "na").length, N);
   assert.equal(table.includes("n_features"), false);
   assert.match(summary, /n_genes\t64000/);
+  assert.match(summary, new RegExp(`n_plotted\t${plotted}`));
   assert.match(summary, /n_padj_capped\t/);
   assert.match(summary, /capped at/);
   assert.match(summary, /deg\.tsv|table\.tsv|input/);
   assert.match(index, /volcano\.svg/);
   assert.match(index, /volcano\.png/);
+  assert.match(index, /volcano\.pdf/);
   assert.equal(index.includes("未生成图片"), false);
   const decoded = decodePng(png);
-  assert.equal(decoded.width, 2400);
-  assert.equal(decoded.height, 1800);
+  assert.ok(decoded.width >= 2400, `png width ${decoded.width}`);
+  assert.ok(decoded.height >= 1800, `png height ${decoded.height}`);
   const upper = inkIn(decoded.rgb, decoded.width, 200, 140, 1900, 860);
   const lower = inkIn(decoded.rgb, decoded.width, 200, 900, 1900, 1600);
   assert.ok(upper > 20, `upper half ink ${upper}`);
@@ -118,7 +130,8 @@ describe("publication volcano", () => {
     });
     const elapsed = Date.now() - started;
     assert.ok(elapsed < 60_000, `64k volcano took ${elapsed}ms`);
-    assert.match(result.log, /genes=64000/);
+    const plotted = text.split("\n").filter((line) => line.startsWith("ENSG") && !line.includes("\tNA\t")).length;
+    assert.match(result.log, new RegExp(`genes=${plotted}`));
     assert.match(result.log, /isolation=/);
     const out = join(workDir, "out");
     const svg = await readFile(join(out, "volcano.svg"), "utf8");
@@ -126,7 +139,7 @@ describe("publication volcano", () => {
     const summary = await readFile(join(out, "results", "summary.tsv"), "utf8");
     const index = await readFile(join(out, "figures", "FIGURE_INDEX.md"), "utf8");
     const png = await readFile(join(out, "volcano.png"));
-    assertPublicationVolcano(svg, table, summary, index, png);
+    assertPublicationVolcano(svg, table, summary, index, png, plotted);
     assert.match(summary, /deg\.tsv/);
     assert.match(await readFile(join(out, "REPORT.md"), "utf8"), /deg\.tsv/);
   });
@@ -142,6 +155,7 @@ describe("publication volcano", () => {
     assert.match(script, /步骤 1/);
     assert.match(script, /步骤 3/);
     assert.equal(script.includes("n_features"), false);
+    assert.equal(script.includes("5x7"), false);
     await writeFile(join(workDir, "code", "plot_figures.py"), script, "utf8");
     await writeFile(
       join(workDir, "code", "params.json"),
@@ -158,7 +172,8 @@ describe("publication volcano", () => {
     const summary = await readFile(join(workDir, "out", "results", "summary.tsv"), "utf8");
     const index = await readFile(join(workDir, "out", "figures", "FIGURE_INDEX.md"), "utf8");
     const png = await readFile(join(workDir, "out", "figures", "volcano.png"));
-    assertPublicationVolcano(svg, table, summary, index, png);
+    const plotted = syntheticDeg().split("\n").filter((line) => line.startsWith("ENSG") && !line.includes("\tNA\t")).length;
+    assertPublicationVolcano(svg, table, summary, index, png, plotted);
     assert.match(await readFile(join(workDir, "out", "REPORT.md"), "utf8"), /作图参数/);
     assert.match(summary, /deg\.tsv/);
   });
@@ -205,5 +220,51 @@ describe("publication volcano", () => {
     const table = await readFile(join(workDir, "out", "results", "result.tsv"), "utf8");
     assert.match(table, /Alpha\t4/);
     assert.equal(table.includes("n_features"), false);
+  });
+
+  it("plots a small airway-shaped table, dropping NA and capping pvalue 0", async () => {
+    const text = [
+      "gene\tbaseMean\tlog2FC\tpvalue\tpadj",
+      "ENSG00000003096\t383.312\t-1.0241\t1.000e-12\t4.273e-10",
+      "ENSG00000070388\t5.807\t2.7366\t1.000e-12\t4.273e-10",
+      "ENSG00000198804\t12.500\t0.2000\t0.400\t0.800",
+      "ENSG00000200000\t8.000\t3.1000\t0\t0",
+      "ENSG00000200001\t1.000\t-2.5000\tNA\tNA",
+    ].join("\n") + "\n";
+    const outDir = await mkdtemp(join(tmpdir(), "volcano-airway-sample-"));
+    const result = await runPlot({
+      kind: "volcano",
+      sourceText: text,
+      outDir,
+      sourceName: "deg.tsv",
+      title: "Airway treated vs untreated",
+    });
+    assert.match(result.log, /genes=4/);
+    assert.match(result.log, /capped=1/);
+    const svg = await readFile(result.file, "utf8");
+    assert.match(svg, /DejaVu Sans/);
+    assert.match(svg, /ENSG00000003096/);
+    assert.match(svg, /Airway treated vs untreated/);
+    assert.equal(svg.includes("ENSG00000200001"), false);
+    const table = await readFile(join(outDir, "results", "result.tsv"), "utf8");
+    assert.match(table, /ENSG00000003096\t\t383\.312\t-1\.0241/);
+    assert.match(table, /ENSG00000070388.*\tup$/m);
+    assert.match(table, /ENSG00000003096.*\tdown$/m);
+    assert.match(table, /ENSG00000200000.*\tup$/m);
+    assert.match(table, /ENSG00000200001.*\tna$/m);
+    const summary = await readFile(join(outDir, "results", "summary.tsv"), "utf8");
+    assert.match(summary, /n_na\t1/);
+    assert.match(summary, /n_padj_capped\t1/);
+    assert.match(summary, /deg\.tsv/);
+    const png = await readFile(join(outDir, "volcano.png"));
+    const decoded = decodePng(png);
+    assert.ok(decoded.width >= 2400 && decoded.height >= 1800);
+    const pdf = await readFile(join(outDir, "volcano.pdf"));
+    assert.equal(pdf.subarray(0, 4).toString("utf8"), "%PDF");
+    const index = await readFile(join(outDir, "figures", "FIGURE_INDEX.md"), "utf8");
+    assert.match(index, /volcano\.svg/);
+    assert.match(index, /volcano\.png/);
+    assert.match(index, /volcano\.pdf/);
+    assert.equal(index.includes("未生成图片"), false);
   });
 });

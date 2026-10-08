@@ -1,12 +1,19 @@
+import { spawnSync } from "child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { mkdir, writeFile } from "fs/promises";
+import { tmpdir } from "os";
 import { join } from "path";
+import { fileURLToPath } from "url";
 import { parseTsv, type DegRow } from "@/lib/pipelines/deseq";
+import { plotPython } from "@/lib/plan/analysis-script";
 import {
   figureTitle,
   publicationSvg,
   type PlotKind,
 } from "@/lib/plot/captions";
-import { volcanoFromDeg, volcanoFromTable, type VolcanoOptions } from "@/lib/plot/volcano";
+import type { VolcanoOptions } from "@/lib/plot/volcano";
+
+const PLOT_SCRIPT = fileURLToPath(new URL("../plan/plot_figures.py", import.meta.url));
 
 export {
   FIGURE_UI_CAPTIONS,
@@ -45,8 +52,75 @@ function titleText(kind: PlotKind, title: string | undefined, w: number): string
   return `<text x="${w / 2}" y="28" text-anchor="middle" fill="${INK}" font-size="16" font-family="sans-serif">${text}</text>`;
 }
 
+function degTable(rows: DegRow[]): string {
+  const lines = ["gene\tbaseMean\tlog2FC\tpvalue\tpadj"];
+  for (const row of rows) {
+    lines.push([row.gene, row.baseMean, row.log2FC, row.pvalue, row.padj].join("\t"));
+  }
+  return lines.join("\n") + "\n";
+}
+
+/** Draw the volcano with matplotlib and return the SVG (real font text, product marks removed). */
 export function volcanoSvg(rows: DegRow[], title?: string): string {
-  return publicationSvg(volcanoFromDeg(rows, title).svg);
+  const dir = mkdtempSync(join(tmpdir(), "volcano-svg-"));
+  try {
+    const table = join(dir, "deg.tsv");
+    const out = join(dir, "out");
+    writeFileSync(table, degTable(rows));
+    runMatplotlibVolcano({
+      tablePath: table,
+      outDir: out,
+      title,
+      sourceName: "deg.tsv",
+    });
+    return publicationSvg(readFileSync(join(out, "volcano.svg"), "utf8"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function runMatplotlibVolcano(input: {
+  tablePath: string;
+  outDir: string;
+  title?: string;
+  padjCutoff?: number;
+  log2fcCutoff?: number;
+  topN?: number;
+  sourceName?: string;
+}): void {
+  const args = [
+    PLOT_SCRIPT,
+    "--input",
+    input.tablePath,
+    "--out",
+    input.outDir,
+    "--kind",
+    "volcano",
+    "--padj",
+    String(input.padjCutoff ?? 0.05),
+    "--abs-log2fc",
+    String(input.log2fcCutoff ?? 1),
+    "--top-n",
+    String(input.topN ?? 10),
+    "--title",
+    figureTitle("volcano", input.title),
+    "--input-name",
+    input.sourceName || "",
+  ];
+  const run = spawnSync(plotPython(), args, { encoding: "utf8" });
+  if (run.status !== 0) {
+    throw new Error(run.stderr || run.stdout || "matplotlib volcano failed");
+  }
+  for (const rel of ["volcano.svg", "figures/volcano.svg"]) {
+    const path = join(input.outDir, rel);
+    if (!existsSync(path)) continue;
+    writeFileSync(path, publicationSvg(readFileSync(path, "utf8")));
+  }
+}
+
+function summaryValue(summary: string, metric: string): string {
+  const line = summary.split("\n").find((row) => row.startsWith(`${metric}\t`));
+  return line ? line.split("\t")[1] || "" : "";
 }
 
 export function barSvg(
@@ -168,25 +242,24 @@ export async function runPlot(input: {
   const started = Date.now();
   await mkdir(input.outDir, { recursive: true });
   if (input.kind === "volcano") {
-    const pack = volcanoFromTable(input.sourceText, {
-      title: input.title,
-      padjCutoff: input.padjCutoff,
-      log2fcCutoff: input.log2fcCutoff,
-      topN: input.topN,
-      sourceName: input.sourceName,
-    });
-    const svg = publicationSvg(pack.svg);
-    await writeDelivery(input.outDir, [
-      { path: "volcano.svg", body: svg },
-      { path: "volcano.png", body: pack.png },
-      { path: "figures/volcano.svg", body: svg },
-      { path: "figures/volcano.png", body: pack.png },
-      { path: "figures/FIGURE_INDEX.md", body: pack.figureIndex },
-      { path: "results/result.tsv", body: pack.table },
-      { path: "results/summary.tsv", body: pack.summary },
-      { path: "REPORT.md", body: pack.report },
-    ]);
-    const log = `[plot] kind=volcano ms=${Date.now() - started} genes=${pack.stats.nPlotted} up=${pack.stats.nUp} down=${pack.stats.nDown} ns=${pack.stats.nNs} capped=${pack.stats.nPadjCapped}\n`;
+    const scratch = mkdtempSync(join(tmpdir(), "volcano-in-"));
+    try {
+      const tablePath = join(scratch, "deg.tsv");
+      writeFileSync(tablePath, input.sourceText);
+      runMatplotlibVolcano({
+        tablePath,
+        outDir: input.outDir,
+        title: input.title,
+        padjCutoff: input.padjCutoff,
+        log2fcCutoff: input.log2fcCutoff,
+        topN: input.topN,
+        sourceName: input.sourceName,
+      });
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+    const summary = readFileSync(join(input.outDir, "results", "summary.tsv"), "utf8");
+    const log = `[plot] kind=volcano ms=${Date.now() - started} genes=${summaryValue(summary, "n_plotted")} up=${summaryValue(summary, "n_up")} down=${summaryValue(summary, "n_down")} ns=${summaryValue(summary, "n_ns")} capped=${summaryValue(summary, "n_padj_capped")}\n`;
     return { file: join(input.outDir, "volcano.svg"), log };
   }
 
