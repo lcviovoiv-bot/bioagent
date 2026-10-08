@@ -2,23 +2,19 @@ import { NextResponse } from "next/server";
 import { readFile } from "fs/promises";
 import { join } from "path";
 import { requireLinkedUser } from "@/lib/control/session-user";
-import { prisma } from "@/lib/db";
 import { ensureProject } from "@/lib/hpc/jobs";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { summarizeDataReport } from "@/lib/data/summarize";
 import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
 import { isFastqFilename } from "@/lib/files";
+import { listInspectionFiles } from "@/lib/uploads/project-files";
 
 export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
   const project = await ensureProject(userId);
   const body = (await req.json().catch(() => ({}))) as { llm?: boolean };
-  const files = await prisma.projectFile.findMany({
-    where: { projectId: project.id, kind: { in: ["input", "counts", "metadata", "table", "fastq"] } },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-  });
+  const files = await listInspectionFiles(project.id);
 
   const profiles = [];
   for (const f of files) {

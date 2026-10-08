@@ -1,8 +1,8 @@
 import { readFile } from "fs/promises";
 import { resolve, sep } from "path";
-import { prisma } from "@/lib/db";
 import { cleanTableText, detectTableKind } from "@/lib/data/profile";
-import { latestFilesByName } from "@/lib/uploads/session";
+import { formatFileIdentity } from "@/lib/uploads/file-identity";
+import { findProjectFilesByName, loadProjectFilesForChat } from "@/lib/uploads/project-files";
 import { isFastqFilename } from "@/lib/files";
 import { extractPdfText, isPdfFilename } from "@/lib/literature/pdf";
 import {
@@ -80,8 +80,18 @@ export function dataToolSchemas(): ToolSchema[] {
       function: {
         name: "list_uploaded_files",
         description:
-          "列出当前项目中用户已上传的文件（名称、类型、大小、上传时间）。任何涉及用户数据的问题都应先调用它，不要凭猜测回答用户上传了什么。",
-        parameters: { type: "object", properties: {}, additionalProperties: false },
+          "列出当前项目中的文件（名称、作业号、路径、类型、大小、上传时间）。同名文件按作业号和路径分开，不会只看最近几十条。任何涉及用户数据的问题都应先调用它。要找特定文件（例如 deg.tsv 或 job_526d6fb53629）时传入 query，会搜索整个项目。",
+        parameters: {
+          type: "object",
+          properties: {
+            query: {
+              type: "string",
+              description:
+                "可选。按文件名、相对路径或作业号搜索整个项目，例如 deg.tsv、results/deg.tsv 或 job_526d6fb53629。不填则列出表格文件（含较旧的差异表）和最近的其他文件。",
+            },
+          },
+          additionalProperties: false,
+        },
       },
     },
     {
@@ -93,7 +103,10 @@ export function dataToolSchemas(): ToolSchema[] {
         parameters: {
           type: "object",
           properties: {
-            name: { type: "string", description: "文件名，必须来自 list_uploaded_files 的返回结果" },
+            name: {
+              type: "string",
+              description: "文件名或 list_uploaded_files 返回的 path。同名文件请带上 path 或作业号。",
+            },
             rows: {
               type: "integer",
               description: `返回的行数，默认 ${PREVIEW_DEFAULT_ROWS}，最大 ${PREVIEW_MAX_ROWS}`,
@@ -113,7 +126,10 @@ export function dataToolSchemas(): ToolSchema[] {
         parameters: {
           type: "object",
           properties: {
-            name: { type: "string", description: "PDF 文件名，必须来自 list_uploaded_files 的返回结果" },
+            name: {
+              type: "string",
+              description: "PDF 文件名或 list_uploaded_files 返回的 path。同名文件请带上 path 或作业号。",
+            },
             pages: {
               type: "integer",
               description: "最多解析前 N 页，默认 60",
@@ -137,7 +153,10 @@ export function dataToolSchemas(): ToolSchema[] {
         parameters: {
           type: "object",
           properties: {
-            name: { type: "string", description: "文件名，必须来自 list_uploaded_files 的返回结果" },
+            name: {
+              type: "string",
+              description: "文件名或 list_uploaded_files 返回的 path。同名文件请带上 path 或作业号。",
+            },
             maxChars: {
               type: "integer",
               description: "最多返回前 N 个字符，默认 40000",
@@ -155,14 +174,10 @@ function blobsRoot(): string {
   return resolve(process.cwd(), "blobs");
 }
 
-/** Latest revision of each name — a re-upload supersedes the stale copy. */
-export async function loadUploadedFiles(ctx: DataToolContext): Promise<UploadedFileRow[]> {
-  const rows = await prisma.projectFile.findMany({
-    where: { projectId: ctx.projectId },
-    orderBy: { createdAt: "desc" },
-    take: 60,
-  });
-  return latestFilesByName(rows);
+/** Project files for the chat tool. Deduped by relPath, not by bare filename. */
+export async function loadUploadedFiles(ctx: DataToolContext, opts?: { query?: string }): Promise<UploadedFileRow[]> {
+  const { files } = await loadProjectFilesForChat(ctx.projectId, opts?.query);
+  return files;
 }
 
 export function formatBytes(size: bigint): string {
@@ -174,37 +189,63 @@ export function formatBytes(size: bigint): string {
   return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-async function listUploadedFiles(ctx: DataToolContext): Promise<string> {
-  const files = await loadUploadedFiles(ctx);
-  if (!files.length) {
+function fileLine(file: UploadedFileRow, index: number): string {
+  const readable = isFastqFilename(file.name)
+    ? "可用于 FASTQ 全流程（原始读段，仅展示文件元数据）"
+    : READABLE.test(file.name)
+      ? "可预览"
+      : isPdfFilename(file.name)
+        ? "可读全文（PDF 文献，用 read_uploaded_pdf）"
+        : isDocumentFilename(file.name)
+          ? `可读全文（${documentKindLabel(file.name)}，用 read_uploaded_document）`
+          : "不可预览（非文本表格）";
+  return `${index + 1}. ${formatFileIdentity(file)} | kind=${file.kind} | ${formatBytes(file.size)} | ${readable} | 上传于 ${file.createdAt.toISOString().slice(0, 16).replace("T", " ")}`;
+}
+
+async function listUploadedFiles(ctx: DataToolContext, args: Record<string, unknown>): Promise<string> {
+  const query = String(args.query ?? args.name ?? args.path ?? "").trim();
+  const { files, total } = await loadProjectFilesForChat(ctx.projectId, query);
+  if (!total) {
     return "项目里还没有任何已上传的文件。请告诉用户可以在中间栏上传 counts/metadata 等数据文件，或 PDF 文献。";
   }
-  const lines = files.map((f, i) => {
-    const readable = isFastqFilename(f.name)
-      ? "可用于 FASTQ 全流程（原始读段，仅展示文件元数据）"
-      : READABLE.test(f.name)
-        ? "可预览"
-        : isPdfFilename(f.name)
-          ? "可读全文（PDF 文献，用 read_uploaded_pdf）"
-          : isDocumentFilename(f.name)
-            ? `可读全文（${documentKindLabel(f.name)}，用 read_uploaded_document）`
-            : "不可预览（非文本表格）";
-    return `${i + 1}. ${f.name} | kind=${f.kind} | ${formatBytes(f.size)} | ${readable} | 上传于 ${f.createdAt.toISOString().slice(0, 16).replace("T", " ")}`;
-  });
-  return `共 ${files.length} 个文件：\n${lines.join("\n")}`;
+  if (!files.length) {
+    return `没有找到与「${query}」匹配的文件。项目共 ${total} 个文件。可以换一个文件名、相对路径或作业号再搜。`;
+  }
+  const lines = files.map((file, index) => fileLine(file, index));
+  const head = query
+    ? `搜索「${query}」命中 ${files.length} 个文件（项目共 ${total} 个；同名文件按作业号和路径分开）：`
+    : `项目共 ${total} 个文件，列出 ${files.length} 个（含差异分析表；同名文件按作业号和路径分开）。${
+        total > files.length ? "更早的文件请用 query 搜索文件名或作业号，例如 deg.tsv 或 job_526d6fb53629。" : ""
+      }`;
+  return `${head}\n${lines.join("\n")}`;
+}
+
+async function resolveNamedFile(
+  ctx: DataToolContext,
+  wanted: string,
+): Promise<{ file?: UploadedFileRow; message?: string }> {
+  const hits = await findProjectFilesByName(ctx.projectId, wanted);
+  if (hits.length === 1) return { file: hits[0] };
+  if (hits.length > 1) {
+    const lines = hits.slice(0, 20).map((file, index) => fileLine(file, index));
+    return {
+      message: `项目里有 ${hits.length} 个与「${wanted}」匹配的文件。请改用下面的 path 或作业号再读：\n${lines.join("\n")}`,
+    };
+  }
+  const { files, total } = await loadProjectFilesForChat(ctx.projectId);
+  const sample = files.slice(0, 15).map((file) => formatFileIdentity(file)).join("、");
+  return {
+    message: `错误：项目里没有名为「${wanted}」的文件。项目共 ${total} 个文件。现有文件：${sample || "（无）"}`,
+  };
 }
 
 async function readUploadedTable(ctx: DataToolContext, args: Record<string, unknown>): Promise<string> {
   const wanted = String(args.name ?? "").trim();
   if (!wanted) return "错误：缺少 name 参数。请先调用 list_uploaded_files 获取准确文件名。";
 
-  const files = await loadUploadedFiles(ctx);
-  const file =
-    files.find((f) => f.name === wanted) ||
-    files.find((f) => f.name.toLowerCase() === wanted.toLowerCase());
-  if (!file) {
-    return `错误：项目里没有名为「${wanted}」的文件。现有文件：${files.map((f) => f.name).join("、") || "（无）"}`;
-  }
+  const resolved = await resolveNamedFile(ctx, wanted);
+  if (!resolved.file) return resolved.message || `错误：项目里没有名为「${wanted}」的文件。`;
+  const file = resolved.file;
   if (!READABLE.test(file.name)) {
     return `错误：「${file.name}」不是可预览的文本表格（支持 tsv/csv/txt/json/md/yaml）。`;
   }
@@ -249,13 +290,9 @@ async function readUploadedPdf(ctx: DataToolContext, args: Record<string, unknow
   const wanted = String(args.name ?? "").trim();
   if (!wanted) return "错误：缺少 name 参数。请先调用 list_uploaded_files 获取准确文件名。";
 
-  const files = await loadUploadedFiles(ctx);
-  const file =
-    files.find((f) => f.name === wanted) ||
-    files.find((f) => f.name.toLowerCase() === wanted.toLowerCase());
-  if (!file) {
-    return `错误：项目里没有名为「${wanted}」的文件。现有文件：${files.map((f) => f.name).join("、") || "（无）"}`;
-  }
+  const resolved = await resolveNamedFile(ctx, wanted);
+  if (!resolved.file) return resolved.message || `错误：项目里没有名为「${wanted}」的文件。`;
+  const file = resolved.file;
   if (!isPdfFilename(file.name)) {
     return `错误：「${file.name}」不是 PDF。读取表格请用 read_uploaded_table。`;
   }
@@ -292,13 +329,9 @@ async function readUploadedDocument(ctx: DataToolContext, args: Record<string, u
   const wanted = String(args.name ?? "").trim();
   if (!wanted) return "错误：缺少 name 参数。请先调用 list_uploaded_files 获取准确文件名。";
 
-  const files = await loadUploadedFiles(ctx);
-  const file =
-    files.find((f) => f.name === wanted) ||
-    files.find((f) => f.name.toLowerCase() === wanted.toLowerCase());
-  if (!file) {
-    return `错误：项目里没有名为「${wanted}」的文件。现有文件：${files.map((f) => f.name).join("、") || "（无）"}`;
-  }
+  const resolved = await resolveNamedFile(ctx, wanted);
+  if (!resolved.file) return resolved.message || `错误：项目里没有名为「${wanted}」的文件。`;
+  const file = resolved.file;
   if (!isDocumentFilename(file.name)) {
     return `错误：「${file.name}」不是 Office 文档。PDF 用 read_uploaded_pdf，表格用 read_uploaded_table。`;
   }
@@ -348,7 +381,7 @@ async function readUploadedDocument(ctx: DataToolContext, args: Record<string, u
     }
   }
   try {
-    if (name === "list_uploaded_files") return await listUploadedFiles(ctx);
+    if (name === "list_uploaded_files") return await listUploadedFiles(ctx, args);
     if (name === "read_uploaded_table") return await readUploadedTable(ctx, args);
     if (name === "read_uploaded_pdf") return await readUploadedPdf(ctx, args);
     if (name === "read_uploaded_document") return await readUploadedDocument(ctx, args);

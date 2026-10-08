@@ -58,7 +58,7 @@ import { appendExecutionLedger, type CheckReport } from "@/lib/hpc/execution-led
 import { choosePlacement } from "@/lib/hpc/placement";
 import { recordRecoveryEvent } from "@/lib/hpc/recovery";
 import { buildDataContract } from "@/lib/data/profile";
-import { latestFilesByName } from "@/lib/uploads/session";
+import { bindingHintFromParams, selectAutoBoundFiles } from "@/lib/uploads/project-files";
 import {
   collapseByStageName,
   healAnalysisPlan,
@@ -105,6 +105,8 @@ export async function createDraftPlan(input: {
   routeSource?: string;
   /** Owning chat thread, so the sidebar can list the task that produced this plan. */
   conversationId?: string;
+  /** User message, so a named file or job id can be bound even when it is old. */
+  message?: string;
 }) {
   const params: Record<string, unknown> = {
     ...hubHierarchyParams(input.pipelineId, input.params),
@@ -115,11 +117,12 @@ export async function createDraftPlan(input: {
   };
   // Auto-bind the project's own uploads (数据区) so approving a draft never
   // dies on MissingInputError when the user already dropped matching files.
-  // Latest file wins per name (re-upload supersedes), only files the pipeline
-  // actually stages (stageFileName) are picked, and files that would land on
-  // the same staged name are collapsed (Plot Agent keeps one table, preferring
-  // a DEG/volcano file). Explicit selection and the demo-data flag always take
-  // precedence. Ids from another project are never stored.
+  // The lookup is filtered by kind/extension across the whole project (the cap
+  // comes after that filter). Plot Agent keeps one table and prefers the newest
+  // DEG-like file over intermediate outputs such as results/analysis_steps.tsv.
+  // A filename or job id in the user message binds that file. Explicit selection
+  // and the demo-data flag always take precedence. Ids from another project are
+  // never stored.
   const hasExplicitInputs =
     Array.isArray(params.inputFileIds) ||
     Array.isArray(params.datasetObjectIds) ||
@@ -149,21 +152,11 @@ export async function createDraftPlan(input: {
     else delete params.datasetObjectIds;
   }
   if (!hasExplicitInputs) {
-    const bindable = collapseByStageName(
-      latestFilesByName(
-        await prisma.projectFile.findMany({
-          where: { projectId: input.projectId },
-          // Newest-first: a delivered job re-imports 30+ output files into the
-          // project, so with createdAt asc + take 50 the user's freshly
-          // uploaded FASTQs fell outside the window and a bulk-rnaseq-fastq
-          // draft auto-bound an unrelated old metadata table instead of the
-          // uploaded reads. Newest-first keeps the user's own uploads in range.
-          orderBy: { createdAt: "desc" },
-          take: 50,
-        }),
-      ).filter((file) => file.projectId === input.projectId && stageFileName(file.kind, file.name, input.pipelineId)),
-      input.pipelineId,
-    ).kept.slice(0, 12);
+    const bindable = await selectAutoBoundFiles({
+      projectId: input.projectId,
+      pipelineId: input.pipelineId,
+      hint: bindingHintFromParams(input.message, params),
+    });
     writeBindingParams(params, bindable);
   }
   const pipe = assertPipelineSubmittable(input.pipelineId, params);

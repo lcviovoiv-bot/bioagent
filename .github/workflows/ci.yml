@@ -27,5 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
+      - name: Install numpy and matplotlib for publication figures
+        run: python3 -m pip install --disable-pip-version-check numpy matplotlib || python3 -m pip install --disable-pip-version-check --break-system-packages numpy matplotlib
       - run: npx tsx --test --test-concurrency=1 tests/settle-loop.e2e.test.ts tests/control-ledger-loop.test.ts tests/plot-isolated.test.ts tests/delivery.test.ts tests/catalog.test.ts
       - run: python3 tests/figure-publication.test.py

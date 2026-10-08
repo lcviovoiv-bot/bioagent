@@ -147,8 +147,14 @@ function LockedPlanTaskCard({
   const [useDemoData, setUseDemoData] = useState(false);
   const [note, setNote] = useState("");
   const [bindingNote, setBindingNote] = useState("");
-  const [bindableFiles, setBindableFiles] = useState<{ id: string; name: string }[]>([]);
+  const [bindableFiles, setBindableFiles] = useState<{ id: string; name: string; label?: string }[]>([]);
   const [rebindFileId, setRebindFileId] = useState("");
+  const [fileQuery, setFileQuery] = useState("");
+
+  useEffect(() => {
+    setFileQuery("");
+    setRebindFileId("");
+  }, [planId]);
 
   useEffect(() => {
     if (!planId) {
@@ -156,21 +162,26 @@ function LockedPlanTaskCard({
       return;
     }
     let alive = true;
-    void (async () => {
-      const res = await fetch(`/api/plans/${planId}`, { headers: authHeaders() });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (!alive) return;
-      setPlan(data.plan || null);
-      if (typeof data.inputBindingNotice === "string" && data.inputBindingNotice) {
-        setBindingNote(data.inputBindingNotice);
-      }
-      setBindableFiles(Array.isArray(data.bindableFiles) ? data.bindableFiles : []);
-    })();
+    const handle = setTimeout(() => {
+      void (async () => {
+        const q = fileQuery.trim();
+        const url = q ? `/api/plans/${planId}?q=${encodeURIComponent(q)}` : `/api/plans/${planId}`;
+        const res = await fetch(url, { headers: authHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!alive) return;
+        setPlan(data.plan || null);
+        if (typeof data.inputBindingNotice === "string" && data.inputBindingNotice) {
+          setBindingNote(data.inputBindingNotice);
+        }
+        setBindableFiles(Array.isArray(data.bindableFiles) ? data.bindableFiles : []);
+      })();
+    }, 200);
     return () => {
       alive = false;
+      clearTimeout(handle);
     };
-  }, [planId, tick]);
+  }, [planId, tick, fileQuery]);
 
   if (!plan || plan.status === PLAN_STATUS.confirmed || plan.status === PLAN_STATUS.confirming) return null;
   const summary = readPlanSummary(plan);
@@ -282,28 +293,33 @@ function LockedPlanTaskCard({
         </span>
       </label>
       {bindingNote ? (
-        <div className="mt-2 space-y-2">
-          <Typography type="body-xs" className="text-amber-800 dark:text-amber-200/90">
-            {bindingNote}
-          </Typography>
-          {bindableFiles.length ? (
-            <label className="block text-xs text-muted-foreground">
-              改用本项目文件
-              <select
-                className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
-                value={rebindFileId}
-                onChange={(e) => setRebindFileId(e.target.value)}
-              >
-                <option value="">不更换（使用修复后的绑定，或勾选演示数据）</option>
-                {bindableFiles.map((file) => (
-                  <option key={file.id} value={file.id}>
-                    {file.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-        </div>
+        <Typography type="body-xs" className="mt-2 text-amber-800 dark:text-amber-200/90">
+          {bindingNote}
+        </Typography>
+      ) : null}
+      {bindableFiles.length || fileQuery ? (
+        <label className="mt-2 block text-xs text-muted-foreground">
+          改用本项目文件
+          <input
+            type="search"
+            value={fileQuery}
+            onChange={(e) => setFileQuery(e.target.value)}
+            placeholder="搜索文件名或作业号，例如 deg.tsv"
+            className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
+          />
+          <select
+            className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
+            value={rebindFileId}
+            onChange={(e) => setRebindFileId(e.target.value)}
+          >
+            <option value="">不更换（保留当前绑定，含较旧的文件）</option>
+            {bindableFiles.map((file) => (
+              <option key={file.id} value={file.id}>
+                {file.label || file.name}
+              </option>
+            ))}
+          </select>
+        </label>
       ) : null}
       {orphan ? (
         <button

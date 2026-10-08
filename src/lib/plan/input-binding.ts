@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { stageFileName } from "@/lib/files";
+import { isDegLikeName } from "@/lib/uploads/file-identity";
 
 /**
  * Plans store ProjectFile ids. Job output rows used to be deleted and
@@ -82,7 +83,11 @@ function pickPreferred<T extends { id: string; name: string; createdAt: Date }>(
 
 function score(file: { name: string; createdAt: Date }, pipelineId: string, dest: string): number {
   let value = file.createdAt.getTime();
-  if (pipelineId === "plot-agent-v1" && dest === "table.tsv" && /(deg|volcano|padj|log2)/i.test(file.name)) {
+  if (
+    pipelineId === "plot-agent-v1" &&
+    dest === "table.tsv" &&
+    (isDegLikeName(file.name) || /padj|log2/i.test(file.name))
+  ) {
     value += 1e15;
   }
   return value;

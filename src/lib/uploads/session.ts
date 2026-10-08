@@ -414,10 +414,10 @@ export function methodOf(sessionMethod: string): UploadMethod {
 }
 
 /**
- * Same-name re-uploads must REPLACE earlier ones in analysis contexts, not
- * compete with them: the newest record per filename wins. This mirrors the
- * workbench's managed-list semantics and keeps data-QA / plan staging from
- * tripping over a superseded (e.g. broken-header) copy of the same file.
+ * Same-name re-uploads of one logical file: the newest record per filename wins.
+ * Chat listing, plan auto-bind, and the task-card picker do not use this.
+ * Those paths dedupe by relPath so two jobs that both wrote `results/demo-note.txt`
+ * stay distinct. See `src/lib/uploads/project-files.ts`.
  */
 export function latestFilesByName<T extends { name: string; createdAt: Date }>(files: T[]): T[] {
   const byName = new Map<string, T>();

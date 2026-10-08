@@ -94,14 +94,14 @@ after(async () => {
 });
 
 describe("智生 data tools", () => {
-  it("lists the project's uploads, newest revision per name only", async () => {
+  it("lists same-named files separately by path", async () => {
     const { runDataTool } = await import("../src/lib/agent/data-tools");
     const out = await runDataTool("list_uploaded_files", "", { projectId: PID });
     assert.match(out, /counts\.tsv/);
     assert.match(out, /metadata\.tsv/);
     assert.match(out, /aligned\.bam/);
-    // The stale duplicate is superseded, so 「counts.tsv」 appears once.
-    assert.equal(out.split("counts.tsv").length - 1, 1);
+    assert.match(out, /in\/counts\.tsv/);
+    assert.match(out, /in\/old-counts\.tsv/);
     assert.match(out, /不可预览/); // .bam
     assert.match(out, /sample_R1\.fastq\.gz.*可用于 FASTQ 全流程/);
     assert.match(out, /可预览/);
@@ -109,7 +109,11 @@ describe("智生 data tools", () => {
 
   it("reads a table prefix so the model can see real rows", async () => {
     const { runDataTool } = await import("../src/lib/agent/data-tools");
-    const out = await runDataTool("read_uploaded_table", JSON.stringify({ name: "counts.tsv" }), { projectId: PID });
+    const out = await runDataTool(
+      "read_uploaded_table",
+      JSON.stringify({ name: `${UID}/${PID}/in/counts.tsv` }),
+      { projectId: PID },
+    );
     assert.match(out, /counts\.tsv/);
     assert.match(out, /共 4 行/);
     assert.match(out, /约 4 列/);
@@ -119,7 +123,7 @@ describe("智生 data tools", () => {
 
   it("clamps the requested row count to the preview ceiling", async () => {
     const { runDataTool, PREVIEW_MAX_ROWS } = await import("../src/lib/agent/data-tools");
-    const out = await runDataTool("read_uploaded_table", JSON.stringify({ name: "counts.tsv", rows: 9999 }), {
+    const out = await runDataTool("read_uploaded_table", JSON.stringify({ name: `${UID}/${PID}/in/counts.tsv`, rows: 9999 }), {
       projectId: PID,
     });
     assert.match(out, new RegExp(`前 ${Math.min(PREVIEW_MAX_ROWS, 4)} 行`));
@@ -180,7 +184,7 @@ describe("智生 tool loop (LLM)", () => {
                 {
                   id: "call_1",
                   type: "function",
-                  function: { name: "read_uploaded_table", arguments: JSON.stringify({ name: "counts.tsv" }) },
+                  function: { name: "read_uploaded_table", arguments: JSON.stringify({ name: `${UID}/${PID}/in/counts.tsv` }) },
                 },
               ],
             }
