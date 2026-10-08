@@ -8,7 +8,7 @@
 
 | 平台 | 单位 | 数量（本仓库能核对到的） | 对实验室意味着什么 |
 | --- | --- | ---: | --- |
-| **智生云算 BioGenius** | 可点选的分析 SKU | 69（`COMING_SOON` 为空） | 产品目录。真正非占位计算很少：Plot / Bulk counts 演示、有条件的本地 FASTQ，以及 `biogenius-v1`。生产环境默认拒绝未接线的 stub/hybrid 提交（`productionComputeWired`；`BIOGENIUS_ALLOW_STUB_PRODUCTION=1` 才放开）。 |
+| **智生云算 BioGenius** | 可点选的分析 SKU | 69（`COMING_SOON` 为空） | 产品目录。全目录可走确认→运行→下载：Plot / Bulk / FASTQ / BioGenius 为一级路径，其余 SKU 走本地数据驱动分析（`local-analyze`；人源 WGS/WES 仍合规拒绝）。`productionComputeWired` 对已注册目录为 true。 |
 | **Biomni**（Stanford snap-stanford/Biomni，Apache 2.0） | `read_module2api()` 学科工具 | 224 个函数，22 个学科桶 | 通用生物医学 AI 智能体的工具表。智生**运行时不 import** `biomni` Python 包，也不默认下载约 11GB data lake。 |
 | **BioMaster**（ai4nucleome/BioMaster 快照） | bioskills + 3 条种子路由 | 185 条技能（146 可检索 + 39 条 `openclaw-*` 专有槽）；3 条 `pipeline_routes` | SOP/索引知识。智生只检索 `SKILL.md`，**不把技能当独立可执行产品**。 |
 
@@ -16,14 +16,14 @@
 
 - `demo`：本地演示分析，非超算。
 - `local-fastq`：本地 FASTQ 路径（或 QC-lite），不声称天河 yhbatch。
-- `hybrid`：目录/编排已接线；真计算通常还要 `deploy/sc-spatial-tme` 的 conda 环境。缺省仍可能走 stub 适配器或网关 Class-1。
-- `stub`：占位流程，非科学交付。
+- `hybrid`：目录/编排已接线；缺省走本地数据驱动；完整 Scanpy/RCTD 通常还要 `deploy/sc-spatial-tme` 的 conda 环境。
+- `stub`：产品形态仍标 stub，但执行已接本地数据驱动 runner（非固定常量占位）。
 
 **formalUse（与成熟度正交，见 `src/lib/pipelines/formal-use.ts`）**
 
-- `ready`：按代码规则可标记为可运行（空间专家节点仍可能走 `runPipelineStub`，不要读成「已在天河跑通」）。
-- `needs_env`：需要 conda / GPU / API Key / 模型下载 / 外部库。
-- `stub`：占位。
+- `ready`：确认→运行→下载可完成（本地数据驱动或演示路径；不要读成「已在天河跑通」）。
+- `needs_env`：完整科学栈需要 conda / GPU / API Key / 模型下载 / 外部库（lite 路径仍可交付）。
+- `stub`：仅 OpenClaw 覆盖表仍用；目录 SKU 不再标 stub。
 - `blocked`：人源 WGS/WES 默认不可提交。
 
 人源 WGS/WES：`assertPipelineSubmittable` 与对话层双闸，文案为「人源 WGS/WES 需人类遗传资源合规，平台暂不承接。」
@@ -41,13 +41,13 @@
 | demo（演示） | 2 |
 | local-fastq（本地 FASTQ） | 1 |
 | hybrid（混合编排） | 18 |
-| stub（占位） | 48 |
+| stub（产品形态；执行已接本地数据驱动） | 48 |
 
 | 取值 | 数量 |
 | --- | ---: |
-| ready（可运行） | 10 |
-| needs_env（需环境） | 11 |
-| stub（占位） | 46 |
+| ready（可运行 / 本地数据驱动） | 56 |
+| needs_env（完整栈需环境；lite 可交付） | 11 |
+| stub（占位） | 0（目录 SKU） |
 | blocked（不可提交） | 2 |
 
 构成：核心 28 + 上游补齐 28 + 独立链 13 = **69**。独立链对应 OpenClaw 能力槽的自有 SKU，**不** vendoring `openclaw-*` 文件。

@@ -6,8 +6,8 @@ function creditsCopy(priceFen: number, unit: string): string {
   return `${amount} 积分 / ${unit}`;
 }
 
-const HONEST_LOCAL = "本地 stub 占位，不提交天河。";
-const HONEST_HYBRID = "可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。";
+const HONEST_LOCAL = "本地数据驱动分析，不提交天河。";
+const HONEST_HYBRID = "可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。";
 
 function project(
   partial: Omit<PipelineDef, "priceCopy"> & { unit: string },

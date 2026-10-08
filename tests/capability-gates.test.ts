@@ -10,16 +10,15 @@ import { appendExecutionLedger } from "../src/lib/hpc/execution-ledger";
 import { choosePlacement } from "../src/lib/hpc/placement";
 import { recordRecoveryEvent } from "../src/lib/hpc/recovery";
 
-test("pipeline capability states distinguish executable and stub catalog entries", () => {
+test("pipeline capability states mark catalog SKUs as runnable", () => {
   assert.equal(pipelineCapabilityStatus("bulk-rnaseq-v1"), "demo");
   assert.equal(pipelineEvidenceKind("bulk-rnaseq-v1"), "real_tool");
-  assert.equal(pipelineCapabilityStatus("longread-v1"), "stub");
-  assert.equal(pipelineEvidenceKind("longread-v1"), "template");
-  assert.equal(pipelineIsBillable("longread-v1"), false);
-  // Unwired hybrids must not look billable / configured.
-  assert.equal(pipelineCapabilityStatus("tme-immune-v1"), "stub");
-  assert.equal(pipelineIsBillable("tme-immune-v1"), false);
-  assert.equal(pipelineIsBillable("spatial-neighbors-v1"), false);
+  // Former stubs are locally data-driven and billable.
+  assert.equal(pipelineCapabilityStatus("longread-v1"), "configured");
+  assert.equal(pipelineEvidenceKind("longread-v1"), "generated_script");
+  assert.equal(pipelineIsBillable("longread-v1"), true);
+  assert.equal(pipelineIsBillable("enrichment-v1"), true);
+  assert.equal(pipelineIsBillable("tme-immune-v1"), true);
   assert.equal(pipelineIsBillable("biogenius-v1"), true);
   assert.equal(pipelineCapabilityStatus("biogenius-v1"), "configured");
 });

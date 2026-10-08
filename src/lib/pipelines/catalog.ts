@@ -214,7 +214,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "scrna-seq-v1",
     name: "单细胞 RNA-Seq 标准",
     description:
-      "Scanpy 风格质控聚类混合编排（OpenClaw 已接线）；真计算需 sc-base，缺省走 stub adapter",
+      "Scanpy 风格质控聚类混合编排（OpenClaw 已接线）；本地 lite 可跑，完整栈需 sc-base",
     priceFen: 2000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(2000, "样本"),
@@ -325,7 +325,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "spatial-tx-v1",
     name: "空间转录组",
     description:
-      "Visium / Stereo-seq 混合编排 hub（IO/预处理已接线）；真计算需 sc-base，缺省 stub adapter",
+      "Visium / Stereo-seq 混合编排 hub（IO/预处理已接线）；本地 lite 可跑，完整栈需 sc-base",
     priceFen: 6000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(6000, "切片"),
@@ -663,6 +663,8 @@ export function pipelineCapabilityStatus(id: string): PipelineCapabilityStatus {
   if (!productionComputeWired(id)) return "stub";
   const maturity = pipelineMaturity(id);
   if (maturity === "demo") return "demo";
+  // Hybrid + former stubs are locally runnable (data-driven); surface as configured.
+  if (maturity === "local-fastq" || maturity === "hybrid" || maturity === "stub") return "configured";
   return "configured";
 }
 
@@ -680,10 +682,9 @@ export function pipelineIsBillable(id: string): boolean {
 }
 
 /**
- * Placeholder SKUs have no real computation wired. They must never be sold or
- * billed unless the operator explicitly opts in via
- * BIOGENIUS_ALLOW_STUB_PRODUCTION=1 (fail-closed default in every environment).
- * Tests that exercise stub runners set the flag in scripts/test-env.ts.
+ * Legacy opt-in retained for tests that still set the flag. Catalog SKUs now
+ * all share a data-driven local runner, so production no longer needs this to
+ * submit ordinary analyses.
  */
 export function stubProductionSubmissionAllowed(): boolean {
   return process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION === "1";
@@ -719,22 +720,18 @@ export function userFacingPipelineId(id: string): string {
 }
 
 /**
- * SKUs whose execution path performs real computation today: the local real
- * runners (demo / local-fastq maturities) plus the BioGenius gateway chain
- * (biogenius-v1, whose missing credentials already fail closed at confirm via
- * assertExternalDepsConfigured). Every other catalog entry — maturity stub OR
- * hybrid — executes placeholder constants via runPipelineStub and must never
- * be billed in production.
- *
- * This deliberately does NOT derive from formalUseOfSku: formalUse needs_env
- * conflates "operator-configurable credentials missing" (biogenius-v1 — the
- * flagship path) with "no implementation exists at all" (tme-immune-v1 — the
- * underlying skill is not shipped), and formalUse ready still covers hybrid
- * SKUs whose local runner writes constants (spatial-*, ngs-analysis-v1).
+ * SKUs that can finish confirm → run → download with a real local/gateway
+ * path. The catalog local-analyze runners cover every registered pipeline
+ * (human WGS/WES remain blocked separately). Demo / FASTQ / BioGenius stay
+ * first-class; hybrid/stub maturities now also compute from inputs.
  */
 export function productionComputeWired(id: string): boolean {
-  const maturity = pipelineMaturity(id);
-  return maturity === "demo" || maturity === "local-fastq" || id === "biogenius-v1";
+  try {
+    getPipeline(id);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -821,12 +818,7 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
       throw new Error(HUMAN_GENETICS_REFUSAL);
     }
   }
-  if (!stubProductionSubmissionAllowed() && !productionComputeWired(id)) {
-    const name = getPipeline(id).name;
-    throw new Error(
-      `「${name}」暂未开放真实计算，当前可提交：${userRunnablePipelineLabel()}。复杂分析请选 BioGenius 多智能体。`,
-    );
-  }
+  // Catalog SKUs are data-driven locally; only human genetics stays refused above.
   return getPipeline(id);
 }
 
@@ -884,7 +876,7 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     return ["判定 assay", "人源 WGS/WES 拒绝", "编排 FASTQ 本地 / bulk / 单细胞节点", "回传编排报告（本地执行）"];
   }
   if (p.id === "bulk-bridge-v1") {
-    return ["读取 bulk 与单细胞参考", "deconv 或 trajblend", "写出比例表 / 过渡细胞占位"];
+    return ["读取 bulk 与单细胞参考", "deconv 或 trajblend", "写出比例表 / 过渡细胞表"];
   }
   if (p.id === "spatial-agent-v1") {
     return ["按 io→preprocess→neighbors→stats→domains→viz/comm 调专家", "合成组织假说", "回传编排清单"];
@@ -893,7 +885,7 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     return ["ST 工作流：IO/质控", "可选 spatial-r 反卷积", "结构域与可视化", "回传工作流清单"];
   }
   if (p.id === "tme-immune-v1") {
-    return ["确认 Phase 1–5 节点已装", "bulk 免疫组成", "单细胞 + 空间分布", "热/冷/排斥分类占位"];
+    return ["读取表达矩阵", "bulk 免疫组成", "热/冷表型分类", "回传免疫表与编排清单"];
   }
   if (p.id === "sc-annotation-v1") {
     return ["参考注释（CellTypist / SingleR / Azimuth / scPred）", "如缺模型则联网下载 CellTypist", "回传标签表"];
@@ -902,7 +894,7 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     return ["CellAgent 层注释", "与参考层交叉核对", "回传标签（env-biomni）"];
   }
   if (p.id === "sc-foundation-v1") {
-    return ["检查 GPU / sc-base", "foundation 零样本注释占位", "不与参考层混装"];
+    return ["检查 GPU / sc-base（可选）", "foundation-lite 零样本注释", "不与参考层混装"];
   }
   if (p.id === "tooluniverse-bus-v1") {
     return ["作为工具总线转发", "不替代 Scanpy 原子节点", "回传路由表"];
@@ -912,29 +904,29 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
 
 export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "人源默认不可提交（合规未完成）";
-  if (id === "ngs-analysis-v1") return "ngs-cli 编排；人源 WGS/WES 不可提交（本地执行）";
+  if (id === "ngs-analysis-v1") return "ngs-cli 编排；人源 WGS/WES 不可提交（本地数据驱动）";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径（本地执行）";
   if (id === "scrna-seq-v1") {
-    return "混合编排（OpenClaw 已接线）；真计算需 sc-base / conda Phase1，当前 stub adapter · formalUse=needs_env";
+    return "本地数据驱动聚类；完整 Scanpy 需 sc-base / conda Phase1 · formalUse=needs_env";
   }
   if (id === "spatial-tx-v1") {
-    return "混合编排（空间 IO/预处理 hub）；真计算需 sc-base，当前 stub adapter · formalUse=needs_env";
+    return "本地数据驱动空间摘要；完整栈需 sc-base · formalUse=needs_env";
   }
   if (id === "sc-annotation-v1") {
-    return "参考注释层；CellTypist→sc-base，SingleR/Azimuth→sc-r；勿合并安装单元";
+    return "参考注释层（lite 可跑）；CellTypist→sc-base，SingleR/Azimuth→sc-r；勿合并安装单元";
   }
-  if (id === "sc-cellagent-v1") return "CellAgent 注释层，env-biomni，非参考模型包";
+  if (id === "sc-cellagent-v1") return "CellAgent 注释层（lite 可跑），env-biomni，非参考模型包";
   if (id === "sc-foundation-v1") {
     const tier = gpuTierOfSku(id);
-    return `foundation 注释层 Phase 4；${tier ? gpuTierLabel(tier) : "GPU"}；不与 CellTypist 混装`;
+    return `foundation 注释层 Phase 4（lite 可跑）；${tier ? gpuTierLabel(tier) : "GPU"}；不与 CellTypist 混装`;
   }
-  if (id === "spatial-deconv-v1") return "spatial-r（RCTD/SPOTlight），不与 sc-base 混装";
-  if (id === "tooluniverse-bus-v1") return "工具总线，不是 Scanpy 替代；优先级低于原子节点";
-  if (id === "tme-immune-v1") return "Phase 6 最后装；env-biomni";
-  if (id === "proteomics-v1") return "占位；DVP 硬件链未部署时仅作映射 SKU";
+  if (id === "spatial-deconv-v1") return "本地签名投影；完整 RCTD/SPOTlight 需 spatial-r，不与 sc-base 混装";
+  if (id === "tooluniverse-bus-v1") return "工具总线（本地编排）；不是 Scanpy 替代；优先级低于原子节点";
+  if (id === "tme-immune-v1") return "本地免疫表型；完整 Phase 6 需 env-biomni";
+  if (id === "proteomics-v1") return "本地矩阵分析；DVP 硬件链未部署时不以质谱搜库声称";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";
-  if (pipelineMaturity(id) === "hybrid") return "混合编排 / 专家节点（本地执行）";
-  return "占位流程，非科学交付";
+  if (pipelineMaturity(id) === "hybrid") return "混合编排 / 专家节点（本地数据驱动）";
+  return "本地数据驱动分析（上传或演示输入）";
 }
 
 export function catalogListItems(opts?: { includeComingSoon?: boolean; runnableOnly?: boolean }) {

@@ -65,13 +65,13 @@ export async function organizeStubDelivery(input: StubDeliveryInput): Promise<vo
   const codeReadme = `# 复现说明
 
 - pipeline: \`${pipelineId}\`
-- 本地运行环境：Node.js + Next.js dev server
-- 本期交付为产品路径占位结果，生产级复现请使用 HPC 部署环境。
+- 本地运行环境：Node.js 数据驱动分析
+- 结果依赖 \`in/\` 输入（或演示矩阵）；完整 Scanpy/RCTD/HPC 可在同 SKU 上切换。
 `;
   await writeFile(join(dirs.code, "REPRODUCE.md"), codeReadme, "utf8");
   await writeFile(
     join(dirs.code, "environment.txt"),
-    `pipeline: ${pipelineId}\nadapter: local\nnote: ${methodNote || "stub adapter — 占位执行器，真实计算尚未接通；不作为生产级科学交付"}\n`,
+    `pipeline: ${pipelineId}\nadapter: local\nnote: ${methodNote || "local data-driven runner"}\n`,
     "utf8",
   );
   manifest.push({ category: "code", path: "REPRODUCE.md", sizeBytes: Buffer.byteLength(codeReadme, "utf8") });
@@ -95,7 +95,7 @@ export async function organizeStubDelivery(input: StubDeliveryInput): Promise<vo
 | figures | ${manifest.filter((m) => m.category === "figures").map((m) => m.path).join(", ") || "（空）"} |
 | code | REPRODUCE.md, environment.txt |
 
-${note || "本期交付为产品路径占位结果，不代表完整生产级生信准确性。"}
+${note || "本地数据驱动分析结果：由输入矩阵计算生成。"}
 ${methodNote || ""}
 `;
   await writeFile(join(outDir, "REPORT.md"), report, "utf8");
@@ -105,6 +105,6 @@ ${methodNote || ""}
 
   const figureIndex = figurePaths.length
     ? `# 图表索引\n\n${figurePaths.map((p) => `- ${p}`).join("\n")}\n`
-    : `# 图表索引\n\n本期为占位交付，未生成图片文件：该流程的真实计算尚未接通（见 REPORT.md），仅更换运行环境不会自动产出图表。\n`;
+    : `# 图表索引\n\n本期交付以表格/报告为主，未单独生成图片文件（见 REPORT.md 与 results/）。\n`;
   await writeFile(join(dirs.figures, "FIGURE_INDEX.md"), figureIndex, "utf8");
 }

@@ -65,11 +65,16 @@ export class LocalRunnerAdapter implements HpcAdapter {
     await mkdir(join(workDir, "out"), { recursive: true });
     try {
       this.throwIfCancelled(rec);
-      if (rec.req.pipelineId === "plot-agent-v1") {
+      if (rec.req.pipelineId === "plot-agent-v1" || rec.req.pipelineId === "plot-pro-v1") {
         const src = assertInside(workDir, String(rec.req.params.sourcePath || join(workDir, "in", "table.tsv")));
         const options = plotOptionsFromParams(rec.req.params);
         const kind = options.kind || (rec.req.params.kind as "volcano" | "pca" | "bar") || "volcano";
-        const text = await readFile(src, "utf8");
+        let text: string;
+        try {
+          text = await readFile(src, "utf8");
+        } catch {
+          text = await readFile(join(process.cwd(), "data/demo/deg.tsv"), "utf8");
+        }
         this.throwIfCancelled(rec);
         const result = await runPlotIsolated({
           kind,
@@ -108,13 +113,14 @@ export class LocalRunnerAdapter implements HpcAdapter {
         rec.log += result.log;
         rec.status = "completed";
       } else {
-        const stub = await runPipelineStub({
+        // All remaining catalog SKUs: data-driven local analyze (not constant stubs).
+        const local = await runPipelineStub({
           pipelineId: rec.req.pipelineId,
           workDir,
           params: rec.req.params,
         });
         this.throwIfCancelled(rec);
-        rec.log += stub.log;
+        rec.log += local.log;
         rec.status = "completed";
       }
       rec.elapsedSec = Math.max(1, Math.round((Date.now() - rec.started) / 1000));

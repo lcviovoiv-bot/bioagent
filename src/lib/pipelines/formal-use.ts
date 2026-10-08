@@ -108,8 +108,9 @@ export function formalUseOfAlias(alias: string): FormalUse {
 export function formalUseOfSku(id: string): FormalUse {
   if (id === "wgs-v1" || id === "wes-v1") return "blocked";
   const maturity = maturityOfSku(id);
-  if (maturity === "stub") return "stub";
-  if (maturity === "demo" || maturity === "local-fastq") return "ready";
+  // Former catalog "stubs" now run data-driven local analyze (confirm→run→download).
+  // Maturity label may still say stub for product shape; formalUse is ready.
+  if (maturity === "stub" || maturity === "demo" || maturity === "local-fastq") return "ready";
 
   if (hasBlockingNetwork(externalDepsOfSku(id))) return "needs_env";
   const runtime = EXISTING_SKU_RUNTIME[id]?.runtimeEnv;

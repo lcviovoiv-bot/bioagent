@@ -6,8 +6,8 @@ function creditsCopy(priceFen: number, unit: string): string {
   return `${amount} 积分 / ${unit}`;
 }
 
-const HONEST_LOCAL = "本地 stub / 编排占位，不提交天河。";
-const HONEST_HYBRID = "可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。";
+const HONEST_LOCAL = "本地数据驱动分析，不提交天河。";
+const HONEST_HYBRID = "可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。";
 
 function project(
   partial: Omit<PipelineDef, "priceCopy"> & { unit: string },
@@ -161,7 +161,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
   project({
     id: "sc-foundation-v1",
     name: "单细胞基础模型注释",
-    description: `Phase 4 stub：scFoundation / scGPT 零样本注释边界。建议 GPU。不与 CellTypist 参考层混装。权重未捆绑。${HONEST_HYBRID}`,
+    description: `Phase 4 foundation-lite：scFoundation / scGPT 零样本注释边界。建议 GPU。不与 CellTypist 参考层混装。权重未捆绑。${HONEST_HYBRID}`,
     priceFen: 2000,
     priceMode: "per_run",
     unit: "项目",
