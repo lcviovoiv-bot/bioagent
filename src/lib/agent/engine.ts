@@ -3,7 +3,7 @@ import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { attachPlanRun, createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
-import { extractPdfText, isPdfFilename } from "@/lib/literature/pdf";
+import { extractPdfText } from "@/lib/literature/pdf";
 import {
   draftPaperReproductionPlan,
   extractPaperSignals,
@@ -53,7 +53,8 @@ import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
 import { isFastqFilename } from "@/lib/files";
 import { summarizeDataReport } from "@/lib/data/summarize";
-import { latestFilesByName } from "@/lib/uploads/session";
+import { formatFileIdentity } from "@/lib/uploads/file-identity";
+import { listInspectionFiles, listProjectPdfs, loadProjectFilesForChat } from "@/lib/uploads/project-files";
 import { isWorkbenchMode, type WorkbenchMode } from "@/lib/workbench/mode";
 import { taskTitleFromQuery } from "@/lib/workbench/tasks";
 
@@ -191,15 +192,9 @@ export async function runZhisheng(input: {
     /检查.*数据|数据.*(质控|体检|清洗|对不对)|体检|清洗数据|看看.*(文件|数据)|上传.*(对不对|什么)/.test(q) ||
     (/(fastq|\bfq\b|原始读段|测序)/i.test(q) && /(全流程|质控|比对|定量|分析)/i.test(q))
   ) {
-    // Same-name re-uploads supersede older copies: profiling a stale duplicate
-    // would keep reporting blockers the user already fixed.
-    const files = latestFilesByName(
-      await prisma.projectFile.findMany({
-        where: { projectId: project.id, kind: { in: ["input", "counts", "metadata", "table", "fastq"] } },
-        orderBy: { createdAt: "desc" },
-        take: 20,
-      }),
-    );
+    // Tables and reads across the whole project. A newest-N window hid an old
+    // DEG table once a project accumulated hundreds of job outputs.
+    const files = await listInspectionFiles(project.id);
     const profiles = [];
     for (const f of files) {
       if (!/\.(tsv|csv|txt)$/i.test(f.name)) continue;
@@ -283,6 +278,7 @@ export async function runZhisheng(input: {
           const pipe = getPipeline("bulk-rnaseq-fastq-v1");
           const plan = await createDraftPlan({
             userId: input.userId,
+            message: q,
             projectId: project.id,
             conversationId: conv.id,
             pipelineId: pipe.id,
@@ -315,13 +311,7 @@ export async function runZhisheng(input: {
     // BioMNI 只有 URL 版抽取；BioMaster 走 pdftotext→BioSkill；这里走智生
     // 自己的路线：服务端抽文本 + 确定性信号 + 计划起草。起草免费可逆，
     // 锁定/批准/冻结仍在任务卡上，所以不绕过「未确认不扣积分」。
-    const pdfFiles = latestFilesByName(
-      await prisma.projectFile.findMany({
-        where: { projectId: project.id },
-        orderBy: { createdAt: "desc" },
-        take: 30,
-      }),
-    ).filter((f) => isPdfFilename(f.name));
+    const pdfFiles = await listProjectPdfs(project.id, q);
     const pdf = pdfFiles[0];
     if (!pdf) {
       reply ||=
@@ -350,13 +340,7 @@ export async function runZhisheng(input: {
   } else if (isPaperReadingIntent(q) && !reply) {
     // 无 LLM（或 LLM 失败被清空）时的确定性文献摘要兜底；有 LLM 时模型会
     // 自己调 read_uploaded_pdf，这里不覆盖它的回答。
-    const pdfFiles = latestFilesByName(
-      await prisma.projectFile.findMany({
-        where: { projectId: project.id },
-        orderBy: { createdAt: "desc" },
-        take: 30,
-      }),
-    ).filter((f) => isPdfFilename(f.name));
+    const pdfFiles = await listProjectPdfs(project.id, q);
     const pdf = pdfFiles[0];
     if (pdf) {
       const signals = await paperSignalsForProjectFile(pdf);
@@ -397,6 +381,7 @@ export async function runZhisheng(input: {
         const pipe = getPipeline(proposal.pipelineId);
         const plan = await createDraftPlan({
           userId: input.userId,
+          message: q,
           projectId: project.id,
           pipelineId: proposal.pipelineId,
           params: proposal.params,
@@ -442,6 +427,7 @@ export async function runZhisheng(input: {
         );
         const plan = await createDraftPlan({
           userId: input.userId,
+          message: q,
           projectId: project.id,
           pipelineId: pipe.id,
           params: {
@@ -503,6 +489,7 @@ export async function runZhisheng(input: {
           const hierarchy = hubHierarchyParams(pipe.id, retrieved.params);
           const plan = await createDraftPlan({
             userId: input.userId,
+            message: q,
             projectId: project.id,
             pipelineId: pipe.id,
             params: {
@@ -543,22 +530,15 @@ export async function runZhisheng(input: {
       }
     } else if (classifyZhishengQuery(q) === "biogenius") {
       try {
-        // Latest copy per filename — a re-uploaded file must supersede the
-        // stale one it replaces (otherwise both get staged into the plan).
-        const files = latestFilesByName(
-          await prisma.projectFile.findMany({
-            where: { projectId: project.id },
-            orderBy: { createdAt: "asc" },
-            take: 20,
-          }),
-        );
+        const { files } = await loadProjectFilesForChat(project.id);
         const fileSpecs =
           files.length > 0
-            ? files.map((f) => `./blobs/${f.relPath}: ${f.name}`)
+            ? files.map((f) => `./blobs/${f.relPath}: ${formatFileIdentity(f)}`)
             : ["./data/demo-counts.tsv: gene-by-sample count matrix (demo)"];
         const bm = await biogeniusPlan({ goal: q, files: fileSpecs });
         const plan = await createDraftPlan({
           userId: input.userId,
+          message: q,
           projectId: project.id,
           pipelineId: "biogenius-v1",
           params: { goal: q, taskId: bm.taskId, plan: bm.plan, files: fileSpecs, workbenchMode: mode },
@@ -583,6 +563,7 @@ export async function runZhisheng(input: {
           const hierarchy = hubHierarchyParams(pipe.id, retrieved.params);
           const plan = await createDraftPlan({
             userId: input.userId,
+            message: q,
             projectId: project.id,
             pipelineId: pipe.id,
             params: {

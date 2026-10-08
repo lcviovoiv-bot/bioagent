@@ -332,7 +332,7 @@ describe("natural-language confirm locks, then approve freezes", () => {
     const svg = await readFile(join(outDir, "volcano.svg"), "utf8");
     assert.equal(svg.includes("智生"), false);
     assert.equal(svg.includes("BioGenius"), false);
-    assert.match(svg, /log2FC/);
+    assert.match(svg, /log2 fold change/);
     const plot = await readFile(join(outDir, "code", "plot_figures.py"), "utf8");
     assert.match(plot, /步骤 1/);
     assert.equal(plot.includes("智生"), false);

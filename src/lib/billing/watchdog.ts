@@ -16,6 +16,19 @@ export function accruedFen(input: {
 }
 
 export async function tickWatchdog(jobId?: string) {
+  // List polling is the production poller for Tianhe jobs. A previous tick can
+  // mark a job failed from the adapter without closing its bill; heal those,
+  // and confirming plans whose confirm was interrupted, before looking at
+  // still-active work. Scoped ticks (syncJob) only close that job's bill so
+  // they don't revert an unrelated in-flight approve.
+  try {
+    const { finalizeOpenTerminalBills, recoverStuckConfirmations } = await import("@/lib/hpc/jobs");
+    await finalizeOpenTerminalBills(jobId);
+    if (!jobId) await recoverStuckConfirmations();
+  } catch (error) {
+    console.error("[watchdog] terminal sweep failed", error);
+  }
+
   const jobs = await prisma.job.findMany({
     where: {
       status: { in: ["queued", "running", "staging_out"] },
@@ -35,6 +48,33 @@ export async function tickWatchdog(jobId?: string) {
         const st = await adapter.status(job.externalId);
         elapsedSec = Math.max(1, st.elapsedSec);
         adapterStatus = st.status;
+        // Terminal adapter states must close the bill here. Leaving status=failed
+        // with a running bill (and endedAt null) is how freezes outlived jobs:
+        // GET /api/jobs polls the watchdog, while finalize used to run only on
+        // GET /api/jobs/[id].
+        if (st.status === "failed" || st.status === "cancelled") {
+          await prisma.job.update({
+            where: { id: job.id },
+            data: {
+              logTail: st.logTail,
+              status: st.status,
+              error: job.error || st.status,
+              endedAt: job.endedAt ?? new Date(),
+            },
+          });
+          try {
+            const { finalizeTerminalJob } = await import("@/lib/hpc/jobs");
+            const fresh = await prisma.job.findUnique({
+              where: { id: job.id },
+              include: { bill: true, plan: true },
+            });
+            if (fresh) await finalizeTerminalJob(fresh);
+            results.push({ jobId: job.id, action: st.status });
+          } catch {
+            results.push({ jobId: job.id, action: "finalize_failed" });
+          }
+          continue;
+        }
         await prisma.job.update({
           where: { id: job.id },
           data: { logTail: st.logTail, status: st.status === "completed" ? job.status : st.status },

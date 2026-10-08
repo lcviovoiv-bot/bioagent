@@ -146,6 +146,15 @@ function LockedPlanTaskCard({
   const [busy, setBusy] = useState(false);
   const [useDemoData, setUseDemoData] = useState(false);
   const [note, setNote] = useState("");
+  const [bindingNote, setBindingNote] = useState("");
+  const [bindableFiles, setBindableFiles] = useState<{ id: string; name: string; label?: string }[]>([]);
+  const [rebindFileId, setRebindFileId] = useState("");
+  const [fileQuery, setFileQuery] = useState("");
+
+  useEffect(() => {
+    setFileQuery("");
+    setRebindFileId("");
+  }, [planId]);
 
   useEffect(() => {
     if (!planId) {
@@ -153,16 +162,26 @@ function LockedPlanTaskCard({
       return;
     }
     let alive = true;
-    void (async () => {
-      const res = await fetch(`/api/plans/${planId}`, { headers: authHeaders() });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (alive) setPlan(data.plan || null);
-    })();
+    const handle = setTimeout(() => {
+      void (async () => {
+        const q = fileQuery.trim();
+        const url = q ? `/api/plans/${planId}?q=${encodeURIComponent(q)}` : `/api/plans/${planId}`;
+        const res = await fetch(url, { headers: authHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!alive) return;
+        setPlan(data.plan || null);
+        if (typeof data.inputBindingNotice === "string" && data.inputBindingNotice) {
+          setBindingNote(data.inputBindingNotice);
+        }
+        setBindableFiles(Array.isArray(data.bindableFiles) ? data.bindableFiles : []);
+      })();
+    }, 200);
     return () => {
       alive = false;
+      clearTimeout(handle);
     };
-  }, [planId, tick]);
+  }, [planId, tick, fileQuery]);
 
   if (!plan || plan.status === PLAN_STATUS.confirmed || plan.status === PLAN_STATUS.confirming) return null;
   const summary = readPlanSummary(plan);
@@ -213,11 +232,16 @@ function LockedPlanTaskCard({
       const res = await fetch(`/api/plans/${plan.id}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ useDemoData }),
+        body: JSON.stringify({
+          useDemoData,
+          ...(rebindFileId && !useDemoData ? { inputFileIds: [rebindFileId] } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "批准失败");
+        const message = data.error || "批准失败";
+        setBindingNote(message);
+        toast.error(message);
         return;
       }
       const target = String(data.computeTarget || data.job?.adapter || "");
@@ -227,7 +251,9 @@ function LockedPlanTaskCard({
           : target === "biogenius"
             ? "已进入分析网关逐步编排。"
             : "";
-      setNote(`${CONFIRM_COPY.approvedDetail} ${where}`.trim());
+      const healed = typeof data.inputBindingNotice === "string" ? data.inputBindingNotice : "";
+      setBindingNote("");
+      setNote(`${CONFIRM_COPY.approvedDetail} ${where} ${healed}`.trim());
       toast.success(`${CONFIRM_COPY.approvedDetail} ${where}`.trim());
       onApproved();
     } finally {
@@ -266,6 +292,35 @@ function LockedPlanTaskCard({
             : "未上传文件时，使用内置演示数据（FASTQ 流程为质粒模拟双端读段，会在日志里标明）"}
         </span>
       </label>
+      {bindingNote ? (
+        <Typography type="body-xs" className="mt-2 text-amber-800 dark:text-amber-200/90">
+          {bindingNote}
+        </Typography>
+      ) : null}
+      {bindableFiles.length || fileQuery ? (
+        <label className="mt-2 block text-xs text-muted-foreground">
+          改用本项目文件
+          <input
+            type="search"
+            value={fileQuery}
+            onChange={(e) => setFileQuery(e.target.value)}
+            placeholder="搜索文件名或作业号，例如 deg.tsv"
+            className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
+          />
+          <select
+            className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
+            value={rebindFileId}
+            onChange={(e) => setRebindFileId(e.target.value)}
+          >
+            <option value="">不更换（保留当前绑定，含较旧的文件）</option>
+            {bindableFiles.map((file) => (
+              <option key={file.id} value={file.id}>
+                {file.label || file.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       {orphan ? (
         <button
           type="button"

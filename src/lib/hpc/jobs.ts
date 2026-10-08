@@ -1,6 +1,6 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from "fs/promises";
 import { createHash } from "crypto";
-import { join } from "path";
+import { join, sep } from "path";
 import { prisma } from "@/lib/db";
 import { closeJobBill, freezeForPlanConfirm } from "@/lib/billing/plan-confirm-freeze";
 import { tickWatchdog } from "@/lib/billing/watchdog";
@@ -58,7 +58,14 @@ import { appendExecutionLedger, type CheckReport } from "@/lib/hpc/execution-led
 import { choosePlacement } from "@/lib/hpc/placement";
 import { recordRecoveryEvent } from "@/lib/hpc/recovery";
 import { buildDataContract } from "@/lib/data/profile";
-import { latestFilesByName } from "@/lib/uploads/session";
+import { bindingHintFromParams, selectAutoBoundFiles } from "@/lib/uploads/project-files";
+import {
+  collapseByStageName,
+  healAnalysisPlan,
+  STALE_INPUT_BINDING_CODE,
+  STALE_INPUT_CLEARED_MESSAGE,
+  writeBindingParams,
+} from "@/lib/plan/input-binding";
 
 /**
  * Map a staged input manifest onto the { uri, sizeBytes } shape choosePlacement
@@ -98,6 +105,8 @@ export async function createDraftPlan(input: {
   routeSource?: string;
   /** Owning chat thread, so the sidebar can list the task that produced this plan. */
   conversationId?: string;
+  /** User message, so a named file or job id can be bound even when it is old. */
+  message?: string;
 }) {
   const params: Record<string, unknown> = {
     ...hubHierarchyParams(input.pipelineId, input.params),
@@ -108,29 +117,47 @@ export async function createDraftPlan(input: {
   };
   // Auto-bind the project's own uploads (数据区) so approving a draft never
   // dies on MissingInputError when the user already dropped matching files.
-  // Latest file wins per name (re-upload supersedes), only files the pipeline
-  // actually stages (stageFileName) are picked, explicit selection and the
-  // demo-data flag always take precedence.
+  // The lookup is filtered by kind/extension across the whole project (the cap
+  // comes after that filter). Plot Agent keeps one table and prefers the newest
+  // DEG-like file over intermediate outputs such as results/analysis_steps.tsv.
+  // A filename or job id in the user message binds that file. Explicit selection
+  // and the demo-data flag always take precedence. Ids from another project are
+  // never stored.
   const hasExplicitInputs =
     Array.isArray(params.inputFileIds) ||
     Array.isArray(params.datasetObjectIds) ||
     params.useDemoData === true;
+  if (Array.isArray(params.inputFileIds)) {
+    const ids = params.inputFileIds.map(String).filter(Boolean);
+    const owned = ids.length
+      ? await prisma.projectFile.findMany({ where: { id: { in: ids }, projectId: input.projectId } })
+      : [];
+    const byId = new Map(owned.map((file) => [file.id, file]));
+    const ordered = ids.flatMap((id) => {
+      const file = byId.get(id);
+      return file && file.projectId === input.projectId ? [file] : [];
+    });
+    writeBindingParams(params, collapseByStageName(ordered, input.pipelineId).kept);
+  }
+  if (Array.isArray(params.datasetObjectIds)) {
+    const ids = params.datasetObjectIds.map(String).filter(Boolean);
+    const owned = ids.length
+      ? await prisma.datasetObject.findMany({
+          where: { id: { in: ids }, dataset: { projectId: input.projectId, userId: input.userId } },
+        })
+      : [];
+    const keep = new Set(owned.map((object) => object.id));
+    const next = ids.filter((id) => keep.has(id));
+    if (next.length) params.datasetObjectIds = next;
+    else delete params.datasetObjectIds;
+  }
   if (!hasExplicitInputs) {
-    const bindable = latestFilesByName(
-      await prisma.projectFile.findMany({
-        where: { projectId: input.projectId },
-        // Newest-first: a delivered job re-imports 30+ output files into the
-        // project, so with createdAt asc + take 50 the user's freshly
-        // uploaded FASTQs fell outside the window and a bulk-rnaseq-fastq
-        // draft auto-bound an unrelated old metadata table instead of the
-        // uploaded reads. Newest-first keeps the user's own uploads in range.
-        orderBy: { createdAt: "desc" },
-        take: 50,
-      }),
-    )
-      .filter((f) => stageFileName(f.kind, f.name, input.pipelineId))
-      .slice(0, 12);
-    if (bindable.length) params.inputFileIds = bindable.map((f) => f.id);
+    const bindable = await selectAutoBoundFiles({
+      projectId: input.projectId,
+      pipelineId: input.pipelineId,
+      hint: bindingHintFromParams(input.message, params),
+    });
+    writeBindingParams(params, bindable);
   }
   const pipe = assertPipelineSubmittable(input.pipelineId, params);
   // BioMaster parity: a plan must carry resolvable route evidence.
@@ -163,8 +190,12 @@ export async function createDraftPlan(input: {
   });
 }
 
+/** Cancelled and failed jobs must never be replayed as the result of approve. */
 async function existingJobForPlan(planId: string, userId: string) {
-  return prisma.job.findFirst({ where: { planId, userId }, orderBy: { createdAt: "desc" } });
+  return prisma.job.findFirst({
+    where: { planId, userId, status: { notIn: ["cancelled", "failed"] } },
+    orderBy: { createdAt: "desc" },
+  });
 }
 
 /**
@@ -201,7 +232,11 @@ export async function attachPlanRun(planId: string, labels: string[]) {
   return run;
 }
 
-async function revertPlanToDraft(planId: string, workflowStage = "plan") {
+async function revertPlanToDraft(
+  planId: string,
+  workflowStage = "plan",
+  fromStatuses: readonly string[] = ["confirming"],
+) {
   const plan = await prisma.analysisPlan.findUnique({ where: { id: planId } });
   let locked = false;
   if (plan?.paramsJson) {
@@ -219,9 +254,149 @@ async function revertPlanToDraft(planId: string, workflowStage = "plan") {
         ? "plan"
         : workflowStage;
   await prisma.analysisPlan.updateMany({
-    where: { id: planId, status: { in: ["confirming"] } },
+    where: { id: planId, status: { in: [...fromStatuses] } },
     data: { status: locked ? "locked" : "draft", workflowStage: stage },
   });
+}
+
+/**
+ * A confirm that is still `confirming` this long after the claim, with no
+ * scheduler id, was interrupted (process restart) rather than merely slow.
+ * Live Tianhe submits can sit without an external id for a while; don't
+ * refund those out from under an in-flight approve.
+ */
+export const INTERRUPTED_CONFIRM_MS = 5 * 60 * 1000;
+
+/**
+ * Crash recovery for plans left in `confirming`.
+ *
+ * - cancelled / failed job: revert to the approvable locked (or draft) state
+ *   and release any freeze the dead job still holds.
+ * - no job, or a job that never received a scheduler id, past the timeout:
+ *   same — the confirm died after the claim (and possibly after the freeze).
+ * - scheduler id already stored: the submit landed and only the plan flip
+ *   was lost. Mark the plan confirmed and keep the freeze.
+ */
+export async function recoverStuckConfirmations(opts?: { planId?: string; now?: number }) {
+  const now = opts?.now ?? Date.now();
+  const plans = await prisma.analysisPlan.findMany({
+    where: { status: "confirming", ...(opts?.planId ? { id: opts.planId } : {}) },
+    select: { id: true, updatedAt: true },
+  });
+  let recovered = 0;
+  for (const plan of plans) {
+    if (await recoverConfirmingPlan(plan.id, plan.updatedAt, now)) recovered += 1;
+  }
+  return recovered;
+}
+
+async function recoverConfirmingPlan(planId: string, updatedAt: Date, now: number): Promise<boolean> {
+  const jobs = await prisma.job.findMany({
+    where: { planId },
+    orderBy: { createdAt: "desc" },
+    include: { bill: true, plan: true },
+  });
+  const ageMs = now - updatedAt.getTime();
+  const live = jobs.find((job) =>
+    ["queued", "planning", "orchestrating", "running", "staging_out", "needs_review"].includes(job.status),
+  );
+  // Newest submitted job wins: a cancelled sibling must not refund work the
+  // scheduler already accepted.
+  if (live?.externalId) {
+    if (ageMs < 30_000) return false;
+    const healed = await prisma.analysisPlan.updateMany({
+      where: { id: planId, status: "confirming" },
+      data: { status: "confirmed", workflowStage: "execute" },
+    });
+    return healed.count === 1;
+  }
+
+  const deadJobs = jobs.filter((job) => job.status === "cancelled" || job.status === "failed");
+  const stale = ageMs >= INTERRUPTED_CONFIRM_MS;
+  if (live && !stale) return false;
+  if (!live && deadJobs.length === 0 && !stale) return false;
+
+  if (live) {
+    await prisma.job.update({
+      where: { id: live.id },
+      data: { status: "failed", endedAt: new Date(), error: "确认中断，未提交到超算" },
+    });
+    live.status = "failed";
+    live.endedAt = live.endedAt ?? new Date();
+  }
+  for (const job of jobs) {
+    if ((job.status === "failed" || job.status === "cancelled") && !job.endedAt) {
+      await prisma.job.update({
+        where: { id: job.id },
+        data: { endedAt: new Date() },
+      });
+    }
+    if (job.bill?.status !== "running") continue;
+    if (job.startedAt) {
+      await finalizeTerminalJob(job);
+    } else {
+      await closeJobBill({
+        billId: job.bill.id,
+        jobId: job.id,
+        workflowMetaJson: job.workflowMetaJson,
+        actualFen: 0,
+        note: "确认中断，已解冻",
+        mode: "settle",
+      });
+    }
+  }
+  await revertPlanToDraft(planId);
+  return true;
+}
+
+/** Close running bills on jobs that are already terminal. Idempotent. */
+export async function finalizeOpenTerminalBills(jobId?: string) {
+  const jobs = await prisma.job.findMany({
+    where: {
+      ...(jobId ? { id: jobId } : {}),
+      status: { in: ["failed", "cancelled", "completed", "paused_forfeit"] },
+      bill: { is: { status: "running" } },
+    },
+    include: { bill: true, plan: true },
+    take: jobId ? 1 : 25,
+    orderBy: { updatedAt: "asc" },
+  });
+  for (const job of jobs) {
+    try {
+      await finalizeTerminalJob(job);
+    } catch (error) {
+      console.error("[finalize] terminal bill close failed", job.id, error);
+    }
+  }
+  return jobs.length;
+}
+
+/**
+ * Confirm failed before the adapter accepted the job. Release the freeze and
+ * mark the row failed so a retry can create a fresh job. A job that already
+ * has a scheduler id is left alone — its freeze belongs to live work.
+ */
+async function abandonUnsubmittedJob(jobId: string, request?: Request) {
+  const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
+  if (!job) return false;
+  if (job.externalId && job.status !== "failed" && job.status !== "cancelled") return false;
+  if (job.bill?.status === "running") {
+    await closeJobBill({
+      billId: job.bill.id,
+      jobId,
+      workflowMetaJson: job.workflowMetaJson,
+      actualFen: 0,
+      note: "确认失败，已解冻",
+      request,
+    });
+  }
+  if (job.status === "queued" || job.status === "running" || job.status === "staging_out") {
+    await prisma.job.update({
+      where: { id: jobId },
+      data: { status: "failed", endedAt: new Date(), error: job.error || "确认失败" },
+    });
+  }
+  return true;
 }
 
 /** Write the customer-readable analysis program before the adapter sees the job. */
@@ -247,19 +422,64 @@ async function attachAnalysisBundle(
 export async function confirmAndSubmit(
   planId: string,
   userId: string,
-  opts?: { useDemoData?: boolean; conversationId?: string; billingRequest?: Request },
+  opts?: {
+    useDemoData?: boolean;
+    conversationId?: string;
+    billingRequest?: Request;
+    /** Replace stored file ids before healing. Cross-project ids are dropped. */
+    inputFileIds?: string[];
+  },
 ) {
-  const plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
+  let plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
   if (!plan) throw new Error("计划不存在");
+
+  if (plan.status === "confirming") {
+    await recoverStuckConfirmations({ planId: plan.id });
+    plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
+    if (!plan) throw new Error("计划不存在");
+  }
 
   if (plan.status === "confirmed" || plan.status === "confirming") {
     const existing = await existingJobForPlan(plan.id, userId);
     if (existing) return existing;
-    if (plan.status === "confirmed") throw new Error("计划已确认但任务缺失");
+    // In-flight claim with no live job yet (the row has not been inserted).
+    if (plan.status === "confirming") throw new Error("计划正在提交，请稍后刷新");
+    const dead = await prisma.job.findFirst({
+      where: { planId: plan.id, userId },
+      orderBy: { createdAt: "desc" },
+    });
+    // A job that actually started and then failed is not re-approved in place.
+    // Cancel, and failure before start, both return the plan to an approvable lock.
+    if (dead?.status === "failed" && dead.startedAt) {
+      throw new Error("任务已失败。请重新起草后再批准。");
+    }
+    await revertPlanToDraft(plan.id, "plan", ["confirmed"]);
+    plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
+    if (!plan) throw new Error("计划不存在");
   }
 
   const planStage = (plan.workflowStage || "plan") as import("@/lib/workflow/stages").WorkflowStage;
   assertCanConfirm(plan.status, planStage);
+
+  // Heal while the plan is still draft/locked. Confirm used to reject the
+  // whole submit when any stored id was missing, including when demo data was
+  // selected and when indexOutputs had recreated the same output path.
+  let current = plan;
+  if (opts?.inputFileIds && (plan.status === "draft" || plan.status === "locked")) {
+    let rebound: Record<string, unknown> = {};
+    try {
+      rebound = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
+    } catch {
+      rebound = {};
+    }
+    rebound.inputFileIds = opts.inputFileIds;
+    delete rebound.inputBindings;
+    current = await prisma.analysisPlan.update({
+      where: { id: plan.id },
+      data: { paramsJson: JSON.stringify(rebound) },
+    });
+  }
+  const healed = await healAnalysisPlan(current);
 
   const claimed = await prisma.analysisPlan.updateMany({
     where: { id: planId, userId, status: { in: ["draft", "locked"] } },
@@ -279,7 +499,7 @@ export async function confirmAndSubmit(
   }
 
   const planParams: Record<string, unknown> = {
-    ...(JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>),
+    ...(JSON.parse(healed.plan.paramsJson || "{}") as Record<string, unknown>),
     ...(opts?.useDemoData ? { useDemoData: true } : {}),
   };
   const chainSteps = Array.isArray(planParams.chainSteps)
@@ -343,9 +563,17 @@ export async function confirmAndSubmit(
   try {
     await mkdir(join(workDir, "in"), { recursive: true });
     await mkdir(join(workDir, "out"), { recursive: true });
-    const inputManifest = await stageInputs(userId, plan.projectId, workDir, plan.pipelineId, planParams, {
-      allowExternalPaths: adapterName === "hpc-agent",
-    });
+    let inputManifest;
+    try {
+      inputManifest = await stageInputs(userId, plan.projectId, workDir, plan.pipelineId, planParams, {
+        allowExternalPaths: adapterName === "hpc-agent",
+      });
+    } catch (e) {
+      if (e instanceof MissingInputError && healed.dropped > 0) {
+        throw new InputBindingError(STALE_INPUT_CLEARED_MESSAGE, STALE_INPUT_BINDING_CODE);
+      }
+      throw e;
+    }
     planParams.inputManifest = inputManifest;
     const placement = choosePlacement(placementInputsFromManifest(inputManifest), {
       preferredQueue: typeof planParams.queue === "string" ? planParams.queue : undefined,
@@ -444,7 +672,11 @@ export async function confirmAndSubmit(
         data: { workflowMetaJson: serializeWorkflowMeta(workflowMeta) },
       });
     } catch (e) {
-      await prisma.job.update({ where: { id: jobId }, data: { status: "failed", error: String(e) } });
+      await prisma.job.update({
+        where: { id: jobId },
+        data: { status: "failed", endedAt: new Date(), error: String(e instanceof Error ? e.message : e) },
+      });
+      await abandonUnsubmittedJob(jobId, opts?.billingRequest);
       await revertPlanToDraft(plan.id);
       throw e;
     }
@@ -575,11 +807,22 @@ export async function confirmAndSubmit(
       if (job) {
         await prisma.job.update({
           where: { id: jobId },
-          data: { status: "failed", error: String(e instanceof Error ? e.message : e) },
+          data: {
+            status: "failed",
+            endedAt: new Date(),
+            error: String(e instanceof Error ? e.message : e),
+          },
         });
       }
+      await abandonUnsubmittedJob(jobId, opts?.billingRequest);
       await revertPlanToDraft(plan.id);
       throw e;
+    }
+
+    const raced = await prisma.job.findUnique({ where: { id: jobId }, select: { status: true } });
+    if (raced?.status === "cancelled" || raced?.status === "failed") {
+      await revertPlanToDraft(plan.id, "plan", ["confirming"]);
+      throw new Error(raced.status === "cancelled" ? "任务已取消" : "任务提交失败");
     }
 
     if (opts?.conversationId) {
@@ -592,11 +835,10 @@ export async function confirmAndSubmit(
       if (conv) await prisma.conversation.update({ where: { id: conv.id }, data: { jobId } });
     }
 
-    await prisma.analysisPlan.update({
-      where: { id: plan.id },
-      data: { status: "confirmed", workflowStage: "execute", paramsJson: JSON.stringify(params) },
-    });
     const agentPending = adapterName === "hpc-agent";
+    // Persist the scheduler id before flipping the plan. A crash in between
+    // then looks like "submitted but plan still confirming", which recovery
+    // heals forward instead of refunding a job the cluster already accepted.
     const jobAfterSubmit = await prisma.job.update({
       where: { id: jobId },
       data: agentPending
@@ -614,6 +856,10 @@ export async function confirmAndSubmit(
             adapterStatus: "running",
           },
     });
+    await prisma.analysisPlan.update({
+      where: { id: plan.id },
+      data: { status: "confirmed", workflowStage: "execute", paramsJson: JSON.stringify(params) },
+    });
     await persistAdapterSnapshot({
       externalId: submitted.externalId,
       jobId,
@@ -622,7 +868,27 @@ export async function confirmAndSubmit(
     });
     return jobAfterSubmit;
   } catch (e) {
-    await revertPlanToDraft(plan.id);
+    try {
+      const submitted = await prisma.job.findUnique({
+        where: { id: jobId },
+        select: { externalId: true, status: true },
+      });
+      const accepted =
+        Boolean(submitted?.externalId) && submitted?.status !== "failed" && submitted?.status !== "cancelled";
+      if (accepted) {
+        // Adapter accepted the job and only the plan bookkeeping failed.
+        // Keep the freeze; a retry must return this job, not open another.
+        await prisma.analysisPlan.updateMany({
+          where: { id: plan.id, status: "confirming" },
+          data: { status: "confirmed", workflowStage: "execute" },
+        });
+      } else {
+        await abandonUnsubmittedJob(jobId, opts?.billingRequest);
+        await revertPlanToDraft(plan.id);
+      }
+    } catch (cleanupError) {
+      console.error("[confirm] cleanup failed", plan.id, cleanupError);
+    }
     throw e;
   }
 }
@@ -664,23 +930,43 @@ async function stageInputs(
   params: Record<string, unknown>,
   opts?: { allowExternalPaths?: boolean },
 ): Promise<BoundInput[]> {
-  const selectedFileIds = selectedIds(params, "inputFileIds");
-  const selectedObjectIds = selectedIds(params, "datasetObjectIds");
   const useDemo = params.useDemoData === true;
+  // Demo data is the input. Stale or colliding bindings must not block it.
+  let selectedFileIds = useDemo ? [] : selectedIds(params, "inputFileIds");
+  let selectedObjectIds = useDemo ? [] : selectedIds(params, "datasetObjectIds");
   if (!useDemo && selectedFileIds.length + selectedObjectIds.length === 0) {
     throw new MissingInputError();
   }
-  const files = selectedFileIds.length
+  let files = selectedFileIds.length
     ? await prisma.projectFile.findMany({ where: { id: { in: selectedFileIds }, projectId } })
     : [];
-  if (files.length !== selectedFileIds.length) throw new InputBindingError("selected project file is missing or belongs to another project");
+  if (!useDemo && files.length !== selectedFileIds.length) {
+    if (!files.length && !selectedObjectIds.length) {
+      throw new InputBindingError(STALE_INPUT_CLEARED_MESSAGE, STALE_INPUT_BINDING_CODE);
+    }
+    writeBindingParams(params, files);
+    selectedFileIds = files.map((file) => file.id);
+  }
+  if (!useDemo && files.length > 1) {
+    const collapsed = collapseByStageName(files, pipelineId);
+    if (collapsed.removed.length) {
+      files = collapsed.kept.filter((file) => stageFileName(file.kind, file.name, pipelineId));
+      writeBindingParams(params, files);
+      selectedFileIds = files.map((file) => file.id);
+    }
+  }
   const destIn = join(workDir, "in");
   const manifest: BoundInput[] = [];
   const targets = new Set<string>();
   for (const f of files) {
     const name = stageFileName(f.kind, f.name, pipelineId);
     if (!name) throw new InputBindingError(`unsupported selected input: ${f.name}`);
-    if (targets.has(name)) throw new InputBindingError(`selected inputs collide at ${name}`);
+    if (targets.has(name)) {
+      throw new InputBindingError(
+        `多个输入文件都会写成 ${name}，无法同时使用。请只保留一个，或勾选「内置演示数据」后重新批准。`,
+        "input_collision",
+      );
+    }
     const buf = await readFile(join(process.cwd(), "blobs", f.relPath));
     const sha256 = sha256Buffer(buf);
     if (f.sha256 && f.sha256 !== sha256) throw new InputBindingError(`sha256 mismatch for ${f.name}`);
@@ -691,7 +977,12 @@ async function stageInputs(
   const objects = selectedObjectIds.length
     ? await prisma.datasetObject.findMany({ where: { id: { in: selectedObjectIds }, dataset: { projectId, userId }, status: { in: ["registered", "uploaded"] } } })
     : [];
-  if (objects.length !== selectedObjectIds.length) throw new InputBindingError("selected dataset object is missing, unavailable, or belongs to another project");
+  if (!useDemo && objects.length !== selectedObjectIds.length) {
+    if (!objects.length && !files.length) {
+      throw new InputBindingError(STALE_INPUT_CLEARED_MESSAGE, STALE_INPUT_BINDING_CODE);
+    }
+    params.datasetObjectIds = objects.map((object) => object.id);
+  }
   for (const obj of objects) {
     if (pipelineId === "bulk-rnaseq-fastq-v1" && obj.kind !== "fastq" && !isFastqFilename(obj.name)) continue;
     const destName = stageFileName(obj.kind || "input", obj.name, pipelineId);
@@ -890,7 +1181,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       });
     }
     await writeDeliveryProvenance(job, { status: st.status, elapsedSec: st.elapsedSec });
-    await indexOutputs(job.userId, job.projectId, job.id);
+    await indexJobOutputs(job.userId, job.projectId, job.id);
   } else if (st.status === "failed" || st.status === "cancelled") {
     const revise = job.adapter === "biogenius";
     await prisma.job.update({
@@ -908,6 +1199,16 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         where: { id: job.planId },
         data: { status: "draft", workflowStage: "revise_draft" },
       });
+    } else if (job.planId && (st.status === "cancelled" || !job.startedAt)) {
+      // Cancel, or failure before the job ever started (no startedAt): the plan
+      // goes back to an approvable lock instead of staying confirmed/confirming.
+      const replacement = await prisma.job.findFirst({
+        where: { planId: job.planId, id: { not: job.id }, status: { notIn: ["cancelled", "failed"] } },
+        select: { id: true },
+      });
+      if (!replacement) {
+        await revertPlanToDraft(job.planId, "plan", ["confirming", "confirmed"]);
+      }
     }
     if (job.bill) {
       const compute = coreHourFen(job.cpus, st.elapsedSec);
@@ -938,6 +1239,7 @@ type FinalizableJob = {
   id: string;
   userId: string;
   projectId: string;
+  planId?: string | null;
   pipelineId: string;
   adapter: string;
   externalId: string;
@@ -1100,6 +1402,17 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       request: opts?.request,
     });
   }
+  if (job.planId && (job.status === "cancelled" || (job.status === "failed" && !job.startedAt))) {
+    // A later approve may already have opened a new job on this plan. Reverting
+    // then would unlock a plan whose replacement job is live.
+    const replacement = await prisma.job.findFirst({
+      where: { planId: job.planId, id: { not: job.id }, status: { notIn: ["cancelled", "failed"] } },
+      select: { id: true },
+    });
+    if (!replacement) {
+      await revertPlanToDraft(job.planId, "plan", ["confirming", "confirmed"]);
+    }
+  }
   if (job.status === "completed") {
     const checkReport = await buildCheckReport(jobWorkDir(job.userId, job.projectId, job.id), job.pipelineId);
     const invalidOutputs = [...checkReport.missing, ...checkReport.empty];
@@ -1129,7 +1442,7 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
     }
     await publishAnalysisCode(jobWorkDir(job.userId, job.projectId, job.id));
     await writeDeliveryProvenance(job, { status: job.status, elapsedSec });
-    await indexOutputs(job.userId, job.projectId, job.id);
+    await indexJobOutputs(job.userId, job.projectId, job.id);
     await appendExecutionLedger({
       jobId: job.id,
       phase: "terminal",
@@ -1213,7 +1526,15 @@ async function releaseBiogeniusLease(jobId: string, token: string) {
   });
 }
 
-async function indexOutputs(userId: string, projectId: string, jobId: string) {
+/**
+ * Index `out/` into ProjectFile rows.
+ *
+ * The id for a given `relPath` stays put across re-indexes. Deleting and
+ * recreating the row gave every plan that bound the output a dangling id
+ * (`selected project file is missing`), even though the bytes were the same
+ * `{jobId}/out/{name}` path.
+ */
+export async function indexJobOutputs(userId: string, projectId: string, jobId: string) {
   const { readdir, readFile, stat } = await import("fs/promises");
   const dir = join(jobWorkDir(userId, projectId, jobId), "out");
   const names: string[] = [];
@@ -1230,7 +1551,11 @@ async function indexOutputs(userId: string, projectId: string, jobId: string) {
     return;
   }
   const relPrefix = join(userId, projectId, jobId, "out");
-  await prisma.projectFile.deleteMany({ where: { projectId, relPath: { startsWith: relPrefix } } });
+  const prefix = relPrefix.endsWith(sep) ? relPrefix : relPrefix + sep;
+  const existing = await prisma.projectFile.findMany({
+    where: { projectId, relPath: { startsWith: prefix } },
+  });
+  const keep = new Set<string>();
   for (const name of names) {
     const full = join(dir, name);
     const info = await stat(full);
@@ -1249,18 +1574,29 @@ async function indexOutputs(userId: string, projectId: string, jobId: string) {
               : lower.endsWith(".md") || lower.endsWith(".txt")
                 ? "text/plain"
                 : "application/octet-stream";
-    await prisma.projectFile.create({
-      data: {
-        projectId,
-        kind: mime.startsWith("image/") ? "plot" : "output",
-        name,
-        relPath: join(relPrefix, name),
-        mime,
-        size: BigInt(info.size),
-        sha256: hash,
-      },
+    const relPath = join(relPrefix, name);
+    const data = {
+      kind: mime.startsWith("image/") ? "plot" : "output",
+      name,
+      mime,
+      size: BigInt(info.size),
+      sha256: hash,
+    };
+    const matches = existing.filter((row) => row.relPath === relPath);
+    if (matches.length) {
+      for (const row of matches) {
+        await prisma.projectFile.update({ where: { id: row.id }, data });
+        keep.add(row.id);
+      }
+      continue;
+    }
+    const created = await prisma.projectFile.create({
+      data: { projectId, relPath, ...data },
     });
+    keep.add(created.id);
   }
+  const stale = existing.filter((row) => !keep.has(row.id)).map((row) => row.id);
+  if (stale.length) await prisma.projectFile.deleteMany({ where: { id: { in: stale } } });
 }
 
 export async function cancelJob(jobId: string, userId: string, opts?: { request?: Request }) {
@@ -1279,6 +1615,13 @@ export async function cancelJob(jobId: string, userId: string, opts?: { request?
       mode: "forfeit",
       request: opts?.request,
     });
+  }
+  // The plan was claimed as `confirming` before the adapter accepted the job,
+  // and stays `confirmed` after a successful submit. Either way a cancel must
+  // return it to the approvable locked/draft state so the next approve creates
+  // a new job instead of replaying this one.
+  if (job.planId) {
+    await revertPlanToDraft(job.planId, "plan", ["confirming", "confirmed"]);
   }
   return prisma.job.findUniqueOrThrow({ where: { id: jobId } });
 }

@@ -26,6 +26,8 @@ export type PlanSummary = {
   estimateFen: number;
   pipelineId: string;
   lockedAt?: string;
+  /** Original uploaded names bound to this plan, shown on the confirm card. */
+  boundInputs?: string[];
   /**
    * One numbered line per stage for 全流程定稿配置一览.
    * When omitted, the list is derived from each step's label and brief.
@@ -202,7 +204,30 @@ export function summarizePlan(plan: {
     estimateFen: plan.estimateFen,
     pipelineId: plan.pipelineId,
     overview: overviewFrom(params),
+    boundInputs: boundInputNames(params),
   };
+}
+
+/** File names stored on the plan. Prefer the healed binding records. */
+export function boundInputNames(params: Record<string, unknown>): string[] {
+  const names: string[] = [];
+  const push = (value: unknown) => {
+    if (typeof value !== "string") return;
+    const name = value.trim();
+    if (!name || names.includes(name)) return;
+    names.push(name);
+  };
+  if (Array.isArray(params.inputBindings)) {
+    for (const item of params.inputBindings) {
+      if (item && typeof item === "object") push((item as { name?: unknown }).name);
+    }
+  }
+  if (!names.length && Array.isArray(params.inputManifest)) {
+    for (const item of params.inputManifest) {
+      if (item && typeof item === "object") push((item as { name?: unknown }).name);
+    }
+  }
+  return names;
 }
 
 function coerceList(value: unknown): string[] | undefined {
@@ -239,6 +264,7 @@ export function readPlanSummary(plan: {
   if (saved && typeof saved === "object") {
     const snap = saved as Partial<PlanSummary>;
     if (Array.isArray(snap.steps) && snap.steps.length) {
+      const liveNames = boundInputNames(params);
       return {
         steps: snap.steps.map((s) => coerceStep(s)),
         tools: Array.isArray(snap.tools) ? snap.tools.map(String) : [],
@@ -246,6 +272,7 @@ export function readPlanSummary(plan: {
         pipelineId: typeof snap.pipelineId === "string" ? snap.pipelineId : plan.pipelineId,
         lockedAt: typeof snap.lockedAt === "string" ? snap.lockedAt : undefined,
         overview: coerceList(snap.overview),
+        boundInputs: liveNames.length ? liveNames : coerceList(snap.boundInputs),
       };
     }
   }

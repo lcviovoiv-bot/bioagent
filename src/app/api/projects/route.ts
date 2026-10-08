@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { ensureProject } from "@/lib/hpc/jobs";
 import { serializeFile } from "@/lib/uploads/session";
+import { healAnalysisPlan } from "@/lib/plan/input-binding";
 
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
@@ -15,11 +16,16 @@ export async function GET(req: Request) {
     orderBy: { createdAt: "desc" },
     take: 50,
   });
-  const plans = await prisma.analysisPlan.findMany({
+  const planRows = await prisma.analysisPlan.findMany({
     where: { projectId: project.id },
     orderBy: { createdAt: "desc" },
     take: 10,
   });
+  const healedPlans = await Promise.all(planRows.map((plan) => healAnalysisPlan(plan)));
+  const plans = healedPlans.map((healed) => healed.plan);
+  const inputBindingNotices = Object.fromEntries(
+    healedPlans.filter((healed) => healed.notice).map((healed) => [healed.plan.id, healed.notice]),
+  );
   return NextResponse.json({
     project,
     files: files.map(serializeFile),
@@ -28,6 +34,7 @@ export async function GET(req: Request) {
       objects: d.objects.map((o) => ({ ...o, sizeBytes: o.sizeBytes.toString() })),
     })),
     plans,
+    inputBindingNotices,
     dataGuidance: {
       preferred: "TB-level raw data: register Server/CLI paths (no upload)",
       fallback: "When platform ingest is required: CLI sync to object storage",
