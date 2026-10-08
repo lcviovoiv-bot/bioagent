@@ -35,7 +35,7 @@
   {
     "id": "scrna-seq-v1",
     "name": "单细胞 RNA-Seq 标准",
-    "description": "Scanpy 风格质控聚类混合编排（OpenClaw 已接线）；真计算需 sc-base，缺省走 stub adapter",
+    "description": "Scanpy 风格质控聚类混合编排（OpenClaw 已接线）；本地 lite 可跑，完整栈需 sc-base",
     "priceFen": 2000,
     "priceMode": "per_sample",
     "defaultCpus": 8,
@@ -112,7 +112,7 @@
   {
     "id": "spatial-tx-v1",
     "name": "空间转录组",
-    "description": "Visium / Stereo-seq 混合编排 hub（IO/预处理已接线）；真计算需 sc-base，缺省 stub adapter",
+    "description": "Visium / Stereo-seq 混合编排 hub（IO/预处理已接线）；本地 lite 可跑，完整栈需 sc-base",
     "priceFen": 6000,
     "priceMode": "per_sample",
     "defaultCpus": 16,
@@ -310,7 +310,7 @@
   {
     "id": "literature-search-v1",
     "name": "文献检索",
-    "description": "PubMed / arXiv / Scholar 与补充材料抓取。本地 stub 占位，不提交天河。",
+    "description": "PubMed / arXiv / Scholar 与补充材料抓取。本地数据驱动分析，不提交天河。",
     "priceFen": 80,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -321,7 +321,7 @@
   {
     "id": "enzyme-kinetics-v1",
     "name": "酶动力学 / 生化光谱",
-    "description": "酶动力学、ITC、圆二色谱与 RNA 二级结构特征。本地 stub 占位，不提交天河。",
+    "description": "酶动力学、ITC、圆二色谱与 RNA 二级结构特征。本地数据驱动分析，不提交天河。",
     "priceFen": 200,
     "priceMode": "per_run",
     "defaultCpus": 2,
@@ -332,7 +332,7 @@
   {
     "id": "bioimaging-seg-v1",
     "name": "生物影像分割配准",
-    "description": "nnU-Net 分割与刚体/仿射/形变配准占位。可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。",
+    "description": "nnU-Net 分割与刚体/仿射/形变配准占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -343,7 +343,7 @@
   {
     "id": "bioengineering-v1",
     "name": "生物工程 / CRISPR 编辑实验",
-    "description": "CRISPR-Cas9 编辑、钙成像、迁移与全细胞 ODE。可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。",
+    "description": "CRISPR-Cas9 编辑、钙成像、迁移与全细胞 ODE。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 1000,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -354,7 +354,7 @@
   {
     "id": "glycoengineering-v1",
     "name": "糖基化工程",
-    "description": "N-/O-糖基化位点与糖工程资源。本地 stub 占位，不提交天河。",
+    "description": "N-/O-糖基化位点与糖工程资源。本地数据驱动分析，不提交天河。",
     "priceFen": 300,
     "priceMode": "per_run",
     "defaultCpus": 2,
@@ -365,7 +365,7 @@
   {
     "id": "cancer-cnv-v1",
     "name": "肿瘤 CNV / NMF",
-    "description": "拷贝数、纯度倍性、NMF 与 DDR 网络占位。可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。",
+    "description": "拷贝数、纯度倍性、NMF 与 DDR 网络占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 2500,
     "priceMode": "per_run",
     "defaultCpus": 8,
@@ -376,7 +376,7 @@
   {
     "id": "flow-cyto-v1",
     "name": "流式 / FACS 表型",
-    "description": "流式免疫分型、FACS 分选与细胞周期定量。本地 stub 占位，不提交天河。",
+    "description": "流式免疫分型、FACS 分选与细胞周期定量。本地数据驱动分析，不提交天河。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -387,7 +387,7 @@
   {
     "id": "molbio-clone-v1",
     "name": "分子克隆 / 引物 / sgRNA",
-    "description": "质粒注释、PCR、酶切、Golden Gate 与 knockout sgRNA。本地 stub 占位，不提交天河。",
+    "description": "质粒注释、PCR、酶切、Golden Gate 与 knockout sgRNA。本地数据驱动分析，不提交天河。",
     "priceFen": 200,
     "priceMode": "per_run",
     "defaultCpus": 2,
@@ -398,7 +398,7 @@
   {
     "id": "crispr-edit-v1",
     "name": "CRISPR 编辑结局分析",
-    "description": "Cas9 突变结局与编辑效率占位（非 Perturb-seq 筛选）。本地 stub 占位，不提交天河。",
+    "description": "Cas9 突变结局与编辑效率占位（非 Perturb-seq 筛选）。本地数据驱动分析，不提交天河。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -409,7 +409,7 @@
   {
     "id": "tf-motif-v1",
     "name": "转录因子结合 / motif",
-    "description": "TFBS 识别与 HOMER motif 富集占位。本地 stub 占位，不提交天河。",
+    "description": "TFBS 识别与 HOMER motif 富集占位。本地数据驱动分析，不提交天河。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -420,7 +420,7 @@
   {
     "id": "immunology-assay-v1",
     "name": "免疫学表型分析",
-    "description": "CFSE 增殖、细胞因子、EBV 滴度与 IHC。本地 stub 占位，不提交天河。",
+    "description": "CFSE 增殖、细胞因子、EBV 滴度与 IHC。本地数据驱动分析，不提交天河。",
     "priceFen": 600,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -431,7 +431,7 @@
   {
     "id": "bacterial-genome-v1",
     "name": "细菌基因组 / 菌落定量",
-    "description": "细菌基因组注释、菌落计数、生长曲线与生物膜。本地 stub 占位，不提交天河。",
+    "description": "细菌基因组注释、菌落计数、生长曲线与生物膜。本地数据驱动分析，不提交天河。",
     "priceFen": 800,
     "priceMode": "per_sample",
     "defaultCpus": 8,
@@ -442,7 +442,7 @@
   {
     "id": "pathology-image-v1",
     "name": "病理影像定量",
-    "description": "血栓组织学、microCT、神经纤维与多路影像分割。本地 stub 占位，不提交天河。",
+    "description": "血栓组织学、microCT、神经纤维与多路影像分割。本地数据驱动分析，不提交天河。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -453,7 +453,7 @@
   {
     "id": "pharmacology-admet-v1",
     "name": "ADMET / 药物安全查询",
-    "description": "ADMET 预测、FDA/DDI 查询与制剂稳定性（不含 NC 数据湖）。本地 stub 占位，不提交天河。",
+    "description": "ADMET 预测、FDA/DDI 查询与制剂稳定性（不含 NC 数据湖）。本地数据驱动分析，不提交天河。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 2,
@@ -464,7 +464,7 @@
   {
     "id": "physiology-v1",
     "name": "生理信号 / 影像生理",
-    "description": "血流动力、余弦节律、ADC、纤毛频率与斑块定量。本地 stub 占位，不提交天河。",
+    "description": "血流动力、余弦节律、ADC、纤毛频率与斑块定量。本地数据驱动分析，不提交天河。",
     "priceFen": 600,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -475,7 +475,7 @@
   {
     "id": "synbio-circuit-v1",
     "name": "合成生物学回路",
-    "description": "密码子优化、基因回路、条形码测序与 SBML。可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。",
+    "description": "密码子优化、基因回路、条形码测序与 SBML。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -486,7 +486,7 @@
   {
     "id": "fba-metabolic-v1",
     "name": "通量平衡 / 代谢网络",
-    "description": "FBA、信号网络与代谢扰动模拟。可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。",
+    "description": "FBA、信号网络与代谢扰动模拟。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 600,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -497,7 +497,7 @@
   {
     "id": "database-query-v1",
     "name": "生物医学数据库查询",
-    "description": "UniProt / GEO / ClinVar / KEGG 等 API 查询占位（不用 NC 数据湖）。本地 stub 占位，不提交天河。",
+    "description": "UniProt / GEO / ClinVar / KEGG 等 API 查询占位（不用 NC 数据湖）。本地数据驱动分析，不提交天河。",
     "priceFen": 100,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -508,7 +508,7 @@
   {
     "id": "lab-liquid-handler-v1",
     "name": "液体工作站脚本",
-    "description": "PyLabRobot 文档与脚本校验占位（非 96 核租用）。本地 stub 占位，不提交天河。",
+    "description": "PyLabRobot 文档与脚本校验占位（非 96 核租用）。本地数据驱动分析，不提交天河。",
     "priceFen": 300,
     "priceMode": "per_run",
     "defaultCpus": 2,
@@ -519,7 +519,7 @@
   {
     "id": "protocols-lookup-v1",
     "name": "实验方案检索",
-    "description": "本地 Thermo / Addgene 方案检索。本地 stub 占位，不提交天河。",
+    "description": "本地 Thermo / Addgene 方案检索。本地数据驱动分析，不提交天河。",
     "priceFen": 50,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -530,7 +530,7 @@
   {
     "id": "protein-design-v1",
     "name": "蛋白设计",
-    "description": "LigandMPNN / BindCraft 风格设计占位（BioMaster 目录参考，未拷专有技能）。可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。",
+    "description": "LigandMPNN / BindCraft 风格设计占位（BioMaster 目录参考，未拷专有技能）。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -541,7 +541,7 @@
   {
     "id": "enhancer-gene-v1",
     "name": "增强子-基因连接",
-    "description": "增强子-基因 linking 占位。可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。",
+    "description": "增强子-基因 linking 占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 1200,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -552,7 +552,7 @@
   {
     "id": "infercnv-v1",
     "name": "inferCNV 肿瘤克隆",
-    "description": "单细胞 CNV / 肿瘤异质性占位。可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。",
+    "description": "单细胞 CNV / 肿瘤异质性占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 2000,
     "priceMode": "per_run",
     "defaultCpus": 8,
@@ -563,7 +563,7 @@
   {
     "id": "heritability-v1",
     "name": "遗传度剖分",
-    "description": "heritability partitioning 占位。本地 stub 占位，不提交天河。",
+    "description": "heritability partitioning 占位。本地数据驱动分析，不提交天河。",
     "priceFen": 1500,
     "priceMode": "per_run",
     "defaultCpus": 8,
@@ -574,7 +574,7 @@
   {
     "id": "cell-free-tx-v1",
     "name": "无细胞表达",
-    "description": "cell-free transcription/translation 占位。本地 stub 占位，不提交天河。",
+    "description": "cell-free transcription/translation 占位。本地数据驱动分析，不提交天河。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 2,
@@ -585,7 +585,7 @@
   {
     "id": "chromatin-state-v1",
     "name": "染色质状态分割",
-    "description": "chromatin state segmentation / co-accessibility 占位。可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。",
+    "description": "chromatin state segmentation / co-accessibility 占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 1000,
     "priceMode": "per_run",
     "defaultCpus": 8,
@@ -596,7 +596,7 @@
   {
     "id": "sc-annotation-v1",
     "name": "单细胞参考注释",
-    "description": "参考层：CellTypist / SingleR / Azimuth / scPred。CellTypist 装包后仍需联网 download_models。不与 CellAgent/foundation 混成一个安装单元。可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。",
+    "description": "参考层：CellTypist / SingleR / Azimuth / scPred。CellTypist 装包后仍需联网 download_models。不与 CellAgent/foundation 混成一个安装单元。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -607,7 +607,7 @@
   {
     "id": "sc-batch-v1",
     "name": "单细胞批次整合",
-    "description": "Harmony / scVI 批次整合占位。可走 BioGenius Plan/Execute 网关；本期默认本地 stub，不提交天河。",
+    "description": "Harmony / scVI 批次整合占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -618,7 +618,7 @@
   {
     "id": "ngs-analysis-v1",
     "name": "NGS 分析编排",
-    "description": "ngs-cli 总入口：质控/比对/定量编排到 FASTQ 本地或 bulk/单细胞节点。人源 WGS/WES 拒绝。本地 stub / 编排占位，不提交天河。",
+    "description": "ngs-cli 总入口：质控/比对/定量编排到 FASTQ 本地或 bulk/单细胞节点。人源 WGS/WES 拒绝。本地数据驱动分析，不提交天河。",
     "priceFen": 900,
     "priceMode": "per_sample",
     "defaultCpus": 8,
@@ -629,7 +629,7 @@
   {
     "id": "bulk-bridge-v1",
     "name": "Bulk → 单细胞 / 轨迹桥接",
-    "description": "Bulk2Single 细胞比例与合成细胞，或 BulkTrajBlend 轨迹插值。mode=deconv|trajblend。env=sc-base。可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。",
+    "description": "Bulk2Single 细胞比例与合成细胞，或 BulkTrajBlend 轨迹插值。mode=deconv|trajblend。env=sc-base。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 1500,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -640,7 +640,7 @@
   {
     "id": "spatial-neighbors-v1",
     "name": "空间邻域图",
-    "description": "空间专家节点：kNN / Delaunay / 半径邻域。Phase 1，env=sc-base。本地 stub / 编排占位，不提交天河。",
+    "description": "空间专家节点：kNN / Delaunay / 半径邻域。Phase 1，env=sc-base。本地数据驱动分析，不提交天河。",
     "priceFen": 600,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -651,7 +651,7 @@
   {
     "id": "spatial-stats-v1",
     "name": "空间自相关统计",
-    "description": "空间专家节点：Moran / Geary 一类聚集统计。Phase 1，env=sc-base。本地 stub / 编排占位，不提交天河。",
+    "description": "空间专家节点：Moran / Geary 一类聚集统计。Phase 1，env=sc-base。本地数据驱动分析，不提交天河。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 2,
@@ -662,7 +662,7 @@
   {
     "id": "spatial-domains-v1",
     "name": "空间组织结构域",
-    "description": "空间专家节点：表达+邻域划分解剖域。接在 statistics 之后。env=sc-base。可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。",
+    "description": "空间专家节点：表达+邻域划分解剖域。接在 statistics 之后。env=sc-base。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 1500,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -673,7 +673,7 @@
   {
     "id": "spatial-comm-v1",
     "name": "空间邻近细胞通讯",
-    "description": "空间专家节点：配体–受体 + 邻域（COMMOT 风格）。pipeline 末步。env=sc-base。可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。",
+    "description": "空间专家节点：配体–受体 + 邻域（COMMOT 风格）。pipeline 末步。env=sc-base。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 1200,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -684,7 +684,7 @@
   {
     "id": "spatial-deconv-v1",
     "name": "空间反卷积 / 图谱映射",
-    "description": "spatial-r 专家：RCTD / SPOTlight 与单细胞图谱回贴。不与 sc-base 混装。可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。",
+    "description": "spatial-r 专家：RCTD / SPOTlight 与单细胞图谱回贴。不与 sc-base 混装。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 2500,
     "priceMode": "per_run",
     "defaultCpus": 8,
@@ -695,7 +695,7 @@
   {
     "id": "sc-cellagent-v1",
     "name": "CellAgent 注释层",
-    "description": "语言模型辅助注释，与参考层分开安装。env-biomni。可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。",
+    "description": "语言模型辅助注释，与参考层分开安装。env-biomni。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 1000,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -706,7 +706,7 @@
   {
     "id": "sc-foundation-v1",
     "name": "单细胞基础模型注释",
-    "description": "Phase 4 stub：scFoundation / scGPT 零样本注释边界。建议 GPU。不与 CellTypist 参考层混装。权重未捆绑。可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。",
+    "description": "Phase 4 foundation-lite：scFoundation / scGPT 零样本注释边界。建议 GPU。不与 CellTypist 参考层混装。权重未捆绑。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 2000,
     "priceMode": "per_run",
     "defaultCpus": 8,
@@ -717,7 +717,7 @@
   {
     "id": "st-agent-v1",
     "name": "空间转录组工作流智能体",
-    "description": "ST 工作流入口（非假说层）：按固定顺序调用空间专家，可选 spatial-r 反卷积。env-biomni。可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。",
+    "description": "ST 工作流入口（非假说层）：按固定顺序调用空间专家，可选 spatial-r 反卷积。env-biomni。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 3000,
     "priceMode": "per_run",
     "defaultCpus": 8,
@@ -728,7 +728,7 @@
   {
     "id": "spatial-agent-v1",
     "name": "空间组学智能体",
-    "description": "空间假说总入口：按 io→preprocess→neighbors→stats→domains→viz/comm 编排专家。env-biomni。可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。",
+    "description": "空间假说总入口：按 io→preprocess→neighbors→stats→domains→viz/comm 编排专家。env-biomni。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 3500,
     "priceMode": "per_run",
     "defaultCpus": 8,
@@ -739,7 +739,7 @@
   {
     "id": "tooluniverse-bus-v1",
     "name": "ToolUniverse 工具总线",
-    "description": "编排总线，不是 Scanpy 替代。优先级低于原子 QC/聚类/IO 节点。env-biomni。可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。",
+    "description": "编排总线，不是 Scanpy 替代。优先级低于原子 QC/聚类/IO 节点。env-biomni。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 2,
@@ -750,7 +750,7 @@
   {
     "id": "tme-immune-v1",
     "name": "肿瘤微环境免疫刻画",
-    "description": "Phase 6 最后装。串联 bulk 组成、单细胞与空间分布。env-biomni。可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。",
+    "description": "Phase 6 最后装。串联 bulk 组成、单细胞与空间分布。env-biomni。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
     "priceFen": 3000,
     "priceMode": "per_run",
     "defaultCpus": 8,

@@ -87,11 +87,17 @@ function runPlotChild(input: {
       reject(e);
       return;
     }
+    // Keep the real HOME so pip --user site-packages (matplotlib) stay
+    // importable; only redirect TMPDIR / MPLCONFIGDIR into the work tree.
+    const workHome = join(input.workDir, "work");
     const env: NodeJS.ProcessEnv = {
-      HOME: join(input.workDir, "work"),
-      TMPDIR: join(input.workDir, "work"),
+      HOME: process.env.HOME || workHome,
+      TMPDIR: workHome,
+      MPLCONFIGDIR: workHome,
+      XDG_CACHE_HOME: workHome,
       PATH: process.env.PATH || "/usr/bin",
       NODE_ENV: process.env.NODE_ENV,
+      PYTHONPATH: process.env.PYTHONPATH,
     };
     const child = spawn(process.execPath, [cli, worker], {
       cwd: process.cwd(),

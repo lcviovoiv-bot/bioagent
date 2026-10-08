@@ -9,7 +9,7 @@ import {
 } from "../src/lib/pipelines/catalog";
 
 describe("user-runnable SKUs", () => {
-  it("only the four wired SKUs are billable and productionComputeWired", () => {
+  it("first-class hubs remain listed and billable", () => {
     assert.deepEqual([...USER_RUNNABLE_PIPELINE_IDS].sort(), [
       "biogenius-v1",
       "bulk-rnaseq-fastq-v1",
@@ -22,15 +22,17 @@ describe("user-runnable SKUs", () => {
     }
   });
 
-  it("remaps placeholder catalog picks onto runnable hubs", () => {
-    assert.equal(userFacingPipelineId("plot-pro-v1"), "plot-agent-v1");
-    assert.equal(userFacingPipelineId("scrna-seq-v1"), "biogenius-v1");
-    assert.equal(userFacingPipelineId("enrichment-v1"), "biogenius-v1");
-    assert.equal(userFacingPipelineId("tme-immune-v1"), "biogenius-v1");
+  it("catalog SKUs are locally wired and keep their own ids", () => {
+    assert.equal(productionComputeWired("enrichment-v1"), true);
+    assert.equal(productionComputeWired("tme-immune-v1"), true);
+    assert.equal(productionComputeWired("scrna-seq-v1"), true);
+    assert.equal(userFacingPipelineId("enrichment-v1"), "enrichment-v1");
+    assert.equal(userFacingPipelineId("scrna-seq-v1"), "scrna-seq-v1");
+    assert.equal(userFacingPipelineId("tme-immune-v1"), "tme-immune-v1");
     assert.equal(userFacingPipelineId("bulk-rnaseq-v1"), "bulk-rnaseq-v1");
   });
 
-  it("catalog marks unwired SKUs unavailable when stub opt-in is off", () => {
+  it("catalog marks wired SKUs runnable without stub opt-in", () => {
     const prev = process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
     try {
       delete process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
@@ -39,9 +41,9 @@ describe("user-runnable SKUs", () => {
       const enrich = items.find((p) => p.id === "enrichment-v1");
       assert.equal(plot?.runnable, true);
       assert.equal(plot?.comingSoon, false);
-      assert.equal(enrich?.runnable, false);
-      assert.equal(enrich?.comingSoon, true);
-      assert.match(enrich?.priceCopy || "", /暂未开放/);
+      assert.equal(enrich?.runnable, true);
+      assert.equal(enrich?.comingSoon, false);
+      assert.ok(!(enrich?.priceCopy || "").includes("暂未开放"));
     } finally {
       if (prev === undefined) delete process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
       else process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION = prev;

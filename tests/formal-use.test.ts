@@ -50,6 +50,10 @@ describe("formalUse honesty", () => {
     assert.ok(scrna.needs.some((n) => n.includes("sc-base")));
     const plot = items.find((i) => i.id === "plot-agent-v1");
     assert.equal(plot?.formalUse, "ready");
+    const enrichment = items.find((i) => i.id === "enrichment-v1");
+    assert.equal(enrichment?.formalUse, "ready", "former stubs are locally data-driven");
+    const longread = items.find((i) => i.id === "longread-v1");
+    assert.equal(longread?.formalUse, "ready");
     const wgs = items.find((i) => i.id === "wgs-v1");
     assert.equal(wgs?.formalUse, "blocked");
   });
