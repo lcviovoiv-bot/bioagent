@@ -4,7 +4,8 @@ import { unauthorized } from "@/lib/auth";
 import { confirmAndSubmit } from "@/lib/hpc/jobs";
 import { InsufficientBalanceError } from "@/lib/billing/wallet";
 import { ControlFreezeError } from "@/lib/billing/plan-confirm-freeze";
-import { MissingInputError, RunningJobCapError } from "@/lib/hpc/limits";
+import { InputBindingError, MissingInputError, RunningJobCapError } from "@/lib/hpc/limits";
+import { healAnalysisPlan } from "@/lib/plan/input-binding";
 import { HisAccountNotProvisionedError, HisGatewayNotConnectedError } from "@/lib/hpc/his";
 import { WorkflowGateError } from "@/lib/workflow/stages";
 import { requirePlanUser } from "@/lib/control/session-user";
@@ -30,9 +31,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const userId = await requirePlanUser(req);
   if (userId instanceof NextResponse) return userId;
   if (!userId) return unauthorized();
-  const body = (await req.json().catch(() => ({}))) as { useDemoData?: boolean; conversationId?: string };
+  const body = (await req.json().catch(() => ({}))) as {
+    useDemoData?: boolean;
+    conversationId?: string;
+    inputFileIds?: unknown;
+  };
   const existing = await prisma.analysisPlan.findFirst({ where: { id, userId } });
   if (!existing) return NextResponse.json({ error: "计划不存在" }, { status: 404 });
+  const reboundIds = Array.isArray(body.inputFileIds)
+    ? body.inputFileIds.map(String).filter(Boolean).slice(0, 12)
+    : undefined;
   // Chat lock is the only way onto the task card. Draft confirm used to submit immediately.
   if (existing.status === "draft") {
     return NextResponse.json({ error: LOCK_REQUIRED }, { status: 409 });
@@ -46,13 +54,24 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (body.useDemoData === true && DEMO_UNSUITABLE_PIPELINES.has(existing.pipelineId)) {
     return NextResponse.json({ error: DEMO_UNSUITABLE_MESSAGE }, { status: 400 });
   }
+  const healed = await healAnalysisPlan(existing);
   try {
     const job = await confirmAndSubmit(id, userId, {
       useDemoData: body.useDemoData === true,
       conversationId: body.conversationId,
       billingRequest: req,
+      inputFileIds: reboundIds,
     });
-    return NextResponse.json({ job, computeTarget: job.adapter });
+    const inputBindingNotice = reboundIds?.length
+      ? "已改用所选的项目文件。"
+      : body.useDemoData === true && healed.changed
+        ? [healed.notice, "本次批准使用内置演示数据，不读取已绑定的项目文件。"].filter(Boolean).join("")
+        : healed.notice;
+    return NextResponse.json({
+      job,
+      computeTarget: job.adapter,
+      ...(inputBindingNotice ? { inputBindingNotice } : {}),
+    });
   } catch (e) {
     if (e instanceof ControlFreezeError) {
       return NextResponse.json({ error: e.message }, { status: e.status });
@@ -65,6 +84,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     }
     if (e instanceof MissingInputError) {
       return NextResponse.json({ error: e.message }, { status: 400 });
+    }
+    if (e instanceof InputBindingError) {
+      return NextResponse.json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, { status: 400 });
     }
     if (e instanceof WorkflowGateError) {
       return NextResponse.json({ error: e.message, required: e.required, current: e.current }, { status: 403 });
