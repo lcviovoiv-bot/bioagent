@@ -33,6 +33,15 @@ export async function freezeForJob(input: {
     tokenEstimateFen: input.tokenEstimateFen,
   });
 
+  // A retry after a committed freeze must not move the wallet again. The bill
+  // row and the freeze are created in one transaction below; this short-circuit
+  // covers the case where that transaction already committed.
+  const existing = await prisma.taskBill.findUnique({ where: { jobId: input.jobId } });
+  if (existing?.status === "running") {
+    const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: input.userId } });
+    return { wallet, bill: existing, frozenFen: existing.frozenFen };
+  }
+
   return prisma.$transaction(async (tx) => {
     const claimed = await tx.userWallet.updateMany({
       where: { userId: input.userId, availableFen: { gte: frozenFen } },

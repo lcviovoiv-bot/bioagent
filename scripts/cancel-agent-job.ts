@@ -10,18 +10,20 @@ async function main() {
   const jobId = process.argv[2];
   if (!jobId) throw new Error("job id required");
   const { prisma } = await import("../src/lib/db");
-  const res = await prisma.job.updateMany({
+  const { cancelJob } = await import("../src/lib/hpc/jobs");
+  const job = await prisma.job.findFirst({
     where: { id: jobId, adapter: "hpc-agent" },
-    data: {
-      status: "cancelled",
-      adapterStatus: "cancelled",
-      endedAt: new Date(),
-      agentLeaseUntil: null,
-      agentLeaseToken: null,
-      error: "cancelled for local E2E reset",
-    },
+    select: { id: true, userId: true },
   });
-  console.log(`cancelled ${res.count} job(s)`);
+  if (!job) {
+    console.log("cancelled 0 job(s)");
+    await prisma.$disconnect();
+    return;
+  }
+  // cancelJob releases the running bill and returns the plan to an approvable
+  // lock. A raw status update left the freeze and the plan stuck in confirming.
+  await cancelJob(job.id, job.userId);
+  console.log("cancelled 1 job(s)");
   await prisma.$disconnect();
 }
 
