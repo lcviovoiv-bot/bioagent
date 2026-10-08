@@ -235,6 +235,27 @@ ${CUSTOMER_RERUN.figures}
   return { seed, script, reproduce, environment: environment + "\n" };
 }
 
+function figureNumber(value: unknown, fallback: number): number {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function figureParams(input: AnalysisScriptInput) {
+  const params = input.params ?? {};
+  const kind = params.kind === "bar" || params.kind === "pca" || params.kind === "volcano" ? params.kind : "volcano";
+  const inputName = input.inputs.find((file) => file.name && file.name !== "in/")?.name || "";
+  const requested = typeof params.title === "string" ? params.title.trim() : "";
+  const title = requested && !/智生|biogenius|云算/i.test(requested) ? requested : kind === "bar" ? "Bar chart" : kind === "pca" ? "Sample means" : "Volcano plot";
+  return {
+    kind,
+    padj: figureNumber(params.padj ?? params.padjCutoff, 0.05),
+    absLog2Fc: figureNumber(params.absLog2Fc ?? params.log2fcCutoff, 1),
+    topN: figureNumber(params.topN, 10),
+    title,
+    inputName,
+  };
+}
+
 export async function writeAnalysisBundle(workDir: string, input: AnalysisScriptInput): Promise<AnalysisBundle> {
   const bundle = renderAnalysisBundle(input);
   const dir = join(workDir, "code");
@@ -253,7 +274,7 @@ export async function writeAnalysisBundle(workDir: string, input: AnalysisScript
             pipelineId: input.pipelineId,
             sampleCount: input.sampleCount,
             seed: bundle.seed,
-            figure: { kind: "volcano", padj: 0.05, absLog2Fc: 1, title: "Volcano plot" },
+            figure: figureParams(input),
           },
           null,
           2,

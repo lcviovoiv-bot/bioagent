@@ -79,6 +79,11 @@ export function PlanSummaryList({
       <Typography type="body-xs" weight="medium">
         {heading}
       </Typography>
+      {summary.boundInputs && summary.boundInputs.length > 0 ? (
+        <Typography type="body-xs" weight="medium">
+          输入文件：{summary.boundInputs.join("、")}
+        </Typography>
+      ) : null}
       <div className="space-y-2">
         {summary.steps.map((step, i) => (
           <PlanStepBlock key={`${step.label}-${i}`} step={step} index={i} />

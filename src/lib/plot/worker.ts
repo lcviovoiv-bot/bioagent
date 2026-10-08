@@ -1,7 +1,16 @@
 import { mkdir } from "fs/promises";
 import { runPlot, type PlotKind } from "./run";
 
-type Payload = { kind: PlotKind; sourceText: string; outDir: string; title?: string };
+type Payload = {
+  kind: PlotKind;
+  sourceText: string;
+  outDir: string;
+  title?: string;
+  padjCutoff?: number;
+  log2fcCutoff?: number;
+  topN?: number;
+  sourceName?: string;
+};
 
 async function main() {
   const raw = await new Promise<string>((resolve, reject) => {

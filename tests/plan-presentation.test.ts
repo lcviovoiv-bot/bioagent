@@ -96,6 +96,27 @@ describe("plan presentation is a sequential list", () => {
     assert.equal(formatPlanPresentation(locked), text);
   });
 
+  it("shows the bound input file name on the confirm summary", async () => {
+    const { readPlanSummary } = await import("../src/lib/plan/summary");
+    const summary = readPlanSummary({
+      pipelineId: "plot-agent-v1",
+      estimateFen: 40,
+      paramsJson: JSON.stringify({
+        lockedSummary: {
+          steps: [{ label: "读取表格" }],
+          tools: [],
+          estimateFen: 40,
+          pipelineId: "plot-agent-v1",
+          lockedAt: "2026-10-08T00:00:00.000Z",
+        },
+        inputBindings: [{ id: "file_deg", name: "deg.tsv", relPath: "uploads/deg.tsv" }],
+      }),
+    });
+    assert.deepEqual(summary.boundInputs, ["deg.tsv"]);
+    const list = readFileSync(new URL("../src/components/workbench/PlanSummaryList.tsx", import.meta.url), "utf8");
+    assert.match(list, /输入文件：/);
+  });
+
   it("rewrites stacked plan tables into the same list shape and leaves code fences alone", async () => {
     const { rewritePlanMarkdownTables } = await import("../src/lib/plan/present");
     const before = [

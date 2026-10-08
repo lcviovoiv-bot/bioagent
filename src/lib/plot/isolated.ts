@@ -4,6 +4,7 @@ import { createRequire } from "module";
 import { join } from "path";
 import { assertInside } from "@/lib/files";
 import { runPlot, type PlotKind } from "@/lib/plot/run";
+import type { VolcanoOptions } from "@/lib/plot/volcano";
 
 const PLOT_TIMEOUT_MS = 120_000;
 
@@ -13,19 +14,38 @@ export async function runPlotIsolated(input: {
   sourceText: string;
   outDir?: string;
   title?: string;
-}): Promise<{ file: string; log: string }> {
+} & VolcanoOptions): Promise<{ file: string; log: string }> {
   const workDir = assertInside(input.workDir, input.workDir);
   const outDir = assertInside(workDir, input.outDir || join(workDir, "out"));
   await mkdir(outDir, { recursive: true });
   await mkdir(join(workDir, "work"), { recursive: true });
   try {
-    const result = await runPlotChild({ kind: input.kind, sourceText: input.sourceText, outDir, title: input.title, workDir });
+    const result = await runPlotChild({
+      kind: input.kind,
+      sourceText: input.sourceText,
+      outDir,
+      title: input.title,
+      workDir,
+      padjCutoff: input.padjCutoff,
+      log2fcCutoff: input.log2fcCutoff,
+      topN: input.topN,
+      sourceName: input.sourceName,
+    });
     return {
       file: result.file,
       log: `${result.log}[plot] isolation=child-process timeout=${PLOT_TIMEOUT_MS}ms\n`,
     };
   } catch (e) {
-    const result = await runPlot({ kind: input.kind, sourceText: input.sourceText, outDir, title: input.title });
+    const result = await runPlot({
+      kind: input.kind,
+      sourceText: input.sourceText,
+      outDir,
+      title: input.title,
+      padjCutoff: input.padjCutoff,
+      log2fcCutoff: input.log2fcCutoff,
+      topN: input.topN,
+      sourceName: input.sourceName,
+    });
     const reason = e instanceof Error ? e.message : String(e);
     return {
       file: result.file,
@@ -45,6 +65,10 @@ function runPlotChild(input: {
   outDir: string;
   title?: string;
   workDir: string;
+  padjCutoff?: number;
+  log2fcCutoff?: number;
+  topN?: number;
+  sourceName?: string;
 }): Promise<{ file: string; log: string }> {
   const worker = join(process.cwd(), "src/lib/plot/worker.ts");
   return new Promise((resolve, reject) => {
@@ -96,6 +120,10 @@ function runPlotChild(input: {
         sourceText: input.sourceText,
         outDir: input.outDir,
         title: input.title,
+        padjCutoff: input.padjCutoff,
+        log2fcCutoff: input.log2fcCutoff,
+        topN: input.topN,
+        sourceName: input.sourceName,
       }),
     );
     child.stdin?.end();

@@ -6,6 +6,7 @@ import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { runPlotIsolated } from "@/lib/plot/isolated";
+import { plotOptionsFromParams } from "@/lib/plot/run";
 import { assertInside } from "@/lib/files";
 
 type Rec = {
@@ -65,9 +66,20 @@ export class LocalRunnerAdapter implements HpcAdapter {
       }
       if (rec.req.pipelineId === "plot-agent-v1") {
         const src = assertInside(workDir, String(rec.req.params.sourcePath || join(workDir, "in", "table.tsv")));
-        const kind = (rec.req.params.kind as "volcano" | "pca" | "bar") || "volcano";
+        const options = plotOptionsFromParams(rec.req.params);
+        const kind = options.kind || (rec.req.params.kind as "volcano" | "pca" | "bar") || "volcano";
         const text = await readFile(src, "utf8");
-        const result = await runPlotIsolated({ kind, sourceText: text, workDir, outDir: join(workDir, "out") });
+        const result = await runPlotIsolated({
+          kind,
+          sourceText: text,
+          workDir,
+          outDir: join(workDir, "out"),
+          title: options.title,
+          padjCutoff: options.padjCutoff,
+          log2fcCutoff: options.log2fcCutoff,
+          topN: options.topN,
+          sourceName: options.sourceName,
+        });
         rec.log += result.log;
         rec.status = "completed";
       } else if (rec.req.pipelineId === "bulk-rnaseq-v1") {
