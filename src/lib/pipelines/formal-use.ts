@@ -18,6 +18,7 @@ import {
   externalDepsOfSku,
   type NetworkProfile,
 } from "@/lib/pipelines/external-deps";
+import { isServerRealPipeline } from "@/lib/pipelines/real-ids";
 
 export type FormalUse = "ready" | "needs_env" | "stub" | "deferred" | "blocked";
 
@@ -64,9 +65,10 @@ function hasBlockingNetwork(deps: NetworkProfile[]): boolean {
   return deps.some((d) => BLOCKING_NETWORK.has(d));
 }
 
-function maturityOfSku(id: string): "demo" | "stub" | "local-fastq" | "hybrid" {
+function maturityOfSku(id: string): "demo" | "stub" | "local-fastq" | "hybrid" | "server" {
   if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "demo";
   if (id === "bulk-rnaseq-fastq-v1") return "local-fastq";
+  if (isServerRealPipeline(id)) return "server";
   if (HYBRID_SKU_IDS.has(id)) return "hybrid";
   return "stub";
 }
@@ -109,7 +111,7 @@ export function formalUseOfSku(id: string): FormalUse {
   if (id === "wgs-v1" || id === "wes-v1") return "blocked";
   const maturity = maturityOfSku(id);
   if (maturity === "stub") return "stub";
-  if (maturity === "demo" || maturity === "local-fastq") return "ready";
+  if (maturity === "demo" || maturity === "local-fastq" || maturity === "server") return "ready";
 
   if (hasBlockingNetwork(externalDepsOfSku(id))) return "needs_env";
   const runtime = EXISTING_SKU_RUNTIME[id]?.runtimeEnv;
@@ -130,6 +132,7 @@ export function formalNeedsOfAlias(alias: string): string[] {
 }
 
 export function formalNeedsOfSku(id: string): string[] {
+  if (isServerRealPipeline(id)) return [];
   const needs: string[] = [];
   const runtime = EXISTING_SKU_RUNTIME[id]?.runtimeEnv;
   if (runtime) {

@@ -1,3 +1,4 @@
+import { isServerRealPipeline } from "@/lib/pipelines/real-ids";
 import { createHash } from "crypto";
 import { mkdir, writeFile, readFile } from "fs/promises";
 import { dirname, isAbsolute, join, resolve, sep } from "path";
@@ -84,5 +85,10 @@ export function stageFileName(kind: string, filename: string, pipelineId: string
   }
   // Bulk RNA-Seq: only real count matrices, never DEG tables.
   if (inferred === "counts") return "counts.tsv";
+  if (isServerRealPipeline(pipelineId)) {
+    const safe = filename.replace(/[^a-zA-Z0-9._-]+/g, "_");
+    if (!safe || safe === "." || safe === "..") return null;
+    return safe;
+  }
   return null;
 }

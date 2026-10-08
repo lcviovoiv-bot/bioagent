@@ -282,6 +282,13 @@ export async function confirmAndSubmit(
     ...(JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>),
     ...(opts?.useDemoData ? { useDemoData: true } : {}),
   };
+  // Draft creation auto-binds whatever files the project already has. That
+  // binding happens before the customer checks「使用演示数据」. Once demo is
+  // requested, those ids must not suppress the bundled demo inputs.
+  if (opts?.useDemoData) {
+    delete planParams.inputFileIds;
+    delete planParams.datasetObjectIds;
+  }
   const chainSteps = Array.isArray(planParams.chainSteps)
     ? (planParams.chainSteps as BiogeniusChainStep[])
     : null;
@@ -720,7 +727,13 @@ async function stageInputs(
   const biogeniusDemo = join(process.cwd(), "vendor/biogenius/data/demo-counts.tsv");
   try {
     const biomniDir = join(process.cwd(), "data/demo/biomni");
-    if (pipelineId === "plot-agent-v1") {
+    const bundledDemo = join(process.cwd(), "data/demo/skus", pipelineId);
+    const bundledNames = await readdir(bundledDemo).catch(() => [] as string[]);
+    if (bundledNames.length) {
+      for (const name of bundledNames) {
+        await copyFile(join(bundledDemo, name), join(destIn, name));
+      }
+    } else if (pipelineId === "plot-agent-v1") {
       await copyFile(join(process.cwd(), "data/demo/deg.tsv"), join(destIn, "table.tsv")).catch(async () => {
         await copyFile(demoCounts, join(destIn, "table.tsv"));
       });
@@ -756,6 +769,18 @@ async function stageInputs(
     throw new MissingInputError();
   }
   return manifest;
+}
+
+function adapterFailureMessage(st: { status: string; logTail?: string }): string {
+  const lines = (st.logTail || "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const stripped = lines[i].replace(/^\[error\]\s*/, "");
+    if (stripped && stripped !== st.status && !stripped.startsWith("[")) return stripped.slice(0, 500);
+  }
+  return st.status;
 }
 
 export async function syncJob(jobId: string, opts?: { request?: Request }) {
@@ -900,7 +925,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         workflowStage: revise ? "revise_draft" : job.workflowStage,
         logTail: st.logTail,
         endedAt: new Date(),
-        error: st.status,
+        error: adapterFailureMessage(st),
       },
     });
     if (revise && job.planId) {

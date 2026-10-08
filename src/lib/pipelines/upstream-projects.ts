@@ -39,7 +39,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "enzyme-kinetics-v1",
     name: "酶动力学 / 生化光谱",
-    description: `酶动力学、ITC、圆二色谱与 RNA 二级结构特征。${HONEST_LOCAL}`,
+    description: "米氏方程（Vmax、Km）非线性拟合。服务器端真实计算。ITC / 圆二色谱不在本期。",
     priceFen: 200,
     priceMode: "per_run",
     unit: "次",
@@ -49,6 +49,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "biochemistry",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   }),
   project({
     id: "bioimaging-seg-v1",
@@ -81,7 +82,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "glycoengineering-v1",
     name: "糖基化工程",
-    description: `N-/O-糖基化位点与糖工程资源。${HONEST_LOCAL}`,
+    description: "蛋白序列 N-X-S/T（X≠P）糖基化基序扫描。服务器端真实计算。",
     priceFen: 300,
     priceMode: "per_run",
     unit: "次",
@@ -91,6 +92,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "glycoengineering",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   }),
   project({
     id: "cancer-cnv-v1",
@@ -109,7 +111,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "flow-cyto-v1",
     name: "流式 / FACS 表型",
-    description: `流式免疫分型、FACS 分选与细胞周期定量。${HONEST_LOCAL}`,
+    description: "事件×标记强度表的 k-means 分群（FlowJo 导出表，不是 FCS）。服务器端真实计算。",
     priceFen: 800,
     priceMode: "per_run",
     unit: "次",
@@ -119,11 +121,12 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "cell_biology",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   }),
   project({
     id: "molbio-clone-v1",
     name: "分子克隆 / 引物 / sgRNA",
-    description: `质粒注释、PCR、酶切、Golden Gate 与 knockout sgRNA。${HONEST_LOCAL}`,
+    description: "ORF、引物 Tm 与常见限制酶位点。服务器端真实计算。Golden Gate 组装不在本期。",
     priceFen: 200,
     priceMode: "per_run",
     unit: "次",
@@ -133,11 +136,12 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "molecular_biology",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   }),
   project({
     id: "crispr-edit-v1",
     name: "CRISPR 编辑结局分析",
-    description: `Cas9 突变结局与编辑效率占位（非 Perturb-seq 筛选）。${HONEST_LOCAL}`,
+    description: "克隆序列相对参考的未编辑/替换/indel 分类与编辑效率。不是 Perturb-seq。",
     priceFen: 800,
     priceMode: "per_run",
     unit: "次",
@@ -147,11 +151,12 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "genetics",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   }),
   project({
     id: "tf-motif-v1",
     name: "转录因子结合 / motif",
-    description: `TFBS 识别与 HOMER motif 富集占位。${HONEST_LOCAL}`,
+    description: "IUPAC 模体正负链精确扫描。不是 HOMER 富集。服务器端真实计算。",
     priceFen: 400,
     priceMode: "per_run",
     unit: "次",
@@ -161,11 +166,12 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "genetics",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   }),
   project({
     id: "immunology-assay-v1",
     name: "免疫学表型分析",
-    description: `CFSE 增殖、细胞因子、EBV 滴度与 IHC。${HONEST_LOCAL}`,
+    description: "ELISA 四参数标准曲线与样本浓度回算。服务器端真实计算。",
     priceFen: 600,
     priceMode: "per_run",
     unit: "次",
@@ -175,6 +181,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "immunology",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   }),
   project({
     id: "bacterial-genome-v1",
@@ -221,7 +228,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "physiology-v1",
     name: "生理信号 / 影像生理",
-    description: `血流动力、余弦节律、ADC、纤毛频率与斑块定量。${HONEST_LOCAL}`,
+    description: "24h 余弦节律拟合与分组 Welch/ANOVA。服务器端真实计算。影像生理不在本期。",
     priceFen: 600,
     priceMode: "per_run",
     unit: "次",
@@ -231,6 +238,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "physiology",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   }),
   project({
     id: "synbio-circuit-v1",

@@ -35,35 +35,35 @@
   {
     "id": "scrna-seq-v1",
     "name": "单细胞 RNA-Seq 标准",
-    "description": "Scanpy 风格质控聚类混合编排（OpenClaw 已接线）；真计算需 sc-base，缺省走 stub adapter",
+    "description": "计数矩阵质控、log 标准化、PCA、k-means 聚类与 marker。服务器端真实计算，不是 Cell Ranger / FASTQ。",
     "priceFen": 2000,
     "priceMode": "per_sample",
     "defaultCpus": 8,
     "defaultMemMb": 32768,
     "defaultTimeSec": 1800,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "enrichment-v1",
     "name": "GO/KEGG/Reactome 富集",
-    "description": "差异基因列表富集占位，返回通路表与简图",
+    "description": "差异基因或基因列表的离线 GO/通路 ORA 与预排序 GSEA（精选基因集，可替换 GMT）。",
     "priceFen": 150,
     "priceMode": "per_run",
     "defaultCpus": 2,
     "defaultMemMb": 4096,
     "defaultTimeSec": 180,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "plot-pro-v1",
     "name": "发表级图版扩展",
-    "description": "在 Plot Agent 基础上补齐组图、配色与图注占位",
+    "description": "火山图、热图、PCA、箱线图与 Kaplan-Meier。图中不含产品水印。",
     "priceFen": 80,
     "priceMode": "per_run",
     "defaultCpus": 1,
     "defaultMemMb": 2048,
     "defaultTimeSec": 180,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "chipseq-v1",
@@ -134,24 +134,24 @@
   {
     "id": "trajectory-v1",
     "name": "轨迹 / RNA velocity",
-    "description": "拟时序与 RNA velocity 占位，可接单细胞上游结果",
+    "description": "表达矩阵上的扩散拟时序（PCA + k 近邻图距离）。不是 RNA velocity。",
     "priceFen": 1200,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 16384,
     "defaultTimeSec": 1200,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "cell-comm-v1",
     "name": "细胞通讯",
-    "description": "配体-受体 / CellChat 风格占位",
+    "description": "细胞类型表达矩阵上的配体-受体打分（精选受体对，不是 CellChat 全库）。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 8192,
     "defaultTimeSec": 900,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "tcr-bcr-v1",
@@ -244,13 +244,13 @@
   {
     "id": "proteomics-v1",
     "name": "蛋白质组学",
-    "description": "搜库定量与差异占位",
+    "description": "蛋白强度矩阵的 log2 差异分析（Welch + BH）。不是质谱搜库。",
     "priceFen": 2000,
     "priceMode": "per_sample",
     "defaultCpus": 8,
     "defaultMemMb": 16384,
     "defaultTimeSec": 1800,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "structure-query-v1",
@@ -266,13 +266,13 @@
   {
     "id": "multiomics-grn-v1",
     "name": "多组学调控网络",
-    "description": "多组学整合与 GRN 推断占位",
+    "description": "表达矩阵共表达网络（相关、软阈值、拓扑重叠、模块）。WGCNA-lite，不是完整 WGCNA。",
     "priceFen": 3000,
     "priceMode": "per_run",
     "defaultCpus": 8,
     "defaultMemMb": 32768,
     "defaultTimeSec": 2400,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "gwas-v1",
@@ -321,13 +321,13 @@
   {
     "id": "enzyme-kinetics-v1",
     "name": "酶动力学 / 生化光谱",
-    "description": "酶动力学、ITC、圆二色谱与 RNA 二级结构特征。本地 stub 占位，不提交天河。",
+    "description": "米氏方程（Vmax、Km）非线性拟合。服务器端真实计算。ITC / 圆二色谱不在本期。",
     "priceFen": 200,
     "priceMode": "per_run",
     "defaultCpus": 2,
     "defaultMemMb": 4096,
     "defaultTimeSec": 300,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "bioimaging-seg-v1",
@@ -354,13 +354,13 @@
   {
     "id": "glycoengineering-v1",
     "name": "糖基化工程",
-    "description": "N-/O-糖基化位点与糖工程资源。本地 stub 占位，不提交天河。",
+    "description": "蛋白序列 N-X-S/T（X≠P）糖基化基序扫描。服务器端真实计算。",
     "priceFen": 300,
     "priceMode": "per_run",
     "defaultCpus": 2,
     "defaultMemMb": 4096,
     "defaultTimeSec": 300,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "cancer-cnv-v1",
@@ -376,57 +376,57 @@
   {
     "id": "flow-cyto-v1",
     "name": "流式 / FACS 表型",
-    "description": "流式免疫分型、FACS 分选与细胞周期定量。本地 stub 占位，不提交天河。",
+    "description": "事件×标记强度表的 k-means 分群（FlowJo 导出表，不是 FCS）。服务器端真实计算。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 8192,
     "defaultTimeSec": 600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "molbio-clone-v1",
     "name": "分子克隆 / 引物 / sgRNA",
-    "description": "质粒注释、PCR、酶切、Golden Gate 与 knockout sgRNA。本地 stub 占位，不提交天河。",
+    "description": "ORF、引物 Tm 与常见限制酶位点。服务器端真实计算。Golden Gate 组装不在本期。",
     "priceFen": 200,
     "priceMode": "per_run",
     "defaultCpus": 2,
     "defaultMemMb": 4096,
     "defaultTimeSec": 300,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "crispr-edit-v1",
     "name": "CRISPR 编辑结局分析",
-    "description": "Cas9 突变结局与编辑效率占位（非 Perturb-seq 筛选）。本地 stub 占位，不提交天河。",
+    "description": "克隆序列相对参考的未编辑/替换/indel 分类与编辑效率。不是 Perturb-seq。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 8192,
     "defaultTimeSec": 600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "tf-motif-v1",
     "name": "转录因子结合 / motif",
-    "description": "TFBS 识别与 HOMER motif 富集占位。本地 stub 占位，不提交天河。",
+    "description": "IUPAC 模体正负链精确扫描。不是 HOMER 富集。服务器端真实计算。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 8192,
     "defaultTimeSec": 600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "immunology-assay-v1",
     "name": "免疫学表型分析",
-    "description": "CFSE 增殖、细胞因子、EBV 滴度与 IHC。本地 stub 占位，不提交天河。",
+    "description": "ELISA 四参数标准曲线与样本浓度回算。服务器端真实计算。",
     "priceFen": 600,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 8192,
     "defaultTimeSec": 600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "bacterial-genome-v1",
@@ -464,13 +464,13 @@
   {
     "id": "physiology-v1",
     "name": "生理信号 / 影像生理",
-    "description": "血流动力、余弦节律、ADC、纤毛频率与斑块定量。本地 stub 占位，不提交天河。",
+    "description": "24h 余弦节律拟合与分组 Welch/ANOVA。服务器端真实计算。影像生理不在本期。",
     "priceFen": 600,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 8192,
     "defaultTimeSec": 600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "synbio-circuit-v1",
@@ -629,13 +629,13 @@
   {
     "id": "bulk-bridge-v1",
     "name": "Bulk → 单细胞 / 轨迹桥接",
-    "description": "Bulk2Single 细胞比例与合成细胞，或 BulkTrajBlend 轨迹插值。mode=deconv|trajblend。env=sc-base。可走 BioGenius Plan/Execute 网关；本期默认本地编排，不提交天河。",
+    "description": "bulk 表达与细胞类型特征矩阵的非负最小二乘比例估计。服务器端真实计算，不是轨迹插值。",
     "priceFen": 1500,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 16384,
     "defaultTimeSec": 1200,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "spatial-neighbors-v1",

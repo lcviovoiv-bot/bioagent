@@ -31,12 +31,12 @@ describe("formalUse honesty", () => {
     assert.equal(formalUseOfAlias("openclaw-single-downstream-analysis"), "stub");
   });
 
-  it("aligns scrna-seq-v1 / spatial-tx-v1 maturity to hybrid with needs_env", () => {
-    assert.equal(pipelineMaturity("scrna-seq-v1"), "hybrid");
+  it("aligns scrna-seq-v1 to the server runner and spatial-tx-v1 to hybrid needs_env", () => {
+    assert.equal(pipelineMaturity("scrna-seq-v1"), "server");
     assert.equal(pipelineMaturity("spatial-tx-v1"), "hybrid");
-    assert.equal(formalUseOfSku("scrna-seq-v1"), "needs_env");
+    assert.equal(formalUseOfSku("scrna-seq-v1"), "ready");
     assert.equal(formalUseOfSku("spatial-tx-v1"), "needs_env");
-    assert.match(catalogHonestyNote("scrna-seq-v1"), /needs_env|sc-base/);
+    assert.match(catalogHonestyNote("scrna-seq-v1"), /计数矩阵/);
     assert.match(catalogHonestyNote("spatial-tx-v1"), /needs_env|sc-base/);
   });
 
@@ -45,9 +45,9 @@ describe("formalUse honesty", () => {
     assert.equal(items.length, PIPELINES.length);
     const scrna = items.find((i) => i.id === "scrna-seq-v1");
     assert.ok(scrna);
-    assert.equal(scrna.maturity, "hybrid");
-    assert.equal(scrna.formalUse, "needs_env");
-    assert.ok(scrna.needs.some((n) => n.includes("sc-base")));
+    assert.equal(scrna.maturity, "server");
+    assert.equal(scrna.formalUse, "ready");
+    assert.deepEqual(scrna.needs, []);
     const plot = items.find((i) => i.id === "plot-agent-v1");
     assert.equal(plot?.formalUse, "ready");
     const wgs = items.find((i) => i.id === "wgs-v1");

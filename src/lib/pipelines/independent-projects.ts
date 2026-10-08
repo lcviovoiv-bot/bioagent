@@ -42,7 +42,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
   project({
     id: "bulk-bridge-v1",
     name: "Bulk → 单细胞 / 轨迹桥接",
-    description: `Bulk2Single 细胞比例与合成细胞，或 BulkTrajBlend 轨迹插值。mode=deconv|trajblend。env=sc-base。${HONEST_HYBRID}`,
+    description: "bulk 表达与细胞类型特征矩阵的非负最小二乘比例估计。服务器端真实计算，不是轨迹插值。",
     priceFen: 1500,
     priceMode: "per_run",
     unit: "项目",
@@ -50,11 +50,12 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     defaultMemMb: 16384,
     defaultTimeSec: 1200,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "genomics",
-    runtimeEnv: "sc-base",
+    runtimeEnv: "local",
     installPhase: 2,
     fiSkillDir: "bulk-to-single-deconvolution",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   }),
   project({
     id: "spatial-neighbors-v1",

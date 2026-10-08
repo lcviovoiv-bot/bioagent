@@ -15,6 +15,7 @@ import {
 } from "@/lib/pipelines/external-deps";
 import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
 import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
+import { isServerRealPipeline } from "@/lib/pipelines/real-ids";
 import { UPSTREAM_PROJECTS } from "@/lib/pipelines/upstream-projects";
 
 export type TianheRequirement = "tianhe" | "local" | "hybrid";
@@ -214,7 +215,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "scrna-seq-v1",
     name: "单细胞 RNA-Seq 标准",
     description:
-      "Scanpy 风格质控聚类混合编排（OpenClaw 已接线）；真计算需 sc-base，缺省走 stub adapter",
+      "计数矩阵质控、log 标准化、PCA、k-means 聚类与 marker。服务器端真实计算，不是 Cell Ranger / FASTQ。",
     priceFen: 2000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(2000, "样本"),
@@ -222,13 +223,14 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 32768,
     defaultTimeSec: 1800,
     defaultSamples: 4,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "genomics",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   },
   {
     id: "enrichment-v1",
     name: "GO/KEGG/Reactome 富集",
-    description: "差异基因列表富集占位，返回通路表与简图",
+    description: "差异基因或基因列表的离线 GO/通路 ORA 与预排序 GSEA（精选基因集，可替换 GMT）。",
     priceFen: 150,
     priceMode: "per_run",
     priceCopy: creditsCopy(150, "次"),
@@ -238,11 +240,12 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "genomics",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   },
   {
     id: "plot-pro-v1",
     name: "发表级图版扩展",
-    description: "在 Plot Agent 基础上补齐组图、配色与图注占位",
+    description: "火山图、热图、PCA、箱线图与 Kaplan-Meier。图中不含产品水印。",
     priceFen: 80,
     priceMode: "per_run",
     priceCopy: creditsCopy(80, "次"),
@@ -252,6 +255,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "support_tools",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   },
   {
     id: "chipseq-v1",
@@ -353,7 +357,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "trajectory-v1",
     name: "轨迹 / RNA velocity",
-    description: "拟时序与 RNA velocity 占位，可接单细胞上游结果",
+    description: "表达矩阵上的扩散拟时序（PCA + k 近邻图距离）。不是 RNA velocity。",
     priceFen: 1200,
     priceMode: "per_run",
     priceCopy: creditsCopy(1200, "项目"),
@@ -361,13 +365,14 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 16384,
     defaultTimeSec: 1200,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "genomics",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   },
   {
     id: "cell-comm-v1",
     name: "细胞通讯",
-    description: "配体-受体 / CellChat 风格占位",
+    description: "细胞类型表达矩阵上的配体-受体打分（精选受体对，不是 CellChat 全库）。",
     priceFen: 800,
     priceMode: "per_run",
     priceCopy: creditsCopy(800, "项目"),
@@ -375,8 +380,9 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 8192,
     defaultTimeSec: 900,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "cell_biology",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   },
   {
     id: "tcr-bcr-v1",
@@ -493,7 +499,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "proteomics-v1",
     name: "蛋白质组学",
-    description: "搜库定量与差异占位",
+    description: "蛋白强度矩阵的 log2 差异分析（Welch + BH）。不是质谱搜库。",
     priceFen: 2000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(2000, "样本"),
@@ -501,8 +507,9 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 16384,
     defaultTimeSec: 1800,
     defaultSamples: 6,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "biochemistry",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   },
   {
     id: "structure-query-v1",
@@ -521,7 +528,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "multiomics-grn-v1",
     name: "多组学调控网络",
-    description: "多组学整合与 GRN 推断占位",
+    description: "表达矩阵共表达网络（相关、软阈值、拓扑重叠、模块）。WGCNA-lite，不是完整 WGCNA。",
     priceFen: 3000,
     priceMode: "per_run",
     priceCopy: creditsCopy(3000, "项目"),
@@ -529,8 +536,9 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 32768,
     defaultTimeSec: 2400,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "systems_biology",
+    deliverySpec: { minInputs: 1, requiredOutputs: ["result.tsv", "REPORT.md", "task.log", "outputs.json"] },
   },
   {
     id: "gwas-v1",
@@ -610,7 +618,7 @@ export const PIPELINE_DOMAIN: Record<string, BiomniDomain> = Object.fromEntries(
 
 export const HUMAN_GENETICS_REFUSAL = "人源 WGS/WES 需人类遗传资源合规，平台暂不承接。";
 
-export type PipelineMaturity = "demo" | "stub" | "local-fastq" | "hybrid";
+export type PipelineMaturity = "demo" | "stub" | "local-fastq" | "hybrid" | "server";
 export type PipelineCapabilityStatus = "live" | "configured" | "demo" | "stub" | "coming_soon";
 export type PipelineEvidenceKind = "real_tool" | "generated_script" | "mock" | "template" | "external_agent";
 
@@ -651,6 +659,7 @@ export function pipelineRequiresFastqReads(id: string): boolean {
 export function pipelineMaturity(id: string): PipelineMaturity {
   if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "demo";
   if (id === "bulk-rnaseq-fastq-v1") return "local-fastq";
+  if (isServerRealPipeline(id)) return "server";
   if (HYBRID_CHAIN_IDS.has(id)) return "hybrid";
   return "stub";
 }
@@ -660,6 +669,7 @@ export function pipelineCapabilityStatus(id: string): PipelineCapabilityStatus {
   if (isComingSoon(id)) return "coming_soon";
   const maturity = pipelineMaturity(id);
   if (maturity === "stub") return "stub";
+  if (maturity === "server") return "live";
   if (maturity === "demo") return "demo";
   if (id === "biogenius-v1") return "configured";
   return "configured";
@@ -667,7 +677,7 @@ export function pipelineCapabilityStatus(id: string): PipelineCapabilityStatus {
 
 export function pipelineEvidenceKind(id: string): PipelineEvidenceKind {
   if (pipelineCapabilityStatus(id) === "stub") return "template";
-  if (pipelineCapabilityStatus(id) === "demo") return "real_tool";
+  if (pipelineCapabilityStatus(id) === "demo" || pipelineMaturity(id) === "server") return "real_tool";
   if (id === "biogenius-v1") return "external_agent";
   if (id === "bulk-rnaseq-fastq-v1") return "real_tool";
   return "generated_script";
@@ -704,7 +714,12 @@ export function stubProductionSubmissionAllowed(): boolean {
  */
 export function productionComputeWired(id: string): boolean {
   const maturity = pipelineMaturity(id);
-  return maturity === "demo" || maturity === "local-fastq" || id === "biogenius-v1";
+  return maturity === "demo" || maturity === "local-fastq" || maturity === "server" || id === "biogenius-v1";
+}
+
+/** Customer-facing refusal for SKUs that still have no real runner. */
+export function comingSoonSubmissionMessage(id: string): string {
+  return `pipeline ${id} 即将上线（coming soon）：仍是 stub/占位 runner，尚未接入真实计算。生产环境不接受提交，也不会返回占位结果。`;
 }
 
 /**
@@ -792,9 +807,7 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
     }
   }
   if (!stubProductionSubmissionAllowed() && !productionComputeWired(id)) {
-    throw new Error(
-      `pipeline ${id} 未接入生产级真实计算（stub/占位 runner），生产环境禁止提交计费；演示请走 useDemoData，或显式设置 BIOGENIUS_ALLOW_STUB_PRODUCTION=1`,
-    );
+    throw new Error(comingSoonSubmissionMessage(id));
   }
   return getPipeline(id);
 }
@@ -883,9 +896,7 @@ export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "人源默认不可提交（合规未完成）";
   if (id === "ngs-analysis-v1") return "ngs-cli 编排；人源 WGS/WES 不可提交（本地执行）";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径（本地执行）";
-  if (id === "scrna-seq-v1") {
-    return "混合编排（OpenClaw 已接线）；真计算需 sc-base / conda Phase1，当前 stub adapter · formalUse=needs_env";
-  }
+  if (id === "scrna-seq-v1") return "计数矩阵真实聚类（服务器）；FASTQ / Cell Ranger 仍未接通";
   if (id === "spatial-tx-v1") {
     return "混合编排（空间 IO/预处理 hub）；真计算需 sc-base，当前 stub adapter · formalUse=needs_env";
   }
@@ -900,7 +911,8 @@ export function catalogHonestyNote(id: string): string {
   if (id === "spatial-deconv-v1") return "spatial-r（RCTD/SPOTlight），不与 sc-base 混装";
   if (id === "tooluniverse-bus-v1") return "工具总线，不是 Scanpy 替代；优先级低于原子节点";
   if (id === "tme-immune-v1") return "Phase 6 最后装；env-biomni";
-  if (id === "proteomics-v1") return "占位；DVP 硬件链未部署时仅作映射 SKU";
+  if (id === "enrichment-v1") return "离线基因集 ORA + GSEA；不是 KEGG 全库";
+  if (pipelineMaturity(id) === "server") return "服务器端真实计算，非占位";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";
   if (pipelineMaturity(id) === "hybrid") return "混合编排 / 专家节点（本地执行）";
   return "占位流程，非科学交付";

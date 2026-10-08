@@ -1,6 +1,8 @@
 import { mkdir, readFile, readdir, writeFile } from "fs/promises";
 import { join } from "path";
-import { getPipeline } from "@/lib/pipelines/catalog";
+import { comingSoonSubmissionMessage, getPipeline, stubProductionSubmissionAllowed } from "@/lib/pipelines/catalog";
+import { executeRealRunner, hasRealRunner } from "@/lib/pipelines/real-runner";
+import "@/lib/pipelines/runners/phase1";
 import {
   NGS_EXPERT_IDS,
   SPATIAL_PIPELINE_ORDER,
@@ -70,6 +72,12 @@ export async function runPipelineStub(input: {
   params?: Record<string, unknown>;
   onLog?: (line: string) => void;
 }): Promise<{ log: string }> {
+  if (hasRealRunner(input.pipelineId)) {
+    return executeRealRunner(input);
+  }
+  if (!stubProductionSubmissionAllowed()) {
+    throw new Error(comingSoonSubmissionMessage(input.pipelineId));
+  }
   const pipe = getPipeline(input.pipelineId);
   const outDir = join(input.workDir, "out");
   await mkdir(outDir, { recursive: true });
