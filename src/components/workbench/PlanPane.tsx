@@ -52,11 +52,18 @@ export function PlanPane({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [useDemoData, setUseDemoData] = useState(false);
+  const [bindingNote, setBindingNote] = useState("");
+  const [rebindFileId, setRebindFileId] = useState("");
   const [jobMetaSteps, setJobMetaSteps] = useState<ReturnType<typeof parseWorkflowMeta>["steps"]>();
 
   async function refresh() {
     const res = await fetch("/api/projects", { headers: authHeaders() });
-    let data: { files?: ListedFile[]; plans?: Plan[]; error?: string } = {};
+    let data: {
+      files?: ListedFile[];
+      plans?: Plan[];
+      error?: string;
+      inputBindingNotices?: Record<string, string>;
+    } = {};
     try {
       const raw = await res.text();
       data = raw ? (JSON.parse(raw) as typeof data) : {};
@@ -69,7 +76,9 @@ export function PlanPane({
       return;
     }
     setFiles(data.files || []);
+    const notices = (data.inputBindingNotices || {}) as Record<string, string>;
     const found = (data.plans || []).find((p: Plan) => p.id === planId) || data.plans?.[0];
+    if (found?.id && notices[found.id]) setBindingNote(notices[found.id]);
     if (found) setPlan(found);
     else if (!planId) setPlan(null);
 
@@ -127,12 +136,17 @@ export function PlanPane({
       const res = await fetch(`/api/plans/${plan.id}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ useDemoData }),
+        body: JSON.stringify({
+          useDemoData,
+          ...(rebindFileId && !useDemoData ? { inputFileIds: [rebindFileId] } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "提交失败");
-        toast.error(data.error || "提交失败");
+        const message = data.error || "提交失败";
+        setError(message);
+        if (data.code === "stale_input_binding" || /演示数据|重新选择/.test(message)) setBindingNote(message);
+        toast.error(message);
         return;
       }
       const target = String(data.computeTarget || data.job?.adapter || "");
@@ -249,6 +263,30 @@ export function PlanPane({
                   : "未上传文件时，使用内置演示数据（FASTQ 流程为质粒模拟双端读段，会在日志里标明）"}
               </span>
             </label>
+            {bindingNote ? (
+              <div className="mt-2 space-y-2">
+                <Typography type="body-xs" className="text-amber-800">
+                  {bindingNote}
+                </Typography>
+                {files.length ? (
+                  <label className="block text-xs text-muted-foreground">
+                    改用本项目文件
+                    <select
+                      className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
+                      value={rebindFileId}
+                      onChange={(e) => setRebindFileId(e.target.value)}
+                    >
+                      <option value="">不更换（使用修复后的绑定，或勾选演示数据）</option>
+                      {files.map((file) => (
+                        <option key={file.id} value={file.id}>
+                          {file.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+              </div>
+            ) : null}
             {plan.workflowStage === "revise_draft" && (
               <button
                 type="button"

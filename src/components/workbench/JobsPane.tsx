@@ -146,6 +146,9 @@ function LockedPlanTaskCard({
   const [busy, setBusy] = useState(false);
   const [useDemoData, setUseDemoData] = useState(false);
   const [note, setNote] = useState("");
+  const [bindingNote, setBindingNote] = useState("");
+  const [bindableFiles, setBindableFiles] = useState<{ id: string; name: string }[]>([]);
+  const [rebindFileId, setRebindFileId] = useState("");
 
   useEffect(() => {
     if (!planId) {
@@ -157,7 +160,12 @@ function LockedPlanTaskCard({
       const res = await fetch(`/api/plans/${planId}`, { headers: authHeaders() });
       if (!res.ok) return;
       const data = await res.json();
-      if (alive) setPlan(data.plan || null);
+      if (!alive) return;
+      setPlan(data.plan || null);
+      if (typeof data.inputBindingNotice === "string" && data.inputBindingNotice) {
+        setBindingNote(data.inputBindingNotice);
+      }
+      setBindableFiles(Array.isArray(data.bindableFiles) ? data.bindableFiles : []);
     })();
     return () => {
       alive = false;
@@ -213,11 +221,16 @@ function LockedPlanTaskCard({
       const res = await fetch(`/api/plans/${plan.id}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ useDemoData }),
+        body: JSON.stringify({
+          useDemoData,
+          ...(rebindFileId && !useDemoData ? { inputFileIds: [rebindFileId] } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "批准失败");
+        const message = data.error || "批准失败";
+        setBindingNote(message);
+        toast.error(message);
         return;
       }
       const target = String(data.computeTarget || data.job?.adapter || "");
@@ -227,7 +240,9 @@ function LockedPlanTaskCard({
           : target === "biogenius"
             ? "已进入分析网关逐步编排。"
             : "";
-      setNote(`${CONFIRM_COPY.approvedDetail} ${where}`.trim());
+      const healed = typeof data.inputBindingNotice === "string" ? data.inputBindingNotice : "";
+      setBindingNote("");
+      setNote(`${CONFIRM_COPY.approvedDetail} ${where} ${healed}`.trim());
       toast.success(`${CONFIRM_COPY.approvedDetail} ${where}`.trim());
       onApproved();
     } finally {
@@ -266,6 +281,30 @@ function LockedPlanTaskCard({
             : "未上传文件时，使用内置演示数据（FASTQ 流程为质粒模拟双端读段，会在日志里标明）"}
         </span>
       </label>
+      {bindingNote ? (
+        <div className="mt-2 space-y-2">
+          <Typography type="body-xs" className="text-amber-800 dark:text-amber-200/90">
+            {bindingNote}
+          </Typography>
+          {bindableFiles.length ? (
+            <label className="block text-xs text-muted-foreground">
+              改用本项目文件
+              <select
+                className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
+                value={rebindFileId}
+                onChange={(e) => setRebindFileId(e.target.value)}
+              >
+                <option value="">不更换（使用修复后的绑定，或勾选演示数据）</option>
+                {bindableFiles.map((file) => (
+                  <option key={file.id} value={file.id}>
+                    {file.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </div>
+      ) : null}
       {orphan ? (
         <button
           type="button"

@@ -66,7 +66,10 @@ export class MissingInputError extends Error {
 
 export class InputBindingError extends Error {
   status = 400;
-  constructor(message: string) {
+  code?: string;
+  constructor(message: string, code?: string) {
     super(message);
+    this.name = "InputBindingError";
+    this.code = code;
   }
 }

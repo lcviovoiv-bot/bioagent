@@ -1,6 +1,6 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from "fs/promises";
 import { createHash } from "crypto";
-import { join } from "path";
+import { join, sep } from "path";
 import { prisma } from "@/lib/db";
 import { closeJobBill, freezeForPlanConfirm } from "@/lib/billing/plan-confirm-freeze";
 import { tickWatchdog } from "@/lib/billing/watchdog";
@@ -59,6 +59,13 @@ import { choosePlacement } from "@/lib/hpc/placement";
 import { recordRecoveryEvent } from "@/lib/hpc/recovery";
 import { buildDataContract } from "@/lib/data/profile";
 import { latestFilesByName } from "@/lib/uploads/session";
+import {
+  collapseByStageName,
+  healAnalysisPlan,
+  STALE_INPUT_BINDING_CODE,
+  STALE_INPUT_CLEARED_MESSAGE,
+  writeBindingParams,
+} from "@/lib/plan/input-binding";
 
 /**
  * Map a staged input manifest onto the { uri, sizeBytes } shape choosePlacement
@@ -109,28 +116,55 @@ export async function createDraftPlan(input: {
   // Auto-bind the project's own uploads (数据区) so approving a draft never
   // dies on MissingInputError when the user already dropped matching files.
   // Latest file wins per name (re-upload supersedes), only files the pipeline
-  // actually stages (stageFileName) are picked, explicit selection and the
-  // demo-data flag always take precedence.
+  // actually stages (stageFileName) are picked, and files that would land on
+  // the same staged name are collapsed (Plot Agent keeps one table, preferring
+  // a DEG/volcano file). Explicit selection and the demo-data flag always take
+  // precedence. Ids from another project are never stored.
   const hasExplicitInputs =
     Array.isArray(params.inputFileIds) ||
     Array.isArray(params.datasetObjectIds) ||
     params.useDemoData === true;
+  if (Array.isArray(params.inputFileIds)) {
+    const ids = params.inputFileIds.map(String).filter(Boolean);
+    const owned = ids.length
+      ? await prisma.projectFile.findMany({ where: { id: { in: ids }, projectId: input.projectId } })
+      : [];
+    const byId = new Map(owned.map((file) => [file.id, file]));
+    const ordered = ids.flatMap((id) => {
+      const file = byId.get(id);
+      return file && file.projectId === input.projectId ? [file] : [];
+    });
+    writeBindingParams(params, collapseByStageName(ordered, input.pipelineId).kept);
+  }
+  if (Array.isArray(params.datasetObjectIds)) {
+    const ids = params.datasetObjectIds.map(String).filter(Boolean);
+    const owned = ids.length
+      ? await prisma.datasetObject.findMany({
+          where: { id: { in: ids }, dataset: { projectId: input.projectId, userId: input.userId } },
+        })
+      : [];
+    const keep = new Set(owned.map((object) => object.id));
+    const next = ids.filter((id) => keep.has(id));
+    if (next.length) params.datasetObjectIds = next;
+    else delete params.datasetObjectIds;
+  }
   if (!hasExplicitInputs) {
-    const bindable = latestFilesByName(
-      await prisma.projectFile.findMany({
-        where: { projectId: input.projectId },
-        // Newest-first: a delivered job re-imports 30+ output files into the
-        // project, so with createdAt asc + take 50 the user's freshly
-        // uploaded FASTQs fell outside the window and a bulk-rnaseq-fastq
-        // draft auto-bound an unrelated old metadata table instead of the
-        // uploaded reads. Newest-first keeps the user's own uploads in range.
-        orderBy: { createdAt: "desc" },
-        take: 50,
-      }),
-    )
-      .filter((f) => stageFileName(f.kind, f.name, input.pipelineId))
-      .slice(0, 12);
-    if (bindable.length) params.inputFileIds = bindable.map((f) => f.id);
+    const bindable = collapseByStageName(
+      latestFilesByName(
+        await prisma.projectFile.findMany({
+          where: { projectId: input.projectId },
+          // Newest-first: a delivered job re-imports 30+ output files into the
+          // project, so with createdAt asc + take 50 the user's freshly
+          // uploaded FASTQs fell outside the window and a bulk-rnaseq-fastq
+          // draft auto-bound an unrelated old metadata table instead of the
+          // uploaded reads. Newest-first keeps the user's own uploads in range.
+          orderBy: { createdAt: "desc" },
+          take: 50,
+        }),
+      ).filter((file) => file.projectId === input.projectId && stageFileName(file.kind, file.name, input.pipelineId)),
+      input.pipelineId,
+    ).kept.slice(0, 12);
+    writeBindingParams(params, bindable);
   }
   const pipe = assertPipelineSubmittable(input.pipelineId, params);
   // BioMaster parity: a plan must carry resolvable route evidence.
@@ -247,7 +281,13 @@ async function attachAnalysisBundle(
 export async function confirmAndSubmit(
   planId: string,
   userId: string,
-  opts?: { useDemoData?: boolean; conversationId?: string; billingRequest?: Request },
+  opts?: {
+    useDemoData?: boolean;
+    conversationId?: string;
+    billingRequest?: Request;
+    /** Replace stored file ids before healing. Cross-project ids are dropped. */
+    inputFileIds?: string[];
+  },
 ) {
   const plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
   if (!plan) throw new Error("计划不存在");
@@ -260,6 +300,26 @@ export async function confirmAndSubmit(
 
   const planStage = (plan.workflowStage || "plan") as import("@/lib/workflow/stages").WorkflowStage;
   assertCanConfirm(plan.status, planStage);
+
+  // Heal while the plan is still draft/locked. Confirm used to reject the
+  // whole submit when any stored id was missing, including when demo data was
+  // selected and when indexOutputs had recreated the same output path.
+  let current = plan;
+  if (opts?.inputFileIds && (plan.status === "draft" || plan.status === "locked")) {
+    let rebound: Record<string, unknown> = {};
+    try {
+      rebound = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
+    } catch {
+      rebound = {};
+    }
+    rebound.inputFileIds = opts.inputFileIds;
+    delete rebound.inputBindings;
+    current = await prisma.analysisPlan.update({
+      where: { id: plan.id },
+      data: { paramsJson: JSON.stringify(rebound) },
+    });
+  }
+  const healed = await healAnalysisPlan(current);
 
   const claimed = await prisma.analysisPlan.updateMany({
     where: { id: planId, userId, status: { in: ["draft", "locked"] } },
@@ -279,7 +339,7 @@ export async function confirmAndSubmit(
   }
 
   const planParams: Record<string, unknown> = {
-    ...(JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>),
+    ...(JSON.parse(healed.plan.paramsJson || "{}") as Record<string, unknown>),
     ...(opts?.useDemoData ? { useDemoData: true } : {}),
   };
   const chainSteps = Array.isArray(planParams.chainSteps)
@@ -343,9 +403,17 @@ export async function confirmAndSubmit(
   try {
     await mkdir(join(workDir, "in"), { recursive: true });
     await mkdir(join(workDir, "out"), { recursive: true });
-    const inputManifest = await stageInputs(userId, plan.projectId, workDir, plan.pipelineId, planParams, {
-      allowExternalPaths: adapterName === "hpc-agent",
-    });
+    let inputManifest;
+    try {
+      inputManifest = await stageInputs(userId, plan.projectId, workDir, plan.pipelineId, planParams, {
+        allowExternalPaths: adapterName === "hpc-agent",
+      });
+    } catch (e) {
+      if (e instanceof MissingInputError && healed.dropped > 0) {
+        throw new InputBindingError(STALE_INPUT_CLEARED_MESSAGE, STALE_INPUT_BINDING_CODE);
+      }
+      throw e;
+    }
     planParams.inputManifest = inputManifest;
     const placement = choosePlacement(placementInputsFromManifest(inputManifest), {
       preferredQueue: typeof planParams.queue === "string" ? planParams.queue : undefined,
@@ -664,23 +732,43 @@ async function stageInputs(
   params: Record<string, unknown>,
   opts?: { allowExternalPaths?: boolean },
 ): Promise<BoundInput[]> {
-  const selectedFileIds = selectedIds(params, "inputFileIds");
-  const selectedObjectIds = selectedIds(params, "datasetObjectIds");
   const useDemo = params.useDemoData === true;
+  // Demo data is the input. Stale or colliding bindings must not block it.
+  let selectedFileIds = useDemo ? [] : selectedIds(params, "inputFileIds");
+  let selectedObjectIds = useDemo ? [] : selectedIds(params, "datasetObjectIds");
   if (!useDemo && selectedFileIds.length + selectedObjectIds.length === 0) {
     throw new MissingInputError();
   }
-  const files = selectedFileIds.length
+  let files = selectedFileIds.length
     ? await prisma.projectFile.findMany({ where: { id: { in: selectedFileIds }, projectId } })
     : [];
-  if (files.length !== selectedFileIds.length) throw new InputBindingError("selected project file is missing or belongs to another project");
+  if (!useDemo && files.length !== selectedFileIds.length) {
+    if (!files.length && !selectedObjectIds.length) {
+      throw new InputBindingError(STALE_INPUT_CLEARED_MESSAGE, STALE_INPUT_BINDING_CODE);
+    }
+    writeBindingParams(params, files);
+    selectedFileIds = files.map((file) => file.id);
+  }
+  if (!useDemo && files.length > 1) {
+    const collapsed = collapseByStageName(files, pipelineId);
+    if (collapsed.removed.length) {
+      files = collapsed.kept.filter((file) => stageFileName(file.kind, file.name, pipelineId));
+      writeBindingParams(params, files);
+      selectedFileIds = files.map((file) => file.id);
+    }
+  }
   const destIn = join(workDir, "in");
   const manifest: BoundInput[] = [];
   const targets = new Set<string>();
   for (const f of files) {
     const name = stageFileName(f.kind, f.name, pipelineId);
     if (!name) throw new InputBindingError(`unsupported selected input: ${f.name}`);
-    if (targets.has(name)) throw new InputBindingError(`selected inputs collide at ${name}`);
+    if (targets.has(name)) {
+      throw new InputBindingError(
+        `多个输入文件都会写成 ${name}，无法同时使用。请只保留一个，或勾选「内置演示数据」后重新批准。`,
+        "input_collision",
+      );
+    }
     const buf = await readFile(join(process.cwd(), "blobs", f.relPath));
     const sha256 = sha256Buffer(buf);
     if (f.sha256 && f.sha256 !== sha256) throw new InputBindingError(`sha256 mismatch for ${f.name}`);
@@ -691,7 +779,12 @@ async function stageInputs(
   const objects = selectedObjectIds.length
     ? await prisma.datasetObject.findMany({ where: { id: { in: selectedObjectIds }, dataset: { projectId, userId }, status: { in: ["registered", "uploaded"] } } })
     : [];
-  if (objects.length !== selectedObjectIds.length) throw new InputBindingError("selected dataset object is missing, unavailable, or belongs to another project");
+  if (!useDemo && objects.length !== selectedObjectIds.length) {
+    if (!objects.length && !files.length) {
+      throw new InputBindingError(STALE_INPUT_CLEARED_MESSAGE, STALE_INPUT_BINDING_CODE);
+    }
+    params.datasetObjectIds = objects.map((object) => object.id);
+  }
   for (const obj of objects) {
     if (pipelineId === "bulk-rnaseq-fastq-v1" && obj.kind !== "fastq" && !isFastqFilename(obj.name)) continue;
     const destName = stageFileName(obj.kind || "input", obj.name, pipelineId);
@@ -890,7 +983,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       });
     }
     await writeDeliveryProvenance(job, { status: st.status, elapsedSec: st.elapsedSec });
-    await indexOutputs(job.userId, job.projectId, job.id);
+    await indexJobOutputs(job.userId, job.projectId, job.id);
   } else if (st.status === "failed" || st.status === "cancelled") {
     const revise = job.adapter === "biogenius";
     await prisma.job.update({
@@ -1129,7 +1222,7 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
     }
     await publishAnalysisCode(jobWorkDir(job.userId, job.projectId, job.id));
     await writeDeliveryProvenance(job, { status: job.status, elapsedSec });
-    await indexOutputs(job.userId, job.projectId, job.id);
+    await indexJobOutputs(job.userId, job.projectId, job.id);
     await appendExecutionLedger({
       jobId: job.id,
       phase: "terminal",
@@ -1213,7 +1306,15 @@ async function releaseBiogeniusLease(jobId: string, token: string) {
   });
 }
 
-async function indexOutputs(userId: string, projectId: string, jobId: string) {
+/**
+ * Index `out/` into ProjectFile rows.
+ *
+ * The id for a given `relPath` stays put across re-indexes. Deleting and
+ * recreating the row gave every plan that bound the output a dangling id
+ * (`selected project file is missing`), even though the bytes were the same
+ * `{jobId}/out/{name}` path.
+ */
+export async function indexJobOutputs(userId: string, projectId: string, jobId: string) {
   const { readdir, readFile, stat } = await import("fs/promises");
   const dir = join(jobWorkDir(userId, projectId, jobId), "out");
   const names: string[] = [];
@@ -1230,7 +1331,11 @@ async function indexOutputs(userId: string, projectId: string, jobId: string) {
     return;
   }
   const relPrefix = join(userId, projectId, jobId, "out");
-  await prisma.projectFile.deleteMany({ where: { projectId, relPath: { startsWith: relPrefix } } });
+  const prefix = relPrefix.endsWith(sep) ? relPrefix : relPrefix + sep;
+  const existing = await prisma.projectFile.findMany({
+    where: { projectId, relPath: { startsWith: prefix } },
+  });
+  const keep = new Set<string>();
   for (const name of names) {
     const full = join(dir, name);
     const info = await stat(full);
@@ -1249,18 +1354,29 @@ async function indexOutputs(userId: string, projectId: string, jobId: string) {
               : lower.endsWith(".md") || lower.endsWith(".txt")
                 ? "text/plain"
                 : "application/octet-stream";
-    await prisma.projectFile.create({
-      data: {
-        projectId,
-        kind: mime.startsWith("image/") ? "plot" : "output",
-        name,
-        relPath: join(relPrefix, name),
-        mime,
-        size: BigInt(info.size),
-        sha256: hash,
-      },
+    const relPath = join(relPrefix, name);
+    const data = {
+      kind: mime.startsWith("image/") ? "plot" : "output",
+      name,
+      mime,
+      size: BigInt(info.size),
+      sha256: hash,
+    };
+    const matches = existing.filter((row) => row.relPath === relPath);
+    if (matches.length) {
+      for (const row of matches) {
+        await prisma.projectFile.update({ where: { id: row.id }, data });
+        keep.add(row.id);
+      }
+      continue;
+    }
+    const created = await prisma.projectFile.create({
+      data: { projectId, relPath, ...data },
     });
+    keep.add(created.id);
   }
+  const stale = existing.filter((row) => !keep.has(row.id)).map((row) => row.id);
+  if (stale.length) await prisma.projectFile.deleteMany({ where: { id: { in: stale } } });
 }
 
 export async function cancelJob(jobId: string, userId: string, opts?: { request?: Request }) {
