@@ -1,0 +1,114 @@
+import { isHeavyTianheRunner, isLightInProcessRunner } from "@/lib/pipelines/real/ids";
+import { RunnerUserError } from "@/lib/pipelines/real/types";
+
+const KB = 1024;
+const MB = 1024 * KB;
+
+export type BudgetFile = { name: string; bytes: number; text: string };
+
+/** Single-file ceiling before the text is even read into the Next.js heap. */
+export function maxInputBytes(pipelineId: string): number {
+  if (pipelineId === "crispr-edit-v1") return 256 * KB;
+  if (pipelineId === "tf-motif-v1" || pipelineId === "enzyme-kinetics-v1" || pipelineId === "physiology-v1") {
+    return MB;
+  }
+  if (isLightInProcessRunner(pipelineId) || isHeavyTianheRunner(pipelineId)) return 8 * MB;
+  return 8 * MB;
+}
+
+export function heavyInProcessRefusal(pipelineId: string, env: NodeJS.ProcessEnv = process.env): string | null {
+  if (!isHeavyTianheRunner(pipelineId)) return null;
+  if (env.NODE_ENV === "production" && env.BIOGENIUS_ALLOW_SERVER_ANALYSIS !== "1") {
+    return "该分析在真实数据上会超出生产机内存（约 2 核 / 1.9 GB）。请使用 HPC_ADAPTER=tianhe-yh 提交到天河计算节点。";
+  }
+  return null;
+}
+
+function dataLines(text: string): string[] {
+  return text.split(/\r?\n/).filter((line) => line.trim() && !line.startsWith("#") && !line.startsWith(">"));
+}
+
+function shape(text: string): { rows: number; cols: number } {
+  const lines = dataLines(text);
+  if (lines.length < 2) return { rows: 0, cols: 0 };
+  const cols = Math.max(0, lines[0].split("\t").length - 1);
+  return { rows: lines.length - 1, cols };
+}
+
+function tooBig(detail: string): never {
+  throw new RunnerUserError(
+    `输入超过生产机内存上限（约 1.9 GB）：${detail}。请缩小输入后再提交。矩阵类分析请改用 HPC_ADAPTER=tianhe-yh 提交到天河。`,
+  );
+}
+
+/**
+ * Refuse inputs that would make an in-process runner allocate a large matrix.
+ * Heavy SKUs still pass this check on the small demos used in tests; production
+ * never reaches it because `heavyInProcessRefusal` fails first.
+ */
+export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void {
+  const cap = maxInputBytes(pipelineId);
+  const total = files.reduce((sum, file) => sum + file.bytes, 0);
+  if (files.some((file) => file.bytes > cap) || total > cap * 2) {
+    tooBig(`单文件上限 ${Math.round(cap / KB)} KB，当前合计 ${Math.round(total / KB)} KB`);
+  }
+
+  if (pipelineId === "enrichment-v1") {
+    const rows = Math.max(0, ...files.map((file) => Math.max(0, dataLines(file.text).length - 1)));
+    if (rows > 20_000) tooBig(`富集基因表 ${rows} 行，进程内上限 20000（含预排序 GSEA）`);
+  }
+  if (pipelineId === "plot-pro-v1") {
+    for (const file of files) {
+      const rows = Math.max(0, dataLines(file.text).length - 1);
+      if (rows > 8_000) tooBig(`${file.name} 有 ${rows} 行，作图上限 8000`);
+    }
+  }
+  if (pipelineId === "enzyme-kinetics-v1" || pipelineId === "immunology-assay-v1" || pipelineId === "physiology-v1") {
+    for (const file of files) {
+      const rows = Math.max(0, dataLines(file.text).length - 1);
+      if (rows > 20_000) tooBig(`${file.name} 有 ${rows} 行，上限 20000`);
+    }
+  }
+  if (pipelineId === "scrna-seq-v1" || pipelineId === "trajectory-v1") {
+    for (const file of files) {
+      const { rows, cols } = shape(file.text);
+      if (cols >= 8 && (rows > 8_000 || cols > 2_000)) {
+        tooBig(`${file.name} 为 ${rows} 基因 × ${cols} 列，进程内上限 8000 × 2000。单细胞聚类和拟时序请提交天河`);
+      }
+    }
+  }
+  if (pipelineId === "multiomics-grn-v1") {
+    for (const file of files) {
+      const { rows, cols } = shape(file.text);
+      if (cols >= 4 && rows > 1_500) {
+        tooBig(`${file.name} 有 ${rows} 个基因。共表达 / WGCNA 的相关矩阵按基因数平方增长，进程内上限 1500 个基因`);
+      }
+    }
+  }
+  if (pipelineId === "proteomics-v1") {
+    for (const file of files) {
+      const { rows, cols } = shape(file.text);
+      if (cols >= 4 && rows > 8_000) tooBig(`${file.name} 有 ${rows} 个蛋白，进程内上限 8000`);
+    }
+  }
+  if (pipelineId === "flow-cyto-v1") {
+    for (const file of files) {
+      const rows = Math.max(0, dataLines(file.text).length - 1);
+      if (rows > 20_000) tooBig(`${file.name} 有 ${rows} 个事件，进程内上限 20000。更大规模的流式分群请提交天河`);
+    }
+  }
+  if (pipelineId === "cell-comm-v1") {
+    for (const file of files) {
+      const { rows, cols } = shape(file.text);
+      if (rows > 8_000 || cols > 80) tooBig(`${file.name} 为 ${rows} × ${cols}，进程内上限 8000 基因 × 80 列`);
+    }
+  }
+  if (pipelineId === "bulk-bridge-v1") {
+    for (const file of files) {
+      const { rows, cols } = shape(file.text);
+      if (rows > 5_000 || cols > 200) {
+        tooBig(`${file.name} 为 ${rows} × ${cols}。反卷积进程内上限 5000 基因 × 200 列，请提交天河`);
+      }
+    }
+  }
+}

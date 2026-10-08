@@ -5,6 +5,7 @@ import { persistAdapterSnapshot, loadAdapterSnapshot } from "@/lib/hpc/persist";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { comingSoonSubmissionMessage, stubProductionSubmissionAllowed } from "@/lib/pipelines/catalog";
+import { heavyInProcessRefusal } from "@/lib/pipelines/real/budget";
 import { executeRealRunner } from "@/lib/pipelines/real/framework";
 import { hasRealRunner } from "@/lib/pipelines/real/registry";
 import { RunnerUserError } from "@/lib/pipelines/real/types";
@@ -117,14 +118,8 @@ export class LocalRunnerAdapter implements HpcAdapter {
         rec.log += result.log;
         rec.status = "completed";
       } else if (hasRealRunner(rec.req.pipelineId)) {
-        // These analyses are sized for Tianhe ft_test (64c/126GB). The production
-        // host is 2 vCPU / ~2 GB with no R and no scientific Python, so a
-        // production local run is refused unless an operator opts in for tests.
-        if (process.env.NODE_ENV === "production" && process.env.BIOGENIUS_ALLOW_SERVER_ANALYSIS !== "1") {
-          throw new RunnerUserError(
-            "该分析在天河计算节点运行（生产机约 2 核 / 2G，没有 R 和科学计算包）。请使用 HPC_ADAPTER=tianhe-yh 提交。",
-          );
-        }
+        const refusal = heavyInProcessRefusal(rec.req.pipelineId);
+        if (refusal) throw new RunnerUserError(refusal);
         const real = await executeRealRunner({
           pipelineId: rec.req.pipelineId,
           workDir,

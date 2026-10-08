@@ -1,7 +1,9 @@
-import { mkdir, readdir, readFile, writeFile } from "fs/promises";
+import { mkdir, readdir, readFile, stat, writeFile } from "fs/promises";
 import { join } from "path";
 import { getPipeline } from "@/lib/pipelines/catalog";
+import { assertInputBudget, maxInputBytes } from "@/lib/pipelines/real/budget";
 import { auditRunnerDeps } from "@/lib/pipelines/real/deps";
+import { isHeavyTianheRunner } from "@/lib/pipelines/real/ids";
 import { getRealRunner } from "@/lib/pipelines/real/registry";
 import { RunnerUserError, type RunnerOutput } from "@/lib/pipelines/real/types";
 
@@ -26,16 +28,30 @@ export async function executeRealRunner(input: {
   const missing = depErrors.filter((d) => d.required && !d.ok);
   if (missing.length) {
     throw new RunnerUserError(
-      `缺少运行依赖：${missing.map((d) => `${d.id}（${d.detail}）`).join("；")}。请按 docs/phase1-server-packages.md 安装后再提交。`,
+      `缺少运行依赖：${missing.map((d) => `${d.id}（${d.detail}）`).join("；")}。请按 docs/phase1-tianhe-deploy.md 安装后再提交。`,
     );
   }
   const inDir = join(input.workDir, "in");
   const names = await readdir(inDir).catch(() => [] as string[]);
   const inputs = new Map<string, string>();
+  const loaded: { name: string; bytes: number; text: string }[] = [];
+  const byteCap = maxInputBytes(input.pipelineId);
   for (const name of names) {
-    const text = await readFile(join(inDir, name), "utf8").catch(() => "");
-    if (text) inputs.set(name, text);
+    if (name.startsWith(".")) continue;
+    const path = join(inDir, name);
+    const info = await stat(path).catch(() => null);
+    if (!info?.isFile()) continue;
+    if (info.size > byteCap) {
+      throw new RunnerUserError(
+        `输入超过生产机内存上限（约 1.9 GB）：${name} 为 ${info.size} 字节，${input.pipelineId} 的单文件上限是 ${byteCap} 字节。请缩小输入；矩阵类分析请提交到天河。`,
+      );
+    }
+    const text = await readFile(path, "utf8").catch(() => "");
+    if (!text) continue;
+    inputs.set(name, text);
+    loaded.push({ name, bytes: info.size, text });
   }
+  assertInputBudget(input.pipelineId, loaded);
   const logs: string[] = [`[real] ${pipe.id} ${pipe.name}`];
   const log = (line: string) => {
     logs.push(line);
@@ -68,7 +84,10 @@ export async function executeRealRunner(input: {
     2,
   );
   await writeFile(join(outDir, "outputs.json"), outputsJson + "\n", "utf8");
-  const report = renderReport(pipe.name, pipe.id, pipe.priceCopy, result.summary, result.method, result.limitations, result.outputs);
+  const where = isHeavyTianheRunner(pipe.id)
+    ? "真实统计（生产提交到天河 yhbatch；本地或测试复算同一结果合同，不是占位结果）"
+    : "真实统计（生产机进程内计算，输入超过规模上限会拒绝；不是占位结果）";
+  const report = renderReport(pipe.name, pipe.id, pipe.priceCopy, where, result.summary, result.method, result.limitations, result.outputs);
   await writeFile(join(outDir, "REPORT.md"), report, "utf8");
   const manifest = [
     "id\tpath\tkind\tbytes",
@@ -86,6 +105,7 @@ function renderReport(
   name: string,
   id: string,
   priceCopy: string,
+  where: string,
   summary: string,
   method: string,
   limitations: string,
@@ -96,7 +116,7 @@ function renderReport(
 
 - pipeline: \`${id}\`
 - 积分: ${priceCopy}
-- 计算: 服务器端真实统计（非占位、非超算）
+- 计算: ${where}
 
 ## 结果摘要
 

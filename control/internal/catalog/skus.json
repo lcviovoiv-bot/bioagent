@@ -35,7 +35,7 @@
   {
     "id": "scrna-seq-v1",
     "name": "单细胞 RNA-Seq 标准",
-    "description": "基因×细胞计数矩阵的 QC、log 归一化与 k-means，在天河计算节点运行。不是 FASTQ。Cell Ranger 为 x86，天河 aarch64 不跑；FASTQ 单细胞用 STARsolo 或 alevin-fry。",
+    "description": "基因×细胞计数矩阵的 QC、log 归一化与 k-means，在天河计算节点运行。生产机约 1.9 GB，不在进程内聚类。不是 FASTQ。Cell Ranger 为 x86，天河 aarch64 不跑；FASTQ 单细胞用 STARsolo 或 alevin-fry。",
     "priceFen": 2000,
     "priceMode": "per_sample",
     "defaultCpus": 8,
@@ -46,22 +46,22 @@
   {
     "id": "enrichment-v1",
     "name": "GO/KEGG/Reactome 富集",
-    "description": "天河上对离线精选 GO/KEGG/Reactome 基因集做超几何 ORA 与预排序 GSEA。生产机只编排与取回。",
+    "description": "生产机进程内对离线精选 GO/KEGG/Reactome 基因集做超几何 ORA 与预排序 GSEA。基因表超过约 2 万行会拒绝。不是官方全库。",
     "priceFen": 150,
     "priceMode": "per_run",
-    "defaultCpus": 2,
-    "defaultMemMb": 4096,
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
     "defaultTimeSec": 180,
     "maturity": "server"
   },
   {
     "id": "plot-pro-v1",
     "name": "发表级图版扩展",
-    "description": "火山图、热图、PCA、箱线、分组检验与 Kaplan–Meier，在天河计算节点运行。生产机只取回图。",
+    "description": "生产机进程内出火山图、热图、PCA、箱线、分组检验与 Kaplan–Meier。单表超过约 8000 行会拒绝。",
     "priceFen": 80,
     "priceMode": "per_run",
     "defaultCpus": 1,
-    "defaultMemMb": 2048,
+    "defaultMemMb": 512,
     "defaultTimeSec": 180,
     "maturity": "server"
   },
@@ -134,7 +134,7 @@
   {
     "id": "trajectory-v1",
     "name": "轨迹 / RNA velocity",
-    "description": "天河上对表达矩阵做拟时序。未提供 spliced/unspliced 计数时不计算 RNA velocity。生产机只编排。",
+    "description": "天河上对表达矩阵做扩散拟时序。未提供 spliced/unspliced 计数时不计算 RNA velocity。生产机 1.9 GB 不在进程内算。",
     "priceFen": 1200,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -145,7 +145,7 @@
   {
     "id": "cell-comm-v1",
     "name": "细胞通讯",
-    "description": "天河上用细胞类型平均表达做配体×受体打分（精选表，不是 CellChat 全库）。生产机只编排。",
+    "description": "天河上用细胞类型平均表达做配体×受体打分（精选表，不是 CellChat 全库）。生产机 1.9 GB 不在进程内算。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -244,7 +244,7 @@
   {
     "id": "proteomics-v1",
     "name": "蛋白质组学",
-    "description": "天河上对已搜库蛋白强度做差异丰度（Welch + BH）。不执行谱图搜库。生产机只编排。",
+    "description": "天河上对已搜库蛋白强度做差异丰度（Welch + BH）。不执行谱图搜库。生产机 1.9 GB 不在进程内算。",
     "priceFen": 2000,
     "priceMode": "per_sample",
     "defaultCpus": 8,
@@ -266,7 +266,7 @@
   {
     "id": "multiomics-grn-v1",
     "name": "多组学调控网络",
-    "description": "天河上对表达矩阵做 Pearson 共表达网络与连通模块。不是 GENIE3/SCENIC。生产机只编排。",
+    "description": "天河上对表达矩阵做 Pearson 共表达网络与连通模块。不是 GENIE3/SCENIC。基因数按平方占内存，生产机不跑。",
     "priceFen": 3000,
     "priceMode": "per_run",
     "defaultCpus": 8,
@@ -321,12 +321,12 @@
   {
     "id": "enzyme-kinetics-v1",
     "name": "酶动力学 / 生化光谱",
-    "description": "酶动力学、ITC、圆二色谱与 RNA 二级结构特征。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内对底物-速度表拟合米氏方程（Km / Vmax）。点数有上限。不含 ITC 或圆二色谱。",
     "priceFen": 200,
     "priceMode": "per_run",
-    "defaultCpus": 2,
-    "defaultMemMb": 4096,
-    "defaultTimeSec": 300,
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
     "maturity": "server"
   },
   {
@@ -354,12 +354,12 @@
   {
     "id": "glycoengineering-v1",
     "name": "糖基化工程",
-    "description": "N-/O-糖基化位点与糖工程资源。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内扫描蛋白序列的 N-X-S/T（X≠P）。序列总长有上限。不是 NetNGlyc。",
     "priceFen": 300,
     "priceMode": "per_run",
-    "defaultCpus": 2,
-    "defaultMemMb": 4096,
-    "defaultTimeSec": 300,
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
     "maturity": "server"
   },
   {
@@ -376,7 +376,7 @@
   {
     "id": "flow-cyto-v1",
     "name": "流式 / FACS 表型",
-    "description": "天河上对已导出事件表做 k-means 分群。不解析 FCS，不连接分选仪。生产机只编排。",
+    "description": "天河上对已导出事件表做 k-means 分群。不解析 FCS，不连接分选仪。事件数很大时不在生产机进程内分群。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -387,45 +387,45 @@
   {
     "id": "molbio-clone-v1",
     "name": "分子克隆 / 引物 / sgRNA",
-    "description": "质粒注释、PCR、酶切、Golden Gate 与 knockout sgRNA。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内扫描 DNA 的限制酶位点、ORF、引物 Tm 与 NGG sgRNA。序列长度有上限。不做全基因组脱靶。",
     "priceFen": 200,
     "priceMode": "per_run",
-    "defaultCpus": 2,
-    "defaultMemMb": 4096,
-    "defaultTimeSec": 300,
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
     "maturity": "server"
   },
   {
     "id": "crispr-edit-v1",
     "name": "CRISPR 编辑结局分析",
-    "description": "Cas9 突变结局与编辑效率占位（非 Perturb-seq 筛选）。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内对短扩增子克隆做编辑分类（未编辑 / 替换 / indel）。参考和每条克隆不超过 500 bp，最多 64 条。不是全基因组脱靶。",
     "priceFen": 800,
     "priceMode": "per_run",
-    "defaultCpus": 4,
-    "defaultMemMb": 8192,
-    "defaultTimeSec": 600,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "tf-motif-v1",
     "name": "转录因子结合 / motif",
-    "description": "TFBS 识别与 HOMER motif 富集占位。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内用 IUPAC 模式扫描短序列。序列总长与 motif 数有上限。不是 HOMER 全基因组富集。",
     "priceFen": 400,
     "priceMode": "per_run",
-    "defaultCpus": 4,
-    "defaultMemMb": 8192,
-    "defaultTimeSec": 600,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "immunology-assay-v1",
     "name": "免疫学表型分析",
-    "description": "CFSE 增殖、细胞因子、EBV 滴度与 IHC。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内：分组数值表做 Welch / Mann–Whitney / Kruskal–Wallis；若提供标准品与未知样本则拟合 ELISA 四参数曲线。行数有上限。",
     "priceFen": 600,
     "priceMode": "per_run",
-    "defaultCpus": 4,
-    "defaultMemMb": 8192,
-    "defaultTimeSec": 600,
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
     "maturity": "server"
   },
   {
@@ -464,13 +464,13 @@
   {
     "id": "physiology-v1",
     "name": "生理信号 / 影像生理",
-    "description": "血流动力、余弦节律、ADC、纤毛频率与斑块定量。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内拟合 24 h 余弦节律，并对分组观测做单因素方差分析。不是影像分割。",
     "priceFen": 600,
     "priceMode": "per_run",
-    "defaultCpus": 4,
-    "defaultMemMb": 8192,
-    "defaultTimeSec": 600,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "synbio-circuit-v1",
@@ -629,13 +629,13 @@
   {
     "id": "bulk-bridge-v1",
     "name": "Bulk → 单细胞 / 轨迹桥接",
-    "description": "Bulk2Single 细胞比例与合成细胞，或 BulkTrajBlend 轨迹插值。mode=deconv|trajblend。env=sc-base。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "天河上用非负最小二乘把 bulk 表达分解到细胞类型签名。不是 RCTD/SPOTlight，也不依赖 sc-base 才能出这个比例表。生产机 1.9 GB 不跑反卷积。",
     "priceFen": 1500,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 16384,
     "defaultTimeSec": 1200,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "spatial-neighbors-v1",

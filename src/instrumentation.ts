@@ -14,6 +14,6 @@ export async function register() {
   const explicit = process.env.BIOGENIUS_HPC_POLLER;
   const enable = explicit === "1" || (explicit !== "0" && process.env.HPC_ADAPTER === "tianhe-yh");
   if (!enable) return;
-  const { startHpcStatusPoller } = await import("@/lib/hpc/status-poller");
-  startHpcStatusPoller();
+  const { startSshHpcPoller } = await import("@/lib/hpc/ssh-poller");
+  startSshHpcPoller();
 }

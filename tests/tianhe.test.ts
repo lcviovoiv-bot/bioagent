@@ -244,7 +244,7 @@ describe("TianheYhAdapter reserved interface", () => {
         probe: async () => true,
         exec: async (cmd) => {
           calls.push(cmd);
-          if (cmd.startsWith("yhbatch")) {
+          if (/(^|\s)yhbatch(\s|$)/.test(cmd)) {
             return { stdout: "Submitted batch job 424242\n", stderr: "", code: 0 };
           }
           if (cmd.includes("yhqueue") || cmd.includes("yhq")) {
@@ -277,7 +277,7 @@ describe("TianheYhAdapter reserved interface", () => {
       queue: "ft_test",
     });
     assert.equal(submitted.externalId, "yh-424242");
-    assert.ok(calls.some((c) => c.startsWith("yhbatch") && c.includes("-p") && c.includes("ft_test")));
+    assert.ok(calls.some((c) => /(^|\s)yhbatch(\s|$)/.test(c) && c.includes("-p") && c.includes("ft_test")));
 
     const st = await tianheAdapter.status("yh-424242");
     assert.equal(st.status, "running");

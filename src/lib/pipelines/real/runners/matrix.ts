@@ -1,3 +1,4 @@
+import { fitFourPl, invertFourPl } from "@/lib/analysis/assays";
 import { heatmapSvg, scatterSvg } from "@/lib/pipelines/real/plots";
 import {
   benjaminiHochberg,
@@ -332,7 +333,52 @@ export const immunologyRunner: RealRunner = {
   deps: [{ id: "node", kind: "node", required: true, purpose: "分组检测指标的 Welch / Mann–Whitney / Kruskal–Wallis" }],
   demoFiles: [{ src: "data/demo/phase1/assay.tsv", dest: "assay.tsv" }],
   async run(ctx) {
-    const input = requireInput(ctx.inputs, ["assay.tsv", "cytokine.tsv", "metadata.tsv"], "免疫表型统计需要 sample、group，以及至少一个数值指标列。");
+    if (ctx.inputs.has("standards.tsv") && ctx.inputs.has("unknowns.tsv")) {
+      const standards = parseTable(ctx.inputs.get("standards.tsv") || "");
+      const unknowns = parseTable(ctx.inputs.get("unknowns.tsv") || "");
+      const ci = headerIndex(standards.header, ["concentration", "conc", "dose"]);
+      const ri = headerIndex(standards.header, ["od", "response", "signal"]);
+      const si = headerIndex(unknowns.header, ["sample", "id"]);
+      const ui = headerIndex(unknowns.header, ["od", "response", "signal"]);
+      if (ci < 0 || ri < 0 || ui < 0) throw new RunnerUserError("ELISA 需要 standards.tsv 的 concentration/od，以及 unknowns.tsv 的 od。");
+      if (standards.rows.length > 500 || unknowns.rows.length > 5000) {
+        throw new RunnerUserError("ELISA 标准点或未知样本超过上限（500 / 5000）。");
+      }
+      const fit = fitFourPl(
+        standards.rows.map((row) => Number(row[ci])),
+        standards.rows.map((row) => Number(row[ri])),
+      );
+      const quantified = unknowns.rows.map((row) => {
+        const od = Number(row[ui]);
+        const conc = invertFourPl(od, fit);
+        return [si >= 0 ? row[si] : row[0], Number.isFinite(od) ? od.toFixed(4) : "", conc == null ? "" : conc.toFixed(4)];
+      });
+      ctx.log(`[elisa] standards=${standards.rows.length} unknowns=${unknowns.rows.length} r2=${fit.r2.toFixed(3)}`);
+      return {
+        logs: [],
+        summary: `四参数 logistic 拟合 R²=${fit.r2.toFixed(3)}，EC50≈${fit.c.toFixed(3)}。定量 ${quantified.length} 个未知样本。`,
+        method: "标准曲线用 Nelder–Mead 拟合四参数 logistic（下限、斜率、EC50、上限），再把未知样本的 OD 反解成浓度。",
+        limitations: "曲线必须落在标准品范围内，超出范围的点留空。这不是临床试剂盒的合规定量。",
+        outputs: [
+          {
+            id: "elisa.fit",
+            filename: "elisa_fit.tsv",
+            kind: "table",
+            contents: tsv(
+              ["a", "b", "c_ec50", "d", "r2"],
+              [[fit.a.toFixed(4), fit.b.toFixed(4), fit.c.toFixed(4), fit.d.toFixed(4), fit.r2.toFixed(4)]],
+            ),
+          },
+          {
+            id: "elisa.unknowns",
+            filename: "elisa_unknowns.tsv",
+            kind: "table",
+            contents: tsv(["sample", "od", "concentration"], quantified),
+          },
+        ],
+      };
+    }
+    const input = requireInput(ctx.inputs, ["assay.tsv", "cytokine.tsv", "metadata.tsv"], "免疫表型统计需要 sample、group，以及至少一个数值指标列。若做 ELISA，请改传 standards.tsv 与 unknowns.tsv。");
     const table = parseTable(input.text);
     const gi = headerIndex(table.header, ["group", "condition"]);
     if (gi < 0) throw new RunnerUserError("需要 group 列");
@@ -357,7 +403,7 @@ export const immunologyRunner: RealRunner = {
       logs: [],
       summary: `指标 ${measures.map((m) => m.h).join(", ")}，分组 ${groups.join(" / ")}。${rows.map((r) => `${r[0]} p=${r[3] || r[5]}`).join("；")}`,
       method: groups.length === 2 ? "两组：Welch t 检验与 Mann–Whitney U（正态近似，含连续性校正）。" : "多组：Kruskal–Wallis，卡方上尾近似。",
-      limitations: "没有多重比较里的配对设计、混合模型和多重校正以外的临床协变量。ELISA 标准曲线拟合不在本期。",
+      limitations: "没有配对设计、混合模型和临床协变量。ELISA 四参数曲线在同时提供 standards.tsv 与 unknowns.tsv 时另算。",
       outputs: [
         {
           id: "assay.stats",

@@ -562,6 +562,46 @@ def trajectory(data: Path, out: Path) -> list[dict]:
     return [{"id": "trajectory.pseudotime", "path": "pseudotime.tsv", "kind": "table"}]
 
 
+def _nnls(a: list[list[float]], b: list[float], iters: int = 80) -> list[float]:
+    cols = len(a[0]) if a else 0
+    x = [1.0] * cols
+    for _ in range(iters):
+        ax = [sum(a[i][j] * x[j] for j in range(cols)) for i in range(len(b))]
+        for j in range(cols):
+            num = sum(a[i][j] * b[i] for i in range(len(b)))
+            den = sum(a[i][j] * ax[i] for i in range(len(b))) or 1e-12
+            x[j] = max(0.0, x[j] * num / den)
+    return x
+
+
+def bulk_bridge(data: Path, out: Path) -> list[dict]:
+    """NNLS cell-type fractions. Sized for Tianhe; the Next.js process refuses large signatures."""
+    signature = require_input(data, ["signature.tsv"], "反卷积需要 signature.tsv（基因 × 细胞类型）。")
+    bulk = require_input(data, ["bulk.tsv"], "反卷积需要 bulk.tsv（基因 × 样本）。")
+    sheader, srows = read_table(signature)
+    bheader, brows = read_table(bulk)
+    types = sheader[1:]
+    samples = bheader[1:]
+    sig = {row[0]: [num(cell, 0.0) for cell in row[1:]] for row in srows}
+    bulk_map = {row[0]: [num(cell, 0.0) for cell in row[1:]] for row in brows}
+    genes = [gene for gene in sig if gene in bulk_map]
+    if len(genes) < 4 or not types or not samples:
+        raise SystemExit("签名和 bulk 共有的基因少于 4 个。")
+    matrix = [sig[gene] for gene in genes]
+    body = []
+    for sample_i, sample in enumerate(samples):
+        vector = [bulk_map[gene][sample_i] for gene in genes]
+        raw = _nnls(matrix, vector)
+        total = sum(raw) or 1.0
+        body.append([sample, *[f"{value / total:.4f}" for value in raw]])
+    write_tsv(out / "fractions.tsv", ["sample", *types], body)
+    (out / "REPORT.md").write_text(
+        f"# Bulk 反卷积\n\n非负最小二乘，{len(genes)} 个共有基因，{len(types)} 种细胞类型。不是 RCTD。\n",
+        encoding="utf-8",
+    )
+    return [{"id": "deconv.fractions", "path": "fractions.tsv", "kind": "table"}]
+
+
 def plot_pro(data: Path, out: Path) -> list[dict]:
     src = require_input(data, ["deg.tsv", "table.tsv"], "图版需要差异表。")
     header, rows = read_table(src)
@@ -605,6 +645,7 @@ RUNNERS = {
     "cell-comm-v1": cell_comm,
     "flow-cyto-v1": flow,
     "immunology-assay-v1": immunology,
+    "bulk-bridge-v1": bulk_bridge,
 }
 
 

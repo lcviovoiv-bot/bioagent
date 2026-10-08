@@ -48,6 +48,28 @@ export async function auditRealRunnerDependencies(): Promise<DepCheck[]> {
   return all;
 }
 
+export type DependencyNote = { kind: string; command?: string; hint?: string; note?: string };
+
+/** Probe declared binaries. Missing required tools throw; Node builtins are noted. */
+export function dependencyNotes(deps: DependencyNote[]): string[] {
+  const notes: string[] = [];
+  for (const dep of deps) {
+    if (dep.kind === "node") {
+      notes.push(`node: ${dep.note || "builtin"}`);
+      continue;
+    }
+    if (dep.kind === "binary") {
+      const command = dep.command || "";
+      const which = spawnSync("which", [command], { encoding: "utf8" });
+      if (which.status !== 0 || !which.stdout.trim()) {
+        throw new Error(`缺少 ${command}。${dep.hint || ""}`.trim());
+      }
+      notes.push(`${command}: ${which.stdout.trim()}`);
+    }
+  }
+  return notes;
+}
+
 export async function assertRunnerReady(pipelineId: string): Promise<void> {
   const runner = getRealRunner(pipelineId);
   if (!runner) return;
@@ -55,7 +77,7 @@ export async function assertRunnerReady(pipelineId: string): Promise<void> {
   if (missing.length) {
     const { RunnerUserError } = await import("@/lib/pipelines/real/types");
     throw new RunnerUserError(
-      `缺少运行依赖：${missing.map((d) => d.id).join("、")}。请按 docs/phase1-server-packages.md 安装。`,
+      `缺少运行依赖：${missing.map((d) => d.id).join("、")}。请按 docs/phase1-tianhe-deploy.md 安装。`,
     );
   }
 }

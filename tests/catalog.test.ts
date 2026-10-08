@@ -17,7 +17,7 @@ import {
   pipelinesByBiomniDomain,
 } from "../src/lib/pipelines/catalog";
 import { matchPipelineIntent } from "../src/lib/pipelines/intents";
-import { isServerRealRunner } from "../src/lib/pipelines/real/ids";
+import { isHeavyTianheRunner, isServerRealRunner } from "../src/lib/pipelines/real/ids";
 import { UPSTREAM_PROJECT_IDS } from "../src/lib/pipelines/upstream-projects";
 import { INDEPENDENT_PROJECT_IDS } from "../src/lib/pipelines/independent-projects";
 import {
@@ -186,7 +186,7 @@ describe("pipeline catalog", () => {
     }
     for (const id of INDEPENDENT_PROJECT_IDS) {
       assert.ok(ids.includes(id), `missing chain project ${id}`);
-      assert.notEqual(getPipeline(id).requiresTianhe, "tianhe", id);
+      if (!isHeavyTianheRunner(id)) assert.notEqual(getPipeline(id).requiresTianhe, "tianhe", id);
       assert.equal(id.startsWith("openclaw-"), false, id);
     }
     assert.equal(INDEPENDENT_PROJECT_IDS.length, NEW_CHAIN_SKU_IDS.length);
@@ -230,7 +230,7 @@ describe("pipeline catalog", () => {
       assert.ok(live.has(id), id);
     }
     for (const id of NEW_CHAIN_SKU_IDS) {
-      assert.notEqual(getPipeline(id).requiresTianhe, "tianhe", id);
+      if (!isHeavyTianheRunner(id)) assert.notEqual(getPipeline(id).requiresTianhe, "tianhe", id);
     }
   });
 
@@ -287,7 +287,7 @@ describe("deploy-phase chain", () => {
     for (const p of PIPELINES.filter((x) => INDEPENDENT_PROJECT_IDS.includes(x.id))) {
       assert.ok(p.installPhase, p.id);
       assert.ok(p.runtimeEnv, p.id);
-      assert.notEqual(p.requiresTianhe, "tianhe", p.id);
+      if (!isHeavyTianheRunner(p.id)) assert.notEqual(p.requiresTianhe, "tianhe", p.id);
     }
     const phases = INDEPENDENT_PROJECT_IDS.map((id) => getPipeline(id).installPhase!);
     assert.equal(Math.max(...phases), 6);

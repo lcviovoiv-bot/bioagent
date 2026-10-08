@@ -82,6 +82,10 @@ export const glycoRunner: RealRunner = {
   async run(ctx) {
     const input = requireInput(ctx.inputs, ["protein.fasta", "sequence.fasta", "protein.txt"], "糖基化扫描需要蛋白 FASTA 或纯氨基酸序列。");
     const records = readFasta(input.text).map((r) => ({ ...r, seq: r.seq.replace(/[^A-Z]/g, "") }));
+    const residues = records.reduce((sum, rec) => sum + rec.seq.length, 0);
+    if (records.length > 200 || residues > 200_000) {
+      throw new RunnerUserError(`蛋白序列合计 ${residues} aa、${records.length} 条，超过进程内上限（200 条或 200000 aa）。`);
+    }
     const sites: (string | number)[][] = [];
     for (const rec of records) {
       for (let i = 0; i < rec.seq.length - 2; i++) {
@@ -122,6 +126,10 @@ export const molbioRunner: RealRunner = {
     const enzymeText = await readFile(join(process.cwd(), "data/genesets/restriction_enzymes.tsv"), "utf8");
     const enzymes = parseTable(enzymeText).rows.map((r) => ({ name: r[0], site: r[1].toUpperCase() }));
     const fasta = input.name.toLowerCase().includes("primer") ? [] : readFasta(input.text).map((r) => ({ ...r, seq: r.seq.replace(/[^ACGTN]/gi, "").toUpperCase() }));
+    const bases = fasta.reduce((sum, rec) => sum + rec.seq.length, 0);
+    if (fasta.length > 50 || bases > 200_000) {
+      throw new RunnerUserError(`DNA 合计 ${bases} bp、${fasta.length} 条，超过进程内上限（50 条或 200000 bp）。不做全基因组扫描。`);
+    }
     const cuts: (string | number)[][] = [];
     const orfs: (string | number)[][] = [];
     for (const rec of fasta) {

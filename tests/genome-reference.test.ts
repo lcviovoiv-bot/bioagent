@@ -35,7 +35,7 @@ describe("genome reference selection", () => {
   });
 
   it("sends phase-1 analyses to the synced Tianhe runner, not the FASTQ script", () => {
-    const pin = pipelineRuntimePin(getPipeline("enrichment-v1"));
+    const pin = pipelineRuntimePin(getPipeline("scrna-seq-v1"));
     assert.equal(pin.script, tianheRunTaskScript());
     assert.equal(pin.queue, "ft_test");
     assert.equal(getPipeline("plot-agent-v1").requiresTianhe, "local");

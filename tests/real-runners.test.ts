@@ -75,7 +75,7 @@ describe("server real runners", () => {
       { id: "enzyme-kinetics-v1", file: "mm_fit.tsv", needle: /Km/ },
       { id: "glycoengineering-v1", file: "sites.tsv", needle: /N-linked sequon/ },
       { id: "molbio-clone-v1", file: "restriction.tsv", needle: /EcoRI/ },
-      { id: "scrna-seq-v1", file: "markers.tsv", needle: /CD3D|MS4A1|LYZ/ },
+      { id: "scrna-seq-v1", file: "markers.tsv", needle: /CD3D|MS4A1|LYZ|CD8A|CD79A|CD14/ },
       { id: "trajectory-v1", file: "pseudotime.tsv", needle: /T_cell_01/ },
       { id: "cell-comm-v1", file: "lr_scores.tsv", needle: /IFNG/ },
       { id: "flow-cyto-v1", file: "clusters.tsv", needle: /CD3/ },

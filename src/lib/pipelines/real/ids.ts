@@ -1,25 +1,56 @@
 /**
- * Server-side SKUs whose production path is a real runner in this package.
- * Kept free of catalog imports so maturity / formalUse can share the set.
+ * Real Phase 1 runners.
+ *
+ * Light SKUs stay inside the Next.js process on the 1.9 GB production host,
+ * with input-size guards. Heavy SKUs are submitted to Tianhe yhbatch; the
+ * in-process copies exist so tests and local adapters can recompute the same
+ * contract on small inputs, and they refuse anything that would not fit.
+ *
+ * Kept free of catalog imports so maturity / formalUse can share the sets.
  */
-export const SERVER_REAL_RUNNER_IDS = [
+
+/** Genuinely small statistics, sequence scans, and plots. */
+export const LIGHT_INPROCESS_IDS = [
   "enrichment-v1",
   "plot-pro-v1",
-  "proteomics-v1",
-  "multiomics-grn-v1",
   "enzyme-kinetics-v1",
   "glycoengineering-v1",
   "molbio-clone-v1",
+  "immunology-assay-v1",
+  "physiology-v1",
+  "tf-motif-v1",
+  "crispr-edit-v1",
+] as const;
+
+/**
+ * Matrices whose cost grows with genes × cells, genes², or a signature solve.
+ * Production refuses to run these inside the Next.js process.
+ */
+export const HEAVY_TIANHE_IDS = [
   "scrna-seq-v1",
-  "trajectory-v1",
+  "proteomics-v1",
+  "multiomics-grn-v1",
   "cell-comm-v1",
   "flow-cyto-v1",
-  "immunology-assay-v1",
+  "trajectory-v1",
+  "bulk-bridge-v1",
 ] as const;
+
+export const SERVER_REAL_RUNNER_IDS = [...LIGHT_INPROCESS_IDS, ...HEAVY_TIANHE_IDS] as const;
 
 export type ServerRealRunnerId = (typeof SERVER_REAL_RUNNER_IDS)[number];
 
+const LIGHT = new Set<string>(LIGHT_INPROCESS_IDS);
+const HEAVY = new Set<string>(HEAVY_TIANHE_IDS);
 const SERVER_REAL = new Set<string>(SERVER_REAL_RUNNER_IDS);
+
+export function isLightInProcessRunner(id: string): boolean {
+  return LIGHT.has(id);
+}
+
+export function isHeavyTianheRunner(id: string): boolean {
+  return HEAVY.has(id);
+}
 
 export function isServerRealRunner(id: string): boolean {
   return SERVER_REAL.has(id);
