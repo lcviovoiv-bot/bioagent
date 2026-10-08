@@ -11,7 +11,13 @@ import {
 } from "@/lib/payments/catalog";
 
 export function notifySecret() {
-  return process.env.PAYMENT_NOTIFY_SECRET || process.env.OBJECT_STORE_UPLOAD_SECRET || "biogenius-dev-pay-notify";
+  const secret = process.env.PAYMENT_NOTIFY_SECRET || process.env.OBJECT_STORE_UPLOAD_SECRET;
+  if (secret) return secret;
+  // Hard-coded defaults are forgeable; only tests may omit an explicit secret.
+  if (process.env.BIOGENIUS_TEST_MODE === "1" || process.env.NODE_ENV === "test") {
+    return "biogenius-dev-pay-notify";
+  }
+  throw new PaymentError("PAYMENT_NOTIFY_SECRET is required outside test mode", 503);
 }
 
 export function sandboxNotifySignature(input: {
@@ -222,26 +228,61 @@ export async function verifyPaymentNotify(input: {
     };
   }
 
-  const unionSig = String(parsed.signature || parsed.Signature || "");
-  const expectedUnion = sandboxNotifySignature({
-    orderId: String(parsed.orderId || parsed.orderId || parsed.OrderId || ""),
-    amountFen: Number(parsed.txnAmt || parsed.amountFen || 0),
-    channel: "unionpay",
-    ts: String(parsed.txnTime || parsed.ts || "0"),
-  });
-  if (!unionSig || !safeEqual(unionSig, expectedUnion)) {
-    throw new PaymentError("unionpay signature mismatch", 401);
+  // Live UnionPay must use cert-based RSA verification. Sandbox HMAC must never
+  // stand in for production — that would let anyone who knows the notify secret
+  // forge credits when LIVE_PAYMENTS=1.
+  if (channel === "unionpay") {
+    const params = Object.fromEntries(
+      Object.entries(parsed).map(([k, v]) => [k, v == null ? "" : String(v)]),
+    ) as Record<string, string>;
+    if (!verifyUnionPayRsa(params)) {
+      throw new PaymentError("unionpay signature mismatch", 401);
+    }
+    const oid = String(params.orderId || params.OrderId || "");
+    const amountFen = Number(params.txnAmt || params.amountFen || 0);
+    if (!oid || !amountFen) throw new PaymentError("unionpay notify missing order", 400);
+    return {
+      orderId: oid,
+      amountFen,
+      channel: input.channel,
+      providerOrderId: String(params.queryId || oid),
+      mode: "live",
+    };
   }
-  const oid = String(parsed.orderId || parsed.OrderId || "");
-  const amountFen = Number(parsed.txnAmt || parsed.amountFen || 0);
-  if (!oid || !amountFen) throw new PaymentError("unionpay notify missing order", 400);
-  return {
-    orderId: oid,
-    amountFen,
-    channel: input.channel,
-    providerOrderId: String(parsed.queryId || oid),
-    mode: "live",
-  };
+
+  throw new PaymentError(`unsupported live channel ${channel}`, 400);
+}
+
+/** UnionPay open-api style: sorted key=value&… excluding signature, RSA-SHA256. */
+function verifyUnionPayRsa(params: Record<string, string>) {
+  const sign = params.signature || params.Signature || "";
+  if (!sign) return false;
+  const pub =
+    process.env.UNIONPAY_VERIFY_PUBLIC_KEY ||
+    process.env.UNIONPAY_ENCRYPT_CERT ||
+    "";
+  if (!pub) return false;
+  const sorted = Object.keys(params)
+    .filter((k) => {
+      const lower = k.toLowerCase();
+      return lower !== "signature" && lower !== "sign" && params[k] !== undefined && params[k] !== "";
+    })
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join("&");
+  const verifier = createVerify("RSA-SHA256");
+  verifier.update(sorted, "utf8");
+  try {
+    return verifier.verify(wrapPem(pub, "PUBLIC KEY"), sign, "base64");
+  } catch {
+    try {
+      const v2 = createVerify("RSA-SHA256");
+      v2.update(sorted, "utf8");
+      return v2.verify(wrapPem(pub, "RSA PUBLIC KEY"), sign, "base64");
+    } catch {
+      return false;
+    }
+  }
 }
 
 export async function creditVerifiedNotify(verified: VerifiedNotify) {

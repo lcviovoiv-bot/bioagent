@@ -26,6 +26,7 @@ import {
   assertCanConfirm,
   assertCanSubmit,
   initialWorkflowStage,
+  isAgentDryRun,
   parseWorkflowMeta,
   serializeWorkflowMeta,
   shortPathCompletedStage,
@@ -1125,14 +1126,15 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       });
     }
     await publishAnalysisCode(workDir);
-    const missingOutputs = await missingRequiredOutputs(workDir, job.pipelineId);
-    if (missingOutputs.length > 0) {
+    const deliveryCheck = await buildCheckReport(workDir, job.pipelineId);
+    const invalidOutputs = [...deliveryCheck.missing, ...deliveryCheck.empty];
+    if (invalidOutputs.length > 0) {
       await prisma.job.update({
         where: { id: job.id },
         data: {
           status: "failed",
           endedAt: new Date(),
-          error: `交付验收失败：缺少必需产物 ${missingOutputs.join(", ")}`,
+          error: `交付验收失败：必需产物缺失或为空 ${invalidOutputs.join(", ")}`,
           logTail: st.logTail,
         },
       });
@@ -1337,24 +1339,11 @@ async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: s
  * whose runner assembles the stub/gateway delivery envelope fall back to
  * REPORT.md + MANIFEST.tsv (see catalog.requiredOutputsFor), so a completed
  * job with an empty out/ fails acceptance and settles as failed instead of
- * billing as a deliverable. demo / local-fastq runners keep their own
- * acceptance (they do not assemble that envelope).
+ * billing as a deliverable. Zero-byte files count as empty evidence.
+ * demo / local-fastq runners keep their own acceptance (they do not assemble
+ * that envelope).
  */
-async function missingRequiredOutputs(workDir: string, pipelineId: string): Promise<string[]> {
-  const required = requiredOutputsFor(pipelineId);
-  if (!required.length) return [];
-  const { access } = await import("fs/promises");
-  const missing: string[] = [];
-  for (const rel of required) {
-    try {
-      await access(join(workDir, "out", rel));
-    } catch {
-      missing.push(rel);
-    }
-  }
-  return missing;
-}
-
+/** Empty zero-byte files count as missing evidence (same rule used by syncJob). */
 async function buildCheckReport(workDir: string, pipelineId: string): Promise<CheckReport> {
   const required = requiredOutputsFor(pipelineId);
   const missing: string[] = [];
@@ -1384,38 +1373,15 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
   const elapsedSec =
     job.adapterElapsedSec ||
     (job.startedAt ? Math.max(1, Math.round(((job.endedAt || new Date()).getTime() - job.startedAt.getTime()) / 1000)) : 1);
-  if (job.bill?.status === "running") {
-    const compute = coreHourFen(job.cpus, elapsedSec);
-    const actual =
-      job.status === "completed"
-        ? compute + job.bill.tokenFen + pipelinePriceFen(job.pipelineId, job.plan?.sampleCount ?? 1, job.timeSec)
-        : compute + job.bill.tokenFen;
-    await prisma.taskBill.update({ where: { id: job.bill.id }, data: { computeFen: compute } });
-    const forfeit = job.status === "cancelled" || job.status === "paused_forfeit";
-    await closeJobBill({
-      billId: job.bill.id,
-      jobId: job.id,
-      workflowMetaJson: job.workflowMetaJson,
-      actualFen: actual,
-      note: `terminal:${job.status}`,
-      mode: forfeit ? "forfeit" : "settle",
-      request: opts?.request,
-    });
-  }
-  if (job.planId && (job.status === "cancelled" || (job.status === "failed" && !job.startedAt))) {
-    // A later approve may already have opened a new job on this plan. Reverting
-    // then would unlock a plan whose replacement job is live.
-    const replacement = await prisma.job.findFirst({
-      where: { planId: job.planId, id: { not: job.id }, status: { notIn: ["cancelled", "failed"] } },
-      select: { id: true },
-    });
-    if (!replacement) {
-      await revertPlanToDraft(job.planId, "plan", ["confirming", "confirmed"]);
-    }
-  }
-  if (job.status === "completed") {
-    const checkReport = await buildCheckReport(jobWorkDir(job.userId, job.projectId, job.id), job.pipelineId);
-    const invalidOutputs = [...checkReport.missing, ...checkReport.empty];
+  const dryRun = isAgentDryRun(job.workflowMetaJson);
+
+  // Delivery acceptance must run before any success settle. Empty or missing
+  // required outputs flip the bill to the failed path (compute+token only).
+  let billAsStatus = job.status;
+  let deliveryCheckReport: CheckReport | undefined;
+  if (job.status === "completed" && !dryRun) {
+    deliveryCheckReport = await buildCheckReport(jobWorkDir(job.userId, job.projectId, job.id), job.pipelineId);
+    const invalidOutputs = [...deliveryCheckReport.missing, ...deliveryCheckReport.empty];
     if (invalidOutputs.length) {
       await recordRecoveryEvent({
         jobId: job.id,
@@ -1438,11 +1404,59 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
           }),
         },
       });
-      return;
+      billAsStatus = "failed";
     }
-    await publishAnalysisCode(jobWorkDir(job.userId, job.projectId, job.id));
-    await writeDeliveryProvenance(job, { status: job.status, elapsedSec });
-    await indexJobOutputs(job.userId, job.projectId, job.id);
+  }
+
+  if (job.bill?.status === "running") {
+    const compute = coreHourFen(job.cpus, elapsedSec);
+    const actual = dryRun
+      ? 0
+      : billAsStatus === "completed"
+        ? compute + job.bill.tokenFen + pipelinePriceFen(job.pipelineId, job.plan?.sampleCount ?? 1, job.timeSec)
+        : compute + job.bill.tokenFen;
+    await prisma.taskBill.update({ where: { id: job.bill.id }, data: { computeFen: dryRun ? 0 : compute } });
+    const forfeit = billAsStatus === "cancelled" || billAsStatus === "paused_forfeit";
+    await closeJobBill({
+      billId: job.bill.id,
+      jobId: job.id,
+      workflowMetaJson: job.workflowMetaJson,
+      actualFen: actual,
+      note: dryRun ? `terminal:dry_run:${billAsStatus}` : `terminal:${billAsStatus}`,
+      mode: forfeit ? "forfeit" : "settle",
+      request: opts?.request,
+    });
+  }
+  if (job.planId && (billAsStatus === "cancelled" || (billAsStatus === "failed" && !job.startedAt))) {
+    // A later approve may already have opened a new job on this plan. Reverting
+    // then would unlock a plan whose replacement job is live.
+    const replacement = await prisma.job.findFirst({
+      where: { planId: job.planId, id: { not: job.id }, status: { notIn: ["cancelled", "failed"] } },
+      select: { id: true },
+    });
+    if (!replacement) {
+      await revertPlanToDraft(job.planId, "plan", ["confirming", "confirmed"]);
+    }
+  }
+  if (billAsStatus === "completed") {
+    const checkReport =
+      deliveryCheckReport ||
+      (dryRun
+        ? {
+            schema: "biogenius.check-report/v1" as const,
+            ok: true,
+            required: [] as string[],
+            missing: [] as string[],
+            empty: [] as string[],
+            generatedAt: new Date().toISOString(),
+          }
+        : await buildCheckReport(jobWorkDir(job.userId, job.projectId, job.id), job.pipelineId));
+    // Dry-run completions are protocol pseudo-results: settle zero, skip packaging.
+    if (!dryRun) {
+      await publishAnalysisCode(jobWorkDir(job.userId, job.projectId, job.id));
+      await writeDeliveryProvenance(job, { status: job.status, elapsedSec });
+      await indexJobOutputs(job.userId, job.projectId, job.id);
+    }
     await appendExecutionLedger({
       jobId: job.id,
       phase: "terminal",
@@ -1457,15 +1471,15 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       },
       cost: job.bill
         ? {
-            computeFen: job.bill.status === "running" ? coreHourFen(job.cpus, elapsedSec) : undefined,
-            tokenFen: job.bill.tokenFen,
-            actualFen: undefined,
+            computeFen: dryRun ? 0 : job.bill.status === "running" ? coreHourFen(job.cpus, elapsedSec) : undefined,
+            tokenFen: dryRun ? 0 : job.bill.tokenFen,
+            actualFen: dryRun ? 0 : undefined,
           }
         : undefined,
       checkReport,
     });
   }
-  if (job.status === "failed") {
+  if (billAsStatus === "failed") {
     await appendExecutionLedger({
       jobId: job.id,
       phase: "terminal",
@@ -1480,7 +1494,7 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
         elapsedSec,
       },
       cost: job.bill ? { tokenFen: job.bill.tokenFen } : undefined,
-      checkReport: {
+      checkReport: deliveryCheckReport || {
         schema: "biogenius.check-report/v1",
         ok: false,
         required: [],

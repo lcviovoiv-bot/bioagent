@@ -503,6 +503,22 @@ describe("biomni literature tools (native, stubbed network)", () => {
     assert.equal(called, false);
   });
 
+  it("blocks IPv4-mapped IPv6 loopback before calling fetch", async () => {
+    const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
+    let called = false;
+    const spy = (async () => {
+      called = true;
+      return jsonResponse(null, "");
+    }) as unknown as typeof fetch;
+    const out = await runBiomniTool(
+      "extract_url_content",
+      JSON.stringify({ url: "http://[::ffff:127.0.0.1]/admin" }),
+      { fetchImpl: spy },
+    );
+    assert.match(out, /不允许访问.*内网|特殊用途 IP/);
+    assert.equal(called, false);
+  });
+
   it("extracts a remote PDF through the URL tool", async () => {
     const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
     const out = await runBiomniTool(

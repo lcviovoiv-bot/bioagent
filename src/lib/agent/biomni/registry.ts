@@ -20,6 +20,7 @@
  */
 
 import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
+import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
 export type BiomniToolKind = "native" | "routed";
@@ -541,7 +542,42 @@ export type BiomniContext = {
 
 const USER_AGENT = "BioGenius-Zhisheng/1.0 (biomni bridge)";
 
-function blockedExternalUrl(raw: string): string | undefined {
+function isBlockedIpv4(host: string): boolean {
+  const octets = host.split(".").map(Number);
+  if (octets.length !== 4 || octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a, b] = octets;
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 0) ||
+    (a === 192 && b === 168) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    a >= 224
+  );
+}
+
+function isBlockedIp(host: string): boolean {
+  const kind = isIP(host);
+  if (kind === 4) return isBlockedIpv4(host);
+  if (kind !== 6) return false;
+  // IPv4-mapped IPv6 (:ffff:127.0.0.1 or :ffff:7f00:1) bypasses the v4 check
+  // unless expanded first.
+  const dotted = host.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (dotted) return isBlockedIpv4(dotted[1]);
+  const hexMapped = host.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+  if (hexMapped) {
+    const hi = parseInt(hexMapped[1], 16);
+    const lo = parseInt(hexMapped[2], 16);
+    return isBlockedIpv4(`${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`);
+  }
+  return /^(::1|fe80:|fc|fd)/i.test(host) || host === "::";
+}
+
+async function blockedExternalUrl(raw: string): Promise<string | undefined> {
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -562,25 +598,21 @@ function blockedExternalUrl(raw: string): string | undefined {
     return "为保护服务端安全，不允许访问本机或内网域名。";
   }
 
-  const ipKind = isIP(host);
-  if (ipKind === 4) {
-    const octets = host.split(".").map(Number);
-    const [a, b] = octets;
-    const privateOrSpecial =
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 0) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224;
-    if (privateOrSpecial) return "为保护服务端安全，不允许访问回环、内网或特殊用途 IP。";
+  const privateMsg = "为保护服务端安全，不允许访问回环、内网或特殊用途 IP。";
+  if (isIP(host)) {
+    if (isBlockedIp(host)) return privateMsg;
+    return undefined;
   }
-  if (ipKind === 6 && (/^(::1|fe80:|fc|fd)/i.test(host) || host === "::")) {
-    return "为保护服务端安全，不允许访问回环、内网或特殊用途 IP。";
+
+  // Resolve every A/AAAA before fetch so DNS-to-private rebinding is rejected.
+  try {
+    const answers = await lookup(host, { all: true, verbatim: true });
+    if (!answers.length) return "无法解析目标主机。";
+    for (const answer of answers) {
+      if (isBlockedIp(answer.address)) return privateMsg;
+    }
+  } catch {
+    return "无法解析目标主机。";
   }
   return undefined;
 }
@@ -741,7 +773,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
 
   extract_url_content: async (args, ctx) => {
     const url = String(args.url ?? "").trim();
-    const urlError = blockedExternalUrl(url);
+    const urlError = await blockedExternalUrl(url);
     if (urlError) return `错误：${urlError}`;
     const html = await getText(url, ctx, "text/html");
     const body = html.replace(/[\s\S]*<\/head>/i, "").replace(/<\/html>/i, "");
@@ -764,7 +796,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
 
   extract_pdf_content: async (args, ctx) => {
     let url = String(args.url ?? "").trim();
-    const urlError = blockedExternalUrl(url);
+    const urlError = await blockedExternalUrl(url);
     if (urlError) return `错误：${urlError}`;
     const maxChars = clampInt(args.max_chars, 40_000, 120_000);
     const f = ctx.fetchImpl ?? fetch;
@@ -780,7 +812,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
       const link = html.match(/href=["']([^"']+\.pdf)["']/i)?.[1];
       if (!link) return `「${url}」页面上没有找到 PDF 链接。请提供 PDF 直链。`;
       url = new URL(link, url).toString();
-      const pdfUrlError = blockedExternalUrl(url);
+      const pdfUrlError = await blockedExternalUrl(url);
       if (pdfUrlError) return `错误：${pdfUrlError}`;
     }
 

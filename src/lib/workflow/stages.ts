@@ -97,6 +97,12 @@ export function serializeWorkflowMeta(meta: WorkflowMeta): string {
   return JSON.stringify(meta);
 }
 
+/** Dry-run agent completions must never bill compute or pipeline price. */
+export function isAgentDryRun(raw: string | null | undefined): boolean {
+  const meta = parseWorkflowMeta(raw);
+  return meta.agentDryRun === true || meta.agentExecutionMode === "dry_run";
+}
+
 export function stageIndex(stage: WorkflowStage): number {
   if (stage === "revise_draft") return -1;
   if (stage === "completed") return WORKFLOW_STAGES.length;
