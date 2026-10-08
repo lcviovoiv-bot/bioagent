@@ -79,6 +79,16 @@ describe("plan summary and approve routing", () => {
       process.env.BIOGENIUS_AGENT_PIPELINES = "";
       assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "local");
       assert.equal(resolveApproveAdapter({ pipelineId: "chipseq-v1", chainOrchestration: false }), "hpc-agent");
+      // Non-empty allowlist: only pinned SKUs use the pull agent; other cluster
+      // work falls back to tianhe-yh so jobs are not stuck unclaimed.
+      process.env.HPC_ADAPTER = "hpc-agent";
+      process.env.BIOGENIUS_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
+      assert.equal(
+        resolveApproveAdapter({ pipelineId: "bulk-rnaseq-fastq-v1", chainOrchestration: false }),
+        "hpc-agent",
+      );
+      assert.equal(resolveApproveAdapter({ pipelineId: "chipseq-v1", chainOrchestration: false }), "tianhe-yh");
+      assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "local");
     } finally {
       if (prev === undefined) delete process.env.HPC_ADAPTER;
       else process.env.HPC_ADAPTER = prev;
