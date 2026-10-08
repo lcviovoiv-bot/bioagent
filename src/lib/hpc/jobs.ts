@@ -163,8 +163,12 @@ export async function createDraftPlan(input: {
   });
 }
 
+/** Cancelled and failed jobs must never be replayed as the result of approve. */
 async function existingJobForPlan(planId: string, userId: string) {
-  return prisma.job.findFirst({ where: { planId, userId }, orderBy: { createdAt: "desc" } });
+  return prisma.job.findFirst({
+    where: { planId, userId, status: { notIn: ["cancelled", "failed"] } },
+    orderBy: { createdAt: "desc" },
+  });
 }
 
 /**
@@ -201,7 +205,11 @@ export async function attachPlanRun(planId: string, labels: string[]) {
   return run;
 }
 
-async function revertPlanToDraft(planId: string, workflowStage = "plan") {
+async function revertPlanToDraft(
+  planId: string,
+  workflowStage = "plan",
+  fromStatuses: readonly string[] = ["confirming"],
+) {
   const plan = await prisma.analysisPlan.findUnique({ where: { id: planId } });
   let locked = false;
   if (plan?.paramsJson) {
@@ -219,9 +227,149 @@ async function revertPlanToDraft(planId: string, workflowStage = "plan") {
         ? "plan"
         : workflowStage;
   await prisma.analysisPlan.updateMany({
-    where: { id: planId, status: { in: ["confirming"] } },
+    where: { id: planId, status: { in: [...fromStatuses] } },
     data: { status: locked ? "locked" : "draft", workflowStage: stage },
   });
+}
+
+/**
+ * A confirm that is still `confirming` this long after the claim, with no
+ * scheduler id, was interrupted (process restart) rather than merely slow.
+ * Live Tianhe submits can sit without an external id for a while; don't
+ * refund those out from under an in-flight approve.
+ */
+export const INTERRUPTED_CONFIRM_MS = 5 * 60 * 1000;
+
+/**
+ * Crash recovery for plans left in `confirming`.
+ *
+ * - cancelled / failed job: revert to the approvable locked (or draft) state
+ *   and release any freeze the dead job still holds.
+ * - no job, or a job that never received a scheduler id, past the timeout:
+ *   same — the confirm died after the claim (and possibly after the freeze).
+ * - scheduler id already stored: the submit landed and only the plan flip
+ *   was lost. Mark the plan confirmed and keep the freeze.
+ */
+export async function recoverStuckConfirmations(opts?: { planId?: string; now?: number }) {
+  const now = opts?.now ?? Date.now();
+  const plans = await prisma.analysisPlan.findMany({
+    where: { status: "confirming", ...(opts?.planId ? { id: opts.planId } : {}) },
+    select: { id: true, updatedAt: true },
+  });
+  let recovered = 0;
+  for (const plan of plans) {
+    if (await recoverConfirmingPlan(plan.id, plan.updatedAt, now)) recovered += 1;
+  }
+  return recovered;
+}
+
+async function recoverConfirmingPlan(planId: string, updatedAt: Date, now: number): Promise<boolean> {
+  const jobs = await prisma.job.findMany({
+    where: { planId },
+    orderBy: { createdAt: "desc" },
+    include: { bill: true, plan: true },
+  });
+  const ageMs = now - updatedAt.getTime();
+  const live = jobs.find((job) =>
+    ["queued", "planning", "orchestrating", "running", "staging_out", "needs_review"].includes(job.status),
+  );
+  // Newest submitted job wins: a cancelled sibling must not refund work the
+  // scheduler already accepted.
+  if (live?.externalId) {
+    if (ageMs < 30_000) return false;
+    const healed = await prisma.analysisPlan.updateMany({
+      where: { id: planId, status: "confirming" },
+      data: { status: "confirmed", workflowStage: "execute" },
+    });
+    return healed.count === 1;
+  }
+
+  const deadJobs = jobs.filter((job) => job.status === "cancelled" || job.status === "failed");
+  const stale = ageMs >= INTERRUPTED_CONFIRM_MS;
+  if (live && !stale) return false;
+  if (!live && deadJobs.length === 0 && !stale) return false;
+
+  if (live) {
+    await prisma.job.update({
+      where: { id: live.id },
+      data: { status: "failed", endedAt: new Date(), error: "确认中断，未提交到超算" },
+    });
+    live.status = "failed";
+    live.endedAt = live.endedAt ?? new Date();
+  }
+  for (const job of jobs) {
+    if ((job.status === "failed" || job.status === "cancelled") && !job.endedAt) {
+      await prisma.job.update({
+        where: { id: job.id },
+        data: { endedAt: new Date() },
+      });
+    }
+    if (job.bill?.status !== "running") continue;
+    if (job.startedAt) {
+      await finalizeTerminalJob(job);
+    } else {
+      await closeJobBill({
+        billId: job.bill.id,
+        jobId: job.id,
+        workflowMetaJson: job.workflowMetaJson,
+        actualFen: 0,
+        note: "确认中断，已解冻",
+        mode: "settle",
+      });
+    }
+  }
+  await revertPlanToDraft(planId);
+  return true;
+}
+
+/** Close running bills on jobs that are already terminal. Idempotent. */
+export async function finalizeOpenTerminalBills(jobId?: string) {
+  const jobs = await prisma.job.findMany({
+    where: {
+      ...(jobId ? { id: jobId } : {}),
+      status: { in: ["failed", "cancelled", "completed", "paused_forfeit"] },
+      bill: { is: { status: "running" } },
+    },
+    include: { bill: true, plan: true },
+    take: jobId ? 1 : 25,
+    orderBy: { updatedAt: "asc" },
+  });
+  for (const job of jobs) {
+    try {
+      await finalizeTerminalJob(job);
+    } catch (error) {
+      console.error("[finalize] terminal bill close failed", job.id, error);
+    }
+  }
+  return jobs.length;
+}
+
+/**
+ * Confirm failed before the adapter accepted the job. Release the freeze and
+ * mark the row failed so a retry can create a fresh job. A job that already
+ * has a scheduler id is left alone — its freeze belongs to live work.
+ */
+async function abandonUnsubmittedJob(jobId: string, request?: Request) {
+  const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
+  if (!job) return false;
+  if (job.externalId && job.status !== "failed" && job.status !== "cancelled") return false;
+  if (job.bill?.status === "running") {
+    await closeJobBill({
+      billId: job.bill.id,
+      jobId,
+      workflowMetaJson: job.workflowMetaJson,
+      actualFen: 0,
+      note: "确认失败，已解冻",
+      request,
+    });
+  }
+  if (job.status === "queued" || job.status === "running" || job.status === "staging_out") {
+    await prisma.job.update({
+      where: { id: jobId },
+      data: { status: "failed", endedAt: new Date(), error: job.error || "确认失败" },
+    });
+  }
+  return true;
 }
 
 /** Write the customer-readable analysis program before the adapter sees the job. */
@@ -249,13 +397,32 @@ export async function confirmAndSubmit(
   userId: string,
   opts?: { useDemoData?: boolean; conversationId?: string; billingRequest?: Request },
 ) {
-  const plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
+  let plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
   if (!plan) throw new Error("计划不存在");
+
+  if (plan.status === "confirming") {
+    await recoverStuckConfirmations({ planId: plan.id });
+    plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
+    if (!plan) throw new Error("计划不存在");
+  }
 
   if (plan.status === "confirmed" || plan.status === "confirming") {
     const existing = await existingJobForPlan(plan.id, userId);
     if (existing) return existing;
-    if (plan.status === "confirmed") throw new Error("计划已确认但任务缺失");
+    // In-flight claim with no live job yet (the row has not been inserted).
+    if (plan.status === "confirming") throw new Error("计划正在提交，请稍后刷新");
+    const dead = await prisma.job.findFirst({
+      where: { planId: plan.id, userId },
+      orderBy: { createdAt: "desc" },
+    });
+    // A job that actually started and then failed is not re-approved in place.
+    // Cancel, and failure before start, both return the plan to an approvable lock.
+    if (dead?.status === "failed" && dead.startedAt) {
+      throw new Error("任务已失败。请重新起草后再批准。");
+    }
+    await revertPlanToDraft(plan.id, "plan", ["confirmed"]);
+    plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
+    if (!plan) throw new Error("计划不存在");
   }
 
   const planStage = (plan.workflowStage || "plan") as import("@/lib/workflow/stages").WorkflowStage;
@@ -444,7 +611,11 @@ export async function confirmAndSubmit(
         data: { workflowMetaJson: serializeWorkflowMeta(workflowMeta) },
       });
     } catch (e) {
-      await prisma.job.update({ where: { id: jobId }, data: { status: "failed", error: String(e) } });
+      await prisma.job.update({
+        where: { id: jobId },
+        data: { status: "failed", endedAt: new Date(), error: String(e instanceof Error ? e.message : e) },
+      });
+      await abandonUnsubmittedJob(jobId, opts?.billingRequest);
       await revertPlanToDraft(plan.id);
       throw e;
     }
@@ -575,11 +746,22 @@ export async function confirmAndSubmit(
       if (job) {
         await prisma.job.update({
           where: { id: jobId },
-          data: { status: "failed", error: String(e instanceof Error ? e.message : e) },
+          data: {
+            status: "failed",
+            endedAt: new Date(),
+            error: String(e instanceof Error ? e.message : e),
+          },
         });
       }
+      await abandonUnsubmittedJob(jobId, opts?.billingRequest);
       await revertPlanToDraft(plan.id);
       throw e;
+    }
+
+    const raced = await prisma.job.findUnique({ where: { id: jobId }, select: { status: true } });
+    if (raced?.status === "cancelled" || raced?.status === "failed") {
+      await revertPlanToDraft(plan.id, "plan", ["confirming"]);
+      throw new Error(raced.status === "cancelled" ? "任务已取消" : "任务提交失败");
     }
 
     if (opts?.conversationId) {
@@ -592,11 +774,10 @@ export async function confirmAndSubmit(
       if (conv) await prisma.conversation.update({ where: { id: conv.id }, data: { jobId } });
     }
 
-    await prisma.analysisPlan.update({
-      where: { id: plan.id },
-      data: { status: "confirmed", workflowStage: "execute", paramsJson: JSON.stringify(params) },
-    });
     const agentPending = adapterName === "hpc-agent";
+    // Persist the scheduler id before flipping the plan. A crash in between
+    // then looks like "submitted but plan still confirming", which recovery
+    // heals forward instead of refunding a job the cluster already accepted.
     const jobAfterSubmit = await prisma.job.update({
       where: { id: jobId },
       data: agentPending
@@ -614,6 +795,10 @@ export async function confirmAndSubmit(
             adapterStatus: "running",
           },
     });
+    await prisma.analysisPlan.update({
+      where: { id: plan.id },
+      data: { status: "confirmed", workflowStage: "execute", paramsJson: JSON.stringify(params) },
+    });
     await persistAdapterSnapshot({
       externalId: submitted.externalId,
       jobId,
@@ -622,7 +807,27 @@ export async function confirmAndSubmit(
     });
     return jobAfterSubmit;
   } catch (e) {
-    await revertPlanToDraft(plan.id);
+    try {
+      const submitted = await prisma.job.findUnique({
+        where: { id: jobId },
+        select: { externalId: true, status: true },
+      });
+      const accepted =
+        Boolean(submitted?.externalId) && submitted?.status !== "failed" && submitted?.status !== "cancelled";
+      if (accepted) {
+        // Adapter accepted the job and only the plan bookkeeping failed.
+        // Keep the freeze; a retry must return this job, not open another.
+        await prisma.analysisPlan.updateMany({
+          where: { id: plan.id, status: "confirming" },
+          data: { status: "confirmed", workflowStage: "execute" },
+        });
+      } else {
+        await abandonUnsubmittedJob(jobId, opts?.billingRequest);
+        await revertPlanToDraft(plan.id);
+      }
+    } catch (cleanupError) {
+      console.error("[confirm] cleanup failed", plan.id, cleanupError);
+    }
     throw e;
   }
 }
@@ -908,6 +1113,16 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         where: { id: job.planId },
         data: { status: "draft", workflowStage: "revise_draft" },
       });
+    } else if (job.planId && (st.status === "cancelled" || !job.startedAt)) {
+      // Cancel, or failure before the job ever started (no startedAt): the plan
+      // goes back to an approvable lock instead of staying confirmed/confirming.
+      const replacement = await prisma.job.findFirst({
+        where: { planId: job.planId, id: { not: job.id }, status: { notIn: ["cancelled", "failed"] } },
+        select: { id: true },
+      });
+      if (!replacement) {
+        await revertPlanToDraft(job.planId, "plan", ["confirming", "confirmed"]);
+      }
     }
     if (job.bill) {
       const compute = coreHourFen(job.cpus, st.elapsedSec);
@@ -938,6 +1153,7 @@ type FinalizableJob = {
   id: string;
   userId: string;
   projectId: string;
+  planId?: string | null;
   pipelineId: string;
   adapter: string;
   externalId: string;
@@ -1099,6 +1315,17 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       mode: forfeit ? "forfeit" : "settle",
       request: opts?.request,
     });
+  }
+  if (job.planId && (job.status === "cancelled" || (job.status === "failed" && !job.startedAt))) {
+    // A later approve may already have opened a new job on this plan. Reverting
+    // then would unlock a plan whose replacement job is live.
+    const replacement = await prisma.job.findFirst({
+      where: { planId: job.planId, id: { not: job.id }, status: { notIn: ["cancelled", "failed"] } },
+      select: { id: true },
+    });
+    if (!replacement) {
+      await revertPlanToDraft(job.planId, "plan", ["confirming", "confirmed"]);
+    }
   }
   if (job.status === "completed") {
     const checkReport = await buildCheckReport(jobWorkDir(job.userId, job.projectId, job.id), job.pipelineId);
@@ -1279,6 +1506,13 @@ export async function cancelJob(jobId: string, userId: string, opts?: { request?
       mode: "forfeit",
       request: opts?.request,
     });
+  }
+  // The plan was claimed as `confirming` before the adapter accepted the job,
+  // and stays `confirmed` after a successful submit. Either way a cancel must
+  // return it to the approvable locked/draft state so the next approve creates
+  // a new job instead of replaying this one.
+  if (job.planId) {
+    await revertPlanToDraft(job.planId, "plan", ["confirming", "confirmed"]);
   }
   return prisma.job.findUniqueOrThrow({ where: { id: jobId } });
 }

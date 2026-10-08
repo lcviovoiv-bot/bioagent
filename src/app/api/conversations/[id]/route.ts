@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
+import { finalizeTerminalJob } from "@/lib/hpc/jobs";
 
 /**
  * Per-task management for the workbench sidebar 「分析项目」 rail.
@@ -12,25 +13,46 @@ import { prisma } from "@/lib/db";
  *   thread's plans would resurface in the rail as orphan rows. Legacy rows
  *   that never had a thread are addressed as `plan:<id>`.
  *
- * Jobs that are still queued/running are refused: deleting a live task would
- * silently orphan HPC work. Cancel it first, then delete.
+ * Jobs that are still queued, running, staging out, or awaiting review are
+ * refused: deleting a live task would orphan HPC work. Cancel it first, then
+ * delete. Terminal jobs with an open bill are settled before the row goes away.
  */
 
-/** Job statuses that mean the task still has live or pending work. */
-const ACTIVE_JOB_STATUSES = ["queued", "planning", "orchestrating", "running", "confirming"];
+/**
+ * Job statuses that mean the task still has live or pending work.
+ * `staging_out` and `needs_review` are in-flight too: deleting them used to
+ * cascade the TaskBill away while the wallet freeze was still held.
+ */
+const ACTIVE_JOB_STATUSES = [
+  "queued",
+  "planning",
+  "orchestrating",
+  "running",
+  "confirming",
+  "staging_out",
+  "needs_review",
+];
 
 const TITLE_MAX = 60;
 
 async function deletePlansWithJobs(userId: string, planIds: string[]): Promise<number> {
   if (planIds.length === 0) return 0;
-  const active = await prisma.job.findFirst({
-    where: { planId: { in: planIds }, status: { in: ACTIVE_JOB_STATUSES } },
-    select: { id: true, status: true },
+  const jobs = await prisma.job.findMany({
+    where: { planId: { in: planIds } },
+    include: { bill: true, plan: true },
   });
+  const active = jobs.find((job) => ACTIVE_JOB_STATUSES.includes(job.status));
   if (active) {
     throw new Error(`任务仍在运行（作业 ${active.id}），请先取消再删除`);
   }
-  // TaskBill/ExecutionLedger cascade from Job (schema onDelete: Cascade).
+  // A failed/cancelled job can still have a running bill if terminal finalize
+  // never ran. Close it before deleteMany, or the TaskBill cascade drops the
+  // row and the wallet freeze has nothing left to release against.
+  for (const job of jobs) {
+    if (job.bill?.status === "running") {
+      await finalizeTerminalJob(job);
+    }
+  }
   await prisma.job.deleteMany({ where: { planId: { in: planIds } } });
   const res = await prisma.analysisPlan.deleteMany({ where: { id: { in: planIds }, userId } });
   return res.count;
