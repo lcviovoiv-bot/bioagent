@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { syncJob } from "@/lib/hpc/jobs";
-import { stageFileName } from "@/lib/files";
 import { healAnalysisPlan } from "@/lib/plan/input-binding";
+import { listBindableProjectFiles } from "@/lib/uploads/project-files";
 
 /** Plan plus its latest job, for the right-hand task card. Not proxied to Go. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -14,14 +14,20 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!found) return NextResponse.json({ error: "计划不存在" }, { status: 404 });
   const healed = await healAnalysisPlan(found);
   const plan = healed.plan;
-  const projectFiles = await prisma.projectFile.findMany({
-    where: { projectId: plan.projectId },
-    orderBy: { createdAt: "desc" },
-    take: 40,
+  const query = new URL(req.url).searchParams.get("q") || new URL(req.url).searchParams.get("query") || "";
+  let boundIds: string[] = [];
+  try {
+    const params = JSON.parse(plan.paramsJson || "{}") as { inputFileIds?: unknown };
+    if (Array.isArray(params.inputFileIds)) boundIds = params.inputFileIds.map(String).filter(Boolean);
+  } catch {
+    boundIds = [];
+  }
+  const bindableFiles = await listBindableProjectFiles({
+    projectId: plan.projectId,
+    pipelineId: plan.pipelineId,
+    boundIds,
+    query,
   });
-  const bindableFiles = projectFiles
-    .filter((file) => file.projectId === plan.projectId && stageFileName(file.kind, file.name, plan.pipelineId))
-    .map((file) => ({ id: file.id, name: file.name }));
   const job = await prisma.job.findFirst({
     where: { planId: plan.id, userId },
     include: { bill: true },

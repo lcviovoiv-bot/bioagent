@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
 import { isFastqFilename } from "@/lib/files";
+import { fastqFileWhere } from "@/lib/uploads/project-files";
+import { dedupeByRelPath } from "@/lib/uploads/file-identity";
 
 /**
  * FASTQ inventory and pairing.
@@ -62,14 +64,14 @@ export function fastqPairSummary(pairs: FastqPair[]): string[] {
   });
 }
 
-/** All FASTQ files in a project, newest first. */
+/** FASTQ files in a project, newest first. The cap applies after the FASTQ filter. */
 export async function listProjectFastq(projectId: string, take = 50): Promise<FastqFile[]> {
   const files = await prisma.projectFile.findMany({
-    where: { projectId },
+    where: fastqFileWhere(projectId),
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take,
   });
-  return files
+  return dedupeByRelPath(files)
     .filter((f) => f.kind === "fastq" || isFastqFilename(f.name))
     .slice(0, take)
     .map((f) => ({
