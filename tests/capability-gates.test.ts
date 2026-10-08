@@ -18,6 +18,8 @@ test("pipeline capability states mark catalog SKUs as runnable", () => {
   assert.equal(pipelineEvidenceKind("longread-v1"), "generated_script");
   assert.equal(pipelineIsBillable("longread-v1"), true);
   assert.equal(pipelineIsBillable("enrichment-v1"), true);
+  assert.equal(pipelineCapabilityStatus("enrichment-v1"), "live");
+  assert.equal(pipelineCapabilityStatus("scrna-seq-v1"), "live");
   assert.equal(pipelineIsBillable("tme-immune-v1"), true);
   assert.equal(pipelineIsBillable("biogenius-v1"), true);
   assert.equal(pipelineCapabilityStatus("biogenius-v1"), "configured");
