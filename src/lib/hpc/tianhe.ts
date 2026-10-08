@@ -22,7 +22,9 @@ import {
   stripYhPrefix,
   type TianheGatewayClient,
 } from "@/lib/hpc/gateway";
+import { resolveGenome, tianheRefRoot, type GenomeChoice } from "@/lib/genomes/reference";
 import { getPipeline, pipelineRuntimePin } from "@/lib/pipelines/catalog";
+import { isTransientGatewayFailure } from "@/lib/hpc/gateway";
 import { createHash } from "crypto";
 import { mkdir, readFile, readdir, rm } from "fs/promises";
 import { join, relative } from "path";
@@ -96,6 +98,10 @@ export type YhbatchSubmitSpec = {
   argv: string[];
   /** Remote path of the locked-plan analysis program, when one was generated. */
   analysisScript?: string;
+  species: string;
+  genomeBuild: string;
+  refRoot: string;
+  genomeSource: GenomeChoice["source"];
   externalIdPrefix: "yh-";
   /** True only when HIS env credentials are present (probe still required before submit). */
   connected: boolean;
@@ -130,6 +136,15 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
   const analysisRel =
     typeof req.params.analysisScript === "string" ? req.params.analysisScript.replace(/^\/+/, "") : "";
   const analysisScript = analysisRel ? `${scratch}/${analysisRel}` : undefined;
+  const fileNames = Array.isArray(req.params.files) ? req.params.files.map(String) : [];
+  const genome = resolveGenome({
+    species: req.params.species,
+    genomeBuild: req.params.genomeBuild,
+    speciesSource: req.params.speciesSource,
+    projectName: typeof req.params.projectName === "string" ? req.params.projectName : "",
+    fileNames,
+    pipelineId: req.pipelineId,
+  });
   return {
     adapter: "tianhe-yh",
     jobName,
@@ -153,6 +168,10 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
     script,
     argv,
     analysisScript,
+    species: genome.species,
+    genomeBuild: genome.build,
+    refRoot: tianheRefRoot(),
+    genomeSource: genome.source,
     externalIdPrefix: "yh-",
     connected: isHisProvisioned(),
   };
@@ -278,10 +297,17 @@ async function requireLiveGateway(action: string): Promise<{ cfg: HisConfig; cli
 
 export function yhbatchRemoteCommand(spec: YhbatchSubmitSpec) {
   // Prefer argv form matching handbook: yhbatch with resource flags + script.
-  // The analysis program is an env prefix so $1 stays the job id and $3 stays CPUs.
+  // Species and the analysis program are env prefixes so $1 stays the job id
+  // and $3 stays CPUs. genome.json staged under code/ is the copy the node
+  // reads when yhbatch does not forward the environment.
   const cmd = spec.argv.map(shellQuote).join(" ");
-  if (!spec.analysisScript) return cmd;
-  return `ZS_ANALYSIS_SCRIPT=${shellQuote(spec.analysisScript)} ${cmd}`;
+  const prefixes: string[] = [];
+  if (spec.analysisScript) prefixes.push(`ZS_ANALYSIS_SCRIPT=${shellQuote(spec.analysisScript)}`);
+  if (spec.species) prefixes.push(`ZS_SPECIES=${shellQuote(spec.species)}`);
+  if (spec.genomeBuild) prefixes.push(`ZS_GENOME_BUILD=${shellQuote(spec.genomeBuild)}`);
+  if (spec.refRoot) prefixes.push(`ZS_REF_ROOT=${shellQuote(spec.refRoot)}`);
+  if (!prefixes.length) return cmd;
+  return `${prefixes.join(" ")} ${cmd}`;
 }
 
 export class TianheYhAdapter implements HpcAdapter {
@@ -391,6 +417,11 @@ export class TianheYhAdapter implements HpcAdapter {
       };
     }
     const acct = await client.exec(`yhacct -j ${shellQuote(clusterId)} 2>/dev/null || yhcontrol show jobs ${shellQuote(clusterId)}`);
+    if (isTransientGatewayFailure(q) && isTransientGatewayFailure(acct)) {
+      throw new HisGatewayNotConnectedError(
+        "天河链路中断，状态查询会在恢复后重试，作业保持排队或运行，不会被标成失败。",
+      );
+    }
     const acctText = `${acct.stdout}\n${acct.stderr}`;
     if (acct.code === 0 && /COMPLETED|CD|completed/i.test(acctText)) {
       return { externalId, status: "completed", elapsedSec: 0, logTail: acctText.trim().slice(-4000) };

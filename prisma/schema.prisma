@@ -271,6 +271,9 @@ model Project {
   userId    String
   user      User     @relation(fields: [userId], references: [id])
   name      String
+  /// Empty until inferred or set. Values match Tianhe ref/<species>/<build>.
+  species     String   @default("")
+  genomeBuild String   @default("")
   createdAt DateTime @default(now())
   files     ProjectFile[]
   datasets  Dataset[]
@@ -399,6 +402,9 @@ model AnalysisPlan {
   /// conversation with the plan it produced (legacy plans stay null).
   conversationId String?
   pipelineId  String
+  /// Reference organism for this plan (human, mouse, …). Empty on legacy rows.
+  species     String   @default("")
+  genomeBuild String   @default("")
   /// draft | locked | confirming | confirmed | planning | orchestrating | done (see src/lib/plan/status.ts)
   status      String   @default("draft")
   paramsJson  String   @default("{}")

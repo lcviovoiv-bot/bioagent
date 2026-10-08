@@ -167,12 +167,8 @@ sudo SKIP_GIT=1 SKIP_NPM=1 /opt/biogenius/deploy.sh # 已手工同步产物，�
 
 ## 参考基因组（易错）
 
-天河索引的物种**以 `ref/star_index/genomeParameters.txt` 为准**，不要信旧脚本：
+物种索引放在 `/vol8/home/hnyy_lc/zhisheng-test/ref/<species>/<build>/`，以该目录的 `manifest.json` 为准（`star` 与 `gtf`）。作业从计划/项目的 `species` 与 `genomeBuild` 选择，缺 manifest 就失败，不会改用别的物种。
 
-```
---genomeFastaFiles .../qc-incoming/ecoli.fna     # E. coli K-12 MG1655 (NC_000913.3)
---sjdbGTFfile     .../qc-incoming/ecoli.gtf
-```
+当前已经能用的仍是根上的大肠杆菌 K-12（`star_index` + `genes.gtf`）。只有物种明确为 `ecoli` 且新 manifest 还不存在时，STAR 脚本才读这套旧路径。`scripts/rebuild-star-index.sh` 里的 `plentiCRISPR.fa` 是历史残留。仓库里的 FASTQ 演示读段来自这套大肠杆菌序列；`SRR390728` 是人类 36 bp，不能拿去对大肠杆菌索引。
 
-`scripts/rebuild-star-index.sh` 里的 `plentiCRISPR.fa` 是历史残留。演示数据
-（`data/demo/`）必须与索引同源，否则流程跑得完但 counts 全 0。
+脚本同步、micromamba 环境变量和轮询见 `docs/phase1-tianhe-deploy.md`。能力矩阵见 `docs/sku-capability-matrix.md`。

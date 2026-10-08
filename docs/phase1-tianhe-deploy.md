@@ -1,0 +1,88 @@
+# 天河分析脚本部署
+
+生产机只编排。分析脚本在仓库 `pipelines/`，同步到天河后由 yhbatch 执行。不要在 ln2 上手工改脚本。
+
+## 环境变量
+
+| 变量 | 默认 | 作用 |
+| --- | --- | --- |
+| `TIANHE_REF_ROOT` | `/vol8/home/hnyy_lc/zhisheng-test/ref` | `<species>/<build>/manifest.json` 的根 |
+| `TIANHE_PIPELINE_ROOT` | `/vol8/home/hnyy_lc/biogenius-agent` | 同步目标，以及 yhbatch 脚本绝对路径的前缀 |
+| `TIANHE_RUN_TASK` | `$TIANHE_PIPELINE_ROOT/pipelines/tianhe/run_task.sh` | 阶段 1 分析入口 |
+| `TIANHE_MAMBA_ROOT` | `~/biomni-e1` | micromamba 根 |
+| `TIANHE_MAMBA_BIN` | `$TIANHE_MAMBA_ROOT/bin/micromamba` | micromamba 可执行文件 |
+| `TIANHE_PY_ENV` | `biomni_e1` | pandas / scipy / statsmodels / gseapy / STAR / fastp / fastqc |
+| `TIANHE_R_ENV` | 空 | R/Bioconductor 环境名，装好后填写 |
+| `TIANHE_R_PREFIX` | 空 | 直接指向含 `bin/Rscript` 的前缀 |
+| `TIANHE_SC_ENV` | 空 | 可选 scanpy 环境名 |
+| `HPC_SSH_RETRY_BUDGET_MS` | `600000` | SSH/SCP 断线重试上限（约 10 分钟） |
+| `HPC_SSH_PROXY` | 生产机已设 EasyConnect SOCKS | `nc -X 5 -x 127.0.0.1:1080 %h %p` |
+| `BIOGENIUS_HPC_POLLER` | 未设且 `HPC_ADAPTER=tianhe-yh` 时开启 | 后台刷新 yhbatch 状态 |
+
+参考 manifest 相对构建目录（也可写绝对路径）：
+
+```json
+{"species":"human","build":"GRCh38","fasta":"fasta/genome.fa","gtf":"gtf/genes.gtf","star":"star","hisat2":"hisat2","salmon":"salmon","bwa":"bwa"}
+```
+
+`star` 是 `STAR --genomeDir`，`gtf` 给 featureCounts。缺文件时作业非 0 退出，原因写在 `out/task.log`。只有物种明确是 `ecoli` 且 manifest 不存在时，才使用旧布局 `$TIANHE_REF_ROOT/star_index` 与 `genes.gtf`。
+
+计划与项目上有 `species`、`genomeBuild`。项目名「小鼠 RNA-Seq」解析为 mouse / GRCm39。`SRR390728` 是 human / GRCh38，读长 36 bp，FASTQ 脚本里 fastp `--length_required 20`。
+
+## 同步
+
+在能走 SOCKS 的生产机上：
+
+```bash
+cd /opt/biogenius/app
+HPC_SSH_KEY=/opt/biogenius/.ssh/id_ed25519_ln2 \
+HPC_SSH_PROXY='nc -X 5 -x 127.0.0.1:1080 %h %p' \
+bash scripts/sync-tianhe-pipelines.sh
+```
+
+同步内容：
+
+- `pipelines/submit_rna_seq.star.sh` → `$TIANHE_PIPELINE_ROOT/pipelines/submit_rna_seq.star.sh`
+- `pipelines/tianhe/{run_task.sh,analysis.py,reference.py,env.sh}`
+- `data/genesets/` → `pipelines/tianhe/genesets/`
+
+登录节点上的 `~/pipelines/submit_rna_seq.yhbatch.sh` 应继续调用上面的 star 脚本，而不是另一份手改副本。
+
+## 天河环境（镜像）
+
+已有 `biomni_e1` 不必重装。R/Bioconductor 与 scanpy 仍在安装时，名称确定后写入 `TIANHE_R_ENV`。在 ln2 上经反向 SOCKS 安装时可用清华镜像（USTC 的 Bioconductor 镜像会 404）：
+
+```bash
+export https_proxy=socks5h://127.0.0.1:18095
+export http_proxy=socks5h://127.0.0.1:18095
+export MAMBA_ROOT_PREFIX=$HOME/biomni-e1
+"$MAMBA_ROOT_PREFIX/bin/micromamba" create -y -n biogenius_r \
+  -c https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/conda-forge \
+  -c https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/bioconda \
+  bioconductor-deseq2 bioconductor-edger bioconductor-limma \
+  bioconductor-clusterprofiler bioconductor-org.hs.eg.db bioconductor-org.mm.eg.db \
+  bioconductor-msigdbr r-wgcna r-seurat r-ggplot2 \
+  scanpy anndata lifelines pydeseq2 salmon kallisto bcftools
+```
+
+PyPI / CRAN 若要在同一环境里补包：
+
+```bash
+pip install -i https://pypi.tuna.tsinghua.edu.cn/simple gseapy
+# CRAN
+options(repos = c(CRAN = "https://mirrors.tuna.tsinghua.edu.cn/CRAN/"))
+# Bioconductor
+options(BioC_mirror = "https://mirrors.tuna.tsinghua.edu.cn/bioconductor")
+```
+
+装好后在生产机环境文件里加 `TIANHE_R_ENV=biogenius_r`（名字以实际为准）。未设置时，阶段 1 脚本只用 `biomni_e1` 里的 Python，不调用 R。
+
+Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用 STARsolo 或 alevin-fry。当前 `scrna-seq-v1` 只分析基因×细胞计数矩阵。
+
+## 状态轮询
+
+`src/instrumentation.ts` 在 `HPC_ADAPTER=tianhe-yh` 且 `BIOGENIUS_HPC_POLLER` 不是 `0` 时启动带文件锁的轮询（`startSshHpcPoller`）。一次手动刷新：`npx tsx scripts/poll-tianhe-jobs.ts`。SSH 断线由网关重试消化；轮询捕获到的网关错误不会把作业改成失败。若网页进程把轮询关掉（`BIOGENIUS_HPC_POLLER=0`），改用 `deploy/tencent-cloud/hpc-poller.service`，不要两个一起开。
+
+## 生产机不要装的东西
+
+不要在 1.9 GB 的生产机上装 R、conda 科学环境和 STAR。`plot-agent-v1`、counts 版 `bulk-rnaseq-v1`，以及富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑，继续在生产机进程内计算，输入超过上限会直接报错。单细胞聚类、蛋白组、共表达网络、配体受体、流式、拟时序和反卷积在 `HPC_ADAPTER=tianhe-yh` 时提交到 yhbatch；生产进程拒绝在本地跑这些。

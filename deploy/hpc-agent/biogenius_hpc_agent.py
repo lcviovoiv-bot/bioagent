@@ -546,6 +546,32 @@ class Agent:
         time_sec = min(self.max_time_sec, max(60, int(job.get("timeSec") or 60)))
         job_id = safe_component(str(job["jobId"]), "job id")
         user_id = safe_component(str(job["userId"]), "user id")
+        params = job.get("params") if isinstance(job.get("params"), dict) else {}
+        species = str(params.get("species") or os.environ.get("ZS_SPECIES") or "")
+        genome_build = str(params.get("genomeBuild") or params.get("build") or os.environ.get("ZS_GENOME_BUILD") or "")
+        ref_root = os.environ.get("TIANHE_REF_ROOT") or os.environ.get("ZS_REF_ROOT") or "/vol8/home/hnyy_lc/zhisheng-test/ref"
+        code_dir = work_dir / "code"
+        code_dir.mkdir(parents=True, exist_ok=True)
+        (code_dir / "genome.json").write_text(
+            json.dumps(
+                {
+                    "species": species,
+                    "build": genome_build,
+                    "genomeBuild": genome_build,
+                    "refRoot": ref_root,
+                    "manifest": f"{ref_root.rstrip('/')}/{species}/{genome_build}/manifest.json" if species and genome_build else "",
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        (code_dir / "task.json").write_text(
+            json.dumps({"pipelineId": pipeline, "species": species, "genomeBuild": genome_build}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        claimed = str(job.get("script") or "")
+        if claimed.startswith("/") and (self.dry_run or Path(claimed).is_file()):
+            script = Path(claimed)
         env = {
             **os.environ,
             "ZS_USER_ID": user_id,
@@ -555,8 +581,12 @@ class Agent:
             "ZS_TIME_HMS": format_hms(time_sec),
             "ZS_QUEUE": queue,
             "ZS_SCRATCH_DIR": str(work_dir),
+            "ZS_SPECIES": species,
+            "ZS_GENOME_BUILD": genome_build,
+            "ZS_REF_ROOT": ref_root,
+            "ZS_PIPELINE_ID": pipeline,
             "CONTAINER_SIF": os.environ.get("CONTAINER_SIF", ""),
-            "REF_DIR": os.environ.get("REF_DIR", ""),
+            "REF_DIR": ref_root,
         }
         result = subprocess.run(
             [
@@ -579,6 +609,10 @@ class Agent:
                         "ZS_TIME_HMS",
                         "ZS_QUEUE",
                         "ZS_SCRATCH_DIR",
+                        "ZS_SPECIES",
+                        "ZS_GENOME_BUILD",
+                        "ZS_REF_ROOT",
+                        "ZS_PIPELINE_ID",
                         "CONTAINER_SIF",
                         "REF_DIR",
                         # Pipeline tool overrides (absolute paths deployed under
@@ -599,7 +633,9 @@ class Agent:
                 queue,                  # $6
                 str(work_dir),          # $7
                 os.environ.get("CONTAINER_SIF", ""),  # $8
-                os.environ.get("REF_DIR", ""),        # $9
+                ref_root,                           # $9 ref root, not a single species index
+                species,                            # $10
+                genome_build,                       # $11
             ],
             cwd=str(script.parent),
             env=env,

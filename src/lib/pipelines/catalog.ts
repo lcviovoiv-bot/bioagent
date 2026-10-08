@@ -14,6 +14,8 @@ import {
   type NetworkProfile,
 } from "@/lib/pipelines/external-deps";
 import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
+import { tianheRunTaskScript } from "@/lib/genomes/reference";
+import { isHeavyTianheRunner, isServerRealRunner } from "@/lib/pipelines/real/ids";
 import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
 import { UPSTREAM_PROJECTS } from "@/lib/pipelines/upstream-projects";
 
@@ -214,7 +216,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "scrna-seq-v1",
     name: "单细胞 RNA-Seq 标准",
     description:
-      "Scanpy 风格质控聚类混合编排（OpenClaw 已接线）；本地 lite 可跑，完整栈需 sc-base",
+      "基因×细胞计数矩阵的 QC、log 归一化与 k-means，在天河计算节点运行。生产机约 1.9 GB，不在进程内聚类。不是 FASTQ。Cell Ranger 为 x86，天河 aarch64 不跑；FASTQ 单细胞用 STARsolo 或 alevin-fry。",
     priceFen: 2000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(2000, "样本"),
@@ -222,18 +224,20 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 32768,
     defaultTimeSec: 1800,
     defaultSamples: 4,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
   },
   {
     id: "enrichment-v1",
     name: "GO/KEGG/Reactome 富集",
-    description: "差异基因列表富集占位，返回通路表与简图",
+    description:
+      "生产机进程内对离线精选 GO/KEGG/Reactome 基因集做超几何 ORA 与预排序 GSEA。基因表超过约 2 万行会拒绝。不是官方全库。",
     priceFen: 150,
     priceMode: "per_run",
     priceCopy: creditsCopy(150, "次"),
-    defaultCpus: 2,
-    defaultMemMb: 4096,
+    defaultCpus: 1,
+    defaultMemMb: 512,
     defaultTimeSec: 180,
     defaultSamples: 1,
     requiresTianhe: "local",
@@ -242,12 +246,12 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "plot-pro-v1",
     name: "发表级图版扩展",
-    description: "在 Plot Agent 基础上补齐组图、配色与图注占位",
+    description: "生产机进程内出火山图、热图、PCA、箱线、分组检验与 Kaplan–Meier。单表超过约 8000 行会拒绝。",
     priceFen: 80,
     priceMode: "per_run",
     priceCopy: creditsCopy(80, "次"),
     defaultCpus: 1,
-    defaultMemMb: 2048,
+    defaultMemMb: 512,
     defaultTimeSec: 180,
     defaultSamples: 1,
     requiresTianhe: "local",
@@ -353,7 +357,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "trajectory-v1",
     name: "轨迹 / RNA velocity",
-    description: "拟时序与 RNA velocity 占位，可接单细胞上游结果",
+    description: "天河上对表达矩阵做扩散拟时序。未提供 spliced/unspliced 计数时不计算 RNA velocity。生产机 1.9 GB 不在进程内算。",
     priceFen: 1200,
     priceMode: "per_run",
     priceCopy: creditsCopy(1200, "项目"),
@@ -361,13 +365,14 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 16384,
     defaultTimeSec: 1200,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
   },
   {
     id: "cell-comm-v1",
     name: "细胞通讯",
-    description: "配体-受体 / CellChat 风格占位",
+    description: "天河上用细胞类型平均表达做配体×受体打分（精选表，不是 CellChat 全库）。生产机 1.9 GB 不在进程内算。",
     priceFen: 800,
     priceMode: "per_run",
     priceCopy: creditsCopy(800, "项目"),
@@ -375,7 +380,8 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 8192,
     defaultTimeSec: 900,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "cell_biology",
   },
   {
@@ -493,7 +499,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "proteomics-v1",
     name: "蛋白质组学",
-    description: "搜库定量与差异占位",
+    description: "天河上对已搜库蛋白强度做差异丰度（Welch + BH）。不执行谱图搜库。生产机 1.9 GB 不在进程内算。",
     priceFen: 2000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(2000, "样本"),
@@ -501,7 +507,8 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 16384,
     defaultTimeSec: 1800,
     defaultSamples: 6,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "biochemistry",
   },
   {
@@ -521,7 +528,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "multiomics-grn-v1",
     name: "多组学调控网络",
-    description: "多组学整合与 GRN 推断占位",
+    description: "天河上对表达矩阵做 Pearson 共表达网络与连通模块。不是 GENIE3/SCENIC。基因数按平方占内存，生产机不跑。",
     priceFen: 3000,
     priceMode: "per_run",
     priceCopy: creditsCopy(3000, "项目"),
@@ -529,7 +536,8 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 32768,
     defaultTimeSec: 2400,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "systems_biology",
   },
   {
@@ -610,7 +618,7 @@ export const PIPELINE_DOMAIN: Record<string, BiomniDomain> = Object.fromEntries(
 
 export const HUMAN_GENETICS_REFUSAL = "人源 WGS/WES 需人类遗传资源合规，平台暂不承接。";
 
-export type PipelineMaturity = "demo" | "stub" | "local-fastq" | "hybrid";
+export type PipelineMaturity = "demo" | "stub" | "local-fastq" | "hybrid" | "server";
 export type PipelineCapabilityStatus = "live" | "configured" | "demo" | "stub" | "coming_soon";
 export type PipelineEvidenceKind = "real_tool" | "generated_script" | "mock" | "template" | "external_agent";
 
@@ -651,6 +659,7 @@ export function pipelineRequiresFastqReads(id: string): boolean {
 export function pipelineMaturity(id: string): PipelineMaturity {
   if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "demo";
   if (id === "bulk-rnaseq-fastq-v1") return "local-fastq";
+  if (isServerRealRunner(id)) return "server";
   if (HYBRID_CHAIN_IDS.has(id)) return "hybrid";
   return "stub";
 }
@@ -662,6 +671,7 @@ export function pipelineCapabilityStatus(id: string): PipelineCapabilityStatus {
   // hybrids used to say "configured" while still writing stub constants.
   if (!productionComputeWired(id)) return "stub";
   const maturity = pipelineMaturity(id);
+  if (maturity === "server") return "live";
   if (maturity === "demo") return "demo";
   // Hybrid + former stubs are locally runnable (data-driven); surface as configured.
   if (maturity === "local-fastq" || maturity === "hybrid" || maturity === "stub") return "configured";
@@ -670,7 +680,7 @@ export function pipelineCapabilityStatus(id: string): PipelineCapabilityStatus {
 
 export function pipelineEvidenceKind(id: string): PipelineEvidenceKind {
   if (pipelineCapabilityStatus(id) === "stub") return "template";
-  if (pipelineCapabilityStatus(id) === "demo") return "real_tool";
+  if (pipelineCapabilityStatus(id) === "demo" || pipelineCapabilityStatus(id) === "live") return "real_tool";
   if (id === "biogenius-v1") return "external_agent";
   if (id === "bulk-rnaseq-fastq-v1") return "real_tool";
   return "generated_script";
@@ -748,6 +758,7 @@ export function requiredOutputsFor(id: string): string[] {
   const spec = getPipeline(id).deliverySpec;
   if (spec?.requiredOutputs?.length) return [...spec.requiredOutputs];
   const maturity = pipelineMaturity(id);
+  if (maturity === "server") return ["REPORT.md", "task.log", "outputs.json"];
   if (maturity === "stub" || maturity === "hybrid") return [...DEFAULT_DELIVERY_ACCEPTANCE_OUTPUTS];
   return [];
 }
@@ -764,8 +775,8 @@ export function pipelineRuntimePin(p: PipelineDef): {
     sifPath: p.imageSif || `/home/bio_platform/images/${p.id}-${imageVersion}.sif`,
     moduleName: p.moduleName || "singularity",
     imageVersion,
-    queue: p.defaultQueue || (p.requiresTianhe === "local" ? "local" : "normal"),
-    script: p.yhbatchScript || "pipelines/submit_rna_seq.yhbatch.sh",
+    queue: p.defaultQueue || (isHeavyTianheRunner(p.id) ? "ft_test" : p.requiresTianhe === "local" ? "local" : "normal"),
+    script: p.yhbatchScript || (isHeavyTianheRunner(p.id) ? tianheRunTaskScript() : "pipelines/submit_rna_seq.yhbatch.sh"),
   };
 }
 
@@ -805,6 +816,12 @@ export function inferSpecies(params?: Record<string, unknown> | null): "human" |
   return "other";
 }
 
+export function comingSoonSubmissionMessage(id: string): string {
+  const pipe = PIPELINES.find((item) => item.id === id);
+  const name = pipe?.name || id;
+  return `${name}（${id}）即将上线：该分析尚未接通真实计算，生产环境不会提交，也不会返回占位结果。`;
+}
+
 export function assertPipelineSubmittable(id: string, params?: Record<string, unknown> | null): PipelineDef {
   if (isComingSoon(id)) {
     throw new Error(`pipeline ${id} 即将上线，暂不可提交`);
@@ -818,7 +835,7 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
       throw new Error(HUMAN_GENETICS_REFUSAL);
     }
   }
-  // Catalog SKUs are data-driven locally; only human genetics stays refused above.
+  // Catalog SKUs are data-driven locally / Phase1 runners; only human genetics stays refused above.
   return getPipeline(id);
 }
 
@@ -907,7 +924,7 @@ export function catalogHonestyNote(id: string): string {
   if (id === "ngs-analysis-v1") return "ngs-cli 编排；人源 WGS/WES 不可提交（本地数据驱动）";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径（本地执行）";
   if (id === "scrna-seq-v1") {
-    return "本地数据驱动聚类；完整 Scanpy 需 sc-base / conda Phase1 · formalUse=needs_env";
+    return "天河 yhbatch：表达矩阵 QC / PCA / k-means；FASTQ 与 Cell Ranger 不在本 SKU";
   }
   if (id === "spatial-tx-v1") {
     return "本地数据驱动空间摘要；完整栈需 sc-base · formalUse=needs_env";
@@ -923,7 +940,9 @@ export function catalogHonestyNote(id: string): string {
   if (id === "spatial-deconv-v1") return "本地签名投影；完整 RCTD/SPOTlight 需 spatial-r，不与 sc-base 混装";
   if (id === "tooluniverse-bus-v1") return "工具总线（本地编排）；不是 Scanpy 替代；优先级低于原子节点";
   if (id === "tme-immune-v1") return "本地免疫表型；完整 Phase 6 需 env-biomni";
-  if (id === "proteomics-v1") return "本地矩阵分析；DVP 硬件链未部署时不以质谱搜库声称";
+  if (id === "proteomics-v1") return "已搜库强度的差异丰度，在天河计算；不做谱图搜库";
+  if (isHeavyTianheRunner(id)) return "天河计算节点上的真实统计；生产机约 1.9 GB，只编排和取回";
+  if (pipelineMaturity(id) === "server") return "生产机进程内真实统计，输入超过规模上限会拒绝";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";
   if (pipelineMaturity(id) === "hybrid") return "混合编排 / 专家节点（本地数据驱动）";
   return "本地数据驱动分析（上传或演示输入）";

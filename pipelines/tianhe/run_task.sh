@@ -1,0 +1,48 @@
+#!/bin/bash
+# Tianhe entrypoint for Phase-1 analyses.
+# Prod (2 vCPU / ~2 GB, no R, no scientific Python) only stages in/ and code/
+# and collects out/. This script is what yhbatch runs on an aarch64 node.
+#
+# Synced by scripts/sync-tianhe-pipelines.sh to
+#   $TIANHE_PIPELINE_ROOT/pipelines/tianhe/run_task.sh
+# Do not hand-edit the copy on ln2.
+#
+# Args match the FASTQ script: $1 job $2 user $3 cpus $4 mem $5 wall $6 queue
+# $7 scratch $8 ignored $9 ref root. Species also comes from the environment
+# and from $SCRATCH/code/genome.json (yhbatch does not always export env).
+set -euo pipefail
+
+ZS_USER_ID="${ZS_USER_ID:-${2:-}}"
+ZS_JOB_ID="${ZS_JOB_ID:-${1:-}}"
+ZS_CPUS="${ZS_CPUS:-${3:-4}}"
+ZS_MEM_MB="${ZS_MEM_MB:-${4:-8192}}"
+ZS_TIME_HMS="${ZS_TIME_HMS:-${5:-01:00:00}}"
+ZS_QUEUE="${ZS_QUEUE:-${6:-ft_test}}"
+TASK_ID="${ZS_JOB_ID:?job id}"
+TENANT_ID="${ZS_USER_ID:?user id}"
+
+DATA_DIR="${ZS_SCRATCH_DIR:-${7:-${ZS_SCRATCH_ROOT:-/vol8/home/hnyy_lc/zhisheng-test}/${TENANT_ID}/${TASK_ID}}}"
+export ZS_SCRATCH_DIR="$DATA_DIR"
+export ZS_REF_ROOT="${ZS_REF_ROOT:-${9:-${TIANHE_REF_ROOT:-/vol8/home/hnyy_lc/zhisheng-test/ref}}}"
+export ZS_SPECIES="${ZS_SPECIES:-${10:-}}"
+export ZS_GENOME_BUILD="${ZS_GENOME_BUILD:-${11:-}}"
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+OUT_DIR="$DATA_DIR/out"
+mkdir -p "$DATA_DIR/in" "$OUT_DIR" "$DATA_DIR/work" "$DATA_DIR/code"
+touch "$OUT_DIR/task.log"
+exec > >(tee -a "$OUT_DIR/task.log") 2>&1
+
+echo "=== [$(date)] 天河分析 ${TASK_ID} tenant=${TENANT_ID} queue=${ZS_QUEUE} cpus=${ZS_CPUS} ==="
+echo "node=$(hostname) arch=$(uname -m) scratch=$DATA_DIR"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/env.sh"
+tianhe_activate_envs
+
+if [[ -f "$DATA_DIR/code/genome.json" ]]; then
+  echo "--- genome.json ---"
+  cat "$DATA_DIR/code/genome.json"
+fi
+
+python3 "$SCRIPT_DIR/analysis.py" --data-dir "$DATA_DIR"
+echo "=== [$(date)] done ${TASK_ID} ==="

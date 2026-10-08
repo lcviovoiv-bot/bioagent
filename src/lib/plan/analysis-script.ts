@@ -451,10 +451,10 @@ export async function publishAnalysisCode(workDir: string): Promise<void> {
   }
   const dest = join(workDir, "out", "code");
   await mkdir(dest, { recursive: true });
-  for (const name of await readdir(join(workDir, "code"))) {
-    if (name.startsWith(".")) continue;
-    const body = await readFile(join(workDir, "code", name));
-    await writeFile(join(dest, name), body);
+  for (const entry of await readdir(join(workDir, "code"), { withFileTypes: true })) {
+    if (entry.name.startsWith(".") || !entry.isFile()) continue;
+    const body = await readFile(join(workDir, "code", entry.name));
+    await writeFile(join(dest, entry.name), body);
   }
   const reportPath = join(workDir, "out", "REPORT.md");
   let report = "";

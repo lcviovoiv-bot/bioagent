@@ -2,11 +2,15 @@
 # 智生云算 RNA-Seq 全流程（真实工具版，module/PATH 方式，无容器依赖）。
 #
 # 使用中心已安装的真实工具：STAR 2.7.10b + samtools 1.18 + featureCounts 2.0.3。
-# REF_DIR 指向含 star_index/ 与 genes.gtf 的参考目录（Agent 环境变量传入，$9 兜底）。
+# 参考不是写死的大肠杆菌。物种与版本来自 ZS_SPECIES / ZS_GENOME_BUILD、
+# $10/$11，以及 scratch/code/genome.json。解析脚本读取
+# $ZS_REF_ROOT/<species>/<build>/manifest.json 里的 star 与 gtf。
+# 索引缺失时非 0 退出，并写入 out/task.log，不会偷偷改用 K-12。
 #
 # 参数（位置参数兜底，与 submit_rna_seq.yhbatch.sh 一致）：
 #   $1=job id $2=user id $3=cpus $4=mem(MB) $5=wallclock
-#   $6=queue  $7=scratch dir $8=SIF(忽略) $9=REF_DIR
+#   $6=queue  $7=scratch dir $8=SIF(忽略) $9=ref root
+#   $10=species $11=genome build
 set -euo pipefail
 
 ZS_USER_ID="${ZS_USER_ID:-${2:-}}"
@@ -19,10 +23,20 @@ TASK_ID="${ZS_JOB_ID:?job id}"
 TENANT_ID="${ZS_USER_ID:?user id}"
 
 DATA_DIR="${ZS_SCRATCH_DIR:-${7:-${ZS_SCRATCH_ROOT:-/vol8/home/hnyy_lc/zhisheng-test}/${TENANT_ID}/${TASK_ID}}}"
-REF_DIR="${REF_DIR:-${9:-/vol8/home/hnyy_lc/zhisheng-test/ref}}"
+export ZS_REF_ROOT="${ZS_REF_ROOT:-${REF_DIR:-${9:-/vol8/home/hnyy_lc/zhisheng-test/ref}}}"
+export ZS_SPECIES="${ZS_SPECIES:-${10:-}}"
+export ZS_GENOME_BUILD="${ZS_GENOME_BUILD:-${11:-}}"
+export ZS_SCRATCH_DIR="$DATA_DIR"
 IN_DIR="$DATA_DIR/in"
 OUT_DIR="$DATA_DIR/out"
 WORK_DIR="$DATA_DIR/work"
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+RESOLVER="${BIOGENIUS_REF_RESOLVER:-$SCRIPT_DIR/tianhe/reference.py}"
+
+mkdir -p "$IN_DIR" "$OUT_DIR" "$WORK_DIR"
+touch "$OUT_DIR/task.log"
+# 站点验收要 out/task.log。从这里开始，stdout/stderr 都进该文件（含参考缺失）。
+exec > >(tee -a "$OUT_DIR/task.log") 2>&1
 
 # 中心已安装工具绝对路径（不依赖 module 登录环境）
 STAR="${STAR:-/vol8/appsoftware/STAR/STAR-2.7.10b/source/bin/STAR}"
@@ -38,9 +52,24 @@ export LD_LIBRARY_PATH="${LOCAL_LIBS}:${LD_LIBRARY_PATH:-}"
 
 echo "=== [$(date)] 智生云算 RNA-Seq 真实分析 ${TASK_ID} tenant=${TENANT_ID} queue=${ZS_QUEUE} cpus=${ZS_CPUS} memMb=${ZS_MEM_MB} time=${ZS_TIME_HMS} ==="
 echo "node=$(hostname) arch=$(uname -m) nproc=$(nproc)"
-echo "scratch=$DATA_DIR ref=$REF_DIR"
+echo "scratch=$DATA_DIR ref_root=$ZS_REF_ROOT species=${ZS_SPECIES:-from-genome.json} build=${ZS_GENOME_BUILD:-from-genome.json}"
 
-mkdir -p "$IN_DIR" "$OUT_DIR" "$WORK_DIR"
+if [[ ! -f "$RESOLVER" ]]; then
+  echo "缺少参考解析脚本：$RESOLVER" >&2
+  exit 1
+fi
+if ! resolved=$(python3 "$RESOLVER" --data-dir "$DATA_DIR" --format shell); then
+  echo "参考基因组解析失败，见上方信息。作业停止，不会改用大肠杆菌索引。" >&2
+  exit 1
+fi
+# shellcheck disable=SC1090
+eval "$resolved"
+echo "STAR genomeDir=$STAR_GENOME"
+echo "GTF=$GTF"
+if [[ "${ZS_RESOLVE_ONLY:-}" == "1" ]]; then
+  echo "ZS_RESOLVE_ONLY=1，解析完成后退出"
+  exit 0
+fi
 
 R1=$(ls "$IN_DIR"/*_R1.f*q* "$IN_DIR"/*_1.f*q* 2>/dev/null | head -n1 || true)
 R2=$(ls "$IN_DIR"/*_R2.f*q* "$IN_DIR"/*_2.f*q* 2>/dev/null | head -n1 || true)
@@ -73,12 +102,13 @@ R1C="$WORK_DIR/clean_R1.fq.gz"
 R2C=""
 if [ -n "$R2" ] && [ -f "$R2" ]; then
   R2C="$WORK_DIR/clean_R2.fq.gz"
+  # SRR390728 is human 36 bp. length_required 36 drops a read that loses one base.
   "$FASTP" -w "$ZS_CPUS" -i "$R1" -I "$R2" -o "$R1C" -O "$R2C" \
-    --detect_adapter_for_pe --cut_tail --cut_window_size 4 --cut_mean_quality 20 --length_required 36 \
+    --detect_adapter_for_pe --cut_tail --cut_window_size 4 --cut_mean_quality 20 --length_required 20 \
     -j "$OUT_DIR/fastp.json" -h "$OUT_DIR/fastp.html"
 else
   "$FASTP" -w "$ZS_CPUS" -i "$R1" -o "$R1C" \
-    --cut_tail --cut_window_size 4 --cut_mean_quality 20 --length_required 36 \
+    --cut_tail --cut_window_size 4 --cut_mean_quality 20 --length_required 20 \
     -j "$OUT_DIR/fastp.json" -h "$OUT_DIR/fastp.html"
 fi
 test -s "$R1C"
@@ -93,7 +123,7 @@ if [ -n "$R2C" ]; then cp "$R2C" "$OUT_DIR/processed/clean_R2.fq.gz"; fi
 
 echo "--- 2. align with STAR ---"
 if [ -n "$R2C" ]; then
-  "$STAR" --genomeDir "$REF_DIR/star_index" \
+  "$STAR" --genomeDir "$STAR_GENOME" \
     --readFilesIn "$R1C" "$R2C" \
     --readFilesCommand zcat \
     --runThreadN "$ZS_CPUS" \
@@ -102,7 +132,7 @@ if [ -n "$R2C" ]; then
     --outSAMstrandField intronMotif \
     > "$OUT_DIR/star.log" 2>&1
 else
-  "$STAR" --genomeDir "$REF_DIR/star_index" \
+  "$STAR" --genomeDir "$STAR_GENOME" \
     --readFilesIn "$R1C" \
     --readFilesCommand zcat \
     --runThreadN "$ZS_CPUS" \
@@ -126,12 +156,12 @@ fi
 # single `gene` line and no `exon`. Counting with -t exon then yields an empty
 # matrix — fall back to the feature the GTF actually declares.
 GTF_FEATURE="exon"
-if ! awk -F'\t' '$3=="exon"{found=1} END{exit !found}' "$REF_DIR/genes.gtf"; then
+if ! awk -F'\t' '$3=="exon"{found=1} END{exit !found}' "$GTF"; then
   GTF_FEATURE="gene"
-  echo "genes.gtf has no exon rows; counting with -t gene"
+  echo "GTF has no exon rows; counting with -t gene"
 fi
 "$FEATURECOUNTS" -T "$ZS_CPUS" "${FEATURECOUNTS_PAIR_ARGS[@]}" -t "$GTF_FEATURE" -g gene_id \
-  -a "$REF_DIR/genes.gtf" \
+  -a "$GTF" \
   -o "$OUT_DIR/counts.txt" \
   "$WORK_DIR/aligned.bam" > "$OUT_DIR/featurecounts.log" 2>&1
 

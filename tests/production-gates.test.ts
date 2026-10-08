@@ -16,9 +16,11 @@ describe("production gating", () => {
       assert.equal(productionComputeWired("enrichment-v1"), true);
       assert.equal(productionComputeWired("tme-immune-v1"), true);
       assert.equal(productionComputeWired("spatial-neighbors-v1"), true);
+      assert.equal(productionComputeWired("scrna-seq-v1"), true);
       assert.ok(assertPipelineSubmittable("enrichment-v1", {}));
       assert.ok(assertPipelineSubmittable("tme-immune-v1", {}));
       assert.ok(assertPipelineSubmittable("spatial-neighbors-v1", {}));
+      assert.ok(assertPipelineSubmittable("scrna-seq-v1", {}));
       assert.ok(assertPipelineSubmittable("biogenius-v1", {}));
       assert.ok(assertPipelineSubmittable("plot-agent-v1", {}));
       assert.ok(assertPipelineSubmittable("bulk-rnaseq-fastq-v1", {}));

@@ -42,7 +42,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
   project({
     id: "bulk-bridge-v1",
     name: "Bulk → 单细胞 / 轨迹桥接",
-    description: `Bulk2Single 细胞比例与合成细胞，或 BulkTrajBlend 轨迹插值。mode=deconv|trajblend。env=sc-base。${HONEST_HYBRID}`,
+    description:
+      "天河上用非负最小二乘把 bulk 表达分解到细胞类型签名。不是 RCTD/SPOTlight，也不依赖 sc-base 才能出这个比例表。生产机 1.9 GB 不跑反卷积。",
     priceFen: 1500,
     priceMode: "per_run",
     unit: "项目",
@@ -50,7 +51,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     defaultMemMb: 16384,
     defaultTimeSec: 1200,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
     runtimeEnv: "sc-base",
     installPhase: 2,
