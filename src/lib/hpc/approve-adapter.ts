@@ -26,6 +26,9 @@ function agentPipelines(): Set<string> {
  * - `hpc-agent` — pull agent that submits `yhbatch` on the login node
  *
  * `HPC_ADAPTER` selects which of those (or local/mock) receives the job.
+ * When `HPC_ADAPTER=hpc-agent` and `BIOGENIUS_AGENT_PIPELINES` is non-empty,
+ * only allowlisted pipelines use the pull agent; other cluster SKUs fall back
+ * to `tianhe-yh` so they still reach Tianhe instead of sitting unclaimed.
  * This function does not open a new cluster API.
  */
 export function resolveApproveAdapter(input: {
@@ -33,7 +36,8 @@ export function resolveApproveAdapter(input: {
   chainOrchestration: boolean;
 }): AdapterName {
   if (input.pipelineId === "biogenius-v1" || input.chainOrchestration) return "biogenius";
-  if (agentPipelines().has(input.pipelineId)) return "hpc-agent";
+  const allowlisted = agentPipelines();
+  if (allowlisted.has(input.pipelineId)) return "hpc-agent";
   const configured = configuredAdapter();
   // A pipeline catalogued as requiresTianhe:"local" declares it never needs
   // the cluster; pinning the whole deployment to HPC_ADAPTER=tianhe-yh must
@@ -52,5 +56,10 @@ export function resolveApproveAdapter(input: {
   } catch {
     /* unknown pipeline id: fall through to the configured adapter */
   }
+  // Pull agent only runs pinned local scripts. With an explicit allowlist,
+  // non-allowlisted cluster work must not queue on hpc-agent forever — send
+  // it over the SSH path instead. Empty allowlist keeps the old "entire
+  // deployment on hpc-agent" pin (claim still defaults to bulk-rnaseq-fastq-v1).
+  if (configured === "hpc-agent" && allowlisted.size > 0) return "tianhe-yh";
   return configured;
 }

@@ -129,6 +129,22 @@ journalctl -u biogenius-gateway -n 80
 
 `PAYMENT_SANDBOX` 生产默认 `0`。这台机器的 unit 固定 `NODE_ENV=production`，不要在这里开支付沙箱做演示。
 
+### 启用天河 pull-agent 派发
+
+生产默认：`HPC_ADAPTER=hpc-agent` + `BIOGENIUS_AGENT_PIPELINES=bulk-rnaseq-fastq-v1`
+（白名单走出站 Agent；其余集群 SKU 回落 `tianhe-yh` SSH）。凭证已在
+`app/.env` 里时，一键双写并重启：
+
+```bash
+# 当前 main 可直接跑：白名单 → pull-agent，其余集群 SKU → tianhe-yh SSH
+sudo bash /opt/biogenius/app/deploy/tencent-cloud/enable-hpc-agent-dispatch.sh
+# 部署 approve-adapter 回落后，主路径改为 hpc-agent：
+sudo USE_HPC_AGENT=1 bash /opt/biogenius/app/deploy/tencent-cloud/enable-hpc-agent-dispatch.sh
+```
+
+超算侧 Agent 须使用同一 `BIOGENIUS_AGENT_ID` / `BIOGENIUS_AGENT_TOKEN`，且
+`BIOGENIUS_CLOUD_URL=https://biogenius.online`。
+
 ## 让仓库版成为唯一权威（软链）
 
 服务器上历史遗留了两份脚本（`/opt/biogenius/deploy.sh` 与 `app/deploy/tencent-cloud/deploy.sh`），
