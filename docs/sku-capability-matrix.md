@@ -1,0 +1,88 @@
+# SKU 能力矩阵
+
+生产机（2026-10-08 盘点）是 2 vCPU / 1.9 GB，没有 R，系统 Python 没有科学计算包。
+除下面标明「生产机轻量」或「Python 网关」的条目外，真实分析在天河计算节点跑（aarch64，分区 ft_test 64 核 / 126 GB）。
+生产机只编排、上传输入、取回 `out/`，以及轻量展示。链路大约会断 10 分钟：SSH 在 `HPC_SSH_RETRY_BUDGET_MS`（默认 600000）内重试，状态轮询不把断线记成失败。
+
+参考基因组目录：`$TIANHE_REF_ROOT/<species>/<build>/manifest.json`（默认 `/vol8/home/hnyy_lc/zhisheng-test/ref`）。
+脚本以仓库为准，用 `scripts/sync-tianhe-pipelines.sh` 同步到天河，不要在 ln2 上手工改。
+
+| id | 名称 | 阶段 | 运行位置 | runner | 现成熟度 | 交付物 | 真实实现需要 | 工作量 | 优先级 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| biogenius-v1 | BioGenius 多智能体分析 | 1 | 生产机 Python 网关（已上线） | real | hybrid | REPORT.md, MANIFEST.tsv | 已有 gateway venv（fastapi/numpy）。重计算仍应下放到天河。 | S | P0 |
+| bulk-rnaseq-fastq-v1 | Bulk RNA-Seq 全流程 FASTQ | 1 | 天河 yhbatch / STAR（已上线） | real | local-fastq | counts.txt, task.log | STAR/fastp/featureCounts + ref/<species>/<build>/manifest.json。36 bp 读段 length_required=20。 | S | P0 |
+| bulk-rnaseq-v1 | Bulk RNA-Seq 标准分析 | 1 | 生产机轻量（已上线，不占天河） | real | demo | — | counts 表上的轻量差异分析，留在生产机。 | S | P0 |
+| cell-comm-v1 | 细胞通讯 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。可选 TIANHE_R_ENV。 | S | P1 |
+| enrichment-v1 | GO/KEGG/Reactome 富集 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | biomni_e1 的 scipy/gseapy + 随作业同步的离线 GMT。不是官方 GO/KEGG 全库。 | S | P1 |
+| enzyme-kinetics-v1 | 酶动力学 / 生化光谱 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。可选 TIANHE_R_ENV。 | S | P1 |
+| flow-cyto-v1 | 流式 / FACS 表型 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。可选 TIANHE_R_ENV。 | S | P1 |
+| glycoengineering-v1 | 糖基化工程 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。可选 TIANHE_R_ENV。 | S | P1 |
+| immunology-assay-v1 | 免疫学表型分析 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。可选 TIANHE_R_ENV。 | S | P1 |
+| molbio-clone-v1 | 分子克隆 / 引物 / sgRNA | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。可选 TIANHE_R_ENV。 | S | P1 |
+| multiomics-grn-v1 | 多组学调控网络 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。可选 TIANHE_R_ENV。 | S | P1 |
+| plot-agent-v1 | Plot Agent 科研画图 | 1 | 生产机轻量（已上线，不占天河） | real | demo | — | Node SVG。无 R。 | S | P0 |
+| plot-pro-v1 | 发表级图版扩展 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。可选 TIANHE_R_ENV。 | S | P1 |
+| proteomics-v1 | 蛋白质组学 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。可选 TIANHE_R_ENV。 | S | P1 |
+| scrna-seq-v1 | 单细胞 RNA-Seq 标准 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | 矩阵 QC 走 biomni_e1。FASTQ 单细胞用 STARsolo 或 alevin-fry，不用 Cell Ranger（x86）。 | S | P1 |
+| tf-motif-v1 | 转录因子结合 / motif | 1 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 小 PWM 可放天河；当前未接通。 | S | P3 |
+| trajectory-v1 | 轨迹 / RNA velocity | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh） | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。可选 TIANHE_R_ENV。 | S | P1 |
+| atac-bulk-v1 | ATAC-Seq (bulk) | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| bioengineering-v1 | 生物工程 / CRISPR 编辑实验 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| bioimaging-seg-v1 | 生物影像分割配准 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| bulk-bridge-v1 | Bulk → 单细胞 / 轨迹桥接 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| cancer-cnv-v1 | 肿瘤 CNV / NMF | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| chipseq-v1 | ChIP-Seq / CUT&Tag | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| chromatin-state-v1 | 染色质状态分割 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| enhancer-gene-v1 | 增强子-基因连接 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| fba-metabolic-v1 | 通量平衡 / 代谢网络 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| gwas-v1 | GWAS 关联分析 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| hic-v1 | Hi-C | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| infercnv-v1 | inferCNV 肿瘤克隆 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| longread-v1 | 长读长组装与结构变异 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| metagenome-v1 | 宏基因组 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| methylation-v1 | RRBS/WGBS | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| mirna-seq-v1 | 小 RNA / miRNA-Seq | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| perturb-seq-v1 | Perturb-seq / CRISPR 筛选 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| protein-design-v1 | 蛋白设计 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| sandbox-96 | 96 核交互沙箱 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| sc-annotation-v1 | 单细胞参考注释 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| sc-batch-v1 | 单细胞批次整合 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| sc-cellagent-v1 | CellAgent 注释层 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| sc-foundation-v1 | 单细胞基础模型注释 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| scatac-multiome-v1 | scATAC / Multiome | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| spatial-agent-v1 | 空间组学智能体 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| spatial-comm-v1 | 空间邻近细胞通讯 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| spatial-deconv-v1 | 空间反卷积 / 图谱映射 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| spatial-domains-v1 | 空间组织结构域 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| spatial-tx-v1 | 空间转录组 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| st-agent-v1 | 空间转录组工作流智能体 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| synbio-circuit-v1 | 合成生物学回路 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| tcr-bcr-v1 | TCR/BCR 组库 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| tme-immune-v1 | 肿瘤微环境免疫刻画 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| tooluniverse-bus-v1 | ToolUniverse 工具总线 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| tumor-mut-pack-v1 | 肿瘤突变解读套餐 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| wes-v1 | WES 重测序 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| wgs-v1 | WGS 重测序 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
+| bacterial-genome-v1 | 细菌基因组 / 菌落定量 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| cell-free-tx-v1 | 无细胞表达 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| crispr-edit-v1 | CRISPR 编辑结局分析 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| database-query-v1 | 生物医学数据库查询 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| heritability-v1 | 遗传度剖分 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| lab-liquid-handler-v1 | 液体工作站脚本 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| literature-search-v1 | 文献检索 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| ngs-analysis-v1 | NGS 分析编排 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | hybrid | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| pathology-image-v1 | 病理影像定量 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| pharmacology-admet-v1 | ADMET / 药物安全查询 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| physiology-v1 | 生理信号 / 影像生理 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| protocols-lookup-v1 | 实验方案检索 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| spatial-neighbors-v1 | 空间邻域图 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | hybrid | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| spatial-stats-v1 | 空间自相关统计 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | hybrid | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+| structure-query-v1 | 结构查询 / 分子对接 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
+
+共 69 个 SKU。
+
+## 阶段
+
+- 阶段 1：已经能出真实结果，或只需很小的天河脚本。已接通的矩阵/富集/图版/动力学等走 `pipelines/tianhe/run_task.sh`。`tf-motif-v1` 仍未接通。
+- 阶段 2：要比对、大参考、单细胞 FASTQ、空间或变异。Cell Ranger 不能在 aarch64 上跑。
+- 阶段 3：其余。生产环境 `BIOGENIUS_ALLOW_STUB_PRODUCTION=0` 时提交会被拒绝，不会返回占位文件。

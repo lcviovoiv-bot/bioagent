@@ -37,7 +37,11 @@ export function matchPipelineIntent(query: string): PipelineIntent | null {
     const defaultSpecies = id === "wgs-v1" || id === "wes-v1" ? "human" : "mouse";
     return {
       pipelineId: id,
-      params: { species: species ?? defaultSpecies, ...params },
+      params: {
+        species: species ?? defaultSpecies,
+        speciesSource: species ? "query" : "default",
+        ...params,
+      },
       sampleCount: sampleCount ?? pipe.defaultSamples,
     };
   };

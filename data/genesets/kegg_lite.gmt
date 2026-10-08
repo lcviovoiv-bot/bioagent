@@ -1,0 +1,9 @@
+# BioGenius curated offline sets for air-gapped ORA/GSEA. Not an official database dump.
+hsa04210	KEGG Apoptosis (curated subset)	BAX	BAK1	CASP3	CASP8	CASP9	TP53	BID	CYCS	APAF1	BCL2	XIAP	FAS
+hsa04110	KEGG Cell cycle (curated subset)	CDK1	CCNB1	CCNA2	MCM2	BUB1	PLK1	CDC20	E2F1	PCNA	MCM4
+hsa04630	KEGG JAK-STAT signaling (curated subset)	STAT1	IFNG	IL6	IL2	IL2RA	JAK1	JAK2	STAT3	SOCS1	IRF1
+hsa00010	KEGG Glycolysis / Gluconeogenesis (curated subset)	HK2	PFKP	PKM	LDHA	ENO1	GAPDH	PGK1	ALDOA	GPI	TPI1
+hsa04064	KEGG NF-kappa B signaling (curated subset)	NFKB1	RELA	TNF	IL1B	CXCL8	PTGS2	BCL2	XIAP
+hsa04151	KEGG PI3K-Akt signaling (curated subset)	AKT1	PIK3CA	MTOR	PTEN	GSK3B	MYC	VEGFA	CDKN1A
+hsa05200	KEGG Pathways in cancer (curated subset)	TP53	MYC	KRAS	EGFR	PIK3CA	PTEN	CDKN1A	VEGFA	BRCA1
+hsa04668	KEGG TNF signaling (curated subset)	TNF	NFKB1	RELA	CASP8	CASP3	IL6	CXCL1	CCL2

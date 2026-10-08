@@ -35,35 +35,35 @@
   {
     "id": "scrna-seq-v1",
     "name": "单细胞 RNA-Seq 标准",
-    "description": "Scanpy 风格质控聚类混合编排（OpenClaw 已接线）；本地 lite 可跑，完整栈需 sc-base",
+    "description": "基因×细胞计数矩阵的 QC、log 归一化与 k-means，在天河计算节点运行。不是 FASTQ。Cell Ranger 为 x86，天河 aarch64 不跑；FASTQ 单细胞用 STARsolo 或 alevin-fry。",
     "priceFen": 2000,
     "priceMode": "per_sample",
     "defaultCpus": 8,
     "defaultMemMb": 32768,
     "defaultTimeSec": 1800,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "enrichment-v1",
     "name": "GO/KEGG/Reactome 富集",
-    "description": "差异基因列表富集占位，返回通路表与简图",
+    "description": "天河上对离线精选 GO/KEGG/Reactome 基因集做超几何 ORA 与预排序 GSEA。生产机只编排与取回。",
     "priceFen": 150,
     "priceMode": "per_run",
     "defaultCpus": 2,
     "defaultMemMb": 4096,
     "defaultTimeSec": 180,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "plot-pro-v1",
     "name": "发表级图版扩展",
-    "description": "在 Plot Agent 基础上补齐组图、配色与图注占位",
+    "description": "火山图、热图、PCA、箱线、分组检验与 Kaplan–Meier，在天河计算节点运行。生产机只取回图。",
     "priceFen": 80,
     "priceMode": "per_run",
     "defaultCpus": 1,
     "defaultMemMb": 2048,
     "defaultTimeSec": 180,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "chipseq-v1",
@@ -134,24 +134,24 @@
   {
     "id": "trajectory-v1",
     "name": "轨迹 / RNA velocity",
-    "description": "拟时序与 RNA velocity 占位，可接单细胞上游结果",
+    "description": "天河上对表达矩阵做拟时序。未提供 spliced/unspliced 计数时不计算 RNA velocity。生产机只编排。",
     "priceFen": 1200,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 16384,
     "defaultTimeSec": 1200,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "cell-comm-v1",
     "name": "细胞通讯",
-    "description": "配体-受体 / CellChat 风格占位",
+    "description": "天河上用细胞类型平均表达做配体×受体打分（精选表，不是 CellChat 全库）。生产机只编排。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 8192,
     "defaultTimeSec": 900,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "tcr-bcr-v1",
@@ -244,13 +244,13 @@
   {
     "id": "proteomics-v1",
     "name": "蛋白质组学",
-    "description": "搜库定量与差异占位",
+    "description": "天河上对已搜库蛋白强度做差异丰度（Welch + BH）。不执行谱图搜库。生产机只编排。",
     "priceFen": 2000,
     "priceMode": "per_sample",
     "defaultCpus": 8,
     "defaultMemMb": 16384,
     "defaultTimeSec": 1800,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "structure-query-v1",
@@ -266,13 +266,13 @@
   {
     "id": "multiomics-grn-v1",
     "name": "多组学调控网络",
-    "description": "多组学整合与 GRN 推断占位",
+    "description": "天河上对表达矩阵做 Pearson 共表达网络与连通模块。不是 GENIE3/SCENIC。生产机只编排。",
     "priceFen": 3000,
     "priceMode": "per_run",
     "defaultCpus": 8,
     "defaultMemMb": 32768,
     "defaultTimeSec": 2400,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "gwas-v1",
@@ -327,7 +327,7 @@
     "defaultCpus": 2,
     "defaultMemMb": 4096,
     "defaultTimeSec": 300,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "bioimaging-seg-v1",
@@ -360,7 +360,7 @@
     "defaultCpus": 2,
     "defaultMemMb": 4096,
     "defaultTimeSec": 300,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "cancer-cnv-v1",
@@ -376,13 +376,13 @@
   {
     "id": "flow-cyto-v1",
     "name": "流式 / FACS 表型",
-    "description": "流式免疫分型、FACS 分选与细胞周期定量。本地数据驱动分析，不提交天河。",
+    "description": "天河上对已导出事件表做 k-means 分群。不解析 FCS，不连接分选仪。生产机只编排。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 8192,
     "defaultTimeSec": 600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "molbio-clone-v1",
@@ -393,7 +393,7 @@
     "defaultCpus": 2,
     "defaultMemMb": 4096,
     "defaultTimeSec": 300,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "crispr-edit-v1",
@@ -426,7 +426,7 @@
     "defaultCpus": 4,
     "defaultMemMb": 8192,
     "defaultTimeSec": 600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "bacterial-genome-v1",

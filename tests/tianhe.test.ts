@@ -102,7 +102,9 @@ describe("TianheYhAdapter reserved interface", () => {
     assert.equal(spec.argv.at(-2), "job_abc");
     assert.equal(spec.argv.at(-1), "user-demo");
     assert.equal(spec.analysisScript, undefined);
-    assert.equal(yhbatchRemoteCommand(spec).startsWith("yhbatch "), true);
+    assert.equal(spec.species, "human");
+    assert.equal(spec.genomeBuild, "GRCh38");
+    assert.match(yhbatchRemoteCommand(spec), /^ZS_SPECIES=human ZS_GENOME_BUILD=GRCh38 ZS_REF_ROOT=\/vol8\/home\/hnyy_lc\/zhisheng-test\/ref yhbatch /);
     const withScript = buildYhbatchSpec({
       jobId: "job_abc",
       pipelineId: "bulk-rnaseq-fastq-v1",
@@ -119,7 +121,10 @@ describe("TianheYhAdapter reserved interface", () => {
     assert.equal(withScript.argv.at(-1), "user-demo");
     assert.equal(withScript.argv.includes("code/analysis.py"), false);
     const remote = yhbatchRemoteCommand(withScript);
-    assert.match(remote, /^ZS_ANALYSIS_SCRIPT=\/scratch\/zhisheng\/user-demo\/job_abc\/code\/analysis\.py yhbatch /);
+    assert.match(
+      remote,
+      /^ZS_ANALYSIS_SCRIPT=\/scratch\/zhisheng\/user-demo\/job_abc\/code\/analysis\.py ZS_SPECIES=human ZS_GENOME_BUILD=GRCh38 ZS_REF_ROOT=\/vol8\/home\/hnyy_lc\/zhisheng-test\/ref yhbatch /,
+    );
     assert.equal(tianheScratchDir("u1", "j1"), "/scratch/zhisheng/u1/j1");
     const pin = pipelineRuntimePin(getPipeline("plot-agent-v1"));
     assert.match(pin.sifPath, /plot-agent-v1/);

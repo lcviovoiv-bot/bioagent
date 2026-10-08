@@ -4,6 +4,10 @@ import type { AdapterStatus, HpcAdapter, SubmitRequest } from "@/lib/hpc/types";
 import { persistAdapterSnapshot, loadAdapterSnapshot } from "@/lib/hpc/persist";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
+import { comingSoonSubmissionMessage, stubProductionSubmissionAllowed } from "@/lib/pipelines/catalog";
+import { executeRealRunner } from "@/lib/pipelines/real/framework";
+import { hasRealRunner } from "@/lib/pipelines/real/registry";
+import { RunnerUserError } from "@/lib/pipelines/real/types";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { runPlotIsolated } from "@/lib/plot/isolated";
 import { plotOptionsFromParams } from "@/lib/plot/run";
@@ -112,6 +116,24 @@ export class LocalRunnerAdapter implements HpcAdapter {
         this.throwIfCancelled(rec);
         rec.log += result.log;
         rec.status = "completed";
+      } else if (hasRealRunner(rec.req.pipelineId)) {
+        // These analyses are sized for Tianhe ft_test (64c/126GB). The production
+        // host is 2 vCPU / ~2 GB with no R and no scientific Python, so a
+        // production local run is refused unless an operator opts in for tests.
+        if (process.env.NODE_ENV === "production" && process.env.BIOGENIUS_ALLOW_SERVER_ANALYSIS !== "1") {
+          throw new RunnerUserError(
+            "该分析在天河计算节点运行（生产机约 2 核 / 2G，没有 R 和科学计算包）。请使用 HPC_ADAPTER=tianhe-yh 提交。",
+          );
+        }
+        const real = await executeRealRunner({
+          pipelineId: rec.req.pipelineId,
+          workDir,
+          params: rec.req.params,
+        });
+        rec.log += real.log;
+        rec.status = "completed";
+      } else if (!stubProductionSubmissionAllowed()) {
+        throw new RunnerUserError(comingSoonSubmissionMessage(rec.req.pipelineId));
       } else {
         // All remaining catalog SKUs: data-driven local analyze (not constant stubs).
         const local = await runPipelineStub({
@@ -147,8 +169,11 @@ export class LocalRunnerAdapter implements HpcAdapter {
         return;
       }
       rec.status = "failed";
-      rec.log += String(e instanceof Error ? e.message : e) + "\n";
+      const message = e instanceof Error ? e.message : String(e);
+      rec.log += `[user] ${message}\n`;
       rec.elapsedSec = Math.max(1, Math.round((Date.now() - rec.started) / 1000));
+      await mkdir(join(workDir, "out"), { recursive: true });
+      await writeFile(join(workDir, "out", "task.log"), rec.log);
       await persistAdapterSnapshot({
         externalId,
         jobId: rec.req.jobId,

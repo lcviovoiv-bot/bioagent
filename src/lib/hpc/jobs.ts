@@ -1,4 +1,6 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from "fs/promises";
+import { resolveGenome } from "@/lib/genomes/reference";
+import { writeGenomeBundle } from "@/lib/genomes/stage";
 import { createHash } from "crypto";
 import { join, sep } from "path";
 import { prisma } from "@/lib/db";
@@ -48,6 +50,9 @@ import {
 import { assertExternalDepsConfigured, externalDepsOfSku } from "@/lib/pipelines/external-deps";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
+import { stageServerRunnerDemo } from "@/lib/pipelines/real/demo";
+import { executeRealRunner, userFacingAdapterError } from "@/lib/pipelines/real/framework";
+import { hasRealRunner } from "@/lib/pipelines/real/registry";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { runPlotIsolated } from "@/lib/plot/isolated";
 import { analysisInputFromPlan, publishAnalysisCode, writeAnalysisBundle } from "@/lib/plan/analysis-script";
@@ -160,6 +165,33 @@ export async function createDraftPlan(input: {
     });
     writeBindingParams(params, bindable);
   }
+  const project = await prisma.project.findUnique({
+    where: { id: input.projectId },
+    select: { name: true, species: true, genomeBuild: true },
+  });
+  const namedFiles = await prisma.projectFile.findMany({
+    where: { projectId: input.projectId },
+    select: { name: true },
+    orderBy: { createdAt: "desc" },
+    take: 30,
+  });
+  const genome = resolveGenome({
+    species: params.species || project?.species,
+    genomeBuild: params.genomeBuild || project?.genomeBuild,
+    speciesSource: params.speciesSource || (!params.species && project?.species ? "project" : undefined),
+    projectName: project?.name,
+    fileNames: namedFiles.map((file) => file.name),
+    pipelineId: input.pipelineId,
+  });
+  params.species = genome.species;
+  params.genomeBuild = genome.build;
+  params.genomeSource = genome.source;
+  if (project && !project.species) {
+    await prisma.project.update({
+      where: { id: input.projectId },
+      data: { species: genome.species, genomeBuild: genome.build },
+    });
+  }
   const pipe = assertPipelineSubmittable(input.pipelineId, params);
   // BioMaster parity: a plan must carry resolvable route evidence.
   assertPlanRouteEvidence(input.pipelineId, params);
@@ -178,6 +210,8 @@ export async function createDraftPlan(input: {
       userId: input.userId,
       projectId: input.projectId,
       pipelineId: pipe.id,
+      species: genome.species,
+      genomeBuild: genome.build,
       conversationId: input.conversationId || null,
       status: "draft",
       paramsJson: JSON.stringify(params),
@@ -692,6 +726,28 @@ export async function confirmAndSubmit(
       // `buildYhbatchSpec`) instead of submitting `-p normal` and failing.
       pin.queue === "normal" ? defaultYhQueue() : pin.queue,
     );
+    const stagedNames = await readdir(join(workDir, "in")).catch(() => [] as string[]);
+    const projectRow = await prisma.project.findUnique({
+      where: { id: plan.projectId },
+      select: { name: true },
+    });
+    const genome = resolveGenome({
+      species: planParams.species,
+      genomeBuild: planParams.genomeBuild,
+      speciesSource: planParams.speciesSource,
+      projectName: projectRow?.name,
+      fileNames: stagedNames,
+      pipelineId: plan.pipelineId,
+    });
+    planParams.species = genome.species;
+    planParams.genomeBuild = genome.build;
+    planParams.genomeSource = genome.source;
+    planParams.projectName = projectRow?.name || "";
+    await writeGenomeBundle(workDir, genome, plan.pipelineId);
+    await prisma.analysisPlan.update({
+      where: { id: plan.id },
+      data: { species: genome.species, genomeBuild: genome.build },
+    });
     const params = { ...planParams };
     params.files = inputManifest.map((file) => `${file.stagedPath}: ${file.name} (${file.kind}, sha256=${file.sha256})`);
     if (plan.pipelineId === "biogenius-v1" || chainOrchestration) {
@@ -1016,6 +1072,8 @@ async function stageInputs(
       await copyFile(join(process.cwd(), "data/demo/deg.tsv"), join(destIn, "table.tsv")).catch(async () => {
         await copyFile(demoCounts, join(destIn, "table.tsv"));
       });
+    } else if (await stageServerRunnerDemo(pipelineId, destIn)) {
+      /* bundled demo for a server-side real runner */
     } else if (pipelineId === "biogenius-v1") {
       await copyFile(biogeniusDemo, join(destIn, "demo-counts.tsv"));
     } else if (pipelineId === "bulk-rnaseq-fastq-v1") {
@@ -1109,6 +1167,8 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
           const src = join(workDir, "in", "table.tsv");
           const text = await readFile(src, "utf8");
           await runPlotIsolated({ kind: "volcano", sourceText: text, workDir, outDir: join(workDir, "out") });
+        } else if (hasRealRunner(job.pipelineId)) {
+          await executeRealRunner({ pipelineId: job.pipelineId, workDir });
         } else {
           await runPipelineStub({ pipelineId: job.pipelineId, workDir });
         }
@@ -1193,7 +1253,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         workflowStage: revise ? "revise_draft" : job.workflowStage,
         logTail: st.logTail,
         endedAt: new Date(),
-        error: st.status,
+        error: userFacingAdapterError(st.logTail) || st.status,
       },
     });
     if (revise && job.planId) {

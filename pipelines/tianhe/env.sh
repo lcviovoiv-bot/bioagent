@@ -1,0 +1,40 @@
+# Micromamba environments on Tianhe ln2. Source this; do not execute it.
+# Names and prefixes are env-overridable because the R/Bioconductor env is
+# still being installed and its final name will be reported separately.
+#
+#   TIANHE_MAMBA_BIN   micromamba binary (default ~/biomni-e1/bin/micromamba)
+#   TIANHE_MAMBA_ROOT  root prefix (default ~/biomni-e1)
+#   TIANHE_PY_ENV      python analysis env (default biomni_e1: pandas/scipy/gseapy/STAR/fastp)
+#   TIANHE_R_ENV       R/Bioconductor env name (empty until it exists)
+#   TIANHE_R_PREFIX    explicit prefix containing bin/Rscript (overrides TIANHE_R_ENV)
+#   TIANHE_SC_ENV      optional scanpy env, activated only when TIANHE_ACTIVATE_SC=1
+
+tianhe_activate_envs() {
+  local mamba_root mamba_bin py_env r_env r_prefix
+  mamba_root="${TIANHE_MAMBA_ROOT:-${HOME}/biomni-e1}"
+  mamba_bin="${TIANHE_MAMBA_BIN:-${mamba_root}/bin/micromamba}"
+  py_env="${TIANHE_PY_ENV:-biomni_e1}"
+  r_env="${TIANHE_R_ENV:-}"
+  r_prefix="${TIANHE_R_PREFIX:-}"
+  if [[ -z "$r_prefix" && -n "$r_env" ]]; then
+    r_prefix="${mamba_root}/envs/${r_env}"
+  fi
+  if [[ -x "$mamba_bin" ]]; then
+    export MAMBA_ROOT_PREFIX="$mamba_root"
+    # shellcheck disable=SC1090
+    eval "$("$mamba_bin" shell hook -s bash)"
+    micromamba activate "$py_env"
+    echo "micromamba env=${py_env} root=${mamba_root}"
+  else
+    echo "micromamba not found at ${mamba_bin}; using PATH python (set TIANHE_MAMBA_BIN)"
+  fi
+  if [[ -n "$r_prefix" && -x "${r_prefix}/bin/Rscript" ]]; then
+    export PATH="${r_prefix}/bin:${PATH}"
+    echo "Rscript=${r_prefix}/bin/Rscript"
+  elif [[ -n "$r_env" ]]; then
+    echo "TIANHE_R_ENV=${r_env} 已配置但 ${r_prefix}/bin/Rscript 不存在，本次跳过 R"
+  fi
+  if [[ "${TIANHE_ACTIVATE_SC:-0}" == "1" && -n "${TIANHE_SC_ENV:-}" && -x "$mamba_bin" ]]; then
+    echo "TIANHE_SC_ENV=${TIANHE_SC_ENV}（按需在脚本内调用，不替换当前 python 环境）"
+  fi
+}

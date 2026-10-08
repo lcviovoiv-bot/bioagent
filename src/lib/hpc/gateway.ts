@@ -15,6 +15,54 @@ export type GatewayExecResult = {
   code: number;
 };
 
+/**
+ * Prod reaches ln2 through an EasyConnect SOCKS proxy that has dropped for
+ * about 10 minutes. Retry those failures inside the budget instead of marking
+ * the job failed. A remote command that already printed a yhbatch job id is
+ * not retried, so a half-delivered submit cannot be sent twice.
+ */
+export function gatewayRetryBudgetMs(): number {
+  const raw = Number(process.env.HPC_SSH_RETRY_BUDGET_MS ?? "");
+  if (Number.isFinite(raw) && raw >= 0) return raw;
+  return 10 * 60 * 1000;
+}
+
+export function gatewayRetryDelayMs(attempt: number): number {
+  return Math.min(30_000, 2_000 * 2 ** Math.max(0, attempt));
+}
+
+export function isTransientGatewayFailure(result: GatewayExecResult): boolean {
+  if (result.code === 0) return false;
+  if (result.code === 124) return true;
+  const text = `${result.stderr}\n${result.stdout}`;
+  return /Connection timed out|Connection reset|Broken pipe|kex_exchange_identification|Connection closed|banner exchange|Network is unreachable|No route to host|Connection refused|Operation timed out|ssh: connect to host|lost connection|ProxyCommand/i.test(
+    text,
+  );
+}
+
+export function shouldRetryGatewayCommand(command: string, result: GatewayExecResult): boolean {
+  if (!isTransientGatewayFailure(result)) return false;
+  if (/\byhbatch\b/.test(command) && /Submitted\s+batch\s+job\s+\d+/i.test(`${result.stdout}\n${result.stderr}`)) {
+    return false;
+  }
+  return true;
+}
+
+async function withGatewayRetry(command: string, run: () => Promise<GatewayExecResult>): Promise<GatewayExecResult> {
+  const budget = gatewayRetryBudgetMs();
+  const started = Date.now();
+  let attempt = 0;
+  let result = await run();
+  while (shouldRetryGatewayCommand(command, result) && Date.now() - started < budget) {
+    const delay = gatewayRetryDelayMs(attempt);
+    if (Date.now() - started + delay > budget) break;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    attempt += 1;
+    result = await run();
+  }
+  return result;
+}
+
 const MAX_REMOTE_OUTPUT_BYTES = 256 * 1024;
 
 function appendBounded(current: string, chunk: Buffer): string {
@@ -183,6 +231,10 @@ export function createSshGatewayClient(cfg: HisConfig): TianheGatewayClient {
         "-o",
         "StrictHostKeyChecking=accept-new",
         "-o",
+        "ServerAliveInterval=15",
+        "-o",
+        "ServerAliveCountMax=40",
+        "-o",
         `ConnectTimeout=${connectTimeout()}`,
         target,
         remoteCommand,
@@ -279,17 +331,17 @@ export function createSshGatewayClient(cfg: HisConfig): TianheGatewayClient {
 
   return {
     async probe() {
-      const r = await ssh("pwd", 15_000);
+      const r = await withGatewayRetry("pwd", () => ssh("pwd", 15_000));
       return r.code === 0;
     },
     async exec(command: string) {
-      return ssh(command);
+      return withGatewayRetry(command, () => ssh(command));
     },
     async upload(localPath: string, remotePath: string) {
-      return scp("upload", localPath, remotePath);
+      return withGatewayRetry(`scp-upload ${remotePath}`, () => scp("upload", localPath, remotePath));
     },
     async download(remotePath: string, localPath: string) {
-      return scp("download", localPath, remotePath);
+      return withGatewayRetry(`scp-download ${remotePath}`, () => scp("download", localPath, remotePath));
     },
   };
 }

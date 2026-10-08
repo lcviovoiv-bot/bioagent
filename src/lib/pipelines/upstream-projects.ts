@@ -39,7 +39,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "enzyme-kinetics-v1",
     name: "酶动力学 / 生化光谱",
-    description: `酶动力学、ITC、圆二色谱与 RNA 二级结构特征。${HONEST_LOCAL}`,
+    description: "天河上对底物-速度表拟合米氏方程（Km / Vmax）。不含 ITC 或圆二色谱。生产机只编排。",
     priceFen: 200,
     priceMode: "per_run",
     unit: "次",
@@ -47,7 +47,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultMemMb: 4096,
     defaultTimeSec: 300,
     defaultSamples: 1,
-    requiresTianhe: "local",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "biochemistry",
   }),
   project({
@@ -81,7 +82,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "glycoengineering-v1",
     name: "糖基化工程",
-    description: `N-/O-糖基化位点与糖工程资源。${HONEST_LOCAL}`,
+    description: "天河上扫描蛋白序列的 N-X-S/T（X≠P）。不是 NetNGlyc。生产机只编排。",
     priceFen: 300,
     priceMode: "per_run",
     unit: "次",
@@ -89,7 +90,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultMemMb: 4096,
     defaultTimeSec: 300,
     defaultSamples: 1,
-    requiresTianhe: "local",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "glycoengineering",
   }),
   project({
@@ -109,7 +111,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "flow-cyto-v1",
     name: "流式 / FACS 表型",
-    description: `流式免疫分型、FACS 分选与细胞周期定量。${HONEST_LOCAL}`,
+    description: "天河上对已导出事件表做 k-means 分群。不解析 FCS，不连接分选仪。生产机只编排。",
     priceFen: 800,
     priceMode: "per_run",
     unit: "次",
@@ -117,13 +119,14 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultMemMb: 8192,
     defaultTimeSec: 600,
     defaultSamples: 1,
-    requiresTianhe: "local",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "cell_biology",
   }),
   project({
     id: "molbio-clone-v1",
     name: "分子克隆 / 引物 / sgRNA",
-    description: `质粒注释、PCR、酶切、Golden Gate 与 knockout sgRNA。${HONEST_LOCAL}`,
+    description: "天河上扫描 DNA 的限制酶位点、ORF、引物 Tm 与 NGG sgRNA。不做全基因组脱靶。生产机只编排。",
     priceFen: 200,
     priceMode: "per_run",
     unit: "次",
@@ -131,7 +134,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultMemMb: 4096,
     defaultTimeSec: 300,
     defaultSamples: 1,
-    requiresTianhe: "local",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "molecular_biology",
   }),
   project({
@@ -165,7 +169,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "immunology-assay-v1",
     name: "免疫学表型分析",
-    description: `CFSE 增殖、细胞因子、EBV 滴度与 IHC。${HONEST_LOCAL}`,
+    description: "天河上对分组数值表做 Welch / Mann–Whitney / Kruskal–Wallis。不是 ELISA 标准曲线。生产机只编排。",
     priceFen: 600,
     priceMode: "per_run",
     unit: "次",
@@ -173,7 +177,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultMemMb: 8192,
     defaultTimeSec: 600,
     defaultSamples: 1,
-    requiresTianhe: "local",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "immunology",
   }),
   project({

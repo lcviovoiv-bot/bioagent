@@ -18,6 +18,7 @@ import {
   externalDepsOfSku,
   type NetworkProfile,
 } from "@/lib/pipelines/external-deps";
+import { isServerRealRunner } from "@/lib/pipelines/real/ids";
 
 export type FormalUse = "ready" | "needs_env" | "stub" | "deferred" | "blocked";
 
@@ -64,9 +65,10 @@ function hasBlockingNetwork(deps: NetworkProfile[]): boolean {
   return deps.some((d) => BLOCKING_NETWORK.has(d));
 }
 
-function maturityOfSku(id: string): "demo" | "stub" | "local-fastq" | "hybrid" {
+function maturityOfSku(id: string): "demo" | "stub" | "local-fastq" | "hybrid" | "server" {
   if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "demo";
   if (id === "bulk-rnaseq-fastq-v1") return "local-fastq";
+  if (isServerRealRunner(id)) return "server";
   if (HYBRID_SKU_IDS.has(id)) return "hybrid";
   return "stub";
 }
@@ -110,7 +112,8 @@ export function formalUseOfSku(id: string): FormalUse {
   const maturity = maturityOfSku(id);
   // Former catalog "stubs" now run data-driven local analyze (confirm→run→download).
   // Maturity label may still say stub for product shape; formalUse is ready.
-  if (maturity === "stub" || maturity === "demo" || maturity === "local-fastq") return "ready";
+  // Phase 1 server runners (in-process / Tianhe-orchestrated) are also ready.
+  if (maturity === "stub" || maturity === "demo" || maturity === "local-fastq" || maturity === "server") return "ready";
 
   if (hasBlockingNetwork(externalDepsOfSku(id))) return "needs_env";
   const runtime = EXISTING_SKU_RUNTIME[id]?.runtimeEnv;
@@ -131,6 +134,7 @@ export function formalNeedsOfAlias(alias: string): string[] {
 }
 
 export function formalNeedsOfSku(id: string): string[] {
+  if (maturityOfSku(id) === "server" || maturityOfSku(id) === "demo") return [];
   const needs: string[] = [];
   const runtime = EXISTING_SKU_RUNTIME[id]?.runtimeEnv;
   if (runtime) {

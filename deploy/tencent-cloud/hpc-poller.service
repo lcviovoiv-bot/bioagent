@@ -1,0 +1,32 @@
+[Unit]
+Description=BioGenius Tianhe SSH job status poller
+Documentation=https://github.com/lcviovoiv-bot/BioGenius
+After=network.target biogenius.service
+
+[Service]
+Type=simple
+User=__APP_USER__
+Group=__APP_USER__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__APP_ROOT__/biogenius.env
+Environment=NODE_ENV=production
+# Web process already polls when HPC_ADAPTER=tianhe-yh. Enable this unit only
+# after setting BIOGENIUS_HPC_POLLER=0 on biogenius.service, so two pollers
+# do not SSH the login node at once.
+Environment=BIOGENIUS_HPC_POLLER=0
+ExecStart=/usr/bin/npx tsx scripts/hpc-status-poller.ts
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=__APP_ROOT__
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=biogenius-hpc-poller
+
+[Install]
+WantedBy=multi-user.target
