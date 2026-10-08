@@ -25,9 +25,18 @@ type PipelineItem = {
   name: string;
   description: string;
   comingSoon?: boolean;
+  /** False for placeholder SKUs that cannot finish a real run. */
+  billable?: boolean;
+  runnable?: boolean;
   priceCopy?: string;
   domain?: BiomniDomain;
 };
+
+function pipelinePickable(item: PipelineItem) {
+  if (item.comingSoon) return false;
+  if (item.runnable === false || item.billable === false) return false;
+  return true;
+}
 
 type DataQaItem = {
   name: string;
@@ -175,15 +184,17 @@ function PipelineCards({
                 {g.label}
               </Typography>
               <div className="space-y-1">
-                {g.items.map((item) => (
+                {g.items.map((item) => {
+                  const pickable = pipelinePickable(item);
+                  return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => onPick(item)}
                     className={
-                      item.comingSoon
-                        ? "block w-full cursor-not-allowed rounded-lg border border-border bg-muted/40 px-2 py-2 text-left text-muted-foreground"
-                        : "block w-full rounded-lg border border-border bg-background px-2 py-2 text-left text-foreground hover:border-sky-500"
+                      pickable
+                        ? "block w-full rounded-lg border border-border bg-background px-2 py-2 text-left text-foreground hover:border-sky-500"
+                        : "block w-full cursor-not-allowed rounded-lg border border-border bg-muted/40 px-2 py-2 text-left text-muted-foreground"
                     }
                   >
                     <Typography type="body-xs">{item.name}</Typography>
@@ -191,7 +202,8 @@ function PipelineCards({
                       {item.priceCopy || item.name}
                     </Typography>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
           ))}
@@ -466,8 +478,10 @@ export function ChatPane({
   }
 
   async function pickPipeline(item: PipelineItem) {
-    if (item.comingSoon) {
-      toast.message("即将上线", { description: `${item.name} 暂不可提交` });
+    if (!pipelinePickable(item)) {
+      toast.message("暂未开放", {
+        description: `${item.name} 尚未接入真实计算。请选用 Plot Agent、Bulk RNA-Seq 或 BioGenius 多智能体。`,
+      });
       return;
     }
     const res = await fetch("/api/plans", {

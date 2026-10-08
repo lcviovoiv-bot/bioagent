@@ -1,4 +1,10 @@
-import { getPipeline, PIPELINES } from "@/lib/pipelines/catalog";
+import {
+  getPipeline,
+  PIPELINES,
+  productionComputeWired,
+  stubProductionSubmissionAllowed,
+  userFacingPipelineId,
+} from "@/lib/pipelines/catalog";
 import { matchPipelineIntent } from "@/lib/pipelines/intents";
 import {
   canBePrimarySku,
@@ -19,6 +25,8 @@ export type RetrievedPipeline = {
   source: "lexical" | "regex";
   templateId?: string;
   layerRole?: string;
+  /** Original catalog id when remapped onto a runnable hub. */
+  remappedFrom?: string;
 };
 
 export type MetaIntent = "wallet" | "catalog" | null;
@@ -199,6 +207,23 @@ function applyLayerRoleGate(query: string, hit: RetrievedPipeline | null): Retri
   return { ...hit, layerRole: role };
 }
 
+function remapToRunnable(hit: RetrievedPipeline | null): RetrievedPipeline | null {
+  if (!hit) return null;
+  if (productionComputeWired(hit.pipelineId)) return hit;
+  // Operator/test opt-in keeps placeholder SKUs addressable for fixture flows.
+  if (stubProductionSubmissionAllowed()) return hit;
+  const runnableId = userFacingPipelineId(hit.pipelineId);
+  if (runnableId === hit.pipelineId) return hit;
+  const pipe = getPipeline(runnableId);
+  return {
+    ...hit,
+    pipelineId: runnableId,
+    name: pipe.name,
+    layerRole: layerRoleOfSku(runnableId),
+    remappedFrom: hit.pipelineId,
+  };
+}
+
 /** Select the best pipeline; regex intent is a thin fallback when lexical score is weak. */
 export function selectPipelineFromQuery(query: string): RetrievedPipeline | null {
   const hits = retrievePipelines(query, 8);
@@ -207,7 +232,7 @@ export function selectPipelineFromQuery(query: string): RetrievedPipeline | null
     // A bulk-analysis confirmation that re-mentions enrichment must stay a bulk
     // plan; otherwise it mis-routes to enrichment-v1 (see disambiguateBulkVsEnrichment).
     const bulkFirst = disambiguateBulkVsEnrichment(query, hits) ?? best;
-    return applyLayerRoleGate(query, bulkFirst);
+    return remapToRunnable(applyLayerRoleGate(query, bulkFirst));
   }
 
   const intent = matchPipelineIntent(query);
@@ -222,8 +247,8 @@ export function selectPipelineFromQuery(query: string): RetrievedPipeline | null
       source: "regex",
       layerRole: layerRoleOfSku(intent.pipelineId),
     });
-    return gated;
+    return remapToRunnable(gated);
   }
 
-  return applyLayerRoleGate(query, best && best.score > 0 ? best : null);
+  return remapToRunnable(applyLayerRoleGate(query, best && best.score > 0 ? best : null));
 }

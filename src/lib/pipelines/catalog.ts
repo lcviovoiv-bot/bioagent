@@ -658,10 +658,11 @@ export function pipelineMaturity(id: string): PipelineMaturity {
 /** Public capability state. This is intentionally stricter than catalog presence. */
 export function pipelineCapabilityStatus(id: string): PipelineCapabilityStatus {
   if (isComingSoon(id)) return "coming_soon";
+  // Only SKUs with a real runner today advertise as demo/configured. Unwired
+  // hybrids used to say "configured" while still writing stub constants.
+  if (!productionComputeWired(id)) return "stub";
   const maturity = pipelineMaturity(id);
-  if (maturity === "stub") return "stub";
   if (maturity === "demo") return "demo";
-  if (id === "biogenius-v1") return "configured";
   return "configured";
 }
 
@@ -673,19 +674,48 @@ export function pipelineEvidenceKind(id: string): PipelineEvidenceKind {
   return "generated_script";
 }
 
+/** True only for SKUs that can complete a real billed run end-to-end today. */
 export function pipelineIsBillable(id: string): boolean {
-  const status = pipelineCapabilityStatus(id);
-  return status === "live" || status === "configured" || status === "demo";
+  return productionComputeWired(id);
 }
 
 /**
  * Placeholder SKUs have no real computation wired. They must never be sold or
- * billed in production unless the operator explicitly opts in via
- * BIOGENIUS_ALLOW_STUB_PRODUCTION=1 (fail-closed default).
+ * billed unless the operator explicitly opts in via
+ * BIOGENIUS_ALLOW_STUB_PRODUCTION=1 (fail-closed default in every environment).
+ * Tests that exercise stub runners set the flag in scripts/test-env.ts.
  */
 export function stubProductionSubmissionAllowed(): boolean {
-  if (process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION === "1") return true;
-  return process.env.NODE_ENV !== "production";
+  return process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION === "1";
+}
+
+/** User-facing list of SKUs that actually finish a real run today. */
+export const USER_RUNNABLE_PIPELINE_IDS = [
+  "plot-agent-v1",
+  "bulk-rnaseq-v1",
+  "bulk-rnaseq-fastq-v1",
+  "biogenius-v1",
+] as const;
+
+export function userRunnablePipelineLabel(): string {
+  return USER_RUNNABLE_PIPELINE_IDS.map((id) => {
+    try {
+      return getPipeline(id).name;
+    } catch {
+      return id;
+    }
+  }).join("、");
+}
+
+/**
+ * Remap a catalog / intent SKU onto a runnable path so chat and catalog picks
+ * never strand the user on a placeholder. plot-pro → plot-agent; everything
+ * else unfinished → BioGenius multi-agent hub.
+ */
+export function userFacingPipelineId(id: string): string {
+  if (productionComputeWired(id)) return id;
+  if (id === "plot-pro-v1") return "plot-agent-v1";
+  return "biogenius-v1";
 }
 
 /**
@@ -792,8 +822,9 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
     }
   }
   if (!stubProductionSubmissionAllowed() && !productionComputeWired(id)) {
+    const name = getPipeline(id).name;
     throw new Error(
-      `pipeline ${id} 未接入生产级真实计算（stub/占位 runner），生产环境禁止提交计费；演示请走 useDemoData，或显式设置 BIOGENIUS_ALLOW_STUB_PRODUCTION=1`,
+      `「${name}」暂未开放真实计算，当前可提交：${userRunnablePipelineLabel()}。复杂分析请选 BioGenius 多智能体。`,
     );
   }
   return getPipeline(id);
@@ -906,24 +937,31 @@ export function catalogHonestyNote(id: string): string {
   return "占位流程，非科学交付";
 }
 
-export function catalogListItems(opts?: { includeComingSoon?: boolean }) {
-  const live = PIPELINES.map((p) => ({
-    id: p.id,
-    name: p.name,
-    description: `${p.description} · ${p.priceCopy} · ${catalogHonestyNote(p.id)}`,
-    comingSoon: false as const,
-    priceCopy: p.priceCopy,
-    domain: p.domain,
-    maturity: pipelineMaturity(p.id),
-    capabilityStatus: pipelineCapabilityStatus(p.id),
-    evidenceKind: pipelineEvidenceKind(p.id),
-    billable: pipelineIsBillable(p.id),
-    formalUse: formalUseOfSku(p.id),
-    needs: formalNeedsOfSku(p.id),
-  }));
-  if (!opts?.includeComingSoon) return live;
+export function catalogListItems(opts?: { includeComingSoon?: boolean; runnableOnly?: boolean }) {
+  const live = PIPELINES.map((p) => {
+    const runnable = productionComputeWired(p.id);
+    return {
+      id: p.id,
+      name: p.name,
+      description: `${p.description} · ${p.priceCopy} · ${catalogHonestyNote(p.id)}`,
+      // Reuse comingSoon UX for unwired placeholders so users cannot click into
+      // a dead-end draft. Opt-in stub mode still lists them as pickable.
+      comingSoon: !runnable && !stubProductionSubmissionAllowed(),
+      priceCopy: runnable ? p.priceCopy : `${p.priceCopy} · 暂未开放`,
+      domain: p.domain,
+      maturity: pipelineMaturity(p.id),
+      capabilityStatus: pipelineCapabilityStatus(p.id),
+      evidenceKind: pipelineEvidenceKind(p.id),
+      billable: pipelineIsBillable(p.id),
+      runnable,
+      formalUse: formalUseOfSku(p.id),
+      needs: formalNeedsOfSku(p.id),
+    };
+  });
+  const filtered = opts?.runnableOnly ? live.filter((p) => p.runnable) : live;
+  if (!opts?.includeComingSoon) return filtered;
   return [
-    ...live,
+    ...filtered,
     ...COMING_SOON.map((p) => ({
       id: p.id,
       name: p.name,
@@ -931,9 +969,11 @@ export function catalogListItems(opts?: { includeComingSoon?: boolean }) {
       comingSoon: true as const,
       priceCopy: p.price,
       domain: p.domain,
+      maturity: "stub" as const,
       capabilityStatus: "coming_soon" as const,
       evidenceKind: "template" as const,
       billable: false as const,
+      runnable: false as const,
       formalUse: "stub" as const,
       needs: [] as string[],
     })),

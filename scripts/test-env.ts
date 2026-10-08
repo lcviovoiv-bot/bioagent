@@ -8,6 +8,9 @@ process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "";
 process.env.OBJECT_STORE_UPLOAD_SECRET ||= "biogenius-test-upload-secret";
 process.env.BIOGENIUS_GATEWAY_TEST_MODE = "1";
 process.env.TEST_ARTIFACT_ROOT ||= "";
+// Stub SKUs are fail-closed for users; tests that exercise placeholder
+// runners must opt in explicitly.
+process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION ||= "1";
 // Belt and braces only: these deletions do NOT survive the run. Importing
 // Prisma Client re-hydrates `.env` into process.env and puts every one of them
 // back, which is how a suite that touches the database regained a live Feishu

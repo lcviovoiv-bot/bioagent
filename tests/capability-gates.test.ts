@@ -16,6 +16,12 @@ test("pipeline capability states distinguish executable and stub catalog entries
   assert.equal(pipelineCapabilityStatus("longread-v1"), "stub");
   assert.equal(pipelineEvidenceKind("longread-v1"), "template");
   assert.equal(pipelineIsBillable("longread-v1"), false);
+  // Unwired hybrids must not look billable / configured.
+  assert.equal(pipelineCapabilityStatus("tme-immune-v1"), "stub");
+  assert.equal(pipelineIsBillable("tme-immune-v1"), false);
+  assert.equal(pipelineIsBillable("spatial-neighbors-v1"), false);
+  assert.equal(pipelineIsBillable("biogenius-v1"), true);
+  assert.equal(pipelineCapabilityStatus("biogenius-v1"), "configured");
 });
 
 test("data contract blocks mismatched counts and metadata", () => {

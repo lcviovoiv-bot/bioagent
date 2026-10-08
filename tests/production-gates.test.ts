@@ -15,11 +15,11 @@ describe("production gating", () => {
       process.env.NODE_ENV = "production";
       delete process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
       assert.equal(stubProductionSubmissionAllowed(), false, "production must default to refusing stub SKUs");
-      assert.throws(() => assertPipelineSubmittable("enrichment-v1", {}), /stub/, "stub SKU submission must be refused");
+      assert.throws(() => assertPipelineSubmittable("enrichment-v1", {}), /暂未开放真实计算/, "stub SKU submission must be refused");
       // Placeholder hybrid SKUs are refused too: their local runner writes
       // constants, so billing them in production was the tme-immune incident.
-      assert.throws(() => assertPipelineSubmittable("tme-immune-v1", {}), /stub/, "unwired hybrid SKU must be refused in production");
-      assert.throws(() => assertPipelineSubmittable("spatial-neighbors-v1", {}), /stub/, "hybrid/ready placeholder must be refused in production");
+      assert.throws(() => assertPipelineSubmittable("tme-immune-v1", {}), /暂未开放真实计算/, "unwired hybrid SKU must be refused in production");
+      assert.throws(() => assertPipelineSubmittable("spatial-neighbors-v1", {}), /暂未开放真实计算/, "hybrid/ready placeholder must be refused in production");
       // Real / wired SKUs stay submittable in production: local real runners,
       // local FASTQ, and the BioGenius gateway chain (missing credentials fail
       // closed later at confirm via assertExternalDepsConfigured).
@@ -39,15 +39,18 @@ describe("production gating", () => {
     }
   });
 
-  it("non-production keeps stub submissions working (dev/test regression)", async () => {
+  it("stub submissions require explicit opt-in in every environment", async () => {
     const { assertPipelineSubmittable } = await import("../src/lib/pipelines/catalog");
     const prevNodeEnv = process.env.NODE_ENV;
     const prevAllow = process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
     try {
       delete process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
       process.env.NODE_ENV = "development";
+      assert.throws(() => assertPipelineSubmittable("enrichment-v1", {}), /暂未开放真实计算/);
+      assert.throws(() => assertPipelineSubmittable("tme-immune-v1", {}), /暂未开放真实计算/);
+      process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION = "1";
       assert.ok(assertPipelineSubmittable("enrichment-v1", {}));
-      assert.ok(assertPipelineSubmittable("tme-immune-v1", {}), "dev keeps placeholder SKUs submittable for demos");
+      assert.ok(assertPipelineSubmittable("tme-immune-v1", {}));
     } finally {
       if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = prevNodeEnv;
