@@ -113,7 +113,7 @@ describe("analysis script bundle", () => {
     const svg = await readFile(join(workDir, "out", "figures", "volcano.svg"), "utf8");
     const flat = await readFile(join(workDir, "out", "volcano.svg"), "utf8");
     for (const body of [svg, flat]) {
-      assert.match(body, /log2FC/);
+      assert.match(body, /log2 fold change/);
       assert.match(body, /Volcano plot/);
       assert.equal(body.includes("智生"), false);
       assert.equal(body.includes("BioGenius"), false);

@@ -83,8 +83,8 @@ describe("plot isolation", () => {
     assertPublicationSvg(await readFile(bar.file, "utf8"), "Bar chart");
     assert.match(await readFile(bar.file, "utf8"), /A&amp;B/);
     assertPublicationSvg(await readFile(pca.file, "utf8"), "Sample means");
-    assert.match(await readFile(volcano.file, "utf8"), /log2FC/);
-    assert.match(await readFile(volcano.file, "utf8"), /-log10\(padj\)/);
+    assert.match(await readFile(volcano.file, "utf8"), /log2 fold change/);
+    assert.match(await readFile(volcano.file, "utf8"), /-log10 adjusted p/);
   });
 
   it("keeps a caller scientific title and drops only product marks", () => {

@@ -1,4 +1,5 @@
 import { spawn } from "child_process";
+import { existsSync } from "fs";
 import { mkdir, readFile, readdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { getPipeline } from "@/lib/pipelines/catalog";
@@ -63,6 +64,16 @@ let resolvedPythonArgv: string[] | null = null;
 /** Best guess without probing (used before the async resolve completes). */
 export function pythonCommand(): string {
   return (resolvedPythonArgv ?? pythonCandidates()[0])[0];
+}
+
+/** Interpreter that has numpy and matplotlib. The gateway venv wins when it is installed. */
+export function plotPython(): string {
+  const root = join(process.cwd(), "vendor", "biogenius", ".venv", "bin", "python");
+  const gateway = join("/opt", "biogenius", "app", "vendor", "biogenius", ".venv", "bin", "python");
+  for (const path of [gateway, root]) {
+    if (existsSync(path)) return path;
+  }
+  return pythonCommand();
 }
 
 async function resolvePythonArgv(): Promise<string[]> {
@@ -228,11 +239,32 @@ ${CUSTOMER_RERUN.figures}
 - 输入：${inputs.map((file) => `\`${file.stagedPath || `in/${file.name}`}\``).join("、")}
 - 步骤脚本：\`code/analysis.py\`（中文注释）
 - 作图脚本：\`code/plot_figures.py\`（中文注释；图内不含产品名称）
-- 环境：Python >= 3.9，仅标准库，见 \`code/requirements.txt\`
+- 环境：Python >= 3.9。分析脚本仅标准库；火山图需要 matplotlib 与 numpy，见 \`code/requirements.txt\`
 - 图件在 \`figures/\`。图注在 \`使用说明.md\`，不写进图片像素。
 `;
 
   return { seed, script, reproduce, environment: environment + "\n" };
+}
+
+function figureNumber(value: unknown, fallback: number): number {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function figureParams(input: AnalysisScriptInput) {
+  const params = input.params ?? {};
+  const kind = params.kind === "bar" || params.kind === "pca" || params.kind === "volcano" ? params.kind : "volcano";
+  const inputName = input.inputs.find((file) => file.name && file.name !== "in/")?.name || "";
+  const requested = typeof params.title === "string" ? params.title.trim() : "";
+  const title = requested && !/智生|biogenius|云算/i.test(requested) ? requested : kind === "bar" ? "Bar chart" : kind === "pca" ? "Sample means" : "Volcano plot";
+  return {
+    kind,
+    padj: figureNumber(params.padj ?? params.padjCutoff, 0.05),
+    absLog2Fc: figureNumber(params.absLog2Fc ?? params.log2fcCutoff, 1),
+    topN: figureNumber(params.topN, 10),
+    title,
+    inputName,
+  };
 }
 
 export async function writeAnalysisBundle(workDir: string, input: AnalysisScriptInput): Promise<AnalysisBundle> {
@@ -242,7 +274,7 @@ export async function writeAnalysisBundle(workDir: string, input: AnalysisScript
   const files: CustomerFile[] = [
     { name: "analysis.py", body: bundle.script, purpose: "按锁定步骤写出分析记录，带中文注释" },
     { name: "plot_figures.py", body: renderPlotScript(), purpose: "从差异表重画火山图；图片像素不含产品名称" },
-    { name: "requirements.txt", body: renderRequirements(), purpose: "Python 版本说明；本次只用标准库" },
+    { name: "requirements.txt", body: renderRequirements(), purpose: "Python 版本说明；分析用标准库，火山图用 matplotlib" },
     { name: "run.sh", body: renderRunScript(), purpose: "依次运行分析和作图" },
     { name: "seed.txt", body: `${bundle.seed}\n`, purpose: "本次随机种子" },
     {
@@ -253,7 +285,7 @@ export async function writeAnalysisBundle(workDir: string, input: AnalysisScript
             pipelineId: input.pipelineId,
             sampleCount: input.sampleCount,
             seed: bundle.seed,
-            figure: { kind: "volcano", padj: 0.05, absLog2Fc: 1, title: "Volcano plot" },
+            figure: figureParams(input),
           },
           null,
           2,
@@ -433,7 +465,7 @@ export async function publishAnalysisCode(workDir: string): Promise<void> {
   }
   if (!report.includes("code/analysis.py")) {
     const extra =
-      "\n## 可复现代码\n\n- `使用说明.md` — 每个文件的用途、环境、复现命令、输入输出、种子和图注\n- `code/analysis.py` — 带中文步骤注释的分析脚本\n- `code/plot_figures.py` — 重画火山图的作图脚本\n- `code/requirements.txt` — Python >= 3.9，仅标准库\n- `code/run.sh` — `bash code/run.sh`\n";
+      "\n## 可复现代码\n\n- `使用说明.md` — 每个文件的用途、环境、复现命令、输入输出、种子和图注\n- `code/analysis.py` — 带中文步骤注释的分析脚本\n- `code/plot_figures.py` — 重画火山图的作图脚本\n- `code/requirements.txt` — Python >= 3.9；分析用标准库，作图用 matplotlib\n- `code/run.sh` — `bash code/run.sh`\n";
     await writeFile(reportPath, report ? `${report.trim()}\n${extra}` : `# 交付\n${extra}`, "utf8");
   }
   await appendFigureSection(workDir);

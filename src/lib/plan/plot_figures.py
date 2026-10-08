@@ -1,0 +1,713 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# 作图脚本。从差异表重画火山图、柱状图或样本均值图。
+# 火山图用 matplotlib（Agg）和 DejaVu Sans，不手写像素字体。
+# 图里只写科学标题和坐标轴，不写产品名称。图注写在《使用说明.md》。
+# 复现命令：python3 code/plot_figures.py
+
+import math
+import re
+import sys
+from pathlib import Path
+
+# 步骤 1：定位输入表和输出目录。
+# 作业目录同时有 in/ 与 out/；解压后的交付包里 code/ 与 figures/、results/ 同级。
+CODE_DIR = Path(__file__).resolve().parent
+ROOT = CODE_DIR.parent
+IN_DIR = ROOT / "in" if (ROOT / "out").is_dir() else ROOT / "processed_data"
+OUT_DIR = ROOT / "out" if (ROOT / "out").is_dir() else ROOT
+FIG_DIR = OUT_DIR / "figures" if (ROOT / "out").is_dir() else ROOT / "figures"
+RESULT_DIR = OUT_DIR / "results" if (ROOT / "out").is_dir() else ROOT / "results"
+
+WIDTH_IN, HEIGHT_IN, DPI = 8.0, 6.0, 300
+PADJ_FLOOR = 1e-300
+UP = "#c0392b"
+DOWN = "#2471a3"
+NS = "#94a3b8"
+INK = "#0f172a"
+GRID = "#64748b"
+SKIP_TABLES = {"result.tsv", "summary.tsv", "analysis_steps.tsv"}
+SYMBOL_HEADERS = ("symbol", "gene_symbol", "genesymbol", "gene_name", "genename", "external_gene_name")
+
+
+def read_tsv(path):
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        rows.append(line.split("\t") if "\t" in line else line.split(","))
+    return rows
+
+
+def load_figure():
+    path = CODE_DIR / "params.json"
+    figure = {}
+    if path.is_file():
+        try:
+            import json
+
+            figure = json.loads(path.read_text(encoding="utf-8")).get("figure") or {}
+        except (OSError, ValueError):
+            figure = {}
+    kind = str(figure.get("kind") or "volcano")
+    if kind not in ("volcano", "bar", "pca"):
+        kind = "volcano"
+    return {
+        "kind": kind,
+        "padj": float(figure.get("padj") or 0.05),
+        "absLog2Fc": float(figure.get("absLog2Fc") or 1),
+        "topN": int(figure.get("topN") or 10),
+        "title": str(figure.get("title") or "Volcano plot"),
+        "inputName": str(figure.get("inputName") or ""),
+    }
+
+
+def xml_text(value):
+    return (
+        value.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def finite(cell):
+    if cell is None:
+        return None
+    text = str(cell).strip()
+    if not text or text.lower() in {"na", "nan", "null", "none", "."}:
+        return None
+    try:
+        value = float(text)
+    except ValueError:
+        return None
+    if math.isfinite(value):
+        return value
+    return None
+
+
+def format_num(value):
+    if value is None or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return "NA"
+    if value == 0:
+        return "0"
+    if abs(value) >= 1000 or abs(value) < 0.001:
+        return f"{value:.4e}"
+    rounded = round(value * 1e6) / 1e6
+    return str(int(rounded) if rounded == int(rounded) else rounded)
+
+
+def iter_tables():
+    folders = [IN_DIR, OUT_DIR, OUT_DIR / "results", ROOT / "results"]
+    seen = set()
+    for folder in folders:
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.glob("*.tsv")) + sorted(folder.glob("*.csv")):
+            if path.name.lower() in SKIP_TABLES or path in seen:
+                continue
+            seen.add(path)
+            rows = read_tsv(path)
+            if len(rows) >= 2:
+                yield path, rows
+
+
+def find_volcano_table():
+    # 步骤 2：找带 gene 与 log2FC 列的表。没有这张表就不改已有图。
+    for path, rows in iter_tables():
+        header = [cell.strip().lower() for cell in rows[0]]
+        if ("gene" in header or "gene_id" in header or "id" in header) and any("log2" in cell for cell in header):
+            return path, rows
+    return None, None
+
+
+def column_index(header, names):
+    for name in names:
+        if name in header:
+            return header.index(name)
+    return None
+
+
+def parse_volcano(rows):
+    header = [cell.strip().lower() for cell in rows[0]]
+    gene_i = column_index(header, ("gene", "gene_id", "geneid", "id"))
+    fc_i = next((i for i, cell in enumerate(header) if "log2" in cell), None)
+    if gene_i is None or fc_i is None:
+        return [], "padj"
+    padj_i = column_index(header, ("padj", "fdr", "qvalue", "q_value", "adj.p.val", "padjust"))
+    p_i = column_index(header, ("pvalue", "p_value", "p.value", "pval", "p"))
+    mean_i = next((i for i, cell in enumerate(header) if "mean" in cell), None)
+    symbol_i = column_index(header, SYMBOL_HEADERS)
+    y_axis = "padj" if padj_i is not None else "pvalue"
+    genes = []
+    for row in rows[1:]:
+        if gene_i >= len(row):
+            continue
+        gene = (row[gene_i] or "").strip()
+        if not gene:
+            continue
+        score_cell = row[padj_i] if padj_i is not None and padj_i < len(row) else None
+        if padj_i is None and p_i is not None and p_i < len(row):
+            score_cell = row[p_i]
+        genes.append(
+            {
+                "gene": gene,
+                "symbol": (row[symbol_i] or "").strip() if symbol_i is not None and symbol_i < len(row) else "",
+                "baseMean": finite(row[mean_i]) if mean_i is not None and mean_i < len(row) else None,
+                "log2FC": finite(row[fc_i]) if fc_i < len(row) else None,
+                "pvalue": finite(row[p_i]) if p_i is not None and p_i < len(row) else None,
+                "padj": finite(score_cell) if score_cell is not None else None,
+            }
+        )
+    return genes, y_axis
+
+
+def classify(gene, padj_cut, lfc_cut):
+    padj = gene["padj"]
+    log2fc = gene["log2FC"]
+    if padj is None or log2fc is None:
+        return "na"
+    if padj < padj_cut and log2fc >= lfc_cut:
+        return "up"
+    if padj < padj_cut and log2fc <= -lfc_cut:
+        return "down"
+    return "ns"
+
+
+def y_cap_for(genes):
+    finite_y = []
+    for gene in genes:
+        padj = gene["padj"]
+        if padj is not None and padj >= PADJ_FLOOR:
+            finite_y.append(-math.log10(padj))
+    if not finite_y:
+        return -math.log10(PADJ_FLOOR), PADJ_FLOOR
+    y_cap = max(finite_y) * 1.05
+    if y_cap <= 0:
+        y_cap = 1.0
+    return y_cap, 10 ** (-y_cap)
+
+
+def needs_cap(gene):
+    padj = gene["padj"]
+    if padj is None:
+        return False
+    if padj <= 0 or padj < PADJ_FLOOR:
+        return True
+    pvalue = gene["pvalue"]
+    return pvalue is not None and pvalue <= 0 and padj < PADJ_FLOOR
+
+
+def build_genes(genes, y_axis, figure):
+    # 步骤 3：全部可计算的基因上色。NA 行不画但计入结果表。
+    # padj<=0、低于 1e-300，或 pvalue==0 且没有可用 padj 时，-log10 封顶，避免 inf 把坐标轴撑坏。
+    del y_axis
+    padj_cut = figure["padj"]
+    lfc_cut = figure["absLog2Fc"]
+    y_cap, padj_cap = y_cap_for(genes)
+    prepared = []
+    for gene in genes:
+        category = classify(gene, padj_cut, lfc_cut)
+        capped = False
+        y_value = None
+        if category != "na":
+            if needs_cap(gene):
+                capped = True
+                y_value = y_cap
+            else:
+                y_value = -math.log10(gene["padj"])
+        label = (gene["symbol"] or gene["gene"]).replace("\n", " ")[:40]
+        prepared.append({**gene, "y": y_value, "capped": capped, "category": category, "label": label})
+    return prepared, y_cap, padj_cap
+
+
+def counts_of(genes):
+    counts = {"up": 0, "down": 0, "ns": 0, "na": 0, "capped": 0, "plotted": 0}
+    for gene in genes:
+        counts[gene["category"]] = counts.get(gene["category"], 0) + 1
+        if gene["category"] != "na":
+            counts["plotted"] += 1
+        if gene["capped"]:
+            counts["capped"] += 1
+    return counts
+
+
+def cap_note(genes, figure, y_cap, padj_cap):
+    counts = counts_of(genes)
+    return (
+        f"{counts['plotted']} genes plotted; {counts['na']} NA rows dropped; "
+        f"{counts['capped']} points with padj<=0 or pvalue==0 capped at {padj_cap:.4e} "
+        f"(-log10={y_cap:.5g}); y axis ranged above the highest point"
+    )
+
+
+def result_table(genes):
+    lines = ["gene\tsymbol\tbaseMean\tlog2FC\tpvalue\tpadj\tnegLog10Padj\tcategory"]
+    for gene in genes:
+        lines.append(
+            "\t".join(
+                [
+                    gene["gene"],
+                    gene["symbol"],
+                    format_num(gene["baseMean"]),
+                    format_num(gene["log2FC"]),
+                    format_num(gene["pvalue"]),
+                    format_num(gene["padj"]),
+                    format_num(gene["y"]) if gene["y"] is not None else "NA",
+                    gene["category"],
+                ]
+            )
+        )
+    return "\n".join(lines) + "\n"
+
+
+def summary_table(genes, figure, y_cap, padj_cap, source):
+    counts = counts_of(genes)
+    note = cap_note(genes, figure, y_cap, padj_cap)
+    rows = [
+        ("n_genes", len(genes)),
+        ("n_plotted", counts["plotted"]),
+        ("n_up", counts["up"]),
+        ("n_down", counts["down"]),
+        ("n_ns", counts["ns"]),
+        ("n_na", counts["na"]),
+        ("n_padj_capped", counts["capped"]),
+        ("n_padj_missing", counts["na"]),
+        ("padj_cutoff", figure["padj"]),
+        ("log2fc_cutoff", figure["absLog2Fc"]),
+        ("padj_floor", "1e-300"),
+        ("padj_cap", f"{padj_cap:.4e}"),
+        ("y_cap", f"{y_cap:.5g}"),
+        ("y_axis", "-log10(padj)"),
+        ("top_n", figure["topN"]),
+        ("input", source),
+        ("width_in", WIDTH_IN),
+        ("height_in", HEIGHT_IN),
+        ("dpi", DPI),
+        ("png_width", int(WIDTH_IN * DPI)),
+        ("png_height", int(HEIGHT_IN * DPI)),
+        ("note", note),
+    ]
+    return "metric\tvalue\n" + "\n".join(f"{key}\t{value}" for key, value in rows) + "\n"
+
+
+def figure_index(genes, figure, y_cap, padj_cap, source, names):
+    counts = counts_of(genes)
+    lines = ["# 图表索引", ""]
+    for name in names:
+        lines.append(f"- `{name}`")
+    lines.append("")
+    lines.append(
+        f"- 参数：|log2FC| ≥ {figure['absLog2Fc']}，padj < {figure['padj']}，标注 {figure['topN']} 个基因。"
+        f" Up {counts['up']}，Down {counts['down']}，NS {counts['ns']}。"
+    )
+    lines.append(f"- 输入文件：`{source}`。{cap_note(genes, figure, y_cap, padj_cap)}。")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def write_report(genes, figure, y_cap, padj_cap, source):
+    counts = counts_of(genes)
+    body = (
+        f"- 输入文件：{source}\n"
+        f"- 基因数：{len(genes)}；绘制 {counts['plotted']}；NA 行未画 {counts['na']}\n"
+        f"- 上调 Up：{counts['up']}\n"
+        f"- 下调 Down：{counts['down']}\n"
+        f"- 不显著 NS：{counts['ns']}\n"
+        f"- 封顶点：{counts['capped']}\n"
+        f"- 阈值：|log2FC| ≥ {figure['absLog2Fc']}，padj < {figure['padj']}\n"
+        f"- 画布：{WIDTH_IN:g}×{HEIGHT_IN:g} in，{DPI} dpi，PNG {int(WIDTH_IN * DPI)}×{int(HEIGHT_IN * DPI)}\n"
+        f"- {cap_note(genes, figure, y_cap, padj_cap)}\n"
+        "- `figures/volcano.svg`\n"
+        "- `figures/volcano.png`\n"
+        "- `figures/volcano.pdf`\n"
+        "- `results/result.tsv` — 每个基因一行，含 category（up/down/ns/na）\n"
+        "- `results/summary.tsv` — 计数与参数\n"
+        "- 见 `figures/FIGURE_INDEX.md`。\n"
+    )
+    section = "## 作图参数\n\n" + body
+    path = OUT_DIR / "REPORT.md"
+    if path.is_file():
+        text = path.read_text(encoding="utf-8")
+        if "## 作图参数" in text:
+            text = re.sub(r"## 作图参数[\s\S]*?(?=\n## |\Z)", section, text)
+        else:
+            text = text.rstrip() + "\n\n" + section
+        if not text.endswith("\n"):
+            text += "\n"
+        path.write_text(text, encoding="utf-8")
+    else:
+        path.write_text("# 交付\n\n" + section, encoding="utf-8")
+
+
+def write_outputs(files):
+    for path, body in files:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(body, bytes):
+            path.write_bytes(body)
+        else:
+            path.write_text(body, encoding="utf-8")
+
+
+def polish_svg(path, counts):
+    text = path.read_text(encoding="utf-8")
+    comment = (
+        f"<!-- n_plotted={counts['plotted']} n_up={counts['up']} "
+        f"n_down={counts['down']} n_ns={counts['ns']} -->\n"
+    )
+    if 'fill="#ffffff"' not in text:
+        text = re.sub(
+            r"(<svg\b[^>]*>)",
+            r'\1<rect width="100%" height="100%" fill="#ffffff"/>',
+            text,
+            count=1,
+        )
+    if "n_plotted=" not in text:
+        text = comment + text
+    path.write_text(text, encoding="utf-8")
+
+
+def _boxes_overlap(a, b, pad=3):
+    return not (a[2] + pad < b[0] or b[2] + pad < a[0] or a[3] + pad < b[1] or b[3] + pad < a[1])
+
+
+def place_labels(ax, artists):
+    """Greedy offsets so gene names stay inside the axes and do not cover each other."""
+    if not artists:
+        return
+    fig = ax.figure
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    scale = fig.dpi / 72.0
+    bounds = ax.get_window_extent(renderer)
+    sizes = []
+    for artist in artists:
+        width, height, _descent = renderer.get_text_width_height_descent(
+            artist.get_text(), artist.get_fontproperties(), False
+        )
+        pad = 0.45 * artist.get_fontsize() * scale
+        sizes.append((width + pad, height + pad))
+    offsets = []
+    for dy in (14, 36, 58, 80, -20, -42, 102, -64):
+        offsets.extend(((10, dy), (-10, dy), (24, dy), (-24, dy)))
+    placed = []
+    order = sorted(range(len(artists)), key=lambda i: artists[i].xy[0])
+    for i in order:
+        artist = artists[i]
+        width, height = sizes[i]
+        px, py = ax.transData.transform(artist.xy)
+        chosen = None
+        chosen_box = None
+        for dx, dy in offsets:
+            if dx < 0:
+                x0 = px + dx * scale - width
+            else:
+                x0 = px + dx * scale
+            y0 = py + dy * scale
+            box = (x0, y0, x0 + width, y0 + height)
+            if box[0] < bounds.x0 + 4 or box[2] > bounds.x1 - 4 or box[1] < bounds.y0 + 4 or box[3] > bounds.y1 - 4:
+                continue
+            if any(_boxes_overlap(box, other, pad=6) for other in placed):
+                continue
+            chosen = (dx, dy)
+            chosen_box = box
+            break
+        if chosen is None:
+            dx, dy = 10, 14 + 22 * (len(placed) % 5)
+            x0 = px + dx * scale
+            y0 = min(bounds.y1 - height - 4, max(bounds.y0 + 4, py + dy * scale))
+            chosen = (dx, dy)
+            chosen_box = (x0, y0, x0 + width, y0 + height)
+        placed.append(chosen_box)
+        artist.set_ha("right" if chosen[0] < 0 else "left")
+        artist.xyann = chosen
+
+
+def draw_volcano(genes, figure):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from matplotlib.lines import Line2D
+
+    matplotlib.rcParams["font.family"] = "DejaVu Sans"
+    matplotlib.rcParams["svg.fonttype"] = "none"
+    matplotlib.rcParams["pdf.fonttype"] = 42
+    plotted = [gene for gene in genes if gene["category"] != "na"]
+    lfc = np.array([gene["log2FC"] for gene in plotted], dtype=float) if plotted else np.array([])
+    yy = np.array([gene["y"] for gene in plotted], dtype=float) if plotted else np.array([])
+    cat = np.array([gene["category"] for gene in plotted]) if plotted else np.array([])
+    capped = np.array([gene["capped"] for gene in plotted]) if plotted else np.array([], dtype=bool)
+    fig, ax = plt.subplots(figsize=(WIDTH_IN, HEIGHT_IN), dpi=DPI)
+    fig.patch.set_facecolor("white")
+    ax.set_facecolor("white")
+    lfc_cut = figure["absLog2Fc"]
+    padj_cut = figure["padj"]
+    y_line = -math.log10(padj_cut) if padj_cut > 0 else 0
+    ax.axvline(lfc_cut, color=GRID, ls=(0, (6, 4)), lw=0.9, zorder=1)
+    ax.axvline(-lfc_cut, color=GRID, ls=(0, (6, 4)), lw=0.9, zorder=1)
+    ax.axhline(y_line, color=GRID, ls=(0, (6, 4)), lw=0.9, zorder=1)
+
+    def scatter(mask, color, size, alpha, zorder, marker="o", edge="none", lw=0):
+        if lfc.size == 0 or not np.any(mask):
+            return
+        ax.scatter(
+            lfc[mask],
+            yy[mask],
+            s=size,
+            c=color,
+            alpha=alpha,
+            marker=marker,
+            linewidths=lw,
+            edgecolors=edge,
+            rasterized=True,
+            zorder=zorder,
+        )
+
+    if lfc.size:
+        scatter((cat == "ns") & ~capped, NS, 9, 0.35, 2)
+        scatter((cat == "down") & ~capped, DOWN, 16, 0.9, 3)
+        scatter((cat == "up") & ~capped, UP, 16, 0.9, 3)
+        scatter((cat == "ns") & capped, NS, 28, 0.95, 4, marker="D", edge=INK, lw=0.6)
+        scatter((cat == "down") & capped, DOWN, 28, 0.95, 4, marker="D", edge=INK, lw=0.6)
+        scatter((cat == "up") & capped, UP, 28, 0.95, 4, marker="D", edge=INK, lw=0.6)
+        x_abs = max(float(np.max(np.abs(lfc))), lfc_cut, 1.0) * 1.15
+        y_top = max(float(np.max(yy)), y_line, 1.0) * 1.42
+    else:
+        x_abs = max(lfc_cut, 1.0) * 1.08
+        y_top = max(y_line, 1.0) * 1.12
+    ax.set_xlim(-x_abs, x_abs)
+    ax.set_ylim(-0.03 * y_top, y_top)
+    ax.set_xlabel("log2 fold change", fontsize=12, color=INK)
+    ax.set_ylabel("-log10 adjusted p-value", fontsize=12, color=INK)
+    ax.set_title(figure["title"], fontsize=14, color=INK, pad=10)
+    ax.tick_params(labelsize=10, colors=INK)
+    for spine in ax.spines.values():
+        spine.set_color("#334155")
+    counts = counts_of(genes)
+    handles = [
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=UP, markeredgecolor="none", markersize=7, label=f"Up {counts['up']}"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=DOWN, markeredgecolor="none", markersize=7, label=f"Down {counts['down']}"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=NS, markeredgecolor="none", markersize=7, label=f"NS {counts['ns']}"),
+    ]
+    if counts["capped"]:
+        handles.append(
+            Line2D(
+                [0],
+                [0],
+                marker="D",
+                color="none",
+                markerfacecolor="white",
+                markeredgecolor=INK,
+                markersize=6,
+                label=f"Capped {counts['capped']}",
+            )
+        )
+    legend = ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.01, 1), frameon=False, borderaxespad=0)
+    for text in legend.get_texts():
+        text.set_fontsize(9)
+    ranked = sorted(
+        [gene for gene in plotted if gene["category"] in ("up", "down")],
+        key=lambda gene: (gene["padj"] if gene["padj"] is not None else 1, -abs(gene["log2FC"])),
+    )
+    if len(ranked) < figure["topN"]:
+        rest = sorted(plotted, key=lambda gene: (gene["padj"] if gene["padj"] is not None else 1, -abs(gene["log2FC"])))
+        chosen = rest[: figure["topN"]]
+    else:
+        chosen = ranked[: figure["topN"]]
+    artists = []
+    for gene in chosen:
+        artists.append(
+            ax.annotate(
+                gene["label"],
+                xy=(gene["log2FC"], gene["y"]),
+                xytext=(8, 6),
+                textcoords="offset points",
+                fontsize=7,
+                color=INK,
+                ha="left",
+                va="bottom",
+                arrowprops={"arrowstyle": "-", "color": GRID, "lw": 0.6, "shrinkA": 0, "shrinkB": 2},
+                bbox={"boxstyle": "round,pad=0.15", "fc": "white", "ec": "none", "alpha": 0.85},
+                zorder=6,
+            )
+        )
+    fig.subplots_adjust(left=0.14, right=0.76, bottom=0.12, top=0.88)
+    place_labels(ax, artists)
+    return fig, counts
+
+
+def emit_volcano(path, rows, figure):
+    genes, y_axis = parse_volcano(rows)
+    if not genes:
+        print("table has no numeric rows")
+        return
+    if path is not None and not figure["inputName"]:
+        figure = {**figure, "inputName": path.name}
+    prepared, y_cap, padj_cap = build_genes(genes, y_axis, figure)
+    source = figure["inputName"] or (path.name if path else "")
+    fig, counts = draw_volcano(prepared, figure)
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    RESULT_DIR.mkdir(parents=True, exist_ok=True)
+    png_path = FIG_DIR / "volcano.png"
+    svg_path = FIG_DIR / "volcano.svg"
+    pdf_path = FIG_DIR / "volcano.pdf"
+    fig.savefig(png_path, dpi=DPI, facecolor="white")
+    fig.savefig(svg_path, facecolor="white")
+    fig.savefig(pdf_path, facecolor="white")
+    import matplotlib.pyplot as plt
+
+    plt.close(fig)
+    polish_svg(svg_path, counts)
+    names = ["volcano.svg", "volcano.png", "volcano.pdf"]
+    index = figure_index(prepared, figure, y_cap, padj_cap, source, names)
+    table = result_table(prepared)
+    summary = summary_table(prepared, figure, y_cap, padj_cap, source)
+    files = [
+        (FIG_DIR / "FIGURE_INDEX.md", index),
+        (RESULT_DIR / "result.tsv", table),
+        (RESULT_DIR / "summary.tsv", summary),
+    ]
+    write_report(prepared, figure, y_cap, padj_cap, source)
+    for name in names:
+        files.append((OUT_DIR / name, (FIG_DIR / name).read_bytes()))
+    files.append((OUT_DIR / "volcano.svg", svg_path.read_text(encoding="utf-8")))
+    write_outputs(files)
+    print(f"wrote volcano from {path.name if path else 'table'} genes={counts['plotted']}")
+
+
+def emit_columns(kind, labels, values, source_name):
+    if kind == "bar":
+        shown = list(zip(labels, values))[:40]
+        svg = simple_bars([label for label, _value in shown], [value for _label, value in shown], "Bar chart")
+        table = "label\tvalue\n" + "\n".join(f"{label}\t{value}" for label, value in zip(labels, values)) + "\n"
+        summary = f"metric\tvalue\nn_rows\t{len(labels)}\nkind\tbar\ninput\t{source_name}\n"
+        note = "Bar chart from the bound table"
+    else:
+        shown_labels, shown_values = labels[:12], values[:12]
+        svg = simple_bars(shown_labels, shown_values, "Sample means")
+        table = "sample\tmean\n" + "\n".join(f"{label}\t{value}" for label, value in zip(labels, values)) + "\n"
+        summary = f"metric\tvalue\nn_samples\t{len(labels)}\nkind\tpca\ninput\t{source_name}\n"
+        note = "Sample means from the bound matrix"
+    index = f"# 图表索引\n\n- `{kind}.svg` — {note}\n\n结果表是 `results/result.tsv`，由输入表计算。\n"
+    files = [
+        (FIG_DIR / f"{kind}.svg", svg),
+        (FIG_DIR / "FIGURE_INDEX.md", index),
+        (RESULT_DIR / "result.tsv", table),
+        (RESULT_DIR / "summary.tsv", summary),
+    ]
+    if (ROOT / "out").is_dir() or OUT_DIR.name == "out":
+        files.append((OUT_DIR / f"{kind}.svg", svg))
+    write_outputs(files)
+    print(f"wrote {kind} rows={len(labels)}")
+
+
+def simple_bars(labels, values, title):
+    w, h, pad = 640, 420, 50
+    peak = max(values + [1])
+    bw = (w - pad * 2) / max(len(labels), 1)
+    bars = []
+    for i, label in enumerate(labels):
+        bh = (values[i] / peak) * (h - pad * 2)
+        x = pad + i * bw + 8
+        y = h - pad - bh
+        bars.append(
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{max(8, bw - 16):.1f}" height="{bh:.1f}" fill="#1f6aa5" rx="4"/>'
+            f'<text x="{x + (bw - 16) / 2:.1f}" y="{h - pad + 16}" text-anchor="middle" fill="#0f172a" font-size="10" font-family="DejaVu Sans, sans-serif">{xml_text(str(label))}</text>'
+        )
+    body = "".join(bars)
+    return f'''<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="{w / 2}" y="28" text-anchor="middle" fill="#0f172a" font-size="16" font-family="DejaVu Sans, sans-serif">{xml_text(title)}</text>
+  {body}
+</svg>
+'''
+
+
+def parse_cli(argv):
+    found = {}
+    i = 1
+    while i < len(argv):
+        key = argv[i]
+        if key in {"-h", "--help"}:
+            print("usage: plot_figures.py [--input TSV] [--out DIR] [--kind volcano|bar|pca] [--padj 0.05] [--abs-log2fc 1] [--top-n 10] [--title TEXT] [--input-name NAME]")
+            raise SystemExit(0)
+        if i + 1 >= len(argv):
+            break
+        found[key] = argv[i + 1]
+        i += 2
+    return found
+
+
+def apply_cli(figure, args):
+    if "--kind" in args and args["--kind"] in ("volcano", "bar", "pca"):
+        figure["kind"] = args["--kind"]
+    if "--padj" in args:
+        figure["padj"] = float(args["--padj"])
+    if "--abs-log2fc" in args:
+        figure["absLog2Fc"] = float(args["--abs-log2fc"])
+    if "--top-n" in args:
+        figure["topN"] = int(float(args["--top-n"]))
+    if args.get("--title"):
+        figure["title"] = args["--title"]
+    if "--input-name" in args:
+        figure["inputName"] = args["--input-name"]
+    return figure
+
+
+def use_out(path):
+    global OUT_DIR, FIG_DIR, RESULT_DIR
+    OUT_DIR = Path(path)
+    FIG_DIR = OUT_DIR / "figures"
+    RESULT_DIR = OUT_DIR / "results"
+
+
+def main():
+    # 步骤 4：写出图、每基因结果表和图表索引。
+    args = parse_cli(sys.argv)
+    if "--out" in args:
+        use_out(args["--out"])
+    figure = apply_cli(load_figure(), args)
+    if figure["kind"] == "bar":
+        if "--input" in args:
+            path, rows = Path(args["--input"]), read_tsv(Path(args["--input"]))
+        else:
+            path, rows = next(iter_tables(), (None, None))
+        if not rows:
+            print("no table; figures unchanged")
+            return
+        labels = [row[0] for row in rows[1:]]
+        values = [abs(finite(row[1]) or 0) if len(row) > 1 else 0 for row in rows[1:]]
+        emit_columns("bar", labels, values, figure["inputName"] or (path.name if path else ""))
+        return
+    if figure["kind"] == "pca":
+        if "--input" in args:
+            path, rows = Path(args["--input"]), read_tsv(Path(args["--input"]))
+        else:
+            path, rows = next(iter_tables(), (None, None))
+        if not rows:
+            print("no table; figures unchanged")
+            return
+        labels = rows[0][1:]
+        values = []
+        for j in range(len(labels)):
+            col = [finite(row[j + 1]) or 0 for row in rows[1:] if len(row) > j + 1]
+            values.append(sum(col) / (len(col) or 1))
+        emit_columns("pca", labels, values, figure["inputName"] or (path.name if path else ""))
+        return
+    if "--input" in args:
+        path = Path(args["--input"])
+        rows = read_tsv(path)
+    else:
+        path, rows = find_volcano_table()
+    if not rows:
+        print("no differential table; figures unchanged")
+        return
+    emit_volcano(path, rows, figure)
+
+
+if __name__ == "__main__":
+    main()

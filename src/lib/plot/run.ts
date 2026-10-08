@@ -1,11 +1,19 @@
-import { writeFile } from "fs/promises";
+import { spawnSync } from "child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { mkdir, writeFile } from "fs/promises";
+import { tmpdir } from "os";
 import { join } from "path";
+import { fileURLToPath } from "url";
 import { parseTsv, type DegRow } from "@/lib/pipelines/deseq";
+import { plotPython } from "@/lib/plan/analysis-script";
 import {
   figureTitle,
   publicationSvg,
   type PlotKind,
 } from "@/lib/plot/captions";
+import type { VolcanoOptions } from "@/lib/plot/volcano";
+
+const PLOT_SCRIPT = fileURLToPath(new URL("../plan/plot_figures.py", import.meta.url));
 
 export {
   FIGURE_UI_CAPTIONS,
@@ -44,35 +52,75 @@ function titleText(kind: PlotKind, title: string | undefined, w: number): string
   return `<text x="${w / 2}" y="28" text-anchor="middle" fill="${INK}" font-size="16" font-family="sans-serif">${text}</text>`;
 }
 
+function degTable(rows: DegRow[]): string {
+  const lines = ["gene\tbaseMean\tlog2FC\tpvalue\tpadj"];
+  for (const row of rows) {
+    lines.push([row.gene, row.baseMean, row.log2FC, row.pvalue, row.padj].join("\t"));
+  }
+  return lines.join("\n") + "\n";
+}
+
+/** Draw the volcano with matplotlib and return the SVG (real font text, product marks removed). */
 export function volcanoSvg(rows: DegRow[], title?: string): string {
-  const w = 640;
-  const h = 420;
-  const pad = 50;
-  const xs = rows.map((r) => r.log2FC);
-  const ys = rows.map((r) => -Math.log10(Math.max(r.padj, 1e-12)));
-  const minX = Math.min(-4, ...xs);
-  const maxX = Math.max(4, ...xs);
-  const maxY = Math.max(8, ...ys);
-  const sx = (x: number) => pad + ((x - minX) / (maxX - minX)) * (w - pad * 2);
-  const sy = (y: number) => h - pad - (y / maxY) * (h - pad * 2);
-  const dots = rows
-    .slice(0, 400)
-    .map((r) => {
-      const x = sx(r.log2FC);
-      const y = sy(-Math.log10(Math.max(r.padj, 1e-12)));
-      const sig = r.padj < 0.05 && Math.abs(r.log2FC) >= 1;
-      const color = !sig ? "#64748b" : r.log2FC > 0 ? "#c0392b" : "#2471a3";
-      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="${color}" opacity="0.9"/>`;
-    })
-    .join("");
-  return svgWrap(
-    `${titleText("volcano", title, w)}
-     <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="${AXIS}"/>
-     <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${h - pad}" stroke="${AXIS}"/>
-     <text x="${w / 2}" y="${h - 16}" text-anchor="middle" fill="${INK}" font-size="12" font-family="sans-serif">log2FC</text>
-     <text x="18" y="${h / 2}" fill="${INK}" font-size="12" font-family="sans-serif" transform="rotate(-90 18 ${h / 2})">-log10(padj)</text>
-     ${dots}`,
-  );
+  const dir = mkdtempSync(join(tmpdir(), "volcano-svg-"));
+  try {
+    const table = join(dir, "deg.tsv");
+    const out = join(dir, "out");
+    writeFileSync(table, degTable(rows));
+    runMatplotlibVolcano({
+      tablePath: table,
+      outDir: out,
+      title,
+      sourceName: "deg.tsv",
+    });
+    return publicationSvg(readFileSync(join(out, "volcano.svg"), "utf8"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function runMatplotlibVolcano(input: {
+  tablePath: string;
+  outDir: string;
+  title?: string;
+  padjCutoff?: number;
+  log2fcCutoff?: number;
+  topN?: number;
+  sourceName?: string;
+}): void {
+  const args = [
+    PLOT_SCRIPT,
+    "--input",
+    input.tablePath,
+    "--out",
+    input.outDir,
+    "--kind",
+    "volcano",
+    "--padj",
+    String(input.padjCutoff ?? 0.05),
+    "--abs-log2fc",
+    String(input.log2fcCutoff ?? 1),
+    "--top-n",
+    String(input.topN ?? 10),
+    "--title",
+    figureTitle("volcano", input.title),
+    "--input-name",
+    input.sourceName || "",
+  ];
+  const run = spawnSync(plotPython(), args, { encoding: "utf8" });
+  if (run.status !== 0) {
+    throw new Error(run.stderr || run.stdout || "matplotlib volcano failed");
+  }
+  for (const rel of ["volcano.svg", "figures/volcano.svg"]) {
+    const path = join(input.outDir, rel);
+    if (!existsSync(path)) continue;
+    writeFileSync(path, publicationSvg(readFileSync(path, "utf8")));
+  }
+}
+
+function summaryValue(summary: string, metric: string): string {
+  const line = summary.split("\n").find((row) => row.startsWith(`${metric}\t`));
+  return line ? line.split("\t")[1] || "" : "";
 }
 
 export function barSvg(
@@ -98,20 +146,87 @@ export function barSvg(
   return svgWrap(`${titleText(kind, title, w)}${bars}`);
 }
 
+function numericCell(cell: string | undefined, fallback: number): number {
+  if (cell == null) return fallback;
+  const text = cell.trim();
+  if (!text || /^(na|nan|null|none)$/i.test(text)) return fallback;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : fallback;
+}
+
 export function parseDeg(text: string): DegRow[] {
   const rows = parseTsv(text);
   const header = rows[0].map((h) => h.toLowerCase());
-  const gi = header.findIndex((h) => h === "gene");
+  const gi = header.findIndex((h) => h === "gene" || h === "gene_id" || h === "id");
   const fi = header.findIndex((h) => h.includes("log2"));
   const pi = header.findIndex((h) => h === "padj" || h === "pvalue");
   if (gi < 0 || fi < 0) throw new Error("差异表需要 gene 与 log2FC 列");
-  return rows.slice(1).map((r) => ({
-    gene: r[gi],
-    baseMean: Number(r[header.findIndex((h) => h.includes("mean"))] || 0),
-    log2FC: Number(r[fi]),
-    pvalue: Number(r[pi] || 1),
-    padj: Number(r[header.findIndex((h) => h === "padj")] || r[pi] || 1),
-  }));
+  const meanI = header.findIndex((h) => h.includes("mean"));
+  const pI = header.findIndex((h) => h === "pvalue" || h === "pval");
+  const padjI = header.findIndex((h) => h === "padj");
+  return rows.slice(1).flatMap((r) => {
+    const log2FC = numericCell(r[fi], Number.NaN);
+    if (!Number.isFinite(log2FC)) return [];
+    const pvalue = pI >= 0 ? numericCell(r[pI], Number.NaN) : numericCell(r[pi], 1);
+    const padj = padjI >= 0 ? numericCell(r[padjI], Number.NaN) : Number.isFinite(pvalue) ? pvalue : 1;
+    return [
+      {
+        gene: r[gi] || "",
+        baseMean: meanI >= 0 ? numericCell(r[meanI], 0) : 0,
+        log2FC,
+        pvalue: Number.isFinite(pvalue) ? pvalue : 1,
+        padj: Number.isFinite(padj) ? padj : 1,
+      },
+    ];
+  });
+}
+
+function numberParam(value: unknown, fallback: number): number {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+/** Thresholds and the original upload name carried on a plot-agent submit. */
+export function plotOptionsFromParams(params: Record<string, unknown> | undefined): VolcanoOptions & { kind?: PlotKind } {
+  const source = params ?? {};
+  let sourceName = "";
+  const manifest = source.inputManifest;
+  if (Array.isArray(manifest)) {
+    const entries = manifest.filter((entry): entry is { name?: unknown; stagedPath?: unknown } => Boolean(entry) && typeof entry === "object");
+    const table = entries.find((entry) => String(entry.stagedPath || "").replace(/\\/g, "/").endsWith("/table.tsv"));
+    const named = table ?? entries.find((entry) => typeof entry.name === "string" && entry.name.trim());
+    if (named && typeof named.name === "string") sourceName = named.name.trim();
+  }
+  if (!sourceName && typeof source.sourceName === "string") sourceName = source.sourceName.trim();
+  const kind = source.kind === "volcano" || source.kind === "pca" || source.kind === "bar" ? source.kind : undefined;
+  return {
+    kind,
+    sourceName: sourceName || undefined,
+    title: typeof source.title === "string" ? source.title : undefined,
+    padjCutoff: numberParam(source.padjCutoff ?? source.padj, 0.05),
+    log2fcCutoff: numberParam(source.log2fcCutoff ?? source.absLog2Fc, 1),
+    topN: numberParam(source.topN, 10),
+  };
+}
+
+async function writeDelivery(outDir: string, files: Array<{ path: string; body: string | Buffer }>): Promise<void> {
+  for (const file of files) {
+    await mkdir(join(outDir, file.path.split("/").slice(0, -1).join("/")), { recursive: true });
+    await writeFile(join(outDir, file.path), file.body);
+  }
+}
+
+function barTable(labels: string[], values: number[]): string {
+  return ["label\tvalue", ...labels.map((label, i) => `${label}\t${values[i]}`)].join("\n") + "\n";
+}
+
+function indexFor(kind: string, extra: string): string {
+  return `# 图表索引
+
+- \`${kind}.svg\` — ${extra}
+
+结果表是 \`results/result.tsv\`，由输入表计算，不是占位计数。
+`;
 }
 
 export async function runPlot(input: {
@@ -119,27 +234,65 @@ export async function runPlot(input: {
   sourceText: string;
   outDir: string;
   title?: string;
+  padjCutoff?: number;
+  log2fcCutoff?: number;
+  topN?: number;
+  sourceName?: string;
 }): Promise<{ file: string; log: string }> {
   const started = Date.now();
-  let svg: string;
+  await mkdir(input.outDir, { recursive: true });
   if (input.kind === "volcano") {
-    svg = volcanoSvg(parseDeg(input.sourceText), input.title);
-  } else if (input.kind === "bar") {
+    const scratch = mkdtempSync(join(tmpdir(), "volcano-in-"));
+    try {
+      const tablePath = join(scratch, "deg.tsv");
+      writeFileSync(tablePath, input.sourceText);
+      runMatplotlibVolcano({
+        tablePath,
+        outDir: input.outDir,
+        title: input.title,
+        padjCutoff: input.padjCutoff,
+        log2fcCutoff: input.log2fcCutoff,
+        topN: input.topN,
+        sourceName: input.sourceName,
+      });
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+    const summary = readFileSync(join(input.outDir, "results", "summary.tsv"), "utf8");
+    const log = `[plot] kind=volcano ms=${Date.now() - started} genes=${summaryValue(summary, "n_plotted")} up=${summaryValue(summary, "n_up")} down=${summaryValue(summary, "n_down")} ns=${summaryValue(summary, "n_ns")} capped=${summaryValue(summary, "n_padj_capped")}\n`;
+    return { file: join(input.outDir, "volcano.svg"), log };
+  }
+
+  let svg: string;
+  let table: string;
+  let summary: string;
+  if (input.kind === "bar") {
     const rows = parseTsv(input.sourceText);
-    const labels = rows.slice(1, 13).map((r) => r[0]);
-    const values = rows.slice(1, 13).map((r) => Math.abs(Number(r[1]) || 0));
-    svg = barSvg(labels, values, input.title, "bar");
+    const labels = rows.slice(1).map((r) => r[0] || "");
+    const values = rows.slice(1).map((r) => Math.abs(Number(r[1]) || 0));
+    const shown = labels.slice(0, 40);
+    svg = barSvg(shown, values.slice(0, shown.length), input.title, "bar");
+    table = barTable(labels, values);
+    summary = `metric\tvalue\nn_rows\t${labels.length}\nkind\tbar\ninput\t${input.sourceName || ""}\n`;
   } else {
     const rows = parseTsv(input.sourceText);
-    const labels = rows[0].slice(1, 7);
+    const labels = rows[0].slice(1);
     const values = labels.map((_, j) => {
       const col = rows.slice(1).map((r) => Number(r[j + 1]) || 0);
       return col.reduce((a, b) => a + b, 0) / (col.length || 1);
     });
-    svg = barSvg(labels, values, input.title, "pca");
+    svg = barSvg(labels.slice(0, 12), values.slice(0, 12), input.title, "pca");
+    table = ["sample\tmean", ...labels.map((label, i) => `${label}\t${values[i]}`)].join("\n") + "\n";
+    summary = `metric\tvalue\nn_samples\t${labels.length}\nkind\tpca\ninput\t${input.sourceName || ""}\n`;
   }
-  const file = join(input.outDir, `${input.kind}.svg`);
-  await writeFile(file, svg, "utf8");
+  const note = input.kind === "bar" ? "Bar chart from the bound table" : "Sample means from the bound matrix";
+  await writeDelivery(input.outDir, [
+    { path: `${input.kind}.svg`, body: svg },
+    { path: `figures/${input.kind}.svg`, body: svg },
+    { path: "figures/FIGURE_INDEX.md", body: indexFor(input.kind, note) },
+    { path: "results/result.tsv", body: table },
+    { path: "results/summary.tsv", body: summary },
+  ]);
   const log = `[plot] kind=${input.kind} ms=${Date.now() - started}\n`;
-  return { file, log };
+  return { file: join(input.outDir, `${input.kind}.svg`), log };
 }
