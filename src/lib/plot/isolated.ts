@@ -36,6 +36,14 @@ export async function runPlotIsolated(input: {
       log: `${result.log}[plot] isolation=child-process timeout=${PLOT_TIMEOUT_MS}ms\n`,
     };
   } catch (e) {
+    const requireIsolation =
+      process.env.NODE_ENV === "production" || process.env.PLOT_REQUIRE_ISOLATION === "1";
+    // Production (and explicit PLOT_REQUIRE_ISOLATION) fail closed instead of
+    // silently running untrusted plot work in the main Node process.
+    if (requireIsolation) {
+      const reason = e instanceof Error ? e.message : String(e);
+      throw new Error(`plot isolation required; child process failed: ${reason}`);
+    }
     const result = await runPlot({
       kind: input.kind,
       sourceText: input.sourceText,

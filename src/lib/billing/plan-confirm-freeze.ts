@@ -140,7 +140,21 @@ export async function freezeForPlanConfirm(input: FreezeInput, opts?: { request?
       },
     });
   } catch (e) {
-    await releaseControlFreeze(opts.request, input.jobId, 0, "settle").catch(() => undefined);
+    try {
+      await releaseControlFreeze(opts.request, input.jobId, 0, "settle");
+    } catch (releaseErr) {
+      console.error("[billing] control freeze orphaned after local bill insert failure", {
+        jobId: input.jobId,
+        billInsertErr: e instanceof Error ? e.message : String(e),
+        releaseErr: releaseErr instanceof Error ? releaseErr.message : String(releaseErr),
+      });
+      throw new ControlFreezeError(
+        `本地账单写入失败且控制面解冻失败：${
+          releaseErr instanceof Error ? releaseErr.message : String(releaseErr)
+        }`,
+        502,
+      );
+    }
     throw e;
   }
   return {

@@ -96,6 +96,65 @@ describe("production notify", () => {
     assert.notEqual(res.status, 501);
   });
 
+  it("rejects live UnionPay that only carries a sandbox HMAC", async () => {
+    const prevSandbox = process.env.PAYMENT_SANDBOX;
+    const prevLive = process.env.LIVE_PAYMENTS;
+    process.env.PAYMENT_SANDBOX = "0";
+    process.env.LIVE_PAYMENTS = "1";
+    process.env.UNIONPAY_MERCHANT_ID ||= "merchant";
+    process.env.UNIONPAY_CERT_ID ||= "cert";
+    process.env.UNIONPAY_SIGN_CERT ||= "sign";
+    process.env.UNIONPAY_ENCRYPT_CERT ||= "encrypt-not-a-real-key";
+    try {
+      const { sandboxNotifySignature, verifyPaymentNotify } = await import("../src/lib/payments/notify");
+      const ts = String(Date.now());
+      const orderId = "pay_union_forge";
+      const amountFen = 1000;
+      const sig = sandboxNotifySignature({ orderId, amountFen, channel: "unionpay", ts });
+      await assert.rejects(
+        () =>
+          verifyPaymentNotify({
+            channel: "unionpay",
+            headers: new Headers({ "content-type": "application/json" }),
+            rawBody: JSON.stringify({
+              orderId,
+              amountFen,
+              txnAmt: amountFen,
+              txnTime: ts,
+              signature: sig,
+            }),
+          }),
+        (e: unknown) =>
+          e instanceof Error && /unionpay signature mismatch|PAYMENT_NOTIFY_SECRET|未配置/.test(e.message),
+      );
+    } finally {
+      process.env.PAYMENT_SANDBOX = prevSandbox;
+      process.env.LIVE_PAYMENTS = prevLive;
+    }
+  });
+
+  it("refuses a missing notify secret outside test mode", async () => {
+    const prevSecret = process.env.PAYMENT_NOTIFY_SECRET;
+    const prevUpload = process.env.OBJECT_STORE_UPLOAD_SECRET;
+    const prevTest = process.env.BIOGENIUS_TEST_MODE;
+    const prevNode = process.env.NODE_ENV;
+    delete process.env.PAYMENT_NOTIFY_SECRET;
+    delete process.env.OBJECT_STORE_UPLOAD_SECRET;
+    process.env.BIOGENIUS_TEST_MODE = "0";
+    process.env.NODE_ENV = "production";
+    try {
+      const { notifySecret } = await import("../src/lib/payments/notify");
+      assert.throws(() => notifySecret(), /PAYMENT_NOTIFY_SECRET/);
+    } finally {
+      if (prevSecret === undefined) delete process.env.PAYMENT_NOTIFY_SECRET;
+      else process.env.PAYMENT_NOTIFY_SECRET = prevSecret;
+      if (prevUpload === undefined) delete process.env.OBJECT_STORE_UPLOAD_SECRET;
+      else process.env.OBJECT_STORE_UPLOAD_SECRET = prevUpload;
+      process.env.BIOGENIUS_TEST_MODE = prevTest;
+      process.env.NODE_ENV = prevNode;
+    }
+  });
+
   it("credits wallet after sandbox HMAC and is idempotent", async () => {
     const { createPaymentOrder } = await import("../src/lib/payments/orders");
     const { sandboxNotifySignature } = await import("../src/lib/payments/notify");

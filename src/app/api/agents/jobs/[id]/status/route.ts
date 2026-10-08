@@ -153,23 +153,22 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
   // Dry-run jobs are protocol-delimited (dryRun=true / executionMode=dry_run)
   // and are NEVER billable completions: settle zero and skip syncJob, which
-  // would otherwise charge compute from the freeze. The marker is persisted in
-  // workflowMetaJson so downstream consumers can distinguish pseudo results.
+  // would otherwise charge compute from the freeze. Persist the dry-run marker
+  // and close the bill BEFORE flipping the job to a terminal status so a
+  // concurrent watchdog finalize cannot charge full pipeline price.
   if (mode === "dry_run") {
     const meta = parseWorkflowMeta(current.workflowMetaJson);
+    const dryMetaJson = serializeWorkflowMeta({
+      ...meta,
+      agentExecutionMode: "dry_run",
+      agentDryRun: true,
+    });
     await prisma.job.update({
       where: { id },
       data: {
-        status,
         adapterStatus: status,
-        endedAt: new Date(),
         ...(logTail ? { logTail } : {}),
-        ...(status === "completed" ? { workflowStage: shortPathCompletedStage() } : {}),
-        workflowMetaJson: serializeWorkflowMeta({
-          ...meta,
-          agentExecutionMode: "dry_run",
-          agentDryRun: true,
-        }),
+        workflowMetaJson: dryMetaJson,
       },
     });
     if (current.bill) {
@@ -177,11 +176,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       await closeJobBill({
         billId: current.bill.id,
         jobId: id,
-        workflowMetaJson: current.workflowMetaJson,
+        workflowMetaJson: dryMetaJson,
         actualFen: 0,
         note: "dry-run agent 完成不计费",
-      }).catch(() => undefined);
+      });
     }
+    await prisma.job.update({
+      where: { id },
+      data: {
+        status,
+        adapterStatus: status,
+        endedAt: new Date(),
+        ...(status === "completed" ? { workflowStage: shortPathCompletedStage() } : {}),
+        workflowMetaJson: dryMetaJson,
+      },
+    });
     await prisma.job.updateMany({
       where: { id, agentLeaseToken: body.leaseToken },
       data: { agentLeaseUntil: null, agentLeaseToken: null },

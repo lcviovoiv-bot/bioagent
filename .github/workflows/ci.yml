@@ -25,9 +25,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: npm ci
       - run: npx prisma generate
       - name: Install numpy and matplotlib for publication figures
         run: python3 -m pip install --disable-pip-version-check numpy matplotlib || python3 -m pip install --disable-pip-version-check --break-system-packages numpy matplotlib
-      - run: npx tsx --test --test-concurrency=1 tests/settle-loop.e2e.test.ts tests/control-ledger-loop.test.ts tests/plot-isolated.test.ts tests/delivery.test.ts tests/catalog.test.ts
+      - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/settle-loop.e2e.test.ts tests/control-ledger-loop.test.ts tests/plot-isolated.test.ts tests/delivery.test.ts tests/catalog.test.ts
       - run: python3 tests/figure-publication.test.py

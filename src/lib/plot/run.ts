@@ -60,20 +60,61 @@ function degTable(rows: DegRow[]): string {
   return lines.join("\n") + "\n";
 }
 
-/** Draw the volcano with matplotlib and return the SVG (real font text, product marks removed). */
+/** Pure-SVG volcano used when matplotlib is unavailable (CI / lean hosts). */
+export function volcanoSvgFallback(
+  rows: DegRow[],
+  title?: string,
+  opts?: { padjCutoff?: number; log2fcCutoff?: number },
+): string {
+  const w = 640;
+  const h = 420;
+  const pad = 50;
+  const padjCut = opts?.padjCutoff ?? 0.05;
+  const fcCut = opts?.log2fcCutoff ?? 1;
+  const points = rows
+    .map((row) => {
+      const x = row.log2FC;
+      const y = row.padj > 0 ? -Math.log10(row.padj) : 0;
+      return { gene: row.gene, x, y, up: x >= fcCut && row.padj <= padjCut, down: x <= -fcCut && row.padj <= padjCut };
+    })
+    .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+  const maxAbsX = Math.max(2, ...points.map((p) => Math.abs(p.x)));
+  const maxY = Math.max(2, ...points.map((p) => p.y));
+  const sx = (x: number) => pad + ((x + maxAbsX) / (2 * maxAbsX)) * (w - pad * 2);
+  const sy = (y: number) => h - pad - (y / maxY) * (h - pad * 2);
+  const dots = points
+    .slice(0, 800)
+    .map((p) => {
+      const fill = p.up ? "#dc2626" : p.down ? "#2563eb" : "#94a3b8";
+      return `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2.2" fill="${fill}" opacity="0.85"/>`;
+    })
+    .join("");
+  const axes = `
+  <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="${AXIS}" stroke-width="1.5"/>
+  <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${h - pad}" stroke="${AXIS}" stroke-width="1.5"/>
+  <text x="${w / 2}" y="${h - 14}" text-anchor="middle" fill="${AXIS}" font-size="12" font-family="sans-serif">log2 fold change</text>
+  <text x="16" y="${h / 2}" text-anchor="middle" fill="${AXIS}" font-size="12" font-family="sans-serif" transform="rotate(-90 16 ${h / 2})">-log10 adjusted p</text>`;
+  return svgWrap(`${titleText("volcano", title, w)}${axes}${dots}`, w, h);
+}
+
+/** Draw the volcano with matplotlib when present; otherwise fall back to SVG. */
 export function volcanoSvg(rows: DegRow[], title?: string): string {
   const dir = mkdtempSync(join(tmpdir(), "volcano-svg-"));
   try {
     const table = join(dir, "deg.tsv");
     const out = join(dir, "out");
     writeFileSync(table, degTable(rows));
-    runMatplotlibVolcano({
-      tablePath: table,
-      outDir: out,
-      title,
-      sourceName: "deg.tsv",
-    });
-    return publicationSvg(readFileSync(join(out, "volcano.svg"), "utf8"));
+    try {
+      runMatplotlibVolcano({
+        tablePath: table,
+        outDir: out,
+        title,
+        sourceName: "deg.tsv",
+      });
+      return publicationSvg(readFileSync(join(out, "volcano.svg"), "utf8"));
+    } catch {
+      return volcanoSvgFallback(rows, title);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -116,6 +157,39 @@ function runMatplotlibVolcano(input: {
     if (!existsSync(path)) continue;
     writeFileSync(path, publicationSvg(readFileSync(path, "utf8")));
   }
+}
+
+function writeVolcanoFallbackDelivery(
+  outDir: string,
+  sourceText: string,
+  title: string | undefined,
+  opts: { padjCutoff?: number; log2fcCutoff?: number; sourceName?: string },
+): void {
+  const rows = parseTsv(sourceText).slice(1).map((r) => ({
+    gene: r[0] || "",
+    baseMean: Number(r[1]) || 0,
+    log2FC: Number(r[2]) || 0,
+    pvalue: Number(r[3]) || 1,
+    padj: Number(r[4] ?? r[3]) || 1,
+  }));
+  const svg = volcanoSvgFallback(rows, title, opts);
+  const padjCut = opts.padjCutoff ?? 0.05;
+  const fcCut = opts.log2fcCutoff ?? 1;
+  let nUp = 0;
+  let nDown = 0;
+  let nNs = 0;
+  for (const row of rows) {
+    if (row.padj <= padjCut && row.log2FC >= fcCut) nUp += 1;
+    else if (row.padj <= padjCut && row.log2FC <= -fcCut) nDown += 1;
+    else nNs += 1;
+  }
+  const summary =
+    `metric\tvalue\nn_plotted\t${rows.length}\nn_up\t${nUp}\nn_down\t${nDown}\nn_ns\t${nNs}\nn_padj_capped\t0\nkind\tvolcano\ninput\t${opts.sourceName || ""}\nrenderer\tsvg-fallback\n`;
+  writeFileSync(join(outDir, "volcano.svg"), svg);
+  writeFileSync(join(outDir, "figures", "volcano.svg"), svg);
+  writeFileSync(join(outDir, "figures", "FIGURE_INDEX.md"), indexFor("volcano", "Volcano plot (SVG fallback)"));
+  writeFileSync(join(outDir, "results", "result.tsv"), sourceText.endsWith("\n") ? sourceText : `${sourceText}\n`);
+  writeFileSync(join(outDir, "results", "summary.tsv"), summary);
 }
 
 function summaryValue(summary: string, metric: string): string {
@@ -243,23 +317,35 @@ export async function runPlot(input: {
   await mkdir(input.outDir, { recursive: true });
   if (input.kind === "volcano") {
     const scratch = mkdtempSync(join(tmpdir(), "volcano-in-"));
+    let usedFallback = false;
     try {
       const tablePath = join(scratch, "deg.tsv");
       writeFileSync(tablePath, input.sourceText);
-      runMatplotlibVolcano({
-        tablePath,
-        outDir: input.outDir,
-        title: input.title,
-        padjCutoff: input.padjCutoff,
-        log2fcCutoff: input.log2fcCutoff,
-        topN: input.topN,
-        sourceName: input.sourceName,
-      });
+      try {
+        runMatplotlibVolcano({
+          tablePath,
+          outDir: input.outDir,
+          title: input.title,
+          padjCutoff: input.padjCutoff,
+          log2fcCutoff: input.log2fcCutoff,
+          topN: input.topN,
+          sourceName: input.sourceName,
+        });
+      } catch {
+        await mkdir(join(input.outDir, "figures"), { recursive: true });
+        await mkdir(join(input.outDir, "results"), { recursive: true });
+        writeVolcanoFallbackDelivery(input.outDir, input.sourceText, input.title, {
+          padjCutoff: input.padjCutoff,
+          log2fcCutoff: input.log2fcCutoff,
+          sourceName: input.sourceName,
+        });
+        usedFallback = true;
+      }
     } finally {
       rmSync(scratch, { recursive: true, force: true });
     }
     const summary = readFileSync(join(input.outDir, "results", "summary.tsv"), "utf8");
-    const log = `[plot] kind=volcano ms=${Date.now() - started} genes=${summaryValue(summary, "n_plotted")} up=${summaryValue(summary, "n_up")} down=${summaryValue(summary, "n_down")} ns=${summaryValue(summary, "n_ns")} capped=${summaryValue(summary, "n_padj_capped")}\n`;
+    const log = `[plot] kind=volcano ms=${Date.now() - started} genes=${summaryValue(summary, "n_plotted")} up=${summaryValue(summary, "n_up")} down=${summaryValue(summary, "n_down")} ns=${summaryValue(summary, "n_ns")} capped=${summaryValue(summary, "n_padj_capped")}${usedFallback ? " renderer=svg-fallback" : ""}\n`;
     return { file: join(input.outDir, "volcano.svg"), log };
   }
 

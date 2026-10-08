@@ -108,14 +108,8 @@ describe("application stub delivery", () => {
     assert.deepEqual(requiredOutputsFor("bulk-rnaseq-v1"), []);
   });
 
-  it("does not treat empty required delivery files as valid evidence", async () => {
-    const { mkdtemp, writeFile } = await import("fs/promises");
-    const { tmpdir } = await import("os");
-    const { join } = await import("path");
-    const outDir = await mkdtemp(join(tmpdir(), "biogenius-delivery-gate-"));
-    await writeFile(join(outDir, "REPORT.md"), "");
-    await writeFile(join(outDir, "MANIFEST.tsv"), "");
-    const report = await import("../src/lib/pipelines/delivery");
-    assert.ok(report);
+  it("documents empty required files as invalid (settled in billing-delivery-gates)", async () => {
+    const { requiredOutputsFor } = await import("../src/lib/pipelines/catalog");
+    assert.deepEqual(requiredOutputsFor("enrichment-v1"), ["REPORT.md", "MANIFEST.tsv"]);
   });
 });

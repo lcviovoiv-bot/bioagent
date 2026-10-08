@@ -20,6 +20,13 @@ type Rec = {
 
 const store = new Map<string, Rec>();
 
+class LocalCancelledError extends Error {
+  constructor() {
+    super("LOCAL_CANCELLED");
+    this.name = "LocalCancelledError";
+  }
+}
+
 export function resetLocalAdapterMemory() {
   store.clear();
 }
@@ -49,26 +56,21 @@ export class LocalRunnerAdapter implements HpcAdapter {
     return { externalId };
   }
 
+  private throwIfCancelled(rec: Rec) {
+    if (rec.cancelled) throw new LocalCancelledError();
+  }
+
   private async run(externalId: string, rec: Rec) {
     const workDir = rec.req.workDir;
     await mkdir(join(workDir, "out"), { recursive: true });
     try {
-      if (rec.cancelled) {
-        rec.status = "cancelled";
-        await persistAdapterSnapshot({
-          externalId,
-          jobId: rec.req.jobId,
-          status: rec.status,
-          elapsedSec: rec.elapsedSec,
-          logTail: rec.log,
-        });
-        return;
-      }
+      this.throwIfCancelled(rec);
       if (rec.req.pipelineId === "plot-agent-v1") {
         const src = assertInside(workDir, String(rec.req.params.sourcePath || join(workDir, "in", "table.tsv")));
         const options = plotOptionsFromParams(rec.req.params);
         const kind = options.kind || (rec.req.params.kind as "volcano" | "pca" | "bar") || "volcano";
         const text = await readFile(src, "utf8");
+        this.throwIfCancelled(rec);
         const result = await runPlotIsolated({
           kind,
           sourceText: text,
@@ -80,6 +82,7 @@ export class LocalRunnerAdapter implements HpcAdapter {
           topN: options.topN,
           sourceName: options.sourceName,
         });
+        this.throwIfCancelled(rec);
         rec.log += result.log;
         rec.status = "completed";
       } else if (rec.req.pipelineId === "bulk-rnaseq-v1") {
@@ -91,6 +94,7 @@ export class LocalRunnerAdapter implements HpcAdapter {
             rec.log += l + "\n";
           },
         });
+        this.throwIfCancelled(rec);
         rec.status = "completed";
       } else if (rec.req.pipelineId === "bulk-rnaseq-fastq-v1") {
         const result = await runBulkRnaseqFastqLocal({
@@ -100,6 +104,7 @@ export class LocalRunnerAdapter implements HpcAdapter {
             rec.log += l + "\n";
           },
         });
+        this.throwIfCancelled(rec);
         rec.log += result.log;
         rec.status = "completed";
       } else {
@@ -108,6 +113,7 @@ export class LocalRunnerAdapter implements HpcAdapter {
           workDir,
           params: rec.req.params,
         });
+        this.throwIfCancelled(rec);
         rec.log += stub.log;
         rec.status = "completed";
       }
@@ -121,6 +127,19 @@ export class LocalRunnerAdapter implements HpcAdapter {
         logTail: rec.log,
       });
     } catch (e) {
+      if (e instanceof LocalCancelledError || rec.cancelled) {
+        rec.status = "cancelled";
+        rec.log += "[local] cancelled during run\n";
+        rec.elapsedSec = Math.max(1, Math.round((Date.now() - rec.started) / 1000));
+        await persistAdapterSnapshot({
+          externalId,
+          jobId: rec.req.jobId,
+          status: "cancelled",
+          elapsedSec: rec.elapsedSec,
+          logTail: rec.log,
+        });
+        return;
+      }
       rec.status = "failed";
       rec.log += String(e instanceof Error ? e.message : e) + "\n";
       rec.elapsedSec = Math.max(1, Math.round((Date.now() - rec.started) / 1000));
@@ -169,12 +188,17 @@ export class LocalRunnerAdapter implements HpcAdapter {
     const rec = store.get(externalId);
     if (rec) {
       rec.cancelled = true;
-      rec.status = "cancelled";
+      // Flip status immediately so sync/watchdog see cancelled; run() still
+      // re-checks the flag before persisting a completed snapshot.
+      if (rec.status === "queued" || rec.status === "running") {
+        rec.status = "cancelled";
+        rec.log += "[local] cancel requested\n";
+      }
     }
     await persistAdapterSnapshot({
       externalId,
-      status: "cancelled",
-      logTail: "[local] cancelled",
+      status: rec?.status === "completed" || rec?.status === "failed" ? rec.status : "cancelled",
+      logTail: rec?.log || "[local] cancelled",
     });
   }
 }
