@@ -12,8 +12,12 @@ APP_DIR="${APP_DIR:-${APP_ROOT}/app}"
 APP_USER="${APP_USER:-biogenius}"
 ENV_FILE="${ENV_FILE:-${APP_ROOT}/biogenius.env}"
 SERVICE="${SERVICE:-biogenius}"
+GATEWAY_SERVICE="${GATEWAY_SERVICE:-biogenius-gateway}"
 REF="${1:-${BRANCH:-main}}"
 HEALTH_PORT="${HEALTH_PORT:-3000}"
+GATEWAY_PORT="${BIOGENIUS_GATEWAY_PORT:-43128}"
+# 首次启动会创建 venv 并安装 Python 依赖，小机器上可能要几分钟。
+HEALTH_TRIES="${HEALTH_TRIES:-150}"
 BUILD_MODE="${BUILD_MODE:-remote}"   # remote=在服务器构建 | skip=跳过构建(适用于本地 build 后同步产物)
 
 # 是否需要构建：本地没有 .next 就跳过
@@ -44,6 +48,39 @@ cd "${APP_DIR}"
 # 载入生产环境变量（后续命令需要 DATABASE_URL 等）
 set -a; . "${ENV_FILE}"; set +a
 export NODE_ENV=production
+GATEWAY_PORT="${BIOGENIUS_GATEWAY_PORT:-43128}"
+
+# biogenius.service 固定 NODE_ENV=production，门禁始终按生产检查。
+PREFLIGHT_SH=""
+# 仓库里的副本跟本次代码一致。/opt/biogenius/preflight-env.sh 只是 install 时的拷贝，会落后。
+for candidate in \
+  "${APP_DIR}/deploy/tencent-cloud/preflight-env.sh" \
+  "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/preflight-env.sh" \
+  "${APP_ROOT}/preflight-env.sh"
+do
+  if [ -f "${candidate}" ]; then
+    PREFLIGHT_SH="${candidate}"
+    break
+  fi
+done
+[ -n "${PREFLIGHT_SH}" ] || die "缺少 preflight-env.sh（应与 deploy.sh 同目录，或在 ${APP_DIR}/deploy/tencent-cloud/）"
+# shellcheck disable=SC1090
+source "${PREFLIGHT_SH}"
+preflight_production_env "${ENV_FILE}" production || die "生产环境预检未通过：${ENV_FILE}"
+
+if [ -z "${BIOGENIUS_GATEWAY_TOKEN:-}" ]; then
+  die "BIOGENIUS_GATEWAY_TOKEN 为空。网关拒绝无 token 启动。生成：python3 -c \"import secrets; print(secrets.token_urlsafe(32))\" ，写入 ${ENV_FILE} 后重试。"
+fi
+
+# file:./prisma/dev.db 会被 Prisma 解析到 prisma/prisma/dev.db。若只改 URL 不搬文件，
+# 接下来的 db push 会新建一个空的 prisma/dev.db，把原库留在错误路径上。
+CANON_DB="${APP_DIR}/prisma/dev.db"
+DOUBLED_DB="${APP_DIR}/prisma/prisma/dev.db"
+if [ -f "${DOUBLED_DB}" ] && [ ! -f "${CANON_DB}" ]; then
+  die "数据库在 ${DOUBLED_DB}（旧 DATABASE_URL=file:./prisma/dev.db）。先 sudo -u ${APP_USER} mv '${DOUBLED_DB}' '${CANON_DB}'，并把 DATABASE_URL 设为 file:./dev.db，再发布。不要对空库做 db push。"
+elif [ -f "${DOUBLED_DB}" ] && [ -f "${CANON_DB}" ]; then
+  warn "同时存在 ${DOUBLED_DB} 与 ${CANON_DB}。发布使用后者（file:./dev.db）。确认无误后可删除错误路径上的库。"
+fi
 
 # ---------- 0. 备份当前数据库（回滚保险） ----------
 if [ -f "${APP_DIR}/prisma/dev.db" ]; then
@@ -95,20 +132,43 @@ else
   sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" exec -- next build
 fi
 
-# ---------- 5. 重启 ----------
-log "重启服务 ${SERVICE}"
+# ---------- 5. 网关 unit + 重启 ----------
+# 拉完代码再装 unit，这样 /etc 里的副本跟仓库一致。
+GATEWAY_UNIT_SRC="${APP_DIR}/deploy/tencent-cloud/biogenius-gateway.service"
+[ -f "${GATEWAY_UNIT_SRC}" ] || die "缺少网关 unit：${GATEWAY_UNIT_SRC}"
+sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
+  "${GATEWAY_UNIT_SRC}" > "/etc/systemd/system/${GATEWAY_SERVICE}.service"
+systemctl daemon-reload
+systemctl enable "${GATEWAY_SERVICE}"
+mkdir -p "${APP_DIR}/blobs"
+chown "${APP_USER}:${APP_USER}" "${APP_DIR}/blobs"
+if [ -f "${APP_DIR}/scripts/biogenius-gateway.sh" ]; then
+  chmod 0755 "${APP_DIR}/scripts/biogenius-gateway.sh"
+fi
+
+log "重启服务 ${GATEWAY_SERVICE}（127.0.0.1:${GATEWAY_PORT}）与 ${SERVICE}"
+systemctl restart "${GATEWAY_SERVICE}"
 systemctl restart "${SERVICE}"
 
 # ---------- 6. 健康检查 ----------
-log "等待服务就绪..."
-for i in $(seq 1 30); do
-  code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${HEALTH_PORT}/login" || true)"
-  if [ "${code}" = "200" ]; then
-    log "✅ 上线成功  HTTP ${code}  (版本 ${CURRENT})"
-    systemctl --no-pager status "${SERVICE}" | head -6
+log "等待 Next 与网关就绪（最多 $((HEALTH_TRIES * 2)) 秒；首次网关会装 Python 依赖）..."
+app_ok=0
+gw_ok=0
+for i in $(seq 1 "${HEALTH_TRIES}"); do
+  if [ "${app_ok}" -ne 1 ]; then
+    code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${HEALTH_PORT}/login" || true)"
+    [ "${code}" = "200" ] && app_ok=1
+  fi
+  if [ "${gw_ok}" -ne 1 ]; then
+    gcode="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${GATEWAY_PORT}/health" || true)"
+    [ "${gcode}" = "200" ] && gw_ok=1
+  fi
+  if [ "${app_ok}" -eq 1 ] && [ "${gw_ok}" -eq 1 ]; then
+    log "✅ 上线成功  Next HTTP 200  网关 HTTP 200  (版本 ${CURRENT})"
+    systemctl --no-pager status "${SERVICE}" "${GATEWAY_SERVICE}" | head -20
     exit 0
   fi
   sleep 2
 done
 
-die "健康检查未通过（30 次重试均为非 200）。用 journalctl -u ${SERVICE} -n 80 查看日志"
+die "健康检查未通过（Next=${app_ok} 网关=${gw_ok}）。journalctl -u ${SERVICE} -n 80；journalctl -u ${GATEWAY_SERVICE} -n 80"

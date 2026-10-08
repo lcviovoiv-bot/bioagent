@@ -12,7 +12,9 @@ BACKUP_DIR="${BACKUP_DIR:-${APP_ROOT}/backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 ENV_FILE="${ENV_FILE:-${APP_ROOT}/biogenius.env}"
 
-DB_FILE="prisma/dev.db"          # 相对 WorkingDirectory 的路径（与 DATABASE_URL 对齐）
+# Prisma 把 file:./dev.db 解析到 schema 所在目录，即 ${APP_DIR}/prisma/dev.db。
+# 不要改成 prisma/prisma/dev.db（那是 DATABASE_URL=file:./prisma/dev.db 的错误结果）。
+DB_FILE="prisma/dev.db"
 TS="$(date +%Y%m%d-%H%M%S)"
 
 mkdir -p "${BACKUP_DIR}"

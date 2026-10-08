@@ -1,7 +1,7 @@
 # 腾讯云部署（1.117.65.211 / biogenius.online）
 
 `deploy.sh` 是唯一入口：`sudo SKIP_NPM=1 /opt/biogenius/deploy.sh`（依赖没变就跳过 npm ci）。
-流程：备份数据库 → 拉 `origin/main` → 依赖 → `prisma generate` → `db push` → `next build` → 重启 → 健康检查。
+流程：生产预检 → 备份数据库 → 拉 `origin/main` → 依赖 → `prisma generate` → `db push` → `next build` → 安装/重启 `biogenius-gateway` 与 `biogenius` → 两边健康检查。
 
 本目录只放**脚本与模板**，私钥、token、填好的 `.env` 一律不入库。
 
@@ -10,7 +10,9 @@
 | 文件 | 作用 |
 |---|---|
 | `deploy.sh` | 发布脚本（仓库版是唯一权威，见下方「软链」） |
-| `biogenius.service` | systemd unit（`/etc/systemd/system/`） |
+| `biogenius.service` | Next.js systemd unit（`/etc/systemd/system/`） |
+| `biogenius-gateway.service` | Plan/Execute 网关 systemd unit（只听 `127.0.0.1:43128`） |
+| `preflight-env.sh` | 生产门禁：Windows 路径、stub、短信沙箱、支付沙箱、`DATABASE_URL` |
 | `backup-db.sh` | 数据库备份（cron 每天 03:00） |
 | `build-and-ship.sh` | 异地构建 + 产物同步（无 git 时的兜底路径） |
 | `check-domain.sh` | 域名/证书检查 |
@@ -77,8 +79,55 @@ systemd 读的是 `/opt/biogenius/biogenius.env`，**不是** `app/.env`。
 
 ```bash
 sudo install -o biogenius -g biogenius -m 600 biogenius.env.example /opt/biogenius/biogenius.env
-# 然后按实际值填写；同样的 HPC_* 三行也要写进 /opt/biogenius/app/.env
+# 然后按实际值填写；同样的 HPC_* 也要写进 /opt/biogenius/app/.env
+# 网关 token、作业目录、短信和支付开关以 biogenius.env 为准（两个 systemd unit 都读它）
+sudo /opt/biogenius/preflight-env.sh /opt/biogenius/biogenius.env production
 ```
+
+`DATABASE_URL` 用 `file:./dev.db`。Prisma 相对 `prisma/schema.prisma` 解析 SQLite 路径，不是相对进程的工作目录：
+
+| 取值 | 实际文件 |
+|---|---|
+| `file:./dev.db` | `/opt/biogenius/app/prisma/dev.db`（正确，`backup-db.sh` / `deploy.sh` 备份这一份） |
+| `file:./prisma/dev.db` | `/opt/biogenius/app/prisma/prisma/dev.db`（错误。`install.sh` 旧模板会生成这个） |
+
+如果机器上已经有 `prisma/prisma/dev.db` 而没有 `prisma/dev.db`，先把文件移过去再改 URL，否则 `db push` 会新建一个空库。
+
+## Plan/Execute 网关
+
+`biogenius-v1` 和多步流水线要有本机网关（`scripts/biogenius-gateway.sh` → uvicorn）。`install.sh` 安装 `biogenius-gateway.service` 并 `enable`；`deploy.sh` 每次发布刷新 unit、`restart` 网关和 Next，并请求 `http://127.0.0.1:43128/health`。
+
+- 用户 `biogenius`，`EnvironmentFile=/opt/biogenius/biogenius.env`，`ReadWritePaths=/opt/biogenius`
+- unit 里的 `Environment=BIOGENIUS_GATEWAY_HOST=127.0.0.1` 覆盖 env 文件，不会绑到 `0.0.0.0`
+- `BIOGENIUS_GATEWAY_TOKEN` 写在 `biogenius.env`（两边进程都能看到）。空 token 时网关拒绝启动，`deploy.sh` 会在构建前失败
+- `BIOGENIUS_WORK_DIR_ROOTS=/opt/biogenius/app/blobs`。Windows 路径（`D:\...`）会让每个作业的 workDir 被 400 拒绝
+- 这台机器不跑 Go 控制面：`BIOGENIUS_CONTROL_PROXY=0`，不要为了网关去装 biogeniusd
+- 依赖：`python3-venv`（`install.sh` 会装）。首次启动要装 Python 依赖，健康检查最多等约 5 分钟
+
+```bash
+systemctl status biogenius-gateway
+curl -sS http://127.0.0.1:43128/health
+journalctl -u biogenius-gateway -n 80
+```
+
+## 生产短信与支付
+
+`install.sh` / `deploy.sh` 在 `NODE_ENV=production`（Next 的 unit 写死了这个值）时拒绝下面几项：
+
+| 配置 | 为什么不能留在生产 |
+|---|---|
+| `BIOGENIUS_WORK_DIR_ROOTS` 含 Windows 路径，或没有 `/opt/biogenius/app/blobs` | 所有 BioGenius 作业失败 |
+| `BIOGENIUS_ALLOW_STUB_PRODUCTION=1` | 未接线的 stub/hybrid 流水线可以计费提交（tme-immune） |
+| `SMS_SANDBOX` 不是 `0`，或 `SMS_PROVIDER` 不是 `tencent` | 沙箱把验证码放进 API 响应，找回密码即可接管账号 |
+| `PAYMENT_SANDBOX=1` | 用户可以给钱包充入虚假余额 |
+| `BIOGENIUS_GATEWAY_HOST` 不是 `127.0.0.1` | 网关 token 没有 TLS |
+| `DATABASE_URL=file:./prisma/dev.db` | 库文件落到 `prisma/prisma/dev.db` |
+
+短信目标：`npx tsx scripts/sms-preflight.ts` 退出码为 0 之后，`SMS_SANDBOX=0`、`SMS_PROVIDER=tencent`、`SMS_REQUIRED=1`，并填上真实腾讯云密钥、签名和三个模板 ID。密钥只放在服务器上的 `biogenius.env`，不要写进仓库。
+
+凭据还没有时的过渡（模板里的默认值）：`SMS_SANDBOX=0`、`SMS_PROVIDER=tencent`、`SMS_REQUIRED=0`。注册和重置密码返回 503，响应里没有验证码；已有账号仍可用密码登录。不要为了“先能注册”把 `SMS_SANDBOX` 改回 `1`。
+
+`PAYMENT_SANDBOX` 生产默认 `0`。这台机器的 unit 固定 `NODE_ENV=production`，不要在这里开支付沙箱做演示。
 
 ## 让仓库版成为唯一权威（软链）
 
@@ -97,6 +146,8 @@ sudo SKIP_NPM=1 /opt/biogenius/deploy.sh          # 常规（依赖未变）
 sudo /opt/biogenius/deploy.sh                      # package.json 变了
 sudo SKIP_GIT=1 SKIP_NPM=1 /opt/biogenius/deploy.sh # 已手工同步产物，只构建重启
 ```
+
+发布前确认 `biogenius.env` 里已有 `BIOGENIUS_GATEWAY_TOKEN`。`deploy.sh` 会同时重启 `biogenius` 和 `biogenius-gateway`。
 
 ## 参考基因组（易错）
 
