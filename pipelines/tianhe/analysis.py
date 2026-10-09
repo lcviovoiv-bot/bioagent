@@ -3546,6 +3546,18 @@ def wes(data: Path, out: Path) -> list[dict]:
     return variant_entry(data, out, "wes")
 
 
+def protein_design(data: Path, out: Path) -> list[dict]:
+    from gpu_infer import run_pipeline
+
+    return run_pipeline("protein-design-v1", data, out, write_report_file=True)
+
+
+def sc_foundation(data: Path, out: Path) -> list[dict]:
+    from gpu_infer import run_pipeline
+
+    return run_pipeline("sc-foundation-v1", data, out, write_report_file=True)
+
+
 RUNNERS = {
     "enrichment-v1": enrichment,
     "plot-pro-v1": plot_pro,
@@ -3583,6 +3595,8 @@ RUNNERS = {
     "gwas-v1": gwas,
     "wgs-v1": wgs,
     "wes-v1": wes,
+    "protein-design-v1": protein_design,
+    "sc-foundation-v1": sc_foundation,
 }
 
 
@@ -3620,14 +3634,6 @@ def main(argv: list[str]) -> int:
     out = data / "out"
     out.mkdir(parents=True, exist_ok=True)
     chosen = pipeline_id(data, pipeline)
-    if chosen == "protein-design-v1":
-        raise SystemExit(
-            "蛋白设计需要 GPU 与 LigandMPNN/BindCraft 权重，权重未随仓库捆绑，推理未接入本脚本。拒绝执行，不返回设计序列。"
-        )
-    if chosen == "sc-foundation-v1":
-        raise SystemExit(
-            "单细胞基础模型注释需要 GPU 与 scGPT/scFoundation 权重，权重未随仓库捆绑，推理未接入本脚本。拒绝执行，不返回 Foundation-lite 标签。"
-        )
     refuse_missing_tool(chosen, data)
     runner = RUNNERS.get(chosen)
     if runner is None:

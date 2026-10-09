@@ -1,8 +1,11 @@
 import { existsSync, readdirSync, statSync } from "fs";
 import {
   GPU_WEIGHT_ENV,
+  gpuDeviceReady,
   gpuWeightSubject,
   isGpuWeightSku,
+  localProcessCanHoldCuda,
+  readTianheGpuQueue,
   type GpuWeightSkuId,
 } from "@/lib/pipelines/real/gpu-weight-ids";
 
@@ -11,15 +14,7 @@ import {
  * Do not import this file from catalog.ts, formal-use.ts, or any Client
  * Component. Those use gpu-weight-ids.ts so the client bundle never resolves `fs`.
  */
-export { GPU_WEIGHT_SKU_IDS, isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
-
-/** Operator must name a real device. An empty or cpu mask is not a GPU. */
-export function gpuDeviceReady(env: NodeJS.ProcessEnv = process.env): boolean {
-  if (env.BIOGENIUS_GPU_PRESENT !== "1") return false;
-  const devices = (env.CUDA_VISIBLE_DEVICES || env.BIOGENIUS_GPU_DEVICES || "").trim();
-  if (!devices || /^(none|cpu|void|-1)$/i.test(devices)) return false;
-  return true;
-}
+export { GPU_WEIGHT_SKU_IDS, isGpuWeightSku, gpuDeviceReady } from "@/lib/pipelines/real/gpu-weight-ids";
 
 export function weightsReady(
   id: GpuWeightSkuId,
@@ -47,19 +42,42 @@ export function weightsReady(
   return { ok: false, detail: `${key} 不是权重文件或目录` };
 }
 
-/** Null when the SKU is not in this gate. Otherwise a refusal; there is no success path. */
+function gpuTargetReady(env: NodeJS.ProcessEnv): { ok: boolean; detail: string } {
+  if (env.BIOGENIUS_GPU_PRESENT !== "1") {
+    return { ok: false, detail: "GPU（需要 BIOGENIUS_GPU_PRESENT=1；生产机进程默认不能加载 CUDA）" };
+  }
+  if (localProcessCanHoldCuda(env)) return { ok: true, detail: "本机 CUDA" };
+  const queue = readTianheGpuQueue(env);
+  if (queue.queue) return { ok: true, detail: `天河 GPU 分区 ${queue.queue}` };
+  if (queue.error) return { ok: false, detail: queue.error };
+  if (gpuDeviceReady(env)) {
+    return {
+      ok: false,
+      detail:
+        "已看到 CUDA 设备，但本进程不能加载 CUDA（未设置 BIOGENIUS_GPU_IN_PROCESS=1）。请设置 BIOGENIUS_TIANHE_GPU_QUEUE，不要改投 ft_test",
+    };
+  }
+  return {
+    ok: false,
+    detail: "GPU（需要 CUDA_VISIBLE_DEVICES 为具体设备，或 BIOGENIUS_TIANHE_GPU_QUEUE 指向天河 GPU 分区）",
+  };
+}
+
+/**
+ * Null when this is not a GPU-weight SKU, or when a GPU target and a weight
+ * path are both present. The runner still fails if the inference program is
+ * missing. There is no placeholder sequence or Foundation-lite label.
+ */
 export function gpuWeightRefusal(id: string, env: NodeJS.ProcessEnv = process.env): string | null {
   if (!isGpuWeightSku(id)) return null;
   const { name, tools } = gpuWeightSubject(id);
-  const gpu = gpuDeviceReady(env);
+  const gpu = gpuTargetReady(env);
   const weights = weightsReady(id, env);
-  if (!gpu || !weights.ok) {
+  if (!gpu.ok || !weights.ok) {
     const missing: string[] = [];
-    if (!gpu) {
-      missing.push("GPU（生产机没有 GPU；需要 BIOGENIUS_GPU_PRESENT=1 且 CUDA_VISIBLE_DEVICES 为具体设备）");
-    }
+    if (!gpu.ok) missing.push(gpu.detail);
     if (!weights.ok) missing.push(weights.detail);
     return `${name}（${id}）需要 GPU 与 ${tools} 权重，当前缺少：${missing.join("；")}。拒绝执行，不返回占位结果。`;
   }
-  return `${name}（${id}）已看到 GPU 与权重路径，但 ${tools} 推理未接入本进程。拒绝执行，不返回占位结果。`;
+  return null;
 }

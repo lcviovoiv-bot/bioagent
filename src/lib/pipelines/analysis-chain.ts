@@ -414,7 +414,7 @@ export const EXISTING_SKU_RUNTIME: Record<string, SkuRuntimeMeta> = {
     fiSkillDir: "scfoundation-model-agent",
     declaredDeps: ["PyTorch", "scGPT/scFoundation weights"],
     requiredRuntimeNotes:
-      "gpu_required. Weights are not vendored. Missing GPU or weights refuses the job; inference is not wired, so Foundation-lite labels are not written.",
+      "gpu_required. Weights are not vendored. Missing GPU, weights, or an inference program refuses the job. scGPT embed_data or BIOGENIUS_SC_FOUNDATION writes embeddings or cell types. Foundation-lite labels are not written.",
   },
 };
 

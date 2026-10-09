@@ -14,7 +14,7 @@ import {
 } from "@/lib/pipelines/external-deps";
 import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
 import { tianheRunTaskScript } from "@/lib/genomes/reference";
-import { gpuWeightCatalogRefusal, isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
+import { gpuWeightCatalogRefusal, isGpuWeightSku, readTianheGpuQueue } from "@/lib/pipelines/real/gpu-weight-ids";
 import { isHeavyTianheRunner, isServerRealRunner } from "@/lib/pipelines/real/ids";
 import { isPlotPipeline, resolvePlotKind } from "@/lib/plot/registry";
 import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
@@ -744,8 +744,9 @@ export function userFacingPipelineId(id: string): string {
  * first-class; hybrid/stub maturities now also compute from inputs.
  */
 export function productionComputeWired(id: string): boolean {
-  // No inference binary and no vendored weights. A billed run cannot finish.
-  if (isGpuWeightSku(id)) return false;
+  // GPU SKUs have a real runner. formalUse stays needs_env: weights are not
+  // vendored, and a missing program or device fails the job instead of billing
+  // a placeholder. A completed run is billable; a refusal is not.
   try {
     getPipeline(id);
     return true;
@@ -781,6 +782,16 @@ export function pipelineRuntimePin(p: PipelineDef): {
   script: string;
 } {
   const imageVersion = p.imageVersion || "v1.0";
+  if (isGpuWeightSku(p.id)) {
+    const gpu = readTianheGpuQueue();
+    return {
+      sifPath: p.imageSif || `/home/bio_platform/images/${p.id}-${imageVersion}.sif`,
+      moduleName: p.moduleName || "singularity",
+      imageVersion,
+      queue: gpu.queue || "local",
+      script: tianheRunTaskScript(),
+    };
+  }
   return {
     sifPath: p.imageSif || `/home/bio_platform/images/${p.id}-${imageVersion}.sif`,
     moduleName: p.moduleName || "singularity",
@@ -836,9 +847,9 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
   if (isComingSoon(id)) {
     throw new Error(`pipeline ${id} 即将上线，暂不可提交`);
   }
-  // Client-safe refusal (no fs). Server submit and local analyze still stat weights.
-  const gpuRefusal = gpuWeightCatalogRefusal(id);
-  if (gpuRefusal) throw new Error(gpuRefusal);
+  // GPU SKUs stay submittable here. gpu-weight-ids does not stat weight files.
+  // Server submit calls gpuWeightRefusal() and fails closed without a device,
+  // a weight path, or an inference program.
   // Plot SKUs refuse a kind they cannot draw here, before any credit is frozen.
   if (isPlotPipeline(id)) resolvePlotKind(id, params?.kind);
   // wgs-v1 / wes-v1 pass this gate. Their runners fail closed instead of a
@@ -924,10 +935,10 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     return ["读取计数矩阵", "调用已上线的 sc-annotation", "请求语言模型则失败", "回传 workflow.tsv"];
   }
   if (p.id === "sc-foundation-v1") {
-    return ["检查 GPU 与 scGPT/scFoundation 权重", "缺任一则拒绝", "不写 Foundation-lite 标签"];
+    return ["检查 GPU 与 scGPT/scFoundation 权重", "本机不能加载 CUDA 时提交天河 GPU 分区", "调用真实嵌入或注释程序", "缺程序则拒绝，不写 Foundation-lite 标签"];
   }
   if (p.id === "protein-design-v1") {
-    return ["检查 GPU 与 LigandMPNN/BindCraft 权重", "缺任一则拒绝", "不生成设计序列"];
+    return ["检查 GPU 与 LigandMPNN/BindCraft 权重", "本机不能加载 CUDA 时提交天河 GPU 分区", "调用 LigandMPNN、BindCraft 或 ProteinMPNN", "缺程序则拒绝，不生成设计序列"];
   }
   if (p.id === "tooluniverse-bus-v1") {
     return ["读取 routes.tsv", "逐边调用已注册 runner", "缺凭证或未注册则整单失败", "回传 routes_result.tsv"];
@@ -977,11 +988,8 @@ export function catalogHonestyNote(id: string): string {
   if (id === "hic-v1") return "天河汇总已导出接触表和 TAD；拒绝 FASTQ";
   if (id === "scatac-multiome-v1") return "天河汇总已定量 peak×细胞表；不跑 Cell Ranger ARC";
   if (id === "sc-cellagent-v1") return "进程内只转发 sc-annotation；请求语言模型时失败（needs_env），不返回占位标签";
-  if (id === "sc-foundation-v1") {
-    return "需要 GPU 与 scGPT/scFoundation 权重；权重未捆绑，缺则拒绝，不跑 Foundation-lite";
-  }
-  if (id === "protein-design-v1") {
-    return "需要 GPU 与 LigandMPNN/BindCraft 权重；权重未捆绑，缺则拒绝，不返回设计序列";
+  if (id === "sc-foundation-v1" || id === "protein-design-v1") {
+    return gpuWeightCatalogRefusal(id) || "";
   }
   if (id === "spatial-deconv-v1") return "天河 NNLS 签名投影；请求 RCTD / SPOTlight 时失败，不调用 spatial-r";
   if (id === "tooluniverse-bus-v1") return "按路由表调用已注册真实 SKU；缺凭证的边失败，不跳过；不是 Scanpy";

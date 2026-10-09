@@ -13,6 +13,7 @@ export function maxInputBytes(pipelineId: string): number {
     return 64 * KB;
   }
   if (pipelineId === "pathology-image-v1") return 512 * KB;
+  if (pipelineId === "protein-design-v1" || pipelineId === "sc-foundation-v1") return 32 * MB;
   if (pipelineId === "tf-motif-v1" || pipelineId === "enzyme-kinetics-v1" || pipelineId === "physiology-v1") {
     return MB;
   }

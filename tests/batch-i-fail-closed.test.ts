@@ -8,7 +8,7 @@ import { formalNeedsOfSku, formalUseOfSku } from "../src/lib/pipelines/formal-us
 import { stageServerRunnerDemo } from "../src/lib/pipelines/real/demo";
 import { assertInputBudget } from "../src/lib/pipelines/real/budget";
 import { executeRealRunner } from "../src/lib/pipelines/real/framework";
-import { isHeavyTianheRunner, isLightInProcessRunner } from "../src/lib/pipelines/real/ids";
+import { isHeavyTianheRunner, isLightInProcessRunner, isServerRealRunner } from "../src/lib/pipelines/real/ids";
 import { hasRealRunner } from "../src/lib/pipelines/real/registry";
 import {
   collectPublicHits,
@@ -67,7 +67,8 @@ describe("batch I fail-closed runners", () => {
     assert.deepEqual(formalNeedsOfSku("pharmacology-admet-v1"), ["public_api"]);
     assert.deepEqual(formalNeedsOfSku("sc-cellagent-v1"), []);
     for (const id of ALREADY_WIRED) assert.equal(hasRealRunner(id), true, id);
-    assert.equal(hasRealRunner("sc-foundation-v1"), false);
+    assert.equal(hasRealRunner("sc-foundation-v1"), true);
+    assert.equal(isServerRealRunner("sc-foundation-v1"), false);
   });
 
   it("forwards sc-cellagent to live annotation and fails the language-model path", async () => {

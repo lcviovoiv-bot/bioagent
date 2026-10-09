@@ -24,6 +24,7 @@ rsync -a --chmod=Fu=rwx -e "$RSH" \
 rsync -a --chmod=Du=rwx,Fu=rwx -e "$RSH" \
   "$ROOT/pipelines/tianhe/reference.py" \
   "$ROOT/pipelines/tianhe/analysis.py" \
+  "$ROOT/pipelines/tianhe/gpu_infer.py" \
   "$ROOT/pipelines/tianhe/run_task.sh" \
   "$ROOT/pipelines/tianhe/env.sh" \
   "$HOST:$DEST/tianhe/"

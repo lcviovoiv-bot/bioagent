@@ -812,9 +812,11 @@ export async function confirmAndSubmit(
     planParams.projectName = projectRow?.name || "";
     const method = String(planParams.method ?? planParams.tool ?? "").trim();
     const mode = String(planParams.mode ?? "").trim();
+    const task = String(planParams.task ?? "").trim();
     await writeGenomeBundle(workDir, genome, plan.pipelineId, {
       ...(method ? { method } : {}),
       ...(mode ? { mode } : {}),
+      ...(task ? { task } : {}),
       seed: analysisSeed(plan.id),
       figure: figureTaskParams(planParams),
     });
