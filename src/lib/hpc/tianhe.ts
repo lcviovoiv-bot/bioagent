@@ -329,6 +329,28 @@ export function yhbatchRemoteCommand(spec: YhbatchSubmitSpec) {
   return `${prefixes.join(" ")} ${cmd}`;
 }
 
+/**
+ * Scheduler already reported COMPLETED, and this retrieve found nothing on the
+ * cluster and nothing required on disk. A dropped SSH link stays
+ * HisGatewayNotConnectedError and keeps retrying. syncJob counts these and
+ * fails the job closed after tianheEmptyArtifactPollLimit() polls.
+ */
+export class TianheEmptyArtifactsError extends Error {
+  constructor(message = "超算 out/ 为空或无法生成 SHA-256 清单，且本地 out/ 没有必需产物。") {
+    super(message);
+    this.name = "TianheEmptyArtifactsError";
+  }
+}
+
+/** Consecutive empty retrieves after COMPLETED before the job is failed closed. */
+export const DEFAULT_TIANHE_EMPTY_ARTIFACT_POLLS = 3;
+
+export function tianheEmptyArtifactPollLimit(): number {
+  const raw = Number(process.env.TIANHE_EMPTY_ARTIFACT_POLLS ?? "");
+  if (Number.isFinite(raw) && raw >= 1) return Math.min(100, Math.floor(raw));
+  return DEFAULT_TIANHE_EMPTY_ARTIFACT_POLLS;
+}
+
 /** True when a previous stage-out already left the SKU's required files on disk. */
 async function localOutputsSatisfied(workDir: string, pipelineId: string): Promise<boolean> {
   const required = requiredOutputsFor(pipelineId);
@@ -374,15 +396,22 @@ export class TianheYhAdapter implements HpcAdapter {
     const { client } = await requireLiveGateway("stage-out");
     if (!client.download) throw new HisGatewayNotConnectedError("HIS 客户端未实现结果下载，拒绝假装 stage-out 完成。");
     const manifest = await client.exec(`cd ${shellQuote(`${scratch}/out`)} && find . -type f -print0 | sort -z | xargs -0 -r sha256sum`);
+    if (isTransientGatewayFailure(manifest)) {
+      throw new HisGatewayNotConnectedError(
+        "天河链路中断，结果回收会在恢复后重试，作业保持运行，不会被标成失败。",
+      );
+    }
     if (manifest.code !== 0 || !manifest.stdout.trim()) {
       // A previous poll may already have copied out/ and reclaimed scratch
       // before the job row was marked completed. Re-downloading an empty tree
-      // would fail the settle forever even though the artifacts are local.
+      // would fail the settle even though the artifacts are local.
       if (await localOutputsSatisfied(req.workDir, req.pipelineId)) {
         await client.exec(`rm -rf ${shellQuote(scratch)}`).catch(() => undefined);
         return;
       }
-      throw new HisGatewayNotConnectedError("超算 out/ 为空或无法生成 SHA-256 清单。");
+      // COMPLETED with nothing remote and nothing local is not a gateway blip.
+      // syncJob fails the job closed after a bounded number of these polls.
+      throw new TianheEmptyArtifactsError();
     }
     await mkdir(req.workDir, { recursive: true });
     // scp -r nests a stale remote dir INSIDE an existing local out/ (out/out/…).

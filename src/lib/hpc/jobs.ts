@@ -19,6 +19,7 @@ import {
   maxRunningTotal,
 } from "@/lib/hpc/limits";
 import { allowlistedQueue, defaultYhQueue } from "@/lib/hpc/his";
+import { TianheEmptyArtifactsError, tianheEmptyArtifactPollLimit } from "@/lib/hpc/tianhe";
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
 import { nanoid } from "nanoid";
@@ -1115,6 +1116,54 @@ async function stageInputs(
   return manifest;
 }
 
+/**
+ * Scheduler COMPLETED, but this retrieve found no remote artifacts and the
+ * local out/ is also missing the SKU's required files. Keep the job open for
+ * a few polls (a late flush can still land), then fail closed and settle as
+ * a failure. A dropped link never reaches here.
+ */
+async function holdOrFailEmptyTianheRetrieve(
+  job: { id: string },
+  meta: WorkflowMeta,
+  logTail: string,
+  opts?: { request?: Request },
+): Promise<void> {
+  const polls = Math.max(0, Number(meta.emptyArtifactPolls) || 0) + 1;
+  const limit = tianheEmptyArtifactPollLimit();
+  const note = `调度已 COMPLETED，但远端和本地 out/ 都没有产物（${polls}/${limit}）`;
+  const closing = polls >= limit;
+  const tail = `${logTail}\n[stage-out] ${note}${closing ? "，已失败关闭。" : "，继续回收。"}`.slice(-4000);
+  if (!closing) {
+    await prisma.job.update({
+      where: { id: job.id },
+      data: {
+        logTail: tail,
+        workflowMetaJson: serializeWorkflowMeta({ ...meta, emptyArtifactPolls: polls }),
+      },
+    });
+    return;
+  }
+  await prisma.job.update({
+    where: { id: job.id },
+    data: {
+      status: "failed",
+      endedAt: new Date(),
+      error: `${note}，已失败关闭。`,
+      logTail: tail,
+      workflowMetaJson: serializeWorkflowMeta({
+        ...meta,
+        emptyArtifactPolls: polls,
+        falseCompletionGuard: "blocked",
+      }),
+    },
+  });
+  const failed = await prisma.job.findUniqueOrThrow({
+    where: { id: job.id },
+    include: { bill: true, plan: true },
+  });
+  await finalizeTerminalJob(failed, opts);
+}
+
 export async function syncJob(jobId: string, opts?: { request?: Request }) {
   await tickWatchdog(jobId);
   const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true, plan: true } });
@@ -1184,13 +1233,19 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       }
     }
     if (job.adapter === "tianhe-yh" && adapter.stageOut) {
-      await adapter.stageOut({
-        userId: job.userId,
-        jobId: job.id,
-        projectId: job.projectId,
-        pipelineId: job.pipelineId,
-        workDir,
-      });
+      try {
+        await adapter.stageOut({
+          userId: job.userId,
+          jobId: job.id,
+          projectId: job.projectId,
+          pipelineId: job.pipelineId,
+          workDir,
+        });
+      } catch (error) {
+        if (!(error instanceof TianheEmptyArtifactsError)) throw error;
+        await holdOrFailEmptyTianheRetrieve(job, meta, st.logTail, opts);
+        return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+      }
     }
     await publishAnalysisCode(workDir);
     const deliveryCheck = await buildCheckReport(workDir, job.pipelineId);

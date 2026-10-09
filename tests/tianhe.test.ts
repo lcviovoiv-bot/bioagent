@@ -22,7 +22,14 @@ import {
   setTianheGatewayFactory,
   type TianheGatewayClient,
 } from "../src/lib/hpc/gateway";
-import { buildYhbatchSpec, tianheAdapter, yhbatchRemoteCommand } from "../src/lib/hpc/tianhe";
+import {
+  DEFAULT_TIANHE_EMPTY_ARTIFACT_POLLS,
+  TianheEmptyArtifactsError,
+  buildYhbatchSpec,
+  tianheAdapter,
+  tianheEmptyArtifactPollLimit,
+  yhbatchRemoteCommand,
+} from "../src/lib/hpc/tianhe";
 import { getPipeline, pipelineRuntimePin } from "../src/lib/pipelines/catalog";
 
 function clearHisEnv() {
@@ -529,16 +536,53 @@ describe("Tianhe real byte transfer (stage-in/out)", () => {
     await fsRm(dir, { recursive: true, force: true });
   });
 
-  it("stage-out rejects an empty remote out dir", async () => {
+  it("stage-out rejects an empty remote out dir as missing artifacts, not a gateway blip", async () => {
     setHisEnv();
     const dir = await mkdtemp(join(tmpdir(), "th-emptyout-"));
     setTianheGatewayFactory(() => transferMock().client);
     await assert.rejects(
       () =>
         tianheAdapter.stageOut({ userId: "u1", jobId: "job_tr6", projectId: "p", pipelineId: "bulk-rnaseq-v1", workDir: dir }),
-      (e: unknown) => e instanceof HisGatewayNotConnectedError && /out\/ 为空/.test((e as Error).message),
+      (e: unknown) =>
+        e instanceof TianheEmptyArtifactsError &&
+        !(e instanceof HisGatewayNotConnectedError) &&
+        /out\/ 为空/.test((e as Error).message),
     );
     await fsRm(dir, { recursive: true, force: true });
+  });
+
+  it("stage-out keeps a dropped link retryable when the listing never ran", async () => {
+    setHisEnv();
+    const dir = await mkdtemp(join(tmpdir(), "th-link-"));
+    const client = mockClient({
+      exec: async (cmd) => {
+        if (cmd.includes("find . -type f")) {
+          return { stdout: "", stderr: "ssh: connect to host 25.8.100.22 port 22: Connection timed out", code: 255 };
+        }
+        return { stdout: "", stderr: "", code: 0 };
+      },
+    });
+    client.download = async () => ({ stdout: "", stderr: "", code: 0 });
+    setTianheGatewayFactory(() => client);
+    await assert.rejects(
+      () =>
+        tianheAdapter.stageOut({ userId: "u1", jobId: "job_link", projectId: "p", pipelineId: "scrna-seq-v1", workDir: dir }),
+      (e: unknown) => e instanceof HisGatewayNotConnectedError && !(e instanceof TianheEmptyArtifactsError),
+    );
+    await fsRm(dir, { recursive: true, force: true });
+  });
+
+  it("bounds empty-artifact polls to a finite default", () => {
+    const prev = process.env.TIANHE_EMPTY_ARTIFACT_POLLS;
+    delete process.env.TIANHE_EMPTY_ARTIFACT_POLLS;
+    assert.equal(tianheEmptyArtifactPollLimit(), DEFAULT_TIANHE_EMPTY_ARTIFACT_POLLS);
+    assert.ok(DEFAULT_TIANHE_EMPTY_ARTIFACT_POLLS >= 1);
+    process.env.TIANHE_EMPTY_ARTIFACT_POLLS = "4";
+    assert.equal(tianheEmptyArtifactPollLimit(), 4);
+    process.env.TIANHE_EMPTY_ARTIFACT_POLLS = "0";
+    assert.equal(tianheEmptyArtifactPollLimit(), DEFAULT_TIANHE_EMPTY_ARTIFACT_POLLS);
+    if (prev === undefined) delete process.env.TIANHE_EMPTY_ARTIFACT_POLLS;
+    else process.env.TIANHE_EMPTY_ARTIFACT_POLLS = prev;
   });
 
   it("stage-out settles from a previous download when scratch was already reclaimed", async () => {
