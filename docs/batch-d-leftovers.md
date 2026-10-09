@@ -1,0 +1,48 @@
+# Batch D 余项
+
+阶段 1 和本批已经接通的 SKU 见 `docs/sku-capability-matrix.md` 的阶段 1。本文件只记录仍然拒绝提交的条目，避免把占位结果写成成功。
+
+人源 `wgs-v1` 和 `wes-v1` 继续被 `assertPipelineSubmittable` 挡住，本批没有打开。
+
+`physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 已经在生产机进程内有真实 runner。`pipelines/tianhe/analysis.py` 故意没有它们的副本：输入规模小，不走 yhbatch。
+
+## 本批接通
+
+进程内、超过行数或序列文件即拒绝：
+
+- `tcr-bcr-v1`：克隆型表的频率、Shannon、Simpson。不是 MiXCR。
+- `metagenome-v1`：丰度表的相对丰度与 Shannon。不是 Kraken / 组装。
+- `tumor-mut-pack-v1`：已给出突变表的计数。不呼叫变异，不给用药建议。
+- `bacterial-genome-v1`：生长曲线倍增时间，或菌落计数的 Welch。不做基因组注释。
+- `cell-free-tx-v1`：产量表的 Welch。不做序列设计。
+
+天河 `run_task.sh`，队列 `ft_test`，scratch 为 yhbatch 第 7 个参数。生产机拒绝进程内跑大矩阵：
+
+- `perturb-seq-v1`：guide 相对 non-targeting 的差异。不是 Cell Ranger。
+
+`mirna-seq-v1` 和 `methylation-v1` 已由 Batch B 接到同一条 `run_task.sh`（计数差异，以及 beta 差异并合并邻近 CpG）。本批不再改这两条。
+
+## 仍未接通
+
+比对、峰调用、组装或变异检测还没有可执行脚本，提交会被拒绝：
+
+- `scatac-multiome-v1`
+- `hic-v1`、`longread-v1`
+- `gwas-v1`、`heritability-v1`、`cancer-cnv-v1`、`infercnv-v1`
+- `chromatin-state-v1`、`enhancer-gene-v1`
+- `wgs-v1`、`wes-v1`（合规门禁，另计）
+
+下面这些仍是占位，没有提升成真实 runner：
+
+- `spatial-deconv-v1`
+- `sc-cellagent-v1`、`sc-foundation-v1`
+- `st-agent-v1`、`spatial-agent-v1`、`tooluniverse-bus-v1`、`tme-immune-v1`、`ngs-analysis-v1`
+
+缺模型、硬件或外部库，没有可用的本地计算：
+
+- `bioimaging-seg-v1`、`pathology-image-v1`、`protein-design-v1`、`structure-query-v1`
+- `fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`（短扩增子编辑仍走 `crispr-edit-v1`）
+- `database-query-v1`、`literature-search-v1`、`protocols-lookup-v1`、`pharmacology-admet-v1`
+- `sandbox-96`、`lab-liquid-handler-v1`
+
+这些条目在 `BIOGENIUS_ALLOW_STUB_PRODUCTION` 未打开时不会返回占位表。

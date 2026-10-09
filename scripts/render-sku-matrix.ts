@@ -43,6 +43,12 @@ function needsOf(id: string, phase: string): string {
   if (id === "spatial-domains-v1") return "log1p 表达 k-means（k=2），按平均 x 命名。不是 SpaGCN。";
   if (id === "spatial-comm-v1") return "只对 kNN 相邻的不同细胞类型计算配体×受体。不是 COMMOT。";
   if (id === "enrichment-v1") return "进程内超几何 ORA + 99 次置换的预排序 GSEA。基因表上限约 2 万行。离线精选 GMT，不是官方全库。";
+  if (id === "tcr-bcr-v1") return "克隆型表的频率、Shannon 与 Simpson。不是 MiXCR。FASTQ 拒绝。行数上限 20000。";
+  if (id === "metagenome-v1") return "丰度表的相对丰度与 Shannon。不是 Kraken/HUMAnN/组装。FASTQ 拒绝。";
+  if (id === "tumor-mut-pack-v1") return "已给出突变表的 class/gene/sample 计数。不呼叫变异，不给用药建议。人源 WGS/WES 仍不可提交。";
+  if (id === "bacterial-genome-v1") return "生长曲线倍增时间或菌落 Welch。基因组注释和 FASTQ 拒绝。";
+  if (id === "cell-free-tx-v1") return "产量表 Welch。不做序列设计。FASTA/FASTQ 拒绝。";
+  if (id === "perturb-seq-v1") return "guide 相对 non-targeting 的 Welch + BH，天河 yhbatch（scratch $7，ft_test）。不是 Cell Ranger。";
   if (isLightInProcessRunner(id)) return "Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。";
   if (isHeavyTianheRunner(id)) return "天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。";
   if (phase === "2") return "比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。";
@@ -67,8 +73,8 @@ const lines: string[] = [];
 lines.push("# SKU 能力矩阵");
 lines.push("");
 lines.push("生产机（2026-10-08 盘点）是 2 vCPU / 1.9 GB，没有 R，系统 Python 没有科学计算包。");
-lines.push("轻量统计（富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑）留在生产机进程内，并有硬性输入上限。");
-lines.push("单细胞聚类、蛋白组差异、WGCNA 式共表达、配体受体、流式分群、拟时序、反卷积，以及 ChIP 峰表、ATAC/miRNA 计数和甲基化 beta 表，在天河计算节点跑（aarch64，分区 ft_test 64 核 / 126 GB）。生产机拒绝在进程内跑这些。人源 WGS/WES 仍不可提交。");
+lines.push("轻量统计（富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑、克隆型、丰度表、突变表计数、生长曲线、无细胞产量）留在生产机进程内，并有硬性输入上限。");
+lines.push("单细胞聚类、蛋白组差异、WGCNA 式共表达、配体受体、流式分群、拟时序、反卷积，以及 ChIP 峰表、ATAC/miRNA 计数、甲基化 beta 表和 Perturb-seq guide 对比，在天河计算节点跑（aarch64，分区 ft_test 64 核 / 126 GB，scratch 为 yhbatch 第 7 个参数）。生产机拒绝在进程内跑这些。人源 WGS/WES 仍不可提交。");
 lines.push("链路大约会断 10 分钟：SSH 在 `HPC_SSH_RETRY_BUDGET_MS`（默认 600000）内重试。进程内轮询带文件锁（`src/lib/hpc/ssh-poller.ts`），断线不会把作业记成失败。");
 lines.push("");
 lines.push("参考基因组目录：`$TIANHE_REF_ROOT/<species>/<build>/manifest.json`（默认 `/vol8/home/hnyy_lc/zhisheng-test/ref`）。");
@@ -106,17 +112,15 @@ lines.push("- 阶段 1：已经能出真实结果。轻量条目在生产机进�
 lines.push("- 阶段 2：要比对、大参考、单细胞 FASTQ、空间或变异。Cell Ranger 不能在 aarch64 上跑。");
 lines.push("- 阶段 3：其余。生产环境 `BIOGENIUS_ALLOW_STUB_PRODUCTION=0` 时提交会被拒绝，不会返回占位文件。");
 lines.push("");
-lines.push("## 本批未接通");
+lines.push("## 仍未接通");
 lines.push("");
-lines.push("下面这些仍是 stub 或 hybrid，本批没有改成天河真实 runner：");
+lines.push("下面这些没有真实 runner。生产环境拒绝提交，不会返回占位结果。原因和分组见 `docs/batch-d-leftovers.md`。");
+lines.push("人源 `wgs-v1` / `wes-v1` 另外被合规门禁挡住。`physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 已在阶段 1 进程内运行，故意没有 `analysis.py` 副本。");
 lines.push("");
-lines.push("- sc-cellagent-v1：注释要走语言模型 API，biomni_e1 里没有可离线调用的模型。");
-lines.push("- sc-foundation-v1：scGPT / scFoundation 权重和 GPU 没有随仓库带上。");
-lines.push("- scatac-multiome-v1：峰调用和 Cell Ranger ARC 是 x86，天河 aarch64 跑不了。");
-lines.push("- spatial-deconv-v1：产品身份是 RCTD / SPOTlight，依赖 spatial-r，不用 NNLS 顶替。");
-lines.push("- spatial-agent-v1、st-agent-v1：编排智能体要 API key。");
-lines.push("- tme-immune-v1：完整免疫组成要 external_db 和 api_key。");
-lines.push("- perturb-seq-v1：guide 计数工具不在 biomni_e1。");
+const leftovers = sorted.filter((pipeline) => runnerOf(pipeline.id) !== "real");
+for (const pipeline of leftovers) {
+  lines.push(`- \`${pipeline.id}\` ${pipeline.name}`);
+}
 lines.push("");
 
 writeFileSync("docs/sku-capability-matrix.md", lines.join("\n"));

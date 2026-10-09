@@ -177,6 +177,12 @@ describe("public capability catalog", () => {
       "spatial-stats-v1",
       "spatial-domains-v1",
       "spatial-comm-v1",
+      "tcr-bcr-v1",
+      "metagenome-v1",
+      "tumor-mut-pack-v1",
+      "bacterial-genome-v1",
+      "cell-free-tx-v1",
+      "perturb-seq-v1",
     ];
     for (const id of newlyLive) {
       assert.equal(skus.find((item) => item.id === id)?.live, true, id);
@@ -194,7 +200,7 @@ describe("public capability catalog", () => {
       assert.ok(sku, id);
       assert.equal(sku?.place, "国家超算长沙（天河）", id);
     }
-    for (const banned of ["hic-v1", "wgs-v1", "wes-v1", "scatac-multiome-v1", "metagenome-v1"]) {
+    for (const banned of ["hic-v1", "wgs-v1", "wes-v1", "scatac-multiome-v1"]) {
       assert.equal(ids.has(banned), false, banned);
     }
     const page = read("src/app/capabilities/page.tsx");

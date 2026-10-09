@@ -156,13 +156,13 @@
   {
     "id": "tcr-bcr-v1",
     "name": "TCR/BCR 组库",
-    "description": "免疫组库克隆型统计占位",
+    "description": "生产机进程内对已导出的克隆型表计算频率、Shannon 与 Simpson。行数有上限。不是 MiXCR / TRUST4，不接受 FASTQ。",
     "priceFen": 1500,
     "priceMode": "per_sample",
-    "defaultCpus": 4,
-    "defaultMemMb": 8192,
-    "defaultTimeSec": 1200,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "wes-v1",
@@ -189,13 +189,13 @@
   {
     "id": "metagenome-v1",
     "name": "宏基因组",
-    "description": "物种组成与功能注释占位，组装模板预留",
+    "description": "生产机进程内对物种丰度表计算相对丰度、Shannon 与优势类群。不是 Kraken、HUMAnN 或组装。FASTQ 会被拒绝。",
     "priceFen": 2500,
     "priceMode": "per_sample",
-    "defaultCpus": 16,
-    "defaultMemMb": 32768,
-    "defaultTimeSec": 3600,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "hic-v1",
@@ -233,13 +233,13 @@
   {
     "id": "perturb-seq-v1",
     "name": "Perturb-seq / CRISPR 筛选",
-    "description": "扰动-表型单细胞筛选占位，细胞级定量模板预留",
+    "description": "天河上对带 guide 标签的表达矩阵，把每个 guide 与 non-targeting 做 Welch + BH。不是 Cell Ranger，也不是全基因组脱靶。生产机 1.9 GB 不在进程内算。",
     "priceFen": 5000,
     "priceMode": "per_sample",
     "defaultCpus": 16,
     "defaultMemMb": 65536,
     "defaultTimeSec": 3600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "proteomics-v1",
@@ -288,13 +288,13 @@
   {
     "id": "tumor-mut-pack-v1",
     "name": "肿瘤突变解读套餐",
-    "description": "体细胞突变注释与药物提示占位",
+    "description": "生产机进程内汇总已给出的突变表（sample, gene, class）。不从 FASTQ/BAM 呼叫变异，不给用药建议。人源 WGS/WES 测序仍不可提交。",
     "priceFen": 4000,
     "priceMode": "per_sample",
-    "defaultCpus": 8,
-    "defaultMemMb": 16384,
-    "defaultTimeSec": 2400,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "longread-v1",
@@ -431,13 +431,13 @@
   {
     "id": "bacterial-genome-v1",
     "name": "细菌基因组 / 菌落定量",
-    "description": "细菌基因组注释、菌落计数、生长曲线与生物膜。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内对生长曲线估计倍增时间，或对菌落计数做 Welch 比较。不做基因组注释、组装或 FASTQ。",
     "priceFen": 800,
     "priceMode": "per_sample",
-    "defaultCpus": 8,
-    "defaultMemMb": 16384,
-    "defaultTimeSec": 1800,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "pathology-image-v1",
@@ -574,13 +574,13 @@
   {
     "id": "cell-free-tx-v1",
     "name": "无细胞表达",
-    "description": "cell-free transcription/translation 占位。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内对无细胞表达产量表做 Welch 比较。不做序列设计或反应仿真。",
     "priceFen": 400,
     "priceMode": "per_run",
-    "defaultCpus": 2,
-    "defaultMemMb": 4096,
-    "defaultTimeSec": 300,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "chromatin-state-v1",

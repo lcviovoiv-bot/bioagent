@@ -3,6 +3,14 @@ import { atacRunner, chipseqRunner, methylationRunner, mirnaRunner } from "@/lib
 import { cellCommRunner, glycoRunner, kineticsRunner, molbioRunner } from "@/lib/pipelines/real/runners/sequence";
 import { enrichmentRunner } from "@/lib/pipelines/real/runners/enrichment";
 import { crisprEditRunner, motifRunner, physiologyRunner } from "@/lib/pipelines/real/runners/light-extra";
+import {
+  bacterialRunner,
+  cellFreeRunner,
+  metagenomeRunner,
+  perturbRunner,
+  repertoireRunner,
+  tumorMutRunner,
+} from "@/lib/pipelines/real/runners/longtail";
 import { flowRunner, grnRunner, immunologyRunner, proteomicsRunner, scrnaRunner, trajectoryRunner } from "@/lib/pipelines/real/runners/matrix";
 import { plotProRunner } from "@/lib/pipelines/real/runners/plot-pro";
 import { scAnnotationRunner, scBatchRunner } from "@/lib/pipelines/real/runners/single-cell";
@@ -31,6 +39,12 @@ const RUNNERS: RealRunner[] = [
   physiologyRunner,
   motifRunner,
   crisprEditRunner,
+  repertoireRunner,
+  metagenomeRunner,
+  tumorMutRunner,
+  bacterialRunner,
+  cellFreeRunner,
+  perturbRunner,
   bulkBridgeRunner,
   chipseqRunner,
   atacRunner,
