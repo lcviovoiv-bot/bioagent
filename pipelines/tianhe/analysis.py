@@ -379,9 +379,9 @@ def proteomics(data: Path, out: Path) -> list[dict]:
     return grouped_welch(
         data,
         out,
-        ["protein_intensity.tsv", "intensity.tsv"],
+        ["protein_intensity.tsv", "intensity.tsv", "intensities.tsv"],
         ["protein_meta.tsv", "metadata.tsv"],
-        "proteomics",
+        "protein_deg",
     )
 
 
@@ -471,12 +471,35 @@ def scrna(data: Path, out: Path) -> list[dict]:
         points.append([math.log1p(matrix[i][j] / total * 1e4) for i in range(min(20, len(matrix)))])
     labels = kmeans(points, 3)
     write_tsv(out / "clusters.tsv", ["cell", "cluster"], [[cells[j], labels[i]] for i, j in enumerate(keep)])
+    marker_rows = []
+    for cluster in range(3):
+        members = [i for i, label in enumerate(labels) if label == cluster]
+        others = [i for i, label in enumerate(labels) if label != cluster]
+        if len(members) < 2 or len(others) < 2:
+            continue
+        scored = []
+        for gene_i, row in enumerate(rows):
+            a = [math.log1p(matrix[gene_i][keep[j]]) for j in members]
+            b = [math.log1p(matrix[gene_i][keep[j]]) for j in others]
+            if len(a) < 2 or len(b) < 2:
+                continue
+            delta = mean(a) - mean(b)
+            scored.append((delta, row[0]))
+        scored.sort(reverse=True)
+        for delta, gene in scored[:5]:
+            if delta <= 0:
+                continue
+            marker_rows.append([cluster, gene, f"{delta:.3f}", "n/a"])
+    write_tsv(out / "markers.tsv", ["cluster", "gene", "log2FC", "pvalue"], marker_rows)
     (out / "REPORT.md").write_text(
-        f"# 单细胞矩阵 QC\n\n保留 {len(keep)} 个细胞，k-means k=3。"
+        f"# 单细胞矩阵 QC\n\n保留 {len(keep)} 个细胞，k-means k=3，marker 行 {len(marker_rows)}。"
         "这是计数矩阵分析，不是 FASTQ。Cell Ranger 为 x86，天河 aarch64 不跑；FASTQ 单细胞后续用 STARsolo 或 alevin-fry。\n",
         encoding="utf-8",
     )
-    return [{"id": "scrna.clusters", "path": "clusters.tsv", "kind": "table"}]
+    return [
+        {"id": "scrna.clusters", "path": "clusters.tsv", "kind": "table"},
+        {"id": "scrna.markers", "path": "markers.tsv", "kind": "table"},
+    ]
 
 
 def flow(data: Path, out: Path) -> list[dict]:
@@ -492,9 +515,18 @@ def flow(data: Path, out: Path) -> list[dict]:
     if len(points) < 9:
         raise SystemExit("事件太少，无法分群。")
     labels = kmeans(points, 3)
-    write_tsv(out / "flow_clusters.tsv", ["event", "cluster"], [[i + 1, label] for i, label in enumerate(labels)])
+    channel_names = [header[i] for i in numeric]
+    summary = []
+    for cluster in range(3):
+        members = [points[i] for i, label in enumerate(labels) if label == cluster]
+        medians = []
+        for dim in range(len(channel_names)):
+            column = sorted(point[dim] for point in members) if members else [0.0]
+            medians.append(f"{column[len(column) // 2]:.3f}")
+        summary.append([cluster, len(members), *medians])
+    write_tsv(out / "clusters.tsv", ["cluster", "n", *channel_names], summary)
     (out / "REPORT.md").write_text(f"# 流式事件分群\n\nk-means k=3，事件 {len(points)}。不解析 FCS。\n", encoding="utf-8")
-    return [{"id": "flow.clusters", "path": "flow_clusters.tsv", "kind": "table"}]
+    return [{"id": "flow.clusters", "path": "clusters.tsv", "kind": "table"}]
 
 
 def immunology(data: Path, out: Path) -> list[dict]:
@@ -539,13 +571,17 @@ def cell_comm(data: Path, out: Path) -> list[dict]:
         score = mean(expr[lig]) * mean(expr[rec])
         body.append([lig, rec, f"{score:.4g}"])
     body.sort(key=lambda row: -float(row[2]))
-    write_tsv(out / "cell_comm.tsv", ["ligand", "receptor", "score"], body)
+    write_tsv(out / "lr_scores.tsv", ["ligand", "receptor", "score"], body)
     (out / "REPORT.md").write_text(f"# 配体受体\n\n配对数 {len(body)}。用平均表达乘积，不是 CellPhoneDB 置换。\n", encoding="utf-8")
-    return [{"id": "cellcomm.scores", "path": "cell_comm.tsv", "kind": "table"}]
+    return [{"id": "cellcomm.scores", "path": "lr_scores.tsv", "kind": "table"}]
 
 
 def trajectory(data: Path, out: Path) -> list[dict]:
-    src = require_input(data, ["expression.tsv", "scrna_counts.tsv"], "拟时序需要表达矩阵。没有 spliced/unspliced 时不做 RNA velocity。")
+    src = require_input(
+        data,
+        ["counts.tsv", "matrix.tsv", "expression.tsv", "scrna_counts.tsv"],
+        "拟时序需要基因×细胞表达矩阵（counts.tsv）。没有 spliced/unspliced 时不做 RNA velocity。",
+    )
     header, rows = read_table(src)
     scores = []
     for row in rows[:1]:

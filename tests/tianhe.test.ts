@@ -99,12 +99,24 @@ describe("TianheYhAdapter reserved interface", () => {
     assert.equal(spec.sifPath, "/home/bio_platform/images/rnaseq_pipeline_v1.0.sif");
     assert.equal(spec.connected, false);
     assert.ok(spec.argv[0] === "yhbatch");
-    assert.equal(spec.argv.at(-2), "job_abc");
-    assert.equal(spec.argv.at(-1), "user-demo");
+    const scriptAt = spec.argv.indexOf(spec.script);
+    assert.ok(scriptAt > 0);
+    assert.deepEqual(spec.argv.slice(scriptAt + 1, scriptAt + 8), [
+      "job_abc",
+      "user-demo",
+      "8",
+      "16384",
+      "01:00:00",
+      "ft_test",
+      "/scratch/zhisheng/user-demo/job_abc",
+    ]);
     assert.equal(spec.analysisScript, undefined);
     assert.equal(spec.species, "human");
     assert.equal(spec.genomeBuild, "GRCh38");
-    assert.match(yhbatchRemoteCommand(spec), /^ZS_SPECIES=human ZS_GENOME_BUILD=GRCh38 ZS_REF_ROOT=\/vol8\/home\/hnyy_lc\/zhisheng-test\/ref yhbatch /);
+    assert.match(
+      yhbatchRemoteCommand(spec),
+      /^ZS_SPECIES=human ZS_GENOME_BUILD=GRCh38 ZS_REF_ROOT=\/vol8\/home\/hnyy_lc\/zhisheng-test\/ref ZS_SCRATCH_DIR=\/scratch\/zhisheng\/user-demo\/job_abc ZS_PIPELINE_ID=bulk-rnaseq-fastq-v1 yhbatch /,
+    );
     const withScript = buildYhbatchSpec({
       jobId: "job_abc",
       pipelineId: "bulk-rnaseq-fastq-v1",
@@ -117,13 +129,13 @@ describe("TianheYhAdapter reserved interface", () => {
       queue: "ft_test",
     });
     assert.equal(withScript.analysisScript, "/scratch/zhisheng/user-demo/job_abc/code/analysis.py");
-    assert.equal(withScript.argv.at(-2), "job_abc");
-    assert.equal(withScript.argv.at(-1), "user-demo");
+    const withScriptAt = withScript.argv.indexOf(withScript.script);
+    assert.deepEqual(withScript.argv.slice(withScriptAt + 1, withScriptAt + 3), ["job_abc", "user-demo"]);
     assert.equal(withScript.argv.includes("code/analysis.py"), false);
     const remote = yhbatchRemoteCommand(withScript);
     assert.match(
       remote,
-      /^ZS_ANALYSIS_SCRIPT=\/scratch\/zhisheng\/user-demo\/job_abc\/code\/analysis\.py ZS_SPECIES=human ZS_GENOME_BUILD=GRCh38 ZS_REF_ROOT=\/vol8\/home\/hnyy_lc\/zhisheng-test\/ref yhbatch /,
+      /^ZS_ANALYSIS_SCRIPT=\/scratch\/zhisheng\/user-demo\/job_abc\/code\/analysis\.py ZS_SPECIES=human ZS_GENOME_BUILD=GRCh38 ZS_REF_ROOT=\/vol8\/home\/hnyy_lc\/zhisheng-test\/ref ZS_SCRATCH_DIR=\/scratch\/zhisheng\/user-demo\/job_abc ZS_PIPELINE_ID=bulk-rnaseq-fastq-v1 yhbatch /,
     );
     assert.equal(tianheScratchDir("u1", "j1"), "/scratch/zhisheng/u1/j1");
     const pin = pipelineRuntimePin(getPipeline("plot-agent-v1"));
@@ -526,6 +538,28 @@ describe("Tianhe real byte transfer (stage-in/out)", () => {
         tianheAdapter.stageOut({ userId: "u1", jobId: "job_tr6", projectId: "p", pipelineId: "bulk-rnaseq-v1", workDir: dir }),
       (e: unknown) => e instanceof HisGatewayNotConnectedError && /out\/ 为空/.test((e as Error).message),
     );
+    await fsRm(dir, { recursive: true, force: true });
+  });
+
+  it("stage-out settles from a previous download when scratch was already reclaimed", async () => {
+    setHisEnv();
+    const dir = await mkdtemp(join(tmpdir(), "th-retry-"));
+    const workDir = join(dir, "work");
+    await fsMkdir(join(workDir, "out"), { recursive: true });
+    await fsWriteFile(join(workDir, "out", "REPORT.md"), "# already retrieved\n");
+    await fsWriteFile(join(workDir, "out", "task.log"), "done\n");
+    await fsWriteFile(join(workDir, "out", "outputs.json"), "{}\n");
+    const mock = transferMock();
+    setTianheGatewayFactory(() => mock.client);
+    await tianheAdapter.stageOut({
+      userId: "u1",
+      jobId: "job_retry",
+      projectId: "p",
+      pipelineId: "scrna-seq-v1",
+      workDir,
+    });
+    assert.equal(await fsReadFile(join(workDir, "out", "REPORT.md"), "utf8"), "# already retrieved\n");
+    assert.ok(mock.execCalls.some((c) => c.startsWith("rm -rf ")));
     await fsRm(dir, { recursive: true, force: true });
   });
 

@@ -23,10 +23,10 @@ import {
   type TianheGatewayClient,
 } from "@/lib/hpc/gateway";
 import { resolveGenome, tianheRefRoot, type GenomeChoice } from "@/lib/genomes/reference";
-import { getPipeline, pipelineRuntimePin } from "@/lib/pipelines/catalog";
+import { getPipeline, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
 import { isTransientGatewayFailure } from "@/lib/hpc/gateway";
 import { createHash } from "crypto";
-import { mkdir, readFile, readdir, rm } from "fs/promises";
+import { mkdir, readFile, readdir, rm, stat } from "fs/promises";
 import { join, relative } from "path";
 
 async function localFiles(root: string) {
@@ -119,12 +119,18 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
   const scratch = tianheScratchDir(userId, req.jobId);
   const jobName = `zs-${userId}-${req.jobId}`;
   const script = pin.script;
+  const cpus = Math.max(1, req.cpus);
+  const timeHms = wallclockHms(req.timeSec);
+  // $1..$11 match run_task.sh / the FASTQ script. yhbatch does not reliably
+  // export the submit environment, so the staged scratch must be positional
+  // $7 — otherwise the node opens an empty directory and analysis.py exits
+  // before it can write REPORT.md.
   const argv = [
     "yhbatch",
     "-N",
     "1",
     "-n",
-    String(Math.max(1, req.cpus)),
+    String(cpus),
     "-p",
     queue,
     "--job-name",
@@ -145,16 +151,27 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
     fileNames,
     pipelineId: req.pipelineId,
   });
+  argv.push(
+    String(cpus),
+    String(req.memMb),
+    timeHms,
+    queue,
+    scratch,
+    pin.sifPath,
+    tianheRefRoot(),
+    genome.species,
+    genome.build,
+  );
   return {
     adapter: "tianhe-yh",
     jobName,
     userId,
     jobId: req.jobId,
     pipelineId: req.pipelineId,
-    cpus: Math.max(1, req.cpus),
+    cpus,
     memMb: req.memMb,
     timeSec: req.timeSec,
-    timeHms: wallclockHms(req.timeSec),
+    timeHms,
     queue,
     scratch,
     scratchIn: `${scratch}/in`,
@@ -306,8 +323,25 @@ export function yhbatchRemoteCommand(spec: YhbatchSubmitSpec) {
   if (spec.species) prefixes.push(`ZS_SPECIES=${shellQuote(spec.species)}`);
   if (spec.genomeBuild) prefixes.push(`ZS_GENOME_BUILD=${shellQuote(spec.genomeBuild)}`);
   if (spec.refRoot) prefixes.push(`ZS_REF_ROOT=${shellQuote(spec.refRoot)}`);
+  if (spec.scratch) prefixes.push(`ZS_SCRATCH_DIR=${shellQuote(spec.scratch)}`);
+  if (spec.pipelineId) prefixes.push(`ZS_PIPELINE_ID=${shellQuote(spec.pipelineId)}`);
   if (!prefixes.length) return cmd;
   return `${prefixes.join(" ")} ${cmd}`;
+}
+
+/** True when a previous stage-out already left the SKU's required files on disk. */
+async function localOutputsSatisfied(workDir: string, pipelineId: string): Promise<boolean> {
+  const required = requiredOutputsFor(pipelineId);
+  if (!required.length) return false;
+  for (const rel of required) {
+    try {
+      const info = await stat(join(workDir, "out", rel));
+      if (!info.isFile() || info.size === 0) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 export class TianheYhAdapter implements HpcAdapter {
@@ -340,7 +374,16 @@ export class TianheYhAdapter implements HpcAdapter {
     const { client } = await requireLiveGateway("stage-out");
     if (!client.download) throw new HisGatewayNotConnectedError("HIS 客户端未实现结果下载，拒绝假装 stage-out 完成。");
     const manifest = await client.exec(`cd ${shellQuote(`${scratch}/out`)} && find . -type f -print0 | sort -z | xargs -0 -r sha256sum`);
-    if (manifest.code !== 0 || !manifest.stdout.trim()) throw new HisGatewayNotConnectedError("超算 out/ 为空或无法生成 SHA-256 清单。");
+    if (manifest.code !== 0 || !manifest.stdout.trim()) {
+      // A previous poll may already have copied out/ and reclaimed scratch
+      // before the job row was marked completed. Re-downloading an empty tree
+      // would fail the settle forever even though the artifacts are local.
+      if (await localOutputsSatisfied(req.workDir, req.pipelineId)) {
+        await client.exec(`rm -rf ${shellQuote(scratch)}`).catch(() => undefined);
+        return;
+      }
+      throw new HisGatewayNotConnectedError("超算 out/ 为空或无法生成 SHA-256 清单。");
+    }
     await mkdir(req.workDir, { recursive: true });
     // scp -r nests a stale remote dir INSIDE an existing local out/ (out/out/…).
     // Always start from a clean target so verification paths stay exact.
