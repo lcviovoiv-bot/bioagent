@@ -60,7 +60,7 @@ describe("batch G fail-closed runners", () => {
     assert.equal(getPipeline("spatial-agent-v1").requiresTianhe, "local");
     assert.equal(pipelineRuntimePin(getPipeline("spatial-agent-v1")).script.endsWith("run_task.sh"), false);
     assert.equal(isHeavyTianheRunner("st-agent-v1"), false);
-    assert.equal(isHeavyTianheRunner("spatial-deconv-v1"), false);
+    assert.equal(isHeavyTianheRunner("spatial-deconv-v1"), true);
   });
 
   it("run_task.sh writes the tables and refuses an unwired orchestrator", async () => {
