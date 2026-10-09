@@ -94,6 +94,9 @@ rsync -a --delete \
 
 # ---------- 5. 远端收尾 ----------
 log "远端修正权限并重启（不构建、不装依赖）"
+# deploy.sh applies prisma/sql/20261009_analysis_plan_species.sql via
+# ensure-sqlite-additive.sh before prisma db push. Do not add
+# --accept-data-loss. See README「离线发布与 AnalysisPlan.species」.
 ssh "${REMOTE}" "sudo chown -R biogenius:biogenius '${REMOTE_DIR}' && \
   sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh"
 

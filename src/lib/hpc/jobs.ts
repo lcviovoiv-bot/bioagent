@@ -1,5 +1,6 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from "fs/promises";
 import { resolveGenome } from "@/lib/genomes/reference";
+import { planReferenceField } from "@/lib/plan/species";
 import { writeGenomeBundle } from "@/lib/genomes/stage";
 import { createHash } from "crypto";
 import { join, sep } from "path";
@@ -732,8 +733,9 @@ export async function confirmAndSubmit(
       select: { name: true },
     });
     const genome = resolveGenome({
-      species: planParams.species,
-      genomeBuild: planParams.genomeBuild,
+      // Params win. An empty species column on a legacy row falls through to paramsJson.
+      species: planReferenceField(plan.species, planParams.species) || planParams.species,
+      genomeBuild: planReferenceField(plan.genomeBuild, planParams.genomeBuild) || planParams.genomeBuild,
       speciesSource: planParams.speciesSource,
       projectName: projectRow?.name,
       fileNames: stagedNames,
