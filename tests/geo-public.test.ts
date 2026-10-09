@@ -121,14 +121,39 @@ describe("public capability catalog", () => {
       assert.equal(sku?.live, true, id);
       assert.match(sku?.name ?? "", /\S/);
     }
+    const bannedVenue = /生产机|不占天河|本地算力|自建集群|应用服务器/;
     for (const sku of skus) {
       assert.match(sku.summary, /\S/);
-      assert.ok(sku.place === "生产机轻量" || sku.place === "国家超算长沙（天河）");
+      assert.equal(sku.place, "国家超算长沙（天河）");
+      assert.match(sku.summary, /国家超算长沙（天河）/);
+      assert.doesNotMatch(sku.summary, bannedVenue, sku.id);
     }
     for (const banned of ["hic-v1", "chipseq-v1", "wgs-v1", "wes-v1", "atac-bulk-v1"]) {
       assert.equal(ids.has(banned), false, banned);
     }
     const page = read("src/app/capabilities/page.tsx");
     assert.doesNotMatch(page, /hic-v1|chipseq-v1|wgs-v1|wes-v1|Hi-C|ChIP/);
+    assert.match(page, /国家超算长沙（天河）/);
+  });
+
+  it("does not describe analysis as running on a production machine", () => {
+    const bannedVenue = /生产机|不占天河|本地算力|自建集群|应用服务器/;
+    for (const file of [
+      "src/app/page.tsx",
+      "src/app/about/page.tsx",
+      "src/app/faq/page.tsx",
+      "src/app/capabilities/page.tsx",
+      "src/lib/geo/faq.ts",
+      "src/lib/geo/facts.ts",
+      "src/lib/geo/public-skus.ts",
+      "public/llms.txt",
+    ]) {
+      const text = read(file);
+      assert.doesNotMatch(text, bannedVenue, file);
+      assert.match(text, /国家超算长沙（天河）/, file);
+    }
+    const tianhe = FAQ_ITEMS.find((item) => item.question.includes("天河"));
+    assert.match(tianhe?.answer ?? "", /调度到国家超算长沙（天河）执行/);
+    assert.doesNotMatch(tianhe?.answer ?? "", bannedVenue);
   });
 });

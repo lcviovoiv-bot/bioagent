@@ -5,7 +5,7 @@ import { groupPublicSkus, loadStage1RealSkus } from "@/lib/geo/public-skus";
 export const metadata = publicPageMetadata({
   title: "能力目录",
   description:
-    "智生云算（BioGenius）已接通、能出真实结果的生信分析。确认计划后才预冻结积分并调度计算，按核时结算，帮课题组省时、省力、省经费。未接通的类型不在本页。",
+    "智生云算（BioGenius）已接通、能出真实结果的生信分析。确认计划后才预冻结积分，并把作业调度到国家超算长沙（天河）执行，按核时结算，帮课题组省时、省力、省经费。未接通的类型不在本页。",
   path: "/capabilities",
 });
 
@@ -16,7 +16,7 @@ export default function CapabilitiesPage() {
     <PublicSite current="capabilities">
       <h1 className="text-3xl font-semibold tracking-tight">能力目录</h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        这些分析挂在同一条一键式全流程上：对话给出计划，你确认后才预冻结积分并调度计算，结束后按核时或用量结算，用来省时、省力、省经费。本页只列出已经接通、能出真实结果的能力。具体哪些通路当前可提交，以本页和工作台目录为准，平台仍在持续接通真实算力与参考基因组。
+        这些分析挂在同一条一键式全流程上：对话给出计划，你确认后才预冻结积分，并把作业调度到国家超算长沙（天河）执行，结束后按核时或用量结算，用来省时、省力、省经费。本页只列出已经接通、能出真实结果的能力。具体哪些通路当前可提交，以本页和工作台目录为准，平台仍在持续接通真实算力与参考基因组。
       </p>
       <div className="mt-10 space-y-12">
         {groups.map((group) => (
