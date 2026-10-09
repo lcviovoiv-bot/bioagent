@@ -24,24 +24,26 @@
 
 ## 仍未接通
 
-比对、峰调用、组装或变异检测还没有可执行脚本，提交会被拒绝：
+人源比对与变异检测继续被合规门禁挡住：
 
-- `scatac-multiome-v1`
-- `hic-v1`、`longread-v1`
-- `gwas-v1`、`heritability-v1`、`infercnv-v1`
-- `chromatin-state-v1`
 - `wgs-v1`、`wes-v1`（合规门禁，另计）
 
 下面这些仍是占位，没有提升成真实 runner：
 
 - `sc-cellagent-v1`、`sc-foundation-v1`
-- `st-agent-v1`、`spatial-agent-v1`、`tooluniverse-bus-v1`
+- `tooluniverse-bus-v1`
 
 缺模型、硬件或外部库，没有可用的本地计算：
 
 - `bioimaging-seg-v1`、`pathology-image-v1`、`protein-design-v1`、`structure-query-v1`
 - `fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`（短扩增子编辑仍走 `crispr-edit-v1`）
-- `literature-search-v1`、`protocols-lookup-v1`、`pharmacology-admet-v1`
+- `pharmacology-admet-v1`
 - `sandbox-96`、`lab-liquid-handler-v1`
 
 这些条目在 `BIOGENIUS_ALLOW_STUB_PRODUCTION` 未打开时不会返回占位表。
+
+## Batch H
+
+`longread-v1` 与 `gwas-v1` 已接到 `pipelines/tianhe/run_task.sh`（队列 `ft_test`，scratch 为 yhbatch 第 7 个参数）。长读长只汇总已有 BAM、PAF 或 SV 表，FASTQ/FASTA 和 Flye/Canu/hifiasm 会失败。GWAS 只对 summary statistics 算 lambda GC 和 p<5e-8，不跑 PLINK/REGENIE/SAIGE。
+
+`heritability-v1` 留在生产机进程内：没有离线 LD score 表就失败，不下载参考 LD。`protocols-lookup-v1` 只查 `data/protocols/index.tsv`，未命中或要求抓取网页时失败。这两条没有 `analysis.py` 副本。

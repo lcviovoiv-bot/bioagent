@@ -277,13 +277,13 @@
   {
     "id": "gwas-v1",
     "name": "GWAS 关联分析",
-    "description": "关联扫描占位",
+    "description": "天河对已有的 GWAS summary statistics 做表级质控（lambda GC、p<5e-8）。小表在本地复算同一合同。不是 PLINK、REGENIE 或 SAIGE，不接受基因型。",
     "priceFen": 2500,
     "priceMode": "per_run",
     "defaultCpus": 16,
     "defaultMemMb": 32768,
     "defaultTimeSec": 3600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "tumor-mut-pack-v1",
@@ -299,13 +299,13 @@
   {
     "id": "longread-v1",
     "name": "长读长组装与结构变异",
-    "description": "ONT / PacBio 组装与 SV 占位",
+    "description": "天河汇总已有 BAM、PAF 或结构变异表（条数、比对比例、SV 类型）。拒绝 FASTQ/FASTA 的 de novo 组装。",
     "priceFen": 5000,
     "priceMode": "per_sample",
     "defaultCpus": 16,
     "defaultMemMb": 65536,
     "defaultTimeSec": 7200,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "literature-search-v1",
@@ -519,13 +519,13 @@
   {
     "id": "protocols-lookup-v1",
     "name": "实验方案检索",
-    "description": "本地 Thermo / Addgene 方案检索。本地数据驱动分析，不提交天河。",
+    "description": "只检索仓库内离线方案索引。未命中、空查询或要求抓取 protocols.io / 厂商网站时失败，不返回占位方案。",
     "priceFen": 50,
     "priceMode": "per_run",
     "defaultCpus": 1,
     "defaultMemMb": 1024,
     "defaultTimeSec": 120,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "protein-design-v1",
@@ -563,13 +563,13 @@
   {
     "id": "heritability-v1",
     "name": "遗传度剖分",
-    "description": "heritability partitioning 占位。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内，仅当同时提供 summary statistics 与离线 LD score 表时做最小二乘遗传度。缺 LD 分数即失败，不下载 1000 Genomes，也不是 ldsc 软件。",
     "priceFen": 1500,
     "priceMode": "per_run",
-    "defaultCpus": 8,
-    "defaultMemMb": 16384,
-    "defaultTimeSec": 1800,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "cell-free-tx-v1",

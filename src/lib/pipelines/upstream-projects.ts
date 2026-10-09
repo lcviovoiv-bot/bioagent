@@ -295,7 +295,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "protocols-lookup-v1",
     name: "实验方案检索",
-    description: `本地 Thermo / Addgene 方案检索。${HONEST_LOCAL}`,
+    description: "只检索仓库内离线方案索引。未命中、空查询或要求抓取 protocols.io / 厂商网站时失败，不返回占位方案。",
     priceFen: 50,
     priceMode: "per_run",
     unit: "次",
@@ -354,13 +354,14 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "heritability-v1",
     name: "遗传度剖分",
-    description: `heritability partitioning 占位。${HONEST_LOCAL}`,
+    description:
+      "生产机进程内，仅当同时提供 summary statistics 与离线 LD score 表时做最小二乘遗传度。缺 LD 分数即失败，不下载 1000 Genomes，也不是 ldsc 软件。",
     priceFen: 1500,
     priceMode: "per_run",
     unit: "项目",
-    defaultCpus: 8,
-    defaultMemMb: 16384,
-    defaultTimeSec: 1800,
+    defaultCpus: 1,
+    defaultMemMb: 512,
+    defaultTimeSec: 180,
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "genetics",

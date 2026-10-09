@@ -183,6 +183,10 @@ describe("public capability catalog", () => {
       "bacterial-genome-v1",
       "cell-free-tx-v1",
       "perturb-seq-v1",
+      "longread-v1",
+      "gwas-v1",
+      "heritability-v1",
+      "protocols-lookup-v1",
     ];
     for (const id of newlyLive) {
       assert.equal(skus.find((item) => item.id === id)?.live, true, id);

@@ -104,14 +104,23 @@ export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void
     pipelineId === "mirna-seq-v1" ||
     pipelineId === "methylation-v1" ||
     pipelineId === "perturb-seq-v1" ||
-    pipelineId === "chromatin-state-v1"
+    pipelineId === "chromatin-state-v1" ||
+    pipelineId === "longread-v1" ||
+    pipelineId === "gwas-v1"
   ) {
     for (const file of files) {
       const { rows, cols } = shape(file.text);
       if (cols >= 4 && rows > 8_000) tooBig(`${file.name} 有 ${rows} 行，进程内上限 8000。请提交天河`);
     }
   }
-  if (pipelineId === "tcr-bcr-v1" || pipelineId === "tumor-mut-pack-v1" || pipelineId === "bacterial-genome-v1" || pipelineId === "cell-free-tx-v1") {
+  if (
+    pipelineId === "tcr-bcr-v1" ||
+    pipelineId === "tumor-mut-pack-v1" ||
+    pipelineId === "bacterial-genome-v1" ||
+    pipelineId === "cell-free-tx-v1" ||
+    pipelineId === "heritability-v1" ||
+    pipelineId === "protocols-lookup-v1"
+  ) {
     for (const file of files) {
       const rows = Math.max(0, dataLines(file.text).length - 1);
       if (rows > 20_000) tooBig(`${file.name} 有 ${rows} 行，上限 20000`);

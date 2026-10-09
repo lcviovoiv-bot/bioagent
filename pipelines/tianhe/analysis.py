@@ -19,9 +19,12 @@ cancer-cnv-v1 classifies an existing segment table. enhancer-gene-v1 links
 intervals by genomic distance. chromatin-state-v1 labels the strongest histone
 column. infercnv-v1 smooths an expression matrix along a locus table. hic-v1
 summarizes an exported contact or TAD table. scatac-multiome-v1 summarizes a
-peak-by-cell count table. None of them call MACS2, Bismark, RCTD, SPOTlight,
-ASCAT, NMF, ABC, ChromHMM, inferCNV, Juicer, Cell Ranger, or an aligner. Human WGS/WES stay unregistered so
-this script exits instead of writing a placeholder.
+peak-by-cell count table. longread-v1 summarizes an existing BAM, PAF, or SV
+table and refuses de novo assembly. gwas-v1 scores an existing
+summary-statistics table and does not call genotypes. None of them call MACS2,
+Bismark, RCTD, SPOTlight, ASCAT, NMF, ABC, ChromHMM, inferCNV, Juicer, Cell Ranger,
+Flye, or PLINK. Human WGS/WES stay unregistered so this script exits instead of
+writing a placeholder.
 """
 
 from __future__ import annotations
@@ -31,7 +34,9 @@ import math
 import os
 import random
 import re
+import struct
 import sys
+import zlib
 from pathlib import Path
 
 try:
@@ -226,6 +231,8 @@ ALLOWED_METHODS = {
     "infercnv-v1": {"", "smooth", "cnv-smooth"},
     "hic-v1": {"", "summary", "diff"},
     "scatac-multiome-v1": {"", "table", "counts"},
+    "longread-v1": {"", "summary", "paf", "bam", "sv"},
+    "gwas-v1": {"", "sumstats", "summary", "table"},
 }
 
 BLOCKED_METHODS = {
@@ -303,6 +310,35 @@ BLOCKED_METHODS = {
         "macs2": "不在单细胞峰上调用 MACS2。",
         "signac": "Signac 需要 R，本脚本不调用 R。",
         "fragments": "不解析 fragments 文件。",
+    },
+    "longread-v1": {
+        "flye": "Flye 未接通。",
+        "canu": "Canu 未接通。",
+        "hifiasm": "hifiasm 未接通。",
+        "raven": "Raven 未接通。",
+        "wtdbg2": "wtdbg2 未接通。",
+        "shasta": "Shasta 未接通。",
+        "nextdenovo": "NextDenovo 未接通。",
+        "assembly": "de novo 组装未接通。",
+        "denovo": "de novo 组装未接通。",
+        "de-novo": "de novo 组装未接通。",
+        "sniffles": "Sniffles 未接通。这里只汇总已有 SV 表，不从 BAM 呼叫结构变异。",
+        "cutesv": "cuteSV 未接通。",
+        "svim": "SVIM 未接通。",
+        "pbsv": "pbsv 未接通。",
+        "nanovar": "NanoVar 未接通。",
+    },
+    "gwas-v1": {
+        "plink": "PLINK 未接通。",
+        "plink2": "PLINK 2 未接通。",
+        "regenie": "REGENIE 未接通。",
+        "saige": "SAIGE 未接通。",
+        "bolt": "BOLT-LMM 未接通。",
+        "bolt-lmm": "BOLT-LMM 未接通。",
+        "bolt_lmm": "BOLT-LMM 未接通。",
+        "gcta": "GCTA 未接通。",
+        "fastgwa": "fastGWA 未接通。",
+        "gemma": "GEMMA 未接通。",
     },
 }
 
@@ -2114,6 +2150,372 @@ def scatac(data: Path, out: Path) -> list[dict]:
         {"id": "scatac.cells", "path": "cell_summary.tsv", "kind": "table"},
     ]
 
+
+CHI2_MEDIAN = 0.45493642311957266
+GWAS_P = 5e-8
+
+
+def exact_col(header: list[str], aliases: list[str]) -> int:
+    folded = [cell.strip().lower().replace(" ", "").replace("_", "").replace("-", "") for cell in header]
+    for alias in aliases:
+        key = alias.lower().replace(" ", "").replace("_", "").replace("-", "")
+        if key in folded:
+            return folded.index(key)
+    return -1
+
+
+def as_float(value: str) -> float | None:
+    text = value.strip()
+    if not text or text == "." or text.lower() == "na":
+        return None
+    try:
+        number = float(text)
+    except ValueError:
+        return None
+    if math.isnan(number) or math.isinf(number):
+        return None
+    return number
+
+
+def median_num(values: list[float]) -> float:
+    ordered = sorted(values)
+    mid = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / 2
+
+
+def inv_norm(p: float) -> float:
+    if not 0 < p < 1:
+        return float("nan")
+    a = [-3.969683028665376e01, 2.209460984245205e02, -2.759285104469687e02, 1.383577518672690e02, -3.066479806614716e01, 2.506628277459239e00]
+    b = [-5.447609879822406e01, 1.615858368580409e02, -1.556989798598866e02, 6.680131188771972e01, -1.328068155288572e01]
+    c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e00, -2.549732539343734e00, 4.374664141464968e00, 2.938163982698783e00]
+    d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e00, 3.754408661907416e00]
+    plow = 0.02425
+
+    def tail(q: float) -> float:
+        num = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5])
+        den = ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1)
+        return num / den
+
+    if p < plow:
+        return tail(math.sqrt(-2 * math.log(p)))
+    if p > 1 - plow:
+        return -tail(math.sqrt(-2 * math.log(1 - p)))
+    q = p - 0.5
+    r = q * q
+    num = (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q
+    den = ((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1
+    return num / den
+
+
+def chi2_from_p(p: float) -> float:
+    z = inv_norm(1 - p / 2)
+    return z * z
+
+
+def two_sided_p(z: float) -> float:
+    return min(1.0, math.erfc(abs(z) / math.sqrt(2)))
+
+
+def find_suffix(data: Path, suffixes: tuple[str, ...]) -> Path | None:
+    folder = data / "in"
+    if not folder.is_dir():
+        return None
+    hits = [path for path in folder.iterdir() if path.is_file() and path.name.lower().endswith(suffixes)]
+    hits.sort(key=lambda path: path.name)
+    return hits[0] if hits else None
+
+
+def refuse_assembly_reads(data: Path) -> None:
+    folder = data / "in"
+    if not folder.is_dir():
+        return
+    banned = (".fastq", ".fastq.gz", ".fq", ".fq.gz", ".fasta", ".fa", ".fna")
+    for path in folder.iterdir():
+        name = path.name.lower()
+        if any(name.endswith(suffix) for suffix in banned) or "fastq" in name:
+            raise SystemExit("长读长这里只汇总已有的 BAM、PAF 或结构变异表。FASTQ/FASTA 的 de novo 组装（Flye、Canu、hifiasm）未接通。")
+
+
+def summarize_paf(path: Path) -> list[list[str]]:
+    rows: list[list[str]] = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        cells = line.split("\t")
+        if len(cells) < 12 or cells[0].lower() in {"qname", "query"}:
+            continue
+        qlen = as_float(cells[1])
+        target = cells[5] or "*"
+        nmatch = as_float(cells[9])
+        alen = as_float(cells[10])
+        mapq = as_float(cells[11])
+        if qlen is None or mapq is None:
+            continue
+        mapped = target != "*" and alen is not None and alen > 0
+        identity = f"{nmatch / alen:.4f}" if mapped and nmatch is not None and alen else ""
+        rows.append(["paf", cells[0], f"{qlen:g}", f"{mapq:g}", "1" if mapped else "0", target if mapped else "*", identity])
+        if len(rows) > 2_000_000:
+            raise SystemExit("PAF 超过 2000000 行。请拆开后再提交。")
+    if not rows:
+        raise SystemExit("PAF 里没有 12 列的比对行。")
+    return rows
+
+
+def read_bgzf(raw: bytes) -> bytes:
+    chunks: list[bytes] = []
+    offset = 0
+    while offset < len(raw):
+        if len(raw) - offset < 18:
+            break
+        if raw[offset:offset + 3] != b"\x1f\x8b\x08":
+            raise SystemExit("BAM 不是 BGZF。不调用 samtools，也不做组装。")
+        if raw[offset + 3] != 4:
+            raise SystemExit("BAM 不是标准 BGZF。不调用 samtools。")
+        xlen = struct.unpack_from("<H", raw, offset + 10)[0]
+        bsize = None
+        extra = offset + 12
+        extra_end = extra + xlen
+        if extra_end > len(raw):
+            raise SystemExit("BAM 头不完整。")
+        while extra + 4 <= extra_end:
+            si1, si2 = raw[extra], raw[extra + 1]
+            slen = struct.unpack_from("<H", raw, extra + 2)[0]
+            if si1 == 0x42 and si2 == 0x43 and slen == 2:
+                bsize = struct.unpack_from("<H", raw, extra + 4)[0]
+            extra += 4 + slen
+        if bsize is None:
+            raise SystemExit("BAM 缺少 BGZF 的 BC 字段。不调用 samtools。")
+        block_len = bsize + 1
+        header_len = 12 + xlen
+        cdata_len = block_len - header_len - 8
+        if cdata_len < 0 or offset + block_len > len(raw):
+            raise SystemExit("BAM 块被截断。")
+        chunks.append(zlib.decompress(raw[offset + header_len:offset + header_len + cdata_len], -15))
+        offset += block_len
+    return b"".join(chunks)
+
+
+def summarize_bam(path: Path) -> list[list[str]]:
+    payload = read_bgzf(path.read_bytes())
+    if len(payload) < 8 or payload[:4] != b"BAM\x01":
+        raise SystemExit("解压后不是 BAM。不调用 samtools。")
+    text_len = struct.unpack_from("<i", payload, 4)[0]
+    pos = 8 + text_len
+    if pos + 4 > len(payload):
+        raise SystemExit("BAM 头不完整。")
+    n_ref = struct.unpack_from("<i", payload, pos)[0]
+    pos += 4
+    refs: list[str] = []
+    for _ in range(n_ref):
+        if pos + 4 > len(payload):
+            raise SystemExit("BAM 参考序列被截断。")
+        name_len = struct.unpack_from("<i", payload, pos)[0]
+        pos += 4
+        name = payload[pos:pos + max(0, name_len)].split(b"\x00", 1)[0].decode("ascii", "replace")
+        pos += name_len + 4
+        refs.append(name)
+    rows: list[list[str]] = []
+    while pos + 4 <= len(payload):
+        block = struct.unpack_from("<i", payload, pos)[0]
+        pos += 4
+        if block <= 0 or pos + block > len(payload):
+            raise SystemExit("BAM 记录不完整。")
+        rec = payload[pos:pos + block]
+        pos += block
+        if len(rec) < 32:
+            raise SystemExit("BAM 记录短于固定字段。")
+        ref_id = struct.unpack_from("<i", rec, 0)[0]
+        bin_mq_nl = struct.unpack_from("<I", rec, 8)[0]
+        flag_nc = struct.unpack_from("<I", rec, 12)[0]
+        l_seq = struct.unpack_from("<i", rec, 16)[0]
+        mapq = (bin_mq_nl >> 8) & 0xFF
+        l_name = bin_mq_nl & 0xFF
+        flag = flag_nc >> 16
+        qname = rec[32:32 + l_name].split(b"\x00", 1)[0].decode("ascii", "replace")
+        mapped = (flag & 0x4) == 0 and ref_id >= 0
+        target = refs[ref_id] if mapped and ref_id < len(refs) else "*"
+        rows.append(["bam", qname, str(l_seq), str(mapq), "1" if mapped else "0", target, ""])
+        if len(rows) > 2_000_000:
+            raise SystemExit("BAM 记录超过 2000000。请拆开后再提交。")
+    if not rows:
+        raise SystemExit("BAM 里没有比对记录。")
+    return rows
+
+
+def alignment_totals(rows: list[list[str]]) -> list[list[str]]:
+    mapped = [row for row in rows if row[4] == "1"]
+    identities = [float(row[6]) for row in mapped if row[6]]
+    mapqs = [float(row[3]) for row in rows]
+    mean_mapq = sum(mapqs) / len(mapqs)
+    mean_identity = f"{sum(identities) / len(identities):.4f}" if identities else "NA"
+    return [[str(len(rows)), str(len(mapped)), f"{mean_mapq:.4f}", mean_identity]]
+
+
+def summarize_sv(path: Path) -> list[list[object]]:
+    header, rows = read_table(path)
+    type_i = exact_col(header, ["svtype", "type", "svclass"])
+    size_i = exact_col(header, ["size", "svlen", "length"])
+    start_i = exact_col(header, ["start", "pos"])
+    end_i = exact_col(header, ["end", "stop"])
+    if type_i < 0:
+        raise SystemExit("结构变异表需要 svtype 列。不会从 BAM 呼叫 SV。")
+    sizes: dict[str, list[float]] = {}
+    for row in rows:
+        kind = row[type_i]
+        if not kind:
+            continue
+        size = as_float(row[size_i]) if size_i >= 0 else None
+        if size is None and start_i >= 0 and end_i >= 0:
+            start = as_float(row[start_i])
+            end = as_float(row[end_i])
+            if start is not None and end is not None:
+                size = abs(end - start)
+        if size is None:
+            continue
+        sizes.setdefault(kind, []).append(abs(size))
+    if not sizes:
+        raise SystemExit("结构变异表没有可用的类型和长度。")
+    body = []
+    for kind in sorted(sizes):
+        body.append([kind, len(sizes[kind]), f"{median_num(sizes[kind]):.1f}"])
+    return body
+
+
+def longread(data: Path, out: Path) -> list[dict]:
+    refuse_assembly_reads(data)
+    paf = find_input(data, ["alignments.paf", "reads.paf", "map.paf", "align.paf"]) or find_suffix(data, (".paf",))
+    bam = find_suffix(data, (".bam",))
+    sv = find_input(data, ["sv.tsv", "svs.tsv", "structural_variants.tsv"])
+    if paf is not None and bam is not None:
+        raise SystemExit("请只提交一种比对（PAF 或 BAM）。不会把两者合成组装。")
+    if paf is None and bam is None and sv is None:
+        raise SystemExit("需要 PAF、BAM 或结构变异表。不会做 de novo 组装。")
+    outputs: list[dict] = []
+    notes: list[str] = []
+    if paf is not None or bam is not None:
+        rows = summarize_paf(paf) if paf is not None else summarize_bam(bam if bam is not None else paf)
+        source = "paf" if paf is not None else "bam"
+        write_tsv(out / "alignment_summary.tsv", ["source", "query", "qlen", "mapq", "mapped", "target", "identity"], rows[:20_000])
+        totals = alignment_totals(rows)
+        write_tsv(out / "alignment_totals.tsv", ["n_records", "n_mapped", "mean_mapq", "mean_identity"], totals)
+        notes.append(f"{source} 记录 {totals[0][0]}，比对上 {totals[0][1]}")
+        outputs.append({"id": "longread.alignments", "path": "alignment_summary.tsv", "kind": "table"})
+        outputs.append({"id": "longread.totals", "path": "alignment_totals.tsv", "kind": "table"})
+    if sv is not None:
+        body = summarize_sv(sv)
+        write_tsv(out / "sv_summary.tsv", ["svtype", "n", "median_size"], body)
+        notes.append("SV 类型 " + "、".join(f"{row[0]}={row[1]}" for row in body))
+        outputs.append({"id": "longread.sv", "path": "sv_summary.tsv", "kind": "table"})
+    (out / "REPORT.md").write_text("# 长读长汇总\n\n" + "。".join(notes) + "。不是 de novo 组装。\n", encoding="utf-8")
+    return outputs
+
+
+def refuse_genotypes(data: Path) -> None:
+    folder = data / "in"
+    if not folder.is_dir():
+        return
+    banned = (".vcf", ".vcf.gz", ".bed", ".bim", ".fam", ".bgen", ".fastq", ".fq", ".fasta", ".fa")
+    for path in folder.iterdir():
+        name = path.name.lower()
+        if any(name.endswith(suffix) for suffix in banned):
+            raise SystemExit("GWAS 只接受 summary statistics 表。VCF、PLINK bed/bim/fam 和 BGEN 不会在这里做关联调用。")
+
+
+def read_sumstats(path: Path) -> list[dict]:
+    header, rows = read_table(path)
+    snp_i = exact_col(header, ["snp", "rsid", "rs", "variant", "marker", "id"])
+    p_i = exact_col(header, ["p", "pvalue", "pval"])
+    beta_i = exact_col(header, ["beta", "b", "effect"])
+    se_i = exact_col(header, ["se", "stderr"])
+    z_i = exact_col(header, ["z", "zscore"])
+    chr_i = exact_col(header, ["chr", "chrom", "chromosome"])
+    pos_i = exact_col(header, ["pos", "bp", "position"])
+    if snp_i < 0:
+        raise SystemExit("summary statistics 需要 snp 列。")
+    if p_i < 0 and z_i < 0 and not (beta_i >= 0 and se_i >= 0):
+        raise SystemExit("summary statistics 需要 p，或 beta 与 se。这不是基因型矩阵。")
+    parsed = []
+    for row in rows:
+        if not row[snp_i]:
+            continue
+        parsed.append({
+            "snp": row[snp_i],
+            "chr": row[chr_i] if chr_i >= 0 else "",
+            "pos": row[pos_i] if pos_i >= 0 else "",
+            "beta": as_float(row[beta_i]) if beta_i >= 0 else None,
+            "se": as_float(row[se_i]) if se_i >= 0 else None,
+            "p": as_float(row[p_i]) if p_i >= 0 else None,
+            "z": as_float(row[z_i]) if z_i >= 0 else None,
+        })
+        if len(parsed) > 2_000_000:
+            raise SystemExit("summary statistics 超过 2000000 行。请拆开后再提交。")
+    if len(parsed) < 3:
+        raise SystemExit("summary statistics 至少需要 3 个 SNP。")
+    return parsed
+
+
+def chi2_of(row: dict) -> float | None:
+    if row["beta"] is not None and row["se"] is not None and row["se"] > 0:
+        return (row["beta"] / row["se"]) ** 2
+    if row["z"] is not None:
+        return row["z"] ** 2
+    if row["p"] is not None and 0 < row["p"] < 1:
+        return chi2_from_p(row["p"])
+    return None
+
+
+def p_of(row: dict, chi2: float | None) -> float | None:
+    if row["p"] is not None and 0 <= row["p"] <= 1:
+        return row["p"]
+    if chi2 is None:
+        return None
+    return two_sided_p(math.sqrt(chi2))
+
+
+def gwas(data: Path, out: Path) -> list[dict]:
+    refuse_genotypes(data)
+    src = find_input(data, ["sumstats.tsv", "summary_stats.tsv", "gwas.tsv", "assoc.tsv"])
+    if src is None:
+        raise SystemExit("需要 summary statistics（snp 与 p，或 beta 与 se）。不是 PLINK / REGENIE / SAIGE。")
+    rows = read_sumstats(src)
+    scored = []
+    for row in rows:
+        chi2 = chi2_of(row)
+        if chi2 is None or chi2 < 0:
+            continue
+        scored.append((row, chi2, p_of(row, chi2)))
+    if len(scored) < 3:
+        raise SystemExit("能算出卡方的 SNP 少于 3 个。")
+    lam = median_num([item[1] for item in scored]) / CHI2_MEDIAN
+    hits = [item for item in scored if item[2] is not None and item[2] < GWAS_P]
+    hits.sort(key=lambda item: item[2] if item[2] is not None else 1)
+    hit_rows = []
+    for row, chi2, p in hits:
+        hit_rows.append([
+            row["snp"],
+            row["chr"],
+            row["pos"],
+            "" if row["beta"] is None else f"{row['beta']:.4f}",
+            "" if row["se"] is None else f"{row['se']:.4f}",
+            f"{p:.3e}",
+            f"{chi2:.4f}",
+        ])
+    ps = [item[2] for item in scored if item[2] is not None]
+    min_p = min(ps) if ps else 1.0
+    write_tsv(out / "hits.tsv", ["snp", "chr", "pos", "beta", "se", "p", "chi2"], hit_rows)
+    write_tsv(out / "gwas_qc.tsv", ["n_snps", "n_hits", "lambda_gc", "min_p"], [[len(scored), len(hits), f"{lam:.4f}", f"{min_p:.3e}"]])
+    (out / "REPORT.md").write_text(
+        f"# GWAS 表级质控\n\n{len(scored)} 个 SNP，p<5e-8 的位点 {len(hits)} 个，lambda GC={lam:.4f}。不是全基因组关联调用器。\n",
+        encoding="utf-8",
+    )
+    return [
+        {"id": "gwas.hits", "path": "hits.tsv", "kind": "table"},
+        {"id": "gwas.qc", "path": "gwas_qc.tsv", "kind": "table"},
+    ]
+
 RUNNERS = {
     "enrichment-v1": enrichment,
     "plot-pro-v1": plot_pro,
@@ -2147,6 +2549,8 @@ RUNNERS = {
     "infercnv-v1": infercnv,
     "hic-v1": hic,
     "scatac-multiome-v1": scatac,
+    "longread-v1": longread,
+    "gwas-v1": gwas,
 }
 
 
