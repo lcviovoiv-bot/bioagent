@@ -105,7 +105,15 @@ describe("all catalog pipeline flows (Biomni demo inputs)", () => {
         /fetch failed|ECONNREFUSED|gateway down|network|BIOGENIUS_GATEWAY_TOKEN/i.test(r.error || ""),
     );
     const publicApiClosed = new Set(["structure-query-v1", "pharmacology-admet-v1"]);
+    const gpuWeightRefuse = new Set(["protein-design-v1", "sc-foundation-v1"]);
+    const gpuFails = failed.filter((r) => gpuWeightRefuse.has(r.id));
+    assert.equal(gpuFails.length, gpuWeightRefuse.size, JSON.stringify(gpuFails, null, 2));
+    for (const row of gpuFails) {
+      assert.match(row.error || "", /GPU|权重/);
+      assert.match(row.error || "", /拒绝/);
+    }
     const otherFails = failed.filter((r) => {
+      if (gpuWeightRefuse.has(r.id)) return false;
       if (r.id === "biogenius-v1" && gatewayDown.includes(r)) return false;
       if (publicApiClosed.has(r.id) && process.env.BIOGENIUS_EXTERNAL_DBS !== "1") {
         return !/BIOGENIUS_EXTERNAL_DBS|不写入占位|不返回占位/.test(r.error || "");

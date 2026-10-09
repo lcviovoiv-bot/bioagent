@@ -313,6 +313,7 @@ export const SKU_GPU_TIER: Record<string, GpuTier> = {
   "bioimaging-seg-v1": "cpu_ok",
   "tcr-bcr-v1": "cpu_ok",
   "sc-foundation-v1": "gpu_required",
+  "protein-design-v1": "gpu_required",
   "proteomics-v1": "gpu_helpful"
 };
 
@@ -413,7 +414,7 @@ export const EXISTING_SKU_RUNTIME: Record<string, SkuRuntimeMeta> = {
     fiSkillDir: "scfoundation-model-agent",
     declaredDeps: ["PyTorch", "scGPT/scFoundation weights"],
     requiredRuntimeNotes:
-      "gpu_required for FM weights; SKILL.md PyTorch mention ≠ every path needs GPU torch.",
+      "gpu_required. Weights are not vendored. Missing GPU or weights refuses the job; inference is not wired, so Foundation-lite labels are not written.",
   },
 };
 

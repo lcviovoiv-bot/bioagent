@@ -1,7 +1,6 @@
 import { BIOGENIUS_PRICE_FEN, BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN } from "@/lib/money";
 import {
   EXISTING_SKU_RUNTIME,
-  gpuTierLabel,
   gpuTierOfSku,
   layerRoleOfSku,
   type GpuTier,
@@ -15,6 +14,7 @@ import {
 } from "@/lib/pipelines/external-deps";
 import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
 import { tianheRunTaskScript } from "@/lib/genomes/reference";
+import { gpuWeightRefusal, isGpuWeightSku } from "@/lib/pipelines/real/gpu-weights";
 import { isHeavyTianheRunner, isServerRealRunner } from "@/lib/pipelines/real/ids";
 import { SANDBOX_96_REFUSAL } from "@/lib/pipelines/real/runners/batch-k";
 import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
@@ -740,6 +740,8 @@ export function userRunnablePipelineLabel(): string {
  * else unfinished → BioGenius multi-agent hub.
  */
 export function userFacingPipelineId(id: string): string {
+  // Keep the id so chat does not silently reroute a GPU/weight refusal onto BioGenius.
+  if (isGpuWeightSku(id)) return id;
   if (productionComputeWired(id)) return id;
   if (id === "plot-pro-v1") return "plot-agent-v1";
   return "biogenius-v1";
@@ -752,6 +754,8 @@ export function userFacingPipelineId(id: string): string {
  * first-class; hybrid/stub maturities now also compute from inputs.
  */
 export function productionComputeWired(id: string): boolean {
+  // No inference binary and no vendored weights. A billed run cannot finish.
+  if (isGpuWeightSku(id)) return false;
   try {
     getPipeline(id);
     return true;
@@ -843,6 +847,8 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
     throw new Error(`pipeline ${id} 即将上线，暂不可提交`);
   }
   if (id === "sandbox-96") throw new Error(SANDBOX_96_REFUSAL);
+  const gpuRefusal = gpuWeightRefusal(id);
+  if (gpuRefusal) throw new Error(gpuRefusal);
   if ((id === "wgs-v1" || id === "wes-v1") && inferSpecies(params) === "human") {
     throw new Error(HUMAN_GENETICS_REFUSAL);
   }
@@ -931,7 +937,10 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     return ["读取计数矩阵", "调用已上线的 sc-annotation", "请求语言模型则失败", "回传 workflow.tsv"];
   }
   if (p.id === "sc-foundation-v1") {
-    return ["检查 GPU / sc-base（可选）", "foundation-lite 零样本注释", "不与参考层混装"];
+    return ["检查 GPU 与 scGPT/scFoundation 权重", "缺任一则拒绝", "不写 Foundation-lite 标签"];
+  }
+  if (p.id === "protein-design-v1") {
+    return ["检查 GPU 与 LigandMPNN/BindCraft 权重", "缺任一则拒绝", "不生成设计序列"];
   }
   if (p.id === "tooluniverse-bus-v1") {
     return ["读取 routes.tsv", "逐边调用已注册 runner", "缺凭证或未注册则整单失败", "回传 routes_result.tsv"];
@@ -984,8 +993,10 @@ export function catalogHonestyNote(id: string): string {
   if (id === "scatac-multiome-v1") return "天河汇总已定量 peak×细胞表；不跑 Cell Ranger ARC";
   if (id === "sc-cellagent-v1") return "进程内只转发 sc-annotation；请求语言模型时失败（needs_env），不返回占位标签";
   if (id === "sc-foundation-v1") {
-    const tier = gpuTierOfSku(id);
-    return `foundation 注释层 Phase 4（lite 可跑）；${tier ? gpuTierLabel(tier) : "GPU"}；不与 CellTypist 混装`;
+    return "需要 GPU 与 scGPT/scFoundation 权重；权重未捆绑，缺则拒绝，不跑 Foundation-lite";
+  }
+  if (id === "protein-design-v1") {
+    return "需要 GPU 与 LigandMPNN/BindCraft 权重；权重未捆绑，缺则拒绝，不返回设计序列";
   }
   if (id === "spatial-deconv-v1") return "天河 NNLS 签名投影；请求 RCTD / SPOTlight 时失败，不调用 spatial-r";
   if (id === "tooluniverse-bus-v1") return "按路由表调用已注册真实 SKU；缺凭证的边失败，不跳过；不是 Scanpy";

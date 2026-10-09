@@ -10,6 +10,7 @@ import { formatDegTsv, parseCounts, parseTsv, runDeseqLike, type DegRow } from "
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { isFastqName, runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { runPlot } from "@/lib/plot/run";
+import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
 
 export const LOCAL_METHOD_NOTE =
   "本地数据驱动分析（Node 实现）：结果依赖上传/演示输入矩阵计算，不是固定占位常量。完整 Scanpy/RCTD/HPC 环境就绪后可无缝切换同 SKU。";
@@ -569,6 +570,8 @@ export async function runCatalogLocalAnalysis(input: {
   onLog?: (line: string) => void;
 }): Promise<{ log: string }> {
   const id = input.pipelineId;
+  const gpuRefusal = gpuWeightRefusal(id);
+  if (gpuRefusal) throw new Error(gpuRefusal);
   if (id === "plot-pro-v1" || id === "plot-agent-v1") {
     const src = await resolveInputText(input.workDir, ["table.tsv", "deg.tsv"], "data/demo/deg.tsv");
     if (!src) throw new Error("缺少 table.tsv / deg.tsv");

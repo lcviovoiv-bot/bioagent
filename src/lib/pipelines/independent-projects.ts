@@ -172,7 +172,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
   project({
     id: "sc-foundation-v1",
     name: "单细胞基础模型注释",
-    description: `Phase 4 foundation-lite：scFoundation / scGPT 零样本注释边界。建议 GPU。不与 CellTypist 参考层混装。权重未捆绑。${HONEST_HYBRID}`,
+    description:
+      "需要 GPU 与 scGPT/scFoundation/Geneformer 权重（未随仓库捆绑）。缺少 GPU 或权重时拒绝提交，不返回 Foundation-lite 标签，也不与 CellTypist 混装。",
     priceFen: 2000,
     priceMode: "per_run",
     unit: "项目",
@@ -185,7 +186,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     runtimeEnv: "sc-base",
     installPhase: 4,
     fiSkillDir: "scfoundation-model-agent",
-    runtimeNotes: "GPU NVIDIA ~24GB recommended; model weights not vendored. Scanpy/Squidpy paths do not need GPU.",
+    runtimeNotes: "GPU and unvendored scGPT/scFoundation weights are required. This SKU does not fall through to a Scanpy label.",
   }),
   project({
     id: "st-agent-v1",
