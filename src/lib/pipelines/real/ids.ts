@@ -91,7 +91,8 @@ export const HEAVY_TIANHE_IDS = [
   // Batch H: BAM/PAF/SV summary and summary-statistics QC. Not assembly or a GWAS caller.
   "longread-v1",
   "gwas-v1",
-  // Called-VCF QC only. BWA / GATK / bcftools stay unwired and fail closed.
+  // Tianhe run_task.sh aligns FASTQ/BAM (BWA-MEM, samtools, GATK) and still summarizes a called VCF.
+  // The in-process runner only summarizes a called VCF and fail-closes reads.
   "wgs-v1",
   "wes-v1",
 ] as const;

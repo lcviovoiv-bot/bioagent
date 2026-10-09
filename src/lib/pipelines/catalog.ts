@@ -408,7 +408,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "wes-v1",
     name: "WES 重测序",
     description:
-      "天河上汇总已呼叫的 VCF（SNV、indel、Ti/Tv）。有靶区 BED 时计算 on-target。不跑 BWA、GATK 或 bcftools，FASTQ/BAM 会失败。",
+      "天河对 FASTQ/BAM 做 BWA-MEM（有 BWA-MEM2 及索引则优先）、samtools 排序索引和 GATK 呼叫；肿瘤/正常用 Mutect2。未点名 GATK 且 GATK 缺失时，胚系才回退 bcftools，否则失败。已呼叫 VCF 仍只汇总 SNV、indel、Ti/Tv，有靶区 BED 时计算 on-target。工具或参考缺失不返回占位位点。",
     priceFen: 3000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(3000, "样本"),
@@ -424,7 +424,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "wgs-v1",
     name: "WGS 重测序",
     description:
-      "天河上汇总已呼叫的 VCF（SNV、indel、Ti/Tv）。不跑 BWA、GATK 或 bcftools，FASTQ/BAM 会失败。不判断人类遗传资源申报是否完成。",
+      "天河对 FASTQ/BAM 做 BWA-MEM（有 BWA-MEM2 及索引则优先）、samtools 排序索引和 GATK HaplotypeCaller；肿瘤/正常用 Mutect2。未点名 GATK 且 GATK 缺失时，胚系才回退 bcftools，否则失败。已呼叫 VCF 仍只汇总 SNV、indel、Ti/Tv。工具或参考缺失不返回占位位点。不判断人类遗传资源申报是否完成。",
     priceFen: 8000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(8000, "样本"),
@@ -917,10 +917,10 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   }
   if (p.id === "biogenius-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
   if (p.id === "ngs-analysis-v1") {
-    return ["识别峰表 / ATAC / miRNA / 甲基化 / WGS / WES", "WGS/WES 只汇总已呼叫 VCF", "路由到已接通 runner", "生产机不改跑重表"];
+    return ["识别峰表 / ATAC / miRNA / 甲基化 / WGS / WES", "WGS/WES 已呼叫 VCF 在这里汇总，FASTQ 走天河", "路由到已接通 runner", "生产机不改跑重表"];
   }
   if (p.id === "wgs-v1" || p.id === "wes-v1") {
-    return ["拒绝 FASTQ/BAM 与 BWA/GATK/bcftools", "读取已呼叫 VCF", "统计 SNV、indel 与 Ti/Tv", "有靶区 BED 时计算 on-target"];
+    return ["FASTQ/BAM：BWA-MEM 或 BWA-MEM2 比对", "samtools 排序与索引", "GATK HaplotypeCaller，肿瘤/正常用 Mutect2", "已呼叫 VCF 只汇总；WES 用 BED 计算 on-target"];
   }
   if (p.id === "bulk-bridge-v1") {
     return ["读取 bulk 与单细胞参考", "deconv 或 trajblend", "写出比例表 / 过渡细胞表"];
@@ -975,10 +975,10 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
 }
 
 export function catalogHonestyNote(id: string): string {
-  if (id === "wgs-v1" || id === "wes-v1") return "只汇总已呼叫 VCF；BWA/GATK/bcftools 未接入，FASTQ/BAM 失败，不返回占位位点";
+  if (id === "wgs-v1" || id === "wes-v1") return "天河 FASTQ/BAM 跑 BWA-MEM 或 BWA-MEM2、samtools、GATK；未点名且 GATK 缺失时胚系才用 bcftools。已呼叫 VCF 只汇总。缺工具或参考则失败，不返回占位位点";
   if (id === "sandbox-96") return "可提交。缺队列或按时计费时 needs_env。分区空闲不足 96 核、作业未运行或网关未接通时 needs_feature。只有进入运行才写会话，未打开不收费";
   if (id === "bioimaging-seg-v1") return "仅 method=threshold 的 64×64 数值表；无 GPU 权重或请求 nnU-Net/配准时失败，不返回占位分割";
-  if (id === "ngs-analysis-v1") return "路由到已接通的表级 NGS runner，含 WGS/WES 的 VCF 汇总；生产机不改跑重表";
+  if (id === "ngs-analysis-v1") return "路由到已接通的表级 NGS runner。WGS/WES 的已呼叫 VCF 在这里汇总，FASTQ 比对在天河；生产机不改跑重表";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径（本地执行）";
   if (id === "scrna-seq-v1") {
     return "天河 yhbatch：表达矩阵 QC / PCA / k-means；FASTQ 与 Cell Ranger 不在本 SKU";

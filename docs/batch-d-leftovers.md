@@ -2,7 +2,7 @@
 
 阶段 1 和本批已经接通的 SKU 见 `docs/sku-capability-matrix.md` 的阶段 1。本文件只记录仍然拒绝提交的条目，避免把占位结果写成成功。
 
-`wgs-v1` 和 `wes-v1` 已接到 `run_task.sh` 的已呼叫 VCF 汇总。人源不再被 `assertPipelineSubmittable` 挡住。BWA、GATK、bcftools 仍未接入，FASTQ/BAM 失败。
+`wgs-v1` 和 `wes-v1` 在 `run_task.sh` 上既汇总已呼叫 VCF，也对 FASTQ/BAM 跑 BWA-MEM、samtools 和 GATK。人源不再被 `assertPipelineSubmittable` 挡住。工具或参考缺失时失败，不返回占位位点。生产机进程内仍然只汇总小 VCF。
 
 `physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 已经在生产机进程内有真实 runner。`pipelines/tianhe/analysis.py` 故意没有它们的副本：输入规模小，不走 yhbatch。
 

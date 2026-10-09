@@ -23,8 +23,10 @@ peak-by-cell count table. longread-v1 summarizes an existing BAM, PAF, or SV
 table and refuses de novo assembly. gwas-v1 scores an existing
 summary-statistics table and does not call genotypes. None of them call MACS2,
 Bismark, RCTD, SPOTlight, ASCAT, NMF, ABC, ChromHMM, inferCNV, Juicer, Cell Ranger,
-Flye, or PLINK. Human WGS/WES stay unregistered so this script exits instead of
-writing a placeholder.
+Flye, or PLINK. wgs-v1 and wes-v1 summarize an already-called VCF. FASTQ or BAM
+continues through BWA-MEM (or BWA-MEM2), samtools, and GATK; bcftools is only
+the germline fallback when GATK is absent and was not named. Missing tools or
+references exit instead of writing a placeholder report.
 """
 
 from __future__ import annotations
@@ -34,7 +36,10 @@ import math
 import os
 import random
 import re
+import shlex
+import shutil
 import struct
+import subprocess
 import sys
 import zlib
 from pathlib import Path
@@ -233,8 +238,30 @@ ALLOWED_METHODS = {
     "scatac-multiome-v1": {"", "table", "counts"},
     "longread-v1": {"", "summary", "paf", "bam", "sv"},
     "gwas-v1": {"", "sumstats", "summary", "table"},
-    "wgs-v1": {"", "vcf", "summary", "qc"},
-    "wes-v1": {"", "vcf", "summary", "qc"},
+    "wgs-v1": {
+        "", "vcf", "summary", "qc",
+        "bwa", "bwa-mem", "bwamem", "bwa_mem",
+        "bwa-mem2", "bwamem2", "bwa_mem2",
+        "gatk", "haplotypecaller", "gatk-haplotypecaller", "gatk_haplotypecaller",
+        "mutect", "mutect2", "bcftools", "samtools",
+    },
+    "wes-v1": {
+        "", "vcf", "summary", "qc",
+        "bwa", "bwa-mem", "bwamem", "bwa_mem",
+        "bwa-mem2", "bwamem2", "bwa_mem2",
+        "gatk", "haplotypecaller", "gatk-haplotypecaller", "gatk_haplotypecaller",
+        "mutect", "mutect2", "bcftools", "samtools",
+    },
+}
+
+# Named callers this script does not run. BWA, samtools, GATK, and bcftools are allowed.
+_UNWIRED_VARIANT_CALLERS = {
+    "deepvariant": "DeepVariant 未接入。",
+    "strelka": "Strelka 未接入。",
+    "freebayes": "FreeBayes 未接入。",
+    "sentieon": "Sentieon 未接入。",
+    "dragen": "DRAGEN 未接入。",
+    "clair3": "Clair3 未接入。",
 }
 
 BLOCKED_METHODS = {
@@ -342,40 +369,8 @@ BLOCKED_METHODS = {
         "fastgwa": "fastGWA 未接通。",
         "gemma": "GEMMA 未接通。",
     },
-    "wgs-v1": {
-        "bwa": "BWA 未接入。",
-        "bwa-mem": "BWA-MEM 未接入。",
-        "bwamem": "BWA-MEM 未接入。",
-        "gatk": "GATK 未接入。",
-        "haplotypecaller": "HaplotypeCaller 未接入。",
-        "mutect": "Mutect2 未接入。",
-        "mutect2": "Mutect2 未接入。",
-        "bcftools": "bcftools 未接入。",
-        "samtools": "samtools 未接入本步骤。",
-        "deepvariant": "DeepVariant 未接入。",
-        "strelka": "Strelka 未接入。",
-        "freebayes": "FreeBayes 未接入。",
-        "sentieon": "Sentieon 未接入。",
-        "dragen": "DRAGEN 未接入。",
-        "clair3": "Clair3 未接入。",
-    },
-    "wes-v1": {
-        "bwa": "BWA 未接入。",
-        "bwa-mem": "BWA-MEM 未接入。",
-        "bwamem": "BWA-MEM 未接入。",
-        "gatk": "GATK 未接入。",
-        "haplotypecaller": "HaplotypeCaller 未接入。",
-        "mutect": "Mutect2 未接入。",
-        "mutect2": "Mutect2 未接入。",
-        "bcftools": "bcftools 未接入。",
-        "samtools": "samtools 未接入本步骤。",
-        "deepvariant": "DeepVariant 未接入。",
-        "strelka": "Strelka 未接入。",
-        "freebayes": "FreeBayes 未接入。",
-        "sentieon": "Sentieon 未接入。",
-        "dragen": "DRAGEN 未接入。",
-        "clair3": "Clair3 未接入。",
-    },
+    "wgs-v1": _UNWIRED_VARIANT_CALLERS,
+    "wes-v1": _UNWIRED_VARIANT_CALLERS,
 }
 
 
@@ -2557,19 +2552,6 @@ _BASES = set("ACGTN")
 _MAX_VARIANTS = 20_000
 
 
-def refuse_variant_reads(pipeline: str, data: Path) -> None:
-    folder = data / "in"
-    if not folder.is_dir():
-        return
-    banned = (".fastq", ".fastq.gz", ".fq", ".fq.gz", ".bam", ".cram", ".sam", ".ubam")
-    for path in folder.iterdir():
-        name = path.name.lower()
-        if any(name.endswith(suffix) for suffix in banned) or "fastq" in name:
-            raise SystemExit(
-                f"{pipeline} 只汇总已呼叫的 VCF。目录里有 {path.name}。BWA、GATK、bcftools 未接入本脚本，不会从读段或 BAM 呼叫变异，也不返回占位位点。"
-            )
-
-
 def _parse_bed(path: Path) -> list[tuple[str, int, int]]:
     intervals: list[tuple[str, int, int]] = []
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -2612,31 +2594,46 @@ def _on_target(chrom: str, pos: int, intervals: list[tuple[str, int, int]]) -> b
     return any(name == chrom and start < pos <= end for name, start, end in intervals)
 
 
-def variant_qc(data: Path, out: Path, assay: str) -> list[dict]:
-    pipeline = f"{assay}-v1"
-    refuse_variant_reads(pipeline, data)
-    vcfs = []
+def _list_vcfs(data: Path) -> list[Path]:
     folder = data / "in"
-    if folder.is_dir():
-        vcfs = sorted(path for path in folder.iterdir() if path.is_file() and path.name.lower().endswith(".vcf"))
-    if len(vcfs) > 1:
-        raise SystemExit(f"{pipeline} 请只提交一个 VCF。不会把多份 VCF 合成呼叫结果。")
-    src = find_input(data, ["variants.vcf", "calls.vcf"]) or (vcfs[0] if vcfs else None)
-    if src is None:
-        raise SystemExit(f"{pipeline} 需要已呼叫的 VCF。BWA、GATK、bcftools 未接入，不会从 FASTQ 或 BAM 生成占位变异。")
+    if not folder.is_dir():
+        return []
+    return sorted(path for path in folder.iterdir() if path.is_file() and path.name.lower().endswith(".vcf"))
+
+
+def _find_bed(data: Path) -> Path | None:
     bed_path = find_input(data, ["targets.bed", "intervals.bed", "capture.bed"])
+    folder = data / "in"
     if bed_path is None and folder.is_dir():
         beds = sorted(path for path in folder.iterdir() if path.is_file() and path.name.lower().endswith(".bed"))
         bed_path = beds[0] if beds else None
+    return bed_path
+
+
+def variant_qc(data: Path, out: Path, assay: str, src: Path | None = None, *, produced: bool = False, note: str = "") -> list[dict]:
+    pipeline = f"{assay}-v1"
+    if src is None:
+        vcfs = _list_vcfs(data)
+        if len(vcfs) > 1:
+            raise SystemExit(f"{pipeline} 请只提交一个 VCF。不会把多份 VCF 合成呼叫结果。")
+        src = find_input(data, ["variants.vcf", "calls.vcf"]) or (vcfs[0] if vcfs else None)
+    if src is None:
+        raise SystemExit(f"{pipeline} 需要已呼叫的 VCF，或 FASTQ/BAM。当前没有这两类输入。不会生成占位变异。")
+    bed_path = _find_bed(data)
     intervals = _parse_bed(bed_path) if bed_path is not None else []
     if bed_path is not None and not intervals:
         raise SystemExit("靶区 BED 没有可用区间。WES 的 on-target 需要 chrom、start、end。")
-    text = src.read_text(encoding="utf-8")
+    if src.stat().st_size >= 2:
+        with src.open("rb") as handle:
+            magic = handle.read(2)
+        if magic == b"\x1f\x8b":
+            raise SystemExit("gzip VCF 不在这里解压。请提交未压缩的 VCF，或让 GATK/bcftools 写出未压缩 VCF。")
     header = None
-    for line in text.splitlines():
-        if line.startswith("#CHROM"):
-            header = line[1:].split("\t")
-            break
+    with src.open(encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            if line.startswith("#CHROM"):
+                header = line[1:].rstrip("\n").split("\t")
+                break
     if header is None:
         raise SystemExit("VCF 缺少 #CHROM 表头。不会用 BWA/GATK/bcftools 补呼叫。")
     folded = [cell.strip().lower() for cell in header]
@@ -2646,39 +2643,42 @@ def variant_qc(data: Path, out: Path, assay: str) -> list[dict]:
     if min(chrom_i, pos_i, ref_i, alt_i) < 0:
         raise SystemExit("VCF 需要 CHROM、POS、REF、ALT。这不是变异呼叫。")
     n_records = n_snv = n_indel = n_symbolic = n_pass = n_ts = n_tv = n_on = 0
-    for line in text.splitlines():
-        if not line.strip() or line.startswith("#"):
-            continue
-        cells = line.split("\t")
-        chrom = cells[chrom_i] if chrom_i < len(cells) else ""
-        try:
-            pos = int(cells[pos_i]) if pos_i < len(cells) else 0
-        except ValueError:
-            continue
-        ref = cells[ref_i] if ref_i < len(cells) else ""
-        alt = cells[alt_i] if alt_i < len(cells) else ""
-        if not chrom or pos < 1 or not ref or not alt:
-            continue
-        n_records += 1
-        if n_records > _MAX_VARIANTS:
-            raise SystemExit(f"VCF 超过 {_MAX_VARIANTS} 条。请拆开后再提交。本步骤不呼叫变异。")
-        filt = cells[filter_i] if filter_i >= 0 and filter_i < len(cells) and cells[filter_i] else "."
-        if filt in {"PASS", "."}:
-            n_pass += 1
-        kind = _allele_kind(ref, alt)
-        if kind == "snv":
-            n_snv += 1
-            if _is_transition(ref, alt):
-                n_ts += 1
+    with src.open(encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            if not line.strip() or line.startswith("#"):
+                continue
+            cells = line.rstrip("\n").split("\t")
+            chrom = cells[chrom_i] if chrom_i < len(cells) else ""
+            try:
+                pos = int(cells[pos_i]) if pos_i < len(cells) else 0
+            except ValueError:
+                continue
+            ref = cells[ref_i] if ref_i < len(cells) else ""
+            alt = cells[alt_i] if alt_i < len(cells) else ""
+            if not chrom or pos < 1 or not ref or not alt:
+                continue
+            n_records += 1
+            if not produced and n_records > _MAX_VARIANTS:
+                raise SystemExit(f"VCF 超过 {_MAX_VARIANTS} 条。请拆开后再提交。本步骤不呼叫变异。")
+            filt = cells[filter_i] if filter_i >= 0 and filter_i < len(cells) and cells[filter_i] else "."
+            if filt in {"PASS", "."}:
+                n_pass += 1
+            kind = _allele_kind(ref, alt)
+            if kind == "snv":
+                n_snv += 1
+                if _is_transition(ref, alt):
+                    n_ts += 1
+                else:
+                    n_tv += 1
+            elif kind == "indel":
+                n_indel += 1
             else:
-                n_tv += 1
-        elif kind == "indel":
-            n_indel += 1
-        else:
-            n_symbolic += 1
-        if intervals and _on_target(chrom, pos, intervals):
-            n_on += 1
+                n_symbolic += 1
+            if intervals and _on_target(chrom, pos, intervals):
+                n_on += 1
     if n_records == 0:
+        if produced:
+            raise SystemExit("呼叫结果里没有可用的变异记录。作业失败，不返回占位位点。")
         raise SystemExit("VCF 里没有可用的变异记录。不会用 BWA/GATK/bcftools 补呼叫。")
     titv = "NA" if n_tv == 0 else f"{n_ts / n_tv:.4f}"
     n_on_target = "NA" if not intervals else str(n_on)
@@ -2689,19 +2689,448 @@ def variant_qc(data: Path, out: Path, assay: str) -> list[dict]:
         [[assay, n_records, n_snv, n_indel, n_symbolic, n_pass, n_ts, n_tv, titv, n_on_target, fraction]],
     )
     captured = "没有靶区 BED，不算 on-target" if n_on_target == "NA" else f"靶区内 {n_on_target} 条（{fraction}）"
-    (out / "REPORT.md").write_text(
-        f"# {assay.upper()} VCF 汇总\n\n{n_records} 条：SNV {n_snv}、indel {n_indel}，Ti/Tv {titv}。{captured}。不是 BWA/GATK/bcftools 呼叫。\n",
-        encoding="utf-8",
-    )
-    return [{"id": f"{assay}.qc", "path": "variant_qc.tsv", "kind": "table"}]
+    if produced:
+        body = f"# {assay.upper()} 变异呼叫\n\n{note}\n\n{n_records} 条：SNV {n_snv}、indel {n_indel}，Ti/Tv {titv}。{captured}。\n"
+    else:
+        body = f"# {assay.upper()} VCF 汇总\n\n{n_records} 条：SNV {n_snv}、indel {n_indel}，Ti/Tv {titv}。{captured}。不是 BWA/GATK/bcftools 呼叫。\n"
+    (out / "REPORT.md").write_text(body, encoding="utf-8")
+    outputs = [{"id": f"{assay}.qc", "path": "variant_qc.tsv", "kind": "table"}]
+    if produced:
+        outputs.insert(0, {"id": f"{assay}.calls", "path": "calls.vcf", "kind": "file"})
+        outputs.append({"id": f"{assay}.stages", "path": "stages.tsv", "kind": "table"})
+    return outputs
+
+
+_SAMTOOLS_FALLBACK = "/vol8/appsoftware/samtools-1.18/samtools/bin/samtools"
+_ALIGN_METHODS = {"bwa", "bwa-mem", "bwamem", "bwa-mem2", "bwamem2"}
+_GERMLINE_GATK = {"gatk", "haplotypecaller", "gatk-haplotypecaller"}
+_SOMATIC_METHODS = {"mutect", "mutect2"}
+_SUMMARY_METHODS = {"", "vcf", "summary", "qc"}
+_FASTQ_MATES = (
+    ("_r1.fastq.gz", "r1"),
+    ("_r2.fastq.gz", "r2"),
+    ("_r1.fq.gz", "r1"),
+    ("_r2.fq.gz", "r2"),
+    ("_1.fastq.gz", "r1"),
+    ("_2.fastq.gz", "r2"),
+    ("_1.fq.gz", "r1"),
+    ("_2.fq.gz", "r2"),
+    ("_r1.fastq", "r1"),
+    ("_r2.fastq", "r2"),
+    ("_r1.fq", "r1"),
+    ("_r2.fq", "r2"),
+    ("_1.fastq", "r1"),
+    ("_2.fastq", "r2"),
+    ("_1.fq", "r1"),
+    ("_2.fq", "r2"),
+    (".fastq.gz", "r1"),
+    (".fq.gz", "r1"),
+    (".fastq", "r1"),
+    (".fq", "r1"),
+)
+
+
+def _norm_method(method: str) -> str:
+    return method.replace("_", "-")
+
+
+def _cpus() -> str:
+    try:
+        return str(max(1, int(os.environ.get("ZS_CPUS", "1"))))
+    except ValueError:
+        return "1"
+
+
+def _executable(candidate: str) -> str | None:
+    if not candidate:
+        return None
+    path = Path(candidate)
+    if path.is_file() and os.access(path, os.X_OK):
+        return str(path)
+    return shutil.which(candidate)
+
+
+def _tool(env_names: tuple[str, ...], names: tuple[str, ...], extras: tuple[str, ...] = ()) -> str | None:
+    for env_name in env_names:
+        found = _executable(os.environ.get(env_name, ""))
+        if found:
+            return found
+    for extra in extras:
+        found = _executable(extra)
+        if found:
+            return found
+    for name in names:
+        found = shutil.which(name)
+        if found:
+            return found
+    return None
+
+
+def _quote(args: list[str]) -> str:
+    return " ".join(shlex.quote(part) for part in args)
+
+
+def _run_shell(script: str) -> None:
+    print(script, flush=True)
+    completed = subprocess.run(["bash", "-o", "pipefail", "-c", script], check=False)
+    if completed.returncode != 0:
+        raise SystemExit(f"命令失败（exit {completed.returncode}）。没有写出成功报告，也不返回占位位点。")
+
+
+def _require_output(path: Path | None) -> None:
+    if path is None:
+        return
+    if not path.is_file() or path.stat().st_size <= 0:
+        raise SystemExit(f"步骤没有生成 {path.name}。作业失败，不返回占位位点。")
+
+
+def _write_stages(out: Path, stages: list[dict]) -> None:
+    lines = ["stage\ttool\tcommand"]
+    for stage in stages:
+        command = str(stage["command"]).replace("\t", "\\t")
+        lines.append(f"{stage['stage']}\t{stage['tool']}\t{command}")
+    (out / "stages.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _reject_unsupported_read(name: str, pipeline: str) -> None:
+    lower = name.lower()
+    if lower.endswith(".cram"):
+        raise SystemExit(f"{pipeline} 不读 CRAM。请提供 FASTQ 或已比对 BAM。作业失败，不返回占位位点。")
+    if lower.endswith(".ubam"):
+        raise SystemExit(f"{pipeline} 不读未比对 uBAM。请提供 FASTQ 或已比对 BAM。作业失败，不返回占位位点。")
+    if lower.endswith(".sam") and not lower.endswith(".bai"):
+        raise SystemExit(f"{pipeline} 不读 SAM。请提供 FASTQ 或 BAM。作业失败，不返回占位位点。")
+
+
+def _sample_role(key: str) -> str:
+    if re.search(r"(^|[._-])(tumor|tumour)($|[._-])", key):
+        return "tumor"
+    if re.search(r"(^|[._-])normal($|[._-])", key):
+        return "normal"
+    return ""
+
+
+def _sanitize_sm(name: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._-")
+    return cleaned or "sample"
+
+
+def _add_sample(samples: dict[str, dict], key: str, pipeline: str, bam: Path | None = None, fastq: Path | None = None, mate: str = "") -> None:
+    if not key:
+        raise SystemExit(f"{pipeline} 无法从文件名得到样本名。")
+    slot = samples.setdefault(key, {"key": key, "r1": None, "r2": None, "bam": None})
+    if bam is not None:
+        if slot["bam"] is not None or slot["r1"] is not None or slot["r2"] is not None:
+            raise SystemExit(f"{pipeline} 样本 {key} 同时有 FASTQ 和 BAM，或有重复 BAM。请只保留一种输入。")
+        slot["bam"] = bam
+        return
+    field = "r2" if mate == "r2" else "r1"
+    if slot["bam"] is not None or slot[field] is not None:
+        raise SystemExit(f"{pipeline} 样本 {key} 的 {field} 重复，或和 BAM 混在一起。")
+    slot[field] = fastq
+
+
+def _collect_samples(data: Path, pipeline: str) -> list[dict]:
+    folder = data / "in"
+    if not folder.is_dir():
+        return []
+    samples: dict[str, dict] = {}
+    for path in sorted(folder.iterdir(), key=lambda item: item.name):
+        if not path.is_file() or path.name.startswith("."):
+            continue
+        _reject_unsupported_read(path.name, pipeline)
+        lower = path.name.lower()
+        if lower.endswith(".bam"):
+            _add_sample(samples, lower[: -len(".bam")], pipeline, bam=path)
+            continue
+        for suffix, mate in _FASTQ_MATES:
+            if lower.endswith(suffix):
+                _add_sample(samples, lower[: -len(suffix)], pipeline, fastq=path, mate=mate)
+                break
+    return list(samples.values())
+
+
+def _somatic_requested(data: Path, method: str) -> bool:
+    if method in _SOMATIC_METHODS:
+        return True
+    mode = requested_field(data, "ZS_VARIANT_MODE", ["mode", "variantMode", "callMode"]).replace("_", "-")
+    return mode in {"somatic", "tumor-normal", "tumour-normal", "mutect", "mutect2"}
+
+
+def _classify_samples(data: Path, pipeline: str, method: str, samples: list[dict]) -> tuple[list[dict], bool]:
+    prepared = []
+    for slot in samples:
+        if slot["r2"] is not None and slot["r1"] is None:
+            raise SystemExit(f"{pipeline} 只有 R2，没有 R1：{slot['key']}。")
+        role = _sample_role(slot["key"])
+        sm = role if role in {"tumor", "normal"} else _sanitize_sm(slot["key"] or "sample")
+        prepared.append({**slot, "role": role, "sm": sm})
+    tumors = [item for item in prepared if item["role"] == "tumor"]
+    normals = [item for item in prepared if item["role"] == "normal"]
+    other = [item for item in prepared if item["role"] == ""]
+    somatic = _somatic_requested(data, method) or bool(tumors or normals)
+    if somatic:
+        if len(tumors) != 1 or len(normals) != 1 or other:
+            raise SystemExit(
+                f"{pipeline} 的肿瘤/正常需要恰好一个 tumor 和一个 normal（FASTQ 或 BAM）。"
+                "不会做 tumor-only Mutect2，也不把多对样本合成一次呼叫。"
+            )
+        return tumors + normals, True
+    if len(prepared) > 1:
+        raise SystemExit(f"{pipeline} 一次只接受一个胚系样本，或一对肿瘤/正常。")
+    return prepared, False
+
+
+def _select_aligner(method: str, bwa: str | None, mem2: str | None, prefixes: list[dict]) -> tuple[str, str, str]:
+    def has(kind: str) -> bool:
+        return any(kind in item.get("kinds", []) for item in prefixes)
+
+    wants_mem2 = method in {"bwa-mem2", "bwamem2"}
+    wants_bwa = method in {"bwa", "bwa-mem", "bwamem"}
+    if wants_mem2:
+        if not mem2 or not has("mem2"):
+            raise SystemExit("请求了 BWA-MEM2，但可执行文件或 MEM2 索引缺失。不会改用 BWA。作业失败，不返回占位位点。")
+        return "bwa-mem2", mem2, "mem2"
+    if wants_bwa:
+        if not bwa or not has("bwa"):
+            raise SystemExit("请求了 BWA-MEM，但 bwa 或经典 BWA 索引缺失。作业失败，不返回占位位点。")
+        return "bwa", bwa, "bwa"
+    if mem2 and has("mem2"):
+        return "bwa-mem2", mem2, "mem2"
+    if bwa and has("bwa"):
+        return "bwa", bwa, "bwa"
+    if not bwa and not mem2:
+        raise SystemExit("未找到 BWA-MEM2 或 BWA-MEM。FASTQ 无法比对。作业失败，不返回占位位点。")
+    raise SystemExit("FASTQ 需要 BWA 索引（经典 .amb/.bwt/.sa 或 BWA-MEM2 .0123/.bwt.2bit.64）。manifest 的 bwa 未指向完整索引。作业失败，不返回占位位点。")
+
+
+def _choose_prefix(prefixes: list[dict], kind: str) -> str:
+    matches = [item for item in prefixes if kind in item.get("kinds", [])]
+    if len(matches) == 1:
+        return str(matches[0]["prefix"])
+    if not matches:
+        raise SystemExit(f"FASTQ 需要 BWA 索引（{kind}）。manifest 的 bwa 未指向完整索引。作业失败，不返回占位位点。")
+    raise SystemExit("BWA 索引前缀多于一个。请在 manifest 的 bwa 字段写明一个前缀。作业失败，不返回占位位点。")
+
+
+def _select_caller(method: str, somatic: bool, gatk: str | None, bcftools: str | None) -> tuple[str, str]:
+    if somatic:
+        if method in _GERMLINE_GATK or method == "bcftools":
+            raise SystemExit("已声明肿瘤/正常。不会用 HaplotypeCaller 或 bcftools 代替 Mutect2。作业失败，不返回占位位点。")
+        if not gatk:
+            raise SystemExit("已声明肿瘤/正常，需要 GATK Mutect2。bcftools 不能代替体细胞呼叫。作业失败，不返回占位位点。")
+        return "mutect2", gatk
+    if method in _GERMLINE_GATK:
+        if not gatk:
+            raise SystemExit("请求了 GATK，但未找到 gatk。不会改用 bcftools。作业失败，不返回占位位点。")
+        return "haplotypecaller", gatk
+    if method == "bcftools":
+        if not bcftools:
+            raise SystemExit("请求了 bcftools，但未找到 bcftools。作业失败，不返回占位位点。")
+        return "bcftools", bcftools
+    if gatk:
+        return "haplotypecaller", gatk
+    if bcftools:
+        return "bcftools", bcftools
+    raise SystemExit("未找到 GATK，也没有可回退的 bcftools。未点名 GATK 时才允许 bcftools 回退。作业失败，不返回占位位点。")
+
+
+def _load_refs(data: Path) -> dict:
+    from reference import variant_refs_for_data
+
+    try:
+        return variant_refs_for_data(data)
+    except SystemExit as exc:
+        message = str(exc)
+        if "BWA" not in message and "GATK" not in message:
+            message += " FASTQ/BAM 呼叫需要这份参考里的 FASTA；FASTQ 还需要 BWA 索引。不会返回占位位点。"
+        raise SystemExit(message) from exc
+
+
+def _bam_sm(samtools: str, bam: Path) -> str:
+    completed = subprocess.run([samtools, "view", "-H", str(bam)], capture_output=True, text=True, check=False)
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout or "").strip()
+        raise SystemExit(f"samtools view -H 失败，无法读取 {bam.name} 的 @RG SM。{detail}作业失败，不返回占位位点。")
+    names = []
+    for line in completed.stdout.splitlines():
+        if not line.startswith("@RG"):
+            continue
+        for field in line.split("\t"):
+            if field.startswith("SM:") and field[3:]:
+                names.append(field[3:])
+    unique = sorted(set(names))
+    if len(unique) != 1:
+        raise SystemExit(f"{bam.name} 需要恰好一个 @RG SM，Mutect2 的 -normal 才能对上。作业失败，不返回占位位点。")
+    return unique[0]
+
+
+def _align_script(aligner: str, cpus: str, sm: str, prefix: str, r1: Path, r2: Path | None, samtools: str, dest: Path) -> str:
+    align = [aligner, "mem", "-t", cpus, "-R", f"@RG\tID:{sm}\tSM:{sm}\tPL:ILLUMINA", prefix]
+    if str(r1).lower().endswith(".gz"):
+        reads = "<(gzip -dc " + shlex.quote(str(r1)) + ")"
+        if r2 is not None:
+            reads += " <(gzip -dc " + shlex.quote(str(r2)) + ")"
+    else:
+        reads = shlex.quote(str(r1))
+        if r2 is not None:
+            reads += " " + shlex.quote(str(r2))
+    sort = [samtools, "sort", "-@", cpus, "-o", str(dest), "-"]
+    return "set -o pipefail; " + _quote(align) + " " + reads + " | " + _quote(sort)
+
+
+def _call_variants(data: Path, out: Path, assay: str, pipeline: str, method: str, samples: list[dict], somatic: bool) -> list[dict]:
+    needs_align = any(sample["bam"] is None for sample in samples)
+    if not needs_align and method in _ALIGN_METHODS:
+        raise SystemExit(f"{pipeline} 请求了 {method}，但输入是已比对 BAM。不会假装重新比对。")
+    bwa = _tool(("BWA", "BWA_MEM"), ("bwa",))
+    mem2 = _tool(("BWA_MEM2",), ("bwa-mem2",))
+    if needs_align and method in {"bwa-mem2", "bwamem2"} and not mem2:
+        raise SystemExit("请求了 BWA-MEM2，但未找到 bwa-mem2。不会改用 BWA。作业失败，不返回占位位点。")
+    if needs_align and method in {"bwa", "bwa-mem", "bwamem"} and not bwa:
+        raise SystemExit("请求了 BWA-MEM，但未找到 bwa。作业失败，不返回占位位点。")
+    if needs_align and not bwa and not mem2:
+        raise SystemExit("未找到 BWA-MEM2 或 BWA-MEM。FASTQ 无法比对。作业失败，不返回占位位点。")
+    samtools = _tool(("SAMTOOLS",), ("samtools",), (_SAMTOOLS_FALLBACK,))
+    if not samtools:
+        raise SystemExit("未找到 samtools。BWA 比对结果无法排序索引。作业失败，不返回占位位点。")
+    gatk = _tool(("GATK",), ("gatk",))
+    bcftools = _tool(("BCFTOOLS",), ("bcftools",))
+    if somatic and not gatk:
+        raise SystemExit("已声明肿瘤/正常，需要 GATK Mutect2。bcftools 不能代替体细胞呼叫。作业失败，不返回占位位点。")
+    if method in _GERMLINE_GATK and not gatk:
+        raise SystemExit("请求了 GATK，但未找到 gatk。不会改用 bcftools。作业失败，不返回占位位点。")
+    if not gatk and not bcftools and not somatic:
+        raise SystemExit("未找到 GATK，也没有可回退的 bcftools。未点名 GATK 时才允许 bcftools 回退。作业失败，不返回占位位点。")
+    refs = _load_refs(data)
+    fasta = Path(refs["fasta"])
+    prefixes = list(refs["prefixes"])
+    aligner_name = ""
+    aligner_bin = ""
+    prefix = ""
+    if needs_align:
+        aligner_name, aligner_bin, kind = _select_aligner(method, bwa, mem2, prefixes)
+        prefix = _choose_prefix(prefixes, kind)
+    caller, caller_bin = _select_caller(method, somatic, gatk, bcftools)
+    bed = _find_bed(data)
+    intervals = _parse_bed(bed) if bed is not None else []
+    if bed is not None and not intervals:
+        raise SystemExit("靶区 BED 没有可用区间。WES 的 on-target 需要 chrom、start、end。")
+    use_bed = assay == "wes" and bed is not None
+    cpus = _cpus()
+    work = data / "work"
+    work.mkdir(parents=True, exist_ok=True)
+    if somatic:
+        for sample in samples:
+            if sample["bam"] is not None:
+                sample["sm"] = _bam_sm(samtools, sample["bam"])
+    stages: list[dict] = []
+    bam_of: dict[str, Path] = {}
+    for sample in samples:
+        dest = work / f"{sample['sm']}.bam"
+        bam_of[sample["sm"]] = dest
+        if sample["bam"] is None:
+            script = _align_script(aligner_bin, cpus, sample["sm"], prefix, sample["r1"], sample["r2"], samtools, dest)
+            stages.append({"stage": "align", "tool": aligner_name, "command": script, "expect": dest})
+        else:
+            sort = [samtools, "sort", "-@", cpus, "-o", str(dest), str(sample["bam"])]
+            stages.append({"stage": "sort", "tool": "samtools", "command": _quote(sort), "expect": dest})
+        index = [samtools, "index", str(dest)]
+        stages.append({"stage": "index", "tool": "samtools", "command": _quote(index), "expect": Path(str(dest) + ".bai")})
+    fai = Path(str(fasta) + ".fai")
+    if not fai.is_file():
+        stages.append({"stage": "faidx", "tool": "samtools", "command": _quote([samtools, "faidx", str(fasta)]), "expect": fai})
+    dict_path = fasta.with_suffix(".dict")
+    if caller != "bcftools" and not dict_path.is_file():
+        stages.append({
+            "stage": "dict",
+            "tool": "gatk",
+            "command": _quote([caller_bin, "CreateSequenceDictionary", "-R", str(fasta), "-O", str(dict_path)]),
+            "expect": dict_path,
+        })
+    vcf = work / "calls.vcf"
+    ordered = [bam_of[sample["sm"]] for sample in samples]
+    if caller == "haplotypecaller":
+        command_args = [caller_bin, "HaplotypeCaller", "-R", str(fasta), "-I", str(ordered[0]), "-O", str(vcf)]
+        if use_bed and bed is not None:
+            command_args.extend(["-L", str(bed)])
+        stages.append({"stage": "call", "tool": "gatk", "command": _quote(command_args), "expect": vcf})
+    elif caller == "mutect2":
+        by_role = {sample["role"]: sample for sample in samples}
+        tumor = by_role["tumor"]
+        normal = by_role["normal"]
+        command_args = [
+            caller_bin, "Mutect2", "-R", str(fasta),
+            "-I", str(bam_of[tumor["sm"]]), "-I", str(bam_of[normal["sm"]]),
+            "-normal", normal["sm"], "-O", str(vcf),
+        ]
+        if use_bed and bed is not None:
+            command_args.extend(["-L", str(bed)])
+        stages.append({"stage": "call", "tool": "gatk", "command": _quote(command_args), "expect": vcf})
+    else:
+        mpileup = [caller_bin, "mpileup", "-f", str(fasta), "-Ou"]
+        if use_bed and bed is not None:
+            mpileup.extend(["-R", str(bed)])
+        mpileup.append(str(ordered[0]))
+        call = [caller_bin, "call", "-mv", "-Ov", "-o", str(vcf)]
+        stages.append({
+            "stage": "call",
+            "tool": "bcftools",
+            "command": "set -o pipefail; " + _quote(mpileup) + " | " + _quote(call),
+            "expect": vcf,
+        })
+    if os.environ.get("ZS_WGS_DRY_RUN", "").strip().lower() in {"1", "true", "yes"}:
+        _write_stages(out, stages)
+        print("演练停止，未执行比对或呼叫，没有变异结果。")
+        raise SystemExit(2)
+    for stage in stages:
+        print(f"--- {stage['stage']} {stage['tool']} ---", flush=True)
+        _run_shell(str(stage["command"]))
+        _require_output(stage.get("expect"))
+    if needs_align:
+        called = f"比对：{aligner_name} mem（{prefix}）。"
+    else:
+        called = "输入是已比对 BAM，未重新比对。"
+    called += "排序索引：samtools。"
+    if caller == "haplotypecaller":
+        called += "呼叫：GATK HaplotypeCaller。"
+    elif caller == "mutect2":
+        called += "呼叫：GATK Mutect2（肿瘤/正常）。"
+    else:
+        if method == "bcftools":
+            called += "呼叫：bcftools call（本次点名 bcftools）。"
+        else:
+            called += "呼叫：bcftools call。GATK 不在环境中，且本次没有点名 GATK，按文档回退到 bcftools。点名 GATK 或 Mutect2 时不会回退。"
+    called += f"参考：{refs['species']}/{refs['build']}。"
+    if assay == "wes" and bed is not None:
+        called += f"靶区 BED：{bed.name}，已传给呼叫器，并据此计算 on-target。"
+    elif assay == "wes":
+        called += "没有靶区 BED，WES 呼叫未限制区间，不算 on-target。"
+    shutil.copyfile(vcf, out / "calls.vcf")
+    _write_stages(out, stages)
+    return variant_qc(data, out, assay, src=out / "calls.vcf", produced=True, note=called)
+
+
+def variant_entry(data: Path, out: Path, assay: str) -> list[dict]:
+    pipeline = f"{assay}-v1"
+    method = _norm_method(requested_method(data))
+    samples = _collect_samples(data, pipeline)
+    prepared, somatic = _classify_samples(data, pipeline, method, samples)
+    if prepared and _list_vcfs(data):
+        raise SystemExit(f"{pipeline} 同时有已呼叫 VCF 和 FASTQ/BAM。请只提交一种输入。不会把已有 VCF 当成这次呼叫的结果。")
+    if prepared:
+        return _call_variants(data, out, assay, pipeline, method, prepared, somatic)
+    if method not in _SUMMARY_METHODS:
+        raise SystemExit(f"{pipeline} 请求了 {method}，但目录里没有 FASTQ 或 BAM。已呼叫 VCF 不会被重新呼叫。")
+    return variant_qc(data, out, assay)
 
 
 def wgs(data: Path, out: Path) -> list[dict]:
-    return variant_qc(data, out, "wgs")
+    return variant_entry(data, out, "wgs")
 
 
 def wes(data: Path, out: Path) -> list[dict]:
-    return variant_qc(data, out, "wes")
+    return variant_entry(data, out, "wes")
 
 
 RUNNERS = {

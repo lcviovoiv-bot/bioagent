@@ -37,9 +37,23 @@ exec > >(tee -a "$OUT_DIR/task.log") 2>&1
 
 echo "=== [$(date)] 天河分析 ${TASK_ID} tenant=${TENANT_ID} queue=${ZS_QUEUE} cpus=${ZS_CPUS} ==="
 echo "node=$(hostname) arch=$(uname -m) scratch=$DATA_DIR"
+# wgs-v1 / wes-v1 read these when the input is FASTQ or BAM. A called VCF
+# never invokes them. analysis.py exits non-zero if a required binary or the
+# species FASTA/BWA index is missing; it does not write a success REPORT.
+#   BWA / BWA_MEM     bwa (classic BWA-MEM). PATH if unset.
+#   BWA_MEM2          bwa-mem2. Used when the binary and a MEM2 index both exist.
+#   SAMTOOLS          default also checks the center samtools 1.18 prefix.
+#   GATK              gatk wrapper (HaplotypeCaller, Mutect2, CreateSequenceDictionary).
+#   BCFTOOLS          germline mpileup|call only when GATK is absent and unnamed.
+#   ZS_WGS_DRY_RUN=1  write out/stages.tsv and exit 2. No REPORT.md.
+#   ZS_VARIANT_MODE   somatic | tumor-normal selects Mutect2 when names do not.
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/env.sh"
 tianhe_activate_envs
+LOCAL_LIBS="${TIANHE_LOCAL_LIBS:-/vol8/home/hnyy_lc/zhisheng-test/libs}"
+if [[ -d "$LOCAL_LIBS" ]]; then
+  export LD_LIBRARY_PATH="${LOCAL_LIBS}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
 
 if [[ -f "$DATA_DIR/code/genome.json" ]]; then
   echo "--- genome.json ---"

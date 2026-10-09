@@ -56,7 +56,7 @@ export function refuseAlignmentInputs(pipelineId: string, names: Iterable<string
   for (const name of names) {
     if (READ_OR_ALIGN.test(name) || /fastq/i.test(name)) {
       throw new RunnerUserError(
-        `${pipelineId} 只汇总已呼叫的 VCF。目录里有 ${name}。BWA、GATK、bcftools 未接入本脚本，不会从读段或 BAM 呼叫变异，也不返回占位位点。`,
+        `${pipelineId} 只汇总已呼叫的 VCF。目录里有 ${name}。本进程不跑 BWA、GATK、bcftools；那些步骤在天河 run_task.sh，这里不返回占位位点。`,
       );
     }
   }
@@ -181,7 +181,7 @@ export function summarizeCalledVcf(pipelineId: "wgs-v1" | "wes-v1", ctx: RunnerC
   const vcf = namedText(ctx.inputs, ["variants.vcf", "calls.vcf"]) ?? firstSuffix(ctx.inputs, ".vcf");
   if (!vcf?.text) {
     throw new RunnerUserError(
-      `${pipelineId} 需要已呼叫的 VCF。BWA、GATK、bcftools 未接入，不会从 FASTQ 或 BAM 生成占位变异。`,
+      `${pipelineId} 需要已呼叫的 VCF。本进程不跑 BWA、GATK、bcftools，不会从 FASTQ 或 BAM 生成占位变异。`,
     );
   }
   const bed = namedText(ctx.inputs, ["targets.bed", "intervals.bed", "capture.bed"]) ?? firstSuffix(ctx.inputs, ".bed");
@@ -211,7 +211,7 @@ function variantRunner(pipelineId: "wgs-v1" | "wes-v1", assay: "wgs" | "wes"): R
         method:
           "读取已有 VCF 的 CHROM/POS/REF/ALT/FILTER。单位点 REF/ALT 计为 SNV，长度不同且为碱基的计为 indel，其余计为符号等位基因。A↔G 与 C↔T 为转换。BED 为 0 起始半开区间，VCF 位点为 1 起始。多等位基因只取第一个 ALT。",
         limitations:
-          "这不是 BWA 比对，也不是 GATK HaplotypeCaller、Mutect2 或 bcftools 呼叫。FASTQ、BAM、CRAM 会失败。不做法医鉴定，不判断人类遗传资源是否已完成申报，不给临床解读。gzip VCF 不在这里解压。生产机只复算小 VCF，正式数据走天河 yhbatch（scratch 为第 7 个参数，队列 ft_test）。",
+          "生产机只复算已呼叫的小 VCF。FASTQ/BAM 的 BWA-MEM、samtools 与 GATK（未点名且缺失时胚系才回退 bcftools）在天河 run_task.sh；本进程不呼叫。CRAM 会失败。不做法医鉴定，不判断人类遗传资源是否已完成申报，不给临床解读。gzip VCF 不在这里解压。正式数据走天河 yhbatch（scratch 为第 7 个参数，队列 ft_test）。",
         outputs: [
           {
             id: `${assay}.qc`,

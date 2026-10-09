@@ -77,7 +77,7 @@ export const ngsAnalysisRunner: RealRunner = {
       logs: childResult.logs,
       summary: `路由到 ${route.child}（依据 ${route.reason}）。${childResult.summary}`,
       method: `按 assay 或文件名选择已接通的表级 runner，然后执行它的同一结果合同。${childResult.method}`,
-      limitations: `WGS/WES 只转给已呼叫 VCF 的汇总，不在这里跑 BWA/GATK/bcftools。FASTQ 比对不在这里执行。生产机拒绝改跑重表，错误里会写出应提交的 SKU。${childResult.limitations}`,
+      limitations: `生产机里的 WGS/WES 只汇总已呼叫 VCF。FASTQ/BAM 的 BWA/GATK 在天河 wgs-v1 / wes-v1，不在这个进程里比对。生产机拒绝改跑重表，错误里会写出应提交的 SKU。${childResult.limitations}`,
       outputs,
     };
   },

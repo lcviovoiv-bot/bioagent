@@ -15,6 +15,14 @@
 | `TIANHE_R_ENV` | 空 | R/Bioconductor 环境名，装好后填写 |
 | `TIANHE_R_PREFIX` | 空 | 直接指向含 `bin/Rscript` 的前缀 |
 | `TIANHE_SC_ENV` | 空 | 可选 scanpy 环境名 |
+| `BWA` / `BWA_MEM` | PATH 上的 `bwa` | WGS/WES 的 BWA-MEM。未设置时在 PATH 里找 |
+| `BWA_MEM2` | PATH 上的 `bwa-mem2` | 二进制和 MEM2 索引都在时优先于 `bwa` |
+| `SAMTOOLS` | `/vol8/appsoftware/samtools-1.18/samtools/bin/samtools`，否则 PATH | 排序、索引、`faidx` |
+| `GATK` | PATH 上的 `gatk` | HaplotypeCaller、Mutect2、CreateSequenceDictionary |
+| `BCFTOOLS` | PATH 上的 `bcftools` | 仅胚系、且未点名 GATK、GATK 不存在时的 `mpileup \| call` |
+| `ZS_VARIANT_MODE` | 空 | `somatic` 或 `tumor-normal` 时走 Mutect2 |
+| `ZS_WGS_DRY_RUN` | 空 | `1` 时只写 `out/stages.tsv` 并以状态 2 退出，不写 REPORT.md |
+| `TIANHE_LOCAL_LIBS` | `/vol8/home/hnyy_lc/zhisheng-test/libs` | 目录存在时加进 `LD_LIBRARY_PATH`（samtools 的 libcurl） |
 | `HPC_SSH_RETRY_BUDGET_MS` | `600000` | SSH/SCP 断线重试上限（约 10 分钟） |
 | `HPC_SSH_PROXY` | 生产机已设 EasyConnect SOCKS | `nc -X 5 -x 127.0.0.1:1080 %h %p` |
 | `BIOGENIUS_HPC_POLLER` | 未设且 `HPC_ADAPTER=tianhe-yh` 时开启 | 后台刷新 yhbatch 状态 |
@@ -25,7 +33,7 @@
 {"species":"human","build":"GRCh38","fasta":"fasta/genome.fa","gtf":"gtf/genes.gtf","star":"star","hisat2":"hisat2","salmon":"salmon","bwa":"bwa"}
 ```
 
-`star` 是 `STAR --genomeDir`，`gtf` 给 featureCounts。缺文件时作业非 0 退出，原因写在 `out/task.log`。只有物种明确是 `ecoli` 且 manifest 不存在时，才使用旧布局 `$TIANHE_REF_ROOT/star_index` 与 `genes.gtf`。
+`star` 是 `STAR --genomeDir`，`gtf` 给 featureCounts。`fasta` 是未压缩的参考序列，给 GATK / bcftools。`bwa` 是 BWA 索引前缀，或只含一个前缀的目录。经典索引要有 `.amb`、`.ann`、`.bwt`、`.pac`、`.sa`；BWA-MEM2 要有 `.0123`、`.amb`、`.ann`、`.bwt.2bit.64`、`.pac`。FASTA 旁的 `.fai` 和 `.dict` 若缺失，且目录可写，脚本会跑 `samtools faidx` 和 `gatk CreateSequenceDictionary`。缺文件时作业非 0 退出，原因写在 `out/task.log`。只有物种明确是 `ecoli` 且 manifest 不存在时，RNA-seq 才使用旧布局 `$TIANHE_REF_ROOT/star_index` 与 `genes.gtf`。WGS/WES 不使用这套大肠杆菌回退。
 
 计划与项目上有 `species`、`genomeBuild`。项目名「小鼠 RNA-Seq」解析为 mouse / GRCm39。`SRR390728` 是 human / GRCh38，读长 36 bp，FASTQ 脚本里 fastp `--length_required 20`。
 
@@ -45,7 +53,9 @@ bash scripts/sync-tianhe-pipelines.sh
 - `pipelines/submit_rna_seq.star.sh` → `$TIANHE_PIPELINE_ROOT/pipelines/submit_rna_seq.star.sh`
 - `pipelines/tianhe/{run_task.sh,analysis.py,reference.py,env.sh}`
 
-`chipseq-v1`、`atac-bulk-v1`、`mirna-seq-v1`、`methylation-v1`、`spatial-deconv-v1`、`cancer-cnv-v1`、`enhancer-gene-v1`、`wgs-v1`、`wes-v1` 与阶段 1 重矩阵共用 `run_task.sh`。提交时 scratch 目录是位置参数 `$7`，队列 `ft_test`。它们只吃已调用峰表、计数、beta、签名矩阵、segment 表、区间或已呼叫 VCF，不在节点上跑 MACS2、Bismark、RCTD、ASCAT、BWA、GATK 或 bcftools。
+`chipseq-v1`、`atac-bulk-v1`、`mirna-seq-v1`、`methylation-v1`、`spatial-deconv-v1`、`cancer-cnv-v1`、`enhancer-gene-v1` 与阶段 1 重矩阵共用 `run_task.sh`。提交时 scratch 目录是位置参数 `$7`，队列 `ft_test`。这些表级 SKU 只吃已调用峰表、计数、beta、签名矩阵、segment 表或区间，不在节点上跑 MACS2、Bismark、RCTD 或 ASCAT。
+
+`wgs-v1` 和 `wes-v1` 走同一条 `run_task.sh`。已呼叫 VCF 仍只汇总 SNV、indel、Ti/Tv；WES 有 BED 时算 on-target。FASTQ 会跑 BWA-MEM（或已安装且索引匹配的 BWA-MEM2），BAM 跳过比对。然后 `samtools sort` / `index`，胚系用 GATK HaplotypeCaller，文件名或 `ZS_VARIANT_MODE` 声明的肿瘤/正常用 Mutect2。WES 把 BED 传给呼叫器（GATK `-L`，bcftools `-R`）。只有未点名 GATK 且找不到 `gatk` 时，胚系才回退 `bcftools mpileup | bcftools call`。点名 GATK、体细胞、或其他 caller（DeepVariant、Strelka、FreeBayes）在工具缺失时失败。不会写一份占位成功 REPORT。CRAM、SAM、uBAM 不读。不做 BQSR、MarkDuplicates 或 FilterMutectCalls。
 - `data/genesets/` → `pipelines/tianhe/genesets/`
 
 登录节点上的 `~/pipelines/submit_rna_seq.yhbatch.sh` 应继续调用上面的 star 脚本，而不是另一份手改副本。
@@ -93,7 +103,7 @@ Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用
 
 `infercnv-v1`、`hic-v1`、`scatac-multiome-v1` 也走 `pipelines/tianhe/run_task.sh`（队列 `ft_test`，scratch 是 `$7`）。`infercnv-v1` 只对表达矩阵和基因座表做滑动平均，请求 inferCNV / R 时失败。`hic-v1` 只汇总已导出的接触表和 TAD 表，目录里出现 FASTQ 就失败。`scatac-multiome-v1` 只汇总已定量的 peak×细胞表，不解析 fragments。`spatial-agent-v1` 留在生产机进程内，只调用已经接通的 `spatial-tx-v1`、`spatial-neighbors-v1`、`spatial-stats-v1`、`spatial-domains-v1`、`spatial-comm-v1`；请求 `st-agent-v1` 或 `spatial-deconv-v1` 时失败。
 
-`ngs-analysis-v1`、`tme-immune-v1`、`database-query-v1`、`literature-search-v1`、`st-agent-v1` 留在生产机进程内。NGS 编排把峰表、ATAC、miRNA、甲基化，以及 WGS/WES assay 交给已接通的 runner；生产机拒绝改跑这些重表。WGS/WES 只汇总已呼叫 VCF。免疫刻画是离线签名均值和 hot/cold，请求 CIBERSORTx 即失败。数据库查询只打 UniProt、GEO、ClinVar，超时或 HTTP 4xx 失败。文献检索只读 PubMed，网络失败则作业失败。st-agent 按顺序调用已上线的空间专家，缺一步就失败，不调用 spatial-r。
+`ngs-analysis-v1`、`tme-immune-v1`、`database-query-v1`、`literature-search-v1`、`st-agent-v1` 留在生产机进程内。NGS 编排把峰表、ATAC、miRNA、甲基化，以及 WGS/WES assay 交给已接通的 runner；生产机拒绝改跑这些重表。生产机进程内的 WGS/WES 只汇总已呼叫 VCF；FASTQ/BAM 的比对和呼叫在天河 `wgs-v1` / `wes-v1`。免疫刻画是离线签名均值和 hot/cold，请求 CIBERSORTx 即失败。数据库查询只打 UniProt、GEO、ClinVar，超时或 HTTP 4xx 失败。文献检索只读 PubMed，网络失败则作业失败。st-agent 按顺序调用已上线的空间专家，缺一步就失败，不调用 spatial-r。
 
 仍未接通、不要当成已上线：`sc-foundation-v1`（权重未随仓库）。`sc-cellagent-v1` 只转发 sc-annotation；语言模型 API 未接通。
 

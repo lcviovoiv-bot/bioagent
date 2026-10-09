@@ -8,7 +8,7 @@
 
 | 平台 | 单位 | 数量（本仓库能核对到的） | 对实验室意味着什么 |
 | --- | --- | ---: | --- |
-| **智生云算 BioGenius** | 可点选的分析 SKU | 69（`COMING_SOON` 为空） | 产品目录。全目录可走确认→运行→下载：Plot / Bulk / FASTQ / BioGenius 为一级路径，其余 SKU 走真实 runner 或本地数据驱动分析。人源 WGS/WES 只汇总已呼叫 VCF。`productionComputeWired` 对已注册目录为 true。 |
+| **智生云算 BioGenius** | 可点选的分析 SKU | 69（`COMING_SOON` 为空） | 产品目录。全目录可走确认→运行→下载：Plot / Bulk / FASTQ / BioGenius 为一级路径，其余 SKU 走真实 runner 或本地数据驱动分析。人源 WGS/WES 已呼叫 VCF 只汇总；FASTQ/BAM 在天河做 BWA-MEM、samtools 与 GATK。`productionComputeWired` 对已注册目录为 true。 |
 | **Biomni**（Stanford snap-stanford/Biomni，Apache 2.0） | `read_module2api()` 学科工具 | 224 个函数，22 个学科桶 | 通用生物医学 AI 智能体的工具表。智生**运行时不 import** `biomni` Python 包，也不默认下载约 11GB data lake。 |
 | **BioMaster**（ai4nucleome/BioMaster 快照） | bioskills + 3 条种子路由 | 185 条技能（146 可检索 + 39 条 `openclaw-*` 专有槽）；3 条 `pipeline_routes` | SOP/索引知识。智生只检索 `SKILL.md`，**不把技能当独立可执行产品**。 |
 
@@ -26,7 +26,7 @@
 - `stub`：仅 OpenClaw 覆盖表仍用；目录 SKU 不再标 stub。
 - `blocked`：目录 SKU 不再使用。提交门禁改由 runner 失败关闭。
 
-人源 WGS/WES：可以提交。只汇总已呼叫 VCF。BWA、GATK、bcftools 未接入时作业失败，不返回占位位点。`sandbox-96` 的 formalUse 是 `needs_env`。
+人源 WGS/WES：可以提交。已呼叫 VCF 只汇总。FASTQ/BAM 在天河跑 BWA-MEM、samtools 和 GATK；工具或参考缺失时作业失败，不返回占位位点。formalUse 仍是 `ready`。`sandbox-96` 的 formalUse 是 `needs_env`。
 
 ---
 
@@ -138,10 +138,10 @@
 
 - **WES 重测序** / Whole-exome sequencing（`wes-v1`）
   - 成熟度 **server** · formalUse **ready（可运行）** · 遗传学 · 核心 28
-  - 例：汇总已呼叫外显子 VCF，有靶区时算 on-target。不从 FASTQ 做 BWA/GATK 呼叫。
+  - 例：已呼叫外显子 VCF 做汇总，有靶区时算 on-target。FASTQ/BAM 在天河做 BWA-MEM 与 GATK，并用 BED 统计 on-target。
 - **WGS 重测序** / Whole-genome sequencing（`wgs-v1`）
   - 成熟度 **server** · formalUse **ready（可运行）** · 遗传学 · 核心 28
-  - 例：汇总已呼叫全基因组 VCF 的 SNV、indel 与 Ti/Tv。不从 FASTQ 做 BWA/GATK 呼叫。
+  - 例：已呼叫全基因组 VCF 汇总 SNV、indel 与 Ti/Tv。FASTQ/BAM 在天河做 BWA-MEM、samtools 与 GATK HaplotypeCaller。
 - **RRBS/WGBS** / RRBS/WGBS methylation（`methylation-v1`）
   - 成熟度 **stub（占位）** · formalUse **stub（占位）** · 遗传学 · 核心 28
   - 例：看基因组哪些位点被甲基化、两组有何差异；比对模板预留，当前为占位。
@@ -213,7 +213,7 @@
   - 例：把不同批次的单细胞数据对齐（Harmony / scVI 占位）。
 - **NGS 分析编排** / NGS analysis orchestration（`ngs-analysis-v1`）
   - 成熟度 **hybrid（混合编排）** · formalUse **ready（可运行）** · 基因组学 · 独立链 13
-  - 例：下一代测序总入口：峰表、ATAC、miRNA、甲基化，以及已呼叫 VCF 的 WGS/WES。不在这里跑 BWA/GATK。
+  - 例：下一代测序总入口：峰表、ATAC、miRNA、甲基化，以及已呼叫 VCF 的 WGS/WES。FASTQ 的 BWA/GATK 不在这个入口里跑。
 - **Bulk → 单细胞 / 轨迹桥接** / Bulk-to-single-cell / trajectory bridge（`bulk-bridge-v1`）
   - 成熟度 **hybrid（混合编排）** · formalUse **needs_env（需环境）** · 基因组学 · 独立链 13
   - 例：只有组织混合 RNA-seq 时，估计各类细胞比例，或插值发育轨迹（deconv | trajblend）；要 sc-base，签名矩阵可能要外部库。
