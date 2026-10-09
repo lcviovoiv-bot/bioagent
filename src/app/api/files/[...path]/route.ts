@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { blobPath } from "@/lib/files";
+import { browserSvg } from "@/lib/plot/browser-svg";
 import { readFile } from "fs/promises";
 
 function figureMediaType(name: string): string {
@@ -26,7 +27,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ path: string[] 
     const name = path[path.length - 1] || "file";
     const type = figureMediaType(name);
     const inline = new URL(req.url).searchParams.get("inline") === "1" && type.startsWith("image/");
-    return new NextResponse(buf, {
+    // Stored volcano SVGs may still have the matplotlib prologue. Rewrite on
+    // the way out so an `<img>` thumbnail paints without re-running the job.
+    const body = type === "image/svg+xml" ? browserSvg(buf.toString("utf8")) : buf;
+    return new NextResponse(body, {
       headers: {
         "Content-Type": type,
         "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${name.replace(/"/g, "")}"`,

@@ -1,3 +1,5 @@
+import { browserSvg } from "@/lib/plot/browser-svg";
+
 /** Chart types that write figure files. A new kind must get a scientific title and a plot-test sample. */
 export const PLOT_KINDS = ["volcano", "pca", "bar"] as const;
 export type PlotKind = (typeof PLOT_KINDS)[number];
@@ -63,10 +65,12 @@ export function figureScientificAlt(fileName: string): string {
 
 /**
  * Drop product-name text nodes from an SVG before it is saved or copied into
- * `figures/`. Axis labels and scientific titles stay.
+ * `figures/`. Axis labels and scientific titles stay. The prologue is rewritten
+ * so the file paints in an `<img>` thumbnail.
  */
 export function publicationSvg(svg: string): string {
-  return svg.replace(/<text\b[^>]*>[^<]*(?:智生|BioGenius|biogenius|云算)[^<]*<\/text>/gi, "");
+  const stripped = svg.replace(/<text\b[^>]*>[^<]*(?:智生|BioGenius|biogenius|云算)[^<]*<\/text>/gi, "");
+  return browserSvg(stripped);
 }
 
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

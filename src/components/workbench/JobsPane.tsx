@@ -7,6 +7,7 @@ import { authHeaders } from "@/lib/client-auth";
 import { getPipeline } from "@/lib/pipelines/catalog";
 import { FigureFrame } from "@/components/workbench/FigureFrame";
 import { type ListedFile } from "@/components/workbench/FileUploader";
+import { jobFigurePreviews } from "@/lib/plot/job-preview";
 import { WorkflowPipeline } from "@/components/workbench/WorkflowPipeline";
 import {
   parseWorkflowMeta,
@@ -106,10 +107,7 @@ function jobTimeLine(j: Pick<Job, "createdAt" | "startedAt" | "endedAt">): strin
 }
 
 function plotsForJob(jobId: string, plots: ListedFile[]): ListedFile[] {
-  return plots.filter((f) => {
-    if (f.kind !== "plot" || !f.relPath) return false;
-    return f.relPath.split(/[/\\]/).includes(jobId);
-  });
+  return jobFigurePreviews(jobId, plots);
 }
 
 type FocusedPlan = {
