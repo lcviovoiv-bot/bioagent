@@ -167,7 +167,7 @@
   {
     "id": "wes-v1",
     "name": "WES 重测序",
-    "description": "天河上汇总已呼叫的 VCF（SNV、indel、Ti/Tv）。有靶区 BED 时计算 on-target。不跑 BWA、GATK 或 bcftools，FASTQ/BAM 会失败。",
+    "description": "天河对 FASTQ/BAM 做 BWA-MEM（有 BWA-MEM2 及索引则优先）、samtools 排序索引和 GATK 呼叫；肿瘤/正常用 Mutect2。未点名 GATK 且 GATK 缺失时，胚系才回退 bcftools，否则失败。已呼叫 VCF 仍只汇总 SNV、indel、Ti/Tv，有靶区 BED 时计算 on-target。工具或参考缺失不返回占位位点。",
     "priceFen": 3000,
     "priceMode": "per_sample",
     "defaultCpus": 16,
@@ -178,7 +178,7 @@
   {
     "id": "wgs-v1",
     "name": "WGS 重测序",
-    "description": "天河上汇总已呼叫的 VCF（SNV、indel、Ti/Tv）。不跑 BWA、GATK 或 bcftools，FASTQ/BAM 会失败。不判断人类遗传资源申报是否完成。",
+    "description": "天河对 FASTQ/BAM 做 BWA-MEM（有 BWA-MEM2 及索引则优先）、samtools 排序索引和 GATK HaplotypeCaller；肿瘤/正常用 Mutect2。未点名 GATK 且 GATK 缺失时，胚系才回退 bcftools，否则失败。已呼叫 VCF 仍只汇总 SNV、indel、Ti/Tv。工具或参考缺失不返回占位位点。不判断人类遗传资源申报是否完成。",
     "priceFen": 8000,
     "priceMode": "per_sample",
     "defaultCpus": 16,

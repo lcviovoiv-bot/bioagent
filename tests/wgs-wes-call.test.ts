@@ -1,0 +1,448 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { gzipSync } from "node:zlib";
+import { chmod, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { writeGenomeBundle } from "../src/lib/genomes/stage";
+import { stageServerRunnerDemo } from "../src/lib/pipelines/real/demo";
+
+const VCF = [
+  "##fileformat=VCFv4.2",
+  "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO",
+  "chr1\t100\t.\tA\tG\t.\tPASS\t.",
+  "chr1\t500\t.\tC\tT\t.\tPASS\t.",
+  "",
+].join("\n");
+
+const SCRIPT = join(process.cwd(), "pipelines/tianhe/run_task.sh");
+
+function runTask(workDir: string, pipelineId: string, extra: NodeJS.ProcessEnv = {}) {
+  const env = { ...process.env, ...extra };
+  for (const key of ["ZS_SCRATCH_DIR", "ZS_PIPELINE_ID", "ZS_JOB_ID", "ZS_USER_ID", "ZS_SCRATCH_ROOT", "ZS_WGS_DRY_RUN", "ZS_METHOD", "ZS_VARIANT_MODE"]) {
+    if (!(key in extra)) delete env[key];
+  }
+  return spawnSync(
+    "bash",
+    [SCRIPT, "job_wgs", "user_ngs", "1", "512", "00:05:00", "ft_test", workDir, "ignored", extra.ZS_REF_ROOT || "/tmp/unused-ref", "human", "GRCh38"],
+    { encoding: "utf8", env },
+  );
+}
+
+async function writeMockBin(bin: string, names: string[]) {
+  await mkdir(bin, { recursive: true });
+  const body = `#!/usr/bin/env python3
+import os, sys
+log = os.environ.get("WGS_TOOL_LOG", "")
+args = sys.argv[1:]
+if log:
+    with open(log, "a", encoding="utf-8") as handle:
+        handle.write(os.path.basename(sys.argv[0]) + "\\t" + "\\t".join(args) + "\\n")
+name = os.path.basename(sys.argv[0])
+vcf = """${VCF.replace(/\\/g, "\\\\").replace(/`/g, "\\`")}"""
+def flag(token):
+    if token in args:
+        index = args.index(token)
+        if index + 1 < len(args):
+            return args[index + 1]
+    return ""
+if name in {"bwa", "bwa-mem2"}:
+    if args and args[0] == "mem":
+        sys.stdout.write("@HD\\tVN:1.6\\tSO:coordinate\\n")
+    raise SystemExit(0)
+if name == "samtools":
+    cmd = args[0] if args else ""
+    if cmd == "sort":
+        sys.stdin.buffer.read()
+        out = flag("-o")
+        if out:
+            open(out, "wb").write(b"BAMmock\\n")
+    elif cmd == "index" and len(args) > 1:
+        open(args[1] + ".bai", "wb").write(b"BAI\\n")
+    elif cmd == "faidx" and len(args) > 1:
+        open(args[1] + ".fai", "w", encoding="utf-8").write("chr1\\t60\\t0\\t60\\t61\\n")
+    elif cmd == "view" and "-H" in args:
+        bam = os.path.basename(args[-1]).lower()
+        sample = "tumor" if "tumor" in bam else "normal" if "normal" in bam else "sample"
+        sys.stdout.write(f"@HD\\tVN:1.6\\n@RG\\tID:{sample}\\tSM:{sample}\\n")
+    raise SystemExit(0)
+if name == "gatk":
+    cmd = args[0] if args else ""
+    if cmd == "CreateSequenceDictionary":
+        open(flag("-O"), "w", encoding="utf-8").write("@HD\\tVN:1.6\\n")
+    elif cmd in {"HaplotypeCaller", "Mutect2"}:
+        open(flag("-O"), "w", encoding="utf-8").write(vcf)
+    raise SystemExit(0)
+if name == "bcftools":
+    cmd = args[0] if args else ""
+    if cmd == "mpileup":
+        sys.stdout.write("##bcftools\\n")
+    elif cmd == "call":
+        sys.stdin.buffer.read()
+        open(flag("-o"), "w", encoding="utf-8").write(vcf)
+    raise SystemExit(0)
+raise SystemExit(0)
+`;
+  for (const name of names) {
+    const path = join(bin, name);
+    await writeFile(path, body, "utf8");
+    await chmod(path, 0o755);
+  }
+}
+
+async function writeRef(root: string, kind: "bwa" | "mem2" | "fasta") {
+  const build = join(root, "human", "GRCh38");
+  await mkdir(join(build, "fasta"), { recursive: true });
+  await mkdir(join(build, "bwa"), { recursive: true });
+  const fasta = join(build, "fasta", "genome.fa");
+  await writeFile(fasta, ">chr1\n" + "A".repeat(60) + "\n", "utf8");
+  const prefix = join(build, "bwa", "genome");
+  const suffixes = kind === "mem2"
+    ? [".0123", ".amb", ".ann", ".bwt.2bit.64", ".pac"]
+    : kind === "bwa"
+      ? [".amb", ".ann", ".bwt", ".pac", ".sa"]
+      : [];
+  for (const suffix of suffixes) await writeFile(prefix + suffix, "idx\n", "utf8");
+  await writeFile(
+    join(build, "manifest.json"),
+    JSON.stringify({
+      species: "human",
+      build: "GRCh38",
+      fasta: "fasta/genome.fa",
+      gtf: "gtf/genes.gtf",
+      star: "star",
+      bwa: "bwa/genome",
+    }),
+    "utf8",
+  );
+  return root;
+}
+
+async function pointGenome(workDir: string, pipelineId: string, refRoot: string, extra: Record<string, string> = {}) {
+  await mkdir(join(workDir, "code"), { recursive: true });
+  await writeFile(
+    join(workDir, "code", "genome.json"),
+    JSON.stringify({ species: "human", build: "GRCh38", genomeBuild: "GRCh38", refRoot }),
+    "utf8",
+  );
+  await writeFile(
+    join(workDir, "code", "task.json"),
+    JSON.stringify({ pipelineId, species: "human", genomeBuild: "GRCh38", ...extra }),
+    "utf8",
+  );
+}
+
+describe("wgs/wes align and call", () => {
+  it("still summarizes the demo called VCF and does not claim a caller ran", async () => {
+    for (const id of ["wgs-v1", "wes-v1"] as const) {
+      const workDir = await mkdtemp(join(tmpdir(), `called-${id}-`));
+      try {
+        assert.equal(await stageServerRunnerDemo(id, join(workDir, "in")), true, id);
+        await writeGenomeBundle(workDir, { species: "human", build: "GRCh38", label: "Human GRCh38", source: "explicit" }, id);
+        const ran = runTask(workDir, id);
+        assert.equal(ran.status, 0, `${id}\n${ran.stdout}\n${ran.stderr}`);
+        const qc = await readFile(join(workDir, "out", "variant_qc.tsv"), "utf8");
+        if (id === "wes-v1") assert.match(qc, /wes\t5\t4\t1\t0\t4\t2\t2\t1\.0000\t2\t0\.4000/);
+        else assert.match(qc, /wgs\t5\t4\t1\t0\t4\t2\t2\t1\.0000\tNA\tNA/);
+        const report = await readFile(join(workDir, "out", "REPORT.md"), "utf8");
+        assert.match(report, /不是 BWA\/GATK\/bcftools/);
+        assert.equal(/占位结果|变异呼叫/.test(report), false, report);
+      } finally {
+        await rm(workDir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("fail-closes FASTQ when BWA and GATK are absent and writes no success report", async () => {
+    const workDir = await mkdtemp(join(tmpdir(), "wgs-notools-"));
+    try {
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "sample_R1.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await pointGenome(workDir, "wgs-v1", "/tmp/unused-ref");
+      const ran = runTask(workDir, "wgs-v1", { PATH: "/usr/bin:/bin" });
+      assert.notEqual(ran.status, 0);
+      assert.match(`${ran.stdout}\n${ran.stderr}`, /BWA|GATK/);
+      await assert.rejects(() => readFile(join(workDir, "out", "REPORT.md"), "utf8"));
+    } finally {
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("invokes BWA-MEM, samtools, and HaplotypeCaller when those tools exist", async () => {
+    const root = await mkdtemp(join(tmpdir(), "wgs-ref-"));
+    const bin = await mkdtemp(join(tmpdir(), "wgs-bin-"));
+    const workDir = await mkdtemp(join(tmpdir(), "wgs-call-"));
+    const log = join(workDir, "tools.log");
+    try {
+      await writeRef(root, "bwa");
+      await writeMockBin(bin, ["bwa", "samtools", "gatk", "bcftools"]);
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "sample_R1.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await writeFile(join(workDir, "in", "sample_R2.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await pointGenome(workDir, "wgs-v1", root);
+      const ran = runTask(workDir, "wgs-v1", {
+        PATH: `${bin}:/usr/bin:/bin`,
+        WGS_TOOL_LOG: log,
+        ZS_REF_ROOT: root,
+      });
+      assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+      const trace = await readFile(log, "utf8");
+      assert.match(trace, /^bwa\tmem\t/m);
+      assert.match(trace, /samtools\tsort\t/);
+      assert.match(trace, /samtools\tindex\t/);
+      assert.match(trace, /samtools\tfaidx\t/);
+      assert.match(trace, /gatk\tCreateSequenceDictionary\t/);
+      assert.match(trace, /gatk\tHaplotypeCaller\t/);
+      assert.doesNotMatch(trace, /Mutect2|bcftools/);
+      const stages = await readFile(join(workDir, "out", "stages.tsv"), "utf8");
+      assert.match(stages, /align\tbwa\t/);
+      assert.match(stages, /HaplotypeCaller/);
+      const qc = await readFile(join(workDir, "out", "variant_qc.tsv"), "utf8");
+      assert.match(qc, /wgs\t2\t2\t0\t0\t2\t2\t0\tNA\tNA\tNA/);
+      const report = await readFile(join(workDir, "out", "REPORT.md"), "utf8");
+      assert.match(report, /GATK HaplotypeCaller/);
+      assert.equal(/占位结果|不是 BWA\/GATK\/bcftools/.test(report), false, report);
+      assert.ok((await readFile(join(workDir, "out", "calls.vcf"), "utf8")).includes("chr1\t100"));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(bin, { recursive: true, force: true });
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("passes the WES capture BED to HaplotypeCaller and counts on-target sites", async () => {
+    const root = await mkdtemp(join(tmpdir(), "wes-ref-"));
+    const bin = await mkdtemp(join(tmpdir(), "wes-bin-"));
+    const workDir = await mkdtemp(join(tmpdir(), "wes-call-"));
+    const log = join(workDir, "tools.log");
+    try {
+      await writeRef(root, "bwa");
+      await writeMockBin(bin, ["bwa", "samtools", "gatk"]);
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "sample.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await writeFile(join(workDir, "in", "targets.bed"), "chr1\t90\t150\n", "utf8");
+      await pointGenome(workDir, "wes-v1", root);
+      const ran = runTask(workDir, "wes-v1", { PATH: `${bin}:/usr/bin:/bin`, WGS_TOOL_LOG: log, ZS_REF_ROOT: root });
+      assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+      const trace = await readFile(log, "utf8");
+      assert.match(trace, /HaplotypeCaller/);
+      assert.match(trace, /-L\t.*targets\.bed/);
+      const qc = await readFile(join(workDir, "out", "variant_qc.tsv"), "utf8");
+      assert.match(qc, /wes\t2\t2\t0\t0\t2\t2\t0\tNA\t1\t0\.5000/);
+      const report = await readFile(join(workDir, "out", "REPORT.md"), "utf8");
+      assert.match(report, /靶区 BED：targets\.bed/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(bin, { recursive: true, force: true });
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("sorts an existing BAM and skips alignment", async () => {
+    const root = await mkdtemp(join(tmpdir(), "bam-ref-"));
+    const bin = await mkdtemp(join(tmpdir(), "bam-bin-"));
+    const workDir = await mkdtemp(join(tmpdir(), "bam-call-"));
+    const log = join(workDir, "tools.log");
+    try {
+      await writeRef(root, "fasta");
+      await writeMockBin(bin, ["bwa", "samtools", "gatk"]);
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "sample.bam"), "not-a-real-bam\n", "utf8");
+      await pointGenome(workDir, "wgs-v1", root);
+      const ran = runTask(workDir, "wgs-v1", { PATH: `${bin}:/usr/bin:/bin`, WGS_TOOL_LOG: log, ZS_REF_ROOT: root });
+      assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+      const trace = await readFile(log, "utf8");
+      assert.doesNotMatch(trace, /\tmem\t/);
+      assert.match(trace, /samtools\tsort\t/);
+      assert.match(trace, /HaplotypeCaller/);
+      const report = await readFile(join(workDir, "out", "REPORT.md"), "utf8");
+      assert.match(report, /未重新比对/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(bin, { recursive: true, force: true });
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("sorts tumor and normal BAMs and calls Mutect2 with the normal SM", async () => {
+    const root = await mkdtemp(join(tmpdir(), "mutbam-ref-"));
+    const bin = await mkdtemp(join(tmpdir(), "mutbam-bin-"));
+    const workDir = await mkdtemp(join(tmpdir(), "mutbam-work-"));
+    const log = join(workDir, "tools.log");
+    try {
+      await writeRef(root, "fasta");
+      await writeMockBin(bin, ["samtools", "gatk"]);
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "tumor.bam"), "tumor-bam\n", "utf8");
+      await writeFile(join(workDir, "in", "normal.bam"), "normal-bam\n", "utf8");
+      await pointGenome(workDir, "wes-v1", root, { mode: "somatic" });
+      const ran = runTask(workDir, "wes-v1", { PATH: `${bin}:/usr/bin:/bin`, WGS_TOOL_LOG: log, ZS_REF_ROOT: root });
+      assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+      const trace = await readFile(log, "utf8");
+      assert.match(trace, /samtools\tview\t-H\t/);
+      assert.match(trace, /gatk\tMutect2\t/);
+      assert.match(trace, /-normal\tnormal\t/);
+      assert.doesNotMatch(trace, /\tmem\t/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(bin, { recursive: true, force: true });
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("decompresses gzipped FASTQ into BWA-MEM", async () => {
+    const root = await mkdtemp(join(tmpdir(), "gz-ref-"));
+    const bin = await mkdtemp(join(tmpdir(), "gz-bin-"));
+    const workDir = await mkdtemp(join(tmpdir(), "gz-work-"));
+    const log = join(workDir, "tools.log");
+    try {
+      await writeRef(root, "bwa");
+      await writeMockBin(bin, ["bwa", "samtools", "gatk"]);
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "sample.fastq.gz"), gzipSync(Buffer.from("@r\nACGT\n+\n!!!!\n", "utf8")));
+      await pointGenome(workDir, "wgs-v1", root);
+      const ran = runTask(workDir, "wgs-v1", { PATH: `${bin}:/usr/bin:/bin`, WGS_TOOL_LOG: log, ZS_REF_ROOT: root });
+      assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+      const stages = await readFile(join(workDir, "out", "stages.tsv"), "utf8");
+      assert.match(stages, /gzip -dc/);
+      assert.match(await readFile(log, "utf8"), /bwa\tmem\t/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(bin, { recursive: true, force: true });
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("runs Mutect2 when tumor and normal FASTQ are both present", async () => {
+    const root = await mkdtemp(join(tmpdir(), "mut-ref-"));
+    const bin = await mkdtemp(join(tmpdir(), "mut-bin-"));
+    const workDir = await mkdtemp(join(tmpdir(), "mut-call-"));
+    const log = join(workDir, "tools.log");
+    try {
+      await writeRef(root, "bwa");
+      await writeMockBin(bin, ["bwa", "samtools", "gatk"]);
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "tumor_R1.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await writeFile(join(workDir, "in", "normal_R1.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await pointGenome(workDir, "wgs-v1", root);
+      const ran = runTask(workDir, "wgs-v1", { PATH: `${bin}:/usr/bin:/bin`, WGS_TOOL_LOG: log, ZS_REF_ROOT: root });
+      assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+      const trace = await readFile(log, "utf8");
+      assert.match(trace, /gatk\tMutect2\t/);
+      assert.match(trace, /-normal\tnormal\t/);
+      assert.doesNotMatch(trace, /HaplotypeCaller/);
+      const mems = trace.split("\n").filter((line) => line.startsWith("bwa\tmem\t"));
+      assert.equal(mems.length, 2);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(bin, { recursive: true, force: true });
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("uses bcftools only when GATK is absent and was not named", async () => {
+    const root = await mkdtemp(join(tmpdir(), "bcf-ref-"));
+    const bin = await mkdtemp(join(tmpdir(), "bcf-bin-"));
+    const workDir = await mkdtemp(join(tmpdir(), "bcf-call-"));
+    const log = join(workDir, "tools.log");
+    try {
+      await writeRef(root, "bwa");
+      await writeMockBin(bin, ["bwa", "samtools", "bcftools"]);
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "sample.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await pointGenome(workDir, "wgs-v1", root);
+      const ran = runTask(workDir, "wgs-v1", { PATH: `${bin}:/usr/bin:/bin`, WGS_TOOL_LOG: log, ZS_REF_ROOT: root });
+      assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+      const trace = await readFile(log, "utf8");
+      assert.match(trace, /bcftools\tmpileup\t/);
+      assert.match(trace, /bcftools\tcall\t/);
+      assert.doesNotMatch(trace, /HaplotypeCaller|Mutect2/);
+      const report = await readFile(join(workDir, "out", "REPORT.md"), "utf8");
+      assert.match(report, /回退到 bcftools/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(bin, { recursive: true, force: true });
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("does not fall back to bcftools when GATK was named and is missing", async () => {
+    const bin = await mkdtemp(join(tmpdir(), "named-gatk-"));
+    const workDir = await mkdtemp(join(tmpdir(), "named-gatk-work-"));
+    const log = join(workDir, "tools.log");
+    try {
+      await writeMockBin(bin, ["bwa", "samtools", "bcftools"]);
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "sample.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await pointGenome(workDir, "wgs-v1", "/tmp/unused-ref", { method: "gatk" });
+      const ran = runTask(workDir, "wgs-v1", { PATH: `${bin}:/usr/bin:/bin`, WGS_TOOL_LOG: log });
+      assert.notEqual(ran.status, 0);
+      assert.match(`${ran.stdout}\n${ran.stderr}`, /不会改用 bcftools/);
+      await assert.rejects(() => readFile(join(workDir, "out", "REPORT.md"), "utf8"));
+      await assert.rejects(() => readFile(log, "utf8"));
+    } finally {
+      await rm(bin, { recursive: true, force: true });
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("dry-run writes the stage plan and does not invoke tools or a success report", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dry-ref-"));
+    const bin = await mkdtemp(join(tmpdir(), "dry-bin-"));
+    const workDir = await mkdtemp(join(tmpdir(), "dry-work-"));
+    const log = join(workDir, "tools.log");
+    try {
+      await writeRef(root, "mem2");
+      await writeMockBin(bin, ["bwa-mem2", "samtools", "gatk"]);
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "sample.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await pointGenome(workDir, "wes-v1", root);
+      const ran = runTask(workDir, "wes-v1", {
+        PATH: `${bin}:/usr/bin:/bin`,
+        WGS_TOOL_LOG: log,
+        ZS_REF_ROOT: root,
+        ZS_WGS_DRY_RUN: "1",
+      });
+      assert.equal(ran.status, 2, `${ran.stdout}\n${ran.stderr}`);
+      assert.match(`${ran.stdout}\n${ran.stderr}`, /没有变异结果/);
+      const stages = await readFile(join(workDir, "out", "stages.tsv"), "utf8");
+      assert.match(stages, /bwa-mem2/);
+      assert.match(stages, /HaplotypeCaller/);
+      await assert.rejects(() => readFile(join(workDir, "out", "REPORT.md"), "utf8"));
+      await assert.rejects(() => readFile(log, "utf8"));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(bin, { recursive: true, force: true });
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("fail-closes a named caller that is not wired, and CRAM", async () => {
+    const workDir = await mkdtemp(join(tmpdir(), "deep-"));
+    try {
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "sample.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await pointGenome(workDir, "wgs-v1", "/tmp/unused-ref", { method: "deepvariant" });
+      const ran = runTask(workDir, "wgs-v1", { PATH: "/usr/bin:/bin" });
+      assert.notEqual(ran.status, 0);
+      assert.match(`${ran.stdout}\n${ran.stderr}`, /DeepVariant/);
+      await assert.rejects(() => readFile(join(workDir, "out", "REPORT.md"), "utf8"));
+    } finally {
+      await rm(workDir, { recursive: true, force: true });
+    }
+
+    const cram = await mkdtemp(join(tmpdir(), "cram-"));
+    try {
+      await mkdir(join(cram, "in"), { recursive: true });
+      await writeFile(join(cram, "in", "sample.cram"), "cram\n", "utf8");
+      await pointGenome(cram, "wes-v1", "/tmp/unused-ref");
+      const ran = runTask(cram, "wes-v1", { PATH: "/usr/bin:/bin" });
+      assert.notEqual(ran.status, 0);
+      assert.match(`${ran.stdout}\n${ran.stderr}`, /CRAM/);
+      await assert.rejects(() => readFile(join(cram, "out", "REPORT.md"), "utf8"));
+    } finally {
+      await rm(cram, { recursive: true, force: true });
+    }
+  });
+});

@@ -75,6 +75,110 @@ def legacy_ecoli(root: Path) -> dict | None:
     return None
 
 
+_INDEX_SUFFIXES = (".bwt.2bit.64", ".0123", ".amb", ".ann", ".bwt", ".pac", ".sa")
+_BWA_SUFFIXES = (".amb", ".ann", ".bwt", ".pac", ".sa")
+_MEM2_SUFFIXES = (".0123", ".amb", ".ann", ".bwt.2bit.64", ".pac")
+
+
+def open_manifest(species: str, build: str, root: Path) -> tuple[Path, dict, Path]:
+    manifest = root / species / build / "manifest.json"
+    if not manifest.is_file():
+        raise SystemExit(
+            f"参考基因组未就绪：未找到 {species}/{build} 的 manifest.json（{manifest}）。"
+            "该物种索引缺失或仍在构建，请稍后再提交。不会回退到大肠杆菌索引。"
+        )
+    try:
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"manifest.json 无法解析：{manifest}：{exc}") from exc
+    if not isinstance(payload, dict):
+        raise SystemExit(f"manifest.json 必须是对象：{manifest}")
+    return manifest.parent, payload, manifest
+
+
+def index_kinds(prefix: Path) -> set[str]:
+    kinds: set[str] = set()
+    if all(Path(str(prefix) + suffix).is_file() for suffix in _BWA_SUFFIXES):
+        kinds.add("bwa")
+    if all(Path(str(prefix) + suffix).is_file() for suffix in _MEM2_SUFFIXES):
+        kinds.add("mem2")
+    return kinds
+
+
+def _prefix_from_index_file(path: Path) -> Path | None:
+    name = path.name
+    for suffix in _INDEX_SUFFIXES:
+        if name.endswith(suffix) and len(name) > len(suffix):
+            return path.parent / name[: -len(suffix)]
+    return None
+
+
+def prefixes_for(path: Path) -> list[tuple[Path, set[str]]]:
+    found: dict[Path, set[str]] = {}
+    if path.is_dir():
+        children = sorted(path.iterdir(), key=lambda item: item.name)
+    else:
+        children = []
+        kinds = index_kinds(path)
+        if kinds:
+            return [(path, kinds)]
+    for child in children:
+        if not child.is_file():
+            continue
+        prefix = _prefix_from_index_file(child)
+        if prefix is None:
+            continue
+        kinds = index_kinds(prefix)
+        if kinds:
+            found[prefix] = kinds
+    return sorted(found.items(), key=lambda item: str(item[0]))
+
+
+def resolve_variant_refs(species: str, build: str, root: Path) -> dict:
+    """FASTA plus any BWA / BWA-MEM2 index declared for WGS/WES.
+
+    Does not require STAR or GTF, and never falls back to the E. coli STAR tree.
+    An empty prefix list is allowed: BAM calling needs only the FASTA, and the
+    caller decides whether FASTQ can proceed.
+    """
+    species = species.strip()
+    build = build.strip()
+    if not species or not build:
+        raise SystemExit("未指定物种或基因组版本，拒绝选择参考（不会默认使用大肠杆菌）。")
+    base, payload, manifest = open_manifest(species, build, root)
+    fasta = resolve_rel(base, payload.get("fasta"))
+    if fasta is None or not fasta.is_file():
+        raise SystemExit(
+            f"参考基因组未就绪：{species}/{build} 的 manifest 缺少 fasta。"
+            "WGS/WES 呼叫需要未压缩的 FASTA。不会回退到大肠杆菌索引，也不会返回占位位点。"
+        )
+    if fasta.name.endswith(".gz"):
+        raise SystemExit("压缩的 FASTA 未接入。请在 manifest 中提供未压缩的 fasta。")
+    prefixes: list[tuple[Path, set[str]]] = []
+    bwa_path = resolve_rel(base, payload.get("bwa"))
+    if bwa_path is not None:
+        prefixes = prefixes_for(bwa_path)
+    if not prefixes:
+        fasta_kinds = index_kinds(fasta)
+        if fasta_kinds:
+            prefixes = [(fasta, fasta_kinds)]
+    return {
+        "species": str(payload.get("species") or species),
+        "build": str(payload.get("build") or build),
+        "fasta": str(fasta),
+        "prefixes": [{"prefix": str(prefix), "kinds": sorted(kinds)} for prefix, kinds in prefixes],
+        "manifest": str(manifest),
+    }
+
+
+def variant_refs_for_data(data_dir: Path | None) -> dict:
+    genome = load_genome_json(data_dir)
+    species = os.environ.get("ZS_SPECIES", "").strip() or str(genome.get("species") or "")
+    build = os.environ.get("ZS_GENOME_BUILD", "").strip() or str(genome.get("genomeBuild") or genome.get("build") or "")
+    explicit = str(genome.get("refRoot") or "").strip()
+    return resolve_variant_refs(species, build, ref_root(explicit or None))
+
+
 def resolve(species: str, build: str, root: Path) -> dict:
     species = species.strip()
     build = build.strip()
@@ -90,13 +194,7 @@ def resolve(species: str, build: str, root: Path) -> dict:
             f"参考基因组未就绪：未找到 {species}/{build} 的 manifest.json（{manifest}）。"
             "该物种索引缺失或仍在构建，请稍后再提交。不会回退到大肠杆菌索引。"
         )
-    try:
-        payload = json.loads(manifest.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise SystemExit(f"manifest.json 无法解析：{manifest}：{exc}") from exc
-    if not isinstance(payload, dict):
-        raise SystemExit(f"manifest.json 必须是对象：{manifest}")
-    base = manifest.parent
+    base, payload, manifest_path = open_manifest(species, build, root)
     star = resolve_rel(base, payload.get("star"))
     gtf = resolve_rel(base, payload.get("gtf"))
     missing = []

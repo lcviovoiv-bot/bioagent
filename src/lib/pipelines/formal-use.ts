@@ -118,6 +118,8 @@ export function formalUseOfSku(id: string): FormalUse {
   // Former catalog "stubs" now run data-driven local analyze (confirm→run→download).
   // Maturity label may still say stub for product shape; formalUse is ready.
   // Phase 1 server runners (in-process / Tianhe-orchestrated) are also ready.
+  // wgs-v1 / wes-v1 stay ready: Tianhe runs BWA/GATK when the binaries and
+  // reference exist, and fails closed otherwise. That is not needs_env.
   if (maturity === "stub" || maturity === "demo" || maturity === "local-fastq" || maturity === "server") return "ready";
 
   if (hasBlockingNetwork(externalDepsOfSku(id))) return "needs_env";

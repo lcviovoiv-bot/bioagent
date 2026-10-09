@@ -83,8 +83,8 @@ const BLURBS: Record<string, string> = {
   "lab-liquid-handler-v1": "移液脚本的语法检查，在国家超算长沙（天河）执行。不操作硬件。",
   "pathology-image-v1": "小型掩膜或测量表的计数，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。",
   "bioimaging-seg-v1": "对不超过 64×64 的数值图做阈值原型，在国家超算长沙（天河）执行。没有 GPU 权重时不做 nnU-Net 分割或配准。",
-  "wgs-v1": "汇总已经呼叫好的全基因组 VCF，统计 SNV、indel 和 Ti/Tv。在国家超算长沙（天河）执行。不从 FASTQ 做比对或变异呼叫。",
-  "wes-v1": "汇总已经呼叫好的外显子组 VCF，有靶区时计算落在靶区内的比例。在国家超算长沙（天河）执行。不从 FASTQ 做比对或变异呼叫。",
+  "wgs-v1": "已呼叫 VCF 统计 SNV、indel 和 Ti/Tv。FASTQ 或 BAM 在国家超算长沙（天河）做 BWA-MEM 比对、samtools 排序和 GATK 呼叫。工具或参考缺失时作业失败。",
+  "wes-v1": "已呼叫 VCF 做汇总；有靶区 BED 时计算落在靶区内的比例。FASTQ 或 BAM 在国家超算长沙（天河）做 BWA-MEM 与 GATK，并用 BED 统计 on-target。工具缺失时作业失败。",
 };
 
 function splitRow(line: string): string[] | null {
