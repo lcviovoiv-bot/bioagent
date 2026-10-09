@@ -207,7 +207,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
   project({
     id: "spatial-agent-v1",
     name: "空间组学智能体",
-    description: `空间假说总入口：按 io→preprocess→neighbors→stats→domains→viz/comm 编排专家。env-biomni。${HONEST_HYBRID}`,
+    description:
+      "本地编排已上线的空间专家（质控、邻域、自相关、结构域、邻近通讯）。不调用 st-agent，也不调用未接通的反卷积。不需要 API key。",
     priceFen: 3500,
     priceMode: "per_run",
     unit: "切片",
@@ -215,7 +216,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     defaultMemMb: 32768,
     defaultTimeSec: 2400,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "genomics",
     runtimeEnv: "env-biomni",
     installPhase: 5,

@@ -91,9 +91,11 @@ Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用
 
 `perturb-seq-v1` 走同一条 `run_task.sh`，只比较已给出的 guide 表达矩阵和 non-targeting，不跑 Cell Ranger。`spatial-deconv-v1` 用与 bulk 桥接相同的非负最小二乘把 spot 投影到签名。`code/task.json` 或 `ZS_METHOD` 里的 RCTD / SPOTlight / cell2location / Tangram 会直接失败，本脚本不调用 spatial-r。`cancer-cnv-v1` 只给已有 segment 标 `|log2|≥0.3`。`enhancer-gene-v1` 只按同染色体 100 kb 距离连增强子和基因。`chromatin-state-v1` 也走 `run_task.sh`（`ft_test`，scratch 为第 7 个参数）：组蛋白信号列最大值，不跑 ChromHMM。
 
+`infercnv-v1`、`hic-v1`、`scatac-multiome-v1` 也走 `pipelines/tianhe/run_task.sh`（队列 `ft_test`，scratch 是 `$7`）。`infercnv-v1` 只对表达矩阵和基因座表做滑动平均，请求 inferCNV / R 时失败。`hic-v1` 只汇总已导出的接触表和 TAD 表，目录里出现 FASTQ 就失败。`scatac-multiome-v1` 只汇总已定量的 peak×细胞表，不解析 fragments。`spatial-agent-v1` 留在生产机进程内，只调用已经接通的 `spatial-tx-v1`、`spatial-neighbors-v1`、`spatial-stats-v1`、`spatial-domains-v1`、`spatial-comm-v1`；请求 `st-agent-v1` 或 `spatial-deconv-v1` 时失败。
+
 `ngs-analysis-v1`、`tme-immune-v1`、`database-query-v1`、`literature-search-v1`、`st-agent-v1` 留在生产机进程内。NGS 编排只把峰表、ATAC、miRNA、甲基化交给已接通的 runner；生产机拒绝改跑这些重表，人源 WGS/WES 仍然拒绝。免疫刻画是离线签名均值和 hot/cold，请求 CIBERSORTx 即失败。数据库查询只打 UniProt、GEO、ClinVar，超时或 HTTP 4xx 失败。文献检索只读 PubMed，网络失败则作业失败。st-agent 按顺序调用已上线的空间专家，缺一步就失败，不调用 spatial-r。
 
-仍未接通、不要当成已上线：`sc-cellagent-v1`（语言模型 API）、`sc-foundation-v1`（权重未随仓库）、`scatac-multiome-v1`（x86 峰调用）、`spatial-agent-v1`（API key）、`infercnv-v1`。
+仍未接通、不要当成已上线：`sc-cellagent-v1`（语言模型 API）、`sc-foundation-v1`（权重未随仓库）。
 
 ## 生产机不要装的东西
 

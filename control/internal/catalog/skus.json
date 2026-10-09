@@ -123,13 +123,13 @@
   {
     "id": "scatac-multiome-v1",
     "name": "scATAC / Multiome",
-    "description": "单细胞染色质 / 多组学联用占位，细胞级峰调用模板预留",
+    "description": "天河上汇总已定量的 peak×细胞可及性表（开放细胞数与均值）。拒绝 FASTQ、fragments 和 Cell Ranger ARC，不调用 MACS2。",
     "priceFen": 3500,
     "priceMode": "per_sample",
     "defaultCpus": 16,
     "defaultMemMb": 65536,
     "defaultTimeSec": 3600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "trajectory-v1",
@@ -200,13 +200,13 @@
   {
     "id": "hic-v1",
     "name": "Hi-C",
-    "description": "染色质构象接触矩阵占位，比对与矩阵构建模板预留",
+    "description": "天河上汇总已导出的接触矩阵或长表，并在有分组时做 bin 差异；可选 TAD 表的长度与重叠。拒绝原始 FASTQ，不跑 Juicer / HiC-Pro。",
     "priceFen": 4500,
     "priceMode": "per_sample",
     "defaultCpus": 16,
     "defaultMemMb": 65536,
     "defaultTimeSec": 7200,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "methylation-v1",
@@ -552,13 +552,13 @@
   {
     "id": "infercnv-v1",
     "name": "inferCNV 肿瘤克隆",
-    "description": "单细胞 CNV / 肿瘤异质性占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "天河上对表达矩阵和基因座表做沿染色体的滑动平均 CNV 平滑，并按均值符号标 gain/loss/neutral。请求 inferCNV / infercnvpy / R 时作业失败。不是 inferCNV 的 HMM。",
     "priceFen": 2000,
     "priceMode": "per_run",
     "defaultCpus": 8,
     "defaultMemMb": 32768,
     "defaultTimeSec": 1800,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "heritability-v1",
@@ -728,13 +728,13 @@
   {
     "id": "spatial-agent-v1",
     "name": "空间组学智能体",
-    "description": "空间假说总入口：按 io→preprocess→neighbors→stats→domains→viz/comm 编排专家。env-biomni。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "本地编排已上线的空间专家（质控、邻域、自相关、结构域、邻近通讯）。不调用 st-agent，也不调用未接通的反卷积。不需要 API key。",
     "priceFen": 3500,
     "priceMode": "per_run",
     "defaultCpus": 8,
     "defaultMemMb": 32768,
     "defaultTimeSec": 2400,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "tooluniverse-bus-v1",

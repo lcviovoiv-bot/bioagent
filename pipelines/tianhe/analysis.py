@@ -17,8 +17,10 @@ CpGs. perturb-seq-v1 contrasts each guide with non-targeting. spatial-deconv-v1
 projects spot expression onto a signature with the same NNLS used by bulk-bridge.
 cancer-cnv-v1 classifies an existing segment table. enhancer-gene-v1 links
 intervals by genomic distance. chromatin-state-v1 labels the strongest histone
-column. None of them call MACS2, Bismark, RCTD, SPOTlight, ASCAT, NMF, ABC,
-ChromHMM, Cell Ranger, or an aligner. Human WGS/WES stay unregistered so
+column. infercnv-v1 smooths an expression matrix along a locus table. hic-v1
+summarizes an exported contact or TAD table. scatac-multiome-v1 summarizes a
+peak-by-cell count table. None of them call MACS2, Bismark, RCTD, SPOTlight,
+ASCAT, NMF, ABC, ChromHMM, inferCNV, Juicer, Cell Ranger, or an aligner. Human WGS/WES stay unregistered so
 this script exits instead of writing a placeholder.
 """
 
@@ -221,6 +223,9 @@ ALLOWED_METHODS = {
     "cancer-cnv-v1": {"", "segments", "log2"},
     "enhancer-gene-v1": {"", "proximity", "distance"},
     "chromatin-state-v1": {"", "argmax"},
+    "infercnv-v1": {"", "smooth", "cnv-smooth"},
+    "hic-v1": {"", "summary", "diff"},
+    "scatac-multiome-v1": {"", "table", "counts"},
 }
 
 BLOCKED_METHODS = {
@@ -277,6 +282,27 @@ BLOCKED_METHODS = {
         "chromhmm": "不是 ChromHMM。",
         "segway": "Segway 未安装。",
         "hmm": "不训练隐马尔可夫模型。",
+    },
+    "infercnv-v1": {
+        "infercnv": "inferCNV 是 R 包，本脚本不调用 R。",
+        "infercnvpy": "infercnvpy 未安装。",
+        "r": "本脚本不调用 R。",
+        "hmm": "不跑 inferCNV 的 HMM。",
+    },
+    "hic-v1": {
+        "fastq": "不接收原始 FASTQ。",
+        "juicer": "Juicer 未安装，本步骤不从 FASTQ 建矩阵。",
+        "hicpro": "HiC-Pro 未安装。",
+        "hic-pro": "HiC-Pro 未安装。",
+        "distiller": "distiller 未安装。",
+    },
+    "scatac-multiome-v1": {
+        "cellranger": "Cell Ranger ARC 是 x86，天河不跑。",
+        "cellranger-arc": "Cell Ranger ARC 是 x86，天河不跑。",
+        "arc": "Cell Ranger ARC 未安装。",
+        "macs2": "不在单细胞峰上调用 MACS2。",
+        "signac": "Signac 需要 R，本脚本不调用 R。",
+        "fragments": "不解析 fragments 文件。",
     },
 }
 
@@ -1748,6 +1774,346 @@ def chromatin_state(data: Path, out: Path) -> list[dict]:
     return [{"id": "chromatin.states", "path": "states.tsv", "kind": "table"}]
 
 
+def _chrom_rank(chrom: str) -> tuple[int, str]:
+    raw = chrom[3:] if chrom.lower().startswith("chr") else chrom
+    if raw.isdigit():
+        return int(raw), ""
+    named = {"X": 1000, "Y": 1001, "M": 1002, "MT": 1002}
+    return named.get(raw.upper(), 2000), raw.upper()
+
+
+def _overlap_iv(a: dict, b: dict) -> int:
+    if a["chrom"] != b["chrom"]:
+        return 0
+    return max(0, min(a["end"], b["end"]) - max(a["start"], b["start"]))
+
+
+def _refuse_raw_reads(data: Path, message: str) -> None:
+    folder = data / "in"
+    if not folder.is_dir():
+        return
+    for path in folder.iterdir():
+        if not path.is_file():
+            continue
+        name = path.name.lower()
+        if name.endswith((".fastq", ".fq", ".fastq.gz", ".fq.gz")) or ".fastq" in name or ".fq." in name:
+            raise SystemExit(message)
+
+
+def _fmt(value: float, digits: int = 4) -> str:
+    if isinstance(value, float) and math.isnan(value):
+        return ""
+    return f"{value:.{digits}f}"
+
+
+_REF_GROUP = re.compile(r"^(reference|normal|ref|对照|正常)$", re.IGNORECASE)
+
+
+def infercnv(data: Path, out: Path) -> list[dict]:
+    counts = require_input(
+        data,
+        ["counts.tsv", "expression.tsv", "matrix.tsv"],
+        "CNV 平滑需要基因×细胞表达矩阵和基因座表（gene, chrom, start）。本步骤不是 inferCNV，也不调用 R。",
+    )
+    locus = require_input(
+        data,
+        ["locus.tsv", "gene_loci.tsv", "loci.tsv"],
+        "需要基因座表 locus.tsv（gene, chrom, start）。没有基因座不会沿染色体平滑，也不会调用 inferCNV。",
+    )
+    header, rows = read_table(counts)
+    lheader, lrows = read_table(locus)
+    gene_i = col(lheader, ["gene", "symbol"])
+    chrom_i = col(lheader, ["chrom", "chr"])
+    start_i = col(lheader, ["start", "pos"])
+    end_i = col(lheader, ["end"])
+    if min(gene_i, chrom_i, start_i) < 0:
+        raise SystemExit("基因座表需要 gene、chrom、start 列。")
+    places: dict[str, dict] = {}
+    for row in lrows:
+        start = num(row[start_i])
+        end = num(row[end_i]) if end_i >= 0 and row[end_i] else start + 1
+        if not row[gene_i] or not row[chrom_i] or math.isnan(start) or math.isnan(end):
+            continue
+        places[row[gene_i]] = {"chrom": row[chrom_i], "start": int(start), "end": int(end)}
+    cells = header[1:]
+    genes = []
+    for row in rows:
+        loc = places.get(row[0])
+        if loc is None:
+            continue
+        genes.append({"gene": row[0], "values": [num(cell) for cell in row[1 : 1 + len(cells)]], **loc})
+    genes.sort(key=lambda gene: (_chrom_rank(gene["chrom"]), gene["start"], gene["gene"]))
+    if len(genes) < 3:
+        raise SystemExit("能对上基因座的基因少于 3 个，无法沿染色体平滑。")
+    reference: set[int] = set()
+    meta = find_input(data, ["metadata.tsv", "meta.tsv"])
+    if meta is not None:
+        mheader, mrows = read_table(meta)
+        id_i = col(mheader, ["cell", "sample", "barcode"])
+        group_i = col(mheader, ["group", "condition", "reference"])
+        if id_i >= 0 and group_i >= 0:
+            groups = {row[id_i]: row[group_i] for row in mrows}
+            for index, cell in enumerate(cells):
+                if _REF_GROUP.match(groups.get(cell, "") or ""):
+                    reference.add(index)
+    centered = []
+    for gene in genes:
+        logged = [math.log1p(value) if not math.isnan(value) else float("nan") for value in gene["values"]]
+        base_vals = [logged[index] for index in reference] if reference else logged
+        base_vals = [value for value in base_vals if not math.isnan(value)]
+        baseline = mean(base_vals)
+        centered.append({**gene, "signal": [value - baseline for value in logged]})
+    smoothed = []
+    for index, gene in enumerate(centered):
+        same = [item for item in centered if item["chrom"] == gene["chrom"]]
+        at = next(pos for pos, item in enumerate(same) if item["gene"] == gene["gene"] and item["start"] == gene["start"])
+        window = same[max(0, at - 1) : at + 2]
+        signal = []
+        for col_i in range(len(cells)):
+            nums = [item["signal"][col_i] for item in window]
+            signal.append(sum(nums) / len(nums))
+        smoothed.append({**gene, "signal": signal})
+    means = [sum(gene["signal"][col_i] for gene in smoothed) / len(smoothed) for col_i in range(len(cells))]
+
+    def clone_of(value: float) -> str:
+        if value > 0.25:
+            return "gain"
+        if value < -0.25:
+            return "loss"
+        return "neutral"
+
+    write_tsv(
+        out / "cnv_smooth.tsv",
+        ["gene", "chrom", "start", "end", *cells],
+        [[gene["gene"], gene["chrom"], gene["start"], gene["end"], *[_fmt(value) for value in gene["signal"]]] for gene in smoothed],
+    )
+    write_tsv(
+        out / "clones.tsv",
+        ["cell", "clone", "mean_cnv"],
+        [[cell, clone_of(value), _fmt(value)] for cell, value in zip(cells, means)],
+    )
+    gain = sum(1 for value in means if clone_of(value) == "gain")
+    (out / "REPORT.md").write_text(
+        "\n".join(
+            [
+                "# inferCNV 肿瘤克隆",
+                "",
+                f"- genes: {len(smoothed)}",
+                f"- cells: {len(cells)}",
+                f"- reference: {len(reference)}",
+                f"- gain: {gain}",
+                "- engine: chromosome moving average",
+                "- 不是 inferCNV，不调用 R，不跑 HMM。",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return [
+        {"id": "infercnv.smooth", "path": "cnv_smooth.tsv", "kind": "table"},
+        {"id": "infercnv.clones", "path": "clones.tsv", "kind": "table"},
+    ]
+
+
+def _hic_groups(data: Path, samples: list[str]) -> tuple[str, str, list[int], list[int]] | None:
+    meta = find_input(data, ["metadata.tsv", "meta.tsv"])
+    if meta is None:
+        return None
+    header, rows = read_table(meta)
+    sample_i = col(header, ["sample", "id"])
+    group_i = col(header, ["group", "condition"])
+    if sample_i < 0 or group_i < 0:
+        raise SystemExit("metadata 需要 sample 与 group 列。")
+    groups = {row[sample_i]: row[group_i] for row in rows}
+    by_group: dict[str, list[int]] = {}
+    for index, sample in enumerate(samples):
+        group = groups.get(sample, "")
+        if not group:
+            continue
+        by_group.setdefault(group, []).append(index)
+    present = [name for name, indexes in by_group.items() if len(indexes) >= 2]
+    if len(present) < 2:
+        raise SystemExit("接触矩阵分组后每组至少需要 2 个样本。")
+    return present[0], present[1], by_group[present[0]], by_group[present[1]]
+
+
+def hic(data: Path, out: Path) -> list[dict]:
+    _refuse_raw_reads(data, "Hi-C 拒绝原始 FASTQ。请上传已导出的接触表或 TAD 表，不跑 Juicer / HiC-Pro。")
+    contact = find_input(data, ["contacts.tsv", "contact_matrix.tsv", "hic_matrix.tsv"])
+    tad = find_input(data, ["tads.tsv", "tad.tsv", "tad_calls.tsv"])
+    if contact is None and tad is None:
+        raise SystemExit("Hi-C 需要已导出的 contacts.tsv 或 tads.tsv。不比对 FASTQ，也不跑 Juicer。")
+    outputs: list[dict] = []
+    notes: list[str] = []
+    if contact is not None:
+        header, rows = read_table(contact)
+        if col(header, ["chrom", "chr"]) >= 0 and col(header, ["chrom2", "chr2"]) >= 0:
+            chrom_i = col(header, ["chrom", "chr"])
+            chrom2_i = col(header, ["chrom2", "chr2"])
+            count_i = col(header, ["count", "score", "balanced"])
+            sample_i = col(header, ["sample"])
+            by_sample: dict[str, dict] = {}
+            for row in rows:
+                sample = row[sample_i] if sample_i >= 0 else "all"
+                count = num(row[count_i]) if count_i >= 0 else 1.0
+                if math.isnan(count):
+                    continue
+                slot = by_sample.setdefault(sample, {"n": 0, "total": 0.0, "cis": 0.0})
+                slot["n"] += 1
+                slot["total"] += count
+                if row[chrom_i] and row[chrom_i] == row[chrom2_i]:
+                    slot["cis"] += count
+            if not by_sample:
+                raise SystemExit("接触长表里没有可读的 count。")
+            write_tsv(
+                out / "contact_summary.tsv",
+                ["sample", "n_contacts", "total", "cis_fraction"],
+                [
+                    [sample, slot["n"], _fmt(slot["total"], 0), f"{(slot['cis'] / slot['total']):.4f}" if slot["total"] else "0.0000"]
+                    for sample, slot in by_sample.items()
+                ],
+            )
+            notes.append(f"接触长表 {len(rows)} 行，{len(by_sample)} 个样本。")
+        else:
+            samples = header[1:]
+            write_tsv(
+                out / "contact_summary.tsv",
+                ["sample", "n_bins", "total"],
+                [
+                    [
+                        sample,
+                        sum(1 for row in rows if not math.isnan(num(row[index + 1]))),
+                        _fmt(sum(num(row[index + 1]) for row in rows if not math.isnan(num(row[index + 1]))), 0),
+                    ]
+                    for index, sample in enumerate(samples)
+                ],
+            )
+            grouped = _hic_groups(data, samples)
+            if grouped is None:
+                notes.append(f"接触矩阵 {len(rows)} 个 bin、{len(samples)} 个样本。未提供分组，因此没有差异表。")
+            else:
+                a_name, b_name, ai, bi = grouped
+                body = []
+                pvalues = []
+                for row in rows:
+                    a = [num(row[index + 1]) for index in ai]
+                    b = [num(row[index + 1]) for index in bi]
+                    a = [value for value in a if not math.isnan(value)]
+                    b = [value for value in b if not math.isnan(value)]
+                    if len(a) < 2 or len(b) < 2:
+                        continue
+                    stat, p = welch(a, b)
+                    pvalues.append(p)
+                    body.append({"id": row[0], "mean_a": mean(a), "mean_b": mean(b), "statistic": stat, "p": p})
+                if not body:
+                    raise SystemExit("没有可比较的接触 bin。")
+                qvalues = benjamini(pvalues)
+                write_tsv(
+                    out / "contact_diff.tsv",
+                    ["bin", a_name, b_name, "statistic", "pvalue", "padj"],
+                    [
+                        [row["id"], _fmt(row["mean_a"]), _fmt(row["mean_b"]), _fmt(row["statistic"]), f"{row['p']:.3g}", f"{q:.3g}"]
+                        for row, q in zip(body, qvalues)
+                    ],
+                )
+                notes.append(f"{b_name} 相对 {a_name}，比较了 {len(body)} 个 bin。")
+        outputs.append({"id": "hic.summary", "path": "contact_summary.tsv", "kind": "table"})
+        if (out / "contact_diff.tsv").is_file():
+            outputs.append({"id": "hic.diff", "path": "contact_diff.tsv", "kind": "table"})
+    if tad is not None:
+        header, rows = read_table(tad)
+        chrom_i = col(header, ["chrom", "chr"])
+        start_i = col(header, ["start"])
+        end_i = col(header, ["end"])
+        sample_i = col(header, ["sample"])
+        if min(chrom_i, start_i, end_i) < 0:
+            raise SystemExit("TAD 表需要 chrom、start、end。")
+        by_sample: dict[str, list[dict]] = {}
+        for row in rows:
+            start = num(row[start_i])
+            end = num(row[end_i])
+            if not row[chrom_i] or math.isnan(start) or math.isnan(end) or end < start:
+                continue
+            sample = row[sample_i] if sample_i >= 0 and row[sample_i] else "all"
+            by_sample.setdefault(sample, []).append({"chrom": row[chrom_i], "start": int(start), "end": int(end)})
+        if not by_sample:
+            raise SystemExit("TAD 表里没有可读区间。")
+        summary_rows = []
+        for sample, tads in by_sample.items():
+            lengths = sorted(item["end"] - item["start"] for item in tads)
+            summary_rows.append([sample, len(tads), lengths[len(lengths) // 2]])
+        write_tsv(out / "tad_summary.tsv", ["sample", "n_tads", "median_bp"], summary_rows)
+        outputs.append({"id": "hic.tads", "path": "tad_summary.tsv", "kind": "table"})
+        names = list(by_sample)
+        if len(names) >= 2:
+            pair_rows = []
+            for i, left_name in enumerate(names):
+                for right_name in names[i + 1 :]:
+                    overlap = sum(_overlap_iv(left, right) for left in by_sample[left_name] for right in by_sample[right_name])
+                    len_a = sum(item["end"] - item["start"] for item in by_sample[left_name])
+                    len_b = sum(item["end"] - item["start"] for item in by_sample[right_name])
+                    union = len_a + len_b - overlap
+                    pair_rows.append([left_name, right_name, overlap, f"{(overlap / union):.4f}" if union else "0.0000"])
+            write_tsv(out / "tad_overlap.tsv", ["sample_a", "sample_b", "overlap_bp", "jaccard"], pair_rows)
+            outputs.append({"id": "hic.tad_overlap", "path": "tad_overlap.tsv", "kind": "table"})
+        notes.append(f"TAD {sum(len(tads) for tads in by_sample.values())} 个区间。")
+    (out / "REPORT.md").write_text(
+        "\n".join(["# Hi-C", "", *[f"- {note}" for note in notes], "- 不比对 FASTQ，不跑 Juicer / HiC-Pro。", ""]),
+        encoding="utf-8",
+    )
+    return outputs
+
+
+def scatac(data: Path, out: Path) -> list[dict]:
+    _refuse_raw_reads(data, "scATAC 拒绝 FASTQ。请上传已汇总的 peak×细胞计数，不跑 Cell Ranger ARC。")
+    folder = data / "in"
+    if folder.is_dir():
+        for path in folder.iterdir():
+            if path.is_file() and "fragment" in path.name.lower():
+                raise SystemExit("scATAC 不解析 fragments，也不跑 Cell Ranger ARC。请上传已汇总的 peak×细胞计数。")
+    src = require_input(
+        data,
+        ["accessibility.tsv", "peak_matrix.tsv", "counts.tsv"],
+        "scATAC 需要已汇总的 peak×细胞计数。不解析 fragments，也不跑 Cell Ranger ARC 或 MACS2。",
+    )
+    header, rows = read_table(src)
+    cells = header[1:]
+    if len(cells) < 2 or len(rows) < 2:
+        raise SystemExit("矩阵至少需要 1 个标识列、2 个样本列和 2 行")
+    peak_rows = []
+    for row in rows:
+        values = [num(cell) for cell in row[1 : 1 + len(cells)]]
+        values = [0.0 if math.isnan(value) else value for value in values]
+        open_cells = sum(1 for value in values if value > 0)
+        peak_rows.append([row[0], open_cells, _fmt(sum(values) / len(values))])
+    cell_rows = []
+    for index, cell in enumerate(cells):
+        values = []
+        for row in rows:
+            value = num(row[index + 1]) if index + 1 < len(row) else float("nan")
+            values.append(0.0 if math.isnan(value) else value)
+        cell_rows.append([cell, sum(1 for value in values if value > 0), _fmt(sum(values), 0)])
+    write_tsv(out / "peak_summary.tsv", ["peak", "cells_open", "mean"], peak_rows)
+    write_tsv(out / "cell_summary.tsv", ["cell", "peaks_open", "total"], cell_rows)
+    (out / "REPORT.md").write_text(
+        "\n".join(
+            [
+                "# scATAC / Multiome",
+                "",
+                f"- peaks: {len(rows)}",
+                f"- cells: {len(cells)}",
+                "- engine: peak by cell summary",
+                "- 不跑 Cell Ranger ARC、MACS2 或 Signac，不解析 fragments / FASTQ。",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return [
+        {"id": "scatac.peaks", "path": "peak_summary.tsv", "kind": "table"},
+        {"id": "scatac.cells", "path": "cell_summary.tsv", "kind": "table"},
+    ]
+
 RUNNERS = {
     "enrichment-v1": enrichment,
     "plot-pro-v1": plot_pro,
@@ -1778,6 +2144,9 @@ RUNNERS = {
     "cancer-cnv-v1": cancer_cnv,
     "enhancer-gene-v1": enhancer_gene,
     "chromatin-state-v1": chromatin_state,
+    "infercnv-v1": infercnv,
+    "hic-v1": hic,
+    "scatac-multiome-v1": scatac,
 }
 
 

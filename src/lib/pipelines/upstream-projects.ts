@@ -338,7 +338,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "infercnv-v1",
     name: "inferCNV 肿瘤克隆",
-    description: `单细胞 CNV / 肿瘤异质性占位。${HONEST_HYBRID}`,
+    description:
+      "天河上对表达矩阵和基因座表做沿染色体的滑动平均 CNV 平滑，并按均值符号标 gain/loss/neutral。请求 inferCNV / infercnvpy / R 时作业失败。不是 inferCNV 的 HMM。",
     priceFen: 2000,
     priceMode: "per_run",
     unit: "项目",
@@ -346,7 +347,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultMemMb: 32768,
     defaultTimeSec: 1800,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "cancer_biology",
   }),
   project({

@@ -605,7 +605,6 @@ export async function runCatalogLocalAnalysis(input: {
     id === "spatial-comm-v1" ||
     id === "spatial-deconv-v1" ||
     id === "spatial-tx-v1" ||
-    id === "spatial-agent-v1" ||
     id === "st-agent-v1"
   ) {
     return runSpatialLiteLocal(input);

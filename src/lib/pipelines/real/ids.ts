@@ -31,6 +31,8 @@ export const LIGHT_INPROCESS_IDS = [
   "ngs-analysis-v1",
   "tme-immune-v1",
   "database-query-v1",
+  // Batch G: local orchestrator. It only calls spatial experts that already have a runner.
+  "spatial-agent-v1",
 ] as const;
 
 /**
@@ -65,6 +67,10 @@ export const HEAVY_TIANHE_IDS = [
   "enhancer-gene-v1",
   // Batch F: histone-signal argmax. ChromHMM stays off this list.
   "chromatin-state-v1",
+  // Batch G: exported tables only. inferCNV/R, Juicer, and Cell Ranger ARC stay off this list.
+  "infercnv-v1",
+  "hic-v1",
+  "scatac-multiome-v1",
 ] as const;
 
 export const SERVER_REAL_RUNNER_IDS = [...LIGHT_INPROCESS_IDS, ...HEAVY_TIANHE_IDS] as const;
@@ -85,4 +91,19 @@ export function isHeavyTianheRunner(id: string): boolean {
 
 export function isServerRealRunner(id: string): boolean {
   return SERVER_REAL.has(id);
+}
+
+/** Spatial experts spatial-agent-v1 may call. st-agent and spatial-deconv are not in this set. */
+export const LIVE_SPATIAL_EXPERT_IDS = [
+  "spatial-tx-v1",
+  "spatial-neighbors-v1",
+  "spatial-stats-v1",
+  "spatial-domains-v1",
+  "spatial-comm-v1",
+] as const;
+
+const LIVE_SPATIAL = new Set<string>(LIVE_SPATIAL_EXPERT_IDS);
+
+export function isLiveSpatialExpert(id: string): boolean {
+  return LIVE_SPATIAL.has(id);
 }

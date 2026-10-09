@@ -21,7 +21,7 @@ const WIRED = [
   { id: "methylation-v1", file: "cpg_diff.tsv", needle: /chr17:7661779/ },
 ] as const;
 
-const STILL_UNWIRED = ["wgs-v1", "wes-v1", "hic-v1", "scatac-multiome-v1"];
+const STILL_UNWIRED = ["wgs-v1", "wes-v1"];
 
 function scriptArgs(argv: string[], script: string): string[] {
   const at = argv.indexOf(script);
