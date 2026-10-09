@@ -14,8 +14,8 @@ test("pipeline capability states mark catalog SKUs as runnable", () => {
   assert.equal(pipelineCapabilityStatus("bulk-rnaseq-v1"), "demo");
   assert.equal(pipelineEvidenceKind("bulk-rnaseq-v1"), "real_tool");
   // Former stubs are locally data-driven and billable.
-  assert.equal(pipelineCapabilityStatus("longread-v1"), "configured");
-  assert.equal(pipelineEvidenceKind("longread-v1"), "generated_script");
+  assert.equal(pipelineCapabilityStatus("longread-v1"), "live");
+  assert.equal(pipelineEvidenceKind("longread-v1"), "real_tool");
   assert.equal(pipelineIsBillable("longread-v1"), true);
   assert.equal(pipelineIsBillable("enrichment-v1"), true);
   assert.equal(pipelineCapabilityStatus("enrichment-v1"), "live");

@@ -9,6 +9,7 @@ import { spatialAgentRunner } from "@/lib/pipelines/real/runners/spatial-agent";
 import { cellCommRunner, glycoRunner, kineticsRunner, molbioRunner } from "@/lib/pipelines/real/runners/sequence";
 import { enrichmentRunner } from "@/lib/pipelines/real/runners/enrichment";
 import { crisprEditRunner, motifRunner, physiologyRunner } from "@/lib/pipelines/real/runners/light-extra";
+import { gwasRunner, heritabilityRunner, longreadRunner, protocolsRunner } from "@/lib/pipelines/real/runners/batch-h";
 import {
   bacterialRunner,
   cellFreeRunner,
@@ -54,6 +55,10 @@ const RUNNERS: RealRunner[] = [
   literatureSearchRunner,
   stAgentRunner,
   perturbRunner,
+  longreadRunner,
+  gwasRunner,
+  heritabilityRunner,
+  protocolsRunner,
   bulkBridgeRunner,
   chipseqRunner,
   atacRunner,

@@ -554,7 +554,8 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "gwas-v1",
     name: "GWAS 关联分析",
-    description: "关联扫描占位",
+    description:
+      "天河对已有的 GWAS summary statistics 做表级质控（lambda GC、p<5e-8）。小表在本地复算同一合同。不是 PLINK、REGENIE 或 SAIGE，不接受基因型。",
     priceFen: 2500,
     priceMode: "per_run",
     priceCopy: creditsCopy(2500, "项目"),
@@ -583,7 +584,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "longread-v1",
     name: "长读长组装与结构变异",
-    description: "ONT / PacBio 组装与 SV 占位",
+    description: "天河汇总已有 BAM、PAF 或结构变异表（条数、比对比例、SV 类型）。拒绝 FASTQ/FASTA 的 de novo 组装。",
     priceFen: 5000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(5000, "样本"),
@@ -937,6 +938,10 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "methylation-v1") return ["读取 beta 与分组", "差异甲基化", "合并邻近显著 CpG", "回传 cpg_diff.tsv 与 dmr.tsv"];
   if (p.id === "chromatin-state-v1") return ["读取组蛋白信号表", "按列取最大", "回传 states.tsv"];
   if (p.id === "literature-search-v1") return ["读取查询词", "只读 esearch 与 efetch", "网络失败则停止", "回传 papers.tsv"];
+  if (p.id === "longread-v1") return ["读取 BAM、PAF 或 SV 表", "汇总比对或变异类型", "拒绝组装请求", "回传 alignment_summary.tsv 或 sv_summary.tsv"];
+  if (p.id === "gwas-v1") return ["读取 summary statistics", "计算 lambda GC 与 5e-8 位点", "拒绝基因型调用", "回传 hits.tsv 与 gwas_qc.tsv"];
+  if (p.id === "heritability-v1") return ["核对离线 LD score 表", "缺表则失败", "卡方对 LD score 做最小二乘", "回传 h2.tsv"];
+  if (p.id === "protocols-lookup-v1") return ["读取查询词", "只查仓库内离线索引", "未命中或要求抓取则失败", "回传 protocols.tsv"];
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
@@ -981,6 +986,10 @@ export function catalogHonestyNote(id: string): string {
   if (id === "chromatin-state-v1") return "天河组蛋白信号列最大值；不是 ChromHMM";
   if (id === "literature-search-v1") return "进程内只读 PubMed E-utilities；网络失败或无命中则失败，不返回占位文献";
   if (id === "st-agent-v1") return "进程内串联已上线空间专家；缺一步即失败；不调用 spatial-r";
+  if (id === "longread-v1") return "天河汇总已有 BAM/PAF 或结构变异表；拒绝 de novo 组装";
+  if (id === "gwas-v1") return "天河或本地对 summary statistics 做表级质控；不是全基因组关联调用器";
+  if (id === "heritability-v1") return "仅在离线 LD score 表齐全时做表级回归；缺分数即失败，不下载参考 LD";
+  if (id === "protocols-lookup-v1") return "只检索仓库内离线方案索引；未命中或要求抓取网站时失败";
   if (isHeavyTianheRunner(id)) return "天河计算节点上的真实统计；生产机约 1.9 GB，只编排和取回";
   if (pipelineMaturity(id) === "server") return "生产机进程内真实统计，输入超过规模上限会拒绝";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";

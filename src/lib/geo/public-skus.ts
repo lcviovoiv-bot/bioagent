@@ -69,6 +69,10 @@ const BLURBS: Record<string, string> = {
   "hic-v1": "汇总已导出的染色质接触表和 TAD 表，在国家超算长沙（天河）执行。不接收原始 FASTQ。",
   "scatac-multiome-v1": "汇总已定量的 peak×细胞可及性表，在国家超算长沙（天河）执行。不跑 Cell Ranger ARC。",
   "spatial-agent-v1": "编排已上线的空间分析步骤，在国家超算长沙（天河）执行。不调用 spatial-deconv。",
+  "longread-v1": "汇总已有的长读长 BAM、PAF 或结构变异表，在国家超算长沙（天河）执行。不做从头组装。",
+  "gwas-v1": "对已有的 GWAS summary statistics 做表级质控，在国家超算长沙（天河）执行。不是全基因组关联调用器。",
+  "heritability-v1": "仅在离线 LD score 表齐全时估计遗传度，在国家超算长沙（天河）执行。缺表即失败。",
+  "protocols-lookup-v1": "只检索随仓库发布的离线实验方案索引，在国家超算长沙（天河）执行。未命中即失败，不抓取网页。",
 };
 
 function splitRow(line: string): string[] | null {

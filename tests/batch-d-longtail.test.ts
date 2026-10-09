@@ -35,7 +35,7 @@ describe("batch D long-tail runners", () => {
       assert.equal(isHeavyTianheRunner(id), true, id);
       assert.equal(formalUseOfSku(id), "ready", id);
     }
-    for (const id of ["hic-v1", "gwas-v1", "longread-v1", "wgs-v1", "wes-v1"]) {
+    for (const id of ["wgs-v1", "wes-v1"]) {
       assert.equal(isServerRealRunner(id), false, id);
       assert.equal(hasRealRunner(id), false, id);
     }

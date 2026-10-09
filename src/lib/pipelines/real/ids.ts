@@ -33,6 +33,9 @@ export const LIGHT_INPROCESS_IDS = [
   "database-query-v1",
   // Batch G: local orchestrator. It only calls spatial experts that already have a runner.
   "spatial-agent-v1",
+  // Batch H: table-level only. Missing LD scores or a protocol crawl fails.
+  "heritability-v1",
+  "protocols-lookup-v1",
 ] as const;
 
 /**
@@ -71,6 +74,9 @@ export const HEAVY_TIANHE_IDS = [
   "infercnv-v1",
   "hic-v1",
   "scatac-multiome-v1",
+  // Batch H: BAM/PAF/SV summary and summary-statistics QC. Not assembly or a GWAS caller.
+  "longread-v1",
+  "gwas-v1",
 ] as const;
 
 export const SERVER_REAL_RUNNER_IDS = [...LIGHT_INPROCESS_IDS, ...HEAVY_TIANHE_IDS] as const;
