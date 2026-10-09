@@ -58,6 +58,9 @@ describe("GEO public facts", () => {
     assert.match(read("src/app/page.tsx"), /href="\/faq"/);
     assert.match(read("src/app/page.tsx"), /href="\/capabilities"/);
     assert.match(read("src/app/page.tsx"), /href="\/register"/);
+    assert.match(read("src/app/page.tsx"), /AccountAccess/);
+    assert.match(read("src/app/page.tsx"), /lg:grid-cols-/);
+    assert.doesNotMatch(read("src/app/page.tsx"), /from "@\/components\/workbench\/Workbench"/);
   });
 
   it("does not invent funding or user-count claims", () => {
