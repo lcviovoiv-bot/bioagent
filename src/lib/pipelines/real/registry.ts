@@ -1,5 +1,8 @@
-import { bulkBridgeRunner } from "@/lib/pipelines/real/runners/deconvolution";
+import { databaseQueryRunner } from "@/lib/pipelines/real/runners/database-query";
+import { bulkBridgeRunner, spatialDeconvRunner } from "@/lib/pipelines/real/runners/deconvolution";
+import { cancerCnvRunner, enhancerGeneRunner } from "@/lib/pipelines/real/runners/intervals";
 import { atacRunner, chipseqRunner, methylationRunner, mirnaRunner } from "@/lib/pipelines/real/runners/ngs";
+import { ngsAnalysisRunner } from "@/lib/pipelines/real/runners/ngs-orchestrator";
 import { cellCommRunner, glycoRunner, kineticsRunner, molbioRunner } from "@/lib/pipelines/real/runners/sequence";
 import { enrichmentRunner } from "@/lib/pipelines/real/runners/enrichment";
 import { crisprEditRunner, motifRunner, physiologyRunner } from "@/lib/pipelines/real/runners/light-extra";
@@ -21,6 +24,7 @@ import {
   spatialStatsRunner,
   spatialTxRunner,
 } from "@/lib/pipelines/real/runners/spatial";
+import { tmeImmuneRunner } from "@/lib/pipelines/real/runners/tme";
 import type { RealRunner } from "@/lib/pipelines/real/types";
 
 const RUNNERS: RealRunner[] = [
@@ -57,6 +61,12 @@ const RUNNERS: RealRunner[] = [
   spatialStatsRunner,
   spatialDomainsRunner,
   spatialCommRunner,
+  spatialDeconvRunner,
+  ngsAnalysisRunner,
+  tmeImmuneRunner,
+  databaseQueryRunner,
+  cancerCnvRunner,
+  enhancerGeneRunner,
 ];
 
 const BY_ID = new Map(RUNNERS.map((runner) => [runner.pipelineId, runner]));

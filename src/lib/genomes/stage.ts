@@ -12,7 +12,12 @@ const GENESETS = [
 ];
 
 /** Files the compute node reads. yhbatch does not reliably export the submit environment. */
-export async function writeGenomeBundle(workDir: string, genome: GenomeChoice, pipelineId: string): Promise<void> {
+export async function writeGenomeBundle(
+  workDir: string,
+  genome: GenomeChoice,
+  pipelineId: string,
+  extra?: { method?: string; mode?: string },
+): Promise<void> {
   const code = join(workDir, "code");
   const genesets = join(code, "genesets");
   await mkdir(genesets, { recursive: true });
@@ -33,9 +38,21 @@ export async function writeGenomeBundle(workDir: string, genome: GenomeChoice, p
       2,
     ),
   );
+  const method = extra?.method?.trim() || "";
+  const mode = extra?.mode?.trim() || "";
   await writeFile(
     join(code, "task.json"),
-    JSON.stringify({ pipelineId, species: genome.species, genomeBuild: genome.build }, null, 2),
+    JSON.stringify(
+      {
+        pipelineId,
+        species: genome.species,
+        genomeBuild: genome.build,
+        ...(method ? { method } : {}),
+        ...(mode ? { mode } : {}),
+      },
+      null,
+      2,
+    ),
   );
   for (const name of GENESETS) {
     const src = join(process.cwd(), "data", "genesets", name);

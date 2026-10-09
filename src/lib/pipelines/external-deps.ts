@@ -65,7 +65,7 @@ export const SKU_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
   "sc-cellagent-v1": ["api_key", "sandbox"],
   "sc-foundation-v1": ["model_download", "api_key"],
   "bulk-bridge-v1": ["external_db"],
-  "tme-immune-v1": ["api_key", "external_db", "sandbox"],
+  "tme-immune-v1": ["external_db"],
   "tooluniverse-bus-v1": ["api_key", "external_db", "sandbox"],
   "spatial-agent-v1": ["api_key", "sandbox"],
   "st-agent-v1": ["api_key", "sandbox"],
@@ -79,7 +79,7 @@ export const EXTERNAL_DEP_NOTES: Partial<Record<string, string>> = {
   "bulk-bridge-v1":
     "CIBERSORTx 等 signature 矩阵需 external_db 凭证；无凭证时 stub 边界，非假跑",
   "tme-immune-v1":
-    "整合 CIBERSORTx/xCell/EPIC 等需 external_db；无凭证时 TME 步骤为 stub 占位",
+    "离线免疫签名不需要凭证。请求 CIBERSORTx / xCell / EPIC 时失败，不调用 external_db，也不返回假组成",
   "sc-annotation-v1": "CellTypist 未安装；请求 CellTypist / SingleR / Azimuth / scPred 时作业失败，不下载模型",
   "sc-foundation-v1": "FM 权重 model_download + gpu_required；权重未捆绑",
   "tooluniverse-bus-v1": "ToolUniverse 路由 external_db + api_key；非 Scanpy 替代",

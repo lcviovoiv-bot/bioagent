@@ -98,7 +98,8 @@ describe("application stub delivery", () => {
     // assembler, which always write REPORT.md + MANIFEST.tsv — a completed job
     // missing them produced nothing deliverable and must not bill as success.
     assert.deepEqual(requiredOutputsFor("enrichment-v1"), ["REPORT.md", "task.log", "outputs.json"]);
-    assert.deepEqual(requiredOutputsFor("tme-immune-v1"), ["REPORT.md", "MANIFEST.tsv"]);
+    assert.deepEqual(requiredOutputsFor("tme-immune-v1"), ["REPORT.md", "task.log", "outputs.json"]);
+    assert.deepEqual(requiredOutputsFor("spatial-agent-v1"), ["REPORT.md", "MANIFEST.tsv"]);
     assert.deepEqual(requiredOutputsFor("spatial-neighbors-v1"), ["REPORT.md", "task.log", "outputs.json"]);
     assert.deepEqual(requiredOutputsFor("biogenius-v1"), ["REPORT.md", "MANIFEST.tsv"]);
     // Explicit per-SKU specs win over the fallback.

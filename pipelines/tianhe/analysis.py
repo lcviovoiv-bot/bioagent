@@ -13,8 +13,11 @@ script, not this one.
 
 chipseq-v1 summarizes a called narrowPeak/BED. atac-bulk-v1 and mirna-seq-v1
 test a count matrix. methylation-v1 tests a 0–1 beta matrix and merges nearby
-CpGs. perturb-seq-v1 contrasts each guide with non-targeting. None of them call
-MACS2, Bismark, Cell Ranger, or an aligner. Human WGS/WES stay unregistered so
+CpGs. perturb-seq-v1 contrasts each guide with non-targeting. spatial-deconv-v1
+projects spot expression onto a signature with the same NNLS used by bulk-bridge.
+cancer-cnv-v1 classifies an existing segment table. enhancer-gene-v1 links
+intervals by genomic distance. None of them call MACS2, Bismark, RCTD, SPOTlight,
+ASCAT, NMF, ABC, Cell Ranger, or an aligner. Human WGS/WES stay unregistered so
 this script exits instead of writing a placeholder.
 """
 
@@ -180,8 +183,8 @@ def geneset_dir(data: Path) -> Path:
     return sibling
 
 
-def requested_method(data: Path) -> str:
-    env = os.environ.get("ZS_METHOD", "").strip().lower()
+def requested_field(data: Path, env_name: str, keys: list[str]) -> str:
+    env = os.environ.get(env_name, "").strip().lower()
     if env:
         return env
     task = data / "code" / "task.json"
@@ -193,7 +196,15 @@ def requested_method(data: Path) -> str:
         return ""
     if not isinstance(payload, dict):
         return ""
-    return str(payload.get("method") or payload.get("tool") or "").strip().lower()
+    for key in keys:
+        value = payload.get(key)
+        if value:
+            return str(value).strip().lower()
+    return ""
+
+
+def requested_method(data: Path) -> str:
+    return requested_field(data, "ZS_METHOD", ["method", "tool"])
 
 
 # Methods this script actually runs. Anything else on these SKUs is a missing tool.
@@ -205,6 +216,9 @@ ALLOWED_METHODS = {
     "spatial-stats-v1": {"", "moran", "geary"},
     "spatial-domains-v1": {"", "kmeans"},
     "spatial-comm-v1": {"", "lr", "ligand-receptor"},
+    "spatial-deconv-v1": {"", "nnls", "signature", "projection", "deconv", "mapping"},
+    "cancer-cnv-v1": {"", "segments", "log2"},
+    "enhancer-gene-v1": {"", "proximity", "distance"},
 }
 
 BLOCKED_METHODS = {
@@ -236,6 +250,26 @@ BLOCKED_METHODS = {
     "spatial-comm-v1": {
         "commot": "COMMOT 未安装。",
         "squidpy": "squidpy 未安装。",
+    },
+    "spatial-deconv-v1": {
+        "rctd": "RCTD 需要 spatial-r，本步骤不调用 R。",
+        "spotlight": "SPOTlight 需要 spatial-r，本步骤不调用 R。",
+        "cell2location": "cell2location 未安装。",
+        "tangram": "Tangram 未安装。",
+        "spacexr": "spacexr 需要 spatial-r，本步骤不调用 R。",
+    },
+    "cancer-cnv-v1": {
+        "ascat": "ASCAT 未安装，本步骤不估计纯度或倍性。",
+        "absolute": "ABSOLUTE 未安装。",
+        "facets": "FACETS 未安装。",
+        "purecn": "PureCN 未安装。",
+        "gistic": "GISTIC 未安装。",
+        "nmf": "NMF 不在本步骤。",
+    },
+    "enhancer-gene-v1": {
+        "abc": "ABC / Activity-by-Contact 未安装。",
+        "activity-by-contact": "ABC / Activity-by-Contact 未安装。",
+        "cicero": "Cicero 未安装。",
     },
 }
 
@@ -1497,6 +1531,153 @@ def plot_pro(data: Path, out: Path) -> list[dict]:
     return [{"id": "plot.volcano", "path": "volcano.svg", "kind": "figure"}]
 
 
+def _project_nnls(signature_rows: dict[str, list[float]], matrix_rows: dict[str, list[float]], types: list[str], columns: list[str]) -> list[list[str]]:
+    genes = [gene for gene in signature_rows if gene in matrix_rows]
+    if len(genes) < 4 or not types or not columns:
+        raise SystemExit("签名和表达共有的基因少于 4 个。")
+    matrix = [signature_rows[gene] for gene in genes]
+    body = []
+    for index, name in enumerate(columns):
+        vector = [matrix_rows[gene][index] for gene in genes]
+        raw = _nnls(matrix, vector)
+        total = sum(raw) or 1.0
+        fractions = [value / total for value in raw]
+        sse = 0.0
+        for gene_i, gene in enumerate(genes):
+            pred = sum(matrix[gene_i][j] * raw[j] for j in range(len(raw)))
+            sse += (pred - vector[gene_i]) ** 2
+        rmse = math.sqrt(sse / len(vector))
+        body.append([name, *[f"{value:.4f}" for value in fractions], f"{rmse:.4f}"])
+    return body
+
+
+def spatial_deconv(data: Path, out: Path) -> list[dict]:
+    mode = requested_field(data, "ZS_MODE", ["mode"]) or "deconv"
+    if mode in BLOCKED_METHODS["spatial-deconv-v1"] or mode not in {"deconv", "mapping", "nnls", "signature", "projection"}:
+        reason = BLOCKED_METHODS["spatial-deconv-v1"].get(mode, "该模式不在签名投影里。")
+        raise SystemExit(f"请求了 {mode}，但工具缺失。{reason}作业失败，不返回占位结果。")
+    signature = require_input(data, ["signature.tsv"], "空间签名投影需要 signature.tsv（基因 × 细胞类型）。")
+    counts = require_input(
+        data,
+        ["counts.tsv", "matrix.tsv", "expression.tsv"],
+        "空间签名投影需要 counts.tsv（基因 × spot）。没有签名时不调用 RCTD 或 SPOTlight。",
+    )
+    sheader, srows = read_table(signature)
+    cheader, crows = read_table(counts)
+    types = sheader[1:]
+    spots = cheader[1:]
+    sig = {row[0]: [num(cell, 0.0) for cell in row[1:]] for row in srows}
+    expr = {row[0]: [num(cell, 0.0) for cell in row[1:]] for row in crows}
+    body = _project_nnls(sig, expr, types, spots)
+    write_tsv(out / "fractions.tsv", ["spot", *types, "rmse"], body)
+    outputs = [{"id": "spatial.fractions", "path": "fractions.tsv", "kind": "table"}]
+    label = "mapping" if mode == "mapping" else "deconv"
+    if mode == "mapping":
+        assignments = []
+        for row in body:
+            values = [float(cell) for cell in row[1:-1]]
+            best = max(range(len(values)), key=lambda i: values[i])
+            assignments.append([row[0], types[best], f"{values[best]:.4f}"])
+        write_tsv(out / "assignments.tsv", ["spot", "celltype", "fraction"], assignments)
+        outputs.append({"id": "spatial.assignment", "path": "assignments.tsv", "kind": "table"})
+    (out / "REPORT.md").write_text(
+        f"# 空间签名投影\n\n非负最小二乘，{len(body)} 个 spot，模式 {label}。不是 RCTD，也不是 SPOTlight。\n",
+        encoding="utf-8",
+    )
+    return outputs
+
+
+def cancer_cnv(data: Path, out: Path) -> list[dict]:
+    src = require_input(
+        data,
+        ["segments.tsv", "cnv.tsv", "seg.tsv"],
+        "肿瘤 CNV 需要已分段的 segments.tsv（chrom、start、end、log2）。本步骤不跑 ASCAT，也不做 NMF。",
+    )
+    header, rows = read_table(src)
+    chrom_i = col(header, ["chrom", "chr"])
+    start_i = col(header, ["start"])
+    end_i = col(header, ["end"])
+    log_i = col(header, ["log2", "log2ratio", "seg.mean"])
+    sample_i = col(header, ["sample", "id"])
+    if min(chrom_i, start_i, end_i, log_i) < 0:
+        raise SystemExit("segments.tsv 需要 chrom、start、end、log2 列。")
+    body = []
+    for row in rows:
+        start = num(row[start_i])
+        end = num(row[end_i])
+        log2 = num(row[log_i])
+        chrom = row[chrom_i]
+        if not _looks_chrom(chrom) or math.isnan(start) or math.isnan(end) or end < start or math.isnan(log2):
+            continue
+        klass = "focal" if abs(log2) >= 0.3 else "neutral"
+        sample = row[sample_i] if sample_i >= 0 and row[sample_i] else "sample"
+        body.append([sample, chrom, int(start), int(end), int(end - start), f"{log2:.4f}", klass])
+    if not body:
+        raise SystemExit("没有解析到 segment。本步骤不从 BAM 或 SNP 重新分段。")
+    focal = [row for row in body if row[-1] == "focal"]
+    write_tsv(out / "segments_class.tsv", ["sample", "chrom", "start", "end", "length", "log2", "class"], body)
+    write_tsv(out / "focal.tsv", ["sample", "chrom", "start", "end", "length", "log2", "class"], focal)
+    (out / "REPORT.md").write_text(
+        f"# 肿瘤 CNV\n\nsegment {len(body)}，|log2|≥0.3 的 {len(focal)} 个。不跑 ASCAT，不做 NMF。\n",
+        encoding="utf-8",
+    )
+    return [
+        {"id": "cnv.segments", "path": "segments_class.tsv", "kind": "table"},
+        {"id": "cnv.focal", "path": "focal.tsv", "kind": "table"},
+    ]
+
+
+def enhancer_gene(data: Path, out: Path) -> list[dict]:
+    window = 100_000
+    enh_path = require_input(
+        data,
+        ["enhancers.bed", "enhancers.narrowPeak", "enhancer.bed"],
+        "增强子-基因连接需要 enhancers.bed 和 genes.tsv。本步骤不是 ABC。",
+    )
+    gene_path = require_input(data, ["genes.tsv", "gene_bodies.tsv"], "需要 genes.tsv（gene、chrom、start、end）。")
+    enhancers = load_peaks(enh_path)
+    header, rows = read_table(gene_path)
+    gene_i = col(header, ["gene", "symbol", "name"])
+    chrom_i = col(header, ["chrom", "chr"])
+    start_i = col(header, ["start", "txstart"])
+    end_i = col(header, ["end", "txend"])
+    if min(gene_i, chrom_i, start_i, end_i) < 0:
+        raise SystemExit("genes.tsv 需要 gene、chrom、start、end 列。")
+    genes = []
+    for row in rows:
+        start = num(row[start_i])
+        end = num(row[end_i])
+        if not row[gene_i] or not _looks_chrom(row[chrom_i]) or math.isnan(start) or math.isnan(end) or end < start:
+            continue
+        genes.append({"chrom": row[chrom_i], "start": int(start), "end": int(end), "name": row[gene_i]})
+    if not genes:
+        raise SystemExit("genes.tsv 里没有可解析的基因区间。")
+    links = []
+    for enhancer in enhancers:
+        for gene in genes:
+            if enhancer["chrom"] != gene["chrom"]:
+                continue
+            if enhancer["end"] < gene["start"]:
+                distance = gene["start"] - enhancer["end"]
+            elif gene["end"] < enhancer["start"]:
+                distance = enhancer["start"] - gene["end"]
+            else:
+                distance = 0
+            if distance > window:
+                continue
+            proximity = 1 / (1 + distance / 1000)
+            links.append([enhancer["name"], enhancer["chrom"], enhancer["start"], enhancer["end"], gene["name"], distance, f"{proximity:.4f}"])
+    links.sort(key=lambda row: (int(row[5]), str(row[0])))
+    if not links:
+        raise SystemExit(f"在 {window} bp 内没有同染色体的增强子-基因对。本步骤不是 ABC。")
+    write_tsv(out / "links.tsv", ["enhancer", "chrom", "start", "end", "gene", "distance_bp", "proximity"], links)
+    (out / "REPORT.md").write_text(
+        f"# 增强子-基因距离\n\n连接 {len(links)} 对，窗口 {window} bp。不是 ABC。\n",
+        encoding="utf-8",
+    )
+    return [{"id": "enhancer.links", "path": "links.tsv", "kind": "table"}]
+
+
 RUNNERS = {
     "enrichment-v1": enrichment,
     "plot-pro-v1": plot_pro,
@@ -1523,6 +1704,9 @@ RUNNERS = {
     "spatial-domains-v1": spatial_domains,
     "spatial-comm-v1": spatial_comm,
     "perturb-seq-v1": perturb,
+    "spatial-deconv-v1": spatial_deconv,
+    "cancer-cnv-v1": cancer_cnv,
+    "enhancer-gene-v1": enhancer_gene,
 }
 
 

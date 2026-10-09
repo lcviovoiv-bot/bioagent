@@ -28,21 +28,20 @@
 
 - `scatac-multiome-v1`
 - `hic-v1`、`longread-v1`
-- `gwas-v1`、`heritability-v1`、`cancer-cnv-v1`、`infercnv-v1`
-- `chromatin-state-v1`、`enhancer-gene-v1`
+- `gwas-v1`、`heritability-v1`、`infercnv-v1`
+- `chromatin-state-v1`
 - `wgs-v1`、`wes-v1`（合规门禁，另计）
 
 下面这些仍是占位，没有提升成真实 runner：
 
-- `spatial-deconv-v1`
 - `sc-cellagent-v1`、`sc-foundation-v1`
-- `st-agent-v1`、`spatial-agent-v1`、`tooluniverse-bus-v1`、`tme-immune-v1`、`ngs-analysis-v1`
+- `st-agent-v1`、`spatial-agent-v1`、`tooluniverse-bus-v1`
 
 缺模型、硬件或外部库，没有可用的本地计算：
 
 - `bioimaging-seg-v1`、`pathology-image-v1`、`protein-design-v1`、`structure-query-v1`
 - `fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`（短扩增子编辑仍走 `crispr-edit-v1`）
-- `database-query-v1`、`literature-search-v1`、`protocols-lookup-v1`、`pharmacology-admet-v1`
+- `literature-search-v1`、`protocols-lookup-v1`、`pharmacology-admet-v1`
 - `sandbox-96`、`lab-liquid-handler-v1`
 
 这些条目在 `BIOGENIUS_ALLOW_STUB_PRODUCTION` 未打开时不会返回占位表。

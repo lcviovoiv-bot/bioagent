@@ -1,0 +1,8 @@
+signature	gene
+Cytotoxic	CD8A
+Cytotoxic	GZMB
+Cytotoxic	PRF1
+Treg	FOXP3
+Treg	IL2RA
+TAM	CD68
+TAM	CD163

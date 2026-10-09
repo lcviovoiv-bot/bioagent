@@ -25,7 +25,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
   project({
     id: "ngs-analysis-v1",
     name: "NGS 分析编排",
-    description: `ngs-cli 总入口：质控/比对/定量编排到 FASTQ 本地或 bulk/单细胞节点。人源 WGS/WES 拒绝。${HONEST_LOCAL}`,
+    description:
+      "ngs-cli 总入口：把峰表、ATAC、miRNA、甲基化路由到已接通的 runner。人源 WGS/WES 拒绝。生产机不改跑这些重表。本地数据驱动分析，不提交天河。",
     priceFen: 900,
     priceMode: "per_sample",
     unit: "样本",
@@ -133,7 +134,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
   project({
     id: "spatial-deconv-v1",
     name: "空间反卷积 / 图谱映射",
-    description: `spatial-r 专家：RCTD / SPOTlight 与单细胞图谱回贴。不与 sc-base 混装。${HONEST_HYBRID}`,
+    description:
+      "天河上用非负最小二乘把 spot 表达投影到细胞类型签名。请求 RCTD / SPOTlight 时失败，因为本步骤不调用 spatial-r。不是 RCTD，也不是 SPOTlight。",
     priceFen: 2500,
     priceMode: "per_run",
     unit: "切片",
@@ -141,7 +143,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     defaultMemMb: 32768,
     defaultTimeSec: 1800,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
     runtimeEnv: "spatial-r",
     installPhase: 3,
@@ -237,7 +240,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
   project({
     id: "tme-immune-v1",
     name: "肿瘤微环境免疫刻画",
-    description: `Phase 6 最后装。串联 bulk 组成、单细胞与空间分布。env-biomni。${HONEST_HYBRID}`,
+    description:
+      "Phase 6 最后装。生产机进程内用离线免疫签名给样本打分并划分 immune hot/cold。请求 CIBERSORTx 时失败，不返回假组成。env-biomni。",
     priceFen: 3000,
     priceMode: "per_run",
     unit: "项目",
@@ -245,7 +249,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     defaultMemMb: 32768,
     defaultTimeSec: 1800,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "cancer_biology",
     runtimeEnv: "env-biomni",
     installPhase: 6,

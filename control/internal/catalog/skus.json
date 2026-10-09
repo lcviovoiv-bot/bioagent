@@ -365,13 +365,13 @@
   {
     "id": "cancer-cnv-v1",
     "name": "肿瘤 CNV / NMF",
-    "description": "拷贝数、纯度倍性、NMF 与 DDR 网络占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "天河上汇总 segment 表中 |log2|≥0.3 的区间。不跑 ASCAT，不做 NMF，不估计纯度倍性。",
     "priceFen": 2500,
     "priceMode": "per_run",
     "defaultCpus": 8,
     "defaultMemMb": 16384,
     "defaultTimeSec": 1800,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "flow-cyto-v1",
@@ -497,13 +497,13 @@
   {
     "id": "database-query-v1",
     "name": "生物医学数据库查询",
-    "description": "UniProt / GEO / ClinVar / KEGG 等 API 查询占位（不用 NC 数据湖）。本地数据驱动分析，不提交天河。",
+    "description": "只查询 UniProt、GEO、ClinVar 公开接口。超时或 HTTP 4xx 失败，不返回占位记录。本地数据驱动分析，不提交天河。",
     "priceFen": 100,
     "priceMode": "per_run",
     "defaultCpus": 1,
     "defaultMemMb": 2048,
     "defaultTimeSec": 180,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "lab-liquid-handler-v1",
@@ -541,13 +541,13 @@
   {
     "id": "enhancer-gene-v1",
     "name": "增强子-基因连接",
-    "description": "增强子-基因 linking 占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "天河上按同染色体距离把增强子区间连到基因（默认 100 kb）。不是 ABC 模型。",
     "priceFen": 1200,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 16384,
     "defaultTimeSec": 1200,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "infercnv-v1",
@@ -618,13 +618,13 @@
   {
     "id": "ngs-analysis-v1",
     "name": "NGS 分析编排",
-    "description": "ngs-cli 总入口：质控/比对/定量编排到 FASTQ 本地或 bulk/单细胞节点。人源 WGS/WES 拒绝。本地数据驱动分析，不提交天河。",
+    "description": "ngs-cli 总入口：把峰表、ATAC、miRNA、甲基化路由到已接通的 runner。人源 WGS/WES 拒绝。生产机不改跑这些重表。本地数据驱动分析，不提交天河。",
     "priceFen": 900,
     "priceMode": "per_sample",
     "defaultCpus": 8,
     "defaultMemMb": 16384,
     "defaultTimeSec": 3600,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "bulk-bridge-v1",
@@ -684,13 +684,13 @@
   {
     "id": "spatial-deconv-v1",
     "name": "空间反卷积 / 图谱映射",
-    "description": "spatial-r 专家：RCTD / SPOTlight 与单细胞图谱回贴。不与 sc-base 混装。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "天河上用非负最小二乘把 spot 表达投影到细胞类型签名。请求 RCTD / SPOTlight 时失败，因为本步骤不调用 spatial-r。不是 RCTD，也不是 SPOTlight。",
     "priceFen": 2500,
     "priceMode": "per_run",
     "defaultCpus": 8,
     "defaultMemMb": 32768,
     "defaultTimeSec": 1800,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "sc-cellagent-v1",
@@ -750,12 +750,12 @@
   {
     "id": "tme-immune-v1",
     "name": "肿瘤微环境免疫刻画",
-    "description": "Phase 6 最后装。串联 bulk 组成、单细胞与空间分布。env-biomni。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "Phase 6 最后装。生产机进程内用离线免疫签名给样本打分并划分 immune hot/cold。请求 CIBERSORTx 时失败，不返回假组成。env-biomni。",
     "priceFen": 3000,
     "priceMode": "per_run",
     "defaultCpus": 8,
     "defaultMemMb": 32768,
     "defaultTimeSec": 1800,
-    "maturity": "hybrid"
+    "maturity": "server"
   }
 ]

@@ -900,7 +900,7 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   }
   if (p.id === "biogenius-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
   if (p.id === "ngs-analysis-v1") {
-    return ["判定 assay", "人源 WGS/WES 拒绝", "编排 FASTQ 本地 / bulk / 单细胞节点", "回传编排报告（本地执行）"];
+    return ["识别峰表 / ATAC / miRNA / 甲基化", "人源 WGS/WES 拒绝", "路由到已接通 runner", "生产机不改跑重表"];
   }
   if (p.id === "bulk-bridge-v1") {
     return ["读取 bulk 与单细胞参考", "deconv 或 trajblend", "写出比例表 / 过渡细胞表"];
@@ -912,7 +912,7 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     return ["ST 工作流：IO/质控", "可选 spatial-r 反卷积", "结构域与可视化", "回传工作流清单"];
   }
   if (p.id === "tme-immune-v1") {
-    return ["读取表达矩阵", "bulk 免疫组成", "热/冷表型分类", "回传免疫表与编排清单"];
+    return ["读取表达矩阵", "离线免疫签名均值", "Cytotoxic 与 TAM 比较 hot/cold", "请求 CIBERSORTx 时失败"];
   }
   if (p.id === "sc-annotation-v1") {
     return ["读取计数矩阵与离线 marker 表", "按类型均值打分并取最高分", "缺 marker 或请求 CellTypist 时失败"];
@@ -935,7 +935,7 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
 
 export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "人源默认不可提交（合规未完成）";
-  if (id === "ngs-analysis-v1") return "ngs-cli 编排；人源 WGS/WES 不可提交（本地数据驱动）";
+  if (id === "ngs-analysis-v1") return "路由到已接通的表级 NGS runner；人源 WGS/WES 拒绝；生产机不改跑重表";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径（本地执行）";
   if (id === "scrna-seq-v1") {
     return "天河 yhbatch：表达矩阵 QC / PCA / k-means；FASTQ 与 Cell Ranger 不在本 SKU";
@@ -956,14 +956,17 @@ export function catalogHonestyNote(id: string): string {
     const tier = gpuTierOfSku(id);
     return `foundation 注释层 Phase 4（lite 可跑）；${tier ? gpuTierLabel(tier) : "GPU"}；不与 CellTypist 混装`;
   }
-  if (id === "spatial-deconv-v1") return "本地签名投影；完整 RCTD/SPOTlight 需 spatial-r，不与 sc-base 混装";
+  if (id === "spatial-deconv-v1") return "天河 NNLS 签名投影；请求 RCTD / SPOTlight 时失败，不调用 spatial-r";
   if (id === "tooluniverse-bus-v1") return "工具总线（本地编排）；不是 Scanpy 替代；优先级低于原子节点";
-  if (id === "tme-immune-v1") return "本地免疫表型；完整 Phase 6 需 env-biomni";
+  if (id === "tme-immune-v1") return "离线免疫签名与 hot/cold；请求 CIBERSORTx 时失败，不返回假组成";
   if (id === "proteomics-v1") return "已搜库强度的差异丰度，在天河计算；不做谱图搜库";
   if (id === "chipseq-v1") return "天河汇总已调用 narrowPeak/BED 与可选重叠；不跑 MACS2，不比对 FASTQ";
   if (id === "atac-bulk-v1") return "天河对 peak 计数做差异可及性；不跑 MACS2 callpeak";
   if (id === "mirna-seq-v1") return "天河对 miRNA 计数做差异；不做短读比对";
   if (id === "methylation-v1") return "天河对 beta 值做差异甲基化并合并邻近位点；不跑 Bismark";
+  if (id === "database-query-v1") return "只查 UniProt、GEO、ClinVar；超时或 HTTP 4xx 失败，不写占位记录";
+  if (id === "cancer-cnv-v1") return "天河汇总已有 segment 的 |log2|≥0.3 区间；不跑 ASCAT，不做 NMF";
+  if (id === "enhancer-gene-v1") return "天河按 100 kb 距离连接增强子与基因；不是 ABC";
   if (isHeavyTianheRunner(id)) return "天河计算节点上的真实统计；生产机约 1.9 GB，只编排和取回";
   if (pipelineMaturity(id) === "server") return "生产机进程内真实统计，输入超过规模上限会拒绝";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";
