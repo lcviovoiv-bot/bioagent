@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { BrandMark } from "@/components/brand/brand-mark";
 
 /**
  * Shared panel shell.
@@ -215,21 +216,28 @@ export function AppShell({
         <div
           className={[
             "flex items-center border-b border-sidebar-border",
-            collapsed ? "justify-center px-2 py-3" : "justify-between gap-2 px-3 py-3",
+            collapsed ? "flex-col justify-center gap-2 px-2 py-3" : "justify-between gap-2 px-3 py-3",
           ].join(" ")}
         >
-          {collapsed ? null : (
-            <Link href={brand.href || "/"} className="block min-w-0">
-              <span className="block truncate text-sm font-semibold tracking-tight text-sidebar-foreground">
-                {brand.title}
-              </span>
-              {brand.subtitle ? (
-                <span className="mt-0.5 block truncate text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                  {brand.subtitle}
+          <Link
+            href={brand.href || "/"}
+            aria-label={brand.title}
+            className={collapsed ? "inline-flex" : "flex min-w-0 items-center gap-2"}
+          >
+            <BrandMark size={collapsed ? 26 : 28} />
+            {collapsed ? null : (
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold tracking-tight text-sidebar-foreground">
+                  {brand.title}
                 </span>
-              ) : null}
-            </Link>
-          )}
+                {brand.subtitle ? (
+                  <span className="mt-0.5 block truncate text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                    {brand.subtitle}
+                  </span>
+                ) : null}
+              </span>
+            )}
+          </Link>
           <button
             type="button"
             onClick={apply}

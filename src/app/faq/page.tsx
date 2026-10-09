@@ -17,7 +17,7 @@ export default function FaqPage() {
       <JsonLd data={faqJsonLd()} />
       <h1 className="text-3xl font-semibold tracking-tight">常见问题</h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        下面这些回答说明智生云算如何把对话、计划确认、积分和天河调度收成一键式全流程，以及它怎样帮课题组省时、省力、省经费。计费数额、充值渠道和当前可提交的分析，以站点页面为准。
+        下面这些回答说明智生云算如何把对话、计划确认、积分和国家超算长沙（天河）调度收成一键式全流程，以及它怎样帮课题组省时、省力、省经费。计费数额、充值渠道和当前可提交的分析，以站点页面为准。
       </p>
       <div className="mt-10 space-y-8">
         {FAQ_ITEMS.map((item) => (

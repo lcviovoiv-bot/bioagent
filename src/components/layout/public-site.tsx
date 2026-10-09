@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand/brand-mark";
 import { COMPANY_NAME, DISAMBIGUATION_BLOCK } from "@/lib/geo/facts";
 
 const LINKS = [
@@ -26,16 +26,8 @@ export function PublicSite({
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
         <div className={`mx-auto flex w-full ${frame} flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4`}>
-          <Link href="/" className="inline-flex items-center">
-            <Image
-              src="/biogenius-horizontal.svg"
-              alt="智生云算 BioGenius"
-              width={176}
-              height={50}
-              unoptimized
-              priority
-              className="h-8 w-auto"
-            />
+          <Link href="/" className="inline-flex items-center" aria-label="智生云算 BioGenius">
+            <BrandLogo size={32} wordmarkClassName="text-xl" />
           </Link>
           <nav aria-label="公开页面" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {LINKS.map((link) => {

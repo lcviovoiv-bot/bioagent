@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button, Card, Input, Typography } from "@heroui/react";
+import { BrandLogo } from "@/components/brand/brand-mark";
 import { PRODUCT_NAME_ZH } from "@/lib/brand";
 import { SettingsButton } from "@/components/settings/settings-sheet";
 
@@ -99,6 +100,9 @@ export default function ForgotPasswordPage() {
         <SettingsButton className="text-sm" />
       </div>
       <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-10">
+        <Link href="/" aria-label="智生云算 BioGenius" className="mb-6 inline-flex self-start">
+          <BrandLogo size={36} />
+        </Link>
         <Card className="border border-border bg-card shadow-sm">
           <Card.Header className="gap-1 px-5 pt-5">
             <Typography.Heading level={2} weight="semibold" className="text-sky-700 dark:text-sky-300">

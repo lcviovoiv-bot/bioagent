@@ -14,8 +14,8 @@ function whereOf(id: string, requiresTianhe: string, phase: string): string {
   if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "生产机轻量（已上线，不占天河）";
   if (id === "biogenius-v1") return "生产机 Python 网关（已上线）";
   if (id === "bulk-rnaseq-fastq-v1") return "天河 yhbatch / STAR（已上线）";
-  if (isLightInProcessRunner(id)) return "生产机进程内（有输入规模上限，超过即拒绝）";
-  if (isHeavyTianheRunner(id)) return "天河 yhbatch（pipelines/tianhe/run_task.sh）；生产机拒绝进程内运行";
+  if (isLightInProcessRunner(id)) return "生产机进程内（已上线，有输入规模上限，超过即拒绝）";
+  if (isHeavyTianheRunner(id)) return "天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行";
   if (phase === "2") return "天河（脚本未接通，生产环境拒绝提交）";
   return "未接通（生产环境拒绝提交，不返回占位结果）";
 }

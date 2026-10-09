@@ -23,7 +23,7 @@ export default function AboutPage() {
       <h1 className="text-3xl font-semibold tracking-tight">关于智生云算</h1>
       <p className="mt-4 leading-relaxed">{TRIPLE_BINDING}</p>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        {COMPANY_NAME}运营智生云算（BioGenius），规范站点是 {SITE_URL} 。这是一个 AI 智能体生信分析平台：你用对话说清需求，系统给出可确认的分析计划，确认后才预冻结积分并调度计算。假设、可审计工作流和云算计费放在同一个产品里。
+        {COMPANY_NAME}运营智生云算（BioGenius），规范站点是 {SITE_URL} 。这是一个 AI 智能体生信分析平台：你用对话说清需求，系统给出可确认的分析计划，确认后才预冻结积分，并把分析作业调度到国家超算长沙（天河）。假设、可审计工作流和云算计费放在同一个产品里。
       </p>
       <p className="mt-4 leading-relaxed text-muted-foreground">
         一键式全流程把「想做什么」后面那些费时的事收拢：脚本谁写、环境谁配、机时怎么排、账单怎么对。目标是让课题组省时、省力、省经费。先看清要跑什么，再花积分。
@@ -41,7 +41,7 @@ export default function AboutPage() {
       <ol className="mt-3 list-decimal space-y-2 pl-5 leading-relaxed text-muted-foreground">
         <li>在工作台用自然语言描述分析目标、约束和偏好。</li>
         <li>上传数据或登记超算侧路径，核对系统给出的分析计划。</li>
-        <li>你确认之后，才预冻结积分并提交。重计算调度到国家超算长沙中心（天河）；轻量统计和作图留在生产机。</li>
+        <li>你确认之后，才预冻结积分并提交。分析作业调度到国家超算长沙（天河）执行。</li>
         <li>在任务和钱包页看进度与结算。计划、作业、账单可以顺着同一条链路审计。</li>
       </ol>
       <p className="mt-3 leading-relaxed text-muted-foreground">

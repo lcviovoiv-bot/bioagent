@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Card, Input, Typography } from "@heroui/react";
+import { BrandLogo } from "@/components/brand/brand-mark";
 import { PRODUCT_NAME_ZH, TAGLINE_ZH } from "@/lib/brand";
 import { saveSession } from "@/lib/client-auth";
 import { SettingsButton } from "@/components/settings/settings-sheet";
@@ -125,9 +126,9 @@ export function LoginPanel({ embedded = false }: { embedded?: boolean }) {
     <>
       <Card className="border border-border bg-card shadow-sm">
         <Card.Header className="gap-1 px-5 pt-5">
-          <Typography.Heading level={2} weight="semibold" className="text-sky-700 dark:text-sky-300">
-            {PRODUCT_NAME_ZH}
-          </Typography.Heading>
+          <h2>
+            <BrandLogo size={32} wordmark={PRODUCT_NAME_ZH} wordmarkClassName="text-xl" />
+          </h2>
           <Typography.Paragraph size="sm" color="muted">
             {TAGLINE_ZH}
           </Typography.Paragraph>
