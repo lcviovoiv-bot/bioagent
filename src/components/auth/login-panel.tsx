@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Card, Input, Typography } from "@heroui/react";
+import { BrandLogo } from "@/components/brand/brand-mark";
 import { PRODUCT_NAME_ZH, TAGLINE_ZH } from "@/lib/brand";
 import { saveSession } from "@/lib/client-auth";
 import { SettingsButton } from "@/components/settings/settings-sheet";
@@ -279,7 +280,12 @@ export function LoginPanel({ embedded = false }: { embedded?: boolean }) {
       <div className="absolute top-4 right-6 z-10">
         <SettingsButton className="text-sm" />
       </div>
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-10">{cards}</div>
+      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-10">
+        <Link href="/" aria-label="智生云算 BioGenius" className="mb-6 inline-flex self-start">
+          <BrandLogo size={36} />
+        </Link>
+        {cards}
+      </div>
     </div>
   );
 }

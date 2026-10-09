@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { BrandLogo } from "@/components/brand/brand-mark";
 import { saveSession } from "@/lib/client-auth";
 import { SettingsButton } from "@/components/settings/settings-sheet";
 
@@ -82,6 +83,9 @@ export default function RegisterPage() {
         <SettingsButton className="text-sm" />
       </div>
       <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
+        <Link href="/" aria-label="智生云算 BioGenius" className="mb-6 inline-flex self-start">
+          <BrandLogo size={36} />
+        </Link>
         <h1 className="text-2xl font-semibold">注册智生云算</h1>
         <form onSubmit={onSubmit} className="mt-6 space-y-3">
           <input
