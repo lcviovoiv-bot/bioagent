@@ -1,23 +1,9 @@
 import { refuseBlockedMethod, requestedMethod } from "@/lib/pipelines/real/methods";
+import { sandbox96Blocker, runSandboxSession } from "@/lib/pipelines/real/sandbox-session";
 import { headerIndex, parseTable, requireInput, tsv } from "@/lib/pipelines/real/tables";
 import { RunnerUserError, type RealRunner, type RunnerContext } from "@/lib/pipelines/real/types";
 
-/**
- * Why sandbox-96 cannot open a session.
- * Missing queue or hourly billing is needs_env. A configured switch with no
- * allocator in this process is needs_feature. Neither path writes a session.
- */
-export function sandbox96Blocker(env: NodeJS.ProcessEnv = process.env): string {
-  const queue = String(env.BIOGENIUS_INTERACTIVE_QUEUE || "").trim();
-  const billing = String(env.BIOGENIUS_HOURLY_BILLING || "").trim() === "1";
-  const missing: string[] = [];
-  if (!queue) missing.push("BIOGENIUS_INTERACTIVE_QUEUE（interactive_queue，needs_env）");
-  if (!billing) missing.push("BIOGENIUS_HOURLY_BILLING=1（hourly_billing，needs_env）");
-  if (missing.length) {
-    return `96 核交互沙箱尚未接通：${missing.join("、")}。作业失败（needs_env），不会创建占位会话，也不会按小时记成一次成功。`;
-  }
-  return `已看到交互队列 ${queue} 和按时计费开关，但本进程没有 96 核会话分配器（needs_feature）。作业失败，不返回占位会话，也不按小时记成一次成功。`;
-}
+export { sandbox96Blocker };
 
 const MAX_EDGE = 64;
 const MAX_PIXELS = 4096;
@@ -208,9 +194,9 @@ export const bioimagingSegRunner: RealRunner = {
 
 export const sandbox96Runner: RealRunner = {
   pipelineId: "sandbox-96",
-  deps: [{ id: "node", kind: "node", required: true, purpose: "交互队列与按时计费齐全后仍因缺少会话分配器而失败" }],
+  deps: [{ id: "node", kind: "node", required: true, purpose: "天河交互队列空闲不少于 96 核时申请会话，否则失败" }],
   demoFiles: [],
-  async run() {
-    throw new RunnerUserError(sandbox96Blocker());
+  async run(ctx) {
+    return runSandboxSession(ctx);
   },
 };

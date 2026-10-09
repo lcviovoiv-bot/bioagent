@@ -25,7 +25,7 @@ export async function runPipelineStub(input: {
 }): Promise<{ log: string }> {
   if (DEDICATED_FAIL_CLOSED.has(input.pipelineId)) {
     throw new Error(
-      `${input.pipelineId} 不走通用本地分析。WGS/WES 只汇总已呼叫 VCF；sandbox-96 在交互队列未接通或没有会话分配器时失败。不会写占位成功报告。`,
+      `${input.pipelineId} 不走通用本地分析。WGS/WES 只汇总已呼叫 VCF；sandbox-96 只在交互队列分到 96 核时写会话，否则失败。不会写占位成功报告。`,
     );
   }
   const pipe = getPipeline(input.pipelineId);

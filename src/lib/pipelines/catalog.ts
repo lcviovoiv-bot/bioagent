@@ -485,7 +485,11 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "sandbox-96",
     name: "96 核交互沙箱",
     description:
-      "96 核交互沙箱可以提交。交互队列或按时计费未接通时作业失败（needs_env）；即使开关已设置，本进程也没有会话分配器（needs_feature）。不会创建占位会话，也不会按小时记成一次成功。",
+      "96 核交互沙箱可以提交。缺交互队列或 BIOGENIUS_HOURLY_BILLING=1 时失败（needs_env）。开关已设置后，只有天河网关报出该队列空闲不少于 96 核、yhbatch 返回作业号且队列状态为运行中才写会话；容量不够、仍在排队或网关未接通则失败（needs_feature）。未打开会话不按小时收费，打开后按实际占用秒结算。",
+    deliverySpec: {
+      minInputs: 0,
+      requiredOutputs: ["session.json", "REPORT.md"],
+    },
     priceFen: 2000,
     priceMode: "per_hour",
     priceCopy: creditsCopy(2000, "小时"),
@@ -705,9 +709,13 @@ export function pipelineEvidenceKind(id: string): PipelineEvidenceKind {
   return "generated_script";
 }
 
-/** True only for SKUs that can complete a real billed run end-to-end today. */
+/**
+ * True only for SKUs that can complete a real billed run end-to-end today.
+ * sandbox-96 stays non-billable until hourly billing is switched on. A run
+ * that never opens a session still settles at 0.
+ */
 export function pipelineIsBillable(id: string): boolean {
-  if (id === "sandbox-96") return false;
+  if (id === "sandbox-96") return process.env.BIOGENIUS_HOURLY_BILLING === "1";
   return productionComputeWired(id);
 }
 
@@ -962,13 +970,13 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "lab-liquid-handler-v1") return ["读取 protocol.py", "ast 语法检查", "不执行、不连接硬件"];
   if (p.id === "pathology-image-v1") return ["读取小型 mask 或测量表", "计数与占比", "拒绝切片与权重"];
   if (p.id === "bioimaging-seg-v1") return ["确认 method=threshold", "读取不超过 64×64 的强度表", "按阈值标前景", "请求 nnU-Net 或配准时失败"];
-  if (p.id === "sandbox-96") return ["检查交互队列", "检查按时计费", "缺任一则 needs_env 失败", "没有会话分配器则 needs_feature 失败"];
+  if (p.id === "sandbox-96") return ["检查交互队列与按时计费", "向天河查询空闲核", "不足 96、未运行或网关未接通则 needs_feature", "进入运行后写 session.json"];
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
 export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "只汇总已呼叫 VCF；BWA/GATK/bcftools 未接入，FASTQ/BAM 失败，不返回占位位点";
-  if (id === "sandbox-96") return "可提交；交互队列或按时计费缺失时 needs_env 失败，没有会话分配器时 needs_feature 失败，不创建占位会话";
+  if (id === "sandbox-96") return "可提交。缺队列或按时计费时 needs_env。分区空闲不足 96 核、作业未运行或网关未接通时 needs_feature。只有进入运行才写会话，未打开不收费";
   if (id === "bioimaging-seg-v1") return "仅 method=threshold 的 64×64 数值表；无 GPU 权重或请求 nnU-Net/配准时失败，不返回占位分割";
   if (id === "ngs-analysis-v1") return "路由到已接通的表级 NGS runner，含 WGS/WES 的 VCF 汇总；生产机不改跑重表";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径（本地执行）";

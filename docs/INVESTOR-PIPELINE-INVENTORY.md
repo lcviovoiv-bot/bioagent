@@ -318,7 +318,7 @@
 
 - **96 核交互沙箱** / 96-core interactive sandbox（`sandbox-96`）
   - 成熟度 **stub（占位）** · formalUse **needs_env（需环境）** · 实验自动化 · 核心 28
-  - 例：可以提交。缺交互队列或按时计费时失败（needs_env）；没有会话分配器时失败（needs_feature）。不创建占位会话。
+  - 例：可以提交。缺交互队列或按时计费时失败（needs_env）。天河该队列空闲不足 96 核、作业未运行或网关未接通时失败（needs_feature）。只有调度器把 96 核分到运行中才有会话，并按占用时间计费。
 - **液体工作站脚本** / Liquid-handler scripting（`lab-liquid-handler-v1`）
   - 成熟度 **stub（占位）** · formalUse **stub（占位）** · 实验自动化 · 上游补齐 28
   - 例：校验 PyLabRobot 文档与移液脚本（不是租 96 核）；本地 stub。
