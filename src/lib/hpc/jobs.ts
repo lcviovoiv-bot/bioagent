@@ -56,6 +56,7 @@ import { stageServerRunnerDemo } from "@/lib/pipelines/real/demo";
 import { executeRealRunner, userFacingAdapterError } from "@/lib/pipelines/real/framework";
 import { hasRealRunner } from "@/lib/pipelines/real/registry";
 import { runPipelineStub } from "@/lib/pipelines/stub";
+import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
 import { runPlotIsolated } from "@/lib/plot/isolated";
 import { analysisInputFromPlan, publishAnalysisCode, writeAnalysisBundle } from "@/lib/plan/analysis-script";
 import { stageObjectToFile } from "@/lib/object-store";
@@ -98,6 +99,12 @@ export async function ensureProject(userId: string, name = "默认项目") {
   const existing = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
   if (existing) return existing;
   return prisma.project.create({ data: { userId, name } });
+}
+
+/** Filesystem GPU/weight gate. Catalog's copy is client-safe and does not stat paths. */
+function assertGpuWeightGate(id: string): void {
+  const refusal = gpuWeightRefusal(id);
+  if (refusal) throw new Error(refusal);
 }
 
 export async function createDraftPlan(input: {
@@ -194,6 +201,7 @@ export async function createDraftPlan(input: {
       data: { species: genome.species, genomeBuild: genome.build },
     });
   }
+  assertGpuWeightGate(input.pipelineId);
   const pipe = assertPipelineSubmittable(input.pipelineId, params);
   // BioMaster parity: a plan must carry resolvable route evidence.
   assertPlanRouteEvidence(input.pipelineId, params);
@@ -543,6 +551,7 @@ export async function confirmAndSubmit(
     ? (planParams.chainSteps as BiogeniusChainStep[])
     : null;
   try {
+    assertGpuWeightGate(plan.pipelineId);
     assertPipelineSubmittable(plan.pipelineId, planParams);
     if (!opts?.useDemoData) {
       const chainSkuIds = chainSteps?.map((s) => String(s.sku)).filter(Boolean);

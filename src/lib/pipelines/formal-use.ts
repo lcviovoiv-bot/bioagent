@@ -18,7 +18,7 @@ import {
   externalDepsOfSku,
   type NetworkProfile,
 } from "@/lib/pipelines/external-deps";
-import { isGpuWeightSku } from "@/lib/pipelines/real/gpu-weights";
+import { isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
 import { isServerRealRunner } from "@/lib/pipelines/real/ids";
 
 export type FormalUse = "ready" | "needs_env" | "stub" | "deferred" | "blocked";

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,11 +14,34 @@ import {
 } from "../src/lib/pipelines/catalog";
 import { formalNeedsOfSku, formalUseOfSku } from "../src/lib/pipelines/formal-use";
 import { runCatalogLocalAnalysis } from "../src/lib/pipelines/local-analyze";
+import { gpuWeightCatalogRefusal } from "../src/lib/pipelines/real/gpu-weight-ids";
 import { gpuWeightRefusal } from "../src/lib/pipelines/real/gpu-weights";
 
 const OURS = ["protein-design-v1", "sc-foundation-v1"] as const;
 
 describe("batch L GPU/weight fail-closed", () => {
+  it("keeps filesystem weight checks off the client catalog graph", () => {
+    const catalog = readFileSync(join(process.cwd(), "src/lib/pipelines/catalog.ts"), "utf8");
+    const formal = readFileSync(join(process.cwd(), "src/lib/pipelines/formal-use.ts"), "utf8");
+    const weights = readFileSync(join(process.cwd(), "src/lib/pipelines/real/gpu-weights.ts"), "utf8");
+    const jobs = readFileSync(join(process.cwd(), "src/lib/hpc/jobs.ts"), "utf8");
+    const local = readFileSync(join(process.cwd(), "src/lib/hpc/local.ts"), "utf8");
+    const analyze = readFileSync(join(process.cwd(), "src/lib/pipelines/local-analyze.ts"), "utf8");
+    assert.doesNotMatch(catalog, /gpu-weights/);
+    assert.doesNotMatch(formal, /gpu-weights/);
+    assert.match(catalog, /gpu-weight-ids/);
+    assert.match(weights, /from "fs"/);
+    assert.match(jobs, /gpuWeightRefusal/);
+    assert.match(local, /gpuWeightRefusal/);
+    assert.match(analyze, /gpuWeightRefusal/);
+    for (const id of OURS) {
+      assert.match(gpuWeightCatalogRefusal(id) || "", /GPU/);
+      assert.match(gpuWeightCatalogRefusal(id) || "", /权重/);
+      assert.match(gpuWeightCatalogRefusal(id) || "", /拒绝执行/);
+    }
+    assert.equal(gpuWeightCatalogRefusal("structure-query-v1"), null);
+  });
+
   it("reports needs_env and does not bill or remap onto BioGenius", () => {
     for (const id of OURS) {
       assert.equal(formalUseOfSku(id), "needs_env", id);
