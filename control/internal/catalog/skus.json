@@ -112,13 +112,13 @@
   {
     "id": "spatial-tx-v1",
     "name": "空间转录组",
-    "description": "Visium / Stereo-seq 混合编排 hub（IO/预处理已接线）；本地 lite 可跑，完整栈需 sc-base",
+    "description": "天河上做 spot QC，并在坐标 kNN 上计算 Moran。缺坐标则失败，不伪造网格。不是 Space Ranger。生产机 1.9 GB 不在进程内算。",
     "priceFen": 6000,
     "priceMode": "per_sample",
     "defaultCpus": 16,
     "defaultMemMb": 65536,
     "defaultTimeSec": 3600,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "scatac-multiome-v1",
@@ -596,24 +596,24 @@
   {
     "id": "sc-annotation-v1",
     "name": "单细胞参考注释",
-    "description": "参考层：CellTypist / SingleR / Azimuth / scPred。CellTypist 装包后仍需联网 download_models。不与 CellAgent/foundation 混成一个安装单元。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "天河上用离线 marker 均值给细胞打标签。请求 CellTypist / SingleR / Azimuth / scPred 时作业失败，不下载模型，也不返回占位标签。不与 CellAgent / foundation 混成一个安装单元。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 16384,
     "defaultTimeSec": 900,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "sc-batch-v1",
     "name": "单细胞批次整合",
-    "description": "Harmony / scVI 批次整合占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "天河上对 log1p 表达做按批次减均值的位置校正。缺 batch 列、批次不足，或请求 Harmony / scVI 时作业失败。不是 Harmony / scVI。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 16384,
     "defaultTimeSec": 900,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "ngs-analysis-v1",
@@ -640,46 +640,46 @@
   {
     "id": "spatial-neighbors-v1",
     "name": "空间邻域图",
-    "description": "空间专家节点：kNN / Delaunay / 半径邻域。Phase 1，env=sc-base。本地数据驱动分析，不提交天河。",
+    "description": "天河上用坐标欧氏距离建 kNN 邻域（k=4）。缺坐标则失败。不是 Squidpy。",
     "priceFen": 600,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 16384,
     "defaultTimeSec": 600,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "spatial-stats-v1",
     "name": "空间自相关统计",
-    "description": "空间专家节点：Moran / Geary 一类聚集统计。Phase 1，env=sc-base。本地数据驱动分析，不提交天河。",
+    "description": "天河上在坐标 kNN 上计算 Moran’s I 与 Geary’s C。缺坐标则失败。不是 Squidpy 置换检验。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 2,
     "defaultMemMb": 8192,
     "defaultTimeSec": 600,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "spatial-domains-v1",
     "name": "空间组织结构域",
-    "description": "空间专家节点：表达+邻域划分解剖域。接在 statistics 之后。env=sc-base。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "天河上对 log1p 表达做 k-means（k=2），并按平均 x 命名结构域。不是 SpaGCN。",
     "priceFen": 1500,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 16384,
     "defaultTimeSec": 1200,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "spatial-comm-v1",
     "name": "空间邻近细胞通讯",
-    "description": "空间专家节点：配体–受体 + 邻域（COMMOT 风格）。pipeline 末步。env=sc-base。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "天河上只对 kNN 相邻的不同细胞类型计算配体×受体乘积。不是 COMMOT。",
     "priceFen": 1200,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 16384,
     "defaultTimeSec": 1200,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "spatial-deconv-v1",

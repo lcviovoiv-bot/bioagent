@@ -256,7 +256,8 @@ describe("pipeline catalog", () => {
     assert.equal(fastq?.description.includes("本期模板占位交付"), false);
     const anno = items.find((p) => p.id === "sc-annotation-v1");
     assert.ok(anno?.description.includes("CellTypist"));
-    assert.ok(anno?.description.includes("联网"));
+    assert.match(anno?.description ?? "", /失败|不下载/);
+    assert.equal(anno?.description.includes("联网"), false);
     const tme = items.find((p) => p.id === "tme-immune-v1");
     assert.ok(tme?.description.includes("Phase 6"));
     const bus = items.find((p) => p.id === "tooluniverse-bus-v1");

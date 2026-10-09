@@ -49,6 +49,13 @@ const BLURBS: Record<string, string> = {
   "atac-bulk-v1": "对已定量的 ATAC peak 计数做差异可及性，在国家超算长沙（天河）执行。不调用 MACS2。",
   "mirna-seq-v1": "对已定量的 miRNA 计数做差异分析，在国家超算长沙（天河）执行。不做短读比对。",
   "methylation-v1": "对 beta 值做差异甲基化并合并邻近显著位点，在国家超算长沙（天河）执行。不跑 Bismark。",
+  "sc-annotation-v1": "用离线 marker 给单细胞打标签，在国家超算长沙（天河）执行。请求 CellTypist 时作业失败，不下载模型。",
+  "sc-batch-v1": "按批次做表达位置校正，在国家超算长沙（天河）执行。不是 Harmony。",
+  "spatial-tx-v1": "空间转录组 spot 质控与邻域自相关，在国家超算长沙（天河）执行。不是 Space Ranger。",
+  "spatial-neighbors-v1": "由坐标建立空间邻域图，在国家超算长沙（天河）执行。",
+  "spatial-stats-v1": "空间自相关统计，在国家超算长沙（天河）执行。",
+  "spatial-domains-v1": "按表达划分空间结构域，在国家超算长沙（天河）执行。",
+  "spatial-comm-v1": "相邻细胞类型的配体受体打分，在国家超算长沙（天河）执行。",
 };
 
 function splitRow(line: string): string[] | null {

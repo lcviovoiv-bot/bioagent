@@ -384,10 +384,10 @@ export const EXISTING_SKU_RUNTIME: Record<string, SkuRuntimeMeta> = {
     runtimeEnv: ["sc-base", "sc-r"],
     installPhase: 2,
     fiSkillDir: "bio-single-cell-cell-annotation",
-    networkDeps: ["celltypist.models.download_models — first run needs network"],
+    networkDeps: ["celltypist is not installed; requesting it fails closed and does not download models"],
     declaredDeps: ["CellTypist (Python)", "SingleR/Azimuth/scPred (R)"],
     requiredRuntimeNotes:
-      "CellTypist→sc-base; SingleR/Azimuth/scPred→sc-r only. Mentioning R on skill card ≠ all 39 need R.",
+      "Tianhe marker scores only. CellTypist is not invoked and is not downloaded. SingleR/Azimuth/scPred stay refused. Do not merge with CellAgent or foundation SKUs.",
   },
   "sc-batch-v1": { runtimeEnv: "sc-base", installPhase: 1 },
   "trajectory-v1": { runtimeEnv: "sc-base", installPhase: 2, fiSkillDir: "rna-velocity-agent" },

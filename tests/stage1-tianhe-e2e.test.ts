@@ -26,6 +26,13 @@ const HEAVY_ARTIFACTS: { id: string; file: string; needle: RegExp }[] = [
   { id: "flow-cyto-v1", file: "clusters.tsv", needle: /CD3/ },
   { id: "multiomics-grn-v1", file: "modules.tsv", needle: /CDK1/ },
   { id: "bulk-bridge-v1", file: "fractions.tsv", needle: /T_cell/ },
+  { id: "sc-annotation-v1", file: "labels.tsv", needle: /T_cell/ },
+  { id: "sc-batch-v1", file: "batch_effect.tsv", needle: /G1/ },
+  { id: "spatial-tx-v1", file: "spatial_genes.tsv", needle: /GRADIENT/ },
+  { id: "spatial-neighbors-v1", file: "edges.tsv", needle: /knn|s00/ },
+  { id: "spatial-stats-v1", file: "spatial_autocorr.tsv", needle: /GRADIENT/ },
+  { id: "spatial-domains-v1", file: "domains.tsv", needle: /domain/ },
+  { id: "spatial-comm-v1", file: "spatial_lr.tsv", needle: /IFNG/ },
 ];
 
 function scriptArgs(argv: string[], script: string): string[] {

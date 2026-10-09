@@ -31,13 +31,24 @@ describe("formalUse honesty", () => {
     assert.equal(formalUseOfAlias("openclaw-single-downstream-analysis"), "stub");
   });
 
-  it("aligns scrna-seq-v1 to the server runner and spatial-tx-v1 to hybrid needs_env", () => {
+  it("aligns scrna-seq-v1 and spatial-tx-v1 to the server runner", () => {
     assert.equal(pipelineMaturity("scrna-seq-v1"), "server");
-    assert.equal(pipelineMaturity("spatial-tx-v1"), "hybrid");
+    assert.equal(pipelineMaturity("spatial-tx-v1"), "server");
     assert.equal(formalUseOfSku("scrna-seq-v1"), "ready");
-    assert.equal(formalUseOfSku("spatial-tx-v1"), "needs_env");
+    assert.equal(formalUseOfSku("spatial-tx-v1"), "ready");
     assert.match(catalogHonestyNote("scrna-seq-v1"), /PCA|矩阵/);
-    assert.match(catalogHonestyNote("spatial-tx-v1"), /needs_env|sc-base/);
+    assert.match(catalogHonestyNote("spatial-tx-v1"), /天河|Moran/);
+    assert.equal(formalUseOfSku("sc-annotation-v1"), "ready");
+    assert.equal(formalUseOfSku("sc-batch-v1"), "ready");
+    assert.deepEqual(
+      [
+        "spatial-neighbors-v1",
+        "spatial-stats-v1",
+        "spatial-domains-v1",
+        "spatial-comm-v1",
+      ].map((id) => formalUseOfSku(id)),
+      ["ready", "ready", "ready", "ready"],
+    );
   });
 
   it("exposes formalUse on catalog list items", () => {

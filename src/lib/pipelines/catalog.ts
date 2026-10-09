@@ -332,7 +332,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "spatial-tx-v1",
     name: "空间转录组",
     description:
-      "Visium / Stereo-seq 混合编排 hub（IO/预处理已接线）；本地 lite 可跑，完整栈需 sc-base",
+      "天河上做 spot QC，并在坐标 kNN 上计算 Moran。缺坐标则失败，不伪造网格。不是 Space Ranger。生产机 1.9 GB 不在进程内算。",
     priceFen: 6000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(6000, "切片"),
@@ -340,7 +340,8 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 65536,
     defaultTimeSec: 3600,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
   },
   {
@@ -909,7 +910,7 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     return ["读取表达矩阵", "bulk 免疫组成", "热/冷表型分类", "回传免疫表与编排清单"];
   }
   if (p.id === "sc-annotation-v1") {
-    return ["参考注释（CellTypist / SingleR / Azimuth / scPred）", "如缺模型则联网下载 CellTypist", "回传标签表"];
+    return ["读取计数矩阵与离线 marker 表", "按类型均值打分并取最高分", "缺 marker 或请求 CellTypist 时失败"];
   }
   if (p.id === "sc-cellagent-v1") {
     return ["CellAgent 层注释", "与参考层交叉核对", "回传标签（env-biomni）"];
@@ -935,11 +936,16 @@ export function catalogHonestyNote(id: string): string {
     return "天河 yhbatch：表达矩阵 QC / PCA / k-means；FASTQ 与 Cell Ranger 不在本 SKU";
   }
   if (id === "spatial-tx-v1") {
-    return "本地数据驱动空间摘要；完整栈需 sc-base · formalUse=needs_env";
+    return "天河 yhbatch：spot QC 与坐标 kNN Moran；缺坐标失败；不是 Space Ranger";
   }
   if (id === "sc-annotation-v1") {
-    return "参考注释层（lite 可跑）；CellTypist→sc-base，SingleR/Azimuth→sc-r；勿合并安装单元";
+    return "天河 yhbatch：离线 marker 注释；请求 CellTypist / SingleR 时失败，不下载模型";
   }
+  if (id === "sc-batch-v1") return "天河 yhbatch：按批次减均值；请求 Harmony / scVI 时失败";
+  if (id === "spatial-neighbors-v1") return "天河 yhbatch：坐标 kNN；缺坐标失败；不是 Squidpy";
+  if (id === "spatial-stats-v1") return "天河 yhbatch：Moran / Geary；缺坐标失败";
+  if (id === "spatial-domains-v1") return "天河 yhbatch：表达 k-means；不是 SpaGCN";
+  if (id === "spatial-comm-v1") return "天河 yhbatch：邻接类型上的配体受体乘积；不是 COMMOT";
   if (id === "sc-cellagent-v1") return "CellAgent 注释层（lite 可跑），env-biomni，非参考模型包";
   if (id === "sc-foundation-v1") {
     const tier = gpuTierOfSku(id);

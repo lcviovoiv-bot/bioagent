@@ -171,7 +171,83 @@ def geneset_dir(data: Path) -> Path:
     if env and Path(env).is_dir():
         return Path(env)
     sibling = Path(__file__).resolve().parent / "genesets"
+    if sibling.is_dir():
+        return sibling
+    repo = Path(__file__).resolve().parents[2] / "data" / "genesets"
+    if repo.is_dir():
+        return repo
     return sibling
+
+
+def requested_method(data: Path) -> str:
+    env = os.environ.get("ZS_METHOD", "").strip().lower()
+    if env:
+        return env
+    task = data / "code" / "task.json"
+    if not task.is_file():
+        return ""
+    try:
+        payload = json.loads(task.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+    return str(payload.get("method") or payload.get("tool") or "").strip().lower()
+
+
+# Methods this script actually runs. Anything else on these SKUs is a missing tool.
+ALLOWED_METHODS = {
+    "sc-annotation-v1": {"", "marker", "markers"},
+    "sc-batch-v1": {"", "location", "combat-location"},
+    "spatial-tx-v1": {"", "qc", "moran"},
+    "spatial-neighbors-v1": {"", "knn"},
+    "spatial-stats-v1": {"", "moran", "geary"},
+    "spatial-domains-v1": {"", "kmeans"},
+    "spatial-comm-v1": {"", "lr", "ligand-receptor"},
+}
+
+BLOCKED_METHODS = {
+    "sc-annotation-v1": {
+        "celltypist": "CellTypist 未安装，且不会联网 download_models。",
+        "singler": "SingleR 需要 sc-r，本脚本不调用 R。",
+        "azimuth": "Azimuth 需要 sc-r，本脚本不调用 R。",
+        "scpred": "scPred 需要 sc-r，本脚本不调用 R。",
+    },
+    "sc-batch-v1": {
+        "harmony": "harmonypy 未安装。",
+        "scvi": "scvi-tools 未安装。",
+        "scanorama": "scanorama 未安装。",
+    },
+    "spatial-tx-v1": {
+        "spaceranger": "Space Ranger 为 x86，天河 aarch64 不跑。",
+        "scanpy": "scanpy 不是本 SKU 的入口。",
+        "squidpy": "squidpy 未安装。",
+    },
+    "spatial-neighbors-v1": {
+        "squidpy": "squidpy 未安装。",
+        "scanpy": "scanpy 不是本 SKU 的入口。",
+    },
+    "spatial-stats-v1": {"squidpy": "squidpy 未安装。"},
+    "spatial-domains-v1": {
+        "spagcn": "SpaGCN 未安装。",
+        "scanpy": "scanpy 不是本 SKU 的入口。",
+    },
+    "spatial-comm-v1": {
+        "commot": "COMMOT 未安装。",
+        "squidpy": "squidpy 未安装。",
+    },
+}
+
+
+def refuse_missing_tool(pipeline: str, data: Path) -> None:
+    method = requested_method(data)
+    if not method:
+        return
+    allowed = ALLOWED_METHODS.get(pipeline)
+    blocked = BLOCKED_METHODS.get(pipeline, {})
+    if method in blocked or (allowed is not None and method not in allowed):
+        reason = blocked.get(method, "该工具不在天河分析脚本中。")
+        raise SystemExit(f"{pipeline} 请求了 {method}，但工具缺失。{reason}作业失败，不返回占位结果。")
 
 
 def enrichment(data: Path, out: Path) -> list[dict]:
@@ -970,6 +1046,341 @@ def methylation(data: Path, out: Path) -> list[dict]:
     ]
 
 
+def read_count_matrix(path: Path) -> tuple[list[str], list[str], list[list[float]]]:
+    header, rows = read_table(path)
+    cols = header[1:]
+    genes: list[str] = []
+    matrix: list[list[float]] = []
+    for row in rows:
+        if not row[0].strip():
+            continue
+        genes.append(row[0])
+        matrix.append([num(cell, 0.0) for cell in row[1 : len(cols) + 1]])
+    if len(genes) < 2 or len(cols) < 2:
+        raise SystemExit(f"矩阵太小：{path.name}")
+    return genes, cols, matrix
+
+
+def load_markers(data: Path) -> dict[str, list[str]]:
+    path = geneset_dir(data) / "celltype_markers.tsv"
+    if not path.is_file():
+        raise SystemExit("缺少 celltype_markers.tsv。不会调用 CellTypist，也不会返回占位标签。")
+    header, rows = read_table(path)
+    type_i = col(header, ["celltype", "type", "label"])
+    gene_i = col(header, ["gene", "marker"])
+    if type_i < 0 or gene_i < 0:
+        raise SystemExit("celltype_markers.tsv 需要 celltype 与 gene 列。")
+    markers: dict[str, list[str]] = {}
+    for row in rows:
+        if not row[type_i].strip() or not row[gene_i].strip():
+            continue
+        markers.setdefault(row[type_i], []).append(row[gene_i].upper())
+    if not markers:
+        raise SystemExit("marker 表是空的。")
+    return markers
+
+
+def sc_annotation(data: Path, out: Path) -> list[dict]:
+    src = require_input(
+        data,
+        ["counts.tsv", "matrix.tsv", "scrna_counts.tsv"],
+        "单细胞注释需要基因×细胞计数矩阵。CellTypist / SingleR 不在本 SKU。",
+    )
+    markers = load_markers(data)
+    genes, cells, matrix = read_count_matrix(src)
+    if len(cells) < 4:
+        raise SystemExit("细胞少于 4 个，无法注释。")
+    ncount = [sum(matrix[i][j] for i in range(len(matrix))) for j in range(len(cells))]
+    med = sorted(ncount)[len(ncount) // 2] or 1.0
+    gene_at = {gene.upper(): i for i, gene in enumerate(genes)}
+    used = {ctype: [gene for gene in mgenes if gene in gene_at] for ctype, mgenes in markers.items()}
+    used = {ctype: mgenes for ctype, mgenes in used.items() if mgenes}
+    if not used:
+        raise SystemExit("marker 基因在矩阵中一个都没有。")
+    body = []
+    for j, cell in enumerate(cells):
+        lib = ncount[j] or 1.0
+        scores = []
+        for ctype, mgenes in used.items():
+            vals = [math.log1p(matrix[gene_at[gene]][j] / lib * med) for gene in mgenes]
+            scores.append((mean(vals), ctype))
+        scores.sort(key=lambda item: (-item[0], item[1]))
+        best = scores[0]
+        second = scores[1][0] if len(scores) > 1 else 0.0
+        body.append([cell, best[1], f"{best[0]:.4f}", f"{best[0] - second:.4f}"])
+    write_tsv(out / "labels.tsv", ["cell", "celltype", "score", "margin"], body)
+    (out / "REPORT.md").write_text(
+        f"# 单细胞 marker 注释\n\n细胞 {len(body)}。离线 marker 均值，不是 CellTypist / SingleR。\n",
+        encoding="utf-8",
+    )
+    return [{"id": "annotation.labels", "path": "labels.tsv", "kind": "table"}]
+
+
+def sc_batch(data: Path, out: Path) -> list[dict]:
+    src = require_input(data, ["counts.tsv", "matrix.tsv"], "批次校正需要基因×细胞计数矩阵。")
+    meta = require_input(data, ["metadata.tsv", "meta.tsv"], "批次校正需要带 batch 列的 metadata。Harmony / scVI 未安装。")
+    genes, cells, matrix = read_count_matrix(src)
+    header, rows = read_table(meta)
+    id_i = col(header, ["cell", "barcode", "sample", "spot"])
+    batch_i = col(header, ["batch"])
+    if id_i < 0 or batch_i < 0:
+        raise SystemExit("metadata 需要细胞 id 与 batch 列。缺 batch 列时失败，不会假装已经做过 Harmony。")
+    batch_of = {row[id_i]: row[batch_i] for row in rows if row[id_i].strip()}
+    keep = [j for j, cell in enumerate(cells) if batch_of.get(cell)]
+    batches: dict[str, list[int]] = {}
+    for j in keep:
+        batches.setdefault(batch_of[cells[j]], []).append(j)
+    if len(batches) < 2 or any(len(members) < 2 for members in batches.values()):
+        raise SystemExit("至少需要两个批次，且每个批次至少 2 个细胞。")
+    names = list(batches)
+    effect = []
+    corrected = []
+    for gi, gene in enumerate(genes):
+        values = [math.log1p(value) for value in matrix[gi]]
+        global_mean = mean([values[j] for j in keep])
+        batch_mean = {name: mean([values[j] for j in members]) for name, members in batches.items()}
+        before = abs(batch_mean[names[0]] - batch_mean[names[1]])
+        row = []
+        corrected_vals = []
+        for j, cell in enumerate(cells):
+            batch = batch_of.get(cell)
+            if batch not in batch_mean:
+                row.append(f"{values[j]:.4f}")
+                corrected_vals.append(values[j])
+            else:
+                value = values[j] - batch_mean[batch] + global_mean
+                row.append(f"{value:.4f}")
+                corrected_vals.append(value)
+        after = abs(mean([corrected_vals[j] for j in batches[names[0]]]) - mean([corrected_vals[j] for j in batches[names[1]]]))
+        effect.append([gene, f"{before:.6f}", f"{after:.6f}"])
+        corrected.append([gene, *row])
+    write_tsv(out / "batch_effect.tsv", ["gene", "delta_before", "delta_after"], effect)
+    write_tsv(out / "corrected.tsv", ["gene", *cells], corrected)
+    (out / "REPORT.md").write_text(
+        f"# 批次位置校正\n\n批次 {', '.join(names)}。不是 Harmony / scVI。\n",
+        encoding="utf-8",
+    )
+    return [
+        {"id": "batch.effect", "path": "batch_effect.tsv", "kind": "table"},
+        {"id": "batch.corrected", "path": "corrected.tsv", "kind": "table"},
+    ]
+
+
+def read_spots(text_path: Path) -> dict[str, tuple[float, float]]:
+    header, rows = read_table(text_path)
+    id_i = col(header, ["spot", "barcode", "cell"])
+    x_i = col(header, ["x", "array_col", "x_coord"])
+    y_i = col(header, ["y", "array_row", "y_coord"])
+    if x_i < 0 or y_i < 0:
+        raise SystemExit("坐标表需要 x 与 y 列。不会用样本序号伪造坐标。")
+    if id_i < 0:
+        id_i = 0
+    coords: dict[str, tuple[float, float]] = {}
+    for row in rows:
+        x, y = num(row[x_i]), num(row[y_i])
+        if not row[id_i].strip() or math.isnan(x) or math.isnan(y):
+            continue
+        coords[row[id_i]] = (x, y)
+    return coords
+
+
+def require_coords(data: Path) -> dict[str, tuple[float, float]]:
+    src = require_input(
+        data,
+        ["coords.tsv", "coordinates.tsv", "positions.tsv", "spatial.tsv"],
+        "空间分析需要坐标表（spot, x, y）。缺文件时失败，不会用样本序号伪造坐标。",
+    )
+    coords = read_spots(src)
+    if len(coords) < 4:
+        raise SystemExit(f"有效坐标只有 {len(coords)} 个，至少需要 4 个。")
+    return coords
+
+
+def align_spots(
+    cols: list[str], matrix: list[list[float]], coords: dict[str, tuple[float, float]]
+) -> tuple[list[str], list[list[float]], list[tuple[float, float]]]:
+    keep = [i for i, name in enumerate(cols) if name in coords]
+    if len(keep) < 4:
+        raise SystemExit(f"坐标与表达矩阵匹配到的点只有 {len(keep)} 个，至少需要 4 个。")
+    ids = [cols[i] for i in keep]
+    sub = [[row[i] for i in keep] for row in matrix]
+    points = [coords[name] for name in ids]
+    return ids, sub, points
+
+
+def knn_edges(points: list[tuple[float, float]], k: int = 4) -> list[tuple[int, int, float]]:
+    kk = min(k, len(points) - 1)
+    if kk < 1:
+        raise SystemExit("点太少，无法建邻域。")
+    edges = []
+    for i, origin in enumerate(points):
+        ranked = []
+        for j, other in enumerate(points):
+            if i == j:
+                continue
+            ranked.append((math.hypot(origin[0] - other[0], origin[1] - other[1]), j))
+        ranked.sort()
+        for dist, j in ranked[:kk]:
+            edges.append((i, j, dist))
+    return edges
+
+
+def moran_i(values: list[float], edges: list[tuple[int, int, float]]) -> float:
+    n = len(values)
+    mu = mean(values)
+    den = sum((value - mu) ** 2 for value in values)
+    if den == 0 or not edges:
+        return 0.0
+    num = sum((values[i] - mu) * (values[j] - mu) for i, j, _dist in edges)
+    return (n / len(edges)) * num / den
+
+
+def geary_c(values: list[float], edges: list[tuple[int, int, float]]) -> float:
+    n = len(values)
+    mu = mean(values)
+    den = sum((value - mu) ** 2 for value in values)
+    if den == 0 or not edges:
+        return 0.0
+    num = sum((values[i] - values[j]) ** 2 for i, j, _dist in edges)
+    return ((n - 1) / (2 * len(edges))) * num / den
+
+
+def spatial_tx(data: Path, out: Path) -> list[dict]:
+    src = require_input(data, ["counts.tsv", "matrix.tsv", "expression.tsv"], "空间转录组需要基因×spot 矩阵和坐标。")
+    genes, cols, matrix = read_count_matrix(src)
+    ids, sub, points = align_spots(cols, matrix, require_coords(data))
+    edges = knn_edges(points, 4)
+    qc = []
+    for j, spot in enumerate(ids):
+        ncount = sum(sub[i][j] for i in range(len(sub)))
+        nfeature = sum(1 for i in range(len(sub)) if sub[i][j] > 0)
+        qc.append([spot, points[j][0], points[j][1], f"{ncount:.0f}", nfeature])
+    scored = []
+    for gi, gene in enumerate(genes):
+        values = [math.log1p(sub[gi][j]) for j in range(len(ids))]
+        scored.append((abs(moran_i(values, edges)), gene, moran_i(values, edges), geary_c(values, edges)))
+    scored.sort(reverse=True)
+    write_tsv(out / "spot_qc.tsv", ["spot", "x", "y", "nCount", "nFeature"], qc)
+    write_tsv(
+        out / "spatial_genes.tsv",
+        ["gene", "moran_i", "geary_c"],
+        [[gene, f"{moran:.4f}", f"{geary:.4f}"] for _abs, gene, moran, geary in scored],
+    )
+    (out / "REPORT.md").write_text(
+        f"# 空间转录组\n\nspot {len(ids)}，kNN 边 {len(edges)}。不是 Space Ranger。\n",
+        encoding="utf-8",
+    )
+    return [
+        {"id": "spatial.qc", "path": "spot_qc.tsv", "kind": "table"},
+        {"id": "spatial.genes", "path": "spatial_genes.tsv", "kind": "table"},
+    ]
+
+
+def spatial_neighbors(data: Path, out: Path) -> list[dict]:
+    coords = require_coords(data)
+    ids = list(coords)
+    points = [coords[spot] for spot in ids]
+    edges = knn_edges(points, 4)
+    body = [[ids[i], ids[j], "knn", f"{dist:.4f}"] for i, j, dist in edges]
+    write_tsv(out / "edges.tsv", ["spot", "neighbor", "edge_type", "distance"], body)
+    (out / "REPORT.md").write_text(f"# 空间邻域\n\n点 {len(ids)}，有向边 {len(edges)}。不是 Squidpy。\n", encoding="utf-8")
+    return [{"id": "spatial.edges", "path": "edges.tsv", "kind": "table"}]
+
+
+def spatial_stats(data: Path, out: Path) -> list[dict]:
+    src = require_input(data, ["counts.tsv", "matrix.tsv", "expression.tsv"], "空间统计需要表达矩阵和坐标。")
+    genes, cols, matrix = read_count_matrix(src)
+    ids, sub, points = align_spots(cols, matrix, require_coords(data))
+    edges = knn_edges(points, 4)
+    body = []
+    for gi, gene in enumerate(genes):
+        values = [math.log1p(sub[gi][j]) for j in range(len(ids))]
+        body.append([gene, f"{moran_i(values, edges):.4f}", f"{geary_c(values, edges):.4f}"])
+    write_tsv(out / "spatial_autocorr.tsv", ["gene", "moran_i", "geary_c"], body)
+    (out / "REPORT.md").write_text(f"# 空间自相关\n\n基因 {len(body)}。不是 Squidpy 置换检验。\n", encoding="utf-8")
+    return [{"id": "spatial.autocorr", "path": "spatial_autocorr.tsv", "kind": "table"}]
+
+
+def spatial_domains(data: Path, out: Path) -> list[dict]:
+    src = require_input(data, ["counts.tsv", "matrix.tsv", "expression.tsv"], "空间结构域需要表达矩阵和坐标。")
+    _genes, cols, matrix = read_count_matrix(src)
+    ids, sub, points = align_spots(cols, matrix, require_coords(data))
+    features = [[math.log1p(sub[gi][j]) for gi in range(len(sub))] for j in range(len(ids))]
+    labels = kmeans(features, 2)
+    groups: dict[int, list[float]] = {}
+    for i, label in enumerate(labels):
+        groups.setdefault(label, []).append(points[i][0])
+    order = sorted(groups, key=lambda label: mean(groups[label]))
+    rename = {label: f"domain_{i}" for i, label in enumerate(order)}
+    body = [[ids[i], rename[labels[i]], points[i][0], points[i][1]] for i in range(len(ids))]
+    write_tsv(out / "domains.tsv", ["spot", "domain", "x", "y"], body)
+    (out / "REPORT.md").write_text("# 空间结构域\n\nk-means k=2，按平均 x 命名。不是 SpaGCN。\n", encoding="utf-8")
+    return [{"id": "spatial.domains", "path": "domains.tsv", "kind": "table"}]
+
+
+def spatial_comm(data: Path, out: Path) -> list[dict]:
+    src = require_input(data, ["counts.tsv", "matrix.tsv", "expression.tsv"], "空间通讯需要表达矩阵、坐标和细胞类型。")
+    meta = require_input(data, ["metadata.tsv", "meta.tsv"], "空间通讯需要 metadata（spot 与 celltype）。COMMOT 未安装。")
+    genes, cols, matrix = read_count_matrix(src)
+    ids, sub, points = align_spots(cols, matrix, require_coords(data))
+    header, rows = read_table(meta)
+    id_i = col(header, ["spot", "barcode", "cell"])
+    type_i = col(header, ["celltype", "cell_type"])
+    if id_i < 0 or type_i < 0:
+        raise SystemExit("metadata 需要 spot 与 celltype 列。")
+    type_of = {row[id_i]: row[type_i] for row in rows if row[id_i].strip()}
+    edges = knn_edges(points, 4)
+    pairs = set()
+    for i, j, _dist in edges:
+        a, b = type_of.get(ids[i]), type_of.get(ids[j])
+        if a and b and a != b:
+            pairs.add((a, b))
+    if not pairs:
+        raise SystemExit("不同细胞类型之间没有邻接边，无法计算空间通讯。")
+    lr_path = geneset_dir(data) / "ligand_receptor.tsv"
+    if not lr_path.is_file():
+        raise SystemExit("缺少 ligand_receptor.tsv。不会返回占位配体受体分数。")
+    lheader, lrows = read_table(lr_path)
+    lig_i = col(lheader, ["ligand"])
+    rec_i = col(lheader, ["receptor"])
+    if lig_i < 0 or rec_i < 0:
+        raise SystemExit("ligand_receptor.tsv 需要 ligand 与 receptor 列。")
+    gene_at = {gene.upper(): i for i, gene in enumerate(genes)}
+    by_type: dict[str, list[int]] = {}
+    for i, spot in enumerate(ids):
+        ctype = type_of.get(spot)
+        if ctype:
+            by_type.setdefault(ctype, []).append(i)
+
+    def mean_expr(ctype: str, gene: str) -> float | None:
+        gi = gene_at.get(gene.upper())
+        members = by_type.get(ctype) or []
+        if gi is None or not members:
+            return None
+        return mean([math.log1p(sub[gi][j]) for j in members])
+
+    body = []
+    for sender, receiver in pairs:
+        for row in lrows:
+            ligand = mean_expr(sender, row[lig_i])
+            receptor = mean_expr(receiver, row[rec_i])
+            if ligand is None or receptor is None:
+                continue
+            score = ligand * receptor
+            if score <= 0:
+                continue
+            body.append([sender, receiver, row[lig_i], row[rec_i], f"{score:.4f}"])
+    body.sort(key=lambda row: -float(row[4]))
+    if not body:
+        raise SystemExit("邻接类型对上没有能对上的配体受体。")
+    write_tsv(out / "spatial_lr.tsv", ["sender", "receiver", "ligand", "receptor", "score"], body)
+    (out / "REPORT.md").write_text(
+        f"# 空间邻近通讯\n\n类型对 {len(pairs)}，分数 {len(body)}。不是 COMMOT。\n",
+        encoding="utf-8",
+    )
+    return [{"id": "spatial.lr", "path": "spatial_lr.tsv", "kind": "table"}]
+
+
 def plot_pro(data: Path, out: Path) -> list[dict]:
     src = require_input(data, ["deg.tsv", "table.tsv"], "图版需要差异表。")
     header, rows = read_table(src)
@@ -1018,6 +1429,13 @@ RUNNERS = {
     "atac-bulk-v1": atac,
     "mirna-seq-v1": mirna,
     "methylation-v1": methylation,
+    "sc-annotation-v1": sc_annotation,
+    "sc-batch-v1": sc_batch,
+    "spatial-tx-v1": spatial_tx,
+    "spatial-neighbors-v1": spatial_neighbors,
+    "spatial-stats-v1": spatial_stats,
+    "spatial-domains-v1": spatial_domains,
+    "spatial-comm-v1": spatial_comm,
 }
 
 
@@ -1055,6 +1473,7 @@ def main(argv: list[str]) -> int:
     out = data / "out"
     out.mkdir(parents=True, exist_ok=True)
     chosen = pipeline_id(data, pipeline)
+    refuse_missing_tool(chosen, data)
     runner = RUNNERS.get(chosen)
     if runner is None:
         raise SystemExit(f"{chosen} 没有天河分析脚本。生产环境不会返回占位结果。")

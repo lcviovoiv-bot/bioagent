@@ -40,6 +40,13 @@ export const HEAVY_TIANHE_IDS = [
   "atac-bulk-v1",
   "mirna-seq-v1",
   "methylation-v1",
+  "sc-annotation-v1",
+  "sc-batch-v1",
+  "spatial-tx-v1",
+  "spatial-neighbors-v1",
+  "spatial-stats-v1",
+  "spatial-domains-v1",
+  "spatial-comm-v1",
 ] as const;
 
 export const SERVER_REAL_RUNNER_IDS = [...LIGHT_INPROCESS_IDS, ...HEAVY_TIANHE_IDS] as const;

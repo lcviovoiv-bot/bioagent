@@ -62,7 +62,6 @@ export const SKU_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
   "biogenius-v1": ["api_key", "sandbox", "model_download"],
   "literature-search-v1": ["public_api"],
   "database-query-v1": ["public_api"],
-  "sc-annotation-v1": ["model_download"],
   "sc-cellagent-v1": ["api_key", "sandbox"],
   "sc-foundation-v1": ["model_download", "api_key"],
   "bulk-bridge-v1": ["external_db"],
@@ -81,7 +80,7 @@ export const EXTERNAL_DEP_NOTES: Partial<Record<string, string>> = {
     "CIBERSORTx 等 signature 矩阵需 external_db 凭证；无凭证时 stub 边界，非假跑",
   "tme-immune-v1":
     "整合 CIBERSORTx/xCell/EPIC 等需 external_db；无凭证时 TME 步骤为 stub 占位",
-  "sc-annotation-v1": "CellTypist 首次运行需 model_download（联网）；SingleR/Azimuth 走 sc-r",
+  "sc-annotation-v1": "CellTypist 未安装；请求 CellTypist / SingleR / Azimuth / scPred 时作业失败，不下载模型",
   "sc-foundation-v1": "FM 权重 model_download + gpu_required；权重未捆绑",
   "tooluniverse-bus-v1": "ToolUniverse 路由 external_db + api_key；非 Scanpy 替代",
 };

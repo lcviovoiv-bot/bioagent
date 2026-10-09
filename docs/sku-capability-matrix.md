@@ -31,7 +31,14 @@
 | plot-agent-v1 | Plot Agent 科研画图 | 1 | 生产机轻量（已上线，不占天河） | real | demo | — | Node SVG。无 R。 | S | P0 |
 | plot-pro-v1 | 发表级图版扩展 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。 | S | P1 |
 | proteomics-v1 | 蛋白质组学 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。 | S | P1 |
+| sc-annotation-v1 | 单细胞参考注释 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 离线 marker 均值。请求 celltypist / SingleR / Azimuth / scPred 时失败，不下载模型。 | S | P1 |
+| sc-batch-v1 | 单细胞批次整合 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | log1p 后按批次减均值。缺 batch 列或请求 harmony / scvi 时失败。 | S | P1 |
 | scrna-seq-v1 | 单细胞 RNA-Seq 标准 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 矩阵 QC 走 biomni_e1。FASTQ 单细胞用 STARsolo 或 alevin-fry，不用 Cell Ranger（x86）。 | S | P1 |
+| spatial-comm-v1 | 空间邻近细胞通讯 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 只对 kNN 相邻的不同细胞类型计算配体×受体。不是 COMMOT。 | S | P1 |
+| spatial-domains-v1 | 空间组织结构域 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | log1p 表达 k-means（k=2），按平均 x 命名。不是 SpaGCN。 | S | P1 |
+| spatial-neighbors-v1 | 空间邻域图 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 坐标欧氏距离 kNN（k=4）。缺坐标失败。 | S | P1 |
+| spatial-stats-v1 | 空间自相关统计 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 坐标 kNN 上的 Moran’s I 与 Geary’s C。缺坐标失败。 | S | P1 |
+| spatial-tx-v1 | 空间转录组 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | spot QC 与坐标 kNN Moran。缺坐标失败，不伪造网格。不是 Space Ranger / Scanpy / Squidpy。 | S | P1 |
 | tf-motif-v1 | 转录因子结合 / motif | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。 | S | P1 |
 | trajectory-v1 | 轨迹 / RNA velocity | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。 | S | P1 |
 | bioengineering-v1 | 生物工程 / CRISPR 编辑实验 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
@@ -48,16 +55,11 @@
 | perturb-seq-v1 | Perturb-seq / CRISPR 筛选 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | protein-design-v1 | 蛋白设计 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | sandbox-96 | 96 核交互沙箱 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
-| sc-annotation-v1 | 单细胞参考注释 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
-| sc-batch-v1 | 单细胞批次整合 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | sc-cellagent-v1 | CellAgent 注释层 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | sc-foundation-v1 | 单细胞基础模型注释 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | scatac-multiome-v1 | scATAC / Multiome | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | spatial-agent-v1 | 空间组学智能体 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
-| spatial-comm-v1 | 空间邻近细胞通讯 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | spatial-deconv-v1 | 空间反卷积 / 图谱映射 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
-| spatial-domains-v1 | 空间组织结构域 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
-| spatial-tx-v1 | 空间转录组 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | st-agent-v1 | 空间转录组工作流智能体 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | synbio-circuit-v1 | 合成生物学回路 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | tcr-bcr-v1 | TCR/BCR 组库 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
@@ -76,8 +78,6 @@
 | pathology-image-v1 | 病理影像定量 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
 | pharmacology-admet-v1 | ADMET / 药物安全查询 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
 | protocols-lookup-v1 | 实验方案检索 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
-| spatial-neighbors-v1 | 空间邻域图 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | hybrid | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
-| spatial-stats-v1 | 空间自相关统计 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | hybrid | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
 | structure-query-v1 | 结构查询 / 分子对接 | 3 | 未接通（生产环境拒绝提交，不返回占位结果） | stub | stub | REPORT.md, MANIFEST.tsv | 需单独工具或数据；在脚本入库并同步到天河之前保持即将上线。 | M | P3 |
 
 共 69 个 SKU。
@@ -87,3 +87,15 @@
 - 阶段 1：已经能出真实结果。轻量条目在生产机进程内；重矩阵走 `pipelines/tianhe/run_task.sh`。
 - 阶段 2：要比对、大参考、单细胞 FASTQ、空间或变异。Cell Ranger 不能在 aarch64 上跑。
 - 阶段 3：其余。生产环境 `BIOGENIUS_ALLOW_STUB_PRODUCTION=0` 时提交会被拒绝，不会返回占位文件。
+
+## 本批未接通
+
+下面这些仍是 stub 或 hybrid，本批没有改成天河真实 runner：
+
+- sc-cellagent-v1：注释要走语言模型 API，biomni_e1 里没有可离线调用的模型。
+- sc-foundation-v1：scGPT / scFoundation 权重和 GPU 没有随仓库带上。
+- scatac-multiome-v1：峰调用和 Cell Ranger ARC 是 x86，天河 aarch64 跑不了。
+- spatial-deconv-v1：产品身份是 RCTD / SPOTlight，依赖 spatial-r，不用 NNLS 顶替。
+- spatial-agent-v1、st-agent-v1：编排智能体要 API key。
+- tme-immune-v1：完整免疫组成要 external_db 和 api_key。
+- perturb-seq-v1：guide 计数工具不在 biomni_e1。

@@ -5,6 +5,14 @@ import { enrichmentRunner } from "@/lib/pipelines/real/runners/enrichment";
 import { crisprEditRunner, motifRunner, physiologyRunner } from "@/lib/pipelines/real/runners/light-extra";
 import { flowRunner, grnRunner, immunologyRunner, proteomicsRunner, scrnaRunner, trajectoryRunner } from "@/lib/pipelines/real/runners/matrix";
 import { plotProRunner } from "@/lib/pipelines/real/runners/plot-pro";
+import { scAnnotationRunner, scBatchRunner } from "@/lib/pipelines/real/runners/single-cell";
+import {
+  spatialCommRunner,
+  spatialDomainsRunner,
+  spatialNeighborsRunner,
+  spatialStatsRunner,
+  spatialTxRunner,
+} from "@/lib/pipelines/real/runners/spatial";
 import type { RealRunner } from "@/lib/pipelines/real/types";
 
 const RUNNERS: RealRunner[] = [
@@ -28,6 +36,13 @@ const RUNNERS: RealRunner[] = [
   atacRunner,
   mirnaRunner,
   methylationRunner,
+  scAnnotationRunner,
+  scBatchRunner,
+  spatialTxRunner,
+  spatialNeighborsRunner,
+  spatialStatsRunner,
+  spatialDomainsRunner,
+  spatialCommRunner,
 ];
 
 const BY_ID = new Map(RUNNERS.map((runner) => [runner.pipelineId, runner]));
