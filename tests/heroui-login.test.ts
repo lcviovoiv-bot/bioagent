@@ -23,7 +23,9 @@ describe("HeroUI login pilot", () => {
   });
 
   it("migrates login page to HeroUI Button/Card/Input/Typography", () => {
-    const page = readFileSync(join(process.cwd(), "src/app/login/page.tsx"), "utf8");
+    const route = readFileSync(join(process.cwd(), "src/app/login/page.tsx"), "utf8");
+    assert.match(route, /LoginPanel/);
+    const page = readFileSync(join(process.cwd(), "src/components/auth/login-panel.tsx"), "utf8");
     assert.match(page, /from "@heroui\/react"/);
     assert.match(page, /\bButton\b/);
     assert.match(page, /\bCard\b/);
@@ -45,7 +47,7 @@ describe("HeroUI login pilot", () => {
     assert.match(route, /smsRequired\(/);
     assert.match(route, /required:\s*smsRequired\(/);
 
-    const page = readFileSync(join(process.cwd(), "src/app/login/page.tsx"), "utf8");
+    const page = readFileSync(join(process.cwd(), "src/components/auth/login-panel.tsx"), "utf8");
     // Password login never renders the code row. SMS login always does.
     assert.doesNotMatch(page, /smsRequiredForLogin/);
     assert.doesNotMatch(page, /\/api\/auth\/sms\?purpose=login/);
