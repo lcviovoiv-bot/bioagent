@@ -68,7 +68,11 @@ describe("formalUse honesty", () => {
     const longread = items.find((i) => i.id === "longread-v1");
     assert.equal(longread?.formalUse, "ready");
     const wgs = items.find((i) => i.id === "wgs-v1");
-    assert.equal(wgs?.formalUse, "blocked");
+    assert.equal(wgs?.formalUse, "ready");
+    const wes = items.find((i) => i.id === "wes-v1");
+    assert.equal(wes?.formalUse, "ready");
+    const sandbox = items.find((i) => i.id === "sandbox-96");
+    assert.equal(sandbox?.formalUse, "needs_env");
   });
 
   it("enriches OpenClaw coverage rows with formalUse", () => {

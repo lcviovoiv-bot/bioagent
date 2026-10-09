@@ -40,6 +40,8 @@ const HEAVY_ARTIFACTS: { id: string; file: string; needle: RegExp }[] = [
   { id: "chromatin-state-v1", file: "states.tsv", needle: /chr17\t7660000\t7662000\tPromoter/ },
   { id: "longread-v1", file: "alignment_summary.tsv", needle: /readA/ },
   { id: "gwas-v1", file: "hits.tsv", needle: /rs1/ },
+  { id: "wgs-v1", file: "variant_qc.tsv", needle: /wgs\t5\t4\t1\t0\t4\t2\t2\t1\.0000\tNA\tNA/ },
+  { id: "wes-v1", file: "variant_qc.tsv", needle: /wes\t5\t4\t1\t0\t4\t2\t2\t1\.0000\t2\t0\.4000/ },
 ];
 
 function scriptArgs(argv: string[], script: string): string[] {

@@ -61,6 +61,8 @@ HEAVY_RUN_TASK_PIPELINES = (
     "scatac-multiome-v1",
     "longread-v1",
     "gwas-v1",
+    "wgs-v1",
+    "wes-v1",
 )
 TERMINAL = {"completed", "failed", "cancelled"}
 

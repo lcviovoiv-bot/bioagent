@@ -18,6 +18,7 @@ import { bulkBridgeRunner, spatialDeconvRunner } from "@/lib/pipelines/real/runn
 import { hicRunner, infercnvRunner, scatacRunner } from "@/lib/pipelines/real/runners/genomics-g";
 import { cancerCnvRunner, enhancerGeneRunner } from "@/lib/pipelines/real/runners/intervals";
 import { atacRunner, chipseqRunner, methylationRunner, mirnaRunner } from "@/lib/pipelines/real/runners/ngs";
+import { wesRunner, wgsRunner } from "@/lib/pipelines/real/runners/variants";
 import { ngsAnalysisRunner } from "@/lib/pipelines/real/runners/ngs-orchestrator";
 import { spatialAgentRunner } from "@/lib/pipelines/real/runners/spatial-agent";
 import { cellCommRunner, glycoRunner, kineticsRunner, molbioRunner } from "@/lib/pipelines/real/runners/sequence";
@@ -107,6 +108,8 @@ const RUNNERS: RealRunner[] = [
   pathologyImageRunner,
   bioimagingSegRunner,
   sandbox96Runner,
+  wgsRunner,
+  wesRunner,
 ];
 
 const BY_ID = new Map(RUNNERS.map((runner) => [runner.pipelineId, runner]));

@@ -5,7 +5,6 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeGenomeBundle } from "../src/lib/genomes/stage";
-import { HUMAN_GENETICS_REFUSAL } from "../src/lib/pipelines/catalog";
 import { formalUseOfSku } from "../src/lib/pipelines/formal-use";
 import { heavyInProcessRefusal } from "../src/lib/pipelines/real/budget";
 import { stageServerRunnerDemo } from "../src/lib/pipelines/real/demo";
@@ -63,7 +62,7 @@ describe("batch E fail-closed SKUs", () => {
     );
   });
 
-  it("routes peaks to chipseq, blocks human WES, and does not run heavy tables in production", async () => {
+  it("routes peaks to chipseq, routes WGS/WES onto called VCF, and does not run heavy tables in production", async () => {
     const { workDir, out } = await runDemo("ngs-analysis-v1");
     assert.match(await out("route.tsv"), /chipseq-v1\tpeaks\tyes/);
     assert.match(await out("peaks_summary.tsv"), /TP53_promoter/);
@@ -73,11 +72,11 @@ describe("batch E fail-closed SKUs", () => {
     await mkdir(join(wes, "in"), { recursive: true });
     await assert.rejects(
       () => executeRealRunner({ pipelineId: "ngs-analysis-v1", workDir: wes, params: { species: "human", assay: "wes" } }),
-      new RegExp(HUMAN_GENETICS_REFUSAL.slice(0, 8)),
+      /已呼叫的 VCF|BWA/,
     );
     await assert.rejects(
       () => executeRealRunner({ pipelineId: "ngs-analysis-v1", workDir: wes, params: { species: "mouse", assay: "wgs" } }),
-      /wes-v1|wgs-v1/,
+      /已呼叫的 VCF|BWA/,
     );
     await rm(wes, { recursive: true, force: true });
 

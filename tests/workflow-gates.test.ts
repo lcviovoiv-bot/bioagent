@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { execSync } from "child_process";
 import { rmSync } from "fs";
-import { HUMAN_GENETICS_REFUSAL } from "../src/lib/pipelines/catalog";
 import {
   WorkflowGateError,
   assertCanAdvancePhase,
@@ -61,25 +60,22 @@ describe("workflow stage gates (L4)", () => {
     assert.throws(() => assertCanAdvancePhase(meta, 3, "execute"), WorkflowGateError);
   });
 
-  it("WGS human blocked at draft plan", async () => {
+  it("WGS human can be drafted", async () => {
     const { createDraftPlan } = await import("../src/lib/hpc/jobs");
     const uid = "u-wgs-gate";
     const { prisma, project } = await seed(uid, "13900000041");
-    await assert.rejects(
-      () =>
-        createDraftPlan({
-          userId: uid,
-          projectId: project.id,
-          pipelineId: "wgs-v1",
-          params: { species: "human" },
-        }),
-      (e: unknown) => e instanceof Error && e.message === HUMAN_GENETICS_REFUSAL,
-    );
+    const plan = await createDraftPlan({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "wgs-v1",
+      params: { species: "human" },
+    });
+    assert.equal(plan.pipelineId, "wgs-v1");
     await prisma.$disconnect();
   });
 
-  it("WGS human blocked at submit even if plan existed", async () => {
-    const { confirmAndSubmit, createDraftPlan } = await import("../src/lib/hpc/jobs");
+  it("WGS human submit creates a job from the called-VCF demo", async () => {
+    const { confirmAndSubmit } = await import("../src/lib/hpc/jobs");
     const uid = "u-wgs-submit";
     const { prisma, project } = await seed(uid, "13900000042");
     const plan = await prisma.analysisPlan.create({
@@ -97,10 +93,9 @@ describe("workflow stage gates (L4)", () => {
         estimateFen: 1000,
       },
     });
-    await assert.rejects(
-      () => confirmAndSubmit(plan.id, uid, { useDemoData: true }),
-      (e: unknown) => e instanceof Error && e.message === HUMAN_GENETICS_REFUSAL,
-    );
+    const job = await confirmAndSubmit(plan.id, uid, { useDemoData: true });
+    assert.equal(job.pipelineId, "wgs-v1");
+    assert.equal(job.planId, plan.id);
     await prisma.$disconnect();
   });
 

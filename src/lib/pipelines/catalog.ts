@@ -16,7 +16,6 @@ import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
 import { tianheRunTaskScript } from "@/lib/genomes/reference";
 import { gpuWeightCatalogRefusal, isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
 import { isHeavyTianheRunner, isServerRealRunner } from "@/lib/pipelines/real/ids";
-import { SANDBOX_96_REFUSAL } from "@/lib/pipelines/real/runners/batch-k";
 import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
 import { UPSTREAM_PROJECTS } from "@/lib/pipelines/upstream-projects";
 
@@ -408,7 +407,8 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "wes-v1",
     name: "WES 重测序",
-    description: "外显子变异检测占位",
+    description:
+      "天河上汇总已呼叫的 VCF（SNV、indel、Ti/Tv）。有靶区 BED 时计算 on-target。不跑 BWA、GATK 或 bcftools，FASTQ/BAM 会失败。",
     priceFen: 3000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(3000, "样本"),
@@ -417,12 +417,14 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 2,
     requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genetics",
   },
   {
     id: "wgs-v1",
     name: "WGS 重测序",
-    description: "全基因组重测序占位",
+    description:
+      "天河上汇总已呼叫的 VCF（SNV、indel、Ti/Tv）。不跑 BWA、GATK 或 bcftools，FASTQ/BAM 会失败。不判断人类遗传资源申报是否完成。",
     priceFen: 8000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(8000, "样本"),
@@ -431,6 +433,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultTimeSec: 7200,
     defaultSamples: 1,
     requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genetics",
   },
   {
@@ -481,7 +484,8 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "sandbox-96",
     name: "96 核交互沙箱",
-    description: "96 核交互沙箱。交互队列和按时计费未接通，提交会被拒绝，不会创建占位会话，也不会按小时扣费。",
+    description:
+      "96 核交互沙箱可以提交。交互队列或按时计费未接通时作业失败（needs_env）；即使开关已设置，本进程也没有会话分配器（needs_feature）。不会创建占位会话，也不会按小时记成一次成功。",
     priceFen: 2000,
     priceMode: "per_hour",
     priceCopy: creditsCopy(2000, "小时"),
@@ -572,7 +576,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "tumor-mut-pack-v1",
     name: "肿瘤突变解读套餐",
     description:
-      "生产机进程内汇总已给出的突变表（sample, gene, class）。不从 FASTQ/BAM 呼叫变异，不给用药建议。人源 WGS/WES 测序仍不可提交。",
+      "生产机进程内汇总已给出的突变表（sample, gene, class）。不从 FASTQ/BAM 呼叫变异，不给用药建议。全基因组或外显子组 VCF 请提交 wgs-v1 / wes-v1。",
     priceFen: 4000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(4000, "样本"),
@@ -749,8 +753,8 @@ export function userFacingPipelineId(id: string): string {
 
 /**
  * SKUs that can finish confirm → run → download with a real local/gateway
- * path. The catalog local-analyze runners cover every registered pipeline
- * (human WGS/WES remain blocked separately). Demo / FASTQ / BioGenius stay
+ * path. The catalog local-analyze runners cover every registered pipeline.
+ * Demo / FASTQ / BioGenius stay
  * first-class; hybrid/stub maturities now also compute from inputs.
  */
 export function productionComputeWired(id: string): boolean {
@@ -846,20 +850,11 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
   if (isComingSoon(id)) {
     throw new Error(`pipeline ${id} 即将上线，暂不可提交`);
   }
-  if (id === "sandbox-96") throw new Error(SANDBOX_96_REFUSAL);
   // Client-safe refusal (no fs). Server submit and local analyze still stat weights.
   const gpuRefusal = gpuWeightCatalogRefusal(id);
   if (gpuRefusal) throw new Error(gpuRefusal);
-  if ((id === "wgs-v1" || id === "wes-v1") && inferSpecies(params) === "human") {
-    throw new Error(HUMAN_GENETICS_REFUSAL);
-  }
-  if (id === "ngs-analysis-v1" && inferSpecies(params) === "human") {
-    const assay = String(params?.assay ?? params?.kind ?? params?.pipeline ?? "").toLowerCase();
-    if (/wes|wgs|variant|mutect|germline|somatic|外显子|全基因组/.test(assay)) {
-      throw new Error(HUMAN_GENETICS_REFUSAL);
-    }
-  }
-  // Catalog SKUs are data-driven locally / Phase1 runners; only human genetics stays refused above.
+  // wgs-v1 / wes-v1 / sandbox-96 pass this gate. Callers and the interactive
+  // allocator fail closed inside their runners instead of a product ban.
   return getPipeline(id);
 }
 
@@ -914,7 +909,10 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   }
   if (p.id === "biogenius-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
   if (p.id === "ngs-analysis-v1") {
-    return ["识别峰表 / ATAC / miRNA / 甲基化", "人源 WGS/WES 拒绝", "路由到已接通 runner", "生产机不改跑重表"];
+    return ["识别峰表 / ATAC / miRNA / 甲基化 / WGS / WES", "WGS/WES 只汇总已呼叫 VCF", "路由到已接通 runner", "生产机不改跑重表"];
+  }
+  if (p.id === "wgs-v1" || p.id === "wes-v1") {
+    return ["拒绝 FASTQ/BAM 与 BWA/GATK/bcftools", "读取已呼叫 VCF", "统计 SNV、indel 与 Ti/Tv", "有靶区 BED 时计算 on-target"];
   }
   if (p.id === "bulk-bridge-v1") {
     return ["读取 bulk 与单细胞参考", "deconv 或 trajblend", "写出比例表 / 过渡细胞表"];
@@ -964,15 +962,15 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "lab-liquid-handler-v1") return ["读取 protocol.py", "ast 语法检查", "不执行、不连接硬件"];
   if (p.id === "pathology-image-v1") return ["读取小型 mask 或测量表", "计数与占比", "拒绝切片与权重"];
   if (p.id === "bioimaging-seg-v1") return ["确认 method=threshold", "读取不超过 64×64 的强度表", "按阈值标前景", "请求 nnU-Net 或配准时失败"];
-  if (p.id === "sandbox-96") return ["检查交互队列", "检查按时计费", "未接通则拒绝"];
+  if (p.id === "sandbox-96") return ["检查交互队列", "检查按时计费", "缺任一则 needs_env 失败", "没有会话分配器则 needs_feature 失败"];
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
 export function catalogHonestyNote(id: string): string {
-  if (id === "wgs-v1" || id === "wes-v1") return "人源默认不可提交（合规未完成）";
-  if (id === "sandbox-96") return "交互队列和按时计费未接通，提交即拒绝，不创建占位会话";
+  if (id === "wgs-v1" || id === "wes-v1") return "只汇总已呼叫 VCF；BWA/GATK/bcftools 未接入，FASTQ/BAM 失败，不返回占位位点";
+  if (id === "sandbox-96") return "可提交；交互队列或按时计费缺失时 needs_env 失败，没有会话分配器时 needs_feature 失败，不创建占位会话";
   if (id === "bioimaging-seg-v1") return "仅 method=threshold 的 64×64 数值表；无 GPU 权重或请求 nnU-Net/配准时失败，不返回占位分割";
-  if (id === "ngs-analysis-v1") return "路由到已接通的表级 NGS runner；人源 WGS/WES 拒绝；生产机不改跑重表";
+  if (id === "ngs-analysis-v1") return "路由到已接通的表级 NGS runner，含 WGS/WES 的 VCF 汇总；生产机不改跑重表";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径（本地执行）";
   if (id === "scrna-seq-v1") {
     return "天河 yhbatch：表达矩阵 QC / PCA / k-means；FASTQ 与 Cell Ranger 不在本 SKU";

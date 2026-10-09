@@ -109,9 +109,9 @@ export function formalUseOfAlias(alias: string): FormalUse {
  * Catalog SKU formal use from maturity + externalDeps + runtimeEnv.
  */
 export function formalUseOfSku(id: string): FormalUse {
-  // Human and non-human WGS/WES stay blocked here. There is no Tianhe caller
-  // (BWA/GATK/bcftools). assertPipelineSubmittable still refuses human submits.
-  if (id === "wgs-v1" || id === "wes-v1" || id === "sandbox-96") return "blocked";
+  // Interactive 96-core sessions have no allocator. Submit reaches the runner,
+  // which fails closed; this is not a catalog ban and not a successful session.
+  if (id === "sandbox-96") return "needs_env";
   // GPU + unvendored weights. Maturity may still say stub/hybrid; that is not "ready".
   if (isGpuWeightSku(id)) return "needs_env";
   const maturity = maturityOfSku(id);
@@ -142,7 +142,7 @@ export function formalNeedsOfSku(id: string): string[] {
   // Submittable, but the runner fails closed unless the public API answers.
   if (id === "literature-search-v1" || id === "structure-query-v1" || id === "pharmacology-admet-v1") return ["public_api"];
   if (id === "bioimaging-seg-v1") return ["model_download"];
-  if (id === "sandbox-96") return ["interactive_queue", "hourly_billing"];
+  if (id === "sandbox-96") return ["interactive_queue", "hourly_billing", "needs_feature"];
   if (!isGpuWeightSku(id) && (maturityOfSku(id) === "server" || maturityOfSku(id) === "demo")) return [];
   const needs: string[] = [];
   if (isGpuWeightSku(id)) needs.push("gpu", "model_download");

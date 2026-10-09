@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { runZhisheng } from "@/lib/agent/engine";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
-import { classifyZhishengQuery } from "@/lib/agent/classify";
 import { isPlanApproveUtterance, isPlanLockUtterance } from "@/lib/agent/plan-intent";
 import { isReviseIntent } from "@/lib/agent/revise";
 
@@ -48,8 +47,6 @@ function prefaceStages(query: string, mode?: string): StageEvent[] {
   } else if (isReviseIntent(q)) {
     stages.push({ phase: "revise", label: "阅读失败日志" });
     stages.push({ phase: "revise", label: "改写分析参数", detail: "智生将据日志重写计划参数" });
-  } else if (classifyZhishengQuery(q) === "coming_soon") {
-    stages.push({ phase: "compliance", label: "合规检查", detail: "人源 WGS/WES 默认不可提交" });
   } else if (mode === "catalog" || /流程|pipeline|能做什么|服务|价目|目录/.test(q)) {
     stages.push({ phase: "catalog", label: "检索分析目录" });
   } else {

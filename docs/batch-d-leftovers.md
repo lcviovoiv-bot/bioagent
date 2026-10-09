@@ -2,7 +2,7 @@
 
 阶段 1 和本批已经接通的 SKU 见 `docs/sku-capability-matrix.md` 的阶段 1。本文件只记录仍然拒绝提交的条目，避免把占位结果写成成功。
 
-人源 `wgs-v1` 和 `wes-v1` 继续被 `assertPipelineSubmittable` 挡住，本批没有打开。
+`wgs-v1` 和 `wes-v1` 已接到 `run_task.sh` 的已呼叫 VCF 汇总。人源不再被 `assertPipelineSubmittable` 挡住。BWA、GATK、bcftools 仍未接入，FASTQ/BAM 失败。
 
 `physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 已经在生产机进程内有真实 runner。`pipelines/tianhe/analysis.py` 故意没有它们的副本：输入规模小，不走 yhbatch。
 
@@ -24,10 +24,6 @@
 
 ## 仍未接通
 
-人源比对与变异检测继续被合规门禁挡住：
-
-- `wgs-v1`、`wes-v1`（合规门禁，另计）
-
 下面这些仍是占位，没有提升成真实 runner：
 
 - `sc-foundation-v1`（缺 GPU 或权重即拒绝，见下方 Batch L）
@@ -35,7 +31,7 @@
 缺模型、硬件或外部库，没有可用的本地计算：
 
 - `protein-design-v1`（GPU 权重仍拒绝，见 `docs/batch-j.md` 与下方 Batch L）
-- `sandbox-96`
+- `sandbox-96`（可提交；缺交互队列或按时计费时 needs_env 失败，没有会话分配器时 needs_feature 失败）
 
 `fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 已由 Batch J 接到进程内失败即拒绝的 runner，不再列在这里。短扩增子编辑的独立入口仍是 `crispr-edit-v1`。
 
@@ -55,7 +51,7 @@
 
 `bioimaging-seg-v1` 只在 `method=threshold` 时对不超过 64×64 的数值强度表做阈值原型。nnU-Net、配准，以及未设置 GPU 权重时的全分割，都会失败。设置了权重路径也不会在本进程加载模型。
 
-`sandbox-96` 在交互队列和按时计费接通之前拒绝提交。不会创建 96 核会话，也不会按小时扣费。
+`sandbox-96` 可以提交。交互队列或按时计费未接通时作业失败（needs_env）。开关已设置但没有会话分配器时失败（needs_feature）。不会创建 96 核会话，也不会按小时记成一次成功。
 
 ## Batch L
 

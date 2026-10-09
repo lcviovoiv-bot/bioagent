@@ -2,7 +2,6 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { execSync } from "child_process";
-import { HUMAN_GENETICS_REFUSAL } from "../src/lib/pipelines/catalog";
 import { MissingInputError, RunningJobCapError } from "../src/lib/hpc/limits";
 
 const dbUrl = "file:./jobs-flow.db";
@@ -80,20 +79,17 @@ describe("confirmAndSubmit", () => {
     await prisma.$disconnect();
   });
 
-  it("blocks human WGS at draft", async () => {
+  it("drafts human WGS instead of refusing at submit", async () => {
     const { createDraftPlan } = await import("../src/lib/hpc/jobs");
     const uid = "u-wgs";
     const { prisma, project } = await seed(uid, "13900000033");
-    await assert.rejects(
-      () =>
-        createDraftPlan({
-          userId: uid,
-          projectId: project.id,
-          pipelineId: "wgs-v1",
-          params: { species: "human" },
-        }),
-      (e: unknown) => e instanceof Error && e.message === HUMAN_GENETICS_REFUSAL,
-    );
+    const plan = await createDraftPlan({
+      userId: uid,
+      projectId: project.id,
+      pipelineId: "wgs-v1",
+      params: { species: "human" },
+    });
+    assert.equal(plan.pipelineId, "wgs-v1");
     await prisma.$disconnect();
   });
 

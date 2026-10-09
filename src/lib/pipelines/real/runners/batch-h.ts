@@ -455,7 +455,7 @@ export const gwasRunner: RealRunner = {
       logs: [],
       summary: `${scored.n} 个 SNP，p<5e-8 的位点 ${scored.hits.length} 个，lambda GC=${scored.lambda.toFixed(4)}。`,
       method: "用 beta/se（否则 z，否则 p 的逆正态）得到 1 个自由度卡方，lambda GC 是卡方中位数除以 0.4549。位点表只保留 p<5e-8。",
-      limitations: "不是 PLINK、REGENIE、SAIGE、BOLT-LMM 或 GCTA。不读基因型，不做精细定位，不估计遗传度。人源 WGS/WES 测序仍不可提交。生产机只复算小表。",
+      limitations: "不是 PLINK、REGENIE、SAIGE、BOLT-LMM 或 GCTA。不读基因型，不做精细定位，不估计遗传度。已呼叫 VCF 请提交 wgs-v1 或 wes-v1。生产机只复算小表。",
       outputs: [
         { id: "gwas.hits", filename: "hits.tsv", kind: "table", contents: tsv(["snp", "chr", "pos", "beta", "se", "p", "chi2"], hitRows) },
         {

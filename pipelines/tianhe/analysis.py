@@ -233,6 +233,8 @@ ALLOWED_METHODS = {
     "scatac-multiome-v1": {"", "table", "counts"},
     "longread-v1": {"", "summary", "paf", "bam", "sv"},
     "gwas-v1": {"", "sumstats", "summary", "table"},
+    "wgs-v1": {"", "vcf", "summary", "qc"},
+    "wes-v1": {"", "vcf", "summary", "qc"},
 }
 
 BLOCKED_METHODS = {
@@ -339,6 +341,40 @@ BLOCKED_METHODS = {
         "gcta": "GCTA 未接通。",
         "fastgwa": "fastGWA 未接通。",
         "gemma": "GEMMA 未接通。",
+    },
+    "wgs-v1": {
+        "bwa": "BWA 未接入。",
+        "bwa-mem": "BWA-MEM 未接入。",
+        "bwamem": "BWA-MEM 未接入。",
+        "gatk": "GATK 未接入。",
+        "haplotypecaller": "HaplotypeCaller 未接入。",
+        "mutect": "Mutect2 未接入。",
+        "mutect2": "Mutect2 未接入。",
+        "bcftools": "bcftools 未接入。",
+        "samtools": "samtools 未接入本步骤。",
+        "deepvariant": "DeepVariant 未接入。",
+        "strelka": "Strelka 未接入。",
+        "freebayes": "FreeBayes 未接入。",
+        "sentieon": "Sentieon 未接入。",
+        "dragen": "DRAGEN 未接入。",
+        "clair3": "Clair3 未接入。",
+    },
+    "wes-v1": {
+        "bwa": "BWA 未接入。",
+        "bwa-mem": "BWA-MEM 未接入。",
+        "bwamem": "BWA-MEM 未接入。",
+        "gatk": "GATK 未接入。",
+        "haplotypecaller": "HaplotypeCaller 未接入。",
+        "mutect": "Mutect2 未接入。",
+        "mutect2": "Mutect2 未接入。",
+        "bcftools": "bcftools 未接入。",
+        "samtools": "samtools 未接入本步骤。",
+        "deepvariant": "DeepVariant 未接入。",
+        "strelka": "Strelka 未接入。",
+        "freebayes": "FreeBayes 未接入。",
+        "sentieon": "Sentieon 未接入。",
+        "dragen": "DRAGEN 未接入。",
+        "clair3": "Clair3 未接入。",
     },
 }
 
@@ -2516,6 +2552,158 @@ def gwas(data: Path, out: Path) -> list[dict]:
         {"id": "gwas.qc", "path": "gwas_qc.tsv", "kind": "table"},
     ]
 
+
+_BASES = set("ACGTN")
+_MAX_VARIANTS = 20_000
+
+
+def refuse_variant_reads(pipeline: str, data: Path) -> None:
+    folder = data / "in"
+    if not folder.is_dir():
+        return
+    banned = (".fastq", ".fastq.gz", ".fq", ".fq.gz", ".bam", ".cram", ".sam", ".ubam")
+    for path in folder.iterdir():
+        name = path.name.lower()
+        if any(name.endswith(suffix) for suffix in banned) or "fastq" in name:
+            raise SystemExit(
+                f"{pipeline} 只汇总已呼叫的 VCF。目录里有 {path.name}。BWA、GATK、bcftools 未接入本脚本，不会从读段或 BAM 呼叫变异，也不返回占位位点。"
+            )
+
+
+def _parse_bed(path: Path) -> list[tuple[str, int, int]]:
+    intervals: list[tuple[str, int, int]] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        trimmed = line.strip()
+        if not trimmed or trimmed.startswith("#") or trimmed.startswith("track") or trimmed.startswith("browser"):
+            continue
+        parts = trimmed.split("\t")
+        if len(parts) < 3:
+            continue
+        try:
+            start = int(parts[1])
+            end = int(parts[2])
+        except ValueError:
+            continue
+        if end <= start:
+            continue
+        intervals.append((parts[0], start, end))
+    return intervals
+
+
+def _allele_kind(ref: str, alt: str) -> str:
+    primary = alt.split(",")[0]
+    if not ref or not primary or primary in {".", "*"} or primary.startswith("<") or ref.startswith("<"):
+        return "symbolic"
+    r = ref.upper()
+    a = primary.upper()
+    if any(base not in _BASES for base in r + a):
+        return "symbolic"
+    if len(r) == 1 and len(a) == 1:
+        return "snv"
+    return "indel"
+
+
+def _is_transition(ref: str, alt: str) -> bool:
+    pair = (ref + alt.split(",")[0]).upper()
+    return pair in {"AG", "GA", "CT", "TC"}
+
+
+def _on_target(chrom: str, pos: int, intervals: list[tuple[str, int, int]]) -> bool:
+    return any(name == chrom and start < pos <= end for name, start, end in intervals)
+
+
+def variant_qc(data: Path, out: Path, assay: str) -> list[dict]:
+    pipeline = f"{assay}-v1"
+    refuse_variant_reads(pipeline, data)
+    vcfs = []
+    folder = data / "in"
+    if folder.is_dir():
+        vcfs = sorted(path for path in folder.iterdir() if path.is_file() and path.name.lower().endswith(".vcf"))
+    if len(vcfs) > 1:
+        raise SystemExit(f"{pipeline} 请只提交一个 VCF。不会把多份 VCF 合成呼叫结果。")
+    src = find_input(data, ["variants.vcf", "calls.vcf"]) or (vcfs[0] if vcfs else None)
+    if src is None:
+        raise SystemExit(f"{pipeline} 需要已呼叫的 VCF。BWA、GATK、bcftools 未接入，不会从 FASTQ 或 BAM 生成占位变异。")
+    bed_path = find_input(data, ["targets.bed", "intervals.bed", "capture.bed"])
+    if bed_path is None and folder.is_dir():
+        beds = sorted(path for path in folder.iterdir() if path.is_file() and path.name.lower().endswith(".bed"))
+        bed_path = beds[0] if beds else None
+    intervals = _parse_bed(bed_path) if bed_path is not None else []
+    if bed_path is not None and not intervals:
+        raise SystemExit("靶区 BED 没有可用区间。WES 的 on-target 需要 chrom、start、end。")
+    text = src.read_text(encoding="utf-8")
+    header = None
+    for line in text.splitlines():
+        if line.startswith("#CHROM"):
+            header = line[1:].split("\t")
+            break
+    if header is None:
+        raise SystemExit("VCF 缺少 #CHROM 表头。不会用 BWA/GATK/bcftools 补呼叫。")
+    folded = [cell.strip().lower() for cell in header]
+    def idx(name: str) -> int:
+        return folded.index(name) if name in folded else -1
+    chrom_i, pos_i, ref_i, alt_i, filter_i = idx("chrom"), idx("pos"), idx("ref"), idx("alt"), idx("filter")
+    if min(chrom_i, pos_i, ref_i, alt_i) < 0:
+        raise SystemExit("VCF 需要 CHROM、POS、REF、ALT。这不是变异呼叫。")
+    n_records = n_snv = n_indel = n_symbolic = n_pass = n_ts = n_tv = n_on = 0
+    for line in text.splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        cells = line.split("\t")
+        chrom = cells[chrom_i] if chrom_i < len(cells) else ""
+        try:
+            pos = int(cells[pos_i]) if pos_i < len(cells) else 0
+        except ValueError:
+            continue
+        ref = cells[ref_i] if ref_i < len(cells) else ""
+        alt = cells[alt_i] if alt_i < len(cells) else ""
+        if not chrom or pos < 1 or not ref or not alt:
+            continue
+        n_records += 1
+        if n_records > _MAX_VARIANTS:
+            raise SystemExit(f"VCF 超过 {_MAX_VARIANTS} 条。请拆开后再提交。本步骤不呼叫变异。")
+        filt = cells[filter_i] if filter_i >= 0 and filter_i < len(cells) and cells[filter_i] else "."
+        if filt in {"PASS", "."}:
+            n_pass += 1
+        kind = _allele_kind(ref, alt)
+        if kind == "snv":
+            n_snv += 1
+            if _is_transition(ref, alt):
+                n_ts += 1
+            else:
+                n_tv += 1
+        elif kind == "indel":
+            n_indel += 1
+        else:
+            n_symbolic += 1
+        if intervals and _on_target(chrom, pos, intervals):
+            n_on += 1
+    if n_records == 0:
+        raise SystemExit("VCF 里没有可用的变异记录。不会用 BWA/GATK/bcftools 补呼叫。")
+    titv = "NA" if n_tv == 0 else f"{n_ts / n_tv:.4f}"
+    n_on_target = "NA" if not intervals else str(n_on)
+    fraction = "NA" if not intervals else f"{n_on / n_records:.4f}"
+    write_tsv(
+        out / "variant_qc.tsv",
+        ["assay", "n_records", "n_snv", "n_indel", "n_symbolic", "n_pass", "n_ts", "n_tv", "titv", "n_on_target", "on_target_fraction"],
+        [[assay, n_records, n_snv, n_indel, n_symbolic, n_pass, n_ts, n_tv, titv, n_on_target, fraction]],
+    )
+    captured = "没有靶区 BED，不算 on-target" if n_on_target == "NA" else f"靶区内 {n_on_target} 条（{fraction}）"
+    (out / "REPORT.md").write_text(
+        f"# {assay.upper()} VCF 汇总\n\n{n_records} 条：SNV {n_snv}、indel {n_indel}，Ti/Tv {titv}。{captured}。不是 BWA/GATK/bcftools 呼叫。\n",
+        encoding="utf-8",
+    )
+    return [{"id": f"{assay}.qc", "path": "variant_qc.tsv", "kind": "table"}]
+
+
+def wgs(data: Path, out: Path) -> list[dict]:
+    return variant_qc(data, out, "wgs")
+
+
+def wes(data: Path, out: Path) -> list[dict]:
+    return variant_qc(data, out, "wes")
+
+
 RUNNERS = {
     "enrichment-v1": enrichment,
     "plot-pro-v1": plot_pro,
@@ -2551,6 +2739,8 @@ RUNNERS = {
     "scatac-multiome-v1": scatac,
     "longread-v1": longread,
     "gwas-v1": gwas,
+    "wgs-v1": wgs,
+    "wes-v1": wes,
 }
 
 

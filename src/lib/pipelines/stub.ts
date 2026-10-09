@@ -15,12 +15,19 @@ function logLines(lines: string[], onLog?: (line: string) => void) {
   return lines.join("\n") + "\n";
 }
 
+const DEDICATED_FAIL_CLOSED = new Set(["wgs-v1", "wes-v1", "sandbox-96"]);
+
 export async function runPipelineStub(input: {
   pipelineId: string;
   workDir: string;
   params?: Record<string, unknown>;
   onLog?: (line: string) => void;
 }): Promise<{ log: string }> {
+  if (DEDICATED_FAIL_CLOSED.has(input.pipelineId)) {
+    throw new Error(
+      `${input.pipelineId} 不走通用本地分析。WGS/WES 只汇总已呼叫 VCF；sandbox-96 在交互队列未接通或没有会话分配器时失败。不会写占位成功报告。`,
+    );
+  }
   const pipe = getPipeline(input.pipelineId);
   const outDir = join(input.workDir, "out");
   await mkdir(outDir, { recursive: true });

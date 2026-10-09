@@ -45,7 +45,7 @@ bash scripts/sync-tianhe-pipelines.sh
 - `pipelines/submit_rna_seq.star.sh` → `$TIANHE_PIPELINE_ROOT/pipelines/submit_rna_seq.star.sh`
 - `pipelines/tianhe/{run_task.sh,analysis.py,reference.py,env.sh}`
 
-`chipseq-v1`、`atac-bulk-v1`、`mirna-seq-v1`、`methylation-v1`、`spatial-deconv-v1`、`cancer-cnv-v1`、`enhancer-gene-v1` 与阶段 1 重矩阵共用 `run_task.sh`。提交时 scratch 目录是位置参数 `$7`，队列 `ft_test`。它们只吃已调用峰表、计数、beta、签名矩阵、segment 表或区间，不在节点上跑 MACS2、Bismark、RCTD、ASCAT 或比对。人源 `wgs-v1` / `wes-v1` 不在这张表里。
+`chipseq-v1`、`atac-bulk-v1`、`mirna-seq-v1`、`methylation-v1`、`spatial-deconv-v1`、`cancer-cnv-v1`、`enhancer-gene-v1`、`wgs-v1`、`wes-v1` 与阶段 1 重矩阵共用 `run_task.sh`。提交时 scratch 目录是位置参数 `$7`，队列 `ft_test`。它们只吃已调用峰表、计数、beta、签名矩阵、segment 表、区间或已呼叫 VCF，不在节点上跑 MACS2、Bismark、RCTD、ASCAT、BWA、GATK 或 bcftools。
 - `data/genesets/` → `pipelines/tianhe/genesets/`
 
 登录节点上的 `~/pipelines/submit_rna_seq.yhbatch.sh` 应继续调用上面的 star 脚本，而不是另一份手改副本。
@@ -93,13 +93,13 @@ Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用
 
 `infercnv-v1`、`hic-v1`、`scatac-multiome-v1` 也走 `pipelines/tianhe/run_task.sh`（队列 `ft_test`，scratch 是 `$7`）。`infercnv-v1` 只对表达矩阵和基因座表做滑动平均，请求 inferCNV / R 时失败。`hic-v1` 只汇总已导出的接触表和 TAD 表，目录里出现 FASTQ 就失败。`scatac-multiome-v1` 只汇总已定量的 peak×细胞表，不解析 fragments。`spatial-agent-v1` 留在生产机进程内，只调用已经接通的 `spatial-tx-v1`、`spatial-neighbors-v1`、`spatial-stats-v1`、`spatial-domains-v1`、`spatial-comm-v1`；请求 `st-agent-v1` 或 `spatial-deconv-v1` 时失败。
 
-`ngs-analysis-v1`、`tme-immune-v1`、`database-query-v1`、`literature-search-v1`、`st-agent-v1` 留在生产机进程内。NGS 编排只把峰表、ATAC、miRNA、甲基化交给已接通的 runner；生产机拒绝改跑这些重表，人源 WGS/WES 仍然拒绝。免疫刻画是离线签名均值和 hot/cold，请求 CIBERSORTx 即失败。数据库查询只打 UniProt、GEO、ClinVar，超时或 HTTP 4xx 失败。文献检索只读 PubMed，网络失败则作业失败。st-agent 按顺序调用已上线的空间专家，缺一步就失败，不调用 spatial-r。
+`ngs-analysis-v1`、`tme-immune-v1`、`database-query-v1`、`literature-search-v1`、`st-agent-v1` 留在生产机进程内。NGS 编排把峰表、ATAC、miRNA、甲基化，以及 WGS/WES assay 交给已接通的 runner；生产机拒绝改跑这些重表。WGS/WES 只汇总已呼叫 VCF。免疫刻画是离线签名均值和 hot/cold，请求 CIBERSORTx 即失败。数据库查询只打 UniProt、GEO、ClinVar，超时或 HTTP 4xx 失败。文献检索只读 PubMed，网络失败则作业失败。st-agent 按顺序调用已上线的空间专家，缺一步就失败，不调用 spatial-r。
 
 仍未接通、不要当成已上线：`sc-foundation-v1`（权重未随仓库）。`sc-cellagent-v1` 只转发 sc-annotation；语言模型 API 未接通。
 
 `longread-v1` 和 `gwas-v1` 也走这条 `run_task.sh`（队列 `ft_test`，scratch 为第 7 个参数）。长读长汇总已有 BAM、PAF 或 SV 表，请求组装则失败。GWAS 只读 summary statistics。`heritability-v1` 在进程内做表级回归，没有离线 LD score 就失败。`protocols-lookup-v1` 只查仓库里的离线索引，抓取网页会失败。这两条不进 `analysis.py`。
 
-`bioimaging-seg-v1` 留在生产机进程内，只对 `method=threshold` 的不超过 64×64 数值强度表做阈值原型。没有 GPU 权重，或请求 nnU-Net / 配准时失败；即使设置了权重路径，本进程也不加载模型。`sandbox-96` 在交互队列和按时计费接通前拒绝提交，不创建占位会话。
+`bioimaging-seg-v1` 留在生产机进程内，只对 `method=threshold` 的不超过 64×64 数值强度表做阈值原型。没有 GPU 权重，或请求 nnU-Net / 配准时失败；即使设置了权重路径，本进程也不加载模型。`sandbox-96` 可以提交。缺 `BIOGENIUS_INTERACTIVE_QUEUE` 或 `BIOGENIUS_HOURLY_BILLING=1` 时失败（needs_env）。开关已设置但本进程没有交互会话分配器时失败（needs_feature）。不会创建占位会话。
 
 ## 生产机不要装的东西
 
