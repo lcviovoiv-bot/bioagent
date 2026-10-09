@@ -126,9 +126,9 @@ export function LoginPanel({ embedded = false }: { embedded?: boolean }) {
     <>
       <Card className="border border-border bg-card shadow-sm">
         <Card.Header className="gap-1 px-5 pt-5">
-          <Typography.Heading level={2} weight="semibold" className="text-sky-700 dark:text-sky-300">
-            {PRODUCT_NAME_ZH}
-          </Typography.Heading>
+          <h2>
+            <BrandLogo size={32} wordmark={PRODUCT_NAME_ZH} wordmarkClassName="text-xl" />
+          </h2>
           <Typography.Paragraph size="sm" color="muted">
             {TAGLINE_ZH}
           </Typography.Paragraph>
@@ -280,12 +280,7 @@ export function LoginPanel({ embedded = false }: { embedded?: boolean }) {
       <div className="absolute top-4 right-6 z-10">
         <SettingsButton className="text-sm" />
       </div>
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-10">
-        <Link href="/" aria-label="智生云算 BioGenius" className="mb-6 inline-flex self-start">
-          <BrandLogo size={36} />
-        </Link>
-        {cards}
-      </div>
+      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-10">{cards}</div>
     </div>
   );
 }
