@@ -75,7 +75,10 @@ if ! "$PY" -m pip --version >/dev/null 2>&1; then
   "$PY" -m ensurepip --upgrade
 fi
 
-if ! "$PY" -c "import uvicorn, fastapi" 2>/dev/null; then
+# fastapi/uvicorn alone is not enough: a half-installed venv can import those
+# while missing langchain (and the agent stack BioGenius.py loads at startup),
+# then crash-loop with ModuleNotFoundError before the gateway binds.
+if ! "$PY" -c "import uvicorn, fastapi, langchain, langchain_openai, langchain_community, langgraph" 2>/dev/null; then
   echo "[biogenius:gateway] installing integrations/biogenius/requirements.txt"
   "$PY" -m pip install -U pip
   "$PY" -m pip install -r "$REQ"
