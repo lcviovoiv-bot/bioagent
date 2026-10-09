@@ -76,11 +76,13 @@ describe("all catalog pipeline flows (Biomni demo inputs)", () => {
         });
         const job = await confirmAndSubmit(plan.id, uid, { useDemoData: true });
         const synced = await waitDone(syncJob, job.id);
+        const logTail = "logTail" in synced ? String((synced as { logTail?: string }).logTail || "") : "";
+        const error = "error" in synced ? String((synced as { error?: string }).error || "") : "";
         results.push({
           id: pipe.id,
           added: UPSTREAM_PROJECT_IDS.includes(pipe.id) || INDEPENDENT_PROJECT_IDS.includes(pipe.id),
           status: synced.status,
-          error: "error" in synced ? String((synced as { error?: string }).error || "") : undefined,
+          error: [error, logTail].filter(Boolean).join("\n"),
         });
       } catch (e) {
         results.push({
@@ -102,7 +104,14 @@ describe("all catalog pipeline flows (Biomni demo inputs)", () => {
         r.id === "biogenius-v1" &&
         /fetch failed|ECONNREFUSED|gateway down|network|BIOGENIUS_GATEWAY_TOKEN/i.test(r.error || ""),
     );
-    const otherFails = failed.filter((r) => !(r.id === "biogenius-v1" && gatewayDown.includes(r)));
+    const publicApiClosed = new Set(["structure-query-v1", "pharmacology-admet-v1"]);
+    const otherFails = failed.filter((r) => {
+      if (r.id === "biogenius-v1" && gatewayDown.includes(r)) return false;
+      if (publicApiClosed.has(r.id) && process.env.BIOGENIUS_EXTERNAL_DBS !== "1") {
+        return !/BIOGENIUS_EXTERNAL_DBS|不写入占位|不返回占位/.test(r.error || "");
+      }
+      return true;
+    });
     assert.equal(otherFails.length, 0, JSON.stringify(otherFails, null, 2));
     assert.ok(results.length === PIPELINES.length);
     if (gatewayDown.length) {

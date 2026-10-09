@@ -153,7 +153,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
   project({
     id: "sc-cellagent-v1",
     name: "CellAgent 注释层",
-    description: `语言模型辅助注释，与参考层分开安装。env-biomni。${HONEST_HYBRID}`,
+    description:
+      "生产机进程内只调用已上线的 sc-annotation 离线 marker 打分。请求语言模型或 API key 时失败（needs_env），不返回占位标签。不是 CellTypist。",
     priceFen: 1000,
     priceMode: "per_run",
     unit: "项目",
@@ -161,11 +162,12 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     defaultMemMb: 16384,
     defaultTimeSec: 900,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "genomics",
     runtimeEnv: "env-biomni",
     installPhase: 5,
     fiSkillDir: "cellagent-annotation",
+    runtimeNotes: "Thin in-process call to the live sc-annotation runner. A language-model or API-key request fails closed.",
   }),
   project({
     id: "sc-foundation-v1",
@@ -225,7 +227,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
   project({
     id: "tooluniverse-bus-v1",
     name: "ToolUniverse 工具总线",
-    description: `编排总线，不是 Scanpy 替代。优先级低于原子 QC/聚类/IO 节点。env-biomni。${HONEST_HYBRID}`,
+    description:
+      "生产机进程内按路由表调用已注册的真实 SKU。缺凭证或未注册的边直接失败，不跳过，也不写占位行。不是 Scanpy 替代。",
     priceFen: 400,
     priceMode: "per_run",
     unit: "次",
@@ -233,12 +236,12 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     defaultMemMb: 4096,
     defaultTimeSec: 300,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "support_tools",
     runtimeEnv: "env-biomni",
     installPhase: 5,
     fiSkillDir: "tooluniverse-single-cell",
-    runtimeNotes: "Bus only. Do not install as a Scanpy replacement.",
+    runtimeNotes: "In-process route table over registered live runners. An edge with missing credentials fails the job. Not a Scanpy replacement.",
   }),
   project({
     id: "tme-immune-v1",

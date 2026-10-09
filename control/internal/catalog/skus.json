@@ -255,13 +255,13 @@
   {
     "id": "structure-query-v1",
     "name": "结构查询 / 分子对接",
-    "description": "结构检索与对接占位",
+    "description": "生产机进程内只读查询 PDB 与 AlphaFold 公开接口。没有对接引擎时，Vina / DiffDock 请求失败，不返回占位姿势。网络关闭、超时或 HTTP 错误时整次失败。",
     "priceFen": 500,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 8192,
     "defaultTimeSec": 600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "multiomics-grn-v1",
@@ -453,13 +453,13 @@
   {
     "id": "pharmacology-admet-v1",
     "name": "ADMET / 药物安全查询",
-    "description": "ADMET 预测、FDA/DDI 查询与制剂稳定性（不含 NC 数据湖）。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内只读查询 openFDA 不良事件与药品标签相互作用。本地 ADMET 模型未安装时失败，不返回预测值。网络关闭或空结果时整次失败。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 2,
     "defaultMemMb": 4096,
     "defaultTimeSec": 300,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "physiology-v1",
@@ -695,13 +695,13 @@
   {
     "id": "sc-cellagent-v1",
     "name": "CellAgent 注释层",
-    "description": "语言模型辅助注释，与参考层分开安装。env-biomni。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "生产机进程内只调用已上线的 sc-annotation 离线 marker 打分。请求语言模型或 API key 时失败（needs_env），不返回占位标签。不是 CellTypist。",
     "priceFen": 1000,
     "priceMode": "per_run",
     "defaultCpus": 4,
     "defaultMemMb": 16384,
     "defaultTimeSec": 900,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "sc-foundation-v1",
@@ -739,13 +739,13 @@
   {
     "id": "tooluniverse-bus-v1",
     "name": "ToolUniverse 工具总线",
-    "description": "编排总线，不是 Scanpy 替代。优先级低于原子 QC/聚类/IO 节点。env-biomni。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "生产机进程内按路由表调用已注册的真实 SKU。缺凭证或未注册的边直接失败，不跳过，也不写占位行。不是 Scanpy 替代。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 2,
     "defaultMemMb": 4096,
     "defaultTimeSec": 300,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "tme-immune-v1",

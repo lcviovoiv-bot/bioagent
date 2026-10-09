@@ -82,7 +82,9 @@ export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void
     pipelineId === "st-agent-v1" ||
     pipelineId === "spatial-agent-v1" ||
     pipelineId === "infercnv-v1" ||
-    pipelineId === "scatac-multiome-v1"
+    pipelineId === "scatac-multiome-v1" ||
+    pipelineId === "sc-cellagent-v1" ||
+    pipelineId === "tooluniverse-bus-v1"
   ) {
     for (const file of files) {
       const { rows, cols } = shape(file.text);
@@ -124,6 +126,13 @@ export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void
     for (const file of files) {
       const rows = Math.max(0, dataLines(file.text).length - 1);
       if (rows > 20_000) tooBig(`${file.name} 有 ${rows} 行，上限 20000`);
+    }
+  }
+  if (pipelineId === "structure-query-v1" || pipelineId === "pharmacology-admet-v1") {
+    for (const file of files) {
+      if (!/^(query|drugs|structures)\.tsv$/i.test(file.name)) continue;
+      const rows = Math.max(0, dataLines(file.text).length - 1);
+      if (rows > 8) tooBig(`${file.name} 有 ${rows} 行，公开查询一次最多 8 行`);
     }
   }
   if (pipelineId === "metagenome-v1") {

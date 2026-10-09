@@ -22,6 +22,12 @@ export const LIGHT_INPROCESS_IDS = [
   "crispr-edit-v1",
   "literature-search-v1",
   "st-agent-v1",
+  // Batch I: annotation orchestration, live route table, and public PDB/FDA reads.
+  // Docking, local ADMET models, and the CellAgent language-model path stay off this list.
+  "sc-cellagent-v1",
+  "tooluniverse-bus-v1",
+  "structure-query-v1",
+  "pharmacology-admet-v1",
   "tcr-bcr-v1",
   "metagenome-v1",
   "tumor-mut-pack-v1",

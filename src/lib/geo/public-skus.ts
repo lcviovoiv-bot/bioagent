@@ -73,6 +73,10 @@ const BLURBS: Record<string, string> = {
   "gwas-v1": "对已有的 GWAS summary statistics 做表级质控，在国家超算长沙（天河）执行。不是全基因组关联调用器。",
   "heritability-v1": "仅在离线 LD score 表齐全时估计遗传度，在国家超算长沙（天河）执行。缺表即失败。",
   "protocols-lookup-v1": "只检索随仓库发布的离线实验方案索引，在国家超算长沙（天河）执行。未命中即失败，不抓取网页。",
+  "sc-cellagent-v1": "把单细胞计数交给已上线的参考注释。在国家超算长沙（天河）执行。请求语言模型时作业失败，不返回占位标签。",
+  "tooluniverse-bus-v1": "按路由表调用已注册分析。在国家超算长沙（天河）执行。缺凭证或未注册的边会失败。",
+  "structure-query-v1": "查询 PDB 与 AlphaFold 公开记录，在国家超算长沙（天河）执行。没有对接引擎时作业失败。",
+  "pharmacology-admet-v1": "查询公开的不良事件与药物相互作用，在国家超算长沙（天河）执行。本地预测模型未安装时作业失败。",
 };
 
 function splitRow(line: string): string[] | null {
