@@ -32,16 +32,15 @@ export async function POST(req: Request) {
   }
 
   if (mode === "password") {
+    // Password sign-in is phone + password only. An SMS code is not a second
+    // factor here; register, password reset, and SMS-mode login keep theirs.
     if (!verifyPassword(body.password || "", user.passwordHash)) {
       return NextResponse.json({ error: "手机号或密码错误" }, { status: 401 });
     }
-  }
-
-  // Password sign-in honours an optional second factor when the deployment
-  // requires it; SMS sign-in uses the code as its only credential. Both are
-  // skipped for the sandbox demo account, which is intentional — it lets the
-  // demo sign in without a code while every other phone must present one.
-  if (smsRequired("login", phone)) {
+  } else if (smsRequired("login", phone)) {
+    // SMS sign-in uses the code as its only credential. Skipped for the
+    // sandbox demo account and when SMS_REQUIRED=0, matching the other
+    // login-purpose callers.
     try {
       await consumeSmsCode({ phone, purpose: "login", code: body.smsCode || "" });
     } catch (e) {

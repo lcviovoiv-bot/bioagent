@@ -37,7 +37,7 @@ describe("HeroUI ADOPT wave (workbench hybrid)", () => {
     // The login card already prints the product name as its headline, so it
     // shows the tagline alone — rendering SLOGAN_ZH there would print 智生云算
     // twice inside one card.
-    const login = read("src/app/login/page.tsx");
+    const login = read("src/components/auth/login-panel.tsx");
     assert.match(login, /TAGLINE_ZH/);
     assert.doesNotMatch(login, /SLOGAN_ZH/);
   });

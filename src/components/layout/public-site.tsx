@@ -12,15 +12,20 @@ export type PublicPageId = "home" | (typeof LINKS)[number]["id"];
 
 export function PublicSite({
   current,
+  wide = false,
   children,
 }: {
   current: PublicPageId;
+  /** Homepage uses a wider frame so marketing and the auth panel sit side by side. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
+  const frame = wide ? "max-w-6xl" : "max-w-5xl";
+  const mainWidth = wide ? "max-w-6xl py-8 lg:py-10" : "max-w-3xl py-12";
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+        <div className={`mx-auto flex w-full ${frame} flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4`}>
           <Link href="/" className="inline-flex items-center">
             <Image
               src="/biogenius-horizontal.svg"
@@ -53,7 +58,10 @@ export function PublicSite({
             <Link href="/workbench" className="text-muted-foreground hover:text-foreground">
               工作台
             </Link>
-            <Link href="/login" className="text-muted-foreground hover:text-foreground">
+            <Link
+              href={current === "home" ? "#signin" : "/login"}
+              className="text-muted-foreground hover:text-foreground"
+            >
               登录
             </Link>
             <Link
@@ -65,9 +73,9 @@ export function PublicSite({
           </nav>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-12">{children}</main>
+      <main className={`mx-auto w-full flex-1 px-5 ${mainWidth}`}>{children}</main>
       <footer className="border-t border-border">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-5 py-8 text-sm leading-relaxed text-muted-foreground">
+        <div className={`mx-auto flex w-full ${frame} flex-col gap-3 px-5 py-8 text-sm leading-relaxed text-muted-foreground`}>
           <nav aria-label="页脚" className="flex flex-wrap gap-x-4 gap-y-2">
             <Link href="/" className="hover:text-foreground">
               首页

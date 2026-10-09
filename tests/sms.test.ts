@@ -161,7 +161,7 @@ describe("sms verification", () => {
     assert.equal(body.user.phone, phone);
   });
 
-  it("requires SMS for non-demo login", async () => {
+  it("accepts password login without an SMS code and still requires one for SMS login", async () => {
     const phone = "13900001115";
     const issued = await issueSmsCode({ phone, purpose: "register" });
     const reg = await postRegister(
@@ -172,23 +172,39 @@ describe("sms verification", () => {
       }),
     );
     assert.equal(reg.status, 200);
-    const bad = await postLogin(
+    const passwordLogin = await postLogin(
       new Request("http://localhost/api/auth/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ phone, password: "secret1" }),
+        body: JSON.stringify({ mode: "password", phone, password: "secret1" }),
       }),
     );
-    assert.equal(bad.status, 400);
+    assert.equal(passwordLogin.status, 200, await passwordLogin.clone().text());
+    const passwordIgnoresCode = await postLogin(
+      new Request("http://localhost/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode: "password", phone, password: "secret1", smsCode: "000000" }),
+      }),
+    );
+    assert.equal(passwordIgnoresCode.status, 200, await passwordIgnoresCode.clone().text());
+    const smsMissing = await postLogin(
+      new Request("http://localhost/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode: "sms", phone }),
+      }),
+    );
+    assert.equal(smsMissing.status, 400);
     const loginCode = await issueSmsCode({ phone, purpose: "login" });
-    const ok = await postLogin(
+    const smsOk = await postLogin(
       new Request("http://localhost/api/auth/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ phone, password: "secret1", smsCode: loginCode.code }),
+        body: JSON.stringify({ mode: "sms", phone, smsCode: loginCode.code }),
       }),
     );
-    assert.equal(ok.status, 200);
+    assert.equal(smsOk.status, 200);
   });
 
   it("resets a password with a phone code and revokes old sessions", async () => {
