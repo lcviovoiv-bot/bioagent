@@ -74,22 +74,24 @@ export function PublicSite({
         </div>
       </header>
       <main className={`mx-auto w-full flex-1 px-5 ${mainWidth}`}>{children}</main>
-      <footer className="border-t border-border">
-        <div className={`mx-auto flex w-full ${frame} flex-col gap-3 px-5 py-8 text-sm leading-relaxed text-muted-foreground`}>
-          <nav aria-label="页脚" className="flex flex-wrap gap-x-4 gap-y-2">
-            <Link href="/" className="hover:text-foreground">
-              首页
-            </Link>
-            {LINKS.map((link) => (
-              <Link key={link.href} href={link.href} className="hover:text-foreground">
-                {link.label}
+      {current !== "home" ? (
+        <footer className="border-t border-border">
+          <div className={`mx-auto flex w-full ${frame} flex-col gap-3 px-5 py-8 text-sm leading-relaxed text-muted-foreground`}>
+            <nav aria-label="页脚" className="flex flex-wrap gap-x-4 gap-y-2">
+              <Link href="/" className="hover:text-foreground">
+                首页
               </Link>
-            ))}
-          </nav>
-          <p>{DISAMBIGUATION_BLOCK}</p>
-          <p>© {COMPANY_NAME}</p>
-        </div>
-      </footer>
+              {LINKS.map((link) => (
+                <Link key={link.href} href={link.href} className="hover:text-foreground">
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+            <p>{DISAMBIGUATION_BLOCK}</p>
+            <p>© {COMPANY_NAME}</p>
+          </div>
+        </footer>
+      ) : null}
     </div>
   );
 }
