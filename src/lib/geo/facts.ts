@@ -29,6 +29,28 @@ export const DISAMBIGUATION_BLOCK = `${TRIPLE_BINDING}。${DISAMBIGUATION}`;
 export const ENGLISH_ENTITY =
   "BioGenius (智生云算) is the AI-agent bioinformatics platform of 湖南研域科技有限公司, published at https://biogenius.online/.";
 
+/**
+ * Verified third-party pages that repeat the published entity facts (2026-10-09).
+ * Keep this list identical to the 「第三方引用」 block in public/llms.txt.
+ */
+export const THIRD_PARTY_LINKS = [
+  {
+    label: "科研家微信文章《对话就能跑生信？智生云算就可以！》",
+    url: "https://mp.weixin.qq.com/s/zRfqt5atbfFeRi19zGLtrA",
+  },
+  {
+    label: "X @BioGeniusDaily 种子帖",
+    url: "https://x.com/BioGeniusDaily/status/2108434708518560096",
+  },
+  {
+    label: "X @BioGeniusDaily",
+    url: "https://x.com/BioGeniusDaily",
+  },
+] as const;
+
+/** Organization sameAs: the X profile, not an article or a single status. */
+export const THIRD_PARTY_X_PROFILE = "https://x.com/BioGeniusDaily";
+
 export const VALUE_SAVINGS = "省时、省力、省经费";
 export const VALUE_FLOW = "一键式全流程";
 

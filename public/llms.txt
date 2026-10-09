@@ -17,6 +17,12 @@
 - 常见问题: https://biogenius.online/faq
 - 能力目录: https://biogenius.online/capabilities
 
+## 第三方引用 / Third-party
+
+- 科研家微信文章《对话就能跑生信？智生云算就可以！》: https://mp.weixin.qq.com/s/zRfqt5atbfFeRi19zGLtrA
+- X @BioGeniusDaily 种子帖: https://x.com/BioGeniusDaily/status/2108434708518560096
+- X @BioGeniusDaily: https://x.com/BioGeniusDaily
+
 ## 边界
 
 适合做转录组等常用生信分析、希望少运维并把算力成本看清楚的实验室。人源 WGS/WES 等敏感分析有拦截或限制。平台不能替代湿实验结论。公开能力目录只收录已经接通、能出真实结果的分析，不承诺全品类已经稳定运行。试用积分数额、充值渠道和发票以站点页面为准。
