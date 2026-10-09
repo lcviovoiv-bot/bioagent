@@ -108,6 +108,8 @@ export function formalUseOfAlias(alias: string): FormalUse {
  * Catalog SKU formal use from maturity + externalDeps + runtimeEnv.
  */
 export function formalUseOfSku(id: string): FormalUse {
+  // Human and non-human WGS/WES stay blocked here. There is no Tianhe caller
+  // (BWA/GATK/bcftools). assertPipelineSubmittable still refuses human submits.
   if (id === "wgs-v1" || id === "wes-v1") return "blocked";
   const maturity = maturityOfSku(id);
   // Former catalog "stubs" now run data-driven local analyze (confirm→run→download).

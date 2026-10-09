@@ -25,8 +25,8 @@ export BIOGENIUS_AGENT_POLL_SECONDS="${BIOGENIUS_AGENT_POLL_SECONDS:-10}"
 export BIOGENIUS_SCRATCH_ROOT="${BIOGENIUS_SCRATCH_ROOT:-/scratch/zhisheng}"
 export BIOGENIUS_ALLOWED_INPUT_ROOTS="${BIOGENIUS_ALLOWED_INPUT_ROOTS:-/data,/scratch}"
 export BIOGENIUS_SCRIPT_BULK_RNASEQ_FASTQ_V1="${BIOGENIUS_SCRIPT_BULK_RNASEQ_FASTQ_V1:-/opt/biogenius/pipelines/submit_rna_seq.yhbatch.sh}"
-# Heavy stage-1 SKUs (scrna / proteomics / grn / cell-comm / flow / trajectory / bulk-bridge).
-# Claimed only when added to BIOGENIUS_AGENT_PIPELINES.
+# Heavy SKUs that share run_task.sh (stage 1 matrices, plus chipseq / atac / mirna / methylation tables).
+# Claimed only when added to BIOGENIUS_AGENT_PIPELINES. Human WGS/WES stay off this map.
 export BIOGENIUS_SCRIPT_RUN_TASK="${BIOGENIUS_SCRIPT_RUN_TASK:-${TIANHE_PIPELINE_ROOT:-/vol8/home/hnyy_lc/biogenius-agent}/pipelines/tianhe/run_task.sh}"
 
 # --- scheduler commands (Tianhe uses yhbatch/yhqueue/yhacct) ---

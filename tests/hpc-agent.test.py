@@ -125,6 +125,10 @@ class HpcAgentTest(unittest.TestCase):
             "flow-cyto-v1",
             "trajectory-v1",
             "bulk-bridge-v1",
+            "chipseq-v1",
+            "atac-bulk-v1",
+            "mirna-seq-v1",
+            "methylation-v1",
         ):
             self.assertEqual(a.script_map[pipeline], script)
         self.assertTrue(str(a.script_map["bulk-rnaseq-fastq-v1"]).endswith("submit_rna_seq.yhbatch.sh"))

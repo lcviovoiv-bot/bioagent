@@ -182,7 +182,12 @@ describe("public capability catalog", () => {
       assert.match(sku.summary, /国家超算长沙（天河）/);
       assert.doesNotMatch(sku.summary, bannedVenue, sku.id);
     }
-    for (const banned of ["hic-v1", "chipseq-v1", "wgs-v1", "wes-v1", "atac-bulk-v1"]) {
+    for (const id of ["chipseq-v1", "atac-bulk-v1", "mirna-seq-v1", "methylation-v1"]) {
+      const sku = skus.find((item) => item.id === id);
+      assert.ok(sku, id);
+      assert.equal(sku?.place, "国家超算长沙（天河）", id);
+    }
+    for (const banned of ["hic-v1", "wgs-v1", "wes-v1", "scatac-multiome-v1", "metagenome-v1"]) {
       assert.equal(ids.has(banned), false, banned);
     }
     const page = read("src/app/capabilities/page.tsx");

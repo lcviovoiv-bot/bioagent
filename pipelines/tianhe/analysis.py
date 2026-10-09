@@ -10,6 +10,11 @@ back to the standard library so a checkout can be checked without the env.
 Cell Ranger is x86-only and is not invoked. scrna-seq-v1 here is a count-matrix
 QC / PCA / k-means. FASTQ single-cell belongs to a later STARsolo or alevin-fry
 script, not this one.
+
+chipseq-v1 summarizes a called narrowPeak/BED. atac-bulk-v1 and mirna-seq-v1
+test a count matrix. methylation-v1 tests a 0–1 beta matrix and merges nearby
+CpGs. None of them call MACS2, Bismark, or an aligner. Human WGS/WES stay
+unregistered so this script exits instead of writing a placeholder.
 """
 
 from __future__ import annotations
@@ -638,6 +643,333 @@ def bulk_bridge(data: Path, out: Path) -> list[dict]:
     return [{"id": "deconv.fractions", "path": "fractions.tsv", "kind": "table"}]
 
 
+_CHROM = re.compile(r"^(?:chr)?(?:\d+|X|Y|M|MT)(?:[_.].*)?$", re.I)
+_LOCUS = re.compile(r"^(chr[\w.]+):(\d+)(?:-(\d+))?$", re.I)
+
+
+def _looks_chrom(cell: str) -> bool:
+    return bool(_CHROM.match(cell)) or cell.upper().startswith("NC_")
+
+
+def _fnum(parts: list[str], index: int, default: float) -> float:
+    if len(parts) <= index or parts[index] in ("", "."):
+        return default
+    try:
+        return float(parts[index])
+    except ValueError:
+        return default
+
+
+def load_peaks(path: Path) -> list[dict]:
+    peaks = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or stripped.startswith("track") or stripped.startswith("browser"):
+            continue
+        parts = stripped.split("\t") if "\t" in stripped else stripped.split()
+        if len(parts) < 3 or not _looks_chrom(parts[0]):
+            continue
+        try:
+            start = int(float(parts[1]))
+            end = int(float(parts[2]))
+        except ValueError:
+            continue
+        if end < start:
+            continue
+        name = parts[3] if len(parts) > 3 and parts[3] not in ("", ".") else f"{parts[0]}:{start}-{end}"
+        score = _fnum(parts, 4, 0.0)
+        peaks.append(
+            {
+                "chrom": parts[0],
+                "start": start,
+                "end": end,
+                "name": name,
+                "score": score,
+                "signal": _fnum(parts, 6, score),
+                "pvalue": "" if len(parts) <= 7 or parts[7] == "." else parts[7],
+                "qvalue": "" if len(parts) <= 8 or parts[8] == "." else parts[8],
+                "summit": int(_fnum(parts, 9, (end - start) / 2)),
+            }
+        )
+    if not peaks:
+        raise SystemExit("没有解析到 peak 区间。需要 narrowPeak 或至少 3 列 BED。本步骤不调用 MACS2。")
+    return peaks
+
+
+def _overlap_bp(a: dict, b: dict) -> int:
+    if a["chrom"] != b["chrom"]:
+        return 0
+    return max(0, min(a["end"], b["end"]) - max(a["start"], b["start"]))
+
+
+def chipseq(data: Path, out: Path) -> list[dict]:
+    src = require_input(
+        data,
+        ["peaks.narrowPeak", "peaks.bed", "chip.narrowPeak", "peaks.broadPeak"],
+        "ChIP/CUT&Tag 需要已调用的 narrowPeak 或 BED。本步骤不比对 FASTQ，也不调用 MACS2。",
+    )
+    peaks = load_peaks(src)
+    widths = sorted(peak["end"] - peak["start"] for peak in peaks)
+    median = widths[len(widths) // 2]
+    write_tsv(
+        out / "peaks_summary.tsv",
+        ["chrom", "start", "end", "name", "width", "score", "signal", "pvalue", "qvalue", "summit"],
+        [
+            [
+                peak["chrom"],
+                peak["start"],
+                peak["end"],
+                peak["name"],
+                peak["end"] - peak["start"],
+                f"{peak['score']:.4f}",
+                f"{peak['signal']:.4f}",
+                peak["pvalue"],
+                peak["qvalue"],
+                peak["summit"],
+            ]
+            for peak in peaks
+        ],
+    )
+    outputs = [{"id": "chipseq.peaks", "path": "peaks_summary.tsv", "kind": "table"}]
+    control = find_input(data, ["control.narrowPeak", "input.narrowPeak", "control.bed"])
+    overlap_note = "未提供对照峰集，因此没有重叠表。"
+    if control is not None:
+        others = load_peaks(control)
+        rows = []
+        overlapped = 0
+        for peak in peaks:
+            hit_bp = 0
+            hits = 0
+            best = 0.0
+            for other in others:
+                bp = _overlap_bp(peak, other)
+                if bp <= 0:
+                    continue
+                hits += 1
+                hit_bp += bp
+                union = (peak["end"] - peak["start"]) + (other["end"] - other["start"]) - bp
+                if union > 0:
+                    best = max(best, bp / union)
+            if hits:
+                overlapped += 1
+            rows.append([peak["name"], peak["chrom"], peak["start"], peak["end"], hit_bp, f"{best:.4f}", hits])
+        write_tsv(out / "overlap.tsv", ["name", "chrom", "start", "end", "overlap_bp", "best_jaccard", "control_hits"], rows)
+        outputs.append({"id": "chipseq.overlap", "path": "overlap.tsv", "kind": "table"})
+        overlap_note = f"对照 {len(others)} 个区间，有重叠的 query peak {overlapped} 个。"
+    (out / "REPORT.md").write_text(
+        "\n".join(
+            [
+                "# ChIP-Seq / CUT&Tag",
+                "",
+                f"- peaks: {len(peaks)}",
+                f"- median width: {median}",
+                f"- {overlap_note}",
+                "- engine: narrowPeak/BED summary",
+                "- 不执行 MACS2 callpeak，不比对 FASTQ。",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return outputs
+
+
+def contrast_rows(data: Path, table_names: list[str], message: str) -> tuple[str, str, list[dict]]:
+    table = require_input(data, table_names, message)
+    meta = find_input(data, ["metadata.tsv", "meta.tsv"])
+    if meta is None:
+        raise SystemExit("缺少分组表（sample/group）。")
+    header, rows = read_table(table)
+    mheader, mrows = read_table(meta)
+    sample_i = col(mheader, ["sample", "id"])
+    group_i = col(mheader, ["group", "condition"])
+    groups: dict[str, str] = {}
+    for row in mrows:
+        groups[row[sample_i if sample_i >= 0 else 0]] = row[group_i if group_i >= 0 else 1]
+    by_group: dict[str, list[int]] = {}
+    for i, name in enumerate(header[1:]):
+        group = groups.get(name, "")
+        if not group:
+            continue
+        by_group.setdefault(group, []).append(i + 1)
+    present = [g for g in by_group if len(by_group[g]) >= 2]
+    if len(present) < 2:
+        raise SystemExit("分组后每组至少需要 2 个样本。")
+    a_name, b_name = present[0], present[1]
+    body = []
+    pvalues = []
+    for row in rows:
+        a = [num(row[i]) for i in by_group[a_name]]
+        b = [num(row[i]) for i in by_group[b_name]]
+        a = [v for v in a if not math.isnan(v)]
+        b = [v for v in b if not math.isnan(v)]
+        if len(a) < 2 or len(b) < 2:
+            continue
+        stat, p = welch(a, b)
+        pvalues.append(p)
+        body.append(
+            {
+                "id": row[0],
+                "mean_a": mean(a),
+                "mean_b": mean(b),
+                "delta": mean(b) - mean(a),
+                "statistic": stat,
+                "p": p,
+            }
+        )
+    if not body:
+        raise SystemExit("没有可比较的行。")
+    qvalues = benjamini(pvalues)
+    for row, q in zip(body, qvalues):
+        row["padj"] = q
+    return a_name, b_name, body
+
+
+def _write_contrast(path: Path, a_name: str, b_name: str, rows: list[dict], with_delta: bool) -> None:
+    header = ["id", a_name, b_name, "delta", "statistic", "pvalue", "padj"] if with_delta else ["id", a_name, b_name, "statistic", "pvalue", "padj"]
+    body = []
+    for row in rows:
+        cells = [row["id"], f"{row['mean_a']:.4f}", f"{row['mean_b']:.4f}"]
+        if with_delta:
+            cells.append(f"{row['delta']:.4f}")
+        cells.extend([f"{row['statistic']:.4f}", f"{row['p']:.3g}", f"{row['padj']:.3g}"])
+        body.append(cells)
+    write_tsv(path, header, body)
+
+
+def atac(data: Path, out: Path) -> list[dict]:
+    a_name, b_name, rows = contrast_rows(
+        data,
+        ["accessibility.tsv", "atac_counts.tsv", "counts.tsv"],
+        "ATAC 差异可及性需要 peak × 样本计数矩阵和 metadata.tsv。本步骤不调用 MACS2。",
+    )
+    _write_contrast(out / "accessibility_deg.tsv", a_name, b_name, rows, False)
+    sig = sum(1 for row in rows if row["padj"] < 0.05)
+    (out / "REPORT.md").write_text(
+        "\n".join(
+            [
+                "# ATAC-Seq (bulk)",
+                "",
+                f"- groups: {b_name} vs {a_name}",
+                f"- peaks: {len(rows)}",
+                f"- padj<0.05: {sig}",
+                "- engine: Welch + BH on peak counts",
+                "- 不执行 MACS2 callpeak，不比对 BAM/FASTQ。",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return [{"id": "atac.accessibility", "path": "accessibility_deg.tsv", "kind": "table"}]
+
+
+def mirna(data: Path, out: Path) -> list[dict]:
+    a_name, b_name, rows = contrast_rows(
+        data,
+        ["mirna.tsv", "mirna_counts.tsv", "counts.tsv"],
+        "miRNA 差异分析需要 miRNA × 样本计数矩阵和 metadata.tsv。本步骤不做短读比对。",
+    )
+    _write_contrast(out / "mirna_deg.tsv", a_name, b_name, rows, False)
+    sig = sum(1 for row in rows if row["padj"] < 0.05)
+    (out / "REPORT.md").write_text(
+        "\n".join(
+            [
+                "# 小 RNA / miRNA-Seq",
+                "",
+                f"- groups: {b_name} vs {a_name}",
+                f"- features: {len(rows)}",
+                f"- padj<0.05: {sig}",
+                "- engine: Welch + BH on miRNA counts",
+                "- 不做短读比对或接头切除。",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return [{"id": "mirna.deg", "path": "mirna_deg.tsv", "kind": "table"}]
+
+
+def _locus(feature_id: str):
+    match = _LOCUS.match(feature_id)
+    if not match:
+        return None
+    start = int(match.group(2))
+    end = int(match.group(3) or start + 1)
+    return match.group(1), start, end
+
+
+def methylation(data: Path, out: Path) -> list[dict]:
+    table = require_input(
+        data,
+        ["beta.tsv", "methylation.tsv", "cpg_beta.tsv"],
+        "甲基化分析需要 CpG × 样本的 beta 矩阵（0–1）和 metadata.tsv。本步骤不跑 Bismark。",
+    )
+    header, raw_rows = read_table(table)
+    for raw in raw_rows:
+        for cell in raw[1 : len(header)]:
+            value = num(cell)
+            if math.isnan(value):
+                continue
+            if value < 0 or value > 1:
+                raise SystemExit("甲基化输入需要 0–1 的 beta 值。本步骤不跑 Bismark，也不接受 counts。")
+    a_name, b_name, rows = contrast_rows(
+        data,
+        ["beta.tsv", "methylation.tsv", "cpg_beta.tsv"],
+        "甲基化分析需要 CpG × 样本的 beta 矩阵（0–1）和 metadata.tsv。本步骤不跑 Bismark。",
+    )
+    _write_contrast(out / "cpg_diff.tsv", a_name, b_name, rows, True)
+    hits = []
+    for row in rows:
+        loc = _locus(row["id"])
+        if loc and row["padj"] < 0.05 and abs(row["delta"]) >= 0.2:
+            hits.append((loc, row))
+    hits.sort(key=lambda item: (item[0][0], item[0][1]))
+    regions: list[dict] = []
+    for loc, row in hits:
+        chrom, start, end = loc
+        if regions and regions[-1]["chrom"] == chrom and start - regions[-1]["end"] <= 500:
+            regions[-1]["end"] = max(regions[-1]["end"], end)
+            regions[-1]["deltas"].append(row["delta"])
+            regions[-1]["ids"].append(row["id"])
+        else:
+            regions.append({"chrom": chrom, "start": start, "end": end, "deltas": [row["delta"]], "ids": [row["id"]]})
+    write_tsv(
+        out / "dmr.tsv",
+        ["chrom", "start", "end", "n_cpg", "mean_delta", "ids"],
+        [
+            [
+                region["chrom"],
+                region["start"],
+                region["end"],
+                len(region["ids"]),
+                f"{sum(region['deltas']) / len(region['deltas']):.4f}",
+                ",".join(region["ids"]),
+            ]
+            for region in regions
+        ],
+    )
+    (out / "REPORT.md").write_text(
+        "\n".join(
+            [
+                "# RRBS/WGBS",
+                "",
+                f"- groups: {b_name} vs {a_name}",
+                f"- cpg: {len(rows)}",
+                f"- |delta|>=0.2 and padj<0.05: {len(hits)}",
+                f"- regions: {len(regions)}",
+                "- engine: Welch + BH on beta, merge within 500 bp",
+                "- 不跑 Bismark，没有 M-value 或覆盖度过滤。",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return [
+        {"id": "methylation.cpg", "path": "cpg_diff.tsv", "kind": "table"},
+        {"id": "methylation.dmr", "path": "dmr.tsv", "kind": "table"},
+    ]
+
+
 def plot_pro(data: Path, out: Path) -> list[dict]:
     src = require_input(data, ["deg.tsv", "table.tsv"], "图版需要差异表。")
     header, rows = read_table(src)
@@ -682,6 +1014,10 @@ RUNNERS = {
     "flow-cyto-v1": flow,
     "immunology-assay-v1": immunology,
     "bulk-bridge-v1": bulk_bridge,
+    "chipseq-v1": chipseq,
+    "atac-bulk-v1": atac,
+    "mirna-seq-v1": mirna,
+    "methylation-v1": methylation,
 }
 
 

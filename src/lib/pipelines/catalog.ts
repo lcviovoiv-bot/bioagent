@@ -260,7 +260,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "chipseq-v1",
     name: "ChIP-Seq / CUT&Tag",
-    description: "peak 调用与注释占位；FASTQ 比对模板预留",
+    description: "天河上汇总已调用的 narrowPeak/BED（宽度、score、signal），可选与对照峰集做区间重叠。不执行 MACS2，也不比对 FASTQ。",
     priceFen: 1000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(1000, "样本"),
@@ -269,12 +269,13 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultTimeSec: 2400,
     defaultSamples: 4,
     requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
   },
   {
     id: "atac-bulk-v1",
     name: "ATAC-Seq (bulk)",
-    description: "peak / 开放染色质占位，比对与峰调用模板预留",
+    description: "天河上对已定量的 peak × 样本计数做差异可及性（Welch + BH）。不执行 MACS2 callpeak，也不比对 BAM/FASTQ。",
     priceFen: 1000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(1000, "样本"),
@@ -283,12 +284,13 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultTimeSec: 2400,
     defaultSamples: 4,
     requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
   },
   {
     id: "mirna-seq-v1",
     name: "小 RNA / miRNA-Seq",
-    description: "miRNA 定量与差异占位，短读比对模板预留",
+    description: "天河上对已定量的 miRNA × 样本计数做差异分析（Welch + BH）。不做短读比对或接头切除。",
     priceFen: 650,
     priceMode: "per_sample",
     priceCopy: creditsCopy(650, "样本"),
@@ -297,6 +299,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultTimeSec: 1200,
     defaultSamples: 6,
     requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
   },
   {
@@ -457,7 +460,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "methylation-v1",
     name: "RRBS/WGBS",
-    description: "甲基化位点与差异占位，比对模板预留",
+    description: "天河上对 0–1 beta 矩阵做差异甲基化，并把间距不超过 500 bp 的显著 CpG 合并成区域。不跑 Bismark。",
     priceFen: 2500,
     priceMode: "per_sample",
     priceCopy: creditsCopy(2500, "样本"),
@@ -466,6 +469,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 4,
     requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genetics",
   },
   {
@@ -916,6 +920,10 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "tooluniverse-bus-v1") {
     return ["作为工具总线转发", "不替代 Scanpy 原子节点", "回传路由表"];
   }
+  if (p.id === "chipseq-v1") return ["读取 narrowPeak/BED", "汇总宽度与显著性", "可选对照区间重叠", "回传 peaks_summary.tsv"];
+  if (p.id === "atac-bulk-v1") return ["读取 peak 计数与分组", "Welch + BH", "回传 accessibility_deg.tsv"];
+  if (p.id === "mirna-seq-v1") return ["读取 miRNA 计数与分组", "Welch + BH", "回传 mirna_deg.tsv"];
+  if (p.id === "methylation-v1") return ["读取 beta 与分组", "差异甲基化", "合并邻近显著 CpG", "回传 cpg_diff.tsv 与 dmr.tsv"];
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
@@ -941,6 +949,10 @@ export function catalogHonestyNote(id: string): string {
   if (id === "tooluniverse-bus-v1") return "工具总线（本地编排）；不是 Scanpy 替代；优先级低于原子节点";
   if (id === "tme-immune-v1") return "本地免疫表型；完整 Phase 6 需 env-biomni";
   if (id === "proteomics-v1") return "已搜库强度的差异丰度，在天河计算；不做谱图搜库";
+  if (id === "chipseq-v1") return "天河汇总已调用 narrowPeak/BED 与可选重叠；不跑 MACS2，不比对 FASTQ";
+  if (id === "atac-bulk-v1") return "天河对 peak 计数做差异可及性；不跑 MACS2 callpeak";
+  if (id === "mirna-seq-v1") return "天河对 miRNA 计数做差异；不做短读比对";
+  if (id === "methylation-v1") return "天河对 beta 值做差异甲基化并合并邻近位点；不跑 Bismark";
   if (isHeavyTianheRunner(id)) return "天河计算节点上的真实统计；生产机约 1.9 GB，只编排和取回";
   if (pipelineMaturity(id) === "server") return "生产机进程内真实统计，输入超过规模上限会拒绝";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";
