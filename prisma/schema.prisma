@@ -403,6 +403,8 @@ model AnalysisPlan {
   conversationId String?
   pipelineId  String
   /// Reference organism for this plan (human, mouse, …). Empty on legacy rows.
+  /// Production SQLite adds this with prisma/sql/20261009_analysis_plan_species.sql
+  /// (ensure-sqlite-additive.sh). Do not use `prisma db push --accept-data-loss`.
   species     String   @default("")
   genomeBuild String   @default("")
   /// draft | locked | confirming | confirmed | planning | orchestrating | done (see src/lib/plan/status.ts)

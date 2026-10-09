@@ -115,13 +115,32 @@ fi
 log "prisma generate"
 sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" exec -- prisma generate
 
-log "prisma db push（同步表结构，保留数据）"
+# AnalysisPlan.species is an additive column. Never retry with
+# --accept-data-loss: on SQLite that flag rebuilds tables and can drop rows.
+log "SQLite 可加列（AnalysisPlan.species；不重建表）"
+ENSURE_SH="${APP_DIR}/deploy/tencent-cloud/ensure-sqlite-additive.sh"
+[ -f "${ENSURE_SH}" ] || die "缺少 ${ENSURE_SH}"
+RESOLVED_DB="$(APP_DIR="${APP_DIR}" DATABASE_URL="${DATABASE_URL:-file:./dev.db}" bash "${ENSURE_SH}" --resolve)"
+migrate_sqlite() {
+  local path="$1"
+  [ -n "${path}" ] && [ -f "${path}" ] || return 0
+  log "ensure-sqlite-additive ${path}"
+  sudo -u "${APP_USER}" bash "${ENSURE_SH}" "${path}"
+}
+migrate_sqlite "${CANON_DB}"
+if [ "${RESOLVED_DB}" != "${CANON_DB}" ]; then
+  migrate_sqlite "${RESOLVED_DB}"
+fi
+if [ ! -f "${CANON_DB}" ] && [ ! -f "${RESOLVED_DB}" ]; then
+  warn "未找到 SQLite 文件，跳过可加列（新库由后面的 prisma db push 创建）"
+fi
+
+log "prisma db push（同步表结构；会丢数据的变更直接中止，不用 --accept-data-loss）"
 if output="$(sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" exec -- prisma db push --skip-generate 2>&1)"; then
   echo "${output}" | tail -3
 else
-  echo "${output}" | tail -20
-  warn "db push 因数据变更警告中断（常见：新增唯一约束）。正在用 --accept-data-loss 重试"
-  sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" exec -- prisma db push --skip-generate --accept-data-loss | tail -3
+  echo "${output}" | tail -40
+  die "prisma db push 未完成。没有使用 --accept-data-loss。备份在 ${APP_ROOT}/backups/。AnalysisPlan.species 只通过 ensure-sqlite-additive.sh 加列。看上方 diff，确认不会丢行后再处理。"
 fi
 
 # ---------- 4. 构建 ----------

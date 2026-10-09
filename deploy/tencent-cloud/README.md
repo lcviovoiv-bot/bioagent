@@ -1,7 +1,7 @@
 # 腾讯云部署（1.117.65.211 / biogenius.online）
 
 `deploy.sh` 是唯一入口：`sudo SKIP_NPM=1 /opt/biogenius/deploy.sh`（依赖没变就跳过 npm ci）。
-流程：生产预检 → 备份数据库 → 拉 `origin/main` → 依赖 → `prisma generate` → `db push` → `next build` → 安装/重启 `biogenius-gateway` 与 `biogenius` → 两边健康检查。
+流程：生产预检 → 备份数据库 → 拉 `origin/main` → 依赖 → `prisma generate` → 可加列（`AnalysisPlan.species`）→ `db push`（不用 `--accept-data-loss`）→ `next build` → 安装/重启 `biogenius-gateway` 与 `biogenius` → 两边健康检查。
 
 本目录只放**脚本与模板**，私钥、token、填好的 `.env` 一律不入库。
 
@@ -10,6 +10,7 @@
 | 文件 | 作用 |
 |---|---|
 | `deploy.sh` | 发布脚本（仓库版是唯一权威，见下方「软链」） |
+| `ensure-sqlite-additive.sh` | 给已有 SQLite 加 `AnalysisPlan.species` 等列，不重建表 |
 | `biogenius.service` | Next.js systemd unit（`/etc/systemd/system/`） |
 | `biogenius-gateway.service` | Plan/Execute 网关 systemd unit（只听 `127.0.0.1:43128`） |
 | `preflight-env.sh` | 生产门禁：Windows 路径、stub、短信沙箱、支付沙箱、`DATABASE_URL` |
@@ -164,6 +165,53 @@ sudo SKIP_GIT=1 SKIP_NPM=1 /opt/biogenius/deploy.sh # 已手工同步产物，�
 ```
 
 发布前确认 `biogenius.env` 里已有 `BIOGENIUS_GATEWAY_TOKEN`。`deploy.sh` 会同时重启 `biogenius` 和 `biogenius-gateway`。
+
+## 离线发布与 AnalysisPlan.species
+
+`AnalysisPlan.species` 已在 `prisma/schema.prisma` 里（`TEXT NOT NULL DEFAULT ''`）。旧生产库没有这一列时，Prisma 客户端一查计划就会报 `no such column: species`。
+
+补列只用加列，不用 `prisma db push --accept-data-loss`。SQLite 对「常量默认值的 `ADD COLUMN`」不会重写已有行；旧行的 `species` 是空字符串，物种仍留在 `paramsJson`。同一次补上的还有 `AnalysisPlan.genomeBuild`、`Project.species`、`Project.genomeBuild`（当前客户端会把这四列一起读出来）。语句在 `prisma/sql/20261009_analysis_plan_species.sql`。
+
+`deploy.sh` 在 `prisma db push` 之前跑 `ensure-sqlite-additive.sh`。`db push` 如果自己退出（它认为要删数据），脚本会停，不再自动加上 `--accept-data-loss`。
+
+### 异地构建（build-and-ship）
+
+构建机执行 `deploy/tencent-cloud/build-and-ship.sh` 时，源码同步之后云端跑的是：
+
+```bash
+sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh
+```
+
+这条命令会备份库、跑可加列脚本、再 `prisma db push`（不带 `--accept-data-loss`），然后才重启。不要改成手动 `db push --accept-data-loss`。`node_modules` 里没有 `tsx` 也没关系：可加列脚本只依赖系统的 `sqlite3`。
+
+### 只补列、不发版
+
+在生产机上先备份，再对正在使用的库执行（可重复跑；列已在就打印 `ok`）：
+
+```bash
+sudo /opt/biogenius/backup-db.sh
+
+set -a; . /opt/biogenius/biogenius.env; set +a
+sudo -u biogenius env APP_DIR=/opt/biogenius/app DATABASE_URL="${DATABASE_URL}" \
+  bash /opt/biogenius/app/deploy/tencent-cloud/ensure-sqlite-additive.sh
+```
+
+`DATABASE_URL=file:./dev.db` 对应 `/opt/biogenius/app/prisma/dev.db`（相对 `prisma/schema.prisma`，不是进程工作目录）。也可以直接把文件路径当参数。
+
+核对：
+
+```bash
+sqlite3 /opt/biogenius/app/prisma/dev.db \
+  "SELECT COUNT(*) FROM pragma_table_info('AnalysisPlan') WHERE name='species';"
+# 期望 1
+
+sqlite3 /opt/biogenius/app/prisma/dev.db "SELECT COUNT(*) FROM AnalysisPlan;"
+# 与备份前的行数一致
+```
+
+没有 `AnalysisPlan` 表时脚本跳过该列（空库交给不带 `--accept-data-loss` 的 `prisma db push` 建表）。若漏跑脚本，Next 进程第一次访问数据库时会执行同一份加列语句（`src/lib/db.ts`）。测试里 `BIOGENIUS_TEST_MODE=1`，不会改测试库。
+
+`db push` 仍打印会丢数据的 diff 时，停下来看备份。不要补 `--accept-data-loss`。
 
 ## 参考基因组（易错）
 
