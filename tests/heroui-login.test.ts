@@ -37,7 +37,7 @@ describe("HeroUI login pilot", () => {
     assert.match(page, /saveSession/);
   });
 
-  it("exposes an SMS policy probe, and the login page asks before rendering the code field", () => {
+  it("keeps the SMS policy probe, and shows the code field only on the SMS login tab", () => {
     const route = readFileSync(join(process.cwd(), "src/app/api/auth/sms/route.ts"), "utf8");
     // GET = policy probe (required/sandbox), POST = actually issue a code.
     assert.match(route, /export async function GET/);
@@ -46,9 +46,12 @@ describe("HeroUI login pilot", () => {
     assert.match(route, /required:\s*smsRequired\(/);
 
     const page = readFileSync(join(process.cwd(), "src/app/login/page.tsx"), "utf8");
-    assert.match(page, /\/api\/auth\/sms\?purpose=login/, "login page must probe the policy endpoint");
-    // The SMS row is gated, not unconditional — password 模式下不强制显示验证码。
-    assert.match(page, /showSmsRow\s*=\s*mode === "sms" \|\| smsRequiredForLogin === true/);
+    // Password login never renders the code row. SMS login always does.
+    assert.doesNotMatch(page, /smsRequiredForLogin/);
+    assert.doesNotMatch(page, /\/api\/auth\/sms\?purpose=login/);
+    assert.match(page, /showSmsRow\s*=\s*mode === "sms"/);
     assert.match(page, /\{showSmsRow && \(/);
+    assert.match(page, /账号密码登录/);
+    assert.match(page, /验证码登录/);
   });
 });
