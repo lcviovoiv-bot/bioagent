@@ -46,6 +46,12 @@ export type WorkflowMeta = {
   capabilityStatus?: string;
   evidenceKind?: string;
   falseCompletionGuard?: "passed" | "blocked";
+  /**
+   * Consecutive Tianhe retrieves that found neither remote nor local artifacts
+   * after the scheduler reported COMPLETED. Bounded so the job fails closed
+   * instead of polling forever.
+   */
+  emptyArtifactPolls?: number;
 };
 
 /**
