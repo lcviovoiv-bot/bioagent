@@ -25,6 +25,10 @@ export const LIGHT_INPROCESS_IDS = [
   "tumor-mut-pack-v1",
   "bacterial-genome-v1",
   "cell-free-tx-v1",
+  // Batch E: local routing, offline immune scores, and whitelisted public APIs.
+  "ngs-analysis-v1",
+  "tme-immune-v1",
+  "database-query-v1",
 ] as const;
 
 /**
@@ -53,6 +57,10 @@ export const HEAVY_TIANHE_IDS = [
   "spatial-domains-v1",
   "spatial-comm-v1",
   "perturb-seq-v1",
+  // Batch E: signature projection and interval tables. RCTD, ABC, and ASCAT stay off this list.
+  "spatial-deconv-v1",
+  "cancer-cnv-v1",
+  "enhancer-gene-v1",
 ] as const;
 
 export const SERVER_REAL_RUNNER_IDS = [...LIGHT_INPROCESS_IDS, ...HEAVY_TIANHE_IDS] as const;

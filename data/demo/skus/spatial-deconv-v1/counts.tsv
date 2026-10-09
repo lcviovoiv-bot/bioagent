@@ -1,0 +1,9 @@
+gene	spot_T	spot_M	spot_B	spot_F
+G1	9	0	0	1
+G2	8	0	1	0
+G3	0	9	0	1
+G4	1	8	0	0
+G5	0	1	9	0
+G6	0	0	8	1
+G7	1	0	0	9
+G8	0	1	0	8

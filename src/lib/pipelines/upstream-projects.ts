@@ -95,7 +95,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "cancer-cnv-v1",
     name: "肿瘤 CNV / NMF",
-    description: `拷贝数、纯度倍性、NMF 与 DDR 网络占位。${HONEST_HYBRID}`,
+    description: "天河上汇总 segment 表中 |log2|≥0.3 的区间。不跑 ASCAT，不做 NMF，不估计纯度倍性。",
     priceFen: 2500,
     priceMode: "per_run",
     unit: "项目",
@@ -103,7 +103,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultMemMb: 16384,
     defaultTimeSec: 1800,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "cancer_biology",
   }),
   project({
@@ -265,7 +266,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "database-query-v1",
     name: "生物医学数据库查询",
-    description: `UniProt / GEO / ClinVar / KEGG 等 API 查询占位（不用 NC 数据湖）。${HONEST_LOCAL}`,
+    description: "只查询 UniProt、GEO、ClinVar 公开接口。超时或 HTTP 4xx 失败，不返回占位记录。本地数据驱动分析，不提交天河。",
     priceFen: 100,
     priceMode: "per_run",
     unit: "次",
@@ -321,7 +322,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "enhancer-gene-v1",
     name: "增强子-基因连接",
-    description: `增强子-基因 linking 占位。${HONEST_HYBRID}`,
+    description: "天河上按同染色体距离把增强子区间连到基因（默认 100 kb）。不是 ABC 模型。",
     priceFen: 1200,
     priceMode: "per_run",
     unit: "项目",
@@ -329,7 +330,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultMemMb: 16384,
     defaultTimeSec: 1200,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
   }),
   project({

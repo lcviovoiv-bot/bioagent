@@ -1,0 +1,9 @@
+gene	T_cell	Monocyte	B_cell	Fibroblast
+G1	10	0	0	0
+G2	10	0	0	0
+G3	0	10	0	0
+G4	0	10	0	0
+G5	0	0	10	0
+G6	0	0	10	0
+G7	0	0	0	10
+G8	0	0	0	10

@@ -28,7 +28,8 @@ from typing import Any
 SAFE_COMPONENT = re.compile(r"^[A-Za-z0-9._-]+$")
 JOB_ID_RE = re.compile(r"^job_[A-Za-z0-9._-]+$")
 DEFAULT_PIPELINE = "bulk-rnaseq-fastq-v1"
-# Heavy SKUs share one yhbatch entry (stage-1 matrices and the batch-B NGS tables).
+# Heavy SKUs share one yhbatch entry (stage-1 matrices, batch-B NGS tables,
+# annotation and spatial statistics, Perturb-seq, and batch-E signature / interval tables).
 # They are not claimed unless listed in BIOGENIUS_AGENT_PIPELINES; the map only
 # stops "pipeline is not installed" once an operator allowlists them.
 HEAVY_RUN_TASK_PIPELINES = (
@@ -43,7 +44,17 @@ HEAVY_RUN_TASK_PIPELINES = (
     "atac-bulk-v1",
     "mirna-seq-v1",
     "methylation-v1",
+    "sc-annotation-v1",
+    "sc-batch-v1",
+    "spatial-tx-v1",
+    "spatial-neighbors-v1",
+    "spatial-stats-v1",
+    "spatial-domains-v1",
+    "spatial-comm-v1",
     "perturb-seq-v1",
+    "spatial-deconv-v1",
+    "cancer-cnv-v1",
+    "enhancer-gene-v1",
 )
 TERMINAL = {"completed", "failed", "cancelled"}
 

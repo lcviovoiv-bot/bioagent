@@ -133,4 +133,30 @@ export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void
       }
     }
   }
+  if (pipelineId === "spatial-deconv-v1") {
+    for (const file of files) {
+      const { rows, cols } = shape(file.text);
+      if (rows > 5_000 || cols > 2_000) {
+        tooBig(`${file.name} 为 ${rows} × ${cols}。签名投影进程内上限 5000 基因 × 2000 列，请提交天河`);
+      }
+    }
+  }
+  if (pipelineId === "tme-immune-v1") {
+    for (const file of files) {
+      const rows = Math.max(0, dataLines(file.text).length - 1);
+      if (rows > 20_000) tooBig(`${file.name} 有 ${rows} 行，免疫签名打分上限 20000`);
+    }
+  }
+  if (pipelineId === "database-query-v1") {
+    for (const file of files) {
+      const rows = Math.max(0, dataLines(file.text).length - 1);
+      if (rows > 20) tooBig(`${file.name} 有 ${rows} 条查询，上限 20`);
+    }
+  }
+  if (pipelineId === "cancer-cnv-v1" || pipelineId === "enhancer-gene-v1") {
+    for (const file of files) {
+      const rows = Math.max(0, dataLines(file.text).length - 1);
+      if (rows > 50_000) tooBig(`${file.name} 有 ${rows} 行，进程内上限 50000。请提交天河`);
+    }
+  }
 }

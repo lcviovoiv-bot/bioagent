@@ -743,7 +743,12 @@ export async function confirmAndSubmit(
     planParams.genomeBuild = genome.build;
     planParams.genomeSource = genome.source;
     planParams.projectName = projectRow?.name || "";
-    await writeGenomeBundle(workDir, genome, plan.pipelineId);
+    const method = String(planParams.method ?? planParams.tool ?? "").trim();
+    const mode = String(planParams.mode ?? "").trim();
+    await writeGenomeBundle(workDir, genome, plan.pipelineId, {
+      ...(method ? { method } : {}),
+      ...(mode ? { mode } : {}),
+    });
     await prisma.analysisPlan.update({
       where: { id: plan.id },
       data: { species: genome.species, genomeBuild: genome.build },
