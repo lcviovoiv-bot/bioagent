@@ -343,13 +343,13 @@
   {
     "id": "bioengineering-v1",
     "name": "生物工程 / CRISPR 编辑实验",
-    "description": "CRISPR-Cas9 编辑、钙成像、迁移与全细胞 ODE。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "生产机进程内只复用短扩增子编辑结局（未编辑 / 替换 / indel）。钙成像、迁移、释药、肌纤维、神经轨迹和全细胞 ODE 会拒绝。参考与克隆不超过 500 bp。",
     "priceFen": 1000,
     "priceMode": "per_run",
-    "defaultCpus": 4,
-    "defaultMemMb": 8192,
-    "defaultTimeSec": 900,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "glycoengineering-v1",
@@ -442,13 +442,13 @@
   {
     "id": "pathology-image-v1",
     "name": "病理影像定量",
-    "description": "血栓组织学、microCT、神经纤维与多路影像分割。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内对小型数值 mask 或测量表做计数。不读切片金字塔，不加载分割权重。mask 不超过 256×256。",
     "priceFen": 800,
     "priceMode": "per_run",
-    "defaultCpus": 4,
-    "defaultMemMb": 16384,
-    "defaultTimeSec": 900,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "pharmacology-admet-v1",
@@ -475,24 +475,24 @@
   {
     "id": "synbio-circuit-v1",
     "name": "合成生物学回路",
-    "description": "密码子优化、基因回路、条形码测序与 SBML。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "生产机进程内统计短 DNA 的 GC 与密码子用量。不做密码子优化，不仿真 SBML 基因回路。短扩增子编辑仍走 crispr-edit-v1。",
     "priceFen": 800,
     "priceMode": "per_run",
-    "defaultCpus": 4,
-    "defaultMemMb": 8192,
-    "defaultTimeSec": 900,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "fba-metabolic-v1",
     "name": "通量平衡 / 代谢网络",
-    "description": "FBA、信号网络与代谢扰动模拟。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "生产机进程内对小型化学计量 SBML 做有界线性规划。反应不超过 12 个、内部代谢物不超过 8 个。没有可用的简单 LP，或模型含速率规则、扰动或信号网络时直接拒绝。不是 COBRApy。",
     "priceFen": 600,
     "priceMode": "per_run",
-    "defaultCpus": 4,
-    "defaultMemMb": 8192,
-    "defaultTimeSec": 600,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "database-query-v1",
@@ -508,13 +508,13 @@
   {
     "id": "lab-liquid-handler-v1",
     "name": "液体工作站脚本",
-    "description": "PyLabRobot 文档与脚本校验占位（非 96 核租用）。本地数据驱动分析，不提交天河。",
+    "description": "生产机只用 Python ast 检查脚本语法。不执行脚本，不连接移液工作站或其他硬件。",
     "priceFen": 300,
     "priceMode": "per_run",
-    "defaultCpus": 2,
-    "defaultMemMb": 4096,
-    "defaultTimeSec": 300,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "protocols-lookup-v1",

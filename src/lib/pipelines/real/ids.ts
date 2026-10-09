@@ -42,6 +42,12 @@ export const LIGHT_INPROCESS_IDS = [
   // Batch H: table-level only. Missing LD scores or a protocol crawl fails.
   "heritability-v1",
   "protocols-lookup-v1",
+  // Batch J: tiny in-process checks. Simulation, hardware, and GPU weights stay refused.
+  "fba-metabolic-v1",
+  "synbio-circuit-v1",
+  "bioengineering-v1",
+  "lab-liquid-handler-v1",
+  "pathology-image-v1",
 ] as const;
 
 /**
