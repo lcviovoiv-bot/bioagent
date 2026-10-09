@@ -63,11 +63,13 @@ export const SKU_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
   "literature-search-v1": ["public_api"],
   "st-agent-v1": ["none"],
   "database-query-v1": ["public_api"],
-  "sc-cellagent-v1": ["api_key", "sandbox"],
+  "structure-query-v1": ["public_api"],
+  "pharmacology-admet-v1": ["public_api"],
+  "sc-cellagent-v1": ["none"],
   "sc-foundation-v1": ["model_download", "api_key"],
   "bulk-bridge-v1": ["external_db"],
   "tme-immune-v1": ["external_db"],
-  "tooluniverse-bus-v1": ["api_key", "external_db", "sandbox"],
+  "tooluniverse-bus-v1": ["none"],
   "spatial-agent-v1": ["none"],
   "tcr-bcr-v1": ["external_db"],
 };
@@ -83,7 +85,10 @@ export const EXTERNAL_DEP_NOTES: Partial<Record<string, string>> = {
   "spatial-agent-v1": "只编排已上线的空间专家；不调用 st-agent 或 spatial-deconv，也不需要 API key",
   "sc-annotation-v1": "CellTypist 未安装；请求 CellTypist / SingleR / Azimuth / scPred 时作业失败，不下载模型",
   "sc-foundation-v1": "FM 权重 model_download + gpu_required；权重未捆绑",
-  "tooluniverse-bus-v1": "ToolUniverse 路由 external_db + api_key；非 Scanpy 替代",
+  "sc-cellagent-v1": "只转发已上线的 sc-annotation。请求语言模型时失败（needs_env），不返回占位标签",
+  "tooluniverse-bus-v1": "按路由表调用已注册真实 SKU。缺凭证的边失败，不跳过；不是 Scanpy",
+  "structure-query-v1": "只读 PDB 与 AlphaFold。没有对接引擎时失败，不返回占位姿势",
+  "pharmacology-admet-v1": "只读 openFDA 不良事件与标签相互作用。本地 ADMET 模型未安装时失败",
 };
 
 export function normalizeExternalDeps(deps: NetworkProfile[]): NetworkProfile[] {

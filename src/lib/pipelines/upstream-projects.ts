@@ -211,7 +211,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "pharmacology-admet-v1",
     name: "ADMET / 药物安全查询",
-    description: `ADMET 预测、FDA/DDI 查询与制剂稳定性（不含 NC 数据湖）。${HONEST_LOCAL}`,
+    description:
+      "生产机进程内只读查询 openFDA 不良事件与药品标签相互作用。本地 ADMET 模型未安装时失败，不返回预测值。网络关闭或空结果时整次失败。",
     priceFen: 400,
     priceMode: "per_run",
     unit: "次",

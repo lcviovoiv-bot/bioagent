@@ -525,7 +525,8 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "structure-query-v1",
     name: "结构查询 / 分子对接",
-    description: "结构检索与对接占位",
+    description:
+      "生产机进程内只读查询 PDB 与 AlphaFold 公开接口。没有对接引擎时，Vina / DiffDock 请求失败，不返回占位姿势。网络关闭、超时或 HTTP 错误时整次失败。",
     priceFen: 500,
     priceMode: "per_run",
     priceCopy: creditsCopy(500, "次"),
@@ -924,13 +925,13 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     return ["读取计数矩阵与离线 marker 表", "按类型均值打分并取最高分", "缺 marker 或请求 CellTypist 时失败"];
   }
   if (p.id === "sc-cellagent-v1") {
-    return ["CellAgent 层注释", "与参考层交叉核对", "回传标签（env-biomni）"];
+    return ["读取计数矩阵", "调用已上线的 sc-annotation", "请求语言模型则失败", "回传 workflow.tsv"];
   }
   if (p.id === "sc-foundation-v1") {
     return ["检查 GPU / sc-base（可选）", "foundation-lite 零样本注释", "不与参考层混装"];
   }
   if (p.id === "tooluniverse-bus-v1") {
-    return ["作为工具总线转发", "不替代 Scanpy 原子节点", "回传路由表"];
+    return ["读取 routes.tsv", "逐边调用已注册 runner", "缺凭证或未注册则整单失败", "回传 routes_result.tsv"];
   }
   if (p.id === "chipseq-v1") return ["读取 narrowPeak/BED", "汇总宽度与显著性", "可选对照区间重叠", "回传 peaks_summary.tsv"];
   if (p.id === "atac-bulk-v1") return ["读取 peak 计数与分组", "Welch + BH", "回传 accessibility_deg.tsv"];
@@ -942,6 +943,8 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "gwas-v1") return ["读取 summary statistics", "计算 lambda GC 与 5e-8 位点", "拒绝基因型调用", "回传 hits.tsv 与 gwas_qc.tsv"];
   if (p.id === "heritability-v1") return ["核对离线 LD score 表", "缺表则失败", "卡方对 LD score 做最小二乘", "回传 h2.tsv"];
   if (p.id === "protocols-lookup-v1") return ["读取查询词", "只查仓库内离线索引", "未命中或要求抓取则失败", "回传 protocols.tsv"];
+  if (p.id === "structure-query-v1") return ["读取 query.tsv", "只读 PDB 或 AlphaFold", "对接请求则失败", "回传 structures.tsv"];
+  if (p.id === "pharmacology-admet-v1") return ["读取 query.tsv", "只读 openFDA 不良事件或标签相互作用", "本地模型请求则失败", "回传 safety.tsv"];
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
@@ -967,13 +970,13 @@ export function catalogHonestyNote(id: string): string {
   if (id === "infercnv-v1") return "天河沿基因座做滑动平均；请求 inferCNV / R 时失败";
   if (id === "hic-v1") return "天河汇总已导出接触表和 TAD；拒绝 FASTQ";
   if (id === "scatac-multiome-v1") return "天河汇总已定量 peak×细胞表；不跑 Cell Ranger ARC";
-  if (id === "sc-cellagent-v1") return "CellAgent 注释层（lite 可跑），env-biomni，非参考模型包";
+  if (id === "sc-cellagent-v1") return "进程内只转发 sc-annotation；请求语言模型时失败（needs_env），不返回占位标签";
   if (id === "sc-foundation-v1") {
     const tier = gpuTierOfSku(id);
     return `foundation 注释层 Phase 4（lite 可跑）；${tier ? gpuTierLabel(tier) : "GPU"}；不与 CellTypist 混装`;
   }
   if (id === "spatial-deconv-v1") return "天河 NNLS 签名投影；请求 RCTD / SPOTlight 时失败，不调用 spatial-r";
-  if (id === "tooluniverse-bus-v1") return "工具总线（本地编排）；不是 Scanpy 替代；优先级低于原子节点";
+  if (id === "tooluniverse-bus-v1") return "按路由表调用已注册真实 SKU；缺凭证的边失败，不跳过；不是 Scanpy";
   if (id === "tme-immune-v1") return "离线免疫签名与 hot/cold；请求 CIBERSORTx 时失败，不返回假组成";
   if (id === "proteomics-v1") return "已搜库强度的差异丰度，在天河计算；不做谱图搜库";
   if (id === "chipseq-v1") return "天河汇总已调用 narrowPeak/BED 与可选重叠；不跑 MACS2，不比对 FASTQ";
@@ -990,6 +993,8 @@ export function catalogHonestyNote(id: string): string {
   if (id === "gwas-v1") return "天河或本地对 summary statistics 做表级质控；不是全基因组关联调用器";
   if (id === "heritability-v1") return "仅在离线 LD score 表齐全时做表级回归；缺分数即失败，不下载参考 LD";
   if (id === "protocols-lookup-v1") return "只检索仓库内离线方案索引；未命中或要求抓取网站时失败";
+  if (id === "structure-query-v1") return "进程内只读 PDB 与 AlphaFold；没有对接引擎时失败，不返回占位姿势";
+  if (id === "pharmacology-admet-v1") return "进程内只读 openFDA 不良事件与标签相互作用；本地 ADMET 模型未安装时失败";
   if (isHeavyTianheRunner(id)) return "天河计算节点上的真实统计；生产机约 1.9 GB，只编排和取回";
   if (pipelineMaturity(id) === "server") return "生产机进程内真实统计，输入超过规模上限会拒绝";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";

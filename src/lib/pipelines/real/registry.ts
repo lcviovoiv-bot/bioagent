@@ -1,4 +1,10 @@
 import { chromatinStateRunner, literatureSearchRunner, stAgentRunner } from "@/lib/pipelines/real/runners/batch-f";
+import {
+  pharmacologyAdmetRunner,
+  scCellAgentRunner,
+  structureQueryRunner,
+  tooluniverseBusRunner,
+} from "@/lib/pipelines/real/runners/batch-i";
 import { databaseQueryRunner } from "@/lib/pipelines/real/runners/database-query";
 import { bulkBridgeRunner, spatialDeconvRunner } from "@/lib/pipelines/real/runners/deconvolution";
 import { hicRunner, infercnvRunner, scatacRunner } from "@/lib/pipelines/real/runners/genomics-g";
@@ -82,6 +88,10 @@ const RUNNERS: RealRunner[] = [
   hicRunner,
   scatacRunner,
   spatialAgentRunner,
+  scCellAgentRunner,
+  tooluniverseBusRunner,
+  structureQueryRunner,
+  pharmacologyAdmetRunner,
 ];
 
 const BY_ID = new Map(RUNNERS.map((runner) => [runner.pipelineId, runner]));
