@@ -1,3 +1,4 @@
+import { chromatinStateRunner, literatureSearchRunner, stAgentRunner } from "@/lib/pipelines/real/runners/batch-f";
 import { databaseQueryRunner } from "@/lib/pipelines/real/runners/database-query";
 import { bulkBridgeRunner, spatialDeconvRunner } from "@/lib/pipelines/real/runners/deconvolution";
 import { cancerCnvRunner, enhancerGeneRunner } from "@/lib/pipelines/real/runners/intervals";
@@ -48,6 +49,8 @@ const RUNNERS: RealRunner[] = [
   tumorMutRunner,
   bacterialRunner,
   cellFreeRunner,
+  literatureSearchRunner,
+  stAgentRunner,
   perturbRunner,
   bulkBridgeRunner,
   chipseqRunner,
@@ -67,6 +70,7 @@ const RUNNERS: RealRunner[] = [
   databaseQueryRunner,
   cancerCnvRunner,
   enhancerGeneRunner,
+  chromatinStateRunner,
 ];
 
 const BY_ID = new Map(RUNNERS.map((runner) => [runner.pipelineId, runner]));

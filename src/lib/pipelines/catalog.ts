@@ -909,7 +909,7 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     return ["按 io→preprocess→neighbors→stats→domains→viz/comm 调专家", "合成组织假说", "回传编排清单"];
   }
   if (p.id === "st-agent-v1") {
-    return ["ST 工作流：IO/质控", "可选 spatial-r 反卷积", "结构域与可视化", "回传工作流清单"];
+    return ["读取坐标与表达", "依次调用已上线的空间专家", "任一步缺失或失败则整单失败", "回传 workflow.tsv"];
   }
   if (p.id === "tme-immune-v1") {
     return ["读取表达矩阵", "离线免疫签名均值", "Cytotoxic 与 TAM 比较 hot/cold", "请求 CIBERSORTx 时失败"];
@@ -930,6 +930,8 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "atac-bulk-v1") return ["读取 peak 计数与分组", "Welch + BH", "回传 accessibility_deg.tsv"];
   if (p.id === "mirna-seq-v1") return ["读取 miRNA 计数与分组", "Welch + BH", "回传 mirna_deg.tsv"];
   if (p.id === "methylation-v1") return ["读取 beta 与分组", "差异甲基化", "合并邻近显著 CpG", "回传 cpg_diff.tsv 与 dmr.tsv"];
+  if (p.id === "chromatin-state-v1") return ["读取组蛋白信号表", "按列取最大", "回传 states.tsv"];
+  if (p.id === "literature-search-v1") return ["读取查询词", "只读 esearch 与 efetch", "网络失败则停止", "回传 papers.tsv"];
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
@@ -967,6 +969,9 @@ export function catalogHonestyNote(id: string): string {
   if (id === "database-query-v1") return "只查 UniProt、GEO、ClinVar；超时或 HTTP 4xx 失败，不写占位记录";
   if (id === "cancer-cnv-v1") return "天河汇总已有 segment 的 |log2|≥0.3 区间；不跑 ASCAT，不做 NMF";
   if (id === "enhancer-gene-v1") return "天河按 100 kb 距离连接增强子与基因；不是 ABC";
+  if (id === "chromatin-state-v1") return "天河组蛋白信号列最大值；不是 ChromHMM";
+  if (id === "literature-search-v1") return "进程内只读 PubMed E-utilities；网络失败或无命中则失败，不返回占位文献";
+  if (id === "st-agent-v1") return "进程内串联已上线空间专家；缺一步即失败；不调用 spatial-r";
   if (isHeavyTianheRunner(id)) return "天河计算节点上的真实统计；生产机约 1.9 GB，只编排和取回";
   if (pipelineMaturity(id) === "server") return "生产机进程内真实统计，输入超过规模上限会拒绝";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";

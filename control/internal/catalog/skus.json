@@ -310,13 +310,13 @@
   {
     "id": "literature-search-v1",
     "name": "文献检索",
-    "description": "PubMed / arXiv / Scholar 与补充材料抓取。本地数据驱动分析，不提交天河。",
+    "description": "生产机进程内只读调用 PubMed E-utilities（esearch 与 efetch）。网络关闭、超时或无命中时作业失败，不返回占位文献。不检索 Scholar 或 arXiv，也不向 PubMed 写入。",
     "priceFen": 80,
     "priceMode": "per_run",
     "defaultCpus": 1,
     "defaultMemMb": 2048,
     "defaultTimeSec": 180,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "enzyme-kinetics-v1",
@@ -585,13 +585,13 @@
   {
     "id": "chromatin-state-v1",
     "name": "染色质状态分割",
-    "description": "chromatin state segmentation / co-accessibility 占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "天河上对已给定的组蛋白信号表按列取最大，标成启动子、增强子、活跃、抑制、转录或异染色质。不是 ChromHMM 或 Segway，也不比对 BAM。",
     "priceFen": 1000,
     "priceMode": "per_run",
     "defaultCpus": 8,
     "defaultMemMb": 16384,
     "defaultTimeSec": 1800,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "sc-annotation-v1",
@@ -717,13 +717,13 @@
   {
     "id": "st-agent-v1",
     "name": "空间转录组工作流智能体",
-    "description": "ST 工作流入口（非假说层）：按固定顺序调用空间专家，可选 spatial-r 反卷积。env-biomni。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "生产机进程内按固定顺序调用已上线的空间专家（质控、邻域、自相关、结构域、通讯）。任一步没有 runner 或计算失败则整单失败。不调用 spatial-r 反卷积，也不请求语言模型 API。",
     "priceFen": 3000,
     "priceMode": "per_run",
     "defaultCpus": 8,
     "defaultMemMb": 32768,
     "defaultTimeSec": 2400,
-    "maturity": "hybrid"
+    "maturity": "server"
   },
   {
     "id": "spatial-agent-v1",

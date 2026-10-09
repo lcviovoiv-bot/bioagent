@@ -61,6 +61,7 @@ export const ALIAS_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
 export const SKU_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
   "biogenius-v1": ["api_key", "sandbox", "model_download"],
   "literature-search-v1": ["public_api"],
+  "st-agent-v1": ["none"],
   "database-query-v1": ["public_api"],
   "sc-cellagent-v1": ["api_key", "sandbox"],
   "sc-foundation-v1": ["model_download", "api_key"],
@@ -68,7 +69,6 @@ export const SKU_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
   "tme-immune-v1": ["external_db"],
   "tooluniverse-bus-v1": ["api_key", "external_db", "sandbox"],
   "spatial-agent-v1": ["api_key", "sandbox"],
-  "st-agent-v1": ["api_key", "sandbox"],
   "tcr-bcr-v1": ["external_db"],
 };
 

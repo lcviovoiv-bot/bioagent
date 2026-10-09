@@ -78,7 +78,8 @@ export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void
     pipelineId === "spatial-neighbors-v1" ||
     pipelineId === "spatial-stats-v1" ||
     pipelineId === "spatial-domains-v1" ||
-    pipelineId === "spatial-comm-v1"
+    pipelineId === "spatial-comm-v1" ||
+    pipelineId === "st-agent-v1"
   ) {
     for (const file of files) {
       const { rows, cols } = shape(file.text);
@@ -95,7 +96,13 @@ export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void
       }
     }
   }
-  if (pipelineId === "proteomics-v1" || pipelineId === "mirna-seq-v1" || pipelineId === "methylation-v1" || pipelineId === "perturb-seq-v1") {
+  if (
+    pipelineId === "proteomics-v1" ||
+    pipelineId === "mirna-seq-v1" ||
+    pipelineId === "methylation-v1" ||
+    pipelineId === "perturb-seq-v1" ||
+    pipelineId === "chromatin-state-v1"
+  ) {
     for (const file of files) {
       const { rows, cols } = shape(file.text);
       if (cols >= 4 && rows > 8_000) tooBig(`${file.name} 有 ${rows} 行，进程内上限 8000。请提交天河`);

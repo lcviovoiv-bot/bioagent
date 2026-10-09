@@ -136,6 +136,8 @@ export function formalNeedsOfAlias(alias: string): string[] {
 }
 
 export function formalNeedsOfSku(id: string): string[] {
+  // Submittable, but the runner fails closed unless NCBI E-utilities answer.
+  if (id === "literature-search-v1") return ["public_api"];
   if (maturityOfSku(id) === "server" || maturityOfSku(id) === "demo") return [];
   const needs: string[] = [];
   const runtime = EXISTING_SKU_RUNTIME[id]?.runtimeEnv;

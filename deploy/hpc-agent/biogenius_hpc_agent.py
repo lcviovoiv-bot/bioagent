@@ -55,6 +55,7 @@ HEAVY_RUN_TASK_PIPELINES = (
     "spatial-deconv-v1",
     "cancer-cnv-v1",
     "enhancer-gene-v1",
+    "chromatin-state-v1",
 )
 TERMINAL = {"completed", "failed", "cancelled"}
 

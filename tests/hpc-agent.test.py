@@ -134,6 +134,7 @@ class HpcAgentTest(unittest.TestCase):
             "spatial-deconv-v1",
             "cancer-cnv-v1",
             "enhancer-gene-v1",
+            "chromatin-state-v1",
         ):
             self.assertEqual(a.script_map[pipeline], script)
         self.assertTrue(str(a.script_map["bulk-rnaseq-fastq-v1"]).endswith("submit_rna_seq.yhbatch.sh"))
