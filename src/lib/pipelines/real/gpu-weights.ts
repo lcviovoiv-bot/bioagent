@@ -1,28 +1,17 @@
 import { existsSync, readdirSync, statSync } from "fs";
+import {
+  GPU_WEIGHT_ENV,
+  gpuWeightSubject,
+  isGpuWeightSku,
+  type GpuWeightSkuId,
+} from "@/lib/pipelines/real/gpu-weight-ids";
 
 /**
- * SKUs whose only honest path is a GPU plus model weights that are not in
- * this repo. Missing either one refuses the job. Seeing both still refuses:
- * LigandMPNN / BindCraft and scGPT / scFoundation inference are not wired,
- * so the process must not invent sequences or cell-type labels.
+ * Server-only filesystem gate for GPU weight SKUs.
+ * Do not import this file from catalog.ts, formal-use.ts, or any Client
+ * Component. Those use gpu-weight-ids.ts so the client bundle never resolves `fs`.
  */
-export const GPU_WEIGHT_SKU_IDS = ["protein-design-v1", "sc-foundation-v1"] as const;
-
-const WEIGHT_ENV: Record<(typeof GPU_WEIGHT_SKU_IDS)[number], string> = {
-  "protein-design-v1": "BIOGENIUS_PROTEIN_DESIGN_WEIGHTS",
-  "sc-foundation-v1": "BIOGENIUS_SC_FOUNDATION_WEIGHTS",
-};
-
-export function isGpuWeightSku(id: string): id is (typeof GPU_WEIGHT_SKU_IDS)[number] {
-  return id === "protein-design-v1" || id === "sc-foundation-v1";
-}
-
-function subject(id: (typeof GPU_WEIGHT_SKU_IDS)[number]): { name: string; tools: string } {
-  if (id === "protein-design-v1") {
-    return { name: "蛋白设计", tools: "LigandMPNN / BindCraft" };
-  }
-  return { name: "单细胞基础模型注释", tools: "scGPT / scFoundation / Geneformer" };
-}
+export { GPU_WEIGHT_SKU_IDS, isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
 
 /** Operator must name a real device. An empty or cpu mask is not a GPU. */
 export function gpuDeviceReady(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -33,12 +22,12 @@ export function gpuDeviceReady(env: NodeJS.ProcessEnv = process.env): boolean {
 }
 
 export function weightsReady(
-  id: (typeof GPU_WEIGHT_SKU_IDS)[number],
+  id: GpuWeightSkuId,
   env: NodeJS.ProcessEnv = process.env,
 ): { ok: boolean; detail: string } {
-  const key = WEIGHT_ENV[id];
+  const key = GPU_WEIGHT_ENV[id];
   const raw = (env[key] || "").trim();
-  if (!raw) return { ok: false, detail: `未设置 ${key}（${subject(id).tools} 权重未随仓库捆绑）` };
+  if (!raw) return { ok: false, detail: `未设置 ${key}（${gpuWeightSubject(id).tools} 权重未随仓库捆绑）` };
   if (!existsSync(raw)) return { ok: false, detail: `${key} 指向的路径不存在` };
   let info: ReturnType<typeof statSync>;
   try {
@@ -61,7 +50,7 @@ export function weightsReady(
 /** Null when the SKU is not in this gate. Otherwise a refusal; there is no success path. */
 export function gpuWeightRefusal(id: string, env: NodeJS.ProcessEnv = process.env): string | null {
   if (!isGpuWeightSku(id)) return null;
-  const { name, tools } = subject(id);
+  const { name, tools } = gpuWeightSubject(id);
   const gpu = gpuDeviceReady(env);
   const weights = weightsReady(id, env);
   if (!gpu || !weights.ok) {

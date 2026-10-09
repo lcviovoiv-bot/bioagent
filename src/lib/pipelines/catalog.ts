@@ -14,7 +14,7 @@ import {
 } from "@/lib/pipelines/external-deps";
 import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
 import { tianheRunTaskScript } from "@/lib/genomes/reference";
-import { gpuWeightRefusal, isGpuWeightSku } from "@/lib/pipelines/real/gpu-weights";
+import { gpuWeightCatalogRefusal, isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
 import { isHeavyTianheRunner, isServerRealRunner } from "@/lib/pipelines/real/ids";
 import { SANDBOX_96_REFUSAL } from "@/lib/pipelines/real/runners/batch-k";
 import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
@@ -847,7 +847,8 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
     throw new Error(`pipeline ${id} 即将上线，暂不可提交`);
   }
   if (id === "sandbox-96") throw new Error(SANDBOX_96_REFUSAL);
-  const gpuRefusal = gpuWeightRefusal(id);
+  // Client-safe refusal (no fs). Server submit and local analyze still stat weights.
+  const gpuRefusal = gpuWeightCatalogRefusal(id);
   if (gpuRefusal) throw new Error(gpuRefusal);
   if ((id === "wgs-v1" || id === "wes-v1") && inferSpecies(params) === "human") {
     throw new Error(HUMAN_GENETICS_REFUSAL);
