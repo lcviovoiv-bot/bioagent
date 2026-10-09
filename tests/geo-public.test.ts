@@ -106,11 +106,14 @@ describe("public capability catalog", () => {
       if (!id || id === "id" || id.startsWith("-")) continue;
       const stage = cells[2];
       const runner = cells[4];
+      const location = cells[3] ?? "";
       if (stage === "1" && runner === "real") {
         expected += 1;
         assert.equal(ids.has(id), true, id);
+        assert.equal(location.includes("已上线"), true, id);
       } else {
         assert.equal(ids.has(id), false, id);
+        assert.equal(location.includes("已上线"), false, id);
       }
     }
     assert.equal(skus.length, expected);
@@ -121,6 +124,28 @@ describe("public capability catalog", () => {
       assert.equal(sku?.live, true, id);
       assert.match(sku?.name ?? "", /\S/);
     }
+    const newlyLive = [
+      "bulk-bridge-v1",
+      "cell-comm-v1",
+      "flow-cyto-v1",
+      "multiomics-grn-v1",
+      "proteomics-v1",
+      "scrna-seq-v1",
+      "trajectory-v1",
+      "crispr-edit-v1",
+      "enrichment-v1",
+      "enzyme-kinetics-v1",
+      "glycoengineering-v1",
+      "immunology-assay-v1",
+      "molbio-clone-v1",
+      "physiology-v1",
+      "plot-pro-v1",
+      "tf-motif-v1",
+    ];
+    for (const id of newlyLive) {
+      assert.equal(skus.find((item) => item.id === id)?.live, true, id);
+    }
+    for (const sku of skus) assert.equal(sku.live, true, sku.id);
     const bannedVenue = /生产机|不占天河|本地算力|自建集群|应用服务器/;
     for (const sku of skus) {
       assert.match(sku.summary, /\S/);
@@ -155,5 +180,8 @@ describe("public capability catalog", () => {
     const tianhe = FAQ_ITEMS.find((item) => item.question.includes("天河"));
     assert.match(tianhe?.answer ?? "", /调度到国家超算长沙（天河）执行/);
     assert.doesNotMatch(tianhe?.answer ?? "", bannedVenue);
+    const catalog = FAQ_ITEMS.find((item) => item.question === "现在哪些分析可以跑？");
+    assert.match(catalog?.answer ?? "", /每一条都标明已上线/);
+    assert.doesNotMatch(catalog?.answer ?? "", /标明已上线的包括/);
   });
 });

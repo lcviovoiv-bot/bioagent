@@ -62,7 +62,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "现在哪些分析可以跑？",
     answer:
-      "公开页只列出已经接通、能出真实结果的能力，见 https://biogenius.online/capabilities 。其中生产说明标明已上线的包括多智能体分析（biogenius-v1）、Bulk RNA-Seq 标准分析（bulk-rnaseq-v1）、Bulk RNA-Seq FASTQ 全流程（bulk-rnaseq-fastq-v1）和 Plot Agent 科研画图（plot-agent-v1）。目录不承诺全品类已经稳定跑在生产上。",
+      "公开页只列出已经接通、能出真实结果的能力，见 https://biogenius.online/capabilities 。页上每一条都标明已上线。未列入目录的类型还没有接通，这里不把目录写成全品类都已稳定运行。",
   },
   {
     question: "工作台里能做什么？",
