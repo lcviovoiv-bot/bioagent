@@ -48,6 +48,8 @@ export const LIGHT_INPROCESS_IDS = [
   "bioengineering-v1",
   "lab-liquid-handler-v1",
   "pathology-image-v1",
+  // Batch K: 64×64 threshold prototype only. nnU-Net and registration stay refused.
+  "bioimaging-seg-v1",
 ] as const;
 
 /**

@@ -110,7 +110,7 @@ export function formalUseOfAlias(alias: string): FormalUse {
 export function formalUseOfSku(id: string): FormalUse {
   // Human and non-human WGS/WES stay blocked here. There is no Tianhe caller
   // (BWA/GATK/bcftools). assertPipelineSubmittable still refuses human submits.
-  if (id === "wgs-v1" || id === "wes-v1") return "blocked";
+  if (id === "wgs-v1" || id === "wes-v1" || id === "sandbox-96") return "blocked";
   const maturity = maturityOfSku(id);
   // Former catalog "stubs" now run data-driven local analyze (confirm→run→download).
   // Maturity label may still say stub for product shape; formalUse is ready.
@@ -138,6 +138,8 @@ export function formalNeedsOfAlias(alias: string): string[] {
 export function formalNeedsOfSku(id: string): string[] {
   // Submittable, but the runner fails closed unless the public API answers.
   if (id === "literature-search-v1" || id === "structure-query-v1" || id === "pharmacology-admet-v1") return ["public_api"];
+  if (id === "bioimaging-seg-v1") return ["model_download"];
+  if (id === "sandbox-96") return ["interactive_queue", "hourly_billing"];
   if (maturityOfSku(id) === "server" || maturityOfSku(id) === "demo") return [];
   const needs: string[] = [];
   const runtime = EXISTING_SKU_RUNTIME[id]?.runtimeEnv;

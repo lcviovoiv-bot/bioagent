@@ -34,7 +34,7 @@
 
 缺模型、硬件或外部库，没有可用的本地计算：
 
-- `bioimaging-seg-v1`、`protein-design-v1`（GPU 权重仍拒绝，见 `docs/batch-j.md`）
+- `protein-design-v1`（GPU 权重仍拒绝，见 `docs/batch-j.md`）
 - `sandbox-96`
 
 `fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 已由 Batch J 接到进程内失败即拒绝的 runner，不再列在这里。短扩增子编辑的独立入口仍是 `crispr-edit-v1`。
@@ -50,3 +50,9 @@
 ## Batch I
 
 `sc-cellagent-v1` 只转发已上线的 sc-annotation，语言模型或 API key 请求失败。`tooluniverse-bus-v1` 按路由表调用已注册真实 SKU，缺凭证或未注册的边失败。`structure-query-v1` 只读 PDB 与 AlphaFold，对接请求失败。`pharmacology-admet-v1` 只读 openFDA 不良事件与药品标签相互作用，本地 ADMET 模型未安装时失败。这四条留在生产机进程内，没有 `analysis.py` 副本。
+
+## Batch K
+
+`bioimaging-seg-v1` 只在 `method=threshold` 时对不超过 64×64 的数值强度表做阈值原型。nnU-Net、配准，以及未设置 GPU 权重时的全分割，都会失败。设置了权重路径也不会在本进程加载模型。
+
+`sandbox-96` 在交互队列和按时计费接通之前拒绝提交。不会创建 96 核会话，也不会按小时扣费。
