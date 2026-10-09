@@ -945,6 +945,11 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "protocols-lookup-v1") return ["读取查询词", "只查仓库内离线索引", "未命中或要求抓取则失败", "回传 protocols.tsv"];
   if (p.id === "structure-query-v1") return ["读取 query.tsv", "只读 PDB 或 AlphaFold", "对接请求则失败", "回传 structures.tsv"];
   if (p.id === "pharmacology-admet-v1") return ["读取 query.tsv", "只读 openFDA 不良事件或标签相互作用", "本地模型请求则失败", "回传 safety.tsv"];
+  if (p.id === "fba-metabolic-v1") return ["读取小型 SBML", "有界线性规划", "解不出或超出上限则拒绝", "回传 fluxes.tsv"];
+  if (p.id === "synbio-circuit-v1") return ["读取短 DNA", "统计 GC 与密码子", "拒绝 SBML 仿真与密码子优化"];
+  if (p.id === "bioengineering-v1") return ["只接受短扩增子克隆", "复用编辑结局分类", "其他模式拒绝"];
+  if (p.id === "lab-liquid-handler-v1") return ["读取 protocol.py", "ast 语法检查", "不执行、不连接硬件"];
+  if (p.id === "pathology-image-v1") return ["读取小型 mask 或测量表", "计数与占比", "拒绝切片与权重"];
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
@@ -995,6 +1000,11 @@ export function catalogHonestyNote(id: string): string {
   if (id === "protocols-lookup-v1") return "只检索仓库内离线方案索引；未命中或要求抓取网站时失败";
   if (id === "structure-query-v1") return "进程内只读 PDB 与 AlphaFold；没有对接引擎时失败，不返回占位姿势";
   if (id === "pharmacology-admet-v1") return "进程内只读 openFDA 不良事件与标签相互作用；本地 ADMET 模型未安装时失败";
+  if (id === "fba-metabolic-v1") return "进程内小型 SBML 线性规划；更大模型、速率规则或求解失败时拒绝";
+  if (id === "synbio-circuit-v1") return "短 DNA 的 GC 与密码子计数；不做优化，不仿真回路";
+  if (id === "bioengineering-v1") return "只复用短扩增子编辑结局；其他生物工程模式拒绝";
+  if (id === "lab-liquid-handler-v1") return "只检查 Python 语法；不执行脚本，不连接硬件";
+  if (id === "pathology-image-v1") return "小型 mask 或测量表计数；不读全切片，不加载权重";
   if (isHeavyTianheRunner(id)) return "天河计算节点上的真实统计；生产机约 1.9 GB，只编排和取回";
   if (pipelineMaturity(id) === "server") return "生产机进程内真实统计，输入超过规模上限会拒绝";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";

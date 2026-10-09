@@ -34,9 +34,10 @@
 
 缺模型、硬件或外部库，没有可用的本地计算：
 
-- `bioimaging-seg-v1`、`pathology-image-v1`、`protein-design-v1`
-- `fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`（短扩增子编辑仍走 `crispr-edit-v1`）
-- `sandbox-96`、`lab-liquid-handler-v1`
+- `bioimaging-seg-v1`、`protein-design-v1`（GPU 权重仍拒绝，见 `docs/batch-j.md`）
+- `sandbox-96`
+
+`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 已由 Batch J 接到进程内失败即拒绝的 runner，不再列在这里。短扩增子编辑的独立入口仍是 `crispr-edit-v1`。
 
 这些条目在 `BIOGENIUS_ALLOW_STUB_PRODUCTION` 未打开时不会返回占位表。
 

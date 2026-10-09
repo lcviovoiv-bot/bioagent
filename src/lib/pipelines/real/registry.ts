@@ -5,6 +5,13 @@ import {
   structureQueryRunner,
   tooluniverseBusRunner,
 } from "@/lib/pipelines/real/runners/batch-i";
+import {
+  bioengineeringRunner,
+  fbaRunner,
+  liquidHandlerRunner,
+  pathologyImageRunner,
+  synbioCircuitRunner,
+} from "@/lib/pipelines/real/runners/batch-j";
 import { databaseQueryRunner } from "@/lib/pipelines/real/runners/database-query";
 import { bulkBridgeRunner, spatialDeconvRunner } from "@/lib/pipelines/real/runners/deconvolution";
 import { hicRunner, infercnvRunner, scatacRunner } from "@/lib/pipelines/real/runners/genomics-g";
@@ -92,6 +99,11 @@ const RUNNERS: RealRunner[] = [
   tooluniverseBusRunner,
   structureQueryRunner,
   pharmacologyAdmetRunner,
+  fbaRunner,
+  synbioCircuitRunner,
+  bioengineeringRunner,
+  liquidHandlerRunner,
+  pathologyImageRunner,
 ];
 
 const BY_ID = new Map(RUNNERS.map((runner) => [runner.pipelineId, runner]));

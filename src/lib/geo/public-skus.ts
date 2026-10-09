@@ -77,6 +77,11 @@ const BLURBS: Record<string, string> = {
   "tooluniverse-bus-v1": "按路由表调用已注册分析。在国家超算长沙（天河）执行。缺凭证或未注册的边会失败。",
   "structure-query-v1": "查询 PDB 与 AlphaFold 公开记录，在国家超算长沙（天河）执行。没有对接引擎时作业失败。",
   "pharmacology-admet-v1": "查询公开的不良事件与药物相互作用，在国家超算长沙（天河）执行。本地预测模型未安装时作业失败。",
+  "fba-metabolic-v1": "小型代谢网络的通量平衡，在国家超算长沙（天河）执行。超过输入规模上限或求解失败即拒绝。",
+  "synbio-circuit-v1": "短序列的 GC 与密码子统计，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。",
+  "bioengineering-v1": "短扩增子编辑结局统计，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。",
+  "lab-liquid-handler-v1": "移液脚本的语法检查，在国家超算长沙（天河）执行。不操作硬件。",
+  "pathology-image-v1": "小型掩膜或测量表的计数，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。",
 };
 
 function splitRow(line: string): string[] | null {

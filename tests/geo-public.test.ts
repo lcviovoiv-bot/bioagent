@@ -187,6 +187,11 @@ describe("public capability catalog", () => {
       "gwas-v1",
       "heritability-v1",
       "protocols-lookup-v1",
+      "fba-metabolic-v1",
+      "synbio-circuit-v1",
+      "bioengineering-v1",
+      "lab-liquid-handler-v1",
+      "pathology-image-v1",
     ];
     for (const id of newlyLive) {
       assert.equal(skus.find((item) => item.id === id)?.live, true, id);

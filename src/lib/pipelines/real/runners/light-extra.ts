@@ -1,7 +1,7 @@
 import { classifyEdits, fitCosinor, groupComparison, scanMotif } from "@/lib/analysis/assays";
 import { parseFasta } from "@/lib/analysis/table";
 import { headerIndex, parseTable, tsv } from "@/lib/pipelines/real/tables";
-import { RunnerUserError, type RealRunner, type RunnerOutput } from "@/lib/pipelines/real/types";
+import { RunnerUserError, type RealRunner, type RunnerContext, type RunnerOutput, type RunnerSuccess } from "@/lib/pipelines/real/types";
 
 function num(value: string): number {
   const n = Number(value);
@@ -135,14 +135,7 @@ export const motifRunner: RealRunner = {
   },
 };
 
-export const crisprEditRunner: RealRunner = {
-  pipelineId: "crispr-edit-v1",
-  deps: [{ id: "node", kind: "node", required: true, purpose: "短扩增子克隆的编辑距离分类" }],
-  demoFiles: [
-    { src: "data/demo/skus/crispr-edit-v1/reference.fasta", dest: "reference.fasta" },
-    { src: "data/demo/skus/crispr-edit-v1/clones.tsv", dest: "clones.tsv" },
-  ],
-  async run(ctx) {
+export async function runCrisprEditAnalysis(ctx: RunnerContext): Promise<RunnerSuccess> {
     const refText = ctx.inputs.get("reference.fasta") || ctx.inputs.get("reference.fa");
     const clonesText = ctx.inputs.get("clones.tsv");
     if (!refText || !clonesText) throw new RunnerUserError("CRISPR 编辑分析需要 reference.fasta 和 clones.tsv（id, sequence）。");
@@ -188,5 +181,14 @@ export const crisprEditRunner: RealRunner = {
         },
       ],
     };
-  },
+}
+
+export const crisprEditRunner: RealRunner = {
+  pipelineId: "crispr-edit-v1",
+  deps: [{ id: "node", kind: "node", required: true, purpose: "短扩增子克隆的编辑距离分类" }],
+  demoFiles: [
+    { src: "data/demo/skus/crispr-edit-v1/reference.fasta", dest: "reference.fasta" },
+    { src: "data/demo/skus/crispr-edit-v1/clones.tsv", dest: "clones.tsv" },
+  ],
+  run: runCrisprEditAnalysis,
 };

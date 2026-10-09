@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version1/core" level="3" version="1">
+  <model id="tiny">
+    <listOfSpecies>
+      <species id="A" boundaryCondition="false" compartment="c"/>
+      <species id="ex" boundaryCondition="true" compartment="e"/>
+    </listOfSpecies>
+    <listOfReactions>
+      <reaction id="EX_in" reversible="false" fbc:lowerFluxBound="0" fbc:upperFluxBound="10">
+        <listOfProducts>
+          <speciesReference species="A" stoichiometry="1"/>
+        </listOfProducts>
+      </reaction>
+      <reaction id="R_bio" reversible="false" fbc:lowerFluxBound="0" fbc:upperFluxBound="1000">
+        <listOfReactants>
+          <speciesReference species="A" stoichiometry="1"/>
+        </listOfReactants>
+      </reaction>
+      <reaction id="R_waste" reversible="false" fbc:lowerFluxBound="0" fbc:upperFluxBound="1000">
+        <listOfReactants>
+          <speciesReference species="A" stoichiometry="1"/>
+        </listOfReactants>
+      </reaction>
+    </listOfReactions>
+    <fbc:listOfObjectives>
+      <fbc:objective fbc:id="biomass" fbc:type="maximize">
+        <fbc:listOfFluxObjectives>
+          <fbc:fluxObjective fbc:reaction="R_bio" fbc:coefficient="1"/>
+        </fbc:listOfFluxObjectives>
+      </fbc:objective>
+    </fbc:listOfObjectives>
+  </model>
+</sbml>
