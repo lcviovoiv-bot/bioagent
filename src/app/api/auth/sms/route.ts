@@ -8,10 +8,10 @@ function parsePurpose(raw: string | null): SmsPurpose {
 }
 
 /**
- * Policy probe. The login page asks this before rendering, so a password
- * sign-in can hide the SMS row entirely when the deployment does not require a
- * code (sandbox demo account, or SMS_REQUIRED=0). It reports policy only — it
- * never reveals whether a phone is registered, and it never issues a code.
+ * Policy probe. Reports whether this purpose requires a code for the given
+ * phone (sandbox demo account and SMS_REQUIRED=0 skip login codes). Password
+ * login does not consult it. It never reveals whether a phone is registered,
+ * and it never issues a code.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);

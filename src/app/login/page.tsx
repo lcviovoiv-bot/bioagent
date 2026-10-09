@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Card, Input, Typography } from "@heroui/react";
@@ -10,10 +10,9 @@ import { SettingsButton } from "@/components/settings/settings-sheet";
 
 /**
  * The login page offers two mutually exclusive sign-in paths:
- *   - "password": phone + password. A SMS code is rendered **only** when the
- *     deployment actually demands one for this phone (probed via
- *     `GET /api/auth/sms`), so sandbox/demo sign-in never shows a dead field.
- *   - "sms": phone + SMS code only, no password — the code is the credential,
+ *   - "password": phone + password only. The SMS row is never rendered and
+ *     the code is never sent — password login does not use a second factor.
+ *   - "sms": phone + SMS code only, no password. The code is the credential,
  *     so that row is always rendered.
  * Only the fields relevant to the selected method are rendered, so the user
  * never has to guess which input the server actually checks.
@@ -32,38 +31,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [smsCode, setSmsCode] = useState("");
   const [smsHint, setSmsHint] = useState("");
-  /** null = policy not yet known; the row stays hidden in password mode until
-   *  the probe confirms a code is actually required. */
-  const [smsRequiredForLogin, setSmsRequiredForLogin] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Probe the deployment's SMS policy for password sign-in. Debounced so typing
-  // a phone number does not fire a request per keystroke.
-  useEffect(() => {
-    if (mode !== "password") return;
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/auth/sms?purpose=login&phone=${encodeURIComponent(phone)}`);
-        const data = (await res.json().catch(() => ({}))) as { required?: boolean };
-        if (!cancelled) setSmsRequiredForLogin(data.required === true);
-      } catch {
-        // Probe failed (offline / server error). Leave the row hidden; if the
-        // server still rejects the submit, onSubmit re-reveals it.
-        if (!cancelled) setSmsRequiredForLogin(null);
-      }
-    }, 350);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [mode, phone]);
-
-  // In password mode the SMS row exists solely as a second factor, so it is
-  // rendered only when the server says one is required. In sms mode the code is
-  // the credential itself and is always shown.
-  const showSmsRow = mode === "sms" || smsRequiredForLogin === true;
+  // The code is the credential in SMS mode, so that row is always shown there.
+  // Password mode never renders it.
+  const showSmsRow = mode === "sms";
 
   /** Never crash the page on an empty/HTML/invalid response body (e.g. a 500). */
   async function readJson(res: Response) {
@@ -122,22 +95,15 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // `mode` tells the server which credential to verify. In "sms" mode the
-        // password is deliberately not sent at all.
-        body: JSON.stringify({
-          mode,
-          phone,
-          password: mode === "password" ? password : "",
-          smsCode,
-        }),
+        // `mode` tells the server which credential to verify. Password mode
+        // sends no SMS code; SMS mode sends no password.
+        body: JSON.stringify(
+          mode === "password" ? { mode, phone, password } : { mode, phone, smsCode },
+        ),
       });
       const data = await readJson(res);
       if (!res.ok) {
-        const message = data.error || `登录失败（HTTP ${res.status}）`;
-        // The server demanded a code we never rendered (probe raced or failed):
-        // reveal the field instead of leaving the user at a dead end.
-        if (mode === "password" && message.includes("验证码")) setSmsRequiredForLogin(true);
-        setError(message);
+        setError(data.error || `登录失败（HTTP ${res.status}）`);
         return;
       }
       if (!data.user?.id || !data.token) {
@@ -232,8 +198,7 @@ export default function LoginPage() {
                 />
               )}
 
-              {/* SMS row: always in sms mode (the code IS the credential),
-                  hidden in password mode unless the deployment requires it. */}
+              {/* SMS row exists only for 验证码登录. */}
               {showSmsRow && (
                 <>
                   <div className="flex gap-2">

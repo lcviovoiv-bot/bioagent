@@ -24,8 +24,9 @@ export function smsSandboxEnabled() {
 }
 
 export function smsRequired(purpose: SmsPurpose, phone: string) {
-  // Registration and password recovery always prove phone ownership. The
-  // switch only controls the optional second factor on password login.
+  // Registration and password recovery always prove phone ownership.
+  // SMS_REQUIRED gates the SMS-login credential only. Password login does
+  // not consult this function.
   if (purpose === "register" || purpose === "reset-password") return true;
   if (process.env.SMS_REQUIRED === "0") return false;
   const normalized = normalizePhone(phone);
