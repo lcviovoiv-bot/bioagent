@@ -14,6 +14,7 @@ function whereOf(id: string, requiresTianhe: string, phase: string): string {
   if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "生产机轻量（已上线，不占天河）";
   if (id === "biogenius-v1") return "生产机 Python 网关（已上线）";
   if (id === "bulk-rnaseq-fastq-v1") return "天河 yhbatch / STAR（已上线）";
+  if (id === "sandbox-96") return "交互队列未接通（拒绝提交，不按小时扣费，不返回占位会话）";
   if (isLightInProcessRunner(id)) return "生产机进程内（已上线，有输入规模上限，超过即拒绝）";
   if (isHeavyTianheRunner(id)) return "天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行";
   if (phase === "2") return "天河（脚本未接通，生产环境拒绝提交）";
@@ -75,6 +76,8 @@ function needsOf(id: string, phase: string): string {
   if (id === "bioengineering-v1") return "只复用 crispr-edit 的短扩增子结局。钙成像、迁移、ODE 和其他模式拒绝。";
   if (id === "lab-liquid-handler-v1") return "Python ast 语法检查。不 exec，不连接移液工作站。";
   if (id === "pathology-image-v1") return "256×256 以内的数值 mask，或 5000 行以内的测量表。不读 SVS，不加载 GPU 权重。";
+  if (id === "bioimaging-seg-v1") return "仅 method=threshold 的不超过 64×64 数值强度表。没有 GPU 权重，或请求 nnU-Net / 配准时失败。即使设置了权重路径，本进程也不加载模型。不解析 NIfTI/DICOM。";
+  if (id === "sandbox-96") return "交互队列和按时计费未接通。提交即拒绝，不创建 96 核会话，不返回占位结果。";
   if (isLightInProcessRunner(id)) return "Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。";
   if (isHeavyTianheRunner(id)) return "天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。";
   if (phase === "2") return "比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。";
@@ -99,7 +102,7 @@ const lines: string[] = [];
 lines.push("# SKU 能力矩阵");
 lines.push("");
 lines.push("生产机（2026-10-08 盘点）是 2 vCPU / 1.9 GB，没有 R，系统 Python 没有科学计算包。");
-lines.push("轻量统计（富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑、克隆型、丰度表、突变表计数、生长曲线、无细胞产量、NGS 编排、免疫签名打分、UniProt/GEO/ClinVar 查询、PubMed 只读检索、已上线空间专家编排、离线 LD 遗传度、离线方案检索、CellAgent 对 sc-annotation 的转发、工具总线、PDB/AlphaFold 与 openFDA 只读查询、小型 FBA、短序列密码子、编辑结局复用、移液脚本语法、小型 mask）留在生产机进程内，并有硬性输入上限。");
+lines.push("轻量统计（富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑、克隆型、丰度表、突变表计数、生长曲线、无细胞产量、NGS 编排、免疫签名打分、UniProt/GEO/ClinVar 查询、PubMed 只读检索、已上线空间专家编排、离线 LD 遗传度、离线方案检索、CellAgent 对 sc-annotation 的转发、工具总线、PDB/AlphaFold 与 openFDA 只读查询、小型 FBA、短序列密码子、编辑结局复用、移液脚本语法、小型 mask、不超过 64×64 的影像阈值原型）留在生产机进程内，并有硬性输入上限。");
 lines.push("单细胞聚类、蛋白组差异、WGCNA 式共表达、配体受体、流式分群、拟时序、反卷积，以及 ChIP 峰表、ATAC/miRNA 计数、甲基化 beta 表、Perturb-seq guide 对比、空间签名投影、segment 表、增强子-基因距离、染色质信号表、长读长 BAM/PAF/SV 汇总和 GWAS summary statistics，在天河计算节点跑（aarch64，分区 ft_test 64 核 / 126 GB，scratch 为 yhbatch 第 7 个参数）。生产机拒绝在进程内跑这些。遗传度只在离线 LD score 齐全时于进程内回归，方案检索只查离线索引。人源 WGS/WES 仍不可提交。");
 lines.push("链路大约会断 10 分钟：SSH 在 `HPC_SSH_RETRY_BUDGET_MS`（默认 600000）内重试。进程内轮询带文件锁（`src/lib/hpc/ssh-poller.ts`），断线不会把作业记成失败。");
 lines.push("");
@@ -143,7 +146,7 @@ lines.push("");
 lines.push("下面这些没有真实 runner。生产环境拒绝提交，不会返回占位结果。原因和分组见 `docs/batch-d-leftovers.md`。");
 lines.push("人源 `wgs-v1` / `wes-v1` 另外被合规门禁挡住。`physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 已在阶段 1 进程内运行，故意没有 `analysis.py` 副本。");
 lines.push("人源 WGS/WES 请求在 `ngs-analysis-v1` 上同样拒绝。RCTD / SPOTlight、CIBERSORTx、ABC、ASCAT / NMF 在对应 SKU 上请求即失败，不用表级结果冒充。");
-lines.push("`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 也在阶段 1 进程内运行，故意没有 `analysis.py` 副本。`protein-design-v1`、`sc-foundation-v1`、`bioimaging-seg-v1` 仍不接通。");
+lines.push("`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 也在阶段 1 进程内运行，故意没有 `analysis.py` 副本。`protein-design-v1`、`sc-foundation-v1` 仍不接通。`bioimaging-seg-v1` 只做小图阈值原型，不把阈值结果写成 nnU-Net。`sandbox-96` 在交互队列和按时计费接通前拒绝提交，不返回占位会话。");
 lines.push("");
 const leftovers = sorted.filter((pipeline) => runnerOf(pipeline.id) !== "real");
 for (const pipeline of leftovers) {

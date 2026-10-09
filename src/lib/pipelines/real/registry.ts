@@ -12,6 +12,7 @@ import {
   pathologyImageRunner,
   synbioCircuitRunner,
 } from "@/lib/pipelines/real/runners/batch-j";
+import { bioimagingSegRunner, sandbox96Runner } from "@/lib/pipelines/real/runners/batch-k";
 import { databaseQueryRunner } from "@/lib/pipelines/real/runners/database-query";
 import { bulkBridgeRunner, spatialDeconvRunner } from "@/lib/pipelines/real/runners/deconvolution";
 import { hicRunner, infercnvRunner, scatacRunner } from "@/lib/pipelines/real/runners/genomics-g";
@@ -104,6 +105,8 @@ const RUNNERS: RealRunner[] = [
   bioengineeringRunner,
   liquidHandlerRunner,
   pathologyImageRunner,
+  bioimagingSegRunner,
+  sandbox96Runner,
 ];
 
 const BY_ID = new Map(RUNNERS.map((runner) => [runner.pipelineId, runner]));

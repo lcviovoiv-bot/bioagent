@@ -13,7 +13,7 @@ import { isHeavyTianheRunner, isLightInProcessRunner, isServerRealRunner } from 
 import { RunnerUserError } from "../src/lib/pipelines/real/types";
 
 const LOCAL = ["fba-metabolic-v1", "synbio-circuit-v1", "bioengineering-v1", "lab-liquid-handler-v1", "pathology-image-v1"] as const;
-const SKIP = ["protein-design-v1", "sc-foundation-v1", "bioimaging-seg-v1"] as const;
+const SKIP = ["protein-design-v1", "sc-foundation-v1"] as const;
 
 async function runDemo(id: string) {
   const workDir = await mkdtemp(join(tmpdir(), `batchj-${id}-`));

@@ -16,6 +16,7 @@ import {
 import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
 import { tianheRunTaskScript } from "@/lib/genomes/reference";
 import { isHeavyTianheRunner, isServerRealRunner } from "@/lib/pipelines/real/ids";
+import { SANDBOX_96_REFUSAL } from "@/lib/pipelines/real/runners/batch-k";
 import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
 import { UPSTREAM_PROJECTS } from "@/lib/pipelines/upstream-projects";
 
@@ -480,7 +481,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "sandbox-96",
     name: "96 核交互沙箱",
-    description: "按时租用 96 核交互环境占位，不跑具体 assay 科学流程",
+    description: "96 核交互沙箱。交互队列和按时计费未接通，提交会被拒绝，不会创建占位会话，也不会按小时扣费。",
     priceFen: 2000,
     priceMode: "per_hour",
     priceCopy: creditsCopy(2000, "小时"),
@@ -488,7 +489,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultMemMb: 262144,
     defaultTimeSec: 3600,
     defaultSamples: 1,
-    requiresTianhe: "tianhe",
+    requiresTianhe: "local",
     domain: "lab_automation",
   },
   {
@@ -702,6 +703,7 @@ export function pipelineEvidenceKind(id: string): PipelineEvidenceKind {
 
 /** True only for SKUs that can complete a real billed run end-to-end today. */
 export function pipelineIsBillable(id: string): boolean {
+  if (id === "sandbox-96") return false;
   return productionComputeWired(id);
 }
 
@@ -840,6 +842,7 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
   if (isComingSoon(id)) {
     throw new Error(`pipeline ${id} 即将上线，暂不可提交`);
   }
+  if (id === "sandbox-96") throw new Error(SANDBOX_96_REFUSAL);
   if ((id === "wgs-v1" || id === "wes-v1") && inferSpecies(params) === "human") {
     throw new Error(HUMAN_GENETICS_REFUSAL);
   }
@@ -950,11 +953,15 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "bioengineering-v1") return ["只接受短扩增子克隆", "复用编辑结局分类", "其他模式拒绝"];
   if (p.id === "lab-liquid-handler-v1") return ["读取 protocol.py", "ast 语法检查", "不执行、不连接硬件"];
   if (p.id === "pathology-image-v1") return ["读取小型 mask 或测量表", "计数与占比", "拒绝切片与权重"];
+  if (p.id === "bioimaging-seg-v1") return ["确认 method=threshold", "读取不超过 64×64 的强度表", "按阈值标前景", "请求 nnU-Net 或配准时失败"];
+  if (p.id === "sandbox-96") return ["检查交互队列", "检查按时计费", "未接通则拒绝"];
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
 export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "人源默认不可提交（合规未完成）";
+  if (id === "sandbox-96") return "交互队列和按时计费未接通，提交即拒绝，不创建占位会话";
+  if (id === "bioimaging-seg-v1") return "仅 method=threshold 的 64×64 数值表；无 GPU 权重或请求 nnU-Net/配准时失败，不返回占位分割";
   if (id === "ngs-analysis-v1") return "路由到已接通的表级 NGS runner；人源 WGS/WES 拒绝；生产机不改跑重表";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径（本地执行）";
   if (id === "scrna-seq-v1") {

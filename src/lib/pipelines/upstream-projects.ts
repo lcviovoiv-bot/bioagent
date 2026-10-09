@@ -54,15 +54,16 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "bioimaging-seg-v1",
     name: "生物影像分割配准",
-    description: `nnU-Net 分割与刚体/仿射/形变配准占位。${HONEST_HYBRID}`,
+    description:
+      "生产机进程内只对不超过 64×64 的数值强度表做阈值原型（method=threshold）。没有 GPU 权重时拒绝 nnU-Net 分割和配准；即使设置了权重路径，本进程也不加载模型。不解析 NIfTI 或 DICOM。",
     priceFen: 800,
     priceMode: "per_run",
     unit: "次",
-    defaultCpus: 4,
-    defaultMemMb: 16384,
-    defaultTimeSec: 1200,
+    defaultCpus: 1,
+    defaultMemMb: 512,
+    defaultTimeSec: 180,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "bioimaging",
   }),
   project({

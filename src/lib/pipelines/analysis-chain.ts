@@ -399,7 +399,13 @@ export const EXISTING_SKU_RUNTIME: Record<string, SkuRuntimeMeta> = {
   "bulk-rnaseq-v1": { runtimeEnv: "local", installPhase: 1 },
   "bulk-rnaseq-fastq-v1": { runtimeEnv: "ngs-cli", installPhase: 1, fiSkillDir: "fastq-analysis" },
   "proteomics-v1": { runtimeEnv: "sc-base", installPhase: 2 },
-  "bioimaging-seg-v1": { runtimeEnv: "sc-base", installPhase: 2 },
+  "bioimaging-seg-v1": {
+    runtimeEnv: "local",
+    installPhase: 1,
+    declaredDeps: ["nnU-Net GPU weights"],
+    requiredRuntimeNotes:
+      "In-process threshold prototype up to 64×64 when method=threshold. nnU-Net, registration, and GPU weight loading are refused.",
+  },
   "tcr-bcr-v1": { runtimeEnv: "sc-base", installPhase: 2 },
   "sc-foundation-v1": {
     runtimeEnv: "sc-base",

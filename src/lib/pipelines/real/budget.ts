@@ -191,6 +191,12 @@ export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void
       if (rows > 20) tooBig(`${file.name} 有 ${rows} 条查询，上限 20`);
     }
   }
+  if (pipelineId === "bioimaging-seg-v1") {
+    for (const file of files) {
+      const { rows, cols } = shape(file.text);
+      if (rows > 64 || cols > 64) tooBig(`${file.name} 为 ${rows}×${cols}，阈值原型上限 64×64`);
+    }
+  }
   if (pipelineId === "cancer-cnv-v1" || pipelineId === "enhancer-gene-v1") {
     for (const file of files) {
       const rows = Math.max(0, dataLines(file.text).length - 1);

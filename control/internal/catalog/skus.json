@@ -222,7 +222,7 @@
   {
     "id": "sandbox-96",
     "name": "96 核交互沙箱",
-    "description": "按时租用 96 核交互环境占位，不跑具体 assay 科学流程",
+    "description": "96 核交互沙箱。交互队列和按时计费未接通，提交会被拒绝，不会创建占位会话，也不会按小时扣费。",
     "priceFen": 2000,
     "priceMode": "per_hour",
     "defaultCpus": 96,
@@ -332,13 +332,13 @@
   {
     "id": "bioimaging-seg-v1",
     "name": "生物影像分割配准",
-    "description": "nnU-Net 分割与刚体/仿射/形变配准占位。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "生产机进程内只对不超过 64×64 的数值强度表做阈值原型（method=threshold）。没有 GPU 权重时拒绝 nnU-Net 分割和配准；即使设置了权重路径，本进程也不加载模型。不解析 NIfTI 或 DICOM。",
     "priceFen": 800,
     "priceMode": "per_run",
-    "defaultCpus": 4,
-    "defaultMemMb": 16384,
-    "defaultTimeSec": 1200,
-    "maturity": "stub"
+    "defaultCpus": 1,
+    "defaultMemMb": 512,
+    "defaultTimeSec": 180,
+    "maturity": "server"
   },
   {
     "id": "bioengineering-v1",

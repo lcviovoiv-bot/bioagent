@@ -61,6 +61,7 @@ export const ALIAS_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
 export const SKU_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
   "biogenius-v1": ["api_key", "sandbox", "model_download"],
   "literature-search-v1": ["public_api"],
+  "bioimaging-seg-v1": ["model_download"],
   "st-agent-v1": ["none"],
   "database-query-v1": ["public_api"],
   "structure-query-v1": ["public_api"],
@@ -89,6 +90,8 @@ export const EXTERNAL_DEP_NOTES: Partial<Record<string, string>> = {
   "tooluniverse-bus-v1": "按路由表调用已注册真实 SKU。缺凭证的边失败，不跳过；不是 Scanpy",
   "structure-query-v1": "只读 PDB 与 AlphaFold。没有对接引擎时失败，不返回占位姿势",
   "pharmacology-admet-v1": "只读 openFDA 不良事件与标签相互作用。本地 ADMET 模型未安装时失败",
+  "bioimaging-seg-v1":
+    "全分割与配准需要 GPU 权重。本进程不加载权重；只有 method=threshold 的 64×64 数值表会出阈值原型",
 };
 
 export function normalizeExternalDeps(deps: NetworkProfile[]): NetworkProfile[] {
