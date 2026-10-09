@@ -8,8 +8,10 @@
 # Do not hand-edit the copy on ln2.
 #
 # Args match the FASTQ script: $1 job $2 user $3 cpus $4 mem $5 wall $6 queue
-# $7 scratch $8 ignored $9 ref root. Species also comes from the environment
-# and from $SCRATCH/code/genome.json (yhbatch does not always export env).
+# $7 scratch $8 ignored $9 ref root $10 species $11 build. Species also comes
+# from the environment and from $SCRATCH/code/genome.json (yhbatch does not
+# always export env). $7 must be the directory TianheYhAdapter staged; the
+# default below matches tianheScratchDir (/scratch/zhisheng), not the ref tree.
 set -euo pipefail
 
 ZS_USER_ID="${ZS_USER_ID:-${2:-}}"
@@ -21,7 +23,7 @@ ZS_QUEUE="${ZS_QUEUE:-${6:-ft_test}}"
 TASK_ID="${ZS_JOB_ID:?job id}"
 TENANT_ID="${ZS_USER_ID:?user id}"
 
-DATA_DIR="${ZS_SCRATCH_DIR:-${7:-${ZS_SCRATCH_ROOT:-/vol8/home/hnyy_lc/zhisheng-test}/${TENANT_ID}/${TASK_ID}}}"
+DATA_DIR="${ZS_SCRATCH_DIR:-${7:-${ZS_SCRATCH_ROOT:-/scratch/zhisheng}/${TENANT_ID}/${TASK_ID}}}"
 export ZS_SCRATCH_DIR="$DATA_DIR"
 export ZS_REF_ROOT="${ZS_REF_ROOT:-${9:-${TIANHE_REF_ROOT:-/vol8/home/hnyy_lc/zhisheng-test/ref}}}"
 export ZS_SPECIES="${ZS_SPECIES:-${10:-}}"

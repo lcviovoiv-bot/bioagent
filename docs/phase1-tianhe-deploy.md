@@ -83,6 +83,8 @@ Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用
 
 `src/instrumentation.ts` 在 `HPC_ADAPTER=tianhe-yh` 且 `BIOGENIUS_HPC_POLLER` 不是 `0` 时启动带文件锁的轮询（`startSshHpcPoller`）。一次手动刷新：`npx tsx scripts/poll-tianhe-jobs.ts`。SSH 断线由网关重试消化；轮询捕获到的网关错误不会把作业改成失败。若网页进程把轮询关掉（`BIOGENIUS_HPC_POLLER=0`），改用 `deploy/tencent-cloud/hpc-poller.service`，不要两个一起开。
 
+阶段 1 重计算的 yhbatch 参数是 `$1` 作业、`$2` 用户、`$7` 已 stage 的 scratch（默认与 `tianheScratchDir` 相同，`/scratch/zhisheng/{user}/{job}`）。不要依赖 yhbatch 转发环境变量。`code/task.json` 里的 `pipelineId` 告诉 `analysis.py` 跑哪一个 SKU。轮询在 scratch 已被回收、但本地 `out/` 已有必需文件时直接结算，避免重复下载把已取回的作业卡在运行中。
+
 ## 生产机不要装的东西
 
 不要在 1.9 GB 的生产机上装 R、conda 科学环境和 STAR。`plot-agent-v1`、counts 版 `bulk-rnaseq-v1`，以及富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑，继续在生产机进程内计算，输入超过上限会直接报错。单细胞聚类、蛋白组、共表达网络、配体受体、流式、拟时序和反卷积在 `HPC_ADAPTER=tianhe-yh` 时提交到 yhbatch；生产进程拒绝在本地跑这些。

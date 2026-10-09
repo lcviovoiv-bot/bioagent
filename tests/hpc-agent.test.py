@@ -114,6 +114,22 @@ class HpcAgentTest(unittest.TestCase):
             self.assertEqual(captured["payload"]["dryRun"], dry == "1")
             self.assertEqual(captured["payload"]["executionMode"], mode)
 
+    def test_heavy_stage1_scripts_use_run_task(self) -> None:
+        a = fresh_agent(BIOGENIUS_AGENT_PIPELINES="scrna-seq-v1,proteomics-v1")
+        script = a.script_map["scrna-seq-v1"]
+        self.assertTrue(str(script).endswith("pipelines/tianhe/run_task.sh"), str(script))
+        for pipeline in (
+            "proteomics-v1",
+            "multiomics-grn-v1",
+            "cell-comm-v1",
+            "flow-cyto-v1",
+            "trajectory-v1",
+            "bulk-bridge-v1",
+        ):
+            self.assertEqual(a.script_map[pipeline], script)
+        self.assertTrue(str(a.script_map["bulk-rnaseq-fastq-v1"]).endswith("submit_rna_seq.yhbatch.sh"))
+        self.assertIn("scrna-seq-v1", a.pipelines)
+
     def test_resume_decision(self) -> None:
         a = fresh_agent()
         external, _ = a._decide_external({"externalId": "yh-5", "resume": True}, "yh-5")
