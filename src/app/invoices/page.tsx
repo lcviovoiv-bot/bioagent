@@ -205,7 +205,7 @@ export default function InvoicesPage() {
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <Link href="/" className="text-primary transition-colors hover:opacity-80">
+        <Link href="/workbench" className="text-primary transition-colors hover:opacity-80">
           ← 工作台
         </Link>
         <Link href="/wallet" className="text-muted-foreground transition-colors hover:text-foreground">

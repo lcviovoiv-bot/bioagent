@@ -145,7 +145,7 @@ export default function LoginPage() {
         return;
       }
       saveSession(data.user.id, data.token);
-      router.replace("/");
+      router.replace("/workbench");
     } catch {
       setError("网络异常，登录失败");
     } finally {

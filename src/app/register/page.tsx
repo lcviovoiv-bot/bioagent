@@ -70,7 +70,7 @@ export default function RegisterPage() {
         return;
       }
       saveSession(data.user.id, data.token);
-      router.replace("/");
+      router.replace("/workbench");
     } catch {
       setError("网络异常，注册失败");
     }

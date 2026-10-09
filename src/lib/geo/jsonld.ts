@@ -1,0 +1,57 @@
+import { FAQ_ITEMS } from "@/lib/geo/faq";
+import { COMPANY_NAME, META_DESCRIPTION, SITE_URL } from "@/lib/geo/facts";
+
+const ORG_ID = `${SITE_URL}#organization`;
+const APP_ID = `${SITE_URL}#app`;
+
+/** Organization + WebApplication/SoftwareApplication + WebSite. No ratings or offers. */
+export function siteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": ORG_ID,
+        name: COMPANY_NAME,
+        legalName: COMPANY_NAME,
+        url: SITE_URL,
+      },
+      {
+        "@type": ["SoftwareApplication", "WebApplication"],
+        "@id": APP_ID,
+        name: "智生云算",
+        alternateName: "BioGenius",
+        applicationCategory: "ScienceApplication",
+        operatingSystem: "Web",
+        url: SITE_URL,
+        description: META_DESCRIPTION,
+        publisher: { "@id": ORG_ID },
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}#website`,
+        name: "智生云算",
+        alternateName: "BioGenius",
+        url: SITE_URL,
+        publisher: { "@id": ORG_ID },
+      },
+    ],
+  };
+}
+
+/** FAQPage entities match the visible question and answer strings. */
+export function faqJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    url: "https://biogenius.online/faq",
+    mainEntity: FAQ_ITEMS.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
+}
