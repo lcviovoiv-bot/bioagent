@@ -45,7 +45,7 @@ describe("hub hierarchy (spatial → st)", () => {
 describe("orchestration SKUs", () => {
   it("includes spatial and st agents", () => {
     assert.equal(usesStepOrchestration("spatial-agent-v1"), true);
-    assert.equal(usesStepOrchestration("st-agent-v1"), true);
+    assert.equal(usesStepOrchestration("st-agent-v1"), false);
     assert.equal(usesStepOrchestration("tme-immune-v1"), true);
     assert.equal(usesStepOrchestration("plot-agent-v1"), false);
   });

@@ -25,7 +25,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "literature-search-v1",
     name: "文献检索",
-    description: `PubMed / arXiv / Scholar 与补充材料抓取。${HONEST_LOCAL}`,
+    description:
+      "生产机进程内只读调用 PubMed E-utilities（esearch 与 efetch）。网络关闭、超时或无命中时作业失败，不返回占位文献。不检索 Scholar 或 arXiv，也不向 PubMed 写入。",
     priceFen: 80,
     priceMode: "per_run",
     unit: "次",
@@ -379,7 +380,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "chromatin-state-v1",
     name: "染色质状态分割",
-    description: `chromatin state segmentation / co-accessibility 占位。${HONEST_HYBRID}`,
+    description:
+      "天河上对已给定的组蛋白信号表按列取最大，标成启动子、增强子、活跃、抑制、转录或异染色质。不是 ChromHMM 或 Segway，也不比对 BAM。",
     priceFen: 1000,
     priceMode: "per_run",
     unit: "项目",
@@ -387,7 +389,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultMemMb: 16384,
     defaultTimeSec: 1800,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
   }),
   project({

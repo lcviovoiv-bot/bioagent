@@ -20,6 +20,8 @@ export const LIGHT_INPROCESS_IDS = [
   "physiology-v1",
   "tf-motif-v1",
   "crispr-edit-v1",
+  "literature-search-v1",
+  "st-agent-v1",
   "tcr-bcr-v1",
   "metagenome-v1",
   "tumor-mut-pack-v1",
@@ -61,6 +63,8 @@ export const HEAVY_TIANHE_IDS = [
   "spatial-deconv-v1",
   "cancer-cnv-v1",
   "enhancer-gene-v1",
+  // Batch F: histone-signal argmax. ChromHMM stays off this list.
+  "chromatin-state-v1",
 ] as const;
 
 export const SERVER_REAL_RUNNER_IDS = [...LIGHT_INPROCESS_IDS, ...HEAVY_TIANHE_IDS] as const;

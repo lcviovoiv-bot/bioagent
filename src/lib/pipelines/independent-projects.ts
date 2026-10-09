@@ -188,7 +188,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
   project({
     id: "st-agent-v1",
     name: "空间转录组工作流智能体",
-    description: `ST 工作流入口（非假说层）：按固定顺序调用空间专家，可选 spatial-r 反卷积。env-biomni。${HONEST_HYBRID}`,
+    description:
+      "生产机进程内按固定顺序调用已上线的空间专家（质控、邻域、自相关、结构域、通讯）。任一步没有 runner 或计算失败则整单失败。不调用 spatial-r 反卷积，也不请求语言模型 API。",
     priceFen: 3000,
     priceMode: "per_run",
     unit: "切片",
@@ -196,11 +197,12 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     defaultMemMb: 32768,
     defaultTimeSec: 2400,
     defaultSamples: 1,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "genomics",
-    runtimeEnv: "env-biomni",
+    runtimeEnv: "local",
     installPhase: 5,
     fiSkillDir: "spatial-transcriptomics-agent",
+    runtimeNotes: "In-process chain of live spatial table runners. spatial-r deconvolution and the spatial-agent hypothesis hub stay outside this SKU.",
   }),
   project({
     id: "spatial-agent-v1",

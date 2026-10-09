@@ -79,7 +79,6 @@ export function usesStepOrchestration(pipelineId: string): boolean {
     pipelineId === "biogenius-v1" ||
     pipelineId === "ngs-analysis-v1" ||
     pipelineId === "spatial-agent-v1" ||
-    pipelineId === "st-agent-v1" ||
     pipelineId === "tme-immune-v1"
   );
 }

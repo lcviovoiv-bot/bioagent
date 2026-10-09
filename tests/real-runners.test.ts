@@ -84,6 +84,8 @@ describe("server real runners", () => {
       { id: "atac-bulk-v1", file: "accessibility_deg.tsv", needle: /chr1:1000-1200/ },
       { id: "mirna-seq-v1", file: "mirna_deg.tsv", needle: /hsa-miR-21-5p/ },
       { id: "methylation-v1", file: "cpg_diff.tsv", needle: /chr17:7661779/ },
+      { id: "chromatin-state-v1", file: "states.tsv", needle: /chr17\t7660000\t7662000\tPromoter/ },
+      { id: "st-agent-v1", file: "workflow.tsv", needle: /spatial-comm-v1\tok/ },
     ];
     for (const item of cases) {
       const { workDir } = await runDemo(item.id);

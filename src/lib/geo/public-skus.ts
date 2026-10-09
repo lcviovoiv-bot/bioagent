@@ -62,6 +62,9 @@ const BLURBS: Record<string, string> = {
   "bacterial-genome-v1": "生长曲线倍增时间或菌落计数比较，在国家超算长沙（天河）执行。不做基因组注释或组装。",
   "cell-free-tx-v1": "无细胞表达产量比较，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。",
   "perturb-seq-v1": "带 guide 标签的表达矩阵相对 non-targeting 的差异，在国家超算长沙（天河）执行。",
+  "chromatin-state-v1": "组蛋白信号表的状态标签，在国家超算长沙（天河）执行。不是 ChromHMM。",
+  "literature-search-v1": "PubMed 只读检索，在国家超算长沙（天河）执行。网络失败时不返回占位文献。",
+  "st-agent-v1": "按顺序调用已上线的空间分析，在国家超算长沙（天河）执行。缺少任一步骤则失败。",
 };
 
 function splitRow(line: string): string[] | null {

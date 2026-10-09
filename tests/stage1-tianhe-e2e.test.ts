@@ -37,6 +37,7 @@ const HEAVY_ARTIFACTS: { id: string; file: string; needle: RegExp }[] = [
   { id: "spatial-deconv-v1", file: "fractions.tsv", needle: /spot_T/ },
   { id: "cancer-cnv-v1", file: "focal.tsv", needle: /chr17/ },
   { id: "enhancer-gene-v1", file: "links.tsv", needle: /TP53_enh/ },
+  { id: "chromatin-state-v1", file: "states.tsv", needle: /chr17\t7660000\t7662000\tPromoter/ },
 ];
 
 function scriptArgs(argv: string[], script: string): string[] {

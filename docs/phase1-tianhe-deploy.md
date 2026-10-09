@@ -89,12 +89,12 @@ Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用
 
 单细胞注释、批次校正和一部分空间统计也走同一条 `pipelines/tianhe/run_task.sh`（队列 `ft_test`）。`sc-annotation-v1` 用 stage 进 `code/genesets/celltype_markers.tsv` 的离线 marker 表打标签；请求 CellTypist / SingleR / Azimuth / scPred，或 marker 表缺失，作业直接失败。`sc-batch-v1` 做 log1p 位置校正，缺 batch 列或请求 Harmony / scVI 时失败。`spatial-tx-v1`、`spatial-neighbors-v1`、`spatial-stats-v1`、`spatial-domains-v1`、`spatial-comm-v1` 只在用户给出的坐标上算 QC、kNN、Moran/Geary、k-means 结构域和邻接配体受体；缺坐标不会伪造网格。`spatial-comm-v1` 还读取同一 geneset 目录里的 `ligand_receptor.tsv`。
 
-`perturb-seq-v1` 走同一条 `run_task.sh`，只比较已给出的 guide 表达矩阵和 non-targeting，不跑 Cell Ranger。`spatial-deconv-v1` 用与 bulk 桥接相同的非负最小二乘把 spot 投影到签名。`code/task.json` 或 `ZS_METHOD` 里的 RCTD / SPOTlight / cell2location / Tangram 会直接失败，本脚本不调用 spatial-r。`cancer-cnv-v1` 只给已有 segment 标 `|log2|≥0.3`。`enhancer-gene-v1` 只按同染色体 100 kb 距离连增强子和基因。
+`perturb-seq-v1` 走同一条 `run_task.sh`，只比较已给出的 guide 表达矩阵和 non-targeting，不跑 Cell Ranger。`spatial-deconv-v1` 用与 bulk 桥接相同的非负最小二乘把 spot 投影到签名。`code/task.json` 或 `ZS_METHOD` 里的 RCTD / SPOTlight / cell2location / Tangram 会直接失败，本脚本不调用 spatial-r。`cancer-cnv-v1` 只给已有 segment 标 `|log2|≥0.3`。`enhancer-gene-v1` 只按同染色体 100 kb 距离连增强子和基因。`chromatin-state-v1` 也走 `run_task.sh`（`ft_test`，scratch 为第 7 个参数）：组蛋白信号列最大值，不跑 ChromHMM。
 
-`ngs-analysis-v1`、`tme-immune-v1`、`database-query-v1` 留在生产机进程内。NGS 编排只把峰表、ATAC、miRNA、甲基化交给已接通的 runner；生产机拒绝改跑这些重表，人源 WGS/WES 仍然拒绝。免疫刻画是离线签名均值和 hot/cold，请求 CIBERSORTx 即失败。数据库查询只打 UniProt、GEO、ClinVar，超时或 HTTP 4xx 失败。
+`ngs-analysis-v1`、`tme-immune-v1`、`database-query-v1`、`literature-search-v1`、`st-agent-v1` 留在生产机进程内。NGS 编排只把峰表、ATAC、miRNA、甲基化交给已接通的 runner；生产机拒绝改跑这些重表，人源 WGS/WES 仍然拒绝。免疫刻画是离线签名均值和 hot/cold，请求 CIBERSORTx 即失败。数据库查询只打 UniProt、GEO、ClinVar，超时或 HTTP 4xx 失败。文献检索只读 PubMed，网络失败则作业失败。st-agent 按顺序调用已上线的空间专家，缺一步就失败，不调用 spatial-r。
 
-仍未接通、不要当成已上线：`sc-cellagent-v1`（语言模型 API）、`sc-foundation-v1`（权重未随仓库）、`scatac-multiome-v1`（x86 峰调用）、`spatial-agent-v1` 与 `st-agent-v1`（API key）。
+仍未接通、不要当成已上线：`sc-cellagent-v1`（语言模型 API）、`sc-foundation-v1`（权重未随仓库）、`scatac-multiome-v1`（x86 峰调用）、`spatial-agent-v1`（API key）、`infercnv-v1`。
 
 ## 生产机不要装的东西
 
-不要在 1.9 GB 的生产机上装 R、conda 科学环境和 STAR。`plot-agent-v1`、counts 版 `bulk-rnaseq-v1`，以及富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑、克隆型、丰度表、突变表计数、生长曲线、无细胞产量、NGS 编排、免疫签名打分和 UniProt/GEO/ClinVar 查询，继续在生产机进程内计算，输入超过上限会直接报错。`physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 没有 `analysis.py` 副本。单细胞聚类、蛋白组、共表达网络、配体受体、流式、拟时序、反卷积，以及峰表、ATAC/miRNA/甲基化表、Perturb-seq guide 对比、空间签名投影、segment 表和增强子-基因距离，在 `HPC_ADAPTER=tianhe-yh` 时提交到 yhbatch（队列 `ft_test`，scratch 为第 7 个参数）；生产进程拒绝在本地跑这些。
+不要在 1.9 GB 的生产机上装 R、conda 科学环境和 STAR。`plot-agent-v1`、counts 版 `bulk-rnaseq-v1`，以及富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑、克隆型、丰度表、突变表计数、生长曲线、无细胞产量、NGS 编排、免疫签名打分、UniProt/GEO/ClinVar 查询、PubMed 只读检索和空间专家编排，继续在生产机进程内计算，输入超过上限会直接报错。`physiology-v1`、`tf-motif-v1`、`crispr-edit-v1`、`literature-search-v1`、`st-agent-v1` 没有作为天河入口的分析副本（文献检索和 st-agent 只在进程内跑）。单细胞聚类、蛋白组、共表达网络、配体受体、流式、拟时序、反卷积，以及峰表、ATAC/miRNA/甲基化表、Perturb-seq guide 对比、空间签名投影、segment 表、增强子-基因距离和染色质信号，在 `HPC_ADAPTER=tianhe-yh` 时提交到 yhbatch（队列 `ft_test`，scratch 为第 7 个参数）；生产进程拒绝在本地跑这些。

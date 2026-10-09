@@ -16,8 +16,9 @@ test a count matrix. methylation-v1 tests a 0–1 beta matrix and merges nearby
 CpGs. perturb-seq-v1 contrasts each guide with non-targeting. spatial-deconv-v1
 projects spot expression onto a signature with the same NNLS used by bulk-bridge.
 cancer-cnv-v1 classifies an existing segment table. enhancer-gene-v1 links
-intervals by genomic distance. None of them call MACS2, Bismark, RCTD, SPOTlight,
-ASCAT, NMF, ABC, Cell Ranger, or an aligner. Human WGS/WES stay unregistered so
+intervals by genomic distance. chromatin-state-v1 labels the strongest histone
+column. None of them call MACS2, Bismark, RCTD, SPOTlight, ASCAT, NMF, ABC,
+ChromHMM, Cell Ranger, or an aligner. Human WGS/WES stay unregistered so
 this script exits instead of writing a placeholder.
 """
 
@@ -219,6 +220,7 @@ ALLOWED_METHODS = {
     "spatial-deconv-v1": {"", "nnls", "signature", "projection", "deconv", "mapping"},
     "cancer-cnv-v1": {"", "segments", "log2"},
     "enhancer-gene-v1": {"", "proximity", "distance"},
+    "chromatin-state-v1": {"", "argmax"},
 }
 
 BLOCKED_METHODS = {
@@ -270,6 +272,11 @@ BLOCKED_METHODS = {
         "abc": "ABC / Activity-by-Contact 未安装。",
         "activity-by-contact": "ABC / Activity-by-Contact 未安装。",
         "cicero": "Cicero 未安装。",
+    },
+    "chromatin-state-v1": {
+        "chromhmm": "不是 ChromHMM。",
+        "segway": "Segway 未安装。",
+        "hmm": "不训练隐马尔可夫模型。",
     },
 }
 
@@ -1677,6 +1684,69 @@ def enhancer_gene(data: Path, out: Path) -> list[dict]:
     )
     return [{"id": "enhancer.links", "path": "links.tsv", "kind": "table"}]
 
+def _fmt4(value: float) -> str:
+    return f"{value:.4f}" if math.isfinite(value) else ""
+
+
+MARK_STATE = {
+    "h3k4me3": "Promoter",
+    "h3k4me2": "Promoter",
+    "h3k4me1": "Enhancer",
+    "h3k27ac": "Active",
+    "h3k27me3": "Repressed",
+    "h3k36me3": "Transcribed",
+    "h3k9me3": "Heterochromatin",
+}
+
+
+def chromatin_state(data: Path, out: Path) -> list[dict]:
+    refuse_reads(data, "染色质状态不跑 ChromHMM，也不比对 BAM/FASTQ。请上传组蛋白信号表。")
+    src = require_input(
+        data,
+        ["signals.tsv", "histone.tsv", "marks.tsv", "chromatin.tsv"],
+        "需要组蛋白信号表（chrom, start, end，以及至少一个 mark 列）。",
+    )
+    header, rows = read_table(src)
+    chrom_i = col(header, ["chrom", "chr"])
+    start_i = col(header, ["start"])
+    end_i = col(header, ["end"])
+    if min(chrom_i, start_i, end_i) < 0:
+        raise SystemExit("信号表需要 chrom、start、end 列。")
+    marks = [
+        (i, name)
+        for i, name in enumerate(header)
+        if i not in {chrom_i, start_i, end_i} and name.lower() not in {"bin", "name", "id", "strand"}
+    ]
+    if len(marks) < 2:
+        raise SystemExit("至少需要两列组蛋白信号。单列信号不能分成状态。")
+    body = []
+    for row in rows:
+        start, end = num(row[start_i]), num(row[end_i])
+        if not row[chrom_i] or math.isnan(start) or math.isnan(end) or end <= start:
+            continue
+        best_i = 0
+        best_value = float("-inf")
+        for order, (index, _name) in enumerate(marks):
+            value = num(row[index])
+            if math.isnan(value):
+                continue
+            if value > best_value:
+                best_value = value
+                best_i = order
+        if not math.isfinite(best_value):
+            continue
+        mark = marks[best_i][1]
+        state = MARK_STATE.get(mark.lower(), mark)
+        body.append([row[chrom_i], int(start), int(end), state, mark, _fmt4(best_value)])
+    if not body:
+        raise SystemExit("没有可标注的区间。不会返回占位染色质状态。")
+    write_tsv(out / "states.tsv", ["chrom", "start", "end", "state", "mark", "signal"], body)
+    (out / "REPORT.md").write_text(
+        "\n".join(["# 染色质状态", "", f"- bins: {len(body)}", "- 列最大值，不是 ChromHMM。", ""]),
+        encoding="utf-8",
+    )
+    return [{"id": "chromatin.states", "path": "states.tsv", "kind": "table"}]
+
 
 RUNNERS = {
     "enrichment-v1": enrichment,
@@ -1707,6 +1777,7 @@ RUNNERS = {
     "spatial-deconv-v1": spatial_deconv,
     "cancer-cnv-v1": cancer_cnv,
     "enhancer-gene-v1": enhancer_gene,
+    "chromatin-state-v1": chromatin_state,
 }
 
 
