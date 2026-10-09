@@ -351,21 +351,31 @@ def write_outputs(files):
 
 
 def polish_svg(path, counts):
+    """Make the matplotlib SVG a browser `<img>`.
+
+    Matplotlib writes `<?xml?>` plus an external SVG 1.1 DOCTYPE. A comment
+    before that declaration, or the DOCTYPE itself, makes Chrome paint a
+    broken thumbnail. Keep the `<svg>` root and put the count comment inside it.
+    """
     text = path.read_text(encoding="utf-8")
-    comment = (
-        f"<!-- n_plotted={counts['plotted']} n_up={counts['up']} "
-        f"n_down={counts['down']} n_ns={counts['ns']} -->\n"
-    )
-    if 'fill="#ffffff"' not in text:
-        text = re.sub(
+    start = text.find("<svg")
+    if start < 0:
+        return
+    root = text[start:]
+    if 'fill="#ffffff"' not in root:
+        root = re.sub(
             r"(<svg\b[^>]*>)",
             r'\1<rect width="100%" height="100%" fill="#ffffff"/>',
-            text,
+            root,
             count=1,
         )
-    if "n_plotted=" not in text:
-        text = comment + text
-    path.write_text(text, encoding="utf-8")
+    comment = (
+        f"<!-- n_plotted={counts['plotted']} n_up={counts['up']} "
+        f"n_down={counts['down']} n_ns={counts['ns']} -->"
+    )
+    if "n_plotted=" not in root:
+        root = re.sub(r"(<svg\b[^>]*>)", rf"\1{comment}", root, count=1)
+    path.write_text(root, encoding="utf-8")
 
 
 def _boxes_overlap(a, b, pad=3):

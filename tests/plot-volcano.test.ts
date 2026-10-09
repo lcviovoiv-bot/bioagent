@@ -76,6 +76,8 @@ function inkIn(rgb: Buffer, width: number, x0: number, y0: number, x1: number, y
 
 function assertPublicationVolcano(svg: string, table: string, summary: string, index: string, png: Buffer, plotted: number) {
   assert.match(svg, /<svg\b/);
+  assert.equal(/<!DOCTYPE/i.test(svg), false, "external SVG doctype breaks <img> thumbnails");
+  assert.equal(svg.slice(0, svg.search(/<svg\b/)).includes("<?xml"), false);
   assert.match(svg, /DejaVu Sans|font-family/);
   assert.match(svg, /log2 fold change/);
   assert.match(svg, /-log10 adjusted p/);
