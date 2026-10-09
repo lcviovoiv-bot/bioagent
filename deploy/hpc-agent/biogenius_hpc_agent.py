@@ -28,9 +28,9 @@ from typing import Any
 SAFE_COMPONENT = re.compile(r"^[A-Za-z0-9._-]+$")
 JOB_ID_RE = re.compile(r"^job_[A-Za-z0-9._-]+$")
 DEFAULT_PIPELINE = "bulk-rnaseq-fastq-v1"
-# Heavy stage-1 SKUs share one yhbatch entry. They are not claimed unless
-# listed in BIOGENIUS_AGENT_PIPELINES; the map only stops "pipeline is not
-# installed" once an operator allowlists them.
+# Heavy SKUs share one yhbatch entry (stage-1 matrices and the batch-B NGS tables).
+# They are not claimed unless listed in BIOGENIUS_AGENT_PIPELINES; the map only
+# stops "pipeline is not installed" once an operator allowlists them.
 HEAVY_RUN_TASK_PIPELINES = (
     "scrna-seq-v1",
     "proteomics-v1",
@@ -39,6 +39,10 @@ HEAVY_RUN_TASK_PIPELINES = (
     "flow-cyto-v1",
     "trajectory-v1",
     "bulk-bridge-v1",
+    "chipseq-v1",
+    "atac-bulk-v1",
+    "mirna-seq-v1",
+    "methylation-v1",
 )
 TERMINAL = {"completed", "failed", "cancelled"}
 

@@ -80,6 +80,10 @@ describe("server real runners", () => {
       { id: "cell-comm-v1", file: "lr_scores.tsv", needle: /IFNG/ },
       { id: "flow-cyto-v1", file: "clusters.tsv", needle: /CD3/ },
       { id: "immunology-assay-v1", file: "stats.tsv", needle: /IL2/ },
+      { id: "chipseq-v1", file: "peaks_summary.tsv", needle: /TP53_promoter/ },
+      { id: "atac-bulk-v1", file: "accessibility_deg.tsv", needle: /chr1:1000-1200/ },
+      { id: "mirna-seq-v1", file: "mirna_deg.tsv", needle: /hsa-miR-21-5p/ },
+      { id: "methylation-v1", file: "cpg_diff.tsv", needle: /chr17:7661779/ },
     ];
     for (const item of cases) {
       const { workDir } = await runDemo(item.id);

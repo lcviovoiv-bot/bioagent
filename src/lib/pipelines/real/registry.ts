@@ -1,4 +1,5 @@
 import { bulkBridgeRunner } from "@/lib/pipelines/real/runners/deconvolution";
+import { atacRunner, chipseqRunner, methylationRunner, mirnaRunner } from "@/lib/pipelines/real/runners/ngs";
 import { cellCommRunner, glycoRunner, kineticsRunner, molbioRunner } from "@/lib/pipelines/real/runners/sequence";
 import { enrichmentRunner } from "@/lib/pipelines/real/runners/enrichment";
 import { crisprEditRunner, motifRunner, physiologyRunner } from "@/lib/pipelines/real/runners/light-extra";
@@ -23,6 +24,10 @@ const RUNNERS: RealRunner[] = [
   motifRunner,
   crisprEditRunner,
   bulkBridgeRunner,
+  chipseqRunner,
+  atacRunner,
+  mirnaRunner,
+  methylationRunner,
 ];
 
 const BY_ID = new Map(RUNNERS.map((runner) => [runner.pipelineId, runner]));

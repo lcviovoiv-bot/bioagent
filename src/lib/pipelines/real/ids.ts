@@ -23,8 +23,9 @@ export const LIGHT_INPROCESS_IDS = [
 ] as const;
 
 /**
- * Matrices whose cost grows with genes × cells, genes², or a signature solve.
- * Production refuses to run these inside the Next.js process.
+ * Matrices whose cost grows with genes × cells, genes², a signature solve,
+ * or an NGS interval / count / beta table. Production refuses to run these
+ * inside the Next.js process.
  */
 export const HEAVY_TIANHE_IDS = [
   "scrna-seq-v1",
@@ -34,6 +35,11 @@ export const HEAVY_TIANHE_IDS = [
   "flow-cyto-v1",
   "trajectory-v1",
   "bulk-bridge-v1",
+  // Batch B: table-level NGS. Alignment, MACS2, Bismark, and variant calling stay off this list.
+  "chipseq-v1",
+  "atac-bulk-v1",
+  "mirna-seq-v1",
+  "methylation-v1",
 ] as const;
 
 export const SERVER_REAL_RUNNER_IDS = [...LIGHT_INPROCESS_IDS, ...HEAVY_TIANHE_IDS] as const;

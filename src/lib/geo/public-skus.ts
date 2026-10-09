@@ -45,6 +45,10 @@ const BLURBS: Record<string, string> = {
   "scrna-seq-v1": "单细胞 RNA-Seq 标准分析，在国家超算长沙（天河）执行。FASTQ 单细胞不使用 Cell Ranger。",
   "tf-motif-v1": "短序列转录因子 motif 统计，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。",
   "trajectory-v1": "轨迹与 RNA velocity，在国家超算长沙（天河）执行。",
+  "chipseq-v1": "汇总已调用的 ChIP/CUT&Tag 峰表，可选对照重叠。在国家超算长沙（天河）执行。不调用 MACS2，也不比对 FASTQ。",
+  "atac-bulk-v1": "对已定量的 ATAC peak 计数做差异可及性，在国家超算长沙（天河）执行。不调用 MACS2。",
+  "mirna-seq-v1": "对已定量的 miRNA 计数做差异分析，在国家超算长沙（天河）执行。不做短读比对。",
+  "methylation-v1": "对 beta 值做差异甲基化并合并邻近显著位点，在国家超算长沙（天河）执行。不跑 Bismark。",
 };
 
 function splitRow(line: string): string[] | null {

@@ -44,6 +44,8 @@ bash scripts/sync-tianhe-pipelines.sh
 
 - `pipelines/submit_rna_seq.star.sh` → `$TIANHE_PIPELINE_ROOT/pipelines/submit_rna_seq.star.sh`
 - `pipelines/tianhe/{run_task.sh,analysis.py,reference.py,env.sh}`
+
+`chipseq-v1`、`atac-bulk-v1`、`mirna-seq-v1`、`methylation-v1` 与阶段 1 重矩阵共用 `run_task.sh`。提交时 scratch 目录是位置参数 `$7`，队列 `ft_test`。它们只吃已调用峰表、计数或 beta，不在节点上跑 MACS2、Bismark 或比对。人源 `wgs-v1` / `wes-v1` 不在这张表里。
 - `data/genesets/` → `pipelines/tianhe/genesets/`
 
 登录节点上的 `~/pipelines/submit_rna_seq.yhbatch.sh` 应继续调用上面的 star 脚本，而不是另一份手改副本。

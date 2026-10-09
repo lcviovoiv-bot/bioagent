@@ -68,35 +68,35 @@
   {
     "id": "chipseq-v1",
     "name": "ChIP-Seq / CUT&Tag",
-    "description": "peak 调用与注释占位；FASTQ 比对模板预留",
+    "description": "天河上汇总已调用的 narrowPeak/BED（宽度、score、signal），可选与对照峰集做区间重叠。不执行 MACS2，也不比对 FASTQ。",
     "priceFen": 1000,
     "priceMode": "per_sample",
     "defaultCpus": 8,
     "defaultMemMb": 16384,
     "defaultTimeSec": 2400,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "atac-bulk-v1",
     "name": "ATAC-Seq (bulk)",
-    "description": "peak / 开放染色质占位，比对与峰调用模板预留",
+    "description": "天河上对已定量的 peak × 样本计数做差异可及性（Welch + BH）。不执行 MACS2 callpeak，也不比对 BAM/FASTQ。",
     "priceFen": 1000,
     "priceMode": "per_sample",
     "defaultCpus": 8,
     "defaultMemMb": 16384,
     "defaultTimeSec": 2400,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "mirna-seq-v1",
     "name": "小 RNA / miRNA-Seq",
-    "description": "miRNA 定量与差异占位，短读比对模板预留",
+    "description": "天河上对已定量的 miRNA × 样本计数做差异分析（Welch + BH）。不做短读比对或接头切除。",
     "priceFen": 650,
     "priceMode": "per_sample",
     "defaultCpus": 4,
     "defaultMemMb": 8192,
     "defaultTimeSec": 1200,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "bulk-rnaseq-fastq-v1",
@@ -211,13 +211,13 @@
   {
     "id": "methylation-v1",
     "name": "RRBS/WGBS",
-    "description": "甲基化位点与差异占位，比对模板预留",
+    "description": "天河上对 0–1 beta 矩阵做差异甲基化，并把间距不超过 500 bp 的显著 CpG 合并成区域。不跑 Bismark。",
     "priceFen": 2500,
     "priceMode": "per_sample",
     "defaultCpus": 8,
     "defaultMemMb": 32768,
     "defaultTimeSec": 3600,
-    "maturity": "stub"
+    "maturity": "server"
   },
   {
     "id": "sandbox-96",
