@@ -18,6 +18,7 @@ import {
   externalDepsOfSku,
   type NetworkProfile,
 } from "@/lib/pipelines/external-deps";
+import { isGpuWeightSku } from "@/lib/pipelines/real/gpu-weights";
 import { isServerRealRunner } from "@/lib/pipelines/real/ids";
 
 export type FormalUse = "ready" | "needs_env" | "stub" | "deferred" | "blocked";
@@ -111,6 +112,8 @@ export function formalUseOfSku(id: string): FormalUse {
   // Human and non-human WGS/WES stay blocked here. There is no Tianhe caller
   // (BWA/GATK/bcftools). assertPipelineSubmittable still refuses human submits.
   if (id === "wgs-v1" || id === "wes-v1" || id === "sandbox-96") return "blocked";
+  // GPU + unvendored weights. Maturity may still say stub/hybrid; that is not "ready".
+  if (isGpuWeightSku(id)) return "needs_env";
   const maturity = maturityOfSku(id);
   // Former catalog "stubs" now run data-driven local analyze (confirm→run→download).
   // Maturity label may still say stub for product shape; formalUse is ready.
@@ -140,8 +143,9 @@ export function formalNeedsOfSku(id: string): string[] {
   if (id === "literature-search-v1" || id === "structure-query-v1" || id === "pharmacology-admet-v1") return ["public_api"];
   if (id === "bioimaging-seg-v1") return ["model_download"];
   if (id === "sandbox-96") return ["interactive_queue", "hourly_billing"];
-  if (maturityOfSku(id) === "server" || maturityOfSku(id) === "demo") return [];
+  if (!isGpuWeightSku(id) && (maturityOfSku(id) === "server" || maturityOfSku(id) === "demo")) return [];
   const needs: string[] = [];
+  if (isGpuWeightSku(id)) needs.push("gpu", "model_download");
   const runtime = EXISTING_SKU_RUNTIME[id]?.runtimeEnv;
   if (runtime) {
     for (const env of Array.isArray(runtime) ? runtime : [runtime]) {

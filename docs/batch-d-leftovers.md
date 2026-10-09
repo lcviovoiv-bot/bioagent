@@ -30,11 +30,11 @@
 
 下面这些仍是占位，没有提升成真实 runner：
 
-- `sc-foundation-v1`
+- `sc-foundation-v1`（缺 GPU 或权重即拒绝，见下方 Batch L）
 
 缺模型、硬件或外部库，没有可用的本地计算：
 
-- `protein-design-v1`（GPU 权重仍拒绝，见 `docs/batch-j.md`）
+- `protein-design-v1`（GPU 权重仍拒绝，见 `docs/batch-j.md` 与下方 Batch L）
 - `sandbox-96`
 
 `fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 已由 Batch J 接到进程内失败即拒绝的 runner，不再列在这里。短扩增子编辑的独立入口仍是 `crispr-edit-v1`。
@@ -56,3 +56,7 @@
 `bioimaging-seg-v1` 只在 `method=threshold` 时对不超过 64×64 的数值强度表做阈值原型。nnU-Net、配准，以及未设置 GPU 权重时的全分割，都会失败。设置了权重路径也不会在本进程加载模型。
 
 `sandbox-96` 在交互队列和按时计费接通之前拒绝提交。不会创建 96 核会话，也不会按小时扣费。
+
+## Batch L
+
+`protein-design-v1` 与 `sc-foundation-v1` 在缺少 GPU 或未捆绑权重时拒绝提交（`needs_env`）。不返回设计序列，也不返回 Foundation-lite 标签。即使同时看到 GPU 与权重路径，本进程也没有接入 LigandMPNN/BindCraft 或 scGPT/scFoundation/Geneformer 推理，仍然拒绝。

@@ -2588,6 +2588,14 @@ def main(argv: list[str]) -> int:
     out = data / "out"
     out.mkdir(parents=True, exist_ok=True)
     chosen = pipeline_id(data, pipeline)
+    if chosen == "protein-design-v1":
+        raise SystemExit(
+            "蛋白设计需要 GPU 与 LigandMPNN/BindCraft 权重，权重未随仓库捆绑，推理未接入本脚本。拒绝执行，不返回设计序列。"
+        )
+    if chosen == "sc-foundation-v1":
+        raise SystemExit(
+            "单细胞基础模型注释需要 GPU 与 scGPT/scFoundation 权重，权重未随仓库捆绑，推理未接入本脚本。拒绝执行，不返回 Foundation-lite 标签。"
+        )
     refuse_missing_tool(chosen, data)
     runner = RUNNERS.get(chosen)
     if runner is None:

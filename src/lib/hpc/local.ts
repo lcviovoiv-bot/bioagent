@@ -6,6 +6,7 @@ import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { comingSoonSubmissionMessage, stubProductionSubmissionAllowed } from "@/lib/pipelines/catalog";
 import { heavyInProcessRefusal } from "@/lib/pipelines/real/budget";
+import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
 import { executeRealRunner } from "@/lib/pipelines/real/framework";
 import { hasRealRunner } from "@/lib/pipelines/real/registry";
 import { RunnerUserError } from "@/lib/pipelines/real/types";
@@ -117,6 +118,8 @@ export class LocalRunnerAdapter implements HpcAdapter {
         this.throwIfCancelled(rec);
         rec.log += result.log;
         rec.status = "completed";
+      } else if (gpuWeightRefusal(rec.req.pipelineId)) {
+        throw new RunnerUserError(gpuWeightRefusal(rec.req.pipelineId)!);
       } else if (hasRealRunner(rec.req.pipelineId)) {
         const refusal = heavyInProcessRefusal(rec.req.pipelineId);
         if (refusal) throw new RunnerUserError(refusal);

@@ -530,7 +530,7 @@
   {
     "id": "protein-design-v1",
     "name": "蛋白设计",
-    "description": "LigandMPNN / BindCraft 风格设计占位（BioMaster 目录参考，未拷专有技能）。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "需要 GPU 与 LigandMPNN/BindCraft 权重（未随仓库捆绑）。缺少 GPU 或权重时拒绝提交，不返回设计序列。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -706,7 +706,7 @@
   {
     "id": "sc-foundation-v1",
     "name": "单细胞基础模型注释",
-    "description": "Phase 4 foundation-lite：scFoundation / scGPT 零样本注释边界。建议 GPU。不与 CellTypist 参考层混装。权重未捆绑。可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。",
+    "description": "需要 GPU 与 scGPT/scFoundation/Geneformer 权重（未随仓库捆绑）。缺少 GPU 或权重时拒绝提交，不返回 Foundation-lite 标签，也不与 CellTypist 混装。",
     "priceFen": 2000,
     "priceMode": "per_run",
     "defaultCpus": 8,

@@ -38,6 +38,8 @@ describe("formalUse honesty", () => {
     assert.equal(formalUseOfSku("spatial-tx-v1"), "ready");
     assert.match(catalogHonestyNote("scrna-seq-v1"), /PCA|矩阵/);
     assert.match(catalogHonestyNote("spatial-tx-v1"), /天河|Moran/);
+    assert.equal(formalUseOfSku("protein-design-v1"), "needs_env");
+    assert.equal(formalUseOfSku("sc-foundation-v1"), "needs_env");
     assert.equal(formalUseOfSku("sc-annotation-v1"), "ready");
     assert.equal(formalUseOfSku("sc-batch-v1"), "ready");
     assert.deepEqual(

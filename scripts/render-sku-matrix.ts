@@ -78,6 +78,8 @@ function needsOf(id: string, phase: string): string {
   if (id === "pathology-image-v1") return "256×256 以内的数值 mask，或 5000 行以内的测量表。不读 SVS，不加载 GPU 权重。";
   if (id === "bioimaging-seg-v1") return "仅 method=threshold 的不超过 64×64 数值强度表。没有 GPU 权重，或请求 nnU-Net / 配准时失败。即使设置了权重路径，本进程也不加载模型。不解析 NIfTI/DICOM。";
   if (id === "sandbox-96") return "交互队列和按时计费未接通。提交即拒绝，不创建 96 核会话，不返回占位结果。";
+  if (id === "protein-design-v1") return "需要 GPU 与 LigandMPNN/BindCraft 权重。权重未捆绑，缺 GPU 或权重时拒绝，不返回设计序列。";
+  if (id === "sc-foundation-v1") return "需要 GPU 与 scGPT/scFoundation 权重。权重未捆绑，缺则拒绝，不跑 Foundation-lite。";
   if (isLightInProcessRunner(id)) return "Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。";
   if (isHeavyTianheRunner(id)) return "天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。";
   if (phase === "2") return "比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。";

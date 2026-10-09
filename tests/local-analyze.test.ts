@@ -87,7 +87,15 @@ describe("local data-driven analyze", () => {
     const { PIPELINES } = await import("../src/lib/pipelines/catalog");
     const blocked = new Set(["wgs-v1", "wes-v1"]);
     // Skip SKUs with dedicated non-stub runners (still wired, covered elsewhere).
-    const skipDedicated = new Set(["plot-agent-v1", "plot-pro-v1", "bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1"]);
+    const skipDedicated = new Set([
+      "plot-agent-v1",
+      "plot-pro-v1",
+      "bulk-rnaseq-v1",
+      "bulk-rnaseq-fastq-v1",
+      // Batch L: missing GPU/weights must not write a success report.
+      "protein-design-v1",
+      "sc-foundation-v1",
+    ]);
     for (const pipe of PIPELINES) {
       if (blocked.has(pipe.id) || skipDedicated.has(pipe.id)) continue;
       const workDir = await workWithDemoCounts();

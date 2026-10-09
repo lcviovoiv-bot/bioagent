@@ -311,7 +311,8 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "protein-design-v1",
     name: "蛋白设计",
-    description: `LigandMPNN / BindCraft 风格设计占位（BioMaster 目录参考，未拷专有技能）。${HONEST_HYBRID}`,
+    description:
+      "需要 GPU 与 LigandMPNN/BindCraft 权重（未随仓库捆绑）。缺少 GPU 或权重时拒绝提交，不返回设计序列。",
     priceFen: 800,
     priceMode: "per_run",
     unit: "次",
