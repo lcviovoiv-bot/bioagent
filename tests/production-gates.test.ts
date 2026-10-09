@@ -2,14 +2,12 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 /**
- * Production gates: catalog SKUs are data-driven and submittable; human
- * genetics stay refused; sandbox money defaults off in production.
+ * Production gates: catalog SKUs are data-driven and submittable. Called-VCF
+ * WGS/WES pass the submit gate. Sandbox money defaults off in production.
  */
 describe("production gating", () => {
   it("catalog SKUs stay submittable in production (data-driven local runners)", async () => {
-    const { assertPipelineSubmittable, productionComputeWired, HUMAN_GENETICS_REFUSAL } = await import(
-      "../src/lib/pipelines/catalog"
-    );
+    const { assertPipelineSubmittable, productionComputeWired } = await import("../src/lib/pipelines/catalog");
     const prevNodeEnv = process.env.NODE_ENV;
     try {
       process.env.NODE_ENV = "production";
@@ -24,9 +22,9 @@ describe("production gating", () => {
       assert.ok(assertPipelineSubmittable("biogenius-v1", {}));
       assert.ok(assertPipelineSubmittable("plot-agent-v1", {}));
       assert.ok(assertPipelineSubmittable("bulk-rnaseq-fastq-v1", {}));
-      assert.throws(() => assertPipelineSubmittable("wgs-v1", { species: "human" }), (e: unknown) => {
-        return e instanceof Error && e.message === HUMAN_GENETICS_REFUSAL;
-      });
+      assert.equal(assertPipelineSubmittable("wgs-v1", { species: "human" }).id, "wgs-v1");
+      assert.equal(assertPipelineSubmittable("wes-v1", { species: "human" }).id, "wes-v1");
+      assert.equal(assertPipelineSubmittable("sandbox-96").id, "sandbox-96");
     } finally {
       if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = prevNodeEnv;

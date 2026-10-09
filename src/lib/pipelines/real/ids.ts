@@ -91,6 +91,9 @@ export const HEAVY_TIANHE_IDS = [
   // Batch H: BAM/PAF/SV summary and summary-statistics QC. Not assembly or a GWAS caller.
   "longread-v1",
   "gwas-v1",
+  // Called-VCF QC only. BWA / GATK / bcftools stay unwired and fail closed.
+  "wgs-v1",
+  "wes-v1",
 ] as const;
 
 export const SERVER_REAL_RUNNER_IDS = [...LIGHT_INPROCESS_IDS, ...HEAVY_TIANHE_IDS] as const;

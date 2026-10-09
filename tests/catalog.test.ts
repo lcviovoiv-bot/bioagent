@@ -234,10 +234,10 @@ describe("pipeline catalog", () => {
     }
   });
 
-  it("blocks human WGS/WES and allows explicit mouse", () => {
-    assert.throws(() => assertPipelineSubmittable("wgs-v1", { species: "human" }), /人类遗传资源/);
-    assert.throws(() => assertPipelineSubmittable("wes-v1"), /人类遗传资源/);
-    assert.throws(() => assertPipelineSubmittable("ngs-analysis-v1", { species: "human", assay: "wes" }), /人类遗传资源/);
+  it("accepts human WGS/WES and allows explicit mouse", () => {
+    assert.equal(assertPipelineSubmittable("wgs-v1", { species: "human" }).id, "wgs-v1");
+    assert.equal(assertPipelineSubmittable("wes-v1").id, "wes-v1");
+    assert.equal(assertPipelineSubmittable("ngs-analysis-v1", { species: "human", assay: "wes" }).id, "ngs-analysis-v1");
     assert.equal(assertPipelineSubmittable("ngs-analysis-v1", { species: "mouse", assay: "rna" }).id, "ngs-analysis-v1");
     assert.equal(assertPipelineSubmittable("enrichment-v1").id, "enrichment-v1");
     assert.equal(creditsCopy(2000, "样本"), "20 积分 / 样本");
@@ -246,7 +246,7 @@ describe("pipeline catalog", () => {
   it("does not describe stub catalog as scientifically live", () => {
     const items = catalogListItems();
     const wgs = items.find((p) => p.id === "wgs-v1");
-    assert.ok(wgs?.description.includes("人源默认不可提交"));
+    assert.match(wgs?.description ?? "", /已呼叫的 VCF|BWA/);
     const plot = items.find((p) => p.id === "plot-agent-v1");
     assert.ok(plot?.description.includes("演示分析"));
     assert.equal(plot?.description.includes("禁网沙箱"), false);

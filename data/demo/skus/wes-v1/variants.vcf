@@ -1,0 +1,8 @@
+##fileformat=VCFv4.2
+##source=biogenius-demo
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+chr1	100	rs1	A	G	60	PASS	.
+chr1	200	rs2	C	T	50	PASS	.
+chr1	300	rs3	G	C	40	PASS	.
+chr2	400	rs4	AT	A	30	PASS	.
+chr2	500	rs5	A	T	20	LowQual	.

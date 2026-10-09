@@ -2,7 +2,7 @@
 
 生产机（2026-10-08 盘点）是 2 vCPU / 1.9 GB，没有 R，系统 Python 没有科学计算包。
 轻量统计（富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑、克隆型、丰度表、突变表计数、生长曲线、无细胞产量、NGS 编排、免疫签名打分、UniProt/GEO/ClinVar 查询、PubMed 只读检索、已上线空间专家编排、离线 LD 遗传度、离线方案检索、CellAgent 对 sc-annotation 的转发、工具总线、PDB/AlphaFold 与 openFDA 只读查询、小型 FBA、短序列密码子、编辑结局复用、移液脚本语法、小型 mask、不超过 64×64 的影像阈值原型）留在生产机进程内，并有硬性输入上限。
-单细胞聚类、蛋白组差异、WGCNA 式共表达、配体受体、流式分群、拟时序、反卷积，以及 ChIP 峰表、ATAC/miRNA 计数、甲基化 beta 表、Perturb-seq guide 对比、空间签名投影、segment 表、增强子-基因距离、染色质信号表、长读长 BAM/PAF/SV 汇总和 GWAS summary statistics，在天河计算节点跑（aarch64，分区 ft_test 64 核 / 126 GB，scratch 为 yhbatch 第 7 个参数）。生产机拒绝在进程内跑这些。遗传度只在离线 LD score 齐全时于进程内回归，方案检索只查离线索引。人源 WGS/WES 仍不可提交。
+单细胞聚类、蛋白组差异、WGCNA 式共表达、配体受体、流式分群、拟时序、反卷积，以及 ChIP 峰表、ATAC/miRNA 计数、甲基化 beta 表、Perturb-seq guide 对比、空间签名投影、segment 表、增强子-基因距离、染色质信号表、长读长 BAM/PAF/SV 汇总、GWAS summary statistics 和已呼叫的 WGS/WES VCF，在天河计算节点跑（aarch64，分区 ft_test 64 核 / 126 GB，scratch 为 yhbatch 第 7 个参数）。生产机拒绝在进程内跑这些。遗传度只在离线 LD score 齐全时于进程内回归，方案检索只查离线索引。WGS/WES 不跑 BWA/GATK/bcftools。
 链路大约会断 10 分钟：SSH 在 `HPC_SSH_RETRY_BUDGET_MS`（默认 600000）内重试。进程内轮询带文件锁（`src/lib/hpc/ssh-poller.ts`），断线不会把作业记成失败。
 
 参考基因组目录：`$TIANHE_REF_ROOT/<species>/<build>/manifest.json`（默认 `/vol8/home/hnyy_lc/zhisheng-test/ref`）。
@@ -44,7 +44,7 @@
 | mirna-seq-v1 | 小 RNA / miRNA-Seq | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：miRNA 计数矩阵差异（Welch+BH）。不做短读比对。 | S | P1 |
 | molbio-clone-v1 | 分子克隆 / 引物 / sgRNA | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。 | S | P1 |
 | multiomics-grn-v1 | 多组学调控网络 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。 | S | P1 |
-| ngs-analysis-v1 | NGS 分析编排 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 生产机进程内路由到已接通的 ChIP / ATAC / miRNA / 甲基化 runner。人源 WGS/WES 拒绝。生产机不改跑这些重表。 | S | P1 |
+| ngs-analysis-v1 | NGS 分析编排 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 生产机进程内路由到已接通的 ChIP / ATAC / miRNA / 甲基化 runner，以及已呼叫 VCF 的 WGS/WES。生产机不改跑这些重表。 | S | P1 |
 | pathology-image-v1 | 病理影像定量 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 256×256 以内的数值 mask，或 5000 行以内的测量表。不读 SVS，不加载 GPU 权重。 | S | P1 |
 | perturb-seq-v1 | Perturb-seq / CRISPR 筛选 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | guide 相对 non-targeting 的 Welch + BH，天河 yhbatch（scratch $7，ft_test）。不是 Cell Ranger。 | S | P1 |
 | pharmacology-admet-v1 | ADMET / 药物安全查询 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 只读 openFDA 不良事件与药品标签相互作用。本地 ADMET 模型未安装时失败，不返回预测值。RxNav interaction 返回 HTTP 404，不使用。 | S | P1 |
@@ -73,12 +73,12 @@
 | tme-immune-v1 | 肿瘤微环境免疫刻画 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 生产机进程内离线免疫签名均值，Cytotoxic≥TAM 为 hot。请求 CIBERSORTx 时失败。 | S | P1 |
 | tooluniverse-bus-v1 | ToolUniverse 工具总线 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 按 routes.tsv 调用已注册真实 SKU。缺凭证或未注册的边失败，不跳过。不是 Scanpy。 | S | P1 |
 | trajectory-v1 | 轨迹 / RNA velocity | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。 | S | P1 |
-| tumor-mut-pack-v1 | 肿瘤突变解读套餐 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 已给出突变表的 class/gene/sample 计数。不呼叫变异，不给用药建议。人源 WGS/WES 仍不可提交。 | S | P1 |
+| tumor-mut-pack-v1 | 肿瘤突变解读套餐 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 已给出突变表的 class/gene/sample 计数。不呼叫变异，不给用药建议。已呼叫 VCF 请提交 wgs-v1 或 wes-v1。 | S | P1 |
+| wes-v1 | WES 重测序 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh 汇总已呼叫 VCF；有靶区 BED 时计算 on-target。BWA、GATK、bcftools 未接入，FASTQ/BAM 失败。 | S | P1 |
+| wgs-v1 | WGS 重测序 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh 汇总已呼叫 VCF 的 SNV、indel 与 Ti/Tv。BWA、GATK、bcftools 未接入，FASTQ/BAM 失败，不返回占位位点。 | S | P1 |
 | protein-design-v1 | 蛋白设计 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 需要 GPU 与 LigandMPNN/BindCraft 权重。权重未捆绑，缺 GPU 或权重时拒绝，不返回设计序列。 | L | P2 |
 | sc-foundation-v1 | 单细胞基础模型注释 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 需要 GPU 与 scGPT/scFoundation 权重。权重未捆绑，缺则拒绝，不跑 Foundation-lite。 | L | P2 |
-| wes-v1 | WES 重测序 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
-| wgs-v1 | WGS 重测序 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
-| sandbox-96 | 96 核交互沙箱 | 3 | 交互队列未接通（拒绝提交，不按小时扣费，不返回占位会话） | stub | stub | REPORT.md, MANIFEST.tsv | 交互队列和按时计费未接通。提交即拒绝，不创建 96 核会话，不返回占位结果。 | M | P3 |
+| sandbox-96 | 96 核交互沙箱 | 3 | 可提交；缺交互队列或按时计费时失败（needs_env / needs_feature），不返回占位会话 | stub | stub | REPORT.md, MANIFEST.tsv | 提交后进入 runner。缺 BIOGENIUS_INTERACTIVE_QUEUE 或 BIOGENIUS_HOURLY_BILLING=1 时失败（needs_env）。开关已设置但没有会话分配器时失败（needs_feature）。不创建占位会话，不按小时记成一次成功。 | M | P3 |
 
 共 69 个 SKU。
 
@@ -90,13 +90,11 @@
 
 ## 仍未接通
 
-下面这些没有真实 runner。生产环境拒绝提交，不会返回占位结果。原因和分组见 `docs/batch-d-leftovers.md`。
-人源 `wgs-v1` / `wes-v1` 另外被合规门禁挡住。`physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 已在阶段 1 进程内运行，故意没有 `analysis.py` 副本。
-人源 WGS/WES 请求在 `ngs-analysis-v1` 上同样拒绝。RCTD / SPOTlight、CIBERSORTx、ABC、ASCAT / NMF 在对应 SKU 上请求即失败，不用表级结果冒充。
-`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 也在阶段 1 进程内运行，故意没有 `analysis.py` 副本。`protein-design-v1`、`sc-foundation-v1` 缺 GPU 或未捆绑权重时拒绝提交，不返回设计序列或 Foundation-lite 标签。`bioimaging-seg-v1` 只做小图阈值原型，不把阈值结果写成 nnU-Net。`sandbox-96` 在交互队列和按时计费接通前拒绝提交，不返回占位会话。
+下面这些没有阶段 1 的真实 runner。`sandbox-96` 可以提交，作业在 needs_env 或 needs_feature 处失败。其余条目在生产环境拒绝提交，不会返回占位结果。原因和分组见 `docs/batch-d-leftovers.md`。
+`physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 已在阶段 1 进程内运行，故意没有 `analysis.py` 副本。
+`wgs-v1` / `wes-v1` 只汇总已呼叫 VCF。请求 BWA、GATK、bcftools，或目录里出现 FASTQ/BAM，作业失败，不返回占位位点。`ngs-analysis-v1` 会把 WGS/WES assay 转给这两条。RCTD / SPOTlight、CIBERSORTx、ABC、ASCAT / NMF 在对应 SKU 上请求即失败，不用表级结果冒充。
+`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 也在阶段 1 进程内运行，故意没有 `analysis.py` 副本。`protein-design-v1`、`sc-foundation-v1` 仍不接通。`bioimaging-seg-v1` 只做小图阈值原型，不把阈值结果写成 nnU-Net。`sandbox-96` 可以提交，但缺交互队列或按时计费时 needs_env 失败；没有会话分配器时 needs_feature 失败，不返回占位会话。
 
 - `protein-design-v1` 蛋白设计
 - `sc-foundation-v1` 单细胞基础模型注释
-- `wes-v1` WES 重测序
-- `wgs-v1` WGS 重测序
 - `sandbox-96` 96 核交互沙箱

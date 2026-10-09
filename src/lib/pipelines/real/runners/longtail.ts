@@ -126,7 +126,7 @@ export const tumorMutRunner: RealRunner = {
   deps: [{ id: "node", kind: "node", required: true, purpose: "已给出突变表的类型、基因和样本计数" }],
   demoFiles: [{ src: "data/demo/skus/tumor-mut-pack-v1/mutations.tsv", dest: "mutations.tsv" }],
   async run(ctx) {
-    refuseSequencing(ctx, "肿瘤突变套餐只汇总已经给出的突变表。不从 FASTQ/BAM 呼叫变异，也不做用药注释。人源 WGS/WES 测序仍不可提交。");
+    refuseSequencing(ctx, "肿瘤突变套餐只汇总已经给出的突变表。不从 FASTQ/BAM 呼叫变异，也不做用药注释。已呼叫 VCF 请提交 wgs-v1 或 wes-v1。");
     const src = requireInput(ctx.inputs, ["mutations.tsv", "maf.tsv", "variants.tsv"], "需要突变表（sample, gene, class）。");
     const table = parseTable(src.text);
     if (table.rows.length > 20_000) throw new RunnerUserError(`突变 ${table.rows.length} 行，进程内上限 20000。`);
@@ -152,7 +152,7 @@ export const tumorMutRunner: RealRunner = {
       logs: [],
       summary: `汇总 ${used} 条突变、${byGene.size} 个基因、${bySample.size} 个样本。出现最多的基因是 ${geneRows[0]?.[0] || "无"}。`,
       method: "按 class、gene、sample 计数。不重新比对，不查药物知识库。",
-      limitations: "不是 Mutect、VEP 或 OncoKB。不从 FASTQ/BAM 呼叫变异，不给用药建议。人源 WGS/WES 测序仍不可提交。超过 20000 行会拒绝。",
+      limitations: "不是 Mutect、VEP 或 OncoKB。不从 FASTQ/BAM 呼叫变异，不给用药建议。已呼叫 VCF 请提交 wgs-v1 或 wes-v1。超过 20000 行会拒绝。",
       outputs: [
         { id: "tumor.class", filename: "by_class.tsv", kind: "table", contents: tsv(["class", "n"], [...byClass.entries()].map(([name, count]) => [name, String(count)])) },
         { id: "tumor.gene", filename: "by_gene.tsv", kind: "table", contents: tsv(["gene", "n"], geneRows) },

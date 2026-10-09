@@ -83,9 +83,16 @@ describe("local data-driven analyze", () => {
     assert.equal(report.includes("占位结果"), false);
   });
 
-  it("every non-blocked catalog SKU finishes with REPORT.md / MANIFEST.tsv via stub entry", async () => {
+  it("refuses a generic success report for called-VCF and the 96-core sandbox", async () => {
+    for (const id of ["wgs-v1", "wes-v1", "sandbox-96"]) {
+      const workDir = await workWithDemoCounts();
+      await assert.rejects(() => runPipelineStub({ pipelineId: id, workDir }), /不走通用本地分析/);
+      await assert.rejects(() => readFile(join(workDir, "out", "REPORT.md"), "utf8"));
+    }
+  });
+
+  it("every other catalog SKU finishes with REPORT.md / MANIFEST.tsv via stub entry", async () => {
     const { PIPELINES } = await import("../src/lib/pipelines/catalog");
-    const blocked = new Set(["wgs-v1", "wes-v1"]);
     // Skip SKUs with dedicated non-stub runners (still wired, covered elsewhere).
     const skipDedicated = new Set([
       "plot-agent-v1",
@@ -95,9 +102,13 @@ describe("local data-driven analyze", () => {
       // Batch L: missing GPU/weights must not write a success report.
       "protein-design-v1",
       "sc-foundation-v1",
+      // Called-VCF and interactive sandbox fail closed instead of a generic report.
+      "wgs-v1",
+      "wes-v1",
+      "sandbox-96",
     ]);
     for (const pipe of PIPELINES) {
-      if (blocked.has(pipe.id) || skipDedicated.has(pipe.id)) continue;
+      if (skipDedicated.has(pipe.id)) continue;
       const workDir = await workWithDemoCounts();
       const result = await runPipelineStub({ pipelineId: pipe.id, workDir });
       assert.ok(result.log.length > 0, `${pipe.id} should emit a log`);

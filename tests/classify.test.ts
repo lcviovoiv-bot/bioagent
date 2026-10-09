@@ -23,8 +23,8 @@ describe("classifyZhishengQuery", () => {
     assert.equal(classifyZhishengQuery("规划 ChIP-seq peak calling"), "biogenius");
   });
 
-  it("keeps human genetics WGS closed", () => {
-    assert.equal(classifyZhishengQuery("做人源全基因组 WGS"), "coming_soon");
+  it("routes human WGS into the BioGenius planner", () => {
+    assert.equal(classifyZhishengQuery("做人源全基因组 WGS"), "biogenius");
   });
 
   it("routes Hi-C to BioGenius multi-agent", () => {

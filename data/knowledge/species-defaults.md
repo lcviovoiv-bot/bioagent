@@ -15,5 +15,5 @@ tags: [species, mouse, 小鼠, arabidopsis, 拟南芥, zebrafish, 斑马鱼, rat
 | 斑马鱼 | zebrafish | GRCz11 | treat / ctrl | 6 |
 | 大鼠 | rat | mRatBN7.2 | treat / ctrl | 6 |
 
-人源 **细胞系** bulk 表达矩阵可按小鼠同款参数起草，但 **人源 WGS/WES 基因组重测序不开放**。
+人源 **细胞系** bulk 表达矩阵可按小鼠同款参数起草。人源 WGS/WES 可以提交，但只汇总已经呼叫好的 VCF，不从 FASTQ 做 BWA/GATK 呼叫。
 未写明物种时默认小鼠，与演示数据一致。

@@ -215,9 +215,13 @@ describe("public capability catalog", () => {
       assert.equal(sku?.live, true, id);
       assert.equal(sku?.place, "国家超算长沙（天河）", id);
     }
-    for (const banned of ["wgs-v1", "wes-v1"]) {
-      assert.equal(ids.has(banned), false, banned);
+    for (const id of ["wgs-v1", "wes-v1"]) {
+      const sku = skus.find((item) => item.id === id);
+      assert.ok(sku, id);
+      assert.equal(sku?.live, true, id);
+      assert.match(sku?.summary ?? "", /已呼叫|VCF/, id);
     }
+    assert.equal(ids.has("sandbox-96"), false);
     const page = read("src/app/capabilities/page.tsx");
     assert.doesNotMatch(page, /hic-v1|chipseq-v1|wgs-v1|wes-v1|Hi-C|ChIP/);
     assert.match(page, /国家超算长沙（天河）/);

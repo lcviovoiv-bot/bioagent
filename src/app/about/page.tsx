@@ -60,7 +60,7 @@ export default function AboutPage() {
         比较适合做转录组等常用生信分析的研究生、博后和 PI 课题组，以及想少运维、把算力成本看清楚、用对话推进分析的实验室。
       </p>
       <p className="mt-3 leading-relaxed text-muted-foreground">
-        若希望不看计划就提交，或需要绕过合规审核（例如人源 WGS/WES 等敏感分析），这里对不上：站点对这类敏感分析有拦截或限制，不要理解成可以随意跑人全基因组。平台也不能替代湿实验结论，不会秒出顶刊级结果。
+        若希望不看计划就提交，这里对不上。人源 WGS/WES 可以提交，但当前只汇总已经呼叫好的 VCF，不会从 FASTQ 做比对或变异呼叫。平台也不能替代湿实验结论，不会秒出顶刊级结果。
       </p>
 
       <h2 className="mt-10 text-xl font-semibold">怎么开始试用</h2>

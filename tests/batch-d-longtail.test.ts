@@ -4,12 +4,12 @@ import { spawnSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { assertPipelineSubmittable, HUMAN_GENETICS_REFUSAL } from "../src/lib/pipelines/catalog";
+import { assertPipelineSubmittable } from "../src/lib/pipelines/catalog";
 import { formalUseOfSku } from "../src/lib/pipelines/formal-use";
 import { stageServerRunnerDemo } from "../src/lib/pipelines/real/demo";
 import { executeRealRunner } from "../src/lib/pipelines/real/framework";
 import { hasRealRunner } from "../src/lib/pipelines/real/registry";
-import { isHeavyTianheRunner, isLightInProcessRunner, isServerRealRunner } from "../src/lib/pipelines/real/ids";
+import { isHeavyTianheRunner, isLightInProcessRunner } from "../src/lib/pipelines/real/ids";
 import { RunnerUserError } from "../src/lib/pipelines/real/types";
 
 const LOCAL = ["tcr-bcr-v1", "metagenome-v1", "tumor-mut-pack-v1", "bacterial-genome-v1", "cell-free-tx-v1"] as const;
@@ -36,15 +36,15 @@ describe("batch D long-tail runners", () => {
       assert.equal(formalUseOfSku(id), "ready", id);
     }
     for (const id of ["wgs-v1", "wes-v1"]) {
-      assert.equal(isServerRealRunner(id), false, id);
-      assert.equal(hasRealRunner(id), false, id);
+      assert.equal(isHeavyTianheRunner(id), true, id);
+      assert.equal(hasRealRunner(id), true, id);
+      assert.equal(formalUseOfSku(id), "ready", id);
+      assert.equal(assertPipelineSubmittable(id, { species: "human" }).id, id);
     }
     for (const id of ["chipseq-v1", "atac-bulk-v1", "mirna-seq-v1", "methylation-v1"]) {
       assert.equal(isHeavyTianheRunner(id), true, id);
       assert.equal(hasRealRunner(id), true, id);
     }
-    assert.throws(() => assertPipelineSubmittable("wgs-v1", { species: "human" }), new RegExp(HUMAN_GENETICS_REFUSAL));
-    assert.throws(() => assertPipelineSubmittable("wes-v1", { species: "human" }), new RegExp(HUMAN_GENETICS_REFUSAL));
   });
 
   it("summarizes repertoire, abundance, mutations, growth, and cell-free yield", async () => {

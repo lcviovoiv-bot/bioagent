@@ -364,7 +364,7 @@ export async function runZhisheng(input: {
     reply ||=
       mode === "catalog"
         ? "【目录模式】请点选下方流程起草草案。确认后才会预冻结积分。"
-        : "请点选下方流程起草草案。确认后才会预冻结积分。人源 WGS/WES 默认不可提交。";
+        : "请点选下方流程起草草案。确认后才会预冻结积分。";
   } else if (classifyZhishengQuery(q) === "coming_soon") {
     reply ||= HUMAN_GENETICS_REFUSAL;
     cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -871,7 +871,7 @@ async function callDeepseek(
       "对话里说「批准」不会预冻结积分，也不会提交计算。用户须在右侧任务卡点击批准后才会预冻结积分并逐步编排。分析按步骤推进，不是一键黑盒跑完。" +
       "用积分描述费用，不要用人民币符号。" +
       "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
-      "人源 WGS/WES 未合规，不得起草人源计划。" +
+      "人源 WGS/WES 只汇总已经呼叫好的 VCF，不从 FASTQ 做 BWA/GATK 呼叫；缺工具时作业失败，不要声称已经完成变异检测。96 核沙箱在交互队列未接通时会失败，不要声称已经开了 96 核会话。" +
       (ctx
         ? "你可以用 list_uploaded_files / read_uploaded_table 读取用户上传的数据（只读）。" +
           "FASTQ/FQ 原始读段不能按表格预览，但可以直接用于 Bulk RNA-Seq FASTQ 全流程；看到这类文件时不要说它们不可用。" +

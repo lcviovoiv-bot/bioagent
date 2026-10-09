@@ -14,7 +14,7 @@ import { executeRealRunner } from "../src/lib/pipelines/real/framework";
 import { isHeavyTianheRunner, isLightInProcessRunner, isServerRealRunner } from "../src/lib/pipelines/real/ids";
 import { getRealRunner } from "../src/lib/pipelines/real/registry";
 import {
-  SANDBOX_96_REFUSAL,
+  sandbox96Blocker,
   bioimagingFullSegRefusal,
   bioimagingGpuWeightsConfigured,
 } from "../src/lib/pipelines/real/runners/batch-k";
@@ -39,8 +39,8 @@ describe("batch K imaging and sandbox fail-closed", () => {
     assert.equal(isServerRealRunner("sandbox-96"), false);
     assert.equal(isLightInProcessRunner("sandbox-96"), false);
     assert.equal(getPipeline("sandbox-96").requiresTianhe, "local");
-    assert.equal(formalUseOfSku("sandbox-96"), "blocked");
-    assert.deepEqual(formalNeedsOfSku("sandbox-96"), ["interactive_queue", "hourly_billing"]);
+    assert.equal(formalUseOfSku("sandbox-96"), "needs_env");
+    assert.deepEqual(formalNeedsOfSku("sandbox-96"), ["interactive_queue", "hourly_billing", "needs_feature"]);
     assert.equal(pipelineIsBillable("sandbox-96"), false);
     assert.ok(getRealRunner("sandbox-96"));
     assert.equal(isLightInProcessRunner("pathology-image-v1"), true);
@@ -49,18 +49,58 @@ describe("batch K imaging and sandbox fail-closed", () => {
     assert.equal(getRealRunner("protocols-lookup-v1")?.pipelineId, "protocols-lookup-v1");
   });
 
-  it("refuses sandbox-96 before a plan can freeze hourly credits", () => {
-    assert.throws(() => assertPipelineSubmittable("sandbox-96"), new RegExp(SANDBOX_96_REFUSAL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  it("lets sandbox-96 through the submit gate", () => {
+    assert.equal(assertPipelineSubmittable("sandbox-96").id, "sandbox-96");
   });
 
   it("refuses a sandbox job instead of writing a placeholder session", async () => {
+    const prevQueue = process.env.BIOGENIUS_INTERACTIVE_QUEUE;
+    const prevBilling = process.env.BIOGENIUS_HOURLY_BILLING;
+    delete process.env.BIOGENIUS_INTERACTIVE_QUEUE;
+    delete process.env.BIOGENIUS_HOURLY_BILLING;
     const workDir = await workDirWith({ "note.txt": "please start 96 cores" });
-    await assert.rejects(() => executeRealRunner({ pipelineId: "sandbox-96", workDir }), (error: unknown) => {
-      assert.ok(error instanceof RunnerUserError);
-      assert.equal((error as Error).message, SANDBOX_96_REFUSAL);
-      return true;
-    });
-    await rm(workDir, { recursive: true, force: true });
+    try {
+      await assert.rejects(() => executeRealRunner({ pipelineId: "sandbox-96", workDir }), (error: unknown) => {
+        assert.ok(error instanceof RunnerUserError);
+        assert.equal((error as Error).message, sandbox96Blocker());
+        assert.match((error as Error).message, /needs_env/);
+        return true;
+      });
+      const names = await readFile(join(workDir, "out", "session.json"), "utf8").then(
+        () => ["session.json"],
+        () => [] as string[],
+      );
+      assert.deepEqual(names, []);
+    } finally {
+      if (prevQueue === undefined) delete process.env.BIOGENIUS_INTERACTIVE_QUEUE;
+      else process.env.BIOGENIUS_INTERACTIVE_QUEUE = prevQueue;
+      if (prevBilling === undefined) delete process.env.BIOGENIUS_HOURLY_BILLING;
+      else process.env.BIOGENIUS_HOURLY_BILLING = prevBilling;
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("fails needs_feature when the queue and billing switches are set", async () => {
+    const prevQueue = process.env.BIOGENIUS_INTERACTIVE_QUEUE;
+    const prevBilling = process.env.BIOGENIUS_HOURLY_BILLING;
+    process.env.BIOGENIUS_INTERACTIVE_QUEUE = "ft_interact";
+    process.env.BIOGENIUS_HOURLY_BILLING = "1";
+    const workDir = await workDirWith({ "note.txt": "please start 96 cores" });
+    try {
+      await assert.rejects(() => executeRealRunner({ pipelineId: "sandbox-96", workDir }), (error: unknown) => {
+        assert.ok(error instanceof RunnerUserError);
+        assert.match((error as Error).message, /needs_feature/);
+        assert.equal((error as Error).message, sandbox96Blocker());
+        return true;
+      });
+      await assert.rejects(() => readFile(join(workDir, "out", "session.json"), "utf8"));
+    } finally {
+      if (prevQueue === undefined) delete process.env.BIOGENIUS_INTERACTIVE_QUEUE;
+      else process.env.BIOGENIUS_INTERACTIVE_QUEUE = prevQueue;
+      if (prevBilling === undefined) delete process.env.BIOGENIUS_HOURLY_BILLING;
+      else process.env.BIOGENIUS_HOURLY_BILLING = prevBilling;
+      await rm(workDir, { recursive: true, force: true });
+    }
   });
 
   it("runs the 4×4 threshold prototype and says it is not nnU-Net", async () => {

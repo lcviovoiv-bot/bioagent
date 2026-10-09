@@ -1,9 +1,9 @@
 import { isFastqName } from "@/lib/pipelines/bulk-rnaseq-fastq";
-import { HUMAN_GENETICS_REFUSAL, inferSpecies } from "@/lib/pipelines/catalog";
 import { heavyInProcessRefusal } from "@/lib/pipelines/real/budget";
 import { findInput, tsv } from "@/lib/pipelines/real/tables";
 import { RunnerUserError, type RealRunner, type RunnerContext, type RunnerOutput } from "@/lib/pipelines/real/types";
 import { atacRunner, chipseqRunner, methylationRunner, mirnaRunner } from "@/lib/pipelines/real/runners/ngs";
+import { wesRunner, wgsRunner } from "@/lib/pipelines/real/runners/variants";
 
 const ASSAY = /wes|wgs|variant|mutect|germline|somatic|外显子|全基因组/i;
 
@@ -12,6 +12,8 @@ const CHILDREN: Record<string, RealRunner> = {
   "atac-bulk-v1": atacRunner,
   "mirna-seq-v1": mirnaRunner,
   "methylation-v1": methylationRunner,
+  "wes-v1": wesRunner,
+  "wgs-v1": wgsRunner,
 };
 
 function assayText(params: Record<string, unknown>): string {
@@ -21,8 +23,8 @@ function assayText(params: Record<string, unknown>): string {
 export function routeNgsChild(params: Record<string, unknown>, inputs: Map<string, string>): { child: string; reason: string } {
   const assay = assayText(params);
   if (ASSAY.test(assay)) {
-    if (inferSpecies(params) === "human") throw new RunnerUserError(HUMAN_GENETICS_REFUSAL);
-    throw new RunnerUserError("wes-v1 / wgs-v1 没有接通的分析脚本。本编排不会返回变异占位结果。");
+    if (/wes|外显子/.test(assay) && !/wgs|全基因组/.test(assay)) return { child: "wes-v1", reason: "assay" };
+    return { child: "wgs-v1", reason: "assay" };
   }
   if (/chip|cut&tag|cuttag|cut-tag/.test(assay)) return { child: "chipseq-v1", reason: "assay" };
   if (/atac/.test(assay)) return { child: "atac-bulk-v1", reason: "assay" };
@@ -43,7 +45,7 @@ export function routeNgsChild(params: Record<string, unknown>, inputs: Map<strin
   if (findInput(inputs, ["mirna.tsv"])) return { child: "mirna-seq-v1", reason: "mirna.tsv" };
   if (findInput(inputs, ["accessibility.tsv"])) return { child: "atac-bulk-v1", reason: "accessibility.tsv" };
   throw new RunnerUserError(
-    "没有可路由的已接通 SKU。支持峰表、ATAC 计数、miRNA 计数、甲基化 beta。人源 WGS/WES 不可提交。",
+    "没有可路由的已接通 SKU。支持峰表、ATAC 计数、miRNA 计数、甲基化 beta，以及已呼叫 VCF 的 WGS/WES。FASTQ 比对不在这里执行。",
   );
 }
 
@@ -75,7 +77,7 @@ export const ngsAnalysisRunner: RealRunner = {
       logs: childResult.logs,
       summary: `路由到 ${route.child}（依据 ${route.reason}）。${childResult.summary}`,
       method: `按 assay 或文件名选择已接通的表级 runner，然后执行它的同一结果合同。${childResult.method}`,
-      limitations: `人源 WGS/WES 拒绝。wes-v1 / wgs-v1 没有脚本。FASTQ 比对不在这里执行。生产机拒绝改跑重表，错误里会写出应提交的 SKU。${childResult.limitations}`,
+      limitations: `WGS/WES 只转给已呼叫 VCF 的汇总，不在这里跑 BWA/GATK/bcftools。FASTQ 比对不在这里执行。生产机拒绝改跑重表，错误里会写出应提交的 SKU。${childResult.limitations}`,
       outputs,
     };
   },

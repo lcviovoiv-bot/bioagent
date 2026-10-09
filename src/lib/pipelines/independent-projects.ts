@@ -26,7 +26,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     id: "ngs-analysis-v1",
     name: "NGS 分析编排",
     description:
-      "ngs-cli 总入口：把峰表、ATAC、miRNA、甲基化路由到已接通的 runner。人源 WGS/WES 拒绝。生产机不改跑这些重表。本地数据驱动分析，不提交天河。",
+      "ngs-cli 总入口：把峰表、ATAC、miRNA、甲基化，以及已呼叫 VCF 的 WGS/WES 路由到已接通的 runner。不在这里跑 BWA/GATK。生产机不改跑这些重表。本地数据驱动分析，不提交天河。",
     priceFen: 900,
     priceMode: "per_sample",
     unit: "样本",
