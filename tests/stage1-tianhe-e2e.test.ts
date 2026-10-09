@@ -33,6 +33,7 @@ const HEAVY_ARTIFACTS: { id: string; file: string; needle: RegExp }[] = [
   { id: "spatial-stats-v1", file: "spatial_autocorr.tsv", needle: /GRADIENT/ },
   { id: "spatial-domains-v1", file: "domains.tsv", needle: /domain/ },
   { id: "spatial-comm-v1", file: "spatial_lr.tsv", needle: /IFNG/ },
+  { id: "perturb-seq-v1", file: "perturb_deg.tsv", needle: /MYC/ },
 ];
 
 function scriptArgs(argv: string[], script: string): string[] {

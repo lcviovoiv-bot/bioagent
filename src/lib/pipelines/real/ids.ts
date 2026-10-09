@@ -20,6 +20,11 @@ export const LIGHT_INPROCESS_IDS = [
   "physiology-v1",
   "tf-motif-v1",
   "crispr-edit-v1",
+  "tcr-bcr-v1",
+  "metagenome-v1",
+  "tumor-mut-pack-v1",
+  "bacterial-genome-v1",
+  "cell-free-tx-v1",
 ] as const;
 
 /**
@@ -47,6 +52,7 @@ export const HEAVY_TIANHE_IDS = [
   "spatial-stats-v1",
   "spatial-domains-v1",
   "spatial-comm-v1",
+  "perturb-seq-v1",
 ] as const;
 
 export const SERVER_REAL_RUNNER_IDS = [...LIGHT_INPROCESS_IDS, ...HEAVY_TIANHE_IDS] as const;

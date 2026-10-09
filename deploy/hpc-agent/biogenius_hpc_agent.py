@@ -43,6 +43,7 @@ HEAVY_RUN_TASK_PIPELINES = (
     "atac-bulk-v1",
     "mirna-seq-v1",
     "methylation-v1",
+    "perturb-seq-v1",
 )
 TERMINAL = {"completed", "failed", "cancelled"}
 

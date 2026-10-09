@@ -13,8 +13,9 @@ script, not this one.
 
 chipseq-v1 summarizes a called narrowPeak/BED. atac-bulk-v1 and mirna-seq-v1
 test a count matrix. methylation-v1 tests a 0–1 beta matrix and merges nearby
-CpGs. None of them call MACS2, Bismark, or an aligner. Human WGS/WES stay
-unregistered so this script exits instead of writing a placeholder.
+CpGs. perturb-seq-v1 contrasts each guide with non-targeting. None of them call
+MACS2, Bismark, Cell Ranger, or an aligner. Human WGS/WES stay unregistered so
+this script exits instead of writing a placeholder.
 """
 
 from __future__ import annotations
@@ -1381,6 +1382,91 @@ def spatial_comm(data: Path, out: Path) -> list[dict]:
     return [{"id": "spatial.lr", "path": "spatial_lr.tsv", "kind": "table"}]
 
 
+def refuse_reads(data: Path, message: str) -> None:
+    folder = data / "in"
+    if not folder.is_dir():
+        return
+    banned = (".fastq", ".fastq.gz", ".fq", ".fq.gz", ".bam", ".cram", ".sam", ".fasta", ".fa", ".fna", ".vcf", ".vcf.gz")
+    for path in folder.iterdir():
+        name = path.name.lower()
+        if any(name.endswith(suffix) for suffix in banned) or "fastq" in name:
+            raise SystemExit(message)
+
+
+def sample_groups(meta: Path, group_aliases: list[str]) -> dict[str, str]:
+    header, rows = read_table(meta)
+    sample_i = col(header, ["sample", "id"])
+    group_i = col(header, group_aliases)
+    if sample_i < 0 or group_i < 0:
+        raise SystemExit("metadata 需要 sample 与 group（或 guide）列。")
+    groups: dict[str, str] = {}
+    for row in rows:
+        groups[row[sample_i]] = row[group_i]
+    return groups
+
+
+def matrix_welch(rows: list[list[str]], a_cols: list[int], b_cols: list[int], transform: str) -> list[list[object]]:
+    body = []
+    pvalues = []
+    for row in rows:
+        a = [num(row[i]) for i in a_cols]
+        b = [num(row[i]) for i in b_cols]
+        a = [value for value in a if not math.isnan(value)]
+        b = [value for value in b if not math.isnan(value)]
+        if len(a) < 2 or len(b) < 2:
+            continue
+        if transform == "log2p1":
+            a = [math.log2(value + 1) for value in a]
+            b = [math.log2(value + 1) for value in b]
+        stat, p = welch(b, a)
+        effect = mean(b) - mean(a)
+        pvalues.append(p)
+        body.append([row[0], f"{effect:.4f}", f"{stat:.4g}", f"{p:.3g}"])
+    qvalues = benjamini(pvalues)
+    for item, q in zip(body, qvalues):
+        item.append(f"{q:.3g}")
+    body.sort(key=lambda item: float(item[-1]))
+    return body
+
+
+def perturb(data: Path, out: Path) -> list[dict]:
+    refuse_reads(data, "Perturb-seq 不接受 FASTQ/BAM。Cell Ranger 未接通。")
+    src = require_input(data, ["counts.tsv", "expression.tsv"], "需要表达矩阵。")
+    meta = find_input(data, ["metadata.tsv", "meta.tsv"])
+    if meta is None:
+        raise SystemExit("缺少 metadata.tsv（sample, guide）。")
+    header, rows = read_table(src)
+    groups = sample_groups(meta, ["guide", "perturbation", "group", "condition"])
+    columns: dict[str, list[int]] = {}
+    order: list[str] = []
+    for index, name in enumerate(header[1:], start=1):
+        group = groups.get(name, "")
+        if not group:
+            continue
+        columns.setdefault(group, []).append(index)
+        if group not in order:
+            order.append(group)
+    usable = [group for group in order if len(columns.get(group, [])) >= 2]
+    controls = {"non-targeting", "nontargeting", "non_targeting", "control", "nt", "ctrl"}
+    control = next((group for group in usable if group.lower() in controls), usable[0] if usable else "")
+    guides = [group for group in usable if group != control]
+    if len(guides) > 64:
+        raise SystemExit(f"guide {len(guides)} 个，上限 64。")
+    if not guides:
+        raise SystemExit("至少需要一个对照和一个 guide，且每组至少 2 个样本。")
+    body: list[list[object]] = []
+    for guide in guides:
+        contrasted = matrix_welch(rows, columns[control], columns[guide], "log2p1")
+        for row in contrasted:
+            body.append([row[0], guide, row[1], row[3], row[4]])
+    write_tsv(out / "perturb_deg.tsv", ["gene", "guide", "log2FC", "pvalue", "padj"], body)
+    (out / "REPORT.md").write_text(
+        f"# Perturb-seq\n\n对照 {control}，guide {len(guides)} 个，行 {len(body)}。不是 Cell Ranger。\n",
+        encoding="utf-8",
+    )
+    return [{"id": "perturb.deg", "path": "perturb_deg.tsv", "kind": "table"}]
+
+
 def plot_pro(data: Path, out: Path) -> list[dict]:
     src = require_input(data, ["deg.tsv", "table.tsv"], "图版需要差异表。")
     header, rows = read_table(src)
@@ -1436,6 +1522,7 @@ RUNNERS = {
     "spatial-stats-v1": spatial_stats,
     "spatial-domains-v1": spatial_domains,
     "spatial-comm-v1": spatial_comm,
+    "perturb-seq-v1": perturb,
 }
 
 

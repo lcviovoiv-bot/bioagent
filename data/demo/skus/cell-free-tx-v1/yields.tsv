@@ -1,0 +1,7 @@
+condition	replicate	yield
+plus_t7	1	12
+plus_t7	2	13
+plus_t7	3	11
+buffer	1	1.2
+buffer	2	1.5
+buffer	3	1.1

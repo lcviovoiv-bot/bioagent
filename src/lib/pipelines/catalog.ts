@@ -391,15 +391,16 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "tcr-bcr-v1",
     name: "TCR/BCR 组库",
-    description: "免疫组库克隆型统计占位",
+    description:
+      "生产机进程内对已导出的克隆型表计算频率、Shannon 与 Simpson。行数有上限。不是 MiXCR / TRUST4，不接受 FASTQ。",
     priceFen: 1500,
     priceMode: "per_sample",
     priceCopy: creditsCopy(1500, "样本"),
-    defaultCpus: 4,
-    defaultMemMb: 8192,
-    defaultTimeSec: 1200,
+    defaultCpus: 1,
+    defaultMemMb: 512,
+    defaultTimeSec: 180,
     defaultSamples: 4,
-    requiresTianhe: "hybrid",
+    requiresTianhe: "local",
     domain: "immunology",
   },
   {
@@ -433,15 +434,16 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "metagenome-v1",
     name: "宏基因组",
-    description: "物种组成与功能注释占位，组装模板预留",
+    description:
+      "生产机进程内对物种丰度表计算相对丰度、Shannon 与优势类群。不是 Kraken、HUMAnN 或组装。FASTQ 会被拒绝。",
     priceFen: 2500,
     priceMode: "per_sample",
     priceCopy: creditsCopy(2500, "样本"),
-    defaultCpus: 16,
-    defaultMemMb: 32768,
-    defaultTimeSec: 3600,
+    defaultCpus: 1,
+    defaultMemMb: 512,
+    defaultTimeSec: 180,
     defaultSamples: 4,
-    requiresTianhe: "tianhe",
+    requiresTianhe: "local",
     domain: "microbiology",
   },
   {
@@ -490,7 +492,8 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "perturb-seq-v1",
     name: "Perturb-seq / CRISPR 筛选",
-    description: "扰动-表型单细胞筛选占位，细胞级定量模板预留",
+    description:
+      "天河上对带 guide 标签的表达矩阵，把每个 guide 与 non-targeting 做 Welch + BH。不是 Cell Ranger，也不是全基因组脱靶。生产机 1.9 GB 不在进程内算。",
     priceFen: 5000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(5000, "样本"),
@@ -499,6 +502,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 2,
     requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genetics",
   },
   {
@@ -562,15 +566,16 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "tumor-mut-pack-v1",
     name: "肿瘤突变解读套餐",
-    description: "体细胞突变注释与药物提示占位",
+    description:
+      "生产机进程内汇总已给出的突变表（sample, gene, class）。不从 FASTQ/BAM 呼叫变异，不给用药建议。人源 WGS/WES 测序仍不可提交。",
     priceFen: 4000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(4000, "样本"),
-    defaultCpus: 8,
-    defaultMemMb: 16384,
-    defaultTimeSec: 2400,
+    defaultCpus: 1,
+    defaultMemMb: 512,
+    defaultTimeSec: 180,
     defaultSamples: 1,
-    requiresTianhe: "tianhe",
+    requiresTianhe: "local",
     domain: "cancer_biology",
   },
   {

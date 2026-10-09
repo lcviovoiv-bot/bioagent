@@ -25,7 +25,7 @@ describe("phase 1 real runners", () => {
       assert.equal(isHeavyTianheRunner(id), false, id);
       assert.equal(heavyInProcessRefusal(id, { NODE_ENV: "production" }), null, id);
     }
-    for (const id of ["scrna-seq-v1", "proteomics-v1", "multiomics-grn-v1", "bulk-bridge-v1", "flow-cyto-v1", "trajectory-v1"]) {
+    for (const id of ["scrna-seq-v1", "proteomics-v1", "multiomics-grn-v1", "bulk-bridge-v1", "flow-cyto-v1", "trajectory-v1", "mirna-seq-v1", "methylation-v1", "perturb-seq-v1"]) {
       assert.equal(isHeavyTianheRunner(id), true, id);
       assert.match(heavyInProcessRefusal(id, { NODE_ENV: "production" }) || "", /1\.9 GB/);
       assert.equal(heavyInProcessRefusal(id, { NODE_ENV: "test" }), null, id);

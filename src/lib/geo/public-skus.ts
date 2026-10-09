@@ -56,6 +56,12 @@ const BLURBS: Record<string, string> = {
   "spatial-stats-v1": "空间自相关统计，在国家超算长沙（天河）执行。",
   "spatial-domains-v1": "按表达划分空间结构域，在国家超算长沙（天河）执行。",
   "spatial-comm-v1": "相邻细胞类型的配体受体打分，在国家超算长沙（天河）执行。",
+  "tcr-bcr-v1": "已导出的克隆型表做频率和多样性统计，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。不做 MiXCR。",
+  "metagenome-v1": "物种丰度表的相对丰度与多样性，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。不做组装。",
+  "tumor-mut-pack-v1": "已给出的突变表按基因和类型计数，在国家超算长沙（天河）执行。不从测序数据呼叫变异。",
+  "bacterial-genome-v1": "生长曲线倍增时间或菌落计数比较，在国家超算长沙（天河）执行。不做基因组注释或组装。",
+  "cell-free-tx-v1": "无细胞表达产量比较，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。",
+  "perturb-seq-v1": "带 guide 标签的表达矩阵相对 non-targeting 的差异，在国家超算长沙（天河）执行。",
 };
 
 function splitRow(line: string): string[] | null {

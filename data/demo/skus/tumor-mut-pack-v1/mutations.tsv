@@ -1,0 +1,6 @@
+sample	gene	class
+T1	TP53	missense
+T1	KRAS	missense
+T1	APC	nonsense
+T2	TP53	missense
+T2	EGFR	frameshift

@@ -89,8 +89,8 @@ Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用
 
 单细胞注释、批次校正和一部分空间统计也走同一条 `pipelines/tianhe/run_task.sh`（队列 `ft_test`）。`sc-annotation-v1` 用 stage 进 `code/genesets/celltype_markers.tsv` 的离线 marker 表打标签；请求 CellTypist / SingleR / Azimuth / scPred，或 marker 表缺失，作业直接失败。`sc-batch-v1` 做 log1p 位置校正，缺 batch 列或请求 Harmony / scVI 时失败。`spatial-tx-v1`、`spatial-neighbors-v1`、`spatial-stats-v1`、`spatial-domains-v1`、`spatial-comm-v1` 只在用户给出的坐标上算 QC、kNN、Moran/Geary、k-means 结构域和邻接配体受体；缺坐标不会伪造网格。`spatial-comm-v1` 还读取同一 geneset 目录里的 `ligand_receptor.tsv`。
 
-仍未接通、不要当成已上线：`sc-cellagent-v1`（语言模型 API）、`sc-foundation-v1`（权重未随仓库）、`scatac-multiome-v1`（x86 峰调用）、`spatial-deconv-v1`（RCTD / SPOTlight，spatial-r）、`spatial-agent-v1` 与 `st-agent-v1`（API key）、`tme-immune-v1`（external_db）、`perturb-seq-v1`（guide 工具不在 biomni_e1）。
+仍未接通、不要当成已上线：`sc-cellagent-v1`（语言模型 API）、`sc-foundation-v1`（权重未随仓库）、`scatac-multiome-v1`（x86 峰调用）、`spatial-deconv-v1`（RCTD / SPOTlight，spatial-r）、`spatial-agent-v1` 与 `st-agent-v1`（API key）、`tme-immune-v1`（external_db）。`perturb-seq-v1` 走同一条 `run_task.sh`，只比较已给出的 guide 表达矩阵和 non-targeting，不跑 Cell Ranger。
 
 ## 生产机不要装的东西
 
-不要在 1.9 GB 的生产机上装 R、conda 科学环境和 STAR。`plot-agent-v1`、counts 版 `bulk-rnaseq-v1`，以及富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑，继续在生产机进程内计算，输入超过上限会直接报错。单细胞聚类、蛋白组、共表达网络、配体受体、流式、拟时序和反卷积在 `HPC_ADAPTER=tianhe-yh` 时提交到 yhbatch；生产进程拒绝在本地跑这些。
+不要在 1.9 GB 的生产机上装 R、conda 科学环境和 STAR。`plot-agent-v1`、counts 版 `bulk-rnaseq-v1`，以及富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑、克隆型、丰度表、突变表计数、生长曲线和无细胞产量，继续在生产机进程内计算，输入超过上限会直接报错。`physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 没有 `analysis.py` 副本。单细胞聚类、蛋白组、共表达网络、配体受体、流式、拟时序、反卷积，以及峰表、ATAC/miRNA/甲基化表和 Perturb-seq guide 对比，在 `HPC_ADAPTER=tianhe-yh` 时提交到 yhbatch（队列 `ft_test`，scratch 为第 7 个参数）；生产进程拒绝在本地跑这些。
