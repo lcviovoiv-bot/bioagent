@@ -43,6 +43,30 @@ export const PIPELINE_RETRIEVAL: Record<
     aliases: ["空间转录", "visium", "stereo-seq"],
     keywords: ["spatial transcriptomics"],
   },
+  "spatial-neighbors-v1": {
+    aliases: ["空间邻域", "spatial neighbors"],
+    keywords: ["knn"],
+  },
+  "spatial-stats-v1": {
+    aliases: ["空间自相关", "空间统计", "moran", "geary"],
+    keywords: ["moran's i"],
+  },
+  "spatial-domains-v1": {
+    aliases: ["空间结构域", "spatial domain"],
+    keywords: ["spagcn"],
+  },
+  "spatial-comm-v1": {
+    aliases: ["空间通讯", "空间配体受体"],
+    keywords: ["commot"],
+  },
+  "sc-annotation-v1": {
+    aliases: ["单细胞注释", "celltypist", "singler"],
+    keywords: ["marker"],
+  },
+  "sc-batch-v1": {
+    aliases: ["批次整合", "批次校正", "harmony"],
+    keywords: ["scvi"],
+  },
   "chipseq-v1": {
     aliases: ["chip-seq", "cut&tag", "cutnrun"],
     keywords: ["peak calling"],

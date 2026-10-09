@@ -123,8 +123,9 @@ describe("external dependency profiles", () => {
     assert.ok(row.externalDeps.includes("model_download"));
   });
 
-  it("sc-annotation has model_download not api_key", () => {
-    assert.ok(getPipeline("sc-annotation-v1").externalDeps?.includes("model_download"));
+  it("sc-annotation does not require model_download or api_key", () => {
+    assert.equal(getPipeline("sc-annotation-v1").externalDeps?.includes("model_download"), false);
+    assert.equal(getPipeline("sc-annotation-v1").externalDeps?.includes("api_key"), false);
     assert.equal(getPipeline("spatial-stats-v1").externalDeps?.includes("api_key"), false);
   });
 

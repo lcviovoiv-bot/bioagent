@@ -1,0 +1,16 @@
+celltype	gene
+T_cell	CD3D
+T_cell	CD3E
+T_cell	CD8A
+T_cell	IL7R
+T_cell	GZMB
+B_cell	MS4A1
+B_cell	CD79A
+B_cell	CD79B
+B_cell	CD74
+B_cell	BANK1
+Monocyte	LYZ
+Monocyte	CD14
+Monocyte	S100A8
+Monocyte	S100A9
+Monocyte	FCGR3A

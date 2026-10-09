@@ -69,11 +69,21 @@ export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void
       if (rows > 20_000) tooBig(`${file.name} 有 ${rows} 行，上限 20000`);
     }
   }
-  if (pipelineId === "scrna-seq-v1" || pipelineId === "trajectory-v1") {
+  if (
+    pipelineId === "scrna-seq-v1" ||
+    pipelineId === "trajectory-v1" ||
+    pipelineId === "sc-annotation-v1" ||
+    pipelineId === "sc-batch-v1" ||
+    pipelineId === "spatial-tx-v1" ||
+    pipelineId === "spatial-neighbors-v1" ||
+    pipelineId === "spatial-stats-v1" ||
+    pipelineId === "spatial-domains-v1" ||
+    pipelineId === "spatial-comm-v1"
+  ) {
     for (const file of files) {
       const { rows, cols } = shape(file.text);
       if (cols >= 8 && (rows > 8_000 || cols > 2_000)) {
-        tooBig(`${file.name} 为 ${rows} 基因 × ${cols} 列，进程内上限 8000 × 2000。单细胞聚类和拟时序请提交天河`);
+        tooBig(`${file.name} 为 ${rows} 基因 × ${cols} 列，进程内上限 8000 × 2000。单细胞、批次校正和空间矩阵请提交天河`);
       }
     }
   }

@@ -170,6 +170,13 @@ describe("public capability catalog", () => {
       "physiology-v1",
       "plot-pro-v1",
       "tf-motif-v1",
+      "sc-annotation-v1",
+      "sc-batch-v1",
+      "spatial-tx-v1",
+      "spatial-neighbors-v1",
+      "spatial-stats-v1",
+      "spatial-domains-v1",
+      "spatial-comm-v1",
     ];
     for (const id of newlyLive) {
       assert.equal(skus.find((item) => item.id === id)?.live, true, id);

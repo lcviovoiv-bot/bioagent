@@ -99,7 +99,7 @@ describe("application stub delivery", () => {
     // missing them produced nothing deliverable and must not bill as success.
     assert.deepEqual(requiredOutputsFor("enrichment-v1"), ["REPORT.md", "task.log", "outputs.json"]);
     assert.deepEqual(requiredOutputsFor("tme-immune-v1"), ["REPORT.md", "MANIFEST.tsv"]);
-    assert.deepEqual(requiredOutputsFor("spatial-neighbors-v1"), ["REPORT.md", "MANIFEST.tsv"]);
+    assert.deepEqual(requiredOutputsFor("spatial-neighbors-v1"), ["REPORT.md", "task.log", "outputs.json"]);
     assert.deepEqual(requiredOutputsFor("biogenius-v1"), ["REPORT.md", "MANIFEST.tsv"]);
     // Explicit per-SKU specs win over the fallback.
     assert.deepEqual(requiredOutputsFor("bulk-rnaseq-fastq-v1"), ["counts.txt", "task.log"]);
@@ -110,6 +110,6 @@ describe("application stub delivery", () => {
 
   it("documents empty required files as invalid (settled in billing-delivery-gates)", async () => {
     const { requiredOutputsFor } = await import("../src/lib/pipelines/catalog");
-    assert.deepEqual(requiredOutputsFor("enrichment-v1"), ["REPORT.md", "MANIFEST.tsv"]);
+    assert.deepEqual(requiredOutputsFor("enrichment-v1"), ["REPORT.md", "task.log", "outputs.json"]);
   });
 });

@@ -2,7 +2,14 @@ import { copyFile, mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { manifestPath, tianheRefRoot, type GenomeChoice } from "@/lib/genomes/reference";
 
-const GENESETS = ["go_bp.gmt", "kegg_lite.gmt", "reactome_lite.gmt", "ligand_receptor.tsv", "restriction_enzymes.tsv"];
+const GENESETS = [
+  "go_bp.gmt",
+  "kegg_lite.gmt",
+  "reactome_lite.gmt",
+  "ligand_receptor.tsv",
+  "restriction_enzymes.tsv",
+  "celltype_markers.tsv",
+];
 
 /** Files the compute node reads. yhbatch does not reliably export the submit environment. */
 export async function writeGenomeBundle(workDir: string, genome: GenomeChoice, pipelineId: string): Promise<void> {
