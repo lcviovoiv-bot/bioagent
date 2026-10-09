@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+
+Disallow: /api/
+Disallow: /ops/
+Disallow: /wallet
+Disallow: /jobs
+Disallow: /invoices
+Disallow: /account
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /workbench
+
+Sitemap: https://biogenius.online/sitemap.xml

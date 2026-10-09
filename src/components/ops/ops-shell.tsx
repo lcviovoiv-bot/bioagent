@@ -169,7 +169,7 @@ export function OpsShell({ children }: { children: ReactNode }) {
       brand={{ title: "智生云算", subtitle: "ops", href: "/ops" }}
       groups={OPS_GROUPS}
       footer={<OpsFooter authed={authed} admin={admin} onLogout={() => void logout()} />}
-      homeHref="/"
+      homeHref="/workbench"
       storageKey="ops-shell-collapsed"
     >
       {children}

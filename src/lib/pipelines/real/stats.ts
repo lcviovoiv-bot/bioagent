@@ -244,7 +244,7 @@ export function pca(matrix: number[][], components: number): { scores: number[][
   const variance: number[] = [];
   const work = cov.map((row) => row.slice());
   for (let c = 0; c < k; c++) {
-    let v = Array.from({ length: p }, (_, i) => (i === c % p ? 1 : 0.01));
+    let v: number[] = Array.from({ length: p }, (_, i) => (i === c % p ? 1 : 0.01));
     let norm = Math.hypot(...v) || 1;
     v = v.map((x) => x / norm);
     let value = 0;

@@ -8,11 +8,59 @@ const extraOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? "")
   .map((value) => value.trim())
   .filter(Boolean);
 
+// Public HTML and crawler files may be cached at the edge. Authenticated
+// surfaces are noindex. There is no sitewide noindex.
+const PUBLIC_CACHE_CONTROL = "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
+
+const PUBLIC_SOURCES = [
+  "/",
+  "/about",
+  "/faq",
+  "/capabilities",
+  "/robots.txt",
+  "/llms.txt",
+  "/sitemap.xml",
+  "/og.png",
+];
+
+const PRIVATE_SOURCES = [
+  "/api/:path*",
+  "/ops",
+  "/ops/:path*",
+  "/wallet",
+  "/wallet/:path*",
+  "/jobs/:path*",
+  "/invoices",
+  "/invoices/:path*",
+  "/account",
+  "/account/:path*",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/workbench",
+  "/workbench/:path*",
+];
+
 const nextConfig: NextConfig = {
   // Preview / computer-use / Cloudflare Tunnel hit these origins; without them
   // Next 16 blocks /_next JS so the shell HTML paints but client never hydrates.
   allowedDevOrigins: ["127.0.0.1", "localhost", ...extraOrigins],
   serverExternalPackages: ["unpdf", "xlsx", "mammoth"],
+  async headers() {
+    return [
+      ...PUBLIC_SOURCES.map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: PUBLIC_CACHE_CONTROL },
+          { key: "X-Robots-Tag", value: "index, follow" },
+        ],
+      })),
+      ...PRIVATE_SOURCES.map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      })),
+    ];
+  },
 };
 
 export default nextConfig;

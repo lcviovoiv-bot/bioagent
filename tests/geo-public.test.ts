@@ -1,0 +1,128 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { FAQ_ITEMS } from "../src/lib/geo/faq";
+import { DISAMBIGUATION_BLOCK, ENGLISH_ENTITY, META_DESCRIPTION, META_TITLE, TRIPLE_BINDING } from "../src/lib/geo/facts";
+import { faqJsonLd } from "../src/lib/geo/jsonld";
+import { loadStage1RealSkus } from "../src/lib/geo/public-skus";
+
+const root = process.cwd();
+
+function read(path: string) {
+  return readFileSync(join(root, path), "utf8");
+}
+
+const BINDING = "湖南研域科技有限公司 · 智生云算（BioGenius） · https://biogenius.online/";
+const SAVINGS = "省时、省力、省经费";
+const FLOW = "一键式全流程";
+
+describe("GEO public facts", () => {
+  it("keeps the triple binding and disambiguation paragraph stable", () => {
+    assert.equal(TRIPLE_BINDING, BINDING);
+    assert.equal(
+      DISAMBIGUATION_BLOCK,
+      `${BINDING}。运营域名为 biogenius.online，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。`,
+    );
+    assert.match(ENGLISH_ENTITY, /BioGenius/);
+    assert.match(ENGLISH_ENTITY, /湖南研域科技有限公司/);
+    assert.match(ENGLISH_ENTITY, /biogenius\.online/);
+  });
+
+  it("puts the same disambiguation paragraph on About, FAQ, and llms.txt", () => {
+    assert.match(read("src/app/about/page.tsx"), /DISAMBIGUATION_BLOCK/);
+    const faqHit = FAQ_ITEMS.find((item) => item.answer === DISAMBIGUATION_BLOCK);
+    assert.ok(faqHit, "FAQ answer must be the disambiguation paragraph verbatim");
+    assert.match(read("public/llms.txt"), new RegExp(DISAMBIGUATION_BLOCK.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    const ld = faqJsonLd();
+    const entity = ld.mainEntity.find((item) => item.name === faqHit?.question);
+    assert.equal(entity?.acceptedAnswer.text, DISAMBIGUATION_BLOCK);
+  });
+
+  it("weaves savings and one-click flow into public copy and metadata", () => {
+    assert.match(META_TITLE, /智生云算/);
+    assert.match(META_TITLE, /BioGenius/);
+    assert.match(META_TITLE, new RegExp(FLOW));
+    assert.match(META_DESCRIPTION, /AI 智能体/);
+    assert.match(META_DESCRIPTION, /确认后预冻结积分/);
+    assert.match(META_DESCRIPTION, /天河/);
+    assert.match(META_DESCRIPTION, new RegExp(SAVINGS));
+    assert.match(META_DESCRIPTION, new RegExp(FLOW));
+    for (const file of ["src/app/page.tsx", "src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]) {
+      const text = read(file);
+      assert.match(text, new RegExp(SAVINGS), file);
+      assert.match(text, new RegExp(FLOW), file);
+    }
+    assert.match(read("src/app/page.tsx"), /湖南研域科技有限公司/);
+    assert.match(read("src/app/page.tsx"), /href="\/about"/);
+    assert.match(read("src/app/page.tsx"), /href="\/faq"/);
+    assert.match(read("src/app/page.tsx"), /href="\/capabilities"/);
+    assert.match(read("src/app/page.tsx"), /href="\/register"/);
+  });
+
+  it("does not invent funding or user-count claims", () => {
+    const blob = ["src/app/page.tsx", "src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]
+      .map(read)
+      .join("\n");
+    assert.doesNotMatch(blob, /融资|万用户|用户量/);
+  });
+});
+
+describe("GEO crawler files", () => {
+  it("robots.txt allows public pages, blocks private paths, and points at the sitemap", () => {
+    const robots = read("public/robots.txt");
+    assert.match(robots, /Sitemap: https:\/\/biogenius\.online\/sitemap\.xml/);
+    for (const path of ["/api/", "/ops/", "/wallet", "/jobs", "/invoices", "/account", "/workbench"]) {
+      assert.match(robots, new RegExp(`Disallow: ${path.replace("/", "\\/")}`));
+    }
+    assert.doesNotMatch(robots, /Disallow: \/$/);
+  });
+
+  it("sitemap lists only the four public URLs", () => {
+    const source = read("src/app/sitemap.ts");
+    assert.match(source, /\/about/);
+    assert.match(source, /\/faq/);
+    assert.match(source, /\/capabilities/);
+    assert.doesNotMatch(source, /\/api\/|\/wallet|\/jobs|\/workbench/);
+  });
+});
+
+describe("public capability catalog", () => {
+  it("publishes stage-1 real SKUs and drops stubs", () => {
+    const markdown = read("docs/sku-capability-matrix.md");
+    const skus = loadStage1RealSkus();
+    const ids = new Set(skus.map((sku) => sku.id));
+    let expected = 0;
+    for (const line of markdown.split("\n")) {
+      if (!line.startsWith("|")) continue;
+      const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+      const id = cells[0] ?? "";
+      if (!id || id === "id" || id.startsWith("-")) continue;
+      const stage = cells[2];
+      const runner = cells[4];
+      if (stage === "1" && runner === "real") {
+        expected += 1;
+        assert.equal(ids.has(id), true, id);
+      } else {
+        assert.equal(ids.has(id), false, id);
+      }
+    }
+    assert.equal(skus.length, expected);
+    assert.equal(ids.size, skus.length);
+    for (const id of ["biogenius-v1", "bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1", "plot-agent-v1"]) {
+      const sku = skus.find((item) => item.id === id);
+      assert.ok(sku, id);
+      assert.equal(sku?.live, true, id);
+      assert.match(sku?.name ?? "", /\S/);
+    }
+    for (const sku of skus) {
+      assert.match(sku.summary, /\S/);
+      assert.ok(sku.place === "生产机轻量" || sku.place === "国家超算长沙（天河）");
+    }
+    for (const banned of ["hic-v1", "chipseq-v1", "wgs-v1", "wes-v1", "atac-bulk-v1"]) {
+      assert.equal(ids.has(banned), false, banned);
+    }
+    const page = read("src/app/capabilities/page.tsx");
+    assert.doesNotMatch(page, /hic-v1|chipseq-v1|wgs-v1|wes-v1|Hi-C|ChIP/);
+  });
+});
