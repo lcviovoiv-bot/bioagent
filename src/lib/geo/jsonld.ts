@@ -1,5 +1,5 @@
 import { FAQ_ITEMS } from "@/lib/geo/faq";
-import { COMPANY_NAME, META_DESCRIPTION, SITE_URL } from "@/lib/geo/facts";
+import { COMPANY_NAME, META_DESCRIPTION, SITE_URL, THIRD_PARTY_X_PROFILE } from "@/lib/geo/facts";
 
 const ORG_ID = `${SITE_URL}#organization`;
 const APP_ID = `${SITE_URL}#app`;
@@ -15,6 +15,7 @@ export function siteJsonLd() {
         name: COMPANY_NAME,
         legalName: COMPANY_NAME,
         url: SITE_URL,
+        sameAs: [THIRD_PARTY_X_PROFILE],
       },
       {
         "@type": ["SoftwareApplication", "WebApplication"],

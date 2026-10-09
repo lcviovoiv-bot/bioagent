@@ -6,6 +6,7 @@ import {
   ENGLISH_ENTITY,
   publicPageMetadata,
   SITE_URL,
+  THIRD_PARTY_LINKS,
   TRIPLE_BINDING,
 } from "@/lib/geo/facts";
 
@@ -85,6 +86,19 @@ export default function AboutPage() {
 
       <h2 className="mt-10 text-xl font-semibold">同名说明</h2>
       <p className="mt-3 leading-relaxed">{DISAMBIGUATION_BLOCK}</p>
+
+      <h2 className="mt-10 text-xl font-semibold">媒体报道 / 第三方</h2>
+      <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+        {THIRD_PARTY_LINKS.map((item) => (
+          <li key={item.url}>
+            {item.label}
+            {"： "}
+            <a href={item.url} className="text-sky-700 hover:underline dark:text-sky-400">
+              {item.url}
+            </a>
+          </li>
+        ))}
+      </ul>
 
       <h2 className="mt-10 text-xl font-semibold">English</h2>
       <p lang="en" className="mt-3 leading-relaxed text-muted-foreground">

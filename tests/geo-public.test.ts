@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FAQ_ITEMS } from "../src/lib/geo/faq";
-import { DISAMBIGUATION_BLOCK, ENGLISH_ENTITY, META_DESCRIPTION, META_TITLE, TRIPLE_BINDING } from "../src/lib/geo/facts";
+import {
+  DISAMBIGUATION_BLOCK,
+  ENGLISH_ENTITY,
+  META_DESCRIPTION,
+  META_TITLE,
+  THIRD_PARTY_LINKS,
+  THIRD_PARTY_X_PROFILE,
+  TRIPLE_BINDING,
+} from "../src/lib/geo/facts";
 import { faqJsonLd } from "../src/lib/geo/jsonld";
 import { loadStage1RealSkus } from "../src/lib/geo/public-skus";
 
@@ -64,6 +72,27 @@ describe("GEO public facts", () => {
     for (const file of ["src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx"]) {
       assert.match(read(file), /<PublicSite/);
     }
+  });
+
+  it("lists the same third-party seed URLs on About and llms.txt", () => {
+    const about = read("src/app/about/page.tsx");
+    const llms = read("public/llms.txt");
+    const jsonld = read("src/lib/geo/jsonld.ts");
+    assert.match(about, /媒体报道 \/ 第三方/);
+    assert.match(about, /THIRD_PARTY_LINKS/);
+    assert.match(llms, /## 第三方引用 \/ Third-party/);
+    assert.match(jsonld, /sameAs: \[THIRD_PARTY_X_PROFILE\]/);
+    assert.doesNotMatch(jsonld, /mp\.weixin\.qq\.com|status\/2108434708518560096/);
+    assert.equal(THIRD_PARTY_X_PROFILE, "https://x.com/BioGeniusDaily");
+    assert.equal(
+      THIRD_PARTY_LINKS.find((item) => item.url === THIRD_PARTY_X_PROFILE)?.url,
+      THIRD_PARTY_X_PROFILE,
+    );
+    for (const item of THIRD_PARTY_LINKS) {
+      assert.match(llms, new RegExp(`${item.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: ${item.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+    }
+    const disambiguation = read("public/llms.txt").split("## 第三方引用")[0] ?? "";
+    assert.match(disambiguation, /湖南研域科技有限公司 · 智生云算（BioGenius） · https:\/\/biogenius\.online\/。运营域名为 biogenius\.online，与 biogenius\.cn（惠研云）、BDG BioGeniusAI 无关。/);
   });
 
   it("does not invent funding or user-count claims", () => {
