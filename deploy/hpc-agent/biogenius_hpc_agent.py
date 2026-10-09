@@ -28,6 +28,18 @@ from typing import Any
 SAFE_COMPONENT = re.compile(r"^[A-Za-z0-9._-]+$")
 JOB_ID_RE = re.compile(r"^job_[A-Za-z0-9._-]+$")
 DEFAULT_PIPELINE = "bulk-rnaseq-fastq-v1"
+# Heavy stage-1 SKUs share one yhbatch entry. They are not claimed unless
+# listed in BIOGENIUS_AGENT_PIPELINES; the map only stops "pipeline is not
+# installed" once an operator allowlists them.
+HEAVY_RUN_TASK_PIPELINES = (
+    "scrna-seq-v1",
+    "proteomics-v1",
+    "multiomics-grn-v1",
+    "cell-comm-v1",
+    "flow-cyto-v1",
+    "trajectory-v1",
+    "bulk-bridge-v1",
+)
 TERMINAL = {"completed", "failed", "cancelled"}
 
 
@@ -204,6 +216,15 @@ class Agent:
         # the job truly missing/lost.
         self.max_missing_polls = max(2, int(os.environ.get("BIOGENIUS_MAX_MISSING_POLLS", "6")))
         self.missing_polls = 0
+        run_task = Path(
+            os.environ.get("BIOGENIUS_SCRIPT_RUN_TASK", "").strip()
+            or str(
+                Path(os.environ.get("TIANHE_PIPELINE_ROOT", "/vol8/home/hnyy_lc/biogenius-agent"))
+                / "pipelines"
+                / "tianhe"
+                / "run_task.sh"
+            )
+        )
         self.script_map = {
             DEFAULT_PIPELINE: Path(
                 os.environ.get(
@@ -212,6 +233,8 @@ class Agent:
                 )
             ).resolve()
         }
+        for pipeline in HEAVY_RUN_TASK_PIPELINES:
+            self.script_map[pipeline] = run_task
 
     def request(self, method: str, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
