@@ -347,7 +347,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "scatac-multiome-v1",
     name: "scATAC / Multiome",
-    description: "单细胞染色质 / 多组学联用占位，细胞级峰调用模板预留",
+    description: "天河上汇总已定量的 peak×细胞可及性表（开放细胞数与均值）。拒绝 FASTQ、fragments 和 Cell Ranger ARC，不调用 MACS2。",
     priceFen: 3500,
     priceMode: "per_sample",
     priceCopy: creditsCopy(3500, "样本"),
@@ -356,6 +356,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultTimeSec: 3600,
     defaultSamples: 2,
     requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
   },
   {
@@ -449,7 +450,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "hic-v1",
     name: "Hi-C",
-    description: "染色质构象接触矩阵占位，比对与矩阵构建模板预留",
+    description: "天河上汇总已导出的接触矩阵或长表，并在有分组时做 bin 差异；可选 TAD 表的长度与重叠。拒绝原始 FASTQ，不跑 Juicer / HiC-Pro。",
     priceFen: 4500,
     priceMode: "per_sample",
     priceCopy: creditsCopy(4500, "样本"),
@@ -458,6 +459,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     defaultTimeSec: 7200,
     defaultSamples: 2,
     requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "genomics",
   },
   {
@@ -906,8 +908,11 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
     return ["读取 bulk 与单细胞参考", "deconv 或 trajblend", "写出比例表 / 过渡细胞表"];
   }
   if (p.id === "spatial-agent-v1") {
-    return ["按 io→preprocess→neighbors→stats→domains→viz/comm 调专家", "合成组织假说", "回传编排清单"];
+    return ["只调用已上线的空间专家", "质控、邻域、自相关、结构域、邻近通讯", "不调用 st-agent 或未接通反卷积", "回传编排清单"];
   }
+  if (p.id === "infercnv-v1") return ["读取表达矩阵和基因座", "沿染色体滑动平均", "按均值标记 gain/loss", "请求 inferCNV 时失败"];
+  if (p.id === "hic-v1") return ["读取已导出接触表或 TAD 表", "汇总并在有分组时做差异", "拒绝 FASTQ"];
+  if (p.id === "scatac-multiome-v1") return ["读取已汇总的 peak×细胞表", "统计开放细胞数", "拒绝 FASTQ 与 Cell Ranger ARC"];
   if (p.id === "st-agent-v1") {
     return ["读取坐标与表达", "依次调用已上线的空间专家", "任一步缺失或失败则整单失败", "回传 workflow.tsv"];
   }
@@ -953,6 +958,10 @@ export function catalogHonestyNote(id: string): string {
   if (id === "spatial-stats-v1") return "天河 yhbatch：Moran / Geary；缺坐标失败";
   if (id === "spatial-domains-v1") return "天河 yhbatch：表达 k-means；不是 SpaGCN";
   if (id === "spatial-comm-v1") return "天河 yhbatch：邻接类型上的配体受体乘积；不是 COMMOT";
+  if (id === "spatial-agent-v1") return "本地只编排已上线的空间专家；不调用 st-agent，也不调用未接通的反卷积";
+  if (id === "infercnv-v1") return "天河沿基因座做滑动平均；请求 inferCNV / R 时失败";
+  if (id === "hic-v1") return "天河汇总已导出接触表和 TAD；拒绝 FASTQ";
+  if (id === "scatac-multiome-v1") return "天河汇总已定量 peak×细胞表；不跑 Cell Ranger ARC";
   if (id === "sc-cellagent-v1") return "CellAgent 注释层（lite 可跑），env-biomni，非参考模型包";
   if (id === "sc-foundation-v1") {
     const tier = gpuTierOfSku(id);

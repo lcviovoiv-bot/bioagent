@@ -39,7 +39,7 @@ describe("batch F fail-closed runners", () => {
     }
     assert.deepEqual(formalNeedsOfSku("literature-search-v1"), ["public_api"]);
     assert.equal(getPipeline("st-agent-v1").externalDeps?.includes("api_key"), false);
-    assert.equal(getPipeline("spatial-agent-v1").externalDeps?.includes("api_key"), true);
+    assert.equal(getPipeline("spatial-agent-v1").externalDeps?.includes("api_key"), false);
   });
 
   it("refuses FASTQ and ChromHMM for chromatin state", async () => {

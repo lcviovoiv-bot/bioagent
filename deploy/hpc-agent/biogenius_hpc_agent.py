@@ -56,6 +56,9 @@ HEAVY_RUN_TASK_PIPELINES = (
     "cancer-cnv-v1",
     "enhancer-gene-v1",
     "chromatin-state-v1",
+    "infercnv-v1",
+    "hic-v1",
+    "scatac-multiome-v1",
 )
 TERMINAL = {"completed", "failed", "cancelled"}
 

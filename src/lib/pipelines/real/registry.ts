@@ -1,9 +1,11 @@
 import { chromatinStateRunner, literatureSearchRunner, stAgentRunner } from "@/lib/pipelines/real/runners/batch-f";
 import { databaseQueryRunner } from "@/lib/pipelines/real/runners/database-query";
 import { bulkBridgeRunner, spatialDeconvRunner } from "@/lib/pipelines/real/runners/deconvolution";
+import { hicRunner, infercnvRunner, scatacRunner } from "@/lib/pipelines/real/runners/genomics-g";
 import { cancerCnvRunner, enhancerGeneRunner } from "@/lib/pipelines/real/runners/intervals";
 import { atacRunner, chipseqRunner, methylationRunner, mirnaRunner } from "@/lib/pipelines/real/runners/ngs";
 import { ngsAnalysisRunner } from "@/lib/pipelines/real/runners/ngs-orchestrator";
+import { spatialAgentRunner } from "@/lib/pipelines/real/runners/spatial-agent";
 import { cellCommRunner, glycoRunner, kineticsRunner, molbioRunner } from "@/lib/pipelines/real/runners/sequence";
 import { enrichmentRunner } from "@/lib/pipelines/real/runners/enrichment";
 import { crisprEditRunner, motifRunner, physiologyRunner } from "@/lib/pipelines/real/runners/light-extra";
@@ -71,6 +73,10 @@ const RUNNERS: RealRunner[] = [
   cancerCnvRunner,
   enhancerGeneRunner,
   chromatinStateRunner,
+  infercnvRunner,
+  hicRunner,
+  scatacRunner,
+  spatialAgentRunner,
 ];
 
 const BY_ID = new Map(RUNNERS.map((runner) => [runner.pipelineId, runner]));

@@ -79,7 +79,10 @@ export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void
     pipelineId === "spatial-stats-v1" ||
     pipelineId === "spatial-domains-v1" ||
     pipelineId === "spatial-comm-v1" ||
-    pipelineId === "st-agent-v1"
+    pipelineId === "st-agent-v1" ||
+    pipelineId === "spatial-agent-v1" ||
+    pipelineId === "infercnv-v1" ||
+    pipelineId === "scatac-multiome-v1"
   ) {
     for (const file of files) {
       const { rows, cols } = shape(file.text);
@@ -130,6 +133,12 @@ export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void
     for (const file of files) {
       const { rows, cols } = shape(file.text);
       if (rows > 8_000 || cols > 80) tooBig(`${file.name} 为 ${rows} × ${cols}，进程内上限 8000 基因 × 80 列`);
+    }
+  }
+  if (pipelineId === "hic-v1") {
+    for (const file of files) {
+      const rows = Math.max(0, dataLines(file.text).length - 1);
+      if (rows > 20_000) tooBig(`${file.name} 有 ${rows} 行。接触表的进程内上限是 20000 行，请提交天河`);
     }
   }
   if (pipelineId === "bulk-bridge-v1") {

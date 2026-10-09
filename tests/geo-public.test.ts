@@ -200,7 +200,13 @@ describe("public capability catalog", () => {
       assert.ok(sku, id);
       assert.equal(sku?.place, "国家超算长沙（天河）", id);
     }
-    for (const banned of ["hic-v1", "wgs-v1", "wes-v1", "scatac-multiome-v1"]) {
+    for (const id of ["infercnv-v1", "hic-v1", "scatac-multiome-v1", "spatial-agent-v1"]) {
+      const sku = skus.find((item) => item.id === id);
+      assert.ok(sku, id);
+      assert.equal(sku?.live, true, id);
+      assert.equal(sku?.place, "国家超算长沙（天河）", id);
+    }
+    for (const banned of ["wgs-v1", "wes-v1"]) {
       assert.equal(ids.has(banned), false, banned);
     }
     const page = read("src/app/capabilities/page.tsx");

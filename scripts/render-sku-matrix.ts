@@ -48,6 +48,10 @@ function needsOf(id: string, phase: string): string {
   if (id === "ngs-analysis-v1") return "生产机进程内路由到已接通的 ChIP / ATAC / miRNA / 甲基化 runner。人源 WGS/WES 拒绝。生产机不改跑这些重表。";
   if (id === "tme-immune-v1") return "生产机进程内离线免疫签名均值，Cytotoxic≥TAM 为 hot。请求 CIBERSORTx 时失败。";
   if (id === "database-query-v1") return "生产机进程内只查 UniProt、GEO、ClinVar。超时或 HTTP 4xx 失败，不写占位记录。";
+  if (id === "infercnv-v1") return "天河 run_task.sh：表达矩阵沿基因座滑动平均。请求 inferCNV / infercnvpy / R 时失败。";
+  if (id === "hic-v1") return "天河 run_task.sh：已导出接触表和 TAD 的汇总与差异。拒绝 FASTQ，不跑 Juicer。";
+  if (id === "scatac-multiome-v1") return "天河 run_task.sh：已汇总 peak×细胞表。拒绝 FASTQ / fragments，不跑 Cell Ranger ARC。";
+  if (id === "spatial-agent-v1") return "生产机进程内只调用已上线的空间专家。不调用 st-agent，也不调用 spatial-deconv。";
   if (id === "enrichment-v1") return "进程内超几何 ORA + 99 次置换的预排序 GSEA。基因表上限约 2 万行。离线精选 GMT，不是官方全库。";
   if (id === "tcr-bcr-v1") return "克隆型表的频率、Shannon 与 Simpson。不是 MiXCR。FASTQ 拒绝。行数上限 20000。";
   if (id === "metagenome-v1") return "丰度表的相对丰度与 Shannon。不是 Kraken/HUMAnN/组装。FASTQ 拒绝。";

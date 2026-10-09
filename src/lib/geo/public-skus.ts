@@ -65,6 +65,10 @@ const BLURBS: Record<string, string> = {
   "chromatin-state-v1": "组蛋白信号表的状态标签，在国家超算长沙（天河）执行。不是 ChromHMM。",
   "literature-search-v1": "PubMed 只读检索，在国家超算长沙（天河）执行。网络失败时不返回占位文献。",
   "st-agent-v1": "按顺序调用已上线的空间分析，在国家超算长沙（天河）执行。缺少任一步骤则失败。",
+  "infercnv-v1": "沿基因座对表达做 CNV 平滑，在国家超算长沙（天河）执行。不是完整的 inferCNV。",
+  "hic-v1": "汇总已导出的染色质接触表和 TAD 表，在国家超算长沙（天河）执行。不接收原始 FASTQ。",
+  "scatac-multiome-v1": "汇总已定量的 peak×细胞可及性表，在国家超算长沙（天河）执行。不跑 Cell Ranger ARC。",
+  "spatial-agent-v1": "编排已上线的空间分析步骤，在国家超算长沙（天河）执行。不调用 spatial-deconv。",
 };
 
 function splitRow(line: string): string[] | null {

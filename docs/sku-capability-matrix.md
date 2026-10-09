@@ -28,7 +28,9 @@
 | enzyme-kinetics-v1 | 酶动力学 / 生化光谱 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。 | S | P1 |
 | flow-cyto-v1 | 流式 / FACS 表型 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。 | S | P1 |
 | glycoengineering-v1 | 糖基化工程 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。 | S | P1 |
+| hic-v1 | Hi-C | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：已导出接触表和 TAD 的汇总与差异。拒绝 FASTQ，不跑 Juicer。 | S | P1 |
 | immunology-assay-v1 | 免疫学表型分析 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。 | S | P1 |
+| infercnv-v1 | inferCNV 肿瘤克隆 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：表达矩阵沿基因座滑动平均。请求 inferCNV / infercnvpy / R 时失败。 | S | P1 |
 | literature-search-v1 | 文献检索 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 进程内只读 PubMed esearch/efetch。网络关闭、超时或零命中则失败，不返回占位文献。不检索 Scholar/arXiv。 | S | P1 |
 | metagenome-v1 | 宏基因组 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 丰度表的相对丰度与 Shannon。不是 Kraken/HUMAnN/组装。FASTQ 拒绝。 | S | P1 |
 | methylation-v1 | RRBS/WGBS | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：beta 矩阵差异甲基化并合并邻近显著位点。不跑 Bismark。 | S | P1 |
@@ -43,7 +45,9 @@
 | proteomics-v1 | 蛋白质组学 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。 | S | P1 |
 | sc-annotation-v1 | 单细胞参考注释 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 离线 marker 均值。请求 celltypist / SingleR / Azimuth / scPred 时失败，不下载模型。 | S | P1 |
 | sc-batch-v1 | 单细胞批次整合 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | log1p 后按批次减均值。缺 batch 列或请求 harmony / scvi 时失败。 | S | P1 |
+| scatac-multiome-v1 | scATAC / Multiome | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：已汇总 peak×细胞表。拒绝 FASTQ / fragments，不跑 Cell Ranger ARC。 | S | P1 |
 | scrna-seq-v1 | 单细胞 RNA-Seq 标准 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 矩阵 QC 走 biomni_e1。FASTQ 单细胞用 STARsolo 或 alevin-fry，不用 Cell Ranger（x86）。 | S | P1 |
+| spatial-agent-v1 | 空间组学智能体 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 生产机进程内只调用已上线的空间专家。不调用 st-agent，也不调用 spatial-deconv。 | S | P1 |
 | spatial-comm-v1 | 空间邻近细胞通讯 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 只对 kNN 相邻的不同细胞类型计算配体×受体。不是 COMMOT。 | S | P1 |
 | spatial-deconv-v1 | 空间反卷积 / 图谱映射 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：NNLS 把 spot 表达投影到签名。请求 RCTD / SPOTlight 时失败，不调用 spatial-r。 | S | P1 |
 | spatial-domains-v1 | 空间组织结构域 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | log1p 表达 k-means（k=2），按平均 x 命名。不是 SpaGCN。 | S | P1 |
@@ -60,15 +64,11 @@
 | bioimaging-seg-v1 | 生物影像分割配准 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | fba-metabolic-v1 | 通量平衡 / 代谢网络 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | gwas-v1 | GWAS 关联分析 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
-| hic-v1 | Hi-C | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
-| infercnv-v1 | inferCNV 肿瘤克隆 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | longread-v1 | 长读长组装与结构变异 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | protein-design-v1 | 蛋白设计 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | sandbox-96 | 96 核交互沙箱 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | sc-cellagent-v1 | CellAgent 注释层 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | sc-foundation-v1 | 单细胞基础模型注释 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
-| scatac-multiome-v1 | scATAC / Multiome | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
-| spatial-agent-v1 | 空间组学智能体 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | synbio-circuit-v1 | 合成生物学回路 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | tooluniverse-bus-v1 | ToolUniverse 工具总线 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
 | wes-v1 | WES 重测序 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 比对、大参考或单细胞/空间/变异工具链，在 ft_test/mt_test 上补脚本后再开放。 | L | P2 |
@@ -98,15 +98,11 @@
 - `bioimaging-seg-v1` 生物影像分割配准
 - `fba-metabolic-v1` 通量平衡 / 代谢网络
 - `gwas-v1` GWAS 关联分析
-- `hic-v1` Hi-C
-- `infercnv-v1` inferCNV 肿瘤克隆
 - `longread-v1` 长读长组装与结构变异
 - `protein-design-v1` 蛋白设计
 - `sandbox-96` 96 核交互沙箱
 - `sc-cellagent-v1` CellAgent 注释层
 - `sc-foundation-v1` 单细胞基础模型注释
-- `scatac-multiome-v1` scATAC / Multiome
-- `spatial-agent-v1` 空间组学智能体
 - `synbio-circuit-v1` 合成生物学回路
 - `tooluniverse-bus-v1` ToolUniverse 工具总线
 - `wes-v1` WES 重测序
