@@ -14,7 +14,7 @@ function whereOf(id: string, requiresTianhe: string, phase: string): string {
   if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "生产机轻量（已上线，不占天河）";
   if (id === "biogenius-v1") return "生产机 Python 网关（已上线）";
   if (id === "bulk-rnaseq-fastq-v1") return "天河 yhbatch / STAR（已上线）";
-  if (id === "sandbox-96") return "可提交；缺交互队列或按时计费时失败（needs_env / needs_feature），不返回占位会话";
+  if (id === "sandbox-96") return "可提交。天河队列空闲不少于 96 核且作业进入运行后写会话；否则 needs_env / needs_feature，不返回占位会话";
   if (isLightInProcessRunner(id)) return "生产机进程内（已上线，有输入规模上限，超过即拒绝）";
   if (isHeavyTianheRunner(id)) return "天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行";
   if (phase === "2") return "天河（脚本未接通，生产环境拒绝提交）";
@@ -22,6 +22,7 @@ function whereOf(id: string, requiresTianhe: string, phase: string): string {
 }
 
 function runnerOf(id: string): string {
+  if (id === "sandbox-96") return "real";
   if (LIVE.has(id) || isServerRealRunner(id)) return "real";
   return "stub";
 }
@@ -79,7 +80,7 @@ function needsOf(id: string, phase: string): string {
   if (id === "bioimaging-seg-v1") return "仅 method=threshold 的不超过 64×64 数值强度表。没有 GPU 权重，或请求 nnU-Net / 配准时失败。即使设置了权重路径，本进程也不加载模型。不解析 NIfTI/DICOM。";
   if (id === "wgs-v1") return "天河 run_task.sh 汇总已呼叫 VCF 的 SNV、indel 与 Ti/Tv。BWA、GATK、bcftools 未接入，FASTQ/BAM 失败，不返回占位位点。";
   if (id === "wes-v1") return "天河 run_task.sh 汇总已呼叫 VCF；有靶区 BED 时计算 on-target。BWA、GATK、bcftools 未接入，FASTQ/BAM 失败。";
-  if (id === "sandbox-96") return "提交后进入 runner。缺 BIOGENIUS_INTERACTIVE_QUEUE 或 BIOGENIUS_HOURLY_BILLING=1 时失败（needs_env）。开关已设置但没有会话分配器时失败（needs_feature）。不创建占位会话，不按小时记成一次成功。";
+  if (id === "sandbox-96") return "缺 BIOGENIUS_INTERACTIVE_QUEUE 或 BIOGENIUS_HOURLY_BILLING=1 时 needs_env。网关未接通、空闲不足 96 核、没有作业号或尚未运行时 needs_feature。进入运行后写 session.json，按实际占用秒结算小时价；未打开则收费 0。";
   if (id === "protein-design-v1") return "需要 GPU 与 LigandMPNN/BindCraft 权重。权重未捆绑，缺 GPU 或权重时拒绝，不返回设计序列。";
   if (id === "sc-foundation-v1") return "需要 GPU 与 scGPT/scFoundation 权重。权重未捆绑，缺则拒绝，不跑 Foundation-lite。";
   if (isLightInProcessRunner(id)) return "Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。";
@@ -147,10 +148,10 @@ lines.push("- 阶段 3：其余。生产环境 `BIOGENIUS_ALLOW_STUB_PRODUCTION=
 lines.push("");
 lines.push("## 仍未接通");
 lines.push("");
-lines.push("下面这些没有阶段 1 的真实 runner。`sandbox-96` 可以提交，作业在 needs_env 或 needs_feature 处失败。其余条目在生产环境拒绝提交，不会返回占位结果。原因和分组见 `docs/batch-d-leftovers.md`。");
+lines.push("下面这些没有阶段 1 的真实 runner。`sandbox-96` 可以提交：缺交互队列或按时计费时 needs_env，分区空闲不足 96 核、作业未运行或网关未接通时 needs_feature，只有进入运行才写会话。其余条目在生产环境拒绝提交，不会返回占位结果。原因和分组见 `docs/batch-d-leftovers.md`。");
 lines.push("`physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 已在阶段 1 进程内运行，故意没有 `analysis.py` 副本。");
 lines.push("`wgs-v1` / `wes-v1` 只汇总已呼叫 VCF。请求 BWA、GATK、bcftools，或目录里出现 FASTQ/BAM，作业失败，不返回占位位点。`ngs-analysis-v1` 会把 WGS/WES assay 转给这两条。RCTD / SPOTlight、CIBERSORTx、ABC、ASCAT / NMF 在对应 SKU 上请求即失败，不用表级结果冒充。");
-lines.push("`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 也在阶段 1 进程内运行，故意没有 `analysis.py` 副本。`protein-design-v1`、`sc-foundation-v1` 仍不接通。`bioimaging-seg-v1` 只做小图阈值原型，不把阈值结果写成 nnU-Net。`sandbox-96` 可以提交，但缺交互队列或按时计费时 needs_env 失败；没有会话分配器时 needs_feature 失败，不返回占位会话。");
+lines.push("`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 也在阶段 1 进程内运行，故意没有 `analysis.py` 副本。`protein-design-v1`、`sc-foundation-v1` 仍不接通。`bioimaging-seg-v1` 只做小图阈值原型，不把阈值结果写成 nnU-Net。`sandbox-96` 走天河交互队列：空闲不少于 96 核且作业进入运行才写 session.json，并按占用秒结算；否则失败，不写占位会话。");
 lines.push("");
 const leftovers = sorted.filter((pipeline) => runnerOf(pipeline.id) !== "real");
 for (const pipeline of leftovers) {

@@ -54,6 +54,7 @@ import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { stageServerRunnerDemo } from "@/lib/pipelines/real/demo";
 import { executeRealRunner, userFacingAdapterError } from "@/lib/pipelines/real/framework";
+import { settleRecordedSandboxSession } from "@/lib/pipelines/real/sandbox-session";
 import { hasRealRunner } from "@/lib/pipelines/real/registry";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
@@ -1173,6 +1174,33 @@ async function holdOrFailEmptyTianheRetrieve(
   await finalizeTerminalJob(failed, opts);
 }
 
+async function terminalBillAmount(input: {
+  pipelineId: string;
+  userId: string;
+  projectId: string;
+  jobId: string;
+  cpus: number;
+  elapsedSec: number;
+  tokenFen: number;
+  sampleCount: number;
+  timeSec: number;
+  status: string;
+  dryRun?: boolean;
+}): Promise<{ computeFen: number; actualFen: number; sandboxNote: string | null }> {
+  if (input.dryRun) return { computeFen: 0, actualFen: 0, sandboxNote: null };
+  if (input.pipelineId === "sandbox-96") {
+    const status =
+      input.status === "completed" || input.status === "cancelled" || input.status === "paused_forfeit"
+        ? input.status
+        : "failed";
+    const settled = await settleRecordedSandboxSession(jobWorkDir(input.userId, input.projectId, input.jobId), status);
+    return { computeFen: settled.chargeFen, actualFen: settled.chargeFen, sandboxNote: settled.note };
+  }
+  const compute = coreHourFen(input.cpus, input.elapsedSec);
+  const price = input.status === "completed" ? pipelinePriceFen(input.pipelineId, input.sampleCount, input.timeSec) : 0;
+  return { computeFen: compute, actualFen: compute + input.tokenFen + price, sandboxNote: null };
+}
+
 export async function syncJob(jobId: string, opts?: { request?: Request }) {
   await tickWatchdog(jobId);
   const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true, plan: true } });
@@ -1270,13 +1298,24 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         },
       });
       if (job.bill) {
-        const compute = coreHourFen(job.cpus, st.elapsedSec);
+        const amount = await terminalBillAmount({
+          pipelineId: job.pipelineId,
+          userId: job.userId,
+          projectId: job.projectId,
+          jobId: job.id,
+          cpus: job.cpus,
+          elapsedSec: st.elapsedSec,
+          tokenFen: job.bill.tokenFen,
+          sampleCount: 1,
+          timeSec: job.timeSec,
+          status: "failed",
+        });
         await closeJobBill({
           billId: job.bill.id,
           jobId: job.id,
           workflowMetaJson: job.workflowMetaJson,
-          actualFen: compute + job.bill.tokenFen,
-          note: "交付验收失败结算",
+          actualFen: amount.actualFen,
+          note: amount.sandboxNote || "交付验收失败结算",
           request: opts?.request,
         });
       }
@@ -1287,19 +1326,30 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       data: { status: "needs_review", logTail: st.logTail, endedAt: new Date() },
     });
     if (job.bill) {
-      const compute = coreHourFen(job.cpus, st.elapsedSec);
       const plan = await prisma.analysisPlan.findUnique({ where: { id: job.planId || "" } });
       const samples = plan?.sampleCount ?? 1;
+      const amount = await terminalBillAmount({
+        pipelineId: job.pipelineId,
+        userId: job.userId,
+        projectId: job.projectId,
+        jobId: job.id,
+        cpus: job.cpus,
+        elapsedSec: st.elapsedSec,
+        tokenFen: job.bill.tokenFen,
+        sampleCount: samples,
+        timeSec: job.timeSec,
+        status: "completed",
+      });
       await prisma.taskBill.update({
         where: { id: job.bill.id },
-        data: { computeFen: compute },
+        data: { computeFen: amount.computeFen },
       });
       await closeJobBill({
         billId: job.bill.id,
         jobId: job.id,
         workflowMetaJson: job.workflowMetaJson,
-        actualFen: compute + job.bill.tokenFen + pipelinePriceFen(job.pipelineId, samples, job.timeSec),
-        note: "任务完成结算",
+        actualFen: amount.actualFen,
+        note: amount.sandboxNote || "任务完成结算",
         request: opts?.request,
       });
     }
@@ -1344,13 +1394,24 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       }
     }
     if (job.bill) {
-      const compute = coreHourFen(job.cpus, st.elapsedSec);
+      const amount = await terminalBillAmount({
+        pipelineId: job.pipelineId,
+        userId: job.userId,
+        projectId: job.projectId,
+        jobId: job.id,
+        cpus: job.cpus,
+        elapsedSec: st.elapsedSec,
+        tokenFen: job.bill.tokenFen,
+        sampleCount: job.plan?.sampleCount ?? 1,
+        timeSec: job.timeSec,
+        status: st.status,
+      });
       await closeJobBill({
         billId: job.bill.id,
         jobId: job.id,
         workflowMetaJson: job.workflowMetaJson,
-        actualFen: compute + job.bill.tokenFen,
-        note: st.status === "cancelled" ? "取消结算" : "失败结算",
+        actualFen: amount.actualFen,
+        note: amount.sandboxNote || (st.status === "cancelled" ? "取消结算" : "失败结算"),
         mode: st.status === "cancelled" ? "forfeit" : "settle",
         request: opts?.request,
       });
@@ -1540,20 +1601,27 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
   }
 
   if (job.bill?.status === "running") {
-    const compute = coreHourFen(job.cpus, elapsedSec);
-    const actual = dryRun
-      ? 0
-      : billAsStatus === "completed"
-        ? compute + job.bill.tokenFen + pipelinePriceFen(job.pipelineId, job.plan?.sampleCount ?? 1, job.timeSec)
-        : compute + job.bill.tokenFen;
-    await prisma.taskBill.update({ where: { id: job.bill.id }, data: { computeFen: dryRun ? 0 : compute } });
+    const amount = await terminalBillAmount({
+      pipelineId: job.pipelineId,
+      userId: job.userId,
+      projectId: job.projectId,
+      jobId: job.id,
+      cpus: job.cpus,
+      elapsedSec,
+      tokenFen: job.bill.tokenFen,
+      sampleCount: job.plan?.sampleCount ?? 1,
+      timeSec: job.timeSec,
+      status: billAsStatus,
+      dryRun,
+    });
+    await prisma.taskBill.update({ where: { id: job.bill.id }, data: { computeFen: amount.computeFen } });
     const forfeit = billAsStatus === "cancelled" || billAsStatus === "paused_forfeit";
     await closeJobBill({
       billId: job.bill.id,
       jobId: job.id,
       workflowMetaJson: job.workflowMetaJson,
-      actualFen: actual,
-      note: dryRun ? `terminal:dry_run:${billAsStatus}` : `terminal:${billAsStatus}`,
+      actualFen: amount.actualFen,
+      note: dryRun ? `terminal:dry_run:${billAsStatus}` : amount.sandboxNote || `terminal:${billAsStatus}`,
       mode: forfeit ? "forfeit" : "settle",
       request: opts?.request,
     });

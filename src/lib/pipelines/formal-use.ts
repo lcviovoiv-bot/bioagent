@@ -109,8 +109,8 @@ export function formalUseOfAlias(alias: string): FormalUse {
  * Catalog SKU formal use from maturity + externalDeps + runtimeEnv.
  */
 export function formalUseOfSku(id: string): FormalUse {
-  // Interactive 96-core sessions have no allocator. Submit reaches the runner,
-  // which fails closed; this is not a catalog ban and not a successful session.
+  // Interactive sessions need a queue, hourly billing, and a live partition
+  // with 96 idle cores. Submit reaches the runner and fails closed otherwise.
   if (id === "sandbox-96") return "needs_env";
   // GPU + unvendored weights. Maturity may still say stub/hybrid; that is not "ready".
   if (isGpuWeightSku(id)) return "needs_env";
@@ -142,6 +142,7 @@ export function formalNeedsOfSku(id: string): string[] {
   // Submittable, but the runner fails closed unless the public API answers.
   if (id === "literature-search-v1" || id === "structure-query-v1" || id === "pharmacology-admet-v1") return ["public_api"];
   if (id === "bioimaging-seg-v1") return ["model_download"];
+  // needs_feature is live capacity (gateway + ≥96 idle cores), not a missing code path.
   if (id === "sandbox-96") return ["interactive_queue", "hourly_billing", "needs_feature"];
   if (!isGpuWeightSku(id) && (maturityOfSku(id) === "server" || maturityOfSku(id) === "demo")) return [];
   const needs: string[] = [];
