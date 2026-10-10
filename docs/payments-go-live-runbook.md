@@ -19,7 +19,7 @@
 
 1. 下单接口只负责「下单」，绝不入账；入账只发生在回调验签通过之后（`src/lib/payments/notify.ts`）。
 2. 下单失败一律抛错，**绝不降级成沙箱** —— 宁可让用户看到失败，也不能给一个"看起来能付"的假二维码。
-3. 生产禁止 `PAYMENT_SANDBOX=1`（`src/lib/payments/orders.ts` 在 `NODE_ENV=production` 下硬性要求 `PAYMENT_SANDBOX=0`）。
+3. 沙箱在生产是「默认关闭、显式才开」：`src/lib/payments/orders.ts` 只在 `PAYMENT_SANDBOX=1` 时才允许沙箱入账，所以**生产绝不能设 1** —— `deploy/tencent-cloud/preflight-env.sh` 会在部署时直接拦截它。
 
 ---
 
@@ -31,6 +31,13 @@
 - [ ] 法人身份证正反面
 - [ ] 对公银行账户（开户许可证或银行出具的账户信息）
 - [ ] 企业公章 / 电子签章、经办人授权书（非法人办理时）
+
+**渠道前置：微信侧 appid（想做 PC 网站收款就必须先有）**
+
+- [ ] **已认证服务号**（订阅号不行）**或已认证小程序**，且主体与商户号申请主体一致
+- [ ] 微信认证审核约 1–3 个工作日，服务号认证有年费（300 元/年，以官方页面为准）——有提前期，尽早启动
+- [ ] 该 appid 需要在商户平台【产品中心 → AppID 账号管理】**绑定**后才能用于 Native（PC 扫码）/JSAPI 下单
+- [ ] H5 支付（手机浏览器）是单独的产品，需在商户平台额外申请，且要求 ICP 备案域名
 
 **网站类（微信/支付宝审核的重点）**
 
@@ -58,13 +65,18 @@
 3. 提交后审核一般 1–5 个工作日；通过后拿到**商户号（mchid）**，形如 `1900000001`。
 4. 登录商户平台 → 账户中心 → API 安全 → 安装操作证书（管理员证书）。
 
-### 2.2 绑定 appid、开通支付产品
+### 2.2 拿到可用的 appid、绑定商户号、开通支付产品
 
-- 需要一个 appid：已认证服务号 / 小程序 / APP。PC 扫码（Native）用服务号或小程序 appid，并在商户平台【产品中心 → AppID 账号管理】完成绑定。
-- 产品中心按需开通：
-  - **JSAPI 支付**（微信内浏览器）
+**这一步有硬性前置**：微信支付的 PC 网站收款（Native 扫码）**没有独立开通入口**，必须挂在一个 appid 上。
+
+- 需要**已认证服务号**或用**已认证小程序**（订阅号不行；APP 支付是另一个产品，网页用不上）。
+  - 微信认证有年费（服务号 300 元/年，以官方页面为准），审核约 1–3 个工作日 —— 有提前期，要和 ICP 备案并行推进。
+  - **认证主体必须与商户号申请主体一致**（或按平台要求提供关联主体证明），主体不一致会被驳回。
+- 拿到 appid 后到商户平台【产品中心 → AppID 账号管理】**绑定**该 appid；未绑定的 appid 无法下单。
+- 绑定后按需开通产品：
   - **Native 支付**（PC 扫码，主用）
-  - **H5 支付**（手机浏览器，需单独申请，要求 ICP 备案域名）
+  - **JSAPI 支付**（微信内浏览器）：除商户平台开通外，还要在服务号后台配置**网页授权域名**、在商户平台配置 **JS 安全域名**，并且需要用户 openid
+  - **H5 支付**（手机浏览器）：单独申请的产品，要求 ICP 备案域名
 
 ### 2.3 取下单用的 5 个密钥
 
@@ -80,7 +92,7 @@
 
 ### 2.4 取回调验签用的平台证书或公钥（**必填，缺了直接拒绝下单**）
 
-微信回调用的签名密钥是**微信侧**的，不是商户证书，二选一：
+微信回调用的签名密钥是**微信侧**的，不是商户证书，二选一（systemd 的 env 文件只能放单行值，所以**推荐公钥模式**：公钥体单行最好放；证书模式需要把整段 PEM 压成一行）：
 
 - **公钥模式（微信现在推荐）**
   商户平台 → API 安全 → 微信支付公钥 → 下载公钥（PEM），并记下**公钥 ID**（`PUB_KEY_ID_xxx`）。
@@ -140,7 +152,7 @@ https://biogenius.online/api/payments/notify/wechat
 | 变量 | 生产取值 | 说明 |
 | --- | --- | --- |
 | `LIVE_PAYMENTS` | `1` | 总闸门。填 `0` 时永远走沙箱 |
-| `PAYMENT_SANDBOX` | `0` | 生产必须 0；生产下 `1` 不生效（代码强制） |
+| `PAYMENT_SANDBOX` | `0` | 生产必须 0。生产下只有显式设为 `1` 才会开沙箱入账（危险，部署脚本会拦截） |
 | `BIOGENIUS_PUBLIC_URL` | `https://biogenius.online` | 回调地址来源；缺了支付宝/微信下单直接报错 |
 | `PAYMENT_NOTIFY_SECRET` | 随机 32 字节 hex | 沙箱 HMAC 密钥；生产也建议配上（对账脚本会用到） |
 
@@ -165,14 +177,26 @@ sudo systemctl status biogenius --no-pager | head -20
 
 ### 5.2 PEM 怎么写进 env（systemd 不支持多行值）
 
-代码有兜底：**去掉 `-----BEGIN/END-----` 头尾和所有换行，只粘贴 base64 体**，程序会自动补头尾并按 64 列折行。
+代码有兜底（`src/lib/payments/pem.ts` 的 `wrapPem()`、`src/lib/payments/providers/wechat.ts` 的 `normalizePrivateKey()`），下面三种写法都能用：
 
-- 私钥（`WECHAT_PAY_PRIVATE_KEY`、`ALIPAY_PRIVATE_KEY`）：走 `normalizePrivateKey()`
-- 公钥/平台证书（`WECHAT_PAY_PLATFORM_CERT`、`WECHAT_PAY_PUBLIC_KEY`、`ALIPAY_PUBLIC_KEY`）：走 `wrapPem()`
+- **裸密钥体单行**（最省事）：只贴 base64 体，不带 `-----BEGIN/END-----`；程序按预期类型补头尾（私钥 → `PRIVATE KEY`，公钥 → `PUBLIC KEY`）
+- **完整单行 PEM**：头尾齐全、没有换行；程序按**原标签**重新折行（证书标签会保留）
+- **正常多行 PEM**：程序按原标签折行（但 systemd EnvironmentFile 装不下多行值，别在这里用）
 
-注意：不要用字面量 `\n` 代替换行（那不是空白字符，会把密钥内容弄坏）；整段带换行的 PEM 直贴进 EnvironmentFile 同样不可靠。
+例外：**平台证书**（`WECHAT_PAY_PLATFORM_CERT`）的体是证书体而不是公钥体，必须带 `-----BEGIN CERTIFICATE-----` 头 —— 用「完整单行 PEM」写法，或者干脆改用公钥模式（`WECHAT_PAY_PUBLIC_KEY` + 公钥 ID），后者在 systemd 环境里最好放。
 
-### 5.3 检查闸门状态（不打印密钥值）
+不要用字面量 `\n` 代替换行（它不是空白字符，会把密钥内容弄坏）。写完用 §5.3 的预检确认可解析。
+
+### 5.3 上线自检（推荐先跑）
+
+```bash
+cd /opt/biogenius/app
+npx tsx scripts/payments-preflight.ts --env /opt/biogenius/biogenius.env
+```
+
+只读脚本，不打印任何密钥内容：逐通道列出缺哪个变量、PEM 能不能解析、闸门与回调地址是否正确，末尾给出阻塞清单并设置退出码。全绿之后再打开 `LIVE_PAYMENTS=1`。
+
+### 5.4 不打印值的快速检查
 
 ```bash
 sudo grep -c '^WECHAT_PAY_\|^ALIPAY_' /opt/biogenius/biogenius.env   # 只数行数
@@ -218,6 +242,8 @@ sudo grep -E '^(LIVE_PAYMENTS|PAYMENT_SANDBOX|BIOGENIUS_PUBLIC_URL)=' /opt/bioge
 | 现象 | 可能原因 | 处理 |
 | --- | --- | --- |
 | 页面下单后提示沙箱 | `LIVE_PAYMENTS≠1` 或缺该通道某个密钥 | 按 §4 补齐后重启 |
+| 密钥都填了、下单仍是沙箱 | 缺任意一个变量 → `liveChannelConfigured=false`，会静默退回沙箱 | 跑 `npx tsx scripts/payments-preflight.ts --env /opt/biogenius/biogenius.env`，它会列出缺哪个 |
+| 预检报「无法解析为公钥/私钥」 | PEM 粘贴方式不对：字面量 `\n`、漏掉证书的 `BEGIN CERTIFICATE` 头、只复制了一部分 | 按 §5.2 重新粘贴后重跑预检 |
 | 报「缺少 WECHAT_PAY_PLATFORM_CERT / WECHAT_PAY_PUBLIC_KEY」 | 未配置回调验签密钥 | 按 §2.4 获取并配置（这是有意设计的拒单） |
 | 报「缺少 BIOGENIUS_PUBLIC_URL」 | 公网地址未设 | 设为 `https://biogenius.online` |
 | 微信回调查 401 signature mismatch | 平台证书/公钥配错，或配了不匹配的 `WECHAT_PAY_PLATFORM_SERIAL` | 重新下载平台公钥；不确定就先删掉 `WECHAT_PAY_PLATFORM_SERIAL` |

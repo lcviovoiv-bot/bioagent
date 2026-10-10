@@ -545,6 +545,59 @@ describe("live wechat notify (APIv3)", () => {
     }
   });
 
+  it("accepts a single-line platform PEM (systemd EnvironmentFile cannot hold newlines)", async () => {
+    const { createSign, generateKeyPairSync } = await import("crypto");
+    const snapshot = snapshotEnv();
+    try {
+      const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+      // 运维只能把 PEM 压成一行：头尾齐全但没有换行
+      const compact = String(publicKey.export({ type: "spki", format: "pem" })).replace(/\s+/g, "");
+      assert.ok(!compact.includes("\n"));
+      liveWechatEnv(compact);
+
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const nonce = "live-nonce-3";
+      const body = JSON.stringify({
+        out_trade_no: "pay_single_line",
+        trade_state: "SUCCESS",
+        amount: { total: 100 },
+      });
+      const signer = createSign("RSA-SHA256");
+      signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
+
+      const { verifyPaymentNotify } = await import("../src/lib/payments/notify");
+      const verified = await verifyPaymentNotify({
+        channel: "wechat",
+        headers: new Headers({
+          "content-type": "application/json",
+          "wechatpay-timestamp": timestamp,
+          "wechatpay-nonce": nonce,
+          "wechatpay-signature": signer.sign(privateKey, "base64"),
+          "wechatpay-serial": "PLATFORM-KEY-SERIAL-01",
+        }),
+        rawBody: body,
+      });
+      assert.equal(verified.orderId, "pay_single_line");
+      assert.equal(verified.mode, "live");
+    } finally {
+      restoreEnv(snapshot);
+    }
+  });
+
+  it("keeps the original PEM label so a platform certificate is not relabelled as a public key", async () => {
+    const { wrapPem } = await import("../src/lib/payments/pem");
+    assert.equal(
+      wrapPem("-----BEGIN CERTIFICATE-----\nAAAABBBBCCCC\n-----END CERTIFICATE-----", "PUBLIC KEY").split("\n")[0],
+      "-----BEGIN CERTIFICATE-----",
+    );
+    assert.equal(
+      wrapPem("-----BEGIN CERTIFICATE-----AAAABBBB-----END CERTIFICATE-----", "PUBLIC KEY").split("\n")[0],
+      "-----BEGIN CERTIFICATE-----",
+    );
+    // 只有裸密钥体（没有头尾）时才使用调用方给的标签
+    assert.equal(wrapPem("AAAABBBB", "PUBLIC KEY").split("\n")[0], "-----BEGIN PUBLIC KEY-----");
+  });
+
   it("refuses live wechat checkout without the platform cert, so no un-creditable QR ships", async () => {
     const snapshot = snapshotEnv();
     const prisma = new PrismaClient();
