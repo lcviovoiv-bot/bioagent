@@ -395,3 +395,185 @@ describe("control proxy credits Go and leaves Prisma wallet alone", () => {
     }
   });
 });
+
+describe("live wechat notify (APIv3)", () => {
+  const ENV_KEYS = [
+    "PAYMENT_SANDBOX",
+    "LIVE_PAYMENTS",
+    "WECHAT_PAY_APPID",
+    "WECHAT_PAY_MCHID",
+    "WECHAT_PAY_SERIAL",
+    "WECHAT_PAY_PRIVATE_KEY",
+    "WECHAT_PAY_APIV3_KEY",
+    "WECHAT_PAY_PLATFORM_CERT",
+    "WECHAT_PAY_PUBLIC_KEY",
+    "WECHAT_PAY_PLATFORM_SERIAL",
+  ] as const;
+
+  function snapshotEnv() {
+    const snap: Record<string, string | undefined> = {};
+    for (const key of ENV_KEYS) snap[key] = process.env[key];
+    return snap;
+  }
+
+  function restoreEnv(snap: Record<string, string | undefined>) {
+    for (const key of ENV_KEYS) {
+      if (snap[key] === undefined) delete process.env[key];
+      else process.env[key] = snap[key];
+    }
+  }
+
+  function liveWechatEnv(platformPublicKeyPem: string) {
+    process.env.PAYMENT_SANDBOX = "0";
+    process.env.LIVE_PAYMENTS = "1";
+    process.env.WECHAT_PAY_APPID = "wx-test-appid";
+    process.env.WECHAT_PAY_MCHID = "1900000001";
+    // 商户 API 证书序列号：故意与微信回调头里的平台侧序列号不同
+    process.env.WECHAT_PAY_SERIAL = "MERCHANT-CERT-SERIAL-01";
+    process.env.WECHAT_PAY_PRIVATE_KEY = "unused-by-notify";
+    process.env.WECHAT_PAY_APIV3_KEY = "0123456789abcdef0123456789abcdef";
+    process.env.WECHAT_PAY_PLATFORM_CERT = platformPublicKeyPem;
+    delete process.env.WECHAT_PAY_PUBLIC_KEY;
+    delete process.env.WECHAT_PAY_PLATFORM_SERIAL;
+  }
+
+  it("credits a callback signed by the platform key even though its serial is not the merchant cert", async () => {
+    const { createSign, generateKeyPairSync } = await import("crypto");
+    const snapshot = snapshotEnv();
+    const prisma = new PrismaClient();
+    try {
+      // 1) 沙箱模式建单，避免测试真的请求微信下单接口
+      process.env.LIVE_PAYMENTS = "0";
+      process.env.PAYMENT_SANDBOX = "1";
+      const { createPaymentOrder } = await import("../src/lib/payments/orders");
+      const uid = "u-pay-live-wechat";
+      await prisma.user.create({
+        data: {
+          id: uid,
+          nickname: "livewx",
+          orgName: "x",
+          phone: "13900000049",
+          wallet: { create: { availableFen: 0, frozenFen: 0 } },
+        },
+      });
+      const { order } = await createPaymentOrder({ userId: uid, channel: "wechat", amountFen: 2000 });
+      assert.equal(order.status, "pending");
+
+      // 2) 切 live，用平台私钥签回调（微信侧就是这么签的）
+      const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+      liveWechatEnv(String(publicKey.export({ type: "spki", format: "pem" })));
+
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const nonce = "live-nonce-1";
+      const body = JSON.stringify({
+        out_trade_no: order.id,
+        transaction_id: "4200000202610112345",
+        trade_state: "SUCCESS",
+        amount: { total: 2000 },
+      });
+      const signer = createSign("RSA-SHA256");
+      signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
+      const signature = signer.sign(privateKey, "base64");
+
+      const { POST } = await import("../src/app/api/payments/notify/[channel]/route");
+      const res = await POST(
+        new Request("http://localhost/api/payments/notify/wechat", {
+          method: "POST",
+          headers: new Headers({
+            "content-type": "application/json",
+            "wechatpay-timestamp": timestamp,
+            "wechatpay-nonce": nonce,
+            "wechatpay-signature": signature,
+            "wechatpay-serial": "PLATFORM-KEY-SERIAL-01",
+          }),
+          body,
+        }),
+        { params: Promise.resolve({ channel: "wechat" }) },
+      );
+      assert.equal(res.status, 200, await res.clone().text());
+      // APIv3 只认 JSON 成功体；回 XML 会被微信判为失败并持续重推
+      assert.equal(await res.text(), '{"code":"SUCCESS"}');
+
+      const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+      assert.equal(wallet.availableFen, 2000);
+      const paid = await prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+      assert.equal(paid.status, "paid");
+      assert.equal(paid.providerOrderId, "4200000202610112345");
+      assert.equal(await prisma.walletLedger.count({ where: { userId: uid, kind: "recharge" } }), 1);
+    } finally {
+      restoreEnv(snapshot);
+      await prisma.$disconnect();
+    }
+  });
+
+  it("rejects a callback whose serial misses the pinned platform serial", async () => {
+    const { createSign, generateKeyPairSync } = await import("crypto");
+    const snapshot = snapshotEnv();
+    try {
+      const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+      liveWechatEnv(String(publicKey.export({ type: "spki", format: "pem" })));
+      process.env.WECHAT_PAY_PLATFORM_SERIAL = "PINNED-PLATFORM-SERIAL-01";
+
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const nonce = "live-nonce-2";
+      const body = JSON.stringify({
+        out_trade_no: "pay_pinned",
+        trade_state: "SUCCESS",
+        amount: { total: 100 },
+      });
+      const signer = createSign("RSA-SHA256");
+      signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
+
+      const { verifyPaymentNotify } = await import("../src/lib/payments/notify");
+      await assert.rejects(
+        () =>
+          verifyPaymentNotify({
+            channel: "wechat",
+            headers: new Headers({
+              "content-type": "application/json",
+              "wechatpay-timestamp": timestamp,
+              "wechatpay-nonce": nonce,
+              "wechatpay-signature": signer.sign(privateKey, "base64"),
+              "wechatpay-serial": "SOME-OTHER-PLATFORM-KEY",
+            }),
+            rawBody: body,
+          }),
+        (e: unknown) => e instanceof Error && /wechat signature mismatch/.test(e.message),
+      );
+    } finally {
+      restoreEnv(snapshot);
+    }
+  });
+
+  it("refuses live wechat checkout without the platform cert, so no un-creditable QR ships", async () => {
+    const snapshot = snapshotEnv();
+    const prisma = new PrismaClient();
+    try {
+      liveWechatEnv("");
+      delete process.env.WECHAT_PAY_PLATFORM_CERT;
+      delete process.env.WECHAT_PAY_PUBLIC_KEY;
+
+      const { createPaymentOrder } = await import("../src/lib/payments/orders");
+      const uid = "u-pay-live-guard";
+      await prisma.user.create({
+        data: {
+          id: uid,
+          nickname: "liveguard",
+          orgName: "x",
+          phone: "13900000059",
+          wallet: { create: { availableFen: 0, frozenFen: 0 } },
+        },
+      });
+      await assert.rejects(
+        () => createPaymentOrder({ userId: uid, channel: "wechat", amountFen: 100 }),
+        (e: unknown) => e instanceof Error && /WECHAT_PAY_PLATFORM_CERT/.test(e.message),
+      );
+      const orders = await prisma.paymentOrder.findMany({ where: { userId: uid } });
+      assert.equal(orders.length, 1);
+      assert.equal(orders[0].status, "pending");
+    } finally {
+      restoreEnv(snapshot);
+      await prisma.$disconnect();
+    }
+  });
+});
