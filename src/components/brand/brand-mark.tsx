@@ -1,4 +1,4 @@
-import { PRODUCT_NAME_EN } from "@/lib/brand";
+import { PRODUCT_NAME_ZH } from "@/lib/brand";
 
 const WORDMARK =
   "font-heading leading-none font-semibold tracking-tight text-[#059669] dark:text-[#34D399]";
@@ -44,10 +44,10 @@ export function BrandMark({
   );
 }
 
-/** Eye mark plus the BioGenius wordmark. Pass `wordmark={null}` for the mark alone. */
+/** Eye mark plus the 智生云算 wordmark. Pass `wordmark={null}` for the mark alone. */
 export function BrandLogo({
   size = 32,
-  wordmark = PRODUCT_NAME_EN,
+  wordmark = PRODUCT_NAME_ZH,
   className,
   wordmarkClassName,
 }: {

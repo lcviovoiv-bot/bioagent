@@ -7,7 +7,7 @@ import { faqJsonLd } from "@/lib/geo/jsonld";
 export const metadata = publicPageMetadata({
   title: "常见问题",
   description:
-    "智生云算（BioGenius）常见问题：一键式全流程怎么走，如何省时、省力、省经费，确认后如何预冻结积分，天河与核时结算，试用以及人源基因组限制。",
+    "智生云算常见问题：一键式全流程怎么走，如何省时、省力、省经费，确认后如何预冻结积分，天河与核时结算，试用以及人源基因组限制。",
   path: "/faq",
 });
 

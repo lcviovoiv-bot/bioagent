@@ -12,7 +12,7 @@ import { createReadStream, statSync, existsSync, mkdirSync, readFileSync, writeF
 import { homedir } from "os";
 import { basename, join, resolve } from "path";
 import { readdir } from "fs/promises";
-import { SLOGAN_EN } from "@/lib/brand";
+import { SLOGAN_ZH } from "@/lib/brand";
 
 type Config = { apiBase: string; userId: string; token: string };
 
@@ -204,7 +204,7 @@ async function cmdSync(args: string[]) {
 }
 
 function help() {
-  console.log(`${SLOGAN_EN}
+  console.log(`${SLOGAN_ZH}
 
 优先就近计算（不搬 TB 数据）:
   biogenius login --phone 13800138000 --password demo1234

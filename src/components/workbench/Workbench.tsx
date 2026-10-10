@@ -7,7 +7,7 @@ import { Typography } from "@heroui/react";
 import { toast } from "sonner";
 import { authHeaders, clearSession } from "@/lib/client-auth";
 import { BrandLogo, BrandMark } from "@/components/brand/brand-mark";
-import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH, SLOGAN_ZH } from "@/lib/brand";
+import { PRODUCT_NAME_ZH, SLOGAN_ZH } from "@/lib/brand";
 import { ChatPane } from "@/components/workbench/ChatPane";
 import { PlanPane } from "@/components/workbench/PlanPane";
 import { JobsPane } from "@/components/workbench/JobsPane";
@@ -850,7 +850,7 @@ export function Workbench() {
           )}
           {/* Shared living-eye lockup. The mark stays a fixed size beside the
               wordmark; gaze and blink are in globals.css. */}
-          <div className="flex h-10 shrink-0 items-center rounded-md px-2" title={PRODUCT_NAME_EN}>
+          <div className="flex h-10 shrink-0 items-center rounded-md px-2" title={PRODUCT_NAME_ZH}>
             <BrandLogo size={35} />
           </div>
           <div className="min-w-0">

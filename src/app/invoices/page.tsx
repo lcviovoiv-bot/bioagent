@@ -206,7 +206,7 @@ export default function InvoicesPage() {
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <Link href="/" aria-label="智生云算 BioGenius" className="inline-flex shrink-0">
+        <Link href="/" aria-label="智生云算" className="inline-flex shrink-0">
           <BrandMark size={28} />
         </Link>
         <Link href="/workbench" className="text-primary transition-colors hover:opacity-80">

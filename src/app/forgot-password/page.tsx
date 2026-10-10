@@ -100,7 +100,7 @@ export default function ForgotPasswordPage() {
         <SettingsButton className="text-sm" />
       </div>
       <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-10">
-        <Link href="/" aria-label="智生云算 BioGenius" className="mb-6 inline-flex self-start">
+        <Link href="/" aria-label="智生云算" className="mb-6 inline-flex self-start">
           <BrandLogo size={36} />
         </Link>
         <Card className="border border-border bg-card shadow-sm">

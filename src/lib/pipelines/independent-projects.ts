@@ -7,7 +7,7 @@ function creditsCopy(priceFen: number, unit: string): string {
 }
 
 const HONEST_LOCAL = "本地数据驱动分析，不提交天河。";
-const HONEST_HYBRID = "可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。";
+const HONEST_HYBRID = "可走智生云算 Plan/Execute 网关；默认本地数据驱动，不提交天河。";
 
 function project(
   partial: Omit<PipelineDef, "priceCopy"> & { unit: string },

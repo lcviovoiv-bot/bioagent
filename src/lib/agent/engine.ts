@@ -871,7 +871,7 @@ async function callDeepseek(
       "对话里说「批准」不会预冻结积分，也不会提交计算。用户须在右侧任务卡点击批准后才会预冻结积分并逐步编排。分析按步骤推进，不是一键黑盒跑完。" +
       "用积分描述费用，不要用人民币符号。" +
       "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
-      "人源 WGS/WES：已呼叫 VCF 只做汇总。FASTQ 或 BAM 在天河做 BWA-MEM（已装 BWA-MEM2 且索引匹配时用它）、samtools 排序索引，以及 GATK HaplotypeCaller；肿瘤/正常配对用 Mutect2。只有未点名 GATK 且 GATK 不存在时，胚系才回退 bcftools。工具或参考缺失时作业失败，不要声称已经完成变异检测。96 核沙箱在交互队列未接通时会失败，不要声称已经开了 96 核会话。" +
+      "人源 WGS/WES：已呼叫 VCF 只做汇总。FASTQ 或 BAM 在天河做 BWA-MEM（已装 BWA-MEM2 且索引匹配时用它）、samtools 排序索引，以及 GATK HaplotypeCaller；肿瘤/正常配对用 Mutect2。只有未点名 GATK 且 GATK 不存在时，胚系才回退 bcftools。工具或参考缺失时作业失败，不要声称已经完成变异检测。" +
       (ctx
         ? "你可以用 list_uploaded_files / read_uploaded_table 读取用户上传的数据（只读）。" +
           "FASTQ/FQ 原始读段不能按表格预览，但可以直接用于 Bulk RNA-Seq FASTQ 全流程；看到这类文件时不要说它们不可用。" +
@@ -887,7 +887,7 @@ async function callDeepseek(
       "对话历史会一并提供：用户用「它/这个/刚才那个/改成…」等指代时，按上文理解并直接沿用已确认的参数，" +
       "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已起草计划时，修订请求应基于该计划而非另起一个。" +
       `当前可直接提交并完成真实计算的分析：${userRunnablePipelineLabel()}。` +
-      "其他目录条目若尚未开放，应引导用户改用上述流程或 BioGenius 多智能体，不要声称已经能跑完整科学交付。" +
+      "其他目录条目若尚未开放，应引导用户改用上述流程或智生云算多智能体，不要声称已经能跑完整科学交付。" +
       "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。" +
       PLAN_LIST_STYLE_PROMPT,
   };

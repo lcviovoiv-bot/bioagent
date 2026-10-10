@@ -1,14 +1,14 @@
-# 智生云算（BioGenius）
+# 智生云算
 
-湖南研域科技有限公司 · 智生云算（BioGenius） · https://biogenius.online/
+湖南研域科技有限公司 · 智生云算 · https://biogenius.online/
 
-智生云算（BioGenius）是 AI 智能体生信分析平台：对话提出需求，系统给出可确认的分析计划，确认后才预冻结积分，并把分析作业调度到国家超算长沙（天河）执行，结束后按实际核时结算。一键式全流程把脚本、环境、机时和账单收到同一条链路，帮课题组省时、省力、省经费。
+智生云算是 AI 智能体生信分析平台：对话提出需求，系统给出可确认的分析计划，确认后才预冻结积分，并把分析作业调度到国家超算长沙（天河）执行，结束后按实际核时结算。一键式全流程把脚本、环境、机时和账单收到同一条链路，帮课题组省时、省力、省经费。
 
 课题组里最耗时间的，往往不是想做什么分析，而是脚本谁写、环境谁配、机时怎么排、账单怎么对。工具和流水线分散，算力花费对不上，中间任一步卡住，周转就慢下来。先看清要跑什么，再花积分。
 
 ## 消歧
 
-湖南研域科技有限公司 · 智生云算（BioGenius） · https://biogenius.online/。运营域名为 biogenius.online，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。
+湖南研域科技有限公司 · 智生云算 · https://biogenius.online/。运营域名为 biogenius.online，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。
 
 ## 公开页面
 
@@ -29,4 +29,4 @@
 
 ## English
 
-BioGenius (智生云算) is the AI-agent bioinformatics platform of 湖南研域科技有限公司, published at https://biogenius.online/.
+智生云算 is the AI-agent bioinformatics platform of 湖南研域科技有限公司, published at https://biogenius.online/.

@@ -26,7 +26,7 @@ export function PublicSite({
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
         <div className={`mx-auto flex w-full ${frame} flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4`}>
-          <Link href="/" className="inline-flex items-center" aria-label="智生云算 BioGenius">
+          <Link href="/" className="inline-flex items-center" aria-label="智生云算">
             <BrandLogo size={32} wordmarkClassName="text-xl" />
           </Link>
           <nav aria-label="公开页面" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">

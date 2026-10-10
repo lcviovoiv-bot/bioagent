@@ -480,7 +480,7 @@ export function ChatPane({
   async function pickPipeline(item: PipelineItem) {
     if (!pipelinePickable(item)) {
       toast.message("暂未开放", {
-        description: `${item.name} 尚未接入真实计算。请选用 Plot Agent、Bulk RNA-Seq 或 BioGenius 多智能体。`,
+        description: `${item.name} 尚未接入真实计算。请选用 Plot Agent、Bulk RNA-Seq 或智生云算多智能体。`,
       });
       return;
     }

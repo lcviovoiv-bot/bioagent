@@ -1,7 +1,6 @@
-/** Product brand strings for 智生云算 / BioGenius. */
+/** Product brand strings for 智生云算. The site carries the Chinese name only. */
 
 export const PRODUCT_NAME_ZH = "智生云算";
-export const PRODUCT_NAME_EN = "BioGenius";
 
 /**
  * Positioning line with the brand name left out — for surfaces that already
@@ -14,6 +13,3 @@ export const TAGLINE_ZH = "AI 智能体驱动的生信分析平台";
  * Derived so the two can never drift apart.
  */
 export const SLOGAN_ZH = `${PRODUCT_NAME_ZH}：${TAGLINE_ZH}`;
-
-/** Product slogan (EN). */
-export const SLOGAN_EN = "BioGenius: AI-Driven Bioinformatics Agent Platform";

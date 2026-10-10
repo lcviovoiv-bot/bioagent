@@ -13,7 +13,7 @@ import {
 export const metadata = publicPageMetadata({
   title: "关于我们",
   description:
-    "湖南研域科技有限公司运营智生云算（BioGenius）。一键式全流程生信分析：对话确认计划后预冻结积分，调度国家超算长沙（天河），按核时结算，帮课题组省时、省力、省经费。",
+    "湖南研域科技有限公司运营智生云算。一键式全流程生信分析：对话确认计划后预冻结积分，调度国家超算长沙（天河），按核时结算，帮课题组省时、省力、省经费。",
   path: "/about",
 });
 
@@ -23,7 +23,7 @@ export default function AboutPage() {
       <h1 className="text-3xl font-semibold tracking-tight">关于智生云算</h1>
       <p className="mt-4 leading-relaxed">{TRIPLE_BINDING}</p>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        {COMPANY_NAME}运营智生云算（BioGenius），规范站点是 {SITE_URL} 。这是一个 AI 智能体生信分析平台：你用对话说清需求，系统给出可确认的分析计划，确认后才预冻结积分，并把分析作业调度到国家超算长沙（天河）。假设、可审计工作流和云算计费放在同一个产品里。
+        {COMPANY_NAME}运营智生云算，规范站点是 {SITE_URL} 。这是一个 AI 智能体生信分析平台：你用对话说清需求，系统给出可确认的分析计划，确认后才预冻结积分，并把分析作业调度到国家超算长沙（天河）。假设、可审计工作流和云算计费放在同一个产品里。
       </p>
       <p className="mt-4 leading-relaxed text-muted-foreground">
         一键式全流程把「想做什么」后面那些费时的事收拢：脚本谁写、环境谁配、机时怎么排、账单怎么对。目标是让课题组省时、省力、省经费。先看清要跑什么，再花积分。
