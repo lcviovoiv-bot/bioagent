@@ -90,7 +90,12 @@ function verifyWechatPayV3(headers: Headers, body: string) {
   const signature = headers.get("wechatpay-signature") || headers.get("Wechatpay-Signature") || "";
   const serial = headers.get("wechatpay-serial") || headers.get("Wechatpay-Serial") || "";
   if (!timestamp || !nonce || !signature) return false;
-  if (process.env.WECHAT_PAY_SERIAL && serial && serial !== process.env.WECHAT_PAY_SERIAL) return false;
+  // 回调头里的 serial 是**微信侧**密钥标识（平台证书序列号，或公钥模式的
+  // PUB_KEY_ID_xxx），绝不是商户 API 证书序列号 WECHAT_PAY_SERIAL。
+  // 之前拿商户序列号比对回调头，会让真实微信回调 100% 验签失败 → 付款成功但
+  // 永远不入账。需要精确固定的场景请用 WECHAT_PAY_PLATFORM_SERIAL。
+  const platformSerial = (process.env.WECHAT_PAY_PLATFORM_SERIAL || "").trim();
+  if (platformSerial && serial && serial !== platformSerial) return false;
   const cert = process.env.WECHAT_PAY_PLATFORM_CERT || process.env.WECHAT_PAY_PUBLIC_KEY || "";
   if (!cert) return false;
   const message = `${timestamp}\n${nonce}\n${body}\n`;
@@ -327,7 +332,9 @@ export async function creditVerifiedNotify(verified: VerifiedNotify) {
 export function notifySuccessBody(channel: string, mode: "sandbox" | "live") {
   if (mode === "sandbox") return { ok: true, mode };
   if (channel === "wechat" || channel === "wecom") {
-    return "<xml><return_code><![CDATA[SUCCESS]]></return_code></xml>";
+    // 微信支付 APIv3 回调要求 JSON 应答 {"code":"SUCCESS"}（或 HTTP 204）。
+    // 返回 APIv2 的 XML 体不算成功，微信会持续重推通知。
+    return '{"code":"SUCCESS"}';
   }
   if (channel === "alipay") return "success";
   return "ok";
