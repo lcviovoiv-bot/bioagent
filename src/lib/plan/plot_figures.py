@@ -596,11 +596,14 @@ def emit_columns(kind, labels, values, source_name):
         summary = f"metric\tvalue\nn_rows\t{len(labels)}\nkind\tbar\ninput\t{source_name}\n"
         note = "Bar chart from the bound table"
     else:
-        shown_labels, shown_values = labels[:12], values[:12]
-        svg = simple_bars(shown_labels, shown_values, "Sample means")
-        table = "sample\tmean\n" + "\n".join(f"{label}\t{value}" for label, value in zip(labels, values)) + "\n"
-        summary = f"metric\tvalue\nn_samples\t{len(labels)}\nkind\tpca\ninput\t{source_name}\n"
-        note = "Sample means from the bound matrix"
+        scores, ratios = pca_scores(values)
+        svg = pca_svg(labels, scores, ratios)
+        table = "sample\tPC1\tPC2\n" + "\n".join(f"{label}\t{s[0]}\t{s[1]}" for label, s in zip(labels, scores)) + "\n"
+        summary = (
+            f"metric\tvalue\nn_samples\t{len(labels)}\nvariance_pc1\t{ratios[0]}\nvariance_pc2\t{ratios[1]}\n"
+            f"kind\tpca\ninput\t{source_name}\nrenderer\tpython-svg\n"
+        )
+        note = "PCA of log2(x+1), samples in PC1/PC2"
     index = f"# 图表索引\n\n- `{kind}.svg` — {note}\n\n结果表是 `results/result.tsv`，由输入表计算。\n"
     files = [
         (FIG_DIR / f"{kind}.svg", svg),
@@ -612,6 +615,95 @@ def emit_columns(kind, labels, values, source_name):
         files.append((OUT_DIR / f"{kind}.svg", svg))
     write_outputs(files)
     print(f"wrote {kind} rows={len(labels)}")
+
+
+def pca_scores(samples):
+    """PC1/PC2 scores and variance ratios for samples x genes. Stdlib only, deterministic."""
+    n, p = len(samples), len(samples[0])
+    means = [sum(row[j] for row in samples) / n for j in range(p)]
+    x = [[row[j] - means[j] for j in range(p)] for row in samples]
+    # Work in sample space (n x n Gram matrix): n is small, p can be large.
+    gram = [[sum(a * b for a, b in zip(x[i], x[k])) / max(1, n - 1) for k in range(n)] for i in range(n)]
+    total = sum(gram[i][i] for i in range(n)) or 1.0
+    vectors, values = [], []
+    for _ in range(2):
+        v = [1.0 / math.sqrt(n) + 0.01 * (i + 1) for i in range(n)]
+        for u in vectors:
+            dot = sum(a * b for a, b in zip(v, u))
+            v = [a - dot * b for a, b in zip(v, u)]
+        norm = math.sqrt(sum(a * a for a in v)) or 1.0
+        v = [a / norm for a in v]
+        eig = 0.0
+        for _it in range(500):
+            w = [sum(gram[i][k] * v[k] for k in range(n)) for i in range(n)]
+            for u in vectors:
+                dot = sum(a * b for a, b in zip(w, u))
+                w = [a - dot * b for a, b in zip(w, u)]
+            norm = math.sqrt(sum(a * a for a in w))
+            if norm < 1e-14:
+                break
+            w = [a / norm for a in w]
+            eig = norm
+            if sum((a - b) ** 2 for a, b in zip(w, v)) < 1e-18:
+                v = w
+                break
+            v = w
+        # Fix the sign so the output is reproducible across runs and platforms.
+        pivot = max(range(n), key=lambda i: abs(v[i]))
+        if v[pivot] < 0:
+            v = [-a for a in v]
+        vectors.append(v)
+        values.append(eig)
+    scores = [[math.sqrt(max(values[c], 0.0) * max(1, n - 1)) * vectors[c][i] for c in range(2)] for i in range(n)]
+    return scores, [values[0] / total, values[1] / total]
+
+
+def pca_svg(labels, scores, ratios):
+    w, h, left, right, top, bottom = 640, 460, 64, 24, 44, 56
+    xs = [s[0] for s in scores]
+    ys = [s[1] for s in scores]
+    pad_x = (max(xs) - min(xs) or 1.0) * 0.08
+    pad_y = (max(ys) - min(ys) or 1.0) * 0.08
+    x0, x1 = min(xs) - pad_x, max(xs) + pad_x
+    y0, y1 = min(ys) - pad_y, max(ys) + pad_y
+
+    def sx(v):
+        return left + (v - x0) / (x1 - x0) * (w - left - right)
+
+    def sy(v):
+        return h - bottom - (v - y0) / (y1 - y0) * (h - top - bottom)
+
+    def ticks(lo, hi):
+        raw = (hi - lo) / 5 or 1.0
+        mag = 10 ** math.floor(math.log10(raw))
+        step = next((m * mag for m in (1, 2, 5, 10) if m * mag >= raw), raw)
+        t, out = math.ceil(lo / step) * step, []
+        while t <= hi + step * 1e-6:
+            out.append(round(t, 10))
+            t += step
+        return out
+
+    font = 'font-family="Arial, Helvetica, DejaVu Sans, sans-serif"'
+    parts = [
+        f'<text x="{left}" y="26" fill="{INK}" font-size="14" {font}>Principal component analysis</text>',
+        f'<line x1="{left}" y1="{h - bottom}" x2="{w - right}" y2="{h - bottom}" stroke="#334155"/>',
+        f'<line x1="{left}" y1="{top}" x2="{left}" y2="{h - bottom}" stroke="#334155"/>',
+    ]
+    for t in ticks(x0, x1):
+        parts.append(f'<line x1="{sx(t):.1f}" y1="{h - bottom}" x2="{sx(t):.1f}" y2="{h - bottom + 5}" stroke="#334155"/>')
+        parts.append(f'<text x="{sx(t):.1f}" y="{h - bottom + 18}" text-anchor="middle" fill="{INK}" font-size="11" {font}>{t:g}</text>')
+    for t in ticks(y0, y1):
+        parts.append(f'<line x1="{left - 5}" y1="{sy(t):.1f}" x2="{left}" y2="{sy(t):.1f}" stroke="#334155"/>')
+        parts.append(f'<text x="{left - 8}" y="{sy(t) + 4:.1f}" text-anchor="end" fill="{INK}" font-size="11" {font}>{t:g}</text>')
+    for label, s in zip(labels, scores):
+        parts.append(f'<circle cx="{sx(s[0]):.1f}" cy="{sy(s[1]):.1f}" r="4" fill="#0072B2" opacity="0.9"><title>{xml_text(str(label))}</title></circle>')
+    mid_y = (top + h - bottom) / 2
+    parts.append(f'<text x="{(left + w - right) / 2}" y="{h - 14}" text-anchor="middle" fill="{INK}" font-size="12" {font}>PC1 ({ratios[0] * 100:.1f}% variance)</text>')
+    parts.append(f'<text x="16" y="{mid_y}" text-anchor="middle" fill="{INK}" font-size="12" {font} transform="rotate(-90 16 {mid_y})">PC2 ({ratios[1] * 100:.1f}% variance)</text>')
+    return (
+        f'<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">\n'
+        f'  <rect width="100%" height="100%" fill="#ffffff"/>\n  ' + "\n  ".join(parts) + "\n</svg>\n"
+    )
 
 
 def simple_bars(labels, values, title):
@@ -702,11 +794,12 @@ def main():
             print("no table; figures unchanged")
             return
         labels = rows[0][1:]
-        values = []
+        matrix = []
         for j in range(len(labels)):
-            col = [finite(row[j + 1]) or 0 for row in rows[1:] if len(row) > j + 1]
-            values.append(sum(col) / (len(col) or 1))
-        emit_columns("pca", labels, values, figure["inputName"] or (path.name if path else ""))
+            matrix.append([math.log2((finite(row[j + 1]) or 0.0) + 1.0) for row in rows[1:] if len(row) > j + 1])
+        if len(labels) < 3 or not matrix or len(matrix[0]) < 2:
+            raise SystemExit("PCA 需要至少 3 个样本和 2 个基因。")
+        emit_columns("pca", labels, matrix, figure["inputName"] or (path.name if path else ""))
         return
     if "--input" in args:
         path = Path(args["--input"])

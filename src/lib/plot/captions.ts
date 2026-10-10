@@ -11,7 +11,7 @@ export type PlotKind = (typeof PLOT_KINDS)[number];
 export const SCIENTIFIC_TITLES: Record<PlotKind, string> = {
   volcano: "Volcano plot",
   bar: "Bar chart",
-  pca: "Sample means",
+  pca: "Principal component analysis",
 };
 
 /**
@@ -22,7 +22,7 @@ export const SCIENTIFIC_TITLES: Record<PlotKind, string> = {
 export const FIGURE_UI_CAPTIONS: Record<PlotKind, string> = {
   volcano: "智生 · 火山图",
   bar: "智生 · 柱状图",
-  pca: "智生 · 样本均值",
+  pca: "智生 · 主成分分析",
 };
 
 /** Product marks that must not be rasterized or saved inside a figure. */

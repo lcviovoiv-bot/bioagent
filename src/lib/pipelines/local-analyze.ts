@@ -9,7 +9,8 @@ import { join } from "path";
 import { formatDegTsv, parseCounts, parseTsv, runDeseqLike, type DegRow } from "@/lib/pipelines/deseq";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { isFastqName, runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
-import { runPlot } from "@/lib/plot/run";
+import { PLOT_KINDS, runPlot, type PlotKind } from "@/lib/plot/run";
+import { resolvePlotKind } from "@/lib/plot/registry";
 import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
 
 export const LOCAL_METHOD_NOTE =
@@ -575,28 +576,21 @@ export async function runCatalogLocalAnalysis(input: {
   if (id === "plot-pro-v1" || id === "plot-agent-v1") {
     const src = await resolveInputText(input.workDir, ["table.tsv", "deg.tsv"], "data/demo/deg.tsv");
     if (!src) throw new Error("缺少 table.tsv / deg.tsv");
-    const kind = (input.params?.kind as "volcano" | "pca" | "bar") || "volcano";
-    try {
-      const plot = await runPlot({
-        kind,
-        sourceText: src.text,
-        outDir: join(input.workDir, "out"),
-        sourceName: src.path,
-      });
-      return { log: plot.log + `[plot] source=${src.path}\n` };
-    } catch (e) {
-      // matplotlib may be absent on lean hosts; still deliver DEG-derived tables.
-      const outDir = join(input.workDir, "out");
-      await mkdir(outDir, { recursive: true });
-      await writeFile(join(outDir, "result.tsv"), src.text, "utf8");
-      const enrich = await runEnrichmentLocal(input);
-      return {
-        log:
-          `[plot] ${kind} unavailable (${e instanceof Error ? e.message : e}); delivered DEG + enrichment\n` +
-          enrich.log +
-          `[plot] source=${src.path}\n`,
-      };
+    const requested = resolvePlotKind(id, input.params?.kind);
+    // `panel` is a plot-pro-only multi-figure kind; the local single-figure runner draws the volcano.
+    const kind = (requested === "panel" ? "volcano" : requested) as PlotKind;
+    if (!(PLOT_KINDS as readonly string[]).includes(kind)) {
+      throw new Error(`本地出图不支持图种「${kind}」，请在天河执行。`);
     }
+    // A failed figure fails the run. Delivering tables without the requested
+    // figure would settle a successful, billed job that has no figure in it.
+    const plot = await runPlot({
+      kind,
+      sourceText: src.text,
+      outDir: join(input.workDir, "out"),
+      sourceName: src.path,
+    });
+    return { log: plot.log + `[plot] source=${src.path}\n` };
   }
   if (id === "enrichment-v1") return runEnrichmentLocal(input);
   if (id === "scrna-seq-v1") return runScrnaLiteLocal(input);

@@ -195,16 +195,31 @@ describe("publication volcano", () => {
     assert.match(bar.log, /kind=bar/);
 
     const pcaDir = await mkdtemp(join(tmpdir(), "plot-pca-"));
-    await runPlot({
-      kind: "pca",
-      sourceText: "gene\ts1\ts2\ng1\t1\t4\ng2\t3\t2\n",
-      outDir: pcaDir,
-      sourceName: "matrix.tsv",
-    });
+    const matrix = [
+      "gene\ts1\ts2\ts3\ts4",
+      "g1\t100\t110\t10\t12",
+      "g2\t5\t6\t80\t90",
+      "g3\t40\t42\t41\t39",
+      "g4\t3\t4\t60\t70",
+    ].join("\n") + "\n";
+    await runPlot({ kind: "pca", sourceText: matrix, outDir: pcaDir, sourceName: "matrix.tsv" });
     const pcaTable = await readFile(join(pcaDir, "results", "result.tsv"), "utf8");
-    assert.match(pcaTable, /sample\tmean/);
-    assert.match(pcaTable, /s1\t/);
-    assert.equal(pcaTable.includes("128"), false);
+    assert.match(pcaTable, /^sample\tPC1\tPC2/);
+    assert.equal(pcaTable.includes("sample\tmean"), false, "pca must not be the old sample-mean bar chart");
+    const rows = pcaTable.trim().split("\n").slice(1).map((r) => r.split("\t"));
+    assert.equal(rows.length, 4);
+    // s1/s2 and s3/s4 are two clear clusters, so PC1 must separate them.
+    const pc1 = Object.fromEntries(rows.map((r) => [r[0], Number(r[1])]));
+    assert.ok(Math.sign(pc1.s1) === Math.sign(pc1.s2) && Math.sign(pc1.s3) === Math.sign(pc1.s4));
+    assert.notEqual(Math.sign(pc1.s1), Math.sign(pc1.s3));
+    const pcaSummary = await readFile(join(pcaDir, "results", "summary.tsv"), "utf8");
+    assert.match(pcaSummary, /variance_pc1\t0\.\d+/);
+    const pcaSvg = await readFile(join(pcaDir, "pca.svg"), "utf8");
+    assert.match(pcaSvg, /PC1 \(\d+\.\d% variance\)/);
+    await assert.rejects(
+      runPlot({ kind: "pca", sourceText: "gene\ts1\ts2\ng1\t1\t4\ng2\t3\t2\n", outDir: pcaDir }),
+      /至少 3 个样本/,
+    );
 
     const workDir = await mkdtemp(join(tmpdir(), "plot-py-bar-"));
     await mkdir(join(workDir, "in"), { recursive: true });

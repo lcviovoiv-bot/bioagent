@@ -651,7 +651,26 @@ def grn(data: Path, out: Path) -> list[dict]:
     return [{"id": "grn.modules", "path": "modules.tsv", "kind": "table"}]
 
 
-def kmeans(points: list[list[float]], k: int, seed: int = 1) -> list[int]:
+# The seed the plan shows the customer. kmeans used to hard-code 1, so the
+# displayed seed was not the one that ran. main() sets this from the job.
+PLAN_SEED: int | None = None
+FALLBACK_SEED = 1
+
+
+def resolve_plan_seed(data: Path) -> int | None:
+    raw = os.environ.get("ZS_SEED", "").strip()
+    if not raw:
+        seed_file = data / "code" / "seed.txt"
+        raw = seed_file.read_text(encoding="utf-8").strip() if seed_file.is_file() else ""
+    try:
+        return int(raw)
+    except ValueError:
+        return None
+
+
+def kmeans(points: list[list[float]], k: int, seed: int | None = None) -> list[int]:
+    if seed is None:
+        seed = PLAN_SEED if PLAN_SEED is not None else FALLBACK_SEED
     rng = random.Random(seed)
     centers = [points[i][:] for i in rng.sample(range(len(points)), k)]
     labels = [0] * len(points)
@@ -1601,34 +1620,55 @@ def perturb(data: Path, out: Path) -> list[dict]:
     return [{"id": "perturb.deg", "path": "perturb_deg.tsv", "kind": "table"}]
 
 
+PLOT_KINDS_ACCEPTED = {"panel", "volcano", "heatmap", "pca", "box", "survival", "bar"}
+
+
 def plot_pro(data: Path, out: Path) -> list[dict]:
-    src = require_input(data, ["deg.tsv", "table.tsv"], "图版需要差异表。")
-    header, rows = read_table(src)
-    gene_i = col(header, ["gene"])
-    fc_i = col(header, ["log2fc"])
-    padj_i = col(header, ["padj", "pvalue"])
-    points = []
-    for row in rows:
-        fc = num(row[fc_i], 0.0) if fc_i >= 0 else 0.0
-        p = num(row[padj_i], 1.0) if padj_i >= 0 else 1.0
-        points.append((row[gene_i] if gene_i >= 0 else "", fc, p))
-    width, height = 640, 420
-    circles = []
-    for gene, fc, p in points[:80]:
-        x = 320 + max(-4, min(4, fc)) * 60
-        y = 380 - min(20, -math.log10(max(p, 1e-300))) * 16
-        color = "#c0392b" if fc > 1 and p < 0.05 else "#2980b9" if fc < -1 and p < 0.05 else "#95a5a6"
-        circles.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3" fill="{color}"/>')
-    svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">'
-        f'<rect width="100%" height="100%" fill="white"/>'
-        f'<text x="20" y="28" font-family="sans-serif" font-size="16">volcano</text>'
-        + "".join(circles)
-        + "</svg>\n"
+    """Draw publication figures with the R/Python engine in plots/render.py.
+
+    No fallback drawing: a missing environment, a template error, or a failed
+    QA gate raises, so the job fails and is not settled as a successful run.
+    """
+    kind = requested_field(data, "ZS_PLOT_KIND", ["kind"]) or "panel"
+    if kind not in PLOT_KINDS_ACCEPTED:
+        raise SystemExit(f"图种 {kind} 不受支持。可选：{', '.join(sorted(PLOT_KINDS_ACCEPTED))}。作业失败，不返回占位图。")
+    figures = out / "figures"
+    figures.mkdir(parents=True, exist_ok=True)
+    render = Path(__file__).resolve().parent / "plots" / "render.py"
+    cmd = [sys.executable, str(render), "--data", str(data), "--out", str(figures), "--kind", kind]
+    for flag, env_name, keys in (
+        ("--padj", "ZS_PLOT_PADJ", ["padj", "padjCutoff"]),
+        ("--abs-log2fc", "ZS_PLOT_LOG2FC", ["absLog2Fc", "log2fcCutoff"]),
+        ("--top-n", "ZS_PLOT_TOPN", ["topN"]),
+    ):
+        value = requested_field(data, env_name, keys)
+        if value:
+            cmd += [flag, value]
+    run = subprocess.run(cmd, capture_output=True, text=True)
+    sys.stdout.write(run.stdout)
+    if run.returncode != 0:
+        sys.stderr.write(run.stderr)
+        raise SystemExit(f"出图失败（render.py 退出码 {run.returncode}）。作业失败，不返回占位图。\n{run.stderr[-800:]}")
+
+    outputs: list[dict] = []
+    for path in sorted(figures.iterdir()):
+        if path.suffix in {".pdf", ".svg", ".png"}:
+            outputs.append({"id": f"plot.{path.stem}.{path.suffix[1:]}", "path": f"figures/{path.name}", "kind": "figure"})
+        elif path.name.endswith(".result.tsv"):
+            outputs.append({"id": f"plot.{path.name[:-11]}.table", "path": f"figures/{path.name}", "kind": "table"})
+        elif path.name.endswith(".provenance.json") or path.name in {"qa.json", "render.json"}:
+            outputs.append({"id": f"plot.{path.name}", "path": f"figures/{path.name}", "kind": "provenance"})
+    env_dir = figures / "environment"
+    if env_dir.is_dir():
+        for path in sorted(env_dir.iterdir()):
+            outputs.append({"id": f"plot.environment.{path.stem}", "path": f"figures/environment/{path.name}", "kind": "provenance"})
+    qa = json.loads((figures / "qa.json").read_text(encoding="utf-8"))
+    names = ", ".join(f["figure"] for f in qa["figures"])
+    (out / "REPORT.md").write_text(
+        f"# 图版\n\n图种 {kind}；已出图：{names}。每张图同时给 PDF（文字可编辑）、SVG、450 dpi PNG，并通过出版质量检查（qa.json）。\n",
+        encoding="utf-8",
     )
-    (out / "volcano.svg").write_text(svg, encoding="utf-8")
-    (out / "REPORT.md").write_text(f"# 图版\n\n火山图 {len(points)} 个基因。生产机只取回 SVG，不在 2G 机器上重算。\n", encoding="utf-8")
-    return [{"id": "plot.volcano", "path": "volcano.svg", "kind": "figure"}]
+    return outputs
 
 
 def _project_nnls(signature_rows: dict[str, list[float]], matrix_rows: dict[str, list[float]], types: list[str], columns: list[str]) -> list[list[str]]:
@@ -3219,12 +3259,17 @@ def main(argv: list[str]) -> int:
     runner = RUNNERS.get(chosen)
     if runner is None:
         raise SystemExit(f"{chosen} 没有天河分析脚本。生产环境不会返回占位结果。")
+    global PLAN_SEED
+    PLAN_SEED = resolve_plan_seed(data)
     outputs = runner(data, out)
     manifest = {
         "pipelineId": chosen,
         "runner": "tianhe-yh",
         "python": sys.version.split()[0],
         "scipy": _scipy_hypergeom is not None,
+        # The seed that kmeans really used: the plan seed when shipped, else the legacy constant.
+        "seed": PLAN_SEED if PLAN_SEED is not None else FALLBACK_SEED,
+        "seedSource": "plan" if PLAN_SEED is not None else "fallback-constant",
         "outputs": outputs,
     }
     (out / "outputs.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

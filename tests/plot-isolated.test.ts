@@ -75,14 +75,14 @@ describe("plot isolation", () => {
     });
     const pca = await runPlot({
       kind: "pca",
-      sourceText: "gene\ts1\ts2\ng1\t1\t4\ng2\t3\t2\n",
+      sourceText: "gene\ts1\ts2\ts3\ts4\ng1\t100\t110\t10\t12\ng2\t5\t6\t80\t90\ng3\t40\t42\t41\t39\n",
       outDir,
       title: "BioGenius PCA",
     });
     assertPublicationSvg(await readFile(volcano.file, "utf8"), "Volcano plot");
     assertPublicationSvg(await readFile(bar.file, "utf8"), "Bar chart");
     assert.match(await readFile(bar.file, "utf8"), /A&amp;B/);
-    assertPublicationSvg(await readFile(pca.file, "utf8"), "Sample means");
+    assertPublicationSvg(await readFile(pca.file, "utf8"), "Principal component analysis");
     assert.match(await readFile(volcano.file, "utf8"), /log2 fold change/);
     assert.match(await readFile(volcano.file, "utf8"), /-log10 adjusted p/);
   });
@@ -90,7 +90,7 @@ describe("plot isolation", () => {
   it("keeps a caller scientific title and drops only product marks", () => {
     assert.equal(figureTitle("volcano", "Treatment vs control"), "Treatment vs control");
     assert.equal(figureTitle("bar", "智生 · 柱状图"), "Bar chart");
-    assert.equal(figureTitle("pca", ""), "Sample means");
+    assert.equal(figureTitle("pca", ""), "Principal component analysis");
     const row: DegRow = { gene: "TP53", baseMean: 10, log2FC: 2, pvalue: 0.001, padj: 0.01 };
     const svg = volcanoSvg([row], "智生云算");
     assert.equal(svg.includes("智生"), false);
@@ -156,7 +156,7 @@ function sampleFor(kind: (typeof PLOT_KINDS)[number]): string {
     case "bar":
       return "lab\tv\nA\t1\nB\t2\n";
     case "pca":
-      return "gene\ts1\ts2\ng1\t1\t4\ng2\t3\t2\n";
+      return "gene\ts1\ts2\ts3\ts4\ng1\t100\t110\t10\t12\ng2\t5\t6\t80\t90\ng3\t40\t42\t41\t39\n";
     default: {
       const missing: never = kind;
       throw new Error(`add a publication sample for chart type ${String(missing)}`);

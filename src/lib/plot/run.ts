@@ -12,6 +12,8 @@ import {
   type PlotKind,
 } from "@/lib/plot/captions";
 import type { VolcanoOptions } from "@/lib/plot/volcano";
+import { pca } from "@/lib/pipelines/real/stats";
+import { readMatrix } from "@/lib/pipelines/real/tables";
 
 const PLOT_SCRIPT = fileURLToPath(new URL("../plan/plot_figures.py", import.meta.url));
 
@@ -220,6 +222,77 @@ export function barSvg(
   return svgWrap(`${titleText(kind, title, w)}${bars}`);
 }
 
+function niceTicks(min: number, max: number, count = 5): number[] {
+  const span = max - min || 1;
+  const raw = span / count;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
+  const first = Math.ceil(min / step) * step;
+  const ticks: number[] = [];
+  for (let t = first; t <= max + step * 1e-6; t += step) ticks.push(Number(t.toFixed(10)));
+  return ticks;
+}
+
+/** PCA scatter with axes, ticks and variance-labelled axis titles. */
+export function pcaSvg(
+  points: { x: number; y: number; label: string }[],
+  title: string,
+  xlab: string,
+  ylab: string,
+): string {
+  const w = 640;
+  const h = 460;
+  const left = 64;
+  const right = 24;
+  const top = 44;
+  const bottom = 56;
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const padFrac = 0.08;
+  const xMin = Math.min(...xs);
+  const xMax = Math.max(...xs);
+  const yMin = Math.min(...ys);
+  const yMax = Math.max(...ys);
+  const x0 = xMin - (xMax - xMin || 1) * padFrac;
+  const x1 = xMax + (xMax - xMin || 1) * padFrac;
+  const y0 = yMin - (yMax - yMin || 1) * padFrac;
+  const y1 = yMax + (yMax - yMin || 1) * padFrac;
+  const sx = (x: number) => left + ((x - x0) / (x1 - x0)) * (w - left - right);
+  const sy = (y: number) => h - bottom - ((y - y0) / (y1 - y0)) * (h - top - bottom);
+  const fmt = (v: number) => (Math.abs(v) >= 100 || Number.isInteger(v) ? v.toFixed(0) : v.toPrecision(2));
+  const xt = niceTicks(x0, x1)
+    .map(
+      (t) =>
+        `<line x1="${sx(t).toFixed(1)}" y1="${h - bottom}" x2="${sx(t).toFixed(1)}" y2="${h - bottom + 5}" stroke="${AXIS}"/>` +
+        `<text x="${sx(t).toFixed(1)}" y="${h - bottom + 18}" text-anchor="middle" fill="${INK}" font-size="11" font-family="Arial, Helvetica, sans-serif">${fmt(t)}</text>`,
+    )
+    .join("");
+  const yt = niceTicks(y0, y1)
+    .map(
+      (t) =>
+        `<line x1="${left - 5}" y1="${sy(t).toFixed(1)}" x2="${left}" y2="${sy(t).toFixed(1)}" stroke="${AXIS}"/>` +
+        `<text x="${left - 8}" y="${(sy(t) + 4).toFixed(1)}" text-anchor="end" fill="${INK}" font-size="11" font-family="Arial, Helvetica, sans-serif">${fmt(t)}</text>`,
+    )
+    .join("");
+  const dots = points
+    .map(
+      (p) =>
+        `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="4" fill="#0072B2" opacity="0.9"><title>${xmlText(p.label)}</title></circle>`,
+    )
+    .join("");
+  const font = 'font-family="Arial, Helvetica, sans-serif"';
+  return svgWrap(
+    `<text x="${left}" y="26" fill="${INK}" font-size="14" ${font}>${xmlText(title)}</text>
+  <line x1="${left}" y1="${h - bottom}" x2="${w - right}" y2="${h - bottom}" stroke="${AXIS}"/>
+  <line x1="${left}" y1="${top}" x2="${left}" y2="${h - bottom}" stroke="${AXIS}"/>
+  ${xt}${yt}${dots}
+  <text x="${(left + w - right) / 2}" y="${h - 14}" text-anchor="middle" fill="${INK}" font-size="12" ${font}>${xmlText(xlab)}</text>
+  <text x="16" y="${(top + h - bottom) / 2}" text-anchor="middle" fill="${INK}" font-size="12" ${font} transform="rotate(-90 16 ${(top + h - bottom) / 2})">${xmlText(ylab)}</text>`,
+    w,
+    h,
+  );
+}
+
 function numericCell(cell: string | undefined, fallback: number): number {
   if (cell == null) return fallback;
   const text = cell.trim();
@@ -361,17 +434,27 @@ export async function runPlot(input: {
     table = barTable(labels, values);
     summary = `metric\tvalue\nn_rows\t${labels.length}\nkind\tbar\ninput\t${input.sourceName || ""}\n`;
   } else {
-    const rows = parseTsv(input.sourceText);
-    const labels = rows[0].slice(1);
-    const values = labels.map((_, j) => {
-      const col = rows.slice(1).map((r) => Number(r[j + 1]) || 0);
-      return col.reduce((a, b) => a + b, 0) / (col.length || 1);
-    });
-    svg = barSvg(labels.slice(0, 12), values.slice(0, 12), input.title, "pca");
-    table = ["sample\tmean", ...labels.map((label, i) => `${label}\t${values[i]}`)].join("\n") + "\n";
-    summary = `metric\tvalue\nn_samples\t${labels.length}\nkind\tpca\ninput\t${input.sourceName || ""}\n`;
+    const matrix = readMatrix(input.sourceText);
+    if (matrix.colIds.length < 3 || matrix.rowIds.length < 2) {
+      throw new Error("PCA 需要至少 3 个样本和 2 个基因。");
+    }
+    // Samples x genes, log2(x+1), same recipe as the Tianhe pca template.
+    const samples = matrix.colIds.map((_, j) => matrix.values.map((row) => Math.log2(row[j] + 1)));
+    const fit = pca(samples, 2);
+    if (fit.scores.length < 3 || fit.variance.length < 2) throw new Error("PCA 无法分解该矩阵。");
+    const pct = (i: number) => `${((fit.variance[i] || 0) * 100).toFixed(1)}%`;
+    svg = pcaSvg(
+      fit.scores.map((s, i) => ({ x: s[0] || 0, y: s[1] || 0, label: matrix.colIds[i] })),
+      figureTitle("pca", input.title),
+      `PC1 (${pct(0)} variance)`,
+      `PC2 (${pct(1)} variance)`,
+    );
+    table =
+      ["sample\tPC1\tPC2", ...matrix.colIds.map((id, i) => `${id}\t${fit.scores[i][0]}\t${fit.scores[i][1]}`)].join("\n") + "\n";
+    summary =
+      `metric\tvalue\nn_samples\t${matrix.colIds.length}\nn_genes\t${matrix.rowIds.length}\nvariance_pc1\t${fit.variance[0]}\nvariance_pc2\t${fit.variance[1]}\nkind\tpca\ninput\t${input.sourceName || ""}\nrenderer\tts-svg\n`;
   }
-  const note = input.kind === "bar" ? "Bar chart from the bound table" : "Sample means from the bound matrix";
+  const note = input.kind === "bar" ? "Bar chart from the bound table" : "PCA of log2(x+1), samples in PC1/PC2";
   await writeDelivery(input.outDir, [
     { path: `${input.kind}.svg`, body: svg },
     { path: `figures/${input.kind}.svg`, body: svg },

@@ -16,6 +16,7 @@ import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
 import { tianheRunTaskScript } from "@/lib/genomes/reference";
 import { gpuWeightCatalogRefusal, isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
 import { isHeavyTianheRunner, isServerRealRunner } from "@/lib/pipelines/real/ids";
+import { isPlotPipeline, resolvePlotKind } from "@/lib/plot/registry";
 import { INDEPENDENT_PROJECTS } from "@/lib/pipelines/independent-projects";
 import { UPSTREAM_PROJECTS } from "@/lib/pipelines/upstream-projects";
 
@@ -861,6 +862,8 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
   // Client-safe refusal (no fs). Server submit and local analyze still stat weights.
   const gpuRefusal = gpuWeightCatalogRefusal(id);
   if (gpuRefusal) throw new Error(gpuRefusal);
+  // Plot SKUs refuse a kind they cannot draw here, before any credit is frozen.
+  if (isPlotPipeline(id)) resolvePlotKind(id, params?.kind);
   // wgs-v1 / wes-v1 / sandbox-96 pass this gate. Callers and the interactive
   // allocator fail closed inside their runners instead of a product ban.
   return getPipeline(id);
