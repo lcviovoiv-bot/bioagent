@@ -108,7 +108,6 @@ export const BIOMNI_DOMAINS = [
   "systems_biology",
   "support_tools",
   "database",
-  "lab_automation",
   "protocols",
 ] as const;
 
@@ -135,7 +134,6 @@ export const DOMAIN_LABEL: Record<BiomniDomain, string> = {
   systems_biology: "系统生物学",
   support_tools: "辅助工具",
   database: "数据库",
-  lab_automation: "实验自动化",
   protocols: "实验方案",
 };
 
@@ -186,7 +184,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   },
   {
     id: "biogenius-v1",
-    name: "BioGenius 多智能体分析",
+    name: "智生云算多智能体分析",
     description: "Plan / Execute / Debug / Check（Patterns 论文实现）；ChIP / scRNA / Hi-C 对话走此计划",
     priceFen: BIOGENIUS_PRICE_FEN,
     priceMode: "per_run",
@@ -482,25 +480,6 @@ const CORE_PIPELINES: PipelineDef[] = [
     domain: "genetics",
   },
   {
-    id: "sandbox-96",
-    name: "96 核交互沙箱",
-    description:
-      "96 核交互沙箱可以提交。缺交互队列或 BIOGENIUS_HOURLY_BILLING=1 时失败（needs_env）。开关已设置后，只有天河网关报出该队列空闲不少于 96 核、yhbatch 返回作业号且队列状态为运行中才写会话；容量不够、仍在排队或网关未接通则失败（needs_feature）。未打开会话不按小时收费，打开后按实际占用秒结算。",
-    deliverySpec: {
-      minInputs: 0,
-      requiredOutputs: ["session.json", "REPORT.md"],
-    },
-    priceFen: 2000,
-    priceMode: "per_hour",
-    priceCopy: creditsCopy(2000, "小时"),
-    defaultCpus: 96,
-    defaultMemMb: 262144,
-    defaultTimeSec: 3600,
-    defaultSamples: 1,
-    requiresTianhe: "local",
-    domain: "lab_automation",
-  },
-  {
     id: "perturb-seq-v1",
     name: "Perturb-seq / CRISPR 筛选",
     description:
@@ -711,11 +690,8 @@ export function pipelineEvidenceKind(id: string): PipelineEvidenceKind {
 
 /**
  * True only for SKUs that can complete a real billed run end-to-end today.
- * sandbox-96 stays non-billable until hourly billing is switched on. A run
- * that never opens a session still settles at 0.
  */
 export function pipelineIsBillable(id: string): boolean {
-  if (id === "sandbox-96") return process.env.BIOGENIUS_HOURLY_BILLING === "1";
   return productionComputeWired(id);
 }
 
@@ -861,8 +837,8 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
   // Client-safe refusal (no fs). Server submit and local analyze still stat weights.
   const gpuRefusal = gpuWeightCatalogRefusal(id);
   if (gpuRefusal) throw new Error(gpuRefusal);
-  // wgs-v1 / wes-v1 / sandbox-96 pass this gate. Callers and the interactive
-  // allocator fail closed inside their runners instead of a product ban.
+  // wgs-v1 / wes-v1 pass this gate. Their runners fail closed on missing
+  // tools instead of a product ban.
   return getPipeline(id);
 }
 
@@ -967,16 +943,13 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "fba-metabolic-v1") return ["读取小型 SBML", "有界线性规划", "解不出或超出上限则拒绝", "回传 fluxes.tsv"];
   if (p.id === "synbio-circuit-v1") return ["读取短 DNA", "统计 GC 与密码子", "拒绝 SBML 仿真与密码子优化"];
   if (p.id === "bioengineering-v1") return ["只接受短扩增子克隆", "复用编辑结局分类", "其他模式拒绝"];
-  if (p.id === "lab-liquid-handler-v1") return ["读取 protocol.py", "ast 语法检查", "不执行、不连接硬件"];
   if (p.id === "pathology-image-v1") return ["读取小型 mask 或测量表", "计数与占比", "拒绝切片与权重"];
   if (p.id === "bioimaging-seg-v1") return ["确认 method=threshold", "读取不超过 64×64 的强度表", "按阈值标前景", "请求 nnU-Net 或配准时失败"];
-  if (p.id === "sandbox-96") return ["检查交互队列与按时计费", "向天河查询空闲核", "不足 96、未运行或网关未接通则 needs_feature", "进入运行后写 session.json"];
   return ["核验输入与样本元数据", "执行分析", "写出报告与结果表", "回传交付包"];
 }
 
 export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "天河 FASTQ/BAM 跑 BWA-MEM 或 BWA-MEM2、samtools、GATK；未点名且 GATK 缺失时胚系才用 bcftools。已呼叫 VCF 只汇总。缺工具或参考则失败，不返回占位位点";
-  if (id === "sandbox-96") return "可提交。缺队列或按时计费时 needs_env。分区空闲不足 96 核、作业未运行或网关未接通时 needs_feature。只有进入运行才写会话，未打开不收费";
   if (id === "bioimaging-seg-v1") return "仅 method=threshold 的 64×64 数值表；无 GPU 权重或请求 nnU-Net/配准时失败，不返回占位分割";
   if (id === "ngs-analysis-v1") return "路由到已接通的表级 NGS runner。WGS/WES 的已呼叫 VCF 在这里汇总，FASTQ 比对在天河；生产机不改跑重表";
   if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径（本地执行）";
@@ -1028,7 +1001,6 @@ export function catalogHonestyNote(id: string): string {
   if (id === "fba-metabolic-v1") return "进程内小型 SBML 线性规划；更大模型、速率规则或求解失败时拒绝";
   if (id === "synbio-circuit-v1") return "短 DNA 的 GC 与密码子计数；不做优化，不仿真回路";
   if (id === "bioengineering-v1") return "只复用短扩增子编辑结局；其他生物工程模式拒绝";
-  if (id === "lab-liquid-handler-v1") return "只检查 Python 语法；不执行脚本，不连接硬件";
   if (id === "pathology-image-v1") return "小型 mask 或测量表计数；不读全切片，不加载权重";
   if (isHeavyTianheRunner(id)) return "天河计算节点上的真实统计；生产机约 1.9 GB，只编排和取回";
   if (pipelineMaturity(id) === "server") return "生产机进程内真实统计，输入超过规模上限会拒绝";

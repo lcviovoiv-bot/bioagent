@@ -1,7 +1,7 @@
 # SKU 能力矩阵
 
 生产机（2026-10-08 盘点）是 2 vCPU / 1.9 GB，没有 R，系统 Python 没有科学计算包。
-轻量统计（富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑、克隆型、丰度表、突变表计数、生长曲线、无细胞产量、NGS 编排、免疫签名打分、UniProt/GEO/ClinVar 查询、PubMed 只读检索、已上线空间专家编排、离线 LD 遗传度、离线方案检索、CellAgent 对 sc-annotation 的转发、工具总线、PDB/AlphaFold 与 openFDA 只读查询、小型 FBA、短序列密码子、编辑结局复用、移液脚本语法、小型 mask、不超过 64×64 的影像阈值原型）留在生产机进程内，并有硬性输入上限。
+轻量统计（富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑、克隆型、丰度表、突变表计数、生长曲线、无细胞产量、NGS 编排、免疫签名打分、UniProt/GEO/ClinVar 查询、PubMed 只读检索、已上线空间专家编排、离线 LD 遗传度、离线方案检索、CellAgent 对 sc-annotation 的转发、工具总线、PDB/AlphaFold 与 openFDA 只读查询、小型 FBA、短序列密码子、编辑结局复用、小型 mask、不超过 64×64 的影像阈值原型）留在生产机进程内，并有硬性输入上限。
 单细胞聚类、蛋白组差异、WGCNA 式共表达、配体受体、流式分群、拟时序、反卷积，以及 ChIP 峰表、ATAC/miRNA 计数、甲基化 beta 表、Perturb-seq guide 对比、空间签名投影、segment 表、增强子-基因距离、染色质信号表、长读长 BAM/PAF/SV 汇总、GWAS summary statistics 和 WGS/WES，在天河计算节点跑（aarch64，分区 ft_test 64 核 / 126 GB，scratch 为 yhbatch 第 7 个参数）。生产机拒绝在进程内跑这些。遗传度只在离线 LD score 齐全时于进程内回归，方案检索只查离线索引。WGS/WES 的已呼叫 VCF 只汇总；FASTQ/BAM 在天河跑 BWA-MEM、samtools 与 GATK，工具或参考缺失则失败。
 链路大约会断 10 分钟：SSH 在 `HPC_SSH_RETRY_BUDGET_MS`（默认 600000）内重试。进程内轮询带文件锁（`src/lib/hpc/ssh-poller.ts`），断线不会把作业记成失败。
 
@@ -13,7 +13,7 @@
 | atac-bulk-v1 | ATAC-Seq (bulk) | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：peak×样本计数的差异可及性（Welch+BH）。不跑 MACS2 callpeak。 | S | P1 |
 | bacterial-genome-v1 | 细菌基因组 / 菌落定量 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 生长曲线倍增时间或菌落 Welch。基因组注释和 FASTQ 拒绝。 | S | P1 |
 | bioengineering-v1 | 生物工程 / CRISPR 编辑实验 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 只复用 crispr-edit 的短扩增子结局。钙成像、迁移、ODE 和其他模式拒绝。 | S | P1 |
-| biogenius-v1 | BioGenius 多智能体分析 | 1 | 生产机 Python 网关（已上线） | real | hybrid | REPORT.md, MANIFEST.tsv | 已有 gateway venv（fastapi/numpy）。重计算仍应下放到天河。 | S | P0 |
+| biogenius-v1 | 智生云算多智能体分析 | 1 | 生产机 Python 网关（已上线） | real | hybrid | REPORT.md, MANIFEST.tsv | 已有 gateway venv（fastapi/numpy）。重计算仍应下放到天河。 | S | P0 |
 | bioimaging-seg-v1 | 生物影像分割配准 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 仅 method=threshold 的不超过 64×64 数值强度表。没有 GPU 权重，或请求 nnU-Net / 配准时失败。即使设置了权重路径，本进程也不加载模型。不解析 NIfTI/DICOM。 | S | P1 |
 | bulk-bridge-v1 | Bulk → 单细胞 / 轨迹桥接 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 micromamba（TIANHE_PY_ENV，默认 biomni_e1）。生产机进程内只接受演示规模，正式数据走 yhbatch。 | S | P1 |
 | bulk-rnaseq-fastq-v1 | Bulk RNA-Seq 全流程 FASTQ | 1 | 天河 yhbatch / STAR（已上线） | real | local-fastq | counts.txt, task.log | STAR/fastp/featureCounts + ref/<species>/<build>/manifest.json。36 bp 读段 length_required=20。 | S | P0 |
@@ -36,7 +36,6 @@
 | hic-v1 | Hi-C | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：已导出接触表和 TAD 的汇总与差异。拒绝 FASTQ，不跑 Juicer。 | S | P1 |
 | immunology-assay-v1 | 免疫学表型分析 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | Node 进程内统计，带行数或序列长度上限。超过上限返回明确错误，不返回占位结果。 | S | P1 |
 | infercnv-v1 | inferCNV 肿瘤克隆 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：表达矩阵沿基因座滑动平均。请求 inferCNV / infercnvpy / R 时失败。 | S | P1 |
-| lab-liquid-handler-v1 | 液体工作站脚本 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | Python ast 语法检查。不 exec，不连接移液工作站。 | S | P1 |
 | literature-search-v1 | 文献检索 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 进程内只读 PubMed esearch/efetch。网络关闭、超时或零命中则失败，不返回占位文献。不检索 Scholar/arXiv。 | S | P1 |
 | longread-v1 | 长读长组装与结构变异 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 yhbatch（scratch $7，ft_test）汇总已有 BAM、PAF 或 SV 表。拒绝 Flye/Canu/hifiasm。 | S | P1 |
 | metagenome-v1 | 宏基因组 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 丰度表的相对丰度与 Shannon。不是 Kraken/HUMAnN/组装。FASTQ 拒绝。 | S | P1 |
@@ -78,9 +77,8 @@
 | wgs-v1 | WGS 重测序 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：已呼叫 VCF 只汇总。FASTQ/BAM 用 manifest 的 bwa 与 fasta 做 BWA-MEM（或 BWA-MEM2）、samtools 排序索引、GATK HaplotypeCaller；肿瘤/正常用 Mutect2。未点名且 GATK 缺失时胚系回退 bcftools，否则失败，不返回占位位点。 | S | P1 |
 | protein-design-v1 | 蛋白设计 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 需要 GPU 与 LigandMPNN/BindCraft 权重。权重未捆绑，缺 GPU 或权重时拒绝，不返回设计序列。 | L | P2 |
 | sc-foundation-v1 | 单细胞基础模型注释 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 需要 GPU 与 scGPT/scFoundation 权重。权重未捆绑，缺则拒绝，不跑 Foundation-lite。 | L | P2 |
-| sandbox-96 | 96 核交互沙箱 | 3 | 可提交。天河队列空闲不少于 96 核且作业进入运行后写会话；否则 needs_env / needs_feature，不返回占位会话 | real | stub | session.json, REPORT.md | 缺 BIOGENIUS_INTERACTIVE_QUEUE 或 BIOGENIUS_HOURLY_BILLING=1 时 needs_env。网关未接通、空闲不足 96 核、没有作业号或尚未运行时 needs_feature。进入运行后写 session.json，按实际占用秒结算小时价；未打开则收费 0。 | S | P3 |
 
-共 69 个 SKU。
+共 67 个 SKU。
 
 ## 阶段
 
@@ -90,10 +88,10 @@
 
 ## 仍未接通
 
-下面这些没有阶段 1 的真实 runner。`sandbox-96` 可以提交：缺交互队列或按时计费时 needs_env，分区空闲不足 96 核、作业未运行或网关未接通时 needs_feature，只有进入运行才写会话。其余条目在生产环境拒绝提交，不会返回占位结果。原因和分组见 `docs/batch-d-leftovers.md`。
+下面这些没有阶段 1 的真实 runner，在生产环境拒绝提交，不会返回占位结果。原因和分组见 `docs/batch-d-leftovers.md`。
 `physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 已在阶段 1 进程内运行，故意没有 `analysis.py` 副本。
 `wgs-v1` / `wes-v1` 在天河对 FASTQ/BAM 做 BWA-MEM（或 BWA-MEM2）、samtools 与 GATK；未点名且 GATK 缺失时胚系才回退 bcftools。已呼叫 VCF 仍只汇总。工具、参考或点名的其他 caller 缺失则失败，不返回占位位点。生产机进程内不跑这条比对。`ngs-analysis-v1` 会把 WGS/WES assay 转给这两条。RCTD / SPOTlight、CIBERSORTx、ABC、ASCAT / NMF 在对应 SKU 上请求即失败，不用表级结果冒充。
-`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 也在阶段 1 进程内运行，故意没有 `analysis.py` 副本。`protein-design-v1`、`sc-foundation-v1` 仍不接通。`bioimaging-seg-v1` 只做小图阈值原型，不把阈值结果写成 nnU-Net。`sandbox-96` 走天河交互队列：空闲不少于 96 核且作业进入运行才写 session.json，并按占用秒结算；否则失败，不写占位会话。
+`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`pathology-image-v1` 也在阶段 1 进程内运行，故意没有 `analysis.py` 副本。`protein-design-v1`、`sc-foundation-v1` 仍不接通。`bioimaging-seg-v1` 只做小图阈值原型，不把阈值结果写成 nnU-Net。
 
 - `protein-design-v1` 蛋白设计
 - `sc-foundation-v1` 单细胞基础模型注释

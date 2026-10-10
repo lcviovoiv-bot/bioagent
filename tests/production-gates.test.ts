@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 /**
  * Production gates: catalog SKUs are data-driven and submittable. Called-VCF
- * WGS/WES pass the submit gate. Sandbox money defaults off in production.
+ * WGS/WES pass the submit gate.
  */
 describe("production gating", () => {
   it("catalog SKUs stay submittable in production (data-driven local runners)", async () => {
@@ -24,7 +24,6 @@ describe("production gating", () => {
       assert.ok(assertPipelineSubmittable("bulk-rnaseq-fastq-v1", {}));
       assert.equal(assertPipelineSubmittable("wgs-v1", { species: "human" }).id, "wgs-v1");
       assert.equal(assertPipelineSubmittable("wes-v1", { species: "human" }).id, "wes-v1");
-      assert.equal(assertPipelineSubmittable("sandbox-96").id, "sandbox-96");
     } finally {
       if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = prevNodeEnv;

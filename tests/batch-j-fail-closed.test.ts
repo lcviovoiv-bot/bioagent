@@ -12,7 +12,7 @@ import { hasRealRunner } from "../src/lib/pipelines/real/registry";
 import { isHeavyTianheRunner, isLightInProcessRunner, isServerRealRunner } from "../src/lib/pipelines/real/ids";
 import { RunnerUserError } from "../src/lib/pipelines/real/types";
 
-const LOCAL = ["fba-metabolic-v1", "synbio-circuit-v1", "bioengineering-v1", "lab-liquid-handler-v1", "pathology-image-v1"] as const;
+const LOCAL = ["fba-metabolic-v1", "synbio-circuit-v1", "bioengineering-v1", "pathology-image-v1"] as const;
 const SKIP = ["protein-design-v1", "sc-foundation-v1"] as const;
 
 async function runDemo(id: string) {
@@ -129,25 +129,6 @@ describe("batch J fail-closed runners", () => {
     );
   });
 
-  it("validates liquid-handler syntax and never treats hardware as executed", async () => {
-    const ok = await runDemo("lab-liquid-handler-v1");
-    const syntax = await ok.out("syntax.tsv");
-    assert.match(syntax, /syntax\tok/);
-    assert.match(syntax, /executed\tno/);
-    assert.match(syntax, /hardware\tnone/);
-    await rm(ok.workDir, { recursive: true, force: true });
-
-    const hardware = await runFiles("lab-liquid-handler-v1", {
-      "protocol.py": "def go():\n    lh.aspirate(10)\n",
-    });
-    assert.match(await hardware.out("syntax.tsv"), /executed\tno/);
-    assert.match(await hardware.out("syntax.tsv"), /aspirate/);
-    await rm(hardware.workDir, { recursive: true, force: true });
-
-    await assert.rejects(() => runFiles("lab-liquid-handler-v1", { "protocol.py": "def go(\n" }), /语法无效/);
-    await assert.rejects(() => runFiles("lab-liquid-handler-v1", { "protocol.py": "def go():\n    return 1\n" }, { execute: "true" }), /不会执行/);
-  });
-
   it("summarizes a small mask and refuses slides or weights", async () => {
     const mask = await runDemo("pathology-image-v1");
     assert.match(await mask.out("mask_stats.tsv"), /4\t4\t4\t0\.250000/);
@@ -164,15 +145,26 @@ describe("batch J fail-closed runners", () => {
     await assert.rejects(() => runFiles("pathology-image-v1", { "mask.tsv": wide.join("\n") + "\n" }), /256/);
   });
 
-  it("does not add these SKUs to analysis.py", () => {
+  it("does not add these SKUs to analysis.py", async (t) => {
+    // Windows has no mktemp, and "python3" may be a Store stub; probe a real interpreter.
+    let bin: string | null = null;
+    for (const candidate of ["python3", "python"]) {
+      const probe = spawnSync(candidate, ["--version"], { encoding: "utf8" });
+      if (!probe.error && probe.status === 0) bin = candidate;
+      if (bin) break;
+    }
+    if (!bin) {
+      t.skip("no working python3/python on this machine; the analysis.py refusal is exercised where an interpreter exists");
+      return;
+    }
     for (const id of LOCAL) {
-      const workDir = spawnSync("mktemp", ["-d"], { encoding: "utf8" }).stdout.trim();
-      const ran = spawnSync("python3", [join(process.cwd(), "pipelines/tianhe/analysis.py"), "--data-dir", workDir, "--pipeline", id], {
+      const workDir = await mkdtemp(join(tmpdir(), "batchj-analysis-"));
+      const ran = spawnSync(bin, [join(process.cwd(), "pipelines/tianhe/analysis.py"), "--data-dir", workDir, "--pipeline", id], {
         encoding: "utf8",
       });
       assert.notEqual(ran.status, 0, id);
       assert.match(`${ran.stdout}\n${ran.stderr}`, /没有天河分析脚本/, id);
-      spawnSync("rm", ["-rf", workDir]);
+      await rm(workDir, { recursive: true, force: true });
     }
   });
 

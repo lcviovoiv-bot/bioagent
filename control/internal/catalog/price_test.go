@@ -3,8 +3,8 @@ package catalog
 import "testing"
 
 func TestPriceFenMatchesNextCatalog(t *testing.T) {
-	if len(List()) != 69 {
-		t.Fatalf("sku count=%d want 69", len(List()))
+	if len(List()) != 67 {
+		t.Fatalf("sku count=%d want 67", len(List()))
 	}
 	plot, ok := PriceFen("plot-agent-v1", 9, 7200)
 	if !ok || plot != 40 {
@@ -22,13 +22,11 @@ func TestPriceFenMatchesNextCatalog(t *testing.T) {
 	if !ok || sc != 6000 {
 		t.Fatalf("scrna=%d ok=%v", sc, ok)
 	}
-	box, ok := PriceFen("sandbox-96", 1, 7200)
-	if !ok || box != 4000 {
-		t.Fatalf("sandbox=%d ok=%v", box, ok)
+	if _, ok := PriceFen("sandbox-96", 1, 7200); ok {
+		t.Fatal("removed sku should miss")
 	}
-	zeroHour, ok := PriceFen("sandbox-96", 1, 0)
-	if !ok || zeroHour != 2000 {
-		t.Fatalf("sandbox zero time=%d ok=%v", zeroHour, ok)
+	if _, ok := PriceFen("lab-liquid-handler-v1", 1, 0); ok {
+		t.Fatal("removed sku should miss")
 	}
 	if _, ok := PriceFen("not-a-sku", 1, 1); ok {
 		t.Fatal("unknown sku should miss")

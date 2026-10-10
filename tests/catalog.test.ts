@@ -64,7 +64,6 @@ const LIVE_IDS = [
   "metagenome-v1",
   "hic-v1",
   "methylation-v1",
-  "sandbox-96",
   "perturb-seq-v1",
   "proteomics-v1",
   "structure-query-v1",
@@ -96,16 +95,17 @@ describe("pipeline catalog", () => {
     for (const p of COMING_SOON) assert.equal(live.has(p.id), false);
   });
 
-  it("getPipeline rejects unknown and coming-soon ids", () => {
+  it("getPipeline rejects unknown and removed ids", () => {
     assert.equal(getPipeline("enrichment-v1").id, "enrichment-v1");
     assert.throws(() => getPipeline("not-a-pipeline"), /unknown pipeline/);
-    assert.throws(() => getPipeline("sandbox-96-coming"), /unknown pipeline/);
+    // sandbox-96 and lab-liquid-handler-v1 were removed from the catalog entirely.
+    assert.throws(() => getPipeline("sandbox-96"), /unknown pipeline/);
+    assert.throws(() => getPipeline("lab-liquid-handler-v1"), /unknown pipeline/);
   });
 
   it("pipelinePriceFen uses sample and hour modes", () => {
     assert.equal(pipelinePriceFen("enrichment-v1", 9), 150);
     assert.equal(pipelinePriceFen("scrna-seq-v1", 3), 6000);
-    assert.equal(pipelinePriceFen("sandbox-96", 1, 7200), 4000);
   });
 
   it("Go catalog snapshot matches billing fields", () => {
@@ -123,7 +123,7 @@ describe("pipeline catalog", () => {
     assert.match(catalogBillingDrift({}).join("\n"), /JSON array/);
   });
 
-  it("maps every live pipeline 1:1 onto Biomni's 22 domains", () => {
+  it("maps every live pipeline 1:1 onto Biomni's 21 domains", () => {
     assert.deepEqual([...BIOMNI_DOMAINS], [
       "literature",
       "biochemistry",
@@ -145,10 +145,9 @@ describe("pipeline catalog", () => {
       "systems_biology",
       "support_tools",
       "database",
-      "lab_automation",
       "protocols",
     ]);
-    assert.equal(BIOMNI_DOMAINS.length, 22);
+    assert.equal(BIOMNI_DOMAINS.length, 21);
     const ids = PIPELINES.map((p) => p.id).sort();
     assert.deepEqual(Object.keys(PIPELINE_DOMAIN).sort(), ids);
     for (const p of PIPELINES) {
@@ -163,7 +162,6 @@ describe("pipeline catalog", () => {
     assert.equal(pipelineDomain("metagenome-v1"), "microbiology");
     assert.equal(pipelineDomain("plot-agent-v1"), "support_tools");
     assert.equal(pipelineDomain("biogenius-v1"), "support_tools");
-    assert.equal(pipelineDomain("sandbox-96"), "lab_automation");
     const grouped = pipelinesByBiomniDomain();
     assert.deepEqual(
       grouped.map((g) => g.domain),
@@ -194,7 +192,7 @@ describe("pipeline catalog", () => {
   });
 
   it("maps every Biomni tool and BioMaster skill onto Biomni domains", () => {
-    assert.equal(BIOMNI_TOOL_COUNT, 224);
+    assert.equal(BIOMNI_TOOL_COUNT, 221);
     assert.equal(BIOMASTER_SKILL_COUNT, 185);
     assert.equal(BIOMASTER_PROPRIETARY_COUNT, 39);
     assert.equal(BIOMASTER_SHIPPED_COUNT, 146);
@@ -203,7 +201,7 @@ describe("pipeline catalog", () => {
       assert.ok((BIOMNI_DOMAINS as readonly string[]).includes(e.domain), e.id);
       assert.ok(live.has(e.pipelineId), `${e.id} -> ${e.pipelineId}`);
     }
-    assert.equal(BIOMNI_TOOLS.length, 224);
+    assert.equal(BIOMNI_TOOLS.length, 221);
     assert.equal(BIOMASTER_SKILLS.filter((s) => s.id.startsWith("openclaw-")).every((s) => s.proprietary && !s.shipped), true);
     assert.equal(PIPELINES.some((p) => p.id.startsWith("openclaw-")), false);
     assert.equal(FI_ALIAS_TO_SKU.length, 39);

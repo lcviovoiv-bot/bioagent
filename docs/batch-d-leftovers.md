@@ -31,9 +31,8 @@
 缺模型、硬件或外部库，没有可用的本地计算：
 
 - `protein-design-v1`（GPU 权重仍拒绝，见 `docs/batch-j.md` 与下方 Batch L）
-- `sandbox-96`（可提交；缺交互队列或按时计费时 needs_env，分区不能给出 96 个空闲核或网关未接通时 needs_feature）
 
-`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 已由 Batch J 接到进程内失败即拒绝的 runner，不再列在这里。短扩增子编辑的独立入口仍是 `crispr-edit-v1`。
+`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`pathology-image-v1` 已由 Batch J 接到进程内失败即拒绝的 runner，不再列在这里。短扩增子编辑的独立入口仍是 `crispr-edit-v1`。
 
 这些条目在 `BIOGENIUS_ALLOW_STUB_PRODUCTION` 未打开时不会返回占位表。
 
@@ -50,8 +49,6 @@
 ## Batch K
 
 `bioimaging-seg-v1` 只在 `method=threshold` 时对不超过 64×64 的数值强度表做阈值原型。nnU-Net、配准，以及未设置 GPU 权重时的全分割，都会失败。设置了权重路径也不会在本进程加载模型。
-
-`sandbox-96` 可以提交。交互队列或按时计费未接通时作业失败（needs_env）。开关已设置后，向天河查询该队列的空闲核，只有不少于 96 核、`yhbatch` 返回作业号并且 `yhqueue` 显示运行中才写 `session.json`。仍在排队、容量不够或网关未接通时失败（needs_feature），并尝试 `yhcancel`。未打开的会话不按小时收费；打开后按实际占用秒结算。不会把失败写成一次成功。
 
 ## Batch L
 

@@ -71,8 +71,6 @@ describe("formalUse honesty", () => {
     assert.equal(wgs?.formalUse, "ready");
     const wes = items.find((i) => i.id === "wes-v1");
     assert.equal(wes?.formalUse, "ready");
-    const sandbox = items.find((i) => i.id === "sandbox-96");
-    assert.equal(sandbox?.formalUse, "needs_env");
   });
 
   it("enriches OpenClaw coverage rows with formalUse", () => {

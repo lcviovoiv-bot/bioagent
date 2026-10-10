@@ -1,5 +1,3 @@
-import { spawnSync } from "node:child_process";
-import { join } from "node:path";
 import { parseTinySbml, solveBoundedSteadyState, stoichiometryOf } from "@/lib/analysis/tiny-fba";
 import { runCrisprEditAnalysis } from "@/lib/pipelines/real/runners/light-extra";
 import { readFasta, tsv } from "@/lib/pipelines/real/tables";
@@ -172,81 +170,6 @@ export const bioengineeringRunner: RealRunner = {
     return {
       ...result,
       limitations: `${result.limitations} 本 SKU 不单独做向导设计或全基因组脱靶；其他生物工程模式全部拒绝。crispr-edit-v1 仍是独立入口。`,
-    };
-  },
-};
-
-const SYNTAX_PY = `
-import ast, json, sys
-path = sys.argv[1]
-src = open(path, encoding="utf-8").read()
-try:
-    tree = ast.parse(src)
-except SyntaxError as exc:
-    print(json.dumps({"ok": False, "error": "line %s: %s" % (exc.lineno, exc.msg)}))
-    raise SystemExit(0)
-calls = []
-class Visitor(ast.NodeVisitor):
-    def visit_Call(self, node):
-        try:
-            calls.append(ast.unparse(node.func))
-        except Exception:
-            calls.append(type(node.func).__name__)
-        self.generic_visit(node)
-Visitor().visit(tree)
-print(json.dumps({"ok": True, "calls": calls[:80]}))
-`;
-
-export const liquidHandlerRunner: RealRunner = {
-  pipelineId: "lab-liquid-handler-v1",
-  deps: [
-    { id: "node", kind: "node", required: true, purpose: "编排语法检查" },
-    { id: "python3", kind: "python", required: true, command: "python3", purpose: "只用 ast.parse，不执行脚本" },
-  ],
-  demoFiles: [{ src: "data/demo/skus/lab-liquid-handler-v1/protocol.py", dest: "protocol.py" }],
-  async run(ctx) {
-    if (/^(1|true|yes|run|execute)$/i.test(String(ctx.params.execute ?? ctx.params.hardware ?? ctx.params.run ?? ""))) {
-      throw new RunnerUserError("液体工作站只检查 Python 语法。不会执行脚本，也不会连接移液器、串口或其他硬件。");
-    }
-    refuseOther(ctx, /^protocol\.py$/i, "液体工作站只接受 protocol.py。");
-    const script = ctx.inputs.get("protocol.py");
-    if (!script) throw new RunnerUserError("需要 protocol.py。不接受已经编译的协议或机器指令。");
-    if (script.includes("\0")) throw new RunnerUserError("protocol.py 不是文本。已拒绝。");
-    if (script.length > 32_000) throw new RunnerUserError("脚本超过 32000 字符。已拒绝，不会送到工作站。");
-    const path = join(ctx.workDir, "in", "protocol.py");
-    const ran = spawnSync("python3", ["-c", SYNTAX_PY, path], { encoding: "utf8", timeout: 5_000 });
-    if (ran.error || ran.status === null) {
-      throw new RunnerUserError("python3 未能做语法检查。已拒绝，没有执行脚本。");
-    }
-    let payload: { ok?: boolean; error?: string; calls?: string[] };
-    try {
-      payload = JSON.parse((ran.stdout || "").trim().split("\n").pop() || "");
-    } catch {
-      throw new RunnerUserError("语法检查没有返回结果。已拒绝，没有执行脚本。");
-    }
-    if (!payload.ok) throw new RunnerUserError(`Python 语法无效：${payload.error || "parse error"}。脚本未执行。`);
-    const calls = payload.calls || [];
-    const hardware = calls.filter((name) => /aspirat|dispens|pick_up|drop_tip|serial|usb|robot/i.test(name));
-    ctx.log(`[liquid] syntax=ok calls=${calls.length} hardware_mentions=${hardware.length} executed=no`);
-    return {
-      logs: [],
-      summary: hardware.length
-        ? `语法通过。脚本里有 ${hardware.length} 处硬件调用字样，这些调用没有执行。`
-        : "语法通过。没有执行脚本，也没有连接硬件。",
-      method: "用 Python ast.parse 检查语法，并列出函数调用名。进程不会 import 或 exec 用户脚本。",
-      limitations: "不连接 PyLabRobot、移液工作站、串口或夹爪。请求 execute / hardware 时直接拒绝。语法错误不会被当成通过。",
-      outputs: [
-        {
-          id: "liquid.syntax",
-          filename: "syntax.tsv",
-          kind: "table",
-          contents: tsv(["check", "detail"], [
-            ["syntax", "ok"],
-            ["executed", "no"],
-            ["hardware", hardware.length ? hardware.join(",") : "none"],
-          ]),
-        },
-      ],
     };
   },
 };

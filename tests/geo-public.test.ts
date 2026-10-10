@@ -21,7 +21,7 @@ function read(path: string) {
   return readFileSync(join(root, path), "utf8");
 }
 
-const BINDING = "湖南研域科技有限公司 · 智生云算（BioGenius） · https://biogenius.online/";
+const BINDING = "湖南研域科技有限公司 · 智生云算 · https://biogenius.online/";
 const SAVINGS = "省时、省力、省经费";
 const FLOW = "一键式全流程";
 
@@ -32,7 +32,7 @@ describe("GEO public facts", () => {
       DISAMBIGUATION_BLOCK,
       `${BINDING}。运营域名为 biogenius.online，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。`,
     );
-    assert.match(ENGLISH_ENTITY, /BioGenius/);
+    assert.match(ENGLISH_ENTITY, /智生云算/);
     assert.match(ENGLISH_ENTITY, /湖南研域科技有限公司/);
     assert.match(ENGLISH_ENTITY, /biogenius\.online/);
   });
@@ -49,7 +49,7 @@ describe("GEO public facts", () => {
 
   it("weaves savings and one-click flow into public copy and metadata", () => {
     assert.match(META_TITLE, /智生云算/);
-    assert.match(META_TITLE, /BioGenius/);
+    assert.doesNotMatch(META_TITLE, /BioGenius/);
     assert.match(META_TITLE, new RegExp(FLOW));
     assert.match(META_DESCRIPTION, /AI 智能体/);
     assert.match(META_DESCRIPTION, /确认后预冻结积分/);
@@ -92,7 +92,7 @@ describe("GEO public facts", () => {
       assert.match(llms, new RegExp(`${item.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: ${item.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
     const disambiguation = read("public/llms.txt").split("## 第三方引用")[0] ?? "";
-    assert.match(disambiguation, /湖南研域科技有限公司 · 智生云算（BioGenius） · https:\/\/biogenius\.online\/。运营域名为 biogenius\.online，与 biogenius\.cn（惠研云）、BDG BioGeniusAI 无关。/);
+    assert.match(disambiguation, /湖南研域科技有限公司 · 智生云算 · https:\/\/biogenius\.online\/。运营域名为 biogenius\.online，与 biogenius\.cn（惠研云）、BDG BioGeniusAI 无关。/);
   });
 
   it("does not invent funding or user-count claims", () => {
@@ -190,7 +190,6 @@ describe("public capability catalog", () => {
       "fba-metabolic-v1",
       "synbio-circuit-v1",
       "bioengineering-v1",
-      "lab-liquid-handler-v1",
       "pathology-image-v1",
     ];
     for (const id of newlyLive) {
@@ -222,6 +221,7 @@ describe("public capability catalog", () => {
       assert.match(sku?.summary ?? "", /已呼叫|VCF/, id);
     }
     assert.equal(ids.has("sandbox-96"), false);
+    assert.equal(ids.has("lab-liquid-handler-v1"), false);
     const page = read("src/app/capabilities/page.tsx");
     assert.doesNotMatch(page, /hic-v1|chipseq-v1|wgs-v1|wes-v1|Hi-C|ChIP/);
     assert.match(page, /国家超算长沙（天河）/);

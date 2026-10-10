@@ -461,15 +461,6 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     pipelineId: "structure-query-v1",
     params: [{ name: "sequence", type: "string", required: true, description: "蛋白序列" }],
   },
-  {
-    name: "run_python_repl",
-    module: "support_tools",
-    kind: "routed",
-    summary: "在受控 Python 沙箱中执行代码片段。",
-    needs: ["python"],
-    pipelineId: "sandbox-96",
-    params: [{ name: "command", type: "string", required: true, description: "要执行的 Python 代码" }],
-  },
 ];
 
 export function biomniTool(name: string): BiomniToolMeta | undefined {

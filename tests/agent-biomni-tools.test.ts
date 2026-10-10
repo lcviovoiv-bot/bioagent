@@ -29,10 +29,11 @@ describe("biomni / registry shape", () => {
       "query_pdb",
       "find_restriction_sites",
       "pcr_simple",
-      "run_python_repl",
     ]) {
       assert.ok(biomniTool(n), `missing ${n}`);
     }
+    // run_python_repl was removed together with the sandbox-96 SKU.
+    assert.equal(biomniTool("run_python_repl"), undefined);
   });
 
   it("does not claim a routed tool merely needs network", () => {
@@ -63,7 +64,7 @@ describe("biomni / registry shape", () => {
   it("describes the toolbox for the system prompt", () => {
     const digest = biomniCatalogDigest();
     assert.match(digest, /find_restriction_sites/);
-    assert.match(digest, /run_python_repl/);
+    assert.doesNotMatch(digest, /run_python_repl/);
     assert.match(digest, /分析网关/);
   });
 });

@@ -12,7 +12,7 @@
   },
   {
     "id": "biogenius-v1",
-    "name": "BioGenius 多智能体分析",
+    "name": "智生云算多智能体分析",
     "description": "Plan / Execute / Debug / Check（Patterns 论文实现）；ChIP / scRNA / Hi-C 对话走此计划",
     "priceFen": 800,
     "priceMode": "per_run",
@@ -218,17 +218,6 @@
     "defaultMemMb": 32768,
     "defaultTimeSec": 3600,
     "maturity": "server"
-  },
-  {
-    "id": "sandbox-96",
-    "name": "96 核交互沙箱",
-    "description": "96 核交互沙箱可以提交。缺交互队列或 BIOGENIUS_HOURLY_BILLING=1 时失败（needs_env）。开关已设置后，只有天河网关报出该队列空闲不少于 96 核、yhbatch 返回作业号且队列状态为运行中才写会话；容量不够、仍在排队或网关未接通则失败（needs_feature）。未打开会话不按小时收费，打开后按实际占用秒结算。",
-    "priceFen": 2000,
-    "priceMode": "per_hour",
-    "defaultCpus": 96,
-    "defaultMemMb": 262144,
-    "defaultTimeSec": 3600,
-    "maturity": "stub"
   },
   {
     "id": "perturb-seq-v1",
@@ -502,17 +491,6 @@
     "priceMode": "per_run",
     "defaultCpus": 1,
     "defaultMemMb": 2048,
-    "defaultTimeSec": 180,
-    "maturity": "server"
-  },
-  {
-    "id": "lab-liquid-handler-v1",
-    "name": "液体工作站脚本",
-    "description": "生产机只用 Python ast 检查脚本语法。不执行脚本，不连接移液工作站或其他硬件。",
-    "priceFen": 300,
-    "priceMode": "per_run",
-    "defaultCpus": 1,
-    "defaultMemMb": 512,
     "defaultTimeSec": 180,
     "maturity": "server"
   },

@@ -80,7 +80,6 @@ const BLURBS: Record<string, string> = {
   "fba-metabolic-v1": "小型代谢网络的通量平衡，在国家超算长沙（天河）执行。超过输入规模上限或求解失败即拒绝。",
   "synbio-circuit-v1": "短序列的 GC 与密码子统计，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。",
   "bioengineering-v1": "短扩增子编辑结局统计，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。",
-  "lab-liquid-handler-v1": "移液脚本的语法检查，在国家超算长沙（天河）执行。不操作硬件。",
   "pathology-image-v1": "小型掩膜或测量表的计数，在国家超算长沙（天河）执行。超过输入规模上限即拒绝。",
   "bioimaging-seg-v1": "对不超过 64×64 的数值图做阈值原型，在国家超算长沙（天河）执行。没有 GPU 权重时不做 nnU-Net 分割或配准。",
   "wgs-v1": "已呼叫 VCF 统计 SNV、indel 和 Ti/Tv。FASTQ 或 BAM 在国家超算长沙（天河）做 BWA-MEM 比对、samtools 排序和 GATK 呼叫。工具或参考缺失时作业失败。",

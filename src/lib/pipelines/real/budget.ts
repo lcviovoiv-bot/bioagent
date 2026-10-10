@@ -9,7 +9,7 @@ export type BudgetFile = { name: string; bytes: number; text: string };
 /** Single-file ceiling before the text is even read into the Next.js heap. */
 export function maxInputBytes(pipelineId: string): number {
   if (pipelineId === "crispr-edit-v1" || pipelineId === "bioengineering-v1") return 256 * KB;
-  if (pipelineId === "fba-metabolic-v1" || pipelineId === "synbio-circuit-v1" || pipelineId === "lab-liquid-handler-v1") {
+  if (pipelineId === "fba-metabolic-v1" || pipelineId === "synbio-circuit-v1") {
     return 64 * KB;
   }
   if (pipelineId === "pathology-image-v1") return 512 * KB;

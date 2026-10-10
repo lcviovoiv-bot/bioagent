@@ -7,7 +7,7 @@ function creditsCopy(priceFen: number, unit: string): string {
 }
 
 const HONEST_LOCAL = "本地数据驱动分析，不提交天河。";
-const HONEST_HYBRID = "可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。";
+const HONEST_HYBRID = "可走智生云算 Plan/Execute 网关；默认本地数据驱动，不提交天河。";
 
 function project(
   partial: Omit<PipelineDef, "priceCopy"> & { unit: string },
@@ -279,20 +279,6 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     defaultSamples: 1,
     requiresTianhe: "local",
     domain: "database",
-  }),
-  project({
-    id: "lab-liquid-handler-v1",
-    name: "液体工作站脚本",
-    description: "生产机只用 Python ast 检查脚本语法。不执行脚本，不连接移液工作站或其他硬件。",
-    priceFen: 300,
-    priceMode: "per_run",
-    unit: "次",
-    defaultCpus: 1,
-    defaultMemMb: 512,
-    defaultTimeSec: 180,
-    defaultSamples: 1,
-    requiresTianhe: "local",
-    domain: "lab_automation",
   }),
   project({
     id: "protocols-lookup-v1",
