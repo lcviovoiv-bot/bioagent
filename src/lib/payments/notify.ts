@@ -9,6 +9,7 @@ import {
   liveChannelConfigured,
   type PaymentChannel,
 } from "@/lib/payments/catalog";
+import { wrapPem } from "@/lib/payments/pem";
 
 export function notifySecret() {
   const secret = process.env.PAYMENT_NOTIFY_SECRET || process.env.OBJECT_STORE_UPLOAD_SECRET;
@@ -49,13 +50,6 @@ function asFenFromYuan(value: string | number) {
   const n = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(n)) return null;
   return Math.round(n * 100);
-}
-
-function wrapPem(raw: string, kind: "PUBLIC KEY" | "RSA PUBLIC KEY") {
-  if (raw.includes("BEGIN")) return raw;
-  const body = raw.replace(/\s+/g, "");
-  const lines = body.match(/.{1,64}/g) || [body];
-  return `-----BEGIN ${kind}-----\n${lines.join("\n")}\n-----END ${kind}-----`;
 }
 
 function verifyAlipayRsa2(params: Record<string, string>) {
