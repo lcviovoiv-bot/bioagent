@@ -1,0 +1,234 @@
+# 支付开通与上线 Runbook（微信支付 / 支付宝）
+
+面向：运营（办资质、拿密钥）+ 运维（写 env、重启、验证）。
+目标：让 `https://biogenius.online` 上的钱包充值真正收到钱，并且**收款成功后必定入账**。
+
+---
+
+## 0. 现状（2026-10-10）
+
+| 项目 | 状态 |
+| --- | --- |
+| 代码侧通道 | 微信支付（APIv3：Native/H5/JSAPI）、支付宝（RSA2：page/wap）、企业微信（复用微信商户号）已实现；云闪付已登记通道但**下单未对接**（返回 501） |
+| 真实收款闸门 | `LIVE_PAYMENTS=1` **且** 该通道密钥齐全（`liveChannelConfigured`）缺一不可；否则退沙箱 |
+| 生产环境 | `.env` 为 `LIVE_PAYMENTS=0` + `PAYMENT_SANDBOX=0`，13 个商户密钥**全部缺失** → 页面能下单，但拿到的是沙箱意图，不可能真付款 |
+| 代码缺陷 | 已于 2026-10-10 修复并合并（微信回调 serial 误比对 / APIv3 应答格式 / 缺平台证书拒单），main 提交 `b8295d13` |
+| ICP 备案 | 进行中。微信、支付宝的网站支付类产品**都要备案号**，是当前关键路径 |
+
+资金纪律（代码已强制，改动前请先读 `src/lib/payments/` 顶部注释）：
+
+1. 下单接口只负责「下单」，绝不入账；入账只发生在回调验签通过之后（`src/lib/payments/notify.ts`）。
+2. 下单失败一律抛错，**绝不降级成沙箱** —— 宁可让用户看到失败，也不能给一个"看起来能付"的假二维码。
+3. 生产禁止 `PAYMENT_SANDBOX=1`（`src/lib/payments/orders.ts` 在 `NODE_ENV=production` 下硬性要求 `PAYMENT_SANDBOX=0`）。
+
+---
+
+## 1. 资质准备（一次办齐，各通道共用）
+
+**主体类**
+
+- [ ] 营业执照（经营范围含信息技术服务/技术开发，与收款业务一致）
+- [ ] 法人身份证正反面
+- [ ] 对公银行账户（开户许可证或银行出具的账户信息）
+- [ ] 企业公章 / 电子签章、经办人授权书（非法人办理时）
+
+**网站类（微信/支付宝审核的重点）**
+
+- [ ] 域名 `biogenius.online` 已完成 **ICP 备案**（进行中）
+- [ ] 备案主体与商户申请主体**一致**（不一致会被拒）
+- [ ] 网站可公网访问，首页能说明经营内容与价格
+- [ ] 隐私政策页、服务条款页、客服联系方式（微信/支付宝审核会点这些链接）
+- [ ] 退款规则说明
+
+**业务类**
+
+- [ ] 可说明的收费项目与定价（生信分析服务/算力充值）
+- [ ] 与资质匹配的经营内容描述
+
+> 备案没下来之前可以先做：注册商户账号、提交主体资质审核、生成密钥。但**网站支付产品的签约**通常会卡在备案号，材料齐了再签约能少一轮往返。
+
+---
+
+## 2. 微信支付开通
+
+### 2.1 申请商户号
+
+1. 打开 <https://pay.weixin.qq.com> → 接入微信支付 → 商户申请。
+2. 准备：微信号、邮箱、营业执照、法人证件、对公账户信息、超级管理员（法人或经办人）信息。
+3. 提交后审核一般 1–5 个工作日；通过后拿到**商户号（mchid）**，形如 `1900000001`。
+4. 登录商户平台 → 账户中心 → API 安全 → 安装操作证书（管理员证书）。
+
+### 2.2 绑定 appid、开通支付产品
+
+- 需要一个 appid：已认证服务号 / 小程序 / APP。PC 扫码（Native）用服务号或小程序 appid，并在商户平台【产品中心 → AppID 账号管理】完成绑定。
+- 产品中心按需开通：
+  - **JSAPI 支付**（微信内浏览器）
+  - **Native 支付**（PC 扫码，主用）
+  - **H5 支付**（手机浏览器，需单独申请，要求 ICP 备案域名）
+
+### 2.3 取下单用的 5 个密钥
+
+| 环境变量 | 来源 | 说明 |
+| --- | --- | --- |
+| `WECHAT_PAY_APPID` | 服务号/小程序后台 → 开发者 ID | 需与商户号绑定 |
+| `WECHAT_PAY_MCHID` | 商户平台首页 | 商户号 |
+| `WECHAT_PAY_SERIAL` | API 安全 → API 证书 | 商户 API 证书**序列号**，40 位十六进制 |
+| `WECHAT_PAY_PRIVATE_KEY` | 同上，下载的 `apiclient_key.pem` | 只填密钥体（见 §5.2） |
+| `WECHAT_PAY_APIV3_KEY` | API 安全 → APIv3 密钥 | 32 位，自定义后**务必留存**，解密回调要用 |
+
+申请证书：API 安全 → API 证书 → 申请证书 → 用微信支付证书工具生成请求 → 下载 `apiclient_cert.pem` + `apiclient_key.pem`（序列号在证书详情里，也能在 `apiclient_cert.pem` 里读到）。
+
+### 2.4 取回调验签用的平台证书或公钥（**必填，缺了直接拒绝下单**）
+
+微信回调用的签名密钥是**微信侧**的，不是商户证书，二选一：
+
+- **公钥模式（微信现在推荐）**
+  商户平台 → API 安全 → 微信支付公钥 → 下载公钥（PEM），并记下**公钥 ID**（`PUB_KEY_ID_xxx`）。
+  → `WECHAT_PAY_PUBLIC_KEY`（公钥体）；可选 `WECHAT_PAY_PLATFORM_SERIAL=PUB_KEY_ID_xxx`
+- **平台证书模式**
+  用官方 SDK/工具调用 `GET /v3/certificates`（用 APIv3 密钥 AES-GCM 解密）下载平台证书 PEM。
+  → `WECHAT_PAY_PLATFORM_CERT`（证书体）；可选 `WECHAT_PAY_PLATFORM_SERIAL=<平台证书序列号>`
+
+> 这两个是可选的"精确校验"：填了 `WECHAT_PAY_PLATFORM_SERIAL` 就会校验回调头的 `wechatpay-serial`，不填则只验签名。
+> **不要**把 `WECHAT_PAY_SERIAL`（商户证书序列号）填到这里 —— 它和回调头的 serial 是两回事。
+
+### 2.5 回调地址
+
+微信支付不需要在商户平台配置回调，下单时传 `notify_url`。本项目由 `BIOGENIUS_PUBLIC_URL` 拼出：
+
+```
+https://biogenius.online/api/payments/notify/wechat
+```
+
+要求：公网 HTTPS、TLS 1.2+、无 IP 白名单限制、能被微信服务器访问（备案域名）。
+
+### 2.6 企业微信内支付（可选）
+
+在企微管理后台 → 应用管理 → 自建应用取 `WECOM_CORP_ID`、`WECOM_SECRET`，资金仍进同一个微信商户号（`WECHAT_PAY_APPID` / `WECHAT_PAY_MCHID` 复用）。
+
+---
+
+## 3. 支付宝开通
+
+1. 用**企业支付宝账号**登录 <https://open.alipay.com>（企业账号需营业执照 + 对公账户）。
+2. 创建"网页/移动应用" → 签约 **电脑网站支付**（与 **手机网站支付**）。
+   - 要求：ICP 备案域名、网站可访问、经营内容与资质一致；审核一般 1–3 个工作日。
+3. 密钥（应用详情 → 开发设置 → 接口加签方式，推荐"公钥"模式）：
+   - 用"支付宝密钥生成工具"生成 RSA2（2048）应用密钥对
+   - 应用私钥 → `ALIPAY_PRIVATE_KEY`（只填密钥体）
+   - 上传**应用公钥**到开放平台，平台回显**支付宝公钥** → `ALIPAY_PUBLIC_KEY`
+     （验签用的是**支付宝公钥**，不是应用公钥，这里最常填错）
+   - `ALIPAY_APP_ID`
+4. 回调地址：代码自动拼 `https://biogenius.online/api/payments/notify/alipay`。
+5. `ALIPAY_USE_SANDBOX_GATEWAY=1` 只在支付宝沙箱网关联调时用，**生产不要设**。
+
+---
+
+## 4. 环境变量总表
+
+`liveChannelConfigured()` 要求下面每个通道的密钥**全部存在**，缺一个该通道就走沙箱（生产等于不可用）。
+
+| 通道 | 必需变量 |
+| --- | --- |
+| 微信支付 | `WECHAT_PAY_APPID` `WECHAT_PAY_MCHID` `WECHAT_PAY_SERIAL` `WECHAT_PAY_PRIVATE_KEY` `WECHAT_PAY_APIV3_KEY` + 回调验签 `WECHAT_PAY_PLATFORM_CERT` 或 `WECHAT_PAY_PUBLIC_KEY` |
+| 支付宝 | `ALIPAY_APP_ID` `ALIPAY_PRIVATE_KEY` `ALIPAY_PUBLIC_KEY` |
+| 企业微信 | `WECOM_CORP_ID` `WECOM_SECRET` `WECHAT_PAY_APPID` `WECHAT_PAY_MCHID` |
+| 云闪付 | `UNIONPAY_MERCHANT_ID` `UNIONPAY_CERT_ID` `UNIONPAY_SIGN_CERT` `UNIONPAY_ENCRYPT_CERT`（下单未对接，填了也是 501） |
+
+全局闸门与地址：
+
+| 变量 | 生产取值 | 说明 |
+| --- | --- | --- |
+| `LIVE_PAYMENTS` | `1` | 总闸门。填 `0` 时永远走沙箱 |
+| `PAYMENT_SANDBOX` | `0` | 生产必须 0；生产下 `1` 不生效（代码强制） |
+| `BIOGENIUS_PUBLIC_URL` | `https://biogenius.online` | 回调地址来源；缺了支付宝/微信下单直接报错 |
+| `PAYMENT_NOTIFY_SECRET` | 随机 32 字节 hex | 沙箱 HMAC 密钥；生产也建议配上（对账脚本会用到） |
+
+---
+
+## 5. 服务器侧操作（运维）
+
+`/opt/biogenius/app` 由 `biogenius.service` + `biogenius-gateway.service` 运行，环境变量来自 systemd EnvironmentFile `/opt/biogenius/biogenius.env`（模板：`deploy/tencent-cloud/biogenius.env.example`）。
+
+### 5.1 步骤
+
+```bash
+sudo cp /opt/biogenius/biogenius.env /opt/biogenius/biogenius.env.bak.$(date +%F)
+# 用编辑器填入 §4 的密钥（不要在命令行里 echo 密钥，会进 shell 历史）
+sudo nano /opt/biogenius/biogenius.env
+sudo chmod 600 /opt/biogenius/biogenius.env
+sudo systemctl restart biogenius biogenius-gateway
+sudo systemctl status biogenius --no-pager | head -20
+```
+
+密钥齐全后，最后才把 `LIVE_PAYMENTS=1` 打开并再次重启。
+
+### 5.2 PEM 怎么写进 env（systemd 不支持多行值）
+
+代码有兜底：**去掉 `-----BEGIN/END-----` 头尾和所有换行，只粘贴 base64 体**，程序会自动补头尾并按 64 列折行。
+
+- 私钥（`WECHAT_PAY_PRIVATE_KEY`、`ALIPAY_PRIVATE_KEY`）：走 `normalizePrivateKey()`
+- 公钥/平台证书（`WECHAT_PAY_PLATFORM_CERT`、`WECHAT_PAY_PUBLIC_KEY`、`ALIPAY_PUBLIC_KEY`）：走 `wrapPem()`
+
+注意：不要用字面量 `\n` 代替换行（那不是空白字符，会把密钥内容弄坏）；整段带换行的 PEM 直贴进 EnvironmentFile 同样不可靠。
+
+### 5.3 检查闸门状态（不打印密钥值）
+
+```bash
+sudo grep -c '^WECHAT_PAY_\|^ALIPAY_' /opt/biogenius/biogenius.env   # 只数行数
+sudo grep -E '^(LIVE_PAYMENTS|PAYMENT_SANDBOX|BIOGENIUS_PUBLIC_URL)=' /opt/biogenius/biogenius.env
+```
+
+---
+
+## 6. 上线验证清单
+
+**A. 配置就绪（不涉及资金）**
+
+- [ ] `LIVE_PAYMENTS=1`、`PAYMENT_SANDBOX=0`、`BIOGENIUS_PUBLIC_URL=https://biogenius.online`
+- [ ] 目标通道的变量全部存在（§4），PEM 无损坏
+- [ ] 服务重启成功，`curl -sS https://biogenius.online/api/health`（或现有健康检查）返回正常
+- [ ] 外网可访问回调地址：`curl -i https://biogenius.online/api/payments/notify/wechat`（预期非 501；无签名会被 401）
+
+**B. 1 元真实验证（每通道各做一次）**
+
+- [ ] 钱包页 → 充值 → 选该通道 → 生成**真实**二维码/跳转（不再是沙箱提示）
+- [ ] 用个人微信/支付宝**真付 1 元**
+- [ ] 支付成功页返回后，钱包余额立即增加对应金额
+- [ ] 后台订单状态由 `pending` → `paid`，`providerOrderId` 为渠道交易号（如微信 `420000xxxx`）
+- [ ] 钱包流水只出现**一条**`recharge` 记录（幂等校验）
+- [ ] 运维对账页能查到该笔，且与渠道账单金额一致
+
+**C. 异常路径**
+
+- [ ] 伪造回调（改金额/改订单号/无签名）→ 401/400，余额不变
+- [ ] 金额不匹配的回调 → 400，余额不变
+- [ ] 重复回调 → 200，余额只加一次
+- [ ] 下单失败（如临时改错 appid）→ 前端报错，**不出现沙箱二维码**
+
+**D. 观察**
+
+- [ ] 重启后 24 小时内无"付款成功但未入账"的工单
+- [ ] 每日核对渠道账单与系统流水（`/ops` 对账页）
+
+---
+
+## 7. 排障速查
+
+| 现象 | 可能原因 | 处理 |
+| --- | --- | --- |
+| 页面下单后提示沙箱 | `LIVE_PAYMENTS≠1` 或缺该通道某个密钥 | 按 §4 补齐后重启 |
+| 报「缺少 WECHAT_PAY_PLATFORM_CERT / WECHAT_PAY_PUBLIC_KEY」 | 未配置回调验签密钥 | 按 §2.4 获取并配置（这是有意设计的拒单） |
+| 报「缺少 BIOGENIUS_PUBLIC_URL」 | 公网地址未设 | 设为 `https://biogenius.online` |
+| 微信回调查 401 signature mismatch | 平台证书/公钥配错，或配了不匹配的 `WECHAT_PAY_PLATFORM_SERIAL` | 重新下载平台公钥；不确定就先删掉 `WECHAT_PAY_PLATFORM_SERIAL` |
+| 用户付了钱、订单仍 `pending` | 回调没进来（回调地址不通/证书不匹配）或验签失败 | 看 nginx 访问日志有无 `/api/payments/notify/wechat` 请求；核对 §2.4 |
+| 微信重复推送通知 | 应答格式必须是 `{"code":"SUCCESS"}` JSON（已修） | 确认 main 已包含 `b8295d13` |
+| 支付宝报签名不符 | 公钥填成了应用公钥 | `ALIPAY_PUBLIC_KEY` 必须是平台回显的**支付宝公钥** |
+| 云闪付返回 501 | 下单未对接 | 暂不支持，先走微信/支付宝 |
+
+---
+
+## 8. 未完成项
+
+- 云闪付（银联）下单未对接：目录/文案/验签框架已在，`createCheckoutIntent` 明确返回 501；需要商户入网材料（营业执照、法人证件、结算账户）后单独开发。
+- 自动下载并轮换微信平台证书：目前靠运维手工配置；平台证书有有效期，续期时需重新下载并更新 env。
