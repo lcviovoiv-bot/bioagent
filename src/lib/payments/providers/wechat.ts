@@ -133,6 +133,19 @@ function endpointFor(tradeType: WechatTradeType): string {
 }
 
 /**
+ * 平台证书 → 公钥模式切换时，「应答」侧的灰度由商户自己控制：请求头带上微信支付
+ * 公钥 ID，微信才会用公钥私钥签名应答；应答比例（近 7 天公钥调用占比）不到 100%，
+ * 商户号就无法确认完成切换。没配公钥 ID 时不带该头，保持平台证书模式。
+ */
+export function wechatSerialHeader(): Record<string, string> {
+  const publicKeyId = (process.env.WECHAT_PAY_PLATFORM_SERIAL || "")
+    .split(",")
+    .map((value) => value.trim())
+    .find((value) => value.startsWith("PUB_KEY_ID_"));
+  return publicKeyId ? { "Wechatpay-Serial": publicKeyId } : {};
+}
+
+/**
  * 向微信支付发起下单请求。失败一律抛错，不做静默降级。
  */
 export async function createWechatCheckout(
@@ -166,6 +179,7 @@ export async function createWechatCheckout(
       Accept: "application/json",
       "Content-Type": "application/json",
       "User-Agent": "BioGenius/1.0",
+      ...wechatSerialHeader(),
     },
     body: bodyRaw,
   });
