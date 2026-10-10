@@ -158,6 +158,43 @@ describe("微信支付 V3 下单", () => {
     assert.ok(capturedAuth.startsWith("WECHATPAY2-SHA256-RSA2048"), "请求必须带 V3 签名头");
   });
 
+  it("配了公钥 ID 时请求带 Wechatpay-Serial，否则不带（平台证书模式）", async () => {
+    const capture = async () => {
+      let headers: Record<string, string> = {};
+      const fakeFetch = (async (_url: string, init: RequestInit) => {
+        headers = init.headers as Record<string, string>;
+        return new Response(JSON.stringify({ code_url: "weixin://wxpay/bizpayurl?pr=abc" }), { status: 200 });
+      }) as unknown as typeof fetch;
+      await createWechatCheckout(
+        {
+          orderId: "pay_test_wx_serial",
+          amountFen: 100,
+          description: "账户充值",
+          notifyUrl: notifyUrlFor("wechat"),
+          tradeType: "native",
+        },
+        fakeFetch,
+      );
+      return headers;
+    };
+
+    const prev = process.env.WECHAT_PAY_PLATFORM_SERIAL;
+    try {
+      delete process.env.WECHAT_PAY_PLATFORM_SERIAL;
+      assert.equal((await capture())["Wechatpay-Serial"], undefined);
+      // 应答侧灰度由商户控制：带上公钥 ID，微信才会用公钥签名应答
+      process.env.WECHAT_PAY_PLATFORM_SERIAL = "PUB_KEY_ID_0117227880072026101000191903002201";
+      assert.equal((await capture())["Wechatpay-Serial"], "PUB_KEY_ID_0117227880072026101000191903002201");
+      // 灰度期间允许平台证书序列号与公钥 ID 并列，请求头只取公钥 ID
+      process.env.WECHAT_PAY_PLATFORM_SERIAL =
+        "4DF076AC5A7D968D4A8B0B9C599A74CB4CF8EE8A,PUB_KEY_ID_0117227880072026101000191903002201";
+      assert.equal((await capture())["Wechatpay-Serial"], "PUB_KEY_ID_0117227880072026101000191903002201");
+    } finally {
+      if (prev === undefined) delete process.env.WECHAT_PAY_PLATFORM_SERIAL;
+      else process.env.WECHAT_PAY_PLATFORM_SERIAL = prev;
+    }
+  });
+
   it("通道返回错误时必须抛错，绝不静默降级", async () => {
     const fakeFetch = (async () => new Response(JSON.stringify({ code: "PARAM_ERROR" }), { status: 400 })) as unknown as typeof fetch;
     await assert.rejects(

@@ -9,6 +9,13 @@ import {
   liveChannelConfigured,
   type PaymentChannel,
 } from "@/lib/payments/catalog";
+import { wrapPem } from "@/lib/payments/pem";
+import {
+  verifyWechatSignature,
+  wechatNotifyKeys,
+  wechatSerialAllowlist,
+  wechatSerialKey,
+} from "@/lib/payments/wechat-verify";
 
 export function notifySecret() {
   const secret = process.env.PAYMENT_NOTIFY_SECRET || process.env.OBJECT_STORE_UPLOAD_SECRET;
@@ -51,13 +58,6 @@ function asFenFromYuan(value: string | number) {
   return Math.round(n * 100);
 }
 
-function wrapPem(raw: string, kind: "PUBLIC KEY" | "RSA PUBLIC KEY") {
-  if (raw.includes("BEGIN")) return raw;
-  const body = raw.replace(/\s+/g, "");
-  const lines = body.match(/.{1,64}/g) || [body];
-  return `-----BEGIN ${kind}-----\n${lines.join("\n")}\n-----END ${kind}-----`;
-}
-
 function verifyAlipayRsa2(params: Record<string, string>) {
   const sign = params.sign || "";
   const signType = (params.sign_type || "RSA2").toUpperCase();
@@ -88,19 +88,27 @@ function verifyWechatPayV3(headers: Headers, body: string) {
   const timestamp = headers.get("wechatpay-timestamp") || headers.get("Wechatpay-Timestamp") || "";
   const nonce = headers.get("wechatpay-nonce") || headers.get("Wechatpay-Nonce") || "";
   const signature = headers.get("wechatpay-signature") || headers.get("Wechatpay-Signature") || "";
-  const serial = headers.get("wechatpay-serial") || headers.get("Wechatpay-Serial") || "";
+  const serial = (headers.get("wechatpay-serial") || headers.get("Wechatpay-Serial") || "").trim();
   if (!timestamp || !nonce || !signature) return false;
-  if (process.env.WECHAT_PAY_SERIAL && serial && serial !== process.env.WECHAT_PAY_SERIAL) return false;
-  const cert = process.env.WECHAT_PAY_PLATFORM_CERT || process.env.WECHAT_PAY_PUBLIC_KEY || "";
-  if (!cert) return false;
+
+  // 回调头里的 serial 是**微信侧**密钥标识（平台证书序列号，或公钥模式的 PUB_KEY_ID_xxx），
+  // 绝不是商户 API 证书序列号 WECHAT_PAY_SERIAL —— 拿商户序列号比对会让真实回调
+  // 100% 验签失败、付款成功却永不入账。
+  const incoming = wechatSerialKey(serial);
+  const allowlist = wechatSerialAllowlist();
+  if (allowlist.length > 0 && incoming && !allowlist.includes(incoming)) return false;
+
+  const keys = wechatNotifyKeys();
+  if (keys.length === 0) return false;
+
+  // 优先用回调头声明的标识挑密钥（微信官方要求的方式）；认不出来再逐把尝试，
+  // 依然是完整的密码学验签，不是放行。
+  const exact = keys.filter((key) => key.id && key.id === incoming);
   const message = `${timestamp}\n${nonce}\n${body}\n`;
-  const verifier = createVerify("SHA256");
-  verifier.update(message, "utf8");
-  try {
-    return verifier.verify(wrapPem(cert, "PUBLIC KEY"), signature, "base64");
-  } catch {
-    return false;
+  for (const key of exact.length > 0 ? exact : keys) {
+    if (verifyWechatSignature(key.pem, message, signature)) return true;
   }
+  return false;
 }
 
 async function decryptWechatResource(body: string): Promise<Record<string, unknown> | null> {
@@ -327,7 +335,9 @@ export async function creditVerifiedNotify(verified: VerifiedNotify) {
 export function notifySuccessBody(channel: string, mode: "sandbox" | "live") {
   if (mode === "sandbox") return { ok: true, mode };
   if (channel === "wechat" || channel === "wecom") {
-    return "<xml><return_code><![CDATA[SUCCESS]]></return_code></xml>";
+    // 微信支付 APIv3 回调要求 JSON 应答 {"code":"SUCCESS"}（或 HTTP 204）。
+    // 返回 APIv2 的 XML 体不算成功，微信会持续重推通知。
+    return '{"code":"SUCCESS"}';
   }
   if (channel === "alipay") return "success";
   return "ok";

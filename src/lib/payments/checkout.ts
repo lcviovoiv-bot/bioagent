@@ -80,6 +80,14 @@ export async function createCheckoutIntent(input: CheckoutRequest): Promise<Chec
 
   // 企业微信通道底层复用同一个微信支付商户号
   if (input.channel === "wechat" || input.channel === "wecom") {
+    // 回调验签（verifyWechatPayV3）必须有微信侧平台证书/公钥。缺了它，用户能扫出
+    // 二维码并成功付款，但回调永远验不过 → 钱收了账不入。这里直接拒绝下单，
+    // 宁可报错也不能放出无法入账的收款入口。
+    if (!process.env.WECHAT_PAY_PLATFORM_CERT && !process.env.WECHAT_PAY_PUBLIC_KEY) {
+      throw new Error(
+        "微信支付缺少 WECHAT_PAY_PLATFORM_CERT / WECHAT_PAY_PUBLIC_KEY（回调验签必需），拒绝下单以免付了款入不了账",
+      );
+    }
     const result = await createWechatCheckout({
       orderId: input.orderId,
       amountFen: input.amountFen,

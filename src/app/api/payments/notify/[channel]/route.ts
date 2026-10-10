@@ -21,7 +21,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ channel: strin
     if (typeof body === "string") {
       return new NextResponse(body, {
         status: 200,
-        headers: { "content-type": channel === "wechat" || channel === "wecom" ? "application/xml" : "text/plain" },
+        headers: { "content-type": channel === "wechat" || channel === "wecom" ? "application/json" : "text/plain" },
       });
     }
     return NextResponse.json({ ...body, alreadyPaid: result.alreadyPaid, orderId: result.order.id });

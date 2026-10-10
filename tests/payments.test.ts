@@ -395,3 +395,331 @@ describe("control proxy credits Go and leaves Prisma wallet alone", () => {
     }
   });
 });
+
+describe("live wechat notify (APIv3)", () => {
+  const ENV_KEYS = [
+    "PAYMENT_SANDBOX",
+    "LIVE_PAYMENTS",
+    "WECHAT_PAY_APPID",
+    "WECHAT_PAY_MCHID",
+    "WECHAT_PAY_SERIAL",
+    "WECHAT_PAY_PRIVATE_KEY",
+    "WECHAT_PAY_APIV3_KEY",
+    "WECHAT_PAY_PLATFORM_CERT",
+    "WECHAT_PAY_PUBLIC_KEY",
+    "WECHAT_PAY_PLATFORM_SERIAL",
+  ] as const;
+
+  function snapshotEnv() {
+    const snap: Record<string, string | undefined> = {};
+    for (const key of ENV_KEYS) snap[key] = process.env[key];
+    return snap;
+  }
+
+  function restoreEnv(snap: Record<string, string | undefined>) {
+    for (const key of ENV_KEYS) {
+      if (snap[key] === undefined) delete process.env[key];
+      else process.env[key] = snap[key];
+    }
+  }
+
+  function liveWechatEnv(platformPublicKeyPem: string) {
+    process.env.PAYMENT_SANDBOX = "0";
+    process.env.LIVE_PAYMENTS = "1";
+    process.env.WECHAT_PAY_APPID = "wx-test-appid";
+    process.env.WECHAT_PAY_MCHID = "1900000001";
+    // 商户 API 证书序列号：故意与微信回调头里的平台侧序列号不同
+    process.env.WECHAT_PAY_SERIAL = "MERCHANT-CERT-SERIAL-01";
+    process.env.WECHAT_PAY_PRIVATE_KEY = "unused-by-notify";
+    process.env.WECHAT_PAY_APIV3_KEY = "0123456789abcdef0123456789abcdef";
+    process.env.WECHAT_PAY_PLATFORM_CERT = platformPublicKeyPem;
+    delete process.env.WECHAT_PAY_PUBLIC_KEY;
+    delete process.env.WECHAT_PAY_PLATFORM_SERIAL;
+  }
+
+  it("credits a callback signed by the platform key even though its serial is not the merchant cert", async () => {
+    const { createSign, generateKeyPairSync } = await import("crypto");
+    const snapshot = snapshotEnv();
+    const prisma = new PrismaClient();
+    try {
+      // 1) 沙箱模式建单，避免测试真的请求微信下单接口
+      process.env.LIVE_PAYMENTS = "0";
+      process.env.PAYMENT_SANDBOX = "1";
+      const { createPaymentOrder } = await import("../src/lib/payments/orders");
+      const uid = "u-pay-live-wechat";
+      await prisma.user.create({
+        data: {
+          id: uid,
+          nickname: "livewx",
+          orgName: "x",
+          phone: "13900000049",
+          wallet: { create: { availableFen: 0, frozenFen: 0 } },
+        },
+      });
+      const { order } = await createPaymentOrder({ userId: uid, channel: "wechat", amountFen: 2000 });
+      assert.equal(order.status, "pending");
+
+      // 2) 切 live，用平台私钥签回调（微信侧就是这么签的）
+      const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+      liveWechatEnv(String(publicKey.export({ type: "spki", format: "pem" })));
+
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const nonce = "live-nonce-1";
+      const body = JSON.stringify({
+        out_trade_no: order.id,
+        transaction_id: "4200000202610112345",
+        trade_state: "SUCCESS",
+        amount: { total: 2000 },
+      });
+      const signer = createSign("RSA-SHA256");
+      signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
+      const signature = signer.sign(privateKey, "base64");
+
+      const { POST } = await import("../src/app/api/payments/notify/[channel]/route");
+      const res = await POST(
+        new Request("http://localhost/api/payments/notify/wechat", {
+          method: "POST",
+          headers: new Headers({
+            "content-type": "application/json",
+            "wechatpay-timestamp": timestamp,
+            "wechatpay-nonce": nonce,
+            "wechatpay-signature": signature,
+            "wechatpay-serial": "PLATFORM-KEY-SERIAL-01",
+          }),
+          body,
+        }),
+        { params: Promise.resolve({ channel: "wechat" }) },
+      );
+      assert.equal(res.status, 200, await res.clone().text());
+      // APIv3 只认 JSON 成功体；回 XML 会被微信判为失败并持续重推
+      assert.equal(await res.text(), '{"code":"SUCCESS"}');
+
+      const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+      assert.equal(wallet.availableFen, 2000);
+      const paid = await prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+      assert.equal(paid.status, "paid");
+      assert.equal(paid.providerOrderId, "4200000202610112345");
+      assert.equal(await prisma.walletLedger.count({ where: { userId: uid, kind: "recharge" } }), 1);
+    } finally {
+      restoreEnv(snapshot);
+      await prisma.$disconnect();
+    }
+  });
+
+  it("rejects a callback whose serial misses the pinned platform serial", async () => {
+    const { createSign, generateKeyPairSync } = await import("crypto");
+    const snapshot = snapshotEnv();
+    try {
+      const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+      liveWechatEnv(String(publicKey.export({ type: "spki", format: "pem" })));
+      process.env.WECHAT_PAY_PLATFORM_SERIAL = "PINNED-PLATFORM-SERIAL-01";
+
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const nonce = "live-nonce-2";
+      const body = JSON.stringify({
+        out_trade_no: "pay_pinned",
+        trade_state: "SUCCESS",
+        amount: { total: 100 },
+      });
+      const signer = createSign("RSA-SHA256");
+      signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
+
+      const { verifyPaymentNotify } = await import("../src/lib/payments/notify");
+      await assert.rejects(
+        () =>
+          verifyPaymentNotify({
+            channel: "wechat",
+            headers: new Headers({
+              "content-type": "application/json",
+              "wechatpay-timestamp": timestamp,
+              "wechatpay-nonce": nonce,
+              "wechatpay-signature": signer.sign(privateKey, "base64"),
+              "wechatpay-serial": "SOME-OTHER-PLATFORM-KEY",
+            }),
+            rawBody: body,
+          }),
+        (e: unknown) => e instanceof Error && /wechat signature mismatch/.test(e.message),
+      );
+    } finally {
+      restoreEnv(snapshot);
+    }
+  });
+
+  it("accepts a single-line platform PEM (systemd EnvironmentFile cannot hold newlines)", async () => {
+    const { createSign, generateKeyPairSync } = await import("crypto");
+    const snapshot = snapshotEnv();
+    try {
+      const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+      // 运维只能把 PEM 压成一行：头尾齐全但没有换行
+      const compact = String(publicKey.export({ type: "spki", format: "pem" })).replace(/\s+/g, "");
+      assert.ok(!compact.includes("\n"));
+      liveWechatEnv(compact);
+
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const nonce = "live-nonce-3";
+      const body = JSON.stringify({
+        out_trade_no: "pay_single_line",
+        trade_state: "SUCCESS",
+        amount: { total: 100 },
+      });
+      const signer = createSign("RSA-SHA256");
+      signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
+
+      const { verifyPaymentNotify } = await import("../src/lib/payments/notify");
+      const verified = await verifyPaymentNotify({
+        channel: "wechat",
+        headers: new Headers({
+          "content-type": "application/json",
+          "wechatpay-timestamp": timestamp,
+          "wechatpay-nonce": nonce,
+          "wechatpay-signature": signer.sign(privateKey, "base64"),
+          "wechatpay-serial": "PLATFORM-KEY-SERIAL-01",
+        }),
+        rawBody: body,
+      });
+      assert.equal(verified.orderId, "pay_single_line");
+      assert.equal(verified.mode, "live");
+    } finally {
+      restoreEnv(snapshot);
+    }
+  });
+
+  it("keeps the original PEM label so a platform certificate is not relabelled as a public key", async () => {
+    const { wrapPem } = await import("../src/lib/payments/pem");
+    assert.equal(
+      wrapPem("-----BEGIN CERTIFICATE-----\nAAAABBBBCCCC\n-----END CERTIFICATE-----", "PUBLIC KEY").split("\n")[0],
+      "-----BEGIN CERTIFICATE-----",
+    );
+    assert.equal(
+      wrapPem("-----BEGIN CERTIFICATE-----AAAABBBB-----END CERTIFICATE-----", "PUBLIC KEY").split("\n")[0],
+      "-----BEGIN CERTIFICATE-----",
+    );
+    // 压成一行时连标签里的空格也被删掉（运维常见操作），标签仍要还原
+    assert.equal(
+      wrapPem("-----BEGINCERTIFICATE-----AAAABBBB-----ENDCERTIFICATE-----", "PUBLIC KEY").split("\n")[0],
+      "-----BEGIN CERTIFICATE-----",
+    );
+    assert.equal(
+      wrapPem("-----BEGINPUBLICKEY-----AAAABBBB-----ENDPUBLICKEY-----", "RSA PUBLIC KEY").split("\n")[0],
+      "-----BEGIN PUBLIC KEY-----",
+    );
+    // 只有裸密钥体（没有头尾）时才使用调用方给的标签
+    assert.equal(wrapPem("AAAABBBB", "PUBLIC KEY").split("\n")[0], "-----BEGIN PUBLIC KEY-----");
+  });
+
+  it("accepts callbacks signed by either the platform certificate or the WeChat public key (gray rollout)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { createSign, generateKeyPairSync, X509Certificate } = await import("crypto");
+    const certPem = readFileSync("tests/fixtures/wechat-gray/platform-cert.crt", "utf8");
+    // 平台证书的序列号：DER 里的正数可能带前导零，代码会归一化后再比对
+    const certSerialRaw = new X509Certificate(certPem).serialNumber.replace(/:/g, "").toUpperCase();
+    const certSerial = certSerialRaw.replace(/^0+/, "");
+    const publicKeyId = "PUB_KEY_ID_0117227880072026101000191903002201";
+
+    const snapshot = snapshotEnv();
+    try {
+      const wechatPublic = generateKeyPairSync("rsa", { modulusLength: 2048 });
+      liveWechatEnv(String(wechatPublic.publicKey.export({ type: "spki", format: "pem" })));
+      // liveWechatEnv 会清掉 WECHAT_PAY_PUBLIC_KEY，这里显式补上：灰度期间两者并存
+      process.env.WECHAT_PAY_PUBLIC_KEY = String(wechatPublic.publicKey.export({ type: "spki", format: "pem" }));
+      process.env.WECHAT_PAY_PLATFORM_CERT = certPem;
+      process.env.WECHAT_PAY_PLATFORM_SERIAL = `${publicKeyId},${certSerial}`;
+
+      const { verifyPaymentNotify } = await import("../src/lib/payments/notify");
+      const callback = async (privateKey: import("crypto").KeyObject | string, serial: string) => {
+        const timestamp = String(Math.floor(Date.now() / 1000));
+        const nonce = `gray-${serial.slice(0, 8)}`;
+        const body = JSON.stringify({
+          out_trade_no: "pay_gray",
+          trade_state: "SUCCESS",
+          amount: { total: 100 },
+        });
+        const signer = createSign("RSA-SHA256");
+        signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
+        return verifyPaymentNotify({
+          channel: "wechat",
+          headers: new Headers({
+            "content-type": "application/json",
+            "wechatpay-timestamp": timestamp,
+            "wechatpay-nonce": nonce,
+            "wechatpay-signature": signer.sign(privateKey, "base64"),
+            "wechatpay-serial": serial,
+          }),
+          rawBody: body,
+        });
+      };
+
+      // 灰度后期会占满的那部分（即公钥模式）：微信支付公钥签名 + 回调头带公钥 ID
+      assert.equal((await callback(wechatPublic.privateKey, publicKeyId)).mode, "live");
+
+      // 平台证书这条路径：序列号由代码从证书里读，且证书 PEM 送进验签不能解码失败
+      const { wrapPem: wrap } = await import("../src/lib/payments/pem");
+      const { verifyWechatSignature, wechatCertSerial, wechatNotifyKeys, wechatSerialKey } = await import(
+        "../src/lib/payments/wechat-verify"
+      );
+      assert.equal(wechatCertSerial(certPem), certSerial, "证书序列号必须能从证书里读出来");
+      assert.equal(wechatSerialKey(certSerialRaw), certSerial, "冒号/大小写/前导零差异要归一化");
+      const ids = wechatNotifyKeys().map((key) => key.id);
+      assert.ok(ids.includes(publicKeyId), "公钥 ID 应出现在验签密钥集合里");
+      assert.ok(ids.includes(certSerial), "平台证书序列号应出现在验签密钥集合里");
+      // 压成一行的证书（systemd env 的唯一可行写法）也要能读出序列号
+      process.env.WECHAT_PAY_PLATFORM_CERT = certPem.replace(/\s+/g, "");
+      assert.ok(
+        wechatNotifyKeys().map((key) => key.id).includes(certSerial),
+        "单行证书也要能认出标识，否则退回逐把尝试",
+      );
+      process.env.WECHAT_PAY_PLATFORM_CERT = certPem;
+      const signature = (() => {
+        const signer = createSign("RSA-SHA256");
+        signer.update("x\nY\n{}\n", "utf8");
+        return signer.sign(wechatPublic.privateKey, "base64");
+      })();
+      // 证书 PEM（含压成一行的写法）必须能被验签解析：签名不匹配时返回 false，不抛解码错误
+      assert.equal(verifyWechatSignature(wrap(certPem, "PUBLIC KEY"), "x\nY\n{}\n", signature), false);
+      assert.equal(
+        verifyWechatSignature(wrap(certPem.replace(/\s+/g, ""), "PUBLIC KEY"), "x\nY\n{}\n", signature),
+        false,
+      );
+
+      // 白名单之外的 serial 一律拒绝，不是「认不出来就放行」
+      await assert.rejects(
+        () => callback(wechatPublic.privateKey, "DEADBEEFDEADBEEFDEADBEEFDEADBEEFDEADBEEF"),
+        (e: unknown) => e instanceof Error && /wechat signature mismatch/.test(e.message),
+      );
+    } finally {
+      restoreEnv(snapshot);
+    }
+  });
+
+  it("refuses live wechat checkout without the platform cert, so no un-creditable QR ships", async () => {
+    const snapshot = snapshotEnv();
+    const prisma = new PrismaClient();
+    try {
+      liveWechatEnv("");
+      delete process.env.WECHAT_PAY_PLATFORM_CERT;
+      delete process.env.WECHAT_PAY_PUBLIC_KEY;
+
+      const { createPaymentOrder } = await import("../src/lib/payments/orders");
+      const uid = "u-pay-live-guard";
+      await prisma.user.create({
+        data: {
+          id: uid,
+          nickname: "liveguard",
+          orgName: "x",
+          phone: "13900000059",
+          wallet: { create: { availableFen: 0, frozenFen: 0 } },
+        },
+      });
+      await assert.rejects(
+        () => createPaymentOrder({ userId: uid, channel: "wechat", amountFen: 100 }),
+        (e: unknown) => e instanceof Error && /WECHAT_PAY_PLATFORM_CERT/.test(e.message),
+      );
+      const orders = await prisma.paymentOrder.findMany({ where: { userId: uid } });
+      assert.equal(orders.length, 1);
+      assert.equal(orders[0].status, "pending");
+    } finally {
+      restoreEnv(snapshot);
+      await prisma.$disconnect();
+    }
+  });
+});
