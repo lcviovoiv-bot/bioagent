@@ -8,6 +8,9 @@
 #   TIANHE_R_ENV       R/Bioconductor env name (empty until it exists)
 #   TIANHE_R_PREFIX    explicit prefix containing bin/Rscript (overrides TIANHE_R_ENV)
 #   TIANHE_SC_ENV      optional scanpy env, activated only when TIANHE_ACTIVATE_SC=1
+#   ZS_VIZ_PREFIX      figure engine env (R + python) used by plots/render.py.
+#                      Default: ${TIANHE_MAMBA_ROOT}/mamba-root/envs/zs_viz. Kept separate from
+#                      biomni_e1 / r_bio so figure packages never change analysis environments.
 
 tianhe_activate_envs() {
   local mamba_root mamba_bin py_env r_env r_prefix
@@ -33,6 +36,12 @@ tianhe_activate_envs() {
     echo "Rscript=${r_prefix}/bin/Rscript"
   elif [[ -n "$r_env" ]]; then
     echo "TIANHE_R_ENV=${r_env} 已配置但 ${r_prefix}/bin/Rscript 不存在，本次跳过 R"
+  fi
+  export ZS_VIZ_PREFIX="${ZS_VIZ_PREFIX:-${mamba_root}/mamba-root/envs/zs_viz}"
+  if [[ -x "${ZS_VIZ_PREFIX}/bin/Rscript" ]]; then
+    echo "figure engine=${ZS_VIZ_PREFIX}"
+  else
+    echo "figure engine missing at ${ZS_VIZ_PREFIX}; plot-pro-v1 will fail rather than draw a placeholder"
   fi
   if [[ "${TIANHE_ACTIVATE_SC:-0}" == "1" && -n "${TIANHE_SC_ENV:-}" && -x "$mamba_bin" ]]; then
     echo "TIANHE_SC_ENV=${TIANHE_SC_ENV}（按需在脚本内调用，不替换当前 python 环境）"

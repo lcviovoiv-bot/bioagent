@@ -30,5 +30,9 @@ rsync -a --chmod=Du=rwx,Fu=rwx -e "$RSH" \
 rsync -a -e "$RSH" \
   "$ROOT/data/genesets/" \
   "$HOST:$DEST/tianhe/genesets/"
+# Figure engine: R/Python templates, render.py dispatcher and the QA gate.
+rsync -a --delete --exclude '__pycache__' --chmod=Du=rwx,Fu=rwx -e "$RSH" \
+  "$ROOT/pipelines/tianhe/plots/" \
+  "$HOST:$DEST/tianhe/plots/"
 echo "yhbatch entry: ${TIANHE_PIPELINE_ROOT:-/vol8/home/hnyy_lc/biogenius-agent}/pipelines/tianhe/run_task.sh"
 echo "FASTQ entry: ${DEST}/submit_rna_seq.star.sh"
