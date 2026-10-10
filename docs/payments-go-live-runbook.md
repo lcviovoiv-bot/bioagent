@@ -14,6 +14,7 @@
 | 生产环境 | `.env` 为 `LIVE_PAYMENTS=0` + `PAYMENT_SANDBOX=0`，13 个商户密钥**全部缺失** → 页面能下单，但拿到的是沙箱意图，不可能真付款 |
 | 代码缺陷 | 已于 2026-10-10 修复并合并（微信回调 serial 误比对 / APIv3 应答格式 / 缺平台证书拒单），main 提交 `b8295d13` |
 | ICP 备案 | 进行中。微信、支付宝的网站支付类产品**都要备案号**，是当前关键路径 |
+| 微信验签方式 | 商户号已开始「平台证书 → 微信支付公钥」切换：回调使用公钥比例 0.01%（由微信自动灰度，预计 2026-10-17 完成），应答使用公钥比例 0%。**灰度期间回调由两种密钥混合签名**，所以两把密钥都要配（§2.4） |
 
 资金纪律（代码已强制，改动前请先读 `src/lib/payments/` 顶部注释）：
 
@@ -90,19 +91,29 @@
 
 申请证书：API 安全 → API 证书 → 申请证书 → 用微信支付证书工具生成请求 → 下载 `apiclient_cert.pem` + `apiclient_key.pem`（序列号在证书详情里，也能在 `apiclient_cert.pem` 里读到）。
 
-### 2.4 取回调验签用的平台证书或公钥（**必填，缺了直接拒绝下单**）
+### 2.4 配置回调验签密钥（**必填**；灰度期间平台证书与公钥**都要配**）
 
-微信回调用的签名密钥是**微信侧**的，不是商户证书，二选一（systemd 的 env 文件只能放单行值，所以**推荐公钥模式**：公钥体单行最好放；证书模式需要把整段 PEM 压成一行）：
+微信回调的签名密钥在**微信侧**，不是商户证书。两种模式并存，代码两种都支持：
 
-- **公钥模式（微信现在推荐）**
-  商户平台 → API 安全 → 微信支付公钥 → 下载公钥（PEM），并记下**公钥 ID**（`PUB_KEY_ID_xxx`）。
-  → `WECHAT_PAY_PUBLIC_KEY`（公钥体）；可选 `WECHAT_PAY_PLATFORM_SERIAL=PUB_KEY_ID_xxx`
-- **平台证书模式**
-  用官方 SDK/工具调用 `GET /v3/certificates`（用 APIv3 密钥 AES-GCM 解密）下载平台证书 PEM。
-  → `WECHAT_PAY_PLATFORM_CERT`（证书体）；可选 `WECHAT_PAY_PLATFORM_SERIAL=<平台证书序列号>`
+| 模式 | 环境变量 | 从哪里拿 |
+| --- | --- | --- |
+| 公钥模式（微信现在推荐） | `WECHAT_PAY_PUBLIC_KEY` + `WECHAT_PAY_PLATFORM_SERIAL`（公钥 ID，`PUB_KEY_ID_` 开头） | 商户平台 → 账户中心 → API 安全 → 微信支付公钥 → 申请/下载公钥，记下公钥 ID |
+| 平台证书模式 | `WECHAT_PAY_PLATFORM_CERT`（证书序列号由代码从证书里读，不用另配） | 商户平台 → API 安全 → 平台证书；或调用 `GET /v3/certificates` 用 APIv3 密钥解密下载 |
 
-> 这两个是可选的"精确校验"：填了 `WECHAT_PAY_PLATFORM_SERIAL` 就会校验回调头的 `wechatpay-serial`，不填则只验签名。
-> **不要**把 `WECHAT_PAY_SERIAL`（商户证书序列号）填到这里 —— 它和回调头的 serial 是两回事。
+**为什么两个都要配**：平台证书 → 公钥的切换是**按比例灰度**的（微信控制，7 天内 0.1% → 1% → 5% → 10% → 20% → 50% → 100%，见官方《如何从平台证书切换成微信支付公钥》）。灰度期间同一个商户号的回调**一部分由平台证书签名、一部分由公钥签名**，微信官方要求商户按回调头 `wechatpay-serial` 判断用哪把密钥验签 —— 代码已经这么做（认不出标识时会逐把尝试，仍是完整验签，不是放行）。
+
+所以：
+
+- **已经在商户平台点了「开始更换」**：`WECHAT_PAY_PUBLIC_KEY` 与 `WECHAT_PAY_PLATFORM_CERT` 都要配，并把**平台证书序列号与公钥 ID 都写进** `WECHAT_PAY_PLATFORM_SERIAL`（逗号分隔）。只配一个，灰度中就会有一批回调验签失败 → 用户付了钱不入账。
+- **灰度完成**（商户平台「回调使用公钥比例」= 100%）后可只留公钥。
+- **还没开始切换**的商户号：只配 `WECHAT_PAY_PLATFORM_CERT` 也能正常工作。
+
+「应答使用公钥比例」由商户自己控制：下单请求头带 `Wechatpay-Serial: PUB_KEY_ID_...`，微信才会用公钥签名应答；代码在配了公钥 ID 时会自动带上。该比例 = 近 7 天公钥调用占比，全量切换后还要等 7 天才能到 100%（不影响回调入账，但商户号无法确认完成切换）。
+
+PEM 写法见 §5.2：公钥体单行最省事；平台证书要保留 `BEGIN CERTIFICATE` 头（可压成一行）。
+
+> `WECHAT_PAY_PLATFORM_SERIAL` 是可选的严格校验白名单：填了它，回调头的 `wechatpay-serial` 必须在白名单里才被接受。支持逗号分隔多个；序列号的大小写、冒号、前导零差异都会被归一化，不会因为格式差异误伤真回调。
+> **不要**把 `WECHAT_PAY_SERIAL`（商户证书序列号）填进去 —— 回调头带的是微信侧标识，两者不是一回事。
 
 ### 2.5 回调地址
 
@@ -247,6 +258,8 @@ sudo grep -E '^(LIVE_PAYMENTS|PAYMENT_SANDBOX|BIOGENIUS_PUBLIC_URL)=' /opt/bioge
 | 报「缺少 WECHAT_PAY_PLATFORM_CERT / WECHAT_PAY_PUBLIC_KEY」 | 未配置回调验签密钥 | 按 §2.4 获取并配置（这是有意设计的拒单） |
 | 报「缺少 BIOGENIUS_PUBLIC_URL」 | 公网地址未设 | 设为 `https://biogenius.online` |
 | 微信回调查 401 signature mismatch | 平台证书/公钥配错，或配了不匹配的 `WECHAT_PAY_PLATFORM_SERIAL` | 重新下载平台公钥；不确定就先删掉 `WECHAT_PAY_PLATFORM_SERIAL` |
+| 灰度期间「大部分回调正常、少数回调 401」 | 只配了一种验签密钥，灰度里另一种签名验不过 | 按 §2.4 把平台证书与公钥都配上，白名单里也把两个标识都列上 |
+| 「应答使用公钥比例」长期 0% | 下单请求没带 `Wechatpay-Serial: PUB_KEY_ID_...` | 把公钥 ID 写进 `WECHAT_PAY_PLATFORM_SERIAL`，代码会自动带上该请求头 |
 | 用户付了钱、订单仍 `pending` | 回调没进来（回调地址不通/证书不匹配）或验签失败 | 看 nginx 访问日志有无 `/api/payments/notify/wechat` 请求；核对 §2.4 |
 | 微信重复推送通知 | 应答格式必须是 `{"code":"SUCCESS"}` JSON（已修） | 确认 main 已包含 `b8295d13` |
 | 支付宝报签名不符 | 公钥填成了应用公钥 | `ALIPAY_PUBLIC_KEY` 必须是平台回显的**支付宝公钥** |

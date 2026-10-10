@@ -26,6 +26,7 @@ import {
 } from "../src/lib/payments/catalog";
 import { wrapPem } from "../src/lib/payments/pem";
 import { normalizePrivateKey } from "../src/lib/payments/providers/wechat";
+import { wechatNotifyKeys } from "../src/lib/payments/wechat-verify";
 
 const failures: string[] = [];
 const warnings: string[] = [];
@@ -69,8 +70,6 @@ function loadEnvFile(path: string) {
 }
 
 /** 微信回调验签用密钥：公钥模式填 WECHAT_PAY_PUBLIC_KEY，证书模式填 WECHAT_PAY_PLATFORM_CERT。 */
-const WECHAT_PLATFORM_KEYS = ["WECHAT_PAY_PUBLIC_KEY", "WECHAT_PAY_PLATFORM_CERT"] as const;
-
 const PRIVATE_PEMS = ["WECHAT_PAY_PRIVATE_KEY", "ALIPAY_PRIVATE_KEY"] as const;
 const PUBLIC_PEMS = ["WECHAT_PAY_PLATFORM_CERT", "WECHAT_PAY_PUBLIC_KEY", "ALIPAY_PUBLIC_KEY"] as const;
 
@@ -148,19 +147,49 @@ function checkChannel(channel: PaymentChannel, explicit: boolean) {
       if (process.env[key]) ok(`${key} 已配置`);
       else fail(`${CHANNEL_LABEL[channel]}：${key} 缺失`);
     }
-    const platform = WECHAT_PLATFORM_KEYS.find((key) => process.env[key]);
-    if (platform) ok(`回调验签密钥 ${platform} 已配置`);
-    else
+    const publicKey = process.env.WECHAT_PAY_PUBLIC_KEY;
+    const cert = process.env.WECHAT_PAY_PLATFORM_CERT;
+    if (publicKey) ok("回调验签密钥 WECHAT_PAY_PUBLIC_KEY 已配置（公钥模式）");
+    if (cert) ok("回调验签密钥 WECHAT_PAY_PLATFORM_CERT 已配置（平台证书模式）");
+    if (!publicKey && !cert) {
       fail(
         `${CHANNEL_LABEL[channel]}：回调验签密钥缺失（WECHAT_PAY_PUBLIC_KEY 或 WECHAT_PAY_PLATFORM_CERT），缺了不可能入账`,
       );
-    if (process.env.WECHAT_PAY_PLATFORM_SERIAL) {
-      ok("WECHAT_PAY_PLATFORM_SERIAL 已配置（精确校验回调头 serial）");
-      if (process.env.WECHAT_PAY_PLATFORM_SERIAL === process.env.WECHAT_PAY_SERIAL) {
-        warn("WECHAT_PAY_PLATFORM_SERIAL 与 WECHAT_PAY_SERIAL 相同 —— 前者是微信侧平台标识，后者是商户证书序列号，通常不该相等");
+    } else if (!(publicKey && cert)) {
+      warn(
+        "只配了一种验签密钥：平台证书 → 公钥切换是按比例灰度的，灰度期间回调可能由平台证书签名、也可能由公钥签名。" +
+          "建议两者都配直到「回调使用公钥比例」到 100%，否则灰度中会有一批回调验签失败、付款不入账",
+      );
+    } else {
+      ok("平台证书与公钥都在，灰度期间两种签名的回调都能验");
+    }
+
+    const allowlist = (process.env.WECHAT_PAY_PLATFORM_SERIAL || "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (allowlist.length > 0) {
+      ok(`WECHAT_PAY_PLATFORM_SERIAL 已配置（白名单 ${allowlist.length} 个标识）`);
+      if (allowlist.some((value) => value.toUpperCase() === (process.env.WECHAT_PAY_SERIAL || "").toUpperCase())) {
+        warn("白名单里出现了 WECHAT_PAY_SERIAL（商户证书序列号）：回调头带的是微信侧标识，两者通常不同");
+      }
+      if (publicKey && cert && !allowlist.some((value) => value.toUpperCase().startsWith("PUB_KEY_ID_"))) {
+        warn("白名单里没有 PUB_KEY_ID_*：公钥签名的回调会被白名单拒掉");
       }
     } else {
       note("未配置 WECHAT_PAY_PLATFORM_SERIAL：只验签名，不校验回调头 serial（可接受）");
+    }
+    if (publicKey && !(process.env.WECHAT_PAY_PLATFORM_SERIAL || "").toUpperCase().includes("PUB_KEY_ID_")) {
+      note(
+        "未配公钥 ID：下单请求不会带 Wechatpay-Serial，微信继续用平台证书签名应答，" +
+          "「应答使用公钥比例」会停在 0%（不影响回调入账，但商户号无法确认完成切换）",
+      );
+    }
+    if (channel === "wechat") {
+      const recognized = wechatNotifyKeys().map((key) => key.id || "（未识别到标识）");
+      if (recognized.length > 0) {
+        note(`代码识别到的验签密钥标识：${recognized.join("、")}（白名单按归一化后的值比对，冒号/大小写/前导零不影响）`);
+      }
     }
   } else {
     for (const key of CHANNEL_PLAN[channel].envKeys) {

@@ -594,8 +594,101 @@ describe("live wechat notify (APIv3)", () => {
       wrapPem("-----BEGIN CERTIFICATE-----AAAABBBB-----END CERTIFICATE-----", "PUBLIC KEY").split("\n")[0],
       "-----BEGIN CERTIFICATE-----",
     );
+    // 压成一行时连标签里的空格也被删掉（运维常见操作），标签仍要还原
+    assert.equal(
+      wrapPem("-----BEGINCERTIFICATE-----AAAABBBB-----ENDCERTIFICATE-----", "PUBLIC KEY").split("\n")[0],
+      "-----BEGIN CERTIFICATE-----",
+    );
+    assert.equal(
+      wrapPem("-----BEGINPUBLICKEY-----AAAABBBB-----ENDPUBLICKEY-----", "RSA PUBLIC KEY").split("\n")[0],
+      "-----BEGIN PUBLIC KEY-----",
+    );
     // 只有裸密钥体（没有头尾）时才使用调用方给的标签
     assert.equal(wrapPem("AAAABBBB", "PUBLIC KEY").split("\n")[0], "-----BEGIN PUBLIC KEY-----");
+  });
+
+  it("accepts callbacks signed by either the platform certificate or the WeChat public key (gray rollout)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { createSign, generateKeyPairSync, X509Certificate } = await import("crypto");
+    const certPem = readFileSync("tests/fixtures/wechat-gray/platform-cert.crt", "utf8");
+    // 平台证书的序列号：DER 里的正数可能带前导零，代码会归一化后再比对
+    const certSerialRaw = new X509Certificate(certPem).serialNumber.replace(/:/g, "").toUpperCase();
+    const certSerial = certSerialRaw.replace(/^0+/, "");
+    const publicKeyId = "PUB_KEY_ID_0117227880072026101000191903002201";
+
+    const snapshot = snapshotEnv();
+    try {
+      const wechatPublic = generateKeyPairSync("rsa", { modulusLength: 2048 });
+      liveWechatEnv(String(wechatPublic.publicKey.export({ type: "spki", format: "pem" })));
+      // liveWechatEnv 会清掉 WECHAT_PAY_PUBLIC_KEY，这里显式补上：灰度期间两者并存
+      process.env.WECHAT_PAY_PUBLIC_KEY = String(wechatPublic.publicKey.export({ type: "spki", format: "pem" }));
+      process.env.WECHAT_PAY_PLATFORM_CERT = certPem;
+      process.env.WECHAT_PAY_PLATFORM_SERIAL = `${publicKeyId},${certSerial}`;
+
+      const { verifyPaymentNotify } = await import("../src/lib/payments/notify");
+      const callback = async (privateKey: import("crypto").KeyObject | string, serial: string) => {
+        const timestamp = String(Math.floor(Date.now() / 1000));
+        const nonce = `gray-${serial.slice(0, 8)}`;
+        const body = JSON.stringify({
+          out_trade_no: "pay_gray",
+          trade_state: "SUCCESS",
+          amount: { total: 100 },
+        });
+        const signer = createSign("RSA-SHA256");
+        signer.update(`${timestamp}\n${nonce}\n${body}\n`, "utf8");
+        return verifyPaymentNotify({
+          channel: "wechat",
+          headers: new Headers({
+            "content-type": "application/json",
+            "wechatpay-timestamp": timestamp,
+            "wechatpay-nonce": nonce,
+            "wechatpay-signature": signer.sign(privateKey, "base64"),
+            "wechatpay-serial": serial,
+          }),
+          rawBody: body,
+        });
+      };
+
+      // 灰度后期会占满的那部分（即公钥模式）：微信支付公钥签名 + 回调头带公钥 ID
+      assert.equal((await callback(wechatPublic.privateKey, publicKeyId)).mode, "live");
+
+      // 平台证书这条路径：序列号由代码从证书里读，且证书 PEM 送进验签不能解码失败
+      const { wrapPem: wrap } = await import("../src/lib/payments/pem");
+      const { verifyWechatSignature, wechatCertSerial, wechatNotifyKeys, wechatSerialKey } = await import(
+        "../src/lib/payments/wechat-verify"
+      );
+      assert.equal(wechatCertSerial(certPem), certSerial, "证书序列号必须能从证书里读出来");
+      assert.equal(wechatSerialKey(certSerialRaw), certSerial, "冒号/大小写/前导零差异要归一化");
+      const ids = wechatNotifyKeys().map((key) => key.id);
+      assert.ok(ids.includes(publicKeyId), "公钥 ID 应出现在验签密钥集合里");
+      assert.ok(ids.includes(certSerial), "平台证书序列号应出现在验签密钥集合里");
+      // 压成一行的证书（systemd env 的唯一可行写法）也要能读出序列号
+      process.env.WECHAT_PAY_PLATFORM_CERT = certPem.replace(/\s+/g, "");
+      assert.ok(
+        wechatNotifyKeys().map((key) => key.id).includes(certSerial),
+        "单行证书也要能认出标识，否则退回逐把尝试",
+      );
+      process.env.WECHAT_PAY_PLATFORM_CERT = certPem;
+      const signature = (() => {
+        const signer = createSign("RSA-SHA256");
+        signer.update("x\nY\n{}\n", "utf8");
+        return signer.sign(wechatPublic.privateKey, "base64");
+      })();
+      // 证书 PEM（含压成一行的写法）必须能被验签解析：签名不匹配时返回 false，不抛解码错误
+      assert.equal(verifyWechatSignature(wrap(certPem, "PUBLIC KEY"), "x\nY\n{}\n", signature), false);
+      assert.equal(
+        verifyWechatSignature(wrap(certPem.replace(/\s+/g, ""), "PUBLIC KEY"), "x\nY\n{}\n", signature),
+        false,
+      );
+
+      // 白名单之外的 serial 一律拒绝，不是「认不出来就放行」
+      await assert.rejects(
+        () => callback(wechatPublic.privateKey, "DEADBEEFDEADBEEFDEADBEEFDEADBEEFDEADBEEF"),
+        (e: unknown) => e instanceof Error && /wechat signature mismatch/.test(e.message),
+      );
+    } finally {
+      restoreEnv(snapshot);
+    }
   });
 
   it("refuses live wechat checkout without the platform cert, so no un-creditable QR ships", async () => {
