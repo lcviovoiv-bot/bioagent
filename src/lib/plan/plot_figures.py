@@ -29,6 +29,40 @@ GRID = "#64748b"
 SKIP_TABLES = {"result.tsv", "summary.tsv", "analysis_steps.tsv"}
 SYMBOL_HEADERS = ("symbol", "gene_symbol", "genesymbol", "gene_name", "genename", "external_gene_name")
 
+# Plot kinds unified across `src/lib/plot/captions.ts` PLOT_KINDS. The matplotlib
+# backend here only renders volcano/ma_plot/heatmap/box/violin; bar/pca/scatter/
+# dot/km have a pure-TS SVG path and intentionally do not go through matplotlib
+# here.
+PLOT_KIND_WHITELIST = (
+    "volcano",
+    "ma_plot",
+    "heatmap",
+    "bar",
+    "pca",
+    "scatter",
+    "box",
+    "violin",
+    "dot",
+    "km",
+)
+
+DEFAULT_TITLES = {
+    "volcano": "Volcano plot",
+    "ma_plot": "MA plot",
+    "heatmap": "Heatmap",
+    "bar": "Bar chart",
+    "pca": "Sample means",
+    "scatter": "Embedding scatter",
+    "box": "Box plot",
+    "violin": "Violin plot",
+    "dot": "Dot plot",
+    "km": "Kaplan-Meier",
+}
+
+
+def _default_title(kind):
+    return DEFAULT_TITLES.get(kind, "Volcano plot")
+
 
 def read_tsv(path):
     rows = []
@@ -51,14 +85,14 @@ def load_figure():
         except (OSError, ValueError):
             figure = {}
     kind = str(figure.get("kind") or "volcano")
-    if kind not in ("volcano", "bar", "pca"):
+    if kind not in PLOT_KIND_WHITELIST:
         kind = "volcano"
     return {
         "kind": kind,
         "padj": float(figure.get("padj") or 0.05),
         "absLog2Fc": float(figure.get("absLog2Fc") or 1),
         "topN": int(figure.get("topN") or 10),
-        "title": str(figure.get("title") or "Volcano plot"),
+        "title": str(figure.get("title") or _default_title(kind)),
         "inputName": str(figure.get("inputName") or ""),
     }
 
@@ -637,13 +671,533 @@ def simple_bars(labels, values, title):
 '''
 
 
+# ---------------------------------------------------------------------------
+# 步骤 5：去重 GitHub 上的生信绘图模板后纳进来的新图种。
+# 每种都是 (parse → draw (matplotlib) | simple_* (SVG fallback) → emit)。
+# 像素里不写产品名，仅写科学标题和坐标轴。
+# ---------------------------------------------------------------------------
+
+
+def parse_matrix(rows):
+    """Wide matrix: rows[0] = sample headers; rows[i][0] = gene; rest = numbers."""
+    if len(rows) < 2:
+        return [], [], []
+    header = [(cell or "").strip() for cell in rows[0]]
+    col_labels = header[1:]
+    row_labels = []
+    values = []
+    for row in rows[1:]:
+        if not row or not row[0]:
+            continue
+        row_labels.append((row[0] or "").strip())
+        values.append([finite(row[j + 1]) if j + 1 < len(row) else None for j in range(len(col_labels))])
+    return row_labels, col_labels, values
+
+
+def parse_groups(rows):
+    """Long format (`group\\tvalue`) or wide (rows[0]=group headers, rows[i][0]=item).
+
+    Returns a list of dicts with `name`, `values` (numeric only).
+    """
+    if len(rows) < 2:
+        return []
+    header = [(cell or "").strip().lower() for cell in rows[0]]
+    if len(header) >= 2 and header[0] == "group" and header[1] == "value":
+        buckets = {}
+        for row in rows[1:]:
+            if len(row) < 2:
+                continue
+            name = (row[0] or "").strip()
+            v = finite(row[1])
+            if v is None:
+                continue
+            buckets.setdefault(name, []).append(v)
+        return [{"name": k, "values": v} for k, v in buckets.items()]
+    # wide format
+    groups = [cell.strip() for cell in rows[0][1:]]
+    buckets = {g: [] for g in groups}
+    for row in rows[1:]:
+        if not row:
+            continue
+        for j, g in enumerate(groups):
+            if g not in buckets:
+                continue
+            if j + 1 >= len(row):
+                continue
+            v = finite(row[j + 1])
+            if v is None:
+                continue
+            buckets[g].append(v)
+    return [{"name": g, "values": buckets[g]} for g in groups if buckets[g]]
+
+
+def row_zscores(values):
+    out = []
+    for row in values:
+        finite_ = [v for v in row if v is not None]
+        if len(finite_) < 2:
+            out.append([0.0 if v is None else v for v in row])
+            continue
+        mean = sum(finite_) / len(finite_)
+        var = sum((v - mean) ** 2 for v in finite_) / max(1, len(finite_) - 1)
+        sd = var ** 0.5 or 1.0
+        out.append([0.0 if v is None else (v - mean) / sd for v in row])
+    return out
+
+
+def draw_ma_plot(genes, figure):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    matplotlib.rcParams["font.family"] = "DejaVu Sans"
+    matplotlib.rcParams["svg.fonttype"] = "none"
+    matplotlib.rcParams["pdf.fonttype"] = 42
+    padj_cut = figure["padj"]
+    rows = []
+    for gene in genes:
+        mean = gene.get("baseMean")
+        if mean is None or mean <= 0:
+            continue
+        if gene.get("log2FC") is None or gene.get("padj") is None:
+            continue
+        rows.append(
+            (
+                np.log2(mean),
+                gene["log2FC"],
+                "sig" if gene["padj"] <= padj_cut else "ns",
+            )
+        )
+    fig, ax = plt.subplots(figsize=(WIDTH_IN, HEIGHT_IN), dpi=DPI)
+    fig.patch.set_facecolor("white")
+    ax.set_facecolor("white")
+    if rows:
+        xs, ys, cls = zip(*rows)
+        ns_mask = [c == "ns" for c in cls]
+        sig_m = [gene["log2FC"] >= 0 for gene in genes if gene.get("baseMean") and gene["baseMean"] > 0 and gene.get("log2FC") is not None and gene.get("padj") is not None]
+        ax.scatter([xs[i] for i, m in enumerate(ns_mask) if m], [ys[i] for i, m in enumerate(ns_mask) if m], s=9, c=NS, alpha=0.35, lw=0, zorder=2)
+        ax.scatter([xs[i] for i, m in enumerate(ns_mask) if not m and ys[i] >= 0], [ys[i] for i, m in enumerate(ns_mask) if not m and ys[i] >= 0], s=18, c=UP, alpha=0.9, lw=0, zorder=3)
+        ax.scatter([xs[i] for i, m in enumerate(ns_mask) if not m and ys[i] < 0], [ys[i] for i, m in enumerate(ns_mask) if not m and ys[i] < 0], s=18, c=DOWN, alpha=0.9, lw=0, zorder=3)
+        x_min = min(min(xs), 0) * 1.05
+        x_max = max(xs) * 1.05
+    else:
+        x_min, x_max = 0, 1
+    ax.set_xlim(x_min, x_max)
+    y_abs = max([abs(y) for _, y, _ in rows] + [figure["absLog2Fc"]]) * 1.2
+    ax.set_ylim(-y_abs, y_abs)
+    ax.axhline(0, color=GRID, ls=(0, (6, 4)), lw=0.9, zorder=1)
+    ax.set_xlabel("log2 mean expression", fontsize=12, color=INK)
+    ax.set_ylabel("log2 fold change", fontsize=12, color=INK)
+    ax.set_title(figure["title"], fontsize=14, color=INK, pad=10)
+    ax.tick_params(labelsize=10, colors=INK)
+    for spine in ax.spines.values():
+        spine.set_color("#334155")
+    fig.subplots_adjust(left=0.14, right=0.96, bottom=0.12, top=0.88)
+    return fig
+
+
+def draw_heatmap(matrix, figure):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    matplotlib.rcParams["font.family"] = "DejaVu Sans"
+    matplotlib.rcParams["svg.fonttype"] = "none"
+    row_labels, col_labels, values = matrix
+    if not row_labels:
+        return None
+    z = row_zscores(values)
+    arr = np.array([[min(2.5, max(-2.5, v if v is not None else 0.0)) for v in row] for row in z])
+    cmap = plt.get_cmap("RdBu_r").with_extremes(bad="#dddddd")
+    fig_w = max(WIDTH_IN, 0.4 * len(col_labels))
+    fig_h = max(HEIGHT_IN, 0.32 * len(row_labels))
+    fig, ax = plt.subplots(figsize=(fig_w, fig_h), dpi=DPI)
+    fig.patch.set_facecolor("white")
+    ax.set_facecolor("white")
+    im = ax.imshow(arr, aspect="auto", cmap=cmap, vmin=-2.5, vmax=2.5, interpolation="nearest")
+    ax.set_xticks(range(len(col_labels)))
+    ax.set_xticklabels(col_labels, rotation=50, ha="right", fontsize=8, color=INK)
+    ax.set_yticks(range(len(row_labels)))
+    ax.set_yticklabels(row_labels, fontsize=8, color=INK)
+    ax.set_title(figure["title"], fontsize=13, color=INK, pad=8)
+    for spine in ax.spines.values():
+        spine.set_color("#334155")
+    fig.colorbar(im, ax=ax, shrink=0.6, label="z-score")
+    fig.subplots_adjust(left=0.32, right=0.96, top=0.92, bottom=0.22)
+    return fig
+
+
+def draw_groups(kind, groups, figure):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    matplotlib.rcParams["font.family"] = "DejaVu Sans"
+    matplotlib.rcParams["svg.fonttype"] = "none"
+    matplotlib.rcParams["pdf.fonttype"] = 42
+    if not groups:
+        return None
+    names = [g["name"] for g in groups]
+    samples = [g["values"] for g in groups]
+    fig, ax = plt.subplots(figsize=(WIDTH_IN, HEIGHT_IN), dpi=DPI)
+    fig.patch.set_facecolor("white")
+    ax.set_facecolor("white")
+    if kind == "box":
+        bp = ax.boxplot(samples, patch_artist=True, labels=names, widths=0.6)
+        for patch in bp["boxes"]:
+            patch.set_facecolor("#1f6aa5")
+            patch.set_alpha(0.7)
+    elif kind == "violin":
+        parts = ax.violinplot(samples, positions=range(1, len(samples) + 1), widths=0.7, showmeans=False, showmedians=True)
+        for body in parts["bodies"]:
+            body.set_facecolor("#2471a3")
+            body.set_alpha(0.6)
+            body.set_edgecolor(INK)
+        ax.set_xticks(range(1, len(names) + 1))
+        ax.set_xticklabels(names)
+    ax.set_ylabel("value", fontsize=12, color=INK)
+    ax.set_title(figure["title"], fontsize=14, color=INK, pad=10)
+    ax.tick_params(labelsize=10, colors=INK)
+    for spine in ax.spines.values():
+        spine.set_color("#334155")
+    fig.subplots_adjust(left=0.14, right=0.96, bottom=0.16, top=0.88)
+    return fig
+
+
+# ---------- pure-Python SVG fallbacks (no matplotlib needed) ----------
+
+def simple_ma_plot(rows, pad=50, w=640, h=420, title="MA plot"):
+    finite_ = [(r[0], r[1]) for r in rows if r[0] is not None and r[1] is not None]
+    if not finite_:
+        return simple_bars([], [0], title)
+    maxY = max([abs(r[1]) for r in finite_] + [1]) * 1.05
+    minX = min(min(r[0] for r in finite_), 0)
+    maxX = max(r[0] for r in finite_) * 1.05 or 1
+    sx = lambda x: pad + ((x - minX) / (maxX - minX or 1)) * (w - pad * 2)
+    sy = lambda y: h / 2 - (y / maxY) * ((h - pad * 2) / 2)
+    dots = "".join(
+        f'<circle cx="{sx(r[0]):.1f}" cy="{sy(r[1]):.1f}" r="2.2" fill="{NS}"/>'
+        for r in finite_
+    )
+    axes = (
+        f'<line x1="{pad}" y1="{h - pad}" x2="{w - pad}" y2="{h - pad}" stroke="#334155" stroke-width="1.5"/>'
+        f'<line x1="{pad}" y1="{pad}" x2="{pad}" y2="{h - pad}" stroke="#334155" stroke-width="1.5"/>'
+        f'<line x1="{pad}" y1="{h / 2:.1f}" x2="{w - pad}" y2="{h / 2:.1f}" stroke="#334155" stroke-dasharray="3,3"/>'
+        f'<text x="{w / 2}" y="{h - 14}" text-anchor="middle" fill="#0f172a" font-size="12" font-family="sans-serif">log2 mean expression</text>'
+        f'<text x="16" y="{h / 2}" text-anchor="middle" fill="#0f172a" font-size="12" font-family="sans-serif" transform="rotate(-90 16 {h / 2})">log2 fold change</text>'
+    )
+    return f'''<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="{w / 2}" y="28" text-anchor="middle" fill="#0f172a" font-size="16" font-family="sans-serif">{xml_text(title)}</text>
+  {axes}{dots}
+</svg>
+'''
+
+
+def simple_heatmap(row_labels, col_labels, z, title="Heatmap", pad=110, top=48):
+    if not row_labels:
+        return simple_bars([], [0], title)
+    cw = min(22, max(8, (640 - pad - 20) / max(1, len(col_labels))))
+    rh = min(14, max(6, (420 - top - 36) / max(1, len(row_labels))))
+    width = pad + len(col_labels) * cw + 20
+    height = top + len(row_labels) * rh + 36
+    cells = "".join(
+        f'<rect x="{(pad + j * cw):.1f}" y="{(top + i * rh):.1f}" width="{cw - 1:.2f}" height="{rh - 1:.2f}" fill="{heat_color(v)}"/>'
+        for i, row in enumerate(z)
+        for j, v in enumerate(row)
+    )
+    rl = "".join(
+        f'<text x="{pad - 4}" y="{top + i * rh + rh * 0.8:.1f}" text-anchor="end" fill="#0f172a" font-size="8" font-family="sans-serif">{xml_text(label[:14])}</text>'
+        for i, label in enumerate(row_labels)
+    )
+    cl_y = top + len(row_labels) * rh + 12
+    cl = "".join(
+        f'<text x="{pad + j * cw + 2:.1f}" y="{cl_y:.1f}" fill="#0f172a" font-size="8" font-family="sans-serif" transform="rotate(50 {pad + j * cw + 2:.1f} {cl_y:.1f})">{xml_text(label[:10])}</text>'
+        for j, label in enumerate(col_labels)
+    )
+    return f'''<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" height="{height + 40:.0f}" viewBox="0 0 {width:.0f} {height + 40:.0f}">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="{width / 2:.0f}" y="26" text-anchor="middle" fill="#0f172a" font-size="15" font-family="sans-serif">{xml_text(title)}</text>
+  {cells}{rl}{cl}
+</svg>
+'''
+
+
+def heat_color(v):
+    v = max(-2.5, min(2.5, v))
+    if v >= 0:
+        r, g, b = 220, max(80, 220 - int(v * 80)), max(80, 220 - int(v * 80))
+    else:
+        r, g, b = min(255, 220 + int(-v * 50)), min(255, 220 + int(-v * 50)), 230
+    return f"rgb({r},{g},{b})"
+
+
+def simple_groups(kind, groups, title="Box plot", pad=56, w=640, h=420):
+    all_vals = [v for g in groups for v in g["values"]]
+    if not all_vals:
+        return simple_bars([], [0], title)
+    min_v = min(all_vals)
+    max_v = max(all_vals)
+    rng = max_v - min_v or 1
+    sy = lambda v: h - pad - ((v - min_v) / rng) * (h - pad * 2)
+    bw = (w - pad * 2) / max(len(groups), 1)
+
+    def box_marks(values, i):
+        if not values:
+            return ""
+        sorted_ = sorted(values)
+        n = len(sorted_)
+        q = lambda p: sorted_[min(n - 1, max(0, int(p * (n - 1))))]
+        cx = pad + i * bw + bw / 2
+        y1, y2, y3 = sy(q(0.25)), sy(q(0.75)), sy(q(0.5))
+        return (
+            f'<line x1="{cx:.1f}" y1="{sy(min(values)):.1f}" x2="{cx:.1f}" y2="{sy(max(values)):.1f}" stroke="#334155"/>'
+            f'<rect x="{(cx - 16):.1f}" y="{min(y1, y2):.1f}" width="32" height="{max(2, abs(y2 - y1)):.1f}" fill="#1f6aa5" opacity="0.8"/>'
+            f'<line x1="{(cx - 16):.1f}" y1="{y3:.1f}" x2="{(cx + 16):.1f}" y2="{y3:.1f}" stroke="#ffffff" stroke-width="2"/>'
+        )
+
+    def violin_path(values, i):
+        if len(values) < 2:
+            cy = sy(values[0] if values else min_v)
+            return f'<rect x="{pad - bw / 4:.1f}" y="{(cy - 6):.1f}" width="{bw / 2:.1f}" height="12" fill="#2471a3" opacity="0.7" rx="4"/>'
+        sorted_ = sorted(values)
+        step = rng / 48 or 1
+        right, left = [], []
+        for k in range(0, 49):
+            v = min_v + k * step
+            idx = min(n := len(sorted_) - 1, max(0, int((v - min_v) / rng * n)))
+            lo, hi = idx, idx
+            while lo > 0 and sorted_[lo] > v:
+                lo -= 1
+            while hi < n - 1 and sorted_[hi] < v:
+                hi += 1
+            half = (max(hi - lo, 1) / max(1, n - 1)) * bw / 2
+            cx = pad + i * bw + bw / 2
+            right.append(f"{(cx + half):.1f},{sy(v):.1f}")
+            left.insert(0, f"{(cx - half):.1f},{sy(v):.1f}")
+        return f'<path d="M {" L ".join(right)} L {" L ".join(left)} Z" fill="#2471a3" fill-opacity="0.55" stroke="#1a5276"/>'
+
+    marks = "".join(
+        (violin_path(g["values"], i) if kind == "violin" else box_marks(g["values"], i))
+        + f'<text x="{pad + i * bw + bw / 2:.1f}" y="{h - pad + 16}" text-anchor="middle" fill="#0f172a" font-size="11" font-family="sans-serif">{xml_text(g["name"])}</text>'
+        for i, g in enumerate(groups)
+    )
+    axes = (
+        f'<line x1="{pad}" y1="{h - pad}" x2="{w - pad}" y2="{h - pad}" stroke="#334155" stroke-width="1.5"/>'
+        f'<line x1="{pad}" y1="{pad}" x2="{pad}" y2="{h - pad}" stroke="#334155" stroke-width="1.5"/>'
+        f'<text x="16" y="{h / 2}" text-anchor="middle" fill="#0f172a" font-size="12" font-family="sans-serif" transform="rotate(-90 16 {h / 2})">value</text>'
+    )
+    return f'''<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="{w / 2}" y="28" text-anchor="middle" fill="#0f172a" font-size="16" font-family="sans-serif">{xml_text(title)}</text>
+  {axes}{marks}
+</svg>
+'''
+
+
+# ---------- emitters ----------
+
+def emit_ma_plot(path, rows, figure):
+    genes, _ = parse_volcano(rows)
+    if not genes:
+        print("table has no numeric rows for MA plot")
+        return
+    if not figure["inputName"] and path is not None:
+        figure = {**figure, "inputName": path.name}
+    source = figure["inputName"] or (path.name if path else "")
+    title = figure["title"] or "MA plot"
+    prepared = []
+    for gene in genes:
+        mean = gene.get("baseMean")
+        if mean is None or mean <= 0:
+            continue
+        if gene.get("log2FC") is None or gene.get("padj") is None:
+            continue
+        prepared.append((math.log2(mean), gene["log2FC"]))
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    RESULT_DIR.mkdir(parents=True, exist_ok=True)
+    png_path = FIG_DIR / "ma_plot.png"
+    svg_path = FIG_DIR / "ma_plot.svg"
+    pdf_path = FIG_DIR / "ma_plot.pdf"
+    try:
+        fig = draw_ma_plot(genes, figure)
+        fig.savefig(png_path, dpi=DPI, facecolor="white")
+        fig.savefig(svg_path, facecolor="white")
+        fig.savefig(pdf_path, facecolor="white")
+        import matplotlib.pyplot as plt
+        plt.close(fig)
+    except Exception as exc:  # noqa: BLE001 - matplotlib may be missing
+        print(f"matplotlib MA plot failed ({exc}); using SVG fallback")
+        svg_path.write_text(simple_ma_plot(prepared, title=title), encoding="utf-8")
+        write_outputs([(png_path, b""), (pdf_path, b"")])
+    table_lines = ["gene\tbaseMean\tlog2FC\tpadj"] + [
+        "\t".join(
+            [
+                g["gene"],
+                g["symbol"],
+                format_num(g["baseMean"]),
+                format_num(g["log2FC"]),
+                format_num(g["padj"]),
+            ]
+        )
+        for g in genes
+        if g.get("baseMean") is not None and g["baseMean"] > 0
+    ]
+    summary_lines = [
+        ("n_genes", len(genes)),
+        ("n_plotted", len(prepared)),
+        ("padj_cutoff", figure["padj"]),
+        ("kind", "ma_plot"),
+        ("input", source),
+        ("width_in", WIDTH_IN),
+        ("height_in", HEIGHT_IN),
+        ("dpi", DPI),
+    ]
+    files = [
+        (FIG_DIR / "FIGURE_INDEX.md", figure_index_ma(source)),
+        (RESULT_DIR / "result.tsv", "\n".join(table_lines) + "\n"),
+        (RESULT_DIR / "summary.tsv", "metric\tvalue\n" + "\n".join(f"{k}\t{v}" for k, v in summary_lines) + "\n"),
+    ]
+    for name in ("ma_plot.svg",):
+        files.append((OUT_DIR / name, (FIG_DIR / name).read_text(encoding="utf-8")))
+    if (ROOT / "out").is_dir() or OUT_DIR.name == "out":
+        write_outputs(files)
+    else:
+        write_outputs(files)
+    print(f"wrote ma_plot from {source} rows={len(prepared)}")
+
+
+def figure_index_ma(source):
+    return (
+        "# 图表索引\n\n"
+        "- `ma_plot.svg` — MA plot (log2 mean expression vs log2 fold change)\n"
+        "- `ma_plot.png` — PNG 备份, 300 dpi\n"
+        "- `ma_plot.pdf` — 矢量备份\n\n"
+        f"结果表是 `results/result.tsv`, 输入是 `{source or 'table'}`.\n"
+    )
+
+
+def emit_heatmap(path, rows, figure):
+    matrix = parse_matrix(rows)
+    if not matrix[0]:
+        print("heatmap 输入缺少数值行")
+        return
+    if not figure["inputName"] and path is not None:
+        figure = {**figure, "inputName": path.name}
+    source = figure["inputName"] or (path.name if path else "")
+    title = figure["title"] or "Heatmap"
+    row_labels, col_labels, values = matrix
+    z = row_zscores(values)
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    RESULT_DIR.mkdir(parents=True, exist_ok=True)
+    png_path = FIG_DIR / "heatmap.png"
+    svg_path = FIG_DIR / "heatmap.svg"
+    pdf_path = FIG_DIR / "heatmap.pdf"
+    try:
+        fig = draw_heatmap(matrix, figure)
+        fig.savefig(png_path, dpi=DPI, facecolor="white")
+        fig.savefig(svg_path, facecolor="white")
+        fig.savefig(pdf_path, facecolor="white")
+        import matplotlib.pyplot as plt
+        plt.close(fig)
+    except Exception as exc:  # noqa: BLE001
+        print(f"matplotlib heatmap failed ({exc}); using SVG fallback")
+        svg_path.write_text(simple_heatmap(row_labels, col_labels, z, title=title), encoding="utf-8")
+        write_outputs([(png_path, b""), (pdf_path, b"")])
+    table_lines = ["row\t" + "\t".join(col_labels)] + [
+        "\t".join([label] + [format_num(v) for v in row])
+        for label, row in zip(row_labels, values)
+    ]
+    summary_lines = [
+        ("n_rows", len(row_labels)),
+        ("n_samples", len(col_labels)),
+        ("kind", "heatmap"),
+        ("input", source),
+        ("width_in", WIDTH_IN),
+        ("height_in", HEIGHT_IN),
+        ("dpi", DPI),
+    ]
+    files = [
+        (FIG_DIR / "FIGURE_INDEX.md", figure_index_heatmap(len(row_labels), len(col_labels), source)),
+        (RESULT_DIR / "result.tsv", "\n".join(table_lines) + "\n"),
+        (RESULT_DIR / "summary.tsv", "metric\tvalue\n" + "\n".join(f"{k}\t{v}" for k, v in summary_lines) + "\n"),
+    ]
+    files.append((OUT_DIR / "heatmap.svg", (FIG_DIR / "heatmap.svg").read_text(encoding="utf-8")))
+    write_outputs(files)
+    print(f"wrote heatmap from {source} rows={len(row_labels)} cols={len(col_labels)}")
+
+
+def figure_index_heatmap(n_rows, n_cols, source):
+    return (
+        "# 图表索引\n\n"
+        f"- `heatmap.svg` — Heatmap ({n_rows} 行 × {n_cols} 列, 行 z-score)\n"
+        "- `heatmap.png` — PNG 备份, 300 dpi\n\n"
+        f"结果表是 `results/result.tsv`, 输入是 `{source or 'table'}`.\n"
+    )
+
+
+def emit_groups_plot(kind, path, rows, figure):
+    groups = parse_groups(rows)
+    if not groups:
+        print(f"{kind} 输入没有数值")
+        return
+    if not figure["inputName"] and path is not None:
+        figure = {**figure, "inputName": path.name}
+    source = figure["inputName"] or (path.name if path else "")
+    title = figure["title"] or (DEFAULT_TITLES.get(kind, kind))
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    RESULT_DIR.mkdir(parents=True, exist_ok=True)
+    png_path = FIG_DIR / f"{kind}.png"
+    svg_path = FIG_DIR / f"{kind}.svg"
+    pdf_path = FIG_DIR / f"{kind}.pdf"
+    try:
+        fig = draw_groups(kind, groups, figure)
+        fig.savefig(png_path, dpi=DPI, facecolor="white")
+        fig.savefig(svg_path, facecolor="white")
+        fig.savefig(pdf_path, facecolor="white")
+        import matplotlib.pyplot as plt
+        plt.close(fig)
+    except Exception as exc:  # noqa: BLE001
+        print(f"matplotlib {kind} failed ({exc}); using SVG fallback")
+        svg_path.write_text(simple_groups(kind, groups, title=title), encoding="utf-8")
+        write_outputs([(png_path, b""), (pdf_path, b"")])
+    total = sum(len(g["values"]) for g in groups)
+    table_lines = ["group\tvalue"] + [f'{g["name"]}\t{v}' for g in groups for v in g["values"]]
+    summary_lines = [
+        ("n_groups", len(groups)),
+        ("n_values", total),
+        ("kind", kind),
+        ("input", source),
+        ("width_in", WIDTH_IN),
+        ("height_in", HEIGHT_IN),
+        ("dpi", DPI),
+    ]
+    files = [
+        (FIG_DIR / "FIGURE_INDEX.md", f"# 图表索引\n\n- `{kind}.svg` — {('Box plot' if kind == 'box' else 'Violin plot')} per group\n- `{kind}.png` — PNG 备份, 300 dpi\n\n结果表是 `results/result.tsv`, 输入是 `{source or 'table'}`.\n"),
+        (RESULT_DIR / "result.tsv", "\n".join(table_lines) + "\n"),
+        (RESULT_DIR / "summary.tsv", "metric\tvalue\n" + "\n".join(f"{k}\t{v}" for k, v in summary_lines) + "\n"),
+    ]
+    files.append((OUT_DIR / f"{kind}.svg", (FIG_DIR / f"{kind}.svg").read_text(encoding="utf-8")))
+    write_outputs(files)
+    print(f"wrote {kind} from {source} groups={len(groups)} values={total}")
+
+
 def parse_cli(argv):
     found = {}
     i = 1
     while i < len(argv):
         key = argv[i]
         if key in {"-h", "--help"}:
-            print("usage: plot_figures.py [--input TSV] [--out DIR] [--kind volcano|bar|pca] [--padj 0.05] [--abs-log2fc 1] [--top-n 10] [--title TEXT] [--input-name NAME]")
+            print("usage: plot_figures.py [--input TSV] [--out DIR] [--kind " + "|".join(PLOT_KIND_WHITELIST) + "] [--padj 0.05] [--abs-log2fc 1] [--top-n 10] [--title TEXT] [--input-name NAME]")
             raise SystemExit(0)
         if i + 1 >= len(argv):
             break
@@ -653,7 +1207,7 @@ def parse_cli(argv):
 
 
 def apply_cli(figure, args):
-    if "--kind" in args and args["--kind"] in ("volcano", "bar", "pca"):
+    if "--kind" in args and args["--kind"] in PLOT_KIND_WHITELIST:
         figure["kind"] = args["--kind"]
     if "--padj" in args:
         figure["padj"] = float(args["--padj"])
@@ -681,11 +1235,16 @@ def main():
     if "--out" in args:
         use_out(args["--out"])
     figure = apply_cli(load_figure(), args)
-    if figure["kind"] == "bar":
+
+    def load_rows():
         if "--input" in args:
-            path, rows = Path(args["--input"]), read_tsv(Path(args["--input"]))
-        else:
-            path, rows = next(iter_tables(), (None, None))
+            return Path(args["--input"]), read_tsv(Path(args["--input"]))
+        path, rows = next(iter_tables(), (None, None))
+        return path, rows
+
+    kind = figure["kind"]
+    if kind == "bar":
+        path, rows = load_rows()
         if not rows:
             print("no table; figures unchanged")
             return
@@ -693,11 +1252,8 @@ def main():
         values = [abs(finite(row[1]) or 0) if len(row) > 1 else 0 for row in rows[1:]]
         emit_columns("bar", labels, values, figure["inputName"] or (path.name if path else ""))
         return
-    if figure["kind"] == "pca":
-        if "--input" in args:
-            path, rows = Path(args["--input"]), read_tsv(Path(args["--input"]))
-        else:
-            path, rows = next(iter_tables(), (None, None))
+    if kind == "pca":
+        path, rows = load_rows()
         if not rows:
             print("no table; figures unchanged")
             return
@@ -707,6 +1263,27 @@ def main():
             col = [finite(row[j + 1]) or 0 for row in rows[1:] if len(row) > j + 1]
             values.append(sum(col) / (len(col) or 1))
         emit_columns("pca", labels, values, figure["inputName"] or (path.name if path else ""))
+        return
+    if kind == "ma_plot":
+        path, rows = load_rows()
+        if not rows:
+            print("no DE table; figures unchanged")
+            return
+        emit_ma_plot(path, rows, figure)
+        return
+    if kind == "heatmap":
+        path, rows = load_rows()
+        if not rows:
+            print("no matrix; figures unchanged")
+            return
+        emit_heatmap(path, rows, figure)
+        return
+    if kind in ("box", "violin"):
+        path, rows = load_rows()
+        if not rows:
+            print(f"no table; {kind} unchanged")
+            return
+        emit_groups_plot(kind, path, rows, figure)
         return
     if "--input" in args:
         path = Path(args["--input"])

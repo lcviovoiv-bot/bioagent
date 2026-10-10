@@ -253,10 +253,26 @@ function figureNumber(value: unknown, fallback: number): number {
 
 function figureParams(input: AnalysisScriptInput) {
   const params = input.params ?? {};
-  const kind = params.kind === "bar" || params.kind === "pca" || params.kind === "volcano" ? params.kind : "volcano";
+  const allowedKinds = ["volcano", "ma_plot", "heatmap", "bar", "pca", "scatter", "box", "violin", "dot", "km"] as const;
+  type AllowedKind = (typeof allowedKinds)[number];
+  const kind: AllowedKind = (allowedKinds as readonly string[]).includes(String(params.kind))
+    ? (params.kind as AllowedKind)
+    : "volcano";
   const inputName = input.inputs.find((file) => file.name && file.name !== "in/")?.name || "";
   const requested = typeof params.title === "string" ? params.title.trim() : "";
-  const title = requested && !/智生|biogenius|云算/i.test(requested) ? requested : kind === "bar" ? "Bar chart" : kind === "pca" ? "Sample means" : "Volcano plot";
+  const defaultTitles: Record<AllowedKind, string> = {
+    volcano: "Volcano plot",
+    ma_plot: "MA plot",
+    heatmap: "Heatmap",
+    bar: "Bar chart",
+    pca: "Sample means",
+    scatter: "Embedding scatter",
+    box: "Box plot",
+    violin: "Violin plot",
+    dot: "Dot plot",
+    km: "Kaplan-Meier",
+  };
+  const title = requested && !/智生|biogenius|云算/i.test(requested) ? requested : defaultTitles[kind];
   return {
     kind,
     padj: figureNumber(params.padj ?? params.padjCutoff, 0.05),

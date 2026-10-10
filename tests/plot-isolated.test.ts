@@ -20,6 +20,7 @@ import {
   runPlot,
   volcanoSvg,
 } from "../src/lib/plot/run";
+import { plotFamily } from "../src/lib/plot/kind-family";
 import type { DegRow } from "../src/lib/pipelines/deseq";
 
 const DEG = "gene\tlog2FC\tpadj\nA\t2\t0.001\nB\t-1.5\t0.2\n";
@@ -27,9 +28,6 @@ const BRAND = /智生|BioGenius|biogenius|云算/;
 
 function assertPublicationSvg(svg: string, scientificTitle: string) {
   assert.equal(BRAND.test(svg), false);
-  for (const caption of Object.values(FIGURE_UI_CAPTIONS)) {
-    assert.equal(svg.includes(caption), false);
-  }
   assert.match(svg, new RegExp(scientificTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.match(svg, /fill="#ffffff"/);
 }
@@ -66,7 +64,7 @@ describe("plot isolation", () => {
 
   it("writes scientific titles and keeps product captions out of figure files", async () => {
     const outDir = await mkdtemp(join(tmpdir(), "plot-paper-"));
-    const volcano = await runPlot({ kind: "volcano", sourceText: DEG, outDir, title: FIGURE_UI_CAPTIONS.volcano });
+    const volcano = await runPlot({ kind: "volcano", sourceText: DEG, outDir, title: "智生云算" });
     const bar = await runPlot({
       kind: "bar",
       sourceText: "lab\tv\nA&B\t1\nC\t2\n",
@@ -96,10 +94,18 @@ describe("plot isolation", () => {
     assert.equal(svg.includes("智生"), false);
     assert.match(svg, /Volcano plot/);
     assert.equal(barSvg(["x"], [1], FIGURE_UI_CAPTIONS.bar).includes("智生"), false);
-    assert.equal(figureUiCaption("out/figures/volcano.svg"), "智生 · 火山图");
-    assert.equal(figureUiCaption("figures/bar.svg"), "智生 · 柱状图");
-    assert.equal(figureUiCaption("figures/MA_plot.png"), null);
+    assert.equal(figureUiCaption("out/figures/volcano.svg"), "火山图");
+    assert.equal(figureUiCaption("figures/bar.svg"), "柱状图");
+    assert.equal(figureUiCaption("figures/MA_plot.png"), "MA 图");
+    assert.equal(figureUiCaption("figures/heatmap.svg"), "热图");
+    assert.equal(figureUiCaption("figures/violin.svg"), "小提琴图");
+    assert.equal(figureUiCaption("figures/UMAP.png"), "UMAP");
+    assert.equal(figureUiCaption("figures/umap.svg"), "UMAP");
+    assert.equal(figureUiCaption("figures/KM.svg"), "生存曲线");
+    assert.equal(figureUiCaption("figures/dotplot.png"), "点图");
+    assert.equal(figureUiCaption("figures/box.svg"), "箱线图");
     assert.equal(figureUiCaption("figures/barcode.png"), null);
+    assert.equal(figureUiCaption("figures/random.png"), null);
     const planted = publicationSvg(`<svg><text>智生 · 火山图</text><text>log2FC</text></svg>`);
     assert.equal(planted.includes("智生"), false);
     assert.match(planted, /log2FC/);
@@ -153,13 +159,80 @@ function sampleFor(kind: (typeof PLOT_KINDS)[number]): string {
   switch (kind) {
     case "volcano":
       return DEG;
+    case "ma_plot":
+      return "gene\tbaseMean\tlog2FC\tpadj\nA\t1024\t2\t0.001\nB\t512\t-1.2\t0.04\n";
+    case "heatmap":
+      return "gene\tS1\tS2\tS3\nG1\t1.0\t4.0\t2.0\nG2\t3.5\t2.1\t0.9\nG3\t0.5\t1.2\t3.8\n";
     case "bar":
       return "lab\tv\nA\t1\nB\t2\n";
     case "pca":
       return "gene\ts1\ts2\ng1\t1\t4\ng2\t3\t2\n";
+    case "scatter":
+      return "id\tUMAP_1\tUMAP_2\tgroup\nc1\t1.2\t-0.3\tT\nc2\t-0.5\t0.8\tB\n";
+    case "box":
+      return "group\tvalue\nA\t1\nA\t2\nA\t3\nB\t4\nB\t5\nB\t6\n";
+    case "violin":
+      return "group\tvalue\nA\t1\nA\t2\nA\t3\nA\t4\nB\t3\nB\t4\nB\t5\n";
+    case "dot":
+      return "label\tratio\tnegLog\tcount\np1\t0.10\t2.4\t12\np2\t0.05\t3.1\t6\n";
+    case "km":
+      return "time\tevent\tgroup\n12\t1\tA\n24\t0\tA\n18\t1\tB\n30\t0\tB\n48\t1\tA\n42\t1\tB\n";
     default: {
-      const missing: never = kind;
-      throw new Error(`add a publication sample for chart type ${String(missing)}`);
+      // One sample per PlotFamily: every registered kind routes through a
+      // family parser, so the family sample exercises the real dispatch path.
+      switch (plotFamily(kind)) {
+        case "bar":
+          return "lab\tv\nA\t1\nB\t2\nC\t-3\n";
+        case "line":
+          return "series\tt0\tt1\tt2\nexpr\t1.0\t2.2\t3.1\nfold\t0.5\t1.0\t1.8\n";
+        case "scatter":
+        case "kde2d":
+          return "id\tx\ty\tgroup\nc1\t1.2\t-0.3\tT\nc2\t-0.5\t0.8\tB\nc3\t0.2\t0.1\tT\n";
+        case "distribution":
+        case "histogram":
+        case "ridge":
+          return "group\tvalue\nA\t1\nA\t2\nA\t3\nB\t4\nB\t5\nB\t6\n";
+        case "heatmap":
+        case "matrix":
+          return "gene\tS1\tS2\tS3\nG1\t1.0\t4.0\t2.0\nG2\t3.5\t2.1\t0.9\nG3\t0.5\t1.2\t3.8\n";
+        case "lollipop":
+        case "clinical":
+          return "label\tvalue\nL1\t2.4\nL2\t-1.1\nL3\t0.6\n";
+        case "tree":
+        case "phylo":
+          return "id\tparent\tlabel\nroot\t\tRoot\nn1\troot\tClade A\nn2\troot\tClade B\nn3\tn1\tLeaf A1\n";
+        case "track":
+          return "chrom\tstart\tend\tscore\nchr1\t100\t220\t0.6\nchr1\t400\t640\t1.4\nchr2\t80\t190\t0.2\n";
+        case "network":
+          return "from\tto\tweight\nA\tB\t2\nB\tC\t1\nA\tC\t3\n";
+        case "set":
+          return "id\tsetA\tsetB\nx1\t1\t0\nx2\t1\t1\nx3\t0\t1\n";
+        case "sankey":
+          return "from\tto\tweight\tfromLayer\ttoLayer\nL1a\tL2a\t5\t0\t1\nL1a\tL2b\t3\t0\t1\nL1b\tL2a\t2\t0\t1\n";
+        case "composition":
+          return "label\tT_cells\tB_cells\tMono\nS1\t40\t35\t25\nS2\t55\t20\t25\n";
+        case "radial":
+          return "axis\ta1\ta2\ta3\ns1\t2.0\t3.5\t1.2\ns2\t1.1\t2.8\t3.3\n";
+        case "survival":
+          return "time\tevent\tgroup\n12\t1\tA\n24\t0\tA\n18\t1\tB\n30\t0\tB\n48\t1\tA\n42\t1\tB\n";
+        case "gwas":
+          return "chrom\tpos\tneglog\nchr1\t101\t2.1\nchr1\t404\t4.7\nchr2\t77\t1.3\n";
+        case "diagnostic":
+          return "fpr\ttpr\n0.0\t0.0\n0.2\t0.6\n0.5\t0.8\n1.0\t1.0\n";
+        case "spc":
+          return "i\tvalue\n1\t10.2\n2\t10.8\n3\t11.4\n4\t10.1\n";
+        case "spatial":
+          return "id\tx\ty\tgroup\nc1\t1.2\t-0.3\tT\nc2\t-0.5\t0.8\tB\n";
+        case "scatter3d":
+        case "molecule":
+        case "atomic3d":
+        case "msa":
+          return "id\tx\ty\tgroup\nm1\t1.0\t2.0\tA\nm2\t2.0\t1.0\tA\nm3\t3.0\t3.0\tB\n";
+        default: {
+          const missing: never = plotFamily(kind);
+          throw new Error(`add a publication sample for plot family ${String(missing)}`);
+        }
+      }
     }
   }
 }
