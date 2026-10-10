@@ -8,7 +8,6 @@ import { comingSoonSubmissionMessage, stubProductionSubmissionAllowed } from "@/
 import { heavyInProcessRefusal } from "@/lib/pipelines/real/budget";
 import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
 import { executeRealRunner } from "@/lib/pipelines/real/framework";
-import { releaseOpenSandbox } from "@/lib/pipelines/real/sandbox-session";
 import { hasRealRunner } from "@/lib/pipelines/real/registry";
 import { RunnerUserError } from "@/lib/pipelines/real/types";
 import { runPipelineStub } from "@/lib/pipelines/stub";
@@ -72,10 +71,14 @@ export class LocalRunnerAdapter implements HpcAdapter {
     await mkdir(join(workDir, "out"), { recursive: true });
     try {
       this.throwIfCancelled(rec);
-      if (rec.req.pipelineId === "plot-agent-v1" || rec.req.pipelineId === "plot-pro-v1") {
+      // plot-agent-v1 has no server real runner, so it runs the isolated plot
+      // path here. plot-pro-v1 has one (plotProRunner) and falls through to
+      // executeRealRunner below so its delivery gets the REPORT.md /
+      // outputs.json envelope its acceptance requires.
+      if (rec.req.pipelineId === "plot-agent-v1") {
         const src = assertInside(workDir, String(rec.req.params.sourcePath || join(workDir, "in", "table.tsv")));
         const options = plotOptionsFromParams(rec.req.params);
-        const kind = options.kind || (rec.req.params.kind as "volcano" | "pca" | "bar") || "volcano";
+        const kind = options.kind || "volcano";
         let text: string;
         try {
           text = await readFile(src, "utf8");
@@ -223,9 +226,6 @@ export class LocalRunnerAdapter implements HpcAdapter {
       if (rec.status === "queued" || rec.status === "running") {
         rec.status = "cancelled";
         rec.log += "[local] cancel requested\n";
-      }
-      if (rec.req.pipelineId === "sandbox-96") {
-        await releaseOpenSandbox(rec.req.workDir).catch(() => undefined);
       }
     }
     await persistAdapterSnapshot({

@@ -64,8 +64,19 @@ describe("all catalog pipeline flows (Biomni demo inputs)", () => {
     const project = await prisma.project.create({ data: { userId: uid, name: "biomni-demo" } });
 
     const results: { id: string; added: boolean; status: string; error?: string }[] = [];
+    // SKUs whose documented demo path needs an explicit method. bioimaging-seg-v1
+    // only implements the 64×64 threshold prototype; without method=threshold it
+    // fails closed on purpose, because it never pretends to run nnU-Net or
+    // registration. See catalogHonestyNote / catalogSteps for the contract.
+    const demoParams: Record<string, Record<string, unknown>> = {
+      "bioimaging-seg-v1": { method: "threshold" },
+    };
     for (const pipe of PIPELINES) {
-      const params: Record<string, unknown> = { species: "mouse", useBiomniDemo: true };
+      const params: Record<string, unknown> = {
+        species: "mouse",
+        useBiomniDemo: true,
+        ...(demoParams[pipe.id] ?? {}),
+      };
       try {
         const plan = await createDraftPlan({
           userId: uid,
@@ -104,7 +115,15 @@ describe("all catalog pipeline flows (Biomni demo inputs)", () => {
         r.id === "biogenius-v1" &&
         /fetch failed|ECONNREFUSED|gateway down|network|BIOGENIUS_GATEWAY_TOKEN/i.test(r.error || ""),
     );
-    const publicApiClosed = new Set(["structure-query-v1", "pharmacology-admet-v1"]);
+    // SKUs that need outbound network / public APIs. Without
+    // BIOGENIUS_EXTERNAL_DBS=1 they fail closed with an honest error instead of
+    // placeholder rows, which is the documented behavior, not a flow defect.
+    const publicApiClosed = new Set([
+      "structure-query-v1",
+      "pharmacology-admet-v1",
+      "literature-search-v1",
+      "database-query-v1",
+    ]);
     const gpuWeightRefuse = new Set(["protein-design-v1", "sc-foundation-v1"]);
     const gpuFails = failed.filter((r) => gpuWeightRefuse.has(r.id));
     assert.equal(gpuFails.length, gpuWeightRefuse.size, JSON.stringify(gpuFails, null, 2));

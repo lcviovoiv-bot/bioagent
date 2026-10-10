@@ -54,11 +54,11 @@ import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { stageServerRunnerDemo } from "@/lib/pipelines/real/demo";
 import { executeRealRunner, userFacingAdapterError } from "@/lib/pipelines/real/framework";
-import { settleRecordedSandboxSession } from "@/lib/pipelines/real/sandbox-session";
 import { hasRealRunner } from "@/lib/pipelines/real/registry";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
 import { runPlotIsolated } from "@/lib/plot/isolated";
+import { plotOptionsFromParams } from "@/lib/plot/run";
 import { analysisInputFromPlan, publishAnalysisCode, writeAnalysisBundle } from "@/lib/plan/analysis-script";
 import { stageObjectToFile } from "@/lib/object-store";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
@@ -1086,12 +1086,18 @@ async function stageInputs(
   const biogeniusDemo = join(process.cwd(), "vendor/biogenius/data/demo-counts.tsv");
   try {
     const biomniDir = join(process.cwd(), "data/demo/biomni");
+    // Real-runner demos enforce strict input whitelists (refuseOther). The
+    // Biomni snippets below are agent-facing extras; riding along would make
+    // strict SKUs reject the whole demo run, so they only land on the generic
+    // fallback demos that tolerate extra staged files.
+    let stagedRunnerDemo = false;
     if (pipelineId === "plot-agent-v1") {
       await copyFile(join(process.cwd(), "data/demo/deg.tsv"), join(destIn, "table.tsv")).catch(async () => {
         await copyFile(demoCounts, join(destIn, "table.tsv"));
       });
     } else if (await stageServerRunnerDemo(pipelineId, destIn)) {
       /* bundled demo for a server-side real runner */
+      stagedRunnerDemo = true;
     } else if (pipelineId === "biogenius-v1") {
       await copyFile(biogeniusDemo, join(destIn, "demo-counts.tsv"));
     } else if (pipelineId === "bulk-rnaseq-fastq-v1") {
@@ -1104,12 +1110,16 @@ async function stageInputs(
       await copyFile(demoCounts, join(destIn, "counts.tsv"));
       await copyFile(demoMeta, join(destIn, "metadata.tsv"));
     }
-    await copyFile(join(biomniDir, "genes.txt"), join(destIn, "biomni-genes.txt")).catch(() => undefined);
-    await copyFile(join(biomniDir, "addgene_grna_head.csv"), join(destIn, "biomni-grna.csv")).catch(() => undefined);
-    await copyFile(join(biomniDir, "plentiCRISPR.fa"), join(destIn, "biomni-plentiCRISPR.fa")).catch(() => undefined);
+    if (!stagedRunnerDemo) {
+      await copyFile(join(biomniDir, "genes.txt"), join(destIn, "biomni-genes.txt")).catch(() => undefined);
+      await copyFile(join(biomniDir, "addgene_grna_head.csv"), join(destIn, "biomni-grna.csv")).catch(() => undefined);
+      await copyFile(join(biomniDir, "plentiCRISPR.fa"), join(destIn, "biomni-plentiCRISPR.fa")).catch(() => undefined);
+    }
     await writeFile(
       join(workDir, "out", "demo-note.txt"),
-      `explicit demo inputs (useDemoData=true) plus Biomni bundled snippets under data/demo/biomni/\n${
+      `explicit demo inputs (useDemoData=true)${
+        stagedRunnerDemo ? "" : " plus Biomni bundled snippets under data/demo/biomni/"
+      }\n${
         pipelineId === "bulk-rnaseq-fastq-v1"
           ? "FASTQ demo = 20k simulated paired reads (150bp) sampled from the E. coli K-12 MG1655 genes the Tianhe STAR index is built from; see data/demo/ref/ecoli.fna + ecoli.gtf\n"
           : ""
@@ -1186,19 +1196,11 @@ async function terminalBillAmount(input: {
   timeSec: number;
   status: string;
   dryRun?: boolean;
-}): Promise<{ computeFen: number; actualFen: number; sandboxNote: string | null }> {
-  if (input.dryRun) return { computeFen: 0, actualFen: 0, sandboxNote: null };
-  if (input.pipelineId === "sandbox-96") {
-    const status =
-      input.status === "completed" || input.status === "cancelled" || input.status === "paused_forfeit"
-        ? input.status
-        : "failed";
-    const settled = await settleRecordedSandboxSession(jobWorkDir(input.userId, input.projectId, input.jobId), status);
-    return { computeFen: settled.chargeFen, actualFen: settled.chargeFen, sandboxNote: settled.note };
-  }
+}): Promise<{ computeFen: number; actualFen: number }> {
+  if (input.dryRun) return { computeFen: 0, actualFen: 0 };
   const compute = coreHourFen(input.cpus, input.elapsedSec);
   const price = input.status === "completed" ? pipelinePriceFen(input.pipelineId, input.sampleCount, input.timeSec) : 0;
-  return { computeFen: compute, actualFen: compute + input.tokenFen + price, sandboxNote: null };
+  return { computeFen: compute, actualFen: compute + input.tokenFen + price };
 }
 
 export async function syncJob(jobId: string, opts?: { request?: Request }) {
@@ -1259,7 +1261,16 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         } else if (job.pipelineId === "plot-agent-v1") {
           const src = join(workDir, "in", "table.tsv");
           const text = await readFile(src, "utf8");
-          await runPlotIsolated({ kind: "volcano", sourceText: text, workDir, outDir: join(workDir, "out") });
+          const planParams = JSON.parse(job.plan?.paramsJson ?? "{}") as Record<string, unknown>;
+          const options = plotOptionsFromParams(planParams);
+          await runPlotIsolated({
+            kind: options.kind || "volcano",
+            sourceText: text,
+            workDir,
+            outDir: join(workDir, "out"),
+            title: options.title,
+            sourceName: options.sourceName,
+          });
         } else if (hasRealRunner(job.pipelineId)) {
           await executeRealRunner({ pipelineId: job.pipelineId, workDir });
         } else {
@@ -1315,7 +1326,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
           jobId: job.id,
           workflowMetaJson: job.workflowMetaJson,
           actualFen: amount.actualFen,
-          note: amount.sandboxNote || "交付验收失败结算",
+          note: "交付验收失败结算",
           request: opts?.request,
         });
       }
@@ -1349,7 +1360,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         jobId: job.id,
         workflowMetaJson: job.workflowMetaJson,
         actualFen: amount.actualFen,
-        note: amount.sandboxNote || "任务完成结算",
+        note: "任务完成结算",
         request: opts?.request,
       });
     }
@@ -1411,7 +1422,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         jobId: job.id,
         workflowMetaJson: job.workflowMetaJson,
         actualFen: amount.actualFen,
-        note: amount.sandboxNote || (st.status === "cancelled" ? "取消结算" : "失败结算"),
+        note: st.status === "cancelled" ? "取消结算" : "失败结算",
         mode: st.status === "cancelled" ? "forfeit" : "settle",
         request: opts?.request,
       });
@@ -1621,7 +1632,7 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       jobId: job.id,
       workflowMetaJson: job.workflowMetaJson,
       actualFen: amount.actualFen,
-      note: dryRun ? `terminal:dry_run:${billAsStatus}` : amount.sandboxNote || `terminal:${billAsStatus}`,
+      note: dryRun ? `terminal:dry_run:${billAsStatus}` : `terminal:${billAsStatus}`,
       mode: forfeit ? "forfeit" : "settle",
       request: opts?.request,
     });
