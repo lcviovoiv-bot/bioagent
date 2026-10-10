@@ -15,6 +15,9 @@ describe("tianhe SSH poller", () => {
 
   it("turns on for production SSH deployments and stays off in tests", () => {
     assert.equal(sshPollerEnabled({ NODE_ENV: "production", HPC_ADAPTER: "tianhe-yh" }), true);
+    // Unset HPC_ADAPTER defaults production to tianhe-yh, so the poller follows.
+    assert.equal(sshPollerEnabled({ NODE_ENV: "production" }), true);
+    assert.equal(sshPollerEnabled({ NODE_ENV: "production", HPC_ADAPTER: "" }), true);
     assert.equal(sshPollerEnabled({ NODE_ENV: "production", HPC_ADAPTER: "local" }), false);
     assert.equal(sshPollerEnabled({ NODE_ENV: "production", HPC_ADAPTER: "tianhe-yh", BIOGENIUS_HPC_POLLER: "0" }), false);
     assert.equal(sshPollerEnabled({ NODE_ENV: "test", HPC_ADAPTER: "tianhe-yh" }), false);

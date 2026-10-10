@@ -89,6 +89,21 @@ describe("plan summary and approve routing", () => {
       );
       assert.equal(resolveApproveAdapter({ pipelineId: "chipseq-v1", chainOrchestration: false }), "tianhe-yh");
       assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "local");
+      // Unset HPC_ADAPTER: production defaults cluster work to tianhe-yh while
+      // requiresTianhe:"local" SKUs stay in-process; dev/test default local.
+      const prevNodeEnv = process.env.NODE_ENV;
+      delete process.env.HPC_ADAPTER;
+      process.env.BIOGENIUS_AGENT_PIPELINES = "";
+      try {
+        process.env.NODE_ENV = "production";
+        assert.equal(resolveApproveAdapter({ pipelineId: "chipseq-v1", chainOrchestration: false }), "tianhe-yh");
+        assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "local");
+        process.env.NODE_ENV = "development";
+        assert.equal(resolveApproveAdapter({ pipelineId: "chipseq-v1", chainOrchestration: false }), "local");
+      } finally {
+        if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = prevNodeEnv;
+      }
     } finally {
       if (prev === undefined) delete process.env.HPC_ADAPTER;
       else process.env.HPC_ADAPTER = prev;

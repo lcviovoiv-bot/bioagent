@@ -76,11 +76,25 @@ describe("TianheYhAdapter reserved interface", () => {
     assert.equal(getAdapter("tianhe-yh").name, "tianhe-yh");
   });
 
-  it("default getAdapter stays local when HPC_ADAPTER unset", () => {
+  it("defaults the adapter by environment when HPC_ADAPTER unset", () => {
     const prev = process.env.HPC_ADAPTER;
-    delete process.env.HPC_ADAPTER;
-    assert.equal(getAdapter().name, "local");
-    if (prev !== undefined) process.env.HPC_ADAPTER = prev;
+    const prevNodeEnv = process.env.NODE_ENV;
+    try {
+      delete process.env.HPC_ADAPTER;
+      process.env.NODE_ENV = "test";
+      assert.equal(getAdapter().name, "local");
+      process.env.NODE_ENV = "development";
+      assert.equal(getAdapter().name, "local");
+      // Production defaults cluster work to Tianhe instead of the in-process
+      // runner; light SKUs are still pinned local by resolveApproveAdapter.
+      process.env.NODE_ENV = "production";
+      assert.equal(getAdapter().name, "tianhe-yh");
+    } finally {
+      if (prev === undefined) delete process.env.HPC_ADAPTER;
+      else process.env.HPC_ADAPTER = prev;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
   });
 
   it("builds per-job scratch, plan resources, and catalog SIF pin", () => {

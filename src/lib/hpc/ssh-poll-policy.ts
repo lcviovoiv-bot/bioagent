@@ -1,5 +1,7 @@
 /** Pure rules for which jobs the SSH-path poller is allowed to refresh. */
 
+import { effectiveAdapterName } from "@/lib/hpc/types";
+
 export type SshPollCandidate = {
   id: string;
   adapter: string;
@@ -17,7 +19,7 @@ export function sshPollerEnabled(env: NodeJS.ProcessEnv = process.env): boolean 
   if (env.BIOGENIUS_HPC_POLLER === "0") return false;
   if (env.BIOGENIUS_HPC_POLLER === "1") return true;
   if (env.NODE_ENV === "test") return false;
-  return env.NODE_ENV === "production" && (env.HPC_ADAPTER || "").trim() === "tianhe-yh";
+  return env.NODE_ENV === "production" && effectiveAdapterName(env) === "tianhe-yh";
 }
 
 export function sshPollIntervalMs(env: NodeJS.ProcessEnv = process.env): number {
