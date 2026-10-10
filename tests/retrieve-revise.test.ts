@@ -43,6 +43,20 @@ describe("retrievePipelines / selectPipelineFromQuery", () => {
     assert.equal(hit?.params.kind, "volcano");
   });
 
+  it("drafts the registered chart kind for specialized figure intents", () => {
+    // The retrieval surface covers every kind in PLOT_KINDS, not only the
+    // classic ten: umap / histogram / manhattan / cox_forest / venn each draft
+    // their own kind instead of collapsing onto a generic chart.
+    const umap = selectPipelineFromQuery("画一张 UMAP 图");
+    assert.equal(umap?.pipelineId, "plot-agent-v1");
+    assert.equal(umap?.params.kind, "umap");
+    assert.equal(selectPipelineFromQuery("画一张直方图")?.params.kind, "histogram");
+    assert.equal(selectPipelineFromQuery("画一张曼哈顿图")?.params.kind, "manhattan");
+    assert.equal(selectPipelineFromQuery("画一张 Cox 森林图")?.params.kind, "cox_forest");
+    assert.equal(selectPipelineFromQuery("画一张韦恩图")?.params.kind, "venn");
+    assert.equal(selectPipelineFromQuery("画一张 Kaplan-Meier")?.params.kind, "km");
+  });
+
   it("attaches species templates for bulk RNA-Seq", () => {
     const mouse = selectPipelineFromQuery("小鼠 RNA-seq 差异分析");
     assert.equal(mouse?.pipelineId, "bulk-rnaseq-v1");
@@ -58,9 +72,13 @@ describe("retrievePipelines / selectPipelineFromQuery", () => {
   });
 
   it("falls back to regex intent for specialized assays", () => {
-    const hit = selectPipelineFromQuery("空间反卷积 RCTD");
+    // A bare assay name scores below the lexical threshold, so the regex
+    // intent table routes it; the RCTD variant also matches the SKU's own
+    // catalog description and is therefore routed lexically.
+    const hit = selectPipelineFromQuery("空间反卷积");
     assert.equal(hit?.pipelineId, "spatial-deconv-v1");
     assert.equal(hit?.source, "regex");
+    assert.equal(selectPipelineFromQuery("空间反卷积 RCTD")?.pipelineId, "spatial-deconv-v1");
   });
 });
 

@@ -2,6 +2,7 @@
  * Lexical retrieval metadata for catalog pipelines.
  * Regex routing remains in `matchPipelineIntent`; this index augments scoring.
  */
+import { FIGURE_UI_CAPTIONS, PLOT_KINDS, SCIENTIFIC_TITLES, type PlotKind } from "@/lib/plot/captions";
 export const PIPELINE_RETRIEVAL: Record<
   string,
   { aliases: string[]; keywords: string[]; paramHints?: Record<string, unknown> }
@@ -105,12 +106,83 @@ export const SPECIES_TEMPLATES: {
   },
 ];
 
+/**
+ * Hand-curated aliases for the classic chart kinds. Every other kind gets
+ * auto-derived aliases from the plot captions (Chinese UI caption + English
+ * scientific title + the kind id), so the retrieval surface covers all 255
+ * chart kinds in `PLOT_KINDS` without drifting from the caption tables.
+ */
+/**
+ * Hand-curated aliases. The ten classic kinds keep their original alias sets,
+ * plus the kinds whose auto-derived aliases would be too thin (short ids, or
+ * English words that also occur inside unrelated terms).
+ */
+const PLOT_KIND_ALIASES: Partial<Record<PlotKind, string[]>> = {
+  volcano: ["火山", "volcano", "差异图", "DEG"],
+  ma_plot: ["MA", "ma图", "ma-plot"],
+  heatmap: ["热图", "热力图", "clustergram"],
+  pca: ["pca", "主成分", "pca图"],
+  scatter: ["散点", "散点图", "scatter 图"],
+  bar: ["柱状", "柱图", "bar 图"],
+  box: ["箱线", "箱图", "boxplot"],
+  violin: ["小提琴", "小提琴图"],
+  dot: ["点图", "dotplot", "富集点图"],
+  km: ["生存", "kaplan", "km", "survival", "生存曲线"],
+  umap: ["umap", "umap 图"],
+  tsne: ["tsne", "t-sne", "t-sne 图"],
+  venn: ["venn", "venn 图"],
+  euler: ["euler", "euler 图"],
+  pie: ["饼图", "pie chart"],
+  qq: ["q-q", "qq plot"],
+  f2: ["f2", "fst 汇总"],
+  fst: ["fst"],
+  dxy: ["dxy"],
+  line: ["line chart", "折线"],
+  area: ["area chart", "面积图"],
+  force: ["force directed", "force-directed", "力导向"],
+  tree: ["tree plot", "dendrogram", "树图"],
+  stream: ["streamgraph", "流图"],
+  slope: ["slope chart", "slopegraph", "斜率图"],
+  bump: ["bump chart", "凹凸图"],
+  ridge: ["ridgeline", "山脊图"],
+  bean: ["beanplot", "豆图"],
+  network: ["network graph", "网络图"],
+  histogram: ["直方图", "histogram 图"],
+  manhattan: ["manhattan", "曼哈顿图"],
+};
+
+/**
+ * Single-token ids that also occur inside unrelated words ("line" in
+ * "pipeline", "area" in "areas", "force" in "enforce"). Retrieval matches by
+ * substring, so these are left to their hand-curated aliases above.
+ */
+const GENERIC_PLOT_TOKENS = new Set(["line", "area", "force", "tree", "stream", "slope", "bump", "ridge", "bean"]);
+
+/** Same normalization the query goes through, so `kind` ids match after `_`→space. */
+function normalizePlotAlias(alias: string): string {
+  return alias.trim().toLowerCase().replace(/[_/]+/g, " ");
+}
+
+/**
+ * Auto-derived aliases for every registered kind: the Chinese UI caption, the
+ * English scientific title, and the kind id when it is distinctive enough to
+ * match without dragging in unrelated queries.
+ */
+function plotKindAliases(kind: PlotKind): string[] {
+  const hand = PLOT_KIND_ALIASES[kind] ?? [];
+  const id = normalizePlotAlias(kind);
+  const auto = [FIGURE_UI_CAPTIONS[kind], SCIENTIFIC_TITLES[kind]];
+  const multiWord = id.includes(" ");
+  if (multiWord || (id.length >= 5 && !GENERIC_PLOT_TOKENS.has(id))) auto.push(kind);
+  return [...hand, ...auto.map(normalizePlotAlias).filter((alias) => alias && !hand.includes(alias))];
+}
+
 export const PLOT_KIND_TEMPLATES: {
   id: string;
   aliases: string[];
   defaults: Record<string, unknown>;
-}[] = [
-  { id: "volcano", aliases: ["火山", "volcano", "差异图"], defaults: { kind: "volcano" } },
-  { id: "pca", aliases: ["pca", "主成分"], defaults: { kind: "pca" } },
-  { id: "bar", aliases: ["柱状", "bar", "柱图"], defaults: { kind: "bar" } },
-];
+}[] = PLOT_KINDS.map((kind) => ({
+  id: kind,
+  aliases: plotKindAliases(kind),
+  defaults: { kind },
+}));
