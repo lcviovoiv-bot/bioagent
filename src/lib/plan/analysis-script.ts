@@ -260,6 +260,9 @@ export function figureTaskParams(params: Record<string, unknown> | undefined): R
   const source = params ?? {};
   const out: Record<string, unknown> = {};
   if (typeof source.kind === "string" && source.kind.trim()) out.kind = source.kind.trim();
+  // Same set heatmap.R accepts; anything else is dropped here and rejected by analysis.py if it slips through.
+  const norm = typeof source.norm === "string" ? source.norm.trim().toLowerCase() : "";
+  if (norm === "log2" || norm === "cpm" || norm === "voom") out.norm = norm;
   const padj = source.padj ?? source.padjCutoff;
   const lfc = source.absLog2Fc ?? source.log2fcCutoff;
   for (const [key, value] of [
