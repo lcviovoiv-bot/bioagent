@@ -312,19 +312,73 @@ set, no scatter for small genomes or one cpu, and a failed shard failing the
 job; removing the failure propagation or the scatter makes exactly the matching
 test fail.
 
+## Real public data through the Tianhe runners
+
+Data was downloaded, hash-checked, uploaded and run with `run_task.sh` inside one
+`ft_test` job (`skureal/`). Inputs: GEO **GSE60450** (mouse mammary gene counts,
+27,179 genes x 12 samples; basal virgin vs basal lactating), the R `survival::cancer`
+lung table (228 rows), and ENCODE **ENCFF001VWM** peaks (first 5,000).
+The DE table was computed locally with a normal-approximation Welch test and BH
+(16,115 genes tested, 9,389 with padj < 0.05); it is an input, not a DESeq2 result.
+
+| SKU | Result |
+| --- | --- |
+| enrichment-v1 | rc 0. First run gave 0 terms (2,255 hits) because the table held mouse Entrez IDs and the curated sets are upper-case human symbols. After mapping IDs with NCBI `Mus_musculus.gene_info` (15,788 of 16,115 mapped): cell cycle 14/15 genes, padj 3.3e-10, plus Reactome and KEGG cell cycle. This is the expected lactation / proliferation signal |
+| atac-bulk-v1, mirna-seq-v1 | rc 0; 0 features with padj < 0.05 because the input had 2 samples per group |
+| proteomics-v1, scrna-seq-v1, chipseq-v1 | rc 0 |
+| multiomics-grn-v1 | rc 0, 56,400 edges |
+| plot-pro-v1 volcano, heatmap, pca, box | rc 0, figure QA pass |
+| plot-pro-v1 survival | first run rc 1: `figure_qa` flagged 71 overlapping "+" text items, which are Kaplan-Meier censor ticks, not labels. Fixed by skipping single-glyph text; new test in `tests/figure-qa-layout.test.ts`; on Tianhe the QA suite is 9/9, and with the fix removed exactly that test fails |
+| bulk-rnaseq-v1 | no Tianhe script by design (local only); the cluster run correctly reports it |
+
+Not every SKU ran on real public data. WGS (E. coli K-12, SRR2556972) is in the
+GATK section; the other families are listed in `docs/tianhe-sku-data-and-parallelism.md`
+with their input contracts, and have only synthetic or bundled demo runs.
+
+## External dependencies
+
+Checked from the development host, because the app calls these in-process, not on
+the cluster (which is offline).
+
+- **PubMed E-utilities** through the `literature-search-v1` runner: real PMIDs
+  returned. Gate off fails closed; zero hits fails closed; a non-PubMed database
+  is refused.
+- **`database-query-v1`**: UniProt (P04637, P38398), GEO (UID 200109025 =
+  GSE109025) and ClinVar (17661, BRCA1) returned data. A GEO UID without a
+  summary was refused; KEGG is refused; a bad accession fails closed (HTTP 400).
+- **BioGenius gateway** (real uvicorn): `/health` ok with 4 agents; no or wrong
+  token gives 401; unknown job gives 404; the client returned a real DESeq2 plan;
+  `biogenius-demo-flow` and `biogenius-client` tests pass 7/7 with the gateway up
+  (they were skipped before).
+- **nnU-Net**: no weights and no GPU on the cluster, so it fails closed by design
+  (`BIOGENIUS_NNUNET_WEIGHTS`). `protein-design` and `sc-foundation` always refuse.
+
+## Load test
+
+20 accepted jobs (4 cpus, fixed 20 s CPU work each) on `ft_test`, submitted
+back to back in 24 attempts:
+
+- 20 accepted, **4 rejected immediately** with `QOSMaxSubmitJobPerUserLimit`
+  (the limit of 20 submitted jobs).
+- 8 jobs ran at the same time, on 8 different nodes, which is the running and node
+  limit. Start times: 8 at +0 s, 8 at +21 s, 4 at +42 s. All 20 `COMPLETED`, each
+  ran 20.0 s, so queue wait is the only cost and it matches 20 / 8 waves.
+- Consequence for the platform: more than 8 concurrent user jobs queue; more than
+  20 are refused at submit. Today `tianhe.ts` reports a refused submit as an error
+  with the `yhbatch` message and never invents a job id (so nothing is billed or
+  shown as running), but it does not classify `QOSMaxSubmitJobPerUserLimit` as
+  "retry later" and does not queue the request. That is a known gap.
+
 ## Not verified
 
-- Real data for most SKUs. Only the WGS path (E. coli) ran on real public reads;
-  the rest used synthetic or bundled demo inputs.
-- Cluster behaviour under load, and the `yhbatch` flags other than `-N -n -p -t
-  --mem --export=ALL --job-name`, which were the ones used.
+- Real public data for most SKUs; only the runs in the table above and WGS.
+- `yhbatch` flags other than `-N -n -p -t --mem --export=ALL --job-name`.
 - Job-array scatter across nodes (planned in `planScatter`, not wired).
 - The DSP accelerators behind `mt_test` (no user-space SDK for this account).
-- The paths that need infrastructure the cluster does not have: outbound
-  network (PubMed/NCBI, database queries), nnU-Net GPU weights, and the
-  BioGenius gateway on :43128 (that one test is skipped by its own rule).
-- The Windows host still fails some tests (they need bash or the DB set-up the
-  cluster run provides). Per the project decision only the Tianhe result counts.
+- GPU paths and nnU-Net weights. GATK runs on its slow Java fallback on aarch64
+  (native PairHMM / GKL are not available), so WGS timings are not representative.
+- The Windows host still fails some tests (no `python3`, no bash). Per the
+  project decision only the Tianhe result counts.
 
 ## Corrections to earlier documents
 

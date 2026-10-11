@@ -118,7 +118,9 @@ def svg_text_boxes(svg: str) -> list[tuple[float, float, float, float, str]]:
     boxes = []
     for m in re.finditer(r"<text\b([^>]*)>(.*?)</text>", svg, flags=re.S):
         attrs, body = m.group(1), re.sub(r"<[^>]+>", "", m.group(2)).strip()
-        if not body or "rotate" in attrs or "matrix" in attrs:
+        # A single symbol is a plot mark (Kaplan-Meier censor ticks are drawn as '+' text),
+        # and marks lying on one curve overlap by design; only strings can be unreadable.
+        if not body or len(body) < 2 or "rotate" in attrs or "matrix" in attrs:
             continue
         x = re.search(rf"""\bx=["']({_NUM})["']""", attrs)
         y = re.search(rf"""\by=["']({_NUM})["']""", attrs)

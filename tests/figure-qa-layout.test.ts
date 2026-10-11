@@ -50,6 +50,17 @@ describe("figure_qa label layout check", () => {
     assert.equal(parsed?.hits, 0);
   });
 
+  it("ignores single-glyph plot marks such as Kaplan-Meier censor ticks drawn as text", { skip }, () => {
+    // Real ggpubr output (lung survival, Tianhe): 71 '+' censor marks lie on the same curve and
+    // overlap one another by design. They are marks, not labels, so they must not fail the figure.
+    const marks = Array.from({ length: 40 }, (_, i) => svgliteText(60 + (i % 5), 40 + (i % 3), "+", 3.3));
+    const labels = [svgliteText(120, 20, "female"), svgliteText(180, 20, "male")];
+    const { ran, parsed } = boxesAndHits(svgDoc([...marks, ...labels]));
+    assert.equal(ran.status, 0, ran.stderr);
+    assert.equal(parsed?.hits, 0);
+    assert.equal(parsed?.boxes, 2, "only real labels are boxed");
+  });
+
   it("still reads double-quoted (matplotlib style) text", { skip }, () => {
     const svg = svgDoc([
       `<text x="50" y="20" style="font-size: 8px" text-anchor="middle">PC1</text>`,
