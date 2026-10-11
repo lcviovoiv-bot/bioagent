@@ -247,15 +247,17 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "plot-pro-v1",
     name: "发表级图版扩展",
-    description: "生产机进程内出火山图、热图、PCA、箱线、分组检验与 Kaplan–Meier。单表超过约 8000 行会拒绝。",
+    description:
+      "在国家超算长沙（天河）用 R/Python 出版图引擎生成火山图、热图、PCA、箱线与 Kaplan–Meier 图版（SVG/PDF/PNG，含 QA 报告）。图种由所选图类决定；生产机不在本地绘制这些图种。",
     priceFen: 80,
     priceMode: "per_run",
     priceCopy: creditsCopy(80, "次"),
     defaultCpus: 1,
-    defaultMemMb: 512,
-    defaultTimeSec: 180,
+    defaultMemMb: 2048,
+    defaultTimeSec: 600,
     defaultSamples: 1,
-    requiresTianhe: "local",
+    requiresTianhe: "tianhe",
+    defaultQueue: "ft_test",
     domain: "support_tools",
   },
   {
@@ -749,14 +751,13 @@ export function userRunnablePipelineLabel(): string {
 
 /**
  * Remap a catalog / intent SKU onto a runnable path so chat and catalog picks
- * never strand the user on a placeholder. plot-pro → plot-agent; everything
- * else unfinished → BioGenius multi-agent hub.
+ * never strand the user on a placeholder. Everything unfinished → BioGenius
+ * multi-agent hub. plot-pro-v1 is catalogued and runs on Tianhe, so it is kept.
  */
 export function userFacingPipelineId(id: string): string {
   // Keep the id so chat does not silently reroute a GPU/weight refusal onto BioGenius.
   if (isGpuWeightSku(id)) return id;
   if (productionComputeWired(id)) return id;
-  if (id === "plot-pro-v1") return "plot-agent-v1";
   return "biogenius-v1";
 }
 

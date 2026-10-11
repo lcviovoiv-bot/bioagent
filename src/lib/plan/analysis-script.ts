@@ -1,4 +1,5 @@
 import { spawn } from "child_process";
+import { createHash } from "crypto";
 import { existsSync } from "fs";
 import { mkdir, readFile, readdir, writeFile } from "fs/promises";
 import { join } from "path";
@@ -251,12 +252,39 @@ function figureNumber(value: unknown, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+/**
+ * Figure parameters the Tianhe engine reads from code/task.json. Keys match
+ * `requested_field` in pipelines/tianhe/analysis.py (kind, padj, absLog2Fc, topN).
+ */
+export function figureTaskParams(params: Record<string, unknown> | undefined): Record<string, unknown> {
+  const source = params ?? {};
+  const out: Record<string, unknown> = {};
+  if (typeof source.kind === "string" && source.kind.trim()) out.kind = source.kind.trim();
+  const padj = source.padj ?? source.padjCutoff;
+  const lfc = source.absLog2Fc ?? source.log2fcCutoff;
+  for (const [key, value] of [
+    ["padj", padj],
+    ["absLog2Fc", lfc],
+    ["topN", source.topN],
+  ] as const) {
+    const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+    if (value !== undefined && value !== "" && Number.isFinite(parsed)) out[key] = parsed;
+  }
+  return out;
+}
+
 function figureParams(input: AnalysisScriptInput) {
   const params = input.params ?? {};
-  const kind = params.kind === "bar" || params.kind === "pca" || params.kind === "volcano" ? params.kind : "volcano";
+  // Keep the confirmed kind (heatmap/box/survival/panel) in params.json instead of
+  // recording a volcano for a figure that was never drawn as one.
+  const kind =
+    typeof params.kind === "string" && params.kind.trim()
+      ? params.kind.trim()
+      : "volcano";
   const inputName = input.inputs.find((file) => file.name && file.name !== "in/")?.name || "";
   const requested = typeof params.title === "string" ? params.title.trim() : "";
-  const title = requested && !/智生|biogenius|云算/i.test(requested) ? requested : kind === "bar" ? "Bar chart" : kind === "pca" ? "Sample means" : "Volcano plot";
+  const fallbackTitle = kind === "bar" ? "Bar chart" : kind === "pca" ? "Sample means" : kind === "volcano" ? "Volcano plot" : "";
+  const title = requested && !/智生|biogenius|云算/i.test(requested) ? requested : fallbackTitle;
   return {
     kind,
     padj: figureNumber(params.padj ?? params.padjCutoff, 0.05),
@@ -395,11 +423,26 @@ const FIGURE_EXT = /\.(svg|png|jpg|jpeg|pdf)$/i;
  * logs, QC tables). Those must be visible instead of the "placeholder, no
  * figures" wording, which only applies when nothing was produced.
  */
+async function listFigures(root: string, rel = ""): Promise<string[]> {
+  const found: string[] = [];
+  for (const entry of await readdir(join(root, rel), { withFileTypes: true })) {
+    const path = rel ? `${rel}/${entry.name}` : entry.name;
+    // out/code ships source trees; figures inside them are not results.
+    if (entry.isDirectory()) {
+      if (!rel && (entry.name === "code" || entry.name === "environment")) continue;
+      found.push(...(await listFigures(root, path)));
+    } else if (entry.isFile() && FIGURE_EXT.test(entry.name)) {
+      found.push(path);
+    }
+  }
+  return found;
+}
+
 async function appendFigureSection(workDir: string): Promise<void> {
   const outDir = join(workDir, "out");
   let names: string[] = [];
   try {
-    names = (await readdir(outDir)).filter((name) => FIGURE_EXT.test(name)).sort();
+    names = (await listFigures(outDir)).sort();
   } catch {
     return;
   }
@@ -425,11 +468,125 @@ async function appendFigureSection(workDir: string): Promise<void> {
   await writeFile(reportPath, body.startsWith("#") ? body : `# 交付\n${body}`, "utf8");
 }
 
+export type PublishOptions = {
+  /**
+   * Where the results were computed. `tianhe` results were SHA-verified on
+   * retrieval, so nothing local may rewrite out/ afterwards.
+   */
+  executor?: "local" | "tianhe";
+  /** Git revision of the platform checkout that shipped the Tianhe code. */
+  platformRevision?: string;
+};
+
+/** Files under pipelines/tianhe that produced a Tianhe job's results. */
+const TIANHE_CODE_FILES = ["analysis.py", "run_task.sh", "env.sh", "reference.py"] as const;
+
+async function walkFiles(root: string, rel = ""): Promise<string[]> {
+  const files: string[] = [];
+  let entries;
+  try {
+    entries = await readdir(join(root, rel), { withFileTypes: true });
+  } catch {
+    return files;
+  }
+  for (const entry of entries) {
+    if (entry.name === "__pycache__" || entry.name.startsWith(".")) continue;
+    const path = rel ? `${rel}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) files.push(...(await walkFiles(root, path)));
+    else if (entry.isFile()) files.push(path);
+  }
+  return files.sort();
+}
+
+function sha256Hex(body: Buffer | string): string {
+  return createHash("sha256").update(body).digest("hex");
+}
+
 /**
- * Copy the generated program into the delivery tree and run it once.
- * Failure to execute does not drop the script from the package.
+ * Copy the code that actually ran on Tianhe into out/code/tianhe/ with a
+ * hash list, so a customer can tell which analysis.py / plot templates
+ * produced the figures. Returns the digest of the hash list, or null when the
+ * platform checkout does not carry the code.
  */
-export async function publishAnalysisCode(workDir: string): Promise<void> {
+export async function shipTianheRuntimeCode(
+  workDir: string,
+  platformRevision?: string,
+): Promise<{ files: { path: string; sha256: string }[]; digest: string } | null> {
+  const root = join(process.cwd(), "pipelines", "tianhe");
+  const dest = join(workDir, "out", "code", "tianhe");
+  const names = [...TIANHE_CODE_FILES.map((name) => name as string)];
+  for (const rel of await walkFiles(join(root, "plots"))) names.push(`plots/${rel}`);
+  const files: { path: string; sha256: string }[] = [];
+  for (const rel of names) {
+    let body: Buffer;
+    try {
+      body = await readFile(join(root, rel));
+    } catch {
+      continue;
+    }
+    await mkdir(join(dest, rel, ".."), { recursive: true });
+    await writeFile(join(dest, rel), body);
+    files.push({ path: rel, sha256: sha256Hex(body) });
+  }
+  if (!files.length) return null;
+  const list = files.map((file) => `${file.sha256}  ${file.path}`).join("\n") + "\n";
+  await writeFile(join(dest, "SHA256SUMS"), list, "utf8");
+  const digest = sha256Hex(list);
+  await writeFile(
+    join(dest, "REVISION.json"),
+    JSON.stringify(
+      {
+        schema: "biogenius.tianhe-code/v1",
+        platformRevision: platformRevision || "unknown",
+        fileListSha256: digest,
+        files,
+      },
+      null,
+      2,
+    ) + "\n",
+    "utf8",
+  );
+  return { files, digest };
+}
+
+/** Reproduction text for a Tianhe delivery: names the code that really ran. */
+export function renderTianheReproduce(input: { seed: number | null; revision: string; digest: string }): string {
+  return `# 复现说明（天河执行）
+
+本次结果由国家超算长沙（天河）上的 \`pipelines/tianhe/run_task.sh\` 调用 \`analysis.py\` 计算，不是下面 \`code/\` 里的演示脚本。
+
+## 实际运行的代码
+
+- \`code/tianhe/analysis.py\`、\`run_task.sh\`、\`env.sh\`、\`reference.py\`：天河上运行的版本
+- \`code/tianhe/plots/\`：出图引擎（R/Python 模板、渲染调度、质量检查）
+- \`code/tianhe/SHA256SUMS\`：以上文件的 SHA-256；清单摘要 \`${input.digest}\`
+- 平台代码版本：\`${input.revision}\`
+- 输出文件 SHA-256：\`SHA256SUMS\`（交付根目录，来自天河回收时的校验清单）
+
+## 复现
+
+在天河账号下用同一份代码、同一份输入（\`PROVENANCE.json\` 里有每个输入的 SHA-256）重新提交：
+
+\`\`\`bash
+bash code/tianhe/run_task.sh <jobId> <userId> <cpus> <memMb> <HH:MM:SS> <queue> <scratchDir> '' <refRoot> <species> <genomeBuild>
+\`\`\`
+
+环境清单在 \`environment/\`（conda 包列表与节点信息）。随机种子：${input.seed === null ? "本次分析不使用随机数" : `\`${input.seed}\``}（\`code/task.json\`）。
+
+## \`code/analysis.py\` 是什么
+
+\`code/analysis.py\` 和 \`code/plot_figures.py\` 是随交付附带的本地演示脚本：它们只把已确认的计划步骤写成记录，并不重新计算天河结果，也不会覆盖 \`figures/\`。
+`;
+}
+
+/**
+ * Copy the generated program into the delivery tree.
+ *
+ * Local jobs run the shipped scripts once so the demo bundle has results. A
+ * Tianhe job's out/ is already final and SHA-verified: it is never rewritten,
+ * and the package says which code produced it.
+ */
+export async function publishAnalysisCode(workDir: string, options: PublishOptions = {}): Promise<void> {
   const src = join(workDir, "code", "analysis.py");
   try {
     await readFile(src, "utf8");
@@ -437,17 +594,24 @@ export async function publishAnalysisCode(workDir: string): Promise<void> {
     return;
   }
   await mkdir(join(workDir, "out"), { recursive: true });
-  try {
-    await runPython(src, workDir);
-  } catch (error) {
-    console.error("[analysis-script] run failed", error instanceof Error ? error.message : error);
-  }
-  const plot = join(workDir, "code", "plot_figures.py");
-  try {
-    await readFile(plot, "utf8");
-    await runPython(plot, workDir);
-  } catch (error) {
-    console.error("[analysis-script] figure script failed", error instanceof Error ? error.message : error);
+  const tianhe = options.executor === "tianhe";
+  const runStatus: { script: string; ok: boolean; error?: string }[] = [];
+  if (!tianhe) {
+    for (const script of [src, join(workDir, "code", "plot_figures.py")]) {
+      try {
+        await readFile(script, "utf8");
+      } catch {
+        continue;
+      }
+      try {
+        await runPython(script, workDir);
+        runStatus.push({ script: script.split(/[\\/]/).pop() || script, ok: true });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("[analysis-script] run failed", message);
+        runStatus.push({ script: script.split(/[\\/]/).pop() || script, ok: false, error: message });
+      }
+    }
   }
   const dest = join(workDir, "out", "code");
   await mkdir(dest, { recursive: true });
@@ -455,6 +619,29 @@ export async function publishAnalysisCode(workDir: string): Promise<void> {
     if (entry.name.startsWith(".") || !entry.isFile()) continue;
     const body = await readFile(join(workDir, "code", entry.name));
     await writeFile(join(dest, entry.name), body);
+  }
+  if (runStatus.length) {
+    await writeFile(join(dest, "RUN_STATUS.json"), JSON.stringify({ executor: "local", runs: runStatus }, null, 2) + "\n", "utf8");
+  }
+  let tianheCode: Awaited<ReturnType<typeof shipTianheRuntimeCode>> = null;
+  if (tianhe) {
+    tianheCode = await shipTianheRuntimeCode(workDir, options.platformRevision);
+    let seed: number | null = null;
+    try {
+      const raw = (await readFile(join(workDir, "code", "seed.txt"), "utf8")).trim();
+      seed = Number.isFinite(Number(raw)) && raw ? Number(raw) : null;
+    } catch {
+      seed = null;
+    }
+    await writeFile(
+      join(dest, "REPRODUCE.md"),
+      renderTianheReproduce({
+        seed,
+        revision: options.platformRevision || "unknown",
+        digest: tianheCode?.digest || "unavailable",
+      }),
+      "utf8",
+    );
   }
   const reportPath = join(workDir, "out", "REPORT.md");
   let report = "";
@@ -464,14 +651,18 @@ export async function publishAnalysisCode(workDir: string): Promise<void> {
     report = "";
   }
   if (!report.includes("code/analysis.py")) {
-    const extra =
-      "\n## 可复现代码\n\n- `使用说明.md` — 每个文件的用途、环境、复现命令、输入输出、种子和图注\n- `code/analysis.py` — 带中文步骤注释的分析脚本\n- `code/plot_figures.py` — 重画火山图的作图脚本\n- `code/requirements.txt` — Python >= 3.9；分析用标准库，作图用 matplotlib\n- `code/run.sh` — `bash code/run.sh`\n";
+    const extra = tianhe
+      ? "\n## 可复现代码\n\n- `code/REPRODUCE.md` — 复现说明：结果由天河上的 `code/tianhe/` 计算\n- `code/tianhe/` — 天河上实际运行的分析与出图代码，附 SHA-256 与平台版本\n- `SHA256SUMS` — 输出文件校验清单\n- `code/analysis.py`、`code/plot_figures.py` — 本地演示脚本，不产生本次结果\n"
+      : "\n## 可复现代码\n\n- `使用说明.md` — 每个文件的用途、环境、复现命令、输入输出、种子和图注\n- `code/analysis.py` — 带中文步骤注释的分析脚本\n- `code/plot_figures.py` — 重画火山图的作图脚本\n- `code/requirements.txt` — Python >= 3.9；分析用标准库，作图用 matplotlib\n- `code/run.sh` — `bash code/run.sh`\n";
     await writeFile(reportPath, report ? `${report.trim()}\n${extra}` : `# 交付\n${extra}`, "utf8");
   }
   await appendFigureSection(workDir);
   try {
-    const guide = await readFile(join(workDir, "code", "使用说明.md"));
-    await writeFile(join(workDir, "out", "使用说明.md"), guide);
+    const guide = await readFile(join(workDir, "code", "使用说明.md"), "utf8");
+    const notice = tianhe
+      ? "> **本次结果在天河上计算。** 实际运行的代码在 `code/tianhe/`，复现方式见 `code/REPRODUCE.md`。下文的 `analysis.py` / `plot_figures.py` 是本地演示脚本，不会重新计算或覆盖天河结果。\n\n"
+      : "";
+    await writeFile(join(workDir, "out", "使用说明.md"), notice + guide, "utf8");
   } catch {
     /* guide is optional for older work dirs */
   }

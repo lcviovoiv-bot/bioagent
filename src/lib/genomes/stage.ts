@@ -16,7 +16,7 @@ export async function writeGenomeBundle(
   workDir: string,
   genome: GenomeChoice,
   pipelineId: string,
-  extra?: { method?: string; mode?: string },
+  extra?: { method?: string; mode?: string; seed?: number; figure?: Record<string, unknown> },
 ): Promise<void> {
   const code = join(workDir, "code");
   const genesets = join(code, "genesets");
@@ -49,6 +49,10 @@ export async function writeGenomeBundle(
         genomeBuild: genome.build,
         ...(method ? { method } : {}),
         ...(mode ? { mode } : {}),
+        // The plan seed and figure parameters the confirmed plan showed the customer.
+        // analysis.py reads them from here when yhbatch does not forward the environment.
+        ...(typeof extra?.seed === "number" && Number.isFinite(extra.seed) ? { seed: extra.seed } : {}),
+        ...(extra?.figure ?? {}),
       },
       null,
       2,

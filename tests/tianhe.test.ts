@@ -336,6 +336,63 @@ describe("TianheYhAdapter reserved interface", () => {
     assert.equal(parseYhqueueStatus("nothing", "1").found, false);
   });
 
+  it("parseYhacctRows reads per-job accounting with ExitCode and Elapsed", async () => {
+    const { parseYhacctRows, parseElapsedSeconds, summarizeYhacct } = await import("../src/lib/hpc/gateway");
+    const rows = parseYhacctRows(
+      `JobID State ExitCode Elapsed
+42 COMPLETED 0:0 1:23:45
+42.batch COMPLETED 0:0 1:23:40`,
+      "42",
+    );
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0].jobId, "42");
+    assert.equal(rows[0].state, "COMPLETED");
+    assert.equal(rows[0].exitCode, 0);
+    assert.equal(rows[0].signal, 0);
+    assert.equal(rows[0].elapsedSec, 5025);
+    const summary = summarizeYhacct(rows);
+    assert.equal(summary.found, true);
+    assert.equal(summary.state, "completed");
+    assert.equal(summary.elapsedSec, 5025);
+    assert.equal(summary.exitCode, 0);
+    // A COMPLETED job with non-zero exit code is a failure, not success.
+    const failRows = parseYhacctRows("42 COMPLETED 1:0 10:00\n42.batch COMPLETED 0:0 9:59", "42");
+    const failSummary = summarizeYhacct(failRows);
+    assert.equal(failSummary.state, "failed");
+    assert.equal(failSummary.exitCode, 1);
+    // Legacy format without header.
+    const legacy = parseYhacctRows("42 COMPLETED 0:0\n42.extern RUNNING 0:0", "42");
+    const legacySummary = summarizeYhacct(legacy);
+    assert.equal(legacySummary.found, true);
+    assert.equal(legacySummary.state, "completed");
+    // elapsed is required, not part of legacy id:sig.
+    assert.equal(parseElapsedSeconds("1:23:45"), 5025);
+    assert.equal(parseElapsedSeconds("2-10:30:15"), 210615); // 2*86400 + 10*3600 + 30*60 + 15
+    assert.equal(parseElapsedSeconds("45"), 45);
+    assert.equal(parseElapsedSeconds("invalid"), 0);
+  });
+
+  it("command digest is stable and matches the remote command", async () => {
+    const { buildYhbatchSpec, yhbatchRemoteCommand, yhbatchCommandDigest } = await import("../src/lib/hpc/tianhe");
+    const { createHash } = await import("crypto");
+    const spec = buildYhbatchSpec({
+      jobId: "job_test",
+      pipelineId: "plot-pro-v1",
+      cpus: 4,
+      memMb: 8192,
+      timeSec: 1800,
+      workDir: "/tmp",
+      params: { analysisSeed: 12345 },
+      userId: "testuser",
+      queue: "ft_test",
+    });
+    const cmd = yhbatchRemoteCommand(spec);
+    const digest = yhbatchCommandDigest(spec);
+    const expected = createHash("sha256").update(cmd).digest("hex");
+    assert.equal(digest, expected);
+    assert.match(cmd, /ZS_SEED=12345/);
+  });
+
   it("local FASTQ logs never claim Tianhe", async () => {
     const { runBulkRnaseqFastqLocal } = await import("../src/lib/pipelines/bulk-rnaseq-fastq");
     const { mkdtemp, mkdir, writeFile, readFile } = await import("fs/promises");

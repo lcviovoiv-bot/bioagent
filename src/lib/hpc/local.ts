@@ -13,7 +13,8 @@ import { hasRealRunner } from "@/lib/pipelines/real/registry";
 import { RunnerUserError } from "@/lib/pipelines/real/types";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { runPlotIsolated } from "@/lib/plot/isolated";
-import { plotOptionsFromParams } from "@/lib/plot/run";
+import { PLOT_KINDS, plotOptionsFromParams, type PlotKind } from "@/lib/plot/run";
+import { resolvePlotKind } from "@/lib/plot/registry";
 import { assertInside } from "@/lib/files";
 
 type Rec = {
@@ -60,7 +61,7 @@ export class LocalRunnerAdapter implements HpcAdapter {
       logTail: rec.log,
     });
     void this.run(externalId, rec);
-    return { externalId };
+    return { externalId, commandDigest: undefined };
   }
 
   private throwIfCancelled(rec: Rec) {
@@ -75,7 +76,13 @@ export class LocalRunnerAdapter implements HpcAdapter {
       if (rec.req.pipelineId === "plot-agent-v1" || rec.req.pipelineId === "plot-pro-v1") {
         const src = assertInside(workDir, String(rec.req.params.sourcePath || join(workDir, "in", "table.tsv")));
         const options = plotOptionsFromParams(rec.req.params);
-        const kind = options.kind || (rec.req.params.kind as "volcano" | "pca" | "bar") || "volcano";
+        const requestedKind = resolvePlotKind(rec.req.pipelineId, rec.req.params.kind);
+        if (!(PLOT_KINDS as readonly string[]).includes(requestedKind)) {
+          throw new RunnerUserError(
+            `本地出图只支持 ${PLOT_KINDS.join("、")}；图种「${requestedKind}」需要天河 R/Python 出图引擎，请使用 HPC_ADAPTER=tianhe-yh 提交到天河。`,
+          );
+        }
+        const kind = requestedKind as PlotKind;
         let text: string;
         try {
           text = await readFile(src, "utf8");

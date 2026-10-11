@@ -433,7 +433,7 @@ export async function runPlot(input: {
     svg = barSvg(shown, values.slice(0, shown.length), input.title, "bar");
     table = barTable(labels, values);
     summary = `metric\tvalue\nn_rows\t${labels.length}\nkind\tbar\ninput\t${input.sourceName || ""}\n`;
-  } else {
+  } else if (input.kind === "pca") {
     const matrix = readMatrix(input.sourceText);
     if (matrix.colIds.length < 3 || matrix.rowIds.length < 2) {
       throw new Error("PCA 需要至少 3 个样本和 2 个基因。");
@@ -453,6 +453,8 @@ export async function runPlot(input: {
       ["sample\tPC1\tPC2", ...matrix.colIds.map((id, i) => `${id}\t${fit.scores[i][0]}\t${fit.scores[i][1]}`)].join("\n") + "\n";
     summary =
       `metric\tvalue\nn_samples\t${matrix.colIds.length}\nn_genes\t${matrix.rowIds.length}\nvariance_pc1\t${fit.variance[0]}\nvariance_pc2\t${fit.variance[1]}\nkind\tpca\ninput\t${input.sourceName || ""}\nrenderer\tts-svg\n`;
+  } else {
+    throw new Error(`本地出图不支持图种「${String(input.kind)}」，请在天河执行。`);
   }
   const note = input.kind === "bar" ? "Bar chart from the bound table" : "PCA of log2(x+1), samples in PC1/PC2";
   await writeDelivery(input.outDir, [

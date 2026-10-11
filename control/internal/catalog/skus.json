@@ -57,12 +57,12 @@
   {
     "id": "plot-pro-v1",
     "name": "发表级图版扩展",
-    "description": "生产机进程内出火山图、热图、PCA、箱线、分组检验与 Kaplan–Meier。单表超过约 8000 行会拒绝。",
+    "description": "在国家超算长沙（天河）用 R/Python 出版图引擎生成火山图、热图、PCA、箱线与 Kaplan–Meier 图版（SVG/PDF/PNG，含 QA 报告）。图种由所选图类决定；生产机不在本地绘制这些图种。",
     "priceFen": 80,
     "priceMode": "per_run",
     "defaultCpus": 1,
-    "defaultMemMb": 512,
-    "defaultTimeSec": 180,
+    "defaultMemMb": 2048,
+    "defaultTimeSec": 600,
     "maturity": "server"
   },
   {

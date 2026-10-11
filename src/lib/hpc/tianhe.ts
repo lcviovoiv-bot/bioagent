@@ -16,17 +16,20 @@ import {
 } from "@/lib/hpc/his";
 import {
   createGatewayClient,
+  mapYhqueueState,
+  parseYhacctRows,
   parseYhbatchJobId,
   parseYhqueueStatus,
   shellQuote,
   stripYhPrefix,
+  summarizeYhacct,
   type TianheGatewayClient,
 } from "@/lib/hpc/gateway";
 import { resolveGenome, tianheRefRoot, type GenomeChoice } from "@/lib/genomes/reference";
 import { getPipeline, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
 import { isTransientGatewayFailure } from "@/lib/hpc/gateway";
 import { createHash } from "crypto";
-import { mkdir, readFile, readdir, rm, stat } from "fs/promises";
+import { mkdir, readFile, readdir, rm, stat, writeFile } from "fs/promises";
 import { join, relative } from "path";
 
 async function localFiles(root: string) {
@@ -98,6 +101,8 @@ export type YhbatchSubmitSpec = {
   argv: string[];
   /** Remote path of the locked-plan analysis program, when one was generated. */
   analysisScript?: string;
+  /** Plan seed forwarded as ZS_SEED so the node uses the seed the plan showed. */
+  seed?: number;
   species: string;
   genomeBuild: string;
   refRoot: string;
@@ -125,6 +130,10 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
   // export the submit environment, so the staged scratch must be positional
   // $7 — otherwise the node opens an empty directory and analysis.py exits
   // before it can write REPORT.md.
+  // `-t` and `--mem` make the plan's confirmed wall time and memory real limits.
+  // Without them the cluster default applied, so a 600 s plan could run for the
+  // queue maximum and a memory-hungry job was never capped. `--export=ALL`
+  // forwards the ZS_* prefixes below to the compute node.
   const argv = [
     "yhbatch",
     "-N",
@@ -133,6 +142,11 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
     String(cpus),
     "-p",
     queue,
+    "-t",
+    timeHms,
+    "--mem",
+    String(Math.max(1, Math.round(req.memMb))),
+    "--export=ALL",
     "--job-name",
     jobName,
     script,
@@ -185,6 +199,10 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
     script,
     argv,
     analysisScript,
+    seed:
+      typeof req.params.analysisSeed === "number" && Number.isFinite(req.params.analysisSeed)
+        ? req.params.analysisSeed
+        : undefined,
     species: genome.species,
     genomeBuild: genome.build,
     refRoot: tianheRefRoot(),
@@ -325,8 +343,14 @@ export function yhbatchRemoteCommand(spec: YhbatchSubmitSpec) {
   if (spec.refRoot) prefixes.push(`ZS_REF_ROOT=${shellQuote(spec.refRoot)}`);
   if (spec.scratch) prefixes.push(`ZS_SCRATCH_DIR=${shellQuote(spec.scratch)}`);
   if (spec.pipelineId) prefixes.push(`ZS_PIPELINE_ID=${shellQuote(spec.pipelineId)}`);
+  if (typeof spec.seed === "number") prefixes.push(`ZS_SEED=${spec.seed}`);
   if (!prefixes.length) return cmd;
   return `${prefixes.join(" ")} ${cmd}`;
+}
+
+/** SHA-256 of the exact submit command, recorded so a job can be tied to what ran. */
+export function yhbatchCommandDigest(spec: YhbatchSubmitSpec): string {
+  return createHash("sha256").update(yhbatchRemoteCommand(spec)).digest("hex");
 }
 
 /**
@@ -419,6 +443,7 @@ export class TianheYhAdapter implements HpcAdapter {
     await rm(join(req.workDir, "out"), { recursive: true, force: true });
     const copied = await client.download(`${scratch}/out`, req.workDir);
     if (copied.code !== 0) throw new HisGatewayNotConnectedError("stage-out 下载失败。");
+    const verified: string[] = [];
     for (const line of manifest.stdout.trim().split(/\r?\n/)) {
       const match = line.match(/^([a-f0-9]{64})\s+\*?\.\/(.+)$/i);
       if (!match) throw new HisGatewayNotConnectedError("远端结果清单格式无效。");
@@ -426,7 +451,13 @@ export class TianheYhAdapter implements HpcAdapter {
       if ((await sha256Path(local)) !== match[1].toLowerCase()) {
         throw new HisGatewayNotConnectedError(`stage-out SHA-256 校验失败：${match[2]}`);
       }
+      verified.push(`${match[1].toLowerCase()}  ${match[2]}`);
     }
+    // Persist the manifest the cluster produced and this download matched, so the
+    // delivered package carries the same checksums the platform verified.
+    // The list excludes itself; `sha256sum -c SHA256SUMS` runs from out/.
+    const sums = verified.filter((row) => !/\s{2}SHA256SUMS$/.test(row));
+    await writeFile(join(req.workDir, "out", "SHA256SUMS"), sums.join("\n") + "\n", "utf8");
     // Keep a copy of out/ before the scratch tree is reclaimed, so a delivered
     // job can still be audited later.
     await archiveJobOut(client, scratch, req.jobId);
@@ -441,7 +472,7 @@ export class TianheYhAdapter implements HpcAdapter {
     }
   }
 
-  async submit(req: SubmitRequest): Promise<{ externalId: string }> {
+  async submit(req: SubmitRequest): Promise<{ externalId: string; commandDigest?: string }> {
     const spec = buildYhbatchSpec(req);
     const { client } = await requireLiveGateway("submit");
     const cmd = yhbatchRemoteCommand(spec);
@@ -455,7 +486,7 @@ export class TianheYhAdapter implements HpcAdapter {
     // Remember which scratch tree this cluster job belongs to, so a later
     // FAILED status can still find and archive its logs.
     await writeJobIndex(client, jobId, `${req.userId}/${req.jobId}`);
-    return { externalId: `yh-${jobId}` };
+    return { externalId: `yh-${jobId}`, commandDigest: yhbatchCommandDigest(spec) };
   }
 
   async status(externalId: string): Promise<AdapterStatus> {
@@ -488,30 +519,47 @@ export class TianheYhAdapter implements HpcAdapter {
         logTail: parsed.raw.slice(-4000),
       };
     }
-    const acct = await client.exec(`yhacct -j ${shellQuote(clusterId)} 2>/dev/null || yhcontrol show jobs ${shellQuote(clusterId)}`);
+    const acct = await client.exec(
+      `yhacct -j ${shellQuote(clusterId)} --format=JobID,State,ExitCode,Elapsed -X -P 2>/dev/null | tr '|' ' ' || yhcontrol show jobs ${shellQuote(clusterId)}`,
+    );
     if (isTransientGatewayFailure(q) && isTransientGatewayFailure(acct)) {
       throw new HisGatewayNotConnectedError(
         "天河链路中断，状态查询会在恢复后重试，作业保持排队或运行，不会被标成失败。",
       );
     }
     const acctText = `${acct.stdout}\n${acct.stderr}`;
-    if (acct.code === 0 && /COMPLETED|CD|completed/i.test(acctText)) {
-      return { externalId, status: "completed", elapsedSec: 0, logTail: acctText.trim().slice(-4000) };
-    }
-    if (acct.code === 0 && /CANCEL|CA\b/i.test(acctText)) {
-      return { externalId, status: "cancelled", elapsedSec: 0, logTail: acctText.trim().slice(-4000) };
-    }
-    if (acct.code === 0 && /FAIL|TIMEOUT|NODE_FAIL/i.test(acctText)) {
-      return {
-        externalId,
-        status: "failed",
-        elapsedSec: 0,
-        logTail: `${await failedJobLogTail(client, clusterId)}\n${acctText.trim().slice(-3000)}`.trim(),
-      };
-    }
-    if (acct.code === 0 && /RUNNING|R\b|PENDING|PD\b/i.test(acctText)) {
-      const st = /PENDING|PD\b/i.test(acctText) ? "queued" : "running";
-      return { externalId, status: st, elapsedSec: 0, logTail: acctText.trim().slice(-4000) };
+    if (acct.code === 0) {
+      // Rows are matched on the job id column. A COMPLETED state with a
+      // non-zero ExitCode is a failed job, so it is never billed as a success.
+      const summary = summarizeYhacct(parseYhacctRows(acctText, clusterId));
+      if (summary.found) {
+        const tail = acctText.trim().slice(-4000);
+        if (summary.state === "failed") {
+          const exit = summary.exitCode === null ? "" : `\n[scheduler] ExitCode=${summary.exitCode}`;
+          return {
+            externalId,
+            status: "failed",
+            elapsedSec: summary.elapsedSec,
+            logTail: `${await failedJobLogTail(client, clusterId)}\n${acctText.trim().slice(-3000)}${exit}`.trim(),
+          };
+        }
+        return { externalId, status: summary.state, elapsedSec: summary.elapsedSec, logTail: tail };
+      }
+      // `yhcontrol show jobs` fallback prints JobState=… instead of table rows.
+      const control = acctText.match(/JobState=([A-Z_]+)/);
+      if (control) {
+        const mapped = mapYhqueueState(control[1]);
+        const tail = acctText.trim().slice(-4000);
+        if (mapped === "failed") {
+          return {
+            externalId,
+            status: "failed",
+            elapsedSec: 0,
+            logTail: `${await failedJobLogTail(client, clusterId)}\n${tail.slice(-3000)}`.trim(),
+          };
+        }
+        return { externalId, status: mapped, elapsedSec: 0, logTail: tail };
+      }
     }
     // Not found in queue and no usable history → failed, never invent running.
     return {

@@ -2,6 +2,7 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from "fs/promises";
 import { resolveGenome } from "@/lib/genomes/reference";
 import { planReferenceField } from "@/lib/plan/species";
 import { writeGenomeBundle } from "@/lib/genomes/stage";
+import { platformRevision } from "@/lib/plan/platform-revision";
 import { createHash } from "crypto";
 import { join, sep } from "path";
 import { prisma } from "@/lib/db";
@@ -59,7 +60,13 @@ import { hasRealRunner } from "@/lib/pipelines/real/registry";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
 import { runPlotIsolated } from "@/lib/plot/isolated";
-import { analysisInputFromPlan, publishAnalysisCode, writeAnalysisBundle } from "@/lib/plan/analysis-script";
+import {
+  analysisInputFromPlan,
+  analysisSeed,
+  figureTaskParams,
+  publishAnalysisCode,
+  writeAnalysisBundle,
+} from "@/lib/plan/analysis-script";
 import { stageObjectToFile } from "@/lib/object-store";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 import { toPlanSteps, withRun } from "@/lib/agent/plan-steps";
@@ -445,6 +452,18 @@ async function abandonUnsubmittedJob(jobId: string, request?: Request) {
   return true;
 }
 
+/**
+ * Package the customer code. Tianhe results are SHA-verified on retrieval, so
+ * the local re-run must not touch out/ for those jobs.
+ */
+async function publishJobCode(adapter: string, workDir: string) {
+  if (adapter === "tianhe-yh" || adapter === "hpc-agent") {
+    await publishAnalysisCode(workDir, { executor: "tianhe", platformRevision: await platformRevision() });
+    return;
+  }
+  await publishAnalysisCode(workDir);
+}
+
 /** Write the customer-readable analysis program before the adapter sees the job. */
 async function attachAnalysisBundle(
   workDir: string,
@@ -761,6 +780,8 @@ export async function confirmAndSubmit(
     await writeGenomeBundle(workDir, genome, plan.pipelineId, {
       ...(method ? { method } : {}),
       ...(mode ? { mode } : {}),
+      seed: analysisSeed(plan.id),
+      figure: figureTaskParams(planParams),
     });
     await prisma.analysisPlan.update({
       where: { id: plan.id },
@@ -864,6 +885,13 @@ export async function confirmAndSubmit(
           projectId: plan.projectId,
           queue,
         });
+        if (adapterName === "tianhe-yh" && "commandDigest" in submitted && submitted.commandDigest) {
+          try {
+            await writeFile(join(workDir, "out", ".command-digest"), submitted.commandDigest as string, "utf8");
+          } catch {
+            // Non-critical metadata; do not block the submit.
+          }
+        }
       }
     } catch (e) {
       const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
@@ -1284,7 +1312,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
       }
     }
-    await publishAnalysisCode(workDir);
+    await publishJobCode(job.adapter, workDir);
     const deliveryCheck = await buildCheckReport(workDir, job.pipelineId);
     const invalidOutputs = [...deliveryCheck.missing, ...deliveryCheck.empty];
     if (invalidOutputs.length > 0) {
@@ -1469,6 +1497,33 @@ async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: s
   }
   const meta = parseWorkflowMeta(job.workflowMetaJson);
   const boundInputs = Array.isArray(planParams.inputManifest) ? planParams.inputManifest : [];
+  const outDir = join(jobWorkDir(job.userId, job.projectId, job.id), "out");
+  const onTianhe = job.adapter === "tianhe-yh" || job.adapter === "hpc-agent";
+  const fileDigest = async (rel: string): Promise<string | null> => {
+    try {
+      return createHash("sha256").update(await readFile(join(outDir, rel))).digest("hex");
+    } catch {
+      return null;
+    }
+  };
+  let tianheCode: { platformRevision: string; fileListSha256: string } | null = null;
+  let commandDigest: string | null = null;
+  if (onTianhe) {
+    try {
+      const rev = JSON.parse(await readFile(join(outDir, "code", "tianhe", "REVISION.json"), "utf8")) as {
+        platformRevision?: string;
+        fileListSha256?: string;
+      };
+      tianheCode = { platformRevision: rev.platformRevision || "unknown", fileListSha256: rev.fileListSha256 || "" };
+    } catch {
+      tianheCode = null;
+    }
+    try {
+      commandDigest = (await readFile(join(outDir, ".command-digest"), "utf8")).trim();
+    } catch {
+      commandDigest = null;
+    }
+  }
   const provenance = {
     schema: "biogenius.delivery-provenance/v1",
     jobId: job.id,
@@ -1485,13 +1540,30 @@ async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: s
       moduleName: pin.moduleName,
       script: pin.script,
     },
+    // `producedBy` says which code made the results. For Tianhe jobs that is the
+    // pipelines/tianhe runtime, not the customer demo script in code/analysis.py.
+    producedBy: onTianhe ? "tianhe-runtime" : "customer-script",
+    scheduler: onTianhe && commandDigest ? { submitCommandSha256: commandDigest } : null,
+    tianheCode,
+    outputChecksums: onTianhe
+      ? { file: "SHA256SUMS", sha256: await fileDigest("SHA256SUMS"), verifiedOnRetrieve: true }
+      : null,
     analysis:
       typeof planParams.analysisScript === "string"
-        ? {
-            script: planParams.analysisScript,
-            seed: typeof planParams.analysisSeed === "number" ? planParams.analysisSeed : null,
-            rerun: "python3 code/analysis.py",
-          }
+        ? onTianhe
+          ? {
+              role: "demo-step-log",
+              script: planParams.analysisScript,
+              seed: typeof planParams.analysisSeed === "number" ? planParams.analysisSeed : null,
+              note: "Local step log shipped for reading. It did not produce the delivered results.",
+              rerun: "bash code/tianhe/run_task.sh（见 code/REPRODUCE.md）",
+            }
+          : {
+              role: "produced-results",
+              script: planParams.analysisScript,
+              seed: typeof planParams.analysisSeed === "number" ? planParams.analysisSeed : null,
+              rerun: "python3 code/analysis.py",
+            }
         : null,
     inputs: boundInputs.map((entry) => {
       const e = entry as Record<string, unknown>;
@@ -1652,7 +1724,7 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
         : await buildCheckReport(jobWorkDir(job.userId, job.projectId, job.id), job.pipelineId));
     // Dry-run completions are protocol pseudo-results: settle zero, skip packaging.
     if (!dryRun) {
-      await publishAnalysisCode(jobWorkDir(job.userId, job.projectId, job.id));
+      await publishJobCode(job.adapter, jobWorkDir(job.userId, job.projectId, job.id));
       await writeDeliveryProvenance(job, { status: job.status, elapsedSec });
       await indexJobOutputs(job.userId, job.projectId, job.id);
     }

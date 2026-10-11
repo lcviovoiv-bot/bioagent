@@ -61,12 +61,6 @@ export function assertInputBudget(pipelineId: string, files: BudgetFile[]): void
     const rows = Math.max(0, ...files.map((file) => Math.max(0, dataLines(file.text).length - 1)));
     if (rows > 20_000) tooBig(`富集基因表 ${rows} 行，进程内上限 20000（含预排序 GSEA）`);
   }
-  if (pipelineId === "plot-pro-v1") {
-    for (const file of files) {
-      const rows = Math.max(0, dataLines(file.text).length - 1);
-      if (rows > 8_000) tooBig(`${file.name} 有 ${rows} 行，作图上限 8000`);
-    }
-  }
   if (pipelineId === "enzyme-kinetics-v1" || pipelineId === "immunology-assay-v1" || pipelineId === "physiology-v1") {
     for (const file of files) {
       const rows = Math.max(0, dataLines(file.text).length - 1);

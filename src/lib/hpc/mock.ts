@@ -22,7 +22,7 @@ export class MockHpcAdapter implements HpcAdapter {
       elapsedSec: 1,
       logTail: `[mock] submit ${req.pipelineId}\n`,
     });
-    return { externalId };
+    return { externalId, commandDigest: undefined };
   }
 
   async status(externalId: string): Promise<AdapterStatus> {
