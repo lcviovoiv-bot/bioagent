@@ -17,7 +17,7 @@ export const hpcAgentAdapter: HpcAdapter = {
   name: "hpc-agent",
 
   async submit(req: SubmitRequest) {
-    return { externalId: `agent-${req.jobId}` };
+    return { externalId: `agent-${req.jobId}`, commandDigest: undefined };
   },
 
   async status(externalId: string): Promise<AdapterStatus> {

@@ -10,7 +10,7 @@ export class TianheStubAdapter implements HpcAdapter {
   name = "tianhe-stub" as const;
 
   async submit(req: SubmitRequest) {
-    return { externalId: `yh-stub-${req.jobId}` };
+    return { externalId: `yh-stub-${req.jobId}`, commandDigest: undefined };
   }
 
   async status(externalId: string): Promise<AdapterStatus> {

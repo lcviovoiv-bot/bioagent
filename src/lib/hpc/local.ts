@@ -61,7 +61,7 @@ export class LocalRunnerAdapter implements HpcAdapter {
       logTail: rec.log,
     });
     void this.run(externalId, rec);
-    return { externalId };
+    return { externalId, commandDigest: undefined };
   }
 
   private throwIfCancelled(rec: Rec) {

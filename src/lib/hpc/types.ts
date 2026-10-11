@@ -40,7 +40,7 @@ export type StageRequest = {
 
 export interface HpcAdapter {
   name: AdapterName;
-  submit(req: SubmitRequest): Promise<{ externalId: string }>;
+  submit(req: SubmitRequest): Promise<{ externalId: string; commandDigest?: string }>;
   status(externalId: string): Promise<AdapterStatus>;
   cancel(externalId: string): Promise<void>;
   stageIn?(req: StageRequest): Promise<void>;

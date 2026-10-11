@@ -27,7 +27,7 @@ export const biogeniusAdapter: HpcAdapter = {
       workDir: req.workDir,
       confirmToken,
     });
-    return { externalId: started.externalId };
+    return { externalId: started.externalId, commandDigest: undefined };
   },
 
   async status(externalId: string): Promise<AdapterStatus> {

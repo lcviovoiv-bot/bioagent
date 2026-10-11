@@ -384,6 +384,96 @@ export function mapYhqueueState(raw: string): JobStatus {
   return "failed";
 }
 
+/** `[[HH:]MM:]SS`, `D-HH:MM:SS`, or bare seconds to seconds. Unparseable text is 0. */
+export function parseElapsedSeconds(text: string): number {
+  const trimmed = text.trim();
+  // Try full formats first: D-HH:MM:SS or HH:MM:SS or MM:SS
+  const match = trimmed.match(/^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)(?:\.\d+)?$/);
+  if (match) {
+    const [, d, h, m, s] = match;
+    if (h === undefined && d === undefined) return Number(m) * 60 + Number(s);
+    return Number(d || 0) * 86400 + Number(h || 0) * 3600 + Number(m) * 60 + Number(s);
+  }
+  // Bare seconds (no colon)
+  const bare = Number(trimmed);
+  return Number.isFinite(bare) && bare >= 0 ? Math.floor(bare) : 0;
+}
+
+export type YhacctRow = {
+  jobId: string;
+  state: string;
+  exitCode: number | null;
+  signal: number | null;
+  elapsedSec: number;
+  raw: string;
+};
+
+/**
+ * Parse `yhacct` output for ONE job id.
+ *
+ * Only rows whose first column is exactly the cluster job id (or a `.batch`
+ * / `.extern` step of it) count. A substring match let a job id such as `42`
+ * pick up the state of `4242`. Columns are read from the header when present
+ * (`JobID State ExitCode Elapsed`), else the legacy `id STATE exit:sig` shape.
+ */
+export function parseYhacctRows(output: string, clusterJobId: string): YhacctRow[] {
+  const lines = output.split(/\r?\n/);
+  let columns: string[] | null = null;
+  const rows: YhacctRow[] = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || /^[-\s]+$/.test(trimmed)) continue;
+    const parts = trimmed.split(/\s+/);
+    if (/^jobid$/i.test(parts[0])) {
+      columns = parts.map((p) => p.toLowerCase());
+      continue;
+    }
+    const head = parts[0].split(".")[0];
+    if (head !== clusterJobId) continue;
+    const at = (name: string, fallback: number) => {
+      const i = columns ? columns.indexOf(name) : fallback;
+      return i >= 0 && i < parts.length ? parts[i] : "";
+    };
+    const state = (at("state", 1) || "").toUpperCase();
+    const exit = (at("exitcode", 2) || "").match(/^(\d+):(\d+)$/);
+    rows.push({
+      jobId: parts[0],
+      state,
+      exitCode: exit ? Number(exit[1]) : null,
+      signal: exit ? Number(exit[2]) : null,
+      elapsedSec: parseElapsedSeconds(at("elapsed", -1)),
+      raw: trimmed,
+    });
+  }
+  return rows;
+}
+
+/**
+ * Collapse accounting rows into one outcome. A job whose scheduler state is
+ * COMPLETED but whose exit code is non-zero failed: its steps wrote nothing
+ * trustworthy, and billing it as a success would settle a broken run.
+ */
+export function summarizeYhacct(
+  rows: YhacctRow[],
+): { state: JobStatus; elapsedSec: number; exitCode: number | null; found: boolean } {
+  if (!rows.length) return { state: "failed", elapsedSec: 0, exitCode: null, found: false };
+  const main = rows.find((row) => !row.jobId.includes(".")) ?? rows[0];
+  const elapsedSec = Math.max(0, ...rows.map((row) => row.elapsedSec));
+  const nonZero = rows.find((row) => row.exitCode !== null && row.exitCode !== 0);
+  const state = main.state.replace(/\+$/, "");
+  if (/^(CANCELLED|CA)/.test(state)) return { state: "cancelled", elapsedSec, exitCode: main.exitCode, found: true };
+  if (/^(FAILED|F|TIMEOUT|TO|NODE_FAIL|NF|OUT_OF_MEMORY|OOM|BOOT_FAIL)/.test(state)) {
+    return { state: "failed", elapsedSec, exitCode: nonZero?.exitCode ?? main.exitCode, found: true };
+  }
+  if (/^(COMPLETED|CD)/.test(state)) {
+    if (nonZero) return { state: "failed", elapsedSec, exitCode: nonZero.exitCode, found: true };
+    return { state: "completed", elapsedSec, exitCode: main.exitCode ?? 0, found: true };
+  }
+  if (/^(PENDING|PD|CONFIGURING|CF)/.test(state)) return { state: "queued", elapsedSec, exitCode: null, found: true };
+  if (/^(RUNNING|R|COMPLETING|CG)/.test(state)) return { state: "running", elapsedSec, exitCode: null, found: true };
+  return { state: "failed", elapsedSec, exitCode: main.exitCode, found: true };
+}
+
 /** Best-effort parse of `yhqueue` / `squeue`-like lines for one job id. */
 export function parseYhqueueStatus(
   output: string,
@@ -391,8 +481,10 @@ export function parseYhqueueStatus(
 ): { state: JobStatus; raw: string; found: boolean } {
   const lines = output.split(/\r?\n/);
   for (const line of lines) {
-    if (!line.includes(clusterJobId)) continue;
     const parts = line.trim().split(/\s+/);
+    // The job id is its own column. `includes` matched 42 inside 4242 and
+    // inside any partition, name, or node field that contained the digits.
+    if (!parts.some((p) => p === clusterJobId)) continue;
     if (parts.length < 2) continue;
     // Common: JOBID … ST …  — state is often a short token
     const stateTok =

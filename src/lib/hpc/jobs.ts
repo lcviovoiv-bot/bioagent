@@ -885,6 +885,13 @@ export async function confirmAndSubmit(
           projectId: plan.projectId,
           queue,
         });
+        if (adapterName === "tianhe-yh" && "commandDigest" in submitted && submitted.commandDigest) {
+          try {
+            await writeFile(join(workDir, "out", ".command-digest"), submitted.commandDigest as string, "utf8");
+          } catch {
+            // Non-critical metadata; do not block the submit.
+          }
+        }
       }
     } catch (e) {
       const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
@@ -1500,6 +1507,7 @@ async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: s
     }
   };
   let tianheCode: { platformRevision: string; fileListSha256: string } | null = null;
+  let commandDigest: string | null = null;
   if (onTianhe) {
     try {
       const rev = JSON.parse(await readFile(join(outDir, "code", "tianhe", "REVISION.json"), "utf8")) as {
@@ -1509,6 +1517,11 @@ async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: s
       tianheCode = { platformRevision: rev.platformRevision || "unknown", fileListSha256: rev.fileListSha256 || "" };
     } catch {
       tianheCode = null;
+    }
+    try {
+      commandDigest = (await readFile(join(outDir, ".command-digest"), "utf8")).trim();
+    } catch {
+      commandDigest = null;
     }
   }
   const provenance = {
@@ -1530,6 +1543,7 @@ async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: s
     // `producedBy` says which code made the results. For Tianhe jobs that is the
     // pipelines/tianhe runtime, not the customer demo script in code/analysis.py.
     producedBy: onTianhe ? "tianhe-runtime" : "customer-script",
+    scheduler: onTianhe && commandDigest ? { submitCommandSha256: commandDigest } : null,
     tianheCode,
     outputChecksums: onTianhe
       ? { file: "SHA256SUMS", sha256: await fileDigest("SHA256SUMS"), verifiedOnRetrieve: true }
