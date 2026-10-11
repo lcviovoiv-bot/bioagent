@@ -120,6 +120,89 @@ describe("analysis script bundle", () => {
     }
   });
 
+  it("never rewrites SHA-verified Tianhe results and ships the code that ran", async () => {
+    const { mkdir, writeFile, readdir } = await import("node:fs/promises");
+    const { createHash } = await import("node:crypto");
+    const workDir = await mkdtemp(join(tmpdir(), "analysis-tianhe-"));
+    dirs.push(workDir);
+    await mkdir(join(workDir, "in"), { recursive: true });
+    await writeFile(join(workDir, "in", "deg.tsv"), "gene\tlog2FoldChange\tpadj\nTp53\t2.0\t0.01\n", "utf8");
+    await writeAnalysisBundle(workDir, {
+      planId: "plan_tianhe_publish",
+      pipelineId: "plot-pro-v1",
+      pipelineName: "Pro",
+      sampleCount: 1,
+      steps: [{ label: "出图", tools: "plot" }],
+      inputs: [{ name: "deg.tsv", stagedPath: "in/deg.tsv" }],
+      params: { kind: "heatmap" },
+    });
+    const figure = "<svg>retrieved from tianhe</svg>";
+    await mkdir(join(workDir, "out", "figures"), { recursive: true });
+    await writeFile(join(workDir, "out", "figures", "heatmap.svg"), figure, "utf8");
+    await writeFile(join(workDir, "out", "REPORT.md"), "# 图版\n", "utf8");
+
+    await publishAnalysisCode(workDir, { executor: "tianhe", platformRevision: "abc1234" });
+
+    assert.equal(await readFile(join(workDir, "out", "figures", "heatmap.svg"), "utf8"), figure);
+    assert.deepEqual((await readdir(join(workDir, "out", "figures"))).sort(), ["heatmap.svg"]);
+    await assert.rejects(() => readFile(join(workDir, "out", "volcano.svg"), "utf8"));
+    await assert.rejects(() => readFile(join(workDir, "out", "results", "analysis_steps.tsv"), "utf8"));
+
+    const analysis = await readFile(join(workDir, "out", "code", "tianhe", "analysis.py"), "utf8");
+    const repoAnalysis = await readFile(join(process.cwd(), "pipelines", "tianhe", "analysis.py"), "utf8");
+    assert.equal(analysis, repoAnalysis);
+    const sums = await readFile(join(workDir, "out", "code", "tianhe", "SHA256SUMS"), "utf8");
+    const expected = createHash("sha256").update(repoAnalysis).digest("hex");
+    assert.match(sums, new RegExp(`${expected}  analysis\\.py`));
+    assert.match(sums, /plots\/render\.py/);
+    const revision = JSON.parse(await readFile(join(workDir, "out", "code", "tianhe", "REVISION.json"), "utf8"));
+    assert.equal(revision.platformRevision, "abc1234");
+
+    const reproduce = await readFile(join(workDir, "out", "code", "REPRODUCE.md"), "utf8");
+    assert.match(reproduce, /天河/);
+    assert.match(reproduce, /不是下面|演示脚本/);
+    assert.match(reproduce, /abc1234/);
+    const report = await readFile(join(workDir, "out", "REPORT.md"), "utf8");
+    assert.match(report, /code\/tianhe\//);
+    assert.match(report, /`figures\/heatmap\.svg`/);
+    const guide = await readFile(join(workDir, "out", "使用说明.md"), "utf8");
+    assert.match(guide, /本次结果在天河上计算/);
+    const params = JSON.parse(await readFile(join(workDir, "out", "code", "params.json"), "utf8"));
+    assert.equal(params.figure.kind, "heatmap", "a confirmed heatmap must not be recorded as a volcano");
+  });
+
+  it("builds the task.json figure fields from plan params", async () => {
+    const { figureTaskParams } = await import("../src/lib/plan/analysis-script");
+    assert.deepEqual(figureTaskParams({ kind: "box", padjCutoff: "0.01", log2fcCutoff: 2, topN: "15" }), {
+      kind: "box",
+      padj: 0.01,
+      absLog2Fc: 2,
+      topN: 15,
+    });
+    assert.deepEqual(figureTaskParams({ padj: "not-a-number" }), {});
+    assert.deepEqual(figureTaskParams(undefined), {});
+  });
+
+  it("lists figures from nested folders but not shipped source trees", async () => {
+    const { mkdir, writeFile } = await import("node:fs/promises");
+    const workDir = await mkdtemp(join(tmpdir(), "analysis-nested-"));
+    dirs.push(workDir);
+    await writeAnalysisBundle(workDir, {
+      planId: "plan_nested",
+      pipelineId: "plot-agent-v1",
+      pipelineName: "Plot",
+      sampleCount: 1,
+      steps: [{ label: "出图" }],
+      inputs: [{ name: "deg.tsv" }],
+    });
+    await mkdir(join(workDir, "out", "figures"), { recursive: true });
+    await writeFile(join(workDir, "out", "figures", "pca.pdf"), "pdf", "utf8");
+    await writeFile(join(workDir, "out", "REPORT.md"), "# 图版\n", "utf8");
+    await publishAnalysisCode(workDir, { executor: "tianhe", platformRevision: "r1" });
+    const report = await readFile(join(workDir, "out", "REPORT.md"), "utf8");
+    assert.match(report, /`figures\/pca\.pdf`/);
+  });
+
   it("ships the differential script for bulk counts and the cluster script for FASTQ", async () => {
     const { mkdir, writeFile } = await import("node:fs/promises");
     const bulk = await mkdtemp(join(tmpdir(), "analysis-bulk-"));

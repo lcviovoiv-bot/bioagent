@@ -26,7 +26,7 @@ import { resolveGenome, tianheRefRoot, type GenomeChoice } from "@/lib/genomes/r
 import { getPipeline, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
 import { isTransientGatewayFailure } from "@/lib/hpc/gateway";
 import { createHash } from "crypto";
-import { mkdir, readFile, readdir, rm, stat } from "fs/promises";
+import { mkdir, readFile, readdir, rm, stat, writeFile } from "fs/promises";
 import { join, relative } from "path";
 
 async function localFiles(root: string) {
@@ -419,6 +419,7 @@ export class TianheYhAdapter implements HpcAdapter {
     await rm(join(req.workDir, "out"), { recursive: true, force: true });
     const copied = await client.download(`${scratch}/out`, req.workDir);
     if (copied.code !== 0) throw new HisGatewayNotConnectedError("stage-out 下载失败。");
+    const verified: string[] = [];
     for (const line of manifest.stdout.trim().split(/\r?\n/)) {
       const match = line.match(/^([a-f0-9]{64})\s+\*?\.\/(.+)$/i);
       if (!match) throw new HisGatewayNotConnectedError("远端结果清单格式无效。");
@@ -426,7 +427,13 @@ export class TianheYhAdapter implements HpcAdapter {
       if ((await sha256Path(local)) !== match[1].toLowerCase()) {
         throw new HisGatewayNotConnectedError(`stage-out SHA-256 校验失败：${match[2]}`);
       }
+      verified.push(`${match[1].toLowerCase()}  ${match[2]}`);
     }
+    // Persist the manifest the cluster produced and this download matched, so the
+    // delivered package carries the same checksums the platform verified.
+    // The list excludes itself; `sha256sum -c SHA256SUMS` runs from out/.
+    const sums = verified.filter((row) => !/\s{2}SHA256SUMS$/.test(row));
+    await writeFile(join(req.workDir, "out", "SHA256SUMS"), sums.join("\n") + "\n", "utf8");
     // Keep a copy of out/ before the scratch tree is reclaimed, so a delivered
     // job can still be audited later.
     await archiveJobOut(client, scratch, req.jobId);

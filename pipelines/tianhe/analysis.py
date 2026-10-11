@@ -31,6 +31,7 @@ references exit instead of writing a placeholder report.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -658,7 +659,17 @@ FALLBACK_SEED = 1
 
 
 def resolve_plan_seed(data: Path) -> int | None:
+    """Plan seed from ZS_SEED, then code/task.json, then code/seed.txt."""
     raw = os.environ.get("ZS_SEED", "").strip()
+    if not raw:
+        task = data / "code" / "task.json"
+        if task.is_file():
+            try:
+                payload = json.loads(task.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                payload = None
+            if isinstance(payload, dict) and payload.get("seed") not in (None, ""):
+                raw = str(payload["seed"]).strip()
     if not raw:
         seed_file = data / "code" / "seed.txt"
         raw = seed_file.read_text(encoding="utf-8").strip() if seed_file.is_file() else ""
@@ -3262,23 +3273,35 @@ def main(argv: list[str]) -> int:
     global PLAN_SEED
     PLAN_SEED = resolve_plan_seed(data)
     outputs = runner(data, out)
+    scipy_version = ""
+    if _scipy_hypergeom is not None:
+        try:
+            import scipy  # type: ignore
+
+            scipy_version = str(scipy.__version__)
+        except Exception:  # pragma: no cover - version probe only
+            scipy_version = "unknown"
     manifest = {
         "pipelineId": chosen,
         "runner": "tianhe-yh",
         "python": sys.version.split()[0],
         "scipy": _scipy_hypergeom is not None,
+        "scipyVersion": scipy_version,
         # The seed that kmeans really used: the plan seed when shipped, else the legacy constant.
         "seed": PLAN_SEED if PLAN_SEED is not None else FALLBACK_SEED,
         "seedSource": "plan" if PLAN_SEED is not None else "fallback-constant",
         "outputs": outputs,
     }
     (out / "outputs.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    lines = ["id\tpath\tkind\tbytes"]
+    lines = ["id\tpath\tkind\tbytes\tsha256"]
     for item in outputs:
         path = out / item["path"]
-        lines.append(f"{item['id']}\t{item['path']}\t{item['kind']}\t{path.stat().st_size if path.is_file() else 0}")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
+        lines.append(
+            f"{item['id']}\t{item['path']}\t{item['kind']}\t{path.stat().st_size if path.is_file() else 0}\t{digest}"
+        )
     (out / "MANIFEST.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"pipeline={chosen} outputs={len(outputs)} scipy={_scipy_hypergeom is not None}")
+    print(f"pipeline={chosen} outputs={len(outputs)} scipy={scipy_version or False}")
     return 0
 
 
