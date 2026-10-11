@@ -19,14 +19,14 @@ ZS_UP <- "#D55E00"
 ZS_DOWN <- "#0072B2"
 ZS_NS <- "#999999"
 
-# Prefer Arial/Helvetica, else the metric-compatible Liberation Sans, else the
-# bundled DejaVu Sans. The chosen family is recorded in the provenance file.
+# Fixed by default so the same job draws the same figure on every Tianhe node
+# (probing installed fonts made the choice depend on which node ran the job).
+# ZS_FONT_FAMILY opts into another family. The family is recorded in the provenance file.
 zs_font_family <- function() {
+  want <- Sys.getenv("ZS_FONT_FAMILY", "DejaVu Sans")
   have <- tryCatch(unique(systemfonts::system_fonts()$family), error = function(e) character())
-  for (f in c("Arial", "Helvetica", "Liberation Sans", "Nimbus Sans", "DejaVu Sans")) {
-    if (f %in% have) return(f)
-  }
-  "sans"
+  if (!(want %in% have)) stop(sprintf("font '%s' is not installed; set ZS_FONT_FAMILY to an installed family", want), call. = FALSE)
+  want
 }
 
 ZS_FAMILY <- zs_font_family()

@@ -34,12 +34,17 @@ m <- m[stats::complete.cases(m), , drop = FALSE]
 
 # Normalize: log2(x+1), CPM, or voom transform
 if (norm_method == "cpm") {
-  # CPM normalization: count per million
+  # log2(CPM + 1): library-size scaled, then log-transformed
   lib_sizes <- colSums(m)
+  if (any(lib_sizes <= 0)) zs_fail("--norm cpm: a sample has zero total counts")
   lm <- t(t(m) / lib_sizes * 1e6)
   lm <- log2(lm + 1)
 } else if (norm_method == "voom") {
-  # edgeR voom: mean-variance trend modeling
+  # edgeR/limma live in the r_bio env on Tianhe (no internet to install them into zs_viz).
+  # Same R version, so appending its library is safe. ZS_EXTRA_RLIB overrides the path.
+  extra_lib <- Sys.getenv("ZS_EXTRA_RLIB", file.path(Sys.getenv("HOME"), "biomni-e1/mamba-root/envs/r_bio/lib/R/library"))
+  if (!requireNamespace("edgeR", quietly = TRUE) && dir.exists(extra_lib)) .libPaths(c(.libPaths(), extra_lib))
+  if (!requireNamespace("edgeR", quietly = TRUE)) zs_fail("--norm voom needs edgeR/limma; not found in zs_viz or ZS_EXTRA_RLIB")
   suppressPackageStartupMessages(library(edgeR))
   dge <- DGEList(counts = m)
   dge <- calcNormFactors(dge)

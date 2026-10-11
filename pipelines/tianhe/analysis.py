@@ -1646,7 +1646,15 @@ def plot_pro(data: Path, out: Path) -> list[dict]:
     figures = out / "figures"
     figures.mkdir(parents=True, exist_ok=True)
     render = Path(__file__).resolve().parent / "plots" / "render.py"
-    cmd = [sys.executable, str(render), "--data", str(data), "--out", str(figures), "--kind", kind]
+    # The platform stages inputs under <task>/in/, like every other runner here.
+    # render.py reads --data directly, so it must point at that folder.
+    inputs = data / "in"
+    cmd = [sys.executable, str(render), "--data", str(inputs), "--out", str(figures), "--kind", kind]
+    norm = requested_field(data, "ZS_PLOT_NORM", ["norm", "normalization"])
+    if norm:
+        if norm not in {"log2", "cpm", "voom"}:
+            raise SystemExit(f"归一化 {norm} 不受支持。可选：log2, cpm, voom。作业失败。")
+        cmd += ["--norm", norm]
     for flag, env_name, keys in (
         ("--padj", "ZS_PLOT_PADJ", ["padj", "padjCutoff"]),
         ("--abs-log2fc", "ZS_PLOT_LOG2FC", ["absLog2Fc", "log2fcCutoff"]),

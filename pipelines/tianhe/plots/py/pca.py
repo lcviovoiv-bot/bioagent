@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -26,11 +27,14 @@ BASE_PT = 7
 
 
 def pick_font() -> str:
+    # Fixed by default: probing installed fonts made the same job pick Liberation Sans
+    # on one Tianhe node and DejaVu Sans on another, so figures depended on scheduling.
+    # DejaVu Sans ships with matplotlib. ZS_FONT_FAMILY opts into another family.
+    want = os.environ.get("ZS_FONT_FAMILY", "DejaVu Sans")
     have = {f.name for f in font_manager.fontManager.ttflist}
-    for name in ("Arial", "Helvetica", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"):
-        if name in have:
-            return name
-    return "sans-serif"
+    if want not in have:
+        raise SystemExit(f"font '{want}' is not installed; set ZS_FONT_FAMILY to an installed family")
+    return want
 
 
 def read_matrix(path: Path):

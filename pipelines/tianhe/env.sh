@@ -20,10 +20,12 @@ tianhe_activate_envs() {
   r_env="${TIANHE_R_ENV:-}"
   r_prefix="${TIANHE_R_PREFIX:-}"
   if [[ -z "$r_prefix" && -n "$r_env" ]]; then
-    r_prefix="${mamba_root}/envs/${r_env}"
+    r_prefix="${mamba_root}/mamba-root/envs/${r_env}"
   fi
   if [[ -x "$mamba_bin" ]]; then
-    export MAMBA_ROOT_PREFIX="$mamba_root"
+    # Environments live under <root>/mamba-root/envs. Pointing the root prefix at
+    # <root> itself makes `micromamba activate <name>` look in <root>/envs and fail.
+    export MAMBA_ROOT_PREFIX="${TIANHE_MAMBA_PREFIX:-${mamba_root}/mamba-root}"
     # shellcheck disable=SC1090
     eval "$("$mamba_bin" shell hook -s bash)"
     micromamba activate "$py_env"

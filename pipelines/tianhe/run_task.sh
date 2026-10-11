@@ -29,7 +29,24 @@ export ZS_REF_ROOT="${ZS_REF_ROOT:-${9:-${TIANHE_REF_ROOT:-/vol8/home/hnyy_lc/zh
 export ZS_SPECIES="${ZS_SPECIES:-${10:-}}"
 export ZS_GENOME_BUILD="${ZS_GENOME_BUILD:-${11:-}}"
 
-SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# yhbatch runs a private copy of this file (/tmp/slurmd/job<ID>/slurm_script), so
+# BASH_SOURCE no longer points at the install directory that holds env.sh and
+# analysis.py. Prefer an explicit override, then a directory that has both
+# siblings, then the production install path.
+SCRIPT_DIR=""
+for candidate in \
+  "${TIANHE_PIPELINE_DIR:-}" \
+  "$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" \
+  "${TIANHE_PIPELINE_ROOT:-/vol8/home/hnyy_lc/biogenius-agent}/pipelines/tianhe"; do
+  if [[ -n "$candidate" && -f "$candidate/env.sh" && -f "$candidate/analysis.py" ]]; then
+    SCRIPT_DIR="$candidate"
+    break
+  fi
+done
+if [[ -z "$SCRIPT_DIR" ]]; then
+  echo "ERROR: cannot locate env.sh/analysis.py (set TIANHE_PIPELINE_DIR)" >&2
+  exit 3
+fi
 OUT_DIR="$DATA_DIR/out"
 mkdir -p "$DATA_DIR/in" "$OUT_DIR" "$DATA_DIR/work" "$DATA_DIR/code"
 touch "$OUT_DIR/task.log"
@@ -49,7 +66,10 @@ echo "node=$(hostname) arch=$(uname -m) scratch=$DATA_DIR"
 #   ZS_VARIANT_MODE   somatic | tumor-normal selects Mutect2 when names do not.
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/env.sh"
+# conda activate.d hooks (openjdk, gcc, ...) read unset variables, which `set -u` turns into a hard failure.
+set +u
 tianhe_activate_envs
+set -u
 LOCAL_LIBS="${TIANHE_LOCAL_LIBS:-/vol8/home/hnyy_lc/zhisheng-test/libs}"
 if [[ -d "$LOCAL_LIBS" ]]; then
   export LD_LIBRARY_PATH="${LOCAL_LIBS}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
