@@ -351,9 +351,9 @@ settleBill({ actualFen })
 
 ---
 
-## 8. 关闭品类：人源 WGS / 单细胞 / 96 核
+## 8. 关闭品类：人源 WGS / 单细胞
 
-目录（`src/lib/pipelines/catalog.ts` `COMING_SOON`）：`scrna-seq-v1`、`wgs-v1`、`sandbox-96`。运维页灰显「即将上线」。
+目录（`src/lib/pipelines/catalog.ts` `COMING_SOON`）：`scrna-seq-v1`、`wgs-v1`。运维页灰显「即将上线」。
 
 **main 上真实闸门**
 
@@ -361,7 +361,7 @@ settleBill({ actualFen })
 | --- | --- | --- |
 | `getPipeline` / `pipelinePriceFen` | **能** | 未知 id 抛错；确认与 `POST /api/plans` 都走这里 |
 | `LocalRunnerAdapter` | **能**（第二道） | 非 plot/bulk → failed |
-| `runZhisheng` 正则 | **不能可靠拒绝** | 无 WGS/scRNA/96 核分支；「单细胞 RNA」会起草 Bulk |
+| `runZhisheng` 正则 | **不能可靠拒绝** | 无 WGS/scRNA 分支；「单细胞 RNA」会起草 Bulk |
 | DeepSeek 提示 | 仅文案 | 仍可能谈 WGS；不建计划 |
 | 计划栏 disclaimer | 仅文案 | 不拦 API |
 | `yhbatch` 的 hg38 | 未接入 | 不构成执行面 |
@@ -384,9 +384,9 @@ settleBill({ actualFen })
 | PR | 相对 main | 对「对话→确认→冻结→结算」 |
 | --- | --- | --- |
 | **#2** vendor `upstream/` | 已合入 | **无**。产品不 import `upstream/`。 |
-| **#1** BioGenius 品牌 + `vendor/biogenius` 网关 | 开放 | **有，且削弱关闭品类。** 新增 `biogenius-v1` 与 `classifyZhishengQuery`：`单细胞\|wgs\|全基因组` → 调 Python Plan Agent 并起草可确认计划；`COMING_SOON` 几乎只剩 96 核。冻钱仍在确认后。人源 WGS 仅当「人源.*WGS」才 `coming_soon`。 |
+| **#1** BioGenius 品牌 + `vendor/biogenius` 网关 | 开放 | **有，且削弱关闭品类。** 新增 `biogenius-v1` 与 `classifyZhishengQuery`：`单细胞\|wgs\|全基因组` → 调 Python Plan Agent 并起草可确认计划；`COMING_SOON` 几乎清空。冻钱仍在确认后。人源 WGS 仅当「人源.*WGS」才 `coming_soon`。 |
 | **#3** TB 登记 + CLI + 体检（基于 #1） | 开放 | **数据面有，账本无。** `hpc://` / `biogenius sync` / 表型体检；对话多 `data_qa`。确认冻结未改。scRNA/WGS 仍可能进 BioGenius 规划。 |
-| **#4** 检索 / Know-How / 失败修订 / 真沙箱 | 开放（基于 main） | **Agent 层有，账本无。** `matchClosedOffering` **先拒绝** WGS/scRNA/96 核；检索选流程，正则兜底；失败只出新 draft。`runPlotInSandbox` 才有禁网+超时。`runZhisheng` 仍不在修订时建 TaskBill。 |
+| **#4** 检索 / Know-How / 失败修订 / 真沙箱 | 开放（基于 main） | **Agent 层有，账本无。** `matchClosedOffering` **先拒绝** WGS/scRNA；检索选流程，正则兜底；失败只出新 draft。`runPlotInSandbox` 才有禁网+超时。`runZhisheng` 仍不在修订时建 TaskBill。 |
 | **#5** 浅色主题 | 开放 | **无。** 主题 token / 设置 Sheet。 |
 | #6 / #7（未点名） | 开放 | #6 钱包支付通道（改充值，不改冻结）。#7 大文件分片（改上传，不改结算）。#5 内容已被 #6 声明吸收。 |
 
@@ -463,7 +463,7 @@ settleBill({ actualFen })
 
 1. `resolveUserId` 一律 `fallbackDemo: false`；空 token 失败；token 改为随机、可吊销、带 TTL；去掉 `?userId=`。  
 2. `confirmAndSubmit` 单事务：冻钱 + 标记 confirmed **早于** submit；失败补偿 `forfeitBill`/`settleBill(0)`；用 `status` 或唯一约束防双提交。  
-3. 对话层显式拒绝 WGS / scRNA / 96 核（可摘 PR #4 `policy.ts`），且拒绝优先于 `/rna/`。  
+3. 对话层显式拒绝 WGS / scRNA（可摘 PR #4 `policy.ts`），且拒绝优先于 `/rna/`。  
 4. 删除或用 `NODE_ENV` 关掉 `forceAccruedFen` PATCH 与「模拟欠费熔断」。  
 5. `/api/ops` 鉴权；演示用户不要跨前缀读 blob。  
 6. 下载接口用 cookie 或短时签名 URL；`<a href>` 才能工作。  

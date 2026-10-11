@@ -84,12 +84,9 @@ export async function executeRealRunner(input: {
     2,
   );
   await writeFile(join(outDir, "outputs.json"), outputsJson + "\n", "utf8");
-  const where =
-    pipe.id === "sandbox-96"
-      ? "天河交互队列上的真实会话（只有调度器返回作业号才写 session.json；不足 96 核或网关未接通则失败）"
-      : isHeavyTianheRunner(pipe.id)
-        ? "真实统计（生产提交到天河 yhbatch；本地或测试复算同一结果合同，不是占位结果）"
-        : "真实统计（生产机进程内计算，输入超过规模上限会拒绝；不是占位结果）";
+  const where = isHeavyTianheRunner(pipe.id)
+    ? "真实统计（生产提交到天河 yhbatch；本地或测试复算同一结果合同，不是占位结果）"
+    : "真实统计（生产机进程内计算，输入超过规模上限会拒绝；不是占位结果）";
   const report = renderReport(pipe.name, pipe.id, pipe.priceCopy, where, result.summary, result.method, result.limitations, result.outputs);
   await writeFile(join(outDir, "REPORT.md"), report, "utf8");
   const manifest = [

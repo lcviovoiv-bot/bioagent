@@ -46,7 +46,6 @@ export function matchPipelineIntent(query: string): PipelineIntent | null {
     };
   };
 
-  if (hit(q, /96\s*核|交互沙箱|sandbox-96|租核/i)) return pack("sandbox-96", { kind: "sandbox" });
   if (hit(q, /文献检索|pubmed|arxiv|scholar/i)) return pack("literature-search-v1");
   if (hit(q, /实验方案|protocols? lookup|thermo.?fisher 方案/i)) return pack("protocols-lookup-v1");
   if (hit(q, /液体工作站|pylabrobot/i)) return pack("lab-liquid-handler-v1");

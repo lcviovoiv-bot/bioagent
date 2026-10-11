@@ -78,9 +78,8 @@
 | wgs-v1 | WGS 重测序 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：已呼叫 VCF 只汇总。FASTQ/BAM 用 manifest 的 bwa 与 fasta 做 BWA-MEM（或 BWA-MEM2）、samtools 排序索引、GATK HaplotypeCaller；肿瘤/正常用 Mutect2。未点名且 GATK 缺失时胚系回退 bcftools，否则失败，不返回占位位点。 | S | P1 |
 | protein-design-v1 | 蛋白设计 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | stub | REPORT.md, MANIFEST.tsv | 需要 GPU 与 LigandMPNN/BindCraft 权重。权重未捆绑，缺 GPU 或权重时拒绝，不返回设计序列。 | L | P2 |
 | sc-foundation-v1 | 单细胞基础模型注释 | 2 | 天河（脚本未接通，生产环境拒绝提交） | stub | hybrid | REPORT.md, MANIFEST.tsv | 需要 GPU 与 scGPT/scFoundation 权重。权重未捆绑，缺则拒绝，不跑 Foundation-lite。 | L | P2 |
-| sandbox-96 | 96 核交互沙箱 | 3 | 可提交。天河队列空闲不少于 96 核且作业进入运行后写会话；否则 needs_env / needs_feature，不返回占位会话 | real | stub | session.json, REPORT.md | 缺 BIOGENIUS_INTERACTIVE_QUEUE 或 BIOGENIUS_HOURLY_BILLING=1 时 needs_env。网关未接通、空闲不足 96 核、没有作业号或尚未运行时 needs_feature。进入运行后写 session.json，按实际占用秒结算小时价；未打开则收费 0。 | S | P3 |
 
-共 69 个 SKU。
+共 68 个 SKU。
 
 ## 阶段
 
@@ -90,10 +89,10 @@
 
 ## 仍未接通
 
-下面这些没有阶段 1 的真实 runner。`sandbox-96` 可以提交：缺交互队列或按时计费时 needs_env，分区空闲不足 96 核、作业未运行或网关未接通时 needs_feature，只有进入运行才写会话。其余条目在生产环境拒绝提交，不会返回占位结果。原因和分组见 `docs/batch-d-leftovers.md`。
+下面这些没有阶段 1 的真实 runner。它们在生产环境拒绝提交，不会返回占位结果。原因和分组见 `docs/batch-d-leftovers.md`。
 `physiology-v1`、`tf-motif-v1`、`crispr-edit-v1` 已在阶段 1 进程内运行，故意没有 `analysis.py` 副本。
 `wgs-v1` / `wes-v1` 在天河对 FASTQ/BAM 做 BWA-MEM（或 BWA-MEM2）、samtools 与 GATK；未点名且 GATK 缺失时胚系才回退 bcftools。已呼叫 VCF 仍只汇总。工具、参考或点名的其他 caller 缺失则失败，不返回占位位点。生产机进程内不跑这条比对。`ngs-analysis-v1` 会把 WGS/WES assay 转给这两条。RCTD / SPOTlight、CIBERSORTx、ABC、ASCAT / NMF 在对应 SKU 上请求即失败，不用表级结果冒充。
-`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 也在阶段 1 进程内运行，故意没有 `analysis.py` 副本。`protein-design-v1`、`sc-foundation-v1` 仍不接通。`bioimaging-seg-v1` 只做小图阈值原型，不把阈值结果写成 nnU-Net。`sandbox-96` 走天河交互队列：空闲不少于 96 核且作业进入运行才写 session.json，并按占用秒结算；否则失败，不写占位会话。
+`fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 也在阶段 1 进程内运行，故意没有 `analysis.py` 副本。`protein-design-v1`、`sc-foundation-v1` 仍不接通。`bioimaging-seg-v1` 只做小图阈值原型，不把阈值结果写成 nnU-Net。
 
 - `protein-design-v1` 蛋白设计
 - `sc-foundation-v1` 单细胞基础模型注释

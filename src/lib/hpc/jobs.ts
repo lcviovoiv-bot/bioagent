@@ -55,7 +55,6 @@ import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { stageServerRunnerDemo } from "@/lib/pipelines/real/demo";
 import { executeRealRunner, userFacingAdapterError } from "@/lib/pipelines/real/framework";
-import { settleRecordedSandboxSession } from "@/lib/pipelines/real/sandbox-session";
 import { hasRealRunner } from "@/lib/pipelines/real/registry";
 import { runPipelineStub } from "@/lib/pipelines/stub";
 import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
@@ -1227,19 +1226,11 @@ async function terminalBillAmount(input: {
   timeSec: number;
   status: string;
   dryRun?: boolean;
-}): Promise<{ computeFen: number; actualFen: number; sandboxNote: string | null }> {
-  if (input.dryRun) return { computeFen: 0, actualFen: 0, sandboxNote: null };
-  if (input.pipelineId === "sandbox-96") {
-    const status =
-      input.status === "completed" || input.status === "cancelled" || input.status === "paused_forfeit"
-        ? input.status
-        : "failed";
-    const settled = await settleRecordedSandboxSession(jobWorkDir(input.userId, input.projectId, input.jobId), status);
-    return { computeFen: settled.chargeFen, actualFen: settled.chargeFen, sandboxNote: settled.note };
-  }
+}): Promise<{ computeFen: number; actualFen: number }> {
+  if (input.dryRun) return { computeFen: 0, actualFen: 0 };
   const compute = coreHourFen(input.cpus, input.elapsedSec);
   const price = input.status === "completed" ? pipelinePriceFen(input.pipelineId, input.sampleCount, input.timeSec) : 0;
-  return { computeFen: compute, actualFen: compute + input.tokenFen + price, sandboxNote: null };
+  return { computeFen: compute, actualFen: compute + input.tokenFen + price };
 }
 
 export async function syncJob(jobId: string, opts?: { request?: Request }) {
@@ -1356,7 +1347,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
           jobId: job.id,
           workflowMetaJson: job.workflowMetaJson,
           actualFen: amount.actualFen,
-          note: amount.sandboxNote || "交付验收失败结算",
+          note: "交付验收失败结算",
           request: opts?.request,
         });
       }
@@ -1390,7 +1381,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         jobId: job.id,
         workflowMetaJson: job.workflowMetaJson,
         actualFen: amount.actualFen,
-        note: amount.sandboxNote || "任务完成结算",
+        note: "任务完成结算",
         request: opts?.request,
       });
     }
@@ -1452,7 +1443,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         jobId: job.id,
         workflowMetaJson: job.workflowMetaJson,
         actualFen: amount.actualFen,
-        note: amount.sandboxNote || (st.status === "cancelled" ? "取消结算" : "失败结算"),
+        note: st.status === "cancelled" ? "取消结算" : "失败结算",
         mode: st.status === "cancelled" ? "forfeit" : "settle",
         request: opts?.request,
       });
@@ -1706,7 +1697,7 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       jobId: job.id,
       workflowMetaJson: job.workflowMetaJson,
       actualFen: amount.actualFen,
-      note: dryRun ? `terminal:dry_run:${billAsStatus}` : amount.sandboxNote || `terminal:${billAsStatus}`,
+      note: dryRun ? `terminal:dry_run:${billAsStatus}` : `terminal:${billAsStatus}`,
       mode: forfeit ? "forfeit" : "settle",
       request: opts?.request,
     });

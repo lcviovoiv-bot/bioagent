@@ -1,9 +1,6 @@
 import { refuseBlockedMethod, requestedMethod } from "@/lib/pipelines/real/methods";
-import { sandbox96Blocker, runSandboxSession } from "@/lib/pipelines/real/sandbox-session";
 import { headerIndex, parseTable, requireInput, tsv } from "@/lib/pipelines/real/tables";
 import { RunnerUserError, type RealRunner, type RunnerContext } from "@/lib/pipelines/real/types";
-
-export { sandbox96Blocker };
 
 const MAX_EDGE = 64;
 const MAX_PIXELS = 4096;
@@ -189,14 +186,5 @@ export const bioimagingSegRunner: RealRunner = {
         },
       ],
     };
-  },
-};
-
-export const sandbox96Runner: RealRunner = {
-  pipelineId: "sandbox-96",
-  deps: [{ id: "node", kind: "node", required: true, purpose: "天河交互队列空闲不少于 96 核时申请会话，否则失败" }],
-  demoFiles: [],
-  async run(ctx) {
-    return runSandboxSession(ctx);
   },
 };

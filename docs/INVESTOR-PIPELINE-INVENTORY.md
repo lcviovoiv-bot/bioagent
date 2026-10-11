@@ -8,7 +8,7 @@
 
 | 平台 | 单位 | 数量（本仓库能核对到的） | 对实验室意味着什么 |
 | --- | --- | ---: | --- |
-| **智生云算 BioGenius** | 可点选的分析 SKU | 69（`COMING_SOON` 为空） | 产品目录。全目录可走确认→运行→下载：Plot / Bulk / FASTQ / BioGenius 为一级路径，其余 SKU 走真实 runner 或本地数据驱动分析。人源 WGS/WES 已呼叫 VCF 只汇总；FASTQ/BAM 在天河做 BWA-MEM、samtools 与 GATK。`productionComputeWired` 对已注册目录为 true。 |
+| **智生云算 BioGenius** | 可点选的分析 SKU | 68（`COMING_SOON` 为空） | 产品目录。全目录可走确认→运行→下载：Plot / Bulk / FASTQ / BioGenius 为一级路径，其余 SKU 走真实 runner 或本地数据驱动分析。人源 WGS/WES 已呼叫 VCF 只汇总；FASTQ/BAM 在天河做 BWA-MEM、samtools 与 GATK。`productionComputeWired` 对已注册目录为 true。 |
 | **Biomni**（Stanford snap-stanford/Biomni，Apache 2.0） | `read_module2api()` 学科工具 | 224 个函数，22 个学科桶 | 通用生物医学 AI 智能体的工具表。智生**运行时不 import** `biomni` Python 包，也不默认下载约 11GB data lake。 |
 | **BioMaster**（ai4nucleome/BioMaster 快照） | bioskills + 3 条种子路由 | 185 条技能（146 可检索 + 39 条 `openclaw-*` 专有槽）；3 条 `pipeline_routes` | SOP/索引知识。智生只检索 `SKILL.md`，**不把技能当独立可执行产品**。 |
 
@@ -26,13 +26,13 @@
 - `stub`：仅 OpenClaw 覆盖表仍用；目录 SKU 不再标 stub。
 - `blocked`：目录 SKU 不再使用。提交门禁改由 runner 失败关闭。
 
-人源 WGS/WES：可以提交。已呼叫 VCF 只汇总。FASTQ/BAM 在天河跑 BWA-MEM、samtools 和 GATK；工具或参考缺失时作业失败，不返回占位位点。formalUse 仍是 `ready`。`sandbox-96` 的 formalUse 是 `needs_env`。
+人源 WGS/WES：可以提交。已呼叫 VCF 只汇总。FASTQ/BAM 在天河跑 BWA-MEM、samtools 和 GATK；工具或参考缺失时作业失败，不返回占位位点。formalUse 仍是 `ready`。
 
 ---
 
 ## 一、智生云算（BioGenius）
 
-来源：`src/lib/pipelines/catalog.ts`（CORE 28）+ `upstream-projects.ts`（28）+ `independent-projects.ts`（13）。意图路由见 `intents.ts`。成熟度见 `pipelineMaturity`；formalUse 见 `formalUseOfSku`。
+来源：`src/lib/pipelines/catalog.ts`（CORE 27）+ `upstream-projects.ts`（28）+ `independent-projects.ts`（13）。意图路由见 `intents.ts`。成熟度见 `pipelineMaturity`；formalUse 见 `formalUseOfSku`。
 
 ### 1.1 数量核对
 
@@ -41,16 +41,16 @@
 | demo（演示） | 2 |
 | local-fastq（本地 FASTQ） | 1 |
 | hybrid（混合编排） | 18 |
-| stub（产品形态；执行已接本地数据驱动） | 48 |
+| stub（产品形态；执行已接本地数据驱动） | 47 |
 
 | 取值 | 数量 |
 | --- | ---: |
 | ready（可运行 / 本地数据驱动） | 56 |
-| needs_env（完整栈需环境；lite 可交付） | 11 |
+| needs_env（完整栈需环境；lite 可交付） | 10 |
 | stub（占位） | 0（目录 SKU） |
 | blocked（不可提交） | 2 |
 
-构成：核心 28 + 上游补齐 28 + 独立链 13 = **69**。独立链对应 OpenClaw 能力槽的自有 SKU，**不** vendoring `openclaw-*` 文件。
+构成：核心 27 + 上游补齐 28 + 独立链 13 = **68**。独立链对应 OpenClaw 能力槽的自有 SKU，**不** vendoring `openclaw-*` 文件。
 
 ### 1.2 按 Biomni 22 学科分组的产品 SKU
 
@@ -314,14 +314,11 @@
   - 成熟度 **stub（占位）** · formalUse **stub（占位）** · 数据库 · 上游补齐 28
   - 例：向 UniProt / GEO / ClinVar / KEGG 等发查询；不用 NC 数据湖，本地 stub。
 
-#### 实验自动化（lab_automation）· 2 项
+#### 实验自动化（lab_automation）· 1 项
 
-- **96 核交互沙箱** / 96-core interactive sandbox（`sandbox-96`）
-  - 成熟度 **stub（占位）** · formalUse **needs_env（需环境）** · 实验自动化 · 核心 28
-  - 例：可以提交。缺交互队列或按时计费时失败（needs_env）。天河该队列空闲不足 96 核、作业未运行或网关未接通时失败（needs_feature）。只有调度器把 96 核分到运行中才有会话，并按占用时间计费。
 - **液体工作站脚本** / Liquid-handler scripting（`lab-liquid-handler-v1`）
   - 成熟度 **stub（占位）** · formalUse **stub（占位）** · 实验自动化 · 上游补齐 28
-  - 例：校验 PyLabRobot 文档与移液脚本（不是租 96 核）；本地 stub。
+  - 例：校验 PyLabRobot 文档与移液脚本；本地 stub。
 
 #### 实验方案（protocols）· 1 项
 

@@ -225,7 +225,7 @@ curl -s -H 'Content-Type: application/json' \
 - `POST /v1/auth/password-reset`：`{ phone, password }`。由 Next 消费手机号验证码后调用；Go 更新权威密码并撤销该手机号的旧会话。
 
 - `POST /v1/auth/register`：`{ phone, password, nickname? }`。手机号须为大陆 11 位。密码至少 6 位。昵称缺省「研究者」。bcrypt 存密码。钱包 available = 5000，不写 `wallet_ledger`（与 Next 注册赠送一致）。成功后 `Set-Cookie: zs_session`，响应形状与登录相同。重复手机号 **409** `该手机号已注册`
-- `GET /v1/catalog` 返回 `control/internal/catalog/skus.json`（69 个 SKU 的 id / 价格 / priceMode / 默认资源 / maturity）。`GET /v1/catalog/{id}` 取一条。这份表是 `src/lib/pipelines/catalog.ts` 的计费字段快照；展示文案、学科分组、检索仍在 Next
+- `GET /v1/catalog` 返回 `control/internal/catalog/skus.json`（68 个 SKU 的 id / 价格 / priceMode / 默认资源 / maturity）。`GET /v1/catalog/{id}` 取一条。这份表是 `src/lib/pipelines/catalog.ts` 的计费字段快照；展示文案、学科分组、检索仍在 Next
 - 确认和创建作业在 `pipelinePriceFen` 为 0 且 SKU 已知时，用与 `pipelinePriceFen()` 相同的规则填价。调用方写了正数则沿用（测试和自定义 pipeline）
 - 活跃作业（`queued` / `running` / `staging_out`）默认每人 2 个。`MAX_RUNNING_PER_USER` 可改。超限 **429**
 

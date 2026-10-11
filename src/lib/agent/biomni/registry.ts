@@ -467,7 +467,7 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     kind: "routed",
     summary: "在受控 Python 沙箱中执行代码片段。",
     needs: ["python"],
-    pipelineId: "sandbox-96",
+    pipelineId: "biogenius-v1",
     params: [{ name: "command", type: "string", required: true, description: "要执行的 Python 代码" }],
   },
 ];

@@ -64,7 +64,6 @@ const LIVE_IDS = [
   "metagenome-v1",
   "hic-v1",
   "methylation-v1",
-  "sandbox-96",
   "perturb-seq-v1",
   "proteomics-v1",
   "structure-query-v1",
@@ -99,13 +98,12 @@ describe("pipeline catalog", () => {
   it("getPipeline rejects unknown and coming-soon ids", () => {
     assert.equal(getPipeline("enrichment-v1").id, "enrichment-v1");
     assert.throws(() => getPipeline("not-a-pipeline"), /unknown pipeline/);
-    assert.throws(() => getPipeline("sandbox-96-coming"), /unknown pipeline/);
   });
 
-  it("pipelinePriceFen uses sample and hour modes", () => {
+  it("pipelinePriceFen uses sample and run modes", () => {
     assert.equal(pipelinePriceFen("enrichment-v1", 9), 150);
     assert.equal(pipelinePriceFen("scrna-seq-v1", 3), 6000);
-    assert.equal(pipelinePriceFen("sandbox-96", 1, 7200), 4000);
+    assert.equal(pipelinePriceFen("biogenius-v1", 3), 800);
   });
 
   it("Go catalog snapshot matches billing fields", () => {
@@ -163,7 +161,7 @@ describe("pipeline catalog", () => {
     assert.equal(pipelineDomain("metagenome-v1"), "microbiology");
     assert.equal(pipelineDomain("plot-agent-v1"), "support_tools");
     assert.equal(pipelineDomain("biogenius-v1"), "support_tools");
-    assert.equal(pipelineDomain("sandbox-96"), "lab_automation");
+    assert.equal(pipelineDomain("lab-liquid-handler-v1"), "lab_automation");
     const grouped = pipelinesByBiomniDomain();
     assert.deepEqual(
       grouped.map((g) => g.domain),

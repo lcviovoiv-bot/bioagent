@@ -109,7 +109,7 @@ Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用
 
 `longread-v1` 和 `gwas-v1` 也走这条 `run_task.sh`（队列 `ft_test`，scratch 为第 7 个参数）。长读长汇总已有 BAM、PAF 或 SV 表，请求组装则失败。GWAS 只读 summary statistics。`heritability-v1` 在进程内做表级回归，没有离线 LD score 就失败。`protocols-lookup-v1` 只查仓库里的离线索引，抓取网页会失败。这两条不进 `analysis.py`。
 
-`bioimaging-seg-v1` 留在生产机进程内，只对 `method=threshold` 的不超过 64×64 数值强度表做阈值原型。没有 GPU 权重，或请求 nnU-Net / 配准时失败；即使设置了权重路径，本进程也不加载模型。`sandbox-96` 可以提交。缺 `BIOGENIUS_INTERACTIVE_QUEUE` 或 `BIOGENIUS_HOURLY_BILLING=1` 时失败（needs_env）。开关已设置后，用登录节点的 `yhi`/`yhinfo -s` 看空闲核，只有不少于 96、`yhbatch` 返回作业号且 `yhqueue` 为运行中才写 `session.json`；排队或 `ft_test` 只有 64 核时失败（needs_feature）并 `yhcancel`。结束或失败时也 `yhcancel`。未打开不按小时收费。
+`bioimaging-seg-v1` 留在生产机进程内，只对 `method=threshold` 的不超过 64×64 数值强度表做阈值原型。没有 GPU 权重，或请求 nnU-Net / 配准时失败；即使设置了权重路径，本进程也不加载模型。
 
 ## 生产机不要装的东西
 

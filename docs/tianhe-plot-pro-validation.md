@@ -166,9 +166,9 @@ resolves to `10.0.0.5`); gzipped demo FASTQ fixtures; the plot-pro local-adapter
 refusal; the HeroUI login test expected `Typography.Heading`; the WGS/WES tests
 now skip micromamba activation and pin `SAMTOOLS` to the mock so the real
 samtools on Tianhe does not shadow it; the control-proxy test now issues a real
-SMS code and owns its SQLite file; the flow test lists four honest fail-closed
-refusals (`sandbox-96`, `literature-search-v1`, `database-query-v1`,
-`bioimaging-seg-v1`) that need an interactive queue, outbound network or GPU
+SMS code and owns its SQLite file; the flow test lists three honest fail-closed
+refusals (`literature-search-v1`, `database-query-v1`,
+`bioimaging-seg-v1`) that need outbound network or GPU
 weights, and matches each message so a placeholder success still fails.
 
 ## Not verified
@@ -179,9 +179,8 @@ weights, and matches each message so a placeholder success still fails.
   --mem --export=ALL --job-name`, which were the ones used.
 - Label overlap in the volcano plot when many genes hit the p-value cap.
 - The paths that need infrastructure the cluster does not have: outbound
-  network (PubMed/NCBI, database queries), nnU-Net GPU weights, the 96-core
-  interactive queue, and the BioGenius gateway on :43128 (that one test is
-  skipped by its own rule).
+  network (PubMed/NCBI, database queries), nnU-Net GPU weights, and the
+  BioGenius gateway on :43128 (that one test is skipped by its own rule).
 - GATK is not installed on the cluster, so the WGS/WES calling tests use mock
   tools. They prove the command lines and read-group quoting, not a real call.
 - The Windows host still fails some tests (they need bash or the DB set-up the

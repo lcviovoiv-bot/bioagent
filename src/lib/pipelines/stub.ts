@@ -15,7 +15,7 @@ function logLines(lines: string[], onLog?: (line: string) => void) {
   return lines.join("\n") + "\n";
 }
 
-const DEDICATED_FAIL_CLOSED = new Set(["wgs-v1", "wes-v1", "sandbox-96"]);
+const DEDICATED_FAIL_CLOSED = new Set(["wgs-v1", "wes-v1"]);
 
 export async function runPipelineStub(input: {
   pipelineId: string;
@@ -25,7 +25,7 @@ export async function runPipelineStub(input: {
 }): Promise<{ log: string }> {
   if (DEDICATED_FAIL_CLOSED.has(input.pipelineId)) {
     throw new Error(
-      `${input.pipelineId} 不走通用本地分析。WGS/WES 的比对和呼叫在天河 run_task.sh，本入口不跑。sandbox-96 只在交互队列分到 96 核且作业运行后写会话，否则失败。不会写占位成功报告。`,
+      `${input.pipelineId} 不走通用本地分析。WGS/WES 的比对和呼叫在天河 run_task.sh，本入口不跑。不会写占位成功报告。`,
     );
   }
   const pipe = getPipeline(input.pipelineId);

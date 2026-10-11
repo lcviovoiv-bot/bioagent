@@ -8,7 +8,6 @@ import { comingSoonSubmissionMessage, stubProductionSubmissionAllowed } from "@/
 import { heavyInProcessRefusal } from "@/lib/pipelines/real/budget";
 import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
 import { executeRealRunner } from "@/lib/pipelines/real/framework";
-import { releaseOpenSandbox } from "@/lib/pipelines/real/sandbox-session";
 import { hasRealRunner } from "@/lib/pipelines/real/registry";
 import { RunnerUserError } from "@/lib/pipelines/real/types";
 import { runPipelineStub } from "@/lib/pipelines/stub";
@@ -230,9 +229,6 @@ export class LocalRunnerAdapter implements HpcAdapter {
       if (rec.status === "queued" || rec.status === "running") {
         rec.status = "cancelled";
         rec.log += "[local] cancel requested\n";
-      }
-      if (rec.req.pipelineId === "sandbox-96") {
-        await releaseOpenSandbox(rec.req.workDir).catch(() => undefined);
       }
     }
     await persistAdapterSnapshot({

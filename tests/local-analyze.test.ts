@@ -83,8 +83,8 @@ describe("local data-driven analyze", () => {
     assert.equal(report.includes("占位结果"), false);
   });
 
-  it("refuses a generic success report for called-VCF and the 96-core sandbox", async () => {
-    for (const id of ["wgs-v1", "wes-v1", "sandbox-96"]) {
+  it("refuses a generic success report for called-VCF", async () => {
+    for (const id of ["wgs-v1", "wes-v1"]) {
       const workDir = await workWithDemoCounts();
       await assert.rejects(() => runPipelineStub({ pipelineId: id, workDir }), /不走通用本地分析/);
       await assert.rejects(() => readFile(join(workDir, "out", "REPORT.md"), "utf8"));
@@ -102,10 +102,9 @@ describe("local data-driven analyze", () => {
       // Batch L: missing GPU/weights must not write a success report.
       "protein-design-v1",
       "sc-foundation-v1",
-      // Called-VCF and interactive sandbox fail closed instead of a generic report.
+      // Called-VCF fails closed instead of a generic report.
       "wgs-v1",
       "wes-v1",
-      "sandbox-96",
     ]);
     for (const pipe of PIPELINES) {
       if (skipDedicated.has(pipe.id)) continue;
