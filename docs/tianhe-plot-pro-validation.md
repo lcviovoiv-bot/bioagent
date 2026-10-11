@@ -118,6 +118,10 @@ under `out/` (mutation-checked). After the fix, run `yh-6086119` records
 
 ## `npm test` on Tianhe
 
+Latest full run, after the GATK, volcano, parallelism and figure-QA changes
+(job 6086403, one `ft_test` node, 16 cpus, 11 min 23 s): **859 tests, 857 pass,
+0 fail, 2 skipped, exit 0**. Earlier run (job 6086122): 844 tests, 842 pass.
+
 Node is not installed on the cluster and there is no internet. A Node v24
 linux-arm64 toolchain, the matching `node_modules` (`npm ci --os=linux
 --cpu=arm64 --libc=glibc --ignore-scripts`) and the Prisma arm64 schema engine
