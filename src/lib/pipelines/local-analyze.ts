@@ -576,9 +576,9 @@ export async function runCatalogLocalAnalysis(input: {
   if (id === "plot-pro-v1" || id === "plot-agent-v1") {
     const src = await resolveInputText(input.workDir, ["table.tsv", "deg.tsv"], "data/demo/deg.tsv");
     if (!src) throw new Error("缺少 table.tsv / deg.tsv");
-    const requested = resolvePlotKind(id, input.params?.kind);
-    // `panel` is a plot-pro-only multi-figure kind; the local single-figure runner draws the volcano.
-    const kind = (requested === "panel" ? "volcano" : requested) as PlotKind;
+    const kind = resolvePlotKind(id, input.params?.kind) as PlotKind;
+    // `panel` and the R-drawn kinds (heatmap/box/survival) exist only in the Tianhe engine.
+    // Drawing a volcano instead would deliver a different figure than the one confirmed.
     if (!(PLOT_KINDS as readonly string[]).includes(kind)) {
       throw new Error(`本地出图不支持图种「${kind}」，请在天河执行。`);
     }

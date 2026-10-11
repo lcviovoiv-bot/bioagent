@@ -27,7 +27,7 @@ const SPECS: PlotSpec[] = [
     kind: "volcano",
     engine: "r",
     template: "volcano",
-    rationale: "EnhancedVolcano（Bioconductor）自动避让标签，是差异表达火山图的通用做法。",
+    rationale: "ggplot2 + ggrepel 绘制火山图，标签自动避让，阈值线与显著性着色可复现。",
   },
   {
     kind: "heatmap",

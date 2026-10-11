@@ -12,7 +12,6 @@
 /** Genuinely small statistics, sequence scans, and plots. */
 export const LIGHT_INPROCESS_IDS = [
   "enrichment-v1",
-  "plot-pro-v1",
   "enzyme-kinetics-v1",
   "glycoengineering-v1",
   "molbio-clone-v1",
@@ -65,6 +64,9 @@ export const HEAVY_TIANHE_IDS = [
   "flow-cyto-v1",
   "trajectory-v1",
   "bulk-bridge-v1",
+  // Publication figures render in the Tianhe R/Python engine (pipelines/tianhe/plots).
+  // The in-process runner stays for small demos and tests only.
+  "plot-pro-v1",
   // Batch B: table-level NGS. Alignment, MACS2, Bismark, and variant calling stay off this list.
   "chipseq-v1",
   "atac-bulk-v1",
