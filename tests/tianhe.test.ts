@@ -691,6 +691,24 @@ describe("Tianhe real byte transfer (stage-in/out)", () => {
     await fsRm(dir, { recursive: true, force: true });
   });
 
+  it("keeps the submit command digest for PROVENANCE.json across the stage-out wipe of out/", async () => {
+    setHisEnv();
+    const { commandDigestPath } = await import("../src/lib/hpc/jobs");
+    const dir = await mkdtemp(join(tmpdir(), "th-digest-"));
+    const workDir = join(dir, "work");
+    await fsMkdir(join(workDir, "out"), { recursive: true });
+    const digestFile = commandDigestPath(workDir);
+    assert.ok(!digestFile.startsWith(join(workDir, "out")), "the digest must not live under out/");
+    await fsWriteFile(digestFile, "abc123digest", "utf8");
+    const mock = transferMock();
+    const scratch = tianheScratchDir("u1", "job_digest");
+    mock.remoteFiles.set(`${scratch}/out/report.tsv`, Buffer.from("gene\nA\n"));
+    setTianheGatewayFactory(() => mock.client);
+    await tianheAdapter.stageOut({ userId: "u1", jobId: "job_digest", projectId: "p", pipelineId: "bulk-rnaseq-v1", workDir });
+    assert.equal((await fsReadFile(digestFile, "utf8")).trim(), "abc123digest");
+    await fsRm(dir, { recursive: true, force: true });
+  });
+
   it("stage-out rejects corrupted downloads (local hash mismatch)", async () => {
     setHisEnv();
     const dir = await mkdtemp(join(tmpdir(), "th-corruptdl-"));

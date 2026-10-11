@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { chmod, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -19,7 +20,17 @@ const VCF = [
 const SCRIPT = join(process.cwd(), "pipelines/tianhe/run_task.sh");
 
 function runTask(workDir: string, pipelineId: string, extra: NodeJS.ProcessEnv = {}) {
-  const env = { ...process.env, ...extra };
+  // Skip micromamba activation: on a host with the real env (Tianhe) its bwa/samtools/gatk
+  // would otherwise shadow the mock tools these tests put on PATH.
+  // SAMTOOLS is pinned to the mock on PATH too: analysis.py otherwise prefers the center's
+  // samtools 1.18 prefix, which exists on Tianhe.
+  const mockSamtools = (extra.PATH || "").split(":").map((dir) => `${dir}/samtools`).find((p) => existsSync(p));
+  const env = {
+    ...process.env,
+    TIANHE_MAMBA_BIN: "/nonexistent/micromamba",
+    ...(mockSamtools ? { SAMTOOLS: mockSamtools } : {}),
+    ...extra,
+  };
   for (const key of ["ZS_SCRATCH_DIR", "ZS_PIPELINE_ID", "ZS_JOB_ID", "ZS_USER_ID", "ZS_SCRATCH_ROOT", "ZS_WGS_DRY_RUN", "ZS_METHOD", "ZS_VARIANT_MODE"]) {
     if (!(key in extra)) delete env[key];
   }
@@ -49,6 +60,10 @@ def flag(token):
     return ""
 if name in {"bwa", "bwa-mem2"}:
     if args and args[0] == "mem":
+        # Real bwa refuses a read group with literal TAB bytes and writes no SAM.
+        if chr(9) in flag("-R"):
+            sys.stderr.write("[E::bwa_set_rg] the read group line contained literal <tab> characters -- replace with escaped tabs: \\\\t\\n")
+            raise SystemExit(1)
         sys.stdout.write("@HD\\tVN:1.6\\tSO:coordinate\\n")
     raise SystemExit(0)
 if name == "samtools":
@@ -189,6 +204,8 @@ describe("wgs/wes align and call", () => {
       assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
       const trace = await readFile(log, "utf8");
       assert.match(trace, /^bwa\tmem\t/m);
+      // Real bwa rejects literal TABs in -R; the argument must carry backslash-t.
+      assert.ok(trace.includes("@RG\\tID:sample\\tSM:sample\\tPL:ILLUMINA"), "read group must use escaped \\t");
       assert.match(trace, /samtools\tsort\t/);
       assert.match(trace, /samtools\tindex\t/);
       assert.match(trace, /samtools\tfaidx\t/);

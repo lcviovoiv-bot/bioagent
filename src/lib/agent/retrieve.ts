@@ -232,7 +232,17 @@ export function selectPipelineFromQuery(query: string): RetrievedPipeline | null
     // A bulk-analysis confirmation that re-mentions enrichment must stay a bulk
     // plan; otherwise it mis-routes to enrichment-v1 (see disambiguateBulkVsEnrichment).
     const bulkFirst = disambiguateBulkVsEnrichment(query, hits) ?? best;
-    return remapToRunnable(applyLayerRoleGate(query, bulkFirst));
+    const gated = applyLayerRoleGate(query, bulkFirst);
+    // The lexical hit carries no params. When the intent rules picked the same
+    // pipeline, keep their params: spatial-deconv-v1 needs mode=deconv|mapping,
+    // and without it "RCTD" and "Single2Spatial" requests run the default mode.
+    if (gated) {
+      const intent = matchPipelineIntent(query);
+      if (intent && intent.pipelineId === gated.pipelineId) {
+        return remapToRunnable({ ...gated, params: { ...intent.params, ...gated.params } });
+      }
+    }
+    return remapToRunnable(gated);
   }
 
   const intent = matchPipelineIntent(query);

@@ -531,6 +531,11 @@ export function biomniToolSchemas(): BiomniToolSchema[] {
 export type BiomniContext = {
   /** Injectable for tests; defaults to global fetch. */
   fetchImpl?: typeof fetch;
+  /**
+   * Injectable DNS resolver for tests on hosts without DNS. The SSRF check
+   * still runs on every returned address; production uses dns.lookup.
+   */
+  resolveHost?: (host: string) => Promise<Array<{ address: string }>>;
   timeoutMs?: number;
   /**
    * Present when the caller can draft a plan on the user's behalf. Without
@@ -577,7 +582,7 @@ function isBlockedIp(host: string): boolean {
   return /^(::1|fe80:|fc|fd)/i.test(host) || host === "::";
 }
 
-async function blockedExternalUrl(raw: string): Promise<string | undefined> {
+async function blockedExternalUrl(raw: string, ctx: BiomniContext = {}): Promise<string | undefined> {
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -606,7 +611,9 @@ async function blockedExternalUrl(raw: string): Promise<string | undefined> {
 
   // Resolve every A/AAAA before fetch so DNS-to-private rebinding is rejected.
   try {
-    const answers = await lookup(host, { all: true, verbatim: true });
+    const answers = ctx.resolveHost
+      ? await ctx.resolveHost(host)
+      : await lookup(host, { all: true, verbatim: true });
     if (!answers.length) return "无法解析目标主机。";
     for (const answer of answers) {
       if (isBlockedIp(answer.address)) return privateMsg;
@@ -773,7 +780,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
 
   extract_url_content: async (args, ctx) => {
     const url = String(args.url ?? "").trim();
-    const urlError = await blockedExternalUrl(url);
+    const urlError = await blockedExternalUrl(url, ctx);
     if (urlError) return `错误：${urlError}`;
     const html = await getText(url, ctx, "text/html");
     const body = html.replace(/[\s\S]*<\/head>/i, "").replace(/<\/html>/i, "");
@@ -796,7 +803,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
 
   extract_pdf_content: async (args, ctx) => {
     let url = String(args.url ?? "").trim();
-    const urlError = await blockedExternalUrl(url);
+    const urlError = await blockedExternalUrl(url, ctx);
     if (urlError) return `错误：${urlError}`;
     const maxChars = clampInt(args.max_chars, 40_000, 120_000);
     const f = ctx.fetchImpl ?? fetch;
@@ -812,7 +819,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
       const link = html.match(/href=["']([^"']+\.pdf)["']/i)?.[1];
       if (!link) return `「${url}」页面上没有找到 PDF 链接。请提供 PDF 直链。`;
       url = new URL(link, url).toString();
-      const pdfUrlError = await blockedExternalUrl(url);
+      const pdfUrlError = await blockedExternalUrl(url, ctx);
       if (pdfUrlError) return `错误：${pdfUrlError}`;
     }
 

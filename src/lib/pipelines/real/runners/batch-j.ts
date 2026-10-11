@@ -186,12 +186,20 @@ except SyntaxError as exc:
     print(json.dumps({"ok": False, "error": "line %s: %s" % (exc.lineno, exc.msg)}))
     raise SystemExit(0)
 calls = []
+def dotted(node):
+    # ast.unparse needs Python 3.9; compute nodes can ship 3.7, where the
+    # fallback name "Attribute" hid every hardware call such as lh.aspirate.
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        base = dotted(node.value)
+        return (base + "." if base else "") + node.attr
+    if isinstance(node, ast.Call):
+        return dotted(node.func)
+    return ""
 class Visitor(ast.NodeVisitor):
     def visit_Call(self, node):
-        try:
-            calls.append(ast.unparse(node.func))
-        except Exception:
-            calls.append(type(node.func).__name__)
+        calls.append(dotted(node.func) or type(node.func).__name__)
         self.generic_visit(node)
 Visitor().visit(tree)
 print(json.dumps({"ok": True, "calls": calls[:80]}))

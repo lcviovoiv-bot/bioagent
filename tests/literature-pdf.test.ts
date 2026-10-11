@@ -418,6 +418,8 @@ describe("engine reproduction branch (end to end, no LLM)", () => {
   });
 });
 
+const publicResolver = async () => [{ address: "93.184.216.34" }];
+
 describe("biomni literature tools (native, stubbed network)", () => {
   const jsonResponse = (payload: unknown, text = "") =>
     ({ ok: true, status: 200, json: async () => payload, text: async () => text }) as unknown as typeof fetch;
@@ -484,9 +486,24 @@ describe("biomni literature tools (native, stubbed network)", () => {
       "<main><h1>GEO access</h1><p>GSE140228 is available.</p><script>alert(1)</script></main></body></html>";
     const out = await runBiomniTool("extract_url_content", JSON.stringify({ url: "https://example.org/paper" }), {
       fetchImpl: (async () => jsonResponse(null, html)) as unknown as typeof fetch,
+      resolveHost: publicResolver,
     });
     assert.match(out, /GSE140228 is available/);
     assert.doesNotMatch(out, /alert|menu|<script>/);
+  });
+
+  it("still blocks a public-looking hostname that resolves to a private address", async () => {
+    const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
+    let called = false;
+    const out = await runBiomniTool("extract_url_content", JSON.stringify({ url: "https://rebind.example.org/x" }), {
+      fetchImpl: (async () => {
+        called = true;
+        return jsonResponse(null, "");
+      }) as unknown as typeof fetch,
+      resolveHost: async () => [{ address: "93.184.216.34" }, { address: "10.0.0.5" }],
+    });
+    assert.match(out, /不允许访问.*内网|特殊用途 IP/);
+    assert.equal(called, false);
   });
 
   it("blocks loopback and private URLs before calling fetch", async () => {
@@ -534,6 +551,7 @@ describe("biomni literature tools (native, stubbed network)", () => {
           };
           return res as unknown as typeof fetch;
         }) as unknown as typeof fetch,
+        resolveHost: publicResolver,
       },
     );
     assert.match(out, /Single-cell atlas of TFEB-driven/);
@@ -544,6 +562,7 @@ describe("biomni literature tools (native, stubbed network)", () => {
     const { runBiomniTool } = await import("../src/lib/agent/biomni/registry");
     const out = await runBiomniTool("extract_pdf_content", JSON.stringify({ url: "https://example.org/landing" }), {
       fetchImpl: (async () => jsonResponse(null, "<html><body><p>no pdf here</p></body></html>")) as unknown as typeof fetch,
+      resolveHost: publicResolver,
     });
     assert.match(out, /没有找到 PDF 链接/);
   });

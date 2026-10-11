@@ -1,5 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { once } from "node:events";
 import { SESSION_COOKIE } from "../src/lib/auth";
@@ -8,6 +9,14 @@ import { CONTROL_SESSION_COOKIE, controlBaseUrl, controlProxyEnabled, DEFAULT_CO
 import { cookieHeaderForControl, sessionTokenFromRequest } from "../src/lib/control/proxy";
 
 type Hit = { method: string; url: string; cookie: string; body: string };
+
+// Registration and the plan routes read the local DB before (or instead of) the Go
+// proxy, so this suite owns a fresh SQLite file rather than relying on a shared one.
+const dbUrl = "file:./control-proxy-test.db";
+process.env.DATABASE_URL = dbUrl;
+process.env.SMS_SANDBOX = "1";
+process.env.SMS_REQUIRED = "1";
+process.env.SMS_PROVIDER = "sandbox";
 
 const hits: Hit[] = [];
 let server: ReturnType<typeof createServer>;
@@ -25,6 +34,13 @@ function readBody(req: IncomingMessage): Promise<string> {
 }
 
 before(async () => {
+  const { rm } = await import("node:fs/promises");
+  await rm("prisma/control-proxy-test.db", { force: true }).catch(() => undefined);
+  await rm("prisma/control-proxy-test.db-journal", { force: true }).catch(() => undefined);
+  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+    env: { ...process.env, DATABASE_URL: dbUrl },
+    stdio: "inherit",
+  });
   server = createServer(async (req, res) => {
     const body = await readBody(req);
     const url = req.url || "";
@@ -48,6 +64,8 @@ after(async () => {
   if (prevService === undefined) delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
   else process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = prevService;
   await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+  const { unlink } = await import("node:fs/promises");
+  await unlink("prisma/control-proxy-test.db").catch(() => undefined);
 });
 
 function setCookieHeader(res: Response): string {
@@ -74,7 +92,12 @@ function json(res: ServerResponse, status: number, body: unknown, setCookie?: st
 
 function handle(url: string, req: IncomingMessage, res: ServerResponse, body: string) {
   if ((url === "/v1/auth/login" || url === "/v1/auth/register") && req.method === "POST") {
-    const parsed = JSON.parse(body) as { phone?: string; password?: string };
+    let parsed: { phone?: string; password?: string } = {};
+    try {
+      parsed = JSON.parse(body) as { phone?: string; password?: string };
+    } catch {
+      // An empty body must answer 400 immediately, not hang the proxy until its timeout.
+    }
     if (!parsed.phone || !parsed.password) {
       json(res, 400, { error: "invalid body" });
       return;
@@ -350,11 +373,14 @@ describe("flag-gated routes", () => {
     assert.equal(hits[0].url, "/v1/auth/login");
 
     const { POST: register } = await import("../src/app/api/auth/register/route");
+    // Registration always proves phone ownership first; only then is it forwarded to Go.
+    const { issueSmsCode } = await import("../src/lib/sms");
+    const issued = await issueSmsCode({ phone: "13900006621", purpose: "register" });
     const registered = await register(
       new Request("http://localhost/api/auth/register", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ phone: "13900006621", password: "secret1", nickname: "测试员" }),
+        body: JSON.stringify({ phone: "13900006621", password: "secret1", nickname: "测试员", smsCode: issued.code }),
       }),
     );
     const registeredBody = (await registered.json()) as { token: string; user: { nickname: string; orgName: string } };

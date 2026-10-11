@@ -57,10 +57,19 @@ describe("retrievePipelines / selectPipelineFromQuery", () => {
     assert.equal(hits[0]?.pipelineId, "plot-agent-v1");
   });
 
-  it("falls back to regex intent for specialized assays", () => {
-    const hit = selectPipelineFromQuery("空间反卷积 RCTD");
-    assert.equal(hit?.pipelineId, "spatial-deconv-v1");
+  it("falls back to regex intent when the lexical score is weak", () => {
+    const hit = selectPipelineFromQuery("遗传度估计");
+    assert.equal(hit?.pipelineId, "heritability-v1");
     assert.equal(hit?.source, "regex");
+  });
+
+  it("keeps the intent mode when a strong lexical hit picks the same pipeline", () => {
+    const rctd = selectPipelineFromQuery("空间反卷积 RCTD");
+    assert.equal(rctd?.pipelineId, "spatial-deconv-v1");
+    assert.equal(rctd?.params.mode, "deconv");
+    const mapping = selectPipelineFromQuery("single2spatial 映射到空间");
+    assert.equal(mapping?.pipelineId, "spatial-deconv-v1");
+    assert.equal(mapping?.params.mode, "mapping");
   });
 });
 

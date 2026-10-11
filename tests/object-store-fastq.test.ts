@@ -4,6 +4,7 @@ import { readFile } from "fs/promises";
 import { mkdir, mkdtemp, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
+import { gunzipSync } from "zlib";
 import { objectStoreMode, objectUri } from "../src/lib/object-store";
 import {
   objectStoreVendor,
@@ -105,8 +106,9 @@ IIIIIIII
     const dir = await mkdtemp(join(tmpdir(), "fastq-"));
     await mkdir(join(dir, "in"), { recursive: true });
     await mkdir(join(dir, "out"), { recursive: true });
-    const r1 = await readFile(join(process.cwd(), "data/demo/sample_R1.fastq"));
-    const r2 = await readFile(join(process.cwd(), "data/demo/sample_R2.fastq"));
+    // The plain-text demo FASTQs were replaced by .gz copies (6c9a690).
+    const r1 = gunzipSync(await readFile(join(process.cwd(), "data/demo/sample_R1.fastq.gz")));
+    const r2 = gunzipSync(await readFile(join(process.cwd(), "data/demo/sample_R2.fastq.gz")));
     await writeFile(join(dir, "in", "sample_R1.fastq"), r1);
     await writeFile(join(dir, "in", "sample_R2.fastq"), r2);
     const result = await runBulkRnaseqFastqLocal({ workDir: dir, cpus: 2 });

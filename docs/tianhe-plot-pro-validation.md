@@ -55,6 +55,8 @@ used: the cluster has no internet and no GEO matrix was staged.
 | volcano | COMPLETED 0:0, 36 s | QA pass; figure inspected by eye |
 | heatmap `--norm log2` / `cpm` / `voom` | COMPLETED 0:0 | provenance records each method; top genes and z-scores differ between methods; voom ran edgeR from `r_bio` |
 | pca, box | COMPLETED 0:0 | QA pass |
+| survival (job 6086088) | COMPLETED 0:0 | QA pass; MANIFEST 9/9 hashes OK; log-rank p = 0.0144 (n = 80); figure inspected by eye |
+| bar (job 6086089) | COMPLETED 0:0 | QA pass; MANIFEST 9/9 hashes OK; values pass through `abs()` and the report says `value_transform: absolute value` |
 | invalid `--norm`, unsupported kind, missing input | FAILED 1:0 | clear message; no `REPORT.md`, no `MANIFEST.tsv` |
 | infercnv, hic, scatac-multiome (other pipelines) | COMPLETED 0:0 | still work through the changed `run_task.sh`/`env.sh` |
 
@@ -94,22 +96,96 @@ Caveat for operators: the default scratch root `/scratch/zhisheng` does not
 exist on this account. Set `TIANHE_SCRATCH_ROOT` to a writable path (this run
 used `/vol8/home/hnyy_lc/zhisheng-test/adapter-scratch`).
 
+## The platform's own `jobs.ts` flow, run for real
+
+`createDraftPlan` → `confirmAndSubmit` → `syncJob` (polling) → stage-out →
+finalize → billing, with `HPC_ADAPTER=tianhe-yh`, the real `TianheYhAdapter`
+over SSH and a fresh SQLite database (no stubs). Jobs `yh-6086118` and
+`yh-6086119` (plot-pro-v1, volcano) both reached `completed`; the bill settled
+(97 fen frozen, 81 fen charged); `out/` had 44 files; `SHA256SUMS` 13/13 rows
+re-hash; `PROVENANCE.json` was written by the platform and its
+`outputChecksums.sha256` equals the digest of the delivered `SHA256SUMS`.
+
+Defect found this way, and fixed: `PROVENANCE.json` had `scheduler: null` on
+every Tianhe delivery. `confirmAndSubmit` stored the yhbatch command digest in
+`out/.command-digest`, and `stageOut` deletes `out/` before downloading the
+cluster copy, so the digest was gone when provenance was written. It now lives
+at `<workDir>/.command-digest` (`commandDigestPath`). The mock adapter never
+runs stage-out, which is why no existing test saw it. A new test in
+`tests/tianhe.test.ts` runs the real `stageOut` and fails if the path goes back
+under `out/` (mutation-checked). After the fix, run `yh-6086119` records
+`scheduler.submitCommandSha256`.
+
+## `npm test` on Tianhe
+
+Node is not installed on the cluster and there is no internet. A Node v24
+linux-arm64 toolchain, the matching `node_modules` (`npm ci --os=linux
+--cpu=arm64 --libc=glibc --ignore-scripts`) and the Prisma arm64 schema engine
+were built off-cluster, uploaded with SHA-256 checks, and the suite runs on a
+compute node through `yhbatch` (`nodetest/run_suite.sh`). Prisma needs
+`PRISMA_SCHEMA_ENGINE_BINARY`, `PRISMA_QUERY_ENGINE_LIBRARY` and
+`PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING=1`. The source must be exported with
+`core.autocrlf=false` (a Windows `git archive` exported CRLF and broke the
+SQLite and HeroUI tests). The run puts `zs_viz/bin` (Python 3.11 + matplotlib)
+and `biomni_e1/bin` (`sqlite3`) on `PATH`; the compute node's own `python3` is
+3.7 and has neither.
+
+| Run | Tests | Pass | Fail |
+| --- | --- | --- | --- |
+| first (job 6086090) | 841 | 812 | 28 |
+| second (job 6086094) | 843 | 830 | 12 |
+| third (job 6086111) | 843 | 837 | 5 |
+| final (job 6086122, all fixes, `exit=0`) | 844 | 842 | 0 (2 skipped) |
+
+The two skips are the tests' own rule for `biogenius-v1`, which needs the
+BioGenius gateway on :43128; it is not running on the cluster.
+
+Real defects this found, all fixed:
+
+- `bwa mem -R` was built with literal TAB bytes, which real bwa rejects. It is
+  now `@RG\tID:...` (escaped); the test's mock bwa now refuses literal TABs.
+- `code.propose` path validation on POSIX accepted `C:/abs/evil.ts`, backslash
+  and UNC paths.
+- A strong lexical pipeline match dropped the intent parameters (`mode=deconv`
+  and similar); they are now merged when the pipeline is the same.
+- The liquid-handler syntax check used `ast.unparse` (Python 3.9+), so on
+  Python 3.7 hardware calls such as `lh.aspirate` were silently not detected.
+- `/api/auth/login` with `BIOGENIUS_CONTROL_PROXY=1` forwarded an empty body to
+  biogeniusd (`body: undefined` made `callControl` skip reading the request).
+- Demo runs added three generic `biomni-*` files next to a real runner's own
+  demo input, so the strict runners refused with "does not accept
+  biomni-genes.txt" (16 pipelines). They are now added only when no runner
+  staged its own demo.
+- Plus the SHA256SUMS/REPORT.md defect above.
+
+Test-side fixes (stale or environment-bound, not product bugs): the literature
+tools resolved a real DNS name before the injected `fetchImpl` (a resolver is
+now injectable through `BiomniContext.resolveHost`; every returned address still
+goes through the private-IP check, and a new test covers a hostname that
+resolves to `10.0.0.5`); gzipped demo FASTQ fixtures; the plot-pro local-adapter
+refusal; the HeroUI login test expected `Typography.Heading`; the WGS/WES tests
+now skip micromamba activation and pin `SAMTOOLS` to the mock so the real
+samtools on Tianhe does not shadow it; the control-proxy test now issues a real
+SMS code and owns its SQLite file; the flow test lists four honest fail-closed
+refusals (`sandbox-96`, `literature-search-v1`, `database-query-v1`,
+`bioimaging-seg-v1`) that need an interactive queue, outbound network or GPU
+weights, and matches each message so a placeholder success still fails.
+
 ## Not verified
 
-- `PROVENANCE.json`. `writeDeliveryProvenance` in `jobs.ts` reads the Prisma job
-  and plan rows, so it needs the product database and was not run. The inputs it
-  hashes (`SHA256SUMS`, `code/tianhe/REVISION.json`) are now consistent.
-- The full `jobs.ts` flow (confirm, billing, polling loop, retries on gateway
-  drops). The driver called the adapter methods directly and retried one dropped
-  `status` call by hand.
-- Real (non-synthetic) data, and the `survival` and `bar` kinds.
+- Real (non-synthetic) data. The cluster has no internet and no GEO matrix was
+  staged; every run above used synthetic or bundled demo inputs.
 - Cluster behaviour under load, and the `yhbatch` flags other than `-N -n -p -t
   --mem --export=ALL --job-name`, which were the ones used.
 - Label overlap in the volcano plot when many genes hit the p-value cap.
-- `npm test` has 46 failing tests on this Windows host, identical on the commit
-  before these fixes (47, one being a test file that could not load and has been
-  replaced). They are bash-dependent (`exit 127`) or need R/fixtures that are
-  absent here. They were not diagnosed individually.
+- The paths that need infrastructure the cluster does not have: outbound
+  network (PubMed/NCBI, database queries), nnU-Net GPU weights, the 96-core
+  interactive queue, and the BioGenius gateway on :43128 (that one test is
+  skipped by its own rule).
+- GATK is not installed on the cluster, so the WGS/WES calling tests use mock
+  tools. They prove the command lines and read-group quoting, not a real call.
+- The Windows host still fails some tests (they need bash or the DB set-up the
+  cluster run provides). Per the project decision only the Tianhe result counts.
 
 ## Corrections to earlier documents
 

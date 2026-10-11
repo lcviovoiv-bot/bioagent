@@ -32,7 +32,10 @@ async function proxyAuthSession(
   path: "/v1/auth/login" | "/v1/auth/register",
   bodyJson?: string,
 ) {
-  const up = await callControl(req, path, { method: "POST", body: bodyJson });
+  // `"body" in init` makes callControl skip reading the incoming request, so an
+  // absent bodyJson must leave the key out rather than send `body: undefined`
+  // (that forwarded an empty POST to biogeniusd on /api/auth/login).
+  const up = await callControl(req, path, bodyJson === undefined ? { method: "POST" } : { method: "POST", body: bodyJson });
   const http = httpOk(up);
   if (http instanceof NextResponse) return http;
   if (!http.json || typeof http.json !== "object") return passthrough(http);
@@ -59,7 +62,7 @@ export function proxyAuthRegister(req: Request, body?: string) {
 }
 
 export function proxyAuthPasswordReset(req: Request, body?: string) {
-  return callControl(req, "/v1/auth/password-reset", { method: "POST", body }).then((up) => {
+  return callControl(req, "/v1/auth/password-reset", body === undefined ? { method: "POST" } : { method: "POST", body }).then((up) => {
     const http = httpOk(up);
     if (http instanceof NextResponse) return http;
     return jsonWithSetCookies(http.status, http.json ?? {}, http.setCookies);

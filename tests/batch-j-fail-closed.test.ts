@@ -144,6 +144,15 @@ describe("batch J fail-closed runners", () => {
     assert.match(await hardware.out("syntax.tsv"), /aspirate/);
     await rm(hardware.workDir, { recursive: true, force: true });
 
+    const nested = await runFiles("lab-liquid-handler-v1", {
+      "protocol.py": "def go(lh):\n    lh.deck.arm.pick_up_tip()\n    lh.get_pipette().dispense(5)\n    robot_home()\n",
+    });
+    const nestedSyntax = await nested.out("syntax.tsv");
+    assert.match(nestedSyntax, /lh\.deck\.arm\.pick_up_tip/);
+    assert.match(nestedSyntax, /dispense/);
+    assert.match(nestedSyntax, /robot_home/);
+    await rm(nested.workDir, { recursive: true, force: true });
+
     await assert.rejects(() => runFiles("lab-liquid-handler-v1", { "protocol.py": "def go(\n" }), /语法无效/);
     await assert.rejects(() => runFiles("lab-liquid-handler-v1", { "protocol.py": "def go():\n    return 1\n" }, { execute: "true" }), /不会执行/);
   });

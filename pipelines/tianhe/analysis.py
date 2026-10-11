@@ -3025,7 +3025,10 @@ def _bam_sm(samtools: str, bam: Path) -> str:
 
 
 def _align_script(aligner: str, cpus: str, sm: str, prefix: str, r1: Path, r2: Path | None, samtools: str, dest: Path) -> str:
-    align = [aligner, "mem", "-t", cpus, "-R", f"@RG\tID:{sm}\tSM:{sm}\tPL:ILLUMINA", prefix]
+    # bwa and bwa-mem2 reject a read group containing literal TAB bytes
+    # ("replace with escaped tabs: \t") and exit before writing a header, so the
+    # separators must reach them as the two characters backslash-t.
+    align = [aligner, "mem", "-t", cpus, "-R", f"@RG\\tID:{sm}\\tSM:{sm}\\tPL:ILLUMINA", prefix]
     if str(r1).lower().endswith(".gz"):
         reads = "<(gzip -dc " + shlex.quote(str(r1)) + ")"
         if r2 is not None:

@@ -112,8 +112,26 @@ describe("all catalog pipeline flows (Biomni demo inputs)", () => {
       assert.match(row.error || "", /GPU|权重/);
       assert.match(row.error || "", /拒绝/);
     }
+    // plot-pro-v1 draws panel/heatmap/survival with the R engine on Tianhe. The
+    // local adapter must refuse it and say why instead of faking a figure.
+    const tianheOnly = new Set(["plot-pro-v1"]);
+    for (const row of failed.filter((r) => tianheOnly.has(r.id))) {
+      assert.match(row.error || "", /需要天河 R\/Python 出图引擎/);
+    }
+    // Honest fail-closed refusals that depend on infrastructure a bare test host lacks
+    // (outbound network, nnU-Net weights, the interactive queue). Each must name its
+    // own missing prerequisite; a placeholder success or any other failure still fails.
+    const needsInfra: Record<string, RegExp> = {
+      "sandbox-96": /尚未接通.*BIOGENIUS_INTERACTIVE_QUEUE/,
+      "literature-search-v1": /BIOGENIUS_EXTERNAL_DBS|出站访问/,
+      "database-query-v1": /查询失败.*不写入占位|BIOGENIUS_EXTERNAL_DBS/,
+      "bioimaging-seg-v1": /没有 GPU 权重.*不返回占位/,
+    };
+    const infraRefused = failed.filter((r) => needsInfra[r.id] && needsInfra[r.id].test(r.error || ""));
     const otherFails = failed.filter((r) => {
+      if (infraRefused.includes(r)) return false;
       if (gpuWeightRefuse.has(r.id)) return false;
+      if (tianheOnly.has(r.id)) return false;
       if (r.id === "biogenius-v1" && gatewayDown.includes(r)) return false;
       if (publicApiClosed.has(r.id) && process.env.BIOGENIUS_EXTERNAL_DBS !== "1") {
         return !/BIOGENIUS_EXTERNAL_DBS|不写入占位|不返回占位/.test(r.error || "");

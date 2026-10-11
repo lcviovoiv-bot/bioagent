@@ -103,6 +103,14 @@ export function placementInputsFromManifest(
   }));
 }
 
+/**
+ * Where the yhbatch command digest is kept for PROVENANCE.json. It must stay
+ * outside out/: Tianhe stage-out deletes out/ before downloading the cluster copy.
+ */
+export function commandDigestPath(workDir: string) {
+  return join(workDir, ".command-digest");
+}
+
 export async function ensureProject(userId: string, name = "默认项目") {
   const existing = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
   if (existing) return existing;
@@ -887,7 +895,7 @@ export async function confirmAndSubmit(
         });
         if (adapterName === "tianhe-yh" && "commandDigest" in submitted && submitted.commandDigest) {
           try {
-            await writeFile(join(workDir, "out", ".command-digest"), submitted.commandDigest as string, "utf8");
+            await writeFile(commandDigestPath(workDir), submitted.commandDigest as string, "utf8");
           } catch {
             // Non-critical metadata; do not block the submit.
           }
@@ -1114,12 +1122,15 @@ async function stageInputs(
   const biogeniusDemo = join(process.cwd(), "vendor/biogenius/data/demo-counts.tsv");
   try {
     const biomniDir = join(process.cwd(), "data/demo/biomni");
+    let runnerStagedDemo = false;
     if (pipelineId === "plot-agent-v1") {
       await copyFile(join(process.cwd(), "data/demo/deg.tsv"), join(destIn, "table.tsv")).catch(async () => {
         await copyFile(demoCounts, join(destIn, "table.tsv"));
       });
     } else if (await stageServerRunnerDemo(pipelineId, destIn)) {
-      /* bundled demo for a server-side real runner */
+      // A real runner's own demo is its complete input. The strict runners refuse
+      // any extra file, so the generic Biomni snippets must not be added next to it.
+      runnerStagedDemo = true;
     } else if (pipelineId === "biogenius-v1") {
       await copyFile(biogeniusDemo, join(destIn, "demo-counts.tsv"));
     } else if (pipelineId === "bulk-rnaseq-fastq-v1") {
@@ -1132,12 +1143,14 @@ async function stageInputs(
       await copyFile(demoCounts, join(destIn, "counts.tsv"));
       await copyFile(demoMeta, join(destIn, "metadata.tsv"));
     }
-    await copyFile(join(biomniDir, "genes.txt"), join(destIn, "biomni-genes.txt")).catch(() => undefined);
-    await copyFile(join(biomniDir, "addgene_grna_head.csv"), join(destIn, "biomni-grna.csv")).catch(() => undefined);
-    await copyFile(join(biomniDir, "plentiCRISPR.fa"), join(destIn, "biomni-plentiCRISPR.fa")).catch(() => undefined);
+    if (!runnerStagedDemo) {
+      await copyFile(join(biomniDir, "genes.txt"), join(destIn, "biomni-genes.txt")).catch(() => undefined);
+      await copyFile(join(biomniDir, "addgene_grna_head.csv"), join(destIn, "biomni-grna.csv")).catch(() => undefined);
+      await copyFile(join(biomniDir, "plentiCRISPR.fa"), join(destIn, "biomni-plentiCRISPR.fa")).catch(() => undefined);
+    }
     await writeFile(
       join(workDir, "out", "demo-note.txt"),
-      `explicit demo inputs (useDemoData=true) plus Biomni bundled snippets under data/demo/biomni/\n${
+      `explicit demo inputs (useDemoData=true)${runnerStagedDemo ? "" : " plus Biomni bundled snippets under data/demo/biomni/"}\n${
         pipelineId === "bulk-rnaseq-fastq-v1"
           ? "FASTQ demo = 20k simulated paired reads (150bp) sampled from the E. coli K-12 MG1655 genes the Tianhe STAR index is built from; see data/demo/ref/ecoli.fna + ecoli.gtf\n"
           : ""
@@ -1519,7 +1532,7 @@ async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: s
       tianheCode = null;
     }
     try {
-      commandDigest = (await readFile(join(outDir, ".command-digest"), "utf8")).trim();
+      commandDigest = (await readFile(commandDigestPath(jobWorkDir(job.userId, job.projectId, job.id)), "utf8")).trim();
     } catch {
       commandDigest = null;
     }

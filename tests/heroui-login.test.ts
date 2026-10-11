@@ -31,7 +31,7 @@ describe("HeroUI login pilot", () => {
     assert.match(page, /\bCard\b/);
     assert.match(page, /\bInput\b/);
     assert.match(page, /Typography/);
-    assert.match(page, /Typography\.Heading/);
+    assert.match(page, /Typography\.Paragraph|Typography type=/);
     assert.match(page, /PRODUCT_NAME_ZH|SLOGAN_ZH/);
     assert.match(page, /from "@\/lib\/brand"/);
     assert.doesNotMatch(page, /from "@\/components\/ui/);

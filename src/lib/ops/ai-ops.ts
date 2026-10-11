@@ -292,6 +292,10 @@ async function executeAction(
       const p = typeof (f as { path?: unknown }).path === "string" ? (f as { path: string }).path : "";
       const c = typeof (f as { content?: unknown }).content === "string" ? (f as { content: string }).content : "";
       if (!p || !c) throw new Error("files_invalid");
+      // path.resolve follows the host OS, so on Linux "C:/x", "a\\..\\..\\b" and
+      // UNC paths look like harmless relative names. They are traversal on the
+      // Windows checkouts that receive the PR, so reject them on every platform.
+      if (/^[a-zA-Z]:/.test(p) || p.includes("\\") || p.includes("\0")) throw new Error("files_invalid");
       const norm = relative(process.cwd(), resolve(process.cwd(), p));
       if (!norm || norm.startsWith("..") || isAbsolute(norm)) throw new Error("files_invalid");
       if (!CODE_PROPOSE_EXTENSIONS.has(norm.slice(norm.lastIndexOf(".")))) throw new Error("files_invalid");
