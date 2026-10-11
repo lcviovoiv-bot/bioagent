@@ -109,6 +109,7 @@ def main() -> int:
     ap.add_argument("--padj", default="0.05")
     ap.add_argument("--abs-log2fc", default="1")
     ap.add_argument("--top-n", default="10")
+    ap.add_argument("--norm", default="log2", choices=["log2", "cpm", "voom"], help="Heatmap normalization")
     ap.add_argument("--title", default="")
     a = ap.parse_args()
 
@@ -149,6 +150,8 @@ def main() -> int:
             common += ["--title", a.title]
         if engine == "r":
             extra = ["--padj", a.padj, "--abs-log2fc", a.abs_log2fc, "--top-n", a.top_n] if kind == "volcano" else []
+            if kind == "heatmap":
+                extra = ["--top-n", a.top_n, "--norm", a.norm]
             cmd = [str(rscript), "--vanilla", str(HERE / "r" / f"{template}.R"), *common, *extra]
         else:
             cmd = [str(py), str(HERE / "py" / f"{template}.py"), *common]

@@ -3,7 +3,8 @@
 # (first column = gene id). Optional --meta (sample, group) adds a group bar.
 #
 # Usage: heatmap.R --input counts.tsv --out DIR [--meta metadata.tsv]
-#                  [--top-n 50] [--title TEXT]
+#                  [--top-n 50] [--norm log2|cpm|voom] [--title TEXT]
+# Normalization: log2(x+1), CPM, or edgeR voom transform.
 
 args <- commandArgs(trailingOnly = TRUE)
 script_dir <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1]))
@@ -18,8 +19,10 @@ input <- zs_arg(args, "input")
 meta_path <- zs_arg(args, "meta")
 outdir <- zs_arg(args, "out", ".")
 top_n <- as.integer(zs_num(zs_arg(args, "top-n"), 50))
+norm_method <- tolower(zs_arg(args, "norm", "log2"))
 title <- zs_arg(args, "title", "Top variable genes")
 if (is.null(input) || !file.exists(input)) zs_fail("missing --input")
+if (!norm_method %in% c("log2", "cpm", "voom")) zs_fail(paste("invalid --norm", norm_method, "(log2|cpm|voom)"))
 
 raw <- read.delim(input, sep = "\t", check.names = FALSE, stringsAsFactors = FALSE)
 if (ncol(raw) < 3 || nrow(raw) < 3) zs_fail("matrix needs >= 2 samples and >= 3 genes")
@@ -29,7 +32,24 @@ storage.mode(m) <- "numeric"
 rownames(m) <- ids
 m <- m[stats::complete.cases(m), , drop = FALSE]
 
-lm <- log2(m + 1)
+# Normalize: log2(x+1), CPM, or voom transform
+if (norm_method == "cpm") {
+  # CPM normalization: count per million
+  lib_sizes <- colSums(m)
+  lm <- t(t(m) / lib_sizes * 1e6)
+  lm <- log2(lm + 1)
+} else if (norm_method == "voom") {
+  # edgeR voom: mean-variance trend modeling
+  suppressPackageStartupMessages(library(edgeR))
+  dge <- DGEList(counts = m)
+  dge <- calcNormFactors(dge)
+  design <- model.matrix(~1, data.frame(row.names = colnames(m)))
+  v_obj <- voom(dge, design, plot = FALSE)
+  lm <- v_obj$E
+} else {
+  # Default: log2(x+1)
+  lm <- log2(m + 1)
+}
 v <- apply(lm, 1, stats::var)
 keep <- order(v, decreasing = TRUE)[seq_len(min(top_n, nrow(lm)))]
 lm <- lm[keep, , drop = FALSE]
@@ -92,7 +112,8 @@ write(toJSON(list(
   font_family = ZS_FAMILY, base_pt = ZS_BASE_PT,
   width_mm = w_mm, height_mm = h_mm, png_dpi = 450,
   input = basename(input), n_genes = nrow(z), n_samples = ncol(z),
-  selection = sprintf("top %d genes by variance of log2(x+1), row z-score clipped to +/-%d", nrow(z), lim),
+  normalization = norm_method,
+  selection = sprintf("top %d genes by variance of %s, row z-score clipped to +/-%d", nrow(z), norm_method, lim),
   clustering = "ComplexHeatmap default (euclidean, complete linkage)",
   grouped = !is.null(group),
   files = c("heatmap.pdf", "heatmap.svg", "heatmap.png")
