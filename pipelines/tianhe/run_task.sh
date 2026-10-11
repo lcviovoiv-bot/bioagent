@@ -22,6 +22,9 @@ ZS_TIME_HMS="${ZS_TIME_HMS:-${5:-01:00:00}}"
 ZS_QUEUE="${ZS_QUEUE:-${6:-ft_test}}"
 TASK_ID="${ZS_JOB_ID:?job id}"
 TENANT_ID="${ZS_USER_ID:?user id}"
+# analysis.py reads these from its environment. Left unexported they were only
+# shell variables, so bwa -t / samtools -@ always saw the default of 1 thread.
+export ZS_CPUS ZS_MEM_MB ZS_TIME_HMS ZS_QUEUE ZS_USER_ID ZS_JOB_ID
 
 DATA_DIR="${ZS_SCRATCH_DIR:-${7:-${ZS_SCRATCH_ROOT:-/scratch/zhisheng}/${TENANT_ID}/${TASK_ID}}}"
 export ZS_SCRATCH_DIR="$DATA_DIR"

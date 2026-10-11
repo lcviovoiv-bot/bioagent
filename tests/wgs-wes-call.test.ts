@@ -19,16 +19,21 @@ const VCF = [
 
 const SCRIPT = join(process.cwd(), "pipelines/tianhe/run_task.sh");
 
-function runTask(workDir: string, pipelineId: string, extra: NodeJS.ProcessEnv = {}) {
+function runTask(workDir: string, pipelineId: string, extra: NodeJS.ProcessEnv = {}, cpus = "1") {
   // Skip micromamba activation: on a host with the real env (Tianhe) its bwa/samtools/gatk
   // would otherwise shadow the mock tools these tests put on PATH.
   // SAMTOOLS is pinned to the mock on PATH too: analysis.py otherwise prefers the center's
   // samtools 1.18 prefix, which exists on Tianhe.
   const mockSamtools = (extra.PATH || "").split(":").map((dir) => `${dir}/samtools`).find((p) => existsSync(p));
+  // env.sh defaults GATK to the installed Tianhe wrapper. Pin it to the mock on PATH, or to a
+  // nonexistent path when the test has no gatk, so a real GATK never shadows the test setup.
+  const mockGatk = (extra.PATH || "").split(":").map((dir) => `${dir}/gatk`).find((p) => existsSync(p));
   const env = {
     ...process.env,
     TIANHE_MAMBA_BIN: "/nonexistent/micromamba",
+    TIANHE_GATK: "/nonexistent/gatk",
     ...(mockSamtools ? { SAMTOOLS: mockSamtools } : {}),
+    ...(mockGatk ? { GATK: mockGatk } : {}),
     ...extra,
   };
   for (const key of ["ZS_SCRATCH_DIR", "ZS_PIPELINE_ID", "ZS_JOB_ID", "ZS_USER_ID", "ZS_SCRATCH_ROOT", "ZS_WGS_DRY_RUN", "ZS_METHOD", "ZS_VARIANT_MODE"]) {
@@ -36,7 +41,7 @@ function runTask(workDir: string, pipelineId: string, extra: NodeJS.ProcessEnv =
   }
   return spawnSync(
     "bash",
-    [SCRIPT, "job_wgs", "user_ngs", "1", "512", "00:05:00", "ft_test", workDir, "ignored", extra.ZS_REF_ROOT || "/tmp/unused-ref", "human", "GRCh38"],
+    [SCRIPT, "job_wgs", "user_ngs", cpus, "512", "00:05:00", "ft_test", workDir, "ignored", extra.ZS_REF_ROOT || "/tmp/unused-ref", "human", "GRCh38"],
     { encoding: "utf8", env },
   );
 }
@@ -180,6 +185,51 @@ describe("wgs/wes align and call", () => {
       assert.match(`${ran.stdout}\n${ran.stderr}`, /BWA|GATK/);
       await assert.rejects(() => readFile(join(workDir, "out", "REPORT.md"), "utf8"));
     } finally {
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("env.sh exports GATK from TIANHE_GATK only when executable and not already set", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "gatk-env-"));
+    try {
+      const wrapper = join(dir, "gatk");
+      await writeFile(wrapper, "#!/bin/sh\nexit 0\n", "utf8");
+      await chmod(wrapper, 0o755);
+      const probe = (extra: NodeJS.ProcessEnv) => {
+        const env = { ...process.env, TIANHE_MAMBA_BIN: "/nonexistent/micromamba", ...extra };
+        delete env.GATK;
+        if ("GATK" in extra) env.GATK = extra.GATK;
+        return spawnSync("bash", ["-c", `source ${JSON.stringify(join(process.cwd(), "pipelines/tianhe/env.sh"))}; tianhe_activate_envs >/dev/null; printf %s "\${GATK:-}"`], { encoding: "utf8", env }).stdout;
+      };
+      assert.equal(probe({ TIANHE_GATK: wrapper }), wrapper);
+      assert.equal(probe({ TIANHE_GATK: join(dir, "missing") }), "");
+      assert.equal(probe({ TIANHE_GATK: wrapper, GATK: "/custom/gatk" }), "/custom/gatk");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("hands the requested CPU count to bwa and samtools (positional $3 must reach analysis.py)", async () => {
+    const root = await mkdtemp(join(tmpdir(), "wgs-ref-"));
+    const bin = await mkdtemp(join(tmpdir(), "wgs-bin-"));
+    const workDir = await mkdtemp(join(tmpdir(), "wgs-cpus-"));
+    const log = join(workDir, "tools.log");
+    try {
+      await writeRef(root, "bwa");
+      await writeMockBin(bin, ["bwa", "samtools", "gatk", "bcftools"]);
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "sample_R1.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await writeFile(join(workDir, "in", "sample_R2.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+      await pointGenome(workDir, "wgs-v1", root);
+      // ZS_CPUS is deliberately absent: yhbatch does not forward it, only $3 arrives.
+      const ran = runTask(workDir, "wgs-v1", { PATH: `${bin}:/usr/bin:/bin`, WGS_TOOL_LOG: log, ZS_REF_ROOT: root }, "8");
+      assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+      const trace = await readFile(log, "utf8");
+      assert.match(trace, /^bwa\tmem\t-t\t8\t/m);
+      assert.match(trace, /^samtools\tsort\t-@\t8\t/m);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(bin, { recursive: true, force: true });
       await rm(workDir, { recursive: true, force: true });
     }
   });

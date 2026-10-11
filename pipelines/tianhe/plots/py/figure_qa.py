@@ -109,24 +109,27 @@ _NUM = r"-?[0-9]*\.?[0-9]+(?:e-?[0-9]+)?"
 def svg_text_boxes(svg: str) -> list[tuple[float, float, float, float, str]]:
     """Approximate (x0, y0, x1, y1, text) boxes for every <text> in an svglite/matplotlib SVG.
 
-    Uses font-size and string length (0.55 em per character). Good enough to
-    spot labels sitting on top of each other; it does not claim pixel accuracy.
-    Rotated text and text inside transformed groups are skipped, not guessed.
+    Attribute values may be single- or double-quoted: svglite writes single
+    quotes, matplotlib double. Width comes from textLength when the writer gives
+    it (svglite does, and it is the rendered width), otherwise from font-size and
+    string length (0.55 em per character). Rotated text and text inside
+    transformed groups are skipped, not guessed.
     """
     boxes = []
     for m in re.finditer(r"<text\b([^>]*)>(.*?)</text>", svg, flags=re.S):
         attrs, body = m.group(1), re.sub(r"<[^>]+>", "", m.group(2)).strip()
         if not body or "rotate" in attrs or "matrix" in attrs:
             continue
-        x = re.search(rf'\bx="({_NUM})"', attrs)
-        y = re.search(rf'\by="({_NUM})"', attrs)
+        x = re.search(rf"""\bx=["']({_NUM})["']""", attrs)
+        y = re.search(rf"""\by=["']({_NUM})["']""", attrs)
         if not x or not y:
             continue
-        size = re.search(rf"font-size:\s*({_NUM})px", attrs) or re.search(rf'font-size="({_NUM})"', attrs)
+        size = re.search(rf"font-size:\s*({_NUM})px", attrs) or re.search(rf"""font-size=["']({_NUM})["']""", attrs)
         fs = float(size.group(1)) if size else 10.0
-        w = 0.55 * fs * len(body)
+        length = re.search(rf"""textLength=["']({_NUM})(?:px)?["']""", attrs)
+        w = float(length.group(1)) if length else 0.55 * fs * len(body)
         x0 = float(x.group(1))
-        anchor = re.search(r'text-anchor[:=]\s*"?(\w+)', attrs)
+        anchor = re.search(r"""text-anchor[:=]\s*["']?(\w+)""", attrs)
         if anchor and anchor.group(1) == "middle":
             x0 -= w / 2
         elif anchor and anchor.group(1) == "end":
@@ -136,8 +139,13 @@ def svg_text_boxes(svg: str) -> list[tuple[float, float, float, float, str]]:
     return boxes
 
 
-def overlapping_labels(boxes, tolerance: float = 0.25) -> list[tuple[str, str]]:
-    """Pairs of text boxes that overlap by more than `tolerance` of the smaller box."""
+def overlapping_labels(boxes, tolerance: float = 0.05) -> list[tuple[str, str]]:
+    """Pairs of text boxes that overlap by more than `tolerance` of the smaller box.
+
+    The estimated boxes are tight around the glyphs, so even a quarter overlap
+    prints one label through another; 0.25 let exactly that through on a volcano
+    with long gene names.
+    """
     hits = []
     for i in range(len(boxes)):
         ax0, ay0, ax1, ay1, at = boxes[i]

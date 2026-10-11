@@ -45,6 +45,14 @@ tianhe_activate_envs() {
   else
     echo "figure engine missing at ${ZS_VIZ_PREFIX}; plot-pro-v1 will fail rather than draw a placeholder"
   fi
+  # GATK is not in the micromamba env. Default to the installed wrapper only if it
+  # exists and the caller has not chosen one; analysis.py still refuses to fall back
+  # to bcftools when GATK is named, so a missing wrapper fails the job, not the result.
+  local gatk_default="${TIANHE_GATK:-${HOME}/zhisheng-test/tools/gatk/gatk}"
+  if [[ -z "${GATK:-}" && -x "$gatk_default" ]]; then
+    export GATK="$gatk_default"
+    echo "GATK=${GATK}"
+  fi
   if [[ "${TIANHE_ACTIVATE_SC:-0}" == "1" && -n "${TIANHE_SC_ENV:-}" && -x "$mamba_bin" ]]; then
     echo "TIANHE_SC_ENV=${TIANHE_SC_ENV}（按需在脚本内调用，不替换当前 python 环境）"
   fi
