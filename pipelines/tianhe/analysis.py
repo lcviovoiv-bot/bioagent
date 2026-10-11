@@ -2800,6 +2800,80 @@ def _cpus() -> str:
         return "1"
 
 
+# Scatter policy, measured on Tianhe ft_test (docs/tianhe-plot-pro-validation.md).
+# Mirrors src/lib/hpc/parallelism.ts: each shard pays a fixed start-up cost, so a
+# shard count only pays while efficiency W / (W + K * t0) stays above the floor.
+_SHARD_FIXED_COST_SEC = 25.0
+_MIN_SCATTER_EFFICIENCY = 0.6
+_SHARD_THREADS = 4
+_MAX_SHARDS = 8
+# Bases a single HaplotypeCaller thread-equivalent covers per second on aarch64
+# without native PairHMM (E. coli: 4.6 Mb in 106 s on 4 cores, so ~11 kb/s per core).
+_HC_BASES_PER_CORE_SEC = 11000.0
+
+
+def _read_fai(fai: Path) -> list[tuple[str, int]]:
+    contigs: list[tuple[str, int]] = []
+    for line in fai.read_text(encoding="utf-8").splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2 and parts[1].isdigit():
+            contigs.append((parts[0], int(parts[1])))
+    return contigs
+
+
+def _balance_contigs(contigs: list[tuple[str, int]], k: int) -> list[list[tuple[str, int]]]:
+    """Longest-first packing into k shards, refined by moves and swaps until the largest shard stops shrinking."""
+    k = max(1, min(k, len(contigs)))
+    bins: list[list[tuple[str, int]]] = [[] for _ in range(k)]
+    for contig in sorted(contigs, key=lambda c: -c[1]):
+        min(bins, key=lambda b: sum(c[1] for c in b)).append(contig)
+
+    def score() -> tuple[int, int]:
+        totals = [sum(c[1] for c in b) for b in bins]
+        return max(totals), sum(t * t for t in totals)
+
+    def improve_once() -> bool:
+        current = score()
+        for x in range(k):
+            for y in range(k):
+                if x == y:
+                    continue
+                for i in range(len(bins[x])):
+                    a = bins[x].pop(i)
+                    bins[y].append(a)
+                    if score() < current:
+                        return True
+                    bins[y].pop()
+                    bins[x].insert(i, a)
+                    for j in range(len(bins[y])):
+                        b = bins[y][j]
+                        bins[x][i], bins[y][j] = b, a
+                        if score() < current:
+                            return True
+                        bins[x][i], bins[y][j] = a, b
+        return False
+
+    while improve_once():
+        pass
+    return [b for b in bins if b]
+
+def _scatter_shards(contigs: list[tuple[str, int]], cpus: int) -> int:
+    """How many HaplotypeCaller shards to run at once inside this allocation."""
+    override = os.environ.get("ZS_HC_SHARDS", "").strip()
+    if override.isdigit() and int(override) >= 1:
+        return max(1, min(int(override), len(contigs), cpus))
+    if os.environ.get("ZS_HC_SCATTER", "1").strip().lower() in {"0", "false", "no"}:
+        return 1
+    fit = min(_MAX_SHARDS, max(1, cpus // _SHARD_THREADS), len(contigs))
+    work = sum(length for _, length in contigs) / (_HC_BASES_PER_CORE_SEC * _SHARD_THREADS)
+    best = 1
+    for k in range(2, fit + 1):
+        if work / (work + k * _SHARD_FIXED_COST_SEC) < _MIN_SCATTER_EFFICIENCY:
+            break
+        best = k
+    return best
+
+
 def _executable(candidate: str) -> str | None:
     if not candidate:
         return None
@@ -3112,11 +3186,42 @@ def _call_variants(data: Path, out: Path, assay: str, pipeline: str, method: str
         })
     vcf = work / "calls.vcf"
     ordered = [bam_of[sample["sm"]] for sample in samples]
+    shard_note = ""
     if caller == "haplotypecaller":
-        command_args = [caller_bin, "HaplotypeCaller", "-R", str(fasta), "-I", str(ordered[0]), "-O", str(vcf)]
-        if use_bed and bed is not None:
-            command_args.extend(["-L", str(bed)])
-        stages.append({"stage": "call", "tool": "gatk", "command": _quote(command_args), "expect": vcf})
+        if not fai.is_file() and not os.environ.get("ZS_WGS_DRY_RUN", "").strip().lower() in {"1", "true", "yes"}:
+            # Contig lengths decide the shard plan, and a first run has no .fai yet.
+            # faidx is the same step the stage list would run next, so run it now.
+            _run_shell(_quote([samtools, "faidx", str(fasta)]))
+            stages = [s for s in stages if s["stage"] != "faidx"]
+        contigs = _read_fai(fai) if fai.is_file() else []
+        shards = 1
+        if not (use_bed and bed is not None) and contigs:
+            shards = _scatter_shards(contigs, int(cpus))
+        if shards > 1:
+            groups = _balance_contigs(contigs, shards)
+            parts: list[Path] = []
+            lines = ["set -u", "pids=()"]
+            for index, group in enumerate(groups):
+                part = work / f"calls.shard{index}.vcf"
+                parts.append(part)
+                args = [caller_bin, "HaplotypeCaller", "-R", str(fasta), "-I", str(ordered[0]), "-O", str(part)]
+                for name, _ in group:
+                    args.extend(["-L", name])
+                lines.append(_quote(args) + " &")
+                lines.append("pids+=($!)")
+            lines.extend(["rc=0", 'for p in "${pids[@]}"; do wait "$p" || rc=1; done', "exit $rc"])
+            stages.append({"stage": "call", "tool": "gatk", "command": "\n".join(lines), "expect": parts[-1]})
+            merge = [caller_bin, "MergeVcfs", "-O", str(vcf)]
+            for part in parts:
+                merge.extend(["-I", str(part)])
+            stages.append({"stage": "merge", "tool": "gatk", "command": _quote(merge), "expect": vcf})
+            spans = ", ".join(f"{len(g)} contig/{sum(c[1] for c in g):,} bp" for g in groups)
+            shard_note = f"HaplotypeCaller 按 contig 分成 {len(groups)} 个并行分片（{spans}），再用 MergeVcfs 合并。"
+        else:
+            command_args = [caller_bin, "HaplotypeCaller", "-R", str(fasta), "-I", str(ordered[0]), "-O", str(vcf)]
+            if use_bed and bed is not None:
+                command_args.extend(["-L", str(bed)])
+            stages.append({"stage": "call", "tool": "gatk", "command": _quote(command_args), "expect": vcf})
     elif caller == "mutect2":
         by_role = {sample["role"]: sample for sample in samples}
         tumor = by_role["tumor"]
@@ -3155,7 +3260,7 @@ def _call_variants(data: Path, out: Path, assay: str, pipeline: str, method: str
         called = "输入是已比对 BAM，未重新比对。"
     called += "排序索引：samtools。"
     if caller == "haplotypecaller":
-        called += "呼叫：GATK HaplotypeCaller。"
+        called += "呼叫：GATK HaplotypeCaller。" + shard_note
     elif caller == "mutect2":
         called += "呼叫：GATK Mutect2（肿瘤/正常）。"
     else:

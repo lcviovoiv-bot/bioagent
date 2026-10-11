@@ -171,18 +171,158 @@ refusals (`literature-search-v1`, `database-query-v1`,
 `bioimaging-seg-v1`) that need outbound network or GPU
 weights, and matches each message so a placeholder success still fails.
 
+## GATK and a real WGS run
+
+GATK 4.3.0.0 (bioconda `gatk4`, noarch, 294 MB, SHA-256 checked) was downloaded
+off-cluster and uploaded with `scp` (245 s), which also proves the
+web-download-to-Tianhe path. The wrapper is
+`~/zhisheng-test/tools/gatk/gatk`; with `biomni_e1` on `PATH` (Java 8) it runs on
+aarch64. The native GKL/AVX libraries do not load there, so GATK falls back to
+the slow Java PairHMM. It works, but slowly: this is a throughput limit, not a
+correctness one.
+
+Data: E. coli K-12 `SRR2556972` from ENA (mate 1 in full; mate 2 stalled at
+15 MB, so both mates were cut to the 174,082 read pairs that exist in both,
+about 5.6x coverage) and NCBI `GCF_000005845.2`. The reference bundle
+(`bwa index`, `faidx`, `CreateSequenceDictionary`) was built on a compute node.
+The real entrypoint `run_task.sh` ran through `yhbatch` (job 6086187, 16 cpus):
+exit 0 in 2 m 22 s, `bwa mem` 19.8 s, `HaplotypeCaller` 106 s, 199 variants
+(50 SNV, 149 indel).
+
+Defects this found, fixed, and covered by tests (each test fails when its fix is
+removed):
+
+- `run_task.sh` set `ZS_CPUS` and the other `ZS_*` variables without `export`,
+  so `analysis.py` always saw one CPU and ran `bwa -t 1`. They are exported now.
+- `env.sh` did not know where the installed GATK is. It now defaults `GATK` to
+  `TIANHE_GATK` or `~/zhisheng-test/tools/gatk/gatk` when that file is
+  executable and `GATK` is unset.
+- `figure_qa.py` parsed zero text boxes from svglite SVG (it reads single-quoted
+  attributes), so the "labels overlap" check could never fire. It now reads both
+  quote styles and uses `textLength`; the overlap tolerance went from 25% to 5%
+  because a 24.5% overlap was visibly illegible.
+
+## Volcano labels at the p-value cap
+
+Four stress tables (60 genes at the cap with clustered fold changes; 40 at
+identical coordinates; 40 with 30-character names; 60 significant genes in one
+dense cloud) were rendered through `render.py` with `--top-n` 10, 30 and 60 on a
+compute node, and the figures were inspected, not only the QA result.
+
+- Before: all capped genes stacked at one row (121 to 130 overlapping label
+  pairs), and the figure's QA passed anyway (see the parser defect above).
+- A second problem showed up while fixing it: `ggrepel(max.overlaps = 10)` drops
+  every label it cannot place, and in the dense case it dropped all of them
+  while the provenance still said 60 were drawn.
+
+`volcano.R` now caps labelled genes (6 at the cap line, 10 elsewhere), draws the
+capped ones in a row-per-label stack in headroom above the cap line (so they
+never cross data or the repelled labels), shortens long names to 12 characters on
+the figure only, and records `n_labels_requested`, `n_labels_drawn`,
+`n_labels_dropped` and `n_capped_labels_dropped` in the provenance. Every gene
+stays in `volcano.result.tsv`. `tests/volcano-capped-labels.test.ts` renders the
+four tables with the real `render.py`, asserts zero overlapping pairs, that the
+SVG text was actually parsed, that the provenance counts are consistent, and that
+every listed label is in the SVG. On Tianhe: 4/4 pass; with the capped-label
+budget removed, 3 of 4 fail.
+
+## The `mt_test` partition
+
+`mt_test` was treated as the DSP accelerator partition. On a compute node
+(`cn131`, 16 cores, kernel `5.4.0-65-mt+`, 8 NUMA nodes) the `mt` kernel module is
+loaded and `/sys/class/mt/mt0-3`, `/proc/devices` entries `mt`, `mtecc` and
+`mt_debug` exist. There is no user-space runtime: no `libmt*`, `libdsp*` or
+`mt-smi`, `/opt` is empty, `/vol8/software/test.zip` is root-only,
+`/vol8/appsoftware` is permission-denied for this account, and there is no
+`module` command. So no job could be sent to the accelerators. `mt_test` is
+used as 16-core CPU nodes whose per-core speed is about 23% lower than `ft_test`
+(35.2 s against 28.6 s on a fixed CPU microbenchmark). Using the DSPs needs the
+vendor SDK from the center.
+
+## Parallelism: how many nodes, how many threads
+
+All numbers are real jobs on Tianhe.
+
+Scheduler limits (`yhacctmgr`, hit for real): `ft_test` and `mt_test` share the
+`nor8_part` QOS, so one user can have at most **20 submitted jobs, 8 running jobs
+and 8 nodes**. Job-array tasks count as jobs: submitting 31 array tasks failed
+with `QOSMaxSubmitJobPerUserLimit`. So 8 is a hard ceiling on node-level
+parallelism, and the submit limit is lower than it looks.
+
+Python multiprocessing, one node (seconds): `ft_test` 1 process 28.6, 2 13.8,
+4 7.3, 8 3.7, 16 1.9, 32 1.1 (82% efficient), 64 0.89 (50%); `mt_test` 1 35.2,
+2 17.5, 4 8.8, 8 4.5, 16 2.8.
+
+`bwa mem`, 1.39 M read pairs, one `ft_test` node:
+
+| threads | wall (s) | speedup | efficiency |
+| --- | --- | --- | --- |
+| 1 | 156.0 | 1.0 | 100% |
+| 2 | 82.6 | 1.9 | 94% |
+| 4 | 43.6 | 3.6 | 89% |
+| 8 | 23.3 | 6.7 | 84% |
+| 16 | 15.9 | 9.8 | 61% |
+| 32 | 17.0 | 9.2 | 29% |
+| 64 | 23.2 | 6.7 | 10% |
+
+`bwa` stops scaling at about 16 threads and gets slower after that. One task
+should not ask for more than 16 threads.
+
+`HaplotypeCaller`, E. coli BAM, interval shards of 4 cpus as separate jobs:
+1 shard 115.7 s, 2 about 70 s, 4 about 41.5 s, 8 about 28 s (about 51% efficient at 8).
+Every shard pays a fixed start-up of roughly 25 s (JVM, reference, index), so the
+efficiency of K shards on W seconds of work is about `W / (W + K * 25 s)`.
+
+Policy, implemented in `src/lib/hpc/parallelism.ts` and mirrored in `analysis.py`:
+
+- **Threads per task**: at most 16 (`effectiveThreads`), applied when the plan is
+  created and again in `buildYhbatchSpec`, so the plan, the bill and `-n` agree.
+  The catalog defaults are already 16 or lower, so this is a guard.
+- **Nodes per job**: one (`-N 1`). Scatter happens inside the allocation, as
+  concurrent shards, so it costs no extra submitted jobs against the limit of 20
+  and does not queue behind other jobs.
+- **Scatter** (germline `HaplotypeCaller`, no capture BED): contigs are packed
+  into `K` balanced shards (longest first, then moves and swaps; the human
+  chromosomes split four ways within 0.5%). `K = min(cpus / 4, 8, contigs)`, and
+  extra shards are added only while predicted efficiency stays at or above 60%.
+  Small genomes (bacteria, mitochondria) stay at one shard; 16 cpus on a human
+  genome gives 4 shards, 32 gives 8. `ZS_HC_SHARDS` forces a count and
+  `ZS_HC_SCATTER=0` turns it off. A failed shard fails the job; the merge is
+  never run on a partial set.
+- **Beyond one node** (more than 8 shards of work, for example human WGS at 30x):
+  split the BAM calling into 4 to 8 single-node jobs and merge, never more than
+  8 at once and never leaving fewer than 4 of the 20 submit slots free. This is
+  planned in `planScatter` and not yet wired to job arrays.
+- **Queue**: `ft_test` for everything that needs more than 16 cores of wall-time
+  headroom or the faster cores; `mt_test` is an equal-QOS overflow queue at 16
+  cores per node and 23% lower per-core speed.
+
+Real run of the scatter: the E. coli reads were remapped to a 4-contig version of
+the K-12 genome so there was something to split. Default policy gave one shard
+(4.6 Mb is too little work), a forced 4-way scatter with real `MergeVcfs`
+finished in 56 s wall (shards 0.34 to 0.66 min each), and **all 199 variants are
+identical (position, ref, alt) to the unsplit run**.
+
+Defect found on the way: the shard plan reads contig lengths from the `.fai`,
+which does not exist on a first run, so scatter would silently never happen on a
+fresh reference. `faidx` now runs before planning when the index is missing.
+New tests (`tests/parallelism.test.ts`, `tests/wgs-wes-call.test.ts`) cover the
+policy, the balance, the thread cap in the `yhbatch` line, the 4-shard command
+set, no scatter for small genomes or one cpu, and a failed shard failing the
+job; removing the failure propagation or the scatter makes exactly the matching
+test fail.
+
 ## Not verified
 
-- Real (non-synthetic) data. The cluster has no internet and no GEO matrix was
-  staged; every run above used synthetic or bundled demo inputs.
+- Real data for most SKUs. Only the WGS path (E. coli) ran on real public reads;
+  the rest used synthetic or bundled demo inputs.
 - Cluster behaviour under load, and the `yhbatch` flags other than `-N -n -p -t
   --mem --export=ALL --job-name`, which were the ones used.
-- Label overlap in the volcano plot when many genes hit the p-value cap.
+- Job-array scatter across nodes (planned in `planScatter`, not wired).
+- The DSP accelerators behind `mt_test` (no user-space SDK for this account).
 - The paths that need infrastructure the cluster does not have: outbound
   network (PubMed/NCBI, database queries), nnU-Net GPU weights, and the
   BioGenius gateway on :43128 (that one test is skipped by its own rule).
-- GATK is not installed on the cluster, so the WGS/WES calling tests use mock
-  tools. They prove the command lines and read-group quoting, not a real call.
 - The Windows host still fails some tests (they need bash or the DB set-up the
   cluster run provides). Per the project decision only the Tianhe result counts.
 

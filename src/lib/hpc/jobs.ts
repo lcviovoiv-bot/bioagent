@@ -20,6 +20,7 @@ import {
   maxRunningTotal,
 } from "@/lib/hpc/limits";
 import { allowlistedQueue, defaultYhQueue } from "@/lib/hpc/his";
+import { effectiveThreads } from "@/lib/hpc/parallelism";
 import { TianheEmptyArtifactsError, tianheEmptyArtifactPollLimit } from "@/lib/hpc/tianhe";
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
@@ -221,7 +222,9 @@ export async function createDraftPlan(input: {
   // BioMaster parity: a plan must carry resolvable route evidence.
   assertPlanRouteEvidence(input.pipelineId, params);
   const sampleCount = input.sampleCount ?? pipe.defaultSamples ?? 1;
-  const cpus = input.cpus ?? pipe.defaultCpus;
+  // The plan, the bill and the node request must agree, so the thread count is
+  // brought to the efficient ceiling here and not only at submit time.
+  const cpus = effectiveThreads(input.cpus ?? pipe.defaultCpus, defaultYhQueue());
   const memMb = input.memMb ?? pipe.defaultMemMb;
   const timeSec = input.timeSec ?? pipe.defaultTimeSec;
   const estimateFen = estimateFrozenFen({

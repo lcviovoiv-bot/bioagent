@@ -28,6 +28,7 @@ import {
 import { resolveGenome, tianheRefRoot, type GenomeChoice } from "@/lib/genomes/reference";
 import { getPipeline, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
 import { isTransientGatewayFailure } from "@/lib/hpc/gateway";
+import { effectiveThreads } from "@/lib/hpc/parallelism";
 import { createHash } from "crypto";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "fs/promises";
 import { join, relative } from "path";
@@ -124,7 +125,9 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
   const scratch = tianheScratchDir(userId, req.jobId);
   const jobName = `zs-${userId}-${req.jobId}`;
   const script = pin.script;
-  const cpus = Math.max(1, req.cpus);
+  // One task asks for at most the thread count it can use efficiently (bwa gets
+  // slower past 16 threads on a 64-core node); larger requests are scattered, not widened.
+  const cpus = effectiveThreads(req.cpus, queue);
   const timeHms = wallclockHms(req.timeSec);
   // $1..$11 match run_task.sh / the FASTQ script. yhbatch does not reliably
   // export the submit environment, so the staged scratch must be positional

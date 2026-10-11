@@ -81,7 +81,8 @@ if name == "samtools":
     elif cmd == "index" and len(args) > 1:
         open(args[1] + ".bai", "wb").write(b"BAI\\n")
     elif cmd == "faidx" and len(args) > 1:
-        open(args[1] + ".fai", "w", encoding="utf-8").write("chr1\\t60\\t0\\t60\\t61\\n")
+        fai = os.environ.get("WGS_MOCK_FAI", "")
+        open(args[1] + ".fai", "w", encoding="utf-8").write(fai if fai else "chr1\\t60\\t0\\t60\\t61\\n")
     elif cmd == "view" and "-H" in args:
         bam = os.path.basename(args[-1]).lower()
         sample = "tumor" if "tumor" in bam else "normal" if "normal" in bam else "sample"
@@ -92,6 +93,17 @@ if name == "gatk":
     if cmd == "CreateSequenceDictionary":
         open(flag("-O"), "w", encoding="utf-8").write("@HD\\tVN:1.6\\n")
     elif cmd in {"HaplotypeCaller", "Mutect2"}:
+        bad = os.environ.get("WGS_FAIL_SHARD", "")
+        if bad and ("shard" + bad + ".vcf") in flag("-O"):
+            sys.stderr.write("HaplotypeCaller: simulated shard failure\\n")
+            raise SystemExit(3)
+        open(flag("-O"), "w", encoding="utf-8").write(vcf)
+    elif cmd == "MergeVcfs":
+        parts = [args[i + 1] for i, token in enumerate(args) if token == "-I"]
+        missing = [p for p in parts if not os.path.isfile(p)]
+        if missing:
+            sys.stderr.write("MergeVcfs: missing shard " + missing[0] + "\\n")
+            raise SystemExit(1)
         open(flag("-O"), "w", encoding="utf-8").write(vcf)
     raise SystemExit(0)
 if name == "bcftools":
@@ -275,6 +287,90 @@ describe("wgs/wes align and call", () => {
       await rm(root, { recursive: true, force: true });
       await rm(bin, { recursive: true, force: true });
       await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  async function scatterRun(fai: string, cpus: string, extraEnv: Record<string, string> = {}) {
+    const root = await mkdtemp(join(tmpdir(), "wgs-ref-"));
+    const bin = await mkdtemp(join(tmpdir(), "wgs-bin-"));
+    const workDir = await mkdtemp(join(tmpdir(), "wgs-scatter-"));
+    const log = join(workDir, "tools.log");
+    await writeRef(root, "bwa");
+    await writeMockBin(bin, ["bwa", "samtools", "gatk", "bcftools"]);
+    await mkdir(join(workDir, "in"), { recursive: true });
+    await writeFile(join(workDir, "in", "sample_R1.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+    await writeFile(join(workDir, "in", "sample_R2.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
+    await pointGenome(workDir, "wgs-v1", root);
+    const ran = runTask(
+      workDir,
+      "wgs-v1",
+      { PATH: `${bin}:/usr/bin:/bin`, WGS_TOOL_LOG: log, ZS_REF_ROOT: root, WGS_MOCK_FAI: fai, ...extraEnv },
+      cpus,
+    );
+    const cleanup = async () => {
+      await rm(root, { recursive: true, force: true });
+      await rm(bin, { recursive: true, force: true });
+      await rm(workDir, { recursive: true, force: true });
+    };
+    return { ran, log, workDir, cleanup };
+  }
+
+  const HUMAN_FAI = [
+    ["chr1", 248956422], ["chr2", 242193529], ["chr3", 198295559], ["chr4", 190214555], ["chr5", 181538259],
+    ["chr6", 170805979], ["chr7", 159345973], ["chr8", 145138636], ["chr9", 138394717], ["chr10", 133797422],
+    ["chr11", 135086622], ["chr12", 133275309], ["chr13", 114364328], ["chr14", 107043718], ["chr15", 101991189],
+    ["chr16", 90338345], ["chr17", 83257441], ["chr18", 80373285], ["chr19", 58617616], ["chr20", 64444167],
+    ["chr21", 46709983], ["chr22", 50818468], ["chrX", 156040895], ["chrY", 57227415],
+  ].map(([name, len]) => `${name}\t${len}\t0\t60\t61`).join("\n") + "\n";
+
+  it("scatters HaplotypeCaller by contig on a large genome and merges the shards", async () => {
+    const { ran, log, workDir, cleanup } = await scatterRun(HUMAN_FAI, "16");
+    try {
+      assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+      const trace = await readFile(log, "utf8");
+      const calls = trace.split("\n").filter((line) => line.startsWith("gatk\tHaplotypeCaller\t"));
+      assert.equal(calls.length, 4, "16 cpus / 4 threads per shard");
+      const seen = calls.flatMap((line) => line.split("\t").filter((_, i, all) => all[i - 1] === "-L"));
+      assert.equal(new Set(seen).size, 24, "every contig is called exactly once");
+      assert.equal(seen.length, 24);
+      assert.match(trace, /gatk\tMergeVcfs\t/);
+      const stages = await readFile(join(workDir, "out", "stages.tsv"), "utf8");
+      assert.match(stages, /\nmerge\tgatk\t/);
+      const report = await readFile(join(workDir, "out", "REPORT.md"), "utf8");
+      assert.match(report, /4 个并行分片/);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it("does not scatter a genome too small to amortise shard start-up, nor with one cpu", async () => {
+    const small = await scatterRun("chrM\t16569\t0\t60\t61\nchr1\t60\t0\t60\t61\n", "16");
+    try {
+      assert.equal(small.ran.status, 0, `${small.ran.stdout}\n${small.ran.stderr}`);
+      const trace = await readFile(small.log, "utf8");
+      assert.equal(trace.split("\n").filter((l) => l.startsWith("gatk\tHaplotypeCaller\t")).length, 1);
+      assert.doesNotMatch(trace, /MergeVcfs/);
+    } finally {
+      await small.cleanup();
+    }
+    const one = await scatterRun(HUMAN_FAI, "1");
+    try {
+      assert.equal(one.ran.status, 0, `${one.ran.stdout}\n${one.ran.stderr}`);
+      const trace = await readFile(one.log, "utf8");
+      assert.equal(trace.split("\n").filter((l) => l.startsWith("gatk\tHaplotypeCaller\t")).length, 1);
+    } finally {
+      await one.cleanup();
+    }
+  });
+
+  it("fails the job when one shard fails instead of merging a partial result", async () => {
+    const { ran, cleanup } = await scatterRun(HUMAN_FAI, "16", { ZS_HC_SHARDS: "3", WGS_FAIL_SHARD: "1" });
+    try {
+      assert.notEqual(ran.status, 0, "a failed shard must fail the job");
+      assert.match(`${ran.stdout}${ran.stderr}`, /命令失败/);
+      assert.doesNotMatch(`${ran.stdout}${ran.stderr}`, /MergeVcfs/);
+    } finally {
+      await cleanup();
     }
   });
 
