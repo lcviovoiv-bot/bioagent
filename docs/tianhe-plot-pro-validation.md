@@ -67,12 +67,41 @@ nodes (`cn6161`, `cn6175`): result tables, PNGs, provenance and R-generated SVGs
 are byte-identical. PDFs, and matplotlib SVGs (PCA), differ in embedded
 timestamps and element ids only.
 
+## Platform adapter, driven for real
+
+The real `TianheYhAdapter` (no stubs, over SSH to the login node) was run in
+sequence: `writeGenomeBundle` + `figureTaskParams` (voom, top 25) → `stageIn` →
+`submit` → `status` → `stageOut` → `writeAnalysisBundle` + `publishAnalysisCode`.
+Job 6086080 COMPLETED 0:0 in 22 s.
+
+- `stageIn` uploaded and SHA-checked every input; `submit` returned a numeric
+  cluster id; `status` mapped the finished job to `completed`.
+- `stageOut` verified 13 of 13 files, wrote `out/SHA256SUMS`, archived `out/`
+  under `job-logs/`, and reclaimed the scratch tree.
+- `--norm voom --top-n 25` reached the render command; the result has 25 genes.
+- `code/tianhe/` shipped 14 files; all 14 re-hash to its `SHA256SUMS`.
+- `REPRODUCE.md` names `code/tianhe/`, carries the code digest and says the
+  results were computed on Tianhe.
+
+Defect found this way, and fixed: `publishAnalysisCode` appends sections to
+`REPORT.md` after `stageOut` has written `SHA256SUMS`, so the delivered checksum
+list no longer matched `REPORT.md` and `sha256sum -c SHA256SUMS` failed on every
+Tianhe delivery. Rows for files the publish step changes are now refreshed;
+every other row keeps the cluster's digest, so a file damaged after the verified
+download still fails. Covered by a test that fails without the fix.
+
+Caveat for operators: the default scratch root `/scratch/zhisheng` does not
+exist on this account. Set `TIANHE_SCRATCH_ROOT` to a writable path (this run
+used `/vol8/home/hnyy_lc/zhisheng-test/adapter-scratch`).
+
 ## Not verified
 
-- The platform's TypeScript adapter end to end. `SHA256SUMS`, `PROVENANCE.json`,
-  `REPRODUCE.md` and `code/tianhe/` are written by the app (`tianhe.ts` stage-out,
-  `jobs.ts`, `analysis-script.ts`), not by the cluster job. Running them needs a
-  live gateway config and the product database, so they were not run here.
+- `PROVENANCE.json`. `writeDeliveryProvenance` in `jobs.ts` reads the Prisma job
+  and plan rows, so it needs the product database and was not run. The inputs it
+  hashes (`SHA256SUMS`, `code/tianhe/REVISION.json`) are now consistent.
+- The full `jobs.ts` flow (confirm, billing, polling loop, retries on gateway
+  drops). The driver called the adapter methods directly and retried one dropped
+  `status` call by hand.
 - Real (non-synthetic) data, and the `survival` and `bar` kinds.
 - Cluster behaviour under load, and the `yhbatch` flags other than `-N -n -p -t
   --mem --export=ALL --job-name`, which were the ones used.

@@ -598,6 +598,7 @@ export async function publishAnalysisCode(workDir: string, options: PublishOptio
   }
   await mkdir(join(workDir, "out"), { recursive: true });
   const tianhe = options.executor === "tianhe";
+  const checksumsBefore = tianhe ? await snapshotListedFiles(join(workDir, "out")) : new Map<string, string>();
   const runStatus: { script: string; ok: boolean; error?: string }[] = [];
   if (!tianhe) {
     for (const script of [src, join(workDir, "code", "plot_figures.py")]) {
@@ -669,4 +670,55 @@ export async function publishAnalysisCode(workDir: string, options: PublishOptio
   } catch {
     /* guide is optional for older work dirs */
   }
+  if (tianhe) await refreshChangedChecksums(join(workDir, "out"), checksumsBefore);
+}
+
+/** Digests of the files listed in `out/SHA256SUMS`, as they are on disk now. */
+async function snapshotListedFiles(outDir: string): Promise<Map<string, string>> {
+  const snapshot = new Map<string, string>();
+  let raw: string;
+  try {
+    raw = await readFile(join(outDir, "SHA256SUMS"), "utf8");
+  } catch {
+    return snapshot;
+  }
+  for (const line of raw.split(/\r?\n/)) {
+    const match = line.match(/^[a-f0-9]{64}\s{2}(.+)$/);
+    if (!match) continue;
+    try {
+      snapshot.set(match[1], sha256Hex(await readFile(join(outDir, match[1]))));
+    } catch {
+      /* listed file is missing; leave its row alone so verification still fails */
+    }
+  }
+  return snapshot;
+}
+
+/**
+ * `out/SHA256SUMS` is written at retrieval, before this step edits REPORT.md.
+ * Only rows whose file this step changed are rewritten. Every other row keeps
+ * the digest the cluster produced, so a file damaged after the verified
+ * download still fails `sha256sum -c SHA256SUMS` instead of being re-blessed.
+ */
+async function refreshChangedChecksums(outDir: string, before: Map<string, string>): Promise<void> {
+  const sumsPath = join(outDir, "SHA256SUMS");
+  let raw: string;
+  try {
+    raw = await readFile(sumsPath, "utf8");
+  } catch {
+    return;
+  }
+  const after = await snapshotListedFiles(outDir);
+  const rows: string[] = [];
+  for (const line of raw.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const match = line.match(/^([a-f0-9]{64})\s{2}(.+)$/);
+    const path = match?.[2];
+    if (path && before.has(path) && after.has(path) && before.get(path) !== after.get(path)) {
+      rows.push(`${after.get(path)}  ${path}`);
+    } else {
+      rows.push(line);
+    }
+  }
+  await writeFile(sumsPath, rows.join("\n") + "\n", "utf8");
 }

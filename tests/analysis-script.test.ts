@@ -171,6 +171,60 @@ describe("analysis script bundle", () => {
     assert.equal(params.figure.kind, "heatmap", "a confirmed heatmap must not be recorded as a volcano");
   });
 
+  it("keeps out/SHA256SUMS valid after publishing a Tianhe delivery, without re-blessing damaged files", async () => {
+    const { mkdir, writeFile } = await import("node:fs/promises");
+    const { createHash } = await import("node:crypto");
+    const sha = (body: string) => createHash("sha256").update(body).digest("hex");
+    const verify = async (workDir: string) => {
+      const bad: string[] = [];
+      const lines = (await readFile(join(workDir, "out", "SHA256SUMS"), "utf8")).trim().split("\n");
+      for (const line of lines) {
+        const m = line.match(/^([a-f0-9]{64})\s{2}(.+)$/);
+        assert.ok(m, `unparseable row: ${line}`);
+        const body = await readFile(join(workDir, "out", m[2]), "utf8").catch(() => null);
+        if (body === null || sha(body) !== m[1]) bad.push(m[2]);
+      }
+      return bad;
+    };
+    const build = async () => {
+      const workDir = await mkdtemp(join(tmpdir(), "analysis-sums-"));
+      dirs.push(workDir);
+      await mkdir(join(workDir, "in"), { recursive: true });
+      await writeFile(join(workDir, "in", "deg.tsv"), "gene\tlog2FoldChange\tpadj\nTp53\t2.0\t0.01\n", "utf8");
+      await writeAnalysisBundle(workDir, {
+        planId: "plan_sums",
+        pipelineId: "plot-pro-v1",
+        pipelineName: "Pro",
+        sampleCount: 1,
+        steps: [{ label: "出图", tools: "plot" }],
+        inputs: [{ name: "deg.tsv", stagedPath: "in/deg.tsv" }],
+        params: { kind: "heatmap" },
+      });
+      await mkdir(join(workDir, "out", "figures"), { recursive: true });
+      await writeFile(join(workDir, "out", "figures", "heatmap.svg"), "<svg>cluster</svg>", "utf8");
+      await writeFile(join(workDir, "out", "REPORT.md"), "# 图版\n", "utf8");
+      await writeFile(
+        join(workDir, "out", "SHA256SUMS"),
+        `${sha("# 图版\n")}  REPORT.md\n${sha("<svg>cluster</svg>")}  figures/heatmap.svg\n`,
+        "utf8",
+      );
+      return workDir;
+    };
+
+    const clean = await build();
+    await publishAnalysisCode(clean, { executor: "tianhe", platformRevision: "abc1234" });
+    assert.notEqual(await readFile(join(clean, "out", "REPORT.md"), "utf8"), "# 图版\n", "publish edits REPORT.md");
+    assert.deepEqual(await verify(clean), [], "delivered SHA256SUMS must verify the delivered files");
+    const rows = (await readFile(join(clean, "out", "SHA256SUMS"), "utf8")).trim().split("\n");
+    assert.ok(rows.includes(`${sha("<svg>cluster</svg>")}  figures/heatmap.svg`), "untouched row keeps the cluster digest");
+
+    // A figure damaged between the verified download and publishing must still fail.
+    const damaged = await build();
+    await writeFile(join(damaged, "out", "figures", "heatmap.svg"), "<svg>tampered</svg>", "utf8");
+    await publishAnalysisCode(damaged, { executor: "tianhe", platformRevision: "abc1234" });
+    assert.deepEqual(await verify(damaged), ["figures/heatmap.svg"]);
+  });
+
   it("builds the task.json figure fields from plan params", async () => {
     const { figureTaskParams } = await import("../src/lib/plan/analysis-script");
     assert.deepEqual(figureTaskParams({ kind: "box", padjCutoff: "0.01", log2fcCutoff: 2, topN: "15" }), {
