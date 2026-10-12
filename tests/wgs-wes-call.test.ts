@@ -123,6 +123,56 @@ raise SystemExit(0)
   }
 }
 
+/**
+ * Mock scheduler for the cross-node fan-out. `yhbatch` really runs the helper script it is
+ * given (so the mock `gatk` writes that node's shard VCFs), and records the outcome that
+ * `yhacct` later reports. `yhcancel` and every call are logged so tests can assert on them.
+ */
+async function writeMockScheduler(bin: string) {
+  await mkdir(bin, { recursive: true });
+  const sched = (body: string) => `#!/usr/bin/env python3
+import os, sys, subprocess
+state = os.environ["MOCK_SCHED_DIR"]
+os.makedirs(state, exist_ok=True)
+args = sys.argv[1:]
+name = os.path.basename(sys.argv[0])
+with open(os.path.join(state, "calls.log"), "a", encoding="utf-8") as h:
+    h.write(name + "\\t" + "\\t".join(args) + "\\n")
+${body}
+`;
+  const files: Record<string, string> = {
+    yhbatch: sched(`
+counter = os.path.join(state, "counter")
+n = int(open(counter).read()) + 1 if os.path.exists(counter) else 7000
+open(counter, "w").write(str(n))
+if os.environ.get("MOCK_SCHED_REJECT"):
+    sys.stderr.write("yhbatch: error: QOSMaxSubmitJobPerUserLimit\\n")
+    raise SystemExit(1)
+script = args[-1]
+rc = subprocess.run(["bash", script], capture_output=True, text=True).returncode
+if os.environ.get("MOCK_SCHED_FAIL_HELPER") and script.endswith("helper" + os.environ["MOCK_SCHED_FAIL_HELPER"] + ".sh"):
+    rc = 1
+open(os.path.join(state, "job" + str(n)), "w").write("COMPLETED" if rc == 0 else "FAILED")
+print("Submitted batch job", n)
+`),
+    yhacct: sched(`
+job = args[args.index("-j") + 1] if "-j" in args else ""
+path = os.path.join(state, "job" + job)
+print(open(path).read() if os.path.exists(path) else "PENDING")
+`),
+    yhcancel: sched(`
+`),
+    yhq: sched(`
+print("\\n".join("1 ft_test x u R 0:01 1" for _ in range(int(os.environ.get("MOCK_SCHED_QUEUE", "0")))))
+`),
+  };
+  for (const [name, body] of Object.entries(files)) {
+    const path = join(bin, name);
+    await writeFile(path, body, "utf8");
+    await chmod(path, 0o755);
+  }
+}
+
 async function writeRef(root: string, kind: "bwa" | "mem2" | "fasta") {
   const build = join(root, "human", "GRCh38");
   await mkdir(join(build, "fasta"), { recursive: true });
@@ -297,14 +347,24 @@ describe("wgs/wes align and call", () => {
     const log = join(workDir, "tools.log");
     await writeRef(root, "bwa");
     await writeMockBin(bin, ["bwa", "samtools", "gatk", "bcftools"]);
+    await writeMockScheduler(bin);
     await mkdir(join(workDir, "in"), { recursive: true });
     await writeFile(join(workDir, "in", "sample_R1.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
     await writeFile(join(workDir, "in", "sample_R2.fastq"), "@r\nACGT\n+\n!!!!\n", "utf8");
     await pointGenome(workDir, "wgs-v1", root);
+    const sched = join(workDir, "sched");
     const ran = runTask(
       workDir,
       "wgs-v1",
-      { PATH: `${bin}:/usr/bin:/bin`, WGS_TOOL_LOG: log, ZS_REF_ROOT: root, WGS_MOCK_FAI: fai, ...extraEnv },
+      {
+        PATH: `${bin}:/usr/bin:/bin`,
+        WGS_TOOL_LOG: log,
+        ZS_REF_ROOT: root,
+        WGS_MOCK_FAI: fai,
+        MOCK_SCHED_DIR: sched,
+        ZS_FANOUT_POLL_SEC: "0",
+        ...extraEnv,
+      },
       cpus,
     );
     const cleanup = async () => {
@@ -312,7 +372,7 @@ describe("wgs/wes align and call", () => {
       await rm(bin, { recursive: true, force: true });
       await rm(workDir, { recursive: true, force: true });
     };
-    return { ran, log, workDir, cleanup };
+    return { ran, log, workDir, sched, cleanup };
   }
 
   const HUMAN_FAI = [
@@ -324,7 +384,7 @@ describe("wgs/wes align and call", () => {
   ].map(([name, len]) => `${name}\t${len}\t0\t60\t61`).join("\n") + "\n";
 
   it("scatters HaplotypeCaller by contig on a large genome and merges the shards", async () => {
-    const { ran, log, workDir, cleanup } = await scatterRun(HUMAN_FAI, "16");
+    const { ran, log, workDir, cleanup } = await scatterRun(HUMAN_FAI, "16", { ZS_HC_FANOUT: "0" });
     try {
       assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
       const trace = await readFile(log, "utf8");
@@ -364,13 +424,112 @@ describe("wgs/wes align and call", () => {
   });
 
   it("fails the job when one shard fails instead of merging a partial result", async () => {
-    const { ran, cleanup } = await scatterRun(HUMAN_FAI, "16", { ZS_HC_SHARDS: "3", WGS_FAIL_SHARD: "1" });
+    const { ran, cleanup } = await scatterRun(HUMAN_FAI, "16", { ZS_HC_SHARDS: "3", WGS_FAIL_SHARD: "1", ZS_HC_FANOUT: "0" });
     try {
       assert.notEqual(ran.status, 0, "a failed shard must fail the job");
       assert.match(`${ran.stdout}${ran.stderr}`, /命令失败/);
       assert.doesNotMatch(`${ran.stdout}${ran.stderr}`, /MergeVcfs/);
     } finally {
       await cleanup();
+    }
+  });
+
+  const calledContigs = (trace: string) =>
+    trace
+      .split("\n")
+      .filter((line) => line.startsWith("gatk\tHaplotypeCaller\t"))
+      .flatMap((line) => line.split("\t").filter((_, i, all) => all[i - 1] === "-L"));
+
+  it("fans HaplotypeCaller out over extra nodes, calls every contig once, and merges all parts", async () => {
+    const { ran, log, workDir, sched, cleanup } = await scatterRun(HUMAN_FAI, "16", { ZS_HC_NODES: "3" });
+    try {
+      assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+      const calls = await readFile(join(sched, "calls.log"), "utf8");
+      const submits = calls.split("\n").filter((l) => l.startsWith("yhbatch\t"));
+      assert.equal(submits.length, 2, "leader + 2 helper jobs = 3 nodes");
+      for (const line of submits) {
+        assert.match(line, /-N\t1\t-n\t16\t-p\tft_test/);
+      }
+      const trace = await readFile(log, "utf8");
+      const seen = calledContigs(trace);
+      assert.equal(seen.length, 24);
+      assert.equal(new Set(seen).size, 24, "every contig is called exactly once across all nodes");
+      const merge = trace.split("\n").find((l) => l.startsWith("gatk\tMergeVcfs\t")) ?? "";
+      const parts = merge.split("\t").filter((_, i, all) => all[i - 1] === "-I");
+      assert.ok(parts.length >= 3, "merge reads the shards of every node");
+      const report = await readFile(join(workDir, "out", "REPORT.md"), "utf8");
+      assert.match(report, /跨 3 个节点并行/);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it("fails the job and cancels helpers when a helper node fails", async () => {
+    const { ran, workDir, sched, cleanup } = await scatterRun(HUMAN_FAI, "16", {
+      ZS_HC_NODES: "3",
+      MOCK_SCHED_FAIL_HELPER: "2",
+    });
+    try {
+      assert.notEqual(ran.status, 0, "a failed helper must fail the job");
+      assert.match(`${ran.stdout}${ran.stderr}`, /helper 2 job \d+ ended FAILED/);
+      const calls = await readFile(join(sched, "calls.log"), "utf8");
+      assert.match(calls, /^yhcancel\t/m, "leftover helpers are cancelled");
+      assert.equal(existsSync(join(workDir, "out", "calls.vcf")), false, "no partial result is delivered");
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it("fails closed when the scheduler refuses a helper, and never calls on a partial set", async () => {
+    const { ran, log, cleanup } = await scatterRun(HUMAN_FAI, "16", { ZS_HC_NODES: "2", MOCK_SCHED_REJECT: "1" });
+    try {
+      assert.notEqual(ran.status, 0);
+      assert.match(`${ran.stdout}${ran.stderr}`, /helper submit failed/);
+      const trace = await readFile(log, "utf8").catch(() => "");
+      assert.doesNotMatch(trace, /MergeVcfs/);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it("fans out by default only when the work is large enough that extra nodes pay for themselves", async () => {
+    // 3.1 Gb of human genome is hours of calling on one node: extra nodes clear the 75% bar.
+    const human = await scatterRun(HUMAN_FAI, "16");
+    try {
+      assert.equal(human.ran.status, 0, `${human.ran.stdout}\n${human.ran.stderr}`);
+      const calls = await readFile(join(human.sched, "calls.log"), "utf8");
+      assert.equal(calls.split("\n").filter((l) => l.startsWith("yhbatch\t")).length, 7, "8 nodes = leader + 7 helpers");
+      assert.equal(new Set(calledContigs(await readFile(human.log, "utf8"))).size, 24);
+    } finally {
+      await human.cleanup();
+    }
+    // 60 Mb across 4 contigs scatters inside the node but is minutes of work: no extra jobs.
+    const mid = await scatterRun(
+      ["a", "b", "c", "d"].map((n) => `${n}\t15000000\t0\t60\t61`).join("\n") + "\n",
+      "16",
+    );
+    try {
+      assert.equal(mid.ran.status, 0, `${mid.ran.stdout}\n${mid.ran.stderr}`);
+      assert.equal(existsSync(join(mid.sched, "calls.log")), false, "no scheduler call at all");
+    } finally {
+      await mid.cleanup();
+    }
+  });
+
+  it("does not fan out when the queue has no free submit slots, and can be turned off", async () => {
+    const full = await scatterRun(HUMAN_FAI, "16", { MOCK_SCHED_QUEUE: "19" });
+    try {
+      assert.equal(full.ran.status, 0, `${full.ran.stdout}\n${full.ran.stderr}`);
+      assert.equal(existsSync(join(full.sched, "calls.log")) && /yhbatch/.test(await readFile(join(full.sched, "calls.log"), "utf8")), false);
+    } finally {
+      await full.cleanup();
+    }
+    const off = await scatterRun(HUMAN_FAI, "16", { ZS_HC_FANOUT: "0" });
+    try {
+      assert.equal(off.ran.status, 0, `${off.ran.stdout}\n${off.ran.stderr}`);
+      assert.equal(existsSync(join(off.sched, "calls.log")) && /yhbatch/.test(await readFile(join(off.sched, "calls.log"), "utf8")), false);
+    } finally {
+      await off.cleanup();
     }
   });
 

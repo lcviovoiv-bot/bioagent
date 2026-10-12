@@ -6,7 +6,7 @@ import { InsufficientBalanceError } from "@/lib/billing/wallet";
 import { ControlFreezeError } from "@/lib/billing/plan-confirm-freeze";
 import { InputBindingError, MissingInputError, RunningJobCapError } from "@/lib/hpc/limits";
 import { healAnalysisPlan } from "@/lib/plan/input-binding";
-import { HisAccountNotProvisionedError, HisGatewayNotConnectedError } from "@/lib/hpc/his";
+import { HisAccountNotProvisionedError, HisGatewayNotConnectedError, SchedulerBusyError } from "@/lib/hpc/his";
 import { WorkflowGateError } from "@/lib/workflow/stages";
 import { requirePlanUser } from "@/lib/control/session-user";
 import { safeJobId } from "@/lib/control/handlers";
@@ -90,6 +90,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     }
     if (e instanceof WorkflowGateError) {
       return NextResponse.json({ error: e.message, required: e.required, current: e.current }, { status: 403 });
+    }
+    if (e instanceof SchedulerBusyError) {
+      return NextResponse.json(
+        { error: e.message, code: "scheduler_busy", retryAfterSec: e.retryAfterSec },
+        { status: 429, headers: { "Retry-After": String(e.retryAfterSec) } },
+      );
     }
     if (e instanceof HisAccountNotProvisionedError || e instanceof HisGatewayNotConnectedError) {
       return NextResponse.json({ error: e.message }, { status: 503 });

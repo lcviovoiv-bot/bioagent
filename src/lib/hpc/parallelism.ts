@@ -42,6 +42,13 @@ export function effectiveThreads(requested: number, queue: string): number {
   return Math.max(1, Math.min(asked, MAX_EFFICIENT_THREADS, coresPerNode(queue)));
 }
 
+/**
+ * NOTE: nothing in the platform calls `planScatter` yet. The decision that actually runs on the
+ * cluster is made in `pipelines/tianhe/analysis.py` (`_scatter_shards` inside a node,
+ * `_node_fanout` across nodes, which is stricter: 75% efficiency and 180 s per extra node).
+ * This model documents the shard-level trade-off and is covered by tests; keep it in step with
+ * the Python constants if either changes.
+ */
 export type ScatterPlan = {
   /** Number of single-node shards (1 means run unscattered). */
   shards: number;

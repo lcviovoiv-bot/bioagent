@@ -2874,6 +2874,105 @@ def _scatter_shards(contigs: list[tuple[str, int]], cpus: int) -> int:
     return best
 
 
+# Cross-node tier. One node already splits its contigs four ways, so a second node
+# only pays when each node's share is still far larger than the per-job cost: the
+# scheduler hop plus the start-up cost of every shard on it. The user's QOS allows
+# 20 submitted jobs, 8 running, 8 nodes, and this leader job holds one of each.
+# 180 s per extra node: ~25 s shard start-up, plus queue wait for a helper (0-21 s
+# measured on an idle cluster, but helpers can wait longer behind other jobs).
+_NODE_FIXED_COST_SEC = 180.0
+# Stricter than the in-node floor: a helper can wait in the queue while the leader waits for it,
+# and each one spends a scarce submit slot, so a node must clearly pay for itself.
+_MIN_NODE_EFFICIENCY = 0.75
+_QOS_MAX_SUBMITTED = 20
+_QOS_MAX_NODES = 8
+_FANOUT_POLL_SEC = int(os.environ.get("ZS_FANOUT_POLL_SEC", "15") or "15")
+
+
+def _node_fanout(contigs: list[tuple[str, int]], cpus: int, free_slots: int) -> int:
+    """How many nodes (leader included) to spread HaplotypeCaller over."""
+    override = os.environ.get("ZS_HC_NODES", "").strip()
+    if override.isdigit() and int(override) >= 1:
+        return max(1, min(int(override), len(contigs), _QOS_MAX_NODES))
+    if os.environ.get("ZS_HC_FANOUT", "1").strip().lower() in {"0", "false", "no"}:
+        return 1
+    threads = max(1, min(cpus, _SHARD_THREADS * _MAX_SHARDS))
+    work = sum(length for _, length in contigs) / (_HC_BASES_PER_CORE_SEC * threads)
+    ceiling = max(1, min(_QOS_MAX_NODES, len(contigs), free_slots + 1))
+    best = 1
+    for n in range(2, ceiling + 1):
+        if work / (work + (n - 1) * _NODE_FIXED_COST_SEC) < _MIN_NODE_EFFICIENCY:
+            break
+        best = n
+    return best
+
+
+def _free_submit_slots() -> int:
+    """Submit slots this user still has, read from the scheduler; 0 when it cannot be read."""
+    try:
+        listed = subprocess.run(
+            ["bash", "-c", "yhq -h 2>/dev/null | wc -l"], capture_output=True, text=True, timeout=30, check=False
+        )
+        return max(0, _QOS_MAX_SUBMITTED - int(listed.stdout.strip() or "0") - 2)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return 0
+
+
+def _node_calls(groups: list[list[tuple[str, int]]], caller_bin: str, fasta: Path, bam: Path, parts: list[Path]) -> str:
+    """Commands for one node: its contig groups run concurrently, and any failure fails the node."""
+    lines = ["set -u", "pids=()"]
+    for group, part in zip(groups, parts):
+        args = [caller_bin, "HaplotypeCaller", "-R", str(fasta), "-I", str(bam), "-O", str(part)]
+        for name, _ in group:
+            args.extend(["-L", name])
+        lines.append(_quote(args) + " &")
+        lines.append("pids+=($!)")
+    lines.extend(["rc=0", 'for p in "${pids[@]}"; do wait "$p" || rc=1; done', "exit $rc"])
+    return "\n".join(lines) + "\n"
+
+
+def _fanout_script(node_groups: list[list[list[tuple[str, int]]]], node_parts: list[list[Path]], caller_bin: str,
+                   fasta: Path, bam: Path, logs: Path, cpus: int, queue: str, wall: str) -> str:
+    """Leader script: submit one single-node helper per extra node, run node 0 here, wait for every helper.
+
+    Helper scripts are real files, so GATK arguments never go through shell escaping. Every helper is
+    cancelled when the leader exits, so a failure here never leaves jobs running on the cluster.
+    """
+    logs.mkdir(parents=True, exist_ok=True)
+    ids = logs / "helper_ids.txt"
+    ids_q = shlex.quote(str(ids))
+    lines = ["set -u", f": > {ids_q}"]
+    for index in range(1, len(node_groups)):
+        helper = logs / f"helper{index}.sh"
+        helper.write_text("#!/bin/bash\n" + _node_calls(node_groups[index], caller_bin, fasta, bam, node_parts[index]), encoding="utf-8")
+        helper.chmod(0o755)
+        out_log = shlex.quote(str(logs / f"helper{index}.out"))
+        lines.append(
+            f"id=$(yhbatch -N 1 -n {cpus} -p {shlex.quote(queue)} -t {shlex.quote(wall)} --export=ALL "
+            f"--job-name zs-hc-{index} -o {out_log} {shlex.quote(str(helper))} "
+            "| awk '/Submitted batch job/{print $4}')"
+        )
+        lines.append('[ -n "$id" ] || { echo "helper submit failed" >&2; exit 1; }')
+        lines.append(f'echo "$id {index}" >> {ids_q}')
+    lines.append(f'cleanup() {{ while read -r id _; do yhcancel "$id" >/dev/null 2>&1 || true; done < {ids_q}; }}')
+    lines.append("trap cleanup EXIT")
+    lines.append("(\n" + _node_calls(node_groups[0], caller_bin, fasta, bam, node_parts[0]) + ") || exit 1")
+    lines.append(
+        "while read -r id idx; do\n"
+        "  while true; do\n"
+        '    st=$(yhacct -j "$id" --format=State -X -P -n 2>/dev/null | head -1)\n'
+        '    case "$st" in\n'
+        "      COMPLETED) break;;\n"
+        '      FAILED*|CANCELLED*|TIMEOUT*|NODE_FAIL*|OUT_OF_MEMORY*) echo "helper $idx job $id ended $st" >&2; exit 1;;\n'
+        f"      *) sleep {_FANOUT_POLL_SEC};;\n"
+        "    esac\n"
+        "  done\n"
+        f"done < {ids_q}"
+    )
+    lines.append("trap - EXIT")
+    return "\n".join(lines)
+
+
 def _executable(candidate: str) -> str | None:
     if not candidate:
         return None
@@ -3195,9 +3294,39 @@ def _call_variants(data: Path, out: Path, assay: str, pipeline: str, method: str
             stages = [s for s in stages if s["stage"] != "faidx"]
         contigs = _read_fai(fai) if fai.is_file() else []
         shards = 1
+        nodes = 1
         if not (use_bed and bed is not None) and contigs:
             shards = _scatter_shards(contigs, int(cpus))
-        if shards > 1:
+            forced = os.environ.get("ZS_HC_NODES", "").strip().isdigit()
+            if shards > 1 or forced:
+                nodes = _node_fanout(contigs, int(cpus), _free_submit_slots() if not forced else _QOS_MAX_NODES)
+        if nodes > 1:
+            node_groups_flat = _balance_contigs(contigs, nodes)
+            nodes = len(node_groups_flat)
+            node_groups = [_balance_contigs(g, max(1, min(shards, len(g)))) for g in node_groups_flat]
+            node_parts: list[list[Path]] = []
+            serial = 0
+            for groups_of_node in node_groups:
+                row = []
+                for _ in groups_of_node:
+                    row.append(work / f"calls.shard{serial}.vcf")
+                    serial += 1
+                node_parts.append(row)
+            wall = os.environ.get("ZS_TIME_HMS", "01:00:00")
+            script = _fanout_script(node_groups, node_parts, caller_bin, fasta, ordered[0], work / "fanout",
+                                    int(cpus), os.environ.get("ZS_QUEUE", "ft_test"), wall)
+            flat_parts = [p for row in node_parts for p in row]
+            stages.append({"stage": "call", "tool": "gatk", "command": script, "expect": flat_parts[-1]})
+            merge = [caller_bin, "MergeVcfs", "-O", str(vcf)]
+            for part in flat_parts:
+                merge.extend(["-I", str(part)])
+            stages.append({"stage": "merge", "tool": "gatk", "command": _quote(merge), "expect": vcf})
+            spans = "; ".join(
+                f"节点{i}: " + ", ".join(f"{len(g)} contig/{sum(c[1] for c in g):,} bp" for g in node)
+                for i, node in enumerate(node_groups)
+            )
+            shard_note = f"HaplotypeCaller 跨 {nodes} 个节点并行（{spans}），再用 MergeVcfs 合并。"
+        elif shards > 1:
             groups = _balance_contigs(contigs, shards)
             parts: list[Path] = []
             lines = ["set -u", "pids=()"]

@@ -2,6 +2,7 @@ import type { AdapterStatus, HpcAdapter, StageRequest, SubmitRequest } from "@/l
 import {
   ALLOWED_YH_QUEUES,
   HisGatewayNotConnectedError,
+  SchedulerBusyError,
   TIANHE_IMAGE_PREFIX,
   TIANHE_REF_DIR,
   assertHisProvisioned,
@@ -16,6 +17,7 @@ import {
 } from "@/lib/hpc/his";
 import {
   createGatewayClient,
+  isQosSubmitRejection,
   mapYhqueueState,
   parseYhacctRows,
   parseYhbatchJobId,
@@ -393,6 +395,24 @@ async function localOutputsSatisfied(workDir: string, pipelineId: string): Promi
   return true;
 }
 
+/** How long `submit` waits for a QOS slot before giving up with SchedulerBusyError. */
+export function tianheQosRetryBudgetMs(): number {
+  const raw = Number(process.env.TIANHE_QOS_RETRY_BUDGET_MS ?? "");
+  if (Number.isFinite(raw) && raw >= 0) return raw;
+  return 2 * 60 * 1000;
+}
+
+let qosSleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Test hook: replace the real wait between QOS retries. */
+export function setTianheQosSleep(fn: ((ms: number) => Promise<void>) | null) {
+  qosSleep = fn ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+}
+
+function tianheQosSleep(ms: number) {
+  return qosSleep(ms);
+}
+
 export class TianheYhAdapter implements HpcAdapter {
   name = "tianhe-yh" as const;
 
@@ -479,7 +499,24 @@ export class TianheYhAdapter implements HpcAdapter {
     const spec = buildYhbatchSpec(req);
     const { client } = await requireLiveGateway("submit");
     const cmd = yhbatchRemoteCommand(spec);
-    const r = await client.exec(cmd);
+    let r = await client.exec(cmd);
+    // A QOS refusal accepted nothing, so resending cannot double-submit. Wait
+    // for a running job to free a slot, but only within a bounded budget.
+    const qosBudget = tianheQosRetryBudgetMs();
+    let qosWaited = 0;
+    for (let attempt = 0; isQosSubmitRejection(r); attempt++) {
+      const delay = Math.min(30_000, 5_000 * 2 ** attempt);
+      if (qosWaited + delay > qosBudget) {
+        throw new SchedulerBusyError(
+          `天河调度器当前拒绝提交：账号已达并发上限（最多 20 个排队、8 个运行、8 个节点）。` +
+            `任务未被接收，也未计费，请等待已有作业完成后重试。yhbatch：${(r.stderr || r.stdout).trim().slice(0, 300)}`,
+          60,
+        );
+      }
+      await tianheQosSleep(delay);
+      qosWaited += delay;
+      r = await client.exec(cmd);
+    }
     const jobId = parseYhbatchJobId(r.stdout, r.stderr);
     if (r.code !== 0 || !jobId) {
       throw new HisGatewayNotConnectedError(

@@ -18,6 +18,20 @@ export class HisGatewayNotConnectedError extends Error {
   }
 }
 
+/**
+ * The scheduler refused the submit because this user is at a QOS limit
+ * (20 submitted / 8 running / 8 nodes). Nothing was accepted, so the same
+ * request can be sent again later; it is not an analysis failure.
+ */
+export class SchedulerBusyError extends HisGatewayNotConnectedError {
+  readonly retryAfterSec: number;
+  constructor(message: string, retryAfterSec = 60) {
+    super(message);
+    this.name = "SchedulerBusyError";
+    this.retryAfterSec = retryAfterSec;
+  }
+}
+
 export type HisConfig = {
   host: string;
   /** Private key path or PEM; empty when using password auth. */

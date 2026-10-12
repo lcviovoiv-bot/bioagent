@@ -293,10 +293,25 @@ Policy, implemented in `src/lib/hpc/parallelism.ts` and mirrored in `analysis.py
   genome gives 4 shards, 32 gives 8. `ZS_HC_SHARDS` forces a count and
   `ZS_HC_SCATTER=0` turns it off. A failed shard fails the job; the merge is
   never run on a partial set.
-- **Beyond one node** (more than 8 shards of work, for example human WGS at 30x):
-  split the BAM calling into 4 to 8 single-node jobs and merge, never more than
-  8 at once and never leaving fewer than 4 of the 20 submit slots free. This is
-  planned in `planScatter` and not yet wired to job arrays.
+- **Beyond one node** (germline `HaplotypeCaller`, no capture BED): the leader
+  job, which the platform already submitted, may spread contigs over extra nodes.
+  `_node_fanout` in `analysis.py` adds a node only while predicted efficiency
+  `W / (W + (n - 1) * 180 s)` stays at or above **75%** (stricter than the 60%
+  in-node floor, because a helper can wait in the queue while the leader waits
+  for it, and each helper spends one of the 20 submit slots). The count is also
+  capped by 8 nodes and by the submit slots left, read from `yhq`
+  (`20 - queued - 2`). Result: a 50 Mb genome stays on one node; a human genome
+  (3.1 Gb, about 2.3 h of work on one node by the model) uses 8. Each node still
+  scatters its own contigs inside its allocation.
+  The leader submits one single-node `yhbatch` per extra node (the helper script
+  is a real file, written by Python), runs its own share, polls `yhacct`, and
+  cancels every helper on exit. A refused submit, a failed helper, or a failed
+  leader shard fails the job; `MergeVcfs` never runs on a partial set.
+  `ZS_HC_NODES` forces a count, `ZS_HC_FANOUT=0` turns it off.
+  This replaces the earlier plan to use job arrays: an array's tasks count against
+  the 20-job submit limit and the platform would have to track many external ids,
+  while helpers started by the leader are invisible to the billing and status
+  code and are bounded by the leader's own wall time.
 - **Queue**: `ft_test` for everything that needs more than 16 cores of wall-time
   headroom or the faster cores; `mt_test` is an equal-QOS overflow queue at 16
   cores per node and 23% lower per-core speed.
@@ -368,16 +383,51 @@ back to back in 24 attempts:
   limit. Start times: 8 at +0 s, 8 at +21 s, 4 at +42 s. All 20 `COMPLETED`, each
   ran 20.0 s, so queue wait is the only cost and it matches 20 / 8 waves.
 - Consequence for the platform: more than 8 concurrent user jobs queue; more than
-  20 are refused at submit. Today `tianhe.ts` reports a refused submit as an error
-  with the `yhbatch` message and never invents a job id (so nothing is billed or
-  shown as running), but it does not classify `QOSMaxSubmitJobPerUserLimit` as
-  "retry later" and does not queue the request. That is a known gap.
+  20 are refused at submit. `TianheYhAdapter.submit` now recognises that refusal
+  (`isQosSubmitRejection`, using the exact text the cluster printed), waits and
+  resubmits with backoff (5, 10, 20, 30 s ...) within `TIANHE_QOS_RETRY_BUDGET_MS`
+  (default 2 min), and then throws `SchedulerBusyError`. Resending is safe because
+  the scheduler accepted nothing and printed no job id; an output that does contain
+  a job id is never treated as a refusal. `SchedulerBusyError` extends
+  `HisGatewayNotConnectedError`, so existing handlers still match; the confirm route
+  answers it with **429**, `Retry-After: 60` and `code: "scheduler_busy"`. The job
+  is failed, the bill unfrozen and the plan returned to draft by the existing
+  failure path, so the user can approve again. It does not hold a queue of waiting
+  requests: after the budget the user is told to retry.
+  Tests (`tests/tianhe-qos-submit.test.ts`): message classification, success after
+  two refusals, give-up inside the budget, no retry for other errors; with the
+  classifier disabled 3 of the 4 fail.
+
+## More real public data (run on the development host, not on Tianhe)
+
+The login node became unreachable (SSH connection timeout, repeated probes over
+a long stretch) while these were prepared, so the runners were executed locally with the same
+`analysis.py` (Python 3.14, standard library only for these SKUs). The inputs are
+packaged for the cluster (`sets2.tar`, sha256 `25f1a9ab855d95269c5dec5cb00fad7effd98776ee87c308d569d9606c22dada`)
+and have **not yet been run on Tianhe**.
+
+| SKU | Real data | Result |
+| --- | --- | --- |
+| methylation-v1 | GEO GSE32393, Illumina 450k, breast tissue, 20 healthy vs 20 cancer, first 6,000 complete CpGs | 1,776 of 6,000 CpGs at padj < 0.05. Top hits are hypermethylated in cancer (cg02254461: 0.41 to 0.75), the expected direction. `dmr.tsv` is empty: regions are built from `chr:start-end` ids and Illumina `cg...` ids carry no coordinates |
+| gwas-v1 | Saxena 2007 type 2 diabetes scan (GCST000028), 20,000 SNPs: the top 500 plus a random 19,500 | 0 hits at 5e-8, min p 2.3e-7. The file only has empirical permutation p-values, which cannot reach 5e-8. lambda GC 1.64 is inflated by the deliberately included top 500 SNPs and is not a population-structure finding |
+| spatial-tx-v1 | 10x Visium mouse brain sagittal posterior, 3,355 in-tissue spots, 300 most expressed genes | 13.4 s. Most spatially variable: Nrgn (Moran I 0.90), Camk2a, Ttr, Pcp2, Basp1, which are known region-specific brain markers |
+| atac-bulk-v1, mirna-seq-v1 | GSE60450 RNA counts reused as a numeric matrix, 4 vs 4 (virgin vs lactating, two cell types) | 798 features at padj < 0.05 (0 at 2 vs 2, so the earlier null was low power). These two runs test the table format only: the data is RNA, not chromatin accessibility or miRNA, and the two output tables are identical |
+
+GSE60450 has only two replicates per cell type and stage, so 4 vs 4 is the most
+the real design allows without mixing cell types.
 
 ## Not verified
 
-- Real public data for most SKUs; only the runs in the table above and WGS.
+- Real public data for most SKUs; only the runs in the tables above and WGS.
+  The five in the table just above have not run on Tianhe.
 - `yhbatch` flags other than `-N -n -p -t --mem --export=ALL --job-name`.
-- Job-array scatter across nodes (planned in `planScatter`, not wired).
+- The cross-node `HaplotypeCaller` fan-out has not run on the cluster. It was
+  tested with a real `bash` and mock `yhbatch`/`yhacct`/`yhcancel`/`gatk`: 3 nodes
+  all succeed (6 of 6 shard files, 2 helpers, no cancel); a failed helper fails
+  the job and cancels both helpers; a refused helper submit fails before any call;
+  a failed leader shard fails the job. The real scheduler's latency, helper queue
+  wait and `yhacct` state names are not measured, and the 180 s per node cost is
+  an estimate, not a measurement.
 - The DSP accelerators behind `mt_test` (no user-space SDK for this account).
 - GPU paths and nnU-Net weights. GATK runs on its slow Java fallback on aarch64
   (native PairHMM / GKL are not available), so WGS timings are not representative.

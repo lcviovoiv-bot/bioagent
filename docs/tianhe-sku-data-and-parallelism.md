@@ -49,6 +49,11 @@ No catalog default is above 16, so the cap does not change any default; it limit
 (`input.cpus`) in `jobs.ts` and again in `buildYhbatchSpec`.
 
 What actually scatters: only germline **HaplotypeCaller** in `wgs` and `wes` (without a capture
-BED), `K = min(cpus / 4, 8, contigs)` while predicted efficiency is at least 60%. Every other SKU
-uses its threads inside one process. Scatter across nodes with job arrays is described by
-`planScatter` and is **not wired**.
+BED). Inside one node, `K = min(cpus / 4, 8, contigs)` while predicted efficiency is at least 60%.
+Across nodes, `_node_fanout` in `analysis.py` adds helper single-node jobs, started by the leader
+job, while efficiency stays at or above 75% (180 s cost per extra node), capped at 8 nodes and by
+the free submit slots. Every other SKU uses its threads inside one process.
+
+`planScatter` in `parallelism.ts` is a model of the same trade-off for the platform side; nothing
+calls it yet, and the Python in `analysis.py` is what actually decides. The cross-node fan-out has
+been tested against a mock scheduler only, not yet on the cluster (see the validation record).

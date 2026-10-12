@@ -347,6 +347,21 @@ export function createSshGatewayClient(cfg: HisConfig): TianheGatewayClient {
 }
 
 /** Parse `yhbatch` stdout for a numeric cluster job id. Never invents one. */
+/**
+ * True when yhbatch refused the job because the user is at a QOS limit. These
+ * are the exact messages the cluster printed in the load test
+ * (`QOSMaxSubmitJobPerUserLimit`, "Job violates accounting/QOS policy"). A job
+ * id in the same output means the job WAS accepted, so that is never a refusal.
+ */
+export function isQosSubmitRejection(result: GatewayExecResult): boolean {
+  if (result.code === 0) return false;
+  const text = `${result.stderr}\n${result.stdout}`;
+  if (/Submitted\s+batch\s+job\s+\d+/i.test(text)) return false;
+  return /QOSMax(?:Submit|Jobs?|Nodes?|Cpus?)\w*Limit|QOSMax\w*PerUser\w*|violates accounting\/QOS policy|job submit limit/i.test(
+    text,
+  );
+}
+
 export function parseYhbatchJobId(stdout: string, stderr = ""): string | null {
   const text = `${stdout}\n${stderr}`;
   const submitted = text.match(/Submitted\s+batch\s+job\s+(\d+)/i);
