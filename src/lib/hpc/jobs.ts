@@ -1,5 +1,5 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from "fs/promises";
-import { resolveGenome } from "@/lib/genomes/reference";
+import { genomeBases, resolveGenome } from "@/lib/genomes/reference";
 import { planReferenceField } from "@/lib/plan/species";
 import { writeGenomeBundle } from "@/lib/genomes/stage";
 import { platformRevision } from "@/lib/plan/platform-revision";
@@ -20,7 +20,7 @@ import {
   maxRunningTotal,
 } from "@/lib/hpc/limits";
 import { allowlistedQueue, defaultYhQueue } from "@/lib/hpc/his";
-import { effectiveThreads } from "@/lib/hpc/parallelism";
+import { effectiveThreads, planHaplotypeCalling } from "@/lib/hpc/parallelism";
 import { TianheEmptyArtifactsError, tianheEmptyArtifactPollLimit } from "@/lib/hpc/tianhe";
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
@@ -225,6 +225,31 @@ export async function createDraftPlan(input: {
   // The plan, the bill and the node request must agree, so the thread count is
   // brought to the efficient ceiling here and not only at submit time.
   const cpus = effectiveThreads(input.cpus ?? pipe.defaultCpus, defaultYhQueue());
+  // Germline calling is the one step that spreads over nodes. The platform decides how many here,
+  // from the assembly size and the free submit slots, and hands the count to the cluster, so the
+  // plan, the bill and the node request describe the same job.
+  if (pipe.id === "wgs-v1" || pipe.id === "wes-v1") {
+    const bases = genomeBases(genome.species, genome.build);
+    if (bases) {
+      const plan = planHaplotypeCalling({
+        genomeBases: bases,
+        contigs: genome.species === "human" ? 24 : genome.species === "ecoli" ? 1 : 20,
+        queue: defaultYhQueue(),
+        cpus,
+        // Every platform job runs under one cluster account, so the QOS limit of 20 submitted jobs
+        // is shared by all users: count the platform's active jobs, not just this user's.
+        reservedJobs: await prisma.job.count({ where: { status: { in: [...ACTIVE_JOB_STATUSES] } } }),
+        hasCaptureBed: namedFiles.some((file) => /\.bed(\.gz)?$/i.test(file.name)),
+      });
+      params.scatter = {
+        nodes: plan.nodes,
+        shardsPerNode: plan.shardsPerNode,
+        singleNodeSec: Math.round(plan.singleNodeSec),
+        nodeEfficiency: Number(plan.nodeEfficiency.toFixed(3)),
+        reason: plan.reason,
+      };
+    }
+  }
   const memMb = input.memMb ?? pipe.defaultMemMb;
   const timeSec = input.timeSec ?? pipe.defaultTimeSec;
   const estimateFen = estimateFrozenFen({

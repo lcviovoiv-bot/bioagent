@@ -35,6 +35,28 @@ export const GENOME_CATALOG: readonly CatalogEntry[] = [
   { species: "ecoli", build: "K-12", label: "E. coli K-12" },
 ] as const;
 
+/**
+ * Primary assembly length in bases, rounded to the megabase. Used only to size the work of a
+ * variant-calling job before it is submitted; the cluster reads the real contig lengths from the
+ * reference index.
+ */
+const ASSEMBLY_BASES: Record<string, number> = {
+  "human/GRCh38": 3_099_000_000,
+  "mouse/GRCm39": 2_723_000_000,
+  "rat/mRatBN7.2": 2_647_000_000,
+  "zebrafish/GRCz11": 1_679_000_000,
+  "fly/BDGP6.32": 143_000_000,
+  "worm/WBcel235": 100_000_000,
+  "yeast/R64-1-1": 12_000_000,
+  "arabidopsis/TAIR10": 119_000_000,
+  "ecoli/K-12": 4_600_000,
+};
+
+/** Assembly length for a catalog genome, or null when the build is not in the catalog. */
+export function genomeBases(species: string, build: string): number | null {
+  return ASSEMBLY_BASES[`${species}/${build}`] ?? null;
+}
+
 /** Accessions whose organism is known even when the file name has no species word. */
 const ACCESSION_SPECIES: Record<string, string> = {
   SRR390728: "human",

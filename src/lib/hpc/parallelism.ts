@@ -42,13 +42,23 @@ export function effectiveThreads(requested: number, queue: string): number {
   return Math.max(1, Math.min(asked, MAX_EFFICIENT_THREADS, coresPerNode(queue)));
 }
 
+/** Threads one HaplotypeCaller shard runs with, and the most shards one node runs at once. */
+export const HC_SHARD_THREADS = 4;
+export const HC_MAX_SHARDS_PER_NODE = 8;
+
 /**
- * NOTE: nothing in the platform calls `planScatter` yet. The decision that actually runs on the
- * cluster is made in `pipelines/tianhe/analysis.py` (`_scatter_shards` inside a node,
- * `_node_fanout` across nodes, which is stricter: 75% efficiency and 180 s per extra node).
- * This model documents the shard-level trade-off and is covered by tests; keep it in step with
- * the Python constants if either changes.
+ * Bases one thread of HaplotypeCaller covers per second on aarch64 without native PairHMM
+ * (E. coli: 4.6 Mb in 106 s on 4 cores, so about 11 kb/s per core). Mirrors
+ * `_HC_BASES_PER_CORE_SEC` in pipelines/tianhe/analysis.py.
  */
+export const HC_BASES_PER_CORE_SEC = 11_000;
+
+/** Cost of one extra node: shard start-up plus queue wait for a helper job. Mirrors `_NODE_FIXED_COST_SEC`. */
+export const NODE_FIXED_COST_SEC = 180;
+
+/** Floor for adding a node; stricter than MIN_SCATTER_EFFICIENCY. Mirrors `_MIN_NODE_EFFICIENCY`. */
+export const MIN_NODE_EFFICIENCY = 0.75;
+
 export type ScatterPlan = {
   /** Number of single-node shards (1 means run unscattered). */
   shards: number;
@@ -149,4 +159,70 @@ export function balanceShards<T>(items: Array<{ item: T; weight: number }>, k: n
     }
     if (!applied) break;
   }  return bins.map((b) => b.items.map((e) => e.item)).filter((g) => g.length > 0);
+}
+
+export type HaplotypePlan = {
+  /** Single-node shards run at once inside each node (from planScatter). */
+  shardsPerNode: number;
+  /** Nodes the calling is spread over, the leader job included. */
+  nodes: number;
+  /** Predicted single-node wall time of the calling step, in seconds. */
+  singleNodeSec: number;
+  /** Predicted efficiency of the chosen node count (1 for one node). */
+  nodeEfficiency: number;
+  reason: string;
+};
+
+/**
+ * Decide how a germline HaplotypeCaller job is spread, before it is submitted.
+ *
+ * Inside a node the shard count comes from `planScatter`. Across nodes a helper job is added
+ * only while `W / (W + (n - 1) * NODE_FIXED_COST_SEC)` stays at or above MIN_NODE_EFFICIENCY, and
+ * never beyond the 8-node ceiling or the submit slots still free (`reservedJobs` already counts
+ * the leader). `contigs` is the number of independent intervals; a capture BED disables scatter.
+ */
+export function planHaplotypeCalling(input: {
+  genomeBases: number;
+  contigs: number;
+  queue: string;
+  cpus: number;
+  reservedJobs?: number;
+  hasCaptureBed?: boolean;
+}): HaplotypePlan {
+  const cpus = effectiveThreads(input.cpus, input.queue);
+  if (input.hasCaptureBed || input.genomeBases <= 0 || input.contigs < 2) {
+    return {
+      shardsPerNode: 1,
+      nodes: 1,
+      singleNodeSec: 0,
+      nodeEfficiency: 1,
+      reason: input.hasCaptureBed ? "capture BED: calling is not scattered" : "nothing to split",
+    };
+  }
+  const threads = Math.max(1, Math.min(cpus, HC_SHARD_THREADS * HC_MAX_SHARDS_PER_NODE));
+  const workSec = input.genomeBases / (HC_BASES_PER_CORE_SEC * threads);
+  const inNode = planScatter({
+    workSec,
+    units: input.contigs,
+    queue: input.queue,
+    requestedThreads: HC_SHARD_THREADS,
+    // The in-node shard count is bounded by cpus, not by submit slots, so no jobs are reserved here.
+    reservedJobs: 0,
+  });
+  const shardsPerNode = Math.max(1, Math.min(inNode.shards, Math.floor(cpus / HC_SHARD_THREADS), HC_MAX_SHARDS_PER_NODE));
+  const free = Math.max(0, QOS_MAX_SUBMITTED - Math.max(0, Math.floor(input.reservedJobs ?? 0)) - 2);
+  const ceiling = Math.max(1, Math.min(QOS_MAX_NODES, Math.floor(input.contigs), free + 1));
+  let nodes = 1;
+  for (let n = 2; n <= ceiling; n++) {
+    if (workSec / (workSec + (n - 1) * NODE_FIXED_COST_SEC) < MIN_NODE_EFFICIENCY) break;
+    nodes = n;
+  }
+  const nodeEfficiency = nodes === 1 ? 1 : workSec / (workSec + (nodes - 1) * NODE_FIXED_COST_SEC);
+  const reason =
+    nodes === 1
+      ? `one node: ${Math.round(workSec)} s of calling does not repay ${NODE_FIXED_COST_SEC} s per extra node`
+      : nodes === ceiling
+        ? `${nodes} nodes, limited by the ${QOS_MAX_NODES}-node ceiling, the free submit slots or the ${input.contigs} contigs`
+        : `${nodes} nodes; one more would drop efficiency below ${Math.round(MIN_NODE_EFFICIENCY * 100)}%`;
+  return { shardsPerNode, nodes, singleNodeSec: workSec, nodeEfficiency, reason };
 }

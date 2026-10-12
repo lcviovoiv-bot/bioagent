@@ -5,9 +5,11 @@ import {
   QOS_MAX_RUNNING,
   balanceShards,
   effectiveThreads,
+  planHaplotypeCalling,
   planScatter,
 } from "@/lib/hpc/parallelism";
-import { buildYhbatchSpec } from "@/lib/hpc/tianhe";
+import { genomeBases } from "@/lib/genomes/reference";
+import { buildYhbatchSpec, yhbatchRemoteCommand } from "@/lib/hpc/tianhe";
 
 describe("effectiveThreads", () => {
   it("brings a wide request down to the efficient ceiling", () => {
@@ -82,5 +84,72 @@ describe("yhbatch submission uses the efficient thread count", () => {
     assert.equal(spec.argv[spec.argv.indexOf("-n") + 1], "16");
     assert.ok(spec.argv.includes("16"));
     assert.ok(!spec.argv.includes("64"));
+  });
+});
+
+describe("planHaplotypeCalling", () => {
+  const human = { genomeBases: genomeBases("human", "GRCh38")!, contigs: 24, queue: "ft_test", cpus: 16 };
+
+  it("spreads a human genome over the eight-node ceiling and calls planScatter for the in-node shards", () => {
+    const p = planHaplotypeCalling(human);
+    assert.equal(p.nodes, 8);
+    assert.equal(p.shardsPerNode, 4, "16 cores / 4 threads per shard");
+    assert.ok(p.nodeEfficiency >= 0.75);
+  });
+  it("keeps a bacterial genome on one node", () => {
+    const p = planHaplotypeCalling({ genomeBases: genomeBases("ecoli", "K-12")!, contigs: 1, queue: "ft_test", cpus: 16 });
+    assert.equal(p.nodes, 1);
+  });
+  it("adds nodes only while efficiency holds (50 Mb stays on one node, 100 Mb takes two, 400 Mb five)", () => {
+    assert.equal(planHaplotypeCalling({ ...human, genomeBases: 50_000_000, contigs: 20 }).nodes, 1);
+    assert.equal(planHaplotypeCalling({ ...human, genomeBases: 100_000_000, contigs: 20 }).nodes, 2);
+    const mid = planHaplotypeCalling({ ...human, genomeBases: 400_000_000, contigs: 20 });
+    assert.equal(mid.nodes, 5);
+    assert.ok(mid.nodeEfficiency >= 0.75);
+  });
+  it("shrinks when the shared account has few free submit slots", () => {
+    assert.equal(planHaplotypeCalling({ ...human, reservedJobs: 16 }).nodes, 3);
+    assert.equal(planHaplotypeCalling({ ...human, reservedJobs: 19 }).nodes, 1);
+    assert.equal(planHaplotypeCalling({ ...human, reservedJobs: 40 }).nodes, 1);
+  });
+  it("does not scatter a capture-BED exome", () => {
+    const p = planHaplotypeCalling({ ...human, hasCaptureBed: true });
+    assert.equal(p.nodes, 1);
+    assert.match(p.reason, /capture BED/);
+  });
+});
+
+describe("genomeBases", () => {
+  it("knows every catalog build and returns null otherwise", () => {
+    assert.equal(genomeBases("human", "GRCh38"), 3_099_000_000);
+    assert.equal(genomeBases("ecoli", "K-12"), 4_600_000);
+    assert.equal(genomeBases("human", "hg19"), null);
+  });
+});
+
+describe("planned node count reaches the cluster", () => {
+  const base = {
+    jobId: "j2",
+    userId: "u1",
+    pipelineId: "wgs-v1",
+    cpus: 16,
+    memMb: 65536,
+    timeSec: 3600,
+    workDir: "/tmp/x",
+    queue: "ft_test",
+  };
+  it("forwards params.scatter.nodes as ZS_HC_NODES", () => {
+    const spec = buildYhbatchSpec({ ...base, params: { queue: "ft_test", userId: "u1", scatter: { nodes: 5 } } } as never);
+    assert.equal(spec.hcNodes, 5);
+    assert.match(yhbatchRemoteCommand(spec), /ZS_HC_NODES=5\b/);
+  });
+  it("clamps to the 8-node ceiling and ignores a missing or malformed plan", () => {
+    const wide = buildYhbatchSpec({ ...base, params: { queue: "ft_test", userId: "u1", scatter: { nodes: 99 } } } as never);
+    assert.equal(wide.hcNodes, 8);
+    for (const scatter of [undefined, null, {}, { nodes: "4" }, { nodes: 2.5 }]) {
+      const spec = buildYhbatchSpec({ ...base, params: { queue: "ft_test", userId: "u1", scatter } } as never);
+      assert.equal(spec.hcNodes, undefined);
+      assert.doesNotMatch(yhbatchRemoteCommand(spec), /ZS_HC_NODES/);
+    }
   });
 });

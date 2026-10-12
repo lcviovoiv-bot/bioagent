@@ -30,7 +30,7 @@ import {
 import { resolveGenome, tianheRefRoot, type GenomeChoice } from "@/lib/genomes/reference";
 import { getPipeline, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
 import { isTransientGatewayFailure } from "@/lib/hpc/gateway";
-import { effectiveThreads } from "@/lib/hpc/parallelism";
+import { QOS_MAX_NODES, effectiveThreads } from "@/lib/hpc/parallelism";
 import { createHash } from "crypto";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "fs/promises";
 import { join, relative } from "path";
@@ -106,6 +106,11 @@ export type YhbatchSubmitSpec = {
   analysisScript?: string;
   /** Plan seed forwarded as ZS_SEED so the node uses the seed the plan showed. */
   seed?: number;
+  /**
+   * Node count the plan chose for germline calling (planHaplotypeCalling), forwarded as
+   * ZS_HC_NODES so the cluster does not run its own, possibly different, estimate.
+   */
+  hcNodes?: number;
   species: string;
   genomeBuild: string;
   refRoot: string;
@@ -114,6 +119,13 @@ export type YhbatchSubmitSpec = {
   /** True only when HIS env credentials are present (probe still required before submit). */
   connected: boolean;
 };
+
+/** Node count from the plan's `scatter` block, or undefined when the plan did not decide one. */
+function plannedHcNodes(scatter: unknown): number | undefined {
+  const nodes = (scatter as { nodes?: unknown } | null | undefined)?.nodes;
+  if (typeof nodes !== "number" || !Number.isInteger(nodes)) return undefined;
+  return Math.max(1, Math.min(QOS_MAX_NODES, nodes));
+}
 
 export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
   const userId = String(req.userId || req.params.userId || "");
@@ -208,6 +220,7 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
       typeof req.params.analysisSeed === "number" && Number.isFinite(req.params.analysisSeed)
         ? req.params.analysisSeed
         : undefined,
+    hcNodes: plannedHcNodes(req.params.scatter),
     species: genome.species,
     genomeBuild: genome.build,
     refRoot: tianheRefRoot(),
@@ -349,6 +362,7 @@ export function yhbatchRemoteCommand(spec: YhbatchSubmitSpec) {
   if (spec.scratch) prefixes.push(`ZS_SCRATCH_DIR=${shellQuote(spec.scratch)}`);
   if (spec.pipelineId) prefixes.push(`ZS_PIPELINE_ID=${shellQuote(spec.pipelineId)}`);
   if (typeof spec.seed === "number") prefixes.push(`ZS_SEED=${spec.seed}`);
+  if (typeof spec.hcNodes === "number") prefixes.push(`ZS_HC_NODES=${spec.hcNodes}`);
   if (!prefixes.length) return cmd;
   return `${prefixes.join(" ")} ${cmd}`;
 }

@@ -93,6 +93,27 @@ describe("confirmAndSubmit", () => {
     await prisma.$disconnect();
   });
 
+  it("records the planner's node decision for germline calling and not for other pipelines", async () => {
+    const { createDraftPlan } = await import("../src/lib/hpc/jobs");
+    const uid = "u-scatter";
+    const { prisma, project } = await seed(uid, "13900000099");
+    type Scatter = { nodes: number; shardsPerNode: number; reason: string };
+    const read = (plan: { paramsJson: string }) => (JSON.parse(plan.paramsJson) as { scatter?: Scatter }).scatter;
+    const wgs = await createDraftPlan({ userId: uid, projectId: project.id, pipelineId: "wgs-v1", params: { species: "human" } });
+    const scatter = read(wgs);
+    assert.ok(scatter, "wgs plan carries a scatter block");
+    assert.equal(scatter.nodes, 8);
+    assert.equal(scatter.shardsPerNode, 4);
+    assert.ok(scatter.reason.length > 0);
+    // The first plan pins the project's species, so the bacterial case needs a project of its own.
+    const bacterial = await prisma.project.create({ data: { userId: uid, name: "bacterial" } });
+    const small = await createDraftPlan({ userId: uid, projectId: bacterial.id, pipelineId: "wgs-v1", params: { species: "ecoli", speciesSource: "query" } });
+    assert.equal(read(small)?.nodes, 1);
+    const plot = await createDraftPlan({ userId: uid, projectId: project.id, pipelineId: "plot-agent-v1", sampleCount: 1 });
+    assert.equal(read(plot), undefined);
+    await prisma.$disconnect();
+  });
+
   it("enforces running-job cap", async () => {
     process.env.MAX_RUNNING_PER_USER = "1";
     const { confirmAndSubmit, createDraftPlan } = await import("../src/lib/hpc/jobs");

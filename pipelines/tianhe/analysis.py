@@ -147,18 +147,72 @@ def variance(xs: list[float]) -> float:
     return sum((x - mu) ** 2 for x in xs) / (len(xs) - 1)
 
 
+def _betacf(a: float, b: float, x: float) -> float:
+    """Continued fraction for the incomplete beta function (modified Lentz)."""
+    tiny = 1e-300
+    qab, qap, qam = a + b, a + 1.0, a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    d = 1.0 / (d if abs(d) > tiny else tiny)
+    h = d
+    for m in range(1, 400):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        d = 1.0 / (d if abs(d) > tiny else tiny)
+        c = 1.0 + aa / c
+        c = c if abs(c) > tiny else tiny
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        d = 1.0 / (d if abs(d) > tiny else tiny)
+        c = 1.0 + aa / c
+        c = c if abs(c) > tiny else tiny
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < 1e-15:
+            break
+    return h
+
+
+def _reg_inc_beta(a: float, b: float, x: float) -> float:
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    log_front = math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log1p(-x)
+    front = math.exp(log_front)
+    if x < (a + 1.0) / (a + b + 2.0):
+        return front * _betacf(a, b, x) / a
+    return 1.0 - front * _betacf(b, a, 1.0 - x) / b
+
+
+def student_two_sided_p(t: float, df: float) -> float:
+    """Exact two-sided tail of Student's t, so p does not depend on scipy being installed."""
+    if math.isnan(t) or df <= 0:
+        return 1.0
+    if math.isinf(t):
+        return 0.0
+    return min(1.0, _reg_inc_beta(df / 2.0, 0.5, df / (df + t * t)))
+
+
 def welch(a: list[float], b: list[float]) -> tuple[float, float]:
     if _scipy_ttest is not None and len(a) > 1 and len(b) > 1:
         stat, p = _scipy_ttest(a, b, equal_var=False)
         return float(stat), float(p)
+    if len(a) < 2 or len(b) < 2:
+        return 0.0, 1.0
     va, vb = variance(a), variance(b)
-    se = math.sqrt(va / len(a) + vb / len(b)) if a and b else float("nan")
+    sa, sb = va / len(a), vb / len(b)
+    se = math.sqrt(sa + sb)
     if not se or math.isnan(se) or se == 0:
         return 0.0, 1.0
     t = (mean(a) - mean(b)) / se
-    # Normal tail, adequate when scipy is absent (Tianhe biomni_e1 has scipy).
-    p = math.erfc(abs(t) / math.sqrt(2))
-    return t, min(1.0, p)
+    # Welch-Satterthwaite degrees of freedom, then the exact t tail. The old fallback used the
+    # normal tail, which at 4 vs 4 samples turned p = 6e-4 into p = 5e-11.
+    denom = (sa * sa) / (len(a) - 1) + (sb * sb) / (len(b) - 1)
+    df = (sa + sb) ** 2 / denom if denom > 0 else float(len(a) + len(b) - 2)
+    return t, student_two_sided_p(t, df)
 
 
 def write_tsv(path: Path, header: list[str], rows: list[list[object]]) -> None:
@@ -2909,20 +2963,53 @@ def _node_fanout(contigs: list[tuple[str, int]], cpus: int, free_slots: int) -> 
 
 def _free_submit_slots() -> int:
     """Submit slots this user still has, read from the scheduler; 0 when it cannot be read."""
+    # Login nodes differ: ln2 has `yhq`, ln3 only `yhqueue`. Compute nodes use the same names.
+    script = (
+        "if command -v yhqueue >/dev/null 2>&1; then yhqueue -h; "
+        "elif command -v yhq >/dev/null 2>&1; then yhq -h; else exit 3; fi 2>/dev/null | wc -l"
+    )
     try:
-        listed = subprocess.run(
-            ["bash", "-c", "yhq -h 2>/dev/null | wc -l"], capture_output=True, text=True, timeout=30, check=False
-        )
+        listed = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=30, check=False)
+        if listed.returncode != 0:
+            return 0
         return max(0, _QOS_MAX_SUBMITTED - int(listed.stdout.strip() or "0") - 2)
     except (OSError, ValueError, subprocess.SubprocessError):
         return 0
+
+
+def _native_pairhmm_dir() -> str | None:
+    """Directory holding the aarch64 libgkl_pairhmm.so, or None when the Java PairHMM must be used.
+
+    GATK 4.3 bundles that library for x86 only, so on aarch64 it silently runs the Java PairHMM.
+    env.sh exports ZS_GKL_NATIVE_DIR after checking that the replacement in
+    pipelines/tianhe/native/gkl_aarch64 is built; ZS_GKL_NATIVE=0 forces the Java path.
+    """
+    if os.environ.get("ZS_GKL_NATIVE", "1").strip().lower() in {"0", "false", "no"}:
+        return None
+    path = os.environ.get("ZS_GKL_NATIVE_DIR", "").strip()
+    if path and Path(path, "libgkl_pairhmm.so").is_file() and Path(path, "libgkl_utils.so").is_file():
+        return path
+    return None
+
+
+def _hc_command(caller_bin: str, fasta: Path, bam: Path, out: Path) -> list:
+    """HaplotypeCaller argv. With the native PairHMM present it is selected explicitly, so a library that
+    fails to load stops the job ("Machine does not support AVX PairHMM") instead of quietly running Java."""
+    args = [caller_bin]
+    native = _native_pairhmm_dir()
+    if native:
+        args.extend(["--java-options", f"-Djava.library.path={native}"])
+    args.extend(["HaplotypeCaller", "-R", str(fasta), "-I", str(bam), "-O", str(out)])
+    if native:
+        args.extend(["-pairHMM", "AVX_LOGLESS_CACHING"])
+    return args
 
 
 def _node_calls(groups: list[list[tuple[str, int]]], caller_bin: str, fasta: Path, bam: Path, parts: list[Path]) -> str:
     """Commands for one node: its contig groups run concurrently, and any failure fails the node."""
     lines = ["set -u", "pids=()"]
     for group, part in zip(groups, parts):
-        args = [caller_bin, "HaplotypeCaller", "-R", str(fasta), "-I", str(bam), "-O", str(part)]
+        args = _hc_command(caller_bin, fasta, bam, part)
         for name, _ in group:
             args.extend(["-L", name])
         lines.append(_quote(args) + " &")
@@ -3333,7 +3420,7 @@ def _call_variants(data: Path, out: Path, assay: str, pipeline: str, method: str
             for index, group in enumerate(groups):
                 part = work / f"calls.shard{index}.vcf"
                 parts.append(part)
-                args = [caller_bin, "HaplotypeCaller", "-R", str(fasta), "-I", str(ordered[0]), "-O", str(part)]
+                args = _hc_command(caller_bin, fasta, ordered[0], part)
                 for name, _ in group:
                     args.extend(["-L", name])
                 lines.append(_quote(args) + " &")
@@ -3347,7 +3434,7 @@ def _call_variants(data: Path, out: Path, assay: str, pipeline: str, method: str
             spans = ", ".join(f"{len(g)} contig/{sum(c[1] for c in g):,} bp" for g in groups)
             shard_note = f"HaplotypeCaller 按 contig 分成 {len(groups)} 个并行分片（{spans}），再用 MergeVcfs 合并。"
         else:
-            command_args = [caller_bin, "HaplotypeCaller", "-R", str(fasta), "-I", str(ordered[0]), "-O", str(vcf)]
+            command_args = _hc_command(caller_bin, fasta, ordered[0], vcf)
             if use_bed and bed is not None:
                 command_args.extend(["-L", str(bed)])
             stages.append({"stage": "call", "tool": "gatk", "command": _quote(command_args), "expect": vcf})

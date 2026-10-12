@@ -32,6 +32,8 @@ function runTask(workDir: string, pipelineId: string, extra: NodeJS.ProcessEnv =
     ...process.env,
     TIANHE_MAMBA_BIN: "/nonexistent/micromamba",
     TIANHE_GATK: "/nonexistent/gatk",
+    // env.sh looks for the aarch64 PairHMM under $HOME; keep a real build on the host out of the trace.
+    ZS_GKL_NATIVE_DIR: "/nonexistent/gkl",
     ...(mockSamtools ? { SAMTOOLS: mockSamtools } : {}),
     ...(mockGatk ? { GATK: mockGatk } : {}),
     ...extra,
@@ -89,6 +91,9 @@ if name == "samtools":
         sys.stdout.write(f"@HD\\tVN:1.6\\n@RG\\tID:{sample}\\tSM:{sample}\\n")
     raise SystemExit(0)
 if name == "gatk":
+    # The real wrapper accepts --java-options <value> before the tool name.
+    if args[:1] == ["--java-options"]:
+        args = args[2:]
     cmd = args[0] if args else ""
     if cmd == "CreateSequenceDictionary":
         open(flag("-O"), "w", encoding="utf-8").write("@HD\\tVN:1.6\\n")
@@ -162,10 +167,14 @@ print(open(path).read() if os.path.exists(path) else "PENDING")
 `),
     yhcancel: sched(`
 `),
-    yhq: sched(`
-print("\\n".join("1 ft_test x u R 0:01 1" for _ in range(int(os.environ.get("MOCK_SCHED_QUEUE", "0")))))
-`),
   };
+  // ln2 has `yhq`, ln3 and the compute nodes have `yhqueue`; analysis.py prefers yhqueue. Both are
+  // mocked, otherwise a real yhqueue on the host would answer for a queue this test thinks is full.
+  const queue = sched(`
+print("\\n".join("1 ft_test x u R 0:01 1" for _ in range(int(os.environ.get("MOCK_SCHED_QUEUE", "0")))))
+`);
+  files.yhq = queue;
+  files.yhqueue = queue;
   for (const [name, body] of Object.entries(files)) {
     const path = join(bin, name);
     await writeFile(path, body, "utf8");
@@ -340,6 +349,58 @@ describe("wgs/wes align and call", () => {
     }
   });
 
+  describe("native PairHMM selection", () => {
+    // analysis.py is imported as a module so the check does not depend on the host architecture
+    // (env.sh only exports ZS_GKL_NATIVE_DIR on aarch64).
+    function hcArgv(env: Record<string, string>) {
+      const code = [
+        "import importlib.util, json, sys",
+        "from pathlib import Path",
+        "spec = importlib.util.spec_from_file_location('analysis', sys.argv[1])",
+        "mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)",
+        "print(json.dumps(mod._hc_command('/opt/gatk', Path('/r/ref.fa'), Path('/w/s.bam'), Path('/w/o.vcf'))))",
+      ].join("\n");
+      const run = spawnSync("python3", ["-c", code, join(process.cwd(), "pipelines/tianhe/analysis.py")], {
+        encoding: "utf8",
+        env: { ...process.env, ZS_GKL_NATIVE_DIR: "", ZS_GKL_NATIVE: "", ...env },
+      });
+      assert.equal(run.status, 0, run.stderr);
+      return JSON.parse(run.stdout.trim()) as string[];
+    }
+
+    async function libDir(files: string[]) {
+      const dir = await mkdtemp(join(tmpdir(), "gkl-lib-"));
+      for (const name of files) await writeFile(join(dir, name), "", "utf8");
+      return dir;
+    }
+
+    it("selects the native PairHMM explicitly when both libraries are present", async () => {
+      const dir = await libDir(["libgkl_pairhmm.so", "libgkl_utils.so"]);
+      try {
+        const argv = hcArgv({ ZS_GKL_NATIVE_DIR: dir });
+        assert.deepEqual(argv.slice(0, 3), ["/opt/gatk", "--java-options", `-Djava.library.path=${dir}`]);
+        assert.ok(argv.indexOf("--java-options") < argv.indexOf("HaplotypeCaller"), "wrapper options come before the tool name");
+        assert.deepEqual(argv.slice(argv.indexOf("-pairHMM")), ["-pairHMM", "AVX_LOGLESS_CACHING"]);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("keeps GATK's default PairHMM when a library is missing, the dir is unset, or it is switched off", async () => {
+      const half = await libDir(["libgkl_pairhmm.so"]);
+      const full = await libDir(["libgkl_pairhmm.so", "libgkl_utils.so"]);
+      try {
+        for (const env of [{ ZS_GKL_NATIVE_DIR: half }, { ZS_GKL_NATIVE_DIR: "/nonexistent/gkl" }, {}, { ZS_GKL_NATIVE_DIR: full, ZS_GKL_NATIVE: "0" }]) {
+          const argv = hcArgv(env);
+          assert.deepEqual(argv, ["/opt/gatk", "HaplotypeCaller", "-R", "/r/ref.fa", "-I", "/w/s.bam", "-O", "/w/o.vcf"]);
+        }
+      } finally {
+        await rm(half, { recursive: true, force: true });
+        await rm(full, { recursive: true, force: true });
+      }
+    });
+  });
+
   async function scatterRun(fai: string, cpus: string, extraEnv: Record<string, string> = {}) {
     const root = await mkdtemp(join(tmpdir(), "wgs-ref-"));
     const bin = await mkdtemp(join(tmpdir(), "wgs-bin-"));
@@ -510,7 +571,8 @@ describe("wgs/wes align and call", () => {
     );
     try {
       assert.equal(mid.ran.status, 0, `${mid.ran.stdout}\n${mid.ran.stderr}`);
-      assert.equal(existsSync(join(mid.sched, "calls.log")), false, "no scheduler call at all");
+      const midLog = join(mid.sched, "calls.log");
+      assert.equal(existsSync(midLog) && /yhbatch/.test(await readFile(midLog, "utf8")), false, "no extra job submitted");
     } finally {
       await mid.cleanup();
     }

@@ -53,6 +53,22 @@ tianhe_activate_envs() {
     export GATK="$gatk_default"
     echo "GATK=${GATK}"
   fi
+  # GATK's bundled libgkl_pairhmm.so is x86-only, so on aarch64 HaplotypeCaller quietly runs the
+  # Java PairHMM. pipelines/tianhe/native/gkl_aarch64/build.sh builds a drop-in replacement; when it
+  # is present, analysis.py selects it explicitly (and a library that fails to load fails the job).
+  local gkl_dir="${ZS_GKL_NATIVE_DIR:-${HOME}/zhisheng-test/tools/gkl_aarch64/lib}"
+  if [[ "${ZS_GKL_NATIVE:-1}" =~ ^(0|false|no)$ ]]; then
+    unset ZS_GKL_NATIVE_DIR
+    echo "GKL native PairHMM switched off (ZS_GKL_NATIVE=${ZS_GKL_NATIVE}); HaplotypeCaller uses the Java PairHMM"
+  elif [[ -f "${gkl_dir}/libgkl_pairhmm.so" && -f "${gkl_dir}/libgkl_utils.so" && "$(uname -m)" == "aarch64" ]]; then
+    export ZS_GKL_NATIVE_DIR="$gkl_dir"
+    # GKL's loader only honours -Djava.library.path when this variable is set (any value).
+    export USE_LIBRARY_PATH=1
+    echo "GKL native PairHMM=${ZS_GKL_NATIVE_DIR}"
+  else
+    unset ZS_GKL_NATIVE_DIR
+    echo "GKL native PairHMM absent; HaplotypeCaller uses the Java PairHMM"
+  fi
   if [[ "${TIANHE_ACTIVATE_SC:-0}" == "1" && -n "${TIANHE_SC_ENV:-}" && -x "$mamba_bin" ]]; then
     echo "TIANHE_SC_ENV=${TIANHE_SC_ENV}（按需在脚本内调用，不替换当前 python 环境）"
   fi

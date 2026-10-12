@@ -54,6 +54,21 @@ Across nodes, `_node_fanout` in `analysis.py` adds helper single-node jobs, star
 job, while efficiency stays at or above 75% (180 s cost per extra node), capped at 8 nodes and by
 the free submit slots. Every other SKU uses its threads inside one process.
 
-`planScatter` in `parallelism.ts` is a model of the same trade-off for the platform side; nothing
-calls it yet, and the Python in `analysis.py` is what actually decides. The cross-node fan-out has
-been tested against a mock scheduler only, not yet on the cluster (see the validation record).
+The platform decides the node count before submit. `createDraftPlan` (`jobs.ts`) calls
+`planHaplotypeCalling` (`parallelism.ts`) for `wgs-v1` and `wes-v1`; it calls `planScatter` for the
+in-node shard count and applies the same 75% / 180 s rule across nodes. The inputs are the assembly
+size (`genomeBases` in `reference.ts`), the contig count, and the platform-wide count of active jobs
+(one cluster account is shared by every user, so the 20-job submit limit is shared too). The result is
+stored in the plan as `params.scatter` (`nodes`, `shardsPerNode`, `singleNodeSec`, `nodeEfficiency`,
+`reason`), and `buildYhbatchSpec` forwards `nodes` as `ZS_HC_NODES`, so the plan, the bill and the node
+request describe the same job. `analysis.py` keeps its own check as a safety net: it still clamps the
+count to the contigs it actually finds and to the submit slots free at run time.
+
+| Genome | Nodes chosen | Why |
+| --- | --- | --- |
+| human GRCh38 (3.1 Gb, 24 contigs) | 8 | efficiency stays above 75% up to the 8-node ceiling |
+| 400 Mb | 5 | a sixth node would drop below 75% |
+| 100 Mb | 2 | |
+| 50 Mb, E. coli | 1 | 180 s per extra node is not repaid |
+| any genome with 16+ jobs already active | 3 or fewer | free submit slots |
+| WES with a capture BED | 1 | calling is not scattered |

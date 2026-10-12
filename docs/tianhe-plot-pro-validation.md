@@ -1,7 +1,8 @@
 # plot-pro-v1 on Tianhe: validation record
 
-Validated 2026-10-11 by submitting real `yhbatch` jobs to the `ft_test` queue
-from login node `ln2` (SSH alias `csns-th`, user `hnyy_lc`). This replaces the
+Validated 2026-10-11 and 2026-10-12 by submitting real `yhbatch` jobs to the `ft_test`
+queue (and `mt_test` for probes) from login node `ln2`, and from `ln3` once `ln2` stopped
+answering (SSH alias `csns-th`, user `hnyy_lc`). This replaces the
 earlier set of root-level deployment documents, which described an unverified
 setup (see "Corrections" below).
 
@@ -9,7 +10,7 @@ setup (see "Corrections" below).
 
 | Item | Reality |
 | --- | --- |
-| Login node | `ln2`, aarch64. System Python 3.8, no R, no conda on `PATH`, no `pip` |
+| Login node | `ln2` (unreachable from 2026-10-12) and `ln3` (`25.8.100.23`), aarch64, shared `/vol8`. System Python 3.8, no R, no conda on `PATH`, no `pip`. `ln2` has `yhq`; `ln3` and compute nodes have `yhqueue` only. A JDK with `javac` and `jni.h` is installed on the login nodes (`/usr/lib/jvm/java-11-openjdk-arm64`) but not on compute nodes |
 | Internet | None, on login or compute nodes. Nothing can be downloaded or `pip`/`mamba` installed there |
 | Environments | micromamba at `~/biomni-e1/bin/micromamba`, envs under `~/biomni-e1/mamba-root/envs/` |
 | Figure engine | `zs_viz`: R 4.5.3, Python 3.11, ggplot2, ComplexHeatmap, EnhancedVolcano, survminer |
@@ -181,9 +182,57 @@ GATK 4.3.0.0 (bioconda `gatk4`, noarch, 294 MB, SHA-256 checked) was downloaded
 off-cluster and uploaded with `scp` (245 s), which also proves the
 web-download-to-Tianhe path. The wrapper is
 `~/zhisheng-test/tools/gatk/gatk`; with `biomni_e1` on `PATH` (Java 8) it runs on
-aarch64. The native GKL/AVX libraries do not load there, so GATK falls back to
-the slow Java PairHMM. It works, but slowly: this is a throughput limit, not a
-correctness one.
+aarch64. The jar bundles `libgkl_pairhmm.so`, `libgkl_compression.so` and the
+other Intel GKL libraries as x86 builds only, so on aarch64 GATK printed "can't
+load AMD 64-bit .so" and ran the Java PairHMM.
+
+### Where the time goes, and the native PairHMM
+
+Measured on a compute node with a sampling profile (`jstack` of the main thread)
+and GATK's own timers:
+
+| Input | Wall | PairHMM | Smith-Waterman | Main-thread samples in assembly |
+| --- | --- | --- | --- | --- |
+| E. coli, 6.7x, 4.6 Mb (110 s) | 110 s | 0.95 s (1%) | 1.6 s | 81% |
+| E. coli simulated at 60x (`wgsim`, `bwa`), 286 s | 286 s | 53.1 s (19%) | 32.3 s (11%) | 46% |
+
+So at the low coverage of the first real run the Java PairHMM is irrelevant, and
+at whole-genome depth it is about a fifth of the run. A drop-in aarch64
+replacement for `libgkl_pairhmm.so` and `libgkl_utils.so` is in
+`pipelines/tianhe/native/gkl_aarch64/` (C++, built on the login node with
+`build.sh`; no download needed). It implements the three JNI functions GATK calls
+(`initNative`, `computeLikelihoodsNative`, `doneNative`) and the capability probes
+in `libgkl_utils`, using the same transition and prior tables as GATK's
+`PairHMMModel`, `QualityUtils` and `MathUtils`.
+
+- **Correctness**: `PairHmmOracle.java` runs the same random reads and haplotypes
+  through GATK's own Java `LoglessPairHMM` and the native library in one JVM. Four
+  seeds, about 37 million DP cells each: worst absolute difference 5.7e-14 log10
+  units.
+- **End to end** at 60x on Tianhe: PairHMM 53.1 s -> 21.9 s, wall 285.7 s ->
+  255.3 s (-10.6%), 4,554 variants, VCF identical (chrom, pos, ref, alt and genotype
+  fields). GATK logs "Using the AVX-accelerated native PairHMM implementation".
+- **Loading**: GKL's loader only honours `-Djava.library.path` when the
+  environment variable `USE_LIBRARY_PATH` is set. `env.sh` exports it and
+  `ZS_GKL_NATIVE_DIR` when both libraries exist under
+  `~/zhisheng-test/tools/gkl_aarch64/lib` on an aarch64 host; `analysis.py`
+  (`_hc_command`) then adds `--java-options -Djava.library.path=...` and
+  `-pairHMM AVX_LOGLESS_CACHING` to every HaplotypeCaller call, including shards
+  and helper nodes (`--export=ALL` carries the variables). Selecting it explicitly
+  means a library that fails to load stops the job ("Machine does not support AVX
+  PairHMM") instead of quietly running Java. `ZS_GKL_NATIVE=0` turns it off.
+  Tests cover the flags with both libraries, with one missing, with no directory
+  and with the switch off; each of four mutations makes exactly the matching test
+  fail.
+
+What is still Java: the kernel is scalar C++ (no NEON), single native thread, and
+GATK's `libgkl_smithwaterman.so` and `libgkl_compression.so` have no aarch64
+replacement. Smith-Waterman is 11% of the 60x run and its CIGAR tie-breaking has
+to match GATK byte for byte, which a numeric tolerance cannot show, so it was not
+attempted. After the native PairHMM, the remaining time at 60x is mostly the
+assembly step (graph building and hashing, Java in every GATK build) and
+Smith-Waterman. The throughput gain is real but modest (about 11% at 60x, none
+at 7x).
 
 Data: E. coli K-12 `SRR2556972` from ENA (mate 1 in full; mate 2 stalled at
 15 MB, so both mates were cut to the 174,082 read pairs that exist in both,
@@ -191,7 +240,7 @@ about 5.6x coverage) and NCBI `GCF_000005845.2`. The reference bundle
 (`bwa index`, `faidx`, `CreateSequenceDictionary`) was built on a compute node.
 The real entrypoint `run_task.sh` ran through `yhbatch` (job 6086187, 16 cpus):
 exit 0 in 2 m 22 s, `bwa mem` 19.8 s, `HaplotypeCaller` 106 s, 199 variants
-(50 SNV, 149 indel).
+(50 SNV, 149 indel). That run used the Java PairHMM; see below for the native one.
 
 Defects this found, fixed, and covered by tests (each test fails when its fix is
 removed):
@@ -232,16 +281,37 @@ budget removed, 3 of 4 fail.
 
 ## The `mt_test` partition
 
-`mt_test` was treated as the DSP accelerator partition. On a compute node
-(`cn131`, 16 cores, kernel `5.4.0-65-mt+`, 8 NUMA nodes) the `mt` kernel module is
-loaded and `/sys/class/mt/mt0-3`, `/proc/devices` entries `mt`, `mtecc` and
-`mt_debug` exist. There is no user-space runtime: no `libmt*`, `libdsp*` or
-`mt-smi`, `/opt` is empty, `/vol8/software/test.zip` is root-only,
-`/vol8/appsoftware` is permission-denied for this account, and there is no
-`module` command. So no job could be sent to the accelerators. `mt_test` is
-used as 16-core CPU nodes whose per-core speed is about 23% lower than `ft_test`
-(35.2 s against 28.6 s on a fixed CPU microbenchmark). Using the DSPs needs the
-vendor SDK from the center.
+`mt_test` is the DSP accelerator partition. Probed on a compute node (`cn131`,
+jobs 6089271, 6089274, 6089284, 6089289; 16 cores, kernel `5.4.0-65-mt+`):
+
+- Hardware: the module is `mt.ko` (author `os605`, alias `mt3000`, so the MT-3000
+  many-core DSP chip), with 4 clusters (`cn=4`) and devices `/dev/mt0-3`,
+  `/dev/mtecc0-3` and `/dev/mt_debug`. `/dev/mt0-3` are mode 0777 and **this
+  account can open them read-write** (all four, tested from Python).
+- What the driver does: its strings show `mmap` of reserved DSP memory
+  (`dspmem`), an ioctl set (`MT_GET_SIZE`, `MT_PROTECT`, physical-address lookup),
+  cluster reset (`reset_cluster`, `autoreset=1`: a cluster is reset when the owning
+  process exits), register read/write, an interrupt, and an exception dump. It does
+  not load or start programs by itself.
+- What is missing: the DSP cross-compiler and the user-space runtime that places an
+  image in `dspmem`, programs the boot registers and waits for completion. Nothing
+  like it is on the node or on the shared file system readable by this account:
+  searches for `*mt3000*`, `libmt*`, `*hthread*`, `mt-gcc*`, `*dsp*sdk*` found
+  nothing; `/vol8/appsoftware` is permission-denied; `/vol8/software/spack` holds
+  only a generic CPU toolchain (gcc 9.4/10.3, mpich, boost, openjdk 11); there is no
+  `module` command. The only file whose name looked related, `/usr/bin/mt-gnu`, is
+  GNU `mt`, a magnetic tape controller.
+- Why it was not worked around: writing a loader against undocumented ioctls and
+  register maps would run unverified code on shared hardware, and the DSP needs a
+  toolchain that produces its own instruction set, which cannot be made from the
+  driver surface. No DSP job was run and none is claimed.
+
+So `mt_test` stays in use as 16-core CPU nodes whose per-core speed is about 23%
+lower than `ft_test` (35.2 s against 28.6 s on a fixed CPU microbenchmark). Using
+the DSPs needs the MT-3000 SDK (compiler, runtime library, headers) from the
+center. Once it exists, the place to wire it in is a new kernel behind the same
+`analysis.py` entry points, with a CPU-result comparison like the oracle used for
+the PairHMM.
 
 ## Parallelism: how many nodes, how many threads
 
@@ -299,7 +369,7 @@ Policy, implemented in `src/lib/hpc/parallelism.ts` and mirrored in `analysis.py
   `W / (W + (n - 1) * 180 s)` stays at or above **75%** (stricter than the 60%
   in-node floor, because a helper can wait in the queue while the leader waits
   for it, and each helper spends one of the 20 submit slots). The count is also
-  capped by 8 nodes and by the submit slots left, read from `yhq`
+  capped by 8 nodes and by the submit slots left, read from `yhqueue` (or `yhq`)
   (`20 - queued - 2`). Result: a 50 Mb genome stays on one node; a human genome
   (3.1 Gb, about 2.3 h of work on one node by the model) uses 8. Each node still
   scatters its own contigs inside its allocation.
@@ -322,6 +392,31 @@ the K-12 genome so there was something to split. Default policy gave one shard
 finished in 56 s wall (shards 0.34 to 0.66 min each), and **all 199 variants are
 identical (position, ref, alt) to the unsplit run**.
 
+Real cross-node runs (job 6089348, the real `run_task.sh`, native PairHMM on every
+call, same 4-contig reference). Every case matched the single-node Java-PairHMM
+result site for site (chrom, pos, id, ref, alt; 199 variants):
+
+| Case | Wall | Variants | Helper jobs |
+| --- | --- | --- | --- |
+| 1 node, 1 shard | 126 s | 199 | none |
+| 1 node, 4 shards | 54 s | 199 | none |
+| 2 nodes (`ZS_HC_NODES=2`) | 55 s | 199 | 1 (`zs-hc-1`, 39 s, COMPLETED) |
+| 4 nodes (`ZS_HC_NODES=4`) | 56 s | 199 | 3 (`zs-hc-1..3`, 28 to 37 s, COMPLETED, three different nodes) |
+| 1 node, 1 shard, Java PairHMM (reference) | 117 s | 199 | none |
+
+What this does and does not show. It shows the mechanism works on the real
+scheduler: the leader's `yhbatch` calls are accepted, the helpers start at once on
+an idle cluster (queue wait 0 s, all within one second), `yhacct` reports
+`COMPLETED`, the polling loop sees it, and `MergeVcfs` gives the right result. It
+does not show a speed-up: at 4.6 Mb the job is too small to pay the cost of extra
+nodes (the 4-node case is not faster than the 4-shard single node), which is the
+planner's answer too (1 node). The 180 s per extra node estimate is **not**
+confirmed by this run: the measured helper start-up was about 30 s with no queue
+wait, so 180 s covers queue waits that were not exercised. Queue waits under load
+were not measured. The single-node case with the native PairHMM took 126 s against
+117 s for Java. Each was run once, so a 9 s difference is not interpreted; PairHMM
+is 1% of a 7x run, so no gain is expected at this size.
+
 Defect found on the way: the shard plan reads contig lengths from the `.fai`,
 which does not exist on a first run, so scatter would silently never happen on a
 fresh reference. `faidx` now runs before planning when the index is missing.
@@ -339,11 +434,13 @@ Data was downloaded, hash-checked, uploaded and run with `run_task.sh` inside on
 lung table (228 rows), and ENCODE **ENCFF001VWM** peaks (first 5,000).
 The DE table was computed locally with a normal-approximation Welch test and BH
 (16,115 genes tested, 9,389 with padj < 0.05); it is an input, not a DESeq2 result.
+That local test is the one that overstated significance at small n (see "A defect this
+found" below); the enrichment ranking above is a plausibility check, not a calibrated p-value.
 
 | SKU | Result |
 | --- | --- |
 | enrichment-v1 | rc 0. First run gave 0 terms (2,255 hits) because the table held mouse Entrez IDs and the curated sets are upper-case human symbols. After mapping IDs with NCBI `Mus_musculus.gene_info` (15,788 of 16,115 mapped): cell cycle 14/15 genes, padj 3.3e-10, plus Reactome and KEGG cell cycle. This is the expected lactation / proliferation signal |
-| atac-bulk-v1, mirna-seq-v1 | rc 0; 0 features with padj < 0.05 because the input had 2 samples per group |
+| atac-bulk-v1, mirna-seq-v1 | rc 0; 0 features with padj < 0.05 because the input had 2 samples per group (re-run later at 4 vs 4, see "More real public data") |
 | proteomics-v1, scrna-seq-v1, chipseq-v1 | rc 0 |
 | multiomics-grn-v1 | rc 0, 56,400 edges |
 | plot-pro-v1 volcano, heatmap, pca, box | rc 0, figure QA pass |
@@ -398,41 +495,75 @@ back to back in 24 attempts:
   two refusals, give-up inside the budget, no retry for other errors; with the
   classifier disabled 3 of the 4 fail.
 
-## More real public data (run on the development host, not on Tianhe)
+## More real public data (run on Tianhe)
 
-The login node became unreachable (SSH connection timeout, repeated probes over
-a long stretch) while these were prepared, so the runners were executed locally with the same
-`analysis.py` (Python 3.14, standard library only for these SKUs). The inputs are
-packaged for the cluster (`sets2.tar`, sha256 `25f1a9ab855d95269c5dec5cb00fad7effd98776ee87c308d569d9606c22dada`)
-and have **not yet been run on Tianhe**.
+The inputs were downloaded and hash-checked off-cluster, packaged as `sets2.tar`
+(sha256 `25f1a9ab855d95269c5dec5cb00fad7effd98776ee87c308d569d9606c22dada`, verified again
+after upload) and run with the real `run_task.sh` inside `ft_test` jobs (6089228, then 6089379).
+The login node `ln2` stopped answering during this round, so the cluster was reached through
+`ln3` (`25.8.100.23`, same shared `/vol8`); `ln3` has `yhqueue` but no `yhq`.
 
-| SKU | Real data | Result |
+| SKU | Real data | Result on Tianhe |
 | --- | --- | --- |
-| methylation-v1 | GEO GSE32393, Illumina 450k, breast tissue, 20 healthy vs 20 cancer, first 6,000 complete CpGs | 1,776 of 6,000 CpGs at padj < 0.05. Top hits are hypermethylated in cancer (cg02254461: 0.41 to 0.75), the expected direction. `dmr.tsv` is empty: regions are built from `chr:start-end` ids and Illumina `cg...` ids carry no coordinates |
-| gwas-v1 | Saxena 2007 type 2 diabetes scan (GCST000028), 20,000 SNPs: the top 500 plus a random 19,500 | 0 hits at 5e-8, min p 2.3e-7. The file only has empirical permutation p-values, which cannot reach 5e-8. lambda GC 1.64 is inflated by the deliberately included top 500 SNPs and is not a population-structure finding |
-| spatial-tx-v1 | 10x Visium mouse brain sagittal posterior, 3,355 in-tissue spots, 300 most expressed genes | 13.4 s. Most spatially variable: Nrgn (Moran I 0.90), Camk2a, Ttr, Pcp2, Basp1, which are known region-specific brain markers |
-| atac-bulk-v1, mirna-seq-v1 | GSE60450 RNA counts reused as a numeric matrix, 4 vs 4 (virgin vs lactating, two cell types) | 798 features at padj < 0.05 (0 at 2 vs 2, so the earlier null was low power). These two runs test the table format only: the data is RNA, not chromatin accessibility or miRNA, and the two output tables are identical |
+| methylation-v1 | GEO GSE32393, Illumina 450k, breast tissue, 20 healthy vs 20 cancer, first 6,000 complete CpGs | 1,573 of 6,000 CpGs at padj < 0.05 (29 s). Top hit cg02254461 (0.41 to 0.75, hypermethylated in cancer, the expected direction), padj 8.78e-11. `dmr.tsv` is empty: regions are built from `chr:start-end` ids and Illumina `cg...` ids carry no coordinates |
+| gwas-v1 | Saxena 2007 type 2 diabetes scan (GCST000028), 20,000 SNPs: the top 500 plus a random 19,500 | 0 hits at 5e-8, min p 2.3e-7 (3 s). The file only has empirical permutation p-values, which cannot reach 5e-8. lambda GC 1.64 is inflated by the deliberately included top 500 SNPs and is not a population-structure finding |
+| spatial-tx-v1 | 10x Visium mouse brain sagittal posterior, 3,355 in-tissue spots, 300 most expressed genes | 16 s. Most spatially variable: Nrgn (Moran I 0.90), Camk2a, Ttr, Pcp2, Basp1, which are known region-specific brain markers |
+| atac-bulk-v1, mirna-seq-v1 | GSE60450 RNA counts reused as a numeric matrix, 4 vs 4 (virgin vs lactating, two cell types) | 204 of 2,000 features at padj < 0.05 (0 at 2 vs 2, so the earlier null was low power). These two runs test the table format only: the data is RNA, not chromatin accessibility or miRNA, and the two output tables are identical |
 
 GSE60450 has only two replicates per cell type and stage, so 4 vs 4 is the most
 the real design allows without mixing cell types.
 
+**A defect this found.** The same inputs were first run on the development host (Python 3.14, no
+scipy) and gave 1,776 methylation hits and 798 ATAC/miRNA hits; Tianhe gave 1,573 and 204 from
+byte-identical inputs. The cause was `welch()` in `analysis.py`: without scipy it used the normal
+tail instead of Student's t, so a 4 vs 4 comparison with a true p of 5.9e-4 was reported as 4.9e-11.
+Anything run without scipy had p-values that were far too small at small sample sizes. The
+fallback now computes Welch-Satterthwaite degrees of freedom and the exact t tail (a continued
+fraction for the incomplete beta function, `student_two_sided_p`). Checked against scipy on 420
+random cases (worst relative error 1.1e-13) and on nine fixed cases in
+`tests/welch-fallback.test.ts`. Re-run on Tianhe with scipy present and with scipy blocked by a
+stub (`scipy=False` in the run log): both gave 1,573 methylation hits, the same top CpG, and
+byte-identical output tables for methylation, ATAC and miRNA. With the fix reverted to the normal
+tail, 2 of the 3 tests fail. The earlier figures of 1,776 and 798 are withdrawn.
+
 ## Not verified
 
 - Real public data for most SKUs; only the runs in the tables above and WGS.
-  The five in the table just above have not run on Tianhe.
+  Every SKU in those tables has now run on Tianhe; the rest have only synthetic or
+  bundled demo runs.
 - `yhbatch` flags other than `-N -n -p -t --mem --export=ALL --job-name`.
-- The cross-node `HaplotypeCaller` fan-out has not run on the cluster. It was
-  tested with a real `bash` and mock `yhbatch`/`yhacct`/`yhcancel`/`gatk`: 3 nodes
-  all succeed (6 of 6 shard files, 2 helpers, no cancel); a failed helper fails
-  the job and cancels both helpers; a refused helper submit fails before any call;
-  a failed leader shard fails the job. The real scheduler's latency, helper queue
-  wait and `yhacct` state names are not measured, and the 180 s per node cost is
-  an estimate, not a measurement.
-- The DSP accelerators behind `mt_test` (no user-space SDK for this account).
-- GPU paths and nnU-Net weights. GATK runs on its slow Java fallback on aarch64
-  (native PairHMM / GKL are not available), so WGS timings are not representative.
+- **Cross-node `HaplotypeCaller` fan-out: correct on the cluster, speed-up not shown.**
+  The real `run_task.sh` ran it on a 4.6 Mb genome split into 4 contigs (job 6089348):
+  1 node / 1 shard 126 s, 4 shards on one node 54 s, 2 nodes 55 s, 4 nodes 56 s, and
+  a Java single-node reference 117 s. Helpers started within 1 s of each other with no
+  queue wait and every variant set had the same 199 sites as the Java reference. At this
+  size the planner predicts no gain from extra nodes and the measurement agrees. Not
+  measured: helper queue wait when the queue is busy, runs at human-genome size, and
+  repeats (each timing is one run). The 180 s per node cost in the planner is an
+  estimate; helper start was about 30 s here.
+- **GATK native code is only partly replaced.** `PairHMM` now uses a native aarch64
+  build (`pipelines/tianhe/native/gkl_aarch64/`, scalar, OpenMP). It matches GATK's Java
+  `LoglessPairHMM` to 5.7e-14 on about 150 M DP cells, and gives the same variants
+  end to end. Gain: 10.6% wall time on a simulated 60x E. coli (255 s vs 286 s); none
+  measurable at 7x, where `PairHMM` is 1% of the run. `libgkl_smithwaterman.so` and the
+  compression libraries still run the Java fallback, because CIGAR tie-breaking cannot be
+  checked numerically against the Java version. WGS timings on human data are therefore
+  still not measured.
+- **The DSP accelerators behind `mt_test` were not used.** The node has the `mt.ko` driver
+  and `/dev/mt0-3` (openable by this account), but no SDK, compiler or runtime is readable
+  (`/vol8/appsoftware` is permission denied). The driver only exposes memory mapping,
+  register access and reset; it does not load programs. No DSP job was run. `mt_test`
+  is used as 16-core CPU nodes, about 23% slower per core. This needs the MT-3000 SDK
+  from the center.
+- GPU paths and nnU-Net weights (no GPU, no weights on the cluster).
 - The Windows host still fails some tests (no `python3`, no bash). Per the
   project decision only the Tianhe result counts.
+- Tianhe full `npm test` (job 6089415, compute node, Node 24 arm64, 651 s): **882 tests, 880 pass,
+  0 fail, 2 skipped**. The 2 skips need the BioGenius gateway (`:43128`, python venv and token), which
+  is not set up on the cluster; they are the "catalog confirm with useDemoData" and "drafts, confirms,
+  and completes every live id" tests. The gateway itself was checked separately (see External
+  dependencies). An earlier run of the same suite had one failure, a test assertion that treated the
+  harmless queue probe (`yhqueue`) as a scheduler call; the assertion now checks for `yhbatch`.
 
 ## Corrections to earlier documents
 
