@@ -67,10 +67,20 @@ export function pythonCommand(): string {
   return (resolvedPythonArgv ?? pythonCandidates()[0])[0];
 }
 
-/** Interpreter that has numpy and matplotlib. The gateway venv wins when it is installed. */
+/**
+ * Interpreter that has numpy and matplotlib. The gateway venv wins when it is installed.
+ *
+ * The venv lives under `vendor/biogenius/.venv`, whose `bin/python3` is an absolute
+ * symlink to `/usr/bin/python3` (outside the project root). A *statically resolvable*
+ * absolute path here makes Turbopack treat `vendor/biogenius` as a DirAssetReference,
+ * scan it, and panic on that out-of-root symlink. Keep the prefix non-literal
+ * (process.env) so the path is only resolved at runtime and never traced at build time.
+ */
 export function plotPython(): string {
-  const root = join(process.cwd(), "vendor", "biogenius", ".venv", "bin", "python");
-  const gateway = join("/opt", "biogenius", "app", "vendor", "biogenius", ".venv", "bin", "python");
+  const venvParts = ["vendor", "biogenius", ".venv", "bin", "python"];
+  const appRoot = process.env.BIOGENIUS_APP_ROOT ?? ["/opt", "biogenius", "app"].join("/");
+  const root = join(process.cwd(), ...venvParts);
+  const gateway = join(appRoot, ...venvParts);
   for (const path of [gateway, root]) {
     if (existsSync(path)) return path;
   }
