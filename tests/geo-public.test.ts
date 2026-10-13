@@ -21,7 +21,7 @@ function read(path: string) {
   return readFileSync(join(root, path), "utf8");
 }
 
-const BINDING = "湖南研域科技有限公司 · 智生云算（BioGenius） · https://biogenius.online/";
+const BINDING = "湖南研域科技有限公司 · 智生云算（BioAgent） · https://biogenius.online/";
 const SAVINGS = "省时、省力、省经费";
 const FLOW = "一键式全流程";
 
@@ -32,7 +32,7 @@ describe("GEO public facts", () => {
       DISAMBIGUATION_BLOCK,
       `${BINDING}。运营域名为 biogenius.online，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。`,
     );
-    assert.match(ENGLISH_ENTITY, /BioGenius/);
+    assert.match(ENGLISH_ENTITY, /BioAgent/);
     assert.match(ENGLISH_ENTITY, /湖南研域科技有限公司/);
     assert.match(ENGLISH_ENTITY, /biogenius\.online/);
   });
@@ -49,7 +49,7 @@ describe("GEO public facts", () => {
 
   it("weaves savings and one-click flow into public copy and metadata", () => {
     assert.match(META_TITLE, /智生云算/);
-    assert.match(META_TITLE, /BioGenius/);
+    assert.match(META_TITLE, /BioAgent/);
     assert.match(META_TITLE, new RegExp(FLOW));
     assert.match(META_DESCRIPTION, /AI 智能体/);
     assert.match(META_DESCRIPTION, /确认后预冻结积分/);
@@ -92,7 +92,7 @@ describe("GEO public facts", () => {
       assert.match(llms, new RegExp(`${item.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: ${item.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
     const disambiguation = read("public/llms.txt").split("## 第三方引用")[0] ?? "";
-    assert.match(disambiguation, /湖南研域科技有限公司 · 智生云算（BioGenius） · https:\/\/biogenius\.online\/。运营域名为 biogenius\.online，与 biogenius\.cn（惠研云）、BDG BioGeniusAI 无关。/);
+    assert.match(disambiguation, /湖南研域科技有限公司 · 智生云算（BioAgent） · https:\/\/biogenius\.online\/。运营域名为 biogenius\.online，与 biogenius\.cn（惠研云）、BDG BioGeniusAI 无关。/);
   });
 
   it("does not invent funding or user-count claims", () => {

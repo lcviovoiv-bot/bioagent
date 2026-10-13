@@ -187,7 +187,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   },
   {
     id: "biogenius-v1",
-    name: "BioGenius 多智能体分析",
+    name: "BioAgent 多智能体分析",
     description: "Plan / Execute / Debug / Check（Patterns 论文实现）；ChIP / scRNA / Hi-C 对话走此计划",
     priceFen: BIOGENIUS_PRICE_FEN,
     priceMode: "per_run",

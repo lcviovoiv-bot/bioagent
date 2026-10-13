@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { authHeaders } from "@/lib/client-auth";
+import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
 import { creditsFromFen } from "@/lib/money";
 import { INVOICE_STATUS_LABEL, INVOICE_TYPE_LABEL, type InvoiceType } from "@/lib/billing/invoice-rules";
 
@@ -206,7 +207,7 @@ export default function InvoicesPage() {
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <Link href="/" aria-label="智生云算 BioGenius" className="inline-flex shrink-0">
+        <Link href="/" aria-label={`${PRODUCT_NAME_ZH} ${PRODUCT_NAME_EN}`} className="inline-flex shrink-0">
           <BrandMark size={28} />
         </Link>
         <Link href="/workbench" className="text-primary transition-colors hover:opacity-80">

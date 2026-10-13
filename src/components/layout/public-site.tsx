@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-mark";
+import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
 import { COMPANY_NAME, DISAMBIGUATION_BLOCK } from "@/lib/geo/facts";
 
 const LINKS = [
@@ -26,7 +27,7 @@ export function PublicSite({
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
         <div className={`mx-auto flex w-full ${frame} flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4`}>
-          <Link href="/" className="inline-flex items-center" aria-label="智生云算 BioGenius">
+          <Link href="/" className="inline-flex items-center" aria-label={`${PRODUCT_NAME_ZH} ${PRODUCT_NAME_EN}`}>
             <BrandLogo size={32} wordmarkClassName="text-xl" />
           </Link>
           <nav aria-label="公开页面" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">

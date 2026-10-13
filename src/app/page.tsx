@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginPanel } from "@/components/auth/login-panel";
 import { PublicSite } from "@/components/layout/public-site";
+import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
 import {
   ENGLISH_ENTITY,
   META_DESCRIPTION,
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "zh_CN",
     url: SITE_URL,
-    siteName: "智生云算 BioGenius",
+    siteName: `${PRODUCT_NAME_ZH} ${PRODUCT_NAME_EN}`,
     title: META_TITLE,
     description: META_DESCRIPTION,
     images: [OG_IMAGE],
@@ -39,13 +40,13 @@ export default function HomePage() {
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] lg:gap-12">
         <article>
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            智生云算（BioGenius）
+            智生云算（{PRODUCT_NAME_EN}）
           </h1>
           <p className="mt-4 text-lg leading-relaxed text-foreground">
             一键式全流程生信分析，帮课题组省时、省力、省经费。
           </p>
           <p className="mt-4 leading-relaxed text-muted-foreground">
-            智生云算（BioGenius）是湖南研域科技有限公司的 AI 智能体生信分析平台。对话提出需求，系统给出可确认的分析计划，确认后才预冻结积分，并把分析作业调度到国家超算长沙（天河）执行，结束后按实际核时结算。
+            智生云算（{PRODUCT_NAME_EN}）是湖南研域科技有限公司的 AI 智能体生信分析平台。对话提出需求，系统给出可确认的分析计划，确认后才预冻结积分，并把分析作业调度到国家超算长沙（天河）执行，结束后按实际核时结算。
           </p>
           <p className="mt-4 leading-relaxed text-muted-foreground">
             课题组里最耗时间的，往往不是「想做什么分析」，而是：脚本谁写、环境谁配、机时怎么排、账单怎么对。下完数据还要自己找脚本、申请机时、盯日志、出图，再回头对不上这次到底花了多少算力。工具和流水线一散，中间任一步卡住，整周进度就漂着。

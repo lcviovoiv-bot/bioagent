@@ -1,11 +1,12 @@
 import { PublicSite } from "@/components/layout/public-site";
+import { PRODUCT_NAME_EN } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/geo/facts";
 import { groupPublicSkus, loadStage1RealSkus } from "@/lib/geo/public-skus";
 
 export const metadata = publicPageMetadata({
   title: "能力目录",
   description:
-    "智生云算（BioGenius）已接通、能出真实结果的生信分析。确认计划后才预冻结积分，并把作业调度到国家超算长沙（天河）执行，按核时结算，帮课题组省时、省力、省经费。未接通的类型不在本页。",
+    `智生云算（${PRODUCT_NAME_EN}）已接通、能出真实结果的生信分析。确认计划后才预冻结积分，并把作业调度到国家超算长沙（天河）执行，按核时结算，帮课题组省时、省力、省经费。未接通的类型不在本页。`,
   path: "/capabilities",
 });
 

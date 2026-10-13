@@ -44,7 +44,7 @@ export function BrandMark({
   );
 }
 
-/** Eye mark plus the BioGenius wordmark. Pass `wordmark={null}` for the mark alone. */
+/** Eye mark plus the BioAgent wordmark. Pass `wordmark={null}` for the mark alone. */
 export function BrandLogo({
   size = 32,
   wordmark = PRODUCT_NAME_EN,

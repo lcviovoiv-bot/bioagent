@@ -2,26 +2,29 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/geo/json-ld";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
 import { META_DESCRIPTION, META_TITLE, OG_IMAGE, SITE_ORIGIN, SITE_URL } from "@/lib/geo/facts";
 import { siteJsonLd } from "@/lib/geo/jsonld";
 import "./globals.css";
+
+const SITE_LABEL = `${PRODUCT_NAME_ZH} ${PRODUCT_NAME_EN}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: {
     default: META_TITLE,
-    template: "%s · 智生云算 BioGenius",
+    template: `%s · ${SITE_LABEL}`,
   },
   description: META_DESCRIPTION,
-  applicationName: "智生云算 BioGenius",
-  keywords: ["智生云算", "BioGenius", "生信分析", "一键式全流程", "国家超算长沙"],
+  applicationName: SITE_LABEL,
+  keywords: [PRODUCT_NAME_ZH, PRODUCT_NAME_EN, "生信分析", "一键式全流程", "国家超算长沙"],
   alternates: { canonical: SITE_URL },
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
     locale: "zh_CN",
     url: SITE_URL,
-    siteName: "智生云算 BioGenius",
+    siteName: SITE_LABEL,
     title: META_TITLE,
     description: META_DESCRIPTION,
     images: [OG_IMAGE],
