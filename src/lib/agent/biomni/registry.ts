@@ -20,6 +20,17 @@
  */
 
 import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
+import {
+  BIOMNI_DATA_LAKE_CATALOG,
+  BIOMNI_DATA_LAKE_S3,
+  biomniDataLakeStatus,
+  describeBiomniDataLakeFile,
+  formatCatalogLines,
+  listMountedLakeFiles,
+  previewBiomniDataLakeFile,
+  searchBiomniDataLake,
+  withInjectedDataLakePath,
+} from "@/lib/agent/biomni/data-lake";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
@@ -393,6 +404,40 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
       { name: "query_start", type: "integer", description: "query 在参考坐标系中的起点，默认 1" },
     ],
   },
+  // ---- native: Biomni data lake catalog / preview (env_desc.py) ----
+  {
+    name: "list_biomni_data_lake",
+    module: "data_lake",
+    kind: "native",
+    summary:
+      "列出 Biomni 数据湖目录条目（来自上游 env_desc 目录）。可按关键词筛选；若服务器已挂载 BIOMNI_DATA_LAKE_PATH 会注明本地是否可见。",
+    params: [
+      { name: "query", type: "string", description: "可选关键词，匹配文件名或描述（如 DepMap、sgRNA、GTEx）" },
+      { name: "limit", type: "integer", description: "返回条数，默认 20，最大 50" },
+    ],
+  },
+  {
+    name: "search_biomni_data_lake",
+    module: "data_lake",
+    kind: "native",
+    summary: "在 Biomni 数据湖目录中按关键词检索参考数据集，返回匹配的文件名与说明。",
+    params: [
+      { name: "query", type: "string", required: true, description: "检索词，如 CRISPR、microRNA、BindingDB" },
+      { name: "limit", type: "integer", description: "返回条数，默认 15，最大 50" },
+    ],
+  },
+  {
+    name: "describe_biomni_data_lake_file",
+    module: "data_lake",
+    kind: "native",
+    summary: "查看 Biomni 数据湖中某个文件的说明、挂载状态与（文本文件时）内容预览。",
+    params: [
+      { name: "file_id", type: "string", required: true, description: "文件名，如 sgRNA_KO_SP_human.txt" },
+      { name: "preview", type: "boolean", description: "是否尝试预览文本内容，默认 true" },
+      { name: "max_chars", type: "integer", description: "预览最多字符数，默认 4000" },
+    ],
+  },
+
   {
     name: "get_oligo_annealing_protocol",
     module: "molecular_biology",
@@ -470,6 +515,24 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     pipelineId: "biogenius-v1",
     params: [{ name: "command", type: "string", required: true, description: "要执行的 Python 代码" }],
   },
+  {
+    name: "design_knockout_sgrna",
+    module: "molecular_biology",
+    kind: "routed",
+    summary:
+      "设计 CRISPR knockout sgRNA（读取数据湖 sgRNA_KO_SP_*.txt）。在天河 Biomni 环境执行，对话内只起草计划。",
+    needs: ["python", "large-data"],
+    pipelineId: "molbio-clone-v1",
+    params: [
+      { name: "gene_name", type: "string", required: true, description: "目标基因符号" },
+      { name: "species", type: "string", description: "human 或 mouse，默认 human" },
+      {
+        name: "data_lake_path",
+        type: "string",
+        description: "可选；默认由服务端注入 BIOMNI_DATA_LAKE_PATH",
+      },
+    ],
+  },
 ];
 
 export function biomniTool(name: string): BiomniToolMeta | undefined {
@@ -488,9 +551,14 @@ export function biomniCatalogDigest(): string {
   const routed = BIOMNI_TOOLS.filter((t) => t.kind === "routed")
     .map((t) => t.name)
     .join("、");
+  const lake = biomniDataLakeStatus();
+  const lakeLine = lake.mounted
+    ? `Biomni 数据湖已挂载（${lake.path}，目录 ${lake.catalogCount} 项）；可用 list_biomni_data_lake / search_biomni_data_lake / describe_biomni_data_lake_file 查询，依赖数据湖的工具会自动注入 data_lake_path。`
+    : `Biomni 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；运行时未挂载实体文件时，依赖数据湖的工具会起草天河计划并注入 BIOMNI_DATA_LAKE_PATH。S3：${BIOMNI_DATA_LAKE_S3}/。`;
   return (
     `可用生信工具（Biomni 原生，可直接调用）：${native}。` +
-    `重工具（需 python/gpu，交给分析网关：可起草为确认门控的分析计划，未确认不扣积分，` +
+    lakeLine +
+    `重工具（需 python/gpu/数据湖，交给分析网关：可起草为确认门控的分析计划，未确认不扣积分，` +
     `在确认前不要声称已经跑出结果）：${routed}。`
   );
 }
@@ -663,6 +731,61 @@ const NATIVE_IMPL: Record<string, Impl> = {
     `支持的基因集数据库（${ENRICHMENT_DATABASES.length} 个）：\n${ENRICHMENT_DATABASES.map((d) => `- ${d}`).join("\n")}`,
 
   get_oligo_annealing_protocol: () => ANNEALING_PROTOCOL,
+
+  list_biomni_data_lake: (args) => {
+    const limit = clampInt(args.limit, 20, 50);
+    const query = String(args.query ?? "").trim();
+    const status = biomniDataLakeStatus();
+    const entries = query
+      ? searchBiomniDataLake(query, limit)
+      : BIOMNI_DATA_LAKE_CATALOG.slice(0, limit);
+    const mountedNote = status.mounted
+      ? `本地挂载：${status.path}（可见文件 ${listMountedLakeFiles(500).length} 个）。`
+      : `本地未挂载实体数据湖（设置 BIOMNI_DATA_LAKE_PATH 后可预览/供天河工具读取）。目录来自上游 env_desc，共 ${status.catalogCount} 项。`;
+    if (!entries.length) {
+      return `Biomni 数据湖中没有匹配「${query}」的条目。${mountedNote}`;
+    }
+    const head = query
+      ? `Biomni 数据湖检索「${query}」（${entries.length} 条）：`
+      : `Biomni 数据湖目录（前 ${entries.length}/${status.catalogCount} 项）：`;
+    return `${head}\n${formatCatalogLines(entries)}\n${mountedNote}\n需要某文件时用 describe_biomni_data_lake_file；依赖数据湖的计算工具（如 design_knockout_sgrna）会起草天河计划。`;
+  },
+
+  search_biomni_data_lake: (args) => {
+    const query = String(args.query ?? "").trim();
+    if (!query) return "错误：缺少 query。";
+    const limit = clampInt(args.limit, 15, 50);
+    const entries = searchBiomniDataLake(query, limit);
+    if (!entries.length) return `Biomni 数据湖中没有匹配「${query}」的条目。可换关键词，如 DepMap、sgRNA、GTEx、DDInter。`;
+    return `Biomni 数据湖检索「${query}」（${entries.length} 条）：\n${formatCatalogLines(entries)}`;
+  },
+
+  describe_biomni_data_lake_file: (args) => {
+    const fileId = String(args.file_id ?? "").trim();
+    if (!fileId) return "错误：缺少 file_id。";
+    const entry = describeBiomniDataLakeFile(fileId);
+    const status = biomniDataLakeStatus();
+    const lines = [
+      entry
+        ? `Biomni 数据湖文件：${entry.id}`
+        : `「${fileId}」不在上游目录清单中（仍可能存在于自定义挂载）。`,
+      entry ? `说明：${entry.description}` : undefined,
+      status.mounted ? `挂载根：${status.path}` : `挂载：未设置（BIOMNI_DATA_LAKE_PATH / BIOMNI_PATH）`,
+      entry ? `上游下载：${BIOMNI_DATA_LAKE_S3}/${encodeURIComponent(entry.id)}` : undefined,
+    ].filter(Boolean) as string[];
+
+    const wantPreview = args.preview !== false && args.preview !== "false";
+    if (wantPreview) {
+      const maxChars = clampInt(args.max_chars, 4000, 20_000);
+      const preview = previewBiomniDataLakeFile(entry?.id ?? fileId, maxChars);
+      if (preview.ok) {
+        lines.push(`预览（${preview.bytes ?? "?"} bytes）：\n${preview.text}`);
+      } else if (preview.error) {
+        lines.push(`预览：${preview.error}`);
+      }
+    }
+    return lines.join("\n");
+  },
 
   find_restriction_sites: findRestrictionSites,
   pcr_simple: pcrSimple,
@@ -1026,6 +1149,12 @@ async function routeToGateway(
 
   try {
     const pipe = getPipeline(meta.pipelineId);
+    // Tools that touch the Biomni lake expect `data_lake_path`; inject the
+    // server-side mount so the model never has to guess a Tianhe path.
+    const biomniArgs =
+      meta.needs?.includes("large-data") || meta.module === "data_lake"
+        ? withInjectedDataLakePath(args)
+        : args;
     const plan = await jobs.createDraftPlan({
       userId: ctx.userId,
       projectId: ctx.projectId,
@@ -1034,18 +1163,27 @@ async function routeToGateway(
         goal: `Biomni 工具 ${meta.name}`,
         biomniTool: meta.name,
         biomniModule: meta.module,
-        biomniArgs: args,
+        biomniArgs,
         workbenchMode: "orchestrate",
       },
       sampleCount: 1,
       routeSource: `biomni:${meta.module}`,
     });
     await jobs.attachPlanRun(plan.id, defaultPlanSteps(pipe));
+    const lakeHint =
+      biomniArgs.data_lake_path != null
+        ? `计划参数已注入 data_lake_path=${String(biomniArgs.data_lake_path)}。`
+        : meta.needs?.includes("large-data")
+          ? "天河侧需配置 BIOMNI_DATA_LAKE_PATH（指向含 sgRNA/DepMap 等文件的目录）。"
+          : "";
     return [
       head,
       `已把它起草为「${pipe.name}」分析计划（草稿 ${plan.id}，${pipe.priceCopy}）。`,
+      lakeHint,
       `请在中间栏核对后点击确认 —— 未确认不会预冻结积分，也不会开始计算。`,
-    ].join("");
+    ]
+      .filter(Boolean)
+      .join("");
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     return `${head}暂未能起草计划：${msg}`;

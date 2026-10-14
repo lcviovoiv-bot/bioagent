@@ -1,0 +1,15 @@
+.git
+**/.git
+/upstream
+/vendor
+/deploy
+/tests
+/control
+/blobs
+/data/demo/ref
+**/*.fastq
+**/*.fastq.gz
+**/*.pdf
+node_modules
+.next
+.cursor

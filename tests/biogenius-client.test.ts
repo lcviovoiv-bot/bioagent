@@ -2,6 +2,7 @@ import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   BIOGENIUS_GATEWAY_TOKEN_HEADER,
+  biogeniusGatewayConfigured,
   biogeniusHealth,
   biogeniusPlan,
   biogeniusStatus,
@@ -59,6 +60,14 @@ describe("planSteps", () => {
 });
 
 describe("BioGenius client hardening", () => {
+  it("reports gateway unconfigured without token (chat can draft locally)", () => {
+    setEnv("BIOGENIUS_GATEWAY_TOKEN", undefined);
+    setEnv("BIOGENIUS_GATEWAY_TEST_MODE", undefined);
+    assert.equal(biogeniusGatewayConfigured(), false);
+    setEnv("BIOGENIUS_GATEWAY_TOKEN", "unit-test-service-token");
+    assert.equal(biogeniusGatewayConfigured(), true);
+  });
+
   it("fails closed without BIOGENIUS_GATEWAY_TOKEN (fetch is never called)", async () => {
     setEnv("BIOGENIUS_GATEWAY_TOKEN", undefined);
     setEnv("BIOGENIUS_GATEWAY_TEST_MODE", undefined);

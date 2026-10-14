@@ -5,9 +5,11 @@
  * maxChars 截断）与 BioMNI 的 `extract_pdf_content`（PyPDF2 抽文本）。
  * 本实现用 pdf-parse（pdf.js）在 Node 内完成，不依赖 poppler 系统二进制，
  * 且有三重护栏：最大页数、最大字符数、错误降级为可读文本而不是异常。
+ *
+ * pdf-parse / pdfjs-dist must not be imported at module top-level: on Vercel
+ * Node the bundle evaluates DOMMatrix and crashes every route that imports
+ * the agent engine (chat). Load it only inside extractPdfText.
  */
-
-import { PDFParse } from "pdf-parse";
 
 /** 与 BioMaster ingest 的默认截断一致（40k），抽全文供复现时放宽。 */
 export const PDF_MAX_CHARS_DEFAULT = 40_000;
@@ -24,6 +26,55 @@ export type PdfExtractResult = {
 };
 
 /**
+ * pdf.js optional-deps on canvas APIs. Serverless Node has none; stubs stop
+ * module init from throwing ReferenceError before text extraction runs.
+ * Assigned via `any` so stubs need not match full DOM lib typings.
+ */
+function ensurePdfDomPolyfills() {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const g = globalThis as any;
+  if (typeof g.DOMMatrix === "undefined") {
+    g.DOMMatrix = class {
+      a = 1;
+      b = 0;
+      c = 0;
+      d = 1;
+      e = 0;
+      f = 0;
+      constructor(_init?: unknown) {}
+    };
+  }
+  if (typeof g.ImageData === "undefined") {
+    g.ImageData = class {
+      data: Uint8ClampedArray;
+      width: number;
+      height: number;
+      constructor(dataOrWidth: Uint8ClampedArray | number, widthOrHeight?: number, height?: number) {
+        if (typeof dataOrWidth === "number") {
+          this.width = dataOrWidth;
+          this.height = widthOrHeight ?? 0;
+          this.data = new Uint8ClampedArray(this.width * this.height * 4);
+        } else {
+          this.data = dataOrWidth;
+          this.width = widthOrHeight ?? 0;
+          this.height = height ?? 0;
+        }
+      }
+    };
+  }
+  if (typeof g.Path2D === "undefined") {
+    g.Path2D = class {
+      constructor(_path?: unknown) {}
+    };
+  }
+}
+
+/** 是否为 PDF 文件名（上传路由与数据工具共用同一个判定）。 */
+export function isPdfFilename(name: string) {
+  return /\.pdf$/i.test(name.trim());
+}
+
+/**
  * 抽取 PDF 文本。绝不抛出：失败返回 ok=false + 可读错误，调用方（工具/
  * 上传路由）把它降级成一句话而不是打断回合。
  */
@@ -38,8 +89,11 @@ export async function extractPdfText(
     return { ok: false, text: "", pages: 0, truncated: false, error: "不是有效的 PDF 文件（缺少 %PDF 头）" };
   }
 
-  let parser: PDFParse | undefined;
+  ensurePdfDomPolyfills();
+
+  let parser: { getText: (o: { first: number }) => Promise<{ text?: string; total: number; pages?: unknown[] }>; destroy: () => Promise<void> } | undefined;
   try {
+    const { PDFParse } = await import("pdf-parse");
     // Copy into a Uint8Array: pdf.js (and thus pdf-parse) may transfer the
     // buffer to its worker thread, which detaches the caller's ArrayBuffer.
     const data = new Uint8Array(buf);
@@ -63,9 +117,4 @@ export async function extractPdfText(
     // pdf.js pins a worker; always release it or the process leaks handles.
     await parser?.destroy().catch(() => undefined);
   }
-}
-
-/** 是否为 PDF 文件名（上传路由与数据工具共用同一个判定）。 */
-export function isPdfFilename(name: string) {
-  return /\.pdf$/i.test(name.trim());
 }

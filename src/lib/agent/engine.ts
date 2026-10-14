@@ -48,7 +48,7 @@ import { applyPlanUtterance } from "@/lib/agent/plan-utterance";
 import { summarizePlan } from "@/lib/plan/summary";
 import { PLAN_LIST_STYLE_PROMPT, rewritePlanMarkdownTables } from "@/lib/plan/present";
 import { CONFIRM_COPY } from "@/lib/plan/status";
-import { biogeniusPlan, planSteps } from "@/lib/biogenius/client";
+import { biogeniusGatewayConfigured, biogeniusPlan, planSteps } from "@/lib/biogenius/client";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
@@ -536,20 +536,115 @@ export async function runZhisheng(input: {
           files.length > 0
             ? files.map((f) => `./blobs/${f.relPath}: ${formatFileIdentity(f)}`)
             : ["./data/demo-counts.tsv: gene-by-sample count matrix (demo)"];
-        const bm = await biogeniusPlan({ goal: q, files: fileSpecs });
-        const plan = await createDraftPlan({
-          userId: input.userId,
-          message: q,
-          projectId: project.id,
-          pipelineId: "biogenius-v1",
-          params: { goal: q, taskId: bm.taskId, plan: bm.plan, files: fileSpecs, workbenchMode: mode },
-          sampleCount: 1,
-        });
-        const steps = planSteps(bm.plan);
-        cards.push(await planCardWithRun(plan, steps.length ? steps : defaultPlanSteps(getPipeline("biogenius-v1"))));
-        reply ||= `已生成 ${(bm.plan.plan || []).length} 步分析计划。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」后才会执行。${CONFIRM_COPY.draftHint}`;
+
+        // Vercel / demos often have no Python gateway sidecar. Prefer the live
+        // gateway when configured; otherwise draft a confirm-gated catalog plan
+        // so the user is not blocked by BIOGENIUS_GATEWAY_TOKEN / localhost:43128.
+        if (biogeniusGatewayConfigured()) {
+          try {
+            const bm = await biogeniusPlan({ goal: q, files: fileSpecs });
+            const plan = await createDraftPlan({
+              userId: input.userId,
+              message: q,
+              projectId: project.id,
+              pipelineId: "biogenius-v1",
+              params: { goal: q, taskId: bm.taskId, plan: bm.plan, files: fileSpecs, workbenchMode: mode },
+              sampleCount: 1,
+            });
+            const steps = planSteps(bm.plan);
+            cards.push(
+              await planCardWithRun(plan, steps.length ? steps : defaultPlanSteps(getPipeline("biogenius-v1"))),
+            );
+            reply ||= `已生成 ${(bm.plan.plan || []).length} 步分析计划。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」后才会执行。${CONFIRM_COPY.draftHint}`;
+          } catch (e) {
+            // Gateway configured but unreachable — fall through to local draft.
+            const detail = e instanceof Error ? e.message : "gateway down";
+            const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+            const pipelineId = retrieved?.pipelineId || "biogenius-v1";
+            const pipe = getPipeline(pipelineId);
+            const matchedSkills = bioskillsForPipeline(q, pipe.id);
+            const hierarchy = hubHierarchyParams(pipe.id, retrieved?.params ?? {});
+            const plan = await createDraftPlan({
+              userId: input.userId,
+              message: q,
+              projectId: project.id,
+              pipelineId,
+              params: {
+                goal: q,
+                files: fileSpecs,
+                workbenchMode: mode,
+                gatewayDeferred: true,
+                gatewayError: detail.slice(0, 200),
+                ...retrieved?.params,
+                ...hierarchy,
+                gpuTier: pipe.gpuTier,
+                gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
+                layerRole: pipe.layerRole,
+                externalDeps: pipe.externalDeps,
+                externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
+                externalDepNote: externalDepNote(pipe.id),
+                ...(matchedSkills.length
+                  ? {
+                      upstreamBioskills: matchedSkills.map((s) => ({
+                        id: s.id,
+                        name: s.name,
+                        role: "index" as const,
+                        executable: false as const,
+                        pipelineId: s.pipelineId,
+                      })),
+                    }
+                  : {}),
+              },
+              sampleCount: retrieved?.sampleCount ?? 1,
+            });
+            cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
+            reply ||=
+              `分析网关暂时不可达，已改为本地起草「${pipe.name}」。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+          }
+        } else {
+          const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+          const pipelineId = retrieved?.pipelineId || "biogenius-v1";
+          const pipe = getPipeline(pipelineId);
+          const matchedSkills = bioskillsForPipeline(q, pipe.id);
+          const hierarchy = hubHierarchyParams(pipe.id, retrieved?.params ?? {});
+          const plan = await createDraftPlan({
+            userId: input.userId,
+            message: q,
+            projectId: project.id,
+            pipelineId,
+            params: {
+              goal: q,
+              files: fileSpecs,
+              workbenchMode: mode,
+              gatewayDeferred: true,
+              ...retrieved?.params,
+              ...hierarchy,
+              gpuTier: pipe.gpuTier,
+              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
+              layerRole: pipe.layerRole,
+              externalDeps: pipe.externalDeps,
+              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
+              externalDepNote: externalDepNote(pipe.id),
+              ...(matchedSkills.length
+                ? {
+                    upstreamBioskills: matchedSkills.map((s) => ({
+                      id: s.id,
+                      name: s.name,
+                      role: "index" as const,
+                      executable: false as const,
+                      pipelineId: s.pipelineId,
+                    })),
+                  }
+                : {}),
+            },
+            sampleCount: retrieved?.sampleCount ?? 1,
+          });
+          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
+          reply ||=
+            `已起草「${pipe.name}」分析计划（当前部署未连接 Python 分析网关，确认后走天河/本地执行路径）。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
+        }
       } catch (e) {
-        reply ||= `分析网关暂不可用（${e instanceof Error ? e.message : "请稍后重试"}）。可先从目录点选流程。`;
+        reply ||= `无法起草分析计划（${e instanceof Error ? e.message : "请稍后重试"}）。可先从目录点选流程。`;
         cards.push({
           kind: "pipelines",
           items: catalogListItems(),
