@@ -28,26 +28,24 @@ export type PdfExtractResult = {
 /**
  * pdf.js optional-deps on canvas APIs. Serverless Node has none; stubs stop
  * module init from throwing ReferenceError before text extraction runs.
+ * Assigned via `any` so stubs need not match full DOM lib typings.
  */
 function ensurePdfDomPolyfills() {
-  const g = globalThis as typeof globalThis & {
-    DOMMatrix?: unknown;
-    ImageData?: unknown;
-    Path2D?: unknown;
-  };
+  const g = globalThis as typeof globalThis & Record<string, unknown>;
   if (typeof g.DOMMatrix === "undefined") {
-    g.DOMMatrix = class DOMMatrix {
+    g.DOMMatrix = class {
       a = 1;
       b = 0;
       c = 0;
       d = 1;
       e = 0;
       f = 0;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       constructor(_init?: unknown) {}
     };
   }
   if (typeof g.ImageData === "undefined") {
-    g.ImageData = class ImageData {
+    g.ImageData = class {
       data: Uint8ClampedArray;
       width: number;
       height: number;
@@ -65,7 +63,8 @@ function ensurePdfDomPolyfills() {
     };
   }
   if (typeof g.Path2D === "undefined") {
-    g.Path2D = class Path2D {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    g.Path2D = class {
       constructor(_path?: unknown) {}
     };
   }
