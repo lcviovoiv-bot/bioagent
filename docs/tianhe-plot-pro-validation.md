@@ -225,14 +225,15 @@ in `libgkl_utils`, using the same transition and prior tables as GATK's
   and with the switch off; each of four mutations makes exactly the matching test
   fail.
 
-What is still Java: the kernel is scalar C++ (no NEON), single native thread, and
-GATK's `libgkl_smithwaterman.so` and `libgkl_compression.so` have no aarch64
-replacement. Smith-Waterman is 11% of the 60x run and its CIGAR tie-breaking has
-to match GATK byte for byte, which a numeric tolerance cannot show, so it was not
-attempted. After the native PairHMM, the remaining time at 60x is mostly the
-assembly step (graph building and hashing, Java in every GATK build) and
-Smith-Waterman. The throughput gain is real but modest (about 11% at 60x, none
-at 7x).
+What is still Java: the DP kernel is scalar C++ (no NEON); OpenMP is compiled in
+and respects GATK's `max_threads`, and GATK's `libgkl_smithwaterman.so` and
+`libgkl_compression.so` have no aarch64 replacement. Smith-Waterman is 11% of the
+60x run and its CIGAR tie-breaking has to match GATK byte for byte, which a
+numeric tolerance cannot show, so it was not attempted. After the native PairHMM,
+the remaining time at 60x is mostly the assembly step (graph building and hashing,
+Java in every GATK build) and Smith-Waterman. The throughput gain is real but
+modest (about 11% at 60x, none measurable at 7x where PairHMM is only 1% of the
+run).
 
 Data: E. coli K-12 `SRR2556972` from ENA (mate 1 in full; mate 2 stalled at
 15 MB, so both mates were cut to the 174,082 read pairs that exist in both,
@@ -528,42 +529,67 @@ tail, 2 of the 3 tests fail. The earlier figures of 1,776 and 798 are withdrawn.
 
 ## Not verified
 
+### `mt_test` DSP not used
+
+Nodes have the `mt.ko` driver (alias `mt3000`) and `/dev/mt0-3` (this account can
+open all four read-write). There is no SDK, cross-compiler or user-space runtime
+on any path this account can read: `/vol8/appsoftware` is permission denied;
+searches for `*mt3000*`, `libmt*`, `*hthread*`, `mt-gcc*`, `*dsp*sdk*` found
+nothing. The driver only exposes DSP memory `mmap`, register read/write, cluster
+reset and related ioctls; it does not load or start programs. No loader was
+written against undocumented ioctls, and no DSP job was run. `mt_test` is used as
+16-core CPU nodes whose per-core speed is about **23% lower** than `ft_test`
+(35.2 s vs 28.6 s on a fixed microbenchmark). Using the DSPs needs the MT-3000
+SDK (compiler, runtime, headers) from the center.
+
+### GATK native libraries only partly replaced
+
+`PairHMM` uses a drop-in aarch64 build (`pipelines/tianhe/native/gkl_aarch64/`):
+scalar DP (no NEON), OpenMP for the read×haplotype loop. It matches GATK's Java
+`LoglessPairHMM` to 5.7e-14 on about 150 M DP cells and gives identical variants
+end to end. Wall gain: **10.6%** on simulated 60x E. coli (255 s vs 286 s);
+**none measurable at 7x**, where PairHMM is only 1% of the run. Smith-Waterman
+(`libgkl_smithwaterman.so`) and the compression libraries still run the Java
+fallback: CIGAR tie-breaking cannot be checked with a numeric tolerance, so those
+replacements were not attempted. Human-genome WGS timings with the native stack
+are therefore still unmeasured.
+
+### Cross-node fan-out: correct, speed-up not shown
+
+Job 6089348 (real `run_task.sh`, 4.6 Mb / 4 contigs): 1 node 1 shard 126 s,
+4 shards on one node 54 s, 2 nodes 55 s, 4 nodes 56 s; every case matched the
+199-site Java reference. Helpers started within 1 s with no queue wait. At this
+size the planner predicts no gain from extra nodes and the measurement agrees.
+
+Not measured:
+
+- helper queue wait when the queue is busy
+- human-genome-scale cross-node sharding
+- repeats (each timing was a single run)
+- the planner's **180 s per extra node** cost: that figure is an estimate; this
+  run's helper start-up was about **30 s** with an idle queue
+
+### Other gaps
+
 - Real public data for most SKUs; only the runs in the tables above and WGS.
-  Every SKU in those tables has now run on Tianhe; the rest have only synthetic or
-  bundled demo runs.
+  Every SKU in those tables has now run on Tianhe; the rest have only synthetic
+  or bundled demo runs.
 - `yhbatch` flags other than `-N -n -p -t --mem --export=ALL --job-name`.
-- **Cross-node `HaplotypeCaller` fan-out: correct on the cluster, speed-up not shown.**
-  The real `run_task.sh` ran it on a 4.6 Mb genome split into 4 contigs (job 6089348):
-  1 node / 1 shard 126 s, 4 shards on one node 54 s, 2 nodes 55 s, 4 nodes 56 s, and
-  a Java single-node reference 117 s. Helpers started within 1 s of each other with no
-  queue wait and every variant set had the same 199 sites as the Java reference. At this
-  size the planner predicts no gain from extra nodes and the measurement agrees. Not
-  measured: helper queue wait when the queue is busy, runs at human-genome size, and
-  repeats (each timing is one run). The 180 s per node cost in the planner is an
-  estimate; helper start was about 30 s here.
-- **GATK native code is only partly replaced.** `PairHMM` now uses a native aarch64
-  build (`pipelines/tianhe/native/gkl_aarch64/`, scalar, OpenMP). It matches GATK's Java
-  `LoglessPairHMM` to 5.7e-14 on about 150 M DP cells, and gives the same variants
-  end to end. Gain: 10.6% wall time on a simulated 60x E. coli (255 s vs 286 s); none
-  measurable at 7x, where `PairHMM` is 1% of the run. `libgkl_smithwaterman.so` and the
-  compression libraries still run the Java fallback, because CIGAR tie-breaking cannot be
-  checked numerically against the Java version. WGS timings on human data are therefore
-  still not measured.
-- **The DSP accelerators behind `mt_test` were not used.** The node has the `mt.ko` driver
-  and `/dev/mt0-3` (openable by this account), but no SDK, compiler or runtime is readable
-  (`/vol8/appsoftware` is permission denied). The driver only exposes memory mapping,
-  register access and reset; it does not load programs. No DSP job was run. `mt_test`
-  is used as 16-core CPU nodes, about 23% slower per core. This needs the MT-3000 SDK
-  from the center.
-- GPU paths and nnU-Net weights (no GPU, no weights on the cluster).
+- **GPU paths and nnU-Net weights** (no GPU and no weights on the cluster; those
+  SKUs fail closed by design).
 - The Windows host still fails some tests (no `python3`, no bash). Per the
   project decision only the Tianhe result counts.
-- Tianhe full `npm test` (job 6089415, compute node, Node 24 arm64, 651 s): **882 tests, 880 pass,
-  0 fail, 2 skipped**. The 2 skips need the BioGenius gateway (`:43128`, python venv and token), which
-  is not set up on the cluster; they are the "catalog confirm with useDemoData" and "drafts, confirms,
-  and completes every live id" tests. The gateway itself was checked separately (see External
-  dependencies). An earlier run of the same suite had one failure, a test assertion that treated the
-  harmless queue probe (`yhqueue`) as a scheduler call; the assertion now checks for `yhbatch`.
+
+### Latest Tianhe `npm test`
+
+Job 6089415 (compute node, Node 24 arm64, 651 s): **882 tests, 880 pass, 0 fail,
+2 skipped**. The 2 skips need the BioGenius gateway (`:43128`, python venv and
+token), which is not set up on the cluster; they are the "catalog confirm with
+useDemoData" and "drafts, confirms, and completes every live id" tests. The
+gateway itself was checked separately (see External dependencies). An earlier
+run of the same suite had one failure, a test assertion that treated the
+harmless queue probe (`yhqueue`) as a scheduler call; the assertion now checks
+for `yhbatch`.
 
 ## Corrections to earlier documents
 
