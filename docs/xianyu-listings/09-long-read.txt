@@ -1,3 +1,6 @@
+【配图】
+images/cover-09-long-read.jpg
+
 【标题】
 生信分析代做｜长读长测序分析｜Nanopore PacBio可复现报告
 

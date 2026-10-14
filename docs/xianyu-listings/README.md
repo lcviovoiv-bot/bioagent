@@ -4,6 +4,20 @@
 
 **曝光备选标题**（限流时少提 AI，多提可复现+完整报告）：见各帖「备选标题」。
 
+**配图**：每帖一张 1:1 封面，目录 `images/`，发闲鱼时作主图上传。预览见各节下方。
+
+| # | 类别 | 封面文件 |
+|---|------|----------|
+| 1 | RNA-seq | [`cover-01-rna-seq.jpg`](images/cover-01-rna-seq.jpg) |
+| 2 | 单细胞 | [`cover-02-scrna-seq.jpg`](images/cover-02-scrna-seq.jpg) |
+| 3 | 空间转录组 | [`cover-03-spatial-tx.jpg`](images/cover-03-spatial-tx.jpg) |
+| 4 | Hi-C | [`cover-04-hic.jpg`](images/cover-04-hic.jpg) |
+| 5 | ChIP-seq / 表观 | [`cover-05-chipseq.jpg`](images/cover-05-chipseq.jpg) |
+| 6 | WGS / WES | [`cover-06-wgs-wes.jpg`](images/cover-06-wgs-wes.jpg) |
+| 7 | 宏基因组 | [`cover-07-metagenomics.jpg`](images/cover-07-metagenomics.jpg) |
+| 8 | 蛋白质组学 | [`cover-08-proteomics.jpg`](images/cover-08-proteomics.jpg) |
+| 9 | 长读长 | [`cover-09-long-read.jpg`](images/cover-09-long-read.jpg) |
+
 ---
 
 ## 目录
@@ -21,6 +35,10 @@
 ---
 
 ## 1. 转录组 RNA-seq
+
+**配图**
+
+![RNA-seq 封面](images/cover-01-rna-seq.jpg)
 
 **标题**
 
@@ -72,6 +90,10 @@
 
 ## 2. 单细胞 scRNA-seq
 
+**配图**
+
+![单细胞封面](images/cover-02-scrna-seq.jpg)
+
 **标题**
 
 ```
@@ -121,6 +143,10 @@ CNV 热图、拟时序轨迹图、共表达模块热图
 ---
 
 ## 3. 空间转录组
+
+**配图**
+
+![空间转录组封面](images/cover-03-spatial-tx.jpg)
 
 **标题**
 
@@ -172,6 +198,10 @@ CNV 热图、拟时序轨迹图、共表达模块热图
 
 ## 4. Hi-C 三维基因组
 
+**配图**
+
+![Hi-C 封面](images/cover-04-hic.jpg)
+
 **标题**
 
 ```
@@ -221,6 +251,10 @@ contact matrix 热图、互作矩阵图
 
 ## 5. ChIP-seq / 表观遗传
 
+**配图**
+
+![ChIP-seq 封面](images/cover-05-chipseq.jpg)
+
 **标题**
 
 ```
@@ -268,6 +302,10 @@ peak 信号图、motif logo 图
 ---
 
 ## 6. WGS / WES 变异分析
+
+**配图**
+
+![WGS/WES 封面](images/cover-06-wgs-wes.jpg)
 
 **标题**
 
@@ -319,6 +357,10 @@ peak 信号图、motif logo 图
 
 ## 7. 宏基因组
 
+**配图**
+
+![宏基因组封面](images/cover-07-metagenomics.jpg)
+
 **标题**
 
 ```
@@ -365,6 +407,10 @@ peak 信号图、motif logo 图
 ---
 
 ## 8. 蛋白质组学
+
+**配图**
+
+![蛋白质组学封面](images/cover-08-proteomics.jpg)
 
 **标题**
 
@@ -413,6 +459,10 @@ GO/KEGG 气泡图、条形图
 ---
 
 ## 9. 长读长测序
+
+**配图**
+
+![长读长封面](images/cover-09-long-read.jpg)
 
 **标题**
 

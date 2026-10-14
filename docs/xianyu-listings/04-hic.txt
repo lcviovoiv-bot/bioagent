@@ -1,3 +1,6 @@
+【配图】
+images/cover-04-hic.jpg
+
 【标题】
 生信分析代做｜Hi-C三维基因组｜比对contact matrix可复现报告
 

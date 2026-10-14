@@ -1,3 +1,6 @@
+【配图】
+images/cover-02-scrna-seq.jpg
+
 【标题】
 生信分析代做｜单细胞scRNA-seq全流程｜聚类注释CNV拟时序可复现
 
