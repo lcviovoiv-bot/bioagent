@@ -48,7 +48,11 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["unpdf", "xlsx", "mammoth"],
   // Keep seeded SQLite available to serverless functions (demo / ephemeral only).
   outputFileTracingIncludes: {
-    "/**": ["./prisma/dev.db", "./prisma/schema.prisma"],
+    "/**": [
+      "./prisma/dev.db",
+      "./prisma/schema.prisma",
+      "./node_modules/.prisma/client/dev.db",
+    ],
   },
   outputFileTracingExcludes: {
     "/**": [

@@ -3,6 +3,9 @@ import { join } from "path";
 import { PrismaClient } from "@prisma/client";
 import { installSqliteAdditiveGuard } from "./sqlite-additive";
 
+/** Demo SQLite URL used when Vercel has no DATABASE_URL (ephemeral only). */
+const DEFAULT_SQLITE_URL = "file:./dev.db";
+
 /**
  * On Vercel *runtime*, copy the seeded SQLite into /tmp (only writable path).
  * Never mutate DATABASE_URL during `vercel build` / seed — that would redirect
@@ -24,6 +27,10 @@ function isVercelRuntime(): boolean {
   );
 }
 
+function onVercel(): boolean {
+  return process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
+}
+
 function candidateSeedPaths(configured: string): string[] {
   const rel = configured.replace(/^file:/, "").replace(/^\.\//, "");
   const cwd = process.cwd();
@@ -31,11 +38,16 @@ function candidateSeedPaths(configured: string): string[] {
     join(cwd, "node_modules", ".prisma", "client", "dev.db"),
     join(cwd, "prisma", "dev.db"),
     rel.startsWith("/") ? rel : join(cwd, "prisma", rel),
+    // Prisma resolves relative file: URLs against the schema dir (prisma/).
+    rel.startsWith("/") ? rel : join(cwd, rel),
   ];
 }
 
 function resolveDatabaseUrl(): string | undefined {
-  const configured = process.env.DATABASE_URL;
+  // Serverless deploys often omit DATABASE_URL; fall back so Prisma can boot
+  // against the seeded SQLite bundled via outputFileTracingIncludes.
+  const configured =
+    process.env.DATABASE_URL?.trim() || (onVercel() ? DEFAULT_SQLITE_URL : undefined);
   if (!configured) return configured;
   if (!configured.startsWith("file:")) return configured;
   if (!isVercelRuntime()) return configured;
@@ -72,6 +84,9 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 function createPrisma() {
   const client = new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+    ...(databaseUrl
+      ? { datasources: { db: { url: databaseUrl } } }
+      : {}),
   });
   // Older production files lack AnalysisPlan.species. Add it before the first
   // query. Tests skip this (BIOGENIUS_TEST_MODE); deploy also runs the shell script.
