@@ -7,7 +7,12 @@ export function authHeaders(): HeadersInit {
   const token = localStorage.getItem(TOKEN_KEY) || "";
   const h: Record<string, string> = {};
   if (userId) h["X-User-Id"] = userId;
-  if (token) h["X-Auth-Token"] = token;
+  if (token) {
+    h["X-Auth-Token"] = token;
+    // Some proxies strip custom headers; Bearer is a second path the server
+    // already accepts via resolveUserId.
+    h.Authorization = `Bearer ${token}`;
+  }
   return h;
 }
 

@@ -53,14 +53,18 @@ function resolveDatabaseUrl(): string | undefined {
   if (!isVercelRuntime()) return configured;
 
   const destAbs = "/tmp/biogenius-demo.db";
-  for (const sourceAbs of candidateSeedPaths(configured)) {
-    try {
-      if (existsSync(/*turbopackIgnore: true*/ sourceAbs)) {
-        copyFileSync(/*turbopackIgnore: true*/ sourceAbs, destAbs);
-        break;
+  // Never clobber an existing /tmp DB: overwriting wipes sessions written by
+  // earlier requests on this warm instance. Seed only when missing.
+  if (!existsSync(/*turbopackIgnore: true*/ destAbs)) {
+    for (const sourceAbs of candidateSeedPaths(configured)) {
+      try {
+        if (existsSync(/*turbopackIgnore: true*/ sourceAbs)) {
+          copyFileSync(/*turbopackIgnore: true*/ sourceAbs, destAbs);
+          break;
+        }
+      } catch {
+        // try next candidate
       }
-    } catch {
-      // try next candidate
     }
   }
   if (existsSync(/*turbopackIgnore: true*/ destAbs)) {
