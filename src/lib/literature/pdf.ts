@@ -31,7 +31,8 @@ export type PdfExtractResult = {
  * Assigned via `any` so stubs need not match full DOM lib typings.
  */
 function ensurePdfDomPolyfills() {
-  const g = globalThis as typeof globalThis & Record<string, unknown>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const g = globalThis as any;
   if (typeof g.DOMMatrix === "undefined") {
     g.DOMMatrix = class {
       a = 1;
@@ -40,7 +41,6 @@ function ensurePdfDomPolyfills() {
       d = 1;
       e = 0;
       f = 0;
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       constructor(_init?: unknown) {}
     };
   }
@@ -63,7 +63,6 @@ function ensurePdfDomPolyfills() {
     };
   }
   if (typeof g.Path2D === "undefined") {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     g.Path2D = class {
       constructor(_path?: unknown) {}
     };
