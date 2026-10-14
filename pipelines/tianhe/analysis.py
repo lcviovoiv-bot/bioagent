@@ -2932,9 +2932,15 @@ def _scatter_shards(contigs: list[tuple[str, int]], cpus: int) -> int:
 # only pays when each node's share is still far larger than the per-job cost: the
 # scheduler hop plus the start-up cost of every shard on it. The user's QOS allows
 # 20 submitted jobs, 8 running, 8 nodes, and this leader job holds one of each.
-# 180 s per extra node: ~25 s shard start-up, plus queue wait for a helper (0-21 s
-# measured on an idle cluster, but helpers can wait longer behind other jobs).
-_NODE_FIXED_COST_SEC = 180.0
+#
+# Measured helper start-up on an idle cluster was ~30 s (queue wait 0). The default
+# still reserves 150 s for busy-queue wait that has not been measured; operators can
+# lower it with ZS_HC_NODE_QUEUE_SEC=0 (idle) or set ZS_HC_NODE_COST_SEC outright.
+_NODE_STARTUP_SEC = 30.0
+_NODE_QUEUE_WAIT_SEC = float(os.environ.get("ZS_HC_NODE_QUEUE_SEC", "150") or "150")
+_NODE_FIXED_COST_SEC = float(
+    os.environ.get("ZS_HC_NODE_COST_SEC", "") or (_NODE_STARTUP_SEC + _NODE_QUEUE_WAIT_SEC)
+)
 # Stricter than the in-node floor: a helper can wait in the queue while the leader waits for it,
 # and each one spends a scarce submit slot, so a node must clearly pay for itself.
 _MIN_NODE_EFFICIENCY = 0.75
@@ -2953,9 +2959,10 @@ def _node_fanout(contigs: list[tuple[str, int]], cpus: int, free_slots: int) -> 
     threads = max(1, min(cpus, _SHARD_THREADS * _MAX_SHARDS))
     work = sum(length for _, length in contigs) / (_HC_BASES_PER_CORE_SEC * threads)
     ceiling = max(1, min(_QOS_MAX_NODES, len(contigs), free_slots + 1))
+    cost = _NODE_FIXED_COST_SEC
     best = 1
     for n in range(2, ceiling + 1):
-        if work / (work + (n - 1) * _NODE_FIXED_COST_SEC) < _MIN_NODE_EFFICIENCY:
+        if work / (work + (n - 1) * cost) < _MIN_NODE_EFFICIENCY:
             break
         best = n
     return best
@@ -2992,9 +2999,19 @@ def _native_pairhmm_dir() -> str | None:
     return None
 
 
-def _hc_command(caller_bin: str, fasta: Path, bam: Path, out: Path) -> list:
+def _native_sw_available(native_dir: str) -> bool:
+    """True when the aarch64 libgkl_smithwaterman.so drop-in sits next to PairHMM."""
+    return Path(native_dir, "libgkl_smithwaterman.so").is_file()
+
+
+def _hc_command(caller_bin: str, fasta: Path, bam: Path, out: Path, *, pairhmm_threads: int | None = None) -> list:
     """HaplotypeCaller argv. With the native PairHMM present it is selected explicitly, so a library that
-    fails to load stops the job ("Machine does not support AVX PairHMM") instead of quietly running Java."""
+    fails to load stops the job ("Machine does not support AVX PairHMM") instead of quietly running Java.
+
+    `pairhmm_threads` is how many OpenMP threads that single HaplotypeCaller process may use. Concurrent
+    shards on one node pass `_SHARD_THREADS` so they do not oversubscribe; a lone process uses all
+    allocated CPUs. GATK's default is 4 when the flag is omitted.
+    """
     args = [caller_bin]
     native = _native_pairhmm_dir()
     if native:
@@ -3002,6 +3019,16 @@ def _hc_command(caller_bin: str, fasta: Path, bam: Path, out: Path) -> list:
     args.extend(["HaplotypeCaller", "-R", str(fasta), "-I", str(bam), "-O", str(out)])
     if native:
         args.extend(["-pairHMM", "AVX_LOGLESS_CACHING"])
+        threads = pairhmm_threads
+        if threads is None:
+            try:
+                threads = max(1, int(os.environ.get("ZS_CPUS", "1")))
+            except ValueError:
+                threads = 1
+        args.extend(["--native-pair-hmm-threads", str(max(1, int(threads)))])
+        if _native_sw_available(native):
+            # Explicit AVX path so a missing/broken SW library fails closed instead of silently using Java.
+            args.extend(["--smith-waterman", "AVX_ENABLED"])
     return args
 
 
@@ -3009,7 +3036,8 @@ def _node_calls(groups: list[list[tuple[str, int]]], caller_bin: str, fasta: Pat
     """Commands for one node: its contig groups run concurrently, and any failure fails the node."""
     lines = ["set -u", "pids=()"]
     for group, part in zip(groups, parts):
-        args = _hc_command(caller_bin, fasta, bam, part)
+        # Each concurrent shard gets `_SHARD_THREADS` PairHMM threads so OpenMP does not oversubscribe.
+        args = _hc_command(caller_bin, fasta, bam, part, pairhmm_threads=_SHARD_THREADS)
         for name, _ in group:
             args.extend(["-L", name])
         lines.append(_quote(args) + " &")
@@ -3420,7 +3448,7 @@ def _call_variants(data: Path, out: Path, assay: str, pipeline: str, method: str
             for index, group in enumerate(groups):
                 part = work / f"calls.shard{index}.vcf"
                 parts.append(part)
-                args = _hc_command(caller_bin, fasta, ordered[0], part)
+                args = _hc_command(caller_bin, fasta, ordered[0], part, pairhmm_threads=_SHARD_THREADS)
                 for name, _ in group:
                     args.extend(["-L", name])
                 lines.append(_quote(args) + " &")
@@ -3434,7 +3462,9 @@ def _call_variants(data: Path, out: Path, assay: str, pipeline: str, method: str
             spans = ", ".join(f"{len(g)} contig/{sum(c[1] for c in g):,} bp" for g in groups)
             shard_note = f"HaplotypeCaller 按 contig 分成 {len(groups)} 个并行分片（{spans}），再用 MergeVcfs 合并。"
         else:
-            command_args = _hc_command(caller_bin, fasta, ordered[0], vcf)
+            command_args = _hc_command(
+                caller_bin, fasta, ordered[0], vcf, pairhmm_threads=max(1, int(cpus))
+            )
             if use_bed and bed is not None:
                 command_args.extend(["-L", str(bed)])
             stages.append({"stage": "call", "tool": "gatk", "command": _quote(command_args), "expect": vcf})

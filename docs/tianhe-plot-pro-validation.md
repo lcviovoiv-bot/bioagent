@@ -225,15 +225,22 @@ in `libgkl_utils`, using the same transition and prior tables as GATK's
   and with the switch off; each of four mutations makes exactly the matching test
   fail.
 
-What is still Java: the DP kernel is scalar C++ (no NEON); OpenMP is compiled in
-and respects GATK's `max_threads`, and GATK's `libgkl_smithwaterman.so` and
-`libgkl_compression.so` have no aarch64 replacement. Smith-Waterman is 11% of the
-60x run and its CIGAR tie-breaking has to match GATK byte for byte, which a
-numeric tolerance cannot show, so it was not attempted. After the native PairHMM,
-the remaining time at 60x is mostly the assembly step (graph building and hashing,
-Java in every GATK build) and Smith-Waterman. The throughput gain is real but
-modest (about 11% at 60x, none measurable at 7x where PairHMM is only 1% of the
-run).
+Smith-Waterman: `pipelines/tianhe/native/gkl_aarch64/gkl_smithwaterman.cpp` is a
+scalar port of GATK's `SmithWatermanJavaAligner` (same scoring, backtrack priority
+and CIGAR tie-breaks). `SmithWatermanOracle` compared native vs that Java logic on
+2,000 random cases (four overhang strategies, three parameter sets): **0 CIGAR or
+offset mismatches**. When `libgkl_smithwaterman.so` sits next to PairHMM,
+`_hc_command` selects `--smith-waterman AVX_ENABLED` (fails closed if the library
+does not load). Wall-time gain on Tianhe is still unmeasured.
+
+PairHMM threading: `_hc_command` now passes `--native-pair-hmm-threads` (all
+allocated CPUs for a lone process, `_SHARD_THREADS` per concurrent shard) so
+OpenMP is not stuck at GATK's default of 4.
+
+Still Java: `libgkl_compression.so` has no aarch64 replacement. After PairHMM,
+the remaining time at 60x is mostly assembly (graph building and hashing, Java in
+every GATK build) and Smith-Waterman. The PairHMM-only throughput gain was about
+11% at 60x, none measurable at 7x where PairHMM is only 1% of the run.
 
 Data: E. coli K-12 `SRR2556972` from ENA (mate 1 in full; mate 2 stalled at
 15 MB, so both mates were cut to the 174,082 read pairs that exist in both,
@@ -367,13 +374,15 @@ Policy, implemented in `src/lib/hpc/parallelism.ts` and mirrored in `analysis.py
 - **Beyond one node** (germline `HaplotypeCaller`, no capture BED): the leader
   job, which the platform already submitted, may spread contigs over extra nodes.
   `_node_fanout` in `analysis.py` adds a node only while predicted efficiency
-  `W / (W + (n - 1) * 180 s)` stays at or above **75%** (stricter than the 60%
+  `W / (W + (n - 1) * cost)` stays at or above **75%** (stricter than the 60%
   in-node floor, because a helper can wait in the queue while the leader waits
-  for it, and each helper spends one of the 20 submit slots). The count is also
-  capped by 8 nodes and by the submit slots left, read from `yhqueue` (or `yhq`)
-  (`20 - queued - 2`). Result: a 50 Mb genome stays on one node; a human genome
-  (3.1 Gb, about 2.3 h of work on one node by the model) uses 8. Each node still
-  scatters its own contigs inside its allocation.
+  for it, and each helper spends one of the 20 submit slots). Default `cost` is
+  **180 s** = measured idle start-up **30 s** + unmeasured busy-queue buffer
+  **150 s** (`ZS_HC_NODE_QUEUE_SEC` / `ZS_HC_NODE_COST_SEC` override). The count
+  is also capped by 8 nodes and by the submit slots left, read from `yhqueue`
+  (or `yhq`) (`20 - queued - 2`). Result: a 50 Mb genome stays on one node; a
+  human genome (3.1 Gb, about 2.3 h of work on one node by the model) uses 8.
+  Each node still scatters its own contigs inside its allocation.
   The leader submits one single-node `yhbatch` per extra node (the helper script
   is a real file, written by Python), runs its own share, polls `yhacct`, and
   cancels every helper on exit. A refused submit, a failed helper, or a failed
@@ -542,17 +551,14 @@ written against undocumented ioctls, and no DSP job was run. `mt_test` is used a
 (35.2 s vs 28.6 s on a fixed microbenchmark). Using the DSPs needs the MT-3000
 SDK (compiler, runtime, headers) from the center.
 
-### GATK native libraries only partly replaced
+### GATK native stack: compression and Tianhe SW wall time still open
 
-`PairHMM` uses a drop-in aarch64 build (`pipelines/tianhe/native/gkl_aarch64/`):
-scalar DP (no NEON), OpenMP for the read×haplotype loop. It matches GATK's Java
-`LoglessPairHMM` to 5.7e-14 on about 150 M DP cells and gives identical variants
-end to end. Wall gain: **10.6%** on simulated 60x E. coli (255 s vs 286 s);
-**none measurable at 7x**, where PairHMM is only 1% of the run. Smith-Waterman
-(`libgkl_smithwaterman.so`) and the compression libraries still run the Java
-fallback: CIGAR tie-breaking cannot be checked with a numeric tolerance, so those
-replacements were not attempted. Human-genome WGS timings with the native stack
-are therefore still unmeasured.
+`PairHMM` and `Smith-Waterman` both have aarch64 drop-ins under
+`pipelines/tianhe/native/gkl_aarch64/` (PairHMM oracle 5.7e-14; SW oracle 0/2000
+CIGAR mismatches). `--native-pair-hmm-threads` is wired to allocated CPUs /
+shard width. Still open: `libgkl_compression.so` (no replacement), human-genome
+WGS timings with the full native stack, and SW wall-time gain on Tianhe (oracle
+only so far).
 
 ### Cross-node fan-out: correct, speed-up not shown
 
@@ -566,8 +572,10 @@ Not measured:
 - helper queue wait when the queue is busy
 - human-genome-scale cross-node sharding
 - repeats (each timing was a single run)
-- the planner's **180 s per extra node** cost: that figure is an estimate; this
-  run's helper start-up was about **30 s** with an idle queue
+
+The planner default remains **180 s** per extra node (= **30 s** measured idle
+start-up + **150 s** busy-queue buffer). Idle operators can set
+`ZS_HC_NODE_QUEUE_SEC=0`. Busy-queue wait itself was not exercised.
 
 ### Other gaps
 
