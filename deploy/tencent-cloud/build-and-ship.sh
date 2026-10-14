@@ -54,6 +54,9 @@ rsync -az --delete \
   --exclude 'uploads' \
   --exclude 'cache' \
   --exclude 'tmp' \
+  --exclude 'data' \
+  --exclude 'vendor/biogenius/.venv' \
+  --exclude '**/.venv' \
   --exclude 'prisma/*.db' \
   --exclude 'prisma/*.db-journal' \
   --exclude '*.log' \
