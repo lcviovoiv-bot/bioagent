@@ -46,6 +46,19 @@ const nextConfig: NextConfig = {
   // Next 16 blocks /_next JS so the shell HTML paints but client never hydrates.
   allowedDevOrigins: ["127.0.0.1", "localhost", ...extraOrigins],
   serverExternalPackages: ["unpdf", "xlsx", "mammoth"],
+  // Keep seeded SQLite available to serverless functions (demo / ephemeral only).
+  outputFileTracingIncludes: {
+    "/**": ["./prisma/dev.db", "./prisma/schema.prisma"],
+  },
+  outputFileTracingExcludes: {
+    "/**": [
+      "./upstream/biomaster/BioMaster/**",
+      "./vendor/biogenius/doc/**",
+      "./deploy/**",
+      "./tests/**",
+      "./data/demo/*.fastq",
+    ],
+  },
   async headers() {
     return [
       ...PUBLIC_SOURCES.map((source) => ({
