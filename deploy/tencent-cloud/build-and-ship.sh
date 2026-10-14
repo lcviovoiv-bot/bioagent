@@ -44,10 +44,16 @@ command -v ssh >/dev/null || die "构建机缺少 ssh"
 
 # ---------- 2. 同步源码（不含产物与数据） ----------
 log "同步源码到目标机"
+# Never --delete runtime data: blobs/uploads are owned by the app user and
+# must survive ship. Matching build-and-ship-win.sh staging mindset.
 rsync -az --delete \
   --exclude '.git' \
   --exclude 'node_modules' \
   --exclude '.next' \
+  --exclude 'blobs' \
+  --exclude 'uploads' \
+  --exclude 'cache' \
+  --exclude 'tmp' \
   --exclude 'prisma/*.db' \
   --exclude 'prisma/*.db-journal' \
   --exclude '*.log' \
