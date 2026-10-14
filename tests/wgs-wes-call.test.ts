@@ -377,10 +377,23 @@ describe("wgs/wes align and call", () => {
     it("selects the native PairHMM explicitly when both libraries are present", async () => {
       const dir = await libDir(["libgkl_pairhmm.so", "libgkl_utils.so"]);
       try {
-        const argv = hcArgv({ ZS_GKL_NATIVE_DIR: dir });
+        const argv = hcArgv({ ZS_GKL_NATIVE_DIR: dir, ZS_CPUS: "16" });
         assert.deepEqual(argv.slice(0, 3), ["/opt/gatk", "--java-options", `-Djava.library.path=${dir}`]);
         assert.ok(argv.indexOf("--java-options") < argv.indexOf("HaplotypeCaller"), "wrapper options come before the tool name");
-        assert.deepEqual(argv.slice(argv.indexOf("-pairHMM")), ["-pairHMM", "AVX_LOGLESS_CACHING"]);
+        assert.equal(argv[argv.indexOf("-pairHMM") + 1], "AVX_LOGLESS_CACHING");
+        assert.equal(argv[argv.indexOf("--native-pair-hmm-threads") + 1], "16");
+        assert.ok(!argv.includes("--smith-waterman"), "SW flag only when libgkl_smithwaterman.so exists");
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("enables native Smith-Waterman when the drop-in library is present", async () => {
+      const dir = await libDir(["libgkl_pairhmm.so", "libgkl_utils.so", "libgkl_smithwaterman.so"]);
+      try {
+        const argv = hcArgv({ ZS_GKL_NATIVE_DIR: dir, ZS_CPUS: "8" });
+        assert.equal(argv[argv.indexOf("--native-pair-hmm-threads") + 1], "8");
+        assert.deepEqual(argv.slice(argv.indexOf("--smith-waterman")), ["--smith-waterman", "AVX_ENABLED"]);
       } finally {
         await rm(dir, { recursive: true, force: true });
       }

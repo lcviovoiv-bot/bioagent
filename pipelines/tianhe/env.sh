@@ -53,9 +53,11 @@ tianhe_activate_envs() {
     export GATK="$gatk_default"
     echo "GATK=${GATK}"
   fi
-  # GATK's bundled libgkl_pairhmm.so is x86-only, so on aarch64 HaplotypeCaller quietly runs the
-  # Java PairHMM. pipelines/tianhe/native/gkl_aarch64/build.sh builds a drop-in replacement; when it
-  # is present, analysis.py selects it explicitly (and a library that fails to load fails the job).
+  # GATK's bundled libgkl_*.so are x86-only, so on aarch64 HaplotypeCaller quietly runs the Java
+  # PairHMM / Smith-Waterman. pipelines/tianhe/native/gkl_aarch64/build.sh builds drop-in
+  # replacements; when PairHMM+utils are present, analysis.py selects them explicitly (and a
+  # library that fails to load fails the job). Optional libgkl_smithwaterman.so enables
+  # --smith-waterman AVX_ENABLED the same way.
   local gkl_dir="${ZS_GKL_NATIVE_DIR:-${HOME}/zhisheng-test/tools/gkl_aarch64/lib}"
   if [[ "${ZS_GKL_NATIVE:-1}" =~ ^(0|false|no)$ ]]; then
     unset ZS_GKL_NATIVE_DIR
@@ -64,7 +66,11 @@ tianhe_activate_envs() {
     export ZS_GKL_NATIVE_DIR="$gkl_dir"
     # GKL's loader only honours -Djava.library.path when this variable is set (any value).
     export USE_LIBRARY_PATH=1
-    echo "GKL native PairHMM=${ZS_GKL_NATIVE_DIR}"
+    if [[ -f "${gkl_dir}/libgkl_smithwaterman.so" ]]; then
+      echo "GKL native PairHMM+SW=${ZS_GKL_NATIVE_DIR}"
+    else
+      echo "GKL native PairHMM=${ZS_GKL_NATIVE_DIR} (Smith-Waterman still Java)"
+    fi
   else
     unset ZS_GKL_NATIVE_DIR
     echo "GKL native PairHMM absent; HaplotypeCaller uses the Java PairHMM"

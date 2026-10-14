@@ -51,8 +51,9 @@ No catalog default is above 16, so the cap does not change any default; it limit
 What actually scatters: only germline **HaplotypeCaller** in `wgs` and `wes` (without a capture
 BED). Inside one node, `K = min(cpus / 4, 8, contigs)` while predicted efficiency is at least 60%.
 Across nodes, `_node_fanout` in `analysis.py` adds helper single-node jobs, started by the leader
-job, while efficiency stays at or above 75% (180 s cost per extra node), capped at 8 nodes and by
-the free submit slots. Every other SKU uses its threads inside one process.
+job, while efficiency stays at or above 75% (default 180 s = 30 s measured start-up + 150 s
+busy-queue buffer per extra node; `ZS_HC_NODE_QUEUE_SEC` / `ZS_HC_NODE_COST_SEC` override),
+capped at 8 nodes and by the free submit slots. Every other SKU uses its threads inside one process.
 
 The platform decides the node count before submit. `createDraftPlan` (`jobs.ts`) calls
 `planHaplotypeCalling` (`parallelism.ts`) for `wgs-v1` and `wes-v1`; it calls `planScatter` for the
