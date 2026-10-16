@@ -83,6 +83,7 @@ export async function buildPostmortem(jobId: string): Promise<PostmortemResult |
     `## 现象`,
     ``,
     `- 管线：\`${job.pipelineId}\`（${job.adapter} 适配器，阶段 ${job.workflowStage}）`,
+    `- 作业：\`${job.id}\``,
     `- 失败信息：${job.error || "（无 error 字段）"}`,
     job.startedAt ? `- 开始：${job.startedAt.toISOString()}` : "",
     ``,
@@ -119,7 +120,9 @@ export async function buildPostmortem(jobId: string): Promise<PostmortemResult |
     jobId: job.id,
     pipelineId: job.pipelineId,
     signature,
-    title: `${job.pipelineId} 失败复盘：${(job.error || job.id).slice(0, 80)}`,
+    // Display title is the pipeline id alone: knowledge lists stay clean and
+    // the failure context (error, jobId, log) lives inside the doc body.
+    title: job.pipelineId,
     markdown: lines,
     paramPatch,
     similar: similar.map((s) => ({ jobId: s.jobId, title: s.title, score: s.score })),
