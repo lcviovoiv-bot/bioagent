@@ -12,4 +12,4 @@ Disallow: /register
 Disallow: /forgot-password
 Disallow: /workbench
 
-Sitemap: https://biogenius.online/sitemap.xml
+Sitemap: https://bioagent.cloud/sitemap.xml

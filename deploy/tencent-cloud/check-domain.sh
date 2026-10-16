@@ -2,8 +2,8 @@
 # ============================================================
 # 域名上线自检 —— 验证：解析是否生效 / 是否指向正确 IP / HTTP 与 HTTPS 是否可用 / 证书信息
 # 用法：
-#   bash check-domain.sh biogenius.online
-#   bash check-domain.sh biogenius.online 1.2.3.4     # 同时校验是否指向指定公网 IP
+#   bash check-domain.sh bioagent.cloud
+#   bash check-domain.sh bioagent.cloud 1.2.3.4     # 同时校验是否指向指定公网 IP
 # ============================================================
 set -uo pipefail
 
