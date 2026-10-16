@@ -169,8 +169,8 @@ describe("notifyFeishu", () => {
   });
 
   it("builds the review entry from the optional site origin", () => {
-    setEnv("BIOGENIUS_OPS_BASE_URL", "https://biogenius.online");
-    assert.equal(opsReviewEntry(), "https://biogenius.online/ops/reviews");
+    setEnv("BIOGENIUS_OPS_BASE_URL", "https://bioagent.cloud");
+    assert.equal(opsReviewEntry(), "https://bioagent.cloud/ops/reviews");
     setEnv("BIOGENIUS_OPS_BASE_URL", undefined);
     assert.match(opsReviewEntry(), /\/ops\/reviews/);
   });

@@ -1,5 +1,5 @@
 import { FAQ_ITEMS } from "@/lib/geo/faq";
-import { COMPANY_NAME, META_DESCRIPTION, SITE_URL, THIRD_PARTY_X_PROFILE } from "@/lib/geo/facts";
+import { COMPANY_NAME, META_DESCRIPTION, SITE_ORIGIN, SITE_URL, THIRD_PARTY_X_PROFILE } from "@/lib/geo/facts";
 
 const ORG_ID = `${SITE_URL}#organization`;
 const APP_ID = `${SITE_URL}#app`;
@@ -45,7 +45,7 @@ export function faqJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    url: "https://biogenius.online/faq",
+    url: `${SITE_ORIGIN}/faq`,
     mainEntity: FAQ_ITEMS.map((item) => ({
       "@type": "Question",
       name: item.question,

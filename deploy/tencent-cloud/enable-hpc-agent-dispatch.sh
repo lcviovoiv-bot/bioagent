@@ -134,7 +134,7 @@ Done.
   adapter=$ADAPTER
   pipelines=$PIPELINES
   Tianhe outbound agent must use the same BIOGENIUS_AGENT_ID/TOKEN and
-  BIOGENIUS_CLOUD_URL=https://biogenius.online
+  BIOGENIUS_CLOUD_URL=https://bioagent.cloud
 
 Verify a fresh approve of bulk-rnaseq-fastq-v1 creates job.adapter=hpc-agent
 (queued until the agent claims). Other cluster SKUs use tianhe-yh when the

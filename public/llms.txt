@@ -1,6 +1,6 @@
 # 智生云算（BioAgent）
 
-湖南研域科技有限公司 · 智生云算（BioAgent） · https://biogenius.online/
+湖南研域科技有限公司 · 智生云算（BioAgent） · https://bioagent.cloud/
 
 智生云算（BioAgent）是 AI 智能体生信分析平台：对话提出需求，系统给出可确认的分析计划，确认后才预冻结积分，并把分析作业调度到国家超算长沙（天河）执行，结束后按实际核时结算。一键式全流程把脚本、环境、机时和账单收到同一条链路，帮课题组省时、省力、省经费。
 
@@ -8,14 +8,14 @@
 
 ## 消歧
 
-湖南研域科技有限公司 · 智生云算（BioAgent） · https://biogenius.online/。运营域名为 biogenius.online，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。
+湖南研域科技有限公司 · 智生云算（BioAgent） · https://bioagent.cloud/。运营域名为 bioagent.cloud（原 biogenius.online），与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。
 
 ## 公开页面
 
-- 首页: https://biogenius.online/
-- 关于: https://biogenius.online/about
-- 常见问题: https://biogenius.online/faq
-- 能力目录: https://biogenius.online/capabilities
+- 首页: https://bioagent.cloud/
+- 关于: https://bioagent.cloud/about
+- 常见问题: https://bioagent.cloud/faq
+- 能力目录: https://bioagent.cloud/capabilities
 
 ## 第三方引用 / Third-party
 
@@ -29,4 +29,4 @@
 
 ## English
 
-BioAgent (智生云算) is the AI-agent bioinformatics platform of 湖南研域科技有限公司, published at https://biogenius.online/.
+BioAgent (智生云算) is the AI-agent bioinformatics platform of 湖南研域科技有限公司, published at https://bioagent.cloud/.

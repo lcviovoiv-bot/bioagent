@@ -1,4 +1,4 @@
-# 腾讯云部署（1.117.65.211 / biogenius.online）
+# 腾讯云部署（1.117.65.211 / bioagent.cloud）
 
 `deploy.sh` 是唯一入口：`sudo SKIP_NPM=1 /opt/biogenius/deploy.sh`（依赖没变就跳过 npm ci）。
 流程：生产预检 → 备份数据库 → 拉 `origin/main` → 依赖 → `prisma generate` → 可加列（`AnalysisPlan.species`）→ `db push`（不用 `--accept-data-loss`）→ `next build` → 安装/重启 `biogenius-gateway` 与 `biogenius` → 两边健康检查。
@@ -144,7 +144,7 @@ sudo USE_HPC_AGENT=1 bash /opt/biogenius/app/deploy/tencent-cloud/enable-hpc-age
 ```
 
 超算侧 Agent 须使用同一 `BIOGENIUS_AGENT_ID` / `BIOGENIUS_AGENT_TOKEN`，且
-`BIOGENIUS_CLOUD_URL=https://biogenius.online`。
+`BIOGENIUS_CLOUD_URL=https://bioagent.cloud`。
 
 ## 让仓库版成为唯一权威（软链）
 
