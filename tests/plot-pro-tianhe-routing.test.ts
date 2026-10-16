@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, access } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveApproveAdapter } from "../src/lib/hpc/approve-adapter";
@@ -64,7 +64,15 @@ describe("local plot engine never substitutes another figure", () => {
     return dir;
   }
 
-  for (const kind of ["panel", "heatmap", "box", "survival"]) {
+  async function matrixDir() {
+    const dir = await mkdtemp(join(tmpdir(), "plot-local-"));
+    await mkdir(join(dir, "in"), { recursive: true });
+    await writeFile(join(dir, "in", "table.tsv"), "gene\ts1\ts2\ts3\nA\t1\t2\t3\nB\t3\t2\t1\nC\t2\t2\t2\n");
+    return dir;
+  }
+
+  // Tianhe-only publication kinds stay outside the local SVG registry.
+  for (const kind of ["panel", "survival"]) {
     it(`rejects plot-pro-v1 kind=${kind} locally and points at Tianhe`, async () => {
       const dir = await tableDir();
       try {
@@ -78,11 +86,31 @@ describe("local plot engine never substitutes another figure", () => {
     });
   }
 
+  // Locally drawable kinds render their own figure; the merged 259-kind engine
+  // draws the requested kind instead of rejecting it or substituting another.
+  for (const kind of ["heatmap", "box"] as const) {
+    it(`renders plot-pro-v1 kind=${kind} locally with the requested figure`, async () => {
+      const dir = await matrixDir();
+      try {
+        const res = await runCatalogLocalAnalysis({ pipelineId: "plot-pro-v1", workDir: dir, params: { kind } });
+        assert.match(res.log, new RegExp(`kind=${kind}\\b`));
+        await access(join(dir, "out", "figures", `${kind}.svg`));
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+  }
+
   it("runPlot throws for an unsupported kind instead of drawing a PCA", async () => {
     const dir = await mkdtemp(join(tmpdir(), "plot-run-"));
     try {
       await assert.rejects(
-        () => runPlot({ kind: "heatmap" as never, sourceText: "gene\ts1\ts2\ts3\nA\t1\t2\t3\nB\t3\t2\t1\n", outDir: dir }),
+        () =>
+          runPlot({
+            kind: "not_a_registered_kind" as never,
+            sourceText: "gene\ts1\ts2\ts3\nA\t1\t2\t3\nB\t3\t2\t1\n",
+            outDir: dir,
+          }),
         /天河/,
       );
     } finally {

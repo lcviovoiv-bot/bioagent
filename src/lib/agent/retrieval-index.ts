@@ -171,7 +171,12 @@ function normalizePlotAlias(alias: string): string {
 function plotKindAliases(kind: PlotKind): string[] {
   const hand = PLOT_KIND_ALIASES[kind] ?? [];
   const id = normalizePlotAlias(kind);
-  const auto = [FIGURE_UI_CAPTIONS[kind], SCIENTIFIC_TITLES[kind]];
+  // The UI caption carries the product brand (`智生 · ...`); retrieval aliases
+  // use the bare chart name so natural-language queries still match.
+  const auto = [
+    FIGURE_UI_CAPTIONS[kind].replace(/^智生\s*·\s*/u, ""),
+    SCIENTIFIC_TITLES[kind],
+  ];
   const multiWord = id.includes(" ");
   if (multiWord || (id.length >= 5 && !GENERIC_PLOT_TOKENS.has(id))) auto.push(kind);
   return [...hand, ...auto.map(normalizePlotAlias).filter((alias) => alias && !hand.includes(alias))];

@@ -78,7 +78,7 @@ export class LocalRunnerAdapter implements HpcAdapter {
         const requestedKind = resolvePlotKind(rec.req.pipelineId, rec.req.params.kind);
         if (!(PLOT_KINDS as readonly string[]).includes(requestedKind)) {
           throw new RunnerUserError(
-            `本地出图只支持 ${PLOT_KINDS.join("、")}；图种「${requestedKind}」需要天河 R/Python 出图引擎，请使用 HPC_ADAPTER=tianhe-yh 提交到天河。`,
+            `图种「${requestedKind}」超出本地 SVG 出图引擎的支持范围，需要天河 R/Python 出图引擎，请使用 HPC_ADAPTER=tianhe-yh 提交到天河。`,
           );
         }
         const kind = requestedKind as PlotKind;

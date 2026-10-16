@@ -43,7 +43,7 @@ import {
   qqSvg,
   type DotPlotRow,
 } from "@/lib/plot/svg-renderers";
-import { plotFamily, type PlotFamily } from "@/lib/plot/kind-family";
+import { isSupportedKind, plotFamily, type PlotFamily } from "@/lib/plot/kind-family";
 
 const PLOT_SCRIPT = fileURLToPath(new URL("../plan/plot_figures.py", import.meta.url));
 
@@ -546,6 +546,12 @@ type RunPlotInput = {
 
 export async function runPlot(input: RunPlotInput): Promise<{ file: string; log: string }> {
   const started = Date.now();
+  // Anti-substitution guard: an unregistered kind would otherwise fall through
+  // the family dispatcher to a generic bar chart. Fail loudly instead of
+  // delivering a different figure than the one the user confirmed.
+  if (!isSupportedKind(input.kind)) {
+    throw new Error(`本地出图不支持图种「${String(input.kind)}」，请在天河执行。`);
+  }
   await mkdir(input.outDir, { recursive: true });
   if (input.kind === "volcano") return await runVolcanoPath(input, started);
   if (input.kind === "ma_plot") return runMaPlotPath(input, started);

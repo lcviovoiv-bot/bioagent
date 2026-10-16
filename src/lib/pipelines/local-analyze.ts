@@ -577,8 +577,9 @@ export async function runCatalogLocalAnalysis(input: {
     const src = await resolveInputText(input.workDir, ["table.tsv", "deg.tsv"], "data/demo/deg.tsv");
     if (!src) throw new Error("缺少 table.tsv / deg.tsv");
     const kind = resolvePlotKind(id, input.params?.kind) as PlotKind;
-    // `panel` and the R-drawn kinds (heatmap/box/survival) exist only in the Tianhe engine.
-    // Drawing a volcano instead would deliver a different figure than the one confirmed.
+    // `panel`/`survival` stay Tianhe-only (R-drawn publication figures outside
+    // PLOT_KINDS). Every registered kind draws its own figure locally; drawing a
+    // different figure instead would betray the confirmed plan.
     if (!(PLOT_KINDS as readonly string[]).includes(kind)) {
       throw new Error(`本地出图不支持图种「${kind}」，请在天河执行。`);
     }
