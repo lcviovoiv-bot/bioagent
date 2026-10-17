@@ -1691,8 +1691,10 @@ PLOT_KINDS_ACCEPTED = {"panel", "volcano", "heatmap", "pca", "box", "survival", 
 def plot_pro(data: Path, out: Path) -> list[dict]:
     """Draw publication figures with the R/Python engine in plots/render.py.
 
-    No fallback drawing: a missing environment, a template error, or a failed
-    QA gate raises, so the job fails and is not settled as a successful run.
+    No fallback drawing: a missing environment, a missing R package, a template
+    error, or a failed QA gate raises, so the job fails and is not settled as
+    a successful run. R kinds refuse before drawing unless Rscript reports
+    ZS_R_STATUS ok. A zero exit that does not write the figure files is a refusal.
     """
     kind = requested_field(data, "ZS_PLOT_KIND", ["kind"]) or "panel"
     if kind not in PLOT_KINDS_ACCEPTED:
@@ -1721,7 +1723,13 @@ def plot_pro(data: Path, out: Path) -> list[dict]:
     sys.stdout.write(run.stdout)
     if run.returncode != 0:
         sys.stderr.write(run.stderr)
-        raise SystemExit(f"出图失败（render.py 退出码 {run.returncode}）。作业失败，不返回占位图。\n{run.stderr[-800:]}")
+        err = run.stderr or ""
+        # Keep the refusal on the first line even when the tail is long, so a
+        # stub Rscript cannot be read as a successful figure.
+        refusal = next((line.strip() for line in err.splitlines() if "拒绝执行" in line), "")
+        tail = err[-800:]
+        lead = refusal + "\n" if refusal and refusal not in tail else ""
+        raise SystemExit(f"出图失败（render.py 退出码 {run.returncode}）。作业失败，不返回占位图。\n{lead}{tail}")
 
     outputs: list[dict] = []
     for path in sorted(figures.iterdir()):

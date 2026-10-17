@@ -14,9 +14,16 @@ name: zs_viz
 #   ggbeeswarm 0.7.3, jsonlite 2.0.0
 #   numpy 2.4.6, matplotlib 3.11.2 (pca.py needs only these two)
 #
-# NOT in this environment: edgeR, limma. `heatmap.R --norm voom` loads them from
-# the r_bio environment (edgeR 4.8.2, limma 3.66.0, same R version) by appending
-# its library path. Override with ZS_EXTRA_RLIB.
+# NOT in this file's historical pin: edgeR, limma. `heatmap.R --norm voom` loads
+# them from the r_bio environment (when that prefix exists) by appending its
+# library path. Override with ZS_EXTRA_RLIB.
+#
+# 2026-10-17: r-systemfonts and r-scales are required by theme.R and volcano.R.
+# Adding them to this file does not mean they were re-measured on Tianhe, and
+# it does not mean any of these packages are installed on the cluster.
+# The ln2 module R 4.2.2 is a different interpreter (about 29 packages,
+# survival present; ggplot2 and the other figure packages historically absent).
+# plot-pro does not `module load` that R. It uses ZS_VIZ_PREFIX.
 channels:
   - conda-forge
   - bioconda
@@ -25,6 +32,8 @@ dependencies:
   - r-ggplot2
   - r-ggrepel
   - r-ggbeeswarm
+  - r-scales
+  - r-systemfonts
   - r-circlize
   - r-jsonlite
   - r-survival

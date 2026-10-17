@@ -1,0 +1,67 @@
+# plot-pro-v1 R packages for the Tianhe figure engine.
+#
+# This file is the operator list. The canonical table is
+# pipelines/tianhe/plots/render.py (render.py --list-r-packages).
+# A test checks that every package named there appears below.
+#
+# Nothing in this file means the packages are installed on Tianhe.
+# Login node ln2 has a module R 4.2.2 with about 29 packages. survival is
+# in that module; ggplot2, DESeq2, edgeR, limma, clusterProfiler, and Seurat
+# have historically been absent. plot-pro does not module-load that R.
+# It uses ZS_VIZ_PREFIX (default ~/biomni-e1/mamba-root/envs/zs_viz), and
+# the cluster has no internet, so do not run an installer on ln2 or a
+# compute node. Stage a prefix somewhere with network, then point
+# ZS_VIZ_PREFIX at it. Heavy figure jobs still go through yhbatch /
+# pipelines/tianhe/run_task.sh, not the production host.
+#
+# PCA does not load these R packages. It uses the prefix Python
+# (numpy, matplotlib) plus a real pca.py. The prefix must still contain
+# bin/Rscript, because render.py refuses to start without both binaries.
+#
+# cairo is an R capability (capabilities("cairo")), required for cairo_pdf.
+# It is not a package name.
+
+# --- loaded by every R template via theme.R ---
+# kind: volcano heatmap box survival bar panel
+ggplot2
+jsonlite
+systemfonts
+svglite
+ragg
+
+# --- volcano.R (ggrepel labels, scales::extended_breaks) ---
+ggrepel
+scales
+
+# --- heatmap.R (log2 and cpm) ---
+ComplexHeatmap
+circlize
+
+# --- box.R ---
+ggbeeswarm
+
+# --- km.R (kind=survival). The module R copy of survival is not sufficient
+#     on its own: survminer, ggplot2, and the devices above are also required,
+#     and they must be visible to ZS_VIZ_PREFIX's Rscript. ---
+survival
+survminer
+
+# --- heatmap.R --norm voom only. Not required for log2 or cpm.
+#     heatmap.R looks in the prefix first, then ZS_EXTRA_RLIB, then
+#     ~/biomni-e1/mamba-root/envs/r_bio/lib/R/library. ---
+edgeR
+limma
+
+# --- not loaded by the plot-pro templates. Missing from the ln2 module
+#     does not by itself block volcano, heatmap, box, survival, or panel. ---
+DESeq2
+clusterProfiler
+Seurat
+EnhancedVolcano
+
+# conda names for a prefix built off-cluster (see env-zs_viz.yml):
+#   r-ggplot2 r-jsonlite r-systemfonts r-svglite r-ragg r-ggrepel r-scales
+#   r-ggbeeswarm r-circlize r-survival r-survminer
+#   bioconductor-complexheatmap
+# voom, separate prefix or ZS_EXTRA_RLIB, not part of env-zs_viz.yml:
+#   bioconductor-edger bioconductor-limma

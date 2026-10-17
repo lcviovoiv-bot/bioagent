@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
+import { existsSync } from "node:fs";
 import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,11 +20,13 @@ import { stageServerRunnerDemo } from "../src/lib/pipelines/real/demo";
  * minimized from live responses captured 2026-10-17. PubMed esearch/efetch
  * are the full bodies. The others keep the fields the runners parse.
  *
- * plot-pro-v1 goes through pipelines/tianhe/run_task.sh with kind=pca.
- * CI has no ggplot2 env. render.py still refuses to start unless
- * ZS_VIZ_PREFIX contains both Rscript and Python, so the prefix's Rscript
- * is a probe that prints a version and draws nothing. The figure is the
- * real Python PCA template plus figure_qa.
+ * plot-pro-v1 goes through pipelines/tianhe/run_task.sh.
+ * kind=pca draws the real Python template. CI has no ggplot2 env.
+ * render.py still refuses to start unless ZS_VIZ_PREFIX contains both
+ * Rscript and Python, so the prefix's Rscript is a probe that prints a
+ * version and draws nothing. panel, volcano, heatmap, box, and survival
+ * use that same entry and must 拒绝执行: the probe does not print
+ * ZS_R_STATUS ok, and the test does not accept an SVG from it.
  *
  * biogenius-v1 starts integrations/biogenius/gateway.py (the same app as
  * `npm run biogenius:gateway`) with a test token and no LLM key, then
@@ -280,6 +283,80 @@ describe("batch B SKU happy-path e2e", () => {
       assert.ok(log.size > 0);
     } finally {
       await rm(workDir, { recursive: true, force: true });
+      await rm(prefix, { recursive: true, force: true });
+    }
+  });
+
+  it("run_task.sh plot-pro R kinds fail closed without figure packages", async () => {
+    const prefix = await mkdtemp(join(tmpdir(), "zs-viz-ci-"));
+    const demo = join(process.cwd(), "data/demo/skus/plot-pro-v1");
+    const meta = "sample\tgroup\nC1\tctrl\nC2\tctrl\nC3\tctrl\nC4\tctrl\nT1\ttreat\nT2\ttreat\nT3\ttreat\nT4\ttreat\n";
+    const cases = [
+      { kind: "volcano", deg: true },
+      { kind: "heatmap", counts: true },
+      { kind: "box", counts: true, meta: true },
+      { kind: "survival", survival: true },
+      { kind: "panel", deg: true, counts: true, meta: true, survival: true },
+    ] as const;
+    try {
+      await ensureVizPrefix(prefix);
+      for (const item of cases) {
+        const workDir = await mkdtemp(join(tmpdir(), `sku-b-plot-${item.kind}-`));
+        try {
+          await mkdir(join(workDir, "in"), { recursive: true });
+          if ("deg" in item && item.deg) await copyFile(join(demo, "deg.tsv"), join(workDir, "in", "deg.tsv"));
+          if ("counts" in item && item.counts) await copyFile(join(demo, "expression.tsv"), join(workDir, "in", "counts.tsv"));
+          if ("meta" in item && item.meta) await writeFile(join(workDir, "in", "metadata.tsv"), meta);
+          if ("survival" in item && item.survival) await copyFile(join(demo, "survival.tsv"), join(workDir, "in", "survival.tsv"));
+          await writeGenomeBundle(
+            workDir,
+            { species: "human", build: "GRCh38", label: "Human GRCh38", source: "explicit" },
+            "plot-pro-v1",
+            { figure: { kind: item.kind } },
+          );
+          const env = { ...process.env, ZS_VIZ_PREFIX: prefix };
+          for (const key of ["ZS_SCRATCH_DIR", "ZS_PIPELINE_ID", "ZS_JOB_ID", "ZS_USER_ID", "ZS_SCRATCH_ROOT", "ZS_PLOT_KIND"]) {
+            delete env[key];
+          }
+          const ran = spawnSync(
+            "bash",
+            [
+              join(process.cwd(), "pipelines/tianhe/run_task.sh"),
+              `job_plot-${item.kind}`,
+              "user_e2e",
+              "1",
+              "512",
+              "00:05:00",
+              "ft_test",
+              workDir,
+              "ignored",
+              "/tmp/unused-ref",
+              "human",
+              "GRCh38",
+            ],
+            { encoding: "utf8", env },
+          );
+          const taskLog = existsSync(join(workDir, "out", "task.log"))
+            ? await readFile(join(workDir, "out", "task.log"), "utf8")
+            : "";
+          const blob = `${ran.stdout}\n${ran.stderr}\n${taskLog}`;
+          assert.notEqual(ran.status, 0, `${item.kind}\n${blob}`);
+          assert.match(blob, /拒绝执行/, item.kind);
+          assert.match(blob, new RegExp(`kind=${item.kind}`), item.kind);
+          assert.match(blob, /CI probe, not a figure engine/, item.kind);
+          assert.equal(existsSync(join(workDir, "out", "REPORT.md")), false, `${item.kind} wrote REPORT.md`);
+          assert.equal(existsSync(join(workDir, "out", "outputs.json")), false, `${item.kind} wrote outputs.json`);
+          for (const name of ["volcano.svg", "heatmap.svg", "box.svg", "km.svg", "pca.svg", "bar.svg"]) {
+            assert.equal(existsSync(join(workDir, "out", "figures", name)), false, `${item.kind} wrote ${name}`);
+          }
+          if (item.kind === "panel") {
+            assert.match(blob, /volcano、heatmap、box、survival/);
+          }
+        } finally {
+          await rm(workDir, { recursive: true, force: true });
+        }
+      }
+    } finally {
       await rm(prefix, { recursive: true, force: true });
     }
   });
