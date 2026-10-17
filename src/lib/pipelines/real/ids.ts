@@ -1,10 +1,12 @@
 /**
  * Real Phase 1 runners.
  *
- * Light SKUs stay inside the Next.js process on the 1.9 GB production host,
- * with input-size guards. Heavy SKUs are submitted to Tianhe yhbatch; the
- * in-process copies exist so tests and local adapters can recompute the same
- * contract on small inputs, and they refuse anything that would not fit.
+ * Light SKUs keep an in-process copy for tests and the local adapter, with
+ * input-size guards. Production does not run that copy: NODE_ENV=production
+ * or BIOGENIUS_FORCE_TIANHE=1 submits them through Tianhe (see
+ * src/lib/hpc/prod-offhost.ts and docs/tianhe-sku-matrix.md). Heavy SKUs are
+ * submitted to Tianhe yhbatch; the in-process copies exist so tests and local
+ * adapters can recompute the same contract on small inputs.
  *
  * Kept free of catalog imports so maturity / formalUse can share the sets.
  */

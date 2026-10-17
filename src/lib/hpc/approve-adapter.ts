@@ -1,7 +1,16 @@
 import { isHisProvisioned } from "@/lib/hpc/his";
+import {
+  ProductionComputeError,
+  hasTianheRunTask,
+  isTianheFastqScript,
+  productionClusterBlocker,
+  productionOffHostCompute,
+} from "@/lib/hpc/prod-offhost";
 import type { AdapterName } from "@/lib/hpc/types";
 import { getPipeline } from "@/lib/pipelines/catalog";
 import { isGpuWeightSku, localProcessCanHoldCuda, readTianheGpuQueue } from "@/lib/pipelines/real/gpu-weight-ids";
+
+export { ProductionComputeError };
 
 const ADAPTERS: readonly AdapterName[] = ["mock", "local", "tianhe-yh", "tianhe-stub", "hpc-agent", "biogenius"];
 
@@ -54,6 +63,18 @@ export function resolveApproveAdapter(input: {
     configured !== "tianhe-stub"
   ) {
     return "tianhe-yh";
+  }
+  // Production (or BIOGENIUS_FORCE_TIANHE=1) does not keep catalogued-local
+  // analyses on the web host. mock and tianhe-stub stay put so tests never
+  // open SSH. Internet-only SKUs fail here, before a job row or a credit freeze.
+  if (productionOffHostCompute() && configured !== "mock" && configured !== "tianhe-stub") {
+    const blocked = productionClusterBlocker(input.pipelineId);
+    if (blocked) throw new ProductionComputeError(blocked);
+    if (hasTianheRunTask(input.pipelineId) || isTianheFastqScript(input.pipelineId)) {
+      if (allowlisted.has(input.pipelineId)) return "hpc-agent";
+      if (configured === "hpc-agent" && allowlisted.size === 0) return "hpc-agent";
+      return "tianhe-yh";
+    }
   }
   // A pipeline catalogued as requiresTianhe:"local" declares it never needs
   // the cluster; pinning the whole deployment to HPC_ADAPTER=tianhe-yh must

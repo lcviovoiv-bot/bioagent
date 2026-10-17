@@ -14,7 +14,7 @@ import { RunnerUserError } from "../src/lib/pipelines/real/types";
 
 const LOCAL = ["tcr-bcr-v1", "metagenome-v1", "tumor-mut-pack-v1", "bacterial-genome-v1", "cell-free-tx-v1"] as const;
 const TIANHE = ["perturb-seq-v1"] as const;
-const STAY_OFF_ANALYSIS = ["physiology-v1", "tf-motif-v1", "crispr-edit-v1"] as const;
+const TIANHE_TABLE_SKUS = ["physiology-v1", "tf-motif-v1", "crispr-edit-v1"] as const;
 
 async function runDemo(id: string) {
   const workDir = await mkdtemp(join(tmpdir(), `batchd-${id}-`));
@@ -85,14 +85,15 @@ describe("batch D long-tail runners", () => {
     await rm(workDir, { recursive: true, force: true });
   });
 
-  it("does not add physiology, motif, or amplicon editing to analysis.py", () => {
-    for (const id of STAY_OFF_ANALYSIS) {
+  it("refuses an empty scratch for physiology, motif, and amplicon editing on the Tianhe script", () => {
+    for (const id of TIANHE_TABLE_SKUS) {
       const workDir = spawnSync("mktemp", ["-d"], { encoding: "utf8" }).stdout.trim();
       const ran = spawnSync("python3", [join(process.cwd(), "pipelines/tianhe/analysis.py"), "--data-dir", workDir, "--pipeline", id], {
         encoding: "utf8",
       });
       assert.notEqual(ran.status, 0, id);
-      assert.match(`${ran.stdout}\n${ran.stderr}`, /没有天河分析脚本/, id);
+      assert.match(`${ran.stdout}\n${ran.stderr}`, /需要|rhythm|motif|reference/, id);
+      assert.doesNotMatch(`${ran.stdout}\n${ran.stderr}`, /没有天河分析脚本|即将上线|占位结果/, id);
       spawnSync("rm", ["-rf", workDir]);
     }
   });

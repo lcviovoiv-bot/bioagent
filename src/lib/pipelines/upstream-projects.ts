@@ -6,8 +6,8 @@ function creditsCopy(priceFen: number, unit: string): string {
   return `${amount} 积分 / ${unit}`;
 }
 
-const HONEST_LOCAL = "本地数据驱动分析，不提交天河。";
-const HONEST_HYBRID = "可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。";
+const HONEST_LOCAL = "生产计算在天河；见 docs/tianhe-sku-matrix.md。";
+const HONEST_HYBRID = "可走 BioAgent Plan/Execute 网关；分析步骤在天河。";
 
 function project(
   partial: Omit<PipelineDef, "priceCopy"> & { unit: string },
@@ -26,7 +26,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     id: "literature-search-v1",
     name: "文献检索",
     description:
-      "生产机进程内只读调用 PubMed E-utilities（esearch 与 efetch）。网络关闭、超时或无命中时作业失败，不返回占位文献。不检索 Scholar 或 arXiv，也不向 PubMed 写入。",
+      "只读调用 PubMed E-utilities（计算节点没有外网，生产环境不代为检索）（esearch 与 efetch）。网络关闭、超时或无命中时作业失败，不返回占位文献。不检索 Scholar 或 arXiv，也不向 PubMed 写入。",
     priceFen: 80,
     priceMode: "per_run",
     unit: "次",
@@ -40,7 +40,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "enzyme-kinetics-v1",
     name: "酶动力学 / 生化光谱",
-    description: "生产机进程内对底物-速度表拟合米氏方程（Km / Vmax）。点数有上限。不含 ITC 或圆二色谱。",
+    description: "天河上对底物-速度表拟合米氏方程（Km / Vmax）。点数有上限。不含 ITC 或圆二色谱。",
     priceFen: 200,
     priceMode: "per_run",
     unit: "次",
@@ -55,7 +55,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     id: "bioimaging-seg-v1",
     name: "生物影像分割配准",
     description:
-      "生产机进程内只对不超过 64×64 的数值强度表做阈值原型（method=threshold）。没有 GPU 权重时拒绝 nnU-Net 分割和配准；即使设置了权重路径，本进程也不加载模型。不解析 NIfTI 或 DICOM。",
+      "天河上只对不超过 64×64 的数值强度表做阈值原型（method=threshold）。没有 GPU 权重时拒绝 nnU-Net 分割和配准；即使设置了权重路径，本进程也不加载模型。不解析 NIfTI 或 DICOM。",
     priceFen: 800,
     priceMode: "per_run",
     unit: "次",
@@ -69,7 +69,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "bioengineering-v1",
     name: "生物工程 / CRISPR 编辑实验",
-    description: "生产机进程内只复用短扩增子编辑结局（未编辑 / 替换 / indel）。钙成像、迁移、释药、肌纤维、神经轨迹和全细胞 ODE 会拒绝。参考与克隆不超过 500 bp。",
+    description: "天河上只复用短扩增子编辑结局（未编辑 / 替换 / indel）。钙成像、迁移、释药、肌纤维、神经轨迹和全细胞 ODE 会拒绝。参考与克隆不超过 500 bp。",
     priceFen: 1000,
     priceMode: "per_run",
     unit: "次",
@@ -83,7 +83,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "glycoengineering-v1",
     name: "糖基化工程",
-    description: "生产机进程内扫描蛋白序列的 N-X-S/T（X≠P）。序列总长有上限。不是 NetNGlyc。",
+    description: "天河上扫描蛋白序列的 N-X-S/T（X≠P）。序列总长有上限。不是 NetNGlyc。",
     priceFen: 300,
     priceMode: "per_run",
     unit: "次",
@@ -127,7 +127,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "molbio-clone-v1",
     name: "分子克隆 / 引物 / sgRNA",
-    description: "生产机进程内扫描 DNA 的限制酶位点、ORF、引物 Tm 与 NGG sgRNA。序列长度有上限。不做全基因组脱靶。",
+    description: "天河上扫描 DNA 的限制酶位点、ORF、引物 Tm 与 NGG sgRNA。序列长度有上限。不做全基因组脱靶。",
     priceFen: 200,
     priceMode: "per_run",
     unit: "次",
@@ -141,7 +141,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "crispr-edit-v1",
     name: "CRISPR 编辑结局分析",
-    description: "生产机进程内对短扩增子克隆做编辑分类（未编辑 / 替换 / indel）。参考和每条克隆不超过 500 bp，最多 64 条。不是全基因组脱靶。",
+    description: "天河上对短扩增子克隆做编辑分类（未编辑 / 替换 / indel）。参考和每条克隆不超过 500 bp，最多 64 条。不是全基因组脱靶。",
     priceFen: 800,
     priceMode: "per_run",
     unit: "次",
@@ -155,7 +155,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "tf-motif-v1",
     name: "转录因子结合 / motif",
-    description: "生产机进程内用 IUPAC 模式扫描短序列。序列总长与 motif 数有上限。不是 HOMER 全基因组富集。",
+    description: "天河上用 IUPAC 模式扫描短序列。序列总长与 motif 数有上限。不是 HOMER 全基因组富集。",
     priceFen: 400,
     priceMode: "per_run",
     unit: "次",
@@ -170,7 +170,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     id: "immunology-assay-v1",
     name: "免疫学表型分析",
     description:
-      "生产机进程内：分组数值表做 Welch / Mann–Whitney / Kruskal–Wallis；若提供标准品与未知样本则拟合 ELISA 四参数曲线。行数有上限。",
+      "天河上：分组数值表做 Welch / Mann–Whitney / Kruskal–Wallis；若提供标准品与未知样本则拟合 ELISA 四参数曲线。行数有上限。",
     priceFen: 600,
     priceMode: "per_run",
     unit: "次",
@@ -184,7 +184,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "bacterial-genome-v1",
     name: "细菌基因组 / 菌落定量",
-    description: "生产机进程内对生长曲线估计倍增时间，或对菌落计数做 Welch 比较。不做基因组注释、组装或 FASTQ。",
+    description: "天河上对生长曲线估计倍增时间，或对菌落计数做 Welch 比较。不做基因组注释、组装或 FASTQ。",
     priceFen: 800,
     priceMode: "per_sample",
     unit: "样本",
@@ -198,7 +198,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "pathology-image-v1",
     name: "病理影像定量",
-    description: "生产机进程内对小型数值 mask 或测量表做计数。不读切片金字塔，不加载分割权重。mask 不超过 256×256。",
+    description: "天河上对小型数值 mask 或测量表做计数。不读切片金字塔，不加载分割权重。mask 不超过 256×256。",
     priceFen: 800,
     priceMode: "per_run",
     unit: "次",
@@ -213,7 +213,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     id: "pharmacology-admet-v1",
     name: "ADMET / 药物安全查询",
     description:
-      "生产机进程内只读查询 openFDA 不良事件与药品标签相互作用。本地 ADMET 模型未安装时失败，不返回预测值。网络关闭或空结果时整次失败。",
+      "只读查询 openFDA（计算节点没有外网，生产环境不代为查询） 不良事件与药品标签相互作用。本地 ADMET 模型未安装时失败，不返回预测值。网络关闭或空结果时整次失败。",
     priceFen: 400,
     priceMode: "per_run",
     unit: "次",
@@ -227,7 +227,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "physiology-v1",
     name: "生理信号 / 影像生理",
-    description: "生产机进程内拟合 24 h 余弦节律，并对分组观测做单因素方差分析。不是影像分割。",
+    description: "天河上拟合 24 h 余弦节律，并对分组观测做单因素方差分析。不是影像分割。",
     priceFen: 600,
     priceMode: "per_run",
     unit: "次",
@@ -241,7 +241,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "synbio-circuit-v1",
     name: "合成生物学回路",
-    description: "生产机进程内统计短 DNA 的 GC 与密码子用量。不做密码子优化，不仿真 SBML 基因回路。短扩增子编辑仍走 crispr-edit-v1。",
+    description: "天河上统计短 DNA 的 GC 与密码子用量。不做密码子优化，不仿真 SBML 基因回路。短扩增子编辑仍走 crispr-edit-v1。",
     priceFen: 800,
     priceMode: "per_run",
     unit: "次",
@@ -255,7 +255,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "fba-metabolic-v1",
     name: "通量平衡 / 代谢网络",
-    description: "生产机进程内对小型化学计量 SBML 做有界线性规划。反应不超过 12 个、内部代谢物不超过 8 个。没有可用的简单 LP，或模型含速率规则、扰动或信号网络时直接拒绝。不是 COBRApy。",
+    description: "天河上对小型化学计量 SBML 做有界线性规划。反应不超过 12 个、内部代谢物不超过 8 个。没有可用的简单 LP，或模型含速率规则、扰动或信号网络时直接拒绝。不是 COBRApy。",
     priceFen: 600,
     priceMode: "per_run",
     unit: "次",
@@ -283,7 +283,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "lab-liquid-handler-v1",
     name: "液体工作站脚本",
-    description: "生产机只用 Python ast 检查脚本语法。不执行脚本，不连接移液工作站或其他硬件。",
+    description: "天河上只用 Python ast 检查脚本语法。不执行脚本，不连接移液工作站或其他硬件。",
     priceFen: 300,
     priceMode: "per_run",
     unit: "次",
@@ -358,7 +358,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     id: "heritability-v1",
     name: "遗传度剖分",
     description:
-      "生产机进程内，仅当同时提供 summary statistics 与离线 LD score 表时做最小二乘遗传度。缺 LD 分数即失败，不下载 1000 Genomes，也不是 ldsc 软件。",
+      "天河上，仅当同时提供 summary statistics 与离线 LD score 表时做最小二乘遗传度。缺 LD 分数即失败，不下载 1000 Genomes，也不是 ldsc 软件。",
     priceFen: 1500,
     priceMode: "per_run",
     unit: "项目",
@@ -372,7 +372,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
   project({
     id: "cell-free-tx-v1",
     name: "无细胞表达",
-    description: "生产机进程内对无细胞表达产量表做 Welch 比较。不做序列设计或反应仿真。",
+    description: "天河上对无细胞表达产量表做 Welch 比较。不做序列设计或反应仿真。",
     priceFen: 400,
     priceMode: "per_run",
     unit: "次",

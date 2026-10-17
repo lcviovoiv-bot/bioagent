@@ -174,14 +174,15 @@ describe("batch J fail-closed runners", () => {
     await assert.rejects(() => runFiles("pathology-image-v1", { "mask.tsv": wide.join("\n") + "\n" }), /256/);
   });
 
-  it("does not add these SKUs to analysis.py", () => {
+  it("refuses these SKUs on an empty Tianhe scratch instead of a placeholder", () => {
     for (const id of LOCAL) {
       const workDir = spawnSync("mktemp", ["-d"], { encoding: "utf8" }).stdout.trim();
       const ran = spawnSync("python3", [join(process.cwd(), "pipelines/tianhe/analysis.py"), "--data-dir", workDir, "--pipeline", id], {
         encoding: "utf8",
       });
       assert.notEqual(ran.status, 0, id);
-      assert.match(`${ran.stdout}\n${ran.stderr}`, /没有天河分析脚本/, id);
+      assert.match(`${ran.stdout}\n${ran.stderr}`, /需要|model\.sbml|sequences|reference|protocol|mask/, id);
+      assert.doesNotMatch(`${ran.stdout}\n${ran.stderr}`, /没有天河分析脚本|即将上线|占位结果/, id);
       spawnSync("rm", ["-rf", workDir]);
     }
   });

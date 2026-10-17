@@ -508,7 +508,7 @@ export const OPENCLAW_39_COVERAGE: CoverageRow[] = [
     alias: "openclaw-fastq-analysis",
     sku: "bulk-rnaseq-fastq-v1",
     status: "implemented",
-    publicBasis: "FI fastq-analysis; local fastp/HISAT2/featureCounts or QC-lite",
+    publicBasis: "FI fastq-analysis; Tianhe yhbatch fastp/HISAT2/featureCounts",
     env: "ngs-cli",
   },
   {
