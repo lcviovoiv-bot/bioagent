@@ -38,6 +38,97 @@ export function resetLocalAdapterMemory() {
   store.clear();
 }
 
+/**
+ * Production local-adapter compute, without the job-row snapshot.
+ * `LocalRunnerAdapter` calls this after submit. Smoke tests call it directly
+ * so a SKU hit does not need a database row.
+ */
+export async function runLocalPipeline(
+  req: SubmitRequest,
+  opts?: { log?: string; isCancelled?: () => boolean },
+): Promise<string> {
+  let log = opts?.log ?? `[local] submit ${req.pipelineId}\n`;
+  const add = (chunk: string) => {
+    log += chunk.endsWith("\n") ? chunk : `${chunk}\n`;
+  };
+  const throwIfCancelled = () => {
+    if (opts?.isCancelled?.()) throw new LocalCancelledError();
+  };
+  const workDir = req.workDir;
+  await mkdir(join(workDir, "out"), { recursive: true });
+  throwIfCancelled();
+  if (req.pipelineId === "plot-agent-v1" || req.pipelineId === "plot-pro-v1") {
+    const src = assertInside(workDir, String(req.params.sourcePath || join(workDir, "in", "table.tsv")));
+    const options = plotOptionsFromParams(req.params);
+    const requestedKind = resolvePlotKind(req.pipelineId, req.params.kind);
+    if (!(PLOT_KINDS as readonly string[]).includes(requestedKind)) {
+      throw new RunnerUserError(
+        `图种「${requestedKind}」超出本地 SVG 出图引擎的支持范围，需要天河 R/Python 出图引擎，请使用 HPC_ADAPTER=tianhe-yh 提交到天河。`,
+      );
+    }
+    const kind = requestedKind as PlotKind;
+    let text: string;
+    try {
+      text = await readFile(src, "utf8");
+    } catch {
+      text = await readFile(join(process.cwd(), "data/demo/deg.tsv"), "utf8");
+    }
+    throwIfCancelled();
+    const result = await runPlotIsolated({
+      kind,
+      sourceText: text,
+      workDir,
+      outDir: join(workDir, "out"),
+      title: options.title,
+      padjCutoff: options.padjCutoff,
+      log2fcCutoff: options.log2fcCutoff,
+      topN: options.topN,
+      sourceName: options.sourceName,
+    });
+    throwIfCancelled();
+    add(result.log);
+  } else if (req.pipelineId === "bulk-rnaseq-v1") {
+    await runBulkRnaseqLocal({
+      workDir,
+      treatGroup: req.params.treatGroup as string | undefined,
+      ctrlGroup: req.params.ctrlGroup as string | undefined,
+      onLog: (line) => add(line),
+    });
+    throwIfCancelled();
+  } else if (req.pipelineId === "bulk-rnaseq-fastq-v1") {
+    const result = await runBulkRnaseqFastqLocal({
+      workDir,
+      cpus: req.cpus,
+      onLog: (line) => add(line),
+    });
+    throwIfCancelled();
+    add(result.log);
+  } else if (gpuWeightRefusal(req.pipelineId)) {
+    throw new RunnerUserError(gpuWeightRefusal(req.pipelineId)!);
+  } else if (hasRealRunner(req.pipelineId)) {
+    const refusal = heavyInProcessRefusal(req.pipelineId);
+    if (refusal) throw new RunnerUserError(refusal);
+    const real = await executeRealRunner({
+      pipelineId: req.pipelineId,
+      workDir,
+      params: req.params,
+    });
+    add(real.log);
+  } else if (!stubProductionSubmissionAllowed()) {
+    throw new RunnerUserError(comingSoonSubmissionMessage(req.pipelineId));
+  } else {
+    const local = await runPipelineStub({
+      pipelineId: req.pipelineId,
+      workDir,
+      params: req.params,
+    });
+    throwIfCancelled();
+    add(local.log);
+  }
+  await writeFile(join(workDir, "out", "task.log"), log);
+  return log;
+}
+
 export class LocalRunnerAdapter implements HpcAdapter {
   name = "local" as const;
 
@@ -63,95 +154,14 @@ export class LocalRunnerAdapter implements HpcAdapter {
     return { externalId, commandDigest: undefined };
   }
 
-  private throwIfCancelled(rec: Rec) {
-    if (rec.cancelled) throw new LocalCancelledError();
-  }
-
   private async run(externalId: string, rec: Rec) {
-    const workDir = rec.req.workDir;
-    await mkdir(join(workDir, "out"), { recursive: true });
     try {
-      this.throwIfCancelled(rec);
-      if (rec.req.pipelineId === "plot-agent-v1" || rec.req.pipelineId === "plot-pro-v1") {
-        const src = assertInside(workDir, String(rec.req.params.sourcePath || join(workDir, "in", "table.tsv")));
-        const options = plotOptionsFromParams(rec.req.params);
-        const requestedKind = resolvePlotKind(rec.req.pipelineId, rec.req.params.kind);
-        if (!(PLOT_KINDS as readonly string[]).includes(requestedKind)) {
-          throw new RunnerUserError(
-            `图种「${requestedKind}」超出本地 SVG 出图引擎的支持范围，需要天河 R/Python 出图引擎，请使用 HPC_ADAPTER=tianhe-yh 提交到天河。`,
-          );
-        }
-        const kind = requestedKind as PlotKind;
-        let text: string;
-        try {
-          text = await readFile(src, "utf8");
-        } catch {
-          text = await readFile(join(process.cwd(), "data/demo/deg.tsv"), "utf8");
-        }
-        this.throwIfCancelled(rec);
-        const result = await runPlotIsolated({
-          kind,
-          sourceText: text,
-          workDir,
-          outDir: join(workDir, "out"),
-          title: options.title,
-          padjCutoff: options.padjCutoff,
-          log2fcCutoff: options.log2fcCutoff,
-          topN: options.topN,
-          sourceName: options.sourceName,
-        });
-        this.throwIfCancelled(rec);
-        rec.log += result.log;
-        rec.status = "completed";
-      } else if (rec.req.pipelineId === "bulk-rnaseq-v1") {
-        await runBulkRnaseqLocal({
-          workDir,
-          treatGroup: rec.req.params.treatGroup as string | undefined,
-          ctrlGroup: rec.req.params.ctrlGroup as string | undefined,
-          onLog: (l) => {
-            rec.log += l + "\n";
-          },
-        });
-        this.throwIfCancelled(rec);
-        rec.status = "completed";
-      } else if (rec.req.pipelineId === "bulk-rnaseq-fastq-v1") {
-        const result = await runBulkRnaseqFastqLocal({
-          workDir,
-          cpus: rec.req.cpus,
-          onLog: (l) => {
-            rec.log += l + "\n";
-          },
-        });
-        this.throwIfCancelled(rec);
-        rec.log += result.log;
-        rec.status = "completed";
-      } else if (gpuWeightRefusal(rec.req.pipelineId)) {
-        throw new RunnerUserError(gpuWeightRefusal(rec.req.pipelineId)!);
-      } else if (hasRealRunner(rec.req.pipelineId)) {
-        const refusal = heavyInProcessRefusal(rec.req.pipelineId);
-        if (refusal) throw new RunnerUserError(refusal);
-        const real = await executeRealRunner({
-          pipelineId: rec.req.pipelineId,
-          workDir,
-          params: rec.req.params,
-        });
-        rec.log += real.log;
-        rec.status = "completed";
-      } else if (!stubProductionSubmissionAllowed()) {
-        throw new RunnerUserError(comingSoonSubmissionMessage(rec.req.pipelineId));
-      } else {
-        // All remaining catalog SKUs: data-driven local analyze (not constant stubs).
-        const local = await runPipelineStub({
-          pipelineId: rec.req.pipelineId,
-          workDir,
-          params: rec.req.params,
-        });
-        this.throwIfCancelled(rec);
-        rec.log += local.log;
-        rec.status = "completed";
-      }
+      rec.log = await runLocalPipeline(rec.req, {
+        log: rec.log,
+        isCancelled: () => rec.cancelled,
+      });
+      rec.status = "completed";
       rec.elapsedSec = Math.max(1, Math.round((Date.now() - rec.started) / 1000));
-      await writeFile(join(workDir, "out", "task.log"), rec.log);
       await persistAdapterSnapshot({
         externalId,
         jobId: rec.req.jobId,
@@ -177,8 +187,8 @@ export class LocalRunnerAdapter implements HpcAdapter {
       const message = e instanceof Error ? e.message : String(e);
       rec.log += `[user] ${message}\n`;
       rec.elapsedSec = Math.max(1, Math.round((Date.now() - rec.started) / 1000));
-      await mkdir(join(workDir, "out"), { recursive: true });
-      await writeFile(join(workDir, "out", "task.log"), rec.log);
+      await mkdir(join(rec.req.workDir, "out"), { recursive: true });
+      await writeFile(join(rec.req.workDir, "out", "task.log"), rec.log);
       await persistAdapterSnapshot({
         externalId,
         jobId: rec.req.jobId,
