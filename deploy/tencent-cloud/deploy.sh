@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# BioGenius - 发布 / 更新（拉取代码 -> 依赖 -> Prisma -> 构建 -> 平滑重启）
-# 用法: sudo /opt/biogenius/deploy.sh [git-ref]   # 默认 main
+# 用法: sudo BUILD_MODE=skip /opt/biogenius/deploy.sh [git-ref]   # git-ref 默认 main
 # 注意: 不用 npm run build —— 该脚本绑定 Windows 专用的 prisma generate，
 #       这里直接调用 npx prisma generate（Linux 原生可用）
 # ============================================================
@@ -18,18 +17,14 @@ HEALTH_PORT="${HEALTH_PORT:-3000}"
 GATEWAY_PORT="${BIOGENIUS_GATEWAY_PORT:-43128}"
 # 首次启动会创建 venv 并安装 Python 依赖，小机器上可能要几分钟。
 HEALTH_TRIES="${HEALTH_TRIES:-150}"
-BUILD_MODE="${BUILD_MODE:-remote}"   # remote=在服务器构建 | skip=跳过构建(适用于本地 build 后同步产物)
-
-# 是否需要构建：本地没有 .next 就跳过
-if [ "${BUILD_MODE}" = "skip" ]; then
-  SKIP_BUILD=1
-else
-  SKIP_BUILD=0
-fi
-
 log()  { echo -e "\033[36m[deploy]\033[0m $*"; }
 warn() { echo -e "\033[33m[warn]\033[0m $*"; }
 die()  { echo -e "\033[31m[error]\033[0m $*" >&2; exit 1; }
+
+if [ "${BUILD_MODE:-}" != "skip" ]; then
+  die "本机不跑 next build。BUILD_MODE=remote（未设置时的旧默认）会在 2G 主机上 OOM。请改跑 deploy/tencent-cloud/build-and-ship-win.sh，再用 BUILD_MODE=skip 执行本脚本。"
+fi
+SKIP_BUILD=1
 
 [ "$(id -u)" -eq 0 ] || die "请用 sudo 运行"
 # 代码目录本身必须存在；.git 只在需要拉代码时才要求（云端是「异地构建 + 产物
@@ -147,6 +142,7 @@ fi
 if [ "${SKIP_BUILD}" -eq 1 ]; then
   warn "BUILD_MODE=skip，跳过构建（假定已有 .next 产物）"
 else
+  die "本机不跑 next build。BUILD_MODE=remote（未设置时的旧默认）会在 2G 主机上 OOM。请改跑 deploy/tencent-cloud/build-and-ship-win.sh，再用 BUILD_MODE=skip 执行本脚本。"
   log "next build（这一步最耗时，约 1–3 分钟）"
   sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" exec -- next build
 fi
