@@ -870,7 +870,7 @@ export async function confirmAndSubmit(
             goal: String(
               planParams.goal ||
                 planParams.chainTemplateName ||
-                (useDemo ? "BioGenius Biomni demo (template PLAN, no LLM)" : "BioGenius analysis"),
+                (useDemo ? "BioAgent Biomni demo (template PLAN, no LLM)" : "BioAgent analysis"),
             ),
             files,
             taskId,

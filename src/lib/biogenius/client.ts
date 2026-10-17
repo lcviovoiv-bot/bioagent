@@ -52,7 +52,7 @@ function requireGatewayToken(): string {
   const token = gatewayToken();
   if (!token && !biogeniusGatewayTestMode()) {
     throw new Error(
-      "BIOGENIUS_GATEWAY_TOKEN is not configured — refusing to call the BioGenius gateway (fail closed); set it in .env (see .env.example)",
+      "BIOGENIUS_GATEWAY_TOKEN is not configured — refusing to call the BioAgent gateway (fail closed); set it in .env (see .env.example)",
     );
   }
   return token;
@@ -124,7 +124,7 @@ export async function biogeniusPlan(input: {
     signal: AbortSignal.timeout(180_000),
   });
   const data = await parseJson(res);
-  if (!data.taskId || !data.plan) throw new Error("BioGenius PLAN empty");
+  if (!data.taskId || !data.plan) throw new Error("BioAgent PLAN empty");
   return {
     taskId: String(data.taskId),
     plan: data.plan as BiogeniusPlan,
