@@ -2,10 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, accessSync, constants } from "fs";
 import { join } from "path";
-import { execFileSync } from "child_process";
+import { execFileSync, spawnSync } from "child_process";
 import { ANNOTATION_LAYERS } from "../src/lib/pipelines/analysis-chain";
 
 const DEPLOY = join(process.cwd(), "deploy", "sc-spatial-tme");
+const TENCENT_DEPLOY = join(process.cwd(), "deploy", "tencent-cloud", "deploy.sh");
 const INSTALL = join(DEPLOY, "install_skills.sh");
 const POST_INSTALL = join(DEPLOY, "post-install-sc-base.sh");
 const README = join(DEPLOY, "README.md");
@@ -108,5 +109,41 @@ describe("deploy/sc-spatial-tme install freeze (P0)", () => {
     }
     assert.doesNotMatch(out, /MISSING:/);
     assert.match(out, /copied=12/);
+  });
+});
+
+function runTencentDeploy(buildMode: string | undefined) {
+  const env = { ...process.env };
+  if (buildMode === undefined) delete env.BUILD_MODE;
+  else env.BUILD_MODE = buildMode;
+  return spawnSync("bash", [TENCENT_DEPLOY], { encoding: "utf8", env });
+}
+
+describe("tencent deploy.sh host build refusal", () => {
+  it("fails the old default when BUILD_MODE is unset", () => {
+    const body = readFileSync(TENCENT_DEPLOY, "utf8");
+    assert.doesNotMatch(body, /BUILD_MODE:-remote/);
+    assert.match(body, /preflight_production_env/);
+    assert.match(body, /ensure-sqlite-additive\.sh/);
+    const hostBuild = body.indexOf("exec -- next build");
+    const refusal = body.lastIndexOf("build-and-ship-win.sh", hostBuild);
+    const early = body.indexOf('if [ "${BUILD_MODE:-}" != "skip" ]');
+    const rootCheck = body.indexOf("id -u");
+    assert.ok(hostBuild !== -1 && refusal !== -1 && refusal < hostBuild);
+    assert.ok(early !== -1 && rootCheck !== -1 && early < rootCheck);
+
+    const result = runTencentDeploy(undefined);
+    assert.equal(result.status, 1);
+    const text = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+    assert.match(text, /deploy\/tencent-cloud\/build-and-ship-win\.sh/);
+    assert.doesNotMatch(text, /exec -- next build/);
+  });
+
+  it("BUILD_MODE=remote exits 1 and names build-and-ship-win.sh", () => {
+    const result = runTencentDeploy("remote");
+    assert.equal(result.status, 1);
+    const text = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+    assert.match(text, /deploy\/tencent-cloud\/build-and-ship-win\.sh/);
+    assert.doesNotMatch(text, /exec -- next build/);
   });
 });

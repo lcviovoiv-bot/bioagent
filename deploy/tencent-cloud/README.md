@@ -1,7 +1,7 @@
 # 腾讯云部署（1.117.65.211 / bioagent.cloud）
 
-`deploy.sh` 是唯一入口：`sudo SKIP_NPM=1 /opt/biogenius/deploy.sh`（依赖没变就跳过 npm ci）。
-流程：生产预检 → 备份数据库 → 拉 `origin/main` → 依赖 → `prisma generate` → 可加列（`AnalysisPlan.species`）→ `db push`（不用 `--accept-data-loss`）→ `next build` → 安装/重启 `biogenius-gateway` 与 `biogenius` → 两边健康检查。
+`deploy.sh` 在主机上发布。它不在本机跑 `next build`。`BUILD_MODE` 未设置时脚本以状态码 1 退出。`BUILD_MODE=remote` 同样退出。先在构建机运行 `deploy/tencent-cloud/build-and-ship-win.sh`，再以 `BUILD_MODE=skip` 在主机上发布。
+流程：生产预检 → 备份数据库 → 拉 `origin/main` → 依赖 → `prisma generate` → 可加列（`AnalysisPlan.species`）→ `db push`（不用 `--accept-data-loss`）→ 跳过本机构建 → 安装/重启 `biogenius-gateway` 与 `biogenius` → 两边健康检查。
 
 本目录只放**脚本与模板**，私钥、token、填好的 `.env` 一律不入库。
 
@@ -159,10 +159,12 @@ sudo bash -n /opt/biogenius/deploy.sh && echo ok
 ## 日常部署
 
 ```bash
-sudo SKIP_NPM=1 /opt/biogenius/deploy.sh          # 常规（依赖未变）
-sudo /opt/biogenius/deploy.sh                      # package.json 变了
-sudo SKIP_GIT=1 SKIP_NPM=1 /opt/biogenius/deploy.sh # 已手工同步产物，只构建重启
+sudo SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh             # 依赖未变
+sudo BUILD_MODE=skip /opt/biogenius/deploy.sh                       # package.json 变了
+sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh # 产物已由 build-and-ship-win.sh 同步
 ```
+
+不要省略 `BUILD_MODE=skip`。省略或写成 `BUILD_MODE=remote` 时，`deploy.sh` 以状态码 1 退出，并且不在这台 2G 主机上跑 `next build`。产物由 `deploy/tencent-cloud/build-and-ship-win.sh` 在构建机生成。
 
 发布前确认 `biogenius.env` 里已有 `BIOGENIUS_GATEWAY_TOKEN`。`deploy.sh` 会同时重启 `biogenius` 和 `biogenius-gateway`。
 
