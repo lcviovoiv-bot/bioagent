@@ -11,6 +11,8 @@ import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { isFastqName, runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { PLOT_KINDS, runPlot, type PlotKind } from "@/lib/plot/run";
 import { resolvePlotKind } from "@/lib/plot/registry";
+import { isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
+import { executeRealRunner } from "@/lib/pipelines/real/framework";
 import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
 
 export const LOCAL_METHOD_NOTE =
@@ -571,8 +573,16 @@ export async function runCatalogLocalAnalysis(input: {
   onLog?: (line: string) => void;
 }): Promise<{ log: string }> {
   const id = input.pipelineId;
-  const gpuRefusal = gpuWeightRefusal(id);
-  if (gpuRefusal) throw new Error(gpuRefusal);
+  if (isGpuWeightSku(id)) {
+    const gpuRefusal = gpuWeightRefusal(id);
+    if (gpuRefusal) throw new Error(gpuRefusal);
+    return executeRealRunner({
+      pipelineId: id,
+      workDir: input.workDir,
+      params: input.params,
+      onLog: input.onLog,
+    });
+  }
   if (id === "plot-pro-v1" || id === "plot-agent-v1") {
     const src = await resolveInputText(input.workDir, ["table.tsv", "deg.tsv"], "data/demo/deg.tsv");
     if (!src) throw new Error("缺少 table.tsv / deg.tsv");
@@ -607,7 +617,7 @@ export async function runCatalogLocalAnalysis(input: {
   ) {
     return runSpatialLiteLocal(input);
   }
-  if (id === "sc-annotation-v1" || id === "sc-cellagent-v1" || id === "sc-foundation-v1") {
+  if (id === "sc-annotation-v1" || id === "sc-cellagent-v1") {
     return runAnnotationLiteLocal(input);
   }
   if (id === "tme-immune-v1") return runTmeLiteLocal(input);

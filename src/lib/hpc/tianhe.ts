@@ -29,6 +29,7 @@ import {
 } from "@/lib/hpc/gateway";
 import { resolveGenome, tianheRefRoot, type GenomeChoice } from "@/lib/genomes/reference";
 import { getPipeline, pipelineRuntimePin, requiredOutputsFor } from "@/lib/pipelines/catalog";
+import { isGpuWeightSku, readTianheGpuQueue } from "@/lib/pipelines/real/gpu-weight-ids";
 import { isTransientGatewayFailure } from "@/lib/hpc/gateway";
 import { QOS_MAX_NODES, effectiveThreads } from "@/lib/hpc/parallelism";
 import { createHash } from "crypto";
@@ -132,10 +133,19 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
   if (!userId) throw new Error("tianhe submit requires userId");
   const pipe = getPipeline(req.pipelineId);
   const pin = pipelineRuntimePin(pipe);
-  const queue = allowlistedQueue(
-    typeof req.params.queue === "string" ? req.params.queue : req.queue,
-    pin.queue === "local" || pin.queue === "normal" ? defaultYhQueue() : pin.queue,
-  );
+  const gpuQueue = isGpuWeightSku(req.pipelineId) ? readTianheGpuQueue() : null;
+  if (gpuQueue && !gpuQueue.queue) {
+    throw new Error(
+      gpuQueue.error ||
+        `${req.pipelineId} 不能在生产机进程里加载 CUDA，也没有 BIOGENIUS_TIANHE_GPU_QUEUE。不会改投 ft_test 或 mt_test。拒绝执行，不返回占位结果。`,
+    );
+  }
+  const queue = gpuQueue?.queue
+    ? gpuQueue.queue
+    : allowlistedQueue(
+        typeof req.params.queue === "string" ? req.params.queue : req.queue,
+        pin.queue === "local" || pin.queue === "normal" ? defaultYhQueue() : pin.queue,
+      );
   const scratch = tianheScratchDir(userId, req.jobId);
   const jobName = `zs-${userId}-${req.jobId}`;
   const script = pin.script;
@@ -193,6 +203,13 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
     genome.species,
     genome.build,
   );
+  if (gpuQueue?.queue) {
+    const gres = (process.env.BIOGENIUS_TIANHE_GPU_GRES ?? "gpu:1").trim();
+    if (gres && gres !== "0" && gres.toLowerCase() !== "none") {
+      const at = argv.indexOf(script);
+      if (at >= 0) argv.splice(at, 0, "--gres", gres);
+    }
+  }
   return {
     adapter: "tianhe-yh",
     jobName,

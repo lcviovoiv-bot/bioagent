@@ -35,7 +35,7 @@ async function runFiles(id: string, files: Record<string, string>, params?: Reco
 }
 
 describe("batch J fail-closed runners", () => {
-  it("keeps the bounded checks local and leaves GPU SKUs unwired", () => {
+  it("keeps the bounded checks local and leaves GPU SKUs on needs_env", () => {
     for (const id of LOCAL) {
       assert.equal(isLightInProcessRunner(id), true, id);
       assert.equal(isHeavyTianheRunner(id), false, id);
@@ -44,7 +44,8 @@ describe("batch J fail-closed runners", () => {
     }
     for (const id of SKIP) {
       assert.equal(isServerRealRunner(id), false, id);
-      assert.equal(hasRealRunner(id), false, id);
+      assert.equal(hasRealRunner(id), true, id);
+      assert.equal(formalUseOfSku(id), "needs_env", id);
     }
     assert.equal(formalUseOfSku("sc-foundation-v1"), "needs_env");
     assert.equal(hasRealRunner("crispr-edit-v1"), true);

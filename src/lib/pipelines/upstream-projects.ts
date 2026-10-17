@@ -312,7 +312,7 @@ export const UPSTREAM_PROJECTS: PipelineDef[] = [
     id: "protein-design-v1",
     name: "蛋白设计",
     description:
-      "需要 GPU 与 LigandMPNN/BindCraft 权重（未随仓库捆绑）。缺少 GPU 或权重时拒绝提交，不返回设计序列。",
+      "GPU 与 LigandMPNN/BindCraft/ProteinMPNN 权重就绪后调用真实设计程序。缺 GPU、权重或程序时拒绝，不返回设计序列。本机不能加载 CUDA 时提交天河 GPU 分区，不改投 ft_test。",
     priceFen: 800,
     priceMode: "per_run",
     unit: "次",

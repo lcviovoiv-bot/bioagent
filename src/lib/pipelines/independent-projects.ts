@@ -173,7 +173,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     id: "sc-foundation-v1",
     name: "单细胞基础模型注释",
     description:
-      "需要 GPU 与 scGPT/scFoundation/Geneformer 权重（未随仓库捆绑）。缺少 GPU 或权重时拒绝提交，不返回 Foundation-lite 标签，也不与 CellTypist 混装。",
+      "GPU 与 scGPT/scFoundation/Geneformer 权重就绪后调用真实嵌入或注释程序。缺 GPU、权重或程序时拒绝，不返回 Foundation-lite 标签，也不与 CellTypist 混装。本机不能加载 CUDA 时提交天河 GPU 分区。",
     priceFen: 2000,
     priceMode: "per_run",
     unit: "项目",
@@ -186,7 +186,8 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     runtimeEnv: "sc-base",
     installPhase: 4,
     fiSkillDir: "scfoundation-model-agent",
-    runtimeNotes: "GPU and unvendored scGPT/scFoundation weights are required. This SKU does not fall through to a Scanpy label.",
+    runtimeNotes:
+      "Calls scGPT embed_data or BIOGENIUS_SC_FOUNDATION when GPU and weights are present. Otherwise fails closed. Does not fall through to a Scanpy label.",
   }),
   project({
     id: "st-agent-v1",

@@ -10,8 +10,9 @@
 
 这些条目故意没有 `pipelines/tianhe/analysis.py` 副本。
 
-仍不接通，保持需要环境时拒绝：
+GPU 权重 SKU 由 Batch L 调用真实程序，缺环境时仍拒绝，见 `docs/batch-l-gpu.md`：
 
 - `protein-design-v1`
 - `sc-foundation-v1`
-- `bioimaging-seg-v1`
+
+`bioimaging-seg-v1` 仍只做阈值原型，不加载 nnU-Net。

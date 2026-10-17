@@ -1,5 +1,7 @@
+import { isHisProvisioned } from "@/lib/hpc/his";
 import type { AdapterName } from "@/lib/hpc/types";
 import { getPipeline } from "@/lib/pipelines/catalog";
+import { isGpuWeightSku, localProcessCanHoldCuda, readTianheGpuQueue } from "@/lib/pipelines/real/gpu-weight-ids";
 
 const ADAPTERS: readonly AdapterName[] = ["mock", "local", "tianhe-yh", "tianhe-stub", "hpc-agent", "biogenius"];
 
@@ -39,6 +41,20 @@ export function resolveApproveAdapter(input: {
   const allowlisted = agentPipelines();
   if (allowlisted.has(input.pipelineId)) return "hpc-agent";
   const configured = configuredAdapter();
+  // The 1.9 GB Next.js process does not load CUDA. When a GPU partition and
+  // the HIS gateway are configured, send these two SKUs to yhbatch instead of
+  // running LigandMPNN or scGPT inside this process. mock / tianhe-stub stay
+  // put so tests do not open SSH. ft_test is not a GPU queue.
+  if (
+    isGpuWeightSku(input.pipelineId) &&
+    !localProcessCanHoldCuda() &&
+    readTianheGpuQueue().queue &&
+    isHisProvisioned() &&
+    configured !== "mock" &&
+    configured !== "tianhe-stub"
+  ) {
+    return "tianhe-yh";
+  }
   // A pipeline catalogued as requiresTianhe:"local" declares it never needs
   // the cluster; pinning the whole deployment to HPC_ADAPTER=tianhe-yh must
   // not drag those onto yhbatch (bulk-rnaseq-v1 counts runs shipped to the

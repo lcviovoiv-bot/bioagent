@@ -13,6 +13,7 @@ import {
   synbioCircuitRunner,
 } from "@/lib/pipelines/real/runners/batch-j";
 import { bioimagingSegRunner } from "@/lib/pipelines/real/runners/batch-k";
+import { proteinDesignRunner, scFoundationRunner } from "@/lib/pipelines/real/runners/gpu-infer";
 import { databaseQueryRunner } from "@/lib/pipelines/real/runners/database-query";
 import { bulkBridgeRunner, spatialDeconvRunner } from "@/lib/pipelines/real/runners/deconvolution";
 import { hicRunner, infercnvRunner, scatacRunner } from "@/lib/pipelines/real/runners/genomics-g";
@@ -107,6 +108,8 @@ const RUNNERS: RealRunner[] = [
   liquidHandlerRunner,
   pathologyImageRunner,
   bioimagingSegRunner,
+  proteinDesignRunner,
+  scFoundationRunner,
   wgsRunner,
   wesRunner,
 ];

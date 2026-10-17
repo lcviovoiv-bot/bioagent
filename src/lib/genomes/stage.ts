@@ -1,6 +1,7 @@
 import { copyFile, mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { manifestPath, tianheRefRoot, type GenomeChoice } from "@/lib/genomes/reference";
+import { gpuJobEnvSnapshot, isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
 
 const GENESETS = [
   "go_bp.gmt",
@@ -16,7 +17,7 @@ export async function writeGenomeBundle(
   workDir: string,
   genome: GenomeChoice,
   pipelineId: string,
-  extra?: { method?: string; mode?: string; seed?: number; figure?: Record<string, unknown> },
+  extra?: { method?: string; mode?: string; task?: string; seed?: number; figure?: Record<string, unknown> },
 ): Promise<void> {
   const code = join(workDir, "code");
   const genesets = join(code, "genesets");
@@ -40,6 +41,7 @@ export async function writeGenomeBundle(
   );
   const method = extra?.method?.trim() || "";
   const mode = extra?.mode?.trim() || "";
+  const task = extra?.task?.trim() || "";
   await writeFile(
     join(code, "task.json"),
     JSON.stringify(
@@ -49,6 +51,7 @@ export async function writeGenomeBundle(
         genomeBuild: genome.build,
         ...(method ? { method } : {}),
         ...(mode ? { mode } : {}),
+        ...(task ? { task } : {}),
         // The plan seed and figure parameters the confirmed plan showed the customer.
         // analysis.py reads them from here when yhbatch does not forward the environment.
         ...(typeof extra?.seed === "number" && Number.isFinite(extra.seed) ? { seed: extra.seed } : {}),
@@ -58,6 +61,12 @@ export async function writeGenomeBundle(
       2,
     ),
   );
+  if (isGpuWeightSku(pipelineId)) {
+    const snap = gpuJobEnvSnapshot();
+    if (method && !snap.BIOGENIUS_PROTEIN_DESIGN_TOOL) snap.BIOGENIUS_PROTEIN_DESIGN_TOOL = method;
+    if (task && !snap.BIOGENIUS_SC_FOUNDATION_TASK) snap.BIOGENIUS_SC_FOUNDATION_TASK = task;
+    await writeFile(join(code, "gpu.json"), JSON.stringify(snap, null, 2));
+  }
   for (const name of GENESETS) {
     const src = join(process.cwd(), "data", "genesets", name);
     try {

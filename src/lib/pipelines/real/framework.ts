@@ -3,6 +3,7 @@ import { join } from "path";
 import { getPipeline } from "@/lib/pipelines/catalog";
 import { assertInputBudget, maxInputBytes } from "@/lib/pipelines/real/budget";
 import { auditRunnerDeps } from "@/lib/pipelines/real/deps";
+import { isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
 import { isHeavyTianheRunner } from "@/lib/pipelines/real/ids";
 import { getRealRunner } from "@/lib/pipelines/real/registry";
 import { RunnerUserError, type RunnerOutput } from "@/lib/pipelines/real/types";
@@ -84,9 +85,11 @@ export async function executeRealRunner(input: {
     2,
   );
   await writeFile(join(outDir, "outputs.json"), outputsJson + "\n", "utf8");
-  const where = isHeavyTianheRunner(pipe.id)
-    ? "真实统计（生产提交到天河 yhbatch；本地或测试复算同一结果合同，不是占位结果）"
-    : "真实统计（生产机进程内计算，输入超过规模上限会拒绝；不是占位结果）";
+  const where = isGpuWeightSku(pipe.id)
+    ? "外部 GPU 程序的真实输出（本机 BIOGENIUS_GPU_IN_PROCESS=1，或天河 GPU 分区）。缺程序、权重或设备则失败，不写占位序列或 Foundation-lite 标签"
+    : isHeavyTianheRunner(pipe.id)
+      ? "真实统计（生产提交到天河 yhbatch；本地或测试复算同一结果合同，不是占位结果）"
+      : "真实统计（生产机进程内计算，输入超过规模上限会拒绝；不是占位结果）";
   const report = renderReport(pipe.name, pipe.id, pipe.priceCopy, where, result.summary, result.method, result.limitations, result.outputs);
   await writeFile(join(outDir, "REPORT.md"), report, "utf8");
   const manifest = [
