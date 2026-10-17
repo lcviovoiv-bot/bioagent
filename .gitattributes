@@ -4,3 +4,4 @@
 pipelines/tianhe/** text eol=lf
 pipelines/*.sh text eol=lf
 scripts/*.sh text eol=lf
+deploy/tianhe/** text eol=lf
