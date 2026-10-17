@@ -1,0 +1,13 @@
+{
+  "result": {
+    "uids": [
+      "4982772"
+    ],
+    "4982772": {
+      "uid": "4982772",
+      "accession": "VCV004982772",
+      "title": "NM_000546.6(TP53):c.97-35C>A",
+      "obj_type": "single nucleotide variant"
+    }
+  }
+}

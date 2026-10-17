@@ -20,9 +20,10 @@ Product brand is BioAgent. Catalog ids still use the `biogenius-v1` slug. This l
 | Catalog SKUs | 68 |
 | Online (enabled, not GPU-weight) | 66 |
 | Already had a `run_task.sh` artifact hit | 30 |
-| Missing a production-entry hit before this PR | 36 |
-| Batch A covered in this PR | 30 |
-| Batch B still missing a hit | 6 |
+| Missing a production-entry hit before Batch A | 36 |
+| Batch A covered | 30 |
+| Batch B covered | 6 |
+| Still missing a production-entry hit | 0 |
 
 The earlier ~42 estimate matches 66 − 24 if only `tests/stage1-tianhe-e2e.test.ts` (23 heavy artifacts) and one extra hub are treated as hits. The definitive list also counts the `run_task.sh` happy paths in `tests/ngs-tianhe-batch-b.test.ts` (4) and `tests/batch-g-tianhe.test.ts` (3). `spatial-deconv-v1`, `wgs-v1`, and `wes-v1` are already inside the stage-1 list.
 
@@ -76,18 +77,24 @@ Local adapter path (`runLocalPipeline` + the SKU's bundled demo):
 
 `bioimaging-seg-v1` needed no new fixture. The smoke passes `method=threshold`, which is the only mode the in-process runner accepts.
 
-## Batch B — still no production-entry hit (6)
+## Batch B — covered here (6)
 
-These stay online. They need an engine, a live service, or a credential this PR does not add.
+New smoke: `tests/sku-batch-b-e2e.test.ts`. These stay online. Nothing was delisted.
 
-| id | why it is not Batch A | follow-up |
+Recorded HTTP bodies live in `tests/fixtures/sku-batch-b/http/`. They were captured from the public hosts on 2026-10-17. PubMed esearch/efetch are the full responses. UniProt, PDB, AlphaFold, GEO, ClinVar, and openFDA bodies are reduced to the fields the runners parse (the raw UniProt document is ~875 KB and the warfarin label is ~130 KB). The test turns `BIOGENIUS_EXTERNAL_DBS=1` on, replays those bodies through `fetch`, and drives `runLocalPipeline`. A miss against the fixture map fails the test. Vina, DiffDock, and local ADMET models stay refused.
+
+| id | entry | artifact |
 | --- | --- | --- |
-| plot-pro-v1 | `pipelines/tianhe/plots/render.py` requires `ZS_VIZ_PREFIX` with both `Rscript` and that env's Python before it draws anything, including PCA. The local adapter refuses kinds outside the Node SVG set and will not substitute a figure. | Install or vendor the `zs_viz` env in CI, then add a `run_task.sh` hit for one real kind (`pca` or `panel`). |
-| literature-search-v1 | Happy path is live PubMed esearch/efetch (`BIOGENIUS_EXTERNAL_DBS=1`). The existing test stubs `fetch`. | Gated live smoke, or a recorded HTTP fixture the runner can replay without pretending the network succeeded. |
-| database-query-v1 | UniProt / GEO / ClinVar HTTP. No offline success path. | Same as literature: live or recorded responses for the three allowlisted hosts. |
-| structure-query-v1 | PDB and AlphaFold reads. Vina / DiffDock stay refused. | Live or recorded PDB/AlphaFold responses. |
-| pharmacology-admet-v1 | openFDA event and label reads. Local ADMET models stay refused. | Live or recorded openFDA responses. |
-| biogenius-v1 | Needs the Python gateway, token, and venv. `tests/biogenius-demo-flow.test.ts` skips when the gateway is down. | Run `npm run biogenius:gateway` in CI and assert the demo confirm completes. |
+| literature-search-v1 | `runLocalPipeline` | `papers.tsv` (PMID 42883129, PEPD) |
+| database-query-v1 | `runLocalPipeline` | `hits.tsv` for UniProt P04637, GEO 200316129, and ClinVar 4982772. The catalog demo query is only the UniProt row; the smoke overlays `tests/fixtures/sku-batch-b/database-query.tsv` so all three allowlisted hosts are hit. |
+| structure-query-v1 | `runLocalPipeline` | `structures.tsv` (PDB 4HHB and AlphaFold P04637, pLDDT 75.06) |
+| pharmacology-admet-v1 | `runLocalPipeline` | `safety.tsv` (openFDA event FATIGUE count 38666, warfarin label interactions) |
+| plot-pro-v1 | `pipelines/tianhe/run_task.sh` | `figures/pca.result.tsv`, `figures/pca.svg`, `figures/qa.json` with `pass: true` |
+| biogenius-v1 | `integrations/biogenius/gateway.py` via the TypeScript client | demo confirm, then `out/results/enrichment_results.tsv` |
+
+`plot-pro-v1` is `kind=pca` only. `render.py` will not draw anything, including PCA, unless `ZS_VIZ_PREFIX` contains both `bin/Rscript` and `bin/python`. CI does not have the Tianhe `zs_viz` R packages (ggplot2, ComplexHeatmap, survminer). The smoke builds a prefix whose Python is the system interpreter with numpy, matplotlib, and pypdf, and whose Rscript only prints `CI probe, not a figure engine`. The PCA template and `figure_qa.py` are the real files. `panel`, `volcano`, `heatmap`, `box`, and `survival` still need that R env and are not this hit.
+
+`biogenius-v1` does not read a production token or an LLM key. The test starts the gateway on a free loopback port with `BIOGENIUS_GATEWAY_TOKEN=ci-batch-b-gateway-token`, sends the demo chain (`biogenius-demo-local`), and asserts confirm, then execute/debug/check through to `status=completed`. Class-1 steps do not call the LLM. `tests/biogenius-demo-flow.test.ts` still skips when nothing is already listening.
 
 Also not a hit, and not one of the six, because the local lite path is now covered: the Tianhe STAR / featureCounts execution of `bulk-rnaseq-fastq-v1`. A follow-up can smoke `pipelines/run_rna_seq.local.sh` or the yhbatch FASTQ script where the binaries and the reference index exist.
 
