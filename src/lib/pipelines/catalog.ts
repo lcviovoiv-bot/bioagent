@@ -13,6 +13,7 @@ import {
   type NetworkProfile,
 } from "@/lib/pipelines/external-deps";
 import { formalNeedsOfSku, formalUseOfSku } from "@/lib/pipelines/formal-use";
+import { hasTianheRunTask } from "@/lib/hpc/prod-offhost";
 import { tianheRunTaskScript } from "@/lib/genomes/reference";
 import { gpuWeightCatalogRefusal, isGpuWeightSku, readTianheGpuQueue } from "@/lib/pipelines/real/gpu-weight-ids";
 import { isHeavyTianheRunner, isServerRealRunner } from "@/lib/pipelines/real/ids";
@@ -174,7 +175,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "plot-agent-v1",
     name: "Plot Agent 科研画图",
-    description: "本地出图（火山图 / PCA / 柱状图），按次计费。非隔离沙箱、非超算。",
+    description: "按表中坐标在天河画出火山图、柱状图、散点或 MA 图（SVG）。发表级 R 图版用 plot-pro。非隔离沙箱。",
     priceFen: PLOT_PRICE_FEN,
     priceMode: "per_run",
     priceCopy: creditsCopy(PLOT_PRICE_FEN, "次"),
@@ -202,7 +203,7 @@ const CORE_PIPELINES: PipelineDef[] = [
   {
     id: "bulk-rnaseq-v1",
     name: "Bulk RNA-Seq 标准分析",
-    description: "counts 矩阵演示差异分析；跳过 FASTQ QC / HISAT2，不是超算全流程",
+    description: "counts 矩阵在天河上做 size-factor 与 Welch 差异分析；不跑 FASTQ / HISAT2",
     priceFen: BULK_RNASEQ_PER_SAMPLE_FEN,
     priceMode: "per_sample",
     priceCopy: creditsCopy(BULK_RNASEQ_PER_SAMPLE_FEN, "样本"),
@@ -233,7 +234,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "enrichment-v1",
     name: "GO/KEGG/Reactome 富集",
     description:
-      "生产机进程内对离线精选 GO/KEGG/Reactome 基因集做超几何 ORA 与预排序 GSEA。基因表超过约 2 万行会拒绝。不是官方全库。",
+      "天河上对离线精选 GO/KEGG/Reactome 基因集做超几何 ORA 与预排序 GSEA。基因表超过约 2 万行会拒绝。不是官方全库。",
     priceFen: 150,
     priceMode: "per_run",
     priceCopy: creditsCopy(150, "次"),
@@ -309,7 +310,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "bulk-rnaseq-fastq-v1",
     name: "Bulk RNA-Seq 全流程 FASTQ",
     description:
-      "把 FASTQ stage 进作业 in/ 后走 fastp → HISAT2 → featureCounts；无 HIS 时用本地路径（或 QC-lite），在本地执行",
+      "把 FASTQ stage 进作业 in/ 后在天河走 fastp → HISAT2 → featureCounts。生产机不跑本地二进制，也不跑读段盘点",
     priceFen: 900,
     priceMode: "per_sample",
     priceCopy: creditsCopy(900, "样本"),
@@ -396,7 +397,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "tcr-bcr-v1",
     name: "TCR/BCR 组库",
     description:
-      "生产机进程内对已导出的克隆型表计算频率、Shannon 与 Simpson。行数有上限。不是 MiXCR / TRUST4，不接受 FASTQ。",
+      "天河上对已导出的克隆型表计算频率、Shannon 与 Simpson。行数有上限。不是 MiXCR / TRUST4，不接受 FASTQ。",
     priceFen: 1500,
     priceMode: "per_sample",
     priceCopy: creditsCopy(1500, "样本"),
@@ -443,7 +444,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "metagenome-v1",
     name: "宏基因组",
     description:
-      "生产机进程内对物种丰度表计算相对丰度、Shannon 与优势类群。不是 Kraken、HUMAnN 或组装。FASTQ 会被拒绝。",
+      "天河上对物种丰度表计算相对丰度、Shannon 与优势类群。不是 Kraken、HUMAnN 或组装。FASTQ 会被拒绝。",
     priceFen: 2500,
     priceMode: "per_sample",
     priceCopy: creditsCopy(2500, "样本"),
@@ -519,7 +520,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "structure-query-v1",
     name: "结构查询 / 分子对接",
     description:
-      "生产机进程内只读查询 PDB 与 AlphaFold 公开接口。没有对接引擎时，Vina / DiffDock 请求失败，不返回占位姿势。网络关闭、超时或 HTTP 错误时整次失败。",
+      "只读查询 PDB 与 AlphaFold 公开接口。天河计算节点没有外网，这项查询留在生产机进程内完成。没有对接引擎时，Vina / DiffDock 请求失败，不返回占位姿势。网络关闭、超时或 HTTP 错误时整次失败。",
     priceFen: 500,
     priceMode: "per_run",
     priceCopy: creditsCopy(500, "次"),
@@ -564,7 +565,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "tumor-mut-pack-v1",
     name: "肿瘤突变解读套餐",
     description:
-      "生产机进程内汇总已给出的突变表（sample, gene, class）。不从 FASTQ/BAM 呼叫变异，不给用药建议。全基因组或外显子组 VCF 请提交 wgs-v1 / wes-v1。",
+      "天河上汇总已给出的突变表（sample, gene, class）。不从 FASTQ/BAM 呼叫变异，不给用药建议。全基因组或外显子组 VCF 请提交 wgs-v1 / wes-v1。",
     priceFen: 4000,
     priceMode: "per_sample",
     priceCopy: creditsCopy(4000, "样本"),
@@ -796,8 +797,12 @@ export function pipelineRuntimePin(p: PipelineDef): {
     sifPath: p.imageSif || `/home/bio_platform/images/${p.id}-${imageVersion}.sif`,
     moduleName: p.moduleName || "singularity",
     imageVersion,
-    queue: p.defaultQueue || (isHeavyTianheRunner(p.id) ? "ft_test" : p.requiresTianhe === "local" ? "local" : "normal"),
-    script: p.yhbatchScript || (isHeavyTianheRunner(p.id) ? tianheRunTaskScript() : "pipelines/submit_rna_seq.yhbatch.sh"),
+    queue:
+      p.defaultQueue ||
+      (isHeavyTianheRunner(p.id) || hasTianheRunTask(p.id) ? "ft_test" : p.requiresTianhe === "local" ? "local" : "normal"),
+    script:
+      p.yhbatchScript ||
+      (isHeavyTianheRunner(p.id) || hasTianheRunTask(p.id) ? tianheRunTaskScript() : "pipelines/submit_rna_seq.yhbatch.sh"),
   };
 }
 
@@ -894,16 +899,16 @@ export function readRouteProvenance(
 }
 
 export function defaultPlanSteps(p: PipelineDef): string[] {
-  if (p.id === "plot-agent-v1") return ["读取表格", "本地出图（非沙箱）", "回传 SVG"];
+  if (p.id === "plot-agent-v1") return ["读取表格", "天河按坐标出 SVG", "回传 SVG"];
   if (p.id === "bulk-rnaseq-v1") {
-    return ["质控（演示跳过 FASTQ）", "比对（演示跳过）", "counts → 差异分析", "火山图与报告回传"];
+    return ["读取 counts 与 metadata", "天河上 size-factor + Welch", "火山图与报告回传", "不跑 FASTQ 比对"];
   }
   if (p.id === "bulk-rnaseq-fastq-v1") {
     return [
       "FASTQ stage 进作业 in/",
-      "本地 fastp → HISAT2 → featureCounts（或 QC-lite）",
-      "HIS 接通后走预留适配器",
-      "写出 counts / 报告（本地执行）",
+      "天河 yhbatch：fastp → HISAT2 → featureCounts",
+      "生产机不跑本地二进制或读段盘点",
+      "取回 counts 与 task.log",
     ];
   }
   if (p.id === "biogenius-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
@@ -948,13 +953,13 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "mirna-seq-v1") return ["读取 miRNA 计数与分组", "Welch + BH", "回传 mirna_deg.tsv"];
   if (p.id === "methylation-v1") return ["读取 beta 与分组", "差异甲基化", "合并邻近显著 CpG", "回传 cpg_diff.tsv 与 dmr.tsv"];
   if (p.id === "chromatin-state-v1") return ["读取组蛋白信号表", "按列取最大", "回传 states.tsv"];
-  if (p.id === "literature-search-v1") return ["读取查询词", "只读 esearch 与 efetch", "网络失败则停止", "回传 papers.tsv"];
+  if (p.id === "literature-search-v1") return ["读取查询词", "生产机只读 esearch 与 efetch", "网络失败则停止", "回传 papers.tsv"];
   if (p.id === "longread-v1") return ["读取 BAM、PAF 或 SV 表", "汇总比对或变异类型", "拒绝组装请求", "回传 alignment_summary.tsv 或 sv_summary.tsv"];
   if (p.id === "gwas-v1") return ["读取 summary statistics", "计算 lambda GC 与 5e-8 位点", "拒绝基因型调用", "回传 hits.tsv 与 gwas_qc.tsv"];
   if (p.id === "heritability-v1") return ["核对离线 LD score 表", "缺表则失败", "卡方对 LD score 做最小二乘", "回传 h2.tsv"];
   if (p.id === "protocols-lookup-v1") return ["读取查询词", "只查仓库内离线索引", "未命中或要求抓取则失败", "回传 protocols.tsv"];
-  if (p.id === "structure-query-v1") return ["读取 query.tsv", "只读 PDB 或 AlphaFold", "对接请求则失败", "回传 structures.tsv"];
-  if (p.id === "pharmacology-admet-v1") return ["读取 query.tsv", "只读 openFDA 不良事件或标签相互作用", "本地模型请求则失败", "回传 safety.tsv"];
+  if (p.id === "structure-query-v1") return ["读取 query.tsv", "生产机只读 PDB 或 AlphaFold", "对接请求则失败", "回传 structures.tsv"];
+  if (p.id === "pharmacology-admet-v1") return ["读取 query.tsv", "生产机只读 openFDA 不良事件或标签相互作用", "本地模型请求则失败", "回传 safety.tsv"];
   if (p.id === "fba-metabolic-v1") return ["读取小型 SBML", "有界线性规划", "解不出或超出上限则拒绝", "回传 fluxes.tsv"];
   if (p.id === "synbio-circuit-v1") return ["读取短 DNA", "统计 GC 与密码子", "拒绝 SBML 仿真与密码子优化"];
   if (p.id === "bioengineering-v1") return ["只接受短扩增子克隆", "复用编辑结局分类", "其他模式拒绝"];
@@ -968,7 +973,7 @@ export function catalogHonestyNote(id: string): string {
   if (id === "wgs-v1" || id === "wes-v1") return "天河 FASTQ/BAM 跑 BWA-MEM 或 BWA-MEM2、samtools、GATK；未点名且 GATK 缺失时胚系才用 bcftools。已呼叫 VCF 只汇总。缺工具或参考则失败，不返回占位位点";
   if (id === "bioimaging-seg-v1") return "仅 method=threshold 的 64×64 数值表；无 GPU 权重或请求 nnU-Net/配准时失败，不返回占位分割";
   if (id === "ngs-analysis-v1") return "路由到已接通的表级 NGS runner。WGS/WES 的已呼叫 VCF 在这里汇总，FASTQ 比对在天河；生产机不改跑重表";
-  if (id === "bulk-rnaseq-fastq-v1") return "本地 FASTQ 路径（本地执行）";
+  if (id === "bulk-rnaseq-fastq-v1") return "天河 yhbatch：fastp → HISAT2 → featureCounts；生产机不跑读段盘点";
   if (id === "scrna-seq-v1") {
     return "天河 yhbatch：表达矩阵 QC / PCA / k-means；FASTQ 与 Cell Ranger 不在本 SKU";
   }
@@ -983,11 +988,11 @@ export function catalogHonestyNote(id: string): string {
   if (id === "spatial-stats-v1") return "天河 yhbatch：Moran / Geary；缺坐标失败";
   if (id === "spatial-domains-v1") return "天河 yhbatch：表达 k-means；不是 SpaGCN";
   if (id === "spatial-comm-v1") return "天河 yhbatch：邻接类型上的配体受体乘积；不是 COMMOT";
-  if (id === "spatial-agent-v1") return "本地只编排已上线的空间专家；不调用 st-agent，也不调用未接通的反卷积";
+  if (id === "spatial-agent-v1") return "天河上编排已上线的空间专家；不调用 st-agent，也不调用未接通的反卷积";
   if (id === "infercnv-v1") return "天河沿基因座做滑动平均；请求 inferCNV / R 时失败";
   if (id === "hic-v1") return "天河汇总已导出接触表和 TAD；拒绝 FASTQ";
   if (id === "scatac-multiome-v1") return "天河汇总已定量 peak×细胞表；不跑 Cell Ranger ARC";
-  if (id === "sc-cellagent-v1") return "进程内只转发 sc-annotation；请求语言模型时失败（needs_env），不返回占位标签";
+  if (id === "sc-cellagent-v1") return "天河上只转发 sc-annotation；请求语言模型时失败（needs_env），不返回占位标签";
   if (id === "sc-foundation-v1" || id === "protein-design-v1") {
     return gpuWeightCatalogRefusal(id) || "";
   }
@@ -999,25 +1004,26 @@ export function catalogHonestyNote(id: string): string {
   if (id === "atac-bulk-v1") return "天河对 peak 计数做差异可及性；不跑 MACS2 callpeak";
   if (id === "mirna-seq-v1") return "天河对 miRNA 计数做差异；不做短读比对";
   if (id === "methylation-v1") return "天河对 beta 值做差异甲基化并合并邻近位点；不跑 Bismark";
-  if (id === "database-query-v1") return "只查 UniProt、GEO、ClinVar；超时或 HTTP 4xx 失败，不写占位记录";
+  if (id === "database-query-v1") return "UniProt、GEO、ClinVar 在生产机进程内只读查询；天河节点无外网。超时或 HTTP 4xx 失败，不写占位记录";
   if (id === "cancer-cnv-v1") return "天河汇总已有 segment 的 |log2|≥0.3 区间；不跑 ASCAT，不做 NMF";
   if (id === "enhancer-gene-v1") return "天河按 100 kb 距离连接增强子与基因；不是 ABC";
   if (id === "chromatin-state-v1") return "天河组蛋白信号列最大值；不是 ChromHMM";
-  if (id === "literature-search-v1") return "进程内只读 PubMed E-utilities；网络失败或无命中则失败，不返回占位文献";
-  if (id === "st-agent-v1") return "进程内串联已上线空间专家；缺一步即失败；不调用 spatial-r";
+  if (id === "literature-search-v1") return "PubMed E-utilities 在生产机进程内只读检索；天河节点无外网";
+  if (id === "st-agent-v1") return "天河上串联已上线空间专家；缺一步即失败；不调用 spatial-r";
   if (id === "longread-v1") return "天河汇总已有 BAM/PAF 或结构变异表；拒绝 de novo 组装";
   if (id === "gwas-v1") return "天河或本地对 summary statistics 做表级质控；不是全基因组关联调用器";
   if (id === "heritability-v1") return "仅在离线 LD score 表齐全时做表级回归；缺分数即失败，不下载参考 LD";
   if (id === "protocols-lookup-v1") return "只检索仓库内离线方案索引；未命中或要求抓取网站时失败";
-  if (id === "structure-query-v1") return "进程内只读 PDB 与 AlphaFold；没有对接引擎时失败，不返回占位姿势";
-  if (id === "pharmacology-admet-v1") return "进程内只读 openFDA 不良事件与标签相互作用；本地 ADMET 模型未安装时失败";
-  if (id === "fba-metabolic-v1") return "进程内小型 SBML 线性规划；更大模型、速率规则或求解失败时拒绝";
+  if (id === "structure-query-v1") return "PDB 与 AlphaFold 在生产机进程内只读查询；天河节点无外网，对接引擎不在节点上";
+  if (id === "pharmacology-admet-v1") return "openFDA 在生产机进程内只读查询；天河节点无外网，本地 ADMET 模型未安装";
+  if (id === "fba-metabolic-v1") return "天河上解小型 SBML 线性规划；更大模型、速率规则或求解失败时拒绝";
   if (id === "synbio-circuit-v1") return "短 DNA 的 GC 与密码子计数；不做优化，不仿真回路";
   if (id === "bioengineering-v1") return "只复用短扩增子编辑结局；其他生物工程模式拒绝";
   if (id === "lab-liquid-handler-v1") return "只检查 Python 语法；不执行脚本，不连接硬件";
   if (id === "pathology-image-v1") return "小型 mask 或测量表计数；不读全切片，不加载权重";
   if (isHeavyTianheRunner(id)) return "天河计算节点上的真实统计；生产机约 1.9 GB，只编排和取回";
-  if (pipelineMaturity(id) === "server") return "生产机进程内真实统计，输入超过规模上限会拒绝";
+  if (pipelineMaturity(id) === "server") return "天河上的真实统计；本地适配器仍可在小输入上复算，超过规模上限会拒绝";
+  if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "演示分析，计算在天河";
   if (pipelineMaturity(id) === "demo") return "演示分析，非超算";
   if (pipelineMaturity(id) === "hybrid") return "混合编排 / 专家节点（本地数据驱动）";
   return "本地数据驱动分析（上传或演示输入）";

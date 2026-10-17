@@ -10,6 +10,8 @@ import { closeJobBill, freezeForPlanConfirm } from "@/lib/billing/plan-confirm-f
 import { tickWatchdog } from "@/lib/billing/watchdog";
 import { getAdapter } from "@/lib/hpc/adapter";
 import { resolveApproveAdapter } from "@/lib/hpc/approve-adapter";
+import type { AdapterName } from "@/lib/hpc/types";
+import { productionClusterBlocker, productionOffHostCompute } from "@/lib/hpc/prod-offhost";
 import { persistAdapterSnapshot } from "@/lib/hpc/persist";
 import {
   ACTIVE_JOB_STATUSES,
@@ -614,15 +616,23 @@ export async function confirmAndSubmit(
         chainSkuIds,
       });
     }
+    const blocked = productionClusterBlocker(plan.pipelineId);
+    if (blocked) throw new Error(blocked);
   } catch (e) {
     await revertPlanToDraft(plan.id);
     throw e;
   }
   const chainOrchestration = Boolean(chainSteps?.length && usesStepOrchestration(plan.pipelineId));
-  const adapterName = resolveApproveAdapter({
-    pipelineId: plan.pipelineId,
-    chainOrchestration,
-  });
+  let adapterName: AdapterName;
+  try {
+    adapterName = resolveApproveAdapter({
+      pipelineId: plan.pipelineId,
+      chainOrchestration,
+    });
+  } catch (e) {
+    await revertPlanToDraft(plan.id);
+    throw e;
+  }
   const cap = maxRunningPerUser(adapterName);
   const running = await prisma.job.count({
     where: { userId, status: { in: [...ACTIVE_JOB_STATUSES] } },
@@ -1312,7 +1322,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
 
   if (st.status === "completed") {
     const workDir = jobWorkDir(job.userId, job.projectId, job.id);
-    if (job.adapter === "mock") {
+    if (job.adapter === "mock" && !productionOffHostCompute()) {
       try {
         if (job.pipelineId === "bulk-rnaseq-v1") {
           await runBulkRnaseqLocal({ workDir, onLog: () => undefined });

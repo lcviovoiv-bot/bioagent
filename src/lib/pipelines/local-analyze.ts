@@ -11,6 +11,7 @@ import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { isFastqName, runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { PLOT_KINDS, runPlot, type PlotKind } from "@/lib/plot/run";
 import { resolvePlotKind } from "@/lib/plot/registry";
+import { productionInProcessRefusal } from "@/lib/hpc/prod-offhost";
 import { isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
 import { executeRealRunner } from "@/lib/pipelines/real/framework";
 import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
@@ -573,6 +574,8 @@ export async function runCatalogLocalAnalysis(input: {
   onLog?: (line: string) => void;
 }): Promise<{ log: string }> {
   const id = input.pipelineId;
+  const offHost = productionInProcessRefusal(id);
+  if (offHost) throw new Error(offHost);
   if (isGpuWeightSku(id)) {
     const gpuRefusal = gpuWeightRefusal(id);
     if (gpuRefusal) throw new Error(gpuRefusal);

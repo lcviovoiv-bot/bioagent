@@ -2,7 +2,7 @@
   {
     "id": "plot-agent-v1",
     "name": "Plot Agent 科研画图",
-    "description": "本地出图（火山图 / PCA / 柱状图），按次计费。非隔离沙箱、非超算。",
+    "description": "按表中坐标在天河画出火山图、柱状图、散点或 MA 图（SVG）。发表级 R 图版用 plot-pro。非隔离沙箱。",
     "priceFen": 40,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -24,7 +24,7 @@
   {
     "id": "bulk-rnaseq-v1",
     "name": "Bulk RNA-Seq 标准分析",
-    "description": "counts 矩阵演示差异分析；跳过 FASTQ QC / HISAT2，不是超算全流程",
+    "description": "counts 矩阵在天河上做 size-factor 与 Welch 差异分析；不跑 FASTQ / HISAT2",
     "priceFen": 600,
     "priceMode": "per_sample",
     "defaultCpus": 4,
@@ -46,7 +46,7 @@
   {
     "id": "enrichment-v1",
     "name": "GO/KEGG/Reactome 富集",
-    "description": "生产机进程内对离线精选 GO/KEGG/Reactome 基因集做超几何 ORA 与预排序 GSEA。基因表超过约 2 万行会拒绝。不是官方全库。",
+    "description": "天河上对离线精选 GO/KEGG/Reactome 基因集做超几何 ORA 与预排序 GSEA。基因表超过约 2 万行会拒绝。不是官方全库。",
     "priceFen": 150,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -101,7 +101,7 @@
   {
     "id": "bulk-rnaseq-fastq-v1",
     "name": "Bulk RNA-Seq 全流程 FASTQ",
-    "description": "把 FASTQ stage 进作业 in/ 后走 fastp → HISAT2 → featureCounts；无 HIS 时用本地路径（或 QC-lite），在本地执行",
+    "description": "把 FASTQ stage 进作业 in/ 后在天河走 fastp → HISAT2 → featureCounts。生产机不跑本地二进制，也不跑读段盘点",
     "priceFen": 900,
     "priceMode": "per_sample",
     "defaultCpus": 8,
@@ -156,7 +156,7 @@
   {
     "id": "tcr-bcr-v1",
     "name": "TCR/BCR 组库",
-    "description": "生产机进程内对已导出的克隆型表计算频率、Shannon 与 Simpson。行数有上限。不是 MiXCR / TRUST4，不接受 FASTQ。",
+    "description": "天河上对已导出的克隆型表计算频率、Shannon 与 Simpson。行数有上限。不是 MiXCR / TRUST4，不接受 FASTQ。",
     "priceFen": 1500,
     "priceMode": "per_sample",
     "defaultCpus": 1,
@@ -189,7 +189,7 @@
   {
     "id": "metagenome-v1",
     "name": "宏基因组",
-    "description": "生产机进程内对物种丰度表计算相对丰度、Shannon 与优势类群。不是 Kraken、HUMAnN 或组装。FASTQ 会被拒绝。",
+    "description": "天河上对物种丰度表计算相对丰度、Shannon 与优势类群。不是 Kraken、HUMAnN 或组装。FASTQ 会被拒绝。",
     "priceFen": 2500,
     "priceMode": "per_sample",
     "defaultCpus": 1,
@@ -244,7 +244,7 @@
   {
     "id": "structure-query-v1",
     "name": "结构查询 / 分子对接",
-    "description": "生产机进程内只读查询 PDB 与 AlphaFold 公开接口。没有对接引擎时，Vina / DiffDock 请求失败，不返回占位姿势。网络关闭、超时或 HTTP 错误时整次失败。",
+    "description": "只读查询 PDB 与 AlphaFold 公开接口。天河计算节点没有外网，这项查询留在生产机进程内完成。没有对接引擎时，Vina / DiffDock 请求失败，不返回占位姿势。网络关闭、超时或 HTTP 错误时整次失败。",
     "priceFen": 500,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -277,7 +277,7 @@
   {
     "id": "tumor-mut-pack-v1",
     "name": "肿瘤突变解读套餐",
-    "description": "生产机进程内汇总已给出的突变表（sample, gene, class）。不从 FASTQ/BAM 呼叫变异，不给用药建议。全基因组或外显子组 VCF 请提交 wgs-v1 / wes-v1。",
+    "description": "天河上汇总已给出的突变表（sample, gene, class）。不从 FASTQ/BAM 呼叫变异，不给用药建议。全基因组或外显子组 VCF 请提交 wgs-v1 / wes-v1。",
     "priceFen": 4000,
     "priceMode": "per_sample",
     "defaultCpus": 1,
@@ -299,7 +299,7 @@
   {
     "id": "literature-search-v1",
     "name": "文献检索",
-    "description": "生产机进程内只读调用 PubMed E-utilities（esearch 与 efetch）。网络关闭、超时或无命中时作业失败，不返回占位文献。不检索 Scholar 或 arXiv，也不向 PubMed 写入。",
+    "description": "只读调用 PubMed E-utilities（esearch 与 efetch）。天河计算节点没有外网，这项查询留在生产机进程内完成。网络关闭、超时或无命中时作业失败，不返回占位文献。不检索 Scholar 或 arXiv，也不向 PubMed 写入。",
     "priceFen": 80,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -310,7 +310,7 @@
   {
     "id": "enzyme-kinetics-v1",
     "name": "酶动力学 / 生化光谱",
-    "description": "生产机进程内对底物-速度表拟合米氏方程（Km / Vmax）。点数有上限。不含 ITC 或圆二色谱。",
+    "description": "天河上对底物-速度表拟合米氏方程（Km / Vmax）。点数有上限。不含 ITC 或圆二色谱。",
     "priceFen": 200,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -321,7 +321,7 @@
   {
     "id": "bioimaging-seg-v1",
     "name": "生物影像分割配准",
-    "description": "生产机进程内只对不超过 64×64 的数值强度表做阈值原型（method=threshold）。没有 GPU 权重时拒绝 nnU-Net 分割和配准；即使设置了权重路径，本进程也不加载模型。不解析 NIfTI 或 DICOM。",
+    "description": "天河上只对不超过 64×64 的数值强度表做阈值原型（method=threshold）。没有 GPU 权重时拒绝 nnU-Net 分割和配准；即使设置了权重路径，本进程也不加载模型。不解析 NIfTI 或 DICOM。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -332,7 +332,7 @@
   {
     "id": "bioengineering-v1",
     "name": "生物工程 / CRISPR 编辑实验",
-    "description": "生产机进程内只复用短扩增子编辑结局（未编辑 / 替换 / indel）。钙成像、迁移、释药、肌纤维、神经轨迹和全细胞 ODE 会拒绝。参考与克隆不超过 500 bp。",
+    "description": "天河上只复用短扩增子编辑结局（未编辑 / 替换 / indel）。钙成像、迁移、释药、肌纤维、神经轨迹和全细胞 ODE 会拒绝。参考与克隆不超过 500 bp。",
     "priceFen": 1000,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -343,7 +343,7 @@
   {
     "id": "glycoengineering-v1",
     "name": "糖基化工程",
-    "description": "生产机进程内扫描蛋白序列的 N-X-S/T（X≠P）。序列总长有上限。不是 NetNGlyc。",
+    "description": "天河上扫描蛋白序列的 N-X-S/T（X≠P）。序列总长有上限。不是 NetNGlyc。",
     "priceFen": 300,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -376,7 +376,7 @@
   {
     "id": "molbio-clone-v1",
     "name": "分子克隆 / 引物 / sgRNA",
-    "description": "生产机进程内扫描 DNA 的限制酶位点、ORF、引物 Tm 与 NGG sgRNA。序列长度有上限。不做全基因组脱靶。",
+    "description": "天河上扫描 DNA 的限制酶位点、ORF、引物 Tm 与 NGG sgRNA。序列长度有上限。不做全基因组脱靶。",
     "priceFen": 200,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -387,7 +387,7 @@
   {
     "id": "crispr-edit-v1",
     "name": "CRISPR 编辑结局分析",
-    "description": "生产机进程内对短扩增子克隆做编辑分类（未编辑 / 替换 / indel）。参考和每条克隆不超过 500 bp，最多 64 条。不是全基因组脱靶。",
+    "description": "天河上对短扩增子克隆做编辑分类（未编辑 / 替换 / indel）。参考和每条克隆不超过 500 bp，最多 64 条。不是全基因组脱靶。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -398,7 +398,7 @@
   {
     "id": "tf-motif-v1",
     "name": "转录因子结合 / motif",
-    "description": "生产机进程内用 IUPAC 模式扫描短序列。序列总长与 motif 数有上限。不是 HOMER 全基因组富集。",
+    "description": "天河上用 IUPAC 模式扫描短序列。序列总长与 motif 数有上限。不是 HOMER 全基因组富集。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -409,7 +409,7 @@
   {
     "id": "immunology-assay-v1",
     "name": "免疫学表型分析",
-    "description": "生产机进程内：分组数值表做 Welch / Mann–Whitney / Kruskal–Wallis；若提供标准品与未知样本则拟合 ELISA 四参数曲线。行数有上限。",
+    "description": "天河上：分组数值表做 Welch / Mann–Whitney / Kruskal–Wallis；若提供标准品与未知样本则拟合 ELISA 四参数曲线。行数有上限。",
     "priceFen": 600,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -420,7 +420,7 @@
   {
     "id": "bacterial-genome-v1",
     "name": "细菌基因组 / 菌落定量",
-    "description": "生产机进程内对生长曲线估计倍增时间，或对菌落计数做 Welch 比较。不做基因组注释、组装或 FASTQ。",
+    "description": "天河上对生长曲线估计倍增时间，或对菌落计数做 Welch 比较。不做基因组注释、组装或 FASTQ。",
     "priceFen": 800,
     "priceMode": "per_sample",
     "defaultCpus": 1,
@@ -431,7 +431,7 @@
   {
     "id": "pathology-image-v1",
     "name": "病理影像定量",
-    "description": "生产机进程内对小型数值 mask 或测量表做计数。不读切片金字塔，不加载分割权重。mask 不超过 256×256。",
+    "description": "天河上对小型数值 mask 或测量表做计数。不读切片金字塔，不加载分割权重。mask 不超过 256×256。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -442,7 +442,7 @@
   {
     "id": "pharmacology-admet-v1",
     "name": "ADMET / 药物安全查询",
-    "description": "生产机进程内只读查询 openFDA 不良事件与药品标签相互作用。本地 ADMET 模型未安装时失败，不返回预测值。网络关闭或空结果时整次失败。",
+    "description": "只读查询 openFDA 不良事件与药品标签相互作用。天河计算节点没有外网，这项查询留在生产机进程内完成。本地 ADMET 模型未安装时失败，不返回预测值。网络关闭或空结果时整次失败。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 2,
@@ -453,7 +453,7 @@
   {
     "id": "physiology-v1",
     "name": "生理信号 / 影像生理",
-    "description": "生产机进程内拟合 24 h 余弦节律，并对分组观测做单因素方差分析。不是影像分割。",
+    "description": "天河上拟合 24 h 余弦节律，并对分组观测做单因素方差分析。不是影像分割。",
     "priceFen": 600,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -464,7 +464,7 @@
   {
     "id": "synbio-circuit-v1",
     "name": "合成生物学回路",
-    "description": "生产机进程内统计短 DNA 的 GC 与密码子用量。不做密码子优化，不仿真 SBML 基因回路。短扩增子编辑仍走 crispr-edit-v1。",
+    "description": "天河上统计短 DNA 的 GC 与密码子用量。不做密码子优化，不仿真 SBML 基因回路。短扩增子编辑仍走 crispr-edit-v1。",
     "priceFen": 800,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -475,7 +475,7 @@
   {
     "id": "fba-metabolic-v1",
     "name": "通量平衡 / 代谢网络",
-    "description": "生产机进程内对小型化学计量 SBML 做有界线性规划。反应不超过 12 个、内部代谢物不超过 8 个。没有可用的简单 LP，或模型含速率规则、扰动或信号网络时直接拒绝。不是 COBRApy。",
+    "description": "天河上对小型化学计量 SBML 做有界线性规划。反应不超过 12 个、内部代谢物不超过 8 个。没有可用的简单 LP，或模型含速率规则、扰动或信号网络时直接拒绝。不是 COBRApy。",
     "priceFen": 600,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -486,7 +486,7 @@
   {
     "id": "database-query-v1",
     "name": "生物医学数据库查询",
-    "description": "只查询 UniProt、GEO、ClinVar 公开接口。超时或 HTTP 4xx 失败，不返回占位记录。本地数据驱动分析，不提交天河。",
+    "description": "只查询 UniProt、GEO、ClinVar 公开接口。天河计算节点没有外网，这项查询留在生产机进程内完成。超时或 HTTP 4xx 失败，不返回占位记录。",
     "priceFen": 100,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -497,7 +497,7 @@
   {
     "id": "lab-liquid-handler-v1",
     "name": "液体工作站脚本",
-    "description": "生产机只用 Python ast 检查脚本语法。不执行脚本，不连接移液工作站或其他硬件。",
+    "description": "天河上只用 Python ast 检查脚本语法。不执行脚本，不连接移液工作站或其他硬件。",
     "priceFen": 300,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -552,7 +552,7 @@
   {
     "id": "heritability-v1",
     "name": "遗传度剖分",
-    "description": "生产机进程内，仅当同时提供 summary statistics 与离线 LD score 表时做最小二乘遗传度。缺 LD 分数即失败，不下载 1000 Genomes，也不是 ldsc 软件。",
+    "description": "天河上，仅当同时提供 summary statistics 与离线 LD score 表时做最小二乘遗传度。缺 LD 分数即失败，不下载 1000 Genomes，也不是 ldsc 软件。",
     "priceFen": 1500,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -563,7 +563,7 @@
   {
     "id": "cell-free-tx-v1",
     "name": "无细胞表达",
-    "description": "生产机进程内对无细胞表达产量表做 Welch 比较。不做序列设计或反应仿真。",
+    "description": "天河上对无细胞表达产量表做 Welch 比较。不做序列设计或反应仿真。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -607,7 +607,7 @@
   {
     "id": "ngs-analysis-v1",
     "name": "NGS 分析编排",
-    "description": "ngs-cli 总入口：把峰表、ATAC、miRNA、甲基化，以及已呼叫 VCF 的 WGS/WES 路由到已接通的 runner。不在这里跑 BWA/GATK。生产机不改跑这些重表。本地数据驱动分析，不提交天河。",
+    "description": "ngs-cli 总入口：把峰表、ATAC、miRNA、甲基化，以及已呼叫 VCF 的 WGS/WES 路由到已接通的 runner。不在这里跑 BWA/GATK。生产环境在天河上执行被路由到的 runner。",
     "priceFen": 900,
     "priceMode": "per_sample",
     "defaultCpus": 8,
@@ -684,7 +684,7 @@
   {
     "id": "sc-cellagent-v1",
     "name": "CellAgent 注释层",
-    "description": "生产机进程内只调用已上线的 sc-annotation 离线 marker 打分。请求语言模型或 API key 时失败（needs_env），不返回占位标签。不是 CellTypist。",
+    "description": "天河上只调用已上线的 sc-annotation 离线 marker 打分。请求语言模型或 API key 时失败（needs_env），不返回占位标签。不是 CellTypist。",
     "priceFen": 1000,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -706,7 +706,7 @@
   {
     "id": "st-agent-v1",
     "name": "空间转录组工作流智能体",
-    "description": "生产机进程内按固定顺序调用已上线的空间专家（质控、邻域、自相关、结构域、通讯）。任一步没有 runner 或计算失败则整单失败。不调用 spatial-r 反卷积，也不请求语言模型 API。",
+    "description": "天河上按固定顺序调用已上线的空间专家（质控、邻域、自相关、结构域、通讯）。任一步没有 runner 或计算失败则整单失败。不调用 spatial-r 反卷积，也不请求语言模型 API。",
     "priceFen": 3000,
     "priceMode": "per_run",
     "defaultCpus": 8,
@@ -717,7 +717,7 @@
   {
     "id": "spatial-agent-v1",
     "name": "空间组学智能体",
-    "description": "本地编排已上线的空间专家（质控、邻域、自相关、结构域、邻近通讯）。不调用 st-agent，也不调用未接通的反卷积。不需要 API key。",
+    "description": "天河上编排已上线的空间专家（质控、邻域、自相关、结构域、邻近通讯）。不调用 st-agent，也不调用未接通的反卷积。不需要 API key。",
     "priceFen": 3500,
     "priceMode": "per_run",
     "defaultCpus": 8,
@@ -728,7 +728,7 @@
   {
     "id": "tooluniverse-bus-v1",
     "name": "ToolUniverse 工具总线",
-    "description": "生产机进程内按路由表调用已注册的真实 SKU。缺凭证或未注册的边直接失败，不跳过，也不写占位行。不是 Scanpy 替代。",
+    "description": "天河上按路由表调用已注册的真实 SKU。缺凭证或未注册的边直接失败，不跳过，也不写占位行。不是 Scanpy 替代。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 2,
@@ -739,7 +739,7 @@
   {
     "id": "tme-immune-v1",
     "name": "肿瘤微环境免疫刻画",
-    "description": "Phase 6 最后装。生产机进程内用离线免疫签名给样本打分并划分 immune hot/cold。请求 CIBERSORTx 时失败，不返回假组成。env-biomni。",
+    "description": "Phase 6 最后装。天河上用离线免疫签名给样本打分并划分 immune hot/cold。请求 CIBERSORTx 时失败，不返回假组成。env-biomni。",
     "priceFen": 3000,
     "priceMode": "per_run",
     "defaultCpus": 8,

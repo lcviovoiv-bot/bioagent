@@ -4,6 +4,7 @@ import type { AdapterStatus, HpcAdapter, SubmitRequest } from "@/lib/hpc/types";
 import { persistAdapterSnapshot, loadAdapterSnapshot } from "@/lib/hpc/persist";
 import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
+import { productionInProcessRefusal } from "@/lib/hpc/prod-offhost";
 import { comingSoonSubmissionMessage, stubProductionSubmissionAllowed } from "@/lib/pipelines/catalog";
 import { heavyInProcessRefusal } from "@/lib/pipelines/real/budget";
 import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
@@ -55,6 +56,8 @@ export async function runLocalPipeline(
     if (opts?.isCancelled?.()) throw new LocalCancelledError();
   };
   const workDir = req.workDir;
+  const offHost = productionInProcessRefusal(req.pipelineId);
+  if (offHost) throw new RunnerUserError(offHost);
   await mkdir(join(workDir, "out"), { recursive: true });
   throwIfCancelled();
   if (req.pipelineId === "plot-agent-v1" || req.pipelineId === "plot-pro-v1") {

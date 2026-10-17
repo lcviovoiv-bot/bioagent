@@ -3607,6 +3607,11 @@ RUNNERS = {
     "sc-foundation-v1": sc_foundation,
 }
 
+import host_offload
+
+host_offload.bind(globals())
+RUNNERS.update(host_offload.HOST_RUNNERS)
+
 
 def pipeline_id(data: Path, explicit: str) -> str:
     if explicit:

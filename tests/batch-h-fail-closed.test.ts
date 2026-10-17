@@ -147,7 +147,7 @@ describe("batch H fail-closed runners", () => {
     await rm(bamDir, { recursive: true, force: true });
   });
 
-  it("keeps heritability and protocol lookup off analysis.py and fails closed there", () => {
+  it("refuses heritability and protocol lookup on an empty Tianhe scratch", () => {
     const workDir = spawnSync("mktemp", ["-d"], { encoding: "utf8" }).stdout.trim();
     try {
       for (const id of ["heritability-v1", "protocols-lookup-v1"]) {
@@ -155,7 +155,8 @@ describe("batch H fail-closed runners", () => {
           encoding: "utf8",
         });
         assert.notEqual(ran.status, 0, id);
-        assert.match(`${ran.stdout}\n${ran.stderr}`, /没有天河分析脚本/, id);
+        assert.match(`${ran.stdout}\n${ran.stderr}`, /需要|索引|LD/, id);
+        assert.doesNotMatch(`${ran.stdout}\n${ran.stderr}`, /没有天河分析脚本|即将上线|占位结果/, id);
       }
       const blocked = spawnSync(
         "python3",

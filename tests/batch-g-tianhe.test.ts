@@ -53,12 +53,13 @@ describe("batch G fail-closed runners", () => {
     }
   });
 
-  it("keeps spatial-agent local and off run_task.sh", () => {
+  it("keeps spatial-agent catalogued local and pins the Tianhe runner to run_task.sh", () => {
     assert.equal(isLightInProcessRunner("spatial-agent-v1"), true);
     assert.equal(isHeavyTianheRunner("spatial-agent-v1"), false);
     assert.equal(formalUseOfSku("spatial-agent-v1"), "ready");
     assert.equal(getPipeline("spatial-agent-v1").requiresTianhe, "local");
-    assert.equal(pipelineRuntimePin(getPipeline("spatial-agent-v1")).script.endsWith("run_task.sh"), false);
+    assert.equal(pipelineRuntimePin(getPipeline("spatial-agent-v1")).script.endsWith("run_task.sh"), true);
+    assert.equal(pipelineRuntimePin(getPipeline("spatial-agent-v1")).queue, "ft_test");
     assert.equal(isHeavyTianheRunner("st-agent-v1"), false);
     assert.equal(isHeavyTianheRunner("spatial-deconv-v1"), true);
   });
@@ -99,7 +100,8 @@ describe("batch G fail-closed runners", () => {
         { encoding: "utf8", env },
       );
       assert.notEqual(ran.status, 0);
-      assert.match(`${ran.stdout}\n${ran.stderr}`, /没有天河分析脚本|spatial-agent-v1/);
+      assert.match(`${ran.stdout}\n${ran.stderr}`, /基因×spot|坐标|缺少/);
+      assert.equal(/即将上线|占位结果/.test(`${ran.stdout}\n${ran.stderr}`), false);
     } finally {
       await rm(blocked, { recursive: true, force: true });
     }

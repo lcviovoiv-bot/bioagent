@@ -1,4 +1,5 @@
 import { mkdir, readFile, readdir, writeFile } from "fs/promises";
+import { productionOffHostCompute } from "@/lib/hpc/prod-offhost";
 import { join } from "path";
 import { spawn } from "child_process";
 import { gunzipSync } from "zlib";
@@ -121,6 +122,11 @@ export async function runBulkRnaseqFastqLocal(input: {
   cpus?: number;
   onLog?: (line: string) => void;
 }): Promise<{ log: string; mode: "tools" | "lite" }> {
+  if (productionOffHostCompute()) {
+    throw new Error(
+      "生产环境把 bulk-rnaseq-fastq-v1 提交到天河 yhbatch（fastp → HISAT2 → featureCounts）。生产机不跑本地二进制，也不跑 RNASEQ_LOCAL_LITE 读段盘点。",
+    );
+  }
   const lines: string[] = [];
   const log = (line: string) => {
     lines.push(line);
