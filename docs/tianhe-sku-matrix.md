@@ -1,6 +1,6 @@
 # 天河 SKU 对照
 
-生产环境（`NODE_ENV=production`，或暂存机上的 `BIOGENIUS_FORCE_TIANHE=1`）只编排：批准、冻结、提交、轮询、取回、计费。分析在天河上跑。`BIOGENIUS_FORCE_TIANHE=0` 不会把生产进程改回进程内计算。
+生产环境（`NODE_ENV=production`，或暂存机上的 `BIOGENIUS_FORCE_TIANHE=1`）只编排：批准、冻结、提交、轮询、取回、计费。分析在天河上跑。唯一的进程内例外是四条公网查询（`literature-search-v1`、`database-query-v1`、`structure-query-v1`、`pharmacology-admet-v1`）：计算节点没有外网，这四条留在腾讯生产机上只读调用公开 API。`BIOGENIUS_FORCE_TIANHE=0` 不会把生产进程改回进程内计算，也不会把这四条改投天河。
 
 队列只有本账号已开通的 `ft_test` / `mt_test`。没有 NVIDIA 分区，下面也不会发明一个。
 
@@ -12,6 +12,7 @@ CI 用 `python3 pipelines/tianhe/analysis.py` 对演示输入做冒烟，并检�
 | --- | --- |
 | Tianhe-ready | `analysis.py` 里本来就有 runner，或 FASTQ 走 `submit_rna_seq.yhbatch.sh`。生产环境提交到 `tianhe-yh`（允许列表命中时走 `hpc-agent`）。 |
 | added-this-pr | 以前只在生产机进程里算。本 PR 加了 `pipelines/tianhe/host_offload.py`，并在生产环境改走 `run_task.sh`。 |
+| in-process exception | 生产机上仅有的计算例外。天河节点没有外网，所以不拒绝、也不改投 `tianhe-yh` / `hpc-agent`。 |
 | blocked | 代码补不出能在这台集群上做完的路径。提交前失败，不改投 `ft_test`，也不在生产机上代算。 |
 
 `requiresTianhe: "local"` 仍留在目录里，测试和本地适配器继续用进程内副本。生产路由在 `resolveApproveAdapter` 里单独覆盖。
@@ -62,14 +63,21 @@ CI 用 `python3 pipelines/tianhe/analysis.py` 对演示输入做冒烟，并检�
 
 同步之后，建议在 `ln3` 上对其中一条（例如 `fba-metabolic-v1` 或 `plot-agent-v1`）做一次 `yhbatch` 冒烟，确认 `host_offload.py` 已在节点上。
 
-## blocked
+## in-process exception
 
-| SKU | 挡在哪里 |
+这四条是生产环境允许在腾讯生产机进程内计算的全部 SKU。`resolveApproveAdapter` 在策略打开、且适配器不是 `mock` / `tianhe-stub` 时返回 `local`，包括它们出现在 `BIOGENIUS_AGENT_PIPELINES` 里的情况。没有 `analysis.py` 副本。对接引擎和本地 ADMET 模型仍然没有：请求 Vina / DiffDock 或本地 ADMET 时失败，不返回占位结果。
+
+| SKU | 为什么留在生产机 |
 | --- | --- |
 | `literature-search-v1` | 只读 PubMed E-utilities。计算节点没有外网。 |
 | `database-query-v1` | 只读 UniProt、GEO、ClinVar。计算节点没有外网。 |
 | `structure-query-v1` | 只读 PDB 与 AlphaFold。节点没有外网，也没有对接引擎。 |
 | `pharmacology-admet-v1` | 只读 openFDA。节点没有外网，本地 ADMET 模型未安装。 |
+
+## blocked
+
+| SKU | 挡在哪里 |
+| --- | --- |
 | `protein-design-v1` | `gpu_infer.py` 能调 LigandMPNN / BindCraft / ProteinMPNN，但本账号没有 NVIDIA 分区，权重不在仓库里。不改投 `ft_test` / `mt_test`。 |
 | `sc-foundation-v1` | 同上，工具是 scGPT / scFoundation / Geneformer。 |
 
@@ -88,4 +96,4 @@ CI 用 `python3 pipelines/tianhe/analysis.py` 对演示输入做冒烟，并检�
 | `BIOGENIUS_ALLOW_SERVER_ANALYSIS` | 保持未设置。不要用它把重计算放回 1.9 GB 进程。 |
 | `BIOGENIUS_TIANHE_GPU_QUEUE` | 不要设成 `ft_test` 或 `mt_test`。只有真有 NVIDIA 分区时才填那个分区名。 |
 
-`mock` 和 `tianhe-stub` 在策略打开时仍保持原适配器，避免测试去开 SSH。生产不要把 `HPC_ADAPTER` 留在 `mock` 或 `local`。
+`mock` 和 `tianhe-stub` 在策略打开时仍保持原适配器，避免测试去开 SSH。生产不要把 `HPC_ADAPTER` 留在 `mock` 或 `local`：除上面四条公网查询外，分析仍走 `tianhe-yh` 或 `hpc-agent`。不要把这四条加进天河 runner，也不要指望把它们放进 `BIOGENIUS_AGENT_PIPELINES` 就会在节点上检索。

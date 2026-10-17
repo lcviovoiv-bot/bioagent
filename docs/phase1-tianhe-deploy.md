@@ -103,7 +103,7 @@ Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用
 
 `infercnv-v1`、`hic-v1`、`scatac-multiome-v1` 也走 `pipelines/tianhe/run_task.sh`（队列 `ft_test`，scratch 是 `$7`）。`infercnv-v1` 只对表达矩阵和基因座表做滑动平均，请求 inferCNV / R 时失败。`hic-v1` 只汇总已导出的接触表和 TAD 表，目录里出现 FASTQ 就失败。`scatac-multiome-v1` 只汇总已定量的 peak×细胞表，不解析 fragments。`spatial-agent-v1` 与 `st-agent-v1` 在天河 `run_task.sh` 上调用已经接通的 `spatial-tx-v1`、`spatial-neighbors-v1`、`spatial-stats-v1`、`spatial-domains-v1`、`spatial-comm-v1`。`spatial-agent-v1` 请求 `st-agent-v1` 或 `spatial-deconv-v1` 时失败。
 
-完整 SKU 对照（哪些能在天河跑完、哪些被外网或 GPU 分区挡住）见 `docs/tianhe-sku-matrix.md`。生产环境（`NODE_ENV=production`，或显式 `BIOGENIUS_FORCE_TIANHE=1`）不再把这些分析留在 1.9 GB 进程里。`database-query-v1`、`literature-search-v1`、`structure-query-v1`、`pharmacology-admet-v1` 依赖公网 API，计算节点没有外网，生产机也不再代为请求。
+完整 SKU 对照（哪些能在天河跑完、哪四条公网查询留在生产机、哪些被 GPU 分区挡住）见 `docs/tianhe-sku-matrix.md`。生产环境（`NODE_ENV=production`，或显式 `BIOGENIUS_FORCE_TIANHE=1`）不再把其余分析留在 1.9 GB 进程里。`database-query-v1`、`literature-search-v1`、`structure-query-v1`、`pharmacology-admet-v1` 是仅有的进程内例外：计算节点没有外网，这四条在生产机上只读调用公开 API，不改投天河。
 
 `sc-foundation-v1` 与 `protein-design-v1` 的脚本在 `gpu_infer.py`。当前账号只有 `ft_test` / `mt_test`，没有 NVIDIA 分区，权重未随仓库。见 `docs/batch-l-gpu.md`。不要把缺环境的失败当成已上线结果，也不要把它们改投 CPU 队列。`sc-cellagent-v1` 在天河上只转发 sc-annotation；语言模型 API 未接通。
 

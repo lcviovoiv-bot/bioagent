@@ -4,15 +4,16 @@ import { spawnSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, rm, cp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { resolveApproveAdapter, ProductionComputeError } from "../src/lib/hpc/approve-adapter";
+import { resolveApproveAdapter } from "../src/lib/hpc/approve-adapter";
 import { productionInProcessRefusal } from "../src/lib/hpc/prod-offhost";
 import {
   ANALYSIS_PY_RUNNER_IDS,
   HOST_OFFLOAD_RUNNER_IDS,
-  INTERNET_BLOCKED,
+  IN_PROCESS_PUBLIC_API_IDS,
   SIDECAR_PIPELINE_ID,
   TIANHE_FASTQ_SCRIPT_ID,
   hasTianheRunTask,
+  isInProcessPublicApi,
   productionClusterBlocker,
 } from "../src/lib/hpc/prod-offhost";
 import { PIPELINES, getPipeline, pipelineRuntimePin } from "../src/lib/pipelines/catalog";
@@ -102,12 +103,12 @@ describe("Tianhe SKU matrix", () => {
       const id = pipeline.id;
       assert.equal(seen.has(id), false, id);
       seen.add(id);
-      const internet = id in INTERNET_BLOCKED;
+      const inProcess = isInProcessPublicApi(id);
       const gpu = GPU.has(id);
       const sidecar = id === SIDECAR_PIPELINE_ID;
       const fastq = id === TIANHE_FASTQ_SCRIPT_ID;
       const runTask = hasTianheRunTask(id);
-      const flags = [internet, gpu, sidecar, fastq, runTask].filter(Boolean);
+      const flags = [inProcess, gpu, sidecar, fastq, runTask].filter(Boolean);
       assert.equal(flags.length, 1, `${id} flags=${flags.length}`);
       if (runTask) assert.ok(HOST.has(id) || ANALYSIS.has(id), id);
     }
@@ -120,8 +121,10 @@ describe("Tianhe SKU matrix", () => {
     for (const id of [...ANALYSIS_PY_RUNNER_IDS, ...HOST_OFFLOAD_RUNNER_IDS, ...GPU_WEIGHT_SKU_IDS]) {
       assert.equal(runners.has(id), true, id);
     }
-    for (const id of Object.keys(INTERNET_BLOCKED)) {
+    assert.equal(IN_PROCESS_PUBLIC_API_IDS.length, 4);
+    for (const id of IN_PROCESS_PUBLIC_API_IDS) {
       assert.equal(runners.has(id), false, id);
+      assert.equal(isInProcessPublicApi(id), true, id);
     }
     assert.equal(runners.has(TIANHE_FASTQ_SCRIPT_ID), false);
     assert.equal(runners.has(SIDECAR_PIPELINE_ID), false);
@@ -157,13 +160,23 @@ describe("Tianhe SKU matrix", () => {
       assert.equal(resolveApproveAdapter({ pipelineId: TIANHE_FASTQ_SCRIPT_ID, chainOrchestration: false }), "tianhe-yh");
       assert.equal(resolveApproveAdapter({ pipelineId: SIDECAR_PIPELINE_ID, chainOrchestration: false }), "biogenius");
       assert.equal(resolveApproveAdapter({ pipelineId: "bulk-rnaseq-v1", chainOrchestration: true }), "biogenius");
-      for (const id of Object.keys(INTERNET_BLOCKED)) {
-        assert.match(productionClusterBlocker(id) || "", /外网|没有外网/);
-        assert.throws(
-          () => resolveApproveAdapter({ pipelineId: id, chainOrchestration: false }),
-          (error: unknown) => error instanceof ProductionComputeError && /外网|没有外网/.test((error as Error).message),
-        );
+      for (const id of IN_PROCESS_PUBLIC_API_IDS) {
+        assert.equal(productionClusterBlocker(id), null, id);
+        assert.equal(productionInProcessRefusal(id), null, id);
+        assert.equal(resolveApproveAdapter({ pipelineId: id, chainOrchestration: false }), "local", id);
+        const pin = pipelineRuntimePin(getPipeline(id));
+        assert.equal(pin.queue, "local", id);
+        assert.doesNotMatch(pin.script, /run_task\.sh/, id);
       }
+      process.env.BIOGENIUS_AGENT_PIPELINES = IN_PROCESS_PUBLIC_API_IDS.join(",");
+      for (const id of IN_PROCESS_PUBLIC_API_IDS) {
+        assert.equal(resolveApproveAdapter({ pipelineId: id, chainOrchestration: false }), "local", id);
+      }
+      process.env.BIOGENIUS_AGENT_PIPELINES = "";
+      process.env.HPC_ADAPTER = "mock";
+      assert.equal(resolveApproveAdapter({ pipelineId: "literature-search-v1", chainOrchestration: false }), "mock");
+      process.env.HPC_ADAPTER = "tianhe-stub";
+      assert.equal(resolveApproveAdapter({ pipelineId: "literature-search-v1", chainOrchestration: false }), "tianhe-stub");
       process.env.HPC_ADAPTER = "mock";
       assert.equal(resolveApproveAdapter({ pipelineId: "plot-agent-v1", chainOrchestration: false }), "mock");
       process.env.HPC_ADAPTER = "hpc-agent";
@@ -193,11 +206,14 @@ describe("Tianhe SKU matrix", () => {
     try {
       process.env.BIOGENIUS_FORCE_TIANHE = "1";
       assert.match(productionInProcessRefusal("plot-agent-v1") || "", /天河/);
-      assert.match(productionInProcessRefusal("literature-search-v1") || "", /PubMed|外网/);
+      for (const id of IN_PROCESS_PUBLIC_API_IDS) {
+        assert.equal(productionInProcessRefusal(id), null, id);
+      }
       assert.match(productionInProcessRefusal("protein-design-v1") || "", /ft_test|NVIDIA|GPU/);
       process.env.NODE_ENV = "production";
       process.env.BIOGENIUS_FORCE_TIANHE = "0";
       assert.match(productionInProcessRefusal("bulk-rnaseq-v1") || "", /天河/);
+      assert.equal(productionInProcessRefusal("literature-search-v1"), null);
       process.env.NODE_ENV = "test";
       delete process.env.BIOGENIUS_FORCE_TIANHE;
       assert.equal(productionInProcessRefusal("plot-agent-v1"), null);
@@ -240,9 +256,17 @@ describe("Tianhe SKU matrix", () => {
     assert.match(doc, /ft_test/);
     assert.match(doc, /PubMed/);
     assert.match(doc, /ln3/);
+    assert.match(doc, /in-process exception/);
+    assert.doesNotMatch(doc, /生产机也不再代为|生产环境不代为/);
+    for (const id of IN_PROCESS_PUBLIC_API_IDS) {
+      assert.match(doc, new RegExp(id));
+    }
     const agent = await readFile(join(process.cwd(), "deploy/hpc-agent/biogenius_hpc_agent.py"), "utf8");
     for (const id of ["plot-agent-v1", "fba-metabolic-v1", "bulk-rnaseq-v1", "spatial-agent-v1"]) {
       assert.match(agent, new RegExp(`"${id}"`));
+    }
+    for (const id of IN_PROCESS_PUBLIC_API_IDS) {
+      assert.doesNotMatch(agent, new RegExp(`"${id}"`));
     }
     const sync = await readFile(join(process.cwd(), "scripts/sync-tianhe-pipelines.sh"), "utf8");
     assert.match(sync, /host_offload\.py/);

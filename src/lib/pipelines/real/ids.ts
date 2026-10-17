@@ -2,11 +2,14 @@
  * Real Phase 1 runners.
  *
  * Light SKUs keep an in-process copy for tests and the local adapter, with
- * input-size guards. Production does not run that copy: NODE_ENV=production
- * or BIOGENIUS_FORCE_TIANHE=1 submits them through Tianhe (see
- * src/lib/hpc/prod-offhost.ts and docs/tianhe-sku-matrix.md). Heavy SKUs are
- * submitted to Tianhe yhbatch; the in-process copies exist so tests and local
- * adapters can recompute the same contract on small inputs.
+ * input-size guards. Production does not run that copy, except the four
+ * public-API SKUs (literature, database, structure, pharmacology): Tianhe
+ * nodes have no internet, so those stay on the web host. Every other analysis
+ * SKU is submitted through Tianhe when NODE_ENV=production or
+ * BIOGENIUS_FORCE_TIANHE=1 (see src/lib/hpc/prod-offhost.ts and
+ * docs/tianhe-sku-matrix.md). Heavy SKUs are submitted to Tianhe yhbatch; the
+ * in-process copies exist so tests and local adapters can recompute the same
+ * contract on small inputs.
  *
  * Kept free of catalog imports so maturity / formalUse can share the sets.
  */

@@ -244,7 +244,7 @@
   {
     "id": "structure-query-v1",
     "name": "结构查询 / 分子对接",
-    "description": "只读查询 PDB 与 AlphaFold（计算节点没有外网，生产环境不代为查询） 公开接口。没有对接引擎时，Vina / DiffDock 请求失败，不返回占位姿势。网络关闭、超时或 HTTP 错误时整次失败。",
+    "description": "只读查询 PDB 与 AlphaFold 公开接口。天河计算节点没有外网，这项查询留在生产机进程内完成。没有对接引擎时，Vina / DiffDock 请求失败，不返回占位姿势。网络关闭、超时或 HTTP 错误时整次失败。",
     "priceFen": 500,
     "priceMode": "per_run",
     "defaultCpus": 4,
@@ -299,7 +299,7 @@
   {
     "id": "literature-search-v1",
     "name": "文献检索",
-    "description": "只读调用 PubMed E-utilities（计算节点没有外网，生产环境不代为检索）（esearch 与 efetch）。网络关闭、超时或无命中时作业失败，不返回占位文献。不检索 Scholar 或 arXiv，也不向 PubMed 写入。",
+    "description": "只读调用 PubMed E-utilities（esearch 与 efetch）。天河计算节点没有外网，这项查询留在生产机进程内完成。网络关闭、超时或无命中时作业失败，不返回占位文献。不检索 Scholar 或 arXiv，也不向 PubMed 写入。",
     "priceFen": 80,
     "priceMode": "per_run",
     "defaultCpus": 1,
@@ -442,7 +442,7 @@
   {
     "id": "pharmacology-admet-v1",
     "name": "ADMET / 药物安全查询",
-    "description": "只读查询 openFDA（计算节点没有外网，生产环境不代为查询） 不良事件与药品标签相互作用。本地 ADMET 模型未安装时失败，不返回预测值。网络关闭或空结果时整次失败。",
+    "description": "只读查询 openFDA 不良事件与药品标签相互作用。天河计算节点没有外网，这项查询留在生产机进程内完成。本地 ADMET 模型未安装时失败，不返回预测值。网络关闭或空结果时整次失败。",
     "priceFen": 400,
     "priceMode": "per_run",
     "defaultCpus": 2,
@@ -486,7 +486,7 @@
   {
     "id": "database-query-v1",
     "name": "生物医学数据库查询",
-    "description": "只查询 UniProt、GEO、ClinVar 公开接口。超时或 HTTP 4xx 失败，不返回占位记录。本地数据驱动分析，不提交天河。",
+    "description": "只查询 UniProt、GEO、ClinVar 公开接口。天河计算节点没有外网，这项查询留在生产机进程内完成。超时或 HTTP 4xx 失败，不返回占位记录。",
     "priceFen": 100,
     "priceMode": "per_run",
     "defaultCpus": 1,

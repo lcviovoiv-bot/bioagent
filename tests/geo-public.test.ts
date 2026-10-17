@@ -221,6 +221,12 @@ describe("public capability catalog", () => {
       assert.equal(sku?.live, true, id);
       assert.match(sku?.summary ?? "", /已呼叫|VCF/, id);
     }
+    for (const id of ["literature-search-v1", "database-query-v1", "structure-query-v1", "pharmacology-admet-v1"]) {
+      const sku = skus.find((item) => item.id === id);
+      assert.ok(sku, id);
+      assert.match(sku?.summary ?? "", /不提交到国家超算长沙（天河）/, id);
+      assert.match(sku?.summary ?? "", /外网/, id);
+    }
     const page = read("src/app/capabilities/page.tsx");
     assert.doesNotMatch(page, /hic-v1|chipseq-v1|wgs-v1|wes-v1|Hi-C|ChIP/);
     assert.match(page, /国家超算长沙（天河）/);

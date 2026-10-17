@@ -93,19 +93,18 @@ export const TIANHE_FASTQ_SCRIPT_ID = "bulk-rnaseq-fastq-v1";
 export const SIDECAR_PIPELINE_ID = "biogenius-v1";
 
 /**
- * Public HTTP APIs. Compute nodes have no internet, and the production host
- * must not call them either once the off-host policy is on.
+ * Public HTTP APIs. Tianhe compute nodes have no internet, so these four
+ * stay in-process on the Tencent production host. They are the only analysis
+ * SKUs allowed to compute there. Do not add a cluster runner for them.
  */
-export const INTERNET_BLOCKED: Record<string, string> = {
-  "literature-search-v1":
-    "literature-search-v1 只读 PubMed E-utilities。天河计算节点没有外网，生产机也不再代为检索。没有可在集群上完成的离线文献库。",
-  "database-query-v1":
-    "database-query-v1 只读 UniProt、GEO、ClinVar。天河计算节点没有外网，生产机也不再代为查询。没有可在集群上完成的离线库。",
-  "structure-query-v1":
-    "structure-query-v1 只读 PDB 与 AlphaFold。天河计算节点没有外网，对接引擎也不在节点上。生产机不再代为查询。",
-  "pharmacology-admet-v1":
-    "pharmacology-admet-v1 只读 openFDA。天河计算节点没有外网，本地 ADMET 模型也未安装。生产机不再代为查询。",
-};
+export const IN_PROCESS_PUBLIC_API_IDS = [
+  "literature-search-v1",
+  "database-query-v1",
+  "structure-query-v1",
+  "pharmacology-admet-v1",
+] as const;
+
+const IN_PROCESS_PUBLIC_API = new Set<string>(IN_PROCESS_PUBLIC_API_IDS);
 
 const RUN_TASK = new Set<string>([...ANALYSIS_PY_RUNNER_IDS, ...HOST_OFFLOAD_RUNNER_IDS]);
 
@@ -122,22 +121,28 @@ export function isTianheFastqScript(pipelineId: string): boolean {
   return pipelineId === TIANHE_FASTQ_SCRIPT_ID;
 }
 
+export function isInProcessPublicApi(pipelineId: string): boolean {
+  return IN_PROCESS_PUBLIC_API.has(pipelineId);
+}
+
 /**
  * SKUs that cannot finish on this cluster. Null means the caller may submit
- * (or, when the policy is off, keep the local/dev path). GPU weight SKUs are
- * left to gpuWeightRefusal so a real GPU partition can still be wired later
+ * (or, when the policy is off, keep the local/dev path). The four public-API
+ * SKUs finish on the web host, so they are not blocked here. GPU weight SKUs
+ * stay on gpuWeightRefusal so a real GPU partition can still be wired later
  * without inventing ft_test as a GPU queue.
  */
 export function productionClusterBlocker(pipelineId: string, env: NodeJS.ProcessEnv = process.env): string | null {
   if (!productionOffHostCompute(env)) return null;
-  return INTERNET_BLOCKED[pipelineId] ?? null;
+  // The public-API exception is routed in-process. GPU stays on the weight gate.
+  if (isInProcessPublicApi(pipelineId)) return null;
+  return null;
 }
 
 /** In-process entry points throw this while the off-host policy is on. */
 export function productionInProcessRefusal(pipelineId: string, env: NodeJS.ProcessEnv = process.env): string | null {
   if (!productionOffHostCompute(env)) return null;
-  const internet = INTERNET_BLOCKED[pipelineId];
-  if (internet) return internet;
+  if (isInProcessPublicApi(pipelineId)) return null;
   if (isGpuWeightSku(pipelineId)) {
     return (
       `${pipelineId} 的推理脚本在 pipelines/tianhe/gpu_infer.py，但当前账号只有 ft_test / mt_test，没有 NVIDIA GPU 分区，权重也不在仓库里。` +

@@ -520,7 +520,7 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "structure-query-v1",
     name: "结构查询 / 分子对接",
     description:
-      "只读查询 PDB 与 AlphaFold（计算节点没有外网，生产环境不代为查询） 公开接口。没有对接引擎时，Vina / DiffDock 请求失败，不返回占位姿势。网络关闭、超时或 HTTP 错误时整次失败。",
+      "只读查询 PDB 与 AlphaFold 公开接口。天河计算节点没有外网，这项查询留在生产机进程内完成。没有对接引擎时，Vina / DiffDock 请求失败，不返回占位姿势。网络关闭、超时或 HTTP 错误时整次失败。",
     priceFen: 500,
     priceMode: "per_run",
     priceCopy: creditsCopy(500, "次"),
@@ -953,13 +953,13 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
   if (p.id === "mirna-seq-v1") return ["读取 miRNA 计数与分组", "Welch + BH", "回传 mirna_deg.tsv"];
   if (p.id === "methylation-v1") return ["读取 beta 与分组", "差异甲基化", "合并邻近显著 CpG", "回传 cpg_diff.tsv 与 dmr.tsv"];
   if (p.id === "chromatin-state-v1") return ["读取组蛋白信号表", "按列取最大", "回传 states.tsv"];
-  if (p.id === "literature-search-v1") return ["读取查询词", "只读 esearch 与 efetch", "网络失败则停止", "回传 papers.tsv"];
+  if (p.id === "literature-search-v1") return ["读取查询词", "生产机只读 esearch 与 efetch", "网络失败则停止", "回传 papers.tsv"];
   if (p.id === "longread-v1") return ["读取 BAM、PAF 或 SV 表", "汇总比对或变异类型", "拒绝组装请求", "回传 alignment_summary.tsv 或 sv_summary.tsv"];
   if (p.id === "gwas-v1") return ["读取 summary statistics", "计算 lambda GC 与 5e-8 位点", "拒绝基因型调用", "回传 hits.tsv 与 gwas_qc.tsv"];
   if (p.id === "heritability-v1") return ["核对离线 LD score 表", "缺表则失败", "卡方对 LD score 做最小二乘", "回传 h2.tsv"];
   if (p.id === "protocols-lookup-v1") return ["读取查询词", "只查仓库内离线索引", "未命中或要求抓取则失败", "回传 protocols.tsv"];
-  if (p.id === "structure-query-v1") return ["读取 query.tsv", "只读 PDB 或 AlphaFold", "对接请求则失败", "回传 structures.tsv"];
-  if (p.id === "pharmacology-admet-v1") return ["读取 query.tsv", "只读 openFDA 不良事件或标签相互作用", "本地模型请求则失败", "回传 safety.tsv"];
+  if (p.id === "structure-query-v1") return ["读取 query.tsv", "生产机只读 PDB 或 AlphaFold", "对接请求则失败", "回传 structures.tsv"];
+  if (p.id === "pharmacology-admet-v1") return ["读取 query.tsv", "生产机只读 openFDA 不良事件或标签相互作用", "本地模型请求则失败", "回传 safety.tsv"];
   if (p.id === "fba-metabolic-v1") return ["读取小型 SBML", "有界线性规划", "解不出或超出上限则拒绝", "回传 fluxes.tsv"];
   if (p.id === "synbio-circuit-v1") return ["读取短 DNA", "统计 GC 与密码子", "拒绝 SBML 仿真与密码子优化"];
   if (p.id === "bioengineering-v1") return ["只接受短扩增子克隆", "复用编辑结局分类", "其他模式拒绝"];
@@ -1004,18 +1004,18 @@ export function catalogHonestyNote(id: string): string {
   if (id === "atac-bulk-v1") return "天河对 peak 计数做差异可及性；不跑 MACS2 callpeak";
   if (id === "mirna-seq-v1") return "天河对 miRNA 计数做差异；不做短读比对";
   if (id === "methylation-v1") return "天河对 beta 值做差异甲基化并合并邻近位点；不跑 Bismark";
-  if (id === "database-query-v1") return "只查 UniProt、GEO、ClinVar；超时或 HTTP 4xx 失败，不写占位记录";
+  if (id === "database-query-v1") return "UniProt、GEO、ClinVar 在生产机进程内只读查询；天河节点无外网。超时或 HTTP 4xx 失败，不写占位记录";
   if (id === "cancer-cnv-v1") return "天河汇总已有 segment 的 |log2|≥0.3 区间；不跑 ASCAT，不做 NMF";
   if (id === "enhancer-gene-v1") return "天河按 100 kb 距离连接增强子与基因；不是 ABC";
   if (id === "chromatin-state-v1") return "天河组蛋白信号列最大值；不是 ChromHMM";
-  if (id === "literature-search-v1") return "PubMed E-utilities；天河节点无外网，生产环境不代为检索";
+  if (id === "literature-search-v1") return "PubMed E-utilities 在生产机进程内只读检索；天河节点无外网";
   if (id === "st-agent-v1") return "天河上串联已上线空间专家；缺一步即失败；不调用 spatial-r";
   if (id === "longread-v1") return "天河汇总已有 BAM/PAF 或结构变异表；拒绝 de novo 组装";
   if (id === "gwas-v1") return "天河或本地对 summary statistics 做表级质控；不是全基因组关联调用器";
   if (id === "heritability-v1") return "仅在离线 LD score 表齐全时做表级回归；缺分数即失败，不下载参考 LD";
   if (id === "protocols-lookup-v1") return "只检索仓库内离线方案索引；未命中或要求抓取网站时失败";
-  if (id === "structure-query-v1") return "PDB 与 AlphaFold 需要外网；天河节点无外网，对接引擎也不在节点上";
-  if (id === "pharmacology-admet-v1") return "openFDA 需要外网；天河节点无外网，本地 ADMET 模型未安装";
+  if (id === "structure-query-v1") return "PDB 与 AlphaFold 在生产机进程内只读查询；天河节点无外网，对接引擎不在节点上";
+  if (id === "pharmacology-admet-v1") return "openFDA 在生产机进程内只读查询；天河节点无外网，本地 ADMET 模型未安装";
   if (id === "fba-metabolic-v1") return "天河上解小型 SBML 线性规划；更大模型、速率规则或求解失败时拒绝";
   if (id === "synbio-circuit-v1") return "短 DNA 的 GC 与密码子计数；不做优化，不仿真回路";
   if (id === "bioengineering-v1") return "只复用短扩增子编辑结局；其他生物工程模式拒绝";
