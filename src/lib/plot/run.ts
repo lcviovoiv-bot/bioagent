@@ -44,6 +44,20 @@ import {
   type DotPlotRow,
 } from "@/lib/plot/svg-renderers";
 import { isSupportedKind, plotFamily, type PlotFamily } from "@/lib/plot/kind-family";
+import {
+  ZS_DOWN,
+  ZS_FONT,
+  ZS_INK,
+  ZS_NS,
+  ZS_UP,
+  classicAxes,
+  formatTick,
+  groupColor,
+  niceTicks,
+  publicationProvenanceJson,
+  pubTitle,
+  seriesColor,
+} from "@/lib/plot/publication-style";
 
 const PLOT_SCRIPT = fileURLToPath(new URL("../plan/plot_figures.py", import.meta.url));
 
@@ -63,8 +77,7 @@ export {
 } from "@/lib/plot/captions";
 
 const PAPER_BG = "#ffffff";
-const AXIS = "#334155";
-const INK = "#0f172a";
+const INK = ZS_INK;
 
 function xmlText(value: string): string {
   return value
@@ -82,9 +95,8 @@ function svgWrap(inner: string, w = 640, h = 420) {
 </svg>`);
 }
 
-function titleText(kind: PlotKind, title: string | undefined, w: number): string {
-  const text = xmlText(figureTitle(kind, title));
-  return `<text x="${w / 2}" y="28" text-anchor="middle" fill="${INK}" font-size="16" font-family="sans-serif">${text}</text>`;
+function titleText(kind: PlotKind, title: string | undefined, _w: number): string {
+  return pubTitle(figureTitle(kind, title));
 }
 
 function degTable(rows: DegRow[]): string {
@@ -120,15 +132,22 @@ export function volcanoSvgFallback(
   const dots = points
     .slice(0, 800)
     .map((p) => {
-      const fill = p.up ? "#dc2626" : p.down ? "#2563eb" : "#94a3b8";
+      const fill = p.up ? ZS_UP : p.down ? ZS_DOWN : ZS_NS;
       return `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2.2" fill="${fill}" opacity="0.85"/>`;
     })
     .join("");
-  const axes = `
-  <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="${AXIS}" stroke-width="1.5"/>
-  <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${h - pad}" stroke="${AXIS}" stroke-width="1.5"/>
-  <text x="${w / 2}" y="${h - 14}" text-anchor="middle" fill="${AXIS}" font-size="12" font-family="sans-serif">log2 fold change</text>
-  <text x="16" y="${h / 2}" text-anchor="middle" fill="${AXIS}" font-size="12" font-family="sans-serif" transform="rotate(-90 16 ${h / 2})">-log10 adjusted p</text>`;
+  const xTicks = niceTicks(-maxAbsX, maxAbsX, 4).map((t) => ({ at: sx(t), label: formatTick(t) }));
+  const yTicks = niceTicks(0, maxY, 4).map((t) => ({ at: sy(t), label: formatTick(t) }));
+  const axes = classicAxes({
+    left: pad,
+    top: pad,
+    right: w - pad,
+    bottom: h - pad,
+    xlab: "log2 fold change",
+    ylab: "-log10 adjusted p",
+    xTicks,
+    yTicks,
+  });
   return svgWrap(`${titleText("volcano", title, w)}${axes}${dots}`, w, h);
 }
 
@@ -248,22 +267,11 @@ export function barSvg(
       const bh = (values[i] / max) * (h - pad * 2);
       const x = pad + i * bw + 8;
       const y = h - pad - bh;
-      return `<rect x="${x}" y="${y}" width="${Math.max(8, bw - 16)}" height="${bh}" fill="#1f6aa5" rx="4"/>
-        <text x="${x + (bw - 16) / 2}" y="${h - pad + 16}" text-anchor="middle" fill="${INK}" font-size="10" font-family="sans-serif">${xmlText(lab)}</text>`;
+      return `<rect x="${x}" y="${y}" width="${Math.max(8, bw - 16)}" height="${bh}" fill="${ZS_DOWN}"/>
+        <text x="${x + (bw - 16) / 2}" y="${h - pad + 16}" text-anchor="middle" fill="${INK}" font-size="10" font-family="${ZS_FONT}">${xmlText(lab)}</text>`;
     })
     .join("");
-  return svgWrap(`${titleText(kind, title, w)}${bars}`);
-}
-
-function niceTicks(min: number, max: number, count = 5): number[] {
-  const span = max - min || 1;
-  const raw = span / count;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
-  const first = Math.ceil(min / step) * step;
-  const ticks: number[] = [];
-  for (let t = first; t <= max + step * 1e-6; t += step) ticks.push(Number(t.toFixed(10)));
-  return ticks;
+  return svgWrap(`${titleText(kind, title, w)}${classicAxes({ left: pad, top: pad, right: w - pad, bottom: h - pad, ylab: "value" })}${bars}`);
 }
 
 /** PCA scatter with axes, ticks and variance-labelled axis titles. */
@@ -292,35 +300,18 @@ export function pcaSvg(
   const y1 = yMax + (yMax - yMin || 1) * padFrac;
   const sx = (x: number) => left + ((x - x0) / (x1 - x0)) * (w - left - right);
   const sy = (y: number) => h - bottom - ((y - y0) / (y1 - y0)) * (h - top - bottom);
-  const fmt = (v: number) => (Math.abs(v) >= 100 || Number.isInteger(v) ? v.toFixed(0) : v.toPrecision(2));
-  const xt = niceTicks(x0, x1)
-    .map(
-      (t) =>
-        `<line x1="${sx(t).toFixed(1)}" y1="${h - bottom}" x2="${sx(t).toFixed(1)}" y2="${h - bottom + 5}" stroke="${AXIS}"/>` +
-        `<text x="${sx(t).toFixed(1)}" y="${h - bottom + 18}" text-anchor="middle" fill="${INK}" font-size="11" font-family="Arial, Helvetica, sans-serif">${fmt(t)}</text>`,
-    )
-    .join("");
-  const yt = niceTicks(y0, y1)
-    .map(
-      (t) =>
-        `<line x1="${left - 5}" y1="${sy(t).toFixed(1)}" x2="${left}" y2="${sy(t).toFixed(1)}" stroke="${AXIS}"/>` +
-        `<text x="${left - 8}" y="${(sy(t) + 4).toFixed(1)}" text-anchor="end" fill="${INK}" font-size="11" font-family="Arial, Helvetica, sans-serif">${fmt(t)}</text>`,
-    )
-    .join("");
+  const xTicks = niceTicks(x0, x1).map((t) => ({ at: sx(t), label: formatTick(t) }));
+  const yTicks = niceTicks(y0, y1).map((t) => ({ at: sy(t), label: formatTick(t) }));
   const dots = points
     .map(
       (p) =>
-        `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="4" fill="#0072B2" opacity="0.9"><title>${xmlText(p.label)}</title></circle>`,
+        `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="4" fill="${ZS_DOWN}" opacity="0.9"><title>${xmlText(p.label)}</title></circle>`,
     )
     .join("");
-  const font = 'font-family="Arial, Helvetica, sans-serif"';
   return svgWrap(
-    `<text x="${left}" y="26" fill="${INK}" font-size="14" ${font}>${xmlText(title)}</text>
-  <line x1="${left}" y1="${h - bottom}" x2="${w - right}" y2="${h - bottom}" stroke="${AXIS}"/>
-  <line x1="${left}" y1="${top}" x2="${left}" y2="${h - bottom}" stroke="${AXIS}"/>
-  ${xt}${yt}${dots}
-  <text x="${(left + w - right) / 2}" y="${h - 14}" text-anchor="middle" fill="${INK}" font-size="12" ${font}>${xmlText(xlab)}</text>
-  <text x="16" y="${(top + h - bottom) / 2}" text-anchor="middle" fill="${INK}" font-size="12" ${font} transform="rotate(-90 16 ${(top + h - bottom) / 2})">${xmlText(ylab)}</text>`,
+    `${pubTitle(title, left)}
+  ${classicAxes({ left, top, right: w - right, bottom: h - bottom, xlab, ylab, xTicks, yTicks })}
+  ${dots}`,
     w,
     h,
   );
@@ -404,6 +395,7 @@ function indexFor(kind: string, extra: string): string {
   return `# 图表索引
 
 - \`${kind}.svg\` — ${extra}
+- \`${kind}.provenance.json\` — Okabe–Ito，DejaVu Sans，印刷尺寸，450 dpi 栅格目标
 
 结果表是 \`results/result.tsv\`，由输入表计算，不是占位计数。
 `;
@@ -522,12 +514,9 @@ function parseEnrichment(text: string): DotPlotRow[] {
     .filter((p) => p.label);
 }
 
-/** Deterministic palette index so a re-render of the same group order paints same colour. */
+/** Deterministic palette index so a re-render of the same group order paints the same colour. */
 function colorForGroup(name: string): string {
-  const palette = ["#c0392b", "#2471a3", "#1e8449", "#b9770e", "#6c3483", "#1a5276"];
-  let h = 0;
-  for (let i = 0; i < name.length; i += 1) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  return palette[h % palette.length];
+  return groupColor(name);
 }
 
 // ---------- runPlot dispatcher ----------
@@ -926,9 +915,9 @@ async function runFamilyPath(
           table = ["label\thr\tlower\tupper", ...items.map((it) => `${it.label}\t${it.hr}\t${it.lower}\t${it.upper}`)].join("\n") + "\n";
           summary = summaryBlock({ n: items.length, kind: input.kind, input: sourceName });
         } else {
-          // Keep the family-computed title (figureTitle(input.kind, …)) so
-          // km_pooled etc. render under their own scientific title.
-          return runKmPath({ kind: "km", sourceText: input.sourceText, outDir: input.outDir, title, sourceName: input.sourceName }, started);
+          // Keep the requested kind so km_pooled and the other survival
+          // curves are their own figure, with the family title already resolved.
+          return runKmPath({ ...input, title }, started);
         }
         break;
       }
@@ -1117,6 +1106,10 @@ async function runVolcanoPath(
     rmSync(scratch, { recursive: true, force: true });
   }
   const summary = readFileSync(join(input.outDir, "results", "summary.tsv"), "utf8");
+  const volcanoSvgText = readFileSync(join(input.outDir, "volcano.svg"), "utf8");
+  const volcanoProv = publicationProvenanceJson("volcano", volcanoSvgText);
+  writeFileSync(join(input.outDir, "volcano.provenance.json"), volcanoProv);
+  writeFileSync(join(input.outDir, "figures", "volcano.provenance.json"), volcanoProv);
   const log = `[plot] kind=volcano ms=${Date.now() - started} genes=${summaryValue(summary, "n_plotted")} up=${summaryValue(summary, "n_up")} down=${summaryValue(summary, "n_down")} ns=${summaryValue(summary, "n_ns")} capped=${summaryValue(summary, "n_padj_capped")}${usedFallback ? " renderer=svg-fallback" : ""}\n`;
   return { file: join(input.outDir, "volcano.svg"), log };
 }
@@ -1315,16 +1308,15 @@ function runKmPath(
   const rows = parseSurvival(input.sourceText);
   if (!rows.length) throw new Error("km input needs time, event, group columns");
   const groupNames = [...new Set(rows.map((r) => r.group || "all"))];
-  const COLORS = ["#c0392b", "#2471a3", "#1e8449", "#b9770e", "#6c3483", "#1a5276"];
   const curves = groupNames.map((g, idx) => ({
     name: g,
-    color: COLORS[idx % COLORS.length],
+    color: seriesColor(idx),
     curve: kaplanMeier(
       rows.filter((r) => r.group === g).map((r) => r.time),
       rows.filter((r) => r.group === g).map((r) => r.event),
     ),
   }));
-  const svg = kmSvg(curves, figureTitle("km", input.title));
+  const svg = kmSvg(curves, figureTitle(input.kind, input.title));
   const table = ["time\tevent\tgroup", ...rows.map((r) => `${r.time}\t${r.event}\t${r.group}`)].join("\n") + "\n";
   const summary = summaryBlock({
     n_subjects: rows.length,
@@ -1333,7 +1325,7 @@ function runKmPath(
     kind: "km",
     input: input.sourceName || "",
   });
-  return writeKind(input, "km", svg, "Kaplan-Meier survival curve per group", table, summary, started);
+  return writeKind(input, input.kind, svg, "Kaplan-Meier survival curve per group", table, summary, started);
 }
 
 async function writeKind(
@@ -1345,9 +1337,13 @@ async function writeKind(
   summary: string,
   started: number,
 ): Promise<{ file: string; log: string }> {
+  const styled = publicationSvg(svg);
+  const provenance = publicationProvenanceJson(kind, styled);
   await writeDelivery(input.outDir, [
-    { path: `${kind}.svg`, body: publicationSvg(svg) },
-    { path: `figures/${kind}.svg`, body: publicationSvg(svg) },
+    { path: `${kind}.svg`, body: styled },
+    { path: `figures/${kind}.svg`, body: styled },
+    { path: `${kind}.provenance.json`, body: provenance },
+    { path: `figures/${kind}.provenance.json`, body: provenance },
     { path: "figures/FIGURE_INDEX.md", body: indexFor(kind, note) },
     { path: "results/result.tsv", body: table },
     { path: "results/summary.tsv", body: summary },

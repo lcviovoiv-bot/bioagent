@@ -21,11 +21,12 @@ RESULT_DIR = OUT_DIR / "results" if (ROOT / "out").is_dir() else ROOT / "results
 
 WIDTH_IN, HEIGHT_IN, DPI = 8.0, 6.0, 300
 PADJ_FLOOR = 1e-300
-UP = "#c0392b"
-DOWN = "#2471a3"
-NS = "#94a3b8"
-INK = "#0f172a"
-GRID = "#64748b"
+# Same Okabe–Ito roles as pipelines/tianhe/plots/r/theme.R.
+UP = "#D55E00"
+DOWN = "#0072B2"
+NS = "#999999"
+INK = "#000000"
+GRID = "#999999"
 SKIP_TABLES = {"result.tsv", "summary.tsv", "analysis_steps.tsv"}
 SYMBOL_HEADERS = ("symbol", "gene_symbol", "genesymbol", "gene_name", "genename", "external_gene_name")
 
@@ -529,7 +530,7 @@ def draw_volcano(genes, figure):
     ax.set_title(figure["title"], fontsize=14, color=INK, pad=10)
     ax.tick_params(labelsize=10, colors=INK)
     for spine in ax.spines.values():
-        spine.set_color("#334155")
+        spine.set_color(INK)
     counts = counts_of(genes)
     handles = [
         Line2D([0], [0], marker="o", color="none", markerfacecolor=UP, markeredgecolor="none", markersize=7, label=f"Up {counts['up']}"),
@@ -717,17 +718,17 @@ def pca_svg(labels, scores, ratios):
             t += step
         return out
 
-    font = 'font-family="Arial, Helvetica, DejaVu Sans, sans-serif"'
+    font = 'font-family="DejaVu Sans, Arial, Helvetica, sans-serif"'
     parts = [
         f'<text x="{left}" y="26" fill="{INK}" font-size="14" {font}>Principal component analysis</text>',
-        f'<line x1="{left}" y1="{h - bottom}" x2="{w - right}" y2="{h - bottom}" stroke="#334155"/>',
-        f'<line x1="{left}" y1="{top}" x2="{left}" y2="{h - bottom}" stroke="#334155"/>',
+        f'<line x1="{left}" y1="{h - bottom}" x2="{w - right}" y2="{h - bottom}" stroke="#000000"/>',
+        f'<line x1="{left}" y1="{top}" x2="{left}" y2="{h - bottom}" stroke="#000000"/>',
     ]
     for t in ticks(x0, x1):
-        parts.append(f'<line x1="{sx(t):.1f}" y1="{h - bottom}" x2="{sx(t):.1f}" y2="{h - bottom + 5}" stroke="#334155"/>')
+        parts.append(f'<line x1="{sx(t):.1f}" y1="{h - bottom}" x2="{sx(t):.1f}" y2="{h - bottom + 5}" stroke="#000000"/>')
         parts.append(f'<text x="{sx(t):.1f}" y="{h - bottom + 18}" text-anchor="middle" fill="{INK}" font-size="11" {font}>{t:g}</text>')
     for t in ticks(y0, y1):
-        parts.append(f'<line x1="{left - 5}" y1="{sy(t):.1f}" x2="{left}" y2="{sy(t):.1f}" stroke="#334155"/>')
+        parts.append(f'<line x1="{left - 5}" y1="{sy(t):.1f}" x2="{left}" y2="{sy(t):.1f}" stroke="#000000"/>')
         parts.append(f'<text x="{left - 8}" y="{sy(t) + 4:.1f}" text-anchor="end" fill="{INK}" font-size="11" {font}>{t:g}</text>')
     for label, s in zip(labels, scores):
         parts.append(f'<circle cx="{sx(s[0]):.1f}" cy="{sy(s[1]):.1f}" r="4" fill="#0072B2" opacity="0.9"><title>{xml_text(str(label))}</title></circle>')
@@ -750,14 +751,14 @@ def simple_bars(labels, values, title):
         x = pad + i * bw + 8
         y = h - pad - bh
         bars.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{max(8, bw - 16):.1f}" height="{bh:.1f}" fill="#1f6aa5" rx="4"/>'
-            f'<text x="{x + (bw - 16) / 2:.1f}" y="{h - pad + 16}" text-anchor="middle" fill="#0f172a" font-size="10" font-family="DejaVu Sans, sans-serif">{xml_text(str(label))}</text>'
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{max(8, bw - 16):.1f}" height="{bh:.1f}" fill="#0072B2"/>'
+            f'<text x="{x + (bw - 16) / 2:.1f}" y="{h - pad + 16}" text-anchor="middle" fill="#000000" font-size="10" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">{xml_text(str(label))}</text>'
         )
     body = "".join(bars)
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
   <rect width="100%" height="100%" fill="#ffffff"/>
-  <text x="{w / 2}" y="28" text-anchor="middle" fill="#0f172a" font-size="16" font-family="DejaVu Sans, sans-serif">{xml_text(title)}</text>
+  <text x="{w / 2}" y="28" text-anchor="middle" fill="#000000" font-size="16" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">{xml_text(title)}</text>
   {body}
 </svg>
 '''
@@ -885,7 +886,7 @@ def draw_ma_plot(genes, figure):
     ax.set_title(figure["title"], fontsize=14, color=INK, pad=10)
     ax.tick_params(labelsize=10, colors=INK)
     for spine in ax.spines.values():
-        spine.set_color("#334155")
+        spine.set_color(INK)
     fig.subplots_adjust(left=0.14, right=0.96, bottom=0.12, top=0.88)
     return fig
 
@@ -917,7 +918,7 @@ def draw_heatmap(matrix, figure):
     ax.set_yticklabels(row_labels, fontsize=8, color=INK)
     ax.set_title(figure["title"], fontsize=13, color=INK, pad=8)
     for spine in ax.spines.values():
-        spine.set_color("#334155")
+        spine.set_color(INK)
     fig.colorbar(im, ax=ax, shrink=0.6, label="z-score")
     fig.subplots_adjust(left=0.32, right=0.96, top=0.92, bottom=0.22)
     return fig
@@ -943,12 +944,12 @@ def draw_groups(kind, groups, figure):
     if kind == "box":
         bp = ax.boxplot(samples, patch_artist=True, labels=names, widths=0.6)
         for patch in bp["boxes"]:
-            patch.set_facecolor("#1f6aa5")
+            patch.set_facecolor("#0072B2")
             patch.set_alpha(0.7)
     elif kind == "violin":
         parts = ax.violinplot(samples, positions=range(1, len(samples) + 1), widths=0.7, showmeans=False, showmedians=True)
         for body in parts["bodies"]:
-            body.set_facecolor("#2471a3")
+            body.set_facecolor("#56B4E9")
             body.set_alpha(0.6)
             body.set_edgecolor(INK)
         ax.set_xticks(range(1, len(names) + 1))
@@ -957,7 +958,7 @@ def draw_groups(kind, groups, figure):
     ax.set_title(figure["title"], fontsize=14, color=INK, pad=10)
     ax.tick_params(labelsize=10, colors=INK)
     for spine in ax.spines.values():
-        spine.set_color("#334155")
+        spine.set_color(INK)
     fig.subplots_adjust(left=0.14, right=0.96, bottom=0.16, top=0.88)
     return fig
 
@@ -978,16 +979,16 @@ def simple_ma_plot(rows, pad=50, w=640, h=420, title="MA plot"):
         for r in finite_
     )
     axes = (
-        f'<line x1="{pad}" y1="{h - pad}" x2="{w - pad}" y2="{h - pad}" stroke="#334155" stroke-width="1.5"/>'
-        f'<line x1="{pad}" y1="{pad}" x2="{pad}" y2="{h - pad}" stroke="#334155" stroke-width="1.5"/>'
-        f'<line x1="{pad}" y1="{h / 2:.1f}" x2="{w - pad}" y2="{h / 2:.1f}" stroke="#334155" stroke-dasharray="3,3"/>'
-        f'<text x="{w / 2}" y="{h - 14}" text-anchor="middle" fill="#0f172a" font-size="12" font-family="sans-serif">log2 mean expression</text>'
-        f'<text x="16" y="{h / 2}" text-anchor="middle" fill="#0f172a" font-size="12" font-family="sans-serif" transform="rotate(-90 16 {h / 2})">log2 fold change</text>'
+        f'<line x1="{pad}" y1="{h - pad}" x2="{w - pad}" y2="{h - pad}" stroke="#000000" stroke-width="1.5"/>'
+        f'<line x1="{pad}" y1="{pad}" x2="{pad}" y2="{h - pad}" stroke="#000000" stroke-width="1.5"/>'
+        f'<line x1="{pad}" y1="{h / 2:.1f}" x2="{w - pad}" y2="{h / 2:.1f}" stroke="#000000" stroke-dasharray="3,3"/>'
+        f'<text x="{w / 2}" y="{h - 14}" text-anchor="middle" fill="#000000" font-size="12" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">log2 mean expression</text>'
+        f'<text x="16" y="{h / 2}" text-anchor="middle" fill="#000000" font-size="12" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" transform="rotate(-90 16 {h / 2})">log2 fold change</text>'
     )
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
   <rect width="100%" height="100%" fill="#ffffff"/>
-  <text x="{w / 2}" y="28" text-anchor="middle" fill="#0f172a" font-size="16" font-family="sans-serif">{xml_text(title)}</text>
+  <text x="{w / 2}" y="28" text-anchor="middle" fill="#000000" font-size="16" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">{xml_text(title)}</text>
   {axes}{dots}
 </svg>
 '''
@@ -1006,18 +1007,18 @@ def simple_heatmap(row_labels, col_labels, z, title="Heatmap", pad=110, top=48):
         for j, v in enumerate(row)
     )
     rl = "".join(
-        f'<text x="{pad - 4}" y="{top + i * rh + rh * 0.8:.1f}" text-anchor="end" fill="#0f172a" font-size="8" font-family="sans-serif">{xml_text(label[:14])}</text>'
+        f'<text x="{pad - 4}" y="{top + i * rh + rh * 0.8:.1f}" text-anchor="end" fill="#000000" font-size="8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">{xml_text(label[:14])}</text>'
         for i, label in enumerate(row_labels)
     )
     cl_y = top + len(row_labels) * rh + 12
     cl = "".join(
-        f'<text x="{pad + j * cw + 2:.1f}" y="{cl_y:.1f}" fill="#0f172a" font-size="8" font-family="sans-serif" transform="rotate(50 {pad + j * cw + 2:.1f} {cl_y:.1f})">{xml_text(label[:10])}</text>'
+        f'<text x="{pad + j * cw + 2:.1f}" y="{cl_y:.1f}" fill="#000000" font-size="8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" transform="rotate(50 {pad + j * cw + 2:.1f} {cl_y:.1f})">{xml_text(label[:10])}</text>'
         for j, label in enumerate(col_labels)
     )
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" height="{height + 40:.0f}" viewBox="0 0 {width:.0f} {height + 40:.0f}">
   <rect width="100%" height="100%" fill="#ffffff"/>
-  <text x="{width / 2:.0f}" y="26" text-anchor="middle" fill="#0f172a" font-size="15" font-family="sans-serif">{xml_text(title)}</text>
+  <text x="{width / 2:.0f}" y="26" text-anchor="middle" fill="#000000" font-size="15" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">{xml_text(title)}</text>
   {cells}{rl}{cl}
 </svg>
 '''
@@ -1051,15 +1052,15 @@ def simple_groups(kind, groups, title="Box plot", pad=56, w=640, h=420):
         cx = pad + i * bw + bw / 2
         y1, y2, y3 = sy(q(0.25)), sy(q(0.75)), sy(q(0.5))
         return (
-            f'<line x1="{cx:.1f}" y1="{sy(min(values)):.1f}" x2="{cx:.1f}" y2="{sy(max(values)):.1f}" stroke="#334155"/>'
-            f'<rect x="{(cx - 16):.1f}" y="{min(y1, y2):.1f}" width="32" height="{max(2, abs(y2 - y1)):.1f}" fill="#1f6aa5" opacity="0.8"/>'
+            f'<line x1="{cx:.1f}" y1="{sy(min(values)):.1f}" x2="{cx:.1f}" y2="{sy(max(values)):.1f}" stroke="#000000"/>'
+            f'<rect x="{(cx - 16):.1f}" y="{min(y1, y2):.1f}" width="32" height="{max(2, abs(y2 - y1)):.1f}" fill="#0072B2" opacity="0.8"/>'
             f'<line x1="{(cx - 16):.1f}" y1="{y3:.1f}" x2="{(cx + 16):.1f}" y2="{y3:.1f}" stroke="#ffffff" stroke-width="2"/>'
         )
 
     def violin_path(values, i):
         if len(values) < 2:
             cy = sy(values[0] if values else min_v)
-            return f'<rect x="{pad - bw / 4:.1f}" y="{(cy - 6):.1f}" width="{bw / 2:.1f}" height="12" fill="#2471a3" opacity="0.7" rx="4"/>'
+            return f'<rect x="{pad - bw / 4:.1f}" y="{(cy - 6):.1f}" width="{bw / 2:.1f}" height="12" fill="#56B4E9" opacity="0.7"/>'
         sorted_ = sorted(values)
         step = rng / 48 or 1
         right, left = [], []
@@ -1075,22 +1076,22 @@ def simple_groups(kind, groups, title="Box plot", pad=56, w=640, h=420):
             cx = pad + i * bw + bw / 2
             right.append(f"{(cx + half):.1f},{sy(v):.1f}")
             left.insert(0, f"{(cx - half):.1f},{sy(v):.1f}")
-        return f'<path d="M {" L ".join(right)} L {" L ".join(left)} Z" fill="#2471a3" fill-opacity="0.55" stroke="#1a5276"/>'
+        return f'<path d="M {" L ".join(right)} L {" L ".join(left)} Z" fill="#56B4E9" fill-opacity="0.55" stroke="#0072B2"/>'
 
     marks = "".join(
         (violin_path(g["values"], i) if kind == "violin" else box_marks(g["values"], i))
-        + f'<text x="{pad + i * bw + bw / 2:.1f}" y="{h - pad + 16}" text-anchor="middle" fill="#0f172a" font-size="11" font-family="sans-serif">{xml_text(g["name"])}</text>'
+        + f'<text x="{pad + i * bw + bw / 2:.1f}" y="{h - pad + 16}" text-anchor="middle" fill="#000000" font-size="11" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">{xml_text(g["name"])}</text>'
         for i, g in enumerate(groups)
     )
     axes = (
-        f'<line x1="{pad}" y1="{h - pad}" x2="{w - pad}" y2="{h - pad}" stroke="#334155" stroke-width="1.5"/>'
-        f'<line x1="{pad}" y1="{pad}" x2="{pad}" y2="{h - pad}" stroke="#334155" stroke-width="1.5"/>'
-        f'<text x="16" y="{h / 2}" text-anchor="middle" fill="#0f172a" font-size="12" font-family="sans-serif" transform="rotate(-90 16 {h / 2})">value</text>'
+        f'<line x1="{pad}" y1="{h - pad}" x2="{w - pad}" y2="{h - pad}" stroke="#000000" stroke-width="1.5"/>'
+        f'<line x1="{pad}" y1="{pad}" x2="{pad}" y2="{h - pad}" stroke="#000000" stroke-width="1.5"/>'
+        f'<text x="16" y="{h / 2}" text-anchor="middle" fill="#000000" font-size="12" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" transform="rotate(-90 16 {h / 2})">value</text>'
     )
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
   <rect width="100%" height="100%" fill="#ffffff"/>
-  <text x="{w / 2}" y="28" text-anchor="middle" fill="#0f172a" font-size="16" font-family="sans-serif">{xml_text(title)}</text>
+  <text x="{w / 2}" y="28" text-anchor="middle" fill="#000000" font-size="16" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">{xml_text(title)}</text>
   {axes}{marks}
 </svg>
 '''

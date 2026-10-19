@@ -1,4 +1,5 @@
 import { browserSvg } from "@/lib/plot/browser-svg";
+import { applyPublicationChrome } from "@/lib/plot/publication-style";
 
 /**
  * Chart types that write figure files. A new kind must get a scientific title
@@ -683,7 +684,7 @@ export function figureScientificAlt(fileName: string): string {
  */
 export function publicationSvg(svg: string): string {
   const stripped = svg.replace(/<text\b[^>]*>[^<]*(?:智生|BioGenius|biogenius|云算)[^<]*<\/text>/gi, "");
-  return browserSvg(stripped);
+  return browserSvg(applyPublicationChrome(stripped));
 }
 
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
