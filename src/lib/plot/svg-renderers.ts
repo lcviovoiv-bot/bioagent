@@ -698,27 +698,6 @@ export function multiSeriesLineSvg(series: Array<{ name: string; values: number[
   return svgWrap(`${title(heading, w)}${legend}${lines}${xLabelsSvg}${axes(w, h, pad, "x", "y")}`, w, h);
 }
 
-// ----- Molecule placeholder (3D family) -----
-
-export function moleculeSvg(label = "3D molecule"): string {
-  const w = 360;
-  const h = 360;
-  const cx = w / 2;
-  const cy = h / 2;
-  const atoms = [
-    { x: cx, y: cy, r: 16, color: "#c0392b" },
-    { x: cx - 50, y: cy - 30, r: 12, color: "#1f6aa5" },
-    { x: cx + 50, y: cy - 30, r: 12, color: "#1f6aa5" },
-    { x: cx - 70, y: cy + 50, r: 10, color: "#1e8449" },
-    { x: cx + 70, y: cy + 50, r: 10, color: "#1e8449" },
-  ];
-  const bonds = [
-    [0, 1], [0, 2], [0, 3], [0, 4],
-  ].map(([a, b]) => `<line x1="${atoms[a].x}" y1="${atoms[a].y}" x2="${atoms[b].x}" y2="${atoms[b].y}" stroke="#334155" stroke-width="2"/>`).join("");
-  const circles = atoms.map((a) => `<circle cx="${a.x}" cy="${a.y}" r="${a.r}" fill="${a.color}" fill-opacity="0.85" stroke="#0f172a" stroke-width="1"/>`).join("");
-  return svgWrap(`${title(label, w)}${bonds}${circles}`, w, h);
-}
-
 // ----- Statistical helpers -----
 
 function mean(xs: number[]): number {

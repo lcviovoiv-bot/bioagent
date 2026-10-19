@@ -23,6 +23,7 @@ import {
 import { plotFamily } from "../src/lib/plot/kind-family";
 import { publicationKindPolicy } from "../src/lib/plot/publication-style";
 import type { DegRow } from "../src/lib/pipelines/deseq";
+import { WORD_CLOUD, helixAtomTable } from "./plot-structure-samples";
 
 const DEG = "gene\tlog2FC\tpadj\nA\t2\t0.001\nB\t-1.5\t0.2\n";
 const BRAND = /智生|BioGenius|biogenius|云算/;
@@ -189,6 +190,8 @@ function assertPublicationChrome(svg: string, kind: string) {
 }
 
 function sampleFor(kind: (typeof PLOT_KINDS)[number]): string {
+  if (kind === "wordcloud" || kind === "tagcloud") return WORD_CLOUD;
+  if (plotFamily(kind) === "molecule") return helixAtomTable();
   switch (kind) {
     case "volcano":
       return DEG;
