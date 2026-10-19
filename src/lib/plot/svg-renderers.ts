@@ -10,6 +10,20 @@
  * (volcano, ma_plot, heatmap, box, violin, lollipop, line, histogram);
  * unreachable kinds fall back to these SVG paths.
  */
+import { publicationSvg } from "@/lib/plot/captions";
+import {
+  ZS_AXIS as AXIS,
+  ZS_DOWN as DOWN,
+  ZS_FONT,
+  ZS_INK as INK,
+  ZS_NS as NS,
+  ZS_PAPER as PAPER,
+  ZS_UP as UP,
+  classicAxes,
+  pubTitle,
+  seriesColor,
+} from "@/lib/plot/publication-style";
+
 export {
   boxSvg,
   dotplotSvg,
@@ -18,13 +32,6 @@ export {
   scatterSvg,
 } from "@/lib/pipelines/real/plots";
 export { maPlotSvg, violinSvg, type DotPlotRow } from "@/lib/plot/svg-renderers-core";
-
-const PAPER = "#ffffff";
-const INK = "#0f172a";
-const AXIS = "#334155";
-const UP = "#c0392b";
-const DOWN = "#2471a3";
-const NS = "#94a3b8";
 
 function xml(value: string): string {
   return value
@@ -35,30 +42,19 @@ function xml(value: string): string {
 }
 
 function svgWrap(inner: string, w = 640, h = 420): string {
-  return `<?xml version="1.0" encoding="UTF-8"?>
+  return publicationSvg(`<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <rect width="100%" height="100%" fill="${PAPER}"/>
   ${inner}
-</svg>`;
+</svg>`);
 }
 
-function title(text: string, w: number): string {
-  return `<text x="${w / 2}" y="26" text-anchor="middle" fill="${INK}" font-size="15" font-family="sans-serif">${xml(text)}</text>`;
+function title(text: string, _w: number): string {
+  return pubTitle(text);
 }
 
-function axes(
-  w: number,
-  h: number,
-  pad: number,
-  xlab: string,
-  ylab: string,
-  y2 = false,
-): string {
-  return `
-  <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="${AXIS}" stroke-width="1.5"/>
-  <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${h - pad}" stroke="${AXIS}" stroke-width="1.5"/>
-  <text x="${w / 2}" y="${h - 14}" text-anchor="middle" fill="${INK}" font-size="12" font-family="sans-serif">${xml(xlab)}</text>
-  <text x="16" y="${h / 2}" text-anchor="middle" fill="${INK}" font-size="12" font-family="sans-serif" transform="rotate(-90 16 ${h / 2})">${xml(ylab)}</text>`;
+function axes(w: number, h: number, pad: number, xlab: string, ylab: string, _y2 = false): string {
+  return classicAxes({ left: pad, top: pad, right: w - pad, bottom: h - pad, xlab, ylab });
 }
 
 // ----- Distribution family: histogram / density / qq / pp_plot / ecdf -----
@@ -96,7 +92,7 @@ export function histogramSvg(
       const bh = (c / peak) * (h - pad * 2);
       const x = pad + i * bw + 1;
       const y = h - pad - bh;
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${bh.toFixed(1)}" fill="#1f6aa5" opacity="0.85"/>`;
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${bh.toFixed(1)}" fill="${DOWN}" opacity="0.85"/>`;
     })
     .join("");
   return svgWrap(`${title(heading || `${kind} plot`, w)}${axes(w, h, pad, label, "count")}${bars}`, w, h);
@@ -116,7 +112,7 @@ export function ecdfSvg(values: number[], label = "value"): string {
     d += ` L ${x.toFixed(1)},${y.toFixed(1)}`;
   });
   return svgWrap(
-    `${title("ECDF", w)}${axes(w, h, pad, label, "F(x)")}<path d="${d}" fill="none" stroke="#1f6aa5" stroke-width="2"/>`,
+    `${title("ECDF", w)}${axes(w, h, pad, label, "F(x)")}<path d="${d}" fill="none" stroke="${DOWN}" stroke-width="1.4"/>`,
     w,
     h,
   );
@@ -163,7 +159,7 @@ export function qqSvg(values: number[], label = "sample quantile"): string {
   const sx = (x: number) => pad + ((x + maxAbs) / (2 * maxAbs)) * (w - pad * 2);
   const sy = (y: number) => h - pad - ((y + maxAbs) / (2 * maxAbs)) * (h - pad * 2);
   const dots = points
-    .map((p) => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2.4" fill="#1f6aa5" opacity="0.85"/>`)
+    .map((p) => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2.4" fill="${DOWN}" opacity="0.85"/>`)
     .join("");
   return svgWrap(`${title("Q-Q plot (standardised)", w)}${axes(w, h, pad, `${label} (z)`, "theoretical (z)")}${dots}`, w, h);
 }
@@ -202,7 +198,7 @@ export function densitySvg(values: number[], label = "value"): string {
   for (let i = 0; i < xs.length; i += 1) d += ` L ${sx(xs[i]).toFixed(1)},${sy(ys[i]).toFixed(1)}`;
   d += ` L ${sx(xs[xs.length - 1]).toFixed(1)},${sy(0).toFixed(1)} Z`;
   return svgWrap(
-    `${title("Density", w)}${axes(w, h, pad, label, "density")}<path d="${d}" fill="#1f6aa5" fill-opacity="0.5" stroke="#1a5276" stroke-width="1"/>`,
+    `${title("Density", w)}${axes(w, h, pad, label, "density")}<path d="${d}" fill="${DOWN}" fill-opacity="0.35" stroke="${DOWN}" stroke-width="1"/>`,
     w,
     h,
   );
@@ -245,7 +241,7 @@ export function ridgeSvg(groups: { name: string; values: number[] }[], label = "
       let d = `M ${sx(xs[0]).toFixed(1)},${(baseY + 24).toFixed(1)}`;
       for (let k = 0; k < xs.length; k += 1) d += ` L ${sx(xs[k]).toFixed(1)},${(baseY + 24 - (ys[k] / peakLocal) * halfHeight).toFixed(1)}`;
       d += ` L ${sx(xs[xs.length - 1]).toFixed(1)},${(baseY + 24).toFixed(1)} Z`;
-      return `<text x="${pad - 8}" y="${baseY + 28}" text-anchor="end" fill="${INK}" font-size="11" font-family="sans-serif">${xml(g.name)}</text><path d="${d}" fill="#1f6aa5" fill-opacity="0.6" stroke="#1a5276"/>`;
+      return `<text x="${pad - 8}" y="${baseY + 28}" text-anchor="end" fill="${INK}" font-size="11" font-family="${ZS_FONT}">${xml(g.name)}</text><path d="${d}" fill="${seriesColor(i)}" fill-opacity="0.45" stroke="${seriesColor(i)}"/>`;
     })
     .join("");
   return svgWrap(`${title("Ridge plot", w)}${parts}`, w, h);
@@ -275,7 +271,6 @@ export function lollipopSvg(items: { label: string; value: number; color?: strin
 
 // ----- Manhattan / GWAS family -----
 
-const CHROM_COLORS = ["#1f6aa5", "#2471a3", "#1e8449", "#c0392b", "#b9770e", "#6c3483", "#17a589", "#884ea0", "#34495e"];
 
 export function manhattanSvg(points: { chrom: string; pos: number; neglog: number; label?: string }[], heading = "Manhattan plot"): string {
   const w = 760;
@@ -303,7 +298,7 @@ export function manhattanSvg(points: { chrom: string; pos: number; neglog: numbe
   const dots = points
     .map((p: any) => {
       const idx = chroms.indexOf(p.chrom);
-      const color = CHROM_COLORS[idx % CHROM_COLORS.length];
+      const color = seriesColor(idx);
       return `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.neglog).toFixed(1)}" r="2.0" fill="${color}" opacity="0.85"/>`;
     })
     .join("");
@@ -318,15 +313,14 @@ export function vennSvg(sets: { name: string; size: number }[], overlaps: Array<
   const w = 640;
   const h = 420;
   const pad = 40;
-  const palette = ["#1f6aa5", "#c0392b", "#1e8449", "#b9770e"];
   const positions: Array<{ name: string; size: number; cx: number; cy: number; r: number; color: string }> = [];
   if (sets.length === 2) {
-    positions.push({ name: sets[0].name, size: sets[0].size, cx: 220, cy: 200, r: 110, color: palette[0] });
-    positions.push({ name: sets[1].name, size: sets[1].size, cx: 420, cy: 200, r: 110, color: palette[1] });
+    positions.push({ name: sets[0].name, size: sets[0].size, cx: 220, cy: 200, r: 110, color: seriesColor(0) });
+    positions.push({ name: sets[1].name, size: sets[1].size, cx: 420, cy: 200, r: 110, color: seriesColor(1) });
   } else {
-    positions.push({ name: sets[0]?.name || "A", size: sets[0]?.size || 0, cx: 320, cy: 200, r: 110, color: palette[0] });
-    positions.push({ name: sets[1]?.name || "B", size: sets[1]?.size || 0, cx: 250, cy: 290, r: 90, color: palette[1] });
-    positions.push({ name: sets[2]?.name || "C", size: sets[2]?.size || 0, cx: 390, cy: 290, r: 90, color: palette[2] });
+    positions.push({ name: sets[0]?.name || "A", size: sets[0]?.size || 0, cx: 320, cy: 200, r: 110, color: seriesColor(0) });
+    positions.push({ name: sets[1]?.name || "B", size: sets[1]?.size || 0, cx: 250, cy: 290, r: 90, color: seriesColor(1) });
+    positions.push({ name: sets[2]?.name || "C", size: sets[2]?.size || 0, cx: 390, cy: 290, r: 90, color: seriesColor(2) });
   }
   const circles = positions
     .map((p, i) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.r}" fill="${p.color}" fill-opacity="0.35" stroke="${p.color}" stroke-width="1.5"/>`)
@@ -388,28 +382,25 @@ export function proportionSvg(rows: Array<{ label: string; parts: Record<string,
   const h = 420;
   const pad = 60;
   const groups = rows.length ? Object.keys(rows[0].parts) : [];
-  const palette = ["#1f6aa5", "#c0392b", "#1e8449", "#b9770e", "#6c3483", "#2471a3", "#16a085"];
   const bw = (w - pad * 2) / Math.max(rows.length, 1);
   const bars = rows
     .map((row, i) => {
       const total = Object.values(row.parts).reduce((a, b) => a + (b > 0 ? b : 0), 0) || 1;
-      let cursor = pad + i * bw + 2;
+      const barX = pad + i * bw + 2;
       const barW = bw - 4;
+      let yCursor = h - pad;
       const segs = groups
         .map((g, gi) => {
-          const v = row.parts[g] / total;
-          const sh = v * (h - pad * 2);
-          const y = h - pad - sh;
-          const seg = `<rect x="${cursor.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${sh.toFixed(1)}" fill="${palette[gi % palette.length]}"/>`;
-          cursor += 0;
-          return seg;
+          const sh = ((row.parts[g] > 0 ? row.parts[g] : 0) / total) * (h - pad * 2);
+          yCursor -= sh;
+          return `<rect x="${barX.toFixed(1)}" y="${yCursor.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(0, sh).toFixed(1)}" fill="${seriesColor(gi)}"/>`;
         })
         .join("");
-      return segs + `<text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${h - pad + 16}" text-anchor="middle" fill="${INK}" font-size="10" font-family="sans-serif">${xml(row.label.slice(0, 14))}</text>`;
+      return segs + `<text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${h - pad + 16}" text-anchor="middle" fill="${INK}" font-size="10" font-family="${ZS_FONT}">${xml(row.label.slice(0, 14))}</text>`;
     })
     .join("");
   const head = groups
-    .map((g, gi) => `<rect x="${pad}" y="${pad - 36 + gi * 16}" width="10" height="10" fill="${palette[gi % palette.length]}"/><text x="${pad + 16}" y="${pad - 28 + gi * 16}" fill="${INK}" font-size="10" font-family="sans-serif">${xml(g)}</text>`)
+    .map((g, gi) => `<rect x="${pad + gi * 88}" y="28" width="8" height="8" fill="${seriesColor(gi)}"/><text x="${pad + 12 + gi * 88}" y="36" fill="${INK}" font-size="10" font-family="${ZS_FONT}">${xml(g)}</text>`)
     .join("");
   return svgWrap(`${title(heading, w)}${head}${bars}`, w, h);
 }
@@ -575,7 +566,6 @@ export function pieSvg(parts: Array<{ label: string; value: number }>, heading =
   const cy = h / 2 + 6;
   const r = 140;
   const total = Math.max(1, parts.reduce((a, b) => a + b.value, 0));
-  const palette = ["#1f6aa5", "#c0392b", "#1e8449", "#b9770e", "#6c3483", "#2471a3", "#16a085", "#7d3c98"];
   let cursor = 0;
   const slices = parts
     .map((p, i) => {
@@ -588,8 +578,8 @@ export function pieSvg(parts: Array<{ label: string; value: number }>, heading =
       const x1 = cx + r * Math.cos(a1);
       const y1 = cy + r * Math.sin(a1);
       const path = inner > 0
-        ? `<path d="M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L ${(cx + inner * Math.cos(a1)).toFixed(1)} ${(cy + inner * Math.sin(a1)).toFixed(1)} A ${inner} ${inner} 0 ${large} 0 ${(cx + inner * Math.cos(a0)).toFixed(1)} ${(cy + inner * Math.sin(a0)).toFixed(1)} Z" fill="${palette[i % palette.length]}"/>`
-        : `<path d="M ${cx} ${cy} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${palette[i % palette.length]}"/>`;
+        ? `<path d="M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L ${(cx + inner * Math.cos(a1)).toFixed(1)} ${(cy + inner * Math.sin(a1)).toFixed(1)} A ${inner} ${inner} 0 ${large} 0 ${(cx + inner * Math.cos(a0)).toFixed(1)} ${(cy + inner * Math.sin(a0)).toFixed(1)} Z" fill="${seriesColor(i)}"/>`
+        : `<path d="M ${cx} ${cy} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${seriesColor(i)}"/>`;
       const mid = (a0 + a1) / 2;
       const lx = cx + (r * 0.65) * Math.cos(mid);
       const ly = cy + (r * 0.65) * Math.sin(mid);
@@ -616,7 +606,6 @@ export function radarSvg(axes: string[], series: { name: string; values: number[
       })
       .join(" ");
   };
-  const palette = ["#1f6aa5", "#c0392b", "#1e8449", "#b9770e"];
   const axisLines = axes
     .map((axis, i) => {
       const a = (i / axes.length) * 2 * Math.PI - Math.PI / 2;
@@ -625,8 +614,8 @@ export function radarSvg(axes: string[], series: { name: string; values: number[
     })
     .join("");
   const polys = series
-    .map((s, i) => `<polygon points="${ringPts(s.values)}" fill="${palette[i % palette.length]}" fill-opacity="0.2" stroke="${palette[i % palette.length]}" stroke-width="1.4"/>` +
-      `<text x="${cx - r - 12}" y="${cy + (i - series.length / 2) * 14 + 4}" fill="${palette[i % palette.length]}" font-size="10" font-family="sans-serif">${xml(s.name)}</text>`)
+    .map((s, i) => `<polygon points="${ringPts(s.values)}" fill="${seriesColor(i)}" fill-opacity="0.2" stroke="${seriesColor(i)}" stroke-width="1.4"/>` +
+      `<text x="${cx - r - 12}" y="${cy + (i - series.length / 2) * 14 + 4}" fill="${seriesColor(i)}" font-size="10" font-family="${ZS_FONT}">${xml(s.name)}</text>`)
     .join("");
   return svgWrap(`${title(heading, w)}${axisLines}${polys}`, w, h);
 }
@@ -694,18 +683,17 @@ export function multiSeriesLineSvg(series: Array<{ name: string; values: number[
   const yMax = Math.max(...all);
   const sx = (i: number) => pad + (i / Math.max(1, xLabels.length - 1)) * (w - pad * 2);
   const sy = (v: number) => h - pad - ((v - yMin) / Math.max(1e-9, yMax - yMin)) * (h - pad * 2);
-  const palette = ["#1f6aa5", "#c0392b", "#1e8449", "#b9770e", "#6c3483", "#2471a3"];
   const lines = series
     .map((s, i) => `<path d="${s.values
       .map((v, j) => `${j === 0 ? "M" : "L"} ${sx(j).toFixed(1)} ${sy(v).toFixed(1)}`)
-      .join(" ")}" fill="none" stroke="${palette[i % palette.length]}" stroke-width="1.6"/>`)
+      .join(" ")}" fill="none" stroke="${seriesColor(i)}" stroke-width="1.4"/>`)
     .join("");
   const xLabelsSvg = xLabels
     .filter((_, i) => i % Math.max(1, Math.ceil(xLabels.length / 8)) === 0)
     .map((label, idx) => `<text x="${sx(idx).toFixed(1)}" y="${h - pad + 14}" text-anchor="middle" fill="${INK}" font-size="9" font-family="sans-serif">${xml(label)}</text>`)
     .join("");
   const legend = series
-    .map((s, i) => `<rect x="${pad + i * 110}" y="${pad - 38}" width="10" height="10" fill="${palette[i % palette.length]}"/><text x="${pad + 16 + i * 110}" y="${pad - 29}" fill="${INK}" font-size="10" font-family="sans-serif">${xml(s.name.slice(0, 12))}</text>`)
+    .map((s, i) => `<rect x="${pad + i * 110}" y="32" width="8" height="8" fill="${seriesColor(i)}"/><text x="${pad + 12 + i * 110}" y="40" fill="${INK}" font-size="10" font-family="${ZS_FONT}">${xml(s.name.slice(0, 12))}</text>`)
     .join("");
   return svgWrap(`${title(heading, w)}${legend}${lines}${xLabelsSvg}${axes(w, h, pad, "x", "y")}`, w, h);
 }

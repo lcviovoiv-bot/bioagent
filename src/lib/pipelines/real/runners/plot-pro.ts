@@ -1,3 +1,4 @@
+import { seriesColor } from "@/lib/plot/publication-style";
 import { volcanoSvg } from "@/lib/plot/run";
 import { boxSvg, heatmapSvg, kmSvg, scatterSvg } from "@/lib/pipelines/real/plots";
 import {
@@ -11,8 +12,6 @@ import {
 import { findInput, headerIndex, parseTable, readMatrix, tsv } from "@/lib/pipelines/real/tables";
 import { RunnerUserError, type RealRunner, type RunnerOutput } from "@/lib/pipelines/real/types";
 import type { DegRow } from "@/lib/pipelines/deseq";
-
-const COLORS = ["#c0392b", "#2471a3", "#1e8449", "#b9770e", "#6c3483", "#1a5276"];
 
 function zscore(row: number[]): number[] {
   const m = row.reduce((a, b) => a + b, 0) / (row.length || 1);
@@ -92,7 +91,7 @@ export const plotProRunner: RealRunner = {
           id: "plot.pca",
           filename: "pca.svg",
           contents: scatterSvg(
-            pcs.scores.map((s, i) => ({ x: s[0] || 0, y: s[1] || 0, color: COLORS[uniq.indexOf(groups[i]) % COLORS.length] })),
+            pcs.scores.map((s, i) => ({ x: s[0] || 0, y: s[1] || 0, color: seriesColor(uniq.indexOf(groups[i])) })),
             "PCA",
             `PC1 (${((pcs.variance[0] || 0) * 100).toFixed(1)}%)`,
             `PC2 (${((pcs.variance[1] || 0) * 100).toFixed(1)}%)`,
@@ -143,7 +142,7 @@ export const plotProRunner: RealRunner = {
         const rows = table.rows.filter((r) => r[groupCol] === name);
         return {
           name,
-          color: COLORS[idx],
+          color: seriesColor(idx),
           curve: kaplanMeier(rows.map((r) => Number(r[timeCol])), rows.map((r) => Number(r[eventCol]))),
         };
       });
@@ -166,7 +165,7 @@ export const plotProRunner: RealRunner = {
       logs: [],
       summary: notes.join("\n"),
       method: "火山图沿用平台 SVG 渲染。热图按基因 z-score 与平均连锁排序。PCA 对 log2 表达做列中心化后取前两个主成分。两组比较使用 Welch t 检验。生存曲线为 Kaplan–Meier，两组 log-rank。",
-      limitations: "这不是 ggplot2/survminer 的出版排版，坐标与统计是真实计算结果。复杂协变量 Cox 模型不在本期。",
+      limitations: "本地 SVG 使用与天河 theme.R 相同的 Okabe–Ito 色板、DejaVu Sans 和经典坐标轴；多面板仍由 plot-pro 的 panel 一次出火山图、热图、PCA、箱线图和 Kaplan–Meier。复杂协变量 Cox 模型不在本期。",
       outputs,
     };
   },

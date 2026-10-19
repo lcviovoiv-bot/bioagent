@@ -21,6 +21,7 @@ import {
   volcanoSvg,
 } from "../src/lib/plot/run";
 import { plotFamily } from "../src/lib/plot/kind-family";
+import { publicationKindPolicy } from "../src/lib/plot/publication-style";
 import type { DegRow } from "../src/lib/pipelines/deseq";
 
 const DEG = "gene\tlog2FC\tpadj\nA\t2\t0.001\nB\t-1.5\t0.2\n";
@@ -127,6 +128,28 @@ describe("plot isolation", () => {
       const svg = await readFile(result.file, "utf8");
       assert.equal(BRAND.test(svg), false, kind);
       assert.match(svg, new RegExp(SCIENTIFIC_TITLES[kind].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+      assertPublicationChrome(svg, kind);
+      const prov = JSON.parse(await readFile(join(outDir, `${kind}.provenance.json`), "utf8")) as {
+        kind: string;
+        palette: string;
+        png_dpi: number;
+        font_family: string;
+        style: string;
+        width_mm: number;
+        base_pt: number;
+        geometry_note?: string;
+      };
+      assert.equal(prov.kind, kind);
+      assert.equal(prov.style, "publication");
+      assert.equal(prov.palette, "okabe-ito");
+      assert.equal(prov.png_dpi, 450);
+      assert.equal(prov.base_pt, 7);
+      assert.match(prov.font_family, /DejaVu Sans/);
+      assert.ok(prov.width_mm > 40, `${kind} width_mm ${prov.width_mm}`);
+      const policy = publicationKindPolicy(kind);
+      assert.equal(policy.styled, true, kind);
+      if (policy.note) assert.equal(prov.geometry_note, policy.note, kind);
+      else assert.equal(prov.geometry_note, undefined, kind);
       const titles = [...svg.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map((match) => match[1]);
       for (const title of titles) assert.equal(BRAND.test(title), false, `${kind} title ${title}`);
     }
@@ -154,6 +177,16 @@ describe("plot isolation", () => {
     assert.equal(publicationFigureBytes("notes.txt", Buffer.from("智生")).toString("utf8"), "智生");
   });
 });
+
+function assertPublicationChrome(svg: string, kind: string) {
+  assert.match(svg, /data-zs-style="publication"/, kind);
+  assert.match(svg, /DejaVu Sans/, kind);
+  assert.match(svg, /data-zs-palette="okabe-ito"/, kind);
+  assert.match(svg, /data-zs-png-dpi="450"/, kind);
+  assert.match(svg, /data-zs-base-pt="7"/, kind);
+  assert.equal(/#(?:1f6aa5|c0392b|0f172a|334155|2471a3|94a3b8|dc2626)/i.test(svg), false, kind);
+  assert.equal(svg.includes("rx=\"4\""), false, kind);
+}
 
 function sampleFor(kind: (typeof PLOT_KINDS)[number]): string {
   switch (kind) {
