@@ -44,6 +44,7 @@ import {
   type DotPlotRow,
 } from "@/lib/plot/svg-renderers";
 import { isSupportedKind, plotFamily, type PlotFamily } from "@/lib/plot/kind-family";
+import { renderSpecializedKind } from "@/lib/plot/structure-render";
 import {
   ZS_DOWN,
   ZS_FONT,
@@ -587,7 +588,7 @@ async function runFamilyPath(
     spatial: "Spatial transcriptomic figure",
     matrix: "Matrix layout",
     scatter3d: "3D scatter",
-    molecule: "Molecule placeholder",
+    molecule: "Specialized 3D figure",
     msa: "Multiple alignment row",
     atomic3d: "Atomic 3D placeholder",
     phylo: "Phylogenetic tree",
@@ -598,9 +599,18 @@ async function runFamilyPath(
   let svg = "";
   let table = "";
   let summary: string;
+  let indexNote = noteMap[family];
   try {
     switch (family) {
       case "bar": {
+        if (input.kind === "wordcloud" || input.kind === "tagcloud") {
+          const rendered = renderSpecializedKind(input.kind, input.sourceText, title);
+          svg = rendered.svg;
+          table = rendered.table;
+          summary = summaryBlock({ ...rendered.metrics, kind: input.kind, input: sourceName });
+          indexNote = rendered.indexNote;
+          break;
+        }
         // Supports bar / stacked_bar / proportion / ranked_table / waterfall / f2 / fst / cox_coef / ...
         const rows = parseTsv(input.sourceText);
         let labels: string[];
@@ -1039,12 +1049,18 @@ async function runFamilyPath(
         summary = summaryBlock({ n_snps: points.length, max_neglog: maxNeg.toFixed(2), kind: input.kind, input: sourceName });
         break;
       }
-      case "scatter3d":
       case "molecule":
-      case "atomic3d":
+      case "atomic3d": {
+        const rendered = renderSpecializedKind(input.kind, input.sourceText, title);
+        svg = rendered.svg;
+        table = rendered.table;
+        summary = summaryBlock({ ...rendered.metrics, kind: input.kind, input: sourceName });
+        indexNote = rendered.indexNote;
+        break;
+      }
+      case "scatter3d":
       case "phylo":
       case "msa":
-        // Fallback: render as scatter (works for any (x, y) data).
       default: {
         const points = parseEmbedding(input.sourceText);
         const groups = [...new Set(points.map((p) => p.group || ""))].filter(Boolean);
@@ -1063,7 +1079,7 @@ async function runFamilyPath(
   } catch (e) {
     throw new Error(`render ${input.kind} (${family}) failed: ${e instanceof Error ? e.message : String(e)}`);
   }
-  await writeKind({ kind: input.kind, outDir: input.outDir, title: input.title, sourceName: input.sourceName }, input.kind, svg, noteMap[family], table, summary, started);
+  await writeKind({ kind: input.kind, outDir: input.outDir, title: input.title, sourceName: input.sourceName }, input.kind, svg, indexNote, table, summary, started);
   return { file: join(input.outDir, `${input.kind}.svg`), log: `[plot] kind=${input.kind} family=${family} ms=${Date.now() - started}\n` };
 }
 

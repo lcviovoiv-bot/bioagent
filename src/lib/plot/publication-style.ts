@@ -43,24 +43,12 @@ export const ZS_PNG_DPI = 450;
 export const ZS_MM_PER_USER = 0.2426;
 
 /**
- * Kinds that cannot be a true journal rendering of their nominal geometry.
- * They stay on the publication path (same font, palette, axes, provenance).
- * The note is the limit, not an opt-out.
+ * Kinds that still cannot be a true rendering of their nominal geometry.
+ * Specialized structure, helix, and word-cloud kinds used to live here; they
+ * now have their own renderers and must not carry a schematic note.
+ * The note is an honest limit, not an opt-out from the publication path.
  */
-export const PUBLICATION_GEOMETRY_NOTES: Record<string, string> = {
-  mol3d: "No atomic renderer. Publication chrome is applied to a 2D schematic of the supplied coordinates, not a ray-traced structure.",
-  ball_stick: "No atomic renderer. Publication chrome is applied to a 2D schematic of the supplied coordinates, not a ball-and-stick model.",
-  cartoon: "No secondary-structure renderer. Publication chrome is applied to a 2D schematic, not a protein cartoon.",
-  surface_protein: "No molecular surface. Publication chrome is applied to a 2D schematic of the supplied coordinates.",
-  electron: "No density renderer. Publication chrome is applied to a 2D schematic of the supplied coordinates.",
-  ribbon: "No ribbon renderer. Publication chrome is applied to a 2D schematic, not a backbone ribbon.",
-  raycast_volume: "No volume ray marcher. Publication chrome is applied to a 2D schematic of the supplied coordinates.",
-  iso_surface: "No isosurface extractor. Publication chrome is applied to a 2D schematic of the supplied coordinates.",
-  mesh: "No mesh viewer. Publication chrome is applied to a 2D schematic of the supplied coordinates.",
-  helix_track: "Helix geometry is drawn as a 2D track with the publication chrome, not a 3D helix.",
-  wordcloud: "Glyph layout rather than a statistical panel. Typography, palette and the provenance contract still apply.",
-  tagcloud: "Glyph layout rather than a statistical panel. Typography, palette and the provenance contract still apply.",
-};
+export const PUBLICATION_GEOMETRY_NOTES: Record<string, string> = {};
 
 export function publicationKindPolicy(kind: string): { styled: true; note: string | null } {
   return { styled: true, note: PUBLICATION_GEOMETRY_NOTES[kind] ?? null };
@@ -257,8 +245,15 @@ export function applyPublicationChrome(svg: string): string {
   return stampRoot(rewriteFontFamilies(colored));
 }
 
+function attrString(svg: string, name: string): string | null {
+  const hit = new RegExp(`${name}="([^"]*)"`).exec(svg);
+  return hit?.[1] ?? null;
+}
+
 export function publicationRecord(kind: string, svg: string): Record<string, unknown> {
   const note = PUBLICATION_GEOMETRY_NOTES[kind] ?? null;
+  const renderer = attrString(svg, "data-zs-renderer");
+  const geometry = attrString(svg, "data-zs-geometry");
   return {
     figure: kind,
     kind,
@@ -271,6 +266,8 @@ export function publicationRecord(kind: string, svg: string): Record<string, unk
     width_mm: attrNumber(svg, "data-zs-width-mm"),
     height_mm: attrNumber(svg, "data-zs-height-mm"),
     master: "svg",
+    ...(renderer ? { renderer } : {}),
+    ...(geometry ? { geometry } : {}),
     ...(note ? { geometry_note: note } : {}),
   };
 }
