@@ -53,8 +53,20 @@ export const HC_MAX_SHARDS_PER_NODE = 8;
  */
 export const HC_BASES_PER_CORE_SEC = 11_000;
 
-/** Cost of one extra node: shard start-up plus queue wait for a helper job. Mirrors `_NODE_FIXED_COST_SEC`. */
-export const NODE_FIXED_COST_SEC = 180;
+/**
+ * Measured helper start-up on an idle Tianhe queue (~30 s). Mirrors `_NODE_STARTUP_SEC`.
+ * Busy-queue wait is still unmeasured; it is modelled separately below.
+ */
+export const NODE_STARTUP_SEC = 30;
+
+/**
+ * Reserved seconds for helper queue wait under load. Not measured yet; default keeps the
+ * previous 180 s total (30 + 150). analysis.py accepts `ZS_HC_NODE_QUEUE_SEC` / `ZS_HC_NODE_COST_SEC`.
+ */
+export const NODE_QUEUE_WAIT_SEC = 150;
+
+/** Cost of one extra node. Mirrors `_NODE_FIXED_COST_SEC` (startup + queue buffer). */
+export const NODE_FIXED_COST_SEC = NODE_STARTUP_SEC + NODE_QUEUE_WAIT_SEC;
 
 /** Floor for adding a node; stricter than MIN_SCATTER_EFFICIENCY. Mirrors `_MIN_NODE_EFFICIENCY`. */
 export const MIN_NODE_EFFICIENCY = 0.75;

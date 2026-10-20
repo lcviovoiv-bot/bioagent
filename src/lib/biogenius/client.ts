@@ -37,6 +37,11 @@ function gatewayToken() {
   return (process.env.BIOGENIUS_GATEWAY_TOKEN || "").trim();
 }
 
+/** True when the web app is allowed to call the Python BioGenius gateway. */
+export function biogeniusGatewayConfigured(): boolean {
+  return Boolean(gatewayToken()) || biogeniusGatewayTestMode();
+}
+
 /**
  * Fail closed: without BIOGENIUS_GATEWAY_TOKEN the client refuses to call the
  * gateway (outside explicit BIOGENIUS_GATEWAY_TEST_MODE=1). The gateway rejects

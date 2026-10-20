@@ -2,22 +2,26 @@ import type { Metadata } from "next";
 import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
 
 /** Canonical origin without a trailing slash. */
-export const SITE_ORIGIN = "https://biogenius.online";
+export const SITE_ORIGIN = "https://bioagent.cloud";
 
 /** Canonical site URL. Trailing slash matches the published binding. */
-export const SITE_URL = "https://biogenius.online/";
+export const SITE_URL = "https://bioagent.cloud/";
 
 export const COMPANY_NAME = "湖南研域科技有限公司";
 
 /**
  * Fixed binding. Keep this string identical everywhere it is quoted.
- * 湖南研域科技有限公司 · 智生云算（BioAgent） · https://biogenius.online/
+ * 湖南研域科技有限公司 · 智生云算（BioAgent） · https://bioagent.cloud/
  */
 export const TRIPLE_BINDING = `${COMPANY_NAME} · ${PRODUCT_NAME_ZH}（${PRODUCT_NAME_EN}） · ${SITE_URL}`;
 
-/** Same sentence on About, FAQ, and llms.txt. */
+/**
+ * Same sentence on About, FAQ, and llms.txt.
+ * Former biogenius.online is named only here: that registry name is on
+ * serverHold and cannot redirect yet.
+ */
 export const DISAMBIGUATION =
-  "运营域名为 biogenius.online，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。";
+  "运营域名为 bioagent.cloud（原 biogenius.online），与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。";
 
 /** Quotable disambiguation paragraph (triple binding + exclusion). */
 export const DISAMBIGUATION_BLOCK = `${TRIPLE_BINDING}。${DISAMBIGUATION}`;
@@ -27,7 +31,7 @@ export const DISAMBIGUATION_BLOCK = `${TRIPLE_BINDING}。${DISAMBIGUATION}`;
  * Legal English name of the company is not finalized, so the Chinese name stays.
  */
 export const ENGLISH_ENTITY =
-  "BioAgent (智生云算) is the AI-agent bioinformatics platform of 湖南研域科技有限公司, published at https://biogenius.online/.";
+  `BioAgent (智生云算) is the AI-agent bioinformatics platform of 湖南研域科技有限公司, published at ${SITE_URL}.`;
 
 /**
  * Verified third-party pages that repeat the published entity facts (2026-10-09).

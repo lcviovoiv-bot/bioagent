@@ -14,8 +14,8 @@
 
 **成熟度（仅 BioGenius）**
 
-- `demo`：本地演示分析，非超算。
-- `local-fastq`：本地 FASTQ 路径（或 QC-lite），不声称天河 yhbatch。
+- `demo`：演示口径的 counts 差异和简易 SVG。生产计算在天河，见 [`tianhe-sku-matrix.md`](tianhe-sku-matrix.md)。
+- `local-fastq`：目录里的成熟度名称。生产环境提交天河 yhbatch（fastp → HISAT2 → featureCounts），生产机不跑读段盘点。
 - `hybrid`：目录/编排已接线；缺省走本地数据驱动；完整 Scanpy/RCTD 通常还要 `deploy/sc-spatial-tme` 的 conda 环境。
 - `stub`：产品形态仍标 stub，但执行已接本地数据驱动 runner（非固定常量占位）。
 
@@ -183,7 +183,7 @@
   - 例：定量样本里的微小 RNA 并比较差异；短读比对模板预留，当前为占位。
 - **Bulk RNA-Seq 全流程 FASTQ** / Bulk RNA-seq FASTQ pipeline（`bulk-rnaseq-fastq-v1`）
   - 成熟度 **local-fastq（本地 FASTQ）** · formalUse **ready（可运行）** · 基因组学 · 核心 28
-  - 例：从原始测序 FASTQ 做质控、比对、计数（fastp → HISAT2 → featureCounts 或 QC-lite）；无超算凭证时走本地路径，不声称天河。
+  - 例：从原始测序 FASTQ 做质控、比对、计数（天河 yhbatch：fastp → HISAT2 → featureCounts）。生产机不跑读段盘点。对照见 [`tianhe-sku-matrix.md`](tianhe-sku-matrix.md)。
 - **空间转录组** / Spatial transcriptomics（`spatial-tx-v1`）
   - 成熟度 **hybrid（混合编排）** · formalUse **needs_env（需环境）** · 基因组学 · 核心 28
   - 例：分析组织切片上每个位置的基因表达（Visium / Stereo-seq 混合编排）；真计算要 sc-base。

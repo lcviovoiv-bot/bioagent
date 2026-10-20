@@ -86,14 +86,16 @@ export const EXTERNAL_DEP_NOTES: Partial<Record<string, string>> = {
     "离线免疫签名不需要凭证。请求 CIBERSORTx / xCell / EPIC 时失败，不调用 external_db，也不返回假组成",
   "spatial-agent-v1": "只编排已上线的空间专家；不调用 st-agent 或 spatial-deconv，也不需要 API key",
   "sc-annotation-v1": "CellTypist 未安装；请求 CellTypist / SingleR / Azimuth / scPred 时作业失败，不下载模型",
-  "sc-foundation-v1": "scGPT/scFoundation 权重未捆绑；无 GPU 或权重时拒绝，不返回 Foundation-lite 标签",
+  "sc-foundation-v1":
+    "scGPT/scFoundation 权重未捆绑。有 GPU 与权重时调用真实嵌入或注释；缺程序则拒绝，不返回 Foundation-lite 标签",
   "sc-cellagent-v1": "只转发已上线的 sc-annotation。请求语言模型时失败（needs_env），不返回占位标签",
   "tooluniverse-bus-v1": "按路由表调用已注册真实 SKU。缺凭证的边失败，不跳过；不是 Scanpy",
   "structure-query-v1": "只读 PDB 与 AlphaFold。没有对接引擎时失败，不返回占位姿势",
   "pharmacology-admet-v1": "只读 openFDA 不良事件与标签相互作用。本地 ADMET 模型未安装时失败",
   "bioimaging-seg-v1":
     "全分割与配准需要 GPU 权重。本进程不加载权重；只有 method=threshold 的 64×64 数值表会出阈值原型",
-  "protein-design-v1": "LigandMPNN/BindCraft 权重未捆绑；无 GPU 或权重时拒绝，不生成序列",
+  "protein-design-v1":
+    "LigandMPNN/BindCraft/ProteinMPNN 权重未捆绑。有 GPU 与权重时调用真实设计程序；缺程序则拒绝，不生成序列",
 };
 
 export function normalizeExternalDeps(deps: NetworkProfile[]): NetworkProfile[] {

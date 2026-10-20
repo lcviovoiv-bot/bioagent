@@ -45,7 +45,26 @@ const nextConfig: NextConfig = {
   // Preview / computer-use / Cloudflare Tunnel hit these origins; without them
   // Next 16 blocks /_next JS so the shell HTML paints but client never hydrates.
   allowedDevOrigins: ["127.0.0.1", "localhost", ...extraOrigins],
-  serverExternalPackages: ["unpdf", "xlsx", "mammoth"],
+  // pdf-parse/pdfjs-dist pull canvas DOM APIs; keep them external so chat
+  // routes do not evaluate DOMMatrix at module load on Vercel Node.
+  serverExternalPackages: ["unpdf", "xlsx", "mammoth", "pdf-parse", "pdfjs-dist"],
+  // Keep seeded SQLite available to serverless functions (demo / ephemeral only).
+  outputFileTracingIncludes: {
+    "/**": [
+      "./prisma/dev.db",
+      "./prisma/schema.prisma",
+      "./node_modules/.prisma/client/dev.db",
+    ],
+  },
+  outputFileTracingExcludes: {
+    "/**": [
+      "./upstream/biomaster/BioMaster/**",
+      "./vendor/biogenius/doc/**",
+      "./deploy/**",
+      "./tests/**",
+      "./data/demo/*.fastq",
+    ],
+  },
   async headers() {
     return [
       ...PUBLIC_SOURCES.map((source) => ({

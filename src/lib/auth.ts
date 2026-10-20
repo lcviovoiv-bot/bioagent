@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 
@@ -20,6 +20,59 @@ const USER_SESSION_TTL_SEC = 60 * 60 * 24 * 7;
 const ADMIN_SESSION_TTL_SEC = 60 * 60 * 12;
 /** AI-ops CLI sessions: shorter than browser ops. */
 export const OPS_CLI_SESSION_TTL_SEC = 60 * 60 * 2;
+
+/** Prefix for HMAC-signed browser sessions (cross-instance safe on Vercel SQLite). */
+const SIGNED_SESSION_PREFIX = "zs1.";
+
+function sessionSigningSecret(): string {
+  const fromEnv = (process.env.SESSION_SECRET || process.env.AUTH_SECRET || "").trim();
+  if (fromEnv) return fromEnv;
+  // Ephemeral Vercel demo only — durable prod must set SESSION_SECRET.
+  if (process.env.VERCEL === "1" || process.env.VERCEL_ENV) {
+    return "biogenius-vercel-demo-session-v1";
+  }
+  return "";
+}
+
+function b64url(buf: Buffer | string): string {
+  const b = typeof buf === "string" ? Buffer.from(buf, "utf8") : buf;
+  return b.toString("base64url");
+}
+
+function signSessionToken(userId: string, expiresAtMs: number): string {
+  const secret = sessionSigningSecret();
+  if (!secret) return "";
+  const payload = b64url(JSON.stringify({ sub: userId, exp: expiresAtMs }));
+  const sig = createHmac("sha256", secret).update(`zs1:${payload}`).digest();
+  return `${SIGNED_SESSION_PREFIX}${payload}.${b64url(sig)}`;
+}
+
+function verifySignedSessionToken(token: string): { userId: string; exp: number } | null {
+  if (!token.startsWith(SIGNED_SESSION_PREFIX)) return null;
+  const secret = sessionSigningSecret();
+  if (!secret) return null;
+  const body = token.slice(SIGNED_SESSION_PREFIX.length);
+  const dot = body.lastIndexOf(".");
+  if (dot <= 0) return null;
+  const payload = body.slice(0, dot);
+  const sig = body.slice(dot + 1);
+  const expected = b64url(createHmac("sha256", secret).update(`zs1:${payload}`).digest());
+  try {
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+      sub?: unknown;
+      exp?: unknown;
+    };
+    if (typeof parsed.sub !== "string" || !parsed.sub) return null;
+    if (typeof parsed.exp !== "number" || !Number.isFinite(parsed.exp)) return null;
+    if (parsed.exp <= Date.now()) return null;
+    return { userId: parsed.sub, exp: parsed.exp };
+  } catch {
+    return null;
+  }
+}
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
@@ -104,11 +157,19 @@ export function forbidden(message = "forbidden") {
 }
 
 export async function createUserSession(userId: string): Promise<string> {
-  const token = newOpaqueToken();
   const expiresAt = new Date(Date.now() + USER_SESSION_TTL_SEC * 1000);
-  await prisma.session.create({
-    data: { userId, tokenHash: hashSessionToken(token), expiresAt },
-  });
+  // Prefer signed tokens so chat/login work across Vercel isolates that each
+  // have their own /tmp SQLite copy (Session rows are not shared).
+  const signed = signSessionToken(userId, expiresAt.getTime());
+  const token = signed || newOpaqueToken();
+  try {
+    await prisma.session.create({
+      data: { userId, tokenHash: hashSessionToken(token), expiresAt },
+    });
+  } catch {
+    // Signed tokens remain valid even if the local Session insert fails.
+    if (!signed) throw new Error("session_create_failed");
+  }
   return token;
 }
 
@@ -167,6 +228,9 @@ function readBearerOrHeaderToken(req: Request): string {
 /**
  * Resolve the caller. Query `?userId=` is ignored. Empty token is never a demo fallback.
  * Demo login still issues a normal session for `user-demo`.
+ *
+ * Signed `zs1.*` tokens authenticate without a shared Session table (required
+ * on multi-instance SQLite). Opaque tokens still require a Session row.
  */
 export async function resolveUserId(
   req: Request,
@@ -177,6 +241,22 @@ export async function resolveUserId(
   if (!token) {
     return opts?.fallbackDemo ? DEMO_USER_ID : null;
   }
+
+  const signed = verifySignedSessionToken(token);
+  if (signed) {
+    if (headerUser && headerUser !== signed.userId) return null;
+    try {
+      const row = await prisma.session.findUnique({
+        where: { tokenHash: hashSessionToken(token) },
+        select: { revokedAt: true },
+      });
+      if (row?.revokedAt) return opts?.fallbackDemo ? DEMO_USER_ID : null;
+    } catch {
+      // DB unavailable: signed token still proves identity for demo/ephemeral.
+    }
+    return signed.userId;
+  }
+
   const row = await prisma.session.findUnique({
     where: { tokenHash: hashSessionToken(token) },
     select: { userId: true, expiresAt: true, revokedAt: true },

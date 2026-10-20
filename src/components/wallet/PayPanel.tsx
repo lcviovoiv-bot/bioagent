@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { toDataURL } from "qrcode";
 import { authHeaders } from "@/lib/client-auth";
+import {
+  presentCheckout,
+  type CheckoutClientPayload,
+  type CheckoutPresentation,
+} from "@/lib/payments/checkout-client";
 import {
   CHANNEL_LABEL,
   CHANNEL_PLAN,
@@ -23,6 +29,16 @@ type Order = {
   note: string;
 };
 
+type CreateOrderResponse = {
+  error?: string;
+  order?: Order;
+  checkout?: CheckoutClientPayload;
+};
+
+function openCashier(payUrl: string) {
+  window.location.assign(payUrl);
+}
+
 export function PayPanel({ onPaid }: { onPaid: () => void }) {
   const [amountFen, setAmountFen] = useState(10000);
   const [channel, setChannel] = useState<PaymentChannel>("wechat");
@@ -31,11 +47,17 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
   const [error, setError] = useState("");
   const [hint, setHint] = useState("");
   const [pending, setPending] = useState<Order | null>(null);
+  const [checkout, setCheckout] = useState<CheckoutClientPayload | null>(null);
+  const [qrSrc, setQrSrc] = useState("");
+  const view: CheckoutPresentation = presentCheckout(checkout);
 
   async function createOrder() {
     setBusy(true);
     setError("");
     setHint("");
+    setPending(null);
+    setCheckout(null);
+    setQrSrc("");
     try {
       const res = await fetch("/api/payments", {
         method: "POST",
@@ -46,20 +68,35 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
           amountFen,
         }),
       });
-      const data = await res.json().catch(() => ({}));
+      const data = (await res.json().catch(() => ({}))) as CreateOrderResponse;
       if (!res.ok) {
         setError(data.error || "下单失败");
         return;
       }
-      setPending(data.order);
-      setHint(data.checkout?.hint || "");
+      const next = presentCheckout(data.checkout);
+      let image = "";
+      if (next.action === "qr" && next.codeUrl) {
+        try {
+          image = await toDataURL(next.codeUrl, { margin: 1, width: 220, errorCorrectionLevel: "M" });
+        } catch {
+          setError("二维码生成失败，请重新创建支付单。");
+        }
+      }
+      setPending(data.order ?? null);
+      setCheckout(data.checkout ?? null);
+      setQrSrc(image);
+      setHint(next.hint);
+      if (next.error) setError(next.error);
+      if (next.action === "redirect" && next.payUrl) {
+        openCashier(next.payUrl);
+      }
     } finally {
       setBusy(false);
     }
   }
 
   async function confirmSandbox() {
-    if (!pending) return;
+    if (!pending || !view.showSandboxConfirm) return;
     setBusy(true);
     setError("");
     try {
@@ -67,12 +104,14 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
         method: "POST",
         headers: authHeaders(),
       });
-      const data = await res.json().catch(() => ({}));
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setError(data.error || "确认失败");
         return;
       }
       setPending(null);
+      setCheckout(null);
+      setQrSrc("");
       setHint("已入账，积分到钱包可用余额。");
       onPaid();
     } finally {
@@ -167,7 +206,7 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
         >
           {busy ? "处理中…" : "创建支付单"}
         </button>
-        {pending && pending.status === "pending" && (
+        {pending?.status === "pending" && view.showSandboxConfirm && (
           <button
             type="button"
             disabled={busy}
@@ -177,12 +216,33 @@ export function PayPanel({ onPaid }: { onPaid: () => void }) {
             沙箱确认到账
           </button>
         )}
+        {view.action === "redirect" && view.payUrl && (
+          <a
+            href={view.payUrl}
+            className="rounded-lg bg-sky-600 px-3 py-1.5 text-sm text-white hover:bg-sky-500"
+          >
+            前往收银台完成支付
+          </a>
+        )}
       </div>
       {pending && (
         <p className="mt-2 text-xs text-muted-foreground">
           订单 {pending.id} · {(pending.amountFen / 100).toFixed(2)} 积分 ·{" "}
           {CHANNEL_LABEL[pending.channel as PaymentChannel] ?? pending.channel}
         </p>
+      )}
+      {view.action === "qr" && qrSrc && (
+        <div className="mt-3">
+          {/* Generated data-URL; next/image does not accept a payment code minted in the browser. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={qrSrc}
+            alt="支付二维码"
+            width={220}
+            height={220}
+            className="rounded-lg border border-border bg-white p-2"
+          />
+        </div>
       )}
       {hint && <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">{hint}</p>}
       {error && <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">{error}</p>}

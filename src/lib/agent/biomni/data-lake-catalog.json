@@ -1,0 +1,306 @@
+[
+  {
+    "id": "affinity_capture-ms.parquet",
+    "description": "Protein-protein interactions detected via affinity capture and mass spectrometry."
+  },
+  {
+    "id": "affinity_capture-rna.parquet",
+    "description": "Protein-RNA interactions detected by affinity capture."
+  },
+  {
+    "id": "BindingDB_All_202409.tsv",
+    "description": "Measured binding affinities between proteins and small molecules for drug discovery."
+  },
+  {
+    "id": "broad_repurposing_hub_molecule_with_smiles.parquet",
+    "description": "Molecules from Broad Institute's Drug Repurposing Hub with SMILES annotations."
+  },
+  {
+    "id": "broad_repurposing_hub_phase_moa_target_info.parquet",
+    "description": "Drug phases, mechanisms of action, and target information from Broad Institute."
+  },
+  {
+    "id": "co-fractionation.parquet",
+    "description": "Protein-protein interactions from co-fractionation experiments."
+  },
+  {
+    "id": "czi_census_datasets_v4.parquet",
+    "description": "Datasets from the Chan Zuckerberg Initiative's Cell Census."
+  },
+  {
+    "id": "DepMap_CRISPRGeneDependency.csv",
+    "description": "Gene dependency probability estimates for cancer cell lines, including all DepMap models."
+  },
+  {
+    "id": "DepMap_CRISPRGeneEffect.csv",
+    "description": "Genome-wide CRISPR gene effect estimates for cancer cell lines, including all DepMap models."
+  },
+  {
+    "id": "DepMap_Model.csv",
+    "description": "Metadata describing all cancer models/cell lines which are referenced by a dataset contained within the DepMap portal."
+  },
+  {
+    "id": "DepMap_OmicsExpressionProteinCodingGenesTPMLogp1.csv",
+    "description": "Gene expression in TPMs for cancer cell lines, including all DepMap models."
+  },
+  {
+    "id": "ddinter_alimentary_tract_metabolism.csv",
+    "description": "Drug-drug interactions for alimentary tract and metabolism drugs from DDInter 2.0 database."
+  },
+  {
+    "id": "ddinter_antineoplastic.csv",
+    "description": "Drug-drug interactions for antineoplastic and immunomodulating agents from DDInter 2.0 database."
+  },
+  {
+    "id": "ddinter_antiparasitic.csv",
+    "description": "Drug-drug interactions for antiparasitic products from DDInter 2.0 database."
+  },
+  {
+    "id": "ddinter_blood_organs.csv",
+    "description": "Drug-drug interactions for blood and blood forming organs drugs from DDInter 2.0 database."
+  },
+  {
+    "id": "ddinter_dermatological.csv",
+    "description": "Drug-drug interactions for dermatological drugs from DDInter 2.0 database."
+  },
+  {
+    "id": "ddinter_hormonal.csv",
+    "description": "Drug-drug interactions for systemic hormonal preparations from DDInter 2.0 database."
+  },
+  {
+    "id": "ddinter_respiratory.csv",
+    "description": "Drug-drug interactions for respiratory system drugs from DDInter 2.0 database."
+  },
+  {
+    "id": "ddinter_various.csv",
+    "description": "Drug-drug interactions for various drugs from DDInter 2.0 database."
+  },
+  {
+    "id": "DisGeNET.parquet",
+    "description": "Gene-disease associations from multiple sources."
+  },
+  {
+    "id": "dosage_growth_defect.parquet",
+    "description": "Gene dosage changes affecting growth."
+  },
+  {
+    "id": "enamine_cloud_library_smiles.pkl",
+    "description": "Compounds from Enamine REAL library with SMILES annotations."
+  },
+  {
+    "id": "evebio_assay_table.csv",
+    "description": "Assay metadata with one row per assay from EveBio pharmome mapping."
+  },
+  {
+    "id": "evebio_bundle_table.csv",
+    "description": "Target subfamily bundles used for screening-to-profiling progression."
+  },
+  {
+    "id": "evebio_compound_table.csv",
+    "description": "Compound metadata with common identifiers from EveBio screening."
+  },
+  {
+    "id": "evebio_control_table.csv",
+    "description": "Control datapoints for all screening and profiling plates."
+  },
+  {
+    "id": "evebio_detailed_result_table.csv",
+    "description": "Expanded results on evebio_summary_result_table with curve fit parameters and phase categories."
+  },
+  {
+    "id": "evebio_observed_points_table.csv",
+    "description": "Raw observed datapoints from all screening and profiling experiments."
+  },
+  {
+    "id": "evebio_summary_result_table.csv",
+    "description": "Succinct summary of results for each assay-compound combination."
+  },
+  {
+    "id": "evebio_target_table.csv",
+    "description": "Target metadata with common identifiers from EveBio screening."
+  },
+  {
+    "id": "genebass_missense_LC_filtered.pkl",
+    "description": "Filtered missense variants from GeneBass."
+  },
+  {
+    "id": "genebass_pLoF_filtered.pkl",
+    "description": "Predicted loss-of-function variants from GeneBass."
+  },
+  {
+    "id": "genebass_synonymous_filtered.pkl",
+    "description": "Filtered synonymous variants from GeneBass."
+  },
+  {
+    "id": "gene_info.parquet",
+    "description": "Comprehensive gene information."
+  },
+  {
+    "id": "genetic_interaction.parquet",
+    "description": "Genetic interactions between genes."
+  },
+  {
+    "id": "go-plus.json",
+    "description": "Gene ontology data for functional gene annotations."
+  },
+  {
+    "id": "gtex_tissue_gene_tpm.parquet",
+    "description": "Gene expression (TPM) across human tissues from GTEx."
+  },
+  {
+    "id": "gwas_catalog.pkl",
+    "description": "Genome-wide association studies (GWAS) results."
+  },
+  {
+    "id": "hp.obo",
+    "description": "Official HPO release in obographs format"
+  },
+  {
+    "id": "kg.csv",
+    "description": "Precision medicine knowledge graph with 17,080 diseases and 4+ million relationships across biological scales."
+  },
+  {
+    "id": "marker_celltype.parquet",
+    "description": "Cell type marker genes for identification."
+  },
+  {
+    "id": "McPAS-TCR.parquet",
+    "description": "T-cell receptor sequences and specificity data from McPAS database."
+  },
+  {
+    "id": "miRDB_v6.0_results.parquet",
+    "description": "Predicted microRNA targets from miRDB."
+  },
+  {
+    "id": "miRTarBase_microRNA_target_interaction.parquet",
+    "description": "Experimentally validated microRNA-target interactions from miRTarBase."
+  },
+  {
+    "id": "miRTarBase_microRNA_target_interaction_pubmed_abtract.txt",
+    "description": "PubMed abstracts for microRNA-target interactions in miRTarBase."
+  },
+  {
+    "id": "miRTarBase_MicroRNA_Target_Sites.parquet",
+    "description": "Binding sites of microRNAs on target genes from miRTarBase."
+  },
+  {
+    "id": "mousemine_m1_positional_geneset.parquet",
+    "description": "Positional gene sets from MouseMine."
+  },
+  {
+    "id": "mousemine_m2_curated_geneset.parquet",
+    "description": "Curated gene sets from MouseMine."
+  },
+  {
+    "id": "mousemine_m3_regulatory_target_geneset.parquet",
+    "description": "Regulatory target gene sets from MouseMine."
+  },
+  {
+    "id": "mousemine_m5_ontology_geneset.parquet",
+    "description": "Ontology-based gene sets from MouseMine."
+  },
+  {
+    "id": "mousemine_m8_celltype_signature_geneset.parquet",
+    "description": "Cell type signature gene sets from MouseMine."
+  },
+  {
+    "id": "mousemine_mh_hallmark_geneset.parquet",
+    "description": "Hallmark gene sets from MouseMine."
+  },
+  {
+    "id": "msigdb_human_c1_positional_geneset.parquet",
+    "description": "Human positional gene sets from MSigDB."
+  },
+  {
+    "id": "msigdb_human_c2_curated_geneset.parquet",
+    "description": "Curated human gene sets from MSigDB."
+  },
+  {
+    "id": "msigdb_human_c3_regulatory_target_geneset.parquet",
+    "description": "Regulatory target gene sets from MSigDB."
+  },
+  {
+    "id": "msigdb_human_c3_subset_transcription_factor_targets_from_GTRD.parquet",
+    "description": "Transcription factor targets from GTRD/MSigDB."
+  },
+  {
+    "id": "msigdb_human_c4_computational_geneset.parquet",
+    "description": "Computationally derived gene sets from MSigDB."
+  },
+  {
+    "id": "msigdb_human_c5_ontology_geneset.parquet",
+    "description": "Ontology-based gene sets from MSigDB."
+  },
+  {
+    "id": "msigdb_human_c6_oncogenic_signature_geneset.parquet",
+    "description": "Oncogenic signatures from MSigDB."
+  },
+  {
+    "id": "msigdb_human_c7_immunologic_signature_geneset.parquet",
+    "description": "Immunologic signatures from MSigDB."
+  },
+  {
+    "id": "msigdb_human_c8_celltype_signature_geneset.parquet",
+    "description": "Cell type signatures from MSigDB."
+  },
+  {
+    "id": "msigdb_human_h_hallmark_geneset.parquet",
+    "description": "Hallmark gene sets from MSigDB."
+  },
+  {
+    "id": "omim.parquet",
+    "description": "Genetic disorders and associated genes from OMIM."
+  },
+  {
+    "id": "proteinatlas.tsv",
+    "description": "Protein expression data from Human Protein Atlas."
+  },
+  {
+    "id": "proximity_label-ms.parquet",
+    "description": "Protein interactions via proximity labeling and mass spectrometry."
+  },
+  {
+    "id": "reconstituted_complex.parquet",
+    "description": "Protein complexes reconstituted in vitro."
+  },
+  {
+    "id": "sgRNA_KO_SP_mouse.txt",
+    "description": "sgRNA knockout data for mouse."
+  },
+  {
+    "id": "sgRNA_KO_SP_human.txt",
+    "description": "sgRNA knockout data for human."
+  },
+  {
+    "id": "synthetic_growth_defect.parquet",
+    "description": "Synthetic growth defects from genetic interactions."
+  },
+  {
+    "id": "synthetic_lethality.parquet",
+    "description": "Synthetic lethal interactions."
+  },
+  {
+    "id": "synthetic_rescue.parquet",
+    "description": "Genetic interactions rescuing phenotypes."
+  },
+  {
+    "id": "two-hybrid.parquet",
+    "description": "Protein-protein interactions detected by yeast two-hybrid assays."
+  },
+  {
+    "id": "variant_table.parquet",
+    "description": "Annotated genetic variants table."
+  },
+  {
+    "id": "Virus-Host_PPI_P-HIPSTER_2020.parquet",
+    "description": "Virus-host protein-protein interactions from P-HIPSTER."
+  },
+  {
+    "id": "txgnn_name_mapping.pkl",
+    "description": "Name mapping for TXGNN."
+  },
+  {
+    "id": "txgnn_prediction.pkl",
+    "description": "Prediction data for TXGNN."
+  }
+]

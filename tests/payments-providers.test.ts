@@ -29,7 +29,7 @@ before(() => {
   privatePem = pair.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
   publicPem = pair.publicKey.export({ type: "spki", format: "pem" }).toString();
 
-  process.env.BIOGENIUS_PUBLIC_URL = "https://biogenius.online";
+  process.env.BIOGENIUS_PUBLIC_URL = "https://bioagent.cloud";
   process.env.ALIPAY_APP_ID = "2021000000000000";
   process.env.ALIPAY_PRIVATE_KEY = privatePem;
   process.env.WECHAT_PAY_MCHID = "1900000000";
@@ -76,7 +76,7 @@ describe("支付宝下单签名", () => {
       amountFen: 5000,
       subject: "账户充值",
       notifyUrl: notifyUrlFor("alipay"),
-      returnUrl: "https://biogenius.online/wallet?paid=1",
+      returnUrl: "https://bioagent.cloud/wallet?paid=1",
       product: "page",
     });
 
@@ -96,7 +96,7 @@ describe("支付宝下单签名", () => {
       amountFen: 100,
       subject: "账户充值",
       notifyUrl: notifyUrlFor("alipay"),
-      returnUrl: "https://biogenius.online/wallet?paid=1",
+      returnUrl: "https://bioagent.cloud/wallet?paid=1",
       product: "wap",
     });
     assert.equal(result.params.method, "alipay.trade.wap.pay");

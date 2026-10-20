@@ -44,10 +44,19 @@ command -v ssh >/dev/null || die "构建机缺少 ssh"
 
 # ---------- 2. 同步源码（不含产物与数据） ----------
 log "同步源码到目标机"
+# Never --delete runtime data: blobs/uploads are owned by the app user and
+# must survive ship. Matching build-and-ship-win.sh staging mindset.
 rsync -az --delete \
   --exclude '.git' \
   --exclude 'node_modules' \
   --exclude '.next' \
+  --exclude 'blobs' \
+  --exclude 'uploads' \
+  --exclude 'cache' \
+  --exclude 'tmp' \
+  --exclude 'data' \
+  --exclude 'vendor/biogenius/.venv' \
+  --exclude '**/.venv' \
   --exclude 'prisma/*.db' \
   --exclude 'prisma/*.db-journal' \
   --exclude '*.log' \
@@ -115,9 +124,9 @@ check() { # $1=描述 $2=curl 参数...
   log "  ✓ ${desc} (200)"
 }
 
-check "首页"        "https://biogenius.online/"
-check "登录页"      "https://biogenius.online/login"
-check "登录接口"    "-X POST https://biogenius.online/api/auth/login -H 'Content-Type: application/json' -d '{\"phone\":\"13800138000\",\"password\":\"demo1234\",\"mode\":\"password\"}'"
+check "首页"        "https://bioagent.cloud/"
+check "登录页"      "https://bioagent.cloud/login"
+check "登录接口"    "-X POST https://bioagent.cloud/api/auth/login -H 'Content-Type: application/json' -d '{\"phone\":\"13800138000\",\"password\":\"demo1234\",\"mode\":\"password\"}'"
 
 # 再确认服务端日志没有模块加载错误
 ERRS="$(ssh "${REMOTE}" "sudo journalctl -u biogenius --since '2 minutes ago' --no-pager 2>/dev/null | grep -c 'Cannot find module'" || true)"

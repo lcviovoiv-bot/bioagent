@@ -1,4 +1,5 @@
 import { fitFourPl, invertFourPl } from "@/lib/analysis/assays";
+import { seriesColor } from "@/lib/plot/publication-style";
 import { heatmapSvg, scatterSvg } from "@/lib/pipelines/real/plots";
 import {
   benjaminiHochberg,
@@ -12,8 +13,6 @@ import {
 } from "@/lib/pipelines/real/stats";
 import { headerIndex, parseTable, readMatrix, requireInput, tsv } from "@/lib/pipelines/real/tables";
 import { RunnerUserError, type RealRunner } from "@/lib/pipelines/real/types";
-
-const COLORS = ["#c0392b", "#2471a3", "#1e8449", "#b9770e", "#6c3483"];
 
 function groupColumns(matrix: { colIds: string[] }, metaText: string) {
   const meta = parseTable(metaText);
@@ -203,7 +202,7 @@ export const scrnaRunner: RealRunner = {
           id: "scrna.pca",
           filename: "pca.svg",
           contents: scatterSvg(
-            pcs.scores.map((s, i) => ({ x: s[0] || 0, y: s[1] || 0, color: COLORS[km.labels[i] % COLORS.length] })),
+            pcs.scores.map((s, i) => ({ x: s[0] || 0, y: s[1] || 0, color: seriesColor(km.labels[i]) })),
             "scRNA PCA",
             "PC1",
             "PC2",
@@ -316,7 +315,7 @@ export const flowRunner: RealRunner = {
           id: "flow.scatter",
           filename: "scatter.svg",
           contents: scatterSvg(
-            points.slice(0, 800).map((p, i) => ({ x: p[0], y: p[1], color: COLORS[km.labels[i] % COLORS.length] })),
+            points.slice(0, 800).map((p, i) => ({ x: p[0], y: p[1], color: seriesColor(km.labels[i]) })),
             "Flow clusters",
             numericCols[0].h,
             numericCols[1].h,

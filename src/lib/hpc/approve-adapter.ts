@@ -1,5 +1,17 @@
+import { isHisProvisioned } from "@/lib/hpc/his";
+import {
+  ProductionComputeError,
+  hasTianheRunTask,
+  isInProcessPublicApi,
+  isTianheFastqScript,
+  productionClusterBlocker,
+  productionOffHostCompute,
+} from "@/lib/hpc/prod-offhost";
 import type { AdapterName } from "@/lib/hpc/types";
 import { getPipeline } from "@/lib/pipelines/catalog";
+import { isGpuWeightSku, localProcessCanHoldCuda, readTianheGpuQueue } from "@/lib/pipelines/real/gpu-weight-ids";
+
+export { ProductionComputeError };
 
 const ADAPTERS: readonly AdapterName[] = ["mock", "local", "tianhe-yh", "tianhe-stub", "hpc-agent", "biogenius"];
 
@@ -36,9 +48,48 @@ export function resolveApproveAdapter(input: {
   chainOrchestration: boolean;
 }): AdapterName {
   if (input.pipelineId === "biogenius-v1" || input.chainOrchestration) return "biogenius";
+  const configured = configuredAdapter();
+  // PubMed, UniProt/GEO/ClinVar, PDB/AlphaFold, and openFDA need the public
+  // internet. Tianhe nodes do not have it, so production keeps these four on
+  // the web host. This runs before the agent allowlist: an operator pin must
+  // not send them to yhbatch. mock and tianhe-stub stay put so tests do not
+  // open SSH.
+  if (
+    productionOffHostCompute() &&
+    isInProcessPublicApi(input.pipelineId) &&
+    configured !== "mock" &&
+    configured !== "tianhe-stub"
+  ) {
+    return "local";
+  }
   const allowlisted = agentPipelines();
   if (allowlisted.has(input.pipelineId)) return "hpc-agent";
-  const configured = configuredAdapter();
+  // The 1.9 GB Next.js process does not load CUDA. When a GPU partition and
+  // the HIS gateway are configured, send these two SKUs to yhbatch instead of
+  // running LigandMPNN or scGPT inside this process. mock / tianhe-stub stay
+  // put so tests do not open SSH. ft_test is not a GPU queue.
+  if (
+    isGpuWeightSku(input.pipelineId) &&
+    !localProcessCanHoldCuda() &&
+    readTianheGpuQueue().queue &&
+    isHisProvisioned() &&
+    configured !== "mock" &&
+    configured !== "tianhe-stub"
+  ) {
+    return "tianhe-yh";
+  }
+  // Production (or BIOGENIUS_FORCE_TIANHE=1) does not keep catalogued-local
+  // analyses on the web host, except the four public-API SKUs handled above.
+  // mock and tianhe-stub stay put so tests never open SSH.
+  if (productionOffHostCompute() && configured !== "mock" && configured !== "tianhe-stub") {
+    const blocked = productionClusterBlocker(input.pipelineId);
+    if (blocked) throw new ProductionComputeError(blocked);
+    if (hasTianheRunTask(input.pipelineId) || isTianheFastqScript(input.pipelineId)) {
+      if (allowlisted.has(input.pipelineId)) return "hpc-agent";
+      if (configured === "hpc-agent" && allowlisted.size === 0) return "hpc-agent";
+      return "tianhe-yh";
+    }
+  }
   // A pipeline catalogued as requiresTianhe:"local" declares it never needs
   // the cluster; pinning the whole deployment to HPC_ADAPTER=tianhe-yh must
   // not drag those onto yhbatch (bulk-rnaseq-v1 counts runs shipped to the

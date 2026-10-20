@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertPipelineSubmittable } from "@/lib/pipelines/catalog";
+import { PLOT_KINDS } from "@/lib/plot/captions";
 import {
   PANEL_KINDS,
   UnsupportedPlotKindError,
@@ -16,19 +17,22 @@ describe("plot registry", () => {
   });
 
   it("rejects kinds the pipeline cannot draw instead of redrawing them", () => {
-    assert.throws(() => resolvePlotKind("plot-agent-v1", "heatmap"), UnsupportedPlotKindError);
+    assert.throws(() => resolvePlotKind("plot-agent-v1", "not_a_registered_kind"), UnsupportedPlotKindError);
     assert.throws(() => resolvePlotKind("plot-pro-v1", "mol3d"), /不会计费/);
     assert.throws(() => resolvePlotKind("plot-pro-v1", "umap"), UnsupportedPlotKindError);
   });
 
-  it("gives every accepted non-panel kind an engine template", () => {
-    for (const pipelineId of ["plot-agent-v1", "plot-pro-v1"] as const) {
-      for (const kind of acceptedPlotKinds(pipelineId)) {
-        if (kind === "panel") continue;
-        const [spec] = plotSpecsFor(pipelineId, kind);
-        assert.equal(spec.kind, kind);
-        assert.ok(spec.template);
-      }
+  it("gives every accepted non-panel plot-pro kind an engine template", () => {
+    for (const kind of acceptedPlotKinds("plot-pro-v1")) {
+      if (kind === "panel") continue;
+      const [spec] = plotSpecsFor("plot-pro-v1", kind);
+      assert.equal(spec.kind, kind);
+      assert.ok(spec.template);
+    }
+    // plot-agent-v1 kinds are drawn by the local SVG family engine, so the
+    // plan-time gate just requires them to be registered in captions.
+    for (const kind of acceptedPlotKinds("plot-agent-v1")) {
+      assert.ok((PLOT_KINDS as readonly string[]).includes(kind), kind);
     }
   });
 
@@ -46,7 +50,7 @@ describe("plot registry", () => {
 
 describe("submit gate", () => {
   it("refuses an unsupported plot kind before any credit is frozen", () => {
-    assert.throws(() => assertPipelineSubmittable("plot-agent-v1", { kind: "phylo_tree" }), UnsupportedPlotKindError);
+    assert.throws(() => assertPipelineSubmittable("plot-agent-v1", { kind: "not_a_registered_kind" }), UnsupportedPlotKindError);
     assert.throws(() => assertPipelineSubmittable("plot-pro-v1", { kind: "manhattan" }), /不支持图种/);
   });
 

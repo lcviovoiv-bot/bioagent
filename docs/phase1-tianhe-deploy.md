@@ -101,16 +101,16 @@ Cell Ranger 是 x86，不能在天河 aarch64 上跑。单细胞 FASTQ 后续用
 
 `perturb-seq-v1` 走同一条 `run_task.sh`，只比较已给出的 guide 表达矩阵和 non-targeting，不跑 Cell Ranger。`spatial-deconv-v1` 用与 bulk 桥接相同的非负最小二乘把 spot 投影到签名。`code/task.json` 或 `ZS_METHOD` 里的 RCTD / SPOTlight / cell2location / Tangram 会直接失败，本脚本不调用 spatial-r。`cancer-cnv-v1` 只给已有 segment 标 `|log2|≥0.3`。`enhancer-gene-v1` 只按同染色体 100 kb 距离连增强子和基因。`chromatin-state-v1` 也走 `run_task.sh`（`ft_test`，scratch 为第 7 个参数）：组蛋白信号列最大值，不跑 ChromHMM。
 
-`infercnv-v1`、`hic-v1`、`scatac-multiome-v1` 也走 `pipelines/tianhe/run_task.sh`（队列 `ft_test`，scratch 是 `$7`）。`infercnv-v1` 只对表达矩阵和基因座表做滑动平均，请求 inferCNV / R 时失败。`hic-v1` 只汇总已导出的接触表和 TAD 表，目录里出现 FASTQ 就失败。`scatac-multiome-v1` 只汇总已定量的 peak×细胞表，不解析 fragments。`spatial-agent-v1` 留在生产机进程内，只调用已经接通的 `spatial-tx-v1`、`spatial-neighbors-v1`、`spatial-stats-v1`、`spatial-domains-v1`、`spatial-comm-v1`；请求 `st-agent-v1` 或 `spatial-deconv-v1` 时失败。
+`infercnv-v1`、`hic-v1`、`scatac-multiome-v1` 也走 `pipelines/tianhe/run_task.sh`（队列 `ft_test`，scratch 是 `$7`）。`infercnv-v1` 只对表达矩阵和基因座表做滑动平均，请求 inferCNV / R 时失败。`hic-v1` 只汇总已导出的接触表和 TAD 表，目录里出现 FASTQ 就失败。`scatac-multiome-v1` 只汇总已定量的 peak×细胞表，不解析 fragments。`spatial-agent-v1` 与 `st-agent-v1` 在天河 `run_task.sh` 上调用已经接通的 `spatial-tx-v1`、`spatial-neighbors-v1`、`spatial-stats-v1`、`spatial-domains-v1`、`spatial-comm-v1`。`spatial-agent-v1` 请求 `st-agent-v1` 或 `spatial-deconv-v1` 时失败。
 
-`ngs-analysis-v1`、`tme-immune-v1`、`database-query-v1`、`literature-search-v1`、`st-agent-v1` 留在生产机进程内。NGS 编排把峰表、ATAC、miRNA、甲基化，以及 WGS/WES assay 交给已接通的 runner；生产机拒绝改跑这些重表。生产机进程内的 WGS/WES 只汇总已呼叫 VCF；FASTQ/BAM 的比对和呼叫在天河 `wgs-v1` / `wes-v1`。免疫刻画是离线签名均值和 hot/cold，请求 CIBERSORTx 即失败。数据库查询只打 UniProt、GEO、ClinVar，超时或 HTTP 4xx 失败。文献检索只读 PubMed，网络失败则作业失败。st-agent 按顺序调用已上线的空间专家，缺一步就失败，不调用 spatial-r。
+完整 SKU 对照（哪些能在天河跑完、哪四条公网查询留在生产机、哪些被 GPU 分区挡住）见 `docs/tianhe-sku-matrix.md`。生产环境（`NODE_ENV=production`，或显式 `BIOGENIUS_FORCE_TIANHE=1`）不再把其余分析留在 1.9 GB 进程里。`database-query-v1`、`literature-search-v1`、`structure-query-v1`、`pharmacology-admet-v1` 是仅有的进程内例外：计算节点没有外网，这四条在生产机上只读调用公开 API，不改投天河。
 
-仍未接通、不要当成已上线：`sc-foundation-v1`（权重未随仓库）。`sc-cellagent-v1` 只转发 sc-annotation；语言模型 API 未接通。
+`sc-foundation-v1` 与 `protein-design-v1` 的脚本在 `gpu_infer.py`。当前账号只有 `ft_test` / `mt_test`，没有 NVIDIA 分区，权重未随仓库。见 `docs/batch-l-gpu.md`。不要把缺环境的失败当成已上线结果，也不要把它们改投 CPU 队列。`sc-cellagent-v1` 在天河上只转发 sc-annotation；语言模型 API 未接通。
 
-`longread-v1` 和 `gwas-v1` 也走这条 `run_task.sh`（队列 `ft_test`，scratch 为第 7 个参数）。长读长汇总已有 BAM、PAF 或 SV 表，请求组装则失败。GWAS 只读 summary statistics。`heritability-v1` 在进程内做表级回归，没有离线 LD score 就失败。`protocols-lookup-v1` 只查仓库里的离线索引，抓取网页会失败。这两条不进 `analysis.py`。
+`longread-v1` 和 `gwas-v1` 也走这条 `run_task.sh`（队列 `ft_test`，scratch 为第 7 个参数）。长读长汇总已有 BAM、PAF 或 SV 表，请求组装则失败。GWAS 只读 summary statistics。`heritability-v1` 在天河上做表级回归，没有离线 LD score 就失败。`protocols-lookup-v1` 只查随脚本同步的离线索引（`pipelines/tianhe/protocols/index.tsv`），抓取网页会失败。
 
-`bioimaging-seg-v1` 留在生产机进程内，只对 `method=threshold` 的不超过 64×64 数值强度表做阈值原型。没有 GPU 权重，或请求 nnU-Net / 配准时失败；即使设置了权重路径，本进程也不加载模型。
+`bioimaging-seg-v1` 在天河上只对 `method=threshold` 的不超过 64×64 数值强度表做阈值原型。没有 GPU 权重，或请求 nnU-Net / 配准时失败。
 
 ## 生产机不要装的东西
 
-不要在 1.9 GB 的生产机上装 R、conda 科学环境和 STAR。`plot-agent-v1`、counts 版 `bulk-rnaseq-v1`，以及富集、作图、酶动力学、糖基化扫描、克隆、ELISA、节律、短序列 motif、短扩增子编辑、克隆型、丰度表、突变表计数、生长曲线、无细胞产量、NGS 编排、免疫签名打分、UniProt/GEO/ClinVar 查询、PubMed 只读检索、空间专家编排、`sc-cellagent-v1`（只转发 sc-annotation；语言模型 needs_env 失败）、`tooluniverse-bus-v1`（缺凭证的边失败）、`structure-query-v1`（PDB/AlphaFold；对接失败）和 `pharmacology-admet-v1`（openFDA 不良事件与标签相互作用；本地模型失败），继续在生产机进程内计算，输入超过上限会直接报错。`physiology-v1`、`tf-motif-v1`、`crispr-edit-v1`、`literature-search-v1`、`st-agent-v1`、`heritability-v1`、`protocols-lookup-v1` 没有作为天河入口的分析副本。单细胞聚类、蛋白组、共表达网络、配体受体、流式、拟时序、反卷积，以及峰表、ATAC/miRNA/甲基化表、Perturb-seq guide 对比、空间签名投影、segment 表、增强子-基因距离和染色质信号，在 `HPC_ADAPTER=tianhe-yh` 时提交到 yhbatch（队列 `ft_test`，scratch 为第 7 个参数）；生产进程拒绝在本地跑这些。Batch J 的小型 FBA、短序列密码子统计、编辑结局复用、移液脚本语法检查和小型 mask 计数同样只在生产机进程内运行，请求仿真、硬件或 GPU 权重时直接拒绝；`protein-design-v1`、`sc-foundation-v1` 仍不接通。`bioimaging-seg-v1` 不在这里加载 nnU-Net 权重。
+不要在 1.9 GB 的生产机上装 R、conda 科学环境和 STAR。生产环境把能在 CPU 队列上算完的分析交给天河（`pipelines/tianhe/run_task.sh` 或 FASTQ 的 `submit_rna_seq.yhbatch.sh`，队列 `ft_test`）。对照表、仍然被挡住的 SKU，以及合并后要设的环境变量，见 `docs/tianhe-sku-matrix.md`。代码进 git 之后还要跑 `scripts/sync-tianhe-pipelines.sh`，`host_offload.py` 和方案索引才会出现在登录节点上。`protein-design-v1`、`sc-foundation-v1` 只在真实 GPU 分区上调用推理程序，缺分区或权重则失败，见 `docs/batch-l-gpu.md`。不要发明 NVIDIA 队列名。

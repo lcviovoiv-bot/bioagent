@@ -2,6 +2,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   MAX_EFFICIENT_THREADS,
+  NODE_FIXED_COST_SEC,
+  NODE_QUEUE_WAIT_SEC,
+  NODE_STARTUP_SEC,
   QOS_MAX_RUNNING,
   balanceShards,
   effectiveThreads,
@@ -89,6 +92,12 @@ describe("yhbatch submission uses the efficient thread count", () => {
 
 describe("planHaplotypeCalling", () => {
   const human = { genomeBases: genomeBases("human", "GRCh38")!, contigs: 24, queue: "ft_test", cpus: 16 };
+
+  it("keeps the measured idle start-up and the unmeasured queue buffer in the 180 s node cost", () => {
+    assert.equal(NODE_STARTUP_SEC, 30);
+    assert.equal(NODE_QUEUE_WAIT_SEC, 150);
+    assert.equal(NODE_FIXED_COST_SEC, 180);
+  });
 
   it("spreads a human genome over the eight-node ceiling and calls planScatter for the in-node shards", () => {
     const p = planHaplotypeCalling(human);

@@ -6,8 +6,8 @@ function creditsCopy(priceFen: number, unit: string): string {
   return `${amount} 积分 / ${unit}`;
 }
 
-const HONEST_LOCAL = "本地数据驱动分析，不提交天河。";
-const HONEST_HYBRID = "可走 BioGenius Plan/Execute 网关；默认本地数据驱动，不提交天河。";
+const HONEST_LOCAL = "生产计算在天河；见 docs/tianhe-sku-matrix.md。";
+const HONEST_HYBRID = "可走 BioAgent Plan/Execute 网关；分析步骤在天河。";
 
 function project(
   partial: Omit<PipelineDef, "priceCopy"> & { unit: string },
@@ -26,7 +26,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     id: "ngs-analysis-v1",
     name: "NGS 分析编排",
     description:
-      "ngs-cli 总入口：把峰表、ATAC、miRNA、甲基化，以及已呼叫 VCF 的 WGS/WES 路由到已接通的 runner。不在这里跑 BWA/GATK。生产机不改跑这些重表。本地数据驱动分析，不提交天河。",
+      "ngs-cli 总入口：把峰表、ATAC、miRNA、甲基化，以及已呼叫 VCF 的 WGS/WES 路由到已接通的 runner。不在这里跑 BWA/GATK。生产环境在天河上执行被路由到的 runner。",
     priceFen: 900,
     priceMode: "per_sample",
     unit: "样本",
@@ -154,7 +154,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     id: "sc-cellagent-v1",
     name: "CellAgent 注释层",
     description:
-      "生产机进程内只调用已上线的 sc-annotation 离线 marker 打分。请求语言模型或 API key 时失败（needs_env），不返回占位标签。不是 CellTypist。",
+      "天河上只调用已上线的 sc-annotation 离线 marker 打分。请求语言模型或 API key 时失败（needs_env），不返回占位标签。不是 CellTypist。",
     priceFen: 1000,
     priceMode: "per_run",
     unit: "项目",
@@ -173,7 +173,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     id: "sc-foundation-v1",
     name: "单细胞基础模型注释",
     description:
-      "需要 GPU 与 scGPT/scFoundation/Geneformer 权重（未随仓库捆绑）。缺少 GPU 或权重时拒绝提交，不返回 Foundation-lite 标签，也不与 CellTypist 混装。",
+      "GPU 与 scGPT/scFoundation/Geneformer 权重就绪后调用真实嵌入或注释程序。缺 GPU、权重或程序时拒绝，不返回 Foundation-lite 标签，也不与 CellTypist 混装。本机不能加载 CUDA 时提交天河 GPU 分区。",
     priceFen: 2000,
     priceMode: "per_run",
     unit: "项目",
@@ -186,13 +186,14 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     runtimeEnv: "sc-base",
     installPhase: 4,
     fiSkillDir: "scfoundation-model-agent",
-    runtimeNotes: "GPU and unvendored scGPT/scFoundation weights are required. This SKU does not fall through to a Scanpy label.",
+    runtimeNotes:
+      "Calls scGPT embed_data or BIOGENIUS_SC_FOUNDATION when GPU and weights are present. Otherwise fails closed. Does not fall through to a Scanpy label.",
   }),
   project({
     id: "st-agent-v1",
     name: "空间转录组工作流智能体",
     description:
-      "生产机进程内按固定顺序调用已上线的空间专家（质控、邻域、自相关、结构域、通讯）。任一步没有 runner 或计算失败则整单失败。不调用 spatial-r 反卷积，也不请求语言模型 API。",
+      "天河上按固定顺序调用已上线的空间专家（质控、邻域、自相关、结构域、通讯）。任一步没有 runner 或计算失败则整单失败。不调用 spatial-r 反卷积，也不请求语言模型 API。",
     priceFen: 3000,
     priceMode: "per_run",
     unit: "切片",
@@ -211,7 +212,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     id: "spatial-agent-v1",
     name: "空间组学智能体",
     description:
-      "本地编排已上线的空间专家（质控、邻域、自相关、结构域、邻近通讯）。不调用 st-agent，也不调用未接通的反卷积。不需要 API key。",
+      "天河上编排已上线的空间专家（质控、邻域、自相关、结构域、邻近通讯）。不调用 st-agent，也不调用未接通的反卷积。不需要 API key。",
     priceFen: 3500,
     priceMode: "per_run",
     unit: "切片",
@@ -229,7 +230,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     id: "tooluniverse-bus-v1",
     name: "ToolUniverse 工具总线",
     description:
-      "生产机进程内按路由表调用已注册的真实 SKU。缺凭证或未注册的边直接失败，不跳过，也不写占位行。不是 Scanpy 替代。",
+      "天河上按路由表调用已注册的真实 SKU。缺凭证或未注册的边直接失败，不跳过，也不写占位行。不是 Scanpy 替代。",
     priceFen: 400,
     priceMode: "per_run",
     unit: "次",
@@ -248,7 +249,7 @@ export const INDEPENDENT_PROJECTS: PipelineDef[] = [
     id: "tme-immune-v1",
     name: "肿瘤微环境免疫刻画",
     description:
-      "Phase 6 最后装。生产机进程内用离线免疫签名给样本打分并划分 immune hot/cold。请求 CIBERSORTx 时失败，不返回假组成。env-biomni。",
+      "Phase 6 最后装。天河上用离线免疫签名给样本打分并划分 immune hot/cold。请求 CIBERSORTx 时失败，不返回假组成。env-biomni。",
     priceFen: 3000,
     priceMode: "per_run",
     unit: "项目",

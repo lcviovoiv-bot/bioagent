@@ -17,19 +17,24 @@ SSH=(ssh -i "$KEY" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecki
 RSH="ssh -i ${KEY} -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o ConnectTimeout=20 -o ProxyCommand='${PROXY}'"
 
 echo "sync pipelines -> ${HOST}:${DEST}"
-"${SSH[@]}" "$HOST" "mkdir -p $(printf '%q' "$DEST/tianhe/genesets")"
+"${SSH[@]}" "$HOST" "mkdir -p $(printf '%q' "$DEST/tianhe/genesets") $(printf '%q' "$DEST/tianhe/protocols")"
 rsync -a --chmod=Fu=rwx -e "$RSH" \
   "$ROOT/pipelines/submit_rna_seq.star.sh" \
   "$HOST:$DEST/submit_rna_seq.star.sh"
 rsync -a --chmod=Du=rwx,Fu=rwx -e "$RSH" \
   "$ROOT/pipelines/tianhe/reference.py" \
   "$ROOT/pipelines/tianhe/analysis.py" \
+  "$ROOT/pipelines/tianhe/host_offload.py" \
+  "$ROOT/pipelines/tianhe/gpu_infer.py" \
   "$ROOT/pipelines/tianhe/run_task.sh" \
   "$ROOT/pipelines/tianhe/env.sh" \
   "$HOST:$DEST/tianhe/"
 rsync -a -e "$RSH" \
   "$ROOT/data/genesets/" \
   "$HOST:$DEST/tianhe/genesets/"
+rsync -a -e "$RSH" \
+  "$ROOT/data/protocols/index.tsv" \
+  "$HOST:$DEST/tianhe/protocols/index.tsv"
 # Figure engine: R/Python templates, render.py dispatcher and the QA gate.
 rsync -a --delete --exclude '__pycache__' --chmod=Du=rwx,Fu=rwx -e "$RSH" \
   "$ROOT/pipelines/tianhe/plots/" \

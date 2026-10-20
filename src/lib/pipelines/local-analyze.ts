@@ -11,6 +11,9 @@ import { runBulkRnaseqLocal } from "@/lib/pipelines/bulk-rnaseq";
 import { isFastqName, runBulkRnaseqFastqLocal } from "@/lib/pipelines/bulk-rnaseq-fastq";
 import { PLOT_KINDS, runPlot, type PlotKind } from "@/lib/plot/run";
 import { resolvePlotKind } from "@/lib/plot/registry";
+import { productionInProcessRefusal } from "@/lib/hpc/prod-offhost";
+import { isGpuWeightSku } from "@/lib/pipelines/real/gpu-weight-ids";
+import { executeRealRunner } from "@/lib/pipelines/real/framework";
 import { gpuWeightRefusal } from "@/lib/pipelines/real/gpu-weights";
 
 export const LOCAL_METHOD_NOTE =
@@ -571,14 +574,25 @@ export async function runCatalogLocalAnalysis(input: {
   onLog?: (line: string) => void;
 }): Promise<{ log: string }> {
   const id = input.pipelineId;
-  const gpuRefusal = gpuWeightRefusal(id);
-  if (gpuRefusal) throw new Error(gpuRefusal);
+  const offHost = productionInProcessRefusal(id);
+  if (offHost) throw new Error(offHost);
+  if (isGpuWeightSku(id)) {
+    const gpuRefusal = gpuWeightRefusal(id);
+    if (gpuRefusal) throw new Error(gpuRefusal);
+    return executeRealRunner({
+      pipelineId: id,
+      workDir: input.workDir,
+      params: input.params,
+      onLog: input.onLog,
+    });
+  }
   if (id === "plot-pro-v1" || id === "plot-agent-v1") {
     const src = await resolveInputText(input.workDir, ["table.tsv", "deg.tsv"], "data/demo/deg.tsv");
     if (!src) throw new Error("缺少 table.tsv / deg.tsv");
     const kind = resolvePlotKind(id, input.params?.kind) as PlotKind;
-    // `panel` and the R-drawn kinds (heatmap/box/survival) exist only in the Tianhe engine.
-    // Drawing a volcano instead would deliver a different figure than the one confirmed.
+    // `panel`/`survival` stay Tianhe-only (R-drawn publication figures outside
+    // PLOT_KINDS). Every registered kind draws its own figure locally; drawing a
+    // different figure instead would betray the confirmed plan.
     if (!(PLOT_KINDS as readonly string[]).includes(kind)) {
       throw new Error(`本地出图不支持图种「${kind}」，请在天河执行。`);
     }
@@ -606,7 +620,7 @@ export async function runCatalogLocalAnalysis(input: {
   ) {
     return runSpatialLiteLocal(input);
   }
-  if (id === "sc-annotation-v1" || id === "sc-cellagent-v1" || id === "sc-foundation-v1") {
+  if (id === "sc-annotation-v1" || id === "sc-cellagent-v1") {
     return runAnnotationLiteLocal(input);
   }
   if (id === "tme-immune-v1") return runTmeLiteLocal(input);

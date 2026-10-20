@@ -109,7 +109,8 @@ export function formalUseOfAlias(alias: string): FormalUse {
  * Catalog SKU formal use from maturity + externalDeps + runtimeEnv.
  */
 export function formalUseOfSku(id: string): FormalUse {
-  // GPU + unvendored weights. Maturity may still say stub/hybrid; that is not "ready".
+  // GPU + unvendored weights. A runner exists, but the job still needs a device
+  // and a weight path that are not in this repo. That is needs_env, not ready.
   if (isGpuWeightSku(id)) return "needs_env";
   const maturity = maturityOfSku(id);
   // Former catalog "stubs" now run data-driven local analyze (confirm→run→download).

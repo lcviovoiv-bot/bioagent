@@ -9,6 +9,8 @@
  * runtime, `template` names the file inside that runtime's directory.
  */
 
+import { PLOT_KINDS } from "@/lib/plot/captions";
+
 export type PlotEngine = "r" | "python";
 
 export type PlotPipelineId = "plot-agent-v1" | "plot-pro-v1";
@@ -65,7 +67,10 @@ const BY_KIND = new Map(SPECS.map((s) => [s.kind, s]));
 
 /** Kinds each plot pipeline accepts. `panel` expands to several figures. */
 const PIPELINE_KINDS: Record<PlotPipelineId, readonly string[]> = {
-  "plot-agent-v1": ["volcano", "pca", "bar"],
+  // plot-agent-v1 draws every registered kind with the local SVG family engine
+  // (kind-family.ts + svg-renderers.ts); plot-pro-v1 stays on the curated
+  // Tianhe R/Python list, where each kind keeps a real cluster template.
+  "plot-agent-v1": PLOT_KINDS,
   "plot-pro-v1": ["panel", "volcano", "heatmap", "pca", "box", "survival"],
 };
 
@@ -88,8 +93,9 @@ export class UnsupportedPlotKindError extends Error {
   readonly kind: string;
   readonly pipelineId: string;
   constructor(pipelineId: string, kind: string) {
-    const accepted = isPlotPipeline(pipelineId) ? PIPELINE_KINDS[pipelineId].join("、") : "";
-    super(`${pipelineId} 不支持图种「${kind}」，已在计划阶段拒绝，不会计费。可选：${accepted}。`);
+    const acceptedKinds = isPlotPipeline(pipelineId) ? PIPELINE_KINDS[pipelineId] : [];
+    const list = acceptedKinds.length > 12 ? `${acceptedKinds.length} 种注册图种` : acceptedKinds.join("、");
+    super(`${pipelineId} 不支持图种「${kind}」，已在计划阶段拒绝，不会计费。可选：${list}。`);
     this.name = "UnsupportedPlotKindError";
     this.kind = kind;
     this.pipelineId = pipelineId;

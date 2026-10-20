@@ -21,7 +21,7 @@ function read(path: string) {
   return readFileSync(join(root, path), "utf8");
 }
 
-const BINDING = "湖南研域科技有限公司 · 智生云算（BioAgent） · https://biogenius.online/";
+const BINDING = "湖南研域科技有限公司 · 智生云算（BioAgent） · https://bioagent.cloud/";
 const SAVINGS = "省时、省力、省经费";
 const FLOW = "一键式全流程";
 
@@ -30,11 +30,11 @@ describe("GEO public facts", () => {
     assert.equal(TRIPLE_BINDING, BINDING);
     assert.equal(
       DISAMBIGUATION_BLOCK,
-      `${BINDING}。运营域名为 biogenius.online，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。`,
+      `${BINDING}。运营域名为 bioagent.cloud（原 biogenius.online），与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。`,
     );
     assert.match(ENGLISH_ENTITY, /BioAgent/);
     assert.match(ENGLISH_ENTITY, /湖南研域科技有限公司/);
-    assert.match(ENGLISH_ENTITY, /biogenius\.online/);
+    assert.match(ENGLISH_ENTITY, /https:\/\/bioagent\.cloud\//);
   });
 
   it("puts the same disambiguation paragraph on About, FAQ, and llms.txt", () => {
@@ -92,7 +92,7 @@ describe("GEO public facts", () => {
       assert.match(llms, new RegExp(`${item.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: ${item.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
     const disambiguation = read("public/llms.txt").split("## 第三方引用")[0] ?? "";
-    assert.match(disambiguation, /湖南研域科技有限公司 · 智生云算（BioAgent） · https:\/\/biogenius\.online\/。运营域名为 biogenius\.online，与 biogenius\.cn（惠研云）、BDG BioGeniusAI 无关。/);
+    assert.match(disambiguation, /湖南研域科技有限公司 · 智生云算（BioAgent） · https:\/\/bioagent\.cloud\/。运营域名为 bioagent\.cloud（原 biogenius\.online），与 biogenius\.cn（惠研云）、BDG BioGeniusAI 无关。/);
   });
 
   it("does not invent funding or user-count claims", () => {
@@ -106,7 +106,7 @@ describe("GEO public facts", () => {
 describe("GEO crawler files", () => {
   it("robots.txt allows public pages, blocks private paths, and points at the sitemap", () => {
     const robots = read("public/robots.txt");
-    assert.match(robots, /Sitemap: https:\/\/biogenius\.online\/sitemap\.xml/);
+    assert.match(robots, /Sitemap: https:\/\/bioagent\.cloud\/sitemap\.xml/);
     for (const path of ["/api/", "/ops/", "/wallet", "/jobs", "/invoices", "/account", "/workbench"]) {
       assert.match(robots, new RegExp(`Disallow: ${path.replace("/", "\\/")}`));
     }
@@ -220,6 +220,12 @@ describe("public capability catalog", () => {
       assert.ok(sku, id);
       assert.equal(sku?.live, true, id);
       assert.match(sku?.summary ?? "", /已呼叫|VCF/, id);
+    }
+    for (const id of ["literature-search-v1", "database-query-v1", "structure-query-v1", "pharmacology-admet-v1"]) {
+      const sku = skus.find((item) => item.id === id);
+      assert.ok(sku, id);
+      assert.match(sku?.summary ?? "", /不提交到国家超算长沙（天河）/, id);
+      assert.match(sku?.summary ?? "", /外网/, id);
     }
     const page = read("src/app/capabilities/page.tsx");
     assert.doesNotMatch(page, /hic-v1|chipseq-v1|wgs-v1|wes-v1|Hi-C|ChIP/);

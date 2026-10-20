@@ -288,16 +288,28 @@ export function figureTaskParams(params: Record<string, unknown> | undefined): R
 
 function figureParams(input: AnalysisScriptInput) {
   const params = input.params ?? {};
-  // Keep the confirmed kind (heatmap/box/survival/panel) in params.json instead of
-  // recording a volcano for a figure that was never drawn as one.
+  // Keep the confirmed kind in params.json instead of recording a volcano for a
+  // figure that was never drawn as one. Kinds stay open-ended: the 259-kind plot
+  // registry plus plot-pro's panel/survival set all flow through unchanged.
   const kind =
     typeof params.kind === "string" && params.kind.trim()
       ? params.kind.trim()
       : "volcano";
   const inputName = input.inputs.find((file) => file.name && file.name !== "in/")?.name || "";
   const requested = typeof params.title === "string" ? params.title.trim() : "";
-  const fallbackTitle = kind === "bar" ? "Bar chart" : kind === "pca" ? "Sample means" : kind === "volcano" ? "Volcano plot" : "";
-  const title = requested && !/智生|biogenius|云算/i.test(requested) ? requested : fallbackTitle;
+  const defaultTitles: Record<string, string> = {
+    volcano: "Volcano plot",
+    ma_plot: "MA plot",
+    heatmap: "Heatmap",
+    bar: "Bar chart",
+    pca: "Principal component analysis",
+    scatter: "Embedding scatter",
+    box: "Box plot",
+    violin: "Violin plot",
+    dot: "Dot plot",
+    km: "Kaplan-Meier",
+  };
+  const title = requested && !/智生|biogenius|云算/i.test(requested) ? requested : (defaultTitles[kind] ?? "");
   return {
     kind,
     padj: figureNumber(params.padj ?? params.padjCutoff, 0.05),

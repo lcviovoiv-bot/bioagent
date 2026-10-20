@@ -36,11 +36,16 @@ export function streamZhisheng(
       const res = await fetch("/api/chat/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
+        credentials: "same-origin",
         body: JSON.stringify(body),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
-        handlers.onError?.(`对话失败（${res.status}）`);
+        const detail =
+          res.status === 401
+            ? "未登录或会话已失效，请重新登录后再试"
+            : `对话失败（HTTP ${res.status}）`;
+        handlers.onError?.(detail);
         return;
       }
 

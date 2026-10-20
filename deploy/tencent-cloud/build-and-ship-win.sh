@@ -20,7 +20,7 @@
 #   SSH_KEY   默认 ~/.ssh/biogenius-tencent.pem
 #   SSH_HOST  默认 ubuntu@1.117.65.211
 #   APP_DIR   默认 /opt/biogenius/app
-#   DOMAIN    默认 https://biogenius.online
+#   DOMAIN    默认 https://bioagent.cloud
 #   SKIP_BUILD=1   复用已有 .next（跳过构建，仅在确认产物是本次改动时使用）
 # ============================================================
 set -euo pipefail
@@ -28,7 +28,7 @@ set -euo pipefail
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/biogenius-tencent.pem}"
 SSH_HOST="${SSH_HOST:-ubuntu@1.117.65.211}"
 APP_DIR="${APP_DIR:-/opt/biogenius/app}"
-DOMAIN="${DOMAIN:-https://biogenius.online}"
+DOMAIN="${DOMAIN:-https://bioagent.cloud}"
 STAGE_REMOTE="~/next-ship"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
