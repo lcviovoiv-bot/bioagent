@@ -62,3 +62,15 @@ Remaining for full T01: the per-tool registered/discoverable/runnable/validated/
 ## Remaining acceptance
 
 All A01–A17 remain unproven at creation. Track partial results without changing the frozen definition of done. Production migration is T29 and depends on backend/resource acceptance T38.
+
+### 2026-10-21 — PR168 review corrections
+
+Reviewed the A1/ledger integration in three parallel scopes. Replaced stale-worker writes with transactional lease fencing, including events, invocations, artifacts and terminal state. Cancellation now uses CAS, preserves active leases, and cannot settle a still-running execution via the legacy Job entry. Expired execution/cancellation leases are quarantined as `execution_unknown`, never automatically replayed or refunded. Abandoned funding is `funding_unknown`; remote freeze uncertainty retains the reservation. Explicit insufficient-funds rejection is distinguished from unknown funding.
+
+Added durable terminal billing reconciliation with `billingSettledAt`; failed reconciliation rotates the retry order. The explicit additive migration upgrades earlier runtime tables without changing existing rows. The worker uses the original Job/TaskBill authority and wall-time estimates; exact CPU/token accounting remains unimplemented.
+
+Corrected the actual upstream constructor call to `A1(..., expected_data_lake_files=[])`. The pinned source does not accept `load_datalake`. Removed source-tree PYTHONPATH startup hooks and bounded child logs. RPC stale-running records no longer re-execute; cancellation acknowledges intent before confirmed exit. An exact tool-call counter is still unavailable for A1's arbitrary Python REPL, so A1 execution currently fails closed before child startup. Real A1 execution and per-project OS isolation remain unvalidated; dependencies were not installed.
+
+Local validation: 40 Node tests across runtime, billing, lease, HTTP 502/504 outcomes, organization, admin and reference contracts passed; TypeScript check passed; 7 RPC tests passed in a separate temporary service copy; 5 additive migration tests passed. These tests do not establish scientific parity or live HPC acceptance. No production changes or merges were performed.
+
+Existing PR165/166/167 were discovered and reviewed as separate implementation tracks; do not recreate their deliverables. PR165's static runnable/validated claims and PR167's unconnected helper/plan-budget binding require correction before integration.
