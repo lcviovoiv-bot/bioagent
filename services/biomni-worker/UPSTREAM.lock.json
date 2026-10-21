@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/snap-stanford/Biomni",
+  "path": "upstream/biomni",
+  "gitlinkCommit": "523e4d2cc9a24efe92e10c7ed6f28ab3a25711d1",
+  "publicEntryPoint": "biomni.agent.A1",
+  "invocation": "A1.go(prompt)",
+  "automaticDataLakeDownload": false,
+  "runtimeVersion": "0.0.8"
+}

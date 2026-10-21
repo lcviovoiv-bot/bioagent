@@ -1,0 +1,80 @@
+import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
+import { requireUserId } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { AGENT_ENGINE_VERSION, appendRunEvent, hashPlanInputs } from "@/lib/agent/runtime/store";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request) {
+  const userId = await requireUserId(req);
+  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const url = new URL(req.url);
+  const projectId = url.searchParams.get("projectId") || undefined;
+  const takeParam = Number(url.searchParams.get("take") ?? 30);
+  const take = Number.isSafeInteger(takeParam) ? Math.max(1, Math.min(100, takeParam)) : 30;
+  const cursorId = url.searchParams.get("cursor") || undefined;
+  const where = { userId, ...(projectId ? { projectId } : {}) };
+  if (cursorId && !(await prisma.agentRun.findFirst({ where: { ...where, id: cursorId }, select: { id: true } }))) {
+    return NextResponse.json({ error: "cursor_not_found" }, { status: 400 });
+  }
+  const runs = await prisma.agentRun.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: take + 1, ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}) });
+  const hasMore = runs.length > take;
+  if (hasMore) runs.pop();
+  return NextResponse.json({ runs, nextCursor: hasMore ? runs.at(-1)?.id ?? null : null });
+}
+
+export async function POST(req: Request) {
+  const userId = await requireUserId(req);
+  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  let body: { projectId?: unknown; planId?: unknown; conversationId?: unknown; idempotencyKey?: unknown };
+  try { body = await req.json() as typeof body; } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
+  if (typeof body.projectId !== "string" || typeof body.planId !== "string" || typeof body.idempotencyKey !== "string" || body.idempotencyKey.length < 8 || body.idempotencyKey.length > 160) {
+    return NextResponse.json({ error: "projectId, planId and idempotencyKey are required" }, { status: 400 });
+  }
+  const prior = await prisma.agentRun.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: body.idempotencyKey } } });
+  if (prior) return NextResponse.json({ run: prior, idempotentReplay: true });
+  const project = await prisma.project.findFirst({ where: { id: body.projectId, userId }, select: { id: true } });
+  if (!project) return NextResponse.json({ error: "project_not_found" }, { status: 404 });
+  const plan = await prisma.analysisPlan.findFirst({ where: { id: body.planId, userId, projectId: project.id } });
+  if (!plan) return NextResponse.json({ error: "plan_not_found" }, { status: 404 });
+  if (plan.status !== "locked") return NextResponse.json({ error: "plan_requires_lock", planStatus: plan.status }, { status: 409 });
+  if (typeof body.conversationId === "string") {
+    const conversation = await prisma.conversation.findFirst({ where: { id: body.conversationId, userId, projectId: project.id }, select: { id: true } });
+    if (!conversation) return NextResponse.json({ error: "conversation_not_found" }, { status: 404 });
+  }
+  let inputHash: string;
+  let params: Record<string, unknown>;
+  try {
+    inputHash = await hashPlanInputs(plan);
+    params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "plan_invalid" }, { status: 409 });
+  }
+  const budget = { cpuSeconds: plan.cpus * plan.timeSec, memoryMb: plan.memMb, maxToolCalls: 12 };
+  const runId = randomUUID();
+  try {
+    const run = await prisma.$transaction(async (tx) => {
+      const created = await tx.agentRun.create({ data: {
+        id: runId, userId, projectId: project.id,
+        conversationId: typeof body.conversationId === "string" ? body.conversationId : plan.conversationId,
+        planId: plan.id, status: "waiting_for_approval", engineVersion: AGENT_ENGINE_VERSION,
+        idempotencyKey: body.idempotencyKey as string, inputHash, budgetJson: JSON.stringify(budget),
+      } });
+      await tx.agentPlanRevision.create({ data: {
+        id: randomUUID(), runId, revision: 1, status: "awaiting_approval",
+        planJson: JSON.stringify({ planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, estimateFen: plan.estimateFen }),
+        inputHash, budgetJson: JSON.stringify(budget),
+      } });
+      return created;
+    });
+    await appendRunEvent(run.id, "plan_review", { revision: 1, status: "awaiting_approval", inputHash, budget });
+    return NextResponse.json({ run, planRevision: { revision: 1, status: "awaiting_approval", inputHash, budget } }, { status: 201 });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "P2002") {
+      const raced = await prisma.agentRun.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: body.idempotencyKey } } });
+      if (raced) return NextResponse.json({ run: raced, idempotentReplay: true });
+    }
+    throw error;
+  }
+}

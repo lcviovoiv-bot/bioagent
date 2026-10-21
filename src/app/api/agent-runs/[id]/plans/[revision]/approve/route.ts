@@ -1,0 +1,60 @@
+import { NextResponse } from "next/server";
+import { requireUserId } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { appendRunEvent, hashPlanInputs } from "@/lib/agent/runtime/store";
+
+export const dynamic = "force-dynamic";
+
+type Budget = { cpuSeconds: number; memoryMb: number; maxToolCalls: number };
+
+export async function POST(req: Request, ctx: { params: Promise<{ id: string; revision: string }> }) {
+  const userId = await requireUserId(req);
+  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const { id, revision: revisionText } = await ctx.params;
+  const revisionNumber = Number(revisionText);
+  if (!Number.isSafeInteger(revisionNumber) || revisionNumber < 1) return NextResponse.json({ error: "invalid_revision" }, { status: 400 });
+  let body: { inputHash?: unknown; budget?: unknown };
+  try { body = await req.json() as typeof body; } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
+  const run = await prisma.agentRun.findFirst({ where: { id, userId } });
+  if (!run) return NextResponse.json({ error: "run_not_found" }, { status: 404 });
+  const planRevision = await prisma.agentPlanRevision.findFirst({ where: { runId: id, revision: revisionNumber } });
+  if (!planRevision) return NextResponse.json({ error: "revision_not_found" }, { status: 404 });
+  if (run.status !== "waiting_for_approval" || planRevision.status !== "awaiting_approval") return NextResponse.json({ error: "revision_not_approvable", status: planRevision.status }, { status: 409 });
+  if (body.inputHash !== run.inputHash || body.inputHash !== planRevision.inputHash) return NextResponse.json({ error: "input_hash_mismatch" }, { status: 409 });
+  let snapshot: { planId?: string; cpus?: number; memMb?: number; timeSec?: number };
+  let budget: Budget;
+  try {
+    snapshot = JSON.parse(planRevision.planJson) as typeof snapshot;
+    budget = JSON.parse(planRevision.budgetJson) as Budget;
+  } catch { return NextResponse.json({ error: "revision_snapshot_invalid" }, { status: 409 }); }
+  if (!isBudget(body.budget) || body.budget.cpuSeconds !== budget.cpuSeconds || body.budget.memoryMb !== budget.memoryMb || body.budget.maxToolCalls !== budget.maxToolCalls) return NextResponse.json({ error: "budget_mismatch" }, { status: 409 });
+  if (!snapshot.planId || !Number.isInteger(snapshot.cpus) || !Number.isInteger(snapshot.memMb) || !Number.isInteger(snapshot.timeSec) || snapshot.cpus! * snapshot.timeSec! > budget.cpuSeconds || snapshot.memMb! > budget.memoryMb || budget.maxToolCalls < 1 || budget.maxToolCalls > 100) {
+    return NextResponse.json({ error: "budget_exceeded" }, { status: 409 });
+  }
+  const plan = await prisma.analysisPlan.findFirst({ where: { id: snapshot.planId, userId, projectId: run.projectId } });
+  if (!plan || plan.status !== "locked") return NextResponse.json({ error: "approved_plan_unavailable" }, { status: 409 });
+  const freshHash = await hashPlanInputs(plan).catch(() => "");
+  if (!freshHash || freshHash !== planRevision.inputHash || freshHash !== run.inputHash) return NextResponse.json({ error: "plan_inputs_changed" }, { status: 409 });
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const changed = await tx.agentPlanRevision.updateMany({ where: { id: planRevision.id, status: "awaiting_approval" }, data: { status: "approved", approvedByUserId: userId, approvedAt: new Date() } });
+      if (changed.count !== 1) throw new Error("revision_approval_race");
+      const updated = await tx.agentRun.updateMany({ where: { id, userId, status: "waiting_for_approval", inputHash: freshHash }, data: { status: "queued", approvedPlanRevisionId: planRevision.id } });
+      if (updated.count !== 1) throw new Error("run_approval_race");
+    });
+  } catch (error) {
+    if (error instanceof Error && /approval_race/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
+    throw error;
+  }
+  await appendRunEvent(id, "plan_approved", { revision: revisionNumber, inputHash: freshHash, budget, approvedByUserId: userId });
+  await appendRunEvent(id, "queued", { message: "已批准，等待受控 worker 领取" });
+  const updatedRun = await prisma.agentRun.findFirstOrThrow({ where: { id, userId } });
+  return NextResponse.json({ run: updatedRun, revision: revisionNumber });
+}
+
+function isBudget(value: unknown): value is Budget {
+  if (!value || typeof value !== "object") return false;
+  const budget = value as Record<string, unknown>;
+  return Number.isSafeInteger(budget.cpuSeconds) && Number(budget.cpuSeconds) > 0 && Number.isSafeInteger(budget.memoryMb) && Number(budget.memoryMb) > 0 && Number.isSafeInteger(budget.maxToolCalls) && Number(budget.maxToolCalls) > 0;
+}
