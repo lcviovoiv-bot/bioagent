@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "source": "upstream/biomni/biomni/know_how/*.md (T01-locked)",
+  "resources": [
+    {
+      "id": "sgRNA_design_guide",
+      "title": "sgRNA Design Guide: Three-Tiered Approach",
+      "shortDescription": "Comprehensive guide for finding or designing sgRNAs using validated sequences, CRISPick datasets, or de novo design tools.",
+      "license": "CC BY 4.0",
+      "commercialUse": true,
+      "commercialUseRaw": "✅ Allowed"
+    },
+    {
+      "id": "single_cell_annotation",
+      "title": "Single Cell RNA-seq Cell Type Annotation",
+      "shortDescription": "Best practices for annotating cell types in single-cell RNA-seq data using marker-based, automated, and reference-based approaches.",
+      "license": "CC BY 4.0",
+      "commercialUse": true,
+      "commercialUseRaw": "✅ Allowed"
+    }
+  ]
+}
