@@ -5,7 +5,8 @@ pipelines/tianhe/** text eol=lf
 pipelines/*.sh text eol=lf
 scripts/*.sh text eol=lf
 deploy/tianhe/** text eol=lf
-# These two must stay byte-identical in local checkouts: sqlite-additive.test.ts
-# asserts the shell file's SQL equals the TS constant on Windows too.
+# These must stay byte-identical in local checkouts: sqlite-additive.test.ts
+# asserts the SQL file's content equals the TS constant on Windows too.
 deploy/tencent-cloud/ensure-sqlite-additive.sh text eol=lf
 src/lib/sqlite-additive.ts text eol=lf
+prisma/sql/20261009_analysis_plan_species.sql text eol=lf
