@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS "AgentRun" (
   "idempotencyKey" TEXT NOT NULL,
   "inputHash" TEXT NOT NULL,
   "approvedPlanRevisionId" TEXT,
+  "billingJobId" TEXT UNIQUE,
   "budgetJson" TEXT NOT NULL DEFAULT '{}',
   "consumedJson" TEXT NOT NULL DEFAULT '{}',
   "workerLeaseToken" TEXT,

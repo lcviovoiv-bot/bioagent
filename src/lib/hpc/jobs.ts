@@ -1297,6 +1297,9 @@ async function terminalBillAmount(input: {
 }
 
 export async function syncJob(jobId: string, opts?: { request?: Request }) {
+  const runtimeJob = await prisma.job.findFirst({ where: { id: jobId, adapter: "agent-runtime" }, include: { bill: true, plan: true } });
+  if (runtimeJob) return runtimeJob; // runtime owns execution; never fall through to local adapter
+
   await tickWatchdog(jobId);
   const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true, plan: true } });
   if (!job) throw new Error("job missing");

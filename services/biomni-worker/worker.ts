@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { appendRunEvent, digest } from "@/lib/agent/runtime/store";
 import { executeApprovedPlan } from "./adapter";
+import { assertRuntimeFunded, closeRuntimeBilling } from "@/lib/agent/runtime/billing";
 
 const LEASE_MS = 60_000;
 
@@ -50,6 +51,8 @@ export async function workOneAgentRun(): Promise<boolean> {
   let activeInvocation: string | null = null;
   const heartbeat = setInterval(() => { void heartbeatRun(candidate.id, leaseToken, controller); }, 15_000);
   try {
+    const billingJob = await assertRuntimeFunded(candidate.id);
+    await prisma.job.update({ where: { id: billingJob.id }, data: { status: "running", startedAt: candidate.startedAt ?? now } });
     await appendRunEvent(candidate.id, "worker_observation", { adapter: "configured-boundary-check", state: "starting" });
     const result = await executeApprovedPlan({
       runId: candidate.id, inputHash: candidate.inputHash, revision: revision.revision,
@@ -74,6 +77,7 @@ export async function workOneAgentRun(): Promise<boolean> {
       await prisma.agentRun.updateMany({ where: { id: candidate.id, workerLeaseToken: leaseToken }, data: { status: "cancelled", endedAt: new Date(), workerLeaseToken: null, workerLeaseUntil: null } });
       await prisma.agentToolInvocation.updateMany({ where: { runId: candidate.id, status: "started" }, data: { status: "cancelled", errorCode: "cancelled", endedAt: new Date() } });
       await appendRunEvent(candidate.id, "cancelled", { reason: "user_request" });
+      await closeRuntimeBilling(candidate.id, "cancelled");
       return true;
     }
     for (const artifact of result.artifacts ?? []) {
@@ -82,6 +86,7 @@ export async function workOneAgentRun(): Promise<boolean> {
     }
     const changed = await prisma.agentRun.updateMany({ where: { id: candidate.id, workerLeaseToken: leaseToken, status: "running" }, data: { status: "completed", endedAt: new Date(), workerLeaseToken: null, workerLeaseUntil: null } });
     if (changed.count === 1) await appendRunEvent(candidate.id, "completed", { text: result.text });
+    if (changed.count === 1) await closeRuntimeBilling(candidate.id, "completed");
     return true;
   } catch (error) {
     const current = await prisma.agentRun.findFirst({ where: { id: candidate.id }, select: { cancelRequestedAt: true, status: true } });
@@ -89,6 +94,7 @@ export async function workOneAgentRun(): Promise<boolean> {
       await prisma.agentToolInvocation.updateMany({ where: { runId: candidate.id, status: "started" }, data: { status: "cancelled", errorCode: "cancelled", endedAt: new Date() } });
       await prisma.agentRun.updateMany({ where: { id: candidate.id, workerLeaseToken: leaseToken }, data: { status: "cancelled", endedAt: new Date(), workerLeaseToken: null, workerLeaseUntil: null } });
       await appendRunEvent(candidate.id, "cancelled", { reason: "user_request" });
+      await closeRuntimeBilling(candidate.id, "cancelled");
       return true;
     }
     const code = error instanceof Error ? error.message.slice(0, 120) : "worker_execution_failed";
@@ -107,6 +113,7 @@ async function heartbeatRun(runId: string, leaseToken: string, controller: Abort
 async function failRun(runId: string, leaseToken: string, errorCode: string): Promise<boolean> {
   const changed = await prisma.agentRun.updateMany({ where: { id: runId, workerLeaseToken: leaseToken }, data: { status: "failed", errorCode, endedAt: new Date(), workerLeaseToken: null, workerLeaseUntil: null } });
   if (changed.count === 1) await appendRunEvent(runId, "failed", { errorCode });
+  if (changed.count === 1) await closeRuntimeBilling(runId, "failed");
   return changed.count === 1;
 }
 

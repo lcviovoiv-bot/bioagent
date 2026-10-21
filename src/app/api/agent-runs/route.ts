@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { requireUserId } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { AGENT_ENGINE_VERSION, appendRunEvent, hashPlanInputs } from "@/lib/agent/runtime/store";
+import { runtimeCostCeiling } from "@/lib/agent/runtime/billing";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export async function POST(req: Request) {
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "plan_invalid" }, { status: 409 });
   }
-  const budget = { cpuSeconds: plan.cpus * plan.timeSec, memoryMb: plan.memMb, maxToolCalls: 12 };
+  const budget = { cpuSeconds: plan.cpus * plan.timeSec, memoryMb: plan.memMb, maxToolCalls: 12, maxCostFen: runtimeCostCeiling(plan) };
   const runId = randomUUID();
   try {
     const run = await prisma.$transaction(async (tx) => {
