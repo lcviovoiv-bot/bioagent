@@ -28,12 +28,19 @@ def _tree_files(root: Path) -> list[Path]:
     return sorted(set(files), key=lambda p: p.relative_to(root).as_posix())
 
 
+def _normalized_bytes(path: Path) -> bytes:
+    """Read bytes with line endings normalized so checkout EOL (LF vs CRLF on
+    Windows autocrlf) does not change the source identity hash."""
+    return path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
 def _source_hash(root: Path, files: list[Path]) -> str:
-    digest = hashlib.sha256(b"biomni-tool-source-tree-v1\n")
+    # v2: hash normalized bytes; v1 hashed raw bytes and was sensitive to EOL.
+    digest = hashlib.sha256(b"biomni-tool-source-tree-v2\n")
     for file in files:
         rel = file.relative_to(root).as_posix()
         digest.update(rel.encode("utf-8") + b"\0")
-        digest.update(bytes.fromhex(_sha256(file.read_bytes())))
+        digest.update(bytes.fromhex(_sha256(_normalized_bytes(file))))
         digest.update(b"\n")
     return digest.hexdigest()
 

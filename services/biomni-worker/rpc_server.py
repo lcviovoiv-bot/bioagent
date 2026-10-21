@@ -24,7 +24,12 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
-PINNED_UPSTREAM_COMMIT = "523e4d2cc9a24efe92e10c7ed6f28ab3a25711d1"
+# snap-stanford/Biomni default-branch HEAD (2026-01-15, PR #259), 20 commits ahead
+# of the v0.0.8 release tag. The commit check below reads `git rev-parse HEAD` on
+# source_root; that only works when upstream/biomni is a real git checkout
+# (submodule or clone). It is checked in here as a plain directory, so this guard
+# stays fail-closed until the operator provisions a real checkout at that commit.
+PINNED_UPSTREAM_COMMIT = "400c1f366b96a35ca253e13c9b06c5076af41d65"
 MAX_BODY_BYTES = 1_048_576
 MAX_RESULT_BYTES = 1_048_576
 RUN_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)

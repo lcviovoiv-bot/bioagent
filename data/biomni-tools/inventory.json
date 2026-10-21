@@ -3,7 +3,7 @@
   "generatedBy": "scripts/biomni-tool-inventory.py",
   "method": "Python standard-library AST and ast.literal_eval only; no upstream code execution/import/unpickle",
   "comparison": {
-    "sourceVersionHashesMatch": false,
+    "sourceVersionHashesMatch": true,
     "statusCounts": {
       "matched_static_schema": 224
     },
@@ -1136,7 +1136,7 @@
         "label": "upstream/biomni",
         "pathHint": "upstream/biomni",
         "commit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
-        "versionHash": "43f73417407a168fb26f317b441aa4e4f8e1f425325fb22e8512e7939a9bc135",
+        "versionHash": "7d860b03fa7324193aeecd1441f660c10b167a706155ba0af50a8620413c4ca8",
         "license": "Apache-2.0",
         "licenseFile": "LICENSE",
         "inventoryInputs": 49
@@ -8340,7 +8340,7 @@
         "label": "evidence archive Biomni-main",
         "pathHint": "evidence archive Biomni-main",
         "commit": null,
-        "versionHash": "021ac4c01f2d248bb6ef9292c167ab88ba0831e7c37bccb53cc20f204ee6ded2",
+        "versionHash": "7d860b03fa7324193aeecd1441f660c10b167a706155ba0af50a8620413c4ca8",
         "license": "Apache-2.0",
         "licenseFile": "LICENSE",
         "inventoryInputs": 49
