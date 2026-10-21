@@ -150,16 +150,28 @@ def preflight(config: Config) -> None:
     cap_eff = re.search(r"^CapEff:\s+([0-9a-fA-F]+)$", status, re.M)
     if not no_new_privs or no_new_privs.group(1) != "1" or not cap_eff or int(cap_eff.group(1), 16) != 0:
         raise RpcError(503, "kernel_sandbox_state_unverified")
-    try:
-        commit = subprocess.run(["git", "-C", str(config.source_root), "rev-parse", "HEAD"], check=True, capture_output=True, text=True, timeout=5).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        raise RpcError(503, "biomni_source_lock_unavailable") from None
-    if commit != PINNED_UPSTREAM_COMMIT:
-        raise RpcError(503, "biomni_source_commit_mismatch")
+    verify_source_lock(config.source_root)
     if not config.data_path.is_dir():
         raise RpcError(503, "biomni_data_path_unavailable")
     if config.execution_timeout <= 0 or config.execution_timeout > config.max_cpu_seconds:
         raise RpcError(503, "worker_execution_limits_invalid")
+
+
+def verify_source_lock(source_root: Path) -> None:
+    """The checked-in source is a directory, so verify bytes, not parent Git HEAD."""
+    try:
+        locked=json.loads((Path(__file__).resolve().parent/'SOURCE.lock.json').read_text(encoding='utf-8'))
+        expected=locked['files']
+        actual={p.relative_to(source_root).as_posix() for p in (source_root/'biomni').rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix!='.pyc'}|{'LICENSE','pyproject.toml'}
+        if actual!=set(expected):raise ValueError('source_file_set_changed')
+        for rel,digest in expected.items():
+            path=source_root/rel
+            if path.is_symlink() or any(parent.is_symlink() for parent in path.parents if parent!=source_root.parent):raise ValueError('source_symlink')
+            raw=path.read_bytes()
+            if path.suffix in {'.py','.toml','.md','.txt','.json','.yaml','.yml','.csv','.tsv'} or path.name=='LICENSE':raw=raw.replace(b'\r\n',b'\n')
+            if hashlib.sha256(raw).hexdigest()!=digest:raise ValueError('source_hash_changed')
+    except (OSError,ValueError,KeyError,TypeError):
+        raise RpcError(503,'biomni_source_lock_mismatch') from None
 
 
 def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run_id: str, revision: int) -> dict[str, Any]:
@@ -168,7 +180,7 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
     goal = params.get("goal") or params.get("prompt") or plan.get("goal")
     if not isinstance(goal, str) or not goal.strip() or len(goal) > 10_000:
         raise RpcError(422, "approved_plan_prompt_missing")
-    request = {"goal": goal.strip(), "runId": run_id, "dataPath": str(config.data_path), "budget": budget}
+    request = {"goal": goal.strip(), "runId": run_id, "dataPath": str(config.data_path), "sourceRoot": str(config.source_root), "budget": budget}
     with tempfile.TemporaryDirectory(prefix="biomni-agent-") as temp_dir:
         workdir = Path(temp_dir)
         stdin_path = workdir / "request.json"
@@ -186,7 +198,7 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
             env.update({"BIOMNI_DATA_PATH": str(config.data_path), "HOME": str(workdir), "TMPDIR": str(workdir), "PYTHONDONTWRITEBYTECODE": "1"})
             try:
                 child = subprocess.Popen(
-                    [sys.executable, str(config.source_root.parent.parent / "services" / "biomni-worker" / "a1_executor.py")],
+                    [sys.executable, str(Path(__file__).resolve().parent / "a1_executor.py")],
                     # Keep A1's optional load_dotenv(".env") away from the
                     # application checkout and any operator credential files.
                     cwd=workdir,
