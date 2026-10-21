@@ -29,6 +29,7 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     await input.onEvent("tool_start", { toolName });
     const args = input.plan.biomniArgs && typeof input.plan.biomniArgs === "object" ? input.plan.biomniArgs : params.biomniArgs && typeof params.biomniArgs === "object" ? params.biomniArgs : {};
     const text = await runBiomniTool(toolName, JSON.stringify(args), { userId: input.userId, projectId: input.projectId });
+    if (/^(错误|error|failed)\s*[:：]/i.test(text)) throw new Error("native_tool_execution_failed");
     await input.onEvent("tool_result", { toolName, result: text });
     return { text };
   }
@@ -55,19 +56,28 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     body: JSON.stringify({ runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan }),
     signal: input.signal,
     });
+  } catch {
+    // Abort/network failure says nothing about whether the remote process exited.
+    throw new Error("a1_execution_outcome_unknown");
   } finally {
     input.signal.removeEventListener("abort", cancelRemote);
   }
   if (!response.ok) {
     let errorCode = `a1_adapter_http_${response.status}`;
+    let structured = false;
     try {
       const error = await response.json() as { error?: unknown };
-      if (typeof error.error === "string" && /^[a-z0-9_]{1,64}$/.test(error.error)) errorCode = error.error;
+      if (typeof error.error === "string" && /^[a-z0-9_]{1,64}$/.test(error.error)) { errorCode = error.error; structured = true; }
     } catch { /* non-JSON error */ }
+    const preStartRejection = new Set(["tool_call_budget_enforcement_unavailable", "a1_disabled", "sandbox_policy_required", "biomni_source_lock_mismatch", "a1_process_start_failed"]);
+    if (!structured || (!preStartRejection.has(errorCode) && !["unauthorized", "invalid_json", "request_too_large"].includes(errorCode))) throw new Error("a1_execution_outcome_unknown");
     throw new Error(errorCode);
   }
-  const body = await response.json() as { status?: unknown; text?: unknown; artifacts?: unknown };
+  let body: { status?: unknown; text?: unknown; artifacts?: unknown };
+  try { body = await response.json() as typeof body; }
+  catch { throw new Error("a1_execution_outcome_unknown"); }
   if (body.status !== "completed" || typeof body.text !== "string") throw new Error("a1_adapter_invalid_result");
+  if (body.artifacts !== undefined && (!Array.isArray(body.artifacts) || !body.artifacts.every(isArtifact))) throw new Error("a1_adapter_invalid_artifacts");
   const artifacts = Array.isArray(body.artifacts) ? body.artifacts.filter(isArtifact) : [];
   await input.onEvent("worker_observation", { adapter: "a1-http", status: body.status });
   return { text: body.text, artifacts };

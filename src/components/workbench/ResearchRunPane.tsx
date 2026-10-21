@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { authHeaders } from "@/lib/client-auth";
 import { createRuntimeFrameParser, type RuntimeFrame } from "@/lib/agent/runtime-client";
 
-type Budget = { cpuSeconds: number; memoryMb: number; maxToolCalls: number };
+type Budget = { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number };
 type Run = { id: string; status: string; planId: string | null; errorCode?: string | null };
 type Revision = { revision: number; status: string; inputHash: string; budgetJson: string; planJson: string };
 type Detail = { run: Run; revisions: Revision[]; lastEventSeq: number; artifacts: { id: string; name: string; sha256: string; sizeBytes: string }[] };
@@ -14,6 +14,7 @@ type Plan = { id: string; pipelineId: string; status: string };
 const LABELS: Record<string, string> = {
   waiting_for_approval: "等待审核", queued: "已排队", running: "运行中", cancelling: "正在取消",
   completed: "已完成", failed: "运行失败", cancelled: "已取消", waiting_for_resource: "等待资源",
+  approving: "正在冻结预算", execution_unknown: "执行状态待核查", funding_unknown: "预算冻结待核查",
 };
 const TERMINAL = new Set(["completed", "failed", "cancelled"]);
 
@@ -40,8 +41,9 @@ export function ResearchRunPane() {
 
   const refresh = useCallback(async (id: string) => {
     const value = await api<Detail>(`/api/agent-runs/${encodeURIComponent(id)}`);
+    if (value.run.id !== runId) { cursor.current = 0; setEvents([]); }
     setDetail(value);
-  }, []);
+  }, [runId]);
 
   useEffect(() => {
     let active = true;
@@ -63,8 +65,6 @@ export function ResearchRunPane() {
   useEffect(() => {
     if (!runId) return;
     const controller = new AbortController();
-    cursor.current = 0;
-    setEvents([]);
     const parse = createRuntimeFrameParser((frame) => {
       if (frame.id <= cursor.current) return;
       cursor.current = frame.id;

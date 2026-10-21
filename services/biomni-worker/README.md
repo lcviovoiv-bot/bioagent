@@ -3,16 +3,20 @@
 `rpc_server.py` implements the exact `/v1/approved-runs/execute` contract used
 by `services/biomni-worker/adapter.ts`. It authenticates the bearer token,
 binds `runId`, revision, idempotency key, input hash, approved plan and budget,
-persists idempotent outcomes in SQLite, and starts a killable A1 child process.
-The child uses the public `biomni.agent.A1.go(prompt)` API from the pinned
-Git submodule commit in `UPSTREAM.lock.json`. No Python or shell runs inside
-Next.js or the Node worker.
+and persists idempotent outcomes in SQLite. The isolated child entry point uses
+the public `biomni.agent.A1.go(prompt)` API from the checked-in, hash-locked
+source recorded in `SOURCE.lock.json` and `UPSTREAM.lock.json`; the RPC currently
+fails closed before launching it because A1 has no exact tool-call counter. No
+Python or shell runs inside Next.js or the Node worker.
 
 The service does not install packages, fetch models, or download the Biomni
 data lake. An operator must provision a Python 3.11+ environment and any
-licensed dependencies and data separately. A1 starts with
+licensed dependencies and data separately. The child entry point passes
 `expected_data_lake_files=[]`, so missing data cannot trigger an implicit
-download. `BIOGENIUS_A1_ENABLED` defaults off.
+download if execution is later enabled. The child loads only the locked
+`biomni` package by file path after Python startup; the source root is never
+passed through `PYTHONPATH` or added as a general import directory.
+`BIOGENIUS_A1_ENABLED` defaults off.
 
 ## Runtime contract
 
@@ -22,7 +26,7 @@ download. `BIOGENIUS_A1_ENABLED` defaults off.
   revision, plan id and pipeline id, and integer CPU, memory and tool-call
   budgets within configured maxima. Reusing an idempotency key with another
   payload returns 409. Replaying a completed request returns the stored result.
-- A1 can only be enabled after the service checks the pinned Git commit, an
+- A1 can only be enabled after the service checks every locked source file, an
   explicit sandbox policy, non-root UID, matching configured service UID,
   Linux `NoNewPrivs=1`, zero effective capabilities, and an existing data path.
   The example systemd unit also imposes a dedicated service account, read-only
@@ -50,7 +54,13 @@ does not build a container, pull an image, install packages, or claim A1
 execution was validated. Native TypeScript Biomni tools remain a separate
 reviewed path; routed tools require the actual approved pipeline worker.
 
-The A1 public API does not expose a reliable per-tool usage counter. The
-service enforces CPU/memory admission ceilings and a hard wall-time timeout,
-but `maxToolCalls` is only an admission bound until that counter is instrumented
-inside a pinned A1 execution. It does not claim measured tool-call consumption.
+The pinned A1 implementation executes arbitrary Python blocks in a persistent
+REPL and does not expose a reliable per-tool counter. Static parsing cannot
+count calls inside loops, aliases, or dynamically constructed code, so the RPC
+returns `tool_call_budget_enforcement_unavailable` and does not start A1 until
+an exact counter is available. This prevents a positive `maxToolCalls` budget
+from being silently treated as enforced.
+
+When execution is enabled after that counter is implemented, stdout and stderr
+are drained through bounded pipes with a 1 MiB limit per stream; exceeding a
+limit kills the process group and returns `a1_logs_too_large`.

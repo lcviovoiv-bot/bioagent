@@ -8,7 +8,6 @@ Type=simple
 User=biomni-worker
 Group=biomni-worker
 WorkingDirectory=/srv/biogenius
-Environment=PYTHONPATH=/srv/biogenius/upstream/biomni
 Environment=BIOMNI_SOURCE_ROOT=/srv/biogenius/upstream/biomni
 Environment=BIOMNI_DATA_PATH=/var/lib/biomni-worker/data
 Environment=BIOMNI_RPC_DB=/var/lib/biomni-worker/runs.sqlite3
@@ -26,6 +25,7 @@ Environment=BIOMNI_EXECUTION_TIMEOUT_SECONDS=1800
 Environment=BIOMNI_DUPLICATE_WAIT_SECONDS=1860
 Environment=BIOGENIUS_A1_ENABLED=0
 EnvironmentFile=/etc/biomni-worker/secrets.env
+UnsetEnvironment=PYTHONPATH PYTHONHOME
 ExecStart=/opt/biomni-worker/venv/bin/python /srv/biogenius/services/biomni-worker/rpc_server.py
 Restart=on-failure
 RestartSec=5

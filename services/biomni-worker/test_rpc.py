@@ -5,6 +5,7 @@ import importlib.util
 import json
 import tempfile
 import threading
+import time
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -105,6 +106,52 @@ class RpcContractTests(unittest.TestCase):
         mismatch.exception.close()
         self.assertEqual(self.calls, 1)
 
+    def test_a1_executor_fails_closed_without_exact_tool_counter(self) -> None:
+        with self.assertRaises(rpc.RpcError) as unavailable:
+            rpc.execute_a1(
+                self.payload["plan"],
+                self.payload["budget"],
+                self.config,
+                self.run_id,
+                1,
+            )
+        self.assertEqual(unavailable.exception.status, 503)
+        self.assertEqual(unavailable.exception.code, "tool_call_budget_enforcement_unavailable")
+
+    def test_source_lock_rejects_unlocked_import_hooks(self) -> None:
+        source_root = Path(self.temp.name) / "source"
+        source_root.mkdir()
+        (source_root / "sitecustomize.py").write_text("raise RuntimeError('unlocked')", encoding="utf-8")
+        with self.assertRaises(rpc.RpcError) as mismatch:
+            rpc.verify_source_lock(source_root)
+        self.assertEqual(mismatch.exception.code, "biomni_source_lock_mismatch")
+
+    def test_stale_running_execution_is_quarantined_and_never_replayed(self) -> None:
+        key = f"{self.run_id}:1"
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
+        db = self.app._connect()
+        try:
+            db.execute(
+                "INSERT INTO rpc_run VALUES (?, ?, 'running', NULL, NULL, ?, ?)",
+                (key, digest, time.time() - self.config.execution_timeout - 31, time.time()),
+            )
+        finally:
+            db.close()
+
+        for _ in range(2):
+            with self.assertRaises(rpc.RpcError) as unknown:
+                self.app.execute(self.payload, key)
+            self.assertEqual(unknown.exception.status, 409)
+            self.assertEqual(unknown.exception.code, "execution_outcome_unknown")
+        self.assertEqual(self.calls, 0)
+        db = self.app._connect()
+        try:
+            row = db.execute("SELECT status, error_code FROM rpc_run WHERE idempotency_key=?", (key,)).fetchone()
+        finally:
+            db.close()
+        self.assertEqual(row["status"], "execution_unknown")
+        self.assertEqual(row["error_code"], "execution_outcome_unknown")
+
     def test_executor_error_is_persisted_and_propagated_without_detail_leak(self) -> None:
         self.app.executor = lambda *_args: (_ for _ in ()).throw(RuntimeError("secret-bearing error text"))
         with self.assertRaises(HTTPError) as failed:
@@ -148,7 +195,14 @@ class RpcContractTests(unittest.TestCase):
             method="DELETE",
         )
         with urlopen(delete, timeout=5) as response:
-            self.assertEqual(json.loads(response.read())["status"], "cancelled")
+            self.assertEqual(response.status, 202)
+            self.assertEqual(json.loads(response.read())["status"], "cancellation_requested")
+        db = self.app._connect()
+        try:
+            row = db.execute("SELECT status FROM rpc_run").fetchone()
+        finally:
+            db.close()
+        self.assertEqual(row["status"], "cancel_requested")
         release.set()
         request_thread.join(timeout=3)
         self.assertEqual(len(post_error), 1)
