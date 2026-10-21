@@ -2,11 +2,43 @@
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import json
 import os
 import sys
 from importlib.machinery import ModuleSpec
 from pathlib import Path
+
+
+def verify_source_lock(source_root: Path, lock_path: Path | None = None) -> None:
+    """Recheck locked source in the child immediately before importing A1."""
+    lock_path = lock_path or Path(__file__).resolve().parent / "SOURCE.lock.json"
+    try:
+        if any(
+            item.is_symlink()
+            or (item.is_file() and item.suffix.lower() in {".py", ".pyc", ".pyd", ".so", ".pth", ".zip", ".egg"})
+            for item in source_root.iterdir()
+        ):
+            raise ValueError("unlocked_source_import")
+        expected = json.loads(lock_path.read_text(encoding="utf-8"))["files"]
+        actual = {
+            item.relative_to(source_root).as_posix()
+            for item in (source_root / "biomni").rglob("*")
+            if item.is_file() and "__pycache__" not in item.parts and item.suffix != ".pyc"
+        } | {"LICENSE", "pyproject.toml"}
+        if actual != set(expected):
+            raise ValueError("source_file_set_changed")
+        for relative, digest in expected.items():
+            item = source_root / relative
+            if item.is_symlink() or any(parent.is_symlink() for parent in item.parents if parent != source_root.parent):
+                raise ValueError("source_symlink")
+            raw = item.read_bytes()
+            if item.suffix in {".py", ".toml", ".md", ".txt", ".json", ".yaml", ".yml", ".csv", ".tsv"} or item.name == "LICENSE":
+                raw = raw.replace(b"\r\n", b"\n")
+            if hashlib.sha256(raw).hexdigest() != digest:
+                raise ValueError("source_hash_changed")
+    except (OSError, ValueError, KeyError, TypeError):
+        raise RuntimeError("biomni_source_lock_mismatch") from None
 
 
 def main() -> int:
@@ -26,7 +58,9 @@ def main() -> int:
         resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
         # Load only the locked Biomni package directory. Do not put its parent
         # on sys.path: root-level modules there could shadow installed deps.
-        package_root = Path(request["sourceRoot"]) / "biomni"
+        source_root = Path(request["sourceRoot"])
+        verify_source_lock(source_root)
+        package_root = source_root / "biomni"
         spec = importlib.util.spec_from_file_location(
             "biomni",
             package_root / "__init__.py",

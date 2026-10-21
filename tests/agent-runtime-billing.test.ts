@@ -11,6 +11,7 @@ import {
   closeRuntimeBilling,
   fundApprovedRuntime,
   runtimeCostCeiling,
+  reconcileRuntimeBilling,
 } from "../src/lib/agent/runtime/billing";
 
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-billing-")), "billing.db");
@@ -65,6 +66,38 @@ async function approve(db: PrismaClient, f: { userId: string; projectId: string;
 }
 
 describe("agent-runtime billing bridge", () => {
+  it("recovers a funded approval interrupted before queueing without executing it", async () => {
+    const f = await seed();
+    try {
+      const run = await approve(f.db, f, `bill-interrupted-${testSeq}`, runtimeCostCeiling(f.plan));
+      await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
+      await f.db.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown" } });
+      await reconcileRuntimeBilling();
+      const recovered = await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+      assert.equal(recovered.status, "failed");
+      assert.equal(recovered.startedAt, null);
+      assert.ok(recovered.billingSettledAt);
+      const wallet = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
+      assert.equal(wallet.frozenFen, 0);
+      assert.equal(wallet.availableFen, 50000);
+      await reconcileRuntimeBilling();
+      assert.equal((await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } })).availableFen, 50000);
+    } finally { await f.db.$disconnect(); }
+  });
+
+  it("keeps a control freeze without a local bill isolated and unexecuted", async () => {
+    const f = await seed();
+    try {
+      const run = await approve(f.db, f, `bill-ambiguous-${testSeq}`, runtimeCostCeiling(f.plan));
+      const job = await f.db.job.create({ data: { id: `ar_${run.id}`, userId: f.userId, projectId: f.projectId, planId: f.plan.id, pipelineId: f.plan.pipelineId, cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec, adapter: "agent-runtime", status: "queued", workflowMetaJson: JSON.stringify({ agentRuntimeRunId: run.id, billingAuthority: "control" }) } });
+      await f.db.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown", billingJobId: job.id } });
+      await reconcileRuntimeBilling();
+      const isolated = await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+      assert.equal(isolated.status, "funding_unknown");
+      assert.equal(isolated.billingSettledAt, null);
+      assert.equal(isolated.startedAt, null);
+    } finally { await f.db.$disconnect(); }
+  });
   it("computes a deterministic positive cost ceiling", () => {
     const plan = { pipelineId: "biogenius-v1", sampleCount: 1, timeSec: 30, cpus: 2 };
     assert.equal(runtimeCostCeiling(plan), runtimeCostCeiling(plan));

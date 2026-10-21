@@ -6,6 +6,7 @@ import { pipelinePriceFen } from "@/lib/pipelines/catalog";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { InsufficientBalanceError } from "@/lib/billing/wallet";
+import { appendRunEvent } from "@/lib/agent/runtime/store";
 
 type ApprovedPlan = { id: string; pipelineId: string; projectId: string; cpus: number; memMb: number; timeSec: number; sampleCount: number; paramsJson: string };
 
@@ -88,6 +89,28 @@ export async function reconcileRuntimeBilling(): Promise<number> {
     where: { status: { in: ["approving", "cancelling"] }, startedAt: null, updatedAt: { lt: new Date(Date.now() - 300_000) } },
     data: { status: "funding_unknown", errorCode: "funding_outcome_unknown" },
   });
+  const fundingPending = await prisma.agentRun.findMany({
+    where: { status: "funding_unknown", billingJobId: { not: null }, startedAt: null, workerLeaseToken: null },
+    orderBy: { updatedAt: "asc" }, take: 20,
+  });
+  for (const run of fundingPending) {
+    const job = await prisma.job.findFirst({ where: { id: run.billingJobId!, userId: run.userId, projectId: run.projectId, adapter: "agent-runtime" }, include: { bill: true } });
+    const rejected = job && JSON.parse(job.workflowMetaJson || "{}").controlFreezeRejected === true;
+    if (job?.bill || rejected) {
+      // This run never reached the execution queue. A persisted bill proves
+      // which authority froze it; terminate the interrupted approval and let
+      // the ordinary terminal outbox close that same bill idempotently.
+      const changed = await prisma.agentRun.updateMany({
+        where: { id: run.id, status: "funding_unknown", startedAt: null, workerLeaseToken: null },
+        data: { status: "failed", endedAt: new Date(), errorCode: "funding_interrupted" },
+      });
+      if (changed.count) await appendRunEvent(run.id, "failed", { errorCode: "funding_interrupted" });
+    } else {
+      // No mirror cannot prove that a remote freeze failed. Keep it isolated,
+      // but rotate the scan so ambiguous rows cannot starve recoverable ones.
+      await prisma.agentRun.updateMany({ where: { id: run.id, status: "funding_unknown" }, data: { updatedAt: new Date() } });
+    }
+  }
   const pending = await prisma.agentRun.findMany({
     where: { status: { in: ["completed", "failed", "cancelled"] }, billingJobId: { not: null }, billingSettledAt: null },
     orderBy: { updatedAt: "asc" }, take: 20,
