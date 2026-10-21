@@ -103,6 +103,9 @@ integrations/biogenius/__pycache__/
 next-env.d.ts
 prisma/*.db
 prisma/*.db
+# Biomni runtime test/worker SQLite artifacts (created by prisma db push in tests and the RPC worker)
+/biomni-admin*.db
+/biomni-admin.db
 
 # External reference/simulated test datasets (downloaded, ~6MB; see scripts/test-external-data.ts)
 data/external-test/
