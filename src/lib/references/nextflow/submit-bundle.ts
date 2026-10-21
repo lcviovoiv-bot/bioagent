@@ -48,7 +48,7 @@ export interface SubmitBundle {
   /** 白名单内提交文件的整体 sha256。 */
   bundleHash: string;
   /** 平台自有 portable.config 的 sha256（单独钉住，与 bundle 分离）。 */
-  portableConfigHash: string | null;
+  portableConfigHash: string;
   /** 每个提交文件的 sha256（用于 drift 报告）。 */
   fileHashes: Record<string, string>;
   /** 白名单选出的提交文件相对路径。 */
@@ -57,7 +57,8 @@ export interface SubmitBundle {
 
 export interface SubmitBundleFreeze {
   ok: boolean;
-  bundle: SubmitBundle;
+  /** Baseline exists only after every preflight gate passes. */
+  bundle: SubmitBundle | null;
   /** 完整 preflight 结果（兼容性/安全/容器三类错误）。 */
   result: NextflowPreflightResult;
   /** 平台保留键的词法命中诊断（误拒可定位）。 */
@@ -65,9 +66,11 @@ export interface SubmitBundleFreeze {
 }
 
 export interface SubmitBundleDrift {
+  /** Frozen baseline is structurally complete and was accepted by freeze. */
+  baselineValid: boolean;
   /** 整体 bundle hash 是否一致。 */
   hashMatches: boolean;
-  /** portable.config hash 是否一致（冻结时无 portable 则视为一致）。 */
+  /** portable.config hash 是否一致；缺少任一侧 hash 都失败关闭。 */
   portableMatches: boolean;
   /** 两者同时成立才允许提交 —— 提交链路的唯一门禁。 */
   submittable: boolean;
@@ -152,12 +155,16 @@ export function diagnoseProtectedConfigHits(files: readonly NextflowBundleFile[]
  */
 export function freezeSubmitBundle(files: readonly NextflowBundleFile[]): SubmitBundleFreeze {
   const result = preflightNextflowBundle({ files });
-  const bundle: SubmitBundle = {
-    bundleHash: result.bundleHash,
-    portableConfigHash: result.portableConfigHash,
-    fileHashes: result.bundleFileHashes,
-    submissionFiles: result.submissionFiles,
-  };
+  // A failed preflight must not mint something a caller can later mistake for
+  // an approval baseline. portable.config is mandatory for this contract.
+  const bundle: SubmitBundle | null = result.ok && isSha256(result.portableConfigHash)
+    ? {
+        bundleHash: result.bundleHash,
+        portableConfigHash: result.portableConfigHash,
+        fileHashes: result.bundleFileHashes,
+        submissionFiles: result.submissionFiles,
+      }
+    : null;
   return {
     ok: result.ok,
     bundle,
@@ -172,27 +179,41 @@ export function freezeSubmitBundle(files: readonly NextflowBundleFile[]): Submit
  */
 export function verifySubmitBundle(
   files: readonly NextflowBundleFile[],
-  frozen: SubmitBundle,
+  frozen: SubmitBundle | null | undefined,
 ): SubmitBundleDrift {
   const result = preflightNextflowBundle({ files });
   const current = result.bundleFileHashes;
-  const frozenFiles = new Set(Object.keys(frozen.fileHashes));
+  const baselineValid = isValidSubmitBundle(frozen);
+  const frozenFiles = new Set(baselineValid ? Object.keys(frozen.fileHashes) : []);
   const currentFiles = new Set(Object.keys(current));
 
   const driftedFiles = [...currentFiles]
-    .filter((path) => frozenFiles.has(path) && current[path] !== frozen.fileHashes[path])
+    .filter((path) => frozenFiles.has(path) && current[path] !== frozen?.fileHashes[path])
     .sort();
   const addedFiles = [...currentFiles].filter((path) => !frozenFiles.has(path)).sort();
   const removedFiles = [...frozenFiles].filter((path) => !currentFiles.has(path)).sort();
 
   const hashMatches =
+    baselineValid &&
     result.ok &&
     result.bundleHash === frozen.bundleHash &&
     driftedFiles.length === 0 &&
     addedFiles.length === 0 &&
     removedFiles.length === 0;
-  const portableMatches =
-    frozen.portableConfigHash === null || result.portableConfigHash === frozen.portableConfigHash;
+  const portableMatches = baselineValid && result.ok && isSha256(result.portableConfigHash) &&
+    result.portableConfigHash === frozen.portableConfigHash;
 
-  return { hashMatches, portableMatches, submittable: hashMatches && portableMatches, driftedFiles, addedFiles, removedFiles };
+  return { baselineValid, hashMatches, portableMatches, submittable: hashMatches && portableMatches, driftedFiles, addedFiles, removedFiles };
+}
+
+function isSha256(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{64}$/i.test(value);
+}
+
+function isValidSubmitBundle(value: SubmitBundle | null | undefined): value is SubmitBundle {
+  if (!value || !isSha256(value.bundleHash) || !isSha256(value.portableConfigHash)) return false;
+  if (!value.fileHashes || typeof value.fileHashes !== "object" || Array.isArray(value.fileHashes)) return false;
+  if (!Array.isArray(value.submissionFiles) || value.submissionFiles.length === 0) return false;
+  const hashes = Object.values(value.fileHashes);
+  return hashes.length > 0 && hashes.every(isSha256);
 }

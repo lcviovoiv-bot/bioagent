@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireUserId } from "@/lib/auth";
+import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { appendRunEvent, RUN_TERMINAL } from "@/lib/agent/runtime/store";
 import { closeRuntimeBilling } from "@/lib/agent/runtime/billing";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const userId = await requireUserId(req);
-  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof Response) return userId;
   const { id } = await ctx.params;
 
   // Retry when a worker or approval request wins the race after our read. Every

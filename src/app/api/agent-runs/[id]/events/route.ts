@@ -1,12 +1,12 @@
-import { requireUserId } from "@/lib/auth";
+import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { RUN_TERMINAL } from "@/lib/agent/runtime/store";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const userId = await requireUserId(req);
-  if (!userId) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof Response) return userId;
   const { id } = await ctx.params;
   const run = await prisma.agentRun.findFirst({ where: { id, userId }, select: { id: true, status: true } });
   if (!run) return Response.json({ error: "run_not_found" }, { status: 404 });

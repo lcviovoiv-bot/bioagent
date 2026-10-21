@@ -8,6 +8,8 @@ import {
   retrieveNfCoreComponents,
 } from "../src/lib/references/nextflow/nf-core";
 
+const COMMIT = "a1b2c3d4e5f6789012345678901234567890abcd";
+
 describe("retrieveNfCoreComponents (deterministic, separate from LLM)", () => {
   it("returns candidates with matched tokens and a stable score order", () => {
     const hits = retrieveNfCoreComponents("align rna reads with star");
@@ -47,10 +49,12 @@ describe("getNfCoreComponent / index honesty", () => {
 });
 
 describe("pinNfCoreComponent", () => {
-  it("pins only a caller-supplied real SHA, else stays unpinned (fail-closed)", () => {
-    const pinned = pinNfCoreComponent("modules/nf-core/fastqc", "a1b2c3d4e5f6");
+  it("records only a caller-supplied full SHA, else stays unpinned (fail-closed)", () => {
+    const pinned = pinNfCoreComponent("modules/nf-core/fastqc", COMMIT);
     assert.equal(pinned?.pinState, "pinned");
-    assert.equal(pinned?.commit, "a1b2c3d4e5f6");
+    assert.equal(pinned?.commit, COMMIT);
+
+    assert.equal(pinNfCoreComponent("modules/nf-core/fastqc", "a1b2c3d4e5f6")?.pinState, "unpinned");
 
     const garbage = pinNfCoreComponent("modules/nf-core/fastqc", "not-a-sha!!");
     assert.equal(garbage?.pinState, "unpinned");
@@ -70,18 +74,21 @@ describe("composeNfCore", () => {
   });
 
   it("composes a pinned manifest and locks container + commit", () => {
-    const pinned = pinNfCoreComponent("modules/nf-core/fastqc", "a1b2c3d4e5f6")!;
+    const pinned = pinNfCoreComponent("modules/nf-core/fastqc", COMMIT)!;
     const result = composeNfCore({ components: [pinned] });
     assert.equal(result.ok, true);
     assert.deepEqual(result.unpinned, []);
-    const modules = result.modulesJson as { components: Record<string, { container: string; commit: string; pinState: string }> };
-    assert.equal(modules.components["modules/nf-core/fastqc"].commit, "a1b2c3d4e5f6");
+    const modules = result.modulesJson as { sourceVerification: string; components: Record<string, { container: string; commit: string; pinState: string; sourceVerification: string }> };
+    assert.equal(modules.components["modules/nf-core/fastqc"].commit, COMMIT);
     assert.equal(modules.components["modules/nf-core/fastqc"].pinState, "pinned");
     assert.equal(modules.components["modules/nf-core/fastqc"].container, "quay.io/biocontainers/fastqc:0.12.1--hdfd78af_11");
+    assert.equal(result.sourceVerification, "unverified");
+    assert.equal(modules.sourceVerification, "caller-supplied-unverified");
+    assert.equal(modules.components["modules/nf-core/fastqc"].sourceVerification, "caller-supplied-unverified");
   });
 
   it("preserves preflight checks when a bundle is supplied (八类检查保留)", () => {
-    const pinned = pinNfCoreComponent("modules/nf-core/fastqc", "a1b2c3d4e5f6")!;
+    const pinned = pinNfCoreComponent("modules/nf-core/fastqc", COMMIT)!;
     // A bundle missing conf/portable.config must fail the preserved preflight.
     const result = composeNfCore({
       components: [pinned],
@@ -95,8 +102,33 @@ describe("composeNfCore", () => {
   });
 
   it("deduplicates repeated component ids", () => {
-    const pinned = pinNfCoreComponent("modules/nf-core/fastqc", "a1b2c3d4e5f6")!;
-    const result = composeNfCore({ components: [pinned, pinNfCoreComponent("modules/nf-core/fastqc", "a1b2c3d4e5f6")!] });
+    const pinned = pinNfCoreComponent("modules/nf-core/fastqc", COMMIT)!;
+    const result = composeNfCore({ components: [pinned, pinNfCoreComponent("modules/nf-core/fastqc", COMMIT)!] });
     assert.equal(result.components.length, 1);
+  });
+
+  it("rejects forged pinState, absent commits, and mismatched registry identity", () => {
+    const canonical = getNfCoreComponent("modules/nf-core/fastqc")!;
+    const forged = composeNfCore({ components: [{ ...canonical, pinState: "pinned", commit: null }] });
+    assert.equal(forged.ok, false);
+    assert.deepEqual(forged.unpinned, [canonical.id]);
+    assert.equal(forged.modulesJson, null);
+    assert.equal(forged.sourceVerification, "unverified");
+
+    const spoofed = composeNfCore({ components: [{ ...pinNfCoreComponent(canonical.id, COMMIT)!, repo: "attacker/fork" }] });
+    assert.equal(spoofed.ok, false);
+    assert.deepEqual(spoofed.unpinned, [canonical.id]);
+
+    const unknown = composeNfCore({ components: [{ ...canonical, id: "modules/nf-core/not-real", pinState: "pinned", commit: COMMIT }] });
+    assert.equal(unknown.ok, false);
+    assert.deepEqual(unknown.unpinned, ["modules/nf-core/not-real"]);
+  });
+
+  it("does not accept an empty component list as a successful manifest", () => {
+    const result = composeNfCore({ components: [] });
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.unpinned, ["(no components selected)"]);
+    assert.equal(result.modulesJson, null);
+    assert.equal(result.sourceVerification, "unverified");
   });
 });

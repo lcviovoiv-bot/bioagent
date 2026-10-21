@@ -137,10 +137,12 @@ export function validateAirwayMetadata(text: string): string | null {
 
   const byRun = new Map<string, AirwayMetadataRow>();
   for (const row of data) {
+    if (row.length !== header.length) return `metadata 行列数不一致（${row.length} != ${header.length}）`;
     const run = row[sampleIdx];
     const group = row[groupIdx];
     const celltype = row[cellIdx];
     if (!run) return "metadata 存在空 sample";
+    if (byRun.has(run)) return `metadata 存在重复样本 ${run}`;
     if (group !== "control" && group !== "treated") return `sample ${run} 的 group 非法：${group}`;
     byRun.set(run, { sample: run as AirwayRun, group, celltype });
   }
@@ -171,7 +173,7 @@ export function validateAirwayMetadata(text: string): string | null {
 /** 校验 counts：列头为 8 个锁定样本、每行基因 ID + 非负整数。 */
 export function validateAirwayCounts(text: string): string | null {
   const rows = csvRows(text);
-  if (rows.length < 2) return "counts 至少需要表头 + 1 行基因";
+  if (rows.length !== AIRWAY_LOCK.nGenes + 1) return `counts 应有表头 + ${AIRWAY_LOCK.nGenes} 个基因行，实得 ${Math.max(0, rows.length - 1)}`;
   const header = rows[0];
   const sampleCols = header.slice(1);
   if (sampleCols.length !== AIRWAY_SAMPLES.length) return `counts 应有 ${AIRWAY_SAMPLES.length} 个样本列，实得 ${sampleCols.length}`;
@@ -182,21 +184,26 @@ export function validateAirwayCounts(text: string): string | null {
   if (missing.length) return `counts 缺少样本列 ${missing.join(", ")}`;
   const extra = [...actualRuns].filter((r) => !expectedRuns.has(r));
   if (extra.length) return `counts 存在未锁定的样本列 ${extra.join(", ")}`;
+  const genes = new Set<string>();
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
     if (row.length !== header.length) return `第 ${i} 行列数不一致（${row.length} != ${header.length}）`;
     const gene = row[0];
     if (!gene) return `第 ${i} 行缺少基因 ID`;
+    if (!/^ENSG\d+(?:\.\d+)?$/.test(gene)) return `第 ${i} 行基因 ID 非 Ensembl gene：${gene}`;
+    if (genes.has(gene)) return `counts 存在重复 gene ID：${gene}`;
+    genes.add(gene);
     for (let c = 1; c < row.length; c++) {
       const v = row[c];
       if (!/^\d+$/.test(v)) return `第 ${i} 行样本 ${header[c]} 的 counts 非非负整数：${v}`;
+      if (!Number.isSafeInteger(Number(v))) return `第 ${i} 行样本 ${header[c]} 的 counts 超出安全整数范围：${v}`;
     }
   }
   return null;
 }
 
 export type AirwayFreezeResult =
-  | { kind: "frozen"; countsHash: string; metadataHash: string; fingerprint: string }
+  | { kind: "frozen"; countsHash: string; metadataHash: string; fingerprint: string; verified: true }
   | { kind: "blocked"; reason: string; detail: string };
 
 /**
@@ -218,7 +225,7 @@ export function freezeAirwayInput(input: { counts?: string; metadata?: string })
   const countsHash = createHash("sha256").update(input.counts, "utf8").digest("hex");
   const metadataHash = createHash("sha256").update(input.metadata, "utf8").digest("hex");
   const fingerprint = createHash("sha256").update(`airway-freeze-v1\n${countsHash}\n${metadataHash}\n`, "utf8").digest("hex");
-  return { kind: "frozen", countsHash, metadataHash, fingerprint };
+  return { kind: "frozen", countsHash, metadataHash, fingerprint, verified: true };
 }
 
 /** 合法科学验收标准 —— 刻意不含「必须显著」「PCA 必须组间分离」。 */

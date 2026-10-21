@@ -9,9 +9,8 @@
  *   1. A manifest contract — name, media type, byte size, content hash and an
  *      origin (which worker / native tool / A1 revision produced it) must all
  *      be present and valid before an artifact is considered citable.
- *   2. Scoped access — artifacts are only reachable through their owning run,
- *      which the caller must own; a stable `artifact:<id>` ref lets a report
- *      cite an artifact without exposing its storage uri.
+ *   2. Scoped access — artifact rows must match the owned run's owner and
+ *      project; a stable `artifact:<id>` ref keeps storage details private.
  */
 import { prisma } from "@/lib/db";
 import { getOwnedRun } from "@/lib/agent/runtime/store";
@@ -48,7 +47,7 @@ export function validateArtifactManifest(input: unknown): ManifestVerdict {
   const m = input as Record<string, unknown>;
 
   if (typeof m.name !== "string" || !m.name.trim()) reasons.push("name 缺失或为空");
-  if (typeof m.uri !== "string" || !m.uri.trim()) reasons.push("uri 缺失或为空");
+  if (typeof m.uri !== "string" || !/^biogenius-artifact:\/\/sha256\/[a-f0-9]{64}$/.test(m.uri)) reasons.push("uri 必须为本地内容哈希引用");
   if (typeof m.mediaType !== "string" || !m.mediaType.trim()) reasons.push("mediaType 缺失或为空");
   if (!Number.isSafeInteger(m.sizeBytes) || Number(m.sizeBytes) < 0) reasons.push("sizeBytes 必须为非负整数");
   if (typeof m.sha256 !== "string" || !SHA256_RE.test(m.sha256)) reasons.push("sha256 必须为 64 位十六进制");
@@ -77,18 +76,26 @@ export function artifactRef(artifactId: string): string {
   return `artifact:${artifactId}`;
 }
 
+function publicMetadata(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(publicMetadata);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+    .filter(([key]) => !/(uri|path|filepath|storage)/i.test(key))
+    .map(([key, child]) => [key, publicMetadata(child)]));
+}
+
 /** All artifacts of a run the caller owns, oldest first. */
 export async function listRunArtifacts(userId: string, runId: string) {
   const run = await getOwnedRun(userId, runId);
   if (!run) return null;
-  return prisma.agentArtifact.findMany({ where: { runId, ownerUserId: userId }, orderBy: { createdAt: "asc" } });
+  return prisma.agentArtifact.findMany({ where: { runId, ownerUserId: userId, projectId: run.projectId }, orderBy: { createdAt: "asc" } });
 }
 
 /** One artifact of a run the caller owns, by stable id. */
 export async function getOwnedArtifact(userId: string, runId: string, artifactId: string) {
   const run = await getOwnedRun(userId, runId);
   if (!run) return null;
-  return prisma.agentArtifact.findFirst({ where: { id: artifactId, runId, ownerUserId: userId } });
+  return prisma.agentArtifact.findFirst({ where: { id: artifactId, runId, ownerUserId: userId, projectId: run.projectId } });
 }
 
 /** Serialize a Prisma artifact for an API response (BigInt → string). */
@@ -108,11 +115,10 @@ export function artifactToJson(artifact: {
     ref: artifactRef(artifact.id),
     runId: artifact.runId,
     name: artifact.name,
-    uri: artifact.uri,
     mediaType: artifact.mediaType,
     sizeBytes: artifact.sizeBytes.toString(),
     sha256: artifact.sha256,
-    metadata: JSON.parse(artifact.metadataJson || "{}") as unknown,
+    metadata: (() => { try { return publicMetadata(JSON.parse(artifact.metadataJson || "{}") as unknown); } catch { return {}; } })(),
     createdAt: artifact.createdAt.toISOString(),
   };
 }

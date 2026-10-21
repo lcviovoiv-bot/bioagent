@@ -1,0 +1,3 @@
+# The fixed upstream restriction-site function only. Full A1 has separate dependencies.
+biopython==1.88
+numpy==2.5.4

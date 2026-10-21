@@ -153,6 +153,15 @@ export function summarizePlan(plan: {
     params = {};
   }
 
+  if (params.execution === "reviewed-upstream-tool" && params.reviewedTool === "find_restriction_sites") {
+    const args = asRecord(params.biomniArgs);
+    return {
+      pipelineId: plan.pipelineId, estimateFen: plan.estimateFen,
+      tools: ["Biomni find_restriction_sites / Biopython"],
+      steps: [{ label: "限制酶位点分析", tools: "find_restriction_sites", inputs: textList(params.inputFileIds), method: `限制酶：${textList(args.enzymes).join(", ")}；${args.is_circular ? "环状" : "线性"} DNA`, outputs: ["restriction-sites.json"] }],
+    };
+  }
+
   const steps: PlanStepSummary[] = [];
   const gateway = asRecord(params.plan).plan;
   if (Array.isArray(gateway) && gateway.length) {

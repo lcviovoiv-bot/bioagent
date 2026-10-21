@@ -34,6 +34,11 @@ const VALID_COUNTS = [
   "ENSG00000000419,80,90,100,85,95,105,110,115",
 ].join("\n");
 
+const COUNTS_HEADER = VALID_COUNTS.split("\n")[0];
+const FULL_COUNTS = [COUNTS_HEADER, ...Array.from({ length: AIRWAY_LOCK.nGenes }, (_, i) =>
+  `ENSG${String(i + 1).padStart(11, "0")},1,2,3,4,5,6,7,8`,
+)].join("\n");
+
 describe("airway input lock", () => {
   it("locks the 8 samples as 4 paired cell lines", () => {
     assert.equal(AIRWAY_SAMPLES.length, 8);
@@ -114,6 +119,8 @@ describe("airway metadata and counts validation", () => {
     // cell line mislabeled: SRR1039520 must be N061011, not N61311
     const misCell = VALID_METADATA.replace("SRR1039520,control,N061011", "SRR1039520,control,N61311");
     assert.match(validateAirwayMetadata(misCell)!, /celltype 应为 N061011/);
+    const duplicateRun = VALID_METADATA.replace("SRR1039521,treated", "SRR1039520,treated");
+    assert.match(validateAirwayMetadata(duplicateRun)!, /重复样本/);
   });
 
   it("rejects missing columns or wrong sample count", () => {
@@ -124,24 +131,36 @@ describe("airway metadata and counts validation", () => {
   });
 
   it("accepts integer counts aligned to the 8 locked samples", () => {
-    assert.equal(validateAirwayCounts(VALID_COUNTS), null);
+    assert.equal(validateAirwayCounts(FULL_COUNTS), null);
   });
 
   it("rejects non-integer counts, missing sample columns, and ragged rows", () => {
-    const nonInt = VALID_COUNTS.replace("100,120", "100.5,120");
+    const nonInt = FULL_COUNTS.replace(",1,2,3", ",1.5,2,3");
     assert.match(validateAirwayCounts(nonInt)!, /非非负整数/);
     // 8 列但列名错误：SRR1039521 换成未锁定的 SRR9999999 → 缺少 SRR1039521
-    const missingCol = VALID_COUNTS.replace("SRR1039521", "SRR9999999");
+    const missingCol = FULL_COUNTS.replace("SRR1039521", "SRR9999999");
     assert.match(validateAirwayCounts(missingCol)!, /缺少样本列 SRR1039521/);
-    const ragged = VALID_COUNTS + "\nENSG00000000010,1,2,3";
+    const ragged = FULL_COUNTS.replace("ENSG00000000010,1,2,3,4,5,6,7,8", "ENSG00000000010,1,2,3");
     assert.match(validateAirwayCounts(ragged)!, /列数不一致/);
+    const truncated = FULL_COUNTS.split("\n").slice(0, -1).join("\n");
+    assert.match(validateAirwayCounts(truncated)!, /应有表头 \+ 64102 个基因行/);
+    const duplicate = FULL_COUNTS.replace("ENSG00000000002,1,2", "ENSG00000000001,1,2");
+    assert.match(validateAirwayCounts(duplicate)!, /重复 gene ID/);
+    assert.match(validateAirwayCounts(FULL_COUNTS.replace(",1,2,3,4,5,6,7,8", ",9007199254740992,2,3,4,5,6,7,8"))!, /安全整数/);
+  });
+
+  it("treats the two-gene synthetic fixture as structural only", () => {
+    assert.match(validateAirwayCounts(VALID_COUNTS)!, /应有表头 \+ 64102 个基因行/);
+    const result = freezeAirwayInput({ counts: VALID_COUNTS, metadata: VALID_METADATA });
+    assert.equal(result.kind, "blocked");
+    if (result.kind === "blocked") assert.equal(result.reason, "invalid_counts");
   });
 });
 
 describe("airway input freeze", () => {
   it("freezes a valid counts+metadata pair into a deterministic fingerprint", () => {
-    const a = freezeAirwayInput({ counts: VALID_COUNTS, metadata: VALID_METADATA });
-    const b = freezeAirwayInput({ counts: VALID_COUNTS, metadata: VALID_METADATA });
+    const a = freezeAirwayInput({ counts: FULL_COUNTS, metadata: VALID_METADATA });
+    const b = freezeAirwayInput({ counts: FULL_COUNTS, metadata: VALID_METADATA });
     assert.equal(a.kind, "frozen");
     assert.equal(b.kind, "frozen");
     if (a.kind === "frozen" && b.kind === "frozen") {
@@ -152,9 +171,9 @@ describe("airway input freeze", () => {
   });
 
   it("changes the fingerprint when counts or metadata drift", () => {
-    const a = freezeAirwayInput({ counts: VALID_COUNTS, metadata: VALID_METADATA });
+    const a = freezeAirwayInput({ counts: FULL_COUNTS, metadata: VALID_METADATA });
     const drifted = freezeAirwayInput({
-      counts: VALID_COUNTS.replace("100,120", "101,120"),
+      counts: FULL_COUNTS.replace(",1,2,3,4,5,6,7,8", ",9,2,3,4,5,6,7,8"),
       metadata: VALID_METADATA,
     });
     assert.equal(a.kind, "frozen");
@@ -166,14 +185,14 @@ describe("airway input freeze", () => {
 
   it("blocks instead of fabricating when inputs are missing or invalid", () => {
     assert.equal(freezeAirwayInput({}).kind, "blocked");
-    assert.equal(freezeAirwayInput({ counts: VALID_COUNTS }).kind, "blocked");
-    assert.equal(freezeAirwayInput({ counts: VALID_COUNTS, metadata: "" }).kind, "blocked");
+    assert.equal(freezeAirwayInput({ counts: FULL_COUNTS }).kind, "blocked");
+    assert.equal(freezeAirwayInput({ counts: FULL_COUNTS, metadata: "" }).kind, "blocked");
 
     const bad = freezeAirwayInput({ counts: "garbage", metadata: VALID_METADATA });
     assert.equal(bad.kind, "blocked");
     if (bad.kind === "blocked") assert.equal(bad.reason, "invalid_counts");
 
-    const badMeta = freezeAirwayInput({ counts: VALID_COUNTS, metadata: "sample,group,celltype\nX,control,Y\n" });
+    const badMeta = freezeAirwayInput({ counts: FULL_COUNTS, metadata: "sample,group,celltype\nX,control,Y\n" });
     assert.equal(badMeta.kind, "blocked");
     if (badMeta.kind === "blocked") assert.equal(badMeta.reason, "invalid_metadata");
   });

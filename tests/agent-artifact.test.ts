@@ -1,7 +1,8 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, symlinkSync } from "node:fs";
+import { writeFile, rm, chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -14,10 +15,13 @@ import {
   validateArtifactManifest,
   type ArtifactManifest,
 } from "../src/lib/agent/runtime/artifact";
+import { resolveRunArtifactBytes, stageRunArtifact } from "../src/lib/agent/runtime/artifact-storage";
 
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-artifact-")), "artifact.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
+const artifactRoot = join(tmpdir(), `biogenius-artifact-store-${Date.now()}`);
+process.env.BIOGENIUS_ARTIFACT_ROOT = artifactRoot;
 
 before(async () => {
   const sqlite = await import("node:sqlite");
@@ -32,12 +36,13 @@ after(async () => {
   const fs = await import("node:fs/promises");
   await fs.rm(dbFile, { force: true });
   await fs.rm(`${dbFile}-journal`, { force: true });
+  await fs.rm(artifactRoot, { recursive: true, force: true });
 });
 
 function validManifest(): ArtifactManifest {
   return {
     name: "report.pdf",
-    uri: "file:///runs/r1/report.pdf",
+    uri: `biogenius-artifact://sha256/${"a".repeat(64)}`,
     mediaType: "application/pdf",
     sizeBytes: 1024,
     sha256: "a".repeat(64),
@@ -109,11 +114,20 @@ describe("artifact scoped access", () => {
     await db.user.create({ data: { id: owner, nickname: "o", orgName: "t", phone: "13900000001" } });
     await db.user.create({ data: { id: other, nickname: "x", orgName: "t", phone: "13900000002" } });
     const project = await db.project.create({ data: { userId: owner, name: "p" } });
+    const secondProject = await db.project.create({ data: { userId: owner, name: "other project" } });
     const run = await db.agentRun.create({
       data: { userId: owner, projectId: project.id, status: "completed", engineVersion: "v1", idempotencyKey: "art-1", inputHash: "a".repeat(64) },
     });
+    const bytes = Buffer.from("real report bytes");
+    const manifest = await stageRunArtifact({
+      runId: run.id, ownerUserId: owner, projectId: project.id, name: "report.pdf", mediaType: "application/pdf", bytes,
+      origin: { kind: "worker", runId: run.id },
+    });
     const artifact = await db.agentArtifact.create({
-      data: { runId: run.id, ownerUserId: owner, projectId: project.id, name: "report.pdf", uri: "file:///r/report.pdf", mediaType: "application/pdf", sizeBytes: 10n, sha256: "b".repeat(64) },
+      data: { runId: run.id, ownerUserId: owner, projectId: project.id, name: manifest.name, uri: manifest.uri, mediaType: manifest.mediaType, sizeBytes: BigInt(manifest.sizeBytes), sha256: manifest.sha256 },
+    });
+    const crossProject = await db.agentArtifact.create({
+      data: { runId: run.id, ownerUserId: owner, projectId: secondProject.id, name: "wrong-project.txt", uri: manifest.uri, mediaType: "text/plain", sizeBytes: BigInt(bytes.length), sha256: manifest.sha256 },
     });
 
     const owned = await listRunArtifacts(owner, run.id);
@@ -125,11 +139,54 @@ describe("artifact scoped access", () => {
     assert.ok(one);
     const json = artifactToJson(one);
     assert.equal(json.ref, `artifact:${artifact.id}`);
-    assert.equal(json.sizeBytes, "10");
+    assert.equal(json.sizeBytes, String(bytes.byteLength));
+    assert.equal("uri" in json, false, "serialized API metadata must not expose storage URI");
+    assert.deepEqual(await resolveRunArtifactBytes({ runId: run.id, uri: artifact.uri, sha256: artifact.sha256, sizeBytes: artifact.sizeBytes }), bytes);
 
     assert.equal(await listRunArtifacts(other, run.id), null);
     assert.equal(await getOwnedArtifact(other, run.id, artifact.id), null);
     assert.equal(await getOwnedArtifact(owner, "nonexistent-run", artifact.id), null);
+    assert.equal(await getOwnedArtifact(owner, run.id, crossProject.id), null, "project scope must match the owned run");
     await db.$disconnect();
+  });
+});
+
+describe("artifact local byte storage", () => {
+  it("rejects tampered bytes by checking the real size and SHA-256", async () => {
+    const runId = "tamper-run";
+    const original = Buffer.from("immutable payload");
+    const manifest = await stageRunArtifact({ runId, ownerUserId: "owner", projectId: "project", name: "payload.bin", mediaType: "application/octet-stream", bytes: original, origin: { kind: "worker", runId } });
+    const filePath = join(artifactRoot, runId, manifest.sha256);
+    await chmod(filePath, 0o600);
+    await writeFile(filePath, Buffer.from("changed payload"));
+    await assert.rejects(resolveRunArtifactBytes({ runId, uri: manifest.uri, sha256: manifest.sha256, sizeBytes: manifest.sizeBytes }), /integrity_mismatch/);
+  });
+
+  it("rejects remote URIs and symlink escapes", async () => {
+    const runId = "link-run";
+    const payload = Buffer.from("outside");
+    const { sha256 } = await stageRunArtifact({ runId, ownerUserId: "owner", projectId: "project", name: "payload.bin", mediaType: "application/octet-stream", bytes: payload, origin: { kind: "worker", runId } });
+    await assert.rejects(resolveRunArtifactBytes({ runId, uri: `https://example.invalid/${sha256}`, sha256, sizeBytes: payload.length }));
+
+    const linkRun = "escape-run";
+    const outside = join(tmpdir(), `biogenius-outside-${Date.now()}`);
+    await writeFile(outside, payload);
+    await rm(join(artifactRoot, linkRun), { recursive: true, force: true });
+    try {
+      symlinkSync(outside, join(artifactRoot, linkRun), "file");
+    } catch (error) {
+      await rm(outside, { force: true });
+      if (error && typeof error === "object" && "code" in error && ["EPERM", "EACCES", "ENOTSUP"].includes(String((error as NodeJS.ErrnoException).code))) {
+        assert.ok(true, "symlink creation is unavailable on this host");
+        return;
+      }
+      throw error;
+    }
+    try {
+      await assert.rejects(resolveRunArtifactBytes({ runId: linkRun, uri: `biogenius-artifact://sha256/${sha256}`, sha256, sizeBytes: payload.length }));
+    } finally {
+      await rm(join(artifactRoot, linkRun), { force: true });
+      await rm(outside, { force: true });
+    }
   });
 });

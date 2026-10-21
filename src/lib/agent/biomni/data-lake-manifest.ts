@@ -1,6 +1,12 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { BIOMNI_DATA_LAKE_S3, resolveBiomniDataLakePath, resolveLakeFileAbs } from "./data-lake";
+import { createReadStream, existsSync } from "node:fs";
+import {
+  BIOMNI_DATA_LAKE_PREVIEW_MAX_BYTES,
+  BIOMNI_DATA_LAKE_PREVIEW_MAX_LINES,
+  BIOMNI_DATA_LAKE_S3,
+  resolveBiomniDataLakePath,
+  resolveSafeLakeRegularFile,
+} from "./data-lake";
 import manifestJson from "../../../../data/biomni-data-lake/manifest.json";
 
 /**
@@ -62,7 +68,9 @@ export const DATA_LAKE_QUOTA = {
   /** 文本预览截断上限（字符）。 */
   previewMaxChars: 20_000,
   /** 文本预览允许的最大文件字节数，超过则视为过大、不展开。 */
-  previewMaxBytes: 5 * 1024 * 1024,
+  previewMaxBytes: BIOMNI_DATA_LAKE_PREVIEW_MAX_BYTES,
+  /** 单次文本预览最多返回的行数。 */
+  previewMaxLines: BIOMNI_DATA_LAKE_PREVIEW_MAX_LINES,
   /** 单文件下载/读取配额（字节）。 */
   downloadMaxBytes: 500 * 1024 * 1024,
 } as const;
@@ -138,7 +146,7 @@ function blocked(entry: DataLakeResourceManifest | null, reason: DataLakeBlocked
  * 对某个资源做访问分类：明确给出可访问 / 被阻断（及原因）。任何「拿不到」都
  * 是明确的 blocked 状态，绝不返回含糊的「可能可用」。
  */
-export function classifyDataLakeAccess(fileId: string, resources?: readonly DataLakeResourceManifest[]): DataLakeAccess {
+export async function classifyDataLakeAccess(fileId: string, resources?: readonly DataLakeResourceManifest[]): Promise<DataLakeAccess> {
   const entry = findManifestEntry(fileId, resources);
   if (!entry) return blocked(null, "not_in_catalog", `「${fileId}」不在数据湖目录（${(resources ?? DATA_LAKE_MANIFEST.resources).length} 项）中`);
 
@@ -155,24 +163,29 @@ export function classifyDataLakeAccess(fileId: string, resources?: readonly Data
     return blocked(entry, "unmounted", `数据湖未挂载（设置 BIOMNI_DATA_LAKE_PATH）。目录元数据可查，文件内容需挂载后可得；可从 ${entry.sourceUrl} 同步。`);
   }
 
-  const abs = resolveLakeFileAbs(entry.id);
-  if (!abs || !existsSync(abs)) {
+  const safeFile = resolveSafeLakeRegularFile(entry.id);
+  if (!safeFile) {
     return blocked(entry, "missing_file", `挂载目录中没有「${entry.id}」，可从 ${entry.sourceUrl} 同步到数据湖根目录。`);
   }
 
-  if (!entry.sha256) {
-    return blocked(entry, "unverified", `「${entry.id}」无锁定 hash，完整性/版本未验证。挂载后先用 computeLakeFileHash 填充，再 verifyLakeManifest 校验。`);
+  if (!entry.sha256 || entry.sizeBytes == null) {
+    return blocked(entry, "unverified", `「${entry.id}」缺锁定 hash 或 size，完整性/版本未验证。`);
   }
 
+  if (safeFile.sizeBytes !== entry.sizeBytes) return blocked(entry, "unverified", `「${entry.id}」实际大小 ${safeFile.sizeBytes} 与锁定大小 ${entry.sizeBytes} 不一致。`);
+  const actualHash = await computeLakeFileHash(entry.id);
+  if (!actualHash || actualHash !== entry.sha256) return blocked(entry, "unverified", `「${entry.id}」实际 sha256 与锁定 hash 不一致或文件读取失败。`);
   return { kind: "accessible", entry };
 }
 
-/** 挂载后计算某个资源的真实 sha256（文件缺失返回 undefined）。 */
-export function computeLakeFileHash(fileId: string): string | undefined {
-  const abs = resolveLakeFileAbs(fileId);
-  if (!abs || !existsSync(abs)) return undefined;
+/** 挂载后以流方式计算真实 sha256（文件缺失/不安全返回 undefined）。 */
+export async function computeLakeFileHash(fileId: string): Promise<string | undefined> {
+  const file = resolveSafeLakeRegularFile(fileId);
+  if (!file) return undefined;
   try {
-    return createHash("sha256").update(readFileSync(abs)).digest("hex");
+    const hash = createHash("sha256");
+    for await (const chunk of createReadStream(file.abs)) hash.update(chunk);
+    return hash.digest("hex");
   } catch {
     return undefined;
   }
@@ -192,7 +205,7 @@ export interface LakeVerification {
  * 挂载后校验 manifest 与磁盘：对有 hash 的资源逐文件比对，报告 mismatch/missing/
  * unverified。本机未挂载时所有资源都落在 missing/unverified，诚实反映现状。
  */
-export function verifyLakeManifest(input?: { resources?: DataLakeResourceManifest[] }): LakeVerification {
+export async function verifyLakeManifest(input?: { resources?: DataLakeResourceManifest[] }): Promise<LakeVerification> {
   const resources = input?.resources ?? DATA_LAKE_MANIFEST.resources;
   const mismatched: string[] = [];
   const missing: string[] = [];
@@ -201,7 +214,11 @@ export function verifyLakeManifest(input?: { resources?: DataLakeResourceManifes
 
   for (const r of resources) {
     if (!r.sha256) { unverified.push(r.id); continue; }
-    const actual = computeLakeFileHash(r.id);
+    if (r.sizeBytes == null) { unverified.push(r.id); continue; }
+    const file = resolveSafeLakeRegularFile(r.id);
+    if (!file) { missing.push(r.id); continue; }
+    if (file.sizeBytes !== r.sizeBytes) { mismatched.push(r.id); continue; }
+    const actual = await computeLakeFileHash(r.id);
     if (actual === undefined) { missing.push(r.id); continue; }
     if (actual === r.sha256) matched++;
     else mismatched.push(r.id);

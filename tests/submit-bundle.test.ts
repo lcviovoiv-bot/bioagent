@@ -22,11 +22,13 @@ test("freeze then verify the same snapshot reports no drift", () => {
   const files = fixture();
   const frozen = freezeSubmitBundle(files);
   assert.equal(frozen.ok, true);
+  assert.ok(frozen.bundle);
   assert.equal(frozen.bundle.bundleHash.length, 64);
-  assert.equal(frozen.bundle.portableConfigHash?.length, 64);
+  assert.equal(frozen.bundle.portableConfigHash.length, 64);
   assert.equal(frozen.bundle.submissionFiles.includes("conf/portable.config"), false);
 
   const drift = verifySubmitBundle(files, frozen.bundle);
+  assert.equal(drift.baselineValid, true);
   assert.equal(drift.hashMatches, true);
   assert.equal(drift.portableMatches, true);
   assert.deepEqual(drift.driftedFiles, []);
@@ -113,4 +115,40 @@ test("freeze surfaces the lexical diagnostics alongside the result", () => {
   const frozen = freezeSubmitBundle(files);
   assert.equal(frozen.ok, false);
   assert.ok(frozen.lexicalDiagnostics.some((d) => d.key === "queue" && d.masked));
+});
+
+test("failed freeze cannot mint a usable baseline, including the missing-portable repro", () => {
+  const filesWithoutPortable = fixture().filter((file) => file.path !== "conf/portable.config");
+  const failed = freezeSubmitBundle(filesWithoutPortable);
+  assert.equal(failed.ok, false);
+  assert.equal(failed.bundle, null);
+
+  const fullFiles = fixture();
+  const drift = verifySubmitBundle(fullFiles, failed.bundle);
+  assert.equal(drift.baselineValid, false);
+  assert.equal(drift.hashMatches, false);
+  assert.equal(drift.portableMatches, false);
+  assert.equal(drift.submittable, false);
+  assert.ok(drift.addedFiles.includes("main.nf"), "diagnostics should still name files without a valid baseline");
+});
+
+test("verify rejects malformed baseline hashes and reports portable.config changes", () => {
+  const files = fixture();
+  const frozen = freezeSubmitBundle(files);
+  assert.ok(frozen.bundle);
+
+  const nullPortable = verifySubmitBundle(files, { ...frozen.bundle, portableConfigHash: null as unknown as string });
+  assert.equal(nullPortable.baselineValid, false);
+  assert.equal(nullPortable.portableMatches, false);
+  assert.equal(nullPortable.submittable, false);
+
+  const addedPortable = verifySubmitBundle(files, { ...frozen.bundle, portableConfigHash: "" });
+  assert.equal(addedPortable.baselineValid, false);
+  assert.equal(addedPortable.submittable, false);
+
+  const missingPortable = files.filter((file) => file.path !== "conf/portable.config");
+  const drift = verifySubmitBundle(missingPortable, frozen.bundle);
+  assert.equal(drift.hashMatches, false);
+  assert.equal(drift.portableMatches, false);
+  assert.equal(drift.submittable, false);
 });

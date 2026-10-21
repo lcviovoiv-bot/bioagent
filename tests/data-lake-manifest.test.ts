@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -75,86 +75,105 @@ describe("biomni data lake manifest contract", () => {
 });
 
 describe("biomni data lake access classification", () => {
-  it("blocks unknown ids", () => {
-    const out = classifyDataLakeAccess("definitely-not-real.xyz");
+  it("blocks unknown ids", async () => {
+    const out = await classifyDataLakeAccess("definitely-not-real.xyz");
     assert.equal(out.kind, "blocked");
     assert.equal(out.reason, "not_in_catalog");
   });
 
-  it("blocks pickle files as untrusted regardless of mount state", () => {
-    const out = classifyDataLakeAccess("txgnn_prediction.pkl");
+  it("blocks pickle files as untrusted regardless of mount state", async () => {
+    const out = await classifyDataLakeAccess("txgnn_prediction.pkl");
     assert.equal(out.kind, "blocked");
     assert.equal(out.reason, "pkl_untrusted");
   });
 
-  it("blocks text resources when the lake is unmounted", () => {
-    const out = withLake(undefined, () => classifyDataLakeAccess("DepMap_Model.csv"));
+  it("blocks text resources when the lake is unmounted", async () => {
+    const out = await withLake(undefined, () => classifyDataLakeAccess("DepMap_Model.csv"));
     assert.equal(out.kind, "blocked");
     assert.equal(out.reason, "unmounted");
   });
 
-  it("blocks a missing file when the lake is mounted but empty", () => {
+  it("blocks a missing file when the lake is mounted but empty", async () => {
     const dir = mkdtempSync(join(tmpdir(), "biomni-lake-"));
-    const out = withLake(dir, () => classifyDataLakeAccess("DepMap_Model.csv"));
+    const out = await withLake(dir, () => classifyDataLakeAccess("DepMap_Model.csv"));
     assert.equal(out.kind, "blocked");
     assert.equal(out.reason, "missing_file");
   });
 
-  it("reports unverified when the file exists but no hash is locked", () => {
+  it("reports unverified when the file exists but no hash is locked", async () => {
     const dir = mkdtempSync(join(tmpdir(), "biomni-lake-"));
     writeFileSync(join(dir, "DepMap_Model.csv"), "cell,dep\nA,1\n", "utf8");
-    const out = withLake(dir, () => classifyDataLakeAccess("DepMap_Model.csv"));
+    const out = await withLake(dir, () => classifyDataLakeAccess("DepMap_Model.csv"));
     assert.equal(out.kind, "blocked");
     assert.equal(out.reason, "unverified");
   });
 
-  it("allows access when the file exists and its hash is locked", () => {
+  it("allows access only when actual hash and size match", async () => {
     const dir = mkdtempSync(join(tmpdir(), "biomni-lake-"));
     writeFileSync(join(dir, "DepMap_Model.csv"), "cell,dep\nA,1\n", "utf8");
-    const hash = withLake(dir, () => computeLakeFileHash("DepMap_Model.csv"));
+    const hash = await withLake(dir, () => computeLakeFileHash("DepMap_Model.csv"));
     assert.ok(hash && hash.length === 64);
     const entry: DataLakeResourceManifest = {
       ...findManifestEntry("DepMap_Model.csv")!,
       sha256: hash,
-      sizeBytes: 15,
+      sizeBytes: 13,
     };
-    const out = withLake(dir, () => classifyDataLakeAccess("DepMap_Model.csv", [entry]));
+    const out = await withLake(dir, () => classifyDataLakeAccess("DepMap_Model.csv", [entry]));
     assert.equal(out.kind, "accessible");
+    assert.equal((await withLake(dir, () => classifyDataLakeAccess("DepMap_Model.csv", [{ ...entry, sha256: "0".repeat(64) }]))).kind, "blocked");
+    assert.equal((await withLake(dir, () => classifyDataLakeAccess("DepMap_Model.csv", [{ ...entry, sizeBytes: 14 }]))).kind, "blocked");
+  });
+
+  it("refuses a symlink pointing outside the lake", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "biomni-lake-"));
+    const outside = join(mkdtempSync(join(tmpdir(), "biomni-outside-")), "DepMap_Model.csv");
+    writeFileSync(outside, "cell,dep\nA,1\n", "utf8");
+    try { symlinkSync(outside, join(dir, "DepMap_Model.csv")); } catch (error) {
+      if (process.platform === "win32") return; // Symlink creation can be disabled by the host policy.
+      throw error;
+    }
+    const out = await withLake(dir, () => classifyDataLakeAccess("DepMap_Model.csv", [{
+      ...findManifestEntry("DepMap_Model.csv")!, sha256: "0".repeat(64), sizeBytes: 13,
+    }]));
+    assert.equal(out.kind, "blocked");
   });
 });
 
 describe("biomni data lake hash and verification", () => {
-  it("computes a real sha256 for a mounted file and none for an unmounted one", () => {
+  it("computes a streamed real sha256 for a mounted file and none for an unmounted one", async () => {
     const dir = mkdtempSync(join(tmpdir(), "biomni-lake-"));
     writeFileSync(join(dir, "sgRNA_KO_SP_human.txt"), "guide\tgene\nAAAA\tTP53\n", "utf8");
-    const hash = withLake(dir, () => computeLakeFileHash("sgRNA_KO_SP_human.txt"));
+    const hash = await withLake(dir, () => computeLakeFileHash("sgRNA_KO_SP_human.txt"));
     assert.ok(hash && /^[0-9a-f]{64}$/.test(hash));
-    assert.equal(withLake(undefined, () => computeLakeFileHash("sgRNA_KO_SP_human.txt")), undefined);
+    assert.equal(await withLake(undefined, () => computeLakeFileHash("sgRNA_KO_SP_human.txt")), undefined);
   });
 
-  it("honestly reports all resources unverified when unmounted", () => {
-    const v = withLake(undefined, () => verifyLakeManifest());
+  it("honestly reports all resources unverified when unmounted", async () => {
+    const v = await withLake(undefined, () => verifyLakeManifest());
     assert.equal(v.verified, false);
     assert.equal(v.matched, 0);
     assert.equal(v.mismatched.length, 0);
     assert.equal(v.unverified.length, 76);
   });
 
-  it("verifies mounted files against a supplied hash manifest", () => {
+  it("verifies mounted files against a supplied hash and size manifest", async () => {
     const dir = mkdtempSync(join(tmpdir(), "biomni-lake-"));
     writeFileSync(join(dir, "sgRNA_KO_SP_human.txt"), "guide\tgene\nAAAA\tTP53\n", "utf8");
-    const hash = withLake(dir, () => computeLakeFileHash("sgRNA_KO_SP_human.txt"))!;
+    const hash = (await withLake(dir, () => computeLakeFileHash("sgRNA_KO_SP_human.txt")))!;
     const entry: DataLakeResourceManifest = {
       ...findManifestEntry("sgRNA_KO_SP_human.txt")!,
       sha256: hash,
+      sizeBytes: 21,
     };
-    const ok = withLake(dir, () => verifyLakeManifest({ resources: [entry] }));
+    const ok = await withLake(dir, () => verifyLakeManifest({ resources: [entry] }));
     assert.equal(ok.verified, true);
     assert.equal(ok.matched, 1);
 
     const bad: DataLakeResourceManifest = { ...entry, sha256: "0".repeat(64) };
-    const mismatch = withLake(dir, () => verifyLakeManifest({ resources: [bad] }));
+    const mismatch = await withLake(dir, () => verifyLakeManifest({ resources: [bad] }));
     assert.deepEqual(mismatch.mismatched, ["sgRNA_KO_SP_human.txt"]);
+    const badSize = await withLake(dir, () => verifyLakeManifest({ resources: [{ ...entry, sizeBytes: 1 }] }));
+    assert.deepEqual(badSize.mismatched, ["sgRNA_KO_SP_human.txt"]);
   });
 
   it("exposes quota and a summary", () => {
