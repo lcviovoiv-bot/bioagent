@@ -8,6 +8,8 @@ import { join, sep } from "path";
 import { prisma } from "@/lib/db";
 import { closeJobBill, freezeForPlanConfirm } from "@/lib/billing/plan-confirm-freeze";
 import { tickWatchdog } from "@/lib/billing/watchdog";
+import { closeOrganizationUsage, reserveOrganizationUsage } from "@/lib/organizations/usage";
+import { preflightReferenceBindings } from "@/lib/references/registry";
 import { getAdapter } from "@/lib/hpc/adapter";
 import { resolveApproveAdapter } from "@/lib/hpc/approve-adapter";
 import type { AdapterName } from "@/lib/hpc/types";
@@ -480,6 +482,7 @@ async function abandonUnsubmittedJob(jobId: string, request?: Request) {
       request,
     });
   }
+  if (parseWorkflowMeta(job.workflowMetaJson).organizationId) await closeOrganizationUsage(jobId, job.bill?.actualFen ?? 0);
   if (job.status === "queued" || job.status === "running" || job.status === "staging_out") {
     await prisma.job.update({
       where: { id: jobId },
@@ -608,6 +611,18 @@ export async function confirmAndSubmit(
     ? (planParams.chainSteps as BiogeniusChainStep[])
     : null;
   try {
+    const references = await preflightReferenceBindings({
+      bindings: planParams.referenceBindings,
+      ownerScope: { ownerId: userId, projectId: plan.projectId },
+    });
+    if (references.bindings.length) {
+      // Legacy runners do not yet consume immutable resource mount contracts.
+      // Never validate a resource and then silently run with an unrelated index.
+      throw new InputBindingError("当前流程尚未支持固定版本参考库挂载，未提交计算。请使用已验证的参考配置。");
+    }
+    if (planParams.organizationId !== undefined && (typeof planParams.organizationId !== "string" || !planParams.organizationId)) {
+      throw new InputBindingError("organizationId 必须为已授权组织标识");
+    }
     assertGpuWeightGate(plan.pipelineId);
     assertPipelineSubmittable(plan.pipelineId, planParams);
     if (!opts?.useDemoData) {
@@ -658,6 +673,7 @@ export async function confirmAndSubmit(
   const orchestration = usesStepOrchestration(plan.pipelineId) || chainOrchestration;
   const workflowMeta: WorkflowMeta = {
     confirmToken,
+    organizationId: typeof planParams.organizationId === "string" ? planParams.organizationId : undefined,
     orchestration,
     capabilityStatus: pipelineCapabilityStatus(plan.pipelineId),
     evidenceKind: pipelineEvidenceKind(plan.pipelineId),
@@ -764,6 +780,13 @@ export async function confirmAndSubmit(
     });
 
     try {
+      if (workflowMeta.organizationId) {
+        await reserveOrganizationUsage({
+          organizationId: workflowMeta.organizationId, userId, jobId,
+          estimateFen: estimateFrozenFen({ pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount, plan.timeSec), cpus: plan.cpus, timeSec: plan.timeSec, tokenEstimateFen: 15 }),
+          cpus: plan.cpus, memMb: plan.memMb,
+        });
+      }
       const frozen = await freezeForPlanConfirm(
         {
           userId,

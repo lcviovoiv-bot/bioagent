@@ -5,6 +5,7 @@ import { controlProxyEnabled } from "@/lib/control/config";
 import { callControl } from "@/lib/control/proxy";
 import { estimateFrozenFen } from "@/lib/money";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
+import { closeOrganizationUsage } from "@/lib/organizations/usage";
 
 export class ControlFreezeError extends Error {
   readonly status: number;
@@ -189,7 +190,14 @@ export async function closeJobBill(input: {
 }) {
   const mode = input.mode || "settle";
   const bill = await prisma.taskBill.findUnique({ where: { id: input.billId } });
-  if (!bill || bill.status === "settled" || bill.status === "forfeit") return;
+  if (!bill) return;
+  const closeAllowance = async (actualFen: number) => {
+    if (parseWorkflowMeta(input.workflowMetaJson).organizationId) await closeOrganizationUsage(input.jobId, actualFen);
+  };
+  if (bill.status === "settled" || bill.status === "forfeit") {
+    await closeAllowance(bill.actualFen);
+    return;
+  }
   if (ownsControlFreeze({ billingAuthority: bill.billingAuthority, workflowMetaJson: input.workflowMetaJson })) {
     await releaseControlFreeze(input.request, input.jobId, input.actualFen, mode);
     await prisma.taskBill.update({
@@ -199,11 +207,14 @@ export async function closeJobBill(input: {
         status: mode === "forfeit" ? "forfeit" : "settled",
       },
     });
+    await closeAllowance(Math.min(Math.max(0, Math.round(input.actualFen)), bill.frozenFen));
     return;
   }
   if (mode === "forfeit") {
     await forfeitBill({ billId: input.billId, actualFen: input.actualFen, note: input.note });
+    await closeAllowance(Math.min(Math.max(0, Math.round(input.actualFen)), bill.frozenFen));
     return;
   }
   await settleBill({ billId: input.billId, actualFen: input.actualFen, note: input.note });
+  await closeAllowance(Math.min(Math.max(0, Math.round(input.actualFen)), bill.frozenFen));
 }

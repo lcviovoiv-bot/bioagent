@@ -39,6 +39,8 @@ export type WorkflowMeta = {
   /** True when the freeze lives in Go. Settle/forfeit must call biogeniusd, not Prisma. */
   controlBilled?: boolean;
   controlBillId?: string;
+  /** Admission quota belongs to this organization; money still follows billingAuthority. */
+  organizationId?: string;
   /** Last phase the pipeline reached; lets a new session resume mid-flight. */
   lastPhase?: WorkflowStage;
   /** ISO timestamp of the last durable state write. */

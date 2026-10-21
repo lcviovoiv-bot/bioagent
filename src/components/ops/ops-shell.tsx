@@ -25,6 +25,13 @@ const OPS_GROUPS: ShellNavGroup[] = [
     label: "管理",
     items: [
       {
+        id: "biomni-platform",
+        label: "科研平台管理",
+        href: "/ops/biomni",
+        icon: <ShellIcon.overview />,
+        match: (pathname) => pathname.startsWith("/ops/biomni"),
+      },
+      {
         id: "overview",
         label: "总览",
         href: "/ops",

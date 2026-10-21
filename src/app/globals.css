@@ -52,48 +52,46 @@
 
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #0284c7;
-  --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f8fafc;
-  --muted-foreground: #64748b;
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
+  /* Archived Biomni r50 HSL values; no proprietary font redistribution. */
+  --background: hsl(48 24% 96%);
+  --foreground: hsl(30 10% 15%);
+  --card: hsl(48 24% 96%);
+  --card-foreground: hsl(30 10% 15%);
+  --popover: hsl(48 24% 96%);
+  --popover-foreground: hsl(30 10% 15%);
+  --primary: hsl(62 74% 67%);
+  --primary-foreground: hsl(0 0% 0%);
+  --secondary: hsl(48 12% 94%);
+  --secondary-foreground: hsl(30 10% 20%);
+  --muted: hsl(48 15% 93%);
+  --muted-foreground: hsl(30 10% 35%);
+  --accent: hsl(62 50% 88%);
+  --accent-foreground: hsl(30 10% 20%);
   --destructive: #e11d48;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #0284c7;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.875rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #0f172a;
-  --sidebar-primary: #0284c7;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f1f5f9;
-  --sidebar-accent-foreground: #0f172a;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #0284c7;
-  --apple-blue: #0284c7;
-  --apple-gray: #64748b;
-  --apple-bg: #ffffff;
-  --apple-sep: rgba(15, 23, 42, 0.12);
-  /* HeroUI accent aliases → BioGenius sky primary (keep light theme compatible) */
-  --accent: #0284c7;
-  --accent-foreground: #ffffff;
-  --accent-hover: #0369a1;
-  --surface: #ffffff;
-  --surface-foreground: #0f172a;
+  --border: hsl(30 10% 15% / 0.14);
+  --input: hsl(48 15% 88%);
+  --ring: hsl(62 74% 55%);
+  --chart-1: hsl(62 74% 67%);
+  --chart-2: hsl(48 40% 70%);
+  --chart-3: hsl(30 30% 60%);
+  --chart-4: hsl(180 25% 50%);
+  --chart-5: hsl(220 30% 55%);
+  --radius: 0.5rem;
+  --sidebar: hsl(48 20% 92%);
+  --sidebar-foreground: hsl(30 10% 20%);
+  --sidebar-primary: hsl(62 74% 67%);
+  --sidebar-primary-foreground: hsl(30 10% 15%);
+  --sidebar-accent: hsl(48 18% 88%);
+  --sidebar-accent-foreground: hsl(30 10% 20%);
+  --sidebar-border: hsl(48 15% 82%);
+  --sidebar-ring: hsl(62 74% 60%);
+  --apple-blue: hsl(55 65% 38%);
+  --apple-gray: hsl(30 10% 35%);
+  --apple-bg: hsl(48 24% 96%);
+  --apple-sep: hsl(30 10% 15% / 0.12);
+  --accent-hover: hsl(62 50% 82%);
+  --surface: hsl(48 24% 96%);
+  --surface-foreground: hsl(30 10% 15%);
 }
 
 .dark {

@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { runZhisheng } from "@/lib/agent/engine";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
-import { isPlanApproveUtterance, isPlanLockUtterance } from "@/lib/agent/plan-intent";
-import { isReviseIntent } from "@/lib/agent/revise";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -23,38 +21,6 @@ import { isReviseIntent } from "@/lib/agent/revise";
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-type StageEvent = { phase: string; label: string; detail?: string };
-
-/** Coarse phases inferred from the query, then the real work. */
-function prefaceStages(query: string, mode?: string): StageEvent[] {
-  const q = query.trim();
-  const stages: StageEvent[] = [{ phase: "understand", label: "理解课题", detail: q.slice(0, 60) }];
-
-  if (isPlanLockUtterance(q)) {
-    stages.push({ phase: "lock", label: "锁定计划", detail: "不会预冻结，也不会提交天河" });
-    return stages;
-  }
-  if (isPlanApproveUtterance(q)) {
-    stages.push({ phase: "approve", label: "请到右侧任务卡批准", detail: "对话不会预冻结，也不会提交计算" });
-    return stages;
-  }
-
-  if (/积分|钱包|余额/.test(q)) {
-    stages.push({ phase: "wallet", label: "读取钱包余额" });
-  } else if (/检查.*数据|数据.*(质控|体检|清洗) |体检|清洗数据/.test(q)) {
-    stages.push({ phase: "data_qa", label: "数据体检" });
-  } else if (isReviseIntent(q)) {
-    stages.push({ phase: "revise", label: "阅读失败日志" });
-    stages.push({ phase: "revise", label: "改写分析参数", detail: "智生将据日志重写计划参数" });
-  } else if (mode === "catalog" || /流程|pipeline|能做什么|服务|价目|目录/.test(q)) {
-    stages.push({ phase: "catalog", label: "检索分析目录" });
-  } else {
-    stages.push({ phase: "retrieve", label: "检索流程与知识" });
-    stages.push({ phase: "plan", label: "起草分析计划", detail: "仍未预冻结积分" });
-  }
-  return stages;
-}
 
 export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
@@ -87,12 +53,7 @@ export async function POST(req: Request) {
       };
 
       try {
-        // Narrate the coarse phases up front so the UI has something to show
-        // while the (synchronous) engine works.
-        const stages = prefaceStages(query, mode);
-        for (const s of stages) send("stage", s);
-
-        send("stage", { phase: "generate", label: "生成回复", detail: "整理结构化结果" });
+        send("stage", { phase: "accepted", label: "已接收请求" });
 
         const result = await runZhisheng({
           query,
@@ -101,11 +62,13 @@ export async function POST(req: Request) {
           mode,
           planId: body.planId,
           billingRequest: req,
+          signal: req.signal,
+          onProgress: (event) => send("stage", event),
         });
 
         send("reply", { reply: result.reply });
         send("cards", { cards: result.cards });
-        send("stage", { phase: "done", label: "完成" });
+        send("stage", { phase: "done", label: "本轮回复已完成" });
         send("done", { conversationId: result.conversationId, mode: result.mode });
       } catch (e) {
         send("error", { message: e instanceof Error ? e.message : "对话失败" });
@@ -124,3 +87,4 @@ export async function POST(req: Request) {
     },
   });
 }
+
