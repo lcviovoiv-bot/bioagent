@@ -13,6 +13,7 @@ import { POST as approvePlan } from "../src/app/api/agent-runs/[id]/plans/[revis
 import { POST as cancelRun } from "../src/app/api/agent-runs/[id]/cancel/route";
 import { GET as streamEvents } from "../src/app/api/agent-runs/[id]/events/route";
 import { runAgentWorker } from "../services/biomni-worker/worker";
+import { agentRuntimeAdapter } from "../src/lib/hpc/agent-runtime";
 
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-runtime-")), "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
@@ -111,6 +112,59 @@ describe("persistent Agent runtime API and worker", () => {
     const afterCancel = await db.agentRun.findFirst({ where: { id: run.id } });
     assert.equal(afterCancel?.status, "cancelled");
     assert.equal(afterCancel?.attempt, 0);
+    await db.$disconnect();
+  });
+
+  it("keeps a running lease and frozen bill until the execution owner stops", async () => {
+    const { db, userId, projectId, planId, token } = await seed();
+    const response = await createRun(new Request("http://localhost/api/agent-runs", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-running-cancel-0001" }),
+    }));
+    const { run, planRevision } = await response.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    const approved = await approvePlan(new Request("http://localhost/approve", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
+    }), ctx(run.id));
+    assert.equal(approved.status, 200, await approved.text());
+
+    const lease = "runtime-cancel-test-lease";
+    await db.agentRun.update({ where: { id: run.id }, data: { status: "running", workerLeaseToken: lease, workerLeaseUntil: new Date(Date.now() + 60_000) } });
+    const job = await db.job.findFirstOrThrow({ where: { externalId: `agent-runtime:${run.id}` }, include: { bill: true } });
+    assert.equal(job.bill?.status, "running");
+
+    const cancelled = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
+    assert.equal(cancelled.status, 200);
+    const afterApiCancel = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+    assert.equal(afterApiCancel.status, "cancelling");
+    assert.equal(afterApiCancel.workerLeaseToken, lease);
+    assert.ok(afterApiCancel.cancelRequestedAt);
+    assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId: job.id } })).status, "running");
+
+    await agentRuntimeAdapter.cancel(job.externalId!);
+    const afterAdapterCancel = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+    assert.equal(afterAdapterCancel.status, "cancelling");
+    assert.equal(afterAdapterCancel.workerLeaseToken, lease);
+    assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId: job.id } })).status, "running");
+
+    for (const unknownStatus of ["execution_unknown", "funding_unknown"] as const) {
+      await db.agentRun.update({ where: { id: run.id }, data: { status: unknownStatus, cancelRequestedAt: null, workerLeaseToken: null, workerLeaseUntil: null } });
+      const unknownCancel = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
+      assert.equal((await unknownCancel.json() as { run: { status: string } }).run.status, unknownStatus);
+      const afterUnknownApiCancel = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+      assert.ok(afterUnknownApiCancel.cancelRequestedAt);
+      assert.equal(afterUnknownApiCancel.status, unknownStatus);
+
+      await agentRuntimeAdapter.cancel(job.externalId!);
+      const afterUnknownAdapterCancel = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+      assert.equal(afterUnknownAdapterCancel.status, unknownStatus);
+      assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId: job.id } })).status, "running");
+      assert.equal((await agentRuntimeAdapter.status(job.externalId!)).status, "running");
+    }
+
+    await db.agentRun.update({ where: { id: run.id }, data: { status: "completed", workerLeaseToken: null, workerLeaseUntil: null, endedAt: new Date() } });
+    const tooLate = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
+    assert.equal((await tooLate.json() as { run: { status: string }; alreadyTerminal?: boolean }).run.status, "completed");
     await db.$disconnect();
   });
 

@@ -45,4 +45,15 @@ class MigrationTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):migration.migrate(path,True)
         self.assertFalse(path.exists())
 
+    def test_upgrades_existing_runtime_without_touching_rows(self):
+        migration.migrate(self.path,True)
+        with closing(sqlite3.connect(self.path)) as c, c:
+            c.execute('DROP INDEX "AgentRun_status_billingSettledAt_idx"')
+            c.execute('ALTER TABLE "AgentRun" DROP COLUMN "billingSettledAt"')
+            c.execute('INSERT INTO "AgentRun" (id,userId,projectId,engineVersion,idempotencyKey,inputHash) VALUES (?,?,?,?,?,?)',('run','user','project','v1','key','hash'))
+        migration.migrate(self.path,True)
+        with closing(sqlite3.connect(self.path)) as c:
+            self.assertIn('billingSettledAt',{row[1] for row in c.execute('PRAGMA table_info("AgentRun")')})
+            self.assertEqual([('run',None)],c.execute('SELECT id,billingSettledAt FROM "AgentRun"').fetchall())
+
 if __name__=='__main__':unittest.main()
