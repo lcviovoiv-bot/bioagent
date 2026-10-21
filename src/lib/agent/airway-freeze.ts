@@ -1,0 +1,242 @@
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+
+/**
+ * T17 — 冻结 Airway 输入与科学验收（P10）。
+ *
+ * Airway 是首个科研纵向闭环（T18）的种子数据集：Himes et al. 2014（PLoS One）
+ * 的 RNA-seq，Bioconductor `airway`（ExperimentData，GPL-3），64,102 基因 × 8
+ * 样本（4 个细胞系 × dex 处理/对照，配对设计）。
+ *
+ * 本模块做三件事，对应 T17 三条验收：
+ * 1. 锁定包 / 设计 / 阈值 / 容差：AIRWAY_LOCK / AIRWAY_THRESHOLDS /
+ *    AIRWAY_PACKAGES / AIRWAY_TOLERANCE，来自第49轮实证 PLAN.md + airway 公开事实。
+ * 2. 确认合法原始输入可得：airwayInputAvailability 诚实报告本机是否定位到原始
+ *    counts/metadata，并列出合法来源（Bioconductor / 平台沙箱）。
+ * 3. 缺输入 blocked 不造数据：freezeAirwayInput 在原始 counts/metadata 缺失或
+ *    结构不合法时返回明确的 blocked，绝不凭空生成 counts。
+ *
+ * 科学验收标准 airwayAcceptanceCriteria 刻意不含「必须显著」「PCA 必须组间分离」，
+ * 与 T14 的 no_forced_significance / no_forced_pca 语义对齐（T18 接入）。
+ */
+
+/** 8 个样本的锁定身份（airway 公开 colData + 第49轮实证列头）。 */
+export const AIRWAY_SAMPLES = [
+  { run: "SRR1039508", cell: "N61311", dex: "untrt" },
+  { run: "SRR1039509", cell: "N61311", dex: "trt" },
+  { run: "SRR1039512", cell: "N052611", dex: "untrt" },
+  { run: "SRR1039513", cell: "N052611", dex: "trt" },
+  { run: "SRR1039516", cell: "N080611", dex: "untrt" },
+  { run: "SRR1039517", cell: "N080611", dex: "trt" },
+  { run: "SRR1039520", cell: "N061011", dex: "untrt" },
+  { run: "SRR1039521", cell: "N061011", dex: "trt" },
+] as const;
+
+export type AirwaySample = (typeof AIRWAY_SAMPLES)[number];
+export type AirwayRun = AirwaySample["run"];
+export type AirwayDex = AirwaySample["dex"];
+
+export const AIRWAY_LOCK = {
+  dataset: "airway",
+  source: "Himes et al. 2014, PLoS One; Bioconductor airway (ExperimentData)",
+  license: "GPL-3",
+  geneIdFormat: "ensembl",
+  nSamples: 8,
+  nCellLines: 4,
+  nGenes: 64102,
+  /** 配对设计：cell line 作为配对因子，阻断供体间方差。 */
+  formula: "~ cell + dex",
+  referenceLevel: "untrt",
+  contrast: "trt_vs_untrt",
+} as const;
+
+export const AIRWAY_THRESHOLDS = {
+  /** BH-FDR 显著性阈值。 */
+  padjMax: 0.05,
+  /** fold-change 判据的下限（shrunken LFC）。 */
+  log2fcMinAbs: 1,
+} as const;
+
+export const AIRWAY_PACKAGES = {
+  deseq2: "DESeq2",
+  /** LFC shrinkage（用于可视化与 fold-change 判据）。 */
+  shrinkage: "apeglm",
+  /** n=8 用 rlog（skill 约定）。 */
+  transform: "rlog",
+} as const;
+
+export const AIRWAY_TOLERANCE = {
+  /** log2FC 数值比较容差。 */
+  log2fc: 1e-6,
+  /** padj 数值比较容差。 */
+  padj: 1e-12,
+} as const;
+
+/** 合法原始输入来源。 */
+export type AirwayInputSource = "bioconductor" | "platform_upload" | "local_dir";
+
+export type AirwayInputAvailability =
+  | { kind: "available"; countsPath: string; metadataPath: string; source: AirwayInputSource }
+  | { kind: "blocked"; reason: "not_located" | "missing_counts" | "missing_metadata"; detail: string };
+
+/** 平台沙箱里第49轮实证使用的输入路径（引用，非本机文件）。 */
+export const AIRWAY_PLATFORM_INPUT = {
+  counts: "/mnt/user-uploads/airway_rawcounts.csv",
+  metadata: "/mnt/user-uploads/airway_metadata.csv",
+} as const;
+
+/**
+ * 诚实报告原始输入是否可得。本机离线、未挂载时返回 blocked，并列出合法来源，
+ * 绝不凭空声明输入可用。
+ */
+export function airwayInputAvailability(): AirwayInputAvailability {
+  const dir = (process.env.AIRWAY_INPUT_DIR ?? "").trim();
+  if (!dir) {
+    return {
+      kind: "blocked",
+      reason: "not_located",
+      detail:
+        "未定位原始输入。合法来源：① Bioconductor airway 包（GPL-3）；② 平台沙箱 /mnt/user-uploads/airway_rawcounts.csv + airway_metadata.csv（第49轮实证路径）。本机离线未挂载，不得凭空造 counts。",
+    };
+  }
+  const countsPath = `${dir}/airway_rawcounts.csv`;
+  const metadataPath = `${dir}/airway_metadata.csv`;
+  if (!existsSync(countsPath)) return { kind: "blocked", reason: "missing_counts", detail: `缺 ${countsPath}` };
+  if (!existsSync(metadataPath)) return { kind: "blocked", reason: "missing_metadata", detail: `缺 ${metadataPath}` };
+  return { kind: "available", countsPath, metadataPath, source: "local_dir" };
+}
+
+/** metadata 表头与语义列。 */
+export interface AirwayMetadataRow {
+  sample: AirwayRun;
+  group: "control" | "treated";
+  celltype: string;
+  geo_id?: string;
+}
+
+function csvRows(text: string): string[][] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .map((line) => line.split(",").map((cell) => cell.trim().replace(/^"|"$/g, "")));
+}
+
+/** 校验 metadata：8 样本、run 集合匹配、每个细胞系恰好 1 control + 1 treated（配对）。 */
+export function validateAirwayMetadata(text: string): string | null {
+  const rows = csvRows(text);
+  if (rows.length === 0) return "metadata 为空";
+  const header = rows[0];
+  const sampleIdx = header.indexOf("sample");
+  const groupIdx = header.indexOf("group");
+  const cellIdx = header.indexOf("celltype");
+  if (sampleIdx < 0 || groupIdx < 0 || cellIdx < 0) return "metadata 缺少 sample/group/celltype 列";
+
+  const data = rows.slice(1);
+  if (data.length !== AIRWAY_SAMPLES.length) return `metadata 应有 ${AIRWAY_SAMPLES.length} 个样本，实得 ${data.length}`;
+
+  const byRun = new Map<string, AirwayMetadataRow>();
+  for (const row of data) {
+    const run = row[sampleIdx];
+    const group = row[groupIdx];
+    const celltype = row[cellIdx];
+    if (!run) return "metadata 存在空 sample";
+    if (group !== "control" && group !== "treated") return `sample ${run} 的 group 非法：${group}`;
+    byRun.set(run, { sample: run as AirwayRun, group, celltype });
+  }
+
+  for (const expected of AIRWAY_SAMPLES) {
+    const got = byRun.get(expected.run);
+    if (!got) return `metadata 缺少锁定样本 ${expected.run}`;
+    const expectedGroup = expected.dex === "trt" ? "treated" : "control";
+    if (got.group !== expectedGroup) return `sample ${expected.run} 的 group 应为 ${expectedGroup}，实得 ${got.group}`;
+    if (got.celltype !== expected.cell) return `sample ${expected.run} 的 celltype 应为 ${expected.cell}，实得 ${got.celltype}`;
+  }
+
+  // 配对结构：每个 cell line 恰好 1 control + 1 treated。
+  const byCell = new Map<string, Set<string>>();
+  for (const row of data) {
+    const cell = row[cellIdx];
+    if (!byCell.has(cell)) byCell.set(cell, new Set());
+    byCell.get(cell)!.add(row[groupIdx]);
+  }
+  for (const [cell, groups] of byCell) {
+    if (groups.size !== 2 || !groups.has("control") || !groups.has("treated")) {
+      return `细胞系 ${cell} 配对不完整（需恰好 1 control + 1 treated）`;
+    }
+  }
+  return null;
+}
+
+/** 校验 counts：列头为 8 个锁定样本、每行基因 ID + 非负整数。 */
+export function validateAirwayCounts(text: string): string | null {
+  const rows = csvRows(text);
+  if (rows.length < 2) return "counts 至少需要表头 + 1 行基因";
+  const header = rows[0];
+  const sampleCols = header.slice(1);
+  if (sampleCols.length !== AIRWAY_SAMPLES.length) return `counts 应有 ${AIRWAY_SAMPLES.length} 个样本列，实得 ${sampleCols.length}`;
+  const expectedRuns: Set<string> = new Set(AIRWAY_SAMPLES.map((s) => s.run));
+  const actualRuns = new Set(sampleCols);
+  if (actualRuns.size !== sampleCols.length) return "counts 样本列有重复";
+  const missing = [...expectedRuns].filter((r) => !actualRuns.has(r));
+  if (missing.length) return `counts 缺少样本列 ${missing.join(", ")}`;
+  const extra = [...actualRuns].filter((r) => !expectedRuns.has(r));
+  if (extra.length) return `counts 存在未锁定的样本列 ${extra.join(", ")}`;
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (row.length !== header.length) return `第 ${i} 行列数不一致（${row.length} != ${header.length}）`;
+    const gene = row[0];
+    if (!gene) return `第 ${i} 行缺少基因 ID`;
+    for (let c = 1; c < row.length; c++) {
+      const v = row[c];
+      if (!/^\d+$/.test(v)) return `第 ${i} 行样本 ${header[c]} 的 counts 非非负整数：${v}`;
+    }
+  }
+  return null;
+}
+
+export type AirwayFreezeResult =
+  | { kind: "frozen"; countsHash: string; metadataHash: string; fingerprint: string }
+  | { kind: "blocked"; reason: string; detail: string };
+
+/**
+ * 冻结输入：原始 counts + metadata 都在且结构合法时才产出指纹；任何缺失或
+ * 不合法都返回明确的 blocked，绝不造数据。
+ */
+export function freezeAirwayInput(input: { counts?: string; metadata?: string }): AirwayFreezeResult {
+  if (input.counts === undefined || input.counts.trim() === "") {
+    return { kind: "blocked", reason: "missing_counts", detail: "缺原始 counts；不得造数据" };
+  }
+  if (input.metadata === undefined || input.metadata.trim() === "") {
+    return { kind: "blocked", reason: "missing_metadata", detail: "缺 metadata；不得造数据" };
+  }
+  const metadataError = validateAirwayMetadata(input.metadata);
+  if (metadataError) return { kind: "blocked", reason: "invalid_metadata", detail: metadataError };
+  const countsError = validateAirwayCounts(input.counts);
+  if (countsError) return { kind: "blocked", reason: "invalid_counts", detail: countsError };
+
+  const countsHash = createHash("sha256").update(input.counts, "utf8").digest("hex");
+  const metadataHash = createHash("sha256").update(input.metadata, "utf8").digest("hex");
+  const fingerprint = createHash("sha256").update(`airway-freeze-v1\n${countsHash}\n${metadataHash}\n`, "utf8").digest("hex");
+  return { kind: "frozen", countsHash, metadataHash, fingerprint };
+}
+
+/** 合法科学验收标准 —— 刻意不含「必须显著」「PCA 必须组间分离」。 */
+export function airwayAcceptanceCriteria(): string[] {
+  return [
+    "DE 结果表字段齐全：baseMean、log2FoldChange、lfcSE、stat、pvalue、padj",
+    "显著性判据 padj < 0.05 且 |log2FoldChange| > 1（fold-change 用 shrunken LFC）",
+    "上下调基因数从实际数据统计，不预设期望数目",
+    "配对设计 ~ cell + dex 正确建模（cell line 作为配对因子，非 ~ dex）",
+    "QC 图件（volcano/MA/PCA/dispersion/heatmap）渲染且标签正确",
+  ];
+}
+
+/** 汇总锁定契约（供 system prompt / 状态展示）。 */
+export function airwayLockSummary(): string {
+  return (
+    `Airway 输入锁定：${AIRWAY_LOCK.nSamples} 样本 × ${AIRWAY_LOCK.nCellLines} 细胞系（配对），` +
+    `${AIRWAY_LOCK.nGenes} 基因 Ensembl，设计 ${AIRWAY_LOCK.formula}，` +
+    `阈值 padj<${AIRWAY_THRESHOLDS.padjMax} 且 |log2FC|>${AIRWAY_THRESHOLDS.log2fcMinAbs}`
+  );
+}
