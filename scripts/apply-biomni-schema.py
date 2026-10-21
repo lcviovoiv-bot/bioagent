@@ -33,7 +33,12 @@ def migrate(path: Path, apply=False):
         missing=sorted(TABLES-before)
         if apply:
             connection.execute('BEGIN IMMEDIATE')
-            for sql in statements():connection.execute(sql)
+            for sql in statements():
+                connection.execute(sql)
+                if sql.startswith('CREATE TABLE IF NOT EXISTS "AgentRun"'):
+                    columns={row[1] for row in connection.execute('PRAGMA table_info("AgentRun")')}
+                    if 'billingSettledAt' not in columns:
+                        connection.execute('ALTER TABLE "AgentRun" ADD COLUMN "billingSettledAt" DATETIME')
             for sql in statements():
                 table=re.match(r'^CREATE TABLE IF NOT EXISTS "([^"]+)"',sql)
                 if table:

@@ -580,6 +580,7 @@ model AgentRun {
   inputHash             String
   approvedPlanRevisionId String?
   billingJobId          String?  @unique
+  billingSettledAt      DateTime?
   budgetJson            String    @default("{}")
   consumedJson          String    @default("{}")
   workerLeaseToken      String?
@@ -596,6 +597,7 @@ model AgentRun {
   @@index([userId, createdAt])
   @@index([projectId, createdAt])
   @@index([status, workerLeaseUntil])
+  @@index([status, billingSettledAt])
 }
 
 model AgentRunEvent {

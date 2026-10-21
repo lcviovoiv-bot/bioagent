@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { appendRunEvent, hashPlanInputs } from "@/lib/agent/runtime/store";
 import { fundApprovedRuntime, closeRuntimeBilling } from "@/lib/agent/runtime/billing";
 import { preflightReferenceBindings } from "@/lib/references/registry";
+import { parseWorkflowMeta } from "@/lib/workflow/stages";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
     if (funded.count !== 1) throw new Error("runtime_approval_cancelled");
   } catch (error) {
     const cancelled = await prisma.agentRun.findUnique({ where: { id }, select: { cancelRequestedAt: true } });
+    const billingJob = await prisma.job.findUnique({ where: { id: `ar_${id}` }, include: { bill: true } });
+    if (billingJob && !billingJob.bill && parseWorkflowMeta(billingJob.workflowMetaJson).billingAuthority === "control" && !JSON.parse(billingJob.workflowMetaJson || "{}").controlFreezeRejected) {
+      await prisma.agentRun.updateMany({ where: { id, userId, status: { in: ["approving", "cancelling", "funding_unknown"] } }, data: { status: "funding_unknown", errorCode: "funding_outcome_unknown" } });
+      await appendRunEvent(id, "funding_outcome_unknown", { reason: "control_freeze_unconfirmed" });
+      return NextResponse.json({ error: "funding_outcome_unknown" }, { status: 503 });
+    }
     const status = cancelled?.cancelRequestedAt ? "cancelled" : "failed";
     await prisma.agentRun.updateMany({ where: { id, userId, status: { in: ["approving", "cancelling"] } }, data: { status, endedAt: new Date(), errorCode: status === "failed" ? "runtime_funding_failed" : null } });
     await closeRuntimeBilling(id, status, req);
