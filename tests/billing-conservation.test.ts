@@ -1,0 +1,133 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  applyFreeze,
+  applyForfeit,
+  applySettle,
+  auditLedgerConservation,
+  totalFen,
+  type Bill,
+} from "@/lib/billing/billing-conservation";
+
+test("freeze 从 available 转 frozen，总和守恒", () => {
+  const w = { availableFen: 1000, frozenFen: 0 };
+  const r = applyFreeze(w, 300);
+  assert.equal(r.ok, true);
+  if (r.ok) {
+    assert.equal(r.next.availableFen, 700);
+    assert.equal(r.next.frozenFen, 300);
+    assert.equal(totalFen(r.next), 1000);
+  }
+});
+
+test("资源上限在调度前生效：余额不足拒绝 freeze", () => {
+  const w = { availableFen: 100, frozenFen: 0 };
+  const r = applyFreeze(w, 300);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /余额不足/);
+});
+
+test("负冻结额拒绝", () => {
+  const r = applyFreeze({ availableFen: 100, frozenFen: 0 }, -10);
+  assert.equal(r.ok, false);
+});
+
+test("settle 扣费 + 退余，且不二次扣费", () => {
+  const w = { availableFen: 700, frozenFen: 300 };
+  const bill: Bill = { id: "b1", jobId: "j1", frozenFen: 300, actualFen: 0, status: "running" };
+  const r = applySettle(w, bill, 180);
+  assert.equal(r.ok, true);
+  if (r.ok) {
+    assert.equal(r.charge, 180);
+    assert.equal(r.refund, 120);
+    assert.equal(r.next.availableFen, 820);
+    assert.equal(r.next.frozenFen, 0);
+    assert.equal(r.bill.status, "settled");
+  }
+  // 重复结算被拒绝
+  const r2 = applySettle(r.ok ? r.next : w, r.ok ? r.bill : bill, 999);
+  assert.equal(r2.ok, false);
+});
+
+test("settle 溢出时仅扣冻结核，不扣可用余额", () => {
+  const w = { availableFen: 700, frozenFen: 300 };
+  const bill: Bill = { id: "b1", jobId: "j1", frozenFen: 300, actualFen: 0, status: "running" };
+  const r = applySettle(w, bill, 500);
+  assert.equal(r.ok, true);
+  if (r.ok) {
+    assert.equal(r.charge, 300); // 上限为 frozen
+    assert.equal(r.next.availableFen, 700); // 可用余额不变
+    assert.equal(r.next.frozenFen, 0);
+  }
+});
+
+test("forfeit 熔断同样不二次扣费、不清零", () => {
+  const w = { availableFen: 700, frozenFen: 300 };
+  const bill: Bill = { id: "b1", jobId: "j1", frozenFen: 300, actualFen: 0, status: "running" };
+  const r = applyForfeit(w, bill, 200);
+  assert.equal(r.ok, true);
+  if (r.ok) {
+    assert.equal(r.charge, 200);
+    assert.equal(r.next.availableFen, 800);
+    assert.equal(r.bill.status, "forfeit");
+  }
+  const r2 = applyForfeit(r.ok ? r.next : w, r.ok ? r.bill : bill, 999);
+  assert.equal(r2.ok, false);
+});
+
+test("账本守恒审计：freeze→settle 序列守恒且 cumCharge 正确", () => {
+  const initial = { availableFen: 1000, frozenFen: 0 };
+  const bills = new Map<string, Bill>();
+  const r = applyFreeze(initial, 300);
+  if (!r.ok) throw new Error("freeze should pass");
+  bills.set("b1", { id: "b1", jobId: "j1", frozenFen: 300, actualFen: 0, status: "running" });
+
+  const audit = auditLedgerConservation(
+    initial,
+    [
+      { kind: "freeze", amountFen: 300 },
+      { kind: "settle", amountFen: 180, billId: "b1" },
+    ],
+    bills,
+  );
+  assert.equal(audit.ok, true);
+  assert.equal(audit.cumCharge, 180);
+  assert.equal(audit.final.availableFen, 820);
+  assert.equal(audit.final.frozenFen, 0);
+});
+
+test("账本守恒审计：重复结算被捕获为违规", () => {
+  const initial = { availableFen: 1000, frozenFen: 0 };
+  const bills = new Map<string, Bill>();
+  bills.set("b1", { id: "b1", jobId: "j1", frozenFen: 300, actualFen: 0, status: "running" });
+
+  const audit = auditLedgerConservation(
+    initial,
+    [
+      { kind: "freeze", amountFen: 300 },
+      { kind: "settle", amountFen: 180, billId: "b1" },
+      { kind: "settle", amountFen: 180, billId: "b1" }, // 重复
+    ],
+    bills,
+  );
+  assert.equal(audit.ok, false);
+  assert.match(audit.violations.join("\n"), /重复结算被拒绝/);
+});
+
+test("账本守恒审计：找不到账单被捕获", () => {
+  const initial = { availableFen: 1000, frozenFen: 0 };
+  const audit = auditLedgerConservation(
+    initial,
+    [{ kind: "settle", amountFen: 100, billId: "ghost" }],
+    new Map(),
+  );
+  assert.equal(audit.ok, false);
+  assert.match(audit.violations.join("\n"), /找不到账单/);
+});
+
+test("空操作序列守恒", () => {
+  const audit = auditLedgerConservation({ availableFen: 500, frozenFen: 0 }, [], new Map());
+  assert.equal(audit.ok, true);
+  assert.equal(audit.cumCharge, 0);
+});

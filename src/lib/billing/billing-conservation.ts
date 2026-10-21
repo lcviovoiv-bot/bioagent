@@ -1,0 +1,179 @@
+/**
+ * T26 — 计费限额与补偿收口（合同层）
+ *
+ * 冻结「唯一权威 / 重复·取消·超时账本守恒 / 资源上限在调度前生效」三项不变量。
+ * 本层是纯判定合同，独立于 Prisma 运行时，把钱包/账单的守恒规则提取成可测试的纯函数：
+ * 任何 freeze / settle / forfeit 序列都必须满足「available + frozen 守恒」，
+ * 且重复结算不得二次扣费、资源上限必须在调度（freeze）前生效。
+ *
+ * 与既有代码分工：
+ *  - `src/lib/billing/wallet.ts` 的 freezeForJob / settleBill / forfeitBill 是运行时实现
+ *  - `src/lib/billing/watchdog.ts` 负责欠费熔断
+ *  - 本层冻结「记账守恒」的数学不变量，是可独立于数据库验证的合同。
+ */
+
+/** 钱包状态（分，整数）。available + frozen 必须守恒。 */
+export interface WalletState {
+  availableFen: number;
+  frozenFen: number;
+}
+
+/** 账单状态机。 */
+export type BillStatus = "running" | "settled" | "forfeit";
+
+/** 账单。 */
+export interface Bill {
+  id: string;
+  jobId: string;
+  frozenFen: number;
+  actualFen: number;
+  status: BillStatus;
+}
+
+/**
+ * 守恒不变量：available + frozen 的总和，在任何合法操作前后保持不变。
+ * 这是「唯一权威」的数学表达 —— 钱不会凭空多出或消失，只在 available ↔ frozen 之间转移，
+ * 或从 frozen 里扣除作为实际扣费（此时总和减少扣费额，但减少额 == 实际扣费额）。
+ */
+export function totalFen(w: WalletState): number {
+  return w.availableFen + w.frozenFen;
+}
+
+/**
+ * 预冻结（freeze）：从 available 转 frozen。
+ * 资源上限在调度前生效 —— 若 available < 需要冻结额，必须拒绝（不产生部分冻结）。
+ */
+export function applyFreeze(
+  w: WalletState,
+  freezeFen: number,
+): { ok: true; next: WalletState } | { ok: false; reason: string } {
+  if (freezeFen < 0) return { ok: false, reason: "冻结额不可为负" };
+  if (w.availableFen < freezeFen) {
+    return { ok: false, reason: `余额不足：需冻结 ${freezeFen} 分，可用 ${w.availableFen} 分` };
+  }
+  return {
+    ok: true,
+    next: {
+      availableFen: w.availableFen - freezeFen,
+      frozenFen: w.frozenFen + freezeFen,
+    },
+  };
+}
+
+/**
+ * 结算（settle）：从 frozen 里扣 actual（上限为 frozen），剩余 frozen 退回 available。
+ * 重复结算不得二次扣费：若账单已非 running，直接返回原状态。
+ */
+export function applySettle(
+  w: WalletState,
+  bill: Bill,
+  actualFen: number,
+): { ok: true; next: WalletState; bill: Bill; charge: number; refund: number } | { ok: false; reason: string } {
+  if (bill.status !== "running") {
+    return { ok: false, reason: `账单 ${bill.id} 已 ${bill.status}，重复结算被拒绝` };
+  }
+  const actual = Math.max(0, Math.round(actualFen));
+  const charge = Math.min(actual, bill.frozenFen);
+  const refund = bill.frozenFen - charge;
+  return {
+    ok: true,
+    next: {
+      availableFen: w.availableFen + refund,
+      frozenFen: Math.max(0, w.frozenFen - bill.frozenFen),
+    },
+    bill: { ...bill, actualFen: charge, status: "settled" },
+    charge,
+    refund,
+  };
+}
+
+/**
+ * 熔断（forfeit）：与 settle 类似，但语义是「欠费熔断」，同样不得二次扣费、不得清零可用余额。
+ */
+export function applyForfeit(
+  w: WalletState,
+  bill: Bill,
+  actualFen: number,
+): { ok: true; next: WalletState; bill: Bill; charge: number } | { ok: false; reason: string } {
+  if (bill.status !== "running") {
+    return { ok: false, reason: `账单 ${bill.id} 已 ${bill.status}，重复熔断被拒绝` };
+  }
+  const actual = Math.max(0, Math.round(actualFen));
+  const charge = Math.min(actual, bill.frozenFen);
+  const refund = bill.frozenFen - charge;
+  return {
+    ok: true,
+    next: {
+      availableFen: w.availableFen + refund,
+      frozenFen: Math.max(0, w.frozenFen - bill.frozenFen),
+    },
+    bill: { ...bill, actualFen: charge, status: "forfeit" },
+    charge,
+  };
+}
+
+/**
+ * 账本守恒审计：给定一个操作序列（freeze/settle/forfeit 的语义记录），
+ * 校验「总账守恒」—— 任何时刻 available + frozen + 已扣费（累计 charge）恒等于初始总和。
+ *
+ * 这里用「累计已扣费」追踪从 frozen 里永久扣除的部分，因此守恒式是：
+ *   available + frozen + cumCharge == 初始 available + 初始 frozen。
+ */
+export interface LedgerEntry {
+  kind: "freeze" | "settle" | "forfeit";
+  amountFen: number;
+  billId?: string;
+}
+
+export function auditLedgerConservation(
+  initial: WalletState,
+  entries: LedgerEntry[],
+  bills: Map<string, Bill>,
+): { ok: boolean; violations: string[]; final: WalletState; cumCharge: number } {
+  let w: WalletState = { ...initial };
+  let cumCharge = 0;
+  const violations: string[] = [];
+  const initialTotal = totalFen(initial);
+
+  for (const e of entries) {
+    if (e.kind === "freeze") {
+      const r = applyFreeze(w, e.amountFen);
+      if (r.ok === false) violations.push(`freeze 失败：${r.reason}`);
+      else w = r.next;
+    } else if (e.kind === "settle" || e.kind === "forfeit") {
+      const bill = e.billId ? bills.get(e.billId) : undefined;
+      if (!bill) {
+        violations.push(`${e.kind} 找不到账单 ${e.billId}`);
+        continue;
+      }
+      if (e.kind === "settle") {
+        const r = applySettle(w, bill, e.amountFen);
+        if (r.ok === false) {
+          violations.push(`settle 失败：${r.reason}`);
+          continue;
+        }
+        w = r.next;
+        bills.set(bill.id, r.bill);
+        cumCharge += r.charge;
+      } else {
+        const r = applyForfeit(w, bill, e.amountFen);
+        if (r.ok === false) {
+          violations.push(`forfeit 失败：${r.reason}`);
+          continue;
+        }
+        w = r.next;
+        bills.set(bill.id, r.bill);
+        cumCharge += r.charge;
+      }
+    }
+
+    // 守恒校验：available + frozen + cumCharge 恒等于初始总和。
+    if (totalFen(w) + cumCharge !== initialTotal) {
+      violations.push(
+        `账本不守恒：available(${w.availableFen}) + frozen(${w.frozenFen}) + cumCharge(${cumCharge}) != 初始总和(${initialTotal})`,
+      );
+    }
+  }
+
+  return { ok: violations.length === 0, violations, final: w, cumCharge };
+}
