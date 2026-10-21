@@ -58,19 +58,61 @@ export type DesignCheck = {
 
 const FACTOR_NAME = /^[A-Za-z_][A-Za-z0-9_.]*$/;
 
-/** Parse an R-style formula into its main-effect factors. */
-function parseFormula(formula: string): { ok: boolean; factors: string[]; hasInteraction: boolean } {
+/** Accept only an intercept plus additive categorical factors. */
+function parseFormula(formula: string): { ok: boolean; factors: string[]; reason?: string } {
   const s = formula.trim();
-  if (!s.startsWith("~")) return { ok: false, factors: [], hasInteraction: false };
+  if (!s.startsWith("~")) return { ok: false, factors: [], reason: "公式必须以 ~ 开始" };
   const rhs = s.slice(1).trim();
-  if (!rhs) return { ok: false, factors: [], hasInteraction: false };
-  const hasInteraction = /[*:]/.test(rhs);
-  const factors = rhs
-    .split(/[*+:]/)
-    .map((t) => t.trim())
-    .filter(Boolean);
-  if (!factors.length) return { ok: false, factors: [], hasInteraction };
-  return { ok: true, factors, hasInteraction };
+  if (!rhs) return { ok: false, factors: [], reason: "公式缺少设计因子" };
+  const terms = rhs.replace(/^1\s*\+\s*/, "").split("+").map((term) => term.trim());
+  if (!terms.length || terms.some((term) => !term)) {
+    return { ok: false, factors: [], reason: "公式包含空项或不完整的加法项" };
+  }
+  if (terms.some((term) => !FACTOR_NAME.test(term))) {
+    return { ok: false, factors: [], reason: "仅支持简单因子名与加法模型；交互、变换、减项和其他公式语法需先人工处理" };
+  }
+  if (new Set(terms).size !== terms.length) {
+    return { ok: false, factors: [], reason: "公式中存在重复因子" };
+  }
+  return { ok: true, factors: terms };
+}
+
+function matrixRank(matrix: number[][]): number {
+  if (!matrix.length || !matrix[0]?.length) return 0;
+  const work = matrix.map((row) => [...row]);
+  const rowCount = work.length;
+  const columnCount = work[0].length;
+  let rank = 0;
+  const epsilon = 1e-10;
+  for (let column = 0; column < columnCount && rank < rowCount; column += 1) {
+    let pivot = rank;
+    for (let row = rank + 1; row < rowCount; row += 1) {
+      if (Math.abs(work[row][column]) > Math.abs(work[pivot][column])) pivot = row;
+    }
+    if (Math.abs(work[pivot][column]) <= epsilon) continue;
+    [work[rank], work[pivot]] = [work[pivot], work[rank]];
+    const divisor = work[rank][column];
+    for (let c = column; c < columnCount; c += 1) work[rank][c] /= divisor;
+    for (let row = 0; row < rowCount; row += 1) {
+      if (row === rank) continue;
+      const scale = work[row][column];
+      if (Math.abs(scale) <= epsilon) continue;
+      for (let c = column; c < columnCount; c += 1) work[row][c] -= scale * work[rank][c];
+    }
+    rank += 1;
+  }
+  return rank;
+}
+
+function designMatrix(samples: SampleAnnotation[], factors: string[]): number[][] {
+  const levels = new Map<string, string[]>();
+  for (const factor of factors) {
+    levels.set(factor, [...new Set(samples.map((sample) => sample[factor] ?? ""))].sort());
+  }
+  return samples.map((sample) => [
+    1,
+    ...factors.flatMap((factor) => (levels.get(factor) ?? []).slice(1).map((level) => Number(sample[factor] === level))),
+  ]);
 }
 
 function pass(name: string, detail: string): DesignCheck {
@@ -95,26 +137,31 @@ export function auditScientificDesign(input: DesignAuditInput): DesignCheck[] {
   // --- formula ----------------------------------------------------------
   const parsed = parseFormula(formula);
   if (!parsed.ok) {
-    checks.push(fail("formula_parse", `设计公式「${formula}」无法解析（应为 ~ factor + factor 形式）`));
+    checks.push(fail("formula_parse", `设计公式「${formula}」无法解析或超出支持范围：${parsed.reason}`));
   } else {
     checks.push(pass("formula_parse", `设计公式 ${formula}`));
-    for (const f of parsed.factors) {
-      if (!FACTOR_NAME.test(f)) {
-        checks.push(fail("formula_factor_name", `因子名「${f}」含非法字符`));
-      }
-    }
-    if (parsed.hasInteraction) {
-      checks.push(
-        warn("formula_interaction", `设计含交互项（* 或 :），超出本检查器的满秩/配对自动判定范围，需人工确认`),
-      );
+    if (!parsed.factors.includes("condition")) {
+      checks.push(fail("condition_in_formula", "设计公式必须包含 condition 效应，才能比较处理组"));
+    } else {
+      checks.push(pass("condition_in_formula", "设计公式包含 condition 效应"));
     }
   }
 
   // --- samples ----------------------------------------------------------
   const ids = samples.map((s) => s.sampleId);
+  if (!samples.length) {
+    checks.push(fail("samples_present", "至少需要一个样本才能审核设计"));
+  } else {
+    checks.push(pass("samples_present", `${samples.length} 个样本`));
+  }
+  if (ids.some((id) => !id?.trim())) {
+    checks.push(fail("sample_ids_present", "每个样本都必须有非空 sampleId"));
+  } else {
+    checks.push(pass("sample_ids_present", "所有样本 ID 均非空"));
+  }
   if (new Set(ids).size !== ids.length) {
     checks.push(fail("sample_ids_unique", "样本 ID 重复"));
-  } else if (ids.length) {
+  } else {
     checks.push(pass("sample_ids_unique", `${ids.length} 个样本 ID 唯一`));
   }
 
@@ -125,34 +172,89 @@ export function auditScientificDesign(input: DesignAuditInput): DesignCheck[] {
     checks.push(pass("condition_present", "所有样本都有 condition"));
   }
 
-  const conditionCounts = new Map<string, number>();
-  for (const s of samples) conditionCounts.set(s.condition, (conditionCounts.get(s.condition) ?? 0) + 1);
+  const hasSubjectIds = samples.some((sample) => Boolean(sample.subjectId?.trim()));
+  const missingSubjectIds = hasSubjectIds && samples.some((sample) => !sample.subjectId?.trim());
+  if (missingSubjectIds) {
+    checks.push(fail("subject_ids_complete", "提供 subjectId 时，所有样本都必须有 subjectId 才能按生物学重复计数"));
+  }
+  const conditionSubjects = new Map<string, Set<string>>();
+  const conditionSampleCounts = new Map<string, number>();
+  const subjectConditionRows = new Set<string>();
+  let repeatedSubjectConditionRows = 0;
+  for (const sample of samples) {
+    const condition = sample.condition?.trim();
+    if (!condition) continue;
+    conditionSampleCounts.set(condition, (conditionSampleCounts.get(condition) ?? 0) + 1);
+    if (hasSubjectIds && sample.subjectId?.trim()) {
+      const subjects = conditionSubjects.get(condition) ?? new Set<string>();
+      subjects.add(sample.subjectId);
+      conditionSubjects.set(condition, subjects);
+      const rowKey = JSON.stringify([sample.subjectId, condition]);
+      if (subjectConditionRows.has(rowKey)) repeatedSubjectConditionRows += 1;
+      subjectConditionRows.add(rowKey);
+    }
+  }
+  const conditionCounts = hasSubjectIds
+    ? new Map([...conditionSubjects.entries()].map(([condition, subjects]) => [condition, subjects.size]))
+    : conditionSampleCounts;
+  if (conditionSampleCounts.size < 2) {
+    checks.push(fail("condition_levels", "condition 必须至少包含两个实际观察到的组，才能估计组间效应"));
+  } else {
+    checks.push(pass("condition_levels", `${conditionSampleCounts.size} 个 condition 组`));
+  }
+  if (repeatedSubjectConditionRows) {
+    checks.push(warn("technical_replicate_rows", `${repeatedSubjectConditionRows} 个额外样本行来自相同 subjectId + condition；不计为新的生物学重复，分析前应汇总技术重复`));
+  }
   const underReplicated = [...conditionCounts.entries()].filter(([, n]) => n < 2);
   if (underReplicated.length) {
     checks.push(
       fail(
         "min_replicates",
-        `以下 condition 样本数 < 2（无法估计组内方差）：${underReplicated.map(([c, n]) => `${c}(${n})`).join("、")}`,
+        `以下 condition 的独立生物学重复数 < 2（无法估计组内方差）：${underReplicated.map(([c, n]) => `${c}(${n})`).join("、")}`,
       ),
     );
   } else if (conditionCounts.size > 0) {
-    checks.push(pass("min_replicates", `各组样本数：${[...conditionCounts.entries()].map(([c, n]) => `${c}=${n}`).join("、")}`));
+    checks.push(pass("min_replicates", `各组独立生物学重复数：${[...conditionCounts.entries()].map(([c, n]) => `${c}=${n}`).join("、")}`));
   }
 
   // Formula factors must exist as (non-empty) columns on the samples.
   if (parsed.ok) {
-    const absent = parsed.factors.filter((f) => samples.some((s) => s[f] === undefined || s[f] === ""));
+    const absent = parsed.factors.filter((f) => samples.some((s) => !s[f]?.trim()));
     if (absent.length) {
       checks.push(fail("formula_factors_present", `设计因子在样本注释中缺失：${absent.join("、")}`));
     } else {
       checks.push(pass("formula_factors_present", `设计因子齐全：${parsed.factors.join("、")}`));
+    }
+
+    const constantFactors = parsed.factors.filter((factor) => new Set(samples.map((sample) => sample[factor])).size < 2);
+    if (constantFactors.length) {
+      checks.push(fail("constant_formula_factor", `以下公式因子只有一个（或零个）实际水平，无法估计其效应：${constantFactors.join("、")}`));
+    }
+
+    if (!missingSubjectIds && parsed.factors.every((factor) => samples.every((sample) => Boolean(sample[factor]?.trim())))) {
+      const rankSamples = samples.filter((sample, index) => {
+        if (!hasSubjectIds) return true;
+        const first = samples.findIndex((candidate) => candidate.subjectId === sample.subjectId &&
+          parsed.factors.every((factor) => candidate[factor] === sample[factor]));
+        return first === index;
+      });
+      const matrix = designMatrix(rankSamples, parsed.factors);
+      const columns = matrix[0]?.length ?? 0;
+      const rank = matrixRank(matrix);
+      if (rank < columns) {
+        checks.push(fail("design_matrix_rank", `设计矩阵秩亏：rank=${rank}, columns=${columns}；因子无法独立估计`));
+      } else if (rankSamples.length <= columns) {
+        checks.push(fail("design_residual_df", `设计矩阵没有残差自由度：${rankSamples.length} 个独立设计单元、${columns} 列`));
+      } else {
+        checks.push(pass("design_matrix_rank", `设计矩阵满秩：rank=${rank}, columns=${columns}, residualDf=${rankSamples.length - columns}`));
+      }
     }
   }
 
   // --- paired / repeated measure ---------------------------------------
   const subjectConditions = new Map<string, Set<string>>();
   for (const s of samples) {
-    if (!s.subjectId) continue;
+    if (!s.subjectId?.trim() || !s.condition?.trim()) continue;
     const set = subjectConditions.get(s.subjectId) ?? new Set<string>();
     set.add(s.condition);
     subjectConditions.set(s.subjectId, set);
@@ -171,44 +273,6 @@ export function auditScientificDesign(input: DesignAuditInput): DesignCheck[] {
     );
   } else {
     checks.push(pass("paired_design_modelled", "未检测到同一受试者跨 condition 的配对结构"));
-  }
-
-  // --- confounding (rank deficiency) ------------------------------------
-  const hasBatch = samples.some((s) => s.batch);
-  if (hasBatch) {
-    // batch → condition must not be a bijection when both have > 1 level.
-    const batchToCondition = new Map<string, string>();
-    let batchIsFunction = true;
-    for (const s of samples) {
-      if (!s.batch) continue;
-      if (batchToCondition.has(s.batch) && batchToCondition.get(s.batch) !== s.condition) {
-        batchIsFunction = false;
-        break;
-      }
-      batchToCondition.set(s.batch, s.condition);
-    }
-    const conditionToBatch = new Map<string, string>();
-    let conditionIsFunction = true;
-    for (const s of samples) {
-      if (!s.batch) continue;
-      if (conditionToBatch.has(s.condition) && conditionToBatch.get(s.condition) !== s.batch) {
-        conditionIsFunction = false;
-        break;
-      }
-      conditionToBatch.set(s.condition, s.batch);
-    }
-    const confounded =
-      batchToCondition.size > 1 && conditionToBatch.size > 1 && batchIsFunction && conditionIsFunction;
-    checks.push(
-      confounded
-        ? fail(
-            "confounded_batch",
-            "batch 与 condition 完全共线（每个 batch 只对应一个 condition，反之亦然），设计矩阵不满秩，批次效应无法与处理效应区分",
-          )
-        : pass("confounded_batch", "batch 与 condition 未完全共线"),
-    );
-  } else {
-    checks.push(pass("confounded_batch", "无 batch 因子，无需共线性检查"));
   }
 
   // --- counts matrix ----------------------------------------------------
@@ -246,6 +310,15 @@ export function auditScientificDesign(input: DesignAuditInput): DesignCheck[] {
   const hasFdr = typeof thresholds?.fdr === "number";
   const hasP = typeof thresholds?.pValue === "number";
   const hasLfc = typeof thresholds?.log2FoldChange === "number";
+  if (hasFdr && !Number.isFinite(thresholds!.fdr)) {
+    checks.push(fail("thresholds_fdr_finite", `FDR 阈值必须为有限数值，当前 ${thresholds!.fdr}`));
+  }
+  if (hasP && !Number.isFinite(thresholds!.pValue)) {
+    checks.push(fail("thresholds_pvalue_finite", `p 值阈值必须为有限数值，当前 ${thresholds!.pValue}`));
+  }
+  if (hasLfc && !Number.isFinite(thresholds!.log2FoldChange)) {
+    checks.push(fail("thresholds_lfc_finite", `log2FoldChange 阈值必须为有限数值，当前 ${thresholds!.log2FoldChange}`));
+  }
   if (!hasFdr && !hasP) {
     checks.push(warn("thresholds_auditable", "未明确多重检验校正阈值（FDR 或 p 值），差异判定的统计口径不可审查"));
   } else {
@@ -255,26 +328,30 @@ export function auditScientificDesign(input: DesignAuditInput): DesignCheck[] {
         `统计阈值已明确：${hasFdr ? `FDR=${thresholds!.fdr}` : ""}${hasFdr && hasP ? "、" : ""}${hasP ? `p=${thresholds!.pValue}` : ""}`,
       ),
     );
-    if (hasFdr && (thresholds!.fdr! <= 0 || thresholds!.fdr! > 1)) {
+    if (hasFdr && Number.isFinite(thresholds!.fdr) && (thresholds!.fdr! <= 0 || thresholds!.fdr! > 1)) {
       checks.push(fail("thresholds_fdr_range", `FDR 阈值必须在 (0,1]，当前 ${thresholds!.fdr}`));
     }
-    if (hasP && (thresholds!.pValue! <= 0 || thresholds!.pValue! >= 1)) {
+    if (hasP && Number.isFinite(thresholds!.pValue) && (thresholds!.pValue! <= 0 || thresholds!.pValue! >= 1)) {
       checks.push(fail("thresholds_pvalue_range", `p 值阈值必须在 (0,1)，当前 ${thresholds!.pValue}`));
     }
   }
-  if (hasLfc && thresholds!.log2FoldChange! < 0) {
+  if (hasLfc && Number.isFinite(thresholds!.log2FoldChange) && thresholds!.log2FoldChange! < 0) {
     checks.push(fail("thresholds_lfc_range", `log2FoldChange 阈值不能为负，当前 ${thresholds!.log2FoldChange}`));
   }
 
   // --- no forced significance / PCA ------------------------------------
   const criteria = acceptanceCriteria ?? [];
   const FORCED_SIGNIFICANCE =
-    /(必须|要求|应当|需要)\s*(显著|有(统计学)?差异|检出(差异|显著)|p\s*(value|adj)?\s*[<≤]\s*0?\.?0*5)|显著(性)?\s*(作为|是|为)\s*(通过|达标|要求|门槛|硬性)|(差异|显著)\s*(必须|要求)/i;
+    /(必须|要求|应当|需要|仅当|只有)\s*(显著|有(统计学)?差异|检出(差异|显著)|p\s*(value|adj)?\s*[<≤]\s*0?\.?0*5)|显著(性)?\s*(作为|是|为)\s*(通过|达标|要求|门槛|硬性)|(差异|显著)\s*(必须|要求)|(?:FDR|adjusted\s*p|p[- ]?value|p值)\s*(?:<|<=|≤)\s*0?\.?\d+[^。；;]{0,24}(?:通过|达标|验收|门槛|作为标准|硬性)|\b(?:must|required|requires|should|need(?:s)? to)\b[^.!?;]{0,80}\b(?:detect|find|identify|obtain|produce|report)[^.!?;]{0,30}\b(?:significant|differentially expressed|statistically significant)\b|\b(?:must|required|requires|should|need(?:s)? to)\b[^.!?;]{0,80}\b(?:significant genes|statistically significant result)\b/i;
   const FORCED_PCA =
-    /PCA\s*(必须|要求|应当|需要|应该).{0,10}(分离|分开|分群)|(必须|要求|应当|需要)\s*.{0,6}(组间分离|样本分离)/i;
+    /PCA\s*(必须|要求|应当|需要|应该).{0,10}(分离|分开|分群)|(必须|要求|应当|需要)\s*.{0,6}(组间分离|样本分离)|PCA[^。；;]{0,30}(分离|分开|分群)[^。；;]{0,20}(必须|要求|验收|通过|达标|门槛|作为)|\bPCA\b[^.!?;]{0,50}\b(?:must|required|requires|should|need(?:s)? to)\b[^.!?;]{0,35}\b(?:separate|separation|distinguish|cluster|form distinct groups)\b|\b(?:must|required|requires|should|need(?:s)? to)\b[^.!?;]{0,35}\b(?:separate|separation|distinguish|cluster|form distinct groups)\b[^.!?;]{0,35}\b(?:in|on|by)\s+(?:a\s+)?PCA\b/i;
 
   const forcedSig = criteria.filter((c) => FORCED_SIGNIFICANCE.test(c));
   const forcedPca = criteria.filter((c) => FORCED_PCA.test(c));
+
+  if (criteria.length) {
+    checks.push(warn("acceptance_criteria_review", "验收文本需要人工逐项审查；预设模式未命中不代表不存在强制显著性或 PCA 分离要求"));
+  }
 
   if (forcedSig.length) {
     checks.push(
@@ -284,7 +361,7 @@ export function auditScientificDesign(input: DesignAuditInput): DesignCheck[] {
       ),
     );
   } else {
-    checks.push(pass("no_forced_significance", "验收标准未要求“必须显著”"));
+    checks.push(pass("no_forced_significance", "未匹配已知的强制显著性模式；仍需人工审查完整验收文本"));
   }
   if (forcedPca.length) {
     checks.push(
@@ -294,15 +371,20 @@ export function auditScientificDesign(input: DesignAuditInput): DesignCheck[] {
       ),
     );
   } else {
-    checks.push(pass("no_forced_pca", "验收标准未要求“PCA 必须分离”"));
+    checks.push(pass("no_forced_pca", "未匹配已知的强制 PCA 模式；仍需人工审查完整验收文本"));
   }
 
   return checks;
 }
 
-/** Convenience: is a design free of hard `fail` checks? */
-export function designIsSubmittable(checks: DesignCheck[]): boolean {
-  return !checks.some((c) => c.status === "fail");
+/**
+ * Warnings require an explicit acknowledgement by check name. Acknowledging a
+ * warning can never override a hard failure.
+ */
+export function designIsSubmittable(checks: DesignCheck[], acknowledgedWarnings: readonly string[] = []): boolean {
+  const acknowledged = new Set(acknowledgedWarnings);
+  return !checks.some((check) => check.status === "fail") &&
+    checks.every((check) => check.status !== "warn" || acknowledged.has(check.name));
 }
 
 /** Collect the `fail` checks (the hard blockers), for surfacing to the user. */

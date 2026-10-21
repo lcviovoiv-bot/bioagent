@@ -55,7 +55,7 @@ describe("scientific design audit", () => {
       { sampleId: "c1", condition: "ctrl", batch: "b2" },
       { sampleId: "c2", condition: "ctrl", batch: "b2" },
     ];
-    assert.equal(status("confounded_batch", { formula: "~ condition + batch", samples: confounded }), "fail");
+    assert.equal(status("design_matrix_rank", { formula: "~ condition + batch", samples: confounded }), "fail");
   });
 
   it("accepts a batch that is not fully confounded with condition", () => {
@@ -65,7 +65,7 @@ describe("scientific design audit", () => {
       { sampleId: "c1", condition: "trt", batch: "b2" },
       { sampleId: "c2", condition: "ctrl", batch: "b2" },
     ];
-    assert.equal(status("confounded_batch", { formula: "~ condition + batch", samples: balanced }), "pass");
+    assert.equal(status("design_matrix_rank", { formula: "~ condition + batch", samples: balanced }), "pass");
   });
 
   it("fails a condition with fewer than two replicates", () => {
@@ -109,8 +109,9 @@ describe("scientific design audit", () => {
     );
   });
 
-  it("warns on an interaction term it cannot auto-verify", () => {
-    assert.equal(status("formula_interaction", { formula: "~ condition * batch", samples: airway }), "warn");
+  it("rejects interactions and incomplete formulae outside the additive grammar", () => {
+    assert.equal(status("formula_parse", { formula: "~ condition * batch", samples: airway }), "fail");
+    assert.equal(status("formula_parse", { formula: "~ condition +", samples: airway }), "fail");
   });
 
   it("fails a formula that does not start with ~", () => {
@@ -127,6 +128,40 @@ describe("scientific design audit", () => {
     assert.ok(designBlockers(res).some((c) => c.name === "no_forced_significance"));
   });
 
+  it("rejects a direct FDR cutoff used as an acceptance gate", () => {
+    assert.equal(status("no_forced_significance", {
+      formula: "~ condition",
+      samples: airway,
+      acceptanceCriteria: ["FDR < 0.05 作为通过标准"],
+    }), "fail");
+  });
+
+  it("rejects common English significance and PCA hard gates", () => {
+    const significant = auditScientificDesign({
+      formula: "~ condition",
+      samples: airway,
+      acceptanceCriteria: ["The analysis must detect significant genes."],
+    });
+    assert.equal(significant.find((item) => item.name === "no_forced_significance")?.status, "fail");
+
+    const pca = auditScientificDesign({
+      formula: "~ condition",
+      samples: airway,
+      acceptanceCriteria: ["PCA groups must separate."],
+    });
+    assert.equal(pca.find((item) => item.name === "no_forced_pca")?.status, "fail");
+  });
+
+  it("requires human review for every nonempty acceptance text even when patterns do not match", () => {
+    const checks = auditScientificDesign({
+      formula: "~ condition",
+      samples: airway,
+      acceptanceCriteria: ["The result should be biologically interpretable."],
+    });
+    assert.equal(checks.find((item) => item.name === "acceptance_criteria_review")?.status, "warn");
+    assert.equal(designIsSubmittable(checks), false);
+  });
+
   it("rejects an acceptance criterion that demands PCA separation", () => {
     assert.equal(
       status("no_forced_pca", {
@@ -140,6 +175,12 @@ describe("scientific design audit", () => {
 
   it("warns when no multiple-testing threshold is declared", () => {
     assert.equal(status("thresholds_auditable", { formula: "~ condition", samples: airway }), "warn");
+  });
+
+  it("rejects non-finite statistical thresholds", () => {
+    assert.equal(status("thresholds_fdr_finite", { formula: "~ condition", samples: airway, thresholds: { fdr: Number.NaN } }), "fail");
+    assert.equal(status("thresholds_pvalue_finite", { formula: "~ condition", samples: airway, thresholds: { pValue: Number.POSITIVE_INFINITY } }), "fail");
+    assert.equal(status("thresholds_lfc_finite", { formula: "~ condition", samples: airway, thresholds: { log2FoldChange: Number.NaN } }), "fail");
   });
 
   it("fails an out-of-range FDR threshold", () => {
@@ -173,5 +214,72 @@ describe("scientific design audit", () => {
     });
     assert.equal(designIsSubmittable(res), true);
     assert.deepEqual(designBlockers(res), []);
+  });
+
+  it("detects rank deficiency when batch and condition support has disconnected components", () => {
+    const samples: SampleAnnotation[] = [
+      { sampleId: "a1", condition: "A", batch: "X" },
+      { sampleId: "a2", condition: "A", batch: "X" },
+      { sampleId: "b1", condition: "B", batch: "X" },
+      { sampleId: "b2", condition: "B", batch: "X" },
+      { sampleId: "c1", condition: "C", batch: "Y" },
+      { sampleId: "c2", condition: "C", batch: "Y" },
+      { sampleId: "d1", condition: "D", batch: "Y" },
+      { sampleId: "d2", condition: "D", batch: "Y" },
+    ];
+    assert.equal(status("design_matrix_rank", { formula: "~ condition + batch", samples }), "fail");
+  });
+
+  it("requires the condition effect in paired models", () => {
+    assert.equal(status("condition_in_formula", { formula: "~ subjectId", samples: airway }), "fail");
+  });
+
+  it("rejects designs with only one observed condition level", () => {
+    const oneGroup: SampleAnnotation[] = [
+      { sampleId: "a1", condition: "treated" },
+      { sampleId: "a2", condition: "treated" },
+      { sampleId: "a3", condition: "treated" },
+      { sampleId: "a4", condition: "treated" },
+    ];
+    assert.equal(status("min_replicates", { formula: "~ condition", samples: oneGroup }), "pass");
+    assert.equal(status("condition_levels", { formula: "~ condition", samples: oneGroup }), "fail");
+  });
+
+  it("rejects a formula factor with only one observed level", () => {
+    const constantBatch: SampleAnnotation[] = [
+      { sampleId: "t1", condition: "trt", batch: "X" },
+      { sampleId: "t2", condition: "trt", batch: "X" },
+      { sampleId: "c1", condition: "ctrl", batch: "X" },
+      { sampleId: "c2", condition: "ctrl", batch: "X" },
+    ];
+    assert.equal(status("condition_levels", { formula: "~ condition + batch", samples: constantBatch }), "pass");
+    assert.equal(status("constant_formula_factor", { formula: "~ condition + batch", samples: constantBatch }), "fail");
+  });
+
+  it("counts distinct subjects, not technical rows, as biological replicates", () => {
+    const technical: SampleAnnotation[] = [
+      { sampleId: "c1a", condition: "ctrl", subjectId: "donor-c" },
+      { sampleId: "c1b", condition: "ctrl", subjectId: "donor-c" },
+      { sampleId: "t1a", condition: "trt", subjectId: "donor-t" },
+      { sampleId: "t1b", condition: "trt", subjectId: "donor-t" },
+    ];
+    assert.equal(status("min_replicates", { formula: "~ condition", samples: technical }), "fail");
+  });
+
+  it("blocks unacknowledged warnings and never lets acknowledgements override failures", () => {
+    const warningChecks = auditScientificDesign({ formula: "~ condition", samples: airway });
+    assert.equal(warningChecks.find((item) => item.name === "paired_design_modelled")?.status, "warn");
+    assert.equal(designIsSubmittable(warningChecks), false);
+    const acknowledged = warningChecks.filter((item) => item.status === "warn").map((item) => item.name);
+    assert.equal(designIsSubmittable(warningChecks, acknowledged), true);
+
+    const failedChecks = auditScientificDesign({ formula: "~ condition * batch", samples: airway });
+    assert.equal(designIsSubmittable(failedChecks, failedChecks.map((item) => item.name)), false);
+  });
+
+  it("rejects an empty sample design", () => {
+    const checks = auditScientificDesign({ formula: "~ condition", samples: [] });
+    assert.equal(checks.find((item) => item.name === "samples_present")?.status, "fail");
+    assert.equal(designIsSubmittable(checks, checks.map((item) => item.name)), false);
   });
 });
