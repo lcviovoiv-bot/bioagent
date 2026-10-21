@@ -16,9 +16,8 @@
  * simplification (native REST wrappers drop endpoint/verbose/prompt; routed
  * tools keep only the routing contract) or a genuine gap.
  *
- * This is static analysis only. "runnable" means "has a callable entry point",
- * not "executed successfully in this environment"; "validated" means "has a
- * test exercising it", not "scientifically correct".
+ * Static source presence and test references are not execution evidence.
+ * Native runtime executability remains unknown; routed tools only draft plans.
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -36,10 +35,7 @@ type InventoryTool = {
 };
 
 type ParamParity = {
-  category:
-    | "native-rest-wrapper"
-    | "native-behavior-tweak"
-    | "routing-contract";
+  category: "needs_review";
   pythonOnly: string[];
   tsOnly: string[];
   requiredMismatch: { name: string; ts: boolean; python: boolean }[];
@@ -51,8 +47,12 @@ type MatrixTool = {
   registered: boolean;
   kind: "native" | "routed" | null;
   discoverable: boolean;
-  runnable: boolean;
+  runnable: boolean | null;
   validated: boolean;
+  nativeCallable: boolean;
+  planDraftable: boolean;
+  testReferenced: boolean;
+  testReferenceFiles: string[];
   blocked: boolean;
   blockedReason: string | null;
   pipelineId: string | null;
@@ -79,13 +79,15 @@ function loadInventoryTools(): { tools: InventoryTool[]; versionHash: string } {
 }
 
 /** Tools exercised by a `runBiomniTool("<name>", …)` call in any test file. */
-function loadValidatedNames(): Set<string> {
-  const names = new Set<string>();
+function loadTestReferences(): Map<string, string[]> {
+  const names = new Map<string, string[]>();
   for (const file of readdirSync(TESTS_DIR)) {
     if (!file.endsWith(".test.ts")) continue;
     const text = readFileSync(join(TESTS_DIR, file), "utf8");
     for (const m of text.matchAll(/runBiomniTool\(\s*"([a-zA-Z_][a-zA-Z0-9_]*)"\s*,/g)) {
-      names.add(m[1]);
+      const paths = names.get(m[1]) ?? [];
+      if (!paths.includes(`tests/${file}`)) paths.push(`tests/${file}`);
+      names.set(m[1], paths.sort());
     }
   }
   return names;
@@ -110,24 +112,12 @@ function paramParityFor(
 
   if (!pythonOnly.length && !tsOnly.length && !requiredMismatch.length) return null;
 
-  // Category is derived from observable facts, not guessed intent:
-  // routed tools keep only the routing contract (computation lives in the SKU);
-  // native database/literature tools are thin REST wrappers that drop the
-  // upstream endpoint/verbose/prompt plumbing; everything else is a local
-  // behavior tweak (usually requiredness).
-  const category: ParamParity["category"] =
-    reg.kind === "routed"
-      ? "routing-contract"
-      : tool.module === "database" || tool.module === "literature"
-        ? "native-rest-wrapper"
-        : "native-behavior-tweak";
-
-  return { category, pythonOnly, tsOnly, requiredMismatch };
+  return { category: "needs_review", pythonOnly, tsOnly, requiredMismatch };
 }
 
 function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] } {
   const { tools: inventoryTools, versionHash } = loadInventoryTools();
-  const validated = loadValidatedNames();
+  const testReferences = loadTestReferences();
   const inventoryByKey = new Map(inventoryTools.map((t) => [`${t.module}\u0000${t.name}`, t]));
 
   const registryByName = new Map(BIOMNI_TOOLS.map((t) => [`${t.module}\u0000${t.name}`, t]));
@@ -138,22 +128,26 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
   for (const tool of inventoryTools) {
     const reg = registryByName.get(`${tool.module}\u0000${tool.name}`);
     const registered = Boolean(reg);
-    const runnable = registered && (reg!.kind === "native" || Boolean(reg!.pipelineId));
-    const toolBlocked = registered && !runnable;
+    const runnable = reg?.kind === "native" ? null : false;
+    const toolBlocked = reg?.kind === "routed";
     const parity = reg ? paramParityFor(tool, reg) : null;
     matrix.push({
       module: tool.module,
       name: tool.name,
       registered,
       kind: reg ? reg.kind : null,
-      discoverable: registered,
+      discoverable: reg?.kind === "native",
       runnable,
-      validated: validated.has(tool.name),
+      validated: false,
+      nativeCallable: reg?.kind === "native",
+      planDraftable: reg?.kind === "routed" && Boolean(reg.pipelineId),
+      testReferenced: testReferences.has(tool.name),
+      testReferenceFiles: testReferences.get(tool.name) ?? [],
       blocked: !registered || toolBlocked,
       blockedReason: !registered
         ? "not registered in the Biomni registry (no TypeScript or routed entry)"
         : toolBlocked
-          ? "routed tool without a target SKU"
+          ? "plan draft only; approved runtime rejects routed tools"
           : null,
       pipelineId: reg?.pipelineId ?? null,
       needs: reg?.needs ?? [],
@@ -167,17 +161,21 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
   //    source lives in biomni/env_desc.py, outside biomni/tool/).
   for (const reg of BIOMNI_TOOLS) {
     if (inventoryByKey.has(`${reg.module}\u0000${reg.name}`)) continue;
-    const runnable = reg.kind === "native" || Boolean(reg.pipelineId);
+    const runnable = reg.kind === "native" ? null : false;
     matrix.push({
       module: reg.module,
       name: reg.name,
       registered: true,
       kind: reg.kind,
-      discoverable: true,
+      discoverable: reg.kind === "native",
       runnable,
-      validated: validated.has(reg.name),
-      blocked: !runnable,
-      blockedReason: runnable ? null : "routed tool without a target SKU",
+      validated: false,
+      nativeCallable: reg.kind === "native",
+      planDraftable: reg.kind === "routed" && Boolean(reg.pipelineId),
+      testReferenced: testReferences.has(reg.name),
+      testReferenceFiles: testReferences.get(reg.name) ?? [],
+      blocked: reg.kind === "routed",
+      blockedReason: reg.kind === "native" ? null : "plan draft only; approved runtime rejects routed tools",
       pipelineId: reg.pipelineId ?? null,
       needs: reg.needs ?? [],
       inInventory: false,
@@ -199,6 +197,10 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
     native: matrix.filter((t) => t.kind === "native").length,
     routed: matrix.filter((t) => t.kind === "routed").length,
     runnable: matrix.filter((t) => t.runnable).length,
+    runnableUnknown: matrix.filter((t) => t.runnable === null).length,
+    nativeCallable: matrix.filter((t) => t.nativeCallable).length,
+    planDraftable: matrix.filter((t) => t.planDraftable).length,
+    testReferenced: matrix.filter((t) => t.testReferenced).length,
     validated: matrix.filter((t) => t.validated).length,
     blocked: matrix.filter((t) => t.blocked).length,
     paramParityDiffs: matrix.filter((t) => t.paramParity !== null).length,
@@ -215,7 +217,16 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
 function main(): void {
   const { summary, tools } = buildMatrix();
   const artifact = {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    definitions: {
+      discoverable: "exposed by biomniToolSchemas() to model tool discovery",
+      nativeCallable: "static native registry entry; not evidence of successful execution",
+      planDraftable: "routed registry entry has a pipeline; this does not prove execution",
+      runnable: "true requires execution evidence; null means unverified native runtime; false means no direct runtime route",
+      validated: "requires recorded execution assertions; test text references alone never validate a tool",
+      testReferenced: "literal text match in a test file; may include comments, error tests or mocks",
+      paramParity: "static names and requiredness only; types/defaults/behavior still require review",
+    },
     generatedBy: "scripts/biomni-tool-matrix.ts",
     method:
       "joins the AST inventory (224 upstream schemas), the TypeScript registry (native/routed), and test coverage; static parity diff of TS params vs upstream Python schema. No tool is executed.",

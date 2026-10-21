@@ -15,6 +15,7 @@ type Matrix = {
     native: number;
     routed: number;
     runnable: number;
+    runnableUnknown: number;
     validated: number;
     blocked: number;
     paramParityDiffs: number;
@@ -27,8 +28,12 @@ type Matrix = {
     registered: boolean;
     kind: "native" | "routed" | null;
     discoverable: boolean;
-    runnable: boolean;
+    runnable: boolean | null;
     validated: boolean;
+    nativeCallable: boolean;
+    planDraftable: boolean;
+    testReferenced: boolean;
+    testReferenceFiles: string[];
     blocked: boolean;
     blockedReason: string | null;
     pipelineId: string | null;
@@ -68,13 +73,13 @@ describe("biomni / tool coverage matrix", () => {
     assert.equal(s.registryTools, BIOMNI_TOOLS.length);
   });
 
-  it("mirrors every registry tool as registered and discoverable", () => {
+  it("distinguishes registry presence from native model discovery", () => {
     const byKey = new Map(matrix.tools.map((t) => [`${t.module}\u0000${t.name}`, t]));
     for (const reg of BIOMNI_TOOLS) {
       const row = byKey.get(`${reg.module}\u0000${reg.name}`);
       assert.ok(row, `matrix missing registry tool ${reg.module}.${reg.name}`);
       assert.equal(row.registered, true);
-      assert.equal(row.discoverable, true);
+      assert.equal(row.discoverable, reg.kind === "native");
       assert.equal(row.kind, reg.kind);
       assert.equal(row.pipelineId ?? null, reg.pipelineId ?? null);
     }
@@ -91,32 +96,49 @@ describe("biomni / tool coverage matrix", () => {
     }
   });
 
-  it("never marks a routed tool runnable without a target SKU", () => {
+  it("does not turn plan drafting into runtime executability", () => {
     for (const t of matrix.tools) {
       if (t.kind === "routed") {
-        assert.equal(t.runnable, Boolean(t.pipelineId), `${t.module}.${t.name}`);
-        assert.equal(t.blocked, !t.pipelineId, `${t.module}.${t.name}`);
+        assert.equal(t.runnable, false, `${t.module}.${t.name}`);
+        assert.equal(t.blocked, true, `${t.module}.${t.name}`);
+        assert.equal(t.planDraftable, Boolean(t.pipelineId));
       }
     }
   });
 
-  it("native tools are runnable (callable entry point) regardless of network", () => {
+  it("keeps native execution unverified despite a callable registry entry", () => {
     for (const t of matrix.tools) {
       if (t.kind === "native") {
-        assert.equal(t.runnable, true, `${t.module}.${t.name}`);
+        assert.equal(t.runnable, null, `${t.module}.${t.name}`);
+        assert.equal(t.nativeCallable, true);
         assert.equal(t.blocked, false, `${t.module}.${t.name}`);
       }
     }
   });
 
   it("classifies every parameter-parity diff into a known category", () => {
-    const known = new Set(["native-rest-wrapper", "native-behavior-tweak", "routing-contract"]);
+    const known = new Set(["needs_review"]);
     for (const t of matrix.tools) {
       if (t.paramParity) {
         assert.ok(known.has(t.paramParity.category), `${t.module}.${t.name} category`);
         const hasDiff =
           t.paramParity.pythonOnly.length + t.paramParity.tsOnly.length + t.paramParity.requiredMismatch.length;
         assert.ok(hasDiff > 0, `${t.module}.${t.name} non-empty diff`);
+      }
+    }
+  });
+
+  it("never treats static test references as execution validation", () => {
+    assert.equal(matrix.summary.validated, 0);
+    assert.equal(matrix.summary.runnable, 0);
+    assert.equal(matrix.summary.runnableUnknown, matrix.summary.native);
+    for (const tool of matrix.tools) {
+      assert.equal(tool.validated, false);
+      assert.equal(tool.testReferenced, tool.testReferenceFiles.length > 0);
+      for (const file of tool.testReferenceFiles) {
+        const text = readFileSync(join(process.cwd(), file), "utf8");
+        const names = [...text.matchAll(/runBiomniTool\(\s*"([a-zA-Z_][a-zA-Z0-9_]*)"\s*,/g)].map((match) => match[1]);
+        assert.ok(names.includes(tool.name), `${file} contains reference`);
       }
     }
   });
