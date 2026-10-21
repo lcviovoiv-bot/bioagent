@@ -8,6 +8,96 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Versioned platform control configuration. Never stores provider credentials.
+model PlatformConfig {
+  id               String   @id @default(cuid())
+  namespace        String
+  key              String
+  valueJson        String
+  version          Int      @default(1)
+  updatedByAdminId String
+  updatedAt        DateTime @updatedAt
+
+  @@unique([namespace, key])
+}
+
+model PlatformConfigChange {
+  id          String   @id @default(cuid())
+  namespace   String
+  key         String
+  requestId   String   @unique
+  version     Int
+  beforeJson  String
+  afterJson   String
+  reason      String
+  adminUserId String
+  createdAt   DateTime @default(now())
+
+  @@index([namespace, key, createdAt])
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  ownerUserId String
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+}
+
+model OrganizationMember {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  role           String   @default("member")
+  status         String   @default("active")
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, userId])
+  @@index([userId, status])
+}
+
+model OrganizationEntitlement {
+  organizationId String   @id
+  version        Int      @default(1)
+  timezone       String   @default("Asia/Shanghai")
+  // Null means no daily allowance cap, not an infinite financial wallet.
+  dailyLimitFen  Int?
+  maxConcurrent  Int      @default(2)
+  maxCpuCores    Int      @default(8)
+  maxMemoryMb    Int      @default(32768)
+  updatedAt      DateTime @updatedAt
+}
+
+model OrganizationUsageWindow {
+  id             String @id @default(cuid())
+  organizationId String
+  windowKey      String
+  timezone       String
+  reservedFen    Int    @default(0)
+  consumedFen    Int    @default(0)
+  activeCount    Int    @default(0)
+  version        Int    @default(0)
+
+  @@unique([organizationId, windowKey])
+}
+
+model OrganizationUsageReservation {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  jobId          String   @unique
+  windowKey      String
+  timezone       String
+  reservedFen    Int
+  consumedFen    Int      @default(0)
+  status         String   @default("reserved")
+  createdAt      DateTime @default(now())
+  closedAt       DateTime?
+
+  @@index([organizationId, windowKey, status])
+}
+
 model User {
   id           String   @id
   nickname     String
@@ -473,6 +563,99 @@ model Job {
   @@index([userId, status])
   @@index([userId, workflowStage])
   @@index([externalId])
+}
+
+/// Durable Biomni-compatible agent execution control plane. Scalar ids are
+/// intentionally not Prisma relations so this first additive layer does not
+/// rewrite existing ownership or billing models.
+model AgentRun {
+  id                    String    @id @default(cuid())
+  userId                String
+  projectId             String
+  conversationId        String?
+  planId                String?
+  status                String    @default("queued")
+  engineVersion         String
+  idempotencyKey        String
+  inputHash             String
+  approvedPlanRevisionId String?
+  budgetJson            String    @default("{}")
+  consumedJson          String    @default("{}")
+  workerLeaseToken      String?
+  workerLeaseUntil      DateTime?
+  attempt               Int       @default(0)
+  cancelRequestedAt     DateTime?
+  errorCode             String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  startedAt             DateTime?
+  endedAt               DateTime?
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([status, workerLeaseUntil])
+}
+
+model AgentRunEvent {
+  id         String   @id @default(cuid())
+  runId      String
+  seq        Int
+  type       String
+  payloadJson String  @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@unique([runId, seq])
+  @@index([runId, createdAt])
+}
+
+model AgentToolInvocation {
+  id          String    @id @default(cuid())
+  runId       String
+  callId      String
+  toolName    String
+  status      String    @default("started")
+  argsDigest  String
+  resultJson  String?
+  errorCode   String?
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+
+  @@unique([runId, callId])
+  @@index([runId, startedAt])
+}
+
+model AgentPlanRevision {
+  id              String    @id @default(cuid())
+  runId           String
+  revision        Int
+  status          String    @default("draft")
+  planJson        String
+  inputHash       String
+  budgetJson      String    @default("{}")
+  approvedByUserId String?
+  approvedAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@unique([runId, revision])
+  @@index([runId, status])
+}
+
+model AgentArtifact {
+  id           String   @id @default(cuid())
+  runId        String
+  ownerUserId  String
+  projectId    String
+  name         String
+  uri          String
+  mediaType    String   @default("application/octet-stream")
+  sizeBytes    BigInt   @default(0)
+  sha256       String
+  metadataJson String   @default("{}")
+  createdAt    DateTime @default(now())
+
+  @@index([runId, createdAt])
+  @@index([ownerUserId, projectId])
 }
 
 model RecoveryEvent {
