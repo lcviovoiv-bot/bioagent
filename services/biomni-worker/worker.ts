@@ -1,11 +1,12 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { digest } from "@/lib/agent/runtime/store";
-import { executeApprovedPlan } from "./adapter";
+import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
 
 const LEASE_MS = 60_000;
+const UNKNOWN_RECONCILE_BATCH = 3;
 
 export type WorkerOptions = { pollMs?: number; once?: boolean; signal?: AbortSignal };
 
@@ -15,6 +16,7 @@ class CancellationRequestedError extends Error {}
 /** Claim one approved run. Expired executions are quarantined, never replayed. */
 export async function workOneAgentRun(): Promise<boolean> {
   await reconcileRuntimeBilling();
+  if (await reconcileUnknownExecutions()) return true;
   const now = new Date();
   const candidate = await prisma.agentRun.findFirst({
     where: { OR: [
@@ -130,8 +132,181 @@ export async function workOneAgentRun(): Promise<boolean> {
   }
 }
 
+/** Match Python json.dumps(sort_keys=True, separators=(',', ':'), ensure_ascii=False). */
+function pythonCanonicalJson(value: unknown): string {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError("rpc_snapshot_number_invalid");
+    const rawJson = JSON.stringify(value);
+    // Python loads an integer JSON token as int and preserves its exact decimal
+    // digits. Do not round it through Number -> BigInt (which can expose the
+    // binary float approximation). Exponent/decimal tokens load as float.
+    if (!/[.eE]/.test(rawJson)) return rawJson;
+    const raw = value.toString();
+    const abs = Math.abs(value);
+    const unsignedRaw = raw.startsWith("-") ? raw.slice(1) : raw;
+    let mantissa = unsignedRaw;
+    let exponent = 0;
+    const expIndex = unsignedRaw.search(/[eE]/);
+    if (expIndex >= 0) {
+      mantissa = unsignedRaw.slice(0, expIndex);
+      exponent = Number(unsignedRaw.slice(expIndex + 1));
+    }
+    const digitsBeforePoint = mantissa.indexOf(".") < 0 ? mantissa.length : mantissa.indexOf(".");
+    const sourceDigits = mantissa.replace(".", "");
+    const leadingZeroes = sourceDigits.match(/^0*/)?.[0].length ?? 0;
+    const digits = sourceDigits.slice(leadingZeroes).replace(/0+$/, "") || "0";
+    const scientificExponent = digitsBeforePoint + exponent - leadingZeroes - 1;
+    const sign = raw.startsWith("-") ? "-" : "";
+    // ECMAScript and Python use the same shortest digits; only notation
+    // thresholds and exponent zero-padding differ for finite JSON floats.
+    if (abs !== 0 && (abs < 1e-4 || abs >= 1e16)) {
+      const significant = digits.replace(/0+$/, "") || "0";
+      const scientificMantissa = significant.length === 1 ? significant : `${significant[0]}.${significant.slice(1)}`;
+      return `${sign}${scientificMantissa}e${scientificExponent < 0 ? "-" : "+"}${String(Math.abs(scientificExponent)).padStart(2, "0")}`;
+    }
+    const decimalPosition = scientificExponent + 1;
+    const fixed = decimalPosition <= 0
+      ? `0.${"0".repeat(-decimalPosition)}${digits}`
+      : decimalPosition >= digits.length
+        ? `${digits}${"0".repeat(decimalPosition - digits.length)}`
+        : `${digits.slice(0, decimalPosition)}.${digits.slice(decimalPosition)}`;
+    return `${sign}${fixed}`;
+  }
+  if (Array.isArray(value)) return `[${value.map(pythonCanonicalJson).join(",")}]`;
+  if (typeof value !== "object") throw new TypeError("rpc_snapshot_not_json");
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).sort((left, right) => {
+    const a = Array.from(left, (character) => character.codePointAt(0)!);
+    const b = Array.from(right, (character) => character.codePointAt(0)!);
+    for (let index = 0; index < Math.min(a.length, b.length); index += 1) {
+      if (a[index] !== b[index]) return a[index] - b[index];
+    }
+    return a.length - b.length;
+  });
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${pythonCanonicalJson(record[key])}`).join(",")}}`;
+}
+
+export function computeRpcRequestDigest(snapshot: {
+  runId: string; inputHash: string; revision: number; budget: unknown; plan: unknown;
+}): string {
+  const clean = { runId: snapshot.runId, inputHash: snapshot.inputHash, revision: snapshot.revision, budget: snapshot.budget, plan: snapshot.plan };
+  return createHash("sha256").update(pythonCanonicalJson(clean), "utf8").digest("hex");
+}
+
+function approvedSnapshotDigest(run: { id: string; inputHash: string }, revision: { revision: number; budgetJson: string; planJson: string }): string {
+  return computeRpcRequestDigest({
+    runId: run.id, inputHash: run.inputHash, revision: revision.revision,
+    budget: JSON.parse(revision.budgetJson), plan: JSON.parse(revision.planJson),
+  });
+}
+
+/**
+ * Bounded, fair recovery of unknown remote executions. Every result is read
+ * only from the authenticated RPC status API and bound to the approved
+ * request digest before a local terminal CAS can occur.
+ */
+async function reconcileUnknownExecutions(): Promise<number> {
+  const candidates = await prisma.agentRun.findMany({
+    where: { status: "execution_unknown", billingSettledAt: null },
+    orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
+    take: UNKNOWN_RECONCILE_BATCH,
+  });
+  let resolved = 0;
+  for (const run of candidates) {
+    try {
+      const revision = run.approvedPlanRevisionId
+        ? await prisma.agentPlanRevision.findFirst({ where: { id: run.approvedPlanRevisionId, runId: run.id, status: "approved" } })
+        : null;
+      if (!revision) continue;
+      let approvedPlan: Record<string, unknown>;
+      try { approvedPlan = JSON.parse(revision.planJson) as Record<string, unknown>; }
+      catch { continue; }
+      const params = approvedPlan.params && typeof approvedPlan.params === "object" ? approvedPlan.params as Record<string, unknown> : {};
+      const approvedTool = typeof approvedPlan.biomniTool === "string" ? approvedPlan.biomniTool : typeof params.biomniTool === "string" ? params.biomniTool : "";
+      if (approvedTool) continue; // The native in-process path never submitted this run to the remote RPC.
+      let expectedDigest: string;
+      try { expectedDigest = approvedSnapshotDigest(run, revision); }
+      catch { continue; }
+      const remote = await getApprovedRunStatus({ runId: run.id, revision: revision.revision });
+      if (!remote || remote.runId !== run.id || remote.revision !== revision.revision || remote.requestDigest !== expectedDigest) continue;
+      const outcome = terminalRemoteOutcome(remote, run.startedAt);
+      if (!outcome) continue;
+      const changed = await finalizeRecoveredExecution(run, outcome);
+      if (changed) {
+        resolved += 1;
+        try { await closeRuntimeBilling(run.id, outcome.status); }
+        catch { /* terminal state is an outbox; the billing reconciler retries */ }
+      }
+    } catch {
+      // A bad row or transient DB/RPC failure must not block other unknowns.
+    } finally {
+      // Rotate unresolved records behind their peers so a bounded batch is fair.
+      await prisma.agentRun.updateMany({
+        where: { id: run.id, status: "execution_unknown", updatedAt: run.updatedAt },
+        data: { updatedAt: new Date() },
+      }).catch(() => undefined);
+    }
+  }
+  return resolved;
+}
+
+type RecoveredOutcome =
+  | { status: "completed"; result: ExecutionResult; endedAt: Date }
+  | { status: "failed"; errorCode: string; endedAt: Date };
+
+function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: Date | null): RecoveredOutcome | null {
+  if (!["completed", "failed", "cancelled"].includes(remote.status) || !remote.endedAt || !startedAt) return null;
+  const endedAtMs = Date.parse(remote.endedAt);
+  const startedAtMs = startedAt.getTime();
+  if (!Number.isFinite(endedAtMs) || endedAtMs > Date.now() + 5 * 60_000 || endedAtMs < startedAtMs - 60_000) return null;
+  const endedAt = new Date(endedAtMs);
+  if (remote.status === "completed" && remote.response) return { status: "completed", result: remote.response, endedAt };
+  if (remote.status === "failed" && isRpcPreExecutionFailureCode(remote.errorCode)) {
+    return { status: "failed", errorCode: remote.errorCode, endedAt };
+  }
+  return null;
+}
+
+async function finalizeRecoveredExecution(run: {
+  id: string; userId: string; projectId: string; updatedAt: Date;
+}, outcome: RecoveredOutcome): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const status = outcome.status;
+    const changed = await tx.agentRun.updateMany({
+      where: { id: run.id, status: "execution_unknown", billingSettledAt: null, workerLeaseToken: null },
+      data: {
+        status,
+        errorCode: outcome.status === "failed" ? outcome.errorCode : null,
+        endedAt: outcome.endedAt,
+        workerLeaseToken: null,
+        workerLeaseUntil: null,
+      },
+    });
+    if (changed.count !== 1) return false;
+    if (status === "completed") {
+      for (const artifact of outcome.result.artifacts ?? []) {
+        await tx.agentArtifact.create({ data: {
+          id: randomUUID(), runId: run.id, ownerUserId: run.userId, projectId: run.projectId,
+          name: artifact.name, uri: artifact.uri, mediaType: artifact.mediaType || "application/octet-stream",
+          sizeBytes: BigInt(artifact.sizeBytes ?? 0), sha256: artifact.sha256,
+          metadataJson: JSON.stringify(artifact.metadata ?? {}),
+        } });
+        await appendEventTx(tx, run.id, "artifact", { name: artifact.name, mediaType: artifact.mediaType, sizeBytes: artifact.sizeBytes, sha256: artifact.sha256 });
+      }
+      await tx.agentToolInvocation.updateMany({ where: { runId: run.id, status: "started" }, data: { status: "completed", resultJson: JSON.stringify({ recovered: true }), endedAt: new Date() } });
+      await appendEventTx(tx, run.id, "completed", { text: outcome.result.text, recovered: true });
+    } else {
+      await tx.agentToolInvocation.updateMany({ where: { runId: run.id, status: "started" }, data: { status: "failed", errorCode: outcome.errorCode, endedAt: new Date() } });
+      await appendEventTx(tx, run.id, "failed", { errorCode: outcome.errorCode, recovered: true });
+    }
+    return true;
+  });
+}
+
 function isConfirmedPreExecutionFailure(error: unknown) {
-  return error instanceof Error && ["a1_adapter_unconfigured", "a1_adapter_requires_https", "tool_not_runnable_in_process"].includes(error.message);
+  return error instanceof Error && (isRpcPreExecutionFailureCode(error.message) ||
+    ["a1_adapter_unconfigured", "a1_adapter_requires_https", "tool_not_runnable_in_process"].includes(error.message));
 }
 
 async function withLease<T>(runId: string, leaseToken: string, action: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
@@ -222,11 +397,10 @@ export async function runAgentWorker(options: WorkerOptions = {}) {
     const worked = await workOneAgentRun();
     if (options.once) return worked;
     if (!worked) await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, pollMs);
-      const onAbort = () => { clearTimeout(timer); resolve(); };
-      options.signal?.addEventListener("abort", onAbort, { once: true });
-      if (options.signal?.aborted) onAbort();
-      if (options.signal) timer.unref?.();
+      const finish = () => { clearTimeout(timer); options.signal?.removeEventListener("abort", finish); resolve(); };
+      const timer = setTimeout(finish, pollMs);
+      options.signal?.addEventListener("abort", finish, { once: true });
+      if (options.signal?.aborted) finish();
     });
   } while (!options.signal?.aborted);
   return false;

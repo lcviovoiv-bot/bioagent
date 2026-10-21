@@ -20,6 +20,7 @@ import tempfile
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
@@ -32,6 +33,9 @@ MAX_LOG_BYTES_PER_STREAM = 1_048_576
 # per-tool invocation hook. Keep the public worker fail-closed until the pinned
 # upstream boundary can enforce this budget rather than estimate it.
 A1_TOOL_CALL_COUNTER_SUPPORTED = False
+# The current process group is not a proof against A1 descendants that call
+# setsid(). Keep execution blocked until every run has a verifiable boundary.
+A1_PROCESS_TREE_EXIT_PROVEN = False
 RUN_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)
 HASH_RE = re.compile(r"^[0-9a-f]{64}$", re.I)
 _PROCESS_LOCK = threading.Lock()
@@ -188,6 +192,8 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
         raise RpcError(422, "approved_plan_prompt_missing")
     if not A1_TOOL_CALL_COUNTER_SUPPORTED:
         raise RpcError(503, "tool_call_budget_enforcement_unavailable")
+    if not A1_PROCESS_TREE_EXIT_PROVEN:
+        raise RpcError(503, "process_tree_termination_unavailable")
     request = {"goal": goal.strip(), "runId": run_id, "dataPath": str(config.data_path), "sourceRoot": str(config.source_root), "budget": budget}
     with tempfile.TemporaryDirectory(prefix="biomni-agent-") as temp_dir:
         workdir = Path(temp_dir)
@@ -328,6 +334,50 @@ class RpcApplication:
     def authenticate(self, token: str | None) -> bool:
         return bool(token and self.config.token and hmac.compare_digest(token, self.config.token))
 
+    @staticmethod
+    def _parse_run_revision(run_id: str, idempotency_key: str) -> int:
+        if not RUN_ID_RE.fullmatch(run_id) or not idempotency_key.startswith(f"{run_id}:"):
+            raise RpcError(400, "invalid_run_request")
+        suffix = idempotency_key[len(run_id) + 1:]
+        if not suffix.isascii() or not suffix.isdigit():
+            raise RpcError(400, "invalid_run_request")
+        revision = int(suffix)
+        if not 1 <= revision <= 1_000_000 or idempotency_key != f"{run_id}:{revision}":
+            raise RpcError(400, "invalid_run_request")
+        return revision
+
+    def get_status(self, run_id: str, idempotency_key: str) -> tuple[int, dict[str, Any]]:
+        revision = self._parse_run_revision(run_id, idempotency_key)
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT request_digest, status, response_json, error_code, updated_at FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
+            if row is None:
+                db.execute("ROLLBACK")
+                raise RpcError(404, "execution_not_found")
+            status = row["status"]
+            if status == "cancel_requested" and time.time() - float(row["updated_at"]) > self.config.execution_timeout + 30:
+                db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
+                status = "execution_unknown"
+                error_code = "execution_outcome_unknown"
+            else:
+                error_code = row["error_code"]
+            db.execute("COMMIT")
+        result: dict[str, Any] = {
+            "runId": run_id,
+            "revision": revision,
+            "requestDigest": row["request_digest"],
+            "status": status,
+        }
+        if error_code:
+            result["errorCode"] = error_code
+        if status in {"completed", "failed", "cancelled"}:
+            result["endedAt"] = datetime.fromtimestamp(float(row["updated_at"]), timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        if status == "completed":
+            if not row["response_json"]:
+                raise RpcError(409, "execution_outcome_unknown")
+            result["response"] = json.loads(row["response_json"])
+        return 200, result
+
     def execute(self, payload: dict[str, Any], idempotency_key: str) -> tuple[int, dict[str, Any]]:
         self.preflight_fn(self.config)
         clean = validate_request(payload, idempotency_key, self.config)
@@ -355,6 +405,10 @@ class RpcApplication:
                     db.execute("COMMIT")
                     raise RpcError(409, "execution_cancelled")
                 if row["status"] == "cancel_requested":
+                    if now - float(row["updated_at"]) > self.config.execution_timeout + 30:
+                        db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (now, idempotency_key))
+                        db.execute("COMMIT")
+                        raise RpcError(409, "execution_outcome_unknown")
                     db.execute("COMMIT")
                     raise RpcError(409, "execution_cancellation_pending")
                 if row["status"] == "execution_unknown":
@@ -382,9 +436,9 @@ class RpcApplication:
                 db.execute("BEGIN IMMEDIATE")
                 row = db.execute("SELECT status FROM rpc_run WHERE idempotency_key=? AND request_digest=?", (idempotency_key, request_digest)).fetchone()
                 if row and row["status"] == "cancel_requested":
-                    db.execute("UPDATE rpc_run SET status='cancelled', error_code='cancelled', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
+                    db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
                     db.execute("COMMIT")
-                    raise RpcError(409, "execution_cancelled") from None
+                    raise RpcError(409, "execution_outcome_unknown") from None
                 if row and row["status"] == "execution_unknown":
                     db.execute("COMMIT")
                     raise RpcError(409, "execution_outcome_unknown") from None
@@ -396,9 +450,9 @@ class RpcApplication:
                 db.execute("BEGIN IMMEDIATE")
                 row = db.execute("SELECT status FROM rpc_run WHERE idempotency_key=? AND request_digest=?", (idempotency_key, request_digest)).fetchone()
                 if row and row["status"] == "cancel_requested":
-                    db.execute("UPDATE rpc_run SET status='cancelled', error_code='cancelled', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
+                    db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
                     db.execute("COMMIT")
-                    raise RpcError(409, "execution_cancelled") from None
+                    raise RpcError(409, "execution_outcome_unknown") from None
                 if row and row["status"] == "execution_unknown":
                     db.execute("COMMIT")
                     raise RpcError(409, "execution_outcome_unknown") from None
@@ -409,9 +463,9 @@ class RpcApplication:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT status FROM rpc_run WHERE idempotency_key=? AND request_digest=?", (idempotency_key, request_digest)).fetchone()
             if row and row["status"] == "cancel_requested":
-                db.execute("UPDATE rpc_run SET status='cancelled', error_code='cancelled', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
+                db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
                 db.execute("COMMIT")
-                raise RpcError(409, "execution_cancelled")
+                raise RpcError(409, "execution_outcome_unknown")
             if row and row["status"] == "execution_unknown":
                 db.execute("COMMIT")
                 raise RpcError(409, "execution_outcome_unknown")
@@ -422,14 +476,7 @@ class RpcApplication:
         return 200, json.loads(response_body)
 
     def cancel(self, run_id: str, idempotency_key: str) -> tuple[int, dict[str, Any]]:
-        if not RUN_ID_RE.fullmatch(run_id) or idempotency_key != f"{run_id}:" + idempotency_key.rsplit(":", 1)[-1]:
-            raise RpcError(400, "invalid_cancel_request")
-        try:
-            revision = int(idempotency_key.rsplit(":", 1)[-1])
-        except ValueError:
-            raise RpcError(400, "invalid_cancel_request") from None
-        if revision < 1:
-            raise RpcError(400, "invalid_cancel_request")
+        self._parse_run_revision(run_id, idempotency_key)
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT status FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
@@ -482,10 +529,26 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
             self.wfile.write(encoded)
 
         def do_GET(self) -> None:
-            if urlsplit(self.path).path != "/healthz":
+            path = urlsplit(self.path).path
+            if path == "/healthz":
+                self._send(200, {"status": "ok"})
+                return
+            match = re.fullmatch(r"/v1/approved-runs/([0-9a-fA-F-]+)", path)
+            if not match:
                 self._send(404, {"error": "not_found"})
                 return
-            self._send(200, {"status": "ok"})
+            auth = self.headers.get("Authorization", "")
+            token = auth[7:] if auth.startswith("Bearer ") else None
+            if not app.authenticate(token):
+                self._send(401, {"error": "unauthorized"})
+                return
+            idempotency_key = self.headers.get("Idempotency-Key", "")
+            try:
+                status, result = app.get_status(match.group(1), idempotency_key)
+            except RpcError as error:
+                self._send(error.status, {"error": error.code})
+                return
+            self._send(status, result)
 
         def do_POST(self) -> None:
             if urlsplit(self.path).path != "/v1/approved-runs/execute":
