@@ -4,6 +4,12 @@ import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { resolveOrganizationAccess } from "@/lib/organizations/scoped-access";
 import { OrganizationPolicyError } from "@/lib/organizations/usage";
+import {
+  auditErrorCode,
+  newAuditEventKey,
+  newAuditRequestId,
+  writeOrganizationAuditEvent,
+} from "@/lib/organizations/scoped-audit";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +31,10 @@ function page(url: URL) {
  *  - 查询、count、分页均带同一 organizationId 约束，杜绝跨组织泄露。
  *
  * 鉴权只来自服务端 DB 成员关系；member 读取成员列表一律 403。
+ *
+ * 审计：成功前先持久 success 事件（含 take/skip/count）；member 读列表写 denied
+ * （role=member，身份解析成功但权限不足）；非成员/组织不存在写 denied（role=unverified）；
+ * 匿名 401 不写事件。
  */
 export async function GET(
   req: Request,
@@ -36,8 +46,21 @@ export async function GET(
 
   try {
     const access = await resolveOrganizationAccess(organizationId, userId);
-    // 首批仅 owner（org-admin）可读取成员列表。
-    if (!access.isOrgAdmin) return forbidden("members_requires_org_admin");
+    // member（非 org-admin）读成员列表 → denied（身份可信，权限不足）。
+    if (!access.isOrgAdmin) {
+      await writeOrganizationAuditEvent(prisma, {
+        organizationId: access.organizationId,
+        eventKey: newAuditEventKey(),
+        actor: { kind: "user", id: userId, role: access.rbacRole },
+        action: "organization.members.read",
+        resourceType: "organization",
+        resourceId: access.organizationId,
+        outcome: "denied",
+        requestId: newAuditRequestId(),
+        detail: { errorCode: "members_requires_org_admin" },
+      });
+      return forbidden("members_requires_org_admin");
+    }
 
     const { take, skip } = page(new URL(req.url));
     const [members, total] = await Promise.all([
@@ -51,11 +74,49 @@ export async function GET(
       prisma.organizationMember.count({ where: { organizationId } }),
     ]);
 
+    // 成功响应前先持久成功事件；审计不可用不能返回已审计的 200。
+    const audit = await writeOrganizationAuditEvent(prisma, {
+      organizationId: access.organizationId,
+      eventKey: newAuditEventKey(),
+      actor: { kind: "user", id: userId, role: access.rbacRole },
+      action: "organization.members.read",
+      resourceType: "organization",
+      resourceId: access.organizationId,
+      outcome: "success",
+      requestId: newAuditRequestId(),
+      detail: { take, skip, count: total },
+    });
+    if (!audit.ok) {
+      return NextResponse.json({ error: "audit_unavailable" }, { status: 503 });
+    }
+
     return NextResponse.json({ members, total, take, skip });
   } catch (error) {
     if (error instanceof OrganizationPolicyError) {
+      await writeOrganizationAuditEvent(prisma, {
+        organizationId,
+        eventKey: newAuditEventKey(),
+        actor: { kind: "user", id: userId, role: "unverified" },
+        action: "organization.members.read",
+        resourceType: "organization",
+        resourceId: organizationId,
+        outcome: "denied",
+        requestId: newAuditRequestId(),
+        detail: { errorCode: auditErrorCode(error.code) },
+      });
       return NextResponse.json({ error: "forbidden" }, { status: 403 });
     }
+    await writeOrganizationAuditEvent(prisma, {
+      organizationId,
+      eventKey: newAuditEventKey(),
+      actor: { kind: "user", id: userId, role: "unverified" },
+      action: "organization.members.read",
+      resourceType: "organization",
+      resourceId: organizationId,
+      outcome: "error",
+      requestId: newAuditRequestId(),
+      detail: {},
+    });
     return NextResponse.json({ error: "unavailable" }, { status: 503 });
   }
 }

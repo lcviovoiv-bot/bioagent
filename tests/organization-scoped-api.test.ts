@@ -43,6 +43,8 @@ before(async () => {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  // WB-02b：route 成功前必须写组织审计事件，需先应用审计迁移（触发器 + 唯一索引）。
+  execFileSync("python", ["-B", "scripts/apply-biomni-schema.py", dbPath, "--apply"], { stdio: "inherit" });
 });
 
 after(async () => {
