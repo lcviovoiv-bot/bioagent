@@ -202,9 +202,19 @@ export function assertTraceable(
       nodeId: node.id,
     };
   }
-  // 真实存在验证：只有注入可信解析器时执行。解析不到（undefined）或 exists=false，
+  // 真实可追溯验证：只有注入可信解析器时执行。解析不到（undefined）或 exists=false，
   // 说明产物是虚构的；node/owner/project/run 绑定不匹配说明是别的 run 的产物。
+  // 关键（R186）：真实可追溯验证「强制」比较服务端期望 owner/project/run/node ——
+  // 只注入 resolver 却省略期望作用域，无法完成 owner/project/run 比对，fail-closed
+  // 拒绝，而不是退化成「只比较 node」放行同 node 但别的 owner/project/run 的产物。
   if (resolver) {
+    if (!expectedScope) {
+      return {
+        ok: false,
+        reason: `节点 ${node.id} 的真实可追溯验证缺少期望作用域（owner/project/run），无法比对服务端期望，拒绝`,
+        nodeId: node.id,
+      };
+    }
     for (const p of realProduces) {
       const a = resolver(p);
       if (!a || !a.exists) {
@@ -213,18 +223,14 @@ export function assertTraceable(
       if (a.node !== node.id) {
         return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 绑定到别的节点 ${a.node}，不可追溯`, nodeId: node.id };
       }
-      // 期望作用域：提供时逐项比对 owner/project/run，杜绝「同 node 但别的
-      // owner/project/run」的产物被误判为本 run 产物（R186）。
-      if (expectedScope) {
-        if (a.owner !== expectedScope.owner) {
-          return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 属于别的 owner ${a.owner}（期望 ${expectedScope.owner}），不可追溯`, nodeId: node.id };
-        }
-        if (a.project !== expectedScope.project) {
-          return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 属于别的 project ${a.project}（期望 ${expectedScope.project}），不可追溯`, nodeId: node.id };
-        }
-        if (a.run !== expectedScope.run) {
-          return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 属于别的 run ${a.run}（期望 ${expectedScope.run}），不可追溯`, nodeId: node.id };
-        }
+      if (a.owner !== expectedScope.owner) {
+        return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 属于别的 owner ${a.owner}（期望 ${expectedScope.owner}），不可追溯`, nodeId: node.id };
+      }
+      if (a.project !== expectedScope.project) {
+        return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 属于别的 project ${a.project}（期望 ${expectedScope.project}），不可追溯`, nodeId: node.id };
+      }
+      if (a.run !== expectedScope.run) {
+        return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 属于别的 run ${a.run}（期望 ${expectedScope.run}），不可追溯`, nodeId: node.id };
       }
     }
   }
