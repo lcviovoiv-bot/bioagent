@@ -28,6 +28,13 @@ async function organization(limit: number | null = 100, concurrent = 2) {
   return id;
 }
 
+/** Creates the immutable Job row both production callers build before reserving. */
+async function job(id: string, userId: string, cpus: number, memMb: number) {
+  await db.user.upsert({ where: { id: userId }, update: {}, create: { id: userId, nickname: userId, orgName: "t", phone: `137${String(process.pid).slice(-8)}${id.slice(-6)}`.slice(0, 15) } });
+  const project = await db.project.create({ data: { userId, name: `${id}-project` } });
+  await db.job.create({ data: { id, userId, projectId: project.id, pipelineId: "pipeline-under-test", cpus, memMb, timeSec: 0 } });
+}
+
 describe("organization admission policy", () => {
   it("uses civil midnight including DST rather than adding 24 hours", () => {
     assert.equal(usage.usagePeriod(new Date("2026-03-08T05:00:00Z"), "America/New_York").resetsAt.toISOString(), "2026-03-09T04:00:00.000Z");
@@ -43,6 +50,7 @@ describe("organization admission policy", () => {
   it("reserves once, rejects changed retries and releases only unused allowance", async () => {
     const organizationId = await organization();
     const input = { organizationId, userId: "owner", jobId: "idempotent", estimateFen: 60, cpus: 2, memMb: 1024 };
+    await job(input.jobId, "owner", input.cpus, input.memMb);
     const a = await usage.reserveOrganizationUsage(input, db);
     assert.equal((await usage.reserveOrganizationUsage(input, db)).id, a.id);
     await assert.rejects(usage.reserveOrganizationUsage({ ...input, estimateFen: 61 }, db), /idempotency_conflict/);
@@ -52,6 +60,21 @@ describe("organization admission policy", () => {
     assert.equal(row.reservedFen, 0);
     assert.equal(row.consumedFen, 20);
     assert.equal(row.activeCount, 0);
+  });
+  it("rejects a retry whose resources or owner no longer match the immutable job", async () => {
+    const organizationId = await organization();
+    const input = { organizationId, userId: "owner", jobId: "resource-guard", estimateFen: 10, cpus: 1, memMb: 512 };
+    await job(input.jobId, "owner", 1, 512);
+    const a = await usage.reserveOrganizationUsage(input, db);
+    // 主控复现的缺口：同 job/org/user/金额下改 CPU/内存重试，不得复用旧预留。
+    await assert.rejects(usage.reserveOrganizationUsage({ ...input, cpus: 999, memMb: 999_999 }, db), /reservation_idempotency_conflict/);
+    await assert.rejects(usage.reserveOrganizationUsage({ ...input, memMb: 1024 }, db), /reservation_idempotency_conflict/);
+    // 不可变 Job 记录不存在（无法证明资源一致）同样 fail-closed。
+    await db.organizationUsageReservation.create({ data: { organizationId, userId: "owner", jobId: "orphan-reservation", windowKey: "1970-01-01", timezone: "Asia/Shanghai", reservedFen: 10 } });
+    await assert.rejects(usage.reserveOrganizationUsage({ ...input, jobId: "orphan-reservation" }, db), /reservation_idempotency_conflict/);
+    const row = await db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId: input.jobId } });
+    assert.equal(row.id, a.id);
+    assert.equal(await db.organizationUsageReservation.count({ where: { organizationId, jobId: input.jobId } }), 1);
   });
   it("hard blocks projected usage before an over-budget reservation exists", async () => {
     const organizationId = await organization(100, 5);

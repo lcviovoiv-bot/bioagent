@@ -5,18 +5,17 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { prisma as appPrisma } from "../src/lib/db";
-import {
-  assertRuntimeFunded,
-  closeRuntimeBilling,
-  fundApprovedRuntime,
-  runtimeCostCeiling,
-  reconcileRuntimeBilling,
-} from "../src/lib/agent/runtime/billing";
 
+// 数据库隔离：先绑定本套件自己的临时 SQLite，再动态导入 Prisma 单例。
+// 静态导入会在测试进程加载时即创建 app singleton，绑定继承来的 DATABASE_URL
+// （例如共享 CI 的哨兵数据库），这正是主控复现的 15 项旧回归在预设 URL 下失败的根因。
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-billing-")), "billing.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
+
+type BillingModule = typeof import("../src/lib/agent/runtime/billing");
+let billing: BillingModule;
+let appPrisma: typeof import("../src/lib/db").prisma;
 
 before(async () => {
   const sqlite = await import("node:sqlite");
@@ -24,13 +23,23 @@ before(async () => {
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
+  billing = await import("../src/lib/agent/runtime/billing");
 });
 
 after(async () => {
-  await appPrisma.$disconnect().catch(() => undefined);
+  await appPrisma?.$disconnect().catch(() => undefined);
+  // Windows：Prisma 连接池可能延迟释放 SQLite 文件句柄，清理做有限重试。
   const fs = await import("node:fs/promises");
-  await fs.rm(dbFile, { force: true });
-  await fs.rm(`${dbFile}-journal`, { force: true });
+  for (const target of [dbFile, `${dbFile}-journal`]) {
+    for (let attempt = 0; ; attempt++) {
+      try { await fs.rm(target, { force: true }); break; }
+      catch (error) {
+        if (attempt >= 5 || (error as NodeJS.ErrnoException).code !== "EBUSY") break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
+  }
 });
 
 let testSeq = 0;
@@ -69,10 +78,10 @@ describe("agent-runtime billing bridge", () => {
   it("recovers a funded approval interrupted before queueing without executing it", async () => {
     const f = await seed();
     try {
-      const run = await approve(f.db, f, `bill-interrupted-${testSeq}`, runtimeCostCeiling(f.plan));
-      await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
+      const run = await approve(f.db, f, `bill-interrupted-${testSeq}`, billing.runtimeCostCeiling(f.plan));
+      await billing.fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
       await f.db.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown" } });
-      await reconcileRuntimeBilling();
+      await billing.reconcileRuntimeBilling();
       const recovered = await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
       assert.equal(recovered.status, "failed");
       assert.equal(recovered.startedAt, null);
@@ -80,7 +89,7 @@ describe("agent-runtime billing bridge", () => {
       const wallet = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
       assert.equal(wallet.frozenFen, 0);
       assert.equal(wallet.availableFen, 50000);
-      await reconcileRuntimeBilling();
+      await billing.reconcileRuntimeBilling();
       assert.equal((await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } })).availableFen, 50000);
     } finally { await f.db.$disconnect(); }
   });
@@ -88,10 +97,10 @@ describe("agent-runtime billing bridge", () => {
   it("keeps a control freeze without a local bill isolated and unexecuted", async () => {
     const f = await seed();
     try {
-      const run = await approve(f.db, f, `bill-ambiguous-${testSeq}`, runtimeCostCeiling(f.plan));
+      const run = await approve(f.db, f, `bill-ambiguous-${testSeq}`, billing.runtimeCostCeiling(f.plan));
       const job = await f.db.job.create({ data: { id: `ar_${run.id}`, userId: f.userId, projectId: f.projectId, planId: f.plan.id, pipelineId: f.plan.pipelineId, cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec, adapter: "agent-runtime", status: "queued", workflowMetaJson: JSON.stringify({ agentRuntimeRunId: run.id, billingAuthority: "control" }) } });
       await f.db.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown", billingJobId: job.id } });
-      await reconcileRuntimeBilling();
+      await billing.reconcileRuntimeBilling();
       const isolated = await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
       assert.equal(isolated.status, "funding_unknown");
       assert.equal(isolated.billingSettledAt, null);
@@ -100,14 +109,14 @@ describe("agent-runtime billing bridge", () => {
   });
   it("computes a deterministic positive cost ceiling", () => {
     const plan = { pipelineId: "biogenius-v1", sampleCount: 1, timeSec: 30, cpus: 2 };
-    assert.equal(runtimeCostCeiling(plan), runtimeCostCeiling(plan));
-    assert.ok(runtimeCostCeiling(plan) > 0);
+    assert.equal(billing.runtimeCostCeiling(plan), billing.runtimeCostCeiling(plan));
+    assert.ok(billing.runtimeCostCeiling(plan) > 0);
   });
 
   it("funds an approved run: real job, frozen credits, billingJobId bound", async () => {
     const f = await seed();
-    const run = await approve(f.db, f, `bill-fund-${testSeq}`, runtimeCostCeiling(f.plan));
-    const jobId = await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
+    const run = await approve(f.db, f, `bill-fund-${testSeq}`, billing.runtimeCostCeiling(f.plan));
+    const jobId = await billing.fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
 
     const job = await f.db.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
     assert.equal(job.adapter, "agent-runtime");
@@ -125,22 +134,22 @@ describe("agent-runtime billing bridge", () => {
 
   it("assertRuntimeFunded rejects unfunded and accepts funded", async () => {
     const f = await seed();
-    const run = await approve(f.db, f, `bill-assert-${testSeq}`, runtimeCostCeiling(f.plan));
-    await assert.rejects(() => assertRuntimeFunded(run.id), /runtime_financial_binding_required/);
-    await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
-    const job = await assertRuntimeFunded(run.id);
+    const run = await approve(f.db, f, `bill-assert-${testSeq}`, billing.runtimeCostCeiling(f.plan));
+    await assert.rejects(() => billing.assertRuntimeFunded(run.id), /runtime_financial_binding_required/);
+    await billing.fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
+    const job = await billing.assertRuntimeFunded(run.id);
     assert.equal(job.adapter, "agent-runtime");
     await f.db.$disconnect();
   });
 
   it("refunds a failed run in full and marks it settled once", async () => {
     const f = await seed();
-    const run = await approve(f.db, f, `bill-fail-${testSeq}`, runtimeCostCeiling(f.plan));
-    await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
+    const run = await approve(f.db, f, `bill-fail-${testSeq}`, billing.runtimeCostCeiling(f.plan));
+    await billing.fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
     assert.ok((await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } })).frozenFen > 0);
 
     await f.db.agentRun.update({ where: { id: run.id }, data: { status: "failed" } });
-    await closeRuntimeBilling(run.id, "failed");
+    await billing.closeRuntimeBilling(run.id, "failed");
 
     const wallet = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
     assert.equal(wallet.frozenFen, 0);
@@ -152,15 +161,15 @@ describe("agent-runtime billing bridge", () => {
 
   it("charges on completion and is idempotent across repeated closes", async () => {
     const f = await seed();
-    const run = await approve(f.db, f, `bill-done-${testSeq}`, runtimeCostCeiling(f.plan));
-    await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
+    const run = await approve(f.db, f, `bill-done-${testSeq}`, billing.runtimeCostCeiling(f.plan));
+    await billing.fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
 
     await f.db.agentRun.update({ where: { id: run.id }, data: { status: "completed", startedAt: new Date(Date.now() - 2 * 3600_000), endedAt: new Date() } });
     const walletBefore = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
     assert.ok(walletBefore.frozenFen > 0);
 
-    await closeRuntimeBilling(run.id, "completed");
-    await closeRuntimeBilling(run.id, "completed"); // second close must be a no-op
+    await billing.closeRuntimeBilling(run.id, "completed");
+    await billing.closeRuntimeBilling(run.id, "completed"); // second close must be a no-op
 
     const walletAfter = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
     assert.equal(walletAfter.frozenFen, 0); // the full freeze was consumed by completed work
@@ -175,8 +184,8 @@ describe("agent-runtime billing bridge", () => {
 
   it("fails closed when the wallet cannot cover the freeze (no running bill)", async () => {
     const f = await seed(0); // empty wallet
-    const run = await approve(f.db, f, `bill-poor-${testSeq}`, runtimeCostCeiling(f.plan));
-    await assert.rejects(() => fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() }));
+    const run = await approve(f.db, f, `bill-poor-${testSeq}`, billing.runtimeCostCeiling(f.plan));
+    await assert.rejects(() => billing.fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() }));
 
     // No running bill can exist, so the worker can never be paid to run it.
     const bill = await f.db.taskBill.findFirst({ where: { jobId: `ar_${run.id}` } });
@@ -187,7 +196,7 @@ describe("agent-runtime billing bridge", () => {
   it("fails closed when the approved cost ceiling was lowered below the estimate", async () => {
     const f = await seed();
     const run = await approve(f.db, f, `bill-ceiling-${testSeq}`, 0); // ceiling too low
-    await assert.rejects(() => fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() }), /runtime_cost_ceiling_changed/);
+    await assert.rejects(() => billing.fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() }), /runtime_cost_ceiling_changed/);
     const bound = await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
     assert.equal(bound.billingJobId, null); // transaction rolled back
     await f.db.$disconnect();

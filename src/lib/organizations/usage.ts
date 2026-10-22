@@ -71,6 +71,13 @@ export async function reserveOrganizationUsage(input: {
       if (existing.organizationId !== input.organizationId || existing.userId !== input.userId || existing.reservedFen !== input.estimateFen) {
         throw new OrganizationPolicyError("reservation_idempotency_conflict");
       }
+      // 幂等重试必须与不可变的 Job 记录一致：两个生产 caller（runtime/hpc）都在
+      // reserve 之前创建携带 cpus/memMb/userId 的 Job 行。没有 Job 行就无法证明
+      // 本次重试的资源与首次预留相同，按 fail-closed 拒绝，而不是复用旧预留。
+      const job = await tx.job.findUnique({ where: { id: input.jobId } });
+      if (!job || job.userId !== input.userId || job.cpus !== input.cpus || job.memMb !== input.memMb) {
+        throw new OrganizationPolicyError("reservation_idempotency_conflict");
+      }
       return existing;
     }
     const policy = await tx.organizationEntitlement.findUnique({ where: { organizationId: input.organizationId } });

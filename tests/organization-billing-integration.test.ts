@@ -64,17 +64,25 @@ async function member(db: PrismaClient, organizationId: string, userId: string, 
 }
 
 describe("organization billing integration (WB-03a)", () => {
-  it("repeated reserve is idempotent and changed estimate/user/org is rejected", async () => {
+  it("repeated reserve is idempotent and changed estimate/user/org/resources are rejected", async () => {
     const { db, organizationId, userId } = await seedOrg();
     const base = { organizationId, userId, estimateFen: 300, cpus: 2, memMb: 1024 };
+    // 生产 caller 在 reserve 前创建不可变 Job 行；幂等重试必须与其资源一致。
+    const project = await db.project.create({ data: { userId, name: "idem-project" } });
+    await db.job.create({ data: { id: "job-idem", userId, projectId: project.id, pipelineId: "idem-pipeline", cpus: 2, memMb: 1024, timeSec: 0 } });
     const a = await reserveOrganizationUsage({ ...base, jobId: "job-idem" }, db);
     const b = await reserveOrganizationUsage({ ...base, jobId: "job-idem" }, db);
     assert.equal(a.id, b.id);
     await assert.rejects(reserveOrganizationUsage({ ...base, jobId: "job-idem", estimateFen: 301 }, db), /reservation_idempotency_conflict/);
+    // 主控复现的缺口：金额不变但 CPU/内存放大，不得复用旧预留。
+    await assert.rejects(reserveOrganizationUsage({ ...base, jobId: "job-idem", cpus: 999, memMb: 999_999 }, db), /reservation_idempotency_conflict/);
+    await assert.rejects(reserveOrganizationUsage({ ...base, jobId: "job-idem", cpus: 4 }, db), /reservation_idempotency_conflict/);
     // 改变 org：新 org 不存在 → 成员校验 fail-closed 拒绝
     await assert.rejects(reserveOrganizationUsage({ ...base, jobId: "job-idem", organizationId: "other-org" }, db), /organization_access_denied/);
     await member(db, organizationId, `other-user-${seq}`, "member");
     await assert.rejects(reserveOrganizationUsage({ ...base, jobId: "job-idem", userId: `other-user-${seq}` }, db), /reservation_idempotency_conflict/);
+    const row = await db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId: "job-idem" } });
+    assert.equal(row.id, a.id);
     await db.$disconnect();
   });
 
