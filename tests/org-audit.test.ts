@@ -100,3 +100,38 @@ test("部分掩码（含明文前缀）敏感字段仍判定为违规（阻断�
   assert.equal(r.violations.length, 1);
   assert.equal(r.redacted[0].value, "[REDACTED]");
 });
+
+/* ------------------------------------------------------------------ *
+ * 阻断回归：R188 脱敏缺陷（private_key 漏识别 + 半掩码误判为全遮盖）
+ * ------------------------------------------------------------------ */
+
+test("private_key 假值必须被识别为敏感字段并脱敏（R188）", () => {
+  const r = redactSensitiveFields([{ key: "private_key", value: "DUMMY_NOT_A_SECRET" }]);
+  assert.equal(r.violations.length, 1);
+  assert.equal(r.redacted[0].value, "[REDACTED]");
+});
+
+test("半掩码 token（前后缀仍含明文）必须判定为违规而非已遮盖（R188）", () => {
+  const r = redactSensitiveFields([
+    { key: "token", value: "DUMMY_PREFIX[REDACTED]DUMMY_SUFFIX" },
+  ]);
+  // 值包含 "[REDACTED]" 子串但整体不是完整占位符，仍泄漏明文，必须记违规并重脱敏。
+  assert.equal(r.violations.length, 1);
+  assert.equal(r.redacted[0].value, "[REDACTED]");
+});
+
+test("完整占位符 [REDACTED] 不再记违规（R188 正例）", () => {
+  const r = redactSensitiveFields([{ key: "token", value: "[REDACTED]" }]);
+  assert.equal(r.violations.length, 0);
+  assert.equal(r.redacted[0].value, "[REDACTED]");
+});
+
+test("cookie 与连接串敏感字段必须被识别并脱敏（R188）", () => {
+  const r = redactSensitiveFields([
+    { key: "cookie", value: "sessionid=DUMMY_RAW_COOKIE" },
+    { key: "connection_string", value: "postgres://user:DUMMY_PWD@host/db" },
+  ]);
+  assert.equal(r.violations.length, 2);
+  assert.equal(r.redacted[0].value, "[REDACTED]");
+  assert.equal(r.redacted[1].value, "[REDACTED]");
+});

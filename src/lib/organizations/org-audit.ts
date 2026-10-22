@@ -34,15 +34,31 @@ export interface ResourceAccess {
   resourceId: string;
 }
 
-/** 敏感字段脱敏规则：命中 key 的字段在日志里必须被掩码。 */
+/**
+ * 敏感字段脱敏规则：命中 key 的字段在日志里必须被掩码。
+ *
+ * 覆盖常见与嵌套敏感信息：token/secret/password/api key/credential/authorization/
+ * access key，以及 private key、cookie、连接串、客户端密钥等易漏项。
+ * 注意这里只匹配「字段名」，用于决定该字段是否必须脱敏；字段值是否已正确
+ * 脱敏由 `isMasked` 单独判定（只接受完整占位符，不接受含明文前后缀的半掩码）。
+ */
 export const SENSITIVE_KEY_PATTERNS: RegExp[] = [
   /token/i,
   /secret/i,
   /password/i,
+  /passwd/i,
   /api[_-]?key/i,
   /credential/i,
   /authorization/i,
   /access[_-]?key/i,
+  /private[_-]?key/i,
+  /public[_-]?key/i,
+  /cookie/i,
+  /connection[_-]?string/i,
+  /conn[_-]?str/i,
+  /client[_-]?secret/i,
+  /auth/i,
+  /session/i,
 ];
 
 /**
@@ -89,10 +105,17 @@ export function redactSensitiveFields(fields: LogField[]): {
   return { redacted, violations };
 }
 
+/**
+ * 一个值是否「已完整脱敏」。
+ * 只接受完整占位符形态：
+ *   - 全星号（`****`，可含可选前缀，如 `sk-****` 只保留无信息量的前缀）；
+ *   - 整个值恰好等于 `[REDACTED]`（或其它受控占位符）。
+ * 拒绝任何「半掩码」——例如 `DUMMY_PREFIX[REDACTED]DUMMY_SUFFIX` 这类前后缀
+ * 仍包裹明文的值：`includes("[REDACTED]")` 会把它误判为已遮盖，从而把明文泄漏
+ * 当成安全。这里改为「整体相等」判定，杜绝子串误判。
+ */
 function isMasked(value: string): boolean {
-  // 掩码形态：全 "*"，或含 "[REDACTED]" 标记。注意不能把「含 *** 的明文前缀」
-  // 误判为已掩码 —— 例如 "sk-live-****" 仍泄漏了明文前缀，必须判定为未掩码。
-  return /^\*+$/.test(value) || value.includes("[REDACTED]");
+  return /^\*+$/.test(value) || value === "[REDACTED]";
 }
 
 function maskValue(value: string): string {
