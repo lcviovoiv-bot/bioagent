@@ -97,9 +97,21 @@ export function assertGpuSourceReal(
   node: DagNode,
   lookup?: { skuTier?: SkuTierLookup; runtimeEnvTier?: RuntimeEnvTierLookup },
 ): DagTraceCheck {
+  const tierRank: Record<GpuTier, number> = { cpu_ok: 0, gpu_helpful: 1, gpu_required: 2 };
+
+  // 枚举合法性门禁：claimedGpu 必须落在 GPU_TIERS 内。非法值（如运行时注入的
+  // 任意字符串）会导致 tierRank 查表得 undefined，使后续 `real < claimed` 恒为
+  // false 而 fail-open 放行。这里先 fail-closed 拒绝非法档位。
+  if (!GPU_TIERS.includes(node.claimedGpu)) {
+    return {
+      ok: false,
+      reason: `节点 ${node.id} 声称的 GPU 档位「${node.claimedGpu}」不在合法枚举内，拒绝`,
+      nodeId: node.id,
+    };
+  }
+
   if (node.claimedGpu === "cpu_ok") return { ok: true };
 
-  const tierRank: Record<GpuTier, number> = { cpu_ok: 0, gpu_helpful: 1, gpu_required: 2 };
   const claimed = tierRank[node.claimedGpu];
 
   if (node.gpuSource.kind === "unknown") {

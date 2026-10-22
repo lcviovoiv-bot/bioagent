@@ -108,6 +108,17 @@ test("cpu_ok 节点无需 GPU 来源（跳过 GPU 真实性门禁）", () => {
   assert.equal(assertGpuSourceReal(n, lookup).ok, true);
 });
 
+test("非法 claimedGpu 枚举值被拒绝（fail-closed，阻断回归）", () => {
+  const n = node({
+    id: "x",
+    claimedGpu: "hacker" as unknown as GpuTier,
+    gpuSource: { kind: "sku_table", sku: "spatial-agent-v1" },
+  });
+  const r = assertGpuSourceReal(n, lookup);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /不在合法枚举内/);
+});
+
 test("未实现节点未显式标注不可用则拒绝", () => {
   const n = node({ id: "future-tool", implemented: false });
   const r = assertUnsupportedMarked(n);
