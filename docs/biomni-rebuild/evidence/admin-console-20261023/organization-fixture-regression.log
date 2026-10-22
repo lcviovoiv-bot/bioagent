@@ -1,0 +1,34 @@
+✔ db push is insufficient; additive migration installs verified immutable audit storage (2641.6574ms)
+✔ runtime readiness rejects a same-named no-op trigger (41.3444ms)
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "wb02.db" at "file:C:/Users/DELL/AppData/Local/Temp/biomni-wb02-GsSiPx/wb02.db"
+
+Your database is now in sync with your Prisma schema. Done in 1.80s
+
+{
+  "mode": "apply",
+  "missing_before": [],
+  "existing_tables_preserved": 47,
+  "applied": true
+}
+▶ organization scoped API (WB-02a)
+  ✔ anonymous access is 401 for summary and members (485.2794ms)
+  ✔ own summary succeeds for owner and member with whitelisted fields only (615.9684ms)
+  ✔ cross-org ID guessing is rejected and does not leak existence (458.2013ms)
+  ✔ member cannot read the member list (321.709ms)
+  ✔ owner reads members with pagination and count scoped to the org (479.6801ms)
+  ✔ revoked membership is denied even with a still-valid session (342.3167ms)
+  ✔ inactive organization is denied (524.5398ms)
+  ✔ illegal membership role is denied (fail-closed) (504.8849ms)
+  ✔ client-supplied role/org cannot escalate (query/body ignored) (310.8467ms)
+  ✔ global super endpoints still reject ordinary users (regression) (386.0879ms)
+  ✔ Go-only sessions use the same DB membership and cannot retain revoked access (885.9519ms)
+✔ organization scoped API (WB-02a) (11778.9399ms)
+ℹ tests 13
+ℹ suites 1
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23443.5245

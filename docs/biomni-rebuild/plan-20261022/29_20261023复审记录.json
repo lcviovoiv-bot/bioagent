@@ -92,5 +92,15 @@
   ],
   "acknowledgments_received_for_new_packets": false,
   "advisor": "readonly plan review complete; schema lock transfer and migration guard requirements included",
-  "admin_candidate_code_sha": "3972176f27121737a40f6d13f35e1d6aa70fb473"
+  "admin_candidate_code_sha": "3972176f27121737a40f6d13f35e1d6aa70fb473",
+  "ci_followup": {
+    "candidate_pr": 215,
+    "failed_run": 39873016436,
+    "reason": "legacy organization-scoped-api fixture Date.now phone collision; count2!=1",
+    "fix": "deterministic unique seed phone per fixture/user; authorization assertions unchanged",
+    "targeted_tests_passed": 13
+  },
+  "coordinator_review_candidates": [
+    "Go phone-to-local-user lookup uses findFirst although phone is not DB-unique; independently evaluate ambiguous-identity failclosed behavior before declaring Go identity accepted; no production exploit claimed"
+  ]
 }

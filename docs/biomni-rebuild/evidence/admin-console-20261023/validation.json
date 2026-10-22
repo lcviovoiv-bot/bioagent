@@ -18,6 +18,11 @@
     "plot_build_fix": {
       "passed": 3,
       "failed": 0
+    },
+    "existing_organization_ci_regression": {
+      "passed": 13,
+      "failed": 0,
+      "cause": "old seed used Date.now for each phone and could collide; deterministic per-fixture/user counter keeps original authorization assertions"
     }
   },
   "build": {

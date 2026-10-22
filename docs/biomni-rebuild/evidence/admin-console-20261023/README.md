@@ -20,3 +20,5 @@
 - ESLint无error；绘图模块有两项既有unused变量warning。生产构建包含TypeScript检查。
 
 本轮未验证真实Go钱包、Linux OS隔离、参考库实际挂载、A1完整工具循环或科研数值正确性；它们继续按冻结计划推进。
+
+最新CI发现旧组织fixture的手机号按Date.now生成，快速插入会碰撞，使Go会话用户数量断言偶发失败。改为按fixture/用户序号生成唯一手机号，保持原鉴权断言不变；组织API/审计schema共13项回归通过，日志见`organization-fixture-regression.log`。
