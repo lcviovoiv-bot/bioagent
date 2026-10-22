@@ -6,7 +6,7 @@ let freezeForJob: typeof import("../src/lib/billing/wallet").freezeForJob;
 let settleBill: typeof import("../src/lib/billing/wallet").settleBill;
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "child_process";
+import { execFileSync, spawn } from "child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -93,6 +93,41 @@ describe("organization billing integration (WB-03a)", () => {
     assert.ok(a.id && b.id && c.id);
     assert.equal(await db.organizationUsageReservation.count({ where: { organizationId, status: "reserved" } }), 3);
     await db.$disconnect();
+  });
+
+  it("a transient SQLite write lock is retried instead of surfacing P1008", async () => {
+    // 复现 CI 上的真实失败形态：单写库被另一个连接用 BEGIN IMMEDIATE 占住超过
+    // Prisma 默认 5s busy timeout，reserve 收到 P1008（operations timed out）。
+    // 该事务未提交、已回滚；version CAS 保证重试不会重复占用，所以必须重试成功。
+    const { db, organizationId, userId } = await seedOrg({ maxConcurrent: 10 });
+    const holdMs = 5_600;
+    const holder = spawn("python", ["-c", [
+      "import sqlite3,sys,time",
+      "c=sqlite3.connect(sys.argv[1], isolation_level=None)",
+      "c.execute('BEGIN IMMEDIATE')",
+      "print('LOCKED', flush=True)",
+      `time.sleep(${holdMs / 1000})`,
+      "c.execute('ROLLBACK')",
+      "c.close()",
+    ].join("\n"), dbPath], { stdio: ["ignore", "pipe", "inherit"] });
+    const exited = new Promise<number | null>((resolve) => holder.once("exit", resolve));
+    try {
+      await new Promise<void>((resolve) => holder.stdout!.once("data", () => resolve()));
+      const started = Date.now();
+      const reservation = await reserveOrganizationUsage({ organizationId, userId, jobId: "lock-job", estimateFen: 100, cpus: 1, memMb: 512 }, db);
+      const elapsed = Date.now() - started;
+      // 锁确实被占满过一轮 busy timeout，证明走的是 P1008 重试而不是碰巧没竞争
+      assert.ok(elapsed >= 5_000, `expected the busy wait to be retried, elapsed=${elapsed}ms`);
+      assert.equal(reservation.jobId, "lock-job");
+      // 重试不得留下第二条预留
+      assert.equal(await db.organizationUsageReservation.count({ where: { organizationId } }), 1);
+      const window = await db.organizationUsageWindow.findFirstOrThrow({ where: { organizationId, windowKey: reservation.windowKey } });
+      assert.equal(window.activeCount, 1);
+    } finally {
+      holder.kill();
+      await exited;
+      await db.$disconnect();
+    }
   });
 
   it("cross-day close releases the correct DST window", async () => {

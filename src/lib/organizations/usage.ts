@@ -45,11 +45,18 @@ export async function requireOrganizationMember(
   return { organization, membership };
 }
 
+// SQLite 是单写库：并发预留时后到的事务会先等锁，等满默认 5s busy timeout 后
+// Prisma 以 P1008（"database failed to respond to a query"）返回。这是可重试的
+// 瞬态冲突——事务没有提交，已被回滚；重试安全性由 version CAS 保证（updateMany
+// 带 version 条件，抢占失败即 organization_policy_changed_retry，不会重复占用）。
+// 不把 P1008 归为可重试，真实 caller 在并发下会收到硬失败而不是排队成功。
+const RETRYABLE_PRISMA_CODES = ["P2002", "P2034", "P2028", "P1008"];
+
 async function retryTransaction<T>(db: PrismaClient, fn: (tx: Prisma.TransactionClient) => Promise<T>) {
   for (let attempt = 0; ; attempt++) {
     try { return await db.$transaction(fn, { maxWait: 5_000, timeout: 10_000 }); }
     catch (error) {
-      const prismaRetry = error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034", "P2028"].includes(error.code);
+      const prismaRetry = error instanceof Prisma.PrismaClientKnownRequestError && RETRYABLE_PRISMA_CODES.includes(error.code);
       // 并发 version CAS 冲突（乐观锁被打败）也重试：重新读 policy（新 version）再检查限制，
       // 否则两个并发 reserve 会一个成功一个把「可重试的冲突」当永久失败抛给调用方。
       const policyRetry = error instanceof OrganizationPolicyError && error.code === "organization_policy_changed_retry";
