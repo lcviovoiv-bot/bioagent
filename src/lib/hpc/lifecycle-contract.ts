@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 
 /**
  * T21 — HPC 工具与任务生命周期（合同层）
@@ -72,13 +72,15 @@ export function checkLifecycleOperation(operation: HpcLifecycleOperation, fromSt
  * ------------------------------------------------------------------ */
 
 export interface StatusCallback {
+  /** 执行身份（execution identity），用于绑定「这条回调到底属于哪次运行」。 */
+  executionId: string;
   /** 调度器返回的 externalId（如 `yh-{clusterId}`）。 */
   externalId: string;
   /** 回调声称的终态。 */
   state: HpcJobState;
-  /** 回调序号，用于判定「同一回调的重复投递」。 */
-  seq?: number;
-  /** 回调签名（HMAC），用于鉴权；缺失或空即拒绝。 */
+  /** 回调序号，用于判定「同一回调的重复投递」及拒绝旧序号。 */
+  seq: number;
+  /** 回调签名（HMAC-SHA256），用于鉴权；缺失或空即拒绝。 */
   signature?: string;
 }
 
@@ -90,35 +92,60 @@ export interface CallbackDedupResult {
 }
 
 /**
+ * 回调的规范化正文：签名必须绑定「执行身份 + externalId + seq + state」四者，
+ * 任何一项被篡改都会导致签名不匹配而被拒绝。这是防止「签名正确但状态被篡改」
+ * 的关键 —— 状态 state 一旦不参与签名，攻击者（或投递错误）就能把 running 改成
+ * completed 而签名依旧通过。
+ */
+export function callbackCanonicalBody(executionId: string, externalId: string, seq: number, state: HpcJobState): string {
+  return [executionId, externalId, String(seq), state].join("\n");
+}
+
+/**
+ * 回调签名：真 HMAC-SHA256，密钥由平台持有（不落盘）。
+ * 覆盖完整规范化正文（executionId + externalId + seq + state）。
+ */
+export function callbackSignature(secret: string, executionId: string, externalId: string, seq: number, state: HpcJobState): string {
+  return createHmac("sha256", secret).update(callbackCanonicalBody(executionId, externalId, seq, state)).digest("hex");
+}
+
+/**
  * 回调去重 + 鉴权：
  *  - signature 缺失/空 → 拒绝（未鉴权）；
- *  - 同一 externalId + 同一 seq 已处理过 → 视为重复投递，忽略（不推进）；
- *  - externalId 与签名对不上 → 拒绝。
+ *  - state 非法（不在 HPC_JOB_STATES 枚举内）→ 拒绝；
+ *  - seq 非法（NaN/负数/非整数）→ 拒绝；
+ *  - 签名不匹配（含 state 被篡改、externalId 对不上、seq 被改）→ 拒绝；
+ *  - 同一 executionId + seq 已处理过 → 视为重复投递，忽略（不推进）。
  *
- * `processed` 是已处理回调的集合（externalId + seq 键），由调用方持久化。
+ * `processed` 是已处理回调的键集合（executionId#seq），由调用方持久化。
+ * `secret` 是签名密钥；`expectedSignature` 若提供则覆盖默认的 HMAC 计算（测试注入用）。
  */
 export function dedupeStatusCallback(
   callback: StatusCallback,
   processed: ReadonlySet<string>,
-  expectedSignature: (externalId: string, seq: number) => string,
+  secret: string,
+  expectedSignature?: (executionId: string, externalId: string, seq: number, state: HpcJobState) => string,
 ): CallbackDedupResult {
   if (!callback.signature || callback.signature.length === 0) {
     return { accepted: false, reason: "回调缺少鉴权签名", advanced: false };
   }
-  const seq = callback.seq ?? 0;
-  const key = `${callback.externalId}#${seq}`;
-  if (callback.signature !== expectedSignature(callback.externalId, seq)) {
-    return { accepted: false, reason: "回调签名不匹配", advanced: false };
+  // state 必须落在合法枚举内。
+  if (!HPC_JOB_STATES.includes(callback.state)) {
+    return { accepted: false, reason: `回调 state 非法：${callback.state}`, advanced: false };
   }
+  // seq 必须是合法的非负整数，拒绝 NaN / 负数 / 小数。
+  if (!Number.isSafeInteger(callback.seq) || callback.seq < 0) {
+    return { accepted: false, reason: `回调 seq 非法：${callback.seq}`, advanced: false };
+  }
+  const sign = expectedSignature ?? ((executionId, externalId, seq, state) => callbackSignature(secret, executionId, externalId, seq, state));
+  if (callback.signature !== sign(callback.executionId, callback.externalId, callback.seq, callback.state)) {
+    return { accepted: false, reason: "回调签名不匹配（含状态/身份/序号被篡改）", advanced: false };
+  }
+  const key = `${callback.executionId}#${callback.seq}`;
   if (processed.has(key)) {
     return { accepted: true, reason: "重复回调已忽略（不重复推进）", advanced: false };
   }
   return { accepted: true, reason: "回调已接受并推进", advanced: true };
-}
-
-/** 回调签名：HMAC-SHA256(externalId + seq)。签名密钥由平台持有，不落盘。 */
-export function callbackSignature(secret: string, externalId: string, seq: number): string {
-  return createHash("sha256").update(`${secret}:${externalId}:${seq}`).digest("hex");
 }
 
 /* ------------------------------------------------------------------ *

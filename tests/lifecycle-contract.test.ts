@@ -55,37 +55,75 @@ test("resume 只对 failed/cancelled，resubmit 对任意终止态", () => {
   assert.equal(checkLifecycleOperation("resubmit", "queued").allowed, false);
 });
 
+const EXEC = "run-42";
+
 test("回调缺少签名 → 拒绝", () => {
-  const secret = "s3cret";
   const result = dedupeStatusCallback(
-    { externalId: "yh-1001", state: "completed", seq: 1 },
+    { executionId: EXEC, externalId: "yh-1001", state: "completed", seq: 1 },
     new Set(),
-    (id, seq) => callbackSignature(secret, id, seq),
+    "s3cret",
   );
   assert.equal(result.accepted, false);
   assert.match(result.reason, /签名/);
 });
 
 test("回调签名不匹配 → 拒绝", () => {
-  const secret = "s3cret";
   const result = dedupeStatusCallback(
-    { externalId: "yh-1001", state: "completed", seq: 1, signature: "bad" },
+    { executionId: EXEC, externalId: "yh-1001", state: "completed", seq: 1, signature: "bad" },
     new Set(),
-    (id, seq) => callbackSignature(secret, id, seq),
+    "s3cret",
   );
   assert.equal(result.accepted, false);
   assert.match(result.reason, /签名不匹配/);
 });
 
-test("回调去重：同一 externalId+seq 重复投递被忽略，不推进", () => {
+test("回调 state 非法 → 拒绝", () => {
   const secret = "s3cret";
-  const sign = (id: string, seq: number) => callbackSignature(secret, id, seq);
-  const key = "yh-1001#1";
-  const processed = new Set([key]);
+  const state = "hacked" as unknown as typeof HPC_JOB_STATES[number];
+  const sig = callbackSignature(secret, EXEC, "yh-1001", 1, state);
   const result = dedupeStatusCallback(
-    { externalId: "yh-1001", state: "completed", seq: 1, signature: sign("yh-1001", 1) },
+    { executionId: EXEC, externalId: "yh-1001", state, seq: 1, signature: sig },
+    new Set(),
+    secret,
+  );
+  assert.equal(result.accepted, false);
+  assert.match(result.reason, /state 非法/);
+});
+
+test("回调 seq 非法（NaN/负数/小数）→ 拒绝", () => {
+  const secret = "s3cret";
+  for (const bad of [NaN, -1, 1.5]) {
+    const result = dedupeStatusCallback(
+      { executionId: EXEC, externalId: "yh-1001", state: "completed", seq: bad, signature: "x" },
+      new Set(),
+      secret,
+    );
+    assert.equal(result.accepted, false, `seq=${bad} 应被拒绝`);
+    assert.match(result.reason, /seq 非法/);
+  }
+});
+
+test("签名正确但状态被篡改 → 必须拒绝（阻断回归）", () => {
+  const secret = "s3cret";
+  // 用 running 状态签的名，投递时把 state 改成 completed —— 签名不再匹配，必须拒绝。
+  const sigForRunning = callbackSignature(secret, EXEC, "yh-1001", 1, "running");
+  const tampered = dedupeStatusCallback(
+    { executionId: EXEC, externalId: "yh-1001", state: "completed", seq: 1, signature: sigForRunning },
+    new Set(),
+    secret,
+  );
+  assert.equal(tampered.accepted, false);
+  assert.match(tampered.reason, /签名不匹配/);
+});
+
+test("回调去重：同一 executionId+seq 重复投递被忽略，不推进", () => {
+  const secret = "s3cret";
+  const sig = callbackSignature(secret, EXEC, "yh-1001", 1, "completed");
+  const processed = new Set([`${EXEC}#1`]);
+  const result = dedupeStatusCallback(
+    { executionId: EXEC, externalId: "yh-1001", state: "completed", seq: 1, signature: sig },
     processed,
-    sign,
+    secret,
   );
   assert.equal(result.accepted, true);
   assert.equal(result.advanced, false);
@@ -94,14 +132,21 @@ test("回调去重：同一 externalId+seq 重复投递被忽略，不推进", (
 
 test("回调首次投递 → 推进", () => {
   const secret = "s3cret";
-  const sign = (id: string, seq: number) => callbackSignature(secret, id, seq);
+  const sig = callbackSignature(secret, EXEC, "yh-1001", 1, "completed");
   const result = dedupeStatusCallback(
-    { externalId: "yh-1001", state: "completed", seq: 1, signature: sign("yh-1001", 1) },
+    { executionId: EXEC, externalId: "yh-1001", state: "completed", seq: 1, signature: sig },
     new Set(),
-    sign,
+    secret,
   );
   assert.equal(result.accepted, true);
   assert.equal(result.advanced, true);
+});
+
+test("HMAC 签名覆盖 state：不同 state 产生不同签名", () => {
+  const secret = "s3cret";
+  const a = callbackSignature(secret, EXEC, "yh-1001", 1, "running");
+  const b = callbackSignature(secret, EXEC, "yh-1001", 1, "completed");
+  assert.notEqual(a, b);
 });
 
 test("GPU 权重任务在 GPU 队列不可用时拒绝，不伪成功", () => {
