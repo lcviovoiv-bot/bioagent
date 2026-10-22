@@ -14,6 +14,7 @@ import {
 import { mdComponents } from "@/components/workbench/biomni/BiomniWorkbench";
 import { cn } from "@/lib/utils";
 import type { BioAgentSkillMeta } from "@/lib/biomni/skills-index";
+import { categoryZh, skillDescZh, updatedZh } from "@/lib/biomni/skills-i18n";
 
 /* 复刻 /skills/<id>：技能详情（头部 + Overview/Files 页签 + 主文档 Markdown 卡片） */
 
@@ -50,7 +51,7 @@ export function SkillDetailView({
 
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                      {skill.category || "General"}
+                      {skill.category ? categoryZh(skill.category) : "通用"}
                     </span>
                   </div>
 
@@ -58,7 +59,7 @@ export function SkillDetailView({
 
                   <div className="mt-4 max-w-4xl">
                     <p className="mb-3 break-words leading-relaxed text-foreground [overflow-wrap:anywhere]">
-                      {skill.description}
+                      {skillDescZh(skill.id, skill.description)}
                     </p>
                   </div>
 
@@ -66,17 +67,17 @@ export function SkillDetailView({
                     <span
                       className="rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground"
                     >
-                      {skill.category || "General"}
+                      {skill.category ? categoryZh(skill.category) : "通用"}
                     </span>
                     {skill.updated && (
                       <span className="rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground">
-                        {skill.updated}
+                        {updatedZh(skill.updated)}
                       </span>
                     )}
                   </div>
 
                   <p className="mt-3 text-xs text-muted-foreground">
-                    Copy this skill to create your own editable version.
+                    复制该技能可创建你自己的可编辑副本。
                   </p>
                 </div>
 
@@ -97,11 +98,11 @@ export function SkillDetailView({
                         <Check className="h-3.5 w-3.5 text-primary group-hover/ctl:hidden" />
                         <span className="group-hover/ctl:hidden">已启用</span>
                         <span className="hidden text-muted-foreground group-hover/ctl:inline">
-                          Disable
+                          停用
                         </span>
                       </>
                     ) : (
-                      "Enable"
+                      "启用"
                     )}
                   </button>
                   <button
@@ -134,7 +135,7 @@ export function SkillDetailView({
                   )}
                 >
                   <Eye className="mr-1.5 h-4 w-4" />
-                  Overview
+                  概览
                 </button>
                 <button
                   type="button"
@@ -149,7 +150,7 @@ export function SkillDetailView({
                   )}
                 >
                   <FolderTree className="mr-1.5 h-4 w-4" />
-                  Files
+                  文件
                 </button>
               </div>
             </div>
