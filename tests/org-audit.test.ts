@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  assertActionAuthorized,
+  assertCrossOrgIsolation,
+  redactSensitiveFields,
+  type Actor,
+} from "@/lib/organizations/org-audit";
+
+const actor: Actor = { userId: "u1", orgId: "org-a" };
+
+test("同组织访问通过跨组织隔离门禁", () => {
+  const r = assertCrossOrgIsolation({ actor, resourceOrgId: "org-a", resourceId: "r1" });
+  assert.equal(r.ok, true);
+});
+
+test("跨组织访问被拒绝", () => {
+  const r = assertCrossOrgIsolation({ actor, resourceOrgId: "org-b", resourceId: "r1" });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /跨组织访问被拒绝/);
+});
+
+test("敏感字段明文被检测为违规并脱敏", () => {
+  const r = redactSensitiveFields([{ key: "api_key", value: "sk-live-12345" }]);
+  assert.equal(r.violations.length, 1);
+  assert.equal(r.redacted[0].value, "[REDACTED]");
+});
+
+test("已掩码的敏感字段不记违规", () => {
+  const r = redactSensitiveFields([{ key: "password", value: "****" }]);
+  assert.equal(r.violations.length, 0);
+});
+
+test("非敏感字段原样保留", () => {
+  const r = redactSensitiveFields([{ key: "username", value: "alice" }]);
+  assert.equal(r.violations.length, 0);
+  assert.equal(r.redacted[0].value, "alice");
+});
+
+test("多个敏感字段逐个检测", () => {
+  const r = redactSensitiveFields([
+    { key: "token", value: "raw-token" },
+    { key: "secret", value: "[REDACTED]" },
+    { key: "note", value: "hello" },
+  ]);
+  assert.equal(r.violations.length, 1); // 仅 token 明文违规
+  assert.equal(r.redacted[0].value, "[REDACTED]");
+});
+
+test("manage 需要 org-admin，member 被拒绝", () => {
+  const req = { actor, action: "manage" as const, targetOrgId: "org-a" };
+  const r = assertActionAuthorized(req, "member");
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /权限不足/);
+});
+
+test("manage 用 org-admin 通过", () => {
+  const req = { actor, action: "manage" as const, targetOrgId: "org-a" };
+  assert.equal(assertActionAuthorized(req, "org-admin").ok, true);
+});
+
+test("share 用 member 即可通过", () => {
+  const req = { actor, action: "share" as const, targetOrgId: "org-a" };
+  assert.equal(assertActionAuthorized(req, "member").ok, true);
+});
+
+test("跨组织 manage 仅 platform-admin 可通过", () => {
+  const req = { actor, action: "manage" as const, targetOrgId: "org-b" };
+  assert.equal(assertActionAuthorized(req, "org-admin").ok, false);
+  assert.equal(assertActionAuthorized(req, "platform-admin").ok, true);
+});
+
+test("export 跨组织对 member 拒绝", () => {
+  const req = { actor, action: "export" as const, targetOrgId: "org-b" };
+  const r = assertActionAuthorized(req, "member");
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /跨组织操作被拒绝/);
+});
