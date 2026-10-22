@@ -133,6 +133,48 @@ test("空操作序列守恒", () => {
   assert.equal(audit.cumCharge, 0);
 });
 
+test("settle 退款后余额溢出 → 拒绝（R185-1）", () => {
+  // available = MAX_SAFE_INTEGER，refund = 100，相加溢出为 unsafe integer。
+  const w = { availableFen: Number.MAX_SAFE_INTEGER, frozenFen: 100 };
+  const bill: Bill = { id: "b1", jobId: "j1", frozenFen: 100, actualFen: 0, status: "running" };
+  const r = applySettle(w, bill, 0); // charge=0, refund=100
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /结算结果非法/);
+});
+
+test("forfeit 退款后余额溢出 → 拒绝（R185-1）", () => {
+  const w = { availableFen: Number.MAX_SAFE_INTEGER, frozenFen: 100 };
+  const bill: Bill = { id: "b1", jobId: "j1", frozenFen: 100, actualFen: 0, status: "running" };
+  const r = applyForfeit(w, bill, 0);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /熔断结果非法/);
+});
+
+test("审计空流水也校验初始钱包（R185-2）", () => {
+  // NaN 初始钱包 + 零记录，过去会误判守恒；现在入口即拒绝。
+  const audit = auditLedgerConservation({ availableFen: NaN, frozenFen: 0 }, [], new Map());
+  assert.equal(audit.ok, false);
+  assert.match(audit.violations.join("\n"), /初始钱包非法/);
+});
+
+test("审计不改写调用方的账单 Map（R185-2）", () => {
+  const initial = { availableFen: 1000, frozenFen: 0 };
+  const bills = new Map<string, Bill>();
+  bills.set("b1", { id: "b1", jobId: "j1", frozenFen: 300, actualFen: 0, status: "running" });
+
+  auditLedgerConservation(
+    initial,
+    [
+      { kind: "freeze", amountFen: 300 },
+      { kind: "settle", amountFen: 180, billId: "b1" },
+    ],
+    bills,
+  );
+
+  // 调用方的账单应保持原状态（审计用副本，不改写原 Map）。
+  assert.equal(bills.get("b1")?.status, "running");
+});
+
 /* ------------------------------------------------------------------ *
  * 阻断回归：NaN / Infinity / 小数 / unsafe integer / 账本不一致
  * ------------------------------------------------------------------ */

@@ -107,12 +107,17 @@ export function applySettle(
   }
   const charge = Math.min(actualFen, bill.frozenFen);
   const refund = bill.frozenFen - charge;
+  const next: WalletState = {
+    availableFen: w.availableFen + refund,
+    frozenFen: w.frozenFen - bill.frozenFen,
+  };
+  // 运算结果仍可能是非法值：两个安全整数相加可溢出（R185-1）。结果字段
+  // 必须再次经过合法性校验，而非把溢出的 unsafe integer 当作合法余额返回。
+  const nextErr = validateWallet(next);
+  if (nextErr) return { ok: false, reason: `结算结果非法：${nextErr}` };
   return {
     ok: true,
-    next: {
-      availableFen: w.availableFen + refund,
-      frozenFen: w.frozenFen - bill.frozenFen,
-    },
+    next,
     bill: { ...bill, actualFen: charge, status: "settled" },
     charge,
     refund,
@@ -140,12 +145,15 @@ export function applyForfeit(
   }
   const charge = Math.min(actualFen, bill.frozenFen);
   const refund = bill.frozenFen - charge;
+  const next: WalletState = {
+    availableFen: w.availableFen + refund,
+    frozenFen: w.frozenFen - bill.frozenFen,
+  };
+  const nextErr = validateWallet(next);
+  if (nextErr) return { ok: false, reason: `熔断结果非法：${nextErr}` };
   return {
     ok: true,
-    next: {
-      availableFen: w.availableFen + refund,
-      frozenFen: w.frozenFen - bill.frozenFen,
-    },
+    next,
     bill: { ...bill, actualFen: charge, status: "forfeit" },
     charge,
   };
@@ -169,9 +177,19 @@ export function auditLedgerConservation(
   entries: LedgerEntry[],
   bills: Map<string, Bill>,
 ): { ok: boolean; violations: string[]; final: WalletState; cumCharge: number } {
+  // 入口先校验初始钱包：空流水（entries=[]）也不能跳过初始态校验（R185-2）。
+  // 否则 NaN/非法初始钱包 + 零记录会被误判为守恒。
+  const violations: string[] = [];
+  const initialErr = validateWallet(initial);
+  if (initialErr) {
+    return { ok: false, violations: [`初始钱包非法：${initialErr}`], final: { ...initial }, cumCharge: 0 };
+  }
+  // 克隆账单 Map：审计只读地检查守恒，不得改写调用方的账单（结算会把 bill 状态
+  // 改成 settled，但审计的职责是验证而不是落库）。用副本承载结算副作用。
+  const workingBills = new Map(bills);
+
   let w: WalletState = { ...initial };
   let cumCharge = 0;
-  const violations: string[] = [];
   const initialTotal = totalFen(initial);
 
   for (const e of entries) {
@@ -180,7 +198,7 @@ export function auditLedgerConservation(
       if (r.ok === false) violations.push(`freeze 失败：${r.reason}`);
       else w = r.next;
     } else if (e.kind === "settle" || e.kind === "forfeit") {
-      const bill = e.billId ? bills.get(e.billId) : undefined;
+      const bill = e.billId ? workingBills.get(e.billId) : undefined;
       if (!bill) {
         violations.push(`${e.kind} 找不到账单 ${e.billId}`);
         continue;
@@ -192,7 +210,7 @@ export function auditLedgerConservation(
           continue;
         }
         w = r.next;
-        bills.set(bill.id, r.bill);
+        workingBills.set(bill.id, r.bill);
         cumCharge += r.charge;
       } else {
         const r = applyForfeit(w, bill, e.amountFen);
@@ -201,7 +219,7 @@ export function auditLedgerConservation(
           continue;
         }
         w = r.next;
-        bills.set(bill.id, r.bill);
+        workingBills.set(bill.id, r.bill);
         cumCharge += r.charge;
       }
     }
