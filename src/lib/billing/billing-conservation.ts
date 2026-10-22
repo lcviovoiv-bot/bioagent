@@ -62,6 +62,16 @@ export function totalFen(w: WalletState): number {
 }
 
 /**
+ * 总额安全求和：available + frozen。两个非负安全整数相加可能超出
+ * Number.MAX_SAFE_INTEGER（得到 unsafe integer）。本函数在溢出时返回 null，
+ * 由调用方 fail-closed 拒绝，而不是把溢出的 unsafe integer 当作合法总额。
+ */
+export function safeTotalFen(w: WalletState): number | null {
+  const sum = w.availableFen + w.frozenFen;
+  return Number.isSafeInteger(sum) ? sum : null;
+}
+
+/**
  * 预冻结（freeze）：从 available 转 frozen。
  * 资源上限在调度前生效 —— 若 available < 需要冻结额，必须拒绝（不产生部分冻结）。
  */
@@ -187,13 +197,23 @@ export function auditLedgerConservation(
   if (initialErr) {
     return { ok: false, violations: [`初始钱包非法：${initialErr}`], final: { ...initial }, cumCharge: 0 };
   }
+  // 初始总额必须保持安全整数：available + frozen 相加溢出即拒绝（R185 总额溢出）。
+  // 不能只校验各输入字段，否则「unsafe 初始总额 + 空流水」会被误判为守恒。
+  const initialTotal = safeTotalFen(initial);
+  if (initialTotal === null) {
+    return {
+      ok: false,
+      violations: [`初始钱包总额溢出：available(${initial.availableFen}) + frozen(${initial.frozenFen}) 超出安全整数范围`],
+      final: { ...initial },
+      cumCharge: 0,
+    };
+  }
   // 克隆账单 Map：审计只读地检查守恒，不得改写调用方的账单（结算会把 bill 状态
   // 改成 settled，但审计的职责是验证而不是落库）。用副本承载结算副作用。
   const workingBills = new Map(bills);
 
   let w: WalletState = { ...initial };
   let cumCharge = 0;
-  const initialTotal = totalFen(initial);
 
   for (const e of entries) {
     // 枚举合法性门禁：非法 kind 的流水记录不得被静默跳过，否则账本里混入
@@ -234,7 +254,20 @@ export function auditLedgerConservation(
     }
 
     // 守恒校验：available + frozen + cumCharge 恒等于初始总和。
-    if (totalFen(w) + cumCharge !== initialTotal) {
+    // 用安全求和：任何一步的总额或累计 charge 溢出安全整数范围，都说明账本失真，
+    // 必须记为违规（不能只靠 number 加法比较，溢出会掩盖不守恒）。
+    const currentTotal = safeTotalFen(w);
+    const currentWithCharge =
+      currentTotal === null
+        ? null
+        : Number.isSafeInteger(currentTotal + cumCharge)
+          ? currentTotal + cumCharge
+          : null;
+    if (currentTotal === null || currentWithCharge === null) {
+      violations.push(
+        `账本总额溢出：available(${w.availableFen}) + frozen(${w.frozenFen}) + cumCharge(${cumCharge}) 超出安全整数范围`,
+      );
+    } else if (currentWithCharge !== initialTotal) {
       violations.push(
         `账本不守恒：available(${w.availableFen}) + frozen(${w.frozenFen}) + cumCharge(${cumCharge}) != 初始总和(${initialTotal})`,
       );

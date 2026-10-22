@@ -7,6 +7,7 @@ import {
   applySettle,
   auditLedgerConservation,
   isValidFen,
+  safeTotalFen,
   totalFen,
   type Bill,
 } from "@/lib/billing/billing-conservation";
@@ -261,4 +262,34 @@ test("applyFreeze 正常冻结仍通过且结果合法（R185 正例）", () => 
     assert.equal(r.next.frozenFen, 300);
     assert.equal(totalFen(r.next), 1000);
   }
+});
+
+/* ------------------------------------------------------------------ *
+ * 阻断回归：R185 总额与累计 charge 溢出（unsafe 初始总额空流水）
+ * ------------------------------------------------------------------ */
+
+test("safeTotalFen 溢出返回 null", () => {
+  assert.equal(safeTotalFen({ availableFen: Number.MAX_SAFE_INTEGER, frozenFen: Number.MAX_SAFE_INTEGER }), null);
+  assert.equal(safeTotalFen({ availableFen: 1000, frozenFen: 0 }), 1000);
+});
+
+test("unsafe 初始总额 + 空流水 → 拒绝（R185）", () => {
+  // available 与 frozen 各自都是安全整数，但相加溢出：总额失真。
+  const audit = auditLedgerConservation(
+    { availableFen: Number.MAX_SAFE_INTEGER, frozenFen: Number.MAX_SAFE_INTEGER },
+    [],
+    new Map(),
+  );
+  assert.equal(audit.ok, false);
+  assert.match(audit.violations.join("\n"), /初始钱包总额溢出/);
+});
+
+test("unsafe 初始总额 + 有流水 → 拒绝（R185）", () => {
+  const audit = auditLedgerConservation(
+    { availableFen: Number.MAX_SAFE_INTEGER, frozenFen: Number.MAX_SAFE_INTEGER },
+    [{ kind: "freeze", amountFen: 1 }],
+    new Map(),
+  );
+  assert.equal(audit.ok, false);
+  assert.match(audit.violations.join("\n"), /初始钱包总额溢出/);
 });
