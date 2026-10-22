@@ -25,12 +25,14 @@ they are credentials, not evidence. Reproduce via the env vars in `README.md`.
 
 ## Results (four dimensions)
 
+Live job ids (these are scheduler ids, not credentials):
+
 | Dimension | Job | Final state | ExitCode | Evidence |
 |---|---|---|---|---|
-| success | (id in run log) | COMPLETED | `0:0` | artifact `probe.out` = `exit0_probe_ok`; stdout `T22_SUCCESS <host>` |
-| failure | (id in run log) | FAILED | `1:0` | stderr `T22_FAIL_probe` captured |
-| cancel | (id in run log) | CANCELLED | `0:15` | stderr `slurmstepd: JOB ... CANCELLED AT ...` |
-| resume | (externalId = cancel job) | CANCELLED (re-read) | — | `yhqueue` shows **0** duplicate jobs → no double `yhbatch` |
+| success | 6235733 | COMPLETED | `0:0` | artifact `probe.out` = `exit0_probe_ok`; stdout `T22_SUCCESS cn6167` |
+| failure | 6235742 | FAILED | `1:0` | stderr `T22_FAIL_probe` captured |
+| cancel | 6235788 | CANCELLED | `0:15` | stderr `slurmstepd: JOB ... CANCELLED AT 04:46:11`; ran on `cn6158` |
+| resume | (externalId = 6235788) | CANCELLED (re-read) | — | `yhqueue` shows **0** duplicate jobs → no double `yhbatch` |
 
 ## What this proves / does not prove
 

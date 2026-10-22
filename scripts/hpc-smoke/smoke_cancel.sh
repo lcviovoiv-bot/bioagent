@@ -1,49 +1,111 @@
 #!/usr/bin/env bash
-# T22 smoke: cancel path — submit a sleep job then cancel, expect CA/cancelled.
-set -uo pipefail
+# scripts/hpc-smoke/smoke_cancel.sh — T22 取消路径。
+#
+# 提交一个会长时间运行的作业，随后 yhcancel 取消它，期望终态 CANCELLED，
+# 且取消后不再出现在活跃队列（无运行后代）。
+#
+# fail-closed 语义：
+#   - 预算未授权只打印 dry-run 命令并 exit 0；
+#   - 取消后若作业仍出现在队列（仍在运行），exit 非 0；
+#   - 终态非 CANCELLED 也 exit 非 0。
 
-GATEWAY="${HPC_SMOKE_GATEWAY_HOST:-}"
-USER="${HPC_SMOKE_GATEWAY_USER:-}"
-ACCOUNT="${HPC_SMOKE_ACCOUNT:-}"
-QUEUE="${HPC_SMOKE_QUEUE:-}"
-BUDGET="${BIOGENIUS_HPC_BUDGET_AUTHORIZED:-0}"
-OUTDIR="${HPC_SMOKE_OUT:-$HOME/hpc-smoke/cancel}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib.sh
+source "$SCRIPT_DIR/lib.sh"
+
+RUN_ID="$(new_run_id)"
+LOCAL_DIR="$(local_run_dir "$RUN_ID")"
+REMOTE_DIR="$(remote_run_dir "$RUN_ID")"
 JOB_TAG="hpc_smoke_cancel"
 
-mkdir -p "$OUTDIR"
-
-cat > "$OUTDIR/job_sleep.sh" <<'EOF'
-#!/bin/bash
-echo "HPC_SMOKE_CANCEL_probe start $(date -u +%H:%M:%S)"
-sleep 300
-echo "HPC_SMOKE_CANCEL_probe end (should not run if cancelled)"
-EOF
-
-YHBATCH_CMD="yhbatch -A $ACCOUNT -p $QUEUE -N 1 -n 1 -c 1 -t 00:10:00 -J $JOB_TAG -o $OUTDIR/%j.out -e $OUTDIR/%j.err $OUTDIR/job_sleep.sh"
+ACCOUNT="${HPC_SMOKE_ACCOUNT:-}"
+QUEUE="${HPC_SMOKE_QUEUE:-}"
+YHBATCH_CMD="yhbatch -A $ACCOUNT -p $QUEUE -N 1 -n 1 -c 1 -t 00:10:00 -J $JOB_TAG -o $REMOTE_DIR/%j.out -e $REMOTE_DIR/%j.err $REMOTE_DIR/job_cancel.sh"
 
 echo "[dry-run] would run: $YHBATCH_CMD"
-if [ "$BUDGET" != "1" ]; then
+
+if ! budget_authorized; then
   echo "[fail-closed] budget not authorized; set BIOGENIUS_HPC_BUDGET_AUTHORIZED=1 to submit."
   exit 0
 fi
-if [ -z "$GATEWAY" ] || [ -z "$USER" ] || [ -z "$ACCOUNT" ] || [ -z "$QUEUE" ]; then
-  echo "[fail-closed] missing HPC_SMOKE_GATEWAY_HOST / USER / ACCOUNT / QUEUE" >&2
+
+require_safe_token HPC_SMOKE_GATEWAY_HOST || exit 1
+require_safe_token HPC_SMOKE_GATEWAY_USER || exit 1
+require_safe_token HPC_SMOKE_ACCOUNT || exit 1
+require_safe_token HPC_SMOKE_QUEUE || exit 1
+SMOKE_GATEWAY="${HPC_SMOKE_GATEWAY_HOST}"
+SMOKE_USER="${HPC_SMOKE_GATEWAY_USER}"
+
+mkdir -p "$LOCAL_DIR"
+
+cat > "$LOCAL_DIR/job_cancel.sh" <<'EOF'
+#!/bin/bash
+echo "HPC_SMOKE_CANCEL $(hostname) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+sleep 600
+exit 0
+EOF
+
+echo "[stage] mkdir -p $REMOTE_DIR"
+ssh "$SMOKE_USER@$SMOKE_GATEWAY" "mkdir -p $REMOTE_DIR" || { echo "[FAIL] stage mkdir failed"; exit 1; }
+echo "[stage] scp job_cancel.sh -> $REMOTE_DIR/job_cancel.sh"
+scp "$LOCAL_DIR/job_cancel.sh" "$SMOKE_USER@$SMOKE_GATEWAY:$REMOTE_DIR/job_cancel.sh" || { echo "[FAIL] stage scp failed"; exit 1; }
+
+JOBID_OUT=$(ssh "$SMOKE_USER@$SMOKE_GATEWAY" "$YHBATCH_CMD" 2>&1)
+RC=$?
+if [ $RC -ne 0 ]; then
+  echo "[FAIL] yhbatch submit failed (rc=$RC): $JOBID_OUT"
+  exit 1
+fi
+JOBID=$(extract_job_id "$JOBID_OUT")
+if [ -z "$JOBID" ]; then
+  echo "[FAIL] could not parse job id from submit output: $JOBID_OUT"
+  exit 1
+fi
+echo "[submitted] job=$JOBID run=$RUN_ID"
+
+BUNDLE_HASH="$(file_sha256 "$LOCAL_DIR/job_cancel.sh")"
+write_submitted "$LOCAL_DIR" "$RUN_ID" "$JOBID" "$BUNDLE_HASH" "$REMOTE_DIR/job_cancel.err" "submitted"
+
+# ---- 取消 ----
+echo "[cancel] yhcancel $JOBID"
+CANCEL_OUT=$(ssh "$SMOKE_USER@$SMOKE_GATEWAY" "yhcancel $JOBID" 2>&1)
+RC=$?
+if [ $RC -ne 0 ]; then
+  echo "[FAIL] yhcancel failed (rc=$RC): $CANCEL_OUT"
   exit 1
 fi
 
-JOBID_OUT=$(ssh "$USER@$GATEWAY" "$YHBATCH_CMD" 2>&1)
-echo "$JOBID_OUT"
-JOBID=$(echo "$JOBID_OUT" | grep -oE '[0-9]+' | head -n1)
-if [ -z "$JOBID" ]; then echo "[FAIL] could not parse job id"; exit 1; fi
+# ---- 轮询：确认取消后队列无运行后代，且历史终态 CANCELLED ----
+POLL_SECONDS="${HPC_SMOKE_POLL_SECONDS:-10}"
+POLL_MAX="${HPC_SMOKE_POLL_MAX:-60}"
+STATE_LINE=""
+EXIT_LINE=""
+for i in $(seq 1 "$POLL_MAX"); do
+  sleep "$POLL_SECONDS"
+  read_probe "$JOBID"
+  # 若仍出现在活跃队列（QUEUE_ 前缀）说明还在运行
+  case "$STATE_LINE" in
+    QUEUE_*)
+      echo "[FAIL] job still running after cancel: state=$STATE_LINE"
+      exit 1
+      ;;
+  esac
+  if is_terminal_state "$STATE_LINE"; then
+    break
+  fi
+  if [ "$i" = "$POLL_MAX" ]; then
+    echo "[FAIL] timeout waiting for terminal state; last_state=$STATE_LINE"
+    exit 1
+  fi
+done
 
-echo "[submitted] job=$JOBID"
-sleep 15
-echo "[cancel] yhcancel $JOBID"
-ssh "$USER@$GATEWAY" "yhcancel $JOBID" 2>&1
-sleep 5
-ST=$(ssh "$USER@$GATEWAY" "yhacct -j $JOBID" 2>/dev/null | awk 'NR>2{print $6}')
-STQ=$(ssh "$USER@$GATEWAY" "yhqueue -j $JOBID" 2>/dev/null | awk 'NR>1{print $5}')
-echo "[result] queue_state=${STQ:-none} hist_state=${ST:-none}"
+if [ "$STATE_LINE" != "CA" ] && [ "$STATE_LINE" != "CANCELLED" ]; then
+  echo "[FAIL] unexpected terminal state=$STATE_LINE (expected CANCELLED); exit=$EXIT_LINE"
+  exit 1
+fi
+echo "[OK] job=$JOBID cancelled state=$STATE_LINE exit=$EXIT_LINE"
 
-echo "[exit-log] tail $OUTDIR/$JOBID.out:"
-ssh "$USER@$GATEWAY" "tail -n 20 $OUTDIR/$JOBID.out" 2>/dev/null
+write_submitted "$LOCAL_DIR" "$RUN_ID" "$JOBID" "$BUNDLE_HASH" "$REMOTE_DIR/job_cancel.err" "$STATE_LINE"
+
+echo "[SUCCESS] T22 cancel path verified (run=$RUN_ID job=$JOBID state=$STATE_LINE)"
+exit 0
