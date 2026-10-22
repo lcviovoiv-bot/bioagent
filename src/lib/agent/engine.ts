@@ -32,7 +32,7 @@ import {
 import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
 import { DATA_TOOL_NAMES, dataToolSchemas, runDataTool, type DataToolContext, type DataToolName } from "@/lib/agent/data-tools";
-import { biomniCatalogDigest, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
+import { biomniCatalogDigest, biomniToolSchemas, runBioAgentTool } from "@/lib/agent/biomni/registry";
 import { formatCitations, type KnowHowHit } from "@/lib/agent/knowhow";
 import { retrieveContext, toKnowHowHits } from "@/lib/rag/index";
 import { gpuTierLabel } from "@/lib/pipelines/analysis-chain";
@@ -1005,7 +1005,7 @@ async function callDeepseek(
   ];
 
   // One flat tool namespace for the model: read-only access to the user's own
-  // uploads, plus the Biomni bridge. Dispatch is by name below.
+  // uploads, plus the BioAgent bridge. Dispatch is by name below.
   const toolSchemas = () => [...dataToolSchemas(), ...biomniToolSchemas()];
 
   async function post(withTools: boolean, msgs: LlmMessage[]) {
@@ -1091,9 +1091,9 @@ export async function dispatchAgentTool(
     if (!ctx) return `错误：工具「${name}」需要项目上下文，当前不可用。`;
     return runDataTool(name as DataToolName, argsJson, ctx);
   }
-  // Routed Biomni tools need to know whose project to draft a plan into; native
+  // Routed BioAgent tools need to know whose project to draft a plan into; native
   // ones only need the caller's blobs (and some need nothing at all).
-  return runBiomniTool(name, argsJson, {
+  return runBioAgentTool(name, argsJson, {
     projectId: ctx?.projectId,
     userId: ctx?.userId,
   });

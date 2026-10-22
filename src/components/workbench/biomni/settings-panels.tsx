@@ -1,0 +1,816 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Check,
+  Cloud,
+  Database,
+  Eye,
+  EyeOff,
+  Plus,
+  Rocket,
+  Tag,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { authHeaders } from "@/lib/client-auth";
+import { SettingsCard, SettingsSwitch, Segmented } from "@/components/workbench/biomni/SettingsLayout";
+
+/* ---------------------------------------------------------------- *
+ * 个人资料 /settings/profile
+ * ---------------------------------------------------------------- */
+
+const RESEARCH_AREAS = [
+  "Genomics",
+  "Transcriptomics",
+  "Proteomics",
+  "Structural Biology",
+  "Drug Discovery",
+  "CRISPR / Gene Editing",
+  "Human Genetics",
+  "Immunology",
+  "Neuroscience",
+  "Metabolomics",
+  "Single Cell",
+  "Clinical Research",
+  "Bioinformatics",
+  "Other",
+];
+
+export function ProfilePanel() {
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+  const [email, setEmail] = useState("");
+  const [org, setOrg] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
+  const [scholar, setScholar] = useState("");
+  const [website, setWebsite] = useState("");
+  const [orcid, setOrcid] = useState("");
+  const [areas, setAreas] = useState<string[]>(["Genomics"]);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/auth/me", { headers: authHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!alive) return;
+        const nick: string = data?.user?.nickname ?? "";
+        setFirst(nick.slice(0, 1) || "C");
+        setLast(nick.slice(1, 2) || "L");
+        setOrg(data?.user?.orgName ?? "");
+        setJobTitle(data?.user?.department ?? "");
+        const phone: string = data?.user?.phone ?? "";
+        setEmail(phone ? `${phone}@phone.local` : "");
+      } catch {
+        /* 未登录时保持空态 */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const initials = `${first.slice(0, 1)}${last.slice(0, 1)}`.toUpperCase() || "CL";
+
+  return (
+    <SettingsCard title="个人资料" description="更新您的个人信息和研究详情。">
+      <div className="space-y-5">
+        <div className="flex items-center gap-4">
+          <div className="group relative">
+            <span className="relative flex h-16 w-16 shrink-0 overflow-hidden rounded-full">
+              <span className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-pink-300 via-purple-300 to-orange-300 text-lg font-medium text-foreground">
+                {initials}
+              </span>
+            </span>
+            <button
+              type="button"
+              aria-label="上传头像"
+              className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-full bg-black/40 opacity-0 transition-opacity group-hover:opacity-100"
+            >
+              <CameraIcon />
+            </button>
+            <input type="file" accept="image/*" className="hidden" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm font-medium">个人头像</p>
+            <p className="text-xs text-muted-foreground">
+              点击上传（PNG、JPG、WebP、GIF — 最大 5 MB）
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="名" htmlFor="settings-firstName">
+            <input
+              id="settings-firstName"
+              value={first}
+              onChange={(e) => setFirst(e.target.value)}
+              className={inputCls}
+            />
+          </Field>
+          <Field label="姓" htmlFor="settings-lastName">
+            <input
+              id="settings-lastName"
+              value={last}
+              onChange={(e) => setLast(e.target.value)}
+              className={inputCls}
+            />
+          </Field>
+        </div>
+
+        <div className="space-y-3 border-y border-border/30 py-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0 space-y-1">
+              <label className={labelCls}>账户邮箱</label>
+              <p className="truncate text-sm font-medium">{email || "—"}</p>
+            </div>
+            <button type="button" className={outlineBtnCls}>
+              更改邮箱
+            </button>
+          </div>
+        </div>
+
+        <Field label="所属机构" htmlFor="settings-company">
+          <input
+            id="settings-company"
+            value={org}
+            onChange={(e) => setOrg(e.target.value)}
+            placeholder="您的大学、公司或组织"
+            className={inputCls}
+          />
+        </Field>
+
+        <Field label="职位" htmlFor="settings-jobTitle">
+          <input
+            id="settings-jobTitle"
+            value={jobTitle}
+            onChange={(e) => setJobTitle(e.target.value)}
+            placeholder="例如：博士生、研究员、教授"
+            className={inputCls}
+          />
+        </Field>
+
+        <div className="space-y-2">
+          <label className={labelCls}>研究链接</label>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-normal text-muted-foreground">Google Scholar</label>
+              <input
+                value={scholar}
+                onChange={(e) => setScholar(e.target.value)}
+                placeholder="Scholar 个人资料 URL"
+                className={inputCls}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-normal text-muted-foreground">实验室或个人网站</label>
+              <input
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                placeholder="网站 URL"
+                className={inputCls}
+              />
+            </div>
+          </div>
+        </div>
+
+        <Field label="ORCID iD" htmlFor="settings-orcidId">
+          <input
+            id="settings-orcidId"
+            value={orcid}
+            onChange={(e) => setOrcid(e.target.value)}
+            placeholder="例如 0000-0002-1825-0097"
+            className={inputCls}
+          />
+        </Field>
+
+        <div className="space-y-3">
+          <label className={labelCls}>研究领域</label>
+          <div className="flex flex-wrap gap-2">
+            {RESEARCH_AREAS.map((a) => {
+              const on = areas.includes(a);
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() =>
+                    setAreas((prev) => (on ? prev.filter((x) => x !== a) : [...prev, a]))
+                  }
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-all",
+                    on
+                      ? "border-transparent bg-primary text-primary-foreground"
+                      : "border-border bg-background text-foreground hover:bg-muted",
+                  )}
+                >
+                  {on && <Check className="h-3.5 w-3.5" />}
+                  {a}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 border-t border-border/30 pt-2">
+          <button type="button" onClick={() => setSaved(true)} className={primaryBtnCls}>
+            保存
+          </button>
+          {saved && <span className="text-xs text-muted-foreground">本地已保存（后端暂无资料接口）</span>}
+        </div>
+      </div>
+    </SettingsCard>
+  );
+}
+
+/* ---------------------------------------------------------------- *
+ * 个性化 /settings/personalization
+ * ---------------------------------------------------------------- */
+
+export function PersonalizationPanel() {
+  const [lang, setLang] = useState<"python" | "r" | "any">("any");
+  const [imgFormat, setImgFormat] = useState<"png" | "svg" | "any">("any");
+  const [theme, setTheme] = useState<"classic" | "modern">("classic");
+  const [uiLang, setUiLang] = useState("中文");
+  const [instructions, setInstructions] = useState<string[]>([]);
+  const [draft, setDraft] = useState("");
+  const [reuseLast, setReuseLast] = useState(false);
+  const [autoReview, setAutoReview] = useState(true);
+  const [subAgents, setSubAgents] = useState(true);
+
+  return (
+    <SettingsCard title="个性化">
+      <div className="space-y-5">
+        <div className="space-y-2">
+          <label className={labelSmCls}>首选语言</label>
+          <Segmented
+            value={lang}
+            onChange={setLang}
+            options={[
+              { value: "python", label: "Python" },
+              { value: "r", label: "R" },
+              { value: "any", label: "Any" },
+            ]}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <label className={labelSmCls}>图像输出格式</label>
+          <Segmented
+            value={imgFormat}
+            onChange={setImgFormat}
+            options={[
+              { value: "png", label: "PNG" },
+              { value: "svg", label: "SVG" },
+              { value: "any", label: "Any" },
+            ]}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <label className={labelSmCls}>主题</label>
+          <p className="text-xs text-muted-foreground">选择应用中边框和分隔线的视觉风格。</p>
+          <Segmented
+            value={theme}
+            onChange={setTheme}
+            options={[
+              { value: "classic", label: "经典", hint: "粗黑边框搭配主色调强调" },
+              { value: "modern", label: "现代", hint: "柔和灰色边框，更轻盈的外观" },
+            ]}
+          />
+        </div>
+
+        <div className="space-y-2 border-t border-border/30 pt-2">
+          <label className={labelSmCls}>界面语言</label>
+          <p className="text-sm text-muted-foreground">选择您偏好的界面语言</p>
+          <div className="flex items-center gap-3">
+            <GlobeIcon />
+            <div className="relative">
+              <select
+                value={uiLang}
+                onChange={(e) => setUiLang(e.target.value)}
+                className="flex h-10 items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm outline-none"
+              >
+                <option>中文</option>
+                <option>英语</option>
+              </select>
+              <ChevronIcon />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2 border-t border-border/30 pt-2">
+          <label className={labelSmCls}>自定义指令</label>
+          <p className="text-xs text-muted-foreground">
+            指导 BioAgent 如何为您服务的持久指令和偏好。在下方添加条目来自定义您的体验。
+          </p>
+          <div className="space-y-3">
+            <div className="space-y-2">
+              {instructions.length === 0 ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  No custom instructions yet. Add entries below to guide how BioAgent responds to
+                  you.
+                </p>
+              ) : (
+                instructions.map((t, i) => (
+                  <div key={`${t}-${i}`} className="flex items-center gap-2 rounded-md border px-3 py-2">
+                    <span className="min-w-0 flex-1 truncate text-sm">{t}</span>
+                    <button
+                      type="button"
+                      aria-label="删除"
+                      onClick={() => setInstructions((prev) => prev.filter((_, j) => j !== i))}
+                      className="rounded p-0.5 text-muted-foreground hover:bg-accent"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="flex items-start gap-2 border-t pt-2">
+              <span className="mt-2 text-sm text-muted-foreground">•</span>
+              <div className="min-w-0 flex-1">
+                <input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && draft.trim()) {
+                      setInstructions((prev) => [...prev, draft.trim()]);
+                      setDraft("");
+                    }
+                  }}
+                  placeholder="添加新条目..."
+                  className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
+                />
+              </div>
+              <button type="button" title="展开多行输入" className={iconBtnCls}>
+                <ChevronDownIcon />
+              </button>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (draft.trim()) {
+                setInstructions((prev) => [...prev, draft.trim()]);
+                setDraft("");
+              }
+            }}
+            className={outlineBtnCls}
+          >
+            <Plus className="h-4 w-4" />
+            添加条目
+          </button>
+        </div>
+
+        <SwitchRow
+          title="使用上次会话结果"
+          desc="允许AI代理访问和引用同一项目中上次会话的结果文件。关闭可以每次重新开始。"
+          checked={reuseLast}
+          onChange={setReuseLast}
+        />
+        <SwitchRow
+          title="自动科学审查"
+          badge="实验性"
+          desc="允许代理为重要科学工作请求科学审查，并自动修正可处理的问题。"
+          checked={autoReview}
+          onChange={setAutoReview}
+        />
+        <SwitchRow
+          title="通用子代理"
+          badge="实验性"
+          desc="允许AI代理将独立的研究、检查和验证工作委派给子代理。"
+          checked={subAgents}
+          onChange={setSubAgents}
+        />
+      </div>
+    </SettingsCard>
+  );
+}
+
+/* ---------------------------------------------------------------- *
+ * 团队 /settings/team
+ * ---------------------------------------------------------------- */
+
+export function TeamPanel() {
+  return (
+    <SettingsCard title="团队" description="创建团队与同事协作，获得优先访问权限。">
+      <div>
+        <button type="button" className={primaryBtnCls}>
+          <Plus className="h-4 w-4" />
+          创建团队
+        </button>
+      </div>
+    </SettingsCard>
+  );
+}
+
+/* ---------------------------------------------------------------- *
+ * 连接器 /settings/connectors
+ * ---------------------------------------------------------------- */
+
+const CLOUD_STORES = ["Google Drive", "Dropbox", "Box"];
+
+const MCP_SERVERS = [
+  { name: "GitHub", desc: "GitHub's hosted MCP server (repos, issues, pull requests, actions)." },
+  { name: "Linear", desc: "Linear's hosted MCP server (issues, projects, comments, cycles)." },
+];
+
+export function ConnectorsPanel() {
+  const [mcp, setMcp] = useState<Record<string, boolean>>({});
+
+  return (
+    <div className="space-y-6">
+      <SettingsCard
+        title="已连接云存储"
+        description="Connect your cloud storage accounts to import files directly without downloading them first."
+        icon={<Cloud className="h-5 w-5" />}
+      >
+        <div className="space-y-3">
+          {CLOUD_STORES.map((s) => (
+            <div key={s} className="flex items-center justify-between rounded-lg border px-3 py-2">
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-medium">{s}</span>
+                <span className="text-xs text-muted-foreground">未连接</span>
+              </div>
+              <button type="button" className={outlineBtnCls}>
+                Connect
+              </button>
+            </div>
+          ))}
+        </div>
+      </SettingsCard>
+
+      <SettingsCard
+        title="MCP 连接器"
+        description="Enable the MCP servers your organization can use, then connect your account so the agent can use their tools on your behalf."
+      >
+        <div className="space-y-4">
+          {MCP_SERVERS.map((s) => (
+            <div key={s.name} className="rounded-md border p-3 opacity-70">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-medium">{s.name}</p>
+                  <p className="text-xs text-muted-foreground">{s.desc}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <SettingsSwitch
+                      label={`Enable ${s.name}`}
+                      checked={Boolean(mcp[s.name])}
+                      onChange={(v) => setMcp((prev) => ({ ...prev, [s.name]: v }))}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+          <div>
+            <button type="button" className={outlineBtnCls}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add custom connector
+            </button>
+          </div>
+        </div>
+      </SettingsCard>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- *
+ * 外部集成 /settings/integrations
+ * ---------------------------------------------------------------- */
+
+const INTEGRATIONS = [
+  { name: "Adaptyv", desc: "Adaptyv Bio Foundry API for protein characterization experiments." },
+  {
+    name: "Boltz",
+    desc: "Boltz Compute API for running Boltz structure prediction and modeling workflows.",
+  },
+  {
+    name: "NVIDIA NIM",
+    desc: "NVIDIA API key (build.nvidia.com) for any NVIDIA-hosted NIM model — biology, genomics, chemistry, and general LLMs (e.g. Evo 2, OpenFold3, AlphaFold2, RFdiffusion, plus models Phylo does not host natively).",
+  },
+  {
+    name: "DISGENET",
+    desc: "Gene-disease association database with variant-disease mappings and evidence scores.",
+  },
+  {
+    name: "OncoKB",
+    desc: "Precision oncology knowledge base for annotating mutations, copy-number alterations, fusions, and clinical actionability.",
+  },
+  {
+    name: "Synapse",
+    desc: "Sage Bionetworks data repository for sharing and accessing biomedical datasets.",
+  },
+  {
+    name: "Genomic Intelligence",
+    desc: "Hosted DNA sequence models for promoter, splice, enhancer, chromatin, expression, and gene-structure prediction.",
+  },
+];
+
+export function IntegrationsPanel() {
+  const [keys, setKeys] = useState<Record<string, string>>({});
+  const [visible, setVisible] = useState<Record<string, boolean>>({});
+
+  return (
+    <SettingsCard
+      title="外部集成"
+      description="通过提供API密钥连接外部数据源。配置后，AI代理将能够在分析会话期间访问这些数据源。"
+      icon={<Database className="h-5 w-5" />}
+    >
+      <div className="space-y-6">
+        {INTEGRATIONS.map((it) => (
+          <div key={it.name} className="space-y-3 border-b border-border/30 pb-4 last:border-b-0 last:pb-0">
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium">{it.name}</p>
+              <p className="text-sm text-muted-foreground">{it.desc}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <input
+                  type={visible[it.name] ? "text" : "password"}
+                  value={keys[it.name] ?? ""}
+                  onChange={(e) => setKeys((prev) => ({ ...prev, [it.name]: e.target.value }))}
+                  placeholder="输入API密钥"
+                  className={inputCls}
+                />
+                <button
+                  type="button"
+                  aria-label={`Show ${it.name} API key`}
+                  onClick={() => setVisible((prev) => ({ ...prev, [it.name]: !prev[it.name] }))}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {visible[it.name] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <button type="button" className={outlineBtnCls}>
+                保存
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </SettingsCard>
+  );
+}
+
+/* ---------------------------------------------------------------- *
+ * 隐私 /settings/privacy
+ * ---------------------------------------------------------------- */
+
+export function PrivacyPanel() {
+  const [optIn, setOptIn] = useState(false);
+  return (
+    <SettingsCard title="隐私">
+      <SwitchRow
+        title="帮助改善BioAgent Lab"
+        desc="允许使用您的任务会话来训练和改进Phylo AI模型。"
+        checked={optIn}
+        onChange={setOptIn}
+        bordered={false}
+      />
+    </SettingsCard>
+  );
+}
+
+/* ---------------------------------------------------------------- *
+ * 用量与账单 /settings
+ * ---------------------------------------------------------------- */
+
+export function BillingPanel({ walletFen }: { walletFen?: number }) {
+  const [fen, setFen] = useState<number | undefined>(walletFen);
+
+  useEffect(() => {
+    if (typeof walletFen === "number") return;
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/auth/me", { headers: authHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (alive) setFen(data?.wallet?.availableFen);
+      } catch {
+        /* 余额缺失时只隐藏该行 */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [walletFen]);
+
+  const usage = 0;
+  const balance = typeof fen === "number" ? (fen / 100).toFixed(0) : null;
+
+  return (
+    <SettingsCard
+      title="用量与账单"
+      description=""
+      headExtra={
+        <button type="button" className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}>
+          <Rocket className="mr-1 h-3.5 w-3.5" />
+          升级到 Pro · $100/月
+        </button>
+      }
+    >
+      <div className="space-y-4">
+        <div className="inline text-sm text-muted-foreground">
+          免费访问包含每日使用限额。超出限额后响应可能变慢，使用量过高时将暂停至次日。
+          <a
+            href="https://biomni.phylo.bio/pricing"
+            target="_blank"
+            rel="noreferrer"
+            className="ml-1 inline font-medium text-muted-foreground underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-foreground"
+          >
+            查看价格。
+          </a>
+        </div>
+
+        <div className="space-y-4">
+          <div className="text-sm">
+            <div className="flex justify-between py-2">
+              <span className="text-muted-foreground">计划</span>
+              <span className="font-medium">免费</span>
+            </div>
+            {balance !== null && (
+              <div className="flex justify-between py-2">
+                <span className="text-muted-foreground">账户余额</span>
+                <span className="font-medium tabular-nums">¥{balance}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2 pt-4">
+            <div className="border-t border-border/30 pt-4" />
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">每日用量</span>
+              <span className="font-medium">{usage}%</span>
+            </div>
+            <div role="progressbar" className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
+              <div
+                className="h-full flex-1 bg-primary transition-all"
+                style={{ width: `${Math.max(usage, 2)}%` }}
+              />
+            </div>
+            <p className="text-sm text-muted-foreground">按日重置</p>
+          </div>
+        </div>
+
+        <div className="pt-1">
+          <button
+            type="button"
+            className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Tag className="h-3.5 w-3.5" />
+            Have a coupon code?
+          </button>
+        </div>
+      </div>
+    </SettingsCard>
+  );
+}
+
+/* ---------------------------------------------------------------- *
+ * 通用片段
+ * ---------------------------------------------------------------- */
+
+const inputCls =
+  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+const labelCls = "text-sm font-medium leading-none";
+const labelSmCls = "text-sm font-medium";
+const primaryBtnCls =
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]";
+const outlineBtnCls =
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground";
+const iconBtnCls =
+  "inline-flex items-center justify-center rounded-md border border-input bg-background p-2 text-muted-foreground transition-colors hover:bg-accent";
+
+function Field({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <label className={labelCls} htmlFor={htmlFor}>
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function SwitchRow({
+  title,
+  desc,
+  checked,
+  onChange,
+  badge,
+  bordered = true,
+}: {
+  title: string;
+  desc: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  badge?: string;
+  bordered?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-center justify-between space-x-4",
+        bordered && "border-t border-border/30 pt-2",
+      )}
+    >
+      <div className="space-y-0.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm font-medium">{title}</p>
+          {badge && (
+            <div className="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+              {badge}
+            </div>
+          )}
+        </div>
+        <p className="text-sm text-muted-foreground">{desc}</p>
+      </div>
+      <SettingsSwitch checked={checked} onChange={onChange} label={title} />
+    </div>
+  );
+}
+
+function CameraIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5 text-white"
+      aria-hidden="true"
+    >
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+      <circle cx="12" cy="13" r="3" />
+    </svg>
+  );
+}
+
+function GlobeIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4 flex-shrink-0 text-muted-foreground"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+      <path d="M2 12h20" />
+    </svg>
+  );
+}
+
+function ChevronDownIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+function ChevronIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50"
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}

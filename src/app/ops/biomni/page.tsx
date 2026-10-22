@@ -33,7 +33,7 @@ const existingViews: Record<string, { href: string; label: string }> = {
 function Metric({ label, metric }: { label: string; metric?: Overview["metrics"][string] }) {
   const value = metric?.value;
   const display = value === null || value === undefined ? "—" : typeof value === "object" ? Object.entries(value).map(([k, v]) => `${k}: ${v}`).join(" · ") : value.toLocaleString();
-  return <div className="rounded-2xl border border-border bg-card p-4">
+  return <div className="rounded-lg border bg-card p-4 shadow-sm">
     <div className="text-xs text-muted-foreground">{label}</div>
     <div className="mt-2 break-words text-2xl font-semibold text-foreground">{display}</div>
     {metric?.pending !== undefined && <div className="mt-1 text-xs text-muted-foreground">待处理 {metric.pending}</div>}
@@ -41,7 +41,7 @@ function Metric({ label, metric }: { label: string; metric?: Overview["metrics"]
   </div>;
 }
 
-export default function BiomniAdminPage() {
+export default function BioAgentAdminPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [modules, setModules] = useState<Module[]>([]);
   const [configs, setConfigs] = useState<ConfigRecord[]>([]);
@@ -115,13 +115,13 @@ export default function BiomniAdminPage() {
 
   return <main className="mx-auto w-full max-w-7xl px-4 py-6 md:px-8">
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div><p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Platform administration</p>
-        <h1 className="mt-1 text-2xl font-semibold text-foreground">Biomni 管理后台</h1>
+      <div><p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">平台管理</p>
+        <h1 className="mt-1 text-2xl font-semibold text-foreground">BioAgent 管理后台</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">运行数据读取现有BioGenius数据库；参考入口按实际后端状态标记。模型调用、token和结算成本等缺失数据明确显示不可用。</p>
       </div>
       <button onClick={refresh} className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-accent">刷新</button>
     </div>
-    {error && <div role="alert" className="mt-5 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">{error}。后台数据和配置页面要求平台超级管理员。<Link className="ml-2 underline" href="/ops">前往管理员登录</Link></div>}
+    {error && <div role="alert" className="mt-5 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">{error}。后台数据和配置页面要求平台超级管理员。<Link className="ml-2 underline" href="/ops">前往管理员登录</Link></div>}
 
     <section aria-label="真实运行指标" className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Metric label="用户" metric={overview?.metrics.users} />
@@ -137,14 +137,14 @@ export default function BiomniAdminPage() {
       <Metric label="结算成本（分）" metric={overview?.metrics.settledCostFen} />
     </section>
 
-    <section className="mt-8 rounded-2xl border border-border bg-card p-5">
+    <section className="mt-8 rounded-lg border bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><h2 className="text-lg font-semibold text-foreground">28 个参考管理入口</h2><p className="mt-1 text-sm text-muted-foreground">状态描述本仓库当前能力，不代表私有上游页面已经还原。</p></div>
         <input aria-label="筛选入口" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="筛选入口" className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
       </div>
       <div className="mt-5 space-y-6">{groups.map((group) => <div key={group}>
         <h3 className="mb-2 text-sm font-medium text-foreground">{group}</h3>
-        <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[720px] text-left text-sm">
+        <div className="overflow-x-auto rounded-lg border border-border"><table className="w-full min-w-[720px] text-left text-sm">
           <thead className="bg-muted/60 text-xs text-muted-foreground"><tr><th className="px-3 py-2">入口</th><th className="px-3 py-2">状态</th><th className="px-3 py-2">数据源</th><th className="px-3 py-2">说明</th><th className="px-3 py-2">操作</th></tr></thead>
           <tbody>{visible.filter((module) => module.group === group).map((module) => <tr key={module.id} className="border-t border-border align-top">
             <td className="px-3 py-3 font-medium text-foreground">{module.label}<div className="mt-0.5 font-mono text-[11px] text-muted-foreground">/{module.id}</div></td>
@@ -157,12 +157,12 @@ export default function BiomniAdminPage() {
     </section>
 
     <section className="mt-8 grid gap-5 lg:grid-cols-[1fr_1fr]">
-      <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="rounded-lg border bg-card p-5 shadow-sm">
         <h2 className="text-lg font-semibold text-foreground">最近分析任务</h2>
         <p className="mt-1 text-sm text-muted-foreground">来自Job表；此列表不等同于模型调用或工具调用记录。</p>
         {overview?.recentJobs.length ? <div className="mt-4 divide-y divide-border">{overview.recentJobs.map((job) => <div key={job.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><div><div className="font-medium text-foreground">{job.pipelineId}</div><div className="font-mono text-xs text-muted-foreground">{job.id} · {job.adapter}</div></div><div className="text-right text-xs text-muted-foreground">{job.status}<div>{new Date(job.createdAt).toLocaleString()}</div></div></div>)}</div> : <p className="mt-4 text-sm text-muted-foreground">暂无可显示任务。</p>}
       </div>
-      <form onSubmit={publishConfig} className="rounded-2xl border border-border bg-card p-5">
+      <form onSubmit={publishConfig} className="rounded-lg border bg-card p-5 shadow-sm">
         <h2 className="text-lg font-semibold text-foreground">版本化配置发布</h2>
         <p className="mt-1 text-sm text-muted-foreground">发布写入全局配置和不可变变更记录；目前不接管运行时provider密钥，secret字段和值会被拒绝。</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">

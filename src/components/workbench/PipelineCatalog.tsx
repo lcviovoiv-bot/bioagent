@@ -2,10 +2,10 @@
 
 import type { ReactNode } from "react";
 import { Typography } from "@heroui/react";
-import { pipelinesByBiomniDomain } from "@/lib/pipelines/catalog";
+import { pipelinesByBioAgentDomain } from "@/lib/pipelines/catalog";
 
 export function PipelineCatalog({ onPick }: { onPick: (pipelineId: string) => void }) {
-  const groups = pipelinesByBiomniDomain().filter((g) => g.items.length > 0);
+  const groups = pipelinesByBioAgentDomain().filter((g) => g.items.length > 0);
   return (
     <div className="space-y-3">
       <Typography type="body-xs" color="muted">

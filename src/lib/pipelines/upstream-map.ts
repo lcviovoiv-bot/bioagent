@@ -1,21 +1,21 @@
-import type { BiomniDomain } from "@/lib/pipelines/catalog";
+import type { BioAgentDomain } from "@/lib/pipelines/catalog";
 
 export type UpstreamKind = "biomni-tool" | "biomaster-skill";
 
 export type UpstreamEntry = {
   id: string;
   kind: UpstreamKind;
-  domain: BiomniDomain;
+  domain: BioAgentDomain;
   pipelineId: string;
   shipped: boolean;
   proprietary?: boolean;
 };
 
-/** Biomni `read_module2api()` field order — identical to biomni/utils.py. */
-export const BIOMNI_CLASSIFICATION_SOURCE =
+/** BioAgent `read_module2api()` field order — identical to biomni/utils.py. */
+export const BIOAGENT_CLASSIFICATION_SOURCE =
   "upstream/biomni/biomni/utils.py:read_module2api" as const;
 
-export const BIOMNI_TOOLS: UpstreamEntry[] = [
+export const BIOAGENT_TOOLS: UpstreamEntry[] = [
   { id: "fetch_supplementary_info_from_doi", kind: "biomni-tool", domain: "literature", pipelineId: "literature-search-v1", shipped: true },
   { id: "query_arxiv", kind: "biomni-tool", domain: "literature", pipelineId: "literature-search-v1", shipped: true },
   { id: "query_scholar", kind: "biomni-tool", domain: "literature", pipelineId: "literature-search-v1", shipped: true },
@@ -430,16 +430,16 @@ export const BIOMASTER_SKILLS: UpstreamEntry[] = [
   { id: "zamushwani-single-cell-atlas", kind: "biomaster-skill", domain: "genomics", pipelineId: "scrna-seq-v1", shipped: true, proprietary: false },
 ];
 
-export const UPSTREAM_ENTRIES: UpstreamEntry[] = [...BIOMNI_TOOLS, ...BIOMASTER_SKILLS];
+export const UPSTREAM_ENTRIES: UpstreamEntry[] = [...BIOAGENT_TOOLS, ...BIOMASTER_SKILLS];
 
-export const BIOMNI_TOOL_COUNT = BIOMNI_TOOLS.length;
+export const BIOAGENT_TOOL_COUNT = BIOAGENT_TOOLS.length;
 export const BIOMASTER_SKILL_COUNT = BIOMASTER_SKILLS.length;
 export const BIOMASTER_PROPRIETARY_COUNT = BIOMASTER_SKILLS.filter((s) => s.proprietary).length;
 export const BIOMASTER_SHIPPED_COUNT = BIOMASTER_SKILLS.filter((s) => s.shipped).length;
 
 export function biomniToolsByDomain() {
-  const groups = new Map<BiomniDomain, string[]>();
-  for (const t of BIOMNI_TOOLS) {
+  const groups = new Map<BioAgentDomain, string[]>();
+  for (const t of BIOAGENT_TOOLS) {
     const list = groups.get(t.domain) ?? [];
     list.push(t.id);
     groups.set(t.domain, list);

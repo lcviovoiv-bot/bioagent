@@ -79,7 +79,7 @@ export const SKU_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
 /** Honest boundary notes when credentials / downloads are missing. */
 export const EXTERNAL_DEP_NOTES: Partial<Record<string, string>> = {
   "biogenius-v1":
-    "Biomni ~11GB data lake 非默认发货；需 LLM_API_KEY/DEEPSEEK_API_KEY；env-biomni 沙箱隔离",
+    "BioAgent ~11GB data lake 非默认发货；需 LLM_API_KEY/DEEPSEEK_API_KEY；env-biomni 沙箱隔离",
   "bulk-bridge-v1":
     "CIBERSORTx 等 signature 矩阵需 external_db 凭证；无凭证时 stub 边界，非假跑",
   "tme-immune-v1":
@@ -151,7 +151,7 @@ export function assertExternalDepsConfigured(
   );
   if (merged.includes("api_key") && !hasLlmApiKeyConfigured()) {
     throw new Error(
-      "此计划需要 LLM API Key（设置 DEEPSEEK_API_KEY 或 LLM_API_KEY）。Agent / Biomni / ToolUniverse 路径无法在缺 key 时确认执行。",
+      "此计划需要 LLM API Key（设置 DEEPSEEK_API_KEY 或 LLM_API_KEY）。Agent / BioAgent / ToolUniverse 路径无法在缺 key 时确认执行。",
     );
   }
 }

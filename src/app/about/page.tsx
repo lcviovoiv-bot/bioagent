@@ -101,7 +101,7 @@ export default function AboutPage() {
         ))}
       </ul>
 
-      <h2 className="mt-10 text-xl font-semibold">English</h2>
+      <h2 className="mt-10 text-xl font-semibold">英语</h2>
       <p lang="en" className="mt-3 leading-relaxed text-muted-foreground">
         {ENGLISH_ENTITY}
       </p>

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { OpsShell } from "@/components/ops/ops-shell";
+import { BioAgentOpsShell } from "@/components/ops/biomni-ops-shell";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
 export default function OpsLayout({ children }: { children: React.ReactNode }) {
-  return <OpsShell>{children}</OpsShell>;
+  return <BioAgentOpsShell>{children}</BioAgentOpsShell>;
 }
