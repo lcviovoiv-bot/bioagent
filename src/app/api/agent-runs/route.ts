@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { requireUserId } from "@/lib/auth";
+import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { AGENT_ENGINE_VERSION, appendRunEvent, hashPlanInputs } from "@/lib/agent/runtime/store";
 import { runtimeCostCeiling } from "@/lib/agent/runtime/billing";
+import { freezeRuntimeSubmission, reviewRuntimePlan } from "@/lib/agent/runtime/preflight";
+import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const userId = await requireUserId(req);
-  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof Response) return userId;
   const url = new URL(req.url);
   const projectId = url.searchParams.get("projectId") || undefined;
   const takeParam = Number(url.searchParams.get("take") ?? 30);
@@ -26,15 +28,18 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const userId = await requireUserId(req);
-  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof Response) return userId;
   let body: { projectId?: unknown; planId?: unknown; conversationId?: unknown; idempotencyKey?: unknown };
   try { body = await req.json() as typeof body; } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
   if (typeof body.projectId !== "string" || typeof body.planId !== "string" || typeof body.idempotencyKey !== "string" || body.idempotencyKey.length < 8 || body.idempotencyKey.length > 160) {
     return NextResponse.json({ error: "projectId, planId and idempotencyKey are required" }, { status: 400 });
   }
   const prior = await prisma.agentRun.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: body.idempotencyKey } } });
-  if (prior) return NextResponse.json({ run: prior, idempotentReplay: true });
+  if (prior) {
+    if (prior.projectId !== body.projectId || prior.planId !== body.planId || (typeof body.conversationId === "string" && prior.conversationId !== body.conversationId)) return NextResponse.json({ error: "idempotency_key_conflict" }, { status: 409 });
+    return NextResponse.json({ run: prior, idempotentReplay: true });
+  }
   const project = await prisma.project.findFirst({ where: { id: body.projectId, userId }, select: { id: true } });
   if (!project) return NextResponse.json({ error: "project_not_found" }, { status: 404 });
   const plan = await prisma.analysisPlan.findFirst({ where: { id: body.planId, userId, projectId: project.id } });
@@ -54,6 +59,13 @@ export async function POST(req: Request) {
   }
   const budget = { cpuSeconds: plan.cpus * plan.timeSec, memoryMb: plan.memMb, maxToolCalls: 12, maxCostFen: runtimeCostCeiling(plan) };
   const runId = randomUUID();
+  let submissionBundle: ReturnType<typeof freezeRuntimeSubmission>;
+  let scientificReview: ReturnType<typeof reviewRuntimePlan>;
+  try {
+    submissionBundle = freezeRuntimeSubmission(params);
+    scientificReview = reviewRuntimePlan(params);
+    if (params.execution === "reviewed-upstream-tool") await readReviewedSequence({ userId, projectId: project.id, params });
+  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "runtime_preflight_failed" }, { status: 409 }); }
   try {
     const run = await prisma.$transaction(async (tx) => {
       const created = await tx.agentRun.create({ data: {
@@ -64,17 +76,20 @@ export async function POST(req: Request) {
       } });
       await tx.agentPlanRevision.create({ data: {
         id: randomUUID(), runId, revision: 1, status: "awaiting_approval",
-        planJson: JSON.stringify({ planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, estimateFen: plan.estimateFen }),
+        planJson: JSON.stringify({ planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, estimateFen: plan.estimateFen, submissionBundle, scientificReview }),
         inputHash, budgetJson: JSON.stringify(budget),
       } });
       return created;
     });
     await appendRunEvent(run.id, "plan_review", { revision: 1, status: "awaiting_approval", inputHash, budget });
-    return NextResponse.json({ run, planRevision: { revision: 1, status: "awaiting_approval", inputHash, budget } }, { status: 201 });
+    return NextResponse.json({ run, planRevision: { revision: 1, status: "awaiting_approval", inputHash, budget, scientificReview } }, { status: 201 });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "P2002") {
       const raced = await prisma.agentRun.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: body.idempotencyKey } } });
-      if (raced) return NextResponse.json({ run: raced, idempotentReplay: true });
+      if (raced) {
+        if (raced.projectId !== body.projectId || raced.planId !== body.planId || (typeof body.conversationId === "string" && raced.conversationId !== body.conversationId)) return NextResponse.json({ error: "idempotency_key_conflict" }, { status: 409 });
+        return NextResponse.json({ run: raced, idempotentReplay: true });
+      }
     }
     throw error;
   }

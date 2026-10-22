@@ -1,7 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { digest } from "@/lib/agent/runtime/store";
+import { digest, hashPlanInputs } from "@/lib/agent/runtime/store";
+import { ReviewedExecutionStopped } from "./reviewed-adapter";
+import { resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
+import { validateArtifactManifest } from "@/lib/agent/runtime/artifact";
+import { reviewRuntimePlan, verifyRuntimeSubmission } from "@/lib/agent/runtime/preflight";
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
 
@@ -76,8 +80,22 @@ export async function workOneAgentRun(): Promise<boolean> {
   let activeInvocation: string | null = null;
   let invocationIndex = 0;
   let executionStarted = false;
+  let fixedProcessClosed = false;
   const heartbeat = setInterval(() => { void heartbeatRun(candidate.id, leaseToken, controller); }, 15_000);
   try {
+    const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
+    if (!approvedPlan || approvedPlan.status !== "locked" || await hashPlanInputs(approvedPlan) !== candidate.inputHash) throw new Error("approved_plan_inputs_changed");
+    const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
+    const snapshotHash = await hashPlanInputs({ ...approvedPlan, pipelineId: String(plan.pipelineId), paramsJson: JSON.stringify(params), cpus: Number(plan.cpus), memMb: Number(plan.memMb), timeSec: Number(plan.timeSec) });
+    if (snapshotHash !== candidate.inputHash) throw new Error("approved_snapshot_changed");
+    verifyRuntimeSubmission(params, plan.submissionBundle);
+    if (params.scientificDesign !== undefined) {
+      const evidence = await prisma.agentRunEvent.findFirst({ where: { runId: candidate.id, type: "approval_evidence" }, orderBy: { seq: "desc" } });
+      if (!evidence) throw new Error("scientific_approval_evidence_missing");
+      const record = JSON.parse(evidence.payloadJson) as { revision?: number; inputHash?: string; approvedByUserId?: string; scientificReview?: { acknowledgedWarnings?: string[]; fingerprint?: string } };
+      const reviewed = reviewRuntimePlan(params, record.scientificReview?.acknowledgedWarnings ?? []);
+      if (!reviewed.submittable || reviewed.fingerprint !== record.scientificReview?.fingerprint || record.revision !== revision.revision || record.inputHash !== candidate.inputHash || record.approvedByUserId !== candidate.userId) throw new Error("scientific_approval_evidence_changed");
+    }
     const billingJob = await assertRuntimeFunded(candidate.id);
     await withLease(candidate.id, leaseToken, async (tx) => {
       await tx.job.update({ where: { id: billingJob.id }, data: { status: "running", startedAt: candidate.startedAt ?? now } });
@@ -105,6 +123,9 @@ export async function workOneAgentRun(): Promise<boolean> {
       },
     });
 
+    // This adapter returns only after the sole fixed-function child closes.
+    fixedProcessClosed = params.execution === "reviewed-upstream-tool";
+    await verifyResultArtifacts(candidate.id, result);
     const finalized = await finalizeExecution(candidate.id, leaseToken, candidate.userId, candidate.projectId, result);
     if (finalized === "lost") return false;
     await closeRuntimeBilling(candidate.id, finalized === "completed" ? "completed" : "cancelled");
@@ -114,7 +135,7 @@ export async function workOneAgentRun(): Promise<boolean> {
     // A stale worker must have no authority over events, invocations, artifacts, or funds.
     if (current?.workerLeaseToken !== leaseToken) return false;
     if (current.cancelRequestedAt || current.status === "cancelling") {
-      if (executionStarted && !isConfirmedPreExecutionFailure(error)) {
+      if (executionStarted && !fixedProcessClosed && !(error instanceof ReviewedExecutionStopped) && !isConfirmedPreExecutionFailure(error)) {
         await markExecutionUnknown(candidate.id, leaseToken);
         return true;
       }
@@ -224,7 +245,7 @@ async function reconcileUnknownExecutions(): Promise<number> {
       catch { continue; }
       const params = approvedPlan.params && typeof approvedPlan.params === "object" ? approvedPlan.params as Record<string, unknown> : {};
       const approvedTool = typeof approvedPlan.biomniTool === "string" ? approvedPlan.biomniTool : typeof params.biomniTool === "string" ? params.biomniTool : "";
-      if (approvedTool) continue; // The native in-process path never submitted this run to the remote RPC.
+      if (approvedTool || params.execution === "reviewed-upstream-tool") continue; // These paths never submitted this run to the remote RPC.
       let expectedDigest: string;
       try { expectedDigest = approvedSnapshotDigest(run, revision); }
       catch { continue; }
@@ -271,6 +292,7 @@ function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: Date | 
 async function finalizeRecoveredExecution(run: {
   id: string; userId: string; projectId: string; updatedAt: Date;
 }, outcome: RecoveredOutcome): Promise<boolean> {
+  if (outcome.status === "completed") await verifyResultArtifacts(run.id, outcome.result);
   return prisma.$transaction(async (tx) => {
     const status = outcome.status;
     const changed = await tx.agentRun.updateMany({
@@ -302,6 +324,15 @@ async function finalizeRecoveredExecution(run: {
     }
     return true;
   });
+}
+
+async function verifyResultArtifacts(runId: string, result: ExecutionResult) {
+  for (const artifact of result.artifacts ?? []) {
+    const meta = artifact.metadata && typeof artifact.metadata === "object" ? artifact.metadata as Record<string, unknown> : {};
+    const origin = meta.origin as { runId?: unknown } | undefined;
+    if (origin?.runId !== runId || !validateArtifactManifest({ ...artifact, origin }).valid) throw new Error("artifact_manifest_invalid");
+    await resolveRunArtifactBytes({ runId, uri: artifact.uri, sha256: artifact.sha256, sizeBytes: artifact.sizeBytes! });
+  }
 }
 
 function isConfirmedPreExecutionFailure(error: unknown) {

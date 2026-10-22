@@ -3,17 +3,22 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { mkdtempSync } from "node:fs";
+import { chmod, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { computeRpcRequestDigest, workOneAgentRun } from "../services/biomni-worker/worker";
 import { prisma as appPrisma } from "../src/lib/db";
+import { hashPlanInputs } from "../src/lib/agent/runtime/store";
+import { resolveRunArtifactBytes, stageRunArtifact } from "../src/lib/agent/runtime/artifact-storage";
 import { coreHourFen } from "../src/lib/money";
 import { pipelinePriceFen } from "../src/lib/pipelines/catalog";
 
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-runtime-reconcile-")), "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
+const artifactRoot = mkdtempSync(join(tmpdir(), "biomni-runtime-artifacts-"));
 process.env.DATABASE_URL = dbUrl;
+process.env.BIOGENIUS_ARTIFACT_ROOT = artifactRoot;
 process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:8765";
 process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token-for-runtime-reconciliation-0001";
 
@@ -32,6 +37,7 @@ after(async () => {
   const fs = await import("node:fs/promises");
   await fs.rm(dbFile, { force: true });
   await fs.rm(`${dbFile}-journal`, { force: true });
+  await fs.rm(artifactRoot, { recursive: true, force: true });
 });
 
 let userSequence = 0;
@@ -47,9 +53,9 @@ async function seedUnknown(label: string) {
     userId, projectId: project.id, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify({ inputFileIds: [] }),
     cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
   } });
-  const requestPlan = { planId: plan.id, pipelineId: plan.pipelineId, params: { goal: "reconcile test" }, cpus: 1, memMb: 512, timeSec: 30 };
+  const requestPlan = { planId: plan.id, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec };
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12 };
-  const inputHash = "a".repeat(64);
+  const inputHash = await hashPlanInputs(plan);
   const revision = await appPrisma.agentPlanRevision.create({ data: {
     runId, revision: 1, status: "approved", planJson: JSON.stringify(requestPlan), inputHash, budgetJson: JSON.stringify(budget), approvedByUserId: userId,
   } });
@@ -95,6 +101,12 @@ describe("remote execution outcome reconciliation", () => {
 
   it("recovers a digest-matched completion once and settles the frozen wallet", async () => {
     const seeded = await seedUnknown("completed");
+    const artifactBytes = Buffer.from("verified recovered artifact\n", "utf8");
+    const staged = await stageRunArtifact({
+      runId: seeded.run.id, ownerUserId: seeded.userId, projectId: seeded.run.projectId,
+      name: "result.txt", mediaType: "text/plain", bytes: artifactBytes,
+      origin: { kind: "a1-output", runId: seeded.run.id, revision: 1 },
+    });
     const expectedDigest = pyDigest({ runId: seeded.run.id, inputHash: seeded.inputHash, revision: 1, budget: seeded.budget, plan: seeded.plan });
     let gets = 0;
     let posts = 0;
@@ -110,7 +122,7 @@ describe("remote execution outcome reconciliation", () => {
       return jsonResponse(200, {
         runId: seeded.run.id, revision: 1, requestDigest: expectedDigest, status: "completed",
         endedAt: new Date(seeded.run.startedAt!.getTime() + 3_000).toISOString(),
-        response: { text: "remote result", artifacts: [{ name: "result.txt", uri: "artifact://result", mediaType: "text/plain", sizeBytes: 12, sha256: "b".repeat(64) }] },
+        response: { text: "remote result", artifacts: [{ ...staged, metadata: { origin: staged.origin } }] },
       });
     };
     try {
@@ -124,6 +136,8 @@ describe("remote execution outcome reconciliation", () => {
     assert.ok(run.billingSettledAt);
     const artifacts = await appPrisma.agentArtifact.findMany({ where: { runId: run.id } });
     assert.equal(artifacts.length, 1);
+    assert.equal(artifacts[0].uri, staged.uri);
+    assert.deepEqual(await resolveRunArtifactBytes({ runId: run.id, uri: artifacts[0].uri, sha256: artifacts[0].sha256, sizeBytes: artifacts[0].sizeBytes }), artifactBytes);
     const events = await appPrisma.agentRunEvent.findMany({ where: { runId: run.id }, orderBy: { seq: "asc" } });
     assert.deepEqual(events.map((event) => event.type), ["artifact", "completed"]);
     const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: seeded.jobId } });
@@ -135,6 +149,58 @@ describe("remote execution outcome reconciliation", () => {
     assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 1);
     assert.equal(await workOneAgentRun(), false);
     assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 1);
+  });
+
+  it("keeps completion unknown when a recovered artifact is missing or tampered", async () => {
+    const missing = await seedUnknown("missing-recovered-artifact");
+    const tampered = await seedUnknown("tampered-recovered-artifact");
+    const bytes = Buffer.from("expected artifact bytes\n", "utf8");
+    const missingArtifact = await stageRunArtifact({
+      runId: missing.run.id, ownerUserId: missing.userId, projectId: missing.run.projectId,
+      name: "result.txt", mediaType: "text/plain", bytes,
+      origin: { kind: "a1-output", runId: missing.run.id, revision: 1 },
+    });
+    const tamperedArtifact = await stageRunArtifact({
+      runId: tampered.run.id, ownerUserId: tampered.userId, projectId: tampered.run.projectId,
+      name: "result.txt", mediaType: "text/plain", bytes,
+      origin: { kind: "a1-output", runId: tampered.run.id, revision: 1 },
+    });
+    await rm(join(artifactRoot, missing.run.id, missingArtifact.sha256));
+    const tamperedPath = join(artifactRoot, tampered.run.id, tamperedArtifact.sha256);
+    await chmod(tamperedPath, 0o600);
+    await writeFile(tamperedPath, "tampered bytes\n");
+
+    const fixtures = [
+      { fixture: missing, artifact: missingArtifact },
+      { fixture: tampered, artifact: tamperedArtifact },
+    ];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+      const runId = new URL(String(input)).pathname.split("/").at(-1)!;
+      const pair = fixtures.find(({ fixture }) => fixture.run.id === runId)!;
+      const requestDigest = pyDigest({ runId, inputHash: pair.fixture.inputHash, revision: 1, budget: pair.fixture.budget, plan: pair.fixture.plan });
+      return jsonResponse(200, {
+        runId, revision: 1, requestDigest, status: "completed",
+        endedAt: new Date(pair.fixture.run.startedAt!.getTime() + 3_000).toISOString(),
+        response: { text: "must remain unknown", artifacts: [{ ...pair.artifact, metadata: { origin: pair.artifact.origin } }] },
+      });
+    };
+    try {
+      assert.equal(await workOneAgentRun(), false);
+      assert.equal(await workOneAgentRun(), false);
+    } finally { globalThis.fetch = originalFetch; }
+
+    for (const { fixture } of fixtures) {
+      const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: fixture.run.id } });
+      const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: fixture.jobId } });
+      const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: fixture.userId } });
+      assert.equal(run.status, "execution_unknown");
+      assert.equal(run.billingSettledAt, null);
+      assert.equal(bill.status, "running");
+      assert.equal(wallet.frozenFen, 1000);
+      assert.equal(await appPrisma.agentArtifact.count({ where: { runId: run.id } }), 0);
+      await appPrisma.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown" } });
+    }
   });
 
   it("keeps unproven, missing and digest-mismatched remote outcomes frozen", async () => {

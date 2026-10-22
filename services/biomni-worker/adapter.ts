@@ -1,4 +1,5 @@
 import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
+import { executeReviewedTool } from "./reviewed-adapter";
 
 export type ApprovedExecution = {
   runId: string;
@@ -87,6 +88,7 @@ async function readJsonLimited(response: Response): Promise<unknown | null> {
  */
 export async function executeApprovedPlan(input: ApprovedExecution): Promise<ExecutionResult> {
   const params = input.plan.params && typeof input.plan.params === "object" ? input.plan.params as Record<string, unknown> : {};
+  if (params.execution === "reviewed-upstream-tool") return executeReviewedTool(input);
   const toolName = typeof input.plan.biomniTool === "string" ? input.plan.biomniTool : typeof params.biomniTool === "string" ? params.biomniTool : "";
   if (toolName) {
     const tool = biomniTool(toolName);
