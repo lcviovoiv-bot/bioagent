@@ -18,6 +18,14 @@ export interface Actor {
   orgId: string;
 }
 
+/** 合法角色枚举。 */
+export const ORG_ROLES = ["member", "org-admin", "platform-admin"] as const;
+export type OrgRole = (typeof ORG_ROLES)[number];
+
+function isOrgRole(v: unknown): v is OrgRole {
+  return typeof v === "string" && (ORG_ROLES as readonly string[]).includes(v);
+}
+
 /** 一个资源访问请求：谁（actor）访问哪个组织的哪个资源。 */
 export interface ResourceAccess {
   actor: Actor;
@@ -42,6 +50,10 @@ export const SENSITIVE_KEY_PATTERNS: RegExp[] = [
  * 跨组织访问（actor.orgId !== resourceOrgId）必须被拒绝，这是多租户隔离的硬红线。
  */
 export function assertCrossOrgIsolation(access: ResourceAccess): { ok: true } | { ok: false; reason: string } {
+  // 标识字段必须非空：空 userId/orgId 无法建立授权主体，一律拒绝（fail-closed）。
+  if (!access.actor.userId.trim() || !access.actor.orgId.trim()) {
+    return { ok: false, reason: "访问者标识不完整：userId 与 orgId 均不能为空" };
+  }
   if (access.actor.orgId !== access.resourceOrgId) {
     return {
       ok: false,
@@ -78,8 +90,9 @@ export function redactSensitiveFields(fields: LogField[]): {
 }
 
 function isMasked(value: string): boolean {
-  // 掩码形态：全 "*" 或含 "[REDACTED]" / "***" 标记。
-  return /^\*+$/.test(value) || value.includes("[REDACTED]") || value.includes("***");
+  // 掩码形态：全 "*"，或含 "[REDACTED]" 标记。注意不能把「含 *** 的明文前缀」
+  // 误判为已掩码 —— 例如 "sk-live-****" 仍泄漏了明文前缀，必须判定为未掩码。
+  return /^\*+$/.test(value) || value.includes("[REDACTED]");
 }
 
 function maskValue(value: string): string {
@@ -111,8 +124,13 @@ export const ACTION_MIN_ROLE: Record<PermissionAction, "member" | "org-admin" | 
  */
 export function assertActionAuthorized(
   req: PermissionRequest,
-  actorRole: "member" | "org-admin" | "platform-admin",
+  actorRole: string,
 ): { ok: true } | { ok: false; reason: string } {
+  // 非法角色枚举必须显式拒绝：运行时可能传入未在 ORG_ROLES 内的值，
+  // 不能因 rank 查表得 undefined 而 fail-open 放行（fail-closed）。
+  if (!isOrgRole(actorRole)) {
+    return { ok: false, reason: `非法角色：${actorRole}（不在 member/org-admin/platform-admin 内）` };
+  }
   // 跨组织操作目标：platform-admin 可跨组织，org-admin 仅限本组织，member 仅限本组织。
   const crossOrg = req.actor.orgId !== req.targetOrgId;
   if (crossOrg && actorRole !== "platform-admin") {
@@ -123,7 +141,7 @@ export function assertActionAuthorized(
   }
 
   const min = ACTION_MIN_ROLE[req.action];
-  const rank: Record<string, number> = { member: 0, "org-admin": 1, "platform-admin": 2 };
+  const rank: Record<OrgRole, number> = { member: 0, "org-admin": 1, "platform-admin": 2 };
   if (rank[actorRole] < rank[min]) {
     return {
       ok: false,
