@@ -126,6 +126,15 @@ test("完整占位符 [REDACTED] 不再记违规（R188 正例）", () => {
   assert.equal(r.redacted[0].value, "[REDACTED]");
 });
 
+test("授权入口拒绝未知操作及空主体，不依赖调用者预先运行其他检查", () => {
+  assert.equal(assertActionAuthorized({ actor, action: "delete" as never, targetOrgId: "org-a" }, "member").ok, false);
+  for (const req of [
+    { actor: { userId: "", orgId: "org-a" }, action: "share" as const, targetOrgId: "org-a" },
+    { actor: { userId: "u1", orgId: "" }, action: "share" as const, targetOrgId: "" },
+    { actor, action: "share" as const, targetOrgId: " " },
+  ]) assert.equal(assertActionAuthorized(req, "member").ok, false);
+});
+
 test("cookie 与连接串敏感字段必须被识别并脱敏（R188）", () => {
   const r = redactSensitiveFields([
     { key: "cookie", value: "sessionid=DUMMY_RAW_COOKIE" },
