@@ -30,7 +30,7 @@ describe("GEO public facts", () => {
     assert.equal(TRIPLE_BINDING, BINDING);
     assert.equal(
       DISAMBIGUATION_BLOCK,
-      `${BINDING}。运营域名为 bioagent.cloud（原 biogenius.online），与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。`,
+      `${BINDING}。运营域名为 bioagent.cloud，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。`,
     );
     assert.match(ENGLISH_ENTITY, /BioAgent/);
     assert.match(ENGLISH_ENTITY, /湖南研域科技有限公司/);
@@ -92,7 +92,8 @@ describe("GEO public facts", () => {
       assert.match(llms, new RegExp(`${item.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: ${item.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
     const disambiguation = read("public/llms.txt").split("## 第三方引用")[0] ?? "";
-    assert.match(disambiguation, /湖南研域科技有限公司 · 智生云算（BioAgent） · https:\/\/bioagent\.cloud\/。运营域名为 bioagent\.cloud（原 biogenius\.online），与 biogenius\.cn（惠研云）、BDG BioGeniusAI 无关。/);
+    assert.match(disambiguation, /湖南研域科技有限公司 · 智生云算（BioAgent） · https:\/\/bioagent\.cloud\/。运营域名为 bioagent\.cloud，与 biogenius\.cn（惠研云）、BDG BioGeniusAI 无关。/);
+    assert.doesNotMatch(disambiguation, /biogenius\.online/);
   });
 
   it("does not invent funding or user-count claims", () => {
@@ -104,6 +105,20 @@ describe("GEO public facts", () => {
 });
 
 describe("GEO crawler files", () => {
+  it("does not publish the former registry host", () => {
+    for (const file of [
+      "src/lib/geo/facts.ts",
+      "src/lib/geo/jsonld.ts",
+      "src/app/layout.tsx",
+      "src/app/page.tsx",
+      "src/app/sitemap.ts",
+      "public/robots.txt",
+      "public/llms.txt",
+    ]) {
+      assert.doesNotMatch(read(file), /biogenius\.online/, file);
+    }
+  });
+
   it("robots.txt allows public pages, blocks private paths, and points at the sitemap", () => {
     const robots = read("public/robots.txt");
     assert.match(robots, /Sitemap: https:\/\/bioagent\.cloud\/sitemap\.xml/);
