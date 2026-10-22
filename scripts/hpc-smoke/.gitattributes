@@ -1,0 +1,4 @@
+# T22 HPC smoke scripts run on the Tianhe cluster, which must be LF
+# (yhbatch rejects CRLF: "Batch script contains DOS line breaks").
+# Local attribute so we don't touch the repo-root .gitattributes.
+*.sh text eol=lf
