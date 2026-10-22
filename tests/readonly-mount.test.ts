@@ -130,6 +130,7 @@ test("全绿绑定 → 产出只读挂载 spec", () => {
     assembly: goodAssembly(),
     isGpuWeights: false,
     gpuValidated: false,
+    verifiedManifestSha256: "a".repeat(64),
   });
   assert.equal(r.ok, true);
   if (r.ok) {
@@ -140,6 +141,30 @@ test("全绿绑定 → 产出只读挂载 spec", () => {
   }
 });
 
+test("缺真实 verifiedManifestSha256 → 综合拒绝（CTRL-208）", () => {
+  const r = resolveReadonlyMount({
+    binding: binding(),
+    registryRoot: "/data/refs",
+    assembly: goodAssembly(),
+    isGpuWeights: false,
+    gpuValidated: false,
+    verifiedManifestSha256: null,
+  });
+  assert.equal(r.ok, false);
+});
+
+test("声明 contentHash 与 registry 实际 manifest hash 不一致 → 综合拒绝", () => {
+  const r = resolveReadonlyMount({
+    binding: binding(),
+    registryRoot: "/data/refs",
+    assembly: goodAssembly(),
+    isGpuWeights: false,
+    gpuValidated: false,
+    verifiedManifestSha256: "b".repeat(64),
+  });
+  assert.equal(r.ok, false);
+});
+
 test("缺 hash → 综合拒绝", () => {
   const r = resolveReadonlyMount({
     binding: binding({ contentHash: null }),
@@ -147,6 +172,7 @@ test("缺 hash → 综合拒绝", () => {
     assembly: goodAssembly(),
     isGpuWeights: false,
     gpuValidated: false,
+    verifiedManifestSha256: "a".repeat(64),
   });
   assert.equal(r.ok, false);
 });
@@ -158,6 +184,7 @@ test("非法 resourceId（注入宿主路径）→ 综合拒绝", () => {
     assembly: goodAssembly(),
     isGpuWeights: false,
     gpuValidated: false,
+    verifiedManifestSha256: "a".repeat(64),
   });
   assert.equal(r.ok, false);
 });
@@ -169,6 +196,7 @@ test("装配缺库 → 综合拒绝", () => {
     assembly: { ...goodAssembly(), missingLibs: ["uniref100"] },
     isGpuWeights: false,
     gpuValidated: false,
+    verifiedManifestSha256: "a".repeat(64),
   });
   assert.equal(r.ok, false);
 });
@@ -180,6 +208,7 @@ test("GPU 权重未验证 → 综合拒绝", () => {
     assembly: goodAssembly(),
     isGpuWeights: true,
     gpuValidated: false,
+    verifiedManifestSha256: "a".repeat(64),
   });
   assert.equal(r.ok, false);
 });

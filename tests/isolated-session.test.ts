@@ -6,6 +6,7 @@ import {
   assertResourceLimitsValid,
   checkpointSessionState,
   assertCheckpointRestorable,
+  assertCheckpointScopeMatches,
   shouldRestoreCheckpoint,
   assertCrossProjectAccessDenied,
   assertEscapeProcessCleanup,
@@ -103,18 +104,40 @@ test("非法 seq（NaN/负/小数）→ 拒绝", () => {
 });
 
 test("重启恢复：缺变量 → 拒绝；全变量在快照 → 通过", () => {
-  const cp: SessionCheckpoint = {
-    sessionId: "s1",
-    persistedNames: ["x", "y"],
-    snapshot: { x: 1 },
-    seq: 3,
-  };
+  const base = { sessionId: "s1", ownerId: "u1", projectId: "p1" as string | null, schemaVersion: 1 };
+  const cp: SessionCheckpoint = { ...base, persistedNames: ["x", "y"], snapshot: { x: 1 }, seq: 3 };
   const r = assertCheckpointRestorable(cp, ["x", "y"]);
   assert.equal(r.ok, false);
   if (!r.ok) assert.match(r.reason, /无法显式恢复/);
 
   const cp2: SessionCheckpoint = { ...cp, snapshot: { x: 1, y: 2 } };
   assert.equal(assertCheckpointRestorable(cp2, ["x", "y"]).ok, true);
+});
+
+test("缺身份字段的旧快照 → assertCheckpointRestorable 拒绝（便利入口不可绕过）", () => {
+  const ok = { sessionId: "s1", ownerId: "u1", projectId: "p1" as string | null, schemaVersion: 1, persistedNames: ["x"], snapshot: { x: 1 }, seq: 1 };
+  assert.equal(assertCheckpointRestorable({ ...ok, ownerId: undefined }, ["x"]).ok, false);
+  assert.equal(assertCheckpointRestorable({ ...ok, ownerId: "" }, ["x"]).ok, false);
+  assert.equal(assertCheckpointRestorable({ ...ok, projectId: undefined }, ["x"]).ok, false);
+  assert.equal(assertCheckpointRestorable({ ...ok, schemaVersion: undefined }, ["x"]).ok, false);
+  assert.equal(assertCheckpointRestorable({ ...ok, schemaVersion: -1 }, ["x"]).ok, false);
+  assert.equal(assertCheckpointRestorable({ ...ok, schemaVersion: 1.5 }, ["x"]).ok, false);
+});
+
+test("检查点身份完整性：projectId 显式 null 必须与可信 scope 一致", () => {
+  const scope = { sessionId: "s1", ownerId: "u1", projectId: "p1" as string | null, schemaVersion: 1 };
+  const mk = (projectId: string | null | undefined) => ({ sessionId: "s1", ownerId: "u1", projectId, schemaVersion: 1, persistedNames: [], snapshot: {}, seq: 1 }) as SessionCheckpoint;
+  // null 快照 vs 非 null scope → 拒绝
+  assert.equal(assertCheckpointScopeMatches(mk(null), scope).ok, false);
+  // 非 null 快照 vs null scope → 拒绝
+  assert.equal(assertCheckpointScopeMatches(mk("p1"), { ...scope, projectId: null }).ok, false);
+  // 双方一致 null → 通过
+  assert.equal(assertCheckpointScopeMatches(mk(null), { ...scope, projectId: null }).ok, true);
+  // 缺失 projectId → 拒绝（不得退化为跳过）
+  assert.equal(assertCheckpointScopeMatches(mk(undefined), scope).ok, false);
+  // 缺失 ownerId / schemaVersion → 拒绝
+  assert.equal(assertCheckpointScopeMatches({ ...mk("p1"), ownerId: undefined }, scope).ok, false);
+  assert.equal(assertCheckpointScopeMatches({ ...mk("p1"), schemaVersion: undefined }, scope).ok, false);
 });
 
 test("旧快照不得覆盖新状态：seq 更小不恢复", () => {

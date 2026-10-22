@@ -31,7 +31,7 @@
 export interface ReadonlyBinding {
   resourceId: string;
   version: string;
-  /** 内容 hash（null = 未校验，禁止绑定）。 */
+  /** 内容 hash（null = 未校验，禁止绑定）。必须是 64 位十六进制 SHA-256。 */
   contentHash: string | null;
 }
 
@@ -90,15 +90,46 @@ export function deriveContainerAlias(resourceId: string, version: string): strin
 }
 
 /* ------------------------------------------------------------------ *
- * 门禁一：绑定完整（hash 不得为 null）
+ * 门禁一：绑定完整（hash 不得为 null，且必须是合法 SHA-256）
  * ------------------------------------------------------------------ */
 
+const SHA256 = /^[a-f0-9]{64}$/;
+
+/**
+ * 声明层的 contentHash 必须是一个真实 64 位十六进制 SHA-256。一个 truthy 字符串
+ * 不是校验结果 —— 只有由 registry.ts 从实际 bytes 重算出来的 digest 才能作为事实源。
+ */
 export function assertBindingComplete(b: ReadonlyBinding): { ok: true } | { ok: false; reason: string } {
   if (!b.resourceId.trim() || !b.version.trim()) {
     return { ok: false, reason: "绑定不完整：resourceId 与 version 不能为空" };
   }
   if (!b.contentHash) {
     return { ok: false, reason: `资源 ${b.resourceId}@${b.version} 缺内容 hash，未校验禁止绑定` };
+  }
+  if (!SHA256.test(b.contentHash)) {
+    return { ok: false, reason: `资源 ${b.resourceId}@${b.version} 的 contentHash 不是合法 SHA-256` };
+  }
+  return { ok: true };
+}
+
+/**
+ * 组合门禁（与 registry.ts 实际校验结合）：声明的 contentHash 必须与 registry.ts
+ * 从磁盘真实 bytes 重算出的 manifestSha256 一致。`verifiedManifestSha256` 只能来自
+ * `registry.ts` 的 `validateReferenceVersion`（读盘 + 逐文件 sha256），不能是调用方
+ * 自行编造/转发的声明。二者不一致即拒绝 —— 这是「truthy hash 不算校验」的执行点。
+ */
+export function assertManifestHashVerified(
+  binding: ReadonlyBinding,
+  verifiedManifestSha256: string | null,
+): { ok: true } | { ok: false; reason: string } {
+  if (!binding.contentHash || !SHA256.test(binding.contentHash)) {
+    return { ok: false, reason: `资源 ${binding.resourceId}@${binding.version} 未提供合法 contentHash，无法对齐真实 manifest hash` };
+  }
+  if (!verifiedManifestSha256 || !SHA256.test(verifiedManifestSha256)) {
+    return { ok: false, reason: `资源 ${binding.resourceId}@${binding.version} 缺少 registry.ts 实际重算的 manifest hash，禁止声明已校验` };
+  }
+  if (binding.contentHash !== verifiedManifestSha256) {
+    return { ok: false, reason: `资源 ${binding.resourceId}@${binding.version} 声明 hash 与 registry 实际 manifest hash 不一致，禁止绑定` };
   }
   return { ok: true };
 }
@@ -157,6 +188,12 @@ export function assertGpuVerified(input: {
 /**
  * 把一条资源绑定解析成可挂载的只读 spec。宿主路径只由服务端 registry root 派生，
  * 客户端无法注入；四项门禁任一不满足即拒绝。
+ *
+ * 关键接线（CTRL-208）：本函数不再接受「truthy contentHash 即算已校验」。调用方
+ * 必须先经 registry.ts 的 `validateReferenceVersion` 读盘重算得到真实 manifest hash，
+ * 通过 `verifiedManifestSha256` 传入；本函数会强制用 `assertManifestHashVerified` 对齐
+ * 声明的 contentHash 与实际 manifest bytes 摘要，不一致即拒绝。任何声称「已核验挂载」
+ * 而缺真实 verifiedManifestSha256 的调用都 fail-closed。
  */
 export function resolveReadonlyMount(input: {
   binding: ReadonlyBinding;
@@ -164,9 +201,15 @@ export function resolveReadonlyMount(input: {
   assembly: AssemblyState;
   isGpuWeights: boolean;
   gpuValidated: boolean;
+  /** registry.ts 读盘重算出的真实 manifest hash（不可由调用方编造/转发声明）。 */
+  verifiedManifestSha256: string | null;
 }): MountCheck {
   const b = assertBindingComplete(input.binding);
   if (b.ok === false) return b;
+
+  // CTRL-208：强制对齐声明的 contentHash 与 registry 实际 manifest bytes 摘要。
+  const verified = assertManifestHashVerified(input.binding, input.verifiedManifestSha256);
+  if (verified.ok === false) return verified;
 
   let hostPath: string;
   let containerAlias: string;

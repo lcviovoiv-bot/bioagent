@@ -51,6 +51,8 @@ export interface MountPreflight {
   gpuWeights: boolean;
   /** GPU 权重真实运行验证状态（gpuWeights=true 时生效）。 */
   gpuWeightsStatus: GpuWeightsStatus;
+  /** registry.ts 读盘重算出的真实 manifest hash（不可由调用方编造/转发声明）。 */
+  verifiedManifestHash: string | null;
 }
 
 /**
@@ -62,6 +64,28 @@ export function assertBindingComplete(binding: ReferenceBinding): { ok: true } |
   }
   if (!binding.hash) {
     return { ok: false, reason: `参考库 ${binding.resourceId}@${binding.version} 缺少内容 hash，未校验禁止绑定` };
+  }
+  return { ok: true };
+}
+
+/**
+ * 组合门禁（与 registry.ts 实际校验结合）：声明层的 hash 只能算「声明」，不能算
+ * 「已校验」。只有当它与 registry.ts 从磁盘真实 bytes 重算出的 manifest 摘要一致时
+ * 才可判定内容可用。`verifiedManifestHash` 只能来自 registry.ts 的读盘 + 逐文件 hash，
+ * 不能是调用方转发/编造的声明；二者不一致即拒绝。这是「truthy hash 不算校验」的执行点。
+ */
+export function assertReferenceHashVerified(
+  binding: ReferenceBinding,
+  verifiedManifestHash: string | null,
+): { ok: true } | { ok: false; reason: string } {
+  if (!binding.hash || !binding.hash.trim()) {
+    return { ok: false, reason: `参考库 ${binding.resourceId}@${binding.version} 未提供声明 hash，无法对齐真实 manifest hash` };
+  }
+  if (!verifiedManifestHash || !verifiedManifestHash.trim()) {
+    return { ok: false, reason: `参考库 ${binding.resourceId}@${binding.version} 缺少 registry.ts 实际重算的 manifest hash，禁止声明已校验` };
+  }
+  if (binding.hash !== verifiedManifestHash) {
+    return { ok: false, reason: `参考库 ${binding.resourceId}@${binding.version} 声明 hash 与 registry 实际 manifest hash 不一致，禁止绑定` };
   }
   return { ok: true };
 }
@@ -113,6 +137,12 @@ export function preflightMount(p: MountPreflight): {
 
   const b = assertBindingComplete(p.binding);
   if (b.ok === false) violations.push(b.reason);
+
+  // CTRL-208：强制对齐声明 hash 与 registry 实际 manifest bytes 摘要。
+  // 单独比较两个传入字符串的 helper 不算 proof —— 这里把 assertReferenceHashVerified
+  // 作为 preflight 的必要门禁，缺真实 verifiedManifestHash 即 fail-closed。
+  const hv = assertReferenceHashVerified(p.binding, p.verifiedManifestHash);
+  if (hv.ok === false) violations.push(hv.reason);
 
   const m = assertMountSeparated(p.mount);
   if (m.ok === false) violations.push(m.reason);

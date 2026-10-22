@@ -58,9 +58,27 @@ export interface FileHandoff {
   readBy: ExecLanguage;
 }
 
+/**
+ * 会话可信身份（scope）：把一次隔离执行绑定到 session/owner/project 与
+ * 会话版本。单调递增的 seq 只能防止旧快照回滚新状态，不能替代身份绑定 ——
+ * 一个属于 A（owner/project/session）的检查点绝不能恢复进 B 的执行器。
+ */
+export interface SessionScope {
+  /** 会话唯一标识。 */
+  sessionId: string;
+  /** 所属用户（服务端已认证主体）。 */
+  ownerId: string;
+  /** 所属项目（owner 绑定；无项目时为 null）。 */
+  projectId: string | null;
+  /** 会话契约版本，防止跨版本恢复不兼容状态。 */
+  schemaVersion: number;
+}
+
 /** 会话执行器状态。 */
 export interface SessionState {
   sessionId: string;
+  /** 会话可信身份（缺省为仅 sessionId 的退化形式，正式接入时由服务端填充）。 */
+  scope: SessionScope;
   /** 当前 namespace（跨块持久变量）。 */
   namespace: Record<string, unknown>;
   /** 当前检查点序列号（单调递增）。 */
@@ -83,9 +101,15 @@ export type SessionCheck =
   | { ok: true; value?: unknown }
   | { ok: false; reason: string };
 
-/** 检查点快照。 */
+/** 检查点快照。恢复时身份必须与执行器一致。 */
 export interface SessionCheckpoint {
   sessionId: string;
+  /** 所属用户（与 sessionId 一起构成可信身份；缺失则拒绝跨会话恢复）。 */
+  ownerId?: string;
+  /** 所属项目（owner 绑定；无项目时为 null）。 */
+  projectId?: string | null;
+  /** 会话契约版本。 */
+  schemaVersion?: number;
   seq: number;
   snapshot: Record<string, unknown>;
 }
@@ -113,11 +137,34 @@ export function isSerializable(value: unknown): boolean {
  * 会话执行器
  * ------------------------------------------------------------------ */
 
+/** 会话契约当前版本（服务端接入时与运行时一起断言）。 */
+export const SESSION_SCHEMA_VERSION = 1;
+
+/** 把 JSON 安全值深度复制一遍，断开与原 namespace 的所有引用，防止
+ * 检查点之外的修改改变已批准快照（反之亦然）。isSerializable 已保证传入
+ * 值只有 null/boolean/number/string/数组/纯对象，JSON 往返安全且能剥除
+ * 任何非 Object.prototype 原型。 */
+function deepCloneJsonSafe(value: unknown): unknown {
+  return JSON.parse(JSON.stringify(value));
+}
+
 export class SessionExecutor {
   private state: SessionState;
 
-  constructor(sessionId: string) {
-    this.state = { sessionId, namespace: {}, seq: 0, handoffs: [], processes: [] };
+  constructor(sessionId: string, scope?: Partial<Omit<SessionScope, "sessionId">>) {
+    this.state = {
+      sessionId,
+      scope: {
+        sessionId,
+        ownerId: scope?.ownerId ?? "",
+        projectId: scope?.projectId ?? null,
+        schemaVersion: scope?.schemaVersion ?? SESSION_SCHEMA_VERSION,
+      },
+      namespace: {},
+      seq: 0,
+      handoffs: [],
+      processes: [],
+    };
   }
 
   /** 读当前 namespace（跨块持久状态）。 */
@@ -173,7 +220,7 @@ export class SessionExecutor {
     return { ok: true };
   }
 
-  /** 生成检查点：只允许可序列化 namespace。 */
+  /** 生成检查点：只允许可序列化 namespace，且快照做深度复制。 */
   checkpoint(): { ok: true; checkpoint: SessionCheckpoint } | { ok: false; reason: string } {
     for (const [name, value] of Object.entries(this.state.namespace)) {
       if (!isSerializable(value)) {
@@ -185,16 +232,44 @@ export class SessionExecutor {
       ok: true,
       checkpoint: {
         sessionId: this.state.sessionId,
+        ownerId: this.state.scope.ownerId || undefined,
+        projectId: this.state.scope.projectId,
+        schemaVersion: this.state.scope.schemaVersion,
         seq: this.state.seq,
-        snapshot: { ...this.state.namespace },
+        snapshot: deepCloneJsonSafe(this.state.namespace) as Record<string, unknown>,
       },
     };
   }
 
-  /** 重启恢复：只有 seq 更新的检查点才被接受，旧快照禁止回滚。 */
+  /** 重启恢复：只有 seq 更新的检查点才被接受，旧快照禁止回滚。
+   * 并且身份必须匹配 —— 一个属于 A（session/owner/project/版本）的检查点
+   * 绝不能恢复进 B 的执行器（单调 seq 不能替代身份绑定）。快照做深度复制。 */
   restore(checkpoint: SessionCheckpoint): SessionCheck {
     if (!Number.isSafeInteger(checkpoint.seq) || checkpoint.seq < 0) {
       return { ok: false, reason: `检查点序列号非法：${checkpoint.seq}` };
+    }
+    // 身份绑定：sessionId 必须一致（基础），owner/project/版本必须完整声明并严格一致。
+    // 缺任一字段（旧快照）直接拒绝 —— 缺字段不得退化为「跳过校验」。
+    if (checkpoint.sessionId !== this.state.sessionId) {
+      return { ok: false, reason: `检查点属于会话 ${checkpoint.sessionId}，不能恢复到会话 ${this.state.sessionId}` };
+    }
+    if (typeof checkpoint.ownerId !== "string" || checkpoint.ownerId.trim() === "") {
+      return { ok: false, reason: "检查点缺少 owner 身份（ownerId 为空或缺失），禁止恢复" };
+    }
+    if (checkpoint.projectId === undefined) {
+      return { ok: false, reason: "检查点缺少 project 身份（projectId 未声明），禁止恢复" };
+    }
+    if (!Number.isSafeInteger(checkpoint.schemaVersion) || (checkpoint.schemaVersion as number) < 0) {
+      return { ok: false, reason: "检查点缺少契约版本（schemaVersion 非法或缺失），禁止恢复" };
+    }
+    if (checkpoint.ownerId !== this.state.scope.ownerId) {
+      return { ok: false, reason: `检查点属于 owner ${checkpoint.ownerId}，不能恢复到 owner ${this.state.scope.ownerId}` };
+    }
+    if (checkpoint.projectId !== this.state.scope.projectId) {
+      return { ok: false, reason: `检查点属于 project ${checkpoint.projectId}，不能恢复到 project ${this.state.scope.projectId}` };
+    }
+    if (checkpoint.schemaVersion !== this.state.scope.schemaVersion) {
+      return { ok: false, reason: `检查点契约版本 ${checkpoint.schemaVersion} 与执行器版本 ${this.state.scope.schemaVersion} 不一致` };
     }
     if (checkpoint.seq <= this.state.seq) {
       return { ok: false, reason: `旧检查点（seq=${checkpoint.seq}）禁止回滚当前状态（seq=${this.state.seq}）` };
@@ -202,7 +277,7 @@ export class SessionExecutor {
     if (!isSerializable(checkpoint.snapshot)) {
       return { ok: false, reason: "检查点快照含不可序列化值，禁止恢复" };
     }
-    this.state.namespace = { ...checkpoint.snapshot };
+    this.state.namespace = deepCloneJsonSafe(checkpoint.snapshot) as Record<string, unknown>;
     this.state.seq = checkpoint.seq;
     return { ok: true };
   }
@@ -262,6 +337,6 @@ export class SessionExecutor {
 }
 
 /** 便捷构造：从已有状态恢复一个执行器。 */
-export function sessionExecutorFrom(sessionId: string): SessionExecutor {
-  return new SessionExecutor(sessionId);
+export function sessionExecutorFrom(sessionId: string, scope?: Partial<Omit<SessionScope, "sessionId">>): SessionExecutor {
+  return new SessionExecutor(sessionId, scope);
 }
