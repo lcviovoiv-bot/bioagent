@@ -22,6 +22,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Plan V2 frozen scope, handoff and generated consistency
+        run: |
+          python -B docs/biomni-rebuild/plan-20261022/build_plan.py
+          python -B docs/biomni-rebuild/plan-20261022/validate_plan.py
+          git diff --exit-code -- docs/biomni-rebuild/plan-20261022
       - name: Biomni RPC and additive migration contracts
         run: |
           python -B -S services/biomni-worker/test_rpc.py
