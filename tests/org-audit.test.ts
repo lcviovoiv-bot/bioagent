@@ -77,3 +77,26 @@ test("export 跨组织对 member 拒绝", () => {
   assert.equal(r.ok, false);
   if (!r.ok) assert.match(r.reason, /跨组织操作被拒绝/);
 });
+
+test("非法角色（不在枚举内）被显式拒绝，不 fail-open（阻断回归）", () => {
+  const req = { actor, action: "manage" as const, targetOrgId: "org-a" };
+  const r = assertActionAuthorized(req, "hacker" as unknown as "member");
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /非法角色/);
+});
+
+test("空 userId 的访问者被拒绝（阻断回归）", () => {
+  const r = assertCrossOrgIsolation({
+    actor: { userId: "", orgId: "org-a" },
+    resourceOrgId: "org-a",
+    resourceId: "r1",
+  });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /标识不完整/);
+});
+
+test("部分掩码（含明文前缀）敏感字段仍判定为违规（阻断回归）", () => {
+  const r = redactSensitiveFields([{ key: "api_key", value: "sk-live-****" }]);
+  assert.equal(r.violations.length, 1);
+  assert.equal(r.redacted[0].value, "[REDACTED]");
+});
