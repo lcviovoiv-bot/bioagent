@@ -33,12 +33,23 @@ export interface DagNode {
   produces: string[];
   /** 该能力是否已实现（false 表示「未支持」）。 */
   implemented: boolean;
+  /**
+   * 未实现能力必须显式声明不可用（true）。已实现节点此字段应为 false/缺省。
+   * 没有这个字段就无法表达「未实现但已正确标注不可用」的合法状态。
+   */
+  unavailable?: boolean;
 }
 
 /** DAG 可追溯性审计单条结果。 */
 export type DagTraceCheck =
   | { ok: true }
   | { ok: false; reason: string; nodeId: string };
+
+/** SKU 档位查询函数：由运行时注入真实 SKU_GPU_TIER 映射（或可信观测），返回该 SKU 的真实 GPU 档位；未知 SKU 返回 undefined。 */
+export type SkuTierLookup = (sku: string) => GpuTier | undefined;
+
+/** 运行时环境服务的 GPU 档位查询：返回该服务真实申报的 GPU 档位；未知服务返回 undefined。 */
+export type RuntimeEnvTierLookup = (service: string) => GpuTier | undefined;
 
 /**
  * 判定「未支持功能是否被明确标注不可用」。
@@ -47,20 +58,35 @@ export type DagTraceCheck =
  */
 export function assertUnsupportedMarked(node: DagNode): DagTraceCheck {
   if (node.implemented) return { ok: true };
+  if (node.unavailable === true) return { ok: true }; // 未实现但已显式标注不可用 = 合法状态
   return {
     ok: false,
-    reason: `节点 ${node.id}（${node.label}）未实现但未显式标注不可用，禁止暴露为可用能力`,
+    reason: `节点 ${node.id}（${node.label}）未实现但未显式标注不可用（unavailable 未置 true），禁止暴露为可用能力`,
     nodeId: node.id,
   };
 }
 
 /**
- * GPU 能力来源真实性门禁：声称 gpu_required / gpu_helpful 的节点，必须落到真实来源。
- * 「unknown」来源却声称有 GPU → 伪成功风险，必须 fail-closed。
+ * GPU 能力来源真实性门禁：声称 gpu_required / gpu_helpful 的节点，必须落到真实来源，
+ * 且该来源登记的真实档位必须与节点声称的档位一致。
+ *
+ * 判定规则（fail-closed）：
+ *  - 声称 cpu_ok → 无需 GPU 来源，通过；
+ *  - 来源 unknown → 拒绝；
+ *  - 来源 sku_table → SKU 必须存在且真实档位 >= 声称档位，否则拒绝；
+ *  - 来源 runtime_env → 服务必须申报且档位 >= 声称档位，否则拒绝。
+ *
+ * 档位强度：cpu_ok < gpu_helpful < gpu_required。
  */
-export function assertGpuSourceReal(node: DagNode): DagTraceCheck {
+export function assertGpuSourceReal(
+  node: DagNode,
+  lookup?: { skuTier?: SkuTierLookup; runtimeEnvTier?: RuntimeEnvTierLookup },
+): DagTraceCheck {
   if (node.claimedGpu === "cpu_ok") return { ok: true };
-  // 需要 GPU 的节点，来源必须是真实登记（sku_table / runtime_env），不能是 unknown。
+
+  const tierRank: Record<GpuTier, number> = { cpu_ok: 0, gpu_helpful: 1, gpu_required: 2 };
+  const claimed = tierRank[node.claimedGpu];
+
   if (node.gpuSource.kind === "unknown") {
     return {
       ok: false,
@@ -68,19 +94,48 @@ export function assertGpuSourceReal(node: DagNode): DagTraceCheck {
       nodeId: node.id,
     };
   }
+
+  if (node.gpuSource.kind === "sku_table") {
+    const sku = node.gpuSource.sku;
+    if (!lookup?.skuTier) {
+      return { ok: false, reason: `节点 ${node.id} 使用 sku_table 来源但未注入真实 SKU 档位查询，无法核验`, nodeId: node.id };
+    }
+    const real = lookup.skuTier(sku);
+    if (real === undefined) {
+      return { ok: false, reason: `节点 ${node.id} 声称 ${node.claimedGpu} 但 SKU ${sku} 不存在于真实档位映射`, nodeId: node.id };
+    }
+    if (tierRank[real] < claimed) {
+      return { ok: false, reason: `节点 ${node.id} 声称 ${node.claimedGpu} 但 SKU ${sku} 真实档位仅为 ${real}，档位不符`, nodeId: node.id };
+    }
+    return { ok: true };
+  }
+
+  // runtime_env
+  const service = node.gpuSource.service;
+  if (!lookup?.runtimeEnvTier) {
+    return { ok: false, reason: `节点 ${node.id} 使用 runtime_env 来源但未注入运行时环境档位查询，无法核验`, nodeId: node.id };
+  }
+  const real = lookup.runtimeEnvTier(service);
+  if (real === undefined) {
+    return { ok: false, reason: `节点 ${node.id} 声称 ${node.claimedGpu} 但运行时服务 ${service} 未申报 GPU 档位`, nodeId: node.id };
+  }
+  if (tierRank[real] < claimed) {
+    return { ok: false, reason: `节点 ${node.id} 声称 ${node.claimedGpu} 但运行时服务 ${service} 真实档位仅为 ${real}，档位不符`, nodeId: node.id };
+  }
   return { ok: true };
 }
 
 /**
- * DAG 节点可追溯性门禁：每个已实现节点必须有至少一个真实产出物路径。
- * 空 produces 表示「只有节点没有证据」，不可追溯。
+ * DAG 节点可追溯性门禁：每个已实现节点必须有至少一个「非空」的真实产出物路径。
+ * 空 produces、或含空字符串/纯空白占位的 produces，都视为不可追溯（fail-closed）。
  */
 export function assertTraceable(node: DagNode): DagTraceCheck {
   if (!node.implemented) return { ok: true }; // 未实现节点无需产物
-  if (node.produces.length === 0) {
+  const realProduces = node.produces.filter((p) => p && p.trim().length > 0);
+  if (realProduces.length === 0) {
     return {
       ok: false,
-      reason: `节点 ${node.id} 已实现但无可追溯产出物（produces 为空）`,
+      reason: `节点 ${node.id} 已实现但无可追溯产出物（produces 为空或仅含空占位），不可追溯`,
       nodeId: node.id,
     };
   }
@@ -88,7 +143,10 @@ export function assertTraceable(node: DagNode): DagTraceCheck {
 }
 
 /** 对整张 DAG 做可追溯性 + GPU 真实性 + 未支持标注的联合审计。 */
-export function auditDagMachine(nodes: DagNode[]): {
+export function auditDagMachine(
+  nodes: DagNode[],
+  lookup?: { skuTier?: SkuTierLookup; runtimeEnvTier?: RuntimeEnvTierLookup },
+): {
   ok: boolean;
   failures: DagTraceCheck[];
   unsupported: DagNode[];
@@ -102,7 +160,7 @@ export function auditDagMachine(nodes: DagNode[]): {
     if (!node.implemented) unsupported.push(node);
     if (node.claimedGpu === "gpu_required") gpuRequiredNodes.push(node);
 
-    const checks = [assertUnsupportedMarked(node), assertGpuSourceReal(node), assertTraceable(node)];
+    const checks = [assertUnsupportedMarked(node), assertGpuSourceReal(node, lookup), assertTraceable(node)];
     for (const c of checks) {
       if (!c.ok) failures.push(c);
     }
@@ -120,7 +178,10 @@ export function auditDagMachine(nodes: DagNode[]): {
  * 生成一份「可追溯 DAG 摘要」：节点数 / 未支持数 / GPU 必需数 / 是否通过审计。
  * 用于额度界面展示「这台机器当前能跑什么、哪些明确不可用」。
  */
-export function dagMachineSummary(nodes: DagNode[]): {
+export function dagMachineSummary(
+  nodes: DagNode[],
+  lookup?: { skuTier?: SkuTierLookup; runtimeEnvTier?: RuntimeEnvTierLookup },
+): {
   total: number;
   implemented: number;
   unsupported: number;
@@ -128,7 +189,7 @@ export function dagMachineSummary(nodes: DagNode[]): {
   auditPassed: boolean;
   unsupportedIds: string[];
 } {
-  const audit = auditDagMachine(nodes);
+  const audit = auditDagMachine(nodes, lookup);
   return {
     total: nodes.length,
     implemented: nodes.filter((n) => n.implemented).length,
