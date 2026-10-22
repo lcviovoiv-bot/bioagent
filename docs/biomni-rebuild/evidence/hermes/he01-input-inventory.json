@@ -1,0 +1,256 @@
+{
+  "task": "HE-01",
+  "owner": "Hermes",
+  "title": "Airway 合法原始输入、环境与来源 只读盘点",
+  "generated_at": "2026-10-22T11:37:36.379695+00:00",
+  "read_only": true,
+  "honest_status": {
+    "real_input": "input_missing",
+    "source": "source_unverified",
+    "environment": "environment_unverified",
+    "note": "无伪造数据；当前无真实 Airway 原始输入可达、来源/许可/维度未独立核验。"
+  },
+  "branch": "hermes/biomni-science-input-audit-20261022",
+  "base_sha": "0cf0c0c9417cd97816a580013e66be2f4a429210",
+  "exclusive_files": [
+    "scripts/biomni-audit/airway-input-inventory.py",
+    "tests/test_airway_input_inventory.py",
+    "docs/biomni-rebuild/evidence/hermes/he01-input-inventory.json",
+    "docs/biomni-rebuild/evidence/hermes/HE01_INPUT_AND_ENVIRONMENT.md",
+    "docs/biomni-rebuild/evidence/hermes/HE02_SCIENCE_PROTOCOL_DRAFT.md"
+  ],
+  "verification_target": {
+    "genes": 64102,
+    "samples": 8,
+    "pairs": 4,
+    "design": "~ cell + dex (paired bulk RNA-seq)",
+    "samples_detail": {
+      "SRR1039508": "N61311/control",
+      "SRR1039509": "N61311/treated",
+      "SRR1039512": "N052611/control",
+      "SRR1039513": "N052611/treated",
+      "SRR1039516": "N080611/control",
+      "SRR1039517": "N080611/treated",
+      "SRR1039520": "N061011/control",
+      "SRR1039521": "N061011/treated"
+    },
+    "licence": "GPL-3",
+    "declared_source": "Bioconductor airway (Himes et al. 2014)",
+    "source_note": "来自 src/lib/agent/airway-freeze.ts 契约声明；为'待确认目标'，非工具需达成的结果。",
+    "intentionally_not_forced": "airway-freeze.ts 有意不强制显著性/PCA；维度/许可/来源以独立核验为准。"
+  },
+  "real_input_scan": {
+    "method": "有界本地枚举(os.walk, max_depth=3, max_files=200) + ssh bioserver(已阻断)",
+    "candidate_locations": [
+      "本仓库 data/demo/skus/* (占位 SKU)",
+      "bioserver 100.73.119.38:/data/projects/airway (ssh 超时不可达)",
+      "Bioconductor airway 实验数据包 (未在本机安装 R)"
+    ],
+    "local_repo_candidates_found": 6,
+    "local_repo_candidates": [
+      "demo/counts.tsv",
+      "demo/metadata.tsv",
+      "demo/sample_R1.fastq.gz",
+      "demo/sample_R2.fastq.gz",
+      "phase1/scrna_counts.tsv",
+      "data/demo-counts.tsv"
+    ],
+    "local_repo_note": "全部位于 data/demo或 skus 占位目录 (fastq/scrna/demo)，均非 production 64,102x8 bulk RNA-seq 矩阵。",
+    "status": "input_missing"
+  },
+  "environment": {
+    "R": "NOT_FOUND",
+    "Rscript": "NOT_FOUND",
+    "python": "3.11.10 (可用)",
+    "bioserver_ssh": "Connection timed out (100.73.119.38:22)",
+    "packages": {
+      "airway": "unverified",
+      "DESeq2": "unverified",
+      "apeglm": "unverified",
+      "annotation": "unverified"
+    },
+    "status": "environment_unverified"
+  },
+  "source_provenance": {
+    "declared": "Bioconductor airway, GPL-3, Himes et al. 2014",
+    "license_file_present": false,
+    "version_confirmed": false,
+    "provenance_verified": false,
+    "status": "source_unverified",
+    "reason": "无本地拷贝；bioserver 不可达；workspace 内未找到 LICENSE/manifest 佐证。"
+  },
+  "tool": {
+    "path": "scripts/biomni-audit/airway-input-inventory.py",
+    "version": "1.0.0",
+    "tests": "tests/test_airway_input_inventory.py (20 passing, 合成小数据)",
+    "capabilities": [
+      "流式 sha256 + 字节/行数统计 (不整块载入大矩阵)",
+      "counts/metadata 结构与可读性检查 (基因/样本 ID 唯一性、值完整性)",
+      "负数/小数/NaN/缺失 检测；Ensembl ENSG 基因ID模式校验",
+      "metadata 列映射、配对重复结构、counts↔metadata 样本对齐",
+      "CSV/TSV/gzip 文本；有界本地扫描 (--scan)",
+      "来源/许可/获取条件声明与 provenance_verified 标记"
+    ],
+    "read_only_guarantees": [
+      "仅只读打开输入；从不写回原输入；--out 不得覆盖输入路径",
+      "仅处理显式给出的文本 CSV/TSV/gzip；拒绝 pickle/RDS/parquet/sqlite/numpy 等二进制反序列化",
+      "从不自动解包执行脚本；gzip 仅作文本解压",
+      "无联网 (不 import urllib/requests/socket)；无依赖安装；纯标准库",
+      "拒绝读取密钥/token/session/受保护身份路径",
+      "永不输出 validated:true；production_ready 仅在全部结构/来源/尺寸达标且非 fixture 时为 true"
+    ],
+    "exit_codes": {
+      "0": "盘点产出(输入可读；结构问题写入 JSON 而非强制非零)",
+      "2": "缺失/不可读/不支持格式/敏感路径/--out 冲突",
+      "1": "参数/内部错误"
+    }
+  },
+  "tool_demonstration": {
+    "note": "以下为合成小数据 fixture 的运行样例（明确 source=fixture），用于证明工具契约；绝非 production Airway 科学证据。",
+    "command": "python -B scripts/biomni-audit/airway-input-inventory.py --counts <fixture> --metadata <fixture> --source fixture --expected-genes 64102 --expected-samples 8 --expected-pairs 4",
+    "result": {
+      "tool": "airway-input-inventory",
+      "tool_version": "1.0.0",
+      "read_only": true,
+      "generated_at": "2026-10-22T11:36:57.915774+00:00",
+      "validated": false,
+      "production_ready": false,
+      "status": "ok",
+      "inputs": {
+        "counts": {
+          "path": "he01demo/counts.csv",
+          "format": "csv",
+          "bytes": 193,
+          "sha256": "70c4dc88778d4f528b793575de984350caeb12b19bda3394a8023afac479d58d",
+          "lines": 4,
+          "empty": false,
+          "id_column": "gene_id",
+          "n_genes": 3,
+          "n_sample_columns": 8,
+          "sample_columns": [
+            "SRR1039508",
+            "SRR1039509",
+            "SRR1039512",
+            "SRR1039513",
+            "SRR1039516",
+            "SRR1039517",
+            "SRR1039520",
+            "SRR1039521"
+          ],
+          "gene_id_unique": true,
+          "duplicate_gene_ids": [],
+          "gene_id_format_violations": 0,
+          "value_checks": {
+            "negative": 0,
+            "decimal": 0,
+            "nonfinite": 0,
+            "missing": 0
+          },
+          "parse_errors": [],
+          "expected_genes": 64102,
+          "genes_match_target": false,
+          "expected_samples": 8,
+          "samples_match_target": true,
+          "errors": []
+        },
+        "metadata": {
+          "path": "he01demo/metadata.csv",
+          "format": "csv",
+          "bytes": 236,
+          "sha256": "5969c17c899411e6616ca6a311806eef8635c1bab95b7a97069cce2c99286ae4",
+          "lines": 9,
+          "empty": false,
+          "columns": [
+            "sample",
+            "group",
+            "celltype"
+          ],
+          "column_order_mapping": {
+            "sample": 0,
+            "group": 1,
+            "celltype": 2
+          },
+          "n_samples": 8,
+          "sample_ids_unique": true,
+          "duplicate_sample_ids": [],
+          "group_values_observed": [
+            "control",
+            "treated"
+          ],
+          "paired_units": 4,
+          "pairs_complete": 4,
+          "pairing_problems": [],
+          "sample_ids": [
+            "SRR1039508",
+            "SRR1039509",
+            "SRR1039512",
+            "SRR1039513",
+            "SRR1039516",
+            "SRR1039517",
+            "SRR1039520",
+            "SRR1039521"
+          ],
+          "expected_samples": 8,
+          "samples_match_target": true,
+          "errors": []
+        }
+      },
+      "source": {
+        "type": "fixture",
+        "version": null,
+        "license": null,
+        "acquisition": null,
+        "provenance_verified": false,
+        "note": "synthetic fixture: MUST NOT be treated as production Airway input"
+      },
+      "structure_target": {
+        "genes": 64102,
+        "samples": 8,
+        "pairs": 4,
+        "is_production_size": false,
+        "note": "verification target; not a goal the tool forces"
+      },
+      "sample_alignment": {
+        "checked": true,
+        "counts_samples": [
+          "SRR1039508",
+          "SRR1039509",
+          "SRR1039512",
+          "SRR1039513",
+          "SRR1039516",
+          "SRR1039517",
+          "SRR1039520",
+          "SRR1039521"
+        ],
+        "metadata_samples": [
+          "SRR1039508",
+          "SRR1039509",
+          "SRR1039512",
+          "SRR1039513",
+          "SRR1039516",
+          "SRR1039517",
+          "SRR1039520",
+          "SRR1039521"
+        ],
+        "set_matched": true,
+        "order_mismatch": false,
+        "mismatched_ids": [],
+        "misaligned": false
+      },
+      "errors": [],
+      "structural_errors": []
+    }
+  },
+  "unknown_blocked": [
+    "真实 Airway 原始 counts/metadata 未在本机或 bioserver(100.73.119.38) 取得；ssh 超时，来源与 hash 不可独立核验。",
+    "R/Rscript 未安装；airway/DESeq2/apeglm/annotation 版本与可用性未验证 (environment_unverified)。",
+    "GPL-3 许可文本与 Bioconductor 来源未在 workspace 内找到 LICENSE/manifest 佐证。",
+    "production 64,102x8 维度与 ~cell+dex 配对设计当前仅来自 airway-freeze.ts 契约声明，未以真实数据集独立确认（非目标）。"
+  ],
+  "next_minimal_dependencies": [
+    "一个可达的 Airway 原始输入拷贝 (counts matrix + colData/metadata)，来源可声明 (Bioconductor/归档目录) 并附 LICENSE。",
+    "R>=4.x + airway + DESeq2 + apeglm + 注释包 的可复现环境 (renv/conda 锁定版本)。",
+    "用本工具对原始输入做独立 sha256 + 维度核验，与 airway-freeze.ts 契约比对。",
+    "bioserver 或等价归档目录的只读访问 (或明确的本地归档路径)。"
+  ]
+}
