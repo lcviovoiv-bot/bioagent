@@ -33,3 +33,12 @@ python -B task_brief.py W01
 独立advisor审查15/17/18/19与validator后提出三项修正，均已落实：允许领取状态真实推进但活动态必须有回执/branch/base/files；归属检查覆盖规范化父子目录重叠及主控独占范围；WB-03只依赖首批实际RBAC/审计接口，不等28页全部实现。
 
 在单独临时副本做6项协调校验：待回执有效、无回执running拒绝、有回执running接受、主控目录子文件冲突拒绝、另一实施线目录冲突拒绝、路径越界拒绝，全部符合预期。没有修改外部agent的工作树。计划结构/原冻结依赖与验收/确定性生成检查通过；没有因此批准真实HPC或生产发布。
+# V2.2 WB-01 集成复核与三线启动
+
+已收到2026-10-22 14:45 WorkBuddy回执，按六个完整远端SHA读取并校验Git blob；选取12个新源码/测试文件接到#187后代，未导入其他PR的workflow。主控复审关闭7个原finding ID；另补授权未知action/空标识、验收非法/重复ID与未解决blocked完整通过、所有单项账务操作不安全总额的负例和防护。
+
+隔离依赖后的组合测试339通过（153合同+186原runtime/产物/审批/资源，包含4个真实上游工具链用例）；PythonRPC11和增量迁移5通过，完整tsc无输出成功。没有以mock身份测试外推Go钱包或完整A1/HPC可用。
+
+保留首次失败：共享generated Prisma client的相对env路径使app client与测试seed连接不同临时DB；改为本工作树独立Prisma client副本后原账务/授权/执行回归恢复。共享依赖未改写/未安装。WSL路径失败后改已安装GitBash，脚本可达但本机缺sqlite3 CLI；完整旧shell guards由精确Linux CI确认，不删除或跳过guard冒充本机成功。
+
+advisor提出的blocked/unconfirmed额外项被完整验收忽略问题已加聚合反例关闭。WB-02首批保留五ops全局super门禁，新增只读tenant接口；普通用户不能伪造OpsAudit.adminUserId，持久租户审计另需主控增量schema。Qclaw正式走自己新分支，不改原作者分支；Hermes独占科学输入盘点工具与证据，三方路径校验无重叠。
