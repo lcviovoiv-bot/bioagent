@@ -85,7 +85,7 @@ describe("Biomni platform administration", () => {
     const body = await response.json();
     assert.equal(body.modules.length, 28);
     assert.equal(new Set(body.modules.map((entry: { id: string }) => entry.id)).size, 28);
-    assert.equal(body.modules.find((entry: { id: string }) => entry.id === "model-routing").status, "blocked");
+    assert.equal(body.modules.find((entry: { id: string }) => entry.id === "model-routing").status, "partial");
     assert.equal(body.modules.find((entry: { id: string }) => entry.id === "users").status, "implemented");
     await prisma.$disconnect();
   });

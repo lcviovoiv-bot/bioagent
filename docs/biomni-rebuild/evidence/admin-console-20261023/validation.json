@@ -1,0 +1,55 @@
+{
+  "fixture": "synthetic data in isolated local SQLite; no real analysis/funds",
+  "base_sha": "6b372af3ee2797860febf589fa1bc4cf7a6e5b6f",
+  "routes": 28,
+  "available_or_partial": 17,
+  "unavailable": 11,
+  "tests": {
+    "admin": {
+      "passed": 17,
+      "failed": 0
+    },
+    "isolation_wrapper": {
+      "passed": 8,
+      "failed": 0,
+      "inherited_database_unchanged": true,
+      "overlaps_admin": true
+    },
+    "plot_build_fix": {
+      "passed": 3,
+      "failed": 0
+    }
+  },
+  "build": {
+    "command": "node node_modules/next/dist/bin/next build --webpack",
+    "exit_code": 0,
+    "legacy_warning": "module.createRequire failed parsing argument in plot/isolated.ts; retained",
+    "plot_script_in_trace_files": 137,
+    "runtime_cwd": "application root as existing plot child worker expects"
+  },
+  "browser": [
+    "superadmin login",
+    "user search and detail",
+    "versioned config publication",
+    "sibling form draft preservation",
+    "revoked role clears whole protected page and shell identity",
+    "mobile390px no horizontal overflow and drawer navigation",
+    "production build admin/workbench palette screenshots"
+  ],
+  "colors": {
+    "canvas": "#FFFFFF",
+    "sidebar": "#F9FCFC",
+    "rail": "#EEF5F5"
+  },
+  "scope_limits": [
+    "No private Biomni admin screenshots in R50/R51; information architecture restoration only",
+    "17 partial/read panels do not mean17 fully accepted business domains",
+    "11 unavailable pages honestly show missing backing data",
+    "No production deployment or full A acceptance"
+  ],
+  "reviews": {
+    "backend_readmodel_review": "completed;3findingsfixed",
+    "ui_advisor_review": "completed;2findingsfixed andconfirmed",
+    "final_extra_audit": "not completed; child agent usage limit; parent completed readonly final inspection"
+  }
+}

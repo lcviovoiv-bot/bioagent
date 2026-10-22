@@ -51,8 +51,8 @@ const GROUPS: OpsGroup[] = [
     items: [
       { href: "/ops", label: "总览", icon: <LayoutDashboard className="h-3.5 w-3.5" />, exact: true },
       {
-        href: "/ops/biomni",
-        label: "科研平台管理",
+        href: "/admin/dashboard",
+        label: "平台管理后台",
         icon: <FlaskConical className="h-3.5 w-3.5" />,
       },
       { href: "/ops/customers", label: "客户管理", icon: <Users className="h-3.5 w-3.5" /> },
@@ -166,7 +166,7 @@ export function BioAgentOpsShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
       {/* 60px 图标栏 */}
-      <div className="relative z-10 flex h-screen w-[60px] shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar py-3">
+      <div className="relative z-10 flex h-screen w-[60px] shrink-0 flex-col items-center border-r border-sidebar-border bg-[var(--rail)] py-3">
         <Link href="/ops" className="mb-5 mt-2 transition-opacity hover:opacity-80" aria-label="BioAgent 运维台">
           <BrandMark size={30} />
         </Link>

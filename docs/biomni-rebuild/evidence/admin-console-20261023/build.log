@@ -1,0 +1,191 @@
+▲ Next.js 16.3.4 (webpack)
+✓ Running next.config.ts took 38ms
+
+  Creating an optimized production build ...
+⚠ Compiled with warnings in 15.0s
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/lib/hpc/ssh-poller.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/conversations/[id]/route.ts
+
+./src/lib/plot/isolated.ts
+module.createRequire failed parsing argument.
+
+Import trace for requested module:
+./src/lib/plot/isolated.ts
+./src/lib/hpc/jobs.ts
+./src/app/api/conversations/[id]/route.ts
+
+✓ Compiled successfully in 20.3s
+  Running TypeScript ...
+  Finished TypeScript in 10.5s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/80) ...
+  Generating static pages using 7 workers (20/80) 
+  Generating static pages using 7 workers (40/80) 
+  Generating static pages using 7 workers (60/80) 
+✓ Generating static pages using 7 workers (80/80) in 3.7s
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /about
+├ ○ /account
+├ ƒ /admin/[[...section]]
+├ ƒ /api/agent-runs
+├ ƒ /api/agent-runs/[id]
+├ ƒ /api/agent-runs/[id]/artifacts
+├ ƒ /api/agent-runs/[id]/artifacts/[artifactId]
+├ ƒ /api/agent-runs/[id]/cancel
+├ ƒ /api/agent-runs/[id]/events
+├ ƒ /api/agent-runs/[id]/plans/[revision]/approve
+├ ƒ /api/agents/claim
+├ ƒ /api/agents/jobs/[id]/status
+├ ƒ /api/agents/jobs/[id]/upload
+├ ƒ /api/agents/metrics
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/me
+├ ƒ /api/auth/password-reset
+├ ƒ /api/auth/register
+├ ƒ /api/auth/sms
+├ ƒ /api/bioskills
+├ ƒ /api/chat
+├ ƒ /api/chat/stream
+├ ƒ /api/conversations
+├ ƒ /api/conversations/[id]
+├ ƒ /api/datasets
+├ ƒ /api/datasets/[id]
+├ ƒ /api/datasets/[id]/placement
+├ ƒ /api/feedback
+├ ƒ /api/files
+├ ƒ /api/files/[...path]
+├ ƒ /api/files/[id]
+├ ƒ /api/files/inspect
+├ ƒ /api/invoices
+├ ƒ /api/invoices/profiles
+├ ƒ /api/invoices/profiles/[id]
+├ ƒ /api/invoices/requests
+├ ƒ /api/jobs
+├ ƒ /api/jobs/[id]
+├ ƒ /api/jobs/[id]/download
+├ ƒ /api/jobs/[id]/ledger
+├ ƒ /api/jobs/[id]/postmortem
+├ ƒ /api/jobs/[id]/sync
+├ ƒ /api/object-store/put
+├ ƒ /api/openclaw-coverage
+├ ƒ /api/ops
+├ ƒ /api/ops/ai/changes
+├ ƒ /api/ops/ai/changes/[id]
+├ ƒ /api/ops/ai/changes/[id]/apply
+├ ƒ /api/ops/ai/lessons
+├ ƒ /api/ops/ai/login
+├ ƒ /api/ops/ai/logout
+├ ƒ /api/ops/ai/propose
+├ ƒ /api/ops/ai/reviews
+├ ƒ /api/ops/ai/reviews/[id]
+├ ƒ /api/ops/ai/whoami
+├ ƒ /api/ops/biomni/activity
+├ ƒ /api/ops/biomni/catalog
+├ ƒ /api/ops/biomni/config
+├ ƒ /api/ops/biomni/console
+├ ƒ /api/ops/biomni/organizations
+├ ƒ /api/ops/biomni/overview
+├ ƒ /api/ops/conversations
+├ ƒ /api/ops/conversations/[id]
+├ ƒ /api/ops/customers
+├ ƒ /api/ops/customers/[id]
+├ ƒ /api/ops/customers/[id]/orders
+├ ƒ /api/ops/customers/[id]/wallet
+├ ƒ /api/ops/feedback
+├ ƒ /api/ops/feedback/[id]
+├ ƒ /api/ops/invoices
+├ ƒ /api/ops/invoices/[id]
+├ ƒ /api/ops/jobs
+├ ƒ /api/ops/jobs/[id]
+├ ƒ /api/ops/ledgers
+├ ƒ /api/ops/login
+├ ƒ /api/ops/logout
+├ ƒ /api/ops/payments/reconciliation
+├ ƒ /api/ops/references
+├ ƒ /api/ops/references/[resourceId]
+├ ƒ /api/organizations/[organizationId]/members
+├ ƒ /api/organizations/[organizationId]/summary
+├ ƒ /api/payments
+├ ƒ /api/payments/[id]/complete
+├ ƒ /api/payments/notify/[channel]
+├ ƒ /api/plans
+├ ƒ /api/plans/[id]
+├ ƒ /api/plans/[id]/attach-conversation
+├ ƒ /api/plans/[id]/confirm
+├ ƒ /api/plans/[id]/lock
+├ ƒ /api/projects
+├ ƒ /api/uploads/[id]
+├ ƒ /api/uploads/[id]/complete
+├ ƒ /api/uploads/[id]/parts/[n]
+├ ƒ /api/uploads/init
+├ ƒ /api/wallet
+├ ○ /capabilities
+├ ○ /faq
+├ ○ /forgot-password
+├ ○ /icon.svg
+├ ○ /invoices
+├ ƒ /jobs/[id]
+├ ○ /login
+├ ○ /ops
+├ ○ /ops/biomni
+├ ○ /ops/conversations
+├ ƒ /ops/conversations/[id]
+├ ○ /ops/customers
+├ ƒ /ops/customers/[id]
+├ ○ /ops/feedback
+├ ○ /ops/invoices
+├ ○ /ops/jobs
+├ ○ /ops/ledgers
+├ ○ /ops/reviews
+├ ○ /register
+├ ○ /sitemap.xml
+├ ○ /wallet
+├ ○ /workbench
+├ ○ /workbench/files
+├ ○ /workbench/new
+├ ○ /workbench/pipelines
+├ ○ /workbench/projects
+├ ○ /workbench/research
+├ ○ /workbench/settings
+├ ○ /workbench/settings/connectors
+├ ○ /workbench/settings/integrations
+├ ○ /workbench/settings/personalization
+├ ○ /workbench/settings/privacy
+├ ○ /workbench/settings/profile
+├ ○ /workbench/settings/team
+├ ○ /workbench/skills
+├ ƒ /workbench/skills/[id]
+└ ƒ /workbench/t/[id]
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

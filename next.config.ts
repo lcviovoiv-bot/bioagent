@@ -27,6 +27,8 @@ const PRIVATE_SOURCES = [
   "/api/:path*",
   "/ops",
   "/ops/:path*",
+  "/admin",
+  "/admin/:path*",
   "/wallet",
   "/wallet/:path*",
   "/jobs/:path*",

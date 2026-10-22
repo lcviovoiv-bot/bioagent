@@ -1,0 +1,36 @@
+▶ BioAgent admin console read API
+  ✔ rechecks platform role and fails closed when read auditing is unavailable (276.3941ms)
+  ✔ requires platform super-admin and validates bounded section and pagination (168.7408ms)
+  ✔ serves real, paginated records while omitting sensitive fields (313.4724ms)
+  ✔ returns the same safe envelope for all 28 catalog sections (544.0407ms)
+  ✔ does not fabricate records for unsupported upstream management sections (247.8647ms)
+  ✔ uses UTC calendar days for the daily job series and applies row paging to grouped data (232.9189ms)
+✔ BioAgent admin console read API (3967.3797ms)
+✔ admin navigation preserves all 28 unique reference route identities (1.0479ms)
+✔ admin page export escapes CSV fields and neutralizes spreadsheet formulas (1.1599ms)
+▶ Biomni entitlement preflight policy
+  ✔ computes daily and monthly calendar windows in the configured timezone (85.1746ms)
+  ✔ honors daylight-saving calendar days rather than assuming 24 hours (1.1989ms)
+  ✔ blocks over-quota and over-concurrency while separating uncapped entitlement from wallet balance (1.0657ms)
+  ✔ allows a reservation only within both configured limits (0.2113ms)
+✔ Biomni entitlement preflight policy (89.8405ms)
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "admin.db" at "file:C:/Users/DELL/AppData/Local/Temp/biomni-admin-owrg59/admin.db"
+
+Your database is now in sync with your Prisma schema. Done in 959ms
+
+▶ Biomni platform administration
+  ✔ requires platform super-admin on global overview/catalog/config endpoints (210.1212ms)
+  ✔ serves real database metrics and explicitly marks unavailable LLM metrics (216.0103ms)
+  ✔ keeps exactly 28 route entries and distinguishes incomplete areas (172.2672ms)
+  ✔ publishes versioned config atomically and handles identical retries idempotently (201.6808ms)
+  ✔ rejects unsupported namespaces, missing reasons and secret material (155.903ms)
+✔ Biomni platform administration (2940.7476ms)
+ℹ tests 17
+ℹ suites 3
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8182.1622
