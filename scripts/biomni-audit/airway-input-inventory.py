@@ -36,8 +36,15 @@ EXIT CODES
      inside the JSON, they do not by themselves force a non-zero exit — use --strict
      to turn structural failures into a non-zero exit).
 * 2  operational failure: missing/unreadable input, unsupported/forbidden format,
-     sensitive path, or --out collides with an input path.
+     sensitive path, --out that exists / aliases an input through any path
+     spelling, symlink or hardlink, or --counts/--metadata being the same file.
 * 1  argument / internal error.
+
+OUTPUT CHANNEL
+--------------
+stdout is the default and preferred channel. ``--out`` is tolerated for
+automation but only ever creates a brand-new safe file (exclusive atomic
+create, no symlink components, never an alias of any input).
 
 For the HE-01 contract: when no legal raw input can be located the honest outcome is
 ``status: "input_missing"`` / ``source_unverified`` / ``environment_unverified``. The
@@ -47,6 +54,7 @@ tool is the instrument; it does not manufacture data to satisfy a size target.
 from __future__ import annotations
 
 import argparse
+import csv
 import gzip
 import hashlib
 import json
@@ -102,6 +110,9 @@ class _HashingLineReader:
         self.lines = 0
 
     def read_lines(self):
+        # Lines are yielded WITH their terminator so the stdlib csv engine can
+        # detect quoted fields spanning line boundaries (bad quotes); the
+        # terminator itself never reaches value parsing because csv consumes it.
         for chunk in iter(lambda: self._raw.read(1 << 20), b""):
             if not chunk:
                 break
@@ -114,10 +125,11 @@ class _HashingLineReader:
                     break
                 line = self._buf[:idx]
                 self._buf = self._buf[idx + 1:]
-                if line.endswith(b"\r"):
+                had_cr = line.endswith(b"\r")
+                if had_cr:
                     line = line[:-1]
                 self.lines += 1
-                yield line.decode(self._enc, "replace")
+                yield line.decode(self._enc, "replace") + ("\r\n" if had_cr else "\n")
         if self._buf:
             line = self._buf
             if line.endswith(b"\r"):
@@ -134,11 +146,57 @@ class _HashingLineReader:
 # File opening (read-only, format + sensitivity guards)                        #
 # --------------------------------------------------------------------------- #
 def _refuse_if_sensitive(path: str) -> None:
-    norm = os.path.normpath(path).replace("\\", "/")
-    if SENSITIVE_RE.search(norm):
-        raise ValueError(
-            f"refusing to read likely secret/identity path: {os.path.basename(norm)}"
-        )
+    """Refuse secrets/identity paths by their *resolved* layout, not just the
+    literal string: every component of the real path (including symlinked
+    directories that resolve elsewhere) is matched against SENSITIVE_RE."""
+    candidates = {os.path.normpath(path).replace("\\", "/")}
+    real = os.path.realpath(os.path.abspath(path))
+    candidates.add(real.replace("\\", "/"))
+    # every component of the resolved path must be screened too
+    cur = real
+    while True:
+        parent, name = os.path.split(cur)
+        if not name or name in (".", ".."):
+            break
+        candidates.add(name)
+        if parent == cur:
+            break
+        cur = parent
+    for cand in candidates:
+        if SENSITIVE_RE.search(cand):
+            raise ValueError(
+                f"refusing to read likely secret/identity path: {os.path.basename(real)}"
+            )
+
+
+def _is_symlink_anywhere(path: str) -> Optional[str]:
+    """Return the first component of *path* that is a symbolic link, else None."""
+    cur = os.path.abspath(path)
+    chain: List[str] = []
+    while True:
+        parent, name = os.path.split(cur)
+        if not name or name in (".", ".."):
+            break
+        chain.append(cur)
+        if parent == cur:
+            break
+        cur = parent
+    for p in reversed(chain):
+        if os.path.islink(p):
+            return p
+    return None
+
+
+def _same_file(a: str, b: str) -> bool:
+    """True when the two paths refer to the same inode (directly, via symlink
+    or via hardlink). Non-existent paths never match."""
+    try:
+        ra, rb = os.path.realpath(os.path.abspath(a)), os.path.realpath(os.path.abspath(b))
+        if os.path.normcase(ra) == os.path.normcase(rb):
+            return os.path.exists(ra)
+        return os.path.samefile(ra, rb)
+    except OSError:
+        return False
 
 
 def _open_raw(path: str):
@@ -158,6 +216,58 @@ def _open_raw(path: str):
         f"unsupported format '{ext}' (only CSV/TSV/text/gzip matrices are allowed): "
         f"{os.path.basename(path)}"
     )
+
+
+def _hash_raw_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _metrics(path: str, reader: "_HashingLineReader") -> dict:
+    """Dual-layer size/hash metrics with explicit meaning.
+
+    ``raw_*``       — the file *as received on disk* (the compressed bytes for
+                      ``.gz`` inputs). Re-compressing the same logical data with
+                      a different gzip encoder changes ``raw_sha256``.
+    ``content_*``   — the logical plain-text stream that was actually parsed
+                      (decompressed for ``.gz``). Identical logical data keeps
+                      the same ``content_sha256`` across re-compressions.
+    ``sha256``/``bytes`` are kept as backward-compatible aliases of the
+    logical content layer.
+    """
+    return {
+        "raw_bytes": os.path.getsize(path),
+        "raw_sha256": _hash_raw_file(path),
+        "content_bytes": reader.bytes_read,
+        "content_sha256": reader.sha256,
+        "sha256": reader.sha256,
+        "bytes": reader.bytes_read,
+        "metrics_note": (
+            "raw_* = bytes/SHA256 of the file as received on disk (compressed for .gz); "
+            "content_* = bytes/SHA256 of the logical plain-text stream parsed"
+        ),
+    }
+
+
+def _csv_rows(line_iter, delim: str):
+    """Parse rows with the stdlib ``csv`` engine so quoted fields containing the
+    delimiter, escaped/quoted numbers and similar real-world CSV quirks are
+    handled by a real parser instead of a naive ``split``.
+
+    Yields ``(row, spans_lines)``. ``spans_lines`` is True when a quoted field
+    swallowed a line boundary (an unclosed/bad quote): the csv engine joins the
+    following line into one field, so the caller must record this as a parse
+    error instead of silently accepting collapsed data."""
+    for row in csv.reader(line_iter, delimiter=delim):
+        if not row or (len(row) == 1 and row[0].strip() == ""):
+            continue
+        spans = any("\n" in c or "\r" in c for c in row)
+        yield [c.strip() for c in row], spans
 
 
 def _delimiter(path: str, header_line: str) -> str:
@@ -220,19 +330,18 @@ def parse_counts(
         header_line = next(line_iter)
     except StopIteration:
         header_line = ""
-    if header_line == "":
+    if header_line.strip() == "":
         return {
             "path": _desensitize(path),
             "format": os.path.splitext(path)[1].lower().lstrip(".") or "unknown",
-            "bytes": reader.bytes_read,
-            "sha256": reader.sha256,
-            "lines": reader.lines,
+            **_metrics(path, reader),
             "empty": True,
             "errors": ["counts file is empty"],
         }
 
-    header = [c.strip() for c in header_line.split(_delimiter(path, header_line))]
     delim = _delimiter(path, header_line)
+    header = next(csv.reader([header_line], delimiter=delim))
+    header = [c.strip() for c in header]
     id_col = header[0] if header else ""
     sample_cols = header[1:]
 
@@ -245,11 +354,12 @@ def parse_counts(
     parse_errors: List[str] = []
     sample_set: set[str] = set(sample_cols)
 
-    for raw in line_iter:
-        if raw.strip() == "":
-            continue
-        row = [c.strip() for c in raw.split(delim)]
+    for row, spans in _csv_rows(line_iter, delim):
         n_rows += 1
+        if spans:
+            parse_errors.append(
+                f"row {n_rows}: quoted field spans multiple lines (bad quote); row collapsed and recorded, never repaired"
+            )
         if len(row) != n_cols:
             parse_errors.append(f"row {n_rows}: {len(row)} cols != header {n_cols}")
             continue
@@ -285,8 +395,7 @@ def parse_counts(
     return {
         "path": _desensitize(path),
         "format": os.path.splitext(path)[1].lower().lstrip(".") or "unknown",
-        "bytes": reader.bytes_read,
-        "sha256": reader.sha256,
+        **_metrics(path, reader),
         "lines": reader.lines,
         "empty": False,
         "id_column": id_col,
@@ -323,31 +432,28 @@ def parse_metadata(
         header_line = next(line_iter)
     except StopIteration:
         header_line = ""
-    if header_line == "":
+    if header_line.strip() == "":
         return {
             "path": _desensitize(path),
             "format": os.path.splitext(path)[1].lower().lstrip(".") or "unknown",
-            "bytes": reader.bytes_read,
-            "sha256": reader.sha256,
+            **_metrics(path, reader),
             "lines": reader.lines,
             "empty": True,
             "errors": ["metadata file is empty"],
         }
 
     delim = _delimiter(path, header_line)
-    header = [c.strip() for c in header_line.split(delim)]
+    header = next(csv.reader([header_line], delimiter=delim))
+    header = [c.strip() for c in header]
     idx = {c: (header.index(c) if c in header else -1) for c in meta_cols}
     missing_cols = [c for c in meta_cols if idx[c] < 0]
 
     rows: List[List[str]] = []
-    for raw in line_iter:
-        if raw.strip() == "":
-            continue
-        row = [c.strip() for c in raw.split(delim)]
-        if len(row) != len(header):
-            # keep best-effort; record mismatch below
-            pass
+    spanned_rows: List[int] = []
+    for row, spans in _csv_rows(line_iter, delim):
         rows.append(row)
+        if spans:
+            spanned_rows.append(len(rows))
 
     n_rows = len(rows)
     sample_idx = idx.get("sample", -1)
@@ -363,6 +469,10 @@ def parse_metadata(
 
     if missing_cols:
         errors.append(f"metadata missing required columns: {', '.join(missing_cols)}")
+    if spanned_rows:
+        errors.append(
+            f"metadata rows {', '.join(map(str, spanned_rows[:5]))}: quoted field spans multiple lines (bad quote); recorded, never repaired"
+        )
 
     for i, row in enumerate(rows, start=1):
         if len(row) != len(header):
@@ -406,8 +516,7 @@ def parse_metadata(
     return {
         "path": _desensitize(path),
         "format": os.path.splitext(path)[1].lower().lstrip(".") or "unknown",
-        "bytes": reader.bytes_read,
-        "sha256": reader.sha256,
+        **_metrics(path, reader),
         "lines": reader.lines,
         "empty": False,
         "columns": header,
@@ -463,28 +572,34 @@ def _classify_source(
     known = {"fixture", "bioconductor", "local_dir", "platform_upload", "unknown"}
     if src not in known:
         src = "unknown"
-    # A non-fixture source that cannot show version/license/acquisition is unverified.
-    verified = False
-    note = ""
+    # version/license/acquisition are DECLARATIONS ONLY. A declaration can never
+    # verify provenance: without an independent trusted source manifest and a
+    # verified acquisition environment the provenance stays unverified no matter
+    # what the CLI was told. There is deliberately no code path that sets
+    # provenance_verified (and therefore production_ready) to True.
+    declaration_complete = bool(version and license_ and acquisition)
     if src == "fixture":
-        verified = False
         note = "synthetic fixture: MUST NOT be treated as production Airway input"
     elif src == "unknown":
-        verified = False
         note = "source type not declared; cannot prove provenance/license"
+    elif declaration_complete:
+        note = (
+            "version/license/acquisition are caller DECLARATIONS, not verification; "
+            "no independent trusted source manifest and no verified environment "
+            "exist, so provenance remains unverified"
+        )
     else:
-        if version and license_ and acquisition:
-            verified = True
-            note = "provenance declared; still requires independent byte-level confirmation"
-        else:
-            verified = False
-            note = "source declared but version/license/acquisition incomplete -> unverified"
+        note = "source declared but version/license/acquisition incomplete -> unverified"
     return {
         "type": src,
-        "version": version,
-        "license": license_,
-        "acquisition": acquisition,
-        "provenance_verified": verified,
+        "declared_version": version,
+        "declared_license": license_,
+        "declared_acquisition": acquisition,
+        "provenance_declaration_complete": declaration_complete,
+        "independent_source_manifest": None,
+        "verified_environment": None,
+        "provenance_verified": False,
+        "verification": "unverified",
         "note": note,
     }
 
@@ -569,6 +684,26 @@ def build_report(
         if rep:
             structural_errors.extend(rep.get("errors", []))
 
+    # cross-input rejection gates: sample alignment and pair-count target.
+    # Misaligned samples, missing/duplicate samples and wrong pair counts or
+    # group membership are REJECTIONS, not informational notes.
+    align = _align_samples(counts_report, meta_report)
+    gate_errors: List[str] = []
+    if align.get("checked") and align.get("misaligned"):
+        detail = ", ".join(align.get("mismatched_ids", [])[:5])
+        gate_errors.append(
+            "counts/metadata sample alignment failed: " + detail
+            + ("; order mismatch" if align.get("order_mismatch") else "")
+        )
+    if meta_report and not meta_report.get("empty") and expected_pairs is not None:
+        if meta_report.get("paired_units") != expected_pairs:
+            gate_errors.append(
+                f"paired units {meta_report.get('paired_units')} != expected {expected_pairs}"
+            )
+    structural_errors.extend(gate_errors)
+    if gate_errors and status == "ok":
+        status = "rejected_by_gate"
+
     is_production_size = False
     if counts_report and not counts_report.get("empty"):
         gm = counts_report.get("genes_match_target", False)
@@ -584,6 +719,16 @@ def build_report(
         and not structural_errors
         and is_production_size
     )
+    # provenance_verified is structurally always False today (no independent
+    # trusted source manifest, no verified environment), so production_ready is
+    # always False. `validated: false` must never mask a true `ready` flag, and
+    # it does not: this field cannot become true by declaration either.
+    production_ready_note = (
+        "requires provenance_verified, which requires an independent trusted "
+        "source manifest and a verified acquisition environment; neither exists"
+        if not production_ready
+        else ""
+    )
 
     if strict and (structural_errors or status != "ok"):
         exit_code = 2
@@ -595,6 +740,7 @@ def build_report(
         "generated_at": _now_iso(),
         "validated": False,  # NEVER true
         "production_ready": production_ready,
+        "production_ready_note": production_ready_note,
         "status": status,
         "inputs": {
             "counts": counts_report,
@@ -608,7 +754,7 @@ def build_report(
             "is_production_size": is_production_size,
             "note": "verification target; not a goal the tool forces",
         },
-        "sample_alignment": _align_samples(counts_report, meta_report),
+        "sample_alignment": align,
         "errors": errors,
         "structural_errors": structural_errors,
     }
@@ -709,11 +855,35 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
 
-    # guard: never write the report over an input path
-    if args.out and (args.out == args.counts or args.out == args.metadata):
+    # Output safety (stdout is the default and preferred channel). A file
+    # output is only allowed as a brand-new safe file:
+    #   * it must not exist at all (lexists: broken symlinks included),
+    #   * no component of its path may be a symbolic link (link-replacement
+    #     timing cannot alias the file behind the tool's back on POSIX; the
+    #     O_EXCL|O_NOFOLLOW create in _emit is the second layer),
+    #   * it must not alias an input path directly, relatively, via symlink or
+    #     via hardlink (realpath + inode comparison, not string equality),
+    #   * the two inputs must not be the same file either.
+    refusal: Optional[str] = None
+    if args.out:
+        out_abs = os.path.abspath(args.out)
+        if os.path.lexists(out_abs):
+            refusal = "--out must be a new file: the path already exists"
+        else:
+            link = _is_symlink_anywhere(out_abs)
+            if link:
+                refusal = f"--out path resolves through a symbolic link: {link}"
+    if refusal is None and args.out:
+        for label, inp in (("--counts", args.counts), ("--metadata", args.metadata)):
+            if inp and _same_file(args.out, inp):
+                refusal = f"--out must not overwrite/alias the {label} input"
+                break
+    if refusal is None and args.counts and args.metadata and _same_file(args.counts, args.metadata):
+        refusal = "--counts and --metadata must not be the same file (symlink/hardlink aliasing refused)"
+    if refusal:
         print(json.dumps({"tool": TOOL_NAME, "validated": False,
                           "status": "refused",
-                          "errors": ["--out must not overwrite an input path"]}, indent=2))
+                          "errors": [refusal]}, indent=2))
         return 2
 
     if args.scan:
@@ -744,11 +914,28 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 def _emit(obj: dict, out: Optional[str]) -> None:
     text = json.dumps(obj, indent=2, ensure_ascii=False)
-    if out:
-        with open(out, "w", encoding="utf-8") as f:
-            f.write(text + "\n")
-    else:
+    if not out:
         print(text)
+        return
+    # Atomic exclusive creation: the caller has already vetted the path; this
+    # open is the second layer — it fails if the file (or, with O_NOFOLLOW on
+    # POSIX, a symlink swapped in after the check) appeared in the meantime.
+    out_abs = os.path.abspath(out)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    fd = os.open(out_abs, flags, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+    except BaseException:
+        try:
+            os.unlink(out_abs)
+        except OSError:
+            pass
+        raise
 
 
 if __name__ == "__main__":

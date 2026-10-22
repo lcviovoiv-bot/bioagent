@@ -231,7 +231,7 @@ class InventoryTest(unittest.TestCase):
         c = _write(self.dir / "counts.csv", _Fixtures.COUNTS_OK)
         code, out = _invoke(["--counts", str(c), "--out", str(c)])
         self.assertEqual(2, code)
-        self.assertIn("overwrite", out)
+        self.assertIn("already exists", out)
 
     def test_no_network_imports(self):
         # AST-based: only real imports are checked, not docstring prose.
@@ -252,6 +252,282 @@ class InventoryTest(unittest.TestCase):
         src = path.read_text(encoding="utf-8")
         for bad in ("os.system", "subprocess", "socket.socket", "urlopen", "requests."):
             self.assertNotIn(bad, src, f"tool must not use {bad}")
+
+
+class _SymlinkSupport:
+    _cache: dict = {}
+
+    @classmethod
+    def supported(cls, dirp: Path) -> bool:
+        key = str(dirp)
+        if key not in cls._cache:
+            try:
+                target = dirp / "_he01_probe_target.txt"
+                link = dirp / "_he01_probe_link"
+                target.write_text("x", encoding="utf-8")
+                os.symlink(target, link)
+                link.unlink()
+                target.unlink()
+                cls._cache[key] = True
+            except (OSError, NotImplementedError):
+                cls._cache[key] = False
+        return cls._cache[key]
+
+
+def _sha(data: bytes) -> str:
+    import hashlib
+    return hashlib.sha256(data).hexdigest()
+
+
+class HE01RFixTests(unittest.TestCase):
+    """Negative/positive tests for the six HE-01R review findings. All data is
+    synthetic and lives in temp dirs; no real secret/identity file is touched."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="he01r-")
+        self.dir = Path(self.tmp.name)
+        self.counts = self.dir / "counts.csv"
+        self.counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _hash_inputs(self) -> dict:
+        return {p.name: _sha(p.read_bytes()) for p in self.dir.rglob("*") if p.is_file()}
+
+    # ---- item 1: output aliasing / new-file-only / atomic exclusive create --
+    def test_relative_out_alias_of_absolute_input_is_refused(self):
+        before = self._hash_inputs()
+        cwd = os.getcwd()
+        try:
+            os.chdir(self.dir)
+            code, out = _invoke(["--counts", str(self.counts), "--out", "counts.csv"])
+        finally:
+            os.chdir(cwd)
+        # The refusal may fire at either layer ("already exists" for an existing
+        # target, or the alias/symlink check); the invariant is: exit 2, input
+        # bytes untouched, no second write path.
+        self.assertEqual(2, code)
+        self.assertIn("must", out)
+        self.assertEqual(before, self._hash_inputs(), "refusal must leave inputs byte-identical")
+
+    def test_out_through_symlink_component_is_refused(self):
+        if not _SymlinkSupport.supported(self.dir):
+            self.skipTest("symlinks unsupported on this platform/account")
+        real_dir = self.dir / "real-out"
+        real_dir.mkdir()
+        link_dir = self.dir / "link-out"
+        os.symlink(real_dir, link_dir)
+        target = link_dir / "report.json"
+        code, out = _invoke(["--counts", str(self.counts), "--out", str(target)])
+        self.assertEqual(2, code)
+        self.assertIn("symbolic link", out)
+        self.assertEqual([], list(real_dir.iterdir()))
+
+    def test_hardlinked_output_alias_is_refused(self):
+        alias = self.dir / "alias.csv"
+        os.link(self.counts, alias)  # hardlink: alias IS the input inode
+        before = self._hash_inputs()
+        code, out = _invoke(["--counts", str(self.counts), "--out", str(alias)])
+        self.assertEqual(2, code)
+        self.assertIn("must", out)
+        self.assertEqual(before, self._hash_inputs())
+
+    def test_out_must_be_new_and_created_exclusively(self):
+        before = self._hash_inputs()
+        out = self.dir / "report.json"
+        code, _ = _invoke(["--counts", str(self.counts), "--out", str(out)])
+        self.assertEqual(0, code)
+        self.assertTrue(out.is_file())
+        after = self._hash_inputs()
+        self.assertEqual(before, {k: v for k, v in after.items() if k != "report.json"},
+                         "inputs must stay byte-identical; only the report file may appear")
+        self.assertEqual(_sha(out.read_bytes()), after["report.json"])
+        # second run on the same target must be refused (no silent overwrite)
+        code2, out2 = _invoke(["--counts", str(self.counts), "--out", str(out)])
+        self.assertEqual(2, code2)
+        self.assertIn("already exists", out2)
+
+    def test_broken_symlink_out_is_refused(self):
+        if not _SymlinkSupport.supported(self.dir):
+            self.skipTest("symlinks unsupported on this platform/account")
+        target = self.dir / "report.json"
+        os.symlink(self.dir / "nowhere.json", target)  # dangling link
+        code, out = _invoke(["--counts", str(self.counts), "--out", str(target)])
+        self.assertEqual(2, code)
+        self.assertIn("already exists", out)
+
+    def test_counts_and_metadata_must_not_be_the_same_file(self):
+        code, out = _invoke(["--counts", str(self.counts), "--metadata", str(self.counts)])
+        self.assertEqual(2, code)
+        self.assertIn("same file", out)
+
+    def test_input_bytes_unchanged_after_successful_run(self):
+        before = self._hash_inputs()
+        mod.build_report(counts_path=str(self.counts), source="fixture")
+        self.assertEqual(before, self._hash_inputs())
+
+    # ---- item 2: sensitive check covers the resolved path and components ----
+    def test_sensitive_parent_directory_component_refused(self):
+        bad_dir = self.dir / "fake-credentials-store"
+        bad_dir.mkdir()
+        p = bad_dir / "innocent_counts.csv"
+        p.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+        code, out = _invoke(["--counts", str(p)])
+        self.assertEqual(2, code)
+        self.assertIn("refused", out)
+
+    def test_input_through_symlink_into_sensitive_dir_refused(self):
+        if not _SymlinkSupport.supported(self.dir):
+            self.skipTest("symlinks unsupported on this platform/account")
+        bad_dir = self.dir / "fake-token-vault"
+        bad_dir.mkdir()
+        (bad_dir / "counts.csv").write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+        link = self.dir / "safe-name.csv"
+        os.symlink(bad_dir / "counts.csv", link)
+        code, out = _invoke(["--counts", str(link)])
+        self.assertEqual(2, code)
+        self.assertIn("refused", out)
+
+    # ---- item 3: gzip dual-layer metrics ------------------------------------
+    def test_gzip_raw_and_content_layers_are_recorded_separately(self):
+        gz = self.dir / "counts.csv.gz"
+        with open(gz, "wb") as f:
+            with gzip.GzipFile(fileobj=f, mode="wb", compresslevel=1) as z:
+                z.write(_Fixtures.COUNTS_OK.encode("utf-8"))
+        report, _ = mod.build_report(counts_path=str(gz), source="fixture")
+        cr = report["inputs"]["counts"]
+        raw = gz.read_bytes()
+        self.assertEqual(len(raw), cr["raw_bytes"])
+        self.assertEqual(_sha(raw), cr["raw_sha256"])
+        self.assertEqual(len(_Fixtures.COUNTS_OK.encode("utf-8")), cr["content_bytes"])
+        self.assertEqual(_sha(_Fixtures.COUNTS_OK.encode("utf-8")), cr["content_sha256"])
+        self.assertNotEqual(cr["raw_sha256"], cr["content_sha256"])
+
+    def test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash(self):
+        text = _Fixtures.COUNTS_OK
+        hashes = []
+        for level in (1, 9):
+            gz = self.dir / f"counts-l{level}.csv.gz"
+            with open(gz, "wb") as f:
+                with gzip.GzipFile(fileobj=f, mode="wb", compresslevel=level) as z:
+                    z.write(text.encode("utf-8"))
+            report, _ = mod.build_report(counts_path=str(gz), source="fixture")
+            cr = report["inputs"]["counts"]
+            hashes.append((cr["raw_sha256"], cr["content_sha256"]))
+        self.assertNotEqual(hashes[0][0], hashes[1][0], "raw hash must differ across re-compression")
+        self.assertEqual(hashes[0][1], hashes[1][1], "content hash must be stable across re-compression")
+
+    # ---- item 4: declarations never verify provenance ------------------------
+    def test_declared_provenance_stays_unverified(self):
+        c = self.counts
+        report, _ = mod.build_report(
+            counts_path=str(c), source="bioconductor",
+            source_version="1.42.0", license_="Artistic-2.0", acquisition="downloaded 2026-10-22",
+        )
+        src = report["source"]
+        self.assertTrue(src["provenance_declaration_complete"])
+        self.assertFalse(src["provenance_verified"])
+        self.assertEqual("unverified", src["verification"])
+        self.assertIsNone(src["independent_source_manifest"])
+        self.assertIsNone(src["verified_environment"])
+        self.assertFalse(report["production_ready"])
+        self.assertFalse(report["validated"])
+
+    def test_no_ready_field_becomes_true_while_validated_is_false(self):
+        report, _ = mod.build_report(
+            counts_path=str(self.counts), source="bioconductor",
+            source_version="1", license_="l", acquisition="a",
+            expected_genes=3, expected_samples=3, expected_pairs=4,
+        )
+        self.assertFalse(report["validated"])
+        self.assertFalse(report["production_ready"])
+        blob = __import__("json").dumps(report)
+        self.assertNotIn('"provenance_verified": true', blob.lower())
+        self.assertNotIn('"validated": true', blob.lower())
+
+    # ---- item 5: alignment / pairs enter the rejection gate ------------------
+    def test_misalignment_is_a_rejection_gate_error(self):
+        meta = self.dir / "meta.csv"
+        meta.write_text(
+            "sample,group,celltype\nSRR1,control,N1\nSRR2,treated,N1\nSRR9,control,N2\nSRR10,treated,N2\n",
+            encoding="utf-8",
+        )
+        report, _ = mod.build_report(counts_path=str(self.counts), metadata_path=str(meta))
+        self.assertTrue(report["sample_alignment"]["misaligned"])
+        self.assertTrue(any("sample alignment failed" in e for e in report["structural_errors"]))
+        self.assertEqual("rejected_by_gate", report["status"])
+        self.assertFalse(report["production_ready"])
+
+    def test_misalignment_forces_nonzero_exit_under_strict(self):
+        meta = self.dir / "meta.csv"
+        meta.write_text(
+            "sample,group,celltype\nSRR1,control,N1\nSRR9,control,N2\n",
+            encoding="utf-8",
+        )
+        code, out = _invoke([
+            "--counts", str(self.counts), "--metadata", str(meta), "--strict",
+        ])
+        self.assertEqual(2, code)
+        obj = __import__("json").loads(out)
+        self.assertTrue(any("sample alignment failed" in e for e in obj["structural_errors"]))
+
+    def test_wrong_pair_count_is_rejected(self):
+        meta = self.dir / "meta.csv"
+        meta.write_text(_Fixtures.META_2PAIRS, encoding="utf-8")  # 2 pairs
+        report, _ = mod.build_report(metadata_path=str(meta), expected_pairs=4)
+        self.assertTrue(any("paired units 2 != expected 4" in e for e in report["structural_errors"]))
+        self.assertEqual("rejected_by_gate", report["status"])
+
+    def test_matching_pair_count_passes_the_gate(self):
+        meta = self.dir / "meta.csv"
+        meta.write_text(_Fixtures.META_2PAIRS, encoding="utf-8")
+        report, code = mod.build_report(metadata_path=str(meta), expected_pairs=2)
+        self.assertEqual(0, code)
+        self.assertEqual("ok", report["status"])
+        self.assertFalse(any("paired units" in e for e in report["structural_errors"]))
+
+    # ---- item 6: stdlib csv quoting ------------------------------------------
+    def test_quoted_fields_with_delimiter_parse_as_single_column(self):
+        txt = 'gene_id,SRR1\n"ENSG00001","1,000"\n"ENSG00002",5\n'
+        c = self.dir / "quoted.csv"
+        c.write_text(txt, encoding="utf-8")
+        report, _ = mod.build_report(counts_path=str(c))
+        cr = report["inputs"]["counts"]
+        self.assertEqual([], cr["parse_errors"], "quoted comma must not split the column")
+        self.assertEqual(2, cr["n_genes"])
+        self.assertGreater(cr["value_checks"]["nonfinite"], 0, '"1,000" is not a valid count and must be reported')
+
+    def test_quoted_numbers_parse_as_integers(self):
+        txt = 'gene_id,SRR1\n"ENSG00001","5"\n'
+        c = self.dir / "quoted-num.csv"
+        c.write_text(txt, encoding="utf-8")
+        report, _ = mod.build_report(counts_path=str(c))
+        cr = report["inputs"]["counts"]
+        self.assertEqual(0, cr["value_checks"]["nonfinite"])
+        self.assertEqual(0, cr["value_checks"]["decimal"])
+        self.assertEqual([], cr["parse_errors"])
+
+    def test_bad_quote_is_recorded_not_crashed(self):
+        # An unclosed quote at field start makes the csv engine swallow the
+        # following line into one collapsed field. The tool must record the
+        # collapse and the invalid value, never repair or crash.
+        txt = 'gene_id,SRR1\nENSG00001,"2,3\nENSG00002,4\n'
+        c = self.dir / "badquote.csv"
+        c.write_text(txt, encoding="utf-8")
+        report, _ = mod.build_report(counts_path=str(c))
+        cr = report["inputs"]["counts"]
+        self.assertTrue(any("spans multiple lines" in e for e in cr["parse_errors"]))
+        self.assertTrue(any("non-nonnegative" in e for e in cr["errors"]))
+
+    def test_tsv_quoted_field_with_tab(self):
+        txt = 'gene_id\tSRR1\n"ENSG\t00001"\t5\n'
+        c = self.dir / "quoted.tsv"
+        c.write_text(txt, encoding="utf-8")
+        report, _ = mod.build_report(counts_path=str(c))
+        cr = report["inputs"]["counts"]
+        self.assertEqual(1, cr["n_genes"], "quoted tab must stay inside one gene id")
+        self.assertEqual([], cr["parse_errors"])
 
 
 if __name__ == "__main__":
