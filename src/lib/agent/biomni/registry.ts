@@ -1,11 +1,11 @@
 /**
- * Biomni tool bridge.
+ * BioAgent tool bridge.
  *
- * Biomni ships ~260 tool functions across 24 modules (`upstream/biomni/biomni/tool/`).
+ * BioAgent ships ~260 tool functions across 24 modules (`upstream/biomni/biomni/tool/`).
  * They are not all reachable from a Next.js route, and pretending otherwise
  * would just produce a catalog of lies. So each tool is classified honestly:
  *
- *   `native`  — re-implemented here as a real callable. Biomni's `database.py`
+ *   `native`  — re-implemented here as a real callable. BioAgent's `database.py`
  *               tools are thin wrappers over public REST APIs, and several
  *               `molecular_biology.py` tools are pure string maths. Both port
  *               to TypeScript exactly, with no Python and no GPU.
@@ -21,34 +21,34 @@
 
 import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
 import {
-  BIOMNI_DATA_LAKE_CATALOG,
-  BIOMNI_DATA_LAKE_S3,
+  BIOAGENT_DATA_LAKE_CATALOG,
+  BIOAGENT_DATA_LAKE_S3,
   biomniDataLakeStatus,
-  describeBiomniDataLakeFile,
+  describeBioAgentDataLakeFile,
   formatCatalogLines,
   listMountedLakeFiles,
-  previewBiomniDataLakeFile,
-  searchBiomniDataLake,
+  previewBioAgentDataLakeFile,
+  searchBioAgentDataLake,
   withInjectedDataLakePath,
 } from "@/lib/agent/biomni/data-lake";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
-export type BiomniToolKind = "native" | "routed";
+export type BioAgentToolKind = "native" | "routed";
 
-export type BiomniParam = {
+export type BioAgentParam = {
   name: string;
   type: "string" | "integer" | "number" | "boolean" | "string[]";
   required?: boolean;
   description: string;
 };
 
-export type BiomniToolMeta = {
+export type BioAgentToolMeta = {
   /** The upstream function name — kept identical so the link is auditable. */
   name: string;
   /** Upstream module under `biomni/tool/`. */
   module: string;
-  kind: BiomniToolKind;
+  kind: BioAgentToolKind;
   summary: string;
   /** What a `routed` tool needs before the gateway can run it. */
   needs?: ("network" | "python" | "gpu" | "large-data")[];
@@ -58,7 +58,7 @@ export type BiomniToolMeta = {
    * a routed tool without a SKU is still unreachable, and says so.
    */
   pipelineId?: string;
-  params: BiomniParam[];
+  params: BioAgentParam[];
 };
 
 /* ------------------------------------------------------------------ *
@@ -222,7 +222,7 @@ const ENRICHMENT_DATABASES = [
  * Registry
  * ------------------------------------------------------------------ */
 
-export const BIOMNI_TOOLS: BiomniToolMeta[] = [
+export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
   // ---- native: public REST APIs (biomni/tool/database.py) ----
   {
     name: "query_uniprot",
@@ -404,13 +404,13 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
       { name: "query_start", type: "integer", description: "query 在参考坐标系中的起点，默认 1" },
     ],
   },
-  // ---- native: Biomni data lake catalog / preview (env_desc.py) ----
+  // ---- native: BioAgent data lake catalog / preview (env_desc.py) ----
   {
     name: "list_biomni_data_lake",
     module: "data_lake",
     kind: "native",
     summary:
-      "列出 Biomni 数据湖目录条目（来自上游 env_desc 目录）。可按关键词筛选；若服务器已挂载 BIOMNI_DATA_LAKE_PATH 会注明本地是否可见。",
+      "列出 BioAgent 数据湖目录条目（来自上游 env_desc 目录）。可按关键词筛选；若服务器已挂载 BIOMNI_DATA_LAKE_PATH 会注明本地是否可见。",
     params: [
       { name: "query", type: "string", description: "可选关键词，匹配文件名或描述（如 DepMap、sgRNA、GTEx）" },
       { name: "limit", type: "integer", description: "返回条数，默认 20，最大 50" },
@@ -420,7 +420,7 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     name: "search_biomni_data_lake",
     module: "data_lake",
     kind: "native",
-    summary: "在 Biomni 数据湖目录中按关键词检索参考数据集，返回匹配的文件名与说明。",
+    summary: "在 BioAgent 数据湖目录中按关键词检索参考数据集，返回匹配的文件名与说明。",
     params: [
       { name: "query", type: "string", required: true, description: "检索词，如 CRISPR、microRNA、BindingDB" },
       { name: "limit", type: "integer", description: "返回条数，默认 15，最大 50" },
@@ -430,7 +430,7 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     name: "describe_biomni_data_lake_file",
     module: "data_lake",
     kind: "native",
-    summary: "查看 Biomni 数据湖中某个文件的说明、挂载状态与（文本文件时）内容预览。",
+    summary: "查看 BioAgent 数据湖中某个文件的说明、挂载状态与（文本文件时）内容预览。",
     params: [
       { name: "file_id", type: "string", required: true, description: "文件名，如 sgRNA_KO_SP_human.txt" },
       { name: "preview", type: "boolean", description: "是否尝试预览文本内容，默认 true" },
@@ -520,7 +520,7 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
     module: "molecular_biology",
     kind: "routed",
     summary:
-      "设计 CRISPR knockout sgRNA（读取数据湖 sgRNA_KO_SP_*.txt）。在天河 Biomni 环境执行，对话内只起草计划。",
+      "设计 CRISPR knockout sgRNA（读取数据湖 sgRNA_KO_SP_*.txt）。在天河 BioAgent 环境执行，对话内只起草计划。",
     needs: ["python", "large-data"],
     pipelineId: "molbio-clone-v1",
     params: [
@@ -535,42 +535,42 @@ export const BIOMNI_TOOLS: BiomniToolMeta[] = [
   },
 ];
 
-export function biomniTool(name: string): BiomniToolMeta | undefined {
-  return BIOMNI_TOOLS.find((t) => t.name === name);
+export function biomniTool(name: string): BioAgentToolMeta | undefined {
+  return BIOAGENT_TOOLS.find((t) => t.name === name);
 }
 
-export function biomniToolNames(kind?: BiomniToolKind): string[] {
-  return BIOMNI_TOOLS.filter((t) => !kind || t.kind === kind).map((t) => t.name);
+export function biomniToolNames(kind?: BioAgentToolKind): string[] {
+  return BIOAGENT_TOOLS.filter((t) => !kind || t.kind === kind).map((t) => t.name);
 }
 
 /** Short digest injected into the system prompt so 智生 knows the toolbox. */
 export function biomniCatalogDigest(): string {
-  const native = BIOMNI_TOOLS.filter((t) => t.kind === "native")
+  const native = BIOAGENT_TOOLS.filter((t) => t.kind === "native")
     .map((t) => `${t.name}(${t.params.filter((p) => p.required).map((p) => p.name).join(", ")})`)
     .join("、");
-  const routed = BIOMNI_TOOLS.filter((t) => t.kind === "routed")
+  const routed = BIOAGENT_TOOLS.filter((t) => t.kind === "routed")
     .map((t) => t.name)
     .join("、");
   const lake = biomniDataLakeStatus();
   const lakeLine = lake.mounted
-    ? `Biomni 数据湖已挂载（${lake.path}，目录 ${lake.catalogCount} 项）；可用 list_biomni_data_lake / search_biomni_data_lake / describe_biomni_data_lake_file 查询，依赖数据湖的工具会自动注入 data_lake_path。`
-    : `Biomni 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；运行时未挂载实体文件时，依赖数据湖的工具会起草天河计划并注入 BIOMNI_DATA_LAKE_PATH。S3：${BIOMNI_DATA_LAKE_S3}/。`;
+    ? `BioAgent 数据湖已挂载（${lake.path}，目录 ${lake.catalogCount} 项）；可用 list_biomni_data_lake / search_biomni_data_lake / describe_biomni_data_lake_file 查询，依赖数据湖的工具会自动注入 data_lake_path。`
+    : `BioAgent 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；运行时未挂载实体文件时，依赖数据湖的工具会起草天河计划并注入 BIOMNI_DATA_LAKE_PATH。S3：${BIOAGENT_DATA_LAKE_S3}/。`;
   return (
-    `可用生信工具（Biomni 原生，可直接调用）：${native}。` +
+    `可用生信工具（BioAgent 原生，可直接调用）：${native}。` +
     lakeLine +
     `重工具（需 python/gpu/数据湖，交给分析网关：可起草为确认门控的分析计划，未确认不扣积分，` +
     `在确认前不要声称已经跑出结果）：${routed}。`
   );
 }
 
-export type BiomniToolSchema = {
+export type BioAgentToolSchema = {
   type: "function";
   function: { name: string; description: string; parameters: Record<string, unknown> };
 };
 
 /** Tool-calling schemas for the *native* tools only — routed ones are not callable. */
-export function biomniToolSchemas(): BiomniToolSchema[] {
-  return BIOMNI_TOOLS.filter((t) => t.kind === "native").map((t) => {
+export function biomniToolSchemas(): BioAgentToolSchema[] {
+  return BIOAGENT_TOOLS.filter((t) => t.kind === "native").map((t) => {
     const properties: Record<string, unknown> = {};
     const required: string[] = [];
     for (const p of t.params) {
@@ -585,7 +585,7 @@ export function biomniToolSchemas(): BiomniToolSchema[] {
       type: "function",
       function: {
         name: t.name,
-        description: `${t.summary}（来自 Biomni ${t.module}）`,
+        description: `${t.summary}（来自 BioAgent ${t.module}）`,
         parameters: { type: "object", properties, required, additionalProperties: false },
       },
     };
@@ -596,7 +596,7 @@ export function biomniToolSchemas(): BiomniToolSchema[] {
  * Execution
  * ------------------------------------------------------------------ */
 
-export type BiomniContext = {
+export type BioAgentContext = {
   /** Injectable for tests; defaults to global fetch. */
   fetchImpl?: typeof fetch;
   /**
@@ -650,7 +650,7 @@ function isBlockedIp(host: string): boolean {
   return /^(::1|fe80:|fc|fd)/i.test(host) || host === "::";
 }
 
-async function blockedExternalUrl(raw: string, ctx: BiomniContext = {}): Promise<string | undefined> {
+async function blockedExternalUrl(raw: string, ctx: BioAgentContext = {}): Promise<string | undefined> {
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -692,7 +692,7 @@ async function blockedExternalUrl(raw: string, ctx: BiomniContext = {}): Promise
   return undefined;
 }
 
-async function getJson(url: string, ctx: BiomniContext, accept = "application/json"): Promise<unknown> {
+async function getJson(url: string, ctx: BioAgentContext, accept = "application/json"): Promise<unknown> {
   const f = ctx.fetchImpl ?? fetch;
   const res = await f(url, {
     headers: { Accept: accept, "User-Agent": USER_AGENT },
@@ -702,7 +702,7 @@ async function getJson(url: string, ctx: BiomniContext, accept = "application/js
   return res.json();
 }
 
-async function getText(url: string, ctx: BiomniContext, accept = "text/plain"): Promise<string> {
+async function getText(url: string, ctx: BioAgentContext, accept = "text/plain"): Promise<string> {
   const f = ctx.fetchImpl ?? fetch;
   const res = await f(url, {
     headers: { Accept: accept, "User-Agent": USER_AGENT },
@@ -724,7 +724,7 @@ function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
 }
 
-type Impl = (args: Record<string, unknown>, ctx: BiomniContext) => Promise<string> | string;
+type Impl = (args: Record<string, unknown>, ctx: BioAgentContext) => Promise<string> | string;
 
 const NATIVE_IMPL: Record<string, Impl> = {
   get_gene_set_enrichment_analysis_supported_database_list: () =>
@@ -737,17 +737,17 @@ const NATIVE_IMPL: Record<string, Impl> = {
     const query = String(args.query ?? "").trim();
     const status = biomniDataLakeStatus();
     const entries = query
-      ? searchBiomniDataLake(query, limit)
-      : BIOMNI_DATA_LAKE_CATALOG.slice(0, limit);
+      ? searchBioAgentDataLake(query, limit)
+      : BIOAGENT_DATA_LAKE_CATALOG.slice(0, limit);
     const mountedNote = status.mounted
       ? `本地挂载：${status.path}（可见文件 ${listMountedLakeFiles(500).length} 个）。`
       : `本地未挂载实体数据湖（设置 BIOMNI_DATA_LAKE_PATH 后可预览/供天河工具读取）。目录来自上游 env_desc，共 ${status.catalogCount} 项。`;
     if (!entries.length) {
-      return `Biomni 数据湖中没有匹配「${query}」的条目。${mountedNote}`;
+      return `BioAgent 数据湖中没有匹配「${query}」的条目。${mountedNote}`;
     }
     const head = query
-      ? `Biomni 数据湖检索「${query}」（${entries.length} 条）：`
-      : `Biomni 数据湖目录（前 ${entries.length}/${status.catalogCount} 项）：`;
+      ? `BioAgent 数据湖检索「${query}」（${entries.length} 条）：`
+      : `BioAgent 数据湖目录（前 ${entries.length}/${status.catalogCount} 项）：`;
     return `${head}\n${formatCatalogLines(entries)}\n${mountedNote}\n需要某文件时用 describe_biomni_data_lake_file；依赖数据湖的计算工具（如 design_knockout_sgrna）会起草天河计划。`;
   },
 
@@ -755,29 +755,29 @@ const NATIVE_IMPL: Record<string, Impl> = {
     const query = String(args.query ?? "").trim();
     if (!query) return "错误：缺少 query。";
     const limit = clampInt(args.limit, 15, 50);
-    const entries = searchBiomniDataLake(query, limit);
-    if (!entries.length) return `Biomni 数据湖中没有匹配「${query}」的条目。可换关键词，如 DepMap、sgRNA、GTEx、DDInter。`;
-    return `Biomni 数据湖检索「${query}」（${entries.length} 条）：\n${formatCatalogLines(entries)}`;
+    const entries = searchBioAgentDataLake(query, limit);
+    if (!entries.length) return `BioAgent 数据湖中没有匹配「${query}」的条目。可换关键词，如 DepMap、sgRNA、GTEx、DDInter。`;
+    return `BioAgent 数据湖检索「${query}」（${entries.length} 条）：\n${formatCatalogLines(entries)}`;
   },
 
   describe_biomni_data_lake_file: (args) => {
     const fileId = String(args.file_id ?? "").trim();
     if (!fileId) return "错误：缺少 file_id。";
-    const entry = describeBiomniDataLakeFile(fileId);
+    const entry = describeBioAgentDataLakeFile(fileId);
     const status = biomniDataLakeStatus();
     const lines = [
       entry
-        ? `Biomni 数据湖文件：${entry.id}`
+        ? `BioAgent 数据湖文件：${entry.id}`
         : `「${fileId}」不在上游目录清单中（仍可能存在于自定义挂载）。`,
       entry ? `说明：${entry.description}` : undefined,
       status.mounted ? `挂载根：${status.path}` : `挂载：未设置（BIOMNI_DATA_LAKE_PATH / BIOMNI_PATH）`,
-      entry ? `上游下载：${BIOMNI_DATA_LAKE_S3}/${encodeURIComponent(entry.id)}` : undefined,
+      entry ? `上游下载：${BIOAGENT_DATA_LAKE_S3}/${encodeURIComponent(entry.id)}` : undefined,
     ].filter(Boolean) as string[];
 
     const wantPreview = args.preview !== false && args.preview !== "false";
     if (wantPreview) {
       const maxChars = clampInt(args.max_chars, 4000, 20_000);
-      const preview = previewBiomniDataLakeFile(entry?.id ?? fileId, maxChars);
+      const preview = previewBioAgentDataLakeFile(entry?.id ?? fileId, maxChars);
       if (preview.ok) {
         lines.push(`预览（${preview.bytes ?? "?"} bytes）：\n${preview.text}`);
       } else if (preview.error) {
@@ -1124,12 +1124,12 @@ const NATIVE_IMPL: Record<string, Impl> = {
  * this never bypasses 「未确认不扣积分」.
  */
 async function routeToGateway(
-  meta: BiomniToolMeta,
+  meta: BioAgentToolMeta,
   args: Record<string, unknown>,
-  ctx: BiomniContext,
+  ctx: BioAgentContext,
 ): Promise<string> {
   const needs = (meta.needs ?? []).join(" / ") || "额外运行环境";
-  const head = `「${meta.name}」（Biomni ${meta.module}）需要 ${needs}，不能在对话中直接运行。`;
+  const head = `「${meta.name}」（BioAgent ${meta.module}）需要 ${needs}，不能在对话中直接运行。`;
 
   if (!ctx.userId || !ctx.projectId) {
     return `${head}请在工作台中打开一个项目后再调用它，我会把它起草成可执行的分析计划。`;
@@ -1149,7 +1149,7 @@ async function routeToGateway(
 
   try {
     const pipe = getPipeline(meta.pipelineId);
-    // Tools that touch the Biomni lake expect `data_lake_path`; inject the
+    // Tools that touch the BioAgent lake expect `data_lake_path`; inject the
     // server-side mount so the model never has to guess a Tianhe path.
     const biomniArgs =
       meta.needs?.includes("large-data") || meta.module === "data_lake"
@@ -1160,7 +1160,7 @@ async function routeToGateway(
       projectId: ctx.projectId,
       pipelineId: meta.pipelineId,
       params: {
-        goal: `Biomni 工具 ${meta.name}`,
+        goal: `BioAgent 工具 ${meta.name}`,
         biomniTool: meta.name,
         biomniModule: meta.module,
         biomniArgs,
@@ -1191,18 +1191,18 @@ async function routeToGateway(
 }
 
 /**
- * Run one Biomni tool. Always resolves to a string.
+ * Run one BioAgent tool. Always resolves to a string.
  *
  * A `routed` tool is not executed here: it is drafted as a confirm-gated plan,
  * so the model can never claim GPU work happened when it has not.
  */
-export async function runBiomniTool(
+export async function runBioAgentTool(
   name: string,
   argsJson: string,
-  ctx: BiomniContext = {},
+  ctx: BioAgentContext = {},
 ): Promise<string> {
   const meta = biomniTool(name);
-  if (!meta) return `错误：未知 Biomni 工具「${name}」。可用：${biomniToolNames("native").join("、")}`;
+  if (!meta) return `错误：未知 BioAgent 工具「${name}」。可用：${biomniToolNames("native").join("、")}`;
 
   let args: Record<string, unknown> = {};
   if (argsJson) {

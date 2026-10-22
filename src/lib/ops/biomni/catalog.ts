@@ -1,10 +1,10 @@
-export type BiomniAdminStatus = "implemented" | "partial" | "planned" | "blocked";
+export type BioAgentAdminStatus = "implemented" | "partial" | "planned" | "blocked";
 
-export type BiomniAdminModule = {
+export type BioAgentAdminModule = {
   id: string;
   label: string;
   group: "运行与分析" | "用户与组织" | "内容与产品" | "财务与额度" | "模型与质量" | "企业信号";
-  status: BiomniAdminStatus;
+  status: BioAgentAdminStatus;
   dataSource: string;
   api: string[];
   note: string;
@@ -15,7 +15,7 @@ export type BiomniAdminModule = {
  * evidence that the private upstream page or API has been reproduced. Status
  * describes this repository's current data and operations only.
  */
-export const BIOMNI_ADMIN_CATALOG: BiomniAdminModule[] = [
+export const BIOAGENT_ADMIN_CATALOG: BioAgentAdminModule[] = [
   { id: "dashboard", label: "Dashboard", group: "运行与分析", status: "partial", dataSource: "User, Job, WalletLedger, InvoiceRequest, Feedback", api: ["/api/ops/biomni/overview"], note: "真实总体计数；尚无RunEvent、模型token及成本时序。" },
   { id: "dashboard/legacy", label: "Dashboard Legacy", group: "运行与分析", status: "planned", dataSource: "未定义", api: [], note: "历史入口业务语义未知，暂不伪造旧版图表。" },
   { id: "insights", label: "Insights", group: "运行与分析", status: "planned", dataSource: "未定义", api: [], note: "尚无经定义的洞察指标及窗口合同。" },
@@ -31,7 +31,7 @@ export const BIOMNI_ADMIN_CATALOG: BiomniAdminModule[] = [
   { id: "organization-plans", label: "Organization Plans", group: "用户与组织", status: "blocked", dataSource: "尚无组织套餐/额度模型", api: [], note: "需共享Organization及周期额度schema。" },
   { id: "shared-drives", label: "Shared Drives", group: "用户与组织", status: "blocked", dataSource: "尚无共享盘与ACL模型", api: [], note: "需有组织scope的文件夹和成员ACL。" },
   { id: "skills", label: "Skills", group: "内容与产品", status: "partial", dataSource: "本地skills索引与pipeline registry", api: [], note: "可发现的本地条目尚未形成版本发布与回滚服务。" },
-  { id: "capabilities", label: "Capabilities", group: "内容与产品", status: "partial", dataSource: "本地Biomni pipeline/tool registry", api: ["/api/ops/biomni/catalog"], note: "提供本地目录状态，不等价于84项已验证执行器。" },
+  { id: "capabilities", label: "Capabilities", group: "内容与产品", status: "partial", dataSource: "本地BioAgent pipeline/tool registry", api: ["/api/ops/biomni/catalog"], note: "提供本地目录状态，不等价于84项已验证执行器。" },
   { id: "changelogs", label: "Changelogs", group: "内容与产品", status: "partial", dataSource: "OpsAudit, OpsChangeRequest", api: ["/api/ops/reviews"], note: "现有审批审计不包含全局配置发布版本。" },
   { id: "notifications", label: "Notifications", group: "内容与产品", status: "partial", dataSource: "现有Feishu运维通知", api: [], note: "不是用户通知中心或可治理模板系统。" },
   { id: "apps", label: "Apps", group: "内容与产品", status: "planned", dataSource: "未定义", api: [], note: "尚无应用注册和授权合同。" },
@@ -46,6 +46,6 @@ export const BIOMNI_ADMIN_CATALOG: BiomniAdminModule[] = [
   { id: "bms-signal", label: "BMS Signal", group: "企业信号", status: "planned", dataSource: "未定义", api: [], note: "原入口语义未验证，暂不展示推测指标。" },
 ];
 
-export function getBiomniAdminCatalog() {
-  return BIOMNI_ADMIN_CATALOG.map((entry) => ({ ...entry, api: [...entry.api] }));
+export function getBioAgentAdminCatalog() {
+  return BIOAGENT_ADMIN_CATALOG.map((entry) => ({ ...entry, api: [...entry.api] }));
 }

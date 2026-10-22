@@ -165,7 +165,7 @@ Real defects this found, all fixed:
 
 Test-side fixes (stale or environment-bound, not product bugs): the literature
 tools resolved a real DNS name before the injected `fetchImpl` (a resolver is
-now injectable through `BiomniContext.resolveHost`; every returned address still
+now injectable through `BioAgentContext.resolveHost`; every returned address still
 goes through the private-IP check, and a new test covers a hostname that
 resolves to `10.0.0.5`); gzipped demo FASTQ fixtures; the plot-pro local-adapter
 refusal; the HeroUI login test expected `Typography.Heading`; the WGS/WES tests

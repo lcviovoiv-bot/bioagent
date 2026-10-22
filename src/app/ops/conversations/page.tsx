@@ -97,11 +97,11 @@ export default function OpsConversationsPage() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="搜索昵称 / 单位 / 对话内容"
-              className="min-w-[240px] flex-1 rounded-xl border border-border bg-muted px-3.5 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-card"
+              className="min-w-[240px] flex-1 rounded-lg border border-border bg-muted px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-card"
             />
             <button
               type="submit"
-              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
+              className="rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
             >
               搜索
             </button>
@@ -113,7 +113,7 @@ export default function OpsConversationsPage() {
                   setQ("");
                   void load("");
                 }}
-                className="rounded-xl border border-border px-4 py-2.5 text-sm text-muted-foreground hover:bg-accent"
+                className="rounded-lg border border-border px-3.5 py-2 text-sm text-muted-foreground hover:bg-accent"
               >
                 清除
               </button>
@@ -124,15 +124,15 @@ export default function OpsConversationsPage() {
             共 {total} 条会话{loading ? " · 加载中…" : ""}
           </p>
 
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-2.5 font-medium">用户</th>
-                  <th className="px-4 py-2.5 font-medium">单位</th>
-                  <th className="px-4 py-2.5 font-medium">消息</th>
-                  <th className="px-4 py-2.5 font-medium">最后一句</th>
-                  <th className="px-4 py-2.5 font-medium">最后活动</th>
+                  <th className="px-3.5 py-2 font-medium">用户</th>
+                  <th className="px-3.5 py-2 font-medium">单位</th>
+                  <th className="px-3.5 py-2 font-medium">消息</th>
+                  <th className="px-3.5 py-2 font-medium">最后一句</th>
+                  <th className="px-3.5 py-2 font-medium">最后活动</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -145,7 +145,7 @@ export default function OpsConversationsPage() {
                 ) : (
                   rows.map((row) => (
                     <tr key={row.id} className="hover:bg-accent/40">
-                      <td className="px-4 py-2.5 align-top">
+                      <td className="px-3.5 py-2 align-top">
                         <Link
                           href={`/ops/conversations/${row.id}`}
                           className="font-medium text-primary hover:underline"
@@ -154,9 +154,9 @@ export default function OpsConversationsPage() {
                         </Link>
                         <span className="block text-xs text-muted-foreground">{row.user.phone}</span>
                       </td>
-                      <td className="px-4 py-2.5 align-top text-muted-foreground">{row.user.orgName}</td>
-                      <td className="px-4 py-2.5 align-top tabular-nums">{row.messageCount}</td>
-                      <td className="min-w-[18rem] max-w-md px-4 py-2.5 align-top">
+                      <td className="px-3.5 py-2 align-top text-muted-foreground">{row.user.orgName}</td>
+                      <td className="px-3.5 py-2 align-top tabular-nums">{row.messageCount}</td>
+                      <td className="min-w-[18rem] max-w-md px-3.5 py-2 align-top">
                         {row.lastRole ? (
                           <span className="mr-1.5 rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                             {roleLabel(row.lastRole)}
@@ -164,7 +164,7 @@ export default function OpsConversationsPage() {
                         ) : null}
                         <span className="text-muted-foreground">{row.lastPreview || "—"}</span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 align-top text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-3.5 py-2 align-top text-xs text-muted-foreground">
                         {fmt(row.lastMessageAt)}
                       </td>
                     </tr>

@@ -1,0 +1,483 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ChevronDown,
+  ChevronUp,
+  EllipsisVertical,
+  FileSpreadsheet,
+  FileText,
+  GripVertical,
+  LayoutGrid,
+  List,
+  Maximize2,
+  Plus,
+  RefreshCw,
+  Search,
+  Upload,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { authHeaders } from "@/lib/client-auth";
+import { useDragWidth } from "@/components/workbench/biomni/shell";
+
+/* 复刻 /files（云盘）：顶栏 + 过滤条 + 表格 + 可拖拽的预览面板 */
+
+type DriveFile = {
+  id: string;
+  name: string;
+  relPath?: string;
+  mime?: string;
+  size?: number;
+  sizeBytes?: string;
+  createdAt?: string;
+};
+
+export function FilesView() {
+  const router = useRouter();
+  const [files, setFiles] = useState<DriveFile[]>([]);
+  const [userId, setUserId] = useState("");
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<string>("");
+  const [preview, setPreview] = useState<DriveFile | null>(null);
+  const [fullScreen, setFullScreen] = useState(false);
+  const [view, setView] = useState<"list" | "grid">("list");
+  const [sortDesc, setSortDesc] = useState(true);
+
+  const pane = useDragWidth(520, 320, 900);
+
+  const load = useCallback(async () => {
+    try {
+      const [meRes, projRes] = await Promise.all([
+        fetch("/api/auth/me", { headers: authHeaders() }),
+        fetch("/api/projects", { headers: authHeaders() }),
+      ]);
+      if (meRes.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      if (meRes.ok) {
+        const me = await meRes.json();
+        setUserId(me?.user?.id ?? "");
+      }
+      if (projRes.ok) {
+        const data = await projRes.json();
+        setFiles(data.files || []);
+      }
+    } catch {
+      /* 保持空列表 */
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = files.filter((f) => !q || f.name.toLowerCase().includes(q));
+    return [...list].sort((a, b) => {
+      const at = new Date(a.createdAt || 0).getTime();
+      const bt = new Date(b.createdAt || 0).getTime();
+      return sortDesc ? bt - at : at - bt;
+    });
+  }, [files, query, sortDesc]);
+
+  const previewUrl =
+    preview && userId && preview.relPath
+      ? `/api/files/${encodeURIComponent(userId)}/${preview.relPath
+          .split("/")
+          .map(encodeURIComponent)
+          .join("/")}`
+      : "";
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex h-full flex-1 flex-col">
+        <div className="flex h-14 items-center justify-between border-b bg-background px-4">
+          <div className="flex min-w-0 flex-1 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => router.push("/workbench/new")}
+              className="flex-shrink-0 text-sm font-medium transition-colors hover:text-[var(--primary-text)]"
+            >
+              Quick&nbsp;Tasks
+            </button>
+          </div>
+        </div>
+
+        <div className="flex h-14 items-center justify-between border-b bg-muted/20 px-4">
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="搜索文件..."
+                className="flex h-10 w-80 rounded-md border border-muted bg-background py-2 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+            <button
+              type="button"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              Type
+              <ChevronDown className="ml-1 h-3 w-3" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void load()}
+              aria-label="刷新"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </button>
+            <div className="flex items-center">
+              <button
+                type="button"
+                onClick={() => setView("grid")}
+                aria-label="网格视图"
+                className={cn(
+                  "inline-flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-accent",
+                  view === "grid" ? "text-foreground" : "text-muted-foreground",
+                )}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("list")}
+                aria-label="列表视图"
+                className={cn(
+                  "inline-flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-accent",
+                  view === "list" ? "text-foreground" : "text-muted-foreground",
+                )}
+              >
+                <List className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mx-1 h-6 w-px bg-border" />
+            <button
+              type="button"
+              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              <Plus className="mr-1 h-4 w-4" />
+              新建文件夹
+            </button>
+            <button
+              type="button"
+              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              Upload
+              <ChevronDown className="ml-1 h-3 w-3 opacity-70" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-1 overflow-hidden">
+          <div className="relative flex-1 select-none overflow-auto">
+            <div className="p-4">
+              <div className="relative w-full overflow-auto">
+                <table className="w-full caption-bottom text-sm">
+                  <thead>
+                    <tr className="border-b border-border/30 transition-colors hover:bg-transparent">
+                      <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
+                        <button
+                          type="button"
+                          onClick={() => setSortDesc((v) => !v)}
+                          className="flex items-center gap-1 hover:bg-muted"
+                        >
+                          Name
+                          {sortDesc ? (
+                            <ChevronDown className="h-3 w-3" />
+                          ) : (
+                            <ChevronUp className="h-3 w-3" />
+                          )}
+                        </button>
+                      </th>
+                      <th className="h-12 w-32 px-4 text-left align-middle font-medium text-muted-foreground">
+                        <div className="flex items-center gap-1">大小</div>
+                      </th>
+                      <th className="h-12 w-40 px-4 text-left align-middle font-medium text-muted-foreground">
+                        <div className="flex items-center gap-1">最后修改</div>
+                      </th>
+                      <th className="h-12 w-24 px-4 text-left align-middle font-medium text-muted-foreground">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {loading && (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                          正在加载文件…
+                        </td>
+                      </tr>
+                    )}
+                    {!loading && rows.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                          还没有文件。上传数据集后会出现在这里。
+                        </td>
+                      </tr>
+                    )}
+                    {rows.map((f) => {
+                      const isSel = selected === f.id || preview?.id === f.id;
+                      return (
+                        <tr
+                          key={f.id}
+                          onClick={() => setSelected(f.id)}
+                          onDoubleClick={() => setPreview(f)}
+                          className={cn(
+                            "group h-7 cursor-pointer border-b border-border/30 transition-all",
+                            isSel ? "bg-primary/10 hover:bg-primary/15" : "hover:bg-primary/10",
+                          )}
+                        >
+                          <td className="w-10 px-4 py-1 align-middle">
+                            <div className="flex items-center gap-2">
+                              <span className="flex-shrink-0 text-foreground">
+                                {isSheet(f.name) ? (
+                                  <FileSpreadsheet className="h-5 w-5" />
+                                ) : (
+                                  <FileText className="h-5 w-5" />
+                                )}
+                              </span>
+                              <span className="font-medium">{f.name}</span>
+                              <button
+                                type="button"
+                                title="预览文件"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPreview(f);
+                                }}
+                                className="invisible rounded p-0.5 hover:bg-accent group-hover:visible"
+                              >
+                                <EyeIcon />
+                              </button>
+                            </div>
+                          </td>
+                          <td className="px-4 py-1 align-middle text-muted-foreground">
+                            {formatSize(f.size)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-1 align-middle text-muted-foreground">
+                            {relativeDay(f.createdAt)}
+                          </td>
+                          <td className="px-4 py-1 align-middle">
+                            <button
+                              type="button"
+                              aria-label="文件操作"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                            >
+                              <EllipsisVertical className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          {preview && (
+            <div className={cn("flex h-full shrink-0", fullScreen && "flex-1")}>
+              <div
+                onPointerDown={pane.onPointerDown}
+                role="separator"
+                aria-label="调整预览大小"
+                title="调整预览大小"
+                className="group relative w-2 shrink-0 cursor-col-resize overflow-visible border-l border-border hover:bg-primary/50"
+              >
+                <div className="absolute inset-y-0 left-0 flex w-4 items-center justify-center">
+                  <GripVertical className="h-4 w-4 rounded-sm bg-background/80 text-muted-foreground transition-colors group-hover:text-primary" />
+                </div>
+              </div>
+              <aside
+                className="flex flex-1 flex-col bg-background"
+                style={fullScreen ? undefined : { width: pane.width }}
+              >
+                <div className="flex h-14 flex-shrink-0 items-center justify-between px-4">
+                  <div className="flex min-w-0 flex-1 items-baseline gap-2">
+                    <span className="min-w-0 truncate text-sm font-medium text-foreground">
+                      {preview.name}
+                    </span>
+                  </div>
+                  <div className="ml-3 flex flex-shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFullScreen((v) => !v)}
+                      className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
+                    >
+                      <Maximize2 className="mr-2 h-4 w-4" />
+                      Full Screen
+                    </button>
+                    <button
+                      type="button"
+                      title="关闭预览"
+                      onClick={() => {
+                        setPreview(null);
+                        setFullScreen(false);
+                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+                <div className="mx-4 mb-4 min-h-0 flex-1 overflow-hidden rounded-lg border bg-muted/30">
+                  <TablePreview url={previewUrl} name={preview.name} />
+                </div>
+              </aside>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* 表格预览：CSV/TSV 前端解析，其它类型给出下载入口 */
+
+function TablePreview({ url, name }: { url: string; name: string }) {
+  const [rows, setRows] = useState<string[][] | null>(null);
+  const [error, setError] = useState("");
+  const boxRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!url) {
+      setError("该文件缺少存储路径，无法预览。");
+      return;
+    }
+    let alive = true;
+    setRows(null);
+    setError("");
+    void (async () => {
+      try {
+        const res = await fetch(url, { headers: authHeaders() });
+        if (!res.ok) throw new Error(String(res.status));
+        const text = await res.text();
+        if (!alive) return;
+        const sep = name.toLowerCase().endsWith(".tsv") ? "\t" : ",";
+        const parsed = text
+          .split(/\r?\n/)
+          .filter((l) => l.length > 0)
+          .slice(0, 200)
+          .map((l) => l.split(sep));
+        setRows(parsed);
+      } catch {
+        if (alive) setError("预览加载失败（可能是不受支持的格式或文件过大）。");
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [url, name]);
+
+  if (error) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="text-sm text-muted-foreground">{error}</p>
+        {url && (
+          <a
+            href={url}
+            className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-1.5 text-sm hover:bg-accent"
+          >
+            下载文件
+          </a>
+        )}
+      </div>
+    );
+  }
+
+  if (!rows) {
+    return (
+      <div className="flex h-full items-center justify-center p-8">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <RefreshCw className="h-4 w-4 animate-spin text-primary" />
+          Loading table preview...
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={boxRef} className="h-full overflow-auto bg-background p-2">
+      <table className="w-full border-collapse text-xs">
+        <thead>
+          <tr>
+            {rows[0]?.map((h, i) => (
+              <th
+                key={i}
+                className="sticky top-0 whitespace-nowrap border-b bg-muted/60 px-2 py-1 text-left font-medium"
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.slice(1).map((r, ri) => (
+            <tr key={ri} className="even:bg-muted/20">
+              {r.map((c, ci) => (
+                <td key={ci} className="whitespace-nowrap border-b border-border/30 px-2 py-1">
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function isSheet(name: string) {
+  const l = name.toLowerCase();
+  return l.endsWith(".csv") || l.endsWith(".tsv") || l.endsWith(".xlsx") || l.endsWith(".xls");
+}
+
+function formatSize(size?: number) {
+  if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) return "—";
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / 1048576).toFixed(1)} MB`;
+}
+
+function relativeDay(iso?: string) {
+  if (!iso) return "—";
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return "—";
+  const days = Math.floor((Date.now() - t) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "1 day ago";
+  return `${days} days ago`;
+}
+
+function EyeIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-3.5 w-3.5 text-muted-foreground"
+      aria-hidden="true"
+    >
+      <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}

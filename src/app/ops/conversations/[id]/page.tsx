@@ -102,7 +102,7 @@ export default function OpsConversationDetailPage({ params }: { params: Promise<
         <p className="text-sm text-muted-foreground">{loading ? "加载中…" : "会话不存在。"}</p>
       ) : (
         <>
-          <dl className="mb-5 grid gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm sm:grid-cols-3">
+          <dl className="mb-5 grid gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm sm:grid-cols-3">
             <div>
               <dt className="text-xs uppercase tracking-wide text-muted-foreground">会话 ID</dt>
               <dd className="mt-0.5 break-all font-mono text-xs">{conversation.id}</dd>
@@ -135,7 +135,7 @@ export default function OpsConversationDetailPage({ params }: { params: Promise<
                   </div>
                   <div
                     className={[
-                      "whitespace-pre-wrap rounded-xl border px-4 py-3 text-sm leading-relaxed",
+                      "whitespace-pre-wrap rounded-lg border px-4 py-3 text-sm leading-relaxed",
                       mine ? "border-border bg-muted/50" : "border-border bg-card",
                     ].join(" ")}
                   >

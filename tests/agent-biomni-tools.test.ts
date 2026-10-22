@@ -2,19 +2,19 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { getPipeline } from "../src/lib/pipelines/catalog";
 import {
-  BIOMNI_TOOLS,
+  BIOAGENT_TOOLS,
   biomniCatalogDigest,
   biomniTool,
   biomniToolNames,
   biomniToolSchemas,
-  runBiomniTool,
+  runBioAgentTool,
 } from "../src/lib/agent/biomni/registry";
 
 describe("biomni / registry shape", () => {
   it("has unique tool names and a valid kind for each", () => {
-    const names = BIOMNI_TOOLS.map((t) => t.name);
+    const names = BIOAGENT_TOOLS.map((t) => t.name);
     assert.equal(new Set(names).size, names.length);
-    for (const t of BIOMNI_TOOLS) {
+    for (const t of BIOAGENT_TOOLS) {
       assert.ok(["native", "routed"].includes(t.kind), `${t.name} kind`);
       assert.ok(t.module.length > 0, `${t.name} module`);
       assert.ok(t.summary.length > 0, `${t.name} summary`);
@@ -36,7 +36,7 @@ describe("biomni / registry shape", () => {
   });
 
   it("does not claim a routed tool merely needs network", () => {
-    for (const t of BIOMNI_TOOLS.filter((x) => x.kind === "routed")) {
+    for (const t of BIOAGENT_TOOLS.filter((x) => x.kind === "routed")) {
       assert.ok(t.needs?.length, `${t.name} must declare what it needs`);
       assert.ok(t.needs!.some((n) => n !== "network"), `${t.name} must need more than network`);
     }
@@ -44,9 +44,9 @@ describe("biomni / registry shape", () => {
 
   it("exposes tool schemas for native tools only", () => {
     const schemas = biomniToolSchemas();
-    assert.equal(schemas.length, BIOMNI_TOOLS.filter((t) => t.kind === "native").length);
+    assert.equal(schemas.length, BIOAGENT_TOOLS.filter((t) => t.kind === "native").length);
     const exposed = new Set(schemas.map((s) => s.function.name));
-    for (const t of BIOMNI_TOOLS.filter((x) => x.kind === "routed")) {
+    for (const t of BIOAGENT_TOOLS.filter((x) => x.kind === "routed")) {
       assert.equal(exposed.has(t.name), false, `${t.name} must not be directly callable`);
     }
     for (const s of schemas) {
@@ -70,18 +70,18 @@ describe("biomni / registry shape", () => {
 
 describe("biomni / native pure tools", () => {
   it("lists enrichment databases", async () => {
-    const out = await runBiomniTool("get_gene_set_enrichment_analysis_supported_database_list", "{}");
+    const out = await runBioAgentTool("get_gene_set_enrichment_analysis_supported_database_list", "{}");
     assert.match(out, /KEGG_2021_Human/);
     assert.match(out, /MSigDB_Hallmark_2020/);
   });
 
   it("returns the oligo annealing protocol", async () => {
-    assert.match(await runBiomniTool("get_oligo_annealing_protocol", "{}"), /退火/);
+    assert.match(await runBioAgentTool("get_oligo_annealing_protocol", "{}"), /退火/);
   });
 
   it("finds restriction sites with 1-based coordinates", async () => {
     const seq = "AAAAGAATTCAAAAGGATCCAAAA";
-    const out = await runBiomniTool(
+    const out = await runBioAgentTool(
       "find_restriction_sites",
       JSON.stringify({ dna_sequence: seq, enzymes: ["EcoRI", "BamHI"], is_circular: false }),
     );
@@ -91,7 +91,7 @@ describe("biomni / native pure tools", () => {
   });
 
   it("reports no sites rather than inventing one", async () => {
-    const out = await runBiomniTool(
+    const out = await runBioAgentTool(
       "find_restriction_sites",
       JSON.stringify({ dna_sequence: "AAAAAAAA", enzymes: ["EcoRI", "BamHI"], is_circular: false }),
     );
@@ -99,7 +99,7 @@ describe("biomni / native pure tools", () => {
   });
 
   it("runs a simple PCR and sizes the product", async () => {
-    const out = await runBiomniTool(
+    const out = await runBioAgentTool(
       "pcr_simple",
       JSON.stringify({ sequence: "GGGGAAAACCCC", forward_primer: "AAAA", reverse_primer: "GGGG" }),
     );
@@ -108,7 +108,7 @@ describe("biomni / native pure tools", () => {
   });
 
   it("reports a primer that does not bind instead of returning an empty product", async () => {
-    const out = await runBiomniTool(
+    const out = await runBioAgentTool(
       "pcr_simple",
       JSON.stringify({ sequence: "GGGGAAAACCCC", forward_primer: "TTTTT", reverse_primer: "GGGG" }),
     );
@@ -116,7 +116,7 @@ describe("biomni / native pure tools", () => {
   });
 
   it("lists sequence differences", async () => {
-    const out = await runBiomniTool(
+    const out = await runBioAgentTool(
       "find_sequence_mutations",
       JSON.stringify({ query_sequence: "ATCG", reference_sequence: "ATGG" }),
     );
@@ -124,7 +124,7 @@ describe("biomni / native pure tools", () => {
   });
 
   it("rejects an unknown enzyme by name", async () => {
-    const out = await runBiomniTool(
+    const out = await runBioAgentTool(
       "find_restriction_sites",
       JSON.stringify({ dna_sequence: "AAAA", enzymes: ["NotARealEnzyme"] }),
     );
@@ -134,7 +134,7 @@ describe("biomni / native pure tools", () => {
 
 describe("biomni / routed tools are honest and now reachable", () => {
   it("binds every routed tool to a runnable SKU", () => {
-    const routed = BIOMNI_TOOLS.filter((t) => t.kind === "routed");
+    const routed = BIOAGENT_TOOLS.filter((t) => t.kind === "routed");
     assert.ok(routed.length >= 5);
     for (const t of routed) {
       assert.ok(t.pipelineId, `${t.name} must name the SKU that can run it`);
@@ -144,14 +144,14 @@ describe("biomni / routed tools are honest and now reachable", () => {
   });
 
   it("explains what it needs when there is no project to draft into", async () => {
-    const out = await runBiomniTool("create_scvi_embeddings_scRNA", "{}");
+    const out = await runBioAgentTool("create_scvi_embeddings_scRNA", "{}");
     assert.match(out, /不能在对话中直接运行/);
     assert.match(out, /工作台/);
     assert.doesNotMatch(out, /已起草|已完成|跑完/);
   });
 
   it("never claims a result before the user confirms", async () => {
-    const out = await runBiomniTool("run_python_repl", JSON.stringify({ command: "print(1)" }));
+    const out = await runBioAgentTool("run_python_repl", JSON.stringify({ command: "print(1)" }));
     assert.doesNotMatch(out, /执行结果|已完成|输出为/);
   });
 });
@@ -161,7 +161,7 @@ describe("biomni / network tools", () => {
     (async () => ({ ok: true, json: async () => payload, text: async () => "" })) as unknown as typeof fetch;
 
   it("parses a UniProt record through the injected fetch", async () => {
-    const out = await runBiomniTool(
+    const out = await runBioAgentTool(
       "query_uniprot",
       JSON.stringify({ protein_id: "P00533" }),
       {
@@ -181,7 +181,7 @@ describe("biomni / network tools", () => {
 
   it("surfaces an HTTP failure as a string, never a throw", async () => {
     const failing = (async () => ({ ok: false, status: 503, json: async () => ({}), text: async () => "" })) as unknown as typeof fetch;
-    const out = await runBiomniTool("query_uniprot", JSON.stringify({ protein_id: "P00533" }), { fetchImpl: failing });
+    const out = await runBioAgentTool("query_uniprot", JSON.stringify({ protein_id: "P00533" }), { fetchImpl: failing });
     assert.equal(typeof out, "string");
     assert.match(out, /执行失败/);
     assert.match(out, /HTTP 503/);
@@ -193,7 +193,7 @@ describe("biomni / network tools", () => {
       called = true;
       return { ok: true, json: async () => ({}), text: async () => "" };
     }) as unknown as typeof fetch;
-    const out = await runBiomniTool("query_geo", "{}", { fetchImpl: spy });
+    const out = await runBioAgentTool("query_geo", "{}", { fetchImpl: spy });
     assert.match(out, /GSE/);
     assert.equal(called, false);
   });
@@ -201,19 +201,19 @@ describe("biomni / network tools", () => {
 
 describe("biomni / dispatch safety", () => {
   it("rejects an unknown tool name with the real list", async () => {
-    const out = await runBiomniTool("definitely_not_a_tool", "{}");
+    const out = await runBioAgentTool("definitely_not_a_tool", "{}");
     assert.match(out, /未知/);
     assert.match(out, /find_restriction_sites/);
   });
 
   it("degrades on malformed JSON arguments", async () => {
-    const out = await runBiomniTool("find_restriction_sites", "{not json");
+    const out = await runBioAgentTool("find_restriction_sites", "{not json");
     assert.match(out, /dna_sequence 为空/);
   });
 
   it("never throws for any registered tool", async () => {
     for (const name of biomniToolNames()) {
-      const out = await runBiomniTool(name, "{}", {
+      const out = await runBioAgentTool(name, "{}", {
         fetchImpl: (async () => {
           throw new Error("no network in tests");
         }) as unknown as typeof fetch,

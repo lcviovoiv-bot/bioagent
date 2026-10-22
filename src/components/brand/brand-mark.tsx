@@ -1,12 +1,15 @@
 import { PRODUCT_NAME_EN } from "@/lib/brand";
 
 const WORDMARK =
-  "font-heading leading-none font-semibold tracking-tight text-[#059669] dark:text-[#34D399]";
+  "font-heading leading-none font-semibold tracking-tight text-primary";
 
 /**
  * Living-eye cell mark shared by public pages and the app shell.
  * Gaze and blink live in globals.css (`.brand-eye`, `.brand-eye-lid`)
  * and stop when the visitor prefers reduced motion.
+ *
+ * 颜色全部走主题令牌：圆 = --primary（品牌绿），眼睑 = --background，
+ * 这样明暗两套都自动跟随，不再硬编码色值。
  */
 export function BrandMark({
   size = 32,
@@ -29,10 +32,10 @@ export function BrandMark({
       aria-label={title}
       className={className}
     >
-      <circle cx="50" cy="50" r="44" className="fill-[#059669] dark:fill-[#34D399]" />
+      <circle cx="50" cy="50" r="44" className="fill-primary" />
       <g className="brand-eye">
         <rect
-          className="brand-eye-lid fill-[#FFFFFF] dark:fill-[#020617]"
+          className="brand-eye-lid fill-background"
           x="53"
           y="28"
           width="14"

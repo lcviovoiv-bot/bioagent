@@ -893,7 +893,7 @@ export async function confirmAndSubmit(
             goal: String(
               planParams.goal ||
                 planParams.chainTemplateName ||
-                (useDemo ? "BioAgent Biomni demo (template PLAN, no LLM)" : "BioAgent analysis"),
+                (useDemo ? "BioAgent BioAgent demo (template PLAN, no LLM)" : "BioAgent analysis"),
             ),
             files,
             taskId,
@@ -1191,7 +1191,7 @@ async function stageInputs(
       });
     } else if (await stageServerRunnerDemo(pipelineId, destIn)) {
       // A real runner's own demo is its complete input. The strict runners refuse
-      // any extra file, so the generic Biomni snippets must not be added next to it.
+      // any extra file, so the generic BioAgent snippets must not be added next to it.
       runnerStagedDemo = true;
     } else if (pipelineId === "biogenius-v1") {
       await copyFile(biogeniusDemo, join(destIn, "demo-counts.tsv"));
@@ -1212,7 +1212,7 @@ async function stageInputs(
     }
     await writeFile(
       join(workDir, "out", "demo-note.txt"),
-      `explicit demo inputs (useDemoData=true)${runnerStagedDemo ? "" : " plus Biomni bundled snippets under data/demo/biomni/"}\n${
+      `explicit demo inputs (useDemoData=true)${runnerStagedDemo ? "" : " plus BioAgent bundled snippets under data/demo/biomni/"}\n${
         pipelineId === "bulk-rnaseq-fastq-v1"
           ? "FASTQ demo = 20k simulated paired reads (150bp) sampled from the E. coli K-12 MG1655 genes the Tianhe STAR index is built from; see data/demo/ref/ecoli.fna + ecoli.gtf\n"
           : ""

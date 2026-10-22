@@ -79,7 +79,7 @@ const LEDGER_KIND: Record<string, string> = {
   ops_adjust: "运维调整",
 };
 
-export default function OpsCustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default function Ops自定义erDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [authed, setAuthed] = useState(false);
   const [data, setData] = useState<Detail | null>(null);
@@ -201,7 +201,7 @@ export default function OpsCustomerDetailPage({ params }: { params: Promise<{ id
           {error ? <p className="mb-3 text-sm text-rose-600 dark:text-rose-400">{error}</p> : null}
           {message ? <p className="mb-3 text-sm text-emerald-600 dark:text-emerald-400">{message}</p> : null}
 
-          <section className="rounded-2xl border border-border bg-muted/50 p-5">
+          <section className="rounded-lg border bg-card shadow-sm bg-muted/50 p-5">
             <h2 className="text-sm font-medium text-foreground">客户信息</h2>
             <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
               <div>
@@ -242,7 +242,7 @@ export default function OpsCustomerDetailPage({ params }: { params: Promise<{ id
             </dl>
           </section>
 
-          <section className="mt-4 rounded-2xl border border-border bg-muted/50 p-5">
+          <section className="mt-4 rounded-lg border bg-card shadow-sm bg-muted/50 p-5">
             <h2 className="text-sm font-medium text-foreground">积分钱包</h2>
             <p className="mt-2 text-sm">
               可用 <span className="font-medium">{creditsFromFen(u.wallet?.availableFen ?? 0)}</span>
@@ -290,7 +290,7 @@ export default function OpsCustomerDetailPage({ params }: { params: Promise<{ id
             </ul>
           </section>
 
-          <section className="mt-4 rounded-2xl border border-border bg-muted/50 p-5">
+          <section className="mt-4 rounded-lg border bg-card shadow-sm bg-muted/50 p-5">
             <h2 className="text-sm font-medium text-foreground">订单</h2>
             <div className="mt-2 flex flex-wrap gap-2 text-sm">
               {(
@@ -374,7 +374,7 @@ export default function OpsCustomerDetailPage({ params }: { params: Promise<{ id
             )}
           </section>
 
-          <section className="mt-4 rounded-2xl border border-border bg-muted/50 p-5">
+          <section className="mt-4 rounded-lg border bg-card shadow-sm bg-muted/50 p-5">
             <h2 className="text-sm font-medium text-foreground">最近任务</h2>
             <ul className="mt-2 space-y-1 text-xs">
               {data.recentJobs.map((j) => (

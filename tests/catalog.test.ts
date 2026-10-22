@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { billingRowsFromCatalog, catalogBillingDrift } from "../src/lib/pipelines/catalog-drift";
 import {
-  BIOMNI_DOMAINS,
+  BIOAGENT_DOMAINS,
   COMING_SOON,
   PIPELINE_DOMAIN,
   PIPELINES,
@@ -14,7 +14,7 @@ import {
   groupCatalogItemsByDomain,
   pipelineDomain,
   pipelinePriceFen,
-  pipelinesByBiomniDomain,
+  pipelinesByBioAgentDomain,
 } from "../src/lib/pipelines/catalog";
 import { matchPipelineIntent } from "../src/lib/pipelines/intents";
 import { isHeavyTianheRunner, isServerRealRunner } from "../src/lib/pipelines/real/ids";
@@ -37,8 +37,8 @@ import {
   BIOMASTER_PROPRIETARY_COUNT,
   BIOMASTER_SHIPPED_COUNT,
   BIOMASTER_SKILL_COUNT,
-  BIOMNI_TOOL_COUNT,
-  BIOMNI_TOOLS,
+  BIOAGENT_TOOL_COUNT,
+  BIOAGENT_TOOLS,
   BIOMASTER_SKILLS,
   UPSTREAM_ENTRIES,
 } from "../src/lib/pipelines/upstream-map";
@@ -122,7 +122,7 @@ describe("pipeline catalog", () => {
   });
 
   it("maps every live pipeline 1:1 onto Biomni's 22 domains", () => {
-    assert.deepEqual([...BIOMNI_DOMAINS], [
+    assert.deepEqual([...BIOAGENT_DOMAINS], [
       "literature",
       "biochemistry",
       "bioimaging",
@@ -146,13 +146,13 @@ describe("pipeline catalog", () => {
       "lab_automation",
       "protocols",
     ]);
-    assert.equal(BIOMNI_DOMAINS.length, 22);
+    assert.equal(BIOAGENT_DOMAINS.length, 22);
     const ids = PIPELINES.map((p) => p.id).sort();
     assert.deepEqual(Object.keys(PIPELINE_DOMAIN).sort(), ids);
     for (const p of PIPELINES) {
       assert.equal(p.domain, PIPELINE_DOMAIN[p.id], p.id);
       assert.equal(pipelineDomain(p.id), p.domain, p.id);
-      assert.ok((BIOMNI_DOMAINS as readonly string[]).includes(p.domain), p.id);
+      assert.ok((BIOAGENT_DOMAINS as readonly string[]).includes(p.domain), p.id);
     }
     assert.equal(pipelineDomain("scrna-seq-v1"), "genomics");
     assert.equal(pipelineDomain("chipseq-v1"), "genomics");
@@ -162,10 +162,10 @@ describe("pipeline catalog", () => {
     assert.equal(pipelineDomain("plot-agent-v1"), "support_tools");
     assert.equal(pipelineDomain("biogenius-v1"), "support_tools");
     assert.equal(pipelineDomain("lab-liquid-handler-v1"), "lab_automation");
-    const grouped = pipelinesByBiomniDomain();
+    const grouped = pipelinesByBioAgentDomain();
     assert.deepEqual(
       grouped.map((g) => g.domain),
-      [...BIOMNI_DOMAINS],
+      [...BIOAGENT_DOMAINS],
     );
     assert.equal(
       grouped.reduce((n, g) => n + g.items.length, 0),
@@ -173,7 +173,7 @@ describe("pipeline catalog", () => {
     );
     const chatGroups = groupCatalogItemsByDomain(catalogListItems());
     assert.ok(chatGroups.every((g) => g.items.length > 0));
-    assert.equal(chatGroups.length, BIOMNI_DOMAINS.length);
+    assert.equal(chatGroups.length, BIOAGENT_DOMAINS.length);
     assert.equal(
       chatGroups.reduce((n, g) => n + g.items.length, 0),
       PIPELINES.length,
@@ -192,16 +192,16 @@ describe("pipeline catalog", () => {
   });
 
   it("maps every Biomni tool and BioMaster skill onto Biomni domains", () => {
-    assert.equal(BIOMNI_TOOL_COUNT, 224);
+    assert.equal(BIOAGENT_TOOL_COUNT, 224);
     assert.equal(BIOMASTER_SKILL_COUNT, 185);
     assert.equal(BIOMASTER_PROPRIETARY_COUNT, 39);
     assert.equal(BIOMASTER_SHIPPED_COUNT, 146);
     const live = new Set(PIPELINES.map((p) => p.id));
     for (const e of UPSTREAM_ENTRIES) {
-      assert.ok((BIOMNI_DOMAINS as readonly string[]).includes(e.domain), e.id);
+      assert.ok((BIOAGENT_DOMAINS as readonly string[]).includes(e.domain), e.id);
       assert.ok(live.has(e.pipelineId), `${e.id} -> ${e.pipelineId}`);
     }
-    assert.equal(BIOMNI_TOOLS.length, 224);
+    assert.equal(BIOAGENT_TOOLS.length, 224);
     assert.equal(BIOMASTER_SKILLS.filter((s) => s.id.startsWith("openclaw-")).every((s) => s.proprietary && !s.shipped), true);
     assert.equal(PIPELINES.some((p) => p.id.startsWith("openclaw-")), false);
     assert.equal(FI_ALIAS_TO_SKU.length, 39);
