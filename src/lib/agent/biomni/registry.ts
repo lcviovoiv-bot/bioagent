@@ -21,14 +21,14 @@
 
 import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
 import {
-  BIOAGENT_DATA_LAKE_CATALOG,
-  BIOAGENT_DATA_LAKE_S3,
+  BIOMNI_DATA_LAKE_CATALOG,
+  BIOMNI_DATA_LAKE_S3,
   biomniDataLakeStatus,
-  describeBioAgentDataLakeFile,
+  describeBiomniDataLakeFile,
   formatCatalogLines,
   listMountedLakeFiles,
-  previewBioAgentDataLakeFile,
-  searchBioAgentDataLake,
+  previewBiomniDataLakeFile,
+  searchBiomniDataLake,
   withInjectedDataLakePath,
 } from "@/lib/agent/biomni/data-lake";
 import { lookup } from "node:dns/promises";
@@ -554,7 +554,7 @@ export function biomniCatalogDigest(): string {
   const lake = biomniDataLakeStatus();
   const lakeLine = lake.mounted
     ? `BioAgent 数据湖已挂载（${lake.path}，目录 ${lake.catalogCount} 项）；可用 list_biomni_data_lake / search_biomni_data_lake / describe_biomni_data_lake_file 查询，依赖数据湖的工具会自动注入 data_lake_path。`
-    : `BioAgent 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；运行时未挂载实体文件时，依赖数据湖的工具会起草天河计划并注入 BIOMNI_DATA_LAKE_PATH。S3：${BIOAGENT_DATA_LAKE_S3}/。`;
+    : `BioAgent 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；运行时未挂载实体文件时，依赖数据湖的工具会起草天河计划并注入 BIOMNI_DATA_LAKE_PATH。S3：${BIOMNI_DATA_LAKE_S3}/。`;
   return (
     `可用生信工具（BioAgent 原生，可直接调用）：${native}。` +
     lakeLine +
@@ -737,8 +737,8 @@ const NATIVE_IMPL: Record<string, Impl> = {
     const query = String(args.query ?? "").trim();
     const status = biomniDataLakeStatus();
     const entries = query
-      ? searchBioAgentDataLake(query, limit)
-      : BIOAGENT_DATA_LAKE_CATALOG.slice(0, limit);
+      ? searchBiomniDataLake(query, limit)
+      : BIOMNI_DATA_LAKE_CATALOG.slice(0, limit);
     const mountedNote = status.mounted
       ? `本地挂载：${status.path}（可见文件 ${listMountedLakeFiles(500).length} 个）。`
       : `本地未挂载实体数据湖（设置 BIOMNI_DATA_LAKE_PATH 后可预览/供天河工具读取）。目录来自上游 env_desc，共 ${status.catalogCount} 项。`;
@@ -755,7 +755,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
     const query = String(args.query ?? "").trim();
     if (!query) return "错误：缺少 query。";
     const limit = clampInt(args.limit, 15, 50);
-    const entries = searchBioAgentDataLake(query, limit);
+    const entries = searchBiomniDataLake(query, limit);
     if (!entries.length) return `BioAgent 数据湖中没有匹配「${query}」的条目。可换关键词，如 DepMap、sgRNA、GTEx、DDInter。`;
     return `BioAgent 数据湖检索「${query}」（${entries.length} 条）：\n${formatCatalogLines(entries)}`;
   },
@@ -763,7 +763,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
   describe_biomni_data_lake_file: (args) => {
     const fileId = String(args.file_id ?? "").trim();
     if (!fileId) return "错误：缺少 file_id。";
-    const entry = describeBioAgentDataLakeFile(fileId);
+    const entry = describeBiomniDataLakeFile(fileId);
     const status = biomniDataLakeStatus();
     const lines = [
       entry
@@ -771,13 +771,13 @@ const NATIVE_IMPL: Record<string, Impl> = {
         : `「${fileId}」不在上游目录清单中（仍可能存在于自定义挂载）。`,
       entry ? `说明：${entry.description}` : undefined,
       status.mounted ? `挂载根：${status.path}` : `挂载：未设置（BIOMNI_DATA_LAKE_PATH / BIOMNI_PATH）`,
-      entry ? `上游下载：${BIOAGENT_DATA_LAKE_S3}/${encodeURIComponent(entry.id)}` : undefined,
+      entry ? `上游下载：${BIOMNI_DATA_LAKE_S3}/${encodeURIComponent(entry.id)}` : undefined,
     ].filter(Boolean) as string[];
 
     const wantPreview = args.preview !== false && args.preview !== "false";
     if (wantPreview) {
       const maxChars = clampInt(args.max_chars, 4000, 20_000);
-      const preview = previewBioAgentDataLakeFile(entry?.id ?? fileId, maxChars);
+      const preview = previewBiomniDataLakeFile(entry?.id ?? fileId, maxChars);
       if (preview.ok) {
         lines.push(`预览（${preview.bytes ?? "?"} bytes）：\n${preview.text}`);
       } else if (preview.error) {
@@ -1196,7 +1196,7 @@ async function routeToGateway(
  * A `routed` tool is not executed here: it is drafted as a confirm-gated plan,
  * so the model can never claim GPU work happened when it has not.
  */
-export async function runBioAgentTool(
+export async function runBiomniTool(
   name: string,
   argsJson: string,
   ctx: BioAgentContext = {},
