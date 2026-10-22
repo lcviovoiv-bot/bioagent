@@ -81,6 +81,46 @@ export type AcceptanceCheck =
   | { ok: false; reason: string };
 
 /* ------------------------------------------------------------------ *
+ * 0. 冻结的后台 28 入口全集（与 plan-20261022/13 的 admin_entries 一致）
+ * ------------------------------------------------------------------ */
+
+/**
+ * 后台 28 个入口的冻结 ID 全集。任何「完整验收」都必须逐项覆盖这 28 个 ID，
+ * 不能只覆盖前缀（如用 `dashboard` 顶替 `dashboard/legacy`）、不能缺失、不能重复、
+ * 不能出现未知 ID。缺一项都不算完成。
+ */
+export const BACKEND_ENTRY_IDS: readonly string[] = [
+  "dashboard",
+  "dashboard/legacy",
+  "insights",
+  "llm-metrics",
+  "query-analytics",
+  "tool-calls",
+  "compactions",
+  "queue",
+  "reports",
+  "users",
+  "invitations",
+  "enterprise-orgs",
+  "organization-plans",
+  "shared-drives",
+  "skills",
+  "capabilities",
+  "changelogs",
+  "notifications",
+  "apps",
+  "integrations",
+  "credits",
+  "coupons",
+  "billing-usage",
+  "prompt-debug",
+  "model-routing",
+  "evaluations",
+  "enterprise-signal",
+  "bms-signal",
+] as const;
+
+/* ------------------------------------------------------------------ *
  * 1. A14–A17 完整验收门禁
  * ------------------------------------------------------------------ */
 
@@ -244,8 +284,56 @@ export function assertNoBlockedFoldedIntoComplete(
  * ------------------------------------------------------------------ */
 
 /**
- * 综合门禁：一份后台端到端验收证据，只有同时满足以上六类不变量才算完成。
+ * 判定后台页面集合是否「逐项覆盖」冻结的 28 个入口全集。
+ * 规则（fail-closed）：
+ *   - 缺失：28 个 ID 里任何一个没有对应页面 → 拒绝；
+ *   - 重复：同一 ID 出现多个页面 → 拒绝（重复不能充数）；
+ *   - 未知：出现不在冻结全集里的 ID → 拒绝；
+ *   - 只覆盖前缀：必须精确匹配完整 ID（`dashboard` 不能顶替 `dashboard/legacy`）。
+ * partial 报告（只覆盖部分页面）在这里返回不通过，调用方据此不得宣称「完整验收」。
+ */
+export function assertBackendPagesCoverAllEntries(
+  pages: BackendPageCheck[],
+): AcceptanceCheck {
+  const seen = new Set<string>();
+  const duplicates: string[] = [];
+  const unknown: string[] = [];
+  for (const p of pages) {
+    if (seen.has(p.id)) duplicates.push(p.id);
+    seen.add(p.id);
+    if (!(BACKEND_ENTRY_IDS as readonly string[]).includes(p.id)) unknown.push(p.id);
+  }
+  if (duplicates.length > 0) {
+    return { ok: false, reason: `后台页面集合存在重复 ID：${Array.from(new Set(duplicates)).join("、")}` };
+  }
+  if (unknown.length > 0) {
+    return { ok: false, reason: `后台页面集合存在未知 ID（不在冻结 28 入口全集内）：${Array.from(new Set(unknown)).join("、")}` };
+  }
+  const missing = BACKEND_ENTRY_IDS.filter((id) => !seen.has(id));
+  if (missing.length > 0) {
+    return { ok: false, reason: `后台 28 入口未覆盖完整（缺 ${missing.length} 项）：${missing.join("、")}` };
+  }
+  return { ok: true };
+}
+
+/**
+ * 判定管理变更集合非空且全部合法。
+ * 空 `changes` 意味着「没有可观察的管理变更证据」，不能算完整验收。
+ * 每条变更仍需通过 `assertAdminChangeEffectiveAndReversible`。
+ */
+export function assertAdminChangesPresent(changes: AdminChange[]): AcceptanceCheck {
+  if (changes.length === 0) {
+    return { ok: false, reason: "管理变更集合为空：没有可观察的 run/额度/出口/挂载变更证据，不能算完整验收" };
+  }
+  return { ok: true };
+}
+
+/**
+ * 综合门禁：一份后台端到端验收证据，只有同时满足以下不变量才算完成。
  * 任何一类不满足都拒绝（fail-closed）。
+ *
+ * 关键：`pages` 必须逐项覆盖冻结的 28 个入口全集（空集合/缺项/重复/未知/只覆盖
+ * 前缀都不通过），`changes` 必须非空。partial 报告不能因此返回完整 accepted。
  */
 export function assertBackendE2EAccepted(input: {
   items: AcceptanceItem[];
@@ -259,6 +347,8 @@ export function assertBackendE2EAccepted(input: {
     assertNegativeEvidencePresent(input.items),
     assertRoleMatrixCovered(input.roleMatrix),
     assertNoBlockedFoldedIntoComplete(input.items, input.completedIds),
+    assertAdminChangesPresent(input.changes),
+    assertBackendPagesCoverAllEntries(input.pages),
     ...input.changes.map(assertAdminChangeEffectiveAndReversible),
     ...input.pages.map(assertBackendPageVerified),
   ];

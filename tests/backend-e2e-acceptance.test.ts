@@ -9,6 +9,9 @@ import {
   assertRoleMatrixCovered,
   assertNoBlockedFoldedIntoComplete,
   assertBackendE2EAccepted,
+  assertBackendPagesCoverAllEntries,
+  assertAdminChangesPresent,
+  BACKEND_ENTRY_IDS,
   type AcceptanceItem,
   type AdminChange,
   type BackendPageCheck,
@@ -58,6 +61,11 @@ function goodChange(id = "c1"): AdminChange {
 
 function goodPage(id = "p1"): BackendPageCheck {
   return { id, http200: true, hasFunctionalEvidence: true };
+}
+
+/** 覆盖冻结 28 入口全集的页面集合（全部真实功能证据）。 */
+function fullPages(): BackendPageCheck[] {
+  return BACKEND_ENTRY_IDS.map((id) => goodPage(id));
 }
 
 /* ------------------------------------------------------------------ *
@@ -201,7 +209,7 @@ test("全绿证据 → 综合门禁通过", () => {
   const r = assertBackendE2EAccepted({
     items: fullItems(),
     changes: [goodChange()],
-    pages: [goodPage()],
+    pages: fullPages(),
     roleMatrix: fullRoleMatrix(),
     completedIds: new Set(),
   });
@@ -212,7 +220,7 @@ test("任一变更未生效 → 综合门禁失败（fail-closed）", () => {
   const r = assertBackendE2EAccepted({
     items: fullItems(),
     changes: [goodChange(), { ...goodChange("c2"), affectsRealRun: false }],
-    pages: [goodPage()],
+    pages: fullPages(),
     roleMatrix: fullRoleMatrix(),
     completedIds: new Set(),
   });
@@ -223,7 +231,73 @@ test("任一页面仅 200 → 综合门禁失败", () => {
   const r = assertBackendE2EAccepted({
     items: fullItems(),
     changes: [goodChange()],
-    pages: [goodPage(), { ...goodPage("p2"), hasFunctionalEvidence: false }],
+    pages: [...fullPages().slice(0, -1), { ...goodPage("bms-signal"), hasFunctionalEvidence: false }],
+    roleMatrix: fullRoleMatrix(),
+    completedIds: new Set(),
+  });
+  assert.equal(r.ok, false);
+});
+
+/* ------------------------------------------------------------------ *
+ * 7b. 冻结 28 入口全集 + 非空变更（R193 反例）
+ * ------------------------------------------------------------------ */
+
+test("28 入口全集冻结为 28 项", () => {
+  assert.equal(BACKEND_ENTRY_IDS.length, 28);
+  assert.equal(new Set(BACKEND_ENTRY_IDS).size, 28);
+});
+
+test("页面集合覆盖全部 28 入口 → 通过", () => {
+  assert.equal(assertBackendPagesCoverAllEntries(fullPages()).ok, true);
+});
+
+test("页面集合空 → 拒绝（R193：pages=[] 不得通过）", () => {
+  const r = assertBackendPagesCoverAllEntries([]);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /未覆盖完整/);
+});
+
+test("页面集合缺项 → 拒绝（R193）", () => {
+  const r = assertBackendPagesCoverAllEntries(fullPages().slice(0, 27));
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /未覆盖完整/);
+});
+
+test("页面集合重复 ID → 拒绝（R193）", () => {
+  const r = assertBackendPagesCoverAllEntries([...fullPages(), goodPage("dashboard")]);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /重复 ID/);
+});
+
+test("页面集合未知 ID → 拒绝（R193）", () => {
+  const r = assertBackendPagesCoverAllEntries([...fullPages().slice(0, 27), goodPage("not-a-real-entry")]);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /未知 ID/);
+});
+
+test("只覆盖前缀不能顶替完整 ID（R193：dashboard 不得顶替 dashboard/legacy）", () => {
+  // 用 "dashboard" 顶替 "dashboard/legacy"，导致 dashboard/legacy 缺失。
+  const pages = BACKEND_ENTRY_IDS.filter((id) => id !== "dashboard/legacy").map((id) => goodPage(id));
+  const r = assertBackendPagesCoverAllEntries(pages);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /dashboard\/legacy/);
+});
+
+test("空变更集合 → 拒绝（R193：changes=[] 不得通过）", () => {
+  const r = assertAdminChangesPresent([]);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /管理变更集合为空/);
+});
+
+test("非空变更集合 → 通过", () => {
+  assert.equal(assertAdminChangesPresent([goodChange()]).ok, true);
+});
+
+test("四个前缀 verified + 空 pages/changes + 全 true 矩阵 → 综合门禁仍拒绝（R193）", () => {
+  const r = assertBackendE2EAccepted({
+    items: fullItems(),
+    changes: [],
+    pages: [],
     roleMatrix: fullRoleMatrix(),
     completedIds: new Set(),
   });
