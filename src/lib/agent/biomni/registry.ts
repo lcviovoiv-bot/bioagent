@@ -410,7 +410,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
     module: "data_lake",
     kind: "native",
     summary:
-      "列出 BioAgent 数据湖目录条目（来自上游 env_desc 目录）。可按关键词筛选；若服务器已挂载 BIOAGENT_DATA_LAKE_PATH 会注明本地是否可见。",
+      "列出 BioAgent 数据湖目录条目（来自上游 env_desc 目录）。可按关键词筛选；若服务器已挂载 BIOMNI_DATA_LAKE_PATH 会注明本地是否可见。",
     params: [
       { name: "query", type: "string", description: "可选关键词，匹配文件名或描述（如 DepMap、sgRNA、GTEx）" },
       { name: "limit", type: "integer", description: "返回条数，默认 20，最大 50" },
@@ -529,7 +529,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
       {
         name: "data_lake_path",
         type: "string",
-        description: "可选；默认由服务端注入 BIOAGENT_DATA_LAKE_PATH",
+        description: "可选；默认由服务端注入 BIOMNI_DATA_LAKE_PATH",
       },
     ],
   },
@@ -554,7 +554,7 @@ export function biomniCatalogDigest(): string {
   const lake = biomniDataLakeStatus();
   const lakeLine = lake.mounted
     ? `BioAgent 数据湖已挂载（${lake.path}，目录 ${lake.catalogCount} 项）；可用 list_biomni_data_lake / search_biomni_data_lake / describe_biomni_data_lake_file 查询，依赖数据湖的工具会自动注入 data_lake_path。`
-    : `BioAgent 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；运行时未挂载实体文件时，依赖数据湖的工具会起草天河计划并注入 BIOAGENT_DATA_LAKE_PATH。S3：${BIOAGENT_DATA_LAKE_S3}/。`;
+    : `BioAgent 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；运行时未挂载实体文件时，依赖数据湖的工具会起草天河计划并注入 BIOMNI_DATA_LAKE_PATH。S3：${BIOAGENT_DATA_LAKE_S3}/。`;
   return (
     `可用生信工具（BioAgent 原生，可直接调用）：${native}。` +
     lakeLine +
@@ -741,7 +741,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
       : BIOAGENT_DATA_LAKE_CATALOG.slice(0, limit);
     const mountedNote = status.mounted
       ? `本地挂载：${status.path}（可见文件 ${listMountedLakeFiles(500).length} 个）。`
-      : `本地未挂载实体数据湖（设置 BIOAGENT_DATA_LAKE_PATH 后可预览/供天河工具读取）。目录来自上游 env_desc，共 ${status.catalogCount} 项。`;
+      : `本地未挂载实体数据湖（设置 BIOMNI_DATA_LAKE_PATH 后可预览/供天河工具读取）。目录来自上游 env_desc，共 ${status.catalogCount} 项。`;
     if (!entries.length) {
       return `BioAgent 数据湖中没有匹配「${query}」的条目。${mountedNote}`;
     }
@@ -770,7 +770,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
         ? `BioAgent 数据湖文件：${entry.id}`
         : `「${fileId}」不在上游目录清单中（仍可能存在于自定义挂载）。`,
       entry ? `说明：${entry.description}` : undefined,
-      status.mounted ? `挂载根：${status.path}` : `挂载：未设置（BIOAGENT_DATA_LAKE_PATH / BIOAGENT_PATH）`,
+      status.mounted ? `挂载根：${status.path}` : `挂载：未设置（BIOMNI_DATA_LAKE_PATH / BIOMNI_PATH）`,
       entry ? `上游下载：${BIOAGENT_DATA_LAKE_S3}/${encodeURIComponent(entry.id)}` : undefined,
     ].filter(Boolean) as string[];
 
@@ -1174,7 +1174,7 @@ async function routeToGateway(
       biomniArgs.data_lake_path != null
         ? `计划参数已注入 data_lake_path=${String(biomniArgs.data_lake_path)}。`
         : meta.needs?.includes("large-data")
-          ? "天河侧需配置 BIOAGENT_DATA_LAKE_PATH（指向含 sgRNA/DepMap 等文件的目录）。"
+          ? "天河侧需配置 BIOMNI_DATA_LAKE_PATH（指向含 sgRNA/DepMap 等文件的目录）。"
           : "";
     return [
       head,

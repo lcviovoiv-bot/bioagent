@@ -4,26 +4,26 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  BIOMNI_DATA_LAKE_CATALOG,
-  describeBiomniDataLakeFile,
-  previewBiomniDataLakeFile,
-  resolveBiomniDataLakePath,
-  searchBiomniDataLake,
+  BIOAGENT_DATA_LAKE_CATALOG,
+  describeBioAgentDataLakeFile,
+  previewBioAgentDataLakeFile,
+  resolveBioAgentDataLakePath,
+  searchBioAgentDataLake,
   withInjectedDataLakePath,
 } from "../src/lib/agent/biomni/data-lake";
-import { biomniCatalogDigest, biomniTool, runBiomniTool } from "../src/lib/agent/biomni/registry";
+import { biomniCatalogDigest, biomniTool, runBioAgentTool } from "../src/lib/agent/biomni/registry";
 
 describe("biomni data lake catalog", () => {
   it("ships the upstream env_desc inventory", () => {
-    assert.ok(BIOMNI_DATA_LAKE_CATALOG.length >= 70);
-    assert.ok(describeBiomniDataLakeFile("sgRNA_KO_SP_human.txt"));
-    assert.ok(describeBiomniDataLakeFile("DepMap_Model.csv"));
+    assert.ok(BIOAGENT_DATA_LAKE_CATALOG.length >= 70);
+    assert.ok(describeBioAgentDataLakeFile("sgRNA_KO_SP_human.txt"));
+    assert.ok(describeBioAgentDataLakeFile("DepMap_Model.csv"));
   });
 
   it("searches by filename and description tokens", () => {
-    const hits = searchBiomniDataLake("sgRNA", 10);
+    const hits = searchBioAgentDataLake("sgRNA", 10);
     assert.ok(hits.some((h) => h.id.includes("sgRNA")));
-    const dep = searchBiomniDataLake("cancer cell lines", 10);
+    const dep = searchBioAgentDataLake("cancer cell lines", 10);
     assert.ok(dep.some((h) => h.id.startsWith("DepMap")));
   });
 
@@ -38,17 +38,17 @@ describe("biomni data lake catalog", () => {
       assert.equal(meta!.kind, "native");
       assert.equal(meta!.module, "data_lake");
     }
-    const listed = await runBiomniTool("list_biomni_data_lake", JSON.stringify({ limit: 5 }));
-    assert.match(listed, /Biomni 数据湖/);
+    const listed = await runBioAgentTool("list_biomni_data_lake", JSON.stringify({ limit: 5 }));
+    assert.match(listed, /BioAgent 数据湖/);
     assert.match(listed, /affinity_capture-ms\.parquet|DepMap|sgRNA/);
 
-    const searched = await runBiomniTool(
+    const searched = await runBioAgentTool(
       "search_biomni_data_lake",
       JSON.stringify({ query: "BindingDB", limit: 5 }),
     );
     assert.match(searched, /BindingDB_All_202409\.tsv/);
 
-    const described = await runBiomniTool(
+    const described = await runBioAgentTool(
       "describe_biomni_data_lake_file",
       JSON.stringify({ file_id: "sgRNA_KO_SP_human.txt", preview: false }),
     );
@@ -64,7 +64,7 @@ describe("biomni data lake catalog", () => {
     const prev = process.env.BIOMNI_DATA_LAKE_PATH;
     process.env.BIOMNI_DATA_LAKE_PATH = "/vol8/biomni/data_lake";
     try {
-      assert.equal(resolveBiomniDataLakePath(), "/vol8/biomni/data_lake");
+      assert.equal(resolveBioAgentDataLakePath(), "/vol8/biomni/data_lake");
       const merged = withInjectedDataLakePath({ gene_name: "TP53" });
       assert.equal(merged.data_lake_path, "/vol8/biomni/data_lake");
       assert.equal(merged.gene_name, "TP53");
@@ -82,7 +82,7 @@ describe("biomni data lake catalog", () => {
     const prev = process.env.BIOMNI_DATA_LAKE_PATH;
     process.env.BIOMNI_DATA_LAKE_PATH = dir;
     try {
-      const out = previewBiomniDataLakeFile("sgRNA_KO_SP_human.txt", 200);
+      const out = previewBioAgentDataLakeFile("sgRNA_KO_SP_human.txt", 200);
       assert.equal(out.ok, true);
       assert.match(out.text, /TP53/);
     } finally {
