@@ -1,7 +1,7 @@
 # 支付开通与上线 Runbook（微信支付 / 支付宝）
 
 面向：运营（办资质、拿密钥）+ 运维（写 env、重启、验证）。
-目标：让 `https://biogenius.online` 上的钱包充值真正收到钱，并且**收款成功后必定入账**。
+目标：让 `https://bioagent.cloud` 上的钱包充值真正收到钱，并且**收款成功后必定入账**。
 
 ---
 
@@ -42,7 +42,7 @@
 
 **网站类（微信/支付宝审核的重点）**
 
-- [ ] 域名 `biogenius.online` 已完成 **ICP 备案**（进行中）
+- [ ] 域名 `bioagent.cloud` 已完成 **ICP 备案**（进行中）
 - [ ] 备案主体与商户申请主体**一致**（不一致会被拒）
 - [ ] 网站可公网访问，首页能说明经营内容与价格
 - [ ] 隐私政策页、服务条款页、客服联系方式（微信/支付宝审核会点这些链接）
@@ -120,7 +120,7 @@ PEM 写法见 §5.2：公钥体单行最省事；平台证书要保留 `BEGIN CE
 微信支付不需要在商户平台配置回调，下单时传 `notify_url`。本项目由 `BIOGENIUS_PUBLIC_URL` 拼出：
 
 ```
-https://biogenius.online/api/payments/notify/wechat
+https://bioagent.cloud/api/payments/notify/wechat
 ```
 
 要求：公网 HTTPS、TLS 1.2+、无 IP 白名单限制、能被微信服务器访问（备案域名）。
@@ -142,7 +142,7 @@ https://biogenius.online/api/payments/notify/wechat
    - 上传**应用公钥**到开放平台，平台回显**支付宝公钥** → `ALIPAY_PUBLIC_KEY`
      （验签用的是**支付宝公钥**，不是应用公钥，这里最常填错）
    - `ALIPAY_APP_ID`
-4. 回调地址：代码自动拼 `https://biogenius.online/api/payments/notify/alipay`。
+4. 回调地址：代码自动拼 `https://bioagent.cloud/api/payments/notify/alipay`。
 5. `ALIPAY_USE_SANDBOX_GATEWAY=1` 只在支付宝沙箱网关联调时用，**生产不要设**。
 
 ---
@@ -164,7 +164,7 @@ https://biogenius.online/api/payments/notify/wechat
 | --- | --- | --- |
 | `LIVE_PAYMENTS` | `1` | 总闸门。填 `0` 时永远走沙箱 |
 | `PAYMENT_SANDBOX` | `0` | 生产必须 0。生产下只有显式设为 `1` 才会开沙箱入账（危险，部署脚本会拦截） |
-| `BIOGENIUS_PUBLIC_URL` | `https://biogenius.online` | 回调地址来源；缺了支付宝/微信下单直接报错 |
+| `BIOGENIUS_PUBLIC_URL` | `https://bioagent.cloud` | 回调地址来源；缺了支付宝/微信下单直接报错 |
 | `PAYMENT_NOTIFY_SECRET` | 随机 32 字节 hex | 沙箱 HMAC 密钥；生产也建议配上（对账脚本会用到） |
 
 ---
@@ -220,10 +220,10 @@ sudo grep -E '^(LIVE_PAYMENTS|PAYMENT_SANDBOX|BIOGENIUS_PUBLIC_URL)=' /opt/bioge
 
 **A. 配置就绪（不涉及资金）**
 
-- [ ] `LIVE_PAYMENTS=1`、`PAYMENT_SANDBOX=0`、`BIOGENIUS_PUBLIC_URL=https://biogenius.online`
+- [ ] `LIVE_PAYMENTS=1`、`PAYMENT_SANDBOX=0`、`BIOGENIUS_PUBLIC_URL=https://bioagent.cloud`
 - [ ] 目标通道的变量全部存在（§4），PEM 无损坏
-- [ ] 服务重启成功，`curl -sS https://biogenius.online/api/health`（或现有健康检查）返回正常
-- [ ] 外网可访问回调地址：`curl -i https://biogenius.online/api/payments/notify/wechat`（预期非 501；无签名会被 401）
+- [ ] 服务重启成功，`curl -sS https://bioagent.cloud/api/health`（或现有健康检查）返回正常
+- [ ] 外网可访问回调地址：`curl -i https://bioagent.cloud/api/payments/notify/wechat`（预期非 501；无签名会被 401）
 
 **B. 1 元真实验证（每通道各做一次）**
 
@@ -256,7 +256,7 @@ sudo grep -E '^(LIVE_PAYMENTS|PAYMENT_SANDBOX|BIOGENIUS_PUBLIC_URL)=' /opt/bioge
 | 密钥都填了、下单仍是沙箱 | 缺任意一个变量 → `liveChannelConfigured=false`，会静默退回沙箱 | 跑 `npx tsx scripts/payments-preflight.ts --env /opt/biogenius/biogenius.env`，它会列出缺哪个 |
 | 预检报「无法解析为公钥/私钥」 | PEM 粘贴方式不对：字面量 `\n`、漏掉证书的 `BEGIN CERTIFICATE` 头、只复制了一部分 | 按 §5.2 重新粘贴后重跑预检 |
 | 报「缺少 WECHAT_PAY_PLATFORM_CERT / WECHAT_PAY_PUBLIC_KEY」 | 未配置回调验签密钥 | 按 §2.4 获取并配置（这是有意设计的拒单） |
-| 报「缺少 BIOGENIUS_PUBLIC_URL」 | 公网地址未设 | 设为 `https://biogenius.online` |
+| 报「缺少 BIOGENIUS_PUBLIC_URL」 | 公网地址未设 | 设为 `https://bioagent.cloud` |
 | 微信回调查 401 signature mismatch | 平台证书/公钥配错，或配了不匹配的 `WECHAT_PAY_PLATFORM_SERIAL` | 重新下载平台公钥；不确定就先删掉 `WECHAT_PAY_PLATFORM_SERIAL` |
 | 灰度期间「大部分回调正常、少数回调 401」 | 只配了一种验签密钥，灰度里另一种签名验不过 | 按 §2.4 把平台证书与公钥都配上，白名单里也把两个标识都列上 |
 | 「应答使用公钥比例」长期 0% | 下单请求没带 `Wechatpay-Serial: PUB_KEY_ID_...` | 把公钥 ID 写进 `WECHAT_PAY_PLATFORM_SERIAL`，代码会自动带上该请求头 |
