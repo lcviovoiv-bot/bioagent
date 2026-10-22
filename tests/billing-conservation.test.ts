@@ -240,3 +240,25 @@ test("isValidFen 只认非负安全整数", () => {
   assert.equal(isValidFen(Infinity), false);
   assert.equal(isValidFen(Number.MAX_SAFE_INTEGER + 1), false);
 });
+
+/* ------------------------------------------------------------------ *
+ * 阻断回归：R185 freeze 结果溢出（frozenFen + freezeFen 超安全整数）
+ * ------------------------------------------------------------------ */
+
+test("applyFreeze 冻结结果溢出 → 拒绝（R185：frozen 超安全整数）", () => {
+  // available=1, frozen=MAX_SAFE_INTEGER，freeze=1 => frozenFen 会变成
+  // MAX_SAFE_INTEGER + 1 = 9007199254740992（unsafe integer），必须拒绝。
+  const r = applyFreeze({ availableFen: 1, frozenFen: Number.MAX_SAFE_INTEGER }, 1);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /冻结结果非法/);
+});
+
+test("applyFreeze 正常冻结仍通过且结果合法（R185 正例）", () => {
+  const r = applyFreeze({ availableFen: 1000, frozenFen: 0 }, 300);
+  assert.equal(r.ok, true);
+  if (r.ok) {
+    assert.equal(r.next.availableFen, 700);
+    assert.equal(r.next.frozenFen, 300);
+    assert.equal(totalFen(r.next), 1000);
+  }
+});
