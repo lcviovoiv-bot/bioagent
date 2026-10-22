@@ -11,6 +11,7 @@ import {
   type DagNode,
   type SkuTierLookup,
   type RuntimeEnvTierLookup,
+  type ArtifactResolver,
 } from "@/lib/workbench/dag-machine";
 
 function node(partial: Partial<DagNode> & { id: string }): DagNode {
@@ -33,6 +34,13 @@ const SKU_TIER: Record<string, "cpu_ok" | "gpu_helpful" | "gpu_required"> = {
 const skuTier: SkuTierLookup = (sku) => SKU_TIER[sku];
 const runtimeEnvTier: RuntimeEnvTierLookup = (service) => (service === "cuda-runtime" ? "gpu_required" : undefined);
 const lookup = { skuTier, runtimeEnvTier };
+
+// 可信 artifact 解析器 fixture：只「存在」qc 与 foundation 的产物。
+const artifactResolver: ArtifactResolver = (id) => {
+  if (id === "logs/qc.out") return { exists: true, owner: "u1", project: "p1", run: "r1", node: "qc" };
+  if (id === "out/foundation.h5ad") return { exists: true, owner: "u1", project: "p1", run: "r1", node: "foundation" };
+  return undefined;
+};
 
 test("已实现节点必须有真实 GPU 来源才可声称 gpu_required", () => {
   const n = node({ id: "spatial", claimedGpu: "gpu_required", gpuSource: { kind: "unknown" } });
@@ -134,6 +142,35 @@ test("有真实产出物的已实现节点可追溯性通过", () => {
 test("未实现节点跳过可追溯性门禁", () => {
   const n = node({ id: "future", implemented: false, unavailable: true, produces: [] });
   assert.equal(assertTraceable(n).ok, true);
+});
+
+test("非空虚构产物被拒绝：resolver 解析不到（R186-1）", () => {
+  const n = node({ id: "align", implemented: true, produces: ["artifact:does-not-exist"] });
+  const r = assertTraceable(n, artifactResolver);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /无法解析到真实 artifact/);
+});
+
+test("绑定到别的 node 的产物被拒绝（R186-1）", () => {
+  // qc 节点却声称 produces 了 foundation 的产物（node 绑定不符）。
+  const n = node({ id: "qc", implemented: true, produces: ["out/foundation.h5ad"] });
+  const r = assertTraceable(n, artifactResolver);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /绑定到别的节点/);
+});
+
+test("真实存在的产物 + node 绑定匹配 → 通过", () => {
+  const n = node({ id: "qc", implemented: true, produces: ["logs/qc.out"] });
+  assert.equal(assertTraceable(n, artifactResolver).ok, true);
+});
+
+test("审计注入 resolver：虚构产物使 DAG 整体失败", () => {
+  const nodes: DagNode[] = [
+    node({ id: "qc", implemented: true, produces: ["artifact:does-not-exist"] }),
+  ];
+  const audit = auditDagMachine(nodes, lookup, artifactResolver);
+  assert.equal(audit.ok, false);
+  assert.equal(audit.failures.length, 1);
 });
 
 test("审计：全合规 DAG 通过", () => {

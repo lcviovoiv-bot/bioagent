@@ -52,6 +52,21 @@ export type SkuTierLookup = (sku: string) => GpuTier | undefined;
 export type RuntimeEnvTierLookup = (service: string) => GpuTier | undefined;
 
 /**
+ * 可信 artifact 解析器：由运行时注入真实产物存储的解析能力，按 artifact id
+ * 返回其存在性及 owner/project/run/node 绑定。解析不到（undefined）即视为
+ * 「不存在」。这是可追溯性的「真实存在验证」层，与纯字段检查（非空）分开。
+ */
+export type ResolvedArtifact = {
+  exists: boolean;
+  owner: string;
+  project: string;
+  run: string;
+  node: string;
+};
+
+export type ArtifactResolver = (artifactId: string) => ResolvedArtifact | undefined;
+
+/**
  * 判定「未支持功能是否被明确标注不可用」。
  * 已实现节点无需标注；未实现节点必须在能力声明里显式 unavailable，
  * 否则前端会误暴露一个点了没反应（或假成功）的入口 —— 这是 T24 的核心红线。
@@ -128,8 +143,14 @@ export function assertGpuSourceReal(
 /**
  * DAG 节点可追溯性门禁：每个已实现节点必须有至少一个「非空」的真实产出物路径。
  * 空 produces、或含空字符串/纯空白占位的 produces，都视为不可追溯（fail-closed）。
+ *
+ * 分两层：
+ *  1. 纯字段检查（始终执行）：produces 非空、无空占位；
+ *  2. 真实存在验证（注入 resolver 时执行）：每个产物必须能被可信解析器解析到
+ *     真实存在的 artifact，且其 node 绑定匹配当前节点 —— 拒绝「不存在的
+ *     虚构产物」（如 `artifact:does-not-exist`）与「别的 run/node 的产物」。
  */
-export function assertTraceable(node: DagNode): DagTraceCheck {
+export function assertTraceable(node: DagNode, resolver?: ArtifactResolver): DagTraceCheck {
   if (!node.implemented) return { ok: true }; // 未实现节点无需产物
   const realProduces = node.produces.filter((p) => p && p.trim().length > 0);
   if (realProduces.length === 0) {
@@ -139,6 +160,19 @@ export function assertTraceable(node: DagNode): DagTraceCheck {
       nodeId: node.id,
     };
   }
+  // 真实存在验证：只有注入可信解析器时执行。解析不到（undefined）或 exists=false，
+  // 说明产物是虚构的；node 绑定不匹配说明这是别的节点的产物，同样不可追溯。
+  if (resolver) {
+    for (const p of realProduces) {
+      const a = resolver(p);
+      if (!a || !a.exists) {
+        return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 无法解析到真实 artifact（不存在或已撤权），不可追溯`, nodeId: node.id };
+      }
+      if (a.node !== node.id) {
+        return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 绑定到别的节点 ${a.node}，不可追溯`, nodeId: node.id };
+      }
+    }
+  }
   return { ok: true };
 }
 
@@ -146,6 +180,7 @@ export function assertTraceable(node: DagNode): DagTraceCheck {
 export function auditDagMachine(
   nodes: DagNode[],
   lookup?: { skuTier?: SkuTierLookup; runtimeEnvTier?: RuntimeEnvTierLookup },
+  artifactResolver?: ArtifactResolver,
 ): {
   ok: boolean;
   failures: DagTraceCheck[];
@@ -160,7 +195,7 @@ export function auditDagMachine(
     if (!node.implemented) unsupported.push(node);
     if (node.claimedGpu === "gpu_required") gpuRequiredNodes.push(node);
 
-    const checks = [assertUnsupportedMarked(node), assertGpuSourceReal(node, lookup), assertTraceable(node)];
+    const checks = [assertUnsupportedMarked(node), assertGpuSourceReal(node, lookup), assertTraceable(node, artifactResolver)];
     for (const c of checks) {
       if (!c.ok) failures.push(c);
     }
