@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "coordinator_only": true,
+  "snapshot_at": "2026-10-22T08:31:52.104137+08:00",
+  "rule": "外部实施agent已有对应PR与工作树所有权；本文件不替他们新领任务。领取须由主控记录owner/branch/baseSHA/精确files/依赖/状态；禁止两人改同一共享文件。重建计划必须保留现有领取记录。",
+  "claims": [
+    {
+      "package_id": "W00",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W01",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W02",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W03",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W04",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W05",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W06",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W07",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W08",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W09",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W10",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W11",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W12",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W13",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W14",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W15",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W16",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    },
+    {
+      "package_id": "W17",
+      "state": "unclaimed",
+      "owner": null,
+      "branch": null,
+      "base_sha": null,
+      "owned_files": [],
+      "started_at": null,
+      "reviewer": null,
+      "handoff_evidence": null
+    }
+  ]
+}
