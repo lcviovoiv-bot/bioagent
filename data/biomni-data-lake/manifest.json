@@ -1,0 +1,769 @@
+{
+  "schemaVersion": 1,
+  "source": "upstream/biomni/biomni/env_desc.py data_lake_dict (T01-locked)",
+  "s3Root": "https://biomni-release.s3.amazonaws.com/data_lake",
+  "verified": false,
+  "note": "hash/size/license are null because the 11GB lake is not mounted locally; fill them by running computeLakeFileHash/verifyLakeManifest after mounting. Never fabricate hashes.",
+  "resources": [
+    {
+      "id": "affinity_capture-ms.parquet",
+      "description": "Protein-protein interactions detected via affinity capture and mass spectrometry.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/affinity_capture-ms.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "affinity_capture-rna.parquet",
+      "description": "Protein-RNA interactions detected by affinity capture.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/affinity_capture-rna.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "BindingDB_All_202409.tsv",
+      "description": "Measured binding affinities between proteins and small molecules for drug discovery.",
+      "format": "tsv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/BindingDB_All_202409.tsv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "broad_repurposing_hub_molecule_with_smiles.parquet",
+      "description": "Molecules from Broad Institute's Drug Repurposing Hub with SMILES annotations.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/broad_repurposing_hub_molecule_with_smiles.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "broad_repurposing_hub_phase_moa_target_info.parquet",
+      "description": "Drug phases, mechanisms of action, and target information from Broad Institute.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/broad_repurposing_hub_phase_moa_target_info.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "co-fractionation.parquet",
+      "description": "Protein-protein interactions from co-fractionation experiments.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/co-fractionation.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "czi_census_datasets_v4.parquet",
+      "description": "Datasets from the Chan Zuckerberg Initiative's Cell Census.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/czi_census_datasets_v4.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "DepMap_CRISPRGeneDependency.csv",
+      "description": "Gene dependency probability estimates for cancer cell lines, including all DepMap models.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/DepMap_CRISPRGeneDependency.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "DepMap_CRISPRGeneEffect.csv",
+      "description": "Genome-wide CRISPR gene effect estimates for cancer cell lines, including all DepMap models.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/DepMap_CRISPRGeneEffect.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "DepMap_Model.csv",
+      "description": "Metadata describing all cancer models/cell lines which are referenced by a dataset contained within the DepMap portal.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/DepMap_Model.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "DepMap_OmicsExpressionProteinCodingGenesTPMLogp1.csv",
+      "description": "Gene expression in TPMs for cancer cell lines, including all DepMap models.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/DepMap_OmicsExpressionProteinCodingGenesTPMLogp1.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "ddinter_alimentary_tract_metabolism.csv",
+      "description": "Drug-drug interactions for alimentary tract and metabolism drugs from DDInter 2.0 database.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_alimentary_tract_metabolism.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "ddinter_antineoplastic.csv",
+      "description": "Drug-drug interactions for antineoplastic and immunomodulating agents from DDInter 2.0 database.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_antineoplastic.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "ddinter_antiparasitic.csv",
+      "description": "Drug-drug interactions for antiparasitic products from DDInter 2.0 database.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_antiparasitic.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "ddinter_blood_organs.csv",
+      "description": "Drug-drug interactions for blood and blood forming organs drugs from DDInter 2.0 database.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_blood_organs.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "ddinter_dermatological.csv",
+      "description": "Drug-drug interactions for dermatological drugs from DDInter 2.0 database.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_dermatological.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "ddinter_hormonal.csv",
+      "description": "Drug-drug interactions for systemic hormonal preparations from DDInter 2.0 database.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_hormonal.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "ddinter_respiratory.csv",
+      "description": "Drug-drug interactions for respiratory system drugs from DDInter 2.0 database.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_respiratory.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "ddinter_various.csv",
+      "description": "Drug-drug interactions for various drugs from DDInter 2.0 database.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/ddinter_various.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "DisGeNET.parquet",
+      "description": "Gene-disease associations from multiple sources.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/DisGeNET.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "dosage_growth_defect.parquet",
+      "description": "Gene dosage changes affecting growth.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/dosage_growth_defect.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "enamine_cloud_library_smiles.pkl",
+      "description": "Compounds from Enamine REAL library with SMILES annotations.",
+      "format": "pkl",
+      "untrusted": true,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/enamine_cloud_library_smiles.pkl",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "evebio_assay_table.csv",
+      "description": "Assay metadata with one row per assay from EveBio pharmome mapping.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_assay_table.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "evebio_bundle_table.csv",
+      "description": "Target subfamily bundles used for screening-to-profiling progression.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_bundle_table.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "evebio_compound_table.csv",
+      "description": "Compound metadata with common identifiers from EveBio screening.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_compound_table.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "evebio_control_table.csv",
+      "description": "Control datapoints for all screening and profiling plates.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_control_table.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "evebio_detailed_result_table.csv",
+      "description": "Expanded results on evebio_summary_result_table with curve fit parameters and phase categories.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_detailed_result_table.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "evebio_observed_points_table.csv",
+      "description": "Raw observed datapoints from all screening and profiling experiments.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_observed_points_table.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "evebio_summary_result_table.csv",
+      "description": "Succinct summary of results for each assay-compound combination.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_summary_result_table.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "evebio_target_table.csv",
+      "description": "Target metadata with common identifiers from EveBio screening.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/evebio_target_table.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "genebass_missense_LC_filtered.pkl",
+      "description": "Filtered missense variants from GeneBass.",
+      "format": "pkl",
+      "untrusted": true,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/genebass_missense_LC_filtered.pkl",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "genebass_pLoF_filtered.pkl",
+      "description": "Predicted loss-of-function variants from GeneBass.",
+      "format": "pkl",
+      "untrusted": true,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/genebass_pLoF_filtered.pkl",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "genebass_synonymous_filtered.pkl",
+      "description": "Filtered synonymous variants from GeneBass.",
+      "format": "pkl",
+      "untrusted": true,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/genebass_synonymous_filtered.pkl",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "gene_info.parquet",
+      "description": "Comprehensive gene information.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/gene_info.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "genetic_interaction.parquet",
+      "description": "Genetic interactions between genes.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/genetic_interaction.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "go-plus.json",
+      "description": "Gene ontology data for functional gene annotations.",
+      "format": "json",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/go-plus.json",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "gtex_tissue_gene_tpm.parquet",
+      "description": "Gene expression (TPM) across human tissues from GTEx.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/gtex_tissue_gene_tpm.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "gwas_catalog.pkl",
+      "description": "Genome-wide association studies (GWAS) results.",
+      "format": "pkl",
+      "untrusted": true,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/gwas_catalog.pkl",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "hp.obo",
+      "description": "Official HPO release in obographs format",
+      "format": "obo",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/hp.obo",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "kg.csv",
+      "description": "Precision medicine knowledge graph with 17,080 diseases and 4+ million relationships across biological scales.",
+      "format": "csv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/kg.csv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "marker_celltype.parquet",
+      "description": "Cell type marker genes for identification.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/marker_celltype.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "McPAS-TCR.parquet",
+      "description": "T-cell receptor sequences and specificity data from McPAS database.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/McPAS-TCR.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "miRDB_v6.0_results.parquet",
+      "description": "Predicted microRNA targets from miRDB.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/miRDB_v6.0_results.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "miRTarBase_microRNA_target_interaction.parquet",
+      "description": "Experimentally validated microRNA-target interactions from miRTarBase.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/miRTarBase_microRNA_target_interaction.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "miRTarBase_microRNA_target_interaction_pubmed_abtract.txt",
+      "description": "PubMed abstracts for microRNA-target interactions in miRTarBase.",
+      "format": "txt",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/miRTarBase_microRNA_target_interaction_pubmed_abtract.txt",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "miRTarBase_MicroRNA_Target_Sites.parquet",
+      "description": "Binding sites of microRNAs on target genes from miRTarBase.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/miRTarBase_MicroRNA_Target_Sites.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "mousemine_m1_positional_geneset.parquet",
+      "description": "Positional gene sets from MouseMine.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_m1_positional_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "mousemine_m2_curated_geneset.parquet",
+      "description": "Curated gene sets from MouseMine.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_m2_curated_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "mousemine_m3_regulatory_target_geneset.parquet",
+      "description": "Regulatory target gene sets from MouseMine.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_m3_regulatory_target_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "mousemine_m5_ontology_geneset.parquet",
+      "description": "Ontology-based gene sets from MouseMine.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_m5_ontology_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "mousemine_m8_celltype_signature_geneset.parquet",
+      "description": "Cell type signature gene sets from MouseMine.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_m8_celltype_signature_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "mousemine_mh_hallmark_geneset.parquet",
+      "description": "Hallmark gene sets from MouseMine.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/mousemine_mh_hallmark_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "msigdb_human_c1_positional_geneset.parquet",
+      "description": "Human positional gene sets from MSigDB.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c1_positional_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "msigdb_human_c2_curated_geneset.parquet",
+      "description": "Curated human gene sets from MSigDB.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c2_curated_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "msigdb_human_c3_regulatory_target_geneset.parquet",
+      "description": "Regulatory target gene sets from MSigDB.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c3_regulatory_target_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "msigdb_human_c3_subset_transcription_factor_targets_from_GTRD.parquet",
+      "description": "Transcription factor targets from GTRD/MSigDB.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c3_subset_transcription_factor_targets_from_GTRD.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "msigdb_human_c4_computational_geneset.parquet",
+      "description": "Computationally derived gene sets from MSigDB.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c4_computational_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "msigdb_human_c5_ontology_geneset.parquet",
+      "description": "Ontology-based gene sets from MSigDB.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c5_ontology_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "msigdb_human_c6_oncogenic_signature_geneset.parquet",
+      "description": "Oncogenic signatures from MSigDB.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c6_oncogenic_signature_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "msigdb_human_c7_immunologic_signature_geneset.parquet",
+      "description": "Immunologic signatures from MSigDB.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c7_immunologic_signature_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "msigdb_human_c8_celltype_signature_geneset.parquet",
+      "description": "Cell type signatures from MSigDB.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_c8_celltype_signature_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "msigdb_human_h_hallmark_geneset.parquet",
+      "description": "Hallmark gene sets from MSigDB.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/msigdb_human_h_hallmark_geneset.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "omim.parquet",
+      "description": "Genetic disorders and associated genes from OMIM.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/omim.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "proteinatlas.tsv",
+      "description": "Protein expression data from Human Protein Atlas.",
+      "format": "tsv",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/proteinatlas.tsv",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "proximity_label-ms.parquet",
+      "description": "Protein interactions via proximity labeling and mass spectrometry.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/proximity_label-ms.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "reconstituted_complex.parquet",
+      "description": "Protein complexes reconstituted in vitro.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/reconstituted_complex.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "sgRNA_KO_SP_mouse.txt",
+      "description": "sgRNA knockout data for mouse.",
+      "format": "txt",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/sgRNA_KO_SP_mouse.txt",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "sgRNA_KO_SP_human.txt",
+      "description": "sgRNA knockout data for human.",
+      "format": "txt",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/sgRNA_KO_SP_human.txt",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "synthetic_growth_defect.parquet",
+      "description": "Synthetic growth defects from genetic interactions.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/synthetic_growth_defect.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "synthetic_lethality.parquet",
+      "description": "Synthetic lethal interactions.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/synthetic_lethality.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "synthetic_rescue.parquet",
+      "description": "Genetic interactions rescuing phenotypes.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/synthetic_rescue.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "two-hybrid.parquet",
+      "description": "Protein-protein interactions detected by yeast two-hybrid assays.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/two-hybrid.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "variant_table.parquet",
+      "description": "Annotated genetic variants table.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/variant_table.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "Virus-Host_PPI_P-HIPSTER_2020.parquet",
+      "description": "Virus-host protein-protein interactions from P-HIPSTER.",
+      "format": "parquet",
+      "untrusted": false,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/Virus-Host_PPI_P-HIPSTER_2020.parquet",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "txgnn_name_mapping.pkl",
+      "description": "Name mapping for TXGNN.",
+      "format": "pkl",
+      "untrusted": true,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/txgnn_name_mapping.pkl",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    },
+    {
+      "id": "txgnn_prediction.pkl",
+      "description": "Prediction data for TXGNN.",
+      "format": "pkl",
+      "untrusted": true,
+      "sourceUrl": "https://biomni-release.s3.amazonaws.com/data_lake/txgnn_prediction.pkl",
+      "sha256": null,
+      "sizeBytes": null,
+      "license": null
+    }
+  ]
+}
