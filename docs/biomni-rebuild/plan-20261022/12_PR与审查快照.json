@@ -2364,6 +2364,93 @@
         "scripts/hpc-smoke/smoke_success.sh"
       ],
       "review_scope": "exact_head_changed_files_read_only"
+    },
+    {
+      "number": 205,
+      "headRefOid": "98c3066caf623f1f4e8dae676c474b5c58b6cc39",
+      "headRefName": "workbuddy/biomni-wb02-scoped-api-20261022",
+      "baseRefName": "codex/biomni-wb01-integration-20261022",
+      "state": "OPEN",
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/205",
+      "title": "WB02a组织级真实读取与鉴权",
+      "checks": [
+        {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T11:39:03Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39771966931/job/119801454654",
+          "name": "agent-guards",
+          "startedAt": "2026-10-22T11:37:27Z",
+          "status": "COMPLETED",
+          "workflowName": "agent-guards"
+        },
+        {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T11:38:02Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39771966981/job/119801454780",
+          "name": "catalog-drift",
+          "startedAt": "2026-10-22T11:37:27Z",
+          "status": "COMPLETED",
+          "workflowName": "ci"
+        },
+        {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T11:37:40Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39771966948/job/119801455073",
+          "name": "public-brand",
+          "startedAt": "2026-10-22T11:37:27Z",
+          "status": "COMPLETED",
+          "workflowName": "public-brand"
+        },
+        {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T11:38:17Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39771967018/job/119801454637",
+          "name": "sku-matrix",
+          "startedAt": "2026-10-22T11:37:27Z",
+          "status": "COMPLETED",
+          "workflowName": "sku-matrix"
+        },
+        {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T11:38:58Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39771966981/job/119801455160",
+          "name": "settle-and-figures",
+          "startedAt": "2026-10-22T11:37:27Z",
+          "status": "COMPLETED",
+          "workflowName": "ci"
+        }
+      ],
+      "changed_files": [
+        "docs/biomni-rebuild/evidence/wb02/README.md",
+        "docs/biomni-rebuild/plan-20261022/08_最新执行总计划.md",
+        "docs/biomni-rebuild/plan-20261022/09_任务状态与执行清单.json",
+        "docs/biomni-rebuild/plan-20261022/11_AGENT派工与交接.md",
+        "docs/biomni-rebuild/plan-20261022/12_PR与审查快照.json",
+        "docs/biomni-rebuild/plan-20261022/13_能力后台参考库范围.json",
+        "docs/biomni-rebuild/plan-20261022/14_执行锁.json",
+        "docs/biomni-rebuild/plan-20261022/15_主控审查与派工.json",
+        "docs/biomni-rebuild/plan-20261022/17_主控盘点与推进顺序.md",
+        "docs/biomni-rebuild/plan-20261022/18_WorkBuddy任务书.md",
+        "docs/biomni-rebuild/plan-20261022/20_WB01集成与WB02放行.json",
+        "docs/biomni-rebuild/plan-20261022/21_WB02启动令.md",
+        "docs/biomni-rebuild/plan-20261022/22_Qclaw分支裁定.md",
+        "docs/biomni-rebuild/plan-20261022/23_Hermes任务书.md",
+        "docs/biomni-rebuild/plan-20261022/README.md",
+        "docs/biomni-rebuild/plan-20261022/REVIEW.md",
+        "docs/biomni-rebuild/plan-20261022/task_updates.json",
+        "docs/biomni-rebuild/plan-20261022/validate_plan.py",
+        "docs/biomni-rebuild/plan-20261022/validation.json",
+        "src/app/api/organizations/[organizationId]/members/route.ts",
+        "src/app/api/organizations/[organizationId]/summary/route.ts",
+        "src/lib/organizations/scoped-access.ts",
+        "tests/organization-scoped-api.test.ts"
+      ],
+      "review_scope": "exactHEAD5selectedfiles; mainfixedGoauth/testisolation; sourcebranchunchanged"
     }
   ],
   "review_limitations": "18 selected current heads reviewed; other PRs inventoried, prior evidence retained. No production or live HPC revalidation.",

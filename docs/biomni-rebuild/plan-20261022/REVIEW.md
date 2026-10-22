@@ -42,3 +42,10 @@ python -B task_brief.py W01
 保留首次失败：共享generated Prisma client的相对env路径使app client与测试seed连接不同临时DB；改为本工作树独立Prisma client副本后原账务/授权/执行回归恢复。共享依赖未改写/未安装。WSL路径失败后改已安装GitBash，脚本可达但本机缺sqlite3 CLI；完整旧shell guards由精确Linux CI确认，不删除或跳过guard冒充本机成功。
 
 advisor提出的blocked/unconfirmed额外项被完整验收忽略问题已加聚合反例关闭。WB-02首批保留五ops全局super门禁，新增只读tenant接口；普通用户不能伪造OpsAudit.adminUserId，持久租户审计另需主控增量schema。Qclaw正式走自己新分支，不改原作者分支；Hermes独占科学输入盘点工具与证据，三方路径校验无重叠。
+# V2.3 PR205与组织审计基座复核
+
+PR205精确HEAD `98c3066caf623f1f4e8dae676c474b5c58b6cc39` 的scope/owner/白名单正确；主控下游修正Go-only会话401和测试先导入singleton后设置临时DB两项P2。未覆写原分支，只选5个交付文件。
+
+新增独立OrganizationAuditEvent模型、dated additive SQL、严格allowlist/完整SQLite trigger语句解析、事务内列/default/index/trigger定义检查、runtime readiness。普通actor无需AdminUser；update/delete与默认recursive_triggers=OFF下replace均拒绝。没有因此声称真实logger已接线或应用生产迁移。
+
+本地13项新接口/存储测试通过，定向51项（包含上述13）和10项Python迁移通过，完整tsc通过。独立advisor未见阻断项，强调WB02b必须调用readiness且不能只捕获P2002；这两点已写24启动令。新实现base为14f6c9225dae787bb72653c027d2a0bb124c3425；WB02b接实际logger，WB03a首批权限前置解除，两包文件/分支/PR分开。

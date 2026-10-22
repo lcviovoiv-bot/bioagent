@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "captured_at": "2026-10-22T13:15:37.477515+08:00",
-  "revision": "V2.2-WB01-integrated-WB02a-released",
+  "revision": "V2.3-WB02a-reviewed-audit-foundation",
   "scope": "T00-T38 / A01-A17 frozen unchanged",
   "open_findings": [
     {
@@ -104,7 +104,7 @@
   },
   "dispatches": [
     {
-      "id": "WB-02a",
+      "id": "WB-02b",
       "owner": "WorkBuddy",
       "state": "assigned_awaiting_ack",
       "canonical_tasks": [
@@ -114,17 +114,18 @@
       "canonical_packages": [
         "W12"
       ],
-      "document": "21_WB02启动令.md",
+      "document": "24_WB02b与WB03启动令.md",
       "exclusive_roots": [
-        "src/lib/organizations/scoped-access.ts",
+        "src/lib/organizations/scoped-audit.ts",
         "src/app/api/organizations/[organizationId]/summary/route.ts",
         "src/app/api/organizations/[organizationId]/members/route.ts",
+        "tests/organization-audit-logger.test.ts",
         "tests/organization-scoped-api.test.ts",
-        "docs/biomni-rebuild/evidence/wb02/"
+        "docs/biomni-rebuild/evidence/wb02b/"
       ],
-      "start_rule": "新集成base和CI放行后直接按21开始；不得放宽现有五个全局super接口；回执真实工作树和分支",
-      "base_sha": "0cf0c0c9417cd97816a580013e66be2f4a429210",
-      "branch_proposal": "workbuddy/biomni-wb02-scoped-api-20261022"
+      "start_rule": "主控固定实现base已经提供模型/迁移/readiness；CI成功后回执独占分支工作树直接执行24",
+      "base_sha": "14f6c9225dae787bb72653c027d2a0bb124c3425",
+      "branch_proposal": "workbuddy/biomni-wb02b-audit-logger-20261022"
     },
     {
       "id": "QC-01",
@@ -188,6 +189,33 @@
       "base_sha": "0cf0c0c9417cd97816a580013e66be2f4a429210",
       "branch_proposal": "hermes/biomni-science-input-audit-20261022",
       "start_rule": "独占工作树回执后按23开始只读输入/环境盘点与stdlib工具；不运行科学实验或下载资源"
+    },
+    {
+      "id": "WB-03a",
+      "owner": "WorkBuddy",
+      "state": "assigned_awaiting_ack",
+      "canonical_tasks": [
+        "T15",
+        "T26",
+        "T32"
+      ],
+      "canonical_packages": [
+        "W11"
+      ],
+      "document": "24_WB02b与WB03启动令.md",
+      "base_sha": "14f6c9225dae787bb72653c027d2a0bb124c3425",
+      "branch_proposal": "workbuddy/biomni-wb03-billing-20261022",
+      "exclusive_roots": [
+        "src/lib/organizations/usage.ts",
+        "src/lib/ops/biomni/entitlements.ts",
+        "src/lib/ops/biomni/entitlement-idempotency.ts",
+        "tests/organization-usage.test.ts",
+        "tests/biomni-admin-entitlements.test.ts",
+        "tests/entitlement-idempotency.test.ts",
+        "tests/organization-billing-integration.test.ts",
+        "docs/biomni-rebuild/evidence/wb03/"
+      ],
+      "start_rule": "首批真实权限读取已通过，前置解除；与WB02b独立分支/文件/PR，可先做无依赖工作，不等28页或全部logger完工"
     }
   ],
   "coordinator_exclusive": [
@@ -201,7 +229,9 @@
     "src/app/api/agent-runs/",
     "src/lib/auth.ts",
     "src/app/api/ops/biomni/",
-    "src/lib/organizations/usage.ts"
+    "src/lib/organizations/audit-schema.ts",
+    "prisma/sql/20261022_organization_audit.sql",
+    "src/lib/billing/wallet.ts"
   ],
   "branch_policy": "Old PR branches remain owned by existing implementer until acknowledged; fresh follow-up branch may cherry-pick reviewed code, verify tree and ancestry, no blind merge old164 or force-push another agent branch. Named assignment is instruction, not proof of receipt/running.",
   "id_collision": "PR199 W09 means dispatch but canonical W09 means science; PR200 W12 means entitlement but canonical W12 means governance. WB/QC IDs are dispatch IDs only; original T and W semantics retained.",
@@ -305,7 +335,7 @@
       "integration_evidence": "20_WB01集成与WB02放行.json"
     }
   ],
-  "last_update_at": "2026-10-22T15:44:17.009477+08:00",
+  "last_update_at": "2026-10-22T20:18:20.485225+08:00",
   "wb01_receipt": {
     "owner": "WorkBuddy",
     "receipt_at": "2026-10-22T14:45:00+08:00",
@@ -373,6 +403,34 @@
       "completion_scope": "WB-01 exact six contract PRs only; 7 finding IDs across 6PRs; full T tasks remain open",
       "ack_evidence": "user receipt 2026-10-22 14:45+08:00",
       "branch": "six existing PR branches pinned in20"
+    },
+    {
+      "id": "WB-02a",
+      "owner": "WorkBuddy",
+      "state": "completed",
+      "canonical_tasks": [
+        "T27",
+        "T31"
+      ],
+      "canonical_packages": [
+        "W12"
+      ],
+      "document": "21_WB02启动令.md",
+      "exclusive_roots": [
+        "src/lib/organizations/scoped-access.ts",
+        "src/app/api/organizations/[organizationId]/summary/route.ts",
+        "src/app/api/organizations/[organizationId]/members/route.ts",
+        "tests/organization-scoped-api.test.ts",
+        "docs/biomni-rebuild/evidence/wb02/"
+      ],
+      "start_rule": "新集成base和CI放行后直接按21开始；不得放宽现有五个全局super接口；回执真实工作树和分支",
+      "base_sha": "0cf0c0c9417cd97816a580013e66be2f4a429210",
+      "branch_proposal": "workbuddy/biomni-wb02-scoped-api-20261022",
+      "completion_scope": "WB02a subset only, exactPR205 reviewed and2P2 fixed on main integration; fullT27/T31 remain open",
+      "ack_evidence": "direct user receipt: PR205 delivered for main review",
+      "branch": "workbuddy/biomni-wb02-scoped-api-20261022",
+      "reviewed_head": "98c3066caf623f1f4e8dae676c474b5c58b6cc39",
+      "integrated_code_sha": "14f6c9225dae787bb72653c027d2a0bb124c3425"
     }
   ],
   "implementation_integration": {
@@ -388,5 +446,16 @@
     "product_name": "BioAgent",
     "state": "read_only_review_in_progress_not_integrated",
     "policy": "PreserveUIauthorbranch andupstreamBiomni provenance; oldbase maymiss187runtimechanges"
+  },
+  "wb02_review": {
+    "pr": 205,
+    "head": "98c3066caf623f1f4e8dae676c474b5c58b6cc39",
+    "issues": [
+      "Go-only sessions rejected by requireUserId",
+      "test DB singleton imported before temporary DATABASE_URL"
+    ],
+    "disposition": "both fixed in main-owned downstream integration; originalauthorbranch unchanged",
+    "foundation_sha": "14f6c9225dae787bb72653c027d2a0bb124c3425",
+    "evidence": "25_WB02复审与审计基座.json"
   }
 }

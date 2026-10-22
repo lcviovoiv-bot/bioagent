@@ -10,14 +10,14 @@
       "package_id": "W00",
       "state": "running",
       "owner": "Codex-main-coordinator",
-      "branch": "codex/biomni-wb01-integration-20261022",
-      "base_sha": "3f355ba3ee3fb3df3e020174e358a7a85aa9f98f",
+      "branch": "codex/biomni-org-audit-foundation-20261022",
+      "base_sha": "d1aae6a380b5344eb2c3e56aaa547e405dd158cf",
       "owned_files": [
         "docs/biomni-rebuild/plan-20261022/"
       ],
       "started_at": "2026-10-22T13:15:37.477515+08:00",
       "reviewer": "independent-advisor",
-      "handoff_evidence": "20_WB01集成与WB02放行.json"
+      "handoff_evidence": "25_WB02复审与审计基座.json"
     },
     {
       "package_id": "W01",

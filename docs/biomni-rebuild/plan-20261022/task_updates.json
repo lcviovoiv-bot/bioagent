@@ -732,18 +732,20 @@
     ]
   },
   "T27": {
-    "level": "L1",
-    "status": "contract_fix_verified_pending_runtime",
+    "level": "L2",
+    "status": "partial_runtime_audit_pending",
     "prs": [
-      188
+      188,
+      205
     ],
     "owner_role": "平台/审计",
     "files": [
       "src/lib/organizations/org-audit.ts",
       "现有auth/ACL/导出/ops审计"
     ],
-    "done": "188最新HEAD已审，private_key等漏脱敏及部分REDACTED原样保留已复现；合同尚未接真实审计logger。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
+    "done": "独立OrganizationAuditEvent模型、13表增量迁移、三种不可变保护及runtime readiness已实现并测试；普通user无AdminFK，真实logger仍待WB02b，不据schema判审计闭环。",
     "next": [
+      "按24_WB02b与WB03启动令接两route真实logger，唯一键重试回查/hash比对，成功/拒绝/故障证据持久化。",
       "按21启动WB-02a真实组织GET鉴权；审计持久模型由主控另补，禁止伪造OpsAudit.adminUserId。",
       "修正脱敏后接真实run/文件/共享/导出scope和审计查询，新增接线diff复审。",
       "敏感日志脱敏、跨组织ID与撤权即时生效；不要以纯布尔判断代替服务端权限执行。"
@@ -845,11 +847,12 @@
     ]
   },
   "T31": {
-    "level": "L1",
-    "status": "contract_fix_verified_pending_runtime",
+    "level": "L2",
+    "status": "partial_scoped_read_verified",
     "prs": [
       164,
-      189
+      189,
+      205
     ],
     "owner_role": "平台/RBAC",
     "files": [
@@ -858,7 +861,7 @@
       "src/lib/organizations",
       "src/app/api/ops"
     ],
-    "done": "189最新HEAD已审，同org判断在空身份/非法角色下仍放行；真实角色矩阵尚未验收。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
+    "done": "主控复审205精确SHA，active成员/owner列表/分页scope/五super门禁正确；下游修Go身份和测试隔离，11个真实权限API用例通过。完整角色写操作/分享/导出仍未完成。",
     "next": [
       "按21新建组织scope GET；现有五ops全局接口保持super，不将owner映射platform-admin。",
       "关闭CTRL-189后接member/org-admin/platform-admin真实服务端读写矩阵与对象scope。",
@@ -890,6 +893,7 @@
     ],
     "done": "timezone窗口、原子预留/释放及基础org entitlement测试存在。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
     "next": [
+      "WB03a首批权限前置已解除，从14f6c9实现基线独立分支接真实组织额度/原账本；接口核心修改交主控。",
       "接真实组织权限、机器CPU/内存/GPU/并发/磁盘上限，在调度前原子预留并绑定唯一账本。",
       "覆盖跨日/DST、balance null、并发超额、取消/过期/重试、coupon幂等；不硬编码75或原套餐兑换率。"
     ],
