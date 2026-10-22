@@ -55,7 +55,7 @@ export default function AccountPage() {
         <PageNav />
 
         <header className="mt-8">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Profile</p>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">个人资料</p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">账号与单位</h1>
           <p className="mt-2 text-sm text-muted-foreground">查看当前账号绑定的个人与单位信息。</p>
         </header>

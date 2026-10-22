@@ -134,13 +134,13 @@ export default function OpsFeedbackPage() {
         <>
           <form onSubmit={search} className="mb-4 flex flex-wrap gap-2">
             <input
-              className="min-w-[240px] flex-1 rounded-xl border border-border bg-muted px-3.5 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-card"
+              className="min-w-[240px] flex-1 rounded-lg border border-border bg-muted px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-card"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="搜索标题 / 内容 / 联系方式 / 手机号"
             />
             <select
-              className="rounded-xl border border-border bg-muted px-3 py-2.5 text-sm outline-none focus:border-ring focus:bg-card"
+              className="rounded-lg border border-border bg-muted px-3 py-2 text-sm outline-none focus:border-ring focus:bg-card"
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value);
@@ -154,7 +154,7 @@ export default function OpsFeedbackPage() {
               ))}
             </select>
             <select
-              className="rounded-xl border border-border bg-muted px-3 py-2.5 text-sm outline-none focus:border-ring focus:bg-card"
+              className="rounded-lg border border-border bg-muted px-3 py-2 text-sm outline-none focus:border-ring focus:bg-card"
               value={category}
               onChange={(e) => {
                 setCategory(e.target.value);
@@ -169,14 +169,14 @@ export default function OpsFeedbackPage() {
             </select>
             <button
               type="submit"
-              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
+              className="rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
             >
               搜索
             </button>
             {q || status || category ? (
               <button
                 type="button"
-                className="rounded-xl bg-muted px-3 py-2.5 text-sm text-foreground hover:bg-accent"
+                className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground hover:bg-accent"
                 onClick={() => {
                   setDraft("");
                   setQ("");
@@ -203,21 +203,21 @@ export default function OpsFeedbackPage() {
             {loading ? " · 加载中…" : ""}
           </p>
 
-          <div className="overflow-x-auto rounded-2xl border border-border">
+          <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
             <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="bg-muted text-xs text-muted-foreground">
+              <thead className="bg-muted/50 text-[11px] uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 font-medium">提交人</th>
-                  <th className="px-4 py-3 font-medium">问题</th>
-                  <th className="px-4 py-3 font-medium">状态</th>
-                  <th className="px-4 py-3 font-medium">提交时间</th>
-                  <th className="px-4 py-3 font-medium">处理</th>
+                  <th className="px-4 py-2.5 font-medium">提交人</th>
+                  <th className="px-4 py-2.5 font-medium">问题</th>
+                  <th className="px-4 py-2.5 font-medium">状态</th>
+                  <th className="px-4 py-2.5 font-medium">提交时间</th>
+                  <th className="px-4 py-2.5 font-medium">处理</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.id} className="border-t border-border align-top hover:bg-accent/80">
-                    <td className="px-4 py-3">
+                  <tr key={row.id} className="border-t border-border align-top hover:bg-accent/40">
+                    <td className="px-4 py-2.5">
                       <div className="font-medium text-foreground">
                         {row.user?.nickname || "—"}
                       </div>
@@ -244,7 +244,7 @@ export default function OpsFeedbackPage() {
                         </div>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-2.5">
                       <span
                         className={
                           row.status === "pending"
@@ -269,10 +269,10 @@ export default function OpsFeedbackPage() {
                         </div>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                    <td className="px-4 py-2.5 text-xs text-muted-foreground">
                       {new Date(row.createdAt).toLocaleString("zh-CN")}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-2.5">
                       <div className="min-w-[220px] space-y-2">
                         <textarea
                           className={fieldClass}

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { BrandMark } from "@/components/brand/brand-mark";
-import { Workbench } from "@/components/workbench/Workbench";
+import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
+import { NewTaskView } from "@/components/workbench/biomni/NewTaskView";
 import { PRODUCT_NAME_ZH } from "@/lib/brand";
 
 export const metadata: Metadata = {
@@ -11,15 +10,8 @@ export const metadata: Metadata = {
 
 export default function WorkbenchPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex h-screen flex-col items-center justify-center gap-3 text-muted-foreground">
-          <BrandMark size={40} />
-          加载{PRODUCT_NAME_ZH}…
-        </div>
-      }
-    >
-      <Workbench />
-    </Suspense>
+    <BioAgentShell activeRail="projects">
+      <NewTaskView />
+    </BioAgentShell>
   );
 }

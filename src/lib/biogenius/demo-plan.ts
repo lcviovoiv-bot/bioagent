@@ -1,6 +1,6 @@
 import type { BiogeniusChainStep } from "@/lib/biogenius/client";
 
-/** Template id for local / Biomni-demo PLAN without LLM. */
+/** Template id for local / BioAgent-demo PLAN without LLM. */
 export const BIOGENIUS_DEMO_TEMPLATE_ID = "biogenius-demo-local";
 
 /**

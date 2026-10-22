@@ -1,4 +1,4 @@
-import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
+import { biomniTool, runBioAgentTool } from "@/lib/agent/biomni/registry";
 
 export type ApprovedExecution = {
   runId: string;
@@ -82,7 +82,7 @@ async function readJsonLimited(response: Response): Promise<unknown | null> {
 /**
  * Execution boundary: configured A1 runs are delegated to an authenticated
  * isolated worker service. The only in-process path is a reviewed native
- * Biomni tool explicitly named by an approved plan; no shell/Python execution
+ * BioAgent tool explicitly named by an approved plan; no shell/Python execution
  * is performed in Next or this worker process.
  */
 export async function executeApprovedPlan(input: ApprovedExecution): Promise<ExecutionResult> {
@@ -93,7 +93,7 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     if (!tool || tool.kind !== "native") throw new Error("tool_not_runnable_in_process");
     await input.onEvent("tool_start", { toolName });
     const args = input.plan.biomniArgs && typeof input.plan.biomniArgs === "object" ? input.plan.biomniArgs : params.biomniArgs && typeof params.biomniArgs === "object" ? params.biomniArgs : {};
-    const text = await runBiomniTool(toolName, JSON.stringify(args), { userId: input.userId, projectId: input.projectId });
+    const text = await runBioAgentTool(toolName, JSON.stringify(args), { userId: input.userId, projectId: input.projectId });
     if (/^(错误|error|failed)\s*[:：]/i.test(text)) throw new Error("native_tool_execution_failed");
     await input.onEvent("tool_result", { toolName, result: text });
     return { text };

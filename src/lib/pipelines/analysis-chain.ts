@@ -1,4 +1,4 @@
-import type { BiomniDomain, InstallPhase, RuntimeEnvName } from "@/lib/pipelines/catalog";
+import type { BioAgentDomain, InstallPhase, RuntimeEnvName } from "@/lib/pipelines/catalog";
 import type { NetworkProfile } from "@/lib/pipelines/external-deps";
 import { externalDepsOfAlias } from "@/lib/pipelines/external-deps";
 
@@ -183,7 +183,7 @@ export type AliasMap = {
   gpuTier: GpuTier;
   /** External/network deps — orthogonal to runtimeEnv. */
   externalDeps: NetworkProfile[];
-  domain: BiomniDomain;
+  domain: BioAgentDomain;
   fiDir: string;
 };
 
@@ -435,7 +435,7 @@ export type CoverageRow = {
   alias: string;
   sku: string;
   status: CoverageStatus;
-  /** Public FI skill dir and/or Biomni Apache tool ids — never proprietary openclaw bodies. */
+  /** Public FI skill dir and/or BioAgent Apache tool ids — never proprietary openclaw bodies. */
   publicBasis: string;
   env: RuntimeEnvName | RuntimeEnvName[];
   /** Required when status === "deferred". */
@@ -458,14 +458,14 @@ export const OPENCLAW_39_COVERAGE: CoverageRow[] = [
     alias: "openclaw-bioinformatics-singlecell",
     sku: "scrna-seq-v1",
     status: "implemented",
-    publicBasis: "FI bioinformatics-singlecell; Biomni annotate_celltype_scRNA / scvi+harmony embeddings",
+    publicBasis: "FI bioinformatics-singlecell; BioAgent annotate_celltype_scRNA / scvi+harmony embeddings",
     env: "sc-base",
   },
   {
     alias: "openclaw-biomni",
     sku: "biogenius-v1",
     status: "implemented",
-    publicBasis: "FI biomni; Biomni Apache agent framework (env-biomni)",
+    publicBasis: "FI biomni; BioAgent Apache agent framework (env-biomni)",
     env: "env-biomni",
   },
   {
@@ -500,7 +500,7 @@ export const OPENCLAW_39_COVERAGE: CoverageRow[] = [
     alias: "openclaw-deep-visual-proteomics-agent",
     sku: "proteomics-v1",
     status: "deferred",
-    publicBasis: "FI deep-visual-proteomics-agent boundary; Biomni biochemistry proteomics tools",
+    publicBasis: "FI deep-visual-proteomics-agent boundary; BioAgent biochemistry proteomics tools",
     env: "sc-base",
     deferredReason: "Laser microdissection + MS DVP hardware chain not in deploy stack; catalog maps to proteomics-v1 stub only",
   },
@@ -515,7 +515,7 @@ export const OPENCLAW_39_COVERAGE: CoverageRow[] = [
     alias: "openclaw-image-analysis",
     sku: "bioimaging-seg-v1",
     status: "stub",
-    publicBasis: "FI image-analysis / Biomni bioimaging segmentation tools",
+    publicBasis: "FI image-analysis / BioAgent bioimaging segmentation tools",
     env: "sc-base",
   },
   {
@@ -558,7 +558,7 @@ export const OPENCLAW_39_COVERAGE: CoverageRow[] = [
     alias: "openclaw-single-annotation",
     sku: "sc-annotation-v1",
     status: "implemented",
-    publicBasis: "FI bio-single-cell-cell-annotation; CellTypist/SingleR/Azimuth/scPred; Biomni annotate_celltype_scRNA",
+    publicBasis: "FI bio-single-cell-cell-annotation; CellTypist/SingleR/Azimuth/scPred; BioAgent annotate_celltype_scRNA",
     env: ["sc-base", "sc-r"],
   },
   {

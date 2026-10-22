@@ -40,8 +40,8 @@ export type PipelineDef = {
   defaultTimeSec: number;
   defaultSamples: number;
   requiresTianhe: TianheRequirement;
-  /** Biomni 学科桶，与 biomni/tool/{domain}.py 对齐 */
-  domain: BiomniDomain;
+  /** BioAgent 学科桶，与 biomni/tool/{domain}.py 对齐 */
+  domain: BioAgentDomain;
   /** Shared HIS SIF path. Same pin for every tenant. */
   imageSif?: string;
   imageVersion?: string;
@@ -81,15 +81,15 @@ export type ComingSoonDef = {
   price: string;
   requiresTianhe: TianheRequirement;
   description?: string;
-  domain?: BiomniDomain;
+  domain?: BioAgentDomain;
 };
 
 /**
- * Biomni `read_module2api()` 的 22 个学科领域，顺序与
+ * BioAgent `read_module2api()` 的 22 个学科领域，顺序与
  * `upstream/biomni/biomni/utils.py` 完全一致。这是目录分组的唯一分类规则，
- * 不另造智生桶。空桶按 Biomni UI（该 22 个领域均有工具）处理：有条目才展示。
+ * 不另造智生桶。空桶按 BioAgent UI（该 22 个领域均有工具）处理：有条目才展示。
  */
-export const BIOMNI_DOMAINS = [
+export const BIOAGENT_DOMAINS = [
   "literature",
   "biochemistry",
   "bioimaging",
@@ -114,9 +114,9 @@ export const BIOMNI_DOMAINS = [
   "protocols",
 ] as const;
 
-export type BiomniDomain = (typeof BIOMNI_DOMAINS)[number];
+export type BioAgentDomain = (typeof BIOAGENT_DOMAINS)[number];
 
-export const DOMAIN_LABEL: Record<BiomniDomain, string> = {
+export const DOMAIN_LABEL: Record<BioAgentDomain, string> = {
   literature: "文献",
   biochemistry: "生物化学",
   bioimaging: "生物成像",
@@ -141,7 +141,7 @@ export const DOMAIN_LABEL: Record<BiomniDomain, string> = {
   protocols: "实验方案",
 };
 
-export function pipelineDomain(id: string): BiomniDomain {
+export function pipelineDomain(id: string): BioAgentDomain {
   const live = PIPELINES.find((p) => p.id === id);
   if (live) return live.domain;
   const soon = COMING_SOON.find((p) => p.id === id);
@@ -149,16 +149,16 @@ export function pipelineDomain(id: string): BiomniDomain {
   throw new Error(`missing biomni domain for ${id}`);
 }
 
-export function pipelinesByBiomniDomain() {
-  return BIOMNI_DOMAINS.map((domain) => ({
+export function pipelinesByBioAgentDomain() {
+  return BIOAGENT_DOMAINS.map((domain) => ({
     domain,
     label: DOMAIN_LABEL[domain],
     items: PIPELINES.filter((p) => p.domain === domain),
   }));
 }
 
-export function groupCatalogItemsByDomain<T extends { domain?: BiomniDomain }>(items: T[]) {
-  return BIOMNI_DOMAINS.map((domain) => ({
+export function groupCatalogItemsByDomain<T extends { domain?: BioAgentDomain }>(items: T[]) {
+  return BIOAGENT_DOMAINS.map((domain) => ({
     domain,
     label: DOMAIN_LABEL[domain],
     items: items.filter((p) => p.domain === domain),
@@ -620,7 +620,7 @@ export const PIPELINES: PipelineDef[] = [
   ...INDEPENDENT_PROJECTS,
 ].map(withSiblingRuntime);
 
-export const PIPELINE_DOMAIN: Record<string, BiomniDomain> = Object.fromEntries(
+export const PIPELINE_DOMAIN: Record<string, BioAgentDomain> = Object.fromEntries(
   PIPELINES.map((p) => [p.id, p.domain]),
 );
 

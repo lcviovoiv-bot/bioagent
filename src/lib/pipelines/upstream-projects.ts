@@ -17,8 +17,8 @@ function project(
 }
 
 /**
- * Analysis projects added from Biomni domains / BioMaster catalog-reference skills
- * that were missing from the original 28 SKUs. Classification uses Biomni's
+ * Analysis projects added from BioAgent domains / BioMaster catalog-reference skills
+ * that were missing from the original 28 SKUs. Classification uses BioAgent's
  * 22 `read_module2api()` buckets only.
  */
 export const UPSTREAM_PROJECTS: PipelineDef[] = [

@@ -133,7 +133,7 @@ export async function validateReferenceVersion(input: {
 }): Promise<{ manifest: ReferenceManifest; manifestSha256: string; hostDirectory: string }> {
   if (!SAFE_SEGMENT.test(input.version)) fail("Version is not a safe registry key", "invalid_version", input.resourceId);
   const root = path.resolve(input.registryRoot ?? process.env.BIOMNI_REFERENCE_REGISTRY_ROOT ?? "");
-  if (!input.registryRoot && !process.env.BIOMNI_REFERENCE_REGISTRY_ROOT) fail("BIOMNI_REFERENCE_REGISTRY_ROOT is not configured", "registry_unavailable", input.resourceId);
+  if (!input.registryRoot && !process.env.BIOMNI_REFERENCE_REGISTRY_ROOT) fail("BIOAGENT_REFERENCE_REGISTRY_ROOT is not configured", "registry_unavailable", input.resourceId);
   const dir = path.join(root, input.resourceId, input.version);
   const manifestPath = path.join(dir, "manifest.json");
   await assertNoSymlink(root, manifestPath, input.resourceId);

@@ -1,0 +1,831 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  BookOpen,
+  Bug,
+  Check,
+  ChevronRight,
+  CornerDownLeft,
+  FlaskConical,
+  GraduationCap,
+  Hash,
+  History,
+  Link2,
+  Lock,
+  MessageCircle,
+  Plus,
+  Search,
+  Settings2,
+  Share2,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { ListedFile, SidebarTask } from "@/components/workbench/biomni/BiomniShell";
+
+export type AnchorRect = { top: number; left: number; width: number; height: number };
+
+export function rectOf(el: HTMLElement | null): AnchorRect {
+  const r = el?.getBoundingClientRect();
+  return {
+    top: r?.top ?? 0,
+    left: r?.left ?? 0,
+    width: r?.width ?? 0,
+    height: r?.height ?? 0,
+  };
+}
+
+/* ------------------------------------------------------------------ *
+ * Ctrl+K 命令面板 —— 结构照存档：标签页 + 仅此项目 + 搜索行 + 最近列表
+ * ------------------------------------------------------------------ */
+
+type SearchKind = "all" | "tasks" | "files" | "projects";
+type Hit = { id: string; title: string; sub: string; time: string; href: string };
+
+export function CommandPalette({
+  open,
+  onClose,
+  tasks,
+  files,
+}: {
+  open: boolean;
+  onClose: () => void;
+  tasks: SidebarTask[];
+  files: ListedFile[];
+}) {
+  const router = useRouter();
+  const [kind, setKind] = useState<SearchKind>("all");
+  const [onlyProject, setOnlyProject] = useState(false);
+  const [q, setQ] = useState("");
+  const [cursor, setCursor] = useState(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setQ("");
+      setCursor(0);
+      setKind("all");
+      setTimeout(() => inputRef.current?.focus(), 30);
+    }
+  }, [open]);
+
+  const hits = useMemo<Hit[]>(() => {
+    const kw = q.trim().toLowerCase();
+    const out: Hit[] = [];
+    if (kind === "all" || kind === "tasks") {
+      for (const t of tasks) {
+        if (kw && !t.title.toLowerCase().includes(kw)) continue;
+        out.push({
+          id: `t-${t.id}`,
+          title: t.title,
+          sub: "Quick Sessions",
+          time: rel(t.createdAt),
+          href: `/workbench/t/${encodeURIComponent(t.conversationId)}`,
+        });
+      }
+    }
+    if (kind === "all" || kind === "files") {
+      for (const f of files) {
+        if (kw && !f.name.toLowerCase().includes(kw)) continue;
+        out.push({
+          id: `f-${f.id ?? f.name}`,
+          title: f.name,
+          sub: "Files",
+          time: rel(f.createdAt),
+          href: "/workbench/files",
+        });
+      }
+    }
+    if (kind === "all" || kind === "projects") {
+      const projects = ["快速任务"];
+      for (const p of projects) {
+        if (kw && !p.toLowerCase().includes(kw)) continue;
+        out.push({ id: `p-${p}`, title: p, sub: "Project", time: "", href: "/workbench" });
+      }
+    }
+    return out;
+  }, [kind, q, tasks, files]);
+
+  useEffect(() => {
+    setCursor((c) => Math.min(c, Math.max(hits.length - 1, 0)));
+  }, [hits.length]);
+
+  if (!open) return null;
+
+  const go = (href: string) => {
+    onClose();
+    router.push(href);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div
+        role="dialog"
+        aria-label="搜索任务"
+        data-state="open"
+        className="fixed left-1/2 top-[12%] z-50 grid w-full max-w-lg -translate-x-1/2 gap-4 overflow-hidden rounded-lg border bg-background p-0 shadow-2xl sm:max-w-4xl"
+        style={{ maxHeight: "80vh" }}
+      >
+        <div className="flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground">
+          <div className="flex items-center gap-2 border-b px-3 py-2">
+            <div role="tablist" className="flex gap-1">
+              {(
+                [
+                  ["all", "全部"],
+                  ["tasks", "任务"],
+                  ["files", "文件"],
+                  ["projects", "项目"],
+                ] as [SearchKind, string][]
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={kind === k}
+                  onClick={() => setKind(k)}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 text-xs transition-colors",
+                    kind === k
+                      ? "bg-muted font-medium text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className="ml-auto flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={onlyProject}
+                onChange={(e) => setOnlyProject(e.target.checked)}
+                className="peer h-4 w-4 shrink-0 rounded-sm border border-primary accent-[var(--primary-text)]"
+              />
+              仅此项目
+            </label>
+          </div>
+
+          <div className="relative">
+            <div className="flex items-center border-b px-3">
+              <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+              <input
+                ref={inputRef}
+                type="text"
+                role="combobox"
+                aria-expanded="true"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    onClose();
+                  } else if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setCursor((c) => Math.min(c + 1, hits.length - 1));
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setCursor((c) => Math.max(c - 1, 0));
+                  } else if (e.key === "Enter" && hits[cursor]) {
+                    e.preventDefault();
+                    go(hits[cursor].href);
+                  }
+                }}
+                placeholder="查找过去的任务、消息或文件"
+                className="flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
+              />
+              <kbd className="pointer-events-none absolute right-3 top-1/2 flex h-4 -translate-y-1/2 items-center rounded border px-1.5 font-sans text-[10px] text-muted-foreground">
+                esc
+              </kbd>
+            </div>
+          </div>
+
+          <div className="flex h-[min(60vh,520px)] min-h-0 shrink-0 flex-col">
+            <div
+              role="listbox"
+              aria-label="建议"
+              className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-1 text-foreground"
+            >
+              <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">最近</div>
+              <div role="group">
+                {hits.length === 0 && (
+                  <p className="px-2 py-6 text-center text-sm text-muted-foreground">没有匹配结果</p>
+                )}
+                {hits.map((h, i) => (
+                  <div
+                    key={h.id}
+                    role="option"
+                    aria-selected={i === cursor}
+                    onClick={() => go(h.href)}
+                    onMouseEnter={() => setCursor(i)}
+                    className={cn(
+                      "group flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none",
+                      i === cursor && "bg-accent text-accent-foreground",
+                    )}
+                  >
+                    <span className="truncate text-sm">{h.title}</span>
+                    <span className="truncate text-xs text-muted-foreground">{h.sub}</span>
+                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">{h.time}</span>
+                    <CornerDownLeft
+                      className={cn(
+                        "ml-1 h-3 w-3 shrink-0 text-muted-foreground",
+                        i === cursor ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 border-t px-3 py-2 text-[11px] text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Kbd>↑↓</Kbd> 移动
+              </span>
+              <span className="flex items-center gap-1">
+                <Kbd>↵</Kbd> 打开
+              </span>
+              <span className="ml-auto flex items-center gap-1">
+                <Kbd>Ctrl+K</Kbd> 打开/关闭
+              </span>
+              <span>{hits.length} 个结果</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * 项目下拉 —— 快速任务（默认）/ 所有最近任务 / 创建新项目
+ * ------------------------------------------------------------------ */
+
+export function ProjectPicker({
+  anchor,
+  current,
+  onClose,
+}: {
+  anchor: AnchorRect;
+  current: string;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  return (
+    <div className="fixed inset-0 z-40" onClick={onClose}>
+      <div
+        role="dialog"
+        data-state="open"
+        onClick={(e) => e.stopPropagation()}
+        className="fixed z-50 overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md"
+        style={{ top: anchor.top + anchor.height + 4, left: anchor.left, width: 280 }}
+      >
+        <div className="flex h-full w-full flex-col overflow-hidden rounded-none bg-popover text-popover-foreground">
+          <div role="listbox" className="max-h-80 overflow-y-auto overflow-x-hidden pt-1">
+            <div
+              role="option"
+              onClick={() => {
+                onClose();
+                router.push("/workbench");
+              }}
+              className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
+            >
+              <span className="block max-w-[240px] truncate">
+                {current}
+                <span className="ml-1 text-muted-foreground">(默认)</span>
+              </span>
+            </div>
+          </div>
+          <div className="sticky bottom-0 mt-1 border-t border-border bg-popover p-1">
+            <div
+              role="option"
+              onClick={() => {
+                onClose();
+                router.push("/workbench");
+              }}
+              className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
+            >
+              <History className="h-4 w-4 text-muted-foreground" />
+              <span className="truncate">所有最近任务</span>
+            </div>
+          </div>
+          <div className="border-t border-border p-1">
+            <div
+              role="option"
+              onClick={() => {
+                onClose();
+                router.push("/workbench/projects");
+              }}
+              className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
+            >
+              <Plus className="h-4 w-4 text-muted-foreground" />
+              <span className="truncate">创建新项目</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * 任务 ⋯ 菜单
+ * ------------------------------------------------------------------ */
+
+export function TaskMenu({
+  anchor,
+  task,
+  onClose,
+  onRename,
+  onDelete,
+  onDuplicate,
+}: {
+  anchor: AnchorRect;
+  task: SidebarTask;
+  onClose: () => void;
+  onRename: () => void;
+  onDelete: () => void;
+  onDuplicate: () => void;
+}) {
+  const items: { label: string; icon?: React.ReactNode; onClick: () => void; danger?: boolean }[] = [
+    { label: "重命名", onClick: onRename },
+    { label: "移动到项目...", icon: <ChevronRight className="ml-auto h-4 w-4" />, onClick: onClose },
+    { label: "移动到分组...", icon: <ChevronRight className="ml-auto h-4 w-4" />, onClick: onClose },
+    { label: "创建副本", onClick: onDuplicate },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-40" onClick={onClose}>
+      <div
+        role="menu"
+        data-state="open"
+        onClick={(e) => e.stopPropagation()}
+        className="z-50 w-56 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+        style={{ position: "fixed", top: anchor.top + anchor.height + 2, left: anchor.left }}
+      >
+        {items.map((it) => (
+          <div
+            key={it.label}
+            role="menuitem"
+            onClick={() => {
+              it.onClick();
+            }}
+            className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+          >
+            {it.label}
+            {it.icon}
+          </div>
+        ))}
+        <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
+        <div
+          role="menuitem"
+          onClick={onDelete}
+          className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent data-[danger=true]:text-destructive"
+          data-danger="true"
+        >
+          删除
+        </div>
+        <div className="px-2 pb-1 pt-1 text-[10px] text-muted-foreground">{task.title}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * 分享会话
+ * ------------------------------------------------------------------ */
+
+export function ShareDialog({
+  open,
+  onClose,
+  title,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+}) {
+  const [access, setAccess] = useState<"anyone" | "invited">("anyone");
+  const [withFiles, setWithFiles] = useState(false);
+  const [link, setLink] = useState("");
+
+  useEffect(() => {
+    if (!open) {
+      setLink("");
+      setAccess("anyone");
+      setWithFiles(false);
+    }
+  }, [open]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div
+        role="dialog"
+        data-state="open"
+        className="fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border bg-background p-6 shadow-lg"
+      >
+        <div className="flex min-w-0 flex-col space-y-1.5 text-left">
+          <h2 className="flex items-center gap-2 text-lg font-semibold leading-none tracking-tight">
+            <Share2 className="h-5 w-5" />
+            分享会话
+          </h2>
+          <p className="break-words text-sm text-muted-foreground">{title}</p>
+        </div>
+
+        <div className="min-w-0 space-y-4 py-4">
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              创建公开链接，让任何人无需登录即可查看此会话的回放。您可以随时撤销访问权限。
+            </p>
+            <div className="space-y-2">
+              <span className="text-sm font-medium">访问权限</span>
+              <div className="space-y-1.5">
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="share-access"
+                    checked={access === "anyone"}
+                    onChange={() => setAccess("anyone")}
+                    className="h-3.5 w-3.5"
+                  />
+                  Anyone with the link
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="share-access"
+                    checked={access === "invited"}
+                    onChange={() => setAccess("invited")}
+                    className="h-3.5 w-3.5"
+                  />
+                  Only invited users
+                </label>
+              </div>
+            </div>
+
+            <label className="block cursor-pointer py-1">
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={withFiles}
+                  onChange={(e) => setWithFiles(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-border"
+                />
+                <div className="space-y-1">
+                  <div className="text-sm font-medium">包含BioAgent生成的文件</div>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    分享此会话中BioAgent生成的结果文件，以便查看者可以从回放中预览和下载。
+                  </p>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    这仅适用于会话回放中BioAgent生成的文件。
+                  </p>
+                </div>
+              </div>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => setLink(`${window.location.origin}/workbench/t/${encodeURIComponent(title)}`)}
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              <Link2 className="h-4 w-4" />
+              创建分享链接
+            </button>
+            {link && (
+              <p className="break-all rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                {link}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100"
+          aria-label="关闭"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * 重命名会话
+ * ------------------------------------------------------------------ */
+
+export function RenameDialog({
+  task,
+  onClose,
+  onDone,
+}: {
+  task: SidebarTask;
+  onClose: () => void;
+  onDone: (title: string) => void;
+}) {
+  const [value, setValue] = useState(task.title);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const title = value.trim();
+    if (!title || busy) return;
+    setBusy(true);
+    try {
+      await onDone(title);
+      onClose();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <form
+        onSubmit={submit}
+        className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-lg border bg-background p-6 shadow-lg"
+      >
+        <h2 className="text-lg font-semibold tracking-tight">重命名任务</h2>
+        <input
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-2 text-sm hover:bg-accent"
+          >
+            取消
+          </button>
+          <button
+            type="submit"
+            disabled={busy || !value.trim()}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          >
+            保存
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="inline-flex h-4 items-center rounded border px-1 font-sans text-[10px] leading-none text-muted-foreground">
+      {children}
+    </kbd>
+  );
+}
+
+function rel(iso?: string) {
+  if (!iso) return "";
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return "";
+  const d = Date.now() - t;
+  const min = Math.floor(d / 60000);
+  if (min < 60) return `${Math.max(min, 1)}分钟前`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}小时前`;
+  return `${Math.floor(hr / 24)}天前`;
+}
+
+
+/* ------------------------------------------------------------------ *
+ * 帮助菜单 —— rail 底部「帮助」按钮
+ * 菜单项取自平台 i18n 的 sidebar 段（documentation / watchTutorial /
+ * liveChat / joinSlack / reportBug）。上游是外链，这里保留同样入口，
+ * 但目标集中到本站文档与反馈，避免跳到别家站点。
+ * ------------------------------------------------------------------ */
+
+export function HelpMenu({
+  anchor,
+  onClose,
+  onReport,
+}: {
+  anchor: AnchorRect;
+  onClose: () => void;
+  onReport?: () => void;
+}) {
+  const items = [
+    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/capabilities" },
+    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "/capabilities" },
+    { label: "在线聊天", icon: <MessageCircle className="h-4 w-4" />, href: "/workbench" },
+    { label: "加入 Slack", icon: <Hash className="h-4 w-4" />, href: "/workbench" },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-40" onClick={onClose}>
+      <div
+        role="menu"
+        data-state="open"
+        onClick={(e) => e.stopPropagation()}
+        className="z-50 w-52 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+        style={{
+          position: "fixed",
+          top: Math.max(8, anchor.top - 8),
+          left: anchor.left + anchor.width + 8,
+        }}
+      >
+        {items.map((it) => (
+          <a
+            key={it.label}
+            href={it.href}
+            role="menuitem"
+            className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+          >
+            <span className="text-muted-foreground">{it.icon}</span>
+            {it.label}
+          </a>
+        ))}
+        <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            onClose();
+            onReport?.();
+          }}
+          className="flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+        >
+          <span className="text-muted-foreground">
+            <Bug className="h-4 w-4" />
+          </span>
+          报告错误
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * 布局配置 —— 顶栏「布局」
+ * 抓到的面板列出 5 个可切换的右侧分区（待办 / 结果 / 计算 / 笔记 / HPC作业），
+ * 每项带勾选。这里接真实的显隐状态。
+ * ------------------------------------------------------------------ */
+
+export type LayoutPanelKey = "todo" | "results" | "compute" | "notes" | "hpc";
+
+export const LAYOUT_PANELS: { key: LayoutPanelKey; label: string }[] = [
+  { key: "todo", label: "待办" },
+  { key: "results", label: "结果" },
+  { key: "compute", label: "计算" },
+  { key: "notes", label: "笔记" },
+  { key: "hpc", label: "HPC作业" },
+];
+
+export function LayoutMenu({
+  anchor,
+  visible,
+  onToggle,
+  onClose,
+}: {
+  anchor: AnchorRect;
+  visible: Record<LayoutPanelKey, boolean>;
+  onToggle: (key: LayoutPanelKey) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-40" onClick={onClose}>
+      <div
+        role="menu"
+        data-state="open"
+        onClick={(e) => e.stopPropagation()}
+        className="z-50 w-48 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+        style={{ position: "fixed", top: anchor.top + anchor.height + 4, left: anchor.left }}
+      >
+        <div className="px-2 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          布局配置
+        </div>
+        {LAYOUT_PANELS.map((p) => {
+          const on = visible[p.key];
+          return (
+            <button
+              key={p.key}
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={on}
+              onClick={() => onToggle(p.key)}
+              className="flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+            >
+              <span className="flex h-4 w-4 items-center justify-center rounded-[4px] border border-border">
+                {on && <Check className="h-3 w-3 text-primary" strokeWidth={3} />}
+              </span>
+              <span className="flex-1 text-left">{p.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * 模型选择 —— 输入卡右下「标准」
+ * 抓到的菜单：标准（每日任务/最低额度）、Max（最强模型/最高额度）、
+ * 分隔线、自定义（锁定，六模型，可直接进设置）、用量。
+ * ------------------------------------------------------------------ */
+
+export type ModelTier = "standard" | "max";
+
+export const MODEL_TIERS: { key: ModelTier; label: string; hint: string }[] = [
+  { key: "standard", label: "标准", hint: "日常任务，消耗额度最低" },
+  { key: "max", label: "Max", hint: "最强模型，额度最高" },
+];
+
+export function ModelPicker({
+  anchor,
+  value,
+  onChange,
+  onClose,
+  onOpenSettings,
+}: {
+  anchor: AnchorRect;
+  value: ModelTier;
+  onChange: (v: ModelTier) => void;
+  onClose: () => void;
+  onOpenSettings?: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-40" onClick={onClose}>
+      <div
+        role="menu"
+        data-state="open"
+        onClick={(e) => e.stopPropagation()}
+        className="z-50 w-64 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+        style={{
+          position: "fixed",
+          top: Math.max(8, anchor.top - 12 - 132),
+          left: anchor.left - 100,
+        }}
+      >
+        <div role="group">
+          {MODEL_TIERS.map((t) => {
+            const checked = t.key === value;
+            return (
+              <div
+                key={t.key}
+                role="menuitemradio"
+                aria-checked={checked}
+                data-state={checked ? "checked" : "unchecked"}
+                onClick={() => {
+                  onChange(t.key);
+                  onClose();
+                }}
+                className="relative flex cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors hover:bg-accent"
+              >
+                <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+                  {checked && <Check className="h-4 w-4" />}
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-sm font-medium leading-5">{t.label}</span>
+                  <span className="text-xs leading-4 text-muted-foreground">{t.hint}</span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
+
+        <div
+          role="menuitem"
+          data-state="closed"
+          onClick={() => {
+            onClose();
+            onOpenSettings?.();
+          }}
+          className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+        >
+          <Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <span className="flex items-center gap-1.5 text-sm font-medium leading-5">
+            自定义
+            <Lock className="h-4 w-4 shrink-0 text-primary" />
+          </span>
+          <span className="ml-auto shrink-0 text-xs leading-4 text-muted-foreground">6 个模型</span>
+          <ChevronRight className="ml-auto h-4 w-4 shrink-0" />
+        </div>
+
+        <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
+
+        <div
+          role="menuitem"
+          className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+        >
+          <FlaskConical className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <span className="text-sm">用量</span>
+        </div>
+      </div>
+    </div>
+  );
+}

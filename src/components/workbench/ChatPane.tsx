@@ -8,7 +8,7 @@ import { USER_KEY, authHeaders } from "@/lib/client-auth";
 import { streamZhisheng, type ProgressStage } from "@/lib/agent/stream-client";
 import { uploadFiles } from "@/lib/uploads/client";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
-import { groupCatalogItemsByDomain, type BiomniDomain } from "@/lib/pipelines/catalog";
+import { groupCatalogItemsByDomain, type BioAgentDomain } from "@/lib/pipelines/catalog";
 import {
   WORKBENCH_MODE_HINTS,
   WORKBENCH_MODE_LABELS,
@@ -29,7 +29,7 @@ type PipelineItem = {
   billable?: boolean;
   runnable?: boolean;
   priceCopy?: string;
-  domain?: BiomniDomain;
+  domain?: BioAgentDomain;
 };
 
 function pipelinePickable(item: PipelineItem) {
