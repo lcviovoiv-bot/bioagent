@@ -22,6 +22,17 @@ test("freeze 从 available 转 frozen，总和守恒", () => {
   }
 });
 
+test("非法流水类型不被静默跳过而是记为违规（阻断回归）", () => {
+  const r = auditLedgerConservation(
+    { availableFen: 100, frozenFen: 0 },
+    [{ kind: "hacker" as unknown as "freeze", amountFen: 50 }],
+    new Map(),
+  );
+  assert.equal(r.ok, false);
+  assert.equal(r.violations.length, 1);
+  assert.match(r.violations[0], /非法流水类型/);
+});
+
 test("资源上限在调度前生效：余额不足拒绝 freeze", () => {
   const w = { availableFen: 100, frozenFen: 0 };
   const r = applyFreeze(w, 300);

@@ -193,6 +193,12 @@ export function auditLedgerConservation(
   const initialTotal = totalFen(initial);
 
   for (const e of entries) {
+    // 枚举合法性门禁：非法 kind 的流水记录不得被静默跳过，否则账本里混入
+    // 伪造/垃圾记录也不会被审计发现（fail-open）。这里显式记为违规。
+    if (e.kind !== "freeze" && e.kind !== "settle" && e.kind !== "forfeit") {
+      violations.push(`非法流水类型「${e.kind}」：不在 freeze/settle/forfeit 枚举内`);
+      continue;
+    }
     if (e.kind === "freeze") {
       const r = applyFreeze(w, e.amountFen);
       if (r.ok === false) violations.push(`freeze 失败：${r.reason}`);
