@@ -107,6 +107,8 @@ export type ChatCard =
       items: { name: string; detectedKind: string; summary: string; issues: { level: string; message: string }[] }[];
     };
 
+export type AgentProgress = { phase: string; label: string; detail?: string };
+
 export async function runZhisheng(input: {
   query: string;
   userId: string;
@@ -117,6 +119,8 @@ export async function runZhisheng(input: {
   planId?: string;
   /** Unused for chat approve. Freeze stays on the task-card confirm route. */
   billingRequest?: Request;
+  onProgress?: (event: AgentProgress) => void;
+  signal?: AbortSignal;
 }): Promise<{ reply: string; cards: ChatCard[]; conversationId: string; mode?: WorkbenchMode }> {
   const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
   const project = await ensureProject(input.userId);
@@ -131,6 +135,7 @@ export async function runZhisheng(input: {
   // Read the transcript BEFORE recording this turn, so the window handed to the
   // model is exactly the prior conversation (no duplicated current query).
   const history = await loadConversationHistory({ conversationId: conv.id, userId: input.userId });
+  input.onProgress?.({ phase: "context", label: "已读取项目与会话" });
 
   await prisma.message.create({ data: { conversationId: conv.id, role: "user", content: input.query } });
 
@@ -175,7 +180,9 @@ export async function runZhisheng(input: {
     }
   } else if (llmKey) {
     try {
-      const llm = await callDeepseek(q, llmKey, history, { projectId: project.id, userId: input.userId });
+      const llm = await callDeepseek(q, llmKey, history, {
+        projectId: project.id, userId: input.userId, onProgress: input.onProgress, signal: input.signal,
+      });
       reply = llm.reply;
       tokenFen = llm.tokenFen;
     } catch (e) {
@@ -920,10 +927,14 @@ function toPlanCard(
 }
 
 /** Tool context for one turn: what to read, and who may have a plan drafted. */
-type AgentToolContext = DataToolContext & { userId?: string };
+type AgentToolContext = DataToolContext & {
+  userId?: string;
+  onProgress?: (event: AgentProgress) => void;
+  signal?: AbortSignal;
+};
 
 /** How many tool round-trips a single turn may take before answering. */
-export const MAX_TOOL_ROUNDS = 3;
+export const MAX_TOOL_ROUNDS = 12;
 
 type ToolCall = { id: string; type?: string; function: { name: string; arguments?: string } };
 type LlmMessage = {
@@ -998,8 +1009,11 @@ async function callDeepseek(
   const toolSchemas = () => [...dataToolSchemas(), ...biomniToolSchemas()];
 
   async function post(withTools: boolean, msgs: LlmMessage[]) {
+    ctx?.signal?.throwIfAborted();
+    ctx?.onProgress?.({ phase: "model", label: "正在生成方法与下一步" });
     const res = await fetch(`${base}/chat/completions`, {
       method: "POST",
+      signal: ctx?.signal,
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
@@ -1039,14 +1053,21 @@ async function callDeepseek(
       reply = msg?.content?.trim() || "";
       break;
     }
-    if (round === MAX_TOOL_ROUNDS) break; // budget spent: answer with what we have
+    if (round === MAX_TOOL_ROUNDS) {
+      reply = "本轮工具调用已达到预算上限，研究尚未完成。请检查已有观测后继续，或调整计划预算。";
+      ctx?.onProgress?.({ phase: "budget", label: "已达到本轮工具预算", detail: "研究尚未完成" });
+      break;
+    }
 
     // Canonical tool-calling order: the assistant turn that requested the tools
     // must be echoed back, and every tool_call_id must be answered — the API
     // rejects the next request otherwise.
     messages.push({ role: "assistant", content: msg?.content || "", tool_calls: calls });
     for (const call of calls) {
+      ctx?.signal?.throwIfAborted();
+      ctx?.onProgress?.({ phase: "tool_start", label: "调用科研工具", detail: call.function.name });
       const out = await dispatchAgentTool(call.function.name, call.function.arguments || "", ctx);
+      ctx?.onProgress?.({ phase: "tool_result", label: "已收到工具观测", detail: call.function.name });
       messages.push({ role: "tool", tool_call_id: call.id, content: out });
     }
   }

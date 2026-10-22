@@ -1,0 +1,274 @@
+{
+  "path_resolution": {
+    "open_source_root": "D:\\Bioserver\\Biomni_REA逆向抓证_20261020\\05_源码与平台内容\\01_开源Biomni源码\\Biomni-main",
+    "evidence_root": "D:\\Bioserver\\Biomni_REA逆向抓证_20261020",
+    "product_root": "D:\\Bioserver\\biogenius"
+  },
+  "note": "Report round names in source_locator are descriptive locators; exact report paths and hashes are indexed in report-reading-index.json and evidence-inventory.json. These are capability-level mappings, not a completed per-tool coverage list.",
+  "capabilities": [
+    {
+      "id": "C01",
+      "capability": "公开Agent入口与A1科研循环",
+      "evidence_type": "open-source",
+      "source_locator": "biomni/agent/__init__.py; README.md; biomni/agent/a1.py",
+      "existing_code": "src/lib/agent/engine.ts",
+      "gap": "3轮只读/草案循环需扩展",
+      "task": "T05",
+      "acceptance": "A02",
+      "status": "planned"
+    },
+    {
+      "id": "C02",
+      "capability": "另一ReAct实现与引擎互换",
+      "evidence_type": "open-source",
+      "source_locator": "biomni/agent/react.py; DETAILS.md",
+      "existing_code": "src/lib/agent/engine.ts",
+      "gap": "双实现能力差异与会话状态需验证",
+      "task": "T07",
+      "acceptance": "A02",
+      "status": "planned"
+    },
+    {
+      "id": "C03",
+      "capability": "工具/数据/软件/know-how资源检索",
+      "evidence_type": "open-source",
+      "source_locator": "biomni/model/retriever.py",
+      "existing_code": "src/lib/agent/retrieval-index.ts",
+      "gap": "prompt选择与现有RAG分源",
+      "task": "T06",
+      "acceptance": "A06",
+      "status": "planned"
+    },
+    {
+      "id": "C04",
+      "capability": "跨块Python与R/Bash执行",
+      "evidence_type": "open-source",
+      "source_locator": "biomni/utils.py; biomni/tool/support_tools.py",
+      "existing_code": "new sandbox service",
+      "gap": "会话RPC/隔离/取消/恢复未建立",
+      "task": "T08",
+      "acceptance": "A05",
+      "status": "planned"
+    },
+    {
+      "id": "C05",
+      "capability": "工具schema和真实函数桥接",
+      "evidence_type": "open-source",
+      "source_locator": "biomni/tool/tool_description/; biomni/tool/",
+      "existing_code": "src/lib/agent/biomni/registry.ts; pipelines/tianhe/biomni_invoke.py",
+      "gap": "逐signature适配与执行覆盖清单",
+      "task": "T10",
+      "acceptance": "A06",
+      "status": "planned"
+    },
+    {
+      "id": "C06",
+      "capability": "数据湖和商业资源治理",
+      "evidence_type": "mixed",
+      "source_locator": "biomni/env_desc.py; 01_报告/第42轮商业模式报告",
+      "existing_code": "src/lib/agent/biomni/data-lake.ts",
+      "gap": "开源与托管差异/权限/数据实体待核",
+      "task": "T11",
+      "acceptance": "A06",
+      "status": "planned"
+    },
+    {
+      "id": "C07",
+      "capability": "数据库协议知识与论文工具生成",
+      "evidence_type": "open-source",
+      "source_locator": "biomni/tool/schema_db/; biomni/know_how/; biomni/agent/env_collection.py",
+      "existing_code": "existing RAG; new candidate pipeline",
+      "gap": "数据库执行和候选代码审核",
+      "task": "T12",
+      "acceptance": "A06",
+      "status": "planned"
+    },
+    {
+      "id": "C08",
+      "capability": "双向MCP",
+      "evidence_type": "open-source",
+      "source_locator": "tutorials/examples/add_mcp_server/; tutorials/examples/expose_biomni_server/",
+      "existing_code": "new MCP adapter",
+      "gap": "授权白名单/审计/断连处理",
+      "task": "T13",
+      "acceptance": "A10",
+      "status": "planned"
+    },
+    {
+      "id": "C09",
+      "capability": "真实计划审核与科学设计",
+      "evidence_type": "hosted-observed",
+      "source_locator": "03_证据数据/第49轮_DE分析实证/PLAN.md",
+      "existing_code": "src/app/api/plans; src/lib/agent/plan-steps.ts",
+      "gap": "科学合同/输入hash/版本审批",
+      "task": "T14",
+      "acceptance": "A01",
+      "status": "planned"
+    },
+    {
+      "id": "C10",
+      "capability": "真实持久SSE",
+      "evidence_type": "hosted-observed",
+      "source_locator": "01_报告/第26轮计费与SSE报告; 03_证据数据/live-capture.ndjson",
+      "existing_code": "src/app/api/chat/stream/route.ts",
+      "gap": "预设stage改为worker观测",
+      "task": "T04",
+      "acceptance": "A08",
+      "status": "planned"
+    },
+    {
+      "id": "C11",
+      "capability": "HPC提交与配置规则",
+      "evidence_type": "archived-source",
+      "source_locator": "05_源码与平台内容/03_平台脚本源码/preflight_py.py; submission_py.py; compose_py.py",
+      "existing_code": "src/lib/hpc; pipelines/tianhe",
+      "gap": "同bundle哈希/preflight/compose适配",
+      "task": "T19",
+      "acceptance": "A07",
+      "status": "planned"
+    },
+    {
+      "id": "C12",
+      "capability": "HPC工具/管线全生命周期",
+      "evidence_type": "hosted-observed",
+      "source_locator": "05_源码与平台内容/04_HPC工具与技能文档/; 02_HPC实证/",
+      "existing_code": "src/lib/hpc/adapter.ts; tianhe.ts; status-poller.ts",
+      "gap": "逐ID核对45文档/53枚举/恢复回调",
+      "task": "T21",
+      "acceptance": "A07",
+      "status": "planned"
+    },
+    {
+      "id": "C13",
+      "capability": "项目会话文件与工作台",
+      "evidence_type": "mixed",
+      "source_locator": "01_报告/REA登录检查; 第49轮DE报告",
+      "existing_code": "src/components/workbench; prisma/schema.prisma",
+      "gap": "交互对照/事件/文件权限",
+      "task": "T23",
+      "acceptance": "A08",
+      "status": "planned"
+    },
+    {
+      "id": "C14",
+      "capability": "结果图表报告与下载复现",
+      "evidence_type": "hosted-observed",
+      "source_locator": "03_证据数据/第49轮_DE分析实证/; 02_HPC实证/nextflow原始报告/",
+      "existing_code": "existing job/object-store APIs; new artifact manifest",
+      "gap": "真实数值/manifest/报告/离线replay",
+      "task": "T25",
+      "acceptance": "A09",
+      "status": "planned"
+    },
+    {
+      "id": "C15",
+      "capability": "预算额度计量结算",
+      "evidence_type": "mixed",
+      "source_locator": "05_源码与平台内容/05_计费与回调协议/; src/lib/billing/",
+      "existing_code": "src/lib/billing; control; prisma/schema.prisma",
+      "gap": "新run关联唯一账本与资源计量",
+      "task": "T26",
+      "acceptance": "A11",
+      "status": "planned"
+    },
+    {
+      "id": "C16",
+      "capability": "GPU机器/外联/监控",
+      "evidence_type": "hosted-contract-unvalidated",
+      "source_locator": "01_报告/第28轮GPU外联; 第40轮GPU与Grafana; 第46轮GPU规格",
+      "existing_code": "src/lib/hpc; new resource management",
+      "gap": "仅有契约/GPU资源未实时验真",
+      "task": "T24",
+      "acceptance": "A07",
+      "status": "planned"
+    },
+    {
+      "id": "C17",
+      "capability": "组织权限审计与数据隔离",
+      "evidence_type": "mixed",
+      "source_locator": "现有auth源码; 01_报告/REA登录检查; 沙箱相关归档",
+      "existing_code": "existing auth; new sandbox authorization",
+      "gap": "接口覆盖与跨组织测试",
+      "task": "T27",
+      "acceptance": "A10",
+      "status": "planned"
+    },
+    {
+      "id": "C18",
+      "capability": "科学独立验收与迁移回滚",
+      "evidence_type": "planned",
+      "source_locator": "03_证据数据/第49轮_DE分析实证/; 本计划A01-A12",
+      "existing_code": "tests; migrations; feature flags",
+      "gap": "输入与held-out/ledger/真实回放待准备",
+      "task": "T29",
+      "acceptance": "A12",
+      "status": "planned"
+    },
+    {
+      "id": "C19",
+      "capability": "视觉设计系统与页面还原",
+      "evidence_type": "hosted-css-observed",
+      "source_locator": "05_源码与平台内容/第50轮_前端视觉层CSS/; 01_报告/Biomni_前端视觉层全解_第50轮_20261021.md",
+      "existing_code": "src/components/workbench; app styles",
+      "gap": "token/布局/字体资源/组件状态/视口截图",
+      "task": "T23",
+      "acceptance": "A13",
+      "status": "planned"
+    },
+    {
+      "id": "C20",
+      "capability": "28入口平台管理后台",
+      "evidence_type": "hosted-route-contract",
+      "source_locator": "05_源码与平台内容/第51轮_端点计费与平台管理面/r51_route_probe.ndjson",
+      "existing_code": "src/app/ops; src/components/ops/ops-shell.tsx",
+      "gap": "原站内部布局与成功API未知，按职责独立实现",
+      "task": "T33",
+      "acceptance": "A16",
+      "status": "planned"
+    },
+    {
+      "id": "C21",
+      "capability": "组织与平台管理员权限",
+      "evidence_type": "hosted-response-observed",
+      "source_locator": "05_源码与平台内容/第51轮_端点计费与平台管理面/r51_admin_api_probe.ndjson",
+      "existing_code": "src/lib/auth.ts; src/app/api/ops; prisma/schema.prisma",
+      "gap": "现有admin与组织scope需整合",
+      "task": "T31",
+      "acceptance": "A14",
+      "status": "planned"
+    },
+    {
+      "id": "C22",
+      "capability": "周期额度套餐与机器限额",
+      "evidence_type": "hosted-balance-observed",
+      "source_locator": "05_源码与平台内容/第51轮_端点计费与平台管理面/r51_billing_balance.json",
+      "existing_code": "src/lib/billing; control",
+      "gap": "套餐配额不硬编码75，单一账本权威",
+      "task": "T32",
+      "acceptance": "A15",
+      "status": "planned"
+    },
+    {
+      "id": "C23",
+      "capability": "能力模型flags与指标发布管理",
+      "evidence_type": "hosted-config-snapshot",
+      "source_locator": "05_源码与平台内容/第51轮_端点计费与平台管理面/capabilities.json; flags.json",
+      "existing_code": "src/lib/agent; src/lib/ops",
+      "gap": "84能力/27flags不等于执行和强制生效",
+      "task": "T35",
+      "acceptance": "A16",
+      "status": "planned"
+    },
+    {
+      "id": "C24",
+      "capability": "10类HPC参考资源与索引",
+      "evidence_type": "partial-usage-document-paths",
+      "source_locator": "05_源码与平台内容/第51轮_端点计费与平台管理面/参考库fsx_dbs已泄露清单.md",
+      "existing_code": "pipelines/tianhe/reference.py; new resource registry",
+      "gap": "大小版本hash与本地实体均待核，按只读resource_id挂载",
+      "task": "T36",
+      "acceptance": "A17",
+      "status": "planned"
+    }
+  ]
+}

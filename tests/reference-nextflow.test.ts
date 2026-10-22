@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  preflightNextflowBundle,
+  verifyNextflowBundleHash,
+  type NextflowBundleFile,
+} from "../src/lib/references/nextflow/preflight";
+
+function fixture(extra: NextflowBundleFile[] = []): NextflowBundleFile[] {
+  return [
+    { path: "main.nf", content: `include { PREP } from './modules/prep'\nworkflow { PREP() }\nprocess PREP {\n  container 'docker.io/library/busybox:1.36'\n  input:\n  val x\n  output:\n  val x\n  script:\n  'echo ok'\n}\n` },
+    { path: "modules/prep.nf", content: "// local module fixture\n" },
+    { path: "nextflow.config", content: "process { cpus = 1 }\n" },
+    { path: "conf/portable.config", content: "process.executor = 'local'\n" },
+    { path: "README.md", content: "test fixture\n" },
+    ...extra,
+  ];
+}
+
+test("audits and hashes only the submission allowlist, with portable config pinned separately", () => {
+  const files = fixture([
+    { path: "tests/ignored.nf", content: "process BAD {}" },
+    { path: "results/ignored.txt", content: "result" },
+    { path: "notes.txt", content: "not submitted" },
+    { path: "bin/run.sh", content: "#!/bin/sh\necho ok\n", mode: 0o755 },
+  ]);
+  const result = preflightNextflowBundle({ files });
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(result.submissionFiles.includes("conf/portable.config"), false);
+  assert.equal(result.submissionFiles.includes("tests/ignored.nf"), false);
+  assert.equal(result.notSubmittedFiles.includes("notes.txt"), true);
+  assert.equal(result.bundleHash.length, 64);
+  assert.equal(result.portableConfigHash?.length, 64);
+  const reordered = preflightNextflowBundle({ files: [...files].reverse() });
+  assert.equal(result.bundleHash, reordered.bundleHash);
+  const portableChanged = files.map((file) => file.path === "conf/portable.config" ? { ...file, content: "changed portable" } : file);
+  const unchangedBundle = preflightNextflowBundle({ files: portableChanged });
+  assert.equal(result.bundleHash, unchangedBundle.bundleHash);
+  assert.notEqual(result.portableConfigHash, unchangedBundle.portableConfigHash);
+  assert.equal(verifyNextflowBundleHash({ files, frozenBundleHash: result.bundleHash, frozenPortableConfigHash: result.portableConfigHash }).hashMatches, true);
+  assert.equal(verifyNextflowBundleHash({ files: portableChanged, frozenBundleHash: result.bundleHash, frozenPortableConfigHash: result.portableConfigHash }).hashMatches, false);
+});
+
+test("rejects malformed, absolute, traversal, duplicate and control-character aliases", () => {
+  const result = preflightNextflowBundle({ files: [
+    ...fixture(),
+    { path: "modules/../escape.nf", content: "" },
+    { path: "C:/host.nf", content: "" },
+    { path: "modules/dup.nf", content: "one" },
+    { path: "modules/dup.nf", content: "two" },
+    { path: "modules/bad\nname.nf", content: "" },
+  ] });
+  assert.equal(result.ok, false);
+  assert.ok(result.securityErrors.some((error) => error.includes("normalized relative path")));
+  assert.ok(result.securityErrors.some((error) => error.includes("drive-prefixed")));
+  assert.ok(result.securityErrors.some((error) => error.includes("duplicate alias")));
+  assert.ok(result.securityErrors.some((error) => error.includes("control characters")));
+});
+
+test("requires portable config and main pipeline and rejects incomplete relative includes", () => {
+  const files = fixture().filter((file) => file.path !== "main.nf" && file.path !== "conf/portable.config");
+  files.push({ path: "main.nf", content: "includeConfig 'conf/missing.config'\ninclude { X } from './modules/not-here'\n" });
+  const result = preflightNextflowBundle({ files });
+  assert.ok(result.compatibilityErrors.some((error) => error.includes("portable.config is missing")));
+  assert.ok(result.compatibilityErrors.some((error) => error.includes("includes missing file")));
+  assert.ok(result.compatibilityErrors.some((error) => error.includes("includes missing module")));
+});
+
+test("reports the fifteen reserved-key lexical contract and portable config leaks", () => {
+  const files = fixture().map((file) => file.path === "nextflow.config" ? { ...file, content: "// executor is protected\n" } : file)
+    .map((file) => file.path === "main.nf" ? { ...file, content: file.content.toString() + "// portable.config must not be referenced\n" } : file);
+  const result = preflightNextflowBundle({ files });
+  assert.ok(result.compatibilityErrors.some((error) => error.includes("executor")));
+  assert.ok(result.compatibilityErrors.some((error) => error.includes("references portable.config")));
+});
+
+test("reports missing process containers, accepts a static withName override and checks bin executable mode", () => {
+  const files = fixture().map((file) => file.path === "main.nf" ? { ...file, content: "process NO_CONTAINER { script: 'true' }\nprocess OVERRIDDEN { script: 'true' }\n" } : file)
+    .map((file) => file.path === "nextflow.config" ? { ...file, content: "process { withName: 'OVERRIDDEN' { container = 'docker.io/library/busybox:1.36' } }\n" } : file)
+    .concat([{ path: "bin/not-exec.sh", content: "#!/bin/sh\n", mode: 0o644 }]);
+  const result = preflightNextflowBundle({ files });
+  assert.ok(result.containerErrors.some((error) => error.includes("process NO_CONTAINER has no static container")));
+  assert.ok(!result.containerErrors.some((error) => error.includes("process OVERRIDDEN")));
+  assert.ok(result.securityErrors.some((error) => error.includes("bin/not-exec.sh")));
+});

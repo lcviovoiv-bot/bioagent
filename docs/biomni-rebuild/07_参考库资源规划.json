@@ -1,0 +1,288 @@
+{
+  "status": "planning-only",
+  "source": "D:\\Bioserver\\Biomni_REA逆向抓证_20261020\\05_源码与平台内容\\第51轮_端点计费与平台管理面\\参考库fsx_dbs已泄露清单.md",
+  "catalog_scope": "partial usage-document paths, not a complete filesystem inventory",
+  "resources": [
+    {
+      "resource_id": "alphafold2",
+      "family": "protein-structure",
+      "observed_platform_root": "/mnt/fsx/dbs/alphafold2/",
+      "observed_subpaths": [
+        "bfd/",
+        "mgnify/",
+        "pdb70/",
+        "pdb_mmcif/",
+        "pdb_seqres/",
+        "small_bfd/",
+        "uniprot/",
+        "uniref90/",
+        "params/"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ]
+    },
+    {
+      "resource_id": "boltz",
+      "family": "protein-structure",
+      "observed_platform_root": "/mnt/fsx/dbs/boltz/",
+      "observed_subpaths": [
+        "cache"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ]
+    },
+    {
+      "resource_id": "boltzgen",
+      "family": "protein-design",
+      "observed_platform_root": "/mnt/fsx/dbs/boltzgen/",
+      "observed_subpaths": [
+        "cache"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ]
+    },
+    {
+      "resource_id": "esmc",
+      "family": "protein-language-model",
+      "observed_platform_root": "/mnt/fsx/dbs/esmc/",
+      "observed_subpaths": [
+        "ESMC-6B"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ]
+    },
+    {
+      "resource_id": "rfantibody",
+      "family": "antibody-design",
+      "observed_platform_root": "/mnt/fsx/dbs/rfantibody/",
+      "observed_subpaths": [
+        "ProteinMPNN_v48_noise_0.2.pt",
+        "RF2_ab.pt",
+        "RFdiffusion_Ab.pt",
+        "examples"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ]
+    },
+    {
+      "resource_id": "star",
+      "family": "alignment",
+      "observed_platform_root": "/mnt/fsx/dbs/star/",
+      "observed_subpaths": [
+        "GRCh38_v2.7.11b"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ]
+    },
+    {
+      "resource_id": "annotations",
+      "family": "genome-annotation",
+      "observed_platform_root": "/mnt/fsx/dbs/annotations/",
+      "observed_subpaths": [
+        "grch38.gtf"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ]
+    },
+    {
+      "resource_id": "checkm2",
+      "family": "genome-quality",
+      "observed_platform_root": "/mnt/fsx/dbs/checkm2/",
+      "observed_subpaths": [
+        "CheckM2_database/uniref100.KO.1.dmnd"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ]
+    },
+    {
+      "resource_id": "sniffles",
+      "family": "structural-variation",
+      "observed_platform_root": "/mnt/fsx/dbs/sniffles/",
+      "observed_subpaths": [
+        "human_GRCh38_no_alt_analysis_set.trf.bed"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ]
+    },
+    {
+      "resource_id": "bakta",
+      "family": "genome-annotation",
+      "observed_platform_root": "/mnt/fsx/dbs/bakta/",
+      "observed_subpaths": [
+        "db-light"
+      ],
+      "target_root": null,
+      "version": null,
+      "sha256_manifest": null,
+      "bytes": null,
+      "source_url": null,
+      "license_status": "unverified",
+      "local_availability": "unverified",
+      "deployment_status": "planned",
+      "required_metadata": [
+        "source/version",
+        "file manifest/sha256",
+        "genome assembly/annotation release where applicable",
+        "index builder/version/parameters",
+        "tool and container compatibility",
+        "CPU/GPU/runtime profile",
+        "permission/license/retention",
+        "storage capacity",
+        "validation command and result"
+      ]
+    }
+  ]
+}

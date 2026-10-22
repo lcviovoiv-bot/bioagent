@@ -863,6 +863,7 @@ export function Workbench() {
         {/* Account / wallet / ops entries now live in the bottom-left profile
             card, so the header only hosts the headless sheets. */}
         <div className="flex items-center gap-2">
+          <Link href="/workbench/research" className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-sidebar-accent">科研运行</Link>
           <SettingsButton open={settingsOpen} onOpenChange={setSettingsOpen} hideTrigger />
           <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
         </div>

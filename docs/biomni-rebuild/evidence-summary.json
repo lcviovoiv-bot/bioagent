@@ -1,0 +1,26 @@
+{
+  "root": "D:\\Bioserver\\Biomni_REA逆向抓证_20261020",
+  "files": 666,
+  "bytes": 47548423,
+  "top_level": {
+    "01_报告": 41,
+    "02_HPC实证": 123,
+    "03_证据数据": 110,
+    "04_脚本": 43,
+    "05_源码与平台内容": 342,
+    "06_站点更新监控": 6,
+    "INDEX.md": 1
+  },
+  "inspection": {
+    "text-decoded": 292,
+    "json-parsed": 174,
+    "ndjson-parsed": 13,
+    "text-json-parse-error": 1,
+    "table-parsed": 9,
+    "python-ast": 125,
+    "binary-hash-only": 52
+  },
+  "reports": 41,
+  "failures": [],
+  "limitation": "All files inventoried and hashed; textual files decoded and structurally inspected. Human-level semantic review targets reports and key implementation sources. Binaries not executed or unpickled; not an end-to-end replication test."
+}
