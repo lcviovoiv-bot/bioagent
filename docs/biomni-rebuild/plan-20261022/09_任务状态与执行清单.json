@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "snapshot_at": "2026-10-22T13:15:37.477515+08:00",
+  "snapshot_at": "2026-10-23T03:14:47.218402+08:00",
   "scope": "P0-P11 / T00-T38 / A01-A17 unchanged",
   "supersedes_status_only": [
     "../02_任务清单.json",
@@ -547,11 +547,13 @@
       "status": "contract_only",
       "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "192/198提交离线会话合同与状态机，本轮发现跨会话restore；未启动真实持久解释器或OS隔离。",
+      "current_evidence": "192/198提交离线会话合同与状态机，本轮发现跨会话restore；未启动真实持久解释器或OS隔离。 208离线128项覆盖通过；主控实测缺owner/project/schema快照仍恢复成功，真实Linux隔离未验收。",
       "pull_requests": [
         168,
         192,
-        198
+        198,
+        208,
+        214
       ],
       "owner_role": "执行器/隔离",
       "entry_paths": [
@@ -559,6 +561,8 @@
         "新隔离执行服务与会话存储"
       ],
       "next_actions": [
+        "按28执行QC-01R2及QC-02a；恢复合同不等于真实worker/OS隔离验收。",
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
         "建立非root、只读源码/参考、项目私有读写目录、凭据不可达、受控网络和资源限额。",
         "Python namespace跨块持久；检查点只保存可序列化状态，重启时显式恢复或重放初始化。",
@@ -592,11 +596,13 @@
       "status": "contract_only",
       "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "198/199提交三语言状态/dispatch计划合同；仍不执行真实R/Bash，路径引用问题待修。",
+      "current_evidence": "198/199提交三语言状态/dispatch计划合同；仍不执行真实R/Bash，路径引用问题待修。 208已将Bash脚本路径改argv合同；实际执行入口与OS后代隔离仍未贯通。",
       "pull_requests": [
         174,
         198,
-        199
+        199,
+        208,
+        214
       ],
       "owner_role": "执行器/三语言",
       "entry_paths": [
@@ -604,6 +610,8 @@
         "新隔离R/Bash/Python适配器"
       ],
       "next_actions": [
+        "按28执行QC-01R2及QC-02a；恢复合同不等于真实worker/OS隔离验收。",
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
         "在T08隔离服务调用真实R/Bash，结构化捕获stdout/stderr/exit/elapsed/plots/截断。",
         "按文件共享跨语言状态，不谎称R/Bash继承Python内存；超时取消停止整个run边界。"
@@ -1008,18 +1016,22 @@
       "status": "partial",
       "evidence_level": "L3",
       "full_task_accepted": false,
-      "current_evidence": "限制酶固定工具真实纵向链路已通过Windows及Linux CI；不是Airway或完整A1科研闭环。",
+      "current_evidence": "限制酶固定工具真实纵向链路已通过Windows及Linux CI；不是Airway或完整A1科研闭环。 207的20项stdlib测试通过，真实输入缺失声明诚实；但覆盖输入/链接绕过/raw gzip hash/来源门禁阻止验收。",
       "pull_requests": [
         180,
-        187
+        187,
+        207,
+        213
       ],
-      "owner_role": "科学验收/集成",
+      "owner_role": "主控待办（Hermes退出活动派工）",
       "entry_paths": [
         "tests/verified-execution.e2e.test.ts",
         "src/lib/agent/biomni/e2e-closure.ts",
         "真实科学重放证据"
       ],
       "next_actions": [
+        "修不完整pair默认拒绝语义和硬链接输入边界；合法输入/可信来源/科学环境仍未验证。",
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "保留固定工具链路作回归底座，不另造同功能合同。",
         "在T05/T09/T17到位后完成Airway上传→审核→真实DESeq2→独立重算→报告下载→修订/失败/取消。"
       ],
@@ -1057,11 +1069,13 @@
       "status": "partial",
       "evidence_level": "L2",
       "full_task_accepted": false,
-      "current_evidence": "失败freeze/missing portable拒绝和审批sealed bundle已接入；未实际提交Nextflow。",
+      "current_evidence": "失败freeze/missing portable拒绝和审批sealed bundle已接入；未实际提交Nextflow。 208组合hash/只读mount仍属合同；resolve入口未强制可信真实manifest证明。",
       "pull_requests": [
         170,
         187,
-        197
+        197,
+        208,
+        214
       ],
       "owner_role": "资源/HPC",
       "entry_paths": [
@@ -1070,6 +1084,8 @@
         "src/lib/agent/runtime/preflight.ts"
       ],
       "next_actions": [
+        "按28执行QC-01R2及QC-02a；恢复合同不等于真实worker/OS隔离验收。",
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "接调度adapter时重新校验被批准的原字节bundle和portable hash，提交前漂移拒绝。",
         "平台保留配置与用户白名单分层，签名锁定调度环境，真实提交记录可追溯到manifest。"
       ],
@@ -1382,11 +1398,14 @@
       "status": "contract_fix_verified_pending_runtime",
       "evidence_level": "L3",
       "full_task_accepted": false,
-      "current_evidence": "185已修settle/forfeit结果与初态/Map副作用；freeze溢出与不安全总额仍复现；实际Go账本未验。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
+      "current_evidence": "185已修settle/forfeit结果与初态/Map副作用；freeze溢出与不安全总额仍复现；实际Go账本未验。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。 210增加组织策略CAS重试；主控已修新测试单例隔离。真实caller异常/unknown与资源幂等仍开放。",
       "pull_requests": [
         168,
         185,
-        187
+        187,
+        210,
+        211,
+        212
       ],
       "owner_role": "平台/账务",
       "entry_paths": [
@@ -1396,6 +1415,8 @@
         "control"
       ],
       "next_actions": [
+        "WB-03R从212固定head继续；首次资源快照不能依赖当前Job；按生产顺序测unknown；211尚未合main。",
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "修复结果/total/cumCharge安全整数或BigInt边界及空流水初态校验；审计不修改调用者Map。",
         "统一真实Local/Go账务、额度预留、取消/超时/部分成功/重复回调，并发唯一权威和守恒证据。",
         "保留unknown资金状态，不因缺镜像账单认定已退款；实际模型usage与资源计量明确estimated/settled。"
@@ -1434,10 +1455,11 @@
       "status": "partial_runtime_audit_pending",
       "evidence_level": "L2",
       "full_task_accepted": false,
-      "current_evidence": "独立OrganizationAuditEvent模型、13表增量迁移、三种不可变保护及runtime readiness已实现并测试；普通user无AdminFK，真实logger仍待WB02b，不据schema判审计闭环。",
+      "current_evidence": "独立OrganizationAuditEvent模型、13表增量迁移、三种不可变保护及runtime readiness已实现并测试；普通user无AdminFK，真实logger仍待WB02b，不据schema判审计闭环。 209两组织route真实logger已存在；主控19cf补存储双失败/运行时输入边界及哨兵隔离，37项通过但尚未合并补丁。",
       "pull_requests": [
         188,
-        205
+        205,
+        209
       ],
       "owner_role": "平台/审计",
       "entry_paths": [
@@ -1445,6 +1467,7 @@
         "现有auth/ACL/导出/ops审计"
       ],
       "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "按24_WB02b与WB03启动令接两route真实logger，唯一键重试回查/hash比对，成功/拒绝/故障证据持久化。",
         "按21启动WB-02a真实组织GET鉴权；审计持久模型由主控另补，禁止伪造OpsAudit.adminUserId。",
         "修正脱敏后接真实run/文件/共享/导出scope和审计查询，新增接线diff复审。",
@@ -1585,22 +1608,23 @@
         "84能力/27 flags按原始快照核对"
       ],
       "original_status": "planned",
-      "status": "contract_only",
-      "evidence_level": "L1",
+      "status": "partial",
+      "evidence_level": "L2",
       "full_task_accepted": false,
-      "current_evidence": "28/84/27/80等合同已有提交；需审查逐项集合与权限样本，不只比数量。",
+      "current_evidence": "主控独立分支候选新增28后台路由、17真实读取/部分功能、11明确不可用；合成DB/API/浏览器验证，不是28业务验收。",
       "pull_requests": [
         176
       ],
-      "owner_role": "平台/证据",
+      "owner_role": "主控：后台UI/API/主题",
       "entry_paths": [
-        "第51轮脱敏证据合同",
-        "src/lib/ops/biomni/catalog.ts",
-        "28入口差异登记"
+        "src/app/admin/",
+        "src/components/admin/",
+        "src/lib/ops/biomni/console-data.ts",
+        "src/app/api/ops/biomni/console/route.ts",
+        "tests/bioagent-admin-console.test.ts"
       ],
       "next_actions": [
-        "冻结28后台入口、84capabilities、15个schema字段、11discipline、27flags；旧补充写16字段应订正为15。",
-        "区分GET405/POST未验证、页面外壳200/内部未见、组织管理员/平台超级管理员，保留来源哈希。"
+        "复审提交后台候选PR；继续实现11缺失业务域，版本配置实际影响run与Go权威仍待接线。"
       ],
       "exit_gates": [
         "G1"
@@ -1633,11 +1657,12 @@
       "status": "partial_scoped_read_verified",
       "evidence_level": "L2",
       "full_task_accepted": false,
-      "current_evidence": "主控复审205精确SHA，active成员/owner列表/分页scope/五super门禁正确；下游修Go身份和测试隔离，11个真实权限API用例通过。完整角色写操作/分享/导出仍未完成。",
+      "current_evidence": "主控复审205精确SHA，active成员/owner列表/分页scope/五super门禁正确；下游修Go身份和测试隔离，11个真实权限API用例通过。完整角色写操作/分享/导出仍未完成。 205权限子集与209持久审计已接线；主控补故障门禁，五全局super入口仍不降权；未验收后台28入口。",
       "pull_requests": [
         164,
         189,
-        205
+        205,
+        209
       ],
       "owner_role": "平台/RBAC",
       "entry_paths": [
@@ -1647,6 +1672,7 @@
         "src/app/api/ops"
       ],
       "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "按21新建组织scope GET；现有五ops全局接口保持super，不将owner映射platform-admin。",
         "关闭CTRL-189后接member/org-admin/platform-admin真实服务端读写矩阵与对象scope。",
         "增量迁移成员/邀请/撤权；不得把普通组织管理员映射成平台superadmin；旧admin能力保留。",
@@ -1998,9 +2024,12 @@
       "owner_role": "独立验证/后台",
       "entry_paths": [
         "隔离组织/管理员/资源验收环境",
-        "后台浏览器与真实账本证据"
+        "后台浏览器与真实账本证据",
+        "tests/bioagent-admin-console.test.ts",
+        "scripts/check-admin-console-isolation.py"
       ],
       "next_actions": [
+        "28路由HTTP/API通过仅为合成入口验证；依冻结标准补真实管理变更→run/账务/挂载逐项证据。",
         "真实角色矩阵、套餐跨期并发、后台28入口与发布回滚、10资源生命周期分别验收。",
         "管理变更必须影响实际run/额度/出口/挂载且可撤回，所有负例和截图留证。",
         "未实测的大模型权重/私有页面标blocked或待用户确认差异，不能自动算完成。"
@@ -2024,28 +2053,6 @@
   ],
   "open_review_findings": [
     {
-      "id": "CTRL-198-restore",
-      "pr": 198,
-      "task": "T08",
-      "priority": "P1",
-      "location": "src/lib/agent/runtime/session-executor.ts:195",
-      "problem": "restore未绑定sessionId；后续接入真实执行会跨会话导入状态",
-      "repro": "A产生seq1 checkpoint，B.restore(Acheckpoint)被接受",
-      "fix": "检查session/owner/project和版本；深复制JSON安全快照；负例含跨scope及篡改",
-      "head_sha": "b3fadef2038c6c1f3bd46eeb4aaa6726bbde235c"
-    },
-    {
-      "id": "CTRL-199-shell",
-      "pr": 199,
-      "task": "T09",
-      "priority": "P2",
-      "location": "src/lib/agent/exec-dispatch.ts:134",
-      "problem": "bash -c脚本路径未经安全引用",
-      "repro": "dir=/scratch/project a生成bash -c /scratch/project a/exec.sh；路径被拆分",
-      "fix": "优先argv调用bash脚本；stdin/代码和路径分离，测试空格与shell元字符",
-      "head_sha": "74a8e101a23862f610e086a21328bd94009dda14"
-    },
-    {
       "id": "CTRL-201-terminal",
       "pr": 201,
       "task": "T22",
@@ -2056,7 +2063,7 @@
       "fix": "终态与ExitCode明确断言；超时/鉴权/命令失败非0；stub ssh负例",
       "head_sha": "730b842c50dcd945ae0d9fe42443a2986ed0f5bc",
       "current_head": "b87d607a4d41d4d6f33ec7a316b6433ea344e93c",
-      "review_status": "old_finding_at_oldSHA; newheadawaitingreview_notassumedstillreproducible"
+      "review_status": "PR201 now MERGED; old SHA findings not revalidated onmain; coordinator owns review, no active originalauthor assumption"
     },
     {
       "id": "CTRL-201-evidence",
@@ -2069,18 +2076,99 @@
       "fix": "唯一run目录、stage脚本到远端、原子持久externalId、真实回收hash及断进程重启；历史live声明单列待核",
       "head_sha": "730b842c50dcd945ae0d9fe42443a2986ed0f5bc",
       "current_head": "b87d607a4d41d4d6f33ec7a316b6433ea344e93c",
-      "review_status": "old_finding_at_oldSHA; newheadawaitingreview_notassumedstillreproducible"
+      "review_status": "PR201 now MERGED; old SHA findings not revalidated onmain; coordinator owns review, no active originalauthor assumption"
     },
     {
-      "id": "CTRL-CI-new",
-      "pr": 199,
-      "task": "T28",
+      "id": "CTRL-208-mount-wiring",
+      "pr": 208,
+      "task": "T19",
       "priority": "P2",
-      "location": ".github/workflows/agent-guards.yml",
-      "problem": "200测试已纳入本集成CI；199执行模块未选入，接其实现时仍需CI白名单",
-      "repro": "新增tests/exec-dispatch与entitlement-idempotency未接CI；其他复审分支旧5项测试已新增",
-      "fix": "199随QC修正和实际接线进入CI；不能借用200已执行证明199也跑过",
-      "head_sha": "74a8e101a23862f610e086a21328bd94009dda14"
+      "location": "src/lib/references/readonly-mount.ts:196",
+      "problem": "resolveReadonlyMount未强制实际manifest核验；hash helper仅比较调用方字符串",
+      "repro": "离线入口可仅给格式正确hash得到spec，未调用验证helper；无真实生产调用点",
+      "fix": "接到可信registry/实际字节；任意string或boolean不能充当proof；主控接worker/schema共享文件",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b",
+      "review_status": "214 closes missing-argument helper gate only; no production mount caller; real routes still reject references"
+    },
+    {
+      "id": "CTRL-210-real-caller",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "tests/organization-billing-integration.test.ts:133",
+      "problem": "手工reserve/freeze/close/settle不能证明真实caller失败/取消/unknown链路",
+      "repro": "生产源只新增CAS重试；测试顺序手调四函数",
+      "fix": "从fundApprovedRuntime/closePlanBill入口验证；unknown保留预留、不退款重投，原账本单次收敛",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e",
+      "current_head": "c81c64582d7f20763271546df2461717fc306ee5",
+      "review_status": "212 adds callers but unknown setup order differs from production; WB03R pending"
+    },
+    {
+      "id": "CTRL-legacy-billing-test-isolation",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "tests/agent-runtime-billing.test.ts",
+      "problem": "旧runtime billing测试也存在继承DATABASE_URL时静态单例隔离问题",
+      "repro": "本轮哨兵条件下旧测试失败；移除继承URL后原15项usage/runtime-billing通过",
+      "fix": "WB下一包先绑定临时DB再动态导入，纳入哨兵包装器前交主控接CI",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e",
+      "review_status": "212 code fixes import timing; exact newhead sentinel/CI integration pending,211 not onmain"
+    },
+    {
+      "id": "CTRL-212-mutable-job",
+      "pr": 212,
+      "task": "T26",
+      "priority": "P2",
+      "location": "src/lib/organizations/usage.ts:74",
+      "problem": "资源幂等依赖可变Job，没有首次持久资源快照",
+      "repro": "首次CPU1/mem512预留后更改Job999/999999，重试接受同reservation；隔离重建patch复现exit0",
+      "fix": "WB-03R首次快照、增量迁移、真实caller顺序、负例",
+      "head_sha": "c81c64582d7f20763271546df2461717fc306ee5"
+    },
+    {
+      "id": "CTRL-214-target-scope",
+      "pr": 214,
+      "task": "T08",
+      "priority": "P2",
+      "location": "src/lib/agent/runtime/isolated-session.ts:216",
+      "problem": "restorable helper目标scope仍可省略",
+      "repro": "完整异scope快照不传scope可通过；class.restore自身严格绑定",
+      "fix": "QC-01R2运行时强制可信目标scope",
+      "head_sha": "d37f1a92c39454ec50d65c1dacfe6a5499a4b209"
+    },
+    {
+      "id": "CTRL-214-checkpoint-creation",
+      "pr": 214,
+      "task": "T08",
+      "priority": "P2",
+      "location": "src/lib/agent/runtime/session-executor.ts:154; isolated-session.ts:163",
+      "problem": "默认或部分scope能成功生成之后必拒恢复的checkpoint",
+      "repro": "checkpoint owner/schema缺失但创建成功；restore failclosed",
+      "fix": "创建持久checkpoint要求完整scope或显式non-restorable",
+      "head_sha": "d37f1a92c39454ec50d65c1dacfe6a5499a4b209"
+    },
+    {
+      "id": "CTRL-213-incomplete-pair-status",
+      "pr": 213,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:499",
+      "problem": "不完整pair进入errors但默认status/exit可ok/0",
+      "repro": "无需strict时structural_errors阻止ready，却未必改变总状态/退出",
+      "fix": "主控待办：默认路径拒绝语义和负例",
+      "head_sha": "84a5d18bbf9f3d606e1c50c1d9c13f9424173a86"
+    },
+    {
+      "id": "CTRL-213-hardlink-input",
+      "pr": 213,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:202",
+      "problem": "合成敏感源硬链接放普通目录仍可能被读",
+      "repro": "路径过滤不能识别硬链接原始敏感位置；只做代码审查未触真实敏感文件",
+      "fix": "主控待办：明确可信输入身份/链接边界，合成负例",
+      "head_sha": "84a5d18bbf9f3d606e1c50c1d9c13f9424173a86"
     }
   ],
   "work_packages": [
