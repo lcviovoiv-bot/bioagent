@@ -220,7 +220,8 @@
       "patch_start_sha": "c81c64582d7f20763271546df2461717fc306ee5",
       "pr_base_branch": "codex/biomni-review-wave207-210-20261022",
       "branch_proposal": "workbuddy/biomni-wb03b-real-chain-20261022",
-      "start_rule": "continue existing212 only; narrow schema migration transfer; noUI/main rebase; exact receipt required"
+      "start_rule": "continue existing212 only; narrow schema migration transfer; noUI/main rebase; exact receipt required",
+      "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/212#issuecomment-6353544172"
     },
     {
       "id": "QC-01R2",
@@ -247,7 +248,8 @@
       "base_sha": "6b372af3ee2797860febf589fa1bc4cf7a6e5b6f",
       "pr_base_branch": "main",
       "branch_proposal": "qclaw/biomni-qc01r2-scope-contract-20261023",
-      "start_rule": "fresh branch; scope contracts first; QC02a separate readonly capability receipt; no actual OS/HPC/registry changes"
+      "start_rule": "fresh branch; scope contracts first; QC02a separate readonly capability receipt; no actual OS/HPC/registry changes",
+      "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/214#issuecomment-6353546081"
     }
   ],
   "coordinator_exclusive": [
@@ -908,5 +910,10 @@
       "WorkBuddy",
       "Qclaw"
     ]
+  },
+  "publication": {
+    "plan_pr": 215,
+    "branch": "codex/bioagent-admin-console-20261023",
+    "acknowledgment_rule": "PR comment delivery is not proof owner received/started"
   }
 }

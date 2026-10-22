@@ -152,7 +152,7 @@ write('13_能力后台参考库范围.json',{'schema_version':2,'snapshot_at':sn
 lock_path=ROOT/'14_执行锁.json'
 old_claims={c['package_id']:c for c in read(lock_path).get('claims',[])} if lock_path.exists() else {}
 defaults=[{'package_id':w['id'],'state':'unclaimed','owner':None,'branch':None,'base_sha':None,'owned_files':[],'started_at':None,'reviewer':None,'handoff_evidence':None} for w in packets]
-write('14_执行锁.json',{'schema_version':2,'coordinator_only':True,'snapshot_at':snapshot['captured_at'],'rule':'unclaimed仅表示旧W包没有正式登记，绝不表示相关PR无人修改。旧PR实际操作者身份待回执确认，禁止覆盖。具名派工以15中的assigned_awaiting_ack为准，未收到不记running。领取后由主控登记唯一owner/branch/baseSHA/精确files；共享CI/schema仅主控修改。重建保留现有领取记录。','named_assignment_registry':'15_主控审查与派工.json','external_pr_owner_confirmation':'pending; GitHub author account cannot identify WorkBuddy or Qclaw','claims':[old_claims.get(c['package_id'],c) for c in defaults]})
+write('14_执行锁.json',{'schema_version':2,'coordinator_only':True,'snapshot_at':snapshot['captured_at'],'rule':'unclaimed仅表示旧W包没有正式登记，绝不表示相关PR无人修改。旧PR实际操作者身份待回执确认，禁止覆盖。具名派工以15中的assigned_awaiting_ack为准，未收到不记running。领取后由主控登记唯一owner/branch/baseSHA/精确files；共享CI归主控；schema/增量迁移本轮窄范围锁明确移交WorkBuddy，见15和28，主控暂停并行修改。重建保留现有领取记录。','named_assignment_registry':'15_主控审查与派工.json','external_pr_owner_confirmation':'pending; GitHub author account cannot identify WorkBuddy or Qclaw','claims':[old_claims.get(c['package_id'],c) for c in defaults]})
 cards=[]
 for t in plan['tasks']:
     prs=', '.join(f"[#{n}](https://github.com/lcviovoiv-bot/BioGenius/pull/{n})" for n in t['pull_requests']) or '尚无对应实施PR'
