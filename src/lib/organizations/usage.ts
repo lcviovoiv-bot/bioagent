@@ -49,8 +49,11 @@ async function retryTransaction<T>(db: PrismaClient, fn: (tx: Prisma.Transaction
   for (let attempt = 0; ; attempt++) {
     try { return await db.$transaction(fn, { maxWait: 5_000, timeout: 10_000 }); }
     catch (error) {
-      const retry = error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034", "P2028"].includes(error.code);
-      if (!retry || attempt >= 3) throw error;
+      const prismaRetry = error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034", "P2028"].includes(error.code);
+      // 并发 version CAS 冲突（乐观锁被打败）也重试：重新读 policy（新 version）再检查限制，
+      // 否则两个并发 reserve 会一个成功一个把「可重试的冲突」当永久失败抛给调用方。
+      const policyRetry = error instanceof OrganizationPolicyError && error.code === "organization_policy_changed_retry";
+      if ((!prismaRetry && !policyRetry) || attempt >= 3) throw error;
       await new Promise((resolve) => setTimeout(resolve, 15 * 2 ** attempt));
     }
   }
