@@ -70,15 +70,17 @@ export function numericRecomputeGaps(claim: ReproPackageClaim): string[] {
 }
 
 /**
- * 门禁三：实际 replay 后才标可复现。未 replay、或 replay 但结果不一致 → 不可标可复现。
- * 这是 T25 最硬的一条：绝不能「没跑过就声称可复现」。
+ * 门禁三：实际 replay 且比对一致后才标可复现。这是 T25 最硬的一条：
+ * 绝不能「没跑过就声称可复现」，也绝不能「跑了但没结论（缺省/空值）就放过」。
+ *
+ * 只有显式 `replayMatches === true` 才放行；`undefined`（缺省）与 `false` 一律拒绝。
  */
 export function replayGate(claim: ReproPackageClaim): string[] {
   if (!claim.replayed) {
     return ["未实际 replay，禁止标注可复现（必须先真实重新执行并比对结果）"];
   }
-  if (claim.replayMatches === false) {
-    return ["已 replay 但结果不一致，不可标可复现"];
+  if (claim.replayMatches !== true) {
+    return ["已 replay 但无明确一致结论（replayMatches 必须显式为 true），不可标可复现"];
   }
   return [];
 }
@@ -103,8 +105,13 @@ export function assessReproducibility(claim: ReproPackageClaim): ReproVerdict {
   return { reproducible: false, reasons };
 }
 
-/** 构造一份「完整且已 replay 通过」的合法复现包声明（测试与示例用）。 */
-export function completeReproPackage(partial: Partial<ReproPackageClaim> = {}): ReproPackageClaim {
+/**
+ * 构造一份「结构完整但尚未 replay」的复现包声明骨架。
+ * 注意：本函数绝不生成「已复现」的证据 —— replayed 固定为 false、不提供 replayMatches、
+ * 不填造具体数值来源。可复现性只能由真实 replay 后由调用方显式声明。
+ * （测试所需的「已复现」fixture 请在各测试文件内自行构造，不在此生产模块默认产出。）
+ */
+export function newReproPackageClaim(partial: Partial<ReproPackageClaim> = {}): ReproPackageClaim {
   return {
     manifests: {
       script: { present: true },
@@ -112,11 +119,8 @@ export function completeReproPackage(partial: Partial<ReproPackageClaim> = {}): 
       input: { present: true },
       output: { present: true },
     },
-    numericSources: [
-      { fromTable: "figure3_deg_table", recomputeCommand: "python code/recompute_deg.py", reportedValue: "Padj=0.002" },
-    ],
-    replayed: true,
-    replayMatches: true,
+    numericSources: [],
+    replayed: false,
     ...partial,
   };
 }
