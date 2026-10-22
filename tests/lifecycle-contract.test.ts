@@ -26,6 +26,18 @@ test("isTerminalState 只认 completed/failed/cancelled", () => {
   assert.equal(isTerminalState("queued"), false);
 });
 
+test("非法 operation 不崩溃而是 fail-closed 拒绝（阻断回归）", () => {
+  const r = checkLifecycleOperation("hacker" as unknown as "run", "queued");
+  assert.equal(r.allowed, false);
+  assert.match(r.reason, /未知操作/);
+});
+
+test("非法 fromState 不崩溃而是 fail-closed 拒绝（阻断回归）", () => {
+  const r = checkLifecycleOperation("run", "hacker" as unknown as "queued");
+  assert.equal(r.allowed, false);
+  assert.match(r.reason, /未知状态/);
+});
+
 test("cancel 只允许 queued/running，拒绝已终止态", () => {
   assert.equal(checkLifecycleOperation("cancel", "queued").allowed, true);
   assert.equal(checkLifecycleOperation("cancel", "running").allowed, true);

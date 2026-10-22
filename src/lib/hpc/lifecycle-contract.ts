@@ -56,6 +56,15 @@ export interface LifecycleAttempt {
 }
 
 export function checkLifecycleOperation(operation: HpcLifecycleOperation, fromState: HpcJobState): LifecycleAttempt {
+  // 枚举合法性门禁：operation 不在六操作枚举内时，查前置状态表会得 undefined 而抛
+  // TypeError（崩溃）。这里 fail-closed：非法 operation / fromState 一律返回拒绝，
+  // 而不是崩溃或放行。
+  if (!HPC_LIFECYCLE_OPERATIONS.includes(operation)) {
+    return { operation, fromState, allowed: false, reason: `拒绝：未知操作「${operation}」不在六操作枚举内` };
+  }
+  if (!HPC_JOB_STATES.includes(fromState)) {
+    return { operation, fromState, allowed: false, reason: `拒绝 ${operation}：未知状态「${fromState}」不在合法状态枚举内` };
+  }
   const allowed = OPERATION_PREREQUISITE_STATES[operation].includes(fromState);
   return {
     operation,
