@@ -17,11 +17,10 @@ export const TRIPLE_BINDING = `${COMPANY_NAME} · ${PRODUCT_NAME_ZH}（${PRODUCT
 
 /**
  * Same sentence on About, FAQ, and llms.txt.
- * Former biogenius.online is named only here: that registry name is on
- * serverHold and cannot redirect yet.
+ * Production origin is bioagent.cloud. Do not name any former registry host.
  */
 export const DISAMBIGUATION =
-  "运营域名为 bioagent.cloud（原 biogenius.online），与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。";
+  "运营域名为 bioagent.cloud，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。";
 
 /** Quotable disambiguation paragraph (triple binding + exclusion). */
 export const DISAMBIGUATION_BLOCK = `${TRIPLE_BINDING}。${DISAMBIGUATION}`;
