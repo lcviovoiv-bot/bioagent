@@ -2,12 +2,12 @@
  * BioAgent data lake bridge for BioAgent.
  *
  * Upstream BioAgent stores ~11GB of curated reference files under
- * `{BIOAGENT_PATH}/biomni_data/data_lake/` (see `upstream/biomni/biomni/env_desc.py`).
+ * `{BIOMNI_PATH}/biomni_data/data_lake/` (see `upstream/biomni/biomni/env_desc.py`).
  * Many `biomni.tool.*` Python functions take an explicit `data_lake_path`.
  *
  * On Vercel we cannot ship the lake. BioAgent can still:
  *   1. List / search / describe entries from the vendored catalog (always).
- *   2. Optionally preview text files when `BIOAGENT_DATA_LAKE_PATH` is mounted
+ *   2. Optionally preview text files when `BIOMNI_DATA_LAKE_PATH` is mounted
  *      (Tianhe / self-hosted Node).
  *   3. Inject that path into routed BioAgent tool plans so Tianhe runners call
  *      the real lake.
@@ -34,9 +34,9 @@ export const BIOAGENT_DATA_LAKE_S3 = "https://biomni-release.s3.amazonaws.com/da
  * (e.g. `sgRNA_KO_SP_human.txt`), matching BioAgent tool `data_lake_path`.
  *
  * Resolution order:
- *   1. `BIOAGENT_DATA_LAKE_PATH`
- *   2. `{BIOAGENT_PATH|BIOAGENT_DATA_PATH}/biomni_data/data_lake`
- *   3. `{BIOAGENT_PATH|BIOAGENT_DATA_PATH}/data_lake` (a1.py prompt layout)
+ *   1. `BIOMNI_DATA_LAKE_PATH`
+ *   2. `{BIOMNI_PATH|BIOMNI_DATA_PATH}/biomni_data/data_lake`
+ *   3. `{BIOMNI_PATH|BIOMNI_DATA_PATH}/data_lake` (a1.py prompt layout)
  */
 export function resolveBioAgentDataLakePath(): string | undefined {
   const direct = (process.env.BIOMNI_DATA_LAKE_PATH ?? "").trim();
@@ -144,7 +144,7 @@ export function previewBioAgentDataLakeFile(
     return {
       ok: false,
       text: "",
-      error: `数据湖未挂载（设置 BIOAGENT_DATA_LAKE_PATH）。目录条目仍可查：${entry?.description ?? id}`,
+      error: `数据湖未挂载（设置 BIOMNI_DATA_LAKE_PATH）。目录条目仍可查：${entry?.description ?? id}`,
     };
   }
   if (!existsSync(/*turbopackIgnore: true*/ abs)) {

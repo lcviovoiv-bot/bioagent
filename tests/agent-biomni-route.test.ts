@@ -2,13 +2,13 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { execSync } from "child_process";
-import { BIOMNI_TOOLS, runBiomniTool } from "../src/lib/agent/biomni/registry";
+import { BIOAGENT_TOOLS, runBioAgentTool } from "../src/lib/agent/biomni/registry";
 import { parseRun } from "../src/lib/agent/plan-steps";
 
 const dbUrl = "file:./agent-biomni-route.db";
 process.env.DATABASE_URL = dbUrl;
 
-const ROUTED = BIOMNI_TOOLS.filter((t) => t.kind === "routed");
+const ROUTED = BIOAGENT_TOOLS.filter((t) => t.kind === "routed");
 
 before(async () => {
   const { rm: rmf } = await import("fs/promises");
@@ -46,7 +46,7 @@ describe("biomni / routed tools draft a real, confirm-gated plan", () => {
   it("turns a GPU tool into a draft plan instead of refusing", async () => {
     const { prisma, uid, projectId } = await seed();
 
-    const out = await runBiomniTool(
+    const out = await runBioAgentTool(
       "create_scvi_embeddings_scRNA",
       JSON.stringify({ adata_filename: "pbmc.h5ad", batch_key: "sample", label_key: "celltype" }),
       { userId: uid, projectId },
@@ -79,7 +79,7 @@ describe("biomni / routed tools draft a real, confirm-gated plan", () => {
   it("drafts every routed tool, or says plainly why it cannot", async () => {
     for (const tool of ROUTED) {
       const { prisma, uid, projectId } = await seed();
-      const out = await runBiomniTool(tool.name, "{}", { userId: uid, projectId });
+      const out = await runBioAgentTool(tool.name, "{}", { userId: uid, projectId });
       assert.equal(typeof out, "string");
       assert.ok(out.length > 0);
       // Either a draft was produced, or the reason is stated — never silence,
@@ -97,7 +97,7 @@ describe("biomni / routed tools draft a real, confirm-gated plan", () => {
   });
 
   it("does not draft when the caller has no project", async () => {
-    const out = await runBiomniTool("analyze_chromatin_interactions", "{}", { userId: "u-x" });
+    const out = await runBioAgentTool("analyze_chromatin_interactions", "{}", { userId: "u-x" });
     assert.match(out, /不能在对话中直接运行/);
     assert.doesNotMatch(out, /已把它起草为/);
   });
