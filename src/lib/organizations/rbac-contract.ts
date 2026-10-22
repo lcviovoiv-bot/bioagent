@@ -17,6 +17,11 @@ export type RbacRole = (typeof RBAC_ROLES)[number];
 /** 角色权限等级（用于比较：数字越大权限越高）。 */
 const ROLE_RANK: Record<RbacRole, number> = { member: 0, "org-admin": 1, "platform-admin": 2 };
 
+/** 运行时角色合法性守卫：拒绝不在 RBAC_ROLES 内的值（fail-closed）。 */
+function isRbacRole(v: unknown): v is RbacRole {
+  return typeof v === "string" && (RBAC_ROLES as readonly string[]).includes(v);
+}
+
 /** 角色能否授予另一角色（层级关系：上级可授予下级及同级，不可授予上级）。 */
 export function canGrant(granter: RbacRole, target: RbacRole): boolean {
   return ROLE_RANK[granter] >= ROLE_RANK[target];
@@ -81,6 +86,9 @@ export interface RevokeEvent {
 
 /** 授权合法性门禁：授予角色不能超过授权者自身层级，且必须留痕。 */
 export function assertGrantValid(ev: GrantEvent): { ok: true } | { ok: false; reason: string } {
+  if (!isRbacRole(ev.granterRole) || !isRbacRole(ev.targetRole)) {
+    return { ok: false, reason: `授权角色非法：${ev.granterRole} 或 ${ev.targetRole} 不在 RBAC 角色枚举内` };
+  }
   if (!canGrant(ev.granterRole, ev.targetRole)) {
     return {
       ok: false,
@@ -97,6 +105,11 @@ export function assertGrantValid(ev: GrantEvent): { ok: true } | { ok: false; re
 export function assertRevokeValid(ev: RevokeEvent): { ok: true } | { ok: false; reason: string } {
   if (!ev.reason.trim()) {
     return { ok: false, reason: `撤销 ${ev.targetUserId} 的 ${ev.revokedRole} 缺少原因，不可审计` };
+  }
+  // 非法角色必须显式拒绝：revokerRole 不在枚举内时 ROLE_RANK 得 undefined，
+  // 若不加守卫，`undefined < rank` 恒 false 会导致非法角色 fail-open 撤销他人权限。
+  if (!isRbacRole(ev.revokerRole) || !isRbacRole(ev.revokedRole)) {
+    return { ok: false, reason: `撤销角色非法：${ev.revokerRole} 或 ${ev.revokedRole} 不在 RBAC 角色枚举内` };
   }
   if (ROLE_RANK[ev.revokerRole] < ROLE_RANK[ev.revokedRole]) {
     return {

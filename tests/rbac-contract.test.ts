@@ -133,3 +133,28 @@ test("审计账本：含越权授权则整体失败", () => {
   assert.equal(r.ok, false);
   assert.equal(r.violations.length, 1);
 });
+
+test("非法 revokerRole 撤销被拒绝，不 fail-open（阻断回归）", () => {
+  const r = assertRevokeValid({
+    revokerUserId: "u1",
+    revokerRole: "hacker" as unknown as RbacRole,
+    targetUserId: "u2",
+    revokedRole: "member",
+    orgId: "org-a",
+    reason: "x",
+  });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /角色非法/);
+});
+
+test("非法 granterRole 授权被拒绝（阻断回归）", () => {
+  const r = assertGrantValid({
+    granterUserId: "u1",
+    granterRole: "hacker" as unknown as RbacRole,
+    targetUserId: "u2",
+    targetRole: "member",
+    orgId: "org-a",
+  });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /角色非法/);
+});
