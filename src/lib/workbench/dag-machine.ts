@@ -21,6 +21,9 @@ export type GpuSource =
   | { kind: "runtime_env"; service: string } // 来自运行时环境服务声明
   | { kind: "unknown" }; // 未登记 → 不可声称有 GPU
 
+/** GPU 来源种类枚举（fail-closed 守卫用）。 */
+const GPU_SOURCE_KINDS: readonly string[] = ["sku_table", "runtime_env", "unknown"];
+
 /** 一个 DAG 节点。 */
 export interface DagNode {
   id: string;
@@ -125,6 +128,17 @@ export function assertGpuSourceReal(
   if (node.claimedGpu === "cpu_ok") return { ok: true };
 
   const claimed = tierRank[node.claimedGpu];
+
+  // gpuSource.kind 枚举合法性门禁：运行时注入的非法 kind（不在 sku_table/
+  // runtime_env/unknown 内）不能依赖「if-else 恰好落到 runtime_env 分支」这种
+  // 偶然路径，必须显式 fail-closed 拒绝（R186-tier）。
+  if (!GPU_SOURCE_KINDS.includes(node.gpuSource.kind)) {
+    return {
+      ok: false,
+      reason: `节点 ${node.id} 的 GPU 来源种类「${node.gpuSource.kind}」不在合法枚举内，拒绝`,
+      nodeId: node.id,
+    };
+  }
 
   if (node.gpuSource.kind === "unknown") {
     return {

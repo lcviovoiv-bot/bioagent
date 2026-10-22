@@ -9,6 +9,7 @@ import {
   dagMachineSummary,
   GPU_TIERS,
   type DagNode,
+  type GpuSource,
   type SkuTierLookup,
   type RuntimeEnvTierLookup,
   type ArtifactResolver,
@@ -353,4 +354,15 @@ test("runtime_env lookup 返回非法档位 → 拒绝（R186-tier）", () => {
   const r = assertGpuSourceReal(n, { runtimeEnvTier: badEnv });
   assert.equal(r.ok, false);
   if (!r.ok) assert.match(r.reason, /非法档位/);
+});
+
+test("gpuSource.kind 非法枚举 → 拒绝（R186-tier，显式枚举校验）", () => {
+  const n = node({
+    id: "x",
+    claimedGpu: "gpu_required",
+    gpuSource: { kind: "hacker" as unknown as "sku_table" } as GpuSource,
+  });
+  const r = assertGpuSourceReal(n, lookup);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /来源种类.*不在合法枚举/);
 });
