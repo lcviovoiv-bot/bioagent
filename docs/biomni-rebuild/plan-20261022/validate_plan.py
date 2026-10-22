@@ -2,12 +2,21 @@
 from __future__ import annotations
 import json
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT=Path(__file__).resolve().parent
 def read(name): return json.loads((ROOT/name).read_text(encoding='utf-8-sig'))
 def require(condition, message):
     if not condition: raise ValueError(message)
+
+def normalized(path):
+    value=PurePosixPath(path.replace('\\','/'))
+    require(not value.is_absolute() and '..' not in value.parts and str(value)!='.','invalid owned path')
+    return str(value).rstrip('/').casefold()
+
+def overlaps(a,b):
+    a,b=normalized(a),normalized(b)
+    return a==b or a.startswith(b+'/') or b.startswith(a+'/')
 def dag(items,key,dependency_key):
     mapping={x[key]:x for x in items}; seen=set(); active=set()
     def visit(i):
@@ -50,7 +59,7 @@ for c in scope['capabilities']:require(c['task'] in mapping and c['acceptance'] 
 require(scope['source_corrections']['capability_schema_keys']==15,'R51 schema field correction lost')
 
 prs=read('12_PR与审查快照.json'); pmap={p['number']:p for p in prs['pull_requests']}
-require(set(pmap)==set(range(164,191)),'PR164-190 snapshot coverage')
+require(set(pmap)==set(range(164,202)),'PR164-201 snapshot coverage')
 for t in tasks:require(set(t['pull_requests'])<=set(pmap),f"unknown PR {t['id']}")
 require(prs['implementation_baseline']['sha']==pmap[187]['headRefOid'],'implementation baseline head mismatch')
 for p in pmap.values():require(re.fullmatch('[a-f0-9]{40}',p['headRefOid']) is not None,f"invalid SHA {p['number']}")
@@ -73,7 +82,22 @@ for claim in locks['claims']:
             owned[path]=claim['package_id']
 for i in plan['open_review_findings']:require(i['task'] in mapping and (i['pr'] is None or i['pr'] in pmap),'finding references')
 
-for name in ['README.md','08_最新执行总计划.md','11_AGENT派工与交接.md']:
+control=read('15_主控审查与派工.json')
+require(len(control['dispatches'])==2,'two named implementation lanes required')
+assigned_paths={}
+for d in control['dispatches']:
+    require(d['owner'] in ['WorkBuddy','Qclaw'],'unknown named owner')
+    require(d['state'] in ['assigned_awaiting_ack','claimed','running','awaiting_review','completed','blocked','released'],'invalid named dispatch state')
+    if d['state'] in ['claimed','running','awaiting_review','completed']:
+        require(d.get('ack_evidence') and d.get('branch') and d.get('exclusive_roots') and re.fullmatch('[a-f0-9]{40}',d.get('base_sha','')),'active dispatch requires real acknowledgment, branch, base and owned files')
+    require(set(d['canonical_tasks'])<=set(mapping) and set(d['canonical_packages'])<=set(wmap),'named dispatch references')
+    require((ROOT/d['document']).exists(),'missing named handoff')
+    for path in d['exclusive_roots']:
+        require(not any(overlaps(path,other) for other in assigned_paths),f'overlapping named dispatch {path}')
+        require(not any(overlaps(path,other) for other in control['coordinator_exclusive']),'shared file assigned to external lane')
+        assigned_paths[path]=d['owner']
+require(len(control['open_findings'])==12,'fresh finding coverage changed without update')
+for name in ['README.md','08_最新执行总计划.md','11_AGENT派工与交接.md','17_主控盘点与推进顺序.md','18_WorkBuddy任务书.md','19_Qclaw任务书.md']:
     text=(ROOT/name).read_text(encoding='utf-8')
     for target in re.findall(r'\]\(([^)]+)\)',text):
         if target.startswith(('https://','http://','#')):continue

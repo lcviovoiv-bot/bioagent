@@ -1,0 +1,17 @@
+import { applyFreeze, auditLedgerConservation } from '../../../../src/lib/billing/billing-conservation';
+import { auditDagMachine, assertGpuSourceReal } from '../../../../src/lib/workbench/dag-machine';
+import { callbackSignature, dedupeStatusCallback } from '../../../../src/lib/hpc/lifecycle-contract';
+import { makeUsageRecord,resolveModelRoute } from '../../../../src/lib/agent/biomni/model-route';
+const n:any={id:'n',label:'n',claimedGpu:'cpu_ok',gpuSource:{kind:'unknown'},produces:['artifact:does-not-exist'],implemented:true};
+const cb:any={executionId:'run-42',externalId:'job',seq:1,state:'running',signature:callbackSignature('s','run-42','job',1,'running')};
+console.log(JSON.stringify({
+ freezeOverflow:applyFreeze({availableFen:1,frozenFen:Number.MAX_SAFE_INTEGER},1),
+ auditUnsafeTotal:auditLedgerConservation({availableFen:Number.MAX_SAFE_INTEGER,frozenFen:1},[],new Map()),
+ dagNoResolver:auditDagMachine([n]),
+ dagCrossScope:auditDagMachine([n],undefined,()=>({exists:true,node:'n',owner:'OTHER',project:'OTHER',run:'OTHER'})),
+ dagBadLookup:assertGpuSourceReal({...n,claimedGpu:'gpu_required',gpuSource:{kind:'sku_table',sku:'x'}},{skuTier:()=>('invalid' as any)}),
+ callbackWithoutLastSeq:dedupeStatusCallback(cb,new Set(['run-42#2']),'s'),
+ callbackWithLastSeq:dedupeStatusCallback(cb,new Set(['run-42#2']),'s',undefined,2),
+ usageOverflow:makeUsageRecord({model:'x',source:'Custom',promptTokens:Number.MAX_SAFE_INTEGER,completionTokens:1}),
+ missingCustomEndpoint:resolveModelRoute([{model:'unknown'}],{credentialsPresent:{},required:{}}),
+},null,2));

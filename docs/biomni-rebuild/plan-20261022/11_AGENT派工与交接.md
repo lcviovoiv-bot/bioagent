@@ -1,5 +1,7 @@
 # Agent 执行手册与可复制派工
 
+> V2.1 主控更新（2026-10-22 13:15 快照）：请先读 [主控盘点与推进顺序](17_主控盘点与推进顺序.md)、[WorkBuddy任务书](18_WorkBuddy任务书.md)、[Qclaw任务书](19_Qclaw任务书.md)。本轮覆盖 PR164–201 共38个未合并PR，对18个最新HEAD定向复审；285项合同单测通过但仍有12项未关闭发现。下文旧复审反例为历史记录，当前开项以 [15](15_主控审查与派工.json) 为准。不得按旧W09/W12标题派错任务。
+
 本手册不自动启动新任务，也不替现有实施 agent 认领。主控先刷新 [PR 快照](12_PR与审查快照.json)，确认原 PR 作者/活动，再在 [执行锁](14_执行锁.json) 填写领取记录；任何 agent 不得同时改别人已认领的文件。原任务完整范围和依赖见 [09](09_任务状态与执行清单.json)。
 
 ## 1. 开工必读与优先级
@@ -70,7 +72,7 @@ Windows 测试需要 Prisma engine 时可引用现有 `D:\Bioserver\biogenius\no
 
 主控始终负责计划、依赖、schema/migrations、公共协议、全局 CI、审批/账务核心接口集成、提交/PR 状态与最终验收。可调用只读 search/grep/audit/advisor；代码 worker 只拥有明确文件。所有 worker 都要被告知“不是唯一编辑者，不回退别人修改”。最多三个子 agent 同时活动，审查和验证也占槽。
 
-**第一轮安排：** W01 模型、W02 回调、W03 金额各一槽，原 PR 实施者继续修。某槽完成并交接后再 W04 DAG；主控 W00/W05 做只读核对和集中 CI。不要同时派两个 worker 修改 `.github/workflows/agent-guards.yml`。
+**当前安排：** WorkBuddy执行WB-01，Qclaw执行QC-01；精确任务分别见18/19。旧三槽安排已被具名双线替代，第三槽用于独立审查，不再派重复模型修正。共享workflow由主控唯一修改。
 
 **修正/集成通过后的三轨：**
 
@@ -90,27 +92,13 @@ Windows 测试需要 Prisma engine 时可引用现有 `D:\Bioserver\biogenius\no
 
 ### W00 主控集成清点
 
-精确核对 #164–190 最新 head/base、既有作者和工作树，保护原 WIP；以 #187 已验证树作实现起点。登记被 #187 吸收的合同及修复与未吸收部分，输出集成 diff/优先级。不要直接顺序 merge 全部 PR。领取 W01–W04 前更新执行锁；给每包单独文件所有权与完整 base SHA。集中接 CI，再审查合并结果，真实运行/账务代码不得回退旧版本。
+精确核对 #164–201 最新 head/base、既有作者和工作树，保护原 WIP；以 #187 已验证树作实现起点。登记被 #187 吸收的合同及修复与未吸收部分，输出集成 diff/优先级。不要直接顺序 merge 全部 PR。领取 W01–W04 前更新执行锁；给每包单独文件所有权与完整 base SHA。集中接 CI，再审查合并结果，真实运行/账务代码不得回退旧版本。
 
-### W01 #177 模型与 usage 修正
+### W01–W05 当前状态与具名执行
 
-拥有 `src/lib/agent/biomni/model-route.ts` 和 `tests/model-route.test.ts`，以原 PR 最新远端为基线。覆盖 MAX_SAFE_INTEGER 求和、非法显式总量、未知值、Custom 缺/空/非法 endpoint、合法 Custom 及后续有效 fallback，输出解析后的 endpoint/来源。限本模块与自身负例，不触碰实际凭据、不调用付费模型；将 CI 需要的测试文件交主控接线。不能把这轮 helper 修正报为真实模型路由完成。
+W01模型旧缺陷已复审修正，下一阶段实际provider接线仍待W06/07，禁止重复修usage/endpoint。W02回调的签名已修；Qclaw按QC-01c/03补真实持久序号与生命周期。W03金额和W04 DAG仍有新反例，WorkBuddy按WB-01b/c执行。W05本轮18个HEAD定向审查完成，主控负责新提交复审、CI日志和集成；199/200未接白名单须补。
 
-### W02 #181 回调状态与签名修正
-
-拥有 `src/lib/hpc/lifecycle-contract.ts`、`tests/lifecycle-contract.test.ts`。先复现 seq2 处理后 seq1 仍推进、LF 身份元组碰撞。定义同一次执行/重提交执行的 identity 与 lastSeq、终态不可回退、重复消息幂等；签名使用无歧义规范化正文，校验字符串和序号边界。交出接现有 callback/poller 的明确调用方案；未执行真实 scheduler 则明确合同修正范围，不声称 HPC 已可用。
-
-### W03 #185 守恒金额修正
-
-拥有 `src/lib/billing/billing-conservation.ts` 和 `tests/billing-conservation.test.ts`。覆盖所有操作数、运算后字段、total/cumCharge 和空流水初态；复现安全输入退款后 unsafe 结果与 NaN 初始钱包零记录仍通过。选择一致的 bounded integer 或 BigInt 策略并说明兼容边界；保留唯一原账本，不添加另一钱包。审计模拟不可改调用者 Map；验证重复审计、多个账单及非法状态。CI 接线交主控。
-
-### W04 #186 真实可追溯性修正
-
-拥有 `src/lib/workbench/dag-machine.ts` 和 `tests/dag-machine.test.ts`。保留已有 GPU/显式 unavailable 修正；拒绝未知 tier。使用可信解析器验证真实产物存在及 owner/project/run/node；至少有“其他run产物”“不存在”“损坏/已撤权”反例。纯字段检查与真实存在验证分开，不能只改为另一个总返回 true 的 callback。不要在无实际 task 数据时制造 DAG 图。
-
-### W05 只读审查与主控 CI
-
-分别审查 #188/T27、#189/T31、#190/T37 精确最新 SHA，验证纯函数边界、未知角色/跨组织/撤权、资源实际 hash/兼容/只读与 GPU 假声明。先交有证据的审查结论，不能自动覆盖原作者工作树。主控为 #177/#181/#184/#185/#186 及新 PR 制定明确 CI 补丁，各 PR 只调用自身分支存在的新增测试；等集成线收齐文件再跑统一矩阵，不能在单一合同分支引用其它分支尚不存在的测试。CI 补丁由主控提交，或由原作者按主控审定的精确补丁一起提交，避免共享分支并发写入。验证日志中出现对应测试且 head SHA 一致，检查 TypeScript 和原 guards。仅跑 tsc 或旧四 guard 不算新模块测试已进入 CI。
+现在可直接转交的精确提示词、独占路径、回执格式、测试和交付顺序均在 [WorkBuddy任务书](18_WorkBuddy任务书.md) 与 [Qclaw任务书](19_Qclaw任务书.md)。这两份替代旧首波通用提示词。原W编号保留依赖含义，不因PR标题相同而改义。
 
 ## 6. 后续真实执行工作包的精确交付
 

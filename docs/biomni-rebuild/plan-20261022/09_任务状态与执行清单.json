@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "snapshot_at": "2026-10-22T08:31:52.104137+08:00",
+  "snapshot_at": "2026-10-22T13:15:37.477515+08:00",
   "scope": "P0-P11 / T00-T38 / A01-A17 unchanged",
   "supersedes_status_only": [
     "../02_任务清单.json",
@@ -36,17 +36,17 @@
     },
     {
       "id": "G0-fixes",
-      "criterion": "177/181/185/186残余反例已修、负例在CI执行、复审最新SHA",
+      "criterion": "最新远端SHA残余缺陷已修复且原反例进入实际CI；历史已修项不得重复派工",
       "met": false
     },
     {
       "id": "G0-ci",
-      "criterion": "177/181/184/185/186新增测试被实际CI步骤调用",
+      "criterion": "177/181/184/185/186及新增199/200测试在集成head实际CI步骤执行",
       "met": false
     },
     {
       "id": "G0-review-new",
-      "criterion": "188/189/190精确SHA审查完成；无未处置阻断项",
+      "criterion": "188至201本轮重点PR精确SHA复审，未完整审查的旧PR明确标记",
       "met": false
     },
     {
@@ -501,10 +501,10 @@
         "ReAct进程策略不破坏会话namespace"
       ],
       "original_status": "planned",
-      "status": "needs_fix",
+      "status": "contract_fix_verified",
       "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "八provider合同、fallback和单字段非法usage归一化；尚无真实模型接入。",
+      "current_evidence": "八provider路由合同已提交；本轮usage派生总量溢出与Custom缺端点修正通过探针。仍未接实际provider adapter，不能证明模型已运行。",
       "pull_requests": [
         177
       ],
@@ -514,8 +514,7 @@
         "tests/model-route.test.ts"
       ],
       "next_actions": [
-        "修复token求和溢出与Custom缺baseUrl仍入选，保留endpoint/区域与fallback来源。",
-        "把新测试接入CI，再以实际provider adapter验证错误降级、预算和真实usage持久化。",
+        "将已在原PR执行的测试纳入主控集成CI；以实际provider adapter验证fallback、预算和真实usage持久化。",
         "ReAct保持可选，不能破坏会话namespace；无真实模型凭据时blocked且不付费试跑。"
       ],
       "exit_gates": [
@@ -545,12 +544,14 @@
         "挂载/网络/资源策略服务端执行"
       ],
       "original_status": "planned",
-      "status": "not_implemented",
-      "evidence_level": "L0",
+      "status": "contract_only",
+      "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "有隔离准入检查和示例配置；未证明每项目安全持久执行器。",
+      "current_evidence": "192/198提交离线会话合同与状态机，本轮发现跨会话restore；未启动真实持久解释器或OS隔离。",
       "pull_requests": [
-        168
+        168,
+        192,
+        198
       ],
       "owner_role": "执行器/隔离",
       "entry_paths": [
@@ -558,6 +559,7 @@
         "新隔离执行服务与会话存储"
       ],
       "next_actions": [
+        "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
         "建立非root、只读源码/参考、项目私有读写目录、凭据不可达、受控网络和资源限额。",
         "Python namespace跨块持久；检查点只保存可序列化状态，重启时显式恢复或重放初始化。",
         "通过跨用户读写拒绝及逃逸后代进程清理测试，禁止只用cwd/环境变量声称沙箱。"
@@ -590,9 +592,11 @@
       "status": "contract_only",
       "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "R/Bash执行观测合同已提交；未提供真实三语言执行链。",
+      "current_evidence": "198/199提交三语言状态/dispatch计划合同；仍不执行真实R/Bash，路径引用问题待修。",
       "pull_requests": [
-        174
+        174,
+        198,
+        199
       ],
       "owner_role": "执行器/三语言",
       "entry_paths": [
@@ -600,6 +604,7 @@
         "新隔离R/Bash/Python适配器"
       ],
       "next_actions": [
+        "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
         "在T08隔离服务调用真实R/Bash，结构化捕获stdout/stderr/exit/elapsed/plots/截断。",
         "按文件共享跨语言状态，不谎称R/Bash继承Python内存；超时取消停止整个run边界。"
       ],
@@ -1055,7 +1060,8 @@
       "current_evidence": "失败freeze/missing portable拒绝和审批sealed bundle已接入；未实际提交Nextflow。",
       "pull_requests": [
         170,
-        187
+        187,
+        197
       ],
       "owner_role": "资源/HPC",
       "entry_paths": [
@@ -1137,10 +1143,10 @@
         "GPU不可用不能伪成功"
       ],
       "original_status": "planned",
-      "status": "needs_fix",
+      "status": "contract_fix_verified_pending_integration",
       "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "HMAC绑定state/执行身份已修；旧序号和换行编码歧义仍可复现。",
+      "current_evidence": "签名已改无歧义JSON数组；传入lastSeq时可拒旧序号。lastSeq可选且无真实持久adapter，仍需接线。",
       "pull_requests": [
         181
       ],
@@ -1151,7 +1157,7 @@
         "src/lib/hpc/status-poller.ts"
       ],
       "next_actions": [
-        "修复持久lastSeq/终态不可回退与无歧义规范编码，新增乱序和身份重标负例并进入CI。",
+        "真实adapter强制按execution/attempt持久lastSeq、身份和终态CAS，禁止省略lastSeq；保留乱序/身份篡改负例。",
         "接现有scheduler/pull-agent/poller；run/status/logs/cancel/resume/resubmit同一run合同，掉回调靠轮询补偿。",
         "GPU队列/权重/设备不具备就blocked，不能回落CPU宣称成功。"
       ],
@@ -1182,17 +1188,20 @@
         "预算授权后才用真实资源"
       ],
       "original_status": "planned",
-      "status": "awaiting_execution_window",
-      "evidence_level": "L0",
+      "status": "contract_only",
+      "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "尚无本轮真实HPC成功/失败/cancel/resume证据。",
-      "pull_requests": [],
+      "current_evidence": "201提交HPC smoke及作者live子集声明；本轮未复跑live，原始runlog待提交，退出码/产物/恢复脚本有缺陷，不能关闭T22。",
+      "pull_requests": [
+        201
+      ],
       "owner_role": "HPC验证",
       "entry_paths": [
         "隔离HPC smoke项目",
         "调度任务证据目录"
       ],
       "next_actions": [
+        "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
         "准备小型pipeline、输入/容器哈希、预算上限、成功/失败/cancel/resume脚本与回收清单。",
         "先只读确认ssh bioserver资源；仅在用户授权的隔离执行窗口提交，禁止改生产systemd/RAID/LVM/Tailscale。",
         "收集真实exit/log/trace/cache命中/产物/usage，不用mock scheduler证据代替。"
@@ -1292,6 +1301,7 @@
         "src/components/workbench/JobsPane.tsx"
       ],
       "next_actions": [
+        "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
         "注入可信artifact解析器，验证存在性及owner/project/run/node；返回tier显式枚举校验。",
         "从实际run/task/trace构造DAG与额度/机器视图，不能再造数组并自称真实证据。"
       ],
@@ -1328,7 +1338,7 @@
       "status": "contract_fix_verified",
       "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "缺省replayMatches和默认假证据两项修正通过；仍仅验证调用方声明。",
+      "current_evidence": "缺省replayMatches和默认假证据两项修正通过；仍仅验证调用方声明。 本轮已对最新远端SHA作定向只读复审；见15的修正/限制记录，不据此关闭完整任务。",
       "pull_requests": [
         184
       ],
@@ -1338,7 +1348,7 @@
         "报告渲染与真实replay runner"
       ],
       "next_actions": [
-        "将回归接入CI，再由实际replay runner生成并绑定manifest/run/版本/输出hash的结果，禁止客户端boolean作为权威。",
+        "保留原PR已接CI的回归并加入集成白名单；实际replay runner生成绑定manifest/run/版本/输出hash的结果，禁止客户端boolean作权威。",
         "产出Markdown/HTML或PDF、脚本与环境输入输出清单，关键数值独立从表重算并离线重放。"
       ],
       "exit_gates": [
@@ -1373,7 +1383,7 @@
       "status": "needs_fix",
       "evidence_level": "L3",
       "full_task_accepted": false,
-      "current_evidence": "固定工具本地真实账本与退款已验证；守恒helper仍有运算后溢出/非法初态缺口。",
+      "current_evidence": "185已修settle/forfeit结果与初态/Map副作用；freeze溢出与不安全总额仍复现；实际Go账本未验。",
       "pull_requests": [
         168,
         185,
@@ -1387,6 +1397,7 @@
         "control"
       ],
       "next_actions": [
+        "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
         "修复结果/total/cumCharge安全整数或BigInt边界及空流水初态校验；审计不修改调用者Map。",
         "统一真实Local/Go账务、额度预留、取消/超时/部分成功/重复回调，并发唯一权威和守恒证据。",
         "保留unknown资金状态，不因缺镜像账单认定已退款；实际模型usage与资源计量明确estimated/settled。"
@@ -1422,10 +1433,10 @@
         "管理/共享/导出权限明确"
       ],
       "original_status": "planned",
-      "status": "submitted_unreviewed",
+      "status": "needs_fix",
       "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "#188刚提交合同与测试，本轮尚未代码审查。",
+      "current_evidence": "188最新HEAD已审，private_key等漏脱敏及部分REDACTED原样保留已复现；合同尚未接真实审计logger。",
       "pull_requests": [
         188
       ],
@@ -1435,7 +1446,8 @@
         "现有auth/ACL/导出/ops审计"
       ],
       "next_actions": [
-        "先审查精确远端SHA及调用点，再接run/文件/共享/导出真实scope和审计查询。",
+        "先按18_WorkBuddy任务书修复CTRL审查反例，合同与真实端到端结论分开；不覆盖原实施者WIP。",
+        "修正脱敏后接真实run/文件/共享/导出scope和审计查询，新增接线diff复审。",
         "敏感日志脱敏、跨组织ID与撤权即时生效；不要以纯布尔判断代替服务端权限执行。"
       ],
       "exit_gates": [
@@ -1469,11 +1481,13 @@
         "保存失败和成本"
       ],
       "original_status": "planned",
-      "status": "not_started",
-      "evidence_level": "L0",
+      "status": "contract_only",
+      "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "有静态工具分母和零散回归；没有全面独立科研评测。",
-      "pull_requests": [],
+      "current_evidence": "194独立评测ledger合同已提交；不是全面工具/科研评测完成。",
+      "pull_requests": [
+        194
+      ],
       "owner_role": "独立验证/科学",
       "entry_paths": [
         "逐工具验证矩阵",
@@ -1522,11 +1536,13 @@
         "另有生产授权后方切换"
       ],
       "original_status": "planned",
-      "status": "not_started",
-      "evidence_level": "L0",
+      "status": "contract_only",
+      "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "所有业务PR尚未合并，本轮没有生产部署。",
-      "pull_requests": [],
+      "current_evidence": "195迁移门禁合同已提交；未生产迁移或授权。",
+      "pull_requests": [
+        195
+      ],
       "owner_role": "主控/发布",
       "entry_paths": [
         "迁移/恢复runbook",
@@ -1614,10 +1630,10 @@
         "权限撤销与审计"
       ],
       "original_status": "planned",
-      "status": "submitted_unreviewed",
+      "status": "needs_fix",
       "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "既有org模型/基础权限存在；#189新增合同尚未审查。",
+      "current_evidence": "189最新HEAD已审，同org判断在空身份/非法角色下仍放行；真实角色矩阵尚未验收。",
       "pull_requests": [
         164,
         189
@@ -1630,7 +1646,8 @@
         "src/app/api/ops"
       ],
       "next_actions": [
-        "先复审#189，再实现member/org-admin/platform-admin真实服务端读写矩阵与对象scope。",
+        "先按18_WorkBuddy任务书修复CTRL审查反例，合同与真实端到端结论分开；不覆盖原实施者WIP。",
+        "关闭CTRL-189后接member/org-admin/platform-admin真实服务端读写矩阵与对象scope。",
         "增量迁移成员/邀请/撤权；不得把普通组织管理员映射成平台superadmin；旧admin能力保留。",
         "对run/文件/机器/导出覆盖跨组织ID替换与撤权，审计记录完整。"
       ],
@@ -1670,7 +1687,8 @@
       "current_evidence": "timezone窗口、原子预留/释放及基础org entitlement测试存在。",
       "pull_requests": [
         164,
-        168
+        168,
+        200
       ],
       "owner_role": "平台/额度",
       "entry_paths": [
@@ -1679,6 +1697,7 @@
         "原钱包/Go control"
       ],
       "next_actions": [
+        "先按18_WorkBuddy任务书修复CTRL审查反例，合同与真实端到端结论分开；不覆盖原实施者WIP。",
         "接真实组织权限、机器CPU/内存/GPU/并发/磁盘上限，在调度前原子预留并绑定唯一账本。",
         "覆盖跨日/DST、balance null、并发超额、取消/过期/重试、coupon幂等；不硬编码75或原套餐兑换率。"
       ],
@@ -1914,13 +1933,14 @@
         "GPU权重真实运行后上线"
       ],
       "original_status": "planned",
-      "status": "submitted_unreviewed",
+      "status": "reviewed_contract_pending_integration",
       "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "逻辑readonly preflight基础存在；#190新增合同尚未审查，无实际只读挂载证据。",
+      "current_evidence": "190/196合同已只读复审；truthy hash和readonly标志不是真实hash/只读挂载。",
       "pull_requests": [
         164,
-        190
+        190,
+        196
       ],
       "owner_role": "资源/挂载",
       "entry_paths": [
@@ -1967,17 +1987,20 @@
         "保留负例和回滚证据"
       ],
       "original_status": "planned",
-      "status": "not_started",
-      "evidence_level": "L0",
+      "status": "contract_only",
+      "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "尚无A14–A17完整端到端验收。",
-      "pull_requests": [],
+      "current_evidence": "193端到端验收判定合同已提交；未执行真实跨组织/账本/后台/资源端到端。",
+      "pull_requests": [
+        193
+      ],
       "owner_role": "独立验证/后台",
       "entry_paths": [
         "隔离组织/管理员/资源验收环境",
         "后台浏览器与真实账本证据"
       ],
       "next_actions": [
+        "先按18_WorkBuddy任务书修复CTRL审查反例，合同与真实端到端结论分开；不覆盖原实施者WIP。",
         "真实角色矩阵、套餐跨期并发、后台28入口与发布回滚、10资源生命周期分别验收。",
         "管理变更必须影响实际run/额度/出口/挂载且可撤回，所有负例和截图留证。",
         "未实测的大模型权重/私有页面标blocked或待用户确认差异，不能自动算完成。"
@@ -2001,84 +2024,136 @@
   ],
   "open_review_findings": [
     {
-      "id": "R177-1",
-      "pr": 177,
-      "task": "T07",
-      "priority": "P2",
-      "location": "src/lib/agent/biomni/model-route.ts:338",
-      "problem": "安全整数token相加后结果未经校验",
-      "repro": "promptTokens=MAX_SAFE_INTEGER, completionTokens=1 => totalTokens=9007199254740992",
-      "fix": "派生总量再次normalize/范围校验；记录unknown而不是不安全整数"
-    },
-    {
-      "id": "R177-2",
-      "pr": 177,
-      "task": "T07",
-      "priority": "P2",
-      "location": "src/lib/agent/biomni/model-route.ts:294",
-      "problem": "Custom候选无baseUrl仍被选中，阻挡有效fallback",
-      "repro": "unknown-local-model + empty credentials/required => ok:true, source:Custom",
-      "fix": "选择前校验endpoint并在ResolvedRoute保留endpoint/来源"
-    },
-    {
-      "id": "R181-1",
-      "pr": 181,
-      "task": "T21",
-      "priority": "P2",
-      "location": "src/lib/hpc/lifecycle-contract.ts:144",
-      "problem": "只去重同序号，旧seq回调可推进状态",
-      "repro": "processed含run-42#2，再投正确签名seq1 running => advanced:true",
-      "fix": "持久lastSeq/执行身份及终态CAS，旧序号不得回退状态"
-    },
-    {
-      "id": "R181-2",
-      "pr": 181,
-      "task": "T21",
-      "priority": "P2",
-      "location": "src/lib/hpc/lifecycle-contract.ts:100",
-      "problem": "LF连接可变身份字段导致规范正文碰撞",
-      "repro": "(runA\\nyhB,jobC)与(runA,yhB\\njobC)相同正文/签名",
-      "fix": "JSON数组/长度前缀无歧义编码，或严格拒绝控制字符"
-    },
-    {
-      "id": "R185-1",
+      "id": "CTRL-185-freeze",
       "pr": 185,
       "task": "T26",
       "priority": "P2",
-      "location": "src/lib/billing/billing-conservation.ts:113",
-      "problem": "冻结/退款运算后的余额仍可溢出",
-      "repro": "available=MAX_SAFE_INTEGER,frozen=100,refund=100 => ok:true且available非safe integer",
-      "fix": "验证结果、总额及cumCharge；必要时统一BigInt或业务上限"
+      "location": "src/lib/billing/billing-conservation.ts:91",
+      "problem": "applyFreeze未校验运算结果；总额审计仍用不安全number",
+      "repro": "available=1,frozen=MAX_SAFE_INTEGER,freeze=1 => ok:true frozen=9007199254740992；unsafe初始总额空流水仍ok:true",
+      "fix": "冻结/结算/熔断/累计总额统一安全校验或BigInt；输入上限需覆盖总额",
+      "head_sha": "298d79ea7ec6da16c4f146f4848f8cf1b763cea5"
     },
     {
-      "id": "R185-2",
-      "pr": 185,
-      "task": "T26",
-      "priority": "P2",
-      "location": "src/lib/billing/billing-conservation.ts:172",
-      "problem": "审计空流水跳过初始钱包校验",
-      "repro": "initial.availableFen=NaN,entries=[] => ok:true",
-      "fix": "入口先验证initial；克隆bills避免审计修改调用方Map"
-    },
-    {
-      "id": "R186-1",
+      "id": "CTRL-186-proof",
       "pr": 186,
       "task": "T24",
       "priority": "P2",
-      "location": "src/lib/workbench/dag-machine.ts:132",
-      "problem": "非空虚构产物仍被认作可追溯",
-      "repro": "produces=['artifact:does-not-exist']的已实现CPU节点 => audit.ok:true",
-      "fix": "可信解析真实artifact并绑定owner/project/run/node；tier必须枚举有效"
+      "location": "src/lib/workbench/dag-machine.ts:177",
+      "problem": "resolver可选且只比较node；owner/project/run不匹配仍审计通过",
+      "repro": "无resolver+虚构artifact => ok:true；resolver返回其他owner/project/run同node => ok:true",
+      "fix": "将声明检查与验证结论分离；verified审计强制可信resolver+期望作用域，summary不能绕过",
+      "head_sha": "50edcbe7a6349646bc544dc76512cba9b89e2da8"
     },
     {
-      "id": "RCI-1",
-      "pr": null,
+      "id": "CTRL-186-tier",
+      "pr": 186,
+      "task": "T24",
+      "priority": "P2",
+      "location": "src/lib/workbench/dag-machine.ts:134",
+      "problem": "只校验claimedGpu枚举，未校验可信lookup返回档位",
+      "repro": "skuTier返回invalid => gpu_required检查ok:true",
+      "fix": "查表结果与gpuSource.kind均先严格枚举校验，非法值fail-closed",
+      "head_sha": "50edcbe7a6349646bc544dc76512cba9b89e2da8"
+    },
+    {
+      "id": "CTRL-198-restore",
+      "pr": 198,
+      "task": "T08",
+      "priority": "P1",
+      "location": "src/lib/agent/runtime/session-executor.ts:195",
+      "problem": "restore未绑定sessionId；后续接入真实执行会跨会话导入状态",
+      "repro": "A产生seq1 checkpoint，B.restore(Acheckpoint)被接受",
+      "fix": "检查session/owner/project和版本；深复制JSON安全快照；负例含跨scope及篡改",
+      "head_sha": "b3fadef2038c6c1f3bd46eeb4aaa6726bbde235c"
+    },
+    {
+      "id": "CTRL-199-shell",
+      "pr": 199,
+      "task": "T09",
+      "priority": "P2",
+      "location": "src/lib/agent/exec-dispatch.ts:134",
+      "problem": "bash -c脚本路径未经安全引用",
+      "repro": "dir=/scratch/project a生成bash -c /scratch/project a/exec.sh；路径被拆分",
+      "fix": "优先argv调用bash脚本；stdin/代码和路径分离，测试空格与shell元字符",
+      "head_sha": "74a8e101a23862f610e086a21328bd94009dda14"
+    },
+    {
+      "id": "CTRL-201-terminal",
+      "pr": 201,
+      "task": "T22",
+      "priority": "P1",
+      "location": "scripts/hpc-smoke/smoke_success.sh:61",
+      "problem": "超时或错误终态后可能由最后tail返回0；fail/cancel类似",
+      "repro": "terminal FAILED或60轮超时后仍继续tail；tail成功则脚本成功",
+      "fix": "终态与ExitCode明确断言；超时/鉴权/命令失败非0；stub ssh负例",
+      "head_sha": "730b842c50dcd945ae0d9fe42443a2986ed0f5bc"
+    },
+    {
+      "id": "CTRL-201-evidence",
+      "pr": 201,
+      "task": "T22",
+      "priority": "P2",
+      "location": "scripts/hpc-smoke/smoke_success.sh:33",
+      "problem": "产物写死HOME路径、未下载校验；resume读的submitted.json未由submit持久化",
+      "repro": "HPC_SMOKE_OUT覆盖只改变提交路径；resume缺状态文件；EVIDENCE正文无可定位原始runlog",
+      "fix": "唯一run目录、stage脚本到远端、原子持久externalId、真实回收hash及断进程重启；历史live声明单列待核",
+      "head_sha": "730b842c50dcd945ae0d9fe42443a2986ed0f5bc"
+    },
+    {
+      "id": "CTRL-CI-new",
+      "pr": 199,
       "task": "T28",
       "priority": "P2",
       "location": ".github/workflows/agent-guards.yml",
-      "problem": "177/181/184/185/186新增单测未被各分支CI调用",
-      "repro": "各精确SHA的.github和package.json未引用对应新测试",
-      "fix": "主控接CI测试矩阵，证明对应测试名出现在该head的成功日志，不只看green badge"
+      "problem": "199/200未改变workflow且继承164基线，新增测试不在旧CI白名单",
+      "repro": "新增tests/exec-dispatch与entitlement-idempotency未接CI；其他复审分支旧5项测试已新增",
+      "fix": "主控统一合并测试清单；证明集成head日志实际执行，保留旧guards",
+      "head_sha": "74a8e101a23862f610e086a21328bd94009dda14"
+    },
+    {
+      "id": "CTRL-188-redact",
+      "pr": 188,
+      "task": "T27",
+      "priority": "P1",
+      "location": "src/lib/organizations/org-audit.ts:95",
+      "problem": "凭据键遗漏及部分REDACTED漏脱敏",
+      "repro": "private_key假值与token=DUMMY_PREFIX[REDACTED]DUMMY_SUFFIX原样返回且无violation",
+      "fix": "严格完整占位符，白名单输出审计字段，覆盖常见/嵌套敏感信息",
+      "head_sha": "154f838293ca6a5918ef5e298752ae5c01a31d51"
+    },
+    {
+      "id": "CTRL-189-scope",
+      "pr": 189,
+      "task": "T31",
+      "priority": "P2",
+      "location": "src/lib/organizations/rbac-contract.ts:58",
+      "problem": "sameOrg在身份/角色/标识验证前直接放行",
+      "repro": "空user/org/resource和非法role => ok:true",
+      "fix": "先验证身份角色资源，再用服务端成员关系授权",
+      "head_sha": "82499891f9c479ae8a258db578e1dc2a39ee91d0"
+    },
+    {
+      "id": "CTRL-193-empty",
+      "pr": 193,
+      "task": "T38",
+      "priority": "P1",
+      "location": "src/lib/ops/biomni/backend-e2e-acceptance.ts:250",
+      "problem": "综合验收不要求28页和实际变更集合完整",
+      "repro": "四个前缀verified项+空pages/changes+布尔矩阵 => ok:true",
+      "fix": "冻结必验ID全集并校验覆盖/重复/未知；partial不能返回complete",
+      "head_sha": "2c930a8442398cdb6aa6c3e160a1f28d56e1c4dd"
+    },
+    {
+      "id": "CTRL-200-clock",
+      "pr": 200,
+      "task": "T32",
+      "priority": "P2",
+      "location": "src/lib/ops/biomni/entitlement-idempotency.ts:61",
+      "problem": "coupon无效时间戳fail-open",
+      "repro": "expiresAt=1000,nowMs=NaN => discounted:true",
+      "fix": "时间戳有限性与范围校验，真实事务保证唯一兑换",
+      "head_sha": "7c0b2581bb9acd6dcdb47082082f144f1459eb92"
     }
   ],
   "work_packages": [
@@ -2098,28 +2173,28 @@
     },
     {
       "id": "W01",
-      "title": "修正模型/usage并原PR复审",
+      "title": "模型旧缺陷已修：保留回归并准备真实接线",
       "tasks": [
         "T07"
       ],
       "depends_on_packages": [
         "W00"
       ],
-      "owner_role": "现有PR177实施者",
-      "scope": "model-route.ts及自身测试",
+      "owner_role": "模型实施者/主控复审",
+      "scope": "model-route.ts及自身测试；不得重复派已修usage/endpoint问题",
       "claim_registry": "14_执行锁.json",
       "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
     },
     {
       "id": "W02",
-      "title": "修正回调序列与身份签名",
+      "title": "回调签名已修：强制持久序号与真实生命周期接线",
       "tasks": [
         "T21"
       ],
       "depends_on_packages": [
         "W00"
       ],
-      "owner_role": "现有PR181实施者",
+      "owner_role": "Qclaw待回执",
       "scope": "lifecycle-contract.ts及自身测试",
       "claim_registry": "14_执行锁.json",
       "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
@@ -2154,7 +2229,7 @@
     },
     {
       "id": "W05",
-      "title": "独立审查188–190并补齐CI",
+      "title": "本轮重点18个HEAD已审：修12开项及集成CI",
       "tasks": [
         "T27",
         "T31",
@@ -2165,8 +2240,8 @@
       "depends_on_packages": [
         "W00"
       ],
-      "owner_role": "审查者+主控",
-      "scope": "审查只读；.github由主控唯一修改",
+      "owner_role": "主控审查；WB/QC修复待回执",
+      "scope": "精确分工见15/18/19；.github由主控唯一修改",
       "claim_registry": "14_执行锁.json",
       "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
     },
