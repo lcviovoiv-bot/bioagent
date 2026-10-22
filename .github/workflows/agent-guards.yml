@@ -31,4 +31,4 @@ jobs:
       - name: Verified bytes, submission gates and actual upstream execution
         env:
           BIOGENIUS_BIOMNI_TOOL_PYTHON: python
-        run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-artifact.test.ts tests/submit-bundle.test.ts tests/nf-core.test.ts tests/data-lake-manifest.test.ts tests/airway-freeze.test.ts tests/biomni-data-lake.test.ts tests/resource-retriever.test.ts tests/retrieve-revise.test.ts tests/scientific-design.test.ts tests/plan-approval.test.ts tests/verified-execution.e2e.test.ts
+        run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-artifact.test.ts tests/submit-bundle.test.ts tests/nf-core.test.ts tests/data-lake-manifest.test.ts tests/airway-freeze.test.ts tests/biomni-data-lake.test.ts tests/resource-retriever.test.ts tests/retrieve-revise.test.ts tests/scientific-design.test.ts tests/plan-approval.test.ts tests/verified-execution.e2e.test.ts tests/org-audit.test.ts
