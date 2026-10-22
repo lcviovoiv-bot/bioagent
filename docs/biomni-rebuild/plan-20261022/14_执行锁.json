@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "coordinator_only": true,
-  "snapshot_at": "2026-10-22T13:15:37.477515+08:00",
+  "snapshot_at": "2026-10-22T22:01:07.392675+08:00",
   "rule": "unclaimed仅表示旧W包没有正式登记，绝不表示相关PR无人修改。旧PR实际操作者身份待回执确认，禁止覆盖。具名派工以15中的assigned_awaiting_ack为准，未收到不记running。领取后由主控登记唯一owner/branch/baseSHA/精确files；共享CI/schema仅主控修改。重建保留现有领取记录。",
   "named_assignment_registry": "15_主控审查与派工.json",
   "external_pr_owner_confirmation": "pending; GitHub author account cannot identify WorkBuddy or Qclaw",

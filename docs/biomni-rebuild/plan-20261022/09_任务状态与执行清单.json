@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "snapshot_at": "2026-10-22T13:15:37.477515+08:00",
+  "snapshot_at": "2026-10-22T22:01:07.392675+08:00",
   "scope": "P0-P11 / T00-T38 / A01-A17 unchanged",
   "supersedes_status_only": [
     "../02_任务清单.json",
@@ -547,11 +547,12 @@
       "status": "contract_only",
       "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "192/198提交离线会话合同与状态机，本轮发现跨会话restore；未启动真实持久解释器或OS隔离。",
+      "current_evidence": "192/198提交离线会话合同与状态机，本轮发现跨会话restore；未启动真实持久解释器或OS隔离。 208离线128项覆盖通过；主控实测缺owner/project/schema快照仍恢复成功，真实Linux隔离未验收。",
       "pull_requests": [
         168,
         192,
-        198
+        198,
+        208
       ],
       "owner_role": "执行器/隔离",
       "entry_paths": [
@@ -559,6 +560,7 @@
         "新隔离执行服务与会话存储"
       ],
       "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
         "建立非root、只读源码/参考、项目私有读写目录、凭据不可达、受控网络和资源限额。",
         "Python namespace跨块持久；检查点只保存可序列化状态，重启时显式恢复或重放初始化。",
@@ -592,11 +594,12 @@
       "status": "contract_only",
       "evidence_level": "L1",
       "full_task_accepted": false,
-      "current_evidence": "198/199提交三语言状态/dispatch计划合同；仍不执行真实R/Bash，路径引用问题待修。",
+      "current_evidence": "198/199提交三语言状态/dispatch计划合同；仍不执行真实R/Bash，路径引用问题待修。 208已将Bash脚本路径改argv合同；实际执行入口与OS后代隔离仍未贯通。",
       "pull_requests": [
         174,
         198,
-        199
+        199,
+        208
       ],
       "owner_role": "执行器/三语言",
       "entry_paths": [
@@ -604,6 +607,7 @@
         "新隔离R/Bash/Python适配器"
       ],
       "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
         "在T08隔离服务调用真实R/Bash，结构化捕获stdout/stderr/exit/elapsed/plots/截断。",
         "按文件共享跨语言状态，不谎称R/Bash继承Python内存；超时取消停止整个run边界。"
@@ -1008,10 +1012,11 @@
       "status": "partial",
       "evidence_level": "L3",
       "full_task_accepted": false,
-      "current_evidence": "限制酶固定工具真实纵向链路已通过Windows及Linux CI；不是Airway或完整A1科研闭环。",
+      "current_evidence": "限制酶固定工具真实纵向链路已通过Windows及Linux CI；不是Airway或完整A1科研闭环。 207的20项stdlib测试通过，真实输入缺失声明诚实；但覆盖输入/链接绕过/raw gzip hash/来源门禁阻止验收。",
       "pull_requests": [
         180,
-        187
+        187,
+        207
       ],
       "owner_role": "科学验收/集成",
       "entry_paths": [
@@ -1020,6 +1025,7 @@
         "真实科学重放证据"
       ],
       "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "保留固定工具链路作回归底座，不另造同功能合同。",
         "在T05/T09/T17到位后完成Airway上传→审核→真实DESeq2→独立重算→报告下载→修订/失败/取消。"
       ],
@@ -1057,11 +1063,12 @@
       "status": "partial",
       "evidence_level": "L2",
       "full_task_accepted": false,
-      "current_evidence": "失败freeze/missing portable拒绝和审批sealed bundle已接入；未实际提交Nextflow。",
+      "current_evidence": "失败freeze/missing portable拒绝和审批sealed bundle已接入；未实际提交Nextflow。 208组合hash/只读mount仍属合同；resolve入口未强制可信真实manifest证明。",
       "pull_requests": [
         170,
         187,
-        197
+        197,
+        208
       ],
       "owner_role": "资源/HPC",
       "entry_paths": [
@@ -1070,6 +1077,7 @@
         "src/lib/agent/runtime/preflight.ts"
       ],
       "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "接调度adapter时重新校验被批准的原字节bundle和portable hash，提交前漂移拒绝。",
         "平台保留配置与用户白名单分层，签名锁定调度环境，真实提交记录可追溯到manifest。"
       ],
@@ -1382,11 +1390,12 @@
       "status": "contract_fix_verified_pending_runtime",
       "evidence_level": "L3",
       "full_task_accepted": false,
-      "current_evidence": "185已修settle/forfeit结果与初态/Map副作用；freeze溢出与不安全总额仍复现；实际Go账本未验。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
+      "current_evidence": "185已修settle/forfeit结果与初态/Map副作用；freeze溢出与不安全总额仍复现；实际Go账本未验。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。 210增加组织策略CAS重试；主控已修新测试单例隔离。真实caller异常/unknown与资源幂等仍开放。",
       "pull_requests": [
         168,
         185,
-        187
+        187,
+        210
       ],
       "owner_role": "平台/账务",
       "entry_paths": [
@@ -1396,6 +1405,7 @@
         "control"
       ],
       "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "修复结果/total/cumCharge安全整数或BigInt边界及空流水初态校验；审计不修改调用者Map。",
         "统一真实Local/Go账务、额度预留、取消/超时/部分成功/重复回调，并发唯一权威和守恒证据。",
         "保留unknown资金状态，不因缺镜像账单认定已退款；实际模型usage与资源计量明确estimated/settled。"
@@ -1434,10 +1444,11 @@
       "status": "partial_runtime_audit_pending",
       "evidence_level": "L2",
       "full_task_accepted": false,
-      "current_evidence": "独立OrganizationAuditEvent模型、13表增量迁移、三种不可变保护及runtime readiness已实现并测试；普通user无AdminFK，真实logger仍待WB02b，不据schema判审计闭环。",
+      "current_evidence": "独立OrganizationAuditEvent模型、13表增量迁移、三种不可变保护及runtime readiness已实现并测试；普通user无AdminFK，真实logger仍待WB02b，不据schema判审计闭环。 209两组织route真实logger已存在；主控19cf补存储双失败/运行时输入边界及哨兵隔离，37项通过但尚未合并补丁。",
       "pull_requests": [
         188,
-        205
+        205,
+        209
       ],
       "owner_role": "平台/审计",
       "entry_paths": [
@@ -1445,6 +1456,7 @@
         "现有auth/ACL/导出/ops审计"
       ],
       "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "按24_WB02b与WB03启动令接两route真实logger，唯一键重试回查/hash比对，成功/拒绝/故障证据持久化。",
         "按21启动WB-02a真实组织GET鉴权；审计持久模型由主控另补，禁止伪造OpsAudit.adminUserId。",
         "修正脱敏后接真实run/文件/共享/导出scope和审计查询，新增接线diff复审。",
@@ -1633,11 +1645,12 @@
       "status": "partial_scoped_read_verified",
       "evidence_level": "L2",
       "full_task_accepted": false,
-      "current_evidence": "主控复审205精确SHA，active成员/owner列表/分页scope/五super门禁正确；下游修Go身份和测试隔离，11个真实权限API用例通过。完整角色写操作/分享/导出仍未完成。",
+      "current_evidence": "主控复审205精确SHA，active成员/owner列表/分页scope/五super门禁正确；下游修Go身份和测试隔离，11个真实权限API用例通过。完整角色写操作/分享/导出仍未完成。 205权限子集与209持久审计已接线；主控补故障门禁，五全局super入口仍不降权；未验收后台28入口。",
       "pull_requests": [
         164,
         189,
-        205
+        205,
+        209
       ],
       "owner_role": "平台/RBAC",
       "entry_paths": [
@@ -1647,6 +1660,7 @@
         "src/app/api/ops"
       ],
       "next_actions": [
+        "按27对应具名包与26精确SHA复审结论推进；已合并不等于验收，不覆盖他人分支。",
         "按21新建组织scope GET；现有五ops全局接口保持super，不将owner映射platform-admin。",
         "关闭CTRL-189后接member/org-admin/platform-admin真实服务端读写矩阵与对象scope。",
         "增量迁移成员/邀请/撤权；不得把普通组织管理员映射成平台superadmin；旧admin能力保留。",
@@ -2025,25 +2039,14 @@
   "open_review_findings": [
     {
       "id": "CTRL-198-restore",
-      "pr": 198,
+      "pr": 208,
       "task": "T08",
       "priority": "P1",
-      "location": "src/lib/agent/runtime/session-executor.ts:195",
-      "problem": "restore未绑定sessionId；后续接入真实执行会跨会话导入状态",
-      "repro": "A产生seq1 checkpoint，B.restore(Acheckpoint)被接受",
-      "fix": "检查session/owner/project和版本；深复制JSON安全快照；负例含跨scope及篡改",
-      "head_sha": "b3fadef2038c6c1f3bd46eeb4aaa6726bbde235c"
-    },
-    {
-      "id": "CTRL-199-shell",
-      "pr": 199,
-      "task": "T09",
-      "priority": "P2",
-      "location": "src/lib/agent/exec-dispatch.ts:134",
-      "problem": "bash -c脚本路径未经安全引用",
-      "repro": "dir=/scratch/project a生成bash -c /scratch/project a/exec.sh；路径被拆分",
-      "fix": "优先argv调用bash脚本；stdin/代码和路径分离，测试空格与shell元字符",
-      "head_sha": "74a8e101a23862f610e086a21328bd94009dda14"
+      "location": "src/lib/agent/runtime/session-executor.ts:255; isolated-session.ts:217",
+      "problem": "owner/project/schema字段仍可省略，只有存在才校验；相同sessionId可跨scope导入旧格式快照",
+      "repro": "SessionExecutor(same,{ownerId:owner-b,projectId:project-b}).restore({sessionId:same,seq:1,snapshot:{fromOwnerA:true}}) => ok:true",
+      "fix": "持久化恢复拒绝缺失/空身份及版本；项目null必须显式且一致；两入口和便利helper均不能绕过",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b"
     },
     {
       "id": "CTRL-201-terminal",
@@ -2073,14 +2076,124 @@
     },
     {
       "id": "CTRL-CI-new",
-      "pr": 199,
+      "pr": 208,
       "task": "T28",
       "priority": "P2",
       "location": ".github/workflows/agent-guards.yml",
-      "problem": "200测试已纳入本集成CI；199执行模块未选入，接其实现时仍需CI白名单",
+      "problem": "207/208已合入WB01分支但206尚无这些测试/源码；209/210新增测试此前未接白名单，主控patch已接",
       "repro": "新增tests/exec-dispatch与entitlement-idempotency未接CI；其他复审分支旧5项测试已新增",
-      "fix": "199随QC修正和实际接线进入CI；不能借用200已执行证明199也跑过",
-      "head_sha": "74a8e101a23862f610e086a21328bd94009dda14"
+      "fix": "209/210随19cf修复执行哨兵测试；207/208修复后选择集成并加Python/7个TS测试，不能用全绿徽标代替测试调用",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b"
+    },
+    {
+      "id": "CTRL-207-output",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P1",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:712",
+      "problem": "out只字符串比较，可用相对/绝对别名覆盖原输入",
+      "repro": "绝对--counts加同目录相对--out counts.csv退出0且输入被改写",
+      "fix": "输出仅stdout或新建安全文件；拒绝samefile/符号/硬链接和既有路径，原始输入与失败路径hash保持不变",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-path",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P1",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:136",
+      "problem": "敏感路径过滤未解析链接，安全名可指向拒绝目录",
+      "repro": "安全CSV链接指向合成credentials目录仍被读取",
+      "fix": "可信路径边界+拒绝符号链接组件/目录链接，输出同样保护；用合成秘密路径负例，不读取真实密钥",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-rawhash",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:_HashingLineReader",
+      "problem": "gzip报告hash/bytes来自解压逻辑流，而非收到的原文件",
+      "repro": "压缩文件实际sha与报告不同；同内容重压缩得到相同报告hash",
+      "fix": "分别标记raw文件与逻辑流hash/bytes，流式读取，绑定原始压缩字节",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-provenance",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:456",
+      "problem": "三个任意字符串即可provenance_verified；一基因counts-only可production_ready",
+      "repro": "version/license/acquisition任填后两个标志true；validated仍false不能补救",
+      "fix": "来源元数据仅declared；无独立可信清单和科学环境时不得verified/ready；保持input_missing/source_unverified/environment_unverified",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-pairing",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:580",
+      "problem": "样本不匹配未纳入总体错误且expected_pairs未强制核对",
+      "repro": "静态审查确认alignment和pairing未进入ready门禁；待原作者补负例",
+      "fix": "缺/重复/多样本、配对不足/重复、组别不全均拒绝就绪；维度是校验对象而非待伪造结果",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-csv",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:234",
+      "problem": "CSV使用split而非引用规则解析",
+      "repro": "静态审查确认引号数字和字段逗号不能按标准CSV处理",
+      "fix": "使用stdlib csv流式解析；引号/嵌入分隔符/坏引号负例",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-208-mount-wiring",
+      "pr": 208,
+      "task": "T19",
+      "priority": "P1",
+      "location": "src/lib/references/readonly-mount.ts:196",
+      "problem": "resolveReadonlyMount未强制实际manifest核验；hash helper仅比较调用方字符串",
+      "repro": "离线入口可仅给格式正确hash得到spec，未调用验证helper；无真实生产调用点",
+      "fix": "接到可信registry/实际字节；任意string或boolean不能充当proof；主控接worker/schema共享文件",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b"
+    },
+    {
+      "id": "CTRL-210-resource-retry",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "src/lib/organizations/usage.ts:69",
+      "problem": "既有预留重试未比较CPU/memory，属于已有合同缺口而非本PR新引入",
+      "repro": "同job/org/user/金额，cpus1→999、mem512→999999仍返回同预留（已实测）",
+      "fix": "追踪真实caller不可变Job并验证资源身份；不能只加无实际调用helper，不先为测试扩schema",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    },
+    {
+      "id": "CTRL-210-real-caller",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "tests/organization-billing-integration.test.ts:133",
+      "problem": "手工reserve/freeze/close/settle不能证明真实caller失败/取消/unknown链路",
+      "repro": "生产源只新增CAS重试；测试顺序手调四函数",
+      "fix": "从fundApprovedRuntime/closePlanBill入口验证；unknown保留预留、不退款重投，原账本单次收敛",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    },
+    {
+      "id": "CTRL-legacy-billing-test-isolation",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "tests/agent-runtime-billing.test.ts",
+      "problem": "旧runtime billing测试也存在继承DATABASE_URL时静态单例隔离问题",
+      "repro": "本轮哨兵条件下旧测试失败；移除继承URL后原15项usage/runtime-billing通过",
+      "fix": "WB下一包先绑定临时DB再动态导入，纳入哨兵包装器前交主控接CI",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
     }
   ],
   "work_packages": [

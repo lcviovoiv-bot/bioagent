@@ -99,7 +99,7 @@ for d in control['dispatches']:
         assigned_paths[path]=d['owner']
 require(control['open_findings']==plan['open_review_findings'],'generated current findings disagree with coordinator')
 require(len({f['id'] for f in control['open_findings']})==len(control['open_findings']),'duplicate current finding IDs')
-for name in ['README.md','08_最新执行总计划.md','11_AGENT派工与交接.md','17_主控盘点与推进顺序.md','18_WorkBuddy任务书.md','19_Qclaw任务书.md','21_WB02启动令.md','22_Qclaw分支裁定.md','23_Hermes任务书.md','24_WB02b与WB03启动令.md']:
+for name in ['README.md','08_最新执行总计划.md','11_AGENT派工与交接.md','17_主控盘点与推进顺序.md','18_WorkBuddy任务书.md','19_Qclaw任务书.md','21_WB02启动令.md','22_Qclaw分支裁定.md','23_Hermes任务书.md','24_WB02b与WB03启动令.md','27_三线下一包启动令.md']:
     text=(ROOT/name).read_text(encoding='utf-8')
     for target in re.findall(r'\]\(([^)]+)\)',text):
         if target.startswith(('https://','http://','#')):continue
