@@ -184,7 +184,7 @@ test("审计注入 resolver：虚构产物使 DAG 整体失败", () => {
   assert.equal(audit.failures.length, 1);
 });
 
-test("审计：全合规 DAG 通过", () => {
+test("审计：全合规 DAG（注入 resolver + 期望作用域）通过", () => {
   const nodes: DagNode[] = [
     node({ id: "qc", implemented: true, produces: ["logs/qc.out"] }),
     node({
@@ -196,11 +196,23 @@ test("审计：全合规 DAG 通过", () => {
     }),
     node({ id: "future", implemented: false, unavailable: true }),
   ];
-  const audit = auditDagMachine(nodes, lookup);
+  const scope = { owner: "u1", project: "p1", run: "r1" };
+  const audit = auditDagMachine(nodes, lookup, artifactResolver, scope);
   assert.equal(audit.ok, true);
   assert.equal(audit.unsupported.length, 1);
   assert.equal(audit.gpuRequiredNodes.length, 1);
   assert.equal(audit.failures.length, 0);
+});
+
+test("审计：省略 resolver 不得得到绿色通过（R186）", () => {
+  const nodes: DagNode[] = [
+    node({ id: "qc", implemented: true, produces: ["logs/qc.out"] }),
+  ];
+  // 已实现且有产物的节点，未注入 resolver → 真实可追溯验证失败。
+  const audit = auditDagMachine(nodes, lookup);
+  assert.equal(audit.ok, false);
+  assert.equal(audit.failures.length, 1);
+  assert.match(audit.failures[0].reason, /未注入可信 artifact 解析器/);
 });
 
 test("审计：GPU 伪成功 + 空产物 + 未支持标注失败被全部捕获", () => {
@@ -221,17 +233,18 @@ test("审计：GPU 伪成功 + 空产物 + 未支持标注失败被全部捕获"
 
 test("摘要正确统计 implemented/unsupported/gpuRequired/auditPassed", () => {
   const nodes: DagNode[] = [
-    node({ id: "qc", implemented: true, produces: ["a"] }),
+    node({ id: "qc", implemented: true, produces: ["logs/qc.out"] }),
     node({
       id: "foundation",
       implemented: true,
       claimedGpu: "gpu_required",
       gpuSource: { kind: "sku_table", sku: "sc-foundation-v1" },
-      produces: ["b"],
+      produces: ["out/foundation.h5ad"],
     }),
     node({ id: "future", implemented: false, unavailable: true }),
   ];
-  const s = dagMachineSummary(nodes, lookup);
+  const scope = { owner: "u1", project: "p1", run: "r1" };
+  const s = dagMachineSummary(nodes, lookup, artifactResolver, scope);
   assert.equal(s.total, 3);
   assert.equal(s.implemented, 2);
   assert.equal(s.unsupported, 1);
@@ -240,6 +253,84 @@ test("摘要正确统计 implemented/unsupported/gpuRequired/auditPassed", () =>
   assert.deepEqual(s.unsupportedIds, ["future"]);
 });
 
+test("摘要：省略 resolver 时 auditPassed 必须为 false（R186，不得伪造绿色）", () => {
+  const nodes: DagNode[] = [
+    node({ id: "qc", implemented: true, produces: ["logs/qc.out"] }),
+  ];
+  const s = dagMachineSummary(nodes, lookup);
+  assert.equal(s.auditPassed, false);
+});
+
 test("GPU 档位枚举固定为三档", () => {
   assert.deepEqual(Array.from(GPU_TIERS), ["cpu_ok", "gpu_helpful", "gpu_required"]);
+});
+
+/* ------------------------------------------------------------------ *
+ * 阻断回归：R186 可追溯作用域 + lookup 非法档位
+ * ------------------------------------------------------------------ */
+
+test("同 node 但别的 owner 的产物被拒绝（R186）", () => {
+  const otherOwner: ArtifactResolver = (id) =>
+    id === "logs/qc.out"
+      ? { exists: true, owner: "u2", project: "p1", run: "r1", node: "qc" }
+      : undefined;
+  const n = node({ id: "qc", implemented: true, produces: ["logs/qc.out"] });
+  const scope = { owner: "u1", project: "p1", run: "r1" };
+  const r = assertTraceable(n, otherOwner, scope);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /别的 owner/);
+});
+
+test("同 node 但别的 project 的产物被拒绝（R186）", () => {
+  const otherProject: ArtifactResolver = (id) =>
+    id === "logs/qc.out"
+      ? { exists: true, owner: "u1", project: "p2", run: "r1", node: "qc" }
+      : undefined;
+  const n = node({ id: "qc", implemented: true, produces: ["logs/qc.out"] });
+  const scope = { owner: "u1", project: "p1", run: "r1" };
+  const r = assertTraceable(n, otherProject, scope);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /别的 project/);
+});
+
+test("同 node 但别的 run 的产物被拒绝（R186）", () => {
+  const otherRun: ArtifactResolver = (id) =>
+    id === "logs/qc.out"
+      ? { exists: true, owner: "u1", project: "p1", run: "r2", node: "qc" }
+      : undefined;
+  const n = node({ id: "qc", implemented: true, produces: ["logs/qc.out"] });
+  const scope = { owner: "u1", project: "p1", run: "r1" };
+  const r = assertTraceable(n, otherRun, scope);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /别的 run/);
+});
+
+test("期望作用域匹配 + node 匹配 → 真实可追溯通过（R186 正例）", () => {
+  const n = node({ id: "qc", implemented: true, produces: ["logs/qc.out"] });
+  const scope = { owner: "u1", project: "p1", run: "r1" };
+  assert.equal(assertTraceable(n, artifactResolver, scope).ok, true);
+});
+
+test("SKU lookup 返回非法档位 → 拒绝（R186-tier）", () => {
+  const badSku: SkuTierLookup = () => "invalid" as unknown as "gpu_required";
+  const n = node({
+    id: "x",
+    claimedGpu: "gpu_required",
+    gpuSource: { kind: "sku_table", sku: "sc-foundation-v1" },
+  });
+  const r = assertGpuSourceReal(n, { skuTier: badSku });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /非法档位/);
+});
+
+test("runtime_env lookup 返回非法档位 → 拒绝（R186-tier）", () => {
+  const badEnv: RuntimeEnvTierLookup = () => "hacked" as unknown as "gpu_required";
+  const n = node({
+    id: "gpu",
+    claimedGpu: "gpu_required",
+    gpuSource: { kind: "runtime_env", service: "cuda-runtime" },
+  });
+  const r = assertGpuSourceReal(n, { runtimeEnvTier: badEnv });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /非法档位/);
 });
