@@ -1257,7 +1257,7 @@
       },
       "baseRefName": "codex/biomni-rebuild-20261021",
       "headRefName": "codex/biomni-billing-limit",
-      "headRefOid": "298d79ea7ec6da16c4f146f4848f8cf1b763cea5",
+      "headRefOid": "ba407bbe28c91386a8b93db9c0d0007af417e101",
       "isDraft": true,
       "mergedAt": null,
       "number": 185,
@@ -1266,34 +1266,54 @@
       "updatedAt": "2026-10-22T02:40:51Z",
       "checks": [
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:33:10Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39734524639/job/119677005102",
           "name": "agent-guards",
+          "startedAt": "2026-10-22T06:32:02Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39712716539/job/119607572394"
+          "workflowName": "agent-guards"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:32:34Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39734524435/job/119677004415",
           "name": "catalog-drift",
+          "startedAt": "2026-10-22T06:32:02Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39712716431/job/119607570902"
+          "workflowName": "ci"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:32:11Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39734524421/job/119677003548",
           "name": "public-brand",
+          "startedAt": "2026-10-22T06:32:02Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39712716527/job/119607571100"
+          "workflowName": "public-brand"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:32:37Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39734524631/job/119677004732",
           "name": "sku-matrix",
+          "startedAt": "2026-10-22T06:32:02Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39712716511/job/119607571874"
+          "workflowName": "sku-matrix"
         },
         {
-          "name": "settle-and-figures",
-          "status": "COMPLETED",
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:33:23Z",
           "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39712716431/job/119607570735"
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39734524435/job/119677003887",
+          "name": "settle-and-figures",
+          "startedAt": "2026-10-22T06:32:02Z",
+          "status": "COMPLETED",
+          "workflowName": "ci"
         }
       ],
       "changed_files": [
@@ -1301,7 +1321,8 @@
         "src/lib/billing/billing-conservation.ts",
         "tests/billing-conservation.test.ts"
       ],
-      "review_scope": "exact_head_changed_files_read_only"
+      "review_scope": "WB01 exact-head re-review and selected12file integration",
+      "last_verified_at": "2026-10-22T15:44:17.009477+08:00"
     },
     {
       "author": {
@@ -1312,7 +1333,7 @@
       },
       "baseRefName": "codex/biomni-rebuild-20261021",
       "headRefName": "codex/biomni-dag-machine",
-      "headRefOid": "50edcbe7a6349646bc544dc76512cba9b89e2da8",
+      "headRefOid": "63bc5dd02d9dc87ac76249e0c71d2e02cc345c07",
       "isDraft": true,
       "mergedAt": null,
       "number": 186,
@@ -1321,34 +1342,54 @@
       "updatedAt": "2026-10-22T02:40:51Z",
       "checks": [
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:40:46Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39735328646/job/119679558393",
           "name": "agent-guards",
+          "startedAt": "2026-10-22T06:39:42Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39712717083/job/119607573194"
+          "workflowName": "agent-guards"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:40:40Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39735328564/job/119679558273",
           "name": "catalog-drift",
+          "startedAt": "2026-10-22T06:39:42Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39712717128/job/119607573203"
+          "workflowName": "ci"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:39:52Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39735328561/job/119679557835",
           "name": "public-brand",
+          "startedAt": "2026-10-22T06:39:42Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39712716995/job/119607572550"
+          "workflowName": "public-brand"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:40:28Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39735328562/job/119679557876",
           "name": "sku-matrix",
+          "startedAt": "2026-10-22T06:39:42Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39712717138/job/119607573093"
+          "workflowName": "sku-matrix"
         },
         {
-          "name": "settle-and-figures",
-          "status": "COMPLETED",
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:41:13Z",
           "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39712717128/job/119607573356"
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39735328564/job/119679558198",
+          "name": "settle-and-figures",
+          "startedAt": "2026-10-22T06:39:42Z",
+          "status": "COMPLETED",
+          "workflowName": "ci"
         }
       ],
       "changed_files": [
@@ -1356,7 +1397,8 @@
         "src/lib/workbench/dag-machine.ts",
         "tests/dag-machine.test.ts"
       ],
-      "review_scope": "exact_head_changed_files_read_only"
+      "review_scope": "WB01 exact-head re-review and selected12file integration",
+      "last_verified_at": "2026-10-22T15:44:17.009477+08:00"
     },
     {
       "author": {
@@ -1464,7 +1506,7 @@
       },
       "baseRefName": "codex/biomni-rebuild-20261021",
       "headRefName": "codex/biomni-org-audit",
-      "headRefOid": "154f838293ca6a5918ef5e298752ae5c01a31d51",
+      "headRefOid": "a8d173c60b1ad6c585693aed9b9f3ecf5016120f",
       "isDraft": false,
       "mergedAt": null,
       "number": 188,
@@ -1473,34 +1515,54 @@
       "updatedAt": "2026-10-22T01:41:36Z",
       "checks": [
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:11:50Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732372176/job/119670105815",
           "name": "agent-guards",
+          "startedAt": "2026-10-22T06:11:07Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39707154010/job/119589771439"
+          "workflowName": "agent-guards"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:11:55Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732372330/job/119670106699",
           "name": "catalog-drift",
+          "startedAt": "2026-10-22T06:11:08Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39707154120/job/119589771676"
+          "workflowName": "ci"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:11:15Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732372230/job/119670106673",
           "name": "public-brand",
+          "startedAt": "2026-10-22T06:11:08Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39707154020/job/119589771264"
+          "workflowName": "public-brand"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:11:49Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732372171/job/119670106083",
           "name": "sku-matrix",
+          "startedAt": "2026-10-22T06:11:07Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39707154024/job/119589771382"
+          "workflowName": "sku-matrix"
         },
         {
-          "name": "settle-and-figures",
-          "status": "COMPLETED",
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:12:13Z",
           "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39707154120/job/119589771971"
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732372330/job/119670106629",
+          "name": "settle-and-figures",
+          "startedAt": "2026-10-22T06:11:08Z",
+          "status": "COMPLETED",
+          "workflowName": "ci"
         }
       ],
       "changed_files": [
@@ -1508,7 +1570,8 @@
         "src/lib/organizations/org-audit.ts",
         "tests/org-audit.test.ts"
       ],
-      "review_scope": "exact_head_changed_files_read_only"
+      "review_scope": "WB01 exact-head re-review and selected12file integration",
+      "last_verified_at": "2026-10-22T15:44:17.009477+08:00"
     },
     {
       "author": {
@@ -1519,7 +1582,7 @@
       },
       "baseRefName": "codex/biomni-rebuild-20261021",
       "headRefName": "codex/biomni-org-rbac",
-      "headRefOid": "82499891f9c479ae8a258db578e1dc2a39ee91d0",
+      "headRefOid": "5519d32e7541aa0f7c6f2a31a1aaa04d74edd342",
       "isDraft": false,
       "mergedAt": null,
       "number": 189,
@@ -1528,34 +1591,54 @@
       "updatedAt": "2026-10-22T01:41:56Z",
       "checks": [
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:12:17Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732396391/job/119670182048",
           "name": "agent-guards",
+          "startedAt": "2026-10-22T06:11:22Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39707188110/job/119589878624"
+          "workflowName": "agent-guards"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:11:59Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732396366/job/119670182119",
           "name": "catalog-drift",
+          "startedAt": "2026-10-22T06:11:22Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39707188096/job/119589878394"
+          "workflowName": "ci"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:11:33Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732396314/job/119670182078",
           "name": "public-brand",
+          "startedAt": "2026-10-22T06:11:22Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39707188481/job/119589879803"
+          "workflowName": "public-brand"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:12:08Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732396307/job/119670181768",
           "name": "sku-matrix",
+          "startedAt": "2026-10-22T06:11:22Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39707188105/job/119589878642"
+          "workflowName": "sku-matrix"
         },
         {
-          "name": "settle-and-figures",
-          "status": "COMPLETED",
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:13:00Z",
           "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39707188096/job/119589878681"
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732396366/job/119670181847",
+          "name": "settle-and-figures",
+          "startedAt": "2026-10-22T06:11:22Z",
+          "status": "COMPLETED",
+          "workflowName": "ci"
         }
       ],
       "changed_files": [
@@ -1563,7 +1646,8 @@
         "src/lib/organizations/rbac-contract.ts",
         "tests/rbac-contract.test.ts"
       ],
-      "review_scope": "exact_head_changed_files_read_only"
+      "review_scope": "WB01 exact-head re-review and selected12file integration",
+      "last_verified_at": "2026-10-22T15:44:17.009477+08:00"
     },
     {
       "author": {
@@ -1752,7 +1836,7 @@
       },
       "baseRefName": "codex/biomni-rebuild-20261021",
       "headRefName": "codex/biomni-backend-e2e-acceptance",
-      "headRefOid": "2c930a8442398cdb6aa6c3e160a1f28d56e1c4dd",
+      "headRefOid": "50889d7bd29fc965e50f52d7400d8eba06801eec",
       "isDraft": true,
       "mergedAt": null,
       "number": 193,
@@ -1761,34 +1845,54 @@
       "updatedAt": "2026-10-22T03:39:45Z",
       "checks": [
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:12:34Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732422337/job/119670265714",
           "name": "agent-guards",
+          "startedAt": "2026-10-22T06:11:37Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39718068822/job/119624872327"
+          "workflowName": "agent-guards"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:12:16Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732422320/job/119670265738",
           "name": "catalog-drift",
+          "startedAt": "2026-10-22T06:11:37Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39718068805/job/119624872517"
+          "workflowName": "ci"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:11:45Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732422323/job/119670265612",
           "name": "public-brand",
+          "startedAt": "2026-10-22T06:11:37Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39718068868/job/119624872401"
+          "workflowName": "public-brand"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:12:11Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732422315/job/119670265528",
           "name": "sku-matrix",
+          "startedAt": "2026-10-22T06:11:37Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39718068858/job/119624872452"
+          "workflowName": "sku-matrix"
         },
         {
-          "name": "settle-and-figures",
-          "status": "COMPLETED",
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:13:12Z",
           "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39718068805/job/119624873412"
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39732422320/job/119670265831",
+          "name": "settle-and-figures",
+          "startedAt": "2026-10-22T06:11:37Z",
+          "status": "COMPLETED",
+          "workflowName": "ci"
         }
       ],
       "changed_files": [
@@ -1796,7 +1900,8 @@
         "src/lib/ops/biomni/backend-e2e-acceptance.ts",
         "tests/backend-e2e-acceptance.test.ts"
       ],
-      "review_scope": "exact_head_changed_files_read_only"
+      "review_scope": "WB01 exact-head re-review and selected12file integration",
+      "last_verified_at": "2026-10-22T15:44:17.009477+08:00"
     },
     {
       "author": {
@@ -2136,7 +2241,7 @@
       },
       "baseRefName": "codex/biomni-rebuild-20261021",
       "headRefName": "codex/biomni-w12-entitle-idempotent",
-      "headRefOid": "7c0b2581bb9acd6dcdb47082082f144f1459eb92",
+      "headRefOid": "925f58b7e157ee21aa72ca1d61f6bd1145c2f6ff",
       "isDraft": true,
       "mergedAt": null,
       "number": 200,
@@ -2145,41 +2250,62 @@
       "updatedAt": "2026-10-22T04:58:55Z",
       "checks": [
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:44:06Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39735703804/job/119680751964",
           "name": "agent-guards",
+          "startedAt": "2026-10-22T06:43:12Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39725401776/job/119648031982"
+          "workflowName": "agent-guards"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:43:56Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39735703791/job/119680751952",
           "name": "catalog-drift",
+          "startedAt": "2026-10-22T06:43:12Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39725401974/job/119648033591"
+          "workflowName": "ci"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:43:24Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39735703813/job/119680752264",
           "name": "public-brand",
+          "startedAt": "2026-10-22T06:43:11Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39725401742/job/119648030838"
+          "workflowName": "public-brand"
         },
         {
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:43:57Z",
+          "conclusion": "SUCCESS",
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39735703845/job/119680751976",
           "name": "sku-matrix",
+          "startedAt": "2026-10-22T06:43:11Z",
           "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39725401761/job/119648030881"
+          "workflowName": "sku-matrix"
         },
         {
-          "name": "settle-and-figures",
-          "status": "COMPLETED",
+          "__typename": "CheckRun",
+          "completedAt": "2026-10-22T06:44:43Z",
           "conclusion": "SUCCESS",
-          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39725401974/job/119648034380"
+          "detailsUrl": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/39735703791/job/119680752267",
+          "name": "settle-and-figures",
+          "startedAt": "2026-10-22T06:43:12Z",
+          "status": "COMPLETED",
+          "workflowName": "ci"
         }
       ],
       "changed_files": [
         "src/lib/ops/biomni/entitlement-idempotency.ts",
         "tests/entitlement-idempotency.test.ts"
       ],
-      "review_scope": "exact_head_changed_files_read_only"
+      "review_scope": "WB01 exact-head re-review and selected12file integration",
+      "last_verified_at": "2026-10-22T15:44:17.009477+08:00"
     },
     {
       "author": {
@@ -2240,5 +2366,6 @@
       "review_scope": "exact_head_changed_files_read_only"
     }
   ],
-  "review_limitations": "18 selected current heads reviewed; other PRs inventoried, prior evidence retained. No production or live HPC revalidation."
+  "review_limitations": "18 selected current heads reviewed; other PRs inventoried, prior evidence retained. No production or live HPC revalidation.",
+  "incremental_review_at": "2026-10-22T15:44:17.009477+08:00"
 }

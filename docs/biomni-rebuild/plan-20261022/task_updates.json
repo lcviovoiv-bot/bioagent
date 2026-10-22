@@ -649,7 +649,7 @@
   },
   "T24": {
     "level": "L1",
-    "status": "needs_fix",
+    "status": "contract_fix_verified_pending_runtime",
     "prs": [
       186
     ],
@@ -658,9 +658,8 @@
       "src/lib/workbench/dag-machine.ts",
       "src/components/workbench/JobsPane.tsx"
     ],
-    "done": "GPU lookup和unavailable/空字符串门禁已修；虚构非空artifact仍通过。",
+    "done": "GPU lookup和unavailable/空字符串门禁已修；虚构非空artifact仍通过。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
     "next": [
-      "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
       "注入可信artifact解析器，验证存在性及owner/project/run/node；返回tier显式枚举校验。",
       "从实际run/task/trace构造DAG与额度/机器视图，不能再造数组并自称真实证据。"
     ],
@@ -702,7 +701,7 @@
   },
   "T26": {
     "level": "L3",
-    "status": "needs_fix",
+    "status": "contract_fix_verified_pending_runtime",
     "prs": [
       168,
       185,
@@ -715,9 +714,8 @@
       "src/lib/billing/wallet.ts",
       "control"
     ],
-    "done": "185已修settle/forfeit结果与初态/Map副作用；freeze溢出与不安全总额仍复现；实际Go账本未验。",
+    "done": "185已修settle/forfeit结果与初态/Map副作用；freeze溢出与不安全总额仍复现；实际Go账本未验。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
     "next": [
-      "先处理15_主控审查与派工.json对应CTRL缺陷并加入CI；按18/19具名任务书回执后执行。",
       "修复结果/total/cumCharge安全整数或BigInt边界及空流水初态校验；审计不修改调用者Map。",
       "统一真实Local/Go账务、额度预留、取消/超时/部分成功/重复回调，并发唯一权威和守恒证据。",
       "保留unknown资金状态，不因缺镜像账单认定已退款；实际模型usage与资源计量明确estimated/settled。"
@@ -735,7 +733,7 @@
   },
   "T27": {
     "level": "L1",
-    "status": "needs_fix",
+    "status": "contract_fix_verified_pending_runtime",
     "prs": [
       188
     ],
@@ -744,9 +742,9 @@
       "src/lib/organizations/org-audit.ts",
       "现有auth/ACL/导出/ops审计"
     ],
-    "done": "188最新HEAD已审，private_key等漏脱敏及部分REDACTED原样保留已复现；合同尚未接真实审计logger。",
+    "done": "188最新HEAD已审，private_key等漏脱敏及部分REDACTED原样保留已复现；合同尚未接真实审计logger。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
     "next": [
-      "先按18_WorkBuddy任务书修复CTRL审查反例，合同与真实端到端结论分开；不覆盖原实施者WIP。",
+      "按21启动WB-02a真实组织GET鉴权；审计持久模型由主控另补，禁止伪造OpsAudit.adminUserId。",
       "修正脱敏后接真实run/文件/共享/导出scope和审计查询，新增接线diff复审。",
       "敏感日志脱敏、跨组织ID与撤权即时生效；不要以纯布尔判断代替服务端权限执行。"
     ],
@@ -848,7 +846,7 @@
   },
   "T31": {
     "level": "L1",
-    "status": "needs_fix",
+    "status": "contract_fix_verified_pending_runtime",
     "prs": [
       164,
       189
@@ -860,9 +858,9 @@
       "src/lib/organizations",
       "src/app/api/ops"
     ],
-    "done": "189最新HEAD已审，同org判断在空身份/非法角色下仍放行；真实角色矩阵尚未验收。",
+    "done": "189最新HEAD已审，同org判断在空身份/非法角色下仍放行；真实角色矩阵尚未验收。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
     "next": [
-      "先按18_WorkBuddy任务书修复CTRL审查反例，合同与真实端到端结论分开；不覆盖原实施者WIP。",
+      "按21新建组织scope GET；现有五ops全局接口保持super，不将owner映射platform-admin。",
       "关闭CTRL-189后接member/org-admin/platform-admin真实服务端读写矩阵与对象scope。",
       "增量迁移成员/邀请/撤权；不得把普通组织管理员映射成平台superadmin；旧admin能力保留。",
       "对run/文件/机器/导出覆盖跨组织ID替换与撤权，审计记录完整。"
@@ -878,7 +876,7 @@
   },
   "T32": {
     "level": "L2",
-    "status": "partial",
+    "status": "contract_fix_verified_pending_runtime",
     "prs": [
       164,
       168,
@@ -890,9 +888,8 @@
       "src/lib/ops/biomni/entitlements.ts",
       "原钱包/Go control"
     ],
-    "done": "timezone窗口、原子预留/释放及基础org entitlement测试存在。",
+    "done": "timezone窗口、原子预留/释放及基础org entitlement测试存在。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
     "next": [
-      "先按18_WorkBuddy任务书修复CTRL审查反例，合同与真实端到端结论分开；不覆盖原实施者WIP。",
       "接真实组织权限、机器CPU/内存/GPU/并发/磁盘上限，在调度前原子预留并绑定唯一账本。",
       "覆盖跨日/DST、balance null、并发超额、取消/过期/重试、coupon幂等；不硬编码75或原套餐兑换率。"
     ],
@@ -1055,7 +1052,7 @@
   },
   "T38": {
     "level": "L1",
-    "status": "contract_only",
+    "status": "contract_fix_verified_pending_runtime",
     "prs": [
       193
     ],
@@ -1064,9 +1061,8 @@
       "隔离组织/管理员/资源验收环境",
       "后台浏览器与真实账本证据"
     ],
-    "done": "193端到端验收判定合同已提交；未执行真实跨组织/账本/后台/资源端到端。",
+    "done": "193端到端验收判定合同已提交；未执行真实跨组织/账本/后台/资源端到端。 WB-01当前指定反例已在最新精确HEAD复审修复，12文件选取集成；主控另补权限/验收/总额边界防护。真实运行时任务仍未完整验收。",
     "next": [
-      "先按18_WorkBuddy任务书修复CTRL审查反例，合同与真实端到端结论分开；不覆盖原实施者WIP。",
       "真实角色矩阵、套餐跨期并发、后台28入口与发布回滚、10资源生命周期分别验收。",
       "管理变更必须影响实际run/额度/出口/挂载且可撤回，所有负例和截图留证。",
       "未实测的大模型权重/私有页面标blocked或待用户确认差异，不能自动算完成。"
