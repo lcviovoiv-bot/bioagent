@@ -110,6 +110,43 @@ describe("resolveModelRoute (explicit fallback)", () => {
     assert.equal(r.ok, false);
     if (!r.ok) assert.match(r.fallbackLog[0].reason, /能力缺失/);
   });
+
+  it("skips a Custom candidate with no baseUrl and falls through to a valid one", () => {
+    // A Custom candidate with no endpoint is unusable and must not be selected
+    // over a valid fallback (R177-2).
+    const r = resolveModelRoute(
+      [{ model: "some-unknown-model" }, { model: "claude-3-5-sonnet-20241022" }],
+      { credentialsPresent: { Anthropic: true }, required: {} },
+    );
+    assert.equal(r.ok, true);
+    if (r.ok) {
+      assert.equal(r.route.source, "Anthropic");
+      assert.equal(r.route.endpoint, "Anthropic");
+      assert.equal(r.route.fallbackLog.length, 1);
+      assert.match(r.route.fallbackLog[0].reason, /baseUrl/);
+    }
+  });
+
+  it("selects a Custom candidate with a baseUrl and records the endpoint", () => {
+    const r = resolveModelRoute(
+      [{ model: "some-unknown-model", baseUrl: "http://localhost:8000/v1" }],
+      { credentialsPresent: {}, required: {} },
+    );
+    assert.equal(r.ok, true);
+    if (r.ok) {
+      assert.equal(r.route.source, "Custom");
+      assert.equal(r.route.endpoint, "http://localhost:8000/v1");
+    }
+  });
+
+  it("fails closed when a lone Custom candidate has no baseUrl", () => {
+    const r = resolveModelRoute([{ model: "some-unknown-model" }], {
+      credentialsPresent: {},
+      required: {},
+    });
+    assert.equal(r.ok, false);
+    if (!r.ok) assert.match(r.fallbackLog[0].reason, /baseUrl/);
+  });
 });
 
 describe("makeUsageRecord", () => {
@@ -152,6 +189,31 @@ describe("makeUsageRecord", () => {
     assert.equal(u.promptTokens, null);
     assert.equal(u.completionTokens, 20);
     assert.equal(u.totalTokens, null); // 因为 prompt 被归一化为 null，无法从 parts 求和
+  });
+
+  it("rejects a derived total that overflows a safe integer", () => {
+    // MAX_SAFE_INTEGER + 1 is not a safe integer: the derived total must be
+    // normalised to null, never recorded as an unsafe integer in the ledger.
+    const u = makeUsageRecord({
+      model: "gpt-4o",
+      source: "OpenAI",
+      promptTokens: Number.MAX_SAFE_INTEGER,
+      completionTokens: 1,
+    });
+    assert.equal(u.promptTokens, Number.MAX_SAFE_INTEGER);
+    assert.equal(u.completionTokens, 1);
+    assert.equal(u.totalTokens, null);
+  });
+
+  it("keeps a caller-supplied explicit total even when parts overflow", () => {
+    const u = makeUsageRecord({
+      model: "gpt-4o",
+      source: "OpenAI",
+      promptTokens: Number.MAX_SAFE_INTEGER,
+      completionTokens: 1,
+      totalTokens: 42,
+    });
+    assert.equal(u.totalTokens, 42);
   });
 });
 

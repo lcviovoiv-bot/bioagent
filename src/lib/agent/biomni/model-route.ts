@@ -253,6 +253,12 @@ export type ResolvedRoute = {
   /** The chosen candidate. */
   model: string;
   source: BiomniSource;
+  /**
+   * The resolved endpoint this route will actually call. For `Custom` this is
+   * the caller-supplied `baseUrl` (required); for a fixed provider it is a
+   * human-readable endpoint descriptor so the route decision stays auditable.
+   */
+  endpoint: string;
   /** Candidates that were skipped, and why (for audit / observability). */
   fallbackLog: Array<{ model: string; source: BiomniSource; reason: string }>;
 };
@@ -281,6 +287,15 @@ export function resolveModelRoute(
       fallbackLog.push({ model: c.model, source, reason: `未知 provider「${source}」` });
       continue;
     }
+    // `Custom` maps to an arbitrary OpenAI-compatible server and therefore
+    // *requires* a non-empty base URL (upstream raises without one). A Custom
+    // candidate with no endpoint is unusable and must fall through to the next
+    // candidate rather than silently "succeed" and block a valid fallback.
+    const baseUrl = c.baseUrl?.trim() ?? "";
+    if (source === "Custom" && baseUrl === "") {
+      fallbackLog.push({ model: c.model, source, reason: "Custom 缺少 baseUrl，无法构造端点" });
+      continue;
+    }
     const cred = credentialStatus(source, env.credentialsPresent[source] === true);
     if (cred.blocked) {
       fallbackLog.push({ model: c.model, source, reason: `缺少凭据（${BIOMNI_PROVIDER_CAPABILITIES[source].credentialEnv}）` });
@@ -291,7 +306,7 @@ export function resolveModelRoute(
       fallbackLog.push({ model: c.model, source, reason: `能力缺失：${cap.missing.join("、")}` });
       continue;
     }
-    return { ok: true, route: { model: c.model, source, fallbackLog } };
+    return { ok: true, route: { model: c.model, source, endpoint: source === "Custom" ? baseUrl : source, fallbackLog } };
   }
   return { ok: false, reason: "没有可用 provider：所有候选均因凭据或能力被跳过", fallbackLog };
 }
@@ -335,9 +350,13 @@ export function makeUsageRecord(input: {
 
   const prompt = normalize(input.promptTokens);
   const completion = normalize(input.completionTokens);
-  const total =
-    normalize(input.totalTokens) ??
-    (prompt != null && completion != null ? prompt + completion : null);
+  // The derived total is `prompt + completion`; the sum of two safe integers
+  // is *not* itself guaranteed safe (MAX_SAFE_INTEGER + 1 overflows), so the
+  // derived value must go through the same normalisation gate. Anything that
+  // overflows is recorded as "unknown" rather than a poisoned unsafe total.
+  const derived =
+    prompt != null && completion != null ? normalize(prompt + completion) : null;
+  const total = normalize(input.totalTokens) ?? derived;
   return {
     model: input.model,
     source: input.source,
