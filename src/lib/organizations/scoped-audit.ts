@@ -123,6 +123,25 @@ export function auditPayloadHash(input: OrganizationAuditEventInput): string {
 
 export type AuditDb = Pick<PrismaClient, "$queryRaw" | "organizationAuditEvent">;
 
+function boundedId(value: unknown, max = 256): value is string {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
+}
+
+/** Validate runtime callers as well as TypeScript callers before touching storage. */
+function validEvent(input: OrganizationAuditEventInput): boolean {
+  if (!input || typeof input !== "object" || !input.actor || !input.detail ||
+      typeof input.detail !== "object" || Array.isArray(input.detail)) return false;
+  return boundedId(input.organizationId) && boundedId(input.resourceId) &&
+    input.resourceId === input.organizationId && boundedId(input.eventKey, 128) &&
+    boundedId(input.requestId, 128) && boundedId(input.actor.id) &&
+    input.actor.kind === "user" &&
+    ["member", "org-admin", "platform-admin", "unverified"].includes(input.actor.role) &&
+    ORGANIZATION_AUDIT_ACTIONS.includes(input.action) &&
+    ["success", "denied", "error"].includes(input.outcome) &&
+    input.resourceType === "organization" &&
+    !(input.outcome === "success" && input.actor.role === "unverified");
+}
+
 /** 逐项比对已存在事件与本次输入 + hash，确认「同一事件」才能幂等成功。 */
 function eventMatches(
   existing: {
@@ -173,6 +192,7 @@ export async function writeOrganizationAuditEvent(
   db: AuditDb,
   input: OrganizationAuditEventInput,
 ): Promise<{ ok: true; created: boolean } | { ok: false; reason: string }> {
+  if (!validEvent(input)) return { ok: false, reason: "organization_audit_invalid_input" };
   try {
     await assertOrganizationAuditReady(db);
   } catch {
@@ -211,9 +231,14 @@ export async function writeOrganizationAuditEvent(
     });
     return { ok: true, created: true };
   } catch {
-    const existing = await db.organizationAuditEvent.findUnique({
-      where: { organizationId_eventKey: { organizationId: safeInput.organizationId, eventKey: safeInput.eventKey } },
-    });
+    let existing;
+    try {
+      existing = await db.organizationAuditEvent.findUnique({
+        where: { organizationId_eventKey: { organizationId: safeInput.organizationId, eventKey: safeInput.eventKey } },
+      });
+    } catch {
+      return { ok: false, reason: "organization_audit_storage_failure" };
+    }
     if (existing) {
       if (eventMatches(existing, safeInput, hash, detailJson)) {
         return { ok: true, created: false };

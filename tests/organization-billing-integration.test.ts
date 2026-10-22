@@ -1,3 +1,9 @@
+let prisma: typeof import("../src/lib/db").prisma;
+let closeOrganizationUsage: typeof import("../src/lib/organizations/usage").closeOrganizationUsage;
+let reserveOrganizationUsage: typeof import("../src/lib/organizations/usage").reserveOrganizationUsage;
+let usagePeriod: typeof import("../src/lib/organizations/usage").usagePeriod;
+let freezeForJob: typeof import("../src/lib/billing/wallet").freezeForJob;
+let settleBill: typeof import("../src/lib/billing/wallet").settleBill;
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "child_process";
@@ -5,15 +11,15 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { prisma } from "../src/lib/db";
-import { closeOrganizationUsage, reserveOrganizationUsage, usagePeriod } from "../src/lib/organizations/usage";
-import { freezeForJob, settleBill } from "../src/lib/billing/wallet";
 
 const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-wb03-")), "wb03.db");
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
 
 before(async () => {
+  ({prisma} = await import("../src/lib/db"));
+  ({closeOrganizationUsage,reserveOrganizationUsage,usagePeriod} = await import("../src/lib/organizations/usage"));
+  ({freezeForJob,settleBill} = await import("../src/lib/billing/wallet"));
   const { rm } = await import("fs/promises");
   await rm(dbPath, { force: true }).catch(() => undefined);
   await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);

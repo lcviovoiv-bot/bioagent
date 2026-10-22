@@ -67,8 +67,8 @@ jobs:
         git diff --exit-code -- docs/biomni-rebuild/plan-20261022
 
         '
-    - name: Scoped organization API and persistent audit schema
-      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/organization-scoped-api.test.ts tests/organization-audit-schema.test.ts
+    - name: Organization audit, billing and inherited database isolation
+      run: python -B scripts/check-organization-test-isolation.py
     - name: Verified bytes, submission gates and actual upstream execution
       env:
         BIOGENIUS_BIOMNI_TOOL_PYTHON: python
