@@ -1,6 +1,6 @@
 name: agent-guards
-true:
-  pull_request: null
+on:
+  pull_request:
   push:
     branches:
     - main
