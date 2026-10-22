@@ -96,9 +96,13 @@ export interface CallbackDedupResult {
  * 任何一项被篡改都会导致签名不匹配而被拒绝。这是防止「签名正确但状态被篡改」
  * 的关键 —— 状态 state 一旦不参与签名，攻击者（或投递错误）就能把 running 改成
  * completed 而签名依旧通过。
+ *
+ * 编码采用 JSON 数组序列化而非 `\n` 连接：可变长度字段用换行拼接会产生歧义，
+ * 例如 `(runA\nyhB, jobC)` 与 `(runA, yhB\njobC)` 会得到完全相同的正文与签名
+ * （R181-2 的规范化碰撞）。JSON 数组对每个字段做长度与内容转义，是无歧义编码。
  */
 export function callbackCanonicalBody(executionId: string, externalId: string, seq: number, state: HpcJobState): string {
-  return [executionId, externalId, String(seq), state].join("\n");
+  return JSON.stringify([executionId, externalId, seq, state]);
 }
 
 /**
@@ -125,6 +129,7 @@ export function dedupeStatusCallback(
   processed: ReadonlySet<string>,
   secret: string,
   expectedSignature?: (executionId: string, externalId: string, seq: number, state: HpcJobState) => string,
+  lastSeq?: number,
 ): CallbackDedupResult {
   if (!callback.signature || callback.signature.length === 0) {
     return { accepted: false, reason: "回调缺少鉴权签名", advanced: false };
@@ -140,6 +145,11 @@ export function dedupeStatusCallback(
   const sign = expectedSignature ?? ((executionId, externalId, seq, state) => callbackSignature(secret, executionId, externalId, seq, state));
   if (callback.signature !== sign(callback.executionId, callback.externalId, callback.seq, callback.state)) {
     return { accepted: false, reason: "回调签名不匹配（含状态/身份/序号被篡改）", advanced: false };
+  }
+  // 旧序号 / 乱序：seq 不大于已持久化的 lastSeq，说明这是一条迟到的旧回调，
+  // 不得推进状态（即使签名正确）。终态一旦确立不可被旧序号回退（R181-1）。
+  if (lastSeq != null && callback.seq <= lastSeq) {
+    return { accepted: true, reason: `旧序号回调已忽略（seq ${callback.seq} <= lastSeq ${lastSeq}，不推进状态）`, advanced: false };
   }
   const key = `${callback.executionId}#${callback.seq}`;
   if (processed.has(key)) {

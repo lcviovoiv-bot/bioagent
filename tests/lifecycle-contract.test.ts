@@ -142,11 +142,50 @@ test("回调首次投递 → 推进", () => {
   assert.equal(result.advanced, true);
 });
 
+test("旧序号回调（seq <= lastSeq）不得推进状态，即使签名正确", () => {
+  // R181-1：先投 seq2，再投正确签名的 seq1，不得把状态回退到旧版本。
+  const secret = "s3cret";
+  const sig = callbackSignature(secret, EXEC, "yh-1001", 1, "running");
+  const result = dedupeStatusCallback(
+    { executionId: EXEC, externalId: "yh-1001", state: "running", seq: 1, signature: sig },
+    new Set([`${EXEC}#2`]),
+    secret,
+    undefined,
+    2, // lastSeq 已到 2
+  );
+  assert.equal(result.accepted, true);
+  assert.equal(result.advanced, false);
+  assert.match(result.reason, /旧序号/);
+});
+
+test("新序号回调（seq > lastSeq）正常推进", () => {
+  const secret = "s3cret";
+  const sig = callbackSignature(secret, EXEC, "yh-1001", 3, "completed");
+  const result = dedupeStatusCallback(
+    { executionId: EXEC, externalId: "yh-1001", state: "completed", seq: 3, signature: sig },
+    new Set(),
+    secret,
+    undefined,
+    2,
+  );
+  assert.equal(result.accepted, true);
+  assert.equal(result.advanced, true);
+});
+
 test("HMAC 签名覆盖 state：不同 state 产生不同签名", () => {
   const secret = "s3cret";
   const a = callbackSignature(secret, EXEC, "yh-1001", 1, "running");
   const b = callbackSignature(secret, EXEC, "yh-1001", 1, "completed");
   assert.notEqual(a, b);
+});
+
+test("规范化正文无歧义：含换行的字段不产生碰撞（R181-2）", () => {
+  // 旧实现用 \n 连接，(execId 含换行) 与 (externalId 含换行) 会碰撞。
+  // JSON 数组编码后必须产生不同正文/签名。
+  const secret = "s3cret";
+  const bodyA = callbackSignature(secret, "runA\nyhB", "jobC", 1, "running");
+  const bodyB = callbackSignature(secret, "runA", "yhB\njobC", 1, "running");
+  assert.notEqual(bodyA, bodyB);
 });
 
 test("GPU 权重任务在 GPU 队列不可用时拒绝，不伪成功", () => {
