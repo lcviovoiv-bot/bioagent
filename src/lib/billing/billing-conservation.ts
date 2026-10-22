@@ -12,10 +12,32 @@
  *  - 本层冻结「记账守恒」的数学不变量，是可独立于数据库验证的合同。
  */
 
-/** 钱包状态（分，整数）。available + frozen 必须守恒。 */
+/** 钱包状态（分，非负安全整数）。available + frozen 必须守恒。 */
 export interface WalletState {
   availableFen: number;
   frozenFen: number;
+}
+
+/**
+ * 金额合法性校验：分（fen）必须是非负安全整数。
+ * 拒绝 NaN / Infinity / -Infinity / 小数 / 超出安全整数范围的值。
+ */
+export function isValidFen(v: number): boolean {
+  return typeof v === "number" && Number.isFinite(v) && Number.isSafeInteger(v) && v >= 0;
+}
+
+/** 校验钱包状态：两个字段都必须是非负安全整数。 */
+export function validateWallet(w: WalletState): string | null {
+  if (!isValidFen(w.availableFen)) return `钱包 availableFen 非法：${w.availableFen}`;
+  if (!isValidFen(w.frozenFen)) return `钱包 frozenFen 非法：${w.frozenFen}`;
+  return null;
+}
+
+/** 校验账单：冻结额与实扣额都必须是非负安全整数。 */
+export function validateBill(bill: Bill): string | null {
+  if (!isValidFen(bill.frozenFen)) return `账单 ${bill.id} frozenFen 非法：${bill.frozenFen}`;
+  if (!isValidFen(bill.actualFen)) return `账单 ${bill.id} actualFen 非法：${bill.actualFen}`;
+  return null;
 }
 
 /** 账单状态机。 */
@@ -47,7 +69,9 @@ export function applyFreeze(
   w: WalletState,
   freezeFen: number,
 ): { ok: true; next: WalletState } | { ok: false; reason: string } {
-  if (freezeFen < 0) return { ok: false, reason: "冻结额不可为负" };
+  const walletErr = validateWallet(w);
+  if (walletErr) return { ok: false, reason: walletErr };
+  if (!isValidFen(freezeFen)) return { ok: false, reason: `冻结额非法：${freezeFen}` };
   if (w.availableFen < freezeFen) {
     return { ok: false, reason: `余额不足：需冻结 ${freezeFen} 分，可用 ${w.availableFen} 分` };
   }
@@ -69,17 +93,25 @@ export function applySettle(
   bill: Bill,
   actualFen: number,
 ): { ok: true; next: WalletState; bill: Bill; charge: number; refund: number } | { ok: false; reason: string } {
+  const walletErr = validateWallet(w);
+  if (walletErr) return { ok: false, reason: walletErr };
+  const billErr = validateBill(bill);
+  if (billErr) return { ok: false, reason: billErr };
+  if (!isValidFen(actualFen)) return { ok: false, reason: `结算额非法：${actualFen}` };
   if (bill.status !== "running") {
     return { ok: false, reason: `账单 ${bill.id} 已 ${bill.status}，重复结算被拒绝` };
   }
-  const actual = Math.max(0, Math.round(actualFen));
-  const charge = Math.min(actual, bill.frozenFen);
+  // 账单冻结额不得大于钱包实际冻结额（否则说明账本不一致，拒绝而非用 Math.max 掩盖）。
+  if (bill.frozenFen > w.frozenFen) {
+    return { ok: false, reason: `账单 ${bill.id} 冻结额 ${bill.frozenFen} 大于钱包实际冻结额 ${w.frozenFen}，账本不一致` };
+  }
+  const charge = Math.min(actualFen, bill.frozenFen);
   const refund = bill.frozenFen - charge;
   return {
     ok: true,
     next: {
       availableFen: w.availableFen + refund,
-      frozenFen: Math.max(0, w.frozenFen - bill.frozenFen),
+      frozenFen: w.frozenFen - bill.frozenFen,
     },
     bill: { ...bill, actualFen: charge, status: "settled" },
     charge,
@@ -95,17 +127,24 @@ export function applyForfeit(
   bill: Bill,
   actualFen: number,
 ): { ok: true; next: WalletState; bill: Bill; charge: number } | { ok: false; reason: string } {
+  const walletErr = validateWallet(w);
+  if (walletErr) return { ok: false, reason: walletErr };
+  const billErr = validateBill(bill);
+  if (billErr) return { ok: false, reason: billErr };
+  if (!isValidFen(actualFen)) return { ok: false, reason: `熔断额非法：${actualFen}` };
   if (bill.status !== "running") {
     return { ok: false, reason: `账单 ${bill.id} 已 ${bill.status}，重复熔断被拒绝` };
   }
-  const actual = Math.max(0, Math.round(actualFen));
-  const charge = Math.min(actual, bill.frozenFen);
+  if (bill.frozenFen > w.frozenFen) {
+    return { ok: false, reason: `账单 ${bill.id} 冻结额 ${bill.frozenFen} 大于钱包实际冻结额 ${w.frozenFen}，账本不一致` };
+  }
+  const charge = Math.min(actualFen, bill.frozenFen);
   const refund = bill.frozenFen - charge;
   return {
     ok: true,
     next: {
       availableFen: w.availableFen + refund,
-      frozenFen: Math.max(0, w.frozenFen - bill.frozenFen),
+      frozenFen: w.frozenFen - bill.frozenFen,
     },
     bill: { ...bill, actualFen: charge, status: "forfeit" },
     charge,

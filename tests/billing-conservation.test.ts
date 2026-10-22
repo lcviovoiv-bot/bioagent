@@ -6,6 +6,7 @@ import {
   applyForfeit,
   applySettle,
   auditLedgerConservation,
+  isValidFen,
   totalFen,
   type Bill,
 } from "@/lib/billing/billing-conservation";
@@ -130,4 +131,59 @@ test("空操作序列守恒", () => {
   const audit = auditLedgerConservation({ availableFen: 500, frozenFen: 0 }, [], new Map());
   assert.equal(audit.ok, true);
   assert.equal(audit.cumCharge, 0);
+});
+
+/* ------------------------------------------------------------------ *
+ * 阻断回归：NaN / Infinity / 小数 / unsafe integer / 账本不一致
+ * ------------------------------------------------------------------ */
+
+test("applyFreeze 拒绝 NaN / Infinity / 小数 / unsafe integer（阻断回归）", () => {
+  for (const bad of [NaN, Infinity, -Infinity, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const r = applyFreeze({ availableFen: 100, frozenFen: 0 }, bad);
+    assert.equal(r.ok, false, `freeze ${bad} 应被拒绝`);
+    if (!r.ok) assert.match(r.reason, /非法/);
+  }
+});
+
+test("applyFreeze 拒绝非法钱包字段（阻断回归）", () => {
+  const r = applyFreeze({ availableFen: NaN, frozenFen: 0 }, 10);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /availableFen 非法/);
+});
+
+test("applySettle 拒绝 NaN / 小数金额（阻断回归）", () => {
+  const w = { availableFen: 700, frozenFen: 300 };
+  const bill: Bill = { id: "b1", jobId: "j1", frozenFen: 300, actualFen: 0, status: "running" };
+  for (const bad of [NaN, 1.5, -1]) {
+    const r = applySettle(w, bill, bad);
+    assert.equal(r.ok, false, `settle ${bad} 应被拒绝`);
+  }
+});
+
+test("applyForfeit 拒绝 NaN / 小数金额（阻断回归）", () => {
+  const w = { availableFen: 700, frozenFen: 300 };
+  const bill: Bill = { id: "b1", jobId: "j1", frozenFen: 300, actualFen: 0, status: "running" };
+  for (const bad of [NaN, 2.5]) {
+    const r = applyForfeit(w, bill, bad);
+    assert.equal(r.ok, false, `forfeit ${bad} 应被拒绝`);
+  }
+});
+
+test("账单冻结额大于钱包实际冻结额 → 拒绝（阻断回归）", () => {
+  const w = { availableFen: 700, frozenFen: 100 }; // 钱包只冻结了 100
+  const bill: Bill = { id: "b1", jobId: "j1", frozenFen: 300, actualFen: 0, status: "running" }; // 账单却冻结 300
+  const r = applySettle(w, bill, 100);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /大于钱包实际冻结额/);
+});
+
+test("isValidFen 只认非负安全整数", () => {
+  assert.equal(isValidFen(0), true);
+  assert.equal(isValidFen(100), true);
+  assert.equal(isValidFen(Number.MAX_SAFE_INTEGER), true);
+  assert.equal(isValidFen(-1), false);
+  assert.equal(isValidFen(1.5), false);
+  assert.equal(isValidFen(NaN), false);
+  assert.equal(isValidFen(Infinity), false);
+  assert.equal(isValidFen(Number.MAX_SAFE_INTEGER + 1), false);
 });
