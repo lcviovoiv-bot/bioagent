@@ -9,6 +9,7 @@ import {
   canGrant,
   satisfies,
   type RbacRole,
+  type ProtectedResourceKind,
 } from "@/lib/organizations/rbac-contract";
 
 test("层级：platform-admin 可授予 org-admin，反之不可", () => {
@@ -157,4 +158,62 @@ test("非法 granterRole 授权被拒绝（阻断回归）", () => {
   });
   assert.equal(r.ok, false);
   if (!r.ok) assert.match(r.reason, /角色非法/);
+});
+
+/* ------------------------------------------------------------------ *
+ * 阻断回归：R189 scope 校验缺陷（同 org 在身份/角色/资源校验前放行）
+ * ------------------------------------------------------------------ */
+
+test("空 userId + 同 org 不得放行（R189）", () => {
+  const r = assertScopedAccess({
+    actor: { userId: "", orgId: "org-a", role: "member" },
+    resource: { kind: "file", orgId: "org-a", id: "f1" },
+  });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /userId 不能为空/);
+});
+
+test("空 orgId + 同 org 不得放行（R189）", () => {
+  const r = assertScopedAccess({
+    actor: { userId: "u1", orgId: "", role: "member" },
+    resource: { kind: "file", orgId: "", id: "f1" },
+  });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /orgId 不能为空/);
+});
+
+test("非法 role + 同 org 不得放行（R189）", () => {
+  const r = assertScopedAccess({
+    actor: { userId: "u1", orgId: "org-a", role: "super" as unknown as RbacRole },
+    resource: { kind: "file", orgId: "org-a", id: "f1" },
+  });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /非法角色/);
+});
+
+test("空 resource id + 同 org 不得放行（R189）", () => {
+  const r = assertScopedAccess({
+    actor: { userId: "u1", orgId: "org-a", role: "member" },
+    resource: { kind: "machine", orgId: "org-a", id: "" },
+  });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /资源标识缺失/);
+});
+
+test("非法 resource kind + 同 org 不得放行（R189）", () => {
+  const r = assertScopedAccess({
+    actor: { userId: "u1", orgId: "org-a", role: "member" },
+    resource: { kind: "bucket" as unknown as ProtectedResourceKind, orgId: "org-a", id: "b1" },
+  });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /非法资源种类/);
+});
+
+test("空 resource.orgId + 同 org 不得放行（R189）", () => {
+  const r = assertScopedAccess({
+    actor: { userId: "u1", orgId: "org-a", role: "member" },
+    resource: { kind: "id", orgId: "", id: "i1" },
+  });
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.match(r.reason, /资源归属组织缺失/);
 });
