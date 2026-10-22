@@ -5,16 +5,30 @@ import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import { useRouter } from "next/navigation";
 import {
+  ArrowUpDown,
+  Columns2,
   Copy,
+  Download,
   GitFork,
+  List,
   RefreshCw,
   Search,
+  ShieldCheck,
   ThumbsDown,
   ThumbsUp,
   X,
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
-import { ChatTopbar, Composer, SectionBar } from "@/components/workbench/biomni/shell";
+import { cn } from "@/lib/utils";
+import {
+  ChatTopbar,
+  Composer,
+  HResizer,
+  IconButton,
+  SectionBar,
+  useDragHeight,
+} from "@/components/workbench/biomni/shell";
+import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
 import {
   LAYOUT_PANELS,
   LayoutMenu,
@@ -120,6 +134,14 @@ const TIPS = [
   "把数据集拖进云盘，对话里就能直接引用",
 ];
 
+/** 输入卡上方的「后续问题」建议，点一下直接填进输入框。 */
+const FOLLOWUPS = [
+  "我有一个数据集或项目，想请你分析？",
+  "帮我设计一个差异表达分析方案",
+  "这个靶点有哪些已知的成药性证据？",
+  "把这套分析整理成可复现的流水线",
+];
+
 
 /** 各分区的空态文案，取自平台 i18n（taskView 段）原文。 */
 const PANEL_EMPTY: Record<LayoutPanelKey, { title: string; hint: string }> = {
@@ -127,8 +149,250 @@ const PANEL_EMPTY: Record<LayoutPanelKey, { title: string; hint: string }> = {
   results: { title: "暂无结果", hint: "文件将显示在此处" },
   compute: { title: "暂无计算资源", hint: "启动代码执行后会显示机器与后台进程" },
   notes: { title: "暂无笔记", hint: "为此会话添加笔记（支持 Markdown）" },
-  hpc: { title: "暂无HPC作业", hint: "提交后作业将显示在此处" },
+  hpc: { title: "暂无 HPC 作业", hint: "提交后作业将显示在此处" },
 };
+
+/** 计算面板的四个页签（对应平台文档里的 machines/background/jobs/runs）。 */
+const COMPUTE_TABS = [
+  { key: "machines", label: "机器", count: 1 },
+  { key: "background", label: "后台", count: 0 },
+  { key: "jobs", label: "作业", count: 0 },
+  { key: "runs", label: "运行", count: 0 },
+] as const;
+
+type ComputeTabKey = (typeof COMPUTE_TABS)[number]["key"];
+
+function ComputePanelBody() {
+  const [tab, setTab] = useState<ComputeTabKey>("machines");
+  return (
+    <div className="flex min-h-0 flex-1 flex-col text-left">
+      <div className="flex flex-shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border/60 px-2 py-1">
+        {COMPUTE_TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setTab(t.key)}
+            className={cn(
+              "inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs transition-colors",
+              tab === t.key
+                ? "bg-input font-medium text-foreground"
+                : "text-muted-foreground hover:bg-accent",
+            )}
+          >
+            {t.label}
+            <span className="text-[10px] text-muted-foreground/70">{t.count}</span>
+          </button>
+        ))}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        {tab === "machines" ? (
+          <div className="flex items-center gap-2 rounded px-2 py-1.5 text-sm transition-colors hover:bg-muted/50">
+            <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-muted-foreground/50" />
+            <span className="min-w-0 flex-1 truncate">worker-0</span>
+            <span className="flex-shrink-0 text-xs text-muted-foreground">已休眠</span>
+          </div>
+        ) : (
+          <p className="px-2 py-6 text-center text-xs text-muted-foreground">
+            {tab === "background" && "暂无后台进程"}
+            {tab === "jobs" && "暂无作业"}
+            {tab === "runs" && "暂无运行中的任务"}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 右侧分区里"结果"那一块带工具条（搜索 / 视图 / 排序），其余只有空态。 */
+function ResultsToolbar({
+  filter,
+  onFilter,
+  sortAsc,
+  onToggleSort,
+  count,
+}: {
+  filter: string;
+  onFilter: (v: string) => void;
+  sortAsc: boolean;
+  onToggleSort: () => void;
+  count: number;
+}) {
+  const [view, setView] = useState<"list" | "columns">("list");
+  return (
+    <>
+      <div className="flex flex-shrink-0 items-center gap-1 border-b border-border/60 px-2 py-1">
+        <IconButton title="刷新">
+          <RefreshCw className="h-3.5 w-3.5" />
+        </IconButton>
+        <div className="flex items-center gap-0.5 rounded-md bg-foreground/[0.08] p-0.5">
+          <IconButton title="列表视图" active={view === "list"} onClick={() => setView("list")}>
+            <List className="h-3.5 w-3.5" />
+          </IconButton>
+          <IconButton title="分栏视图" active={view === "columns"} onClick={() => setView("columns")}>
+            <Columns2 className="h-3.5 w-3.5" />
+          </IconButton>
+        </div>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={onToggleSort}
+          className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          aria-label={`按时间${sortAsc ? "倒序" : "正序"}排列`}
+        >
+          <ArrowUpDown className="h-3 w-3" />
+          时间
+        </button>
+        <IconButton title="下载全部">
+          <Download className="h-3.5 w-3.5" />
+        </IconButton>
+      </div>
+      <div className="flex-shrink-0 px-2 pb-1 pt-1.5">
+        <div className="relative">
+          <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={filter}
+            onChange={(e) => onFilter(e.target.value)}
+            placeholder="筛选文件…"
+            aria-label="筛选文件"
+            className="h-7 w-full rounded border border-border bg-muted/50 pl-7 pr-7 text-xs outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+          />
+          {filter && (
+            <button
+              type="button"
+              onClick={() => onFilter("")}
+              aria-label="清除筛选"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+        <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+          <span className="truncate">共 {count} 项</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/**
+ * 右侧单个分区 —— 除首个外都可上下拖拽调高（高度记在 localStorage）。
+ * 首个分区 flex-1，自动吃掉剩余空间。
+ */
+function DockPanel({
+  index,
+  panelKey,
+  label,
+  files,
+  empty,
+  onClose,
+}: {
+  index: number;
+  panelKey: LayoutPanelKey;
+  label: string;
+  files: { name: string; time: string }[];
+  empty: { title: string; hint: string };
+  onClose: () => void;
+}) {
+  const first = index === 0;
+  const drag = useDragHeight(220, 90, 720, `bioagent.dock.${panelKey}`);
+  const [filter, setFilter] = useState("");
+  const [sortAsc, setSortAsc] = useState(false);
+  const isResults = panelKey === "results";
+
+  const shown = useMemo(() => {
+    const k = filter.trim().toLowerCase();
+    const list = k ? files.filter((f) => f.name.toLowerCase().includes(k)) : files.slice();
+    return sortAsc ? list : list.reverse();
+  }, [files, filter, sortAsc]);
+
+  return (
+    <>
+      {!first && (
+        <HResizer
+          label={`调整${label}区高度`}
+          dragging={drag.active}
+          onPointerDown={drag.onPointerDown}
+          onKeyDown={drag.onKeyDown}
+        />
+      )}
+      <div
+        className={cn(
+          "flex min-h-0 flex-col overflow-hidden",
+          first ? "flex-1" : "flex-shrink-0",
+        )}
+        style={first ? undefined : { height: drag.height }}
+      >
+        <SectionBar
+          title={label}
+          right={
+            <>
+              {isResults && (
+                <>
+                  <IconButton title="刷新">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </IconButton>
+                  <button
+                    type="button"
+                    onClick={() => setSortAsc((v) => !v)}
+                    className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <ArrowUpDown className="h-3 w-3" />
+                    时间
+                  </button>
+                  <IconButton title="下载全部">
+                    <Download className="h-3.5 w-3.5" />
+                  </IconButton>
+                </>
+              )}
+              <button
+                type="button"
+                aria-label={`隐藏${label}`}
+                onClick={onClose}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </>
+          }
+        />
+        {isResults && (
+          <ResultsToolbar
+            filter={filter}
+            onFilter={setFilter}
+            sortAsc={sortAsc}
+            onToggleSort={() => setSortAsc((v) => !v)}
+            count={shown.length}
+          />
+        )}
+        {panelKey === "compute" ? (
+          <ComputePanelBody />
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto p-3 text-center text-xs text-muted-foreground">
+            {isResults && shown.length > 0 ? (
+              <div className="space-y-0.5 text-left">
+                {shown.map((f) => (
+                  <div
+                    key={f.name}
+                    className="flex min-w-0 items-center gap-2 rounded px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted/50"
+                  >
+                    <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                    <span className="flex-shrink-0 text-xs text-muted-foreground">{f.time}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-1">
+                <p className="text-sm text-foreground">{empty.title}</p>
+                <p className="text-xs text-muted-foreground/70">{empty.hint}</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
 
 export function ChatView({
   conversationId,
@@ -146,6 +410,8 @@ export function ChatView({
   const [shareOpen, setShareOpen] = useState(false);
   const [tipIndex, setTipIndex] = useState(0);
   const [title, setTitle] = useState(taskTitle);
+  /** 右侧「结果」区的文件列表 —— 与侧栏云盘同源（/api/projects） */
+  const [projectFiles, setProjectFiles] = useState<{ name: string; time: string }[]>([]);
 
   // 模型档位 + 布局面板显隐（对应顶栏「布局」与输入卡「标准」）
   const [modelTier, setModelTier] = useState<ModelTier>("standard");
@@ -204,6 +470,26 @@ export function ChatView({
     setMessages([]);
     void loadMessages(conversationId);
   }, [conversationId, loadMessages]);
+
+  const loadFiles = useCallback(async () => {
+    try {
+      const res = await fetch("/api/projects", { headers: authHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      setProjectFiles(
+        (data.files || []).map((f: { name: string; createdAt?: string }) => ({
+          name: f.name,
+          time: relativeTime(f.createdAt),
+        })),
+      );
+    } catch {
+      /* 文件列表取不到就保持空，不影响对话 */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadFiles();
+  }, [loadFiles, conversationId]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setTipIndex((i) => (i + 1) % TIPS.length), 9000);
@@ -316,31 +602,23 @@ export function ChatView({
             model={modelTier === "max" ? "Max" : "标准"}
             onModelChange={setModelAnchor}
             tip={TIPS[tipIndex]}
+            followups={FOLLOWUPS}
+            onPersonalize={() => router.push("/workbench/settings/personalization")}
           />
         </div>
 
         {openPanels.length > 0 && (
           <div className="hidden w-[300px] shrink-0 flex-col overflow-hidden border-l border-border bg-background lg:flex">
-            {openPanels.map((p) => (
-              <div key={p.key} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                <SectionBar
-                  title={p.label}
-                  right={
-                    <button
-                      type="button"
-                      aria-label={`隐藏${p.label}`}
-                      onClick={() => setPanels((v) => ({ ...v, [p.key]: false }))}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  }
-                />
-                <div className="min-h-0 flex-1 overflow-y-auto p-4 text-center text-xs text-muted-foreground">
-                  <p>{PANEL_EMPTY[p.key].title}</p>
-                  <p className="mt-1 text-muted-foreground/70">{PANEL_EMPTY[p.key].hint}</p>
-                </div>
-              </div>
+            {openPanels.map((p, i) => (
+              <DockPanel
+                key={p.key}
+                index={i}
+                panelKey={p.key}
+                label={p.label}
+                files={projectFiles}
+                empty={PANEL_EMPTY[p.key]}
+                onClose={() => setPanels((v) => ({ ...v, [p.key]: false }))}
+              />
             ))}
           </div>
         )}
@@ -420,6 +698,14 @@ function MessageRow({ message }: { message: ChatMessage }) {
 
           <div className="mt-2 flex items-center justify-end">
             <div className="flex items-center gap-1">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                审查
+              </button>
+              <div className="mx-1.5 h-4 w-px bg-border/50" />
               <button
                 type="button"
                 aria-label="赞"

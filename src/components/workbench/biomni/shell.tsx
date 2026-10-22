@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRightLeft,
   ArrowUpDown,
+  Bookmark,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -254,6 +255,129 @@ export function useDragWidth(initial: number, min: number, max: number) {
 }
 
 /* ------------------------------------------------------------------ *
+ * 可拖拽分隔条（垂直）—— 侧栏「任务 / 云盘」与右侧面板共用
+ * 拖拽条在下方内容之上：向下拖 = 下方内容变矮，向上拖 = 变高。
+ * ------------------------------------------------------------------ */
+
+export function useDragHeight(
+  initial: number,
+  min: number,
+  max: number,
+  storageKey?: string,
+) {
+  const [height, setHeight] = useState(initial);
+  const dragging = useRef(false);
+  const startY = useRef(0);
+  const startH = useRef(initial);
+  const [active, setActive] = useState(false);
+
+  // 恢复上次的手工高度（同一浏览器里保持用户习惯）
+  useEffect(() => {
+    if (!storageKey) return;
+    const raw = window.localStorage.getItem(storageKey);
+    const n = raw ? Number.parseInt(raw, 10) : Number.NaN;
+    if (Number.isFinite(n)) setHeight(Math.min(max, Math.max(min, n)));
+  }, [storageKey, min, max]);
+
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      dragging.current = true;
+      setActive(true);
+      startY.current = e.clientY;
+      startH.current = height;
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+    },
+    [height],
+  );
+
+  useEffect(() => {
+    function move(e: PointerEvent) {
+      if (!dragging.current) return;
+      const next = startH.current - (e.clientY - startY.current);
+      setHeight(Math.min(max, Math.max(min, next)));
+    }
+    function up() {
+      if (!dragging.current) return;
+      dragging.current = false;
+      setActive(false);
+      setHeight((h) => {
+        if (storageKey) window.localStorage.setItem(storageKey, String(Math.round(h)));
+        return h;
+      });
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+  }, [max, min, storageKey]);
+
+  /** 键盘可用：↑ 变高 / ↓ 变矮，Home 复位 */
+  const onKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const step = e.shiftKey ? 48 : 12;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const delta = e.key === "ArrowUp" ? step : -step;
+        setHeight((h) => {
+          const next = Math.min(max, Math.max(min, h + delta));
+          if (storageKey) window.localStorage.setItem(storageKey, String(next));
+          return next;
+        });
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        setHeight(initial);
+        if (storageKey) window.localStorage.setItem(storageKey, String(initial));
+      }
+    },
+    [initial, max, min, storageKey],
+  );
+
+  return { height, active, onPointerDown, onKeyDown };
+}
+
+/** 横向分隔条本体：1px 静止，hover/拖拽时加粗并高亮。 */
+export function HResizer({
+  label,
+  dragging,
+  onPointerDown,
+  onKeyDown,
+}: {
+  label: string;
+  dragging?: boolean;
+  onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => void;
+}) {
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label={label}
+      tabIndex={0}
+      onPointerDown={onPointerDown}
+      onKeyDown={onKeyDown}
+      className={cn(
+        "group relative h-px flex-shrink-0 cursor-row-resize bg-border outline-none transition-colors",
+        "hover:bg-primary/60 focus-visible:bg-primary",
+        dragging && "bg-primary",
+      )}
+    >
+      {/* 命中区放大到 7px，视觉上仍是 1px */}
+      <span className="absolute inset-x-0 -top-[3px] -bottom-[3px]" />
+      <span
+        className={cn(
+          "pointer-events-none absolute left-1/2 top-1/2 h-1 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary opacity-0 transition-opacity",
+          "group-hover:opacity-100 group-focus-visible:opacity-100",
+          dragging && "opacity-100",
+        )}
+      />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
  * 文件行 —— 云盘列表 / 结果列表共用的排版
  * ------------------------------------------------------------------ */
 
@@ -420,6 +544,8 @@ export function Composer({
   model,
   onModelChange,
   tip,
+  followups,
+  onPersonalize,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -430,8 +556,13 @@ export function Composer({
   model: string;
   onModelChange: (anchor: AnchorBox) => void;
   tip: string;
+  /** 输入卡上方的「后续问题」建议列表 */
+  followups?: string[];
+  /** 输入卡内「个性化设置」入口 */
+  onPersonalize?: () => void;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
+  const [followOpen, setFollowOpen] = useState(true);
 
   useEffect(() => {
     const el = ref.current;
@@ -446,6 +577,42 @@ export function Composer({
         <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
         <span className="transition-opacity duration-300">{tip}</span>
       </div>
+
+      {/* 后续问题 */}
+      {followups && followups.length > 0 && (
+        <div className="mx-1 mb-2 overflow-hidden rounded-lg border border-border bg-muted/40">
+          <button
+            type="button"
+            onClick={() => setFollowOpen((v) => !v)}
+            aria-expanded={followOpen}
+            className="flex w-full items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-accent/60"
+          >
+            <Bookmark className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+            <span className="flex-1 text-left font-medium">后续问题</span>
+            <ChevronDown
+              className={cn(
+                "h-3.5 w-3.5 flex-shrink-0 text-muted-foreground transition-transform",
+                !followOpen && "-rotate-90",
+              )}
+            />
+          </button>
+          {followOpen && (
+            <ul className="space-y-0.5 px-3 pb-2">
+              {followups.map((q) => (
+                <li key={q}>
+                  <button
+                    type="button"
+                    onClick={() => onChange(q)}
+                    className="w-full truncate rounded px-1 py-1 text-left text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+                  >
+                    {q}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="pb-4 space-y-2">
         <div className="relative">
@@ -471,6 +638,19 @@ export function Composer({
                     }}
                     className="w-full resize-none overflow-y-auto break-words whitespace-pre-wrap bg-transparent px-4 pb-0 pt-2 text-base leading-normal outline-none"
                   />
+                </div>
+
+                {/* 个性化设置入口：定制输出格式、语言等 */}
+                <div className="flex items-center gap-1.5 px-3 pb-1 text-xs text-muted-foreground">
+                  <Settings2 className="h-3 w-3 flex-shrink-0" />
+                  <span className="min-w-0 truncate">定制输出格式、编码语言等，更多设置见</span>
+                  <button
+                    type="button"
+                    onClick={onPersonalize}
+                    className="flex-shrink-0 underline decoration-dotted underline-offset-2 transition-colors hover:text-foreground"
+                  >
+                    个性化设置
+                  </button>
                 </div>
 
                 <div className="flex items-center justify-between gap-2">

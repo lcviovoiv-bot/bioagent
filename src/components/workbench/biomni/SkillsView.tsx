@@ -4,16 +4,17 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, Plus, Search } from "lucide-react";
 import { BIOAGENT_SKILLS, SKILL_CATEGORIES } from "@/lib/biomni/skills-index";
+import { categoryZh, skillDescZh, updatedZh } from "@/lib/biomni/skills-i18n";
 import { cn } from "@/lib/utils";
 
 /* 复刻 /skills（Skill Hub）：抬头 + 搜索 + Source 筛选行 + 卡片网格 */
 
 const SOURCES = [
-  { id: "all", label: "All", count: BIOAGENT_SKILLS.length },
-  { id: "mine", label: "Mine", count: 0 },
+  { id: "all", label: "全部", count: BIOAGENT_SKILLS.length },
+  { id: "mine", label: "我的", count: 0 },
   { id: "lab", label: "BioAgent Lab", count: BIOAGENT_SKILLS.length },
-  { id: "team", label: "Team", count: 0 },
-  { id: "community", label: "Community", count: 0 },
+  { id: "team", label: "团队", count: 0 },
+  { id: "community", label: "社区", count: 0 },
 ];
 
 export function SkillsView() {
@@ -31,7 +32,9 @@ export function SkillsView() {
       return (
         s.name.toLowerCase().includes(k) ||
         s.description.toLowerCase().includes(k) ||
-        s.category.toLowerCase().includes(k)
+        skillDescZh(s.id, s.description).toLowerCase().includes(k) ||
+        s.category.toLowerCase().includes(k) ||
+        categoryZh(s.category).includes(k)
       );
     });
   }, [category, q, source]);
@@ -47,7 +50,7 @@ export function SkillsView() {
                 <div className="mb-6 flex items-center gap-4">
                   <div className="flex min-w-0 flex-col">
                     <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                      Skill Hub
+                      技能中心
                     </span>
                     <h1 className="truncate text-2xl font-normal leading-tight">技能</h1>
                   </div>
@@ -57,7 +60,7 @@ export function SkillsView() {
                     className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
                   >
                     <Plus className="h-4 w-4" />
-                    New skill
+                    新建技能
                   </button>
                 </div>
 
@@ -76,7 +79,7 @@ export function SkillsView() {
                 {/* Source 行 */}
                 <div className="mb-8 flex flex-wrap items-center gap-3">
                   <span className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                    Source
+                    来源
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {SOURCES.map((s) => {
@@ -114,7 +117,7 @@ export function SkillsView() {
                         onClick={() => setCatOpen((v) => !v)}
                         className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm transition-colors hover:bg-muted"
                       >
-                        <span>{category || "全部分类"}</span>
+                        <span>{category ? categoryZh(category) : "全部分类"}</span>
                         <ChevronDown className="h-4 w-4 opacity-50" />
                       </button>
                       {catOpen && (
@@ -140,7 +143,7 @@ export function SkillsView() {
                               }}
                               className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
                             >
-                              <span className="truncate">{c}</span>
+                              <span className="truncate">{categoryZh(c)}</span>
                               {category === c && <Check className="h-3.5 w-3.5 shrink-0" />}
                             </button>
                           ))}
@@ -164,7 +167,7 @@ export function SkillsView() {
                         </span>
                         <span className="text-lg">来自 BioAgent Lab</span>
                         <span className="text-[11px] text-muted-foreground">
-                          {list.length} on
+                          {list.length} 个
                         </span>
                         <span className="h-px flex-1 bg-black/[0.14]" />
                       </div>
@@ -182,17 +185,19 @@ export function SkillsView() {
                                 </h3>
                               </Link>
                               <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                                {s.category}
+                                {categoryZh(s.category)}
                               </p>
                             </div>
                             <div className="flex shrink-0 flex-col items-end gap-1.5" />
                           </div>
 
                           <p className="mt-4 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground">
-                            {s.description}
+                            {skillDescZh(s.id, s.description)}
                           </p>
 
-                          <time className="mt-3 text-xs text-muted-foreground">{s.updated}</time>
+                          <time className="mt-3 text-xs text-muted-foreground">
+                            {updatedZh(s.updated)}
+                          </time>
 
                           <div className="mt-auto flex items-center justify-between gap-3 pt-5">
                             <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
@@ -215,11 +220,11 @@ export function SkillsView() {
                                   <Check className="h-3.5 w-3.5 text-primary group-hover/ctl:hidden" />
                                   <span className="group-hover/ctl:hidden">已启用</span>
                                   <span className="hidden text-muted-foreground group-hover/ctl:inline">
-                                    Disable
+                                    停用
                                   </span>
                                 </>
                               ) : (
-                                "Enable"
+                                "启用"
                               )}
                             </button>
                           </div>

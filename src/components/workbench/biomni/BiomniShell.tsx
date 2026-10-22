@@ -17,10 +17,12 @@ import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 import {
   DriveFileRow,
+  HResizer,
   IconButton,
   Rail,
   SectionBar,
   type RailKey,
+  useDragHeight,
   useDragWidth,
 } from "@/components/workbench/biomni/shell";
 import {
@@ -109,6 +111,8 @@ export function BioAgentShell({
   const [helpAnchor, setHelpAnchor] = useState<AnchorRect | null>(null);
 
   const sidebar = useDragWidth(300, 220, 460);
+  /** 云盘区高度可手工拖拽，默认 260px，范围 120~640 */
+  const drive = useDragHeight(260, 120, 640, "bioagent.sidebar.driveHeight");
 
   const load = useCallback(async () => {
     try {
@@ -253,12 +257,11 @@ export function BioAgentShell({
         </div>
 
         {/* 任务 */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-[120px] flex-1 flex-col overflow-hidden">
           <SectionBar
             title="任务"
             collapsed={tasksCollapsed}
             onToggle={() => setTasksCollapsed((v) => !v)}
-            className="border-t border-t-black/5"
             right={
               <>
                 {variant === "project" && (
@@ -357,15 +360,22 @@ export function BioAgentShell({
           )}
         </div>
 
-        <div className="h-px flex-shrink-0 cursor-row-resize bg-black transition-all hover:h-1 hover:bg-primary/30" />
+        <HResizer
+          label="调整云盘区高度"
+          dragging={drive.active}
+          onPointerDown={drive.onPointerDown}
+          onKeyDown={drive.onKeyDown}
+        />
 
-        {/* 云盘 */}
-        <div className="flex min-h-0 flex-col">
+        {/* 云盘 —— 高度可拖拽；折叠时回落到标题栏高度 */}
+        <div
+          className="flex min-h-0 flex-shrink-0 flex-col overflow-hidden"
+          style={driveCollapsed ? undefined : { height: drive.height }}
+        >
           <SectionBar
             title="云盘"
             collapsed={driveCollapsed}
             onToggle={() => setDriveCollapsed((v) => !v)}
-            className={cn(variant === "project" && "border-b-2 border-b-primary/30")}
             right={
               <>
                 <IconButton title="搜索文件">
@@ -415,7 +425,7 @@ export function BioAgentShell({
                   >
                     已发布结果
                     <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground">
-                      New
+                      新
                     </span>
                   </button>
                 </div>
