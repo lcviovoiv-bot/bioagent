@@ -35,6 +35,13 @@ export function satisfies(role: RbacRole, min: RbacRole): boolean {
 /** 受保护资源类别：ID（标识）、文件（数据）、机器（计算资源）。 */
 export type ProtectedResourceKind = "id" | "file" | "machine";
 
+/** 合法资源类别枚举（fail-closed 守卫用）。 */
+const RESOURCE_KINDS: readonly ProtectedResourceKind[] = ["id", "file", "machine"];
+
+function isResourceKind(v: unknown): v is ProtectedResourceKind {
+  return typeof v === "string" && (RESOURCE_KINDS as readonly string[]).includes(v);
+}
+
 /** 一个受保护资源。 */
 export interface ProtectedResource {
   kind: ProtectedResourceKind;
@@ -53,8 +60,36 @@ export interface CrossOrgAccess {
 /**
  * 跨组织 ID/文件/机器校验：只有 platform-admin 可跨组织访问；
  * org-admin 与 member 仅限本组织。这是 T31 的核心边界。
+ *
+ * fail-closed 顺序：先校验「授权主体与资源是否合法」——身份非空、角色在枚举内、
+ * 资源种类在枚举内、标识非空——再判断 scope。不能因为 `actor.orgId === resource.orgId`
+ * 就直接放行，否则空 userId/orgId、非法 role、空 resource id 在同 org 字符串时
+ * 会被静默通过（客户端提交的 role/org 不能成为授权依据）。
  */
 export function assertScopedAccess(req: CrossOrgAccess): { ok: true } | { ok: false; reason: string } {
+  // 1. 身份：userId 与 orgId 必须非空，否则无法建立授权主体。
+  if (!req.actor.userId.trim()) {
+    return { ok: false, reason: "授权主体缺失：userId 不能为空" };
+  }
+  if (!req.actor.orgId.trim()) {
+    return { ok: false, reason: "授权主体缺失：orgId 不能为空" };
+  }
+  // 2. 角色：必须是合法 RBAC 角色枚举，客户端提交的任意字符串不能作为授权依据。
+  if (!isRbacRole(req.actor.role)) {
+    return { ok: false, reason: `非法角色：${String(req.actor.role)} 不在 member/org-admin/platform-admin 内` };
+  }
+  // 3. 资源：种类必须是受保护类别之一，且标识非空。
+  if (!isResourceKind(req.resource.kind)) {
+    return { ok: false, reason: `非法资源种类：${String(req.resource.kind)} 不在 id/file/machine 内` };
+  }
+  if (!req.resource.id.trim()) {
+    return { ok: false, reason: `资源标识缺失：${req.resource.kind} 的 id 不能为空` };
+  }
+  if (!req.resource.orgId.trim()) {
+    return { ok: false, reason: "资源归属组织缺失：resource.orgId 不能为空" };
+  }
+
+  // 4. scope：同组织放行；跨组织仅 platform-admin 放行。
   const sameOrg = req.actor.orgId === req.resource.orgId;
   if (sameOrg) return { ok: true };
   if (req.actor.role === "platform-admin") return { ok: true };
