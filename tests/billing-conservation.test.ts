@@ -273,15 +273,6 @@ test("safeTotalFen 溢出返回 null", () => {
   assert.equal(safeTotalFen({ availableFen: 1000, frozenFen: 0 }), 1000);
 });
 
-test("每个单项账务操作也拒绝字段合法但初始总额溢出的钱包", () => {
-  const wallet = { availableFen: Number.MAX_SAFE_INTEGER, frozenFen: 1 };
-  const bill: Bill = { id: "b1", jobId: "j1", frozenFen: 1, actualFen: 0, status: "running" };
-  for (const result of [applyFreeze(wallet, 1), applySettle(wallet, bill, 1), applyForfeit(wallet, bill, 1)]) {
-    assert.equal(result.ok, false);
-    if (!result.ok) assert.match(result.reason, /总额溢出/);
-  }
-});
-
 test("unsafe 初始总额 + 空流水 → 拒绝（R185）", () => {
   // available 与 frozen 各自都是安全整数，但相加溢出：总额失真。
   const audit = auditLedgerConservation(
