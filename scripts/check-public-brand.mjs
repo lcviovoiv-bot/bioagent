@@ -15,8 +15,8 @@ const CODE_EXT = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".py", ".json"])
 // - The pipeline id biogenius-v1 stays. Chat and billing route on that id.
 // - Paths under vendor/ and upstream/ are third-party trees. They are outside
 //   these roots. The path check blocks a later root change from pulling them in.
-// - src/lib/geo/facts.ts names the old domain in one disambiguation sentence.
-//   public/llms.txt line 11 copies that sentence.
+// - Public copy must not name the former registry host. PATTERN still matches
+//   that host so a regression fails this check.
 // - public/llms.txt lines 23 and 24 are the X account @BioGeniusDaily.
 //   Commit 260a325 kept that account. src/lib/geo/facts.ts stores the same URLs.
 // - src/lib/geo/faq.ts line 54 names the unrelated product BioGeniusAI.
@@ -230,7 +230,6 @@ function allowed(rel, text, index) {
   if (idStart !== -1 && index >= idStart && index < idStart + "biogenius-v1".length) return true;
 
   const line = lineAt(text, index);
-  if (line.includes("原 biogenius.online") && line.includes("BDG BioGeniusAI")) return true;
   if (token === "BioGeniusDaily" && (rel === "public/llms.txt" || rel === "src/lib/geo/facts.ts")) return true;
   if (token === "BioGeniusAI" && (rel === "src/lib/geo/faq.ts" || rel === "src/lib/geo/facts.ts" || rel === "public/llms.txt")) return true;
   if (token === "BioGenius" && text.slice(Math.max(0, index - 2), index) === "X-" && line.includes("X-BioGenius-Gateway-Token")) {
@@ -266,7 +265,7 @@ const hits = files.flatMap(collect);
 
 if (hits.length > 0) {
   console.error(
-    `Public copy still says BioGenius or biogenius.online (${hits.length}). Use PRODUCT_NAME_EN from src/lib/brand.ts and SITE_ORIGIN from src/lib/geo/facts.ts.`,
+    `Public copy still uses a retired brand or host (${hits.length}). Use PRODUCT_NAME_EN from src/lib/brand.ts and SITE_ORIGIN from src/lib/geo/facts.ts.`,
   );
   for (const hit of hits) console.error(`  ${hit.rel}:${hit.line}: ${hit.snippet}`);
   process.exit(1);
