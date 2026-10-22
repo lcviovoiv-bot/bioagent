@@ -149,6 +149,12 @@ export function assertActionAuthorized(
   req: PermissionRequest,
   actorRole: string,
 ): { ok: true } | { ok: false; reason: string } {
+  if (![req.actor.userId, req.actor.orgId, req.targetOrgId].every((id) => typeof id === "string" && id.trim().length > 0)) {
+    return { ok: false, reason: "授权主体或目标组织标识不完整" };
+  }
+  if (!["manage", "share", "export"].includes(req.action)) {
+    return { ok: false, reason: "非法权限操作" };
+  }
   // 非法角色枚举必须显式拒绝：运行时可能传入未在 ORG_ROLES 内的值，
   // 不能因 rank 查表得 undefined 而 fail-open 放行（fail-closed）。
   if (!isOrgRole(actorRole)) {
