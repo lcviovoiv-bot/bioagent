@@ -75,13 +75,16 @@ export function applyFreeze(
   if (w.availableFen < freezeFen) {
     return { ok: false, reason: `余额不足：需冻结 ${freezeFen} 分，可用 ${w.availableFen} 分` };
   }
-  return {
-    ok: true,
-    next: {
-      availableFen: w.availableFen - freezeFen,
-      frozenFen: w.frozenFen + freezeFen,
-    },
+  const next: WalletState = {
+    availableFen: w.availableFen - freezeFen,
+    frozenFen: w.frozenFen + freezeFen,
   };
+  // 冻结结果仍可能是非法值：frozenFen + freezeFen 相加可溢出 MAX_SAFE_INTEGER
+  // （例如 frozenFen 已接近安全整数上限时，+1 即得 unsafe integer）。结果字段
+  // 必须再次经过合法性校验，而非把溢出的 unsafe integer 当作合法余额返回。
+  const nextErr = validateWallet(next);
+  if (nextErr) return { ok: false, reason: `冻结结果非法：${nextErr}` };
+  return { ok: true, next };
 }
 
 /**
