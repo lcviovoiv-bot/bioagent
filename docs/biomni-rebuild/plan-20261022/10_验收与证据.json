@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "snapshot_at": "2026-10-22T08:31:52.104137+08:00",
+  "snapshot_at": "2026-10-22T13:15:37.477515+08:00",
   "rule": "子测试通过不等于整个A组通过；blocked不等于完成；差异需用户明确接受",
   "acceptance_groups": [
     {
@@ -435,7 +435,7 @@
       "status": "partial",
       "fully_accepted": false,
       "evidence": [
-        "基础org/admin模型；188/189新增合同未复审"
+        "基础org/admin模型；188/189合同本轮只读审查，仍不等于真实路由验收"
       ],
       "required_next_evidence": [
         "真实角色完整read/write矩阵、跨组织对象ID、共享/导出/撤权及服务端审计"
@@ -532,7 +532,7 @@
       "status": "partial",
       "fully_accepted": false,
       "evidence": [
-        "10类部分路径元数据与registry逻辑preflight；190未审；资源未本轮验证"
+        "190/196挂载合同本轮已审；无真实只读挂载和10类资源本轮可用证据"
       ],
       "required_next_evidence": [
         "每类登记未知；上线项manifest/hash/兼容/只读实际挂载与最小工具调用；GPU真实验证"

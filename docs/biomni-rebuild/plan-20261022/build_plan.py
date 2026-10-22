@@ -68,7 +68,7 @@ for original in source["tasks"]:
     })
     task_by_id[t["id"]] = t
 
-issues = [
+historical_issues = [
  {"id":"R177-1","pr":177,"task":"T07","priority":"P2","location":"src/lib/agent/biomni/model-route.ts:338","problem":"安全整数token相加后结果未经校验","repro":"promptTokens=MAX_SAFE_INTEGER, completionTokens=1 => totalTokens=9007199254740992","fix":"派生总量再次normalize/范围校验；记录unknown而不是不安全整数"},
  {"id":"R177-2","pr":177,"task":"T07","priority":"P2","location":"src/lib/agent/biomni/model-route.ts:294","problem":"Custom候选无baseUrl仍被选中，阻挡有效fallback","repro":"unknown-local-model + empty credentials/required => ok:true, source:Custom","fix":"选择前校验endpoint并在ResolvedRoute保留endpoint/来源"},
  {"id":"R181-1","pr":181,"task":"T21","priority":"P2","location":"src/lib/hpc/lifecycle-contract.ts:144","problem":"只去重同序号，旧seq回调可推进状态","repro":"processed含run-42#2，再投正确签名seq1 running => advanced:true","fix":"持久lastSeq/执行身份及终态CAS，旧序号不得回退状态"},
@@ -78,13 +78,20 @@ issues = [
  {"id":"R186-1","pr":186,"task":"T24","priority":"P2","location":"src/lib/workbench/dag-machine.ts:132","problem":"非空虚构产物仍被认作可追溯","repro":"produces=['artifact:does-not-exist']的已实现CPU节点 => audit.ok:true","fix":"可信解析真实artifact并绑定owner/project/run/node；tier必须枚举有效"},
  {"id":"RCI-1","pr":None,"task":"T28","priority":"P2","location":".github/workflows/agent-guards.yml","problem":"177/181/184/185/186新增单测未被各分支CI调用","repro":"各精确SHA的.github和package.json未引用对应新测试","fix":"主控接CI测试矩阵，证明对应测试名出现在该head的成功日志，不只看green badge"}
 ]
+# Review history is retained separately; only freshly reproduced findings stay open.
+control_path = ROOT / '15_主控审查与派工.json'
+control = read(control_path) if control_path.exists() else {}
+issues = control.get('open_findings', historical_issues)
+gate_text['G0-fixes'] = '最新远端SHA残余缺陷已修复且原反例进入实际CI；历史已修项不得重复派工'
+gate_text['G0-ci'] = '177/181/184/185/186及新增199/200测试在集成head实际CI步骤执行'
+gate_text['G0-review-new'] = '188至201本轮重点PR精确SHA复审，未完整审查的旧PR明确标记'
 work = [
  ("W00","主控：锁定最新分支、保护WIP、确认集成线",["T00","T01","T02"],[],"主控","各PR快照/旧WIP去向/源码锁/增量迁移"),
- ("W01","修正模型/usage并原PR复审",["T07"],["W00"],"现有PR177实施者","model-route.ts及自身测试"),
- ("W02","修正回调序列与身份签名",["T21"],["W00"],"现有PR181实施者","lifecycle-contract.ts及自身测试"),
+ ("W01","模型旧缺陷已修：保留回归并准备真实接线",["T07"],["W00"],"模型实施者/主控复审","model-route.ts及自身测试；不得重复派已修usage/endpoint问题"),
+ ("W02","回调签名已修：强制持久序号与真实生命周期接线",["T21"],["W00"],"Qclaw待回执","lifecycle-contract.ts及自身测试"),
  ("W03","修正金额结果与审计初态",["T26"],["W00"],"现有PR185实施者","billing-conservation.ts及自身测试"),
  ("W04","DAG真实artifact证据与tier边界",["T24"],["W00"],"现有PR186实施者","dag-machine.ts及自身测试"),
- ("W05","独立审查188–190并补齐CI",["T27","T31","T37","T25","T28"],["W00"],"审查者+主控","审查只读；.github由主控唯一修改"),
+ ("W05","本轮重点18个HEAD已审：修12开项及集成CI",["T27","T31","T37","T25","T28"],["W00"],"主控审查；WB/QC修复待回执","精确分工见15/18/19；.github由主控唯一修改"),
  ("W06","隔离持久会话、三语言与准确预算/进程树",["T03","T05","T08","T09"],["W01","W02","W03","W04","W05"],"执行器agent","services/biomni-worker及独立sandbox实现"),
  ("W07","真实A1循环与模型/检索/工具桥接",["T05","T06","T07","T10","T12","T13"],["W06"],"Agent/工具agent","A1 adapter、registry及领域/MCP adapters"),
  ("W08","Airway合法输入及科学环境冻结",["T11","T14","T17"],["W00"],"科学/资源agent","输入与环境清单；先只读盘点，不自动大下载"),
@@ -116,10 +123,10 @@ existing = {
  "A11":("partial",["原Local Job/TaskBill真实账本；取消/未知结算outbox回归"],["真实Go权威/跨服务故障/部分计费/超时/重放/限额，唯一账本守恒"]),
  "A12":("partial",["187五CI全绿；增量迁移与旧guards已跑"],["最新main集成/旧WIP回归、备份恢复；登记public catalog跳过项并补足，不删除旧guard"]),
  "A13":("not_demonstrated",["第50轮token与183静态视觉合同；Research入口"],["固定视口/字体/数据真实状态逐页截图与computed style，含后台/窄屏/焦点/错误态"]),
- "A14":("partial",["基础org/admin模型；188/189新增合同未复审"],["真实角色完整read/write矩阵、跨组织对象ID、共享/导出/撤权及服务端审计"]),
+ "A14":("partial",["基础org/admin模型；188/189合同本轮只读审查，仍不等于真实路由验收"],["真实角色完整read/write矩阵、跨组织对象ID、共享/导出/撤权及服务端审计"]),
  "A15":("partial",["org timezone窗口/原子reserve与close测试"],["真实调度前限额、跨日/DST/并发/null余额/coupon/取消重试守恒，无硬编码75"]),
  "A16":("partial",["28入口目录+基础ops查询/配置页面；不是28入口全部完成"],["逐入口真实API/职责/权限/页面状态，发布回滚实际影响run；实际模型工具指标与截图"]),
- "A17":("partial",["10类部分路径元数据与registry逻辑preflight；190未审；资源未本轮验证"],["每类登记未知；上线项manifest/hash/兼容/只读实际挂载与最小工具调用；GPU真实验证"])
+ "A17":("partial",["190/196挂载合同本轮已审；无真实只读挂载和10类资源本轮可用证据"],["每类登记未知；上线项manifest/hash/兼容/只读实际挂载与最小工具调用；GPU真实验证"])
 }
 criteria = []
 for match in re.finditer(r"^- (A\d{2}) (.+)$",(OLD / "01_全面改造计划.md").read_text(encoding="utf-8-sig"),re.M):
@@ -145,7 +152,7 @@ write('13_能力后台参考库范围.json',{'schema_version':2,'snapshot_at':sn
 lock_path=ROOT/'14_执行锁.json'
 old_claims={c['package_id']:c for c in read(lock_path).get('claims',[])} if lock_path.exists() else {}
 defaults=[{'package_id':w['id'],'state':'unclaimed','owner':None,'branch':None,'base_sha':None,'owned_files':[],'started_at':None,'reviewer':None,'handoff_evidence':None} for w in packets]
-write('14_执行锁.json',{'schema_version':1,'coordinator_only':True,'snapshot_at':snapshot['captured_at'],'rule':'外部实施agent已有对应PR与工作树所有权；本文件不替他们新领任务。领取须由主控记录owner/branch/baseSHA/精确files/依赖/状态；禁止两人改同一共享文件。重建计划必须保留现有领取记录。','claims':[old_claims.get(c['package_id'],c) for c in defaults]})
+write('14_执行锁.json',{'schema_version':2,'coordinator_only':True,'snapshot_at':snapshot['captured_at'],'rule':'unclaimed仅表示旧W包没有正式登记，绝不表示相关PR无人修改。旧PR实际操作者身份待回执确认，禁止覆盖。具名派工以15中的assigned_awaiting_ack为准，未收到不记running。领取后由主控登记唯一owner/branch/baseSHA/精确files；共享CI/schema仅主控修改。重建保留现有领取记录。','named_assignment_registry':'15_主控审查与派工.json','external_pr_owner_confirmation':'pending; GitHub author account cannot identify WorkBuddy or Qclaw','claims':[old_claims.get(c['package_id'],c) for c in defaults]})
 cards=[]
 for t in plan['tasks']:
     prs=', '.join(f"[#{n}](https://github.com/lcviovoiv-bot/BioGenius/pull/{n})" for n in t['pull_requests']) or '尚无对应实施PR'
