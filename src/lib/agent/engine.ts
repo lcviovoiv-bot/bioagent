@@ -33,6 +33,7 @@ import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
 import { DATA_TOOL_NAMES, dataToolSchemas, runDataTool, type DataToolContext, type DataToolName } from "@/lib/agent/data-tools";
 import { biomniCatalogDigest, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
+import { retrieveResources, formatRetrievalAsSuggestions } from "@/lib/agent/biomni/resource-retriever";
 import { formatCitations, type KnowHowHit } from "@/lib/agent/knowhow";
 import { retrieveContext, toKnowHowHits } from "@/lib/rag/index";
 import { gpuTierLabel } from "@/lib/pipelines/analysis-chain";
@@ -995,7 +996,7 @@ async function callDeepseek(
       `当前可直接提交并完成真实计算的分析：${userRunnablePipelineLabel()}。` +
       "其他目录条目若尚未开放，应引导用户改用上述流程或 BioAgent 多智能体，不要声称已经能跑完整科学交付。" +
       "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。" +
-      PLAN_LIST_STYLE_PROMPT,
+      PLAN_LIST_STYLE_PROMPT + "\n" + formatRetrievalAsSuggestions(retrieveResources(query, { limit: 3 })),
   };
 
   const messages: LlmMessage[] = [

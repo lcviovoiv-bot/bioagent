@@ -1,7 +1,9 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "child_process";
-import { resolve } from "path";
+import { resolve, join } from "path";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { PrismaClient } from "@prisma/client";
 import { prisma } from "../src/lib/db";
 import { createAdminSession, createUserSession, hashPassword, OPS_COOKIE, SESSION_COOKIE } from "../src/lib/auth";
@@ -9,15 +11,14 @@ import { GET as getOverview } from "../src/app/api/ops/biomni/overview/route";
 import { GET as getCatalog } from "../src/app/api/ops/biomni/catalog/route";
 import { GET as getConfig, PUT as publishConfig } from "../src/app/api/ops/biomni/config/route";
 
-const dbPath = resolve(`biomni-admin-${process.pid}-${Date.now()}.db`);
-const dbFilename = dbPath.split(/[\\/]/).at(-1)!;
+const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-admin-")), "admin.db");
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
 
 before(async () => {
   const { rm } = await import("fs/promises");
-  await rm(dbFilename, { force: true }).catch(() => undefined);
-  await rm(`${dbFilename}-journal`, { force: true }).catch(() => undefined);
+  await rm(dbPath, { force: true }).catch(() => undefined);
+  await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
   execFileSync("python", ["-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA user_version=0'); c.close()", dbPath], { stdio: "inherit" });
   execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
@@ -28,8 +29,8 @@ before(async () => {
 after(async () => {
   const { unlink } = await import("fs/promises");
   await prisma.$disconnect().catch(() => undefined);
-  await unlink(dbFilename).catch(() => undefined);
-  await unlink(`${dbFilename}-journal`).catch(() => undefined);
+  await unlink(dbPath).catch(() => undefined);
+  await unlink(`${dbPath}-journal`).catch(() => undefined);
 });
 
 async function setup() {

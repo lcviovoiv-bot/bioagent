@@ -1,6 +1,10 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 import { prisma as appPrisma } from "../src/lib/db";
 import { createUserSession } from "../src/lib/auth";
 import { POST as createRun, GET as listRuns } from "../src/app/api/agent-runs/route";
@@ -9,26 +13,18 @@ import { POST as approvePlan } from "../src/app/api/agent-runs/[id]/plans/[revis
 import { POST as cancelRun } from "../src/app/api/agent-runs/[id]/cancel/route";
 import { GET as streamEvents } from "../src/app/api/agent-runs/[id]/events/route";
 import { runAgentWorker } from "../services/biomni-worker/worker";
+import { agentRuntimeAdapter } from "../src/lib/hpc/agent-runtime";
 
-const dbFile = `prisma/agent-runtime-${process.pid}.db`;
-const dbUrl = `file:./agent-runtime-${process.pid}.db`;
+const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-runtime-")), "runtime.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 
 before(async () => {
-  const fs = await import("node:fs/promises");
-  const path = await import("node:path");
-  await fs.rm(dbFile, { force: true });
   const sqlite = await import("node:sqlite");
-  const rawDb = new sqlite.DatabaseSync(path.resolve("prisma", `agent-runtime-${process.pid}.db`));
-  rawDb.exec(`
-    CREATE TABLE "User" ("id" TEXT PRIMARY KEY,"nickname" TEXT NOT NULL,"avatar" TEXT NOT NULL DEFAULT '',"orgName" TEXT NOT NULL,"department" TEXT NOT NULL DEFAULT '',"contactName" TEXT NOT NULL DEFAULT '',"phone" TEXT NOT NULL,"passwordHash" TEXT NOT NULL DEFAULT '',"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
-    CREATE TABLE "Project" ("id" TEXT PRIMARY KEY,"userId" TEXT NOT NULL,"name" TEXT NOT NULL,"species" TEXT NOT NULL DEFAULT '',"genomeBuild" TEXT NOT NULL DEFAULT '',"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
-    CREATE TABLE "AnalysisPlan" ("id" TEXT PRIMARY KEY,"userId" TEXT NOT NULL,"projectId" TEXT NOT NULL,"conversationId" TEXT,"pipelineId" TEXT NOT NULL,"species" TEXT NOT NULL DEFAULT '',"genomeBuild" TEXT NOT NULL DEFAULT '',"status" TEXT NOT NULL DEFAULT 'draft',"paramsJson" TEXT NOT NULL DEFAULT '{}',"cpus" INTEGER NOT NULL DEFAULT 4,"memMb" INTEGER NOT NULL DEFAULT 8192,"timeSec" INTEGER NOT NULL DEFAULT 1800,"sampleCount" INTEGER NOT NULL DEFAULT 1,"estimateFen" INTEGER NOT NULL DEFAULT 0,"workflowStage" TEXT NOT NULL DEFAULT 'plan',"workflowMetaJson" TEXT NOT NULL DEFAULT '{}',"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
-    CREATE TABLE "Session" ("id" TEXT PRIMARY KEY,"userId" TEXT NOT NULL,"tokenHash" TEXT NOT NULL UNIQUE,"expiresAt" DATETIME NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"revokedAt" DATETIME);
-  `);
-  const migration = await fs.readFile(path.resolve("prisma/sql/20261021_agent_runtime.sql"), "utf8");
-  rawDb.exec(migration);
+  const rawDb = new sqlite.DatabaseSync(dbFile);
+  rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
 });
 
 after(async () => {
@@ -43,7 +39,7 @@ async function seed() {
   testUser += 1;
   const db = new PrismaClient();
   const userId = `runtime-user-${process.pid}-${testUser}`;
-  await db.user.create({ data: { id: userId, nickname: "runtime", orgName: "test", phone: `139${String(process.pid).padStart(8, "0").slice(-8)}${testUser}` } });
+  await db.user.create({ data: { id: userId, nickname: "runtime", orgName: "test", phone: `139${String(process.pid).padStart(8, "0").slice(-8)}${testUser}`, wallet: { create: { availableFen: 50000, frozenFen: 0 } } } });
   const project = await db.project.create({ data: { userId, name: "runtime test" } });
   const plan = await db.analysisPlan.create({ data: {
     userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked",
@@ -89,7 +85,7 @@ describe("persistent Agent runtime API and worker", () => {
     assert.equal(sse.status, 200);
     const reader = sse.body!.getReader();
     let streamText = "";
-    for (let index = 0; index < 3; index += 1) {
+    for (let index = 0; index < 10 && !streamText.includes("event: plan_approved"); index += 1) {
       const chunk = await reader.read();
       if (chunk.done) break;
       streamText += new TextDecoder().decode(chunk.value);
@@ -116,6 +112,59 @@ describe("persistent Agent runtime API and worker", () => {
     const afterCancel = await db.agentRun.findFirst({ where: { id: run.id } });
     assert.equal(afterCancel?.status, "cancelled");
     assert.equal(afterCancel?.attempt, 0);
+    await db.$disconnect();
+  });
+
+  it("keeps a running lease and frozen bill until the execution owner stops", async () => {
+    const { db, userId, projectId, planId, token } = await seed();
+    const response = await createRun(new Request("http://localhost/api/agent-runs", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-running-cancel-0001" }),
+    }));
+    const { run, planRevision } = await response.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    const approved = await approvePlan(new Request("http://localhost/approve", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
+    }), ctx(run.id));
+    assert.equal(approved.status, 200, await approved.text());
+
+    const lease = "runtime-cancel-test-lease";
+    await db.agentRun.update({ where: { id: run.id }, data: { status: "running", workerLeaseToken: lease, workerLeaseUntil: new Date(Date.now() + 60_000) } });
+    const job = await db.job.findFirstOrThrow({ where: { externalId: `agent-runtime:${run.id}` }, include: { bill: true } });
+    assert.equal(job.bill?.status, "running");
+
+    const cancelled = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
+    assert.equal(cancelled.status, 200);
+    const afterApiCancel = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+    assert.equal(afterApiCancel.status, "cancelling");
+    assert.equal(afterApiCancel.workerLeaseToken, lease);
+    assert.ok(afterApiCancel.cancelRequestedAt);
+    assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId: job.id } })).status, "running");
+
+    await agentRuntimeAdapter.cancel(job.externalId!);
+    const afterAdapterCancel = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+    assert.equal(afterAdapterCancel.status, "cancelling");
+    assert.equal(afterAdapterCancel.workerLeaseToken, lease);
+    assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId: job.id } })).status, "running");
+
+    for (const unknownStatus of ["execution_unknown", "funding_unknown"] as const) {
+      await db.agentRun.update({ where: { id: run.id }, data: { status: unknownStatus, cancelRequestedAt: null, workerLeaseToken: null, workerLeaseUntil: null } });
+      const unknownCancel = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
+      assert.equal((await unknownCancel.json() as { run: { status: string } }).run.status, unknownStatus);
+      const afterUnknownApiCancel = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+      assert.ok(afterUnknownApiCancel.cancelRequestedAt);
+      assert.equal(afterUnknownApiCancel.status, unknownStatus);
+
+      await agentRuntimeAdapter.cancel(job.externalId!);
+      const afterUnknownAdapterCancel = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+      assert.equal(afterUnknownAdapterCancel.status, unknownStatus);
+      assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId: job.id } })).status, "running");
+      assert.equal((await agentRuntimeAdapter.status(job.externalId!)).status, "running");
+    }
+
+    await db.agentRun.update({ where: { id: run.id }, data: { status: "completed", workerLeaseToken: null, workerLeaseUntil: null, endedAt: new Date() } });
+    const tooLate = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
+    assert.equal((await tooLate.json() as { run: { status: string }; alreadyTerminal?: boolean }).run.status, "completed");
     await db.$disconnect();
   });
 

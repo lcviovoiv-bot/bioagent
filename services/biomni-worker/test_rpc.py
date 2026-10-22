@@ -5,6 +5,7 @@ import importlib.util
 import json
 import tempfile
 import threading
+import time
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -85,6 +86,95 @@ class RpcContractTests(unittest.TestCase):
             self.assertEqual(json.loads(response.read())["text"], "inspect a test sequence")
         self.assertEqual(self.calls, 1)
 
+    def test_authenticated_status_is_bound_to_exact_run_and_revision(self) -> None:
+        status_url = f"http://127.0.0.1:{self.server.server_port}/v1/approved-runs/{self.run_id}"
+        with self.assertRaises(HTTPError) as denied:
+            urlopen(Request(status_url, headers={"Idempotency-Key": f"{self.run_id}:1"}), timeout=5)
+        self.assertEqual(denied.exception.code, 401)
+        denied.exception.close()
+        headers = {"Authorization": f"Bearer {self.config.token}", "Idempotency-Key": f"{self.run_id}:1"}
+        with self.assertRaises(HTTPError) as missing:
+            urlopen(Request(status_url, headers=headers), timeout=5)
+        self.assertEqual(missing.exception.code, 404)
+        missing.exception.close()
+        with self.post(token=self.config.token):
+            pass
+        with urlopen(Request(status_url, headers=headers), timeout=5) as response:
+            body = json.loads(response.read())
+        self.assertEqual(body["runId"], self.run_id)
+        self.assertEqual(body["revision"], 1)
+        self.assertEqual(body["requestDigest"], rpc.canonical_digest(rpc.validate_request(self.payload, f"{self.run_id}:1", self.config)))
+        self.assertEqual(body["status"], "completed")
+        self.assertEqual(body["response"]["text"], "inspect a test sequence")
+        db = self.app._connect()
+        try:
+            completed_at = db.execute("SELECT updated_at FROM rpc_run WHERE idempotency_key=?", (f"{self.run_id}:1",)).fetchone()["updated_at"]
+        finally:
+            db.close()
+        expected_ended_at = rpc.datetime.fromtimestamp(completed_at, rpc.timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        self.assertEqual(body["endedAt"], expected_ended_at)
+
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, f"{self.run_id}:1", self.config))
+        stored_time = 1_700_000_000.125
+        db = self.app._connect()
+        try:
+            for revision, status, error_code in ((2, "failed", "a1_execution_failed"), (3, "cancelled", "cancelled"), (4, "running", None)):
+                db.execute("INSERT INTO rpc_run VALUES (?, ?, ?, NULL, ?, ?, ?)", (f"{self.run_id}:{revision}", digest, status, error_code, stored_time, stored_time))
+        finally:
+            db.close()
+        expected_stored_time = rpc.datetime.fromtimestamp(stored_time, rpc.timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        for revision, status in ((2, "failed"), (3, "cancelled"), (4, "running")):
+            with urlopen(Request(status_url, headers={"Authorization": f"Bearer {self.config.token}", "Idempotency-Key": f"{self.run_id}:{revision}"}), timeout=5) as response:
+                outcome = json.loads(response.read())
+            self.assertEqual(outcome["status"], status)
+            if status in {"failed", "cancelled"}:
+                self.assertEqual(outcome["endedAt"], expected_stored_time)
+            else:
+                self.assertNotIn("endedAt", outcome)
+            self.assertNotIn("response", outcome)
+        for wrong_key in (f"{self.run_id}:5", f"4f519a5e-85fb-4ba0-9a7e-10fd2c33dc54:1"):
+            with self.assertRaises(HTTPError) as wrong:
+                urlopen(Request(status_url, headers={"Authorization": f"Bearer {self.config.token}", "Idempotency-Key": wrong_key}), timeout=5)
+            self.assertIn(wrong.exception.code, (400, 404))
+            wrong.exception.close()
+
+    def test_stale_cancel_request_becomes_unknown_and_is_not_replayed(self) -> None:
+        key = f"{self.run_id}:1"
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
+        db = self.app._connect()
+        try:
+            db.execute("INSERT INTO rpc_run VALUES (?, ?, 'cancel_requested', NULL, 'cancel_requested', ?, ?)", (key, digest, time.time(), time.time() - self.config.execution_timeout - 31))
+        finally:
+            db.close()
+        self.app.get_status(self.run_id, key)
+        for _ in range(2):
+            with self.assertRaises(rpc.RpcError) as unknown:
+                self.app.execute(self.payload, key)
+            self.assertEqual(unknown.exception.code, "execution_outcome_unknown")
+        self.assertEqual(self.calls, 0)
+
+    def test_child_source_lock_recheck_detects_changed_source(self) -> None:
+        source = Path(self.temp.name) / "child-source"
+        (source / "biomni").mkdir(parents=True)
+        (source / "biomni" / "__init__.py").write_text("# locked\n", encoding="utf-8")
+        (source / "LICENSE").write_text("license\n", encoding="utf-8")
+        (source / "pyproject.toml").write_text("[project]\n", encoding="utf-8")
+        files = {}
+        for item in (source / "biomni").rglob("*"):
+            if item.is_file():
+                raw = item.read_bytes().replace(b"\r\n", b"\n")
+                files[item.relative_to(source).as_posix()] = rpc.hashlib.sha256(raw).hexdigest()
+        for name in ("LICENSE", "pyproject.toml"):
+            item = source / name
+            files[name] = rpc.hashlib.sha256(item.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        lock = Path(self.temp.name) / "source.lock.json"
+        lock.write_text(json.dumps({"files": files}), encoding="utf-8")
+        from a1_executor import verify_source_lock as child_verify
+        child_verify(source, lock)
+        (source / "biomni" / "__init__.py").write_text("# changed\n", encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "biomni_source_lock_mismatch"):
+            child_verify(source, lock)
+
     def test_budget_and_idempotency_payload_are_bound(self) -> None:
         bad_budget = json.loads(json.dumps(self.payload))
         bad_budget["budget"]["cpuSeconds"] = 121
@@ -104,6 +194,63 @@ class RpcContractTests(unittest.TestCase):
         self.assertEqual(json.loads(mismatch.exception.read())["error"], "idempotency_payload_mismatch")
         mismatch.exception.close()
         self.assertEqual(self.calls, 1)
+
+    def test_a1_executor_fails_closed_without_exact_tool_counter(self) -> None:
+        with self.assertRaises(rpc.RpcError) as unavailable:
+            rpc.execute_a1(
+                self.payload["plan"],
+                self.payload["budget"],
+                self.config,
+                self.run_id,
+                1,
+            )
+        self.assertEqual(unavailable.exception.status, 503)
+        self.assertEqual(unavailable.exception.code, "tool_call_budget_enforcement_unavailable")
+
+    def test_a1_executor_fails_closed_without_process_tree_proof(self) -> None:
+        old_counter = rpc.A1_TOOL_CALL_COUNTER_SUPPORTED
+        try:
+            rpc.A1_TOOL_CALL_COUNTER_SUPPORTED = True
+            with self.assertRaises(rpc.RpcError) as unavailable:
+                rpc.execute_a1(self.payload["plan"], self.payload["budget"], self.config, self.run_id, 1)
+            self.assertEqual(unavailable.exception.status, 503)
+            self.assertEqual(unavailable.exception.code, "process_tree_termination_unavailable")
+        finally:
+            rpc.A1_TOOL_CALL_COUNTER_SUPPORTED = old_counter
+
+    def test_source_lock_rejects_unlocked_import_hooks(self) -> None:
+        source_root = Path(self.temp.name) / "source"
+        source_root.mkdir()
+        (source_root / "sitecustomize.py").write_text("raise RuntimeError('unlocked')", encoding="utf-8")
+        with self.assertRaises(rpc.RpcError) as mismatch:
+            rpc.verify_source_lock(source_root)
+        self.assertEqual(mismatch.exception.code, "biomni_source_lock_mismatch")
+
+    def test_stale_running_execution_is_quarantined_and_never_replayed(self) -> None:
+        key = f"{self.run_id}:1"
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
+        db = self.app._connect()
+        try:
+            db.execute(
+                "INSERT INTO rpc_run VALUES (?, ?, 'running', NULL, NULL, ?, ?)",
+                (key, digest, time.time() - self.config.execution_timeout - 31, time.time()),
+            )
+        finally:
+            db.close()
+
+        for _ in range(2):
+            with self.assertRaises(rpc.RpcError) as unknown:
+                self.app.execute(self.payload, key)
+            self.assertEqual(unknown.exception.status, 409)
+            self.assertEqual(unknown.exception.code, "execution_outcome_unknown")
+        self.assertEqual(self.calls, 0)
+        db = self.app._connect()
+        try:
+            row = db.execute("SELECT status, error_code FROM rpc_run WHERE idempotency_key=?", (key,)).fetchone()
+        finally:
+            db.close()
+        self.assertEqual(row["status"], "execution_unknown")
+        self.assertEqual(row["error_code"], "execution_outcome_unknown")
 
     def test_executor_error_is_persisted_and_propagated_without_detail_leak(self) -> None:
         self.app.executor = lambda *_args: (_ for _ in ()).throw(RuntimeError("secret-bearing error text"))
@@ -148,17 +295,24 @@ class RpcContractTests(unittest.TestCase):
             method="DELETE",
         )
         with urlopen(delete, timeout=5) as response:
-            self.assertEqual(json.loads(response.read())["status"], "cancelled")
+            self.assertEqual(response.status, 202)
+            self.assertEqual(json.loads(response.read())["status"], "cancellation_requested")
+        db = self.app._connect()
+        try:
+            row = db.execute("SELECT status FROM rpc_run").fetchone()
+        finally:
+            db.close()
+        self.assertEqual(row["status"], "cancel_requested")
         release.set()
         request_thread.join(timeout=3)
         self.assertEqual(len(post_error), 1)
         self.assertEqual(post_error[0].code, 409)
-        self.assertEqual(json.loads(post_error[0].read())["error"], "execution_cancelled")
+        self.assertEqual(json.loads(post_error[0].read())["error"], "execution_outcome_unknown")
         post_error[0].close()
         db = self.app._connect()
         try:
             row = db.execute("SELECT status FROM rpc_run").fetchone()
-            self.assertEqual(row["status"], "cancelled")
+            self.assertEqual(row["status"], "execution_unknown")
         finally:
             db.close()
 

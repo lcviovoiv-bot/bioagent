@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS "AgentRun" (
   "idempotencyKey" TEXT NOT NULL,
   "inputHash" TEXT NOT NULL,
   "approvedPlanRevisionId" TEXT,
+  "billingJobId" TEXT UNIQUE,
+  "billingSettledAt" DATETIME,
   "budgetJson" TEXT NOT NULL DEFAULT '{}',
   "consumedJson" TEXT NOT NULL DEFAULT '{}',
   "workerLeaseToken" TEXT,
@@ -27,6 +29,7 @@ CREATE TABLE IF NOT EXISTS "AgentRun" (
 CREATE INDEX IF NOT EXISTS "AgentRun_userId_createdAt_idx" ON "AgentRun"("userId", "createdAt");
 CREATE INDEX IF NOT EXISTS "AgentRun_projectId_createdAt_idx" ON "AgentRun"("projectId", "createdAt");
 CREATE INDEX IF NOT EXISTS "AgentRun_status_workerLeaseUntil_idx" ON "AgentRun"("status", "workerLeaseUntil");
+CREATE INDEX IF NOT EXISTS "AgentRun_status_billingSettledAt_idx" ON "AgentRun"("status", "billingSettledAt");
 
 CREATE TABLE IF NOT EXISTS "AgentRunEvent" (
   "id" TEXT NOT NULL PRIMARY KEY,

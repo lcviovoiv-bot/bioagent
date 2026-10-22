@@ -1,0 +1,130 @@
+import { prisma } from "@/lib/db";
+import { freezeForPlanConfirm, closeJobBill } from "@/lib/billing/plan-confirm-freeze";
+import { reserveOrganizationUsage } from "@/lib/organizations/usage";
+import { estimateFrozenFen, coreHourFen } from "@/lib/money";
+import { pipelinePriceFen } from "@/lib/pipelines/catalog";
+import { parseWorkflowMeta } from "@/lib/workflow/stages";
+import { controlProxyEnabled } from "@/lib/control/config";
+import { InsufficientBalanceError } from "@/lib/billing/wallet";
+import { appendRunEvent } from "@/lib/agent/runtime/store";
+
+type ApprovedPlan = { id: string; pipelineId: string; projectId: string; cpus: number; memMb: number; timeSec: number; sampleCount: number; paramsJson: string };
+
+export function runtimeCostCeiling(plan: Pick<ApprovedPlan, "pipelineId" | "sampleCount" | "timeSec" | "cpus">) {
+  return estimateFrozenFen({ pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount, plan.timeSec), cpus: plan.cpus, timeSec: plan.timeSec, tokenEstimateFen: 15 });
+}
+
+/** A real Job/TaskBill bridge; no worker may run before the original ledger freezes. */
+export async function fundApprovedRuntime(input: {
+  runId: string; userId: string; plan: ApprovedPlan; request: Request;
+}) {
+  const jobId = `ar_${input.runId}`;
+  const params = JSON.parse(input.plan.paramsJson) as Record<string, unknown>;
+  if (params.organizationId !== undefined && (typeof params.organizationId !== "string" || !params.organizationId)) throw new Error("organization_id_invalid");
+  const organizationId = typeof params.organizationId === "string" ? params.organizationId : undefined;
+  const price = pipelinePriceFen(input.plan.pipelineId, input.plan.sampleCount, input.plan.timeSec);
+  const budget = { pipelinePriceFen: price, cpus: input.plan.cpus, timeSec: input.plan.timeSec, tokenEstimateFen: 15 };
+  const metadata = { agentRuntimeRunId: input.runId, organizationId, billingAuthority: controlProxyEnabled() ? "control" : "local", runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
+  await prisma.$transaction(async (tx) => {
+    const run = await tx.agentRun.findUniqueOrThrow({ where: { id: input.runId } });
+    if (run.userId !== input.userId || run.status !== "approving" || run.cancelRequestedAt) throw new Error("runtime_approval_cancelled");
+    const approvedBudget = JSON.parse(run.budgetJson) as { maxCostFen?: unknown };
+    if (!Number.isSafeInteger(approvedBudget.maxCostFen) || Number(approvedBudget.maxCostFen) < estimateFrozenFen(budget)) throw new Error("runtime_cost_ceiling_changed");
+    await tx.job.create({ data: {
+      id: jobId, userId: input.userId, projectId: input.plan.projectId, planId: input.plan.id,
+      pipelineId: input.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${input.runId}`,
+      status: "queued", workflowStage: "confirm", workflowMetaJson: JSON.stringify(metadata),
+      cpus: input.plan.cpus, memMb: input.plan.memMb, timeSec: input.plan.timeSec,
+    } });
+    await tx.agentRun.update({ where: { id: run.id }, data: { billingJobId: jobId } });
+  });
+  if (organizationId) await reserveOrganizationUsage({ organizationId, userId: input.userId, jobId, estimateFen: estimateFrozenFen(budget), cpus: budget.cpus, memMb: input.plan.memMb });
+  let frozen;
+  try {
+    frozen = await freezeForPlanConfirm({ userId: input.userId, jobId, ...budget }, { request: input.request });
+  } catch (error) {
+    if (error instanceof InsufficientBalanceError) {
+      await prisma.job.update({ where: { id: jobId }, data: { workflowMetaJson: JSON.stringify({ ...metadata, controlFreezeRejected: true }) } });
+    }
+    throw error;
+  }
+  await prisma.job.update({ where: { id: jobId }, data: { workflowMetaJson: JSON.stringify({ ...metadata, billingAuthority: frozen.authority, controlBillId: frozen.controlBillId, controlBilled: frozen.authority === "control" }), workflowStage: "execute" } });
+  return jobId;
+}
+
+export async function assertRuntimeFunded(runId: string) {
+  const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } });
+  const job = run.billingJobId ? await prisma.job.findFirst({ where: { id: run.billingJobId, userId: run.userId, projectId: run.projectId, adapter: "agent-runtime" }, include: { bill: true } }) : null;
+  if (!job || !job.bill || job.bill.status !== "running" || parseWorkflowMeta(job.workflowMetaJson).agentRuntimeRunId !== runId) throw new Error("runtime_financial_binding_required");
+  return job;
+}
+
+/** Retries close the same financial authority; never creates a second wallet. */
+export async function closeRuntimeBilling(runId: string, status: "completed" | "failed" | "cancelled", request?: Request) {
+  const run = await prisma.agentRun.findUnique({ where: { id: runId } });
+  if (!run || run.status !== status || run.billingSettledAt || !run.billingJobId) return;
+  const job = await prisma.job.findUnique({ where: { id: run.billingJobId }, include: { bill: true, plan: true } });
+  if (!job) throw new Error("runtime_billing_job_missing");
+  // A control freeze may have succeeded before its local mirror was persisted.
+  // Never mark it settled based only on the absence of that mirror.
+  if (!job.bill && parseWorkflowMeta(job.workflowMetaJson).billingAuthority === "control" && !JSON.parse(job.workflowMetaJson || "{}").controlFreezeRejected) throw new Error("runtime_control_funding_outcome_unknown");
+  const elapsedSec = run.startedAt ? Math.max(0, Math.ceil(((run.endedAt ?? new Date()).getTime() - run.startedAt.getTime()) / 1000)) : 0;
+  // This is the existing wall-time accounting policy, not measured CPU/token usage.
+  // Adapter startup failures are fully refunded; accurate provider token metering remains separate.
+  const actualFen = status === "completed" ? coreHourFen(job.cpus, elapsedSec) + pipelinePriceFen(job.pipelineId, job.plan?.sampleCount ?? 1, job.timeSec) : 0;
+  if (job.bill) await closeJobBill({ billId: job.bill.id, jobId: job.id, workflowMetaJson: job.workflowMetaJson, actualFen, request, note: status === "completed" ? "科研执行结算（既有墙钟估算口径）" : "科研执行未完成，释放冻结" });
+  if (!job.bill && parseWorkflowMeta(job.workflowMetaJson).organizationId) {
+    const { closeOrganizationUsage } = await import("@/lib/organizations/usage");
+    await closeOrganizationUsage(job.id, 0);
+  }
+  await prisma.job.update({ where: { id: job.id }, data: { status, startedAt: run.startedAt, endedAt: run.endedAt ?? new Date(), workflowStage: status === "completed" ? "completed" : "check", error: run.errorCode ?? "" } });
+  await prisma.agentRun.updateMany({ where: { id: runId, status, billingSettledAt: null }, data: { billingSettledAt: new Date() } });
+}
+
+/** Durable retry: terminal state is the outbox; failed closes remain pending. */
+export async function reconcileRuntimeBilling(): Promise<number> {
+  // Funding spans a remote ledger call. An abandoned approval must not be
+  // executed or refunded until its uncertain external freeze is reconciled.
+  await prisma.agentRun.updateMany({
+    where: { status: { in: ["approving", "cancelling"] }, startedAt: null, updatedAt: { lt: new Date(Date.now() - 300_000) } },
+    data: { status: "funding_unknown", errorCode: "funding_outcome_unknown" },
+  });
+  const fundingPending = await prisma.agentRun.findMany({
+    where: { status: "funding_unknown", billingJobId: { not: null }, startedAt: null, workerLeaseToken: null },
+    orderBy: { updatedAt: "asc" }, take: 20,
+  });
+  for (const run of fundingPending) {
+    const job = await prisma.job.findFirst({ where: { id: run.billingJobId!, userId: run.userId, projectId: run.projectId, adapter: "agent-runtime" }, include: { bill: true } });
+    const rejected = job && JSON.parse(job.workflowMetaJson || "{}").controlFreezeRejected === true;
+    if (job?.bill || rejected) {
+      // This run never reached the execution queue. A persisted bill proves
+      // which authority froze it; terminate the interrupted approval and let
+      // the ordinary terminal outbox close that same bill idempotently.
+      const changed = await prisma.agentRun.updateMany({
+        where: { id: run.id, status: "funding_unknown", startedAt: null, workerLeaseToken: null },
+        data: { status: "failed", endedAt: new Date(), errorCode: "funding_interrupted" },
+      });
+      if (changed.count) await appendRunEvent(run.id, "failed", { errorCode: "funding_interrupted" });
+    } else {
+      // No mirror cannot prove that a remote freeze failed. Keep it isolated,
+      // but rotate the scan so ambiguous rows cannot starve recoverable ones.
+      await prisma.agentRun.updateMany({ where: { id: run.id, status: "funding_unknown" }, data: { updatedAt: new Date() } });
+    }
+  }
+  const pending = await prisma.agentRun.findMany({
+    where: { status: { in: ["completed", "failed", "cancelled"] }, billingJobId: { not: null }, billingSettledAt: null },
+    orderBy: { updatedAt: "asc" }, take: 20,
+  });
+  let closed = 0;
+  for (const run of pending) {
+    try {
+      await closeRuntimeBilling(run.id, run.status as "completed" | "failed" | "cancelled");
+      closed += 1;
+    } catch {
+      // A later worker tick retries. Do not report or overwrite execution state.
+      // Rotate failures so an unavailable authority cannot starve other bills.
+      await prisma.agentRun.updateMany({ where: { id: run.id, billingSettledAt: null }, data: { updatedAt: new Date() } });
+    }
+  }
+  return closed;
+}

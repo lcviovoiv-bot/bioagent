@@ -1297,6 +1297,16 @@ async function terminalBillAmount(input: {
 }
 
 export async function syncJob(jobId: string, opts?: { request?: Request }) {
+  const runtimeJob = await prisma.job.findFirst({ where: { id: jobId, adapter: "agent-runtime" }, include: { bill: true, plan: true } });
+  if (runtimeJob) {
+    const { closeRuntimeBilling } = await import("@/lib/agent/runtime/billing");
+    const run = await prisma.agentRun.findUnique({ where: { billingJobId: jobId } });
+    if (run && ["completed", "failed", "cancelled"].includes(run.status)) {
+      await closeRuntimeBilling(run.id, run.status as "completed" | "failed" | "cancelled", opts?.request);
+    }
+    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+  }
+
   await tickWatchdog(jobId);
   const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true, plan: true } });
   if (!job) throw new Error("job missing");
@@ -1956,6 +1966,11 @@ export async function cancelJob(jobId: string, userId: string, opts?: { request?
   if (!job) throw new Error("job missing");
   const adapter = getAdapter(job.adapter);
   if (job.externalId) await adapter.cancel(job.externalId);
+  if (job.adapter === "agent-runtime") {
+    // The runtime owner confirms termination and closes the original authority.
+    // Adapter cancellation is only intent while an execution is still active.
+    return prisma.job.findUniqueOrThrow({ where: { id: jobId } });
+  }
   await prisma.job.update({ where: { id: job.id }, data: { status: "cancelled", endedAt: new Date() } });
   if (job.bill && job.bill.status === "running") {
     await closeJobBill({

@@ -4,6 +4,7 @@ import { createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { getPipeline } from "@/lib/pipelines/catalog";
 import { inferSampleCountFromFastq } from "@/lib/data/fastq";
 import { prisma } from "@/lib/db";
+import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
 
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
@@ -49,6 +50,11 @@ export async function POST(req: Request) {
     });
   }
   try {
+    const reviewed = body.params?.execution === "reviewed-upstream-tool";
+    if (reviewed) {
+      if (body.pipelineId !== "biogenius-v1" || body.params?.reviewedTool !== "find_restriction_sites") throw new Error("reviewed_tool_not_allowed");
+      await readReviewedSequence({ userId, projectId: project.id, params: body.params! });
+    }
     // No explicit sample count: infer from the reads actually staged in the
     // project. A `_1/_2` pair is one sample — falling back to the SKU default
     // (6 for the FASTQ SKU) froze six samples' worth of credits for one.
@@ -61,8 +67,9 @@ export async function POST(req: Request) {
       projectId: project.id,
       conversationId: thread?.id,
       pipelineId: body.pipelineId,
-      sampleCount,
-      cpus: body.cpus,
+      sampleCount: reviewed ? 1 : sampleCount,
+      cpus: reviewed ? 1 : body.cpus,
+      ...(reviewed ? { memMb: 512, timeSec: 30, routeSource: "reviewed-upstream-tool" } : {}),
       params: body.params,
     });
     return NextResponse.json({ plan });

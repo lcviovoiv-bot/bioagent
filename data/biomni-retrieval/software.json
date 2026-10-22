@@ -1,0 +1,571 @@
+{
+  "schemaVersion": 1,
+  "source": "upstream/biomni/biomni/env_desc.py library_content_dict (T01-locked)",
+  "resources": [
+    {
+      "id": "ADFR",
+      "type": "other",
+      "description": "AutoDock for Receptors suite for molecular docking and virtual screening. "
+    },
+    {
+      "id": "DESeq2",
+      "type": "r",
+      "description": "Differential gene expression analysis based on the negative binomial distribution. Use with subprocess.run(['Rscript', '-e', 'library(DESeq2); ...'])."
+    },
+    {
+      "id": "FastTree",
+      "type": "cli",
+      "description": "Phylogenetic trees from sequence alignments."
+    },
+    {
+      "id": "FlowIO",
+      "type": "other",
+      "description": "A Python package for reading and writing flow cytometry data files."
+    },
+    {
+      "id": "FlowUtils",
+      "type": "other",
+      "description": "Utilities for processing and analyzing flow cytometry data."
+    },
+    {
+      "id": "Homer",
+      "type": "cli",
+      "description": "Motif discovery and next-gen sequencing analysis."
+    },
+    {
+      "id": "Matrix",
+      "type": "r",
+      "description": "A package that provides classes and methods for dense and sparse matrices. Required for Seurat. Use with subprocess calls."
+    },
+    {
+      "id": "PyLabRobot",
+      "type": "python",
+      "description": "A Python package for controlling liquid-handling robots and other lab automation equipment."
+    },
+    {
+      "id": "PyMassSpec",
+      "type": "python",
+      "description": "Mass spectrometry data analysis."
+    },
+    {
+      "id": "PyPDF2",
+      "type": "python",
+      "description": "A library for working with PDF files, useful for extracting text from scientific papers."
+    },
+    {
+      "id": "WGCNA",
+      "type": "r",
+      "description": "Weighted Correlation Network Analysis for studying biological networks. Use with subprocess calls."
+    },
+    {
+      "id": "anndata",
+      "type": "python",
+      "description": "A Python package for handling annotated data matrices in memory and on disk, primarily used for single-cell genomics data."
+    },
+    {
+      "id": "arboreto",
+      "type": "other",
+      "description": "A Python package for inferring gene regulatory networks from single-cell RNA-seq data."
+    },
+    {
+      "id": "arxiv",
+      "type": "python",
+      "description": "A Python wrapper for the arXiv API, allowing access to scientific papers."
+    },
+    {
+      "id": "autosite",
+      "type": "cli",
+      "description": "A binding site detection tool used to identify potential ligand binding pockets on protein structures for molecular docking."
+    },
+    {
+      "id": "bedtools",
+      "type": "cli",
+      "description": "A powerful toolset for genome arithmetic, allowing operations like intersect, merge, count, and complement on genomic features. Use with subprocess.run(['bedtools', ...])."
+    },
+    {
+      "id": "biom-format",
+      "type": "python",
+      "description": "The Biological Observation Matrix (BIOM) format is designed for representing biological sample by observation contingency tables with associated metadata."
+    },
+    {
+      "id": "biopandas",
+      "type": "python",
+      "description": "A package that provides pandas DataFrames for working with molecular structures and biological data."
+    },
+    {
+      "id": "biopython",
+      "type": "python",
+      "description": "A set of tools for biological computation including parsers for bioinformatics files, access to online services, and interfaces to common bioinformatics programs."
+    },
+    {
+      "id": "biotite",
+      "type": "python",
+      "description": "A comprehensive library for computational molecular biology, providing tools for sequence analysis, structure analysis, and more."
+    },
+    {
+      "id": "bowtie2",
+      "type": "cli",
+      "description": "An ultrafast and memory-efficient tool for aligning sequencing reads to long reference sequences. Use with subprocess.run(['bowtie2', ...])."
+    },
+    {
+      "id": "bwa",
+      "type": "cli",
+      "description": "Burrows-Wheeler Aligner for mapping low-divergent sequences against a large reference genome. Use with subprocess.run(['bwa', ...])."
+    },
+    {
+      "id": "cellpose",
+      "type": "python",
+      "description": "Cell segmentation in microscopy images."
+    },
+    {
+      "id": "cellxgene-census",
+      "type": "python",
+      "description": "A tool for accessing and analyzing the CellxGene Census, a collection of single-cell datasets. To download a dataset, use the download_source_h5ad function with the dataset id as the argument (856c1b98-5727-49da-bf0f-151bdb8cb056, no .h5ad extension)."
+    },
+    {
+      "id": "clusterProfiler",
+      "type": "r",
+      "description": "A package for statistical analysis and visualization of functional profiles for genes and gene clusters. Use with subprocess calls."
+    },
+    {
+      "id": "cobra",
+      "type": "python",
+      "description": "Constraint-based modeling of metabolic networks."
+    },
+    {
+      "id": "cooler",
+      "type": "python",
+      "description": "Storage and analysis of Hi-C data."
+    },
+    {
+      "id": "cryosparc-tools",
+      "type": "python",
+      "description": "Tools for working with cryoSPARC, a platform for cryo-EM data processing."
+    },
+    {
+      "id": "cyvcf2",
+      "type": "python",
+      "description": "Fast parsing of VCF files."
+    },
+    {
+      "id": "deeppurpose",
+      "type": "python",
+      "description": "A deep learning library for drug-target interaction prediction and virtual screening."
+    },
+    {
+      "id": "descriptastorus",
+      "type": "python",
+      "description": "A library for computing molecular descriptors for machine learning applications in drug discovery."
+    },
+    {
+      "id": "diamond",
+      "type": "other",
+      "description": "A sequence aligner for protein and translated DNA searches, designed for high performance analysis of big sequence data. "
+    },
+    {
+      "id": "dplyr",
+      "type": "r",
+      "description": "A grammar of data manipulation, providing a consistent set of verbs that help you solve the most common data manipulation challenges. Use with subprocess."
+    },
+    {
+      "id": "edgeR",
+      "type": "r",
+      "description": "Empirical Analysis of Digital Gene Expression Data in R, for differential expression analysis. Use with subprocess calls."
+    },
+    {
+      "id": "faiss-cpu",
+      "type": "python",
+      "description": "A library for efficient similarity search and clustering of dense vectors."
+    },
+    {
+      "id": "fanc",
+      "type": "python",
+      "description": "Analysis of chromatin conformation data."
+    },
+    {
+      "id": "fastqc",
+      "type": "cli",
+      "description": "A quality control tool for high throughput sequence data. Use with subprocess.run(['fastqc', ...])."
+    },
+    {
+      "id": "fcsparser",
+      "type": "other",
+      "description": "A command-line tool for parsing and analyzing flow cytometry standard (FCS) files. "
+    },
+    {
+      "id": "flowkit",
+      "type": "python",
+      "description": "Toolkit for processing flow cytometry data."
+    },
+    {
+      "id": "gcta64",
+      "type": "cli",
+      "description": "Genome-wide Complex Trait Analysis (GCTA) tool for estimating the proportion of phenotypic variance explained by genome-wide SNPs and analyzing genetic relationships. Use with subprocess.run(['gcta64', ...])."
+    },
+    {
+      "id": "gget",
+      "type": "python",
+      "description": "A toolkit for accessing genomic databases and retrieving sequences, annotations, and other genomic data."
+    },
+    {
+      "id": "ggplot2",
+      "type": "r",
+      "description": "A system for declaratively creating graphics, based on The Grammar of Graphics. Use with subprocess.run(['Rscript', '-e', 'library(ggplot2); ...'])."
+    },
+    {
+      "id": "googlesearch-python",
+      "type": "python",
+      "description": "A library for performing Google searches programmatically."
+    },
+    {
+      "id": "gseapy",
+      "type": "python",
+      "description": "A Python wrapper for Gene Set Enrichment Analysis (GSEA) and visualization."
+    },
+    {
+      "id": "h5py",
+      "type": "python",
+      "description": "A Python interface to the HDF5 binary data format, allowing storage of large amounts of numerical data."
+    },
+    {
+      "id": "harmony",
+      "type": "r",
+      "description": "A method for integrating and analyzing single-cell data across datasets. Use with subprocess calls."
+    },
+    {
+      "id": "harmony-pytorch",
+      "type": "python",
+      "description": "A PyTorch implementation of the Harmony algorithm for integrating single-cell data."
+    },
+    {
+      "id": "hmmlearn",
+      "type": "python",
+      "description": "Hidden Markov model analysis."
+    },
+    {
+      "id": "hyperopt",
+      "type": "python",
+      "description": "A Python library for optimizing hyperparameters of machine learning algorithms."
+    },
+    {
+      "id": "igraph",
+      "type": "python",
+      "description": "Network analysis and visualization."
+    },
+    {
+      "id": "iqtree2",
+      "type": "cli",
+      "description": "An efficient phylogenetic software for maximum likelihood analysis with built-in model selection and ultrafast bootstrap. Use with subprocess.run(['iqtree2', ...])."
+    },
+    {
+      "id": "joblib",
+      "type": "python",
+      "description": "A set of tools to provide lightweight pipelining in Python, including transparent disk-caching and parallel computing."
+    },
+    {
+      "id": "lazyslide",
+      "type": "python",
+      "description": "A Python framework that brings interoperable, reproducible whole slide image analysis, enabling seamless histopathology workflows from preprocessing to deep learning."
+    },
+    {
+      "id": "lifelines",
+      "type": "python",
+      "description": "A complete survival analysis library for fitting models, plotting, and statistical tests."
+    },
+    {
+      "id": "limma",
+      "type": "r",
+      "description": "Linear Models for Microarray Data, for differential expression analysis. Use with subprocess calls."
+    },
+    {
+      "id": "loompy",
+      "type": "other",
+      "description": "A Python implementation of the Loom file format for efficiently storing and working with large omics datasets."
+    },
+    {
+      "id": "macs2",
+      "type": "cli",
+      "description": "Model-based Analysis of ChIP-Seq data, a tool for identifying transcript factor binding sites."
+    },
+    {
+      "id": "mafft",
+      "type": "cli",
+      "description": "A multiple sequence alignment program for unix-like operating systems. Use with subprocess.run(['mafft', ...])."
+    },
+    {
+      "id": "mageck",
+      "type": "python",
+      "description": "Analysis of CRISPR screen data."
+    },
+    {
+      "id": "matplotlib",
+      "type": "python",
+      "description": "A comprehensive library for creating static, animated, and interactive visualizations in Python."
+    },
+    {
+      "id": "msprime",
+      "type": "python",
+      "description": "Simulation of genetic variation."
+    },
+    {
+      "id": "mudata",
+      "type": "python",
+      "description": "A Python package for multimodal data storage and manipulation, extending AnnData to handle multiple modalities."
+    },
+    {
+      "id": "muscle",
+      "type": "cli",
+      "description": "Multiple sequence alignment tool."
+    },
+    {
+      "id": "nnunet",
+      "type": "python",
+      "description": "A deep learning framework for biomedical image segmentation, providing a standardized approach to training and inference."
+    },
+    {
+      "id": "numpy",
+      "type": "python",
+      "description": "The fundamental package for scientific computing with Python, providing support for arrays, matrices, and mathematical functions."
+    },
+    {
+      "id": "openbabel",
+      "type": "python",
+      "description": "A chemical toolbox designed to speak the many languages of chemical data, supporting file format conversion and molecular modeling."
+    },
+    {
+      "id": "opencv-python",
+      "type": "python",
+      "description": "OpenCV library for computer vision tasks, useful for image analysis in biological contexts."
+    },
+    {
+      "id": "openmm",
+      "type": "python",
+      "description": "A toolkit for molecular simulation using high-performance GPU computing."
+    },
+    {
+      "id": "optlang",
+      "type": "other",
+      "description": "A Python package for modeling optimization problems symbolically."
+    },
+    {
+      "id": "pandas",
+      "type": "python",
+      "description": "A fast, powerful, and flexible data analysis and manipulation library for Python."
+    },
+    {
+      "id": "pdbfixer",
+      "type": "other",
+      "description": "A Python package for fixing problems in PDB files in preparation for molecular simulations."
+    },
+    {
+      "id": "plannotate",
+      "type": "cli",
+      "description": "A tool for annotating plasmid sequences with common features. "
+    },
+    {
+      "id": "plink",
+      "type": "cli",
+      "description": "A comprehensive toolkit for genome association studies that can perform a range of large-scale analyses in a computationally efficient manner. Use with subprocess.run(['plink', ...])."
+    },
+    {
+      "id": "plink2",
+      "type": "cli",
+      "description": "A comprehensive toolkit for genome association studies that can perform a range of large-scale analyses in a computationally efficient manner. Use with subprocess.run(['plink2', ...])."
+    },
+    {
+      "id": "pyBigWig",
+      "type": "other",
+      "description": "A Python library for accessing bigWig and bigBed files for genome browser track data."
+    },
+    {
+      "id": "pybedtools",
+      "type": "python",
+      "description": "A Python wrapper for Aaron Quinlan's BEDTools programs."
+    },
+    {
+      "id": "pyfaidx",
+      "type": "python",
+      "description": "A Python package for efficient random access to FASTA files."
+    },
+    {
+      "id": "pykalman",
+      "type": "python",
+      "description": "Kalman filter and smoother implementation."
+    },
+    {
+      "id": "pyliftover",
+      "type": "python",
+      "description": "A Python implementation of UCSC liftOver tool for converting genomic coordinates between genome assemblies."
+    },
+    {
+      "id": "pymc3",
+      "type": "python",
+      "description": "A Python package for Bayesian statistical modeling and probabilistic machine learning."
+    },
+    {
+      "id": "pymed",
+      "type": "python",
+      "description": "A Python library for accessing PubMed articles."
+    },
+    {
+      "id": "pymzml",
+      "type": "other",
+      "description": "A Python module for high-throughput bioinformatics analysis of mass spectrometry data."
+    },
+    {
+      "id": "pyranges",
+      "type": "python",
+      "description": "A Python package for interval manipulation with a pandas-like interface."
+    },
+    {
+      "id": "pysam",
+      "type": "python",
+      "description": "A Python module for reading, manipulating and writing genomic data sets in SAM/BAM/VCF/BCF formats."
+    },
+    {
+      "id": "pyscenic",
+      "type": "python",
+      "description": "Analysis of single-cell RNA-seq data and gene regulatory networks."
+    },
+    {
+      "id": "pyscreener",
+      "type": "python",
+      "description": "A Python package for virtual screening of chemical compounds."
+    },
+    {
+      "id": "pytdc",
+      "type": "python",
+      "description": "A Python package for Therapeutics Data Commons, providing access to machine learning datasets for drug discovery."
+    },
+    {
+      "id": "python-libsbml",
+      "type": "python",
+      "description": "Working with SBML files for computational biology."
+    },
+    {
+      "id": "rdkit",
+      "type": "python",
+      "description": "A collection of cheminformatics and machine learning tools for working with chemical structures and drug discovery."
+    },
+    {
+      "id": "readr",
+      "type": "r",
+      "description": "A fast and friendly way to read rectangular data like CSV, TSV, and FWF. Use with subprocess.run(['Rscript', '-e', 'library(readr); ...'])."
+    },
+    {
+      "id": "reportlab",
+      "type": "python",
+      "description": "Creation of PDF documents."
+    },
+    {
+      "id": "samtools",
+      "type": "cli",
+      "description": "A suite of programs for interacting with high-throughput sequencing data. Use with subprocess.run(['samtools', ...])."
+    },
+    {
+      "id": "scanpy",
+      "type": "python",
+      "description": "A scalable toolkit for analyzing single-cell gene expression data, specifically designed for large datasets using AnnData."
+    },
+    {
+      "id": "scholarly",
+      "type": "python",
+      "description": "A module to retrieve author and publication information from Google Scholar."
+    },
+    {
+      "id": "scikit-bio",
+      "type": "python",
+      "description": "Data structures, algorithms, and educational resources for bioinformatics, including sequence analysis, phylogenetics, and ordination methods."
+    },
+    {
+      "id": "scikit-image",
+      "type": "python",
+      "description": "A collection of algorithms for image processing in Python."
+    },
+    {
+      "id": "scikit-learn",
+      "type": "python",
+      "description": "A machine learning library featuring various classification, regression, and clustering algorithms."
+    },
+    {
+      "id": "scipy",
+      "type": "python",
+      "description": "A Python library for scientific and technical computing, including modules for optimization, linear algebra, integration, and statistics."
+    },
+    {
+      "id": "scrublet",
+      "type": "python",
+      "description": "A tool for detecting doublets in single-cell RNA-seq data."
+    },
+    {
+      "id": "scvelo",
+      "type": "python",
+      "description": "A tool for RNA velocity analysis in single cells using dynamical models."
+    },
+    {
+      "id": "seaborn",
+      "type": "python",
+      "description": "A statistical data visualization library based on matplotlib with a high-level interface for drawing attractive statistical graphics."
+    },
+    {
+      "id": "statsmodels",
+      "type": "python",
+      "description": "A Python module for statistical modeling and econometrics, including descriptive statistics and estimation of statistical models."
+    },
+    {
+      "id": "stringr",
+      "type": "r",
+      "description": "A cohesive set of functions designed to make working with strings as easy as possible. Use with subprocess calls."
+    },
+    {
+      "id": "tidyr",
+      "type": "r",
+      "description": "A package that helps you create tidy data, where each column is a variable, each row is an observation, and each cell is a single value. Use with subprocess."
+    },
+    {
+      "id": "tiledb",
+      "type": "python",
+      "description": "A powerful engine for storing and analyzing large-scale genomic data."
+    },
+    {
+      "id": "tiledbsoma",
+      "type": "python",
+      "description": "A library for working with the SOMA (Stack of Matrices) format using TileDB."
+    },
+    {
+      "id": "tqdm",
+      "type": "python",
+      "description": "A fast, extensible progress bar for loops and CLI applications."
+    },
+    {
+      "id": "trackpy",
+      "type": "python",
+      "description": "Particle tracking in images and video."
+    },
+    {
+      "id": "trimmomatic",
+      "type": "cli",
+      "description": "A flexible read trimming tool for Illumina NGS data. Use with subprocess.run(['trimmomatic', ...])."
+    },
+    {
+      "id": "tskit",
+      "type": "python",
+      "description": "Handling tree sequences and population genetics data."
+    },
+    {
+      "id": "umap-learn",
+      "type": "python",
+      "description": "Uniform Manifold Approximation and Projection, a dimension reduction technique."
+    },
+    {
+      "id": "viennarna",
+      "type": "python",
+      "description": "RNA secondary structure prediction."
+    },
+    {
+      "id": "vina",
+      "type": "cli",
+      "description": "An open-source program for molecular docking and virtual screening, known for its speed and accuracy improvements over AutoDock 4."
+    }
+  ]
+}

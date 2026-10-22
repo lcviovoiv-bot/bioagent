@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-10-22T20:18:20.485225+08:00",
+  "reviewed_pr": 205,
+  "source_head": "98c3066caf623f1f4e8dae676c474b5c58b6cc39",
+  "source_files": [
+    {
+      "path": "docs/biomni-rebuild/evidence/wb02/README.md",
+      "sha256": "e7a86d7fc06c6d43a0fbd150c46b68b114dd9ea0ebedbf5253e3363a02494f11",
+      "blob": "c72e9850b79e695a44a3a3e720d6b516c294c410"
+    },
+    {
+      "path": "src/app/api/organizations/[organizationId]/members/route.ts",
+      "sha256": "be4807fef93e6336a5b1e30ae6caece1845326436cb1f3596a66fe8b52b9f792",
+      "blob": "cc2d91bbd73f0c26707161944a46b96dc3f8ad05"
+    },
+    {
+      "path": "src/app/api/organizations/[organizationId]/summary/route.ts",
+      "sha256": "5aafadb734252c615d5e8ab4c2df0dcd87d17b1067b215f43716f9898a75e25a",
+      "blob": "8eacf2df3b0b4d8f5985a59f13663ace3a60cba7"
+    },
+    {
+      "path": "src/lib/organizations/scoped-access.ts",
+      "sha256": "e994d78ff025c95c3306219f6cb8e3564feb2cfc443fe26a5aa5025731ca0628",
+      "blob": "660c0f6ab32ead6cb1188d58ef23971895d3f80f"
+    },
+    {
+      "path": "tests/organization-scoped-api.test.ts",
+      "sha256": "469538d3beb3e807c223abc6ef4c3537b242d11405e408c0c83fbb19186b1657",
+      "blob": "ce55b9221bb5c3480f99cf2a09541252370ec655"
+    }
+  ],
+  "implementation_branch": "codex/biomni-org-audit-foundation-20261022",
+  "implementation_base_sha": "14f6c9225dae787bb72653c027d2a0bb124c3425",
+  "main_fixes": [
+    "Go-only sessions rejected by requireUserId",
+    "test DB singleton imported before temporary DATABASE_URL"
+  ],
+  "verification": {
+    "scoped_api_plus_storage_tests": 13,
+    "targeted_regression_tests": 51,
+    "regression_scope": "13scoped/storage +38runtime/billing/admin/recovery and4reviewedupstreamtoolcases; overlap notadditive",
+    "additive_migration_tests": 10,
+    "typescript_no_emit": "pass",
+    "exact_integration_ci": "pending",
+    "inherited_database_sentinel": "see localcheckresult"
+  },
+  "model": "OrganizationAuditEvent",
+  "audit_logger_already_integrated": false,
+  "production_migration_performed": false,
+  "release_document": "24_WB02b与WB03启动令.md"
+}

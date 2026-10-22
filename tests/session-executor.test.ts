@@ -1,0 +1,184 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  SessionExecutor,
+  isSerializable,
+  type SessionProcess,
+} from "@/lib/agent/runtime/session-executor";
+
+/* ------------------------------------------------------------------ *
+ * 可序列化判定
+ * ------------------------------------------------------------------ */
+
+test("可序列化值：null/boolean/number/string/数组/纯对象", () => {
+  assert.equal(isSerializable(null), true);
+  assert.equal(isSerializable(true), true);
+  assert.equal(isSerializable(3.14), true);
+  assert.equal(isSerializable("x"), true);
+  assert.equal(isSerializable([1, "a", null]), true);
+  assert.equal(isSerializable({ a: 1, b: { c: 2 } }), true);
+});
+
+test("不可序列化值：function/symbol/bigint/undefined/NaN/Infinity/宿主对象", () => {
+  assert.equal(isSerializable(undefined), false);
+  assert.equal(isSerializable(() => {}), false);
+  assert.equal(isSerializable(Symbol("x")), false);
+  assert.equal(isSerializable(1n), false);
+  assert.equal(isSerializable(NaN), false);
+  assert.equal(isSerializable(Infinity), false);
+  assert.equal(isSerializable(new Date()), false);
+});
+
+/* ------------------------------------------------------------------ *
+ * namespace 跨块持久
+ * ------------------------------------------------------------------ */
+
+test("Python 跨块变量持久：两次 executePythonBlock 累积 namespace", () => {
+  const ex = new SessionExecutor("s1");
+  assert.equal(ex.executePythonBlock([{ name: "df", value: { rows: 100 } }]).ok, true);
+  assert.equal(ex.executePythonBlock([{ name: "model", value: "linear" }]).ok, true);
+  assert.equal(ex.namespace["df"].rows, 100);
+  assert.equal(ex.namespace["model"], "linear");
+});
+
+test("不可序列化变量禁止跨块持久", () => {
+  const ex = new SessionExecutor("s1");
+  const r = ex.executePythonBlock([{ name: "fn", value: () => {} }]);
+  assert.equal(r.ok, false);
+});
+
+test("空变量名拒绝", () => {
+  const ex = new SessionExecutor("s1");
+  assert.equal(ex.executePythonBlock([{ name: "  ", value: 1 }]).ok, false);
+});
+
+/* ------------------------------------------------------------------ *
+ * 跨语言文件交接
+ * ------------------------------------------------------------------ */
+
+test("Python → R 文件交接，R 读取前有交接记录 → 通过", () => {
+  const ex = new SessionExecutor("s1");
+  assert.equal(
+    ex.handoffFile({ name: "counts.tsv", writtenBy: "python", readBy: "r" }).ok,
+    true,
+  );
+  assert.equal(ex.assertHandoffPresent("counts.tsv", "r").ok, true);
+});
+
+test("R 读取无交接记录（谎称继承 Python 内存）→ 拒绝", () => {
+  const ex = new SessionExecutor("s1");
+  const r = ex.assertHandoffPresent("counts.tsv", "r");
+  assert.equal(r.ok, false);
+});
+
+test("同语言间文件交接 → 拒绝（应共享内存）", () => {
+  const ex = new SessionExecutor("s1");
+  assert.equal(
+    ex.handoffFile({ name: "x", writtenBy: "python", readBy: "python" }).ok,
+    false,
+  );
+});
+
+/* ------------------------------------------------------------------ *
+ * 检查点与恢复
+ * ------------------------------------------------------------------ */
+
+test("检查点只存可序列化状态，seq 单调递增", () => {
+  const ex = new SessionExecutor("s1");
+  ex.executePythonBlock([{ name: "a", value: 1 }]);
+  const c1 = ex.checkpoint();
+  assert.equal(c1.ok, true);
+  if (c1.ok) {
+    assert.equal(c1.checkpoint.seq, 1);
+    assert.equal(c1.checkpoint.snapshot.a, 1);
+  }
+});
+
+test("重启恢复：seq 更新的检查点被接受", () => {
+  const ex = new SessionExecutor("s1");
+  ex.executePythonBlock([{ name: "a", value: 1 }]);
+  const c1 = ex.checkpoint();
+  assert.equal(c1.ok, true);
+  if (c1.ok) {
+    // 模拟重启：新执行器用旧检查点恢复
+    const ex2 = new SessionExecutor("s1");
+    const r = ex2.restore(c1.checkpoint);
+    assert.equal(r.ok, true);
+    assert.equal(ex2.namespace["a"], 1);
+  }
+});
+
+test("旧快照禁止回滚新状态（seq 不更新）", () => {
+  const ex = new SessionExecutor("s1");
+  ex.executePythonBlock([{ name: "a", value: 1 }]);
+  const c1 = ex.checkpoint(); // seq=1
+  assert.equal(c1.ok, true);
+  if (c1.ok) {
+    ex.executePythonBlock([{ name: "a", value: 2 }]);
+    const c2 = ex.checkpoint(); // seq=2
+    assert.equal(c2.ok, true);
+    if (c2.ok) {
+      // 用 seq=1 的旧快照回滚 seq=2 的状态 → 拒绝
+      const r = ex.restore(c1.checkpoint);
+      assert.equal(r.ok, false);
+      assert.equal(ex.namespace["a"], 2); // 状态未被回滚
+    }
+  }
+});
+
+/* ------------------------------------------------------------------ *
+ * 结构化捕获
+ * ------------------------------------------------------------------ */
+
+test("合法捕获 → 通过", () => {
+  const ex = new SessionExecutor("s1");
+  assert.equal(
+    ex.validateCapture({ stdout: "", stderr: "", exitCode: 0, elapsedMs: 120 }).ok,
+    true,
+  );
+});
+
+test("非法 exitCode / elapsedMs → 拒绝", () => {
+  const ex = new SessionExecutor("s1");
+  assert.equal(ex.validateCapture({ stdout: "", stderr: "", exitCode: -1, elapsedMs: 0 }).ok, false);
+  assert.equal(ex.validateCapture({ stdout: "", stderr: "", exitCode: 0, elapsedMs: -5 }).ok, false);
+});
+
+/* ------------------------------------------------------------------ *
+ * 进程树清理
+ * ------------------------------------------------------------------ */
+
+test("进程树 BFS 清理：detach 孙进程也被清理", () => {
+  const ex = new SessionExecutor("s1");
+  const procs: SessionProcess[] = [
+    { pid: 1, ppid: 0, alive: true },   // 会话根
+    { pid: 2, ppid: 1, alive: true },   // 直接子
+    { pid: 3, ppid: 2, alive: true },   // 孙（嵌套）
+    { pid: 4, ppid: 1, alive: true },   // detach 子（双 fork 逃逸）
+  ];
+  ex.recordProcesses(procs);
+  const r = ex.cleanupProcessTree(1);
+  assert.equal(r.ok, false); // 有幸存者（未标记 killed）
+  assert.ok(r.survivors.includes(2));
+  assert.ok(r.survivors.includes(3));
+  assert.ok(r.survivors.includes(4));
+});
+
+test("全部后代已终止 → 清理成功", () => {
+  const ex = new SessionExecutor("s1");
+  ex.recordProcesses([
+    { pid: 1, ppid: 0, alive: false },
+    { pid: 2, ppid: 1, alive: false },
+    { pid: 3, ppid: 2, alive: false },
+  ]);
+  const r = ex.cleanupProcessTree(1);
+  assert.equal(r.ok, true);
+  assert.equal(r.survivors.length, 0);
+  assert.equal(r.killed.length, 2); // pid 2, 3
+});
+
+test("非法 pid → 拒绝记录", () => {
+  const ex = new SessionExecutor("s1");
+  assert.equal(ex.recordProcesses([{ pid: -1, ppid: 0, alive: true }]).ok, false);
+});

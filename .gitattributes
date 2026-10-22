@@ -12,4 +12,11 @@ src/lib/sqlite-additive.ts text eol=lf
 prisma/sql/20261009_analysis_plan_species.sql text eol=lf
 # Pinned upstream Biomni source. Its content identity hash is the lock; keeping
 # it LF everywhere avoids autocrlf introducing spurious EOL diffs vs the archive.
-upstream/biomni/** text eol=lf
+upstream/biomni/** text=auto eol=lf
+# Preserve upstream images and serialized/binary assets byte-for-byte.
+upstream/biomni/**/*.png -text
+upstream/biomni/**/*.jpg -text
+upstream/biomni/**/*.gif -text
+upstream/biomni/**/*.pdf -text
+upstream/biomni/**/*.pkl -text
+upstream/biomni/**/*.zip -text

@@ -1,0 +1,373 @@
+import { after, before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
+import { mkdtempSync } from "node:fs";
+import { chmod, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { computeRpcRequestDigest, workOneAgentRun } from "../services/biomni-worker/worker";
+import { prisma as appPrisma } from "../src/lib/db";
+import { hashPlanInputs } from "../src/lib/agent/runtime/store";
+import { resolveRunArtifactBytes, stageRunArtifact } from "../src/lib/agent/runtime/artifact-storage";
+import { coreHourFen } from "../src/lib/money";
+import { pipelinePriceFen } from "../src/lib/pipelines/catalog";
+
+const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-runtime-reconcile-")), "runtime.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
+const artifactRoot = mkdtempSync(join(tmpdir(), "biomni-runtime-artifacts-"));
+process.env.DATABASE_URL = dbUrl;
+process.env.BIOGENIUS_ARTIFACT_ROOT = artifactRoot;
+process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:8765";
+process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token-for-runtime-reconciliation-0001";
+
+before(async () => {
+  const sqlite = await import("node:sqlite");
+  const rawDb = new sqlite.DatabaseSync(dbFile);
+  rawDb.exec("PRAGMA user_version=0");
+  rawDb.close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
+    env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe",
+  });
+});
+
+after(async () => {
+  await appPrisma.$disconnect().catch(() => undefined);
+  const fs = await import("node:fs/promises");
+  await fs.rm(dbFile, { force: true });
+  await fs.rm(`${dbFile}-journal`, { force: true });
+  await fs.rm(artifactRoot, { recursive: true, force: true });
+});
+
+let userSequence = 0;
+async function seedUnknown(label: string) {
+  userSequence += 1;
+  const runId = randomUUID();
+  const userId = `reconcile-user-${process.pid}-${userSequence}`;
+  const project = await appPrisma.project.create({ data: {
+    user: { create: { id: userId, nickname: "runtime reconcile", orgName: "test", phone: `137${String(process.pid).padStart(8, "0").slice(-8)}${userSequence}`, wallet: { create: { availableFen: 2_000, frozenFen: 1_000 } } } },
+    name: `reconcile ${label}`,
+  } });
+  const plan = await appPrisma.analysisPlan.create({ data: {
+    userId, projectId: project.id, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify({ inputFileIds: [] }),
+    cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
+  } });
+  const requestPlan = { planId: plan.id, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec };
+  const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12 };
+  const inputHash = await hashPlanInputs(plan);
+  const revision = await appPrisma.agentPlanRevision.create({ data: {
+    runId, revision: 1, status: "approved", planJson: JSON.stringify(requestPlan), inputHash, budgetJson: JSON.stringify(budget), approvedByUserId: userId,
+  } });
+  const jobId = `ar_${runId}`;
+  await appPrisma.job.create({ data: {
+    id: jobId, userId, projectId: project.id, planId: plan.id, pipelineId: plan.pipelineId, adapter: "agent-runtime",
+    externalId: `agent-runtime:${runId}`, status: "running", workflowStage: "execute",
+    workflowMetaJson: JSON.stringify({ agentRuntimeRunId: runId, billingAuthority: "local" }), cpus: 1, memMb: 512, timeSec: 30,
+  } });
+  await appPrisma.taskBill.create({ data: { id: `bill_${runId}`, userId, jobId, estimateFen: 1000, frozenFen: 1000, status: "running", billingAuthority: "local" } });
+  const run = await appPrisma.agentRun.create({ data: {
+    id: runId, userId, projectId: project.id, planId: plan.id, status: "execution_unknown", engineVersion: "biogenius-biomni-runtime-v1",
+    idempotencyKey: `reconcile-${label}-${userSequence}`, inputHash, approvedPlanRevisionId: revision.id, billingJobId: jobId,
+    startedAt: new Date(Date.now() - 48 * 60 * 60 * 1000), budgetJson: JSON.stringify({ maxCostFen: 1000 }),
+  } });
+  return { run, plan: requestPlan, budget, inputHash, userId, jobId };
+}
+
+function pyDigest(snapshot: { runId: string; inputHash: string; revision: number; budget: unknown; plan: unknown }) {
+  return computeRpcRequestDigest(snapshot);
+}
+
+function jsonResponse(statusCode: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status: statusCode, headers: { "content-type": "application/json" } });
+}
+
+describe("remote execution outcome reconciliation", () => {
+  it("matches Python canonical JSON for large integers, exponent floats and Unicode key order", () => {
+    const actual = computeRpcRequestDigest({
+      runId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      inputHash: "a".repeat(64),
+      revision: 7,
+      budget: { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12 },
+      plan: {
+        planId: "plan-1", pipelineId: "biogenius-v1",
+        params: { large: 1000000000000000100, exponent: 1e21, small: 1e-6, decimal: 0.05, "\ue000": 2, "😀": 1 },
+        cpus: 1, memMb: 512, timeSec: 30,
+      },
+    });
+    // Independently generated with Python json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False).
+    assert.equal(actual, "6aa67662d8ce67271e05e96dfaffaf7d1d3755defa0d7c5f2c04cb0174b1bc53");
+  });
+
+  it("recovers a digest-matched completion once and settles the frozen wallet", async () => {
+    const seeded = await seedUnknown("completed");
+    const artifactBytes = Buffer.from("verified recovered artifact\n", "utf8");
+    const staged = await stageRunArtifact({
+      runId: seeded.run.id, ownerUserId: seeded.userId, projectId: seeded.run.projectId,
+      name: "result.txt", mediaType: "text/plain", bytes: artifactBytes,
+      origin: { kind: "a1-output", runId: seeded.run.id, revision: 1 },
+    });
+    const expectedDigest = pyDigest({ runId: seeded.run.id, inputHash: seeded.inputHash, revision: 1, budget: seeded.budget, plan: seeded.plan });
+    let gets = 0;
+    let posts = 0;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(String(input));
+      assert.equal(url.pathname, `/v1/approved-runs/${seeded.run.id}`);
+      assert.equal(init?.method, "GET");
+      assert.equal(new Headers(init?.headers).get("idempotency-key"), `${seeded.run.id}:1`);
+      assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${process.env.BIOGENIUS_A1_WORKER_TOKEN}`);
+      gets += 1;
+      if (init?.method === "POST") posts += 1;
+      return jsonResponse(200, {
+        runId: seeded.run.id, revision: 1, requestDigest: expectedDigest, status: "completed",
+        endedAt: new Date(seeded.run.startedAt!.getTime() + 3_000).toISOString(),
+        response: { text: "remote result", artifacts: [{ ...staged, metadata: { origin: staged.origin } }] },
+      });
+    };
+    try {
+      assert.equal(await workOneAgentRun(), true);
+    } finally { globalThis.fetch = originalFetch; }
+
+    assert.equal(gets, 1);
+    assert.equal(posts, 0);
+    const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } });
+    assert.equal(run.status, "completed");
+    assert.ok(run.billingSettledAt);
+    const artifacts = await appPrisma.agentArtifact.findMany({ where: { runId: run.id } });
+    assert.equal(artifacts.length, 1);
+    assert.equal(artifacts[0].uri, staged.uri);
+    assert.deepEqual(await resolveRunArtifactBytes({ runId: run.id, uri: artifacts[0].uri, sha256: artifacts[0].sha256, sizeBytes: artifacts[0].sizeBytes }), artifactBytes);
+    const events = await appPrisma.agentRunEvent.findMany({ where: { runId: run.id }, orderBy: { seq: "asc" } });
+    assert.deepEqual(events.map((event) => event.type), ["artifact", "completed"]);
+    const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: seeded.jobId } });
+    const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: seeded.userId } });
+    assert.equal(bill.status, "settled");
+    assert.equal(bill.actualFen, coreHourFen(1, 3) + pipelinePriceFen("biogenius-v1", 1, 30));
+    assert.equal(wallet.frozenFen, 0);
+    assert.equal(wallet.availableFen + bill.actualFen, 3_000);
+    assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 1);
+    assert.equal(await workOneAgentRun(), false);
+    assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 1);
+  });
+
+  it("keeps completion unknown when a recovered artifact is missing or tampered", async () => {
+    const missing = await seedUnknown("missing-recovered-artifact");
+    const tampered = await seedUnknown("tampered-recovered-artifact");
+    const bytes = Buffer.from("expected artifact bytes\n", "utf8");
+    const missingArtifact = await stageRunArtifact({
+      runId: missing.run.id, ownerUserId: missing.userId, projectId: missing.run.projectId,
+      name: "result.txt", mediaType: "text/plain", bytes,
+      origin: { kind: "a1-output", runId: missing.run.id, revision: 1 },
+    });
+    const tamperedArtifact = await stageRunArtifact({
+      runId: tampered.run.id, ownerUserId: tampered.userId, projectId: tampered.run.projectId,
+      name: "result.txt", mediaType: "text/plain", bytes,
+      origin: { kind: "a1-output", runId: tampered.run.id, revision: 1 },
+    });
+    await rm(join(artifactRoot, missing.run.id, missingArtifact.sha256));
+    const tamperedPath = join(artifactRoot, tampered.run.id, tamperedArtifact.sha256);
+    await chmod(tamperedPath, 0o600);
+    await writeFile(tamperedPath, "tampered bytes\n");
+
+    const fixtures = [
+      { fixture: missing, artifact: missingArtifact },
+      { fixture: tampered, artifact: tamperedArtifact },
+    ];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+      const runId = new URL(String(input)).pathname.split("/").at(-1)!;
+      const pair = fixtures.find(({ fixture }) => fixture.run.id === runId)!;
+      const requestDigest = pyDigest({ runId, inputHash: pair.fixture.inputHash, revision: 1, budget: pair.fixture.budget, plan: pair.fixture.plan });
+      return jsonResponse(200, {
+        runId, revision: 1, requestDigest, status: "completed",
+        endedAt: new Date(pair.fixture.run.startedAt!.getTime() + 3_000).toISOString(),
+        response: { text: "must remain unknown", artifacts: [{ ...pair.artifact, metadata: { origin: pair.artifact.origin } }] },
+      });
+    };
+    try {
+      assert.equal(await workOneAgentRun(), false);
+      assert.equal(await workOneAgentRun(), false);
+    } finally { globalThis.fetch = originalFetch; }
+
+    for (const { fixture } of fixtures) {
+      const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: fixture.run.id } });
+      const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: fixture.jobId } });
+      const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: fixture.userId } });
+      assert.equal(run.status, "execution_unknown");
+      assert.equal(run.billingSettledAt, null);
+      assert.equal(bill.status, "running");
+      assert.equal(wallet.frozenFen, 1000);
+      assert.equal(await appPrisma.agentArtifact.count({ where: { runId: run.id } }), 0);
+      await appPrisma.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown" } });
+    }
+  });
+
+  it("keeps unproven, missing and digest-mismatched remote outcomes frozen", async () => {
+    const scenarios = [
+      { label: "running", status: "running" },
+      { label: "cancelling", status: "cancel_requested" },
+      { label: "unknown", status: "execution_unknown" },
+      { label: "cancelled", status: "cancelled" },
+      { label: "failed", status: "failed", errorCode: "a1_execution_failed" },
+      { label: "mismatch", status: "completed", mismatch: true },
+      { label: "notfound", status: "notfound" },
+    ] as const;
+    const fixtures = [];
+    for (const scenario of scenarios) fixtures.push({ scenario, fixture: await seedUnknown(scenario.label) });
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+      const runId = new URL(String(input)).pathname.split("/").at(-1)!;
+      const matched = fixtures.find(({ fixture }) => fixture.run.id === runId)!;
+      if (matched.scenario.status === "notfound") return jsonResponse(404, { error: "execution_not_found" });
+      const digest = pyDigest({ runId, inputHash: matched.fixture.inputHash, revision: 1, budget: matched.fixture.budget, plan: matched.fixture.plan });
+      return jsonResponse(200, {
+        runId, revision: 1, requestDigest: matched.scenario.mismatch ? "0".repeat(64) : digest,
+        status: matched.scenario.status,
+        ...(matched.scenario.status === "failed" || matched.scenario.status === "completed" || matched.scenario.status === "cancelled"
+          ? { endedAt: new Date(matched.fixture.run.startedAt!.getTime() + 1000).toISOString() } : {}),
+        ...(matched.scenario.status === "failed" ? { errorCode: matched.scenario.errorCode } : {}),
+        ...(matched.scenario.status === "completed" ? { response: { text: "must not trust mismatched completion" } } : {}),
+      });
+    };
+    try {
+      for (const _fixture of fixtures) assert.equal(await workOneAgentRun(), false);
+    } finally { globalThis.fetch = originalFetch; }
+    for (const { fixture } of fixtures) {
+      const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: fixture.run.id } });
+      const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: fixture.jobId } });
+      const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: fixture.userId } });
+      assert.equal(run.status, "execution_unknown");
+      assert.equal(run.billingSettledAt, null);
+      assert.equal(bill.status, "running");
+      assert.equal(wallet.frozenFen, 1000);
+      assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 0);
+    }
+    await appPrisma.agentRun.updateMany({ where: { id: { in: fixtures.map(({ fixture }) => fixture.run.id) } }, data: { status: "funding_unknown" } });
+  });
+
+  it("settles a digest-matched whitelisted pre-execution failure", async () => {
+    const failed = await seedUnknown("proven-failed");
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+      const runId = new URL(String(input)).pathname.split("/").at(-1)!;
+      assert.equal(runId, failed.run.id);
+      const status = "failed";
+      const requestDigest = pyDigest({ runId, inputHash: failed.inputHash, revision: 1, budget: failed.budget, plan: failed.plan });
+      return jsonResponse(200, {
+        runId, revision: 1, requestDigest, status,
+        errorCode: "tool_call_budget_enforcement_unavailable",
+        endedAt: new Date(failed.run.startedAt!.getTime() + 2_000).toISOString(),
+      });
+    };
+    try {
+      assert.equal(await workOneAgentRun(), true);
+      assert.equal(await workOneAgentRun(), false);
+    } finally { globalThis.fetch = originalFetch; }
+
+    const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: failed.run.id } });
+    const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: failed.jobId } });
+    const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: failed.userId } });
+    assert.equal(run.status, "failed");
+    assert.ok(run.billingSettledAt);
+    assert.equal(bill.status, "settled");
+    assert.equal(wallet.frozenFen, 0);
+    assert.equal(wallet.availableFen, 3000);
+    assert.equal(await appPrisma.agentRunEvent.count({ where: { runId: failed.run.id, type: "failed" } }), 1);
+  });
+
+  it("keeps completed results frozen when the durable remote time is invalid", async () => {
+    const seeded = await seedUnknown("invalid-ended-at");
+    const requestDigest = pyDigest({ runId: seeded.run.id, inputHash: seeded.inputHash, revision: 1, budget: seeded.budget, plan: seeded.plan });
+    const invalidTimes = [new Date(Date.now() + 60 * 60_000), new Date(seeded.run.startedAt!.getTime() - 120_000)];
+    let timeIndex = 0;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => jsonResponse(200, {
+      runId: seeded.run.id, revision: 1, requestDigest, status: "completed",
+      endedAt: invalidTimes[timeIndex++].toISOString(), response: { text: "invalid remote timestamp" },
+    });
+    try {
+      assert.equal(await workOneAgentRun(), false);
+      assert.equal(await workOneAgentRun(), false);
+    }
+    finally { globalThis.fetch = originalFetch; }
+    const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } });
+    const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: seeded.userId } });
+    assert.equal(run.status, "execution_unknown");
+    assert.equal(run.billingSettledAt, null);
+    assert.equal(wallet.frozenFen, 1000);
+    await appPrisma.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown" } });
+  });
+
+  it("does not query remote status for an approved native-tool plan", async () => {
+    const seeded = await seedUnknown("native-tool");
+    const revision = await appPrisma.agentPlanRevision.findUniqueOrThrow({ where: { id: seeded.run.approvedPlanRevisionId! } });
+    const nativePlan = { ...seeded.plan, biomniTool: "native-test-tool" };
+    await appPrisma.agentPlanRevision.update({ where: { id: revision.id }, data: { planJson: JSON.stringify(nativePlan) } });
+    let calls = 0;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => { calls += 1; return jsonResponse(404, { error: "unexpected_status_query" }); };
+    try { assert.equal(await workOneAgentRun(), false); }
+    finally { globalThis.fetch = originalFetch; }
+    assert.equal(calls, 0);
+    assert.equal((await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } })).status, "execution_unknown");
+    await appPrisma.agentRun.update({ where: { id: seeded.run.id }, data: { status: "funding_unknown" } });
+  });
+
+  it("settles cancellation after structured 503s that prove the remote child never started", async () => {
+    const disabled = await seedUnknown("cancel-a1-disabled");
+    const counter = await seedUnknown("cancel-counter-disabled");
+    for (const fixture of [disabled, counter]) {
+      await appPrisma.agentRun.update({ where: { id: fixture.run.id }, data: { status: "queued" } });
+    }
+    const statusByRunId = new Map([[disabled.run.id, "a1_adapter_disabled"], [counter.run.id, "tool_call_budget_enforcement_unavailable"]]);
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      assert.equal(init?.method, "POST");
+      const runId = JSON.parse(String(init?.body)).runId as string;
+      const error = statusByRunId.get(runId);
+      assert.ok(error);
+      await appPrisma.agentRun.update({ where: { id: runId }, data: { status: "cancelling", cancelRequestedAt: new Date() } });
+      return jsonResponse(503, { error });
+    };
+    try {
+      assert.equal(await workOneAgentRun(), true);
+      assert.equal(await workOneAgentRun(), true);
+    } finally { globalThis.fetch = originalFetch; }
+
+    for (const fixture of [disabled, counter]) {
+      const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: fixture.run.id } });
+      const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: fixture.jobId } });
+      const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: fixture.userId } });
+      assert.equal(run.status, "cancelled");
+      assert.ok(run.billingSettledAt);
+      assert.equal(bill.status, "settled");
+      assert.equal(wallet.frozenFen, 0);
+      assert.equal(wallet.availableFen, 3000);
+    }
+  });
+
+  it("uses a terminal CAS so concurrent polls cannot create duplicate artifacts or settlements", async () => {
+    const seeded = await seedUnknown("concurrent");
+    const requestDigest = pyDigest({ runId: seeded.run.id, inputHash: seeded.inputHash, revision: 1, budget: seeded.budget, plan: seeded.plan });
+    let release!: () => void;
+    const barrier = new Promise<void>((resolveBarrier) => { release = resolveBarrier; });
+    let arrivals = 0;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => {
+      arrivals += 1;
+      if (arrivals === 2) release();
+      await barrier;
+      return jsonResponse(200, { runId: seeded.run.id, revision: 1, requestDigest, status: "completed", endedAt: new Date(seeded.run.startedAt!.getTime() + 3_000).toISOString(), response: { text: "once" } });
+    };
+    try {
+      const results = await Promise.all([workOneAgentRun(), workOneAgentRun()]);
+      assert.equal(results.filter(Boolean).length, 1);
+    } finally { globalThis.fetch = originalFetch; }
+    assert.equal(arrivals, 2);
+    assert.equal(await appPrisma.agentArtifact.count({ where: { runId: seeded.run.id } }), 0);
+    assert.equal(await appPrisma.agentRunEvent.count({ where: { runId: seeded.run.id, type: "completed" } }), 1);
+    const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: seeded.jobId } });
+    assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 1);
+  });
+});

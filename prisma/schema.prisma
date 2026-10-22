@@ -57,6 +57,30 @@ model OrganizationMember {
   @@index([userId, status])
 }
 
+// Append-only tenant audit snapshots. Actor IDs are historical identities, not
+// AdminUser foreign keys. Retain records when a user or membership is revoked.
+// Apply the additive SQL migration for immutable-row triggers as well.
+model OrganizationAuditEvent {
+  id             String   @id @default(cuid())
+  organizationId String
+  eventKey       String
+  actorKind      String
+  actorId        String
+  actorRole      String
+  action         String
+  resourceType   String
+  resourceId     String
+  outcome        String
+  requestId      String
+  detailJson     String   @default("{}")
+  payloadHash    String
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, eventKey])
+  @@index([organizationId, createdAt, id])
+  @@index([actorId, createdAt])
+}
+
 model OrganizationEntitlement {
   organizationId String   @id
   version        Int      @default(1)
@@ -579,6 +603,8 @@ model AgentRun {
   idempotencyKey        String
   inputHash             String
   approvedPlanRevisionId String?
+  billingJobId          String?  @unique
+  billingSettledAt      DateTime?
   budgetJson            String    @default("{}")
   consumedJson          String    @default("{}")
   workerLeaseToken      String?
@@ -595,6 +621,7 @@ model AgentRun {
   @@index([userId, createdAt])
   @@index([projectId, createdAt])
   @@index([status, workerLeaseUntil])
+  @@index([status, billingSettledAt])
 }
 
 model AgentRunEvent {

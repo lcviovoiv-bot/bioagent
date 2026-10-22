@@ -62,3 +62,25 @@ Remaining for full T01: the per-tool registered/discoverable/runnable/validated/
 ## Remaining acceptance
 
 All A01–A17 remain unproven at creation. Track partial results without changing the frozen definition of done. Production migration is T29 and depends on backend/resource acceptance T38.
+
+### 2026-10-21 — PR168 review corrections
+
+Reviewed the A1/ledger integration in three parallel scopes. Replaced stale-worker writes with transactional lease fencing, including events, invocations, artifacts and terminal state. Cancellation now uses CAS, preserves active leases, and cannot settle a still-running execution via the legacy Job entry. Expired execution/cancellation leases are quarantined as `execution_unknown`, never automatically replayed or refunded. Abandoned funding is `funding_unknown`; remote freeze uncertainty retains the reservation. Explicit insufficient-funds rejection is distinguished from unknown funding.
+
+Added durable terminal billing reconciliation with `billingSettledAt`; failed reconciliation rotates the retry order. The explicit additive migration upgrades earlier runtime tables without changing existing rows. The worker uses the original Job/TaskBill authority and wall-time estimates; exact CPU/token accounting remains unimplemented.
+
+Corrected the actual upstream constructor call to `A1(..., expected_data_lake_files=[])`. The pinned source does not accept `load_datalake`. Removed source-tree PYTHONPATH startup hooks and bounded child logs. RPC stale-running records no longer re-execute; cancellation acknowledges intent before confirmed exit. An exact tool-call counter is still unavailable for A1's arbitrary Python REPL, so A1 execution currently fails closed before child startup. Real A1 execution and per-project OS isolation remain unvalidated; dependencies were not installed.
+
+Local validation: 40 Node tests across runtime, billing, lease, HTTP 502/504 outcomes, organization, admin and reference contracts passed; TypeScript check passed; 7 RPC tests passed in a separate temporary service copy; 5 additive migration tests passed. These tests do not establish scientific parity or live HPC acceptance. No production changes or merges were performed.
+
+Existing PR165/166/167 were discovered and reviewed as separate implementation tracks; do not recreate their deliverables. PR165's static runnable/validated claims and PR167's unconnected helper/plan-budget binding require correction before integration.
+
+### 2026-10-21 — Latest PR review and durable recovery
+
+PR165 corrected static coverage claims: native callable entries are not execution proof, routed entries only draft plans, and test references are not validation. Nine local tests passed. PR166 now checks the actual categorical design matrix, constant factors, independent biological replication, finite thresholds and explicit warning acknowledgement; 28 local tests passed. PR167 binds plan identity, revision, inputs and budget, rejects malformed values, and sorts Unicode identifiers independently of locale; 13 local tests passed. Their updated commits were pushed and existing GitHub checks passed. The scientific and approval helpers still require actual submit-path integration.
+
+PR168 adds authenticated persistent remote status lookup, digest-bound recovery with terminal CAS, bounded/fair scanning, and durable remote end-time billing that excludes recovery delay. Uncertain outcomes and legacy cancellation rows retain freezes; interrupted approvals are refunded only when the persisted bill identifies the original authority. The Python service still refuses real A1 execution until exact tool-call accounting and process-tree termination proof exist; per-project OS isolation is not established by a working directory. Child-side source-lock recheck requires immutable deployment paths. Binary upstream files are excluded from text EOL normalization.
+
+Validation after these changes: 50 local Node tests passed, including eight remote recovery tests and nine real-ledger bridge tests; TypeScript passed; 11 Python RPC tests passed in a fresh temporary service copy. Added the runtime/admin/reference suite plus RPC and additive migration tests to `agent-guards` so future CI exercises these paths instead of only older guards.
+
+PR169 (81d5d79) remains metadata access, not file download: list/single routes return JSON, manifest validation is not wired to content verification, project consistency is not checked and serialized responses expose storage URI. PR170 and the newer PR171–176 are being independently reviewed; do not count standalone contracts as completed end-to-end capabilities. Other agents own those implementation worktrees; no edits were made there during this review.
