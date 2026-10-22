@@ -139,6 +139,17 @@ existing_routes = {'dashboard':['/api/ops/biomni/overview'],'users':['/api/ops/c
 admin=[]
 for i in admin_ids:
     admin.append({"id":i,"fully_accepted":False,"status":"partial_existing_route" if i in existing_routes else "not_end_to_end_validated","existing_route_hints":existing_routes.get(i,[]),"route_hints_are_not_acceptance_proof":True,"required_record":["page_intent","source_evidence_and_unknowns","effective_role_and_scope","actual_api_and_query_window","writes_and_version_rollback","loading_empty_error_forbidden_states","browser_screenshot","e2e_positive_and_negative"],"unknown_semantics":i in ['dashboard/legacy','enterprise-signal','bms-signal']})
+unavailable_admin = {'llm-metrics','compactions','invitations','shared-drives','notifications','apps','coupons','prompt-debug','evaluations','enterprise-signal','bms-signal'}
+for entry in admin:
+    entry.update({
+        'candidate_page': '/admin/' + entry['id'],
+        'candidate_api': '/api/ops/biomni/console?section=' + entry['id'],
+        'candidate_availability': 'unavailable' if entry['id'] in unavailable_admin else 'available_or_partial',
+        'candidate_code_sha': '3972176',
+        'candidate_pr': 215,
+        'candidate_evidence': '../evidence/admin-console-20261023/',
+        'candidate_scope': 'isolated synthetic DB and browser; not deployed or full business acceptance',
+    })
 resources=read(OLD / '07_参考库资源规划.json')['resources']
 for r in resources:
     r['snapshot_assessment']='原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明'

@@ -504,7 +504,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/dashboard",
+      "candidate_api": "/api/ops/biomni/console?section=dashboard",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "dashboard/legacy",
@@ -522,7 +529,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": true
+      "unknown_semantics": true,
+      "candidate_page": "/admin/dashboard/legacy",
+      "candidate_api": "/api/ops/biomni/console?section=dashboard/legacy",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "insights",
@@ -540,7 +554,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/insights",
+      "candidate_api": "/api/ops/biomni/console?section=insights",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "llm-metrics",
@@ -558,7 +579,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/llm-metrics",
+      "candidate_api": "/api/ops/biomni/console?section=llm-metrics",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "query-analytics",
@@ -576,7 +604,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/query-analytics",
+      "candidate_api": "/api/ops/biomni/console?section=query-analytics",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "tool-calls",
@@ -594,7 +629,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/tool-calls",
+      "candidate_api": "/api/ops/biomni/console?section=tool-calls",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "compactions",
@@ -612,7 +654,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/compactions",
+      "candidate_api": "/api/ops/biomni/console?section=compactions",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "queue",
@@ -630,7 +679,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/queue",
+      "candidate_api": "/api/ops/biomni/console?section=queue",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "reports",
@@ -648,7 +704,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/reports",
+      "candidate_api": "/api/ops/biomni/console?section=reports",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "users",
@@ -669,7 +732,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/users",
+      "candidate_api": "/api/ops/biomni/console?section=users",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "invitations",
@@ -687,7 +757,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/invitations",
+      "candidate_api": "/api/ops/biomni/console?section=invitations",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "enterprise-orgs",
@@ -707,7 +784,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/enterprise-orgs",
+      "candidate_api": "/api/ops/biomni/console?section=enterprise-orgs",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "organization-plans",
@@ -727,7 +811,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/organization-plans",
+      "candidate_api": "/api/ops/biomni/console?section=organization-plans",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "shared-drives",
@@ -745,7 +836,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/shared-drives",
+      "candidate_api": "/api/ops/biomni/console?section=shared-drives",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "skills",
@@ -765,7 +863,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/skills",
+      "candidate_api": "/api/ops/biomni/console?section=skills",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "capabilities",
@@ -785,7 +890,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/capabilities",
+      "candidate_api": "/api/ops/biomni/console?section=capabilities",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "changelogs",
@@ -803,7 +915,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/changelogs",
+      "candidate_api": "/api/ops/biomni/console?section=changelogs",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "notifications",
@@ -821,7 +940,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/notifications",
+      "candidate_api": "/api/ops/biomni/console?section=notifications",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "apps",
@@ -839,7 +965,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/apps",
+      "candidate_api": "/api/ops/biomni/console?section=apps",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "integrations",
@@ -857,7 +990,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/integrations",
+      "candidate_api": "/api/ops/biomni/console?section=integrations",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "credits",
@@ -878,7 +1018,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/credits",
+      "candidate_api": "/api/ops/biomni/console?section=credits",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "coupons",
@@ -896,7 +1043,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/coupons",
+      "candidate_api": "/api/ops/biomni/console?section=coupons",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "billing-usage",
@@ -914,7 +1068,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/billing-usage",
+      "candidate_api": "/api/ops/biomni/console?section=billing-usage",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "prompt-debug",
@@ -932,7 +1093,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/prompt-debug",
+      "candidate_api": "/api/ops/biomni/console?section=prompt-debug",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "model-routing",
@@ -952,7 +1120,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/model-routing",
+      "candidate_api": "/api/ops/biomni/console?section=model-routing",
+      "candidate_availability": "available_or_partial",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "evaluations",
@@ -970,7 +1145,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": false
+      "unknown_semantics": false,
+      "candidate_page": "/admin/evaluations",
+      "candidate_api": "/api/ops/biomni/console?section=evaluations",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "enterprise-signal",
@@ -988,7 +1170,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": true
+      "unknown_semantics": true,
+      "candidate_page": "/admin/enterprise-signal",
+      "candidate_api": "/api/ops/biomni/console?section=enterprise-signal",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     },
     {
       "id": "bms-signal",
@@ -1006,7 +1195,14 @@
         "browser_screenshot",
         "e2e_positive_and_negative"
       ],
-      "unknown_semantics": true
+      "unknown_semantics": true,
+      "candidate_page": "/admin/bms-signal",
+      "candidate_api": "/api/ops/biomni/console?section=bms-signal",
+      "candidate_availability": "unavailable",
+      "candidate_code_sha": "3972176",
+      "candidate_pr": 215,
+      "candidate_evidence": "../evidence/admin-console-20261023/",
+      "candidate_scope": "isolated synthetic DB and browser; not deployed or full business acceptance"
     }
   ],
   "resources": [
