@@ -188,13 +188,41 @@ export function checkpointSessionState(
   };
 }
 
-/** 判定重启时能否显式恢复：检查点必须非空序列号合法，且每个持久化变量都在快照里。 */
+/**
+ * 检查点身份完整性：ownerId 非空、projectId 已声明（可为 null）、schemaVersion 合法。
+ * 缺任一字段的「旧快照」都禁止恢复 —— 缺字段不得退化为「跳过校验」。
+ * 这是 fail-closed 的硬门禁：恢复入口必须先过这里，公共便利入口也不可绕过。
+ */
+function checkpointIdentityComplete(checkpoint: SessionCheckpoint): BoundaryCheck {
+  if (typeof checkpoint.ownerId !== "string" || checkpoint.ownerId.trim() === "") {
+    return { ok: false, reason: "检查点缺少 owner 身份（ownerId 为空或缺失），禁止恢复" };
+  }
+  if (checkpoint.projectId === undefined) {
+    return { ok: false, reason: "检查点缺少 project 身份（projectId 未声明），禁止恢复" };
+  }
+  if (!Number.isSafeInteger(checkpoint.schemaVersion) || (checkpoint.schemaVersion as number) < 0) {
+    return { ok: false, reason: "检查点缺少契约版本（schemaVersion 非法或缺失），禁止恢复" };
+  }
+  return { ok: true };
+}
+
+/**
+ * 判定重启时能否显式恢复：检查点序列号合法、身份完整（可选再与目标 scope 对齐），
+ * 且每个持久化变量都在快照里。缺身份字段的旧快照在此即被拒绝，公共便利入口不可绕过。
+ */
 export function assertCheckpointRestorable(
   checkpoint: SessionCheckpoint,
   expectedNames: string[],
+  scope?: SessionScope,
 ): BoundaryCheck {
   if (!Number.isSafeInteger(checkpoint.seq) || checkpoint.seq < 0) {
     return { ok: false, reason: `检查点序列号非法：${checkpoint.seq}` };
+  }
+  const identity = checkpointIdentityComplete(checkpoint);
+  if (identity.ok === false) return identity;
+  if (scope) {
+    const match = assertCheckpointScopeMatches(checkpoint, scope);
+    if (match.ok === false) return match;
   }
   const missing = expectedNames.filter((n) => !(n in checkpoint.snapshot));
   if (missing.length > 0) {
@@ -206,21 +234,24 @@ export function assertCheckpointRestorable(
 /**
  * 判定「检查点能否恢复到给定会话身份」：session/owner/project/版本必须一致。
  * 单调 seq 不能替代身份绑定 —— 属于 A 的检查点绝不能恢复到 B。
+ * 缺 ownerId/projectId/schemaVersion 的旧快照直接拒绝（缺字段不得退化为跳过校验）。
  */
 export function assertCheckpointScopeMatches(
   checkpoint: SessionCheckpoint,
   scope: SessionScope,
 ): BoundaryCheck {
+  const identity = checkpointIdentityComplete(checkpoint);
+  if (identity.ok === false) return identity;
   if (checkpoint.sessionId !== scope.sessionId) {
     return { ok: false, reason: `检查点属于会话 ${checkpoint.sessionId}，不能恢复到会话 ${scope.sessionId}` };
   }
-  if (checkpoint.ownerId !== undefined && checkpoint.ownerId !== scope.ownerId) {
+  if (checkpoint.ownerId !== scope.ownerId) {
     return { ok: false, reason: `检查点属于 owner ${checkpoint.ownerId}，不能恢复到 owner ${scope.ownerId}` };
   }
-  if (checkpoint.projectId !== undefined && checkpoint.projectId !== scope.projectId) {
+  if (checkpoint.projectId !== scope.projectId) {
     return { ok: false, reason: `检查点属于 project ${checkpoint.projectId}，不能恢复到 project ${scope.projectId}` };
   }
-  if (checkpoint.schemaVersion !== undefined && checkpoint.schemaVersion !== scope.schemaVersion) {
+  if (checkpoint.schemaVersion !== scope.schemaVersion) {
     return { ok: false, reason: `检查点契约版本 ${checkpoint.schemaVersion} 与执行器版本 ${scope.schemaVersion} 不一致` };
   }
   return { ok: true };

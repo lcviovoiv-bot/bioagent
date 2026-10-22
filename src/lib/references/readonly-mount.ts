@@ -189,9 +189,11 @@ export function assertGpuVerified(input: {
  * 把一条资源绑定解析成可挂载的只读 spec。宿主路径只由服务端 registry root 派生，
  * 客户端无法注入；四项门禁任一不满足即拒绝。
  *
- * 注意：本函数是纯判定 adapter。调用方（真实入口）必须先经 registry.ts 的
- * `validateReferenceVersion` 拿到实际 manifest hash，再经 `assertManifestHashVerified`
- * 对齐后才算「内容已校验」；本函数只负责路径分离 + 装配/GPU 门禁，不替代读盘。
+ * 关键接线（CTRL-208）：本函数不再接受「truthy contentHash 即算已校验」。调用方
+ * 必须先经 registry.ts 的 `validateReferenceVersion` 读盘重算得到真实 manifest hash，
+ * 通过 `verifiedManifestSha256` 传入；本函数会强制用 `assertManifestHashVerified` 对齐
+ * 声明的 contentHash 与实际 manifest bytes 摘要，不一致即拒绝。任何声称「已核验挂载」
+ * 而缺真实 verifiedManifestSha256 的调用都 fail-closed。
  */
 export function resolveReadonlyMount(input: {
   binding: ReadonlyBinding;
@@ -199,9 +201,15 @@ export function resolveReadonlyMount(input: {
   assembly: AssemblyState;
   isGpuWeights: boolean;
   gpuValidated: boolean;
+  /** registry.ts 读盘重算出的真实 manifest hash（不可由调用方编造/转发声明）。 */
+  verifiedManifestSha256: string | null;
 }): MountCheck {
   const b = assertBindingComplete(input.binding);
   if (b.ok === false) return b;
+
+  // CTRL-208：强制对齐声明的 contentHash 与 registry 实际 manifest bytes 摘要。
+  const verified = assertManifestHashVerified(input.binding, input.verifiedManifestSha256);
+  if (verified.ok === false) return verified;
 
   let hostPath: string;
   let containerAlias: string;

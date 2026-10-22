@@ -51,6 +51,8 @@ export interface MountPreflight {
   gpuWeights: boolean;
   /** GPU 权重真实运行验证状态（gpuWeights=true 时生效）。 */
   gpuWeightsStatus: GpuWeightsStatus;
+  /** registry.ts 读盘重算出的真实 manifest hash（不可由调用方编造/转发声明）。 */
+  verifiedManifestHash: string | null;
 }
 
 /**
@@ -135,6 +137,12 @@ export function preflightMount(p: MountPreflight): {
 
   const b = assertBindingComplete(p.binding);
   if (b.ok === false) violations.push(b.reason);
+
+  // CTRL-208：强制对齐声明 hash 与 registry 实际 manifest bytes 摘要。
+  // 单独比较两个传入字符串的 helper 不算 proof —— 这里把 assertReferenceHashVerified
+  // 作为 preflight 的必要门禁，缺真实 verifiedManifestHash 即 fail-closed。
+  const hv = assertReferenceHashVerified(p.binding, p.verifiedManifestHash);
+  if (hv.ok === false) violations.push(hv.reason);
 
   const m = assertMountSeparated(p.mount);
   if (m.ok === false) violations.push(m.reason);

@@ -248,17 +248,27 @@ export class SessionExecutor {
     if (!Number.isSafeInteger(checkpoint.seq) || checkpoint.seq < 0) {
       return { ok: false, reason: `检查点序列号非法：${checkpoint.seq}` };
     }
-    // 身份绑定：sessionId 必须一致（基础），owner/project/版本若在检查点声明则必须一致。
+    // 身份绑定：sessionId 必须一致（基础），owner/project/版本必须完整声明并严格一致。
+    // 缺任一字段（旧快照）直接拒绝 —— 缺字段不得退化为「跳过校验」。
     if (checkpoint.sessionId !== this.state.sessionId) {
       return { ok: false, reason: `检查点属于会话 ${checkpoint.sessionId}，不能恢复到会话 ${this.state.sessionId}` };
     }
-    if (checkpoint.ownerId !== undefined && checkpoint.ownerId !== this.state.scope.ownerId) {
+    if (typeof checkpoint.ownerId !== "string" || checkpoint.ownerId.trim() === "") {
+      return { ok: false, reason: "检查点缺少 owner 身份（ownerId 为空或缺失），禁止恢复" };
+    }
+    if (checkpoint.projectId === undefined) {
+      return { ok: false, reason: "检查点缺少 project 身份（projectId 未声明），禁止恢复" };
+    }
+    if (!Number.isSafeInteger(checkpoint.schemaVersion) || (checkpoint.schemaVersion as number) < 0) {
+      return { ok: false, reason: "检查点缺少契约版本（schemaVersion 非法或缺失），禁止恢复" };
+    }
+    if (checkpoint.ownerId !== this.state.scope.ownerId) {
       return { ok: false, reason: `检查点属于 owner ${checkpoint.ownerId}，不能恢复到 owner ${this.state.scope.ownerId}` };
     }
-    if (checkpoint.projectId !== undefined && checkpoint.projectId !== this.state.scope.projectId) {
+    if (checkpoint.projectId !== this.state.scope.projectId) {
       return { ok: false, reason: `检查点属于 project ${checkpoint.projectId}，不能恢复到 project ${this.state.scope.projectId}` };
     }
-    if (checkpoint.schemaVersion !== undefined && checkpoint.schemaVersion !== this.state.scope.schemaVersion) {
+    if (checkpoint.schemaVersion !== this.state.scope.schemaVersion) {
       return { ok: false, reason: `检查点契约版本 ${checkpoint.schemaVersion} 与执行器版本 ${this.state.scope.schemaVersion} 不一致` };
     }
     if (checkpoint.seq <= this.state.seq) {

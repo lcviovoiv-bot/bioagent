@@ -13,11 +13,12 @@ import {
 
 function base(): MountPreflight {
   return {
-    binding: { resourceId: "grch38", version: "v1", hash: "abc123" },
+    binding: { resourceId: "grch38", version: "v1", hash: "a".repeat(64) },
     mount: { hostPath: "/data/refs/grch38", containerAlias: "/refs/grch38" },
     assembly: { indexOk: true, assemblyOk: true, hashOk: true, missingLibs: [] },
     gpuWeights: false,
     gpuWeightsStatus: "unverified",
+    verifiedManifestHash: "a".repeat(64),
   };
 }
 
@@ -86,6 +87,20 @@ test("完整 preflight 全合规通过", () => {
   assert.equal(preflightMount(base()).ok, true);
 });
 
+test("preflight 缺真实 verifiedManifestHash → 拒绝（CTRL-208，truthy hash 不算校验）", () => {
+  const p = { ...base(), verifiedManifestHash: null };
+  const r = preflightMount(p);
+  assert.equal(r.ok, false);
+  assert.ok(r.violations.some((v) => /manifest hash/.test(v)));
+});
+
+test("preflight 声明 hash 与 registry 实际 manifest hash 不一致 → 拒绝", () => {
+  const p = { ...base(), verifiedManifestHash: "b".repeat(64) };
+  const r = preflightMount(p);
+  assert.equal(r.ok, false);
+  assert.ok(r.violations.some((v) => /不一致/.test(v)));
+});
+
 test("preflight 多缺陷叠加全部列出", () => {
   const p: MountPreflight = {
     binding: { resourceId: "grch38", version: "v1", hash: null },
@@ -93,10 +108,11 @@ test("preflight 多缺陷叠加全部列出", () => {
     assembly: { indexOk: false, assemblyOk: false, hashOk: false, missingLibs: ["libA"] },
     gpuWeights: true,
     gpuWeightsStatus: "unverified",
+    verifiedManifestHash: null,
   };
   const r = preflightMount(p);
   assert.equal(r.ok, false);
-  assert.ok(r.violations.length >= 4);
+  assert.ok(r.violations.length >= 5);
 });
 
 /* ------------------------------------------------------------------ *
@@ -104,9 +120,9 @@ test("preflight 多缺陷叠加全部列出", () => {
  * ------------------------------------------------------------------ */
 
 test("声明 hash 必须与 registry 实际 manifest hash 一致", () => {
-  const b = { resourceId: "grch38", version: "v1", hash: "abc123" };
-  assert.equal(assertReferenceHashVerified(b, "abc123").ok, true);
-  assert.equal(assertReferenceHashVerified(b, "def456").ok, false);
+  const b = { resourceId: "grch38", version: "v1", hash: "a".repeat(64) };
+  assert.equal(assertReferenceHashVerified(b, "a".repeat(64)).ok, true);
+  assert.equal(assertReferenceHashVerified(b, "b".repeat(64)).ok, false);
   assert.equal(assertReferenceHashVerified(b, null).ok, false); // registry 未重算
-  assert.equal(assertReferenceHashVerified({ resourceId: "grch38", version: "v1", hash: null }, "abc123").ok, false);
+  assert.equal(assertReferenceHashVerified({ resourceId: "grch38", version: "v1", hash: null }, "a".repeat(64)).ok, false);
 });

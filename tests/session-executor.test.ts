@@ -85,24 +85,27 @@ test("同语言间文件交接 → 拒绝（应共享内存）", () => {
  * ------------------------------------------------------------------ */
 
 test("检查点只存可序列化状态，seq 单调递增", () => {
-  const ex = new SessionExecutor("s1");
+  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
   ex.executePythonBlock([{ name: "a", value: 1 }]);
   const c1 = ex.checkpoint();
   assert.equal(c1.ok, true);
   if (c1.ok) {
     assert.equal(c1.checkpoint.seq, 1);
     assert.equal(c1.checkpoint.snapshot.a, 1);
+    assert.equal(c1.checkpoint.ownerId, "u1");
+    assert.equal(c1.checkpoint.projectId, "p1");
+    assert.equal(c1.checkpoint.schemaVersion, 1);
   }
 });
 
 test("重启恢复：seq 更新的检查点被接受", () => {
-  const ex = new SessionExecutor("s1");
+  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
   ex.executePythonBlock([{ name: "a", value: 1 }]);
   const c1 = ex.checkpoint();
   assert.equal(c1.ok, true);
   if (c1.ok) {
     // 模拟重启：新执行器用旧检查点恢复
-    const ex2 = new SessionExecutor("s1");
+    const ex2 = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
     const r = ex2.restore(c1.checkpoint);
     assert.equal(r.ok, true);
     assert.equal(ex2.namespace["a"], 1);
@@ -110,7 +113,7 @@ test("重启恢复：seq 更新的检查点被接受", () => {
 });
 
 test("旧快照禁止回滚新状态（seq 不更新）", () => {
-  const ex = new SessionExecutor("s1");
+  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
   ex.executePythonBlock([{ name: "a", value: 1 }]);
   const c1 = ex.checkpoint(); // seq=1
   assert.equal(c1.ok, true);
@@ -181,6 +184,35 @@ test("契约版本不一致拒绝", () => {
     assert.equal(r.ok, false);
     if (!r.ok) assert.match(r.reason, /版本/);
   }
+});
+
+test("缺身份字段的旧快照 → restore 拒绝（不得退化为跳过校验）", () => {
+  const a = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
+  a.executePythonBlock([{ name: "x", value: 1 }]);
+  const c = a.checkpoint();
+  assert.equal(c.ok, true);
+  if (!c.ok) return;
+  const b = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
+  // 主控实测反例：缺 owner/project/schema 的旧快照此前被接受（ok:true）
+  assert.equal(b.restore({ ...c.checkpoint, ownerId: undefined }).ok, false);
+  assert.equal(b.restore({ ...c.checkpoint, ownerId: "" }).ok, false);
+  assert.equal(b.restore({ ...c.checkpoint, projectId: undefined }).ok, false);
+  assert.equal(b.restore({ ...c.checkpoint, schemaVersion: undefined }).ok, false);
+  assert.equal(b.restore({ ...c.checkpoint, schemaVersion: -1 }).ok, false);
+  // 未受影响：完整快照仍可恢复（用更高 seq 避免旧快照回滚拒绝干扰）
+  assert.equal(b.restore({ ...c.checkpoint, seq: c.checkpoint.seq + 1 }).ok, true);
+});
+
+test("projectId 显式 null 必须与执行器 scope 一致", () => {
+  const a = new SessionExecutor("s1", { ownerId: "u1", projectId: null, schemaVersion: 1 });
+  a.executePythonBlock([{ name: "x", value: 1 }]);
+  const c = a.checkpoint();
+  assert.equal(c.ok, true);
+  if (!c.ok) return;
+  const withProject = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
+  assert.equal(withProject.restore({ ...c.checkpoint, seq: c.checkpoint.seq + 1 }).ok, false);
+  const nullProject = new SessionExecutor("s1", { ownerId: "u1", projectId: null, schemaVersion: 1 });
+  assert.equal(nullProject.restore({ ...c.checkpoint, seq: c.checkpoint.seq + 1 }).ok, true);
 });
 
 test("快照深复制：恢复后篡改 namespace 不改已批准检查点", () => {
