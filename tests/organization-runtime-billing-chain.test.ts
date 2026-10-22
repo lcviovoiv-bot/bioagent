@@ -198,34 +198,52 @@ describe("organization runtime billing real chain (WB-03b)", () => {
     } finally { await f.db.$disconnect().catch(() => undefined); }
   });
 
-  it("keeps funding-unknown runs, wallets and reservations isolated until proof exists", async () => {
+  it("keeps funding-unknown runs isolated when the freeze outcome is lost in transit (real reserve→freeze order)", async () => {
     const f = await seed();
+    const originalFetch = globalThis.fetch;
     try {
+      // control 模式下 freeze 走 Go 权威账本。stub transport 只证明协议分支：
+      // 模拟「请求已发出、响应丢失」，真实 Go 资金服务仍未验证。
+      process.env.BIOGENIUS_CONTROL_PROXY = "1";
+      globalThis.fetch = (async () => { throw new Error("upstream response lost"); }) as typeof fetch;
       const run = await approve(f.db, f, `chain-unknown-${seq}`);
+      // 真实入口 fundApprovedRuntime：内部先 job.create → reserveOrganizationUsage →
+      // 再 freezeForPlanConfirm。reserve 必然先于 freeze，不得用先删账单再预留的
+      // 人工状态代替冻结结果未知。
+      await assert.rejects(
+        billing.fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() }),
+        /控制面不可达/,
+      );
+      // 真实调用方（approve route）在 catch 中把 run 标为 funding_unknown。
+      await f.db.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown", errorCode: "funding_outcome_unknown" } });
       const jobId = `ar_${run.id}`;
-      // 真实顺序：预留 + 本地冻结，然后制造「镜像丢失」——资金冻结结果未知。
-      await f.db.job.create({ data: { id: jobId, userId: f.userId, projectId: f.plan.projectId, planId: f.plan.id, pipelineId: f.plan.pipelineId, adapter: "agent-runtime", status: "queued", workflowStage: "confirm", workflowMetaJson: JSON.stringify({ agentRuntimeRunId: run.id, organizationId: f.organizationId, billingAuthority: "control" }), cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec } });
-      const frozen = await freezeForJob({ userId: f.userId, jobId, pipelinePriceFen: 100, cpus: f.plan.cpus, timeSec: f.plan.timeSec, tokenEstimateFen: 15 });
-      await f.db.taskBill.delete({ where: { id: frozen.bill.id } });
-      await reserveOrganizationUsage({ organizationId: f.organizationId, userId: f.userId, jobId, estimateFen: frozen.bill.frozenFen, cpus: f.plan.cpus, memMb: f.plan.memMb }, f.db);
-      await f.db.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown", billingJobId: jobId } });
-      const windowBefore = await f.db.organizationUsageWindow.findFirstOrThrow({ where: { organizationId: f.organizationId } });
+      const reservationBefore = await f.db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } });
+      assert.equal(reservationBefore.status, "reserved");
+      const walletBefore = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
 
       await billing.reconcileRuntimeBilling();
 
       const isolated = await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
-      assert.equal(isolated.status, "funding_unknown");
+      assert.equal(isolated.status, "funding_unknown", "无本地镜像不能证明远程冻结失败，必须保持隔离");
       assert.equal(isolated.billingSettledAt, null);
       const wallet = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
-      assert.equal(wallet.frozenFen, frozen.bill.frozenFen, "unknown 资金态不得自动退款");
-      assert.equal(wallet.availableFen, 100_000 - frozen.bill.frozenFen);
+      assert.equal(wallet.availableFen, walletBefore.availableFen, "unknown 资金态不得自动退款");
+      assert.equal(wallet.frozenFen, walletBefore.frozenFen);
       const reservation = await f.db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } });
       assert.equal(reservation.status, "reserved", "unknown 资金态不得自动清零预留");
-      const windowAfter = await f.db.organizationUsageWindow.findUniqueOrThrow({ where: { id: windowBefore.id } });
-      assert.equal(windowAfter.activeCount, windowBefore.activeCount);
-      assert.equal(await f.db.taskBill.count({ where: { jobId } }), 0, "unknown 资金态不得生成第二账单");
-      assert.equal(await f.db.walletLedger.count({ where: { billId: frozen.bill.id, kind: "settle" } }), 0, "unknown 资金态不得产生结算/退款分录");
-    } finally { await f.db.$disconnect().catch(() => undefined); }
+      const jobBills = await f.db.taskBill.findMany({ where: { jobId }, select: { id: true } });
+      assert.equal(jobBills.length, 0, "unknown 资金态不得生成第二账单");
+      assert.equal(await f.db.walletLedger.count({ where: { billId: { in: jobBills.map((b) => b.id) } } }), 0, "unknown 资金态不得产生结算/退款分录");
+      // 终态 close 面对缺失的 control 镜像必须拒绝，不得伪称 settled。
+      await f.db.agentRun.update({ where: { id: run.id }, data: { status: "cancelled" } });
+      await assert.rejects(billing.closeRuntimeBilling(run.id, "cancelled"), /runtime_control_funding_outcome_unknown/);
+      assert.equal((await f.db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } })).status, "reserved");
+      assert.equal((await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).billingSettledAt, null);
+    } finally {
+      delete process.env.BIOGENIUS_CONTROL_PROXY;
+      globalThis.fetch = originalFetch;
+      await f.db.$disconnect().catch(() => undefined);
+    }
   });
 
   it("does not release anything while the execution state is not terminal", async () => {

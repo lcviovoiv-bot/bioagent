@@ -78,15 +78,32 @@ export async function reserveOrganizationUsage(input: {
       if (existing.organizationId !== input.organizationId || existing.userId !== input.userId || existing.reservedFen !== input.estimateFen) {
         throw new OrganizationPolicyError("reservation_idempotency_conflict");
       }
-      // 幂等重试必须与不可变的 Job 记录一致：两个生产 caller（runtime/hpc）都在
-      // reserve 之前创建携带 cpus/memMb/userId 的 Job 行。没有 Job 行就无法证明
-      // 本次重试的资源与首次预留相同，按 fail-closed 拒绝，而不是复用旧预留。
-      const job = await tx.job.findUnique({ where: { id: input.jobId } });
-      if (!job || job.userId !== input.userId || job.cpus !== input.cpus || job.memMb !== input.memMb) {
+      // 首次快照是资源幂等的唯一不可变依据。Job 行随时可被 UPDATE（主控已实测：
+      // 改 Job 后按新值重试仍会复用旧预留），不能作为首次资源快照。
+      if (existing.cpus === null || existing.memMb === null) {
+        // 迁移前的历史行：快照 unknown。不能从当前 Job 伪造历史值，
+        // 需人工核对；closeOrganizationUsage 不检查快照，终态仍可收敛。
+        throw new OrganizationPolicyError("reservation_snapshot_unknown");
+      }
+      if (existing.cpus !== input.cpus || existing.memMb !== input.memMb) {
         throw new OrganizationPolicyError("reservation_idempotency_conflict");
       }
+      // 快照列只关闭 CPU/内存幂等，不证明项目身份历史不可变——归属校验每次都做。
+      const job = await tx.job.findUnique({ where: { id: input.jobId } });
+      if (!job || job.userId !== input.userId) throw new OrganizationPolicyError("reservation_idempotency_conflict");
+      const project = await tx.project.findUnique({ where: { id: job.projectId } });
+      if (!project || project.userId !== input.userId) throw new OrganizationPolicyError("reservation_idempotency_conflict");
       return existing;
     }
+    // 首次预留：两个生产 caller（runtime billing / hpc jobs）都在 reserve 前创建
+    // 携带 cpus/memMb/userId 的 Job 行。Job 不存在、跨 owner/project 或 Job 资源与
+    // 本次输入不一致都拒绝（fail-closed），快照取本次输入而非可变 Job 值。
+    const job = await tx.job.findUnique({ where: { id: input.jobId } });
+    if (!job || job.userId !== input.userId || job.cpus !== input.cpus || job.memMb !== input.memMb) {
+      throw new OrganizationPolicyError("reservation_job_mismatch");
+    }
+    const project = await tx.project.findUnique({ where: { id: job.projectId } });
+    if (!project || project.userId !== input.userId) throw new OrganizationPolicyError("reservation_job_mismatch");
     const policy = await tx.organizationEntitlement.findUnique({ where: { organizationId: input.organizationId } });
     if (!policy) throw new OrganizationPolicyError("organization_entitlement_missing");
     if (input.cpus > policy.maxCpuCores || input.memMb > policy.maxMemoryMb) throw new OrganizationPolicyError("machine_limit_exceeded");
@@ -107,6 +124,7 @@ export async function reserveOrganizationUsage(input: {
     return tx.organizationUsageReservation.create({ data: {
       organizationId: input.organizationId, userId: input.userId, jobId: input.jobId,
       windowKey: period.key, timezone: period.timezone, reservedFen: input.estimateFen,
+      cpus: input.cpus, memMb: input.memMb,
     } });
   });
 }

@@ -97,3 +97,64 @@ node node_modules/typescript/bin/tsc --noEmit --incremental false
 - DST/跨日窗口释放由 `organization-billing-integration.test.ts` 既有用例覆盖（真实 caller 不暴露 now 注入点，链路层不重复构造时钟）。
 - `closeRuntimeBilling` 中「control 冻结成功但本地镜像未持久」的 unknown 保护为既有行为，本包只加测试固化，未改核心文件。
 - QC-02 天河（`hnyy_lc@25.8.100.23`）只读探针：本机 `~/.ssh` 只有 `known_hosts`，无任何私钥、无 `csns-th` 主机配置；`ssh -o BatchMode=yes -o ConnectTimeout=8` 返回 `Permission denied (publickey,password)`。因此本轮**未执行**任何探针命令，天河环境继续记 `environment_unverified`，不由本包转成已验证。QC-02 属 Qclaw 包，未越权代做。
+
+---
+
+# WB-03R 增补（2026-10-23）：首次资源快照、历史兼容、迁移负例与 unknown 真实次序
+
+## 回执（按 28 号启动令门禁）
+
+- owner：WorkBuddy
+- 独占工作树：`D:/tmp/biogenius-merge`（未动他人工作树；原 WIP 保留）
+- branch：`workbuddy/biomni-wb03b-real-chain-20261022`（继续原分支，未 rebase、未混入 UI/main）
+- 修复起点：`c81c64582d7f20763271546df2461717fc306ee5`（任务书固定）；本分支已推送的合法后继 `e4b75a37e45bddf4ec2a1af7c32accbbaa94cea0`（2026-10-23 03:53 由前一轮定时任务推送，仅动独占清单文件）；本轮新 head 推送后以远端为准
+- PR：仍为 #212，base `codex/biomni-review-wave207-210-20261022` 不变
+- git status：提交前工作树干净（仅本轮授权文件改动）
+
+## 变更文件（全部在 WB-03R 授权清单内）
+
+| 文件 | 变更 |
+| --- | --- |
+| `src/lib/organizations/usage.ts` | 幂等改为比较**首次快照列**（不再以可变 Job 为据）；首次预留事务内持久化 `cpus/memMb` 快照；首次校验 Job/Project owner 与输入一致、Job 资源与输入一致；历史 NULL 快照 → `reservation_snapshot_unknown`；close 不检查快照仍可收敛 |
+| `prisma/schema.prisma` | 仅 `OrganizationUsageReservation` 增加 `cpus Int?` / `memMb Int?`（注释声明 NULL=迁移前历史，禁止伪造） |
+| `prisma/sql/20261023_organization_reservation_resources.sql` | 新增：幂等 ALTER ×2 + 三个触发器（INSERT 需合法资源；UPDATE 仅放行 status/consumedFen/closedAt；INSERT OR REPLACE 覆写现有 id/jobId 拒绝） |
+| `scripts/apply-biomni-schema.py` | 只注册/校验该增量：触发器期望文本硬编码（防篡改 SQL 文件）、ALTER 幂等执行 + 已有列类型必须 INTEGER、同名触发器 SQL 不一致即拒绝、行数不变校验沿用；未动其他迁移 |
+| `tests/test_organization_reservation_migration.py` | 新增 8 项迁移负例（纯 sqlite3，不生成 Prisma client，不触碰共享 node_modules） |
+| `tests/organization-usage.test.ts` | 快照持久断言；主控复现场景修后语义（改 Job 999/999999 → 新资源重试拒绝、首次资源重试仍复用）；新增首次预留 Job/Project 负例 4 档；历史 NULL 行隔离 + close 收敛 |
+| `tests/organization-billing-integration.test.ts` | 各用例补生产形态的 Job 行（先建 Job 再 reserve） |
+| `tests/organization-runtime-billing-chain.test.ts` | unknown 用例重写为真实 `fundApprovedRuntime`（reserve 先于 freeze，control transport stub 模拟响应丢失）；断言 reconcile 隔离、无第二账单、无结算分录、close 拒绝 `runtime_control_funding_outcome_unknown` |
+| `docs/biomni-rebuild/evidence/wb03b/` | 本增补 |
+
+## 主控复现的修后语义
+
+复现序列：CPU1/mem512 首次 reserve → Job 改为 999/999999 → 按新值重试。
+- 修前：accepted + sameReservation=true（Job 当前值被当作首次快照）。
+- 修后：首次预留把 `cpus=1,memMb=512` 写进快照列（事务内持久化）；重试比较快照 → `999/999999` ≠ 快照 → `reservation_idempotency_conflict`；按首次资源（1/512）重试 → 仍复用原预留（合法幂等）。Job 后续如何变化均不影响判定。
+
+## 验证（本机实跑，全部真实命令与退出码）
+
+| 命令 | 结果 |
+| --- | --- |
+| `tsx --test --test-concurrency=1` 四个 TS 测试文件 | **33/33 pass，exit 0**（以新 head 重跑，非沿用旧徽标） |
+| `python -B -m unittest discover -s tests -p test_organization_reservation_migration.py -v` | **8/8 OK，exit 0** |
+| `python -B scripts/check-organization-test-isolation.py` | `{"inherited_database_unchanged": true, "test_exit_code": 0}`，exit 0（哨兵 sha256 6448bb26…） |
+| 预设哨兵 DATABASE_URL 实跑 `agent-runtime-billing` + `organization-runtime-billing-chain` | exit 0，`sentinel_unchanged True`（字节级） |
+| `tsc --noEmit --incremental false` | exit 0 |
+
+## 项目归属（身份）单独证据
+
+任务书指出快照列不证明项目身份历史不可变。归属校验独立于快照、每次 reserve（首次与重试）都执行：Job 存在、`job.userId === input.userId`、Project 存在、`project.userId === input.userId`；首次另要求 Job 资源与输入一致。负例：`cross-owner-job` / `cross-project-job` / `resource-drift-job` / `ghost-job` 全部 `reservation_job_mismatch` 且零预留落库（organization-usage.test.ts）。
+
+## 迁移设计要点
+
+- 快照列 NULL 仅允许存在于迁移前历史行；INSERT 触发器强制新行合法资源（cpus≥1, memMb≥1），因此 NULL 语义明确且不可伪造（UPDATE 触发器把 `NEW.cpus IS NOT OLD.cpus` 一并封死，含回填路径）。
+- `INSERT OR REPLACE` 绕过 UPDATE 触发器——`no_replace` 触发器对同 id/jobId 的 INSERT 直接 abort，封死 REPLACE 改写路径。
+- 仅 `status/consumedFen/closedAt` 可变（close 策略字段），其余列 UPDATE 一律 abort。
+- 迁移幂等：ALTER 先查列（已有列必须 nullable INTEGER，否则 fail-closed 回滚）；重复 apply 字节级 no-op；事务失败回滚不损坏库（负例覆盖：伪造同名触发器、列类型 TEXT、失败后行数/数据/列集不变）。
+- Prisma client 仅在本工作树私有 node_modules 重新生成；迁移测试纯 sqlite3，不生成 client。
+
+## 未验收 / 移交主控
+
+- 真实 Go 资金服务仍未验证：unknown 用例的 transport stub 只证明协议分支，未宣称真实钱包行为。
+- 哨兵脚本 `check-organization-test-isolation.py` 的 TESTS 名单仍为 4 个文件（脚本归主控）；建议追加 `agent-runtime-billing.test.ts`、`organization-runtime-billing-chain.test.ts`。本轮已另行提供两文件在预设哨兵 URL 下的实跑证据。
+- WB-03c（coupon / Go 权威边界）未开工，未占用其文件。

@@ -63,6 +63,12 @@ async function member(db: PrismaClient, organizationId: string, userId: string, 
   await db.organizationMember.create({ data: { organizationId, userId, role } });
 }
 
+/** Both production callers create the Job row before reserving; tests mirror that. */
+async function seedJob(db: PrismaClient, userId: string, jobId: string, cpus = 1, memMb = 512) {
+  const project = await db.project.create({ data: { userId, name: `${jobId}-project` } });
+  await db.job.create({ data: { id: jobId, userId, projectId: project.id, pipelineId: "integration-pipeline", cpus, memMb, timeSec: 0 } });
+}
+
 describe("organization billing integration (WB-03a)", () => {
   it("repeated reserve is idempotent and changed estimate/user/org/resources are rejected", async () => {
     const { db, organizationId, userId } = await seedOrg();
@@ -88,7 +94,7 @@ describe("organization billing integration (WB-03a)", () => {
 
   it("concurrent reserves for the same org both succeed (version CAS retry)", async () => {
     const { db, organizationId, userId } = await seedOrg({ maxConcurrent: 10 });
-    const mk = (jobId: string) => reserveOrganizationUsage({ organizationId, userId, jobId, estimateFen: 100, cpus: 1, memMb: 512 }, db);
+    const mk = async (jobId: string) => { await seedJob(db, userId, jobId); return reserveOrganizationUsage({ organizationId, userId, jobId, estimateFen: 100, cpus: 1, memMb: 512 }, db); };
     const [a, b, c] = await Promise.all([mk("cc-a"), mk("cc-b"), mk("cc-c")]);
     assert.ok(a.id && b.id && c.id);
     assert.equal(await db.organizationUsageReservation.count({ where: { organizationId, status: "reserved" } }), 3);
@@ -100,6 +106,7 @@ describe("organization billing integration (WB-03a)", () => {
     // Prisma 默认 5s busy timeout，reserve 收到 P1008（operations timed out）。
     // 该事务未提交、已回滚；version CAS 保证重试不会重复占用，所以必须重试成功。
     const { db, organizationId, userId } = await seedOrg({ maxConcurrent: 10 });
+    await seedJob(db, userId, "lock-job");
     const holdMs = 5_600;
     const holder = spawn("python", ["-c", [
       "import sqlite3,sys,time",
@@ -132,6 +139,7 @@ describe("organization billing integration (WB-03a)", () => {
 
   it("cross-day close releases the correct DST window", async () => {
     const { db, organizationId, userId } = await seedOrg({ timezone: "America/New_York", dailyLimitFen: 2000 });
+    await seedJob(db, userId, "dst-job");
     const r = await reserveOrganizationUsage({ organizationId, userId, jobId: "dst-job", estimateFen: 500, cpus: 1, memMb: 512, now: new Date("2026-03-08T05:00:00Z") }, db);
     assert.equal(r.windowKey, "2026-03-08");
     // 跨日（甚至跨 DST 切换日）关闭，仍释放原窗口
@@ -149,6 +157,9 @@ describe("organization billing integration (WB-03a)", () => {
   it("two organizations are isolated (daily + concurrency do not leak)", async () => {
     const a = await seedOrg({ maxConcurrent: 1, dailyLimitFen: 300 });
     const b = await seedOrg({ maxConcurrent: 1, dailyLimitFen: 300 });
+    await seedJob(a.db, a.userId, "iso-a1");
+    await seedJob(b.db, b.userId, "iso-b1");
+    await seedJob(a.db, a.userId, "iso-a2");
     await reserveOrganizationUsage({ organizationId: a.organizationId, userId: a.userId, jobId: "iso-a1", estimateFen: 300, cpus: 1, memMb: 512 }, a.db);
     // a 已用满并发 + 额度，b 不受影响
     await reserveOrganizationUsage({ organizationId: b.organizationId, userId: b.userId, jobId: "iso-b1", estimateFen: 300, cpus: 1, memMb: 512 }, b.db);
@@ -163,6 +174,7 @@ describe("organization billing integration (WB-03a)", () => {
 
   it("repeated close is idempotent and a settled reservation cannot be resurrected", async () => {
     const { db, organizationId, userId } = await seedOrg();
+    await seedJob(db, userId, "job-close");
     await reserveOrganizationUsage({ organizationId, userId, jobId: "job-close", estimateFen: 400, cpus: 1, memMb: 512 }, db);
     await closeOrganizationUsage("job-close", 250, db);
     await closeOrganizationUsage("job-close", 999, db); // 幂等，不复活
