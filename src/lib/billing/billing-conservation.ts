@@ -94,6 +94,7 @@ export function applyFreeze(
   // 必须再次经过合法性校验，而非把溢出的 unsafe integer 当作合法余额返回。
   const nextErr = validateWallet(next);
   if (nextErr) return { ok: false, reason: `冻结结果非法：${nextErr}` };
+  if (safeTotalFen(w) === null || safeTotalFen(next) === null) return { ok: false, reason: "钱包总额溢出" };
   return { ok: true, next };
 }
 
@@ -128,6 +129,7 @@ export function applySettle(
   // 必须再次经过合法性校验，而非把溢出的 unsafe integer 当作合法余额返回。
   const nextErr = validateWallet(next);
   if (nextErr) return { ok: false, reason: `结算结果非法：${nextErr}` };
+  if (safeTotalFen(w) === null || safeTotalFen(next) === null) return { ok: false, reason: "钱包总额溢出" };
   return {
     ok: true,
     next,
@@ -164,6 +166,7 @@ export function applyForfeit(
   };
   const nextErr = validateWallet(next);
   if (nextErr) return { ok: false, reason: `熔断结果非法：${nextErr}` };
+  if (safeTotalFen(w) === null || safeTotalFen(next) === null) return { ok: false, reason: "钱包总额溢出" };
   return {
     ok: true,
     next,
