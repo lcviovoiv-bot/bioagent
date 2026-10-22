@@ -314,9 +314,12 @@ export type ModelUsage = {
 };
 
 /**
- * Build a usage record from caller-supplied values. Values are passed through
- * unchanged and only normalised where it is lossless (totals from parts). The
- * contract exists so token spend is observable; it is never fabricated.
+ * Build a usage record from caller-supplied values. The contract exists so
+ * token spend is observable and settle-able downstream — therefore token
+ * counts are *normalised to non-negative safe integers*: any NaN / Infinity /
+ * negative / fractional / unsafe-integer value is treated as "unknown" (null)
+ * rather than passed through, so a garbage token count can never poison the
+ * settle-able ledger. Nothing is ever fabricated from context length.
  */
 export function makeUsageRecord(input: {
   model: string;
@@ -327,10 +330,13 @@ export function makeUsageRecord(input: {
   requestId?: string | null;
   finishedAt?: string;
 }): ModelUsage {
-  const prompt = input.promptTokens ?? null;
-  const completion = input.completionTokens ?? null;
+  const normalize = (v: number | null | undefined): number | null =>
+    typeof v === "number" && Number.isFinite(v) && Number.isSafeInteger(v) && v >= 0 ? v : null;
+
+  const prompt = normalize(input.promptTokens);
+  const completion = normalize(input.completionTokens);
   const total =
-    input.totalTokens ??
+    normalize(input.totalTokens) ??
     (prompt != null && completion != null ? prompt + completion : null);
   return {
     model: input.model,

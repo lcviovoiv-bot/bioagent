@@ -129,6 +129,30 @@ describe("makeUsageRecord", () => {
     assert.equal(u.completionTokens, null);
     assert.equal(u.totalTokens, null);
   });
+
+  it("normalises NaN / negative / fractional tokens to null (no ledger poisoning)", () => {
+    const u = makeUsageRecord({
+      model: "gpt-4o",
+      source: "OpenAI",
+      promptTokens: NaN,
+      completionTokens: -5,
+    });
+    assert.equal(u.promptTokens, null);
+    assert.equal(u.completionTokens, null);
+    assert.equal(u.totalTokens, null);
+  });
+
+  it("normalises fractional tokens to null", () => {
+    const u = makeUsageRecord({
+      model: "gpt-4o",
+      source: "OpenAI",
+      promptTokens: 10.5,
+      completionTokens: 20,
+    });
+    assert.equal(u.promptTokens, null);
+    assert.equal(u.completionTokens, 20);
+    assert.equal(u.totalTokens, null); // 因为 prompt 被归一化为 null，无法从 parts 求和
+  });
 });
 
 describe("reactPolicy (namespace-orthogonal)", () => {
