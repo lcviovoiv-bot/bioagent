@@ -67,6 +67,18 @@ export type ResolvedArtifact = {
 export type ArtifactResolver = (artifactId: string) => ResolvedArtifact | undefined;
 
 /**
+ * 真实可追溯验证的「服务端期望作用域」：产物必须绑定到当前 run 的
+ * owner/project/run，node 则绑定到声明的节点 id。只有提供了这份期望作用域，
+ * 解析器返回的 artifact 才能与「服务端期望」逐项比对，杜绝「同 node 但来自
+ * 别的 owner/project/run」的产物被误认为本 run 的产物。
+ */
+export type ExpectedArtifactScope = {
+  owner: string;
+  project: string;
+  run: string;
+};
+
+/**
  * 判定「未支持功能是否被明确标注不可用」。
  * 已实现节点无需标注；未实现节点必须在能力声明里显式 unavailable，
  * 否则前端会误暴露一个点了没反应（或假成功）的入口 —— 这是 T24 的核心红线。
@@ -131,6 +143,12 @@ export function assertGpuSourceReal(
     if (real === undefined) {
       return { ok: false, reason: `节点 ${node.id} 声称 ${node.claimedGpu} 但 SKU ${sku} 不存在于真实档位映射`, nodeId: node.id };
     }
+    // 查询返回值本身必须落在合法档位枚举内：lookup 返回非法档位（如运行时注入的
+    // 任意字符串）会让 tierRank 查表得 undefined，使 `undefined < claimed` 恒 false
+    // 而 fail-open 放行。先对返回值做枚举校验（fail-closed）。
+    if (!GPU_TIERS.includes(real)) {
+      return { ok: false, reason: `节点 ${node.id} 的 SKU ${sku} 查询返回非法档位「${real}」，不在合法枚举内`, nodeId: node.id };
+    }
     if (tierRank[real] < claimed) {
       return { ok: false, reason: `节点 ${node.id} 声称 ${node.claimedGpu} 但 SKU ${sku} 真实档位仅为 ${real}，档位不符`, nodeId: node.id };
     }
@@ -146,6 +164,9 @@ export function assertGpuSourceReal(
   if (real === undefined) {
     return { ok: false, reason: `节点 ${node.id} 声称 ${node.claimedGpu} 但运行时服务 ${service} 未申报 GPU 档位`, nodeId: node.id };
   }
+  if (!GPU_TIERS.includes(real)) {
+    return { ok: false, reason: `节点 ${node.id} 的运行时服务 ${service} 查询返回非法档位「${real}」，不在合法枚举内`, nodeId: node.id };
+  }
   if (tierRank[real] < claimed) {
     return { ok: false, reason: `节点 ${node.id} 声称 ${node.claimedGpu} 但运行时服务 ${service} 真实档位仅为 ${real}，档位不符`, nodeId: node.id };
   }
@@ -156,13 +177,22 @@ export function assertGpuSourceReal(
  * DAG 节点可追溯性门禁：每个已实现节点必须有至少一个「非空」的真实产出物路径。
  * 空 produces、或含空字符串/纯空白占位的 produces，都视为不可追溯（fail-closed）。
  *
- * 分两层：
- *  1. 纯字段检查（始终执行）：produces 非空、无空占位；
- *  2. 真实存在验证（注入 resolver 时执行）：每个产物必须能被可信解析器解析到
- *     真实存在的 artifact，且其 node 绑定匹配当前节点 —— 拒绝「不存在的
- *     虚构产物」（如 `artifact:does-not-exist`）与「别的 run/node 的产物」。
+ * 分两层，语义严格分开：
+ *  1. 「字段声明完整」检查（始终执行）：produces 非空、无空占位；
+ *  2. 「真实可追溯验证」（注入可信 resolver + 期望作用域时执行）：每个产物必须能被
+ *     可信解析器解析到真实存在的 artifact，且其 node 绑定匹配当前节点、owner/project/run
+ *     匹配期望作用域 —— 拒绝「不存在的虚构产物」（`artifact:does-not-exist`）、
+ *     「别的 node 的产物」，以及「同 node 但来自别的 owner/project/run 的产物」。
+ *
+ * 无 resolver 时本函数只返回「字段声明」结论（供单点字段检查用）；完整审计
+ * 必须走 `auditDagMachine`，那里对「已实现且有产物但未注入 resolver」的节点
+ * fail-closed，防止省略 resolver 得到绿色通过。
  */
-export function assertTraceable(node: DagNode, resolver?: ArtifactResolver): DagTraceCheck {
+export function assertTraceable(
+  node: DagNode,
+  resolver?: ArtifactResolver,
+  expectedScope?: ExpectedArtifactScope,
+): DagTraceCheck {
   if (!node.implemented) return { ok: true }; // 未实现节点无需产物
   const realProduces = node.produces.filter((p) => p && p.trim().length > 0);
   if (realProduces.length === 0) {
@@ -173,7 +203,7 @@ export function assertTraceable(node: DagNode, resolver?: ArtifactResolver): Dag
     };
   }
   // 真实存在验证：只有注入可信解析器时执行。解析不到（undefined）或 exists=false，
-  // 说明产物是虚构的；node 绑定不匹配说明这是别的节点的产物，同样不可追溯。
+  // 说明产物是虚构的；node/owner/project/run 绑定不匹配说明是别的 run 的产物。
   if (resolver) {
     for (const p of realProduces) {
       const a = resolver(p);
@@ -183,16 +213,39 @@ export function assertTraceable(node: DagNode, resolver?: ArtifactResolver): Dag
       if (a.node !== node.id) {
         return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 绑定到别的节点 ${a.node}，不可追溯`, nodeId: node.id };
       }
+      // 期望作用域：提供时逐项比对 owner/project/run，杜绝「同 node 但别的
+      // owner/project/run」的产物被误判为本 run 产物（R186）。
+      if (expectedScope) {
+        if (a.owner !== expectedScope.owner) {
+          return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 属于别的 owner ${a.owner}（期望 ${expectedScope.owner}），不可追溯`, nodeId: node.id };
+        }
+        if (a.project !== expectedScope.project) {
+          return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 属于别的 project ${a.project}（期望 ${expectedScope.project}），不可追溯`, nodeId: node.id };
+        }
+        if (a.run !== expectedScope.run) {
+          return { ok: false, reason: `节点 ${node.id} 的产物 ${p} 属于别的 run ${a.run}（期望 ${expectedScope.run}），不可追溯`, nodeId: node.id };
+        }
+      }
     }
   }
   return { ok: true };
 }
 
-/** 对整张 DAG 做可追溯性 + GPU 真实性 + 未支持标注的联合审计。 */
+/**
+ * 对整张 DAG 做可追溯性 + GPU 真实性 + 未支持标注的联合审计。
+ *
+ * 关键（R186）：对「已实现且有真实产物」的节点，若未注入可信 artifactResolver，
+ * 则这些节点的「真实可追溯验证」无法完成 —— 不能省略 resolver 得到绿色通过。
+ * 因此：
+ *   - 无 resolver 时，已实现且 produces 非空的节点 → 记一条「缺少可信解析器」失败；
+ *   - 有 resolver 时，对每个已实现节点做真实存在验证（含 node 与期望 owner/project/run 绑定）。
+ * 未实现节点、以及无产物的已实现节点仍由 assertTraceable 的字段检查拒绝。
+ */
 export function auditDagMachine(
   nodes: DagNode[],
   lookup?: { skuTier?: SkuTierLookup; runtimeEnvTier?: RuntimeEnvTierLookup },
   artifactResolver?: ArtifactResolver,
+  expectedScope?: ExpectedArtifactScope,
 ): {
   ok: boolean;
   failures: DagTraceCheck[];
@@ -207,7 +260,24 @@ export function auditDagMachine(
     if (!node.implemented) unsupported.push(node);
     if (node.claimedGpu === "gpu_required") gpuRequiredNodes.push(node);
 
-    const checks = [assertUnsupportedMarked(node), assertGpuSourceReal(node, lookup), assertTraceable(node, artifactResolver)];
+    const checks: DagTraceCheck[] = [
+      assertUnsupportedMarked(node),
+      assertGpuSourceReal(node, lookup),
+    ];
+
+    // 真实可追溯验证：已实现且有非空产物的节点，必须注入可信 resolver，
+    // 否则不能完成「真实存在验证」（fail-closed，不能省略 resolver 得到绿色）。
+    const hasRealProduces = node.implemented && node.produces.some((p) => p && p.trim().length > 0);
+    if (hasRealProduces && !artifactResolver) {
+      failures.push({
+        ok: false,
+        reason: `节点 ${node.id} 已实现且有产出物，但未注入可信 artifact 解析器，无法完成真实可追溯验证（不可省略 resolver 得到绿色通过）`,
+        nodeId: node.id,
+      });
+    } else {
+      checks.push(assertTraceable(node, artifactResolver, expectedScope));
+    }
+
     for (const c of checks) {
       if (!c.ok) failures.push(c);
     }
@@ -224,10 +294,15 @@ export function auditDagMachine(
 /**
  * 生成一份「可追溯 DAG 摘要」：节点数 / 未支持数 / GPU 必需数 / 是否通过审计。
  * 用于额度界面展示「这台机器当前能跑什么、哪些明确不可用」。
+ *
+ * 摘要沿用与审计同一份证明：真实可追溯验证必须注入可信 resolver 与期望作用域，
+ * 省略 resolver 时审计必然不通过（auditPassed=false），不得伪造绿色。
  */
 export function dagMachineSummary(
   nodes: DagNode[],
   lookup?: { skuTier?: SkuTierLookup; runtimeEnvTier?: RuntimeEnvTierLookup },
+  artifactResolver?: ArtifactResolver,
+  expectedScope?: ExpectedArtifactScope,
 ): {
   total: number;
   implemented: number;
@@ -236,7 +311,7 @@ export function dagMachineSummary(
   auditPassed: boolean;
   unsupportedIds: string[];
 } {
-  const audit = auditDagMachine(nodes, lookup);
+  const audit = auditDagMachine(nodes, lookup, artifactResolver, expectedScope);
   return {
     total: nodes.length,
     implemented: nodes.filter((n) => n.implemented).length,
