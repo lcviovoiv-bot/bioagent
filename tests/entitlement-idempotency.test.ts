@@ -45,6 +45,32 @@ test("assertCouponRedeemable: expiry by timestamp refused", () => {
   if (!r.ok) assert.equal(r.reason, "coupon_expired");
 });
 
+/* 阻断回归：R200 时间戳 NaN/非法值不得 fail-open 接受过期券 */
+
+test("assertCouponRedeemable: NaN nowMs fails closed (not accept expired)", () => {
+  const r = assertCouponRedeemable(coupon({ expiresAt: 1000 }), "organization", "org_a", NaN);
+  assert.ok(!r.ok);
+  if (!r.ok) assert.equal(r.reason, "illegal_now_timestamp");
+});
+
+test("assertCouponRedeemable: NaN expiresAt fails closed", () => {
+  const r = assertCouponRedeemable(coupon({ expiresAt: NaN }), "organization", "org_a", 1000);
+  assert.ok(!r.ok);
+  if (!r.ok) assert.equal(r.reason, "illegal_coupon_expiry");
+});
+
+test("assertCouponRedeemable: Infinity nowMs fails closed", () => {
+  const r = assertCouponRedeemable(coupon({ expiresAt: 1000 }), "organization", "org_a", Infinity);
+  assert.ok(!r.ok);
+  if (!r.ok) assert.equal(r.reason, "illegal_now_timestamp");
+});
+
+test("assertCouponRedeemable: finite future expiry still applies (positive)", () => {
+  const r = assertCouponRedeemable(coupon({ expiresAt: 2000 }), "organization", "org_a", 1000);
+  assert.ok(r.ok);
+  if (r.ok) assert.equal(r.discounted, true);
+});
+
 test("assertCouponRedeemable: illegal state/scope fail-closed (not undefined lookup)", () => {
   const badState = assertCouponRedeemable(coupon({ state: "hacked" as never }), "organization", "org_a", 1000);
   assert.ok(!badState.ok);

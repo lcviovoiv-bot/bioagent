@@ -58,8 +58,19 @@ export function assertCouponRedeemable(coupon: Coupon, targetScope: CouponScope,
   if (coupon.state !== "active") {
     return { ok: false, reason: `coupon_${coupon.state}` };
   }
-  if (coupon.expiresAt !== null && coupon.expiresAt <= nowMs) {
-    return { ok: false, reason: "coupon_expired" };
+  // 时间戳必须是有限实数：NaN / Infinity 时间戳会让 `expiresAt <= nowMs` 比较
+  // 恒为 false，从而让已过期（或时间戳非法）的优惠券 fail-open 通过。这里先
+  // fail-closed 校验时间字段的有限性，再判断是否过期。
+  if (!Number.isFinite(nowMs)) {
+    return { ok: false, reason: "illegal_now_timestamp" };
+  }
+  if (coupon.expiresAt !== null) {
+    if (!Number.isFinite(coupon.expiresAt)) {
+      return { ok: false, reason: "illegal_coupon_expiry" };
+    }
+    if (coupon.expiresAt <= nowMs) {
+      return { ok: false, reason: "coupon_expired" };
+    }
   }
   return { ok: true, discounted: true };
 }
