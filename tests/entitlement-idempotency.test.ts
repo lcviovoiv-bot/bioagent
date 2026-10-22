@@ -65,6 +65,18 @@ test("assertCouponRedeemable: Infinity nowMs fails closed", () => {
   if (!r.ok) assert.equal(r.reason, "illegal_now_timestamp");
 });
 
+test("assertCouponRedeemable: negative nowMs fails closed (范围校验)", () => {
+  const r = assertCouponRedeemable(coupon({ expiresAt: 1000 }), "organization", "org_a", -1);
+  assert.ok(!r.ok);
+  if (!r.ok) assert.equal(r.reason, "illegal_now_timestamp");
+});
+
+test("assertCouponRedeemable: negative expiresAt fails closed (范围校验)", () => {
+  const r = assertCouponRedeemable(coupon({ expiresAt: -1000 }), "organization", "org_a", 1000);
+  assert.ok(!r.ok);
+  if (!r.ok) assert.equal(r.reason, "illegal_coupon_expiry");
+});
+
 test("assertCouponRedeemable: finite future expiry still applies (positive)", () => {
   const r = assertCouponRedeemable(coupon({ expiresAt: 2000 }), "organization", "org_a", 1000);
   assert.ok(r.ok);
