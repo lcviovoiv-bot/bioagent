@@ -2,7 +2,7 @@
   "captured_at": "2026-10-23",
   "timezone": "Asia/Shanghai",
   "repository": "https://github.com/lcviovoiv-bot/BioGenius",
-  "main_sha": "42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f",
+  "main_sha": "ed056cc961ba94f975a2489fcceba8eac9dce804",
   "implementation_baseline": {
     "pr": 187,
     "sha": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
@@ -3619,12 +3619,12 @@
     },
     {
       "number": 234,
-      "headRefOid": "47e63ae56cfdd64430cf26350b403e9a65704ac1",
+      "headRefOid": "8397c6a0a5a1d9fd3d43311cd4fd77eaf8bd20b6",
       "headRefName": "workbuddy/bioagent-tool-readiness-20261023",
       "baseRefName": "main",
       "state": "OPEN",
       "isDraft": true,
-      "review_status": "source_review_no_confirmed_blocker_ci_external_block"
+      "review_status": "v31_received_source_review_pending_runtime"
     },
     {
       "number": 235,
@@ -3634,6 +3634,51 @@
       "state": "OPEN",
       "isDraft": true,
       "review_status": "changes_requested"
+    },
+    {
+      "number": 241,
+      "headRefOid": "8727902a2ff92bd6dc6a94897abde325ddea605a",
+      "headRefName": "workbuddy/bioagent-active-clarification-ui-20261023",
+      "baseRefName": "workbuddy/bioagent-dialogue-recovery-20261023",
+      "state": "OPEN",
+      "isDraft": true,
+      "review_status": "v31_received_source_review_pending_runtime"
+    },
+    {
+      "number": 242,
+      "headRefOid": "115cb35f4b729c1f7d56bca010137bcea4ae50d5",
+      "headRefName": "workbuddy/bioagent-admin-browser-20261023",
+      "baseRefName": "workbuddy/bioagent-reference-admin-ui-20261023",
+      "state": "OPEN",
+      "isDraft": true,
+      "review_status": "v31_received_source_review_pending_runtime"
+    },
+    {
+      "number": 243,
+      "headRefOid": "00b3d42335645966f1bed3d1d9e5851c5d575eae",
+      "headRefName": "workbuddy/bioagent-combination-evidence-20261023",
+      "baseRefName": "main",
+      "state": "OPEN",
+      "isDraft": true,
+      "review_status": "v31_received_source_review_pending_runtime"
+    },
+    {
+      "number": 244,
+      "headRefOid": "451dcb788ad8e6c860d582f90f3a6d0c7aeb2cc8",
+      "headRefName": "workbuddy/bioagent-artifact-archive-main-20261023",
+      "baseRefName": "main",
+      "state": "OPEN",
+      "isDraft": true,
+      "review_status": "v31_received_source_review_pending_runtime"
+    },
+    {
+      "number": 245,
+      "headRefOid": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "headRefName": "workbuddy/bioagent-run-events-main-20261023",
+      "baseRefName": "main",
+      "state": "OPEN",
+      "isDraft": true,
+      "review_status": "v31_received_source_review_pending_runtime"
     }
   ],
   "review_limitations": "18 selected current heads reviewed; other PRs inventoried, prior evidence retained. No production or live HPC revalidation.",
@@ -3777,6 +3822,15 @@
     {
       "number": 219,
       "headRefOid": "a0c8495409d34329ac44c63098037316882e548e"
+    },
+    {
+      "number": 234,
+      "headRefOid": "47e63ae56cfdd64430cf26350b403e9a65704ac1",
+      "headRefName": "workbuddy/bioagent-tool-readiness-20261023",
+      "baseRefName": "main",
+      "state": "OPEN",
+      "isDraft": true,
+      "review_status": "source_review_no_confirmed_blocker_ci_external_block"
     }
   ],
   "refreshed_at": "2026-10-23",
@@ -3863,5 +3917,13 @@
       "head_sha": "47e63ae56cfdd64430cf26350b403e9a65704ac1",
       "status": "source_review_no_confirmed_blocker_ci_external_block"
     }
+  },
+  "v31_deliveries": {
+    "241": "8727902a2ff92bd6dc6a94897abde325ddea605a",
+    "242": "115cb35f4b729c1f7d56bca010137bcea4ae50d5",
+    "243": "00b3d42335645966f1bed3d1d9e5851c5d575eae",
+    "244": "451dcb788ad8e6c860d582f90f3a6d0c7aeb2cc8",
+    "245": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+    "234": "8397c6a0a5a1d9fd3d43311cd4fd77eaf8bd20b6"
   }
 }
