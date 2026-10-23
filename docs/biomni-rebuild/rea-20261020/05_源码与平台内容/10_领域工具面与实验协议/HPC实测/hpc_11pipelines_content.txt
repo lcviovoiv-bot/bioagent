@@ -1,0 +1,12 @@
+TOTAL UNIQUE PIPELINES: 11
+- atacseq | nf-core/atacseq | 2.1.2 | ATAC-seq peak calling and differential accessibility
+- chipseq | nf-core/chipseq | 2.1.0 | ChIP-seq peak calling and differential binding
+- custom | None | None | Custom pipeline development using pipeline_files (bring your own main.nf)
+- fetchngs | nf-core/fetchngs | 1.13.0 | Download FASTQ files and metadata from SRA/ENA/DDBJ/GEO
+- methylseq | nf-core/methylseq | 4.2.0 | Bisulfite sequencing methylation analysis
+- nanoseq | nf-core/nanoseq | 3.1.0 | Oxford Nanopore long-read sequencing analysis (QC, alignment, variant calling)
+- oncoanalyser | nf-core/oncoanalyser | 3.0.0 | Comprehensive cancer genome analysis (WGS/WTS, somatic/germline)
+- raredisease | nf-core/raredisease | 3.1.2 | Rare disease germline variant calling and ranking (WGS/WES)
+- rnaseq | nf-core/rnaseq | 3.27.0 | Bulk RNA-seq analysis (QC, trimming, alignment, quantification)
+- sarek | nf-core/sarek | 3.10.0 | Germline and somatic variant calling (WGS/WES/targeted)
+- scrnaseq | nf-core/scrnaseq | 4.2.0 | Single-cell RNA-seq analysis (Cell Ranger, STARsolo, Alevin)

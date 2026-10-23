@@ -1,0 +1,30 @@
+{
+  "stats": {
+    "sse": 5501,
+    "v2req": 262,
+    "sseEvents": {
+      "connected": 4,
+      "session_status_update": 12,
+      "init": 4,
+      "workspace_ready": 4,
+      "thinking_delta": 5244,
+      "reasoning_title": 2,
+      "tool_use_start": 26,
+      "thinking": 30,
+      "tool_call": 26,
+      "tool_results": 26,
+      "hpc_pipeline_update": 83,
+      "answer": 4,
+      "hpc_callback": 2,
+      "queue_wait": 34
+    }
+  },
+  "sessionId": "sess_fe126540427e",
+  "mode": "submit",
+  "messageId": "msg_2f0889e27161521f",
+  "submitted": true,
+  "pipelines": [
+    "ff022398-998d-4fd2-be20-de37a328e805"
+  ],
+  "outDir": "D:/Bioserver/_rea_web/hpc-submit-json"
+}

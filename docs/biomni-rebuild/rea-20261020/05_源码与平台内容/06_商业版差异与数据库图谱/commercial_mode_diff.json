@@ -1,0 +1,53 @@
+{
+  "data_lake": {
+    "academic": 76,
+    "commercial": 41,
+    "only_academic": [
+      "BindingDB_All_202409.tsv",
+      "DisGeNET.parquet",
+      "McPAS-TCR.parquet",
+      "ddinter_alimentary_tract_metabolism.csv",
+      "ddinter_antineoplastic.csv",
+      "ddinter_antiparasitic.csv",
+      "ddinter_blood_organs.csv",
+      "ddinter_dermatological.csv",
+      "ddinter_hormonal.csv",
+      "ddinter_respiratory.csv",
+      "ddinter_various.csv",
+      "enamine_cloud_library_smiles.pkl",
+      "evebio_assay_table.csv",
+      "evebio_bundle_table.csv",
+      "evebio_compound_table.csv",
+      "evebio_control_table.csv",
+      "evebio_detailed_result_table.csv",
+      "evebio_observed_points_table.csv",
+      "evebio_summary_result_table.csv",
+      "evebio_target_table.csv",
+      "miRDB_v6.0_results.parquet",
+      "miRTarBase_MicroRNA_Target_Sites.parquet",
+      "miRTarBase_microRNA_target_interaction.parquet",
+      "miRTarBase_microRNA_target_interaction_pubmed_abtract.txt",
+      "msigdb_human_c1_positional_geneset.parquet",
+      "msigdb_human_c2_curated_geneset.parquet",
+      "msigdb_human_c3_regulatory_target_geneset.parquet",
+      "msigdb_human_c3_subset_transcription_factor_targets_from_GTRD.parquet",
+      "msigdb_human_c4_computational_geneset.parquet",
+      "msigdb_human_c5_ontology_geneset.parquet",
+      "msigdb_human_c6_oncogenic_signature_geneset.parquet",
+      "msigdb_human_c7_immunologic_signature_geneset.parquet",
+      "msigdb_human_c8_celltype_signature_geneset.parquet",
+      "msigdb_human_h_hallmark_geneset.parquet",
+      "omim.parquet"
+    ],
+    "only_commercial": []
+  },
+  "library": {
+    "academic": 113,
+    "commercial": 111,
+    "only_academic": [
+      "PyLabRobot",
+      "nnunet"
+    ],
+    "only_commercial": []
+  }
+}
