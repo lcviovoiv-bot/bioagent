@@ -28,6 +28,12 @@ export const RESERVATION_TRIGGERS = [
  * Each trigger's SQL (as stored by SQLite) must still carry these semantics.
  * Matching is whitespace-tolerant: a counterfeit no-op trigger under the same
  * name fails, as does a missing trigger after a bare db push.
+ *
+ * CTRL-232：逐条 regex 能接受 snapshot_required/immutable 的单条条件，但无法
+ * 察觉「OR 全改 AND」或「遗漏受保护字段」——每条条件仍在，逐条匹配仍会误报
+ * ready。因此除逐条条件外，还必须用一条 OR-joined 的完整 WHEN 子句 regex 绑定
+ * 可信迁移的连接语义与字段全集（immutable 必须覆盖 windowKey/timezone/
+ * reservedFen/createdAt 等 10 个不可变字段）。
  */
 const TRIGGER_REQUIREMENTS: Record<(typeof RESERVATION_TRIGGERS)[number], RegExp[]> = {
   OrganizationUsageReservation_snapshot_required: [
@@ -39,6 +45,8 @@ const TRIGGER_REQUIREMENTS: Record<(typeof RESERVATION_TRIGGERS)[number], RegExp
     /NEW\."memMb"\s*<\s*1/i,
     /NEW\."memMb"\s*>\s*9007199254740991/i,
     /RAISE\(ABORT,\s*'organization_reservation_snapshot_required'\)/i,
+    // OR→AND 防护：6 个条件必须按可信迁移顺序、以 OR 连接整体出现。
+    /WHEN\s+typeof\(NEW\."cpus"\)\s*<>\s*'integer'\s+OR\s+NEW\."cpus"\s*<\s*1\s+OR\s+NEW\."cpus"\s*>\s*9007199254740991\s+OR\s+typeof\(NEW\."memMb"\)\s*<>\s*'integer'\s+OR\s+NEW\."memMb"\s*<\s*1\s+OR\s+NEW\."memMb"\s*>\s*9007199254740991/i,
   ],
   OrganizationUsageReservation_immutable_identity_snapshot: [
     /BEFORE\s+UPDATE\s+ON\s+"OrganizationUsageReservation"/i,
@@ -46,13 +54,20 @@ const TRIGGER_REQUIREMENTS: Record<(typeof RESERVATION_TRIGGERS)[number], RegExp
     /NEW\."organizationId"\s+IS\s+NOT\s+OLD\."organizationId"/i,
     /NEW\."userId"\s+IS\s+NOT\s+OLD\."userId"/i,
     /NEW\."jobId"\s+IS\s+NOT\s+OLD\."jobId"/i,
+    /NEW\."windowKey"\s+IS\s+NOT\s+OLD\."windowKey"/i,
+    /NEW\."timezone"\s+IS\s+NOT\s+OLD\."timezone"/i,
+    /NEW\."reservedFen"\s+IS\s+NOT\s+OLD\."reservedFen"/i,
     /NEW\."cpus"\s+IS\s+NOT\s+OLD\."cpus"/i,
     /NEW\."memMb"\s+IS\s+NOT\s+OLD\."memMb"/i,
+    /NEW\."createdAt"\s+IS\s+NOT\s+OLD\."createdAt"/i,
     /RAISE\(ABORT,\s*'organization_reservation_immutable'\)/i,
+    // OR→AND 防护：10 个不可变字段必须按可信迁移顺序、以 OR 连接整体出现。
+    /WHEN\s+NEW\."id"\s+IS\s+NOT\s+OLD\."id"\s+OR\s+NEW\."organizationId"\s+IS\s+NOT\s+OLD\."organizationId"\s+OR\s+NEW\."userId"\s+IS\s+NOT\s+OLD\."userId"\s+OR\s+NEW\."jobId"\s+IS\s+NOT\s+OLD\."jobId"\s+OR\s+NEW\."windowKey"\s+IS\s+NOT\s+OLD\."windowKey"\s+OR\s+NEW\."timezone"\s+IS\s+NOT\s+OLD\."timezone"\s+OR\s+NEW\."reservedFen"\s+IS\s+NOT\s+OLD\."reservedFen"\s+OR\s+NEW\."cpus"\s+IS\s+NOT\s+OLD\."cpus"\s+OR\s+NEW\."memMb"\s+IS\s+NOT\s+OLD\."memMb"\s+OR\s+NEW\."createdAt"\s+IS\s+NOT\s+OLD\."createdAt"/i,
   ],
   OrganizationUsageReservation_no_replace: [
     /BEFORE\s+INSERT\s+ON\s+"OrganizationUsageReservation"/i,
     /EXISTS\s*\(/i,
+    /SELECT\s+1\s+FROM\s+"OrganizationUsageReservation"/i,
     /WHERE\s+"id"\s*=\s*NEW\."id"\s+OR\s+"jobId"\s*=\s*NEW\."jobId"/i,
     /RAISE\(ABORT,\s*'organization_reservation_key_conflict'\)/i,
   ],
