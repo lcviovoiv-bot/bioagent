@@ -8,6 +8,17 @@
 - 工作树：`E:/BioGenius/BioGenius_DLG01`（独立工作树，未动账务分支 `D:/tmp/biogenius-merge`）
 - 交付 head：见 PR 回执评论（本文件随该提交一起提交，无法自引用自身 SHA）
 
+## 0. WB-DIALOGUE-01R 返工（34 号精确复审，2026-10-23）
+
+主控 34 号复审指出 WB-DIALOGUE-01（head `d36b674`）三处控制流缺口与一处协议勘误，本包在原 head 后追加修正（不重做原交付、不新建 PR）：
+
+1. **P1-① 模型 propose 绕过资料充分性**：`parseModelDecision` 现强制 re-run `blockingMissing` 且要求 family ∈ `PROPOSE_FAMILIES`。模型自报 `missing:[]` 无法越过服务端事实缺口（如 counts 无 metadata 仍须问分组列）。负例：`counts_differential/propose/missing=[]` 在 counts-only 项目被拒绝，在已具备分组的项目才放行。
+2. **P1-② 间接 tool 绕过 draftPlan 门禁**：`dispatchAgentTool` 新增 `mayDraft` 门禁——routed 工具在非 propose 轮被上游拒绝（返回可读说明，不触发 `runBiomniTool → routeToGateway → createDraftPlan`）；`callDeepseek` 的 ctx 传入 `mayDraft`；`isPaperReproductionIntent` 分支加 `mayPropose` 门禁。负例断言拒绝后零 AnalysisPlan/Job/冻结。
+3. **P2-③ 后置失败释放 claim 导致重试重复副作用**：`runClarificationTurn` 区分两种失败——`runZhisheng` 抛错（无副作用）才 `releaseClarificationClaim` 回 pending；`completeClarificationSubmission` 抛错（助手消息/计划已持久化）则保留 `processing` 并抛 409 `clarification_processing`，重试命中 in-progress 冲突而非重复起草。
+4. **协议接线（主控 b69a4dd 勘误）**：先 cherry-pick 共享契约 commit `b69a4dd559109f7a1a5df003be5e6f631fbed7f1`（只整合，不自行改 DTO）；`toClarificationState` 不再把 `processing` 映射成 `submitted`（processing 保持 processing，submissionId 可带出但 answers 为空）；错误统一为 `ClarificationError`（`code/message/retryable`），code 采用 `clarification_` 前缀枚举，映射 invalid→400/false、not_found→404/false、superseded→409/false、conflict→409/false、processing→409/true、failed→503/true；JSON 与 SSE error.data 均用同一信封。
+
+新增/更新测试：`dialogue-policy`（+1 P1-① 负例）、`clarification-state`（+1 P2-③ processing 状态负例）、`chat-clarification-api`（+2 P1-② 真实 dispatch 负例），并更新旧 code 断言为契约枚举。合并 117/117 全绿。
+
 ## 1. 交付内容
 
 | 文件 | 性质 | 作用 |

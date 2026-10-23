@@ -318,6 +318,36 @@ describe("dialogue policy: model decisions are validated", () => {
     );
   });
 
+  it("cannot propose counts_differential when the model hides the missing metadata (server-side gap re-check)", () => {
+    // P1-①: counts present but metadata absent. The model claims propose with
+    // missing=[]; the server must re-run blockingMissing and reject, because a
+    // counts-only project still needs a comparison/group column before drafting.
+    const countsOnly = { query: "做差异分析", facts: facts({ countsFiles: ["counts.tsv"] }) };
+    assert.equal(
+      parseModelDecision(
+        JSON.stringify({ action: "propose", family: "counts_differential", topic: "counts_differential:counts.tsv", language: "zh", missing: [] }),
+        countsOnly,
+      ),
+      null,
+    );
+    // The same model output against a fully-gapped project is legal.
+    const ready = { query: "做差异分析", facts: countsFacts };
+    assert.ok(
+      parseModelDecision(
+        JSON.stringify({ action: "propose", family: "counts_differential", topic: "counts_differential:counts.tsv", language: "zh", missing: [] }),
+        ready,
+      ),
+    );
+    // And a family that is not a propose family can never propose, gap or not.
+    assert.equal(
+      parseModelDecision(
+        JSON.stringify({ action: "propose", family: "knowledge", topic: "knowledge:x", language: "zh", missing: [] }),
+        { query: "什么是FDR", facts: countsFacts },
+      ),
+      null,
+    );
+  });
+
   it("hands the model the real project state, not a template of fixed questions", () => {
     const prompt = buildDecisionPrompt({ query: "q", facts: countsFacts });
     assert.match(prompt, /counts\.tsv/);

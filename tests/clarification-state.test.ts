@@ -109,7 +109,7 @@ describe("clarification claim is exactly-once and idempotent", () => {
     assert.equal(rejected[0].kind, "error");
     if (rejected[0].kind === "error") {
       assert.equal(rejected[0].status, 409);
-      assert.match(rejected[0].code, /in_progress/);
+      assert.equal(rejected[0].code, "clarification_processing");
     }
 
     const winner = claimed[0];
@@ -174,7 +174,7 @@ describe("clarification claim is exactly-once and idempotent", () => {
     assert.equal(changed.kind, "error");
     if (changed.kind === "error") {
       assert.equal(changed.status, 409);
-      assert.equal(changed.code, "clarification_submission_conflict");
+      assert.equal(changed.code, "clarification_conflict");
     }
 
     const secondAttempt = await state.claimClarificationSubmission({
@@ -183,7 +183,7 @@ describe("clarification claim is exactly-once and idempotent", () => {
       submission: submission(cardId, "attempt-b", "counts"),
     });
     assert.equal(secondAttempt.kind, "error");
-    if (secondAttempt.kind === "error") assert.equal(secondAttempt.code, "clarification_card_already_submitted");
+    if (secondAttempt.kind === "error") assert.equal(secondAttempt.code, "clarification_conflict");
     await prisma.$disconnect();
   });
 
@@ -201,7 +201,7 @@ describe("clarification claim is exactly-once and idempotent", () => {
     assert.equal(forged.kind, "error");
     if (forged.kind === "error") {
       assert.equal(forged.status, 400);
-      assert.match(forged.code, /unknown_clarification_choice|invalid/);
+      assert.equal(forged.code, "clarification_invalid");
     }
 
     const empty = await state.claimClarificationSubmission({
@@ -212,7 +212,7 @@ describe("clarification claim is exactly-once and idempotent", () => {
     assert.equal(empty.kind, "error");
     if (empty.kind === "error") {
       assert.equal(empty.status, 400);
-      assert.equal(empty.code, "required_clarification_answer_missing");
+      assert.equal(empty.code, "clarification_invalid");
     }
     await prisma.$disconnect();
   });
@@ -236,7 +236,7 @@ describe("clarification claim is exactly-once and idempotent", () => {
       submission: submission("cl_does_not_exist"),
     });
     assert.equal(unknownCard.kind, "error");
-    if (unknownCard.kind === "error") assert.equal(unknownCard.code, "clarification_card_not_found");
+    if (unknownCard.kind === "error") assert.equal(unknownCard.code, "clarification_not_found");
     await prisma.$disconnect();
   });
 });
@@ -263,7 +263,7 @@ describe("clarification supersession, expiry and recovery", () => {
       submission: submission(older),
     });
     assert.equal(attempt.kind, "error");
-    if (attempt.kind === "error") assert.equal(attempt.code, "clarification_card_superseded");
+    if (attempt.kind === "error") assert.equal(attempt.code, "clarification_superseded");
     await prisma.$disconnect();
   });
 
@@ -289,7 +289,7 @@ describe("clarification supersession, expiry and recovery", () => {
       submission: submission(cardId),
     });
     assert.equal(attempt.kind, "error");
-    if (attempt.kind === "error") assert.equal(attempt.code, "clarification_card_superseded");
+    if (attempt.kind === "error") assert.equal(attempt.code, "clarification_superseded");
     await prisma.$disconnect();
   });
 
@@ -328,6 +328,45 @@ describe("clarification supersession, expiry and recovery", () => {
       submission: submission(cardId),
     });
     assert.equal(retry.kind, "claimed");
+    await prisma.$disconnect();
+  });
+
+  it("surfaces processing as processing (not submitted), so a stuck claim is never reported done (P2-③)", async () => {
+    const prisma = new PrismaClient();
+    const state = await import("../src/lib/agent/clarification-state");
+    const cardId = "cl_processing_state_1";
+    const messageId = await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
+    const claim = await state.claimClarificationSubmission({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      submission: submission(cardId),
+    });
+    assert.equal(claim.kind, "claimed");
+    if (claim.kind !== "claimed") return;
+
+    // Side effects were persisted but the turn did not complete: the record
+    // stays `processing`. It must NOT be reported as submitted (no result), and
+    // NOT reopened as pending (a retry would re-run the model and re-draft).
+    const records = await state.listClarificationRecords({ conversationId: otherConversationId, userId: OWNER });
+    const record = records.find((entry) => entry.messageId === messageId);
+    assert.ok(record);
+    const stateView = state.toClarificationState(record!, []);
+    assert.equal(stateView.status, "processing");
+    assert.equal(stateView.submissionId, "attempt-1");
+    assert.equal(stateView.answers, undefined, "no canonical answers until submitted");
+
+    // A same-payload retry hits the in-progress conflict and does not re-run.
+    const retry = await state.claimClarificationSubmission({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      submission: submission(cardId),
+    });
+    assert.equal(retry.kind, "error");
+    if (retry.kind === "error") {
+      assert.equal(retry.status, 409);
+      assert.equal(retry.code, "clarification_processing");
+      assert.equal(retry.retryable, true);
+    }
     await prisma.$disconnect();
   });
 

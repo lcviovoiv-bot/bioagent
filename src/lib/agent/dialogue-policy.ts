@@ -617,6 +617,16 @@ export function parseModelDecision(raw: string, input: DecideInput): DialogueDec
   // A model may not propose against data the project does not hold: that is how
   // a "default 6 samples" draft used to appear from nowhere.
   if (action === "propose" && !hasFamilyData(family, input.facts)) return null;
+  // A propose is only legal for families whose next step is a draft, and only
+  // when the *server-side* gap check is empty. The model saying `missing: []`
+  // cannot override what the project facts actually lack (e.g. counts with no
+  // metadata must still ask for the comparison), so we re-run blockingMissing
+  // here rather than trusting the model's own list.
+  if (action === "propose") {
+    if (!PROPOSE_FAMILIES.has(family)) return null;
+    const realGaps = blockingMissing(input, family).filter((slot) => !new Set(input.answeredSlots ?? []).has(slot));
+    if (realGaps.length) return null;
+  }
   if (action === "clarify") {
     if (!missing.length) return null;
     if (!PROPOSE_FAMILIES.has(family) && family !== "troubleshoot" && family !== "public_data") return null;

@@ -209,7 +209,7 @@ describe("POST /api/chat — clarification submission", () => {
       },
     });
     assert.equal(conflicting.status, 409);
-    assert.equal(((await conflicting.json()) as { error: string }).error, "clarification_submission_conflict");
+    assert.equal(((await conflicting.json()) as { code: string }).code, "clarification_conflict");
 
     const secondAttempt = await call("/api/chat", {
       body: {
@@ -219,7 +219,7 @@ describe("POST /api/chat — clarification submission", () => {
       },
     });
     assert.equal(secondAttempt.status, 409);
-    assert.equal(((await secondAttempt.json()) as { error: string }).error, "clarification_card_already_submitted");
+    assert.equal(((await secondAttempt.json()) as { code: string }).code, "clarification_conflict");
 
     const afterAll = await counts(prisma);
     assert.equal(afterAll.plans, before.plans);
@@ -276,7 +276,7 @@ describe("POST /api/chat — clarification submission", () => {
       },
     });
     assert.equal(foreign.status, 404);
-    assert.equal(((await foreign.json()) as { error: string }).error, "conversation_not_found");
+    assert.equal(((await foreign.json()) as { code: string }).code, "clarification_not_found");
 
     const noConversation = await call("/api/chat", {
       body: {
@@ -444,7 +444,7 @@ describe("POST /api/chat/stream — preflight and events", () => {
       },
     });
     assert.equal(stale.status, 409, "conflicts are HTTP errors, not a 200 with an error event");
-    assert.equal(((await stale.json()) as { error: string }).error, "clarification_submission_conflict");
+    assert.equal(((await stale.json()) as { code: string }).code, "clarification_conflict");
 
     const forged = await call("/api/chat/stream", {
       body: {
@@ -468,5 +468,39 @@ describe("POST /api/chat/stream — preflight and events", () => {
     assert.match(text, /"kind":"clarification"/);
     assert.match(text, /event: done/);
     await prisma.$disconnect();
+  });
+});
+
+describe("tool dispatch must not draft on a non-propose turn (P1-②)", () => {
+  // A routed Biomni tool drafts a plan through the gateway. On an
+  // explain/inspect/clarify turn the model may still emit a tool call; the
+  // dispatch gate must refuse it upstream so no AnalysisPlan appears.
+  it("refuses a routed tool when the turn may not draft", async () => {
+    const prisma = new PrismaClient();
+    const before = await counts(prisma);
+    const { dispatchAgentTool } = await import("../src/lib/agent/engine");
+
+    const out = await dispatchAgentTool("run_python_repl", "{}", {
+      projectId,
+      userId: OWNER,
+      mayDraft: false,
+    });
+    assert.match(out, /只读回答阶段|不会起草|确认/);
+    const afterCounts = await counts(prisma);
+    assert.equal(afterCounts.plans, before.plans, "a refused routed tool creates no plan");
+    assert.equal(afterCounts.jobs, before.jobs, "no job");
+    assert.equal(afterCounts.frozen, 0, "no freeze");
+    await prisma.$disconnect();
+  });
+
+  it("still allows a read-only native tool on a non-propose turn", async () => {
+    const { dispatchAgentTool } = await import("../src/lib/agent/engine");
+    const out = await dispatchAgentTool("find_restriction_sites", JSON.stringify({ dna_sequence: "GAATTC" }), {
+      projectId,
+      userId: OWNER,
+      mayDraft: false,
+    });
+    assert.equal(typeof out, "string");
+    assert.ok(out.length > 0);
   });
 });

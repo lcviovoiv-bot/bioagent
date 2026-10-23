@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib/agent/engine";
+import { clarificationCodeMessage, ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib/agent/engine";
 import { preflightClarificationSubmission } from "@/lib/agent/clarification-state";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
@@ -56,8 +56,10 @@ export async function POST(req: Request) {
       submission: body.clarification,
     });
     if (preflight.kind === "error") {
+      // Shared `ClarificationError` envelope: code/message/retryable. The code
+      // string carries the `clarification_` prefix from the shared contract.
       return NextResponse.json(
-        { error: preflight.code, retryable: preflight.retryable ?? false },
+        { code: preflight.code, message: clarificationCodeMessage(preflight.code), retryable: preflight.retryable ?? false },
         { status: preflight.status },
       );
     }
@@ -108,10 +110,12 @@ export async function POST(req: Request) {
       });
     } catch (e) {
       // Same error event shape as before; the code is additive so the client can
-      // tell a recoverable conflict from a hard failure.
+      // tell a recoverable conflict from a hard failure. The data payload uses
+      // the shared `ClarificationError` envelope (code/message/retryable).
       send("error", {
-        message: e instanceof Error ? e.message : "对话失败",
-        ...(e instanceof ClarificationHttpError ? { code: e.code, retryable: e.retryable } : {}),
+        ...(e instanceof ClarificationHttpError
+          ? { code: e.code, message: e.message, retryable: e.retryable }
+          : { message: e instanceof Error ? e.message : "对话失败" }),
       });
     }
   });

@@ -55,10 +55,11 @@ import {
 import {
   type ClarificationAnswer,
   type ClarificationCard,
+  type ClarificationErrorCode,
   type ClarificationState,
 } from "@/lib/agent/clarification-contract";
 import { DATA_TOOL_NAMES, dataToolSchemas, runDataTool, type DataToolContext, type DataToolName } from "@/lib/agent/data-tools";
-import { biomniCatalogDigest, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
+import { biomniCatalogDigest, biomniTool, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
 import { retrieveResources, formatRetrievalAsSuggestions } from "@/lib/agent/biomni/resource-retriever";
 import { formatCitations, type KnowHowHit } from "@/lib/agent/knowhow";
 import { retrieveContext, toKnowHowHits } from "@/lib/rag/index";
@@ -292,6 +293,7 @@ export async function runZhisheng(input: {
     try {
       const llm = await callDeepseek(q, llmKey, history, {
         projectId: project.id, userId: input.userId, onProgress: input.onProgress, signal: input.signal,
+        mayDraft: decision.action === "propose",
       });
       reply = llm.reply;
       tokenFen = llm.tokenFen;
@@ -443,9 +445,19 @@ export async function runZhisheng(input: {
     // BioMNI 只有 URL 版抽取；BioMaster 走 pdftotext→BioSkill；这里走智生
     // 自己的路线：服务端抽文本 + 确定性信号 + 计划起草。起草免费可逆，
     // 锁定/批准/冻结仍在任务卡上，所以不绕过「未确认不扣积分」。
+    // 复现计划同样必须过提案门禁：非 propose 轮（例如仅被关键词命中但
+    // 决策停在 inspect/clarify）不得起草，否则间接 createDraftPlan 绕门禁。
     const pdfFiles = await listProjectPdfs(project.id, q);
     const pdf = pdfFiles[0];
-    if (!pdf) {
+    if (!mayPropose) {
+      // Not proposal-ready: ask for what is missing instead of drafting.
+      if (!pdf) {
+        reply ||= "要复现文献，请先把论文 PDF 上传到中间栏（拖拽即可）。上传后我会抽取方法学与数据来源，起草成可确认的复现计划。";
+      } else {
+        reply ||= "论文已经上传，但还差关键信息才能起草复现计划；请补充后再让我起草。";
+      }
+      cards.push({ kind: "notice", tone: "info", text: "等待信息补齐：满足条件后再起草复现计划（未确认不扣积分）。" });
+    } else if (!pdf) {
       reply ||=
         "要复现文献，请先把论文 PDF 上传到中间栏（拖拽即可）。上传后我会抽取方法学与数据来源，起草成可确认的复现计划。";
       cards.push({ kind: "notice", tone: "info", text: "等待文献 PDF：上传后即可起草复现计划（未确认不扣积分）。" });
@@ -945,13 +957,31 @@ export async function runZhisheng(input: {
  * Clarification turn orchestration (claim → run → complete)
  * ------------------------------------------------------------------ */
 
+/** Human-readable message for a shared clarification error code. */
+export function clarificationCodeMessage(code: ClarificationErrorCode): string {
+  switch (code) {
+    case "clarification_invalid":
+      return "澄清回答格式不合法。";
+    case "clarification_not_found":
+      return "会话或澄清卡不存在或无权访问。";
+    case "clarification_superseded":
+      return "该澄清卡已过期或已被新主题替代。";
+    case "clarification_conflict":
+      return "该澄清卡已提交或回答与已保存内容冲突。";
+    case "clarification_processing":
+      return "该澄清回答正在处理中，请稍后重试。";
+    case "clarification_failed":
+      return "澄清回答处理失败，可重试。";
+  }
+}
+
 export class ClarificationHttpError extends Error {
   constructor(
-    readonly status: 400 | 404 | 409,
-    readonly code: string,
+    readonly status: 400 | 404 | 409 | 503,
+    readonly code: ClarificationErrorCode,
     readonly retryable = false,
   ) {
-    super(code);
+    super(clarificationCodeMessage(code));
     this.name = "ClarificationHttpError";
   }
 }
@@ -1018,6 +1048,14 @@ export async function runClarificationTurn(input: {
   }
 
   const summary = summarizeClarificationAnswers(claim.card, claim.answers);
+  // Two failure regimes, so a retry can never re-run side effects:
+  //   - runZhisheng throws → no assistant message / plan was persisted, so the
+  //     claim is safely released back to `pending` and a retry re-runs the turn.
+  //   - completeClarificationSubmission throws → the assistant message (and any
+  //     plan) is ALREADY persisted; releasing to `pending` would let a retry
+  //     create the plan a second time. Keep `processing` so the retry hits the
+  //     in-progress conflict instead of fabricating a duplicate.
+  let ran = false;
   try {
     const result = await runZhisheng({
       query: summary,
@@ -1035,6 +1073,7 @@ export async function runClarificationTurn(input: {
         topic: claim.topic,
       },
     });
+    ran = true;
     await completeClarificationSubmission({
       messageId: claim.messageId,
       expectedPayload: claim.expectedPayload,
@@ -1055,6 +1094,14 @@ export async function runClarificationTurn(input: {
       replayed: false,
     };
   } catch (e) {
+    if (ran) {
+      // Side effects were persisted; do not reopen the card. Re-throw so the
+      // route reports a 409 in-progress (retryable) rather than pretending the
+      // turn never happened.
+      const err = new ClarificationHttpError(409, "clarification_processing", true);
+      err.cause = e instanceof Error ? e : new Error(String(e));
+      throw err;
+    }
     await releaseClarificationClaim({
       messageId: claim.messageId,
       expectedPayload: claim.expectedPayload,
@@ -1398,6 +1445,8 @@ type AgentToolContext = DataToolContext & {
   userId?: string;
   onProgress?: (event: AgentProgress) => void;
   signal?: AbortSignal;
+  /** Whether a routed Biomni tool may draft a plan this turn. */
+  mayDraft?: boolean;
 };
 
 /** How many tool round-trips a single turn may take before answering. */
@@ -1557,6 +1606,15 @@ export async function dispatchAgentTool(
   if ((DATA_TOOL_NAMES as readonly string[]).includes(name)) {
     if (!ctx) return `错误：工具「${name}」需要项目上下文，当前不可用。`;
     return runDataTool(name as DataToolName, argsJson, ctx);
+  }
+  // A routed Biomni tool drafts a plan through the gateway (`runBiomniTool` →
+  // `routeToGateway` → `createDraftPlan`). That side effect must not happen on
+  // an explain/inspect/clarify turn: only a propose turn (which already passed
+  // the server-side sufficiency gate) may let a tool reach the gateway. The
+  // registry itself is shared with the master, so the gate lives upstream here.
+  const meta = biomniTool(name);
+  if (meta?.kind === "routed" && !ctx?.mayDraft) {
+    return `错误：工具「${name}」需要先确认分析条件，本轮只读回答阶段不会起草计划或冻结积分。补齐数据后我会在计划卡片里请你在右侧确认。`;
   }
   // Routed Biomni tools need to know whose project to draft a plan into; native
   // ones only need the caller's blobs (and some need nothing at all).

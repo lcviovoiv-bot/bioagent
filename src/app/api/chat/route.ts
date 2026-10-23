@@ -3,8 +3,13 @@ import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib/agent/engine";
 import { listClarificationRecords, toClarificationState } from "@/lib/agent/clarification-state";
-import type { ClarificationState } from "@/lib/agent/clarification-contract";
+import type { ClarificationError, ClarificationState } from "@/lib/agent/clarification-contract";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
+
+/** Shared error envelope for JSON errors: `code/message/retryable`. */
+export function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
+  return { code: e.code, message: e.message, retryable: e.retryable };
+}
 
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
@@ -75,7 +80,7 @@ export async function POST(req: Request) {
       return NextResponse.json(result);
     } catch (e) {
       if (e instanceof ClarificationHttpError) {
-        return NextResponse.json({ error: e.code, retryable: e.retryable }, { status: e.status });
+        return NextResponse.json(clarificationErrorBody(e), { status: e.status });
       }
       throw e;
     }

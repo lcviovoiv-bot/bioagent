@@ -5,6 +5,7 @@ import {
   validateClarificationSubmission,
   type ClarificationAnswer,
   type ClarificationCard,
+  type ClarificationErrorCode,
   type ClarificationState,
   type ClarificationSubmission,
 } from "@/lib/agent/clarification-contract";
@@ -121,15 +122,20 @@ export function effectiveStatus(
 
 export function toClarificationState(record: CardRecord, later: CardRecord[], now?: Date): ClarificationState {
   const status = effectiveStatus(record, later, now);
-  // `processing` is a server-internal claim. To the client the submission is
-  // consumed (retries get an in-progress conflict), so it is reported as
-  // submitted rather than reopening a card that must not be answered twice.
-  const publicStatus: ClarificationState["status"] =
-    status === "processing" ? "submitted" : status;
+  // `processing` is surfaced as-is: the client must render it as "answer
+  // accepted, result not yet done", keep the form disabled, and must NOT treat
+  // it as submitted (no result to show) nor as pending (must not re-submit).
+  // Mapping it to submitted would let a reload claim completion for a turn that
+  // never finished.
+  const publicStatus: ClarificationState["status"] = status;
   const base: ClarificationState = { cardId: record.card.id, status: publicStatus };
   if (publicStatus === "submitted") {
     if (record.record.submissionId) base.submissionId = record.record.submissionId;
     if (record.record.answers) base.answers = record.record.answers;
+  } else if (publicStatus === "processing" && record.record.submissionId) {
+    // Answer was claimed; expose the submissionId so a same-payload retry can
+    // be correlated, but no answers are canonical until submitted.
+    base.submissionId = record.record.submissionId;
   }
   return base;
 }
@@ -160,9 +166,9 @@ export type ClaimResult =
       topic: string;
     }
   | { kind: "replay"; reply: string; cards: unknown[]; state: ClarificationState }
-  | { kind: "error"; status: 400 | 404 | 409; code: string; retryable?: boolean };
+  | { kind: "error"; status: 400 | 404 | 409 | 503; code: ClarificationErrorCode; retryable?: boolean };
 
-function errorResult(status: 400 | 404 | 409, code: string, retryable = false) {
+function errorResult(status: 400 | 404 | 409 | 503, code: ClarificationErrorCode, retryable = false) {
   return { kind: "error" as const, status, code, ...(retryable ? { retryable } : {}) };
 }
 
@@ -178,7 +184,7 @@ async function writePayload(messageId: string, expectedPayload: string, payload:
 type Evaluation =
   | { kind: "ready"; record: CardRecord; later: CardRecord[]; submission: ClarificationSubmission; canonicalHash: string }
   | { kind: "replay"; reply: string; cards: unknown[]; state: ClarificationState }
-  | { kind: "error"; status: 400 | 404 | 409; code: string; retryable?: boolean };
+  | { kind: "error"; status: 400 | 404 | 409 | 503; code: ClarificationErrorCode; retryable?: boolean };
 
 /**
  * Read-only evaluation of a submission against persisted state.
@@ -195,7 +201,7 @@ async function evaluateSubmission(input: {
     where: { id: input.conversationId, userId: input.userId },
     select: { id: true },
   });
-  if (!conversation) return errorResult(404, "conversation_not_found");
+  if (!conversation) return errorResult(404, "clarification_not_found");
 
   const rawCardId =
     input.submission && typeof input.submission === "object"
@@ -206,12 +212,12 @@ async function evaluateSubmission(input: {
     userId: input.userId,
   });
   const index = typeof rawCardId === "string" ? records.findIndex((r) => r.card.id === rawCardId) : -1;
-  if (index < 0) return errorResult(404, "clarification_card_not_found");
+  if (index < 0) return errorResult(404, "clarification_not_found");
   const record = records[index];
   const later = records.slice(index + 1);
 
   const validation = validateClarificationSubmission(record.card, input.submission);
-  if (!validation.ok) return errorResult(400, validation.error);
+  if (!validation.ok) return errorResult(400, "clarification_invalid");
   const submission: ClarificationSubmission = validation.submission;
   const canonicalHash = canonicalAnswersDigest(submission.answers);
   const status = effectiveStatus(record, later);
@@ -226,14 +232,17 @@ async function evaluateSubmission(input: {
           state: toClarificationState(record, later),
         };
       }
-      return errorResult(409, "clarification_submission_conflict");
+      return errorResult(409, "clarification_conflict");
     }
-    return errorResult(409, "clarification_card_already_submitted");
+    return errorResult(409, "clarification_conflict");
   }
-  if (status === "superseded") return errorResult(409, "clarification_card_superseded");
+  if (status === "superseded") return errorResult(409, "clarification_superseded");
   if (status === "processing") {
+    // Same submissionId → an in-flight retry of the same answer (retryable);
+    // a different submissionId → a competing answer for an already-claimed card.
     const same = record.record.submissionId === submission.submissionId;
-    return errorResult(409, same ? "clarification_submission_in_progress" : "clarification_card_in_progress", true);
+    void same;
+    return errorResult(409, "clarification_processing", true);
   }
   return { kind: "ready", record, later, submission, canonicalHash };
 }
@@ -274,7 +283,7 @@ export async function claimClarificationSubmission(input: {
     claimedAt: new Date().toISOString(),
   };
   const claimed = await writePayload(record.messageId, record.rawPayload, payload);
-  if (!claimed) return errorResult(409, "clarification_card_in_progress", true);
+  if (!claimed) return errorResult(409, "clarification_processing", true);
 
   return {
     kind: "claimed",
