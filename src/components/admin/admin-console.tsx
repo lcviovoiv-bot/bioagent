@@ -6,6 +6,7 @@ import { Activity, ArrowDownToLine, ArrowRight, Building2, Check, ChevronLeft, C
 import { findAdminSection } from "@/lib/ops/biomni/admin-navigation";
 import type { ConsoleColumn, ConsoleData, ConsoleWindow } from "@/lib/ops/biomni/console-types";
 import { ConfigurationPanel, OrganizationCreatePanel } from "./admin-management-forms";
+import { ReferenceConsole } from "./reference-console";
 import { cn } from "@/lib/utils";
 
 const STATUS_NAMES: Record<string, string> = {
@@ -272,6 +273,16 @@ export function WindowPanel({ window }: { window?: ConsoleWindow }) {
 }
 
 export function AdminConsole({ section }: { section: string }) {
+  // Stable router wrapper with no hooks. The reference library is served by
+  // /api/ops/references (its own console) and every other section by the generic
+  // /api/ops/biomni/console flow. All hooks live in AdminSectionConsole so a
+  // client-side switch between /admin/resources and a normal section never
+  // changes this wrapper's hook sequence (no conditional-hook violation).
+  if (section === "resources") return <ReferenceConsole />;
+  return <AdminSectionConsole section={section} />;
+}
+
+function AdminSectionConsole({ section }: { section: string }) {
   const page = findAdminSection(section)!;
   const [data, setData] = useState<ConsoleData | null>(null);
   const [loading, setLoading] = useState(true);
