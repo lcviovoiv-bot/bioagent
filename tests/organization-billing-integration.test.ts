@@ -96,11 +96,24 @@ describe("organization billing integration (WB-03a)", () => {
 
   it("concurrent reserves for the same org both succeed (version CAS retry)", async () => {
     const { db, organizationId, userId } = await seedOrg({ maxConcurrent: 10 });
-    const mk = async (jobId: string) => { await seedJob(db, userId, jobId); return reserveOrganizationUsage({ organizationId, userId, jobId, estimateFen: 100, cpus: 1, memMb: 512 }, db); };
-    const [a, b, c] = await Promise.all([mk("cc-a"), mk("cc-b"), mk("cc-c")]);
-    assert.ok(a.id && b.id && c.id);
-    assert.equal(await db.organizationUsageReservation.count({ where: { organizationId, status: "reserved" } }), 3);
-    await db.$disconnect();
+    try {
+      const ids = ["cc-a", "cc-b", "cc-c"];
+      // Fixture writes must finish before testing concurrent reservations.
+      for (const jobId of ids) await seedJob(db, userId, jobId);
+      // Drain every operation even when one fails; no writes escape into later tests.
+      const results = await Promise.allSettled(ids.map((jobId) =>
+        reserveOrganizationUsage({ organizationId, userId, jobId, estimateFen: 100, cpus: 1, memMb: 512 }, db)));
+      for (const result of results) {
+        assert.equal(result.status, "fulfilled", result.status === "rejected" ? String(result.reason) : undefined);
+        if (result.status === "fulfilled") assert.ok(result.value.id);
+      }
+      assert.equal(await db.organizationUsageReservation.count({ where: { organizationId, status: "reserved" } }), 3);
+      const window = await db.organizationUsageWindow.findFirstOrThrow({ where: { organizationId } });
+      assert.equal(window.activeCount, 3);
+      assert.equal(window.reservedFen, 300);
+    } finally {
+      await db.$disconnect();
+    }
   });
 
   it("a transient SQLite write lock is retried instead of surfacing P1008", async () => {

@@ -6,7 +6,7 @@
 // that only ran db push therefore must not be reported as migration-ready:
 // without the triggers, history can be backfilled and identity rewritten via
 // raw SQL. This module is the executable readiness gate that usage.ts calls
-// before the first reserve of a process; deployment order must be
+// before every reserve; deployment order must be
 //   (dev only) prisma db push  →  apply-biomni-schema.py --apply  →  serve.
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { OrganizationPolicyError } from "./usage-errors";
@@ -24,53 +24,50 @@ export const RESERVATION_TRIGGERS = [
   "OrganizationUsageReservation_no_replace",
 ] as const;
 
-/**
- * Each trigger's SQL (as stored by SQLite) must still carry these semantics.
- * Matching is whitespace-tolerant: a counterfeit no-op trigger under the same
- * name fails, as does a missing trigger after a bare db push.
- *
- * CTRL-232：逐条 regex 能接受 snapshot_required/immutable 的单条条件，但无法
- * 察觉「OR 全改 AND」或「遗漏受保护字段」——每条条件仍在，逐条匹配仍会误报
- * ready。因此除逐条条件外，还必须用一条 OR-joined 的完整 WHEN 子句 regex 绑定
- * 可信迁移的连接语义与字段全集（immutable 必须覆盖 windowKey/timezone/
- * reservedFen/createdAt 等 10 个不可变字段）。
+/** Exact trusted definitions: partial predicates cannot prove boolean semantics.
+ * Fail closed on comments, additional statements, and modified operators.
+ * Keep in sync with the additive SQL migration; the real SQLite test enforces it.
  */
-const TRIGGER_REQUIREMENTS: Record<(typeof RESERVATION_TRIGGERS)[number], RegExp[]> = {
-  OrganizationUsageReservation_snapshot_required: [
-    /BEFORE\s+INSERT\s+ON\s+"OrganizationUsageReservation"/i,
-    /typeof\(NEW\."cpus"\)\s*<>\s*'integer'/i,
-    /NEW\."cpus"\s*<\s*1/i,
-    /NEW\."cpus"\s*>\s*9007199254740991/i,
-    /typeof\(NEW\."memMb"\)\s*<>\s*'integer'/i,
-    /NEW\."memMb"\s*<\s*1/i,
-    /NEW\."memMb"\s*>\s*9007199254740991/i,
-    /RAISE\(ABORT,\s*'organization_reservation_snapshot_required'\)/i,
-    // OR→AND 防护：6 个条件必须按可信迁移顺序、以 OR 连接整体出现。
-    /WHEN\s+typeof\(NEW\."cpus"\)\s*<>\s*'integer'\s+OR\s+NEW\."cpus"\s*<\s*1\s+OR\s+NEW\."cpus"\s*>\s*9007199254740991\s+OR\s+typeof\(NEW\."memMb"\)\s*<>\s*'integer'\s+OR\s+NEW\."memMb"\s*<\s*1\s+OR\s+NEW\."memMb"\s*>\s*9007199254740991/i,
-  ],
-  OrganizationUsageReservation_immutable_identity_snapshot: [
-    /BEFORE\s+UPDATE\s+ON\s+"OrganizationUsageReservation"/i,
-    /NEW\."id"\s+IS\s+NOT\s+OLD\."id"/i,
-    /NEW\."organizationId"\s+IS\s+NOT\s+OLD\."organizationId"/i,
-    /NEW\."userId"\s+IS\s+NOT\s+OLD\."userId"/i,
-    /NEW\."jobId"\s+IS\s+NOT\s+OLD\."jobId"/i,
-    /NEW\."windowKey"\s+IS\s+NOT\s+OLD\."windowKey"/i,
-    /NEW\."timezone"\s+IS\s+NOT\s+OLD\."timezone"/i,
-    /NEW\."reservedFen"\s+IS\s+NOT\s+OLD\."reservedFen"/i,
-    /NEW\."cpus"\s+IS\s+NOT\s+OLD\."cpus"/i,
-    /NEW\."memMb"\s+IS\s+NOT\s+OLD\."memMb"/i,
-    /NEW\."createdAt"\s+IS\s+NOT\s+OLD\."createdAt"/i,
-    /RAISE\(ABORT,\s*'organization_reservation_immutable'\)/i,
-    // OR→AND 防护：10 个不可变字段必须按可信迁移顺序、以 OR 连接整体出现。
-    /WHEN\s+NEW\."id"\s+IS\s+NOT\s+OLD\."id"\s+OR\s+NEW\."organizationId"\s+IS\s+NOT\s+OLD\."organizationId"\s+OR\s+NEW\."userId"\s+IS\s+NOT\s+OLD\."userId"\s+OR\s+NEW\."jobId"\s+IS\s+NOT\s+OLD\."jobId"\s+OR\s+NEW\."windowKey"\s+IS\s+NOT\s+OLD\."windowKey"\s+OR\s+NEW\."timezone"\s+IS\s+NOT\s+OLD\."timezone"\s+OR\s+NEW\."reservedFen"\s+IS\s+NOT\s+OLD\."reservedFen"\s+OR\s+NEW\."cpus"\s+IS\s+NOT\s+OLD\."cpus"\s+OR\s+NEW\."memMb"\s+IS\s+NOT\s+OLD\."memMb"\s+OR\s+NEW\."createdAt"\s+IS\s+NOT\s+OLD\."createdAt"/i,
-  ],
-  OrganizationUsageReservation_no_replace: [
-    /BEFORE\s+INSERT\s+ON\s+"OrganizationUsageReservation"/i,
-    /EXISTS\s*\(/i,
-    /SELECT\s+1\s+FROM\s+"OrganizationUsageReservation"/i,
-    /WHERE\s+"id"\s*=\s*NEW\."id"\s+OR\s+"jobId"\s*=\s*NEW\."jobId"/i,
-    /RAISE\(ABORT,\s*'organization_reservation_key_conflict'\)/i,
-  ],
+function normalizeTrigger(sql: string): string {
+  return sql.replace(/^CREATE TRIGGER IF NOT EXISTS /, "CREATE TRIGGER ")
+    .replace(/\s+/g, " ").trim().replace(/;$/, "");
+}
+const EXPECTED_TRIGGERS: Record<(typeof RESERVATION_TRIGGERS)[number], string> = {
+  OrganizationUsageReservation_snapshot_required: normalizeTrigger(`CREATE TRIGGER "OrganizationUsageReservation_snapshot_required"
+BEFORE INSERT ON "OrganizationUsageReservation"
+WHEN typeof(NEW."cpus") <> 'integer'
+  OR NEW."cpus" < 1
+  OR NEW."cpus" > 9007199254740991
+  OR typeof(NEW."memMb") <> 'integer'
+  OR NEW."memMb" < 1
+  OR NEW."memMb" > 9007199254740991
+BEGIN
+  SELECT RAISE(ABORT, 'organization_reservation_snapshot_required');
+END;`),
+  OrganizationUsageReservation_immutable_identity_snapshot: normalizeTrigger(`CREATE TRIGGER "OrganizationUsageReservation_immutable_identity_snapshot"
+BEFORE UPDATE ON "OrganizationUsageReservation"
+WHEN NEW."id" IS NOT OLD."id"
+  OR NEW."organizationId" IS NOT OLD."organizationId"
+  OR NEW."userId" IS NOT OLD."userId"
+  OR NEW."jobId" IS NOT OLD."jobId"
+  OR NEW."windowKey" IS NOT OLD."windowKey"
+  OR NEW."timezone" IS NOT OLD."timezone"
+  OR NEW."reservedFen" IS NOT OLD."reservedFen"
+  OR NEW."cpus" IS NOT OLD."cpus"
+  OR NEW."memMb" IS NOT OLD."memMb"
+  OR NEW."createdAt" IS NOT OLD."createdAt"
+BEGIN
+  SELECT RAISE(ABORT, 'organization_reservation_immutable');
+END;`),
+  OrganizationUsageReservation_no_replace: normalizeTrigger(`CREATE TRIGGER "OrganizationUsageReservation_no_replace"
+BEFORE INSERT ON "OrganizationUsageReservation"
+WHEN EXISTS (
+  SELECT 1 FROM "OrganizationUsageReservation"
+  WHERE "id" = NEW."id" OR "jobId" = NEW."jobId"
+)
+BEGIN
+  SELECT RAISE(ABORT, 'organization_reservation_key_conflict');
+END;`),
 };
 
 export type ReservationSchemaReadiness = {
@@ -112,33 +109,20 @@ export async function checkReservationSchemaReadiness(db: AnyClient): Promise<Re
       continue;
     }
     triggersFound.push(name);
-    const normalized = sql.replace(/\s+/g, " ");
-    for (const requirement of TRIGGER_REQUIREMENTS[name]) {
-      if (!requirement.test(normalized)) {
-        problems.push(`weakened_trigger:${name}:${requirement.source}`);
-      }
+    if (normalizeTrigger(sql) !== EXPECTED_TRIGGERS[name]) {
+      problems.push(`weakened_trigger:${name}:definition`);
     }
   }
   return { ready: problems.length === 0, columns, triggersFound, problems };
 }
 
-// Per-process memo: the schema is immutable at runtime (enforced by the same
-// migration), so one successful check per process is sufficient. A failed
-// check is never cached — a redeploy with the migration applied must recover
-// without a restart.
-let verified = false;
-
-/** Fail-closed gate: throws unless the full migration (columns + triggers) is present. */
+/** Check the current connection every time: DDL can change after a successful check. */
 export async function assertReservationSchemaReady(db: AnyClient): Promise<void> {
-  if (verified) return;
   const readiness = await checkReservationSchemaReadiness(db);
   if (!readiness.ready) {
     throw new OrganizationPolicyError("reservation_schema_not_ready");
   }
-  verified = true;
 }
 
-/** Test seam: forget the per-process verdict. */
-export function resetReservationSchemaVerification(): void {
-  verified = false;
-}
+/** Compatibility seam for existing callers; readiness is no longer cached. */
+export function resetReservationSchemaVerification(): void {}
