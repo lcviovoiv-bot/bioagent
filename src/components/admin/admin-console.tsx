@@ -6,6 +6,7 @@ import { Activity, ArrowDownToLine, ArrowRight, Building2, Check, ChevronLeft, C
 import { findAdminSection } from "@/lib/ops/biomni/admin-navigation";
 import type { ConsoleColumn, ConsoleData, ConsoleWindow } from "@/lib/ops/biomni/console-types";
 import { ConfigurationPanel, OrganizationCreatePanel } from "./admin-management-forms";
+import { ReferenceConsole } from "./reference-console";
 import { cn } from "@/lib/utils";
 
 const STATUS_NAMES: Record<string, string> = {
@@ -225,6 +226,9 @@ export function WindowPanel({ window }: { window?: ConsoleWindow }) {
 }
 
 export function AdminConsole({ section }: { section: string }) {
+  // WB-ADMIN-04: the reference library is served by /api/ops/references, not the
+  // generic /api/ops/biomni/console data flow, so it renders its own console.
+  if (section === "resources") return <ReferenceConsole />;
   const page = findAdminSection(section)!;
   const [data, setData] = useState<ConsoleData | null>(null);
   const [loading, setLoading] = useState(true);

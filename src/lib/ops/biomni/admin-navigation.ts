@@ -42,11 +42,24 @@ const DESCRIPTIONS: Record<string, string> = {
   "enterprise-signal": "查看企业信号服务的接入状态。",
   "bms-signal": "查看 BMS 信号服务的接入状态。",
 };
-export const ADMIN_SECTIONS = BIOAGENT_ADMIN_CATALOG.map((entry) => ({
+// WB-ADMIN-04: the reference-library console is an additive admin entry served by
+// /api/ops/references (an existing, separately-audited route), not by the generic
+// /api/ops/biomni/console data flow. It is appended here rather than added to the
+// 28-entry BIOAGENT_ADMIN_CATALOG so the upstream catalog contract stays frozen.
+export const REFERENCE_ADMIN_SECTION = {
+  id: "resources",
+  name: "参考库管理",
+  englishName: "Reference Library",
+  group: "内容与产品",
+  href: "/admin/resources",
+  description: "查看已登记的参考数据资源及其固定版本、manifest 校验与来源核验状态。",
+} as const;
+
+export const ADMIN_SECTIONS = [...BIOAGENT_ADMIN_CATALOG.map((entry) => ({
   id: entry.id, name: NAMES[entry.id] ?? entry.label, englishName: entry.label,
   group: entry.group, href: `/admin/${entry.id}`,
   description: DESCRIPTIONS[entry.id] ?? entry.note,
-}));
+})), REFERENCE_ADMIN_SECTION];
 export const ADMIN_GROUPS = [...new Set(ADMIN_SECTIONS.map((entry) => entry.group))];
 export function findAdminSection(id: string) { return ADMIN_SECTIONS.find((entry) => entry.id === id); }
 
