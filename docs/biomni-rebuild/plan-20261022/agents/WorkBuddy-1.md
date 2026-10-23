@@ -1,35 +1,36 @@
-# WorkBuddy-1 / WB-DIALOGUE-03R：恢复收尾完整性与历史payload边界
+# WorkBuddy-1 / WB-ACTIVE-UI-08：真实工作台动态澄清接线
 
-2026-10-23 / V3.0。状态 assigned_awaiting_ack，未收到本包回执不记running。
+2026-10-23 / V3.1。状态 assigned_awaiting_ack；未收到回执不记running。
 
-本包代码起点/patch-start：`909c9e78fd05d95d5996d8b0f2ec994996c9a80b`；分支 `workbuddy/bioagent-dialogue-recovery-20261023`；PR目标 `main`；在原 PR #230 追加修正。
+patch-start：`8f0e530e4775bbda51b16663d8687f3605187065`；分支 `workbuddy/bioagent-active-clarification-ui-20261023`；目标 `workbuddy/bioagent-dialogue-recovery-20261023`。来源候选 #230：`8f0e530e4775bbda51b16663d8687f3605187065`。候选只代表已交付，不代表已验收或已合main。
 
 ## 任务与验收
 
-1. 继续原 #230 分支追加最小修正，不新建重复恢复PR。父 #221 已合 main，目标已改 main；先回执上述精确 patch-start SHA。
-2. 修 CTRL-230-finalization：assistant marker 早于计划 conversationId 绑定及卡片清理，不能单凭 marker 报 submitted。采用可信最终标记或带归属验证的幂等收尾；不能重跑模型/起草/计费。
-3. 分别注入计划绑定、旧卡清理与完成CAS前后故障；重试必须校验计划真实归属与会话关联、有效卡状态、消息/计划/账务/模型次数不重复。不仅断言200和submitted。部分/未知副作用保守保持processing。
-4. 修 CTRL-230-payload-shape：扫描 JSON null/primitive/array/损坏payload/缺少cards 时不能异常终止或将坏结果补成成功；保持owner/project/conversation/card/submission/hash关联。
-5. JSON/SSE/GET同一权威结果，恢复与正常完成/异答案并发均覆盖；不修改共享DTO、schema或Qclaw前端。浏览器未验不能记全链路闭环。
+1. 真实路由为 /workbench 与 /workbench/t/[id]；在现有 ChatView 中消费 GET clarificationState，并向真实 JSON/SSE 入口提交完整卡片/提交身份字段。以230实际导出DTO为准，不发明协议。不得再改旧ChatPane。
+
+2. 问题由本次话题和后端状态动态决定，不写死RNA四问或固定FOLLOWUPS作为科学澄清；保留仅作通用推荐的展示语义。缺数据先询问，不自动锁计划、扣费或提交天河。
+
+3. 覆盖正常提交/重载恢复/重复点击/失败重试/提交中切会话/乱序响应/缺或畸形payload。请求与结果绑定会话generation；旧会话响应不得覆盖新会话。未确定成功不得显示已提交。
+
+4. 可只读复用220问卷/stream方案，但不复制未审分支全部历史；禁止编辑Qclaw锁下stream-client或ClarificationQuestionnaire。若必须改共享协议，提交最小缺口给主控，不用any绕过。
+
+5. 保留PR203视觉、BioAgent名称和Codex浅色；提供桌面与390宽实际浏览器证据。SSR/纯函数测试只证明对应范围，不能替代浏览器交互。只使用本地合成会话与无费用后端。
 
 ## 独占写入文件
 
-- `src/lib/agent/engine.ts`
-- `src/lib/agent/clarification-recovery.ts`
-- `src/lib/agent/clarification-state.ts`
-- `src/app/api/chat/route.ts`
-- `src/app/api/chat/stream/route.ts`
-- `tests/clarification-recovery.test.ts`
-- `tests/chat-clarification-api.test.ts`
-- `tests/clarification-state.test.ts`
-- `docs/biomni-rebuild/evidence/wave5-closeout-20261023/workbuddy-1/`
+- `src/components/workbench/biomni/BiomniWorkbench.tsx`
+- `src/components/workbench/biomni/NewTaskView.tsx`
+- `tests/biomni-active-clarification.test.tsx`
+- `docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-1/`
 
 ## 执行与回执
 
-先读仓库AGENTS、相关已安装Next文档和42号总令。你不是独自在仓库，禁止reset/clean覆盖他人。只用已安装工具，不自动下载依赖、字体、浏览器或运行时。不得操作生产/HPC/资金/付费模型。
+先回执 owner/task/worktree绝对路径/branch/完整base SHA/文件锁。你不是独自在仓库，禁止reset、clean或覆盖他人改动。一个身份同一时间只写一包；前包已冻结，主控要求退修时先暂停后继包，由主控决定锁迁移。不得自行更新15号或执行配置。
 
-使用独立工作树、绝对临时DATABASE_URL；先设置环境再动态import Prisma单例；Prisma生成目录不得与其他工作树共享写入，不能隔离就回报该步骤未验。保留继承库sentinel hash前后对照。
+只用已经安装的工具，禁止自动下载依赖/字体/浏览器；不操作生产数据库、真实资金、付费模型、HPC或外部账号。Prisma生成目录必须私有，DATABASE_URL必须绝对临时路径并保留继承库sentinel。遵守仓库AGENTS和相关Next文档。
 
-回执 owner/task/工作树/branch/完整base SHA/文件锁确认/依赖；15号由主控唯一写入。一个身份同时只写一个任务；等待审查的旧包不得擅自新开并行修正。交完整新head、文件清单、原始命令/退出码、负例及未验项。
+本地运行适用agent-guards命令，记录精确命令/退出码/运行环境和未验项，不冒充云端CI通过。提交信息包含 `[skip ci]`；禁止自动push/合main。交完整SHA、差异清单、原始证据和未验项，由主控决定推送/开PR/合并。缺前提可做只读核实和测试设计，不伪造交付。
 
-新测试必须提供实际执行命令；主控统一核对CI白名单是否包含，不能把CI全绿冒充新测试已跑。CI账户付款/额度导致job未启动属于外部阻塞，不改workflow掩盖，也不记为测试通过或代码失败。SSR不执行effects，未做浏览器就不能报交互通过；fixture不等于真实科学/HPC证据。
+## 补充硬性启动条件
+
+230不保证包含220组件；先核对可用DTO与组件，禁止import不存在或未集成组件。确需问卷实现时只在已授权UI文件内部实现；不越过Qclaw文件锁。

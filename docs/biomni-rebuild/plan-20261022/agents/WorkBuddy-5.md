@@ -1,30 +1,32 @@
-# WorkBuddy-5 / WB-REPORT-07R：运行报告来源白名单与整体资源预算
+# WorkBuddy-5 / WB-SSE-08：持久事件SSE寿命与背压收口
 
-2026-10-23 / V3.0。状态 assigned_awaiting_ack，未收到本包回执不记running。
+2026-10-23 / V3.1。状态 assigned_awaiting_ack；未收到回执不记running。
 
-本包代码起点/patch-start：`a6ad93e630dd2b774bb0e76ce90d5af19fb0c9da`；分支 `workbuddy/bioagent-run-report-20261023`；PR目标 `main`；在原 PR #233 追加修正。
+patch-start：`42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f`；分支 `workbuddy/bioagent-run-events-main-20261023`；目标 `main`。来源候选 #227：`9f206d789772f6f1a1f7bca0ba3d8a4848aa71f2`。候选只代表已交付，不代表已验收或已合main。
 
 ## 任务与验收
 
-1. 继续原 #233，不重做报告功能。修 CTRL-233-origin-projection：metadata.origin 类型断言不是验证，不能原对象输出；按实际ArtifactOrigin判别分支重建白名单、验证字段语义与长度，丢弃额外sourceUri/debugSecret/rawArgs/token等。
-2. 用正常worker可持久化的恶意extra-field fixture走真实JSON/HTML API，证明敏感额外字段和路径不输出；保持owner/project/run/revision及真实artifact hash关联，不将HTML转义等同脱敏。
-3. 修 CTRL-233-total-budget：禁止全量无take事件/产物和无限Promise.all读bytes。加查询分页/数量上限、聚合字节与元数据/输出预算、有界并发，在读入前裁定；单文件16MiB不代表总量有界。
-4. 截断/省略时提供真实截止游标、capturedAt、有限快照及未核验原因；不能悄悄漏项仍声称完整报告，未读真实字节不得verified。保留失败/取消/未执行语义，不编造科学指标。
-5. 覆盖大量小事件/多产物、超长元数据、预算边界、运行期间追加事件和权限拒绝。无需新依赖或PDF。旧 #227 SSE背压另记待办，暂后于本报告隐私修正，不混入本PR。
+1. 报告233冻结交主控审查；新分支从main精确SHA开始，只移植227这三份实现/测试。不得merge旧对话基线，不改runtime store/worker或Qclaw stream-client。
+
+2. 恢复有界连接寿命和轮询/心跳、批大小、缓冲字节/事件数上限；按desiredSize/消费进度施加背压，禁止慢消费者引起无界enqueue/全量查询或busy loop。
+
+3. 续传以持久事件游标为准，验证Last-Event-ID/query cursor格式和run归属；同时间戳多事件不得漏重。断线时不得把未交付事件推进为已确认；重连可从最后实际消费ID恢复。
+
+4. 鉴权前不泄露事件；断开、超时、终态和权限失效均清理timer/abort监听/轮询。既有会话授权语义不擅自扩权。心跳不伪装业务进展。
+
+5. 本地真实ReadableStream慢读、断开重连、追加事件、持久重启和预算边界验证；记录从客户端可见的事件顺序/ID，不只测纯函数。交新PR草稿，旧227由主控决定替代。
 
 ## 独占写入文件
 
-- `src/lib/agent/runtime/run-report.ts`
-- `src/app/api/agent-runs/[id]/report/route.ts`
-- `tests/agent-run-report.test.ts`
-- `docs/biomni-rebuild/evidence/wave5-closeout-20261023/workbuddy-5/`
+- `src/app/api/agent-runs/[id]/events/route.ts`
+- `src/lib/agent/runtime/event-stream.ts`
+- `tests/agent-events-resume.test.ts`
+- `docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-5/`
 
 ## 执行与回执
 
-先读仓库AGENTS、相关已安装Next文档和42号总令。你不是独自在仓库，禁止reset/clean覆盖他人。只用已安装工具，不自动下载依赖、字体、浏览器或运行时。不得操作生产/HPC/资金/付费模型。
+先回执 owner/task/worktree绝对路径/branch/完整base SHA/文件锁。你不是独自在仓库，禁止reset、clean或覆盖他人改动。一个身份同一时间只写一包；前包已冻结，主控要求退修时先暂停后继包，由主控决定锁迁移。不得自行更新15号或执行配置。
 
-使用独立工作树、绝对临时DATABASE_URL；先设置环境再动态import Prisma单例；Prisma生成目录不得与其他工作树共享写入，不能隔离就回报该步骤未验。保留继承库sentinel hash前后对照。
+只用已经安装的工具，禁止自动下载依赖/字体/浏览器；不操作生产数据库、真实资金、付费模型、HPC或外部账号。Prisma生成目录必须私有，DATABASE_URL必须绝对临时路径并保留继承库sentinel。遵守仓库AGENTS和相关Next文档。
 
-回执 owner/task/工作树/branch/完整base SHA/文件锁确认/依赖；15号由主控唯一写入。一个身份同时只写一个任务；等待审查的旧包不得擅自新开并行修正。交完整新head、文件清单、原始命令/退出码、负例及未验项。
-
-新测试必须提供实际执行命令；主控统一核对CI白名单是否包含，不能把CI全绿冒充新测试已跑。CI账户付款/额度导致job未启动属于外部阻塞，不改workflow掩盖，也不记为测试通过或代码失败。SSR不执行effects，未做浏览器就不能报交互通过；fixture不等于真实科学/HPC证据。
+本地运行适用agent-guards命令，记录精确命令/退出码/运行环境和未验项，不冒充云端CI通过。提交信息包含 `[skip ci]`；禁止自动push/合main。交完整SHA、差异清单、原始证据和未验项，由主控决定推送/开PR/合并。缺前提可做只读核实和测试设计，不伪造交付。

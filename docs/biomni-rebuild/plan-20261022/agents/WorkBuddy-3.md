@@ -1,32 +1,33 @@
-# WorkBuddy-3 / WB-AUDIT-06：组织权限与审计真实API组合验收
+# WorkBuddy-3 / WB-COMBINATION-08：组织审计与账务候选组合验证
 
-2026-10-23 / V3.0。状态 assigned_awaiting_ack，未收到本包回执不记running。
+2026-10-23 / V3.1。状态 assigned_awaiting_ack；未收到回执不记running。
 
-本包代码起点/patch-start：`689260dec55ad6c17fa395c27c844e624dea78a4`；分支 `workbuddy/bioagent-organization-acceptance-20261023`；PR目标 `workbuddy/bioagent-audit-main-fix-20261023`；新建独立draft PR，父 #231 未验收前保持堆叠。
+patch-start：`42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f`；分支 `workbuddy/bioagent-combination-evidence-20261023`；目标 `main`。来源候选 #238：`f728565f74f7da5641c16d7aa300c4e22412d82f`。候选只代表已交付，不代表已验收或已合main。
 
 ## 任务与验收
 
-1. 新建独立堆叠分支，基于 #231 候选head，不与原审计缺陷修正混包。父包源码初审无明确阻断但CI外部未启动，不能视为已合main；父包若需修复先同步再继续。
-2. 先冻结两条真实组织API的明确授权矩阵，并与现有rbac合同核对：匿名、活跃member、org-admin、禁用成员/组织、跨org、伪造role/org请求字段、平台后台身份边界。不能为测试方便扩大权限。
-3. 使用真实会话/数据库和实际GET入口，不手工调用纯合同充当验收。验证成功前持久审计、拒绝仍403/匿名401、审计不可用时成功读取503、不泄漏未知组织存在性；双故障不抛出原始错误或升级权限。
-4. 覆盖撤权后重试/并发与安全字段投影，断言DB事件actor来自服务端成员关系而非请求自报、敏感字段不进客户端/日志。只在隔离库注入故障，保留sentinel。
-5. 允许所列两个route/scoped-access最小实际缺陷修正，禁止改auth、usage/账务、scoped-audit父包源、schema、平台28入口权限。跨锁需要主控单独集成，不能用测试替身掩盖。
+1. 本包为验证包，仅可提交证据。冻结231=689260dec55ad6c17fa395c27c844e624dea78a4、238=f728565f74f7da5641c16d7aa300c4e22412d82f、232=8316a37e4a513b0f906068c8191fea9b191467fd；从main精确SHA创建临时验证工作树，以明确提交范围组合候选。不得改他人分支或擅自消解生产源码冲突。
+
+2. 不要把旧212全分支合到main。检查232是否完整覆盖主控baa059653f4565a610752bb2ce6c05032ad2d967的完整SQL/逐连接校验，以及夹具顺序排空和手机号唯一性；独立提交语义相同可以接受，不要求SHA成为祖先。
+
+3. 在私有Prisma生成目录和临时SQLite上复跑既有组织隔离、授权矩阵、真实approval/billing链、资源迁移与tsc；记录组合提交顺序、精确树SHA、命令/退出码/继承库sentinel。不得复制共享node_modules里Prisma生成产物后写共享目录。
+
+4. 重点查跨包问题：scoped API角色/审计失败、revocation、钱包/组织预留只释放一次、unknown状态与DDL fail-closed；不复制新增一套87项同义测试。不人为手写最终状态令用例通过。
+
+5. 有冲突就报告路径、两侧SHA和最小建议；验证树中不修改生产源掩盖冲突。结论按通过/失败/未验分项，不能将组合绿等同生产或全部改造完成。
 
 ## 独占写入文件
 
-- `src/lib/organizations/scoped-access.ts`
-- `src/app/api/organizations/[organizationId]/summary/route.ts`
-- `src/app/api/organizations/[organizationId]/members/route.ts`
-- `tests/organization-authorization-matrix.test.ts`
-- `tests/organization-scoped-api.test.ts`
-- `docs/biomni-rebuild/evidence/wave5-closeout-20261023/workbuddy-3/`
+- `docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-3/`
 
 ## 执行与回执
 
-先读仓库AGENTS、相关已安装Next文档和42号总令。你不是独自在仓库，禁止reset/clean覆盖他人。只用已安装工具，不自动下载依赖、字体、浏览器或运行时。不得操作生产/HPC/资金/付费模型。
+先回执 owner/task/worktree绝对路径/branch/完整base SHA/文件锁。你不是独自在仓库，禁止reset、clean或覆盖他人改动。一个身份同一时间只写一包；前包已冻结，主控要求退修时先暂停后继包，由主控决定锁迁移。不得自行更新15号或执行配置。
 
-使用独立工作树、绝对临时DATABASE_URL；先设置环境再动态import Prisma单例；Prisma生成目录不得与其他工作树共享写入，不能隔离就回报该步骤未验。保留继承库sentinel hash前后对照。
+只用已经安装的工具，禁止自动下载依赖/字体/浏览器；不操作生产数据库、真实资金、付费模型、HPC或外部账号。Prisma生成目录必须私有，DATABASE_URL必须绝对临时路径并保留继承库sentinel。遵守仓库AGENTS和相关Next文档。
 
-回执 owner/task/工作树/branch/完整base SHA/文件锁确认/依赖；15号由主控唯一写入。一个身份同时只写一个任务；等待审查的旧包不得擅自新开并行修正。交完整新head、文件清单、原始命令/退出码、负例及未验项。
+本地运行适用agent-guards命令，记录精确命令/退出码/运行环境和未验项，不冒充云端CI通过。提交信息包含 `[skip ci]`；禁止自动push/合main。交完整SHA、差异清单、原始证据和未验项，由主控决定推送/开PR/合并。缺前提可做只读核实和测试设计，不伪造交付。
 
-新测试必须提供实际执行命令；主控统一核对CI白名单是否包含，不能把CI全绿冒充新测试已跑。CI账户付款/额度导致job未启动属于外部阻塞，不改workflow掩盖，也不记为测试通过或代码失败。SSR不执行effects，未做浏览器就不能报交互通过；fixture不等于真实科学/HPC证据。
+## 补充硬性启动条件
+
+精确组合顺序：从 main 42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f 创建临时验证分支；git merge --no-ff f728565f74f7da5641c16d7aa300c4e22412d82f（已含231父包）；无冲突才 merge --no-ff 8316a37e4a513b0f906068c8191fea9b191467fd。两次本地合并提交均加[skip ci]。冲突立即停止并交主控裁定，不自行解生产代码冲突。证据提交分支另从main精确SHA建立，仅放证据；临时组合树不推送。

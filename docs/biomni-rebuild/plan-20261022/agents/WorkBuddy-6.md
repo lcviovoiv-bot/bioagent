@@ -1,33 +1,34 @@
-# WorkBuddy-6 / WB-SCIENCE-06R：输入读取前软硬链接与可信路径边界
+# WorkBuddy-6 / WB-TOOLS-08：工具依赖CLI严格参数与诚实就绪状态
 
-2026-10-23 / V3.0。状态 assigned_awaiting_ack，未收到本包回执不记running。
+2026-10-23 / V3.1。状态 assigned_awaiting_ack；未收到回执不记running。
 
-本包代码起点/patch-start：`e44ecddf25218375100786ffc84875b5d62bfacf`；分支 `workbuddy/bioagent-scientific-input-gates-20261023`；PR目标 `main`；在原 PR #226 追加修正。
+patch-start：`47e63ae56cfdd64430cf26350b403e9a65704ac1`；分支 `workbuddy/bioagent-tool-readiness-20261023`；目标 `main`。来源候选 #234：`47e63ae56cfdd64430cf26350b403e9a65704ac1`。候选只代表已交付，不代表已验收或已合main。
 
 ## 任务与验收
 
-1. 继续原 #226，只修 CTRL-226-loader-links 与对应读取负例；API读取路径在main基线已包含，PR可按主控裁定改base main，不能独立把旧分支无关改动带进来。
-2. TS exists/stat/readFile会跟随软链接，Python策略不能保护这条读取路径。读取前校验可信输入路径/身份、symlink/hardlink边界，处理检查后替换风险；缺证明拒绝，不读取后再按结构拒绝。
-3. 只使用合成敏感内容fixture，覆盖文件/父目录软链接、硬链接、受限位置、替换/大小界限；证明拒绝发生在读取前，原始输入hash不变，绝不访问真实密钥/凭据。
-4. 结构合格与来源/环境真实核验分开。通用RNA问答不强制Airway；64102/8/4/~cell+dex仅冻结Airway目标；缺真实输入保持input_missing/source_unverified/environment_unverified，不输出validated:true。
-5. inventory默认exit0与strict拒绝非0为现有模式约定，不单凭默认exit0报bug。核对实际门禁调用是否启用strict或明确检查status/readiness，分模式留命令/退出码；不得联网/装依赖/运行大科学实验。#234工具就绪先冻结待审，其未知CLI选项是低优先级建议，不混本包。
+1. 科学输入226冻结待审。本包继续234精确head，先确认已知低优先级参数缺口是否仍存在：未知选项、缺值、重复冲突选项、非法路径不应被悄悄忽略；若已正确处理仅交核实证据，不强行改动。
+
+2. 冻结CLI参数文档及exit语义：inventory与strict区分；strict按真实status判断失败，不能凭进程exit0视为ready。参数错误非0且输出固定安全错误，不回显敏感输入/环境变量。
+
+3. 依赖状态来自当前指定环境的只读探测，不能用命令存在替代版本/运行环境证明；不访问或写生产、不联网安装，不启动大任务，不用fixture宣称科学输入validated。
+
+4. API严格权限与白名单输出；未经核验保留unverified/unsupported/missing，并带可解释原因。工具可用与参考数据库、输入、隔离执行各自状态不得混淆。
+
+5. 使用本地子进程验证完整CLI输出/退出码，TS/API合同回归；记录OS及已安装解释器路径。真实Linux未验证如实保留，不以Windows合成结果外推天河可运行。
 
 ## 独占写入文件
 
-- `src/lib/agent/airway-freeze.ts`
-- `scripts/biomni-audit/airway-input-inventory.py`
-- `tests/airway-freeze.test.ts`
-- `tests/test_airway_input_inventory.py`
-- `docs/biomni-rebuild/evidence/wave5-closeout-20261023/workbuddy-6/`
+- `src/lib/agent/biomni/tool-readiness.ts`
+- `src/app/api/ops/biomni/tool-readiness/route.ts`
+- `scripts/biomni-audit/tool-dependency-inventory.py`
+- `tests/biomni-tool-readiness.test.ts`
+- `tests/test_tool_dependency_inventory.py`
+- `docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-6/`
 
 ## 执行与回执
 
-先读仓库AGENTS、相关已安装Next文档和42号总令。你不是独自在仓库，禁止reset/clean覆盖他人。只用已安装工具，不自动下载依赖、字体、浏览器或运行时。不得操作生产/HPC/资金/付费模型。
+先回执 owner/task/worktree绝对路径/branch/完整base SHA/文件锁。你不是独自在仓库，禁止reset、clean或覆盖他人改动。一个身份同一时间只写一包；前包已冻结，主控要求退修时先暂停后继包，由主控决定锁迁移。不得自行更新15号或执行配置。
 
-使用独立工作树、绝对临时DATABASE_URL；先设置环境再动态import Prisma单例；Prisma生成目录不得与其他工作树共享写入，不能隔离就回报该步骤未验。保留继承库sentinel hash前后对照。
+只用已经安装的工具，禁止自动下载依赖/字体/浏览器；不操作生产数据库、真实资金、付费模型、HPC或外部账号。Prisma生成目录必须私有，DATABASE_URL必须绝对临时路径并保留继承库sentinel。遵守仓库AGENTS和相关Next文档。
 
-回执 owner/task/工作树/branch/完整base SHA/文件锁确认/依赖；15号由主控唯一写入。一个身份同时只写一个任务；等待审查的旧包不得擅自新开并行修正。交完整新head、文件清单、原始命令/退出码、负例及未验项。
-
-新测试必须提供实际执行命令；主控统一核对CI白名单是否包含，不能把CI全绿冒充新测试已跑。CI账户付款/额度导致job未启动属于外部阻塞，不改workflow掩盖，也不记为测试通过或代码失败。SSR不执行effects，未做浏览器就不能报交互通过；fixture不等于真实科学/HPC证据。
-
-链接/替换边界证据注明OS、文件系统和打开机制；现有API不能保证的环境应拒绝并标unsupported，不能用一次静态链接负例声称消除所有竞态或代表Linux/Windows双平台通过。
+本地运行适用agent-guards命令，记录精确命令/退出码/运行环境和未验项，不冒充云端CI通过。提交信息包含 `[skip ci]`；禁止自动push/合main。交完整SHA、差异清单、原始证据和未验项，由主控决定推送/开PR/合并。缺前提可做只读核实和测试设计，不伪造交付。
