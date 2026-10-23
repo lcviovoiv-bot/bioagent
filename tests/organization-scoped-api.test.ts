@@ -65,11 +65,12 @@ function params(organizationId: string) {
 }
 
 let seq = 0;
+let phoneSeq = 0;
 async function seed() {
   seq += 1;
   const db = new PrismaClient();
   const s = String(seq);
-  const phone = () => `139${String(Date.now()).slice(-8)}${s}`;
+  const phone = () => `139${String(++phoneSeq).padStart(8, "0")}`;
 
   // 两个 active 组织 + 一个 inactive 组织
   const orgA = await db.organization.create({ data: { id: `org-a-${s}`, name: `Org A ${s}`, slug: `org-a-${s}`, ownerUserId: `owner-a-${s}` } });
@@ -104,6 +105,23 @@ async function seed() {
 }
 
 describe("organization scoped API (WB-02a)", () => {
+  it("fixture users keep unique phone identities when the clock is frozen", async () => {
+    const originalNow = Date.now;
+    let db: PrismaClient | undefined;
+    try {
+      Date.now = () => 1_700_000_000_000;
+      const fixture = await seed();
+      db = fixture.db;
+      const users = await db.user.findMany({ where: { id: { endsWith: `-${fixture.s}` } } });
+      assert.equal(users.length, 6);
+      assert.equal(new Set(users.map((user) => user.phone)).size, 6);
+      assert.ok(users.every((user) => /^139\d{8}$/.test(user.phone)));
+    } finally {
+      Date.now = originalNow;
+      await db?.$disconnect();
+    }
+  });
+
   it("anonymous access is 401 for summary and members", async () => {
     const { orgA, db } = await seed();
     assert.equal((await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`), params(orgA.id))).status, 401);
