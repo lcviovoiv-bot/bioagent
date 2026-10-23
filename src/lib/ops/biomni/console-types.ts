@@ -22,6 +22,19 @@ export type ConsoleMetric = {
   hint?: string;
 };
 
+/**
+ * Declares the window and counting rule behind a section's numbers so every
+ * figure can be traced back to a definition instead of an unlabelled aggregate.
+ */
+export type ConsoleWindow = {
+  /** `utc-day-range` buckets by UTC calendar day; `all-time` has no time filter. */
+  kind: "utc-day-range" | "all-time";
+  /** Only set for `utc-day-range`. */
+  days?: number;
+  label: string;
+  definition: string;
+};
+
 export type ConsoleData = {
   section: AdminConsoleSection;
   title: string;
@@ -30,6 +43,7 @@ export type ConsoleData = {
   notice?: string;
   source: string;
   generatedAt: string;
+  window: ConsoleWindow;
   columns: ConsoleColumn[];
   rows: Record<string, string | number | null>[];
   total: number;
