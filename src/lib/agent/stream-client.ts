@@ -1,6 +1,10 @@
 "use client";
 
 import { authHeaders } from "@/lib/client-auth";
+import type {
+  ClarificationAnswer,
+  ClarificationSubmission,
+} from "@/lib/agent/clarification-contract";
 
 /** A coarse progress event surfaced in the chat as the turn runs. */
 export type ProgressStage = {
@@ -20,13 +24,57 @@ export type StreamHandlers = {
 };
 
 /**
+ * POST a chat turn body. When `clarification` is present the turn is a
+ * clarification submission: the UI sends the answer payload on the dedicated
+ * path and MUST omit `planId` (the server skips plan-lock classification).
+ * `query` remains a display summary only and is not used for intent routing.
+ */
+export type ChatTurnBody = {
+  query: string;
+  conversationId?: string;
+  mode?: string;
+  planId?: string;
+  clarification?: ClarificationSubmission;
+};
+
+/**
+ * Normalize answers to a canonical form so two structurally identical payloads
+ * (different option ordering, extra whitespace) hash to the same fingerprint.
+ * Mirrors the server contract's "canonical question/option order" intent:
+ * questions sorted by id, options sorted by id, text trimmed. Never mutates.
+ */
+export function canonicalizeClarificationAnswers(
+  answers: ClarificationAnswer[],
+): ClarificationAnswer[] {
+  return [...answers]
+    .sort((a, b) => a.questionId.localeCompare(b.questionId))
+    .map((a) => ({
+      questionId: a.questionId,
+      optionIds: [...a.optionIds].sort((x, y) => x.localeCompare(y)),
+      ...(typeof a.text === "string" && a.text.trim() ? { text: a.text.trim() } : {}),
+    }));
+}
+
+/**
+ * Stable content fingerprint for a clarification answer payload. Retrying the
+ * same normalized content reuses the same fingerprint, which lets the UI keep
+ * the same submissionId across retries while a changed payload gets a new one.
+ */
+export function clarificationFingerprint(
+  cardId: string,
+  answers: ClarificationAnswer[],
+): string {
+  return `${cardId}|${JSON.stringify(canonicalizeClarificationAnswers(answers))}`;
+}
+
+/**
  * POST a chat turn and consume the SSE progress stream.
  *
  * Uses fetch + ReadableStream rather than EventSource because the endpoint is a
  * POST with auth headers. Returns an abort function so the caller can cancel.
  */
 export function streamZhisheng(
-  body: { query: string; conversationId?: string; mode?: string; planId?: string },
+  body: ChatTurnBody,
   handlers: StreamHandlers,
 ): { abort: () => void } {
   const controller = new AbortController();

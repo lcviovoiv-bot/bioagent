@@ -15,6 +15,12 @@ import {
   type WorkbenchMode,
 } from "@/lib/workbench/mode";
 import { shouldInvokeLockApi } from "@/lib/agent/plan-intent";
+import {
+  parseClarificationCard,
+  type ClarificationState,
+  type ClarificationSubmission,
+} from "@/lib/agent/clarification-contract";
+import { ClarificationQuestionnaire } from "@/components/workbench/ClarificationQuestionnaire";
 import { CONFIRM_COPY } from "@/lib/plan/status";
 import { summaryFromPlanCard } from "@/lib/plan/summary";
 import { rewritePlanMarkdownTables } from "@/lib/plan/present";
@@ -69,7 +75,14 @@ type Card = {
   params?: Record<string, unknown>;
 };
 
-type Msg = { id: string; role: "user" | "assistant"; content: string; cards?: Card[] };
+type Msg = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  cards?: Card[];
+  /** Server-derived lifecycle state for this turn's clarification card (GET authority, message-level). */
+  clarificationState?: ClarificationState;
+};
 
 function isPipelineItem(item: PipelineItem | DataQaItem): item is PipelineItem {
   return "id" in item && typeof item.id === "string";
@@ -276,6 +289,8 @@ export function ChatPane({
   /** True while a file is dragged over the pane, to show the drop hint. */
   const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
+  /** Guards a clarification submission so a double-click fires once. */
+  const clarificationSubmittingRef = useRef(false);
   /**
    * dragenter/dragleave also fire for every child the pointer crosses, so a
    * plain boolean flickers as the cursor moves across messages. Counting the
@@ -386,7 +401,13 @@ export function ChatPane({
       });
       if (!res.ok) return;
       const data = (await res.json()) as {
-        messages?: { id: string; role: string; content: string; cards?: Card[] }[];
+        messages?: {
+          id: string;
+          role: string;
+          content: string;
+          cards?: Card[];
+          clarificationState?: ClarificationState;
+        }[];
         conversationExists?: boolean;
       };
       // Adopt the id only once it proved readable. If the thread was deleted or
@@ -416,6 +437,7 @@ export function ChatPane({
         role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
         content: m.content,
         cards: m.cards,
+        clarificationState: m.clarificationState,
       }));
       setMessages(restored);
       setProgress([]);
@@ -534,6 +556,68 @@ export function ChatPane({
     onPlanLocked(planId);
     toast.success("已锁定计划。请在右侧任务卡复核后批准；锁定不会提交天河。");
     return true;
+  }
+
+  /**
+   * Submit a clarification answer on the dedicated path. The payload routes via
+   * `clarification` (not a free-text query) so the server skips plan-lock
+   * classification and the stale `planId`; `query` is a display summary only.
+   * The same normalized content retries with the same submissionId (the
+   * questionnaire already mints/reuses it); double-click is guarded here too.
+   */
+  async function submitClarification(submission: ClarificationSubmission) {
+    if (clarificationSubmittingRef.current) return;
+    clarificationSubmittingRef.current = true;
+    const epoch = threadEpochRef.current;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        streamRef.current = streamZhisheng(
+          {
+            query: "提交澄清回答",
+            conversationId: cid || undefined,
+            mode,
+            clarification: submission,
+          },
+          {
+            onStage: (s) =>
+              setProgress((prev) => {
+                const settled = prev.map((p) => ({ ...p, done: true }));
+                return [...settled, s];
+              }),
+            onDone: (payload) => {
+              if (payload.conversationId) {
+                if (!cid) onThreadCreated?.(payload.conversationId);
+                setCid(payload.conversationId);
+                const key = cidStorageKey();
+                if (key) localStorage.setItem(key, payload.conversationId);
+              }
+              resolve();
+            },
+            onError: (message) => {
+              toast.error(message);
+              reject(new Error(message));
+            },
+          },
+        );
+      });
+      // Success: the server GET is the state authority. Replay the thread so
+      // the card flips to submitted from the authoritative state instead of a
+      // client-side guess.
+      if (cid && threadEpochRef.current === epoch) {
+        await restoreThread(cid);
+      }
+      setLoading(false);
+      setProgress([]);
+      streamRef.current = null;
+    } catch {
+      if (threadEpochRef.current === epoch) {
+        setLoading(false);
+        setProgress([]);
+        streamRef.current = null;
+      }
+    } finally {
+      if (threadEpochRef.current === epoch) clarificationSubmittingRef.current = false;
+    }
   }
 
   async function send(text: string) {
@@ -824,6 +908,18 @@ export function ChatPane({
                       key={i}
                       items={catalogItems}
                       onPick={(item) => void pickPipeline(item)}
+                    />
+                  );
+                }
+                if (c.kind === "clarification") {
+                  const card = parseClarificationCard(c as unknown);
+                  if (!card) return null;
+                  return (
+                    <ClarificationQuestionnaire
+                      key={card.id}
+                      card={card}
+                      state={m.clarificationState ?? null}
+                      onSubmit={(submission) => submitClarification(submission)}
                     />
                   );
                 }
