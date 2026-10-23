@@ -1,0 +1,561 @@
+/**
+ * WB-ARTIFACT-04 / WB-ZIP-08 — batch artifact ZIP archive: entry-level,
+ * budget/metadata, integrity and negative tests.
+ *
+ * Uses an isolated temp SQLite DB and an isolated temp artifact store. The temp
+ * `DATABASE_URL` is bound at module top-level *before* any dynamic import of
+ * the app singleton chain (the WB3 lesson: never statically import `@/lib/db`
+ * and only then set a temp DB).
+ */
+import { after, before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { chmod, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { PrismaClient } from "@prisma/client";
+import JSZip from "jszip";
+
+const dbDirectory = mkdtempSync(join(tmpdir(), "biogenius-archive-"));
+const dbPath = join(dbDirectory, "archive.db");
+const dbUrl = `file:${dbPath.replaceAll("\\", "/")}`;
+const artifactRoot = join(tmpdir(), `biogenius-archive-store-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+
+// Bind the isolated store and session secret before the app singleton chain is
+// dynamically imported inside `before`.
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.DATABASE_URL = dbUrl;
+process.env.BIOGENIUS_ARTIFACT_ROOT = artifactRoot;
+process.env.SESSION_SECRET = "archive-test-session-secret";
+process.env.BIOGENIUS_CONTROL_PROXY = "0";
+
+let appPrisma: typeof import("../src/lib/db").prisma;
+let createUserSession: typeof import("../src/lib/auth").createUserSession;
+let SESSION_COOKIE: typeof import("../src/lib/auth").SESSION_COOKIE;
+let stageRunArtifact: typeof import("../src/lib/agent/runtime/artifact-storage").stageRunArtifact;
+let buildArtifactArchive: typeof import("../src/lib/agent/runtime/artifact-archive").buildArtifactArchive;
+let parseArchiveIds: typeof import("../src/lib/agent/runtime/artifact-archive").parseArchiveIds;
+let ArchiveError: typeof import("../src/lib/agent/runtime/artifact-archive").ArchiveError;
+let MAX_ARCHIVE_ARTIFACTS: typeof import("../src/lib/agent/runtime/artifact-archive").MAX_ARCHIVE_ARTIFACTS;
+let MAX_ARCHIVE_BYTES: typeof import("../src/lib/agent/runtime/artifact-archive").MAX_ARCHIVE_BYTES;
+let MAX_ARCHIVE_ZIP_BYTES: typeof import("../src/lib/agent/runtime/artifact-archive").MAX_ARCHIVE_ZIP_BYTES;
+let MAX_ARTIFACT_NAME_CHARS: typeof import("../src/lib/agent/runtime/artifact-archive").MAX_ARTIFACT_NAME_CHARS;
+let MAX_ENTRY_NAME_CHARS: typeof import("../src/lib/agent/runtime/artifact-archive").MAX_ENTRY_NAME_CHARS;
+let MAX_ARCHIVE_READ_CONCURRENCY: typeof import("../src/lib/agent/runtime/artifact-archive").MAX_ARCHIVE_READ_CONCURRENCY;
+let GET: typeof import("../src/app/api/agent-runs/[id]/artifacts/archive/route").GET;
+
+const clients: PrismaClient[] = [];
+let seq = 0;
+
+before(async () => {
+  const sqlite = await import("node:sqlite");
+  const rawDb = new sqlite.DatabaseSync(dbPath);
+  rawDb.exec("PRAGMA user_version=0");
+  rawDb.close();
+  execFileSync(process.execPath, [join(process.cwd(), "node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
+    env: { ...process.env, DATABASE_URL: dbUrl },
+    stdio: "pipe",
+  });
+
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
+  ({ createUserSession, SESSION_COOKIE } = await import("../src/lib/auth"));
+  ({ stageRunArtifact } = await import("../src/lib/agent/runtime/artifact-storage"));
+  ({
+    buildArtifactArchive,
+    parseArchiveIds,
+    ArchiveError,
+    MAX_ARCHIVE_ARTIFACTS,
+    MAX_ARCHIVE_BYTES,
+    MAX_ARCHIVE_ZIP_BYTES,
+    MAX_ARTIFACT_NAME_CHARS,
+    MAX_ENTRY_NAME_CHARS,
+    MAX_ARCHIVE_READ_CONCURRENCY,
+  } = await import("../src/lib/agent/runtime/artifact-archive"));
+  ({ GET } = await import("../src/app/api/agent-runs/[id]/artifacts/archive/route"));
+});
+
+after(async () => {
+  await Promise.all(clients.map((client) => client.$disconnect().catch(() => undefined)));
+  await appPrisma?.$disconnect().catch(() => undefined);
+  await rm(dbDirectory, { recursive: true, force: true });
+  await rm(artifactRoot, { recursive: true, force: true });
+});
+
+function phone(): string {
+  seq += 1;
+  return `139${String(seq).padStart(8, "0")}`;
+}
+
+function sha256(bytes: Buffer | Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+type Fixture = {
+  db: PrismaClient;
+  ownerId: string;
+  projectId: string;
+  runId: string;
+};
+
+async function makeOwner(prefix: string): Promise<Fixture> {
+  const db = new PrismaClient();
+  clients.push(db);
+  const p = phone();
+  const ownerId = `${prefix}-${p}`;
+  await db.user.create({ data: { id: ownerId, nickname: prefix, orgName: "org", phone: p } });
+  const project = await db.project.create({ data: { userId: ownerId, name: `${prefix}-project` } });
+  const run = await db.agentRun.create({
+    data: { userId: ownerId, projectId: project.id, status: "completed", engineVersion: "v1", idempotencyKey: `ik-${ownerId}`, inputHash: "a".repeat(64) },
+  });
+  return { db, ownerId, projectId: project.id, runId: run.id };
+}
+
+async function addArtifact(
+  fx: Fixture,
+  name: string,
+  bytes: Buffer,
+  mediaType = "text/plain",
+) {
+  const manifest = await stageRunArtifact({
+    runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name, mediaType, bytes,
+    origin: { kind: "worker", runId: fx.runId },
+  });
+  return fx.db.agentArtifact.create({
+    data: {
+      runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name,
+      uri: manifest.uri, mediaType, sizeBytes: BigInt(manifest.sizeBytes), sha256: manifest.sha256,
+    },
+  });
+}
+
+/** Record an artifact row with an explicit name/bytes that stageRunArtifact would truncate. */
+async function addArtifactRow(
+  fx: Fixture,
+  name: string,
+  bytes: Buffer,
+  mediaType = "text/plain",
+) {
+  const manifest = await stageRunArtifact({
+    runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name: "staging-name", mediaType, bytes,
+    origin: { kind: "worker", runId: fx.runId },
+  });
+  return fx.db.agentArtifact.create({
+    data: {
+      runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name,
+      uri: manifest.uri, mediaType, sizeBytes: BigInt(manifest.sizeBytes), sha256: manifest.sha256,
+    },
+  });
+}
+
+function request(url: string, token?: string): Request {
+  const headers = new Headers();
+  if (token) headers.set("cookie", `${SESSION_COOKIE}=${encodeURIComponent(token)}`);
+  return new Request(`http://localhost${url}`, { headers });
+}
+
+async function getZipEntries(res: Response): Promise<{ files: { [key: string]: JSZip.JSZipObject }; entries: string[] }> {
+  assert.equal(res.status, 200);
+  const zip = await JSZip.loadAsync(new Uint8Array(await res.arrayBuffer()));
+  const entries = Object.keys(zip.files).filter((path) => !zip.files[path].dir);
+  return { files: zip.files, entries };
+}
+
+describe("parseArchiveIds", () => {
+  it("accepts a unique list", () => {
+    const parsed = parseArchiveIds("a,b,c");
+    assert.deepEqual(parsed, { ok: true, ids: ["a", "b", "c"] });
+  });
+
+  it("rejects missing, empty and blank-element values", () => {
+    assert.deepEqual(parseArchiveIds(null), { ok: false, reason: "missing" });
+    assert.deepEqual(parseArchiveIds(""), { ok: false, reason: "empty" });
+    assert.deepEqual(parseArchiveIds("a,,b"), { ok: false, reason: "empty" });
+    assert.deepEqual(parseArchiveIds("a, ,b"), { ok: false, reason: "empty" });
+  });
+
+  it("rejects duplicates and more than the max", () => {
+    assert.deepEqual(parseArchiveIds("a,a"), { ok: false, reason: "duplicate" });
+    const tooMany = Array.from({ length: MAX_ARCHIVE_ARTIFACTS + 1 }, (_, i) => `id-${i}`).join(",");
+    assert.deepEqual(parseArchiveIds(tooMany), { ok: false, reason: "too_many" });
+  });
+});
+
+describe("artifact archive route (entry-level)", () => {
+  it("downloads a verified ZIP of multiple artifacts with a leak-free manifest", async () => {
+    const fx = await makeOwner("owner-a");
+    const bytesA = Buffer.from("first payload bytes");
+    const bytesB = Buffer.from("second payload with a different length");
+    const bytesC = Buffer.from("nested name content");
+    const artA = await addArtifact(fx, "report.pdf", bytesA, "application/pdf");
+    const artB = await addArtifact(fx, "data.csv", bytesB, "text/csv");
+    const artC = await addArtifact(fx, "nested/folder/result.txt", bytesC, "text/plain");
+    const token = await createUserSession(fx.ownerId);
+
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${artA.id},${artB.id},${artC.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("content-type"), "application/zip");
+    assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(res.headers.get("cache-control"), "private, no-store");
+    assert.match(res.headers.get("content-disposition") ?? "", /attachment; filename="artifacts\.zip"/);
+    assert.match(res.headers.get("content-disposition") ?? "", /filename\*=UTF-8''artifacts\.zip/);
+
+    const { files, entries } = await getZipEntries(res);
+    assert.equal(entries.length, 4, "three artifacts plus manifest.json");
+
+    const expected = new Map([
+      [artA.id, { name: "report.pdf", bytes: bytesA }],
+      [artB.id, { name: "data.csv", bytes: bytesB }],
+      [artC.id, { name: "nested/folder/result.txt", bytes: bytesC }],
+    ]);
+    for (const [id, want] of expected) {
+      const entry = Object.values(files).find((f) => !f.dir && f.name.startsWith(`artifact-${id}`));
+      assert.ok(entry, `entry for ${id} exists`);
+      assert.ok(!/[\\/]/.test(entry.name), "entry name must be path-less");
+      assert.ok(!entry.name.includes(".."), "entry name must not contain ..");
+      const content = new Uint8Array(await entry.async("uint8array"));
+      assert.equal(sha256(content), sha256(want.bytes));
+    }
+
+    const manifest = JSON.parse(await files["manifest.json"].async("string"));
+    assert.equal(manifest.schema, "biogenius-artifact-archive-v1");
+    assert.equal(manifest.runId, fx.runId);
+    assert.equal(manifest.artifactCount, 3);
+    assert.equal(manifest.totalBytes, bytesA.length + bytesB.length + bytesC.length);
+    assert.equal(manifest.entries.length, 3);
+    for (const entry of manifest.entries) {
+      assert.ok(expected.has(entry.artifactId));
+      assert.equal(entry.name, expected.get(entry.artifactId)!.name);
+      assert.equal(entry.bytes, expected.get(entry.artifactId)!.bytes.length);
+      assert.equal(entry.sha256, sha256(expected.get(entry.artifactId)!.bytes));
+      assert.ok(typeof entry.mediaType === "string");
+      assert.ok(!/[\\/]/.test(entry.entry));
+    }
+    const serialized = JSON.stringify(manifest);
+    assert.ok(!serialized.includes("biogenius-artifact://sha256"), "manifest must not leak storage URI");
+    assert.ok(!serialized.includes("uri"), "manifest must not carry a uri field");
+  });
+
+  it("keeps same-name artifacts from overwriting one another", async () => {
+    const fx = await makeOwner("owner-same");
+    const one = Buffer.from("content-one");
+    const two = Buffer.from("content-two-different");
+    const a1 = await addArtifact(fx, "same.txt", one);
+    const a2 = await addArtifact(fx, "same.txt", two);
+    const token = await createUserSession(fx.ownerId);
+
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${a1.id},${a2.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    const { files, entries } = await getZipEntries(res);
+    assert.equal(entries.length, 3);
+    const manifest = JSON.parse(await files["manifest.json"].async("string"));
+    assert.equal(manifest.entries.length, 2);
+    assert.notEqual(manifest.entries[0].entry, manifest.entries[1].entry, "same-name entries must not collide");
+    const allContent = await Promise.all(manifest.entries.map((m: { entry: string }) => files[m.entry].async("uint8array")));
+    const hashes = allContent.map((c) => sha256(new Uint8Array(c))).sort();
+    assert.deepEqual(hashes, [sha256(one), sha256(two)].sort());
+  });
+
+  it("archives many zero-byte and tiny files into a valid ZIP", async () => {
+    const fx = await makeOwner("owner-tiny");
+    const rows = [];
+    for (let i = 0; i < MAX_ARCHIVE_ARTIFACTS; i++) {
+      rows.push(await addArtifact(fx, `tiny-${i}.bin`, i % 2 === 0 ? Buffer.alloc(0) : Buffer.from([i])));
+    }
+    const token = await createUserSession(fx.ownerId);
+
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${rows.map((r) => r.id).join(",")}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(res.status, 200);
+    const zip = await JSZip.loadAsync(new Uint8Array(await res.arrayBuffer()));
+    const fileNames = Object.keys(zip.files).filter((p) => !zip.files[p].dir);
+    assert.equal(fileNames.length, MAX_ARCHIVE_ARTIFACTS + 1, "all artifacts plus manifest");
+    const manifest = JSON.parse(await zip.files["manifest.json"].async("string"));
+    assert.equal(manifest.artifactCount, MAX_ARCHIVE_ARTIFACTS);
+    assert.equal(manifest.totalBytes, rows.reduce((sum, r, i) => sum + (i % 2 === 0 ? 0 : 1), 0));
+    for (const m of manifest.entries) {
+      const content = new Uint8Array(await zip.files[m.entry].async("uint8array"));
+      assert.equal(content.byteLength, m.bytes, "zero-byte and tiny files keep their exact sizes");
+    }
+  });
+
+  it("rejects an invalid or missing session", async () => {
+    const fx = await makeOwner("owner-anon");
+    const art = await addArtifact(fx, "x.txt", Buffer.from("x"));
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(res.status, 401);
+
+    const bad = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, "garbage-token"), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(bad.status, 401);
+  });
+});
+
+describe("artifact archive route (budget and metadata)", () => {
+  it("rejects an over-long recorded name with 400", async () => {
+    const fx = await makeOwner("owner-longname");
+    const token = await createUserSession(fx.ownerId);
+    const art = await addArtifactRow(fx, "a".repeat(MAX_ARTIFACT_NAME_CHARS + 1), Buffer.from("x"));
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(res.status, 400);
+  });
+
+  it("accepts a boundary-length name and clamps the flat entry name", async () => {
+    const fx = await makeOwner("owner-boundary");
+    const token = await createUserSession(fx.ownerId);
+    const longName = "n".repeat(MAX_ARTIFACT_NAME_CHARS);
+    const art = await addArtifactRow(fx, longName, Buffer.from("boundary bytes"));
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(res.status, 200);
+    const { files } = await getZipEntries(res);
+    const manifest = JSON.parse(await files["manifest.json"].async("string"));
+    assert.equal(manifest.entries.length, 1);
+    assert.equal(manifest.entries[0].name, longName);
+    assert.ok(manifest.entries[0].entry.length <= MAX_ENTRY_NAME_CHARS, "entry name must stay within the cap");
+    const obj = Object.values(files).find((f) => !f.dir && f.name.startsWith("artifact-"));
+    assert.ok(obj);
+    assert.ok(obj.name.length <= MAX_ENTRY_NAME_CHARS);
+  });
+
+  it("rejects an uncompressed total over the 50 MiB budget with 413 before reading", async () => {
+    const fx = await makeOwner("owner-big");
+    const art = await addArtifact(fx, "small.txt", Buffer.from("tiny"));
+    // Record a sizeBytes that trips the pre-load budget check before any read.
+    await fx.db.agentArtifact.update({ where: { id: art.id }, data: { sizeBytes: BigInt(MAX_ARCHIVE_BYTES + 1) } });
+    const token = await createUserSession(fx.ownerId);
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(res.status, 413);
+    assert.equal((await res.json()).error, "archive_too_large");
+  });
+
+  it("rejects a sizeBytes that overflows the numeric budget with 400", async () => {
+    const fx = await makeOwner("owner-overflow");
+    const art = await addArtifact(fx, "x.txt", Buffer.from("x"));
+    // A BigInt far beyond Number.MAX_SAFE_INTEGER must fail-closed, not wrap.
+    await fx.db.agentArtifact.update({ where: { id: art.id }, data: { sizeBytes: BigInt("9007199254740992") } });
+    const token = await createUserSession(fx.ownerId);
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error, "bad_request");
+  });
+
+  it("keeps the compressed ZIP output within the archive budget", async () => {
+    // A payload comfortably inside MAX_ARCHIVE_BYTES must produce a ZIP smaller
+    // than MAX_ARCHIVE_ZIP_BYTES (incompressible payload + metadata + central
+    // directory still fit).
+    const fx = await makeOwner("owner-zipsize");
+    const bytes = Buffer.alloc(64 * 1024, 7);
+    const art = await addArtifact(fx, "payload.bin", bytes, "application/octet-stream");
+    const token = await createUserSession(fx.ownerId);
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(res.status, 200);
+    const array = new Uint8Array(await res.arrayBuffer());
+    assert.ok(array.byteLength <= MAX_ARCHIVE_ZIP_BYTES, "compressed ZIP must respect the total budget");
+  });
+});
+
+describe("artifact archive route (negative cases)", () => {
+  it("rejects cross-owner, cross-run and missing ids with a unified 404", async () => {
+    const ownerA = await makeOwner("owner-a2");
+    const ownerB = await makeOwner("owner-b2");
+    const artA = await addArtifact(ownerA, "a.txt", Buffer.from("a"));
+    const artB = await addArtifact(ownerB, "b.txt", Buffer.from("b"));
+    const runA2 = await ownerA.db.agentRun.create({
+      data: { userId: ownerA.ownerId, projectId: ownerA.projectId, status: "completed", engineVersion: "v1", idempotencyKey: `ik-${ownerA.ownerId}-2`, inputHash: "b".repeat(64) },
+    });
+    const artA2 = await ownerA.db.agentArtifact.create({
+      data: {
+        runId: runA2.id, ownerUserId: ownerA.ownerId, projectId: ownerA.projectId, name: "a2.txt",
+        uri: `biogenius-artifact://sha256/${sha256(Buffer.from("a2"))}`, mediaType: "text/plain", sizeBytes: BigInt(2), sha256: sha256(Buffer.from("a2")),
+      },
+    });
+    const tokenA = await createUserSession(ownerA.ownerId);
+
+    const crossOwner = await GET(request(`/api/agent-runs/${ownerA.runId}/artifacts/archive?ids=${artB.id}`, tokenA), {
+      params: Promise.resolve({ id: ownerA.runId }),
+    });
+    assert.equal(crossOwner.status, 404);
+
+    const crossRun = await GET(request(`/api/agent-runs/${ownerB.runId}/artifacts/archive?ids=${artA.id}`, tokenA), {
+      params: Promise.resolve({ id: ownerB.runId }),
+    });
+    assert.equal(crossRun.status, 404);
+
+    const sameOwnerOtherRun = await GET(request(`/api/agent-runs/${ownerA.runId}/artifacts/archive?ids=${artA2.id}`, tokenA), {
+      params: Promise.resolve({ id: ownerA.runId }),
+    });
+    assert.equal(sameOwnerOtherRun.status, 404);
+
+    const missing = await GET(request(`/api/agent-runs/${ownerA.runId}/artifacts/archive?ids=${artA.id},nonexistent-id`, tokenA), {
+      params: Promise.resolve({ id: ownerA.runId }),
+    });
+    assert.equal(missing.status, 404);
+    const body = await missing.json();
+    assert.equal(body.error, "artifact_not_found");
+  });
+
+  it("rejects a cross-project artifact", async () => {
+    const fx = await makeOwner("owner-proj");
+    const secondProject = await fx.db.project.create({ data: { userId: fx.ownerId, name: "other-project" } });
+    const runP2 = await fx.db.agentRun.create({
+      data: { userId: fx.ownerId, projectId: secondProject.id, status: "completed", engineVersion: "v1", idempotencyKey: `ik-${fx.ownerId}-p2`, inputHash: "c".repeat(64) },
+    });
+    const content = Buffer.from("other project bytes");
+    const manifest = await stageRunArtifact({
+      runId: runP2.id, ownerUserId: fx.ownerId, projectId: secondProject.id, name: "p2.txt", mediaType: "text/plain", bytes: content,
+      origin: { kind: "worker", runId: runP2.id },
+    });
+    const artP2 = await fx.db.agentArtifact.create({
+      data: {
+        runId: runP2.id, ownerUserId: fx.ownerId, projectId: secondProject.id, name: "p2.txt",
+        uri: manifest.uri, mediaType: "text/plain", sizeBytes: BigInt(manifest.sizeBytes), sha256: manifest.sha256,
+      },
+    });
+    const token = await createUserSession(fx.ownerId);
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${artP2.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(res.status, 404);
+  });
+
+  it("rejects tampered bytes with 409 and releases the file handle for cleanup", async () => {
+    const fx = await makeOwner("owner-tamper");
+    const original = Buffer.from("immutable payload bytes");
+    const art = await addArtifact(fx, "payload.bin", original, "application/octet-stream");
+    const token = await createUserSession(fx.ownerId);
+    const storedPath = join(artifactRoot, fx.runId, art.sha256);
+
+    await chmod(storedPath, 0o600);
+    await writeFile(storedPath, Buffer.from("tampered payload bytes"));
+    const corrupt = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(corrupt.status, 409);
+    assert.equal((await corrupt.json()).error, "artifact_integrity_check_failed");
+
+    // No lingering read handle: after the 409 the file must be deletable.
+    await rm(storedPath, { force: true });
+    const missing = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(missing.status, 404);
+    assert.equal((await missing.json()).error, "artifact_not_found");
+  });
+
+  it("rejects Zip Slip, absolute, drive-letter and control-char names with 400", async () => {
+    const fx = await makeOwner("owner-slip");
+    const bytes = Buffer.from("malicious name payload");
+    const token = await createUserSession(fx.ownerId);
+    const manifest = await stageRunArtifact({
+      runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name: "payload.bin", mediaType: "application/octet-stream", bytes,
+      origin: { kind: "worker", runId: fx.runId },
+    });
+
+    async function withRecordedName(name: string): Promise<number> {
+      const art = await fx.db.agentArtifact.create({
+        data: { runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name, uri: manifest.uri, mediaType: "application/octet-stream", sizeBytes: BigInt(manifest.sizeBytes), sha256: manifest.sha256 },
+      });
+      const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+        params: Promise.resolve({ id: fx.runId }),
+      });
+      return res.status;
+    }
+
+    assert.equal(await withRecordedName("../../etc/passwd"), 400);
+    assert.equal(await withRecordedName("..\\..\\windows\\system32"), 400);
+    assert.equal(await withRecordedName("/etc/passwd"), 400);
+    assert.equal(await withRecordedName("C:\\evil.exe"), 400);
+    assert.equal(await withRecordedName("report\u0000.pdf"), 400);
+  });
+
+  it("rejects malformed ids (missing/duplicate/too-many) with 400", async () => {
+    const fx = await makeOwner("owner-malformed");
+    const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const token = await createUserSession(fx.ownerId);
+    const params = () => ({ params: Promise.resolve({ id: fx.runId }) });
+
+    assert.equal((await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive`, token), params())).status, 400);
+    assert.equal((await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=`, token), params())).status, 400);
+    assert.equal((await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id},${art.id}`, token), params())).status, 400);
+
+    const tooMany = Array.from({ length: MAX_ARCHIVE_ARTIFACTS + 1 }, () => art.id).join(",");
+    assert.equal((await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${tooMany}`, token), params())).status, 400);
+  });
+});
+
+describe("buildArtifactArchive (library-level)", () => {
+  it("fails the whole archive when any single artifact is missing", async () => {
+    const fx = await makeOwner("owner-lib");
+    const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    await assert.rejects(
+      buildArtifactArchive(fx.ownerId, fx.runId, [art.id, "does-not-exist"]),
+      (error: unknown) => error instanceof ArchiveError && error.code === "not_found",
+    );
+  });
+
+  it("rejects unsafe names at the library layer", async () => {
+    const fx = await makeOwner("owner-lib-name");
+    const manifest = await stageRunArtifact({
+      runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name: "x", mediaType: "text/plain", bytes: Buffer.from("x"),
+      origin: { kind: "worker", runId: fx.runId },
+    });
+    const art = await fx.db.agentArtifact.create({
+      data: { runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name: "../escape", uri: manifest.uri, mediaType: "text/plain", sizeBytes: BigInt(1), sha256: manifest.sha256 },
+    });
+    await assert.rejects(
+      buildArtifactArchive(fx.ownerId, fx.runId, [art.id]),
+      (error: unknown) => error instanceof ArchiveError && error.code === "bad_request",
+    );
+  });
+
+  it("rejects over-budget before reading any payload byte (two-phase gate)", async () => {
+    const fx = await makeOwner("owner-noread");
+    // First artifact: recorded size small, but its stored file is missing. If
+    // the builder read payloads before the aggregate gate, it would surface
+    // `not_found`; the two-phase gate must surface `too_large` first.
+    const small = await addArtifact(fx, "small.txt", Buffer.from("tiny"));
+    await rm(join(artifactRoot, fx.runId, small.sha256), { force: true });
+    const big = await addArtifact(fx, "big.bin", Buffer.from("big"));
+    await fx.db.agentArtifact.update({ where: { id: big.id }, data: { sizeBytes: BigInt(MAX_ARCHIVE_BYTES) } });
+
+    await assert.rejects(
+      buildArtifactArchive(fx.ownerId, fx.runId, [small.id, big.id]),
+      (error: unknown) => error instanceof ArchiveError && error.code === "too_large",
+    );
+  });
+
+  it("aborts on client disconnect before reading payload bytes", async () => {
+    const fx = await makeOwner("owner-abort");
+    const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const controller = new AbortController();
+    controller.abort();
+    await assert.rejects(
+      buildArtifactArchive(fx.ownerId, fx.runId, [art.id], controller.signal),
+      (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect",
+    );
+  });
+
+  it("serializes payload reads (read concurrency is capped at one)", () => {
+    assert.equal(MAX_ARCHIVE_READ_CONCURRENCY, 1);
+  });
+});
