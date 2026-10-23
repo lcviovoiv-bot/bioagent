@@ -274,10 +274,91 @@ def _same_file(a: str, b: str) -> bool:
         return False
 
 
+# Whether this platform can open without following a final symlink. Where it
+# cannot, the descriptor identity check below (fstat dev/ino/nlink vs lstat)
+# still detects a swap between the pre-check and the open; O_NOFOLLOW only makes
+# the final-component symlink race atomic where the OS supports it.
+_HAS_O_NOFOLLOW = hasattr(os, "O_NOFOLLOW")
+
+
+def _hash_fd(fd: int) -> str:
+    """SHA-256 of the whole file behind *fd*. Reads from offset 0 and restores
+    the original offset, so it can run after (or before) the content stream has
+    been consumed without disturbing the descriptor."""
+    h = hashlib.sha256()
+    try:
+        original = os.lseek(fd, 0, os.SEEK_CUR)
+    except OSError:
+        original = 0
+    try:
+        os.lseek(fd, 0, os.SEEK_SET)
+        while True:
+            chunk = os.read(fd, 1 << 20)
+            if not chunk:
+                break
+            h.update(chunk)
+    finally:
+        try:
+            os.lseek(fd, original, os.SEEK_SET)
+        except OSError:
+            pass
+    return h.hexdigest()
+
+
+class _OpenedInput:
+    """A single trusted open descriptor plus everything derived from it.
+
+    The file is opened exactly once and its identity is pinned by ``fstat``
+    *before any byte is read*. The content stream, the raw (on-disk) hash and
+    the raw size all trace back to this one descriptor, so a swap of the path
+    between check and read — or a later ``_metrics`` reopen by name — can no
+    longer read a different file.
+    """
+
+    def __init__(self, path: str, fd: int, st: os.stat_result, is_gzip: bool):
+        self.path = path
+        self._fd = fd
+        self._st = st
+        self._is_gzip = is_gzip
+        self._raw_sha256: Optional[str] = None
+
+    @property
+    def raw_bytes(self) -> int:
+        return self._st.st_size
+
+    @property
+    def raw_sha256(self) -> str:
+        if self._raw_sha256 is None:
+            self._raw_sha256 = _hash_fd(self._fd)
+        return self._raw_sha256
+
+    def content_stream(self):
+        """Return the byte stream the parser reads. For gzip this wraps the same
+        descriptor with a decompressor; for plain text it is the descriptor."""
+        raw = os.fdopen(os.dup(self._fd), "rb")
+        if self._is_gzip:
+            return gzip.GzipFile(fileobj=raw)
+        return raw
+
+    def close(self) -> None:
+        try:
+            os.close(self._fd)
+        except OSError:
+            pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+        return False
+
+
 def _open_raw(path: str):
-    """Open a plain-text matrix file for reading (binary stream). Raises on
-    missing, untrusted-boundary (symlink/hardlink/non-regular), forbidden-binary,
-    or sensitive paths — all decided before any byte is read."""
+    """Open a plain-text matrix file for reading (binary stream) via a single
+    trusted descriptor. Raises on missing, untrusted-boundary (symlink/hardlink/
+    non-regular), forbidden-binary, or sensitive paths — all decided on the open
+    descriptor before any byte is read."""
     if not os.path.lexists(path):
         raise FileNotFoundError(path)
     boundary = _refuse_untrusted_path(path)
@@ -287,27 +368,56 @@ def _open_raw(path: str):
     ext = os.path.splitext(path)[1].lower()
     if ext in FORBIDDEN_EXT:
         raise ValueError(f"refusing unsafe/non-text format '{ext}': {os.path.basename(path)}")
-    if ext == GZIP_EXT:
-        return gzip.open(path, "rb")
-    if ext in TEXT_EXTS:
-        return open(path, "rb")
-    raise ValueError(
-        f"unsupported format '{ext}' (only CSV/TSV/text/gzip matrices are allowed): "
-        f"{os.path.basename(path)}"
-    )
+    if ext not in (GZIP_EXT,) and ext not in TEXT_EXTS:
+        raise ValueError(
+            f"unsupported format '{ext}' (only CSV/TSV/text/gzip matrices are allowed): "
+            f"{os.path.basename(path)}"
+        )
+
+    # Pre-open identity, taken without following a final symlink.
+    try:
+        pre_stat = os.lstat(path)
+    except OSError as exc:
+        raise FileNotFoundError(path) from exc
+
+    # Open exactly once. O_NOFOLLOW makes the final-component symlink race atomic
+    # where the OS supports it; O_BINARY (Windows) keeps the descriptor in binary
+    # mode so os.read returns raw bytes without CRLF translation.
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        # ELOOP on Linux means a symlink final component raced in; surface it as
+        # an untrusted boundary rather than a generic read error.
+        raise ValueError(f"input resolved through a symbolic link: {os.path.basename(path)}") from exc
+
+    try:
+        st = os.fstat(fd)
+    except OSError as exc:
+        os.close(fd)
+        raise OSError(f"cannot stat opened input: {os.path.basename(path)}") from exc
+
+    if not stat.S_ISREG(st.st_mode):
+        os.close(fd)
+        raise ValueError(f"input is not a regular file: {os.path.basename(path)}")
+    if st.st_nlink > 1:
+        os.close(fd)
+        raise ValueError(
+            f"input has multiple hard links (nlink={st.st_nlink}); "
+            f"refusing untrusted boundary: {os.path.basename(path)}"
+        )
+    # The descriptor must be the same inode we lstat'ed; a swap between check and
+    # open (or a symlink the OS followed) yields a different dev/ino.
+    if st.st_dev != pre_stat.st_dev or st.st_ino != pre_stat.st_ino:
+        os.close(fd)
+        raise ValueError(
+            f"input was replaced between check and open: {os.path.basename(path)}"
+        )
+
+    return _OpenedInput(path, fd, st, is_gzip=(ext == GZIP_EXT))
 
 
-def _hash_raw_file(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            if not chunk:
-                break
-            h.update(chunk)
-    return h.hexdigest()
-
-
-def _metrics(path: str, reader: "_HashingLineReader") -> dict:
+def _metrics(opened: "_OpenedInput", reader: "_HashingLineReader") -> dict:
     """Dual-layer size/hash metrics with explicit meaning.
 
     ``raw_*``       — the file *as received on disk* (the compressed bytes for
@@ -318,10 +428,13 @@ def _metrics(path: str, reader: "_HashingLineReader") -> dict:
                       the same ``content_sha256`` across re-compressions.
     ``sha256``/``bytes`` are kept as backward-compatible aliases of the
     logical content layer.
+
+    Both layers trace back to the single trusted descriptor in ``opened``; the
+    raw size/hash are never re-derived by re-opening the path by name.
     """
     return {
-        "raw_bytes": os.path.getsize(path),
-        "raw_sha256": _hash_raw_file(path),
+        "raw_bytes": opened.raw_bytes,
+        "raw_sha256": opened.raw_sha256,
         "content_bytes": reader.bytes_read,
         "content_sha256": reader.sha256,
         "sha256": reader.sha256,
@@ -399,6 +512,7 @@ def parse_counts(
     line_iter,
     path: str,
     reader: _HashingLineReader,
+    opened: "_OpenedInput",
     expected_genes: Optional[int] = None,
     expected_samples: Optional[int] = None,
     gene_id_re: Optional[re.Pattern] = None,
@@ -413,7 +527,7 @@ def parse_counts(
         return {
             "path": _desensitize(path),
             "format": os.path.splitext(path)[1].lower().lstrip(".") or "unknown",
-            **_metrics(path, reader),
+            **_metrics(opened, reader),
             "empty": True,
             "errors": ["counts file is empty"],
         }
@@ -479,7 +593,7 @@ def parse_counts(
     return {
         "path": _desensitize(path),
         "format": os.path.splitext(path)[1].lower().lstrip(".") or "unknown",
-        **_metrics(path, reader),
+        **_metrics(opened, reader),
         "lines": reader.lines,
         "empty": False,
         "truncated": reader.truncated,
@@ -507,6 +621,7 @@ def parse_metadata(
     line_iter,
     path: str,
     reader: _HashingLineReader,
+    opened: "_OpenedInput",
     expected_samples: Optional[int] = None,
     meta_cols: Optional[List[str]] = None,
     group_values: Optional[List[str]] = None,
@@ -521,7 +636,7 @@ def parse_metadata(
         return {
             "path": _desensitize(path),
             "format": os.path.splitext(path)[1].lower().lstrip(".") or "unknown",
-            **_metrics(path, reader),
+            **_metrics(opened, reader),
             "lines": reader.lines,
             "empty": True,
             "errors": ["metadata file is empty"],
@@ -606,7 +721,7 @@ def parse_metadata(
     return {
         "path": _desensitize(path),
         "format": os.path.splitext(path)[1].lower().lstrip(".") or "unknown",
-        **_metrics(path, reader),
+        **_metrics(opened, reader),
         "lines": reader.lines,
         "empty": False,
         "truncated": reader.truncated,
@@ -732,10 +847,10 @@ def build_report(
 
     if counts_path:
         try:
-            with _open_raw(counts_path) as raw:
-                rdr = _HashingLineReader(raw, max_bytes=MAX_MATRIX_BYTES, max_lines=MAX_MATRIX_ROWS)
+            with _open_raw(counts_path) as opened:
+                rdr = _HashingLineReader(opened.content_stream(), max_bytes=MAX_MATRIX_BYTES, max_lines=MAX_MATRIX_ROWS)
                 counts_report = parse_counts(
-                    rdr.read_lines(), counts_path, rdr,
+                    rdr.read_lines(), counts_path, rdr, opened,
                     expected_genes=expected_genes,
                     expected_samples=expected_samples,
                     gene_id_re=gene_id_re,
@@ -749,10 +864,10 @@ def build_report(
 
     if metadata_path:
         try:
-            with _open_raw(metadata_path) as raw:
-                rdr = _HashingLineReader(raw, max_bytes=MAX_MATRIX_BYTES, max_lines=MAX_MATRIX_ROWS)
+            with _open_raw(metadata_path) as opened:
+                rdr = _HashingLineReader(opened.content_stream(), max_bytes=MAX_MATRIX_BYTES, max_lines=MAX_MATRIX_ROWS)
                 meta_report = parse_metadata(
-                    rdr.read_lines(), metadata_path, rdr,
+                    rdr.read_lines(), metadata_path, rdr, opened,
                     expected_samples=expected_samples,
                 )
         except FileNotFoundError:

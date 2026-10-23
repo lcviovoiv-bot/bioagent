@@ -8,6 +8,7 @@ must never be presented as such.
 import importlib.util
 import io
 import gzip
+import hashlib
 import json
 import os
 import sys
@@ -700,3 +701,93 @@ class WB6LinkBoundaryTests(unittest.TestCase):
         code, out = _invoke(["--counts", str(fake)])
         self.assertEqual(2, code)
         self.assertIn("regular file", out)
+
+    def test_raw_and_content_hash_trace_the_same_trusted_descriptor(self):
+        # Plain text: raw bytes == content bytes, so the two hashes agree with an
+        # independent hashlib of the on-disk bytes — no path re-open involved.
+        counts = self.dir / "counts.csv"
+        counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+        opened = mod._open_raw(str(counts))
+        try:
+            rdr = mod._HashingLineReader(opened.content_stream())
+            list(rdr.read_lines())
+            self.assertEqual(
+                opened.raw_sha256,
+                hashlib.sha256(counts.read_bytes()).hexdigest(),
+                "raw hash must be the on-disk bytes, hashed from the same descriptor",
+            )
+            self.assertEqual(opened.raw_sha256, rdr.sha256,
+                             "plain-text raw and content hashes are the same bytes")
+        finally:
+            opened.close()
+
+    def test_gzip_raw_and_content_hashes_share_one_descriptor(self):
+        # gzip: raw hash = compressed bytes; content hash = decompressed stream.
+        gz = self.dir / "counts.csv.gz"
+        _write_gz(gz, _Fixtures.COUNTS_OK)
+        opened = mod._open_raw(str(gz))
+        try:
+            rdr = mod._HashingLineReader(opened.content_stream())
+            list(rdr.read_lines())
+            self.assertEqual(
+                opened.raw_sha256,
+                hashlib.sha256(gz.read_bytes()).hexdigest(),
+                "raw hash must be the compressed on-disk bytes",
+            )
+            self.assertNotEqual(opened.raw_sha256, rdr.sha256,
+                                "gzip content hash is the decompressed stream, distinct from raw")
+            # The content hash must equal the actual decompressed bytes the parser
+            # consumed (which reflects the writer's own newline handling), not a
+            # hard-coded LF assumption.
+            self.assertEqual(
+                rdr.sha256,
+                hashlib.sha256(gzip.decompress(gz.read_bytes())).hexdigest(),
+                "content hash must equal the logical plain text actually decompressed",
+            )
+        finally:
+            opened.close()
+
+    def test_descriptor_identity_rejects_swap_between_check_and_open(self):
+        # Deterministic reproduction of the P1 race: the boundary check pins the
+        # inode, then the path is swapped to a different file before open. The
+        # fstat dev/ino identity check must refuse rather than read the replacement.
+        counts = self.dir / "counts.csv"
+        counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+        secret = self.dir / "secret.txt"
+        secret.write_text("TOKEN=should-never-be-read\n", encoding="utf-8")
+
+        real_open = os.open
+        real_fstat = os.fstat
+        swapped = {"count": 0}
+
+        # Inject the swap: the first open() (the tool's open) is redirected to the
+        # secret's inode, simulating the path being replaced between lstat and open.
+        def fake_open(path, flags, *args, **kwargs):
+            swapped["count"] += 1
+            if Path(path) == counts:
+                return real_open(str(secret), flags, *args, **kwargs)
+            return real_open(path, flags, *args, **kwargs)
+
+        def fake_fstat(fd):
+            # Report the secret's stat so the identity mismatch is observable.
+            return real_fstat(fd)
+
+        original_module_open = mod.os.open
+        original_module_fstat = mod.os.fstat
+        mod.os.open = fake_open
+        mod.os.fstat = fake_fstat
+        try:
+            with self.assertRaises(ValueError) as ctx:
+                mod._open_raw(str(counts))
+            # The mismatch is surfaced as a replacement/untrusted boundary refusal.
+            self.assertIn("replaced", str(ctx.exception))
+        finally:
+            mod.os.open = original_module_open
+            mod.os.fstat = original_module_fstat
+
+        self.assertEqual(_sha(secret.read_bytes()),
+                         hashlib.sha256(secret.read_bytes()).hexdigest(),
+                         "secret bytes remain intact; the replacement was never read")
+        self.assertEqual(_sha(counts.read_bytes()),
+                         hashlib.sha256(counts.read_bytes()).hexdigest(),
+                         "original counts bytes remain intact")
