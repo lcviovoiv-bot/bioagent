@@ -85,3 +85,104 @@ Prisma/钱包/Worker/schema/账单、技能库 PR #218、backend（WB-DIALOGUE-0
 
 - 待主控复审精确 head 后，与 WB-DIALOGUE-01 后端联调，再合并隔离副本回归 + 真实浏览器走通，
   对话改造才算完成。本包不自行合并、不推送他人分支、不向 main 推送。
+
+---
+
+# QC-DIALOGUE-01R（34 号复审收口，2026-10-23）
+
+本段是上一轮 QC-DIALOGUE-01（head `3cb664a`）之后按 [34 精确复审](../../34_220与221精确复审.md)
+「QC1 / PR220」三条要求做的追加修正，不重做原交付、不新建重复表单。
+
+- 工作树：`D:/Bioserver/agent-worktrees/qclaw-1`（原 E: 工作树不在本机可达范围，分支/PR 未变）
+- 已整合主控共享提交：`b69a4dd`（processing 状态 + `ClarificationError` 信封），merge `409d409`
+- 本包代码 head：`7b543c737172a78ebd8f40d37c586300689add96`
+
+## 1. P1：abort 悬置 promise → 跨线程永久锁
+
+**成因（复审第 1 条）**：`ChatPane.submitClarification` 用 `new Promise` 包住流，只有
+`onDone`/`onError` 能 settle；`stream-client` 的 `abort()` 只调 `controller.abort()`，
+catch 里又对 `signal.aborted` 静默返回。切会话后 `finally` 不执行，守卫永久为 true，
+新会话提交在守卫处静默 return。
+
+**修法**：
+1. `streamZhisheng` 增加 settle-once 语义：每轮**恰好一次**终态回调
+   （`onDone` / `onError` / 新增 `onAbort`）；`abort()` 立即触发 `onAbort`，不等 reader 抛错；
+   200 但无 `done` 帧的断流也按可重试错误收尾，不再永久挂起。
+2. 新增 `submitClarificationTurn()`：把提交变成可 `await` 的 promise，abort 以
+   `{aborted:true}` 拒绝 —— 组件不再手写 promise。
+3. 守卫从布尔改为 **token**：`finally` 无条件释放「本轮自己的」token
+   （`if (ref.current === token) ref.current = null`），既不会因 epoch 变化漏放，
+   也不会误清下一轮刚拿到的守卫。
+
+**修前/修后对照（真实运行，同一复现脚本）**：
+
+```
+# 旧实现 stream-client（3cb664a），提交中 abort：
+RESULT terminal=none     ← 三个终态回调都没触发 = promise 永久 pending
+# 新实现：
+RESULT terminal=abort    ← 取消立即进入终态，守卫必然被释放
+```
+
+复现脚本留档：`D:/Bioserver/_trash/qclaw1/_repro-abort.ts`（未入库，避免占用共享测试文件）。
+
+## 2. 状态与 GET 接线（复审第 2 条）
+
+- `processing`：显示「处理中」徽标 +「答案已送达，正在生成下一步；处理中不可修改，也不会重复提交」，
+  字段只读、无提交按钮；**不再把 processing 说成已提交**。
+- 每次成功 `done` 后 GET 当前会话同步**所有**卡片状态，**普通文本轮也做**（新话题会 supersede 旧卡）；
+  错误轮同样补一次 GET（重试可能已把卡片推进到 conflict/superseded）。
+- **未知状态**：GET 已成功但该卡片没有状态时，按 `unknown` 处理，显示「状态待同步」+「重新同步」，
+  不可提交；GET 失败不做任何猜测（保持原状态，不擅自解锁）。
+- 卡片状态改为 **按 cardId 索引**（`clarificationStates`）而不是按消息 id：本轮内新建消息的本地 id
+  与服务端 id 不同，按消息 id 匹配会让同步永远落空。
+
+## 3. 错误线（复审第 2 条 / 33 号 §3 勘误）
+
+- 新增 `parseStreamError()`：同构解析 HTTP 错误 JSON 与 SSE `error` 数据
+  （`{code,message,retryable}`、`{error:{...}}`、`{error:"..."}`、`{message:"..."}` 旧体、纯字符串）。
+- 重试性只来自 `code` 映射（`clarification_processing`/`clarification_failed` → true），
+  显式 `retryable` 字段优先；**不从错误文案推断权限**。
+- HTTP 状态码仅在响应体缺 `code` 时兜底（400/404/409/503），401 保持「未登录」文案且不可重试。
+- 组件侧：可重试错误在文案后附「（可重试）」并保留同 submissionId 的重试入口（指纹复用）。
+
+## 4. ChatPane 移除 HeroUI（任务书第 4 条）
+
+`@heroui/react` 的 5 个导入全部移除，`ChatPane.tsx` 内 **0 处 HeroUI 引用 / 0 个 `onPress` / 0 个 `isDisabled`**：
+
+| HeroUI | 替换 | 真实改造点 |
+| --- | --- | --- |
+| `Button` | `@/components/ui/button` | `onPress`→`onClick`、`isDisabled`→`disabled`、`variant="primary"`→class |
+| `Input` | `@/components/ui/input` | 去 `fullWidth`/`variant`，`flex-1` + 显式边框/焦点样式 |
+| `Chip` | `@/components/ui/badge` | `size="sm"` 无对应，改 `text-xs` + `truncate` |
+| `ScrollShadow` | 原生 `<div overflow-y-auto>` | `ref` 直连（`listRef.scrollTo` 保持可用）、`hideScrollBar` 删除 |
+| `Typography`(37 处) | 原生 `span` / `p` + Tailwind | `body-xs`→`text-xs`、`color="muted"`→`text-muted-foreground`、`weight="medium"`→`font-medium` |
+
+保留：长回答不抢滚动的既有策略（只有 user 轮自动滚到底）、epoch 隔离、plan 锁定按钮语义不变。
+
+## 5. 验证（本机实跑，命令与结果）
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| 澄清客户端 | `node node_modules/tsx/dist/cli.mjs --test tests/clarification-client.test.ts tests/clarification-questionnaire.test.tsx` | **28 pass / 0 fail** |
+| 类型 | `node node_modules/typescript/bin/tsc --noEmit --incremental false` | **全库 0 error** |
+| HeroUI 残留 | `grep -n "heroui\|onPress\|isDisabled\|ScrollShadow\|Typography" src/components/workbench/ChatPane.tsx` | 无匹配（exit 1） |
+| 修前复现 | 旧 `stream-client` + 同一脚本 | `terminal=none`（永久挂起） |
+| 修后对照 | 新 `stream-client` + 同一脚本 | `terminal=abort` |
+
+新增用例（client 21 项 / questionnaire 7 项）：
+
+- abort：挂起中的提建立刻以 `aborted` 结束；终态回调恰好一次（`onAbort`，不是 `onError`）；
+  重复 abort 是 no-op。
+- 断流：200 但无 `done` 帧 → 可重试错误「对话意外中断」；正常 `done` 触发 `onDone`。
+- 信封：SSE `error` 的 `code/retryable` 原样归一化；HTTP 409 旧 message-only 体仍可读且由状态码补 `code`；
+  HTTP 500 空体给中文兜底；重试性来自 code 映射而非文案。
+- 问卷 SSR：`processing` 有处理中反馈且无提交按钮、不出现「已提交」；未知态显示「状态待同步」+「重新同步」
+  且不可提交；未同步过的 live 卡仍按 pending 可提交。
+
+## 6. 未验证项 / 依赖（诚实边界）
+
+- **无真实浏览器**：仓库无 jsdom / @testing-library/react / vitest，点击/键盘/滚动/双击等
+  交互仍只有纯函数 + SSR 静态渲染覆盖；「提交中切换会话」用流层复现脚本证明终态，未在真实 DOM 点过。
+- **后端依赖未解除**：PR220 base 不含澄清路由与 GET `clarificationState`，单独运行会丢 clarification。
+  本包只做前端消费与 fail-closed，未越权改 API/registry；组合验收须主控在 WB1 修正后真实提交 + GET 恢复。
+- 未安装/下载任何依赖，未改 package/lockfile/CI/schema/账务/调度，未合并、未部署、未推他人分支。
