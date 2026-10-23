@@ -1,3 +1,5 @@
+> **45号覆盖发布规则：本地检查通过后可自动push任务分支，提交加[skip ci]；合main由主控审查后串行自动执行。**
+
 # WorkBuddy-6 / WB-TOOLS-08：工具依赖CLI严格参数与诚实就绪状态
 
 2026-10-23 / V3.1。状态 assigned_awaiting_ack；未收到回执不记running。

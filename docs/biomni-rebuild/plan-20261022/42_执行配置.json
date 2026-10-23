@@ -1,10 +1,10 @@
 {
   "schema_version": 2,
-  "revision": "V3.1-six-deliveries-and-next-dispatch",
+  "revision": "V3.2-qclaw-cancelled-auto-publish",
   "common_code_base": "42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f",
   "pr_base_branch": "main",
   "state_registry": "15_主控审查与派工.json",
-  "parallel_executors": 8,
+  "parallel_executors": 6,
   "max_writing_jobs_per_executor": 1,
   "owners": [
     {
@@ -213,21 +213,12 @@
       "packages": [
         "W13"
       ],
-      "files": [
-        "src/components/workbench/ChatPane.tsx",
-        "src/components/workbench/ClarificationQuestionnaire.tsx",
-        "src/lib/agent/stream-client.ts",
-        "tests/clarification-questionnaire.test.tsx",
-        "tests/clarification-client.test.ts",
-        "docs/biomni-rebuild/evidence/dialogue-20261023/qclaw.md",
-        "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-1/"
-      ],
+      "files": [],
       "checks": [
-        "#220交付供复用审查，不再继续旧ChatPane主线功能；真实入口为biomni/BiomniWorkbench.tsx。",
-        "保留ClarificationQuestionnaire与stream-client候选成果；主控先规划真实ChatView接线，不重做整个视觉界面。",
-        "尚未新派活动入口写任务；禁止据旧任务书自行修改BiomniWorkbench/NewTaskView。"
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
       ],
-      "document": "agents/Qclaw-1.md"
+      "document": "agents/Qclaw-1.md",
+      "state": "released"
     },
     {
       "owner": "Qclaw-2",
@@ -244,10 +235,10 @@
       ],
       "files": [],
       "checks": [
-        "原六个旧组件无活动页面入口，停止重复迁移；保留历史领取记录，不认作T23/T24完成。",
-        "本槽位released，未签发替代写任务；不得自行覆盖WorkBuddy或真实Biomni主页面。"
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
       ],
-      "document": "agents/Qclaw-2.md"
+      "document": "agents/Qclaw-2.md",
+      "state": "released"
     },
     {
       "owner": "Qclaw-3",
@@ -263,26 +254,26 @@
         "W13",
         "W12"
       ],
-      "files": [
-        "src/components/auth/login-panel.tsx",
-        "src/app/forgot-password/page.tsx",
-        "src/app/globals.css",
-        "tests/auth-native-ui.test.tsx",
-        "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-3/"
-      ],
+      "files": [],
       "checks": [
-        "主工作台已是PR203原生Biomni UI；不再等待QC2旧六文件迁移。登录/找回密码仍为实际路径，#222仍需自身行为、globalCSS与旧绑定测试的集成验证。",
-        "登录/找回密码移除HeroUI依赖，保留原验证、请求、错误、密码可见性/焦点及用户键盘行为；不得修改认证服务、品牌常量或把管理员账号暴露在页面。",
-        "全局去掉 @import @heroui/styles 与仅为HeroUI兜底的覆盖，基于既有Biomni/shadcn/Tailwind token统一边框/圆角/字体层级、按钮/输入/状态。背景固定用户指定Codex浅色#FFFFFF/#F9FCFC/#EEF5F5；不得把同名token误用为浅色文字导致不可读。",
-        "由主控按真实Biomni工作台确认现有background/foreground/card/muted/border/primary/sidebar等token契约；不再等待QC1/QC2约定。移除全局HeroCSS后检查所有实际可达路由，依赖与旧测试由主控统一处理。",
-        "在桌面/390宽核查登录、找回密码及前台/后台代表页的contrast、聚焦和overflow；提供前后截图与已测清单。后台私有页面仅按证据与职责实现，不声称取得其私有源码。",
-        "不改admin组件、Workbench.tsx、ChatPane、package/lockfile/workflow。旧HeroUI框架绑定测试由主控集中更新；发现外部第三方字体许可不明，用已安装字体fallback，不自动下载。"
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
       ],
-      "document": "agents/Qclaw-3.md"
+      "document": "agents/Qclaw-3.md",
+      "state": "released"
     }
   ],
   "registered_executor_identities": 9,
   "released_owners": [
-    "Qclaw-2"
+    "Qclaw-1",
+    "Qclaw-2",
+    "Qclaw-3"
+  ],
+  "active_executor_identities": [
+    "WorkBuddy-1",
+    "WorkBuddy-2",
+    "WorkBuddy-3",
+    "WorkBuddy-4",
+    "WorkBuddy-5",
+    "WorkBuddy-6"
   ]
 }

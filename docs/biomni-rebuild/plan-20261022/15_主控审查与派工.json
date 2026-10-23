@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "captured_at": "2026-10-23",
-  "revision": "V3.1-six-deliveries-and-next-dispatch",
+  "revision": "V3.2-qclaw-cancelled-auto-publish",
   "scope": "T00-T38 / A01-A17 frozen unchanged",
   "open_findings": [
     {
@@ -517,7 +517,7 @@
     {
       "id": "QC-DIALOGUE-01R",
       "owner": "Qclaw-1",
-      "state": "awaiting_review",
+      "state": "released",
       "canonical_tasks": [
         "T23"
       ],
@@ -525,7 +525,19 @@
         "W13"
       ],
       "document": "agents/Qclaw-1.md",
-      "exclusive_roots": [
+      "exclusive_roots": [],
+      "base_sha": "287e1f8744e1614d8cbff41746d61d38866befef",
+      "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
+      "branch_proposal": "qclaw/bioagent-dialogue-ui-20261023",
+      "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
+      "patch_start_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
+      "delivered_pr": 220,
+      "delivered_head": "fc4bf79aef03d6eedf79b48d2e7ae6aba515d667",
+      "branch": "qclaw/bioagent-dialogue-ui-20261023",
+      "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/220",
+      "review_status": "PR220 source delivery retained for questionnaire/stream reuse; legacy ChatPane not reachable from current main routes; no further legacy-route feature work assigned",
+      "previous_exclusive_roots": [
         "src/components/workbench/ChatPane.tsx",
         "src/components/workbench/ClarificationQuestionnaire.tsx",
         "src/lib/agent/stream-client.ts",
@@ -534,17 +546,7 @@
         "docs/biomni-rebuild/evidence/dialogue-20261023/qclaw.md",
         "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-1/"
       ],
-      "base_sha": "287e1f8744e1614d8cbff41746d61d38866befef",
-      "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
-      "branch_proposal": "qclaw/bioagent-dialogue-ui-20261023",
-      "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
-      "start_rule": "43号优先；仅保留220候选复用审查，未签发活动入口写任务；不继续旧ChatPane主线功能。",
-      "patch_start_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
-      "delivered_pr": 220,
-      "delivered_head": "fc4bf79aef03d6eedf79b48d2e7ae6aba515d667",
-      "branch": "qclaw/bioagent-dialogue-ui-20261023",
-      "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/220",
-      "review_status": "PR220 source delivery retained for questionnaire/stream reuse; legacy ChatPane not reachable from current main routes; no further legacy-route feature work assigned"
+      "release_reason": "User explicitly cancelled all Qclaw assignments on2026-10-23"
     },
     {
       "id": "QC-UI-02",
@@ -563,14 +565,15 @@
       "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
       "branch_proposal": "qclaw/bioagent-workbench-native-ui-20261023",
       "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
-      "start_rule": "43号优先；本槽released，不启动旧六文件迁移；不删除或覆盖已有交付。",
-      "release_reason": "Assigned but unacknowledged old-component migration superseded by PR203 active Biomni UI; not evidence T23/T24 fully accepted",
-      "review_evidence": "43_UI实际入口与重复派工纠正.md"
+      "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
+      "release_reason": "User explicitly cancelled all Qclaw assignments on2026-10-23",
+      "review_evidence": "43_UI实际入口与重复派工纠正.md",
+      "previous_exclusive_roots": []
     },
     {
       "id": "QC-UI-03",
       "owner": "Qclaw-3",
-      "state": "awaiting_review",
+      "state": "released",
       "canonical_tasks": [
         "T23",
         "T33"
@@ -580,22 +583,24 @@
         "W12"
       ],
       "document": "agents/Qclaw-3.md",
-      "exclusive_roots": [
+      "exclusive_roots": [],
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
+      "branch_proposal": "qclaw/bioagent-theme-auth-native-20261023",
+      "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
+      "branch": "qclaw/bioagent-theme-auth-native-20261023",
+      "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/222",
+      "delivered_pr": 222,
+      "delivered_head": "40659900a2adae051b2b24e97a493f9205a06210",
+      "previous_exclusive_roots": [
         "src/components/auth/login-panel.tsx",
         "src/app/forgot-password/page.tsx",
         "src/app/globals.css",
         "tests/auth-native-ui.test.tsx",
         "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-3/"
       ],
-      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
-      "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
-      "branch_proposal": "qclaw/bioagent-theme-auth-native-20261023",
-      "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
-      "start_rule": "43号优先；222审查实际登录入口，与QC2旧组件迁移解耦；token契约由主控按活动页面确认。",
-      "branch": "qclaw/bioagent-theme-auth-native-20261023",
-      "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/222",
-      "delivered_pr": 222,
-      "delivered_head": "40659900a2adae051b2b24e97a493f9205a06210"
+      "release_reason": "User explicitly cancelled all Qclaw assignments on2026-10-23"
     }
   ],
   "coordinator_exclusive": [
@@ -642,7 +647,19 @@
     "src/components/workbench/PlanPane.tsx",
     "src/components/workbench/JobsPane.tsx",
     "tests/workbench-native-ui.test.tsx",
-    "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-2/"
+    "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-2/",
+    "src/components/workbench/ChatPane.tsx",
+    "src/components/workbench/ClarificationQuestionnaire.tsx",
+    "src/lib/agent/stream-client.ts",
+    "tests/clarification-questionnaire.test.tsx",
+    "tests/clarification-client.test.ts",
+    "docs/biomni-rebuild/evidence/dialogue-20261023/qclaw.md",
+    "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-1/",
+    "src/components/auth/login-panel.tsx",
+    "src/app/forgot-password/page.tsx",
+    "src/app/globals.css",
+    "tests/auth-native-ui.test.tsx",
+    "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-3/"
   ],
   "branch_policy": "V2.9: Fresh branches; base main at frozen SHA except WB1 and WB2 stacked parent deliveries. Do not reset old branches.",
   "id_collision": "PR199 W09 means dispatch but canonical W09 means science; PR200 W12 means entitlement but canonical W12 means governance. WB/QC IDs are dispatch IDs only; original T and W semantics retained.",
@@ -2638,9 +2655,10 @@
     "prior_deliveries": "remote_verified_awaiting_review",
     "workbuddy_implementation_slots": 5,
     "workbuddy_evidence_slots": 1,
-    "qclaw_scopes_preserved": 2,
+    "qclaw_scopes_preserved": 0,
     "running_not_inferred_from_publication": true,
-    "retired_owner": "Hermes"
+    "retired_owner": "Hermes",
+    "qclaw_cancelled_by_user": true
   },
   "main_merge_20261023": {
     "head": "2cf55633708cf5b1fd02153eb925ddd8cded4779",
@@ -2772,5 +2790,11 @@
       "src/lib/agent/runtime/event-stream.ts"
     ],
     "rule": "Exact files transferred for V3.1 only; all other coordinator and Qclaw locks preserved."
+  },
+  "publishing_authorization": {
+    "source": "explicit user instruction: 自动push 合main,2026-10-23",
+    "coordinator": "Automatically push reviewed commits and merge PRs after applicable local checks and exact-head review pass; do not merge unreviewed candidates.",
+    "executors": "Push completed in-scope work with [skip ci] after local checks; main merge remains coordinator responsibility to avoid parallel integration races.",
+    "ci": "No cloud CI rerun; [skip ci] on commits and merge titles. Never fabricate status or bypass required protections silently."
   }
 }
