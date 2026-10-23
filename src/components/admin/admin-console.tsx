@@ -226,9 +226,16 @@ export function WindowPanel({ window }: { window?: ConsoleWindow }) {
 }
 
 export function AdminConsole({ section }: { section: string }) {
-  // WB-ADMIN-04: the reference library is served by /api/ops/references, not the
-  // generic /api/ops/biomni/console data flow, so it renders its own console.
+  // Stable router wrapper with no hooks. The reference library is served by
+  // /api/ops/references (its own console) and every other section by the generic
+  // /api/ops/biomni/console flow. All hooks live in AdminSectionConsole so a
+  // client-side switch between /admin/resources and a normal section never
+  // changes this wrapper's hook sequence (no conditional-hook violation).
   if (section === "resources") return <ReferenceConsole />;
+  return <AdminSectionConsole section={section} />;
+}
+
+function AdminSectionConsole({ section }: { section: string }) {
   const page = findAdminSection(section)!;
   const [data, setData] = useState<ConsoleData | null>(null);
   const [loading, setLoading] = useState(true);
