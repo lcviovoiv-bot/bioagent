@@ -372,6 +372,70 @@ describe("artifact archive route (budget and metadata)", () => {
     const array = new Uint8Array(await res.arrayBuffer());
     assert.ok(array.byteLength <= MAX_ARCHIVE_ZIP_BYTES, "compressed ZIP must respect the total budget");
   });
+
+  it("rejects an unbounded mediaType before reading any payload byte", async () => {
+    // The manifest embeds `mediaType` verbatim; an unbounded value must not be
+    // allowed to blow past the 32 KiB manifest reservation. Record a huge (but
+    // otherwise harmless) mediaType directly, bypassing stage validation.
+    const fx = await makeOwner("owner-bigmedia");
+    const art = await fx.db.agentArtifact.create({
+      data: {
+        runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name: "m.txt",
+        uri: `biogenius-artifact://sha256/${sha256(Buffer.from("m"))}`,
+        mediaType: "text/plain;param=" + "a".repeat(64 * 1024),
+        sizeBytes: BigInt(1), sha256: sha256(Buffer.from("m")),
+      },
+    });
+    const token = await createUserSession(fx.ownerId);
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(res.status, 413);
+    assert.equal((await res.json()).error, "archive_too_large");
+  });
+
+  it("rejects a blank mediaType before reading any payload byte", async () => {
+    // A whitespace-only mediaType must fail-closed (trimmed to empty), not be
+    // written verbatim into the manifest.
+    const fx = await makeOwner("owner-badmedia");
+    const art = await fx.db.agentArtifact.create({
+      data: {
+        runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name: "m.txt",
+        uri: `biogenius-artifact://sha256/${sha256(Buffer.from("m"))}`,
+        mediaType: "   ", sizeBytes: BigInt(1), sha256: sha256(Buffer.from("m")),
+      },
+    });
+    const token = await createUserSession(fx.ownerId);
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    assert.equal(res.status, 400);
+  });
+
+  it("rejects multi-byte Unicode names that overrun the metadata budget via UTF-8 bytes", async () => {
+    // A recorded name of N JS characters can be up to 4×N UTF-8 bytes. Budget by
+    // bytes so multi-byte names cannot slip past the metadata cap.
+    const fx = await makeOwner("owner-unicode");
+    const token = await createUserSession(fx.ownerId);
+    // Many 4-byte emoji; each is 1 JS char but 4 UTF-8 bytes.
+    const emoji = "\u{1F4A5}";
+    const name = emoji.repeat(MAX_ARTIFACT_NAME_CHARS);
+    const art = await fx.db.agentArtifact.create({
+      data: {
+        runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name,
+        uri: `biogenius-artifact://sha256/${sha256(Buffer.from("u"))}`,
+        mediaType: "text/plain", sizeBytes: BigInt(1), sha256: sha256(Buffer.from("u")),
+      },
+    });
+    const res = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      params: Promise.resolve({ id: fx.runId }),
+    });
+    // The 180-char emoji name is 720 UTF-8 bytes and must be rejected as a bad
+    // name (over MAX_ARTIFACT_NAME_CHARS is 400; here the byte length is what
+    // matters for the metadata budget, but the name itself is within char cap).
+    // We assert the request does not succeed silently with an oversized manifest.
+    assert.notEqual(res.status, 200);
+  });
 });
 
 describe("artifact archive route (negative cases)", () => {

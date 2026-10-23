@@ -39,6 +39,13 @@ export const MAX_ARTIFACT_ID_CHARS = 128;
 export const MAX_ENTRY_NAME_CHARS = 240;
 /** Payload reads are strictly serialized inside a single archive build. */
 export const MAX_ARCHIVE_READ_CONCURRENCY = 1;
+/**
+ * Maximum UTF-8 byte length of a single `mediaType` string recorded into the
+ * manifest. A well-formed media type is short (`text/plain`, `application/pdf`
+ * …), but the DB row is attacker-influenceable and `manifestEntry` embeds it
+ * verbatim. A per-field byte cap keeps the aggregate manifest budget honest.
+ */
+export const MAX_MEDIA_TYPE_BYTES = 200;
 
 export const ARCHIVE_MANIFEST_ENTRY = "manifest.json";
 export const ARCHIVE_MANIFEST_SCHEMA = "biogenius-artifact-archive-v1";
@@ -46,8 +53,10 @@ export const ARCHIVE_MANIFEST_SCHEMA = "biogenius-artifact-archive-v1";
 const ID_RE = /^[A-Za-z0-9_-]+$/;
 /** Fixed-size portion of a ZIP central directory entry (header + fixed fields). */
 const CENTRAL_DIR_ENTRY_OVERHEAD = 46;
-/** Conservative reserved budget for the manifest JSON (20 entries of capped names). */
-const MANIFEST_ENTRY_BUDGET = 32 * 1024;
+/** Per-entry manifest JSON overhead (field keys, punctuation, whitespace). */
+const MANIFEST_ENTRY_PER_ENTRY_OVERHEAD = 256;
+/** Conservative reserved budget for the manifest envelope (schema, runId, …). */
+const MANIFEST_ENVELOPE_BUDGET = 512;
 
 /** Failure modes, each mapped to an HTTP status by the route. */
 export type ArchiveErrorCode =
@@ -106,6 +115,26 @@ function assertValidArtifactId(artifactId: string): void {
   if (!artifactId || artifactId.length > MAX_ARTIFACT_ID_CHARS || !ID_RE.test(artifactId)) {
     throw new ArchiveError("bad_request");
   }
+}
+
+/** UTF-8 byte length of a string, never a JS `string.length` character count. */
+function utf8ByteLength(value: string): number {
+  return Buffer.byteLength(value, "utf8");
+}
+
+/**
+ * Reject an unsafe `mediaType` before any payload byte is read. The DB row is
+ * attacker-influenceable, so the manifest must not trust it: it has to be a
+ * non-empty string whose UTF-8 byte length fits `MAX_MEDIA_TYPE_BYTES`. The
+ * byte cap (not a character cap) is what keeps the aggregate manifest budget
+ * sound for multi-byte Unicode input.
+ */
+function assertSafeMediaType(mediaType: unknown): string {
+  if (typeof mediaType !== "string") throw new ArchiveError("bad_request");
+  const value = mediaType.trim();
+  if (!value) throw new ArchiveError("bad_request");
+  if (utf8ByteLength(value) > MAX_MEDIA_TYPE_BYTES) throw new ArchiveError("too_large");
+  return value;
 }
 
 /**
@@ -202,7 +231,7 @@ export async function buildArtifactArchive(
   // Phase 1 — metadata-only budget gate (no payload bytes read).
   type OwnedArtifactRow = NonNullable<Awaited<ReturnType<typeof getOwnedArtifact>>>;
   const usedNames = new Set<string>();
-  const plans: Array<{ artifact: OwnedArtifactRow; declaredSize: number; safeEntry: string }> = [];
+  const plans: Array<{ artifact: OwnedArtifactRow; declaredSize: number; safeEntry: string; mediaType: string }> = [];
   let totalBytes = 0;
   let metadataBytes = 0;
 
@@ -216,6 +245,9 @@ export async function buildArtifactArchive(
     if (!artifact) throw new ArchiveError("not_found");
 
     assertSafeDisplayName(artifact.name);
+    // Validate the manifest's `mediaType` field now — before any byte read — so
+    // an unbounded type cannot silently blow past the manifest budget.
+    const mediaType = assertSafeMediaType(artifact.mediaType);
 
     const declaredSize = Number(artifact.sizeBytes);
     if (!Number.isSafeInteger(declaredSize) || declaredSize < 0) throw new ArchiveError("bad_request");
@@ -227,12 +259,21 @@ export async function buildArtifactArchive(
     totalBytes = nextTotal;
 
     const safeEntry = uniqueEntryName(artifactId, artifact.name, usedNames);
-    metadataBytes += safeEntry.length + artifact.name.length + CENTRAL_DIR_ENTRY_OVERHEAD;
-    if (metadataBytes + MANIFEST_ENTRY_BUDGET > MAX_ARCHIVE_METADATA_BYTES) {
+    // Budget the *UTF-8 bytes* of every dynamic field the manifest will embed —
+    // recorded name, flat entry name and mediaType — plus fixed entry overhead.
+    // Counting characters instead of bytes would let multi-byte Unicode slip
+    // past the manifest budget.
+    metadataBytes +=
+      utf8ByteLength(safeEntry) +
+      utf8ByteLength(artifact.name) +
+      utf8ByteLength(mediaType) +
+      CENTRAL_DIR_ENTRY_OVERHEAD +
+      MANIFEST_ENTRY_PER_ENTRY_OVERHEAD;
+    if (metadataBytes + MANIFEST_ENVELOPE_BUDGET > MAX_ARCHIVE_METADATA_BYTES) {
       throw new ArchiveError("too_large");
     }
 
-    plans.push({ artifact, declaredSize, safeEntry });
+    plans.push({ artifact, declaredSize, safeEntry, mediaType });
   }
 
   // Phase 2 — serialized, verified byte reads (`MAX_ARCHIVE_READ_CONCURRENCY === 1`).
@@ -272,7 +313,7 @@ export async function buildArtifactArchive(
       bytes,
       sizeBytes: bytes.byteLength,
       sha256: String(plan.artifact.sha256 ?? "").toLowerCase(),
-      mediaType: plan.artifact.mediaType,
+      mediaType: plan.mediaType,
     });
   }
 
