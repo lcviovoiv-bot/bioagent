@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 
 /**
  * T17 — 冻结 Airway 输入与科学验收（P10）。
@@ -12,9 +12,12 @@ import { existsSync } from "node:fs";
  * 1. 锁定包 / 设计 / 阈值 / 容差：AIRWAY_LOCK / AIRWAY_THRESHOLDS /
  *    AIRWAY_PACKAGES / AIRWAY_TOLERANCE，来自第49轮实证 PLAN.md + airway 公开事实。
  * 2. 确认合法原始输入可得：airwayInputAvailability 诚实报告本机是否定位到原始
- *    counts/metadata，并列出合法来源（Bioconductor / 平台沙箱）。
+ *    counts/metadata，并列出合法来源（Bioconductor / 平台沙箱）。可用性报告区分
+ *    "文件存在"（present_unverified）与"结构 + 字节已核验"（available）：绝不把
+ *    `existsSync` 命中当成"输入已 verified"。
  * 3. 缺输入 blocked 不造数据：freezeAirwayInput 在原始 counts/metadata 缺失或
- *    结构不合法时返回明确的 blocked，绝不凭空生成 counts。
+ *    结构不合法时返回明确的 blocked，绝不凭空生成 counts；结构合法只表示
+ *    "结构 + 字节已核验"，来源 / 采集环境仍保持 unverified，绝不 production_ready。
  *
  * 科学验收标准 airwayAcceptanceCriteria 刻意不含「必须显著」「PCA 必须组间分离」，
  * 与 T14 的 no_forced_significance / no_forced_pca 语义对齐（T18 接入）。
@@ -75,8 +78,34 @@ export const AIRWAY_TOLERANCE = {
 /** 合法原始输入来源。 */
 export type AirwayInputSource = "bioconductor" | "platform_upload" | "local_dir";
 
+/**
+ * 输入可得性报告 —— 刻意区分三档：
+ * - `available`：已读取真实字节、结构校验通过、并算出 sha256（结构/字节核验）。
+ * - `present_unverified`：文件存在但结构非法 / 超上限 / 读失败 —— 绝不等于已核验。
+ * - `blocked`：定位不到目录或某个输入文件缺失。
+ *
+ * `available` 的 `sourceVerified` / `environmentVerified` 恒为 false：本机定位 +
+ * 结构合格只能证明"字节可读且结构合法"，不能证明真实出处 / 许可 / 采集环境。
+ */
 export type AirwayInputAvailability =
-  | { kind: "available"; countsPath: string; metadataPath: string; source: AirwayInputSource }
+  | {
+      kind: "available";
+      countsPath: string;
+      metadataPath: string;
+      source: AirwayInputSource;
+      countsHash: string;
+      metadataHash: string;
+      structuralVerified: true;
+      sourceVerified: false;
+      environmentVerified: false;
+    }
+  | {
+      kind: "present_unverified";
+      countsPath?: string;
+      metadataPath?: string;
+      reason: "invalid_counts" | "invalid_metadata" | "unreadable";
+      detail: string;
+    }
   | { kind: "blocked"; reason: "not_located" | "missing_counts" | "missing_metadata"; detail: string };
 
 /** 平台沙箱里第49轮实证使用的输入路径（引用，非本机文件）。 */
@@ -85,9 +114,13 @@ export const AIRWAY_PLATFORM_INPUT = {
   metadata: "/mnt/user-uploads/airway_metadata.csv",
 } as const;
 
+/** 可用性核验时整块读入内存的字节上限（防误读超大文件；Airway 64102×8 远低于此）。 */
+export const AIRWAY_MAX_INPUT_BYTES = 256 * 1024 * 1024;
+
 /**
  * 诚实报告原始输入是否可得。本机离线、未挂载时返回 blocked，并列出合法来源，
- * 绝不凭空声明输入可用。
+ * 绝不凭空声明输入可用。文件存在只是第一层：只有真实读取字节 + 结构校验 +
+ * sha256 通过后才返回 available；文件存在但结构非法/读失败返回 present_unverified。
  */
 export function airwayInputAvailability(): AirwayInputAvailability {
   const dir = (process.env.AIRWAY_INPUT_DIR ?? "").trim();
@@ -103,7 +136,59 @@ export function airwayInputAvailability(): AirwayInputAvailability {
   const metadataPath = `${dir}/airway_metadata.csv`;
   if (!existsSync(countsPath)) return { kind: "blocked", reason: "missing_counts", detail: `缺 ${countsPath}` };
   if (!existsSync(metadataPath)) return { kind: "blocked", reason: "missing_metadata", detail: `缺 ${metadataPath}` };
-  return { kind: "available", countsPath, metadataPath, source: "local_dir" };
+
+  // 从"文件存在"到"结构/字节已核验"之间还有真实读取这一步；任何一步失败都不得
+  // 把 present 误报成 available。
+  try {
+    const countsStat = statSync(countsPath);
+    const metadataStat = statSync(metadataPath);
+    if (countsStat.size > AIRWAY_MAX_INPUT_BYTES || metadataStat.size > AIRWAY_MAX_INPUT_BYTES) {
+      return {
+        kind: "present_unverified",
+        countsPath,
+        metadataPath,
+        reason: "unreadable",
+        detail: `输入超过 ${AIRWAY_MAX_INPUT_BYTES} 字节上限，拒绝整块读取核验（文件存在 ≠ 已核验）`,
+      };
+    }
+
+    const countsBytes = readFileSync(countsPath);
+    const metadataBytes = readFileSync(metadataPath);
+    const countsText = countsBytes.toString("utf8");
+    const metadataText = metadataBytes.toString("utf8");
+
+    const metadataError = validateAirwayMetadata(metadataText);
+    if (metadataError) {
+      return { kind: "present_unverified", countsPath, metadataPath, reason: "invalid_metadata", detail: metadataError };
+    }
+    const countsError = validateAirwayCounts(countsText);
+    if (countsError) {
+      return { kind: "present_unverified", countsPath, metadataPath, reason: "invalid_counts", detail: countsError };
+    }
+
+    const countsHash = createHash("sha256").update(countsBytes).digest("hex");
+    const metadataHash = createHash("sha256").update(metadataBytes).digest("hex");
+
+    return {
+      kind: "available",
+      countsPath,
+      metadataPath,
+      source: "local_dir",
+      countsHash,
+      metadataHash,
+      structuralVerified: true,
+      sourceVerified: false,
+      environmentVerified: false,
+    };
+  } catch (err) {
+    return {
+      kind: "present_unverified",
+      countsPath,
+      metadataPath,
+      reason: "unreadable",
+      detail: `输入存在但无法读取核验：${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
 }
 
 /** metadata 表头与语义列。 */
@@ -203,12 +288,24 @@ export function validateAirwayCounts(text: string): string | null {
 }
 
 export type AirwayFreezeResult =
-  | { kind: "frozen"; countsHash: string; metadataHash: string; fingerprint: string; verified: true }
+  | {
+      kind: "frozen";
+      countsHash: string;
+      metadataHash: string;
+      fingerprint: string;
+      /** 结构 + 字节已核验（结构合法 + sha256 已算）。 */
+      structuralVerified: true;
+      /** 来源未核验：字符串入参无法证明真实出处 / 许可 / 采集环境。 */
+      sourceVerified: false;
+      environmentVerified: false;
+      productionReady: false;
+    }
   | { kind: "blocked"; reason: string; detail: string };
 
 /**
  * 冻结输入：原始 counts + metadata 都在且结构合法时才产出指纹；任何缺失或
- * 不合法都返回明确的 blocked，绝不造数据。
+ * 不合法都返回明确的 blocked，绝不造数据。结构合法只给 structuralVerified，
+ * 来源 / 环境 / production_ready 恒为 false，不把"结构合格"冒充"来源 verified"。
  */
 export function freezeAirwayInput(input: { counts?: string; metadata?: string }): AirwayFreezeResult {
   if (input.counts === undefined || input.counts.trim() === "") {
@@ -225,7 +322,16 @@ export function freezeAirwayInput(input: { counts?: string; metadata?: string })
   const countsHash = createHash("sha256").update(input.counts, "utf8").digest("hex");
   const metadataHash = createHash("sha256").update(input.metadata, "utf8").digest("hex");
   const fingerprint = createHash("sha256").update(`airway-freeze-v1\n${countsHash}\n${metadataHash}\n`, "utf8").digest("hex");
-  return { kind: "frozen", countsHash, metadataHash, fingerprint, verified: true };
+  return {
+    kind: "frozen",
+    countsHash,
+    metadataHash,
+    fingerprint,
+    structuralVerified: true,
+    sourceVerified: false,
+    environmentVerified: false,
+    productionReady: false,
+  };
 }
 
 /** 合法科学验收标准 —— 刻意不含「必须显著」「PCA 必须组间分离」。 */

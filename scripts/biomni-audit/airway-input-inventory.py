@@ -95,19 +95,31 @@ TARGET_GENES = 64102
 TARGET_SAMPLES = 8
 TARGET_PAIRS = 4
 
+# Streaming parse bounds (explicit upper ceiling so the audit never buffers or
+# scans an unbounded matrix). Generous for the production Airway dataset
+# (64,102 x 8), yet still a hard limit. Exceeding either bound truncates the
+# structure scan and is reported as an error — never silently ignored.
+MAX_MATRIX_BYTES = 1 << 30   # 1 GiB of decoded plain text
+MAX_MATRIX_ROWS = 2_000_000  # data rows (genes or metadata samples)
+
 
 # --------------------------------------------------------------------------- #
 # Streaming reader: compute SHA-256 + byte size while yielding decoded lines,   #
 # so very large count matrices are never fully buffered in memory.              #
 # --------------------------------------------------------------------------- #
 class _HashingLineReader:
-    def __init__(self, raw, encoding: str = "utf-8") -> None:
+    def __init__(self, raw, encoding: str = "utf-8",
+                 max_bytes: Optional[int] = None,
+                 max_lines: Optional[int] = None) -> None:
         self._raw = raw
         self._h = hashlib.sha256()
         self._buf = b""
         self._enc = encoding
+        self.max_bytes = max_bytes
+        self.max_lines = max_lines
         self.bytes_read = 0
         self.lines = 0
+        self.truncated = False
 
     def read_lines(self):
         # Lines are yielded WITH their terminator so the stdlib csv engine can
@@ -118,6 +130,9 @@ class _HashingLineReader:
                 break
             self._h.update(chunk)
             self.bytes_read += len(chunk)
+            if self.max_bytes is not None and self.bytes_read > self.max_bytes:
+                self.truncated = True
+                return
             self._buf += chunk
             while True:
                 idx = self._buf.find(b"\n")
@@ -129,8 +144,11 @@ class _HashingLineReader:
                 if had_cr:
                     line = line[:-1]
                 self.lines += 1
+                if self.max_lines is not None and self.lines > self.max_lines:
+                    self.truncated = True
+                    return
                 yield line.decode(self._enc, "replace") + ("\r\n" if had_cr else "\n")
-        if self._buf:
+        if self._buf and not self.truncated:
             line = self._buf
             if line.endswith(b"\r"):
                 line = line[:-1]
@@ -391,6 +409,11 @@ def parse_counts(
         errors.append("count matrix contains non-nonnegative-integer values")
     if gene_fmt_violations:
         errors.append(f"{gene_fmt_violations} gene ids violate the expected id pattern")
+    if reader.truncated:
+        errors.append(
+            "counts matrix exceeded the streaming bound (bytes/rows); "
+            "structure scan truncated — hashes are partial and the audit is incomplete"
+        )
 
     return {
         "path": _desensitize(path),
@@ -398,6 +421,7 @@ def parse_counts(
         **_metrics(path, reader),
         "lines": reader.lines,
         "empty": False,
+        "truncated": reader.truncated,
         "id_column": id_col,
         "n_genes": n_rows,
         "n_sample_columns": len(sample_cols),
@@ -512,6 +536,11 @@ def parse_metadata(
         errors.append(f"invalid group values: {', '.join(bad_groups[:5])}")
     if pairing_problems:
         errors.append(f"incomplete pairing: {', '.join(pairing_problems[:5])}")
+    if reader.truncated:
+        errors.append(
+            "metadata exceeded the streaming bound (bytes/rows); "
+            "structure scan truncated — hashes are partial and the audit is incomplete"
+        )
 
     return {
         "path": _desensitize(path),
@@ -519,6 +548,7 @@ def parse_metadata(
         **_metrics(path, reader),
         "lines": reader.lines,
         "empty": False,
+        "truncated": reader.truncated,
         "columns": header,
         "column_order_mapping": {c: (header.index(c) if c in header else None)
                                  for c in meta_cols},
@@ -598,6 +628,7 @@ def _classify_source(
         "provenance_declaration_complete": declaration_complete,
         "independent_source_manifest": None,
         "verified_environment": None,
+        "environment_verified": False,
         "provenance_verified": False,
         "verification": "unverified",
         "note": note,
@@ -641,7 +672,7 @@ def build_report(
     if counts_path:
         try:
             with _open_raw(counts_path) as raw:
-                rdr = _HashingLineReader(raw)
+                rdr = _HashingLineReader(raw, max_bytes=MAX_MATRIX_BYTES, max_lines=MAX_MATRIX_ROWS)
                 counts_report = parse_counts(
                     rdr.read_lines(), counts_path, rdr,
                     expected_genes=expected_genes,
@@ -658,7 +689,7 @@ def build_report(
     if metadata_path:
         try:
             with _open_raw(metadata_path) as raw:
-                rdr = _HashingLineReader(raw)
+                rdr = _HashingLineReader(raw, max_bytes=MAX_MATRIX_BYTES, max_lines=MAX_MATRIX_ROWS)
                 meta_report = parse_metadata(
                     rdr.read_lines(), metadata_path, rdr,
                     expected_samples=expected_samples,
@@ -672,14 +703,22 @@ def build_report(
 
     src = _classify_source(source, source_version, license_, acquisition)
 
-    if errors:
+    # Operational failures (missing / unreadable / refused inputs) are distinct
+    # from structural findings inside a *readable* input. Only operational
+    # failures force a non-zero exit by themselves.
+    operational_errors: List[str] = list(errors)
+    if operational_errors:
         exit_code = 2
-        status = "input_missing" if any("not found" in e for e in errors) else "invalid_structure"
+        if any("not found" in e for e in operational_errors):
+            status = "input_missing"
+        else:
+            status = "refused"
     else:
-        status = "ok"
+        status = ""  # decided below from structural + honesty gates
 
-    # structural error aggregation
-    structural_errors: List[str] = list(errors)
+    # structural error aggregation: per-input findings + cross-input gates only.
+    # Operational errors are reported separately and never pollute "structure".
+    structural_errors: List[str] = []
     for rep in (counts_report, meta_report):
         if rep:
             structural_errors.extend(rep.get("errors", []))
@@ -701,8 +740,27 @@ def build_report(
                 f"paired units {meta_report.get('paired_units')} != expected {expected_pairs}"
             )
     structural_errors.extend(gate_errors)
-    if gate_errors and status == "ok":
-        status = "rejected_by_gate"
+
+    if not operational_errors:
+        if gate_errors:
+            status = "rejected_by_gate"
+        elif structural_errors:
+            status = "invalid_structure"
+        elif not src["provenance_verified"]:
+            # Structure parsed cleanly, but provenance/environment are still
+            # unverified. A self-declared source string or a fixture label is NOT
+            # legal raw-input proof, so the honest top-level status is
+            # source_unverified / environment_unverified — never "ok".
+            if src["type"] == "fixture":
+                status = "source_unverified"
+            elif src["type"] == "unknown" or not src["provenance_declaration_complete"]:
+                status = "source_unverified"
+            else:
+                status = "environment_unverified"
+        else:
+            # Unreachable today: no code path sets provenance_verified True
+            # (no trusted source manifest / no verified acquisition environment).
+            status = "ok"
 
     is_production_size = False
     if counts_report and not counts_report.get("empty"):
@@ -716,6 +774,7 @@ def build_report(
         src["provenance_verified"]
         and src["type"] != "fixture"
         and status == "ok"
+        and not operational_errors
         and not structural_errors
         and is_production_size
     )
@@ -730,7 +789,11 @@ def build_report(
         else ""
     )
 
-    if strict and (structural_errors or status != "ok"):
+    # --strict turns structural failures into a non-zero exit. Provenance /
+    # environment being unverified is NOT a structural failure, so a cleanly
+    # parsed input with unverifiable provenance still exits 0 unless --strict is
+    # combined with actual structural errors.
+    if strict and (operational_errors or structural_errors):
         exit_code = 2
 
     report = {

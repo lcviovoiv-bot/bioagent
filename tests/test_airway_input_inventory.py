@@ -8,6 +8,7 @@ must never be presented as such.
 import importlib.util
 import io
 import gzip
+import json
 import os
 import sys
 import tempfile
@@ -79,7 +80,8 @@ class InventoryTest(unittest.TestCase):
             expected_genes=64102, expected_samples=8, expected_pairs=4,
         )
         self.assertEqual(0, code)
-        self.assertEqual("ok", report["status"])
+        # fixture 结构合格但来源不可验证 -> 诚实状态是 source_unverified，不是 "ok"
+        self.assertEqual("source_unverified", report["status"])
         self.assertFalse(report["validated"])           # NEVER true
         self.assertFalse(report["production_ready"])    # fixture -> never production
         cr = report["inputs"]["counts"]
@@ -484,7 +486,8 @@ class HE01RFixTests(unittest.TestCase):
         meta.write_text(_Fixtures.META_2PAIRS, encoding="utf-8")
         report, code = mod.build_report(metadata_path=str(meta), expected_pairs=2)
         self.assertEqual(0, code)
-        self.assertEqual("ok", report["status"])
+        # 来源未声明 -> 结构合格但来源不可验证，诚实状态为 source_unverified
+        self.assertEqual("source_unverified", report["status"])
         self.assertFalse(any("paired units" in e for e in report["structural_errors"]))
 
     # ---- item 6: stdlib csv quoting ------------------------------------------
@@ -528,6 +531,76 @@ class HE01RFixTests(unittest.TestCase):
         cr = report["inputs"]["counts"]
         self.assertEqual(1, cr["n_genes"], "quoted tab must stay inside one gene id")
         self.assertEqual([], cr["parse_errors"])
+
+
+class WB6ScienceInputTests(unittest.TestCase):
+    """WB-SCIENCE-06 增量：结构合格 != 来源/环境 verified；流式有上限；永不
+    validated:true / production_ready。全部用合成数据，不触碰任何真实输入。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="wb6-")
+        self.dir = Path(self.tmp.name)
+        self.counts = self.dir / "counts.csv"
+        self.counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_unknown_source_structurally_ok_reports_source_unverified(self):
+        report, code = mod.build_report(counts_path=str(self.counts))
+        self.assertEqual(0, code)
+        self.assertEqual("source_unverified", report["status"])
+        self.assertFalse(report["validated"])
+        self.assertFalse(report["production_ready"])
+        self.assertFalse(report["source"]["provenance_verified"])
+
+    def test_complete_declaration_reports_environment_unverified(self):
+        report, code = mod.build_report(
+            counts_path=str(self.counts), source="bioconductor",
+            source_version="1.42.0", license_="GPL-3", acquisition="downloaded 2026-10-22",
+        )
+        self.assertEqual(0, code)
+        self.assertTrue(report["source"]["provenance_declaration_complete"])
+        self.assertEqual("environment_unverified", report["status"])
+        self.assertFalse(report["source"]["environment_verified"])
+        self.assertFalse(report["production_ready"])
+        # 声明完整也不能把 validated/provenance 变成 true
+        self.assertNotIn('"validated": true', json.dumps(report))
+
+    def test_fixture_never_becomes_environment_unverified_or_ready(self):
+        report, _ = mod.build_report(
+            counts_path=str(self.counts), source="fixture",
+            source_version="1", license_="l", acquisition="a",
+        )
+        self.assertEqual("source_unverified", report["status"])  # fixture 属来源未验证
+        self.assertFalse(report["production_ready"])
+        self.assertFalse(report["validated"])
+
+    def test_streaming_bound_truncates_with_error_and_partial_hash_note(self):
+        original = mod.MAX_MATRIX_ROWS
+        try:
+            mod.MAX_MATRIX_ROWS = 2  # 极小上限，强制触发截断
+            txt = ("gene_id,SRR1,SRR2\n"
+                   "ENSG00001,1,2\nENSG00002,3,4\nENSG00003,5,6\n")
+            c = self.dir / "big.csv"
+            c.write_text(txt, encoding="utf-8")
+            report, _ = mod.build_report(counts_path=str(c))
+            cr = report["inputs"]["counts"]
+            self.assertTrue(cr["truncated"])
+            self.assertTrue(any("streaming bound" in e for e in cr["errors"]))
+            self.assertTrue(any("streaming bound" in e for e in report["structural_errors"]))
+            self.assertEqual("invalid_structure", report["status"])
+            self.assertFalse(report["production_ready"])
+        finally:
+            mod.MAX_MATRIX_ROWS = original
+
+    def test_strict_does_not_fail_on_unverifiable_but_clean_input(self):
+        # 来源不可验证不是结构错误；--strict 只对结构错误返回非零
+        code, out = _invoke(["--counts", str(self.counts), "--strict"])
+        self.assertEqual(0, code)
+        obj = json.loads(out)
+        self.assertEqual("source_unverified", obj["status"])
+        self.assertFalse(obj["validated"])
 
 
 if __name__ == "__main__":

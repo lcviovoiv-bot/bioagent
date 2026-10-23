@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   AIRWAY_LOCK,
+  AIRWAY_MAX_INPUT_BYTES,
   AIRWAY_SAMPLES,
   AIRWAY_THRESHOLDS,
   airwayAcceptanceCriteria,
@@ -59,6 +60,12 @@ describe("airway input lock", () => {
     assert.equal(AIRWAY_THRESHOLDS.log2fcMinAbs, 1);
   });
 
+  it("keeps the byte cap far above the locked dataset size yet finite", () => {
+    // 64102 基因 x 8 样本的真实矩阵约数 MB；上限 256 MiB 远高于它但仍是有界上限。
+    assert.ok(AIRWAY_MAX_INPUT_BYTES > AIRWAY_LOCK.nGenes * AIRWAY_SAMPLES.length * 16);
+    assert.equal(AIRWAY_MAX_INPUT_BYTES, 256 * 1024 * 1024);
+  });
+
   it("does not force significance or PCA separation in acceptance criteria", () => {
     const criteria = airwayAcceptanceCriteria().join(" ");
     assert.doesNotMatch(criteria, /必须.*显著|必须.*差异|PCA.*(分离|分开)/);
@@ -97,10 +104,50 @@ describe("airway input availability", () => {
       const noMeta = airwayInputAvailability();
       assert.equal(noMeta.kind, "blocked");
       assert.equal(noMeta.reason, "missing_metadata");
+    } finally {
+      if (prev === undefined) delete process.env.AIRWAY_INPUT_DIR;
+      else process.env.AIRWAY_INPUT_DIR = prev;
+    }
+  });
+
+  it("never reports available just because files exist (structure must be verified)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-present-"));
+    const prev = process.env.AIRWAY_INPUT_DIR;
+    process.env.AIRWAY_INPUT_DIR = dir;
+    try {
+      // 2-gene synthetic counts 结构不满足锁定 64102 基因 -> present_unverified，
+      // 绝不把"文件存在"当 available/verified。
+      writeFileSync(join(dir, "airway_rawcounts.csv"), VALID_COUNTS);
       writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
-      const avail = airwayInputAvailability();
-      assert.equal(avail.kind, "available");
-      if (avail.kind === "available") assert.equal(avail.source, "local_dir");
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "present_unverified");
+      if (out.kind === "present_unverified") {
+        assert.equal(out.reason, "invalid_counts");
+        assert.match(out.detail, /64102/);
+      }
+    } finally {
+      if (prev === undefined) delete process.env.AIRWAY_INPUT_DIR;
+      else process.env.AIRWAY_INPUT_DIR = prev;
+    }
+  });
+
+  it("returns available only after real byte structure verification, with honest flags", () => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-avail-"));
+    const prev = process.env.AIRWAY_INPUT_DIR;
+    process.env.AIRWAY_INPUT_DIR = dir;
+    try {
+      writeFileSync(join(dir, "airway_rawcounts.csv"), FULL_COUNTS);
+      writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "available");
+      if (out.kind === "available") {
+        assert.equal(out.source, "local_dir");
+        assert.match(out.countsHash, /^[0-9a-f]{64}$/);
+        assert.match(out.metadataHash, /^[0-9a-f]{64}$/);
+        assert.equal(out.structuralVerified, true);   // 真实字节 + 结构已核验
+        assert.equal(out.sourceVerified, false);      // 本机定位不等于来源 verified
+        assert.equal(out.environmentVerified, false); // 结构合格不等于环境 verified
+      }
     } finally {
       if (prev === undefined) delete process.env.AIRWAY_INPUT_DIR;
       else process.env.AIRWAY_INPUT_DIR = prev;
@@ -167,6 +214,11 @@ describe("airway input freeze", () => {
       assert.equal(a.fingerprint, b.fingerprint);
       assert.match(a.fingerprint, /^[0-9a-f]{64}$/);
       assert.match(a.countsHash, /^[0-9a-f]{64}$/);
+      // 结构合格只给 structuralVerified；来源/环境/production_ready 恒为 false。
+      assert.equal(a.structuralVerified, true);
+      assert.equal(a.sourceVerified, false);
+      assert.equal(a.environmentVerified, false);
+      assert.equal(a.productionReady, false);
     }
   });
 
