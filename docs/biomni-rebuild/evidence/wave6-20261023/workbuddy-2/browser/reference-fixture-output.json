@@ -1,0 +1,17 @@
+{
+  "registryRoot": "E:/workbuddy/biogenius/wt-v31-wb2/docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-2/fixtures/reference-registry",
+  "resourceId": "star",
+  "version": "2.7.11b",
+  "manifestSha256": "edba33c6c4415ab8c5b39be3f68d99385d5e8c16f4ae77bee9ed7869537b8771",
+  "file": {
+    "path": "index/star_index.bin",
+    "bytes": 4096,
+    "sha256": "5ab775379b00e0ca28b6ee8c0b71b2e54307875de77c156356740d946a181be6"
+  },
+  "sensitiveMarkers": {
+    "sourceUri": "s3://biogenius-secret-bucket/reference/star/2.7.11b/index.tar.gz",
+    "ownerProjectId": "SECRET-PROJECT-999",
+    "ownerId": "SECRET-OWNER-777",
+    "licenseTerms": "non-commercial research use only"
+  }
+}
