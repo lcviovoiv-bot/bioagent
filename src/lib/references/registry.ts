@@ -252,6 +252,9 @@ export function referenceErrorStatus(code: string): number {
     case "resource_mismatch":
     case "version_mismatch":
     case "invalid_version":
+    case "invalid_scope":
+    case "invalid_binding":
+    case "duplicate_binding":
       return 400;
     case "not_available":
     case "gpu_not_validated":
@@ -259,6 +262,11 @@ export function referenceErrorStatus(code: string): number {
     case "file_mismatch":
     case "manifest_hash_mismatch":
     case "invalid_manifest":
+    case "scope_mismatch":
+    case "compatibility_mismatch":
+    case "index_mismatch":
+    case "assembly_mismatch":
+    case "accelerator_mismatch":
       return 409;
     case "path_escape":
     case "symlink_forbidden":

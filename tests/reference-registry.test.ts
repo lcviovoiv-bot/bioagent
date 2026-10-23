@@ -38,12 +38,12 @@ function manifest(overrides: Partial<ReferenceManifest> = {}): ReferenceManifest
   };
 }
 
-async function setup() {
+async function setup(overrides: Partial<ReferenceManifest> = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), "biogenius-ref-test-"));
   const versionDir = path.join(root, "star", "test-v1");
   await mkdir(path.join(versionDir, "index"), { recursive: true });
   await writeFile(path.join(versionDir, "index", "part.bin"), fileBody);
-  const raw = JSON.stringify(manifest());
+  const raw = JSON.stringify(manifest(overrides));
   await writeFile(path.join(versionDir, "manifest.json"), raw);
   return { root, versionDir, raw };
 }
@@ -161,17 +161,52 @@ test("public projection never exposes source URI, owner scope, host directory, o
   assert.equal(serialized.includes(digest), false);
 });
 
+test("production consumers keep the full manifest shape; only admin projects", async (t) => {
+  const fixture = await setup({
+    source: { name: "internal-mirror", version: "1", uri: "s3://internal-bucket/secret/star.tar", license: "approved" },
+  });
+  t.after(() => rm(fixture.root, { recursive: true, force: true }));
+  const manifestSha256 = referenceManifestHash(fixture.raw);
+  // validateReferenceVersion is the shared production path used by preflight /
+  // Nextflow / registry consumers. It must keep returning the ORIGINAL manifest.
+  const validated = await validateReferenceVersion({ resourceId: "star", version: "test-v1", registryRoot: fixture.root });
+  assert.equal(validated.manifestSha256, manifestSha256);
+  const full = validated.manifest;
+  assert.equal(full.source.name, "internal-mirror");
+  assert.equal(full.source.uri, "s3://internal-bucket/secret/star.tar");
+  assert.deepEqual(full.files, [{ path: "index/part.bin", bytes: fileBody.length, sha256: digest }]);
+  assert.equal(full.ownerScope.kind, "project");
+  assert.equal(full.compatibleTools.length, 1);
+  assert.equal(full.index.name, "STAR");
+  // The admin projection is a separate whitelist-only view; production callers
+  // keep source/owner/file facts and never receive the projection.
+  const projected = projectReferenceManifest(full, manifestSha256);
+  assert.equal("source" in projected, false);
+  assert.equal("ownerScope" in projected, false);
+  assert.equal("files" in projected, false);
+  assert.equal("index" in projected, false);
+  assert.equal("compatibleTools" in projected, false);
+});
+
 test("stable HTTP status mapping for registry error codes", () => {
   assert.equal(referenceErrorStatus("registry_unavailable"), 503);
   assert.equal(referenceErrorStatus("resource_mismatch"), 400);
   assert.equal(referenceErrorStatus("version_mismatch"), 400);
   assert.equal(referenceErrorStatus("invalid_version"), 400);
+  assert.equal(referenceErrorStatus("invalid_scope"), 400);
+  assert.equal(referenceErrorStatus("invalid_binding"), 400);
+  assert.equal(referenceErrorStatus("duplicate_binding"), 400);
   assert.equal(referenceErrorStatus("not_available"), 409);
   assert.equal(referenceErrorStatus("gpu_not_validated"), 409);
   assert.equal(referenceErrorStatus("checksum_mismatch"), 409);
   assert.equal(referenceErrorStatus("file_mismatch"), 409);
   assert.equal(referenceErrorStatus("manifest_hash_mismatch"), 409);
   assert.equal(referenceErrorStatus("invalid_manifest"), 409);
+  assert.equal(referenceErrorStatus("scope_mismatch"), 409);
+  assert.equal(referenceErrorStatus("compatibility_mismatch"), 409);
+  assert.equal(referenceErrorStatus("index_mismatch"), 409);
+  assert.equal(referenceErrorStatus("assembly_mismatch"), 409);
+  assert.equal(referenceErrorStatus("accelerator_mismatch"), 409);
   assert.equal(referenceErrorStatus("path_escape"), 404);
   assert.equal(referenceErrorStatus("symlink_forbidden"), 404);
   assert.equal(referenceErrorStatus("missing_file"), 404);

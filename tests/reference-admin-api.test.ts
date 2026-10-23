@@ -6,11 +6,6 @@ import { mkdtempSync } from "node:fs";
 import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PrismaClient } from "@prisma/client";
-import { prisma } from "../src/lib/db";
-import { createAdminSession, hashPassword, OPS_COOKIE } from "../src/lib/auth";
-import { GET as getReferences } from "../src/app/api/ops/references/route";
-import { GET as getReference } from "../src/app/api/ops/references/[resourceId]/route";
 import type { ReferenceManifest } from "../src/lib/references/registry";
 
 /* ------------------------------------------------------------------ *
@@ -64,21 +59,57 @@ function withRegistryRoot<T>(root: string | undefined, fn: () => Promise<T>): Pr
 }
 
 /* ------------------------------------------------------------------ *
- * 测试 DB（与 biomni-admin.test.ts 相同的隔离 SQLite 方式）
+ * 测试 DB（隔离 SQLite）
+ *
+ * 关键：必须先绑定「绝对临时 DATABASE_URL」，再动态 import 整个单例依赖链
+ * （@prisma/client → src/lib/db → src/lib/auth → 两条 route）。若在顶部静态
+ * import，`src/lib/db` 的模块顶层代码会先于 DATABASE_URL 赋值执行，导致
+ * `prisma` 单例连到预设/真实哨兵库，而 seed 用临时库——跨库外键错误。
  * ------------------------------------------------------------------ */
 
 const dbPath = join(mkdtempSync(join(tmpdir(), "biogenius-ref-admin-db-")), "admin.db");
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
 
+type PrismaClientConstructor = typeof import("@prisma/client").PrismaClient;
+type DbModule = typeof import("../src/lib/db");
+type AuthModule = typeof import("../src/lib/auth");
+type ReferencesListModule = typeof import("../src/app/api/ops/references/route");
+type ReferenceDetailModule = typeof import("../src/app/api/ops/references/[resourceId]/route");
+
+let PrismaClient!: PrismaClientConstructor;
+let prisma!: DbModule["prisma"];
+let createAdminSession!: AuthModule["createAdminSession"];
+let hashPassword!: AuthModule["hashPassword"];
+let OPS_COOKIE!: AuthModule["OPS_COOKIE"];
+let getReferences!: ReferencesListModule["GET"];
+let getReference!: ReferenceDetailModule["GET"];
+
 let superToken = "";
 let staffToken = "";
 let superUsername = "";
 
 before(async () => {
+  // 在 DATABASE_URL 已绑定的前提下动态 import 整个单例链，保证 app prisma、
+  // auth、route handler 与 seed 使用同一个临时库。
+  const prismaClient = await import("@prisma/client");
+  const db = await import("../src/lib/db");
+  const auth = await import("../src/lib/auth");
+  const listRoute = await import("../src/app/api/ops/references/route");
+  const detailRoute = await import("../src/app/api/ops/references/[resourceId]/route");
+
+  PrismaClient = prismaClient.PrismaClient;
+  prisma = db.prisma;
+  createAdminSession = auth.createAdminSession;
+  hashPassword = auth.hashPassword;
+  OPS_COOKIE = auth.OPS_COOKIE;
+  getReferences = listRoute.GET;
+  getReference = detailRoute.GET;
+
   await rm(dbPath, { force: true }).catch(() => undefined);
   await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
   execFileSync("python", ["-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA user_version=0'); c.close()", dbPath], { stdio: "ignore" });
+  // 使用仓库内现有 Prisma CLI（node_modules/prisma），不隐式下载任何引擎。
   execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "ignore",
@@ -94,7 +125,7 @@ before(async () => {
 });
 
 after(async () => {
-  await prisma.$disconnect().catch(() => undefined);
+  await prisma?.$disconnect().catch(() => undefined);
   await rm(dbPath, { force: true }).catch(() => undefined);
   await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
   for (const root of tempRoots) await rm(root, { recursive: true, force: true }).catch(() => undefined);
