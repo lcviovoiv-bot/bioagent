@@ -1,0 +1,19 @@
+▶ BioAgent admin console read API
+  ✔ rechecks platform role and fails closed when read auditing is unavailable (293.2977ms)
+  ✔ requires platform super-admin and validates bounded section and pagination (200.8258ms)
+  ✔ serves real, paginated records while omitting sensitive fields (344.621ms)
+  ✔ returns the same safe envelope for all 28 catalog sections (555.295ms)
+  ✔ does not fabricate records for unsupported upstream management sections (265.5431ms)
+  ✔ uses UTC calendar days for the daily job series and applies row paging to grouped data (199.3214ms)
+✔ BioAgent admin console read API (4577.544ms)
+✔ admin navigation preserves all 28 unique reference route identities (0.914ms)
+✔ admin page export escapes CSV fields and neutralizes spreadsheet formulas (0.6301ms)
+ℹ tests 8
+ℹ suites 1
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5224.6321
+{"inherited_database_unchanged": true, "test_exit_code": 0}

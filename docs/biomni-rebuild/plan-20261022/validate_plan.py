@@ -83,11 +83,11 @@ for claim in locks['claims']:
 for i in plan['open_review_findings']:require(i['task'] in mapping and (i['pr'] is None or i['pr'] in pmap),'finding references')
 
 control=read('15_主控审查与派工.json')
-require({d['owner'] for d in control['dispatches']}=={'WorkBuddy','Qclaw','Hermes Agent'},'three named owners required')
+require({d['owner'] for d in control['dispatches']}=={'WorkBuddy','Qclaw'},'two active named owners required')
 require(len({d['id'] for d in control['dispatches']})==len(control['dispatches']),'duplicate dispatch IDs')
 assigned_paths={}
 for d in control['dispatches']:
-    require(d['owner'] in ['WorkBuddy','Qclaw','Hermes Agent'],'unknown named owner')
+    require(d['owner'] in ['WorkBuddy','Qclaw'],'unknown named owner')
     require(d['state'] in ['assigned_awaiting_ack','claimed','running','awaiting_review','completed','blocked','released'],'invalid named dispatch state')
     if d['state'] in ['claimed','running','awaiting_review','completed']:
         require(d.get('ack_evidence') and d.get('branch') and d.get('exclusive_roots') and re.fullmatch('[a-f0-9]{40}',d.get('base_sha','')),'active dispatch requires real acknowledgment, branch, base and owned files')
@@ -99,7 +99,7 @@ for d in control['dispatches']:
         assigned_paths[path]=d['owner']
 require(control['open_findings']==plan['open_review_findings'],'generated current findings disagree with coordinator')
 require(len({f['id'] for f in control['open_findings']})==len(control['open_findings']),'duplicate current finding IDs')
-for name in ['README.md','08_最新执行总计划.md','11_AGENT派工与交接.md','17_主控盘点与推进顺序.md','18_WorkBuddy任务书.md','19_Qclaw任务书.md','21_WB02启动令.md','22_Qclaw分支裁定.md','23_Hermes任务书.md','24_WB02b与WB03启动令.md']:
+for name in ['README.md','08_最新执行总计划.md','11_AGENT派工与交接.md','17_主控盘点与推进顺序.md','18_WorkBuddy任务书.md','19_Qclaw任务书.md','21_WB02启动令.md','22_Qclaw分支裁定.md','23_Hermes任务书.md','24_WB02b与WB03启动令.md','27_三线下一包启动令.md']:
     text=(ROOT/name).read_text(encoding='utf-8')
     for target in re.findall(r'\]\(([^)]+)\)',text):
         if target.startswith(('https://','http://','#')):continue

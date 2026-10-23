@@ -52,25 +52,25 @@
 
 :root {
   color-scheme: light;
-  /* BioAgent 品牌色：细胞绿 #059669。背景做四级深浅，避免整页一个平色。
-     canvas(98%) < muted(93%) < sidebar(95%) < card(100%) */
-  --background: hsl(150 24% 98%);
-  --foreground: hsl(160 26% 12%);
+  /* Codex light reference: white canvas, cool off-white sidebar and gray-blue rail.
+     Green remains the BioAgent action/status accent; surfaces stay neutral. */
+  --background: #ffffff;
+  --foreground: #242628;
   --card: hsl(0 0% 100%);
-  --card-foreground: hsl(160 26% 12%);
+  --card-foreground: #242628;
   --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(160 26% 12%);
+  --popover-foreground: #242628;
   --primary: hsl(161 93% 30%);
   --primary-foreground: hsl(0 0% 100%);
-  --secondary: hsl(150 16% 95%);
-  --secondary-foreground: hsl(160 24% 18%);
-  --muted: hsl(150 17% 93%);
-  --muted-foreground: hsl(160 9% 37%);
-  --accent: hsl(152 46% 90%);
-  --accent-foreground: hsl(161 60% 20%);
+  --secondary: #f3f6f7;
+  --secondary-foreground: #34373a;
+  --muted: #edf0f0;
+  --muted-foreground: #686e73;
+  --accent: #edf0f0;
+  --accent-foreground: #34373a;
   --destructive: #e11d48;
-  --border: hsl(160 14% 16% / 0.12);
-  --input: hsl(150 18% 91%);
+  --border: #e4e8ea;
+  --input: #e4e8ea;
   --ring: hsl(161 93% 30%);
   --chart-1: hsl(161 93% 30%);
   --chart-2: hsl(173 60% 38%);
@@ -78,21 +78,22 @@
   --chart-4: hsl(210 70% 48%);
   --chart-5: hsl(38 92% 50%);
   --radius: 0.5rem;
-  --sidebar: hsl(152 20% 95%);
-  --sidebar-foreground: hsl(160 24% 16%);
+  --sidebar: #f9fcfc;
+  --rail: #eef5f5;
+  --sidebar-foreground: #34373a;
   --sidebar-primary: hsl(161 93% 30%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(152 22% 90%);
-  --sidebar-accent-foreground: hsl(161 60% 20%);
-  --sidebar-border: hsl(150 14% 84%);
+  --sidebar-accent: #edf0f0;
+  --sidebar-accent-foreground: #34373a;
+  --sidebar-border: #dfe5e7;
   --sidebar-ring: hsl(161 90% 34%);
   --apple-blue: hsl(161 93% 30%);
-  --apple-gray: hsl(160 9% 37%);
-  --apple-bg: hsl(150 24% 98%);
-  --apple-sep: hsl(160 14% 16% / 0.12);
+  --apple-gray: #686e73;
+  --apple-bg: #ffffff;
+  --apple-sep: #e4e8ea;
   --accent-hover: hsl(152 44% 84%);
   --surface: hsl(0 0% 100%);
-  --surface-foreground: hsl(160 26% 12%);
+  --surface-foreground: #242628;
   /* 正文链接走品牌绿（比 primary 略深，保证在浅底上的可读性） */
   --link: hsl(161 90% 26%);
   --link-hover: hsl(161 92% 20%);
@@ -126,6 +127,7 @@
   --chart-4: hsl(210 80% 66%);
   --chart-5: hsl(38 90% 60%);
   --sidebar: hsl(160 28% 6.5%);
+  --rail: hsl(160 28% 6.5%);
   --sidebar-foreground: hsl(150 16% 92%);
   --sidebar-primary: hsl(158 64% 52%);
   --sidebar-primary-foreground: hsl(160 40% 8%);

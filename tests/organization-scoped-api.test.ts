@@ -69,7 +69,10 @@ async function seed() {
   seq += 1;
   const db = new PrismaClient();
   const s = String(seq);
-  const phone = () => `139${String(Date.now()).slice(-8)}${s}`;
+  // Each fixture identity must remain distinct even when inserts share a clock
+  // tick. Go identity resolution intentionally looks up the normalized phone.
+  let phoneSeq = 0;
+  const phone = () => `139${String(seq * 10 + phoneSeq++).padStart(8, "0")}`;
 
   // 两个 active 组织 + 一个 inactive 组织
   const orgA = await db.organization.create({ data: { id: `org-a-${s}`, name: `Org A ${s}`, slug: `org-a-${s}`, ownerUserId: `owner-a-${s}` } });

@@ -1,0 +1,13 @@
+▶ plot isolation
+  ✔ does not claim a network sandbox in the plot log (117.6046ms)
+  ✔ writes svg via isolated helper without sandbox marketing (823.5215ms)
+  ✔ writes scientific titles and keeps product captions out of figure files (252.4126ms)
+✔ plot isolation (1196.4661ms)
+ℹ tests 3
+ℹ suites 1
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1930.3248

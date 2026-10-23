@@ -139,6 +139,17 @@ existing_routes = {'dashboard':['/api/ops/biomni/overview'],'users':['/api/ops/c
 admin=[]
 for i in admin_ids:
     admin.append({"id":i,"fully_accepted":False,"status":"partial_existing_route" if i in existing_routes else "not_end_to_end_validated","existing_route_hints":existing_routes.get(i,[]),"route_hints_are_not_acceptance_proof":True,"required_record":["page_intent","source_evidence_and_unknowns","effective_role_and_scope","actual_api_and_query_window","writes_and_version_rollback","loading_empty_error_forbidden_states","browser_screenshot","e2e_positive_and_negative"],"unknown_semantics":i in ['dashboard/legacy','enterprise-signal','bms-signal']})
+unavailable_admin = {'llm-metrics','compactions','invitations','shared-drives','notifications','apps','coupons','prompt-debug','evaluations','enterprise-signal','bms-signal'}
+for entry in admin:
+    entry.update({
+        'candidate_page': '/admin/' + entry['id'],
+        'candidate_api': '/api/ops/biomni/console?section=' + entry['id'],
+        'candidate_availability': 'unavailable' if entry['id'] in unavailable_admin else 'available_or_partial',
+        'candidate_code_sha': '3972176',
+        'candidate_pr': 215,
+        'candidate_evidence': '../evidence/admin-console-20261023/',
+        'candidate_scope': 'isolated synthetic DB and browser; not deployed or full business acceptance',
+    })
 resources=read(OLD / '07_参考库资源规划.json')['resources']
 for r in resources:
     r['snapshot_assessment']='原始文件版本/hash/数据实体/许可和实际GPU能力未在本轮验证；部分路径不是可用证明'
@@ -152,7 +163,7 @@ write('13_能力后台参考库范围.json',{'schema_version':2,'snapshot_at':sn
 lock_path=ROOT/'14_执行锁.json'
 old_claims={c['package_id']:c for c in read(lock_path).get('claims',[])} if lock_path.exists() else {}
 defaults=[{'package_id':w['id'],'state':'unclaimed','owner':None,'branch':None,'base_sha':None,'owned_files':[],'started_at':None,'reviewer':None,'handoff_evidence':None} for w in packets]
-write('14_执行锁.json',{'schema_version':2,'coordinator_only':True,'snapshot_at':snapshot['captured_at'],'rule':'unclaimed仅表示旧W包没有正式登记，绝不表示相关PR无人修改。旧PR实际操作者身份待回执确认，禁止覆盖。具名派工以15中的assigned_awaiting_ack为准，未收到不记running。领取后由主控登记唯一owner/branch/baseSHA/精确files；共享CI/schema仅主控修改。重建保留现有领取记录。','named_assignment_registry':'15_主控审查与派工.json','external_pr_owner_confirmation':'pending; GitHub author account cannot identify WorkBuddy or Qclaw','claims':[old_claims.get(c['package_id'],c) for c in defaults]})
+write('14_执行锁.json',{'schema_version':2,'coordinator_only':True,'snapshot_at':snapshot['captured_at'],'rule':'unclaimed仅表示旧W包没有正式登记，绝不表示相关PR无人修改。旧PR实际操作者身份待回执确认，禁止覆盖。具名派工以15中的assigned_awaiting_ack为准，未收到不记running。领取后由主控登记唯一owner/branch/baseSHA/精确files；共享CI归主控；schema/增量迁移本轮窄范围锁明确移交WorkBuddy，见15和28，主控暂停并行修改。重建保留现有领取记录。','named_assignment_registry':'15_主控审查与派工.json','external_pr_owner_confirmation':'pending; GitHub author account cannot identify WorkBuddy or Qclaw','claims':[old_claims.get(c['package_id'],c) for c in defaults]})
 cards=[]
 for t in plan['tasks']:
     prs=', '.join(f"[#{n}](https://github.com/lcviovoiv-bot/BioGenius/pull/{n})" for n in t['pull_requests']) or '尚无对应实施PR'
