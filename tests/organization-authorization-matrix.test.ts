@@ -18,8 +18,6 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { satisfies, assertScopedAccess } from "../src/lib/organizations/rbac-contract";
-import { mapDbRoleToRbacRole } from "../src/lib/organizations/scoped-access";
 
 const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-wb3-matrix-")), "matrix.db");
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
@@ -33,6 +31,13 @@ let OPS_COOKIE: typeof import("../src/lib/auth").OPS_COOKIE;
 let SESSION_USER_HEADER: typeof import("../src/lib/auth").SESSION_USER_HEADER;
 let getSummary: typeof import("../src/app/api/organizations/[organizationId]/summary/route").GET;
 let getMembers: typeof import("../src/app/api/organizations/[organizationId]/members/route").GET;
+// RBAC helpers are loaded dynamically *after* DATABASE_URL is pinned, so the
+// `scoped-access → usage → db` import chain never pulls the Prisma singleton in
+// before this test's own temp URL is set (the WB3 isolation lesson: never
+// statically import a module that transitively imports `@/lib/db`).
+let satisfies: typeof import("../src/lib/organizations/rbac-contract").satisfies;
+let assertScopedAccess: typeof import("../src/lib/organizations/rbac-contract").assertScopedAccess;
+let mapDbRoleToRbacRole: typeof import("../src/lib/organizations/scoped-access").mapDbRoleToRbacRole;
 
 before(async () => {
   prisma = (await import("../src/lib/db")).prisma;
@@ -40,6 +45,8 @@ before(async () => {
     await import("../src/lib/auth"));
   getSummary = (await import("../src/app/api/organizations/[organizationId]/summary/route")).GET;
   getMembers = (await import("../src/app/api/organizations/[organizationId]/members/route")).GET;
+  ({ satisfies, assertScopedAccess } = await import("../src/lib/organizations/rbac-contract"));
+  ({ mapDbRoleToRbacRole } = await import("../src/lib/organizations/scoped-access"));
 
   const { rm } = await import("fs/promises");
   await rm(dbPath, { force: true }).catch(() => undefined);
