@@ -210,7 +210,8 @@
       "patch_start_sha": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
       "pr_base_branch": "codex/biomni-review-wave207-210-20261022",
       "branch_proposal": "workbuddy/biomni-wb03b-real-chain-20261022",
-      "start_rule": "continue212; repair migration regression/SQL integer gate/real approvalunknown first; no couponmoney writes"
+      "start_rule": "continue212; repair migration regression/SQL integer gate/real approvalunknown first; no couponmoney writes",
+      "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/212#issuecomment-6354456645"
     },
     {
       "id": "QC-01R3+QC-02a",
@@ -240,7 +241,8 @@
       "pr_base_branch": "main",
       "branch_proposal": "qclaw/biomni-qc01r2-scope-contract-20261023",
       "start_rule": "continue216; explicit identity presence/types; QC02a separate readonly probe, no worker/HPC changes",
-      "patch_start_sha": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606"
+      "patch_start_sha": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606",
+      "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/216#issuecomment-6354457596"
     }
   ],
   "coordinator_exclusive": [
@@ -1014,10 +1016,10 @@
     ]
   },
   "publication": {
-    "plan_pr": 215,
-    "branch": "codex/bioagent-admin-console-20261023",
-    "acknowledgment_rule": "PR comment delivery is not proof owner received/started",
-    "next_plan_pr": "pending creation"
+    "plan_pr": 217,
+    "previous_plan_pr": 215,
+    "branch": "codex/biomni-dispatch-review212-216-20261023",
+    "acknowledgment_rule": "published comments are delivery only; fresh owner acknowledgment still required"
   },
   "verification_20261023_next": {
     "evidence": "30_交付复审与反例.json",
