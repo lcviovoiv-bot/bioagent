@@ -1,5 +1,5 @@
 /**
- * Read-only run report — WB-REPORT-07.
+ * Read-only run report — WB-REPORT-07R.
  *
  * Builds a single source-of-truth report structure for a run the caller owns:
  * the fixed run row, its approved plan revision, the persisted event stream and
@@ -9,7 +9,14 @@
  *
  * Safety invariants enforced here:
  *  - owner/project/run are checked through the store/ownership API
- *    (`getOwnedRun` + `listRunArtifacts`); no field is trusted from the client.
+ *    (`getOwnedRun`); no field is trusted from the client. Artifacts are read
+ *    back with the same owner/project scoping so a bounded query never widens
+ *    access.
+ *  - artifact `origin` is *re-projected*, never passed through by type
+ *    assertion: the raw metadata object is decomposed per `ArtifactOrigin`
+ *    kind and a fresh whitelisted object is rebuilt, so extra fields such as
+ *    `sourceUri`, `debugSecret`, `rawArgs`, `token` are discarded instead of
+ *    leaking into JSON/HTML.
  *  - event payloads and artifact metadata are stripped of host paths, source
  *    URIs, credentials, private reasoning and raw tool arguments.
  *  - BigInt sizes are serialized as strings; a size that is not a safe integer
@@ -18,22 +25,79 @@
  *    re-hashed; anything else is `unverified` ("引用未核验") or
  *    `integrity-mismatch`. No numeric gene/FDR/token/accounting value is ever
  *    synthesized from a file name or a static example.
+ *  - every read is bounded: event and artifact queries are paginated with a
+ *    hard count cap, inline byte verification is capped by an aggregate byte
+ *    budget (a 16MiB per-file cap does not bound the total) and by a bounded
+ *    concurrency pool; the budget decision is made *before* any byte is read.
+ *    Payload/metadata JSON is refused above a length budget instead of being
+ *    parsed unbounded.
+ *  - when a snapshot is truncated or omitted, the report exposes the real cutoff
+ *    cursor (`includedEventSeq`), `capturedAt`, a `limited` flag and the exact
+ *    unverified reason; it never silently drops items while claiming "complete".
  *  - a snapshot cursor (`lastEventSeq`) and `capturedAt` bound the read; a run
- *    that is still non-terminal or whose event stream advanced during the read
- *    is explicitly marked `limited` ("有限快照").
+ *    that is still non-terminal, whose event stream advanced during the read, or
+ *    whose event/artifact lists were truncated is explicitly marked `limited`
+ *    ("有限快照").
  */
 import { prisma } from "@/lib/db";
 import {
   artifactRef,
-  listRunArtifacts,
   validateArtifactManifest,
   type ArtifactOrigin,
 } from "@/lib/agent/runtime/artifact";
 import { resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
 import { getOwnedRun, RUN_TERMINAL } from "@/lib/agent/runtime/store";
 
-/** Inline byte verification is skipped above this size; such artifacts stay `unverified`. */
-const MAX_INLINE_VERIFY_BYTES = 16 * 1024 * 1024;
+/**
+ * Budgets that bound the report read. Tests may pass a smaller `limits`
+ * override to exercise the boundaries deterministically; production routes use
+ * the defaults below. A per-file inline cap (`maxInlineVerifyBytes`) does *not*
+ * bound the total, hence the separate aggregate byte budget.
+ */
+export type ReportLimits = {
+  /** Maximum number of events included (query pagination cap). */
+  maxEvents: number;
+  /** Maximum number of artifacts included (query pagination cap). */
+  maxArtifacts: number;
+  /** Per-artifact inline verification cap; larger artifacts stay `unverified`. */
+  maxInlineVerifyBytes: number;
+  /** Aggregate byte budget for inline verification across all artifacts. */
+  maxTotalVerifyBytes: number;
+  /** Bound on concurrent byte reads during verification. */
+  maxVerifyConcurrency: number;
+  /** Maximum event `payloadJson` length parsed; longer payloads are refused. */
+  maxEventPayloadChars: number;
+  /** Maximum artifact `metadataJson` length parsed; longer metadata is refused. */
+  maxMetadataChars: number;
+  /** Maximum length of a projected origin string field (`runId`/`toolName`). */
+  maxOriginFieldChars: number;
+};
+
+const DEFAULT_LIMITS: ReportLimits = {
+  maxEvents: 1000,
+  maxArtifacts: 500,
+  maxInlineVerifyBytes: 16 * 1024 * 1024,
+  maxTotalVerifyBytes: 64 * 1024 * 1024,
+  maxVerifyConcurrency: 4,
+  maxEventPayloadChars: 64 * 1024,
+  maxMetadataChars: 16 * 1024,
+  maxOriginFieldChars: 256,
+};
+
+function resolveLimits(overrides?: Partial<ReportLimits>): ReportLimits {
+  const merged: ReportLimits = { ...DEFAULT_LIMITS, ...(overrides ?? {}) };
+  const positive = (n: number, fallback: number) => (Number.isSafeInteger(n) && n > 0 ? n : fallback);
+  const nonNegative = (n: number, fallback: number) => (Number.isSafeInteger(n) && n >= 0 ? n : fallback);
+  merged.maxEvents = positive(merged.maxEvents, DEFAULT_LIMITS.maxEvents);
+  merged.maxArtifacts = positive(merged.maxArtifacts, DEFAULT_LIMITS.maxArtifacts);
+  merged.maxInlineVerifyBytes = nonNegative(merged.maxInlineVerifyBytes, DEFAULT_LIMITS.maxInlineVerifyBytes);
+  merged.maxTotalVerifyBytes = nonNegative(merged.maxTotalVerifyBytes, DEFAULT_LIMITS.maxTotalVerifyBytes);
+  merged.maxVerifyConcurrency = positive(merged.maxVerifyConcurrency, DEFAULT_LIMITS.maxVerifyConcurrency);
+  merged.maxEventPayloadChars = nonNegative(merged.maxEventPayloadChars, DEFAULT_LIMITS.maxEventPayloadChars);
+  merged.maxMetadataChars = nonNegative(merged.maxMetadataChars, DEFAULT_LIMITS.maxMetadataChars);
+  merged.maxOriginFieldChars = nonNegative(merged.maxOriginFieldChars, DEFAULT_LIMITS.maxOriginFieldChars);
+  return merged;
+}
 
 /** A report-citable artifact reference, never exposing the storage uri. */
 export type ReportArtifactRef = {
@@ -50,6 +114,7 @@ export type ReportArtifactRef = {
   verification: "verified" | "unverified" | "integrity-mismatch";
   verificationNote: string | null;
   metadataParseError: boolean;
+  metadataOversize: boolean;
   createdAt: string;
 };
 
@@ -59,6 +124,7 @@ export type ReportEvent = {
   type: string;
   payload: unknown;
   payloadParseError: boolean;
+  payloadOversize: boolean;
 };
 
 export type ReportRevision = {
@@ -66,6 +132,26 @@ export type ReportRevision = {
   status: string;
   approvedAt: string | null;
   createdAt: string;
+};
+
+/** Snapshot boundary and truncation metadata — never claims "complete" while omitting. */
+export type ReportSnapshot = {
+  /** Frozen max event seq observed at read start; appended events are excluded. */
+  lastEventSeq: number;
+  /** Number of events actually included in this report. */
+  eventCount: number;
+  /** True when non-terminal, stream advanced during the read, or lists were truncated. */
+  limited: boolean;
+  /** Event count cap was reached and older events were omitted. */
+  eventsTruncated: boolean;
+  /** Exact number of events omitted by the event cap. */
+  omittedEventCount: number;
+  /** Seq of the last event actually included (the real cutoff cursor). */
+  includedEventSeq: number;
+  /** Artifact count cap was reached and older artifacts were omitted. */
+  artifactsTruncated: boolean;
+  /** Exact number of artifacts omitted by the artifact cap. */
+  omittedArtifactCount: number;
 };
 
 /**
@@ -84,11 +170,7 @@ export type RunReport = {
   runId: string;
   status: string;
   capturedAt: string;
-  snapshot: {
-    lastEventSeq: number;
-    eventCount: number;
-    limited: boolean;
-  };
+  snapshot: ReportSnapshot;
   evidenceScope: string[];
   missing: string[];
   revision: ReportRevision | null;
@@ -154,24 +236,67 @@ function sanitizeValue(value: unknown): unknown {
   return null;
 }
 
-function parseEventPayload(payloadJson: string): { payload: unknown; parseError: boolean } {
+function parseEventPayload(
+  payloadJson: string,
+  limits: ReportLimits,
+): { payload: unknown; parseError: boolean; oversize: boolean } {
+  if (payloadJson.length > limits.maxEventPayloadChars) {
+    return { payload: {}, parseError: false, oversize: true };
+  }
   try {
     const parsed = JSON.parse(payloadJson || "{}") as unknown;
-    return { payload: sanitizeValue(parsed), parseError: false };
+    return { payload: sanitizeValue(parsed), parseError: false, oversize: false };
   } catch {
-    return { payload: {}, parseError: true };
+    return { payload: {}, parseError: true, oversize: false };
   }
 }
 
+/**
+ * Project a stored `ArtifactOrigin` into a fresh whitelisted object. This is a
+ * *validation + rebuild*, not a type assertion: unknown extra fields carried on
+ * the raw metadata (sourceUri/debugSecret/rawArgs/token/…) are dropped, and each
+ * field is checked for semantics and length. Returns `null` for anything that is
+ * not a valid origin.
+ */
+function projectOrigin(raw: unknown, limits: ReportLimits): ArtifactOrigin | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const candidate = raw as Record<string, unknown>;
+  const { kind } = candidate;
+  if (kind !== "worker" && kind !== "native-tool" && kind !== "a1-output") return null;
+
+  const runId = candidate.runId;
+  if (typeof runId !== "string" || !runId.trim() || runId.length > limits.maxOriginFieldChars) return null;
+
+  if (kind === "worker") return { kind, runId };
+
+  if (kind === "native-tool") {
+    const toolName = candidate.toolName;
+    if (typeof toolName !== "string" || !toolName.trim() || toolName.length > limits.maxOriginFieldChars) return null;
+    return { kind, runId, toolName };
+  }
+
+  const revision = candidate.revision;
+  if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) return null;
+  return { kind, runId, revision };
+}
+
 /** Extract a stored origin from artifact metadata without trusting malformed JSON. */
-function parseMetadataOrigin(metadataJson: string): { origin: ArtifactOrigin | null; parseError: boolean } {
+function parseMetadataOrigin(
+  metadataJson: string,
+  limits: ReportLimits,
+): { origin: ArtifactOrigin | null; parseError: boolean; oversize: boolean } {
+  if (metadataJson.length > limits.maxMetadataChars) {
+    return { origin: null, parseError: false, oversize: true };
+  }
   try {
     const parsed = JSON.parse(metadataJson || "{}") as unknown;
-    if (!parsed || typeof parsed !== "object") return { origin: null, parseError: false };
-    const origin = (parsed as Record<string, unknown>).origin as ArtifactOrigin | undefined;
-    return { origin: origin && typeof origin === "object" ? origin : null, parseError: false };
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { origin: null, parseError: false, oversize: false };
+    }
+    const origin = projectOrigin((parsed as Record<string, unknown>).origin, limits);
+    return { origin, parseError: false, oversize: false };
   } catch {
-    return { origin: null, parseError: true };
+    return { origin: null, parseError: true, oversize: false };
   }
 }
 
@@ -202,8 +327,40 @@ type ArtifactRow = {
   createdAt: Date;
 };
 
-async function toReportArtifact(row: ArtifactRow, runId: string): Promise<ReportArtifactRef> {
-  const { origin, parseError: metadataParseError } = parseMetadataOrigin(row.metadataJson);
+/** Bound concurrent promise work so verification never fans out unbounded. */
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next;
+      next += 1;
+      results[i] = await fn(items[i]);
+    }
+  };
+  const workers = Array.from({ length: Math.max(1, Math.min(concurrency, items.length)) }, worker);
+  await Promise.all(workers);
+  return results;
+}
+
+type ArtifactProjection = {
+  ref: ReportArtifactRef;
+  /** Eligible for inline byte verification (manifest valid, origin match, safe size, ≤ per-file cap). */
+  verifiable: boolean;
+  sizeBytes: number;
+  row: ArtifactRow;
+};
+
+/** Project one artifact row into a report ref, without reading any bytes yet. */
+function projectArtifact(row: ArtifactRow, runId: string, limits: ReportLimits): ArtifactProjection {
+  const { origin, parseError: metadataParseError, oversize: metadataOversize } = parseMetadataOrigin(
+    row.metadataJson,
+    limits,
+  );
   const sizeNumber = Number(row.sizeBytes);
   const manifest = {
     name: row.name,
@@ -220,31 +377,25 @@ async function toReportArtifact(row: ArtifactRow, runId: string): Promise<Report
 
   let verification: ReportArtifactRef["verification"] = "unverified";
   let verificationNote: string | null = null;
+  let verifiable = false;
 
-  if (!manifestValid) {
+  if (metadataOversize) {
+    verificationNote = "metadata_oversize";
+  } else if (metadataParseError) {
+    verificationNote = "metadata_parse_error";
+  } else if (!manifestValid) {
     verificationNote = "manifest_invalid";
   } else if (!originMatchesRun) {
     verificationNote = "origin_run_mismatch";
-  } else if (!Number.isSafeInteger(sizeNumber) || sizeNumber > MAX_INLINE_VERIFY_BYTES) {
-    // Oversized references stay honest: not byte-verified inline.
-    verificationNote = Number.isSafeInteger(sizeNumber) ? "too_large_to_verify" : "size_not_safe_integer";
+  } else if (!Number.isSafeInteger(sizeNumber) || sizeNumber < 0) {
+    verificationNote = "size_not_safe_integer";
+  } else if (sizeNumber > limits.maxInlineVerifyBytes) {
+    verificationNote = "too_large_to_verify";
   } else {
-    try {
-      await resolveRunArtifactBytes({
-        runId,
-        uri: row.uri,
-        sha256: row.sha256,
-        sizeBytes: row.sizeBytes,
-      });
-      verification = "verified";
-    } catch (error) {
-      const code = storageErrorCode(error);
-      verification = code === "integrity_mismatch" ? "integrity-mismatch" : "unverified";
-      verificationNote = code ?? "bytes_not_verifiable";
-    }
+    verifiable = true;
   }
 
-  return {
+  const ref: ReportArtifactRef = {
     id: row.id,
     ref: artifactRef(row.id),
     name: row.name,
@@ -257,15 +408,41 @@ async function toReportArtifact(row: ArtifactRow, runId: string): Promise<Report
     verification,
     verificationNote,
     metadataParseError,
+    metadataOversize,
     createdAt: row.createdAt.toISOString(),
   };
+  return { ref, verifiable, sizeBytes: sizeNumber, row };
+}
+
+async function verifyArtifactBytes(
+  row: ArtifactRow,
+  runId: string,
+): Promise<{ verification: ReportArtifactRef["verification"]; verificationNote: string | null }> {
+  try {
+    await resolveRunArtifactBytes({
+      runId,
+      uri: row.uri,
+      sha256: row.sha256,
+      sizeBytes: row.sizeBytes,
+    });
+    return { verification: "verified", verificationNote: null };
+  } catch (error) {
+    const code = storageErrorCode(error);
+    const verification = code === "integrity_mismatch" ? "integrity-mismatch" : "unverified";
+    return { verification, verificationNote: code ?? "bytes_not_verifiable" };
+  }
 }
 
 /**
  * Build the report for a run the caller owns. Returns `null` when the run does
  * not exist or is not owned by `userId` (callers map that to 404).
  */
-export async function buildReport(userId: string, runId: string): Promise<RunReport | null> {
+export async function buildReport(
+  userId: string,
+  runId: string,
+  overrides?: Partial<ReportLimits>,
+): Promise<RunReport | null> {
+  const limits = resolveLimits(overrides);
   const run = await getOwnedRun(userId, runId);
   if (!run) return null;
 
@@ -274,26 +451,61 @@ export async function buildReport(userId: string, runId: string): Promise<RunRep
   const lastEventSeq = await maxEventSeq(runId);
   const capturedAt = new Date();
 
-  const [events, artifacts, revision] = await Promise.all([
-    prisma.agentRunEvent.findMany({ where: { runId, seq: { lte: lastEventSeq } }, orderBy: { seq: "asc" } }),
-    listRunArtifacts(userId, runId),
+  // Paginated queries with a +1 probe so truncation is detected exactly.
+  const [eventsPage, artifactsPage, revision] = await Promise.all([
+    prisma.agentRunEvent.findMany({
+      where: { runId, seq: { lte: lastEventSeq } },
+      orderBy: { seq: "asc" },
+      take: limits.maxEvents + 1,
+    }),
+    prisma.agentArtifact.findMany({
+      where: { runId, ownerUserId: userId, projectId: run.projectId },
+      orderBy: { createdAt: "asc" },
+      take: limits.maxArtifacts + 1,
+    }),
     run.approvedPlanRevisionId
       ? prisma.agentPlanRevision.findFirst({ where: { id: run.approvedPlanRevisionId, runId } })
       : Promise.resolve(null),
   ]);
 
-  // Detect a run that changed during the read: still non-terminal, or the event
-  // stream advanced past the boundary we froze above.
+  const eventsTruncated = eventsPage.length > limits.maxEvents;
+  const events = eventsPage.slice(0, limits.maxEvents);
+  const artifactsTruncated = artifactsPage.length > limits.maxArtifacts;
+  const artifacts = artifactsPage.slice(0, limits.maxArtifacts);
+
+  let omittedEventCount = 0;
+  let includedEventSeq = lastEventSeq;
+  if (eventsTruncated) {
+    const lastIncluded = events[events.length - 1];
+    includedEventSeq = lastIncluded.seq;
+    omittedEventCount = await prisma.agentRunEvent.count({
+      where: { runId, seq: { lte: lastEventSeq, gt: lastIncluded.seq } },
+    });
+  }
+
+  let omittedArtifactCount = 0;
+  if (artifactsTruncated) {
+    const total = await prisma.agentArtifact.count({
+      where: { runId, ownerUserId: userId, projectId: run.projectId },
+    });
+    omittedArtifactCount = total - artifacts.length;
+  }
+
+  // Detect a run that changed during the read: still non-terminal, the event
+  // stream advanced past the boundary we froze above, or lists were truncated.
   const endEventSeq = await maxEventSeq(runId);
-  const limited = !RUN_TERMINAL.has(run.status) || endEventSeq > lastEventSeq;
+  const limited =
+    !RUN_TERMINAL.has(run.status) || endEventSeq > lastEventSeq || eventsTruncated || artifactsTruncated;
 
   const reportEvents: ReportEvent[] = events.map((event) => {
-    const { payload, parseError } = parseEventPayload(event.payloadJson);
-    return { seq: event.seq, type: event.type, payload, payloadParseError: parseError };
+    const { payload, parseError, oversize } = parseEventPayload(event.payloadJson, limits);
+    return { seq: event.seq, type: event.type, payload, payloadParseError: parseError, payloadOversize: oversize };
   });
 
-  const reportArtifacts = (artifacts ?? []).map((artifact) =>
-    toReportArtifact(
+  // Project every artifact first, then decide the aggregate verification budget
+  // *before* reading any bytes. Only eligible, budget-fitting artifacts are read.
+  const projections = artifacts.map((artifact) =>
+    projectArtifact(
       {
         id: artifact.id,
         name: artifact.name,
@@ -305,9 +517,30 @@ export async function buildReport(userId: string, runId: string): Promise<RunRep
         createdAt: artifact.createdAt,
       },
       runId,
+      limits,
     ),
   );
-  const resolvedArtifacts = await Promise.all(reportArtifacts);
+
+  const verificationTasks: Array<{ index: number; row: ArtifactRow }> = [];
+  let remainingVerifyBytes = limits.maxTotalVerifyBytes;
+  projections.forEach((projection, index) => {
+    if (!projection.verifiable) return;
+    if (projection.sizeBytes > remainingVerifyBytes) {
+      projection.ref.verification = "unverified";
+      projection.ref.verificationNote = "aggregate_budget_exceeded";
+      return;
+    }
+    remainingVerifyBytes -= projection.sizeBytes;
+    verificationTasks.push({ index, row: projection.row });
+  });
+
+  await mapWithConcurrency(verificationTasks, limits.maxVerifyConcurrency, async ({ index, row }) => {
+    const result = await verifyArtifactBytes(row, runId);
+    projections[index].ref.verification = result.verification;
+    projections[index].ref.verificationNote = result.verificationNote;
+  });
+
+  const resolvedArtifacts = projections.map((projection) => projection.ref);
 
   const reportRevision: ReportRevision | null = revision
     ? {
@@ -347,6 +580,11 @@ export async function buildReport(userId: string, runId: string): Promise<RunRep
       lastEventSeq,
       eventCount: reportEvents.length,
       limited,
+      eventsTruncated,
+      omittedEventCount,
+      includedEventSeq,
+      artifactsTruncated,
+      omittedArtifactCount,
     },
     evidenceScope,
     missing,
@@ -371,13 +609,14 @@ function renderArtifacts(report: RunReport): string {
   const rows = report.artifacts
     .map((a) => {
       const reasons = a.manifestReasons.length ? `（${a.manifestReasons.map(escapeHtml).join("；")}）` : "";
+      const note = a.verificationNote ? `（${escapeHtml(a.verificationNote)}）` : "";
       return `<tr>
 <td>${escapeHtml(a.ref)}</td>
 <td>${escapeHtml(a.name)}</td>
 <td>${escapeHtml(a.mediaType)}</td>
 <td>${escapeHtml(a.sizeBytes)}</td>
 <td><code>${escapeHtml(a.sha256)}</code></td>
-<td>${escapeHtml(a.verification)}${reasons}</td>
+<td>${escapeHtml(a.verification)}${reasons}${note}</td>
 </tr>`;
     })
     .join("\n");
@@ -389,7 +628,7 @@ function renderEvents(report: RunReport): string {
   const rows = report.events
     .map(
       (e) =>
-        `<tr><td>${escapeHtml(e.seq)}</td><td>${escapeHtml(e.type)}</td><td><pre>${escapeHtml(JSON.stringify(e.payload))}</pre></td><td>${e.payloadParseError ? "载荷 JSON 无法解析" : ""}</td></tr>`,
+        `<tr><td>${escapeHtml(e.seq)}</td><td>${escapeHtml(e.type)}</td><td><pre>${escapeHtml(JSON.stringify(e.payload))}</pre></td><td>${e.payloadParseError ? "载荷 JSON 无法解析" : ""}${e.payloadOversize ? "载荷超预算未解析" : ""}</td></tr>`,
     )
     .join("\n");
   return `<table><thead><tr><th>seq</th><th>type</th><th>载荷（已脱敏）</th><th>备注</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -404,6 +643,15 @@ export function renderReportHtml(report: RunReport): string {
   const outcome = report.scientificOutcome
     ? `<h2>科学结论状态</h2><p>${escapeHtml(report.scientificOutcome.state)}（已验证产物 ${report.scientificOutcome.verifiedArtifactCount}/${report.scientificOutcome.totalArtifactCount}）</p>`
     : "<h2>科学结论状态</h2><p>无（运行未成功完成，不输出成功科学结论）</p>";
+
+  const truncationRows = [
+    report.snapshot.eventsTruncated
+      ? `<tr><th>事件截断</th><td class="missing">已省略 ${escapeHtml(report.snapshot.omittedEventCount)} 条，实际纳入截止 seq=${escapeHtml(report.snapshot.includedEventSeq)}</td></tr>`
+      : "",
+    report.snapshot.artifactsTruncated
+      ? `<tr><th>产物截断</th><td class="missing">已省略 ${escapeHtml(report.snapshot.omittedArtifactCount)} 个</td></tr>`
+      : "",
+  ].join("\n");
 
   return `<!doctype html>
 <html lang="zh-CN">
@@ -430,6 +678,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-all}
 <tr><th>capturedAt</th><td>${escapeHtml(report.capturedAt)}</td></tr>
 <tr><th>事件截止游标 lastEventSeq</th><td>${escapeHtml(report.snapshot.lastEventSeq)}（共 ${escapeHtml(report.snapshot.eventCount)} 条）</td></tr>
 <tr><th>快照</th><td>${report.snapshot.limited ? '<span class="snapshot-limited">有限快照</span>' : "完整快照"}</td></tr>
+${truncationRows}
 <tr><th>证据范围</th><td>${report.evidenceScope.map(escapeHtml).join("、")}</td></tr>
 <tr><th>缺失项</th><td class="missing">${report.missing.length ? report.missing.map(escapeHtml).join("、") : "无"}</td></tr>
 </table>

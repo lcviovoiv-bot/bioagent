@@ -306,3 +306,186 @@ describe("run report route", () => {
     await db.$disconnect();
   });
 });
+
+describe("run report origin projection and resource budgets", () => {
+  async function seedArtifact(
+    db: PrismaClient,
+    runId: string,
+    userId: string,
+    projectId: string,
+    name: string,
+    bytes: Buffer,
+    metadata: Record<string, unknown> = { origin: { kind: "worker", runId } },
+  ) {
+    const manifest = await stageRunArtifact({ runId, ownerUserId: userId, projectId, name, mediaType: "text/plain", bytes, origin: { kind: "worker", runId } });
+    return db.agentArtifact.create({
+      data: {
+        runId, ownerUserId: userId, projectId, name: manifest.name, uri: manifest.uri,
+        mediaType: manifest.mediaType, sizeBytes: BigInt(manifest.sizeBytes), sha256: manifest.sha256,
+        metadataJson: JSON.stringify(metadata),
+      },
+    });
+  }
+
+  it("re-projects artifact origin to a whitelist and drops extra sensitive fields from JSON and HTML", async () => {
+    const { db, userId, projectId } = await seedUser();
+    const run = await db.agentRun.create({
+      data: { userId, projectId, status: "completed", engineVersion: "v1", idempotencyKey: `originproj-${seedCounter}`, inputHash: "a".repeat(64) },
+    });
+    await seedArtifact(db, run.id, userId, projectId, "proj.txt", Buffer.from("ok"), {
+      origin: { kind: "worker", runId: run.id, sourceUri: "s3://secret-bucket/x", debugSecret: "super-secret", rawArgs: { enzyme: "EcoRI" }, token: "tk" },
+      extraTop: "should-not-leak",
+    });
+    const report = await buildReport(userId, run.id);
+    assert.ok(report);
+    const origin = report.artifacts[0].origin as Record<string, unknown>;
+    assert.ok(origin);
+    assert.deepEqual(Object.keys(origin).sort(), ["kind", "runId"], "worker origin must only expose kind/runId");
+    assert.equal(origin.kind, "worker");
+    assert.equal(origin.runId, run.id);
+    assert.equal("sourceUri" in origin, false);
+    assert.equal("debugSecret" in origin, false);
+    assert.equal("rawArgs" in origin, false);
+    assert.equal("token" in origin, false);
+    assert.equal(report.artifacts[0].verification, "verified", "valid projected origin still verifies bytes");
+
+    const json = JSON.stringify(report);
+    assert.equal(json.includes("secret-bucket"), false);
+    assert.equal(json.includes("super-secret"), false);
+    assert.equal(json.includes("should-not-leak"), false);
+    const html = renderReportHtml(report);
+    assert.equal(html.includes("secret-bucket"), false);
+    assert.equal(html.includes("super-secret"), false);
+    assert.equal(html.includes("should-not-leak"), false);
+    await db.$disconnect();
+  });
+
+  it("projects native-tool and a1-output origins to their exact whitelisted shapes", async () => {
+    const { db, userId, projectId } = await seedUser();
+    const run = await db.agentRun.create({
+      data: { userId, projectId, status: "completed", engineVersion: "v1", idempotencyKey: `originshape-${seedCounter}`, inputHash: "a".repeat(64) },
+    });
+    await db.agentArtifact.create({
+      data: {
+        runId: run.id, ownerUserId: userId, projectId, name: "tool.bin", uri: `biogenius-artifact://sha256/${"1".repeat(64)}`,
+        mediaType: "text/plain", sizeBytes: BigInt(0), sha256: "1".repeat(64),
+        metadataJson: JSON.stringify({ origin: { kind: "native-tool", runId: run.id, toolName: "aligner", revision: 7, token: "x" } }),
+      },
+    });
+    await db.agentArtifact.create({
+      data: {
+        runId: run.id, ownerUserId: userId, projectId, name: "a1.bin", uri: `biogenius-artifact://sha256/${"2".repeat(64)}`,
+        mediaType: "text/plain", sizeBytes: BigInt(0), sha256: "2".repeat(64),
+        metadataJson: JSON.stringify({ origin: { kind: "a1-output", runId: run.id, revision: 3, toolName: "drop-me", sourceUri: "gs://x" } }),
+      },
+    });
+    const report = await buildReport(userId, run.id);
+    assert.ok(report);
+    const tool = report.artifacts.find((a) => a.name === "tool.bin");
+    const a1 = report.artifacts.find((a) => a.name === "a1.bin");
+    assert.ok(tool && a1);
+    assert.deepEqual(Object.keys(tool.origin as Record<string, unknown>).sort(), ["kind", "runId", "toolName"]);
+    assert.deepEqual(Object.keys(a1.origin as Record<string, unknown>).sort(), ["kind", "revision", "runId"]);
+    await db.$disconnect();
+  });
+
+  it("caps the event stream, exposes the real cutoff cursor and marks the snapshot limited", async () => {
+    const { db, userId, projectId } = await seedUser();
+    const run = await db.agentRun.create({
+      data: { userId, projectId, status: "completed", engineVersion: "v1", idempotencyKey: `manyevents-${seedCounter}`, inputHash: "a".repeat(64) },
+    });
+    const rows = Array.from({ length: 12 }, (_, i) => ({
+      id: `me-${run.id}-${i}`, runId: run.id, seq: i + 1, type: i === 11 ? "completed" : "tick", payloadJson: JSON.stringify({ n: i }),
+    }));
+    await db.agentRunEvent.createMany({ data: rows });
+    const report = await buildReport(userId, run.id, { maxEvents: 5 });
+    assert.ok(report);
+    assert.equal(report.snapshot.lastEventSeq, 12);
+    assert.equal(report.snapshot.eventCount, 5);
+    assert.equal(report.snapshot.eventsTruncated, true);
+    assert.equal(report.snapshot.omittedEventCount, 7);
+    assert.equal(report.snapshot.includedEventSeq, 5);
+    assert.equal(report.snapshot.limited, true);
+    assert.equal(report.events.length, 5);
+    assert.equal(report.events[4].seq, 5);
+    await db.$disconnect();
+  });
+
+  it("caps the artifact list and reports the exact omitted count", async () => {
+    const { db, userId, projectId } = await seedUser();
+    const run = await db.agentRun.create({
+      data: { userId, projectId, status: "completed", engineVersion: "v1", idempotencyKey: `manyart-${seedCounter}`, inputHash: "a".repeat(64) },
+    });
+    for (let i = 0; i < 5; i += 1) {
+      await seedArtifact(db, run.id, userId, projectId, `a${i}.txt`, Buffer.from(`b${i}`));
+    }
+    const report = await buildReport(userId, run.id, { maxArtifacts: 2 });
+    assert.ok(report);
+    assert.equal(report.artifacts.length, 2);
+    assert.equal(report.snapshot.artifactsTruncated, true);
+    assert.equal(report.snapshot.omittedArtifactCount, 3);
+    assert.equal(report.snapshot.limited, true);
+    await db.$disconnect();
+  });
+
+  it("enforces the aggregate byte budget before reading, leaving over-budget artifacts unverified", async () => {
+    const { db, userId, projectId } = await seedUser();
+    const run = await db.agentRun.create({
+      data: { userId, projectId, status: "completed", engineVersion: "v1", idempotencyKey: `budget-${seedCounter}`, inputHash: "a".repeat(64) },
+    });
+    const bytes = Buffer.from("x".repeat(10));
+    for (let i = 0; i < 4; i += 1) {
+      await seedArtifact(db, run.id, userId, projectId, `b${i}.txt`, bytes);
+    }
+    const report = await buildReport(userId, run.id, { maxTotalVerifyBytes: 25, maxInlineVerifyBytes: 100 });
+    assert.ok(report);
+    const verified = report.artifacts.filter((a) => a.verification === "verified");
+    const budgeted = report.artifacts.filter((a) => a.verificationNote === "aggregate_budget_exceeded");
+    assert.equal(verified.length, 2, "two 10-byte artifacts fit within the 25-byte budget");
+    assert.equal(budgeted.length, 2, "the remaining two exceed the aggregate budget");
+    for (const a of budgeted) assert.equal(a.verification, "unverified");
+    await db.$disconnect();
+  });
+
+  it("refuses oversized event payload and artifact metadata before parsing them", async () => {
+    const { db, userId, projectId } = await seedUser();
+    const run = await db.agentRun.create({
+      data: { userId, projectId, status: "completed", engineVersion: "v1", idempotencyKey: `oversize-${seedCounter}`, inputHash: "a".repeat(64) },
+    });
+    await db.agentRunEvent.create({
+      data: { id: `bigp-${run.id}`, runId: run.id, seq: 1, type: "probe", payloadJson: JSON.stringify({ blob: "y".repeat(5000) }) },
+    });
+    await db.agentArtifact.create({
+      data: {
+        runId: run.id, ownerUserId: userId, projectId, name: "meta.txt", uri: `biogenius-artifact://sha256/${"e".repeat(64)}`,
+        mediaType: "text/plain", sizeBytes: BigInt(0), sha256: "e".repeat(64),
+        metadataJson: JSON.stringify({ origin: { kind: "worker", runId: run.id }, blob: "z".repeat(5000) }),
+      },
+    });
+    const report = await buildReport(userId, run.id, { maxEventPayloadChars: 100, maxMetadataChars: 100 });
+    assert.ok(report);
+    assert.equal(report.events[0].payloadOversize, true);
+    assert.equal(report.events[0].payloadParseError, false);
+    assert.deepEqual(report.events[0].payload, {});
+    assert.equal(report.artifacts[0].metadataOversize, true);
+    assert.equal(report.artifacts[0].metadataParseError, false);
+    assert.equal(report.artifacts[0].origin, null);
+    assert.equal(report.artifacts[0].verification, "unverified");
+    assert.equal(report.artifacts[0].verificationNote, "metadata_oversize");
+    await db.$disconnect();
+  });
+
+  it("never marks an artifact verified when its bytes are unavailable on read", async () => {
+    const { db, userId, projectId } = await seedUser();
+    const run = await db.agentRun.create({
+      data: { userId, projectId, status: "completed", engineVersion: "v1", idempotencyKey: `missing-${seedCounter}`, inputHash: "a".repeat(64) },
+    });
+    await seedArtifact(db, run.id, userId, projectId, "gone.txt", Buffer.from("gone"));
+    await rm(join(artifactRoot, run.id), { recursive: true, force: true });
+    const report = await buildReport(userId, run.id);
+    assert.ok(report);
+    assert.equal(report.artifacts[0].verification, "unverified");
+    assert.equal(report.artifacts[0].verificationNote, "artifact_missing");
+    await db.$disconnect();
+  });
+});
