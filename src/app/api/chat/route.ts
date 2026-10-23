@@ -7,7 +7,7 @@ import type { ClarificationError, ClarificationState } from "@/lib/agent/clarifi
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 
 /** Shared error envelope for JSON errors: `code/message/retryable`. */
-export function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
+function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
   return { code: e.code, message: e.message, retryable: e.retryable };
 }
 
