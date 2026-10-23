@@ -1,8 +1,8 @@
 {
-  "captured_at": "2026-10-23T08:23:10.195725+08:00",
+  "captured_at": "2026-10-23",
   "timezone": "Asia/Shanghai",
   "repository": "https://github.com/lcviovoiv-bot/BioGenius",
-  "main_sha": "6b372af3ee2797860febf589fa1bc4cf7a6e5b6f",
+  "main_sha": "2cf55633708cf5b1fd02153eb925ddd8cded4779",
   "implementation_baseline": {
     "pr": 187,
     "sha": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
@@ -3683,5 +3683,50 @@
       "headRefOid": "a0c8495409d34329ac44c63098037316882e548e"
     }
   ],
-  "refreshed_at": "2026-10-23"
+  "refreshed_at": "2026-10-23",
+  "previous_main_snapshots": [
+    {
+      "main_sha": "6b372af3ee2797860febf589fa1bc4cf7a6e5b6f",
+      "captured_at": "2026-10-23T08:23:10.195725+08:00"
+    }
+  ],
+  "v29_delivery_heads": {
+    "WorkBuddy-1": {
+      "pr": 221,
+      "head_sha": "d07af74a122f6a5a63ee4e5876012d855efcf10b",
+      "status": "awaiting_review"
+    },
+    "WorkBuddy-2": {
+      "pr": 228,
+      "head_sha": "6b601c357999bd5b444d5a70811449605507eacb",
+      "status": "awaiting_review"
+    },
+    "WorkBuddy-3": {
+      "pr": 224,
+      "head_sha": "6ec6f01d23574e6ddc86d0b5162f48ee458702cd",
+      "status": "awaiting_review"
+    },
+    "WorkBuddy-4": {
+      "pr": 225,
+      "head_sha": "0007049e31602f94b88a6e20cab17a2e11db2aff",
+      "status": "awaiting_review"
+    },
+    "WorkBuddy-5": {
+      "pr": 227,
+      "head_sha": "9f206d789772f6f1a1f7bca0ba3d8a4848aa71f2",
+      "status": "awaiting_review"
+    },
+    "WorkBuddy-6": {
+      "pr": 226,
+      "head_sha": "e44ecddf25218375100786ffc84875b5d62bfacf",
+      "status": "awaiting_review"
+    }
+  },
+  "main_merged_prs_20261023": [
+    215,
+    217,
+    219,
+    223,
+    218
+  ]
 }

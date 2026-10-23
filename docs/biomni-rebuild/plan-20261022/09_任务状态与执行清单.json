@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "snapshot_at": "2026-10-23T08:23:10.195725+08:00",
+  "snapshot_at": "2026-10-23",
   "scope": "P0-P11 / T00-T38 / A01-A17 unchanged",
   "supersedes_status_only": [
     "../02_任务清单.json",
