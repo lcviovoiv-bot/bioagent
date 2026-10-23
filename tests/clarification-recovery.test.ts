@@ -810,6 +810,48 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
     assert.equal(laterRecord?.record.status, "pending", "a later turn's pending card must stay live, not be superseded");
     await prisma.$disconnect();
   });
+  it("keeps cards inserted after the durable result even at the exact same timestamp", async () => {
+    const prisma = new PrismaClient();
+    try {
+      const recovery = await import("../src/lib/agent/clarification-recovery");
+      const state = await import("../src/lib/agent/clarification-state");
+      const at = new Date();
+      const thread = await prisma.conversation.create({ data: { userId: OWNER, title: "same timestamp recovery" } });
+      const earlier = "cl_rec_tie_earlier_1", active = "cl_rec_tie_active_1", later = "cl_rec_tie_later_1";
+      await createCardMessage({ prisma, conversationId: thread.id, cardId: earlier, createdAt: at });
+      await createCardMessage({ prisma, conversationId: thread.id, cardId: active, createdAt: at });
+      const claim = await claimCard(prisma, thread.id, active);
+      await prisma.message.create({ data: {
+        conversationId: thread.id, role: "assistant", content: "result", createdAt: at,
+        payload: JSON.stringify({ cards: [], clarificationResult: { cardId: active, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash } }),
+      } });
+      await createCardMessage({ prisma, conversationId: thread.id, cardId: later, createdAt: at });
+      const outcome = await recovery.recoverClarificationIfComplete({ userId: OWNER, conversationId: thread.id, cardId: active, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash });
+      assert.equal(outcome.kind, "recovered");
+      const records = await state.listClarificationRecords({ userId: OWNER, conversationId: thread.id });
+      assert.equal(records.find((r) => r.card.id === earlier)?.record.status, "superseded");
+      assert.equal(records.find((r) => r.card.id === active)?.record.status, "submitted");
+      assert.equal(records.find((r) => r.card.id === later)?.record.status, "pending");
+    } finally { await prisma.$disconnect(); }
+  });
+
+  it("does not clean cards against a missing or foreign conversation result boundary", async () => {
+    const prisma = new PrismaClient();
+    try {
+      const state = await import("../src/lib/agent/clarification-state");
+      const thread = await prisma.conversation.create({ data: { userId: OWNER, title: "boundary scope" } });
+      const other = await prisma.conversation.create({ data: { userId: OWNER, title: "other boundary scope" } });
+      const cardId = "cl_rec_foreign_boundary_1";
+      await createCardMessage({ prisma, conversationId: thread.id, cardId });
+      const foreign = await prisma.message.create({ data: { conversationId: other.id, role: "assistant", content: "foreign result" } });
+      for (const beforeMessageId of ["missing-boundary", foreign.id]) {
+        assert.equal(await state.supersedePendingCards({ userId: OWNER, conversationId: thread.id, beforeMessageId }), 0);
+      }
+      const records = await state.listClarificationRecords({ userId: OWNER, conversationId: thread.id });
+      assert.equal(records.find((r) => r.card.id === cardId)?.record.status, "pending");
+    } finally { await prisma.$disconnect(); }
+  });
+
 });
 
 /** Claim a card (→processing) and persist its user turn, returning the claim. */

@@ -122,7 +122,7 @@ async function findResultMessage(input: {
   cardId: string;
   submissionId: string;
   canonicalHash: string;
-}): Promise<{ reply: string; cards: unknown[]; createdAt: Date } | null> {
+}): Promise<{ messageId: string; reply: string; cards: unknown[] } | null> {
   const rows = await prisma.message.findMany({
     where: {
       conversationId: input.conversationId,
@@ -130,7 +130,7 @@ async function findResultMessage(input: {
       role: "assistant",
     },
     orderBy: { createdAt: "asc" },
-    select: { content: true, payload: true, createdAt: true },
+    select: { id: true, content: true, payload: true },
   });
   for (const row of rows) {
     let parsed: unknown;
@@ -152,7 +152,7 @@ async function findResultMessage(input: {
     // array (or with a non-array) is a partial/unknown side effect, not a
     // finished turn to replay.
     if (!Array.isArray(record.cards)) continue;
-    return { reply: row.content, cards: record.cards, createdAt: row.createdAt };
+    return { messageId: row.id, reply: row.content, cards: record.cards };
   }
   return null;
 }
@@ -216,7 +216,7 @@ export async function recoverClarificationIfComplete(input: {
     conversationId: input.conversationId,
     userId: input.userId,
     keepCardId: input.cardId,
-    before: result.createdAt,
+    beforeMessageId: result.messageId,
   });
 
   const completed = await completeClarificationSubmission({
