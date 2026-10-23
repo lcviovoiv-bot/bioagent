@@ -365,6 +365,8 @@ export async function supersedePendingCards(input: {
    *  a later turn stay live, so a recovery of an older card never clobbers a
    *  newer pending card that a subsequent turn legitimately produced. */
   before?: Date;
+  /** SQLite insertion boundary, evaluated atomically with the payload CAS. */
+  beforeMessageId?: string;
 }): Promise<number> {
   const records = await listClarificationRecords({
     conversationId: input.conversationId,
@@ -378,7 +380,27 @@ export async function supersedePendingCards(input: {
     if (input.before && record.createdAt.getTime() > input.before.getTime()) continue;
     const payload = parsePayload(record.rawPayload);
     payload.clarification = { ...record.record, status: "superseded" };
-    if (await writePayload(record.messageId, record.rawPayload, payload)) count++;
+    if (input.beforeMessageId) {
+      // Do not infer turn order from millisecond timestamps or random message ids.
+      // Compare current SQLite insertion order in the same statement as the CAS;
+      // rowid is only a runtime predicate, never persisted as a cross-migration id.
+      const changed = await prisma.$executeRaw`
+        UPDATE "Message" SET "payload" = ${JSON.stringify(payload)}
+        WHERE "id" = ${record.messageId}
+          AND "conversationId" = ${input.conversationId}
+          AND "payload" = ${record.rawPayload}
+          AND "Message".rowid < (
+            SELECT boundary.rowid FROM "Message" AS boundary
+            WHERE boundary."id" = ${input.beforeMessageId}
+              AND boundary."conversationId" = ${input.conversationId}
+          )
+          AND EXISTS (
+            SELECT 1 FROM "Conversation" AS owner
+            WHERE owner."id" = ${input.conversationId} AND owner."userId" = ${input.userId}
+          )
+      `;
+      if (changed === 1) count++;
+    } else if (await writePayload(record.messageId, record.rawPayload, payload)) count++;
   }
   return count;
 }
