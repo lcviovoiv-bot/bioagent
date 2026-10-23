@@ -93,14 +93,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
           const entries = visible.filter((entry) => entry.group === group);
           if (!entries.length) return null;
           return <details key={group} open className="group mb-3">
-            <summary className="mb-1 flex cursor-pointer list-none items-center justify-between px-2 py-1.5 text-[10px] font-medium tracking-wide text-muted-foreground">{group}<ChevronDown size={12} className="transition-transform group-open:rotate-0 -rotate-90" /></summary>
+            <summary className="mb-1 flex cursor-pointer list-none items-center justify-between px-2 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground">{group}<ChevronDown size={12} className="transition-transform group-open:rotate-0 -rotate-90" /></summary>
             <div className="space-y-0.5">{entries.map((entry) => <Link key={entry.id} href={entry.href} onClick={() => setMobileOpen(false)} aria-current={pathname === entry.href ? "page" : undefined}
-              className={cn("flex min-h-8 items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors", pathname === entry.href ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}>
+              className={cn("flex min-h-9 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] transition-colors", pathname === entry.href ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}>
               <span className="truncate">{entry.name}</span>{pathname === entry.href && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
             </Link>)}</div>
           </details>;
         })}
-        {visible.length === 0 && <p className="px-2 py-6 text-xs text-muted-foreground">没有匹配的模块。</p>}
+        {visible.length === 0 && <p className="px-2 py-6 text-[13px] text-muted-foreground">没有匹配的模块。</p>}
       </nav>
       <div className="shrink-0 border-t border-border p-3">
         <Link href="/ops" className="mb-3 flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-muted-foreground hover:bg-accent"><Settings2 size={14} />运维与客户服务<ChevronRight size={12} className="ml-auto" /></Link>
