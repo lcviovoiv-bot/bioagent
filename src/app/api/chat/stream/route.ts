@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { clarificationCodeMessage, ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib/agent/engine";
 import { preflightClarificationSubmission } from "@/lib/agent/clarification-state";
+import { recoverProcessingTurn } from "@/lib/agent/clarification-recovery";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 
@@ -56,6 +57,23 @@ export async function POST(req: Request) {
       submission: body.clarification,
     });
     if (preflight.kind === "error") {
+      // A stuck `processing` card whose result is already persisted can be
+      // replayed right now (no model, no plan, no charge) instead of returning
+      // a forever-stuck 409. Otherwise keep the preflight HTTP error.
+      if (preflight.code === "clarification_processing") {
+        const recovery = await recoverProcessingTurn({
+          userId,
+          conversationId: body.conversationId,
+          submission: body.clarification,
+        });
+        if (recovery.kind === "recovered") {
+          return sse(async (send) => {
+            send("reply", { reply: recovery.reply });
+            send("cards", { cards: recovery.cards });
+            send("done", { conversationId: body.conversationId, clarificationState: recovery.state, replayed: true });
+          });
+        }
+      }
       // Shared `ClarificationError` envelope: code/message/retryable. The code
       // string carries the `clarification_` prefix from the shared contract.
       return NextResponse.json(

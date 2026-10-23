@@ -494,25 +494,33 @@ describe("POST /api/chat — retry after a persisted draft is idempotent (CTRL-2
       assert.equal(afterFirst.available, before.available, "wallet available unchanged");
 
       // 3. Same submissionId + same content retry must NOT create a second plan.
+      //    The result is already durable (assistant row + plan), so the retry
+      //    now RECOVERS it side-effect-free instead of reporting a forever 409.
       const retry = await call("/api/chat", {
         body: { query: "提交澄清回答", conversationId, clarification: submission },
       });
-      assert.equal(retry.status, 409);
-      const retryBody = (await retry.json()) as { code: string; retryable: boolean };
-      assert.equal(retryBody.code, "clarification_processing");
-      assert.equal(retryBody.retryable, true);
+      assert.equal(retry.status, 200);
+      const retryBody = (await retry.json()) as {
+        replayed: boolean;
+        reply: string;
+        clarificationState: { status: string; submissionId: string };
+      };
+      assert.equal(retryBody.replayed, true, "the durable result is replayed, not re-run");
+      assert.equal(retryBody.clarificationState.status, "submitted");
+      assert.equal(retryBody.clarificationState.submissionId, "retry-1");
+      assert.ok(retryBody.reply.length > 0, "the recovered turn returns the persisted answer");
 
       const afterRetry = await counts(prisma);
-      assert.equal(afterRetry.plans, afterFirst.plans, "retry must not duplicate the plan (1, not 2)");
-      assert.equal(afterRetry.frozen, before.frozen, "wallet freeze unchanged after retry");
-      assert.equal(afterRetry.available, before.available, "wallet available unchanged after retry");
+      assert.equal(afterRetry.plans, afterFirst.plans, "recovery must not duplicate the plan (1, not 2)");
+      assert.equal(afterRetry.frozen, before.frozen, "wallet freeze unchanged after recovery");
+      assert.equal(afterRetry.available, before.available, "wallet available unchanged after recovery");
 
-      // The card is a durable recovery point: still processing, never reopened.
+      // Recovery promoted the card to submitted without reopening it as pending.
       const state = await import("../src/lib/agent/clarification-state");
       const records = await state.listClarificationRecords({ conversationId, userId: OWNER });
       const record = records.find((entry) => entry.card.id === card.id)!;
       assert.ok(record, "card record still present");
-      assert.equal(record.record.status, "processing", "claim kept processing, not reopened as pending");
+      assert.equal(record.record.status, "submitted", "recovery completed the card instead of leaving it processing");
     } finally {
       await prisma.projectFile.deleteMany({ where: { projectId } });
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);

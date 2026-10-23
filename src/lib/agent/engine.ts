@@ -52,6 +52,7 @@ import {
   supersedePendingCards,
   type ClaimResult,
 } from "@/lib/agent/clarification-state";
+import { recoverProcessingTurn } from "@/lib/agent/clarification-recovery";
 import {
   type ClarificationAnswer,
   type ClarificationCard,
@@ -910,6 +911,18 @@ export async function runZhisheng(input: {
               },
             }
           : {}),
+        // Bind this result to the answered submission so a crash between this
+        // write and `completeClarificationSubmission` can be recovered by
+        // replaying the durable result instead of re-running the turn.
+        ...(input.clarification
+          ? {
+              clarificationResult: {
+                cardId: input.clarification.cardId,
+                submissionId: input.clarification.submissionId,
+                canonicalHash: input.clarification.canonicalHash,
+              },
+            }
+          : {}),
       }),
     },
   });
@@ -1077,6 +1090,30 @@ export async function runClarificationTurn(input: {
     submission: input.submission,
   });
   if (claim.kind === "error") {
+    // A `processing` claim is the crash window: `runZhisheng` may have fully
+    // persisted the assistant result but never completed the card. Replay that
+    // durable result side-effect-free instead of reporting a forever-stuck 409.
+    if (claim.code === "clarification_processing") {
+      const recovery = await recoverProcessingTurn({
+        userId: input.userId,
+        conversationId: input.conversationId,
+        submission: input.submission,
+      });
+      if (recovery.kind === "recovered") {
+        return {
+          reply: recovery.reply,
+          cards: recovery.cards as ChatCard[],
+          conversationId: input.conversationId,
+          clarificationState: recovery.state,
+          replayed: true,
+        };
+      }
+      // Same submissionId with different canonical content is a competing
+      // answer for an already-claimed card, not an in-flight retry.
+      if (recovery.kind === "not_recoverable" && recovery.reason === "content_mismatch") {
+        throw new ClarificationHttpError(409, "clarification_conflict", false);
+      }
+    }
     throw new ClarificationHttpError(claim.status, claim.code, claim.retryable ?? false);
   }
   if (claim.kind === "replay") {
