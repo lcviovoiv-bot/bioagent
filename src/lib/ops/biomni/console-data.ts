@@ -148,7 +148,16 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
     const map = new Map(members.map((m) => [m.organizationId, m._count._all]));
     result = page(rows, query, (r) => ({ ...r, createdAt: r.createdAt.toISOString(), members: map.get(r.id) ?? 0 }), C.organizations, { total, source: "Organization + active OrganizationMember", metrics: [{ label: "组织", value: total }] }, true);
   } else if (query.section === "organization-plans") {
-    const where = query.q ? { organizationId: { contains: query.q } } : {};
+    // The UI renders the joined organization name (not the raw id), so search must
+    // resolve `q` against both the organization id and its display name before
+    // filtering entitlements. When `q` is empty we keep the full, unfiltered scope.
+    const matchingOrganizationIds = query.q
+      ? (await db.organization.findMany({
+          where: { OR: [{ id: { contains: query.q } }, { name: { contains: query.q } }] },
+          select: { id: true },
+        })).map((r) => r.id)
+      : null;
+    const where = matchingOrganizationIds ? { organizationId: { in: matchingOrganizationIds } } : {};
     const [entitlements, total] = await Promise.all([
       db.organizationEntitlement.findMany({ where, orderBy: [{ updatedAt: "desc" }, { organizationId: "asc" }], skip: query.skip, take: query.take, select: { organizationId: true, dailyLimitFen: true, maxConcurrent: true, maxCpuCores: true, maxMemoryMb: true, timezone: true } }),
       db.organizationEntitlement.count({ where }),
@@ -164,10 +173,14 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
       organization: org.get(r.organizationId) ?? r.organizationId, dailyLimitFen: r.dailyLimitFen,
       maxConcurrent: r.maxConcurrent, maxCpuCores: r.maxCpuCores, maxMemoryMb: r.maxMemoryMb, timezone: r.timezone,
     }));
-    result = page(rows, query, (r) => r, C.plans, { source: "OrganizationEntitlement + OrganizationUsageWindow", total, metrics: [
-      { label: "匹配组织额度", value: total },
-      { label: "本页组织历史窗口", value: [...usage.values()].reduce((n, r) => n + r._count._all, 0), hint: "当前页组织的历史窗口数，非本日已用额度" },
-    ] }, true);
+    result = page(rows, query, (r) => r, C.plans, {
+      source: "OrganizationEntitlement + OrganizationUsageWindow", total,
+      notice: "日额度（元）为 null 表示该组织未设日额度上限（不等同于额度为 0 或已用尽）。",
+      metrics: [
+        { label: "匹配组织额度", value: total },
+        { label: "本页组织历史窗口", value: [...usage.values()].reduce((n, r) => n + r._count._all, 0), hint: "当前页组织的历史窗口数，非本日已用额度" },
+      ],
+    }, true);
   } else if (["credits", "billing-usage"].includes(query.section)) {
     if (query.section === "credits") {
       const where = { ...(query.status ? { kind: query.status } : {}), ...(query.q ? { OR: [{ userId: { contains: query.q } }, { kind: { contains: query.q } }] } : {}) };

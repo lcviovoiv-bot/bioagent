@@ -160,6 +160,57 @@ describe("BioAgent admin console read API", () => {
     await db.$disconnect();
   });
 
+  it("searches organization plans by organization name and preserves null daily limits", async () => {
+    const { db, suffix, superToken, user } = await setup();
+    const uncapped = await db.organization.create({ data: { name: `Acme Genomics ${suffix}`, slug: `acme-${suffix}`, ownerUserId: user.id } });
+    const capped = await db.organization.create({ data: { name: `Beta Labs ${suffix}`, slug: `beta-${suffix}`, ownerUserId: user.id } });
+    await db.organizationEntitlement.create({ data: { organizationId: uncapped.id, dailyLimitFen: null, maxConcurrent: 4, maxCpuCores: 16, maxMemoryMb: 65536, timezone: "Asia/Shanghai" } });
+    await db.organizationEntitlement.create({ data: { organizationId: capped.id, dailyLimitFen: 7500, maxConcurrent: 2, maxCpuCores: 8, maxMemoryMb: 32768, timezone: "Asia/Shanghai" } });
+
+    // The displayed column is the joined organization name, so a name search must hit.
+    const byName = await getConsole(request(`/api/ops/biomni/console?section=organization-plans&q=${encodeURIComponent(`Acme Genomics ${suffix}`)}`, superToken));
+    assert.equal(byName.status, 200);
+    const byNameBody = await byName.json();
+    assert.equal(byNameBody.total, 1);
+    assert.equal(byNameBody.rows[0].organization, `Acme Genomics ${suffix}`);
+    assert.equal(byNameBody.rows[0].dailyLimitFen, null);
+    assert.ok(byNameBody.notice.includes("null"), "null 日额度语义须在 notice 中说明");
+
+    // Searching by the raw organization id keeps working.
+    const byId = await getConsole(request(`/api/ops/biomni/console?section=organization-plans&q=${encodeURIComponent(capped.id)}`, superToken));
+    assert.equal(byId.status, 200);
+    const byIdBody = await byId.json();
+    assert.equal(byIdBody.total, 1);
+    assert.equal(byIdBody.rows[0].dailyLimitFen, 7500);
+
+    // Empty query returns both, without fabricating a zero allowance.
+    const all = await getConsole(request("/api/ops/biomni/console?section=organization-plans", superToken));
+    const allBody = await all.json();
+    assert.equal(allBody.total, 2);
+    assert.equal(allBody.rows.find((row: { organization: string }) => row.organization === `Acme Genomics ${suffix}`).dailyLimitFen, null);
+    await db.$disconnect();
+  });
+
+  it("aligns search fields with displayed columns for searchable sections", async () => {
+    const { db, suffix, superToken, user } = await setup();
+    const namedUser = await db.user.create({
+      data: { id: `searchable-user-${suffix}`, nickname: "Searchable User", orgName: `Searchable User Org ${suffix}`, phone: `138${String(Date.now()).slice(-8)}`, passwordHash: hashPassword("test-only") },
+    });
+    await db.organization.create({ data: { name: `Searchable Org ${suffix}`, slug: `searchable-${suffix}`, ownerUserId: user.id } });
+    // users: orgName is rendered as the "organization" column, so it must be searchable.
+    const byOrgName = await getConsole(request(`/api/ops/biomni/console?section=users&q=${encodeURIComponent(`Searchable User Org ${suffix}`)}`, superToken));
+    const byOrgNameBody = await byOrgName.json();
+    assert.equal(byOrgNameBody.total, 1);
+    assert.equal(byOrgNameBody.rows[0].organization, `Searchable User Org ${suffix}`);
+    assert.equal(byOrgNameBody.rows[0].nickname, namedUser.nickname);
+    // enterprise-orgs: name is displayed and searchable.
+    const byOrg = await getConsole(request(`/api/ops/biomni/console?section=enterprise-orgs&q=${encodeURIComponent(`Searchable Org ${suffix}`)}`, superToken));
+    const byOrgBody = await byOrg.json();
+    assert.equal(byOrgBody.total, 1);
+    assert.equal(byOrgBody.rows[0].name, `Searchable Org ${suffix}`);
+    await db.$disconnect();
+  });
+
   it("returns the same safe envelope for all 28 catalog sections", async () => {
     const { db, superToken } = await setup();
     const sections = [
