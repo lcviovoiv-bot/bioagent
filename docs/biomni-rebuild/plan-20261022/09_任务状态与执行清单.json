@@ -2296,8 +2296,10 @@
       "priority": "P2",
       "problem": "触发器条件OR改AND仍通过逐谓词regex，就绪判断误报",
       "fix": "与可信迁移绑定完整规范化SQL/结构验证",
-      "repro": "source-reviewed; no independent new-head test execution claimed",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/232#issuecomment-6361104814"
+      "repro": "Real SQLite regression baseline2pass6fail; after fix8pass.",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/232#issuecomment-6361104814",
+      "coordinator_patch_sha": "baa059653f4565a610752bb2ce6c05032ad2d967",
+      "review_status": "fixed in212; remains open on232 until patch transfer and exact-head local regression"
     },
     {
       "id": "CTRL-233-origin-projection",
