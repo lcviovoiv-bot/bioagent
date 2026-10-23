@@ -1,0 +1,1 @@
+{"run_id":"ff022398-998d-4fd2-be20-de37a328e805","status":"indexed","process":"NFCORE_FETCHNGS:FETCHNGS:SRA_FASTQ_FTP","outputs":[{"relative_path":"fastq/SRX6725035_SRR9984183.fastq.gz","size":605358,"file_count":null},{"relative_path":"fastq/md5/SRX6725035_SRR9984183.fastq.gz.md5","size":65,"file_count":null}],"total":2,"truncated":false,"sampled":false}

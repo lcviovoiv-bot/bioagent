@@ -1,0 +1,2 @@
+HTTP 401
+{"detail":"Missing Basic auth","status_code":401,"request_id":"16ec4488-744a-42fa-b091-2304034178aa"}

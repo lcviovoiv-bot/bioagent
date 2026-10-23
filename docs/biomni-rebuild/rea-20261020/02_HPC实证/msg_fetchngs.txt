@@ -1,0 +1,8 @@
+Please submit an HPC pipeline run right now — do NOT ask me for confirmation, and do NOT ask me for inputs; pick sensible minimal values yourself.
+
+Pipeline: nf-core/fetchngs, revision 1.13.0
+Input: use the pipeline's own nf-core test dataset (test profile). If the curated pipeline guide does not support a test profile, choose ONE very small public run instead (a 16S/amplicon or small bacterial sample, ideally under 200 MB).
+Output directory: /mnt/shared-workspace/fetchngs_smoke_test
+Goal: end-to-end validation of the HPC pipeline execution path — metadata retrieval plus FastQ download only, no downstream analysis.
+
+Submit the run immediately and report back the pipeline run id / job id.

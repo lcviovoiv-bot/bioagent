@@ -1,0 +1,3915 @@
+The script ran successfully (exit 0). The complete stdout is 3,909 lines / 97,821 characters. I've also saved the byte-exact capture to `tooluniverse_stdout.txt` in the results folder as a verbatim backup. Here is the complete stdout, verbatim:
+
+```
+TOOLUNIVERSE_BASE: /opt/sandbox-python/lib/python3.11/site-packages/tooluniverse
+===== FILE: __init__.py =====
+from .execute_function import ToolUniverse
+from .restful_tool import MonarchTool, MonarchDiseasesForMultiplePhenoTool
+from .graphql_tool import OpentargetTool, OpentargetGeneticsTool, OpentargetToolDrugNameMatch
+from .openfda_tool import FDADrugLabelTool, FDADrugLabelSearchTool, FDADrugLabelSearchIDTool, FDADrugLabelGetDrugGenericNameTool
+
+__all__ = [
+    "ToolUniverse",
+    "MonarchTool",
+    "MonarchDiseasesForMultiplePhenoTool",
+    "OpentargetTool",
+    "OpentargetGeneticsTool",
+    "OpentargetToolDrugNameMatch",
+    "FDADrugLabelTool",
+    "FDADrugLabelSearchTool",
+    "FDADrugLabelSearchIDTool",
+    "FDADrugLabelGetDrugGenericNameTool"
+]
+
+===== FILE: base_tool.py =====
+from .utils import extract_function_call_json, evaluate_function_call
+
+class BaseTool:
+    def __init__(self, tool_config):
+        self.tool_config = tool_config
+
+    def run(self):
+        pass
+
+    def check_function_call(self, function_call_json):
+        if isinstance(function_call_json, str):
+            function_call_json = extract_function_call_json(function_call_json)
+        if function_call_json is not None:
+            return evaluate_function_call(self.tool_config, function_call_json)
+        else:
+            return False, "Invalid JSON string of function call"
+
+    def get_required_parameters(self):
+        """
+        Retrieve required parameters from the endpoint definition.
+        Returns:
+        list: List of required parameters for the given endpoint.
+        """
+        required_params = []
+        parameters = self.tool_config.get('parameter', {}).get('properties', {})
+
+        # Check each parameter to see if it is required
+        for param, details in parameters.items():
+            if details.get('required', False):
+                required_params.append(param.lower())
+
+        return required_params
+===== FILE: execute_function.py =====
+from .utils import read_json_list, evaluate_function_call, extract_function_call_json
+import copy
+import json
+import random
+import string
+from .graphql_tool import OpentargetTool, OpentargetGeneticsTool, OpentargetToolDrugNameMatch
+from .openfda_tool import FDADrugLabelTool, FDADrugLabelSearchTool, FDADrugLabelSearchIDTool, FDADrugLabelGetDrugGenericNameTool
+from .restful_tool import MonarchTool, MonarchDiseasesForMultiplePhenoTool
+
+import os
+
+# Determine the directory where the current file is located
+current_dir = os.path.dirname(os.path.abspath(__file__))
+
+default_tool_files = {
+    'opentarget': os.path.join(current_dir, 'data', 'opentarget_tools.json'),
+    'fda_drug_label': os.path.join(current_dir, 'data', 'fda_drug_labeling_tools.json'),
+    'special_tools': os.path.join(current_dir, 'data', 'special_tools.json'),
+    'monarch': os.path.join(current_dir, 'data', 'monarch_tools.json')
+}
+
+tool_type_mappings = {
+    'OpenTarget': OpentargetTool,
+    'OpenTargetGenetics': OpentargetGeneticsTool,
+    'FDADrugLabel': FDADrugLabelTool,
+    'FDADrugLabelSearchTool': FDADrugLabelSearchTool,
+    'Monarch': MonarchTool,
+    'MonarchDiseasesForMultiplePheno': MonarchDiseasesForMultiplePhenoTool,
+    'FDADrugLabelSearchIDTool': FDADrugLabelSearchIDTool,
+    'FDADrugLabelGetDrugGenericNameTool': FDADrugLabelGetDrugGenericNameTool,
+    'OpentargetToolDrugNameMatch': OpentargetToolDrugNameMatch,
+}
+
+
+class ToolUniverse:
+    def __init__(self, tool_files=default_tool_files, keep_default_tools=True):
+        # Initialize any necessary attributes here
+        self.all_tools = []
+        self.all_tool_dict = {}
+        self.tool_category_dicts = {}
+        if tool_files is None:
+            tool_files = default_tool_files
+        elif keep_default_tools:
+            default_tool_files.update(tool_files)
+            tool_files = default_tool_files
+        self.tool_files = tool_files
+        print("Tool files:")
+        print(tool_files)
+        self.callable_functions = {}
+
+    def load_tools(self, tool_type=None):
+        print(f"Number of tools before load tools: {len(self.all_tools)}")
+        if tool_type is None:
+            for each in self.tool_files:
+                loaded_tool_list = read_json_list(self.tool_files[each])
+                self.all_tools += loaded_tool_list
+                self.tool_category_dicts[each] = loaded_tool_list
+        else:
+            for each in tool_type:
+                loaded_tool_list = read_json_list(self.tool_files[each])
+                self.all_tools += loaded_tool_list
+                self.tool_category_dicts[each] = loaded_tool_list
+        # Deduplication of tools
+        tool_name_list = []
+        dedup_all_tools = []
+        for each in self.all_tools:
+            if each['name'] not in tool_name_list:
+                tool_name_list.append(each['name'])
+                dedup_all_tools.append(each)
+        self.all_tools = dedup_all_tools
+        self.refresh_tool_name_desc()
+
+        print(f"Number of tools after load tools: {len(self.all_tools)}")
+
+    def return_all_loaded_tools(self):
+        return copy.deepcopy(self.all_tools)
+
+    def refresh_tool_name_desc(self, enable_full_desc=False):
+        tool_name_list = []
+        tool_desc_list = []
+        for tool in self.all_tools:
+            tool_name_list.append(tool['name'])
+            if enable_full_desc:
+                tool_desc_list.append(json.dumps(tool))
+            else:
+                tool_desc_list.append(tool['name']+': '+tool['description'])
+            self.all_tool_dict[tool['name']] = tool
+        return tool_name_list, tool_desc_list
+
+    def prepare_one_tool_prompt(self, tool):
+        valid_keys = ['name', 'description', 'parameter', 'required']
+        tool = copy.deepcopy(tool)
+        for key in list(tool.keys()):
+            if key not in valid_keys:
+                del tool[key]
+        return tool
+        
+    def prepare_tool_prompts(self, tool_list):
+        copied_list = []
+        for tool in tool_list:
+            copied_list.append(self.prepare_one_tool_prompt(tool))
+        return copied_list
+
+    def remove_keys(self, tool_list, invalid_keys):
+        copied_list = copy.deepcopy(tool_list)
+        for tool in copied_list:
+            # Create a list of keys to avoid modifying the dictionary during iteration
+            for key in list(tool.keys()):
+                if key in invalid_keys:
+                    del tool[key]
+        return copied_list
+
+    def prepare_tool_examples(self, tool_list):
+        valid_keys = ['name', 'description',
+                      'parameter', 'required', 'query_schema', 'fields', 'label', 'type']
+        copied_list = copy.deepcopy(tool_list)
+        for tool in copied_list:
+            # Create a list of keys to avoid modifying the dictionary during iteration
+            for key in list(tool.keys()):
+                if key not in valid_keys:
+                    del tool[key]
+        return copied_list
+
+    def get_tool_by_name(self, tool_names):
+        picked_tool_list = []
+        for each_name in tool_names:
+            if each_name in self.all_tool_dict:
+                picked_tool_list.append(self.all_tool_dict[each_name])
+            else:
+                print(f"Tool name {each_name} not found in the loaded tools.")
+        return picked_tool_list
+
+    def get_one_tool_by_one_name(self, tool_name, return_prompt=False):
+            if tool_name in self.all_tool_dict:
+                if return_prompt:
+                    return self.prepare_one_tool_prompt(self.all_tool_dict[tool_name])
+                return self.all_tool_dict[tool_name]
+            else:
+                print(f"Tool name {tool_name} not found in the loaded tools.")
+                return None
+
+    def get_tool_type_by_name(self, tool_name):
+        return self.all_tool_dict[tool_name]['type']
+
+    def tool_to_str(self, tool_list):
+        return '\n\n'.join(json.dumps(obj, indent=4) for obj in tool_list)
+
+    def extract_function_call_json(self, lst, return_message=False, verbose=True):
+        return extract_function_call_json(lst, return_message=return_message, verbose=verbose)
+
+    def call_id_gen(self):
+        return "".join(random.choices(string.ascii_letters + string.digits, k=9))
+
+    def run(self, fcall_str, return_message=False, verbose=True):
+        if return_message:
+            function_call_json, message = self.extract_function_call_json(
+                fcall_str, return_message=return_message, verbose=verbose)
+        else:
+            function_call_json = self.extract_function_call_json(
+                fcall_str, return_message=return_message, verbose=verbose)
+        if function_call_json is not None:
+            if isinstance(function_call_json, list):
+                # return the function call+result message with call id.
+                call_results = []
+                for i in range(len(function_call_json)):
+                    call_result = self.run_one_function(function_call_json[i])
+                    call_id = self.call_id_gen()
+                    function_call_json[i]["call_id"] = call_id
+                    call_results.append({"role": "tool", "content": json.dumps(
+                        {"content": call_result, "call_id": call_id})})
+                revised_messages = [{"role": "assistant", "content": message,
+                                     "tool_calls": json.dumps(function_call_json)}]+call_results
+                return revised_messages
+            else:
+                return self.run_one_function(function_call_json)
+        else:
+            print("\033[91mNot a function call\033[0m")
+            return None
+
+    def run_one_function(self, function_call_json):
+        check_status, check_message = self.check_function_call(function_call_json)
+        if check_status is False:
+            return "Invalid function call: "+check_message# + "  You must correct your invalid function call!"
+        function_name = function_call_json["name"]
+        arguments = function_call_json["arguments"]
+        if function_name in self.callable_functions:
+            return self.callable_functions[function_name].run(arguments)
+        else:
+            if function_name in self.all_tool_dict:
+                print(
+                    "\033[92mInitiating callable_function from loaded tool dicts.\033[0m")
+                tool = self.init_tool(
+                    self.all_tool_dict[function_name], add_to_cache=True)
+                return tool.run(arguments)
+
+    def init_tool(self, tool=None, tool_name=None, add_to_cache=True):
+        if tool_name is not None:
+            new_tool = tool_type_mappings[tool_name]()
+        else:
+            tool_type = tool['type']
+            tool_name = tool['name']
+            if 'OpentargetToolDrugNameMatch' == tool_type:
+                if 'FDADrugLabelGetDrugGenericNameTool' not in self.callable_functions:
+                    self.callable_functions['FDADrugLabelGetDrugGenericNameTool'] = tool_type_mappings['FDADrugLabelGetDrugGenericNameTool']()
+                new_tool = tool_type_mappings[tool_type](tool_config=tool, drug_generic_tool=self.callable_functions['FDADrugLabelGetDrugGenericNameTool'])
+            else:
+                new_tool = tool_type_mappings[tool_type](tool_config=tool)
+        if add_to_cache:
+            self.callable_functions[tool_name] = new_tool
+        return new_tool
+
+    def check_function_call(self, fcall_str, function_config=None):
+        function_call_json = self.extract_function_call_json(fcall_str)
+        print("loaded function call json", function_call_json)
+        if function_call_json is not None:
+            if function_config is not None:
+                return evaluate_function_call(function_config, function_call_json)
+            function_name = function_call_json['name']
+            if not  function_name in self.all_tool_dict:
+                return False, f"Function name {function_name} not found in loaded tools."
+            return evaluate_function_call(self.all_tool_dict[function_name], function_call_json)
+        else:
+            return False, "\033[91mInvalid JSON string of function call\033[0m"
+
+===== FILE: generate_mcp_tools.py =====
+import os
+import json
+from typing import List
+from tooluniverse.execute_function import ToolUniverse
+
+DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
+
+OUTPUT_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "mcp_wrappers_generated.txt"))
+
+# Type map from JSON schema to Python types
+TYPE_MAP = {
+    "string": "str",
+    "integer": "int",
+    "number": "float",
+    "boolean": "bool",
+    "array": "List[str]",
+    "object": "dict"
+}
+
+def load_tools(file_path):
+    with open(file_path, "r") as f:
+        try:
+            return json.load(f)
+        except json.JSONDecodeError:
+            print(f" Could not parse JSON: {file_path}")
+            return []
+
+def extract_arguments(properties):
+    args = []
+    for name, spec in properties.items():
+        arg_type = spec.get("type", "string")
+        py_type = TYPE_MAP.get(arg_type, "str")
+        args.append((name, py_type))
+    return args
+
+def generate_function_code(name, args):
+    if not args:
+        return f"""
+@mcp.tool()
+def {name}() -> dict:
+    return engine.run_one_function({{
+        "name": "{name}",
+        "arguments": {{ }}
+    }})
+"""
+    arg_defs = ",\n    ".join([f"{k}: {v}" for k, v in args])
+    arg_dict = ",\n            ".join([f'"{k}": {k}' for k, _ in args])
+
+    return f"""
+@mcp.tool()
+def {name}(
+    {arg_defs}
+) -> dict:
+    return engine.run_one_function({{
+        "name": "{name}",
+        "arguments": {{
+            {arg_dict}
+        }}
+    }})
+"""
+
+def main():
+    all_functions = []
+    print(" Reading from:", DATA_DIR)
+    print(" Files found:", os.listdir(DATA_DIR))
+
+    for filename in os.listdir(DATA_DIR):
+        if not filename.endswith(".json"):
+            continue
+        filepath = os.path.join(DATA_DIR, filename)
+        print(f" Parsing {filename}")
+
+        tools = load_tools(filepath)
+        count = 0
+
+        for tool in tools:
+            name = tool.get("name")
+            parameter = tool.get("parameter", {})
+            props = parameter.get("properties") or {}
+            args = extract_arguments(props)
+
+            if name:
+                all_functions.append(generate_function_code(name, args))
+                count += 1
+
+        print(f" Tools found in {filename}: {count}")
+
+    with open(OUTPUT_FILE, "w") as f:
+        f.write(
+            "# Auto-generated MCP wrappers\n"
+            "from fastmcp import FastMCP\n"
+            "from typing import List\n"
+            "from tooluniverse.execute_function import ToolUniverse\n\n"
+            "mcp = FastMCP('ToolUniverse MCP', stateless_http=True)\n"
+            "engine = ToolUniverse()\n"
+            "engine.load_tools()\n"
+        )
+        f.write("\n".join(all_functions))
+        f.write(
+            "\n\ndef run_server():\n"
+            "    mcp.run(transport='streamable-http', host='127.0.0.1', port=8000)\n\n"
+            "def run_claude_desktop():\n"
+            "    print(\"Starting ToolUniverse MCP server...\")\n"
+            "    mcp.run(transport='stdio')\n"
+        )
+
+    print(f" Generated {len(all_functions)} MCP wrappers in {OUTPUT_FILE}")
+
+def run_generate():
+    main()
+
+if __name__ == "__main__":
+    run_generate()
+===== FILE: mcp_server.py =====
+# Auto-generated MCP wrappers
+from fastmcp import FastMCP
+from typing import List
+from tooluniverse.execute_function import ToolUniverse
+
+mcp = FastMCP('ToolUniverse MCP', stateless_http=True)
+engine = ToolUniverse()
+engine.load_tools()
+
+
+@mcp.tool()
+def FDA_get_active_ingredient_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_active_ingredient_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_dosage_and_storage_information_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_dosage_and_storage_information_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_abuse_info(
+    abuse_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_abuse_info",
+        "arguments": {
+            "abuse_info": abuse_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_abuse_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_abuse_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_accessories(
+    accessory_name: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_accessories",
+        "arguments": {
+            "accessory_name": accessory_name,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_accessories_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_accessories_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_active_ingredient(
+    active_ingredient: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_active_ingredient",
+        "arguments": {
+            "active_ingredient": active_ingredient,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_manufacturer_name_NDC_number_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_manufacturer_name_NDC_number_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_application_number_NDC_number(
+    application_manufacturer_or_NDC_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_application_number_NDC_number",
+        "arguments": {
+            "application_manufacturer_or_NDC_info": application_manufacturer_or_NDC_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_adverse_reaction(
+    adverse_reaction: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_adverse_reaction",
+        "arguments": {
+            "adverse_reaction": adverse_reaction,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_adverse_reactions_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_adverse_reactions_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_alarm(
+    alarm_type: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_alarm",
+        "arguments": {
+            "alarm_type": alarm_type,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_alarms_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_alarms_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_animal_pharmacology_info(
+    pharmacology_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_animal_pharmacology_info",
+        "arguments": {
+            "pharmacology_info": pharmacology_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_animal_pharmacology_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_animal_pharmacology_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_info_on_conditions_for_doctor_consultation(
+    condition: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_info_on_conditions_for_doctor_consultation",
+        "arguments": {
+            "condition": condition,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_info_on_conditions_for_doctor_consultation_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_info_on_conditions_for_doctor_consultation_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_consulting_doctor_pharmacist_info(
+    interaction_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_consulting_doctor_pharmacist_info",
+        "arguments": {
+            "interaction_info": interaction_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_info_on_consulting_doctor_pharmacist_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_info_on_consulting_doctor_pharmacist_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_assembly_installation_info(
+    field_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_assembly_installation_info",
+        "arguments": {
+            "field_info": field_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_assembly_installation_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_assembly_installation_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_boxed_warning(
+    warning_text: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_boxed_warning",
+        "arguments": {
+            "warning_text": warning_text,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_boxed_warning_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_boxed_warning_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_calibration_instructions(
+    calibration_instructions: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_calibration_instructions",
+        "arguments": {
+            "calibration_instructions": calibration_instructions,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_calibration_instructions_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_calibration_instructions_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drugs_by_carcinogenic_mutagenic_fertility(
+    carcinogenic_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drugs_by_carcinogenic_mutagenic_fertility",
+        "arguments": {
+            "carcinogenic_info": carcinogenic_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_carcinogenic_mutagenic_fertility_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_carcinogenic_mutagenic_fertility_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_SPL_ID(
+    field_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_SPL_ID",
+        "arguments": {
+            "field_info": field_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_clinical_pharmacology(
+    clinical_pharmacology: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_clinical_pharmacology",
+        "arguments": {
+            "clinical_pharmacology": clinical_pharmacology,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_clinical_pharmacology_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_clinical_pharmacology_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_clinical_studies(
+    clinical_studies: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_clinical_studies",
+        "arguments": {
+            "clinical_studies": clinical_studies,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_clinical_studies_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_clinical_studies_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_contraindications(
+    contraindication_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_contraindications",
+        "arguments": {
+            "contraindication_info": contraindication_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_contraindications_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_contraindications_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_controlled_substance_DEA_schedule(
+    controlled_substance_schedule: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_controlled_substance_DEA_schedule",
+        "arguments": {
+            "controlled_substance_schedule": controlled_substance_schedule,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_controlled_substance_DEA_schedule_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_controlled_substance_DEA_schedule_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_dependence_info(
+    dependence_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_dependence_info",
+        "arguments": {
+            "dependence_info": dependence_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_dependence_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_dependence_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_disposal_info(
+    disposal_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_disposal_info",
+        "arguments": {
+            "disposal_info": disposal_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_disposal_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_disposal_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_dosage_info(
+    dosage_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_dosage_info",
+        "arguments": {
+            "dosage_info": dosage_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_dosage_forms_and_strengths_info(
+    dosage_forms_and_strengths: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_dosage_forms_and_strengths_info",
+        "arguments": {
+            "dosage_forms_and_strengths": dosage_forms_and_strengths,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_dosage_forms_and_strengths_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_dosage_forms_and_strengths_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_abuse_dependence_info(
+    abuse_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_abuse_dependence_info",
+        "arguments": {
+            "abuse_info": abuse_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_abuse_dependence_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_abuse_dependence_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_lab_test_interference(
+    lab_test_interference: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_lab_test_interference",
+        "arguments": {
+            "lab_test_interference": lab_test_interference,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_lab_test_interference_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_lab_test_interference_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_drug_interactions(
+    interaction_term: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_drug_interactions",
+        "arguments": {
+            "interaction_term": interaction_term,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_interactions_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_interactions_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_effective_time(
+    effective_time: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_effective_time",
+        "arguments": {
+            "effective_time": effective_time,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_effective_time_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_effective_time_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_environmental_warning(
+    environmental_warning: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_environmental_warning",
+        "arguments": {
+            "environmental_warning": environmental_warning,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_environmental_warning_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_environmental_warning_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_food_safety_warnings(
+    field_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_food_safety_warnings",
+        "arguments": {
+            "field_info": field_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_general_precautions(
+    precaution_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_general_precautions",
+        "arguments": {
+            "precaution_info": precaution_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_general_precautions_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_general_precautions_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_geriatric_use(
+    geriatric_use: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_geriatric_use",
+        "arguments": {
+            "geriatric_use": geriatric_use,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_geriatric_use_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_geriatric_use_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_dear_health_care_provider_letter_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_dear_health_care_provider_letter_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_dear_health_care_provider_letter_info(
+    letter_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_dear_health_care_provider_letter_info",
+        "arguments": {
+            "letter_info": letter_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_health_claim(
+    health_claim: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_health_claim",
+        "arguments": {
+            "health_claim": health_claim,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_health_claims_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_health_claims_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_document_id(
+    document_id: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_document_id",
+        "arguments": {
+            "document_id": document_id,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_document_id_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_document_id_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_inactive_ingredient(
+    inactive_ingredient: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_inactive_ingredient",
+        "arguments": {
+            "inactive_ingredient": inactive_ingredient,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_inactive_ingredient_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_inactive_ingredient_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_indication(
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_indication",
+        "arguments": {
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_indications_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_indications_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_information_for_owners_or_caregivers(
+    field_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_information_for_owners_or_caregivers",
+        "arguments": {
+            "field_info": field_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_information_for_owners_or_caregivers_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_information_for_owners_or_caregivers_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_info_for_patients_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_info_for_patients_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_instructions_for_use(
+    instructions_for_use: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_instructions_for_use",
+        "arguments": {
+            "instructions_for_use": instructions_for_use,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_instructions_for_use_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_instructions_for_use_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_retrieve_drug_name_by_device_use(
+    intended_use_of_the_device: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_retrieve_drug_name_by_device_use",
+        "arguments": {
+            "intended_use_of_the_device": intended_use_of_the_device,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_retrieve_device_use_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_retrieve_device_use_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_child_safety_info(
+    child_safety_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_child_safety_info",
+        "arguments": {
+            "child_safety_info": child_safety_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_child_safety_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_child_safety_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_labor_and_delivery_info(
+    labor_and_delivery_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_labor_and_delivery_info",
+        "arguments": {
+            "labor_and_delivery_info": labor_and_delivery_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_labor_and_delivery_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_labor_and_delivery_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_lab_tests(
+    lab_test_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_lab_tests",
+        "arguments": {
+            "lab_test_info": lab_test_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_lab_tests_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_lab_tests_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_mechanism_of_action_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_mechanism_of_action_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_mechanism_of_action(
+    mechanism_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_mechanism_of_action",
+        "arguments": {
+            "mechanism_info": mechanism_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_microbiology(
+    microbiology_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_microbiology",
+        "arguments": {
+            "microbiology_info": microbiology_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_microbiology_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_microbiology_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_nonclinical_toxicology_info(
+    toxicology_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_nonclinical_toxicology_info",
+        "arguments": {
+            "toxicology_info": toxicology_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_nonclinical_toxicology_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_nonclinical_toxicology_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_nonteratogenic_effects(
+    nonteratogenic_effects: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_nonteratogenic_effects",
+        "arguments": {
+            "nonteratogenic_effects": nonteratogenic_effects,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_nonteratogenic_effects_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_nonteratogenic_effects_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_info_for_nursing_mothers(
+    nursing_mothers_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_info_for_nursing_mothers",
+        "arguments": {
+            "nursing_mothers_info": nursing_mothers_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_info_for_nursing_mothers_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_info_for_nursing_mothers_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_other_safety_info(
+    safety_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_other_safety_info",
+        "arguments": {
+            "safety_info": safety_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_other_safety_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_other_safety_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_overdosage_info(
+    overdosage_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_overdosage_info",
+        "arguments": {
+            "overdosage_info": overdosage_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_overdosage_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_overdosage_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_principal_display_panel(
+    display_panel_content: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_principal_display_panel",
+        "arguments": {
+            "display_panel_content": display_panel_content,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_principal_display_panel_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_principal_display_panel_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_retrieve_drug_names_by_patient_medication_info(
+    patient_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_retrieve_drug_names_by_patient_medication_info",
+        "arguments": {
+            "patient_info": patient_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_retrieve_patient_medication_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_retrieve_patient_medication_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_pediatric_use(
+    pediatric_use_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_pediatric_use",
+        "arguments": {
+            "pediatric_use_info": pediatric_use_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_pediatric_use_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_pediatric_use_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_pharmacodynamics(
+    pharmacodynamics: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_pharmacodynamics",
+        "arguments": {
+            "pharmacodynamics": pharmacodynamics,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_pharmacodynamics_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_pharmacodynamics_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_pharmacogenomics(
+    pharmacogenomics: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_pharmacogenomics",
+        "arguments": {
+            "pharmacogenomics": pharmacogenomics,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_pharmacogenomics_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_pharmacogenomics_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_pharmacokinetics(
+    pharmacokinetics_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_pharmacokinetics",
+        "arguments": {
+            "pharmacokinetics_info": pharmacokinetics_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_pharmacokinetics_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_pharmacokinetics_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_precautions(
+    precautions: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_precautions",
+        "arguments": {
+            "precautions": precautions,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_precautions_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_precautions_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_pregnancy_effects_info(
+    pregnancy_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_pregnancy_effects_info",
+        "arguments": {
+            "pregnancy_info": pregnancy_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_pregnancy_effects_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_pregnancy_effects_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_pregnancy_or_breastfeeding_info(
+    pregnancy_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_pregnancy_or_breastfeeding_info",
+        "arguments": {
+            "pregnancy_info": pregnancy_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_pregnancy_or_breastfeeding_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_pregnancy_or_breastfeeding_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_contact_for_questions_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_contact_for_questions_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_recent_changes_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_recent_changes_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_reference(
+    reference: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_reference",
+        "arguments": {
+            "reference": reference,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_reference_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_reference_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_residue_warning(
+    residue_warning: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_residue_warning",
+        "arguments": {
+            "residue_warning": residue_warning,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_residue_warning_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_residue_warning_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_risk(
+    risk_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_risk",
+        "arguments": {
+            "risk_info": risk_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_risk_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_risk_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_route(
+    route: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_route",
+        "arguments": {
+            "route": route,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_route_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_route_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_safe_handling_warning(
+    safe_handling_warning: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_safe_handling_warning",
+        "arguments": {
+            "safe_handling_warning": safe_handling_warning,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_safe_handling_warnings_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_safe_handling_warnings_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_set_id(
+    set_id: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_set_id",
+        "arguments": {
+            "set_id": set_id,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_spl_indexing_data_elements(
+    spl_indexing_data_elements: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_spl_indexing_data_elements",
+        "arguments": {
+            "spl_indexing_data_elements": spl_indexing_data_elements,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_spl_indexing_data_elements_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_spl_indexing_data_elements_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_medication_guide(
+    medguide_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_medication_guide",
+        "arguments": {
+            "medguide_info": medguide_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_medication_guide_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_medication_guide_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_from_patient_package_insert(
+    patient_package_insert: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_from_patient_package_insert",
+        "arguments": {
+            "patient_package_insert": patient_package_insert,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_patient_package_insert_from_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_patient_package_insert_from_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_ingredient(
+    ingredient_name: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_ingredient",
+        "arguments": {
+            "ingredient_name": ingredient_name,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_ingredients_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_ingredients_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_spl_unclassified_section_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_spl_unclassified_section_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_stop_use_info(
+    stop_use_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_stop_use_info",
+        "arguments": {
+            "stop_use_info": stop_use_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_stop_use_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_stop_use_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_storage_and_handling_info(
+    storage_info: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_storage_and_handling_info",
+        "arguments": {
+            "storage_info": storage_info,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_storage_and_handling_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_storage_and_handling_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_safety_summary(
+    summary_text: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_safety_summary",
+        "arguments": {
+            "summary_text": summary_text,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_safety_summary_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_safety_summary_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_teratogenic_effects(
+    teratogenic_effects: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_teratogenic_effects",
+        "arguments": {
+            "teratogenic_effects": teratogenic_effects,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_teratogenic_effects_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_teratogenic_effects_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_population_use(
+    population_use: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_population_use",
+        "arguments": {
+            "population_use": population_use,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_population_use_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_population_use_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_user_safety_warning_by_drug_names(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_user_safety_warning_by_drug_names",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_user_safety_warning(
+    safety_warning: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_user_safety_warning",
+        "arguments": {
+            "safety_warning": safety_warning,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_name_by_warnings(
+    warning_text: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_name_by_warnings",
+        "arguments": {
+            "warning_text": warning_text,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_warnings_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_warnings_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_warnings_and_cautions_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_warnings_and_cautions_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_names_by_warnings_and_cautions(
+    warnings_and_cautions_info: str,
+    indication: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_names_by_warnings_and_cautions",
+        "arguments": {
+            "warnings_and_cautions_info": warnings_and_cautions_info,
+            "indication": indication,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_when_using_info(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_when_using_info",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_brand_name_generic_name(
+    drug_name: str,
+    limit: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_brand_name_generic_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_do_not_use_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_do_not_use_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_purpose_info_by_drug_name(
+    drug_name: str,
+    limit: int,
+    skip: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_purpose_info_by_drug_name",
+        "arguments": {
+            "drug_name": drug_name,
+            "limit": limit,
+            "skip": skip
+        }
+    })
+
+
+@mcp.tool()
+def FDA_get_drug_generic_name(
+    drug_name: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "FDA_get_drug_generic_name",
+        "arguments": {
+            "drug_name": drug_name
+        }
+    })
+
+
+@mcp.tool()
+def get_joint_associated_diseases_by_HPO_ID_list(
+    HPO_ID_list: List[str],
+    limit: int,
+    offset: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "get_joint_associated_diseases_by_HPO_ID_list",
+        "arguments": {
+            "HPO_ID_list": HPO_ID_list,
+            "limit": limit,
+            "offset": offset
+        }
+    })
+
+
+@mcp.tool()
+def get_phenotype_by_HPO_ID(
+    id: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "get_phenotype_by_HPO_ID",
+        "arguments": {
+            "id": id
+        }
+    })
+
+
+@mcp.tool()
+def get_HPO_ID_by_phenotype(
+    query: str,
+    limit: int,
+    offset: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "get_HPO_ID_by_phenotype",
+        "arguments": {
+            "query": query,
+            "limit": limit,
+            "offset": offset
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_associated_targets_by_disease_efoId(
+    efoId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_associated_targets_by_disease_efoId",
+        "arguments": {
+            "efoId": efoId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_diseases_phenotypes_by_target_ensembl(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_diseases_phenotypes_by_target_ensembl",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_target_disease_evidence(
+    efoId: str,
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_target_disease_evidence",
+        "arguments": {
+            "efoId": efoId,
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_drug_warnings_by_chemblId(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_drug_warnings_by_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_drug_mechanisms_of_action_by_chemblId(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_drug_mechanisms_of_action_by_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_associated_drugs_by_disease_efoId(
+    efoId: str,
+    size: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_associated_drugs_by_disease_efoId",
+        "arguments": {
+            "efoId": efoId,
+            "size": size
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_similar_entities_by_disease_efoId(
+    efoId: str,
+    threshold: float,
+    size: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_similar_entities_by_disease_efoId",
+        "arguments": {
+            "efoId": efoId,
+            "threshold": threshold,
+            "size": size
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_similar_entities_by_drug_chemblId(
+    chemblId: str,
+    threshold: float,
+    size: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_similar_entities_by_drug_chemblId",
+        "arguments": {
+            "chemblId": chemblId,
+            "threshold": threshold,
+            "size": size
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_similar_entities_by_target_ensemblID(
+    ensemblId: str,
+    threshold: float,
+    size: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_similar_entities_by_target_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId,
+            "threshold": threshold,
+            "size": size
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_associated_phenotypes_by_disease_efoId(
+    efoId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_associated_phenotypes_by_disease_efoId",
+        "arguments": {
+            "efoId": efoId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_drug_withdrawn_blackbox_status_by_chemblId(
+    chemblId: List[str]
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_drug_withdrawn_blackbox_status_by_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_search_category_counts_by_query_string(
+    queryString: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_search_category_counts_by_query_string",
+        "arguments": {
+            "queryString": queryString
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_disease_id_description_by_name(
+    diseaseName: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_disease_id_description_by_name",
+        "arguments": {
+            "diseaseName": diseaseName
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_drug_id_description_by_name(
+    drugName: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_drug_id_description_by_name",
+        "arguments": {
+            "drugName": drugName
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_drug_chembId_by_generic_name(
+    drugName: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_drug_chembId_by_generic_name",
+        "arguments": {
+            "drugName": drugName
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_drug_indications_by_chemblId(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_drug_indications_by_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_gene_ontology_by_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_gene_ontology_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_homologues_by_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_homologues_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_safety_profile_by_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_safety_profile_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_biological_mouse_models_by_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_biological_mouse_models_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_genomic_location_by_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_genomic_location_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_subcellular_locations_by_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_subcellular_locations_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_synonyms_by_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_synonyms_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_tractability_by_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_tractability_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_classes_by_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_classes_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_enabling_packages_by_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_enabling_packages_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_interactions_by_ensemblID(
+    ensemblId: str,
+    page: dict
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_interactions_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId,
+            "page": page
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_disease_ancestors_parents_by_efoId(
+    efoId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_disease_ancestors_parents_by_efoId",
+        "arguments": {
+            "efoId": efoId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_disease_descendants_children_by_efoId(
+    efoId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_disease_descendants_children_by_efoId",
+        "arguments": {
+            "efoId": efoId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_disease_locations_by_efoId(
+    efoId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_disease_locations_by_efoId",
+        "arguments": {
+            "efoId": efoId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_disease_synonyms_by_efoId(
+    efoId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_disease_synonyms_by_efoId",
+        "arguments": {
+            "efoId": efoId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_disease_description_by_efoId(
+    efoId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_disease_description_by_efoId",
+        "arguments": {
+            "efoId": efoId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_disease_therapeutic_areas_by_efoId(
+    efoId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_disease_therapeutic_areas_by_efoId",
+        "arguments": {
+            "efoId": efoId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_drug_adverse_events_by_chemblId(
+    chemblId: str,
+    page: dict
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_drug_adverse_events_by_chemblId",
+        "arguments": {
+            "chemblId": chemblId,
+            "page": page
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_known_drugs_by_drug_chemblId(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_known_drugs_by_drug_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_parent_child_molecules_by_drug_chembl_ID(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_parent_child_molecules_by_drug_chembl_ID",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_approved_indications_by_drug_chemblId(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_approved_indications_by_drug_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_drug_description_by_chemblId(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_drug_description_by_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_drug_synonyms_by_chemblId(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_drug_synonyms_by_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_drug_trade_names_by_chemblId(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_drug_trade_names_by_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_drug_approval_status_by_chemblId(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_drug_approval_status_by_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_chemical_probes_by_target_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_chemical_probes_by_target_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_drug_pharmacogenomics_data(
+    chemblId: str,
+    page: dict
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_drug_pharmacogenomics_data",
+        "arguments": {
+            "chemblId": chemblId,
+            "page": page
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_associated_drugs_by_target_ensemblID(
+    ensemblId: str,
+    size: int,
+    cursor: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_associated_drugs_by_target_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId,
+            "size": size,
+            "cursor": cursor
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_associated_diseases_by_drug_chemblId(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_associated_diseases_by_drug_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_associated_targets_by_drug_chemblId(
+    chemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_associated_targets_by_drug_chemblId",
+        "arguments": {
+            "chemblId": chemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_multi_entity_search_by_query_string(
+    queryString: str,
+    entityNames: List[str],
+    page: dict
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_multi_entity_search_by_query_string",
+        "arguments": {
+            "queryString": queryString,
+            "entityNames": entityNames,
+            "page": page
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_gene_ontology_terms_by_goID(
+    goIds: List[str]
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_gene_ontology_terms_by_goID",
+        "arguments": {
+            "goIds": goIds
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_constraint_info_by_ensemblID(
+    ensemblId: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_constraint_info_by_ensemblID",
+        "arguments": {
+            "ensemblId": ensemblId
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_publications_by_disease_efoId(
+    entityId: str,
+    additionalIds: List[str],
+    startYear: int,
+    startMonth: int,
+    endYear: int,
+    endMonth: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_publications_by_disease_efoId",
+        "arguments": {
+            "entityId": entityId,
+            "additionalIds": additionalIds,
+            "startYear": startYear,
+            "startMonth": startMonth,
+            "endYear": endYear,
+            "endMonth": endMonth
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_publications_by_target_ensemblID(
+    entityId: str,
+    additionalIds: List[str],
+    startYear: int,
+    startMonth: int,
+    endYear: int,
+    endMonth: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_publications_by_target_ensemblID",
+        "arguments": {
+            "entityId": entityId,
+            "additionalIds": additionalIds,
+            "startYear": startYear,
+            "startMonth": startMonth,
+            "endYear": endYear,
+            "endMonth": endMonth
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_publications_by_drug_chemblId(
+    entityId: str,
+    additionalIds: List[str],
+    startYear: int,
+    startMonth: int,
+    endYear: int,
+    endMonth: int
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_publications_by_drug_chemblId",
+        "arguments": {
+            "entityId": entityId,
+            "additionalIds": additionalIds,
+            "startYear": startYear,
+            "startMonth": startMonth,
+            "endYear": endYear,
+            "endMonth": endMonth
+        }
+    })
+
+
+@mcp.tool()
+def OpenTargets_get_target_id_description_by_name(
+    targetName: str
+) -> dict:
+    return engine.run_one_function({
+        "name": "OpenTargets_get_target_id_description_by_name",
+        "arguments": {
+            "targetName": targetName
+        }
+    })
+
+
+def run_server():
+    mcp.run(transport='streamable-http', host='127.0.0.1', port=8000)
+
+def run_claude_desktop():
+    print("Starting ToolUniverse MCP server...")
+    mcp.run(transport='stdio')
+
+===== FILE: utils.py =====
+import yaml
+import json
+
+
+def yaml_to_dict(yaml_file_path):
+    """
+    Convert a YAML file to a dictionary.
+
+    Args:
+        yaml_file_path (str): Path to the YAML file.
+
+    Returns:
+        dict: Dictionary representation of the YAML file content.
+    """
+    try:
+        with open(yaml_file_path, 'r') as file:
+            yaml_dict = yaml.safe_load(file)
+            return yaml_dict
+    except FileNotFoundError:
+        print(f"File not found: {yaml_file_path}")
+    except yaml.YAMLError as exc:
+        print(f"Error in YAML file: {exc}")
+
+
+def read_json_list(file_path):
+    """
+    Reads a list of JSON objects from a file.
+
+    Parameters:
+    file_path (str): The path to the JSON file.
+
+    Returns:
+    list: A list of dictionaries containing the JSON objects.
+    """
+    with open(file_path, 'r') as file:
+        data = json.load(file)
+    return data
+
+
+def evaluate_function_call(tool_definition, function_call):
+    # Map for type conversion
+    type_map = {
+        "string": str,
+        "integer": int,
+        "number": float,
+        "boolean": bool,
+        "array": list,
+        "object": dict
+    }
+
+    # Check if the function name matches
+    if tool_definition["name"] != function_call["name"]:
+        return False, "Function name does not match."
+
+    # Check if all required parameters are present
+    required_params = [key for key, value in tool_definition["parameter"]
+                       ["properties"].items() if value.get("required", False)]
+    missing_params = [
+        param for param in required_params if param not in function_call["arguments"]]
+    if missing_params:
+        return False, f"Missing required parameters: {missing_params}"
+
+    # Check if all provided parameters are valid and their data types are correct
+    valid_params = tool_definition["parameter"]["properties"]
+    invalid_params = []
+    type_mismatches = []
+
+    for param, value in function_call["arguments"].items():
+        if param not in valid_params:
+            invalid_params.append(param)
+        else:
+            expected_type = valid_params[param]["type"]
+            if expected_type not in type_map:
+                return False, f"Unsupported parameter type: {expected_type}"
+            if not isinstance(value, type_map[expected_type]):
+                type_mismatches.append(
+                    (param, expected_type, type(value).__name__))
+
+    if invalid_params:
+        return False, f"Invalid parameters provided: {invalid_params}"
+
+    if type_mismatches:
+        return False, f"Type mismatches: {type_mismatches}"
+
+    return True, "Function call is valid."
+
+def evaluate_function_call_from_toolbox(toolbox, function_call):
+    tool_name = function_call["name"]
+    this_tool_dec = toolbox.get_one_tool_by_one_name(tool_name)
+    if this_tool_dec is None:
+        return False, "Tool not found."
+    results, results_message = evaluate_function_call(this_tool_dec, function_call)
+    return results, results_message
+    
+
+def compare_function_calls(pred_function_call, gt_function_call, compare_arguments=True, compare_value=True):
+    # Extracting the name and arguments from the predicted function call
+    pred_name = pred_function_call["name"]
+    pred_arguments = pred_function_call["arguments"]
+
+    # Extracting the name and arguments from the ground truth function call
+    gt_name = gt_function_call["name"]
+    gt_arguments = gt_function_call["arguments"]
+
+    # Compare function names
+    if pred_name != gt_name:
+        return False, "Function names do not match."
+
+    if compare_arguments:
+        # Compare arguments
+        if set(pred_arguments.keys()) != set(gt_arguments.keys()):
+            missing_in_pred = set(gt_arguments.keys()) - set(pred_arguments.keys())
+            missing_in_gt = set(pred_arguments.keys()) - set(gt_arguments.keys())
+            return False, f"Argument keys do not match. Missing in predicted: {missing_in_pred}, Missing in ground truth: {missing_in_gt}"
+    if compare_value:
+        # Compare argument values
+        mismatched_values = []
+        for key in pred_arguments:
+            if pred_arguments[key] != gt_arguments[key]:
+                mismatched_values.append((key, pred_arguments[key], gt_arguments[key]))
+
+        if mismatched_values:
+            return False, f"Argument values do not match: {mismatched_values}"
+
+    return True, "Function calls match."
+
+
+def extract_function_call_json(lst, return_message=False, verbose=True):
+    if type(lst) is dict:
+        if return_message:
+            return lst, ""
+        return lst
+    result_str = ''.join(lst)
+    if verbose:
+        print("\033[1;34mPossible LLM outputs for function call:\033[0m", result_str)
+    try:
+        function_call_json = json.loads(result_str.strip())
+        if return_message:
+            return function_call_json, ""
+        return function_call_json
+    except json.JSONDecodeError:
+        try:
+            index_start = result_str.find(
+                '[TOOL_CALLS]') 
+            index_end = result_str.find('</s>')
+            if index_end == -1:
+                index_end = result_str.find('<|eom_id|>')
+            if index_end == -1:
+                function_call_str = result_str[index_start+ len('[TOOL_CALLS]'):]
+            else:
+                function_call_str = result_str[index_start+ len('[TOOL_CALLS]'):index_end]
+            # print("function_call_str", function_call_str)
+            function_call_json = json.loads(function_call_str.strip())
+            if return_message:
+                message = result_str[:index_start]
+                return function_call_json, message
+            return function_call_json
+        except json.JSONDecodeError:
+            try:
+                print("Multiple function calls not implemented for 'llama' format.")
+                index_start = result_str.find(
+                    '<functioncall>') + len('<functioncall>')
+                index_end = result_str.find('</functioncall>')
+                function_call_str = result_str[index_start:index_end]
+                # function_call_str = function_call_str.replace("'", '"')
+                function_call_json = json.loads(function_call_str.strip())
+                return function_call_json
+            except json.JSONDecodeError as e:
+                print("Not a function call:", e)
+                if return_message:
+                    return None, result_str
+                return None
+
+DATA_DIR: ['__init__.py', 'fda_drug_labeling_tools.json', 'fda_drugs_with_brand_generic_names_for_tool.py', 'monarch_tools.json', 'opentarget_tools.json', 'special_tools.json']
+```
+
+Notes on the output: all six target files existed and were printed in full; the `data/` directory listing is on the last line. The bulk of the output is `mcp_server.py` (75,841 bytes), which is auto-generated by `generate_mcp_tools.py` — hundreds of near-identical `@mcp.tool()` wrappers that each delegate to `engine.run_one_function(...)`. The byte-exact capture is also saved as `tooluniverse_stdout.txt` in your results folder if you want to diff or grep it.

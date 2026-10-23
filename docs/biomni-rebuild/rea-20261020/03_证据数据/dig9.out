@@ -1,0 +1,422 @@
+==============================================================================
+[A] 模块 24039 —— credits 充值 / 预算常量与校验
+==============================================================================
+24039:(e,t,n)=>{n.d(t,{C:()=>m,CP:()=>p,Db:()=>d,Rx:()=>o,Zq:()=>i,aF:()=>r,h2:()=>h,jc:()=>a,rg:()=>f,vE:()=>u,wB:()=>s});
+let a=100,r=10,i=500,o=5e4,s=[500,2e3,5e3,1e4,2e4,3e4,5e4],l=/^\d+$/,c=/^-\s*\d+(\.\d*)?$/;
+
+function u(e){return Math.ceil(Math.round(e*r*10)/10)}
+function d(e,t){return e%a!=0?"notWholeDollars":e<i?"belowMinimum":e>o?"aboveMaximum":e>t.daily_remaining_cents?"aboveDailyCap":e>t.monthly_remaining_cents?"aboveMonthlyCap":null}
+function f(e){let t=s.filter(t=>null===d(t,e)),n=t.includes(1e4)?1e4:t.at(-1);
+return void 0===n?{kind:"custom",draft:""}:{kind:"preset",cents:n}}
+function m(e,t){return"preset"===e.kind&&null!==d(e.cents,t)?f(t):e}
+function h(e,t){if("custom"===e.kind)return function(e,t){let n=e.trim();
+if(""===n)return{kind:"invalid",reason:"empty"};
+if(c.test(n))return{kind:"invalid",reason:"belowMinimum"};
+if(!l.test(n))return{kind:"invalid",reason:"notWholeDollars"};
+let r=Number(n)*a,i=d(r,t);
+return null===i?{kind:"valid",cents:r}:{kind:"invalid",reason:i}}(e.draft,t);
+let n=d(e.cents,t);
+return null===n?{kind:"valid",cents:e.cents}:{kind:"invalid",reason:n}}
+function p(e){return e.monthly_remaining_cents<i?"monthly":"daily"}},25716:(e,t,n)=>{n.d(t,{IN:()=>o,S0:()=>l,XU:()=>c,Yb:()=>d,bj:()=>f,gi:()=>s,tA:()=>a,uU:()=>u});
+let a=["daily","weekly","monthly"],r={daily:"day",weekly:"week",monthly:"month"},i={daily:"Daily",weekly:"Weekly",monthly:"Monthly"};
+
+function o(e){var t;
+return null!=(t=r[e])?t:r.daily}
+function s(e){var t;
+return null!=(t=i[e])?t:i.daily}
+function l(e){let t=a.filter(t=>null!=e[t]).map(t=>"".concat(e[t].toLocaleString()," / ").concat(r[t]));
+return t.length>0?t.join(" \xb7 "):"No limits"}
+function c(e,t){let n=new Date(e);
+if(Number.isNaN(n.getTime()))return"";
+let a={month:"short",day:"numeric",hour:"numeric",minute:"2-digit"};
+try{return n.toLocaleString(void 0,{...a,timeZone:t})}catch(e){return n.toLocaleString(void 0,a)}}
+function u(e){let t=(null!=e?e:[]).filter(e=>e.credit_usage>=e.limit);
+if(0!==t.length)return t.reduce((e,t)=>new Date(t.resets_at)>new Date(e.resets_at)?t:e)}let d=0x80000000-1;
+
+function f(e){let t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:Date.now(),n=(null!=e?e:[]).map(e=>new Date(e.resets_at).getTime()-t).filter(e=>Number.isFinite(e)&&e>0);
+return n.length>0?Math.min(...n):void 0}},51910:(e,t,n)=>{n.d(t,{LJ:()=>a,vY:()=>r});
+let a={monthly:{standard:100,academic:50},annual:{standard:1e3,academic:500}};
+
+function r(e){let t=Math.ceil(100*e/12)/100;
+return"$".concat(t.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}))}},54262:(e,t,n)=>{n.d(t,{$A:()=>d,$V:()=>o,H:()=>l,Ig:()=>s,Nz:()=>i,WM:()=>c,_I:()=>a,gG:()=>r,s4:()=>u});
+let a="is_file_upload_ui_disabled",r="is_public_api_org_enabled",i="composer-suggestion",o="enable-general-subagents",s="enable-html-decks",l="product-nps",c="prepaid-credits",u="credit-queue-removal",d="session-search"},60399:(e,t,n)=>{n.d(t,{_P:()=>f}),n(86715);
+var a=n(20630),r=n(86270),i=n(8933),o=n(66187),s=n(88598);
+let l=s.Ik({key:s.Yj(),value:s.KC([s.zM(),s.Yj()]),reason:s.Yj()}),c=s.Ik({flags:s.g1(l),evaluated_at:s.Yj()});
+
+async 
+function u(){let e=await (0,i.nr)("".concat(i.JR,"/v2/flags"),{headers:{"Content-Type":"application/json"}});
+if(!e.ok)throw await (0,o.DZ)(e,"Failed to load feature flags");
+let t=await e.json(),n=c.safeParse(t);
+if(!n.success)throw Error("Invalid feature flag response");
+return n.data}let d=["flags"];
+
+function f(e){var t;
+let{data:n}=function(){let{user:e}=(0,r.A)();
+return(0,a.I)({queryKey:d,queryFn:u,enabled:!!e,staleTime:1/0,gcTime:1/0,refetchOnWindowFocus:!1,refetchOnReconnect:!1,retry:3})}();
+return(null==n||null==(t=n.flags[e])?void 0:t.value)===!0}},62221:(e,t,n)=>{n.d(t,{C:()=>i});
+var a=n(50379),r=n(56615);
+
+function i(e){let{value:t,onChange:n,plans:i,disabled:o,className:s,ariaLabel:l}=e;
+return(0,a.jsx)("div",{role:"radiogroup","aria-label":l,className:(0,r.cn)("grid grid-cols-2 gap-3",s),children:i.map(e=>{let i=t===e.key;
+return(0,a.jsxs)("button",{type:"button",role:"radio","aria-checked":i,disabled:o,onClick:()=>n(e.key),className:(0,r.cn)("relative rounded-xl border px-4 py-3 text-left transition-colors","disabled:cursor-not-allowed disabled:opacity-60",i?"border-primary ring-2 ring-primary bg-primary/5":"border-border hover:border-foreground/40"),children:[e.badge&&(0,a.jsx)("span",{className:"absolute -top-2.5 right-3 rounded-full border border-border bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground",children:e.badge}),(0,a.jsxs)("span",{className:"flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground",children:[(0,a.jsx)("span",{className:(0,r.cn)("flex h-4 w-4 items-center justify-center rounded-full border",i?"border-foreground":"border-muted-foreground/50"),children:i&&(0,a.jsx)("span",{className:"h-2 w-2 rounded-full bg-foreground"})}),e.label]}),(0,a.jsxs)("span",{className:"mt-1.5 block text-2xl font-bold",children:[e.price,(0,a.jsxs)("span",{className:"text-sm font-normal text-muted-foreground",children:[" ",e.unit]})]}),(0,a.jsx)("span",{className:"mt-0.5 block text-xs text-muted-foreground",children:e.note})]},e.key)})})}},69565:(e,t,n)=>{n.d(t,{S:()=>l});
+var a=n(50379),r=n(86715),i=n(26799),o=n(11740),s=n(56615);
+let l=r.forwardRef((e,t)=>{let{className:n,...r}=e;
+return(0,a.jsx)(i.bL,{ref:t,className:(0,s.cn)("peer h-4 w-4 shrink-0 rounded-sm border border-primary ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",n),...r,children:(0,a.jsx)(i.C1,{className:(0,s.cn)("flex items-center justify-center text-current"),children:(0,a.jsx)(o.A,{className:"h-4 w-4"})})})});
+l.displayName=i.bL.displayName},76884:(e,t,n)=>{n.d(t,{o:()=>a});
+
+function a(e){let t=2*!Number.isInteger(e/100);
+return{style:"currency",currency:"USD",minimumFractionDigits:t,maximumFractionDigits:t}}},77557:(e,t,n)=>{n.d(t,{b:()=>N,d:()=>S});
+var a=n(50379),r=n(86715),i=n(86270),o=n(79334),s=n(22914),l=n(69565),c=n(53256),u=n(8933);
+
+function d(e){let{open:t,onAccepted:n}=e,[i,d]=(0,r.useState)(!1),[f,m]=(0,r.useState)(!1),[h,p]=(0,r.useState)(null),y=async()=>{if(i){m(!0),p(null);
+try{let e=await (0,u.nr)("".concat(u.JR,"/v2/users/me/tos"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tos_accepted:!0})});
+if(!e.ok){let t=await e.json();
+throw Error(t.detail||"Failed to accept Terms of Service")}n()}catch(e){p(e instanceof Error?e.message:"An error occurred")}finally{m(!1)}}};
+return(0,a.jsx)(o.lG,{open:t,onOpenChange:()=>{},children:(0,a.jsxs)(o.Cf,{className:"sm:max-w-md",hideCloseButton:!0,onPointerDownOutside:e=>e.preventDefault(),onEscapeKeyDown:e=>e.preventDefault(),children:[(0,a.jsxs)(o.c7,{children:[(0,a.jsx)(o.L3,{children:"Updated Terms of Service"}),(0,a.jsx)(o.rr,{children:"We've updated our Terms of Service. Please review and accept to continue using Biomni Lab."})]}),h&&(0,a.jsx)("div",{className:"p-3 bg-red-50 border border-red-200 rounded-md",children:(0,a.jsx)("p",{className:"text-sm text-red-800",children:h})}),(0,a.jsxs)("div",{className:"flex items-start space-x-2 py-4",children:[(0,a.jsx)(l.S,{id:"tos-modal-accept",checked:i,onCheckedChange:e=>d(!0===e),disabled:f,className:"mt-1"}),(0,a.jsxs)(c.J,{htmlFor:"tos-modal-accept",className:"font-normal cursor-pointer text-sm leading-relaxed",children:["I have read and agree to the"," ",(0,a.jsx)("a",{href:"https://phylo.bio/terms",target:"_blank",rel:"noopener noreferrer",className:"text-foreground underline hover:text-foreground/80",children:"Terms of Service"})," ","and"," ",(0,a.jsx)("a",{href:"https://phylo.bio/privacy",target:"_blank",rel:"noopener noreferrer",className:"text-foreground underline hover:text-foreground/80",children:"Privacy Policy"})]})]}),(0,a.jsx)(o.Es,{children:(0,a.jsx)(s.$,{onClick:y,disabled:!i||f,className:"w-full sm:w-auto",children:f?"Accepting...":"Accept and Continue"})})]})})}var f=n(62888),m=n(15264),h=n(37384),p=n(63691),y=n(30819),g=n(38273),b=n(97330),w=n(11740),x=n(91756);
+
+function j(e){let{open:t,onAccepted:n,onDismissIneligible:i}=e,l=(0,h.useRouter)(),[c,u]=(0,r.useState)(!1),[d,f]=(0,r.useState)(null),[j,v]=(0,r.useState)(null),k=async()=>{u(!0),f(null),v(null);
+try{await (0,m.KY)(),await n()}catch(t){let e=t instanceof Error?t.message:"Failed to start pro trial";
+if(e.includes("Organization already has an active Pro trial"))return void v("You’re already on Pro trial \uD83C\uDF89");
+f(e)}finally{u(!1)}},_=async()=>{await k(),l.push("/settings")},S=async()=>{f(null),await (null==i?void 0:i())};
+return(0,a.jsx)(o.lG,{open:t,onOpenChange:()=>{},children:(0,a.jsxs)(o.Cf,{className:"overflow-hidden p-0 sm:max-w-2xl",hideCloseButton:!0,onPointerDownOutside:e=>e.preventDefault(),onEscapeKeyDown:e=>e.preventDefault(),children:[(0,a.jsx)("div",{children:(0,a.jsxs)("div",{className:"flex flex-col justify-between p-8 sm:p-10",children:[(0,a.jsxs)("div",{
+
+==============================================================================
+[B] /v2/pipelines/catalog 客户端
+==============================================================================
+---- hit @3630492 ----
+],["path",{d:"M2 9h2",key:"1bbxkp"}],["path",{d:"M20 15h2",key:"19e6y8"}],["path",{d:"M20 9h2",key:"19tzq7"}],["path",{d:"M9 2v2",key:"165o2o"}],["path",{d:"M9 20v2",key:"i2bqo8"}]])}}]);
+
+!function(){try{var e="undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof globalThis?globalThis:"undefined"!=typeof self?self:{},t=(new e.Error).stack;
+t&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[t]="5b756acd-fae8-442f-969a-58a42175385f",e._sentryDebugIdIdentifier="sentry-dbid-5b756acd-fae8-442f-969a-58a42175385f")}catch(e){}}(),(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[4944],{995:(e,t,s)=>{"use strict";
+
+function a(e){return!0===e.shared_results_enabled}s.d(t,{f:()=>a})},1100:(e,t,s)=>{"use strict";
+s.d(t,{HM:()=>i,HZ:()=>p,S0:()=>x,V$:()=>h,a9:()=>c,aG:()=>u,zJ:()=>d});
+var a=s(88598),n=s(8933),r=s(66187);
+let i={moduleAuthor:"skill_a17672704d3aebe3732a6019c9abf454",fromAnalysis:"skill_3b0f28f5e91e373bd891d0fcc1078bde",hpcValidate:"skill_d4b0864d45f94e9f8e11e696a7908ea5"},l=a.Ik({pipelines:a.YO(a.Ik({name:a.Yj(),pipeline_url:a.Yj(),description:a.Yj(),revision:a.Yj(),documentation_url:a.Yj().url(),required_inputs:a.YO(a.Yj()).default([]),generated_outputs:a.YO(a.Yj()).default([]),dag:a.Ik({nodes:a.YO(a.Ik({name:a.Yj(),label:a.Yj()})),edges:a.YO(a.PV([a.Yj(),a.Yj()]))}).nullable()}))}),o=a.Ik({source:a.Yj().url(),git_sha:a.Yj(),components:a.YO(a.Ik({kind:a.k5(["module","subworkflow"]),name:a.Yj(),process:a.Yj(),path:a.Yj(),description:a.Yj(),keywords:a.YO(a.Yj())}))});
+
+function c(e){let t=e.replace(/\//g,"_");
+return"https://nf-co.re/modules/".concat(encodeURIComponent(t))}let d={queryKey:["pipeline-module-index",i.moduleAuthor],queryFn:m,staleTime:18e5,gcTime:36e5};
+
+async 
+function u(){let e=await (0,n.nr)("".concat(n.JR,"/v2/pipelines/catalog"));
+if(!e.ok)throw await (0,r.DZ)(e,"Could not load pipelines");
+return l.parse(await e.json())}
+async 
+function m(){let e=encodeURIComponent("references/nf-core-index.json"),t=await (0,n.nr)("".concat(n.JR,"/v2/know-how/skills/").concat(i.moduleAuthor,"/files/").concat(e,"?projection=published"));
+if(!t.ok)throw await (0,r.DZ)(t,"Could not load modules");
+return o.parse(await t.json())}
+function p(e){return"Help me run ".concat(e.name," (").concat(e.pipeline_url,", revision ").concat(e.revision,") on my data. Use the curated pipeline guide, ask me for the required inputs and analysis goals, and confirm the configuration before submitting the run.")}
+function h(e){return"Help me use the nf-core ".concat(e.kind," ").concat(e.name," (").concat(e.path,") in a Nextflow pipeline. ").concat(e.description," Explain its inputs and outputs, then help me configure it for my analysis.")}let x="Help me build a custom Nextflow pipeline using nextflow-from-analysis. Ask me about my analysis or notebook, input data, desired outputs, and validation level, then guide me through the plan for approval."},1754:(e,t,s)=>{"use strict";
+s.d(t,{G:()=>i});
+var a=s(50379),n=s(86715),r=s(47473);
+
+function i(){let[e,t]=(0,n.useState)(null),s=(0,n.useCallback)(e=>new Promise(s=>{t({...e,resolve:s})}),[]),i=(0,n.useCallback)(()=>{null==e||e.resolve(!0),t(null)},[e]),l=(0,n.useCallback)(()=>{null==e||e.resolve(!1),t(null)},[e]);
+return{confirm:s,ConfirmDialog:(0,n.useCallback)(()=>{if(!e)return null;
+let{title:t,description:s,confirmLabel:n="Confirm",cancelLabel:o="Cancel",variant:c="default"}=e;
+return(0,a.jsx)(r.Lt,{open:!0,onOpenChange:e=>!e&&l(),children:(0,a.jsxs)(r.EO,{children:[(0,a.jsxs)(r.wd,{children:[(0,a.jsx)(r.r7,{children:t}),(0,a.jsx)(r.$v,{children:s})]}),(0,a.jsxs)(r.ck,{children:[(0,a.jsx)(r.Zr,{onClick:l,children:o}),(0,a.jsx)(r.Rx,{onClick:i,className:"destructive"===c?"bg-destructive text-destructive-foreground hover:bg-destructive/90":"",children:n})]})]})})},[e,i,l])}}},7175:(e,t,s)=>{"use strict";
+s.d(t,{OC:()=>o,Sz:()=>l,bo:()=>i});
+var a=s(95912),n=s(59119);
+let r=new Map(a.yj.map(e=>[e.id,e.name]));
+
+function i(e){let t=e.app_id?r.get((0,a.vS)(e.app_id)):void 0;
+return(e.session_name&&e.session_name!==t?e.session_name:null)||e.last_user_message||t||"Untitled Session"}
+function l(e){return e?r.get((0,a.vS)(e))||"Interactive app":null}
+function o(e){return(0,n.H)(e)}},8262:(e,t,s)=>{"use strict";
+s.d(t,{Ez:()=>b,FZ:()=>E,IY:()=>k,UD:()=>N,k_:()=>y,lB:()=>_,mM:()=>S,rm
+
+---- hit @9135910 ----
+],["path",{d:"M2 9h2",key:"1bbxkp"}],["path",{d:"M20 15h2",key:"19e6y8"}],["path",{d:"M20 9h2",key:"19tzq7"}],["path",{d:"M9 2v2",key:"165o2o"}],["path",{d:"M9 20v2",key:"i2bqo8"}]])}}]);
+
+!function(){try{var e="undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof globalThis?globalThis:"undefined"!=typeof self?self:{},t=(new e.Error).stack;
+t&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[t]="5b756acd-fae8-442f-969a-58a42175385f",e._sentryDebugIdIdentifier="sentry-dbid-5b756acd-fae8-442f-969a-58a42175385f")}catch(e){}}(),(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[4944],{995:(e,t,s)=>{"use strict";
+
+function a(e){return!0===e.shared_results_enabled}s.d(t,{f:()=>a})},1100:(e,t,s)=>{"use strict";
+s.d(t,{HM:()=>i,HZ:()=>p,S0:()=>x,V$:()=>h,a9:()=>c,aG:()=>u,zJ:()=>d});
+var a=s(88598),n=s(8933),r=s(66187);
+let i={moduleAuthor:"skill_a17672704d3aebe3732a6019c9abf454",fromAnalysis:"skill_3b0f28f5e91e373bd891d0fcc1078bde",hpcValidate:"skill_d4b0864d45f94e9f8e11e696a7908ea5"},l=a.Ik({pipelines:a.YO(a.Ik({name:a.Yj(),pipeline_url:a.Yj(),description:a.Yj(),revision:a.Yj(),documentation_url:a.Yj().url(),required_inputs:a.YO(a.Yj()).default([]),generated_outputs:a.YO(a.Yj()).default([]),dag:a.Ik({nodes:a.YO(a.Ik({name:a.Yj(),label:a.Yj()})),edges:a.YO(a.PV([a.Yj(),a.Yj()]))}).nullable()}))}),o=a.Ik({source:a.Yj().url(),git_sha:a.Yj(),components:a.YO(a.Ik({kind:a.k5(["module","subworkflow"]),name:a.Yj(),process:a.Yj(),path:a.Yj(),description:a.Yj(),keywords:a.YO(a.Yj())}))});
+
+function c(e){let t=e.replace(/\//g,"_");
+return"https://nf-co.re/modules/".concat(encodeURIComponent(t))}let d={queryKey:["pipeline-module-index",i.moduleAuthor],queryFn:m,staleTime:18e5,gcTime:36e5};
+
+async 
+function u(){let e=await (0,n.nr)("".concat(n.JR,"/v2/pipelines/catalog"));
+if(!e.ok)throw await (0,r.DZ)(e,"Could not load pipelines");
+return l.parse(await e.json())}
+async 
+function m(){let e=encodeURIComponent("references/nf-core-index.json"),t=await (0,n.nr)("".concat(n.JR,"/v2/know-how/skills/").concat(i.moduleAuthor,"/files/").concat(e,"?projection=published"));
+if(!t.ok)throw await (0,r.DZ)(t,"Could not load modules");
+return o.parse(await t.json())}
+function p(e){return"Help me run ".concat(e.name," (").concat(e.pipeline_url,", revision ").concat(e.revision,") on my data. Use the curated pipeline guide, ask me for the required inputs and analysis goals, and confirm the configuration before submitting the run.")}
+function h(e){return"Help me use the nf-core ".concat(e.kind," ").concat(e.name," (").concat(e.path,") in a Nextflow pipeline. ").concat(e.description," Explain its inputs and outputs, then help me configure it for my analysis.")}let x="Help me build a custom Nextflow pipeline using nextflow-from-analysis. Ask me about my analysis or notebook, input data, desired outputs, and validation level, then guide me through the plan for approval."},1754:(e,t,s)=>{"use strict";
+s.d(t,{G:()=>i});
+var a=s(50379),n=s(86715),r=s(47473);
+
+function i(){let[e,t]=(0,n.useState)(null),s=(0,n.useCallback)(e=>new Promise(s=>{t({...e,resolve:s})}),[]),i=(0,n.useCallback)(()=>{null==e||e.resolve(!0),t(null)},[e]),l=(0,n.useCallback)(()=>{null==e||e.resolve(!1),t(null)},[e]);
+return{confirm:s,ConfirmDialog:(0,n.useCallback)(()=>{if(!e)return null;
+let{title:t,description:s,confirmLabel:n="Confirm",cancelLabel:o="Cancel",variant:c="default"}=e;
+return(0,a.jsx)(r.Lt,{open:!0,onOpenChange:e=>!e&&l(),children:(0,a.jsxs)(r.EO,{children:[(0,a.jsxs)(r.wd,{children:[(0,a.jsx)(r.r7,{children:t}),(0,a.jsx)(r.$v,{children:s})]}),(0,a.jsxs)(r.ck,{children:[(0,a.jsx)(r.Zr,{onClick:l,children:o}),(0,a.jsx)(r.Rx,{onClick:i,className:"destructive"===c?"bg-destructive text-destructive-foreground hover:bg-destructive/90":"",children:n})]})]})})},[e,i,l])}}},7175:(e,t,s)=>{"use strict";
+s.d(t,{OC:()=>o,Sz:()=>l,bo:()=>i});
+var a=s(95912),n=s(59119);
+let r=new Map(a.yj.map(e=>[e.id,e.name]));
+
+function i(e){let t=e.app_id?r.get((0,a.vS)(e.app_id)):void 0;
+return(e.session_name&&e.session_name!==t?e.session_name:null)||e.last_user_message||t||"Untitled Session"}
+function l(e){return e?r.get((0,a.vS)(e))||"Interactive app":null}
+function o(e){return(0,n.H)(e)}},8262:(e,t,s)=>{"use strict";
+s.d(t,{Ez:()=>b,FZ:()=>E,IY:()=>k,UD:()=>N,k_:()=>y,lB:()=>_,mM:()=>S,rm
+
+==============================================================================
+[C] gpu-sandbox / gpu-machine 客户端
+==============================================================================
+---- hit @1832596 ----
+son()}
+async 
+function l(e){let t=await (0,r.nr)("".concat(r.JR,"/v2/admin/apps/config"),{method:"PATCH",...await o(),body:JSON.stringify(e)});
+if(!t.ok)throw await (0,n.DZ)(t,"Failed to update app access config");
+return t.json()}
+async 
+function s(){let e=await (0,r.nr)("".concat(r.JR,"/v2/apps/available"),{...await o()});
+if(!e.ok)throw await (0,n.DZ)(e,"Failed to fetch available apps");
+return e.json()}
+async 
+function c(){let e=await (0,r.nr)("".concat(r.JR,"/v2/admin/model-overrides/config"),{...await o()});
+if(!e.ok)throw await (0,n.DZ)(e,"Failed to fetch model override config");
+return e.json()}
+async 
+function u(e){let t=await (0,r.nr)("".concat(r.JR,"/v2/admin/model-overrides/config"),{method:"PATCH",...await o(),body:JSON.stringify(e)});
+if(!t.ok)throw await (0,n.DZ)(t,"Failed to update model override config");
+return t.json()}
+async 
+function d(){let e=await (0,r.nr)("".concat(r.JR,"/v2/admin/gpu-machine-limits/config"),{...await o()});
+if(!e.ok)throw await (0,n.DZ)(e,"Failed to fetch GPU machine limit config");
+return e.json()}
+async 
+function p(e){let t=await (0,r.nr)("".concat(r.JR,"/v2/admin/gpu-machine-limits/config"),{method:"PATCH",...await o(),body:JSON.stringify(e)});
+if(!t.ok)throw await (0,n.DZ)(t,"Failed to update GPU machine limit config");
+return t.json()}
+async 
+function f(){let e=await (0,r.nr)("".concat(r.JR,"/v2/admin/iteration-limits/config"),{...await o()});
+if(!e.ok)throw await (0,n.DZ)(e,"Failed to fetch iteration limit config");
+return e.json()}
+async 
+function m(e){let t=await (0,r.nr)("".concat(r.JR,"/v2/admin/iteration-limits/config"),{method:"PATCH",...await o(),body:JSON.stringify(e)});
+if(!t.ok)throw await (0,n.DZ)(t,"Failed to update iteration limit config");
+return t.json()}
+async 
+function g(){let e=await (0,r.nr)("".concat(r.JR,"/v2/admin/auto-onboarding/config"),{...await o()});
+if(!e.ok)throw await (0,n.DZ)(e,"Failed to fetch auto-onboarding config");
+return e.json()}
+async 
+function h(e){let t=await (0,r.nr)("".concat(r.JR,"/v2/admin/auto-onboarding/config"),{method:"PATCH",...await o(),body:JSON.stringify(e)});
+if(!t.ok)throw await (0,n.DZ)(t,"Failed to 
+---- hit @1832799 ----
+onfig");
+return t.json()}
+async 
+function s(){let e=await (0,r.nr)("".concat(r.JR,"/v2/apps/available"),{...await o()});
+if(!e.ok)throw await (0,n.DZ)(e,"Failed to fetch available apps");
+return e.json()}
+async 
+function c(){let e=await (0,r.nr)("".concat(r.JR,"/v2/admin/model-overrides/config"),{...await o()});
+if(!e.ok)throw await (0,n.DZ)(e,"Failed to fetch model override config");
+return e.json()}
+async 
+function u(e){let t=await (0,r.nr)("".concat(r.JR,"/v2/admin/model-overrides/config"),{method:"PATCH",...await o(),body:JSON.stringify(e)});
+if(!t.ok)throw await (0,n.DZ)(t,"Failed to update model override config");
+return t.json()}
+async 
+function d(){let e=await (0,r.nr)("".concat(r.JR,"/v2/admin/gpu-machine-limits/config"),{...await o()});
+if(!e.ok)throw await (0,n.DZ)(e,"Failed to fetch GPU machine limit config");
+return e.json()}
+async 
+function p(e){let t=await (0,r.nr)("".concat(r.JR,"/v2/admin/gpu-machine-limits/config"),{method:"PATCH",...await o(),body:JSON.stringify(e)});
+if(!t.ok)throw await (0,n.DZ)(t,"Failed to update GPU machine limit config");
+return t.json()}
+async 
+function f(){let e=await (0,r.nr)("".concat(r.JR,"/v2/admin/iteration-limits/config"),{...await o()});
+if(!e.ok)throw await (0,n.DZ)(e,"Failed to fetch iteration limit config");
+return e.json()}
+async 
+function m(e){let t=await (0,r.nr)("".concat(r.JR,"/v2/admin/iteration-limits/config"),{method:"PATCH",...await o(),body:JSON.stringify(e)});
+if(!t.ok)throw await (0,n.DZ)(t,"Failed to update iteration limit config");
+return t.json()}
+async 
+function g(){let e=await (0,r.nr)("".concat(r.JR,"/v2/admin/auto-onboarding/config"),{...await o()});
+if(!e.ok)throw await (0,n.DZ)(e,"Failed to fetch auto-onboarding config");
+return e.json()}
+async 
+function h(e){let t=await (0,r.nr)("".concat(r.JR,"/v2/admin/auto-onboarding/config"),{method:"PATCH",...await o(),body:JSON.stringify(e)});
+if(!t.ok)throw await (0,n.DZ)(t,"Failed to update auto-onboarding config");
+return t.json()}},1957:(e,t,a)=>{a.d(t,{f:()=>o});
+var n=a(86715),r=a(89826);
+
+function o(e){let t=(0,n.useMemo)(()=>(function(){let e=[];
+return r.LL.forEach(t=>{e.push({id:"
+---- hit @1890099 ----
+oncat(n.JR,"/v2/agent/").concat(e,"/send_to_background"),{method:"POST",headers:{"Content-Type":"application/json"}});
+if(!t.ok)throw Error("Failed to send to background: ".concat(t.statusText));
+return t.json()}
+async 
+function c(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs"));
+return t.ok?t.json():[]}
+async 
+function u(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-limits"));
+return t.ok?t.json():null}
+async 
+function d(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machines"));
+return t.ok?t.json():[]}
+async 
+function p(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machine-packages"));
+return t.ok?t.json():[]}
+async 
+function f(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes"));
+return t.ok?t.json():[]}
+async 
+function m(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes"));
+return t.ok?t.json():[]}
+async 
+function g(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes/").concat(t),{method:"DELETE"});
+if(!a.ok){let e=a.statusText;
+try{e=(await a.json()).detail||e}catch(e){}throw Error(e)}}
+async 
+function h(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function b(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/cancel"),{method:"POST"});
+if(!a.ok)throw Error("Failed to cancel HPC job: ".concat(a.statusText));
+return a.json()}
+async 
+function y(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function w(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-pipelines"));
+return t.ok?t.json():[]}
+---- hit @1890223 ----
+ok)throw Error("Failed to send to background: ".concat(t.statusText));
+return t.json()}
+async 
+function c(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs"));
+return t.ok?t.json():[]}
+async 
+function u(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-limits"));
+return t.ok?t.json():null}
+async 
+function d(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machines"));
+return t.ok?t.json():[]}
+async 
+function p(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machine-packages"));
+return t.ok?t.json():[]}
+async 
+function f(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes"));
+return t.ok?t.json():[]}
+async 
+function m(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes"));
+return t.ok?t.json():[]}
+async 
+function g(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes/").concat(t),{method:"DELETE"});
+if(!a.ok){let e=a.statusText;
+try{e=(await a.json()).detail||e}catch(e){}throw Error(e)}}
+async 
+function h(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function b(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/cancel"),{method:"POST"});
+if(!a.ok)throw Error("Failed to cancel HPC job: ".concat(a.statusText));
+return a.json()}
+async 
+function y(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function w(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-pipelines"));
+return t.ok?t.json():[]}
+async 
+function v(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-pipelines/").concat(t,"/cancel"),{met
+---- hit @3841155 ----
+?t.map(t=>{if(t.session_id===e.session_id&&t.project_id===e.project_id){var s,a;
+return{...t,session_status:e.session_status,..."restricted"===e.data_classification_mode&&{data_classification_mode:"restricted"},...void 0!==e.restricted_at&&{restricted_at:e.restricted_at},...void 0!==e.restricted_reason&&{restricted_reason:e.restricted_reason},...void 0!==e.awaiting_input&&{awaiting_input:e.awaiting_input},session_name:e.session_name||t.session_name,...void 0!==e.review_status&&{review_status:e.review_status},...void 0!==e.review_started_at&&{review_started_at:e.review_started_at},...void 0!==e.review_error&&{review_error:e.review_error},...void 0!==e.review_progress&&{review_progress:e.review_progress},...void 0!==e.detached_stop_requested_at&&{detached_stop_requested_at:e.detached_stop_requested_at},active_machines_count:null!=(s=e.active_machines_count)?s:t.active_machines_count,active_gpu_sandboxes_count:null!=(a=e.active_gpu_sandboxes_count)?a:t.active_gpu_sandboxes_count,background_activity:a$(t.background_activity,e.background_activity),...void 0!==e.active_runtime_seconds&&{active_runtime_seconds:e.active_runtime_seconds},...void 0!==e.task_started_at&&{task_started_at:e.task_started_at},updated_at:e.updated_at||t.updated_at}}return t}):t),r.setQueryData(["session",e.session_id],t=>t?{...t,session_status:e.session_status,..."restricted"===e.data_classification_mode&&{data_classification_mode:"restricted"},...void 0!==e.restricted_at&&{restricted_at:e.restricted_at},...void 0!==e.restricted_reason&&{restricted_reason:e.restricted_reason},...void 0!==e.awaiting_input&&{awaiting_input:e.awaiting_input},...e.session_name&&{session_name:e.session_name},...void 0!==e.review_status&&{review_status:e.review_status},...void 0!==e.review_started_at&&{review_started_at:e.review_started_at},...void 0!==e.review_error&&{review_error:e.review_error},...void 0!==e.review_progress&&{review_progress:e.review_progress},...void 0!==e.detached_stop_requested_at&&{detached_stop_requested_at:e.detached_stop_requested_at},...void 0!==e.active_machines_count&&{active_machines_count
+---- hit @3841193 ----
+_id&&t.project_id===e.project_id){var s,a;
+return{...t,session_status:e.session_status,..."restricted"===e.data_classification_mode&&{data_classification_mode:"restricted"},...void 0!==e.restricted_at&&{restricted_at:e.restricted_at},...void 0!==e.restricted_reason&&{restricted_reason:e.restricted_reason},...void 0!==e.awaiting_input&&{awaiting_input:e.awaiting_input},session_name:e.session_name||t.session_name,...void 0!==e.review_status&&{review_status:e.review_status},...void 0!==e.review_started_at&&{review_started_at:e.review_started_at},...void 0!==e.review_error&&{review_error:e.review_error},...void 0!==e.review_progress&&{review_progress:e.review_progress},...void 0!==e.detached_stop_requested_at&&{detached_stop_requested_at:e.detached_stop_requested_at},active_machines_count:null!=(s=e.active_machines_count)?s:t.active_machines_count,active_gpu_sandboxes_count:null!=(a=e.active_gpu_sandboxes_count)?a:t.active_gpu_sandboxes_count,background_activity:a$(t.background_activity,e.background_activity),...void 0!==e.active_runtime_seconds&&{active_runtime_seconds:e.active_runtime_seconds},...void 0!==e.task_started_at&&{task_started_at:e.task_started_at},updated_at:e.updated_at||t.updated_at}}return t}):t),r.setQueryData(["session",e.session_id],t=>t?{...t,session_status:e.session_status,..."restricted"===e.data_classification_mode&&{data_classification_mode:"restricted"},...void 0!==e.restricted_at&&{restricted_at:e.restricted_at},...void 0!==e.restricted_reason&&{restricted_reason:e.restricted_reason},...void 0!==e.awaiting_input&&{awaiting_input:e.awaiting_input},...e.session_name&&{session_name:e.session_name},...void 0!==e.review_status&&{review_status:e.review_status},...void 0!==e.review_started_at&&{review_started_at:e.review_started_at},...void 0!==e.review_error&&{review_error:e.review_error},...void 0!==e.review_progress&&{review_progress:e.review_progress},...void 0!==e.detached_stop_requested_at&&{detached_stop_requested_at:e.detached_stop_requested_at},...void 0!==e.active_machines_count&&{active_machines_count:e.active_machines_count},...void 0!==
+---- hit @3841225 ----
+){var s,a;
+return{...t,session_status:e.session_status,..."restricted"===e.data_classification_mode&&{data_classification_mode:"restricted"},...void 0!==e.restricted_at&&{restricted_at:e.restricted_at},...void 0!==e.restricted_reason&&{restricted_reason:e.restricted_reason},...void 0!==e.awaiting_input&&{awaiting_input:e.awaiting_input},session_name:e.session_name||t.session_name,...void 0!==e.review_status&&{review_status:e.review_status},...void 0!==e.review_started_at&&{review_started_at:e.review_started_at},...void 0!==e.review_error&&{review_error:e.review_error},...void 0!==e.review_progress&&{review_progress:e.review_progress},...void 0!==e.detached_stop_requested_at&&{detached_stop_requested_at:e.detached_stop_requested_at},active_machines_count:null!=(s=e.active_machines_count)?s:t.active_machines_count,active_gpu_sandboxes_count:null!=(a=e.active_gpu_sandboxes_count)?a:t.active_gpu_sandboxes_count,background_activity:a$(t.background_activity,e.background_activity),...void 0!==e.active_runtime_seconds&&{active_runtime_seconds:e.active_runtime_seconds},...void 0!==e.task_started_at&&{task_started_at:e.task_started_at},updated_at:e.updated_at||t.updated_at}}return t}):t),r.setQueryData(["session",e.session_id],t=>t?{...t,session_status:e.session_status,..."restricted"===e.data_classification_mode&&{data_classification_mode:"restricted"},...void 0!==e.restricted_at&&{restricted_at:e.restricted_at},...void 0!==e.restricted_reason&&{restricted_reason:e.restricted_reason},...void 0!==e.awaiting_input&&{awaiting_input:e.awaiting_input},...e.session_name&&{session_name:e.session_name},...void 0!==e.review_status&&{review_status:e.review_status},...void 0!==e.review_started_at&&{review_started_at:e.review_started_at},...void 0!==e.review_error&&{review_error:e.review_error},...void 0!==e.review_progress&&{review_progress:e.review_progress},...void 0!==e.detached_stop_requested_at&&{detached_stop_requested_at:e.detached_stop_requested_at},...void 0!==e.active_machines_count&&{active_machines_count:e.active_machines_count},...void 0!==e.active_gpu_sandboxes_count&&{a
+---- hit @3842402 ----
+_at}}return t}):t),r.setQueryData(["session",e.session_id],t=>t?{...t,session_status:e.session_status,..."restricted"===e.data_classification_mode&&{data_classification_mode:"restricted"},...void 0!==e.restricted_at&&{restricted_at:e.restricted_at},...void 0!==e.restricted_reason&&{restricted_reason:e.restricted_reason},...void 0!==e.awaiting_input&&{awaiting_input:e.awaiting_input},...e.session_name&&{session_name:e.session_name},...void 0!==e.review_status&&{review_status:e.review_status},...void 0!==e.review_started_at&&{review_started_at:e.review_started_at},...void 0!==e.review_error&&{review_error:e.review_error},...void 0!==e.review_progress&&{review_progress:e.review_progress},...void 0!==e.detached_stop_requested_at&&{detached_stop_requested_at:e.detached_stop_requested_at},...void 0!==e.active_machines_count&&{active_machines_count:e.active_machines_count},...void 0!==e.active_gpu_sandboxes_count&&{active_gpu_sandboxes_count:e.active_gpu_sandboxes_count},...void 0!==e.background_activity&&{background_activity:a$(t.background_activity,e.background_activity)},...void 0!==e.active_runtime_seconds&&{active_runtime_seconds:e.active_runtime_seconds},...void 0!==e.task_started_at&&{task_started_at:e.task_started_at}}:t),r.invalidateQueries({queryKey:["machines",e.session_id]}),r.invalidateQueries({queryKey:["gpu-sandboxes",e.session_id]}),r.invalidateQueries({queryKey:[aQ.nw]}),t=e.session_status,aZ.has((null!=t?t:"").toLowerCase())&&r.invalidateQueries({queryKey:["tasks"]})},[r]),u=(0,n.useCallback)(()=>{if(!e||i.current)return;
+let n=new EventSource("".concat(ei.JR,"/v2/agent/user/sessions/status?platform=web"),{withCredentials:!0});
+return i.current=n,n.addEventListener("connected",()=>{o(!0),(0,aw.PS)({name:"frontend.sse.status_feed_connected",category:"frontend.sse",emitLog:!1}),null==a||a()}),n.addEventListener("session_status_update",e=>{try{let s=JSON.parse(e.data);
+d(s),null==t||t(s)}catch(e){(0,aw.kY)(e,{name:"frontend.sse.status_event_parse_failed",category:"frontend.sse"})}}),n.addEventListener("error",e=>{if(e.data)try{let t=JSON.parse(e.data);
+console
+
+==============================================================================
+[D] 流水线检索 search / catalog / registry
+==============================================================================
+---- catalog @268740 ----
+nebass/"},{name:"Reactome",description:"Curated knowledgebase of biological pathways and reactions",category:"Pathways",url:"https://reactome.org/",dataSources:["api","websearch"],apiUrl:"https://reactome.org/AnalysisService/"},{name:"Gene Ontology",description:"Structured vocabulary for gene product characteristics across species",category:"Pathways",url:"http://geneontology.org/",dataSources:["datalake","websearch"],datalakePath:"gene_ontology/"},{name:"MSigDB",description:"Molecular Signatures Database - gene set collections for GSEA",category:"Pathways",url:"https://www.gsea-msigdb.org/gsea/msigdb/",dataSources:["datalake","websearch"],datalakePath:"msigdb/"},{name:"COSMIC",description:"Catalogue of Somatic Mutations in Cancer",category:"Cancer",url:"https://cancer.sanger.ac.uk/cosmic",dataSources:["biomni_package","websearch"],toolIntegration:"biomni.tools.integrations.cosmic"},{name:"TCGA",description:"The Cancer Genome Atlas - comprehensive cancer genomics data",category:"Cancer",url:"https://www.cancer.gov/tcga",dataSources:["api","websearch"]},{name:"cBioPortal",description:"Cancer genomics portal for exploration and analysis",category:"Cancer",url:"https://www.cbioportal.org/",dataSources:["api","websearch"],apiUrl:"https://www.cbioportal.org/api/swagger-ui/index.html"},{name:"DepMap",description:"Cancer dependency map - genetic dependencies in cancer cell lines",category:"Cancer",url:"https://depmap.org/portal/",dataSources:["datalake","api","websearch"],datalakePath:"depmap/",apiUrl:"https://depmap.org/portal/api/"},{name:"ChEMBL",description:"Database of bioactive molecules with drug-like properties",category:"Drugs",url:"https://www.ebi.ac.uk/chembl/",dataSources:["api","websearch"],apiUrl:"https://www.ebi.ac.uk/chembl/api/data/docs"},{name:"PubChem",description:"Database of chemical molecules and their biological activities",category:"Drugs",url:"https://pubchem.ncbi.nlm.nih.gov/",dataSources:["api","websearch"],apiUrl:"https://www.ncbi.nlm.nih.gov/books/NBK25499/"},{name:"Broad Repurposing Hub",description:"Library of FDA-approved drugs for drug re
+---- catalog @271964 ----
+n Cell Atlas",description:"Comprehensive reference maps of human cells",category:"Single Cell",url:"https://www.humancellatlas.org/",dataSources:["api","websearch"],apiUrl:"https://service.azul.data.humancellatlas.org/swagger/index.html"},{name:"CellMarker 2.0",description:"Database of cell markers for cell type identification",category:"Single Cell",url:"http://www.bio-bigdata.center/CellMarker/",dataSources:["datalake","websearch"],datalakePath:"cellmarker2/"},{name:"DISGENET",description:"Database of gene-disease associations",category:"Disease",url:"https://disgenet.com/",dataSources:["datalake","api","websearch"],datalakePath:"disgenet/",apiUrl:"https://disgenet.com/plans"},{name:"GWAS Catalog",description:"Curated collection of published genome-wide association studies",category:"Disease",url:"https://www.ebi.ac.uk/gwas/",dataSources:["datalake","api","websearch"],datalakePath:"gwas_catalog/",apiUrl:"https://www.ebi.ac.uk/gwas/rest/docs/api"},{name:"OpenTargets",description:"Platform for systematic drug target identification and prioritization",category:"Disease",url:"https://www.opentargets.org/",dataSources:["api","websearch"],apiUrl:"https://platform-docs.opentargets.org/data-access/graphql-api"},{name:"Monarch",description:"Integrated knowledge graph of genes, diseases, and phenotypes",category:"Disease",url:"https://monarchinitiative.org/",dataSources:["api","websearch"],apiUrl:"https://api.monarchinitiative.org/v3/docs"},{name:"HPO",description:"Human Phenotype Ontology - standardized vocabulary for phenotypic abnormalities",category:"Disease",url:"https://hpo.jax.org/",dataSources:["datalake","api","websearch"],datalakePath:"human_phenotype_ontology/",apiUrl:"https://hpo.jax.org/data/api"},{name:"ClinPGx",description:"Clinical pharmacogenomics database for drug-gene interactions",category:"Disease",url:"https://www.clinpgx.org/",dataSources:["datalake","websearch"],datalakePath:"clinpgx/"},{name:"STRING",description:"Protein-protein interaction networks and functional enrichment",category:"Interactions",url:"https://string-db.org/",dataSources:["api",
+---- catalog @272166 ----
+ancellatlas.org/swagger/index.html"},{name:"CellMarker 2.0",description:"Database of cell markers for cell type identification",category:"Single Cell",url:"http://www.bio-bigdata.center/CellMarker/",dataSources:["datalake","websearch"],datalakePath:"cellmarker2/"},{name:"DISGENET",description:"Database of gene-disease associations",category:"Disease",url:"https://disgenet.com/",dataSources:["datalake","api","websearch"],datalakePath:"disgenet/",apiUrl:"https://disgenet.com/plans"},{name:"GWAS Catalog",description:"Curated collection of published genome-wide association studies",category:"Disease",url:"https://www.ebi.ac.uk/gwas/",dataSources:["datalake","api","websearch"],datalakePath:"gwas_catalog/",apiUrl:"https://www.ebi.ac.uk/gwas/rest/docs/api"},{name:"OpenTargets",description:"Platform for systematic drug target identification and prioritization",category:"Disease",url:"https://www.opentargets.org/",dataSources:["api","websearch"],apiUrl:"https://platform-docs.opentargets.org/data-access/graphql-api"},{name:"Monarch",description:"Integrated knowledge graph of genes, diseases, and phenotypes",category:"Disease",url:"https://monarchinitiative.org/",dataSources:["api","websearch"],apiUrl:"https://api.monarchinitiative.org/v3/docs"},{name:"HPO",description:"Human Phenotype Ontology - standardized vocabulary for phenotypic abnormalities",category:"Disease",url:"https://hpo.jax.org/",dataSources:["datalake","api","websearch"],datalakePath:"human_phenotype_ontology/",apiUrl:"https://hpo.jax.org/data/api"},{name:"ClinPGx",description:"Clinical pharmacogenomics database for drug-gene interactions",category:"Disease",url:"https://www.clinpgx.org/",dataSources:["datalake","websearch"],datalakePath:"clinpgx/"},{name:"STRING",description:"Protein-protein interaction networks and functional enrichment",category:"Interactions",url:"https://string-db.org/",dataSources:["api","websearch"],apiUrl:"https://string-db.org/help/api/"},{name:"BioGRID",description:"Biological General Repository for Interaction Datasets",category:"Interactions",url:"https://thebiogrid.org/",dataSour
+---- catalog @291059 ----
+e-activated cell sorting",category:"Lab Protocols",toolType:"biomni_package"},{name:"get_gene_editing_amplicon_pcr_protocol",description:"Return protocol for gene editing amplicon PCR for downstream analysis",category:"Lab Protocols",toolType:"biomni_package"},{name:"get_western_blot_protocol",description:"Return standard protocol for Western blot protein detection",category:"Lab Protocols",toolType:"biomni_package"},{name:"predict_admet_properties",description:"Predict ADMET properties (absorption, distribution, metabolism, excretion, toxicity) for compounds using DeepPurpose ML models",category:"Drug Discovery",toolType:"biomni_package"},{name:"search_plasmids",description:"Search Addgene catalog for plasmids by name, gene, species, depositor, or other criteria",category:"Database Integrations",url:"https://www.addgene.org/",toolType:"biomni_package"},{name:"get_plasmid",description:"Get detailed information about a specific Addgene plasmid by ID",category:"Database Integrations",url:"https://www.addgene.org/",toolType:"biomni_package"},{name:"get_plasmid_with_sequences",description:"Get plasmid information including full nucleotide sequences and annotations",category:"Database Integrations",url:"https://www.addgene.org/",toolType:"biomni_package"},{name:"get_addgene_sequence_files",description:"Get URLs for downloadable GenBank (.gbk) and SnapGene (.dna) sequence files",category:"Database Integrations",url:"https://www.addgene.org/",toolType:"biomni_package"}],n=[{name:"scanpy",description:"Single-Cell Analysis in Python - comprehensive toolkit for scRNA-seq",category:"Single Cell",url:"https://scanpy.readthedocs.io/",language:"python"},{name:"anndata",description:"Annotated data matrices for single-cell data",category:"Single Cell",url:"https://anndata.readthedocs.io/",language:"python"},{name:"mudata",description:"Multi-modal data format extending AnnData",category:"Single Cell",url:"https://mudata.readthedocs.io/",language:"python"},{name:"muon",description:"Multi-omics data analysis in Python",category:"Single Cell",url:"https://muon.readthedocs.io/",langua
+---- catalog @752842 ----
+.org",defaultType:"term",entities:{term:"http://amigo.geneontology.org/amigo/term/{id}"}},PharmGKB:{domain:"pharmgkb.org",defaultType:"gene",entities:{gene:"https://www.pharmgkb.org/gene/{id}",drug:"https://www.pharmgkb.org/chemical/{id}",variant:"https://www.pharmgkb.org/variant/{id}"}},GTEx:{domain:"gtexportal.org",defaultType:"gene",entities:{gene:"https://gtexportal.org/home/gene/{id}"}},GeneCards:{domain:"genecards.org",defaultType:"gene",entities:{gene:"https://www.genecards.org/cgi-bin/carddisp.pl?gene={id}"}},TCGA:{domain:"portal.gdc.cancer.gov",defaultType:"project",entities:{project:"https://portal.gdc.cancer.gov/projects/{id}",case:"https://portal.gdc.cancer.gov/cases/{id}"}},GWASCatalog:{domain:"ebi.ac.uk",defaultType:"study",entities:{study:"https://www.ebi.ac.uk/gwas/studies/{id}",variant:"https://www.ebi.ac.uk/gwas/variants/{id}"}},PubChem:{domain:"pubchem.ncbi.nlm.nih.gov",defaultType:"compound",entities:{compound:"https://pubchem.ncbi.nlm.nih.gov/compound/{id}",substance:"https://pubchem.ncbi.nlm.nih.gov/substance/{id}"}},ZINC:{domain:"zinc.docking.org",defaultType:"substance",entities:{substance:"https://zinc.docking.org/substances/{id}/"}},BindingDB:{domain:"bindingdb.org",defaultType:"ligand",entities:{ligand:"https://www.bindingdb.org/bind/chemsearch/marvin/MolStructure.jsp?monession={id}"}},DDInter:{domain:"ddinter.scbdd.com",defaultType:"drug",entities:{drug:"http://ddinter.scbdd.com/browse/detail/{id}/"}},dbSNP:{domain:"ncbi.nlm.nih.gov",defaultType:"snp",entities:{snp:"https://www.ncbi.nlm.nih.gov/snp/{id}"}},JASPAR:{domain:"jaspar.genereg.net",defaultType:"matrix",entities:{matrix:"https://jaspar.genereg.net/matrix/{id}/"}},McPASTCR:{domain:"friedmanlab.weizmann.ac.il",defaultType:"search",entities:{search:"http://friedmanlab.weizmann.ac.il/McPAS-TCR/"}},miRTarBase:{domain:"mirtarbase.cuhk.edu.hk",defaultType:"mirna",entities:{mirna:"https://mirtarbase.cuhk.edu.hk/~miRTarBase/miRTarBase_2022/php/detail.php?mirtid={id}"}},miRDB:{domain:"mirdb.org",defaultType:"target",entities:{target:"https://mirdb.org/cgi-bin/search.cgi?searchType=miRNA&
+---- catalog @1362602 ----
+h.ceil(-(e*Math.log(t))/(Math.log(2)*Math.log(2))),this.numHashes=Math.ceil(this.numBits/e*Math.log(2)),this.bitArray=Array(this.numBits).fill(0)}}},17417:(e,t)=>{"use strict";
+Object.defineProperty(t,"__esModule",{value:!0}),Object.defineProperty(t,"warnOnce",{enumerable:!0,get:function(){return r}});
+let r=e=>{}},17465:(e,t)=>{"use strict";
+Object.defineProperty(t,"__esModule",{value:!0}),Object.defineProperty(t,"HTML_LIMITED_BOT_UA_RE",{enumerable:!0,get:function(){return r}});
+let r=/[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i},18033:(e,t,r)=>{"use strict";
+r.d(t,{Bk:()=>Y,CC:()=>g,Ck:()=>v,G_:()=>R,HQ:()=>P,Hu:()=>H,PL:()=>A,Qh:()=>E,RD:()=>j,VS:()=>F,aO:()=>m,cI:()=>O,dZ:()=>k,et:()=>w,fy:()=>D,kX:()=>b,pK:()=>N,uU:()=>S,xO:()=>$,xl:()=>q,yW:()=>I,zU:()=>z});
+var n=r(14130),a=r(97299),o=r(85922),i=r(90278),s=r(56503),u=r(52767),l=r(12358),c=r(94599),f=r(29013),d=r(32509),p=r(65938),h=r(81742),_=r(8663);
+let g=0,m=1,y=!1;
+
+function v(e){let{spanId:t,traceId:r}=e.spanContext(),{data:n,op:a,parent_span_id:o,status:i,origin:s,links:u}=w(e);
+return{parent_span_id:o,span_id:t,trace_id:r,data:n,op:a,status:i,origin:s,links:u}}
+function b(e){let{spanId:t,traceId:r,isRemote:n}=e.spanContext(),a=n?t:w(e).parent_span_id,o=(0,l.Lb)(e).scope;
+return{parent_span_id:a,span_id:n?o?.getPropagationContext().propagationSpanId||(0,f.Z)():t,trace_id:r}}
+function E(e){let{traceId:t,spanId:r}=e.spanContext(),n=N(e);
+return(0,p.TC)(t,r,n)}
+function R(e){let{traceId:t,spanId:r}=e.spanContext(),n=N(e);
+return(0,p.Iy)(t,r,n)}
+function S(e){return e&&e.length>0?e.map(({context:{spanId:e,traceId:t,traceFlags:r,...n},attributes:a})=>({span_id:e,trace_id:t,sampled:r===m,attributes:a,...n})):void 0}
+function P(e){return e?.length?e.map(({context:{spanId:e,traceId:t,traceFlags:r},attributes:n})=>({span_id:e,trace_id:t,sampled:r===m,attributes:n})):
+---- catalog @2258923 ----
+R_SPINNER|R_TEXT_FIELD|R_TEXT_FIELD_LABEL|R_TOGGLE|TRIM_LEADING|TRIM_LEADING_AND_TRAILING|TRIM_REDUNDANT|TRIM_TRAILING|VOID|WARN)\b/,boolean:/\b(?:FALSE|False|NO|No|TRUE|True|YES|Yes|false|no|true|yes)\b/,variable:/\b(?:PslDebug|errno|exit_status)\b/,builtin:{pattern:/\b(?:PslExecute|PslFunctionCall|PslFunctionExists|PslSetOptions|_snmp_debug|acos|add_diary|annotate|annotate_get|ascii_to_ebcdic|asctime|asin|atan|atexit|batch_set|blackout|cat|ceil|chan_exists|change_state|close|code_cvt|cond_signal|cond_wait|console_type|convert_base|convert_date|convert_locale_date|cos|cosh|create|date|dcget_text|destroy|destroy_lock|dget_text|difference|dump_hist|ebcdic_to_ascii|encrypt|event_archive|event_catalog_get|event_check|event_query|event_range_manage|event_range_query|event_report|event_schedule|event_trigger|event_trigger2|execute|exists|exp|fabs|file|floor|fmod|fopen|fseek|ftell|full_discovery|get|get_chan_info|get_ranges|get_text|get_vars|getenv|gethostinfo|getpid|getpname|grep|history|history_get_retention|in_transition|index|int|internal|intersection|is_var|isnumber|join|kill|length|lines|lock|lock_info|log|log10|loge|matchline|msg_check|msg_get_format|msg_get_severity|msg_printf|msg_sprintf|ntharg|nthargf|nthline|nthlinef|num_bytes|num_consoles|pconfig|popen|poplines|pow|print|printf|proc_exists|process|random|read|readln|refresh_parameters|remote_check|remote_close|remote_event_query|remote_event_trigger|remote_file_send|remote_open|remove|replace|rindex|sec_check_priv|sec_store_get|sec_store_set|set|set_alarm_ranges|set_locale|share|sin|sinh|sleep|snmp_agent_config|snmp_agent_start|snmp_agent_stop|snmp_close|snmp_config|snmp_get|snmp_get_next|snmp_h_get|snmp_h_get_next|snmp_h_set|snmp_open|snmp_set|snmp_trap_ignore|snmp_trap_listen|snmp_trap_raise_std_trap|snmp_trap_receive|snmp_trap_register_im|snmp_trap_send|snmp_walk|sopen|sort|splitline|sprintf|sqrt|srandom|str_repeat|strcasecmp|subset|substr|system|tail|tan|tanh|text_domain|time|tmpnam|tolower|toupper|trace_psl_process|trim|union|unique|unlock|unset|va_arg|va_start|write)\b/,alias:"builtin-function"},"forea
+---- catalog @2510855 ----
+(?:\$\{(?:[^'"}]|(["'])(?:(?!\2)[^\\]|\\[\s\S])*\2)+\}|\$(?!\{)|(?!\1)[^\\$]|\\[\s\S])*\1/,greedy:!0,inside:{"double-quoted":{pattern:/^"[\s\S]*"$/,inside:{}}}},variable:{pattern:/\$(?:::)?\w+(?:::\w+)*/,inside:{punctuation:/::/}},"attr-name":/(?:\b\w+|\*)(?=\s*=>)/,function:[{pattern:/(\.)(?!\d)\w+/,lookbehind:!0},/\b(?:contain|debug|err|fail|include|info|notice|realize|require|tag|warning)\b|\b(?!\d)\w+(?=\()/],number:/\b(?:0x[a-f\d]+|\d+(?:\.\d+)?(?:e-?\d+)?)\b/i,boolean:/\b(?:false|true)\b/,keyword:/\b(?:application|attr|case|class|consumes|default|define|else|elsif|function|if|import|inherits|node|private|produces|type|undef|unless)\b/,datatype:{pattern:/\b(?:Any|Array|Boolean|Callable|Catalogentry|Class|Collection|Data|Default|Enum|Float|Hash|Integer|NotUndef|Numeric|Optional|Pattern|Regexp|Resource|Runtime|Scalar|String|Struct|Tuple|Type|Undef|Variant)\b/,alias:"symbol"},operator:/=[=~>]?|![=~]?|<(?:<\|?|[=~|-])?|>[>=]?|->?|~>|\|>?>?|[*\/%+?]|\b(?:and|in|or)\b/,punctuation:/[\[\]{}().,;
+]|:+/},t=[{pattern:/(^|[^\\])\$\{(?:[^'"{}]|\{[^}]*\}|(["'])(?:(?!\2)[^\\]|\\[\s\S])*\2)+\}/,lookbehind:!0,inside:{"short-variable":{pattern:/(^\$\{)(?!\w+\()(?:::)?\w+(?:::\w+)*/,lookbehind:!0,alias:"variable",inside:{punctuation:/::/}},delimiter:{pattern:/^\$/,alias:"variable"},rest:e.languages.puppet}},{pattern:/(^|[^\\])\$(?:::)?\w+(?:::\w+)*/,lookbehind:!0,alias:"variable",inside:{punctuation:/::/}}],e.languages.puppet.heredoc[0].inside.interpolation=t,e.languages.puppet.string.inside["double-quoted"].inside.interpolation=t}e.exports=t,t.displayName="puppet",t.aliases=[]},76507:e=>{"use strict";
+
+function t(e){!function(e){
+function t(e){return function(){return e}}var a=/\b(?:align|allowzero|and|anyframe|anytype|asm|async|await|break|cancel|catch|comptime|const|continue|defer|else|enum|errdefer|error|export|extern|fn|for|if|inline|linksection|nakedcc|noalias|nosuspend|null|or|orelse|packed|promise|pub|resume|return|stdcallcc|struct|suspend|switch|test|threadlocal|try|undefined|union|unreachable|usingnamespace|var|volatile|while)\b/,n="\\b(?!"+a.source+")(?!\\d)\\w+\\b",r=/
+---- catalog @3630502 ----
+.Yj(),revision:a.Yj(),documentation_url:a.Yj().url(),required_inputs:a.YO(a.Yj()).default([]),generated_outputs:a.YO(a.Yj()).default([]),dag:a.Ik({nodes:a.YO(a.Ik({name:a.Yj(),label:a.Yj()})),edges:a.YO(a.PV([a.Yj(),a.Yj()]))}).nullable()}))}),o=a.Ik({source:a.Yj().url(),git_sha:a.Yj(),components:a.YO(a.Ik({kind:a.k5(["module","subworkflow"]),name:a.Yj(),process:a.Yj(),path:a.Yj(),description:a.Yj(),keywords:a.YO(a.Yj())}))});
+
+function c(e){let t=e.replace(/\//g,"_");
+return"https://nf-co.re/modules/".concat(encodeURIComponent(t))}let d={queryKey:["pipeline-module-index",i.moduleAuthor],queryFn:m,staleTime:18e5,gcTime:36e5};
+
+async 
+function u(){let e=await (0,n.nr)("".concat(n.JR,"/v2/pipelines/catalog"));
+if(!e.ok)throw await (0,r.DZ)(e,"Could not load pipelines");
+return l.parse(await e.json())}
+async 
+function m(){let e=encodeURIComponent("references/nf-core-index.json"),t=await (0,n.nr)("".concat(n.JR,"/v2/know-how/skills/").concat(i.moduleAuthor,"/files/").concat(e,"?projection=published"));
+if(!t.ok)throw await (0,r.DZ)(t,"Could not load modules");
+return o.parse(await t.json())}
+function p(e){return"Help me run ".concat(e.name," (").concat(e.pipeline_url,", revision ").concat(e.revision,") on my data. Use the curated pipeline guide, ask me for the required inputs and analysis goals, and confirm the configuration before submitting the run.")}
+function h(e){return"Help me use the nf-core ".concat(e.kind," ").concat(e.name," (").concat(e.path,") in a Nextflow pipeline. ").concat(e.description," Explain its inputs and outputs, then help me configure it for my analysis.")}let x="Help me build a custom Nextflow pipeline using nextflow-from-analysis. Ask me about my analysis or notebook, input data, desired outputs, and validation level, then guide me through the plan for approval."},1754:(e,t,s)=>{"use strict";
+s.d(t,{G:()=>i});
+var a=s(50379),n=s(86715),r=s(47473);
+
+function i(){let[e,t]=(0,n.useState)(null),s=(0,n.useCallback)(e=>new Promise(s=>{t({...e,resolve:s})}),[]),i=(0,n.useCallback)(()=>{null==e||e.resolve(!0),t(null)},[e]),l=(0,n.useCallback)(()=>{null==e||e.resolve(!
+---- catalog @3822216 ----
+x?void 0:x.hpc_pipeline_access)===!0,g=(0,an.a)(e=>e.query),j=(0,an.a)(e=>e.setQuery),v=(0,an.a)(e=>e.section),w=(0,an.a)(e=>e.setSection);
+(0,n.useEffect)(()=>{w("all")},[l,w]),(0,n.useEffect)(()=>{if(!i)return;
+let e=e=>{"Escape"===e.key&&c()};
+return document.addEventListener("keydown",e),()=>document.removeEventListener("keydown",e)},[i,c]);
+let y=(0,n.useMemo)(()=>[{id:"resources",label:"Resources",icon:s2.A},{id:"skills",label:"Skills",icon:d.A}],[]),{data:b,isLoading:_}=(0,s6.ts)(!0),k=(0,n.useMemo)(()=>{var e;
+return(null!=(e=null==b?void 0:b.skills)?e:[]).filter(e=>"internal"!==e.visibility&&"inactive"!==e.status)},[null==b?void 0:b.skills]),N=(0,s9.f)(m),C=(0,et.I)({queryKey:["pipeline-catalog"],queryFn:ac.aG,staleTime:3e5,enabled:i&&"resources"===l&&f}),S=(0,et.I)({...ac.zJ,enabled:i&&"resources"===l&&f}),E=(0,n.useMemo)(()=>{var e,t,s,n,r;
+return"resources"===(r={activeTab:l,section:v,search:g,skills:k,skillsLoading:_,resources:N,pipelines:null!=(s=null==(e=C.data)?void 0:e.pipelines)?s:[],modules:null!=(n=null==(t=S.data)?void 0:t.components)?n:[],pipelinesAvailable:f,pipelinesLoading:C.isPending,modulesLoading:S.isPending,pipelinesError:C.isError,modulesError:S.isError,showSkillsHubLink:h.enableSkillsHub,onOpenSkillsHub:()=>{p.push("/skills"),c()},onSelectSkill:e=>{(0,as.Vu)(e),c()},onSelectResource:e=>{"knowhow"!==e.category&&((0,at.Ye)({id:e.id,name:e.name,category:e.category}),c())},onSelectPrompt:e=>{(0,aa.o4)(e),c()}}).activeTab?function(e){let{resources:t,pipelines:s,modules:n,pipelinesAvailable:r,pipelinesLoading:i,modulesLoading:l,pipelinesError:o,modulesError:c,section:m,search:p,onSelectResource:h,onSelectPrompt:x}=e,{resources:f,categoryCounts:g,isLoading:j}=t,v=g.database+g.tool+g.software+(r?s.length+n.length:0),w=[...ae.bn.filter(e=>"knowhow"!==e.id).map(e=>({id:e.id,label:e.label,count:"all"===e.id?v:g[e.id],icon:ad[e.id]})),...r?[{id:"pipelines",label:"Pipelines",count:s.length,icon:u.A},{id:"modules",label:"Modules",count:n.length,icon:P.A}]:[]],y=[...f.map(e=>({kind:"resource",category:e.category,resource:e})),...s.map(e=>({kind:"pipeline

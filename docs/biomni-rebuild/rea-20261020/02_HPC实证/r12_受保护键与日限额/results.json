@@ -1,0 +1,136 @@
+{
+  "keys": [
+    "cloudcache",
+    "cliPath",
+    "errorStrategy",
+    "executionRole",
+    "executor",
+    "fusion",
+    "jobRole",
+    "maxSpotAttempts",
+    "maxRetries",
+    "queue",
+    "resourceLabels",
+    "resourceLimits",
+    "terminateUnschedulableJobs",
+    "wave",
+    "workDir"
+  ],
+  "results": [
+    {
+      "case": "key=cloudcache",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_cloudcache.config: User Nextflow config cannot override platform-owned settings: cloudcache"
+    },
+    {
+      "case": "key=cliPath",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_cliPath.config: User Nextflow config cannot override platform-owned settings: cliPath"
+    },
+    {
+      "case": "key=errorStrategy",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_errorStrategy.config: User Nextflow config cannot override platform-owned settings: errorStrategy"
+    },
+    {
+      "case": "key=executionRole",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_executionRole.config: User Nextflow config cannot override platform-owned settings: executionRole"
+    },
+    {
+      "case": "key=executor",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_executor.config: User Nextflow config cannot override platform-owned settings: executor"
+    },
+    {
+      "case": "key=fusion",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_fusion.config: User Nextflow config cannot override platform-owned settings: fusion"
+    },
+    {
+      "case": "key=jobRole",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_jobRole.config: User Nextflow config cannot override platform-owned settings: jobRole"
+    },
+    {
+      "case": "key=maxSpotAttempts",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_maxSpotAttempts.config: User Nextflow config cannot override platform-owned settings: maxSpotAttempts"
+    },
+    {
+      "case": "key=maxRetries",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_maxRetries.config: User Nextflow config cannot override platform-owned settings: maxRetries"
+    },
+    {
+      "case": "key=queue",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_queue.config: User Nextflow config cannot override platform-owned settings: queue"
+    },
+    {
+      "case": "key=resourceLabels",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_resourceLabels.config: User Nextflow config cannot override platform-owned settings: resourceLabels"
+    },
+    {
+      "case": "key=resourceLimits",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_resourceLimits.config: User Nextflow config cannot override platform-owned settings: resourceLimits"
+    },
+    {
+      "case": "key=terminateUnschedulableJobs",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_terminateUnschedulableJobs.config: User Nextflow config cannot override platform-owned settings: terminateUnschedulableJobs"
+    },
+    {
+      "case": "key=wave",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_wave.config: User Nextflow config cannot override platform-owned settings: wave"
+    },
+    {
+      "case": "key=workDir",
+      "expected_hit": true,
+      "hit": true,
+      "detail": "test_workDir.config: User Nextflow config cannot override platform-owned settings: workDir"
+    },
+    {
+      "case": "legal config",
+      "expected_hit": false,
+      "hit": false,
+      "detail": ""
+    },
+    {
+      "case": "key in comment",
+      "expected_hit": null,
+      "hit": true,
+      "detail": "['cmt.config: User Nextflow config cannot override platform-owned settings: executor']"
+    },
+    {
+      "case": "substring myexecutor",
+      "expected_hit": false,
+      "hit": false,
+      "detail": "[]"
+    },
+    {
+      "case": "executor in main.nf",
+      "expected_hit": false,
+      "hit": false,
+      "detail": "[]"
+    }
+  ],
+  "n_keys_hit": 15
+}

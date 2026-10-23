@@ -1,0 +1,184 @@
+[
+  {
+    "name": "preflight_py.py",
+    "skill": "skill_d4b0864d45f94e9f8e11e696a7908ea5",
+    "path": "scripts/preflight.py",
+    "status": 200,
+    "chars": 12166
+  },
+  {
+    "name": "submission_py.py",
+    "skill": "skill_d4b0864d45f94e9f8e11e696a7908ea5",
+    "path": "scripts/submission.py",
+    "status": 200,
+    "chars": 5950
+  },
+  {
+    "name": "concordance_py.py",
+    "skill": "skill_d4b0864d45f94e9f8e11e696a7908ea5",
+    "path": "scripts/concordance.py",
+    "status": 200,
+    "chars": 11067
+  },
+  {
+    "name": "nfcore_index_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/nfcore_index.py",
+    "status": 200,
+    "chars": 12295
+  },
+  {
+    "name": "registry_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/registry.py",
+    "status": 200,
+    "chars": 4991
+  },
+  {
+    "name": "nfcore_github_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/nfcore_github.py",
+    "status": 200,
+    "chars": 9010
+  },
+  {
+    "name": "find_container_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/find_container.py",
+    "status": 200,
+    "chars": 8971
+  },
+  {
+    "name": "vendor_nfcore_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/vendor_nfcore.py",
+    "status": 200,
+    "chars": 8260
+  },
+  {
+    "name": "module_flags_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/module_flags.py",
+    "status": 200,
+    "chars": 9425
+  },
+  {
+    "name": "check_wiring_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/check_wiring.py",
+    "status": 200,
+    "chars": 18059
+  },
+  {
+    "name": "check_ext_args_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/check_ext_args.py",
+    "status": 200,
+    "chars": 5108
+  },
+  {
+    "name": "lint_module_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/lint_module.py",
+    "status": 200,
+    "chars": 8113
+  },
+  {
+    "name": "scaffold_local_module_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/scaffold_local_module.py",
+    "status": 200,
+    "chars": 9620
+  },
+  {
+    "name": "smoke_local_module_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/smoke_local_module.py",
+    "status": 200,
+    "chars": 4764
+  },
+  {
+    "name": "validate_local_scripts_py.py",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "scripts/validate_local_scripts.py",
+    "status": 200,
+    "chars": 16301
+  },
+  {
+    "name": "offline_and_registry_md.md",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "references/offline-and-registry.md",
+    "status": 200,
+    "chars": 7920
+  },
+  {
+    "name": "nfcore_module_conventions_md.md",
+    "skill": "skill_a17672704d3aebe3732a6019c9abf454",
+    "path": "references/nf-core-module-conventions.md",
+    "status": 200,
+    "chars": 3500
+  },
+  {
+    "name": "step_mapping_md.md",
+    "skill": "skill_3b0f28f5e91e373bd891d0fcc1078bde",
+    "path": "references/step-mapping.md",
+    "status": 200,
+    "chars": 12167
+  },
+  {
+    "name": "render_configs_py.py",
+    "skill": "skill_3b0f28f5e91e373bd891d0fcc1078bde",
+    "path": "scripts/render_configs.py",
+    "status": 200,
+    "chars": 8263
+  },
+  {
+    "name": "timings_py.py",
+    "skill": "skill_3b0f28f5e91e373bd891d0fcc1078bde",
+    "path": "scripts/timings.py",
+    "status": 200,
+    "chars": 4602
+  },
+  {
+    "name": "extract_trace_py.py",
+    "skill": "skill_3b0f28f5e91e373bd891d0fcc1078bde",
+    "path": "scripts/extract_trace.py",
+    "status": 200,
+    "chars": 21666
+  },
+  {
+    "name": "compose_py.py",
+    "skill": "skill_3b0f28f5e91e373bd891d0fcc1078bde",
+    "path": "scripts/compose.py",
+    "status": 200,
+    "chars": 30745
+  },
+  {
+    "name": "tpl_main_nf.nf",
+    "skill": "skill_3b0f28f5e91e373bd891d0fcc1078bde",
+    "path": "templates/pipeline/main.nf",
+    "status": 200,
+    "chars": 195
+  },
+  {
+    "name": "tpl_workflows_pipeline_nf.nf",
+    "skill": "skill_3b0f28f5e91e373bd891d0fcc1078bde",
+    "path": "templates/pipeline/workflows/pipeline.nf",
+    "status": 200,
+    "chars": 821
+  },
+  {
+    "name": "tpl_sw_versions_main_nf.nf",
+    "skill": "skill_3b0f28f5e91e373bd891d0fcc1078bde",
+    "path": "templates/pipeline/modules/local/software_versions/main.nf",
+    "status": 200,
+    "chars": 715
+  },
+  {
+    "name": "tpl_samplesheet_fastq_nf.nf",
+    "skill": "skill_3b0f28f5e91e373bd891d0fcc1078bde",
+    "path": "templates/pipeline/subworkflows/local/samplesheet_fastq/main.nf",
+    "status": 200,
+    "chars": 857
+  }
+]

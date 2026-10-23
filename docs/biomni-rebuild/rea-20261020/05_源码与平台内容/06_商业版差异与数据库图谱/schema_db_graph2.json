@@ -1,0 +1,451 @@
+[
+  {
+    "name": "cbioportal",
+    "base_url": "",
+    "version": "",
+    "categories": [
+      "health",
+      "clinical_data",
+      "studies",
+      "samples",
+      "sample_lists",
+      "patients",
+      "mutations",
+      "molecular_data",
+      "discrete_copy_number",
+      "molecular_profiles",
+      "genes",
+      "generic_assays",
+      "generic_assay_data",
+      "gene_panels",
+      "copy_number_segments",
+      "clinical_attributes",
+      "info",
+      "cancer_types"
+    ],
+    "extra_keys": [
+      "metadata"
+    ]
+  },
+  {
+    "name": "chembl",
+    "base_url": "https://www.ebi.ac.uk/chembl/api/data",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "description",
+      "docs_url",
+      "license",
+      "resources",
+      "special_endpoints",
+      "formats",
+      "filter_types",
+      "common_filters",
+      "examples"
+    ]
+  },
+  {
+    "name": "clinicaltrials",
+    "base_url": "https://clinicaltrials.gov/api/v2",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "description",
+      "docs_url",
+      "license",
+      "api_version",
+      "format",
+      "rate_limit",
+      "endpoints",
+      "study_statuses",
+      "study_phases",
+      "study_types",
+      "common_fields",
+      "examples",
+      "pagination",
+      "data_format"
+    ]
+  },
+  {
+    "name": "clinvar",
+    "type": "str",
+    "preview": "{\n    \"search_fields\": {\n        \"gene\": \"[gene]\",\n        \"gene_id\": \"[geneid]\""
+  },
+  {
+    "name": "dailymed",
+    "base_url": "https://dailymed.nlm.nih.gov/dailymed/services/v2",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "description",
+      "docs_url",
+      "license",
+      "api_version",
+      "method",
+      "rate_limit",
+      "https_required",
+      "deprecation_notice",
+      "api_characteristics",
+      "resources",
+      "formats",
+      "error_codes",
+      "examples",
+      "common_identifiers",
+      "usage_notes",
+      "data_types"
+    ]
+  },
+  {
+    "name": "dbsnp",
+    "base_url": "",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "search_fields",
+      "common_properties",
+      "filters"
+    ]
+  },
+  {
+    "name": "emdb",
+    "base_url": "https://www.ebi.ac.uk",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "endpoints"
+    ]
+  },
+  {
+    "name": "encode",
+    "base_url": "https://www.encodeproject.org",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "description",
+      "docs_url",
+      "swagger_url",
+      "license",
+      "format",
+      "rate_limit",
+      "main_endpoints",
+      "object_types",
+      "frame_options",
+      "search_parameters",
+      "filter_syntax",
+      "common_assays",
+      "file_formats",
+      "common_organisms",
+      "status_values",
+      "biosample_properties",
+      "common_cell_types",
+      "examples",
+      "response_structure",
+      "best_practices",
+      "authentication"
+    ]
+  },
+  {
+    "name": "ensembl",
+    "base_url": "https://rest.ensembl.org",
+    "version": "15.9",
+    "categories": [
+      "Archive",
+      "Comparative Genomics",
+      "Cross References",
+      "Information",
+      "Linkage Disequilibrium",
+      "Lookup",
+      "Mapping",
+      "Ontologies and Taxonomy",
+      "Overlap",
+      "Phenotype annotations",
+      "Regulation",
+      "Sequence",
+      "Transcript Haplotypes",
+      "VEP",
+      "Variation",
+      "Variation GA4GH"
+    ],
+    "extra_keys": [
+      "common_parameters",
+      "http_status_codes",
+      "authentication"
+    ]
+  },
+  {
+    "name": "geo",
+    "type": "str",
+    "preview": "{\n    \"search_fields\": {\n        \"All Fields\": \"[All Fields]\",\n        \"Accessio"
+  },
+  {
+    "name": "gnomad",
+    "type": "str",
+    "preview": "\nquery VariantsInGene {\n  gene(gene_symbol: \"BRCA1\", reference_genome: GRCh38) {"
+  },
+  {
+    "name": "gtopdb",
+    "base_url": "https://www.guidetopharmacology.org/services",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "endpoints"
+    ]
+  },
+  {
+    "name": "gwas_catalog",
+    "base_url": "https://www.ebi.ac.uk/gwas/rest/api",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "endpoints",
+      "example_queries"
+    ]
+  },
+  {
+    "name": "interpro",
+    "base_url": "",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "metadata",
+      "main_data_types",
+      "endpoints",
+      "response_types",
+      "examples"
+    ]
+  },
+  {
+    "name": "iucn",
+    "base_url": "https://apiv3.iucnredlist.org/api/v4",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "endpoints",
+      "parameter_details"
+    ]
+  },
+  {
+    "name": "jaspar",
+    "base_url": "",
+    "version": "",
+    "categories": [
+      "collections",
+      "infer",
+      "matrix",
+      "releases",
+      "sites",
+      "species",
+      "taxon",
+      "tffm"
+    ],
+    "extra_keys": [
+      "metadata",
+      "examples"
+    ]
+  },
+  {
+    "name": "kegg",
+    "base_url": "https://rest.kegg.jp",
+    "version": "December 1, 2024",
+    "categories": [
+      "Info",
+      "List",
+      "Find",
+      "Get",
+      "Conv",
+      "Link",
+      "DDI"
+    ],
+    "extra_keys": [
+      "databases",
+      "options"
+    ]
+  },
+  {
+    "name": "monarch",
+    "base_url": "https://api.monarchinitiative.org",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "endpoints",
+      "parameter_details"
+    ]
+  },
+  {
+    "name": "mpd",
+    "base_url": "https://phenome.jax.org",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "endpoints"
+    ]
+  },
+  {
+    "name": "openfda",
+    "base_url": "https://api.fda.gov",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "name",
+      "description",
+      "endpoints",
+      "query_parameters",
+      "query_syntax",
+      "examples"
+    ]
+  },
+  {
+    "name": "opentarget",
+    "type": "str",
+    "preview": "type APIVersion {\n  z: String!\n  y: String!\n  x: String!\n}\n\n\"Significant adverse"
+  },
+  {
+    "name": "paleobiology",
+    "base_url": "https://paleobiodb.org/data1.2",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "formats",
+      "vocabularies",
+      "endpoints",
+      "parameter_details"
+    ]
+  },
+  {
+    "name": "pdb",
+    "base_url": "",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "search_services",
+      "return_types",
+      "common_attributes",
+      "operators",
+      "example_queries"
+    ]
+  },
+  {
+    "name": "pride",
+    "base_url": "https://www.ebi.ac.uk/pride/ws/archive/v3",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "endpoints"
+    ]
+  },
+  {
+    "name": "pubchem",
+    "base_url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "description",
+      "operations",
+      "properties",
+      "formats"
+    ]
+  },
+  {
+    "name": "quickgo",
+    "base_url": "https://www.ebi.ac.uk/QuickGO/services",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "description",
+      "docs_url",
+      "license",
+      "format",
+      "rate_limit",
+      "main_services",
+      "ontology_parameters",
+      "annotation_parameters",
+      "geneproduct_parameters",
+      "go_aspects",
+      "evidence_codes",
+      "qualifiers",
+      "examples",
+      "response_format",
+      "common_organisms",
+      "limits",
+      "field_selection"
+    ]
+  },
+  {
+    "name": "reactome",
+    "base_url": "https://reactome.org",
+    "version": "2023",
+    "categories": [],
+    "extra_keys": [
+      "services"
+    ]
+  },
+  {
+    "name": "remap",
+    "base_url": "https://remap2022.univ-amu.fr/api/v1",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "endpoints"
+    ]
+  },
+  {
+    "name": "stringdb",
+    "base_url": "",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "base_urls",
+      "output_formats",
+      "endpoints",
+      "parameter_details"
+    ]
+  },
+  {
+    "name": "ucsc",
+    "base_url": "https://api.genome.ucsc.edu",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "endpoints",
+      "common_genomes",
+      "example_queries"
+    ]
+  },
+  {
+    "name": "unichem",
+    "base_url": "https://www.ebi.ac.uk/unichem/api/v1",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "description",
+      "docs_url",
+      "license",
+      "endpoints",
+      "identifier_types",
+      "common_sources",
+      "examples"
+    ]
+  },
+  {
+    "name": "uniprot",
+    "base_url": "https://rest.uniprot.org",
+    "version": "2023",
+    "categories": [
+      "UniProtKB",
+      "UniRef",
+      "UniParc",
+      "Taxonomy"
+    ],
+    "extra_keys": []
+  },
+  {
+    "name": "worms",
+    "base_url": "https://www.marinespecies.org/rest",
+    "version": "",
+    "categories": [],
+    "extra_keys": [
+      "endpoints",
+      "parameter_details"
+    ]
+  }
+]
