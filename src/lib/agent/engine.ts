@@ -1,4 +1,4 @@
-import { readFile } from "fs/promises";
+import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
@@ -31,8 +31,35 @@ import {
 } from "@/lib/agent/chain-templates";
 import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
+import {
+  buildClarificationCard,
+  buildDecisionPrompt,
+  clarificationReply,
+  decideDialogueHeuristic,
+  emptyFacts,
+  explainFallback,
+  familyFromTopic,
+  parseModelDecision,
+  type DecideInput,
+  type DialogueDecision,
+  type DialogueSlotId,
+  type ProjectFacts,
+} from "@/lib/agent/dialogue-policy";
+import {
+  claimClarificationSubmission,
+  completeClarificationSubmission,
+  releaseClarificationClaim,
+  supersedePendingCards,
+  type ClaimResult,
+} from "@/lib/agent/clarification-state";
+import {
+  type ClarificationAnswer,
+  type ClarificationCard,
+  type ClarificationErrorCode,
+  type ClarificationState,
+} from "@/lib/agent/clarification-contract";
 import { DATA_TOOL_NAMES, dataToolSchemas, runDataTool, type DataToolContext, type DataToolName } from "@/lib/agent/data-tools";
-import { biomniCatalogDigest, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
+import { biomniCatalogDigest, biomniTool, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
 import { retrieveResources, formatRetrievalAsSuggestions } from "@/lib/agent/biomni/resource-retriever";
 import { formatCitations, type KnowHowHit } from "@/lib/agent/knowhow";
 import { retrieveContext, toKnowHowHits } from "@/lib/rag/index";
@@ -106,9 +133,42 @@ export type ChatCard =
       headline: string;
       readyFor: string[];
       items: { name: string; detectedKind: string; summary: string; issues: { level: string; message: string }[] }[];
-    };
+    }
+  /** Server-authored dynamic questionnaire. At most one per assistant message. */
+  | ClarificationCard;
 
 export type AgentProgress = { phase: string; label: string; detail?: string };
+
+/** A claimed clarification answer, already validated against the stored card. */
+export type ClarificationTurn = {
+  cardId: string;
+  submissionId: string;
+  answers: ClarificationAnswer[];
+  canonicalHash: string;
+  /** Human-readable rendering of the answers (persisted as the user turn). */
+  summary: string;
+  topic: string;
+};
+
+/**
+ * Raised when a draft-producing path is reached without a proposal-ready turn.
+ *
+ * This is the root-cause guard: `if (!utterance)` used to run the whole keyword
+ * cascade even after the model had answered, so a knowledge question could end
+ * in a draft. Every `createDraftPlan` now goes through `draftPlan`, which throws
+ * here instead of creating an AnalysisPlan (and an AgentRun) that the user never
+ * asked for.
+ */
+export class ProposalNotReadyError extends Error {
+  constructor(readonly decision: DialogueDecision) {
+    super(
+      decision.language === "en"
+        ? "I need one more detail before drafting a plan, so nothing was created and no credits were frozen. Tell me the missing item and I will draft from your real data."
+        : "还差一项关键信息才能起草计划，所以本轮没有创建计划、也没有冻结积分。补充后我会按真实数据起草。",
+    );
+    this.name = "ProposalNotReadyError";
+  }
+}
 
 export async function runZhisheng(input: {
   query: string;
@@ -120,9 +180,18 @@ export async function runZhisheng(input: {
   planId?: string;
   /** Unused for chat approve. Freeze stays on the task-card confirm route. */
   billingRequest?: Request;
+  /** Present only on a claimed clarification submission turn. */
+  clarification?: ClarificationTurn;
   onProgress?: (event: AgentProgress) => void;
   signal?: AbortSignal;
-}): Promise<{ reply: string; cards: ChatCard[]; conversationId: string; mode?: WorkbenchMode }> {
+}): Promise<{
+  reply: string;
+  cards: ChatCard[];
+  conversationId: string;
+  mode?: WorkbenchMode;
+  decision: { action: DialogueDecision["action"]; family: DialogueDecision["family"]; missing: DialogueSlotId[]; source: DialogueDecision["source"] };
+  clarificationState?: ClarificationState;
+}> {
   const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
   const project = await ensureProject(input.userId);
   let conv = input.conversationId
@@ -138,13 +207,6 @@ export async function runZhisheng(input: {
   const history = await loadConversationHistory({ conversationId: conv.id, userId: input.userId });
   input.onProgress?.({ phase: "context", label: "已读取项目与会话" });
 
-  await prisma.message.create({ data: { conversationId: conv.id, role: "user", content: input.query } });
-
-  const cards: ChatCard[] = [];
-  let reply = "";
-  const q = input.query.trim();
-  let tokenFen = 8;
-
   // Accept either env name for the LLM key (matches hasLlmApiKeyConfigured /
   // summarize.ts); the chat entry previously hardcoded DEEPSEEK_API_KEY, so a
   // deployment configuring only LLM_API_KEY never woke the LLM in chat.
@@ -153,8 +215,56 @@ export async function runZhisheng(input: {
   // deterministic assistant.
   const llmDisabled = process.env.BIOGENIUS_CHAT_LLM === "0";
   const llmKey = llmDisabled ? "" : process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
+
+  // Real project state for the turn plan: never inferred from the transcript.
+  const facts = await collectDialogueFacts(project.id, input.userId);
+  const answeredSlots = (input.clarification?.answers ?? []).map((answer) => answer.questionId as DialogueSlotId);
+  const decideInput: DecideInput = {
+    query: input.query,
+    facts,
+    answeredSlots,
+    answers: input.clarification?.answers ?? [],
+    ...(input.clarification ? { familyHint: familyFromTopic(input.clarification.topic), fromClarification: true } : {}),
+    mode,
+  };
+  let decision = decideDialogueHeuristic(decideInput);
+  if (llmKey && !input.clarification && !classifyPlanUtterance(input.query)) {
+    const modelled = await requestDialogueDecision(decideInput, llmKey, input.signal);
+    if (modelled) decision = modelled;
+  }
+  input.onProgress?.({ phase: "intent", label: "已判定本轮是回答、查看还是起草", detail: decision.reason });
+
+  await prisma.message.create({
+    data: {
+      conversationId: conv.id,
+      role: "user",
+      content: input.clarification?.summary?.trim() || input.query,
+      ...(input.clarification
+        ? {
+            payload: JSON.stringify({
+              clarificationSubmission: {
+                cardId: input.clarification.cardId,
+                submissionId: input.clarification.submissionId,
+                answers: input.clarification.answers,
+                canonicalHash: input.clarification.canonicalHash,
+                at: new Date().toISOString(),
+              },
+            }),
+          }
+        : {}),
+    },
+  });
+
+  const cards: ChatCard[] = [];
+  let reply = "";
+  const q = input.query.trim();
+  // Token cost is only ever what the provider reported — no default 8, no
+  // invented 400-token floor for turns that never called a model.
+  let tokenFen = 0;
   let approvedThisTurn = false;
-  const utterance = classifyPlanUtterance(q);
+  // A clarification answer is research context, not an approval: 「确认/批准」
+  // typed inside an answer must never reach the lock-plan path.
+  const utterance = input.clarification ? null : classifyPlanUtterance(q);
   if (utterance) {
     // Deterministic lock/approve. Do not let the model claim the job is queued.
     const outcome = await applyPlanUtterance({
@@ -179,10 +289,11 @@ export async function runZhisheng(input: {
         });
       }
     }
-  } else if (llmKey) {
+  } else if (llmKey && decision.action !== "clarify") {
     try {
       const llm = await callDeepseek(q, llmKey, history, {
         projectId: project.id, userId: input.userId, onProgress: input.onProgress, signal: input.signal,
+        mayDraft: decision.action === "propose",
       });
       reply = llm.reply;
       tokenFen = llm.tokenFen;
@@ -192,7 +303,21 @@ export async function runZhisheng(input: {
     }
   }
 
-  if (!utterance) {
+  const mayPropose = decision.action === "propose";
+  /** The single gate every draft-producing path must pass. */
+  const draftPlan = async (args: Parameters<typeof createDraftPlan>[0]) => {
+    if (!mayPropose) throw new ProposalNotReadyError(decision);
+    return createDraftPlan(args);
+  };
+  if (!utterance && decision.action === "explain") {
+    // Knowledge first: answer, never enter the keyword cascade that can draft.
+    reply ||= explainFallback(decision, q);
+  } else if (!utterance && decision.action === "clarify") {
+    // Ask only what this turn is actually missing; the card is server-authored.
+    const card = buildClarificationCard(decision, decideInput);
+    cards.push(card);
+    reply = clarificationReply(decision, card, facts);
+  } else if (!utterance) {
   if (/积分|钱包|余额/.test(q)) {
     const w = await prisma.userWallet.findUnique({ where: { userId: input.userId } });
     cards.push({ kind: "wallet", availableFen: w?.availableFen ?? 0, frozenFen: w?.frozenFen ?? 0 });
@@ -285,7 +410,7 @@ export async function runZhisheng(input: {
       if (wantsRawPipeline) {
         try {
           const pipe = getPipeline("bulk-rnaseq-fastq-v1");
-          const plan = await createDraftPlan({
+          const plan = await draftPlan({
             userId: input.userId,
             message: q,
             projectId: project.id,
@@ -320,9 +445,19 @@ export async function runZhisheng(input: {
     // BioMNI 只有 URL 版抽取；BioMaster 走 pdftotext→BioSkill；这里走智生
     // 自己的路线：服务端抽文本 + 确定性信号 + 计划起草。起草免费可逆，
     // 锁定/批准/冻结仍在任务卡上，所以不绕过「未确认不扣积分」。
+    // 复现计划同样必须过提案门禁：非 propose 轮（例如仅被关键词命中但
+    // 决策停在 inspect/clarify）不得起草，否则间接 createDraftPlan 绕门禁。
     const pdfFiles = await listProjectPdfs(project.id, q);
     const pdf = pdfFiles[0];
-    if (!pdf) {
+    if (!mayPropose) {
+      // Not proposal-ready: ask for what is missing instead of drafting.
+      if (!pdf) {
+        reply ||= "要复现文献，请先把论文 PDF 上传到中间栏（拖拽即可）。上传后我会抽取方法学与数据来源，起草成可确认的复现计划。";
+      } else {
+        reply ||= "论文已经上传，但还差关键信息才能起草复现计划；请补充后再让我起草。";
+      }
+      cards.push({ kind: "notice", tone: "info", text: "等待信息补齐：满足条件后再起草复现计划（未确认不扣积分）。" });
+    } else if (!pdf) {
       reply ||=
         "要复现文献，请先把论文 PDF 上传到中间栏（拖拽即可）。上传后我会抽取方法学与数据来源，起草成可确认的复现计划。";
       cards.push({ kind: "notice", tone: "info", text: "等待文献 PDF：上传后即可起草复现计划（未确认不扣积分）。" });
@@ -388,7 +523,7 @@ export async function runZhisheng(input: {
       const proposal = await diagnoseFailurePreferred(failedJob, { userHint: q });
       try {
         const pipe = getPipeline(proposal.pipelineId);
-        const plan = await createDraftPlan({
+        const plan = await draftPlan({
           userId: input.userId,
           message: q,
           projectId: project.id,
@@ -434,7 +569,7 @@ export async function runZhisheng(input: {
           pipe.externalDeps ?? [],
           ...chainSkuIds.map((id) => getPipeline(id).externalDeps ?? []),
         );
-        const plan = await createDraftPlan({
+        const plan = await draftPlan({
           userId: input.userId,
           message: q,
           projectId: project.id,
@@ -496,7 +631,7 @@ export async function runZhisheng(input: {
           const pipe = getPipeline(retrieved.pipelineId);
           const matchedSkills = bioskillsForPipeline(q, pipe.id);
           const hierarchy = hubHierarchyParams(pipe.id, retrieved.params);
-          const plan = await createDraftPlan({
+          const plan = await draftPlan({
             userId: input.userId,
             message: q,
             projectId: project.id,
@@ -548,10 +683,10 @@ export async function runZhisheng(input: {
         // Vercel / demos often have no Python gateway sidecar. Prefer the live
         // gateway when configured; otherwise draft a confirm-gated catalog plan
         // so the user is not blocked by BIOGENIUS_GATEWAY_TOKEN / localhost:43128.
-        if (biogeniusGatewayConfigured()) {
+        if (biogeniusGatewayConfigured() && mayPropose) {
           try {
             const bm = await biogeniusPlan({ goal: q, files: fileSpecs });
-            const plan = await createDraftPlan({
+            const plan = await draftPlan({
               userId: input.userId,
               message: q,
               projectId: project.id,
@@ -572,7 +707,7 @@ export async function runZhisheng(input: {
             const pipe = getPipeline(pipelineId);
             const matchedSkills = bioskillsForPipeline(q, pipe.id);
             const hierarchy = hubHierarchyParams(pipe.id, retrieved?.params ?? {});
-            const plan = await createDraftPlan({
+            const plan = await draftPlan({
               userId: input.userId,
               message: q,
               projectId: project.id,
@@ -615,7 +750,7 @@ export async function runZhisheng(input: {
           const pipe = getPipeline(pipelineId);
           const matchedSkills = bioskillsForPipeline(q, pipe.id);
           const hierarchy = hubHierarchyParams(pipe.id, retrieved?.params ?? {});
-          const plan = await createDraftPlan({
+          const plan = await draftPlan({
             userId: input.userId,
             message: q,
             projectId: project.id,
@@ -660,18 +795,22 @@ export async function runZhisheng(input: {
       }
     } else {
       const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
-      if (retrieved) {
+      // The semantic decision names the SKU the turn actually needs (a finished
+      // DE table is a plot, not a full RNA re-run); retrieval is the fallback.
+      const chosenPipelineId = decision.pipelineId ?? retrieved?.pipelineId;
+      if (chosenPipelineId) {
         try {
-          const pipe = getPipeline(retrieved.pipelineId);
+          const pipe = getPipeline(chosenPipelineId);
+          const retrievedParams = retrieved?.pipelineId === chosenPipelineId ? retrieved.params : {};
           const matchedSkills = bioskillsForPipeline(q, pipe.id);
-          const hierarchy = hubHierarchyParams(pipe.id, retrieved.params);
-          const plan = await createDraftPlan({
+          const hierarchy = hubHierarchyParams(pipe.id, retrievedParams);
+          const plan = await draftPlan({
             userId: input.userId,
             message: q,
             projectId: project.id,
             pipelineId: pipe.id,
             params: {
-              ...retrieved.params,
+              ...retrievedParams,
               ...hierarchy,
               gpuTier: pipe.gpuTier,
               gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
@@ -691,7 +830,7 @@ export async function runZhisheng(input: {
                   }
                 : {}),
             },
-            sampleCount: retrieved.sampleCount,
+            sampleCount: retrieved?.sampleCount ?? 1,
           });
           cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
           const skillHint =
@@ -718,8 +857,15 @@ export async function runZhisheng(input: {
   }
 
   // Additive Know-How citations — explore mode always prefers cites; others additive.
-  // Lock/approve replies stay exact: citations must not bury the 批准 instruction.
-  if (!utterance && reply && !cards.some((c) => c.kind === "wallet" && cards.length === 1)) {
+  // Lock/approve replies stay exact: citations must not bury the 批准 instruction,
+  // and a clarification card answers in its own words.
+  if (
+    !utterance &&
+    reply &&
+    decision.action !== "clarify" &&
+    !cards.some((c) => c.kind === "clarification") &&
+    !cards.some((c) => c.kind === "wallet" && cards.length === 1)
+  ) {
     const khQuery =
       classifyZhishengQuery(q) === "coming_soon"
         ? `${q} 合规 WGS`
@@ -739,14 +885,46 @@ export async function runZhisheng(input: {
     if (bound) await addTokenFen(bound.id, tokenFen);
   }
 
+  // At most one clarification card per assistant message; it is persisted with
+  // its server-side life cycle so GET/reload and idempotent retries agree.
+  const clarificationCard = cards.find((card): card is ClarificationCard => card.kind === "clarification");
+  const clarificationState: ClarificationState | undefined = clarificationCard
+    ? { cardId: clarificationCard.id, status: "pending" }
+    : undefined;
+
   await prisma.message.create({
     data: {
       conversationId: conv.id,
       role: "assistant",
       content: reply,
-      payload: JSON.stringify({ cards, mode }),
+      payload: JSON.stringify({
+        cards,
+        mode,
+        ...(clarificationCard
+          ? {
+              clarification: {
+                cardId: clarificationCard.id,
+                status: "pending",
+                topic: decision.topic,
+                askedAt: new Date().toISOString(),
+              },
+            }
+          : {}),
+      }),
     },
   });
+
+  // One live card per conversation: a new card, or a turn that moved to another
+  // topic, invalidates the older pending one (it can no longer be submitted).
+  if (clarificationCard) {
+    await supersedePendingCards({
+      conversationId: conv.id,
+      userId: input.userId,
+      keepCardId: clarificationCard.id,
+    });
+  } else if (decision.action !== "clarify") {
+    await supersedePendingCards({ conversationId: conv.id, userId: input.userId, topic: decision.topic });
+  }
 
   // Pair plans drafted this turn with the thread so the sidebar task list can
   // offer them back; only unclaimed plans are touched, so a plan already owned
@@ -759,10 +937,391 @@ export async function runZhisheng(input: {
     });
   }
 
-  return { reply, cards, conversationId: conv.id, mode };
+  return {
+    reply,
+    cards,
+    conversationId: conv.id,
+    mode,
+    decision: {
+      action: decision.action,
+      family: decision.family,
+      missing: decision.missing,
+      source: decision.source,
+    },
+    ...(clarificationState ? { clarificationState } : {}),
+  };
 }
 
 /** Explore path: retrieve + Know-How; no auto draft; upgrade CTA only. */
+/* ------------------------------------------------------------------ *
+ * Clarification turn orchestration (claim → run → complete)
+ * ------------------------------------------------------------------ */
+
+/** Human-readable message for a shared clarification error code. */
+export function clarificationCodeMessage(code: ClarificationErrorCode): string {
+  switch (code) {
+    case "clarification_invalid":
+      return "澄清回答格式不合法。";
+    case "clarification_not_found":
+      return "会话或澄清卡不存在或无权访问。";
+    case "clarification_superseded":
+      return "该澄清卡已过期或已被新主题替代。";
+    case "clarification_conflict":
+      return "该澄清卡已提交或回答与已保存内容冲突。";
+    case "clarification_processing":
+      return "该澄清回答正在处理中，请稍后重试。";
+    case "clarification_failed":
+      return "澄清回答处理失败，可重试。";
+  }
+}
+
+export class ClarificationHttpError extends Error {
+  constructor(
+    readonly status: 400 | 404 | 409 | 503,
+    readonly code: ClarificationErrorCode,
+    readonly retryable = false,
+  ) {
+    super(clarificationCodeMessage(code));
+    this.name = "ClarificationHttpError";
+  }
+}
+
+/** Render canonical answers with the question/option text the user actually saw. */
+export function summarizeClarificationAnswers(
+  card: ClarificationCard,
+  answers: ClarificationAnswer[],
+): string {
+  const lines: string[] = [];
+  for (const question of card.questions) {
+    const answer = answers.find((entry) => entry.questionId === question.id);
+    if (!answer) continue;
+    const chosen = question.options.filter((option) => answer.optionIds.includes(option.id)).map((option) => option.label);
+    const text = answer.text?.trim();
+    const value = [...chosen, ...(text ? [text] : [])].join("、");
+    if (value) lines.push(`${question.title}：${value}`);
+  }
+  return `澄清回答：${lines.join("；")}`;
+}
+
+export type ClarificationTurnResult = {
+  reply: string;
+  cards: ChatCard[];
+  conversationId: string;
+  mode?: WorkbenchMode;
+  decision?: { action: DialogueDecision["action"]; family: DialogueDecision["family"]; missing: DialogueSlotId[]; source: DialogueDecision["source"] };
+  clarificationState: ClarificationState;
+  replayed: boolean;
+};
+
+/**
+ * Durable idempotency check: has this submission's turn already written a row?
+ *
+ * `runZhisheng` writes the user turn (whose `payload.clarificationSubmission`
+ * carries the submissionId) as its FIRST persisted write — before any model
+ * call, draft or usage is recorded. If that row exists, the turn may have gone
+ * on to persist an assistant reply and/or an AnalysisPlan, so the claim must
+ * never be reopened as `pending`; keep `processing` and let a retry hit the
+ * in-progress conflict instead of re-running side effects. If the row is
+ * absent, the turn failed before its first write and the claim is safe to
+ * release.
+ *
+ * This is deliberately derived from persisted state rather than an in-memory
+ * "ran" flag: `runZhisheng` can create a plan and save the assistant message
+ * and only throw afterwards (e.g. in its trailing analysisPlan.updateMany).
+ */
+async function clarificationTurnStarted(input: {
+  userId: string;
+  conversationId: string;
+  submissionId: string;
+}): Promise<boolean> {
+  const turns = await prisma.message.findMany({
+    where: {
+      conversationId: input.conversationId,
+      conversation: { userId: input.userId },
+      role: "user",
+    },
+    orderBy: { createdAt: "asc" },
+    select: { payload: true },
+  });
+  return turns.some((turn) => {
+    try {
+      const payload = JSON.parse(turn.payload || "{}") as {
+        clarificationSubmission?: { submissionId?: unknown };
+      };
+      return payload.clarificationSubmission?.submissionId === input.submissionId;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * One claimed clarification submission, end to end.
+ *
+ * Claim first (CAS), then run the turn, then record the outcome for idempotent
+ * replay. A caught failure releases the claim ONLY when the turn is provably
+ * side-effect free; otherwise the claim stays `processing` and later attempts
+ * are told to recover instead of being silently re-run.
+ */
+export async function runClarificationTurn(input: {
+  userId: string;
+  conversationId: string;
+  submission: unknown;
+  mode?: WorkbenchMode;
+  signal?: AbortSignal;
+  onProgress?: (event: AgentProgress) => void;
+}): Promise<ClarificationTurnResult> {
+  const claim: ClaimResult = await claimClarificationSubmission({
+    userId: input.userId,
+    conversationId: input.conversationId,
+    submission: input.submission,
+  });
+  if (claim.kind === "error") {
+    throw new ClarificationHttpError(claim.status, claim.code, claim.retryable ?? false);
+  }
+  if (claim.kind === "replay") {
+    return {
+      reply: claim.reply,
+      cards: claim.cards as ChatCard[],
+      conversationId: input.conversationId,
+      clarificationState: claim.state,
+      replayed: true,
+    };
+  }
+
+  const summary = summarizeClarificationAnswers(claim.card, claim.answers);
+  // Two failure regimes, decided from PERSISTED state — never from an
+  // in-memory "ran" flag. `runZhisheng` creates the plan and saves the
+  // assistant message BEFORE its trailing supersede/updateMany steps, so a
+  // throw there is not proof of "no side effects".
+  //   - turn never wrote its user row → nothing to duplicate; release to
+  //     `pending` and let the retry re-run.
+  //   - turn DID write (or may have) → keep `processing`; the retry then hits
+  //     the in-progress conflict instead of fabricating a second plan.
+  try {
+    const result = await runZhisheng({
+      query: summary,
+      userId: input.userId,
+      conversationId: input.conversationId,
+      mode: input.mode,
+      signal: input.signal,
+      onProgress: input.onProgress,
+      clarification: {
+        cardId: claim.card.id,
+        submissionId: claim.submissionId,
+        answers: claim.answers,
+        canonicalHash: claim.canonicalHash,
+        summary,
+        topic: claim.topic,
+      },
+    });
+    await completeClarificationSubmission({
+      messageId: claim.messageId,
+      expectedPayload: claim.expectedPayload,
+      submissionId: claim.submissionId,
+      canonicalHash: claim.canonicalHash,
+      answers: claim.answers,
+      reply: result.reply,
+      cards: result.cards,
+    });
+    return {
+      ...result,
+      clarificationState: {
+        cardId: claim.card.id,
+        status: "submitted",
+        submissionId: claim.submissionId,
+        answers: claim.answers,
+      },
+      replayed: false,
+    };
+  } catch (e) {
+    const started = await clarificationTurnStarted({
+      userId: input.userId,
+      conversationId: input.conversationId,
+      submissionId: claim.submissionId,
+    });
+    if (started) {
+      // Side effects are present or unknown; do not reopen the card. The
+      // persisted plan/assistant reply is the recovery point — report a 409
+      // in-progress (retryable) rather than fabricating a duplicate on retry.
+      const err = new ClarificationHttpError(409, "clarification_processing", true);
+      err.cause = e instanceof Error ? e : new Error(String(e));
+      throw err;
+    }
+    await releaseClarificationClaim({
+      messageId: claim.messageId,
+      expectedPayload: claim.expectedPayload,
+      error: e instanceof Error ? e.message : "clarification_turn_failed",
+    });
+    throw e;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Read-only project inspection for the dialogue plan
+ * ------------------------------------------------------------------ */
+
+const HEADER_READ_BYTES = 64 * 1024;
+const HEADER_MAX_ROWS = 200;
+const GROUP_COLUMN_RE = /group|condition|treatment|genotype|class|stage|分组|组别|处理|类型|表型/i;
+
+async function readTableHead(relPath: string): Promise<{ columns: string[]; rows: string[][] }> {
+  const root = resolve(process.cwd(), "blobs");
+  const abs = resolve(root, relPath);
+  if (abs !== root && !abs.startsWith(root + sep)) return { columns: [], rows: [] };
+  let handle: Awaited<ReturnType<typeof open>> | undefined;
+  try {
+    handle = await open(abs, "r");
+    const buffer = Buffer.alloc(HEADER_READ_BYTES);
+    const { bytesRead } = await handle.read(buffer, 0, HEADER_READ_BYTES, 0);
+    const text = buffer.subarray(0, bytesRead).toString("utf8");
+    const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0).slice(0, HEADER_MAX_ROWS);
+    if (!lines.length) return { columns: [], rows: [] };
+    const delimiter = lines[0].includes("\t") ? "\t" : ",";
+    const split = (line: string) => line.split(delimiter).map((cell) => cell.trim().replace(/^"|"$/g, ""));
+    return { columns: split(lines[0]), rows: lines.slice(1).map(split) };
+  } catch {
+    return { columns: [], rows: [] };
+  } finally {
+    await handle?.close().catch(() => undefined);
+  }
+}
+
+function classifyProjectFile(name: string, kind: string):
+  | "pdf"
+  | "document"
+  | "fastq"
+  | "de"
+  | "counts"
+  | "metadata"
+  | "table"
+  | "other" {
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".pdf")) return "pdf";
+  if (/\.(docx?|xlsx?|pptx?)$/.test(lower)) return "document";
+  if (kind === "fastq" || isFastqFilename(name)) return "fastq";
+  if (/deg|deseq|edger|limma|diff|vsd|volcano|lfc/.test(lower)) return "de";
+  if (kind === "counts" || /count|expr|matrix|tpm|fpkm|cpm/.test(lower)) return "counts";
+  if (kind === "metadata" || /meta|sample|design|group|分组|样本信息/.test(lower)) return "metadata";
+  if (/\.(tsv|csv|txt)$/.test(lower)) return "table";
+  return "other";
+}
+
+/**
+ * What this project actually holds. Only owner-scoped rows and a bounded prefix
+ * of each table are read — never a full counts matrix, never another account.
+ */
+export async function collectDialogueFacts(projectId: string, userId: string): Promise<ProjectFacts> {
+  const facts = emptyFacts();
+  const files = await prisma.projectFile.findMany({
+    where: { projectId },
+    orderBy: { createdAt: "desc" },
+    take: 200,
+    select: { name: true, kind: true, relPath: true },
+  });
+  const fastq = files.filter((file) => classifyProjectFile(file.name, file.kind) === "fastq");
+  if (fastq.length) {
+    const pairs = pairFastqFiles(
+      fastq.map((file) => ({ id: file.relPath, name: file.name, relPath: file.relPath, size: 0 })),
+    );
+    facts.fastqSamples = pairs.length;
+    facts.pairedFastqSamples = pairs.filter((pair) => pair.paired).length;
+  }
+  for (const file of files) {
+    switch (classifyProjectFile(file.name, file.kind)) {
+      case "pdf":
+        facts.pdfs.push(file.name);
+        break;
+      case "document":
+        facts.documents.push(file.name);
+        break;
+      case "de":
+        facts.deTables.push(file.name);
+        break;
+      case "counts":
+        facts.countsFiles.push(file.name);
+        break;
+      case "metadata":
+        facts.metadataFiles.push(file.name);
+        break;
+      case "table":
+        facts.otherTables.push(file.name);
+        break;
+      default:
+        break;
+    }
+  }
+
+  const headerTargets = [
+    ...facts.metadataFiles.slice(0, 1),
+    ...facts.countsFiles.slice(0, 1),
+    ...facts.deTables.slice(0, 1),
+  ];
+  for (const name of headerTargets) {
+    const file = files.find((entry) => entry.name === name);
+    if (!file) continue;
+    const head = await readTableHead(file.relPath);
+    if (!head.columns.length) continue;
+    facts.tableColumns[name] = head.columns;
+    if (facts.metadataFiles.includes(name)) {
+      facts.metadataColumns = head.columns;
+      const index = head.columns.findIndex((column) => GROUP_COLUMN_RE.test(column));
+      if (index >= 0) {
+        facts.metadataGroupColumn = head.columns[index];
+        const levels = new Set(
+          head.rows.map((row) => (row[index] ?? "").trim()).filter((value) => value.length > 0),
+        );
+        facts.metadataGroupCount = levels.size;
+      }
+    }
+  }
+
+  const failedJob = await prisma.job.findFirst({
+    where: { userId, status: { in: ["failed", "paused_forfeit"] } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, pipelineId: true },
+  });
+  facts.failedJobId = failedJob?.id ?? null;
+  facts.failedJobPipelineId = failedJob?.pipelineId ?? null;
+  return facts;
+}
+
+/**
+ * Optional structured decision from the model. Validated by the policy module;
+ * any failure (no key, HTTP error, malformed JSON, illegal slots) returns null
+ * so the deterministic decision stands — never a fabricated "already looked".
+ */
+async function requestDialogueDecision(
+  input: DecideInput,
+  apiKey: string,
+  signal?: AbortSignal,
+): Promise<DialogueDecision | null> {
+  const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
+  const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
+  try {
+    const res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      signal,
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: buildDecisionPrompt(input) },
+          { role: "user", content: input.query },
+        ],
+      }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const raw = data.choices?.[0]?.message?.content;
+    if (typeof raw !== "string") return null;
+    return parseModelDecision(raw, input);
+  } catch {
+    return null;
+  }
+}
 /** Read a project PDF blob and extract deterministic paper signals (never throws). */
 async function paperSignalsForProjectFile(pdf: { name: string; relPath: string }): Promise<PaperSignals | null> {
   try {
@@ -932,6 +1491,8 @@ type AgentToolContext = DataToolContext & {
   userId?: string;
   onProgress?: (event: AgentProgress) => void;
   signal?: AbortSignal;
+  /** Whether a routed Biomni tool may draft a plan this turn. */
+  mayDraft?: boolean;
 };
 
 /** How many tool round-trips a single turn may take before answering. */
@@ -1091,6 +1652,15 @@ export async function dispatchAgentTool(
   if ((DATA_TOOL_NAMES as readonly string[]).includes(name)) {
     if (!ctx) return `错误：工具「${name}」需要项目上下文，当前不可用。`;
     return runDataTool(name as DataToolName, argsJson, ctx);
+  }
+  // A routed Biomni tool drafts a plan through the gateway (`runBiomniTool` →
+  // `routeToGateway` → `createDraftPlan`). That side effect must not happen on
+  // an explain/inspect/clarify turn: only a propose turn (which already passed
+  // the server-side sufficiency gate) may let a tool reach the gateway. The
+  // registry itself is shared with the master, so the gate lives upstream here.
+  const meta = biomniTool(name);
+  if (meta?.kind === "routed" && !ctx?.mayDraft) {
+    return `错误：工具「${name}」需要先确认分析条件，本轮只读回答阶段不会起草计划或冻结积分。补齐数据后我会在计划卡片里请你在右侧确认。`;
   }
   // Routed Biomni tools need to know whose project to draft a plan into; native
   // ones only need the caller's blobs (and some need nothing at all).

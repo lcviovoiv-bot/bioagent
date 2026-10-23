@@ -2,10 +2,14 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
-const dbUrl = "file:./chat-memory.db";
+// Absolute file URL so the Prisma CLI (db push) and the generated Prisma client
+// resolve the SAME file regardless of the schema dir the client was generated
+// against; the file is created explicitly before db push.
+const dbPath = join(process.cwd(), "prisma", "chat-memory.db").replace(/\\/g, "/");
+const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
 // Rule replies only, unless a test opts in by setting a key (see the LLM test).
 process.env.BIOGENIUS_CHAT_LLM = "0";
@@ -106,9 +110,11 @@ describe("renderCardsDigest", () => {
 
 describe("conversation memory (DB)", () => {
   before(async () => {
-    const { rm } = await import("fs/promises");
-    await rm("prisma/chat-memory.db", { force: true }).catch(() => undefined);
-    await rm("prisma/chat-memory.db-journal", { force: true }).catch(() => undefined);
+    const { mkdir, rm, writeFile } = await import("fs/promises");
+    await mkdir(dirname(dbPath), { recursive: true });
+    await rm(dbPath, { force: true }).catch(() => undefined);
+    await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
+    await writeFile(dbPath, "", "utf8");
     execSync("npx prisma db push --skip-generate --accept-data-loss", {
       env: { ...process.env, DATABASE_URL: dbUrl },
       stdio: "inherit",
@@ -117,7 +123,7 @@ describe("conversation memory (DB)", () => {
 
   after(async () => {
     const { unlink } = await import("fs/promises");
-    await unlink("prisma/chat-memory.db").catch(() => undefined);
+    await unlink(dbPath).catch(() => undefined);
   });
 
   it("replays the stored transcript and is scoped to its owner", async () => {
@@ -183,7 +189,7 @@ describe("conversation memory (DB)", () => {
     // Opt this test into the LLM path and capture what the engine actually posts.
     process.env.BIOGENIUS_CHAT_LLM = "";
     process.env.DEEPSEEK_API_KEY = "test-key";
-    const calls: { messages: { role: string; content: string }[] }[] = [];
+    const calls: { messages: { role: string; content: string }[]; response_format?: unknown }[] = [];
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(String(init.body)) : {};
@@ -199,9 +205,12 @@ describe("conversation memory (DB)", () => {
 
     try {
       const { runZhisheng } = await import("../src/lib/agent/engine");
+      // The turn planner is a structured call (JSON mode); the answer call is the
+      // one that must replay the transcript, so the two are separated here.
+      const answerCalls = () => calls.filter((call) => !call.response_format);
 
       const first = await runZhisheng({ query: "做单细胞 RNA-Seq 分析", userId: "u-mem-llm" });
-      assert.equal(calls.length, 1);
+      assert.equal(answerCalls().length, 0, "a clarifying turn asks before it answers");
       // A fresh conversation has nothing to replay.
       assert.deepEqual(
         calls[0].messages.map((m) => m.role),
@@ -213,8 +222,8 @@ describe("conversation memory (DB)", () => {
         userId: "u-mem-llm",
         conversationId: first.conversationId,
       });
-      assert.equal(calls.length, 2);
-      const second = calls[1].messages;
+      assert.equal(answerCalls().length, 1);
+      const second = answerCalls()[0].messages;
       assert.deepEqual(
         second.map((m) => m.role),
         ["system", "user", "assistant", "user"],
@@ -222,7 +231,9 @@ describe("conversation memory (DB)", () => {
       // The earlier user turn and the assistant reply are both replayed, and
       // the current query is not duplicated into them.
       assert.equal(second[1].content, "做单细胞 RNA-Seq 分析");
-      assert.match(second[2].content, /好的，我先起草计划/);
+      assert.ok(second[2].content.startsWith(first.reply), "the stored reply is replayed verbatim");
+      assert.match(second[2].content, /信息|补充|澄清/);
+      assert.match(second[2].content, /本轮结果：发起了澄清/, "the card digest rides along");
       assert.equal(second[3].content, "样本数改成 3");
       assert.doesNotMatch(second[0].content, /做单细胞 RNA-Seq 分析/);
     } finally {
