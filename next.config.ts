@@ -27,6 +27,8 @@ const PRIVATE_SOURCES = [
   "/api/:path*",
   "/ops",
   "/ops/:path*",
+  "/admin",
+  "/admin/:path*",
   "/wallet",
   "/wallet/:path*",
   "/jobs/:path*",
@@ -54,6 +56,7 @@ const nextConfig: NextConfig = {
       "./prisma/dev.db",
       "./prisma/schema.prisma",
       "./node_modules/.prisma/client/dev.db",
+      "./src/lib/plan/plot_figures.py",
     ],
   },
   outputFileTracingExcludes: {

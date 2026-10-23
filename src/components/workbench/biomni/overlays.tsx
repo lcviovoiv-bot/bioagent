@@ -766,7 +766,7 @@ export function AccountMenu({
         }}
       >
         <div className="flex items-center gap-3 px-2 py-2.5">
-          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#8fa9f7] to-[#d9a4ef] text-xs font-semibold text-white">
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ffd54d] to-[#f5b400] text-xs font-semibold text-[#5b4300]">
             {initials}
           </span>
           <div className="min-w-0">

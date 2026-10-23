@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import {
   ChatTopbar,
   Composer,
+  FollowupsPanel,
   HResizer,
   IconButton,
   SectionBar,
@@ -974,6 +975,9 @@ export function ChatView({
                 messages.map((m) => <MessageRow key={m.id} message={m} />)
               )}
 
+              {/* 后续问题跟随话题：渲染在最后一条消息之后（空会话时也保留入口） */}
+              <FollowupsPanel items={FOLLOWUPS.map((k) => t(k))} onPick={(q) => setInput(q)} />
+
               {sending && (
                 <div className="w-full">
                   <div className="flex items-start justify-start">
@@ -999,9 +1003,7 @@ export function ChatView({
             model={modelTier === "max" ? t("composer.modelMax") : t("composer.modelStandard")}
             onModelChange={setModelAnchor}
             tip={t(TIPS[tipIndex])}
-            followups={FOLLOWUPS.map((k) => t(k))}
             onPersonalize={() => router.push("/workbench/settings/personalization")}
-            nps
           />
         </div>
 

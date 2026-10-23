@@ -143,9 +143,9 @@ export function Rail({
             const r = e.currentTarget.getBoundingClientRect();
             onAccount?.({ top: r.top, left: r.left, width: r.width, height: r.height });
           }}
-          className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl"
+          className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full"
         >
-          <span className="flex h-full w-full items-center justify-center rounded-xl bg-gradient-to-br from-primary/70 to-primary text-xs font-medium text-foreground">
+          <span className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-[#ffd54d] to-[#f5b400] text-xs font-semibold text-[#5b4300]">
             {initials}
           </span>
         </button>
@@ -547,102 +547,51 @@ export function ChatTopbar({
  * 输入区 —— 复刻 `#composer-stack-region .px-8` + `.rounded-lg bg-card shadow-lg`
  * ------------------------------------------------------------------ */
 
-/* ------------------------------------------------------------------ *
- * 推荐度评价条（NPS，0–10）
- * 平台在输入卡上方放了一条一次性评价条：选项点完即收起，结果只落本地。
- * 这里用 localStorage 记住"已评"，刷新后不再打扰。
- * ------------------------------------------------------------------ */
-
-const NPS_KEY = "bioagent.nps.recommend";
-const NPS_SCORES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-function NpsSurvey() {
+/**
+ * 后续问题面板 —— 跟随话题走：渲染在消息流最下面、最后一条消息之后，
+ * 而不是固定在输入卡上方。点一条就整句填进输入框。
+ */
+export function FollowupsPanel({
+  items,
+  onPick,
+}: {
+  items: string[];
+  onPick: (q: string) => void;
+}) {
   const { t } = useI18n();
-  const [score, setScore] = useState<number | null>(null);
-  const [done, setDone] = useState(false);
-  const [hidden, setHidden] = useState(true);
-
-  // 挂载后再读存储，避免服务端渲染与客户端首帧不一致
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(NPS_KEY);
-      if (!raw) {
-        setHidden(false);
-        return;
-      }
-      const parsed = JSON.parse(raw) as { score?: number };
-      if (typeof parsed?.score === "number") {
-        setScore(parsed.score);
-        setDone(true);
-      } else {
-        setHidden(false);
-      }
-    } catch {
-      setHidden(false);
-    }
-  }, []);
-
-  const vote = (n: number) => {
-    setScore(n);
-    setDone(true);
-    try {
-      window.localStorage.setItem(NPS_KEY, JSON.stringify({ score: n, at: Date.now() }));
-    } catch {
-      /* 写不进去也不影响这一轮交互 */
-    }
-  };
-
-  const dismiss = () => {
-    setHidden(true);
-    try {
-      window.localStorage.setItem(NPS_KEY, JSON.stringify({ dismissed: true, at: Date.now() }));
-    } catch {
-      /* 忽略 */
-    }
-  };
-
-  if (hidden) return null;
-
+  const [open, setOpen] = useState(true);
+  if (items.length === 0) return null;
   return (
-    <div className="mx-1 mb-2 rounded-lg border border-border bg-background px-3 py-2">
-      <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 text-sm text-foreground">{t("composer.npsQuestion")}</p>
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label={t("composer.npsClose")}
-          className="-mr-1 -mt-0.5 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
-          <X className="h-3 w-3" />
-        </button>
-      </div>
-
-      {done ? (
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t("composer.npsThanks", { score: score ?? "—" })}
-        </p>
-      ) : (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <span className="whitespace-nowrap text-[11px] text-muted-foreground">
-            {t("composer.npsLow")}
-          </span>
-          <div className="flex min-w-0 flex-1 items-center justify-between gap-0.5">
-            {NPS_SCORES.map((n) => (
+    <div className="mb-2 overflow-hidden rounded-lg border border-border bg-muted/40">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-accent/60"
+      >
+        <Bookmark className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+        <span className="flex-1 text-left font-medium">{t("composer.followups")}</span>
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 flex-shrink-0 text-muted-foreground transition-transform",
+            !open && "-rotate-90",
+          )}
+        />
+      </button>
+      {open && (
+        <ul className="space-y-0.5 px-3 pb-2">
+          {items.map((q) => (
+            <li key={q}>
               <button
-                key={n}
                 type="button"
-                onClick={() => vote(n)}
-                aria-label={t("composer.npsScore", { n })}
-                className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded border border-border text-xs text-foreground transition-colors hover:border-primary hover:bg-primary/10"
+                onClick={() => onPick(q)}
+                className="w-full truncate rounded px-1 py-1 text-left text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
               >
-                {n}
+                {q}
               </button>
-            ))}
-          </div>
-          <span className="whitespace-nowrap text-[11px] text-muted-foreground">
-            {t("composer.npsHigh")}
-          </span>
-        </div>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -658,9 +607,7 @@ export function Composer({
   model,
   onModelChange,
   tip,
-  followups,
   onPersonalize,
-  nps,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -671,16 +618,11 @@ export function Composer({
   model: string;
   onModelChange: (anchor: AnchorBox) => void;
   tip: string;
-  /** 输入卡上方的「后续问题」建议列表 */
-  followups?: string[];
   /** 输入卡内「个性化设置」入口 */
   onPersonalize?: () => void;
-  /** 是否显示输入卡上方的推荐度评价条（任务页有，落地页没有） */
-  nps?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
   const { t } = useI18n();
-  const [followOpen, setFollowOpen] = useState(true);
 
   useEffect(() => {
     const el = ref.current;
@@ -695,45 +637,6 @@ export function Composer({
         <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
         <span className="transition-opacity duration-300">{tip}</span>
       </div>
-
-      {/* 后续问题 */}
-      {followups && followups.length > 0 && (
-        <div className="mx-1 mb-2 overflow-hidden rounded-lg border border-border bg-muted/40">
-          <button
-            type="button"
-            onClick={() => setFollowOpen((v) => !v)}
-            aria-expanded={followOpen}
-            className="flex w-full items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-accent/60"
-          >
-            <Bookmark className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
-            <span className="flex-1 text-left font-medium">{t("composer.followups")}</span>
-            <ChevronDown
-              className={cn(
-                "h-3.5 w-3.5 flex-shrink-0 text-muted-foreground transition-transform",
-                !followOpen && "-rotate-90",
-              )}
-            />
-          </button>
-          {followOpen && (
-            <ul className="space-y-0.5 px-3 pb-2">
-              {followups.map((q) => (
-                <li key={q}>
-                  <button
-                    type="button"
-                    onClick={() => onChange(q)}
-                    className="w-full truncate rounded px-1 py-1 text-left text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
-                  >
-                    {q}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {/* 推荐度评价条 */}
-      {nps && <NpsSurvey />}
 
       <div className="pb-4 space-y-2">
         <div className="relative">
@@ -802,7 +705,7 @@ export function Composer({
                         aria-label={t("composer.send")}
                         disabled={disabled}
                         onClick={onSend}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Send className="h-4 w-4 stroke-[3]" />
                       </button>
