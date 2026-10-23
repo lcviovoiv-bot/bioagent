@@ -277,8 +277,22 @@ def _same_file(a: str, b: str) -> bool:
 # Whether this platform can open without following a final symlink. Where it
 # cannot, the descriptor identity check below (fstat dev/ino/nlink vs lstat)
 # still detects a swap between the pre-check and the open; O_NOFOLLOW only makes
-# the final-component symlink race atomic where the OS supports it.
+# the final-component symlink race atomic where the OS supports it. When it is
+# unavailable the tool reports ``open_method: "fstat_identity"`` honestly rather
+# than claiming an O_NOFOLLOW guarantee it cannot provide.
 _HAS_O_NOFOLLOW = hasattr(os, "O_NOFOLLOW")
+
+
+def _parent_identity(path: str):
+    """Return (dev, ino) of the immediate parent directory, or None when the
+    parent cannot be stat'ed. Used to detect a parent-directory swap (rename/
+    symlink) between the pre-check and the open."""
+    parent = os.path.dirname(os.path.abspath(path))
+    try:
+        st = os.lstat(parent)
+        return (st.st_dev, st.st_ino)
+    except OSError:
+        return None
 
 
 def _hash_fd(fd: int) -> str:
@@ -313,13 +327,20 @@ class _OpenedInput:
     the raw size all trace back to this one descriptor, so a swap of the path
     between check and read — or a later ``_metrics`` reopen by name — can no
     longer read a different file.
+
+    ``open_method`` records the *actual* protection the open used so the report
+    is honest about what this platform can guarantee: ``"o_nofollow"`` when the
+    OS opened with O_NOFOLLOW (atomic final-component symlink rejection),
+    ``"fstat_identity"`` when it relied on the fstat dev/ino/nlink identity
+    check instead.
     """
 
-    def __init__(self, path: str, fd: int, st: os.stat_result, is_gzip: bool):
+    def __init__(self, path: str, fd: int, st: os.stat_result, is_gzip: bool, open_method: str):
         self.path = path
         self._fd = fd
         self._st = st
         self._is_gzip = is_gzip
+        self.open_method = open_method
         self._raw_sha256: Optional[str] = None
 
     @property
@@ -374,15 +395,19 @@ def _open_raw(path: str):
             f"{os.path.basename(path)}"
         )
 
-    # Pre-open identity, taken without following a final symlink.
+    # Pre-open identity, taken without following a final symlink. The parent
+    # directory identity is captured too so a parent swap (rename → symlink)
+    # between check and open is detectable.
     try:
         pre_stat = os.lstat(path)
     except OSError as exc:
         raise FileNotFoundError(path) from exc
+    pre_parent = _parent_identity(path)
 
     # Open exactly once. O_NOFOLLOW makes the final-component symlink race atomic
     # where the OS supports it; O_BINARY (Windows) keeps the descriptor in binary
-    # mode so os.read returns raw bytes without CRLF translation.
+    # mode so os.read returns raw bytes without CRLF translation. The actual
+    # protection used is recorded honestly rather than assumed.
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
         fd = os.open(path, flags)
@@ -390,6 +415,7 @@ def _open_raw(path: str):
         # ELOOP on Linux means a symlink final component raced in; surface it as
         # an untrusted boundary rather than a generic read error.
         raise ValueError(f"input resolved through a symbolic link: {os.path.basename(path)}") from exc
+    open_method = "o_nofollow" if _HAS_O_NOFOLLOW else "fstat_identity"
 
     try:
         st = os.fstat(fd)
@@ -414,7 +440,21 @@ def _open_raw(path: str):
             f"input was replaced between check and open: {os.path.basename(path)}"
         )
 
-    return _OpenedInput(path, fd, st, is_gzip=(ext == GZIP_EXT))
+    # Parent-directory swap guard: if the parent directory's identity changed
+    # between the pre-check and now, the file may have been reached through a
+    # different (possibly symlinked) parent. Re-verify it matches the pre-open
+    # snapshot. This is especially important when O_NOFOLLOW is unavailable,
+    # since the final-component race is only bounded by the fstat identity check.
+    if pre_parent is not None:
+        post_parent = _parent_identity(path)
+        if post_parent != pre_parent:
+            os.close(fd)
+            raise ValueError(
+                f"input parent directory was replaced between check and open: "
+                f"{os.path.basename(path)}"
+            )
+
+    return _OpenedInput(path, fd, st, is_gzip=(ext == GZIP_EXT), open_method=open_method)
 
 
 def _metrics(opened: "_OpenedInput", reader: "_HashingLineReader") -> dict:
@@ -439,9 +479,11 @@ def _metrics(opened: "_OpenedInput", reader: "_HashingLineReader") -> dict:
         "content_sha256": reader.sha256,
         "sha256": reader.sha256,
         "bytes": reader.bytes_read,
+        "open_method": opened.open_method,
         "metrics_note": (
             "raw_* = bytes/SHA256 of the file as received on disk (compressed for .gz); "
-            "content_* = bytes/SHA256 of the logical plain-text stream parsed"
+            "content_* = bytes/SHA256 of the logical plain-text stream parsed; "
+            "open_method = the actual descriptor-open protection used by this platform"
         ),
     }
 

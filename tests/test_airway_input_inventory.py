@@ -788,6 +788,66 @@ class WB6LinkBoundaryTests(unittest.TestCase):
         self.assertEqual(_sha(secret.read_bytes()),
                          hashlib.sha256(secret.read_bytes()).hexdigest(),
                          "secret bytes remain intact; the replacement was never read")
+
+    def test_open_method_is_reported_honestly(self):
+        # The report must state the actual descriptor-open protection the platform
+        # provides — O_NOFOLLOW when available, fstat identity otherwise — never a
+        # false "o_nofollow" claim.
+        counts = self.dir / "counts.csv"
+        counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+        opened = mod._open_raw(str(counts))
+        try:
+            expected = "o_nofollow" if hasattr(os, "O_NOFOLLOW") else "fstat_identity"
+            self.assertEqual(opened.open_method, expected)
+        finally:
+            opened.close()
+
+    def test_parent_directory_swap_is_refused(self):
+        # A parent-directory replacement between the pre-check and the open must be
+        # detected via the parent identity re-verification, closing the
+        # rename→symlink-parent TOCTOU that a pure file-level fstat cannot see.
+        real_dir = self.dir / "real-parent"
+        real_dir.mkdir()
+        counts = real_dir / "counts.csv"
+        counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+
+        parent_path = os.path.dirname(os.path.abspath(str(counts)))
+        real_lstat = os.lstat
+        calls = {"parent": 0}
+
+        def fake_lstat(path, *args, **kwargs):
+            p = os.fspath(path)
+            # Only perturb the parent directory identity after the pre-check has
+            # already captured it once, simulating a rename/symlink swap between
+            # the pre-check and the post-open re-verification.
+            if p == parent_path:
+                calls["parent"] += 1
+                st = real_lstat(p, *args, **kwargs)
+                if calls["parent"] >= 2:
+                    return _FakeStat(st, ino_delta=1)
+                return st
+            return real_lstat(p, *args, **kwargs)
+
+        original = mod.os.lstat
+        mod.os.lstat = fake_lstat
+        try:
+            with self.assertRaises(ValueError) as ctx:
+                mod._open_raw(str(counts))
+            self.assertIn("parent", str(ctx.exception))
+        finally:
+            mod.os.lstat = original
+
+
+class _FakeStat:
+    """Wrapper around a real stat_result that perturbs st_ino, delegating every
+    other attribute so it still satisfies the full os.stat_result interface."""
+
+    def __init__(self, st, ino_delta=1):
+        self._st = st
+        self.st_ino = st.st_ino + ino_delta
+
+    def __getattr__(self, name):
+        return getattr(self._st, name)
         self.assertEqual(_sha(counts.read_bytes()),
                          hashlib.sha256(counts.read_bytes()).hexdigest(),
                          "original counts bytes remain intact")
