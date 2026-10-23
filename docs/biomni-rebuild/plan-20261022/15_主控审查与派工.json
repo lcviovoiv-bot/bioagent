@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "captured_at": "2026-10-23T03:14:47.218402+08:00",
-  "revision": "V2.5-two-active-lanes-admin-candidate",
+  "captured_at": "2026-10-23T08:23:10.195725+08:00",
+  "revision": "V2.6-deliveries-reviewed-changes-required",
   "scope": "T00-T38 / A01-A17 frozen unchanged",
   "open_findings": [
     {
@@ -44,61 +44,27 @@
     },
     {
       "id": "CTRL-210-real-caller",
-      "pr": 210,
+      "pr": 212,
       "task": "T26",
       "priority": "P2",
       "location": "tests/organization-billing-integration.test.ts:133",
       "problem": "手工reserve/freeze/close/settle不能证明真实caller失败/取消/unknown链路",
       "repro": "生产源只新增CAS重试；测试顺序手调四函数",
-      "fix": "从fundApprovedRuntime/closePlanBill入口验证；unknown保留预留、不退款重投，原账本单次收敛",
+      "fix": "WB03R2新增真实approvalPOST测试，禁止动作后代写目标状态",
       "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e",
-      "current_head": "c81c64582d7f20763271546df2461717fc306ee5",
-      "review_status": "212 adds callers but unknown setup order differs from production; WB03R pending"
-    },
-    {
-      "id": "CTRL-legacy-billing-test-isolation",
-      "pr": 210,
-      "task": "T26",
-      "priority": "P2",
-      "location": "tests/agent-runtime-billing.test.ts",
-      "problem": "旧runtime billing测试也存在继承DATABASE_URL时静态单例隔离问题",
-      "repro": "本轮哨兵条件下旧测试失败；移除继承URL后原15项usage/runtime-billing通过",
-      "fix": "WB下一包先绑定临时DB再动态导入，纳入哨兵包装器前交主控接CI",
-      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e",
-      "review_status": "212 code fixes import timing; exact newhead sentinel/CI integration pending,211 not onmain"
-    },
-    {
-      "id": "CTRL-212-mutable-job",
-      "pr": 212,
-      "task": "T26",
-      "priority": "P2",
-      "location": "src/lib/organizations/usage.ts:74",
-      "problem": "资源幂等依赖可变Job，没有首次持久资源快照",
-      "repro": "首次CPU1/mem512预留后更改Job999/999999，重试接受同reservation；隔离重建patch复现exit0",
-      "fix": "WB-03R首次快照、增量迁移、真实caller顺序、负例",
-      "head_sha": "c81c64582d7f20763271546df2461717fc306ee5"
-    },
-    {
-      "id": "CTRL-214-target-scope",
-      "pr": 214,
-      "task": "T08",
-      "priority": "P2",
-      "location": "src/lib/agent/runtime/isolated-session.ts:216",
-      "problem": "restorable helper目标scope仍可省略",
-      "repro": "完整异scope快照不传scope可通过；class.restore自身严格绑定",
-      "fix": "QC-01R2运行时强制可信目标scope",
-      "head_sha": "d37f1a92c39454ec50d65c1dacfe6a5499a4b209"
+      "current_head": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+      "review_status": "reserve→freeze顺序改善，但测试218行手写funding_unknown；approvePOST响应/事件/持久化catch未被验证"
     },
     {
       "id": "CTRL-214-checkpoint-creation",
-      "pr": 214,
+      "pr": 216,
       "task": "T08",
       "priority": "P2",
-      "location": "src/lib/agent/runtime/session-executor.ts:154; isolated-session.ts:163",
-      "problem": "默认或部分scope能成功生成之后必拒恢复的checkpoint",
-      "repro": "checkpoint owner/schema缺失但创建成功；restore failclosed",
-      "fix": "创建持久checkpoint要求完整scope或显式non-restorable",
-      "head_sha": "d37f1a92c39454ec50d65c1dacfe6a5499a4b209"
+      "location": "src/lib/agent/runtime/session-executor.ts:154-180",
+      "problem": "constructor默认project=null/version1掩盖部分scope，project数字类型亦通过",
+      "repro": "owner-only scope、owner+version缺project、projectId42 checkpoint均ok，主控精确源码实测",
+      "fix": "QC01R3校验显式字段存在及运行时身份类型；31",
+      "head_sha": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606"
     },
     {
       "id": "CTRL-213-incomplete-pair-status",
@@ -121,6 +87,28 @@
       "repro": "路径过滤不能识别硬链接原始敏感位置；只做代码审查未触真实敏感文件",
       "fix": "主控待办：明确可信输入身份/链接边界，合成负例",
       "head_sha": "84a5d18bbf9f3d606e1c50c1d9c13f9424173a86"
+    },
+    {
+      "id": "CTRL-212-migration-regression",
+      "pr": 212,
+      "task": "T28",
+      "priority": "P2",
+      "head_sha": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+      "location": "scripts/apply-biomni-schema.py:119",
+      "problem": "改动审计错误短语导致原10项迁移中2项失败，最新CI失败",
+      "repro": "same_named_noop_trigger及wrong_unique_index两个assertRaisesRegex(audit enforcement)失败，主控本地和CI一致",
+      "fix": "保留稳定审计错误类别，与reservation分开；旧新迁移一起跑"
+    },
+    {
+      "id": "CTRL-212-sql-integer",
+      "pr": 212,
+      "task": "T26",
+      "priority": "P2",
+      "head_sha": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+      "location": "prisma/sql/20261023_organization_reservation_resources.sql:22",
+      "problem": "INTEGER affinity不约束实际存储类型，触发器允许REAL/TEXT和不安全整数快照",
+      "repro": "主控迁移后INSERT cpus1.5/text、mem512.5、9007199254740992均被接受",
+      "fix": "SQL typeof整数+正数+safe最大值，固定trigger定义同步，真实SQLite负例"
     }
   ],
   "closed_or_improved": [
@@ -193,7 +181,7 @@
   },
   "dispatches": [
     {
-      "id": "WB-03R",
+      "id": "WB-03R2",
       "owner": "WorkBuddy",
       "state": "assigned_awaiting_ack",
       "canonical_tasks": [
@@ -203,7 +191,7 @@
       "canonical_packages": [
         "W11"
       ],
-      "document": "28_20261023双线启动令.md",
+      "document": "31_WB03R2与QC01R3启动令.md",
       "exclusive_roots": [
         "src/lib/organizations/usage.ts",
         "tests/organization-usage.test.ts",
@@ -214,17 +202,18 @@
         "prisma/schema.prisma",
         "scripts/apply-biomni-schema.py",
         "prisma/sql/20261023_organization_reservation_resources.sql",
-        "tests/test_organization_reservation_migration.py"
+        "tests/test_organization_reservation_migration.py",
+        "tests/organization-runtime-approval-chain.test.ts",
+        "src/lib/organizations/reservation-schema.ts"
       ],
-      "base_sha": "c81c64582d7f20763271546df2461717fc306ee5",
-      "patch_start_sha": "c81c64582d7f20763271546df2461717fc306ee5",
+      "base_sha": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+      "patch_start_sha": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
       "pr_base_branch": "codex/biomni-review-wave207-210-20261022",
       "branch_proposal": "workbuddy/biomni-wb03b-real-chain-20261022",
-      "start_rule": "continue existing212 only; narrow schema migration transfer; noUI/main rebase; exact receipt required",
-      "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/212#issuecomment-6353544172"
+      "start_rule": "continue212; repair migration regression/SQL integer gate/real approvalunknown first; no couponmoney writes"
     },
     {
-      "id": "QC-01R2",
+      "id": "QC-01R3+QC-02a",
       "owner": "Qclaw",
       "state": "assigned_awaiting_ack",
       "canonical_tasks": [
@@ -236,20 +225,22 @@
         "W06",
         "W10"
       ],
-      "document": "28_20261023双线启动令.md",
+      "document": "31_WB03R2与QC01R3启动令.md",
       "exclusive_roots": [
         "src/lib/agent/runtime/isolated-session.ts",
         "src/lib/agent/runtime/session-executor.ts",
         "tests/isolated-session.test.ts",
         "tests/session-executor.test.ts",
         "docs/biomni-rebuild/evidence/qc01r2/",
-        "docs/biomni-rebuild/evidence/qc02a/"
+        "docs/biomni-rebuild/evidence/qc02a/",
+        "scripts/biomni-audit/linux-isolation-inventory.py",
+        "tests/test_linux_isolation_inventory.py"
       ],
-      "base_sha": "6b372af3ee2797860febf589fa1bc4cf7a6e5b6f",
+      "base_sha": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606",
       "pr_base_branch": "main",
       "branch_proposal": "qclaw/biomni-qc01r2-scope-contract-20261023",
-      "start_rule": "fresh branch; scope contracts first; QC02a separate readonly capability receipt; no actual OS/HPC/registry changes",
-      "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/214#issuecomment-6353546081"
+      "start_rule": "continue216; explicit identity presence/types; QC02a separate readonly probe, no worker/HPC changes",
+      "patch_start_sha": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606"
     }
   ],
   "coordinator_exclusive": [
@@ -536,9 +527,49 @@
       "fix": "追踪真实caller不可变Job并验证资源身份；不能只加无实际调用helper，不先为测试扩schema",
       "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e",
       "disposition": "superseded_by_20261023_exact_head_review; see29 for limited closure and residuals"
+    },
+    {
+      "id": "CTRL-legacy-billing-test-isolation",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "tests/agent-runtime-billing.test.ts",
+      "problem": "旧runtime billing测试也存在继承DATABASE_URL时静态单例隔离问题",
+      "repro": "本轮哨兵条件下旧测试失败；移除继承URL后原15项usage/runtime-billing通过",
+      "fix": "WB下一包先绑定临时DB再动态导入，纳入哨兵包装器前交主控接CI",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e",
+      "review_status": "212 code fixes import timing; exact newhead sentinel/CI integration pending,211 not onmain",
+      "disposition": "fixed_at_reviewed_candidate_only_not_integrated",
+      "closure_evidence": "30_交付复审与反例.json"
+    },
+    {
+      "id": "CTRL-212-mutable-job",
+      "pr": 212,
+      "task": "T26",
+      "priority": "P2",
+      "location": "src/lib/organizations/usage.ts:74",
+      "problem": "资源幂等依赖可变Job，没有首次持久资源快照",
+      "repro": "首次CPU1/mem512预留后更改Job999/999999，重试接受同reservation；隔离重建patch复现exit0",
+      "fix": "WB-03R首次快照、增量迁移、真实caller顺序、负例",
+      "head_sha": "c81c64582d7f20763271546df2461717fc306ee5",
+      "disposition": "fixed_at_reviewed_candidate_only_not_integrated",
+      "closure_evidence": "30_交付复审与反例.json"
+    },
+    {
+      "id": "CTRL-214-target-scope",
+      "pr": 214,
+      "task": "T08",
+      "priority": "P2",
+      "location": "src/lib/agent/runtime/isolated-session.ts:216",
+      "problem": "restorable helper目标scope仍可省略",
+      "repro": "完整异scope快照不传scope可通过；class.restore自身严格绑定",
+      "fix": "QC-01R2运行时强制可信目标scope",
+      "head_sha": "d37f1a92c39454ec50d65c1dacfe6a5499a4b209",
+      "disposition": "fixed_at_reviewed_candidate_only_not_integrated",
+      "closure_evidence": "30_交付复审与反例.json"
     }
   ],
-  "last_update_at": "2026-10-23T03:14:47.218402+08:00",
+  "last_update_at": "2026-10-23T08:23:10.195725+08:00",
   "wb01_receipt": {
     "owner": "WorkBuddy",
     "receipt_at": "2026-10-22T14:45:00+08:00",
@@ -882,6 +913,77 @@
       "base_sha": "46cdce9bac5763b630f72ee41fd63c2261d41d52",
       "branch_proposal": "hermes/biomni-he01r-readonly-provenance-20261022",
       "start_rule": "207已合并；新分支只修盘点工具与对应负例，不下载数据/参考库，不执行HE02科学实验"
+    },
+    {
+      "id": "WB-03R",
+      "owner": "WorkBuddy",
+      "state": "awaiting_review",
+      "canonical_tasks": [
+        "T26",
+        "T32"
+      ],
+      "canonical_packages": [
+        "W11"
+      ],
+      "document": "28_20261023双线启动令.md",
+      "exclusive_roots": [
+        "src/lib/organizations/usage.ts",
+        "tests/organization-usage.test.ts",
+        "tests/organization-billing-integration.test.ts",
+        "tests/agent-runtime-billing.test.ts",
+        "tests/organization-runtime-billing-chain.test.ts",
+        "docs/biomni-rebuild/evidence/wb03b/",
+        "prisma/schema.prisma",
+        "scripts/apply-biomni-schema.py",
+        "prisma/sql/20261023_organization_reservation_resources.sql",
+        "tests/test_organization_reservation_migration.py",
+        "tests/organization-runtime-approval-chain.test.ts",
+        "src/lib/organizations/reservation-schema.ts"
+      ],
+      "base_sha": "c81c64582d7f20763271546df2461717fc306ee5",
+      "patch_start_sha": "c81c64582d7f20763271546df2461717fc306ee5",
+      "pr_base_branch": "codex/biomni-review-wave207-210-20261022",
+      "branch_proposal": "workbuddy/biomni-wb03b-real-chain-20261022",
+      "start_rule": "continue existing212 only; narrow schema migration transfer; noUI/main rebase; exact receipt required",
+      "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/212#issuecomment-6353544172",
+      "branch": "workbuddy/biomni-wb03b-real-chain-20261022",
+      "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/212#issuecomment-6353962678",
+      "review_result": "changes_required;30 evidence,31 next packet",
+      "delivered_head": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3"
+    },
+    {
+      "id": "QC-01R2",
+      "owner": "Qclaw",
+      "state": "awaiting_review",
+      "canonical_tasks": [
+        "T08",
+        "T09",
+        "T19"
+      ],
+      "canonical_packages": [
+        "W06",
+        "W10"
+      ],
+      "document": "28_20261023双线启动令.md",
+      "exclusive_roots": [
+        "src/lib/agent/runtime/isolated-session.ts",
+        "src/lib/agent/runtime/session-executor.ts",
+        "tests/isolated-session.test.ts",
+        "tests/session-executor.test.ts",
+        "docs/biomni-rebuild/evidence/qc01r2/",
+        "docs/biomni-rebuild/evidence/qc02a/",
+        "scripts/biomni-audit/linux-isolation-inventory.py",
+        "tests/test_linux_isolation_inventory.py"
+      ],
+      "base_sha": "6b372af3ee2797860febf589fa1bc4cf7a6e5b6f",
+      "pr_base_branch": "main",
+      "branch_proposal": "qclaw/biomni-qc01r2-scope-contract-20261023",
+      "start_rule": "fresh branch; scope contracts first; QC02a separate readonly capability receipt; no actual OS/HPC/registry changes",
+      "delivery_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/214#issuecomment-6353546081",
+      "branch": "qclaw/biomni-qc01r2-scope-contract-20261023",
+      "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/216",
+      "review_result": "changes_required;30 evidence,31 next packet",
+      "delivered_head": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606"
     }
   ],
   "retired_owners": [
@@ -914,6 +1016,12 @@
   "publication": {
     "plan_pr": 215,
     "branch": "codex/bioagent-admin-console-20261023",
-    "acknowledgment_rule": "PR comment delivery is not proof owner received/started"
+    "acknowledgment_rule": "PR comment delivery is not proof owner received/started",
+    "next_plan_pr": "pending creation"
+  },
+  "verification_20261023_next": {
+    "evidence": "30_交付复审与反例.json",
+    "new_scope": "two exact delivered heads reviewed; no unifiedacceptedbase",
+    "next_document": "31_WB03R2与QC01R3启动令.md"
   }
 }

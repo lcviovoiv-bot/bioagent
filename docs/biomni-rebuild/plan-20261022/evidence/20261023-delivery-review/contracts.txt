@@ -1,0 +1,111 @@
+▶ agent-runtime billing bridge
+  ✔ recovers a funded approval interrupted before queueing without executing it (599.6851ms)
+  ✔ keeps a control freeze without a local bill isolated and unexecuted (120.1153ms)
+  ✔ computes a deterministic positive cost ceiling (1.0356ms)
+  ✔ funds an approved run: real job, frozen credits, billingJobId bound (124.6572ms)
+  ✔ assertRuntimeFunded rejects unfunded and accepts funded (123.2735ms)
+  ✔ refunds a failed run in full and marks it settled once (152.319ms)
+  ✔ charges on completion and is idempotent across repeated closes (154.3191ms)
+  ✔ fails closed when the wallet cannot cover the freeze (no running bill) (190.1346ms)
+  ✔ fails closed when the approved cost ceiling was lowered below the estimate (124.7027ms)
+✔ agent-runtime billing bridge (8992.4375ms)
+✔ 六项隔离边界全部满足 → 通过 (4.4689ms)
+✔ 缺任意一项隔离边界 → 拒绝（fail-closed） (1.0842ms)
+✔ 资源限额非法（零/NaN/负/小数）→ 拒绝 (0.9702ms)
+✔ 资源限额合法 → 通过 (0.861ms)
+✔ 可序列化值判定：JSON 值通过，函数/流/句柄/undefined 拒绝 (0.827ms)
+✔ 含不可序列化变量的 namespace → 拒绝进入检查点 (0.8903ms)
+✔ 可序列化 namespace → 成功构建检查点 (8.2131ms)
+✔ 省略 scope 创建持久检查点 → 拒绝（fail-closed） (0.4585ms)
+✔ 不完整 scope 创建持久检查点 → 拒绝 (0.6136ms)
+✔ 非法 seq（NaN/负/小数）→ 拒绝 (1.6348ms)
+✔ 重启恢复：缺变量 → 拒绝；全变量在快照 → 通过 (1.4367ms)
+✔ 省略目标 scope 判定恢复 → 拒绝（fail-closed） (0.4487ms)
+✔ 缺身份字段的旧快照 → assertCheckpointRestorable 拒绝（便利入口不可绕过） (0.5675ms)
+✔ 检查点身份完整性：projectId 显式 null 必须与可信 scope 一致 (0.6597ms)
+✔ 旧快照不得覆盖新状态：seq 更小不恢复 (0.4508ms)
+✔ 同 owner 访问 → 通过 (0.424ms)
+✔ 跨 owner 读/写 → 拒绝 (0.4139ms)
+✔ 空 ownerId 或空 path → 拒绝（fail-closed） (0.2841ms)
+✔ 会话根 + 全部后代（含 detach 孙进程）→ 彻底清理通过 (2.6688ms)
+✔ 逃逸孙进程仍存活 → 拒绝（detach 双 fork 未被清理） (0.689ms)
+✔ 只杀直接子进程、放过孙进程 → 拒绝（进程树 tear down 不彻底） (0.561ms)
+✔ 非法 pid（NaN/负/小数）→ 拒绝（fail-closed） (0.4407ms)
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "wb03.db" at "file:C:/Users/DELL/AppData/Local/Temp/biomni-wb03-BJ9uZx/wb03.db"
+
+Your database is now in sync with your Prisma schema. Done in 1.20s
+
+▶ organization billing integration (WB-03a)
+  ✔ repeated reserve is idempotent and changed estimate/user/org/resources are rejected (413.7929ms)
+  ✔ concurrent reserves for the same org both succeed (version CAS retry) (233.5781ms)
+  ✔ a transient SQLite write lock is retried instead of surfacing P1008 (5912.3868ms)
+  ✔ cross-day close releases the correct DST window (154.1321ms)
+  ✔ two organizations are isolated (daily + concurrency do not leak) (276.5479ms)
+  ✔ repeated close is idempotent and a settled reservation cannot be resurrected (138.9491ms)
+  ✔ TaskBill and reservation align line by line (freeze/settle mirror reserve/close) (170.5922ms)
+  ✔ usagePeriod stays civil-midnight aware including DST (11.9251ms)
+✔ organization billing integration (WB-03a) (10583.3442ms)
+▶ organization runtime billing real chain (WB-03b)
+  ✔ drives approve → job → one reservation → taskbill freeze → completed close → ledger settle → one quota release (520.1274ms)
+  ✔ failed and cancelled runs release the full freeze and the unused reservation exactly once (601.7327ms)
+  ✔ releases the org reservation after a local freeze rejection and keeps the wallet untouched (259.1111ms)
+  ✔ keeps funding-unknown runs isolated when the freeze outcome is lost in transit (real reserve→freeze order) (229.4803ms)
+  ✔ does not release anything while the execution state is not terminal (199.0646ms)
+prisma:error 
+Invalid `tx.userWallet.findUniqueOrThrow()` invocation in
+D:\Bioserver\biogenius-integration-20261023\src\lib\billing\wallet.ts:90:40
+
+  87 if (!bill) throw new Error("bill missing");
+  88 if (bill.status === "settled") return { bill, wallet: await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } }) };
+  89 
+→ 90 const wallet = await tx.userWallet.findUniqueOrThrow(
+An operation failed because it depends on one or more records that were required but not found. Expected a record, found none.
+  ✔ survives a settle fault: nothing is marked settled mid-failure and one retry finishes the close once (322.9347ms)
+  ✔ isolates two organizations through the real caller and refuses a second concurrent reservation (431.282ms)
+✔ organization runtime billing real chain (WB-03b) (6475.7291ms)
+▶ organization admission policy
+  ✔ uses civil midnight including DST rather than adding 24 hours (402.0369ms)
+  ✔ denies a nonmember before revealing or reserving usage (483.4596ms)
+  ✔ reserves once with a persisted first snapshot, rejects changed retries and releases only unused allowance (323.7533ms)
+  ✔ compares retries against the first snapshot, not the mutable job row (238.5212ms)
+  ✔ rejects the first reserve without a matching owner-consistent job and project (329.197ms)
+  ✔ quarantines pre-migration rows with unknown snapshots but still lets close converge (92.2722ms)
+  ✔ hard blocks projected usage before an over-budget reservation exists (262.5631ms)
+  ✔ counts running jobs from the previous allowance window (228.6315ms)
+  ✔ treats null allowance independently from money and enforces machine limits (222.0839ms)
+✔ organization admission policy (6081.7129ms)
+✔ 可序列化值：null/boolean/number/string/数组/纯对象 (2.8384ms)
+✔ 不可序列化值：function/symbol/bigint/undefined/NaN/Infinity/宿主对象 (1.4034ms)
+✔ Python 跨块变量持久：两次 executePythonBlock 累积 namespace (0.574ms)
+✔ 不可序列化变量禁止跨块持久 (0.3338ms)
+✔ 空变量名拒绝 (0.3171ms)
+✔ Python → R 文件交接，R 读取前有交接记录 → 通过 (0.5101ms)
+✔ R 读取无交接记录（谎称继承 Python 内存）→ 拒绝 (0.3313ms)
+✔ 同语言间文件交接 → 拒绝（应共享内存） (0.2191ms)
+✔ 检查点只存可序列化状态，seq 单调递增 (1.0161ms)
+✔ 无 scope 执行器 checkpoint → 拒绝（不得生成 restore 必然拒绝的 checkpoint） (0.9599ms)
+✔ 不完整 scope（空 owner / 非法版本）执行器 checkpoint → 拒绝 (0.3759ms)
+✔ 重启恢复：seq 更新的检查点被接受 (0.5071ms)
+✔ 旧快照禁止回滚新状态（seq 不更新） (0.416ms)
+✔ 跨会话恢复拒绝：A 的检查点不能恢复进 B (0.714ms)
+✔ 跨 owner 恢复拒绝 (0.3482ms)
+✔ 跨 project 恢复拒绝 (0.3841ms)
+✔ 契约版本不一致拒绝 (0.3822ms)
+✔ 缺身份字段的旧快照 → restore 拒绝（不得退化为跳过校验） (0.8018ms)
+✔ projectId 显式 null 必须与执行器 scope 一致 (0.3859ms)
+✔ 快照深复制：恢复后篡改 namespace 不改已批准检查点 (3.3255ms)
+✔ 快照深复制：恢复后修改恢复态不反向污染检查点 (0.3757ms)
+✔ 合法捕获 → 通过 (0.2348ms)
+✔ 非法 exitCode / elapsedMs → 拒绝 (0.2306ms)
+✔ 进程树 BFS 清理：detach 孙进程也被清理 (0.6322ms)
+✔ 全部后代已终止 → 清理成功 (0.3431ms)
+✔ 非法 pid → 拒绝记录 (0.2672ms)
+ℹ tests 81
+ℹ suites 4
+ℹ pass 81
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 38385.3626
