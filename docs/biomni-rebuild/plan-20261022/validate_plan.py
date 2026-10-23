@@ -83,16 +83,24 @@ for claim in locks['claims']:
 for i in plan['open_review_findings']:require(i['task'] in mapping and (i['pr'] is None or i['pr'] in pmap),'finding references')
 
 control=read('15_主控审查与派工.json')
-require({d['owner'] for d in control['dispatches']}=={'WorkBuddy','Qclaw'},'two active named owners required')
+roster={'WorkBuddy-1','WorkBuddy-2','WorkBuddy-3','Qclaw-1','Qclaw-2','Qclaw-3'}
+require(set(control.get('executor_roster',[]))==roster,'six configured executor identities required')
+require(len(control['dispatches'])==6 and {d['owner'] for d in control['dispatches']}==roster,'six uniquely assigned executor tasks required')
 require(len({d['id'] for d in control['dispatches']})==len(control['dispatches']),'duplicate dispatch IDs')
+configuration=read('33_并行执行配置.json')
+configured={d['owner']:d for d in configuration['owners']}
+require(set(configured)==roster and configuration['max_writing_jobs_per_executor']==1,'executor configuration mismatch')
+require(re.fullmatch('[a-f0-9]{40}',configuration['common_code_base']) is not None,'common base must be exact SHA')
 assigned_paths={}
 for d in control['dispatches']:
-    require(d['owner'] in ['WorkBuddy','Qclaw'],'unknown named owner')
+    require(d['owner'] in roster,'unknown named owner')
     require(d['state'] in ['assigned_awaiting_ack','claimed','running','awaiting_review','completed','blocked','released'],'invalid named dispatch state')
     if d['state'] in ['claimed','running','awaiting_review','completed']:
         require(d.get('ack_evidence') and d.get('branch') and d.get('exclusive_roots') and re.fullmatch('[a-f0-9]{40}',d.get('base_sha','')),'active dispatch requires real acknowledgment, branch, base and owned files')
     require(set(d['canonical_tasks'])<=set(mapping) and set(d['canonical_packages'])<=set(wmap),'named dispatch references')
     require((ROOT/d['document']).exists(),'missing named handoff')
+    require(d['document']==configured[d['owner']]['document'] and d['exclusive_roots']==configured[d['owner']]['files'],'configuration file locks differ from authority')
+    require(d['base_sha']==configured[d['owner']]['base_sha'],'configured base differs from authority')
     for path in d['exclusive_roots']:
         require(not any(overlaps(path,other) for other in assigned_paths),f'overlapping named dispatch {path}')
         require(not any(overlaps(path,other) for other in control['coordinator_exclusive']),'shared file assigned to external lane')

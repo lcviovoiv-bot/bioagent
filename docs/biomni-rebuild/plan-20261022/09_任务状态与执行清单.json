@@ -423,6 +423,7 @@
         "src/lib/agent/engine.ts"
       ],
       "next_actions": [
+        "V2.7 WB1先修221模型/tool提案门禁，按34补真实入口负例；完整A1仍不放行。",
         "实现不能被循环/别名/动态代码绕过的实际工具预算，或提出可审查的新执行协议；不得删除拒绝门禁。",
         "先完成每run OS隔离与进程树退出证明，再在批准的测试环境接A1.go。",
         "验证观察→规划→工具/代码→真实失败→修正→交付且超过3轮；记录来源与真实usage。"
@@ -834,6 +835,7 @@
         "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts"
       ],
       "next_actions": [
+        "V2.7 WB1将服务端blockingMissing强制用于模型propose，禁止只有counts无metadata自动起草。",
         "统一完整科学计划schema、输入列映射、方法版本和预期产物；增加患者级重复/缺失/列错位真实数据反例。",
         "warning证据绑定revision/input/user；修改设计使旧批准失效，不能在UI确认后绕过服务端。"
       ],
@@ -1267,6 +1269,7 @@
         "src/lib/agent/biomni/visual-contract.ts"
       ],
       "next_actions": [
+        "V2.7 QC1/2/3按33独占分拆迁出HeroUI并接动态对话；保留Codex背景与原审批/滚动/登录行为，主控组合浏览器验收。",
         "贯通原聊天工作台与Research运行，澄清/修订/文件/历史不串会话；浏览器验实际交互。",
         "固定视口字体和数据状态，逐token/间距/focus/hover/图表公式代码/DAG截图比对；缺截图标未知。",
         "不分发许可不明原字体；中文fallback、窄屏、加载/空/错/无权限状态逐页验收。"
@@ -1617,6 +1620,7 @@
         "tests/bioagent-admin-console.test.ts"
       ],
       "next_actions": [
+        "V2.7 WB2收口console查询与安全字段投影，缺模型入口保持不可用且不伪造指标。",
         "复审提交后台候选PR；继续实现11缺失业务域，版本配置实际影响run与Go权威仍待接线。"
       ],
       "exit_gates": [
@@ -1767,6 +1771,7 @@
         "src/app/api/ops/biomni"
       ],
       "next_actions": [
+        "V2.7 六线UI/后台包按33派工，HeroUI依赖集中主控移除；28入口不能凭页面HTTP200算验收。",
         "按13附件28入口逐项指定API、数据口径、角色、空/加载/错/无权限与视觉验收。",
         "复用发票/支付对账/反馈/变更审批；unknown legacy/signal职责先明确，禁造指标或假成功mutation。",
         "与工作台使用同一token与中文fallback，逐页同视口截图并登记未能观察的私有差异。"
@@ -1818,6 +1823,7 @@
         "真实RunEvent/ToolInvocation/usage聚合"
       ],
       "next_actions": [
+        "V2.7 WB2验证真实队列/工具/报告/账务查询窗口与定义；未持久模型usage不得估算补数。",
         "为provider/model/token/latency/error、tool/queue/compaction/evaluation定义事件及查询窗口来源。",
         "前后端逐指标追到真实run，估算与实际成本分开，prompt-debug脱敏且不展示私有推理。"
       ],
@@ -1920,6 +1926,7 @@
         "pipelines/tianhe/reference.py"
       ],
       "next_actions": [
+        "V2.7 WB3接参考库管理API安全投影与10类manifest缺口，目录名不算版本/完整性。",
         "合并登记与实际resolver，以resource_id/version/manifest_hash而非FSx字面路径绑定。",
         "逐类补来源许可、hash/bytes、assembly/release、index builder/tool/container、运行预算与验收命令。",
         "metadata_complete不等于available；保护原工作树未提交reference resolver。"
@@ -1969,6 +1976,7 @@
         "实际sandbox/HPC挂载适配器"
       ],
       "next_actions": [
+        "V2.7 WB3保持registry生产消费者兼容，非法manifest/路径及未验证资源负例；真实只读挂载证据仍不可省。",
         "复审#190后接真实挂载/容器内检查：资源只读、代码只读、用户输入/结果私有可写。",
         "错assembly/index/hash/缺库拒绝；旧run固定旧版本，宿主路径不暴露前端。",
         "GPU类需要真实设备+完整权重+最小调用后可标available；大库获取另需明确资源预算。"
@@ -2150,6 +2158,58 @@
       "problem": "INTEGER affinity不约束实际存储类型，触发器允许REAL/TEXT和不安全整数快照",
       "repro": "主控迁移后INSERT cpus1.5/text、mem512.5、9007199254740992均被接受",
       "fix": "SQL typeof整数+正数+safe最大值，固定trigger定义同步，真实SQLite负例"
+    },
+    {
+      "id": "CTRL-221-readiness",
+      "pr": 221,
+      "task": "T14",
+      "priority": "P1",
+      "location": "src/lib/agent/dialogue-policy.ts:616",
+      "problem": "模型propose仅检查自报missing与hasFamilyData，未强制服务端blockingMissing",
+      "repro": "counts-only无metadata，模型propose/missing=[]可绕过资料充分性",
+      "fix": "服务端事实强制校验+真实入口DB零副作用负例",
+      "head_sha": "d36b67406c897de363e8a381bc20e193c5bbe1fb",
+      "review_status": "static_control_flow_review; dynamic_failure_not_yet_reproduced",
+      "evidence": "34_220与221精确复审.md"
+    },
+    {
+      "id": "CTRL-221-toolgate",
+      "pr": 221,
+      "task": "T05",
+      "priority": "P1",
+      "location": "src/lib/agent/engine.ts:1561",
+      "problem": "模型tool分发可进入registry的直接createDraftPlan，绕过draftPlan闭包",
+      "repro": "explain/inspect携带tool，dispatchAgentTool未接本轮决策gate",
+      "fix": "执行/提案类tool调用前统一阻断，覆盖间接入口",
+      "head_sha": "d36b67406c897de363e8a381bc20e193c5bbe1fb",
+      "review_status": "static_control_flow_review; dynamic_failure_not_yet_reproduced",
+      "evidence": "34_220与221精确复审.md"
+    },
+    {
+      "id": "CTRL-221-retry",
+      "pr": 221,
+      "task": "T23",
+      "priority": "P2",
+      "location": "src/lib/agent/engine.ts:1057",
+      "problem": "已有计划/助手结果后发生后置失败，catch仍释放claim",
+      "repro": "analysisPlan.updateMany或完成claim失败时重试可能创建第二个草案",
+      "fix": "区分已提交副作用与安全可重试失败，故障注入证明不重复计划/usage",
+      "head_sha": "d36b67406c897de363e8a381bc20e193c5bbe1fb",
+      "review_status": "static_control_flow_review; dynamic_failure_not_yet_reproduced",
+      "evidence": "34_220与221精确复审.md"
+    },
+    {
+      "id": "CTRL-220-abort",
+      "pr": 220,
+      "task": "T23",
+      "priority": "P1",
+      "location": "src/components/workbench/ChatPane.tsx:568",
+      "problem": "abort不settle提交Promise，finally且受旧epoch约束，后续会话提交守卫残留",
+      "repro": "提交中切线程导致clarificationSubmittingRef保持true",
+      "fix": "显式settle/abort清理绑定本轮token，实际交互验证新线程可提交",
+      "head_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
+      "review_status": "static_control_flow_review; dynamic_failure_not_yet_reproduced",
+      "evidence": "34_220与221精确复审.md"
     }
   ],
   "work_packages": [
