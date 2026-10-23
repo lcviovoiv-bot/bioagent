@@ -44,6 +44,7 @@ async function createCardMessage(input: {
   conversationId: string;
   cardId: string;
   topic?: string;
+  createdAt?: Date;
 }): Promise<string> {
   const { buildClarificationCard, decideDialogueHeuristic, emptyFacts } = await import(
     "../src/lib/agent/dialogue-policy"
@@ -57,6 +58,7 @@ async function createCardMessage(input: {
       conversationId: input.conversationId,
       role: "assistant",
       content: "还差一项信息",
+      ...(input.createdAt ? { createdAt: input.createdAt } : {}),
       payload: JSON.stringify({
         cards: [card],
         clarification: { cardId: card.id, status: "pending", topic: input.topic ?? decision.topic },
@@ -715,6 +717,97 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
     const newerRecord = records.find((entry) => entry.card.id === newer);
     assert.equal(olderRecord?.record.status, "superseded", "the skipped cleanup is replayed idempotently");
     assert.equal(newerRecord?.record.status, "submitted");
+    await prisma.$disconnect();
+  });
+
+  it("accepts the concurrent winner when a null-plan bind loses the CAS (same user + thread)", async () => {
+    const prisma = new PrismaClient();
+    const recovery = await import("../src/lib/agent/clarification-recovery");
+    const project = await ownerProject(prisma);
+    const unboundPlan = await prisma.analysisPlan.create({
+      data: { userId: OWNER, projectId: project.id, pipelineId: "bulk-rnaseq-v1" },
+    });
+    const cardId = "cl_rec_own_bind_loser_1";
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
+    const claim = await claimCard(prisma, otherConversationId, cardId);
+    const resultPayload = {
+      cards: [{ kind: "plan", plan: { id: unboundPlan.id } }],
+      clarificationResult: { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+    };
+    await prisma.message.create({
+      data: { conversationId: otherConversationId, role: "assistant", content: "x", payload: JSON.stringify(resultPayload) },
+    });
+
+    // Simulate the concurrent winner: another recovery bound the null plan to this
+    // very thread before our call runs. Our `updateMany` will match zero rows, and
+    // the fix re-reads the DB to accept this exact same-user/same-thread outcome.
+    await prisma.analysisPlan.updateMany({
+      where: { id: unboundPlan.id, userId: OWNER, conversationId: null },
+      data: { conversationId: otherConversationId },
+    });
+
+    const result = await recovery.recoverClarificationIfComplete({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      cardId,
+      submissionId: claim.submissionId,
+      canonicalHash: claim.canonicalHash,
+    });
+    assert.equal(result.kind, "recovered", "a lost null-plan CAS must re-read and accept the same-thread winner");
+    if (result.kind === "recovered") assert.equal(result.state.status, "submitted");
+
+    const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: unboundPlan.id } });
+    assert.equal(plan.conversationId, otherConversationId);
+    await prisma.$disconnect();
+  });
+
+  it("does not supersede a pending card authored by a later turn when recovering an older card", async () => {
+    const prisma = new PrismaClient();
+    const recovery = await import("../src/lib/agent/clarification-recovery");
+    const state = await import("../src/lib/agent/clarification-state");
+    const older = "cl_rec_sweep_boundary_older_1";
+    const later = "cl_rec_sweep_boundary_later_1";
+
+    // Older card A: authored, claimed, and its durable result persisted at T0.
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId: older });
+    const claim = await claimCard(prisma, otherConversationId, older);
+    const resultAt = new Date("2026-10-23T10:00:00.000Z");
+    await prisma.message.create({
+      data: {
+        conversationId: otherConversationId,
+        role: "assistant",
+        content: "x",
+        createdAt: resultAt,
+        payload: JSON.stringify({
+          cards: [{ kind: "notice", tone: "info", text: "recovered-result" }],
+          clarificationResult: { cardId: older, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+        }),
+      },
+    });
+
+    // A later turn authors a fresh pending card B, timestamped after A's result.
+    await createCardMessage({
+      prisma,
+      conversationId: otherConversationId,
+      cardId: later,
+      topic: "some-other-topic",
+      createdAt: new Date("2026-10-23T11:00:00.000Z"),
+    });
+
+    const result = await recovery.recoverClarificationIfComplete({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      cardId: older,
+      submissionId: claim.submissionId,
+      canonicalHash: claim.canonicalHash,
+    });
+    assert.equal(result.kind, "recovered");
+
+    const records = await state.listClarificationRecords({ conversationId: otherConversationId, userId: OWNER });
+    const olderRecord = records.find((entry) => entry.card.id === older);
+    const laterRecord = records.find((entry) => entry.card.id === later);
+    assert.equal(olderRecord?.record.status, "submitted", "the older card is recovered");
+    assert.equal(laterRecord?.record.status, "pending", "a later turn's pending card must stay live, not be superseded");
     await prisma.$disconnect();
   });
 });

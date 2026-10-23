@@ -361,6 +361,10 @@ export async function supersedePendingCards(input: {
   userId: string;
   keepCardId?: string;
   topic?: string;
+  /** Only supersede pending cards authored at or before this instant. Cards from
+   *  a later turn stay live, so a recovery of an older card never clobbers a
+   *  newer pending card that a subsequent turn legitimately produced. */
+  before?: Date;
 }): Promise<number> {
   const records = await listClarificationRecords({
     conversationId: input.conversationId,
@@ -371,6 +375,7 @@ export async function supersedePendingCards(input: {
     if (record.record.status !== "pending") continue;
     if (input.keepCardId && record.card.id === input.keepCardId) continue;
     if (input.topic && record.record.topic === input.topic) continue;
+    if (input.before && record.createdAt.getTime() > input.before.getTime()) continue;
     const payload = parsePayload(record.rawPayload);
     payload.clarification = { ...record.record, status: "superseded" };
     if (await writePayload(record.messageId, record.rawPayload, payload)) count++;
