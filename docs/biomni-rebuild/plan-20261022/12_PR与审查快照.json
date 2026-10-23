@@ -3551,11 +3551,14 @@
     },
     {
       "number": 226,
-      "headRefOid": "e44ecddf25218375100786ffc84875b5d62bfacf",
-      "state": "OPEN",
+      "headRefOid": "d4791ae79598d837268348cbe051041b85499b89",
+      "state": "MERGED",
       "baseRefName": "main",
-      "isDraft": true,
-      "review_status": "changes_requested"
+      "isDraft": false,
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "headRefName": "workbuddy/bioagent-scientific-input-gates-20261023",
+      "mergeCommit": "dbd1b08a6b902ed81ff1e12affe7d4d13ab64bef",
+      "review_evidence": "48_V34主控复审与合并.md"
     },
     {
       "number": 227,
@@ -3567,11 +3570,14 @@
     },
     {
       "number": 228,
-      "headRefOid": "6b601c357999bd5b444d5a70811449605507eacb",
-      "state": "OPEN",
+      "headRefOid": "6bbe1d086fa4d2c4548f7feec36618e0381457b6",
+      "state": "MERGED",
       "baseRefName": "main",
-      "isDraft": true,
-      "review_status": "changes_requested"
+      "isDraft": false,
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "headRefName": "workbuddy/bioagent-admin-data-20261023",
+      "mergeCommit": "514581d454a362be7e80adae7d53311062da12a5",
+      "review_evidence": "48_V34主控复审与合并.md"
     },
     {
       "number": 229,
@@ -3583,12 +3589,14 @@
     },
     {
       "number": 230,
-      "headRefOid": "909c9e78fd05d95d5996d8b0f2ec994996c9a80b",
-      "state": "OPEN",
+      "headRefOid": "a9fb143eb1f48cd3cf6da10845c113ea86d8c4d6",
+      "state": "MERGED",
       "baseRefName": "main",
-      "isDraft": true,
-      "review_status": "changes_requested",
-      "headRefName": "workbuddy/bioagent-dialogue-recovery-20261023"
+      "isDraft": false,
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "headRefName": "workbuddy/bioagent-dialogue-recovery-20261023",
+      "mergeCommit": "37a2f253bf206829794dbf700915ce555121be88",
+      "review_evidence": "48_V34主控复审与合并.md"
     },
     {
       "number": 231,
@@ -3610,12 +3618,14 @@
     },
     {
       "number": 233,
-      "headRefOid": "a6ad93e630dd2b774bb0e76ce90d5af19fb0c9da",
+      "headRefOid": "3887d08da5fd998ff067b9a2fc9b9f29e21a69f0",
       "headRefName": "workbuddy/bioagent-run-report-20261023",
       "baseRefName": "main",
-      "state": "OPEN",
-      "isDraft": true,
-      "review_status": "changes_requested"
+      "state": "MERGED",
+      "isDraft": false,
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "mergeCommit": "bdbd8ae727911ec7da02cb02a6cb53add8648cd8",
+      "review_evidence": "48_V34主控复审与合并.md"
     },
     {
       "number": 234,
@@ -3628,57 +3638,124 @@
     },
     {
       "number": 235,
-      "headRefOid": "fede5627d193da11ab9364daf918bd0bac4a8987",
+      "headRefOid": "48a238c8912f68e78396322b2a393c8e070c53a6",
       "headRefName": "workbuddy/bioagent-reference-admin-ui-20261023",
-      "baseRefName": "workbuddy/bioagent-admin-data-20261023",
-      "state": "OPEN",
-      "isDraft": true,
-      "review_status": "changes_requested"
+      "baseRefName": "main",
+      "state": "MERGED",
+      "isDraft": false,
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "mergeCommit": "a5d447f4afe01b7ed79f068f7dae91a4e7828d16",
+      "review_evidence": "48_V34主控复审与合并.md"
     },
     {
       "number": 241,
-      "headRefOid": "8727902a2ff92bd6dc6a94897abde325ddea605a",
+      "headRefOid": "f4f83b753995caf83228676526a48f88772798d2",
       "headRefName": "workbuddy/bioagent-active-clarification-ui-20261023",
-      "baseRefName": "workbuddy/bioagent-dialogue-recovery-20261023",
-      "state": "OPEN",
-      "isDraft": true,
-      "review_status": "v31_received_source_review_pending_runtime"
+      "baseRefName": "main",
+      "state": "MERGED",
+      "isDraft": false,
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "mergeCommit": "c47b6322456a0908af913059ff97590e0921d43e",
+      "review_evidence": "48_V34主控复审与合并.md"
     },
     {
       "number": 242,
-      "headRefOid": "115cb35f4b729c1f7d56bca010137bcea4ae50d5",
+      "headRefOid": "942420f82679b8af876d09d8464060bdf401f88c",
       "headRefName": "workbuddy/bioagent-admin-browser-20261023",
-      "baseRefName": "workbuddy/bioagent-reference-admin-ui-20261023",
-      "state": "OPEN",
-      "isDraft": true,
-      "review_status": "v31_received_source_review_pending_runtime"
+      "baseRefName": "main",
+      "state": "MERGED",
+      "isDraft": false,
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "mergeCommit": "8bf5d4f4c4f7875465db724746bc3740faca5297",
+      "review_evidence": "48_V34主控复审与合并.md"
     },
     {
       "number": 243,
-      "headRefOid": "00b3d42335645966f1bed3d1d9e5851c5d575eae",
+      "headRefOid": "d3b272b3bee5ed7beec84c499c02ccf5f2f4d9c5",
       "headRefName": "workbuddy/bioagent-combination-evidence-20261023",
       "baseRefName": "main",
-      "state": "OPEN",
-      "isDraft": true,
-      "review_status": "v31_received_source_review_pending_runtime"
+      "state": "MERGED",
+      "isDraft": false,
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "mergeCommit": "ede3e7c9f6878a202a032bdf2c82f93e27213d55",
+      "review_evidence": "48_V34主控复审与合并.md"
     },
     {
       "number": 244,
-      "headRefOid": "451dcb788ad8e6c860d582f90f3a6d0c7aeb2cc8",
+      "headRefOid": "6e3a548011cb329e5ba3b17e98dad60750dc8f48",
       "headRefName": "workbuddy/bioagent-artifact-archive-main-20261023",
       "baseRefName": "main",
-      "state": "OPEN",
-      "isDraft": true,
-      "review_status": "v31_received_source_review_pending_runtime"
+      "state": "MERGED",
+      "isDraft": false,
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "mergeCommit": "53c806c4514ef99f987b5c6b6e5134d0bfb81198",
+      "review_evidence": "48_V34主控复审与合并.md"
     },
     {
       "number": 245,
-      "headRefOid": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "headRefOid": "7693992803c3b5b6016098be84339f674111e695",
       "headRefName": "workbuddy/bioagent-run-events-main-20261023",
       "baseRefName": "main",
-      "state": "OPEN",
-      "isDraft": true,
-      "review_status": "v31_received_source_review_pending_runtime"
+      "state": "MERGED",
+      "isDraft": false,
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "mergeCommit": "ae1dbf214a18664f7d16b656797fbe7a2b35f3ea",
+      "review_evidence": "48_V34主控复审与合并.md"
+    },
+    {
+      "number": 247,
+      "headRefOid": "4f7eb7e9c1bb398c5513705572e7957ae7c25ecf",
+      "headRefName": "workbuddy/bioagent-scientific-input-gates-20261023",
+      "baseRefName": "main",
+      "state": "MERGED",
+      "isDraft": false,
+      "mergeCommit": "c1a38931c3a9f090fd334ea1d0faf9d2d03f303c",
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "review_evidence": "48_V34主控复审与合并.md"
+    },
+    {
+      "number": 248,
+      "headRefOid": "59a3a9e3bd66ce8398824547d08f4ae1afc50fa5",
+      "headRefName": "workbuddy/bioagent-matrix-isolation-20261023",
+      "baseRefName": "main",
+      "state": "MERGED",
+      "isDraft": false,
+      "mergeCommit": "829d16c0e9e5bfc223bf54b5e83dc5e30c04a63b",
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "review_evidence": "48_V34主控复审与合并.md"
+    },
+    {
+      "number": 249,
+      "headRefOid": "7cd7ef8061b069091949b0f2fca7f58edd690031",
+      "headRefName": "codex/clarification-cleanup-boundary-20261023",
+      "baseRefName": "main",
+      "state": "MERGED",
+      "isDraft": false,
+      "mergeCommit": "dfe748019c8503eac3eb5d8ccc91bec282e0ae71",
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "review_evidence": "48_V34主控复审与合并.md"
+    },
+    {
+      "number": 250,
+      "headRefOid": "7a6ae6757c62cfbced0b26e50a6619e7a8c1d0ef",
+      "headRefName": "codex/chat-route-build-fix-20261023",
+      "baseRefName": "main",
+      "state": "MERGED",
+      "isDraft": false,
+      "mergeCommit": "9f7109d9c8a1b7813004be8f91253719033c76b1",
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "review_evidence": "48_V34主控复审与合并.md"
+    },
+    {
+      "number": 251,
+      "headRefOid": "f2017d5581c2b71ce5c511a48888d74a557507ce",
+      "headRefName": "codex/chat-route-lf-20261023",
+      "baseRefName": "main",
+      "state": "MERGED",
+      "isDraft": false,
+      "mergeCommit": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
+      "review_evidence": "48_V34主控复审与合并.md"
     }
   ],
   "review_limitations": "18 selected current heads reviewed; other PRs inventoried, prior evidence retained. No production or live HPC revalidation.",

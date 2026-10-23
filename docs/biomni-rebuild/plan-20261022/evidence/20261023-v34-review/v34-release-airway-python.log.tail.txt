@@ -1,0 +1,45 @@
+                              [--source-version SOURCE_VERSION]
+                              [--license LICENSE_] [--acquisition ACQUISITION]
+                              [--expected-genes EXPECTED_GENES]
+                              [--expected-samples EXPECTED_SAMPLES]
+                              [--expected-pairs EXPECTED_PAIRS]
+                              [--gene-id-re GENE_ID_RE]
+                              [--meta-cols META_COLS]
+                              [--group-values GROUP_VALUES] [--strict]
+                              [--out OUT] [--scan DIR]
+                              [--scan-max-depth SCAN_MAX_DEPTH]
+                              [--scan-max-files SCAN_MAX_FILES]
+
+Read-only inventory/audit of Airway (or generic) count + metadata inputs.
+
+options:
+  -h, --help            show this help message and exit
+  --counts COUNTS       path to counts matrix (CSV/TSV, optional .gz)
+  --metadata METADATA   path to sample metadata (CSV/TSV, optional .gz)
+  --source {fixture,bioconductor,local_dir,platform_upload,unknown}
+                        declared source type; synthetic data MUST be 'fixture'
+  --source-version SOURCE_VERSION
+                        source / release version (provenance)
+  --license LICENSE_    license of the input (provenance)
+  --acquisition ACQUISITION
+                        acquisition conditions (provenance)
+  --expected-genes EXPECTED_GENES
+                        verification target: expected gene count (NOT a pass
+                        condition)
+  --expected-samples EXPECTED_SAMPLES
+                        verification target: expected sample count
+  --expected-pairs EXPECTED_PAIRS
+                        verification target: expected paired units
+  --gene-id-re GENE_ID_RE
+                        regex for valid gene ids (default: Ensembl ENSG)
+  --meta-cols META_COLS
+                        metadata required columns (comma separated)
+  --group-values GROUP_VALUES
+                        valid group values (comma separated)
+  --strict              exit non-zero when structural errors are present
+  --out OUT             write JSON report to this path instead of stdout
+  --scan DIR            bounded enumeration of DIR for candidate matrix files
+  --scan-max-depth SCAN_MAX_DEPTH
+  --scan-max-files SCAN_MAX_FILES
+
+[exit_code=0]

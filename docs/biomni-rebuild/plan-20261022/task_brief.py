@@ -6,9 +6,17 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('id',help='T00-T38 or W00-W17')
+parser.add_argument('id',help='T00-T38, W00-W17, or current WB1A-WB6B')
 args=parser.parse_args()
 def read(name):return json.loads((ROOT/name).read_text(encoding='utf-8-sig'))
+control=read('15_主控审查与派工.json')
+queued={x['id']:x for x in control.get('dispatch_queue',[])}
+if args.id in queued:
+    cfg=read(control['active_configuration'])
+    spec=next(x for x in cfg['task_packages'] if x['id']==args.id)
+    sys.stdout.reconfigure(encoding='utf-8')
+    print(json.dumps({'authority':queued[args.id],'configuration':spec,'brief':(ROOT/spec['document']).read_text(encoding='utf-8'),'warning':'Brief retrieval does not claim/start a package. Dependencies and explicit integrated base release remain mandatory.'},ensure_ascii=False,indent=2))
+    raise SystemExit(0)
 plan=read('09_任务状态与执行清单.json')
 tasks={t['id']:t for t in plan['tasks']}
 packages={w['id']:w for w in plan['work_packages']}
