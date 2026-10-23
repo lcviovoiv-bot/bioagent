@@ -1,0 +1,13 @@
+test_counterfeit_trigger_under_the_same_name_is_refused (test_organization_reservation_migration.ReservationMigrationTest.test_counterfeit_trigger_under_the_same_name_is_refused) ... ok
+test_failed_migration_leaves_database_row_and_semantic_state_intact (test_organization_reservation_migration.ReservationMigrationTest.test_failed_migration_leaves_database_row_and_semantic_state_intact) ... ok
+test_history_null_cannot_be_backfilled_from_current_job (test_organization_reservation_migration.ReservationMigrationTest.test_history_null_cannot_be_backfilled_from_current_job) ... ok
+test_incompatible_existing_column_type_is_refused (test_organization_reservation_migration.ReservationMigrationTest.test_incompatible_existing_column_type_is_refused) ... ok
+test_legacy_rows_survive_with_null_snapshots (test_organization_reservation_migration.ReservationMigrationTest.test_legacy_rows_survive_with_null_snapshots) ... ok
+test_new_rows_require_legal_resources (test_organization_reservation_migration.ReservationMigrationTest.test_new_rows_require_legal_resources) ... ok
+test_reapply_is_idempotent (test_organization_reservation_migration.ReservationMigrationTest.test_reapply_is_idempotent) ... ok
+test_update_and_replace_cannot_rewrite_snapshot_or_identity (test_organization_reservation_migration.ReservationMigrationTest.test_update_and_replace_cannot_rewrite_snapshot_or_identity) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.807s
+
+OK

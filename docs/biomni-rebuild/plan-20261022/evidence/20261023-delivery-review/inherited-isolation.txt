@@ -1,0 +1,156 @@
+▶ agent-runtime billing bridge
+  ✔ recovers a funded approval interrupted before queueing without executing it (289.9717ms)
+  ✔ keeps a control freeze without a local bill isolated and unexecuted (108.4292ms)
+  ✔ computes a deterministic positive cost ceiling (1.0416ms)
+  ✔ funds an approved run: real job, frozen credits, billingJobId bound (120.6489ms)
+  ✔ assertRuntimeFunded rejects unfunded and accepts funded (94.1785ms)
+  ✔ refunds a failed run in full and marks it settled once (150.9066ms)
+  ✔ charges on completion and is idempotent across repeated closes (122.496ms)
+  ✔ fails closed when the wallet cannot cover the freeze (no running bill) (106.1926ms)
+  ✔ fails closed when the approved cost ceiling was lowered below the estimate (60.7999ms)
+✔ agent-runtime billing bridge (4586.4464ms)
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "wb02b.db" at "file:C:/Users/DELL/AppData/Local/Temp/biomni-wb02b-kH2tWw/wb02b.db"
+
+Your database is now in sync with your Prisma schema. Done in 1.05s
+
+{
+  "mode": "apply",
+  "missing_before": [],
+  "existing_tables_preserved": 47,
+  "applied": true
+}
+▶ organization audit logger (WB-02b)
+  ✔ writes a success event and reports created=true (59.0281ms)
+prisma:error 
+Invalid `db.organizationAuditEvent.create()` invocation in
+D:\Bioserver\biogenius-integration-20261023\src\lib\organizations\scoped-audit.ts:216:37
+
+  213 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
+  214 
+  215 try {
+→ 216   await db.organizationAuditEvent.create(
+Foreign key constraint violated: `foreign key`
+  ✔ same eventKey + same payload is idempotent (one row) (58.669ms)
+prisma:error 
+Invalid `db.organizationAuditEvent.create()` invocation in
+D:\Bioserver\biogenius-integration-20261023\src\lib\organizations\scoped-audit.ts:216:37
+
+  213 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
+  214 
+  215 try {
+→ 216   await db.organizationAuditEvent.create(
+Foreign key constraint violated: `foreign key`
+  ✔ same eventKey + different payload is conflict, original hash unchanged (47.4723ms)
+prisma:error 
+Invalid `db.organizationAuditEvent.create()` invocation in
+D:\Bioserver\biogenius-integration-20261023\src\lib\organizations\scoped-audit.ts:216:37
+
+  213 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
+  214 
+  215 try {
+→ 216   await db.organizationAuditEvent.create(
+Foreign key constraint violated: `foreign key`
+  ✔ concurrent same-key writes converge to one row (54.018ms)
+  ✔ detail whitelist drops unknown keys and non-whitelisted errorCode (4.5993ms)
+  ✔ payloadHash is stable for identical events and changes on field change (1.0663ms)
+  ✔ rejects invalid runtime enums, identities and cross-resource events without writing (7.2702ms)
+  ✔ returns storage failure when create and idempotency lookup both fail (10.182ms)
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "nomig.db" at "file:C:/Users/DELL/AppData/Local/Temp/biomni-wb02b-nomig-jFmOQi/nomig.db"
+
+Your database is now in sync with your Prisma schema. Done in 1.13s
+
+  ✔ audit outage gives 503 on allowed reads and retains 403 on denied reads (262.0785ms)
+  ✔ refuses audit write when migration is missing (db push only) (2938.3424ms)
+prisma:error 
+Invalid `prisma.$executeRaw()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `organization_audit_append_only`
+prisma:error 
+Invalid `prisma.$executeRaw()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `organization_audit_append_only`
+prisma:error 
+Invalid `prisma.$executeRaw()` invocation:
+
+
+Raw query failed. Code: `1811`. Message: `organization_audit_key_conflict`
+  ✔ UPDATE / DELETE / REPLACE are rejected by triggers (22.8307ms)
+  ✔ summary success writes a real audit row with DB-derived actor role (161.9974ms)
+  ✔ members success writes real audit row with take/skip/count (140.6697ms)
+  ✔ member reading members writes a denied event with role=member (168.8153ms)
+  ✔ cross-org denial writes a denied event with role=unverified (137.5509ms)
+  ✔ anonymous access writes no audit event (123.5086ms)
+  ✔ audit detail never carries sensitive content (12.3442ms)
+✔ organization audit logger (WB-02b) (7887.7182ms)
+✔ db push is insufficient; additive migration installs verified immutable audit storage (1132.4901ms)
+✔ runtime readiness rejects a same-named no-op trigger (23.2169ms)
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "wb03.db" at "file:C:/Users/DELL/AppData/Local/Temp/biomni-wb03-XYqSHu/wb03.db"
+
+Your database is now in sync with your Prisma schema. Done in 1.52s
+
+▶ organization billing integration (WB-03a)
+  ✔ repeated reserve is idempotent and changed estimate/user/org/resources are rejected (325.8247ms)
+  ✔ concurrent reserves for the same org both succeed (version CAS retry) (247.8963ms)
+  ✔ a transient SQLite write lock is retried instead of surfacing P1008 (5880.7073ms)
+  ✔ cross-day close releases the correct DST window (92.9872ms)
+  ✔ two organizations are isolated (daily + concurrency do not leak) (202.1694ms)
+  ✔ repeated close is idempotent and a settled reservation cannot be resurrected (92.7237ms)
+  ✔ TaskBill and reservation align line by line (freeze/settle mirror reserve/close) (124.6235ms)
+  ✔ usagePeriod stays civil-midnight aware including DST (9.6407ms)
+✔ organization billing integration (WB-03a) (10092.0996ms)
+▶ organization runtime billing real chain (WB-03b)
+  ✔ drives approve → job → one reservation → taskbill freeze → completed close → ledger settle → one quota release (258.9964ms)
+  ✔ failed and cancelled runs release the full freeze and the unused reservation exactly once (445.3778ms)
+  ✔ releases the org reservation after a local freeze rejection and keeps the wallet untouched (185.3307ms)
+  ✔ keeps funding-unknown runs isolated when the freeze outcome is lost in transit (real reserve→freeze order) (229.2816ms)
+  ✔ does not release anything while the execution state is not terminal (184.1073ms)
+prisma:error 
+Invalid `tx.userWallet.findUniqueOrThrow()` invocation in
+D:\Bioserver\biogenius-integration-20261023\src\lib\billing\wallet.ts:90:40
+
+  87 if (!bill) throw new Error("bill missing");
+  88 if (bill.status === "settled") return { bill, wallet: await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } }) };
+  89 
+→ 90 const wallet = await tx.userWallet.findUniqueOrThrow(
+An operation failed because it depends on one or more records that were required but not found. Expected a record, found none.
+  ✔ survives a settle fault: nothing is marked settled mid-failure and one retry finishes the close once (292.0283ms)
+  ✔ isolates two organizations through the real caller and refuses a second concurrent reservation (467.9266ms)
+✔ organization runtime billing real chain (WB-03b) (4178.5856ms)
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "wb02.db" at "file:C:/Users/DELL/AppData/Local/Temp/biomni-wb02-NPUlke/wb02.db"
+
+Your database is now in sync with your Prisma schema. Done in 2.11s
+
+{
+  "mode": "apply",
+  "missing_before": [],
+  "existing_tables_preserved": 47,
+  "applied": true
+}
+▶ organization scoped API (WB-02a)
+  ✔ anonymous access is 401 for summary and members (469.7534ms)
+  ✔ own summary succeeds for owner and member with whitelisted fields only (320.7741ms)
+  ✔ cross-org ID guessing is rejected and does not leak existence (295.5107ms)
+  ✔ member cannot read the member list (248.389ms)
+  ✔ owner reads members with pagination and count scoped to the org (371.8417ms)
+  ✔ revoked membership is denied even with a still-valid session (270.833ms)
+  ✔ inactive organization is denied (294.3263ms)
+  ✔ illegal membership role is denied (fail-closed) (279.6775ms)
+  ✔ client-supplied role/org cannot escalate (query/body ignored) (228.9753ms)
+  ✔ global super endpoints still reject ordinary users (regression) (278.1938ms)
+  ✔ Go-only sessions use the same DB membership and cannot retain revoked access (458.195ms)
+✔ organization scoped API (WB-02a) (11899.0395ms)
+ℹ tests 54
+ℹ suites 5
+ℹ pass 54
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46378.909
+{"inherited_database_unchanged": true, "sentinel_sha256": "3e60605f87c7a57a90816125b227b6a44eea81cddeb8890bfaeeb1a69f7577f1", "test_exit_code": 0}
