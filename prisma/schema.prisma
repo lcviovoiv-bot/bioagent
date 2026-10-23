@@ -114,6 +114,12 @@ model OrganizationUsageReservation {
   windowKey      String
   timezone       String
   reservedFen    Int
+  // First-reserve resource snapshot (WB-03R). NULL only on rows created before
+  // the 20261023 migration: history must never be fabricated from mutable Job
+  // values. New inserts require cpus >= 1 / memMb >= 1 and both are immutable
+  // afterwards (enforced by 20261023_organization_reservation_resources.sql).
+  cpus           Int?
+  memMb          Int?
   consumedFen    Int      @default(0)
   status         String   @default("reserved")
   createdAt      DateTime @default(now())
