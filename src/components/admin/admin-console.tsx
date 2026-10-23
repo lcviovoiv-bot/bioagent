@@ -63,6 +63,20 @@ function nonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+/** A finite, non-negative integer (total/take/skip counters). NaN/Infinity/fractional/negative fail closed. */
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+/** A finite number (trend/metric values); NaN and ±Infinity fail closed. */
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 const COLUMN_FORMATS = new Set(["text", "date", "money", "status", "number"]);
 const METRIC_FORMATS = new Set(["number", "money"]);
 
@@ -83,6 +97,20 @@ export function isConsoleData(body: unknown): body is ConsoleData {
   if (!["available", "partial", "unavailable"].includes(String(value.availability))) return false;
   if (!Array.isArray(value.columns) || !Array.isArray(value.rows) || !Array.isArray(value.metrics)) return false;
 
+  // Text fields the renderer prints verbatim (source/generatedAt/description) or
+  // as a React child (notice). A non-string here is an object/array that React
+  // would reject as a child, so it must fail closed rather than throw at render.
+  if (!isString(value.source)) return false;
+  if (!isString(value.generatedAt)) return false;
+  if (!isString(value.description)) return false;
+  if (value.notice !== undefined && !isString(value.notice)) return false;
+
+  // Counting controls drive pagination math and `total.toLocaleString()`; a
+  // non-finite/non-integer/negative value (or `{}`) would crash or mis-render.
+  if (!isNonNegativeInteger(value.total)) return false;
+  if (!isNonNegativeInteger(value.take)) return false;
+  if (!isNonNegativeInteger(value.skip)) return false;
+
   for (const raw of value.columns) {
     if (!isRecord(raw)) return false;
     const column = raw as Record<string, unknown>;
@@ -96,9 +124,23 @@ export function isConsoleData(body: unknown): body is ConsoleData {
     if (!isRecord(raw)) return false;
     const metric = raw as Record<string, unknown>;
     if (typeof metric.label !== "string") return false;
-    if (metric.value !== null && typeof metric.value !== "number") return false;
+    // A known-zero is a finite number; an unknown is null. NaN/Infinity are
+    // neither and must fail closed instead of rendering an invalid metric.
+    if (metric.value !== null && !isFiniteNumber(metric.value)) return false;
     if (metric.format !== undefined && !METRIC_FORMATS.has(String(metric.format))) return false;
     if (metric.hint !== undefined && typeof metric.hint !== "string") return false;
+  }
+
+  // Trend series is only present on dashboard; when present every entry must
+  // carry a string label and a finite value (`series: [null]` must fail).
+  const series = value.series;
+  if (series !== undefined) {
+    if (!Array.isArray(series)) return false;
+    for (const raw of series) {
+      if (!isRecord(raw)) return false;
+      const entry = raw as Record<string, unknown>;
+      if (!isString(entry.label) || !isFiniteNumber(entry.value)) return false;
+    }
   }
 
   const window = value.window;
@@ -107,6 +149,11 @@ export function isConsoleData(body: unknown): body is ConsoleData {
     const win = window as Record<string, unknown>;
     if (!["utc-day-range", "all-time"].includes(String(win.kind))) return false;
     if (typeof win.label !== "string" || typeof win.definition !== "string") return false;
+    // A utc-day-range must carry a finite non-negative day count; all-time has none.
+    if (win.kind === "utc-day-range") {
+      if (win.days !== undefined && !isNonNegativeInteger(win.days)) return false;
+    }
+    if (!isString(win.timezone)) return false;
   }
   return true;
 }

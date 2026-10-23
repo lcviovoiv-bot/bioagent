@@ -136,4 +136,36 @@ describe("AdminConsole response shape guard", () => {
     // A metric with a null value remains legal (unknown vs known-zero).
     assert.equal(isConsoleData({ ...valid, metrics: [{ label: "jobs", value: null }] }), true, "null metric value must stay legal");
   });
+
+  it("rejects non-finite and malformed total/take/skip counters", () => {
+    assert.equal(isConsoleData({ ...valid, total: {} }), false, "object total must fail closed");
+    assert.equal(isConsoleData({ ...valid, total: "3" }), false, "string total must fail closed");
+    assert.equal(isConsoleData({ ...valid, total: NaN }), false, "NaN total must fail closed");
+    assert.equal(isConsoleData({ ...valid, total: Infinity }), false, "infinite total must fail closed");
+    assert.equal(isConsoleData({ ...valid, total: -1 }), false, "negative total must fail closed");
+    assert.equal(isConsoleData({ ...valid, total: 2.5 }), false, "fractional total must fail closed");
+    assert.equal(isConsoleData({ ...valid, take: -1 }), false, "negative take must fail closed");
+    assert.equal(isConsoleData({ ...valid, skip: NaN }), false, "NaN skip must fail closed");
+  });
+
+  it("rejects malformed text fields the renderer prints verbatim", () => {
+    assert.equal(isConsoleData({ ...valid, notice: {} }), false, "object notice must fail closed (React child)");
+    assert.equal(isConsoleData({ ...valid, notice: ["x"] }), false, "array notice must fail closed");
+    assert.equal(isConsoleData({ ...valid, notice: "fine" }), true, "string notice stays legal");
+    assert.equal(isConsoleData({ ...valid, notice: undefined }), true, "absent notice stays legal");
+    assert.equal(isConsoleData({ ...valid, source: 42 }), false, "non-string source must fail closed");
+    assert.equal(isConsoleData({ ...valid, generatedAt: {} }), false, "non-string generatedAt must fail closed");
+    assert.equal(isConsoleData({ ...valid, description: null }), false, "non-string description must fail closed");
+  });
+
+  it("rejects malformed trend series entries and non-finite metric values", () => {
+    assert.equal(isConsoleData({ ...valid, series: [null] }), false, "null series entry must fail closed");
+    assert.equal(isConsoleData({ ...valid, series: [{ label: "a", value: "x" }] }), false, "non-numeric series value must fail closed");
+    assert.equal(isConsoleData({ ...valid, series: [{ label: "a", value: Infinity }] }), false, "infinite series value must fail closed");
+    assert.equal(isConsoleData({ ...valid, series: [{ label: 3, value: 1 }] }), false, "non-string series label must fail closed");
+    assert.equal(isConsoleData({ ...valid, series: [{ label: "a", value: 1 }] }), true, "well-formed series stays legal");
+    assert.equal(isConsoleData({ ...valid, series: {} }), false, "non-array series must fail closed");
+    assert.equal(isConsoleData({ ...valid, metrics: [{ label: "jobs", value: NaN }] }), false, "NaN metric value must fail closed");
+    assert.equal(isConsoleData({ ...valid, metrics: [{ label: "jobs", value: Infinity }] }), false, "infinite metric value must fail closed");
+  });
 });
