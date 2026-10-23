@@ -11,6 +11,25 @@ export function clarificationErrorBody(e: ClarificationHttpError): Clarification
   return { code: e.code, message: e.message, retryable: e.retryable };
 }
 
+/**
+ * Read the `cards` of a persisted message payload without ever throwing on the
+ * historical JSON shapes a damaged row can carry (null/primitive/array, corrupt
+ * text, or a record without a `cards` array). A malformed payload simply has no
+ * cards — it is never surfaced as a broken object to the client.
+ */
+function messageCards(payload: string | null): unknown[] {
+  try {
+    const parsed: unknown = JSON.parse(payload || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const cards = (parsed as { cards?: unknown }).cards;
+      if (Array.isArray(cards)) return cards;
+    }
+  } catch {
+    /* fall through */
+  }
+  return [];
+}
+
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
@@ -38,13 +57,12 @@ export async function GET(req: Request) {
   return NextResponse.json({
     conversationExists: Boolean(conversation),
     messages: messages.map((m) => {
-      const parsed = JSON.parse(m.payload || "{}") as { cards?: unknown };
       const state = states.get(m.id);
       return {
         id: m.id,
         role: m.role,
         content: m.content,
-        cards: parsed.cards || [],
+        cards: messageCards(m.payload),
         ...(state ? { clarificationState: state } : {}),
       };
     }),

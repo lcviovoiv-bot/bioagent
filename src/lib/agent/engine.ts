@@ -52,6 +52,7 @@ import {
   supersedePendingCards,
   type ClaimResult,
 } from "@/lib/agent/clarification-state";
+import { recoverProcessingTurn } from "@/lib/agent/clarification-recovery";
 import {
   type ClarificationAnswer,
   type ClarificationCard,
@@ -169,6 +170,18 @@ export class ProposalNotReadyError extends Error {
     this.name = "ProposalNotReadyError";
   }
 }
+
+/**
+ * Fault-injection seam for the deterministic crash-window tests
+ * (CTRL-230-finalization). Empty in production.
+ *
+ * Tests push a named point to force the turn to throw exactly where a process
+ * death would occur — after the assistant result is durable but before old-card
+ * cleanup ("card-cleanup") or plan thread binding ("plan-bind"). The claim must
+ * then stay `processing`, and a retry must finish from the durable result
+ * without re-running the model, re-drafting a plan or charging again.
+ */
+export const clarificationFinalizeFaults = new Set<"plan-bind" | "card-cleanup">();
 
 export async function runZhisheng(input: {
   query: string;
@@ -910,12 +923,27 @@ export async function runZhisheng(input: {
               },
             }
           : {}),
+        // Bind this result to the answered submission so a crash between this
+        // write and `completeClarificationSubmission` can be recovered by
+        // replaying the durable result instead of re-running the turn.
+        ...(input.clarification
+          ? {
+              clarificationResult: {
+                cardId: input.clarification.cardId,
+                submissionId: input.clarification.submissionId,
+                canonicalHash: input.clarification.canonicalHash,
+              },
+            }
+          : {}),
       }),
     },
   });
 
   // One live card per conversation: a new card, or a turn that moved to another
   // topic, invalidates the older pending one (it can no longer be submitted).
+  if (clarificationFinalizeFaults.has("card-cleanup")) {
+    throw new Error("injected card-cleanup fault (CTRL-230-finalization)");
+  }
   if (clarificationCard) {
     await supersedePendingCards({
       conversationId: conv.id,
@@ -929,6 +957,9 @@ export async function runZhisheng(input: {
   // Pair plans drafted this turn with the thread so the sidebar task list can
   // offer them back; only unclaimed plans are touched, so a plan already owned
   // by another thread keeps its owner.
+  if (clarificationFinalizeFaults.has("plan-bind")) {
+    throw new Error("injected plan-bind fault (CTRL-230-finalization)");
+  }
   const draftedPlanIds = cards.flatMap((c) => (c.kind === "plan" ? [c.plan.id] : []));
   if (draftedPlanIds.length) {
     await prisma.analysisPlan.updateMany({
@@ -1077,6 +1108,30 @@ export async function runClarificationTurn(input: {
     submission: input.submission,
   });
   if (claim.kind === "error") {
+    // A `processing` claim is the crash window: `runZhisheng` may have fully
+    // persisted the assistant result but never completed the card. Replay that
+    // durable result side-effect-free instead of reporting a forever-stuck 409.
+    if (claim.code === "clarification_processing") {
+      const recovery = await recoverProcessingTurn({
+        userId: input.userId,
+        conversationId: input.conversationId,
+        submission: input.submission,
+      });
+      if (recovery.kind === "recovered") {
+        return {
+          reply: recovery.reply,
+          cards: recovery.cards as ChatCard[],
+          conversationId: input.conversationId,
+          clarificationState: recovery.state,
+          replayed: true,
+        };
+      }
+      // Same submissionId with different canonical content is a competing
+      // answer for an already-claimed card, not an in-flight retry.
+      if (recovery.kind === "not_recoverable" && recovery.reason === "content_mismatch") {
+        throw new ClarificationHttpError(409, "clarification_conflict", false);
+      }
+    }
     throw new ClarificationHttpError(claim.status, claim.code, claim.retryable ?? false);
   }
   if (claim.kind === "replay") {

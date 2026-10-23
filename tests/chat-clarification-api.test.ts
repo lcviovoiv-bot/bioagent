@@ -494,25 +494,33 @@ describe("POST /api/chat — retry after a persisted draft is idempotent (CTRL-2
       assert.equal(afterFirst.available, before.available, "wallet available unchanged");
 
       // 3. Same submissionId + same content retry must NOT create a second plan.
+      //    The result is already durable (assistant row + plan), so the retry
+      //    now RECOVERS it side-effect-free instead of reporting a forever 409.
       const retry = await call("/api/chat", {
         body: { query: "提交澄清回答", conversationId, clarification: submission },
       });
-      assert.equal(retry.status, 409);
-      const retryBody = (await retry.json()) as { code: string; retryable: boolean };
-      assert.equal(retryBody.code, "clarification_processing");
-      assert.equal(retryBody.retryable, true);
+      assert.equal(retry.status, 200);
+      const retryBody = (await retry.json()) as {
+        replayed: boolean;
+        reply: string;
+        clarificationState: { status: string; submissionId: string };
+      };
+      assert.equal(retryBody.replayed, true, "the durable result is replayed, not re-run");
+      assert.equal(retryBody.clarificationState.status, "submitted");
+      assert.equal(retryBody.clarificationState.submissionId, "retry-1");
+      assert.ok(retryBody.reply.length > 0, "the recovered turn returns the persisted answer");
 
       const afterRetry = await counts(prisma);
-      assert.equal(afterRetry.plans, afterFirst.plans, "retry must not duplicate the plan (1, not 2)");
-      assert.equal(afterRetry.frozen, before.frozen, "wallet freeze unchanged after retry");
-      assert.equal(afterRetry.available, before.available, "wallet available unchanged after retry");
+      assert.equal(afterRetry.plans, afterFirst.plans, "recovery must not duplicate the plan (1, not 2)");
+      assert.equal(afterRetry.frozen, before.frozen, "wallet freeze unchanged after recovery");
+      assert.equal(afterRetry.available, before.available, "wallet available unchanged after recovery");
 
-      // The card is a durable recovery point: still processing, never reopened.
+      // Recovery promoted the card to submitted without reopening it as pending.
       const state = await import("../src/lib/agent/clarification-state");
       const records = await state.listClarificationRecords({ conversationId, userId: OWNER });
       const record = records.find((entry) => entry.card.id === card.id)!;
       assert.ok(record, "card record still present");
-      assert.equal(record.record.status, "processing", "claim kept processing, not reopened as pending");
+      assert.equal(record.record.status, "submitted", "recovery completed the card instead of leaving it processing");
     } finally {
       await prisma.projectFile.deleteMany({ where: { projectId } });
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);
@@ -619,5 +627,158 @@ describe("tool dispatch must not draft on a non-propose turn (P1-②)", () => {
     });
     assert.equal(typeof out, "string");
     assert.ok(out.length > 0);
+  });
+});
+
+describe("POST /api/chat — finalization fault injection (CTRL-230-finalization)", () => {
+  async function seedRnaCounts(prisma: PrismaClient, tag: string) {
+    const dir = join(process.cwd(), "blobs", OWNER, projectId, tag);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, `${tag}_counts.tsv`), "gene\tctrl1\tctrl2\ttreat1\ttreat2\nTp53\t1\t2\t3\t4\n", "utf8");
+    await writeFile(join(dir, `${tag}_metadata.tsv`), "sample\ttissue\nctrl1\tliver\nctrl2\tliver\ntreat1\tlung\ntreat2\tlung\n", "utf8");
+    await prisma.projectFile.createMany({
+      data: [
+        { projectId, kind: "counts", name: `${tag}_counts.tsv`, relPath: `${OWNER}/${projectId}/${tag}/${tag}_counts.tsv`, size: 40 },
+        { projectId, kind: "metadata", name: `${tag}_metadata.tsv`, relPath: `${OWNER}/${projectId}/${tag}/${tag}_metadata.tsv`, size: 50 },
+      ],
+    });
+    return dir;
+  }
+
+  async function openGroupColumnCard(prisma: PrismaClient, conversationId: string) {
+    const opened = await call("/api/chat", {
+      body: { query: "用我的 counts 做差异分析", conversationId },
+    });
+    assert.equal(opened.status, 200);
+    const body = (await opened.json()) as {
+      cards: { kind: string; id: string; questions: { id: string; options: { id: string; label: string }[] }[] }[];
+    };
+    const card = body.cards.find((entry) => entry.kind === "clarification");
+    assert.ok(card, "expected the group_column clarification card");
+    const question = card!.questions.find((entry) => entry.id === "group_column");
+    assert.ok(question, "expected the group_column question");
+    const tissue = question!.options.find((option) => option.label === "tissue");
+    assert.ok(tissue, "expected a tissue option");
+    return { card: card!, tissue: tissue! };
+  }
+
+  it("plan-bind fault: keeps processing, then the retry binds the plan and replays without duplication", async () => {
+    const prisma = new PrismaClient();
+    const dir = await seedRnaCounts(prisma, "fault-plan-bind");
+    const conversationId = await newConversation(prisma);
+    try {
+      const { card, tissue } = await openGroupColumnCard(prisma, conversationId);
+      const clarification = {
+        cardId: card.id,
+        submissionId: "fault-plan-bind-1",
+        answers: [{ questionId: "group_column", optionIds: [tissue.id] }],
+      };
+      const before = await counts(prisma);
+      const existingPlanIds = new Set(
+        (await prisma.analysisPlan.findMany({ where: { userId: OWNER }, select: { id: true } })).map((p) => p.id),
+      );
+
+      const { clarificationFinalizeFaults } = await import("../src/lib/agent/engine");
+      clarificationFinalizeFaults.add("plan-bind");
+      let first: Response;
+      try {
+        first = await call("/api/chat", {
+          body: { query: "提交澄清回答", conversationId, clarification },
+        });
+      } finally {
+        clarificationFinalizeFaults.delete("plan-bind");
+      }
+
+      assert.equal(first.status, 409);
+      const firstBody = (await first.json()) as { code: string; retryable: boolean };
+      assert.equal(firstBody.code, "clarification_processing");
+      assert.equal(firstBody.retryable, true);
+
+      const afterFirst = await counts(prisma);
+      assert.equal(afterFirst.plans, before.plans + 1, "exactly one draft despite the injected fault");
+      assert.equal(afterFirst.frozen, before.frozen, "no freeze");
+      assert.equal(afterFirst.available, before.available, "no debit");
+      const draft = await prisma.analysisPlan.findFirstOrThrow({
+        where: { userId: OWNER, id: { notIn: [...existingPlanIds] } },
+      });
+      assert.equal(draft.conversationId, null, "the fault lands before plan thread binding");
+
+      const retry = await call("/api/chat", {
+        body: { query: "提交澄清回答", conversationId, clarification },
+      });
+      assert.equal(retry.status, 200);
+      const retryBody = (await retry.json()) as {
+        replayed: boolean;
+        clarificationState: { status: string; submissionId: string };
+      };
+      assert.equal(retryBody.replayed, true, "the durable result is replayed, not re-run");
+      assert.equal(retryBody.clarificationState.status, "submitted");
+      assert.equal(retryBody.clarificationState.submissionId, clarification.submissionId);
+
+      const afterRetry = await counts(prisma);
+      assert.equal(afterRetry.plans, afterFirst.plans, "recovery must not draft a second plan");
+      assert.equal(afterRetry.frozen, before.frozen, "no freeze after recovery");
+      const bound = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: draft.id } });
+      assert.equal(bound.conversationId, conversationId, "recovery binds the unclaimed plan to the thread");
+    } finally {
+      await prisma.projectFile.deleteMany({ where: { projectId } });
+      await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+      await prisma.$disconnect();
+    }
+  });
+
+  it("card-cleanup fault: keeps processing, then the retry replays without duplication", async () => {
+    const prisma = new PrismaClient();
+    const dir = await seedRnaCounts(prisma, "fault-card-cleanup");
+    const conversationId = await newConversation(prisma);
+    try {
+      const { card, tissue } = await openGroupColumnCard(prisma, conversationId);
+      const clarification = {
+        cardId: card.id,
+        submissionId: "fault-card-cleanup-1",
+        answers: [{ questionId: "group_column", optionIds: [tissue.id] }],
+      };
+      const before = await counts(prisma);
+      const existingPlanIds = new Set(
+        (await prisma.analysisPlan.findMany({ where: { userId: OWNER }, select: { id: true } })).map((p) => p.id),
+      );
+
+      const { clarificationFinalizeFaults } = await import("../src/lib/agent/engine");
+      clarificationFinalizeFaults.add("card-cleanup");
+      let first: Response;
+      try {
+        first = await call("/api/chat", {
+          body: { query: "提交澄清回答", conversationId, clarification },
+        });
+      } finally {
+        clarificationFinalizeFaults.delete("card-cleanup");
+      }
+
+      assert.equal(first.status, 409);
+      assert.equal(((await first.json()) as { code: string }).code, "clarification_processing");
+      const afterFirst = await counts(prisma);
+      assert.equal(afterFirst.plans, before.plans + 1, "exactly one draft despite the injected fault");
+      const draft = await prisma.analysisPlan.findFirstOrThrow({
+        where: { userId: OWNER, id: { notIn: [...existingPlanIds] } },
+      });
+      assert.equal(draft.conversationId, null, "the fault lands before plan thread binding");
+
+      const retry = await call("/api/chat", {
+        body: { query: "提交澄清回答", conversationId, clarification },
+      });
+      assert.equal(retry.status, 200);
+      const retryBody = (await retry.json()) as { replayed: boolean; clarificationState: { status: string } };
+      assert.equal(retryBody.replayed, true);
+      assert.equal(retryBody.clarificationState.status, "submitted");
+
+      const afterRetry = await counts(prisma);
+      assert.equal(afterRetry.plans, afterFirst.plans, "recovery must not draft a second plan");
+      const bound = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: draft.id } });
+      assert.equal(bound.conversationId, conversationId, "recovery completes the skipped binding too");
+    } finally {
+      await prisma.projectFile.deleteMany({ where: { projectId } });
+      await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+      await prisma.$disconnect();
+    }
   });
 });
