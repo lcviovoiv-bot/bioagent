@@ -78,6 +78,10 @@ export function isResourceList(body: unknown): body is { resources: ReferenceRes
     if (typeof item.family !== "string") return false;
     if (!Array.isArray(item.usageClues) || !item.usageClues.every((clue) => typeof clue === "string")) return false;
     if (!Array.isArray(item.versions)) return false;
+    // Status/availability are rendered through a whitelist; an unknown or
+    // non-string value must fail closed rather than render "[object Object]".
+    if (item.status !== undefined && typeof item.status !== "string") return false;
+    if (item.availability !== undefined && typeof item.availability !== "string") return false;
     // Detail-required fields, when present, must be well-formed strings.
     if (item.version !== undefined && (typeof item.version !== "string" || item.version.length === 0)) return false;
     if (item.manifestSha256 !== undefined && typeof item.manifestSha256 !== "string") return false;
@@ -96,7 +100,7 @@ export function isReferenceDetail(body: unknown): body is ReferenceDetail {
   if (typeof m.version !== "string" || m.version.length === 0) return false;
   if (typeof m.family !== "string" || m.family.length === 0) return false;
   if (typeof m.fileCount !== "number" || !Number.isInteger(m.fileCount) || m.fileCount < 0) return false;
-  if (typeof m.totalBytes !== "number" || m.totalBytes < 0) return false;
+  if (typeof m.totalBytes !== "number" || !Number.isFinite(m.totalBytes) || m.totalBytes < 0) return false;
   if (!isRecord(m.validation) || typeof m.validation.state !== "string") return false;
   if (!isRecord(m.license)) return false;
   const licenseStatus = m.license.status;

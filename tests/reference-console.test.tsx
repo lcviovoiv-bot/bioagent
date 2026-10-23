@@ -58,6 +58,14 @@ describe("reference console response shape guards", () => {
     assert.equal(isResourceList({ resources: [{ id: "star", family: "rna-seq-index", usageClues: [1], versions: [] }] }), false, "non-string usage clue must fail closed");
   });
 
+  it("rejects non-finite numeric fields and non-string status/availability", () => {
+    assert.equal(isReferenceDetail({ manifest: { ...PROJECTION, totalBytes: NaN }, admin: "a" }), false, "NaN totalBytes must fail closed");
+    assert.equal(isReferenceDetail({ manifest: { ...PROJECTION, totalBytes: Infinity }, admin: "a" }), false, "infinite totalBytes must fail closed");
+    assert.equal(isReferenceDetail({ manifest: { ...PROJECTION, fileCount: NaN }, admin: "a" }), false, "NaN fileCount must fail closed");
+    assert.equal(isResourceList({ resources: [{ id: "star", family: "rna-seq-index", usageClues: [], status: {}, versions: [] }] }), false, "non-string status must fail closed");
+    assert.equal(isResourceList({ resources: [{ id: "star", family: "rna-seq-index", usageClues: [], status: "unverified", availability: 7, versions: [] }] }), false, "non-string availability must fail closed");
+  });
+
   it("rejects malformed detail bodies (missing admin, bad hash, bad numeric fields, bad license)", () => {
     assert.equal(isReferenceDetail({ error: "reference_not_found" }), false);
     assert.equal(isReferenceDetail(null), false);
