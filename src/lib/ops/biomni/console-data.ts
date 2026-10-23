@@ -26,12 +26,14 @@ const C: Record<string, ConsoleColumn[]> = {
 const NO_WINDOW: ConsoleWindow = {
   kind: "all-time",
   label: "无时间窗口",
+  timezone: "UTC",
   definition: "该入口没有可查询的持久化数据源，因此不产出任何统计口径。",
 };
 
 const ALL_TIME_WINDOW: ConsoleWindow = {
   kind: "all-time",
   label: "全量累计（无时间筛选）",
+  timezone: "UTC",
   definition: "按记录创建时间分页，不做时间范围过滤；金额一律为整数分。",
 };
 
@@ -59,6 +61,7 @@ function windowFor(section: AdminConsoleSection, days: number): ConsoleWindow {
       kind: "utc-day-range",
       days,
       label: `近 ${days} 个 UTC 自然日（含今日）`,
+      timezone: "UTC",
       definition: "趋势按 Job.createdAt 落在 [UTC 当日 00:00, +1 天) 内计数；卡片里的用户/任务/组织/工具调用/扣款为全量累计，不受 days 约束。",
     };
   }
