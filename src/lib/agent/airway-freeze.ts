@@ -465,21 +465,28 @@ export type AirwayFreezeResult =
  * 冻结输入：原始 counts + metadata 都在且结构合法时才产出指纹；任何缺失或
  * 不合法都返回明确的 blocked，绝不造数据。结构合法只给 structuralVerified，
  * 来源 / 环境 / production_ready 恒为 false，不把"结构合格"冒充"来源 verified"。
+ *
+ * 入参钉定（WB6A）：getter/代理对象在多次属性读取间可能返回不同内容，
+ * 校验与哈希必须描述同一份输入——入口各读取一次，钉到局部常量后再校验、
+ * 再计算哈希。字符串本身不可变，这里钉定的是字符串快照，不是文件快照
+ * （本函数不新增任何文件读取，也不声称文件快照稳定）。
  */
 export function freezeAirwayInput(input: { counts?: string; metadata?: string }): AirwayFreezeResult {
-  if (input.counts === undefined || input.counts.trim() === "") {
+  const counts = input.counts;
+  const metadata = input.metadata;
+  if (counts === undefined || counts.trim() === "") {
     return { kind: "blocked", reason: "missing_counts", detail: "缺原始 counts；不得造数据" };
   }
-  if (input.metadata === undefined || input.metadata.trim() === "") {
+  if (metadata === undefined || metadata.trim() === "") {
     return { kind: "blocked", reason: "missing_metadata", detail: "缺 metadata；不得造数据" };
   }
-  const metadataError = validateAirwayMetadata(input.metadata);
+  const metadataError = validateAirwayMetadata(metadata);
   if (metadataError) return { kind: "blocked", reason: "invalid_metadata", detail: metadataError };
-  const countsError = validateAirwayCounts(input.counts);
+  const countsError = validateAirwayCounts(counts);
   if (countsError) return { kind: "blocked", reason: "invalid_counts", detail: countsError };
 
-  const countsHash = createHash("sha256").update(input.counts, "utf8").digest("hex");
-  const metadataHash = createHash("sha256").update(input.metadata, "utf8").digest("hex");
+  const countsHash = createHash("sha256").update(counts, "utf8").digest("hex");
+  const metadataHash = createHash("sha256").update(metadata, "utf8").digest("hex");
   const fingerprint = createHash("sha256").update(`airway-freeze-v1\n${countsHash}\n${metadataHash}\n`, "utf8").digest("hex");
   return {
     kind: "frozen",
