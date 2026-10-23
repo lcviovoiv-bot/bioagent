@@ -1,10 +1,21 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   AIRWAY_LOCK,
+  AIRWAY_MAX_INPUT_BYTES,
   AIRWAY_SAMPLES,
   AIRWAY_THRESHOLDS,
   airwayAcceptanceCriteria,
@@ -59,6 +70,12 @@ describe("airway input lock", () => {
     assert.equal(AIRWAY_THRESHOLDS.log2fcMinAbs, 1);
   });
 
+  it("keeps the byte cap far above the locked dataset size yet finite", () => {
+    // 64102 基因 x 8 样本的真实矩阵约数 MB；上限 256 MiB 远高于它但仍是有界上限。
+    assert.ok(AIRWAY_MAX_INPUT_BYTES > AIRWAY_LOCK.nGenes * AIRWAY_SAMPLES.length * 16);
+    assert.equal(AIRWAY_MAX_INPUT_BYTES, 256 * 1024 * 1024);
+  });
+
   it("does not force significance or PCA separation in acceptance criteria", () => {
     const criteria = airwayAcceptanceCriteria().join(" ");
     assert.doesNotMatch(criteria, /必须.*显著|必须.*差异|PCA.*(分离|分开)/);
@@ -97,10 +114,50 @@ describe("airway input availability", () => {
       const noMeta = airwayInputAvailability();
       assert.equal(noMeta.kind, "blocked");
       assert.equal(noMeta.reason, "missing_metadata");
+    } finally {
+      if (prev === undefined) delete process.env.AIRWAY_INPUT_DIR;
+      else process.env.AIRWAY_INPUT_DIR = prev;
+    }
+  });
+
+  it("never reports available just because files exist (structure must be verified)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-present-"));
+    const prev = process.env.AIRWAY_INPUT_DIR;
+    process.env.AIRWAY_INPUT_DIR = dir;
+    try {
+      // 2-gene synthetic counts 结构不满足锁定 64102 基因 -> present_unverified，
+      // 绝不把"文件存在"当 available/verified。
+      writeFileSync(join(dir, "airway_rawcounts.csv"), VALID_COUNTS);
       writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
-      const avail = airwayInputAvailability();
-      assert.equal(avail.kind, "available");
-      if (avail.kind === "available") assert.equal(avail.source, "local_dir");
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "present_unverified");
+      if (out.kind === "present_unverified") {
+        assert.equal(out.reason, "invalid_counts");
+        assert.match(out.detail, /64102/);
+      }
+    } finally {
+      if (prev === undefined) delete process.env.AIRWAY_INPUT_DIR;
+      else process.env.AIRWAY_INPUT_DIR = prev;
+    }
+  });
+
+  it("returns available only after real byte structure verification, with honest flags", () => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-avail-"));
+    const prev = process.env.AIRWAY_INPUT_DIR;
+    process.env.AIRWAY_INPUT_DIR = dir;
+    try {
+      writeFileSync(join(dir, "airway_rawcounts.csv"), FULL_COUNTS);
+      writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "available");
+      if (out.kind === "available") {
+        assert.equal(out.source, "local_dir");
+        assert.match(out.countsHash, /^[0-9a-f]{64}$/);
+        assert.match(out.metadataHash, /^[0-9a-f]{64}$/);
+        assert.equal(out.structuralVerified, true);   // 真实字节 + 结构已核验
+        assert.equal(out.sourceVerified, false);      // 本机定位不等于来源 verified
+        assert.equal(out.environmentVerified, false); // 结构合格不等于环境 verified
+      }
     } finally {
       if (prev === undefined) delete process.env.AIRWAY_INPUT_DIR;
       else process.env.AIRWAY_INPUT_DIR = prev;
@@ -167,6 +224,11 @@ describe("airway input freeze", () => {
       assert.equal(a.fingerprint, b.fingerprint);
       assert.match(a.fingerprint, /^[0-9a-f]{64}$/);
       assert.match(a.countsHash, /^[0-9a-f]{64}$/);
+      // 结构合格只给 structuralVerified；来源/环境/production_ready 恒为 false。
+      assert.equal(a.structuralVerified, true);
+      assert.equal(a.sourceVerified, false);
+      assert.equal(a.environmentVerified, false);
+      assert.equal(a.productionReady, false);
     }
   });
 
@@ -195,5 +257,178 @@ describe("airway input freeze", () => {
     const badMeta = freezeAirwayInput({ counts: FULL_COUNTS, metadata: "sample,group,celltype\nX,control,Y\n" });
     assert.equal(badMeta.kind, "blocked");
     if (badMeta.kind === "blocked") assert.equal(badMeta.reason, "invalid_metadata");
+  });
+});
+
+describe("airway input trusted-boundary reads (CTRL-226-loader-links)", () => {
+  function sha256Of(p: string): string {
+    return createHash("sha256").update(readFileSync(p)).digest("hex");
+  }
+
+  function supportsSymlink(dir: string): boolean {
+    const target = join(dir, `_probe_target_${process.pid}.txt`);
+    const link = join(dir, `_probe_link_${process.pid}`);
+    try {
+      writeFileSync(target, "x");
+      symlinkSync(target, link, process.platform === "win32" ? "file" : undefined);
+      const ok = lstatSync(link).isSymbolicLink();
+      rmSync(link, { force: true });
+      rmSync(target, { force: true });
+      return ok;
+    } catch {
+      try { rmSync(link, { force: true }); } catch { /* ignore */ }
+      try { rmSync(target, { force: true }); } catch { /* ignore */ }
+      return false;
+    }
+  }
+
+  function supportsDirSymlink(dir: string): boolean {
+    const target = join(dir, `_probe_dirtarget_${process.pid}`);
+    const link = join(dir, `_probe_dirlink_${process.pid}`);
+    try {
+      mkdirSync(target);
+      symlinkSync(target, link, process.platform === "win32" ? "junction" : "dir");
+      const ok = lstatSync(link).isSymbolicLink();
+      rmSync(link, { recursive: true, force: true });
+      rmSync(target, { recursive: true, force: true });
+      return ok;
+    } catch {
+      try { rmSync(link, { recursive: true, force: true }); } catch { /* ignore */ }
+      try { rmSync(target, { recursive: true, force: true }); } catch { /* ignore */ }
+      return false;
+    }
+  }
+
+  function setDir(dir: string): () => void {
+    const prev = process.env.AIRWAY_INPUT_DIR;
+    process.env.AIRWAY_INPUT_DIR = dir;
+    return () => {
+      if (prev === undefined) delete process.env.AIRWAY_INPUT_DIR;
+      else process.env.AIRWAY_INPUT_DIR = prev;
+    };
+  }
+
+  it("refuses a symlinked input before reading it (boundary, not structure)", (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-link-"));
+    const real = mkdtempSync(join(tmpdir(), "airway-link-real-"));
+    if (!supportsSymlink(dir)) {
+      t.skip("symlinks unsupported on this platform/account");
+      return;
+    }
+    // The trusted dir only holds a symlink to a VALID counts file living outside.
+    // If the loader followed the symlink it would parse valid structure and report
+    // `available`; it must instead refuse at the boundary before reading.
+    writeFileSync(join(real, "airway_rawcounts.csv"), FULL_COUNTS);
+    const before = sha256Of(join(real, "airway_rawcounts.csv"));
+    symlinkSync(join(real, "airway_rawcounts.csv"), join(dir, "airway_rawcounts.csv"), process.platform === "win32" ? "file" : undefined);
+    writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
+    const restore = setDir(dir);
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "symlink");
+    } finally {
+      restore();
+      assert.equal(sha256Of(join(real, "airway_rawcounts.csv")), before, "symlink target must stay byte-identical");
+    }
+  });
+
+  it("refuses when the configured input dir is a symlink/junction", (t) => {
+    const real = mkdtempSync(join(tmpdir(), "airway-realdir-"));
+    writeFileSync(join(real, "airway_rawcounts.csv"), FULL_COUNTS);
+    writeFileSync(join(real, "airway_metadata.csv"), VALID_METADATA);
+    const parent = mkdtempSync(join(tmpdir(), "airway-dirparent-"));
+    if (!supportsDirSymlink(parent)) {
+      t.skip("directory symlinks unsupported on this platform/account");
+      return;
+    }
+    const link = join(parent, "airway-linkdir");
+    symlinkSync(real, link, process.platform === "win32" ? "junction" : "dir");
+    const restore = setDir(link);
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "untrusted_dir");
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses a hardlinked input before reading it", (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-hard-"));
+    const real = mkdtempSync(join(tmpdir(), "airway-hard-real-"));
+    const src = join(real, "source.csv");
+    writeFileSync(src, FULL_COUNTS);
+    let linked = false;
+    try {
+      linkSync(src, join(dir, "airway_rawcounts.csv")); // nlink becomes 2
+      linked = true;
+    } catch {
+      linked = false;
+    }
+    if (!linked) {
+      t.skip("hardlinks unsupported on this platform/filesystem");
+      return;
+    }
+    writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
+    const before = sha256Of(src);
+    const restore = setDir(dir);
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "hardlink");
+    } finally {
+      restore();
+      assert.equal(sha256Of(src), before, "hardlink source must stay byte-identical");
+    }
+  });
+
+  it("refuses counts and metadata that alias the same inode via hardlink", (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-alias-"));
+    writeFileSync(join(dir, "airway_rawcounts.csv"), FULL_COUNTS);
+    let linked = false;
+    try {
+      linkSync(join(dir, "airway_rawcounts.csv"), join(dir, "airway_metadata.csv"));
+      linked = true;
+    } catch {
+      linked = false;
+    }
+    if (!linked) {
+      t.skip("hardlinks unsupported on this platform/filesystem");
+      return;
+    }
+    const restore = setDir(dir);
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "hardlink");
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses a non-regular input (directory) before reading", () => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-nonreg-"));
+    mkdirSync(join(dir, "airway_rawcounts.csv")); // directory masquerading as counts
+    writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
+    const restore = setDir(dir);
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "not_regular");
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses a relative (non-absolute) input directory", () => {
+    const restore = setDir("relative/restricted/path");
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "untrusted_dir");
+    } finally {
+      restore();
+    }
   });
 });

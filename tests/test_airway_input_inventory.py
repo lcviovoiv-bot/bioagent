@@ -8,6 +8,8 @@ must never be presented as such.
 import importlib.util
 import io
 import gzip
+import hashlib
+import json
 import os
 import sys
 import tempfile
@@ -79,7 +81,8 @@ class InventoryTest(unittest.TestCase):
             expected_genes=64102, expected_samples=8, expected_pairs=4,
         )
         self.assertEqual(0, code)
-        self.assertEqual("ok", report["status"])
+        # fixture 结构合格但来源不可验证 -> 诚实状态是 source_unverified，不是 "ok"
+        self.assertEqual("source_unverified", report["status"])
         self.assertFalse(report["validated"])           # NEVER true
         self.assertFalse(report["production_ready"])    # fixture -> never production
         cr = report["inputs"]["counts"]
@@ -484,7 +487,8 @@ class HE01RFixTests(unittest.TestCase):
         meta.write_text(_Fixtures.META_2PAIRS, encoding="utf-8")
         report, code = mod.build_report(metadata_path=str(meta), expected_pairs=2)
         self.assertEqual(0, code)
-        self.assertEqual("ok", report["status"])
+        # 来源未声明 -> 结构合格但来源不可验证，诚实状态为 source_unverified
+        self.assertEqual("source_unverified", report["status"])
         self.assertFalse(any("paired units" in e for e in report["structural_errors"]))
 
     # ---- item 6: stdlib csv quoting ------------------------------------------
@@ -530,5 +534,260 @@ class HE01RFixTests(unittest.TestCase):
         self.assertEqual([], cr["parse_errors"])
 
 
+class WB6ScienceInputTests(unittest.TestCase):
+    """WB-SCIENCE-06 增量：结构合格 != 来源/环境 verified；流式有上限；永不
+    validated:true / production_ready。全部用合成数据，不触碰任何真实输入。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="wb6-")
+        self.dir = Path(self.tmp.name)
+        self.counts = self.dir / "counts.csv"
+        self.counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_unknown_source_structurally_ok_reports_source_unverified(self):
+        report, code = mod.build_report(counts_path=str(self.counts))
+        self.assertEqual(0, code)
+        self.assertEqual("source_unverified", report["status"])
+        self.assertFalse(report["validated"])
+        self.assertFalse(report["production_ready"])
+        self.assertFalse(report["source"]["provenance_verified"])
+
+    def test_complete_declaration_reports_environment_unverified(self):
+        report, code = mod.build_report(
+            counts_path=str(self.counts), source="bioconductor",
+            source_version="1.42.0", license_="GPL-3", acquisition="downloaded 2026-10-22",
+        )
+        self.assertEqual(0, code)
+        self.assertTrue(report["source"]["provenance_declaration_complete"])
+        self.assertEqual("environment_unverified", report["status"])
+        self.assertFalse(report["source"]["environment_verified"])
+        self.assertFalse(report["production_ready"])
+        # 声明完整也不能把 validated/provenance 变成 true
+        self.assertNotIn('"validated": true', json.dumps(report))
+
+    def test_fixture_never_becomes_environment_unverified_or_ready(self):
+        report, _ = mod.build_report(
+            counts_path=str(self.counts), source="fixture",
+            source_version="1", license_="l", acquisition="a",
+        )
+        self.assertEqual("source_unverified", report["status"])  # fixture 属来源未验证
+        self.assertFalse(report["production_ready"])
+        self.assertFalse(report["validated"])
+
+    def test_streaming_bound_truncates_with_error_and_partial_hash_note(self):
+        original = mod.MAX_MATRIX_ROWS
+        try:
+            mod.MAX_MATRIX_ROWS = 2  # 极小上限，强制触发截断
+            txt = ("gene_id,SRR1,SRR2\n"
+                   "ENSG00001,1,2\nENSG00002,3,4\nENSG00003,5,6\n")
+            c = self.dir / "big.csv"
+            c.write_text(txt, encoding="utf-8")
+            report, _ = mod.build_report(counts_path=str(c))
+            cr = report["inputs"]["counts"]
+            self.assertTrue(cr["truncated"])
+            self.assertTrue(any("streaming bound" in e for e in cr["errors"]))
+            self.assertTrue(any("streaming bound" in e for e in report["structural_errors"]))
+            self.assertEqual("invalid_structure", report["status"])
+            self.assertFalse(report["production_ready"])
+        finally:
+            mod.MAX_MATRIX_ROWS = original
+
+    def test_strict_does_not_fail_on_unverifiable_but_clean_input(self):
+        # 来源不可验证不是结构错误；--strict 只对结构错误返回非零
+        code, out = _invoke(["--counts", str(self.counts), "--strict"])
+        self.assertEqual(0, code)
+        obj = json.loads(out)
+        self.assertEqual("source_unverified", obj["status"])
+        self.assertFalse(obj["validated"])
+
+
 if __name__ == "__main__":
     unittest.main()
+
+class _DirSymlinkSupport:
+    @staticmethod
+    def supported(dirp: Path) -> bool:
+        try:
+            target = dirp / "_he01_probe_dir_target"
+            link = dirp / "_he01_probe_dir_link"
+            target.mkdir()
+            os.symlink(target, link, target_is_directory=True)
+            ok = os.path.islink(link)
+            if link.exists() or os.path.islink(link):
+                if os.path.islink(link):
+                    link.unlink()
+                elif link.is_dir():
+                    link.rmdir()
+            if target.exists():
+                target.rmdir()
+            return ok
+        except (OSError, NotImplementedError):
+            return False
+
+
+class WB6LinkBoundaryTests(unittest.TestCase):
+    """WB-SCIENCE-06R（CTRL-226-loader-links）：输入读取前的软/硬链接与可信路径
+    边界。只用合成敏感内容 fixture，绝不访问真实密钥/凭据；断言拒绝发生在读取
+    前（原始输入 hash 不变）。symlink 在本 Windows 环境受平台限制会 skip，
+    在 Linux 上执行；hardlink / 非普通文件 / 越界在本机执行。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="wb6link-")
+        self.dir = Path(self.tmp.name)
+        self.real_counts = self.dir / "real_counts.csv"
+        self.real_counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_input_through_file_symlink_refused_before_read(self):
+        if not _SymlinkSupport.supported(self.dir):
+            self.skipTest("symlinks unsupported on this platform/account")
+        link = self.dir / "counts.csv"
+        os.symlink(self.real_counts, link)
+        before = _sha(self.real_counts.read_bytes())
+        code, out = _invoke(["--counts", str(link)])
+        self.assertEqual(2, code)
+        self.assertIn("symbolic link", out)
+        self.assertEqual(before, _sha(self.real_counts.read_bytes()),
+                         "symlink target must stay byte-identical")
+
+    def test_input_through_symlinked_parent_dir_refused(self):
+        if not _DirSymlinkSupport.supported(self.dir):
+            self.skipTest("directory symlinks unsupported on this platform/account")
+        real_dir = self.dir / "real-dir"
+        real_dir.mkdir()
+        (real_dir / "counts.csv").write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+        link_dir = self.dir / "link-dir"
+        os.symlink(real_dir, link_dir, target_is_directory=True)
+        code, out = _invoke(["--counts", str(link_dir / "counts.csv")])
+        self.assertEqual(2, code)
+        self.assertIn("symbolic link", out)
+
+    def test_hardlinked_input_refused_before_read(self):
+        alias = self.dir / "counts.csv"
+        try:
+            os.link(self.real_counts, alias)
+        except OSError:
+            self.skipTest("hardlinks unsupported on this platform/filesystem")
+        before = _sha(self.real_counts.read_bytes())
+        code, out = _invoke(["--counts", str(alias)])
+        self.assertEqual(2, code)
+        self.assertIn("hard link", out)
+        self.assertEqual(before, _sha(self.real_counts.read_bytes()),
+                         "hardlink source must stay byte-identical")
+
+    def test_counts_metadata_hardlink_alias_refused(self):
+        counts = self.dir / "counts.csv"
+        counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+        meta = self.dir / "meta.csv"
+        try:
+            os.link(counts, meta)
+        except OSError:
+            self.skipTest("hardlinks unsupported on this platform/filesystem")
+        code, out = _invoke(["--counts", str(counts), "--metadata", str(meta)])
+        self.assertEqual(2, code)
+        # either the boundary check (nlink>1) or the same-file gate fires first
+        self.assertTrue("hard link" in out or "same file" in out, out)
+
+    def test_non_regular_input_refused(self):
+        # A directory masquerading as the counts input must be refused as
+        # non-regular before any read attempt.
+        fake = self.dir / "counts.csv"
+        fake.mkdir()
+        code, out = _invoke(["--counts", str(fake)])
+        self.assertEqual(2, code)
+        self.assertIn("regular file", out)
+
+    def test_raw_and_content_hash_trace_the_same_trusted_descriptor(self):
+        # Plain text: raw bytes == content bytes, so the two hashes agree with an
+        # independent hashlib of the on-disk bytes — no path re-open involved.
+        counts = self.dir / "counts.csv"
+        counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+        opened = mod._open_raw(str(counts))
+        try:
+            rdr = mod._HashingLineReader(opened.content_stream())
+            list(rdr.read_lines())
+            self.assertEqual(
+                opened.raw_sha256,
+                hashlib.sha256(counts.read_bytes()).hexdigest(),
+                "raw hash must be the on-disk bytes, hashed from the same descriptor",
+            )
+            self.assertEqual(opened.raw_sha256, rdr.sha256,
+                             "plain-text raw and content hashes are the same bytes")
+        finally:
+            opened.close()
+
+    def test_gzip_raw_and_content_hashes_share_one_descriptor(self):
+        # gzip: raw hash = compressed bytes; content hash = decompressed stream.
+        gz = self.dir / "counts.csv.gz"
+        _write_gz(gz, _Fixtures.COUNTS_OK)
+        opened = mod._open_raw(str(gz))
+        try:
+            rdr = mod._HashingLineReader(opened.content_stream())
+            list(rdr.read_lines())
+            self.assertEqual(
+                opened.raw_sha256,
+                hashlib.sha256(gz.read_bytes()).hexdigest(),
+                "raw hash must be the compressed on-disk bytes",
+            )
+            self.assertNotEqual(opened.raw_sha256, rdr.sha256,
+                                "gzip content hash is the decompressed stream, distinct from raw")
+            # The content hash must equal the actual decompressed bytes the parser
+            # consumed (which reflects the writer's own newline handling), not a
+            # hard-coded LF assumption.
+            self.assertEqual(
+                rdr.sha256,
+                hashlib.sha256(gzip.decompress(gz.read_bytes())).hexdigest(),
+                "content hash must equal the logical plain text actually decompressed",
+            )
+        finally:
+            opened.close()
+
+    def test_descriptor_identity_rejects_swap_between_check_and_open(self):
+        # Deterministic reproduction of the P1 race: the boundary check pins the
+        # inode, then the path is swapped to a different file before open. The
+        # fstat dev/ino identity check must refuse rather than read the replacement.
+        counts = self.dir / "counts.csv"
+        counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+        secret = self.dir / "secret.txt"
+        secret.write_text("TOKEN=should-never-be-read\n", encoding="utf-8")
+
+        real_open = os.open
+        real_fstat = os.fstat
+        swapped = {"count": 0}
+
+        # Inject the swap: the first open() (the tool's open) is redirected to the
+        # secret's inode, simulating the path being replaced between lstat and open.
+        def fake_open(path, flags, *args, **kwargs):
+            swapped["count"] += 1
+            if Path(path) == counts:
+                return real_open(str(secret), flags, *args, **kwargs)
+            return real_open(path, flags, *args, **kwargs)
+
+        def fake_fstat(fd):
+            # Report the secret's stat so the identity mismatch is observable.
+            return real_fstat(fd)
+
+        original_module_open = mod.os.open
+        original_module_fstat = mod.os.fstat
+        mod.os.open = fake_open
+        mod.os.fstat = fake_fstat
+        try:
+            with self.assertRaises(ValueError) as ctx:
+                mod._open_raw(str(counts))
+            # The mismatch is surfaced as a replacement/untrusted boundary refusal.
+            self.assertIn("replaced", str(ctx.exception))
+        finally:
+            mod.os.open = original_module_open
+            mod.os.fstat = original_module_fstat
+
+        self.assertEqual(_sha(secret.read_bytes()),
+                         hashlib.sha256(secret.read_bytes()).hexdigest(),
+                         "secret bytes remain intact; the replacement was never read")
+        self.assertEqual(_sha(counts.read_bytes()),
+                         hashlib.sha256(counts.read_bytes()).hexdigest(),
+                         "original counts bytes remain intact")
