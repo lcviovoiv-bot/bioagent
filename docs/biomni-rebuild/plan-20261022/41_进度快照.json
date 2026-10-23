@@ -1,0 +1,66 @@
+{
+  "captured_at": "2026-10-23",
+  "main_sha": "42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f",
+  "task_count": 39,
+  "levels": {
+    "L1": 16,
+    "L2": 18,
+    "L3": 5
+  },
+  "fully_accepted_tasks": 0,
+  "acceptance_groups": 17,
+  "fully_accepted_groups": 0,
+  "partial_groups": 12,
+  "not_demonstrated_groups": 5,
+  "recent_main_merges": [
+    215,
+    217,
+    218,
+    219,
+    221,
+    223,
+    224,
+    229
+  ],
+  "warning": "23/39 have contract or finite runtime evidence; not overall completion percent. New delivery claims do not raise levels.",
+  "new_deliveries": {
+    "WorkBuddy-1": {
+      "pr": 230,
+      "head_sha": "909c9e78fd05d95d5996d8b0f2ec994996c9a80b",
+      "status": "changes_requested"
+    },
+    "WorkBuddy-2": {
+      "pr": 235,
+      "head_sha": "fede5627d193da11ab9364daf918bd0bac4a8987",
+      "status": "changes_requested"
+    },
+    "WorkBuddy-3": {
+      "pr": 231,
+      "head_sha": "689260dec55ad6c17fa395c27c844e624dea78a4",
+      "status": "source_review_no_confirmed_blocker_ci_external_block"
+    },
+    "WorkBuddy-4": {
+      "pr": 232,
+      "head_sha": "b05e1d7773c71eac2b5a59e55b5dfbbbcc2426d7",
+      "status": "changes_requested"
+    },
+    "WorkBuddy-5": {
+      "pr": 233,
+      "head_sha": "a6ad93e630dd2b774bb0e76ce90d5af19fb0c9da",
+      "status": "changes_requested"
+    },
+    "WorkBuddy-6": {
+      "pr": 234,
+      "head_sha": "47e63ae56cfdd64430cf26350b403e9a65704ac1",
+      "status": "source_review_no_confirmed_blocker_ci_external_block"
+    }
+  },
+  "main_tests": {
+    "PR221": 64,
+    "PR224": 24,
+    "sentinel_unchanged": true,
+    "tsc_scope": "isolated combined review tree"
+  },
+  "new_pr_tests_independently_run": false,
+  "external_ci": "GitHub account payment/spending-limit job startup block"
+}

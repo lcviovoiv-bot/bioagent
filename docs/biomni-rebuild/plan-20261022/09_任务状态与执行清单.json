@@ -2240,6 +2240,78 @@
       "fix": "读取前可信路径/链接检查；仅合成fixture测软硬链接，不读真实密钥",
       "repro": "source-reviewed; see author feedback for exact scenario; not independently executed unless listed in evidence",
       "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/226#issuecomment-6360412182"
+    },
+    {
+      "id": "CTRL-235-hook-order",
+      "pr": 235,
+      "task": "T29",
+      "head_sha": "fede5627d193da11ab9364daf918bd0bac4a8987",
+      "location": "src/components/admin/admin-console.tsx:193",
+      "priority": "P2",
+      "problem": "按section在hooks前提前return，切section时违反稳定hooks序列",
+      "fix": "拆稳定wrapper；真实导航验证",
+      "repro": "source-reviewed; no independent new-head test execution claimed",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/235#issuecomment-6361001442"
+    },
+    {
+      "id": "CTRL-235-safe-dto",
+      "pr": 235,
+      "task": "T19",
+      "head_sha": "fede5627d193da11ab9364daf918bd0bac4a8987",
+      "location": "src/components/admin/reference-console.tsx",
+      "priority": "P2",
+      "problem": "详情无fetch成功路径且期待原始manifest/顶层hash，与已合224安全投影不符",
+      "fix": "只消费真实安全DTO，显式固定版本/hash真实联调",
+      "repro": "source-reviewed; no independent new-head test execution claimed",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/235#issuecomment-6361001442"
+    },
+    {
+      "id": "CTRL-235-shape",
+      "pr": 235,
+      "task": "T29",
+      "head_sha": "fede5627d193da11ab9364daf918bd0bac4a8987",
+      "location": "src/components/admin/reference-console.tsx",
+      "priority": "P2",
+      "problem": "列表/详情guard没验证渲染所需元素与字段",
+      "fix": "补null/缺usageClues/坏类型负例",
+      "repro": "source-reviewed; no independent new-head test execution claimed",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/235#issuecomment-6361001442"
+    },
+    {
+      "id": "CTRL-232-trigger-semantics",
+      "pr": 232,
+      "task": "T28",
+      "head_sha": "b05e1d7773c71eac2b5a59e55b5dfbbbcc2426d7",
+      "location": "src/lib/organizations/reservation-schema.ts:31",
+      "priority": "P2",
+      "problem": "触发器条件OR改AND仍通过逐谓词regex，就绪判断误报",
+      "fix": "与可信迁移绑定完整规范化SQL/结构验证",
+      "repro": "source-reviewed; no independent new-head test execution claimed",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/232#issuecomment-6361104814"
+    },
+    {
+      "id": "CTRL-233-origin-projection",
+      "pr": 233,
+      "task": "T14",
+      "head_sha": "a6ad93e630dd2b774bb0e76ce90d5af19fb0c9da",
+      "location": "src/lib/agent/runtime/run-report.ts:167",
+      "priority": "P2",
+      "problem": "metadata.origin原对象输出可泄漏额外URI/凭据/工具参数",
+      "fix": "按实际判别类型重建白名单并验证字段",
+      "repro": "source-reviewed; no independent new-head test execution claimed",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/233#issuecomment-6361105480"
+    },
+    {
+      "id": "CTRL-233-total-budget",
+      "pr": 233,
+      "task": "T14",
+      "head_sha": "a6ad93e630dd2b774bb0e76ce90d5af19fb0c9da",
+      "location": "src/lib/agent/runtime/run-report.ts:277",
+      "priority": "P2",
+      "problem": "全量事件/产物与Promise.all读bytes无总量和并发上限",
+      "fix": "查询有界分页、聚合预算/并发及诚实截断快照",
+      "repro": "source-reviewed; no independent new-head test execution claimed",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/233#issuecomment-6361105480"
     }
   ],
   "work_packages": [

@@ -1,33 +1,32 @@
-# WorkBuddy-3 / WB-AUDIT-05：审计故障修正移植到 main
+# WorkBuddy-3 / WB-AUDIT-06：组织权限与审计真实API组合验收
 
-签发 2026-10-23；V2.9。状态 assigned_awaiting_ack，不表示已经运行。
+2026-10-23 / V3.0。状态 assigned_awaiting_ack，未收到本包回执不记running。
 
-上包 PR #224，head `6ec6f01d23574e6ddc86d0b5162f48ee458702cd`，登记待审，未声明验收通过。
+本包代码起点/patch-start：`689260dec55ad6c17fa395c27c844e624dea78a4`；分支 `workbuddy/bioagent-organization-acceptance-20261023`；PR目标 `workbuddy/bioagent-audit-main-fix-20261023`；新建独立draft PR，父 #231 未验收前保持堆叠。
 
-新分支 `workbuddy/bioagent-audit-main-fix-20261023`；冻结代码起点 `2cf55633708cf5b1fd02153eb925ddd8cded4779`；PR 目标 `main`。
+## 任务与验收
 
-## 范围与验收
+1. 新建独立堆叠分支，基于 #231 候选head，不与原审计缺陷修正混包。父包源码初审无明确阻断但CI外部未启动，不能视为已合main；父包若需修复先同步再继续。
+2. 先冻结两条真实组织API的明确授权矩阵，并与现有rbac合同核对：匿名、活跃member、org-admin、禁用成员/组织、跨org、伪造role/org请求字段、平台后台身份边界。不能为测试方便扩大权限。
+3. 使用真实会话/数据库和实际GET入口，不手工调用纯合同充当验收。验证成功前持久审计、拒绝仍403/匿名401、审计不可用时成功读取503、不泄漏未知组织存在性；双故障不抛出原始错误或升级权限。
+4. 覆盖撤权后重试/并发与安全字段投影，断言DB事件actor来自服务端成员关系而非请求自报、敏感字段不进客户端/日志。只在隔离库注入故障，保留sentinel。
+5. 允许所列两个route/scoped-access最小实际缺陷修正，禁止改auth、usage/账务、scoped-audit父包源、schema、平台28入口权限。跨锁需要主控单独集成，不能用测试替身掩盖。
 
-1. 复用 #211 已审修正思路，只移植所列源文件和测试；不合并冲突的旧分支、计划或 workflow。参考旧修正 19cf6c3fce729cb9c6faa8c9986992d5c3555cab。
-2. 当前 main create 失败后的 findUnique 仍可能再次抛错。覆盖 create 和 lookup 双故障，维持稳定错误与 fail-closed；授权拒绝仍 403，不因审计失败放行、不暴露组织存在性。
-3. 对 enum、标识和长度做运行时边界校验；重复事件/并发唯一键区分真实幂等和数据库故障。固定错误码，不向客户端返回 DB 原始错误。
-4. 隔离 SQLite 环境先设置绝对 DATABASE_URL 后动态 import singleton；双故障、权限拒绝、logger 脱敏与回归均可复跑，原库 sentinel 不变。
-5. 不碰 billing-integration 测试、schema/迁移、auth 或 logger 其他调用方；需要调用方修改交主控最小补丁建议。
+## 独占写入文件
 
-## 独占文件
-
-- `src/lib/organizations/scoped-audit.ts`
-- `tests/organization-audit-logger.test.ts`
+- `src/lib/organizations/scoped-access.ts`
+- `src/app/api/organizations/[organizationId]/summary/route.ts`
+- `src/app/api/organizations/[organizationId]/members/route.ts`
+- `tests/organization-authorization-matrix.test.ts`
 - `tests/organization-scoped-api.test.ts`
-- `tests/organization-audit-schema.test.ts`
-- `docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-3/`
+- `docs/biomni-rebuild/evidence/wave5-closeout-20261023/workbuddy-3/`
 
-## 执行与交付
+## 执行与回执
 
-先读仓库 AGENTS、相关已安装 Next 文档及最新 39 号启动令。不得自动下载依赖、字体或运行时；不得操作生产数据库、支付、HPC 或实际模型付费调用。不能覆盖其他执行者改动。15 号台账由主控唯一写入。
+先读仓库AGENTS、相关已安装Next文档和42号总令。你不是独自在仓库，禁止reset/clean覆盖他人。只用已安装工具，不自动下载依赖、字体、浏览器或运行时。不得操作生产/HPC/资金/付费模型。
 
-回执：owner / task / branch / 完整 base SHA / 独占文件确认 / 依赖；主控登记后执行。每个身份同一时间只写一个任务，上一包审查发现问题先修，不把缺陷修正混入新功能。
+使用独立工作树、绝对临时DATABASE_URL；先设置环境再动态import Prisma单例；Prisma生成目录不得与其他工作树共享写入，不能隔离就回报该步骤未验。保留继承库sentinel hash前后对照。
 
-交付独立 draft PR、完整 head SHA、文件清单、可复跑命令、逐项结果及未验证项。测试使用已安装工具与私有临时库，数据库 URL 在 import singleton 前设置；保留原库 sentinel。没有浏览器/真实 Linux/真实科学输入就明确未验证。不得把单元测试或 CI 全绿等同科学或生产闭环。
+回执 owner/task/工作树/branch/完整base SHA/文件锁确认/依赖；15号由主控唯一写入。一个身份同时只写一个任务；等待审查的旧包不得擅自新开并行修正。交完整新head、文件清单、原始命令/退出码、负例及未验项。
 
-使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。
+新测试必须提供实际执行命令；主控统一核对CI白名单是否包含，不能把CI全绿冒充新测试已跑。CI账户付款/额度导致job未启动属于外部阻塞，不改workflow掩盖，也不记为测试通过或代码失败。SSR不执行effects，未做浏览器就不能报交互通过；fixture不等于真实科学/HPC证据。

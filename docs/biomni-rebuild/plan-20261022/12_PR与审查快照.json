@@ -3553,7 +3553,7 @@
       "number": 226,
       "headRefOid": "e44ecddf25218375100786ffc84875b5d62bfacf",
       "state": "OPEN",
-      "baseRefName": "codex/bioagent-dialogue-foundation-20261023",
+      "baseRefName": "main",
       "isDraft": true,
       "review_status": "changes_requested"
     },
@@ -3587,7 +3587,8 @@
       "state": "OPEN",
       "baseRefName": "main",
       "isDraft": true,
-      "review_status": "changes_requested"
+      "review_status": "changes_requested",
+      "headRefName": "workbuddy/bioagent-dialogue-recovery-20261023"
     },
     {
       "number": 231,
@@ -3595,7 +3596,44 @@
       "state": "OPEN",
       "baseRefName": "main",
       "isDraft": true,
-      "review_status": "external_ci_startup_block"
+      "review_status": "source_review_no_confirmed_blocker_ci_external_block",
+      "headRefName": "workbuddy/bioagent-audit-main-fix-20261023"
+    },
+    {
+      "number": 232,
+      "headRefOid": "b05e1d7773c71eac2b5a59e55b5dfbbbcc2426d7",
+      "headRefName": "workbuddy/bioagent-billing-main-integration-20261023",
+      "baseRefName": "main",
+      "state": "OPEN",
+      "isDraft": true,
+      "review_status": "changes_requested"
+    },
+    {
+      "number": 233,
+      "headRefOid": "a6ad93e630dd2b774bb0e76ce90d5af19fb0c9da",
+      "headRefName": "workbuddy/bioagent-run-report-20261023",
+      "baseRefName": "main",
+      "state": "OPEN",
+      "isDraft": true,
+      "review_status": "changes_requested"
+    },
+    {
+      "number": 234,
+      "headRefOid": "47e63ae56cfdd64430cf26350b403e9a65704ac1",
+      "headRefName": "workbuddy/bioagent-tool-readiness-20261023",
+      "baseRefName": "main",
+      "state": "OPEN",
+      "isDraft": true,
+      "review_status": "source_review_no_confirmed_blocker_ci_external_block"
+    },
+    {
+      "number": 235,
+      "headRefOid": "fede5627d193da11ab9364daf918bd0bac4a8987",
+      "headRefName": "workbuddy/bioagent-reference-admin-ui-20261023",
+      "baseRefName": "workbuddy/bioagent-admin-data-20261023",
+      "state": "OPEN",
+      "isDraft": true,
+      "review_status": "changes_requested"
     }
   ],
   "review_limitations": "18 selected current heads reviewed; other PRs inventoried, prior evidence retained. No production or live HPC revalidation.",
@@ -3793,5 +3831,37 @@
     223,
     224,
     229
-  ]
+  ],
+  "v30_deliveries": {
+    "WorkBuddy-1": {
+      "pr": 230,
+      "head_sha": "909c9e78fd05d95d5996d8b0f2ec994996c9a80b",
+      "status": "changes_requested"
+    },
+    "WorkBuddy-2": {
+      "pr": 235,
+      "head_sha": "fede5627d193da11ab9364daf918bd0bac4a8987",
+      "status": "changes_requested"
+    },
+    "WorkBuddy-3": {
+      "pr": 231,
+      "head_sha": "689260dec55ad6c17fa395c27c844e624dea78a4",
+      "status": "source_review_no_confirmed_blocker_ci_external_block"
+    },
+    "WorkBuddy-4": {
+      "pr": 232,
+      "head_sha": "b05e1d7773c71eac2b5a59e55b5dfbbbcc2426d7",
+      "status": "changes_requested"
+    },
+    "WorkBuddy-5": {
+      "pr": 233,
+      "head_sha": "a6ad93e630dd2b774bb0e76ce90d5af19fb0c9da",
+      "status": "changes_requested"
+    },
+    "WorkBuddy-6": {
+      "pr": 234,
+      "head_sha": "47e63ae56cfdd64430cf26350b403e9a65704ac1",
+      "status": "source_review_no_confirmed_blocker_ci_external_block"
+    }
+  }
 }

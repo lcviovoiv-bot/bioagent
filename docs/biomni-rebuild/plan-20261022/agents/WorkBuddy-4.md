@@ -1,41 +1,35 @@
-# WorkBuddy-4 / WB-BILLING-06：账务修正与增量迁移集成
+# WorkBuddy-4 / WB-BILLING-06R：资源快照迁移就绪门禁逻辑校验
 
-签发 2026-10-23；V2.9。状态 assigned_awaiting_ack，不表示已经运行。
+2026-10-23 / V3.0。状态 assigned_awaiting_ack，未收到本包回执不记running。
 
-上包 PR #225，head `0007049e31602f94b88a6e20cab17a2e11db2aff`，登记待审，未声明验收通过。
+本包代码起点/patch-start：`b05e1d7773c71eac2b5a59e55b5dfbbbcc2426d7`；分支 `workbuddy/bioagent-billing-main-integration-20261023`；PR目标 `main`；在原 PR #232 追加修正。
 
-新分支 `workbuddy/bioagent-billing-main-integration-20261023`；冻结代码起点 `2cf55633708cf5b1fd02153eb925ddd8cded4779`；PR 目标 `main`。
+## 任务与验收
 
-## 范围与验收
+1. 继续 #232 原分支，只修 CTRL-232-trigger-semantics：gate逐条regex可接受snapshot_required/immutable条件OR全部变AND，错误触发器仍报ready。安装时精确检查不替代运行readiness对已有错误schema的拒绝。
+2. 使用与可信迁移绑定的完整结构/规范化SQL验证；临时库负例覆盖同名no-op、OR→AND、条件取反、遗漏受保护字段及伪造RAISE文本；readiness在任何写入前明确拒绝。不能向生产库写验证探针。
+3. 保留正安全整数、不可变身份/资源、legacy null行关闭、no-replace、旧审计错误分类；与旧新迁移及真实approval故障链组合回归。不能在调用后手写funding_unknown达标。
+4. 主控已核对usage.ts:63的attempt>=3上限；不存在无限重试缺陷，不为误报重做重试策略。不得借本包新增列/模型/改wallet、runtime billing、worker或approve route。
+5. schema/SQL/apply脚本现冻结由主控持有；如实现确需共享DDL常量或迁移改动，先交最小建议。#225 ZIP元数据预算仍待办，优先级暂后于本账务门禁，不同时写ZIP分支。
 
-1. 将 #212 head 25654689bc30f3993f7b122ed36081dfac9e04ac 中资源快照/调用链修正按所列文件移植到 main；先读整个 PR diff，不只读最新 commit。不合旧计划、workflow 和 #211 历史。
-2. 本包为唯一 schema 写入者：只允许 #212 已定义的两个 immutable reservation resource snapshot 列及必要增量 SQL，禁止顺手新增通知/coupon 等模型。
-3. 先阅读 #212 失败 CI；旧审计迁移错误分类须兼容，不让 reservation 错误短语替换 audit enforcement。旧迁移与新增迁移一起回归。
-4. 校验 SQLite typeof/正安全整数/不可变约束、旧 null 行关闭、并发 reserve、重试和 rollback。真实 approval POST 覆盖成功/失败/取消/funding_unknown，不在调用后手写目标状态。
-5. 隔离库验证额度、冻结、关闭和账本守恒及 sentinel 不变；保留真实 Go 权威未验证边界。不碰 wallet/runtime billing/store/approve route，必要共享改动交主控。禁止生产 SQL/真实资金动作。
+## 独占写入文件
 
-## 独占文件
-
-- `src/lib/organizations/usage.ts`
 - `src/lib/organizations/reservation-schema.ts`
 - `src/lib/organizations/usage-errors.ts`
-- `prisma/schema.prisma`
-- `prisma/sql/20261023_organization_reservation_resources.sql`
-- `scripts/apply-biomni-schema.py`
+- `tests/organization-reservation-schema.test.ts`
 - `tests/organization-usage.test.ts`
 - `tests/organization-billing-integration.test.ts`
 - `tests/organization-runtime-billing-chain.test.ts`
 - `tests/organization-runtime-approval-chain.test.ts`
 - `tests/test_organization_reservation_migration.py`
-- `docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-4/`
+- `docs/biomni-rebuild/evidence/wave5-closeout-20261023/workbuddy-4/`
 
-## 执行与交付
+## 执行与回执
 
-先读仓库 AGENTS、相关已安装 Next 文档及最新 39 号启动令。不得自动下载依赖、字体或运行时；不得操作生产数据库、支付、HPC 或实际模型付费调用。不能覆盖其他执行者改动。15 号台账由主控唯一写入。
+先读仓库AGENTS、相关已安装Next文档和42号总令。你不是独自在仓库，禁止reset/clean覆盖他人。只用已安装工具，不自动下载依赖、字体、浏览器或运行时。不得操作生产/HPC/资金/付费模型。
 
-回执：owner / task / branch / 完整 base SHA / 独占文件确认 / 依赖；主控登记后执行。每个身份同一时间只写一个任务，上一包审查发现问题先修，不把缺陷修正混入新功能。
+使用独立工作树、绝对临时DATABASE_URL；先设置环境再动态import Prisma单例；Prisma生成目录不得与其他工作树共享写入，不能隔离就回报该步骤未验。保留继承库sentinel hash前后对照。
 
-交付独立 draft PR、完整 head SHA、文件清单、可复跑命令、逐项结果及未验证项。测试使用已安装工具与私有临时库，数据库 URL 在 import singleton 前设置；保留原库 sentinel。没有浏览器/真实 Linux/真实科学输入就明确未验证。不得把单元测试或 CI 全绿等同科学或生产闭环。
+回执 owner/task/工作树/branch/完整base SHA/文件锁确认/依赖；15号由主控唯一写入。一个身份同时只写一个任务；等待审查的旧包不得擅自新开并行修正。交完整新head、文件清单、原始命令/退出码、负例及未验项。
 
-使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。
-主控须在 WB3+WB4 组合 SHA 重跑旧审计迁移、资源额度迁移与真实审批故障链；分别通过不能代替组合验证。
+新测试必须提供实际执行命令；主控统一核对CI白名单是否包含，不能把CI全绿冒充新测试已跑。CI账户付款/额度导致job未启动属于外部阻塞，不改workflow掩盖，也不记为测试通过或代码失败。SSR不执行effects，未做浏览器就不能报交互通过；fixture不等于真实科学/HPC证据。
