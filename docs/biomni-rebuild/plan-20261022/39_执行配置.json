@@ -1,0 +1,309 @@
+{
+  "schema_version": 2,
+  "revision": "V2.9-next-six-workbuddy",
+  "common_code_base": "2cf55633708cf5b1fd02153eb925ddd8cded4779",
+  "pr_base_branch": "main",
+  "state_registry": "15_主控审查与派工.json",
+  "parallel_executors": 9,
+  "max_writing_jobs_per_executor": 1,
+  "owners": [
+    {
+      "owner": "WorkBuddy-1",
+      "id": "WB-DIALOGUE-03",
+      "title": "持久处理中恢复与无副作用重放",
+      "branch": "workbuddy/bioagent-dialogue-recovery-20261023",
+      "base_sha": "d07af74a122f6a5a63ee4e5876012d855efcf10b",
+      "pr_base_branch": "workbuddy/bioagent-dialogue-backend-20261023",
+      "files": [
+        "src/lib/agent/engine.ts",
+        "src/lib/agent/history.ts",
+        "src/lib/agent/clarification-state.ts",
+        "src/lib/agent/clarification-recovery.ts",
+        "src/app/api/chat/route.ts",
+        "src/app/api/chat/stream/route.ts",
+        "tests/clarification-recovery.test.ts",
+        "tests/clarification-state.test.ts",
+        "tests/chat-clarification-api.test.ts",
+        "tests/chat-memory.test.ts",
+        "docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-1/"
+      ],
+      "tasks": [
+        "T05",
+        "T14",
+        "T23"
+      ],
+      "packages": [
+        "W07"
+      ],
+      "checks": [
+        "接续 #221 新 head，另开子分支和 PR，禁止重做上一包动态澄清/幂等修正。先复现持久 user turn 后异常留 processing 的现状。",
+        "恢复仅依据可信 cardId/submissionId/canonical hash 与持久用户/助手/计划的关联；如现有模型无法可靠关联，先提交最小关联设计给主控，不使用时间、文本相似度或最近计划猜测。",
+        "证明完整结果已提交时，使用原子状态转换完成并重放原结果；不再次调用模型、创建计划、计费。部分或未知副作用保持 processing，返回真实可恢复/待人工状态，不能自动释放为 pending。",
+        "覆盖逐持久点故障、并发恢复与提交、同 id 不同内容/不同 id、跨 owner/project/session 拒绝；JSON/SSE/GET 的状态和结果一致。验证模型调用数、计划数、消息数、usage 不重复。",
+        "共享 clarification-contract.ts 归主控；不修改 Qclaw 前端。需要 DTO 扩展时交最小建议，未集成前不得伪报浏览器闭环。",
+        "使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。"
+      ],
+      "document": "agents/WorkBuddy-1.md"
+    },
+    {
+      "owner": "WorkBuddy-2",
+      "id": "WB-ADMIN-04",
+      "title": "参考库后台真实管理视图",
+      "branch": "workbuddy/bioagent-reference-admin-ui-20261023",
+      "base_sha": "6b601c357999bd5b444d5a70811449605507eacb",
+      "pr_base_branch": "workbuddy/bioagent-admin-data-20261023",
+      "files": [
+        "src/components/admin/reference-console.tsx",
+        "src/components/admin/admin-console.tsx",
+        "src/components/admin/admin-shell.tsx",
+        "src/lib/ops/biomni/admin-navigation.ts",
+        "src/app/admin/[[...section]]/page.tsx",
+        "tests/reference-console.test.tsx",
+        "docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-2/"
+      ],
+      "tasks": [
+        "T19",
+        "T29"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "checks": [
+        "另开子分支，保留 #228 的 WindowPanel、null 额度和 CSV 口径。新增 /admin/resources 附加入口；保持原 28 个目录 id 和未知路径 404。",
+        "只接现有 /api/ops/references 的列表与固定版本/manifest hash 详情，先核对实际 DTO；联调依赖 #224 6ec6f01 的安全投影，不能把候选依赖当作已合 main。禁止修改 registry/API 以迁就界面。",
+        "展示来源未验证、输入缺失、许可/验证状态与不可用原因；不添加虚假安装/核验成功按钮，不回传 host 路径、source.uri、ownerScope 或原始异常。",
+        "平台权限撤销立即清空；切资源/筛选时隔离异步结果，错误重试不保留越权详情；未知 DTO 显示不可用。测试真实脱敏字段、长名称、空/缺失/失败、390px 和桌面。",
+        "采用原生组件与既定 Codex 浅色背景；不碰 globals.css、HeroUI 包、Qclaw 工作台/登录文件。不新增静态假资源。浏览器未执行必须逐项标注。",
+        "使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。"
+      ],
+      "document": "agents/WorkBuddy-2.md"
+    },
+    {
+      "owner": "WorkBuddy-3",
+      "id": "WB-AUDIT-05",
+      "title": "审计故障修正移植到 main",
+      "branch": "workbuddy/bioagent-audit-main-fix-20261023",
+      "base_sha": "2cf55633708cf5b1fd02153eb925ddd8cded4779",
+      "pr_base_branch": "main",
+      "files": [
+        "src/lib/organizations/scoped-audit.ts",
+        "tests/organization-audit-logger.test.ts",
+        "tests/organization-scoped-api.test.ts",
+        "tests/organization-audit-schema.test.ts",
+        "docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-3/"
+      ],
+      "tasks": [
+        "T27",
+        "T31"
+      ],
+      "packages": [
+        "W12"
+      ],
+      "checks": [
+        "复用 #211 已审修正思路，只移植所列源文件和测试；不合并冲突的旧分支、计划或 workflow。参考旧修正 19cf6c3fce729cb9c6faa8c9986992d5c3555cab。",
+        "当前 main create 失败后的 findUnique 仍可能再次抛错。覆盖 create 和 lookup 双故障，维持稳定错误与 fail-closed；授权拒绝仍 403，不因审计失败放行、不暴露组织存在性。",
+        "对 enum、标识和长度做运行时边界校验；重复事件/并发唯一键区分真实幂等和数据库故障。固定错误码，不向客户端返回 DB 原始错误。",
+        "隔离 SQLite 环境先设置绝对 DATABASE_URL 后动态 import singleton；双故障、权限拒绝、logger 脱敏与回归均可复跑，原库 sentinel 不变。",
+        "不碰 billing-integration 测试、schema/迁移、auth 或 logger 其他调用方；需要调用方修改交主控最小补丁建议。",
+        "使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。"
+      ],
+      "document": "agents/WorkBuddy-3.md"
+    },
+    {
+      "owner": "WorkBuddy-4",
+      "id": "WB-BILLING-06",
+      "title": "账务修正与增量迁移集成",
+      "branch": "workbuddy/bioagent-billing-main-integration-20261023",
+      "base_sha": "2cf55633708cf5b1fd02153eb925ddd8cded4779",
+      "pr_base_branch": "main",
+      "files": [
+        "src/lib/organizations/usage.ts",
+        "src/lib/organizations/reservation-schema.ts",
+        "src/lib/organizations/usage-errors.ts",
+        "prisma/schema.prisma",
+        "prisma/sql/20261023_organization_reservation_resources.sql",
+        "scripts/apply-biomni-schema.py",
+        "tests/organization-usage.test.ts",
+        "tests/organization-billing-integration.test.ts",
+        "tests/organization-runtime-billing-chain.test.ts",
+        "tests/organization-runtime-approval-chain.test.ts",
+        "tests/test_organization_reservation_migration.py",
+        "docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-4/"
+      ],
+      "tasks": [
+        "T26",
+        "T28"
+      ],
+      "packages": [
+        "W12"
+      ],
+      "checks": [
+        "将 #212 head 25654689bc30f3993f7b122ed36081dfac9e04ac 中资源快照/调用链修正按所列文件移植到 main；先读整个 PR diff，不只读最新 commit。不合旧计划、workflow 和 #211 历史。",
+        "本包为唯一 schema 写入者：只允许 #212 已定义的两个 immutable reservation resource snapshot 列及必要增量 SQL，禁止顺手新增通知/coupon 等模型。",
+        "先阅读 #212 失败 CI；旧审计迁移错误分类须兼容，不让 reservation 错误短语替换 audit enforcement。旧迁移与新增迁移一起回归。",
+        "校验 SQLite typeof/正安全整数/不可变约束、旧 null 行关闭、并发 reserve、重试和 rollback。真实 approval POST 覆盖成功/失败/取消/funding_unknown，不在调用后手写目标状态。",
+        "隔离库验证额度、冻结、关闭和账本守恒及 sentinel 不变；保留真实 Go 权威未验证边界。不碰 wallet/runtime billing/store/approve route，必要共享改动交主控。禁止生产 SQL/真实资金动作。",
+        "使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。",
+        "主控须在 WB3+WB4 组合 SHA 重跑旧审计迁移、资源额度迁移与真实审批故障链；分别通过不能代替组合验证。"
+      ],
+      "document": "agents/WorkBuddy-4.md"
+    },
+    {
+      "owner": "WorkBuddy-5",
+      "id": "WB-REPORT-07",
+      "title": "真实运行报告 JSON 与 HTML",
+      "branch": "workbuddy/bioagent-run-report-20261023",
+      "base_sha": "2cf55633708cf5b1fd02153eb925ddd8cded4779",
+      "pr_base_branch": "main",
+      "files": [
+        "src/lib/agent/runtime/run-report.ts",
+        "src/app/api/agent-runs/[id]/report/route.ts",
+        "tests/agent-run-report.test.ts",
+        "docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-5/"
+      ],
+      "tasks": [
+        "T14",
+        "T23"
+      ],
+      "packages": [
+        "W07"
+      ],
+      "checks": [
+        "新增只读运行报告端点，按实际 store/ownership API 读取固定 run/revision、事件和已验证产物引用；JSON 与自包含 HTML 使用同一来源结构。先核对现有能力，不凭任务描述假设方法存在。",
+        "结果包含状态、证据范围与缺失项；失败/取消/未执行不得输出成功科学结论。不能从文件名或静态例子生成基因、FDR、token 或账务数字。",
+        "owner/project/run 全链路校验，HTML 全部转义、附件名/响应头安全、private no-store/nosniff；去掉主机路径、source URI、凭据、私有推理和原始工具参数。",
+        "固定产物 id/hash 与报告来源，读取边界/文件变更/坏 JSON/大整数/恶意 HTML/跨归属负例；若不能校验实际字节，只标引用未核验，不声称 verified。",
+        "不编辑既有 ZIP、SSE、artifact storage 或核心 store；不执行科学工具/HPC，不引入 PDF 或其他依赖。API 测试在临时库完成。",
+        "使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。",
+        "报告必须包含 capturedAt 和事件截止游标/版本；读取中仍变化的 run 明确标有限快照，不能拼接不同时间状态声称完成。"
+      ],
+      "document": "agents/WorkBuddy-5.md"
+    },
+    {
+      "owner": "WorkBuddy-6",
+      "id": "WB-TOOLS-08",
+      "title": "工具真实可运行状态只读查询",
+      "branch": "workbuddy/bioagent-tool-readiness-20261023",
+      "base_sha": "2cf55633708cf5b1fd02153eb925ddd8cded4779",
+      "pr_base_branch": "main",
+      "files": [
+        "src/lib/agent/biomni/tool-readiness.ts",
+        "src/app/api/ops/biomni/tool-readiness/route.ts",
+        "tests/biomni-tool-readiness.test.ts",
+        "scripts/biomni-audit/tool-dependency-inventory.py",
+        "tests/test_tool_dependency_inventory.py",
+        "docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-6/"
+      ],
+      "tasks": [
+        "T05",
+        "T19"
+      ],
+      "packages": [
+        "W07"
+      ],
+      "checks": [
+        "新增平台管理员只读 API，基于真实 registry/inventory/source lock 和现有执行记录投影，支持有界分页/搜索/状态。不得改 central registry/engine/retrieval 或 schema。",
+        "明确区分已登记、原生实现、路由待批准、依赖未知/缺失、有限环境验证；目录数量、一次同名运行或静态版本字符串不能证明全部工具可运行。",
+        "执行证据必须对应工具版本、环境与来源；现有 DB 缺证据就返回 unknown/unverified，不新增假指标、不把测试通过当生产验证。",
+        "安全白名单字段，不返回原始 prompt、参数、错误、路径/URI、密钥。覆盖撤权、异常、畸形查询、缺版本证据与不同环境版本不串用。",
+        "可选 Python 仅用 stdlib importlib.metadata 做显式有界依赖版本清单；禁止自动安装/联网下载/重型科学 import/执行/GPU 探测。临时数据库测试和原库 sentinel 均留证。",
+        "使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。"
+      ],
+      "document": "agents/WorkBuddy-6.md"
+    },
+    {
+      "owner": "Qclaw-1",
+      "id": "QC-DIALOGUE-01R",
+      "title": "#220 前端对话收口并移除ChatPane的HeroUI",
+      "branch": "qclaw/bioagent-dialogue-ui-20261023",
+      "base_sha": "287e1f8744e1614d8cbff41746d61d38866befef",
+      "patch_start_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
+      "pr": 220,
+      "tasks": [
+        "T23"
+      ],
+      "packages": [
+        "W08"
+      ],
+      "files": [
+        "src/components/workbench/ChatPane.tsx",
+        "src/components/workbench/ClarificationQuestionnaire.tsx",
+        "src/lib/agent/stream-client.ts",
+        "tests/clarification-questionnaire.test.tsx",
+        "tests/clarification-client.test.ts",
+        "docs/biomni-rebuild/evidence/dialogue-20261023/qclaw.md",
+        "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-1/"
+      ],
+      "checks": [
+        "保留#220继续追加，禁止新建重复表单；先整合主控共享commit b69a4dd559109f7a1a5df003be5e6f631fbed7f1。与WB1真实JSON/SSE联调，不以SSR静态渲染冒充点击通过。",
+        "每次成功done后GET同步所有澄清卡权威状态（普通文本也做），读取pending/processing/submitted/superseded；未知或processing禁提交，保留处理中反馈，过期立即关闭。",
+        "错误线格式采用共用ClarificationError；读取HTTP响应JSON和SSE error.code，processing原id可重试，superseded停止；保留已有message-only错误兼容。",
+        "移除 ChatPane 的 @heroui/react 全部导入和HeroUI专用调用，原生语义DOM/仓库已有组件+既有Tailwind/CSS。按钮onPress转onClick且验证禁用/提交/键盘/滚动ref行为，不能只是改导入路径。",
+        "交互验收单多选/自定义/必填/双击/失败重试/processing/断线/刷新/切账号与会话/旧响应；长回答不抢滚动。保持真实锁定审批负例，不让问卷触发旧planId锁定。"
+      ],
+      "document": "agents/Qclaw-1.md"
+    },
+    {
+      "owner": "Qclaw-2",
+      "id": "QC-UI-02",
+      "title": "工作台计划、任务与DAG页面迁出HeroUI",
+      "branch": "qclaw/bioagent-workbench-native-ui-20261023",
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "tasks": [
+        "T23",
+        "T24"
+      ],
+      "packages": [
+        "W08"
+      ],
+      "files": [
+        "src/components/workbench/Workbench.tsx",
+        "src/components/workbench/WorkflowPipeline.tsx",
+        "src/components/workbench/PlanSummaryList.tsx",
+        "src/components/workbench/PipelineCatalog.tsx",
+        "src/components/workbench/PlanPane.tsx",
+        "src/components/workbench/JobsPane.tsx",
+        "tests/workbench-native-ui.test.tsx",
+        "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-2/"
+      ],
+      "checks": [
+        "在6个指定工作台文件移除 @heroui/react，替换Typography/Card/Chip/EmptyState/ScrollShadow等为有语义的原生DOM或现有本地组件。不得改ChatPane、全局CSS或创建另一个统一组件库。",
+        "以第50轮布局/尺寸/排版/密度、当前Biomni风格壳体为参考，保留BioAgent命名和用户指定Codex浅色背景：#FFFFFF/#F9FCFC/#EEF5F5；不擅自回到暖米白。字体来源无许可证明继续系统fallback。",
+        "保持计划确认/上传/警告复选框、任务修订、目录折叠、拖动/滚动和DAG资源信息；不能为视觉迁移删除运行状态、错误或权限信息。",
+        "检查焦点、键盘、禁用/加载态、长名称/空态、390宽与桌面。必须提供真实浏览器页面操作证据（可用明确标注的本地fixture），不声称fixture证明科学或后端已运行。",
+        "主控集中改旧heroui-adopt-wave框架绑定断言，你保留行为测试，不改它或其他agent文件；单独分支迁移过程中旧框架断言会失败应记录，不为绿测试重新导入HeroUI。"
+      ],
+      "document": "agents/Qclaw-2.md"
+    },
+    {
+      "owner": "Qclaw-3",
+      "id": "QC-UI-03",
+      "title": "登录与全局视觉迁移，统一Biomni样式",
+      "branch": "qclaw/bioagent-theme-auth-native-20261023",
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "tasks": [
+        "T23",
+        "T33"
+      ],
+      "packages": [
+        "W08",
+        "W12"
+      ],
+      "files": [
+        "src/components/auth/login-panel.tsx",
+        "src/app/forgot-password/page.tsx",
+        "src/app/globals.css",
+        "tests/auth-native-ui.test.tsx",
+        "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-3/"
+      ],
+      "checks": [
+        "登录/找回密码移除HeroUI依赖，保留原验证、请求、错误、密码可见性/焦点及用户键盘行为；不得修改认证服务、品牌常量或把管理员账号暴露在页面。",
+        "全局去掉 @import @heroui/styles 与仅为HeroUI兜底的覆盖，基于既有Biomni/shadcn/Tailwind token统一边框/圆角/字体层级、按钮/输入/状态。背景固定用户指定Codex浅色#FFFFFF/#F9FCFC/#EEF5F5；不得把同名token误用为浅色文字导致不可读。",
+        "与QC1/QC2约定使用现有 --background/foreground/card/muted/muted-foreground/border/primary/accent/sidebar 语义，不改公共JS组件。移除全局HeroCSS后的组合联调由主控执行，切勿独自删除package依赖。",
+        "在桌面/390宽核查登录、找回密码及前台/后台代表页的contrast、聚焦和overflow；提供前后截图与已测清单。后台私有页面仅按证据与职责实现，不声称取得其私有源码。",
+        "不改admin组件、Workbench.tsx、ChatPane、package/lockfile/workflow。旧HeroUI框架绑定测试由主控集中更新；发现外部第三方字体许可不明，用已安装字体fallback，不自动下载。"
+      ],
+      "document": "agents/Qclaw-3.md"
+    }
+  ]
+}

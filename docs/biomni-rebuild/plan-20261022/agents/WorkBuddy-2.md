@@ -1,34 +1,37 @@
-# WorkBuddy-2 — WB-ADMIN-03
+# WorkBuddy-2 / WB-ADMIN-04：参考库后台真实管理视图
 
-接通后台窗口/口径展示并收口真实查询回归。
+签发 2026-10-23；V2.9。状态 assigned_awaiting_ack，不表示已经运行。
 
-先读[36总令](../36_WorkBuddy六包启动令.md)、[35复审](../35_WB123与QC13交付复审.md)。你不是独自在仓库工作，不回退别人修改。
+上包 PR #228，head `6b601c357999bd5b444d5a70811449605507eacb`，登记待审，未声明验收通过。
 
-- branch: `workbuddy/bioagent-admin-data-20261023`
-- base: `b69a4dd559109f7a1a5df003be5e6f631fbed7f1`
-- PR base: `codex/bioagent-dialogue-foundation-20261023`
-- 继续 PR #223，patch_start_sha: `0062c11bca3bbfab508e423855334e13882619c3`，不新建重复PR。
+新分支 `workbuddy/bioagent-reference-admin-ui-20261023`；冻结代码起点 `6b601c357999bd5b444d5a70811449605507eacb`；PR 目标 `workbuddy/bioagent-admin-data-20261023`。
+
+这是未验收父包上的堆叠 PR。父包修正应前移/同步后再继续；父包合 main 后由主控重设基线。不要把本包独立标为可合 main。
+
+## 范围与验收
+
+1. 另开子分支，保留 #228 的 WindowPanel、null 额度和 CSV 口径。新增 /admin/resources 附加入口；保持原 28 个目录 id 和未知路径 404。
+2. 只接现有 /api/ops/references 的列表与固定版本/manifest hash 详情，先核对实际 DTO；联调依赖 #224 6ec6f01 的安全投影，不能把候选依赖当作已合 main。禁止修改 registry/API 以迁就界面。
+3. 展示来源未验证、输入缺失、许可/验证状态与不可用原因；不添加虚假安装/核验成功按钮，不回传 host 路径、source.uri、ownerScope 或原始异常。
+4. 平台权限撤销立即清空；切资源/筛选时隔离异步结果，错误重试不保留越权详情；未知 DTO 显示不可用。测试真实脱敏字段、长名称、空/缺失/失败、390px 和桌面。
+5. 采用原生组件与既定 Codex 浅色背景；不碰 globals.css、HeroUI 包、Qclaw 工作台/登录文件。不新增静态假资源。浏览器未执行必须逐项标注。
 
 ## 独占文件
 
-- `src/lib/ops/biomni/console-data.ts`
-- `src/lib/ops/biomni/console-types.ts`
-- `src/lib/ops/biomni/catalog.ts`
-- `src/app/api/ops/biomni/console/route.ts`
-- `tests/bioagent-admin-console.test.ts`
-- `tests/biomni-admin-data-integrity.test.ts`
-- `docs/biomni-rebuild/evidence/six-lane-20261023/workbuddy-2/`
+- `src/components/admin/reference-console.tsx`
 - `src/components/admin/admin-console.tsx`
-- `tests/admin-metric-window.test.tsx`
+- `src/components/admin/admin-shell.tsx`
+- `src/lib/ops/biomni/admin-navigation.ts`
+- `src/app/admin/[[...section]]/page.tsx`
+- `tests/reference-console.test.tsx`
+- `docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-2/`
 
-## 必做与验收
+## 执行与交付
 
-1. 继续#223，从0062c11追加，保留595e0b8的搜索/null修正及0062的28入口矩阵。台账登记交付不代表当前包整体验收完成。
-2. 将已返回的ConsoleWindow真正渲染到admin-console：时间区间/时区/定义可见，趋势的近N个UTC日与卡片全量累计明确区分。旧响应缺window时显示未知，不默认为日窗口。
-3. 日限额null用未设日上限而非无限钱包；钱保持整数分输入、元展示；CSV导出保持范围说明/列值语义，无内部URI/机密正文。空账本0与统计不可用null不能合并。
-4. 保留平台super门禁及撤权后清空数据，搜索/分页/分面采用相同过滤范围。统计window/body.type校验不得把错误接口响应伪装成可用列表。
-5. 先完成全项目tsc与两个真实API套件/哨兵隔离，再做本地浏览器（无新安装）验证window/null/搜索/撤权。可标fixture，但不据此宣称真实生产数据已验。禁止改admin-shell/management-forms/auth/schema或九类缺模型功能。
+先读仓库 AGENTS、相关已安装 Next 文档及最新 39 号启动令。不得自动下载依赖、字体或运行时；不得操作生产数据库、支付、HPC 或实际模型付费调用。不能覆盖其他执行者改动。15 号台账由主控唯一写入。
 
-## 交付
+回执：owner / task / branch / 完整 base SHA / 独占文件确认 / 依赖；主控登记后执行。每个身份同一时间只写一个任务，上一包审查发现问题先修，不把缺陷修正混入新功能。
 
-回执身份编号、实际独占工作树、完整base/head、branch、文件和git status后按36执行；4/5/6新实例主控确认后写入。提交完整SHA、真实命令/退出码、负例、证据与未验证项。1/2/3继续原PR，4/5/6各一个新PR。共享CI/依赖/schema/auth/账务/worker由主控；不得安装、收费调用、写生产、擅自合并。不把helper/fixture/SSR当真实端到端。
+交付独立 draft PR、完整 head SHA、文件清单、可复跑命令、逐项结果及未验证项。测试使用已安装工具与私有临时库，数据库 URL 在 import singleton 前设置；保留原库 sentinel。没有浏览器/真实 Linux/真实科学输入就明确未验证。不得把单元测试或 CI 全绿等同科学或生产闭环。
+
+使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。
