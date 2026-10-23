@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "captured_at": "2026-10-23",
-  "revision": "V3.3-independent-v30-review",
+  "revision": "V3.4-v31-receipts-and-prioritized-repairs",
   "scope": "T00-T38 / A01-A17 frozen unchanged",
   "open_findings": [
     {
@@ -283,6 +283,66 @@
       "head_sha": "e242f4cca16803f221f820f6854a9ed19c4699c7",
       "repro": "46号及evidence/20261023-v30-review/seven-head-review.json",
       "review_status": "changes_requested_independently"
+    },
+    {
+      "id": "CTRL-242-route-regression",
+      "pr": 242,
+      "task": "T19",
+      "priority": "P1",
+      "location": "src/app/api/ops/references/[resourceId]/route.ts:39",
+      "problem": "Duplicate manual projection reintroduces raw error.message and collapses status codes relative to main224",
+      "fix": "Restore current main projector and stable error mapping; no new API redesign",
+      "head_sha": "115cb35f4b729c1f7d56bca010137bcea4ae50d5",
+      "review_status": "independent_source_review_changes_required_no_new_tests_run",
+      "review_evidence": "47_V31交付复核与六包推进.md"
+    },
+    {
+      "id": "CTRL-244-manifest-budget",
+      "pr": 244,
+      "task": "T16",
+      "priority": "P2",
+      "location": "src/lib/agent/runtime/artifact-archive.ts:230",
+      "problem": "Unbounded mediaType serialized into manifest is absent from pre-read budget",
+      "fix": "Count and bound actualUTF8 bytes of all manifest fields before artifact read",
+      "head_sha": "451dcb788ad8e6c860d582f90f3a6d0c7aeb2cc8",
+      "review_status": "independent_source_review_changes_required_no_new_tests_run",
+      "review_evidence": "47_V31交付复核与六包推进.md"
+    },
+    {
+      "id": "CTRL-245-blocked-deadline",
+      "pr": 245,
+      "task": "T14",
+      "priority": "P1",
+      "location": "src/app/api/agent-runs/[id]/events/route.ts:63",
+      "problem": "Deadline checked only before blocking buffer.push, so slow clients can retain requests beyond maxlifetime",
+      "fix": "Active abort deadline wakes waiters/cleans resources",
+      "head_sha": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "review_status": "independent_source_review_changes_required_no_new_tests_run",
+      "review_evidence": "47_V31交付复核与六包推进.md"
+    },
+    {
+      "id": "CTRL-245-oversized-frame",
+      "pr": 245,
+      "task": "T14",
+      "priority": "P1",
+      "location": "src/lib/agent/runtime/event-stream.ts:198",
+      "problem": "Empty buffer bypass admits oversized singleframe beyond64KiB",
+      "fix": "Enforce individualframe byte budget beforeenqueue with honest resumecursor semantics",
+      "head_sha": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "review_status": "independent_source_review_changes_required_no_new_tests_run",
+      "review_evidence": "47_V31交付复核与六包推进.md"
+    },
+    {
+      "id": "CTRL-245-duplicate-taker",
+      "pr": 245,
+      "task": "T14",
+      "priority": "P2",
+      "location": "src/lib/agent/runtime/event-stream.ts:204",
+      "problem": "push enqueues then resolves waiting taker without dequeue; sameframe deliveredtwice",
+      "fix": "Single delivery/accounting transition and blockedconsumer regression",
+      "head_sha": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "review_status": "independent_source_review_changes_required_no_new_tests_run",
+      "review_evidence": "47_V31交付复核与六包推进.md"
     }
   ],
   "closed_or_improved": [
@@ -356,7 +416,7 @@
   "dispatches": [
     {
       "owner": "WorkBuddy-1",
-      "id": "WB-DIALOGUE-09R",
+      "id": "WB-DIALOGUE-10R",
       "state": "assigned_awaiting_ack",
       "canonical_tasks": [
         "T05",
@@ -372,17 +432,37 @@
         "src/lib/agent/clarification-state.ts",
         "tests/clarification-recovery.test.ts",
         "tests/chat-clarification-api.test.ts",
-        "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-1/"
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "tests/biomni-active-clarification.test.tsx",
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-1/"
       ],
       "base_sha": "8f0e530e4775bbda51b16663d8687f3605187065",
       "branch_proposal": "workbuddy/bioagent-dialogue-recovery-20261023",
       "pr_base_branch": "main",
       "repair_pr": 230,
-      "start_rule": "46号优先，暂停V3.1后继包，先回执再单包修原PR；适用本地检查通过可自动push[skip ci]；主控精确复审后自动merge。"
+      "related_delivered_pr": 241,
+      "related_delivered_head": "8727902a2ff92bd6dc6a94897abde325ddea605a",
+      "start_rule": "47号优先；先回执精确base/worktree/文件锁，一身份只写一阶段；本地适用检查通过自动push[skip ci]，主控精确复审和组合通过后自动合main。",
+      "stages": [
+        {
+          "pr": 230,
+          "original_candidate_head": "8f0e530e4775bbda51b16663d8687f3605187065",
+          "branch": "workbuddy/bioagent-dialogue-recovery-20261023",
+          "target": "main",
+          "gate": "主控显式释放阶段后才开始；若同步父补丁则先回执新完整patch-start"
+        },
+        {
+          "pr": 241,
+          "original_candidate_head": "8727902a2ff92bd6dc6a94897abde325ddea605a",
+          "branch": "workbuddy/bioagent-active-clarification-ui-20261023",
+          "target": "workbuddy/bioagent-dialogue-recovery-20261023",
+          "gate": "主控显式释放阶段后才开始；若同步父补丁则先回执新完整patch-start"
+        }
+      ]
     },
     {
       "owner": "WorkBuddy-2",
-      "id": "WB-ADMIN-09R",
+      "id": "WB-ADMIN-10R",
       "state": "assigned_awaiting_ack",
       "canonical_tasks": [
         "T19",
@@ -398,17 +478,43 @@
         "tests/admin-metric-window.test.tsx",
         "src/components/admin/reference-console.tsx",
         "tests/reference-console.test.tsx",
-        "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-2/"
+        "src/app/api/ops/references/[resourceId]/route.ts",
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-2/"
       ],
       "base_sha": "5c4d0f7d59f178791597d2cecb071e7bf3b912df",
       "branch_proposal": "workbuddy/bioagent-admin-data-20261023",
-      "pr_base_branch": "main; child235 retains parent228 branch",
+      "pr_base_branch": "main",
       "repair_pr": 228,
-      "start_rule": "46号优先，暂停V3.1后继包，先回执再单包修原PR；适用本地检查通过可自动push[skip ci]；主控精确复审后自动merge。"
+      "related_delivered_pr": 242,
+      "related_delivered_head": "115cb35f4b729c1f7d56bca010137bcea4ae50d5",
+      "start_rule": "47号优先；先回执精确base/worktree/文件锁，一身份只写一阶段；本地适用检查通过自动push[skip ci]，主控精确复审和组合通过后自动合main。",
+      "stages": [
+        {
+          "pr": 228,
+          "original_candidate_head": "5c4d0f7d59f178791597d2cecb071e7bf3b912df",
+          "branch": "workbuddy/bioagent-admin-data-20261023",
+          "target": "main",
+          "gate": "父检查点主控复审后才串行推进；同步后回执新完整patch-start"
+        },
+        {
+          "pr": 235,
+          "original_candidate_head": "aaff016baff4d5f0ace137db5740e8735a246c2d",
+          "branch": "workbuddy/bioagent-reference-admin-ui-20261023",
+          "target": "workbuddy/bioagent-admin-data-20261023",
+          "gate": "父检查点主控复审后才串行推进；同步后回执新完整patch-start"
+        },
+        {
+          "pr": 242,
+          "original_candidate_head": "115cb35f4b729c1f7d56bca010137bcea4ae50d5",
+          "branch": "workbuddy/bioagent-admin-browser-20261023",
+          "target": "workbuddy/bioagent-reference-admin-ui-20261023",
+          "gate": "父检查点主控复审后才串行推进；同步后回执新完整patch-start"
+        }
+      ]
     },
     {
-      "id": "WB-COMBINATION-08",
       "owner": "WorkBuddy-3",
+      "id": "WB-COMBINATION-10R",
       "state": "assigned_awaiting_ack",
       "canonical_tasks": [
         "T26",
@@ -423,21 +529,24 @@
       ],
       "document": "agents/WorkBuddy-3.md",
       "exclusive_roots": [
+        "tests/organization-authorization-matrix.test.ts",
+        "scripts/check-organization-matrix-isolation.py",
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-3/",
         "docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-3/"
       ],
-      "base_sha": "693c956e44f5c646007ede410a88a8c1cdd2d6ad",
-      "branch_proposal": "workbuddy/bioagent-combination-evidence-20261023",
+      "base_sha": "ed056cc961ba94f975a2489fcceba8eac9dce804",
+      "branch_proposal": "workbuddy/bioagent-organization-matrix-isolation-20261023",
       "pr_base_branch": "main",
       "repair_pr": null,
-      "source_pr": 238,
-      "source_head": "f728565f74f7da5641c16d7aa300c4e22412d82f",
-      "start_rule": "主控已完成组合验证并合入231/238/232；本包仅独立核对合后main tree与证据归档，不重复已通过测试；有差异再报告。只提交证据文件。",
-      "mode": "evidence_only",
-      "reviewed_main_tree": "9a9c6398e476de687279c1a82550ae83d2eaa248"
+      "related_delivered_pr": 243,
+      "related_delivered_head": "00b3d42335645966f1bed3d1d9e5851c5d575eae",
+      "start_rule": "47号优先；先回执精确base/worktree/文件锁，一身份只写一阶段；本地适用检查通过自动push[skip ci]，主控精确复审和组合通过后自动合main。",
+      "evidence_pr": 243,
+      "source_repair_pr": "create_only_if_current_main_isolation_failure_reproduced"
     },
     {
-      "id": "WB-ZIP-08",
       "owner": "WorkBuddy-4",
+      "id": "WB-ZIP-10R",
       "state": "assigned_awaiting_ack",
       "canonical_tasks": [
         "T16",
@@ -451,20 +560,19 @@
         "src/app/api/agent-runs/[id]/artifacts/archive/route.ts",
         "src/lib/agent/runtime/artifact-archive.ts",
         "tests/agent-artifact-archive.test.ts",
-        "docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-4/"
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-4/"
       ],
-      "base_sha": "42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f",
+      "base_sha": "451dcb788ad8e6c860d582f90f3a6d0c7aeb2cc8",
       "branch_proposal": "workbuddy/bioagent-artifact-archive-main-20261023",
       "pr_base_branch": "main",
-      "repair_pr": null,
-      "source_pr": 225,
-      "source_head": "0007049e31602f94b88a6e20cab17a2e11db2aff",
-      "start_rule": "44号优先；回执后单包写入；前包冻结待主控复审；不自动push/合main；所有新提交加[skip ci]。",
-      "mode": "implementation_or_verified_fix"
+      "repair_pr": 244,
+      "related_delivered_pr": 244,
+      "related_delivered_head": "451dcb788ad8e6c860d582f90f3a6d0c7aeb2cc8",
+      "start_rule": "47号优先；先回执精确base/worktree/文件锁，一身份只写一阶段；本地适用检查通过自动push[skip ci]，主控精确复审和组合通过后自动合main。"
     },
     {
       "owner": "WorkBuddy-5",
-      "id": "WB-REPORT-09R",
+      "id": "WB-SSE-10R",
       "state": "assigned_awaiting_ack",
       "canonical_tasks": [
         "T14",
@@ -476,20 +584,22 @@
       ],
       "document": "agents/WorkBuddy-5.md",
       "exclusive_roots": [
-        "src/lib/agent/runtime/run-report.ts",
-        "src/app/api/agent-runs/[id]/report/route.ts",
-        "tests/agent-run-report.test.ts",
-        "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-5/"
+        "src/app/api/agent-runs/[id]/events/route.ts",
+        "src/lib/agent/runtime/event-stream.ts",
+        "tests/agent-events-resume.test.ts",
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-5/"
       ],
-      "base_sha": "1aa058e70c9571c9ea0188f4f16f15805557ccd9",
-      "branch_proposal": "workbuddy/bioagent-run-report-20261023",
+      "base_sha": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "branch_proposal": "workbuddy/bioagent-run-events-main-20261023",
       "pr_base_branch": "main",
-      "repair_pr": 233,
-      "start_rule": "46号优先，暂停V3.1后继包，先回执再单包修原PR；适用本地检查通过可自动push[skip ci]；主控精确复审后自动merge。"
+      "repair_pr": 245,
+      "related_delivered_pr": 245,
+      "related_delivered_head": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "start_rule": "47号优先；先回执精确base/worktree/文件锁，一身份只写一阶段；本地适用检查通过自动push[skip ci]，主控精确复审和组合通过后自动合main。"
     },
     {
       "owner": "WorkBuddy-6",
-      "id": "WB-SCIENCE-09R",
+      "id": "WB-SCIENCE-10R",
       "state": "assigned_awaiting_ack",
       "canonical_tasks": [
         "T17",
@@ -504,13 +614,15 @@
         "tests/test_airway_input_inventory.py",
         "src/lib/agent/airway-freeze.ts",
         "tests/airway-freeze.test.ts",
-        "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-6/"
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-6/"
       ],
       "base_sha": "e242f4cca16803f221f820f6854a9ed19c4699c7",
       "branch_proposal": "workbuddy/bioagent-scientific-input-gates-20261023",
       "pr_base_branch": "main",
       "repair_pr": 226,
-      "start_rule": "46号优先，暂停V3.1后继包，先回执再单包修原PR；适用本地检查通过可自动push[skip ci]；主控精确复审后自动merge。"
+      "related_delivered_pr": 234,
+      "related_delivered_head": "8397c6a0a5a1d9fd3d43311cd4fd77eaf8bd20b6",
+      "start_rule": "47号优先；先回执精确base/worktree/文件锁，一身份只写一阶段；本地适用检查通过自动push[skip ci]，主控精确复审和组合通过后自动合main。"
     },
     {
       "id": "QC-DIALOGUE-01R",
@@ -658,23 +770,26 @@
     "src/app/globals.css",
     "tests/auth-native-ui.test.tsx",
     "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-3/",
-    "src/components/workbench/biomni/BiomniWorkbench.tsx",
     "src/components/workbench/biomni/NewTaskView.tsx",
-    "tests/biomni-active-clarification.test.tsx",
     "docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-1/",
     "src/lib/ops/biomni/admin-navigation.ts",
     "src/components/admin/admin-shell.tsx",
     "docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-2/",
-    "src/app/api/agent-runs/[id]/events/route.ts",
-    "src/lib/agent/runtime/event-stream.ts",
-    "tests/agent-events-resume.test.ts",
     "docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-5/",
     "src/lib/agent/biomni/tool-readiness.ts",
     "src/app/api/ops/biomni/tool-readiness/route.ts",
     "scripts/biomni-audit/tool-dependency-inventory.py",
     "tests/biomni-tool-readiness.test.ts",
     "tests/test_tool_dependency_inventory.py",
-    "docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-6/"
+    "docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-6/",
+    "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-1/",
+    "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-2/",
+    "docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-4/",
+    "src/lib/agent/runtime/run-report.ts",
+    "src/app/api/agent-runs/[id]/report/route.ts",
+    "tests/agent-run-report.test.ts",
+    "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-5/",
+    "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-6/"
   ],
   "branch_policy": "V2.9: Fresh branches; base main at frozen SHA except WB1 and WB2 stacked parent deliveries. Do not reset old branches.",
   "id_collision": "PR199 W09 means dispatch but canonical W09 means science; PR200 W12 means entitlement but canonical W12 means governance. WB/QC IDs are dispatch IDs only; original T and W semantics retained.",
@@ -2321,6 +2436,169 @@
           "mode": "implementation_or_verified_fix"
         }
       ]
+    },
+    {
+      "wave": "V3.3-prior-to-V31-receipt",
+      "dispatches": [
+        {
+          "owner": "WorkBuddy-1",
+          "id": "WB-DIALOGUE-09R",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T05",
+            "T23"
+          ],
+          "canonical_packages": [
+            "W07",
+            "W13"
+          ],
+          "document": "agents/WorkBuddy-1.md",
+          "exclusive_roots": [
+            "src/lib/agent/clarification-recovery.ts",
+            "src/lib/agent/clarification-state.ts",
+            "tests/clarification-recovery.test.ts",
+            "tests/chat-clarification-api.test.ts",
+            "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-1/"
+          ],
+          "base_sha": "8f0e530e4775bbda51b16663d8687f3605187065",
+          "branch_proposal": "workbuddy/bioagent-dialogue-recovery-20261023",
+          "pr_base_branch": "main",
+          "repair_pr": 230,
+          "start_rule": "46号优先，暂停V3.1后继包，先回执再单包修原PR；适用本地检查通过可自动push[skip ci]；主控精确复审后自动merge。"
+        },
+        {
+          "owner": "WorkBuddy-2",
+          "id": "WB-ADMIN-09R",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T19",
+            "T29"
+          ],
+          "canonical_packages": [
+            "W10",
+            "W17"
+          ],
+          "document": "agents/WorkBuddy-2.md",
+          "exclusive_roots": [
+            "src/components/admin/admin-console.tsx",
+            "tests/admin-metric-window.test.tsx",
+            "src/components/admin/reference-console.tsx",
+            "tests/reference-console.test.tsx",
+            "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-2/"
+          ],
+          "base_sha": "5c4d0f7d59f178791597d2cecb071e7bf3b912df",
+          "branch_proposal": "workbuddy/bioagent-admin-data-20261023",
+          "pr_base_branch": "main; child235 retains parent228 branch",
+          "repair_pr": 228,
+          "start_rule": "46号优先，暂停V3.1后继包，先回执再单包修原PR；适用本地检查通过可自动push[skip ci]；主控精确复审后自动merge。"
+        },
+        {
+          "id": "WB-COMBINATION-08",
+          "owner": "WorkBuddy-3",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T26",
+            "T27",
+            "T31",
+            "T28"
+          ],
+          "canonical_packages": [
+            "W03",
+            "W12",
+            "W16"
+          ],
+          "document": "agents/WorkBuddy-3.md",
+          "exclusive_roots": [
+            "docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-3/"
+          ],
+          "base_sha": "693c956e44f5c646007ede410a88a8c1cdd2d6ad",
+          "branch_proposal": "workbuddy/bioagent-combination-evidence-20261023",
+          "pr_base_branch": "main",
+          "repair_pr": null,
+          "source_pr": 238,
+          "source_head": "f728565f74f7da5641c16d7aa300c4e22412d82f",
+          "start_rule": "主控已完成组合验证并合入231/238/232；本包仅独立核对合后main tree与证据归档，不重复已通过测试；有差异再报告。只提交证据文件。",
+          "mode": "evidence_only",
+          "reviewed_main_tree": "9a9c6398e476de687279c1a82550ae83d2eaa248"
+        },
+        {
+          "id": "WB-ZIP-08",
+          "owner": "WorkBuddy-4",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T16",
+            "T25"
+          ],
+          "canonical_packages": [
+            "W15"
+          ],
+          "document": "agents/WorkBuddy-4.md",
+          "exclusive_roots": [
+            "src/app/api/agent-runs/[id]/artifacts/archive/route.ts",
+            "src/lib/agent/runtime/artifact-archive.ts",
+            "tests/agent-artifact-archive.test.ts",
+            "docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-4/"
+          ],
+          "base_sha": "42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f",
+          "branch_proposal": "workbuddy/bioagent-artifact-archive-main-20261023",
+          "pr_base_branch": "main",
+          "repair_pr": null,
+          "source_pr": 225,
+          "source_head": "0007049e31602f94b88a6e20cab17a2e11db2aff",
+          "start_rule": "44号优先；回执后单包写入；前包冻结待主控复审；不自动push/合main；所有新提交加[skip ci]。",
+          "mode": "implementation_or_verified_fix"
+        },
+        {
+          "owner": "WorkBuddy-5",
+          "id": "WB-REPORT-09R",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T14",
+            "T23"
+          ],
+          "canonical_packages": [
+            "W09",
+            "W13"
+          ],
+          "document": "agents/WorkBuddy-5.md",
+          "exclusive_roots": [
+            "src/lib/agent/runtime/run-report.ts",
+            "src/app/api/agent-runs/[id]/report/route.ts",
+            "tests/agent-run-report.test.ts",
+            "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-5/"
+          ],
+          "base_sha": "1aa058e70c9571c9ea0188f4f16f15805557ccd9",
+          "branch_proposal": "workbuddy/bioagent-run-report-20261023",
+          "pr_base_branch": "main",
+          "repair_pr": 233,
+          "start_rule": "46号优先，暂停V3.1后继包，先回执再单包修原PR；适用本地检查通过可自动push[skip ci]；主控精确复审后自动merge。"
+        },
+        {
+          "owner": "WorkBuddy-6",
+          "id": "WB-SCIENCE-09R",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T17",
+            "T18"
+          ],
+          "canonical_packages": [
+            "W09"
+          ],
+          "document": "agents/WorkBuddy-6.md",
+          "exclusive_roots": [
+            "scripts/biomni-audit/airway-input-inventory.py",
+            "tests/test_airway_input_inventory.py",
+            "src/lib/agent/airway-freeze.ts",
+            "tests/airway-freeze.test.ts",
+            "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-6/"
+          ],
+          "base_sha": "e242f4cca16803f221f820f6854a9ed19c4699c7",
+          "branch_proposal": "workbuddy/bioagent-scientific-input-gates-20261023",
+          "pr_base_branch": "main",
+          "repair_pr": 226,
+          "start_rule": "46号优先，暂停V3.1后继包，先回执再单包修原PR；适用本地检查通过可自动push[skip ci]；主控精确复审后自动merge。"
+        }
+      ]
     }
   ],
   "verification_history": [
@@ -2551,113 +2829,40 @@
   ],
   "latest_delivery_heads": {
     "WorkBuddy-1": {
-      "pr": 230,
-      "head_sha": "8f0e530e4775bbda51b16663d8687f3605187065",
-      "status": "changes_requested_independent_review",
-      "all_prs": [
-        {
-          "pr": 230,
-          "head_sha": "8f0e530e4775bbda51b16663d8687f3605187065",
-          "branch": "workbuddy/bioagent-dialogue-recovery-20261023",
-          "base_branch": "main",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/230",
-          "state": "open",
-          "draft": true
-        }
-      ]
+      "pr": 241,
+      "head_sha": "8727902a2ff92bd6dc6a94897abde325ddea605a",
+      "status": "remote_verified_independent_source_review_only",
+      "base_branch": "workbuddy/bioagent-dialogue-recovery-20261023"
     },
     "WorkBuddy-2": {
-      "pr": 235,
-      "head_sha": "aaff016baff4d5f0ace137db5740e8735a246c2d",
-      "status": "changes_requested_independent_review",
-      "all_prs": [
-        {
-          "pr": 228,
-          "head_sha": "5c4d0f7d59f178791597d2cecb071e7bf3b912df",
-          "branch": "workbuddy/bioagent-admin-data-20261023",
-          "base_branch": "main",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/228",
-          "state": "open",
-          "draft": true
-        },
-        {
-          "pr": 235,
-          "head_sha": "aaff016baff4d5f0ace137db5740e8735a246c2d",
-          "branch": "workbuddy/bioagent-reference-admin-ui-20261023",
-          "base_branch": "workbuddy/bioagent-admin-data-20261023",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/235",
-          "state": "open",
-          "draft": true
-        }
-      ]
+      "pr": 242,
+      "head_sha": "115cb35f4b729c1f7d56bca010137bcea4ae50d5",
+      "status": "remote_verified_independent_source_review_only",
+      "base_branch": "workbuddy/bioagent-reference-admin-ui-20261023"
     },
     "WorkBuddy-3": {
-      "pr": 238,
-      "head_sha": "f728565f74f7da5641c16d7aa300c4e22412d82f",
-      "status": "merged_after_independent_review",
-      "all_prs": [
-        {
-          "pr": 238,
-          "head_sha": "f728565f74f7da5641c16d7aa300c4e22412d82f",
-          "branch": "workbuddy/bioagent-organization-acceptance-20261023",
-          "base_branch": "workbuddy/bioagent-audit-main-fix-20261023",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/238",
-          "state": "open",
-          "draft": true
-        }
-      ],
-      "merged_pr": 238,
-      "merge_sha": "1c08ed1e8437bf780482dd1e5df4554bb92b47db"
+      "pr": 243,
+      "head_sha": "00b3d42335645966f1bed3d1d9e5851c5d575eae",
+      "status": "remote_verified_independent_source_review_only",
+      "base_branch": "main"
     },
     "WorkBuddy-4": {
-      "pr": 232,
-      "head_sha": "8316a37e4a513b0f906068c8191fea9b191467fd",
-      "status": "merged_after_independent_review",
-      "all_prs": [
-        {
-          "pr": 232,
-          "head_sha": "8316a37e4a513b0f906068c8191fea9b191467fd",
-          "branch": "workbuddy/bioagent-billing-main-integration-20261023",
-          "base_branch": "main",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/232",
-          "state": "open",
-          "draft": true
-        }
-      ],
-      "merged_pr": 232,
-      "merge_sha": "693c956e44f5c646007ede410a88a8c1cdd2d6ad"
+      "pr": 244,
+      "head_sha": "451dcb788ad8e6c860d582f90f3a6d0c7aeb2cc8",
+      "status": "remote_verified_independent_source_review_only",
+      "base_branch": "main"
     },
     "WorkBuddy-5": {
-      "pr": 233,
-      "head_sha": "1aa058e70c9571c9ea0188f4f16f15805557ccd9",
-      "status": "changes_requested_independent_review",
-      "all_prs": [
-        {
-          "pr": 233,
-          "head_sha": "1aa058e70c9571c9ea0188f4f16f15805557ccd9",
-          "branch": "workbuddy/bioagent-run-report-20261023",
-          "base_branch": "main",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/233",
-          "state": "open",
-          "draft": true
-        }
-      ]
+      "pr": 245,
+      "head_sha": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "status": "remote_verified_independent_source_review_only",
+      "base_branch": "main"
     },
     "WorkBuddy-6": {
-      "pr": 226,
-      "head_sha": "e242f4cca16803f221f820f6854a9ed19c4699c7",
-      "status": "changes_requested_independent_review",
-      "all_prs": [
-        {
-          "pr": 226,
-          "head_sha": "e242f4cca16803f221f820f6854a9ed19c4699c7",
-          "branch": "workbuddy/bioagent-scientific-input-gates-20261023",
-          "base_branch": "main",
-          "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/226",
-          "state": "open",
-          "draft": true
-        }
-      ]
+      "pr": 234,
+      "head_sha": "8397c6a0a5a1d9fd3d43311cd4fd77eaf8bd20b6",
+      "status": "remote_verified_independent_source_review_only",
+      "base_branch": "main"
     }
   },
   "latest_delivery_review_status": "Six deliveries registered, including user-supplied PR235. Delivery is not acceptance. Four new/source holds and two source-reviewed CI external blocks; five repairs plus one real API acceptance dispatched.",
@@ -2790,22 +2995,14 @@
     "review_document": "34_220与221精确复审.md"
   },
   "execution_wave": {
-    "document": "44_下一批六包启动令.md",
+    "document": "47_V31交付复核与六包推进.md",
     "configuration": "42_执行配置.json",
-    "prior_deliveries": "remote_verified_awaiting_review",
-    "workbuddy_implementation_slots": 5,
-    "workbuddy_evidence_slots": 1,
-    "qclaw_scopes_preserved": 0,
-    "running_not_inferred_from_publication": true,
-    "retired_owner": "Hermes",
+    "prior_delivery_state": "remote_verified_source_review_not_runtime_accepted",
+    "workbuddy_slots": 6,
     "qclaw_cancelled_by_user": true,
-    "review_document": "46_V30七候选独立复审.md",
-    "paused_successors": [
-      "WB-ACTIVE-UI-08",
-      "WB-ADMIN-BROWSER-08",
-      "WB-SSE-08",
-      "WB-TOOLS-08"
-    ]
+    "running_not_inferred_from_publication": true,
+    "sequencing": "WB1 230→241; WB2 228→235→242; WB3 currentmain isolation+243evidence separately; WB4 244; WB5 245then233 queued; WB6 226 while234 frozen",
+    "retired_owner": "Hermes"
   },
   "main_merge_20261023": {
     "head": "2cf55633708cf5b1fd02153eb925ddd8cded4779",
@@ -3139,5 +3336,68 @@
       "merge_sha": "693c956e44f5c646007ede410a88a8c1cdd2d6ad",
       "validation_tree": "9a9c6398e476de687279c1a82550ae83d2eaa248"
     }
-  ]
+  ],
+  "v31_deliveries": {
+    "WorkBuddy-1": {
+      "pr": 241,
+      "head": "8727902a2ff92bd6dc6a94897abde325ddea605a",
+      "branch": "workbuddy/bioagent-active-clarification-ui-20261023",
+      "base": "workbuddy/bioagent-dialogue-recovery-20261023",
+      "state": "awaiting_review",
+      "draft": true,
+      "note": "Received delivery does not close V3.0 repair prerequisites; no local/browser verification claimed by coordinator in this wave."
+    },
+    "WorkBuddy-2": {
+      "pr": 242,
+      "head": "115cb35f4b729c1f7d56bca010137bcea4ae50d5",
+      "branch": "workbuddy/bioagent-admin-browser-20261023",
+      "base": "workbuddy/bioagent-reference-admin-ui-20261023",
+      "state": "awaiting_review",
+      "draft": true,
+      "note": "Received delivery does not close V3.0 repair prerequisites; no local/browser verification claimed by coordinator in this wave."
+    },
+    "WorkBuddy-3": {
+      "pr": 243,
+      "head": "00b3d42335645966f1bed3d1d9e5851c5d575eae",
+      "branch": "workbuddy/bioagent-combination-evidence-20261023",
+      "base": "main",
+      "state": "awaiting_review",
+      "draft": true,
+      "note": "Received delivery does not close V3.0 repair prerequisites; no local/browser verification claimed by coordinator in this wave."
+    },
+    "WorkBuddy-4": {
+      "pr": 244,
+      "head": "451dcb788ad8e6c860d582f90f3a6d0c7aeb2cc8",
+      "branch": "workbuddy/bioagent-artifact-archive-main-20261023",
+      "base": "main",
+      "state": "awaiting_review",
+      "draft": true,
+      "note": "Received delivery does not close V3.0 repair prerequisites; no local/browser verification claimed by coordinator in this wave."
+    },
+    "WorkBuddy-5": {
+      "pr": 245,
+      "head": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "branch": "workbuddy/bioagent-run-events-main-20261023",
+      "base": "main",
+      "state": "awaiting_review",
+      "draft": true,
+      "note": "Received delivery does not close V3.0 repair prerequisites; no local/browser verification claimed by coordinator in this wave."
+    },
+    "WorkBuddy-6": {
+      "pr": 234,
+      "head": "8397c6a0a5a1d9fd3d43311cd4fd77eaf8bd20b6",
+      "branch": "workbuddy/bioagent-tool-readiness-20261023",
+      "base": "main",
+      "state": "awaiting_review",
+      "draft": true,
+      "note": "Received delivery does not close V3.0 repair prerequisites; no local/browser verification claimed by coordinator in this wave."
+    }
+  },
+  "v31_scope_rulings": {
+    "main": "ed056cc961ba94f975a2489fcceba8eac9dce804",
+    "242_api": "Bounded authorization to restore exact currentmain projector/error behavior only, no new API capabilities.",
+    "243_evidence": "Keep historicalfailure at8316; distinguish fixedfb6/main from possible matrix inheritedDB isolation failure.",
+    "233_backlog": "Still open; ownerWorkBuddy5 resumes only after245 P1checkpoints.",
+    "234_cli": "New8397head received and frozen for review, not a replacement for226 P1."
+  }
 }

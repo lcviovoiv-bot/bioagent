@@ -1,16 +1,18 @@
-# WorkBuddy-1 / WB-DIALOGUE-09R：恢复并发与跨轮卡片清理修正
+# WorkBuddy-1 / WB-DIALOGUE-10R：先修恢复父包，再同步真实工作台
 
-2026-10-23 / V3.3。46号独立复审退修，取代本owner此前新包；未收到申领回执不记running。
+2026-10-23 / V3.4。assigned_awaiting_ack，不因任务发布记为running。
 
-base `8f0e530e4775bbda51b16663d8687f3605187065`；原PR #230，分支 `workbuddy/bioagent-dialogue-recovery-20261023`。
+第一阶段base `8f0e530e4775bbda51b16663d8687f3605187065`；分支 `workbuddy/bioagent-dialogue-recovery-20261023`；原/关联PR #230。本轮交付 #241 head `8727902a2ff92bd6dc6a94897abde325ddea605a` 已登记待复审，不能替代本包前置。WB3代码修正目标main，证据243保持纯文档；WB1/2子PR保留现有堆叠base直到主控放行。
 
-1. 暂停V3.1真实UI新包，先在230冻结head8f0e530e4775bbda51b16663d8687f3605187065追加最小修正；不同时写UI。
+## 任务与验收
 
-2. null-plan绑定CAS loser必须重新读取数据库，只接受同user+同conversation已成功绑定；foreign/missing/跨会话仍失败。用真实并发retry负例验证两方返回相同submitted结果，不重复模型/计划/账单。
+1. 原230仍为8f0e530e，V3.0两项退修未交付。先在230原分支修null-plan绑定CAS：loser回读实际row，只接受同owner+同conversation的成功winner；外用户/跨会话仍拒绝。并发恢复只能调用一次模型/起草/账务。
 
-3. 恢复旧卡A不得supersede后来正常turn新建的pending卡B。清理范围由持久assistant结果的可信generation/边界决定，不能按当前所有pending扫除；同时间戳需稳定tie-break，不只时间近似。
+2. 修旧卡恢复的跨轮清理：结果持久化后新turn生成的pending卡不能被旧recovery supersede；使用持久generation/精确cardIDs/稳定序，不靠模糊时间。补同时间戳、CAS前后故障和新卡B仍可回答的实际入口负例。
 
-4. 分别复现新卡B在A持久结果之后产生、双retry争抢未绑定plan、清理/CAS前后故障。保留所有owner/project/card/submission/hash绑定与JSON/SSE/GET一致性。未明副作用保持processing。
+3. 父补丁完整SHA交主控复审后才同步到241（8727902a），顺序写同一任务，禁止并行两分支。保留241已做真实ChatView接线，不重做UI；按新父SHA复验GET/JSON提交、切会话/重载/乱序/重复提交与桌面/390浏览器。
+
+4. 禁止改auth/schema/共享clarification-contract/旧Qclaw组件或stream-client。两个检查点分别交完整base/head/命令/证据，不以UI提交显示成功替代父恢复完整性。
 
 ## 独占文件
 
@@ -18,6 +20,14 @@ base `8f0e530e4775bbda51b16663d8687f3605187065`；原PR #230，分支 `workbuddy
 - `src/lib/agent/clarification-state.ts`
 - `tests/clarification-recovery.test.ts`
 - `tests/chat-clarification-api.test.ts`
-- `docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-1/`
+- `src/components/workbench/biomni/BiomniWorkbench.tsx`
+- `tests/biomni-active-clarification.test.tsx`
+- `docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-1/`
 
-先回执worktree绝对路径/完整base/文件锁。你不是独自在仓库，不覆盖他人；一身份只写一包。不自动下载依赖/运行时/浏览器，不操作生产/HPC/资金/付费模型。Prisma必须私有，临时DB保留sentinel。适用本地检查通过可自动push，所有提交加[skip ci]，回执完整SHA/命令/退出码/未验项；合main由主控串行自动处理。不得自行修改15/42台账；缺共享文件权限报告主控，不越锁。
+## 执行规则
+
+先回执owner/task/绝对worktree路径/完整base SHA/分支/文件锁。你不是独自在仓库，不reset/clean覆盖他人，不强推他人提交。一个身份同时只写一阶段；跨PR按任务书检查点串行，不能把互不相关修正混一个PR。已交付head冻结，开始修正时明确patch-start；不得追逐远端latest。
+
+只用已安装工具，不自动下载依赖、字体、浏览器、运行时。遵守仓库AGENTS及相关Next文档；不改生产数据库/HPC/真实资金/付费模型。Prisma生成目录私有，临时DATABASE_URL先于动态import绑定，保留sentinel哈希与目录对照。
+
+本地实际运行适用检查后可自动push本人任务分支，提交信息含[skip ci]；合main由主控精确复审/组合通过后串行自动处理，不需再次申请用户确认。不冒充云端CI通过，不把SSR/mock/合成数据视为真实浏览器/科学/生产验收。交付完整head、文件清单、命令/退出码、原始证据及未验项。15号与42配置由主控唯一写入。

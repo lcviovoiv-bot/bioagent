@@ -2347,6 +2347,66 @@
       "head_sha": "e242f4cca16803f221f820f6854a9ed19c4699c7",
       "repro": "46号及evidence/20261023-v30-review/seven-head-review.json",
       "review_status": "changes_requested_independently"
+    },
+    {
+      "id": "CTRL-242-route-regression",
+      "pr": 242,
+      "task": "T19",
+      "priority": "P1",
+      "location": "src/app/api/ops/references/[resourceId]/route.ts:39",
+      "problem": "Duplicate manual projection reintroduces raw error.message and collapses status codes relative to main224",
+      "fix": "Restore current main projector and stable error mapping; no new API redesign",
+      "head_sha": "115cb35f4b729c1f7d56bca010137bcea4ae50d5",
+      "review_status": "independent_source_review_changes_required_no_new_tests_run",
+      "review_evidence": "47_V31交付复核与六包推进.md"
+    },
+    {
+      "id": "CTRL-244-manifest-budget",
+      "pr": 244,
+      "task": "T16",
+      "priority": "P2",
+      "location": "src/lib/agent/runtime/artifact-archive.ts:230",
+      "problem": "Unbounded mediaType serialized into manifest is absent from pre-read budget",
+      "fix": "Count and bound actualUTF8 bytes of all manifest fields before artifact read",
+      "head_sha": "451dcb788ad8e6c860d582f90f3a6d0c7aeb2cc8",
+      "review_status": "independent_source_review_changes_required_no_new_tests_run",
+      "review_evidence": "47_V31交付复核与六包推进.md"
+    },
+    {
+      "id": "CTRL-245-blocked-deadline",
+      "pr": 245,
+      "task": "T14",
+      "priority": "P1",
+      "location": "src/app/api/agent-runs/[id]/events/route.ts:63",
+      "problem": "Deadline checked only before blocking buffer.push, so slow clients can retain requests beyond maxlifetime",
+      "fix": "Active abort deadline wakes waiters/cleans resources",
+      "head_sha": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "review_status": "independent_source_review_changes_required_no_new_tests_run",
+      "review_evidence": "47_V31交付复核与六包推进.md"
+    },
+    {
+      "id": "CTRL-245-oversized-frame",
+      "pr": 245,
+      "task": "T14",
+      "priority": "P1",
+      "location": "src/lib/agent/runtime/event-stream.ts:198",
+      "problem": "Empty buffer bypass admits oversized singleframe beyond64KiB",
+      "fix": "Enforce individualframe byte budget beforeenqueue with honest resumecursor semantics",
+      "head_sha": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "review_status": "independent_source_review_changes_required_no_new_tests_run",
+      "review_evidence": "47_V31交付复核与六包推进.md"
+    },
+    {
+      "id": "CTRL-245-duplicate-taker",
+      "pr": 245,
+      "task": "T14",
+      "priority": "P2",
+      "location": "src/lib/agent/runtime/event-stream.ts:204",
+      "problem": "push enqueues then resolves waiting taker without dequeue; sameframe deliveredtwice",
+      "fix": "Single delivery/accounting transition and blockedconsumer regression",
+      "head_sha": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "review_status": "independent_source_review_changes_required_no_new_tests_run",
+      "review_evidence": "47_V31交付复核与六包推进.md"
     }
   ],
   "work_packages": [
