@@ -98,6 +98,25 @@ test("检查点只存可序列化状态，seq 单调递增", () => {
   }
 });
 
+// CTRL-214-checkpoint-creation：不带完整 scope 构造的执行器不得生成可恢复检查点。
+test("无 scope 执行器 checkpoint → 拒绝（不得生成 restore 必然拒绝的 checkpoint）", () => {
+  const ex = new SessionExecutor("s1"); // 未带 scope
+  ex.executePythonBlock([{ name: "a", value: 1 }]);
+  const c = ex.checkpoint();
+  assert.equal(c.ok, false);
+  if (!c.ok) assert.match(c.reason, /完整 scope|scope/);
+});
+
+test("不完整 scope（空 owner / 非法版本）执行器 checkpoint → 拒绝", () => {
+  const exEmptyOwner = new SessionExecutor("s1", { ownerId: "", projectId: "p1", schemaVersion: 1 });
+  exEmptyOwner.executePythonBlock([{ name: "a", value: 1 }]);
+  assert.equal(exEmptyOwner.checkpoint().ok, false);
+
+  const exBadVer = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: -1 });
+  exBadVer.executePythonBlock([{ name: "a", value: 1 }]);
+  assert.equal(exBadVer.checkpoint().ok, false);
+});
+
 test("重启恢复：seq 更新的检查点被接受", () => {
   const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
   ex.executePythonBlock([{ name: "a", value: 1 }]);

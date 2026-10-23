@@ -167,6 +167,19 @@ export class SessionExecutor {
     };
   }
 
+  /**
+   * 是否具备「完整可信 scope」：ownerId 非空、projectId 已声明（可为 null）、
+   * schemaVersion 合法。只有完整 scope 才能生成「可恢复」的持久检查点。
+   * 未带 scope 构造的执行器只能当临时会话用，checkpoint() 会显式拒绝。
+   */
+  private scopeComplete(): boolean {
+    const s = this.state.scope;
+    if (typeof s.ownerId !== "string" || s.ownerId.trim() === "") return false;
+    if (s.projectId === undefined) return false;
+    if (!Number.isSafeInteger(s.schemaVersion) || s.schemaVersion < 0) return false;
+    return true;
+  }
+
   /** 读当前 namespace（跨块持久状态）。 */
   get namespace(): Record<string, unknown> {
     return this.state.namespace;
@@ -220,8 +233,16 @@ export class SessionExecutor {
     return { ok: true };
   }
 
-  /** 生成检查点：只允许可序列化 namespace，且快照做深度复制。 */
+  /** 生成检查点：只允许可序列化 namespace，且快照做深度复制。
+   * 只有完整可信 scope（owner 非空、project 已声明、版本合法）才允许生成「可恢复」检查点；
+   * 未带 scope 或 scope 不完整的执行器在此显式拒绝，不得生成一个 restore 必然拒绝的 checkpoint。 */
   checkpoint(): { ok: true; checkpoint: SessionCheckpoint } | { ok: false; reason: string } {
+    if (!this.scopeComplete()) {
+      return {
+        ok: false,
+        reason: "执行器缺少完整 scope（owner/project/版本），禁止生成可恢复检查点",
+      };
+    }
     for (const [name, value] of Object.entries(this.state.namespace)) {
       if (!isSerializable(value)) {
         return { ok: false, reason: `namespace 变量「${name}」不可序列化，禁止进入检查点` };
@@ -232,7 +253,7 @@ export class SessionExecutor {
       ok: true,
       checkpoint: {
         sessionId: this.state.sessionId,
-        ownerId: this.state.scope.ownerId || undefined,
+        ownerId: this.state.scope.ownerId,
         projectId: this.state.scope.projectId,
         schemaVersion: this.state.scope.schemaVersion,
         seq: this.state.seq,
