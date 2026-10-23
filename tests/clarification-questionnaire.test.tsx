@@ -44,11 +44,17 @@ const CARD: ClarificationCard = {
   ],
 };
 
-function render(card: ClarificationCard, state?: ClarificationState | null) {
+function render(
+  card: ClarificationCard,
+  state?: ClarificationState | null,
+  extra?: { unknown?: boolean; onResync?: () => void },
+) {
   return renderToStaticMarkup(
     h(ClarificationQuestionnaire, {
       card,
       state: state ?? null,
+      unknown: extra?.unknown,
+      onResync: extra?.onResync,
       onSubmit: async () => {},
     }),
   );
@@ -87,4 +93,26 @@ test("superseded 状态渲染已过期标记且只读", () => {
   const html = render(CARD, state);
   assert.match(html, /已过期/);
   assert.doesNotMatch(html, />提交</);
+});
+
+test("processing 状态给处理中反馈且不可再提交（答案已被认领）", () => {
+  const state: ClarificationState = { cardId: "card-1", status: "processing", submissionId: "attempt-1" };
+  const html = render(CARD, state);
+  assert.match(html, /处理中/);
+  assert.match(html, /处理中不可修改/);
+  assert.doesNotMatch(html, />提交</);
+  assert.doesNotMatch(html, /已提交/); // 不得把 processing 说成已完成
+});
+
+test("未知状态（GET 未确认）不冒充 pending：标记待同步并提供重新同步", () => {
+  const html = render(CARD, null, { unknown: true, onResync: () => {} });
+  assert.match(html, /状态待同步/);
+  assert.match(html, /重新同步/);
+  assert.doesNotMatch(html, />提交</);
+});
+
+test("未同步过的 live 卡片仍按 pending 可提交", () => {
+  const html = render(CARD, null);
+  assert.match(html, /提交/);
+  assert.doesNotMatch(html, /状态待同步/);
 });

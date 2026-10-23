@@ -78,8 +78,20 @@ export function describeValidationError(error: string): string {
 type QuestionnaireProps = {
   /** Server-loaded card (authoritative). */
   card: ClarificationCard;
-  /** Server-derived lifecycle state; undefined means "no history yet" (pending). */
+  /**
+   * Server-derived lifecycle state. `null`/undefined means the client has no
+   * authority yet and the card renders as pending (a card straight from the
+   * turn's own response); see `unknown` for the "authority said nothing" case.
+   */
   state?: ClarificationState | null;
+  /**
+   * The authoritative GET answered but carried no state for this card. Unknown
+   * is not pending: the card must not accept a submission until a later sync
+   * resolves it.
+   */
+  unknown?: boolean;
+  /** Re-read the thread from the server (offered while the state is unknown). */
+  onResync?: () => void;
   /** Perform the actual submission; resolves on success, rejects on failure. */
   onSubmit: (submission: ClarificationSubmission) => Promise<void>;
 };
@@ -90,14 +102,23 @@ type QuestionnaireProps = {
  * Renders single / multiple / text questions plus optional custom-answer inputs
  * from the server card (no hardcoded question set). Submits through the
  * dedicated clarification path (the parent routes the payload and skips
- * plan-lock classification + stale planId). Only `pending` cards are operable;
- * `submitted` shows read-only answers, `superseded` is inert and flagged.
+ * plan-lock classification + stale planId). Only `pending` cards are operable:
+ * `processing` keeps a "working on it" notice (the answer is claimed and must
+ * not be edited or re-submitted), `submitted` shows read-only answers,
+ * `superseded` is inert and flagged, and an unknown state stays locked until a
+ * sync resolves it.
  *
  * Submission identity: one submissionId per normalized content — retrying the
  * same answers reuses the id, changing any answer mints a new one (the server
  * resolves conflicts). Double-click is guarded while a submit is in flight.
  */
-export function ClarificationQuestionnaire({ card, state, onSubmit }: QuestionnaireProps) {
+export function ClarificationQuestionnaire({
+  card,
+  state,
+  unknown = false,
+  onResync,
+  onSubmit,
+}: QuestionnaireProps) {
   const [answers, setAnswers] = useState<DraftAnswers>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -106,7 +127,9 @@ export function ClarificationQuestionnaire({ card, state, onSubmit }: Questionna
   /** Guards against an unmounted/late resolve after the card was superseded. */
   const cardIdRef = useRef(card.id);
 
-  const status: ClarificationState["status"] = state?.status ?? "pending";
+  const status: ClarificationState["status"] | "unknown" = unknown
+    ? "unknown"
+    : (state?.status ?? "pending");
 
   // Switching cards (topic change / new conversation) resets the draft and any
   // pending error, so a stale draft cannot leak into a new card.
@@ -120,6 +143,8 @@ export function ClarificationQuestionnaire({ card, state, onSubmit }: Questionna
 
   const readOnly = status !== "pending";
   const superseded = status === "superseded";
+  const processing = status === "processing";
+  const unknownStatus = status === "unknown";
 
   /** Server-restored answers win over a local draft once submitted. */
   const submittedAnswers = useMemo<DraftAnswers | null>(() => {
@@ -189,7 +214,14 @@ export function ClarificationQuestionnaire({ card, state, onSubmit }: Questionna
       // submitted, which renders this read-only. Local draft is left intact so
       // a transient state lag still shows the user's own answers.
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : "提交失败，请重试。");
+      // The transport hands back the contract envelope; only the message text
+      // is retryability-agnostic, so the suffix comes from the `retryable` flag.
+      const error = e as { message?: string; retryable?: boolean } | null;
+      const text =
+        error && typeof error.message === "string" && error.message
+          ? error.message
+          : "提交失败，请重试。";
+      setSubmitError(error?.retryable ? `${text}（可重试）` : text);
     } finally {
       if (cardIdRef.current === card.id) setSubmitting(false);
     }
@@ -210,6 +242,17 @@ export function ClarificationQuestionnaire({ card, state, onSubmit }: Questionna
         ) : status === "submitted" ? (
           <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
             已提交
+          </span>
+        ) : processing ? (
+          <span
+            role="status"
+            className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+          >
+            处理中
+          </span>
+        ) : unknownStatus ? (
+          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+            状态待同步
           </span>
         ) : null}
       </div>
@@ -290,6 +333,27 @@ export function ClarificationQuestionnaire({ card, state, onSubmit }: Questionna
         })}
       </div>
 
+      {processing ? (
+        <p className="mt-2 text-xs text-amber-700 dark:text-amber-300" role="status">
+          答案已送达，正在生成下一步；处理中不可修改，也不会重复提交。
+        </p>
+      ) : null}
+      {unknownStatus ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <p className="text-xs text-muted-foreground">
+            暂未取到该卡片的服务端状态，为避免重复提交，先不可提交。
+          </p>
+          {onResync ? (
+            <button
+              type="button"
+              onClick={onResync}
+              className="rounded-md border border-sky-300 px-2 py-1 text-xs text-sky-800 hover:bg-sky-100 dark:border-sky-700 dark:text-sky-200 dark:hover:bg-sky-900/40"
+            >
+              重新同步
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {!readOnly ? (
         <div className="mt-2 flex items-center gap-2">
           <button
