@@ -140,6 +140,27 @@ export function isSerializable(value: unknown): boolean {
 /** 会话契约当前版本（服务端接入时与运行时一起断言）。 */
 export const SESSION_SCHEMA_VERSION = 1;
 
+/**
+ * 身份字段运行时校验：ownerId 非空字符串、projectId 显式 null 或非空字符串、
+ * schemaVersion 安全非负整数。缺字段（undefined）或类型非法（数字/对象/数组/空串）
+ * 一律 fail-closed —— 不能只靠 TS 签名，运行时坏值也必须拒绝。
+ */
+export function scopeFieldsValid(scope: Partial<Omit<SessionScope, "sessionId">>): { ok: true } | { ok: false; reason: string } {
+  if (scope.ownerId === undefined || typeof scope.ownerId !== "string" || scope.ownerId.trim() === "") {
+    return { ok: false, reason: "owner 身份非法（ownerId 须为非空字符串）" };
+  }
+  if (scope.projectId === undefined) {
+    return { ok: false, reason: "project 身份未声明（projectId 须为显式 null 或非空字符串）" };
+  }
+  if (scope.projectId !== null && (typeof scope.projectId !== "string" || scope.projectId.trim() === "")) {
+    return { ok: false, reason: "project 身份非法（projectId 须为显式 null 或非空字符串）" };
+  }
+  if (typeof scope.schemaVersion !== "number" || !Number.isSafeInteger(scope.schemaVersion) || scope.schemaVersion < 0) {
+    return { ok: false, reason: "契约版本非法（schemaVersion 须为安全非负整数）" };
+  }
+  return { ok: true };
+}
+
 /** 把 JSON 安全值深度复制一遍，断开与原 namespace 的所有引用，防止
  * 检查点之外的修改改变已批准快照（反之亦然）。isSerializable 已保证传入
  * 值只有 null/boolean/number/string/数组/纯对象，JSON 往返安全且能剥除
@@ -150,15 +171,26 @@ function deepCloneJsonSafe(value: unknown): unknown {
 
 export class SessionExecutor {
   private state: SessionState;
+  /** 构造时调用方传入的原始 scope（未做任何缺字段默认值填充），
+   * 用于 scopeComplete() 的 fail-closed 校验：缺字段/坏类型必须被拒，
+   * 不能靠 `?? null` / `?? 常量` 把缺字段冒充为完整可信身份。 */
+  private readonly providedScope?: Partial<Omit<SessionScope, "sessionId">>;
 
   constructor(sessionId: string, scope?: Partial<Omit<SessionScope, "sessionId">>) {
+    if (typeof sessionId !== "string" || sessionId.trim() === "") {
+      throw new Error("sessionId 非法（须为非空字符串）");
+    }
+    this.providedScope = scope;
+    // state.scope 仅作内部默认值持有（未提供 scope 时为退化形式）；
+    // 是否「完整可信」由 scopeComplete() 基于 providedScope（原始入参）判定，
+    // 不被下面的 ?? 默认值影响。
     this.state = {
       sessionId,
       scope: {
         sessionId,
         ownerId: scope?.ownerId ?? "",
-        projectId: scope?.projectId ?? null,
-        schemaVersion: scope?.schemaVersion ?? SESSION_SCHEMA_VERSION,
+        projectId: scope?.projectId === undefined ? null : scope.projectId,
+        schemaVersion: scope?.schemaVersion === undefined ? SESSION_SCHEMA_VERSION : scope.schemaVersion,
       },
       namespace: {},
       seq: 0,
@@ -168,16 +200,13 @@ export class SessionExecutor {
   }
 
   /**
-   * 是否具备「完整可信 scope」：ownerId 非空、projectId 已声明（可为 null）、
-   * schemaVersion 合法。只有完整 scope 才能生成「可恢复」的持久检查点。
-   * 未带 scope 构造的执行器只能当临时会话用，checkpoint() 会显式拒绝。
+   * 是否具备「完整可信 scope」：调用方显式提供 scope，且原始入参中 ownerId 非空字符串、
+   * projectId 显式 null 或非空字符串、schemaVersion 安全非负整数（不靠默认值填充）。
+   * 只有完整 scope 才能生成/恢复「可恢复」的持久检查点。
    */
   private scopeComplete(): boolean {
-    const s = this.state.scope;
-    if (typeof s.ownerId !== "string" || s.ownerId.trim() === "") return false;
-    if (s.projectId === undefined) return false;
-    if (!Number.isSafeInteger(s.schemaVersion) || s.schemaVersion < 0) return false;
-    return true;
+    if (this.providedScope === undefined || this.providedScope === null) return false;
+    return scopeFieldsValid(this.providedScope).ok;
   }
 
   /** 读当前 namespace（跨块持久状态）。 */
@@ -234,13 +263,14 @@ export class SessionExecutor {
   }
 
   /** 生成检查点：只允许可序列化 namespace，且快照做深度复制。
-   * 只有完整可信 scope（owner 非空、project 已声明、版本合法）才允许生成「可恢复」检查点；
-   * 未带 scope 或 scope 不完整的执行器在此显式拒绝，不得生成一个 restore 必然拒绝的 checkpoint。 */
+   * 只有调用方显式提供完整可信 scope（owner 非空、project 显式 null 或非空、版本合法）
+   * 才允许生成「可恢复」检查点；未带 scope 或 scope 不完整的执行器在此显式拒绝，
+   * 不得生成一个 restore 必然拒绝的 checkpoint。 */
   checkpoint(): { ok: true; checkpoint: SessionCheckpoint } | { ok: false; reason: string } {
     if (!this.scopeComplete()) {
       return {
         ok: false,
-        reason: "执行器缺少完整 scope（owner/project/版本），禁止生成可恢复检查点",
+        reason: "执行器缺少完整可信 scope（owner/project/版本），禁止生成可恢复检查点",
       };
     }
     for (const [name, value] of Object.entries(this.state.namespace)) {
@@ -266,6 +296,11 @@ export class SessionExecutor {
    * 并且身份必须匹配 —— 一个属于 A（session/owner/project/版本）的检查点
    * 绝不能恢复进 B 的执行器（单调 seq 不能替代身份绑定）。快照做深度复制。 */
   restore(checkpoint: SessionCheckpoint): SessionCheck {
+    // 执行器自身 scope 也必须完整可信：坏 scope（如 projectId 被运行时传成数字）
+    // 不得作为恢复目标，否则跨 scope 比对形同虚设。
+    if (!this.scopeComplete()) {
+      return { ok: false, reason: "执行器缺少完整可信 scope（owner/project/版本），禁止恢复检查点" };
+    }
     if (!Number.isSafeInteger(checkpoint.seq) || checkpoint.seq < 0) {
       return { ok: false, reason: `检查点序列号非法：${checkpoint.seq}` };
     }
@@ -280,7 +315,10 @@ export class SessionExecutor {
     if (checkpoint.projectId === undefined) {
       return { ok: false, reason: "检查点缺少 project 身份（projectId 未声明），禁止恢复" };
     }
-    if (!Number.isSafeInteger(checkpoint.schemaVersion) || (checkpoint.schemaVersion as number) < 0) {
+    if (checkpoint.projectId !== null && (typeof checkpoint.projectId !== "string" || checkpoint.projectId.trim() === "")) {
+      return { ok: false, reason: "检查点 project 身份非法（须为显式 null 或非空字符串），禁止恢复" };
+    }
+    if (typeof checkpoint.schemaVersion !== "number" || !Number.isSafeInteger(checkpoint.schemaVersion) || checkpoint.schemaVersion < 0) {
       return { ok: false, reason: "检查点缺少契约版本（schemaVersion 非法或缺失），禁止恢复" };
     }
     if (checkpoint.ownerId !== this.state.scope.ownerId) {

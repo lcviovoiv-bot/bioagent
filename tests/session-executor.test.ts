@@ -85,7 +85,7 @@ test("同语言间文件交接 → 拒绝（应共享内存）", () => {
  * ------------------------------------------------------------------ */
 
 test("检查点只存可序列化状态，seq 单调递增", () => {
-  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
+  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
   ex.executePythonBlock([{ name: "a", value: 1 }]);
   const c1 = ex.checkpoint();
   assert.equal(c1.ok, true);
@@ -117,14 +117,46 @@ test("不完整 scope（空 owner / 非法版本）执行器 checkpoint → 拒�
   assert.equal(exBadVer.checkpoint().ok, false);
 });
 
+// QC-01R3：projectId 运行时不接受数字/对象/数组等坏类型，也不能靠默认值冒充完整 scope。
+test("projectId 坏类型执行器 checkpoint → 拒绝（运行时校验，不能只靠 TS 签名）", () => {
+  // @ts-expect-error projectId 被 JS 调用方传成数字 42
+  const exNum = new SessionExecutor("s1", { ownerId: "u1", projectId: 42, schemaVersion: 1 });
+  exNum.executePythonBlock([{ name: "a", value: 1 }]);
+  assert.equal(exNum.checkpoint().ok, false);
+
+  // @ts-expect-error projectId 传成对象
+  const exObj = new SessionExecutor("s1", { ownerId: "u1", projectId: {}, schemaVersion: 1 });
+  assert.equal(exObj.checkpoint().ok, false);
+
+  // 缺 projectId（undefined）：不能靠 ?? null 冒充“显式无项目”
+  // @ts-expect-error projectId 缺失
+  const exMissing = new SessionExecutor("s1", { ownerId: "u1", schemaVersion: 1 });
+  exMissing.executePythonBlock([{ name: "a", value: 1 }]);
+  assert.equal(exMissing.checkpoint().ok, false);
+
+  // 缺 schemaVersion（undefined）：不能靠 ?? 常量冒充完整可信版本
+  // @ts-expect-error schemaVersion 缺失
+  const exMissingVer = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
+  exMissingVer.executePythonBlock([{ name: "a", value: 1 }]);
+  assert.equal(exMissingVer.checkpoint().ok, false);
+});
+
+test("显式合法 projectId:null 执行器 checkpoint → 正常通过", () => {
+  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: null, schemaVersion: 1 });
+  ex.executePythonBlock([{ name: "a", value: 1 }]);
+  const c = ex.checkpoint();
+  assert.equal(c.ok, true);
+  if (c.ok) assert.equal(c.checkpoint.projectId, null);
+});
+
 test("重启恢复：seq 更新的检查点被接受", () => {
-  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
+  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
   ex.executePythonBlock([{ name: "a", value: 1 }]);
   const c1 = ex.checkpoint();
   assert.equal(c1.ok, true);
   if (c1.ok) {
     // 模拟重启：新执行器用旧检查点恢复
-    const ex2 = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
+    const ex2 = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
     const r = ex2.restore(c1.checkpoint);
     assert.equal(r.ok, true);
     assert.equal(ex2.namespace["a"], 1);
@@ -132,7 +164,7 @@ test("重启恢复：seq 更新的检查点被接受", () => {
 });
 
 test("旧快照禁止回滚新状态（seq 不更新）", () => {
-  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
+  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
   ex.executePythonBlock([{ name: "a", value: 1 }]);
   const c1 = ex.checkpoint(); // seq=1
   assert.equal(c1.ok, true);
@@ -154,12 +186,12 @@ test("旧快照禁止回滚新状态（seq 不更新）", () => {
  * ------------------------------------------------------------------ */
 
 test("跨会话恢复拒绝：A 的检查点不能恢复进 B", () => {
-  const a = new SessionExecutor("A", { ownerId: "u1", projectId: "p1" });
+  const a = new SessionExecutor("A", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
   a.executePythonBlock([{ name: "x", value: 1 }]);
   const c = a.checkpoint();
   assert.equal(c.ok, true);
   if (c.ok) {
-    const b = new SessionExecutor("B", { ownerId: "u1", projectId: "p1" });
+    const b = new SessionExecutor("B", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
     const r = b.restore(c.checkpoint);
     assert.equal(r.ok, false);
     if (!r.ok) assert.match(r.reason, /会话/);
@@ -167,12 +199,12 @@ test("跨会话恢复拒绝：A 的检查点不能恢复进 B", () => {
 });
 
 test("跨 owner 恢复拒绝", () => {
-  const a = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
+  const a = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
   a.executePythonBlock([{ name: "x", value: 1 }]);
   const c = a.checkpoint();
   assert.equal(c.ok, true);
   if (c.ok) {
-    const b = new SessionExecutor("s1", { ownerId: "u2", projectId: "p1" });
+    const b = new SessionExecutor("s1", { ownerId: "u2", projectId: "p1", schemaVersion: 1 });
     const r = b.restore(c.checkpoint);
     assert.equal(r.ok, false);
     if (!r.ok) assert.match(r.reason, /owner/);
@@ -180,12 +212,12 @@ test("跨 owner 恢复拒绝", () => {
 });
 
 test("跨 project 恢复拒绝", () => {
-  const a = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
+  const a = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
   a.executePythonBlock([{ name: "x", value: 1 }]);
   const c = a.checkpoint();
   assert.equal(c.ok, true);
   if (c.ok) {
-    const b = new SessionExecutor("s1", { ownerId: "u1", projectId: "p2" });
+    const b = new SessionExecutor("s1", { ownerId: "u1", projectId: "p2", schemaVersion: 1 });
     const r = b.restore(c.checkpoint);
     assert.equal(r.ok, false);
     if (!r.ok) assert.match(r.reason, /project/);
@@ -235,7 +267,7 @@ test("projectId 显式 null 必须与执行器 scope 一致", () => {
 });
 
 test("快照深复制：恢复后篡改 namespace 不改已批准检查点", () => {
-  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
+  const ex = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
   ex.executePythonBlock([{ name: "nested", value: { deep: [1, 2, 3] } }]);
   const c = ex.checkpoint();
   assert.equal(c.ok, true);
@@ -250,12 +282,12 @@ test("快照深复制：恢复后篡改 namespace 不改已批准检查点", () 
 });
 
 test("快照深复制：恢复后修改恢复态不反向污染检查点", () => {
-  const src = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
+  const src = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
   src.executePythonBlock([{ name: "nested", value: { deep: [1, 2] } }]);
   const c = src.checkpoint();
   assert.equal(c.ok, true);
   if (c.ok) {
-    const ex2 = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1" });
+    const ex2 = new SessionExecutor("s1", { ownerId: "u1", projectId: "p1", schemaVersion: 1 });
     const r = ex2.restore(c.checkpoint);
     assert.equal(r.ok, true);
     const nested = (ex2.namespace["nested"] as { deep: number[] });

@@ -129,6 +129,28 @@ test("不完整 scope 创建持久检查点 → 拒绝", () => {
   assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: "p1", schemaVersion: 1.5 }).ok, false);
 });
 
+// QC-01R3：projectId/schemaVersion 运行时坏类型必须拒绝（不能只靠 TS 签名）。
+test("projectId 坏类型创建检查点 → 拒绝（运行时类型门禁）", () => {
+  const ns = { x: 1 };
+  // @ts-expect-error projectId 传成数字 42
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: 42, schemaVersion: 1 }).ok, false);
+  // @ts-expect-error projectId 传成对象
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: {}, schemaVersion: 1 }).ok, false);
+  // @ts-expect-error projectId 传成数组
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: ["p1"], schemaVersion: 1 }).ok, false);
+  // @ts-expect-error projectId 传成空串
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: "u1", projectId: "", schemaVersion: 1 }).ok, false);
+  // @ts-expect-error ownerId 传成数字
+  assert.equal(checkpointSessionState("s1", ns, 0, { ownerId: 123, projectId: "p1", schemaVersion: 1 }).ok, false);
+});
+
+// QC-01R3：显式合法 projectId:null 应正常通过。
+test("显式合法 projectId:null 创建检查点 → 通过", () => {
+  const r = checkpointSessionState("s1", { x: 1 }, 0, { ownerId: "u1", projectId: null, schemaVersion: 1 });
+  assert.equal(r.ok, true);
+  if (r.ok) assert.equal(r.checkpoint.projectId, null);
+});
+
 test("非法 seq（NaN/负/小数）→ 拒绝", () => {
   const scope = fullScope();
   assert.equal(checkpointSessionState("s1", { x: 1 }, NaN, scope).ok, false);
