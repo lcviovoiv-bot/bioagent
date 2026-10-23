@@ -1,36 +1,23 @@
-> **45号覆盖发布规则：本地检查通过后可自动push任务分支，提交加[skip ci]；合main由主控审查后串行自动执行。**
+# WorkBuddy-6 / WB-SCIENCE-09R：Python输入descriptor竞态与哈希同源
 
-# WorkBuddy-6 / WB-TOOLS-08：工具依赖CLI严格参数与诚实就绪状态
+2026-10-23 / V3.3。46号独立复审退修，取代本owner此前新包；未收到申领回执不记running。
 
-2026-10-23 / V3.1。状态 assigned_awaiting_ack；未收到回执不记running。
+base `e242f4cca16803f221f820f6854a9ed19c4699c7`；原PR #226，分支 `workbuddy/bioagent-scientific-input-gates-20261023`。
 
-patch-start：`47e63ae56cfdd64430cf26350b403e9a65704ac1`；分支 `workbuddy/bioagent-tool-readiness-20261023`；目标 `main`。来源候选 #234：`47e63ae56cfdd64430cf26350b403e9a65704ac1`。候选只代表已交付，不代表已验收或已合main。
+1. 暂停V3.1 tools234包，先在226heade242f4cca16803f221f820f6854a9ed19c4699c7修Python读取竞态，不混工具目录功能。
 
-## 任务与验收
+2. 已经用合成临时counts.csv在path检查后、open前换成hardlink，成功读到替换标记。必须对实际已打开descriptor做nlink/dev/ino/type与可信路径身份校验，支持环境用O_NOFOLLOW；不支持则诚实拒绝/unsupported。
 
-1. 科学输入226冻结待审。本包继续234精确head，先确认已知低优先级参数缺口是否仍存在：未知选项、缺值、重复冲突选项、非法路径不应被悄悄忽略；若已正确处理仅交核实证据，不强行改动。
+3. gzip解析、内容hash、raw hash/size必须追溯同一可信打开对象，不能_metrics按路径再打开另一文件。定义压缩原始字节与解压逻辑内容hash语义，拒绝竞态变化或保证快照。
 
-2. 冻结CLI参数文档及exit语义：inventory与strict区分；strict按真实status判断失败，不能凭进程exit0视为ready。参数错误非0且输出固定安全错误，不回显敏感输入/环境变量。
+4. 确定性hook覆盖检查后替换/父目录替换/解析后hash前替换、hardlink/symlink、gzip和受限OS；只用合成输入，绝不读真实密钥；不联网/安装/执行大科学任务。结构合格不等于来源/环境verified。
 
-3. 依赖状态来自当前指定环境的只读探测，不能用命令存在替代版本/运行环境证明；不访问或写生产、不联网安装，不启动大任务，不用fixture宣称科学输入validated。
+## 独占文件
 
-4. API严格权限与白名单输出；未经核验保留unverified/unsupported/missing，并带可解释原因。工具可用与参考数据库、输入、隔离执行各自状态不得混淆。
+- `scripts/biomni-audit/airway-input-inventory.py`
+- `tests/test_airway_input_inventory.py`
+- `src/lib/agent/airway-freeze.ts`
+- `tests/airway-freeze.test.ts`
+- `docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-6/`
 
-5. 使用本地子进程验证完整CLI输出/退出码，TS/API合同回归；记录OS及已安装解释器路径。真实Linux未验证如实保留，不以Windows合成结果外推天河可运行。
-
-## 独占写入文件
-
-- `src/lib/agent/biomni/tool-readiness.ts`
-- `src/app/api/ops/biomni/tool-readiness/route.ts`
-- `scripts/biomni-audit/tool-dependency-inventory.py`
-- `tests/biomni-tool-readiness.test.ts`
-- `tests/test_tool_dependency_inventory.py`
-- `docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-6/`
-
-## 执行与回执
-
-先回执 owner/task/worktree绝对路径/branch/完整base SHA/文件锁。你不是独自在仓库，禁止reset、clean或覆盖他人改动。一个身份同一时间只写一包；前包已冻结，主控要求退修时先暂停后继包，由主控决定锁迁移。不得自行更新15号或执行配置。
-
-只用已经安装的工具，禁止自动下载依赖/字体/浏览器；不操作生产数据库、真实资金、付费模型、HPC或外部账号。Prisma生成目录必须私有，DATABASE_URL必须绝对临时路径并保留继承库sentinel。遵守仓库AGENTS和相关Next文档。
-
-本地运行适用agent-guards命令，记录精确命令/退出码/运行环境和未验项，不冒充云端CI通过。提交信息包含 `[skip ci]`；禁止自动push/合main。交完整SHA、差异清单、原始证据和未验项，由主控决定推送/开PR/合并。缺前提可做只读核实和测试设计，不伪造交付。
+先回执worktree绝对路径/完整base/文件锁。你不是独自在仓库，不覆盖他人；一身份只写一包。不自动下载依赖/运行时/浏览器，不操作生产/HPC/资金/付费模型。Prisma必须私有，临时DB保留sentinel。适用本地检查通过可自动push，所有提交加[skip ci]，回执完整SHA/命令/退出码/未验项；合main由主控串行自动处理。不得自行修改15/42台账；缺共享文件权限报告主控，不越锁。

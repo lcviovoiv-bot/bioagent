@@ -1,0 +1,22 @@
+{
+  "merged": [
+    {
+      "pr": 231,
+      "head": "689260dec55ad6c17fa395c27c844e624dea78a4",
+      "merge_sha": "608ca7e67ad52e04a3860a86a8f0ac23f7796814"
+    },
+    {
+      "pr": 238,
+      "head": "f728565f74f7da5641c16d7aa300c4e22412d82f",
+      "merge_sha": "1c08ed1e8437bf780482dd1e5df4554bb92b47db"
+    },
+    {
+      "pr": 232,
+      "head": "fb6e4867d1f74021953b92df93e5fc6a754bb81b",
+      "merge_sha": "693c956e44f5c646007ede410a88a8c1cdd2d6ad"
+    }
+  ],
+  "main_head": "693c956e44f5c646007ede410a88a8c1cdd2d6ad",
+  "main_tree": "9a9c6398e476de687279c1a82550ae83d2eaa248",
+  "exact_validated_tree_match": true
+}
