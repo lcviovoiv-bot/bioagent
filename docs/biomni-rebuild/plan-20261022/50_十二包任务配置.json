@@ -1,0 +1,604 @@
+{
+  "schema_version": 3,
+  "revision": "V3.5",
+  "common_code_base": "67553d5183a18710f713d6b20aea49c08f604c03",
+  "pr_base_branch": "main",
+  "state_registry": "15_主控审查与派工.json",
+  "parallel_executors": 6,
+  "max_writing_jobs_per_executor": 1,
+  "owners": [
+    {
+      "id": "WB1A",
+      "owner": "WorkBuddy-1",
+      "title": "多话题动态澄清后端",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb1a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB1A.md",
+      "files": [
+        "src/lib/agent/dialogue-policy.ts",
+        "src/lib/agent/engine.ts",
+        "tests/dialogue-policy.test.ts",
+        "tests/chat-clarification-dynamic-boundary.test.ts",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB1A/"
+      ],
+      "tasks": [
+        "T05",
+        "T23"
+      ],
+      "packages": [
+        "W07",
+        "W13"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "WB2A",
+      "owner": "WorkBuddy-2",
+      "title": "原生登录与密码恢复UI",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb2a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB2A.md",
+      "files": [
+        "src/components/auth/login-panel.tsx",
+        "src/app/login/page.tsx",
+        "src/app/forgot-password/page.tsx",
+        "tests/auth-native-ui.test.tsx",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB2A/"
+      ],
+      "tasks": [
+        "T23"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "WB3A",
+      "owner": "WorkBuddy-3",
+      "title": "真实站内通知持久模型与API",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb3a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB3A.md",
+      "files": [
+        "prisma/schema.prisma",
+        "prisma/sql/20261023_notification_inbox_v1.sql",
+        "scripts/apply-biomni-schema.py",
+        "src/lib/notifications/service.ts",
+        "src/app/api/notifications/route.ts",
+        "src/app/api/notifications/[id]/route.ts",
+        "src/app/api/ops/biomni/notification-templates/route.ts",
+        "src/app/api/ops/biomni/notification-deliveries/route.ts",
+        "src/lib/ops/biomni/catalog.ts",
+        "src/lib/ops/biomni/console-data.ts",
+        "tests/notifications-api.test.ts",
+        "tests/test_notification_migration.py",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB3A/"
+      ],
+      "tasks": [
+        "T29",
+        "T38"
+      ],
+      "packages": [
+        "W17",
+        "W16"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "WB4A",
+      "owner": "WorkBuddy-4",
+      "title": "研究运行页报告ZIP事件接线",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": true,
+      "branch": "workbuddy/bioagent-v35-wb4a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB4A.md",
+      "files": [
+        "src/components/workbench/ResearchRunPane.tsx",
+        "tests/research-run-pane-downloads.test.tsx",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4A/"
+      ],
+      "tasks": [
+        "T14",
+        "T16",
+        "T23"
+      ],
+      "packages": [
+        "W09",
+        "W15",
+        "W13"
+      ],
+      "depends_on": [
+        "WB5A"
+      ]
+    },
+    {
+      "id": "WB5A",
+      "owner": "WorkBuddy-5",
+      "title": "有界SSE客户端与事件时间线",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb5a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB5A.md",
+      "files": [
+        "src/lib/agent/use-run-events.ts",
+        "src/lib/agent/run-event-client.ts",
+        "src/components/workbench/RunTimeline.tsx",
+        "tests/run-timeline-client.test.ts",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB5A/"
+      ],
+      "tasks": [
+        "T14",
+        "T23"
+      ],
+      "packages": [
+        "W09",
+        "W13"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "WB6A",
+      "owner": "WorkBuddy-6",
+      "title": "科学输入parse与hash同快照",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb6a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB6A.md",
+      "files": [
+        "scripts/biomni-audit/airway-input-inventory.py",
+        "tests/test_airway_input_inventory.py",
+        "src/lib/agent/airway-freeze.ts",
+        "tests/airway-freeze.test.ts",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB6A/"
+      ],
+      "tasks": [
+        "T17",
+        "T18"
+      ],
+      "packages": [
+        "W08",
+        "W09"
+      ],
+      "depends_on": []
+    },
+    {
+      "owner": "Qclaw-1",
+      "id": "QC-DIALOGUE-01R",
+      "title": "#220 前端对话收口并移除ChatPane的HeroUI",
+      "branch": "qclaw/bioagent-dialogue-ui-20261023",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "patch_start_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
+      "pr": 220,
+      "tasks": [
+        "T23"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-1.md",
+      "state": "released"
+    },
+    {
+      "owner": "Qclaw-2",
+      "id": "QC-UI-02",
+      "title": "旧工作台组件迁移停发：PR203已替换活动入口",
+      "branch": "qclaw/bioagent-workbench-native-ui-20261023",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "tasks": [
+        "T23",
+        "T24"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-2.md",
+      "state": "released"
+    },
+    {
+      "owner": "Qclaw-3",
+      "id": "QC-UI-03",
+      "title": "登录与全局视觉迁移，统一Biomni样式",
+      "branch": "qclaw/bioagent-theme-auth-native-20261023",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "tasks": [
+        "T23",
+        "T33"
+      ],
+      "packages": [
+        "W13",
+        "W12"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-3.md",
+      "state": "released"
+    }
+  ],
+  "task_packages": [
+    {
+      "id": "WB1A",
+      "owner": "WorkBuddy-1",
+      "title": "多话题动态澄清后端",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb1a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB1A.md",
+      "files": [
+        "src/lib/agent/dialogue-policy.ts",
+        "src/lib/agent/engine.ts",
+        "tests/dialogue-policy.test.ts",
+        "tests/chat-clarification-dynamic-boundary.test.ts",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB1A/"
+      ],
+      "tasks": [
+        "T05",
+        "T23"
+      ],
+      "packages": [
+        "W07",
+        "W13"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "WB1B",
+      "owner": "WorkBuddy-1",
+      "title": "真实工作台多轮浏览器",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": true,
+      "branch": "workbuddy/bioagent-v35-wb1b-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB1B.md",
+      "files": [
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "tests/biomni-active-clarification.test.tsx",
+        "tests/browser/v35-wb1/",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB1B/"
+      ],
+      "tasks": [
+        "T05",
+        "T23"
+      ],
+      "packages": [
+        "W07",
+        "W13"
+      ],
+      "depends_on": [
+        "WB1A"
+      ]
+    },
+    {
+      "id": "WB2A",
+      "owner": "WorkBuddy-2",
+      "title": "原生登录与密码恢复UI",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb2a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB2A.md",
+      "files": [
+        "src/components/auth/login-panel.tsx",
+        "src/app/login/page.tsx",
+        "src/app/forgot-password/page.tsx",
+        "tests/auth-native-ui.test.tsx",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB2A/"
+      ],
+      "tasks": [
+        "T23"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "WB2B",
+      "owner": "WorkBuddy-2",
+      "title": "清除HeroUI及统一Codex浅色",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": true,
+      "branch": "workbuddy/bioagent-v35-wb2b-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB2B.md",
+      "files": [
+        "src/app/globals.css",
+        "package.json",
+        "package-lock.json",
+        "pnpm-lock.yaml",
+        "tests/heroui-login.test.ts",
+        "tests/heroui-adopt-wave.test.ts",
+        "tests/heroui-removal.test.ts",
+        "tests/workbench-native-ui.test.tsx",
+        "src/components/workbench/ChatPane.tsx",
+        "src/components/workbench/Workbench.tsx",
+        "src/components/workbench/WorkflowPipeline.tsx",
+        "src/components/workbench/PlanSummaryList.tsx",
+        "src/components/workbench/PlanPane.tsx",
+        "src/components/workbench/PipelineCatalog.tsx",
+        "src/components/workbench/JobsPane.tsx",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB2B/"
+      ],
+      "tasks": [
+        "T23"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "depends_on": [
+        "WB2A"
+      ]
+    },
+    {
+      "id": "WB3A",
+      "owner": "WorkBuddy-3",
+      "title": "真实站内通知持久模型与API",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb3a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB3A.md",
+      "files": [
+        "prisma/schema.prisma",
+        "prisma/sql/20261023_notification_inbox_v1.sql",
+        "scripts/apply-biomni-schema.py",
+        "src/lib/notifications/service.ts",
+        "src/app/api/notifications/route.ts",
+        "src/app/api/notifications/[id]/route.ts",
+        "src/app/api/ops/biomni/notification-templates/route.ts",
+        "src/app/api/ops/biomni/notification-deliveries/route.ts",
+        "src/lib/ops/biomni/catalog.ts",
+        "src/lib/ops/biomni/console-data.ts",
+        "tests/notifications-api.test.ts",
+        "tests/test_notification_migration.py",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB3A/"
+      ],
+      "tasks": [
+        "T29",
+        "T38"
+      ],
+      "packages": [
+        "W17",
+        "W16"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "WB3B",
+      "owner": "WorkBuddy-3",
+      "title": "Go权威账务真实caller组合",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": true,
+      "branch": "workbuddy/bioagent-v35-wb3b-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB3B.md",
+      "files": [
+        "src/lib/billing/plan-confirm-freeze.ts",
+        "src/lib/agent/runtime/billing.ts",
+        "src/lib/payments/control-credit.ts",
+        "tests/go-authoritative-caller-matrix.test.ts",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB3B/"
+      ],
+      "tasks": [
+        "T26",
+        "T28"
+      ],
+      "packages": [
+        "W03",
+        "W16"
+      ],
+      "depends_on": [
+        "WB3A"
+      ]
+    },
+    {
+      "id": "WB4A",
+      "owner": "WorkBuddy-4",
+      "title": "研究运行页报告ZIP事件接线",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": true,
+      "branch": "workbuddy/bioagent-v35-wb4a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB4A.md",
+      "files": [
+        "src/components/workbench/ResearchRunPane.tsx",
+        "tests/research-run-pane-downloads.test.tsx",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4A/"
+      ],
+      "tasks": [
+        "T14",
+        "T16",
+        "T23"
+      ],
+      "packages": [
+        "W09",
+        "W15",
+        "W13"
+      ],
+      "depends_on": [
+        "WB5A"
+      ]
+    },
+    {
+      "id": "WB4B",
+      "owner": "WorkBuddy-4",
+      "title": "浏览器真实下载与越权验收",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": true,
+      "branch": "workbuddy/bioagent-v35-wb4b-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB4B.md",
+      "files": [
+        "tests/browser/v35-wb4/",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4B/"
+      ],
+      "tasks": [
+        "T16",
+        "T38"
+      ],
+      "packages": [
+        "W15",
+        "W16"
+      ],
+      "depends_on": [
+        "WB4A"
+      ]
+    },
+    {
+      "id": "WB5A",
+      "owner": "WorkBuddy-5",
+      "title": "有界SSE客户端与事件时间线",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb5a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB5A.md",
+      "files": [
+        "src/lib/agent/use-run-events.ts",
+        "src/lib/agent/run-event-client.ts",
+        "src/components/workbench/RunTimeline.tsx",
+        "tests/run-timeline-client.test.ts",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB5A/"
+      ],
+      "tasks": [
+        "T14",
+        "T23"
+      ],
+      "packages": [
+        "W09",
+        "W13"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "WB5B",
+      "owner": "WorkBuddy-5",
+      "title": "批准执行链只读参考库合同",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": true,
+      "branch": "workbuddy/bioagent-v35-wb5b-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB5B.md",
+      "files": [
+        "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+        "src/lib/references/registry.ts",
+        "src/lib/references/readonly-mount.ts",
+        "services/biomni-worker/worker.ts",
+        "services/biomni-worker/adapter.ts",
+        "src/lib/agent/runtime/reference-mounts.ts",
+        "tests/agent-runtime-reference-mounts.test.ts",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB5B/"
+      ],
+      "tasks": [
+        "T19",
+        "T24"
+      ],
+      "packages": [
+        "W10",
+        "W13"
+      ],
+      "depends_on": [
+        "WB5A",
+        "WB6A"
+      ]
+    },
+    {
+      "id": "WB6A",
+      "owner": "WorkBuddy-6",
+      "title": "科学输入parse与hash同快照",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb6a-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB6A.md",
+      "files": [
+        "scripts/biomni-audit/airway-input-inventory.py",
+        "tests/test_airway_input_inventory.py",
+        "src/lib/agent/airway-freeze.ts",
+        "tests/airway-freeze.test.ts",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB6A/"
+      ],
+      "tasks": [
+        "T17",
+        "T18"
+      ],
+      "packages": [
+        "W08",
+        "W09"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "WB6B",
+      "owner": "WorkBuddy-6",
+      "title": "天河smoke提交未知与生命周期",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "requires_resigned_base": true,
+      "branch": "workbuddy/bioagent-v35-wb6b-20261023",
+      "pr_base_branch": "main",
+      "document": "agents/v35/WB6B.md",
+      "files": [
+        "scripts/tianhe-yh-smoke.ts",
+        "scripts/tianhe-yh-smoke.sh",
+        "tests/tianhe-yh-smoke.test.ts",
+        "tests/fixtures/v35-tianhe-smoke/",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB6B/"
+      ],
+      "tasks": [
+        "T22"
+      ],
+      "packages": [
+        "W10"
+      ],
+      "depends_on": [
+        "WB6A"
+      ]
+    }
+  ],
+  "registered_executor_identities": [
+    "WorkBuddy-1",
+    "WorkBuddy-2",
+    "WorkBuddy-3",
+    "WorkBuddy-4",
+    "WorkBuddy-5",
+    "WorkBuddy-6",
+    "Qclaw-1",
+    "Qclaw-2",
+    "Qclaw-3"
+  ],
+  "active_executor_identities": [
+    "WorkBuddy-1",
+    "WorkBuddy-2",
+    "WorkBuddy-3",
+    "WorkBuddy-4",
+    "WorkBuddy-5",
+    "WorkBuddy-6"
+  ],
+  "released_owners": [
+    "Qclaw-1",
+    "Qclaw-2",
+    "Qclaw-3",
+    "Hermes"
+  ],
+  "dependency_installation": "authorized task-needed installs; exact versions and purpose; package/lock writes only WB2B"
+}

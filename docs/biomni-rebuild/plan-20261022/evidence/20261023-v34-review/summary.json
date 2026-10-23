@@ -1,0 +1,174 @@
+{
+  "captured_at": "2026-10-23T23:28:47+08:00",
+  "merge": {
+    "merges": [
+      {
+        "pr": 249,
+        "head": "7cd7ef8061b069091949b0f2fca7f58edd690031",
+        "merge_sha": "dfe748019c8503eac3eb5d8ccc91bec282e0ae71"
+      },
+      {
+        "pr": 248,
+        "head": "59a3a9e3bd66ce8398824547d08f4ae1afc50fa5",
+        "merge_sha": "829d16c0e9e5bfc223bf54b5e83dc5e30c04a63b"
+      },
+      {
+        "pr": 247,
+        "head": "4f7eb7e9c1bb398c5513705572e7957ae7c25ecf",
+        "merge_sha": "c1a38931c3a9f090fd334ea1d0faf9d2d03f303c"
+      },
+      {
+        "pr": 244,
+        "head": "6e3a548011cb329e5ba3b17e98dad60750dc8f48",
+        "merge_sha": "53c806c4514ef99f987b5c6b6e5134d0bfb81198"
+      },
+      {
+        "pr": 245,
+        "head": "7693992803c3b5b6016098be84339f674111e695",
+        "merge_sha": "ae1dbf214a18664f7d16b656797fbe7a2b35f3ea"
+      },
+      {
+        "pr": 241,
+        "head": "f4f83b753995caf83228676526a48f88772798d2",
+        "merge_sha": "c47b6322456a0908af913059ff97590e0921d43e"
+      },
+      {
+        "pr": 242,
+        "head": "942420f82679b8af876d09d8464060bdf401f88c",
+        "merge_sha": "8bf5d4f4c4f7875465db724746bc3740faca5297"
+      },
+      {
+        "pr": 243,
+        "head": "d3b272b3bee5ed7beec84c499c02ccf5f2f4d9c5",
+        "merge_sha": "ede3e7c9f6878a202a032bdf2c82f93e27213d55"
+      },
+      {
+        "pr": 250,
+        "head": "7a6ae6757c62cfbced0b26e50a6619e7a8c1d0ef",
+        "merge_sha": "9f7109d9c8a1b7813004be8f91253719033c76b1"
+      },
+      {
+        "pr": 251,
+        "head": "f2017d5581c2b71ce5c511a48888d74a557507ce",
+        "merge_sha": "67553d5183a18710f713d6b20aea49c08f604c03"
+      }
+    ],
+    "main": "67553d5183a18710f713d6b20aea49c08f604c03",
+    "tree": "f49c17b511381310ff81351abaacb5496f07693e",
+    "tree_matches_tested_combination": true
+  },
+  "checks": {
+    "tree": "f49c17b511381310ff81351abaacb5496f07693e",
+    "node": {
+      "total": 174,
+      "pass": 173,
+      "fail": 0,
+      "skip": 1
+    },
+    "python": {
+      "total": 56,
+      "skip": 5,
+      "fail": 0
+    },
+    "matrix": {
+      "pass": 11,
+      "sentinel_unchanged": true
+    },
+    "tsc_exit": 0,
+    "production_build_exit": 0,
+    "build_command": "node node_modules/next/dist/bin/next build --webpack",
+    "build_warning": "existing module.createRequire parser warnings in src/lib/plot/isolated.ts",
+    "limits": "Windows file symlink cases skipped; no actual scientific dataset, Linux isolation, production or paid provider validation",
+    "evidence": "evidence/20261023-v34-review/summary.json"
+  },
+  "remaining_findings": [
+    {
+      "id": "CTRL-201-terminal",
+      "pr": 201,
+      "task": "T22",
+      "priority": "P1",
+      "location": "scripts/hpc-smoke/smoke_success.sh:61",
+      "problem": "超时或错误终态后可能由最后tail返回0；fail/cancel类似",
+      "repro": "terminal FAILED或60轮超时后仍继续tail；tail成功则脚本成功",
+      "fix": "终态与ExitCode明确断言；超时/鉴权/命令失败非0；stub ssh负例",
+      "head_sha": "730b842c50dcd945ae0d9fe42443a2986ed0f5bc",
+      "current_head": "b87d607a4d41d4d6f33ec7a316b6433ea344e93c",
+      "review_status": "current main source has terminal/hash/persist fixes; historical live claim remains unverified, not reissued as current bug"
+    },
+    {
+      "id": "CTRL-201-evidence",
+      "pr": 201,
+      "task": "T22",
+      "priority": "P2",
+      "location": "scripts/hpc-smoke/smoke_success.sh:33",
+      "problem": "产物写死HOME路径、未下载校验；resume读的submitted.json未由submit持久化",
+      "repro": "HPC_SMOKE_OUT覆盖只改变提交路径；resume缺状态文件；EVIDENCE正文无可定位原始runlog",
+      "fix": "唯一run目录、stage脚本到远端、原子持久externalId、真实回收hash及断进程重启；历史live声明单列待核",
+      "head_sha": "730b842c50dcd945ae0d9fe42443a2986ed0f5bc",
+      "current_head": "b87d607a4d41d4d6f33ec7a316b6433ea344e93c",
+      "review_status": "current main source has terminal/hash/persist fixes; historical live claim remains unverified, not reissued as current bug"
+    },
+    {
+      "id": "CTRL-208-mount-wiring",
+      "pr": 208,
+      "task": "T19",
+      "priority": "P2",
+      "location": "src/lib/references/readonly-mount.ts:196",
+      "problem": "resolveReadonlyMount未强制实际manifest核验；hash helper仅比较调用方字符串",
+      "repro": "离线入口可仅给格式正确hash得到spec，未调用验证helper；无真实生产调用点",
+      "fix": "接到可信registry/实际字节；任意string或boolean不能充当proof；主控接worker/schema共享文件",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b",
+      "review_status": "214 closes missing-argument helper gate only; no production mount caller; real routes still reject references"
+    },
+    {
+      "id": "CTRL-214-checkpoint-creation",
+      "pr": 216,
+      "task": "T08",
+      "priority": "P2",
+      "location": "src/lib/agent/runtime/session-executor.ts:154-180",
+      "problem": "constructor保留外部scope引用；外部将非法project改为null后校验放行，却输出旧project42",
+      "repro": "owner-only scope、owner+version缺project、projectId42 checkpoint均ok，主控精确源码实测",
+      "fix": "QC01R3校验显式字段存在及运行时身份类型；31",
+      "head_sha": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606",
+      "current_head": "bbef06825d49cbb118bd7daefa971a36ba545119",
+      "review_status": "52 tests pass but external mutable scope counterexample remains; constructor snapshot must match checkpoint identity"
+    },
+    {
+      "id": "CTRL-213-hardlink-input",
+      "pr": 213,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:202",
+      "problem": "合成敏感源硬链接放普通目录仍可能被读",
+      "repro": "路径过滤不能识别硬链接原始敏感位置；只做代码审查未触真实敏感文件",
+      "fix": "主控待办：明确可信输入身份/链接边界，合成负例",
+      "head_sha": "84a5d18bbf9f3d606e1c50c1d9c13f9424173a86"
+    },
+    {
+      "id": "CTRL-220-abort",
+      "pr": 220,
+      "task": "T23",
+      "priority": "P1",
+      "location": "src/components/workbench/ChatPane.tsx:568",
+      "problem": "abort不settle提交Promise，finally且受旧epoch约束，后续会话提交守卫残留",
+      "repro": "提交中切线程导致clarificationSubmittingRef保持true",
+      "fix": "显式settle/abort清理绑定本轮token，实际交互验证新线程可提交",
+      "head_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
+      "review_status": "static_control_flow_review; dynamic_failure_not_yet_reproduced",
+      "evidence": "34_220与221精确复审.md",
+      "current_scope_assessment": "Historical candidate legacy ChatPane path; current main does not route here. Review reusable helper behavior before integrating into active ChatView; do not label active UI corrected from this PR alone."
+    },
+    {
+      "id": "CTRL-247-inplace-snapshot",
+      "pr": 247,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py",
+      "problem": "Same opened inode may change between parse and separate raw hashing; actual read-byte count can diverge from initial stat",
+      "fix": "WB6A deterministic mutation reproduction and single-stream/private bounded snapshot; no execution capability claims",
+      "review_status": "preexisting_not_expanded_by_247_cli_only_assigned_WB6A"
+    }
+  ],
+  "external_log_directory": "D:\\Bioserver\\hermes207-review-20261022",
+  "claim": "Finite local combination validated; no production/scientific/full agent-guards acceptance implied"
+}

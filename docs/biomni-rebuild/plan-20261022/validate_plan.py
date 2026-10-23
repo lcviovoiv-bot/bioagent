@@ -108,6 +108,49 @@ for d in control['dispatches']:
         require(not any(overlaps(path,other) for other in control['coordinator_exclusive']),'shared file assigned to external lane')
         assigned_paths[path]=d['owner']
 require(control['open_findings']==plan['open_review_findings'],'generated current findings disagree with coordinator')
+if configuration.get('revision')=='V3.5':
+    require('dispatch_queue' in control,'V3.5 queue is mandatory')
+if 'dispatch_queue' in control:
+    queue=control['dispatch_queue']; qmap={x['id']:x for x in queue}
+    specs=configuration.get('task_packages',[]); smap={x['id']:x for x in specs}
+    expected={f'WB{i}{phase}' for i in range(1,7) for phase in 'AB'}
+    require(len(queue)==len(qmap)==len(specs)==len(smap)==12 and set(qmap)==set(smap)==expected,'twelve unique queued packages required')
+    dag(queue,'id','depends_on')
+    all_paths={}
+    for item in queue:
+        task=item['id']; cfg=smap[task]; owner=f'WorkBuddy-{task[2]}'
+        require(item['owner']==cfg['owner']==owner,'queue owner mismatch')
+        for field,other in [('exclusive_roots','files'),('base_sha','base_sha'),('document','document'),('depends_on','depends_on'),('canonical_tasks','tasks'),('canonical_packages','packages'),('branch_proposal','branch'),('requires_resigned_base','requires_resigned_base')]:
+            require(item[field]==cfg[other],f'{task} queue/config mismatch {field}')
+        require(re.fullmatch('[a-f0-9]{40}',item['base_sha']) is not None,'queue exact base')
+        require(item['state'] in ['assigned_awaiting_ack','claimed','running','awaiting_review','completed','blocked','released'],'queue state')
+        require((ROOT/item['document']).exists(),'missing queued brief')
+        require(set(item['canonical_tasks']) <= {t for package in item['canonical_packages'] for t in wmap[package]['tasks']},'queue package coverage')
+        if item['state'] in ['claimed','running','awaiting_review','completed']:
+            require(item.get('ack_evidence') and item.get('branch') and item.get('worktree'),'queued active acknowledgment missing')
+        if task.endswith('B'):
+            require(task[:-1]+'A' in item['depends_on'],'B must depend on own A')
+        require(item['requires_resigned_base']==bool(item['depends_on']),'dependency base must be re-signed')
+        if item['depends_on'] and item['state'] not in ['blocked','released']:
+            require(all(qmap[x]['state']=='completed' for x in item['depends_on']) and item.get('base_release_evidence'),'dependent package has no explicit integrated base release')
+        for path in item['exclusive_roots']:
+            require(not any(overlaps(path,prior) for prior in all_paths),f'twelve-package ownership overlap {path}')
+            require(not any(overlaps(path,prior) for prior in control['coordinator_exclusive']),f'queued coordinator-owned file {path}')
+            all_paths[path]=task
+    for owner in [f'WorkBuddy-{i}' for i in range(1,7)]:
+        require(sum(x['owner']==owner for x in queue)==2,'two packages per owner')
+        require(sum(x['owner']==owner and x['state'] in ['claimed','running','awaiting_review'] for x in queue)<=1,'multiple writing jobs per owner')
+        current=next(d for d in control['dispatches'] if d['owner']==owner)
+        authoritative=qmap[current['id']]
+        for field in ['owner','state','base_sha','document','exclusive_roots','canonical_tasks','canonical_packages']:
+            require(current[field]==authoritative[field],f'current dispatch/queue mismatch {owner} {field}')
+    require(qmap['WB5A']['id'] in qmap['WB4A']['depends_on'],'event integration dependency')
+    require('WB6A' in qmap['WB5B']['depends_on'],'mount/input snapshot dependency')
+    for name in ['48_V34主控复审与合并.md','49_十二包并行执行令.md',*[x['document'] for x in queue]]:
+        text=(ROOT/name).read_text(encoding='utf-8')
+        for target in re.findall(r'\]\(([^)]+)\)',text):
+            if target.startswith(('http://','https://','#')):continue
+            require((ROOT/name).parent.joinpath(target.split('#',1)[0]).exists(),f'{name}: missing link {target}')
 require(len({f['id'] for f in control['open_findings']})==len(control['open_findings']),'duplicate current finding IDs')
 for name in ['README.md','08_最新执行总计划.md','11_AGENT派工与交接.md','17_主控盘点与推进顺序.md','18_WorkBuddy任务书.md','19_Qclaw任务书.md','21_WB02启动令.md','22_Qclaw分支裁定.md','23_Hermes任务书.md','24_WB02b与WB03启动令.md','27_三线下一包启动令.md','31_WB03R2与QC01R3启动令.md']:
     text=(ROOT/name).read_text(encoding='utf-8')
