@@ -389,7 +389,6 @@ export async function supersedePendingCards(input: {
         WHERE "id" = ${record.messageId}
           AND "conversationId" = ${input.conversationId}
           AND "payload" = ${record.rawPayload}
-          AND json_extract("payload", '$.clarification.status') = 'pending'
           AND "Message".rowid < (
             SELECT boundary.rowid FROM "Message" AS boundary
             WHERE boundary."id" = ${input.beforeMessageId}

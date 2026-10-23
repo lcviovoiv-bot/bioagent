@@ -847,6 +847,8 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
       for (const beforeMessageId of ["missing-boundary", foreign.id]) {
         assert.equal(await state.supersedePendingCards({ userId: OWNER, conversationId: thread.id, beforeMessageId }), 0);
       }
+      const ownBoundary = await prisma.message.create({ data: { conversationId: thread.id, role: "assistant", content: "own result" } });
+      assert.equal(await state.supersedePendingCards({ userId: INTRUDER, conversationId: thread.id, beforeMessageId: ownBoundary.id }), 0);
       const records = await state.listClarificationRecords({ userId: OWNER, conversationId: thread.id });
       assert.equal(records.find((r) => r.card.id === cardId)?.record.status, "pending");
     } finally { await prisma.$disconnect(); }
