@@ -1,0 +1,121 @@
+TAP version 13
+# Subtest: QC-UI-03 login panel is native
+    # Subtest: imports the in-repo primitives instead of HeroUI
+    ok 1 - imports the in-repo primitives instead of HeroUI
+      ---
+      duration_ms: 12.8353
+      type: 'test'
+      ...
+    # Subtest: carries no HeroUI-only API or compound component
+    ok 2 - carries no HeroUI-only API or compound component
+      ---
+      duration_ms: 4.9929
+      type: 'test'
+      ...
+    # Subtest: keeps the credential routing and session write
+    ok 3 - keeps the credential routing and session write
+      ---
+      duration_ms: 2.3229
+      type: 'test'
+      ...
+    # Subtest: keeps the SMS row policy: shown only on the code tab
+    ok 4 - keeps the SMS row policy: shown only on the code tab
+      ---
+      duration_ms: 3.1289
+      type: 'test'
+      ...
+    # Subtest: keeps password visibility toggle accessible and keyboard reachable
+    ok 5 - keeps password visibility toggle accessible and keyboard reachable
+      ---
+      duration_ms: 4.0069
+      type: 'test'
+      ...
+    # Subtest: keeps landmarks: labelled inputs, alert role for errors, focus ring
+    ok 6 - keeps landmarks: labelled inputs, alert role for errors, focus ring
+      ---
+      duration_ms: 2.5912
+      type: 'test'
+      ...
+    # Subtest: never prints an administrator credential on the page
+    ok 7 - never prints an administrator credential on the page
+      ---
+      duration_ms: 5.2696
+      type: 'test'
+      ...
+    1..7
+ok 1 - QC-UI-03 login panel is native
+  ---
+  duration_ms: 41.8394
+  type: 'suite'
+  ...
+# Subtest: QC-UI-03 forgot-password page is native
+    # Subtest: carries no HeroUI import or API
+    ok 1 - carries no HeroUI import or API
+      ---
+      duration_ms: 5.7043
+      type: 'test'
+      ...
+    # Subtest: keeps the reset flow: sms issue, mismatch guard, timed resend
+    ok 2 - keeps the reset flow: sms issue, mismatch guard, timed resend
+      ---
+      duration_ms: 2.2356
+      type: 'test'
+      ...
+    # Subtest: keeps four labelled fields and an alert region
+    ok 3 - keeps four labelled fields and an alert region
+      ---
+      duration_ms: 5.4037
+      type: 'test'
+      ...
+    1..3
+ok 2 - QC-UI-03 forgot-password page is native
+  ---
+  duration_ms: 14.8924
+  type: 'suite'
+  ...
+# Subtest: QC-UI-03 global stylesheet drops the HeroUI layer
+    # Subtest: no longer imports the HeroUI style entry
+    ok 1 - no longer imports the HeroUI style entry
+      ---
+      duration_ms: 4.2176
+      type: 'test'
+      ...
+    # Subtest: drops the HeroUI-only fallbacks
+    ok 2 - drops the HeroUI-only fallbacks
+      ---
+      duration_ms: 1.9721
+      type: 'test'
+      ...
+    # Subtest: pins the user-specified Codex light surfaces
+    ok 3 - pins the user-specified Codex light surfaces
+      ---
+      duration_ms: 1.8243
+      type: 'test'
+      ...
+    # Subtest: keeps the shadcn token names the other lanes rely on
+    ok 4 - keeps the shadcn token names the other lanes rely on
+      ---
+      duration_ms: 1.3028
+      type: 'test'
+      ...
+    # Subtest: never uses the surface tint --muted as text colour
+    ok 5 - never uses the surface tint --muted as text colour
+      ---
+      duration_ms: 1.9996
+      type: 'test'
+      ...
+    1..5
+ok 3 - QC-UI-03 global stylesheet drops the HeroUI layer
+  ---
+  duration_ms: 12.0996
+  type: 'suite'
+  ...
+1..3
+# tests 15
+# suites 3
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3880.4805

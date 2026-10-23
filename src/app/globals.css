@@ -1,8 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* HeroUI v3 — after Tailwind; BioGenius :root below wins shared token names */
-@import "@heroui/styles";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -168,22 +166,10 @@
   }
 }
 
-/* Unlayered so it wins HeroUI .typography--color-muted { @apply text-muted }
-   BioGenius --muted is a surface tint (#f8fafc); captions need --muted-foreground. */
-.typography--color-muted {
-  color: var(--muted-foreground) !important;
-}
-
-/* HeroUI falls back to --muted for input placeholders (--field-placeholder:
-   var(--muted)), but BioGenius --muted is a near-white surface tint, which made
-   placeholders invisible on white inputs. Pin placeholders to muted-foreground
-   levels instead. */
-:root {
-  --field-placeholder: #94a3b8; /* slate-400 */
-}
-.dark {
-  --field-placeholder: #64748b; /* slate-500 */
-}
+/* Muted text is always --muted-foreground.
+   --muted itself is a near-white surface tint (#edf0f0), so using it for text
+   made captions unreadable. Native elements (p/span/label) carry the token
+   directly; no third-party typography class is involved any more. */
 
 .pressable {
   transition: transform 100ms ease-out, opacity 100ms ease-out;

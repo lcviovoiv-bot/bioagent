@@ -1,0 +1,18 @@
+src/app/api/organizations/[organizationId]/members/route.ts(51,41): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'AuditDb'.
+  Property 'organizationAuditEvent' is missing in type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' but required in type 'AuditDb'.
+src/app/api/organizations/[organizationId]/members/route.ts(78,53): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'AuditDb'.
+  Property 'organizationAuditEvent' is missing in type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' but required in type 'AuditDb'.
+src/app/api/organizations/[organizationId]/members/route.ts(96,41): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'AuditDb'.
+  Property 'organizationAuditEvent' is missing in type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' but required in type 'AuditDb'.
+src/app/api/organizations/[organizationId]/members/route.ts(109,39): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'AuditDb'.
+  Property 'organizationAuditEvent' is missing in type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' but required in type 'AuditDb'.
+src/app/api/organizations/[organizationId]/summary/route.ts(40,53): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'AuditDb'.
+  Property 'organizationAuditEvent' is missing in type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' but required in type 'AuditDb'.
+src/app/api/organizations/[organizationId]/summary/route.ts(65,41): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'AuditDb'.
+  Property 'organizationAuditEvent' is missing in type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' but required in type 'AuditDb'.
+src/app/api/organizations/[organizationId]/summary/route.ts(80,39): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'AuditDb'.
+  Property 'organizationAuditEvent' is missing in type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' but required in type 'AuditDb'.
+src/lib/organizations/scoped-audit.ts(124,42): error TS2344: Type '"$queryRaw" | "organizationAuditEvent"' does not satisfy the constraint 'keyof PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+  Type '"organizationAuditEvent"' is not assignable to type 'keyof PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/organizations/scoped-audit.ts(196,11): error TS18046: 'db.organizationAuditEvent' is of type 'unknown'.
+src/lib/organizations/scoped-audit.ts(214,28): error TS18046: 'db.organizationAuditEvent' is of type 'unknown'.
