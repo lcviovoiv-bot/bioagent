@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Activity, ArrowDownToLine, ArrowRight, Building2, Check, ChevronLeft, ChevronRight, Clock3, Database, FileText, Info, LoaderCircle, RefreshCw, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
-import { findAdminSection, adminPageCsv } from "@/lib/ops/biomni/admin-navigation";
-import type { ConsoleData } from "@/lib/ops/biomni/console-types";
+import { findAdminSection } from "@/lib/ops/biomni/admin-navigation";
+import type { ConsoleColumn, ConsoleData, ConsoleWindow } from "@/lib/ops/biomni/console-types";
 import { ConfigurationPanel, OrganizationCreatePanel } from "./admin-management-forms";
 import { cn } from "@/lib/utils";
 
@@ -26,11 +26,14 @@ const STATUS_FILTERS: Record<string, string[]> = {
 };
 const NO_SEARCH = new Set(["dashboard", "dashboard/legacy", "insights", "query-analytics"]);
 
-function amount(value: number) {
+/** Integer fen → CNY display string; input stays integer fen, output is yuan. */
+export function amount(value: number) {
   return new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY", maximumFractionDigits: 2 }).format(value / 100);
 }
-function display(value: unknown, format?: string, field?: string) {
-  if (field === "dailyLimitFen" && value === null) return "不设上限";
+
+/** Cell rendering shared by the table, detail drawer and CSV value semantics. */
+export function display(value: unknown, format?: string, field?: string) {
+  if (field === "dailyLimitFen" && value === null) return "未设日上限";
   if (value === null || value === undefined || value === "") return "—";
   if (format === "money" && typeof value === "number") return amount(value);
   if (format === "number" && typeof value === "number") return value.toLocaleString("zh-CN");
@@ -39,6 +42,72 @@ function display(value: unknown, format?: string, field?: string) {
     return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("zh-CN", { hour12: false });
   }
   return String(value);
+}
+
+/**
+ * Metric values keep the known-zero / unknown-null distinction: an empty ledger
+ * is a known zero and renders as a number, while a metric with no persisted
+ * source renders as an em dash instead of collapsing into zero.
+ */
+export function formatMetricValue(value: number | null, format?: "number" | "money"): string {
+  if (value === null) return "—";
+  if (format === "money") return amount(value);
+  return value.toLocaleString("zh-CN");
+}
+
+/**
+ * Runtime shape guard for the console response. An error envelope or a malformed
+ * body must surface as an error state, never as a usable (but wrong) list.
+ */
+export function isConsoleData(body: unknown): body is ConsoleData {
+  if (!body || typeof body !== "object") return false;
+  const value = body as Record<string, unknown>;
+  if (typeof value.section !== "string" || typeof value.title !== "string") return false;
+  if (!["available", "partial", "unavailable"].includes(String(value.availability))) return false;
+  if (!Array.isArray(value.columns) || !Array.isArray(value.rows) || !Array.isArray(value.metrics)) return false;
+  const window = value.window;
+  if (window !== undefined) {
+    if (!window || typeof window !== "object") return false;
+    const win = window as Record<string, unknown>;
+    if (!["utc-day-range", "all-time"].includes(String(win.kind))) return false;
+    if (typeof win.label !== "string" || typeof win.definition !== "string") return false;
+  }
+  return true;
+}
+
+function csvCell(value: unknown): string {
+  let text = value === null || value === undefined ? "" : String(value);
+  if (/^[\s]*[=+@-]/.test(text)) text = `'${text}`;
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+/**
+ * Page export that keeps the counting scope attached to the numbers. Money
+ * cells are converted from integer fen to yuan so the "（元）" column header
+ * never lies; null stays empty (distinct from 0) and no internal URI or secret
+ * can appear because rows are already whitelisted upstream.
+ */
+export function buildPageCsv(columns: ConsoleColumn[], rows: Record<string, unknown>[], window?: ConsoleWindow, meta?: { source?: string; generatedAt?: string; total?: number }): string {
+  const scope: [string, string][] = [
+    ["统计口径", window?.label ?? "未知"],
+    ["时区", window?.timezone ?? "未知"],
+    ["口径定义", window?.definition ?? "旧响应未返回窗口定义，不默认按日窗口展示"],
+    ["数据来源", meta?.source ?? ""],
+    ["更新时间", meta?.generatedAt ?? ""],
+    ["记录总数", meta?.total === undefined ? "" : String(meta.total)],
+    ["列值约定", "金额列已由整数分换算为元；空值表示未设置或不可用(null)，与 0 不同；不含内部 URI 或机密正文。"],
+  ];
+  const lines = [
+    ...scope.map(([key, value]) => `${csvCell(key)},${csvCell(value)}`),
+    "",
+    columns.map((column) => csvCell(column.label)).join(","),
+    ...rows.map((row) => columns.map((column) => {
+      const raw = row[column.key];
+      if (column.format === "money" && typeof raw === "number") return csvCell((raw / 100).toFixed(2));
+      return csvCell(raw);
+    }).join(",")),
+  ];
+  return "\uFEFF" + lines.join("\r\n");
 }
 
 function Status({ value }: { value: unknown }) {
@@ -78,11 +147,12 @@ function AdminLogin({ forbidden, onLogin }: { forbidden: boolean; onLogin: () =>
   </section>;
 }
 
-function Trend({ series, days }: { series: { label: string; value: number }[]; days: number }) {
+function Trend({ series, days, window }: { series: { label: string; value: number }[]; days: number; window?: ConsoleWindow }) {
   const max = Math.max(1, ...series.map((entry) => entry.value));
   const width = 600; const height = 170; const step = width / Math.max(series.length, 1);
+  const range = window?.kind === "utc-day-range" ? window.label : `近 ${days} 天 · 按 UTC 日期统计新增任务数`;
   return <div className="rounded-xl border border-border bg-card p-5">
-    <div className="flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold">任务创建趋势</h2><p className="mt-1 text-[11px] text-muted-foreground">近 {days} 天 · 按 UTC 日期统计新增任务数</p></div><span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />新增任务</span></div>
+    <div className="flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold">任务创建趋势</h2><p className="mt-1 text-[11px] text-muted-foreground">{range}</p></div><span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />新增任务</span></div>
     <svg role="img" aria-label={`近${days}天每天新增任务数`} viewBox={`0 0 ${width} ${height + 25}`} className="mt-6 h-48 w-full overflow-visible">
       {[0, 0.5, 1].map((fraction) => <g key={fraction}><line x1={25} y1={height - 10 - fraction * 140} x2={width} y2={height - 10 - fraction * 140} className="stroke-border" strokeDasharray="3 4" /><text x={0} y={height - 7 - fraction * 140} className="fill-muted-foreground text-[9px]">{Math.ceil(max * fraction)}</text></g>)}
       {series.map((entry, index) => {
@@ -93,8 +163,29 @@ function Trend({ series, days }: { series: { label: string; value: number }[]; d
         </g>;
       })}
     </svg>
-    <p className="mt-3 text-[10px] text-muted-foreground">来源：Job 创建记录 · 纵轴：任务数（个）· 横轴：日期</p>
+    <p className="mt-3 text-[10px] text-muted-foreground">来源：Job 创建记录 · 纵轴：任务数（个）· 横轴：日期 · 趋势仅统计该窗口内新增任务，上方卡片为全量累计</p>
   </div>;
+}
+
+export function WindowPanel({ window }: { window?: ConsoleWindow }) {
+  if (!window) {
+    return <section aria-label="统计口径" className="mt-6 rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center gap-2"><Clock3 size={14} className="text-muted-foreground" /><h2 className="text-sm font-semibold">统计口径</h2></div>
+      <dl className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-3">
+        <div><dt className="text-[10px] text-muted-foreground">时间区间</dt><dd className="mt-1.5 text-xs font-medium">未知</dd></div>
+        <div><dt className="text-[10px] text-muted-foreground">时区</dt><dd className="mt-1.5 text-xs font-medium">未知</dd></div>
+        <div><dt className="text-[10px] text-muted-foreground">口径定义</dt><dd className="mt-1.5 text-xs leading-5 text-muted-foreground">旧响应未返回窗口定义，无法确认计数口径；不默认按日窗口展示。</dd></div>
+      </dl>
+    </section>;
+  }
+  return <section aria-label="统计口径" className="mt-6 rounded-xl border border-border bg-card p-5">
+    <div className="flex items-center gap-2"><Clock3 size={14} className="text-muted-foreground" /><h2 className="text-sm font-semibold">统计口径</h2></div>
+    <dl className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-3">
+      <div><dt className="text-[10px] text-muted-foreground">时间区间</dt><dd className="mt-1.5 text-xs font-medium">{window.label}</dd></div>
+      <div><dt className="text-[10px] text-muted-foreground">时区</dt><dd className="mt-1.5 text-xs font-medium">{window.timezone}</dd></div>
+      <div><dt className="text-[10px] text-muted-foreground">口径定义</dt><dd className="mt-1.5 text-xs leading-5 text-muted-foreground">{window.definition}</dd></div>
+    </dl>
+  </section>;
 }
 
 export function AdminConsole({ section }: { section: string }) {
@@ -133,7 +224,8 @@ export function AdminConsole({ section }: { section: string }) {
       if (controller.signal.aborted || generation !== authGeneration.current) return;
       if (response.status === 401 || response.status === 403) { onUnauthorized(response.status); return; }
       if (!response.ok) throw new Error("后台数据暂时不可用，请重试。未展示上一次的缓存数据。");
-      const body = await response.json() as ConsoleData;
+      const body: unknown = await response.json();
+      if (!isConsoleData(body)) throw new Error("后台返回了无法识别的数据，未将其渲染为可用列表。");
       if (!controller.signal.aborted && generation === authGeneration.current) { setAuthStatus(0); setHasAccess(true); setData(body); }
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "后台数据暂时不可用。");
@@ -146,7 +238,8 @@ export function AdminConsole({ section }: { section: string }) {
   const namespace = section === "model-routing" ? "model-routing" : section === "skills" ? "skills" : section === "capabilities" ? "capabilities" : null;
   function exportPage() {
     if (!data?.rows.length) return;
-    const url = URL.createObjectURL(new Blob([adminPageCsv(data.columns, data.rows)], { type: "text/csv;charset=utf-8" }));
+    const csv = buildPageCsv(data.columns, data.rows, data.window, { source: data.source, generatedAt: data.generatedAt, total: data.total });
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = `bioagent-${section.replaceAll("/", "-")}-page-${Math.floor(skip / take) + 1}.csv`; anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -170,13 +263,14 @@ export function AdminConsole({ section }: { section: string }) {
           <span className="flex items-center gap-1.5"><span className={cn("h-1.5 w-1.5 rounded-full", data.availability === "available" ? "bg-primary" : "bg-muted-foreground")} />{data.availability === "available" ? "管理数据已接入" : data.availability === "partial" ? "部分数据可用" : "数据服务待接入"}</span>
           <span className="flex items-center gap-1.5"><Check size={11} />更新于 {display(data.generatedAt, "date")}</span>
         </div>
+        <WindowPanel window={data.window} />
         {data.metrics.length > 0 && <section aria-label="统计指标" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{data.metrics.map((metric, index) => <div key={metric.label} className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{metric.label}</span><span className="rounded-lg bg-accent/50 p-1.5 text-muted-foreground">{index % 3 === 0 ? <Activity size={14} /> : index % 3 === 1 ? <FileText size={14} /> : <Building2 size={14} />}</span></div>
-          <p className="mt-3 text-[28px] font-semibold tracking-tight tabular-nums">{metric.value === null ? "—" : metric.format === "money" ? amount(metric.value) : metric.value.toLocaleString("zh-CN")}</p>
-          <p className="mt-2 min-h-4 text-[10px] leading-4 text-muted-foreground">{metric.hint ?? (metric.value === null ? "暂无可核验数据" : isDashboard ? "全量累计 · 时间范围仅作用于趋势" : "当前数据库记录")}</p>
+          <p className="mt-3 text-[28px] font-semibold tracking-tight tabular-nums">{formatMetricValue(metric.value, metric.format)}</p>
+          <p className="mt-2 min-h-4 text-[10px] leading-4 text-muted-foreground">{metric.hint ?? (metric.value === null ? "统计不可用（无持久化数据源）" : isDashboard ? "全量累计 · 时间范围仅作用于趋势" : "当前数据库记录")}</p>
         </div>)}</section>}
 
-        {isDashboard && data.series && data.series.length > 0 && <section className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,2.1fr)_minmax(230px,1fr)]"><Trend series={data.series} days={days} /><div className="rounded-xl border border-border bg-card p-5"><h2 className="text-sm font-semibold">快捷管理</h2><p className="mt-1 text-[11px] text-muted-foreground">常用工作区</p><div className="mt-5 space-y-1">{[
+        {isDashboard && data.series && data.series.length > 0 && <section className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,2.1fr)_minmax(230px,1fr)]"><Trend series={data.series} days={days} window={data.window} /><div className="rounded-xl border border-border bg-card p-5"><h2 className="text-sm font-semibold">快捷管理</h2><p className="mt-1 text-[11px] text-muted-foreground">常用工作区</p><div className="mt-5 space-y-1">{[
           { href: "/admin/queue", label: "查看任务队列", caption: "等待与执行状态", icon: Activity },
           { href: "/admin/enterprise-orgs", label: "管理企业组织", caption: "组织、成员与资源", icon: Building2 },
           { href: "/admin/billing-usage", label: "核对账单用量", caption: "原任务账本", icon: FileText },

@@ -32,6 +32,8 @@ export type ConsoleWindow = {
   /** Only set for `utc-day-range`. */
   days?: number;
   label: string;
+  /** Timezone the window is expressed in. Persisted timestamps are UTC. */
+  timezone: string;
   definition: string;
 };
 
