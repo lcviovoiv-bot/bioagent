@@ -44,9 +44,22 @@ export type ClarificationSubmission = {
 /** Server-derived history metadata, never trusted as request authority. */
 export type ClarificationState = {
   cardId: string;
-  status: "pending" | "submitted" | "superseded";
+  status: "pending" | "processing" | "submitted" | "superseded";
   submissionId?: string;
   answers?: ClarificationAnswer[];
+};
+/** Same application error envelope for JSON errors and SSE error data. */
+export type ClarificationErrorCode =
+  | "clarification_invalid"
+  | "clarification_not_found"
+  | "clarification_superseded"
+  | "clarification_conflict"
+  | "clarification_processing"
+  | "clarification_failed";
+export type ClarificationError = {
+  code: ClarificationErrorCode;
+  message: string;
+  retryable: boolean;
 };
 export type ClarificationValidation =
   | { ok: true; submission: ClarificationSubmission }
