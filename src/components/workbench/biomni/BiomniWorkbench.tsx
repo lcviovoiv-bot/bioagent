@@ -13,6 +13,7 @@ import {
   List,
   RefreshCw,
   Search,
+  Send,
   ShieldCheck,
   ThumbsDown,
   ThumbsUp,
@@ -20,6 +21,15 @@ import {
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
+import {
+  parseClarificationCard,
+  validateClarificationSubmission,
+  type ClarificationAnswer,
+  type ClarificationCard,
+  type ClarificationQuestion,
+  type ClarificationState,
+  type ClarificationSubmission,
+} from "@/lib/agent/clarification-contract";
 import {
   ChatTopbar,
   Composer,
@@ -126,7 +136,106 @@ type ChatMessage = {
   role: string;
   content: string;
   cards?: unknown[];
+  clarificationState?: ClarificationState;
 };
+
+/* ---------------------------------------------------------------- *
+ * 澄清卡：纯函数（浏览器与测试共用，不依赖 React / DOM）
+ * ---------------------------------------------------------------- */
+
+/** 从助手消息的 `cards` 里取出唯一的澄清卡；损坏/畸形 payload 一律返回 null。 */
+export function clarificationCardFromCards(cards: unknown): ClarificationCard | null {
+  if (!Array.isArray(cards)) return null;
+  for (const entry of cards) {
+    const card = parseClarificationCard(entry);
+    if (card) return card;
+  }
+  return null;
+}
+
+/** 生成一次提交的稳定标识（同一卡重试复用同一 id，幂等由服务端保证）。 */
+export function newClarificationSubmissionId(): string {
+  const cryptoApi = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (typeof cryptoApi?.randomUUID === "function") {
+    const uuid = cryptoApi.randomUUID();
+    if (uuid) return uuid;
+  }
+  return `sub-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** 按服务端共享契约校验并构造提交；不合法返回 null（不发明协议）。 */
+export function buildClarificationSubmission(
+  card: ClarificationCard,
+  answers: ClarificationAnswer[],
+  submissionId: string,
+): ClarificationSubmission | null {
+  const validation = validateClarificationSubmission(card, {
+    cardId: card.id,
+    submissionId,
+    answers,
+  });
+  return validation.ok ? validation.submission : null;
+}
+
+/** 是否已答完所有必答题（复用共享契约校验，含选项合法性）。 */
+export function clarificationAnswersComplete(card: ClarificationCard, answers: ClarificationAnswer[]): boolean {
+  return buildClarificationSubmission(card, answers, newClarificationSubmissionId()) !== null;
+}
+
+export type ClarificationUiStatus = "none" | "pending" | "processing" | "submitted" | "superseded";
+
+/** 服务端派生状态 → UI 状态；未知状态当作无状态（不猜测）。 */
+export function clarificationUiStatus(state?: ClarificationState): ClarificationUiStatus {
+  if (!state) return "none";
+  if (
+    state.status === "pending" ||
+    state.status === "processing" ||
+    state.status === "submitted" ||
+    state.status === "superseded"
+  ) {
+    return state.status;
+  }
+  return "none";
+}
+
+/** 只读展示：题目标题 + 已选选项文案 + 自定义文本。 */
+export function clarificationAnswerSummary(
+  card: ClarificationCard,
+  answers: ClarificationAnswer[],
+): { questionId: string; title: string; value: string }[] {
+  const out: { questionId: string; title: string; value: string }[] = [];
+  for (const question of card.questions) {
+    const answer = answers.find((entry) => entry.questionId === question.id);
+    if (!answer) continue;
+    const chosen = question.options
+      .filter((option) => answer.optionIds.includes(option.id))
+      .map((option) => option.label);
+    const text = (answer.text ?? "").trim();
+    const parts = [...chosen, ...(text ? [text] : [])];
+    if (parts.length) out.push({ questionId: question.id, title: question.title, value: parts.join("、") });
+  }
+  return out;
+}
+
+/** 后端错误信封 → 可读文案；缺 message 时按 code 兜底。 */
+export function clarificationErrorMessage(body: unknown): string {
+  if (body && typeof body === "object") {
+    const record = body as { message?: unknown; code?: unknown };
+    if (typeof record.message === "string" && record.message.trim()) return record.message;
+    if (typeof record.code === "string") {
+      const fallback: Record<string, string> = {
+        clarification_invalid: "澄清回答格式不合法。",
+        clarification_not_found: "会话或澄清卡不存在或无权访问。",
+        clarification_superseded: "该澄清卡已过期或已被新主题替代。",
+        clarification_conflict: "该澄清卡已提交或回答与已保存内容冲突。",
+        clarification_processing: "该澄清回答正在处理中，请稍后重试。",
+        clarification_failed: "澄清回答处理失败，可重试。",
+      };
+      if (fallback[record.code]) return fallback[record.code];
+    }
+  }
+  return "提交失败，请稍后重试。";
+}
 
 const TIPS = [
   "BioAgent 在云端运行——可以随时切换任务或关闭页面，工作不会中断",
@@ -394,6 +503,227 @@ function DockPanel({
   );
 }
 
+/* ---------------------------------------------------------------- *
+ * 澄清卡：动态问卷（问题/选项全部来自后端卡片，不写死科学澄清）
+ * ---------------------------------------------------------------- */
+
+function clarificationDraftOf(card: ClarificationCard, state?: ClarificationState): ClarificationAnswer[] {
+  // 已提交/处理中的卡只展示服务端规范化 answers；否则从空草稿开始。
+  if (state && (state.status === "submitted" || state.status === "processing")) {
+    return (state.answers ?? []).filter((answer) => card.questions.some((q) => q.id === answer.questionId));
+  }
+  return [];
+}
+
+function ClarificationQuestionControl({
+  question,
+  answer,
+  disabled,
+  onChange,
+}: {
+  question: ClarificationQuestion;
+  answer?: ClarificationAnswer;
+  disabled?: boolean;
+  onChange: (answer: ClarificationAnswer) => void;
+}) {
+  const optionIds = answer?.optionIds ?? [];
+  const text = answer?.text ?? "";
+
+  const emit = (nextOptionIds: string[], nextText: string) => {
+    const trimmed = nextText.trim();
+    onChange({
+      questionId: question.id,
+      optionIds: nextOptionIds,
+      ...(trimmed ? { text: trimmed } : {}),
+    });
+  };
+
+  const toggleOption = (id: string) => {
+    if (question.type === "single") {
+      emit(optionIds.includes(id) ? [] : [id], text);
+    } else {
+      emit(
+        optionIds.includes(id) ? optionIds.filter((v) => v !== id) : [...optionIds, id],
+        text,
+      );
+    }
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium leading-snug text-foreground">
+        {question.title}
+        {question.required && <span className="ml-0.5 text-muted-foreground">*</span>}
+      </p>
+
+      {question.type !== "text" && (
+        <div className="flex flex-wrap gap-1.5">
+          {question.options.map((option) => {
+            const active = optionIds.includes(option.id);
+            return (
+              <button
+                key={option.id}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                onClick={() => toggleOption(option.id)}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-sm transition-colors",
+                  active
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-foreground hover:bg-accent",
+                  disabled && "cursor-not-allowed opacity-60",
+                )}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {question.type === "text" && (
+        <textarea
+          value={text}
+          disabled={disabled}
+          rows={2}
+          onChange={(e) => emit([], e.target.value)}
+          placeholder="请输入…"
+          className="w-full rounded-md border border-border bg-muted/50 px-3 py-2 text-sm leading-normal outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+        />
+      )}
+
+      {question.allowCustomAnswer && question.type !== "text" && (
+        <input
+          value={text}
+          disabled={disabled}
+          onChange={(e) => emit(optionIds, e.target.value)}
+          placeholder="或输入自定义回答…"
+          className="w-full rounded-md border border-border bg-muted/50 px-3 py-1.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+        />
+      )}
+    </div>
+  );
+}
+
+export function ClarificationCardView({
+  card,
+  state,
+  disabled = false,
+  error,
+  onSubmit,
+}: {
+  card: ClarificationCard;
+  state?: ClarificationState;
+  disabled?: boolean;
+  error?: string | null;
+  onSubmit: (submission: ClarificationSubmission) => void;
+}) {
+  const status = clarificationUiStatus(state);
+  const [submissionId] = useState(() => newClarificationSubmissionId());
+  const [draft, setDraft] = useState<ClarificationAnswer[]>(() => clarificationDraftOf(card, state));
+
+  const interactive = status === "pending" || status === "none";
+  const controlsDisabled = disabled || !interactive;
+  const complete = clarificationAnswersComplete(card, draft);
+  const canSubmit = interactive && complete && !disabled;
+
+  const setAnswer = (next: ClarificationAnswer) => {
+    setDraft((prev) => {
+      const others = prev.filter((entry) => entry.questionId !== next.questionId);
+      const hasValue = next.optionIds.length > 0 || Boolean(next.text?.trim());
+      return hasValue ? [...others, next] : others;
+    });
+  };
+
+  const submit = () => {
+    if (!interactive || disabled) return;
+    const submission = buildClarificationSubmission(card, draft, submissionId);
+    if (submission) onSubmit(submission);
+  };
+
+  const summary = status === "submitted" ? clarificationAnswerSummary(card, state?.answers ?? []) : [];
+
+  return (
+    <div
+      className="mt-3 w-full rounded-lg border border-border bg-background p-3 text-left"
+      data-clarification-status={status}
+      data-clarification-card={card.id}
+    >
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-foreground">{card.title}</p>
+          {card.description && (
+            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{card.description}</p>
+          )}
+        </div>
+        {status === "submitted" && (
+          <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+            <ShieldCheck className="h-3 w-3" />
+            已提交
+          </span>
+        )}
+      </div>
+
+      {status === "processing" && (
+        <div className="mb-2 flex items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
+          <span className="h-1.5 w-1.5 flex-shrink-0 animate-pulse rounded-full bg-primary" />
+          回答已提交，正在处理…
+        </div>
+      )}
+      {status === "superseded" && (
+        <div className="mb-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
+          该澄清卡已过期或已被新主题替代，不可再提交。
+        </div>
+      )}
+
+      {status === "submitted" && summary.length > 0 ? (
+        <div className="space-y-1.5">
+          {summary.map((row) => (
+            <div key={row.questionId} className="text-sm">
+              <span className="text-muted-foreground">{row.title}：</span>
+              <span className="text-foreground">{row.value}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {card.questions.map((question) => (
+            <ClarificationQuestionControl
+              key={question.id}
+              question={question}
+              answer={draft.find((entry) => entry.questionId === question.id)}
+              disabled={controlsDisabled}
+              onChange={setAnswer}
+            />
+          ))}
+
+          {interactive && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!canSubmit}
+                onClick={submit}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5 stroke-[3]" />
+                提交
+              </button>
+              {!complete && (
+                <span className="text-xs text-muted-foreground">请先回答所有带 * 的必答题</span>
+              )}
+            </div>
+          )}
+
+          {error && interactive && (
+            <p className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">{error}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ChatView({
   conversationId,
   taskTitle,
@@ -426,6 +756,12 @@ export function ChatView({
   });
   const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // 澄清提交：进行中/错误 + 会话隔离守卫。
+  const [clarificationSubmitting, setClarificationSubmitting] = useState(false);
+  const [clarificationError, setClarificationError] = useState<string | null>(null);
+  const conversationRef = useRef(conversationId);
+  const clarificationSeq = useRef(0);
 
   // 顶栏标题：优先用调用方给的，否则从任务列表里按 conversationId 找
   useEffect(() => {
@@ -460,13 +796,28 @@ export function ChatView({
       });
       if (!res.ok) return;
       const data = await res.json();
-      setMessages(data.messages || []);
+      // 会话隔离：旧会话的迟到响应不得覆盖新会话的消息流。
+      if (conversationRef.current !== id) return;
+      setMessages(
+        (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState }) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          cards: Array.isArray(m.cards) ? m.cards : undefined,
+          clarificationState: m.clarificationState,
+        })),
+      );
     } catch {
       /* 读取失败就先显示空流 */
     }
   }, []);
 
   useEffect(() => {
+    conversationRef.current = conversationId;
+    // 使任何在途澄清提交失效：旧会话的结果/错误都不允许回填到新会话。
+    clarificationSeq.current += 1;
+    setClarificationSubmitting(false);
+    setClarificationError(null);
     setMessages([]);
     void loadMessages(conversationId);
   }, [conversationId, loadMessages]);
@@ -539,6 +890,50 @@ export function ChatView({
     }
   }, [conversationId, input, loadMessages, sending]);
 
+  /**
+   * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
+   * - 未收到 200 前绝不把卡标成已提交；成功后重载消息，让服务端派生的
+   *   `clarificationState` 作为唯一权威状态。
+   * - 序号守卫：切会话或更新的提交会失效旧的 in-flight 请求，旧响应不回填。
+   * - 失败保留同一 submissionId，重试走服务端幂等（replay/conflict 语义）。
+   */
+  const submitClarification = useCallback(
+    async (submission: ClarificationSubmission) => {
+      const id = conversationRef.current;
+      const seq = clarificationSeq.current + 1;
+      clarificationSeq.current = seq;
+      setClarificationSubmitting(true);
+      setClarificationError(null);
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({ conversationId: id, clarification: submission }),
+        });
+        let body: unknown = null;
+        try {
+          body = await res.json();
+        } catch {
+          /* 非 JSON 响应按失败处理 */
+        }
+        if (seq !== clarificationSeq.current) return; // 已切会话/已有更新提交
+        if (res.ok) {
+          await loadMessages(id);
+        } else {
+          setClarificationError(clarificationErrorMessage(body));
+          // conflict/superseded/not_found 都要回到权威状态，让卡如实反映。
+          await loadMessages(id);
+        }
+      } catch {
+        if (seq !== clarificationSeq.current) return;
+        setClarificationError("提交失败，请稍后重试。");
+      } finally {
+        if (seq === clarificationSeq.current) setClarificationSubmitting(false);
+      }
+    },
+    [loadMessages],
+  );
+
   const runtimeLabel = useMemo(() => {
     if (!sending) return "0s";
     const m = Math.floor(elapsed / 60);
@@ -574,7 +969,15 @@ export function ChatView({
                   <p className="mt-1 text-sm">描述你的分析目标，或把数据集上传到云盘后直接引用。</p>
                 </div>
               ) : (
-                messages.map((m) => <MessageRow key={m.id} message={m} />)
+                messages.map((m) => (
+                  <MessageRow
+                    key={m.id}
+                    message={m}
+                    clarificationSubmitting={clarificationSubmitting}
+                    clarificationError={clarificationError}
+                    onClarificationSubmit={(submission) => void submitClarification(submission)}
+                  />
+                ))
               )}
 
               {sending && (
@@ -653,8 +1056,24 @@ export function ChatView({
  * 单条消息 —— 严格对齐存档两种气泡
  * ---------------------------------------------------------------- */
 
-function MessageRow({ message }: { message: ChatMessage }) {
+function MessageRow({
+  message,
+  clarificationSubmitting = false,
+  clarificationError = null,
+  onClarificationSubmit,
+}: {
+  message: ChatMessage;
+  clarificationSubmitting?: boolean;
+  clarificationError?: string | null;
+  onClarificationSubmit?: (submission: ClarificationSubmission) => void;
+}) {
   const isUser = message.role === "user";
+  const clarificationCard = useMemo(() => clarificationCardFromCards(message.cards), [message.cards]);
+  // 错误只落在仍可提交（pending）的卡上，已提交/过期卡不显示提交错误。
+  const showClarificationError =
+    clarificationCard && clarificationUiStatus(message.clarificationState) === "pending"
+      ? clarificationError
+      : null;
 
   if (isUser) {
     return (
@@ -695,6 +1114,16 @@ function MessageRow({ message }: { message: ChatMessage }) {
               <ReactMarkdown components={mdComponents}>{message.content}</ReactMarkdown>
             </div>
           </div>
+
+          {clarificationCard && (
+            <ClarificationCardView
+              card={clarificationCard}
+              state={message.clarificationState}
+              disabled={clarificationSubmitting}
+              error={showClarificationError}
+              onSubmit={(submission) => onClarificationSubmit?.(submission)}
+            />
+          )}
 
           <div className="mt-2 flex items-center justify-end">
             <div className="flex items-center gap-1">
