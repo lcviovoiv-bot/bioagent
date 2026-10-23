@@ -77,3 +77,26 @@ exit 0。
 - 未修改 admin UI/console 导航/auth/schema/CI/package.json/其他 ops 路由，未做任何写操作或新增路由。
 - 未推送、未建 PR、未合并（按启动令，仅本地提交，由主理人统一推送）。
 - `changelogs`/`model-routing` 的"按 key 搜索但 key 不回显"为既有安全设计，保留并记录，不视为缺陷。
+
+---
+
+## 合并说明：更完整的一包重放到本目录首个提交之上
+
+上面各节记录的是本目录首个提交 `595e0b8`（organization-plans 按组织名搜索 + null 额度说明）。之后同角色实例交来更完整的一包，已重放到 `595e0b8` 之上合成为一个提交，本目录因此同时保存两轮证据。合并保留首个提交的全部实现与两条 console 测试，未回退其改动，也未强推改写远端历史。
+
+合并后的实际范围（据此修正上文「未改动 catalog.ts/console-types.ts/route.ts」与「未推送」两处过时描述）：
+
+- `catalog.ts`：28 入口补 `permission` / `readWrite` / `writeRoute` / `missingModel`；修正 `notifications`（partial→blocked）、`invitations`（撤掉实际不存在的读路由）、`users`（补上真实使用的 console 路由）。
+- `console-types.ts`：新增 `ConsoleWindow`，每个入口声明计数窗口与口径定义。
+- `console-data.ts`：在保留本目录首个提交的 organization-plans 名称搜索与 null notice 前提下，追加分面范围与列表同源、整数分金额合计、空账本记 0、`dailyLimitScope` 列、分组行稳定排序、`tool-calls` 的 `endedAt` 与空工具名回落，并删除不可达的 notifications 分支。
+- `route.ts`：`q`/`status` 超长或含控制字符返回 400 `invalid_console_query`，不再静默截断。
+- `matrix.json` / `matrix.md`：由 catalog 生成的 28 入口交付矩阵，测试逐字段比对。
+- 分支已推送到 origin（`595e0b8` 早于本次已在远端，本次是其后的追加），PR 待建。
+
+合并后实测（本机隔离临时 SQLite）：
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `tsc -p <4 个源文件的收窄配置>` | 0 | 无类型错误 |
+| `tests/bioagent-admin-console.test.ts` | 0 | 8/8 通过（含首个提交的 2 条） |
+| `tests/biomni-admin-data-integrity.test.ts` | 0 | 13/13 通过 |
