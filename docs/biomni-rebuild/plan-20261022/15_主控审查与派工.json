@@ -232,8 +232,10 @@
       "priority": "P2",
       "problem": "触发器条件OR改AND仍通过逐谓词regex，就绪判断误报",
       "fix": "与可信迁移绑定完整规范化SQL/结构验证",
-      "repro": "source-reviewed; no independent new-head test execution claimed",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/232#issuecomment-6361104814"
+      "repro": "Real SQLite regression baseline2pass6fail; after fix8pass.",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/232#issuecomment-6361104814",
+      "coordinator_patch_sha": "baa059653f4565a610752bb2ce6c05032ad2d967",
+      "review_status": "fixed in212; remains open on232 until patch transfer and exact-head local regression"
     },
     {
       "id": "CTRL-233-origin-projection",
@@ -455,7 +457,9 @@
       "branch_proposal": "workbuddy/bioagent-billing-main-integration-20261023",
       "pr_base_branch": "main",
       "repair_pr": 232,
-      "start_rule": "核对精确patch-start SHA与文件锁，回执后单任务写入；原PR追加修正，不混不同功能/分支；WB3唯一新独立堆叠任务。"
+      "start_rule": "Apply coordinator patch baa059653f4565a610752bb2ce6c05032ad2d967 to existing PR232; do not duplicate readiness edits. Verify actual starting head and relevant conflicts. Re-run isolated org, usage, runtime billing, approval/billing chains, migration and tsc locally, then deliver full SHA with [skip ci]. Original locks remain; no new task assigned.",
+      "coordinator_patch_sha": "baa059653f4565a610752bb2ce6c05032ad2d967",
+      "handoff_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/232#issuecomment-6362709013"
     },
     {
       "id": "WB-REPORT-07R",
@@ -2394,5 +2398,22 @@
     "active_clarification_integration": "missing; coordinator plans real-entry handoff",
     "executor_identity": "shared GitHub account does not independently establish executor; user recalls WorkBuddy implementation",
     "no_new_ui_implementation_dispatched": true
+  },
+  "local_ci_policy": {
+    "source": "explicit user instruction 2026-10-23",
+    "checks": "Run applicable checks locally using installed dependencies; record exact command, head and result. Never claim full agent-guards or cloud success from partial local checks.",
+    "commits": "Include [skip ci] in every new pushed commit and merge title while quota is exhausted.",
+    "downloads": "No new installations without explicit specific authorization.",
+    "protections": "Do not falsify check status or silently bypass required branch protections."
+  },
+  "pr212_coordinator_fix": {
+    "head": "baa059653f4565a610752bb2ce6c05032ad2d967",
+    "status": "published_and_locally_reviewed",
+    "typescript_tests_passed": 75,
+    "python_migration_tests_passed": 18,
+    "tsc": "passed",
+    "evidence": "https://github.com/lcviovoiv-bot/BioGenius/blob/baa059653f4565a610752bb2ce6c05032ad2d967/docs/reviews/pr212-local-fix-20261023.json",
+    "receipt": "https://github.com/lcviovoiv-bot/BioGenius/pull/212#issuecomment-6362708591",
+    "integration": "Transfer patch to PR232 and revalidate exact head; do not merge old PR212 ancestry."
   }
 }
