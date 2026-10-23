@@ -5,22 +5,26 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { prisma } from "../src/lib/db";
-import { createUserSession, SESSION_COOKIE } from "../src/lib/auth";
-import { GET as getSummary } from "../src/app/api/organizations/[organizationId]/summary/route";
-import { GET as getMembers } from "../src/app/api/organizations/[organizationId]/members/route";
-import {
-  auditPayloadHash,
-  newAuditEventKey,
-  newAuditRequestId,
-  sanitizeAuditDetail,
-  writeOrganizationAuditEvent,
-  type OrganizationAuditEventInput,
-} from "../src/lib/organizations/scoped-audit";
+import type { OrganizationAuditEventInput } from "../src/lib/organizations/scoped-audit";
 
 const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-wb02b-")), "wb02b.db");
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.SESSION_SECRET = "audit-test-session-secret";
+
+// 单例依赖链在绑定绝对临时 DATABASE_URL 之后才动态 import（WB3 隔离要求）。
+let prisma: typeof import("../src/lib/db").prisma;
+let createUserSession: typeof import("../src/lib/auth").createUserSession;
+let SESSION_COOKIE: typeof import("../src/lib/auth").SESSION_COOKIE;
+let getSummary: typeof import("../src/app/api/organizations/[organizationId]/summary/route").GET;
+let getMembers: typeof import("../src/app/api/organizations/[organizationId]/members/route").GET;
+let writeOrganizationAuditEvent: typeof import("../src/lib/organizations/scoped-audit").writeOrganizationAuditEvent;
+let auditPayloadHash: typeof import("../src/lib/organizations/scoped-audit").auditPayloadHash;
+let newAuditEventKey: typeof import("../src/lib/organizations/scoped-audit").newAuditEventKey;
+let newAuditRequestId: typeof import("../src/lib/organizations/scoped-audit").newAuditRequestId;
+let sanitizeAuditDetail: typeof import("../src/lib/organizations/scoped-audit").sanitizeAuditDetail;
 
 function dbPush(targetPath: string) {
   execFileSync("python", ["-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA user_version=0'); c.close()", targetPath], { stdio: "inherit" });
@@ -31,6 +35,12 @@ function dbPush(targetPath: string) {
 }
 
 before(async () => {
+  ({ prisma } = await import("../src/lib/db"));
+  ({ createUserSession, SESSION_COOKIE } = await import("../src/lib/auth"));
+  ({ GET: getSummary } = await import("../src/app/api/organizations/[organizationId]/summary/route"));
+  ({ GET: getMembers } = await import("../src/app/api/organizations/[organizationId]/members/route"));
+  ({ writeOrganizationAuditEvent, auditPayloadHash, newAuditEventKey, newAuditRequestId, sanitizeAuditDetail } =
+    await import("../src/lib/organizations/scoped-audit"));
   const { rm } = await import("fs/promises");
   await rm(dbPath, { force: true }).catch(() => undefined);
   await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
@@ -166,6 +176,58 @@ describe("organization audit logger (WB-02b)", () => {
     assert.notEqual(auditPayloadHash(base), auditPayloadHash({ ...base, outcome: "denied" }));
     assert.notEqual(auditPayloadHash(base), auditPayloadHash({ ...base, actor: { ...base.actor, role: "member" } }));
     assert.notEqual(auditPayloadHash(base), auditPayloadHash({ ...base, action: "organization.members.read" }));
+  });
+
+  it("rejects invalid runtime enums, identities and cross-resource events without writing", async () => {
+    const base = auditInput({ eventKey: newAuditEventKey() });
+    const count = await prisma.organizationAuditEvent.count();
+    for (const change of [
+      { action: "bogus" }, { outcome: "bogus" }, { resourceType: "bogus" },
+      { organizationId: " " }, { resourceId: "another-org" }, { eventKey: "x".repeat(129) },
+      { requestId: "line\nbreak" }, { detail: null },
+      { actor: { ...base.actor, kind: "bogus" } },
+      { actor: { ...base.actor, id: "" } }, { actor: { ...base.actor, role: "super" } },
+      { actor: { ...base.actor, role: "unverified" }, outcome: "success" },
+    ]) {
+      assert.deepEqual(await writeOrganizationAuditEvent(prisma, { ...base, ...change } as never),
+        { ok: false, reason: "organization_audit_invalid_input" });
+    }
+    assert.equal(await prisma.organizationAuditEvent.count(), count);
+  });
+
+  it("returns storage failure when create and idempotency lookup both fail", async () => {
+    const fake = {
+      $queryRaw: prisma.$queryRaw.bind(prisma),
+      organizationAuditEvent: {
+        create: async () => { throw new Error("write unavailable"); },
+        findUnique: async () => { throw new Error("read unavailable"); },
+      },
+    };
+    assert.deepEqual(await writeOrganizationAuditEvent(fake as never, auditInput()),
+      { ok: false, reason: "organization_audit_storage_failure" });
+  });
+
+  it("audit outage gives 503 on allowed reads and retains 403 on denied reads", async () => {
+    const { orgA, db, ownerAToken, ownerBToken, memberMToken } = await seed();
+    const create = prisma.organizationAuditEvent.create;
+    const findUnique = prisma.organizationAuditEvent.findUnique;
+    try {
+      prisma.organizationAuditEvent.create = async () => { throw new Error("write unavailable"); };
+      prisma.organizationAuditEvent.findUnique = async () => { throw new Error("read unavailable"); };
+      for (const route of [getSummary, getMembers]) {
+        const allowed = await route(userRequest(`/api/organizations/${orgA.id}`, ownerAToken), params(orgA.id));
+        assert.equal(allowed.status, 503);
+        assert.deepEqual(await allowed.json(), { error: "audit_unavailable" });
+        const denied = await route(userRequest(`/api/organizations/${orgA.id}`, ownerBToken), params(orgA.id));
+        assert.equal(denied.status, 403);
+      }
+      const memberDenied = await getMembers(userRequest(`/api/organizations/${orgA.id}`, memberMToken), params(orgA.id));
+      assert.equal(memberDenied.status, 403);
+    } finally {
+      prisma.organizationAuditEvent.create = create;
+      prisma.organizationAuditEvent.findUnique = findUnique;
+      await db.$disconnect();
+    }
   });
 
   /* ------------------------- 单元：迁移缺失 / 触发器保护 ------------------------- */
