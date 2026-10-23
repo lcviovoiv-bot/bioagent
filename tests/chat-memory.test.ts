@@ -2,10 +2,14 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
-const dbUrl = "file:./chat-memory.db";
+// Absolute file URL so the Prisma CLI (db push) and the generated Prisma client
+// resolve the SAME file regardless of the schema dir the client was generated
+// against; the file is created explicitly before db push.
+const dbPath = join(process.cwd(), "prisma", "chat-memory.db").replace(/\\/g, "/");
+const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
 // Rule replies only, unless a test opts in by setting a key (see the LLM test).
 process.env.BIOGENIUS_CHAT_LLM = "0";
@@ -106,9 +110,11 @@ describe("renderCardsDigest", () => {
 
 describe("conversation memory (DB)", () => {
   before(async () => {
-    const { rm } = await import("fs/promises");
-    await rm("prisma/chat-memory.db", { force: true }).catch(() => undefined);
-    await rm("prisma/chat-memory.db-journal", { force: true }).catch(() => undefined);
+    const { mkdir, rm, writeFile } = await import("fs/promises");
+    await mkdir(dirname(dbPath), { recursive: true });
+    await rm(dbPath, { force: true }).catch(() => undefined);
+    await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
+    await writeFile(dbPath, "", "utf8");
     execSync("npx prisma db push --skip-generate --accept-data-loss", {
       env: { ...process.env, DATABASE_URL: dbUrl },
       stdio: "inherit",
@@ -117,7 +123,7 @@ describe("conversation memory (DB)", () => {
 
   after(async () => {
     const { unlink } = await import("fs/promises");
-    await unlink("prisma/chat-memory.db").catch(() => undefined);
+    await unlink(dbPath).catch(() => undefined);
   });
 
   it("replays the stored transcript and is scoped to its owner", async () => {

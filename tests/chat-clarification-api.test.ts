@@ -2,7 +2,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import { mkdir, rm, unlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
 /**
@@ -10,8 +10,14 @@ import { PrismaClient } from "@prisma/client";
  *
  * Every negative case asserts database side effects, not just reply text: no
  * AnalysisPlan, AgentRun, Job or TaskBill appears and the wallet stays put.
+ *
+ * The URL is ABSOLUTE (`file:<cwd>/prisma/...`) so the Prisma CLI and the
+ * generated Prisma client resolve the same file regardless of the schema dir
+ * the client was generated against. The file is created explicitly before
+ * `db push` so the push never depends on relative-path resolution.
  */
-const dbUrl = "file:./chat-clarification.db";
+const dbPath = join(process.cwd(), "prisma", "chat-clarification.db").replace(/\\/g, "/");
+const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOGENIUS_CHAT_LLM = "0";
 process.env.BIOGENIUS_AGENT_PIPELINES = "";
@@ -70,7 +76,9 @@ async function newConversation(prisma: PrismaClient, userId = OWNER) {
 }
 
 before(async () => {
-  await rm("prisma/chat-clarification.db", { force: true }).catch(() => undefined);
+  await mkdir(dirname(dbPath), { recursive: true });
+  await rm(dbPath, { force: true }).catch(() => undefined);
+  await writeFile(dbPath, "", "utf8");
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -94,8 +102,8 @@ before(async () => {
 });
 
 after(async () => {
-  await unlink("prisma/chat-clarification.db-journal").catch(() => undefined);
-  await unlink("prisma/chat-clarification.db").catch(() => undefined);
+  await unlink(`${dbPath}-journal`).catch(() => undefined);
+  await unlink(dbPath).catch(() => undefined);
 });
 
 describe("POST /api/chat — vague request asks instead of drafting", () => {
@@ -396,6 +404,115 @@ describe("POST /api/chat — a complete dataset really proposes", () => {
       assert.equal(snapshot.jobs, 0, "draft is not a submitted job");
       assert.equal(snapshot.bills, 0, "no bill before the task-card approve");
       assert.equal(snapshot.frozen, 0, "drafting never freezes credits");
+    } finally {
+      await prisma.projectFile.deleteMany({ where: { projectId } });
+      await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+      await prisma.$disconnect();
+    }
+  });
+});
+
+describe("POST /api/chat — retry after a persisted draft is idempotent (CTRL-221-retry)", () => {
+  it("does not duplicate a plan when analysisPlan.updateMany fails after the draft was persisted", async () => {
+    const prisma = new PrismaClient();
+    const dir = join(process.cwd(), "blobs", OWNER, projectId, "in-retry");
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "retry_counts.tsv"), "gene\tctrl1\tctrl2\ttreat1\ttreat2\nTp53\t1\t2\t3\t4\n", "utf8");
+    await writeFile(
+      join(dir, "retry_metadata.tsv"),
+      "sample\ttissue\tage\nctrl1\tliver\t4\nctrl2\tliver\t5\ntreat1\tlung\t6\ntreat2\tlung\t7\n",
+      "utf8",
+    );
+    await prisma.projectFile.createMany({
+      data: [
+        {
+          projectId,
+          kind: "counts",
+          name: "retry_counts.tsv",
+          relPath: `${OWNER}/${projectId}/in-retry/retry_counts.tsv`,
+          size: 40,
+        },
+        {
+          projectId,
+          kind: "metadata",
+          name: "retry_metadata.tsv",
+          relPath: `${OWNER}/${projectId}/in-retry/retry_metadata.tsv`,
+          size: 60,
+        },
+      ],
+    });
+    const conversationId = await newConversation(prisma);
+
+    try {
+      // 1. Open the card that asks for the missing group column.
+      const opened = await call("/api/chat", {
+        body: { query: "用我的 counts 做差异分析", conversationId },
+      });
+      assert.equal(opened.status, 200);
+      const openedBody = (await opened.json()) as {
+        cards: { kind: string; id: string; questions: { id: string; options: { id: string; label: string }[] }[] }[];
+      };
+      const card = openedBody.cards.find((entry) => entry.kind === "clarification")!;
+      assert.ok(card, "expected the group_column clarification card");
+      const question = card.questions.find((entry) => entry.id === "group_column")!;
+      const tissue = question.options.find((option) => option.label === "tissue")!;
+
+      const before = await counts(prisma);
+      const submission = {
+        cardId: card.id,
+        submissionId: "retry-1",
+        answers: [{ questionId: "group_column", optionIds: [tissue.id] }],
+      };
+
+      // 2. Inject the real probe: the plan and assistant message are persisted
+      //    BEFORE runZhisheng's trailing analysisPlan.updateMany, so a throw
+      //    there is not proof of "no side effects". Patch the singleton the
+      //    engine uses so the fault lands in the exact code path the probe hit.
+      const singleton = (await import("../src/lib/db")).prisma;
+      const original = singleton.analysisPlan.updateMany;
+      singleton.analysisPlan.updateMany = (async () => {
+        throw new Error("injected analysisPlan.updateMany failure (CTRL-221-retry)");
+      }) as typeof original;
+
+      let first: Response;
+      try {
+        first = await call("/api/chat", {
+          body: { query: "提交澄清回答", conversationId, clarification: submission },
+        });
+      } finally {
+        singleton.analysisPlan.updateMany = original;
+      }
+
+      assert.equal(first.status, 409, "a persisted draft must not be reopened as pending");
+      const firstBody = (await first.json()) as { code: string; retryable: boolean };
+      assert.equal(firstBody.code, "clarification_processing");
+      assert.equal(firstBody.retryable, true);
+
+      const afterFirst = await counts(prisma);
+      assert.equal(afterFirst.plans, before.plans + 1, "exactly one plan despite the injected post-draft fault");
+      assert.equal(afterFirst.frozen, before.frozen, "wallet freeze unchanged");
+      assert.equal(afterFirst.available, before.available, "wallet available unchanged");
+
+      // 3. Same submissionId + same content retry must NOT create a second plan.
+      const retry = await call("/api/chat", {
+        body: { query: "提交澄清回答", conversationId, clarification: submission },
+      });
+      assert.equal(retry.status, 409);
+      const retryBody = (await retry.json()) as { code: string; retryable: boolean };
+      assert.equal(retryBody.code, "clarification_processing");
+      assert.equal(retryBody.retryable, true);
+
+      const afterRetry = await counts(prisma);
+      assert.equal(afterRetry.plans, afterFirst.plans, "retry must not duplicate the plan (1, not 2)");
+      assert.equal(afterRetry.frozen, before.frozen, "wallet freeze unchanged after retry");
+      assert.equal(afterRetry.available, before.available, "wallet available unchanged after retry");
+
+      // The card is a durable recovery point: still processing, never reopened.
+      const state = await import("../src/lib/agent/clarification-state");
+      const records = await state.listClarificationRecords({ conversationId, userId: OWNER });
+      const record = records.find((entry) => entry.card.id === card.id)!;
+      assert.ok(record, "card record still present");
+      assert.equal(record.record.status, "processing", "claim kept processing, not reopened as pending");
     } finally {
       await prisma.projectFile.deleteMany({ where: { projectId } });
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);

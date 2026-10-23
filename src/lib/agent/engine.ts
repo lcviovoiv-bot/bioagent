@@ -1014,12 +1014,54 @@ export type ClarificationTurnResult = {
 };
 
 /**
+ * Durable idempotency check: has this submission's turn already written a row?
+ *
+ * `runZhisheng` writes the user turn (whose `payload.clarificationSubmission`
+ * carries the submissionId) as its FIRST persisted write — before any model
+ * call, draft or usage is recorded. If that row exists, the turn may have gone
+ * on to persist an assistant reply and/or an AnalysisPlan, so the claim must
+ * never be reopened as `pending`; keep `processing` and let a retry hit the
+ * in-progress conflict instead of re-running side effects. If the row is
+ * absent, the turn failed before its first write and the claim is safe to
+ * release.
+ *
+ * This is deliberately derived from persisted state rather than an in-memory
+ * "ran" flag: `runZhisheng` can create a plan and save the assistant message
+ * and only throw afterwards (e.g. in its trailing analysisPlan.updateMany).
+ */
+async function clarificationTurnStarted(input: {
+  userId: string;
+  conversationId: string;
+  submissionId: string;
+}): Promise<boolean> {
+  const turns = await prisma.message.findMany({
+    where: {
+      conversationId: input.conversationId,
+      conversation: { userId: input.userId },
+      role: "user",
+    },
+    orderBy: { createdAt: "asc" },
+    select: { payload: true },
+  });
+  return turns.some((turn) => {
+    try {
+      const payload = JSON.parse(turn.payload || "{}") as {
+        clarificationSubmission?: { submissionId?: unknown };
+      };
+      return payload.clarificationSubmission?.submissionId === input.submissionId;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
  * One claimed clarification submission, end to end.
  *
  * Claim first (CAS), then run the turn, then record the outcome for idempotent
- * replay. A caught failure releases the claim so a retry is possible; a crash
- * leaves `processing` and later attempts are told to recover instead of being
- * silently re-run.
+ * replay. A caught failure releases the claim ONLY when the turn is provably
+ * side-effect free; otherwise the claim stays `processing` and later attempts
+ * are told to recover instead of being silently re-run.
  */
 export async function runClarificationTurn(input: {
   userId: string;
@@ -1048,14 +1090,14 @@ export async function runClarificationTurn(input: {
   }
 
   const summary = summarizeClarificationAnswers(claim.card, claim.answers);
-  // Two failure regimes, so a retry can never re-run side effects:
-  //   - runZhisheng throws → no assistant message / plan was persisted, so the
-  //     claim is safely released back to `pending` and a retry re-runs the turn.
-  //   - completeClarificationSubmission throws → the assistant message (and any
-  //     plan) is ALREADY persisted; releasing to `pending` would let a retry
-  //     create the plan a second time. Keep `processing` so the retry hits the
-  //     in-progress conflict instead of fabricating a duplicate.
-  let ran = false;
+  // Two failure regimes, decided from PERSISTED state — never from an
+  // in-memory "ran" flag. `runZhisheng` creates the plan and saves the
+  // assistant message BEFORE its trailing supersede/updateMany steps, so a
+  // throw there is not proof of "no side effects".
+  //   - turn never wrote its user row → nothing to duplicate; release to
+  //     `pending` and let the retry re-run.
+  //   - turn DID write (or may have) → keep `processing`; the retry then hits
+  //     the in-progress conflict instead of fabricating a second plan.
   try {
     const result = await runZhisheng({
       query: summary,
@@ -1073,7 +1115,6 @@ export async function runClarificationTurn(input: {
         topic: claim.topic,
       },
     });
-    ran = true;
     await completeClarificationSubmission({
       messageId: claim.messageId,
       expectedPayload: claim.expectedPayload,
@@ -1094,10 +1135,15 @@ export async function runClarificationTurn(input: {
       replayed: false,
     };
   } catch (e) {
-    if (ran) {
-      // Side effects were persisted; do not reopen the card. Re-throw so the
-      // route reports a 409 in-progress (retryable) rather than pretending the
-      // turn never happened.
+    const started = await clarificationTurnStarted({
+      userId: input.userId,
+      conversationId: input.conversationId,
+      submissionId: claim.submissionId,
+    });
+    if (started) {
+      // Side effects are present or unknown; do not reopen the card. The
+      // persisted plan/assistant reply is the recovery point — report a 409
+      // in-progress (retryable) rather than fabricating a duplicate on retry.
       const err = new ClarificationHttpError(409, "clarification_processing", true);
       err.cause = e instanceof Error ? e : new Error(String(e));
       throw err;

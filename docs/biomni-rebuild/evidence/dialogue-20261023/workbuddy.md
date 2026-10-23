@@ -143,3 +143,68 @@ SSE：已消费卡片再提交 → **HTTP 409**（不是 200 + error 事件）�
 
 - `tests/literature-pdf.test.ts` 的 `biomni literature tools` 10 例：测试调用 `runBioAgentTool`，base 的 `src/lib/agent/biomni/registry.ts` 只导出 `runBiomniTool`（`git show 287e1f8:src/lib/agent/biomni/registry.ts | grep -c runBioAgentTool` = 0）。
 - `tests/heroui-adopt-wave.test.ts` 的 `keeps muted Typography mapped to muted-foreground`：断言 `--accent: #0284c7`，base 的 `src/app/globals.css` 已改为 HeroUI token 结构（该文件与本包 diff 为空）。
+
+## 10. WB-DIALOGUE-02 返工（35 号复审，2026-10-23）
+
+主控 35 号复审 + 真实故障注入探针复现了 **CTRL-221-retry 阻断项**：真实 JSON 入口创建计划后注入 `prisma.analysisPlan.updateMany` 失败，再用同一 submissionId 同内容重试，计划数 1→2，违反幂等。本包修复两项根因并新增真实故障注入负例（继续 PR #221，追加于 `fe7700f`，不新建 PR、不推送、不合并）。
+
+### 10.1 修复 1：澄清轮幂等（核心 P2，`src/lib/agent/engine.ts`）
+
+根因：`runClarificationTurn` 只在 `await runZhisheng` 返回后置 `ran=true`，而 `runZhisheng` 内部**先创建计划、保存助手消息，再执行尾部的 `supersedePendingCards` / `analysisPlan.updateMany`**。尾部后置失败时 `ran` 仍为 false，catch 把 claim 释放回 pending，重试再建计划。注释「runZhisheng 抛错所以无副作用」不成立。
+
+修复：
+- 删除内存 `ran` 标记，改用持久化判定 `clarificationTurnStarted`：`runZhisheng` 的**第一条持久化写入**是该轮用户消息（`payload.clarificationSubmission.submissionId`）。该行存在 ⇒ 该轮已（或可能已）产生助手回复/草案等副作用 ⇒ **保留 `processing`**，重试命中 in-progress 冲突而非重复执行；该行不存在 ⇒ 在首次写入前失败 ⇒ 才释放回 `pending`。
+- 失败时抛 409 `clarification_processing`（retryable=true），已持久化的计划/助手回复即恢复点，绝不静默重跑。
+
+### 10.2 修复 2：processing 冲突误判（`src/lib/agent/clarification-state.ts`）
+
+原 processing 分支 `const same = ...; void same;` 把**不同 submissionId / 同 id 不同答案**也一律返回 processing/retryable=true。现改为：
+- 同 submissionId + 同 canonicalHash → 409 `clarification_processing` / retryable=true（可重试）
+- 不同 submissionId，或同 submissionId 不同 canonicalHash → 409 `clarification_conflict` / retryable=false（不可重试）
+
+另把 `errorResult` 改为始终携带布尔 `retryable`，满足共享 `ClarificationError` 契约（`retryable: boolean`），不再对不可重试错误缺字段。分别覆盖同 id 同内容 / 同 id 异内容 / 异 id 三种情况（`clarification-state.test.ts` 新增 1 例）。
+
+### 10.3 修复 3：真实故障注入负例（关键，`tests/chat-clarification-api.test.ts` 新增 CTRL-221-retry）
+
+seed counts + metadata（无分组列）→ 提问分组列 → 回答 tissue → 在单例上注入 `prisma.analysisPlan.updateMany` 抛错 → 断言（全部为数据库副作用，非文案）：
+
+| 时点 | 计划数 | 卡状态 | 钱包 frozenFen | 钱包 availableFen |
+| --- | --- | --- | --- | --- |
+| 注入前 | N | pending | 0 | 50000 |
+| 首次提交（updateMany 注入失败） | N+1（非 N+2） | processing | 0 | 50000 |
+| 同 id 同内容重试 | N+1（不变） | processing | 0 | 50000 |
+
+即：**计划数 1（非 2），钱包冻结/可用不变，卡保持 processing 不重开**。
+
+### 10.4 修复 4：既有修正保留
+
+`parseModelDecision` 的 PROPOSE_FAMILIES + blockingMissing、dispatch 前 `mayDraft` 检查、processing/error envelope 接线均未回退。
+
+### 10.5 DB 初始化障碍（非业务缺陷）的复跑方式
+
+主控 Windows 探针「原测试新建 SQLite 的 `db push` 先失败」为环境障碍：本 worktree 复用主工作树 node_modules，相对 `file:` URL 被解析到主工作树的 `prisma/` 目录，与 `db push` 写入本 worktree 的目录不一致。三个 DB 套件（clarification-state / chat-clarification-api / chat-memory）改为**显式创建空 SQLite 文件 + 绝对临时 URL**（`file:<cwd>/prisma/*.db`），使 Prisma CLI 与生成客户端解析到同一文件；业务断言不变。
+
+### 10.6 测试命令与结果
+
+```
+node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 \
+  tests/dialogue-policy.test.ts tests/clarification-state.test.ts \
+  tests/chat-clarification-api.test.ts tests/chat-memory.test.ts
+```
+退出码 **0**；**64 tests / 64 pass / 0 fail / 0 cancelled**。
+
+类型检查：`node node_modules/typescript/bin/tsc --noEmit --incremental false` → 退出码 **0**。
+
+| 套件 | tests | pass | fail |
+| --- | --- | --- | --- |
+| dialogue-policy | 31 | 31 | 0 |
+| clarification-state（+1 processing 三态负例） | 11 | 11 | 0 |
+| chat-clarification-api（+1 CTRL-221-retry 故障注入） | 11 | 11 | 0 |
+| chat-memory | 11 | 11 | 0 |
+
+### 10.7 未验证 / 残余风险
+
+1. **processing 恢复是人工/后续语义**：故障后卡停在 processing，同内容重试返回 409/retryable=true，未实现把已持久化助手回复自动回填为 `submitted` 的自动恢复定时器（与 §8.2 一致）。
+2. **跨进程恰好一次**仍依赖单库原子 CAS（同 §8.2）。
+3. `runZhisheng` 在「用户消息已写、但助手消息/计划尚未写」的极窄窗口（助手消息 `message.create` 自身抛错）同样保守保留 processing，不做自动回填。
+4. 未新增 Prisma 模型/唯一约束（启动令要求），幂等仍靠 payload CAS + 持久化判定（同 §8.5）。

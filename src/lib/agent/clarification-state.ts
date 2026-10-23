@@ -169,7 +169,9 @@ export type ClaimResult =
   | { kind: "error"; status: 400 | 404 | 409 | 503; code: ClarificationErrorCode; retryable?: boolean };
 
 function errorResult(status: 400 | 404 | 409 | 503, code: ClarificationErrorCode, retryable = false) {
-  return { kind: "error" as const, status, code, ...(retryable ? { retryable } : {}) };
+  // Always carry a boolean so callers observe the shared ClarificationError
+  // contract (`retryable: boolean`), not an absent field for non-retryable.
+  return { kind: "error" as const, status, code, retryable };
 }
 
 async function writePayload(messageId: string, expectedPayload: string, payload: AssistantPayload): Promise<boolean> {
@@ -238,11 +240,14 @@ async function evaluateSubmission(input: {
   }
   if (status === "superseded") return errorResult(409, "clarification_superseded");
   if (status === "processing") {
-    // Same submissionId → an in-flight retry of the same answer (retryable);
-    // a different submissionId → a competing answer for an already-claimed card.
-    const same = record.record.submissionId === submission.submissionId;
-    void same;
-    return errorResult(409, "clarification_processing", true);
+    // Only an in-flight retry of the SAME answer is retryable: same
+    // submissionId AND same canonical content. A different submissionId, or
+    // the same submissionId with different answers, is a competing/conflicting
+    // answer for an already-claimed card — a hard 409, not a retryable one.
+    const sameSubmission = record.record.submissionId === submission.submissionId;
+    const sameContent = sameSubmission && record.record.canonicalHash === canonicalHash;
+    if (sameContent) return errorResult(409, "clarification_processing", true);
+    return errorResult(409, "clarification_conflict", false);
   }
   return { kind: "ready", record, later, submission, canonicalHash };
 }

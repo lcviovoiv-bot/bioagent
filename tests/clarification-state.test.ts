@@ -1,14 +1,21 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
+import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
 /**
  * Clarification life cycle on a throwaway SQLite file. Nothing here inherits the
  * deployment DATABASE_URL: the URL is set before the app's Prisma singleton is
  * imported, and the schema is pushed into prisma/clarification-state.db.
+ *
+ * The URL is ABSOLUTE (`file:<cwd>/prisma/...`) so the Prisma CLI and the
+ * generated Prisma client resolve the same file regardless of the schema dir
+ * the client was generated against. The file is created explicitly before
+ * `db push` so the push never depends on relative-path resolution.
  */
-const dbUrl = "file:./clarification-state.db";
+const dbPath = join(process.cwd(), "prisma", "clarification-state.db").replace(/\\/g, "/");
+const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOGENIUS_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
@@ -65,8 +72,10 @@ function submission(cardId: string, submissionId = "attempt-1", optionId = "coun
 }
 
 before(async () => {
-  const { rm } = await import("node:fs/promises");
-  await rm("prisma/clarification-state.db", { force: true }).catch(() => undefined);
+  const { mkdir, rm, writeFile } = await import("node:fs/promises");
+  await mkdir(dirname(dbPath), { recursive: true });
+  await rm(dbPath, { force: true }).catch(() => undefined);
+  await writeFile(dbPath, "", "utf8");
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -87,8 +96,8 @@ before(async () => {
 
 after(async () => {
   const { unlink } = await import("node:fs/promises");
-  await unlink("prisma/clarification-state.db-journal").catch(() => undefined);
-  await unlink("prisma/clarification-state.db").catch(() => undefined);
+  await unlink(`${dbPath}-journal`).catch(() => undefined);
+  await unlink(dbPath).catch(() => undefined);
 });
 
 describe("clarification claim is exactly-once and idempotent", () => {
@@ -366,6 +375,59 @@ describe("clarification supersession, expiry and recovery", () => {
       assert.equal(retry.status, 409);
       assert.equal(retry.code, "clarification_processing");
       assert.equal(retry.retryable, true);
+    }
+    await prisma.$disconnect();
+  });
+
+  it("classifies a processing retry by submission AND content (same id same content, same id changed content, different id)", async () => {
+    const prisma = new PrismaClient();
+    const state = await import("../src/lib/agent/clarification-state");
+    const cardId = "cl_processing_conflict_1";
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
+    const claim = await state.claimClarificationSubmission({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      submission: submission(cardId, "attempt-1", "counts"),
+    });
+    assert.equal(claim.kind, "claimed");
+
+    // Same submissionId + same canonical content: an in-flight retry (retryable).
+    const same = await state.claimClarificationSubmission({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      submission: submission(cardId, "attempt-1", "counts"),
+    });
+    assert.equal(same.kind, "error");
+    if (same.kind === "error") {
+      assert.equal(same.status, 409);
+      assert.equal(same.code, "clarification_processing");
+      assert.equal(same.retryable, true);
+    }
+
+    // Same submissionId + different content: a conflict, NOT a retryable retry.
+    const changed = await state.claimClarificationSubmission({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      submission: submission(cardId, "attempt-1", "fastq"),
+    });
+    assert.equal(changed.kind, "error");
+    if (changed.kind === "error") {
+      assert.equal(changed.status, 409);
+      assert.equal(changed.code, "clarification_conflict");
+      assert.equal(changed.retryable, false);
+    }
+
+    // Different submissionId: a competing answer, NOT a retryable retry.
+    const other = await state.claimClarificationSubmission({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      submission: submission(cardId, "attempt-2", "counts"),
+    });
+    assert.equal(other.kind, "error");
+    if (other.kind === "error") {
+      assert.equal(other.status, 409);
+      assert.equal(other.code, "clarification_conflict");
+      assert.equal(other.retryable, false);
     }
     await prisma.$disconnect();
   });
