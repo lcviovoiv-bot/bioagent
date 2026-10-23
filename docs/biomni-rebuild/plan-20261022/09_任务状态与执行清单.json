@@ -2107,19 +2107,6 @@
       "review_status": "214 closes missing-argument helper gate only; no production mount caller; real routes still reject references"
     },
     {
-      "id": "CTRL-210-real-caller",
-      "pr": 212,
-      "task": "T26",
-      "priority": "P2",
-      "location": "tests/organization-billing-integration.test.ts:133",
-      "problem": "手工reserve/freeze/close/settle不能证明真实caller失败/取消/unknown链路",
-      "repro": "生产源只新增CAS重试；测试顺序手调四函数",
-      "fix": "WB03R2新增真实approvalPOST测试，禁止动作后代写目标状态",
-      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e",
-      "current_head": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
-      "review_status": "reserve→freeze顺序改善，但测试218行手写funding_unknown；approvePOST响应/事件/持久化catch未被验证"
-    },
-    {
       "id": "CTRL-214-checkpoint-creation",
       "pr": 216,
       "task": "T08",
@@ -2142,28 +2129,6 @@
       "repro": "路径过滤不能识别硬链接原始敏感位置；只做代码审查未触真实敏感文件",
       "fix": "主控待办：明确可信输入身份/链接边界，合成负例",
       "head_sha": "84a5d18bbf9f3d606e1c50c1d9c13f9424173a86"
-    },
-    {
-      "id": "CTRL-212-migration-regression",
-      "pr": 212,
-      "task": "T28",
-      "priority": "P2",
-      "head_sha": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
-      "location": "scripts/apply-biomni-schema.py:119",
-      "problem": "改动审计错误短语导致原10项迁移中2项失败，最新CI失败",
-      "repro": "same_named_noop_trigger及wrong_unique_index两个assertRaisesRegex(audit enforcement)失败，主控本地和CI一致",
-      "fix": "保留稳定审计错误类别，与reservation分开；旧新迁移一起跑"
-    },
-    {
-      "id": "CTRL-212-sql-integer",
-      "pr": 212,
-      "task": "T26",
-      "priority": "P2",
-      "head_sha": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
-      "location": "prisma/sql/20261023_organization_reservation_resources.sql:22",
-      "problem": "INTEGER affinity不约束实际存储类型，触发器允许REAL/TEXT和不安全整数快照",
-      "repro": "主控迁移后INSERT cpus1.5/text、mem512.5、9007199254740992均被接受",
-      "fix": "SQL typeof整数+正数+safe最大值，固定trigger定义同步，真实SQLite负例"
     },
     {
       "id": "CTRL-220-abort",
@@ -2288,20 +2253,6 @@
       "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/235#issuecomment-6361001442"
     },
     {
-      "id": "CTRL-232-trigger-semantics",
-      "pr": 232,
-      "task": "T28",
-      "head_sha": "b05e1d7773c71eac2b5a59e55b5dfbbbcc2426d7",
-      "location": "src/lib/organizations/reservation-schema.ts:31",
-      "priority": "P2",
-      "problem": "触发器条件OR改AND仍通过逐谓词regex，就绪判断误报",
-      "fix": "与可信迁移绑定完整规范化SQL/结构验证",
-      "repro": "Real SQLite regression baseline2pass6fail; after fix8pass.",
-      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/232#issuecomment-6361104814",
-      "coordinator_patch_sha": "baa059653f4565a610752bb2ce6c05032ad2d967",
-      "review_status": "fixed in212; remains open on232 until patch transfer and exact-head local regression"
-    },
-    {
       "id": "CTRL-233-origin-projection",
       "pr": 233,
       "task": "T14",
@@ -2336,6 +2287,66 @@
       "repro": "Exact-main seven UI file blobs match inspected local route graph; no runtime/browser test claimed",
       "fix": "复用220问卷/协议成果接真实ChatView与必要NewTaskView恢复，保持203视觉与原生组件；不重迁旧Workbench六文件",
       "review_evidence": "43_UI实际入口与重复派工纠正.md"
+    },
+    {
+      "id": "CTRL-230-recovery-plan-cas",
+      "pr": 230,
+      "task": "T05",
+      "priority": "P2",
+      "location": "src/lib/agent/clarification-recovery.ts:81",
+      "problem": "Concurrent retry loses null-plan bindCAS and returns failure despite matching successful winner",
+      "fix": "Re-read matchinguser/conversation afterCAS loser; actual concurrent recovery regression",
+      "head_sha": "8f0e530e4775bbda51b16663d8687f3605187065",
+      "repro": "46号及evidence/20261023-v30-review/seven-head-review.json",
+      "review_status": "changes_requested_independently"
+    },
+    {
+      "id": "CTRL-230-cleanup-generation",
+      "pr": 230,
+      "task": "T05",
+      "priority": "P2",
+      "location": "src/lib/agent/clarification-recovery.ts:201",
+      "problem": "Old recovery supersedes newer pending clarification cards",
+      "fix": "Bound cleanup to durable result generation/card IDs with stable ordering",
+      "head_sha": "8f0e530e4775bbda51b16663d8687f3605187065",
+      "repro": "46号及evidence/20261023-v30-review/seven-head-review.json",
+      "review_status": "changes_requested_independently"
+    },
+    {
+      "id": "CTRL-228-consumed-shape",
+      "pr": 228,
+      "task": "T29",
+      "priority": "P2",
+      "location": "src/components/admin/admin-console.tsx:80",
+      "problem": "Guard accepts object total/notice and malformed series; invalid React children can throw",
+      "fix": "Validate actual consumed DTO fields and add malformed response negative cases",
+      "head_sha": "5c4d0f7d59f178791597d2cecb071e7bf3b912df",
+      "repro": "46号及evidence/20261023-v30-review/seven-head-review.json",
+      "review_status": "changes_requested_independently"
+    },
+    {
+      "id": "CTRL-233-read-before-budget",
+      "pr": 233,
+      "task": "T14",
+      "priority": "P2",
+      "location": "src/lib/agent/runtime/run-report.ts:454",
+      "problem": "DB returns entire oversized payload/metadata before application size checks",
+      "fix": "DB-side length/aggregate limits or bounded projection before loading large fields",
+      "head_sha": "1aa058e70c9571c9ea0188f4f16f15805557ccd9",
+      "repro": "46号及evidence/20261023-v30-review/seven-head-review.json",
+      "review_status": "changes_requested_independently"
+    },
+    {
+      "id": "CTRL-226-python-fd-race",
+      "pr": 226,
+      "task": "T17",
+      "priority": "P1",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:277",
+      "problem": "Path checks followed by path reopen permit replacement/hardlink race; metrics reopens different bytes",
+      "fix": "Validate opened fd identity and derive parsed/hash metrics from same trusted object",
+      "head_sha": "e242f4cca16803f221f820f6854a9ed19c4699c7",
+      "repro": "46号及evidence/20261023-v30-review/seven-head-review.json",
+      "review_status": "changes_requested_independently"
     }
   ],
   "work_packages": [
