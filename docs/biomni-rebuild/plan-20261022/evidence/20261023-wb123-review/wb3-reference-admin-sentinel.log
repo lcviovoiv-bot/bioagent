@@ -1,0 +1,110 @@
+prisma:error 
+Invalid `prisma.adminSession.create()` invocation in
+D:\Bioserver\biogenius-wb123-review-20261023\src\lib\auth.ts:179:29
+
+  176 export async function createAdminSession(adminUserId: string): Promise<string> {
+  177   const token = newOpaqueToken();
+  178   const expiresAt = new Date(Date.now() + ADMIN_SESSION_TTL_SEC * 1000);
+→ 179   await prisma.adminSession.create(
+Foreign key constraint violated: `foreign key`
+▶ reference admin API security projection
+  ✖ requires a platform super-admin on list and detail endpoints
+  ✖ lists all ten resources with observable facts and no host paths
+  ✖ rejects an unknown resource id without leaking anything
+  ✖ requires both version and manifestSha256
+  ✖ returns a whitelist projection for a valid pinned version
+  ✖ maps registry_unavailable to 503 when no root is configured
+  ✖ maps an unsafe version segment to 400 invalid_version
+  ✖ maps manifest hash mismatch to 409 without echoing the manifest content
+  ✖ maps path traversal to 404 path_escape without leaking the path
+  ✖ maps symlink escape to 404 symlink_forbidden
+  ✖ maps a missing file to 404 missing_file without leaking the real path
+  ✖ maps byte-size mismatch to 409 file_mismatch
+  ✖ maps checksum mismatch to 409 checksum_mismatch
+  ✖ maps an incomplete validation state to 409 not_available
+✖ reference admin API security projection (7183.8773ms)
+ℹ tests 14
+ℹ suites 1
+ℹ pass 0
+ℹ fail 0
+ℹ cancelled 14
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8624.0804
+
+✖ failing tests:
+
+test at tests\reference-admin-api.test.ts:2:6058
+✖ requires a platform super-admin on list and detail endpoints
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:6585
+✖ lists all ten resources with observable facts and no host paths
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:7579
+✖ rejects an unknown resource id without leaking anything
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:7889
+✖ requires both version and manifestSha256
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:8241
+✖ returns a whitelist projection for a valid pinned version
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:9586
+✖ maps registry_unavailable to 503 when no root is configured
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:9977
+✖ maps an unsafe version segment to 400 invalid_version
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:10340
+✖ maps manifest hash mismatch to 409 without echoing the manifest content
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:10911
+✖ maps path traversal to 404 path_escape without leaking the path
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:11539
+✖ maps symlink escape to 404 symlink_forbidden
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:12377
+✖ maps a missing file to 404 missing_file without leaking the real path
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:13017
+✖ maps byte-size mismatch to 409 file_mismatch
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:13499
+✖ maps checksum mismatch to 409 checksum_mismatch
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:13998
+✖ maps an incomplete validation state to 409 not_available
+  'test did not finish before its parent and was cancelled'
+
+test at tests\reference-admin-api.test.ts:2:5987
+✖ reference admin API security projection (7183.8773ms)
+  PrismaClientKnownRequestError: 
+  Invalid `prisma.adminSession.create()` invocation in
+  D:\Bioserver\biogenius-wb123-review-20261023\src\lib\auth.ts:179:29
+  
+    176 export async function createAdminSession(adminUserId: string): Promise<string> {
+    177   const token = newOpaqueToken();
+    178   const expiresAt = new Date(Date.now() + ADMIN_SESSION_TTL_SEC * 1000);
+  → 179   await prisma.adminSession.create(
+  Foreign key constraint violated: `foreign key`
+      at $n.handleRequestError (D:\Bioserver\biogenius-admin-console\node_modules\@prisma\client\runtime\library.js:121:7315)
+      at $n.handleAndLogRequestError (D:\Bioserver\biogenius-admin-console\node_modules\@prisma\client\runtime\library.js:121:6623)
+      at $n.request (D:\Bioserver\biogenius-admin-console\node_modules\@prisma\client\runtime\library.js:121:6307)
+      at async l (D:\Bioserver\biogenius-admin-console\node_modules\@prisma\client\runtime\library.js:130:9633)
+      at async createAdminSession (D:\Bioserver\biogenius-wb123-review-20261023\src\lib\auth.ts:179:3)
+      at async TestContext.<anonymous> (D:\Bioserver\biogenius-wb123-review-20261023\tests\reference-admin-api.test.ts:91:16)
+      at async TestHook.run (node:internal/test_runner/test:1208:7)

@@ -1,0 +1,37 @@
+▶ BioAgent admin console read API
+  ✔ rechecks platform role and fails closed when read auditing is unavailable (675.529ms)
+  ✔ requires platform super-admin and validates bounded section and pagination (292.1155ms)
+  ✔ serves real, paginated records while omitting sensitive fields (491.6206ms)
+  ✔ searches organization plans by organization name and preserves null daily limits (369.3665ms)
+  ✔ aligns search fields with displayed columns for searchable sections (494.531ms)
+  ✔ returns the same safe envelope for all 28 catalog sections (729.1373ms)
+  ✔ does not fabricate records for unsupported upstream management sections (366.3141ms)
+  ✔ uses UTC calendar days for the daily job series and applies row paging to grouped data (265.4322ms)
+✔ BioAgent admin console read API (8751.4531ms)
+▶ BioAgent admin delivery matrix
+  ✔ declares permission, read-write and a real missing model for all 28 entries (4.5861ms)
+  ✔ keeps the committed evidence matrix byte-identical to the catalog projection (3.6181ms)
+✔ BioAgent admin delivery matrix (6551.5278ms)
+▶ BioAgent admin query bounds
+  ✔ rejects oversized or control-character search terms instead of silently truncating (341.6583ms)
+  ✔ refuses out-of-range paging at the entry instead of coercing it (216.5086ms)
+  ✔ projects only whitelisted columns, so no unlisted field can reach the client (1048.4095ms)
+  ✔ refuses a revoked platform super on every catalog section before any query runs (305.2001ms)
+✔ BioAgent admin query bounds (1913.317ms)
+▶ BioAgent admin metric scope
+  ✔ aggregates money in integer fen inside the filtered scope, not globally (276.7268ms)
+  ✔ reports settled billing totals per status in integer fen (230.8579ms)
+  ✔ reports a settled sum of zero fen as known zero instead of unknown (152.348ms)
+  ✔ keeps an unset daily allowance distinct from an explicit zero (184.8878ms)
+  ✔ states the counting window for every section so no figure is unlabelled (539.3896ms)
+  ✔ orders grouped rows deterministically so paging cannot repeat or skip rows (245.0619ms)
+  ✔ keeps tool-call detail fields while dropping arguments, results and error bodies (156.0341ms)
+✔ BioAgent admin metric scope (1786.9794ms)
+ℹ tests 21
+ℹ suites 4
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21372.7324
