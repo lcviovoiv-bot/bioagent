@@ -171,6 +171,18 @@ export class ProposalNotReadyError extends Error {
   }
 }
 
+/**
+ * Fault-injection seam for the deterministic crash-window tests
+ * (CTRL-230-finalization). Empty in production.
+ *
+ * Tests push a named point to force the turn to throw exactly where a process
+ * death would occur — after the assistant result is durable but before old-card
+ * cleanup ("card-cleanup") or plan thread binding ("plan-bind"). The claim must
+ * then stay `processing`, and a retry must finish from the durable result
+ * without re-running the model, re-drafting a plan or charging again.
+ */
+export const clarificationFinalizeFaults = new Set<"plan-bind" | "card-cleanup">();
+
 export async function runZhisheng(input: {
   query: string;
   userId: string;
@@ -929,6 +941,9 @@ export async function runZhisheng(input: {
 
   // One live card per conversation: a new card, or a turn that moved to another
   // topic, invalidates the older pending one (it can no longer be submitted).
+  if (clarificationFinalizeFaults.has("card-cleanup")) {
+    throw new Error("injected card-cleanup fault (CTRL-230-finalization)");
+  }
   if (clarificationCard) {
     await supersedePendingCards({
       conversationId: conv.id,
@@ -942,6 +957,9 @@ export async function runZhisheng(input: {
   // Pair plans drafted this turn with the thread so the sidebar task list can
   // offer them back; only unclaimed plans are touched, so a plan already owned
   // by another thread keeps its owner.
+  if (clarificationFinalizeFaults.has("plan-bind")) {
+    throw new Error("injected plan-bind fault (CTRL-230-finalization)");
+  }
   const draftedPlanIds = cards.flatMap((c) => (c.kind === "plan" ? [c.plan.id] : []));
   if (draftedPlanIds.length) {
     await prisma.analysisPlan.updateMany({

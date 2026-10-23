@@ -74,6 +74,8 @@ async function simulateStuckTurn(input: {
   submissionId?: string;
   withAssistantResult: boolean;
   markerCanonicalHash?: string;
+  /** Override the assistant result payload (used by the shape/ownership tests). */
+  resultPayload?: Record<string, unknown>;
 }) {
   const state = await import("../src/lib/agent/clarification-state");
   const submissionId = input.submissionId ?? "attempt-1";
@@ -108,14 +110,16 @@ async function simulateStuckTurn(input: {
         conversationId: input.conversationId,
         role: "assistant",
         content: "已按你的数据起草",
-        payload: JSON.stringify({
-          cards: [{ kind: "notice", tone: "info", text: "recovered-result" }],
-          clarificationResult: {
-            cardId: input.cardId,
-            submissionId,
-            canonicalHash: input.markerCanonicalHash ?? claim.canonicalHash,
+        payload: JSON.stringify(
+          input.resultPayload ?? {
+            cards: [{ kind: "notice", tone: "info", text: "recovered-result" }],
+            clarificationResult: {
+              cardId: input.cardId,
+              submissionId,
+              canonicalHash: input.markerCanonicalHash ?? claim.canonicalHash,
+            },
           },
-        }),
+        ),
       },
     });
   }
@@ -493,3 +497,253 @@ describe("JSON / SSE / GET consistency for a recovered card", () => {
     await prisma.$disconnect();
   });
 });
+
+describe("CTRL-230-payload-shape — malformed historical payloads never throw", () => {
+  const malformedPayloads = ["null", "123", "\"text\"", "true", "[1,2,3]", "{not json"];
+
+  it("skips null/primitive/array/corrupt payloads and still recovers the valid result", async () => {
+    const prisma = new PrismaClient();
+    const recovery = await import("../src/lib/agent/clarification-recovery");
+    const cardId = "cl_rec_shape_1";
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
+
+    for (const payload of malformedPayloads) {
+      await prisma.message.create({
+        data: { conversationId: otherConversationId, role: "assistant", content: "corrupt", payload },
+      });
+    }
+    const claim = await claimCard(prisma, otherConversationId, cardId);
+    await prisma.message.create({
+      data: {
+        conversationId: otherConversationId,
+        role: "assistant",
+        content: "已按你的数据起草",
+        payload: JSON.stringify({
+          cards: [{ kind: "notice", tone: "info", text: "recovered-result" }],
+          clarificationResult: { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+        }),
+      },
+    });
+
+    const result = await recovery.recoverClarificationIfComplete({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      cardId,
+      submissionId: claim.submissionId,
+      canonicalHash: claim.canonicalHash,
+    });
+    assert.equal(result.kind, "recovered");
+    if (result.kind === "recovered") {
+      assert.deepEqual(result.cards, [{ kind: "notice", tone: "info", text: "recovered-result" }]);
+      assert.equal(result.state.status, "submitted");
+    }
+    await prisma.$disconnect();
+  });
+
+  it("does not treat a marker without a cards array as a complete result", async () => {
+    const prisma = new PrismaClient();
+    const recovery = await import("../src/lib/agent/clarification-recovery");
+    const state = await import("../src/lib/agent/clarification-state");
+    const cardId = "cl_rec_shape_nocards_1";
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
+    const claim = await claimCard(prisma, otherConversationId, cardId);
+    await prisma.message.create({
+      data: {
+        conversationId: otherConversationId,
+        role: "assistant",
+        content: "x",
+        payload: JSON.stringify({
+          clarificationResult: { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+        }),
+      },
+    });
+
+    const result = await recovery.recoverClarificationIfComplete({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      cardId,
+      submissionId: claim.submissionId,
+      canonicalHash: claim.canonicalHash,
+    });
+    assert.equal(result.kind, "not_recoverable");
+    if (result.kind === "not_recoverable") assert.equal(result.reason, "result_not_persisted");
+
+    const records = await state.listClarificationRecords({ conversationId: otherConversationId, userId: OWNER });
+    assert.equal(records.find((entry) => entry.card.id === cardId)?.record.status, "processing");
+    await prisma.$disconnect();
+  });
+
+  it("returns not_recoverable (and never throws) when only malformed rows exist", async () => {
+    const prisma = new PrismaClient();
+    const recovery = await import("../src/lib/agent/clarification-recovery");
+    const cardId = "cl_rec_shape_onlybad_1";
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
+    const claim = await claimCard(prisma, otherConversationId, cardId);
+
+    for (const payload of malformedPayloads) {
+      await prisma.message.create({
+        data: { conversationId: otherConversationId, role: "assistant", content: "corrupt", payload },
+      });
+    }
+
+    const result = await recovery.recoverClarificationIfComplete({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      cardId,
+      submissionId: claim.submissionId,
+      canonicalHash: claim.canonicalHash,
+    });
+    assert.equal(result.kind, "not_recoverable");
+    if (result.kind === "not_recoverable") assert.equal(result.reason, "result_not_persisted");
+    await prisma.$disconnect();
+  });
+});
+
+describe("CTRL-230-finalization — ownership-verified idempotent recovery", () => {
+  async function ownerProject(prisma: PrismaClient) {
+    return prisma.project.findFirstOrThrow({ where: { userId: OWNER } });
+  }
+
+  it("refuses to recover when the durable result references a foreign plan", async () => {
+    const prisma = new PrismaClient();
+    const recovery = await import("../src/lib/agent/clarification-recovery");
+    const state = await import("../src/lib/agent/clarification-state");
+    const intruderProject = await prisma.project.create({ data: { userId: INTRUDER, name: "intruder-p" } });
+    const foreignPlan = await prisma.analysisPlan.create({
+      data: { userId: INTRUDER, projectId: intruderProject.id, pipelineId: "bulk-rnaseq-v1" },
+    });
+    const cardId = "cl_rec_own_foreign_1";
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
+    const claim = await claimCard(prisma, otherConversationId, cardId);
+    await prisma.message.create({
+      data: {
+        conversationId: otherConversationId,
+        role: "assistant",
+        content: "x",
+        payload: JSON.stringify({
+          cards: [{ kind: "plan", plan: { id: foreignPlan.id } }],
+          clarificationResult: { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+        }),
+      },
+    });
+
+    const result = await recovery.recoverClarificationIfComplete({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      cardId,
+      submissionId: claim.submissionId,
+      canonicalHash: claim.canonicalHash,
+    });
+    assert.equal(result.kind, "not_recoverable");
+    if (result.kind === "not_recoverable") assert.equal(result.reason, "result_ownership_mismatch");
+
+    const records = await state.listClarificationRecords({ conversationId: otherConversationId, userId: OWNER });
+    assert.equal(records.find((entry) => entry.card.id === cardId)?.record.status, "processing");
+    await prisma.$disconnect();
+  });
+
+  it("binds an unclaimed plan idempotently during recovery (never re-drafts)", async () => {
+    const prisma = new PrismaClient();
+    const recovery = await import("../src/lib/agent/clarification-recovery");
+    const project = await ownerProject(prisma);
+    const unboundPlan = await prisma.analysisPlan.create({
+      data: { userId: OWNER, projectId: project.id, pipelineId: "bulk-rnaseq-v1" },
+    });
+    const cardId = "cl_rec_own_bind_1";
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
+    const claim = await claimCard(prisma, otherConversationId, cardId);
+    await prisma.message.create({
+      data: {
+        conversationId: otherConversationId,
+        role: "assistant",
+        content: "x",
+        payload: JSON.stringify({
+          cards: [{ kind: "plan", plan: { id: unboundPlan.id } }],
+          clarificationResult: { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+        }),
+      },
+    });
+
+    const result = await recovery.recoverClarificationIfComplete({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      cardId,
+      submissionId: claim.submissionId,
+      canonicalHash: claim.canonicalHash,
+    });
+    assert.equal(result.kind, "recovered");
+    if (result.kind === "recovered") assert.equal(result.state.status, "submitted");
+
+    const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: unboundPlan.id } });
+    assert.equal(plan.conversationId, otherConversationId, "recovery binds the unclaimed plan to the thread");
+    assert.equal(await prisma.analysisPlan.count({ where: { userId: OWNER } }), 1, "no second plan was drafted");
+    await prisma.$disconnect();
+  });
+
+  it("supersedes other pending cards as part of the idempotent finalization", async () => {
+    const prisma = new PrismaClient();
+    const recovery = await import("../src/lib/agent/clarification-recovery");
+    const state = await import("../src/lib/agent/clarification-state");
+    const older = "cl_rec_sweep_older_1";
+    const newer = "cl_rec_sweep_newer_1";
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId: older });
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId: newer });
+    const claim = await claimCard(prisma, otherConversationId, newer);
+    await prisma.message.create({
+      data: {
+        conversationId: otherConversationId,
+        role: "assistant",
+        content: "x",
+        payload: JSON.stringify({
+          cards: [{ kind: "notice", tone: "info", text: "recovered-result" }],
+          clarificationResult: { cardId: newer, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+        }),
+      },
+    });
+
+    const result = await recovery.recoverClarificationIfComplete({
+      userId: OWNER,
+      conversationId: otherConversationId,
+      cardId: newer,
+      submissionId: claim.submissionId,
+      canonicalHash: claim.canonicalHash,
+    });
+    assert.equal(result.kind, "recovered");
+
+    const records = await state.listClarificationRecords({ conversationId: otherConversationId, userId: OWNER });
+    const olderRecord = records.find((entry) => entry.card.id === older);
+    const newerRecord = records.find((entry) => entry.card.id === newer);
+    assert.equal(olderRecord?.record.status, "superseded", "the skipped cleanup is replayed idempotently");
+    assert.equal(newerRecord?.record.status, "submitted");
+    await prisma.$disconnect();
+  });
+});
+
+/** Claim a card (→processing) and persist its user turn, returning the claim. */
+async function claimCard(prisma: PrismaClient, conversationId: string, cardId: string, submissionId = "attempt-1") {
+  const state = await import("../src/lib/agent/clarification-state");
+  const claim = await state.claimClarificationSubmission({
+    userId: OWNER,
+    conversationId,
+    submission: submission(cardId, submissionId),
+  });
+  assert.equal(claim.kind, "claimed");
+  if (claim.kind !== "claimed") throw new Error("claim failed");
+  await prisma.message.create({
+    data: {
+      conversationId,
+      role: "user",
+      content: "澄清回答：数据来源：counts.tsv",
+      payload: JSON.stringify({
+        clarificationSubmission: {
+          cardId,
+          submissionId: claim.submissionId,
+          answers: claim.answers,
+          canonicalHash: claim.canonicalHash,
+          at: new Date().toISOString(),
+        },
+      }),
+    },
+  });
+  return claim;
+}

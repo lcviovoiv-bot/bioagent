@@ -3,6 +3,7 @@ import {
   canonicalAnswersDigest,
   completeClarificationSubmission,
   listClarificationRecords,
+  supersedePendingCards,
   toClarificationState,
   type CardRecord,
 } from "@/lib/agent/clarification-state";
@@ -32,11 +33,60 @@ export type RecoveryResult =
   | { kind: "recovered"; reply: string; cards: unknown[]; state: ClarificationState }
   | { kind: "not_recoverable"; reason: string };
 
-/** Marker written onto the assistant result payload when the turn answers a card. */
-type ResultMarker = { cardId?: unknown; submissionId?: unknown; canonicalHash?: unknown };
-
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+/** Ids of the plan cards embedded in a persisted assistant result. */
+function planIdsFromCards(cards: unknown[]): string[] {
+  const ids: string[] = [];
+  for (const card of cards) {
+    const entry = asRecord(card);
+    if (!entry || entry.kind !== "plan") continue;
+    const plan = asRecord(entry.plan);
+    if (plan && typeof plan.id === "string") ids.push(plan.id);
+  }
+  return ids;
+}
+
+/**
+ * Verify that every plan referenced by a durable assistant result really
+ * belongs to this user and this conversation, binding any still-unclaimed plan
+ * idempotently.
+ *
+ * A result is only replayable when its plans can be traced back to the owner
+ * and thread that produced them. A missing plan, a plan owned by another
+ * account, or a plan already bound to a different thread makes the result
+ * untrustworthy, so the card must stay `processing`. Binding a `null` thread is
+ * the same write the engine performs after drafting — never a re-draft, never a
+ * usage record — so repeating it here is safe and idempotent.
+ */
+async function ensureResultPlansBound(input: {
+  userId: string;
+  conversationId: string;
+  cards: unknown[];
+}): Promise<boolean> {
+  const planIds = planIdsFromCards(input.cards);
+  if (!planIds.length) return true;
+  const plans = await prisma.analysisPlan.findMany({
+    where: { id: { in: planIds } },
+    select: { id: true, userId: true, conversationId: true },
+  });
+  const byId = new Map(plans.map((plan) => [plan.id, plan]));
+  for (const id of planIds) {
+    const plan = byId.get(id);
+    if (!plan) return false;
+    if (plan.userId !== input.userId) return false;
+    if (plan.conversationId !== null && plan.conversationId !== input.conversationId) return false;
+    if (plan.conversationId === null) {
+      const bound = await prisma.analysisPlan.updateMany({
+        where: { id, userId: input.userId, conversationId: null },
+        data: { conversationId: input.conversationId },
+      });
+      if (bound.count !== 1) return false;
+    }
+  }
+  return true;
 }
 
 function recoveredFromRecord(record: CardRecord, records: CardRecord[]): RecoveryResult {
@@ -73,18 +123,26 @@ async function findResultMessage(input: {
     select: { content: true, payload: true },
   });
   for (const row of rows) {
-    let parsed: { cards?: unknown; clarificationResult?: ResultMarker };
+    let parsed: unknown;
     try {
-      parsed = JSON.parse(row.payload || "{}") as typeof parsed;
+      parsed = JSON.parse(row.payload || "{}");
     } catch {
       continue;
     }
-    const marker = parsed.clarificationResult;
-    if (!marker || typeof marker !== "object") continue;
-    if (marker.submissionId !== input.submissionId) continue;
+    // Only a JSON object can be a result; a null/primitive/array payload, a
+    // corrupt blob, or a record without a full marker shape is never one.
+    const record = asRecord(parsed);
+    if (!record) continue;
+    const marker = asRecord(record.clarificationResult);
+    if (!marker) continue;
     if (marker.cardId !== input.cardId) continue;
+    if (marker.submissionId !== input.submissionId) continue;
     if (marker.canonicalHash !== input.canonicalHash) continue;
-    return { reply: row.content, cards: Array.isArray(parsed.cards) ? parsed.cards : [] };
+    // A complete result carries the cards it produced. A marker without a cards
+    // array (or with a non-array) is a partial/unknown side effect, not a
+    // finished turn to replay.
+    if (!Array.isArray(record.cards)) continue;
+    return { reply: row.content, cards: record.cards };
   }
   return null;
 }
@@ -129,6 +187,24 @@ export async function recoverClarificationIfComplete(input: {
     canonicalHash: input.canonicalHash,
   });
   if (!result) return { kind: "not_recoverable", reason: "result_not_persisted" };
+
+  // The marker alone is not proof of completion: the plan it references must be
+  // really owned by this user and bound to this thread (or bindable without
+  // re-drafting). A foreign/borrowed/missing plan keeps the card processing.
+  const owned = await ensureResultPlansBound({
+    userId: input.userId,
+    conversationId: input.conversationId,
+    cards: result.cards,
+  });
+  if (!owned) return { kind: "not_recoverable", reason: "result_ownership_mismatch" };
+
+  // Idempotent finalization of the trailing cleanup a process death may have
+  // skipped: supersede every other pending card, keeping the recovered one.
+  await supersedePendingCards({
+    conversationId: input.conversationId,
+    userId: input.userId,
+    keepCardId: input.cardId,
+  });
 
   const completed = await completeClarificationSubmission({
     messageId: record.messageId,

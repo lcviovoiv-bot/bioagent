@@ -60,8 +60,8 @@ export type CardRecord = {
 
 function parsePayload(payload: string): AssistantPayload {
   try {
-    const parsed = JSON.parse(payload || "{}") as AssistantPayload;
-    return parsed && typeof parsed === "object" ? parsed : {};
+    const parsed: unknown = JSON.parse(payload || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as AssistantPayload) : {};
   } catch {
     return {};
   }
