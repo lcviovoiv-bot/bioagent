@@ -256,3 +256,132 @@ describe("organization scoped API (WB-02a)", () => {
     }
   });
 });
+
+describe("organization scoped API acceptance (WB-AUDIT-06)", () => {
+  it("revoked membership retries stay denied until re-activated", async () => {
+    const { db, orgA, uids, ownerAToken } = await seed();
+    assert.equal((await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id))).status, 200);
+
+    await db.organizationMember.updateMany({ where: { organizationId: orgA.id, userId: uids.ownerA }, data: { status: "revoked" } });
+    for (let i = 0; i < 3; i++) {
+      assert.equal((await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id))).status, 403);
+    }
+    const denied = await prisma.organizationAuditEvent.findMany({
+      where: { organizationId: orgA.id, action: "organization.summary.read", outcome: "denied" },
+    });
+    assert.ok(denied.length >= 3, "revoked retries must each persist a denied audit event");
+
+    await db.organizationMember.updateMany({ where: { organizationId: orgA.id, userId: uids.ownerA }, data: { status: "active" } });
+    assert.equal((await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id))).status, 200);
+    await db.$disconnect();
+  });
+
+  it("concurrent reads after revocation all stay denied and never leak", async () => {
+    const { db, orgA, uids, ownerAToken } = await seed();
+    await db.organizationMember.updateMany({ where: { organizationId: orgA.id, userId: uids.ownerA }, data: { status: "revoked" } });
+
+    const results = await Promise.all(Array.from({ length: 12 }, () =>
+      getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id))
+        .then(async (r) => ({ status: r.status, body: await r.json() })),
+    ));
+    for (const r of results) {
+      assert.equal(r.status, 403, "concurrent revoked reads must all be denied");
+      assert.deepEqual(r.body, { error: "forbidden" });
+    }
+    // 审计 actor 全部来自服务端成员关系 userId，resourceId 不越界。
+    const events = await prisma.organizationAuditEvent.findMany({
+      where: { organizationId: orgA.id, action: "organization.summary.read", outcome: "denied" },
+    });
+    assert.equal(events.length, 12);
+    for (const e of events) {
+      assert.equal(e.actorId, uids.ownerA);
+      assert.equal(e.resourceId, orgA.id);
+    }
+    await db.$disconnect();
+  });
+
+  it("denial plus audit outage still returns 403 (no raw error, no escalation)", async () => {
+    const { db, orgA, ownerBToken } = await seed();
+    const create = prisma.organizationAuditEvent.create;
+    const findUnique = prisma.organizationAuditEvent.findUnique;
+    try {
+      prisma.organizationAuditEvent.create = async () => { throw new Error("audit down"); };
+      prisma.organizationAuditEvent.findUnique = async () => { throw new Error("audit down"); };
+      const res = await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerBToken), params(orgA.id));
+      assert.equal(res.status, 403);
+      assert.deepEqual(await res.json(), { error: "forbidden" });
+    } finally {
+      prisma.organizationAuditEvent.create = create;
+      prisma.organizationAuditEvent.findUnique = findUnique;
+      await db.$disconnect();
+    }
+  });
+
+  it("allowed read with audit outage returns 503 audit_unavailable (never raw error)", async () => {
+    const { db, orgA, ownerAToken } = await seed();
+    const create = prisma.organizationAuditEvent.create;
+    const findUnique = prisma.organizationAuditEvent.findUnique;
+    try {
+      prisma.organizationAuditEvent.create = async () => { throw new Error("audit down"); };
+      prisma.organizationAuditEvent.findUnique = async () => { throw new Error("audit down"); };
+      const res = await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id));
+      assert.equal(res.status, 503);
+      assert.deepEqual(await res.json(), { error: "audit_unavailable" });
+    } finally {
+      prisma.organizationAuditEvent.create = create;
+      prisma.organizationAuditEvent.findUnique = findUnique;
+      await db.$disconnect();
+    }
+  });
+
+  it("fault injection is confined to the isolated database and preserves seeded rows", async () => {
+    const { db, orgA, uids, ownerAToken } = await seed();
+    const orgCountBefore = await prisma.organization.count();
+    const memberCountBefore = await prisma.organizationMember.count();
+    const create = prisma.organizationAuditEvent.create;
+    const findUnique = prisma.organizationAuditEvent.findUnique;
+    try {
+      prisma.organizationAuditEvent.create = async () => { throw new Error("audit down"); };
+      prisma.organizationAuditEvent.findUnique = async () => { throw new Error("audit down"); };
+      // allowed 读取触发成功审计路径，审计故障 → 503，但不得改写组织/成员行。
+      const res = await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id));
+      assert.equal(res.status, 503);
+    } finally {
+      prisma.organizationAuditEvent.create = create;
+      prisma.organizationAuditEvent.findUnique = findUnique;
+    }
+    // 哨兵：故障注入后隔离库中的 seed 数据仍完整（组织/成员关系未被破坏）。
+    assert.equal(await prisma.organization.count(), orgCountBefore);
+    assert.equal(await prisma.organizationMember.count(), memberCountBefore);
+    const membership = await prisma.organizationMember.findUnique({
+      where: { organizationId_userId: { organizationId: orgA.id, userId: uids.ownerA } },
+    });
+    assert.equal(membership?.role, "owner");
+    await db.$disconnect();
+  });
+
+  it("sensitive fields never reach client or audit detail", async () => {
+    const { db, orgA, ownerAToken } = await seed();
+    const res = await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id));
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(Object.keys(body.organization).sort(), ["id", "name", "slug"]);
+    assert.deepEqual(Object.keys(body.membership), ["role"]);
+    assert.equal(/phone|email|password|token|secret|session|wallet|ownerUserId/i.test(JSON.stringify(body)), false);
+
+    const members = await getMembers(userRequest(`/api/organizations/${orgA.id}/members`, ownerAToken), params(orgA.id));
+    assert.equal(members.status, 200);
+    const mbody = await members.json();
+    for (const m of mbody.members) {
+      assert.deepEqual(Object.keys(m).sort(), ["role", "status", "userId"]);
+    }
+    const events = await prisma.organizationAuditEvent.findMany({ where: { organizationId: orgA.id } });
+    for (const e of events) {
+      const detail = JSON.parse(e.detailJson);
+      for (const key of Object.keys(detail)) {
+        assert.ok(["take", "skip", "count", "errorCode"].includes(key), `unexpected detail key ${key}`);
+      }
+    }
+    await db.$disconnect();
+  });
+});

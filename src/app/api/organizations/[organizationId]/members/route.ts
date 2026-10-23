@@ -63,15 +63,17 @@ export async function GET(
     }
 
     const { take, skip } = page(new URL(req.url));
+    // 查询、count、分页均使用服务端解析出的 organizationId（与成员关系一致），
+    // 不用 URL 原始参数作授权范围，杜绝任何路径参数与成员关系错位的可能。
     const [members, total] = await Promise.all([
       prisma.organizationMember.findMany({
-        where: { organizationId },
+        where: { organizationId: access.organizationId },
         orderBy: { createdAt: "asc" },
         take,
         skip,
         select: { userId: true, role: true, status: true },
       }),
-      prisma.organizationMember.count({ where: { organizationId } }),
+      prisma.organizationMember.count({ where: { organizationId: access.organizationId } }),
     ]);
 
     // 成功响应前先持久成功事件；审计不可用不能返回已审计的 200。
