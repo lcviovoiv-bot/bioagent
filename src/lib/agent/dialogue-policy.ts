@@ -325,6 +325,21 @@ export function detectLanguage(query: string): DialogueLanguage {
   return CJK.test(query) ? "zh" : "en";
 }
 
+/**
+ * A bare continuation utterance — the user wants the conversation's current
+ * topic to move on ("继续/开始吧/go ahead"), not to start a new one. The engine
+ * uses this to resume the live clarification topic together with that topic's
+ * persisted answers, so an answered-card-then-uploaded flow can actually
+ * proceed instead of falling through to meta/inspect and stalling (WB1A
+ * multi-turn continuity). Full match only: "继续教育" or "继续用单细胞做聚类" is
+ * a fresh request, not a bare continuation.
+ */
+const BARE_CONTINUATION_RE =
+  /^(?:好的?|好|行|可以|嗯|恩|那就|那)?[，,。!！\s]*(?:继续|接着|接着来|开始吧|可以开始|就这么开始|就这么办|跑吧|分析吧|开始分析|go\s+ahead|proceed|continue)\s*[。.!！]?$/i;
+export function isBareContinuation(query: string): boolean {
+  return BARE_CONTINUATION_RE.test(query.trim());
+}
+
 const KNOWLEDGE_RE =
   /是什么|什么是|为什么|为何|原理|区别|差别|解释|含义|定义|怎么理解|如何理解|怎么选|如何选择|适用|能不能用|what\s+is|what\s+are|why\s|how\s+does|how\s+do\s+i|difference\s+between|explain|meaning\s+of|when\s+should\s+i\s+use/i;
 const DATA_OWNERSHIP_RE =
