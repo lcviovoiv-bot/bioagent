@@ -1,33 +1,35 @@
-# WorkBuddy-3 / WB-AUDIT-05：审计故障修正移植到 main
+> **45号覆盖发布规则：本地检查通过后可自动push任务分支，提交加[skip ci]；合main由主控审查后串行自动执行。**
 
-签发 2026-10-23；V2.9。状态 assigned_awaiting_ack，不表示已经运行。
+# WorkBuddy-3 / WB-COMBINATION-08：组织审计与账务候选组合验证
 
-上包 PR #224，head `6ec6f01d23574e6ddc86d0b5162f48ee458702cd`，登记待审，未声明验收通过。
+2026-10-23 / V3.1。状态 assigned_awaiting_ack；未收到回执不记running。
 
-新分支 `workbuddy/bioagent-audit-main-fix-20261023`；冻结代码起点 `2cf55633708cf5b1fd02153eb925ddd8cded4779`；PR 目标 `main`。
+patch-start：`42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f`；分支 `workbuddy/bioagent-combination-evidence-20261023`；目标 `main`。来源候选 #238：`f728565f74f7da5641c16d7aa300c4e22412d82f`。候选只代表已交付，不代表已验收或已合main。
 
-## 范围与验收
+## 任务与验收
 
-1. 复用 #211 已审修正思路，只移植所列源文件和测试；不合并冲突的旧分支、计划或 workflow。参考旧修正 19cf6c3fce729cb9c6faa8c9986992d5c3555cab。
-2. 当前 main create 失败后的 findUnique 仍可能再次抛错。覆盖 create 和 lookup 双故障，维持稳定错误与 fail-closed；授权拒绝仍 403，不因审计失败放行、不暴露组织存在性。
-3. 对 enum、标识和长度做运行时边界校验；重复事件/并发唯一键区分真实幂等和数据库故障。固定错误码，不向客户端返回 DB 原始错误。
-4. 隔离 SQLite 环境先设置绝对 DATABASE_URL 后动态 import singleton；双故障、权限拒绝、logger 脱敏与回归均可复跑，原库 sentinel 不变。
-5. 不碰 billing-integration 测试、schema/迁移、auth 或 logger 其他调用方；需要调用方修改交主控最小补丁建议。
+1. 本包为验证包，仅可提交证据。冻结231=689260dec55ad6c17fa395c27c844e624dea78a4、238=f728565f74f7da5641c16d7aa300c4e22412d82f、232=8316a37e4a513b0f906068c8191fea9b191467fd；从main精确SHA创建临时验证工作树，以明确提交范围组合候选。不得改他人分支或擅自消解生产源码冲突。
 
-## 独占文件
+2. 不要把旧212全分支合到main。检查232是否完整覆盖主控baa059653f4565a610752bb2ce6c05032ad2d967的完整SQL/逐连接校验，以及夹具顺序排空和手机号唯一性；独立提交语义相同可以接受，不要求SHA成为祖先。
 
-- `src/lib/organizations/scoped-audit.ts`
-- `tests/organization-audit-logger.test.ts`
-- `tests/organization-scoped-api.test.ts`
-- `tests/organization-audit-schema.test.ts`
-- `docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-3/`
+3. 在私有Prisma生成目录和临时SQLite上复跑既有组织隔离、授权矩阵、真实approval/billing链、资源迁移与tsc；记录组合提交顺序、精确树SHA、命令/退出码/继承库sentinel。不得复制共享node_modules里Prisma生成产物后写共享目录。
 
-## 执行与交付
+4. 重点查跨包问题：scoped API角色/审计失败、revocation、钱包/组织预留只释放一次、unknown状态与DDL fail-closed；不复制新增一套87项同义测试。不人为手写最终状态令用例通过。
 
-先读仓库 AGENTS、相关已安装 Next 文档及最新 39 号启动令。不得自动下载依赖、字体或运行时；不得操作生产数据库、支付、HPC 或实际模型付费调用。不能覆盖其他执行者改动。15 号台账由主控唯一写入。
+5. 有冲突就报告路径、两侧SHA和最小建议；验证树中不修改生产源掩盖冲突。结论按通过/失败/未验分项，不能将组合绿等同生产或全部改造完成。
 
-回执：owner / task / branch / 完整 base SHA / 独占文件确认 / 依赖；主控登记后执行。每个身份同一时间只写一个任务，上一包审查发现问题先修，不把缺陷修正混入新功能。
+## 独占写入文件
 
-交付独立 draft PR、完整 head SHA、文件清单、可复跑命令、逐项结果及未验证项。测试使用已安装工具与私有临时库，数据库 URL 在 import singleton 前设置；保留原库 sentinel。没有浏览器/真实 Linux/真实科学输入就明确未验证。不得把单元测试或 CI 全绿等同科学或生产闭环。
+- `docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-3/`
 
-使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。
+## 执行与回执
+
+先回执 owner/task/worktree绝对路径/branch/完整base SHA/文件锁。你不是独自在仓库，禁止reset、clean或覆盖他人改动。一个身份同一时间只写一包；前包已冻结，主控要求退修时先暂停后继包，由主控决定锁迁移。不得自行更新15号或执行配置。
+
+只用已经安装的工具，禁止自动下载依赖/字体/浏览器；不操作生产数据库、真实资金、付费模型、HPC或外部账号。Prisma生成目录必须私有，DATABASE_URL必须绝对临时路径并保留继承库sentinel。遵守仓库AGENTS和相关Next文档。
+
+本地运行适用agent-guards命令，记录精确命令/退出码/运行环境和未验项，不冒充云端CI通过。提交信息包含 `[skip ci]`；禁止自动push/合main。交完整SHA、差异清单、原始证据和未验项，由主控决定推送/开PR/合并。缺前提可做只读核实和测试设计，不伪造交付。
+
+## 补充硬性启动条件
+
+精确组合顺序：从 main 42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f 创建临时验证分支；git merge --no-ff f728565f74f7da5641c16d7aa300c4e22412d82f（已含231父包）；无冲突才 merge --no-ff 8316a37e4a513b0f906068c8191fea9b191467fd。两次本地合并提交均加[skip ci]。冲突立即停止并交主控裁定，不自行解生产代码冲突。证据提交分支另从main精确SHA建立，仅放证据；临时组合树不推送。

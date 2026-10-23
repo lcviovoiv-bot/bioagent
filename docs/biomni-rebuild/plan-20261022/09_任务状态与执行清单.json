@@ -1259,24 +1259,33 @@
       "status": "partial",
       "evidence_level": "L2",
       "full_task_accepted": false,
-      "current_evidence": "Research执行入口和真实工具上传/锁定/审核/下载UI已实现；视觉合同不是页面还原。",
+      "current_evidence": "PR203工作台主路由已使用原生Biomni UI，品牌/汉化与技能视图已合main；精确main活动入口source已核对。Research既有入口保留；主聊天动态澄清尚未接线，不把视觉交付算整体行为验收。",
       "pull_requests": [
         164,
         183,
-        187
+        187,
+        203,
+        218,
+        220,
+        221,
+        222,
+        230
       ],
       "owner_role": "工作台/视觉",
       "entry_paths": [
         "src/components/workbench",
         "src/app/workbench",
-        "src/lib/agent/biomni/visual-contract.ts"
+        "src/lib/agent/biomni/visual-contract.ts",
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "src/components/workbench/biomni/NewTaskView.tsx",
+        "src/app/workbench/t/[id]/page.tsx"
       ],
       "next_actions": [
-        "V2.8 QC1/3交付待组合，WB1真实部分写入失败重试已复现重复计划，原包继续修。",
-        "V2.7 QC1/2/3按33独占分拆迁出HeroUI并接动态对话；保留Codex背景与原审批/滚动/登录行为，主控组合浏览器验收。",
-        "贯通原聊天工作台与Research运行，澄清/修订/文件/历史不串会话；浏览器验实际交互。",
-        "固定视口字体和数据状态，逐token/间距/focus/hover/图表公式代码/DAG截图比对；缺截图标未知。",
-        "不分发许可不明原字体；中文fallback、窄屏、加载/空/错/无权限状态逐页验收。"
+        "真实 /workbench/t/[id] 的ChatView消费后端卡片与clarificationState，复用220候选问卷/工具，覆盖动态话题、提交/切会话/GET恢复；不继续旧ChatPane主线开发。",
+        "230恢复最终收尾独立修正；旧221重复草案缺陷已在d07合main，不按过期反例重复派工。",
+        "222登录/找回密码为实际路径，复审自身行为、全局样式与旧框架绑定测试；不再依赖无活动路由的QC2六文件迁移。",
+        "真实主界面的计划/审批/产物/历史与Research运行入口组合回归，静态视觉或HTTP200不算行为打通。",
+        "提供实际活动路由桌面/390px/键盘/撤权/长文本浏览器证据，未执行项保持未验；不得重新引入HeroUI到已原生的主界面。"
       ],
       "exit_gates": [
         "G1",
@@ -2116,21 +2125,12 @@
       "task": "T08",
       "priority": "P2",
       "location": "src/lib/agent/runtime/session-executor.ts:154-180",
-      "problem": "constructor默认project=null/version1掩盖部分scope，project数字类型亦通过",
+      "problem": "constructor保留外部scope引用；外部将非法project改为null后校验放行，却输出旧project42",
       "repro": "owner-only scope、owner+version缺project、projectId42 checkpoint均ok，主控精确源码实测",
       "fix": "QC01R3校验显式字段存在及运行时身份类型；31",
-      "head_sha": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606"
-    },
-    {
-      "id": "CTRL-213-incomplete-pair-status",
-      "pr": 213,
-      "task": "T18",
-      "priority": "P2",
-      "location": "scripts/biomni-audit/airway-input-inventory.py:499",
-      "problem": "不完整pair进入errors但默认status/exit可ok/0",
-      "repro": "无需strict时structural_errors阻止ready，却未必改变总状态/退出",
-      "fix": "主控待办：默认路径拒绝语义和负例",
-      "head_sha": "84a5d18bbf9f3d606e1c50c1d9c13f9424173a86"
+      "head_sha": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606",
+      "current_head": "bbef06825d49cbb118bd7daefa971a36ba545119",
+      "review_status": "52 tests pass but external mutable scope counterexample remains; constructor snapshot must match checkpoint identity"
     },
     {
       "id": "CTRL-213-hardlink-input",
@@ -2166,47 +2166,6 @@
       "fix": "SQL typeof整数+正数+safe最大值，固定trigger定义同步，真实SQLite负例"
     },
     {
-      "id": "CTRL-221-readiness",
-      "pr": 221,
-      "task": "T14",
-      "priority": "P1",
-      "location": "src/lib/agent/dialogue-policy.ts:616",
-      "problem": "模型propose仅检查自报missing与hasFamilyData，未强制服务端blockingMissing",
-      "repro": "counts-only无metadata，模型propose/missing=[]可绕过资料充分性",
-      "fix": "服务端事实强制校验+真实入口DB零副作用负例",
-      "head_sha": "d36b67406c897de363e8a381bc20e193c5bbe1fb",
-      "review_status": "code_patch_present; policy_contract_passed; full_model_tool_and_combined_browser_acceptance_pending",
-      "evidence": "34_220与221精确复审.md",
-      "current_head": "fe7700f50dd2824aa019d5646f323befbedfccf7"
-    },
-    {
-      "id": "CTRL-221-toolgate",
-      "pr": 221,
-      "task": "T05",
-      "priority": "P1",
-      "location": "src/lib/agent/engine.ts:1561",
-      "problem": "模型tool分发可进入registry的直接createDraftPlan，绕过draftPlan闭包",
-      "repro": "explain/inspect携带tool，dispatchAgentTool未接本轮决策gate",
-      "fix": "执行/提案类tool调用前统一阻断，覆盖间接入口",
-      "head_sha": "d36b67406c897de363e8a381bc20e193c5bbe1fb",
-      "review_status": "code_patch_present; policy_contract_passed; full_model_tool_and_combined_browser_acceptance_pending",
-      "evidence": "34_220与221精确复审.md",
-      "current_head": "fe7700f50dd2824aa019d5646f323befbedfccf7"
-    },
-    {
-      "id": "CTRL-221-retry",
-      "pr": 221,
-      "task": "T23",
-      "priority": "P2",
-      "location": "src/lib/agent/engine.ts:1057",
-      "problem": "已有计划/助手结果后发生后置失败，catch仍释放claim",
-      "repro": "真实JSON入口注入analysisPlan.updateMany失败后同id同内容重试：plans 1→2、retry HTTP200",
-      "fix": "区分已提交副作用与安全可重试失败，故障注入证明不重复计划/usage",
-      "head_sha": "fe7700f50dd2824aa019d5646f323befbedfccf7",
-      "review_status": "reproduced_failure_partial_write_retry_created_second_plan",
-      "evidence": "35_WB123与QC13交付复审.md"
-    },
-    {
       "id": "CTRL-220-abort",
       "pr": 220,
       "task": "T23",
@@ -2217,20 +2176,166 @@
       "fix": "显式settle/abort清理绑定本轮token，实际交互验证新线程可提交",
       "head_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
       "review_status": "static_control_flow_review; dynamic_failure_not_yet_reproduced",
-      "evidence": "34_220与221精确复审.md"
+      "evidence": "34_220与221精确复审.md",
+      "current_scope_assessment": "Historical candidate legacy ChatPane path; current main does not route here. Review reusable helper behavior before integrating into active ChatView; do not label active UI corrected from this PR alone."
     },
     {
-      "id": "CTRL-224-db-isolation",
-      "pr": 224,
-      "task": "T38",
+      "id": "CTRL-230-finalization",
+      "pr": 230,
+      "task": "T14",
+      "priority": "P2",
+      "location": "src/lib/agent/clarification-recovery.ts:124",
+      "head_sha": "909c9e78fd05d95d5996d8b0f2ec994996c9a80b",
+      "problem": "结果marker早于计划会话绑定等收尾；恢复可submitted但计划仍未绑定会话",
+      "fix": "先完成可信幂等收尾或持久最终标记，再CAS；补故障后持久关联断言",
+      "repro": "source-reviewed; see author feedback for exact scenario; not independently executed unless listed in evidence",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/230#issuecomment-6360196949"
+    },
+    {
+      "id": "CTRL-230-payload-shape",
+      "pr": 230,
+      "task": "T14",
+      "priority": "P2",
+      "location": "src/lib/agent/clarification-recovery.ts:80",
+      "head_sha": "909c9e78fd05d95d5996d8b0f2ec994996c9a80b",
+      "problem": "扫描历史合法JSON null时读取clarificationResult抛错",
+      "fix": "解析后校验object及完整结果形状；坏记录不得当完整结果",
+      "repro": "source-reviewed; see author feedback for exact scenario; not independently executed unless listed in evidence",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/230#issuecomment-6360196949"
+    },
+    {
+      "id": "CTRL-228-shape",
+      "pr": 228,
+      "task": "T29",
+      "priority": "P2",
+      "location": "src/components/admin/admin-console.tsx",
+      "head_sha": "6b601c357999bd5b444d5a70811449605507eacb",
+      "problem": "isConsoleData只校验数组容器；null元素渲染崩溃",
+      "fix": "校验元素结构并补未知DTO拒绝；保留null额度语义",
+      "repro": "source-reviewed; see author feedback for exact scenario; not independently executed unless listed in evidence",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/228#issuecomment-6360197488"
+    },
+    {
+      "id": "CTRL-225-metadata-budget",
+      "pr": 225,
+      "task": "T14",
+      "priority": "P2",
+      "location": "src/lib/agent/runtime/artifact-archive.ts:126",
+      "head_sha": "0007049e31602f94b88a6e20cab17a2e11db2aff",
+      "problem": "执行返回的无界name/mediaType入manifest但不计归档预算",
+      "fix": "限制条目元数据与manifest/最终输出预算；超限固定错误",
+      "repro": "source-reviewed; see author feedback for exact scenario; not independently executed unless listed in evidence",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/225#issuecomment-6360410743"
+    },
+    {
+      "id": "CTRL-227-backpressure",
+      "pr": 227,
+      "task": "T14",
+      "priority": "P2",
+      "location": "src/app/api/agent-runs/[id]/events/route.ts:48",
+      "head_sha": "9f206d789772f6f1a1f7bca0ba3d8a4848aa71f2",
+      "problem": "持续poll/enqueue未处理慢消费者背压，单页上限不限制队列",
+      "fix": "有界pull/背压等待；验证游标不丢、终态排空与取消",
+      "repro": "PR227 removes the previous 25-second loop lifetime and keeps start() polling without desiredSize/pull backpressure; page limit does not bound accumulated response bytes.",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/227#issuecomment-6360411381"
+    },
+    {
+      "id": "CTRL-226-loader-links",
+      "pr": 226,
+      "task": "T18",
+      "priority": "P2",
+      "location": "src/lib/agent/airway-freeze.ts",
+      "head_sha": "e44ecddf25218375100786ffc84875b5d62bfacf",
+      "problem": "TS输入读取路径使用stat/readFile跟随软链接，未履行任务读取边界",
+      "fix": "读取前可信路径/链接检查；仅合成fixture测软硬链接，不读真实密钥",
+      "repro": "source-reviewed; see author feedback for exact scenario; not independently executed unless listed in evidence",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/226#issuecomment-6360412182"
+    },
+    {
+      "id": "CTRL-235-hook-order",
+      "pr": 235,
+      "task": "T29",
+      "head_sha": "fede5627d193da11ab9364daf918bd0bac4a8987",
+      "location": "src/components/admin/admin-console.tsx:193",
+      "priority": "P2",
+      "problem": "按section在hooks前提前return，切section时违反稳定hooks序列",
+      "fix": "拆稳定wrapper；真实导航验证",
+      "repro": "source-reviewed; no independent new-head test execution claimed",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/235#issuecomment-6361001442"
+    },
+    {
+      "id": "CTRL-235-safe-dto",
+      "pr": 235,
+      "task": "T19",
+      "head_sha": "fede5627d193da11ab9364daf918bd0bac4a8987",
+      "location": "src/components/admin/reference-console.tsx",
+      "priority": "P2",
+      "problem": "详情无fetch成功路径且期待原始manifest/顶层hash，与已合224安全投影不符",
+      "fix": "只消费真实安全DTO，显式固定版本/hash真实联调",
+      "repro": "source-reviewed; no independent new-head test execution claimed",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/235#issuecomment-6361001442"
+    },
+    {
+      "id": "CTRL-235-shape",
+      "pr": 235,
+      "task": "T29",
+      "head_sha": "fede5627d193da11ab9364daf918bd0bac4a8987",
+      "location": "src/components/admin/reference-console.tsx",
+      "priority": "P2",
+      "problem": "列表/详情guard没验证渲染所需元素与字段",
+      "fix": "补null/缺usageClues/坏类型负例",
+      "repro": "source-reviewed; no independent new-head test execution claimed",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/235#issuecomment-6361001442"
+    },
+    {
+      "id": "CTRL-232-trigger-semantics",
+      "pr": 232,
+      "task": "T28",
+      "head_sha": "b05e1d7773c71eac2b5a59e55b5dfbbbcc2426d7",
+      "location": "src/lib/organizations/reservation-schema.ts:31",
+      "priority": "P2",
+      "problem": "触发器条件OR改AND仍通过逐谓词regex，就绪判断误报",
+      "fix": "与可信迁移绑定完整规范化SQL/结构验证",
+      "repro": "Real SQLite regression baseline2pass6fail; after fix8pass.",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/232#issuecomment-6361104814",
+      "coordinator_patch_sha": "baa059653f4565a610752bb2ce6c05032ad2d967",
+      "review_status": "fixed in212; remains open on232 until patch transfer and exact-head local regression"
+    },
+    {
+      "id": "CTRL-233-origin-projection",
+      "pr": 233,
+      "task": "T14",
+      "head_sha": "a6ad93e630dd2b774bb0e76ce90d5af19fb0c9da",
+      "location": "src/lib/agent/runtime/run-report.ts:167",
+      "priority": "P2",
+      "problem": "metadata.origin原对象输出可泄漏额外URI/凭据/工具参数",
+      "fix": "按实际判别类型重建白名单并验证字段",
+      "repro": "source-reviewed; no independent new-head test execution claimed",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/233#issuecomment-6361105480"
+    },
+    {
+      "id": "CTRL-233-total-budget",
+      "pr": 233,
+      "task": "T14",
+      "head_sha": "a6ad93e630dd2b774bb0e76ce90d5af19fb0c9da",
+      "location": "src/lib/agent/runtime/run-report.ts:277",
+      "priority": "P2",
+      "problem": "全量事件/产物与Promise.all读bytes无总量和并发上限",
+      "fix": "查询有界分页、聚合预算/并发及诚实截断快照",
+      "repro": "source-reviewed; no independent new-head test execution claimed",
+      "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/233#issuecomment-6361105480"
+    },
+    {
+      "id": "CTRL-ACTIVE-UI-clarification",
+      "pr": 203,
+      "task": "T23",
       "priority": "P1",
-      "location": "tests/reference-admin-api.test.ts:12",
-      "problem": "临时DATABASE_URL绑定之前静态导入app Prisma/auth/routes",
-      "repro": "预设有效哨兵DB实跑before：adminSession.create外键错误，API断言取消；哨兵SHA不变",
-      "fix": "先绑定绝对临时URL再动态导入整个依赖树，预设哨兵实跑并记录不变",
-      "head_sha": "e2c3680a4dc922f43a90cc82d02421a2352d453d",
-      "review_status": "reproduced_test_setup_failure_database_mismatch",
-      "evidence": "35_WB123与QC13交付复审.md"
+      "head_sha": "42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f",
+      "location": "src/components/workbench/biomni/BiomniWorkbench.tsx:518",
+      "problem": "真实ChatView未渲染动态澄清卡/消费clarificationState，发送仅query/conversationId，后续问题固定FOLLOWUPS；旧ChatPane的220不会自动接到此入口",
+      "repro": "Exact-main seven UI file blobs match inspected local route graph; no runtime/browser test claimed",
+      "fix": "复用220问卷/协议成果接真实ChatView与必要NewTaskView恢复，保持203视觉与原生组件；不重迁旧Workbench六文件",
+      "review_evidence": "43_UI实际入口与重复派工纠正.md"
     }
   ],
   "work_packages": [

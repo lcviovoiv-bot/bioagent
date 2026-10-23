@@ -98,6 +98,8 @@ for d in control['dispatches']:
     if d['state'] in ['claimed','running','awaiting_review','completed']:
         require(d.get('ack_evidence') and d.get('branch') and d.get('exclusive_roots') and re.fullmatch('[a-f0-9]{40}',d.get('base_sha','')),'active dispatch requires real acknowledgment, branch, base and owned files')
     require(set(d['canonical_tasks'])<=set(mapping) and set(d['canonical_packages'])<=set(wmap),'named dispatch references')
+    require(set(d['canonical_tasks']) <= {t for package in d['canonical_packages'] for t in wmap[package]['tasks']}, 'named dispatch package does not cover its tasks')
+    require(d['canonical_tasks']==configured[d['owner']]['tasks'] and d['canonical_packages']==configured[d['owner']]['packages'], 'configured task/package mapping differs from authority')
     require((ROOT/d['document']).exists(),'missing named handoff')
     require(d['document']==configured[d['owner']]['document'] and d['exclusive_roots']==configured[d['owner']]['files'],'configuration file locks differ from authority')
     require(d['base_sha']==configured[d['owner']]['base_sha'],'configured base differs from authority')

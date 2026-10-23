@@ -1,37 +1,41 @@
-# WorkBuddy-2 / WB-ADMIN-04：参考库后台真实管理视图
+> **45号覆盖发布规则：本地检查通过后可自动push任务分支，提交加[skip ci]；合main由主控审查后串行自动执行。**
 
-签发 2026-10-23；V2.9。状态 assigned_awaiting_ack，不表示已经运行。
+# WorkBuddy-2 / WB-ADMIN-BROWSER-08：后台真实浏览器与参考库交互验收
 
-上包 PR #228，head `6b601c357999bd5b444d5a70811449605507eacb`，登记待审，未声明验收通过。
+2026-10-23 / V3.1。状态 assigned_awaiting_ack；未收到回执不记running。
 
-新分支 `workbuddy/bioagent-reference-admin-ui-20261023`；冻结代码起点 `6b601c357999bd5b444d5a70811449605507eacb`；PR 目标 `workbuddy/bioagent-admin-data-20261023`。
+patch-start：`aaff016baff4d5f0ace137db5740e8735a246c2d`；分支 `workbuddy/bioagent-admin-browser-20261023`；目标 `workbuddy/bioagent-reference-admin-ui-20261023`。来源候选 #235：`aaff016baff4d5f0ace137db5740e8735a246c2d`。候选只代表已交付，不代表已验收或已合main。
 
-这是未验收父包上的堆叠 PR。父包修正应前移/同步后再继续；父包合 main 后由主控重设基线。不要把本包独立标为可合 main。
+## 任务与验收
 
-## 范围与验收
+1. 前一包父228与子235源实现已交付，本包只补真正尚缺的浏览器验收及由此复现的最小UI缺陷，不重新实现形状守卫/8字段投影。先证明父5c4d0f7d59f178791597d2cecb071e7bf3b912df为子祖先；不符则回报。
 
-1. 另开子分支，保留 #228 的 WindowPanel、null 额度和 CSV 口径。新增 /admin/resources 附加入口；保持原 28 个目录 id 和未知路径 404。
-2. 只接现有 /api/ops/references 的列表与固定版本/manifest hash 详情，先核对实际 DTO；联调依赖 #224 6ec6f01 的安全投影，不能把候选依赖当作已合 main。禁止修改 registry/API 以迁就界面。
-3. 展示来源未验证、输入缺失、许可/验证状态与不可用原因；不添加虚假安装/核验成功按钮，不回传 host 路径、source.uri、ownerScope 或原始异常。
-4. 平台权限撤销立即清空；切资源/筛选时隔离异步结果，错误重试不保留越权详情；未知 DTO 显示不可用。测试真实脱敏字段、长名称、空/缺失/失败、390px 和桌面。
-5. 采用原生组件与既定 Codex 浅色背景；不碰 globals.css、HeroUI 包、Qclaw 工作台/登录文件。不新增静态假资源。浏览器未执行必须逐项标注。
+2. 在普通入口→resources→普通入口间反复导航，实际执行effects，检查hook顺序、网络请求、显式version/hash详情可达、刷新后状态、错误与无数据。不能把SSR截图当详情fetch执行。
 
-## 独占文件
+3. 桌面与390宽覆盖搜索、分页、CSV、统计window语义、dailyLimitFen=null；账户失效/403/乱序/切入口时清除旧私有数据与detail，不让旧请求回填。
 
-- `src/components/admin/reference-console.tsx`
+4. 用本地隔离fixture与真实API响应8字段合同联调；仅模拟网络的测试明确标为mock。不得恢复source.uri/ownerScope/hostDirectory等敏感字段，不碰后端28入口权限或schema。
+
+5. 提供准确浏览器、版本、入口、动作、截图路径和console/network结果；浏览器缺失则登记阻塞，不自动安装。若无缺陷只交证据，不为了凑提交修改业务源码。
+
+## 独占写入文件
+
 - `src/components/admin/admin-console.tsx`
-- `src/components/admin/admin-shell.tsx`
+- `src/components/admin/reference-console.tsx`
 - `src/lib/ops/biomni/admin-navigation.ts`
-- `src/app/admin/[[...section]]/page.tsx`
+- `src/components/admin/admin-shell.tsx`
+- `tests/admin-metric-window.test.tsx`
 - `tests/reference-console.test.tsx`
-- `docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-2/`
+- `docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-2/`
 
-## 执行与交付
+## 执行与回执
 
-先读仓库 AGENTS、相关已安装 Next 文档及最新 39 号启动令。不得自动下载依赖、字体或运行时；不得操作生产数据库、支付、HPC 或实际模型付费调用。不能覆盖其他执行者改动。15 号台账由主控唯一写入。
+先回执 owner/task/worktree绝对路径/branch/完整base SHA/文件锁。你不是独自在仓库，禁止reset、clean或覆盖他人改动。一个身份同一时间只写一包；前包已冻结，主控要求退修时先暂停后继包，由主控决定锁迁移。不得自行更新15号或执行配置。
 
-回执：owner / task / branch / 完整 base SHA / 独占文件确认 / 依赖；主控登记后执行。每个身份同一时间只写一个任务，上一包审查发现问题先修，不把缺陷修正混入新功能。
+只用已经安装的工具，禁止自动下载依赖/字体/浏览器；不操作生产数据库、真实资金、付费模型、HPC或外部账号。Prisma生成目录必须私有，DATABASE_URL必须绝对临时路径并保留继承库sentinel。遵守仓库AGENTS和相关Next文档。
 
-交付独立 draft PR、完整 head SHA、文件清单、可复跑命令、逐项结果及未验证项。测试使用已安装工具与私有临时库，数据库 URL 在 import singleton 前设置；保留原库 sentinel。没有浏览器/真实 Linux/真实科学输入就明确未验证。不得把单元测试或 CI 全绿等同科学或生产闭环。
+本地运行适用agent-guards命令，记录精确命令/退出码/运行环境和未验项，不冒充云端CI通过。提交信息包含 `[skip ci]`；禁止自动push/合main。交完整SHA、差异清单、原始证据和未验项，由主控决定推送/开PR/合并。缺前提可做只读核实和测试设计，不伪造交付。
 
-使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。
+## 补充硬性启动条件
+
+冻结 #235 head aaff016baff4d5f0ace137db5740e8735a246c2d供复审。改用新子分支 workbuddy/bioagent-admin-browser-20261023，目标 workbuddy/bioagent-reference-admin-ui-20261023；不得覆盖原 #235 待审head。先验收冻结版本，缺陷修正在子分支，前后证据分别保留。

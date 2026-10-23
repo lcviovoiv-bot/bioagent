@@ -1,33 +1,34 @@
-# WorkBuddy-5 / WB-REPORT-07：真实运行报告 JSON 与 HTML
+> **45号覆盖发布规则：本地检查通过后可自动push任务分支，提交加[skip ci]；合main由主控审查后串行自动执行。**
 
-签发 2026-10-23；V2.9。状态 assigned_awaiting_ack，不表示已经运行。
+# WorkBuddy-5 / WB-SSE-08：持久事件SSE寿命与背压收口
 
-上包 PR #227，head `9f206d789772f6f1a1f7bca0ba3d8a4848aa71f2`，登记待审，未声明验收通过。
+2026-10-23 / V3.1。状态 assigned_awaiting_ack；未收到回执不记running。
 
-新分支 `workbuddy/bioagent-run-report-20261023`；冻结代码起点 `2cf55633708cf5b1fd02153eb925ddd8cded4779`；PR 目标 `main`。
+patch-start：`42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f`；分支 `workbuddy/bioagent-run-events-main-20261023`；目标 `main`。来源候选 #227：`9f206d789772f6f1a1f7bca0ba3d8a4848aa71f2`。候选只代表已交付，不代表已验收或已合main。
 
-## 范围与验收
+## 任务与验收
 
-1. 新增只读运行报告端点，按实际 store/ownership API 读取固定 run/revision、事件和已验证产物引用；JSON 与自包含 HTML 使用同一来源结构。先核对现有能力，不凭任务描述假设方法存在。
-2. 结果包含状态、证据范围与缺失项；失败/取消/未执行不得输出成功科学结论。不能从文件名或静态例子生成基因、FDR、token 或账务数字。
-3. owner/project/run 全链路校验，HTML 全部转义、附件名/响应头安全、private no-store/nosniff；去掉主机路径、source URI、凭据、私有推理和原始工具参数。
-4. 固定产物 id/hash 与报告来源，读取边界/文件变更/坏 JSON/大整数/恶意 HTML/跨归属负例；若不能校验实际字节，只标引用未核验，不声称 verified。
-5. 不编辑既有 ZIP、SSE、artifact storage 或核心 store；不执行科学工具/HPC，不引入 PDF 或其他依赖。API 测试在临时库完成。
+1. 报告233冻结交主控审查；新分支从main精确SHA开始，只移植227这三份实现/测试。不得merge旧对话基线，不改runtime store/worker或Qclaw stream-client。
 
-## 独占文件
+2. 恢复有界连接寿命和轮询/心跳、批大小、缓冲字节/事件数上限；按desiredSize/消费进度施加背压，禁止慢消费者引起无界enqueue/全量查询或busy loop。
 
-- `src/lib/agent/runtime/run-report.ts`
-- `src/app/api/agent-runs/[id]/report/route.ts`
-- `tests/agent-run-report.test.ts`
-- `docs/biomni-rebuild/evidence/wave4-20261023/workbuddy-5/`
+3. 续传以持久事件游标为准，验证Last-Event-ID/query cursor格式和run归属；同时间戳多事件不得漏重。断线时不得把未交付事件推进为已确认；重连可从最后实际消费ID恢复。
 
-## 执行与交付
+4. 鉴权前不泄露事件；断开、超时、终态和权限失效均清理timer/abort监听/轮询。既有会话授权语义不擅自扩权。心跳不伪装业务进展。
 
-先读仓库 AGENTS、相关已安装 Next 文档及最新 39 号启动令。不得自动下载依赖、字体或运行时；不得操作生产数据库、支付、HPC 或实际模型付费调用。不能覆盖其他执行者改动。15 号台账由主控唯一写入。
+5. 本地真实ReadableStream慢读、断开重连、追加事件、持久重启和预算边界验证；记录从客户端可见的事件顺序/ID，不只测纯函数。交新PR草稿，旧227由主控决定替代。
 
-回执：owner / task / branch / 完整 base SHA / 独占文件确认 / 依赖；主控登记后执行。每个身份同一时间只写一个任务，上一包审查发现问题先修，不把缺陷修正混入新功能。
+## 独占写入文件
 
-交付独立 draft PR、完整 head SHA、文件清单、可复跑命令、逐项结果及未验证项。测试使用已安装工具与私有临时库，数据库 URL 在 import singleton 前设置；保留原库 sentinel。没有浏览器/真实 Linux/真实科学输入就明确未验证。不得把单元测试或 CI 全绿等同科学或生产闭环。
+- `src/app/api/agent-runs/[id]/events/route.ts`
+- `src/lib/agent/runtime/event-stream.ts`
+- `tests/agent-events-resume.test.ts`
+- `docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-5/`
 
-使用独立工作树和绝对临时数据库。Prisma Client 生成目录必须独立，不得改写其他工作树共用的 node_modules 或生成客户端；不能隔离时停止该生成步骤并回报。
-报告必须包含 capturedAt 和事件截止游标/版本；读取中仍变化的 run 明确标有限快照，不能拼接不同时间状态声称完成。
+## 执行与回执
+
+先回执 owner/task/worktree绝对路径/branch/完整base SHA/文件锁。你不是独自在仓库，禁止reset、clean或覆盖他人改动。一个身份同一时间只写一包；前包已冻结，主控要求退修时先暂停后继包，由主控决定锁迁移。不得自行更新15号或执行配置。
+
+只用已经安装的工具，禁止自动下载依赖/字体/浏览器；不操作生产数据库、真实资金、付费模型、HPC或外部账号。Prisma生成目录必须私有，DATABASE_URL必须绝对临时路径并保留继承库sentinel。遵守仓库AGENTS和相关Next文档。
+
+本地运行适用agent-guards命令，记录精确命令/退出码/运行环境和未验项，不冒充云端CI通过。提交信息包含 `[skip ci]`；禁止自动push/合main。交完整SHA、差异清单、原始证据和未验项，由主控决定推送/开PR/合并。缺前提可做只读核实和测试设计，不伪造交付。
