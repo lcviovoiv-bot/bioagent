@@ -20,7 +20,7 @@
   "admin_entries": 28,
   "resource_families": 10,
   "work_packages": 18,
-  "review_findings": 14,
+  "review_findings": 15,
   "business_code_changed_by_plan": false,
   "product_acceptance_proven_by_this_validator": false,
   "note": "Structure/links/dependencies checked. Does not execute scientific/HPC/billing or authorize production."

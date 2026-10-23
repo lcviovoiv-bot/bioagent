@@ -1,0 +1,60 @@
+{
+  "review_snapshot_main": "42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f",
+  "merges": {
+    "229": {
+      "head": "298d0bd8848ebc39cbf23a8e717521822360f7bf",
+      "merge": "3a78bae685c0dd65ce3e8130f99bf42cc0d53b3a"
+    },
+    "224": {
+      "head": "6ec6f01d23574e6ddc86d0b5162f48ee458702cd",
+      "merge": "2ba6df6859f0c0b93cb6a5602d7b28817a5e59ff"
+    },
+    "221": {
+      "head": "d07af74a122f6a5a63ee4e5876012d855efcf10b",
+      "merge": "42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f"
+    }
+  },
+  "typecheck": {
+    "exit_code": 0,
+    "scope": "isolated combined source review tree; not production build"
+  },
+  "production_or_scientific_execution": false,
+  "reference": {
+    "source_head": "6ec6f01d23574e6ddc86d0b5162f48ee458702cd",
+    "exit_code": 0,
+    "sentinel_unchanged": true,
+    "before_sha256": "d6b7e17ead15b40d73f33abd3d22218c967a79412d0d32bd8f0f8e73946f3c26",
+    "after_sha256": "d6b7e17ead15b40d73f33abd3d22218c967a79412d0d32bd8f0f8e73946f3c26",
+    "command": [
+      "node",
+      "node_modules/tsx/dist/cli.mjs",
+      "--import",
+      "./scripts/test-env.ts",
+      "--test",
+      "--test-concurrency=1",
+      "tests/reference-admin-api.test.ts",
+      "tests/reference-registry.test.ts"
+    ],
+    "tests_passed": 24
+  },
+  "dialogue": {
+    "source_head": "d07af74a122f6a5a63ee4e5876012d855efcf10b",
+    "exit_code": 0,
+    "sentinel_unchanged": true,
+    "before_sha256": "d6b7e17ead15b40d73f33abd3d22218c967a79412d0d32bd8f0f8e73946f3c26",
+    "after_sha256": "d6b7e17ead15b40d73f33abd3d22218c967a79412d0d32bd8f0f8e73946f3c26",
+    "command": [
+      "node",
+      "node_modules/tsx/dist/cli.mjs",
+      "--import",
+      "./scripts/test-env.ts",
+      "--test",
+      "--test-concurrency=1",
+      "tests/dialogue-policy.test.ts",
+      "tests/clarification-state.test.ts",
+      "tests/chat-clarification-api.test.ts",
+      "tests/chat-memory.test.ts"
+    ],
+    "tests_passed": 64
+  }
+}

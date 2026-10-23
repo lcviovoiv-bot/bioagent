@@ -13,7 +13,7 @@
       "title": "持久处理中恢复与无副作用重放",
       "branch": "workbuddy/bioagent-dialogue-recovery-20261023",
       "base_sha": "d07af74a122f6a5a63ee4e5876012d855efcf10b",
-      "pr_base_branch": "workbuddy/bioagent-dialogue-backend-20261023",
+      "pr_base_branch": "main",
       "files": [
         "src/lib/agent/engine.ts",
         "src/lib/agent/history.ts",
