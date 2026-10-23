@@ -1,0 +1,27 @@
+{
+  "reviewed_candidate": "8316a37e4a513b0f906068c8191fea9b191467fd",
+  "problems": [
+    "AND0 suffix bypass in fragment regex",
+    "process-global readiness cache reused across DB/DDL changes",
+    "concurrent fixture creation/phone collision backports missing"
+  ],
+  "fix": "Port complete trusted trigger comparison and per-connection checks from212; retain original11 gate tests and add9 actualSQLite regressions includingAND0. Preserve weakened_trigger name prefix compatibility.",
+  "local_checks": {
+    "targeted_billing_and_schema_tests": {
+      "pass": 47,
+      "fail": 0
+    },
+    "reservation_migration_python": {
+      "pass": 8,
+      "fail": 0
+    },
+    "tsc_no_emit": {
+      "exit": 0
+    }
+  },
+  "limitations": [
+    "Full inherited org audit isolation suite failed on this old candidate tree; inherited singleton/schema test isolation is not repaired by this scoped patch. Requires combination with current main/audit package and revalidation before merge.",
+    "No cloud CI/production validation."
+  ],
+  "source_fixtures": "Restored sequential fixture creation, allSettled drain and deterministic unique phones; no auth service changes."
+}
