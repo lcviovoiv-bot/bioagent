@@ -16,6 +16,18 @@ function boundedInteger(raw: string | null, fallback: number, min: number, max: 
   return Number.isSafeInteger(value) && value >= min && value <= max ? value : null;
 }
 
+/**
+ * Search terms are rejected when out of bounds instead of being silently
+ * truncated: a shortened term would quietly change what the numbers count.
+ */
+function boundedText(raw: string | null, max: number): string | null {
+  if (raw === null) return "";
+  const value = raw.trim();
+  if (value.length > max) return null;
+  if (/[\u0000-\u001f\u007f]/.test(value)) return null;
+  return value;
+}
+
 export async function GET(req: Request) {
   const gate = await requireSuperAdmin(req);
   if (gate instanceof NextResponse) return gate;
@@ -27,14 +39,17 @@ export async function GET(req: Request) {
   const skip = boundedInteger(url.searchParams.get("skip"), 0, 0, 100_000);
   const days = boundedInteger(url.searchParams.get("days"), 7, 1, 31);
   if (take === null || skip === null || days === null) return NextResponse.json({ error: "invalid_console_paging" }, { status: 400 });
+  const q = boundedText(url.searchParams.get("q"), 120);
+  const status = boundedText(url.searchParams.get("status"), 40);
+  if (q === null || status === null) return NextResponse.json({ error: "invalid_console_query" }, { status: 400 });
 
   const query: ConsoleQuery = {
     section: section as AdminConsoleSection,
     take,
     skip,
     days,
-    q: (url.searchParams.get("q") ?? "").trim().slice(0, 120),
-    status: (url.searchParams.get("status") ?? "").trim().slice(0, 40),
+    q,
+    status,
   };
 
   try {

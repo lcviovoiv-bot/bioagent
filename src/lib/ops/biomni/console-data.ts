@@ -2,7 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { BIOAGENT_ADMIN_CATALOG } from "./catalog";
 import { biomniTool, biomniToolNames } from "@/lib/agent/biomni/registry";
 import { BIOAGENT_SKILLS } from "@/lib/biomni/skills-index";
-import type { AdminConsoleSection, ConsoleColumn, ConsoleData, ConsoleQuery } from "./console-types";
+import type { AdminConsoleSection, ConsoleColumn, ConsoleData, ConsoleMetric, ConsoleQuery, ConsoleWindow } from "./console-types";
 
 type Db = PrismaClient;
 type Row = Record<string, string | number | null>;
@@ -11,23 +11,66 @@ type CatalogEntry = (typeof BIOAGENT_ADMIN_CATALOG)[number];
 const C: Record<string, ConsoleColumn[]> = {
   jobs: [{ key: "id", label: "任务 ID" }, { key: "pipeline", label: "分析能力" }, { key: "status", label: "状态", format: "status" }, { key: "adapter", label: "执行器" }, { key: "cpus", label: "CPU 核数", format: "number" }, { key: "memMb", label: "内存（MB）", format: "number" }, { key: "leaseUntil", label: "工作租约到期", format: "date" }, { key: "createdAt", label: "创建时间", format: "date" }],
   users: [{ key: "id", label: "用户 ID" }, { key: "nickname", label: "昵称" }, { key: "organization", label: "组织" }, { key: "createdAt", label: "注册时间", format: "date" }],
-  tools: [{ key: "id", label: "调用 ID" }, { key: "runId", label: "运行 ID" }, { key: "toolName", label: "工具" }, { key: "module", label: "模块" }, { key: "kind", label: "接入方式", format: "status" }, { key: "status", label: "调用状态", format: "status" }, { key: "startedAt", label: "开始时间", format: "date" }],
+  tools: [{ key: "id", label: "调用 ID" }, { key: "runId", label: "运行 ID" }, { key: "toolName", label: "工具" }, { key: "module", label: "模块" }, { key: "kind", label: "接入方式", format: "status" }, { key: "status", label: "调用状态", format: "status" }, { key: "startedAt", label: "开始时间", format: "date" }, { key: "endedAt", label: "结束时间", format: "date" }],
   organizations: [{ key: "id", label: "组织 ID" }, { key: "name", label: "组织名称" }, { key: "slug", label: "标识" }, { key: "status", label: "状态", format: "status" }, { key: "members", label: "活跃成员", format: "number" }, { key: "createdAt", label: "创建时间", format: "date" }],
-  plans: [{ key: "organization", label: "组织" }, { key: "dailyLimitFen", label: "日额度（元）", format: "money" }, { key: "maxConcurrent", label: "并发上限", format: "number" }, { key: "maxCpuCores", label: "CPU 上限", format: "number" }, { key: "maxMemoryMb", label: "内存上限（MB）", format: "number" }, { key: "timezone", label: "额度时区" }],
-  ledgers: [{ key: "userId", label: "用户 ID" }, { key: "kind", label: "类型", format: "status" }, { key: "amountFen", label: "金额（元）", format: "money" }, { key: "availableAfterFen", label: "可用余额（元）", format: "money" }, { key: "createdAt", label: "时间", format: "date" }],
-  bills: [{ key: "jobId", label: "任务 ID" }, { key: "billingAuthority", label: "账本权威", format: "status" }, { key: "status", label: "状态", format: "status" }, { key: "frozenFen", label: "冻结（元）", format: "money" }, { key: "actualFen", label: "实扣（元）", format: "money" }, { key: "createdAt", label: "创建时间", format: "date" }],
+  plans: [{ key: "organizationId", label: "组织 ID" }, { key: "organization", label: "组织" }, { key: "dailyLimitFen", label: "日额度（元）", format: "money" }, { key: "dailyLimitScope", label: "日额度语义" }, { key: "maxConcurrent", label: "并发上限", format: "number" }, { key: "maxCpuCores", label: "CPU 上限", format: "number" }, { key: "maxMemoryMb", label: "内存上限（MB）", format: "number" }, { key: "timezone", label: "额度时区" }],
+  ledgers: [{ key: "id", label: "流水 ID" }, { key: "userId", label: "用户 ID" }, { key: "kind", label: "类型", format: "status" }, { key: "amountFen", label: "金额（元）", format: "money" }, { key: "availableAfterFen", label: "可用余额（元）", format: "money" }, { key: "createdAt", label: "时间", format: "date" }],
+  bills: [{ key: "id", label: "账单 ID" }, { key: "jobId", label: "任务 ID" }, { key: "billingAuthority", label: "账本权威", format: "status" }, { key: "status", label: "状态", format: "status" }, { key: "frozenFen", label: "冻结（元）", format: "money" }, { key: "actualFen", label: "实扣（元）", format: "money" }, { key: "createdAt", label: "创建时间", format: "date" }],
   config: [{ key: "namespace", label: "配置域" }, { key: "version", label: "版本", format: "number" }, { key: "createdAt", label: "更新时间", format: "date" }],
-  audit: [{ key: "action", label: "操作" }, { key: "createdAt", label: "时间", format: "date" }],
   skills: [{ key: "name", label: "技能" }, { key: "category", label: "领域" }, { key: "enabled", label: "本地目录状态", format: "status" }],
   capabilities: [{ key: "name", label: "工具" }, { key: "module", label: "模块" }, { key: "kind", label: "执行类别", format: "status" }, { key: "parameters", label: "参数数", format: "number" }],
   integrations: [{ key: "module", label: "工具模块" }, { key: "native", label: "本地调用数", format: "number" }, { key: "routed", label: "外部执行路由数", format: "number" }, { key: "status", label: "注册状态", format: "status" }],
   queries: [{ key: "kind", label: "消息类型" }, { key: "count", label: "消息数", format: "number" }],
 };
 
+const NO_WINDOW: ConsoleWindow = {
+  kind: "all-time",
+  label: "无时间窗口",
+  definition: "该入口没有可查询的持久化数据源，因此不产出任何统计口径。",
+};
+
+const ALL_TIME_WINDOW: ConsoleWindow = {
+  kind: "all-time",
+  label: "全量累计（无时间筛选）",
+  definition: "按记录创建时间分页，不做时间范围过滤；金额一律为整数分。",
+};
+
+/** Per-section stating of what the numbers are counted over, so no figure is unlabelled. */
+const SECTION_WINDOW_DEFINITION: Partial<Record<AdminConsoleSection, string>> = {
+  users: "User 全量分页，按 createdAt 倒序、id 倒序；手机号/部门/认证字段不投影。",
+  "enterprise-orgs": "Organization 全量分页，按 createdAt 倒序、id 倒序；成员数只统计 active 成员。",
+  "query-analytics": "Conversation/Message 全量计数，role 聚合按 role 升序分页；不受 days 约束，不读取正文。",
+  "tool-calls": "AgentToolInvocation 全量分页，按 startedAt 倒序、id 倒序；分面计数排除 status 筛选但保留搜索范围。",
+  queue: "Job 全量分页（默认仅 queued/planning/running），按 createdAt 升序、id 升序；不读取租约令牌。",
+  reports: "AgentArtifact 全量分页，按 createdAt 倒序、id 倒序；仅元数据，不含 URI 与正文。",
+  credits: "WalletLedger 全量分页，按 createdAt 倒序、id 倒序；分面按 kind 汇总，保留搜索范围。",
+  "billing-usage": "TaskBill 全量分页，按 createdAt 倒序、id 倒序；分面按 status 汇总实扣分。",
+  "organization-plans": "OrganizationEntitlement 按 updatedAt 倒序；用量为该组织全部历史窗口累计，不是当日可用额度。",
+  skills: "本地技能索引全量过滤后分页，按索引顺序；不受 days 约束。",
+  capabilities: "本地可调用工具注册表全量过滤后分页，按注册顺序；不受 days 约束。",
+  integrations: "由本地工具注册表按 module 聚合后分页，全量过滤；不代表远端连通性。",
+  changelogs: "PlatformConfigChange 全量分页，按 createdAt 倒序、id 倒序；不投影配置键与正文。",
+  "model-routing": "PlatformConfigChange（model-routing/flags）全量分页，按 createdAt 倒序、id 倒序。",
+};
+
+function windowFor(section: AdminConsoleSection, days: number): ConsoleWindow {
+  if (section === "dashboard" || section === "dashboard/legacy" || section === "insights") {
+    return {
+      kind: "utc-day-range",
+      days,
+      label: `近 ${days} 个 UTC 自然日（含今日）`,
+      definition: "趋势按 Job.createdAt 落在 [UTC 当日 00:00, +1 天) 内计数；卡片里的用户/任务/组织/工具调用/扣款为全量累计，不受 days 约束。",
+    };
+  }
+  const definition = SECTION_WINDOW_DEFINITION[section];
+  return definition ? { ...ALL_TIME_WINDOW, definition } : ALL_TIME_WINDOW;
+}
+
 function empty(entry: CatalogEntry, query: ConsoleQuery, availability: ConsoleData["availability"], source: string, notice: string, columns: ConsoleColumn[] = []): ConsoleData {
   return {
     section: query.section, title: entry.label, description: entry.note, availability, notice, source,
-    generatedAt: new Date().toISOString(), columns, rows: [], total: 0, take: query.take, skip: query.skip, metrics: [],
+    generatedAt: new Date().toISOString(), window: availability === "unavailable" ? NO_WINDOW : ALL_TIME_WINDOW,
+    columns, rows: [], total: 0, take: query.take, skip: query.skip, metrics: [],
   };
 }
 
@@ -39,6 +82,7 @@ function page<T>(rows: T[], query: ConsoleQuery, project: (row: T) => Row, colum
     availability: "available",
     source: "BioAgent database",
     generatedAt: new Date().toISOString(),
+    window: ALL_TIME_WINDOW,
     columns,
     rows: (alreadyPaged ? rows : rows.slice(query.skip, query.skip + query.take)).map(project),
     total: rows.length,
@@ -89,17 +133,23 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
         return { label: start.toISOString().slice(0, 10), value: await db.job.count({ where: { createdAt: { gte: start, lt: end } } }) };
       })),
     ]);
-    const statuses = byStatus.map((row) => ({ kind: row.status, count: row._count._all }));
+    const statuses = byStatus.map((row) => ({ kind: row.status, count: row._count._all })).sort((a, b) => a.kind.localeCompare(b.kind));
+    // An empty ledger is a known zero, not unknown: `_sum` is null only when no row matched.
+    const settledFen = completedBills._sum.actualFen ?? 0;
     result = {
       section: query.section, title: entry.label,
       description: query.section === "dashboard/legacy" ? "历史入口使用当前可核验的运行数据；独立旧版指标未被确认。" : entry.note,
       availability: "partial", notice: "任务趋势按任务创建时间统计；模型 token、模型成本与上游私有指标未持久化。",
       source: "User, Job, Organization, AgentToolInvocation, TaskBill",
-      generatedAt: new Date().toISOString(), columns: [{ key: "kind", label: "任务状态", format: "status" }, { key: "count", label: "数量", format: "number" }],
+      generatedAt: new Date().toISOString(), window: ALL_TIME_WINDOW,
+      columns: [{ key: "kind", label: "任务状态", format: "status" }, { key: "count", label: "数量", format: "number" }],
       rows: statuses.slice(query.skip, query.skip + query.take), total: statuses.length, take: query.take, skip: query.skip,
       metrics: [
-        { label: "用户", value: users }, { label: "任务", value: jobs }, { label: "组织", value: organizations },
-        { label: "工具调用记录", value: tools }, { label: "已实际扣款", value: completedBills._sum.actualFen, format: "money", hint: "含结算与熔断扣款，不含冻结" },
+        { label: "用户", value: users, hint: "全量累计，不受 days 约束" },
+        { label: "任务", value: jobs, hint: "全量累计，不受 days 约束" },
+        { label: "组织", value: organizations, hint: "全量累计，不受 days 约束" },
+        { label: "工具调用记录", value: tools, hint: "全量累计，不受 days 约束" },
+        { label: "已实际扣款", value: settledFen, format: "money", hint: "含结算与熔断扣款，不含冻结；无此类账单时为 0" },
         { label: "LLM 调用", value: null, hint: "模型调用事件未持久化" },
       ],
       series: daily,
@@ -110,9 +160,9 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
     const [conversations, messages, roles] = await Promise.all([
       db.conversation.count(), db.message.count(), db.message.groupBy({ by: ["role"], _count: { _all: true } }),
     ]);
-    const rows = roles.map((r) => ({ kind: r.role, count: r._count._all }));
+    const rows = roles.map((r) => ({ kind: r.role, count: r._count._all })).sort((a, b) => a.kind.localeCompare(b.kind));
     result = { ...empty(entry, query, "partial", "Conversation.count + Message.groupBy(role)", "只统计消息数量和角色；不读取或展示搜索词、提示词或消息正文。", C.queries),
-      metrics: [{ label: "对话数", value: conversations }, { label: "消息数", value: messages }],
+      metrics: [{ label: "对话数", value: conversations, hint: "全量累计，不受 days 约束" }, { label: "消息数", value: messages, hint: "全量累计，不受 days 约束" }],
       rows: rows.slice(query.skip, query.skip + query.take), total: rows.length };
   } else if (query.section === "users") {
     const where = query.q ? { OR: [{ id: { contains: query.q } }, { nickname: { contains: query.q } }, { orgName: { contains: query.q } }] } : {};
@@ -122,14 +172,17 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
     ]);
     result = page(rows, query, (r) => ({ id: r.id, nickname: r.nickname, organization: r.orgName, createdAt: r.createdAt.toISOString() }), C.users, { total, source: "User (phone, department, and authentication fields omitted)", metrics: [{ label: "匹配用户", value: total }] }, true);
   } else if (query.section === "tool-calls") {
-    const where = { ...(query.status ? { status: query.status } : {}), ...(query.q ? { OR: [{ toolName: { contains: query.q } }, { runId: { contains: query.q } }] } : {}) };
+    // Facets keep the search scope but drop the status filter, so the other
+    // statuses stay visible while the table is filtered.
+    const facet = query.q ? { OR: [{ toolName: { contains: query.q } }, { runId: { contains: query.q } }] } : {};
+    const where = { ...(query.status ? { status: query.status } : {}), ...facet };
     const [rows, total, all] = await Promise.all([
       db.agentToolInvocation.findMany({ where, orderBy: [{ startedAt: "desc" }, { id: "desc" }], skip: query.skip, take: query.take, select: { id: true, toolName: true, status: true, runId: true, startedAt: true, endedAt: true } }),
-      db.agentToolInvocation.count({ where }), db.agentToolInvocation.groupBy({ by: ["status"], _count: { _all: true } }),
+      db.agentToolInvocation.count({ where }), db.agentToolInvocation.groupBy({ by: ["status"], where: facet, _count: { _all: true } }),
     ]);
-    result = page(rows, query, (r) => ({ id: r.id, runId: r.runId, toolName: r.toolName, module: r.toolName.split(".")[0] ?? "tool", kind: "recorded call", status: r.status, startedAt: r.startedAt.toISOString() }), C.tools, {
+    result = page(rows, query, (r) => ({ id: r.id, runId: r.runId, toolName: r.toolName, module: r.toolName.split(".")[0] || "tool", kind: "recorded call", status: r.status, startedAt: r.startedAt.toISOString(), endedAt: r.endedAt?.toISOString() ?? null }), C.tools, {
       total, source: "AgentToolInvocation (arguments/results omitted)",
-      metrics: all.map((r) => ({ label: r.status, value: r._count._all })),
+      metrics: all.map((r) => ({ label: `${r.status} 笔数`, value: r._count._all })).sort((a, b) => a.label.localeCompare(b.label)),
     }, true);
   } else if (query.section === "queue") {
     const active = ["queued", "planning", "running"];
@@ -148,7 +201,16 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
     const map = new Map(members.map((m) => [m.organizationId, m._count._all]));
     result = page(rows, query, (r) => ({ ...r, createdAt: r.createdAt.toISOString(), members: map.get(r.id) ?? 0 }), C.organizations, { total, source: "Organization + active OrganizationMember", metrics: [{ label: "组织", value: total }] }, true);
   } else if (query.section === "organization-plans") {
-    const where = query.q ? { organizationId: { contains: query.q } } : {};
+    // The UI renders the joined organization name (not the raw id), so search must
+    // resolve `q` against both the organization id and its display name before
+    // filtering entitlements. When `q` is empty we keep the full, unfiltered scope.
+    const matchingOrganizationIds = query.q
+      ? (await db.organization.findMany({
+          where: { OR: [{ id: { contains: query.q } }, { name: { contains: query.q } }] },
+          select: { id: true },
+        })).map((r) => r.id)
+      : null;
+    const where = matchingOrganizationIds ? { organizationId: { in: matchingOrganizationIds } } : {};
     const [entitlements, total] = await Promise.all([
       db.organizationEntitlement.findMany({ where, orderBy: [{ updatedAt: "desc" }, { organizationId: "asc" }], skip: query.skip, take: query.take, select: { organizationId: true, dailyLimitFen: true, maxConcurrent: true, maxCpuCores: true, maxMemoryMb: true, timezone: true } }),
       db.organizationEntitlement.count({ where }),
@@ -161,28 +223,54 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
     const org = new Map(organizations.map((r) => [r.id, r.name]));
     const usage = new Map(windows.map((r) => [r.organizationId, r]));
     const rows = entitlements.map((r) => ({
-      organization: org.get(r.organizationId) ?? r.organizationId, dailyLimitFen: r.dailyLimitFen,
+      organizationId: r.organizationId,
+      // A missing organization row is stated as unknown rather than reusing the id as a name.
+      organization: org.get(r.organizationId) ?? "（组织记录不可见）",
+      dailyLimitFen: r.dailyLimitFen,
+      // Schema contract: null means no daily allowance cap, not an infinite wallet and not zero.
+      dailyLimitScope: r.dailyLimitFen === null ? "未设日额度上限（≠无限钱包）" : "已设日额度上限",
       maxConcurrent: r.maxConcurrent, maxCpuCores: r.maxCpuCores, maxMemoryMb: r.maxMemoryMb, timezone: r.timezone,
     }));
-    result = page(rows, query, (r) => r, C.plans, { source: "OrganizationEntitlement + OrganizationUsageWindow", total, metrics: [
-      { label: "匹配组织额度", value: total },
-      { label: "本页组织历史窗口", value: [...usage.values()].reduce((n, r) => n + r._count._all, 0), hint: "当前页组织的历史窗口数，非本日已用额度" },
-    ] }, true);
+    const windowCount = [...usage.values()].reduce((n, r) => n + r._count._all, 0);
+    const reservedFen = [...usage.values()].reduce((n, r) => n + (r._sum.reservedFen ?? 0), 0);
+    const consumedFen = [...usage.values()].reduce((n, r) => n + (r._sum.consumedFen ?? 0), 0);
+    result = page(rows, query, (r) => r, C.plans, {
+      source: "OrganizationEntitlement + OrganizationUsageWindow", total,
+      // The column and the notice both state the null contract, so a client that only
+      // renders numbers cannot silently read null as "zero allowance left".
+      notice: "日额度（元）为 null 表示该组织未设日额度上限（不等同于额度为 0 或已用尽）。",
+      metrics: [
+        { label: "匹配组织额度", value: total },
+        { label: "本页组织历史预占", value: reservedFen, format: "money", hint: "仅当前页组织的历史窗口合计，不是当日可用额度" },
+        { label: "本页组织历史消耗", value: consumedFen, format: "money", hint: "仅当前页组织的历史窗口合计" },
+        { label: "本页组织历史窗口", value: windowCount, hint: "当前页组织的历史窗口数，非本日已用额度" },
+      ],
+    }, true);
   } else if (["credits", "billing-usage"].includes(query.section)) {
     if (query.section === "credits") {
-      const where = { ...(query.status ? { kind: query.status } : {}), ...(query.q ? { OR: [{ userId: { contains: query.q } }, { kind: { contains: query.q } }] } : {}) };
+      const facet = query.q ? { OR: [{ userId: { contains: query.q } }, { kind: { contains: query.q } }] } : {};
+      const where = { ...(query.status ? { kind: query.status } : {}), ...facet };
       const [rows, total, kinds] = await Promise.all([
-        db.walletLedger.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: query.skip, take: query.take, select: { userId: true, kind: true, amountFen: true, availableAfterFen: true, createdAt: true } }),
-        db.walletLedger.count({ where }), db.walletLedger.groupBy({ by: ["kind"], _sum: { amountFen: true }, _count: { _all: true } }),
+        db.walletLedger.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: query.skip, take: query.take, select: { id: true, userId: true, kind: true, amountFen: true, availableAfterFen: true, createdAt: true } }),
+        db.walletLedger.count({ where }), db.walletLedger.groupBy({ by: ["kind"], where: facet, _sum: { amountFen: true }, _count: { _all: true } }),
       ]);
-      result = page(rows, query, (r) => ({ userId: r.userId, kind: r.kind, amountFen: r.amountFen, availableAfterFen: r.availableAfterFen, createdAt: r.createdAt.toISOString() }), C.ledgers, { total, source: "WalletLedger (note and identifiers omitted)", metrics: kinds.map((r) => ({ label: `${r.kind} 笔数`, value: r._count._all })) }, true);
+      const kindMetrics = kinds.sort((a, b) => a.kind.localeCompare(b.kind)).flatMap((r): ConsoleMetric[] => [
+        { label: `${r.kind} 笔数`, value: r._count._all },
+        { label: `${r.kind} 金额`, value: r._sum.amountFen ?? 0, format: "money", hint: "同类型流水金额合计，整数分" },
+      ]);
+      result = page(rows, query, (r) => ({ id: r.id, userId: r.userId, kind: r.kind, amountFen: r.amountFen, availableAfterFen: r.availableAfterFen, createdAt: r.createdAt.toISOString() }), C.ledgers, { total, source: "WalletLedger (note and identifiers omitted)", metrics: kindMetrics }, true);
     } else {
-      const where = { ...(query.status ? { status: query.status } : {}), ...(query.q ? { jobId: { contains: query.q } } : {}) };
+      const facet = query.q ? { jobId: { contains: query.q } } : {};
+      const where = { ...(query.status ? { status: query.status } : {}), ...facet };
       const [rows, total, status] = await Promise.all([
-        db.taskBill.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: query.skip, take: query.take, select: { jobId: true, billingAuthority: true, status: true, frozenFen: true, actualFen: true, createdAt: true } }),
-        db.taskBill.count({ where }), db.taskBill.groupBy({ by: ["status"], _count: { _all: true }, _sum: { actualFen: true } }),
+        db.taskBill.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: query.skip, take: query.take, select: { id: true, jobId: true, billingAuthority: true, status: true, frozenFen: true, actualFen: true, createdAt: true } }),
+        db.taskBill.count({ where }), db.taskBill.groupBy({ by: ["status"], where: facet, _count: { _all: true }, _sum: { actualFen: true } }),
       ]);
-      result = page(rows, query, (r) => ({ jobId: r.jobId, billingAuthority: r.billingAuthority, status: r.status, frozenFen: r.frozenFen, actualFen: r.actualFen, createdAt: r.createdAt.toISOString() }), C.bills, { total, source: "TaskBill", metrics: status.map((r) => ({ label: `${r.status} 笔数`, value: r._count._all })) }, true);
+      const statusMetrics = status.sort((a, b) => a.status.localeCompare(b.status)).flatMap((r): ConsoleMetric[] => [
+        { label: `${r.status} 笔数`, value: r._count._all },
+        { label: `${r.status} 实扣`, value: r._sum.actualFen ?? 0, format: "money", hint: "同状态实扣金额合计，整数分" },
+      ]);
+      result = page(rows, query, (r) => ({ id: r.id, jobId: r.jobId, billingAuthority: r.billingAuthority, status: r.status, frozenFen: r.frozenFen, actualFen: r.actualFen, createdAt: r.createdAt.toISOString() }), C.bills, { total, source: "TaskBill", metrics: statusMetrics }, true);
     }
   } else if (query.section === "skills") {
     const filtered = BIOAGENT_SKILLS.filter((r) => matches(`${r.name} ${r.category}`, query.q) && (!query.status || String(r.enabled) === query.status));
@@ -207,12 +295,6 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
       db.platformConfigChange.count({ where }),
     ]);
     result = page(rows, query, (r) => ({ namespace: r.namespace, version: r.version, createdAt: r.createdAt.toISOString() }), C.config, { total, source: "PlatformConfigChange metadata (keys and configuration values omitted)", availability: "partial", notice: query.section === "model-routing" ? "显示已版本化的编辑配置变更；不表示运行中的provider/model路由已读取这些值。" : "显示版本化配置的变更元数据；配置键、变更理由和配置正文因敏感风险而省略。", metrics: [{ label: "变更记录", value: total }] }, true);
-  } else if (query.section === "notifications") {
-    const where = query.q ? { action: { contains: query.q } } : {};
-    const [rows, total] = await Promise.all([
-      db.opsAudit.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: query.skip, take: query.take, select: { action: true, createdAt: true } }), db.opsAudit.count({ where }),
-    ]);
-    result = page(rows, query, (r) => ({ action: r.action, createdAt: r.createdAt.toISOString() }), C.audit, { source: "OpsAudit action metadata", availability: "partial", notice: "这是后台操作审计，不代表用户通知已发送或送达。", total, metrics: [{ label: "后台操作记录", value: total }] });
   } else if (query.section === "reports") {
     const where = query.q ? { OR: [{ id: { contains: query.q } }, { runId: { contains: query.q } }, { mediaType: { contains: query.q } }] } : {};
     const [rows, total] = await Promise.all([
@@ -227,9 +309,10 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
   }
 
   result.title = entry.label;
+  result.window = windowFor(query.section, query.days);
   if (!result.description) result.description = entry.note;
   const statusSupported = ["tool-calls", "queue", "enterprise-orgs", "credits", "billing-usage", "skills", "capabilities"].includes(query.section);
-  const searchSupported = ["users", "tool-calls", "queue", "enterprise-orgs", "organization-plans", "credits", "changelogs", "model-routing", "notifications", "reports", "skills", "capabilities", "integrations"].includes(query.section);
+  const searchSupported = ["users", "tool-calls", "queue", "enterprise-orgs", "organization-plans", "credits", "changelogs", "model-routing", "reports", "skills", "capabilities", "integrations"].includes(query.section);
   if (query.status && !statusSupported) result.notice = [result.notice, "本入口不支持状态筛选，已忽略该筛选条件。"].filter(Boolean).join(" ");
   if (query.q && !searchSupported) result.notice = [result.notice, "本入口不支持文本搜索，已忽略该搜索条件。"].filter(Boolean).join(" ");
   return result;
