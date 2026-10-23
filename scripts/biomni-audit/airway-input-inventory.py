@@ -60,6 +60,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 from typing import Dict, List, Optional, Tuple
 
@@ -205,6 +206,62 @@ def _is_symlink_anywhere(path: str) -> Optional[str]:
     return None
 
 
+def _refuse_untrusted_path(path: str) -> Optional[str]:
+    """Refuse symlink / hardlink / non-regular inputs BEFORE opening (trusted-input
+    boundary). Returns a reason string or None when the path is an ordinary
+    regular file with no symlink component and a single link.
+
+    This closes the read-path gap that ``os.path.isfile``/``open`` (which follow
+    symlinks) leave open: a symlinked ``counts.csv`` or a hardlink aliasing a
+    secret file must be refused by *identity*, not by what happens to parse after
+    the bytes were already read.
+    """
+    abspath = os.path.abspath(path)
+    # Component-wise symlink walk (root -> leaf), including parent directories.
+    parts: List[str] = []
+    cur = abspath
+    while True:
+        parent, name = os.path.split(cur)
+        if not name:
+            if cur:
+                parts.append(cur)
+            break
+        parts.append(cur)
+        if parent == cur:
+            break
+        cur = parent
+    for p in reversed(parts):
+        try:
+            if os.path.islink(p):
+                return (
+                    f"input path resolves through a symbolic link: "
+                    f"{os.path.basename(abspath)}"
+                )
+        except OSError:
+            pass
+
+    try:
+        st = os.lstat(abspath)
+    except OSError:
+        return None  # existence is reported separately by the caller
+
+    if not stat.S_ISREG(st.st_mode):
+        return f"input is not a regular file: {os.path.basename(abspath)}"
+    if st.st_nlink > 1:
+        return (
+            f"input has multiple hard links (nlink={st.st_nlink}); "
+            f"refusing untrusted boundary: {os.path.basename(abspath)}"
+        )
+    # realpath identity: any symlink component (incl. the leaf) would change it.
+    real = os.path.realpath(abspath)
+    if os.path.normcase(real) != os.path.normcase(abspath):
+        return (
+            f"input realpath differs from its path (symlink component): "
+            f"{os.path.basename(abspath)}"
+        )
+    return None
+
+
 def _same_file(a: str, b: str) -> bool:
     """True when the two paths refer to the same inode (directly, via symlink
     or via hardlink). Non-existent paths never match."""
@@ -219,9 +276,13 @@ def _same_file(a: str, b: str) -> bool:
 
 def _open_raw(path: str):
     """Open a plain-text matrix file for reading (binary stream). Raises on
-    missing, forbidden-binary, or sensitive paths."""
-    if not os.path.isfile(path):
+    missing, untrusted-boundary (symlink/hardlink/non-regular), forbidden-binary,
+    or sensitive paths — all decided before any byte is read."""
+    if not os.path.lexists(path):
         raise FileNotFoundError(path)
+    boundary = _refuse_untrusted_path(path)
+    if boundary:
+        raise ValueError(boundary)
     _refuse_if_sensitive(path)
     ext = os.path.splitext(path)[1].lower()
     if ext in FORBIDDEN_EXT:

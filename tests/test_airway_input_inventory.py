@@ -605,3 +605,98 @@ class WB6ScienceInputTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class _DirSymlinkSupport:
+    @staticmethod
+    def supported(dirp: Path) -> bool:
+        try:
+            target = dirp / "_he01_probe_dir_target"
+            link = dirp / "_he01_probe_dir_link"
+            target.mkdir()
+            os.symlink(target, link, target_is_directory=True)
+            ok = os.path.islink(link)
+            if link.exists() or os.path.islink(link):
+                if os.path.islink(link):
+                    link.unlink()
+                elif link.is_dir():
+                    link.rmdir()
+            if target.exists():
+                target.rmdir()
+            return ok
+        except (OSError, NotImplementedError):
+            return False
+
+
+class WB6LinkBoundaryTests(unittest.TestCase):
+    """WB-SCIENCE-06R（CTRL-226-loader-links）：输入读取前的软/硬链接与可信路径
+    边界。只用合成敏感内容 fixture，绝不访问真实密钥/凭据；断言拒绝发生在读取
+    前（原始输入 hash 不变）。symlink 在本 Windows 环境受平台限制会 skip，
+    在 Linux 上执行；hardlink / 非普通文件 / 越界在本机执行。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="wb6link-")
+        self.dir = Path(self.tmp.name)
+        self.real_counts = self.dir / "real_counts.csv"
+        self.real_counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_input_through_file_symlink_refused_before_read(self):
+        if not _SymlinkSupport.supported(self.dir):
+            self.skipTest("symlinks unsupported on this platform/account")
+        link = self.dir / "counts.csv"
+        os.symlink(self.real_counts, link)
+        before = _sha(self.real_counts.read_bytes())
+        code, out = _invoke(["--counts", str(link)])
+        self.assertEqual(2, code)
+        self.assertIn("symbolic link", out)
+        self.assertEqual(before, _sha(self.real_counts.read_bytes()),
+                         "symlink target must stay byte-identical")
+
+    def test_input_through_symlinked_parent_dir_refused(self):
+        if not _DirSymlinkSupport.supported(self.dir):
+            self.skipTest("directory symlinks unsupported on this platform/account")
+        real_dir = self.dir / "real-dir"
+        real_dir.mkdir()
+        (real_dir / "counts.csv").write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+        link_dir = self.dir / "link-dir"
+        os.symlink(real_dir, link_dir, target_is_directory=True)
+        code, out = _invoke(["--counts", str(link_dir / "counts.csv")])
+        self.assertEqual(2, code)
+        self.assertIn("symbolic link", out)
+
+    def test_hardlinked_input_refused_before_read(self):
+        alias = self.dir / "counts.csv"
+        try:
+            os.link(self.real_counts, alias)
+        except OSError:
+            self.skipTest("hardlinks unsupported on this platform/filesystem")
+        before = _sha(self.real_counts.read_bytes())
+        code, out = _invoke(["--counts", str(alias)])
+        self.assertEqual(2, code)
+        self.assertIn("hard link", out)
+        self.assertEqual(before, _sha(self.real_counts.read_bytes()),
+                         "hardlink source must stay byte-identical")
+
+    def test_counts_metadata_hardlink_alias_refused(self):
+        counts = self.dir / "counts.csv"
+        counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
+        meta = self.dir / "meta.csv"
+        try:
+            os.link(counts, meta)
+        except OSError:
+            self.skipTest("hardlinks unsupported on this platform/filesystem")
+        code, out = _invoke(["--counts", str(counts), "--metadata", str(meta)])
+        self.assertEqual(2, code)
+        # either the boundary check (nlink>1) or the same-file gate fires first
+        self.assertTrue("hard link" in out or "same file" in out, out)
+
+    def test_non_regular_input_refused(self):
+        # A directory masquerading as the counts input must be refused as
+        # non-regular before any read attempt.
+        fake = self.dir / "counts.csv"
+        fake.mkdir()
+        code, out = _invoke(["--counts", str(fake)])
+        self.assertEqual(2, code)
+        self.assertIn("regular file", out)

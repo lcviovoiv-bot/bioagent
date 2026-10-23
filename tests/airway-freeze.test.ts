@@ -1,6 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -247,5 +257,178 @@ describe("airway input freeze", () => {
     const badMeta = freezeAirwayInput({ counts: FULL_COUNTS, metadata: "sample,group,celltype\nX,control,Y\n" });
     assert.equal(badMeta.kind, "blocked");
     if (badMeta.kind === "blocked") assert.equal(badMeta.reason, "invalid_metadata");
+  });
+});
+
+describe("airway input trusted-boundary reads (CTRL-226-loader-links)", () => {
+  function sha256Of(p: string): string {
+    return createHash("sha256").update(readFileSync(p)).digest("hex");
+  }
+
+  function supportsSymlink(dir: string): boolean {
+    const target = join(dir, `_probe_target_${process.pid}.txt`);
+    const link = join(dir, `_probe_link_${process.pid}`);
+    try {
+      writeFileSync(target, "x");
+      symlinkSync(target, link, process.platform === "win32" ? "file" : undefined);
+      const ok = lstatSync(link).isSymbolicLink();
+      rmSync(link, { force: true });
+      rmSync(target, { force: true });
+      return ok;
+    } catch {
+      try { rmSync(link, { force: true }); } catch { /* ignore */ }
+      try { rmSync(target, { force: true }); } catch { /* ignore */ }
+      return false;
+    }
+  }
+
+  function supportsDirSymlink(dir: string): boolean {
+    const target = join(dir, `_probe_dirtarget_${process.pid}`);
+    const link = join(dir, `_probe_dirlink_${process.pid}`);
+    try {
+      mkdirSync(target);
+      symlinkSync(target, link, process.platform === "win32" ? "junction" : "dir");
+      const ok = lstatSync(link).isSymbolicLink();
+      rmSync(link, { recursive: true, force: true });
+      rmSync(target, { recursive: true, force: true });
+      return ok;
+    } catch {
+      try { rmSync(link, { recursive: true, force: true }); } catch { /* ignore */ }
+      try { rmSync(target, { recursive: true, force: true }); } catch { /* ignore */ }
+      return false;
+    }
+  }
+
+  function setDir(dir: string): () => void {
+    const prev = process.env.AIRWAY_INPUT_DIR;
+    process.env.AIRWAY_INPUT_DIR = dir;
+    return () => {
+      if (prev === undefined) delete process.env.AIRWAY_INPUT_DIR;
+      else process.env.AIRWAY_INPUT_DIR = prev;
+    };
+  }
+
+  it("refuses a symlinked input before reading it (boundary, not structure)", (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-link-"));
+    const real = mkdtempSync(join(tmpdir(), "airway-link-real-"));
+    if (!supportsSymlink(dir)) {
+      t.skip("symlinks unsupported on this platform/account");
+      return;
+    }
+    // The trusted dir only holds a symlink to a VALID counts file living outside.
+    // If the loader followed the symlink it would parse valid structure and report
+    // `available`; it must instead refuse at the boundary before reading.
+    writeFileSync(join(real, "airway_rawcounts.csv"), FULL_COUNTS);
+    const before = sha256Of(join(real, "airway_rawcounts.csv"));
+    symlinkSync(join(real, "airway_rawcounts.csv"), join(dir, "airway_rawcounts.csv"), process.platform === "win32" ? "file" : undefined);
+    writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
+    const restore = setDir(dir);
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "symlink");
+    } finally {
+      restore();
+      assert.equal(sha256Of(join(real, "airway_rawcounts.csv")), before, "symlink target must stay byte-identical");
+    }
+  });
+
+  it("refuses when the configured input dir is a symlink/junction", (t) => {
+    const real = mkdtempSync(join(tmpdir(), "airway-realdir-"));
+    writeFileSync(join(real, "airway_rawcounts.csv"), FULL_COUNTS);
+    writeFileSync(join(real, "airway_metadata.csv"), VALID_METADATA);
+    const parent = mkdtempSync(join(tmpdir(), "airway-dirparent-"));
+    if (!supportsDirSymlink(parent)) {
+      t.skip("directory symlinks unsupported on this platform/account");
+      return;
+    }
+    const link = join(parent, "airway-linkdir");
+    symlinkSync(real, link, process.platform === "win32" ? "junction" : "dir");
+    const restore = setDir(link);
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "untrusted_dir");
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses a hardlinked input before reading it", (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-hard-"));
+    const real = mkdtempSync(join(tmpdir(), "airway-hard-real-"));
+    const src = join(real, "source.csv");
+    writeFileSync(src, FULL_COUNTS);
+    let linked = false;
+    try {
+      linkSync(src, join(dir, "airway_rawcounts.csv")); // nlink becomes 2
+      linked = true;
+    } catch {
+      linked = false;
+    }
+    if (!linked) {
+      t.skip("hardlinks unsupported on this platform/filesystem");
+      return;
+    }
+    writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
+    const before = sha256Of(src);
+    const restore = setDir(dir);
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "hardlink");
+    } finally {
+      restore();
+      assert.equal(sha256Of(src), before, "hardlink source must stay byte-identical");
+    }
+  });
+
+  it("refuses counts and metadata that alias the same inode via hardlink", (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-alias-"));
+    writeFileSync(join(dir, "airway_rawcounts.csv"), FULL_COUNTS);
+    let linked = false;
+    try {
+      linkSync(join(dir, "airway_rawcounts.csv"), join(dir, "airway_metadata.csv"));
+      linked = true;
+    } catch {
+      linked = false;
+    }
+    if (!linked) {
+      t.skip("hardlinks unsupported on this platform/filesystem");
+      return;
+    }
+    const restore = setDir(dir);
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "hardlink");
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses a non-regular input (directory) before reading", () => {
+    const dir = mkdtempSync(join(tmpdir(), "airway-nonreg-"));
+    mkdirSync(join(dir, "airway_rawcounts.csv")); // directory masquerading as counts
+    writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
+    const restore = setDir(dir);
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "not_regular");
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses a relative (non-absolute) input directory", () => {
+    const restore = setDir("relative/restricted/path");
+    try {
+      const out = airwayInputAvailability();
+      assert.equal(out.kind, "blocked");
+      if (out.kind === "blocked") assert.equal(out.reason, "untrusted_dir");
+    } finally {
+      restore();
+    }
   });
 });
