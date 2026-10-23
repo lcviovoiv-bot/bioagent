@@ -1259,24 +1259,33 @@
       "status": "partial",
       "evidence_level": "L2",
       "full_task_accepted": false,
-      "current_evidence": "Research执行入口和真实工具上传/锁定/审核/下载UI已实现；视觉合同不是页面还原。",
+      "current_evidence": "PR203工作台主路由已使用原生Biomni UI，品牌/汉化与技能视图已合main；精确main活动入口source已核对。Research既有入口保留；主聊天动态澄清尚未接线，不把视觉交付算整体行为验收。",
       "pull_requests": [
         164,
         183,
-        187
+        187,
+        203,
+        218,
+        220,
+        221,
+        222,
+        230
       ],
       "owner_role": "工作台/视觉",
       "entry_paths": [
         "src/components/workbench",
         "src/app/workbench",
-        "src/lib/agent/biomni/visual-contract.ts"
+        "src/lib/agent/biomni/visual-contract.ts",
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "src/components/workbench/biomni/NewTaskView.tsx",
+        "src/app/workbench/t/[id]/page.tsx"
       ],
       "next_actions": [
-        "V2.8 QC1/3交付待组合，WB1真实部分写入失败重试已复现重复计划，原包继续修。",
-        "V2.7 QC1/2/3按33独占分拆迁出HeroUI并接动态对话；保留Codex背景与原审批/滚动/登录行为，主控组合浏览器验收。",
-        "贯通原聊天工作台与Research运行，澄清/修订/文件/历史不串会话；浏览器验实际交互。",
-        "固定视口字体和数据状态，逐token/间距/focus/hover/图表公式代码/DAG截图比对；缺截图标未知。",
-        "不分发许可不明原字体；中文fallback、窄屏、加载/空/错/无权限状态逐页验收。"
+        "真实 /workbench/t/[id] 的ChatView消费后端卡片与clarificationState，复用220候选问卷/工具，覆盖动态话题、提交/切会话/GET恢复；不继续旧ChatPane主线开发。",
+        "230恢复最终收尾独立修正；旧221重复草案缺陷已在d07合main，不按过期反例重复派工。",
+        "222登录/找回密码为实际路径，复审自身行为、全局样式与旧框架绑定测试；不再依赖无活动路由的QC2六文件迁移。",
+        "真实主界面的计划/审批/产物/历史与Research运行入口组合回归，静态视觉或HTTP200不算行为打通。",
+        "提供实际活动路由桌面/390px/键盘/撤权/长文本浏览器证据，未执行项保持未验；不得重新引入HeroUI到已原生的主界面。"
       ],
       "exit_gates": [
         "G1",
@@ -2167,7 +2176,8 @@
       "fix": "显式settle/abort清理绑定本轮token，实际交互验证新线程可提交",
       "head_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
       "review_status": "static_control_flow_review; dynamic_failure_not_yet_reproduced",
-      "evidence": "34_220与221精确复审.md"
+      "evidence": "34_220与221精确复审.md",
+      "current_scope_assessment": "Historical candidate legacy ChatPane path; current main does not route here. Review reusable helper behavior before integrating into active ChatView; do not label active UI corrected from this PR alone."
     },
     {
       "id": "CTRL-230-finalization",
@@ -2312,6 +2322,18 @@
       "fix": "查询有界分页、聚合预算/并发及诚实截断快照",
       "repro": "source-reviewed; no independent new-head test execution claimed",
       "review_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/233#issuecomment-6361105480"
+    },
+    {
+      "id": "CTRL-ACTIVE-UI-clarification",
+      "pr": 203,
+      "task": "T23",
+      "priority": "P1",
+      "head_sha": "42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f",
+      "location": "src/components/workbench/biomni/BiomniWorkbench.tsx:518",
+      "problem": "真实ChatView未渲染动态澄清卡/消费clarificationState，发送仅query/conversationId，后续问题固定FOLLOWUPS；旧ChatPane的220不会自动接到此入口",
+      "repro": "Exact-main seven UI file blobs match inspected local route graph; no runtime/browser test claimed",
+      "fix": "复用220问卷/协议成果接真实ChatView与必要NewTaskView恢复，保持203视觉与原生组件；不重迁旧Workbench六文件",
+      "review_evidence": "43_UI实际入口与重复派工纠正.md"
     }
   ],
   "work_packages": [
