@@ -55,19 +55,55 @@ export function formatMetricValue(value: number | null, format?: "number" | "mon
   return value.toLocaleString("zh-CN");
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function nonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+const COLUMN_FORMATS = new Set(["text", "date", "money", "status", "number"]);
+const METRIC_FORMATS = new Set(["number", "money"]);
+
 /**
  * Runtime shape guard for the console response. An error envelope or a malformed
  * body must surface as an error state, never as a usable (but wrong) list.
+ *
+ * Beyond the top-level array checks, every column / row / metric element is
+ * validated for its structure and the fields the renderer actually reads. A
+ * null, primitive, array, or bad-column-key element fails closed instead of
+ * crashing the table or CSV renderer. Known-zero money, a null daily allowance,
+ * an absent window, and the existing CSV semantics are left untouched.
  */
 export function isConsoleData(body: unknown): body is ConsoleData {
-  if (!body || typeof body !== "object") return false;
+  if (!isRecord(body)) return false;
   const value = body as Record<string, unknown>;
   if (typeof value.section !== "string" || typeof value.title !== "string") return false;
   if (!["available", "partial", "unavailable"].includes(String(value.availability))) return false;
   if (!Array.isArray(value.columns) || !Array.isArray(value.rows) || !Array.isArray(value.metrics)) return false;
+
+  for (const raw of value.columns) {
+    if (!isRecord(raw)) return false;
+    const column = raw as Record<string, unknown>;
+    if (!nonEmptyString(column.key) || typeof column.label !== "string") return false;
+    if (column.format !== undefined && !COLUMN_FORMATS.has(String(column.format))) return false;
+  }
+  for (const raw of value.rows) {
+    if (!isRecord(raw)) return false;
+  }
+  for (const raw of value.metrics) {
+    if (!isRecord(raw)) return false;
+    const metric = raw as Record<string, unknown>;
+    if (typeof metric.label !== "string") return false;
+    if (metric.value !== null && typeof metric.value !== "number") return false;
+    if (metric.format !== undefined && !METRIC_FORMATS.has(String(metric.format))) return false;
+    if (metric.hint !== undefined && typeof metric.hint !== "string") return false;
+  }
+
   const window = value.window;
   if (window !== undefined) {
-    if (!window || typeof window !== "object") return false;
+    if (!isRecord(window)) return false;
     const win = window as Record<string, unknown>;
     if (!["utc-day-range", "all-time"].includes(String(win.kind))) return false;
     if (typeof win.label !== "string" || typeof win.definition !== "string") return false;

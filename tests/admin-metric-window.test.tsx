@@ -117,4 +117,23 @@ describe("AdminConsole response shape guard", () => {
     assert.equal(isConsoleData({ ...valid, availability: "bogus" }), false, "unknown availability must fail closed");
     assert.equal(isConsoleData({ ...valid, window: undefined }), true, "an absent window is tolerated and rendered as unknown");
   });
+
+  it("rejects null/primitive/bad-key elements inside columns, rows and metrics", () => {
+    // Columns: null / primitive / missing key / bad format must fail closed.
+    assert.equal(isConsoleData({ ...valid, columns: [null] }), false, "null column element must fail closed");
+    assert.equal(isConsoleData({ ...valid, columns: ["id"] }), false, "primitive column element must fail closed");
+    assert.equal(isConsoleData({ ...valid, columns: [{ label: "ID" }] }), false, "column without a key must fail closed");
+    assert.equal(isConsoleData({ ...valid, columns: [{ key: "", label: "ID" }] }), false, "empty column key must fail closed");
+    assert.equal(isConsoleData({ ...valid, columns: [{ key: "id", label: "ID", format: "bogus" }] }), false, "unknown column format must fail closed");
+    // Rows: each element must be an object (renderer does row[column.key]).
+    assert.equal(isConsoleData({ ...valid, rows: [null] }), false, "null row element must fail closed");
+    assert.equal(isConsoleData({ ...valid, rows: ["not-a-row"] }), false, "primitive row element must fail closed");
+    // Metrics: null / primitive / bad value / bad format must fail closed.
+    assert.equal(isConsoleData({ ...valid, metrics: [null] }), false, "null metric element must fail closed");
+    assert.equal(isConsoleData({ ...valid, metrics: [42] }), false, "primitive metric element must fail closed");
+    assert.equal(isConsoleData({ ...valid, metrics: [{ label: "jobs", value: "many" }] }), false, "non-numeric metric value must fail closed");
+    assert.equal(isConsoleData({ ...valid, metrics: [{ label: "jobs", value: 3, format: "text" }] }), false, "unknown metric format must fail closed");
+    // A metric with a null value remains legal (unknown vs known-zero).
+    assert.equal(isConsoleData({ ...valid, metrics: [{ label: "jobs", value: null }] }), true, "null metric value must stay legal");
+  });
 });
