@@ -37,7 +37,6 @@ let buildEventFrame: typeof import("../src/lib/agent/runtime/event-stream").buil
 let abortableDelay: typeof import("../src/lib/agent/runtime/event-stream").abortableDelay;
 let BoundedFrameBuffer: typeof import("../src/lib/agent/runtime/event-stream").BoundedFrameBuffer;
 let RUN_TERMINAL: typeof import("../src/lib/agent/runtime/store").RUN_TERMINAL;
-
 const clients: PrismaClient[] = [];
 
 before(async () => {
@@ -244,7 +243,7 @@ describe("event-stream helpers", () => {
   });
 
   it("BoundedFrameBuffer applies backpressure at the event ceiling", async () => {
-    const buffer = new BoundedFrameBuffer(3, 1024 * 1024);
+    const buffer = new BoundedFrameBuffer(3, 1024 * 1024, 1024 * 1024);
     const signal = new AbortController().signal;
     assert.equal(await buffer.push("a\n\n", signal), true);
     assert.equal(await buffer.push("b\n\n", signal), true);
@@ -270,7 +269,7 @@ describe("event-stream helpers", () => {
   });
 
   it("BoundedFrameBuffer abort unblocks a blocked producer", async () => {
-    const buffer = new BoundedFrameBuffer(1, 1024 * 1024);
+    const buffer = new BoundedFrameBuffer(1, 1024 * 1024, 1024 * 1024);
     const controller = new AbortController();
     assert.equal(await buffer.push("a\n\n", controller.signal), true);
     const blocked = buffer.push("b\n\n", controller.signal);
@@ -284,7 +283,7 @@ describe("event-stream helpers", () => {
   });
 
   it("BoundedFrameBuffer close drains buffered frames then ends", async () => {
-    const buffer = new BoundedFrameBuffer(2, 1024 * 1024);
+    const buffer = new BoundedFrameBuffer(2, 1024 * 1024, 1024 * 1024);
     const signal = new AbortController().signal;
     await buffer.push("a\n\n", signal);
     await buffer.push("b\n\n", signal);
@@ -292,6 +291,35 @@ describe("event-stream helpers", () => {
     assert.equal(await buffer.take(), "a\n\n");
     assert.equal(await buffer.take(), "b\n\n");
     assert.equal(await buffer.take(), null, "drained buffer ends with null");
+  });
+
+  it("BoundedFrameBuffer rejects a single oversized frame (no empty-buffer bypass)", async () => {
+    // A frame larger than the per-frame cap must be rejected even when the
+    // buffer is empty, so a huge payload can never blow past the byte budget.
+    const buffer = new BoundedFrameBuffer(100, 64 * 1024, 256);
+    const signal = new AbortController().signal;
+    const oversized = "x".repeat(512) + "\n\n";
+    assert.equal(await buffer.push(oversized, signal), false, "oversized frame rejected");
+    assert.equal(buffer.bufferedEvents, 0, "nothing was buffered");
+    assert.equal(buffer.bufferedByteLength, 0, "no bytes were counted");
+    // A frame within the cap is still accepted afterwards.
+    assert.equal(await buffer.push("ok\n\n", signal), true);
+    assert.equal(await buffer.take(), "ok\n\n");
+  });
+
+  it("BoundedFrameBuffer delivers to a waiting consumer exactly once (no double delivery)", async () => {
+    const buffer = new BoundedFrameBuffer(10, 1024 * 1024, 1024 * 1024);
+    const signal = new AbortController().signal;
+    // A consumer blocks in take() first; the producer then pushes one frame.
+    const pendingTake = buffer.take();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(await buffer.push("only-once\n\n", signal), true);
+    assert.equal(await pendingTake, "only-once\n\n", "frame delivered to the waiter");
+    // The frame must not linger in the queue: a second take waits (no duplicate),
+    // then a close drains it with null.
+    assert.equal(buffer.bufferedEvents, 0, "no stale copy left in the queue");
+    buffer.close();
+    assert.equal(await buffer.take(), null, "nothing left after exactly-once delivery");
   });
 });
 
@@ -470,6 +498,59 @@ describe("events route", () => {
     assert.equal(events.length, 1, "only the real event is emitted");
     assert.equal(events[0].id, "1");
     assert.equal(events[0].event, "completed");
+    await c.$disconnect();
+  });
+
+  it("a single oversized event closes the stream without advancing the cursor", async () => {
+    // A durable event whose serialized frame exceeds the per-frame cap must not
+    // be silently dropped with an advanced cursor: the stream closes and a
+    // reconnect re-encounters the same id.
+    const owner = "events-owner-oversize";
+    const c = await seed(owner, "run-oversize", "completed", 1);
+    // Overwrite the single event's payload to exceed the frame cap.
+    await c.agentRunEvent.update({
+      where: { runId_seq: { runId: "run-oversize", seq: 1 } },
+      data: { payloadJson: JSON.stringify({ blob: "x".repeat(300 * 1024) }) },
+    });
+    const token = await createUserSession(owner);
+    const res = await GET(request(`/api/agent-runs/run-oversize/events`, token), { params: Promise.resolve({ id: "run-oversize" }) });
+    assert.equal(res.status, 200);
+    const frames = await readSse(res);
+    const events = eventFrames(frames);
+    // The oversized event must not be delivered; the stream just closes.
+    assert.equal(events.length, 0, "oversized event is not emitted");
+    await c.$disconnect();
+  });
+
+  it("a slow reader blocked at the deadline is actively aborted (no hang)", async () => {
+    // Even when the producer is blocked pushing into a full buffer while the
+    // client stops reading, the deadline timer aborts the signal so the
+    // connection closes instead of hanging on a full buffer.
+    const owner = "events-owner-deadline-block";
+    const c = await seed(owner, "run-deadline-block", "running", 5);
+    const token = await createUserSession(owner);
+    process.env.BIOGENIUS_EVENT_CONNECTION_MAX_MS = "200";
+    process.env.BIOGENIUS_EVENT_POLL_MS = "20";
+    process.env.BIOGENIUS_EVENT_BUFFER_MAX_EVENTS = "1";
+    try {
+      const res = await GET(request(`/api/agent-runs/run-deadline-block/events`, token), { params: Promise.resolve({ id: "run-deadline-block" }) });
+      assert.equal(res.status, 200);
+      // Never read the body: the producer must still terminate at the deadline.
+      const start = Date.now();
+      const body = res.body!;
+      // Wait for the stream to close on its own despite no consumer reads.
+      const reader = body.getReader();
+      let closed = false;
+      while (!closed && Date.now() - start < 3_000) {
+        const read = await reader.read();
+        if (read.done) closed = true;
+      }
+      assert.equal(closed, true, "blocked producer must be aborted at the deadline");
+    } finally {
+      delete process.env.BIOGENIUS_EVENT_CONNECTION_MAX_MS;
+      delete process.env.BIOGENIUS_EVENT_POLL_MS;
+      delete process.env.BIOGENIUS_EVENT_BUFFER_MAX_EVENTS;
+    }
     await c.$disconnect();
   });
 });

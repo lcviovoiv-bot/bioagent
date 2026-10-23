@@ -49,7 +49,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 
   const tuning = readEventTuning();
   const encoder = new TextEncoder();
-  const buffer = new BoundedFrameBuffer(tuning.bufferMaxEvents, tuning.bufferMaxBytes);
+  const buffer = new BoundedFrameBuffer(tuning.bufferMaxEvents, tuning.bufferMaxBytes, tuning.frameMaxBytes);
   const abortController = new AbortController();
   const signal = abortController.signal;
 
@@ -59,8 +59,16 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   };
   req.signal.addEventListener("abort", onAbort, { once: true });
 
+  // The connection lifetime is bounded by a deadline, but the producer can be
+  // blocked inside `buffer.push` (a full buffer) or `abortableDelay` while the
+  // client is not reading. A timer aborts the signal at the deadline so those
+  // blocked awaits are actively woken instead of waiting for the next loop
+  // entry to notice `Date.now() >= deadline`.
+  const deadline = Date.now() + tuning.connectionMaxMs;
+  const deadlineTimer = setTimeout(() => abortController.abort(), tuning.connectionMaxMs);
+  const clearDeadlineTimer = () => clearTimeout(deadlineTimer);
+
   const producer = async () => {
-    const deadline = Date.now() + tuning.connectionMaxMs;
     let lastHeartbeat = Date.now();
     try {
       if (!(await buffer.push("retry: 2000\n\n", signal))) return;
@@ -86,6 +94,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
           if (!accepted) break;
           // Advance only after the frame was accepted into the bounded buffer.
           // The client's Last-Event-ID remains the source of truth on reconnect.
+          // An oversized frame returns `false` and is never advanced past, so a
+          // reconnect re-encounters it from the same cursor rather than silently
+          // dropping a durable event.
           cursor = event.seq;
         }
         if (signal.aborted) break;
@@ -107,6 +118,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       // A transient DB failure must not forge a terminal `done`. Closing the
       // stream cleanly lets the client resume from Last-Event-ID / after.
     } finally {
+      clearDeadlineTimer();
       buffer.close();
     }
   };

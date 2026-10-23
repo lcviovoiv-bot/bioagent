@@ -28,6 +28,16 @@ export const EVENT_BUFFER_MAX_EVENTS = 100;
 /** Upper bound on bytes buffered ahead of a slow consumer. */
 export const EVENT_BUFFER_MAX_BYTES = 64 * 1024;
 
+/**
+ * Hard ceiling on a single serialized SSE frame's UTF-8 bytes. A single
+ * oversized event must never be admitted into an otherwise-empty buffer, because
+ * a payload of unbounded size would blow past the aggregate byte budget and pin
+ * the connection. Oversized frames are rejected (never silently skipped with an
+ * advanced cursor), so the stream closes and the client resumes from the same
+ * cursor on reconnect.
+ */
+export const EVENT_FRAME_MAX_BYTES = 256 * 1024;
+
 export interface EventStreamTuning {
   pageSize: number;
   pollMs: number;
@@ -35,6 +45,7 @@ export interface EventStreamTuning {
   connectionMaxMs: number;
   bufferMaxEvents: number;
   bufferMaxBytes: number;
+  frameMaxBytes: number;
 }
 
 /** Frozen defaults; exported so docs/tests can assert the contract. */
@@ -45,6 +56,7 @@ export const DEFAULT_EVENT_TUNING: EventStreamTuning = {
   connectionMaxMs: EVENT_CONNECTION_MAX_MS,
   bufferMaxEvents: EVENT_BUFFER_MAX_EVENTS,
   bufferMaxBytes: EVENT_BUFFER_MAX_BYTES,
+  frameMaxBytes: EVENT_FRAME_MAX_BYTES,
 };
 
 function positiveInt(raw: string | undefined, fallback: number): number {
@@ -66,6 +78,7 @@ export function readEventTuning(env: NodeJS.ProcessEnv = process.env): EventStre
     connectionMaxMs: positiveInt(env.BIOGENIUS_EVENT_CONNECTION_MAX_MS, DEFAULT_EVENT_TUNING.connectionMaxMs),
     bufferMaxEvents: positiveInt(env.BIOGENIUS_EVENT_BUFFER_MAX_EVENTS, DEFAULT_EVENT_TUNING.bufferMaxEvents),
     bufferMaxBytes: positiveInt(env.BIOGENIUS_EVENT_BUFFER_MAX_BYTES, DEFAULT_EVENT_TUNING.bufferMaxBytes),
+    frameMaxBytes: positiveInt(env.BIOGENIUS_EVENT_FRAME_MAX_BYTES, DEFAULT_EVENT_TUNING.frameMaxBytes),
   };
 }
 
@@ -175,6 +188,7 @@ export class BoundedFrameBuffer {
   constructor(
     private readonly maxEvents: number,
     private readonly maxBytes: number,
+    private readonly maxFrameBytes: number,
   ) {}
 
   /** Number of frames currently buffered and not yet handed to the consumer. */
@@ -187,15 +201,35 @@ export class BoundedFrameBuffer {
     return this.bufferedBytes;
   }
 
-  /** Producer: enqueue one frame, waiting while the buffer is at its ceiling. */
+  /**
+   * Producer: enqueue one frame, waiting while the buffer is at its ceiling.
+   *
+   * A frame over `maxFrameBytes` is rejected immediately (returns `false`)
+   * rather than being admitted into an empty buffer or silently dropped with an
+   * advanced cursor — the caller must not advance its resume cursor on `false`.
+   *
+   * Delivery is exactly-once: if a consumer is already waiting, the frame is
+   * handed straight to that waiter and never enters the queue; only a frame
+   * with no waiting consumer is buffered. This removes the old double-delivery
+   * bug where a frame was pushed *and* resolved to a taker, leaving a stale copy
+   * in the queue for the next `take`.
+   */
   async push(frame: string, signal: AbortSignal): Promise<boolean> {
     const bytes = utf8ByteLength(frame);
+    // Oversized frame: reject before any buffer mutation. The producer must not
+    // advance its cursor, so the client resumes from the same id on reconnect.
+    if (bytes > this.maxFrameBytes) return false;
+
     while (!signal.aborted && !this.finished) {
-      // A single oversized frame is admitted only into an empty buffer so a
-      // large (but legitimate) payload can never deadlock the stream.
-      const hasSpace =
-        this.frames.length < this.maxEvents &&
-        (this.bufferedBytes + bytes <= this.maxBytes || this.frames.length === 0);
+      // If a consumer is already blocked in `take`, hand this frame to it
+      // directly — no queue entry, no duplicate.
+      const taker = this.takers.shift();
+      if (taker) {
+        taker.resolve(frame);
+        return true;
+      }
+
+      const hasSpace = this.frames.length < this.maxEvents && this.bufferedBytes + bytes <= this.maxBytes;
       if (hasSpace) break;
       await this.waitForSpace(signal);
     }
@@ -203,8 +237,6 @@ export class BoundedFrameBuffer {
 
     this.frames.push(frame);
     this.bufferedBytes += bytes;
-    const taker = this.takers.shift();
-    if (taker) taker.resolve(frame);
     return true;
   }
 
@@ -231,9 +263,12 @@ export class BoundedFrameBuffer {
         return frame;
       }
       if (this.finished) return null;
-      await new Promise<string | null>((resolve) => {
+      // A direct handoff from `push` resolves this with the frame string; a
+      // `close`/`abort` resolves it with null. Re-check `finished` on null.
+      const handed = await new Promise<string | null>((resolve) => {
         this.takers.push({ resolve });
       });
+      if (handed !== null) return handed;
     }
   }
 
