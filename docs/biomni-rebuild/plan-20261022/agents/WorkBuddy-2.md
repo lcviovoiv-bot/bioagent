@@ -1,15 +1,13 @@
-# WorkBuddy-2 — WB-ADMIN-02
+# WorkBuddy-2 — WB-ADMIN-03
 
-管理后台真实查询、范围与指标口径收口。
+接通后台窗口/口径展示并收口真实查询回归。
 
-先读 [33总令](../33_六线并行与BiomniUI迁移.md) 和 [32对话协议](../32_动态对话改造启动令.md)。本任务不是独自在代码库作业，不回退别人的修改。
+先读[36总令](../36_WorkBuddy六包启动令.md)、[35复审](../35_WB123与QC13交付复审.md)。你不是独自在仓库工作，不回退别人修改。
 
-- owner: WorkBuddy-2
 - branch: `workbuddy/bioagent-admin-data-20261023`
-- base SHA: `b69a4dd559109f7a1a5df003be5e6f631fbed7f1`
+- base: `b69a4dd559109f7a1a5df003be5e6f631fbed7f1`
 - PR base: `codex/bioagent-dialogue-foundation-20261023`
-- 新工作树建议: `D:/Bioserver/agent-worktrees/workbuddy-2`；已有1号原工作树继续使用并回执真实路径。
-- 申领/运行状态唯一来源: [15](../15_主控审查与派工.json)，配置文档不是开工证明。
+- 继续 PR #223，patch_start_sha: `0062c11bca3bbfab508e423855334e13882619c3`，不新建重复PR。
 
 ## 独占文件
 
@@ -20,18 +18,17 @@
 - `tests/bioagent-admin-console.test.ts`
 - `tests/biomni-admin-data-integrity.test.ts`
 - `docs/biomni-rebuild/evidence/six-lane-20261023/workbuddy-2/`
+- `src/components/admin/admin-console.tsx`
+- `tests/admin-metric-window.test.tsx`
 
 ## 必做与验收
 
-1. 先读第51轮补充和catalog的28入口；针对dashboard/queue/tool-calls/reports/billing-usage完成真实查询、分页、详情定位所需安全字段；从现有模型取数，不新建统计真相。
-2. 盘点现有console查询的聚合范围、时间边界、整数分单位、分页总数/排序、null语义；发现实际问题修复并补负例。平台super门禁不降权，撤权后下一次请求拒绝。
-3. 建立每个28入口到实际数据源/API/权限/支持读写/缺模型的交付矩阵。不可用页面保持诚实原因；不为凑28个完成而伪造邀请、coupon、压缩、模型token和signal指标。
-4. API只给白名单元数据，禁止泄露prompt、模型参数正文、token、内部存储URI和跨组织敏感正文；畸形查询/分页和权限拒绝有入口级测试。
-5. 不改admin UI/console导航/auth/schema/其他ops路由，不开展未定义写操作。提出需要模型或新增路由的下一包差异，由主控裁定，不能自己扩目录。
+1. 继续#223，从0062c11追加，保留595e0b8的搜索/null修正及0062的28入口矩阵。台账登记交付不代表当前包整体验收完成。
+2. 将已返回的ConsoleWindow真正渲染到admin-console：时间区间/时区/定义可见，趋势的近N个UTC日与卡片全量累计明确区分。旧响应缺window时显示未知，不默认为日窗口。
+3. 日限额null用未设日上限而非无限钱包；钱保持整数分输入、元展示；CSV导出保持范围说明/列值语义，无内部URI/机密正文。空账本0与统计不可用null不能合并。
+4. 保留平台super门禁及撤权后清空数据，搜索/分页/分面采用相同过滤范围。统计window/body.type校验不得把错误接口响应伪装成可用列表。
+5. 先完成全项目tsc与两个真实API套件/哨兵隔离，再做本地浏览器（无新安装）验证window/null/搜索/撤权。可标fixture，但不据此宣称真实生产数据已验。禁止改admin-shell/management-forms/auth/schema或九类缺模型功能。
 
-## 回执与交付
+## 交付
 
-先按33总令模板回执（写明本人编号）；新2/3号在主控确认申领前只读核查，不抢另一个实例的文件。既有1号继续原已授权范围。只在清单内修改，新增文件先登记。共享契约/CI/schema/lockfile由主控，禁止自动安装、调用收费模型、真实资金操作、改生产服务/调度、合并main。
-
-按变更运行必要检查；使用已安装 `node node_modules/tsx/dist/cli.mjs`、`node node_modules/typescript/bin/tsc --noEmit --incremental false`。临时DB先绑定再导入单例，核查继承数据库不变。缺依赖报告，不运行隐式下载。每包提交一个可复审PR（1号继续原PR），给完整head/文件/命令退出码/负例/证据与未验证项。禁止只交清单不做实现，外部证据缺失如实保留blocked部分。
-
+回执身份编号、实际独占工作树、完整base/head、branch、文件和git status后按36执行；4/5/6新实例主控确认后写入。提交完整SHA、真实命令/退出码、负例、证据与未验证项。1/2/3继续原PR，4/5/6各一个新PR。共享CI/依赖/schema/auth/账务/worker由主控；不得安装、收费调用、写生产、擅自合并。不把helper/fixture/SSR当真实端到端。

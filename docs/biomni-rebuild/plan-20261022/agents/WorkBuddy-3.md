@@ -1,15 +1,13 @@
-# WorkBuddy-3 — WB-REF-03
+# WorkBuddy-3 — WB-REF-04
 
-10类参考库元数据及管理API诚实可用性。
+参考库API数据库隔离与兼容回归。
 
-先读 [33总令](../33_六线并行与BiomniUI迁移.md) 和 [32对话协议](../32_动态对话改造启动令.md)。本任务不是独自在代码库作业，不回退别人的修改。
+先读[36总令](../36_WorkBuddy六包启动令.md)、[35复审](../35_WB123与QC13交付复审.md)。你不是独自在仓库工作，不回退别人修改。
 
-- owner: WorkBuddy-3
 - branch: `workbuddy/bioagent-reference-governance-20261023`
-- base SHA: `b69a4dd559109f7a1a5df003be5e6f631fbed7f1`
+- base: `b69a4dd559109f7a1a5df003be5e6f631fbed7f1`
 - PR base: `codex/bioagent-dialogue-foundation-20261023`
-- 新工作树建议: `D:/Bioserver/agent-worktrees/workbuddy-3`；已有1号原工作树继续使用并回执真实路径。
-- 申领/运行状态唯一来源: [15](../15_主控审查与派工.json)，配置文档不是开工证明。
+- 继续 PR #224，patch_start_sha: `e2c3680a4dc922f43a90cc82d02421a2352d453d`，不新建重复PR。
 
 ## 独占文件
 
@@ -22,15 +20,12 @@
 
 ## 必做与验收
 
-1. 读07参考资源计划、fsx清单与实际registry；10类资源逐项登记缺失/未核验/manifest验证过的状态。目录名不是版本或校验成功，fixture只验证机制。
-2. 审查并修复管理API直接返回inventory/manifest时的内部绝对路径、原始错误路径泄露；改为稳定错误code和白名单安全元数据，平台super仍必需。
-3. manifest/版本/hash/真实文件字节一致性、非法resourceId、路径穿越/链接逃逸、缺失文件、权重大小与许可未知等有负例；不把所有参考文件存在与可读当科学环境可用。
-4. 兼容现有 registry 生产调用签名，不破坏readonly-mount/Nextflow/biomni tools消费者。新增投影可放原registry或route内，禁止批量改调度/HPC代码。
-5. 不下载参考库、不读密钥、不扫描生产大目录、不修改HPC挂载或注册记录。需要真实资源时交精确只读命令与缺口；不冒称10类已具备。
+1. 继续主控补开的#224，从e2c3680追加。保留manifest白名单、路径不回传、诚实unverified；不重写registry生产校验或下载任何资源。
+2. 必修tests/reference-admin-api.test.ts：现在静态import prisma/auth/route后才设临时DATABASE_URL。主控在预设绝对哨兵库下实跑before发生adminSession外键错误；改为先绑定绝对临时库，再动态import整个单例依赖树。
+3. 实跑有效预设哨兵DATABASE_URL，测试前后文件字节/内容不变；不只在无环境时跑过。引用API、用户session和seed必须同一临时库。使用现有Prisma CLI，不隐式下载。
+4. 加真实生产消费者回归：Nextflow/preflight/registry调用原manifest shape保持，只有admin输出投影；API资源错误稳定code/status，无原始error.message和内部路径。八个当前不可达preflight code可补穷尽映射，但不能把它当唯一修复。
+5. 10类目录都保留unverified，只有显式manifest与真实字节校验能证明该版本有限可用。合成fixture/symlink负例和实际资源不可混计。
 
-## 回执与交付
+## 交付
 
-先按33总令模板回执（写明本人编号）；新2/3号在主控确认申领前只读核查，不抢另一个实例的文件。既有1号继续原已授权范围。只在清单内修改，新增文件先登记。共享契约/CI/schema/lockfile由主控，禁止自动安装、调用收费模型、真实资金操作、改生产服务/调度、合并main。
-
-按变更运行必要检查；使用已安装 `node node_modules/tsx/dist/cli.mjs`、`node node_modules/typescript/bin/tsc --noEmit --incremental false`。临时DB先绑定再导入单例，核查继承数据库不变。缺依赖报告，不运行隐式下载。每包提交一个可复审PR（1号继续原PR），给完整head/文件/命令退出码/负例/证据与未验证项。禁止只交清单不做实现，外部证据缺失如实保留blocked部分。
-
+回执身份编号、实际独占工作树、完整base/head、branch、文件和git status后按36执行；4/5/6新实例主控确认后写入。提交完整SHA、真实命令/退出码、负例、证据与未验证项。1/2/3继续原PR，4/5/6各一个新PR。共享CI/依赖/schema/auth/账务/worker由主控；不得安装、收费调用、写生产、擅自合并。不把helper/fixture/SSR当真实端到端。

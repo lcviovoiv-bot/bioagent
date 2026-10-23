@@ -83,11 +83,11 @@ for claim in locks['claims']:
 for i in plan['open_review_findings']:require(i['task'] in mapping and (i['pr'] is None or i['pr'] in pmap),'finding references')
 
 control=read('15_主控审查与派工.json')
-roster={'WorkBuddy-1','WorkBuddy-2','WorkBuddy-3','Qclaw-1','Qclaw-2','Qclaw-3'}
-require(set(control.get('executor_roster',[]))==roster,'six configured executor identities required')
-require(len(control['dispatches'])==6 and {d['owner'] for d in control['dispatches']}==roster,'six uniquely assigned executor tasks required')
+roster={f'WorkBuddy-{i}' for i in range(1,7)}|{f'Qclaw-{i}' for i in range(1,4)}
+require(set(control.get('executor_roster',[]))==roster,'six WorkBuddy and three Qclaw identities required')
+require(len(control['dispatches'])==9 and {d['owner'] for d in control['dispatches']}==roster,'nine uniquely assigned executor tasks required')
 require(len({d['id'] for d in control['dispatches']})==len(control['dispatches']),'duplicate dispatch IDs')
-configuration=read('33_并行执行配置.json')
+configuration=read(control['active_configuration'])
 configured={d['owner']:d for d in configuration['owners']}
 require(set(configured)==roster and configuration['max_writing_jobs_per_executor']==1,'executor configuration mismatch')
 require(re.fullmatch('[a-f0-9]{40}',configuration['common_code_base']) is not None,'common base must be exact SHA')

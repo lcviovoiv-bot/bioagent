@@ -1,0 +1,17 @@
+{
+  "source_head": "e2c3680a4dc922f43a90cc82d02421a2352d453d",
+  "exit_code": 1,
+  "sentinel_unchanged": true,
+  "before_sha256": "d6b7e17ead15b40d73f33abd3d22218c967a79412d0d32bd8f0f8e73946f3c26",
+  "after_sha256": "d6b7e17ead15b40d73f33abd3d22218c967a79412d0d32bd8f0f8e73946f3c26",
+  "command": [
+    "node",
+    "node_modules/tsx/dist/cli.mjs",
+    "--import",
+    "./scripts/test-env.ts",
+    "--test",
+    "--test-concurrency=1",
+    "tests/reference-admin-api.test.ts"
+  ],
+  "temporary_sentinel": "C:\\Users\\DELL\\AppData\\Local\\Temp\\wb123-review-sentinel-o2ms274x\\sentinel.db"
+}

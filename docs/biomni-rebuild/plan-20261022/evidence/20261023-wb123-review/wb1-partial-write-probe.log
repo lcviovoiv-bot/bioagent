@@ -1,0 +1,39 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "chat-clarification.db" at "file:D:/Bioserver/biogenius-wb123-review-20261023/prisma/chat-clarification.db"
+
+Your database is now in sync with your Prisma schema. Done in 1.19s
+
+first_request_rejected COORDINATOR_INJECTED_POST_WRITE_FAILURE
+COORDINATOR_RETRY_EVIDENCE {"firstPlans":1,"secondPlans":2,"retryStatus":200}
+▶ coordinator partial-write retry probe
+  ✖ must not create a second plan after post-write failure (36654.3324ms)
+✖ coordinator partial-write retry probe (43130.1406ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 44837.4883
+
+✖ failing tests:
+
+test at tests\coordinator-wb1-partial-write.test.ts:2:18743
+✖ must not create a second plan after post-write failure (36654.3324ms)
+  AssertionError [ERR_ASSERTION]: retry must not create another plan
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (D:\Bioserver\biogenius-wb123-review-20261023\tests\coordinator-wb1-partial-write.test.ts:539:14)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1619:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

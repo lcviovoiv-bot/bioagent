@@ -1,16 +1,13 @@
-# WorkBuddy-1 — WB-DIALOGUE-01R
+# WorkBuddy-1 — WB-DIALOGUE-02
 
-#221 后端对话精确复审修正与真接线。
+已持久化部分结果后的失败/重试真正收口。
 
-先读 [33总令](../33_六线并行与BiomniUI迁移.md) 和 [32对话协议](../32_动态对话改造启动令.md)。本任务不是独自在代码库作业，不回退别人的修改。
+先读[36总令](../36_WorkBuddy六包启动令.md)、[35复审](../35_WB123与QC13交付复审.md)。你不是独自在仓库工作，不回退别人修改。
 
-- owner: WorkBuddy-1
 - branch: `workbuddy/bioagent-dialogue-backend-20261023`
-- base SHA: `287e1f8744e1614d8cbff41746d61d38866befef`
-- 原PR修正起点: `d36b67406c897de363e8a381bc20e193c5bbe1fb`；继续 #221，不替换别人的分支。
+- base: `287e1f8744e1614d8cbff41746d61d38866befef`
 - PR base: `codex/bioagent-dialogue-foundation-20261023`
-- 新工作树建议: `D:/Bioserver/agent-worktrees/workbuddy-1`；已有1号原工作树继续使用并回执真实路径。
-- 申领/运行状态唯一来源: [15](../15_主控审查与派工.json)，配置文档不是开工证明。
+- 继续 PR #221，patch_start_sha: `fe7700f50dd2824aa019d5646f323befbedfccf7`，不新建重复PR。
 
 ## 独占文件
 
@@ -28,15 +25,12 @@
 
 ## 必做与验收
 
-1. 保留原PR交付，在原分支立即按[34已有复审发现](../34_220与221精确复审.md)追加修正，禁止重复开发原包或等待尚未签发的反例；补动态复现后交新完整SHA。
-2. 先 cherry-pick 主控共享协议 commit b69a4dd559109f7a1a5df003be5e6f631fbed7f1（只整合主控提交，不自行修改共同文件）；按33总令的 processing/error线格式实现，审查间接tool/reproduce路径的gate。
-3. 补真实领域多轮正反例，尤其已完成DE表仅画图、已提供阈值、换主题、语义问题。关键词模板不能冒充完整模型理解。信息足够推进；无模型诚实降级。
-4. 真正保存 processing/幂等结果；异常、崩溃、并发和重试不能重新创建计划或记账。对 JSON/SSE 两种入口覆盖，未就绪数据库零计划/任务/账务副作用。
-5. 与Qclaw-1联调，完成后把两包真实服务端输入/响应样例写入自己的证据；不改前端。没有凭据不付费调用真实模型。
+1. 继续#221，从fe7700f追加，不重做既有动态对话。readiness与tool gate修正按现有测试保留；核心P2仍需修。ran=true只在await runZhisheng返回后设置，无法覆盖其内部已创建计划/保存助手消息之后的异常。
+2. 真实入口注入analysisPlan.updateMany、supersedePendingCards、助手消息保存/完成claim等前后故障。仅无副作用失败才释放pending；已有或未知副作用保留processing或持久恢复点，同submission同内容不重复模型/草案/usage，不靠内存标记声称恰好一次。
+3. 补changed submissionId或同id不同答案在processing时的409 conflict/false，只有相同canonical内容重试才processing/true。现在void same会将不同内容也报告可重试，应修正。
+4. 问答保持按话题/历史/真实文件动态变化。允许安全只读工具，禁止模型/间接工具在未就绪轮起草；不以禁掉所有工具代替修正。不编造token、样本数或科学结果。
+5. 与QC1组合JSON/SSE+GET恢复，交故障前后计划数、卡状态与钱包不变的真实断言。主控Windows探针的DB初始化障碍不是该缺陷已复现；请用可复跑隔离库提供真正负例。
 
-## 回执与交付
+## 交付
 
-先按33总令模板回执（写明本人编号）；新2/3号在主控确认申领前只读核查，不抢另一个实例的文件。既有1号继续原已授权范围。只在清单内修改，新增文件先登记。共享契约/CI/schema/lockfile由主控，禁止自动安装、调用收费模型、真实资金操作、改生产服务/调度、合并main。
-
-按变更运行必要检查；使用已安装 `node node_modules/tsx/dist/cli.mjs`、`node node_modules/typescript/bin/tsc --noEmit --incremental false`。临时DB先绑定再导入单例，核查继承数据库不变。缺依赖报告，不运行隐式下载。每包提交一个可复审PR（1号继续原PR），给完整head/文件/命令退出码/负例/证据与未验证项。禁止只交清单不做实现，外部证据缺失如实保留blocked部分。
-
+回执身份编号、实际独占工作树、完整base/head、branch、文件和git status后按36执行；4/5/6新实例主控确认后写入。提交完整SHA、真实命令/退出码、负例、证据与未验证项。1/2/3继续原PR，4/5/6各一个新PR。共享CI/依赖/schema/auth/账务/worker由主控；不得安装、收费调用、写生产、擅自合并。不把helper/fixture/SSR当真实端到端。

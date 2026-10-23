@@ -1,0 +1,128 @@
+[
+  {
+    "file": "src/app/api/ops/biomni/console/route.ts",
+    "commit": "0062c11bca3bbfab508e423855334e13882619c3",
+    "sha256": "888b8b046265c8bf7c1b2845c941da102e6d08a45b198b20fb1954ee096e191e",
+    "blob": "cde2df06723161b86df52d740be1bccbb8f3a7dc"
+  },
+  {
+    "file": "src/lib/ops/biomni/catalog.ts",
+    "commit": "0062c11bca3bbfab508e423855334e13882619c3",
+    "sha256": "351d0439c513bd29ae7afa63b37abf0c9a399b69cc6f4f432db402b426ee4adc",
+    "blob": "451e44e8afbdd6fba48af28964bf57b77b910db7"
+  },
+  {
+    "file": "src/lib/ops/biomni/console-data.ts",
+    "commit": "0062c11bca3bbfab508e423855334e13882619c3",
+    "sha256": "577b3f89e513b9a1dadc3d71b64eaba19eebfe00331fef2b4fc2e7b78035eb47",
+    "blob": "38453fdad821a0a3b5cb5c268debffd1bab277a4"
+  },
+  {
+    "file": "src/lib/ops/biomni/console-types.ts",
+    "commit": "0062c11bca3bbfab508e423855334e13882619c3",
+    "sha256": "c776be127c08e70c5b2eaac633c849dbf44f45d92ff93c94c6e27d920e8906b6",
+    "blob": "cd7e4514a8a836cedd5e09947bf4ace3c1ea9a79"
+  },
+  {
+    "file": "tests/biomni-admin-data-integrity.test.ts",
+    "commit": "0062c11bca3bbfab508e423855334e13882619c3",
+    "sha256": "451d8eb25448803ea75d0334e6f89c0b502e5bb8b80127407b53afc2b603cfda",
+    "blob": "11a0ba511c6f860cf39631171719060ff2e597db"
+  },
+  {
+    "file": "docs/biomni-rebuild/evidence/six-lane-20261023/workbuddy-2/matrix.json",
+    "commit": "0062c11bca3bbfab508e423855334e13882619c3",
+    "sha256": "8a02ca2234c834b639862a2140b930a719ee42df502dfcfa8ee665f4cfde5ec7",
+    "blob": "f8cb6d3a083861dadbcfb994b92737f4625e035c"
+  },
+  {
+    "file": "src/lib/agent/history.ts",
+    "commit": "fe7700f50dd2824aa019d5646f323befbedfccf7",
+    "blob": "71bfb0145dbeb2427d906cbfac91cae14e6c1ee6",
+    "sha256": "42c80db33528ac985de2673212a1566c7c49b5ce87338280c7dd828e299d226c"
+  },
+  {
+    "file": "src/lib/agent/dialogue-policy.ts",
+    "commit": "fe7700f50dd2824aa019d5646f323befbedfccf7",
+    "blob": "1dc1c752087d4cbf96e3eeea64e55bbc46c33536",
+    "sha256": "387919aa55b090577e9b49c6e33a78f6dcc0b79626057446c87449fc71ca5ac1"
+  },
+  {
+    "file": "src/lib/agent/engine.ts",
+    "commit": "fe7700f50dd2824aa019d5646f323befbedfccf7",
+    "blob": "5fe68c910ea6cbc78398436fe8094abda1428f01",
+    "sha256": "de9400017cc281d03fe65969dec0614f7fcdc84315849af6295d2c22f2b71a52"
+  },
+  {
+    "file": "src/lib/agent/clarification-state.ts",
+    "commit": "fe7700f50dd2824aa019d5646f323befbedfccf7",
+    "blob": "d6c5e7a77f4af37b889abfe69879f68a99616936",
+    "sha256": "ca7f174540f87d84174c7fea4afe0acba9eafbca00853a95fbcd13532521a6bc"
+  },
+  {
+    "file": "src/app/api/chat/route.ts",
+    "commit": "fe7700f50dd2824aa019d5646f323befbedfccf7",
+    "blob": "0941bbeb3a26b15b1c1b9d0a5051e4f49ea2262a",
+    "sha256": "0789e4c900957bd6d579d31fa44281278e19f06ce5fea60bae80ac2196e3e98f"
+  },
+  {
+    "file": "src/app/api/chat/stream/route.ts",
+    "commit": "fe7700f50dd2824aa019d5646f323befbedfccf7",
+    "blob": "351b0b2af924abbba4b000d010cbd1535b1a4497",
+    "sha256": "af4df0b2100a1bdf05eb82b148e9da3859fcea334db58ce729bb31bcc668cbdb"
+  },
+  {
+    "file": "tests/dialogue-policy.test.ts",
+    "commit": "fe7700f50dd2824aa019d5646f323befbedfccf7",
+    "blob": "394327723a68e757cdef837b1d4643d49ec8f777",
+    "sha256": "f565b20ed7d41cdba99e22398de3274f4dad77ad1a3aa4ef233d3dbd2a1744d8"
+  },
+  {
+    "file": "tests/clarification-state.test.ts",
+    "commit": "fe7700f50dd2824aa019d5646f323befbedfccf7",
+    "blob": "c5ac79ecc5754fc3a57bfaa51dc194ac1655c169",
+    "sha256": "e6a9637e812374bcfdff5a7c5f325f9eaaadd29ad74eec4d00e2bc81092b25c3"
+  },
+  {
+    "file": "tests/chat-clarification-api.test.ts",
+    "commit": "fe7700f50dd2824aa019d5646f323befbedfccf7",
+    "blob": "d476dbc10659499ff448fe955e4fcf67c7bdbf13",
+    "sha256": "319afdd7fe44246db08d56e47cffd1fa32a670362b4933dbb5cfd0d41a355748"
+  },
+  {
+    "file": "tests/chat-memory.test.ts",
+    "commit": "fe7700f50dd2824aa019d5646f323befbedfccf7",
+    "blob": "875682c6731e540ce639bf88a234f41b53c68b76",
+    "sha256": "3214055e9ff5a2d9e3b75ad30b98a00753b9eef62e02936d043249a8678276b0"
+  },
+  {
+    "file": "tests/bioagent-admin-console.test.ts",
+    "commit": "595e0b8e209821948b7996f77d0e225bce8571a5",
+    "blob": "0f9de5aa15b512231ac1280ff95cee82fb571324",
+    "sha256": "05e3501d8a934cb608bd6ca3492f9e1f54d581caa7d01127cfa0080a22aa95e0"
+  },
+  {
+    "file": "src/lib/references/registry.ts",
+    "commit": "e2c3680a4dc922f43a90cc82d02421a2352d453d",
+    "blob": "84fd4aee0722ec21d705ac2bc0d7ea636fa095bc",
+    "sha256": "23163c024f3f4b15d4b1172eb27bbecd3618fd7185b78fab24eda20f22dfb233"
+  },
+  {
+    "file": "src/app/api/ops/references/[resourceId]/route.ts",
+    "commit": "e2c3680a4dc922f43a90cc82d02421a2352d453d",
+    "blob": "f80fbfe00531bb154f93b200858996e2b528ffd8",
+    "sha256": "0caca6fea976610dd5cc7d8a0a161412bef845ba25e3a7f14f8d2df6a06ab912"
+  },
+  {
+    "file": "tests/reference-registry.test.ts",
+    "commit": "e2c3680a4dc922f43a90cc82d02421a2352d453d",
+    "blob": "c5d93315ee2bc75224333948ad945c2e1b549862",
+    "sha256": "e870f2f793aad4eb177e61430b273a71bfc872fbfa0ef09bb2eb1b40218fc8a6"
+  },
+  {
+    "file": "tests/reference-admin-api.test.ts",
+    "commit": "e2c3680a4dc922f43a90cc82d02421a2352d453d",
+    "blob": "435e78ef0af6170a1e6dc5c96ddc1f8bcacd1376",
+    "sha256": "a1c450b4d2f6d9d5870cc0e1f4554ee0bac33063e68354d6721dc1cbfa54dbad"
+  }
+]
