@@ -26,14 +26,17 @@ import {
   useDragWidth,
 } from "@/components/workbench/biomni/shell";
 import {
+  AccountMenu,
   CommandPalette,
   HelpMenu,
+  ProjectMenu,
   ProjectPicker,
   RenameDialog,
   TaskMenu,
   rectOf,
   type AnchorRect,
 } from "@/components/workbench/biomni/overlays";
+import { useI18n } from "@/lib/i18n";
 
 /* ---------------------------------------------------------------- *
  * 侧栏数据（任务 / 云盘）—— 所有页面共用，放这里只拉一次
@@ -96,16 +99,26 @@ export function BioAgentShell({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t, formatRelative } = useI18n();
 
   const [tasks, setTasks] = useState<SidebarTask[]>([]);
   const [files, setFiles] = useState<ListedFile[]>([]);
   const [initials, setInitials] = useState("CL");
+  const [profile, setProfile] = useState<{ name: string; email: string }>({
+    name: "",
+    email: "",
+  });
+  const [project, setProject] = useState<{ id: string; name: string } | null>(null);
   const [tasksCollapsed, setTasksCollapsed] = useState(false);
   const [driveCollapsed, setDriveCollapsed] = useState(false);
   const [driveTab, setDriveTab] = useState<"uploads" | "results">("uploads");
 
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [pickerAnchor, setPickerAnchor] = useState<AnchorRect | null>(null);
+  const [projectAnchor, setProjectAnchor] = useState<AnchorRect | null>(null);
+  const [accountAnchor, setAccountAnchor] = useState<AnchorRect | null>(null);
+  const [projectDialog, setProjectDialog] = useState<"rename" | "delete" | null>(null);
+  const [projectDraft, setProjectDraft] = useState("");
   const [menu, setMenu] = useState<{ task: SidebarTask; anchor: AnchorRect } | null>(null);
   const [renaming, setRenaming] = useState<SidebarTask | null>(null);
   const [helpAnchor, setHelpAnchor] = useState<AnchorRect | null>(null);
@@ -128,11 +141,16 @@ export function BioAgentShell({
       if (meRes.ok) {
         const me = await meRes.json();
         const nick: string = me?.user?.nickname ?? "";
+        const mail: string = me?.user?.email ?? "";
+        setProfile({ name: nick || mail.split("@")[0] || "CL", email: mail });
         setInitials(nick ? nick.trim().slice(0, 2).toUpperCase() : "CL");
       }
       if (projectsRes.ok) {
         const data = await projectsRes.json();
         setFiles(data.files || []);
+        if (data?.project?.id) {
+          setProject({ id: data.project.id, name: data.project.name });
+        }
       }
       if (tasksRes.ok) {
         const data = await tasksRes.json();
@@ -194,6 +212,41 @@ export function BioAgentShell({
     [activeConversationId, load, router],
   );
 
+  /** 项目重命名 —— 标题直接跟后端名字走，改完立刻刷新 */
+  const renameProject = useCallback(
+    async (name: string) => {
+      if (!project?.id || !name.trim()) return;
+      await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ name: name.trim() }),
+      });
+      setProjectDialog(null);
+      await load();
+    },
+    [project?.id, load],
+  );
+
+  const deleteProject = useCallback(async () => {
+    if (!project?.id) return;
+    await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
+      method: "DELETE",
+      headers: authHeaders(),
+    });
+    setProjectDialog(null);
+    router.push("/workbench");
+    await load();
+  }, [project?.id, load, router]);
+
+  const signOut = useCallback(async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST", headers: authHeaders() });
+    } catch {
+      /* 网络异常也让用户回到登录页 */
+    }
+    router.replace("/login");
+  }, [router]);
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
       <div className="shrink-0">
@@ -202,6 +255,7 @@ export function BioAgentShell({
           onSelect={(key) => router.push(RAIL_HREF[key])}
           initials={initials}
           onHelp={setHelpAnchor}
+          onAccount={setAccountAnchor}
         />
       </div>
 
@@ -213,18 +267,20 @@ export function BioAgentShell({
         <div className="flex min-w-0 flex-shrink-0 items-center justify-between gap-2 px-4 pb-3 pt-5">
           <button
             type="button"
-            aria-label="选择项目"
+            aria-label={t("sidebar.selectProject")}
             onClick={(e) => setPickerAnchor(rectOf(e.currentTarget))}
             className="-ml-2 flex h-auto min-w-0 flex-1 items-center gap-1.5 rounded-md border border-transparent bg-transparent px-2 py-2 transition-colors hover:bg-accent"
           >
             <div className="flex min-w-0 flex-1 flex-col items-start">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                项目
+                {t("sidebar.project")}
               </span>
               <div className="flex min-w-0 max-w-full items-center gap-1.5">
                 <span className="block min-w-0 overflow-hidden text-xl font-normal leading-7">
                   <span className="block overflow-hidden text-ellipsis whitespace-nowrap">
-                    {variant === "picker" ? "选择项目" : "快速任务"}
+                    {variant === "picker"
+                      ? t("sidebar.selectProject")
+                      : (project?.name ?? t("sidebar.quickTask"))}
                   </span>
                 </span>
               </div>
@@ -232,10 +288,13 @@ export function BioAgentShell({
             <ChevronDown className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
           </button>
           <div className="flex items-center gap-1">
-            <IconButton title="设置" onClick={() => router.push("/workbench/settings")}>
+            <IconButton
+              title={t("sidebar.projectSettings")}
+              onClick={(e) => setProjectAnchor(rectOf(e.currentTarget))}
+            >
               <Settings className="h-4 w-4" />
             </IconButton>
-            <IconButton title="侧栏">
+            <IconButton title={t("sidebar.sidebar")}>
               <PanelLeft className="h-4 w-4" />
             </IconButton>
           </div>
@@ -249,7 +308,7 @@ export function BioAgentShell({
             className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-input pl-2.5 pr-1.5 text-sm text-muted-foreground transition-colors hover:bg-input/80"
           >
             <Search className="h-[15px] w-[15px] shrink-0" />
-            <span className="min-w-0 flex-1 truncate text-left">搜索</span>
+            <span className="min-w-0 flex-1 truncate text-left">{t("sidebar.search")}</span>
             <kbd className="pointer-events-none flex h-[22px] items-center gap-0.5 rounded-[5px] border border-border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground">
               Ctrl+K
             </kbd>
@@ -259,7 +318,7 @@ export function BioAgentShell({
         {/* 任务 */}
         <div className="flex min-h-[120px] flex-1 flex-col overflow-hidden">
           <SectionBar
-            title="任务"
+            title={t("sidebar.tasks")}
             collapsed={tasksCollapsed}
             onToggle={() => setTasksCollapsed((v) => !v)}
             right={
@@ -271,10 +330,10 @@ export function BioAgentShell({
                     className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-xs font-medium transition-colors hover:bg-accent"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    新建任务
+                    {t("sidebar.newTask")}
                   </button>
                 )}
-                <IconButton title="视图">
+                <IconButton title={t("common.view")}>
                   <LayoutGrid className="h-3.5 w-3.5" />
                 </IconButton>
               </>
@@ -289,7 +348,9 @@ export function BioAgentShell({
                     <button type="button" className="flex items-center">
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
-                    <span className="flex-1 cursor-pointer font-semibold">等待输入</span>
+                    <span className="flex-1 cursor-pointer font-semibold">
+                      {t("sidebar.awaitingInput")}
+                    </span>
                     <span className="text-xs font-normal text-muted-foreground/70">
                       {tasks.length}
                     </span>
@@ -299,22 +360,22 @@ export function BioAgentShell({
                 <div className="space-y-0.5">
                   {tasks.length === 0 && (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
-                      还没有任务，开始一次分析就会出现在这里。
+                      {t("sidebar.noTasks")}
                     </p>
                   )}
-                  {tasks.map((t) => {
-                    const active = t.conversationId === activeConversationId;
+                  {tasks.map((task) => {
+                    const active = task.conversationId === activeConversationId;
                     return (
                       <div
-                        key={t.id}
+                        key={task.id}
                         role="button"
                         tabIndex={0}
                         onClick={() =>
-                          router.push(`/workbench/t/${encodeURIComponent(t.conversationId)}`)
+                          router.push(`/workbench/t/${encodeURIComponent(task.conversationId)}`)
                         }
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
-                            router.push(`/workbench/t/${encodeURIComponent(t.conversationId)}`);
+                            router.push(`/workbench/t/${encodeURIComponent(task.conversationId)}`);
                           }
                         }}
                         className={cn(
@@ -328,28 +389,28 @@ export function BioAgentShell({
                           <span
                             className={cn(
                               "h-2.5 w-2.5 rounded-full",
-                              t.status === "done"
+                              task.status === "done"
                                 ? "bg-muted-foreground/70"
                                 : "bg-[var(--chart-5)]",
                             )}
                           />
                         </span>
                         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
-                          <span className="min-w-0 flex-1 truncate">{t.title}</span>
+                          <span className="min-w-0 flex-1 truncate">{task.title}</span>
                         </span>
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setMenu({ task: t, anchor: rectOf(e.currentTarget) });
+                            setMenu({ task: task, anchor: rectOf(e.currentTarget) });
                           }}
                           className="rounded p-0.5 opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
-                          aria-label="任务菜单"
+                          aria-label={t("sidebar.taskMenu")}
                         >
                           <Ellipsis className="h-3.5 w-3.5 text-muted-foreground" />
                         </button>
                         <span className="flex-shrink-0 text-xs text-muted-foreground">
-                          {relativeTime(t.createdAt)}
+                          {formatRelative(task.createdAt)}
                         </span>
                       </div>
                     );
@@ -361,7 +422,7 @@ export function BioAgentShell({
         </div>
 
         <HResizer
-          label="调整云盘区高度"
+          label={t("sidebar.resizeDrive")}
           dragging={drive.active}
           onPointerDown={drive.onPointerDown}
           onKeyDown={drive.onKeyDown}
@@ -373,12 +434,12 @@ export function BioAgentShell({
           style={driveCollapsed ? undefined : { height: drive.height }}
         >
           <SectionBar
-            title="云盘"
+            title={t("sidebar.drive")}
             collapsed={driveCollapsed}
             onToggle={() => setDriveCollapsed((v) => !v)}
             right={
               <>
-                <IconButton title="搜索文件">
+                <IconButton title={t("sidebar.searchFiles")}>
                   <Search className="h-3.5 w-3.5" />
                 </IconButton>
                 {variant === "project" && (
@@ -387,10 +448,10 @@ export function BioAgentShell({
                     className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-xs font-medium transition-colors hover:bg-accent"
                   >
                     <Upload className="h-3.5 w-3.5" />
-                    上传
+                    {t("common.upload")}
                   </button>
                 )}
-                <IconButton title="视图">
+                <IconButton title={t("common.view")}>
                   <LayoutGrid className="h-3.5 w-3.5" />
                 </IconButton>
               </>
@@ -411,9 +472,8 @@ export function BioAgentShell({
                         : "text-muted-foreground hover:bg-accent",
                     )}
                   >
-                    用户上传
-                  </button>
-                  <button
+                    {t("sidebar.uploads")}
+                  </button>                  <button
                     type="button"
                     onClick={() => setDriveTab("results")}
                     className={cn(
@@ -423,9 +483,9 @@ export function BioAgentShell({
                         : "text-muted-foreground hover:bg-accent",
                     )}
                   >
-                    已发布结果
+                    {t("sidebar.publishedResults")}
                     <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground">
-                      新
+                      {t("common.new")}
                     </span>
                   </button>
                 </div>
@@ -436,14 +496,14 @@ export function BioAgentShell({
                 <div className="mx-2 space-y-0.5">
                   {files.length === 0 ? (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
-                      暂无文件，上传数据集后会出现在这里。
+                      {t("sidebar.noFiles")}
                     </p>
                   ) : (
                     files.map((f) => (
                       <DriveFileRow
                         key={f.id ?? f.name}
                         name={f.name}
-                        time={relativeTime(f.createdAt)}
+                        time={formatRelative(f.createdAt)}
                         onPreview={() => onOpenFile?.(f.name)}
                       />
                     ))
@@ -474,9 +534,114 @@ export function BioAgentShell({
       {pickerAnchor && (
         <ProjectPicker
           anchor={pickerAnchor}
-          current={variant === "picker" ? "选择项目" : "快速任务"}
+          current={variant === "picker" ? t("sidebar.selectProject") : (project?.name ?? t("sidebar.quickTask"))}
           onClose={() => setPickerAnchor(null)}
         />
+      )}
+
+      {projectAnchor && (
+        <ProjectMenu
+          anchor={projectAnchor}
+          onClose={() => setProjectAnchor(null)}
+          onRename={() => {
+            setProjectDraft(project?.name ?? "");
+            setProjectDialog("rename");
+            setProjectAnchor(null);
+          }}
+          onDelete={() => {
+            setProjectDialog("delete");
+            setProjectAnchor(null);
+          }}
+        />
+      )}
+
+      {accountAnchor && (
+        <AccountMenu
+          anchor={accountAnchor}
+          initials={initials}
+          name={profile.name}
+          email={profile.email}
+          onClose={() => setAccountAnchor(null)}
+          onSettings={() => {
+            setAccountAnchor(null);
+            router.push("/workbench/settings");
+          }}
+          onSignOut={() => {
+            setAccountAnchor(null);
+            void signOut();
+          }}
+        />
+      )}
+
+      {projectDialog && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/20 p-4"
+          onClick={() => setProjectDialog(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              projectDialog === "rename"
+                ? t("sidebar.renameProjectTitle")
+                : t("sidebar.deleteProjectTitle")
+            }
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg"
+          >
+            <h2 className="text-sm font-semibold">
+              {projectDialog === "rename"
+                ? t("sidebar.renameProjectTitle")
+                : t("sidebar.deleteProjectTitle")}
+            </h2>
+            {projectDialog === "rename" ? (
+              <>
+                <label className="mt-3 block text-xs text-muted-foreground" htmlFor="project-name">
+                  {t("sidebar.projectName")}
+                </label>
+                <input
+                  id="project-name"
+                  autoFocus
+                  value={projectDraft}
+                  onChange={(e) => setProjectDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void renameProject(projectDraft);
+                  }}
+                  className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm outline-none focus:ring-1 focus:ring-ring"
+                />
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t("sidebar.deleteProjectHint")}
+              </p>
+            )}
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setProjectDialog(null)}
+                className="h-8 rounded-md px-3 text-sm transition-colors hover:bg-accent"
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  projectDialog === "rename"
+                    ? void renameProject(projectDraft)
+                    : void deleteProject()
+                }
+                className={cn(
+                  "h-8 rounded-md px-3 text-sm font-medium transition-colors",
+                  projectDialog === "delete"
+                    ? "bg-destructive text-white hover:bg-destructive/90"
+                    : "bg-primary text-primary-foreground hover:bg-primary/90",
+                )}
+              >
+                {projectDialog === "rename" ? t("common.save") : t("common.delete")}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {helpAnchor && (

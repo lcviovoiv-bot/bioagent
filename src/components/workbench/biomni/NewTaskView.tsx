@@ -27,24 +27,24 @@ const APPS = [
 const CAPABILITIES = [
   {
     id: "survival-and-clinical-outcomes",
-    tag: "Multi-omics",
-    title: "Survival & clinical outcomes",
-    desc: "Kaplan–Meier, Cox regression, and risk stratification.",
-    kind: "Skill",
+    tag: "多组学",
+    title: "生存分析与临床结局",
+    desc: "Kaplan–Meier 生存曲线、Cox 回归与风险分层。",
+    kind: "技能",
   },
   {
     id: "tissue-expression-specificity-safety",
-    tag: "Drug Discovery",
-    title: "Tissue expression specificity & safety",
-    desc: "Target expression across tissues (GTEx / HPA) for specificity and on-target safety.",
-    kind: "Skill",
+    tag: "药物发现",
+    title: "组织表达特异性与安全性",
+    desc: "基于 GTEx / HPA 的跨组织表达，评估靶点特异性与在靶安全性。",
+    kind: "技能",
   },
   {
     id: "target-prioritization",
-    tag: "Drug Discovery",
-    title: "Target prioritization (scRNA-seq)",
-    desc: "End-to-end disease analysis with genetic evidence to prioritize targets.",
-    kind: "Skill",
+    tag: "药物发现",
+    title: "靶点优先级排序（scRNA-seq）",
+    desc: "结合遗传证据的端到端疾病分析，用于筛选优先靶点。",
+    kind: "技能",
   },
 ];
 
@@ -294,7 +294,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search…"
+                    placeholder="搜索…"
                     aria-label="搜索功能"
                     className="w-full rounded-full border border-border/60 bg-background py-1.5 pl-8 pr-7 text-xs outline-none transition-colors focus:border-border"
                   />
@@ -331,7 +331,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                         </p>
                         <div className="mt-auto flex h-5 items-center justify-between gap-2">
                           <span className="flex items-center gap-1 text-xs font-medium text-foreground">
-                            Start
+                            开始
                             <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-foreground" />
                           </span>
                           <span className="inline-flex max-w-[55%] flex-none items-center gap-1 rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
@@ -349,7 +349,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                       onClick={() => router.push("/workbench/skills")}
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
-                      Browse all capabilities
+                      浏览全部能力
                       <span>→</span>
                     </button>
                   </div>

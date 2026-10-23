@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
+import { useI18n } from "@/lib/i18n";
+import { LOCALES } from "@/lib/i18n/messages";
 import { SettingsCard, SettingsSwitch, Segmented } from "@/components/workbench/biomni/SettingsLayout";
 
 /* ---------------------------------------------------------------- *
@@ -230,10 +232,10 @@ export function ProfilePanel() {
  * ---------------------------------------------------------------- */
 
 export function PersonalizationPanel() {
+  const { locale, setLocale, t } = useI18n();
   const [lang, setLang] = useState<"python" | "r" | "any">("any");
   const [imgFormat, setImgFormat] = useState<"png" | "svg" | "any">("any");
   const [theme, setTheme] = useState<"classic" | "modern">("classic");
-  const [uiLang, setUiLang] = useState("中文");
   const [instructions, setInstructions] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [reuseLast, setReuseLast] = useState(false);
@@ -241,10 +243,10 @@ export function PersonalizationPanel() {
   const [subAgents, setSubAgents] = useState(true);
 
   return (
-    <SettingsCard title="个性化">
+    <SettingsCard title={t("settings.personalizationTitle")}>
       <div className="space-y-5">
         <div className="space-y-2">
-          <label className={labelSmCls}>首选语言</label>
+          <label className={labelSmCls}>{t("settings.preferredLanguage")}</label>
           <Segmented
             value={lang}
             onChange={setLang}
@@ -257,7 +259,7 @@ export function PersonalizationPanel() {
         </div>
 
         <div className="space-y-2">
-          <label className={labelSmCls}>图像输出格式</label>
+          <label className={labelSmCls}>{t("settings.imageFormat")}</label>
           <Segmented
             value={imgFormat}
             onChange={setImgFormat}
@@ -270,31 +272,43 @@ export function PersonalizationPanel() {
         </div>
 
         <div className="space-y-2">
-          <label className={labelSmCls}>主题</label>
-          <p className="text-xs text-muted-foreground">选择应用中边框和分隔线的视觉风格。</p>
+          <label className={labelSmCls}>{t("settings.theme")}</label>
+          <p className="text-xs text-muted-foreground">{t("settings.themeHint")}</p>
           <Segmented
             value={theme}
             onChange={setTheme}
             options={[
-              { value: "classic", label: "经典", hint: "粗黑边框搭配主色调强调" },
-              { value: "modern", label: "现代", hint: "柔和灰色边框，更轻盈的外观" },
+              {
+                value: "classic",
+                label: t("settings.themeClassic"),
+                hint: t("settings.themeClassicHint"),
+              },
+              {
+                value: "modern",
+                label: t("settings.themeModern"),
+                hint: t("settings.themeModernHint"),
+              },
             ]}
           />
         </div>
 
         <div className="space-y-2 border-t border-border/30 pt-2">
-          <label className={labelSmCls}>界面语言</label>
-          <p className="text-sm text-muted-foreground">选择您偏好的界面语言</p>
+          <label className={labelSmCls}>{t("settings.uiLanguage")}</label>
+          <p className="text-sm text-muted-foreground">{t("settings.uiLanguageHint")}</p>
           <div className="flex items-center gap-3">
             <GlobeIcon />
             <div className="relative">
               <select
-                value={uiLang}
-                onChange={(e) => setUiLang(e.target.value)}
+                value={locale}
+                onChange={(e) => setLocale(e.target.value === "en" ? "en" : "zh")}
+                aria-label={t("settings.uiLanguage")}
                 className="flex h-10 items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm outline-none"
               >
-                <option>中文</option>
-                <option>英语</option>
+                {LOCALES.map((l) => (
+                  <option key={l.value} value={l.value}>
+                    {l.label}
+                  </option>
+                ))}
               </select>
               <ChevronIcon />
             </div>
@@ -302,24 +316,23 @@ export function PersonalizationPanel() {
         </div>
 
         <div className="space-y-2 border-t border-border/30 pt-2">
-          <label className={labelSmCls}>自定义指令</label>
+          <label className={labelSmCls}>{t("settings.customInstructions")}</label>
           <p className="text-xs text-muted-foreground">
-            指导 BioAgent 如何为您服务的持久指令和偏好。在下方添加条目来自定义您的体验。
+            {t("settings.customInstructionsHint")}
           </p>
           <div className="space-y-3">
             <div className="space-y-2">
               {instructions.length === 0 ? (
                 <p className="py-4 text-center text-sm text-muted-foreground">
-                  No custom instructions yet. Add entries below to guide how BioAgent responds to
-                  you.
+                  {t("settings.noInstructions")}
                 </p>
               ) : (
-                instructions.map((t, i) => (
-                  <div key={`${t}-${i}`} className="flex items-center gap-2 rounded-md border px-3 py-2">
-                    <span className="min-w-0 flex-1 truncate text-sm">{t}</span>
+                instructions.map((instruction, i) => (
+                  <div key={`${instruction}-${i}`} className="flex items-center gap-2 rounded-md border px-3 py-2">
+                    <span className="min-w-0 flex-1 truncate text-sm">{instruction}</span>
                     <button
                       type="button"
-                      aria-label="删除"
+                      aria-label={t("common.delete")}
                       onClick={() => setInstructions((prev) => prev.filter((_, j) => j !== i))}
                       className="rounded p-0.5 text-muted-foreground hover:bg-accent"
                     >
@@ -341,11 +354,11 @@ export function PersonalizationPanel() {
                       setDraft("");
                     }
                   }}
-                  placeholder="添加新条目..."
+                  placeholder={t("settings.addEntry")}
                   className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
                 />
               </div>
-              <button type="button" title="展开多行输入" className={iconBtnCls}>
+              <button type="button" title={t("settings.expandInput")} className={iconBtnCls}>
                 <ChevronDownIcon />
               </button>
             </div>
@@ -361,27 +374,27 @@ export function PersonalizationPanel() {
             className={outlineBtnCls}
           >
             <Plus className="h-4 w-4" />
-            添加条目
+            {t("settings.addEntryButton")}
           </button>
         </div>
 
         <SwitchRow
-          title="使用上次会话结果"
-          desc="允许AI代理访问和引用同一项目中上次会话的结果文件。关闭可以每次重新开始。"
+          title={t("settings.usePrevious")}
+          desc={t("settings.usePreviousHint")}
           checked={reuseLast}
           onChange={setReuseLast}
         />
         <SwitchRow
-          title="自动科学审查"
-          badge="实验性"
-          desc="允许代理为重要科学工作请求科学审查，并自动修正可处理的问题。"
+          title={t("settings.autoReview")}
+          badge={t("settings.experimental")}
+          desc={t("settings.autoReviewHint")}
           checked={autoReview}
           onChange={setAutoReview}
         />
         <SwitchRow
-          title="通用子代理"
-          badge="实验性"
-          desc="允许AI代理将独立的研究、检查和验证工作委派给子代理。"
+          title={t("settings.subagents")}
+          badge={t("settings.experimental")}
+          desc={t("settings.subagentsHint")}
           checked={subAgents}
           onChange={setSubAgents}
         />
