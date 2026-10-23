@@ -90,6 +90,18 @@ export function renderCardsDigest(payload: string): string {
       case "notice":
         notes.push(`给出提示：${String(c.text ?? "").slice(0, 60)}`);
         break;
+      case "clarification": {
+        // Keep what was actually asked so a later turn never re-asks it and the
+        // model can tell an old topic from the current one.
+        const questions = Array.isArray((raw as { questions?: unknown }).questions)
+          ? ((raw as { questions: { title?: unknown }[] }).questions)
+          : [];
+        const titles = questions.map((q) => String(q?.title ?? "")).filter(Boolean).slice(0, 6);
+        notes.push(
+          `发起了澄清${titles.length ? `：${titles.join("；")}` : ""}`,
+        );
+        break;
+      }
       default:
         break;
     }

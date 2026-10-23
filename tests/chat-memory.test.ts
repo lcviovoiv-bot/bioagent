@@ -183,7 +183,7 @@ describe("conversation memory (DB)", () => {
     // Opt this test into the LLM path and capture what the engine actually posts.
     process.env.BIOGENIUS_CHAT_LLM = "";
     process.env.DEEPSEEK_API_KEY = "test-key";
-    const calls: { messages: { role: string; content: string }[] }[] = [];
+    const calls: { messages: { role: string; content: string }[]; response_format?: unknown }[] = [];
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(String(init.body)) : {};
@@ -199,9 +199,12 @@ describe("conversation memory (DB)", () => {
 
     try {
       const { runZhisheng } = await import("../src/lib/agent/engine");
+      // The turn planner is a structured call (JSON mode); the answer call is the
+      // one that must replay the transcript, so the two are separated here.
+      const answerCalls = () => calls.filter((call) => !call.response_format);
 
       const first = await runZhisheng({ query: "做单细胞 RNA-Seq 分析", userId: "u-mem-llm" });
-      assert.equal(calls.length, 1);
+      assert.equal(answerCalls().length, 0, "a clarifying turn asks before it answers");
       // A fresh conversation has nothing to replay.
       assert.deepEqual(
         calls[0].messages.map((m) => m.role),
@@ -213,8 +216,8 @@ describe("conversation memory (DB)", () => {
         userId: "u-mem-llm",
         conversationId: first.conversationId,
       });
-      assert.equal(calls.length, 2);
-      const second = calls[1].messages;
+      assert.equal(answerCalls().length, 1);
+      const second = answerCalls()[0].messages;
       assert.deepEqual(
         second.map((m) => m.role),
         ["system", "user", "assistant", "user"],
@@ -222,7 +225,9 @@ describe("conversation memory (DB)", () => {
       // The earlier user turn and the assistant reply are both replayed, and
       // the current query is not duplicated into them.
       assert.equal(second[1].content, "做单细胞 RNA-Seq 分析");
-      assert.match(second[2].content, /好的，我先起草计划/);
+      assert.ok(second[2].content.startsWith(first.reply), "the stored reply is replayed verbatim");
+      assert.match(second[2].content, /信息|补充|澄清/);
+      assert.match(second[2].content, /本轮结果：发起了澄清/, "the card digest rides along");
       assert.equal(second[3].content, "样本数改成 3");
       assert.doesNotMatch(second[0].content, /做单细胞 RNA-Seq 分析/);
     } finally {

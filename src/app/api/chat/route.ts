@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
-import { runZhisheng } from "@/lib/agent/engine";
+import { ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib/agent/engine";
+import { listClarificationRecords, toClarificationState } from "@/lib/agent/clarification-state";
+import type { ClarificationState } from "@/lib/agent/clarification-contract";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 
 export async function GET(req: Request) {
@@ -20,23 +22,66 @@ export async function GET(req: Request) {
     where: { conversationId, conversation: { userId } },
     orderBy: { createdAt: "asc" },
   });
+  // Card life cycle is derived from persisted rows, never from the client. A
+  // reload therefore sees submitted/superseded cards as read-only, and a stale
+  // pending card cannot be reused after the conversation moved on.
+  const records = conversation ? await listClarificationRecords({ conversationId, userId }) : [];
+  const states = new Map<string, ClarificationState>();
+  records.forEach((record, index) => {
+    states.set(record.messageId, toClarificationState(record, records.slice(index + 1)));
+  });
   return NextResponse.json({
     conversationExists: Boolean(conversation),
-    messages: messages.map((m) => ({
-      id: m.id,
-      role: m.role,
-      content: m.content,
-      cards: JSON.parse(m.payload || "{}").cards || [],
-    })),
+    messages: messages.map((m) => {
+      const parsed = JSON.parse(m.payload || "{}") as { cards?: unknown };
+      const state = states.get(m.id);
+      return {
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        cards: parsed.cards || [],
+        ...(state ? { clarificationState: state } : {}),
+      };
+    }),
   });
 }
 
 export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
-  const body = (await req.json()) as { query?: string; conversationId?: string; mode?: string; planId?: string };
-  if (!body.query?.trim()) return NextResponse.json({ error: "query required" }, { status: 400 });
+  const body = (await req.json()) as {
+    query?: string;
+    conversationId?: string;
+    mode?: string;
+    planId?: string;
+    clarification?: unknown;
+  };
   const mode = parseWorkbenchMode(body.mode) ?? undefined;
+
+  // Clarification submissions are their own path: they never classify the
+  // displayed query as a new intent and never reach the lock-plan route.
+  if (body.clarification !== undefined) {
+    if (!body.conversationId) {
+      return NextResponse.json({ error: "conversationId required for clarification" }, { status: 400 });
+    }
+    try {
+      const result = await runClarificationTurn({
+        userId,
+        conversationId: body.conversationId,
+        submission: body.clarification,
+        mode,
+        signal: req.signal,
+      });
+      return NextResponse.json(result);
+    } catch (e) {
+      if (e instanceof ClarificationHttpError) {
+        return NextResponse.json({ error: e.code, retryable: e.retryable }, { status: e.status });
+      }
+      throw e;
+    }
+  }
+
+  if (!body.query?.trim()) return NextResponse.json({ error: "query required" }, { status: 400 });
   const result = await runZhisheng({
     query: body.query,
     userId,

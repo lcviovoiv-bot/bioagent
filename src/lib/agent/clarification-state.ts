@@ -1,0 +1,388 @@
+import { createHash } from "crypto";
+import { prisma } from "@/lib/db";
+import {
+  parseClarificationCard,
+  validateClarificationSubmission,
+  type ClarificationAnswer,
+  type ClarificationCard,
+  type ClarificationState,
+  type ClarificationSubmission,
+} from "@/lib/agent/clarification-contract";
+
+/**
+ * Server-side life cycle for clarification cards.
+ *
+ * Cards are authored by the server and stored on the assistant `Message.payload`
+ * (`payload.clarification`), answers on the user message that carried the
+ * submission. Nothing here trusts a client-supplied status, and no Prisma model
+ * is added: the shared contract owns the wire format, this module owns the
+ * authoritative state derived from persisted rows.
+ *
+ * Exactly-once claiming uses a compare-and-swap on the assistant payload string
+ * (`UPDATE … WHERE id = ? AND payload = ?`). Two concurrent requests cannot both
+ * match the same pre-image, so only one of them may run the model or create a
+ * plan. A process that dies mid-claim leaves `processing` behind on purpose:
+ * later requests then say "needs recovery" instead of pretending it never ran.
+ */
+
+export type CardStatus = "pending" | "processing" | "submitted" | "superseded";
+
+export type PersistedClarification = {
+  cardId: string;
+  status: CardStatus;
+  /** Family/topic key; a different topic on a later turn invalidates the card. */
+  topic: string;
+  submissionId?: string;
+  canonicalHash?: string;
+  answers?: ClarificationAnswer[];
+  claimedAt?: string;
+  /** Replay material for an idempotent retry of a completed submission. */
+  outcome?: { reply: string; cards: unknown[] };
+  lastError?: string;
+};
+
+type AssistantPayload = {
+  cards?: unknown[];
+  mode?: string;
+  clarification?: PersistedClarification;
+};
+
+export const CLARIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+
+export type CardRecord = {
+  messageId: string;
+  createdAt: Date;
+  card: ClarificationCard;
+  record: PersistedClarification;
+  rawPayload: string;
+};
+
+function parsePayload(payload: string): AssistantPayload {
+  try {
+    const parsed = JSON.parse(payload || "{}") as AssistantPayload;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function recordOf(value: unknown): PersistedClarification | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.cardId !== "string" || typeof raw.topic !== "string" || typeof raw.status !== "string") return null;
+  const status = raw.status as CardStatus;
+  if (!["pending", "processing", "submitted", "superseded"].includes(status)) return null;
+  return raw as unknown as PersistedClarification;
+}
+
+/** Every clarification card of a conversation, oldest first, owner-scoped. */
+export async function listClarificationRecords(input: {
+  conversationId: string;
+  userId: string;
+}): Promise<CardRecord[]> {
+  const rows = await prisma.message.findMany({
+    where: {
+      conversationId: input.conversationId,
+      conversation: { userId: input.userId },
+      role: "assistant",
+    },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, createdAt: true, payload: true },
+  });
+  const out: CardRecord[] = [];
+  for (const row of rows) {
+    const payload = parsePayload(row.payload);
+    const record = recordOf(payload.clarification);
+    if (!record) continue;
+    const card = Array.isArray(payload.cards)
+      ? payload.cards.map(parseClarificationCard).find((c): c is ClarificationCard => Boolean(c))
+      : null;
+    if (!card) continue;
+    if (card.id !== record.cardId) continue;
+    out.push({ messageId: row.id, createdAt: row.createdAt, card, record, rawPayload: row.payload });
+  }
+  return out;
+}
+
+/**
+ * Effective state for a card: stored status, downgraded to superseded when a
+ * newer card exists, the topic moved on, or the card aged out.
+ */
+export function effectiveStatus(
+  record: CardRecord,
+  later: CardRecord[],
+  now: Date = new Date(),
+): CardStatus {
+  if (record.record.status === "submitted" || record.record.status === "superseded") return record.record.status;
+  if (later.length) return "superseded";
+  if (now.getTime() - record.createdAt.getTime() > CLARIFICATION_TTL_MS) return "superseded";
+  return record.record.status;
+}
+
+export function toClarificationState(record: CardRecord, later: CardRecord[], now?: Date): ClarificationState {
+  const status = effectiveStatus(record, later, now);
+  // `processing` is a server-internal claim. To the client the submission is
+  // consumed (retries get an in-progress conflict), so it is reported as
+  // submitted rather than reopening a card that must not be answered twice.
+  const publicStatus: ClarificationState["status"] =
+    status === "processing" ? "submitted" : status;
+  const base: ClarificationState = { cardId: record.card.id, status: publicStatus };
+  if (publicStatus === "submitted") {
+    if (record.record.submissionId) base.submissionId = record.record.submissionId;
+    if (record.record.answers) base.answers = record.record.answers;
+  }
+  return base;
+}
+
+/** The single live card, if any (there is at most one by construction). */
+export function liveCard(records: CardRecord[], now: Date = new Date()): CardRecord | null {
+  for (let index = records.length - 1; index >= 0; index--) {
+    const record = records[index];
+    const later = records.slice(index + 1);
+    if (effectiveStatus(record, later, now) === "pending") return record;
+  }
+  return null;
+}
+
+export function canonicalAnswersDigest(answers: ClarificationAnswer[]): string {
+  return createHash("sha256").update(JSON.stringify(answers)).digest("hex");
+}
+
+export type ClaimResult =
+  | {
+      kind: "claimed";
+      messageId: string;
+      expectedPayload: string;
+      card: ClarificationCard;
+      answers: ClarificationAnswer[];
+      submissionId: string;
+      canonicalHash: string;
+      topic: string;
+    }
+  | { kind: "replay"; reply: string; cards: unknown[]; state: ClarificationState }
+  | { kind: "error"; status: 400 | 404 | 409; code: string; retryable?: boolean };
+
+function errorResult(status: 400 | 404 | 409, code: string, retryable = false) {
+  return { kind: "error" as const, status, code, ...(retryable ? { retryable } : {}) };
+}
+
+async function writePayload(messageId: string, expectedPayload: string, payload: AssistantPayload): Promise<boolean> {
+  const next = JSON.stringify(payload);
+  const updated = await prisma.message.updateMany({
+    where: { id: messageId, payload: expectedPayload },
+    data: { payload: next },
+  });
+  return updated.count === 1;
+}
+
+type Evaluation =
+  | { kind: "ready"; record: CardRecord; later: CardRecord[]; submission: ClarificationSubmission; canonicalHash: string }
+  | { kind: "replay"; reply: string; cards: unknown[]; state: ClarificationState }
+  | { kind: "error"; status: 400 | 404 | 409; code: string; retryable?: boolean };
+
+/**
+ * Read-only evaluation of a submission against persisted state.
+ * Ownership → card lookup → structural validation against the stored card →
+ * lifecycle. Shared by the preflight (before an SSE stream opens) and the
+ * claiming path, so both report the same codes.
+ */
+async function evaluateSubmission(input: {
+  userId: string;
+  conversationId: string;
+  submission: unknown;
+}): Promise<Evaluation> {
+  const conversation = await prisma.conversation.findFirst({
+    where: { id: input.conversationId, userId: input.userId },
+    select: { id: true },
+  });
+  if (!conversation) return errorResult(404, "conversation_not_found");
+
+  const rawCardId =
+    input.submission && typeof input.submission === "object"
+      ? (input.submission as { cardId?: unknown }).cardId
+      : undefined;
+  const records = await listClarificationRecords({
+    conversationId: input.conversationId,
+    userId: input.userId,
+  });
+  const index = typeof rawCardId === "string" ? records.findIndex((r) => r.card.id === rawCardId) : -1;
+  if (index < 0) return errorResult(404, "clarification_card_not_found");
+  const record = records[index];
+  const later = records.slice(index + 1);
+
+  const validation = validateClarificationSubmission(record.card, input.submission);
+  if (!validation.ok) return errorResult(400, validation.error);
+  const submission: ClarificationSubmission = validation.submission;
+  const canonicalHash = canonicalAnswersDigest(submission.answers);
+  const status = effectiveStatus(record, later);
+
+  if (status === "submitted") {
+    if (record.record.submissionId === submission.submissionId) {
+      if (record.record.canonicalHash === canonicalHash) {
+        return {
+          kind: "replay",
+          reply: record.record.outcome?.reply ?? "",
+          cards: record.record.outcome?.cards ?? [],
+          state: toClarificationState(record, later),
+        };
+      }
+      return errorResult(409, "clarification_submission_conflict");
+    }
+    return errorResult(409, "clarification_card_already_submitted");
+  }
+  if (status === "superseded") return errorResult(409, "clarification_card_superseded");
+  if (status === "processing") {
+    const same = record.record.submissionId === submission.submissionId;
+    return errorResult(409, same ? "clarification_submission_in_progress" : "clarification_card_in_progress", true);
+  }
+  return { kind: "ready", record, later, submission, canonicalHash };
+}
+
+/** Preflight for the SSE route: reject before HTTP 200 when we already know. */
+export async function preflightClarificationSubmission(input: {
+  userId: string;
+  conversationId: string;
+  submission: unknown;
+}): Promise<Evaluation> {
+  return evaluateSubmission(input);
+}
+
+export type ClarificationEvaluation = Evaluation;
+
+/**
+ * Atomically claim a submission for the server-loaded card.
+ *
+ * A rejected attempt writes nothing; the CAS below is the only write, so two
+ * concurrent requests cannot both run the model or create a plan.
+ */
+export async function claimClarificationSubmission(input: {
+  userId: string;
+  conversationId: string;
+  submission: unknown;
+}): Promise<ClaimResult> {
+  const evaluation = await evaluateSubmission(input);
+  if (evaluation.kind !== "ready") return evaluation;
+  const { record, submission, canonicalHash } = evaluation;
+
+  const payload = parsePayload(record.rawPayload);
+  payload.clarification = {
+    ...record.record,
+    status: "processing",
+    submissionId: submission.submissionId,
+    canonicalHash,
+    answers: submission.answers,
+    claimedAt: new Date().toISOString(),
+  };
+  const claimed = await writePayload(record.messageId, record.rawPayload, payload);
+  if (!claimed) return errorResult(409, "clarification_card_in_progress", true);
+
+  return {
+    kind: "claimed",
+    messageId: record.messageId,
+    expectedPayload: record.rawPayload,
+    card: record.card,
+    answers: submission.answers,
+    submissionId: submission.submissionId,
+    canonicalHash,
+    topic: record.record.topic,
+  };
+}
+
+/** Mark a claimed submission complete and keep the result for idempotent replay. */
+export async function completeClarificationSubmission(input: {
+  messageId: string;
+  expectedPayload: string;
+  submissionId: string;
+  canonicalHash: string;
+  answers: ClarificationAnswer[];
+  reply: string;
+  cards: unknown[];
+}): Promise<boolean> {
+  const rows = await prisma.message.findUnique({ where: { id: input.messageId }, select: { payload: true } });
+  if (!rows) return false;
+  const payload = parsePayload(rows.payload);
+  const record = recordOf(payload.clarification);
+  if (!record) return false;
+  if (record.status === "submitted") return record.submissionId === input.submissionId;
+  if (record.status !== "processing") return false;
+  if (record.submissionId !== input.submissionId || record.canonicalHash !== input.canonicalHash) return false;
+  payload.clarification = {
+    ...record,
+    status: "submitted",
+    answers: input.answers,
+    outcome: { reply: input.reply, cards: input.cards },
+  };
+  return writePayload(input.messageId, rows.payload, payload);
+}
+
+/**
+ * Give the claim back after a caught failure so the user can retry. A crash
+ * cannot run this, which is exactly the difference between "recoverable" and
+ * "pretend nothing happened".
+ */
+export async function releaseClarificationClaim(input: {
+  messageId: string;
+  expectedPayload: string;
+  error: string;
+}): Promise<boolean> {
+  const rows = await prisma.message.findUnique({ where: { id: input.messageId }, select: { payload: true } });
+  if (!rows) return false;
+  const payload = parsePayload(rows.payload);
+  const record = recordOf(payload.clarification);
+  if (!record || record.status !== "processing") return false;
+  payload.clarification = {
+    ...record,
+    status: "pending",
+    lastError: input.error.slice(0, 200),
+  };
+  return writePayload(input.messageId, rows.payload, payload);
+}
+
+/**
+ * Invalidate older pending cards. Called when a new card is authored, and when
+ * the conversation moves to another topic (the decided topic differs).
+ */
+export async function supersedePendingCards(input: {
+  conversationId: string;
+  userId: string;
+  keepCardId?: string;
+  topic?: string;
+}): Promise<number> {
+  const records = await listClarificationRecords({
+    conversationId: input.conversationId,
+    userId: input.userId,
+  });
+  let count = 0;
+  for (const record of records) {
+    if (record.record.status !== "pending") continue;
+    if (input.keepCardId && record.card.id === input.keepCardId) continue;
+    if (input.topic && record.record.topic === input.topic) continue;
+    const payload = parsePayload(record.rawPayload);
+    payload.clarification = { ...record.record, status: "superseded" };
+    if (await writePayload(record.messageId, record.rawPayload, payload)) count++;
+  }
+  return count;
+}
+
+/** Slots already answered for a topic — never re-asked on the next turn. */
+export async function answeredSlotsForTopic(input: {
+  conversationId: string;
+  userId: string;
+  topic: string;
+}): Promise<{ questionIds: string[]; answers: ClarificationAnswer[] }> {
+  const records = await listClarificationRecords({
+    conversationId: input.conversationId,
+    userId: input.userId,
+  });
+  const questionIds: string[] = [];
+  const answers: ClarificationAnswer[] = [];
+  for (const record of records) {
+    if (record.record.topic !== input.topic) continue;
+    if (record.record.status !== "submitted") continue;
+    for (const answer of record.record.answers ?? []) {
+      questionIds.push(answer.questionId);
+      answers.push(answer);
+    }
+  }
+  return { questionIds: [...new Set(questionIds)], answers };
+}

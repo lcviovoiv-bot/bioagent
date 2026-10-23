@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib/agent/engine";
+import { preflightClarificationSubmission } from "@/lib/agent/clarification-state";
 import { requireLinkedUser } from "@/lib/control/session-user";
-import { runZhisheng } from "@/lib/agent/engine";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 
 /**
@@ -18,6 +19,11 @@ import { parseWorkbenchMode } from "@/lib/workbench/mode";
  *   error  → failure of the turn
  *
  * The heavy lifting still happens in runZhisheng; this route only narrates it.
+ *
+ * Clarification submissions are preflighted BEFORE the stream opens so bad,
+ * foreign, expired or already-consumed cards come back as real HTTP errors
+ * instead of a 200 with an error event. Errors that only appear once a turn is
+ * already running keep using the existing `error` event.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,58 +32,112 @@ export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
 
-  let body: { query?: string; conversationId?: string; mode?: string; planId?: string };
+  let body: {
+    query?: string;
+    conversationId?: string;
+    mode?: string;
+    planId?: string;
+    clarification?: unknown;
+  };
   try {
     body = (await req.json()) as typeof body;
   } catch {
-    return new Response(JSON.stringify({ error: "invalid json" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-  if (!body.query?.trim()) {
-    return new Response(JSON.stringify({ error: "query required" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonError("invalid json", 400);
   }
 
   const mode = parseWorkbenchMode(body.mode) ?? undefined;
-  const query = body.query;
-  const encoder = new TextEncoder();
+  const isClarification = body.clarification !== undefined;
 
+  if (isClarification) {
+    if (!body.conversationId) return jsonError("conversationId required for clarification", 400);
+    const preflight = await preflightClarificationSubmission({
+      userId,
+      conversationId: body.conversationId,
+      submission: body.clarification,
+    });
+    if (preflight.kind === "error") {
+      return NextResponse.json(
+        { error: preflight.code, retryable: preflight.retryable ?? false },
+        { status: preflight.status },
+      );
+    }
+    if (preflight.kind === "replay") {
+      // An idempotent retry replays the stored result: no model call, no plan.
+      return sse(async (send) => {
+        send("reply", { reply: preflight.reply });
+        send("cards", { cards: preflight.cards });
+        send("done", { conversationId: body.conversationId, clarificationState: preflight.state, replayed: true });
+      });
+    }
+  } else if (!body.query?.trim()) {
+    return jsonError("query required", 400);
+  }
+
+  const conversationId = body.conversationId;
+  const query = body.query ?? "";
+  return sse(async (send) => {
+    send("stage", { phase: "accepted", label: "已接收请求" });
+    try {
+      const result = isClarification
+        ? await runClarificationTurn({
+            userId,
+            conversationId: conversationId as string,
+            submission: body.clarification,
+            mode,
+            signal: req.signal,
+            onProgress: (event) => send("stage", event),
+          })
+        : await runZhisheng({
+            query,
+            userId,
+            conversationId,
+            mode,
+            planId: body.planId,
+            signal: req.signal,
+            onProgress: (event) => send("stage", event),
+          });
+
+      send("reply", { reply: result.reply });
+      send("cards", { cards: result.cards });
+      send("stage", { phase: "done", label: "本轮回复已完成" });
+      send("done", {
+        conversationId: result.conversationId,
+        mode: result.mode,
+        ...("clarificationState" in result ? { clarificationState: result.clarificationState } : {}),
+        ...("replayed" in result ? { replayed: result.replayed } : {}),
+      });
+    } catch (e) {
+      // Same error event shape as before; the code is additive so the client can
+      // tell a recoverable conflict from a hard failure.
+      send("error", {
+        message: e instanceof Error ? e.message : "对话失败",
+        ...(e instanceof ClarificationHttpError ? { code: e.code, retryable: e.retryable } : {}),
+      });
+    }
+  });
+}
+
+function jsonError(error: string, status: number) {
+  return new Response(JSON.stringify({ error }), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function sse(run: (send: (event: string, data: unknown) => void) => Promise<void>): Response {
+  const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: string, data: unknown) => {
         controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
       };
-
       try {
-        send("stage", { phase: "accepted", label: "已接收请求" });
-
-        const result = await runZhisheng({
-          query,
-          userId,
-          conversationId: body.conversationId,
-          mode,
-          planId: body.planId,
-          billingRequest: req,
-          signal: req.signal,
-          onProgress: (event) => send("stage", event),
-        });
-
-        send("reply", { reply: result.reply });
-        send("cards", { cards: result.cards });
-        send("stage", { phase: "done", label: "本轮回复已完成" });
-        send("done", { conversationId: result.conversationId, mode: result.mode });
-      } catch (e) {
-        send("error", { message: e instanceof Error ? e.message : "对话失败" });
+        await run(send);
       } finally {
         controller.close();
       }
     },
   });
-
   return new Response(stream, {
     headers: {
       "Content-Type": "text/event-stream; charset=utf-8",
@@ -87,4 +147,3 @@ export async function POST(req: Request) {
     },
   });
 }
-
