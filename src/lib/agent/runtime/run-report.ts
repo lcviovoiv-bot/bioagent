@@ -237,9 +237,14 @@ function sanitizeValue(value: unknown): unknown {
 }
 
 function parseEventPayload(
-  payloadJson: string,
+  payloadJson: string | null,
   limits: ReportLimits,
 ): { payload: unknown; parseError: boolean; oversize: boolean } {
+  // A null payload means the DB layer already clipped it for exceeding the
+  // budget — the row is oversize without the bytes ever reaching memory.
+  if (payloadJson === null) {
+    return { payload: {}, parseError: false, oversize: true };
+  }
   if (payloadJson.length > limits.maxEventPayloadChars) {
     return { payload: {}, parseError: false, oversize: true };
   }
@@ -282,9 +287,13 @@ function projectOrigin(raw: unknown, limits: ReportLimits): ArtifactOrigin | nul
 
 /** Extract a stored origin from artifact metadata without trusting malformed JSON. */
 function parseMetadataOrigin(
-  metadataJson: string,
+  metadataJson: string | null,
   limits: ReportLimits,
 ): { origin: ArtifactOrigin | null; parseError: boolean; oversize: boolean } {
+  // A null metadata means the DB layer clipped it for exceeding the budget.
+  if (metadataJson === null) {
+    return { origin: null, parseError: false, oversize: true };
+  }
   if (metadataJson.length > limits.maxMetadataChars) {
     return { origin: null, parseError: false, oversize: true };
   }
@@ -316,16 +325,108 @@ async function maxEventSeq(runId: string): Promise<number> {
   return latest?.seq ?? 0;
 }
 
-type ArtifactRow = {
+/** Event row with the payload clipped at the DB layer before it reaches memory. */
+type BoundedEventRow = {
+  seq: number;
+  type: string;
+  /** `null` when the stored payload exceeded the length budget (never materialized). */
+  payloadJson: string | null;
+  /** Character length of the stored payload, reported by the DB (for the oversize flag). */
+  payloadLen: number;
+};
+
+/** Artifact row with metadata clipped at the DB layer before it reaches memory. */
+type BoundedArtifactRow = {
   id: string;
   name: string;
   uri: string;
   mediaType: string;
   sizeBytes: bigint;
   sha256: string;
-  metadataJson: string;
+  /** `null` when the stored metadata exceeded the length budget (never materialized). */
+  metadataJson: string | null;
   createdAt: Date;
+  /** Character length of the stored metadata, reported by the DB (for the oversize flag). */
+  metadataLen: number;
 };
+
+/**
+ * Read events with the payload length budget enforced *inside* the query, so an
+ * 8MiB event is never fetched into memory only to be refused afterwards. SQLite
+ * reports `length(payloadJson)` and the payload is projected as NULL when it
+ * exceeds the budget; the reported length still marks the row as oversize.
+ */
+async function readEventsBounded(
+  runId: string,
+  lastEventSeq: number,
+  maxEvents: number,
+  maxPayloadChars: number,
+): Promise<BoundedEventRow[]> {
+  const rows = await prisma.$queryRaw<
+    Array<{ seq: number; type: string; payloadJson: string | null; payloadLen: number }>
+  >`
+    SELECT seq, type,
+      CASE WHEN length(payloadJson) <= ${maxPayloadChars} THEN payloadJson ELSE NULL END AS payloadJson,
+      length(payloadJson) AS payloadLen
+    FROM AgentRunEvent
+    WHERE runId = ${runId} AND seq <= ${lastEventSeq}
+    ORDER BY seq ASC
+    LIMIT ${maxEvents + 1}
+  `;
+  return rows.map((row) => ({
+    seq: Number(row.seq),
+    type: String(row.type),
+    payloadJson: row.payloadJson === null ? null : String(row.payloadJson),
+    payloadLen: Number(row.payloadLen),
+  }));
+}
+
+/**
+ * Read artifacts with the metadata length budget enforced *inside* the query.
+ * The metadata column is projected as NULL when it exceeds the budget so a huge
+ * metadata blob is never fetched into memory only to be refused afterwards.
+ */
+async function readArtifactsBounded(
+  runId: string,
+  userId: string,
+  projectId: string,
+  maxArtifacts: number,
+  maxMetadataChars: number,
+): Promise<BoundedArtifactRow[]> {
+  const rows = await prisma.$queryRaw<
+    Array<{
+      id: string;
+      name: string;
+      uri: string;
+      mediaType: string;
+      sizeBytes: bigint;
+      sha256: string;
+      metadataJson: string | null;
+      createdAt: Date;
+      metadataLen: number;
+    }>
+  >`
+    SELECT id, name, uri, mediaType, sizeBytes, sha256,
+      CASE WHEN length(metadataJson) <= ${maxMetadataChars} THEN metadataJson ELSE NULL END AS metadataJson,
+      createdAt,
+      length(metadataJson) AS metadataLen
+    FROM AgentArtifact
+    WHERE runId = ${runId} AND ownerUserId = ${userId} AND projectId = ${projectId}
+    ORDER BY createdAt ASC
+    LIMIT ${maxArtifacts + 1}
+  `;
+  return rows.map((row) => ({
+    id: String(row.id),
+    name: String(row.name),
+    uri: String(row.uri),
+    mediaType: String(row.mediaType),
+    sizeBytes: BigInt(row.sizeBytes),
+    sha256: String(row.sha256),
+    metadataJson: row.metadataJson === null ? null : String(row.metadataJson),
+    createdAt: new Date(row.createdAt),
+    metadataLen: Number(row.metadataLen),
+  }));
+}
 
 /** Bound concurrent promise work so verification never fans out unbounded. */
 async function mapWithConcurrency<T, R>(
@@ -346,17 +447,16 @@ async function mapWithConcurrency<T, R>(
   await Promise.all(workers);
   return results;
 }
-
 type ArtifactProjection = {
   ref: ReportArtifactRef;
   /** Eligible for inline byte verification (manifest valid, origin match, safe size, ≤ per-file cap). */
   verifiable: boolean;
   sizeBytes: number;
-  row: ArtifactRow;
+  row: BoundedArtifactRow;
 };
 
 /** Project one artifact row into a report ref, without reading any bytes yet. */
-function projectArtifact(row: ArtifactRow, runId: string, limits: ReportLimits): ArtifactProjection {
+function projectArtifact(row: BoundedArtifactRow, runId: string, limits: ReportLimits): ArtifactProjection {
   const { origin, parseError: metadataParseError, oversize: metadataOversize } = parseMetadataOrigin(
     row.metadataJson,
     limits,
@@ -415,7 +515,7 @@ function projectArtifact(row: ArtifactRow, runId: string, limits: ReportLimits):
 }
 
 async function verifyArtifactBytes(
-  row: ArtifactRow,
+  row: BoundedArtifactRow,
   runId: string,
 ): Promise<{ verification: ReportArtifactRef["verification"]; verificationNote: string | null }> {
   try {
@@ -451,18 +551,12 @@ export async function buildReport(
   const lastEventSeq = await maxEventSeq(runId);
   const capturedAt = new Date();
 
-  // Paginated queries with a +1 probe so truncation is detected exactly.
+  // Paginated queries with a +1 probe so truncation is detected exactly, and the
+  // payload/metadata length budget is enforced *inside* the DB so a huge event
+  // or metadata blob is never fetched into memory only to be refused after.
   const [eventsPage, artifactsPage, revision] = await Promise.all([
-    prisma.agentRunEvent.findMany({
-      where: { runId, seq: { lte: lastEventSeq } },
-      orderBy: { seq: "asc" },
-      take: limits.maxEvents + 1,
-    }),
-    prisma.agentArtifact.findMany({
-      where: { runId, ownerUserId: userId, projectId: run.projectId },
-      orderBy: { createdAt: "asc" },
-      take: limits.maxArtifacts + 1,
-    }),
+    readEventsBounded(runId, lastEventSeq, limits.maxEvents, limits.maxEventPayloadChars),
+    readArtifactsBounded(runId, userId, run.projectId, limits.maxArtifacts, limits.maxMetadataChars),
     run.approvedPlanRevisionId
       ? prisma.agentPlanRevision.findFirst({ where: { id: run.approvedPlanRevisionId, runId } })
       : Promise.resolve(null),
@@ -504,24 +598,9 @@ export async function buildReport(
 
   // Project every artifact first, then decide the aggregate verification budget
   // *before* reading any bytes. Only eligible, budget-fitting artifacts are read.
-  const projections = artifacts.map((artifact) =>
-    projectArtifact(
-      {
-        id: artifact.id,
-        name: artifact.name,
-        uri: artifact.uri,
-        mediaType: artifact.mediaType,
-        sizeBytes: artifact.sizeBytes,
-        sha256: artifact.sha256,
-        metadataJson: artifact.metadataJson,
-        createdAt: artifact.createdAt,
-      },
-      runId,
-      limits,
-    ),
-  );
+  const projections = artifacts.map((artifact) => projectArtifact(artifact, runId, limits));
 
-  const verificationTasks: Array<{ index: number; row: ArtifactRow }> = [];
+  const verificationTasks: Array<{ index: number; row: BoundedArtifactRow }> = [];
   let remainingVerifyBytes = limits.maxTotalVerifyBytes;
   projections.forEach((projection, index) => {
     if (!projection.verifiable) return;

@@ -475,6 +475,37 @@ describe("run report origin projection and resource budgets", () => {
     await db.$disconnect();
   });
 
+  it("enforces the length budget at the DB layer, not after loading a multi-MB payload into memory", async () => {
+    const { db, userId, projectId } = await seedUser();
+    const run = await db.agentRun.create({
+      data: { userId, projectId, status: "completed", engineVersion: "v1", idempotencyKey: `db-budget-${seedCounter}`, inputHash: "a".repeat(64) },
+    });
+    // A genuinely large payload (5MiB) that must be clipped inside the SQL query:
+    // the DB reports length() and returns NULL instead of shipping the bytes.
+    const hugePayload = JSON.stringify({ blob: "x".repeat(5 * 1024 * 1024) });
+    await db.agentRunEvent.create({
+      data: { id: `hugep-${run.id}`, runId: run.id, seq: 1, type: "probe", payloadJson: hugePayload },
+    });
+    await db.agentArtifact.create({
+      data: {
+        runId: run.id, ownerUserId: userId, projectId, name: "bigmeta.txt", uri: `biogenius-artifact://sha256/${"f".repeat(64)}`,
+        mediaType: "text/plain", sizeBytes: BigInt(0), sha256: "f".repeat(64),
+        metadataJson: JSON.stringify({ origin: { kind: "worker", runId: run.id }, blob: "w".repeat(3 * 1024 * 1024) }),
+      },
+    });
+
+    // Tiny budgets: the DB must refuse/omit the large columns before returning rows.
+    const report = await buildReport(userId, run.id, { maxEventPayloadChars: 1024, maxMetadataChars: 1024 });
+    assert.ok(report);
+    assert.equal(report.events[0].payloadOversize, true, "a 5MiB payload must be refused at the DB layer, marked oversize");
+    assert.equal(report.events[0].payloadParseError, false);
+    assert.deepEqual(report.events[0].payload, {}, "no bytes of the oversize payload may leak into the report");
+    assert.equal(report.artifacts[0].metadataOversize, true, "a 3MiB metadata blob must be refused at the DB layer");
+    assert.equal(report.artifacts[0].metadataParseError, false);
+    assert.equal(report.artifacts[0].origin, null);
+    await db.$disconnect();
+  });
+
   it("never marks an artifact verified when its bytes are unavailable on read", async () => {
     const { db, userId, projectId } = await seedUser();
     const run = await db.agentRun.create({
