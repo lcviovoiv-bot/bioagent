@@ -209,9 +209,91 @@ export async function preflightReferenceBindings(input: {
   return { bindings: resolved, mountMap };
 }
 
+/**
+ * Whitelist projection of a validated manifest for the admin API. It deliberately
+ * excludes every host/owner-sensitive field: `source.uri`, `ownerScope`,
+ * `files[].path`, `files[].sha256`, and the host directory are never returned.
+ * Callers still get the observable facts they need to render a governance row.
+ */
+export interface ReferenceManifestPublicProjection {
+  manifestSha256: string;
+  resourceId: ReferenceId;
+  version: string;
+  family: string;
+  validation: { state: ReferenceStatus };
+  license: { status: "approved" | "restricted" | "unverified" };
+  fileCount: number;
+  totalBytes: number;
+}
+
+export function projectReferenceManifest(manifest: ReferenceManifest, manifestSha256: string): ReferenceManifestPublicProjection {
+  const family = REFERENCE_CATALOG.find((item) => item.id === manifest.resourceId)?.family ?? "unknown";
+  return {
+    manifestSha256,
+    resourceId: manifest.resourceId,
+    version: manifest.version,
+    family,
+    validation: { state: manifest.validation.state },
+    license: { status: manifest.license.status },
+    fileCount: manifest.files.length,
+    totalBytes: manifest.files.reduce((sum, file) => sum + file.bytes, 0),
+  };
+}
+
+/**
+ * Stable HTTP status mapping for registry error codes. The admin route must not
+ * echo `error.message` (which may contain internal paths); it only needs a code
+ * and a deterministic status.
+ */
+export function referenceErrorStatus(code: string): number {
+  switch (code) {
+    case "registry_unavailable":
+      return 503;
+    case "resource_mismatch":
+    case "version_mismatch":
+    case "invalid_version":
+      return 400;
+    case "not_available":
+    case "gpu_not_validated":
+    case "checksum_mismatch":
+    case "file_mismatch":
+    case "manifest_hash_mismatch":
+    case "invalid_manifest":
+      return 409;
+    case "path_escape":
+    case "symlink_forbidden":
+    case "missing_file":
+      return 404;
+    default:
+      return 500;
+  }
+}
+
+export interface ReferenceInventoryItem {
+  id: ReferenceId;
+  family: string;
+  usageClues: readonly string[];
+  usageClueCount: number;
+  status: "unverified";
+  versions: [];
+  availability: "unverified";
+  registryRootConfigured: boolean;
+}
+
 /** Admin-facing inventory deliberately omits host filesystem paths and raw source locations. */
-export async function listReferenceInventory(): Promise<{ resources: (typeof REFERENCE_CATALOG[number] & { versions: []; availability: "unverified" })[] }> {
+export async function listReferenceInventory(): Promise<{ resources: ReferenceInventoryItem[] }> {
   // Listing never recursively probes or hashes large datasets. A pinned binding is fully checked
   // at preflight, where an explicit, potentially expensive full-content digest is acceptable.
-  return { resources: REFERENCE_CATALOG.map((item) => ({ ...item, versions: [], availability: "unverified" as const })) };
+  // Each entry records only observable, non-sensitive facts: family, how many usage clues were
+  // captured, the honest unverified status, and whether a registry root is configured at all.
+  const registryRootConfigured = Boolean(process.env.BIOMNI_REFERENCE_REGISTRY_ROOT);
+  return {
+    resources: REFERENCE_CATALOG.map((item) => ({
+      ...item,
+      usageClueCount: item.usageClues.length,
+      versions: [],
+      availability: "unverified" as const,
+      registryRootConfigured,
+    })),
+  };
 }
