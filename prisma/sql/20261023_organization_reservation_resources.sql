@@ -21,7 +21,12 @@ ALTER TABLE "OrganizationUsageReservation" ADD COLUMN "memMb" INTEGER;
 
 CREATE TRIGGER IF NOT EXISTS "OrganizationUsageReservation_snapshot_required"
 BEFORE INSERT ON "OrganizationUsageReservation"
-WHEN NEW."cpus" IS NULL OR NEW."cpus" < 1 OR NEW."memMb" IS NULL OR NEW."memMb" < 1
+WHEN typeof(NEW."cpus") <> 'integer'
+  OR NEW."cpus" < 1
+  OR NEW."cpus" > 9007199254740991
+  OR typeof(NEW."memMb") <> 'integer'
+  OR NEW."memMb" < 1
+  OR NEW."memMb" > 9007199254740991
 BEGIN
   SELECT RAISE(ABORT, 'organization_reservation_snapshot_required');
 END;

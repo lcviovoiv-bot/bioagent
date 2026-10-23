@@ -1,9 +1,9 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { assertReservationSchemaReady } from "./reservation-schema";
+import { OrganizationPolicyError } from "./usage-errors";
 
-export class OrganizationPolicyError extends Error {
-  constructor(public code: string) { super(code); }
-}
+export { OrganizationPolicyError };
 
 function dayKey(now: Date, timezone: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -98,6 +98,8 @@ export async function reserveOrganizationUsage(input: {
     // 首次预留：两个生产 caller（runtime billing / hpc jobs）都在 reserve 前创建
     // 携带 cpus/memMb/userId 的 Job 行。Job 不存在、跨 owner/project 或 Job 资源与
     // 本次输入不一致都拒绝（fail-closed），快照取本次输入而非可变 Job 值。
+    // 部署 readiness：只 db push 出列但漏装迁移触发器的库不得继续预留。
+    await assertReservationSchemaReady(tx);
     const job = await tx.job.findUnique({ where: { id: input.jobId } });
     if (!job || job.userId !== input.userId || job.cpus !== input.cpus || job.memMb !== input.memMb) {
       throw new OrganizationPolicyError("reservation_job_mismatch");

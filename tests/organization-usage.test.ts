@@ -8,6 +8,7 @@ import { PrismaClient } from "@prisma/client";
 
 let db: PrismaClient;
 let usage: typeof import("../src/lib/organizations/usage");
+let readiness: typeof import("../src/lib/organizations/reservation-schema");
 let count = 0;
 before(async () => {
   const root = await mkdtemp(join(tmpdir(), "biomni-org-"));
@@ -16,7 +17,16 @@ before(async () => {
   const url = `file:${path.replaceAll("\\", "/")}`;
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" });
   db = new PrismaClient({ datasources: { db: { url } } });
+  // 迁移前历史行必须在触发器安装之前插入（真实历史形态：无快照值）。
+  await db.organization.create({ data: { id: "org-usage-legacy", name: "legacy", slug: "legacy", ownerUserId: "owner" } });
+  await db.organizationMember.create({ data: { organizationId: "org-usage-legacy", userId: "owner", role: "owner" } });
+  await db.organizationEntitlement.create({ data: { organizationId: "org-usage-legacy", dailyLimitFen: 100, maxConcurrent: 2 } });
+  await db.organizationUsageWindow.create({ data: { organizationId: "org-usage-legacy", windowKey: "1970-01-01", timezone: "Asia/Shanghai", reservedFen: 10, activeCount: 1 } });
+  await db.organizationUsageReservation.create({ data: { organizationId: "org-usage-legacy", userId: "owner", jobId: "legacy-null", windowKey: "1970-01-01", timezone: "Asia/Shanghai", reservedFen: 10 } });
+  // WB-03R2: deployment order is db push (columns) then the SQL migration (triggers).
+  execFileSync("python", [resolve("scripts/apply-biomni-schema.py"), path, "--apply"], { stdio: "pipe" });
   usage = await import("../src/lib/organizations/usage");
+  readiness = await import("../src/lib/organizations/reservation-schema");
 });
 after(async () => { await db?.$disconnect(); });
 
@@ -100,10 +110,8 @@ describe("organization admission policy", () => {
     assert.equal(await db.organizationUsageReservation.count({ where: { organizationId } }), 0, "all rejections must leave no reservation");
   });
   it("quarantines pre-migration rows with unknown snapshots but still lets close converge", async () => {
-    const organizationId = await organization();
-    // 直接插入历史行（迁移前数据形态：无快照列值 → NULL）。不得从当前 Job 伪造历史值。
-    await db.organizationUsageWindow.create({ data: { organizationId, windowKey: "1970-01-01", timezone: "Asia/Shanghai", reservedFen: 10, activeCount: 1 } });
-    await db.organizationUsageReservation.create({ data: { organizationId, userId: "owner", jobId: "legacy-null", windowKey: "1970-01-01", timezone: "Asia/Shanghai", reservedFen: 10 } });
+    const organizationId = "org-usage-legacy";
+    // before() 预插的历史行（触发器安装之前）：快照 NULL。不得从当前 Job 伪造历史值。
     await assert.rejects(usage.reserveOrganizationUsage({ organizationId, userId: "owner", jobId: "legacy-null", estimateFen: 10, cpus: 1, memMb: 512 }, db), /reservation_snapshot_unknown/);
     // close 不检查快照：终态账务策略照常收敛（window 预留释放、消费入账）。
     await usage.closeOrganizationUsage("legacy-null", 4, db);
@@ -115,6 +123,57 @@ describe("organization admission policy", () => {
     assert.equal(window.reservedFen, 0);
     assert.equal(window.consumedFen, 4);
     assert.equal(window.activeCount, 0);
+  });
+  it("concurrent reserves of the same job converge to exactly one reservation", async () => {
+    const organizationId = await organization();
+    const input = { organizationId, userId: "owner", jobId: "concurrent-same", estimateFen: 60, cpus: 2, memMb: 1024 };
+    await job(input.jobId, "owner", input.cpus, input.memMb);
+    const [a, b] = await Promise.all([
+      usage.reserveOrganizationUsage(input, db),
+      usage.reserveOrganizationUsage(input, db),
+    ]);
+    assert.equal(a.id, b.id, "both concurrent callers must land on the same reservation");
+    assert.equal(await db.organizationUsageReservation.count({ where: { jobId: input.jobId } }), 1);
+    const window = await db.organizationUsageWindow.findFirstOrThrow({ where: { organizationId } });
+    assert.equal(window.reservedFen, 60, "allowance must be claimed exactly once");
+    assert.equal(window.activeCount, 1);
+    // version（乐观锁）在 P1008/重试路径合法递增，不作为「恰好一次」的断言维度；
+    // 额度与预留的恰好一次由上面三项保证。
+  });
+  it("reports db-push-only deployments (columns without triggers) as not migration-ready", async () => {
+    // 真实库（db push + apply）：readiness 必须为 ready。
+    const real = await readiness.checkReservationSchemaReadiness(db);
+    assert.equal(real.ready, true, JSON.stringify(real.problems));
+    // db push 形态 stub：列已出但触发器缺失（模拟漏跑迁移脚本）。
+    const dbPushOnly = {      $queryRawUnsafe: async (sql: string) => {
+        if (sql.startsWith("PRAGMA")) {
+          return [
+            { name: "id", type: "TEXT", notnull: 1n, pk: 1n },
+            { name: "organizationId", type: "TEXT", notnull: 1n, pk: 0n },
+            { name: "userId", type: "TEXT", notnull: 1n, pk: 0n },
+            { name: "jobId", type: "TEXT", notnull: 1n, pk: 0n },
+            { name: "windowKey", type: "TEXT", notnull: 1n, pk: 0n },
+            { name: "timezone", type: "TEXT", notnull: 1n, pk: 0n },
+            { name: "reservedFen", type: "INTEGER", notnull: 1n, pk: 0n },
+            { name: "consumedFen", type: "INTEGER", notnull: 1n, pk: 0n },
+            { name: "status", type: "TEXT", notnull: 1n, pk: 0n },
+            { name: "createdAt", type: "DATETIME", notnull: 1n, pk: 0n },
+            { name: "closedAt", type: "DATETIME", notnull: 0n, pk: 0n },
+            { name: "cpus", type: "INTEGER", notnull: 0n, pk: 0n },
+            { name: "memMb", type: "INTEGER", notnull: 0n, pk: 0n },
+          ];
+        }
+        return [];
+      },
+    } as never;
+    const pushed = await readiness.checkReservationSchemaReadiness(dbPushOnly);
+    assert.equal(pushed.ready, false, "columns alone must not be reported migration-ready");
+    assert.ok(pushed.problems.some((p) => p.startsWith("missing_trigger:OrganizationUsageReservation_snapshot_required")));
+    // fail-closed 入口：漏触发器的库不得通过 gate（先清进程缓存，前面用例已置 verified）。
+    readiness.resetReservationSchemaVerification();
+    await assert.rejects(readiness.assertReservationSchemaReady(dbPushOnly), /reservation_schema_not_ready/);
+    // 真实库重新过 gate，恢复后续用例的正常状态。
+    await readiness.assertReservationSchemaReady(db);
   });
   it("hard blocks projected usage before an over-budget reservation exists", async () => {
     const organizationId = await organization(100, 5);

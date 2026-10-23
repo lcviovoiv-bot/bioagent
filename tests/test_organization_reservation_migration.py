@@ -100,14 +100,34 @@ class ReservationMigrationTest(unittest.TestCase):
                 f"INSERT INTO OrganizationUsageReservation ({RESERVATION_COLS}, cpus, memMb) "
                 "VALUES ('new1','org1','u1','job-ok','2026-10-23','Asia/Shanghai',10,1,512)"
             )
-            for cpus, memMb in ((None, 512), (0, 512), (-1, 512), (2, None), (2, 0)):
-                with self.assertRaises(sqlite3.IntegrityError, msg=f"cpus={cpus} memMb={memMb} must be refused"):
+            db.execute(
+                f"INSERT INTO OrganizationUsageReservation ({RESERVATION_COLS}, cpus, memMb) "
+                "VALUES ('safe-max','org1','u1','job-safe-max','2026-10-23','Asia/Shanghai',10,9007199254740991,9007199254740991)"
+            )
+            # (label, sql literal, expected stored typeof for the refused value)
+            illegal = [
+                ("real-cpu", "1.5"), ("text-cpu", "'not-an-integer'"), ("blob-cpu", "x'31'"),
+                ("null-cpu", "NULL"), ("zero-cpu", "0"), ("negative-cpu", "-1"),
+                ("real-mem", "512.5"), ("text-mem", "'512.5'"), ("blob-mem", "x'0200'"),
+                ("null-mem", "NULL"), ("zero-mem", "0"), ("negative-mem", "-3"),
+                ("unsafe-cpu", "9007199254740992"), ("unsafe-mem", "9007199254740992"),
+                ("over-max-cpu", "9007199254740993"),
+            ]
+            for label, literal in illegal:
+                with self.assertRaises(sqlite3.IntegrityError, msg=f"{label} must be refused"):
+                    cpu_literal = literal if "cpu" in label else "1"
+                    mem_literal = literal if "mem" in label else "512"
                     db.execute(
                         f"INSERT INTO OrganizationUsageReservation ({RESERVATION_COLS}, cpus, memMb) "
-                        f"VALUES ('bad-{cpus}-{memMb}','org1','u1','job-bad-{cpus}-{memMb}','2026-10-23','Asia/Shanghai',10,?,?)",
-                        (cpus, memMb),
+                        f"VALUES ('bad-{label}','org1','u1','job-{label}','2026-10-23','Asia/Shanghai',10,{cpu_literal},{mem_literal})"
                     )
             db.commit()
+            # Legally stored rows must hold true INTEGER storage, never affinity-relaxed types.
+            rows = db.execute("SELECT jobId, typeof(cpus), cpus, typeof(memMb), memMb FROM OrganizationUsageReservation WHERE jobId LIKE 'job-%' ORDER BY jobId").fetchall()
+            stored = {row[0]: row[1:] for row in rows}
+            self.assertEqual(stored["job-ok"], ("integer", 1, "integer", 512))
+            self.assertEqual(stored["job-safe-max"], ("integer", 9007199254740991, "integer", 9007199254740991))
+            self.assertEqual(len(rows), 2, "every refused insert must leave no row behind")
 
     def test_update_and_replace_cannot_rewrite_snapshot_or_identity(self):
         RUNNER.migrate(self.db_path, apply=True)

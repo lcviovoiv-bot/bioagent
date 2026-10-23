@@ -158,3 +158,59 @@ node node_modules/typescript/bin/tsc --noEmit --incremental false
 - 真实 Go 资金服务仍未验证：unknown 用例的 transport stub 只证明协议分支，未宣称真实钱包行为。
 - 哨兵脚本 `check-organization-test-isolation.py` 的 TESTS 名单仍为 4 个文件（脚本归主控）；建议追加 `agent-runtime-billing.test.ts`、`organization-runtime-billing-chain.test.ts`。本轮已另行提供两文件在预设哨兵 URL 下的实跑证据。
 - WB-03c（coupon / Go 权威边界）未开工，未占用其文件。
+
+---
+
+# WB-03R2 增补（2026-10-23）：审计短语回归、SQL 类型门禁、审批 route 链路、并发与 readiness
+
+## 回执
+
+- owner：WorkBuddy；独占工作树 `D:/tmp/biogenius-merge`
+- branch：`workbuddy/biomni-wb03b-real-chain-20261022`；patch_start_sha `b6f8a2fb3cee03af2e7651fb4807f762d0187de3`；新 head 推送后以远端为准
+- PR 仍为 #212，base 不变；未碰 approve route / runtime billing / wallet / workflow / 主控 workflow
+
+## 变更文件（全部在 31 号授权清单内）
+
+| 文件 | 变更 |
+| --- | --- |
+| `scripts/apply-biomni-schema.py` | ① 拆分错误类别：审计触发器恢复原短语 `organization audit enforcement`（旧 test_biomni_migration.py 两项断言修复），reservation 用独立短语 `reservation enforcement`；② snapshot_required 期望文本同步 typeof/正数/2^53-1 门禁 |
+| `prisma/sql/20261023_organization_reservation_resources.sql` | snapshot_required 触发器加 `typeof(NEW."cpus"/"memMb") <> 'integer'`、`> 9007199254740991` 上界 |
+| `src/lib/organizations/usage-errors.ts` | 新增：`OrganizationPolicyError` 抽离（避免 reservation-schema ↔ usage 循环导入；usage.ts re-export，公开签名不变） |
+| `src/lib/organizations/reservation-schema.ts` | 新增 readiness 模块：列类型/可空/主键校验 + 三个触发器语义正则（空白容忍、伪同名弱触发器/缺触发器均 not ready）；`assertReservationSchemaReady` 进程级 fail-closed gate，首次预留前从 usage.ts 调用 |
+| `src/lib/organizations/usage.ts` | 首次预留路径接入 readiness gate（`reservation_schema_not_ready`） |
+| `tests/test_organization_reservation_migration.py` | 类型门禁负例扩至 15 组：REAL/TEXT/BLOB/NULL/0/负数/2^53/2^53+1，并断言实际存储 `typeof()='integer'`（含 2^53-1 合法边界） |
+| `tests/organization-usage.test.ts` | 迁移前历史行改在触发器安装前预插（真实形态）；新增同 job 并发 reserve 负例（恰一条预留、额度只加一次）；新增 db-push-only readiness 负例 |
+| `tests/organization-billing-integration.test.ts` 等 5 文件 | before 统一按部署顺序执行：db push（列）→ apply-biomni-schema.py --apply（触发器） |
+| `tests/organization-runtime-approval-chain.test.ts` | 新增：从 approve route POST 进入的真实 unknown 链路 |
+| `docs/biomni-rebuild/evidence/wb03b/` | 本增补 |
+
+## 五项必做结果
+
+1. **旧迁移回归恢复**：`python -B -m unittest tests` 旧 10 项 OK（含两项伪触发器/错误唯一索引断言），新 8 项 OK；两套件各自独立运行、不相加。
+2. **SQL 类型门禁**：修前主控实测 `CPU=1.5 / 'not-an-integer' / 内存512.5 / 9007199254740992` 全部被接受；修后 15 组负例全部 `sqlite3.IntegrityError: organization_reservation_snapshot_required`，且合法行存储类型断言 `typeof()='integer'`；`9007199254740991`（2^53-1）合法通过。幂等重apply、伪同名触发器拒绝、失败回滚、历史 NULL close 负例全部保持通过。
+3. **unknown 走真实审批 API**：`tests/organization-runtime-approval-chain.test.ts` 用签名 session token（SESSION_SECRET 测试密钥）+ locked plan + 真实 hashPlanInputs 哈希 + budget/预检通过后 POST route；control transport stub 模拟响应丢失；断言真实 HTTP 503 + `funding_outcome_unknown`、run 状态由 route catch 落库（测试零手工 update）、事件序列 `approval_evidence → funding_outcome_unknown(reason=control_freeze_unconfirmed)`、恰一条 Job/预留（含快照列）、无 TaskBill、control 模式钱包不动、reconcile 后仍隔离、重复 POST 409 且无第二冻结/第二预留。stub 仅证明协议分支，真实 Go 仍未验证。
+4. **两个边界**：① 同 job 并发 reserve（Promise.all 两次）→ 同一预留 id、`reservedFen=60`、`activeCount=1`、预留数 1——no_replace 触发器的唯一约束由 retryTransaction 的 P2002 重试 + 幂等回查收敛（乐观锁 version 在重试路径合法递增，不作为恰好一次断言维度）；② `reservation-schema.ts` readiness：真实库 ready=true；db-push-only 形态（列在触发器缺）ready=false 并给出 `missing_trigger:*`，`assertReservationSchemaReady` 抛 `reservation_schema_not_ready`。部署顺序文档化：db push → apply-biomni-schema.py --apply → serve；入口为 usage.ts 首次预留 gate。
+5. **验证（本机实跑）**：
+
+| 命令 | 结果 |
+| --- | --- |
+| tsx 5 个测试文件（--test-concurrency=1） | **36/36 pass，exit 0** |
+| `python -B -m unittest …test_biomni_migration.py` | 10/10 OK |
+| `python -B -m unittest …test_organization_reservation_migration.py` | 8/8 OK |
+| `python -B scripts/check-organization-test-isolation.py` | `inherited_database_unchanged: true`，test_exit_code 0 |
+| 预设哨兵 URL 实跑 billing+chain+approval-chain | exit 0，`sentinel_unchanged True` |
+| `tsc --noEmit --incremental false` | exit 0 |
+
+## Coupon 只读调用图（31 号允许范围）
+
+- `src/lib/ops/biomni/entitlement-idempotency.ts`：纯合同层——`Coupon`/`CouponScope`/`CouponState` 类型与状态机校验，无 Prisma model、无发行/兑换路径、无 Go 接口。
+- `src/lib/ops/biomni/catalog.ts:40`：后台目录项 `coupons` status=blocked（"暂无兑换/幂等合同；不调用第三方支付接口"）。
+- `src/lib/ops/biomni/backend-e2e-acceptance.ts:114`：仅目录名引用。
+- `prisma/schema.prisma`：无 Coupon model。
+- 结论：现有 coupon 只有纯合同，没有真实发行/兑换模型或 Go 接口；WB-03c 语义与文件锁待主控签发，本轮未创造任何金额/兑换语义。
+
+## 未验收 / 移交
+
+- 真实 Go 资金服务仍未验证。
+- 主控 workflow/哨兵包装器接 approval-chain 测试名：`tests/organization-runtime-approval-chain.test.ts`。
+- 真实 Linux/科学输入缺口不变。

@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
 const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-wb03-")), "wb03.db");
@@ -28,6 +28,8 @@ before(async () => {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  // WB-03R2: deployment order is db push (columns) then the SQL migration (triggers).
+  execFileSync("python", [resolve("scripts/apply-biomni-schema.py"), dbPath, "--apply"], { stdio: "pipe" });
 });
 
 after(async () => {

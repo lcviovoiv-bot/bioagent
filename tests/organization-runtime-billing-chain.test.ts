@@ -27,6 +27,8 @@ before(async () => {
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
+  // WB-03R2: deployment order is db push (columns) then the SQL migration (triggers).
+  execFileSync("python", [resolve("scripts/apply-biomni-schema.py"), dbFile, "--apply"], { stdio: "pipe" });
   ({ prisma } = await import("../src/lib/db"));
   billing = await import("../src/lib/agent/runtime/billing");
   ({ reserveOrganizationUsage } = await import("../src/lib/organizations/usage"));

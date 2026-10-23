@@ -11,7 +11,7 @@ TABLES = {'AgentRun','AgentRunEvent','AgentToolInvocation','AgentPlanRevision','
 # hardcoded here so a tampered SQL file cannot weaken the enforcement triggers.
 RESERVATION_SNAPSHOT_COLUMNS = {'cpus':'INTEGER','memMb':'INTEGER'}
 RESERVATION_TRIGGERS = {
-    'OrganizationUsageReservation_snapshot_required': """CREATE TRIGGER IF NOT EXISTS "OrganizationUsageReservation_snapshot_required" BEFORE INSERT ON "OrganizationUsageReservation" WHEN NEW."cpus" IS NULL OR NEW."cpus" < 1 OR NEW."memMb" IS NULL OR NEW."memMb" < 1 BEGIN SELECT RAISE(ABORT, 'organization_reservation_snapshot_required'); END""",
+    'OrganizationUsageReservation_snapshot_required': """CREATE TRIGGER IF NOT EXISTS "OrganizationUsageReservation_snapshot_required" BEFORE INSERT ON "OrganizationUsageReservation" WHEN typeof(NEW."cpus") <> 'integer' OR NEW."cpus" < 1 OR NEW."cpus" > 9007199254740991 OR typeof(NEW."memMb") <> 'integer' OR NEW."memMb" < 1 OR NEW."memMb" > 9007199254740991 BEGIN SELECT RAISE(ABORT, 'organization_reservation_snapshot_required'); END""",
     'OrganizationUsageReservation_immutable_identity_snapshot': """CREATE TRIGGER IF NOT EXISTS "OrganizationUsageReservation_immutable_identity_snapshot" BEFORE UPDATE ON "OrganizationUsageReservation" WHEN NEW."id" IS NOT OLD."id" OR NEW."organizationId" IS NOT OLD."organizationId" OR NEW."userId" IS NOT OLD."userId" OR NEW."jobId" IS NOT OLD."jobId" OR NEW."windowKey" IS NOT OLD."windowKey" OR NEW."timezone" IS NOT OLD."timezone" OR NEW."reservedFen" IS NOT OLD."reservedFen" OR NEW."cpus" IS NOT OLD."cpus" OR NEW."memMb" IS NOT OLD."memMb" OR NEW."createdAt" IS NOT OLD."createdAt" BEGIN SELECT RAISE(ABORT, 'organization_reservation_immutable'); END""",
     'OrganizationUsageReservation_no_replace': """CREATE TRIGGER IF NOT EXISTS "OrganizationUsageReservation_no_replace" BEFORE INSERT ON "OrganizationUsageReservation" WHEN EXISTS ( SELECT 1 FROM "OrganizationUsageReservation" WHERE "id" = NEW."id" OR "jobId" = NEW."jobId" ) BEGIN SELECT RAISE(ABORT, 'organization_reservation_key_conflict'); END""",
 }
@@ -112,11 +112,16 @@ def migrate(path: Path, apply=False):
             # pre-existing no-op trigger under the right name.
             for sql in statements():
                 match=re.match(r'^CREATE (?:(?:UNIQUE )?INDEX|TRIGGER) IF NOT EXISTS "([^"]+)"',sql)
-                if match and (match.group(1).startswith('OrganizationAuditEvent_') or match.group(1).startswith('OrganizationUsageReservation_')):
+                if match and match.group(1).startswith('OrganizationAuditEvent_'):
                     row=connection.execute('SELECT sql FROM sqlite_master WHERE name=?',(match.group(1),)).fetchone()
                     expected=normalize_sql(sql).replace(' IF NOT EXISTS','')
                     if not row or normalize_sql(row[0])!=expected:
-                        raise ValueError('Incompatible immutable enforcement trigger: '+match.group(1))
+                        raise ValueError('Incompatible organization audit enforcement: '+match.group(1))
+                if match and match.group(1).startswith('OrganizationUsageReservation_'):
+                    row=connection.execute('SELECT sql FROM sqlite_master WHERE name=?',(match.group(1),)).fetchone()
+                    expected=normalize_sql(sql).replace(' IF NOT EXISTS','')
+                    if not row or normalize_sql(row[0])!=expected:
+                        raise ValueError('Incompatible reservation enforcement: '+match.group(1))
             connection.commit()
         return {'mode':'apply' if apply else 'check','missing_before':missing,'existing_tables_preserved':len(counts),'applied':apply}
     except BaseException:
