@@ -74,7 +74,7 @@ async function ensureResultPlansBound(input: {
   });
   const byId = new Map(plans.map((plan) => [plan.id, plan]));
   for (const id of planIds) {
-    const plan = byId.get(id);
+    let plan = byId.get(id);
     if (!plan) return false;
     if (plan.userId !== input.userId) return false;
     if (plan.conversationId !== null && plan.conversationId !== input.conversationId) return false;
@@ -83,7 +83,17 @@ async function ensureResultPlansBound(input: {
         where: { id, userId: input.userId, conversationId: null },
         data: { conversationId: input.conversationId },
       });
-      if (bound.count !== 1) return false;
+      // A lost CAS is not automatically a failure: a concurrent recovery may
+      // have just bound this same plan to this same thread. Re-read and accept
+      // only that exact outcome — a foreign owner, a missing row, or a bind to a
+      // different conversation still fails closed.
+      if (bound.count !== 1) {
+        const winner = await prisma.analysisPlan.findUnique({
+          where: { id },
+          select: { userId: true, conversationId: true },
+        });
+        if (!winner || winner.userId !== input.userId || winner.conversationId !== input.conversationId) return false;
+      }
     }
   }
   return true;
@@ -112,7 +122,7 @@ async function findResultMessage(input: {
   cardId: string;
   submissionId: string;
   canonicalHash: string;
-}): Promise<{ reply: string; cards: unknown[] } | null> {
+}): Promise<{ reply: string; cards: unknown[]; createdAt: Date } | null> {
   const rows = await prisma.message.findMany({
     where: {
       conversationId: input.conversationId,
@@ -120,7 +130,7 @@ async function findResultMessage(input: {
       role: "assistant",
     },
     orderBy: { createdAt: "asc" },
-    select: { content: true, payload: true },
+    select: { content: true, payload: true, createdAt: true },
   });
   for (const row of rows) {
     let parsed: unknown;
@@ -142,7 +152,7 @@ async function findResultMessage(input: {
     // array (or with a non-array) is a partial/unknown side effect, not a
     // finished turn to replay.
     if (!Array.isArray(record.cards)) continue;
-    return { reply: row.content, cards: record.cards };
+    return { reply: row.content, cards: record.cards, createdAt: row.createdAt };
   }
   return null;
 }
@@ -199,11 +209,14 @@ export async function recoverClarificationIfComplete(input: {
   if (!owned) return { kind: "not_recoverable", reason: "result_ownership_mismatch" };
 
   // Idempotent finalization of the trailing cleanup a process death may have
-  // skipped: supersede every other pending card, keeping the recovered one.
+  // skipped: supersede other pending cards authored at or before this result.
+  // Cards from a later turn stay live, so recovering this older card does not
+  // invalidate a newer pending card a subsequent turn legitimately produced.
   await supersedePendingCards({
     conversationId: input.conversationId,
     userId: input.userId,
     keepCardId: input.cardId,
+    before: result.createdAt,
   });
 
   const completed = await completeClarificationSubmission({
