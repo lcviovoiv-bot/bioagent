@@ -1,7 +1,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, existsSync } from "node:fs";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, existsSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -54,6 +54,36 @@ function runSmoke(extra: Record<string, string>, expectNonZero = false, opts: { 
   return result;
 }
 
+function runSmokeAsync(extra: Record<string, string>): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  const env: Record<string, string> = {
+    ...process.env,
+    HPC_ADAPTER: "tianhe-yh",
+    HPC_GATEWAY_HOST: "fake.invalid",
+    HPC_GATEWAY_USER: "fake-user",
+    HPC_HIS_ACCOUNT: "fake-account",
+    HPC_GATEWAY_PASSWORD: "fake-password",
+    TIANHE_SMOKE_FAKE_SSH: `tests/fixtures/v35-tianhe-smoke/${FIXTURE}`,
+    TIANHE_SMOKE_STATE_DIR: stateDir,
+    FAKE_SSH_LOG: logPath,
+    ...extra,
+  };
+  delete env.HPC_SSH_KEY;
+  delete env.HPC_GATEWAY_KEY;
+  return new Promise((resolvePromise, rejectPromise) => {
+    const child = spawn(process.execPath, [join(ROOT, "node_modules/tsx/dist/cli.mjs"), SCRIPT], {
+      cwd: ROOT,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => { stdout += chunk; });
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => { stderr += chunk; });
+    child.once("error", rejectPromise);
+    child.once("close", (status) => resolvePromise({ status, stdout, stderr }));
+  });
+}
+
 function readStates() {
   if (!existsSync(stateDir)) return [];
   return readdirSync(stateDir)
@@ -62,10 +92,11 @@ function readStates() {
 }
 
 function readLog() {
+  if (!existsSync(logPath)) return [];
   return readFileSync(logPath, "utf8")
     .split("\n")
     .filter(Boolean)
-    .map((line) => JSON.parse(line) as { kind: string; command?: string });
+    .map((line) => JSON.parse(line) as { kind: string; command?: string; intentExists?: boolean });
 }
 
 before(() => {
@@ -84,6 +115,7 @@ describe("WB6B Tianhe smoke semantics (local fake SSH)", () => {
     assert.match(run.stdout, /OK probe-only/);
     const commands = readLog().filter((entry) => entry.kind === "exec").map((entry) => entry.command ?? "");
     assert.equal(commands.some((command) => command.startsWith("yhbatch")), false, "probe mode must never submit");
+    assert.equal(commands.some((command) => /\b(?:yhi|yhinfo|yhqueue|yhacct)\b/.test(command)), false, "probe mode makes no scheduler queries");
     assert.equal(commands.some((command) => command.includes("printf")), false, "probe mode writes no remote script");
     const states = readStates();
     assert.equal(states.length, 1);
@@ -101,6 +133,8 @@ describe("WB6B Tianhe smoke semantics (local fake SSH)", () => {
     const writeIdx = commands.findIndex((command) => command.includes("printf"));
     const batchIdx = commands.findIndex((command) => command.startsWith("yhbatch"));
     assert.ok(writeIdx >= 0 && batchIdx > writeIdx, "the script is written BEFORE yhbatch reads it");
+    const writeEvent = readLog().find((entry) => entry.kind === "exec" && entry.command?.includes("printf"));
+    assert.equal(writeEvent?.intentExists, true, "the durable intent precedes remote script creation");
     assert.equal(
       commands.some((command) => /\brm\b/.test(command)),
       false,
@@ -117,7 +151,8 @@ describe("WB6B Tianhe smoke semantics (local fake SSH)", () => {
   });
 
   it("a lost yhbatch response is submission_unknown: exit 3, state recorded, exactly ONE yhbatch — never auto-resubmitted", () => {
-    const run = runSmoke({ TIANHE_SMOKE_SUBMIT: "1", FAKE_SSH_MODE: "probe-ok-submit-lost" }, true);
+    const runId = "zs_lost_response_probe_guard";
+    const run = runSmoke({ TIANHE_SMOKE_SUBMIT: "1", TIANHE_SMOKE_RUN_ID: runId, FAKE_SSH_MODE: "probe-ok-submit-lost" }, true);
     assert.equal(run.status, 3, "submission_unknown has its own exit code");
     assert.match(run.stderr, /submission_unknown/);
     assert.match(run.stderr, /禁止自动重投/);
@@ -134,6 +169,89 @@ describe("WB6B Tianhe smoke semantics (local fake SSH)", () => {
     assert.ok(unknown, "the unknown outcome is persisted");
     assert.match(String(unknown.detail), /DO NOT resubmit automatically/);
     assert.match(String(unknown.detail), /yhqueue\/yhacct/);
+
+    const statePath = join(stateDir, `run-${runId}.json`);
+    const originalBytes = readFileSync(statePath);
+    const priorExecCount = readLog().filter((entry) => entry.kind === "exec").length;
+    const probeReuse = runSmoke({ TIANHE_SMOKE_RUN_ID: runId }, true, { isolate: false });
+    assert.notEqual(probeReuse.status, 0, "probe must refuse an existing submission record with the same run id");
+    assert.deepEqual(readFileSync(statePath), originalBytes, "probe reuse must preserve the original unknown record byte for byte");
+    const afterProbeCommands = readLog().filter((entry) => entry.kind === "exec").slice(priorExecCount).map((entry) => entry.command ?? "");
+    assert.equal(afterProbeCommands.some((command) => /\b(?:yhbatch|yhi|yhinfo|yhqueue|yhacct)\b/.test(command)), false, "reused-id probe performs no scheduler operation");
+  });
+
+  it("a returned channel-closed code 255 remains submission_unknown unless refusal evidence is explicit", () => {
+    const run = runSmoke({ TIANHE_SMOKE_SUBMIT: "1", FAKE_SSH_MODE: "probe-ok-submit-closed-255" }, true);
+    assert.equal(run.status, 3);
+    assert.match(run.stderr, /submission_unknown/);
+    const state = readStates().find((entry) => entry.mode === "submit");
+    assert.ok(state);
+    assert.equal(state.outcome, "submission_unknown");
+    assert.equal(state.jobId, undefined);
+  });
+
+  it("persists an exclusive unknown intent before yhbatch starts and blocks reuse of that run id", () => {
+    const runId = "zs_fixed_run_for_retry_test";
+    const run = runSmoke({
+      TIANHE_SMOKE_SUBMIT: "1",
+      TIANHE_SMOKE_RUN_ID: runId,
+      FAKE_SSH_MODE: "probe-ok-submit-ok",
+    });
+    assert.equal(run.status, 0);
+    const statePath = join(stateDir, `run-${runId}.json`);
+    assert.ok(existsSync(statePath), "intent file must exist before dispatch");
+    const state = JSON.parse(readFileSync(statePath, "utf8")) as Record<string, unknown>;
+    assert.equal(state.outcome, "ok");
+    assert.equal(state.jobId, "123456");
+
+    const duplicate = runSmoke({
+      TIANHE_SMOKE_SUBMIT: "1",
+      TIANHE_SMOKE_RUN_ID: runId,
+      FAKE_SSH_MODE: "probe-ok-submit-ok",
+    }, true, { isolate: false });
+    assert.notEqual(duplicate.status, 0, "an existing submission intent cannot be reused");
+    const batches = readLog().filter((entry) => entry.kind === "exec" && entry.command?.startsWith("yhbatch"));
+    assert.equal(batches.length, 1, "run id can dispatch yhbatch at most once");
+    assert.equal(batches[0].intentExists, true, "the durable intent must be on disk before yhbatch is called");
+    const writes = readLog().filter((entry) => entry.kind === "exec" && entry.command?.includes("printf"));
+    assert.equal(writes.length, 1, "a duplicate run id is rejected before rewriting its existing remote script");
+    const submittedStatePath = join(stateDir, `run-${runId}.json`);
+    const submittedBytes = readFileSync(submittedStatePath);
+    const probeReuse = runSmoke({ TIANHE_SMOKE_RUN_ID: runId }, true, { isolate: false });
+    assert.notEqual(probeReuse.status, 0);
+    assert.deepEqual(readFileSync(submittedStatePath), submittedBytes, "probe cannot replace a submitted record either");
+  });
+
+  it("two concurrent processes sharing a run id can enter yhbatch only once", async () => {
+    rmSync(stateDir, { recursive: true, force: true });
+    rmSync(logPath, { force: true });
+    const runId = "zs_concurrent_single_submit";
+    const outcomes = await Promise.all([
+      runSmokeAsync({ TIANHE_SMOKE_SUBMIT: "1", TIANHE_SMOKE_RUN_ID: runId, FAKE_SSH_MODE: "probe-ok-submit-ok" }),
+      runSmokeAsync({ TIANHE_SMOKE_SUBMIT: "1", TIANHE_SMOKE_RUN_ID: runId, FAKE_SSH_MODE: "probe-ok-submit-ok" }),
+    ]);
+    assert.equal(outcomes.filter((outcome) => outcome.status === 0).length, 1);
+    const batches = readLog().filter((entry) => entry.kind === "exec" && entry.command?.startsWith("yhbatch"));
+    assert.equal(batches.length, 1);
+    assert.equal(batches[0].intentExists, true);
+    assert.equal(readLog().filter((entry) => entry.kind === "exec" && entry.command?.includes("printf")).length, 1);
+    assert.equal(readStates().length, 1, "exclusive intent leaves one durable run record");
+  });
+
+  it("a final state write failure preserves unknown and prints the acquired job id", () => {
+    const runId = "zs_state_write_failure";
+    const run = runSmoke({
+      TIANHE_SMOKE_SUBMIT: "1",
+      TIANHE_SMOKE_RUN_ID: runId,
+      TIANHE_SMOKE_TEST_FAIL_STATE_UPDATE: "1",
+      FAKE_SSH_MODE: "probe-ok-submit-ok",
+    }, true);
+    assert.equal(run.status, 3);
+    assert.match(run.stderr, /submission_unknown/);
+    assert.match(run.stderr, /jobId=123456/);
+    const state = readStates().find((entry) => entry.runId === runId);
+    assert.ok(state, "the pre-submit unknown intent remains available");
+    assert.equal(state.outcome, "submission_unknown");
   });
 
   it("an explicit scheduler failure exits non-zero with no invented job id", () => {
@@ -170,6 +288,65 @@ describe("WB6B Tianhe smoke semantics (local fake SSH)", () => {
     const result = runSmoke({ TIANHE_SMOKE_FAKE_SSH: "../hpc/real-gateway" }, true);
     assert.equal(result.status, 1);
     assert.match(result.stderr, /tests\/fixtures\/v35-tianhe-smoke/);
+  });
+
+  it("rejects an in-bound fixture module that exports no callable factory", () => {
+    const result = runSmoke({ TIANHE_SMOKE_FAKE_SSH: "tests/fixtures/v35-tianhe-smoke/no-factory.ts" }, true);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /factory/i);
+    assert.equal(readLog().length, 0, "validation must fail before any gateway call");
+  });
+
+  it("rejects a fixture symlink whose canonical target escapes the fixture directory", (t) => {
+    const link = join(ROOT, "tests/fixtures/v35-tianhe-smoke/escape-gateway.ts");
+    try {
+      symlinkSync(join(ROOT, "src/lib/hpc/gateway.ts"), link);
+    } catch {
+      t.skip("the Windows runner does not permit creating a local symlink");
+      return;
+    }
+    try {
+      const result = runSmoke({ TIANHE_SMOKE_FAKE_SSH: "tests/fixtures/v35-tianhe-smoke/escape-gateway.ts" }, true);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /canonical|fixture|inside/i);
+      assert.equal(readLog().length, 0, "canonical-boundary rejection must precede gateway calls");
+    } finally {
+      rmSync(link, { force: true });
+    }
+  });
+
+  it("uses the gateway retry strategy for default exec and supports a one-shot exec", async () => {
+    const { createSshGatewayClientWithRunner } = await import("../src/lib/hpc/gateway");
+    assert.equal(typeof createSshGatewayClientWithRunner, "function", "test must fail before running if its local-only gateway seam is unavailable");
+    assert.throws(
+      () => (createSshGatewayClientWithRunner as unknown as (runner?: unknown) => unknown)(undefined),
+      /requires a local SSH runner/,
+      "the test seam must reject a missing runner before any production fallback is possible",
+    );
+    const originalBudget = process.env.HPC_SSH_RETRY_BUDGET_MS;
+    process.env.HPC_SSH_RETRY_BUDGET_MS = "5000";
+    const calls: Array<{ command: string; timeoutMs?: number }> = [];
+    let lostFirstResponse = true;
+    const client = createSshGatewayClientWithRunner(async (command, timeoutMs) => {
+      assert.match(command, /^(?:yhbatch|yhqueue)\b/, "local runner only accepts the two test commands");
+      calls.push({ command, timeoutMs });
+      if (lostFirstResponse) {
+        lostFirstResponse = false;
+        return { code: 255, stdout: "", stderr: "Connection reset by peer" };
+      }
+      return { code: 0, stdout: "Submitted batch job 123456\n", stderr: "" };
+    });
+    try {
+      await client.exec("yhbatch /tmp/run.yh", { retry: false });
+      assert.equal(calls.length, 1, "one-shot submit must bypass gateway retries");
+      calls.length = 0;
+      lostFirstResponse = true;
+      await client.exec("yhqueue -u fake-user");
+      assert.equal(calls.length, 2, "legacy/default calls still pass through real gateway retry policy");
+    } finally {
+      if (originalBudget === undefined) delete process.env.HPC_SSH_RETRY_BUDGET_MS;
+      else process.env.HPC_SSH_RETRY_BUDGET_MS = originalBudget;
+    }
   });
 
   it("the shell wrapper invokes the explicitly installed tsx entry", () => {

@@ -9,11 +9,13 @@
  *   probe-ok-submit-fail  yhbatch exits 1 with a scheduler error (no job id)
  *   probe-ok-submit-lost  yhbatch RUNS but the SSH response is lost (exec
  *                         throws) — the submission state is UNKNOWN
+ *   probe-ok-submit-closed-255  exec returns code 255 with a closed-channel
+ *                         message but no scheduler refusal evidence
  *   probe-fail            gateway probe unreachable
  * Every command is appended to the JSONL log at FAKE_SSH_LOG so tests can
  * assert ordering (script write BEFORE yhbatch; no rm/cleanup command).
  */
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type { HisConfig } from "../../../../src/lib/hpc/his";
 import type { TianheGatewayClient, TianheGatewayFactory } from "../../../../src/lib/hpc/gateway";
@@ -35,7 +37,10 @@ export const factory: TianheGatewayFactory = (cfg: HisConfig): TianheGatewayClie
       return mode !== "probe-fail";
     },
     exec: async (command: string): Promise<ExecResult> => {
-      log({ kind: "exec", mode, command });
+      const intentFiles = process.env.TIANHE_SMOKE_STATE_DIR && existsSync(process.env.TIANHE_SMOKE_STATE_DIR)
+        ? readdirSync(process.env.TIANHE_SMOKE_STATE_DIR).filter((name) => name.startsWith("run-") && name.endsWith(".json"))
+        : [];
+      log({ kind: "exec", mode, command, intentExists: intentFiles.length > 0 });
       if (command.includes("OK_PROBE")) {
         return { code: 0, stdout: `/home/${cfg.user}\nfake-login-node\nOK_PROBE\n`, stderr: "" };
       }
@@ -46,6 +51,9 @@ export const factory: TianheGatewayFactory = (cfg: HisConfig): TianheGatewayClie
         return { code: 0, stdout: "", stderr: "" };
       }
       if (command.startsWith("yhbatch")) {
+        if (mode === "probe-ok-submit-closed-255") {
+          return { code: 255, stdout: "", stderr: "channel closed before exit status" };
+        }
         if (mode === "probe-ok-submit-fail") {
           return { code: 1, stdout: "", stderr: "sbatch: error: Batch job submission failed: Invalid partition" };
         }
