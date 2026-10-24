@@ -328,7 +328,11 @@ export async function buildArtifactArchive(
     // stay legal empty entries.
     zip.file(entry.safeEntry, entry.bytes, { binary: true, date: new Date(0) });
   }
-  zip.file(ARCHIVE_MANIFEST_ENTRY, manifest, { binary: true, date: new Date(0) });
+  // Encode the manifest explicitly as UTF-8 bytes: JSZip's `binary: true`
+  // with a raw JS string treats it as a binary string and mangles multi-byte
+  // characters (CJK artifact names), which made verifyArchive's reloaded
+  // manifest length mismatch and 409 every archive containing them.
+  zip.file(ARCHIVE_MANIFEST_ENTRY, Buffer.from(manifest, "utf8"), { binary: true, date: new Date(0) });
 
   checkSignal(signal);
   const zipBytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });

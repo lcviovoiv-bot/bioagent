@@ -75,10 +75,18 @@ function appendBounded(current: string, chunk: Buffer): string {
 export type TianheGatewayClient = {
   /** Lightweight reachability check (e.g. `true` / `pwd`). */
   probe(): Promise<boolean>;
-  exec(command: string): Promise<GatewayExecResult>;
+  exec(command: string, options?: GatewayExecOptions): Promise<GatewayExecResult>;
   upload?(localPath: string, remotePath: string): Promise<GatewayExecResult>;
   download?(remotePath: string, localPath: string): Promise<GatewayExecResult>;
 };
+
+export type GatewayExecOptions = {
+  /** Disable the gateway's default transient-failure retry loop for one-shot operations. */
+  retry?: boolean;
+};
+
+export type GatewaySshRunner = (remoteCommand: string, timeoutMs?: number) => Promise<GatewayExecResult>;
+type GatewayScpRunner = (direction: "upload" | "download", localPath: string, remotePath: string) => Promise<GatewayExecResult>;
 
 export type TianheGatewayFactory = (cfg: HisConfig) => TianheGatewayClient;
 
@@ -95,6 +103,36 @@ export function getTianheGatewayFactory(): TianheGatewayFactory {
 
 export function createGatewayClient(cfg: HisConfig): TianheGatewayClient {
   return gatewayFactory(cfg);
+}
+
+/** Shared policy wrapper. It owns retry behavior and has no auth, process, or network path. */
+function createGatewayClientWithTransport(ssh: GatewaySshRunner, scp?: GatewayScpRunner): TianheGatewayClient {
+  return {
+    async probe() {
+      const result = await withGatewayRetry("pwd", () => ssh("pwd", 15_000));
+      return result.code === 0;
+    },
+    async exec(command: string, options?: GatewayExecOptions) {
+      if (options?.retry === false) return ssh(command);
+      return withGatewayRetry(command, () => ssh(command));
+    },
+    ...(scp
+      ? {
+          async upload(localPath: string, remotePath: string) {
+            return withGatewayRetry(`scp-upload ${remotePath}`, () => scp("upload", localPath, remotePath));
+          },
+          async download(remotePath: string, localPath: string) {
+            return withGatewayRetry(`scp-download ${remotePath}`, () => scp("download", localPath, remotePath));
+          },
+        }
+      : {}),
+  };
+}
+
+/** Explicit local-only seam for tests. This call graph cannot resolve credentials or spawn ssh. */
+export function createSshGatewayClientWithRunner(runSsh: GatewaySshRunner): TianheGatewayClient {
+  if (typeof runSsh !== "function") throw new TypeError("createSshGatewayClientWithRunner requires a local SSH runner");
+  return createGatewayClientWithTransport(runSsh);
 }
 
 function looksLikePem(key: string) {
@@ -200,7 +238,9 @@ async function resolveAuth(cfg: HisConfig): Promise<SshAuthMode> {
  * OpenSSH client against a Changsha login node.
  * Prefers key + BatchMode; password auth via sshpass (-e) or SSH_ASKPASS (no TTY).
  */
-export function createSshGatewayClient(cfg: HisConfig): TianheGatewayClient {
+export function createSshGatewayClient(
+  cfg: HisConfig,
+): TianheGatewayClient {
   const target = `${cfg.user}@${cfg.host}`;
 
   /**
@@ -329,21 +369,7 @@ export function createSshGatewayClient(cfg: HisConfig): TianheGatewayClient {
     }
   }
 
-  return {
-    async probe() {
-      const r = await withGatewayRetry("pwd", () => ssh("pwd", 15_000));
-      return r.code === 0;
-    },
-    async exec(command: string) {
-      return withGatewayRetry(command, () => ssh(command));
-    },
-    async upload(localPath: string, remotePath: string) {
-      return withGatewayRetry(`scp-upload ${remotePath}`, () => scp("upload", localPath, remotePath));
-    },
-    async download(remotePath: string, localPath: string) {
-      return withGatewayRetry(`scp-download ${remotePath}`, () => scp("download", localPath, remotePath));
-    },
-  };
+  return createGatewayClientWithTransport(ssh, scp);
 }
 
 /** Parse `yhbatch` stdout for a numeric cluster job id. Never invents one. */
