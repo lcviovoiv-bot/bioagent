@@ -24,7 +24,10 @@ class LeaseLostError extends Error {}
 class CancellationRequestedError extends Error {}
 
 /** Claim one approved run. Expired executions are quarantined, never replayed. */
-export async function workOneAgentRun(): Promise<boolean> {
+export async function workOneAgentRun(
+  // Deterministic test seam; production worker callers omit this argument.
+  executeAdapter: typeof executeApprovedPlan = executeApprovedPlan,
+): Promise<boolean> {
   await reconcileRuntimeBilling();
   if (await reconcileUnknownExecutions()) return true;
   const now = new Date();
@@ -130,7 +133,7 @@ export async function workOneAgentRun(): Promise<boolean> {
       await appendEventTx(tx, candidate.id, "worker_observation", { adapter: "configured-boundary-check", state: "starting" });
     });
     executionStarted = true;
-    const result = await executeApprovedPlan({
+    const result = await executeAdapter({
       runId: candidate.id, inputHash: candidate.inputHash, revision: revision.revision,
       budget, plan, userId: candidate.userId, projectId: candidate.projectId, signal: controller.signal,
       ...(verifiedReferenceMounts ? { referenceMounts: verifiedReferenceMounts } : {}),

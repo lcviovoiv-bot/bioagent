@@ -121,6 +121,21 @@ test("verify re-reads the registry server-side and matches the approving context
   assert.equal(verified.mounts[0].hostPath, `${fixture.root}/star/test-v1`, "host path derived server-side only");
   assert.notEqual(verified.mounts[0].hostPath, verified.mounts[0].containerAlias);
 
+  // This API is itself a trust boundary: direct callers may bypass the
+  // approval-evidence parser, so a forged isolation claim must not be echoed
+  // back as a verified mount.
+  for (const isolation of ["verified_readonly_consumer", "os_isolated"]) {
+    const forged = {
+      ...snapshot,
+      mounts: snapshot.mounts.map((mount) => ({ ...mount, isolation })),
+    };
+    await assert.rejects(
+      verifyReferenceMountSnapshot({ snapshot: forged, ...ctx, registryRoot: fixture.root }),
+      (error: unknown) => error instanceof ReferenceMountContractError && error.code === "snapshot_invalid",
+      `direct verification must reject forged isolation=${isolation}`,
+    );
+  }
+
   for (const override of [
     { runId: "run-2" }, { ownerId: "owner-2" }, { projectId: "project-2" },
     { inputHash: "c".repeat(64) }, { revision: 2 },

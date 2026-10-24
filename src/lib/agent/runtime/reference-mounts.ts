@@ -212,7 +212,7 @@ export function assertNamespaceSeparated(
  * ------------------------------------------------------------------ */
 
 export async function verifyReferenceMountSnapshot(input: {
-  snapshot: ApprovedReferenceMountsSnapshot;
+  snapshot: unknown;
   runId: string;
   ownerId: string;
   projectId: string;
@@ -220,7 +220,11 @@ export async function verifyReferenceMountSnapshot(input: {
   revision: number;
   registryRoot?: string;
 }): Promise<{ mounts: ResolvedReferenceMount[] }> {
-  const s = input.snapshot;
+  // The verifier is an untrusted-data boundary. TypeScript types do not
+  // survive JSON decoding, so never trust callers to have gone through the
+  // parser (or accept an isolation label supplied by a worker caller).
+  const s = parseApprovedReferenceMounts(input.snapshot);
+  if (!s) fail("Reference-mount snapshot is invalid", "snapshot_invalid");
   // The approving context must match the snapshot exactly — a snapshot replayed
   // against another run/owner/project/revision/input cannot be trusted.
   if (
