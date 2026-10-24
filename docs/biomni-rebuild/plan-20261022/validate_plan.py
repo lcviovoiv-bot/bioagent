@@ -83,9 +83,11 @@ for claim in locks['claims']:
 for i in plan['open_review_findings']:require(i['task'] in mapping and (i['pr'] is None or i['pr'] in pmap),'finding references')
 
 control=read('15_主控审查与派工.json')
-roster={f'WorkBuddy-{i}' for i in range(1,7)}|{f'Qclaw-{i}' for i in range(1,4)}
-require(set(control.get('executor_roster',[]))==roster,'six WorkBuddy and three Qclaw identities required')
-require(len(control['dispatches'])==9 and {d['owner'] for d in control['dispatches']}==roster,'nine uniquely assigned executor tasks required')
+configuration=read(control['active_configuration'])
+worker_count=8 if configuration.get('schema_version',0)>=6 else 6
+roster={f'WorkBuddy-{i}' for i in range(1,worker_count+1)}|{f'Qclaw-{i}' for i in range(1,4)}
+require(set(control.get('executor_roster',[]))==roster,'configured WorkBuddy roster plus retired Qclaw identities required')
+require(len(control['dispatches'])==worker_count+3 and {d['owner'] for d in control['dispatches']}==roster,'uniquely assigned executor tasks required')
 require(len({d['id'] for d in control['dispatches']})==len(control['dispatches']),'duplicate dispatch IDs')
 configuration=read(control['active_configuration'])
 configured={d['owner']:d for d in configuration['owners']}
@@ -111,11 +113,11 @@ require(control['open_findings']==plan['open_review_findings'],'generated curren
 if configuration.get('schema_version',0)>=3:
     require('dispatch_queue' in control,'versioned dispatch queue is mandatory')
 if configuration.get('schema_version',0)>=4:
-    require(configuration.get('queue_kind') == ('six_source_execution' if configuration.get('schema_version') == 5 else 'six_review_followups'),'unknown versioned queue kind')
+    require(configuration.get('queue_kind') == ('eight_source_priority' if configuration.get('schema_version',0)>=6 else 'six_source_execution' if configuration.get('schema_version') == 5 else 'six_review_followups'),'unknown versioned queue kind')
     queue=control['dispatch_queue']; qmap={x['id']:x for x in queue}
     specs=configuration.get('task_packages',[]); smap={x['id']:x for x in specs}
-    expected={f'WB{i}{"S" if configuration.get("schema_version")==5 else "R"}' for i in range(1,7)}
-    require(len(queue)==len(qmap)==len(specs)==len(smap)==6 and set(qmap)==set(smap)==expected,'six unique review followups required')
+    expected={f'WB{i}{"S" if configuration.get("schema_version",0)>=5 else "R"}' for i in range(1,worker_count+1)}
+    require(len(queue)==len(qmap)==len(specs)==len(smap)==worker_count and set(qmap)==set(smap)==expected,'unique current followups required')
     require(control.get('historical_dispatch_queues') and any(len(x['queue'])==12 for x in control['historical_dispatch_queues']),'retain twelve-package historical queue')
     dag(queue,'id','depends_on'); dag(queue,'id','integration_gates')
     paths={}
@@ -140,11 +142,13 @@ if configuration.get('schema_version',0)>=4:
         current=next(x for x in control['dispatches'] if x['owner']==item['owner'])
         for key in ['id','owner','state','base_sha','document','exclusive_roots','canonical_tasks','canonical_packages']:
             require(current[key]==item[key],f'current followup mirror {key}')
-    if configuration.get('schema_version')==5:
+    if configuration.get('schema_version',0)>=5:
+        if configuration.get('schema_version',0)>=6:
+            require(set(qmap['WB7S']['integration_gates'])=={'WB1S','WB2S','WB5S'},'science requires actual UI and input execution integration')
         require(set(qmap['WB2S']['integration_gates'])=={'WB1S','WB5S'},'runtime UI needs actual execution integration')
         require(qmap['WB3S']['integration_gates']==['WB4S'],'caller requires real ledger integration')
         require(qmap['WB5S']['integration_gates']==['WB1S'],'Next A1 wiring requires worker integration')
-        require(set(qmap['WB6S']['integration_gates'])==expected-{'WB6S'},'CI requires five integrated lanes')
+        require(set(qmap['WB6S']['integration_gates'])==expected-{'WB6S'},'CI requires all other integrated lanes')
         require(any(x['revision']=='V3.7' and len(x['queue'])==6 and all(t['state']=='completed' and t.get('reviewed_head') and t.get('review_evidence') for t in x['queue']) for x in control['historical_dispatch_queues']),'retain six exact reviewed corrective packages')
     else:
         require('WB2R' in qmap['WB1R']['integration_gates'],'stacked browser requires UI parent review')
