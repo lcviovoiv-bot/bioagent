@@ -4,19 +4,52 @@
  * addressed 0400 blobs), so every later download/hash/manifest check verifies
  * actual product behaviour. No models, no workers, no external sends.
  *
- *   set DATABASE_URL=file:<evidence>/wb4b.db
- *   set BIOGENIUS_ARTIFACT_ROOT=<evidence>/wb4b-artifacts
+ *   set BIOGENIUS_TEST_FIXTURE_ROOT=<new-empty-absolute-temp-directory>
  *   node node_modules/tsx/dist/cli.mjs tests/browser/v35-wb4/seed.mjs
  *
- * Writes seed-output.json: ids, phones/passwords, per-artifact sha256 + base64
+ * Writes a fresh seed-output.json below the fixture root: ids, synthetic
+ * phones/passwords, per-artifact sha256 + base64
  * bytes (for post-download comparison) and the blob paths (for the tamper /
  * missing negatives). A second user and a foreign run exist for cross-tenant
  * negatives only.
  */
-import { execSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { lstatSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { createFixtureRoot, validateFixtureTargets } from "./seed-safety.mjs";
+
+// Establish and validate every write target before importing Prisma or any app
+// module. The root must be newly created and all outputs are fixed children.
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const fixtureRoot = createFixtureRoot();
+const targets = validateFixtureTargets(fixtureRoot);
+const seedProof = randomUUID();
+const proofPath = join(targets.root, "seed-proof.json");
+writeFileSync(proofPath, JSON.stringify({ proof: seedProof, fixtureRoot: targets.root, artifactRoot: targets.artifactRoot }), { flag: "wx", mode: 0o600 });
+const artifactRootStat = (() => {
+  try { return lstatSync(targets.artifactRoot); } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return null;
+    throw error;
+  }
+})();
+if (artifactRootStat) throw new Error("refusing to reuse an existing artifact root");
+
+const dbUrl = `file:${targets.dbPath.replaceAll("\\", "/")}`;
+const prismaCli = join(repoRoot, "node_modules", "prisma", "build", "index.js");
+const prismaCliStat = lstatSync(prismaCli);
+if (!prismaCliStat.isFile() || prismaCliStat.isSymbolicLink()) throw new Error("installed Prisma CLI entrypoint is unavailable");
+// Reserve this new SQLite file exclusively. Prisma's Windows engine may fail
+// on a missing file; never solve that by accepting an existing database.
+writeFileSync(targets.dbPath, "", { flag: "wx", mode: 0o600 });
+execFileSync(process.execPath, [prismaCli, "db", "push", "--skip-generate"], {
+  cwd: repoRoot,
+  env: { ...process.env, DATABASE_URL: dbUrl, BIOGENIUS_ARTIFACT_ROOT: targets.artifactRoot },
+  stdio: "inherit",
+});
+
 const require = createRequire(import.meta.url);
 const { PrismaClient } = require("@prisma/client");
 
@@ -25,20 +58,14 @@ const OTHER = { id: "u-wb4b-other", phone: "13900009602", password: "wb4b-副密
 const RUN_ID = "wb4b-run-main";
 const FOREIGN_RUN_ID = "wb4b-run-foreign";
 
-if (!process.env.DATABASE_URL?.startsWith("file:") || !process.env.BIOGENIUS_ARTIFACT_ROOT) {
-  console.error("seed: DATABASE_URL (file:) and BIOGENIUS_ARTIFACT_ROOT must be set first");
-  process.exit(1);
-}
-
-execSync("npx prisma db push --skip-generate --accept-data-loss", {
-  env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL },
-  stdio: "inherit",
-});
-
+process.env.DATABASE_URL = dbUrl;
+process.env.BIOGENIUS_ARTIFACT_ROOT = targets.artifactRoot;
+process.env.BIOGENIUS_WB4B_SEED_OUTPUT = targets.outputPath;
 const prisma = new PrismaClient();
 const auth = require("../../../src/lib/auth");
 const storage = await import("../../../src/lib/agent/runtime/artifact-storage");
 
+try {
 await prisma.user.create({
   data: { id: OWNER.id, nickname: OWNER.id, orgName: "wb4b", phone: OWNER.phone, passwordHash: auth.hashPassword(OWNER.password), wallet: { create: { availableFen: 50000, frozenFen: 0 } } },
 });
@@ -99,7 +126,7 @@ for (const spec of ARTIFACTS) {
     sizeBytes: manifest.sizeBytes,
     sha256: manifest.sha256,
     bytesB64: bytes.toString("base64"),
-    blobPath: `${process.env.BIOGENIUS_ARTIFACT_ROOT}/${RUN_ID}/${manifest.sha256}`,
+    blobPath: join(targets.artifactRoot, RUN_ID, manifest.sha256),
   });
 }
 
@@ -124,15 +151,20 @@ const foreignRow = await prisma.agentArtifact.create({
   },
 });
 
-await prisma.$disconnect();
-
 writeFileSync(
-  new URL("./seed-output.json", import.meta.url),
+  targets.outputPath,
   JSON.stringify(
     {
+      fixtureRoot: targets.root,
+      artifactRoot: targets.artifactRoot,
+      seedOutputPath: targets.outputPath,
+      proof: seedProof,
       runId: RUN_ID,
       foreignRunId: FOREIGN_RUN_ID,
       foreignArtifactId: foreignRow.id,
+      foreignArtifactName: foreignManifest.name,
+      foreignArtifactSha256: foreignManifest.sha256,
+      foreignArtifactBytesB64: foreignBytes.toString("base64"),
       owner: OWNER,
       other: OTHER,
       artifacts: seeded,
@@ -141,5 +173,10 @@ writeFileSync(
     null,
     2,
   ),
+  { flag: "wx", mode: 0o600 },
 );
 console.log("seed: run", RUN_ID, "with", seeded.length, "artifacts; foreign artifact", foreignRow.id);
+console.log("seed: output", targets.outputPath);
+} finally {
+  await prisma.$disconnect();
+}

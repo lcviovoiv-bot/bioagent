@@ -184,6 +184,21 @@ describe("parseArchiveIds", () => {
 });
 
 describe("artifact archive route (entry-level)", () => {
+  it("round-trips Unicode artifact names and bytes through the UTF-8 manifest", async () => {
+    const fx = await makeOwner("unicode-manifest");
+    const name = "结果汇总<b>注入&'🧬.txt";
+    const bytes = Buffer.from("科学数据\n基因\t42\n", "utf8");
+    const artifact = await addArtifact(fx, name, bytes, "text/plain");
+    const token = await createUserSession(fx.ownerId);
+    const response = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${artifact.id}`, token), { params: Promise.resolve({ id: fx.runId }) });
+    assert.equal(response.status, 200, "valid Unicode names must not fail integrity verification");
+    const { files } = await getZipEntries(response);
+    const manifest = JSON.parse(await files["manifest.json"].async("string"));
+    assert.equal(manifest.entries[0].name, name);
+    assert.equal(manifest.entries[0].sha256, sha256(bytes));
+    const unpacked = await files[manifest.entries[0].entry].async("uint8array");
+    assert.equal(Buffer.compare(Buffer.from(unpacked), bytes), 0);
+  });
   it("downloads a verified ZIP of multiple artifacts with a leak-free manifest", async () => {
     const fx = await makeOwner("owner-a");
     const bytesA = Buffer.from("first payload bytes");
