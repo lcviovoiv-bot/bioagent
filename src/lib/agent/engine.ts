@@ -39,15 +39,20 @@ import {
   emptyFacts,
   explainFallback,
   familyFromTopic,
+  isBareContinuation,
   parseModelDecision,
   type DecideInput,
   type DialogueDecision,
+  type DialogueFamily,
   type DialogueSlotId,
   type ProjectFacts,
 } from "@/lib/agent/dialogue-policy";
 import {
+  answeredSlotsForTopic,
   claimClarificationSubmission,
   completeClarificationSubmission,
+  listClarificationRecords,
+  liveCard,
   releaseClarificationClaim,
   supersedePendingCards,
   type ClaimResult,
@@ -232,16 +237,67 @@ export async function runZhisheng(input: {
   // Real project state for the turn plan: never inferred from the transcript.
   const facts = await collectDialogueFacts(project.id, input.userId);
   const answeredSlots = (input.clarification?.answers ?? []).map((answer) => answer.questionId as DialogueSlotId);
+  // WB1A multi-turn continuity: a bare continuation ("继续/开始吧") resumes the
+  // conversation's clarification topic — its family hint plus the answers that
+  // topic already had — so an answered-card-then-uploaded flow can proceed
+  // instead of classifying from zero and stalling on meta/inspect. Facts are
+  // re-collected fresh above, so the resume only inherits the topic and its
+  // persisted answers, never stale data. Anything else classifies fresh and a
+  // switched topic never inherits.
+  let resumedAnswers: ClarificationAnswer[] = [];
+  let resumedSlots: DialogueSlotId[] = [];
+  let continuationHint: DialogueFamily | undefined;
+  if (!input.clarification && isBareContinuation(input.query)) {
+    const records = await listClarificationRecords({ conversationId: conv.id, userId: input.userId });
+    const live = liveCard(records);
+    const last = records.at(-1);
+    const target = live ?? (last && last.record.status === "submitted" ? last : undefined);
+    // A knowledge/inspection turn may change topics without creating a new
+    // clarification card. Looking only at clarification records revives the
+    // older analysis. Bind continuation to the latest durable assistant turn;
+    // SQLite insertion order also avoids equal-createdAt ambiguity.
+    const [latestAssistant] = await prisma.$queryRaw<{ payload: string }[]>`
+      SELECT payload FROM Message
+      WHERE conversationId = ${conv.id} AND role = 'assistant'
+      ORDER BY rowid DESC LIMIT 1
+    `;
+    let latestTopicMatches = false;
+    if (target && latestAssistant) {
+      try {
+        const payload = JSON.parse(latestAssistant.payload);
+        latestTopicMatches = payload?.dialogueTopic === target.record.topic
+          || payload?.clarification?.cardId === target.card.id
+          || payload?.clarificationResult?.cardId === target.card.id;
+      } catch { /* Unknown historical payload cannot prove a live topic. */ }
+    }
+    if (target && latestTopicMatches) {
+      const persisted = await answeredSlotsForTopic({
+        conversationId: conv.id,
+        userId: input.userId,
+        topic: target.record.topic,
+      });
+      resumedAnswers = persisted.answers;
+      resumedSlots = persisted.questionIds as DialogueSlotId[];
+      continuationHint = familyFromTopic(target.record.topic);
+    }
+  }
   const decideInput: DecideInput = {
     query: input.query,
     facts,
-    answeredSlots,
-    answers: input.clarification?.answers ?? [],
-    ...(input.clarification ? { familyHint: familyFromTopic(input.clarification.topic), fromClarification: true } : {}),
+    answeredSlots: [...new Set([...answeredSlots, ...resumedSlots])],
+    answers: [...(input.clarification?.answers ?? []), ...resumedAnswers],
+    ...(input.clarification || continuationHint
+      ? {
+          familyHint: continuationHint ?? familyFromTopic(input.clarification?.topic),
+          fromClarification: true,
+        }
+      : {}),
     mode,
   };
   let decision = decideDialogueHeuristic(decideInput);
-  if (llmKey && !input.clarification && !classifyPlanUtterance(input.query)) {
+  // A continuation resume is deterministic; the model would only re-guess the
+  // intent the user just told us to keep.
+  if (llmKey && !input.clarification && !continuationHint && !classifyPlanUtterance(input.query)) {
     const modelled = await requestDialogueDecision(decideInput, llmKey, input.signal);
     if (modelled) decision = modelled;
   }
@@ -913,6 +969,7 @@ export async function runZhisheng(input: {
       payload: JSON.stringify({
         cards,
         mode,
+        dialogueTopic: decision.topic,
         ...(clarificationCard
           ? {
               clarification: {
