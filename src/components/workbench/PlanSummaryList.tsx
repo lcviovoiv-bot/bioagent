@@ -1,6 +1,6 @@
 "use client";
 
-import { Typography } from "@heroui/react";
+import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import type { PlanStepSummary, PlanSummary } from "@/lib/plan/summary";
 import { overviewEntries, planStepDetail, type PlanDetailLine } from "@/lib/plan/present";
 

@@ -1,0 +1,118 @@
+{
+  "head": "8f895e7f646995fc7a7d768da025fa827276d4ae",
+  "baseUrl": "http://127.0.0.1:4393",
+  "note": "LLM disabled — rule path only, no production model call",
+  "steps": [
+    "S0 login + workbench composer visible",
+    {
+      "step": "T1 RNA card pending",
+      "cardId": "cl_f93f7d66-929a-4905-ba3d-fb6e66c53144",
+      "status": "pending"
+    },
+    {
+      "step": "T2 answer submitted (exactly 1 POST, server result present)",
+      "posts": 1,
+      "cardState": "submitted"
+    },
+    {
+      "step": "T3a second topic state",
+      "pendingCards": 1,
+      "pendingCardId": "cl_37e4c1d9-ba74-46bc-82f7-ec49fcc154fe"
+    },
+    {
+      "step": "T3b topic switch supersedes pending old card",
+      "newPending": 1
+    },
+    {
+      "step": "T4 reload restores card states exactly",
+      "cards": [
+        {
+          "id": "cl_f93f7d66-929a-4905-ba3d-fb6e66c53144",
+          "status": "submitted"
+        },
+        {
+          "id": "cl_37e4c1d9-ba74-46bc-82f7-ec49fcc154fe",
+          "status": "superseded"
+        },
+        {
+          "id": "cl_713700e1-9a4f-48c0-bdfd-867ccb60a45c",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "step": "T5 duplicate submit stays at one request",
+      "posts": 1
+    },
+    {
+      "step": "T6 mid-submit reload consistent (race outcome recorded)",
+      "pending": 1,
+      "submittedCard": "pending"
+    },
+    "S8 workbench 390px"
+  ],
+  "chatPosts": [
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvm4zae2007rj9th7h2hw50p",
+    "GET /api/chat?conversationId=cmvm4zae2007rj9th7h2hw50p",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvm4zae2007rj9th7h2hw50p",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvm4zae2007rj9th7h2hw50p",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvm4zae2007rj9th7h2hw50p",
+    "GET /api/chat?conversationId=cmvm4zae2007rj9th7h2hw50p",
+    "GET /api/chat?conversationId=cmvm4zae2007rj9th7h2hw50p",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvm4zae2007rj9th7h2hw50p",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvm4zae2007rj9th7h2hw50p",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvm4zae2007rj9th7h2hw50p",
+    "GET /api/chat?conversationId=cmvm4zae2007rj9th7h2hw50p"
+  ],
+  "assertionLog": [
+    {
+      "assertion": "single-submit",
+      "cardId": "cl_f93f7d66-929a-4905-ba3d-fb6e66c53144",
+      "posts": 1,
+      "finalState": "submitted"
+    },
+    {
+      "assertion": "pending-old-card-rejected",
+      "cardId": "cl_37e4c1d9-ba74-46bc-82f7-ec49fcc154fe",
+      "finalState": "superseded"
+    },
+    {
+      "assertion": "reload-restore",
+      "cards": [
+        {
+          "id": "cl_f93f7d66-929a-4905-ba3d-fb6e66c53144",
+          "status": "submitted"
+        },
+        {
+          "id": "cl_37e4c1d9-ba74-46bc-82f7-ec49fcc154fe",
+          "status": "superseded"
+        },
+        {
+          "id": "cl_713700e1-9a4f-48c0-bdfd-867ccb60a45c",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "assertion": "duplicate-submit",
+      "posts": 1
+    },
+    {
+      "assertion": "mid-submit-reload-no-corruption",
+      "cardId": "cl_f0e13061-8d2a-4dae-bbf9-eab09df25253",
+      "pending": 1,
+      "submittedCard": "pending"
+    }
+  ],
+  "consoleErrors": [],
+  "sentinel": "untouched",
+  "consoleErrorCount": 0,
+  "completed": true
+}

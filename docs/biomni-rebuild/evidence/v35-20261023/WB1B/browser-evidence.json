@@ -1,0 +1,45 @@
+{
+  "head": "1f1de6ba5f8dfe6cf647c9a0d1fafddc63a56106",
+  "baseUrl": "http://127.0.0.1:4393",
+  "note": "LLM disabled (rule path only; no production model call)",
+  "steps": [
+    {
+      "step": "T1 RNA asks data_source",
+      "cardId": "cl_07216b85-a330-42a5-983a-58b27f4040bd"
+    },
+    {
+      "step": "T2 partial answer submitted"
+    },
+    {
+      "step": "T3 topic switched to protein",
+      "cardsOnPage": 1,
+      "oldCardState": "submitted"
+    },
+    {
+      "step": "T4 reload restored",
+      "cardsOnPage": 1,
+      "states": [
+        "submitted"
+      ]
+    },
+    {
+      "step": "T5 double-submit guarded",
+      "chatPostsDelta": 0
+    },
+    "06 workbench 390px"
+  ],
+  "chatPosts": [
+    "/api/chat",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
+    "/api/chat",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
+    "/api/chat",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
+    "/api/chat",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt"
+  ],
+  "consoleErrors": []
+}

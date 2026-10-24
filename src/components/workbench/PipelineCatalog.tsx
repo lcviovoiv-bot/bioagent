@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Typography } from "@heroui/react";
+import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import { pipelinesByBioAgentDomain } from "@/lib/pipelines/catalog";
 
 export function PipelineCatalog({ onPick }: { onPick: (pipelineId: string) => void }) {

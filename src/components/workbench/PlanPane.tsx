@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Typography } from "@heroui/react";
+import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { FileUploader, type ListedFile } from "@/components/workbench/FileUploader";

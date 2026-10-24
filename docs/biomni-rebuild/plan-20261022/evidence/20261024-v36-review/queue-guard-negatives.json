@@ -1,0 +1,99 @@
+{
+  "isolated_copy_only": true,
+  "cases": [
+    {
+      "case": "baseline",
+      "exit": 0,
+      "expected_result_met": true,
+      "error": []
+    },
+    {
+      "case": "duplicate",
+      "exit": 1,
+      "expected_result_met": true,
+      "error": [
+        "ValueError: six unique review followups required"
+      ]
+    },
+    {
+      "case": "overlap",
+      "exit": 1,
+      "expected_result_met": true,
+      "error": [
+        "ValueError: overlapping named dispatch src/lib/agent/runtime/billing.ts"
+      ]
+    },
+    {
+      "case": "base_drift",
+      "exit": 1,
+      "expected_result_met": true,
+      "error": [
+        "ValueError: WB1R followup/config mismatch base_sha"
+      ]
+    },
+    {
+      "case": "missing_queue",
+      "exit": 1,
+      "expected_result_met": true,
+      "error": [
+        "ValueError: versioned dispatch queue is mandatory"
+      ]
+    },
+    {
+      "case": "missing_history",
+      "exit": 1,
+      "expected_result_met": true,
+      "error": [
+        "ValueError: retain twelve-package historical queue"
+      ]
+    },
+    {
+      "case": "integration_cycle",
+      "exit": 1,
+      "expected_result_met": true,
+      "error": [
+        "ValueError: cycle at WB3R"
+      ]
+    },
+    {
+      "case": "stack_parent_bypass",
+      "exit": 1,
+      "expected_result_met": true,
+      "error": [
+        "ValueError: stacked browser requires UI parent review"
+      ]
+    },
+    {
+      "case": "go_parent_bypass",
+      "exit": 1,
+      "expected_result_met": true,
+      "error": [
+        "ValueError: Go caller needs actual Go replay integration"
+      ]
+    },
+    {
+      "case": "ci_parent_bypass",
+      "exit": 1,
+      "expected_result_met": true,
+      "error": [
+        "ValueError: CI integration gates must include five correction lanes"
+      ]
+    },
+    {
+      "case": "unreviewed_complete",
+      "exit": 1,
+      "expected_result_met": true,
+      "error": [
+        "ValueError: completed followup requires exact review"
+      ]
+    },
+    {
+      "case": "claimed_without_worktree",
+      "exit": 1,
+      "expected_result_met": true,
+      "error": [
+        "ValueError: followup active acknowledgment missing"
+      ]
+    }
+  ]
+}

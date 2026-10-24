@@ -1,0 +1,22 @@
+{
+  "main": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+  "accepted_packages": 8,
+  "delivered_unaccepted_prs": [
+    263,
+    264,
+    265,
+    266
+  ],
+  "ci_run": 39938668925,
+  "ci_event": "pull_request",
+  "G0": "open",
+  "dispatches": [
+    "WB1R",
+    "WB2R",
+    "WB3R",
+    "WB4R",
+    "WB5R",
+    "WB6R"
+  ],
+  "no_dangerous_matrix_or_seed_executed": true
+}
