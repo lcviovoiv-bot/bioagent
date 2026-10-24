@@ -2,7 +2,7 @@
   "captured_at": "2026-10-24",
   "timezone": "Asia/Shanghai",
   "repository": "https://github.com/lcviovoiv-bot/BioGenius",
-  "main_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+  "main_sha": "ed69b479b2dee221a89ad72c3563339f1bdc5dbf",
   "implementation_baseline": {
     "pr": 187,
     "sha": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
@@ -3822,7 +3822,7 @@
     "branch": "codex/biomni-review-wave207-210-20261022",
     "not_merged": true
   },
-  "current_main_note": "main remains6b;211/212/215/216 OPEN; candidate imports reviewed only, no accepted integration base published",
+  "current_main_note": "Six reviewed and corrected PRs integrated; exact combined tree verified. CI pending runner offline; no full A1/science/production acceptance.",
   "previous_head_snapshots": [
     {
       "number": 216,
@@ -3958,7 +3958,7 @@
       "review_status": "source_review_no_confirmed_blocker_ci_external_block"
     }
   ],
-  "refreshed_at": "2026-10-23",
+  "refreshed_at": "2026-10-24",
   "previous_main_snapshots": [
     {
       "main_sha": "6b372af3ee2797860febf589fa1bc4cf7a6e5b6f",
@@ -3967,6 +3967,10 @@
     {
       "main_sha": "2cf55633708cf5b1fd02153eb925ddd8cded4779",
       "captured_at": "2026-10-23"
+    },
+    {
+      "main_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "superseded_by": "ed69b479b2dee221a89ad72c3563339f1bdc5dbf"
     }
   ],
   "v29_delivery_heads": {
@@ -4091,6 +4095,50 @@
       "pr": 260,
       "head": "c6bbb0f6a81e527342912e6e6a213b6bbac3371d",
       "merge_sha": "1ccce71c52c11990042bae68488c0ae3a1c6890b"
+    }
+  ],
+  "v38_exact_head_reviews": [
+    {
+      "pr": 263,
+      "reviewed_head": "7e4ed7c3629bcf1d43b22f8c999e29d2ac928917",
+      "corrective_head": "6868210469b6e4ff4d19aa0bb46de69d027d8930",
+      "merge_sha": "84c83a6a451df23466c208b9be4d0f73745dba95",
+      "tree": "827a255073305130111c1bf84a8a44f8e5255b4f"
+    },
+    {
+      "pr": 268,
+      "reviewed_head": "211f50695aef75a28ba7a3c5ac2c4b0fd1296033",
+      "corrective_head": "cd58f1965985523bec1ef00f97ceb7db4ef47410",
+      "merge_sha": "5d1be1adbb3406ae8d5d1bd37b1c44fa3c0f5584",
+      "tree": "abf051004fa06708c1e45812c74e1cbef2ef88b1"
+    },
+    {
+      "pr": 264,
+      "reviewed_head": "2b5033a28df218a5dea8239d325c815d6df24280",
+      "corrective_head": "ce59d73f9413891a715ebadeaa7d6e0107597a7c",
+      "merge_sha": "ef91d0b91563dc02bdb70345c0842c5504425cca",
+      "tree": "939266f40a1d64e12763d81af2d031bb730b2a0c"
+    },
+    {
+      "pr": 265,
+      "reviewed_head": "a1486412f497084994d9ed7658340d0eef0a6fc2",
+      "corrective_head": "d41d871b22747f431e357600e1d30c515db9309a",
+      "merge_sha": "cd905d2d5e1086476823556157796cf15a4e5b27",
+      "tree": "1ea4ab8673373e6e92efbc03a230657174ccad5c"
+    },
+    {
+      "pr": 266,
+      "reviewed_head": "8f67f07ea9663db48f8a01357ce680c0498c2b52",
+      "corrective_head": "ff6bf80035e9304e2a194f40beef1994666907dc",
+      "merge_sha": "b3a63798c449a4e14a961e971cbf1c79cd1e2874",
+      "tree": "52f34060cb85aadf90cbda44c95843a5c76ce29f"
+    },
+    {
+      "pr": 269,
+      "reviewed_head": "3c5e4181031f4064a484632e83a3834707f03bc0",
+      "corrective_head": "c4df8f371f860fc79c57b0cc9a25bc3a32d0fae5",
+      "merge_sha": "ed69b479b2dee221a89ad72c3563339f1bdc5dbf",
+      "tree": "0bd1209e1947e39dc7eaea2f4ed4575dc738842a"
     }
   ]
 }
