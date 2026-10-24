@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authHeaders } from "@/lib/client-auth";
-import { createRuntimeFrameParser, type RuntimeFrame } from "@/lib/agent/runtime-client";
+import { RunTimeline } from "@/components/workbench/RunTimeline";
+import { useRunEvents } from "@/lib/agent/use-run-events";
+import { RUN_EVENT_TERMINAL } from "@/lib/agent/run-event-client";
 
 type Budget = { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number };
 type Run = { id: string; status: string; planId: string | null; errorCode?: string | null };
@@ -13,12 +15,29 @@ type ScientificReview = { checks: ScientificCheck[]; warnings: string[]; acknowl
 type Detail = { run: Run; revisions: Revision[]; lastEventSeq: number; artifacts: { id: string; name: string; sha256: string; sizeBytes: string }[] };
 type Plan = { id: string; pipelineId: string; status: string };
 
+/**
+ * WB4A: the run's durable event stream is subscribed EXACTLY ONCE, via the
+ * WB5A bounded client (useRunEvents / RunTimeline). The page's old manual
+ * SSE loop (its own fetch/parse/reconnect machinery, deleted in this change)
+ * is gone — two subscriptions could double-render and double-bill the stream.
+ */
 const LABELS: Record<string, string> = {
   waiting_for_approval: "等待审核", queued: "已排队", running: "运行中", cancelling: "正在取消",
   completed: "已完成", failed: "运行失败", cancelled: "已取消", waiting_for_resource: "等待资源",
   approving: "正在冻结预算", execution_unknown: "执行状态待核查", funding_unknown: "预算冻结待核查",
 };
 const TERMINAL = new Set(["completed", "failed", "cancelled"]);
+
+/** Human copy for the archive/report API's leak-free error bodies (#244). */
+const ARCHIVE_ERROR_COPY: Record<string, string> = {
+  bad_request: "打包请求不合法（未选择产物）",
+  archive_too_many_items: "选择的产物数量超过打包上限",
+  archive_too_large: "产物总体积超过打包上限（413）",
+  artifact_not_found: "产物不存在或无权访问（404）",
+  artifact_integrity_check_failed: "产物完整性校验失败（409），请重试",
+  artifact_storage_unavailable: "存储暂不可用，请稍后重试（503）",
+  client_disconnect: "下载被中断，请重试",
+};
 
 async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(path, { ...options, credentials: "same-origin", headers: { "Content-Type": "application/json", ...authHeaders(), ...options.headers } });
@@ -33,7 +52,6 @@ export function ResearchRunPane() {
   const [planId, setPlanId] = useState("");
   const [runs, setRuns] = useState<Run[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [events, setEvents] = useState<RuntimeFrame[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -41,15 +59,44 @@ export function ResearchRunPane() {
   const [sequenceFile, setSequenceFile] = useState<File | null>(null);
   const [enzymes, setEnzymes] = useState("EcoRI, BamHI");
   const [reviewedDraft, setReviewedDraft] = useState<Plan | null>(null);
-  const cursor = useRef(0);
+  const [selectedArtifacts, setSelectedArtifacts] = useState<string[]>([]);
+  const [downloading, setDownloading] = useState("");
   const pendingCreate = useRef<{ planId: string; key: string } | null>(null);
   const runId = detail?.run.id;
 
+  // The single event subscription lives in the WB5A hook; the pane only reacts
+  // to it. When the server-owned terminal event arrives, refresh the run
+  // detail once so status/artifacts/report reflect the finished run.
+  const runEvents = useRunEvents(runId ?? null);
+  const sawTerminal = runEvents.events.some((event) => RUN_EVENT_TERMINAL.has(event.type));
+  useEffect(() => {
+    if (!runId || !sawTerminal) return;
+    void refresh(runId);
+    // refresh identity: only re-run when the terminal fact or run changes.
+  }, [runId, sawTerminal]);
+
+  // Every objectURL created for downloads is tracked here and released when
+  // the run switches or the pane unmounts — a leaked blob URL would pin the
+  // whole ZIP in memory. Stale download responses (run switched / unmounted
+  // before the fetch resolved) are discarded without creating a URL.
+  const objectUrls = useRef<Set<string>>(new Set());
+  const downloadControllers = useRef<Set<AbortController>>(new Set());
+  const activeRunRef = useRef<string | null>(null);
+  activeRunRef.current = runId ?? null;
+  useEffect(() => {
+    return () => {
+      for (const url of objectUrls.current) URL.revokeObjectURL(url);
+      objectUrls.current.clear();
+      for (const controller of downloadControllers.current) controller.abort();
+      downloadControllers.current.clear();
+    };
+  }, [runId]);
+
   const refresh = useCallback(async (id: string) => {
     const value = await api<Detail>(`/api/agent-runs/${encodeURIComponent(id)}`);
-    if (value.run.id !== runId) { cursor.current = 0; setEvents([]); }
     setDetail(value);
-  }, [runId]);
+    setSelectedArtifacts([]);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -68,47 +115,6 @@ export function ResearchRunPane() {
     })();
     return () => { active = false; };
   }, []);
-
-  useEffect(() => {
-    if (!runId) return;
-    const controller = new AbortController();
-    const parse = createRuntimeFrameParser((frame) => {
-      if (frame.id <= cursor.current) return;
-      cursor.current = frame.id;
-      setEvents((previous) => [...previous.slice(-199), frame]);
-    });
-    void (async () => {
-      while (!controller.signal.aborted) {
-        try {
-          const response = await fetch(`/api/agent-runs/${encodeURIComponent(runId)}/events?after=${cursor.current}`, {
-            credentials: "same-origin", headers: authHeaders(), signal: controller.signal,
-          });
-          if (!response.ok || !response.body) throw new Error(`事件连接失败（HTTP ${response.status}）`);
-          const reader = response.body.getReader();
-          const decoder = new TextDecoder();
-          for (;;) {
-            const chunk = await reader.read();
-            if (chunk.done) { parse(decoder.decode()); break; }
-            parse(decoder.decode(chunk.value, { stream: true }));
-          }
-          if (controller.signal.aborted) break;
-          const current = await api<Detail>(`/api/agent-runs/${encodeURIComponent(runId)}`);
-          if (controller.signal.aborted) break;
-          setDetail(current);
-          if (TERMINAL.has(current.run.status)) break;
-        } catch (cause) {
-          if (controller.signal.aborted) break;
-          setError(cause instanceof Error ? cause.message : "事件连接中断");
-        }
-        await new Promise<void>((resolve) => {
-          const timer = setTimeout(done, 2_000);
-          function done() { clearTimeout(timer); controller.signal.removeEventListener("abort", done); resolve(); }
-          controller.signal.addEventListener("abort", done, { once: true });
-        });
-      }
-    })();
-    return () => controller.abort();
-  }, [runId]);
 
   async function action(fn: () => Promise<void>) {
     setError(""); setBusy(true);
@@ -130,23 +136,103 @@ export function ResearchRunPane() {
 
   useEffect(() => { setAcknowledgedWarnings([]); }, [detail?.run.id, revision?.revision]);
 
-  async function downloadArtifact(artifact: Detail["artifacts"][number]) {
-    const response = await fetch(`/api/agent-runs/${encodeURIComponent(detail!.run.id)}/artifacts/${encodeURIComponent(artifact.id)}`, {
-      credentials: "same-origin",
-      headers: authHeaders(),
-    });
-    if (!response.ok) {
-      let message = `成果下载失败（HTTP ${response.status}）`;
-      try { message = ((await response.json()) as { error?: string }).error || message; } catch { /* binary or empty error response */ }
-      throw new Error(message);
+  /** Shared bounded-download lifecycle: abort + stale-discard + URL release.
+   * Downloads never set the pane-wide `busy` — a long ZIP build must not lock
+   * the run list (switching runs mid-download is supported and aborts it). */
+  async function downloadBlob(target: "archive" | "report"): Promise<void> {
+    if (!runId) return;
+    const forRun = runId;
+    const controller = new AbortController();
+    downloadControllers.current.add(controller);
+    setDownloading(target);
+    setError("");
+    try {
+      const path =
+        target === "archive"
+          ? `/api/agent-runs/${encodeURIComponent(forRun)}/artifacts/archive?ids=${encodeURIComponent(selectedArtifacts.join(","))}`
+          : `/api/agent-runs/${encodeURIComponent(forRun)}/report?format=html`;
+      let response: Response;
+      try {
+        response = await fetch(path, { credentials: "same-origin", headers: authHeaders(), signal: controller.signal });
+      } catch (cause) {
+        // A switch/unmount abort is a controlled discard, not a user-facing error.
+        if (controller.signal.aborted) return;
+        throw cause;
+      }
+      if (!response.ok) {
+        let message = `HTTP ${response.status}`;
+        try {
+          const body = (await response.json()) as { error?: string };
+          if (body.error) message = ARCHIVE_ERROR_COPY[body.error] ?? body.error;
+        } catch { /* binary or empty error body */ }
+        throw new Error(message);
+      }
+      const blob = await response.blob();
+      // The run switched or the pane went away while the bytes were in
+      // flight: drop the response entirely instead of surfacing it. The ref
+      // (not the render closure) decides staleness.
+      if (forRun !== activeRunRef.current || controller.signal.aborted) return;
+      const objectUrl = URL.createObjectURL(blob);
+      objectUrls.current.add(objectUrl);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      if (target === "archive") {
+        anchor.download = `artifacts-${forRun.slice(-8)}.zip`;
+      } else {
+        anchor.target = "_blank";
+        anchor.rel = "noopener";
+      }
+      anchor.click();
+      window.setTimeout(() => {
+        URL.revokeObjectURL(objectUrl);
+        objectUrls.current.delete(objectUrl);
+      }, 60_000);
+    } catch (cause) {
+      // A switch/unmount abort is a controlled discard, not a user-facing error.
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "下载失败");
+    } finally {
+      downloadControllers.current.delete(controller);
+      setDownloading("");
     }
-    const blob = await response.blob();
-    const objectUrl = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = objectUrl;
-    anchor.download = artifact.name;
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
+  }
+
+  async function downloadArtifact(artifact: Detail["artifacts"][number]) {
+    if (!runId) return;
+    const forRun = runId;
+    const controller = new AbortController();
+    downloadControllers.current.add(controller);
+    try {
+      let response: Response;
+      try {
+        response = await fetch(`/api/agent-runs/${encodeURIComponent(forRun)}/artifacts/${encodeURIComponent(artifact.id)}`, {
+          credentials: "same-origin",
+          headers: authHeaders(),
+          signal: controller.signal,
+        });
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        throw cause;
+      }
+      if (!response.ok) {
+        let message = `成果下载失败（HTTP ${response.status}）`;
+        try { message = ((await response.json()) as { error?: string }).error || message; } catch { /* binary or empty error response */ }
+        throw new Error(message);
+      }
+      const blob = await response.blob();
+      if (forRun !== activeRunRef.current || controller.signal.aborted) return;
+      const objectUrl = URL.createObjectURL(blob);
+      objectUrls.current.add(objectUrl);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = artifact.name;
+      anchor.click();
+      window.setTimeout(() => {
+        URL.revokeObjectURL(objectUrl);
+        objectUrls.current.delete(objectUrl);
+      }, 60_000);
+    } finally {
+      downloadControllers.current.delete(controller);
+    }
   }
 
   const button = "rounded-md border border-border px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-ring";
@@ -197,7 +283,15 @@ export function ResearchRunPane() {
       </aside>
       {detail ? <div className="min-w-0 space-y-5">
         <section className="rounded-lg border border-border bg-card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">{LABELS[detail.run.status] ?? detail.run.status}</h2>{!TERMINAL.has(detail.run.status) && <button type="button" disabled={busy} className={button} onClick={() => void action(async () => { await api(`/api/agent-runs/${detail.run.id}/cancel`, { method: "POST" }); await refresh(detail.run.id); })}>取消运行</button>}</div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">{LABELS[detail.run.status] ?? detail.run.status}</h2>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={busy || downloading !== ""} className={button} onClick={() => void downloadBlob("report")}>
+                {downloading === "report" ? "生成报告中…" : "查看报告"}
+              </button>
+              {!TERMINAL.has(detail.run.status) && <button type="button" disabled={busy} className={button} onClick={() => void action(async () => { await api(`/api/agent-runs/${detail.run.id}/cancel`, { method: "POST" }); await refresh(detail.run.id); })}>取消运行</button>}
+            </div>
+          </div>
           {detail.run.errorCode && <p className="mt-3 text-sm text-destructive">{detail.run.errorCode}</p>}
           {revision && <div className="mt-4 space-y-3 border-t border-border pt-4">
             <h3 className="font-medium">方法与预算审核 · 版本 {revision.revision}</h3>
@@ -220,8 +314,32 @@ export function ResearchRunPane() {
             <button type="button" disabled={busy || !canApproveScientificReview} className={`${button} bg-primary text-primary-foreground`} onClick={() => void action(async () => { await api(`/api/agent-runs/${detail.run.id}/plans/${revision.revision}/approve`, { method: "POST", body: JSON.stringify({ inputHash: revision.inputHash, budget: JSON.parse(revision.budgetJson), acknowledgedWarnings }) }); await refresh(detail.run.id); })}>批准此版本与预算</button>
           </div>}
         </section>
-        <section><h2 className="mb-3 font-medium">执行事件</h2><ol aria-live="polite" className="space-y-2">{events.map((event) => <li key={event.id} className="rounded-md border border-border p-3 text-sm"><span className="mr-2 font-mono text-xs text-muted-foreground">{event.id}</span><span className="font-medium">{event.type}</span><pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs text-muted-foreground">{JSON.stringify(event.payload, null, 2)}</pre></li>)}</ol></section>
-        {!!detail.artifacts.length && <section><h2 className="mb-3 font-medium">成果清单</h2><ul className="space-y-2">{detail.artifacts.map((artifact) => <li key={artifact.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3"><div><p>{artifact.name} · {artifact.sizeBytes} bytes</p><p className="break-all font-mono text-xs text-muted-foreground">SHA-256 {artifact.sha256}</p></div><button type="button" disabled={busy} className={button} onClick={() => void action(() => downloadArtifact(artifact))}>下载成果</button></li>)}</ul></section>}
+        <section aria-label="执行事件"><h2 className="mb-3 font-medium">执行事件</h2><RunTimeline runId={runId!} source={runEvents} /></section>
+        {!!detail.artifacts.length && <section>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-medium">成果清单</h2>
+            <button type="button" disabled={busy || downloading !== "" || selectedArtifacts.length === 0} className={button} onClick={() => void downloadBlob("archive")}>
+              {downloading === "archive" ? "打包中…" : `打包下载所选 ZIP（${selectedArtifacts.length}）`}
+            </button>
+          </div>
+          <ul className="space-y-2">{detail.artifacts.map((artifact) => {
+            const checked = selectedArtifacts.includes(artifact.id);
+            return <li key={artifact.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3">
+              <div className="flex min-w-0 items-start gap-2">
+                <input
+                  type="checkbox"
+                  aria-label={`选择 ${artifact.name}`}
+                  checked={checked}
+                  disabled={busy || downloading !== ""}
+                  onChange={(event) => setSelectedArtifacts((previous) => event.target.checked ? [...new Set([...previous, artifact.id])] : previous.filter((id) => id !== artifact.id))}
+                  className="mt-1"
+                />
+                <div className="min-w-0"><p>{artifact.name} · {artifact.sizeBytes} bytes</p><p className="break-all font-mono text-xs text-muted-foreground">SHA-256 {artifact.sha256}</p></div>
+              </div>
+              <button type="button" disabled={busy} className={button} onClick={() => void action(() => downloadArtifact(artifact))}>下载成果</button>
+            </li>;
+          })}</ul>
+        </section>}
       </div> : <section className="rounded-lg border border-border p-6"><h2 className="font-medium">选择或建立科研运行</h2><p className="mt-2 text-sm text-muted-foreground">已锁定计划仍需审核本次运行的具体版本与资源预算，批准后才交给执行服务。</p></section>}
     </div>}
   </main>;

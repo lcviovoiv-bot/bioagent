@@ -1,6 +1,6 @@
 "use client";
 
-import { useRunEvents } from "@/lib/agent/use-run-events";
+import { useRunEvents, type UseRunEventsResult } from "@/lib/agent/use-run-events";
 import { RUN_EVENT_TERMINAL, type RunTimelineEvent } from "@/lib/agent/run-event-client";
 
 /**
@@ -8,6 +8,11 @@ import { RUN_EVENT_TERMINAL, type RunTimelineEvent } from "@/lib/agent/run-event
  * client). ResearchRunPane (WB4) owns where this mounts; this component only
  * renders. Native elements + workbench token classes; SSR renders the empty
  * shell because the subscription is a client effect.
+ *
+ * Controlled mode (WB4A integration): when the host page already holds the
+ * single `useRunEvents` subscription, it passes `source` and this component
+ * renders that data WITHOUT opening a second connection (its own hook runs
+ * with a null run id and stays idle) — one run, one subscription.
  */
 const STATE_COPY: Record<string, string> = {
   idle: "未订阅",
@@ -24,8 +29,9 @@ function timeLabel(event: RunTimelineEvent): string {
   return typeof created === "string" ? created : `#${event.seq}`;
 }
 
-export function RunTimeline({ runId }: { runId: string }) {
-  const { events, state, error } = useRunEvents(runId);
+export function RunTimeline({ runId, source }: { runId: string; source?: UseRunEventsResult }) {
+  const own = useRunEvents(source ? null : runId);
+  const { events, state, error } = source ?? own;
   const terminalEvent = [...events].reverse().find((event) => RUN_EVENT_TERMINAL.has(event.type));
 
   return (
