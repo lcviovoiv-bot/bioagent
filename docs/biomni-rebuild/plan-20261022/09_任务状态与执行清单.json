@@ -8,7 +8,7 @@
   ],
   "execution_baseline": {
     "branch": "main",
-    "sha": "ed69b479b2dee221a89ad72c3563339f1bdc5dbf",
+    "sha": "f81f77eb142c66352a339154dfb3d6041697e06a",
     "not_merged": false,
     "note": "Integrated controller snapshot; unaccepted candidate PRs do not belong to this baseline"
   },

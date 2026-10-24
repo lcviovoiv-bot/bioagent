@@ -2,7 +2,7 @@
   "captured_at": "2026-10-24",
   "timezone": "Asia/Shanghai",
   "repository": "https://github.com/lcviovoiv-bot/BioGenius",
-  "main_sha": "ed69b479b2dee221a89ad72c3563339f1bdc5dbf",
+  "main_sha": "f81f77eb142c66352a339154dfb3d6041697e06a",
   "implementation_baseline": {
     "pr": 187,
     "sha": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
@@ -4140,5 +4140,16 @@
       "merge_sha": "ed69b479b2dee221a89ad72c3563339f1bdc5dbf",
       "tree": "0bd1209e1947e39dc7eaea2f4ed4575dc738842a"
     }
-  ]
+  ],
+  "a1_routing_271": {
+    "pr": 271,
+    "source_main": "f81f77eb142c66352a339154dfb3d6041697e06a",
+    "local_tests": 110,
+    "tsc_exit": 0,
+    "build_exit": 0,
+    "actual_A1_science_validated": false,
+    "receipt": "../evidence/v38-20261024/WB5S/controller-a1-routing.md",
+    "remaining_owner": "WB1S + WB5S",
+    "file_lock_note": "Main controller completed bridge; WB5S file list narrowed, other six packages remain awaiting actual acknowledgment."
+  }
 }
