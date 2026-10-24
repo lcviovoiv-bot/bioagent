@@ -19,9 +19,9 @@ import (
 
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := os.Getenv("DATABASE_URL")
+	url := os.Getenv("BIOGENIUS_GO_TEST_DATABASE_URL")
 	if url == "" {
-		url = "postgres://biogenius:biogenius@127.0.0.1:5432/biogenius?sslmode=disable"
+		t.Skip("BIOGENIUS_GO_TEST_DATABASE_URL required; never fall back to a development or production database")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()

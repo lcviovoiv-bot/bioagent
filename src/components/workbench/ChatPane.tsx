@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Button, Chip, Input, ScrollShadow, Typography } from "@heroui/react";
+import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import { toast } from "sonner";
 import { USER_KEY, authHeaders } from "@/lib/client-auth";
 import { streamZhisheng, type ProgressStage } from "@/lib/agent/stream-client";
