@@ -1,121 +1,86 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { coverageReport, parseWorkflow, extractTestFiles } from "../scripts/check-reviewed-ci-coverage.mjs";
 
-/**
- * WB6R — reviewed-CI coverage guard tests.
- *
- * Verifies that scripts/check-reviewed-ci-coverage.mjs behaves as a coverage
- * guard for the WorkBuddy reviewed packages:
- *  - exits 0 when every merged reviewed test is executed by a workflow and
- *    the four workflows stay locked to [self-hosted, Windows, X64] with a
- *    workflow_dispatch trigger;
- *  - reports pending (not failure) for B-package tests whose successor
- *    packages have not merged yet;
- *  - correctly classifies `.ts`/`.tsx`/`test_*.py`/`unittest discover -p`
- *    tokens so `npm test`'s default `*.test.ts` glob cannot silently drop a
- *    `.tsx` or a python unittest file.
- */
+const workflows = [".github/workflows/fixture.yml"];
+const tests = [
+  { file: "tests/a.test.ts", packages: ["fixture"], status: "merged" },
+  { file: "tests/b.test.tsx", packages: ["fixture"], status: "pending" },
+];
+const header = `name: fixture\non:\n  workflow_dispatch:\n  pull_request:\n  push:\n    branches: [main]\njobs:\n  test:\n    runs-on: [self-hosted, Windows, X64]\n    steps:\n`;
 
-const ROOT = process.cwd();
-const SCRIPT = join(ROOT, "scripts/check-reviewed-ci-coverage.mjs");
-
-function runGuard() {
-  return spawnSync(process.execPath, [SCRIPT], {
-    cwd: ROOT,
-    encoding: "utf8",
-  });
+function fixture(body: string, includeA = true, includeB = false) {
+  const cwd = mkdtempSync(join(tmpdir(), "reviewed-ci-coverage-"));
+  mkdirSync(join(cwd, ".github/workflows"), { recursive: true });
+  mkdirSync(join(cwd, "tests"), { recursive: true });
+  if (includeA) writeFileSync(join(cwd, "tests/a.test.ts"), "// fixture\n");
+  if (includeB) writeFileSync(join(cwd, "tests/b.test.tsx"), "// fixture\n");
+  writeFileSync(join(cwd, workflows[0]), header + body);
+  return cwd;
 }
 
-// The merged reviewed files that MUST exist on disk right now. This is the
-// concrete list the guard enforces; if one of these vanishes, the guard (and
-// this test) must fail.
-const MERGED_FILES = [
-  "tests/chat-clarification-dynamic-boundary.test.ts",
-  "tests/dialogue-policy.test.ts",
-  "tests/biomni-active-clarification.test.tsx",
-  "tests/notifications-api.test.ts",
-  "tests/test_notification_migration.py",
-  "tests/auth-native-ui.test.tsx",
-  "tests/heroui-login.test.ts",
-  "tests/heroui-adopt-wave.test.ts",
-  "tests/airway-freeze.test.ts",
-  "tests/test_airway_input_inventory.py",
-  "tests/run-timeline-client.test.ts",
-  "tests/agent-events-resume.test.ts",
-  "tests/research-run-pane-downloads.test.tsx",
-  "tests/agent-artifact-archive.test.ts",
-  "tests/agent-run-report.test.ts",
-  "tests/tianhe-yh-smoke.test.ts",
-  "tests/test_biomni_migration.py",
-  "tests/sqlite-additive.test.ts",
-  "tests/biomni-admin.test.ts",
-  "tests/agent-runtime-billing.test.ts",
-  "tests/agent-runtime-reconcile.test.ts",
-  "tests/plan-approval.test.ts",
-];
-
-test("覆盖守卫当前通过（22 merged 全执行 + 4 pending + 锁/触发校验）", () => {
-  const r = runGuard();
-  assert.equal(r.status, 0, `guard should pass, stderr: ${r.stderr}`);
-  assert.match(r.stdout, /22 merged reviewed entries all executed/);
-  assert.match(r.stdout, /4 pending recorded/);
-  assert.match(r.stdout, /runner locks and dispatch triggers verified/);
+test("显式 pending 可报告但不会宣称 G0；严格模式要求 pending 清零", () => {
+  const cwd = fixture("    - run: node --test tests/a.test.ts\n");
+  try {
+    const report = coverageReport({ cwd, workflows, reviewedTests: tests });
+    assert.deepEqual(report.pending.map((x) => x.file), ["tests/b.test.tsx"]);
+    assert.equal(report.missing.length, 0);
+    assert.equal(report.g0, false);
+    const strict = coverageReport({ cwd, workflows, reviewedTests: tests, strict: true });
+    assert.equal(strict.missing.some((x) => x.reason.includes("strict G0 requires zero pending")), true);
+    assert.equal(strict.g0, false);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
-test("所有 merged 复审测试文件当前存在于磁盘", () => {
-  for (const f of MERGED_FILES) {
-    assert.ok(existsSync(join(ROOT, f)), `merged reviewed test missing: ${f}`);
-  }
+test("所有依赖存在并由启用的命令执行时严格 G0 通过", () => {
+  const cwd = fixture("    - run: node --test tests/a.test.ts tests/b.test.tsx\n", true, true);
+  try {
+    const report = coverageReport({ cwd, workflows, reviewedTests: tests, strict: true });
+    assert.deepEqual(report.pending, []);
+    assert.deepEqual(report.missing, []);
+    assert.deepEqual(report.stale, []);
+    assert.equal(report.g0, true);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
-test("守卫记录未合入 B 包的 pending 项（不误报为失败）", () => {
-  const r = runGuard();
-  assert.equal(r.status, 0);
-  assert.match(r.stdout, /PENDING: tests\/heroui-removal\.test\.ts/);
-  assert.match(r.stdout, /PENDING: tests\/native-workbench-primitives\.test\.tsx/);
-  assert.match(r.stdout, /PENDING: tests\/agent-runtime-reference-mounts\.test\.ts/);
-  assert.match(r.stdout, /PENDING: tests\/go-authoritative-caller-matrix\.test\.ts/);
+test("注释中的测试路径不构成覆盖", () => {
+  const cwd = fixture("    # run: node --test tests/a.test.ts\n    - run: echo ready\n");
+  try {
+    const report = coverageReport({ cwd, workflows, reviewedTests: tests.slice(0, 1) });
+    assert.equal(report.missing.some((x) => x.file === "tests/a.test.ts"), true);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
-test("四个 workflow 均锁定 [self-hosted, Windows, X64] 且带 workflow_dispatch", () => {
-  const workflows = [
-    ".github/workflows/ci.yml",
-    ".github/workflows/agent-guards.yml",
-    ".github/workflows/public-brand.yml",
-    ".github/workflows/sku-matrix.yml",
-  ];
-  for (const wf of workflows) {
-    const text = readFileSync(join(ROOT, wf), "utf8");
-    assert.ok(text.includes("self-hosted") && text.includes("Windows"), `${wf} must lock [self-hosted, Windows, X64]`);
-    assert.ok(text.includes("workflow_dispatch"), `${wf} must expose workflow_dispatch`);
-    assert.ok(!text.includes("ubuntu") && !text.includes("macos"), `${wf} must not fall back to a cloud runner`);
-  }
+test("if:false 禁用步骤中的测试路径不构成覆盖", () => {
+  const cwd = fixture("    - if: false\n      run: node --test tests/a.test.ts\n");
+  try {
+    const report = coverageReport({ cwd, workflows, reviewedTests: tests.slice(0, 1) });
+    assert.equal(report.missing.some((x) => x.file === "tests/a.test.ts"), true);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
-test("extractTestFiles 识别 .tsx 与 unittest discover pattern（差集检测基础）", () => {
-  // Load the guard's pure helper in a child module so the CLI guard does not
-  // run. This is the "差集检测" primitive: a `.tsx` file and a `test_*.py`
-  // discovered via `-p` must both be recognized as executed tokens, otherwise
-  // `npm test`'s default *.test.ts glob would silently miss them.
-  const probe = `
-    import { extractTestFiles } from ${JSON.stringify("file://" + SCRIPT.replace(/\\\\/g, "/"))};
-    const s = extractTestFiles("node --test tests/a.test.tsx tests/b.test.ts\\\\npython -B -m unittest discover -s tests -p test_airway_input_inventory.py -v");
-    console.log(JSON.stringify({
-      tsx: s.has("tests/a.test.tsx"),
-      ts: s.has("tests/b.test.ts"),
-      discover: s.has("tests/test_airway_input_inventory.py"),
-    }));
-  `;
-  const r = spawnSync(process.execPath, ["--input-type=module", "-e", probe], {
-    cwd: ROOT,
-    encoding: "utf8",
-  });
-  assert.equal(r.status, 0, `probe failed: ${r.stderr}`);
-  const out = JSON.parse(r.stdout.trim().split("\n").pop() as string);
-  assert.equal(out.tsx, true, ".tsx must be recognized as an executed test token");
-  assert.equal(out.ts, true, ".ts must be recognized");
-  assert.equal(out.discover, true, "unittest discover -p must normalize to tests/<file>.py");
+test("缺少 X64 runner 标签时结构校验失败", () => {
+  const cwd = fixture("    - run: node --test tests/a.test.ts\n");
+  try {
+    const path = join(cwd, workflows[0]);
+    writeFileSync(path, (header + "    - run: node --test tests/a.test.ts\n").replace("self-hosted, Windows, X64", "self-hosted, Windows"));
+    const report = coverageReport({ cwd, workflows, reviewedTests: tests.slice(0, 1) });
+    assert.equal(report.missing.some((x) => x.reason.includes("X64")), true);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test("解析器只抽取可执行 run 命令并识别 TSX 与 unittest discover", () => {
+  const parsed = parseWorkflow(header + "    - run: node --test tests/a.test.tsx\n    - run: python -m unittest discover -s tests -p test_fixture.py\n    - if: false\n      run: node --test tests/disabled.test.ts\n");
+  assert.deepEqual([...parsed.executed].sort(), ["tests/a.test.tsx", "tests/test_fixture.py"]);
+  const commented = parseWorkflow(header + "    # - run: node --test tests/a.test.ts\n    - run: echo ready\n");
+  assert.deepEqual([...commented.executed], []);
+  assert.equal(extractTestFiles("node --test tests/a.test.ts").has("tests/a.test.ts"), true);
+});
+
+test("run内部注释、echo路径和表达式禁用步骤不构成执行覆盖", () => {
+  const parsed = parseWorkflow(header + '    - run: |\n        # node --test tests/commented.test.ts\n        echo "tests/echoed.test.ts"\n    - if: ${{ false }}\n      run: node --test tests/disabled.test.ts\n');
+  assert.deepEqual([...parsed.executed], []);
 });

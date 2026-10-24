@@ -27,12 +27,10 @@ jobs:
     - uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-    - name: Biomni RPC and additive migration contracts
-      run: 'python -B -S services/biomni-worker/test_rpc.py
-
-        python -B -m unittest discover -s tests -p test_biomni_migration.py -v
-
-        '
+    - name: Biomni RPC protocol tests
+      run: python -B -S services/biomni-worker/test_rpc.py
+    - name: Biomni additive migration tests
+      run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
     - name: Reviewed upstream tool dependencies
       run: python -m pip install -r services/biomni-worker/requirements-reviewed.txt
     - name: Verified bytes, submission gates and actual upstream execution
@@ -40,29 +38,31 @@ jobs:
         BIOGENIUS_BIOMNI_TOOL_PYTHON: python
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-artifact.test.ts tests/submit-bundle.test.ts tests/nf-core.test.ts tests/data-lake-manifest.test.ts tests/airway-freeze.test.ts tests/biomni-data-lake.test.ts tests/resource-retriever.test.ts tests/retrieve-revise.test.ts tests/scientific-design.test.ts tests/plan-approval.test.ts tests/verified-execution.e2e.test.ts tests/org-audit.test.ts
     - name: WB6R reviewed-CI coverage guard
-      run: node scripts/check-reviewed-ci-coverage.mjs
+      run: node scripts/check-reviewed-ci-coverage.mjs --strict
+    - name: WB6R reviewed-CI coverage guard tests
+      run: node node_modules/tsx/dist/cli.mjs --test tests/reviewed-ci-coverage.test.ts
     - name: WB1A dynamic clarification boundary + policy regression
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/chat-clarification-dynamic-boundary.test.ts tests/dialogue-policy.test.ts
     - name: WB1B active clarification component contract (.tsx)
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/biomni-active-clarification.test.tsx
-    - name: WB3A notifications API and migration
-      run: 'node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/notifications-api.test.ts
-
-        python -B -m unittest discover -s tests -p test_notification_migration.py -v
-
-        '
+    - name: WB3A notifications API
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/notifications-api.test.ts
+    - name: WB3A notifications migration test
+      run: python -B -m unittest discover -s tests -p test_notification_migration.py -v
     - name: WB2A native auth UI + WB2B landed HeroUI gates (.tsx + ts)
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/auth-native-ui.test.tsx tests/heroui-login.test.ts tests/heroui-adopt-wave.test.ts
-    # WB2B/WB5B/WB3B 未合入 main 的测试（heroui-removal / native-workbench-primitives /
-    # agent-runtime-reference-mounts / go-authoritative-caller-matrix）由
-    # scripts/check-reviewed-ci-coverage.mjs 以 pending 状态追踪，待主控合入对应
-    # R 包并重签 base 后升级为硬校验，此处不引用尚不存在的文件。
-    - name: WB6A scientific input snapshot (python + ts)
-      run: 'python -B -m unittest discover -s tests -p test_airway_input_inventory.py -v
-
-        node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/airway-freeze.test.ts
-
-        '
+    - name: Landed native primitives and HeroUI removal
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/native-workbench-primitives.test.tsx tests/heroui-removal.test.ts
+    - name: Approved reference snapshot and real route-worker refusal
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime-reference-mounts.test.ts tests/agent-reference-approval-worker.test.ts
+    - name: Isolated Go-authoritative TS caller matrix
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/go-authoritative-caller-matrix.test.ts
+    - name: Fresh browser database fixture safety
+      run: node --test tests/browser/fresh-database-fixture.test.mjs
+    - name: WB6A scientific input snapshot (Python)
+      run: python -B -m unittest discover -s tests -p test_airway_input_inventory.py -v
+    - name: WB6A scientific input snapshot (TypeScript)
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/airway-freeze.test.ts
     - name: WB5A bounded SSE client and event resume
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/run-timeline-client.test.ts tests/agent-events-resume.test.ts
     - name: WB4A/B research run pane downloads, archive and report
@@ -90,13 +90,11 @@ jobs:
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/session-executor.test.ts tests/org-audit.test.ts
     - name: WorkBuddy reviewed contracts and boundary regressions
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/org-audit.test.ts tests/rbac-contract.test.ts tests/backend-e2e-acceptance.test.ts tests/billing-conservation.test.ts tests/entitlement-idempotency.test.ts tests/dag-machine.test.ts
-    - name: Plan V2 frozen scope, handoff and generated consistency
-      run: 'python -B docs/biomni-rebuild/plan-20261022/build_plan.py
-
-        python -B docs/biomni-rebuild/plan-20261022/validate_plan.py
-
-        git diff --exit-code -- docs/biomni-rebuild/plan-20261022
-
-        '
+    - name: Plan V2 build frozen scope
+      run: python -B docs/biomni-rebuild/plan-20261022/build_plan.py
+    - name: Plan V2 validate frozen scope
+      run: python -B docs/biomni-rebuild/plan-20261022/validate_plan.py
+    - name: Plan V2 generated consistency check
+      run: git diff --exit-code -- docs/biomni-rebuild/plan-20261022
     - name: Scoped organization API and persistent audit schema
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/organization-scoped-api.test.ts tests/organization-audit-schema.test.ts

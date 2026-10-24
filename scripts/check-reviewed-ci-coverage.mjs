@@ -1,59 +1,27 @@
 #!/usr/bin/env node
 /**
- * WB6R — reviewed-CI coverage guard.
- *
- * Ensures every test file that a reviewed WorkBuddy package delivered is
- * actually executed by at least one workflow, and that the four workflows
- * stay locked to the self-hosted Windows X64 runner with a manual dispatch
- * trigger (no cloud fallback). Fails with a precise diff otherwise.
- *
- * Data source is explicit (no YAML dependency, no globbing over tests/):
- *  - REVIEWED_TESTS: one entry per delivered test file, tagged either
- *    `merged` (the package has landed on main → must exist AND be executed)
- *    or `pending` (the successor package is still open → allowed to be
- *    absent, but if the file has landed it must already be wired in).
- *  - the four workflow YAML files, scanned line-level for `tests/…` tokens
- *    and `unittest discover -p <pattern>` invocations.
- *
- * Diff semantics (the "差集检测" the task book requires):
- *  - merged + file absent          → STALE   (a landed test vanished)
- *  - merged + file present + not run → MISSING (landed but not covered)
- *  - pending + file present + not run → MISSING (landed, coverage not added)
- *  - pending + file absent         → PENDING (dependency not merged yet; OK)
- *
- * Runner/dispatch invariants are checked for all four workflows:
- *  - runs-on must stay [self-hosted, Windows, X64]
- *  - workflow_dispatch must be present
- *
- * Usage: node scripts/check-reviewed-ci-coverage.mjs
- * Exit 0 = clean; exit 1 = hard gap printed; pending entries are reported but
- * do not fail the guard.
+ * Reviewed-CI coverage guard. Parses workflow structure (including comments and
+ * disabled steps correctly) and counts tests only from executable job steps.
+ * Pending entries are visible in report mode; --strict additionally requires
+ * all pending dependencies to be present and wired before G0 can pass.
  */
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 
+const require = createRequire(import.meta.url);
+const yaml = require("js-yaml");
 const root = process.cwd();
 
-const WORKFLOWS = [
+export const WORKFLOWS = [
   ".github/workflows/ci.yml",
   ".github/workflows/agent-guards.yml",
   ".github/workflows/public-brand.yml",
   ".github/workflows/sku-matrix.yml",
 ];
 
-/**
- * One entry per reviewed test file. `status`:
- *  - "merged": the delivering package has landed on main.
- *  - "pending": the successor package is still open (WB2R/WB3R/WB5R not yet
- *    merged); the file may legitimately be absent until the coordinator
- *    re-bases and lands those packages.
- * `packages` is provenance only; `workflows` names the workflow that must
- * execute the file (informational — the guard checks the union of all four
- * workflow files, since the coordinator may legitimately route a file to a
- * different workflow than originally listed).
- */
 export const REVIEWED_TESTS = [
-  // --- merged: A packages + landed B coverage -----------------------------
   { file: "tests/chat-clarification-dynamic-boundary.test.ts", packages: ["WB1A"], status: "merged" },
   { file: "tests/dialogue-policy.test.ts", packages: ["WB1A-regression"], status: "merged" },
   { file: "tests/biomni-active-clarification.test.tsx", packages: ["WB1B"], status: "merged" },
@@ -76,133 +44,112 @@ export const REVIEWED_TESTS = [
   { file: "tests/agent-runtime-billing.test.ts", packages: ["WB3B-regression"], status: "merged" },
   { file: "tests/agent-runtime-reconcile.test.ts", packages: ["WB3B-regression"], status: "merged" },
   { file: "tests/plan-approval.test.ts", packages: ["WB5B-regression"], status: "merged" },
-
-  // --- pending: B-package coverage not yet landed on main -----------------
-  // WB2R, WB3R, WB5R are still open. These files do not exist on main yet;
-  // the guard records them as pending so they hard-fail the moment the files
-  // land without a workflow step (差集检测), instead of silently dropping.
+  { file: "tests/browser/fresh-database-fixture.test.mjs", packages:["controller-fixture-safety"], status:"merged" },
+  { file: "tests/agent-reference-approval-worker.test.ts", packages:["controller-reference-chain"], status:"merged" },
+  { file: "tests/reviewed-ci-coverage.test.ts", packages: ["WB6R"], status: "merged" },
   { file: "tests/heroui-removal.test.ts", packages: ["WB2B"], status: "pending" },
   { file: "tests/native-workbench-primitives.test.tsx", packages: ["WB2B"], status: "pending" },
   { file: "tests/agent-runtime-reference-mounts.test.ts", packages: ["WB5B"], status: "pending" },
   { file: "tests/go-authoritative-caller-matrix.test.ts", packages: ["WB3B"], status: "pending" },
 ];
 
-export function extractTestFiles(yamlText) {
-  // Line-level scan for node test invocations `tests/xxx.test.ts(x)` and
-  // python `tests/test_xxx.py`, plus `unittest discover -p <pattern>` which
-  // we normalize to the concrete `tests/<pattern>` file (the discover command
-  // in this repo is always `-s tests`, so `-p test_x.py` executes
-  // `tests/test_x.py`).
+function isDisabled(condition) {
+  return condition === false || (typeof condition === "string" && /^(?:false|\$\{\{\s*false\s*\}\})$/i.test(condition.trim()));
+}
+
+function commandText(run) {
+  if (typeof run === "string") return run;
+  if (Array.isArray(run)) return run.join("\n");
+  return "";
+}
+
+export function extractTestFiles(command) {
   const found = new Set();
-  const patterns = [
-    /tests\/[\w./-]+\.test\.tsx?/g,
-    /tests\/test_[\w.-]+\.py/g,
-    /-p\s+(test_[\w.-]+\.py)/g,
-  ];
-  for (const re of patterns) {
-    for (const m of yamlText.matchAll(re)) {
-      if (re === patterns[2]) {
-        // Normalize discover pattern to the actual file path under tests/.
-        found.add(`tests/${m[1]}`);
-        continue;
-      }
-      found.add(m[0]);
+  const patterns = [/tests\/[\w./-]+\.test\.(?:tsx?|mjs)/g, /tests\/test_[\w.-]+\.py/g, /-p\s+(test_[\w.-]+\.py)/g];
+  for (const rawLine of command.split(/\r?\n/)) {
+    const line = rawLine.trim().replace(/\s+#.*$/, "");
+    if (line.startsWith("#")) continue;
+    const nodeTest = /^(?:node|npx\s+tsx)\s/.test(line) && /(?:^|\s)--test(?:\s|$)/.test(line);
+    const pythonTest = /^(?:python(?:3)?|py)\s/.test(line);
+    if (!nodeTest && !pythonTest) continue;
+    for (const [i, re] of patterns.entries()) {
+      for (const match of line.matchAll(re)) found.add(i === 2 ? `tests/${match[1]}` : match[0]);
     }
   }
   return found;
 }
 
-export function coverageReport() {
-  const workflowTexts = new Map();
-  for (const wf of WORKFLOWS) {
-    const p = join(root, wf);
-    if (!existsSync(p)) return { error: `workflow missing: ${wf}` };
-    workflowTexts.set(wf, readFileSync(p, "utf8"));
+export function parseWorkflow(text) {
+  const doc = yaml.load(text);
+  if (!doc || typeof doc !== "object") throw new Error("workflow YAML must be a mapping");
+  const events = doc.on ?? doc[true]; // js-yaml YAML 1.1 may parse the key `on` as boolean true.
+  const jobs = doc.jobs;
+  if (!events || !jobs || typeof jobs !== "object") throw new Error("workflow must define events and jobs");
+  const executed = new Set();
+  const jobErrors = [];
+  for (const [jobName, job] of Object.entries(jobs)) {
+    if (!job || isDisabled(job.if)) continue;
+    const labels = Array.isArray(job["runs-on"]) ? job["runs-on"] : [job["runs-on"]];
+    if (!labels.includes("self-hosted") || !labels.includes("Windows") || !labels.includes("X64")) {
+      jobErrors.push(`job ${jobName}: runs-on must include self-hosted, Windows, X64`);
+    }
+    for (const step of job.steps ?? []) {
+      if (!step || isDisabled(step.if) || typeof step.run === "undefined") continue;
+      for (const file of extractTestFiles(commandText(step.run))) executed.add(file);
+    }
   }
-  const combined = [...workflowTexts.values()].join("\n");
-  const executed = extractTestFiles(combined);
+  const eventNames = events && typeof events === "object" ? Object.keys(events) : [String(events)];
+  if (!eventNames.includes("workflow_dispatch")) jobErrors.push("workflow_dispatch trigger required");
+  if (!eventNames.includes("pull_request") || !eventNames.includes("push")) jobErrors.push("pull_request and push triggers required");
+  return { executed, errors: jobErrors };
+}
 
+export function coverageReport({ cwd = root, workflows = WORKFLOWS, reviewedTests = REVIEWED_TESTS, strict = false } = {}) {
   const missing = [];
   const stale = [];
   const pending = [];
+  const executed = new Set();
+  for (const wf of workflows) {
+    const p = join(cwd, wf);
+    if (!existsSync(p)) return { error: `workflow missing: ${wf}` };
+    try {
+      const parsed = parseWorkflow(readFileSync(p, "utf8"));
+      for (const f of parsed.executed) executed.add(f);
+      for (const error of parsed.errors) missing.push({ file: wf, reason: error });
+    } catch (error) {
+      missing.push({ file: wf, reason: `invalid workflow structure: ${error.message}` });
+    }
+  }
 
-  for (const entry of REVIEWED_TESTS) {
-    const exists = existsSync(join(root, entry.file));
+  for (const entry of reviewedTests) {
+    const present = existsSync(join(cwd, entry.file));
     const referenced = executed.has(entry.file);
-
-    if (entry.status === "pending") {
-      if (!exists) {
-        // Dependency not merged yet — expected; report but do not fail.
-        pending.push({ file: entry.file, packages: entry.packages });
-      } else if (!referenced) {
-        // File landed but no workflow step runs it → real gap.
-        missing.push({ file: entry.file, packages: entry.packages, reason: "landed but not executed" });
-      }
-      continue;
-    }
-
-    // merged
-    if (!exists) {
-      stale.push({ file: entry.file, reason: "merged test file no longer exists" });
+    if (entry.status === "pending" && !present) {
+      pending.push({ file: entry.file, packages: entry.packages });
+    } else if (!present) {
+      stale.push({ file: entry.file, reason: `${entry.status} reviewed test file is missing` });
     } else if (!referenced) {
-      missing.push({ file: entry.file, packages: entry.packages, reason: "merged but not executed by any workflow" });
+      missing.push({ file: entry.file, packages: entry.packages, reason: "present but not executed by an enabled workflow step" });
     }
   }
-
-  // Runner + dispatch invariants on all four workflows.
-  for (const [wf, text] of workflowTexts) {
-    if (!text.includes("self-hosted") || !text.includes("Windows")) {
-      missing.push({ file: wf, reason: "runs-on must stay [self-hosted, Windows, X64] — cloud fallback forbidden" });
-    }
-    if (!text.includes("workflow_dispatch")) {
-      missing.push({ file: wf, reason: "workflow_dispatch trigger required for explicit integration-head runs" });
-    }
-  }
-
-  return {
-    missing,
-    stale,
-    pending,
-    executedCount: executed.size,
-    mergedCount: REVIEWED_TESTS.filter((e) => e.status === "merged").length,
-    pendingCount: REVIEWED_TESTS.filter((e) => e.status === "pending").length,
-  };
+  if (strict && pending.length) missing.push({ file: "reviewed-test-ledger", reason: `strict G0 requires zero pending tests (${pending.length} remain)` });
+  return { missing, stale, pending, executedCount: executed.size, mergedCount: reviewedTests.filter((e) => e.status === "merged").length, pendingCount: reviewedTests.filter((e) => e.status === "pending").length, g0: pending.length === 0 && missing.length === 0 && stale.length === 0 };
 }
 
 function main() {
-  const report = coverageReport();
-  if (report.error) {
-    console.error(`[ci-coverage] ${report.error}`);
-    process.exit(1);
-  }
-
-  if (report.pending.length) {
-    console.log(
-      `[ci-coverage] ${report.pending.length} pending (dependency not merged):`
-    );
-    for (const p of report.pending) {
-      console.log(`  PENDING: ${p.file}  (${p.packages.join(", ")})`);
-    }
-  }
-
+  const strict = process.argv.includes("--strict");
+  const report = coverageReport({ strict });
+  if (report.error) { console.error(`[ci-coverage] ${report.error}`); process.exit(1); }
+  for (const p of report.pending) console.log(`  PENDING: ${p.file} (${p.packages.join(", ")})`);
   if (report.missing.length || report.stale.length) {
     console.error("[ci-coverage] FAILED — coverage gaps:");
     for (const m of report.missing) console.error(`  MISSING: ${JSON.stringify(m)}`);
-    for (const s of report.stale) console.error(`  STALE:   ${JSON.stringify(s)}`);
-    console.error(
-      `  (executed tokens: ${report.executedCount}, merged entries: ${report.mergedCount}, pending entries: ${report.pendingCount})`
-    );
+    for (const s of report.stale) console.error(`  STALE: ${JSON.stringify(s)}`);
+    console.error(`  (executable test paths: ${report.executedCount}, pending: ${report.pending.length})`);
     process.exit(1);
   }
-
-  console.log(
-    `[ci-coverage] OK — ${report.mergedCount} merged reviewed entries all executed; ` +
-      `${report.pendingCount} pending recorded; runner locks and dispatch triggers verified.`
-  );
+  if (report.g0) console.log(`[ci-coverage] STRUCTURE PASS — ${report.mergedCount + report.pendingCount} reviewed tests covered; pending=0. Actual integrated-head run evidence is still required for G0.`);
+  else console.log(`[ci-coverage] COVERAGE OK, G0 NOT CLEARED — ${report.mergedCount} merged tests covered; pending=${report.pending.length}.`);
 }
 
-// Run as CLI only when executed directly (not when imported by the test).
-import { pathToFileURL } from "node:url";
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main();
-}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
