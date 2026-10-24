@@ -1,11 +1,11 @@
 {
-  "head": "3f99579b49ce3b7060c0357862607cd9030eae80",
+  "head": "1f1de6ba5f8dfe6cf647c9a0d1fafddc63a56106",
   "baseUrl": "http://127.0.0.1:4393",
   "note": "LLM disabled (rule path only; no production model call)",
   "steps": [
     {
       "step": "T1 RNA asks data_source",
-      "cardId": "cl_e0d86bb3-7f89-46b1-a7c8-905f0056e01a"
+      "cardId": "cl_07216b85-a330-42a5-983a-58b27f4040bd"
     },
     {
       "step": "T2 partial answer submitted"
@@ -30,16 +30,16 @@
   ],
   "chatPosts": [
     "/api/chat",
-    "/api/chat?conversationId=cmvluaibb000pel1odo7oi191",
-    "/api/chat?conversationId=cmvluaibb000pel1odo7oi191",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
     "/api/chat",
-    "/api/chat?conversationId=cmvluaibb000pel1odo7oi191",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
     "/api/chat",
-    "/api/chat?conversationId=cmvluaibb000pel1odo7oi191",
-    "/api/chat?conversationId=cmvluaibb000pel1odo7oi191",
-    "/api/chat?conversationId=cmvluaibb000pel1odo7oi191",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt",
     "/api/chat",
-    "/api/chat?conversationId=cmvluaibb000pel1odo7oi191"
+    "/api/chat?conversationId=cmvluda080003f140ajcyyhpt"
   ],
   "consoleErrors": []
 }
