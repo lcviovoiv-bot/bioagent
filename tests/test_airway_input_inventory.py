@@ -837,6 +837,145 @@ class WB6LinkBoundaryTests(unittest.TestCase):
         finally:
             mod.os.lstat = original
 
+        # The refusal happens before any byte is read: the original input must
+        # still be intact (newline-agnostic text compare: this Windows host
+        # writes CRLF via write_text). Real assertion on an executable path —
+        # the dead post-return copy that used to live in _FakeStat.__getattr__.
+        self.assertEqual(
+            _Fixtures.COUNTS_OK,
+            counts.read_text(encoding="utf-8"),
+            "original counts content remains intact after the parent-swap refusal",
+        )
+
+
+class WB6ASameSnapshotTests(unittest.TestCase):
+    """V3.5 WB6A — parse and raw/content hash must consume ONE byte pass of the
+    trusted descriptor.
+
+    These tests were written FIRST against the pre-WB6A code (RED, verified on
+    the frozen base): the old implementation parsed from the descriptor and then
+    re-traversed the same fd for the raw hash, so a deterministic in-place
+    writer hooked between the two passes made the recorded raw hash describe
+    bytes the parser never saw (and raw_bytes a stale open-time stat size). The
+    single-pass fix removes the second traversal and refuses mid-read
+    modifications outright.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="wb6a-")
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_inplace_same_length_rewrite_cannot_desync_parse_and_hash(self):
+        counts = _write(self.dir / "counts.csv", _Fixtures.COUNTS_OK)
+        original = counts.read_bytes()
+        mutated = original.replace(b",10,20,5", b",99,20,5")
+        self.assertEqual(len(mutated), len(original), "fixture must keep the rewrite same-length")
+
+        real_metrics = mod._metrics
+
+        def rewrite_then_metrics(opened, reader):
+            # Deterministic hook: overwrite one cell IN PLACE (same inode, same
+            # length) after the parse pass, exactly where the pre-WB6A code was
+            # about to re-traverse the descriptor for the raw hash.
+            with open(counts, "r+b") as f:
+                f.write(mutated)
+                f.truncate(len(mutated))
+            return real_metrics(opened, reader)
+
+        mod._metrics = rewrite_then_metrics
+        try:
+            report, _ = mod.build_report(counts_path=str(counts), source="fixture")
+        finally:
+            mod._metrics = real_metrics
+
+        cr = report["inputs"]["counts"]
+        if cr is None:
+            # Preferred outcome: the mid-read modification is detected and the
+            # input refused — never silently reported.
+            self.assertEqual("refused", report["status"])
+            self.assertTrue(
+                any("while being read" in e for e in report["errors"]),
+                report["errors"],
+            )
+        else:
+            # If the modification landed outside the stability window, the
+            # recorded hashes must still describe the bytes actually parsed.
+            self.assertEqual(_sha(original), cr["raw_sha256"])
+        if cr is not None:
+            self.assertNotEqual(
+                _sha(mutated),
+                cr["raw_sha256"],
+                "raw hash must never silently reflect an in-place rewrite "
+                "that happened after the parse pass",
+            )
+
+    def test_append_after_parse_cannot_desync_hash_and_size(self):
+        counts = _write(self.dir / "counts.csv", _Fixtures.COUNTS_OK)
+        original = counts.read_bytes()
+
+        real_metrics = mod._metrics
+
+        def append_then_metrics(opened, reader):
+            with open(counts, "ab") as f:
+                f.write(b"ENSG99999,1,2,3\n")
+            return real_metrics(opened, reader)
+
+        mod._metrics = append_then_metrics
+        try:
+            report, _ = mod.build_report(counts_path=str(counts), source="fixture")
+        finally:
+            mod._metrics = real_metrics
+
+        cr = report["inputs"]["counts"]
+        if cr is None:
+            self.assertEqual("refused", report["status"])
+            self.assertTrue(
+                any("size changed" in e for e in report["errors"]),
+                report["errors"],
+            )
+        else:
+            # raw_bytes must equal the number of bytes actually hashed: the
+            # pre-WB6A code reported the open-time stat size while its second
+            # pass hashed the appended stream — exactly the desync forbidden here.
+            self.assertEqual(len(original), cr["raw_bytes"])
+            self.assertEqual(_sha(original), cr["raw_sha256"])
+
+    def test_raw_hash_never_re_traverses_the_descriptor(self):
+        counts = _write(self.dir / "counts.csv", _Fixtures.COUNTS_OK)
+        real_lseek = mod.os.lseek
+        calls = {"n": 0}
+
+        def counting_lseek(fd, offset, whence, *args, **kwargs):
+            calls["n"] += 1
+            return real_lseek(fd, offset, whence, *args, **kwargs)
+
+        mod.os.lseek = counting_lseek
+        try:
+            report, _ = mod.build_report(counts_path=str(counts), source="fixture")
+        finally:
+            mod.os.lseek = real_lseek
+
+        cr = report["inputs"]["counts"]
+        self.assertIsNotNone(cr)
+        # The pre-WB6A raw-hash path lseek'd the descriptor three times per
+        # input; the single-pass reader must never seek at all.
+        self.assertEqual(0, calls["n"])
+        self.assertEqual(_sha(counts.read_bytes()), cr["raw_sha256"])
+
+    def test_content_stream_is_single_consumption(self):
+        counts = _write(self.dir / "counts.csv", _Fixtures.COUNTS_OK)
+        opened = mod._open_raw(str(counts))
+        try:
+            stream = opened.content_stream()
+            stream.read(1)
+            with self.assertRaises(ValueError):
+                opened.content_stream()
+        finally:
+            opened.close()
+
 
 class _FakeStat:
     """Wrapper around a real stat_result that perturbs st_ino, delegating every
@@ -848,6 +987,3 @@ class _FakeStat:
 
     def __getattr__(self, name):
         return getattr(self._st, name)
-        self.assertEqual(_sha(counts.read_bytes()),
-                         hashlib.sha256(counts.read_bytes()).hexdigest(),
-                         "original counts bytes remain intact")
