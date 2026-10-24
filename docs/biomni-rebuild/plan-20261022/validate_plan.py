@@ -108,7 +108,7 @@ for d in control['dispatches']:
         require(not any(overlaps(path,other) for other in control['coordinator_exclusive']),'shared file assigned to external lane')
         assigned_paths[path]=d['owner']
 require(control['open_findings']==plan['open_review_findings'],'generated current findings disagree with coordinator')
-if configuration.get('revision')=='V3.5':
+if configuration.get('schema_version',0)>=3:
     require('dispatch_queue' in control,'V3.5 queue is mandatory')
 if 'dispatch_queue' in control:
     queue=control['dispatch_queue']; qmap={x['id']:x for x in queue}
@@ -126,8 +126,10 @@ if 'dispatch_queue' in control:
         require(item['state'] in ['assigned_awaiting_ack','claimed','running','awaiting_review','completed','blocked','released'],'queue state')
         require((ROOT/item['document']).exists(),'missing queued brief')
         require(set(item['canonical_tasks']) <= {t for package in item['canonical_packages'] for t in wmap[package]['tasks']},'queue package coverage')
-        if item['state'] in ['claimed','running','awaiting_review','completed']:
+        if item['state'] in ['claimed','running','awaiting_review']:
             require(item.get('ack_evidence') and item.get('branch') and item.get('worktree'),'queued active acknowledgment missing')
+        if item['state']=='completed':
+            require(item.get('ack_evidence') and item.get('branch') and item.get('review_evidence') and re.fullmatch('[a-f0-9]{40}',item.get('reviewed_head','')), 'completed package requires exact-head review evidence')
         if task.endswith('B'):
             require(task[:-1]+'A' in item['depends_on'],'B must depend on own A')
         require(item['requires_resigned_base']==bool(item['depends_on']),'dependency base must be re-signed')

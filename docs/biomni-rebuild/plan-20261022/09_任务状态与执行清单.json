@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
-  "snapshot_at": "2026-10-23",
+  "snapshot_at": "2026-10-24",
   "scope": "P0-P11 / T00-T38 / A01-A17 unchanged",
   "supersedes_status_only": [
     "../02_任务清单.json",
     "../05_能力追踪清单.json"
   ],
   "execution_baseline": {
-    "pr": 187,
-    "sha": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
-    "branch": "codex/biomni-verified-execution",
-    "not_merged": true
+    "branch": "main",
+    "sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+    "not_merged": false,
+    "note": "Integrated eight V3.5 packages; exact source tree verified. Four successor packages released; scientific acceptance levels unchanged."
   },
   "levels": {
     "L0": "规划/未实现；不能称有可用执行能力",
@@ -2143,16 +2143,6 @@
       "review_status": "static_control_flow_review; dynamic_failure_not_yet_reproduced",
       "evidence": "34_220与221精确复审.md",
       "current_scope_assessment": "Historical candidate legacy ChatPane path; current main does not route here. Review reusable helper behavior before integrating into active ChatView; do not label active UI corrected from this PR alone."
-    },
-    {
-      "id": "CTRL-247-inplace-snapshot",
-      "pr": 247,
-      "task": "T18",
-      "priority": "P2",
-      "location": "scripts/biomni-audit/airway-input-inventory.py",
-      "problem": "Same opened inode may change between parse and separate raw hashing; actual read-byte count can diverge from initial stat",
-      "fix": "WB6A deterministic mutation reproduction and single-stream/private bounded snapshot; no execution capability claims",
-      "review_status": "preexisting_not_expanded_by_247_cli_only_assigned_WB6A"
     }
   ],
   "work_packages": [
@@ -2462,5 +2452,11 @@
     "tree": "f49c17b511381310ff81351abaacb5496f07693e",
     "evidence": "48_V34主控复审与合并.md",
     "original_execution_baseline_retained_as_history": true
+  },
+  "historical_implementation_baseline": {
+    "pr": 187,
+    "sha": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
+    "branch": "codex/biomni-verified-execution",
+    "not_merged": true
   }
 }
