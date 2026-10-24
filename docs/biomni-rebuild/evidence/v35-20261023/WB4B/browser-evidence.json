@@ -1,0 +1,93 @@
+{
+  "head": "f67d890c1b1385b4bed681913d0c9089442eb4c3",
+  "baseUrl": "http://127.0.0.1:4391",
+  "chrome": "system",
+  "steps": [
+    "01 research desktop (timeline + artifacts)",
+    "02 ZIP downloaded + per-entry bytes/SHA256 vs manifest AND seeded originals",
+    "03 report HTML popup with escaped crafted name",
+    "04 research page at 390px"
+  ],
+  "negatives": {
+    "corruptedBlob": {
+      "expected": "409 integrity copy visible",
+      "seen": true
+    },
+    "missingBlob": {
+      "expected": "404 not-found copy visible",
+      "seen": true
+    },
+    "overBudget": {
+      "status": 400,
+      "error": "archive_too_many_items",
+      "is400TooMany": true
+    },
+    "crossRunArtifact": {
+      "status": 404,
+      "error": "artifact_not_found",
+      "is404": true
+    },
+    "crossTenant": {
+      "statuses": {
+        "runDetail": 404,
+        "report": 404,
+        "singleArtifact": 404,
+        "archive": 404
+      },
+      "all404": true
+    }
+  },
+  "network": [],
+  "consoleErrors": [
+    "[owner] Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "[owner] Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[owner] Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "[owner] Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[other] Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[other] Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[other] Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[other] Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "singleArtifact": {
+    "name": "counts.tsv",
+    "bytes": 21,
+    "sha256Match": true
+  },
+  "zip": {
+    "savedAs": "downloads/wb4b-archive.zip",
+    "zipSha256": "49aa8f05906ca74aa9cb99061f58f1c7ecd6bcd699d076f933f6f6641a77bc2f",
+    "zipBytes": 1346,
+    "manifestSchema": "biogenius-artifact-archive-v1",
+    "entries": [
+      {
+        "entry": "artifact-cmvlq3mta000avytxlcd0hlc6-counts.tsv",
+        "manifestSha": "93a9d890e85902b064af8418a8e3a601e13d4e203ffaae58e31b12edf9b38f92",
+        "actualSha": "93a9d890e85902b064af8418a8e3a601e13d4e203ffaae58e31b12edf9b38f92",
+        "bytesMatch": true,
+        "matchesManifest": true,
+        "matchesSeeded": true
+      },
+      {
+        "entry": "artifact-cmvlq3mxa000bvytxwna3ympj-结果汇总<b>注入&'.txt",
+        "manifestSha": "2f844e63db28385ce4ac5820cb0f7a305c25cd0f78edb3f5cd213767d93b9c59",
+        "actualSha": "2f844e63db28385ce4ac5820cb0f7a305c25cd0f78edb3f5cd213767d93b9c59",
+        "bytesMatch": true,
+        "matchesManifest": true,
+        "matchesSeeded": true
+      },
+      {
+        "entry": "artifact-cmvlq3n0t000cvytxtiej6agu-empty.txt",
+        "manifestSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "actualSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytesMatch": true,
+        "matchesManifest": true,
+        "matchesSeeded": true
+      }
+    ],
+    "allEntriesVerified": true
+  },
+  "reportHtml": {
+    "escapedTrickyArtifactName": true,
+    "hasManifestTable": true
+  }
+}
