@@ -1,6 +1,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import React from "react";
 
@@ -83,7 +84,7 @@ describe("WB4A ResearchRunPane downloads (jsdom real mount)", () => {
   }
 
   before(async () => {
-    const requireExt = createRequire("E:/workbuddy/biogenius/wb5a-test-deps/package.json");
+    const requireExt = createRequire(resolve(process.env.BIOGENIUS_TEST_DEPS_DIR || process.cwd(), "package.json"));
     const { JSDOM } = requireExt("jsdom") as typeof import("jsdom");
     dom = new JSDOM("<!doctype html><html><body><div id='root'></div></body></html>", {
       url: "http://localhost/workbench/research",
@@ -92,7 +93,7 @@ describe("WB4A ResearchRunPane downloads (jsdom real mount)", () => {
     const g = globalThis as Record<string, unknown>;
     g.window = dom.window;
     g.document = dom.window.document;
-    g.navigator = dom.window.navigator;
+    Object.defineProperty(g, "navigator", { configurable: true, writable: true, value: dom.window.navigator });
     g.HTMLElement = dom.window.HTMLElement;
     g.self = dom.window; // next/link's use-interstruction reaches for `self`
     g.localStorage = dom.window.localStorage; // authHeaders() reads the session

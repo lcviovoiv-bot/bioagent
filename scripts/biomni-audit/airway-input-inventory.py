@@ -295,28 +295,35 @@ def _parent_identity(path: str):
         return None
 
 
-def _hash_fd(fd: int) -> str:
-    """SHA-256 of the whole file behind *fd*. Reads from offset 0 and restores
-    the original offset, so it can run after (or before) the content stream has
-    been consumed without disturbing the descriptor."""
-    h = hashlib.sha256()
-    try:
-        original = os.lseek(fd, 0, os.SEEK_CUR)
-    except OSError:
-        original = 0
-    try:
-        os.lseek(fd, 0, os.SEEK_SET)
-        while True:
-            chunk = os.read(fd, 1 << 20)
-            if not chunk:
-                break
-            h.update(chunk)
-    finally:
-        try:
-            os.lseek(fd, original, os.SEEK_SET)
-        except OSError:
-            pass
-    return h.hexdigest()
+class _HashingRawReader:
+    """Hashing proxy over the single trusted descriptor's raw byte stream.
+
+    WB6A same-snapshot rule: every byte the parser (or its gzip wrapper) pulls
+    goes through ``read`` here, so the raw SHA-256 and the *actual* number of
+    raw bytes consumed are captured during the one and only pass. The
+    descriptor is never re-traversed afterwards, so an in-place writer racing
+    the audit can no longer make the parsed content and the raw hash describe
+    two different file states.
+    """
+
+    def __init__(self, raw) -> None:
+        self._raw = raw
+        self._h = hashlib.sha256()
+        self.bytes_read = 0
+        self.saw_eof = False
+
+    def read(self, n: int = -1):
+        chunk = self._raw.read(n)
+        if chunk == b"":
+            self.saw_eof = True
+        if chunk:
+            self._h.update(chunk)
+            self.bytes_read += len(chunk)
+        return chunk
+
+    @property
+    def sha256(self) -> str:
+        return self._h.hexdigest()
 
 
 class _OpenedInput:
@@ -327,6 +334,15 @@ class _OpenedInput:
     the raw size all trace back to this one descriptor, so a swap of the path
     between check and read — or a later ``_metrics`` reopen by name — can no
     longer read a different file.
+
+    WB6A: the descriptor is single-consumption. ``content_stream`` wraps the
+    one pass in a ``_HashingRawReader`` proxy, so the parser, the raw layer
+    (bytes/SHA-256 as received on disk) and the content layer all consume the
+    same byte stream; there is no second traversal for hashing, and
+    ``raw_bytes`` is the number of bytes actually fed to the raw hash — never
+    a stale stat size. ``read_stability`` refuses the input when a post-read
+    fstat shows the inode was modified in place mid-audit (same-length
+    overwrite, truncation or append).
 
     ``open_method`` records the *actual* protection the open used so the report
     is honest about what this platform can guarantee: ``"o_nofollow"`` when the
@@ -341,25 +357,71 @@ class _OpenedInput:
         self._st = st
         self._is_gzip = is_gzip
         self.open_method = open_method
-        self._raw_sha256: Optional[str] = None
+        self._stream: Optional[_HashingRawReader] = None
 
     @property
     def raw_bytes(self) -> int:
+        # After the single pass this is the number of raw bytes actually fed to
+        # the raw hash. Before the stream exists the open-time size is the best
+        # known value (metrics only read this after consumption).
+        if self._stream is not None:
+            return self._stream.bytes_read
         return self._st.st_size
 
     @property
     def raw_sha256(self) -> str:
-        if self._raw_sha256 is None:
-            self._raw_sha256 = _hash_fd(self._fd)
-        return self._raw_sha256
+        if self._stream is None:
+            raise RuntimeError(
+                "raw hash requires the single-pass stream to be consumed first; "
+                "the descriptor is never re-traversed for hashing"
+            )
+        return self._stream.sha256
 
     def content_stream(self):
-        """Return the byte stream the parser reads. For gzip this wraps the same
-        descriptor with a decompressor; for plain text it is the descriptor."""
-        raw = os.fdopen(os.dup(self._fd), "rb")
+        """Return the byte stream the parser reads — the descriptor's one and
+        only traversal, wrapped in a hashing proxy so the raw layer is captured
+        during the same pass (for gzip the proxy sits under the decompressor:
+        raw = compressed bytes, content = decompressed bytes). A second stream
+        on one descriptor is refused: parse and hash must share one byte pass.
+        """
+        if self._stream is not None:
+            raise ValueError(
+                "input stream already consumed; parse and hash must share one "
+                f"byte pass: {os.path.basename(self.path)}"
+            )
+        raw = _HashingRawReader(os.fdopen(os.dup(self._fd), "rb"))
+        self._stream = raw
         if self._is_gzip:
             return gzip.GzipFile(fileobj=raw)
         return raw
+
+    def read_stability(self) -> Optional[str]:
+        """Auxiliary post-read check (WB6A): the descriptor must still be the
+        same inode with unchanged nlink/size/mtime as at open time. In-place
+        writes (including same-length overwrites), truncation and appends that
+        raced the single pass show up as drift and must be refused — the bytes
+        read would not describe one consistent snapshot of the file. This check
+        alone is not proof of snapshot consistency (it cannot see a same-stat
+        race); the single-pass consumption above is the primary guarantee."""
+        try:
+            end = os.fstat(self._fd)
+        except OSError as exc:
+            return f"cannot re-stat input after read: {exc}"
+        if end.st_dev != self._st.st_dev or end.st_ino != self._st.st_ino:
+            return "input inode changed while being read"
+        if end.st_nlink != self._st.st_nlink:
+            return (
+                f"input link count changed while being read "
+                f"({self._st.st_nlink} -> {end.st_nlink})"
+            )
+        if end.st_size != self._st.st_size:
+            return (
+                f"input size changed while being read "
+                f"({self._st.st_size} -> {end.st_size} bytes; truncated or appended)"
+            )
+        if end.st_mtime_ns != self._st.st_mtime_ns:
+            return "input mtime changed while being read (in-place overwrite)"
+        return None
 
     def close(self) -> None:
         try:
@@ -469,9 +531,20 @@ def _metrics(opened: "_OpenedInput", reader: "_HashingLineReader") -> dict:
     ``sha256``/``bytes`` are kept as backward-compatible aliases of the
     logical content layer.
 
-    Both layers trace back to the single trusted descriptor in ``opened``; the
-    raw size/hash are never re-derived by re-opening the path by name.
+    WB6A: both layers come from ONE single-pass read of the trusted descriptor
+    — the parser consumes the only traversal, the ``_HashingRawReader`` proxy
+    captures the raw layer during it, and ``raw_bytes`` is the number of bytes
+    actually fed to the raw hash. The descriptor is never re-read for hashing,
+    so an in-place writer between "parse" and "hash" cannot make the two
+    layers disagree; the auxiliary pre/post fstat comparison refuses the input
+    outright when it detects the inode was modified mid-read.
     """
+    problem = opened.read_stability()
+    if problem:
+        raise ValueError(
+            f"{problem}: parse and hash must describe one consistent snapshot; "
+            f"refusing: {os.path.basename(opened.path)}"
+        )
     return {
         "raw_bytes": opened.raw_bytes,
         "raw_sha256": opened.raw_sha256,
@@ -481,9 +554,11 @@ def _metrics(opened: "_OpenedInput", reader: "_HashingLineReader") -> dict:
         "bytes": reader.bytes_read,
         "open_method": opened.open_method,
         "metrics_note": (
-            "raw_* = bytes/SHA256 of the file as received on disk (compressed for .gz); "
+            "raw_* = bytes/SHA256 of the file as received on disk (compressed for .gz), "
+            "captured during the single pass the parser consumed; "
             "content_* = bytes/SHA256 of the logical plain-text stream parsed; "
-            "open_method = the actual descriptor-open protection used by this platform"
+            "open_method = the actual descriptor-open protection used by this platform; "
+            "the descriptor is never re-traversed for hashing"
         ),
     }
 

@@ -72,6 +72,7 @@ const DEFAULTS = {
   backoffInitialMs: 500,
   backoffMaxMs: 8000,
 };
+const LF_BYTE = Uint8Array.of(0x0a);
 
 export class RunEventClient {
   private readonly opts: RunEventClientOptions & typeof DEFAULTS;
@@ -180,6 +181,10 @@ export class RunEventClient {
         return;
       }
       if (!response.ok || !response.body) {
+        // Dropping the controller alone leaves a streamed error body alive
+        // while the next request reconnects. Cancel before losing ownership.
+        this.controller.abort();
+        void response.body?.cancel().catch(() => undefined);
         this.controller = null;
         this.scheduleReconnect();
         return;
@@ -203,30 +208,68 @@ export class RunEventClient {
   private async consume(body: ReadableStream<Uint8Array>, signal: AbortSignal): Promise<"terminal" | "closed" | "error"> {
     const reader = body.getReader();
     const decoder = new TextDecoder();
-    let buffer = "";
+    let frameParts: Uint8Array[] = [];
+    let frameBytes = 0;
+    let pendingLf = false;
+    const appendFramePart = (part: Uint8Array): boolean => {
+      if (part.byteLength === 0) return true;
+      frameBytes += part.byteLength;
+      if (frameBytes > this.opts.maxFrameBytes) {
+        this.fail({ code: "frame_too_large", message: `帧超过 ${this.opts.maxFrameBytes} 字节上限，停止订阅（不跳过游标）` });
+        return false;
+      }
+      frameParts.push(part);
+      return true;
+    };
     try {
       for (;;) {
         const { done, value } = await reader.read();
-        if (done) break;
-        if (this.stopped || signal.aborted) return "closed";
-        buffer += decoder.decode(value, { stream: true });
-        let boundary = buffer.indexOf("\n\n");
-        while (boundary !== -1) {
-          const frame = buffer.slice(0, boundary);
-          buffer = buffer.slice(boundary + 2);
-          if (frame.length > this.opts.maxFrameBytes) {
-            this.fail({ code: "frame_too_large", message: `帧超过 ${this.opts.maxFrameBytes} 字节上限，停止订阅（不跳过游标）` });
+        if (done) {
+          if (pendingLf && frameBytes + 1 > this.opts.maxFrameBytes) {
+            this.fail({ code: "frame_too_large", message: `不完整帧超过 ${this.opts.maxFrameBytes} 字节上限，停止订阅` });
             return "error";
           }
-          const verdict = this.dispatch(frame);
-          if (verdict === "terminal") return "terminal";
-          if (verdict === "error") return "error";
-          boundary = buffer.indexOf("\n\n");
+          break;
         }
-        if (buffer.length > this.opts.maxFrameBytes) {
-          this.fail({ code: "frame_too_large", message: `不完整帧超过 ${this.opts.maxFrameBytes} 字节上限，停止订阅` });
-          return "error";
+        if (this.stopped || signal.aborted) return "closed";
+        let start = 0;
+        let index = 0;
+        while (index < value.byteLength) {
+          if (pendingLf) {
+            if (value[index] === 0x0a) {
+              // The held LF plus this LF end a frame; neither belongs to it.
+              if (index > start && !appendFramePart(value.subarray(start, index - 1))) return "error";
+              const frameBytesBuffer = new Uint8Array(frameBytes);
+              let offset = 0;
+              for (const part of frameParts) {
+                frameBytesBuffer.set(part, offset);
+                offset += part.byteLength;
+              }
+              const frame = decoder.decode(frameBytesBuffer);
+              frameParts = [];
+              frameBytes = 0;
+              pendingLf = false;
+              index += 1;
+              start = index;
+              const verdict = this.dispatch(frame);
+              if (verdict === "terminal") return "terminal";
+              if (verdict === "error") return "error";
+              continue;
+            }
+            // The held LF was an ordinary line separator, not the blank line.
+            if (!appendFramePart(LF_BYTE)) return "error";
+            pendingLf = false;
+          }
+          if (value[index] === 0x0a) {
+            if (index > start && !appendFramePart(value.subarray(start, index))) return "error";
+            pendingLf = true;
+            index += 1;
+            start = index;
+          } else {
+            index += 1;
+          }
         }
+        if (start < value.byteLength && !appendFramePart(value.subarray(start))) return "error";
       }
       return "closed";
     } catch {
@@ -245,15 +288,16 @@ export class RunEventClient {
   private dispatch(frame: string): "continue" | "terminal" | "error" {
     let id = "";
     let type = "";
-    let data = "";
+    const dataLines: string[] = [];
     for (const rawLine of frame.split("\n")) {
       const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
       if (!line || line.startsWith(":")) continue;
       if (line.startsWith("retry:")) continue;
       if (line.startsWith("id:")) id = line.slice(3).trim();
       else if (line.startsWith("event:")) type = line.slice(6).trim();
-      else if (line.startsWith("data:")) data += (data ? "\n" : "") + line.slice(5).trimStart();
+      else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
     }
+    const data = dataLines.join("\n");
     if (!id && !type && !data) return "continue";
 
     const seq = Number(id);

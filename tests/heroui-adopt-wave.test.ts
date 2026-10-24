@@ -15,7 +15,7 @@ describe("HeroUI ADOPT wave (workbench hybrid)", () => {
     const css = read("src/app/globals.css");
     assert.match(css, /\.typography--color-muted[\s\S]*muted-foreground/);
     assert.match(css, /--background:\s*#ffffff/);
-    assert.match(css, /--accent:\s*#0284c7/);
+    assert.match(css, /--accent:\s*#edf0f0/); // Accepted Codex neutral surface token.
   });
 
   it("ADOPTs brand + SLOGAN Typography in workbench header", () => {

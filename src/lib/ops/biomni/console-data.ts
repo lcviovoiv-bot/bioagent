@@ -21,6 +21,16 @@ const C: Record<string, ConsoleColumn[]> = {
   capabilities: [{ key: "name", label: "工具" }, { key: "module", label: "模块" }, { key: "kind", label: "执行类别", format: "status" }, { key: "parameters", label: "参数数", format: "number" }],
   integrations: [{ key: "module", label: "工具模块" }, { key: "native", label: "本地调用数", format: "number" }, { key: "routed", label: "外部执行路由数", format: "number" }, { key: "status", label: "注册状态", format: "status" }],
   queries: [{ key: "kind", label: "消息类型" }, { key: "count", label: "消息数", format: "number" }],
+  notifications: [
+    { key: "id", label: "投递 ID" },
+    { key: "recipientUserId", label: "收件用户" },
+    { key: "eventKey", label: "事件键" },
+    { key: "channel", label: "渠道", format: "status" },
+    { key: "status", label: "状态", format: "status" },
+    { key: "title", label: "标题" },
+    { key: "readAt", label: "已读时间", format: "date" },
+    { key: "createdAt", label: "记录时间", format: "date" },
+  ],
 };
 
 const NO_WINDOW: ConsoleWindow = {
@@ -105,7 +115,6 @@ const unavailable: Partial<Record<AdminConsoleSection, string>> = {
   compactions: "当前没有上下文压缩事件表，无法显示压缩前后记录。",
   invitations: "当前没有组织邀请记录或邀请状态。",
   "shared-drives": "当前没有共享盘及访问控制记录。",
-  notifications: "当前没有用户通知记录；运维通知配置不能代表用户通知送达。",
   apps: "当前没有已注册应用及授权记录。",
   coupons: "当前没有优惠券发行、兑换和余额记录。",
   "prompt-debug": "当前没有经过授权与脱敏的提示词版本及调用记录。",
@@ -167,6 +176,46 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
     result = { ...empty(entry, query, "partial", "Conversation.count + Message.groupBy(role)", "只统计消息数量和角色；不读取或展示搜索词、提示词或消息正文。", C.queries),
       metrics: [{ label: "对话数", value: conversations, hint: "全量累计，不受 days 约束" }, { label: "消息数", value: messages, hint: "全量累计，不受 days 约束" }],
       rows: rows.slice(query.skip, query.skip + query.take), total: rows.length };
+  } else if (query.section === "notifications") {
+    // WB3A: real in-app delivery records. `partial`, not `implemented`: only
+    // in_app/recorded rows exist — this view must never read as external
+    // (email/SMS) delivery evidence, and the ops Feishu channel stays separate.
+    const facet = query.q
+      ? { OR: [{ title: { contains: query.q } }, { eventKey: { contains: query.q } }, { recipientUserId: { contains: query.q } }] }
+      : {};
+    const [rows, total, unread, templates] = await Promise.all([
+      db.notificationDelivery.findMany({
+        where: { ...facet, channel: "in_app", status: "recorded" },
+        orderBy: [{ id: "desc" }],
+        skip: query.skip,
+        take: query.take,
+        select: { id: true, recipientUserId: true, eventKey: true, channel: true, status: true, title: true, readAt: true, createdAt: true },
+      }),
+      db.notificationDelivery.count({ where: { ...facet, channel: "in_app", status: "recorded" } }),
+      db.notificationDelivery.count({ where: { readAt: null, channel: "in_app", status: "recorded" } }),
+      db.notificationTemplate.count(),
+    ]);
+    result = page(
+      rows,
+      query,
+      (r) => ({
+        id: r.id, recipientUserId: r.recipientUserId, eventKey: r.eventKey, channel: r.channel,
+        status: r.status, title: r.title, readAt: r.readAt ? r.readAt.toISOString() : null, createdAt: r.createdAt.toISOString(),
+      }),
+      C.notifications,
+      {
+        total,
+        availability: "partial",
+        source: "NotificationTemplate, NotificationDelivery",
+        notice: "仅站内 in-app recorded 记录；不包含邮件/短信送达证据，运维 Feishu 通知不代表用户送达。",
+        metrics: [
+          { label: "匹配投递", value: total },
+          { label: "未读", value: unread },
+          { label: "模板", value: templates },
+        ],
+      },
+      true,
+    );
   } else if (query.section === "users") {
     const where = query.q ? { OR: [{ id: { contains: query.q } }, { nickname: { contains: query.q } }, { orgName: { contains: query.q } }] } : {};
     const [rows, total] = await Promise.all([
