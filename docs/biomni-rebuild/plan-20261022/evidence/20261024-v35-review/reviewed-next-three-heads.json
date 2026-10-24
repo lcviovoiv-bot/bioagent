@@ -1,0 +1,62 @@
+{
+  "base_main": "a03ab9680cfb7da81e8a8044fc1416326673db1f",
+  "tested_tree": "65bc4ad2ab298aef3387e04da5076e0dbaa42f61",
+  "updates": [
+    {
+      "pr": 258,
+      "original_head": "c237749f8b1b8d968b0e0abdaadc1fd237f68ab4",
+      "head": "0ca8f567178bdaf178574ef2a61876917e650a7c",
+      "branch": "workbuddy/bioagent-v35-wb4a-20261023",
+      "files": [
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4A/WB4A-\u56de\u6267-20261023.md",
+        "src/components/workbench/ResearchRunPane.tsx",
+        "src/components/workbench/RunTimeline.tsx",
+        "tests/research-run-pane-downloads.test.tsx"
+      ],
+      "notes": "Controller reviewed single-subscription integration and download lifecycle; made jsdom test resolution portable. Combined archive/pane/SSE/seed safety tests: 57/57. Actual local Chrome with real local auth/storage/download routes verified ZIP entry bytes and hashes, report escaping and negative response gates."
+    },
+    {
+      "pr": 259,
+      "original_head": "8a1f69e86d5bc27385c70351308a3ddd701517ab",
+      "head": "775a652836be511c19e84284c9ccd6e825c735c3",
+      "branch": "workbuddy/bioagent-v35-wb4b-20261023",
+      "files": [
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4B/WB4B-\u56de\u6267-20261023.md",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4B/browser-evidence.json",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4B/downloads/wb4b-archive.zip",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4B/screenshots/01-research-desktop.png",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4B/screenshots/03-report-popup.png",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4B/screenshots/04-research-390.png",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4B/screenshots/05-corrupted-409.png",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4B/screenshots/06-missing-404.png",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB4B/screenshots/07-other-account-empty.png",
+        "src/lib/agent/runtime/artifact-archive.ts",
+        "tests/browser/v35-wb4/browser-evidence.mjs",
+        "tests/browser/v35-wb4/seed-output.json",
+        "tests/browser/v35-wb4/seed.mjs",
+        "tests/agent-artifact-archive.test.ts",
+        "tests/browser/v35-wb4/seed-safety.mjs",
+        "tests/browser/v35-wb4/seed-safety.test.mjs"
+      ],
+      "notes": "Controller accepts the narrowly scoped UTF-8 manifest bug fix and adds a regression that failed before and passes after it. Browser harness now asserts all denial cases and records actual network statuses. Fixture seeding refuses existing DBs, nonempty/outside roots and unsafe symlinks, uses installed Prisma CLI, and never accepts data loss. Real Chrome rerun passed all archive hashes, escaping, tamper409/missing404/budget400 and four cross-tenant404 checks. Historical delivery evidence is retained as historical; controller evidence follows in plan PR.",
+      "pre_conflict_resolution_head": "37d18fc921252161b730dcc3d52c305b972097ad",
+      "resolution_main": "59da506758c91ae51a93edc97ead1c49e2f372bd"
+    },
+    {
+      "pr": 260,
+      "original_head": "f39f8c18ae3b483ede383315191ce37145b44351",
+      "head": "c6bbb0f6a81e527342912e6e6a213b6bbac3371d",
+      "branch": "workbuddy/bioagent-v35-wb6b-20261023",
+      "files": [
+        "docs/biomni-rebuild/evidence/v35-20261023/WB6B/WB6B-\u56de\u6267-20261023.md",
+        "scripts/tianhe-yh-smoke.sh",
+        "scripts/tianhe-yh-smoke.ts",
+        "tests/fixtures/v35-tianhe-smoke/fake-ssh.ts",
+        "tests/tianhe-yh-smoke.test.ts",
+        "src/lib/hpc/gateway.ts",
+        "tests/fixtures/v35-tianhe-smoke/no-factory.ts"
+      ],
+      "notes": "Controller fixes implicit yhbatch retry, durable exclusive intent before remote writes, unknown-result preservation, probe evidence preservation and honest scheduler rejection classification. Required pure transport test seam cannot fall back to credential resolution or SSH spawning; fake fixtures must resolve within the fixture root and export a callable factory. Local fake-only tests and build recorded in controller review; no real Tianhe verification. An interrupted earlier synthetic fake.invalid test reached the production transport call path before isolation; no real credentials or confirmed remote connection/job evidence; not counted as RED."
+    }
+  ]
+}
