@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
-  "captured_at": "2026-10-23",
-  "revision": "V3.5-twelve-package-dispatch",
+  "schema_version": 4,
+  "captured_at": "2026-10-24",
+  "revision": "V3.7",
   "scope": "T00-T38 / A01-A17 frozen unchanged",
   "open_findings": [
     {
@@ -81,14 +81,108 @@
       "current_scope_assessment": "Historical candidate legacy ChatPane path; current main does not route here. Review reusable helper behavior before integrating into active ChatView; do not label active UI corrected from this PR alone."
     },
     {
-      "id": "CTRL-247-inplace-snapshot",
-      "pr": 247,
-      "task": "T18",
+      "id": "CTRL-263-binding",
+      "task": "T19",
+      "pr": 263,
+      "priority": "P1",
+      "location": "src/lib/agent/runtime/reference-mounts.ts:319",
+      "problem": "Approved binding set not reconciled with snapshot",
+      "repro": "See exact-head formal review and task WB5R",
+      "fix": "agents/v37/WB5R.md",
+      "head_sha": "a9b8635c20c336f5cdfd87df7e8049208f804dcc",
+      "owner": "WB5R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-263-isolation",
+      "task": "T19",
+      "pr": 263,
+      "priority": "P1",
+      "location": "src/lib/agent/runtime/reference-mounts.ts:274",
+      "problem": "No-op consumer string can self-certify isolation",
+      "repro": "See exact-head formal review and task WB5R",
+      "fix": "agents/v37/WB5R.md",
+      "head_sha": "a9b8635c20c336f5cdfd87df7e8049208f804dcc",
+      "owner": "WB5R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-263-dispatch",
+      "task": "T24",
+      "pr": 263,
+      "priority": "P1",
+      "location": "services/biomni-worker/adapter.ts:102",
+      "problem": "execution=a1 plus native tool bypasses mount rejection",
+      "repro": "See exact-head formal review and task WB5R",
+      "fix": "agents/v37/WB5R.md",
+      "head_sha": "a9b8635c20c336f5cdfd87df7e8049208f804dcc",
+      "owner": "WB5R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-264-isolation",
+      "task": "T26",
+      "pr": 264,
+      "priority": "P1",
+      "location": "tests/go-authoritative-caller-matrix.test.ts:4",
+      "problem": "Static DB imports capture inherited DB before temporary URL",
+      "repro": "See exact-head formal review and task WB3R",
+      "fix": "agents/v37/WB3R.md",
+      "head_sha": "46300dc71bf8dedadc38eb2acdda24dba8f19655",
+      "owner": "WB3R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-264-go-replay",
+      "task": "T26",
+      "pr": 264,
+      "priority": "P1",
+      "location": "control/internal/billing/wallet.go:61",
+      "problem": "Fake replay differs from actual duplicate freeze semantics",
+      "repro": "See exact-head formal review and task WB4R",
+      "fix": "agents/v37/WB4R.md",
+      "head_sha": "46300dc71bf8dedadc38eb2acdda24dba8f19655",
+      "owner": "WB4R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-265-ui-evidence",
+      "task": "T23",
+      "pr": 265,
       "priority": "P2",
-      "location": "scripts/biomni-audit/airway-input-inventory.py",
-      "problem": "Same opened inode may change between parse and separate raw hashing; actual read-byte count can diverge from initial stat",
-      "fix": "WB6A deterministic mutation reproduction and single-stream/private bounded snapshot; no execution capability claims",
-      "review_status": "preexisting_not_expanded_by_247_cli_only_assigned_WB6A"
+      "location": "src/components/workbench/native-ui.tsx:116",
+      "problem": "Soft chip drops status color; active browser probes false but pass",
+      "repro": "See exact-head formal review and task WB2R",
+      "fix": "agents/v37/WB2R.md",
+      "head_sha": "3f99579b49ce3b7060c0357862607cd9030eae80",
+      "owner": "WB2R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-266-browser",
+      "task": "T23",
+      "pr": 266,
+      "priority": "P2",
+      "location": "tests/browser/v35-wb1/browser-evidence.mjs:151",
+      "problem": "Zero-request double submit and missing race scenarios not asserted",
+      "repro": "See exact-head formal review and task WB1R",
+      "fix": "agents/v37/WB1R.md",
+      "head_sha": "912460b4f008a9e28ce2dbf6be2352d1236e48bc",
+      "owner": "WB1R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-266-seed",
+      "task": "T23",
+      "pr": 266,
+      "priority": "P1",
+      "location": "tests/browser/v35-wb1/seed.mjs:22",
+      "problem": "Arbitrary existing file DB accepted with accept-data-loss",
+      "repro": "See exact-head formal review and task WB1R",
+      "fix": "agents/v37/WB1R.md",
+      "head_sha": "912460b4f008a9e28ce2dbf6be2352d1236e48bc",
+      "owner": "WB1R",
+      "review_status": "open; not executed against production or inherited DB"
     }
   ],
   "closed_or_improved": [
@@ -161,9 +255,17 @@
   },
   "dispatches": [
     {
+      "id": "WB1R",
       "owner": "WorkBuddy-1",
-      "id": "WB1A",
       "state": "assigned_awaiting_ack",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "document": "agents/v37/WB1R.md",
+      "exclusive_roots": [
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "tests/biomni-active-clarification.test.tsx",
+        "tests/browser/v35-wb1/",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB1R/"
+      ],
       "canonical_tasks": [
         "T05",
         "T23"
@@ -172,157 +274,167 @@
         "W07",
         "W13"
       ],
-      "document": "agents/v35/WB1A.md",
-      "exclusive_roots": [
-        "src/lib/agent/dialogue-policy.ts",
-        "src/lib/agent/engine.ts",
-        "tests/dialogue-policy.test.ts",
-        "tests/chat-clarification-dynamic-boundary.test.ts",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB1A/"
-      ],
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "branch_proposal": "workbuddy/bioagent-v35-wb1a-20261023",
-      "pr_base_branch": "main",
-      "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
-      "depends_on": []
+      "branch_proposal": "workbuddy/bioagent-v35-wb1b-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": 266,
+      "reviewed_candidate_head": "912460b4f008a9e28ce2dbf6be2352d1236e48bc"
     },
     {
+      "id": "WB2R",
       "owner": "WorkBuddy-2",
-      "id": "WB2A",
       "state": "assigned_awaiting_ack",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "document": "agents/v37/WB2R.md",
+      "exclusive_roots": [
+        "src/app/globals.css",
+        "package.json",
+        "package-lock.json",
+        "pnpm-lock.yaml",
+        "tests/heroui-login.test.ts",
+        "tests/heroui-adopt-wave.test.ts",
+        "tests/heroui-removal.test.ts",
+        "tests/workbench-native-ui.test.tsx",
+        "src/components/workbench/ChatPane.tsx",
+        "src/components/workbench/Workbench.tsx",
+        "src/components/workbench/WorkflowPipeline.tsx",
+        "src/components/workbench/PlanSummaryList.tsx",
+        "src/components/workbench/PlanPane.tsx",
+        "src/components/workbench/PipelineCatalog.tsx",
+        "src/components/workbench/JobsPane.tsx",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB2B/",
+        "src/components/workbench/native-ui.tsx",
+        "tests/browser/v35-wb2/",
+        "tests/native-workbench-primitives.test.tsx",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB2R/"
+      ],
       "canonical_tasks": [
         "T23"
       ],
       "canonical_packages": [
         "W13"
       ],
-      "document": "agents/v35/WB2A.md",
-      "exclusive_roots": [
-        "src/components/auth/login-panel.tsx",
-        "src/app/login/page.tsx",
-        "src/app/forgot-password/page.tsx",
-        "tests/auth-native-ui.test.tsx",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB2A/"
-      ],
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "branch_proposal": "workbuddy/bioagent-v35-wb2a-20261023",
-      "pr_base_branch": "main",
-      "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
-      "depends_on": []
+      "branch_proposal": "workbuddy/bioagent-v35-wb2b-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": 265,
+      "reviewed_candidate_head": "3f99579b49ce3b7060c0357862607cd9030eae80"
     },
     {
+      "id": "WB3R",
       "owner": "WorkBuddy-3",
-      "id": "WB3A",
       "state": "assigned_awaiting_ack",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "document": "agents/v37/WB3R.md",
+      "exclusive_roots": [
+        "tests/go-authoritative-caller-matrix.test.ts",
+        "src/lib/billing/plan-confirm-freeze.ts",
+        "src/lib/agent/runtime/billing.ts",
+        "src/lib/payments/control-credit.ts",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB3R/"
+      ],
       "canonical_tasks": [
-        "T29",
+        "T26",
+        "T28"
+      ],
+      "canonical_packages": [
+        "W03",
+        "W16"
+      ],
+      "branch_proposal": "workbuddy/bioagent-v35-wb3b-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": 264,
+      "reviewed_candidate_head": "46300dc71bf8dedadc38eb2acdda24dba8f19655"
+    },
+    {
+      "id": "WB4R",
+      "owner": "WorkBuddy-4",
+      "state": "assigned_awaiting_ack",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "document": "agents/v37/WB4R.md",
+      "exclusive_roots": [
+        "control/internal/billing/wallet.go",
+        "control/internal/billing/handler.go",
+        "control/internal/billing/errors.go",
+        "control/internal/billing/wallet_test.go",
+        "control/internal/billing/service_auth_test.go",
+        "control/internal/billing/freeze_replay_test.go",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB4R/"
+      ],
+      "canonical_tasks": [
+        "T26",
+        "T28"
+      ],
+      "canonical_packages": [
+        "W03",
+        "W16"
+      ],
+      "branch_proposal": "workbuddy/bioagent-v37-wb4r-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": null,
+      "reviewed_candidate_head": null
+    },
+    {
+      "id": "WB5R",
+      "owner": "WorkBuddy-5",
+      "state": "assigned_awaiting_ack",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "document": "agents/v37/WB5R.md",
+      "exclusive_roots": [
+        "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+        "src/lib/references/registry.ts",
+        "src/lib/references/readonly-mount.ts",
+        "services/biomni-worker/worker.ts",
+        "services/biomni-worker/adapter.ts",
+        "src/lib/agent/runtime/reference-mounts.ts",
+        "tests/agent-runtime-reference-mounts.test.ts",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB5B/",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB5R/"
+      ],
+      "canonical_tasks": [
+        "T19",
+        "T24"
+      ],
+      "canonical_packages": [
+        "W10",
+        "W13"
+      ],
+      "branch_proposal": "workbuddy/bioagent-v35-wb5b-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": 263,
+      "reviewed_candidate_head": "a9b8635c20c336f5cdfd87df7e8049208f804dcc"
+    },
+    {
+      "id": "WB6R",
+      "owner": "WorkBuddy-6",
+      "state": "assigned_awaiting_ack",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "document": "agents/v37/WB6R.md",
+      "exclusive_roots": [
+        ".github/workflows/agent-guards.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/public-brand.yml",
+        ".github/workflows/sku-matrix.yml",
+        "scripts/check-reviewed-ci-coverage.mjs",
+        "tests/reviewed-ci-coverage.test.ts",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB6R/"
+      ],
+      "canonical_tasks": [
+        "T28",
         "T38"
       ],
       "canonical_packages": [
-        "W17",
-        "W16"
+        "W16",
+        "W17"
       ],
-      "document": "agents/v35/WB3A.md",
-      "exclusive_roots": [
-        "prisma/schema.prisma",
-        "prisma/sql/20261023_notification_inbox_v1.sql",
-        "scripts/apply-biomni-schema.py",
-        "src/lib/notifications/service.ts",
-        "src/app/api/notifications/route.ts",
-        "src/app/api/notifications/[id]/route.ts",
-        "src/app/api/ops/biomni/notification-templates/route.ts",
-        "src/app/api/ops/biomni/notification-deliveries/route.ts",
-        "src/lib/ops/biomni/catalog.ts",
-        "src/lib/ops/biomni/console-data.ts",
-        "tests/notifications-api.test.ts",
-        "tests/test_notification_migration.py",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB3A/"
-      ],
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "branch_proposal": "workbuddy/bioagent-v35-wb3a-20261023",
-      "pr_base_branch": "main",
-      "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
-      "depends_on": []
-    },
-    {
-      "owner": "WorkBuddy-4",
-      "id": "WB4A",
-      "state": "blocked",
-      "canonical_tasks": [
-        "T14",
-        "T16",
-        "T23"
-      ],
-      "canonical_packages": [
-        "W09",
-        "W15",
-        "W13"
-      ],
-      "document": "agents/v35/WB4A.md",
-      "exclusive_roots": [
-        "src/components/workbench/ResearchRunPane.tsx",
-        "tests/research-run-pane-downloads.test.tsx",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB4A/"
-      ],
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "branch_proposal": "workbuddy/bioagent-v35-wb4a-20261023",
-      "pr_base_branch": "main",
-      "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
-      "depends_on": [
-        "WB5A"
-      ]
-    },
-    {
-      "owner": "WorkBuddy-5",
-      "id": "WB5A",
-      "state": "assigned_awaiting_ack",
-      "canonical_tasks": [
-        "T14",
-        "T23"
-      ],
-      "canonical_packages": [
-        "W09",
-        "W13"
-      ],
-      "document": "agents/v35/WB5A.md",
-      "exclusive_roots": [
-        "src/lib/agent/use-run-events.ts",
-        "src/lib/agent/run-event-client.ts",
-        "src/components/workbench/RunTimeline.tsx",
-        "tests/run-timeline-client.test.ts",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB5A/"
-      ],
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "branch_proposal": "workbuddy/bioagent-v35-wb5a-20261023",
-      "pr_base_branch": "main",
-      "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
-      "depends_on": []
-    },
-    {
-      "owner": "WorkBuddy-6",
-      "id": "WB6A",
-      "state": "assigned_awaiting_ack",
-      "canonical_tasks": [
-        "T17",
-        "T18"
-      ],
-      "canonical_packages": [
-        "W08",
-        "W09"
-      ],
-      "document": "agents/v35/WB6A.md",
-      "exclusive_roots": [
-        "scripts/biomni-audit/airway-input-inventory.py",
-        "tests/test_airway_input_inventory.py",
-        "src/lib/agent/airway-freeze.ts",
-        "tests/airway-freeze.test.ts",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB6A/"
-      ],
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "branch_proposal": "workbuddy/bioagent-v35-wb6a-20261023",
-      "pr_base_branch": "main",
-      "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
-      "depends_on": []
+      "branch_proposal": "workbuddy/bioagent-v37-wb6r-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": null,
+      "reviewed_candidate_head": null
     },
     {
       "id": "QC-DIALOGUE-01R",
@@ -414,7 +526,6 @@
     }
   ],
   "coordinator_exclusive": [
-    ".github/workflows/agent-guards.yml",
     "docs/biomni-rebuild/plan-20261022/",
     "src/lib/agent/runtime/store.ts",
     "src/lib/auth.ts",
@@ -468,7 +579,7 @@
     "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-5/",
     "docs/biomni-rebuild/evidence/review-v30-20261023/workbuddy-6/"
   ],
-  "branch_policy": "V3.5 fresh branches from frozen post-review main; dependent packages wait for coordinator-signed updated base. Auto push [skip ci], coordinator serial exact-head auto merge.",
+  "branch_policy": "V3.7 exact main base 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7; update own reviewed PR without force; preserve other lanes; explicit integration gates and re-signed SHA before combination. Controller serial exact-head merge; self-hosted CI only.",
   "id_collision": "PR199 W09 means dispatch but canonical W09 means science; PR200 W12 means entitlement but canonical W12 means governance. WB/QC IDs are dispatch IDs only; original T and W semantics retained.",
   "closed_findings": [
     {
@@ -1152,9 +1263,20 @@
       "review_evidence": "47_V31交付复核与六包推进.md",
       "closure_main": "67553d5183a18710f713d6b20aea49c08f604c03",
       "closure_evidence": "48_V34主控复审与合并.md"
+    },
+    {
+      "id": "CTRL-247-inplace-snapshot",
+      "pr": 247,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py",
+      "problem": "Same opened inode may change between parse and separate raw hashing; actual read-byte count can diverge from initial stat",
+      "fix": "WB6A deterministic mutation reproduction and single-stream/private bounded snapshot; no execution capability claims",
+      "review_status": "preexisting_not_expanded_by_247_cli_only_assigned_WB6A",
+      "closed_by": "PR253 same-inode snapshot review; local Python regression only"
     }
   ],
-  "last_update_at": "2026-10-23T23:28:47+08:00",
+  "last_update_at": "2026-10-24",
   "wb01_receipt": {
     "owner": "WorkBuddy",
     "receipt_at": "2026-10-22T14:45:00+08:00",
@@ -2596,6 +2718,526 @@
           "start_rule": "46号优先，暂停V3.1后继包，先回执再单包修原PR；适用本地检查通过可自动push[skip ci]；主控精确复审后自动merge。"
         }
       ]
+    },
+    {
+      "date": "2026-10-24",
+      "reason": "V3.5 eight reviewed deliveries; four successor packages released",
+      "dispatches": [
+        {
+          "owner": "WorkBuddy-1",
+          "id": "WB1A",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T05",
+            "T23"
+          ],
+          "canonical_packages": [
+            "W07",
+            "W13"
+          ],
+          "document": "agents/v35/WB1A.md",
+          "exclusive_roots": [
+            "src/lib/agent/dialogue-policy.ts",
+            "src/lib/agent/engine.ts",
+            "tests/dialogue-policy.test.ts",
+            "tests/chat-clarification-dynamic-boundary.test.ts",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB1A/"
+          ],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "branch_proposal": "workbuddy/bioagent-v35-wb1a-20261023",
+          "pr_base_branch": "main",
+          "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
+          "depends_on": []
+        },
+        {
+          "owner": "WorkBuddy-2",
+          "id": "WB2A",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T23"
+          ],
+          "canonical_packages": [
+            "W13"
+          ],
+          "document": "agents/v35/WB2A.md",
+          "exclusive_roots": [
+            "src/components/auth/login-panel.tsx",
+            "src/app/login/page.tsx",
+            "src/app/forgot-password/page.tsx",
+            "tests/auth-native-ui.test.tsx",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB2A/"
+          ],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "branch_proposal": "workbuddy/bioagent-v35-wb2a-20261023",
+          "pr_base_branch": "main",
+          "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
+          "depends_on": []
+        },
+        {
+          "owner": "WorkBuddy-3",
+          "id": "WB3A",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T29",
+            "T38"
+          ],
+          "canonical_packages": [
+            "W17",
+            "W16"
+          ],
+          "document": "agents/v35/WB3A.md",
+          "exclusive_roots": [
+            "prisma/schema.prisma",
+            "prisma/sql/20261023_notification_inbox_v1.sql",
+            "scripts/apply-biomni-schema.py",
+            "src/lib/notifications/service.ts",
+            "src/app/api/notifications/route.ts",
+            "src/app/api/notifications/[id]/route.ts",
+            "src/app/api/ops/biomni/notification-templates/route.ts",
+            "src/app/api/ops/biomni/notification-deliveries/route.ts",
+            "src/lib/ops/biomni/catalog.ts",
+            "src/lib/ops/biomni/console-data.ts",
+            "tests/notifications-api.test.ts",
+            "tests/test_notification_migration.py",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB3A/"
+          ],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "branch_proposal": "workbuddy/bioagent-v35-wb3a-20261023",
+          "pr_base_branch": "main",
+          "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
+          "depends_on": []
+        },
+        {
+          "owner": "WorkBuddy-4",
+          "id": "WB4A",
+          "state": "blocked",
+          "canonical_tasks": [
+            "T14",
+            "T16",
+            "T23"
+          ],
+          "canonical_packages": [
+            "W09",
+            "W15",
+            "W13"
+          ],
+          "document": "agents/v35/WB4A.md",
+          "exclusive_roots": [
+            "src/components/workbench/ResearchRunPane.tsx",
+            "tests/research-run-pane-downloads.test.tsx",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB4A/"
+          ],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "branch_proposal": "workbuddy/bioagent-v35-wb4a-20261023",
+          "pr_base_branch": "main",
+          "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
+          "depends_on": [
+            "WB5A"
+          ]
+        },
+        {
+          "owner": "WorkBuddy-5",
+          "id": "WB5A",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T14",
+            "T23"
+          ],
+          "canonical_packages": [
+            "W09",
+            "W13"
+          ],
+          "document": "agents/v35/WB5A.md",
+          "exclusive_roots": [
+            "src/lib/agent/use-run-events.ts",
+            "src/lib/agent/run-event-client.ts",
+            "src/components/workbench/RunTimeline.tsx",
+            "tests/run-timeline-client.test.ts",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB5A/"
+          ],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "branch_proposal": "workbuddy/bioagent-v35-wb5a-20261023",
+          "pr_base_branch": "main",
+          "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
+          "depends_on": []
+        },
+        {
+          "owner": "WorkBuddy-6",
+          "id": "WB6A",
+          "state": "assigned_awaiting_ack",
+          "canonical_tasks": [
+            "T17",
+            "T18"
+          ],
+          "canonical_packages": [
+            "W08",
+            "W09"
+          ],
+          "document": "agents/v35/WB6A.md",
+          "exclusive_roots": [
+            "scripts/biomni-audit/airway-input-inventory.py",
+            "tests/test_airway_input_inventory.py",
+            "src/lib/agent/airway-freeze.ts",
+            "tests/airway-freeze.test.ts",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB6A/"
+          ],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "branch_proposal": "workbuddy/bioagent-v35-wb6a-20261023",
+          "pr_base_branch": "main",
+          "start_rule": "49号V3.5；先精确回执；依赖未集成不得写入；主控复审后自动merge。",
+          "depends_on": []
+        },
+        {
+          "id": "QC-DIALOGUE-01R",
+          "owner": "Qclaw-1",
+          "state": "released",
+          "canonical_tasks": [
+            "T23"
+          ],
+          "canonical_packages": [
+            "W13"
+          ],
+          "document": "agents/Qclaw-1.md",
+          "exclusive_roots": [],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
+          "branch_proposal": "qclaw/bioagent-dialogue-ui-20261023",
+          "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+          "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
+          "patch_start_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
+          "delivered_pr": 220,
+          "delivered_head": "fc4bf79aef03d6eedf79b48d2e7ae6aba515d667",
+          "branch": "qclaw/bioagent-dialogue-ui-20261023",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/220",
+          "review_status": "PR220 source delivery retained for questionnaire/stream reuse; legacy ChatPane not reachable from current main routes; no further legacy-route feature work assigned",
+          "previous_exclusive_roots": [
+            "src/components/workbench/ChatPane.tsx",
+            "src/components/workbench/ClarificationQuestionnaire.tsx",
+            "src/lib/agent/stream-client.ts",
+            "tests/clarification-questionnaire.test.tsx",
+            "tests/clarification-client.test.ts",
+            "docs/biomni-rebuild/evidence/dialogue-20261023/qclaw.md",
+            "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-1/"
+          ],
+          "release_reason": "User explicitly cancelled all Qclaw assignments on2026-10-23"
+        },
+        {
+          "id": "QC-UI-02",
+          "owner": "Qclaw-2",
+          "state": "released",
+          "canonical_tasks": [
+            "T23",
+            "T24"
+          ],
+          "canonical_packages": [
+            "W13"
+          ],
+          "document": "agents/Qclaw-2.md",
+          "exclusive_roots": [],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
+          "branch_proposal": "qclaw/bioagent-workbench-native-ui-20261023",
+          "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+          "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
+          "release_reason": "User explicitly cancelled all Qclaw assignments on2026-10-23",
+          "review_evidence": "43_UI实际入口与重复派工纠正.md",
+          "previous_exclusive_roots": []
+        },
+        {
+          "id": "QC-UI-03",
+          "owner": "Qclaw-3",
+          "state": "released",
+          "canonical_tasks": [
+            "T23",
+            "T33"
+          ],
+          "canonical_packages": [
+            "W13",
+            "W12"
+          ],
+          "document": "agents/Qclaw-3.md",
+          "exclusive_roots": [],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
+          "branch_proposal": "qclaw/bioagent-theme-auth-native-20261023",
+          "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+          "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
+          "branch": "qclaw/bioagent-theme-auth-native-20261023",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/222",
+          "delivered_pr": 222,
+          "delivered_head": "40659900a2adae051b2b24e97a493f9205a06210",
+          "previous_exclusive_roots": [
+            "src/components/auth/login-panel.tsx",
+            "src/app/forgot-password/page.tsx",
+            "src/app/globals.css",
+            "tests/auth-native-ui.test.tsx",
+            "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-3/"
+          ],
+          "release_reason": "User explicitly cancelled all Qclaw assignments on2026-10-23"
+        }
+      ]
+    },
+    {
+      "date": "2026-10-24",
+      "dispatches": [
+        {
+          "id": "WB1B",
+          "owner": "WorkBuddy-1",
+          "state": "assigned_awaiting_ack",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "document": "agents/v35/WB1B.md",
+          "exclusive_roots": [
+            "src/components/workbench/biomni/BiomniWorkbench.tsx",
+            "tests/biomni-active-clarification.test.tsx",
+            "tests/browser/v35-wb1/",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB1B/"
+          ],
+          "canonical_tasks": [
+            "T05",
+            "T23"
+          ],
+          "canonical_packages": [
+            "W07",
+            "W13"
+          ],
+          "ack_evidence": null,
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4"
+        },
+        {
+          "id": "WB2B",
+          "owner": "WorkBuddy-2",
+          "state": "assigned_awaiting_ack",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "document": "agents/v35/WB2B.md",
+          "exclusive_roots": [
+            "src/app/globals.css",
+            "package.json",
+            "package-lock.json",
+            "pnpm-lock.yaml",
+            "tests/heroui-login.test.ts",
+            "tests/heroui-adopt-wave.test.ts",
+            "tests/heroui-removal.test.ts",
+            "tests/workbench-native-ui.test.tsx",
+            "src/components/workbench/ChatPane.tsx",
+            "src/components/workbench/Workbench.tsx",
+            "src/components/workbench/WorkflowPipeline.tsx",
+            "src/components/workbench/PlanSummaryList.tsx",
+            "src/components/workbench/PlanPane.tsx",
+            "src/components/workbench/PipelineCatalog.tsx",
+            "src/components/workbench/JobsPane.tsx",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB2B/"
+          ],
+          "canonical_tasks": [
+            "T23"
+          ],
+          "canonical_packages": [
+            "W13"
+          ],
+          "ack_evidence": null,
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4"
+        },
+        {
+          "id": "WB3B",
+          "owner": "WorkBuddy-3",
+          "state": "assigned_awaiting_ack",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "document": "agents/v35/WB3B.md",
+          "exclusive_roots": [
+            "src/lib/billing/plan-confirm-freeze.ts",
+            "src/lib/agent/runtime/billing.ts",
+            "src/lib/payments/control-credit.ts",
+            "tests/go-authoritative-caller-matrix.test.ts",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB3B/"
+          ],
+          "canonical_tasks": [
+            "T26",
+            "T28"
+          ],
+          "canonical_packages": [
+            "W03",
+            "W16"
+          ],
+          "ack_evidence": null,
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4"
+        },
+        {
+          "id": "WB4B",
+          "owner": "WorkBuddy-4",
+          "state": "completed",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "document": "agents/v35/WB4B.md",
+          "exclusive_roots": [
+            "tests/browser/v35-wb4/",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB4B/"
+          ],
+          "canonical_tasks": [
+            "T16",
+            "T38"
+          ],
+          "canonical_packages": [
+            "W15",
+            "W16"
+          ],
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/259",
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "branch": "workbuddy/bioagent-v35-wb4b-20261023",
+          "reviewed_head": "775a652836be511c19e84284c9ccd6e825c735c3",
+          "merge_sha": "1dc4d3c15cde23dd6699d94d9ca96fdd3364d5a0",
+          "review_evidence": "51_V35八包主控复审与合并.md",
+          "controller_review_worktree": "D:/Bioserver/v35-review-20261024",
+          "author_worktree": "not_reported"
+        },
+        {
+          "id": "WB5B",
+          "owner": "WorkBuddy-5",
+          "state": "assigned_awaiting_ack",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "document": "agents/v35/WB5B.md",
+          "exclusive_roots": [
+            "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+            "src/lib/references/registry.ts",
+            "src/lib/references/readonly-mount.ts",
+            "services/biomni-worker/worker.ts",
+            "services/biomni-worker/adapter.ts",
+            "src/lib/agent/runtime/reference-mounts.ts",
+            "tests/agent-runtime-reference-mounts.test.ts",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB5B/"
+          ],
+          "canonical_tasks": [
+            "T19",
+            "T24"
+          ],
+          "canonical_packages": [
+            "W10",
+            "W13"
+          ],
+          "ack_evidence": null,
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4"
+        },
+        {
+          "id": "WB6B",
+          "owner": "WorkBuddy-6",
+          "state": "completed",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "document": "agents/v35/WB6B.md",
+          "exclusive_roots": [
+            "scripts/tianhe-yh-smoke.ts",
+            "scripts/tianhe-yh-smoke.sh",
+            "tests/tianhe-yh-smoke.test.ts",
+            "tests/fixtures/v35-tianhe-smoke/",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB6B/"
+          ],
+          "canonical_tasks": [
+            "T22"
+          ],
+          "canonical_packages": [
+            "W10"
+          ],
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/260",
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "branch": "workbuddy/bioagent-v35-wb6b-20261023",
+          "reviewed_head": "c6bbb0f6a81e527342912e6e6a213b6bbac3371d",
+          "merge_sha": "1ccce71c52c11990042bae68488c0ae3a1c6890b",
+          "review_evidence": "51_V35八包主控复审与合并.md",
+          "controller_review_worktree": "D:/Bioserver/v35-review-20261024",
+          "author_worktree": "not_reported"
+        },
+        {
+          "id": "QC-DIALOGUE-01R",
+          "owner": "Qclaw-1",
+          "state": "released",
+          "canonical_tasks": [
+            "T23"
+          ],
+          "canonical_packages": [
+            "W13"
+          ],
+          "document": "agents/Qclaw-1.md",
+          "exclusive_roots": [],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
+          "branch_proposal": "qclaw/bioagent-dialogue-ui-20261023",
+          "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+          "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
+          "patch_start_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
+          "delivered_pr": 220,
+          "delivered_head": "fc4bf79aef03d6eedf79b48d2e7ae6aba515d667",
+          "branch": "qclaw/bioagent-dialogue-ui-20261023",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/220",
+          "review_status": "PR220 source delivery retained for questionnaire/stream reuse; legacy ChatPane not reachable from current main routes; no further legacy-route feature work assigned",
+          "previous_exclusive_roots": [
+            "src/components/workbench/ChatPane.tsx",
+            "src/components/workbench/ClarificationQuestionnaire.tsx",
+            "src/lib/agent/stream-client.ts",
+            "tests/clarification-questionnaire.test.tsx",
+            "tests/clarification-client.test.ts",
+            "docs/biomni-rebuild/evidence/dialogue-20261023/qclaw.md",
+            "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-1/"
+          ],
+          "release_reason": "User explicitly cancelled all Qclaw assignments on2026-10-23"
+        },
+        {
+          "id": "QC-UI-02",
+          "owner": "Qclaw-2",
+          "state": "released",
+          "canonical_tasks": [
+            "T23",
+            "T24"
+          ],
+          "canonical_packages": [
+            "W13"
+          ],
+          "document": "agents/Qclaw-2.md",
+          "exclusive_roots": [],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
+          "branch_proposal": "qclaw/bioagent-workbench-native-ui-20261023",
+          "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+          "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
+          "release_reason": "User explicitly cancelled all Qclaw assignments on2026-10-23",
+          "review_evidence": "43_UI实际入口与重复派工纠正.md",
+          "previous_exclusive_roots": []
+        },
+        {
+          "id": "QC-UI-03",
+          "owner": "Qclaw-3",
+          "state": "released",
+          "canonical_tasks": [
+            "T23",
+            "T33"
+          ],
+          "canonical_packages": [
+            "W13",
+            "W12"
+          ],
+          "document": "agents/Qclaw-3.md",
+          "exclusive_roots": [],
+          "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+          "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
+          "branch_proposal": "qclaw/bioagent-theme-auth-native-20261023",
+          "shared_protocol_commit": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+          "start_rule": "45号优先：分工已撤销，停止申领/开发/推送/合并；已有交付保留供主控审查，不自动删除。",
+          "branch": "qclaw/bioagent-theme-auth-native-20261023",
+          "ack_evidence": "https://github.com/lcviovoiv-bot/BioGenius/pull/222",
+          "delivered_pr": 222,
+          "delivered_head": "40659900a2adae051b2b24e97a493f9205a06210",
+          "previous_exclusive_roots": [
+            "src/components/auth/login-panel.tsx",
+            "src/app/forgot-password/page.tsx",
+            "src/app/globals.css",
+            "tests/auth-native-ui.test.tsx",
+            "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-3/"
+          ],
+          "release_reason": "User explicitly cancelled all Qclaw assignments on2026-10-23"
+        }
+      ],
+      "reason": "Four successor delivery candidates reviewed with blocking findings; six nonoverlapping corrective packages"
     }
   ],
   "verification_history": [
@@ -3165,8 +3807,8 @@
       "base_branch": "main"
     }
   },
-  "latest_delivery_review_status": "V3.4 seven candidates merged exact-head; V3.5 twelve packages published awaiting real acknowledgment",
-  "active_configuration": "50_十二包任务配置.json",
+  "latest_delivery_review_status": "Eight V3.5 accepted/merged. PR263-266 delivered but not accepted; exact-head COMMENT reviews posted with blockers. PR237 self-hosted workflow switch merged; G0 remains open pending all integrated-head coverage.",
+  "active_configuration": "54_六包退修与集成配置.json",
   "delivery_receipts": {
     "WB-DIALOGUE-01R": {
       "state": "awaiting_review",
@@ -3294,7 +3936,7 @@
     "retired_owner": "Hermes",
     "review_document": "34_220与221精确复审.md"
   },
-  "execution_wave": "V3.5-six-owners-twelve-queued-packages",
+  "execution_wave": "V3.7-six-review-followups",
   "main_merge_20261023": {
     "head": "2cf55633708cf5b1fd02153eb925ddd8cded4779",
     "merged_prs": [
@@ -3693,46 +4335,21 @@
   },
   "dispatch_queue": [
     {
-      "id": "WB1A",
+      "id": "WB1R",
       "owner": "WorkBuddy-1",
       "state": "assigned_awaiting_ack",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
       "requires_resigned_base": false,
       "depends_on": [],
-      "document": "agents/v35/WB1A.md",
-      "exclusive_roots": [
-        "src/lib/agent/dialogue-policy.ts",
-        "src/lib/agent/engine.ts",
-        "tests/dialogue-policy.test.ts",
-        "tests/chat-clarification-dynamic-boundary.test.ts",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB1A/"
+      "integration_gates": [
+        "WB2R"
       ],
-      "canonical_tasks": [
-        "T05",
-        "T23"
-      ],
-      "canonical_packages": [
-        "W07",
-        "W13"
-      ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb1a-20261023",
-      "ack_evidence": null
-    },
-    {
-      "id": "WB1B",
-      "owner": "WorkBuddy-1",
-      "state": "blocked",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "requires_resigned_base": true,
-      "depends_on": [
-        "WB1A"
-      ],
-      "document": "agents/v35/WB1B.md",
+      "document": "agents/v37/WB1R.md",
       "exclusive_roots": [
         "src/components/workbench/biomni/BiomniWorkbench.tsx",
         "tests/biomni-active-clarification.test.tsx",
         "tests/browser/v35-wb1/",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB1B/"
+        "docs/biomni-rebuild/evidence/v37-20261024/WB1R/"
       ],
       "canonical_tasks": [
         "T05",
@@ -3742,43 +4359,21 @@
         "W07",
         "W13"
       ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb1b-20261023",
-      "ack_evidence": null
+      "branch_proposal": "workbuddy/bioagent-v35-wb1b-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": 266,
+      "reviewed_candidate_head": "912460b4f008a9e28ce2dbf6be2352d1236e48bc"
     },
     {
-      "id": "WB2A",
+      "id": "WB2R",
       "owner": "WorkBuddy-2",
       "state": "assigned_awaiting_ack",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
       "requires_resigned_base": false,
       "depends_on": [],
-      "document": "agents/v35/WB2A.md",
-      "exclusive_roots": [
-        "src/components/auth/login-panel.tsx",
-        "src/app/login/page.tsx",
-        "src/app/forgot-password/page.tsx",
-        "tests/auth-native-ui.test.tsx",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB2A/"
-      ],
-      "canonical_tasks": [
-        "T23"
-      ],
-      "canonical_packages": [
-        "W13"
-      ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb2a-20261023",
-      "ack_evidence": null
-    },
-    {
-      "id": "WB2B",
-      "owner": "WorkBuddy-2",
-      "state": "blocked",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "requires_resigned_base": true,
-      "depends_on": [
-        "WB2A"
-      ],
-      "document": "agents/v35/WB2B.md",
+      "integration_gates": [],
+      "document": "agents/v37/WB2R.md",
       "exclusive_roots": [
         "src/app/globals.css",
         "package.json",
@@ -3795,7 +4390,11 @@
         "src/components/workbench/PlanPane.tsx",
         "src/components/workbench/PipelineCatalog.tsx",
         "src/components/workbench/JobsPane.tsx",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB2B/"
+        "docs/biomni-rebuild/evidence/v35-20261023/WB2B/",
+        "src/components/workbench/native-ui.tsx",
+        "tests/browser/v35-wb2/",
+        "tests/native-workbench-primitives.test.tsx",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB2R/"
       ],
       "canonical_tasks": [
         "T23"
@@ -3803,59 +4402,29 @@
       "canonical_packages": [
         "W13"
       ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb2b-20261023",
-      "ack_evidence": null
+      "branch_proposal": "workbuddy/bioagent-v35-wb2b-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": 265,
+      "reviewed_candidate_head": "3f99579b49ce3b7060c0357862607cd9030eae80"
     },
     {
-      "id": "WB3A",
+      "id": "WB3R",
       "owner": "WorkBuddy-3",
       "state": "assigned_awaiting_ack",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
       "requires_resigned_base": false,
       "depends_on": [],
-      "document": "agents/v35/WB3A.md",
+      "integration_gates": [
+        "WB4R"
+      ],
+      "document": "agents/v37/WB3R.md",
       "exclusive_roots": [
-        "prisma/schema.prisma",
-        "prisma/sql/20261023_notification_inbox_v1.sql",
-        "scripts/apply-biomni-schema.py",
-        "src/lib/notifications/service.ts",
-        "src/app/api/notifications/route.ts",
-        "src/app/api/notifications/[id]/route.ts",
-        "src/app/api/ops/biomni/notification-templates/route.ts",
-        "src/app/api/ops/biomni/notification-deliveries/route.ts",
-        "src/lib/ops/biomni/catalog.ts",
-        "src/lib/ops/biomni/console-data.ts",
-        "tests/notifications-api.test.ts",
-        "tests/test_notification_migration.py",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB3A/"
-      ],
-      "canonical_tasks": [
-        "T29",
-        "T38"
-      ],
-      "canonical_packages": [
-        "W17",
-        "W16"
-      ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb3a-20261023",
-      "ack_evidence": null
-    },
-    {
-      "id": "WB3B",
-      "owner": "WorkBuddy-3",
-      "state": "blocked",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "requires_resigned_base": true,
-      "depends_on": [
-        "WB3A"
-      ],
-      "document": "agents/v35/WB3B.md",
-      "exclusive_roots": [
+        "tests/go-authoritative-caller-matrix.test.ts",
         "src/lib/billing/plan-confirm-freeze.ts",
         "src/lib/agent/runtime/billing.ts",
         "src/lib/payments/control-credit.ts",
-        "tests/go-authoritative-caller-matrix.test.ts",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB3B/"
+        "docs/biomni-rebuild/evidence/v37-20261024/WB3R/"
       ],
       "canonical_tasks": [
         "T26",
@@ -3865,99 +4434,53 @@
         "W03",
         "W16"
       ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb3b-20261023",
-      "ack_evidence": null
+      "branch_proposal": "workbuddy/bioagent-v35-wb3b-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": 264,
+      "reviewed_candidate_head": "46300dc71bf8dedadc38eb2acdda24dba8f19655"
     },
     {
-      "id": "WB4A",
+      "id": "WB4R",
       "owner": "WorkBuddy-4",
-      "state": "blocked",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "requires_resigned_base": true,
-      "depends_on": [
-        "WB5A"
-      ],
-      "document": "agents/v35/WB4A.md",
-      "exclusive_roots": [
-        "src/components/workbench/ResearchRunPane.tsx",
-        "tests/research-run-pane-downloads.test.tsx",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB4A/"
-      ],
-      "canonical_tasks": [
-        "T14",
-        "T16",
-        "T23"
-      ],
-      "canonical_packages": [
-        "W09",
-        "W15",
-        "W13"
-      ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb4a-20261023",
-      "ack_evidence": null
-    },
-    {
-      "id": "WB4B",
-      "owner": "WorkBuddy-4",
-      "state": "blocked",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "requires_resigned_base": true,
-      "depends_on": [
-        "WB4A"
-      ],
-      "document": "agents/v35/WB4B.md",
-      "exclusive_roots": [
-        "tests/browser/v35-wb4/",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB4B/"
-      ],
-      "canonical_tasks": [
-        "T16",
-        "T38"
-      ],
-      "canonical_packages": [
-        "W15",
-        "W16"
-      ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb4b-20261023",
-      "ack_evidence": null
-    },
-    {
-      "id": "WB5A",
-      "owner": "WorkBuddy-5",
       "state": "assigned_awaiting_ack",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
       "requires_resigned_base": false,
       "depends_on": [],
-      "document": "agents/v35/WB5A.md",
+      "integration_gates": [],
+      "document": "agents/v37/WB4R.md",
       "exclusive_roots": [
-        "src/lib/agent/use-run-events.ts",
-        "src/lib/agent/run-event-client.ts",
-        "src/components/workbench/RunTimeline.tsx",
-        "tests/run-timeline-client.test.ts",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB5A/"
+        "control/internal/billing/wallet.go",
+        "control/internal/billing/handler.go",
+        "control/internal/billing/errors.go",
+        "control/internal/billing/wallet_test.go",
+        "control/internal/billing/service_auth_test.go",
+        "control/internal/billing/freeze_replay_test.go",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB4R/"
       ],
       "canonical_tasks": [
-        "T14",
-        "T23"
+        "T26",
+        "T28"
       ],
       "canonical_packages": [
-        "W09",
-        "W13"
+        "W03",
+        "W16"
       ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb5a-20261023",
-      "ack_evidence": null
+      "branch_proposal": "workbuddy/bioagent-v37-wb4r-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": null,
+      "reviewed_candidate_head": null
     },
     {
-      "id": "WB5B",
+      "id": "WB5R",
       "owner": "WorkBuddy-5",
-      "state": "blocked",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "requires_resigned_base": true,
-      "depends_on": [
-        "WB5A",
-        "WB6A"
-      ],
-      "document": "agents/v35/WB5B.md",
+      "state": "assigned_awaiting_ack",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "depends_on": [],
+      "integration_gates": [],
+      "document": "agents/v37/WB5R.md",
       "exclusive_roots": [
         "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
         "src/lib/references/registry.ts",
@@ -3966,7 +4489,8 @@
         "services/biomni-worker/adapter.ts",
         "src/lib/agent/runtime/reference-mounts.ts",
         "tests/agent-runtime-reference-mounts.test.ts",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB5B/"
+        "docs/biomni-rebuild/evidence/v35-20261023/WB5B/",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB5R/"
       ],
       "canonical_tasks": [
         "T19",
@@ -3976,60 +4500,49 @@
         "W10",
         "W13"
       ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb5b-20261023",
-      "ack_evidence": null
+      "branch_proposal": "workbuddy/bioagent-v35-wb5b-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": 263,
+      "reviewed_candidate_head": "a9b8635c20c336f5cdfd87df7e8049208f804dcc"
     },
     {
-      "id": "WB6A",
+      "id": "WB6R",
       "owner": "WorkBuddy-6",
       "state": "assigned_awaiting_ack",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
       "requires_resigned_base": false,
       "depends_on": [],
-      "document": "agents/v35/WB6A.md",
+      "integration_gates": [
+        "WB1R",
+        "WB2R",
+        "WB3R",
+        "WB4R",
+        "WB5R"
+      ],
+      "document": "agents/v37/WB6R.md",
       "exclusive_roots": [
-        "scripts/biomni-audit/airway-input-inventory.py",
-        "tests/test_airway_input_inventory.py",
-        "src/lib/agent/airway-freeze.ts",
-        "tests/airway-freeze.test.ts",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB6A/"
+        ".github/workflows/agent-guards.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/public-brand.yml",
+        ".github/workflows/sku-matrix.yml",
+        "scripts/check-reviewed-ci-coverage.mjs",
+        "tests/reviewed-ci-coverage.test.ts",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB6R/"
       ],
       "canonical_tasks": [
-        "T17",
-        "T18"
+        "T28",
+        "T38"
       ],
       "canonical_packages": [
-        "W08",
-        "W09"
+        "W16",
+        "W17"
       ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb6a-20261023",
-      "ack_evidence": null
-    },
-    {
-      "id": "WB6B",
-      "owner": "WorkBuddy-6",
-      "state": "blocked",
-      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-      "requires_resigned_base": true,
-      "depends_on": [
-        "WB6A"
-      ],
-      "document": "agents/v35/WB6B.md",
-      "exclusive_roots": [
-        "scripts/tianhe-yh-smoke.ts",
-        "scripts/tianhe-yh-smoke.sh",
-        "tests/tianhe-yh-smoke.test.ts",
-        "tests/fixtures/v35-tianhe-smoke/",
-        "docs/biomni-rebuild/evidence/v35-20261023/WB6B/"
-      ],
-      "canonical_tasks": [
-        "T22"
-      ],
-      "canonical_packages": [
-        "W10"
-      ],
-      "branch_proposal": "workbuddy/bioagent-v35-wb6b-20261023",
-      "ack_evidence": null
+      "branch_proposal": "workbuddy/bioagent-v37-wb6r-20261024",
+      "ack_evidence": null,
+      "base_release_evidence": "53_V36四包独立复审与CI核实.md: integrated main 1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "existing_pr": null,
+      "reviewed_candidate_head": null
     }
   ],
   "dispatch_ownership_transfer_v35": {
@@ -4252,5 +4765,523 @@
       "status": "reviewed_and_merged",
       "base_for_next": "67553d5183a18710f713d6b20aea49c08f604c03"
     }
-  ]
+  ],
+  "v35_review": {
+    "code_base": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+    "tree": "65bc4ad2ab298aef3387e04da5076e0dbaa42f61",
+    "completed_packages": [
+      "WB1A",
+      "WB2A",
+      "WB3A",
+      "WB4A",
+      "WB4B",
+      "WB5A",
+      "WB6A",
+      "WB6B"
+    ],
+    "ready_to_claim": [
+      "WB1B",
+      "WB2B",
+      "WB3B",
+      "WB5B"
+    ],
+    "merged_prs": [
+      {
+        "pr": 257,
+        "head": "b99bab4ad26693db9126d492f444c06053d44ff7",
+        "merge_sha": "7a129ca0ee52ba8609bccda864c3ecca39bc92c9"
+      },
+      {
+        "pr": 253,
+        "head": "9343e319dead28c57add3b6a2f9329ad325e9aae",
+        "merge_sha": "edf5147ebd85f0b41e3d2b231514ae7c3f0d04f5"
+      },
+      {
+        "pr": 254,
+        "head": "c10cd011109bd45953231068770b2277e83397e7",
+        "merge_sha": "1368866feaaeaadbf75ec4aea966c7245373ff73"
+      },
+      {
+        "pr": 255,
+        "head": "f4951a278a0b520623f7e910c88eca9c7f530e47",
+        "merge_sha": "c02967bf30bd90f712e32493de9beb6481ee9220"
+      },
+      {
+        "pr": 256,
+        "head": "378ec7c9da8f0f607232fcc7a5d0838d1ac64a25",
+        "merge_sha": "a03ab9680cfb7da81e8a8044fc1416326673db1f"
+      },
+      {
+        "pr": 258,
+        "head": "0ca8f567178bdaf178574ef2a61876917e650a7c",
+        "merge_sha": "59da506758c91ae51a93edc97ead1c49e2f372bd"
+      },
+      {
+        "pr": 259,
+        "head": "775a652836be511c19e84284c9ccd6e825c735c3",
+        "merge_sha": "1dc4d3c15cde23dd6699d94d9ca96fdd3364d5a0"
+      },
+      {
+        "pr": 260,
+        "head": "c6bbb0f6a81e527342912e6e6a213b6bbac3371d",
+        "merge_sha": "1ccce71c52c11990042bae68488c0ae3a1c6890b"
+      }
+    ],
+    "review_document": "51_V35八包主控复审与合并.md",
+    "release_document": "52_四包后继放行与收口.md",
+    "no_scientific_or_production_acceptance_claim": true,
+    "mode_only_correction_pr": 261,
+    "mode_only_merge_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4"
+  },
+  "historical_dispatch_queues": [
+    {
+      "revision": "V3.6",
+      "queue": [
+        {
+          "id": "WB1A",
+          "owner": "WorkBuddy-1",
+          "state": "completed",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": false,
+          "depends_on": [],
+          "document": "agents/v35/WB1A.md",
+          "exclusive_roots": [
+            "src/lib/agent/dialogue-policy.ts",
+            "src/lib/agent/engine.ts",
+            "tests/dialogue-policy.test.ts",
+            "tests/chat-clarification-dynamic-boundary.test.ts",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB1A/"
+          ],
+          "canonical_tasks": [
+            "T05",
+            "T23"
+          ],
+          "canonical_packages": [
+            "W07",
+            "W13"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb1a-20261023",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/254",
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "branch": "workbuddy/bioagent-v35-wb1a-20261023",
+          "reviewed_head": "c10cd011109bd45953231068770b2277e83397e7",
+          "merge_sha": "1368866feaaeaadbf75ec4aea966c7245373ff73",
+          "review_evidence": "51_V35八包主控复审与合并.md",
+          "controller_review_worktree": "D:/Bioserver/v35-review-20261024",
+          "author_worktree": "not_reported"
+        },
+        {
+          "id": "WB1B",
+          "owner": "WorkBuddy-1",
+          "state": "assigned_awaiting_ack",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "depends_on": [
+            "WB1A"
+          ],
+          "document": "agents/v35/WB1B.md",
+          "exclusive_roots": [
+            "src/components/workbench/biomni/BiomniWorkbench.tsx",
+            "tests/biomni-active-clarification.test.tsx",
+            "tests/browser/v35-wb1/",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB1B/"
+          ],
+          "canonical_tasks": [
+            "T05",
+            "T23"
+          ],
+          "canonical_packages": [
+            "W07",
+            "W13"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb1b-20261023",
+          "ack_evidence": null,
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4"
+        },
+        {
+          "id": "WB2A",
+          "owner": "WorkBuddy-2",
+          "state": "completed",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": false,
+          "depends_on": [],
+          "document": "agents/v35/WB2A.md",
+          "exclusive_roots": [
+            "src/components/auth/login-panel.tsx",
+            "src/app/login/page.tsx",
+            "src/app/forgot-password/page.tsx",
+            "tests/auth-native-ui.test.tsx",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB2A/"
+          ],
+          "canonical_tasks": [
+            "T23"
+          ],
+          "canonical_packages": [
+            "W13"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb2a-20261023",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/256",
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "branch": "workbuddy/bioagent-v35-wb2a-20261023",
+          "reviewed_head": "378ec7c9da8f0f607232fcc7a5d0838d1ac64a25",
+          "merge_sha": "a03ab9680cfb7da81e8a8044fc1416326673db1f",
+          "review_evidence": "51_V35八包主控复审与合并.md",
+          "controller_review_worktree": "D:/Bioserver/v35-review-20261024",
+          "author_worktree": "not_reported"
+        },
+        {
+          "id": "WB2B",
+          "owner": "WorkBuddy-2",
+          "state": "assigned_awaiting_ack",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "depends_on": [
+            "WB2A"
+          ],
+          "document": "agents/v35/WB2B.md",
+          "exclusive_roots": [
+            "src/app/globals.css",
+            "package.json",
+            "package-lock.json",
+            "pnpm-lock.yaml",
+            "tests/heroui-login.test.ts",
+            "tests/heroui-adopt-wave.test.ts",
+            "tests/heroui-removal.test.ts",
+            "tests/workbench-native-ui.test.tsx",
+            "src/components/workbench/ChatPane.tsx",
+            "src/components/workbench/Workbench.tsx",
+            "src/components/workbench/WorkflowPipeline.tsx",
+            "src/components/workbench/PlanSummaryList.tsx",
+            "src/components/workbench/PlanPane.tsx",
+            "src/components/workbench/PipelineCatalog.tsx",
+            "src/components/workbench/JobsPane.tsx",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB2B/"
+          ],
+          "canonical_tasks": [
+            "T23"
+          ],
+          "canonical_packages": [
+            "W13"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb2b-20261023",
+          "ack_evidence": null,
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4"
+        },
+        {
+          "id": "WB3A",
+          "owner": "WorkBuddy-3",
+          "state": "completed",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": false,
+          "depends_on": [],
+          "document": "agents/v35/WB3A.md",
+          "exclusive_roots": [
+            "prisma/schema.prisma",
+            "prisma/sql/20261023_notification_inbox_v1.sql",
+            "scripts/apply-biomni-schema.py",
+            "src/lib/notifications/service.ts",
+            "src/app/api/notifications/route.ts",
+            "src/app/api/notifications/[id]/route.ts",
+            "src/app/api/ops/biomni/notification-templates/route.ts",
+            "src/app/api/ops/biomni/notification-deliveries/route.ts",
+            "src/lib/ops/biomni/catalog.ts",
+            "src/lib/ops/biomni/console-data.ts",
+            "tests/notifications-api.test.ts",
+            "tests/test_notification_migration.py",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB3A/"
+          ],
+          "canonical_tasks": [
+            "T29",
+            "T38"
+          ],
+          "canonical_packages": [
+            "W17",
+            "W16"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb3a-20261023",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/255",
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "branch": "workbuddy/bioagent-v35-wb3a-20261023",
+          "reviewed_head": "f4951a278a0b520623f7e910c88eca9c7f530e47",
+          "merge_sha": "c02967bf30bd90f712e32493de9beb6481ee9220",
+          "review_evidence": "51_V35八包主控复审与合并.md",
+          "controller_review_worktree": "D:/Bioserver/v35-review-20261024",
+          "author_worktree": "not_reported"
+        },
+        {
+          "id": "WB3B",
+          "owner": "WorkBuddy-3",
+          "state": "assigned_awaiting_ack",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "depends_on": [
+            "WB3A"
+          ],
+          "document": "agents/v35/WB3B.md",
+          "exclusive_roots": [
+            "src/lib/billing/plan-confirm-freeze.ts",
+            "src/lib/agent/runtime/billing.ts",
+            "src/lib/payments/control-credit.ts",
+            "tests/go-authoritative-caller-matrix.test.ts",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB3B/"
+          ],
+          "canonical_tasks": [
+            "T26",
+            "T28"
+          ],
+          "canonical_packages": [
+            "W03",
+            "W16"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb3b-20261023",
+          "ack_evidence": null,
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4"
+        },
+        {
+          "id": "WB4A",
+          "owner": "WorkBuddy-4",
+          "state": "completed",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "depends_on": [
+            "WB5A"
+          ],
+          "document": "agents/v35/WB4A.md",
+          "exclusive_roots": [
+            "src/components/workbench/ResearchRunPane.tsx",
+            "tests/research-run-pane-downloads.test.tsx",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB4A/"
+          ],
+          "canonical_tasks": [
+            "T14",
+            "T16",
+            "T23"
+          ],
+          "canonical_packages": [
+            "W09",
+            "W15",
+            "W13"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb4a-20261023",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/258",
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "branch": "workbuddy/bioagent-v35-wb4a-20261023",
+          "reviewed_head": "0ca8f567178bdaf178574ef2a61876917e650a7c",
+          "merge_sha": "59da506758c91ae51a93edc97ead1c49e2f372bd",
+          "review_evidence": "51_V35八包主控复审与合并.md",
+          "controller_review_worktree": "D:/Bioserver/v35-review-20261024",
+          "author_worktree": "not_reported"
+        },
+        {
+          "id": "WB4B",
+          "owner": "WorkBuddy-4",
+          "state": "completed",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "depends_on": [
+            "WB4A"
+          ],
+          "document": "agents/v35/WB4B.md",
+          "exclusive_roots": [
+            "tests/browser/v35-wb4/",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB4B/"
+          ],
+          "canonical_tasks": [
+            "T16",
+            "T38"
+          ],
+          "canonical_packages": [
+            "W15",
+            "W16"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb4b-20261023",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/259",
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "branch": "workbuddy/bioagent-v35-wb4b-20261023",
+          "reviewed_head": "775a652836be511c19e84284c9ccd6e825c735c3",
+          "merge_sha": "1dc4d3c15cde23dd6699d94d9ca96fdd3364d5a0",
+          "review_evidence": "51_V35八包主控复审与合并.md",
+          "controller_review_worktree": "D:/Bioserver/v35-review-20261024",
+          "author_worktree": "not_reported"
+        },
+        {
+          "id": "WB5A",
+          "owner": "WorkBuddy-5",
+          "state": "completed",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": false,
+          "depends_on": [],
+          "document": "agents/v35/WB5A.md",
+          "exclusive_roots": [
+            "src/lib/agent/use-run-events.ts",
+            "src/lib/agent/run-event-client.ts",
+            "src/components/workbench/RunTimeline.tsx",
+            "tests/run-timeline-client.test.ts",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB5A/"
+          ],
+          "canonical_tasks": [
+            "T14",
+            "T23"
+          ],
+          "canonical_packages": [
+            "W09",
+            "W13"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb5a-20261023",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/257",
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "branch": "workbuddy/bioagent-v35-wb5a-20261023",
+          "reviewed_head": "b99bab4ad26693db9126d492f444c06053d44ff7",
+          "merge_sha": "7a129ca0ee52ba8609bccda864c3ecca39bc92c9",
+          "review_evidence": "51_V35八包主控复审与合并.md",
+          "controller_review_worktree": "D:/Bioserver/v35-review-20261024",
+          "author_worktree": "not_reported"
+        },
+        {
+          "id": "WB5B",
+          "owner": "WorkBuddy-5",
+          "state": "assigned_awaiting_ack",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "depends_on": [
+            "WB5A",
+            "WB6A"
+          ],
+          "document": "agents/v35/WB5B.md",
+          "exclusive_roots": [
+            "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+            "src/lib/references/registry.ts",
+            "src/lib/references/readonly-mount.ts",
+            "services/biomni-worker/worker.ts",
+            "services/biomni-worker/adapter.ts",
+            "src/lib/agent/runtime/reference-mounts.ts",
+            "tests/agent-runtime-reference-mounts.test.ts",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB5B/"
+          ],
+          "canonical_tasks": [
+            "T19",
+            "T24"
+          ],
+          "canonical_packages": [
+            "W10",
+            "W13"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb5b-20261023",
+          "ack_evidence": null,
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4"
+        },
+        {
+          "id": "WB6A",
+          "owner": "WorkBuddy-6",
+          "state": "completed",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": false,
+          "depends_on": [],
+          "document": "agents/v35/WB6A.md",
+          "exclusive_roots": [
+            "scripts/biomni-audit/airway-input-inventory.py",
+            "tests/test_airway_input_inventory.py",
+            "src/lib/agent/airway-freeze.ts",
+            "tests/airway-freeze.test.ts",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB6A/"
+          ],
+          "canonical_tasks": [
+            "T17",
+            "T18"
+          ],
+          "canonical_packages": [
+            "W08",
+            "W09"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb6a-20261023",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/253",
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "branch": "workbuddy/bioagent-v35-wb6a-20261023",
+          "reviewed_head": "9343e319dead28c57add3b6a2f9329ad325e9aae",
+          "merge_sha": "edf5147ebd85f0b41e3d2b231514ae7c3f0d04f5",
+          "review_evidence": "51_V35八包主控复审与合并.md",
+          "controller_review_worktree": "D:/Bioserver/v35-review-20261024",
+          "author_worktree": "not_reported"
+        },
+        {
+          "id": "WB6B",
+          "owner": "WorkBuddy-6",
+          "state": "completed",
+          "base_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "requires_resigned_base": true,
+          "depends_on": [
+            "WB6A"
+          ],
+          "document": "agents/v35/WB6B.md",
+          "exclusive_roots": [
+            "scripts/tianhe-yh-smoke.ts",
+            "scripts/tianhe-yh-smoke.sh",
+            "tests/tianhe-yh-smoke.test.ts",
+            "tests/fixtures/v35-tianhe-smoke/",
+            "docs/biomni-rebuild/evidence/v35-20261023/WB6B/"
+          ],
+          "canonical_tasks": [
+            "T22"
+          ],
+          "canonical_packages": [
+            "W10"
+          ],
+          "branch_proposal": "workbuddy/bioagent-v35-wb6b-20261023",
+          "ack_evidence": "User delivery + https://github.com/lcviovoiv-bot/BioGenius/pull/260",
+          "base_release_evidence": "51_V35八包主控复审与合并.md: exact reviewed and merged parent commits; main 47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+          "branch": "workbuddy/bioagent-v35-wb6b-20261023",
+          "reviewed_head": "c6bbb0f6a81e527342912e6e6a213b6bbac3371d",
+          "merge_sha": "1ccce71c52c11990042bae68488c0ae3a1c6890b",
+          "review_evidence": "51_V35八包主控复审与合并.md",
+          "controller_review_worktree": "D:/Bioserver/v35-review-20261024",
+          "author_worktree": "not_reported"
+        }
+      ],
+      "configuration": "50_十二包任务配置.json",
+      "note": "8 accepted; four delivered candidates not accepted; superseded by explicit review followups"
+    }
+  ],
+  "dispatch_ownership_transfer_v37": {
+    "path": ".github/workflows/agent-guards.yml",
+    "from": "coordinator",
+    "to": "WorkBuddy-6 / WB6R",
+    "scope": "Only reviewed self-hosted workflow coverage; ledger/build_plan/schema remain coordinator owned",
+    "base": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7"
+  },
+  "v36_reviews": {
+    "code_base": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+    "ci_run": {
+      "pr": 237,
+      "head": "a167db8a6ef65d08d455b5b895b6a4b0d5b5168a",
+      "main": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "tree": "21a07859b8eec41e0ec9c280bb03c884aa9c863d",
+      "run": 39938668925,
+      "G0": "not yet closed"
+    },
+    "candidates": [
+      {
+        "pr": 263,
+        "head": "a9b8635c20c336f5cdfd87df7e8049208f804dcc",
+        "accepted": false
+      },
+      {
+        "pr": 264,
+        "head": "46300dc71bf8dedadc38eb2acdda24dba8f19655",
+        "accepted": false
+      },
+      {
+        "pr": 265,
+        "head": "3f99579b49ce3b7060c0357862607cd9030eae80",
+        "accepted": false
+      },
+      {
+        "pr": 266,
+        "head": "912460b4f008a9e28ce2dbf6be2352d1236e48bc",
+        "accepted": false
+      }
+    ],
+    "document": "53_V36四包独立复审与CI核实.md",
+    "dispatch_document": "55_六包退修与集成启动令.md",
+    "acknowledgments": "not yet received"
+  }
 }

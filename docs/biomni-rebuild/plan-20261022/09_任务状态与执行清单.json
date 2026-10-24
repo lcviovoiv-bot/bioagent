@@ -1,12 +1,18 @@
 {
   "schema_version": 2,
-  "snapshot_at": "2026-10-23",
+  "snapshot_at": "2026-10-24",
   "scope": "P0-P11 / T00-T38 / A01-A17 unchanged",
   "supersedes_status_only": [
     "../02_任务清单.json",
     "../05_能力追踪清单.json"
   ],
   "execution_baseline": {
+    "branch": "main",
+    "sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+    "not_merged": false,
+    "note": "Integrated controller snapshot; unaccepted candidate PRs do not belong to this baseline"
+  },
+  "historical_implementation_baseline": {
     "pr": 187,
     "sha": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
     "branch": "codex/biomni-verified-execution",
@@ -25,7 +31,8 @@
     "all_original_acceptance_preserved": true,
     "contracts_are_not_execution_proof": true,
     "blocked_is_not_complete": true,
-    "no_business_pr_auto_merge": true,
+    "no_business_pr_auto_merge": false,
+    "controller_exact_head_review_required": true,
     "no_production_authorization_implied": true
   },
   "gates": [
@@ -2145,14 +2152,108 @@
       "current_scope_assessment": "Historical candidate legacy ChatPane path; current main does not route here. Review reusable helper behavior before integrating into active ChatView; do not label active UI corrected from this PR alone."
     },
     {
-      "id": "CTRL-247-inplace-snapshot",
-      "pr": 247,
-      "task": "T18",
+      "id": "CTRL-263-binding",
+      "task": "T19",
+      "pr": 263,
+      "priority": "P1",
+      "location": "src/lib/agent/runtime/reference-mounts.ts:319",
+      "problem": "Approved binding set not reconciled with snapshot",
+      "repro": "See exact-head formal review and task WB5R",
+      "fix": "agents/v37/WB5R.md",
+      "head_sha": "a9b8635c20c336f5cdfd87df7e8049208f804dcc",
+      "owner": "WB5R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-263-isolation",
+      "task": "T19",
+      "pr": 263,
+      "priority": "P1",
+      "location": "src/lib/agent/runtime/reference-mounts.ts:274",
+      "problem": "No-op consumer string can self-certify isolation",
+      "repro": "See exact-head formal review and task WB5R",
+      "fix": "agents/v37/WB5R.md",
+      "head_sha": "a9b8635c20c336f5cdfd87df7e8049208f804dcc",
+      "owner": "WB5R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-263-dispatch",
+      "task": "T24",
+      "pr": 263,
+      "priority": "P1",
+      "location": "services/biomni-worker/adapter.ts:102",
+      "problem": "execution=a1 plus native tool bypasses mount rejection",
+      "repro": "See exact-head formal review and task WB5R",
+      "fix": "agents/v37/WB5R.md",
+      "head_sha": "a9b8635c20c336f5cdfd87df7e8049208f804dcc",
+      "owner": "WB5R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-264-isolation",
+      "task": "T26",
+      "pr": 264,
+      "priority": "P1",
+      "location": "tests/go-authoritative-caller-matrix.test.ts:4",
+      "problem": "Static DB imports capture inherited DB before temporary URL",
+      "repro": "See exact-head formal review and task WB3R",
+      "fix": "agents/v37/WB3R.md",
+      "head_sha": "46300dc71bf8dedadc38eb2acdda24dba8f19655",
+      "owner": "WB3R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-264-go-replay",
+      "task": "T26",
+      "pr": 264,
+      "priority": "P1",
+      "location": "control/internal/billing/wallet.go:61",
+      "problem": "Fake replay differs from actual duplicate freeze semantics",
+      "repro": "See exact-head formal review and task WB4R",
+      "fix": "agents/v37/WB4R.md",
+      "head_sha": "46300dc71bf8dedadc38eb2acdda24dba8f19655",
+      "owner": "WB4R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-265-ui-evidence",
+      "task": "T23",
+      "pr": 265,
       "priority": "P2",
-      "location": "scripts/biomni-audit/airway-input-inventory.py",
-      "problem": "Same opened inode may change between parse and separate raw hashing; actual read-byte count can diverge from initial stat",
-      "fix": "WB6A deterministic mutation reproduction and single-stream/private bounded snapshot; no execution capability claims",
-      "review_status": "preexisting_not_expanded_by_247_cli_only_assigned_WB6A"
+      "location": "src/components/workbench/native-ui.tsx:116",
+      "problem": "Soft chip drops status color; active browser probes false but pass",
+      "repro": "See exact-head formal review and task WB2R",
+      "fix": "agents/v37/WB2R.md",
+      "head_sha": "3f99579b49ce3b7060c0357862607cd9030eae80",
+      "owner": "WB2R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-266-browser",
+      "task": "T23",
+      "pr": 266,
+      "priority": "P2",
+      "location": "tests/browser/v35-wb1/browser-evidence.mjs:151",
+      "problem": "Zero-request double submit and missing race scenarios not asserted",
+      "repro": "See exact-head formal review and task WB1R",
+      "fix": "agents/v37/WB1R.md",
+      "head_sha": "912460b4f008a9e28ce2dbf6be2352d1236e48bc",
+      "owner": "WB1R",
+      "review_status": "open; not executed against production or inherited DB"
+    },
+    {
+      "id": "CTRL-266-seed",
+      "task": "T23",
+      "pr": 266,
+      "priority": "P1",
+      "location": "tests/browser/v35-wb1/seed.mjs:22",
+      "problem": "Arbitrary existing file DB accepted with accept-data-loss",
+      "repro": "See exact-head formal review and task WB1R",
+      "fix": "agents/v37/WB1R.md",
+      "head_sha": "912460b4f008a9e28ce2dbf6be2352d1236e48bc",
+      "owner": "WB1R",
+      "review_status": "open; not executed against production or inherited DB"
     }
   ],
   "work_packages": [
@@ -2455,12 +2556,5 @@
       "claim_registry": "14_执行锁.json",
       "start_rule": "先刷新现有PR/工作树与主控领取记录；原PR修正由原实施者负责，未授权不得覆写其分支"
     }
-  ],
-  "current_code_baseline": {
-    "branch": "main",
-    "sha": "67553d5183a18710f713d6b20aea49c08f604c03",
-    "tree": "f49c17b511381310ff81351abaacb5496f07693e",
-    "evidence": "48_V34主控复审与合并.md",
-    "original_execution_baseline_retained_as_history": true
-  }
+  ]
 }
