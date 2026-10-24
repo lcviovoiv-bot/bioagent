@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { Prisma } from "@prisma/client";
 
 /**
  * WB3A — minimal in-app notification inbox service.
@@ -50,6 +51,16 @@ export type DeliveryRow = {
   createdAt: Date;
   readAt: Date | null;
 };
+
+function matchesDeliveryContent(
+  existing: DeliveryRow,
+  expected: { title: string; body: string; organizationId: string | null; templateId: string | null },
+): boolean {
+  return existing.title === expected.title &&
+    existing.body === expected.body &&
+    existing.organizationId === expected.organizationId &&
+    existing.templateId === expected.templateId;
+}
 
 function validText(value: string | undefined | null): value is string {
   return typeof value === "string" && value.trim().length > 0;
@@ -128,31 +139,35 @@ export async function recordNotification(
     if (!member) return { code: "invalid", message: "组织目标用户不是该组织的活跃成员" };
   }
 
-  const existing = await prisma.notificationDelivery.findUnique({
-    where: { recipientUserId_eventKey: { recipientUserId, eventKey } },
-  });
+  const uniqueKey = { recipientUserId_eventKey: { recipientUserId, eventKey } };
+  const existing = await prisma.notificationDelivery.findUnique({ where: uniqueKey });
   if (existing) {
-    const sameContent =
-      existing.title === title &&
-      existing.body === body &&
-      existing.organizationId === organizationId &&
-      existing.templateId === templateId;
-    if (!sameContent) return { code: "conflict", existingId: existing.id };
+    if (!matchesDeliveryContent(existing, { title, body, organizationId, templateId }))
+      return { code: "conflict", existingId: existing.id };
     return { ok: true, row: existing, replayed: true };
   }
-  const row = await prisma.notificationDelivery.create({
-    data: {
-      recipientUserId,
-      eventKey,
-      organizationId,
-      templateId,
-      channel: NOTIFICATION_CHANNEL,
-      status: NOTIFICATION_STATUS,
-      title,
-      body,
-    },
-  });
-  return { ok: true, row, replayed: false };
+  try {
+    const row = await prisma.notificationDelivery.create({
+      data: {
+        recipientUserId,
+        eventKey,
+        organizationId,
+        templateId,
+        channel: NOTIFICATION_CHANNEL,
+        status: NOTIFICATION_STATUS,
+        title,
+        body,
+      },
+    });
+    return { ok: true, row, replayed: false };
+  } catch (error) {
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
+    const winner = await prisma.notificationDelivery.findUnique({ where: uniqueKey });
+    if (!winner) throw error;
+    if (!matchesDeliveryContent(winner, { title, body, organizationId, templateId }))
+      return { code: "conflict", existingId: winner.id };
+    return { ok: true, row: winner, replayed: true };
+  }
 }
 
 export async function listNotifications(
@@ -171,6 +186,8 @@ export async function listNotifications(
   const rows = await prisma.notificationDelivery.findMany({
     where: {
       recipientUserId: userId,
+      channel: NOTIFICATION_CHANNEL,
+      status: NOTIFICATION_STATUS,
       ...(query.cursor ? { id: { lt: query.cursor } } : {}),
       OR: [{ organizationId: null }, ...(orgIds.length ? [{ organizationId: { in: orgIds.map((row) => row.organizationId) } }] : [])],
     },
@@ -187,17 +204,43 @@ export async function markNotificationRead(
   deliveryId: string,
 ): Promise<{ ok: true; row: DeliveryRow; replayed: boolean } | NotificationNotFoundError | NotificationValidationError> {
   if (!validText(deliveryId)) return { code: "invalid", message: "id 必填" };
-  const row = await prisma.notificationDelivery.findUnique({ where: { id: deliveryId } });
+  const row = await prisma.notificationDelivery.findFirst({
+    where: {
+      id: deliveryId,
+      recipientUserId: userId,
+      channel: NOTIFICATION_CHANNEL,
+      status: NOTIFICATION_STATUS,
+    },
+  });
   // Foreign and unknown ids are indistinguishable to the caller (no tenant leak).
-  if (!row || row.recipientUserId !== userId) return { code: "not_found" };
+  if (!row) return { code: "not_found" };
   if (row.organizationId) {
     const member = await isOrganizationMember(userId, row.organizationId);
     if (!member) return { code: "not_found" };
   }
   if (row.readAt) return { ok: true, row, replayed: true };
-  const updated = await prisma.notificationDelivery.update({
-    where: { id: deliveryId },
+  const claimed = await prisma.notificationDelivery.updateMany({
+    where: {
+      id: deliveryId,
+      recipientUserId: userId,
+      channel: NOTIFICATION_CHANNEL,
+      status: NOTIFICATION_STATUS,
+      readAt: null,
+    },
     data: { readAt: new Date() },
   });
-  return { ok: true, row: updated, replayed: false };
+  const current = await prisma.notificationDelivery.findFirst({
+    where: {
+      id: deliveryId,
+      recipientUserId: userId,
+      channel: NOTIFICATION_CHANNEL,
+      status: NOTIFICATION_STATUS,
+    },
+  });
+  if (!current) return { code: "not_found" };
+  if (claimed.count === 1) return { ok: true, row: current, replayed: false };
+  if (current.readAt) return { ok: true, row: current, replayed: true };
+  // A zero-row CAS without a winning read timestamp indicates an unexpected
+  // concurrent state change. Fail loudly rather than claiming a false replay.
+  throw new Error("Notification read compare-and-set lost without a persisted readAt");
 }

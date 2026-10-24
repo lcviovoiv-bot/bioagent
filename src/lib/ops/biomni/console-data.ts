@@ -185,14 +185,14 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
       : {};
     const [rows, total, unread, templates] = await Promise.all([
       db.notificationDelivery.findMany({
-        where: facet,
+        where: { ...facet, channel: "in_app", status: "recorded" },
         orderBy: [{ id: "desc" }],
         skip: query.skip,
         take: query.take,
         select: { id: true, recipientUserId: true, eventKey: true, channel: true, status: true, title: true, readAt: true, createdAt: true },
       }),
-      db.notificationDelivery.count({ where: facet }),
-      db.notificationDelivery.count({ where: { readAt: null } }),
+      db.notificationDelivery.count({ where: { ...facet, channel: "in_app", status: "recorded" } }),
+      db.notificationDelivery.count({ where: { readAt: null, channel: "in_app", status: "recorded" } }),
       db.notificationTemplate.count(),
     ]);
     result = page(

@@ -29,32 +29,31 @@ export type UseRunEventsResult = {
   error: RunEventClientError | null;
 };
 
+type RunEventsSnapshot = UseRunEventsResult & { runId: string | null };
+
+function emptySnapshot(runId: string | null): RunEventsSnapshot {
+  return { runId, events: [], state: runId ? "connecting" : "idle", error: null };
+}
+
 export function useRunEvents(runId: string | null): UseRunEventsResult {
-  const [events, setEvents] = useState<RunTimelineEvent[]>([]);
-  const [state, setState] = useState<RunEventClientState | "idle">("idle");
-  const [error, setError] = useState<RunEventClientError | null>(null);
+  const [snapshot, setSnapshot] = useState<RunEventsSnapshot>(() => emptySnapshot(runId));
 
   useEffect(() => {
     if (!runId) {
-      setState("idle");
-      setEvents([]);
-      setError(null);
+      setSnapshot(emptySnapshot(null));
       return;
     }
-    setEvents([]);
-    setError(null);
-    setState("connecting");
+    setSnapshot(emptySnapshot(runId));
     const client = new RunEventClient({
       runId,
       onEvents: (batch) => {
-        setEvents((prev) => prev.concat(batch));
+        setSnapshot((prev) => (prev.runId === runId ? { ...prev, events: prev.events.concat(batch) } : prev));
       },
       onReset: () => {
-        setEvents([]);
+        setSnapshot((prev) => (prev.runId === runId ? { ...prev, events: [] } : prev));
       },
       onState: (next, err) => {
-        setState(next);
-        setError(err ?? null);
+        setSnapshot((prev) => (prev.runId === runId ? { ...prev, state: next, error: err ?? null } : prev));
       },
     });
     void client.start();
@@ -63,5 +62,8 @@ export function useRunEvents(runId: string | null): UseRunEventsResult {
     };
   }, [runId]);
 
-  return { events, state, error };
+  // Effects run after commit. Project a fresh value for this run during render
+  // so the first render after a runId change cannot expose the previous run.
+  const current = snapshot.runId === runId ? snapshot : emptySnapshot(runId);
+  return { events: current.events, state: current.state, error: current.error };
 }

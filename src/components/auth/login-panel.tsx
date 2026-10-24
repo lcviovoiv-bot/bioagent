@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/brand/brand-mark";
@@ -49,6 +49,9 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
   const [smsHint, setSmsHint] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const sendingSms = useRef(false);
+  const [smsBusy, setSmsBusy] = useState(false);
 
   // The code is the credential in SMS mode, so that row is always shown there.
   // Password mode never renders it.
@@ -78,6 +81,9 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
   }
 
   async function sendSms() {
+    if (sendingSms.current || submitting.current) return;
+    sendingSms.current = true;
+    setSmsBusy(true);
     setError("");
     try {
       const res = await fetch("/api/auth/sms", {
@@ -100,12 +106,17 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
       setSmsHint("验证码已发送");
     } catch {
       setError("网络异常，验证码发送失败");
+    } finally {
+      sendingSms.current = false;
+      setSmsBusy(false);
     }
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return; // double click / double Enter must not double-submit
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError("");
     try {
@@ -132,6 +143,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
     } catch {
       setError("网络异常，登录失败");
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -234,6 +246,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
                     <button
                       type="button"
                       onClick={() => void sendSms()}
+                      disabled={smsBusy || busy}
                       className="pressable shrink-0 rounded-lg border border-sky-600 px-3 py-2 text-sm font-medium text-sky-700 transition-colors hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950"
                     >
                       获取验证码
