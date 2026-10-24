@@ -18,8 +18,8 @@ import { execFileSync } from "node:child_process";
  *
  * Fake wallet honesty (V3.7 counterexample): this is a TS-caller/local-HTTP
  * boundary fixture, NOT the Go ledger. It mirrors the CURRENT real Go
- * contract: duplicate freeze ERRORS (unique job_id violation — the replay gap
- * WB4R is fixing, never a fake idempotent success); duplicate settle/forfeit
+ * contract after the independently tested Go replay fix, with a separately
+ * selected historical error mode; duplicate settle/forfeit
  * returns 200 with the existing status; freeze requires a seeded session
  * cookie (an arbitrary cookie is rejected — not "real auth" but an explicit
  * simulated gate); internal endpoints require the service token.
@@ -48,6 +48,7 @@ class FakeGoWallet {
   forfeitCalls = 0;
   dropNextFreezeResponse = false;
   failCloses = false;
+  legacyDuplicateFreeze = false;
 
   reset() {
     this.bills.clear();
@@ -56,6 +57,7 @@ class FakeGoWallet {
     this.forfeitCalls = 0;
     this.dropNextFreezeResponse = false;
     this.failCloses = false;
+    this.legacyDuplicateFreeze = false;
   }
 
   handle(req: IncomingMessage, res: ServerResponse): void {
@@ -76,12 +78,13 @@ class FakeGoWallet {
         // Mirrors real Go: the freeze handler needs the user session.
         if (!hasSeededSession) return json(401, { error: "session required" });
         this.freezeCalls += 1;
-        // CURRENT real Go contract: task_bills.job_id is UNIQUE and the amount
-        // is moved before the INSERT, so a duplicate freeze for the same job
-        // hits the constraint and ERRORS — it does NOT return the original
-        // bill. (The safe replay is WB4R's deliverable; never fake it here.)
-        if (this.bills.has(jobId)) {
-          return json(500, { error: "duplicate job freeze rejected by unique constraint" });
+        // The fixed Go handler replays an existing running bill. Keep the
+        // pre-fix failure as an explicitly selected historical compatibility case.
+        const existing = this.bills.get(jobId);
+        if (existing) {
+          if (this.legacyDuplicateFreeze) return json(500, { error: "historical duplicate freeze failure" });
+          if (existing.status !== "frozen") return json(409, { error: "bill not running" });
+          return json(200, { id: existing.id, frozenFen: existing.frozenFen });
         }
         const bill: Bill = { id: `cb_${jobId}`, jobId, frozenFen: FREEZE_FEN, status: "frozen" };
         this.bills.set(jobId, bill);
@@ -146,7 +149,7 @@ before(async () => {
   // 4) NOW import the app modules.
   const prismaModule = await import("@prisma/client");
   PrismaClientCtor = prismaModule.PrismaClient;
-  appPrisma = new PrismaClientCtor();
+  appPrisma = (await import("../src/lib/db")).prisma;
   billing = await import("../src/lib/agent/runtime/billing");
   planConfirmFreeze = await import("../src/lib/billing/plan-confirm-freeze");
 
@@ -263,10 +266,11 @@ describe("WB3R Go-authoritative caller matrix (repaired isolation + current Go c
     }
   });
 
-  it("freeze processed but response lost: retry hits the CURRENT Go duplicate-freeze error — no mirror, no self-heal (WB4R scope)", async () => {
+  it("historical pre-fix service duplicate-freeze error stays unknown without fabricating a mirror", async () => {
     wallet.reset();
     controlOn();
     wallet.dropNextFreezeResponse = true;
+    wallet.legacyDuplicateFreeze = true;
     const f = await seed();
     try {
       await assert.rejects(
@@ -292,6 +296,30 @@ describe("WB3R Go-authoritative caller matrix (repaired isolation + current Go c
       controlOff();
       await f.db.$disconnect();
     }
+  });
+
+  it("replays a response-lost freeze through the real runtime caller without deleting the existing job", async () => {
+    wallet.reset(); controlOn(); wallet.dropNextFreezeResponse = true;
+    const f = await seed();
+    try {
+      await assert.rejects(billing.fundApprovedRuntime({ runId:f.run.id, userId:f.userId, plan:f.plan, request:req() }), /控制面不可达/);
+      const jobId = `ar_${f.run.id}`;
+      assert.equal(await f.db.job.count({ where:{ id:jobId } }), 1);
+      assert.equal(await f.db.taskBill.count({ where:{ jobId } }), 0);
+      // Explicit caller reattempt with the same approved scope; never delete
+      // the financial job to make recovery appear possible.
+      await billing.fundApprovedRuntime({ runId:f.run.id, userId:f.userId, plan:f.plan, request:req() });
+      assert.equal(await f.db.job.count({ where:{ id:jobId } }), 1);
+      assert.equal(await f.db.taskBill.count({ where:{ jobId } }), 1);
+      assert.equal(wallet.bills.size, 1);
+      assert.equal(wallet.freezeCalls, 2);
+      const local = await f.db.userWallet.findUniqueOrThrow({where:{userId:f.userId}});
+      assert.equal(local.availableFen,50000); assert.equal(local.frozenFen,0);
+      await assert.rejects(billing.fundApprovedRuntime({runId:f.run.id,userId:f.userId,plan:{...f.plan,cpus:3},request:req()}),/runtime_funding_retry_scope_mismatch/);
+      assert.equal(wallet.freezeCalls,2,"different retry resources rejected before control call");
+      await assert.rejects(billing.fundApprovedRuntime({runId:f.run.id,userId:f.userId,plan:{...f.plan,sampleCount:2},request:req()}),/runtime_funding_retry_scope_mismatch/);
+      assert.equal(wallet.freezeCalls,2,"sample count change rejected even with an existing bill and generous ceiling");
+    } finally { controlOff(); await f.db.$disconnect(); }
   });
 
   it("response-lost freeze without a local mirror is funding_unknown — never silently released or settled", async () => {

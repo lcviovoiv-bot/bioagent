@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { freezeForPlanConfirm, closeJobBill } from "@/lib/billing/plan-confirm-freeze";
 import { reserveOrganizationUsage } from "@/lib/organizations/usage";
@@ -24,13 +25,33 @@ export async function fundApprovedRuntime(input: {
   const organizationId = typeof params.organizationId === "string" ? params.organizationId : undefined;
   const price = pipelinePriceFen(input.plan.pipelineId, input.plan.sampleCount, input.plan.timeSec);
   const budget = { pipelinePriceFen: price, cpus: input.plan.cpus, timeSec: input.plan.timeSec, tokenEstimateFen: 15 };
-  const metadata = { agentRuntimeRunId: input.runId, organizationId, billingAuthority: controlProxyEnabled() ? "control" : "local", runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
+  const runtimeFundingInputHash = createHash("sha256").update(JSON.stringify({ pipelineId: input.plan.pipelineId, sampleCount: input.plan.sampleCount, memMb: input.plan.memMb, ...budget })).digest("hex");
+  const metadata = { runtimeFundingInputHash, agentRuntimeRunId: input.runId, organizationId, billingAuthority: controlProxyEnabled() ? "control" : "local", runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
+  let alreadyFunded = false;
   await prisma.$transaction(async (tx) => {
     const run = await tx.agentRun.findUniqueOrThrow({ where: { id: input.runId } });
-    if (run.userId !== input.userId || run.status !== "approving" || run.cancelRequestedAt) throw new Error("runtime_approval_cancelled");
+    if (run.userId !== input.userId || run.projectId !== input.plan.projectId || run.status !== "approving" || run.cancelRequestedAt) throw new Error("runtime_approval_cancelled");
     const approvedBudget = JSON.parse(run.budgetJson) as { maxCostFen?: unknown };
     if (!Number.isSafeInteger(approvedBudget.maxCostFen) || Number(approvedBudget.maxCostFen) < estimateFrozenFen(budget)) throw new Error("runtime_cost_ceiling_changed");
-    await tx.job.create({ data: {
+    const existing = await tx.job.findUnique({ where: { id: jobId }, include: { bill: true } });
+    if (existing) {
+      const prior = parseWorkflowMeta(existing.workflowMetaJson) as ReturnType<typeof parseWorkflowMeta> & { runtimeFundingInputHash?: string };
+      if (existing.userId !== input.userId || existing.projectId !== input.plan.projectId ||
+        existing.planId !== input.plan.id || existing.pipelineId !== input.plan.pipelineId ||
+        existing.adapter !== "agent-runtime" || existing.externalId !== `agent-runtime:${input.runId}` ||
+        existing.cpus !== input.plan.cpus || existing.memMb !== input.plan.memMb || existing.timeSec !== input.plan.timeSec ||
+        existing.status !== "queued" || prior.runtimeFundingInputHash !== runtimeFundingInputHash || prior.agentRuntimeRunId !== input.runId ||
+        prior.organizationId !== organizationId || prior.billingAuthority !== metadata.billingAuthority ||
+        (run.billingJobId !== null && run.billingJobId !== jobId)) {
+        throw new Error("runtime_funding_retry_scope_mismatch");
+      }
+      if (existing.bill) {
+        if (existing.bill.status !== "running" || existing.bill.billingAuthority !== metadata.billingAuthority) {
+          throw new Error("runtime_funding_retry_scope_mismatch");
+        }
+        alreadyFunded = true;
+      }
+    } else await tx.job.create({ data: {
       id: jobId, userId: input.userId, projectId: input.plan.projectId, planId: input.plan.id,
       pipelineId: input.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${input.runId}`,
       status: "queued", workflowStage: "confirm", workflowMetaJson: JSON.stringify(metadata),
@@ -38,6 +59,7 @@ export async function fundApprovedRuntime(input: {
     } });
     await tx.agentRun.update({ where: { id: run.id }, data: { billingJobId: jobId } });
   });
+  if (alreadyFunded) return jobId;
   if (organizationId) await reserveOrganizationUsage({ organizationId, userId: input.userId, jobId, estimateFen: estimateFrozenFen(budget), cpus: budget.cpus, memMb: input.plan.memMb });
   let frozen;
   try {
