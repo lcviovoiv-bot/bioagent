@@ -111,12 +111,12 @@ require(control['open_findings']==plan['open_review_findings'],'generated curren
 if configuration.get('schema_version',0)>=3:
     require('dispatch_queue' in control,'versioned dispatch queue is mandatory')
 if configuration.get('schema_version',0)>=4:
-    require(configuration.get('queue_kind')=='six_review_followups','unknown version4 queue kind')
+    require(configuration.get('queue_kind') == ('six_source_execution' if configuration.get('schema_version') == 5 else 'six_review_followups'),'unknown versioned queue kind')
     queue=control['dispatch_queue']; qmap={x['id']:x for x in queue}
     specs=configuration.get('task_packages',[]); smap={x['id']:x for x in specs}
-    expected={f'WB{i}R' for i in range(1,7)}
+    expected={f'WB{i}{"S" if configuration.get("schema_version")==5 else "R"}' for i in range(1,7)}
     require(len(queue)==len(qmap)==len(specs)==len(smap)==6 and set(qmap)==set(smap)==expected,'six unique review followups required')
-    require(control.get('historical_dispatch_queues') and len(control['historical_dispatch_queues'][-1]['queue'])==12,'retain twelve-package historical queue')
+    require(control.get('historical_dispatch_queues') and any(len(x['queue'])==12 for x in control['historical_dispatch_queues']),'retain twelve-package historical queue')
     dag(queue,'id','depends_on'); dag(queue,'id','integration_gates')
     paths={}
     for task,item in qmap.items():
@@ -140,9 +140,16 @@ if configuration.get('schema_version',0)>=4:
         current=next(x for x in control['dispatches'] if x['owner']==item['owner'])
         for key in ['id','owner','state','base_sha','document','exclusive_roots','canonical_tasks','canonical_packages']:
             require(current[key]==item[key],f'current followup mirror {key}')
-    require('WB2R' in qmap['WB1R']['integration_gates'],'stacked browser requires UI parent review')
-    require('WB4R' in qmap['WB3R']['integration_gates'],'Go caller needs actual Go replay integration')
-    require(set(qmap['WB6R']['integration_gates'])==expected-{'WB6R'},'CI integration gates must include five correction lanes')
+    if configuration.get('schema_version')==5:
+        require(set(qmap['WB2S']['integration_gates'])=={'WB1S','WB5S'},'runtime UI needs actual execution integration')
+        require(qmap['WB3S']['integration_gates']==['WB4S'],'caller requires real ledger integration')
+        require(qmap['WB5S']['integration_gates']==['WB1S'],'Next A1 wiring requires worker integration')
+        require(set(qmap['WB6S']['integration_gates'])==expected-{'WB6S'},'CI requires five integrated lanes')
+        require(any(x['revision']=='V3.7' and len(x['queue'])==6 and all(t['state']=='completed' and t.get('reviewed_head') and t.get('review_evidence') for t in x['queue']) for x in control['historical_dispatch_queues']),'retain six exact reviewed corrective packages')
+    else:
+        require('WB2R' in qmap['WB1R']['integration_gates'],'stacked browser requires UI parent review')
+        require('WB4R' in qmap['WB3R']['integration_gates'],'Go caller needs actual Go replay integration')
+        require(set(qmap['WB6R']['integration_gates'])==expected-{'WB6R'},'CI integration gates must include five correction lanes')
     for name in ['53_V36四包独立复审与CI核实.md','55_六包退修与集成启动令.md',*[x['document'] for x in queue]]:
         for link in re.findall(r'\]\(([^)]+)\)',(ROOT/name).read_text(encoding='utf-8')):
             if link.startswith(('http://','https://','#')):continue
