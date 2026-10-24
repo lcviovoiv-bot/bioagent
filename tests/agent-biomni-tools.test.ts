@@ -64,7 +64,8 @@ describe("biomni / registry shape", () => {
     const digest = biomniCatalogDigest();
     assert.match(digest, /find_restriction_sites/);
     assert.match(digest, /run_python_repl/);
-    assert.match(digest, /分析网关/);
+    assert.match(digest, /官方 A1/);
+    assert.doesNotMatch(digest, /交给分析网关/);
   });
 });
 

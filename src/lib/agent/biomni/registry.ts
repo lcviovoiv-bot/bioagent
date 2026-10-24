@@ -1,3 +1,4 @@
+import { OFFICIAL_BIOMNI_TOOLS, renderOfficialOligoAnnealingProtocol, searchOfficialBiomniTools } from "./official-source";
 /**
  * BioAgent tool bridge.
  *
@@ -194,13 +195,7 @@ function pcrSimple(args: Record<string, unknown>): string {
   ].join("\n");
 }
 
-const ANNEALING_PROTOCOL = [
-  "寡核苷酸退火方案（oligo annealing）",
-  "1. 将正/反向寡核苷酸用 TE buffer 稀释至 100 μM 母液。",
-  "2. 取等体积（各 5 μL）混合，加入 45 μL 退火缓冲液（10 mM Tris-HCl pH 8.0, 50 mM NaCl）。",
-  "3. 95 °C 加热 5 min，随后缓慢降温至室温（约 1 °C/min，可用 PCR 仪梯度降温）。",
-  "4. 退火产物即为双链插入片段，可直接用于连接反应（终浓度约 10 μM）。",
-].join("\n");
+
 
 /** Mirrors `get_gene_set_enrichment_analysis_supported_database_list()`. */
 const ENRICHMENT_DATABASES = [
@@ -531,6 +526,17 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
       },
     ],
   },
+  {
+    name: "list_official_biomni_tools", module: "source_catalog", kind: "native",
+    summary: "查询锁定官方源码中的工具描述与参数；目录条目不代表运行环境就绪。",
+    params: [{name:"query",type:"string",description:"按官方名称、模块或英文描述检索"},{name:"limit",type:"integer",description:"最多20条"}],
+  },
+  {
+    name: "propose_official_biomni_research", module: "a1_proposal", kind: "routed",
+    summary: "生成交给官方 Biomni A1 的研究计划；仅补齐输入后提出，必须由用户锁定并明确批准才执行。",
+    needs: ["python"], pipelineId: "biogenius-v1",
+    params: [{name:"goal",type:"string",required:true,description:"包含研究目的与预期输出"},{name:"tool_names",type:"string[]",description:"可选，来自 list_official_biomni_tools 的官方名称；A1仍可选择其他合适工具"}],
+  },
 ];
 
 export function biomniTool(name: string): BioAgentToolMeta | undefined {
@@ -551,12 +557,12 @@ export function biomniCatalogDigest(): string {
     .join("、");
   const lake = biomniDataLakeStatus();
   const lakeLine = lake.mounted
-    ? `BioAgent 数据湖已挂载（${lake.path}，目录 ${lake.catalogCount} 项）；可用 list_biomni_data_lake / search_biomni_data_lake / describe_biomni_data_lake_file 查询，依赖数据湖的工具会自动注入 data_lake_path。`
-    : `BioAgent 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；运行时未挂载实体文件时，依赖数据湖的工具会起草天河计划并注入 BIOMNI_DATA_LAKE_PATH。S3：${BIOMNI_DATA_LAKE_S3}/。`;
+    ? `BioAgent 数据湖目录包含 ${lake.catalogCount} 项；可用 list_biomni_data_lake / search_biomni_data_lake / describe_biomni_data_lake_file 查询。目录可见不代表隔离 A1 已取得只读挂载。`
+    : `BioAgent 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；实际使用须验证隔离 A1 的实体文件与只读挂载，目录不会自动提交天河。S3：${BIOMNI_DATA_LAKE_S3}/。`;
   return (
     `可用生信工具（BioAgent 原生，可直接调用）：${native}。` +
     lakeLine +
-    `重工具（需 python/gpu/数据湖，交给分析网关：可起草为确认门控的分析计划，未确认不扣积分，` +
+    `官方源码包含 ${OFFICIAL_BIOMNI_TOOLS.length} 个工具描述，可用 list_official_biomni_tools 查询；使用 propose_official_biomni_research 创建 A1 计划。重工具（需 python/gpu/数据湖，交给官方 A1：须锁定并明确批准，未批准不冻结积分，` +
     `在确认前不要声称已经跑出结果）：${routed}。`
   );
 }
@@ -566,15 +572,15 @@ export type BioAgentToolSchema = {
   function: { name: string; description: string; parameters: Record<string, unknown> };
 };
 
-/** Tool-calling schemas for the *native* tools only — routed ones are not callable. */
-export function biomniToolSchemas(): BioAgentToolSchema[] {
-  return BIOAGENT_TOOLS.filter((t) => t.kind === "native").map((t) => {
+/** Read-only tools by default; proposal-ready turns also expose A1 proposals. */
+export function biomniToolSchemas(options: { includeRouted?: boolean } = {}): BioAgentToolSchema[] {
+  return BIOAGENT_TOOLS.filter((t) => t.kind === "native" || options.includeRouted).map((t) => {
     const properties: Record<string, unknown> = {};
     const required: string[] = [];
     for (const p of t.params) {
       properties[p.name] = {
         type: p.type === "string[]" ? "array" : p.type,
-        ...(p.type === "string[]" ? { items: { type: "string" } } : {}),
+        ...(p.type === "string[]" ? { items: { type: "string" }, ...(p.required ? { minItems: 1 } : {}) } : {}),
         description: p.description,
       };
       if (p.required) required.push(p.name);
@@ -732,7 +738,9 @@ const NATIVE_IMPL: Record<string, Impl> = {
   get_gene_set_enrichment_analysis_supported_database_list: () =>
     `支持的基因集数据库（${ENRICHMENT_DATABASES.length} 个）：\n${ENRICHMENT_DATABASES.map((d) => `- ${d}`).join("\n")}`,
 
-  get_oligo_annealing_protocol: () => ANNEALING_PROTOCOL,
+  get_oligo_annealing_protocol: () => renderOfficialOligoAnnealingProtocol(),
+
+  list_official_biomni_tools: args => JSON.stringify(searchOfficialBiomniTools(String(args.query ?? ""), clampInt(args.limit, 10, 20))),
 
   list_biomni_data_lake: (args) => {
     const limit = clampInt(args.limit, 20, 50);
@@ -1139,19 +1147,25 @@ async function routeToA1Proposal(
   for (const param of meta.params) {
     const value = args[param.name];
     if (value === undefined && !param.required) continue;
-    const valid = param.type === "string[]" ? Array.isArray(value) && value.length > 0 && value.every(x => typeof x === "string" && x.trim())
+    const valid = param.type === "string[]" ? Array.isArray(value) && (!param.required || value.length > 0) && value.every(x => typeof x === "string" && x.trim())
       : param.type === "integer" ? Number.isSafeInteger(value)
       : param.type === "number" ? typeof value === "number" && Number.isFinite(value)
       : param.type === "boolean" ? typeof value === "boolean"
       : typeof value === "string" && Boolean(value.trim());
     if (!valid) return `错误：请先补充有效的 ${param.name}；尚未创建 A1 计划。`;
   }
+  const officialProposal = meta.name === "propose_official_biomni_research";
+  if (officialProposal && Array.isArray(args.tool_names) && args.tool_names.some(name => !OFFICIAL_BIOMNI_TOOLS.some(tool => tool.name === name))) {
+    return "错误：请求包含未在锁定官方源码目录中登记的工具；未创建计划。";
+  }
   try {
     const { createA1Proposal } = await import("@/lib/agent/runtime/a1-proposal");
     const plan = await createA1Proposal({
       userId: ctx.userId, projectId: ctx.projectId, conversationId: ctx.conversationId,
       pipelineId: meta.pipelineId || "biogenius-v1",
-      params: { goal: ctx.query || `使用官方 Biomni A1 完成 ${meta.name}`, a1ResearchContext: ctx.researchContext, biomniTool: meta.name, biomniArgs: args, biomniModule: meta.module, workbenchMode: "orchestrate" },
+      params: officialProposal
+        ? { goal: String(args.goal), a1ResearchContext: { ...ctx.researchContext, requestedOfficialTools: args.tool_names ?? [] }, workbenchMode: "orchestrate" }
+        : { goal: ctx.query || `使用官方 Biomni A1 完成 ${meta.name}`, a1ResearchContext: ctx.researchContext, biomniTool: meta.name, biomniArgs: args, biomniModule: meta.module, workbenchMode: "orchestrate" },
       sampleCount: 1, routeSource: `biomni-a1:${meta.module}`,
     });
     await ctx.onProposal?.(plan.id);

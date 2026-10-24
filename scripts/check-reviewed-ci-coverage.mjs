@@ -22,6 +22,8 @@ export const WORKFLOWS = [
 ];
 
 export const REVIEWED_TESTS = [
+  { file: "tests/official-source-reuse.test.ts", packages: ["controller-source-reuse"], status: "merged" },
+  { file: "tests/test_official_source_projection.py", packages: ["controller-source-reuse"], status: "merged" },
   { file: "tests/approved-a1-proposal-flow.test.ts", packages: ["controller-A1-routing"], status: "merged" },
   { file: "tests/chat-clarification-dynamic-boundary.test.ts", packages: ["WB1A"], status: "merged" },
   { file: "tests/dialogue-policy.test.ts", packages: ["WB1A-regression"], status: "merged" },

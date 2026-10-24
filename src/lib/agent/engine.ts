@@ -1598,7 +1598,7 @@ async function callDeepseek(
 
   // One flat tool namespace for the model: read-only access to the user's own
   // uploads, plus the Biomni bridge. Dispatch is by name below.
-  const toolSchemas = () => [...dataToolSchemas(), ...biomniToolSchemas()];
+  const toolSchemas = () => [...dataToolSchemas(), ...biomniToolSchemas({ includeRouted: Boolean(ctx?.mayDraft) })];
 
   async function post(withTools: boolean, msgs: LlmMessage[]) {
     ctx?.signal?.throwIfAborted();
