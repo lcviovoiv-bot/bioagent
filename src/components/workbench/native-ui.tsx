@@ -45,7 +45,7 @@ function TypographyBase({ type, color, weight, className, as, children }: TypoPr
   return <Tag className={cls || undefined}>{children}</Tag>;
 }
 
-/** HeroUI Typography.Heading → real heading with the mapped classes. */
+/** HeroUI Typography.Heading → real heading with mapped, level-appropriate sizes. */
 export function TypographyHeading({
   level = 4,
   weight,
@@ -57,8 +57,18 @@ export function TypographyHeading({
   className?: string;
   children?: ReactNode;
 }) {
+  // WB2R: heading levels carry their own size scale — a level never renders
+  // with the browser default just because the mapping table missed it.
+  const HEADING_SIZE: Record<number, string> = {
+    1: "text-3xl",
+    2: "text-2xl",
+    3: "text-xl",
+    4: "text-lg",
+    5: "text-base",
+    6: "text-sm",
+  };
   const Tag = (`h${Math.min(6, Math.max(1, level))}`) as ElementType;
-  const cls = [WEIGHT_CLASS[weight ?? "semibold"] ?? "font-semibold", className ?? ""].filter(Boolean).join(" ");
+  const cls = [HEADING_SIZE[Math.min(6, Math.max(1, level))], WEIGHT_CLASS[weight ?? "semibold"] ?? "font-semibold", className ?? ""].filter(Boolean).join(" ");
   return <Tag className={cls}>{children}</Tag>;
 }
 
@@ -96,6 +106,7 @@ const CHIP_TONE: Record<string, string> = {
   success: "bg-emerald-50 text-emerald-700",
   warning: "bg-amber-50 text-amber-700",
   danger: "bg-rose-50 text-rose-700",
+  accent: "bg-sky-50 text-sky-700",
 };
 
 export function Chip({
@@ -113,7 +124,11 @@ export function Chip({
   title?: string;
   children?: ReactNode;
 }) {
-  const cls = ["inline-flex items-center gap-1 whitespace-nowrap", size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs", CHIP_TONE[variant ?? ""] ?? CHIP_TONE[color ?? ""] ?? CHIP_TONE.default, className ?? ""]
+  // WB2R: the structural variant (soft/secondary) is only the FALLBACK tone —
+  // a status color (success/warning/danger/accent) always wins so job-state
+  // semantics survive; every tone keeps the pill shape.
+  const tone = CHIP_TONE[color ?? ""] ?? CHIP_TONE[variant ?? ""] ?? CHIP_TONE.default;
+  const cls = ["inline-flex items-center gap-1 whitespace-nowrap rounded-full", size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs", tone, className ?? ""]
     .filter(Boolean)
     .join(" ");
   return (

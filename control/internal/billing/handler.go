@@ -363,6 +363,8 @@ func mapBillingErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrInsufficientBalance):
 		writeErr(w, http.StatusPaymentRequired, "insufficient balance")
+	case errors.Is(err, ErrReplayMismatch):
+		writeErr(w, http.StatusConflict, "freeze replay mismatch")
 	case errors.Is(err, ErrBillNotFound):
 		writeErr(w, http.StatusNotFound, "bill not found")
 	case errors.Is(err, ErrBillNotRunning):

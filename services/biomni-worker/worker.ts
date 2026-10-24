@@ -6,6 +6,12 @@ import { ReviewedExecutionStopped } from "./reviewed-adapter";
 import { resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
 import { validateArtifactManifest } from "@/lib/agent/runtime/artifact";
 import { reviewRuntimePlan, verifyRuntimeSubmission } from "@/lib/agent/runtime/preflight";
+import {
+  REFERENCE_MOUNT_SNAPSHOT_SCHEMA,
+  requireMountsForPlan,
+  verifyReferenceMountSnapshot,
+  type ResolvedReferenceMount,
+} from "@/lib/agent/runtime/reference-mounts";
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
 
@@ -18,7 +24,10 @@ class LeaseLostError extends Error {}
 class CancellationRequestedError extends Error {}
 
 /** Claim one approved run. Expired executions are quarantined, never replayed. */
-export async function workOneAgentRun(): Promise<boolean> {
+export async function workOneAgentRun(
+  // Deterministic test seam; production worker callers omit this argument.
+  executeAdapter: typeof executeApprovedPlan = executeApprovedPlan,
+): Promise<boolean> {
   await reconcileRuntimeBilling();
   if (await reconcileUnknownExecutions()) return true;
   const now = new Date();
@@ -89,8 +98,30 @@ export async function workOneAgentRun(): Promise<boolean> {
     const snapshotHash = await hashPlanInputs({ ...approvedPlan, pipelineId: String(plan.pipelineId), paramsJson: JSON.stringify(params), cpus: Number(plan.cpus), memMb: Number(plan.memMb), timeSec: Number(plan.timeSec) });
     if (snapshotHash !== candidate.inputHash) throw new Error("approved_snapshot_changed");
     verifyRuntimeSubmission(params, plan.submissionBundle);
+    // WB5B: reconcile reference mounts against the approval evidence and
+    // re-verify them server-side before any execution starts. A plan pinning
+    // referenceBindings without a matching snapshot (or with a snapshot that
+    // no longer matches the registry truth) fails closed here.
+    const mountEvidence = (params.scientificDesign !== undefined || params.referenceBindings !== undefined)
+      ? await prisma.agentRunEvent.findFirst({ where: { runId: candidate.id, type: "approval_evidence" }, orderBy: { seq: "desc" } })
+      : null;
+    const evidencePayload = mountEvidence ? JSON.parse(mountEvidence.payloadJson) as Record<string, unknown> : {};
+    let verifiedReferenceMounts: ResolvedReferenceMount[] | undefined;
+    if (params.referenceBindings !== undefined || evidencePayload.referenceMounts !== undefined) {
+      const required = requireMountsForPlan(params, evidencePayload);
+      if (required.mounts.length > 0) {
+        const verified = await verifyReferenceMountSnapshot({
+          snapshot: { schema: REFERENCE_MOUNT_SNAPSHOT_SCHEMA, runId: required.evidence.runId, ownerId: required.evidence.ownerId, projectId: required.evidence.projectId, inputHash: required.evidence.inputHash, revision: required.evidence.revision, mounts: required.mounts },
+          runId: candidate.id, ownerId: candidate.userId, projectId: candidate.projectId, inputHash: candidate.inputHash, revision: revision.revision,
+        });
+        verifiedReferenceMounts = verified.mounts;
+        await withLease(candidate.id, leaseToken, async (tx) => {
+          await appendEventTx(tx, candidate.id, "worker_observation", { adapter: "reference-mounts", state: "verified_contract", mounts: verified.mounts.map((mount) => ({ containerAlias: mount.containerAlias, readOnly: true, isolation: mount.isolation })) });
+        });
+      }
+    }
     if (params.scientificDesign !== undefined) {
-      const evidence = await prisma.agentRunEvent.findFirst({ where: { runId: candidate.id, type: "approval_evidence" }, orderBy: { seq: "desc" } });
+      const evidence = mountEvidence;
       if (!evidence) throw new Error("scientific_approval_evidence_missing");
       const record = JSON.parse(evidence.payloadJson) as { revision?: number; inputHash?: string; approvedByUserId?: string; scientificReview?: { acknowledgedWarnings?: string[]; fingerprint?: string } };
       const reviewed = reviewRuntimePlan(params, record.scientificReview?.acknowledgedWarnings ?? []);
@@ -102,9 +133,10 @@ export async function workOneAgentRun(): Promise<boolean> {
       await appendEventTx(tx, candidate.id, "worker_observation", { adapter: "configured-boundary-check", state: "starting" });
     });
     executionStarted = true;
-    const result = await executeApprovedPlan({
+    const result = await executeAdapter({
       runId: candidate.id, inputHash: candidate.inputHash, revision: revision.revision,
       budget, plan, userId: candidate.userId, projectId: candidate.projectId, signal: controller.signal,
+      ...(verifiedReferenceMounts ? { referenceMounts: verifiedReferenceMounts } : {}),
       onEvent: async (type, payload) => {
         await withLease(candidate.id, leaseToken, async (tx) => {
           if (type === "tool_start" && payload && typeof payload === "object") {

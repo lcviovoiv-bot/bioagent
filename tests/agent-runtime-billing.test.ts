@@ -5,14 +5,12 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { prisma as appPrisma } from "../src/lib/db";
-import {
-  assertRuntimeFunded,
-  closeRuntimeBilling,
-  fundApprovedRuntime,
-  runtimeCostCeiling,
-  reconcileRuntimeBilling,
-} from "../src/lib/agent/runtime/billing";
+let appPrisma: import("@prisma/client").PrismaClient;
+let assertRuntimeFunded: typeof import("../src/lib/agent/runtime/billing").assertRuntimeFunded;
+let closeRuntimeBilling: typeof import("../src/lib/agent/runtime/billing").closeRuntimeBilling;
+let fundApprovedRuntime: typeof import("../src/lib/agent/runtime/billing").fundApprovedRuntime;
+let runtimeCostCeiling: typeof import("../src/lib/agent/runtime/billing").runtimeCostCeiling;
+let reconcileRuntimeBilling: typeof import("../src/lib/agent/runtime/billing").reconcileRuntimeBilling;
 
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-billing-")), "billing.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
@@ -24,6 +22,8 @@ before(async () => {
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
+  appPrisma = (await import("../src/lib/db")).prisma;
+  ({ assertRuntimeFunded, closeRuntimeBilling, fundApprovedRuntime, runtimeCostCeiling, reconcileRuntimeBilling } = await import("../src/lib/agent/runtime/billing"));
 });
 
 after(async () => {
