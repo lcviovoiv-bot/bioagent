@@ -7,6 +7,13 @@ import sqlite3
 
 TABLES = {'AgentRun','AgentRunEvent','AgentToolInvocation','AgentPlanRevision','AgentArtifact','PlatformConfig','PlatformConfigChange','Organization','OrganizationMember','OrganizationEntitlement','OrganizationUsageWindow','OrganizationUsageReservation','OrganizationAuditEvent'}
 
+# WB3A (20261023): notification inbox tables get their own allowlist branch so
+# the historical TABLES set (and the missing_before count tests rely on) stays
+# byte-identical. Only CREATE TABLE/INDEX IF NOT EXISTS on these two names pass;
+# every other statement shape still has to clear the original gates.
+NOTIFICATION_TABLES = {'NotificationTemplate','NotificationDelivery'}
+NOTIFICATION_SQL = '20261023_notification_inbox_v1.sql'
+
 # WB-03R (20261023): first-reserve resource snapshot columns. Expectations are
 # hardcoded here so a tampered SQL file cannot weaken the enforcement triggers.
 RESERVATION_SNAPSHOT_COLUMNS = {'cpus':'INTEGER','memMb':'INTEGER'}
@@ -31,7 +38,7 @@ def normalize_sql(value):return re.sub(r'\s+',' ',value).strip().rstrip(';')
 def statements():
     root=Path(__file__).resolve().parents[1]/'prisma'/'sql'
     result=[]
-    for name in ['20261021_agent_runtime.sql','20261021_biomni_control.sql','20261022_organization_audit.sql','20261023_organization_reservation_resources.sql']:
+    for name in ['20261021_agent_runtime.sql','20261021_biomni_control.sql','20261022_organization_audit.sql','20261023_organization_reservation_resources.sql',NOTIFICATION_SQL]:
         text=(root/name).read_text(encoding='utf-8-sig')
         text='\n'.join(line for line in text.splitlines() if not line.strip().startswith('--'))
         for value in split_statements(text):
@@ -49,7 +56,13 @@ BEGIN SELECT RAISE(ABORT, 'organization_audit_key_conflict'); END'''
                 expected=RESERVATION_TRIGGERS.get(reservation_trigger.group(1))
                 trigger_ok=trigger_ok or (expected is not None and normalize_sql(value)==normalize_sql(expected))
             alter=re.fullmatch(r'ALTER TABLE "OrganizationUsageReservation" ADD COLUMN "(cpus|memMb)" INTEGER',value)
-            if not trigger_ok and not alter and (not match or (match.group(1) or match.group(2)) not in TABLES):
+            # WB3A: notification inbox statements pass only as plain additive
+            # CREATE TABLE/INDEX IF NOT EXISTS on the two allowlisted names.
+            notification_ok=False
+            if match and name==NOTIFICATION_SQL:
+                target=match.group(1) or match.group(2)
+                notification_ok=target in NOTIFICATION_TABLES
+            if not trigger_ok and not notification_ok and not alter and (not match or (match.group(1) or match.group(2)) not in TABLES):
                 raise ValueError('Refusing non-allowlisted additive SQL')
             result.append(value)
     return result
