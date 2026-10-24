@@ -1,0 +1,61 @@
+{
+  "runId": "wb4b-run-main",
+  "foreignRunId": "wb4b-run-foreign",
+  "foreignArtifactId": "cmvlq3n4e000dvytxj6wl1zc4",
+  "owner": {
+    "id": "u-wb4b-owner",
+    "phone": "13900009601",
+    "password": "wb4b-主密码-1"
+  },
+  "other": {
+    "id": "u-wb4b-other",
+    "phone": "13900009602",
+    "password": "wb4b-副密码-2"
+  },
+  "artifacts": [
+    {
+      "key": "counts",
+      "artifactId": "cmvlq3mta000avytxlcd0hlc6",
+      "name": "counts.tsv",
+      "mediaType": "text/tab-separated-values",
+      "sizeBytes": 21,
+      "sha256": "93a9d890e85902b064af8418a8e3a601e13d4e203ffaae58e31b12edf9b38f92",
+      "bytesB64": "Z2VuZQlzYW1wbGUKRU5TRzEJNDIK",
+      "blobPath": "E:/BioGenius/BioGenius_WB6A_v35/docs/biomni-rebuild/evidence/v35-20261023/WB4B/wb4b-artifacts/wb4b-run-main/93a9d890e85902b064af8418a8e3a601e13d4e203ffaae58e31b12edf9b38f92"
+    },
+    {
+      "key": "tricky",
+      "artifactId": "cmvlq3mxa000bvytxwna3ympj",
+      "name": "结果汇总<b>注入&'.txt",
+      "mediaType": "text/plain",
+      "sizeBytes": 40,
+      "sha256": "2f844e63db28385ce4ac5820cb0f7a305c25cd0f78edb3f5cd213767d93b9c59",
+      "bytesB64": "PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0PiAmIOaVsOaNruihjCAxCg==",
+      "blobPath": "E:/BioGenius/BioGenius_WB6A_v35/docs/biomni-rebuild/evidence/v35-20261023/WB4B/wb4b-artifacts/wb4b-run-main/2f844e63db28385ce4ac5820cb0f7a305c25cd0f78edb3f5cd213767d93b9c59"
+    },
+    {
+      "key": "empty",
+      "artifactId": "cmvlq3n0t000cvytxtiej6agu",
+      "name": "empty.txt",
+      "mediaType": "text/plain",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytesB64": "",
+      "blobPath": "E:/BioGenius/BioGenius_WB6A_v35/docs/biomni-rebuild/evidence/v35-20261023/WB4B/wb4b-artifacts/wb4b-run-main/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "integrity": [
+    {
+      "artifactId": "cmvlq3mta000avytxlcd0hlc6",
+      "sha256": "93a9d890e85902b064af8418a8e3a601e13d4e203ffaae58e31b12edf9b38f92"
+    },
+    {
+      "artifactId": "cmvlq3mxa000bvytxwna3ympj",
+      "sha256": "2f844e63db28385ce4ac5820cb0f7a305c25cd0f78edb3f5cd213767d93b9c59"
+    },
+    {
+      "artifactId": "cmvlq3n0t000cvytxtiej6agu",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}
