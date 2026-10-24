@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, Chip, EmptyState, ScrollShadow, Typography } from "@heroui/react";
+import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { getPipeline } from "@/lib/pipelines/catalog";
@@ -497,7 +497,7 @@ export function JobsPane({
               const one = await fetch(`/api/jobs/${j.id}`, { headers: authHeaders() }).then((r) => r.json());
               setCurrent(one.job);
             }}
-            onKeyDown={(e) => {
+            onKeyDown={(e: React.KeyboardEvent) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 void (async () => {
