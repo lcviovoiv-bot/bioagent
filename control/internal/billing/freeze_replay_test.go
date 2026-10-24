@@ -1,11 +1,14 @@
 package billing
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -34,23 +37,108 @@ func wb4rPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := os.Getenv("WB4R_TEST_DATABASE_URL")
 	if url == "" {
-		t.Skip("WB4R_TEST_DATABASE_URL not set — real-transaction evidence requires a dedicated isolated PostgreSQL (blocked here: no Go toolchain for a local instance, Docker daemon not running; see package receipt)")
+		t.Skip("WB4R_TEST_DATABASE_URL not set — configure a dedicated loopback bioagent_wb4r_ test database for real-transaction evidence")
 	}
-	if !strings.Contains(url, "127.0.0.1") && !strings.Contains(url, "localhost") {
-		t.Fatalf("WB4R_TEST_DATABASE_URL must be loopback-only")
+	if err := validateWB4RDatabaseURL(url); err != nil {
+		t.Fatalf("invalid WB4R_TEST_DATABASE_URL: %v", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	pool, err := db.Connect(ctx, url)
 	if err != nil {
-		t.Skipf("isolated postgres unreachable: %v", err)
+		t.Fatalf("configured WB4R test database could not be reached (check the isolated test server)")
 	}
 	if err := pool.Ping(ctx); err != nil {
 		pool.Close()
-		t.Skipf("isolated postgres ping failed: %v", err)
+		t.Fatalf("configured WB4R test database ping failed (check the isolated test server)")
 	}
 	t.Cleanup(pool.Close)
 	return pool
+}
+
+func validateWB4RDatabaseURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") || u.Opaque != "" {
+		return fmt.Errorf("must be a postgres:// URL")
+	}
+	host := u.Hostname()
+	if host == "" {
+		return fmt.Errorf("host is required")
+	}
+	loopback := strings.EqualFold(host, "localhost")
+	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+		loopback = true
+	}
+	if !loopback {
+		return fmt.Errorf("host must be localhost or a loopback IP")
+	}
+	query := u.Query()
+	for key := range query {
+		switch strings.ToLower(key) {
+		case "host", "hostaddr", "service", "servicefile", "dbname":
+			return fmt.Errorf("connection URL may not override the validated host or database")
+		}
+	}
+	database := strings.TrimPrefix(u.Path, "/")
+	if database == "" || !strings.HasPrefix(database, "bioagent_wb4r_") || strings.ContainsAny(database, `/\\`) {
+		return fmt.Errorf("database name must use the bioagent_wb4r_ test prefix")
+	}
+	return nil
+}
+
+func wb4rMigrate(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := db.Migrate(ctx, pool); err != nil {
+		t.Fatalf("migrate isolated WB4R test database: %v", err)
+	}
+}
+
+func TestWB4RValidateDatabaseURL(t *testing.T) {
+	valid := []string{
+		"postgres://localhost:5432/bioagent_wb4r_local?sslmode=disable",
+		"postgres://user:pass@127.0.0.1:5432/bioagent_wb4r_local?sslmode=disable",
+		"postgresql://[::1]:5432/bioagent_wb4r_local",
+	}
+	for _, raw := range valid {
+		if err := validateWB4RDatabaseURL(raw); err != nil {
+			t.Errorf("expected URL to pass validation: %s (%v)", raw, err)
+		}
+	}
+	invalid := []string{
+		"postgres://127.0.0.1:pw@db.remote.example:5432/bioagent_wb4r_remote",
+		"postgres://user@remote.example:5432/bioagent_wb4r_remote?target=localhost",
+		"postgres://localhost:5432/bioagent_wb4r_local?host=remote.example",
+		"postgres://localhost:5432/bioagent_wb4r_local?dbname=production",
+		"postgres://localhost:5432/production",
+		"postgres://127.0.0.1:5432/bioagent_wb4r_local/other",
+		"host=127.0.0.1 dbname=bioagent_wb4r_local",
+	}
+	for _, raw := range invalid {
+		if err := validateWB4RDatabaseURL(raw); err == nil {
+			t.Errorf("expected URL to fail validation: %s", raw)
+		}
+	}
+}
+
+func TestFreezeRequestNoteBindsAllEstimateFields(t *testing.T) {
+	first := EstimateInput{PipelinePriceFen: 1000, CPUs: 2, TimeSec: 30, TokenEstimateFen: 15}
+	second := EstimateInput{PipelinePriceFen: 1000, CPUs: 1, TimeSec: 30, TokenEstimateFen: 15}
+	if FrozenFen(first) != FrozenFen(second) {
+		t.Fatalf("expected the fixture requests to have the same frozen amount")
+	}
+	firstNote, err := freezeRequestNote(first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secondNote, err := freezeRequestNote(second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if firstNote == secondNote {
+		t.Fatalf("different estimate requests produced the same request identity")
+	}
 }
 
 const wb4rToken = "wb4r-service-token"
@@ -74,7 +162,7 @@ func wb4rSetup(t *testing.T) *wb4rEnv {
 	mux := http.NewServeMux()
 	authH.Register(mux)
 	h.Register(mux)
-	server := httptest.NewServer(mux)
+	server := httptest.NewServer(auth.Middleware(pool)(mux))
 	t.Cleanup(server.Close)
 
 	// Real signup → real session cookie (auth.RequireUser path).
@@ -100,6 +188,7 @@ func wb4rSetup(t *testing.T) *wb4rEnv {
 	if err := pool.QueryRow(context.Background(), `SELECT id FROM users WHERE phone=$1`, phone).Scan(&userID); err != nil {
 		t.Fatalf("lookup user: %v", err)
 	}
+	t.Cleanup(func() { wb4rRemoveUser(t, pool, userID) })
 	// Fund the wallet for freeze scenarios.
 	if _, err := pool.Exec(context.Background(), `UPDATE user_wallets SET available=$2 WHERE user_id=$1`, userID, int64(50000)); err != nil {
 		t.Fatalf("fund wallet: %v", err)
@@ -110,20 +199,40 @@ func wb4rSetup(t *testing.T) *wb4rEnv {
 	return &wb4rEnv{pool: pool, server: server, userID: userID, session: session}
 }
 
+func wb4rRemoveUser(t *testing.T, pool *pgxpool.Pool, userID string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for _, statement := range []string{
+		`DELETE FROM wallet_ledger WHERE user_id=$1`,
+		`DELETE FROM task_bills WHERE user_id=$1`,
+		`DELETE FROM sessions WHERE user_id=$1`,
+		`DELETE FROM user_wallets WHERE user_id=$1`,
+		`DELETE FROM users WHERE id=$1`,
+	} {
+		if _, err := pool.Exec(ctx, statement, userID); err != nil {
+			t.Errorf("cleanup WB4R test user: %v", err)
+			return
+		}
+	}
+}
+
 func (e *wb4rEnv) freeze(t *testing.T, jobID string, pipelinePriceFen, cpus, timeSec, tokenFen int64, withSession bool) (int, map[string]any) {
 	t.Helper()
 	payload := fmt.Sprintf(`{"jobId":%q,"pipelinePriceFen":%d,"cpus":%d,"timeSec":%d,"tokenEstimateFen":%d}`,
 		jobID, pipelinePriceFen, cpus, timeSec, tokenFen)
-	req := httptest.NewRequest(http.MethodPost, e.server.URL+"/v1/wallet/freeze", bytes.NewReader([]byte(payload)))
+	req, err := http.NewRequest(http.MethodPost, e.server.URL+"/v1/wallet/freeze", bytes.NewReader([]byte(payload)))
+	if err != nil { t.Fatal(err) }
 	req.Header.Set("Content-Type", "application/json")
 	if withSession {
 		req.Header.Set("Cookie", e.session)
 	}
-	rec := httptest.NewRecorder()
-	e.server.Config.Handler.ServeHTTP(rec, req)
+	response, err := e.server.Client().Do(req)
+	if err != nil { t.Fatal(err) }
+	defer response.Body.Close()
 	var out map[string]any
-	_ = json.Unmarshal(rec.Body.Bytes(), &out)
-	return rec.Code, out
+	if err := json.NewDecoder(response.Body).Decode(&out); err != nil { t.Fatal(err) }
+	return response.StatusCode, out
 }
 
 func (e *wb4rEnv) walletCounts(t *testing.T) (available, frozen int64, bills, ledgers int) {
@@ -141,7 +250,7 @@ func (e *wb4rEnv) walletCounts(t *testing.T) (available, frozen int64, bills, le
 	return
 }
 
-func wb4rAssertFrozenExact(t *testing.T, e *wb4rEnv, avail, frz, bills, ledgers int64) {
+func wb4rAssertFrozenExact(t *testing.T, e *wb4rEnv, avail, frz int64, bills, ledgers int) {
 	t.Helper()
 	a, f, b, l := e.walletCounts(t)
 	if a != avail || f != frz {
@@ -198,6 +307,26 @@ func TestFreezeReplayRejectsDifferentAmount(t *testing.T) {
 	}
 }
 
+func TestFreezeReplayRejectsDifferentRequestWithSameAmount(t *testing.T) {
+	e := wb4rSetup(t)
+	jobID := fmt.Sprintf("wb4r-same-amount-%d", time.Now().UnixNano())
+
+	code, _ := e.freeze(t, jobID, 1000, 2, 30, 15, true)
+	if code != http.StatusOK {
+		t.Fatalf("first freeze status=%d", code)
+	}
+	if got := FreezeFenFor(1000, 1, 30, 15); got != FreezeFenFor(1000, 2, 30, 15) {
+		t.Fatalf("test inputs do not collide on frozen amount: cpu=1 %d, cpu=2 %d", got, FreezeFenFor(1000, 2, 30, 15))
+	}
+	code, body := e.freeze(t, jobID, 1000, 1, 30, 15, true)
+	if code != http.StatusConflict {
+		t.Fatalf("same-amount request replay status=%d body=%v (want 409)", code, body)
+	}
+	if msg, _ := body["error"].(string); !strings.Contains(msg, "replay mismatch") {
+		t.Fatalf("error body %v lacks the replay-mismatch marker", body)
+	}
+}
+
 func TestFreezeReplayRejectsCrossOwner(t *testing.T) {
 	e := wb4rSetup(t)
 	jobID := fmt.Sprintf("wb4r-owner-%d", time.Now().UnixNano())
@@ -223,15 +352,20 @@ func TestFreezeReplayRejectsCrossOwner(t *testing.T) {
 	if otherSession == "" {
 		t.Fatalf("no session for the second user")
 	}
+	var otherUserID string
+	if err := e.pool.QueryRow(context.Background(), `SELECT id FROM users WHERE phone=$1`, otherPhone).Scan(&otherUserID); err != nil {
+		t.Fatalf("lookup second user: %v", err)
+	}
+	t.Cleanup(func() { wb4rRemoveUser(t, e.pool, otherUserID) })
 	saved := e.session
 	e.session = otherSession
-	code, body = e.freeze(t, jobID, 1000, 2, 30, 15, true)
+	code, replayBody := e.freeze(t, jobID, 1000, 2, 30, 15, true)
 	e.session = saved
 	if code != http.StatusConflict {
-		t.Fatalf("cross-owner replay status=%d body=%v (want 409)", code, body)
+		t.Fatalf("cross-owner replay status=%d body=%v (want 409)", code, replayBody)
 	}
-	if msg, _ := body["error"].(string); !strings.Contains(msg, "replay mismatch") {
-		t.Fatalf("error body %v lacks the replay-mismatch marker", body)
+	if msg, _ := replayBody["error"].(string); !strings.Contains(msg, "replay mismatch") {
+		t.Fatalf("error body %v lacks the replay-mismatch marker", replayBody)
 	}
 }
 
@@ -258,7 +392,7 @@ func TestFreezeReplayClosedBillNeverReFreezes(t *testing.T) {
 	if code != http.StatusConflict {
 		t.Fatalf("closed-bill replay status=%d body=%v (want 409)", code, body)
 	}
-	if msg, _ := body["error"].(string); !strings.Contains(msg, "not in running status") {
+	if msg, _ := body["error"].(string); msg != "bill not running" {
 		t.Fatalf("error body %v lacks the not-running marker", body)
 	}
 }
@@ -299,7 +433,7 @@ func TestFreezeConcurrentSameRequestSingleBill(t *testing.T) {
 	if len(distinct) != 1 {
 		t.Fatalf("concurrent freezes produced %d distinct bills: %v", len(distinct), billIDs)
 	}
-	a, f, b, l := e.walletCounts(t)
+	_, f, b, l := e.walletCounts(t)
 	wantFrozen := FreezeFenFor(1000, 2, 30, 15)
 	if f != wantFrozen {
 		t.Fatalf("frozen=%d, want exactly one freeze worth %d", f, wantFrozen)
