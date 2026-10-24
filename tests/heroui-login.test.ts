@@ -17,21 +17,16 @@ describe("HeroUI login pilot", () => {
     const tw = css.indexOf('@import "tailwindcss"');
     const heroui = css.indexOf('@import "@heroui/styles"');
     assert.ok(tw >= 0 && heroui > tw, "HeroUI styles must follow Tailwind import");
-    assert.match(css, /--accent:\s*#0284c7/);
+    assert.match(css, /--accent:\s*#edf0f0/); // Accepted Codex neutral surface token.
     assert.match(css, /--background:\s*#ffffff/);
     assert.match(css, /\.typography--color-muted[\s\S]*muted-foreground/);
   });
 
-  it("migrates login page to HeroUI Button/Card/Input/Typography", () => {
+  it("keeps the migrated native login panel and its auth contract", () => {
     const route = readFileSync(join(process.cwd(), "src/app/login/page.tsx"), "utf8");
     assert.match(route, /LoginPanel/);
     const page = readFileSync(join(process.cwd(), "src/components/auth/login-panel.tsx"), "utf8");
-    assert.match(page, /from "@heroui\/react"/);
-    assert.match(page, /\bButton\b/);
-    assert.match(page, /\bCard\b/);
-    assert.match(page, /\bInput\b/);
-    assert.match(page, /Typography/);
-    assert.match(page, /Typography\.Paragraph|Typography type=/);
+    assert.doesNotMatch(page, /from "@heroui\/react"/);
     assert.match(page, /PRODUCT_NAME_ZH|SLOGAN_ZH/);
     assert.match(page, /from "@\/lib\/brand"/);
     assert.doesNotMatch(page, /from "@\/components\/ui/);

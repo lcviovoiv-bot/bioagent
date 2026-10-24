@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-mark";
 import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
@@ -27,6 +27,9 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const submitting = useRef(false);
+  const sendingSms = useRef(false);
+  const [smsBusy, setSmsBusy] = useState(false);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -46,6 +49,9 @@ export default function ForgotPasswordPage() {
     setError("");
     setHint("");
     if (cooldown > 0 || busy) return;
+    if (sendingSms.current || submitting.current) return;
+    sendingSms.current = true;
+    setSmsBusy(true);
     try {
       const res = await fetch("/api/auth/sms", {
         method: "POST",
@@ -69,6 +75,9 @@ export default function ForgotPasswordPage() {
       setHint("验证码已发送到手机");
     } catch {
       setError("网络异常，验证码发送失败");
+    } finally {
+      sendingSms.current = false;
+      setSmsBusy(false);
     }
   }
 
@@ -81,6 +90,8 @@ export default function ForgotPasswordPage() {
       setError("两次输入的新密码不一致");
       return;
     }
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     try {
       const res = await fetch("/api/auth/password-reset", {
@@ -100,6 +111,7 @@ export default function ForgotPasswordPage() {
     } catch {
       setError("网络异常，密码重置失败");
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -156,7 +168,7 @@ export default function ForgotPasswordPage() {
                   <button
                     type="button"
                     onClick={() => void sendSms()}
-                    disabled={cooldown > 0}
+                    disabled={cooldown > 0 || smsBusy || busy}
                     className="pressable shrink-0 rounded-lg border border-sky-600 px-3 py-2 text-sm font-medium text-sky-700 transition-colors hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-sky-300 dark:hover:bg-sky-950"
                   >
                     {cooldown > 0 ? `${cooldown}s 后重发` : "获取验证码"}
