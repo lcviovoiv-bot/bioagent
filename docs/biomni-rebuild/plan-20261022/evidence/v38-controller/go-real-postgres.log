@@ -1,0 +1,72 @@
+=== RUN   TestCreditIdempotent
+--- PASS: TestCreditIdempotent (0.22s)
+=== RUN   TestAdjustCreditDebitAndInsufficient
+--- PASS: TestAdjustCreditDebitAndInsufficient (0.19s)
+=== RUN   TestConfirmFrozenFenMatchesNextEstimate
+--- PASS: TestConfirmFrozenFenMatchesNextEstimate (0.00s)
+=== RUN   TestWB4RValidateDatabaseURL
+--- PASS: TestWB4RValidateDatabaseURL (0.00s)
+=== RUN   TestFreezeRequestNoteBindsAllEstimateFields
+--- PASS: TestFreezeRequestNoteBindsAllEstimateFields (0.00s)
+=== RUN   TestFreezeReplayResponseLostRetryReturnsOriginalBill
+--- PASS: TestFreezeReplayResponseLostRetryReturnsOriginalBill (0.47s)
+=== RUN   TestFreezeReplayRejectsDifferentAmount
+--- PASS: TestFreezeReplayRejectsDifferentAmount (0.31s)
+=== RUN   TestFreezeReplayRejectsDifferentRequestWithSameAmount
+--- PASS: TestFreezeReplayRejectsDifferentRequestWithSameAmount (0.34s)
+=== RUN   TestFreezeReplayRejectsCrossOwner
+--- PASS: TestFreezeReplayRejectsCrossOwner (0.35s)
+=== RUN   TestFreezeReplayClosedBillNeverReFreezes
+--- PASS: TestFreezeReplayClosedBillNeverReFreezes (0.23s)
+=== RUN   TestFreezeConcurrentSameRequestSingleBill
+--- PASS: TestFreezeConcurrentSameRequestSingleBill (0.41s)
+=== RUN   TestFreezeRollbackLeavesNoTrace
+--- PASS: TestFreezeRollbackLeavesNoTrace (0.24s)
+=== RUN   TestFreezeRequiresRealSession
+--- PASS: TestFreezeRequiresRealSession (0.21s)
+=== RUN   TestInternalCreditRequiresServiceToken
+--- PASS: TestInternalCreditRequiresServiceToken (0.00s)
+=== RUN   TestInternalCreditLookupRequiresServiceToken
+--- PASS: TestInternalCreditLookupRequiresServiceToken (0.00s)
+=== RUN   TestInternalSettleRequiresServiceToken
+--- PASS: TestInternalSettleRequiresServiceToken (0.00s)
+=== RUN   TestFrozenFenEstimate
+--- PASS: TestFrozenFenEstimate (0.00s)
+=== RUN   TestFreezeSuccessAndInsufficient
+--- PASS: TestFreezeSuccessAndInsufficient (0.13s)
+=== RUN   TestSettleUnderAndOverFrozen
+--- PASS: TestSettleUnderAndOverFrozen (0.14s)
+=== RUN   TestForfeitNeverZerosAvailable
+--- PASS: TestForfeitNeverZerosAvailable (0.15s)
+=== RUN   TestSettleIdempotent
+--- PASS: TestSettleIdempotent (0.16s)
+=== RUN   TestSettleByJobRefundsRemainder
+--- PASS: TestSettleByJobRefundsRemainder (0.16s)
+PASS
+ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/billing	8.432s
+=== RUN   TestConfirmPlanFreezesOnceAndSettles
+--- PASS: TestConfirmPlanFreezesOnceAndSettles (0.51s)
+=== RUN   TestConfirmPlanInsufficientThenRetry
+--- PASS: TestConfirmPlanInsufficientThenRetry (0.19s)
+=== RUN   TestConfirmPlanCancelForfeitsWithoutSecondFreeze
+--- PASS: TestConfirmPlanCancelForfeitsWithoutSecondFreeze (0.19s)
+=== RUN   TestConfirmPlanConcurrentSingleFreeze
+--- PASS: TestConfirmPlanConcurrentSingleFreeze (0.26s)
+=== RUN   TestConfirmPlanHTTP
+--- PASS: TestConfirmPlanHTTP (0.29s)
+=== RUN   TestConfirmPlanFillsOmittedCatalogPrice
+--- PASS: TestConfirmPlanFillsOmittedCatalogPrice (0.22s)
+=== RUN   TestCreateFreezesAndBillRunning
+--- PASS: TestCreateFreezesAndBillRunning (0.19s)
+=== RUN   TestSyncUntilCompletedSettles
+--- PASS: TestSyncUntilCompletedSettles (0.24s)
+=== RUN   TestCancelWhileRunningForfeits
+--- PASS: TestCancelWhileRunningForfeits (0.21s)
+=== RUN   TestPauseForfeitCapsChargeAndIsIdempotent
+--- PASS: TestPauseForfeitCapsChargeAndIsIdempotent (0.21s)
+=== RUN   TestInsufficientBalanceNoSubmit
+--- PASS: TestInsufficientBalanceNoSubmit (0.24s)
+=== RUN   TestCreateFillsOmittedCatalogPriceAndCapsActiveJobs
+--- PASS: TestCreateFillsOmittedCatalogPriceAndCapsActiveJobs (0.23s)
+PASS
+ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/jobs	6.084s

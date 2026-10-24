@@ -1,3 +1,4 @@
+import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
 import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
@@ -82,13 +83,11 @@ import { applyPlanUtterance } from "@/lib/agent/plan-utterance";
 import { summarizePlan } from "@/lib/plan/summary";
 import { PLAN_LIST_STYLE_PROMPT, rewritePlanMarkdownTables } from "@/lib/plan/present";
 import { CONFIRM_COPY } from "@/lib/plan/status";
-import { biogeniusGatewayConfigured, biogeniusPlan, planSteps } from "@/lib/biogenius/client";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
 import { isFastqFilename } from "@/lib/files";
 import { summarizeDataReport } from "@/lib/data/summarize";
-import { formatFileIdentity } from "@/lib/uploads/file-identity";
 import { listInspectionFiles, listProjectPdfs, loadProjectFilesForChat } from "@/lib/uploads/project-files";
 import { isWorkbenchMode, type WorkbenchMode } from "@/lib/workbench/mode";
 import { taskTitleFromQuery } from "@/lib/workbench/tasks";
@@ -211,14 +210,23 @@ export async function runZhisheng(input: {
   clarificationState?: ClarificationState;
 }> {
   const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
-  const project = await ensureProject(input.userId);
   let conv = input.conversationId
     ? await prisma.conversation.findFirst({ where: { id: input.conversationId, userId: input.userId } })
     : null;
+  const project = conv?.projectId
+    ? await prisma.project.findFirstOrThrow({ where: { id: conv.projectId, userId: input.userId } })
+    : await ensureProject(input.userId);
   if (!conv)
     conv = await prisma.conversation.create({
       data: { userId: input.userId, projectId: project.id, title: taskTitleFromQuery(input.query) },
     });
+
+  // Bind historical projectless threads once; never borrow a different
+  // project's uploads for a thread that already owns its project context.
+  if (!conv.projectId) {
+    await prisma.conversation.updateMany({ where: { id: conv.id, userId: input.userId, projectId: null }, data: { projectId: project.id } });
+    conv = await prisma.conversation.findFirstOrThrow({ where: { id: conv.id, userId: input.userId, projectId: project.id } });
+  }
 
   // Read the transcript BEFORE recording this turn, so the window handed to the
   // model is exactly the prior conversation (no duplicated current query).
@@ -324,6 +332,11 @@ export async function runZhisheng(input: {
     },
   });
 
+  const a1ResearchContext = {
+    family: decision.family, answers: decideInput.answers ?? [],
+    files: { counts: facts.countsFiles, metadata: facts.metadataFiles, deTables: facts.deTables, tables: facts.otherTables, pdfs: facts.pdfs },
+    metadataGroupColumn: facts.metadataGroupColumn, metadataGroupCount: facts.metadataGroupCount,
+  };
   const cards: ChatCard[] = [];
   let reply = "";
   const q = input.query.trim();
@@ -362,7 +375,11 @@ export async function runZhisheng(input: {
     try {
       const llm = await callDeepseek(q, llmKey, history, {
         projectId: project.id, userId: input.userId, onProgress: input.onProgress, signal: input.signal,
-        mayDraft: decision.action === "propose",
+        mayDraft: decision.action === "propose", conversationId: conv.id, query: q, researchContext: a1ResearchContext,
+        onProposal: async (planId) => {
+          const proposal = await prisma.analysisPlan.findFirstOrThrow({ where: { id: planId, userId: input.userId, projectId: project.id, conversationId: conv.id } });
+          cards.push(await planCardWithRun(proposal, defaultPlanSteps(getPipeline(proposal.pipelineId))));
+        },
       });
       reply = llm.reply;
       tokenFen = llm.tokenFen;
@@ -376,9 +393,11 @@ export async function runZhisheng(input: {
   /** The single gate every draft-producing path must pass. */
   const draftPlan = async (args: Parameters<typeof createDraftPlan>[0]) => {
     if (!mayPropose) throw new ProposalNotReadyError(decision);
-    return createDraftPlan(args);
+    return createA1Proposal({ ...args, conversationId: conv.id, message: `研究任务 ${decision.family}：${q}`, params: { ...args.params, a1ResearchContext } });
   };
-  if (!utterance && decision.action === "explain") {
+  if (cards.some(card => card.kind === "plan")) {
+    reply ||= "已生成官方 Biomni A1 待批准计划，请核对后锁定并明确批准。";
+  } else if (!utterance && decision.action === "explain") {
     // Knowledge first: answer, never enter the keyword cascade that can draft.
     reply ||= explainFallback(decision, q);
   } else if (!utterance && decision.action === "clarify") {
@@ -534,6 +553,7 @@ export async function runZhisheng(input: {
       const draft = await draftPaperReproductionPlan({
         userId: input.userId,
         projectId: project.id,
+        conversationId: conv.id,
         pdf: { name: pdf.name, relPath: pdf.relPath, sha256: pdf.sha256, size: pdf.size },
         query: q,
       });
@@ -743,124 +763,18 @@ export async function runZhisheng(input: {
       }
     } else if (classifyZhishengQuery(q) === "biogenius") {
       try {
-        const { files } = await loadProjectFilesForChat(project.id);
-        const fileSpecs =
-          files.length > 0
-            ? files.map((f) => `./blobs/${f.relPath}: ${formatFileIdentity(f)}`)
-            : ["./data/demo-counts.tsv: gene-by-sample count matrix (demo)"];
-
-        // Vercel / demos often have no Python gateway sidecar. Prefer the live
-        // gateway when configured; otherwise draft a confirm-gated catalog plan
-        // so the user is not blocked by BIOGENIUS_GATEWAY_TOKEN / localhost:43128.
-        if (biogeniusGatewayConfigured() && mayPropose) {
-          try {
-            const bm = await biogeniusPlan({ goal: q, files: fileSpecs });
-            const plan = await draftPlan({
-              userId: input.userId,
-              message: q,
-              projectId: project.id,
-              pipelineId: "biogenius-v1",
-              params: { goal: q, taskId: bm.taskId, plan: bm.plan, files: fileSpecs, workbenchMode: mode },
-              sampleCount: 1,
-            });
-            const steps = planSteps(bm.plan);
-            cards.push(
-              await planCardWithRun(plan, steps.length ? steps : defaultPlanSteps(getPipeline("biogenius-v1"))),
-            );
-            reply ||= `已生成 ${(bm.plan.plan || []).length} 步分析计划。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」后才会执行。${CONFIRM_COPY.draftHint}`;
-          } catch (e) {
-            // Gateway configured but unreachable — fall through to local draft.
-            const detail = e instanceof Error ? e.message : "gateway down";
-            const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
-            const pipelineId = retrieved?.pipelineId || "biogenius-v1";
-            const pipe = getPipeline(pipelineId);
-            const matchedSkills = bioskillsForPipeline(q, pipe.id);
-            const hierarchy = hubHierarchyParams(pipe.id, retrieved?.params ?? {});
-            const plan = await draftPlan({
-              userId: input.userId,
-              message: q,
-              projectId: project.id,
-              pipelineId,
-              params: {
-                goal: q,
-                files: fileSpecs,
-                workbenchMode: mode,
-                gatewayDeferred: true,
-                gatewayError: detail.slice(0, 200),
-                ...retrieved?.params,
-                ...hierarchy,
-                gpuTier: pipe.gpuTier,
-                gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
-                layerRole: pipe.layerRole,
-                externalDeps: pipe.externalDeps,
-                externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
-                externalDepNote: externalDepNote(pipe.id),
-                ...(matchedSkills.length
-                  ? {
-                      upstreamBioskills: matchedSkills.map((s) => ({
-                        id: s.id,
-                        name: s.name,
-                        role: "index" as const,
-                        executable: false as const,
-                        pipelineId: s.pipelineId,
-                      })),
-                    }
-                  : {}),
-              },
-              sampleCount: retrieved?.sampleCount ?? 1,
-            });
-            cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
-            reply ||=
-              `分析网关暂时不可达，已改为本地起草「${pipe.name}」。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
-          }
-        } else {
-          const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
-          const pipelineId = retrieved?.pipelineId || "biogenius-v1";
-          const pipe = getPipeline(pipelineId);
-          const matchedSkills = bioskillsForPipeline(q, pipe.id);
-          const hierarchy = hubHierarchyParams(pipe.id, retrieved?.params ?? {});
-          const plan = await draftPlan({
-            userId: input.userId,
-            message: q,
-            projectId: project.id,
-            pipelineId,
-            params: {
-              goal: q,
-              files: fileSpecs,
-              workbenchMode: mode,
-              gatewayDeferred: true,
-              ...retrieved?.params,
-              ...hierarchy,
-              gpuTier: pipe.gpuTier,
-              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
-              layerRole: pipe.layerRole,
-              externalDeps: pipe.externalDeps,
-              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
-              externalDepNote: externalDepNote(pipe.id),
-              ...(matchedSkills.length
-                ? {
-                    upstreamBioskills: matchedSkills.map((s) => ({
-                      id: s.id,
-                      name: s.name,
-                      role: "index" as const,
-                      executable: false as const,
-                      pipelineId: s.pipelineId,
-                    })),
-                  }
-                : {}),
-            },
-            sampleCount: retrieved?.sampleCount ?? 1,
-          });
-          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
-          reply ||=
-            `已起草「${pipe.name}」分析计划（当前部署未连接 Python 分析网关，确认后走天河/本地执行路径）。请点「${CONFIRM_COPY.lockButton}」，再在右侧任务卡点「${CONFIRM_COPY.approveButton}」。${CONFIRM_COPY.draftHint}`;
-        }
-      } catch (e) {
-        reply ||= `无法起草分析计划（${e instanceof Error ? e.message : "请稍后重试"}）。可先从目录点选流程。`;
-        cards.push({
-          kind: "pipelines",
-          items: catalogListItems(),
+        const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+        const pipe = getPipeline(decision.pipelineId ?? retrieved?.pipelineId ?? "biogenius-v1");
+        const plan = await draftPlan({
+          userId: input.userId, projectId: project.id, pipelineId: pipe.id,
+          message: q, params: { ...retrieved?.params, goal: q, workbenchMode: mode },
+          sampleCount: retrieved?.sampleCount ?? 1,
         });
+        cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
+        reply ||= `已生成官方 Biomni A1 待批准计划。请核对后锁定，并在任务卡明确批准此版本与预算。执行环境未就绪时会明确阻断，不使用旧分析网关。`;
+      } catch (error) {
+        reply = error instanceof Error ? error.message : "无法创建 A1 计划";
+        cards.push({ kind: "notice", tone: "warn", text: reply });
       }
     } else {
       const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
@@ -1605,6 +1519,10 @@ type AgentToolContext = DataToolContext & {
   signal?: AbortSignal;
   /** Whether a routed Biomni tool may draft a plan this turn. */
   mayDraft?: boolean;
+  conversationId?: string;
+  query?: string;
+  researchContext?: Record<string, unknown>;
+  onProposal?: (planId: string) => Promise<void>;
 };
 
 /** How many tool round-trips a single turn may take before answering. */
@@ -1766,7 +1684,7 @@ export async function dispatchAgentTool(
     return runDataTool(name as DataToolName, argsJson, ctx);
   }
   // A routed Biomni tool drafts a plan through the gateway (`runBiomniTool` →
-  // `routeToGateway` → `createDraftPlan`). That side effect must not happen on
+  // `routeToA1Proposal` → owned A1 proposal). That side effect must not happen on
   // an explain/inspect/clarify turn: only a propose turn (which already passed
   // the server-side sufficiency gate) may let a tool reach the gateway. The
   // registry itself is shared with the master, so the gate lives upstream here.
@@ -1779,6 +1697,8 @@ export async function dispatchAgentTool(
   return runBiomniTool(name, argsJson, {
     projectId: ctx?.projectId,
     userId: ctx?.userId,
+    conversationId: ctx?.conversationId,
+    onProposal: ctx?.onProposal, query: ctx?.query, researchContext: ctx?.researchContext,
   });
 }
 

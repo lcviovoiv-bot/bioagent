@@ -7,7 +7,7 @@ import {
   biomniTool,
   biomniToolNames,
   biomniToolSchemas,
-  runBioAgentTool,
+  runBiomniTool as runBioAgentTool,
 } from "../src/lib/agent/biomni/registry";
 
 describe("biomni / registry shape", () => {
@@ -208,7 +208,7 @@ describe("biomni / dispatch safety", () => {
 
   it("degrades on malformed JSON arguments", async () => {
     const out = await runBioAgentTool("find_restriction_sites", "{not json");
-    assert.match(out, /dna_sequence 为空/);
+    assert.match(out, /有效 JSON/);
   });
 
   it("never throws for any registered tool", async () => {

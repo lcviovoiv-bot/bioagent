@@ -1,0 +1,137 @@
+{
+  "baseUrl": "http://127.0.0.1:43161",
+  "note": "LLM disabled \u2014 rule path only, no production model call",
+  "steps": [
+    "S0 login + workbench composer visible",
+    {
+      "step": "T1 RNA card pending",
+      "cardId": "cl_20596da5-a9ad-4338-943f-e94445fd9e45",
+      "status": "pending"
+    },
+    {
+      "step": "T2 answer submitted (exactly 1 POST, server result present)",
+      "posts": 1,
+      "cardState": "submitted"
+    },
+    {
+      "step": "T3a second topic state",
+      "pendingCards": 1,
+      "pendingCardId": "cl_a3454af8-e51b-4b7d-bb02-fd1bad14b76c"
+    },
+    {
+      "step": "T3b topic switch supersedes pending old card",
+      "newPending": 1
+    },
+    {
+      "step": "T4 reload restores card states exactly",
+      "cards": [
+        {
+          "id": "cl_20596da5-a9ad-4338-943f-e94445fd9e45",
+          "status": "submitted"
+        },
+        {
+          "id": "cl_a3454af8-e51b-4b7d-bb02-fd1bad14b76c",
+          "status": "superseded"
+        },
+        {
+          "id": "cl_e3e99055-1c34-4bca-8f2c-8fc902d0c67a",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "step": "T5 duplicate submit stays at one request",
+      "posts": 1
+    },
+    {
+      "step": "T6 mid-submit reload consistent (race outcome recorded)",
+      "pending": 1,
+      "submittedCard": "pending"
+    },
+    "S8 workbench 390px"
+  ],
+  "chatPosts": [
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvmc87lp000v108i2eqwrfjv",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvmc87lp000v108i2eqwrfjv",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvmc87lp000v108i2eqwrfjv",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvmc87lp000v108i2eqwrfjv",
+    "GET /api/chat?conversationId=cmvmc87lp000v108i2eqwrfjv",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvmc87lp000v108i2eqwrfjv",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvmc87lp000v108i2eqwrfjv",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvmc87lp000v108i2eqwrfjv",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvmc87lp000v108i2eqwrfjv",
+    "POST /api/chat",
+    "GET /api/chat?conversationId=cmvmc8qtn001l108irboyfxj1",
+    "GET /api/chat?conversationId=cmvmc87lp000v108i2eqwrfjv",
+    "GET /api/chat?conversationId=cmvmc87lp000v108i2eqwrfjv",
+    "GET /api/chat?conversationId=cmvmc8qtn001l108irboyfxj1"
+  ],
+  "assertionLog": [
+    {
+      "assertion": "single-submit",
+      "cardId": "cl_20596da5-a9ad-4338-943f-e94445fd9e45",
+      "posts": 1,
+      "finalState": "submitted"
+    },
+    {
+      "assertion": "pending-old-card-rejected",
+      "cardId": "cl_a3454af8-e51b-4b7d-bb02-fd1bad14b76c",
+      "finalState": "superseded"
+    },
+    {
+      "assertion": "reload-restore",
+      "cards": [
+        {
+          "id": "cl_20596da5-a9ad-4338-943f-e94445fd9e45",
+          "status": "submitted"
+        },
+        {
+          "id": "cl_a3454af8-e51b-4b7d-bb02-fd1bad14b76c",
+          "status": "superseded"
+        },
+        {
+          "id": "cl_e3e99055-1c34-4bca-8f2c-8fc902d0c67a",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "assertion": "duplicate-submit",
+      "posts": 1
+    },
+    {
+      "assertion": "mid-submit-reload-no-corruption",
+      "cardId": "cl_b0207b9a-481d-4330-941b-ec78e9d20613",
+      "pending": 1,
+      "submittedCard": "pending"
+    },
+    {
+      "assertion": "switch-thread-during-real-submit",
+      "source": "cmvmc87lp000v108i2eqwrfjv",
+      "target": "cmvmc8qtn001l108irboyfxj1",
+      "lateCardAbsent": true
+    },
+    {
+      "assertion": "out-of-order-real-history",
+      "source": "cmvmc87lp000v108i2eqwrfjv",
+      "target": "cmvmc8qtn001l108irboyfxj1",
+      "selectedThreadPreserved": true
+    }
+  ],
+  "consoleErrors": [],
+  "sentinel": "untouched",
+  "consoleErrorCount": 0,
+  "completed": true,
+  "historical_checkout_head": "325c53f5606337deaad66294e8a2994c0c1f8eae",
+  "controller_tested_tree": "0bd1209e1947e39dc7eaea2f4ed4575dc738842a",
+  "checkout_had_uncommitted_reviewed_changes": true,
+  "scope": "Actual local Chrome with local auth/storage; rule model path, not paid model/scientific execution"
+}

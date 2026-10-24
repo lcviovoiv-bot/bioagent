@@ -11,28 +11,31 @@ Hard rules (mirroring the task book acceptance criteria):
 
 * It never touches a development, production, or pre-existing database. It only
   ever creates a cluster inside its own throwaway directory.
-* The four database URL variables are bound *before* any test module loads, so
+* ``DATABASE_URL``, ``TEST_DATABASE_URL``, ``BIOGENIUS_GO_TEST_DATABASE_URL``
+  and ``WB4R_TEST_DATABASE_URL`` are bound before any test module loads, so
   a test that falls back to ``postgres://...@127.0.0.1:5432/...`` (see
   ``control/internal/auth/signup_test.go`` / ``control/internal/config/config.go``)
   can never reach a shared instance.
 * Connection URLs and credentials are never printed. The script logs only the
   host/port/db *name*, never the password or full ``postgres://`` string.
-* If cluster startup fails, the cleanup path still runs (stop + remove), so a
-  failed run leaves no stray postgres processes or data directories behind.
+* Cleanup attempts stop even after a failed startup. It removes the directory
+  only after ``pg_ctl`` confirms shutdown; if stop fails or is ambiguous, it
+  preserves the directory and fails loudly rather than deleting live files.
 
 Usage:
     python scripts/ci-owned-postgres.py --pg-bin <dir> -- <command...>
 
-``--pg-bin`` must point at a directory containing ``initdb.exe`` and
-``pg_ctl.exe`` (the EnterpriseDB Windows-x64-binaries zip layout is
-``<pgsql>/bin``). When omitted, it falls back to ``BIOGENIUS_PG_BIN`` and then
-to ``pg_config --bindir`` if PostgreSQL is on PATH.
+``--pg-bin`` must point at a directory containing ``initdb.exe``,
+``pg_ctl.exe`` and ``createdb.exe``. When omitted, it uses
+``BIOGENIUS_CI_PG_BIN`` (or legacy ``BIOGENIUS_PG_BIN``) and then
+``pg_config --bindir`` if PostgreSQL is on PATH.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -41,12 +44,11 @@ import tempfile
 import time
 from pathlib import Path
 
-# The three Go test URL variables that exist in the control/ tree, plus the
-# canonical listen address used by config.Load(). WB6S task book says "all four
-# database variables are bound before any test module loads" — we bind all four
-# to the same owned loopback cluster so no test can fall back to a shared db.
+# Bind every database URL consumed by this test suite plus the canonical listen
+# address. No inherited database value may direct a test to a shared instance.
 URL_ENV_NAMES = (
     "DATABASE_URL",
+    "TEST_DATABASE_URL",
     "BIOGENIUS_GO_TEST_DATABASE_URL",
     "WB4R_TEST_DATABASE_URL",
 )
@@ -59,6 +61,11 @@ _PG_DB = "biogenius_ci_owned"
 # WB4R freeze-replay tests validate that their DB name has a `bioagent_wb4r_`
 # prefix (loopback only); use a dedicated database on the same owned cluster.
 _PG_WB4R_DB = "bioagent_wb4r_ci_owned"
+_POSTGRES_URL_RE = re.compile(r"\bpostgres(?:ql)?://[^\s\"'<>]+", re.IGNORECASE)
+_PASSWORD_VALUE_RE = re.compile(
+    r"(\bpassword\s*=\s*)(?:\"[^\"]*\"|'[^']*'|[^\s;,&#]+)",
+    re.IGNORECASE,
+)
 
 
 def _find_free_port() -> int:
@@ -98,25 +105,66 @@ def _pg_bin_dir(args: argparse.Namespace) -> Path:
     candidates = []
     if args.pg_bin:
         candidates.append(Path(args.pg_bin))
-    env = os.environ.get("BIOGENIUS_PG_BIN")
-    if env:
-        candidates.append(Path(env))
+    for name in ("BIOGENIUS_CI_PG_BIN", "BIOGENIUS_PG_BIN"):
+        env = os.environ.get(name)
+        if env:
+            candidates.append(Path(env))
     for d in candidates:
-        if (d / "initdb.exe").exists() and (d / "pg_ctl.exe").exists():
+        if all((d / name).is_file() for name in ("initdb.exe", "pg_ctl.exe", "createdb.exe")):
             return d
     # Last resort: pg_config on PATH.
     try:
         out = subprocess.run(
             ["pg_config", "--bindir"], check=True, capture_output=True, text=True
         ).stdout.strip()
-        if out and (Path(out) / "initdb.exe").exists():
+        if out and all((Path(out) / name).is_file() for name in ("initdb.exe", "pg_ctl.exe", "createdb.exe")):
             return Path(out)
     except Exception:
         pass
     raise SystemExit(
         "ci-owned-postgres: cannot locate initdb.exe/pg_ctl.exe; "
-        "pass --pg-bin <dir> or set BIOGENIUS_PG_BIN"
+        "pass --pg-bin <dir> or set BIOGENIUS_CI_PG_BIN (directory must contain initdb.exe, pg_ctl.exe, createdb.exe)"
     )
+
+
+def _stop_and_remove_owned_cluster(
+    pg_ctl: Path,
+    datadir: Path,
+    workdir: Path,
+    *,
+    stop_may_have_started: bool,
+    remove_data: bool = True,
+    run=None,
+    remove_tree=shutil.rmtree,
+) -> None:
+    """Remove an owned cluster only after pg_ctl confirms it is stopped."""
+    if run is None:
+        run = _run
+    if stop_may_have_started:
+        stop = run(
+            [str(pg_ctl), "-D", str(datadir), "-m", "fast", "stop"],
+            check=False,
+            no_capture=True,
+        )
+        if stop.returncode != 0:
+            raise RuntimeError(
+                f"ci-owned-postgres: pg_ctl stop failed (rc={stop.returncode}); "
+                f"preserving owned cluster directory: {workdir}"
+            )
+        deadline = time.monotonic() + 15
+        status = None
+        while time.monotonic() < deadline:
+            status = run([str(pg_ctl), "-D", str(datadir), "status"], check=False)
+            if status.returncode == 3:
+                break
+            time.sleep(0.2)
+        if status is None or status.returncode != 3:
+            raise RuntimeError(
+                "ci-owned-postgres: pg_ctl status did not confirm the server stopped "
+                f"(rc={status.returncode}); preserving owned cluster directory: {workdir}"
+            )
+    if remove_data and workdir.exists():
+        remove_tree(workdir)
 
 
 def _run(
@@ -141,17 +189,21 @@ def _run(
             raise SystemExit(f"ci-owned-postgres: command failed ({cmd[0]}), rc={proc.returncode}")
         # Print only stderr tail, never connection URLs.
         err = (proc.stderr or "").strip().splitlines()
-        tail = "\n".join(err[-15:]) if err else "(no stderr)"
+        tail = _sanitize_diagnostic("\n".join(err[-15:]) if err else "(no stderr)")
         raise SystemExit(f"ci-owned-postgres: command failed ({cmd[0]}):\n{tail}")
     return proc
 
 
+def _sanitize_diagnostic(message: str) -> str:
+    """Remove PostgreSQL URLs and password values before diagnostic output."""
+    message = _POSTGRES_URL_RE.sub("<redacted-postgres-url>", message)
+    message = _PASSWORD_VALUE_RE.sub(r"\1<redacted>", message)
+    return message.replace(_PG_PASSWORD, "<redacted>").replace("sslmode=", "<redacted>")
+
+
 def _redacted_log(msg: str) -> None:
     """Log a line that is guaranteed to contain no password or full URL."""
-    # Strip anything that looks like a postgres:// URL or a password= token.
-    for token in (_PG_PASSWORD, "postgres://", "sslmode="):
-        msg = msg.replace(token, "<redacted>")
-    print(f"[ci-owned-postgres] {msg}", flush=True)
+    print(f"[ci-owned-postgres] {_sanitize_diagnostic(msg)}", flush=True)
 
 
 def main() -> int:
@@ -186,11 +238,12 @@ def main() -> int:
     datadir = workdir / "data"
     port = _find_free_port()
 
-    started = False
+    start_attempted = False
     inner_rc = 1
     try:
         # 1) initdb a fresh cluster (trust auth on loopback only; throwaway).
         _redacted_log(f"initdb fresh cluster under owned dir (port {port})")
+        start_attempted = True
         _run(
             [
                 str(initdb),
@@ -224,7 +277,6 @@ def main() -> int:
             check=True,
             no_capture=True,
         )
-        started = True
         _redacted_log(f"start issued (127.0.0.1:{port}); waiting for readiness")
         _wait_ready(port, datadir, logfile)
         _redacted_log(f"cluster ready (127.0.0.1:{port})")
@@ -261,9 +313,8 @@ def main() -> int:
             f"postgres://{_PG_USER}:{_PG_PASSWORD}@127.0.0.1:{port}/{_PG_WB4R_DB}?sslmode=disable"
         )
         child_env = dict(os.environ)
-        child_env["DATABASE_URL"] = db_url
-        child_env["BIOGENIUS_GO_TEST_DATABASE_URL"] = db_url
-        child_env["WB4R_TEST_DATABASE_URL"] = wb4r_url
+        for name in URL_ENV_NAMES:
+            child_env[name] = wb4r_url if name == "WB4R_TEST_DATABASE_URL" else db_url
         child_env["LISTEN_ADDR"] = f"127.0.0.1:{port}"
 
         _redacted_log("database variables bound; running inner command")
@@ -272,19 +323,17 @@ def main() -> int:
         _redacted_log(f"inner command exited {inner_rc}")
     finally:
         # 5) Always stop the cluster and remove the data dir — even on failure.
-        if started:
-            _run(
-                [str(pg_ctl), "-D", str(datadir), "-m", "fast", "stop"],
-                check=False,
-                no_capture=True,
-            )
-            _redacted_log("cluster stopped")
-        if workdir.exists():
-            if inner_rc != 0 and args.keep_on_fail:
-                _redacted_log(f"kept data dir for forensics: {workdir}")
-            else:
-                shutil.rmtree(workdir, ignore_errors=True)
-                _redacted_log("owned dir removed")
+        _stop_and_remove_owned_cluster(
+            pg_ctl,
+            datadir,
+            workdir,
+            stop_may_have_started=start_attempted,
+            remove_data=not (inner_rc != 0 and args.keep_on_fail),
+        )
+        if inner_rc != 0 and args.keep_on_fail:
+            _redacted_log(f"cluster stopped; kept data dir for forensics: {workdir}")
+        else:
+            _redacted_log("cluster stopped and owned dir removed")
 
     return inner_rc
 

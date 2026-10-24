@@ -98,7 +98,13 @@ jobs:
       run: git diff --exit-code -- docs/biomni-rebuild/plan-20261022
     - name: Scoped organization API and persistent audit schema
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/organization-scoped-api.test.ts tests/organization-audit-schema.test.ts
-    - name: WB6S owned-PostgreSQL launcher unit tests
-      run: python -B -m pytest tests/test_ci_owned_postgres.py -q
-    - name: WB6S browser-evidence suitability fixture (real Chrome, not a YAML grep)
+    - name: Official A1 chat approval and worker routing
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/approved-a1-proposal-flow.test.ts tests/agent-biomni-route.test.ts tests/agent-biomni-tools.test.ts
+    - name: WB6S owned-PostgreSQL launcher safety tests (stdlib only)
+      run: python -B -m unittest discover -s tests -p test_ci_owned_postgres.py -v
+    - name: WB6S browser-evidence suitability fixture
       run: node scripts/ci-browser-owned-fixture.mjs
+    - name: Official Biomni source-reuse contract
+      run: node node_modules/tsx/dist/cli.mjs --test tests/official-source-reuse.test.ts
+    - name: Official Biomni source projection tests
+      run: python -B -m unittest discover -s tests -p test_official_source_projection.py -v

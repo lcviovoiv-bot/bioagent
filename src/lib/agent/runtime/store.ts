@@ -40,7 +40,7 @@ function isUniqueConflict(error: unknown): boolean {
 }
 
 export async function hashPlanInputs(plan: {
-  id: string; projectId: string; pipelineId: string; paramsJson: string; cpus: number; memMb: number; timeSec: number;
+  id: string; projectId: string; pipelineId: string; paramsJson: string; cpus: number; memMb: number; timeSec: number; sampleCount?: number;
 }) {
   let params: Record<string, unknown> = {};
   try { params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>; } catch { throw new Error("plan_params_invalid"); }
@@ -49,7 +49,7 @@ export async function hashPlanInputs(plan: {
     ? await prisma.projectFile.findMany({ where: { id: { in: ids }, projectId: plan.projectId }, select: { id: true, name: true, kind: true, relPath: true, size: true, sha256: true }, orderBy: { id: "asc" } })
     : [];
   if (files.length !== ids.length) throw new Error("plan_input_binding_invalid");
-  return digest({ planId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, files: files.map((file) => ({ ...file, size: file.size.toString() })) });
+  return digest({ planId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, ...(plan.sampleCount !== undefined ? { sampleCount: plan.sampleCount } : {}), files: files.map((file) => ({ ...file, size: file.size.toString() })) });
 }
 
 export async function getOwnedRun(userId: string, runId: string) {

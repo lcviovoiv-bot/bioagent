@@ -67,38 +67,40 @@ mkdirSync(outDir, { recursive: true });
 const consoleLines = [];
 const networkLines = [];
 const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true });
-const page = await browser.newPage();
-page.on("console", (m) => consoleLines.push(`${m.type()}: ${m.text()}`));
-page.on("request", (r) => networkLines.push(`${r.method()} ${r.url()}`));
+try {
+  const page = await browser.newPage();
+  page.on("console", (m) => consoleLines.push(`${m.type()}: ${m.text()}`));
+  page.on("request", (r) => networkLines.push(`${r.method()} ${r.url()}`));
 
-// Throwaway local page: proves a real render + JS execution, not an empty
-// `about:blank` (which would still "launch" but proves nothing).
-const html = `<!doctype html><html><head><title>ci-browser-fixture</title></head>
-<body><h1 id="h">loading</h1><script>
-document.getElementById('h').textContent = 'ok';
-</script></body></html>`;
-await page.setContent(html, { waitUntil: "load" });
-await page.waitForFunction(() => document.getElementById("h")?.textContent === "ok", { timeout: 5000 });
+  // Throwaway local page: proves a real render + JS execution, not an empty
+  // `about:blank` (which would still "launch" but proves nothing).
+  const html = `<!doctype html><html><head><title>ci-browser-fixture</title></head>
+  <body><h1 id="h">loading</h1><script>
+  document.getElementById('h').textContent = 'ok';
+  </script></body></html>`;
+  await page.setContent(html, { waitUntil: "load" });
+  await page.waitForFunction(() => document.getElementById("h")?.textContent === "ok", { timeout: 5000 });
 
-const screenshot = join(outDir, "ci-browser-fixture.png");
-await page.screenshot({ path: screenshot, fullPage: true });
-const title = await page.title();
-const h1 = await page.locator("#h").textContent();
+  const screenshot = join(outDir, "ci-browser-fixture.png");
+  await page.screenshot({ path: screenshot, fullPage: true });
+  const title = await page.title();
+  const h1 = await page.locator("#h").textContent();
 
-const result = {
-  ok: true,
-  title,
-  h1,
-  screenshot,
-  console: consoleLines,
-  network: networkLines,
-  chrome: CHROME,
-  playwrightDir: pw.dir,
-  timestamp: new Date().toISOString(),
-};
+  const result = {
+    ok: true,
+    title,
+    h1,
+    screenshot,
+    console: consoleLines,
+    network: networkLines,
+    chrome: CHROME,
+    playwrightDir: pw.dir,
+    timestamp: new Date().toISOString(),
+  };
 
-writeFileSync(join(outDir, "ci-browser-fixture.json"), JSON.stringify(result, null, 2));
-await browser.close();
-
-console.log(`[ci-browser-fixture] ok — browser launched, screenshot + console/network evidence written to ${outDir}`);
-console.log(`[ci-browser-fixture] title=${title} h1=${h1} console=${consoleLines.length} network=${networkLines.length}`);
+  writeFileSync(join(outDir, "ci-browser-fixture.json"), JSON.stringify(result, null, 2));
+  console.log(`[ci-browser-fixture] ok — browser launched, screenshot + console/network evidence written to ${outDir}`);
+  console.log(`[ci-browser-fixture] title=${title} h1=${h1} console=${consoleLines.length} network=${networkLines.length}`);
+} finally {
+  await browser.close();
+}
