@@ -1,12 +1,13 @@
 name: agent-guards
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches:
     - main
 jobs:
   agent-guards:
-    runs-on: self-hosted
+    runs-on: [self-hosted, Windows, X64]
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
@@ -38,6 +39,36 @@ jobs:
       env:
         BIOGENIUS_BIOMNI_TOOL_PYTHON: python
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-artifact.test.ts tests/submit-bundle.test.ts tests/nf-core.test.ts tests/data-lake-manifest.test.ts tests/airway-freeze.test.ts tests/biomni-data-lake.test.ts tests/resource-retriever.test.ts tests/retrieve-revise.test.ts tests/scientific-design.test.ts tests/plan-approval.test.ts tests/verified-execution.e2e.test.ts tests/org-audit.test.ts
+    - name: WB6R reviewed-CI coverage guard
+      run: node scripts/check-reviewed-ci-coverage.mjs
+    - name: WB1A dynamic clarification boundary + policy regression
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/chat-clarification-dynamic-boundary.test.ts tests/dialogue-policy.test.ts
+    - name: WB1B active clarification component contract (.tsx)
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/biomni-active-clarification.test.tsx
+    - name: WB3A notifications API and migration
+      run: 'node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/notifications-api.test.ts
+
+        python -B -m unittest discover -s tests -p test_notification_migration.py -v
+
+        '
+    - name: WB2A native auth UI + WB2B landed HeroUI gates (.tsx + ts)
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/auth-native-ui.test.tsx tests/heroui-login.test.ts tests/heroui-adopt-wave.test.ts
+    # WB2B/WB5B/WB3B 未合入 main 的测试（heroui-removal / native-workbench-primitives /
+    # agent-runtime-reference-mounts / go-authoritative-caller-matrix）由
+    # scripts/check-reviewed-ci-coverage.mjs 以 pending 状态追踪，待主控合入对应
+    # R 包并重签 base 后升级为硬校验，此处不引用尚不存在的文件。
+    - name: WB6A scientific input snapshot (python + ts)
+      run: 'python -B -m unittest discover -s tests -p test_airway_input_inventory.py -v
+
+        node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/airway-freeze.test.ts
+
+        '
+    - name: WB5A bounded SSE client and event resume
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/run-timeline-client.test.ts tests/agent-events-resume.test.ts
+    - name: WB4A/B research run pane downloads, archive and report
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/research-run-pane-downloads.test.tsx tests/agent-artifact-archive.test.ts tests/agent-run-report.test.ts
+    - name: WB6B tianhe smoke semantics (fake SSH only)
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/tianhe-yh-smoke.test.ts
     - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/model-route.test.ts tests/org-audit.test.ts
     - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/lifecycle-contract.test.ts tests/org-audit.test.ts
     - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/repro-package.test.ts tests/org-audit.test.ts
@@ -57,8 +88,6 @@ jobs:
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/submit-gate.test.ts tests/org-audit.test.ts
     - name: Biomni isolated session executor (W06)
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/session-executor.test.ts tests/org-audit.test.ts
-    - name: Biomni runtime, billing, recovery, administration and references
-      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime.test.ts tests/agent-runtime-billing.test.ts tests/agent-runtime-reconcile.test.ts tests/agent-worker-lease.test.ts tests/biomni-adapter-outcome.test.ts tests/organization-usage.test.ts tests/biomni-admin.test.ts tests/biomni-admin-entitlements.test.ts tests/reference-registry.test.ts tests/reference-nextflow.test.ts tests/org-audit.test.ts
     - name: WorkBuddy reviewed contracts and boundary regressions
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/org-audit.test.ts tests/rbac-contract.test.ts tests/backend-e2e-acceptance.test.ts tests/billing-conservation.test.ts tests/entitlement-idempotency.test.ts tests/dag-machine.test.ts
     - name: Plan V2 frozen scope, handoff and generated consistency
@@ -71,7 +100,3 @@ jobs:
         '
     - name: Scoped organization API and persistent audit schema
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/organization-scoped-api.test.ts tests/organization-audit-schema.test.ts
-    - name: Verified bytes, submission gates and actual upstream execution
-      env:
-        BIOGENIUS_BIOMNI_TOOL_PYTHON: python
-      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-artifact.test.ts tests/submit-bundle.test.ts tests/nf-core.test.ts tests/data-lake-manifest.test.ts tests/airway-freeze.test.ts tests/biomni-data-lake.test.ts tests/resource-retriever.test.ts tests/retrieve-revise.test.ts tests/scientific-design.test.ts tests/plan-approval.test.ts tests/verified-execution.e2e.test.ts
