@@ -258,6 +258,34 @@ describe("airway input freeze", () => {
     assert.equal(badMeta.kind, "blocked");
     if (badMeta.kind === "blocked") assert.equal(badMeta.reason, "invalid_metadata");
   });
+
+  it("pins its string inputs once: validation and hashes describe the same snapshot (WB6A)", () => {
+    // Deterministic getter proxy: every later access would observe different
+    // (still structurally valid) content. The pre-WB6A code read input.counts
+    // three times (missing-check, validate, hash) and could validate one
+    // snapshot while hashing another; the freeze must read each input exactly
+    // once and derive validation + hashes from that one pinned snapshot.
+    let countsCalls = 0;
+    const input: { counts?: string; metadata?: string } = {
+      get counts(): string | undefined {
+        countsCalls += 1;
+        return countsCalls === 1
+          ? FULL_COUNTS
+          : FULL_COUNTS.replace(",1,2,3,4,5,6,7,8", ",9,2,3,4,5,6,7,8");
+      },
+      metadata: VALID_METADATA,
+    };
+    const out = freezeAirwayInput(input);
+    assert.equal(out.kind, "frozen");
+    assert.equal(countsCalls, 1, "input.counts must be read exactly once (pinned snapshot)");
+    if (out.kind === "frozen") {
+      assert.equal(
+        out.countsHash,
+        createHash("sha256").update(FULL_COUNTS, "utf8").digest("hex"),
+        "hash must describe the first-read snapshot, not a later getter value",
+      );
+    }
+  });
 });
 
 describe("airway input trusted-boundary reads (CTRL-226-loader-links)", () => {
