@@ -1,5 +1,6 @@
 import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
 import { executeReviewedTool } from "./reviewed-adapter";
+import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
 
 export type ApprovedExecution = {
   runId: string;
@@ -11,6 +12,12 @@ export type ApprovedExecution = {
   projectId: string;
   signal: AbortSignal;
   onEvent: (type: string, payload: unknown) => Promise<void>;
+  /**
+   * WB5B: verified readonly reference mounts — a SEPARATE, readonly input
+   * channel, never part of the writable plan params. Host paths are already
+   * server-derived; consumers only see identity + container alias.
+   */
+  referenceMounts?: ResolvedReferenceMount[];
 };
 
 export type ExecutionResult = { text: string; artifacts?: Array<{ name: string; uri: string; mediaType?: string; sizeBytes?: number; sha256: string; metadata?: unknown }> };
@@ -88,6 +95,13 @@ async function readJsonLimited(response: Response): Promise<unknown | null> {
  */
 export async function executeApprovedPlan(input: ApprovedExecution): Promise<ExecutionResult> {
   const params = input.plan.params && typeof input.plan.params === "object" ? input.plan.params as Record<string, unknown> : {};
+  // Readonly reference mounts require the isolated worker's mount namespace.
+  // In-process execution paths (reviewed native tool / direct native tool)
+  // never receive host mounts — fail closed instead of silently running a
+  // reference-consuming plan without its readonly inputs.
+  if (input.referenceMounts?.length && params.execution !== "a1") {
+    throw new Error("reference_mounts_require_isolated_worker");
+  }
   if (params.execution === "reviewed-upstream-tool") return executeReviewedTool(input);
   const toolName = typeof input.plan.biomniTool === "string" ? input.plan.biomniTool : typeof params.biomniTool === "string" ? params.biomniTool : "";
   if (toolName) {
@@ -120,7 +134,13 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     response = await fetch(new URL("/v1/approved-runs/execute", base), {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": key },
-    body: JSON.stringify({ runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan }),
+      body: JSON.stringify({
+        runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan,
+        // Readonly mounts travel under their own key: the remote worker mounts
+        // them read-only at the container alias; they can never be confused
+        // with the writable plan params.
+        ...(input.referenceMounts?.length ? { referenceMounts: input.referenceMounts.map(({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation }) => ({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation })) } : {}),
+      }),
     signal: input.signal,
     });
   } catch {
