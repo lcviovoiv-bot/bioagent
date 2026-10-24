@@ -1,12 +1,10 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execSync } from "node:child_process";
-import { mkdir, rm, unlink } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { createAdminSession, createUserSession, hashPassword, OPS_COOKIE, SESSION_COOKIE } from "../src/lib/auth";
-import { loadBioAgentAdminConsole } from "../src/lib/ops/biomni/console-data";
-import { BIOAGENT_ADMIN_CATALOG } from "../src/lib/ops/biomni/catalog";
 
 /**
  * WB3A — in-app notification inbox API against a throwaway SQLite file.
@@ -15,11 +13,35 @@ import { BIOAGENT_ADMIN_CATALOG } from "../src/lib/ops/biomni/catalog";
  * effects, not just status codes. `in_app`/`recorded` is the only channel this
  * package produces — no email/SMS send exists and none is claimed here.
  */
-const dbPath = join(process.cwd(), "prisma", "notifications-api.db").replace(/\\/g, "/");
-const dbUrl = `file:${dbPath}`;
-process.env.DATABASE_URL = dbUrl;
-delete process.env.DEEPSEEK_API_KEY;
-delete process.env.LLM_API_KEY;
+let tempDir = "";
+let dbPath = "";
+let dbUrl = "";
+let sentinelPath = "";
+let OPS_COOKIE = "";
+let SESSION_COOKIE = "";
+const sentinelContents = "must remain unchanged";
+const testClients = new Set<PrismaClient>();
+function isolatedPrisma() {
+  const client = new PrismaClient({ datasources: { db: { url: dbUrl } } });
+  testClients.add(client);
+  return client;
+}
+
+async function holdTwoReads(predicate: (params: { model?: string; action: string; args: unknown }, result: unknown) => boolean) {
+  const { prisma } = await import("../src/lib/db");
+  let seen = 0;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  prisma.$use(async (params, next) => {
+    const result = await next(params);
+    if (predicate(params, result)) {
+      seen += 1;
+      if (seen === 2) release();
+      await gate;
+    }
+    return result;
+  });
+}
 
 const OWNER = "u-wb3a-owner";
 const OTHER = "u-wb3a-other";
@@ -48,13 +70,24 @@ async function postDelivery(body: unknown, token = superToken) {
 }
 
 before(async () => {
-  await mkdir(dirname(dbPath), { recursive: true });
-  await rm(dbPath, { force: true }).catch(() => undefined);
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
-    env: { ...process.env, DATABASE_URL: dbUrl },
+  tempDir = await mkdtemp(join(tmpdir(), "wb3a-notifications-api-"));
+  dbPath = join(tempDir, "isolated.db").replace(/\\/g, "/");
+  dbUrl = `file:${dbPath}`;
+  process.env.DATABASE_URL = dbUrl;
+  delete process.env.DEEPSEEK_API_KEY;
+  delete process.env.LLM_API_KEY;
+  sentinelPath = join(tempDir, "sentinel.txt");
+  await writeFile(sentinelPath, sentinelContents, "utf8");
+  await mkdir(tempDir, { recursive: true });
+  await writeFile(dbPath, "", "utf8");
+  execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate", "--accept-data-loss"], {
+    env: { ...process.env, DATABASE_URL: dbUrl, GOMAXPROCS: "2", NODE_OPTIONS: "--max-old-space-size=2048" },
     stdio: "inherit",
   });
-  const prisma = new PrismaClient();
+  const { createAdminSession, createUserSession, hashPassword, OPS_COOKIE: opsCookie, SESSION_COOKIE: sessionCookie } = await import("../src/lib/auth");
+  OPS_COOKIE = opsCookie;
+  SESSION_COOKIE = sessionCookie;
+  const prisma = isolatedPrisma();
   for (const [id, phone] of [[OWNER, "13900009401"], [OTHER, "13900009402"]] as const) {
     await prisma.user.create({
       data: { id, nickname: id, orgName: "x", phone, wallet: { create: { availableFen: 50000, frozenFen: 0 } } },
@@ -75,8 +108,12 @@ before(async () => {
 });
 
 after(async () => {
-  await unlink(`${dbPath}-journal`).catch(() => undefined);
-  await unlink(dbPath).catch(() => undefined);
+  const { prisma } = await import("../src/lib/db");
+  await Promise.all([...testClients].map((client) => client.$disconnect()));
+  await prisma.$disconnect();
+  assert.equal(await readFile(sentinelPath, "utf8"), sentinelContents);
+  assert.ok((await readdir(tempDir)).includes("sentinel.txt"), "isolated database directory and sentinel remain available until checks finish");
+  await rm(tempDir, { recursive: true, force: true });
 });
 
 describe("ops gates", () => {
@@ -121,20 +158,53 @@ describe("delivery recording", () => {
     const conflict = await postDelivery({ recipientUserId: OWNER, eventKey: "wb3a-e1", title: "改了", body: "内容B" });
     assert.equal(conflict.status, 409);
 
-    const prisma = new PrismaClient();
+    const prisma = isolatedPrisma();
     assert.equal(await prisma.notificationDelivery.count({ where: { recipientUserId: OWNER } }), 1);
     await prisma.$disconnect();
   });
 
+  it("resolves a concurrent identical create as one create and one replay", async () => {
+    await holdTwoReads((params, result) =>
+      params.model === "NotificationDelivery" &&
+      params.action === "findUnique" &&
+      JSON.stringify(params.args).includes("wb3a-concurrent-same") &&
+      result === null,
+    );
+    const responses = await Promise.all([
+      postDelivery({ recipientUserId: OWNER, eventKey: "wb3a-concurrent-same", title: "同一", body: "内容" }),
+      postDelivery({ recipientUserId: OWNER, eventKey: "wb3a-concurrent-same", title: "同一", body: "内容" }),
+    ]);
+    assert.deepEqual(responses.map((response) => response.status).sort(), [200, 201]);
+    const bodies = await Promise.all(responses.map((response) => response.json() as Promise<{ replayed: boolean }>));
+    assert.deepEqual(bodies.map((body) => body.replayed).sort(), [false, true]);
+  });
+
+  it("returns one create and one conflict for concurrent different content with the same key", async () => {
+    await holdTwoReads((params, result) =>
+      params.model === "NotificationDelivery" &&
+      params.action === "findUnique" &&
+      JSON.stringify(params.args).includes("wb3a-concurrent-different") &&
+      result === null,
+    );
+    const responses = await Promise.all([
+      postDelivery({ recipientUserId: OWNER, eventKey: "wb3a-concurrent-different", title: "版本A", body: "A" }),
+      postDelivery({ recipientUserId: OWNER, eventKey: "wb3a-concurrent-different", title: "版本B", body: "B" }),
+    ]);
+    assert.deepEqual(responses.map((response) => response.status).sort(), [201, 409]);
+    const prisma = isolatedPrisma();
+    assert.equal(await prisma.notificationDelivery.count({ where: { recipientUserId: OWNER, eventKey: "wb3a-concurrent-different" } }), 1);
+    await prisma.$disconnect();
+  });
+
   it("snapshots an enabled template and refuses disabled/unknown templates", async () => {
-    const prisma = new PrismaClient();
+    const prisma = isolatedPrisma();
     await prisma.notificationTemplate.create({ data: { key: "wb3a.tpl", title: "模板标题", body: "模板正文" } });
     await prisma.notificationTemplate.create({ data: { key: "wb3a.off", title: "停用", body: "x", enabled: false } });
     await prisma.$disconnect();
 
     const viaTemplate = await postDelivery({ recipientUserId: OWNER, eventKey: "wb3a-e2", templateKey: "wb3a.tpl" });
     assert.equal(viaTemplate.status, 201);
-    const prisma2 = new PrismaClient();
+    const prisma2 = isolatedPrisma();
     const row = await prisma2.notificationDelivery.findUniqueOrThrow({ where: { recipientUserId_eventKey: { recipientUserId: OWNER, eventKey: "wb3a-e2" } } });
     assert.equal(row.title, "模板标题");
     assert.equal(row.body, "模板正文");
@@ -159,7 +229,7 @@ describe("delivery recording", () => {
 
 describe("recipient list and mark-read", () => {
   it("lists only the caller's rows with a stable cursor and a take cap", async () => {
-    const prisma = new PrismaClient();
+    const prisma = isolatedPrisma();
     for (let i = 0; i < 3; i++) {
       await prisma.notificationDelivery.create({
         data: { recipientUserId: OTHER, eventKey: `wb3a-o${i}`, title: `t${i}`, body: "b", channel: "in_app", status: "recorded" },
@@ -194,7 +264,7 @@ describe("recipient list and mark-read", () => {
     const beforeBody = (await before.json()) as { items: { eventKey: string }[] };
     assert.ok(beforeBody.items.some((item) => item.eventKey === "wb3a-g3"), "member sees the org row");
 
-    const prisma = new PrismaClient();
+    const prisma = isolatedPrisma();
     await prisma.organizationMember.deleteMany({ where: { organizationId: orgId, userId: OWNER } });
     await prisma.$disconnect();
 
@@ -203,9 +273,31 @@ describe("recipient list and mark-read", () => {
     assert.ok(!afterBody.items.some((item) => item.eventKey === "wb3a-g3"), "revoked membership hides the org row");
   });
 
+  it("hides unknown historical channel/status values and returns 404 when marking them read", async () => {
+    const prisma = isolatedPrisma();
+    const invalidRows = await Promise.all([
+      prisma.notificationDelivery.create({ data: { recipientUserId: OWNER, eventKey: "wb3a-invalid-channel", channel: "email", status: "recorded", title: "t", body: "b" } }),
+      prisma.notificationDelivery.create({ data: { recipientUserId: OWNER, eventKey: "wb3a-invalid-status", channel: "in_app", status: "sent", title: "t", body: "b" } }),
+    ]);
+    await prisma.$disconnect();
+    const { GET } = await import("../src/app/api/notifications/route");
+    const listing = await GET(request("/api/notifications", ownerToken, {}, SESSION_COOKIE));
+    const items = (await listing.json()) as { items: { id: string }[] };
+    for (const row of invalidRows) assert.ok(!items.items.some((item) => item.id === row.id));
+
+    const { PATCH } = await import("../src/app/api/notifications/[id]/route");
+    for (const row of invalidRows) {
+      const response = await PATCH(
+        request(`/api/notifications/${row.id}`, ownerToken, { method: "PATCH" }, SESSION_COOKIE),
+        { params: Promise.resolve({ id: row.id }) },
+      );
+      assert.equal(response.status, 404);
+    }
+  });
+
   it("marks read idempotently; foreign and unknown ids both 404", async () => {
     const { PATCH } = await import("../src/app/api/notifications/[id]/route");
-    const prisma = new PrismaClient();
+    const prisma = isolatedPrisma();
     const row = await prisma.notificationDelivery.findUniqueOrThrow({ where: { recipientUserId_eventKey: { recipientUserId: OWNER, eventKey: "wb3a-e1" } } });
     await prisma.$disconnect();
 
@@ -221,15 +313,39 @@ describe("recipient list and mark-read", () => {
     assert.equal((await patch("no-such-id", ownerToken)).status, 404);
     assert.equal((await PATCH(request("/api/notifications/x", undefined, { method: "PATCH" }, SESSION_COOKIE), { params: Promise.resolve({ id: "x" }) })).status, 401);
   });
+
+  it("uses a compare-and-set so concurrent mark-read keeps one timestamp and one replay", async () => {
+    const prisma = isolatedPrisma();
+    const row = await prisma.notificationDelivery.create({
+      data: { recipientUserId: OWNER, eventKey: "wb3a-concurrent-read", title: "读", body: "正文", channel: "in_app", status: "recorded" },
+    });
+    await prisma.$disconnect();
+    await holdTwoReads((params, result) =>
+      params.model === "NotificationDelivery" &&
+      params.action === "findFirst" &&
+      JSON.stringify(params.args).includes(row.id) &&
+      Boolean(result && typeof result === "object" && "readAt" in result && result.readAt === null),
+    );
+    const { PATCH } = await import("../src/app/api/notifications/[id]/route");
+    const patch = () => PATCH(request(`/api/notifications/${row.id}`, ownerToken, { method: "PATCH" }, SESSION_COOKIE), { params: Promise.resolve({ id: row.id }) });
+    const responses = await Promise.all([patch(), patch()]);
+    assert.deepEqual(responses.map((response) => response.status), [200, 200]);
+    const bodies = await Promise.all(responses.map((response) => response.json() as Promise<{ readAt: string; replayed: boolean }>));
+    assert.deepEqual(bodies.map((body) => body.replayed).sort(), [false, true]);
+    assert.equal(bodies[0].readAt, bodies[1].readAt);
+  });
 });
 
 describe("console integration", () => {
   it("serves the notifications section from real rows and stays partial, not implemented", async () => {
-    const prisma = new PrismaClient();
+    const prisma = isolatedPrisma();
+    const { loadBioAgentAdminConsole } = await import("../src/lib/ops/biomni/console-data");
+    const { BIOAGENT_ADMIN_CATALOG } = await import("../src/lib/ops/biomni/catalog");
     const data = await loadBioAgentAdminConsole(prisma, { section: "notifications", take: 10, skip: 0, q: "", status: "", days: 7 });
     assert.equal(data.availability, "partial");
     assert.equal(data.source, "NotificationTemplate, NotificationDelivery");
     assert.equal(data.rows.length > 0, true, "real delivery rows are visible to the console");
+    assert.ok(data.rows.every((row) => row.channel === "in_app" && row.status === "recorded"), "unknown channels/statuses must not be presented as delivery evidence");
     const entry = BIOAGENT_ADMIN_CATALOG.find((item) => item.id === "notifications");
     assert.equal(entry?.status, "partial");
     assert.equal(entry?.missingModel, undefined);

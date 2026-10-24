@@ -96,6 +96,42 @@ class NotificationMigrationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-allowlisted"):
             migration.migrate(self.path, True)
 
+    def test_tampered_notification_unique_index_cannot_be_downgraded_to_plain_index(self):
+        def tamper(text: str) -> str:
+            return text.replace(
+                'CREATE UNIQUE INDEX IF NOT EXISTS "NotificationDelivery_recipientUserId_eventKey_key"',
+                'CREATE INDEX IF NOT EXISTS "NotificationDelivery_recipientUserId_eventKey_key"',
+            )
+
+        migration = load_applier(make_tree(self.base, tamper))
+        with self.assertRaisesRegex(ValueError, "non-allowlisted"):
+            migration.migrate(self.path, True)
+        with closing(sqlite3.connect(self.path)) as c:
+            self.assertEqual([], c.execute("SELECT name FROM sqlite_master WHERE name='NotificationDelivery'").fetchall())
+
+    def test_existing_table_with_same_columns_but_weak_schema_is_rejected(self):
+        migration = self.migration
+        with closing(sqlite3.connect(self.path)) as c, c:
+            c.execute('CREATE TABLE "NotificationTemplate" ("id" TEXT, "key" TEXT, "title" TEXT, "body" TEXT, "enabled" BOOLEAN, "createdAt" DATETIME, "updatedAt" DATETIME)')
+        with self.assertRaisesRegex(ValueError, "Incompatible existing notification table"):
+            migration.migrate(self.path, True)
+
+    def test_existing_unique_index_name_with_wrong_definition_is_rejected(self):
+        self.migration.migrate(self.path, True)
+        with closing(sqlite3.connect(self.path)) as c, c:
+            c.execute('DROP INDEX "NotificationDelivery_recipientUserId_eventKey_key"')
+            c.execute('CREATE INDEX "NotificationDelivery_recipientUserId_eventKey_key" ON "NotificationDelivery"("recipientUserId")')
+        with self.assertRaisesRegex(ValueError, "Incompatible notification enforcement"):
+            self.migration.migrate(self.path)
+
+    def test_channel_and_status_are_constrained_to_in_app_recorded(self):
+        self.migration.migrate(self.path, True)
+        with closing(sqlite3.connect(self.path)) as c, c:
+            with self.assertRaises(sqlite3.IntegrityError):
+                c.execute('INSERT INTO NotificationDelivery (id,recipientUserId,eventKey,channel,status,title,body) VALUES (\'bad-channel\',\'u1\',\'bad-1\',\'email\',\'recorded\',\'t\',\'b\')')
+            with self.assertRaises(sqlite3.IntegrityError):
+                c.execute('INSERT INTO NotificationDelivery (id,recipientUserId,eventKey,channel,status,title,body) VALUES (\'bad-status\',\'u1\',\'bad-2\',\'in_app\',\'sent\',\'t\',\'b\')')
+
     def test_duplicate_event_key_is_rejected_by_the_unique_index(self):
         self.migration.migrate(self.path, True)
         insert = (
