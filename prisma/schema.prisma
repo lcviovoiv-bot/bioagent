@@ -897,3 +897,36 @@ model Feedback {
   @@index([status, createdAt])
   @@index([category])
 }
+
+
+// WB3A (20261023): minimal in-app notification inbox. Plain strings, no FK to
+// mutable identity tables - the service validates organization membership and
+// recipient existence before insert (mirrors the OrganizationAuditEvent
+// no-mutable-FK philosophy). channel is only "in_app" and status only
+// "recorded" in this package: nothing here claims email/SMS delivery.
+model NotificationTemplate {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  title     String
+  body      String
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model NotificationDelivery {
+  id              String    @id @default(cuid())
+  templateId      String?
+  recipientUserId String
+  organizationId  String?
+  eventKey        String
+  channel         String    @default("in_app")
+  status          String    @default("recorded")
+  title           String
+  body            String
+  createdAt       DateTime  @default(now())
+  readAt          DateTime?
+
+  @@unique([recipientUserId, eventKey])
+  @@index([recipientUserId, createdAt, id])
+}

@@ -7,6 +7,20 @@ import sqlite3
 
 TABLES = {'AgentRun','AgentRunEvent','AgentToolInvocation','AgentPlanRevision','AgentArtifact','PlatformConfig','PlatformConfigChange','Organization','OrganizationMember','OrganizationEntitlement','OrganizationUsageWindow','OrganizationUsageReservation','OrganizationAuditEvent'}
 
+# WB3A (20261023): notification inbox tables get their own allowlist branch so
+# the historical TABLES set (and the missing_before count tests rely on) stays
+# byte-identical. Only the exact hardcoded table/index DDL below passes; every
+# other statement shape still has to clear the original gates.
+NOTIFICATION_TABLES = {'NotificationTemplate','NotificationDelivery'}
+NOTIFICATION_SQL = '20261023_notification_inbox_v1.sql'
+NOTIFICATION_DDL = {
+    'CREATE TABLE IF NOT EXISTS "NotificationTemplate" ("id" TEXT NOT NULL PRIMARY KEY, "key" TEXT NOT NULL, "title" TEXT NOT NULL, "body" TEXT NOT NULL, "enabled" BOOLEAN NOT NULL DEFAULT 1, "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" DATETIME NOT NULL)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS "NotificationTemplate_key_key" ON "NotificationTemplate"("key")',
+    'CREATE TABLE IF NOT EXISTS "NotificationDelivery" ("id" TEXT NOT NULL PRIMARY KEY, "templateId" TEXT, "recipientUserId" TEXT NOT NULL, "organizationId" TEXT, "eventKey" TEXT NOT NULL, "channel" TEXT NOT NULL DEFAULT \'in_app\', "status" TEXT NOT NULL DEFAULT \'recorded\', "title" TEXT NOT NULL, "body" TEXT NOT NULL, "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, "readAt" DATETIME, CHECK ("channel" = \'in_app\'), CHECK ("status" = \'recorded\'))',
+    'CREATE UNIQUE INDEX IF NOT EXISTS "NotificationDelivery_recipientUserId_eventKey_key" ON "NotificationDelivery"("recipientUserId", "eventKey")',
+    'CREATE INDEX IF NOT EXISTS "NotificationDelivery_recipientUserId_createdAt_id_idx" ON "NotificationDelivery"("recipientUserId", "createdAt", "id")',
+}
+
 # WB-03R (20261023): first-reserve resource snapshot columns. Expectations are
 # hardcoded here so a tampered SQL file cannot weaken the enforcement triggers.
 RESERVATION_SNAPSHOT_COLUMNS = {'cpus':'INTEGER','memMb':'INTEGER'}
@@ -28,10 +42,34 @@ def split_statements(text):
 
 def normalize_sql(value):return re.sub(r'\s+',' ',value).strip().rstrip(';')
 
+def stored_sql(sql):return normalize_sql(re.sub(r' IF NOT EXISTS', '', sql, count=1))
+
+def normalize_notification_sql(value):
+    return re.sub(r'\s*([(),])\s*',r'\1',normalize_sql(value))
+
+def validate_notification_schema(connection, require_all=False):
+    for sql in statements():
+        if not sql.startswith('CREATE TABLE IF NOT EXISTS "Notification') and not re.match(r'^CREATE (?:UNIQUE )?INDEX IF NOT EXISTS "Notification',sql):
+            continue
+        table=re.match(r'^CREATE TABLE IF NOT EXISTS "([^"]+)"',sql)
+        index=re.match(r'^CREATE (?:UNIQUE )?INDEX IF NOT EXISTS "([^"]+)"',sql)
+        name=table.group(1) if table else index.group(1)
+        expected_type='table' if table else 'index'
+        row=connection.execute('SELECT type,sql FROM sqlite_master WHERE name=?',(name,)).fetchone()
+        if not row:
+            if require_all:raise ValueError('Missing notification schema object: '+name)
+            continue
+        expected=normalize_notification_sql(stored_sql(sql))
+        if row[0]!=expected_type or not row[1] or normalize_notification_sql(row[1])!=expected:
+            message='Incompatible existing notification table: ' if expected_type=='table' else 'Incompatible notification enforcement: '
+            raise ValueError(message+name)
+
 def statements():
     root=Path(__file__).resolve().parents[1]/'prisma'/'sql'
     result=[]
-    for name in ['20261021_agent_runtime.sql','20261021_biomni_control.sql','20261022_organization_audit.sql','20261023_organization_reservation_resources.sql']:
+    notification_seen=set()
+    notification_expected={normalize_notification_sql(value) for value in NOTIFICATION_DDL}
+    for name in ['20261021_agent_runtime.sql','20261021_biomni_control.sql','20261022_organization_audit.sql','20261023_organization_reservation_resources.sql',NOTIFICATION_SQL]:
         text=(root/name).read_text(encoding='utf-8-sig')
         text='\n'.join(line for line in text.splitlines() if not line.strip().startswith('--'))
         for value in split_statements(text):
@@ -49,9 +87,20 @@ BEGIN SELECT RAISE(ABORT, 'organization_audit_key_conflict'); END'''
                 expected=RESERVATION_TRIGGERS.get(reservation_trigger.group(1))
                 trigger_ok=trigger_ok or (expected is not None and normalize_sql(value)==normalize_sql(expected))
             alter=re.fullmatch(r'ALTER TABLE "OrganizationUsageReservation" ADD COLUMN "(cpus|memMb)" INTEGER',value)
-            if not trigger_ok and not alter and (not match or (match.group(1) or match.group(2)) not in TABLES):
+            # WB3A: accept only complete, hardcoded notification DDL. A name
+            # allowlist would allow a weakened unique index.
+            notification_ok=False
+            if match and name==NOTIFICATION_SQL:
+                normalized=normalize_notification_sql(value)
+                notification_ok=normalized in notification_expected
+                if notification_ok:
+                    if normalized in notification_seen:raise ValueError('Duplicate notification DDL statement')
+                    notification_seen.add(normalized)
+            if not trigger_ok and not notification_ok and not alter and (not match or (match.group(1) or match.group(2)) not in TABLES):
                 raise ValueError('Refusing non-allowlisted additive SQL')
             result.append(value)
+    if notification_seen!=notification_expected:
+        raise ValueError('Notification migration DDL is incomplete')
     return result
 
 def migrate(path: Path, apply=False):
@@ -91,6 +140,7 @@ def migrate(path: Path, apply=False):
             for sql in statements():
                 table=re.match(r'^CREATE TABLE IF NOT EXISTS "([^"]+)"',sql)
                 if table:
+                    if table.group(1) in NOTIFICATION_TABLES:continue
                     expected=set(re.findall(r'^\s*"([^"]+)"',sql,re.MULTILINE))
                     actual={row[1] for row in connection.execute('PRAGMA table_info("'+table.group(1)+'")')}
                     if expected-actual:raise ValueError('Existing new-feature table has incompatible columns: '+table.group(1))
@@ -122,7 +172,10 @@ def migrate(path: Path, apply=False):
                     expected=normalize_sql(sql).replace(' IF NOT EXISTS','')
                     if not row or normalize_sql(row[0])!=expected:
                         raise ValueError('Incompatible reservation enforcement: '+match.group(1))
+            validate_notification_schema(connection, require_all=True)
             connection.commit()
+        else:
+            validate_notification_schema(connection, require_all=False)
         return {'mode':'apply' if apply else 'check','missing_before':missing,'existing_tables_preserved':len(counts),'applied':apply}
     except BaseException:
         connection.rollback()
