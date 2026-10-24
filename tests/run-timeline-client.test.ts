@@ -1,6 +1,7 @@
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { resolve } from "node:path";
 import React from "react";
 import {
   RunEventClient,
@@ -17,8 +18,8 @@ import { useRunEvents } from "../src/lib/agent/use-run-events";
  * ordering, duplicates-after-reconnect, cursor gaps, oversized/bad frames, the
  * event budget, 403 reset, 404, retry budget and stop() semantics.
  *
- * Part 2 mounts the REAL hook in jsdom (fixed jsdom@27 from the external test
- * dir per the user-authorized dependency install; react-dom from the repo) and
+ * Part 2 mounts the REAL hook in jsdom (from the project or an explicitly
+ * configured external test dependency directory; react-dom comes from the repo) and
  * proves the React lifecycle itself: exactly one subscription per mount, clean
  * teardown on unmount (in-flight fetch aborted, no leaked timers), run switch
  * drops the previous subscription and ignores its late responses, 403 clears
@@ -26,6 +27,23 @@ import { useRunEvents } from "../src/lib/agent/use-run-events";
  */
 
 const encoder = new TextEncoder();
+
+it("cancels a non-success response body before giving up or reconnecting", async () => {
+  let cancelled = 0;
+  let signal: AbortSignal | undefined;
+  const instance = new RunEventClient({
+    runId: "body-cleanup",
+    maxRetries: 0,
+    onEvents: () => undefined,
+    fetchImpl: async (_url, init) => {
+      signal = init?.signal as AbortSignal;
+      return new Response(new ReadableStream({ cancel() { cancelled++; } }), { status: 503 });
+    },
+  });
+  await instance.start();
+  assert.equal(cancelled, 1, "the unconsumed error response must be cancelled");
+  assert.equal(signal?.aborted, true, "the old request must be aborted before releasing its controller");
+});
 
 function frame(seq: number, type: string, payload: unknown): string {
   return `id: ${seq}\nevent: ${type}\ndata: ${JSON.stringify(payload)}\n\n`;
@@ -140,6 +158,39 @@ describe("RunEventClient: #245 protocol and hard bounds", () => {
     assert.equal(c.currentCursor, 1);
   });
 
+  it("enforces the UTF-8 byte ceiling for a multibyte frame split across chunks", async () => {
+    const log = collect();
+    const bytes = encoder.encode(`id: 1\nevent: progress\ndata: ${JSON.stringify("🧬".repeat(40))}\n\n`);
+    const chunks = Array.from({ length: bytes.length }, (_, index) => bytes.slice(index, index + 1));
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    const { fetchImpl } = recorder(() => new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } }));
+    const c = client({ fetchImpl, ...log, maxFrameBytes: 150 });
+    await c.start();
+    assert.equal(log.errors[0]?.code, "frame_too_large");
+    assert.equal(c.currentCursor, 0, "the oversized frame must not advance the cursor");
+  });
+
+  it("bounds an oversized incomplete frame by encoded bytes", async () => {
+    const log = collect();
+    const chunks = ["id: 1\nevent: progress\ndata: ", ...Array(40).fill("🧬"), "\n"];
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+        controller.close();
+      },
+    });
+    const { fetchImpl } = recorder(() => new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } }));
+    const c = client({ fetchImpl, ...log, maxFrameBytes: 150 });
+    await c.start();
+    assert.equal(log.errors[0]?.code, "frame_too_large");
+    assert.equal(c.currentCursor, 0);
+  });
+
   it("a non-JSON data payload stops the subscription (bad_frame)", async () => {
     const log = collect();
     const { fetchImpl } = recorder(() => sse(["id: 1\nevent: progress\ndata: {not-json\n\n"]));
@@ -239,10 +290,23 @@ describe("useRunEvents: real React lifecycle (jsdom)", () => {
   }
 
   before(async () => {
-    // jsdom (fixed 27.0.0) lives in the external authorized test-deps dir, so
-    // the shared node_modules stays untouched.
-    const requireExt = createRequire("E:/workbuddy/biogenius/wb5a-test-deps/package.json");
-    const { JSDOM } = requireExt("jsdom") as typeof import("jsdom");
+    // Prefer a normal project install. An external test dependency directory
+    // may be supplied explicitly for isolated installs; never fetch implicitly.
+    const requireProject = createRequire(resolve(process.cwd(), "package.json"));
+    const depsDir = process.env.BIOGENIUS_TEST_DEPS_DIR;
+    let jsdom: typeof import("jsdom");
+    try {
+      jsdom = requireProject("jsdom") as typeof import("jsdom");
+    } catch (projectError) {
+      if (!depsDir) {
+        throw new Error("jsdom is required for lifecycle tests; install it in the project or set BIOGENIUS_TEST_DEPS_DIR to an existing install", {
+          cause: projectError,
+        });
+      }
+      const requireExternal = createRequire(resolve(depsDir, "package.json"));
+      jsdom = requireExternal("jsdom") as typeof import("jsdom");
+    }
+    const { JSDOM } = jsdom;
     const dom = new JSDOM("<!doctype html><html><body><div id='root'></div></body></html>", {
       url: "http://localhost/workbench",
     });
@@ -261,8 +325,11 @@ describe("useRunEvents: real React lifecycle (jsdom)", () => {
     ReactDOMClient = await import("react-dom/client");
   });
 
-  function Probe({ runId }: { runId: string | null }) {
+  function Probe({ runId, onLayout }: { runId: string | null; onLayout?: (snapshot: { count: number; state: string; error: string }) => void }) {
     const { events, state, error } = useRunEvents(runId);
+    React.useLayoutEffect(() => {
+      onLayout?.({ count: events.length, state, error: error?.code ?? "" });
+    });
     return React.createElement(
       "div",
       null,
@@ -342,6 +409,29 @@ describe("useRunEvents: real React lifecycle (jsdom)", () => {
     await act(async () => {
       root.unmount();
     });
+  });
+
+  it("binds the first committed render synchronously to the new runId", async () => {
+    const { act } = await import("react");
+    installFakeFetch((url) =>
+      url.includes("run-a")
+        ? sse([frame(1, "completed", { for: "run-a" })])
+        : sse([frame(1, "completed", { for: "run-b" })]),
+    );
+    const container = document.createElement("div");
+    const root = ReactDOMClient.createRoot(container);
+    const layouts: { count: number; state: string; error: string }[] = [];
+    await act(async () => {
+      root.render(React.createElement(Probe, { runId: "run-a", onLayout: (snapshot) => layouts.push(snapshot) }));
+    });
+    assert.deepEqual(layouts.at(-1), { count: 1, state: "closed", error: "" });
+
+    layouts.length = 0;
+    await act(async () => {
+      root.render(React.createElement(Probe, { runId: "run-b", onLayout: (snapshot) => layouts.push(snapshot) }));
+    });
+    assert.deepEqual(layouts[0], { count: 0, state: "connecting", error: "" }, "the layout phase must never observe run-a state for run-b");
+    await act(async () => root.unmount());
   });
 
   it("403 during a live subscription clears the accumulated events", async () => {
