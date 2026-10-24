@@ -10,6 +10,7 @@ import { HisAccountNotProvisionedError, HisGatewayNotConnectedError, SchedulerBu
 import { WorkflowGateError } from "@/lib/workflow/stages";
 import { requirePlanUser } from "@/lib/control/session-user";
 import { safeJobId } from "@/lib/control/handlers";
+import { isConversationPlan } from "@/lib/agent/runtime/a1-proposal";
 
 const LOCK_REQUIRED = "请先在对话中锁定计划。锁定不会提交天河；批准后才会预冻结并进入逐步编排。";
 
@@ -31,10 +32,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const userId = await requirePlanUser(req);
   if (userId instanceof NextResponse) return userId;
   if (!userId) return unauthorized();
-  const body = (await req.json().catch(() => ({}))) as {
+  let parsed: unknown;
+  try { parsed = await req.json(); } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return NextResponse.json({ error: "invalid_json_object" }, { status: 400 });
+  const body = parsed as {
     useDemoData?: boolean;
     conversationId?: string;
     inputFileIds?: unknown;
+    acknowledgedWarnings?: unknown;
   };
   const existing = await prisma.analysisPlan.findFirst({ where: { id, userId } });
   if (!existing) return NextResponse.json({ error: "计划不存在" }, { status: 404 });
@@ -53,6 +58,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
    */
   if (body.useDemoData === true && DEMO_UNSUITABLE_PIPELINES.has(existing.pipelineId)) {
     return NextResponse.json({ error: DEMO_UNSUITABLE_MESSAGE }, { status: 400 });
+  }
+  let params: Record<string, unknown>;
+  try { params = JSON.parse(existing.paramsJson || "{}"); } catch { return NextResponse.json({ error: "plan_params_invalid" }, { status: 409 }); }
+  if (params.execution !== "a1" && params.execution !== "reviewed-upstream-tool" && await isConversationPlan(existing, params)) {
+    return NextResponse.json({ error: "旧对话计划须重新锁定为官方 A1 计划后批准。", code: "a1_plan_requires_relock" }, { status: 409 });
+  }
+  if (params.execution === "a1") {
+    const { confirmA1ChatPlan } = await import("@/lib/agent/runtime/chat-confirm");
+    return confirmA1ChatPlan(req, existing, body);
   }
   const healed = await healAnalysisPlan(existing);
   try {

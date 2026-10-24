@@ -98,3 +98,5 @@ jobs:
       run: git diff --exit-code -- docs/biomni-rebuild/plan-20261022
     - name: Scoped organization API and persistent audit schema
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/organization-scoped-api.test.ts tests/organization-audit-schema.test.ts
+    - name: Official A1 chat approval and worker routing
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/approved-a1-proposal-flow.test.ts tests/agent-biomni-route.test.ts tests/agent-biomni-tools.test.ts

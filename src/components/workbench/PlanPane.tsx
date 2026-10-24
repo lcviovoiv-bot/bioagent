@@ -153,11 +153,14 @@ export function PlanPane({
       const where =
         target === "tianhe-yh" || target === "hpc-agent"
           ? "已提交天河。"
+          : target === "agent-runtime"
+            ? data.run?.status === "completed" ? "该 A1 运行已完成，本次没有重复启动。" : data.run?.status === "running" ? "官方 A1 正在执行，请在“科研运行”查看状态。" : "官方 A1 已排队，请在“科研运行”查看状态；排队不表示执行完成。"
           : target === "biogenius"
             ? "已进入分析网关逐步编排。"
             : "";
-      setNote(`${CONFIRM_COPY.approvedDetail} ${where} 任务 ${data.job.id}`.trim());
-      toast.success(`${CONFIRM_COPY.approvedDetail} ${where}`.trim());
+      const approvedDetail = target === "agent-runtime" ? "官方 Biomni A1 运行状态已确认。" : CONFIRM_COPY.approvedDetail;
+      setNote(`${approvedDetail} ${where} 任务 ${data.job.id}`.trim());
+      toast.success(`${approvedDetail} ${where}`.trim());
       onSubmitted();
       await refresh();
     } finally {
