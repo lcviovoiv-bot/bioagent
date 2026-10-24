@@ -252,7 +252,25 @@ export async function runZhisheng(input: {
     const live = liveCard(records);
     const last = records.at(-1);
     const target = live ?? (last && last.record.status === "submitted" ? last : undefined);
-    if (target) {
+    // A knowledge/inspection turn may change topics without creating a new
+    // clarification card. Looking only at clarification records revives the
+    // older analysis. Bind continuation to the latest durable assistant turn;
+    // SQLite insertion order also avoids equal-createdAt ambiguity.
+    const [latestAssistant] = await prisma.$queryRaw<{ payload: string }[]>`
+      SELECT payload FROM Message
+      WHERE conversationId = ${conv.id} AND role = 'assistant'
+      ORDER BY rowid DESC LIMIT 1
+    `;
+    let latestTopicMatches = false;
+    if (target && latestAssistant) {
+      try {
+        const payload = JSON.parse(latestAssistant.payload);
+        latestTopicMatches = payload?.dialogueTopic === target.record.topic
+          || payload?.clarification?.cardId === target.card.id
+          || payload?.clarificationResult?.cardId === target.card.id;
+      } catch { /* Unknown historical payload cannot prove a live topic. */ }
+    }
+    if (target && latestTopicMatches) {
       const persisted = await answeredSlotsForTopic({
         conversationId: conv.id,
         userId: input.userId,
@@ -951,6 +969,7 @@ export async function runZhisheng(input: {
       payload: JSON.stringify({
         cards,
         mode,
+        dialogueTopic: decision.topic,
         ...(clarificationCard
           ? {
               clarification: {

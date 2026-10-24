@@ -1,6 +1,8 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { mkdir, rm, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
@@ -24,7 +26,8 @@ import {
  * Every negative case asserts database side effects: no AnalysisPlan/Job/TaskBill
  * and no wallet freeze from a clarification answer or a continuation.
  */
-const dbPath = join(process.cwd(), "prisma", "chat-dynamic-boundary.db").replace(/\\/g, "/");
+const testRoot = mkdtempSync(join(tmpdir(), "bioagent-wb1a-"));
+const dbPath = join(testRoot, "chat-dynamic-boundary.db").replace(/\\/g, "/");
 const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOGENIUS_CHAT_LLM = "0";
@@ -157,9 +160,10 @@ before(async () => {
   await mkdir(dirname(dbPath), { recursive: true });
   await rm(dbPath, { force: true }).catch(() => undefined);
   await writeFile(dbPath, "", "utf8");
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
+    timeout: 30000,
   });
   const prisma = new PrismaClient();
   await prisma.user.create({
@@ -174,11 +178,37 @@ before(async () => {
 });
 
 after(async () => {
+  const { prisma } = await import("../src/lib/db");
+  await prisma.$disconnect();
   await unlink(`${dbPath}-journal`).catch(() => undefined);
   await unlink(dbPath).catch(() => undefined);
+  await rm(testRoot, { recursive: true, force: true });
 });
 
 describe("POST /api/chat — multi-turn continuation through the real entries", () => {
+  it("does not resume an old submitted analysis after a later knowledge-only turn", async () => {
+    const prisma = new PrismaClient({ datasources: { db: { url: dbUrl } } });
+    try {
+      const conversation = await prisma.conversation.create({ data: { userId: OWNER, projectId: null } });
+      const asked = await call("/api/chat", { body: { query: "帮我分析转录组数据", conversationId: conversation.id } });
+      const body = await asked.json();
+      const card = body.cards.find((entry: { kind: string }) => entry.kind === "clarification");
+      assert.ok(card);
+      const answered = await call("/api/chat", { body: {
+        conversationId: conversation.id,
+        clarification: { cardId: card.id, submissionId: "knowledge-boundary", answers: [{ questionId: "data_source", optionIds: ["counts"] }] },
+      } });
+      assert.equal(answered.status, 200);
+      const knowledge = await call("/api/chat", { body: { query: "什么是 FDR", conversationId: conversation.id } });
+      const knowledgeBody = await knowledge.json();
+      assert.equal(knowledgeBody.decision.action, "explain");
+      const continued = await call("/api/chat", { body: { query: "继续", conversationId: conversation.id } });
+      const result = await continued.json();
+      assert.equal(result.decision.family, "meta", "a non-card topic change must invalidate the old analysis continuation");
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
   it("answered card + upload + bare 继续 resumes the topic and drafts, without freezing", async (t) => {
     const prisma = new PrismaClient();
     const conversation = await prisma.conversation.create({ data: { userId: OWNER, projectId: null } });
