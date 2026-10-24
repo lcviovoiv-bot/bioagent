@@ -272,9 +272,15 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
     };
     assert.equal(resumedBody.decision.action, "propose", "continuation must resume the topic and propose");
     const planCard = resumedBody.cards.find((entry) => entry.kind === "plan");
-    assert.ok(planCard?.plan, "a complete resumed flow drafts a plan");
+    assert.ok(planCard?.plan, `a complete resumed flow drafts a plan: ${JSON.stringify(resumedBody)}`);
     assert.equal(planCard?.plan?.status, "draft");
     assert.equal(planCard?.plan?.pipelineId, "bulk-rnaseq-v1");
+    const persistedA1 = await prisma.analysisPlan.findFirstOrThrow({ where: { userId: OWNER }, orderBy: { createdAt: "desc" } });
+    const a1Params = JSON.parse(persistedA1.paramsJson);
+    assert.equal(a1Params.execution, "a1");
+    assert.match(a1Params.goal, /rnaseq_generic/);
+    assert.match(a1Params.goal, /wb1a_counts.tsv/);
+    assert.equal(a1Params.a1ResearchContext.family, "rnaseq_generic");
 
     const snapshot = await counts(prisma);
     assert.equal(snapshot.plans, 1);

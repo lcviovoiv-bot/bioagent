@@ -9,6 +9,7 @@ import { parseWorkflowMeta } from "@/lib/workflow/stages";
 import { randomUUID } from "node:crypto";
 import { reviewRuntimePlan, verifyRuntimeSubmission } from "@/lib/agent/runtime/preflight";
 import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
+import { a1WorkerConfigurationError } from "@/lib/agent/runtime/a1-proposal";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
   let referenceMounts: ReturnType<typeof buildApprovedReferenceMounts> | null = null;
   try {
     const params = JSON.parse(plan.paramsJson) as Record<string, unknown>;
+    if (params.execution === "a1") {
+      const configurationError = a1WorkerConfigurationError();
+      if (configurationError) return NextResponse.json({ error: configurationError }, { status: 503 });
+    }
     scientificReview = reviewRuntimePlan(params, body.acknowledgedWarnings ?? []);
     if (!scientificReview.submittable) return NextResponse.json({ error: "scientific_review_required", scientificReview }, { status: 409 });
     const sealed = JSON.parse(planRevision.planJson) as { submissionBundle?: unknown };

@@ -76,7 +76,7 @@ export async function POST(req: Request) {
       } });
       await tx.agentPlanRevision.create({ data: {
         id: randomUUID(), runId, revision: 1, status: "awaiting_approval",
-        planJson: JSON.stringify({ planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, estimateFen: plan.estimateFen, submissionBundle, scientificReview }),
+        planJson: JSON.stringify({ planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, estimateFen: plan.estimateFen, sampleCount: plan.sampleCount, submissionBundle, scientificReview }),
         inputHash, budgetJson: JSON.stringify(budget),
       } });
       return created;

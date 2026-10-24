@@ -9,17 +9,15 @@
  *               tools are thin wrappers over public REST APIs, and several
  *               `molecular_biology.py` tools are pure string maths. Both port
  *               to TypeScript exactly, with no Python and no GPU.
- *   `routed`  — genuinely needs Python / a GPU / a large data lake. The bridge
- *               does not fake a result: it reports the requirement and hands
- *               the work to the analysis gateway, which is where BioGenius
- *               already runs heavy pipelines.
+ *   `routed` — creates a visible, owned proposal for the official A1 runtime.
+ *               Explicit lock and task-card approval precede the existing
+ *               AgentRun ledger/worker/RPC chain. No old gateway submission.
  *
  * Contract, same as `data-tools.ts`: a tool always resolves to a string and
  * never throws, so a network failure degrades the answer instead of breaking
  * the turn.
  */
 
-import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
 import {
   BIOMNI_DATA_LAKE_CATALOG,
   BIOMNI_DATA_LAKE_S3,
@@ -50,7 +48,7 @@ export type BioAgentToolMeta = {
   module: string;
   kind: BioAgentToolKind;
   summary: string;
-  /** What a `routed` tool needs before the gateway can run it. */
+  /** Requirements the official A1 environment must satisfy. */
   needs?: ("network" | "python" | "gpu" | "large-data")[];
   /**
    * For a `routed` tool: the BioGenius SKU that can actually run it. Routing is
@@ -446,7 +444,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
     params: [],
   },
 
-  // ---- routed: needs Python / GPU / data lake, handled by the gateway ----
+  // ---- routed: explicit approval -> official A1 runtime ----
   {
     name: "create_scvi_embeddings_scRNA",
     module: "genomics",
@@ -611,6 +609,10 @@ export type BioAgentContext = {
    */
   userId?: string;
   projectId?: string;
+  conversationId?: string;
+  query?: string;
+  researchContext?: Record<string, unknown>;
+  onProposal?: (planId: string) => Promise<void>;
 };
 
 const USER_AGENT = "BioGenius-Zhisheng/1.0 (biomni bridge)";
@@ -1123,7 +1125,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
  * platform's own confirm gate still stands between the draft and any spend, so
  * this never bypasses 「未确认不扣积分」.
  */
-async function routeToGateway(
+async function routeToA1Proposal(
   meta: BioAgentToolMeta,
   args: Record<string, unknown>,
   ctx: BioAgentContext,
@@ -1132,61 +1134,30 @@ async function routeToGateway(
   const head = `「${meta.name}」（BioAgent ${meta.module}）需要 ${needs}，不能在对话中直接运行。`;
 
   if (!ctx.userId || !ctx.projectId) {
-    return `${head}请在工作台中打开一个项目后再调用它，我会把它起草成可执行的分析计划。`;
+    return `${head}请在工作台中打开一个项目后再调用它，我会生成官方 A1 待批准计划。`;
   }
-  if (!meta.pipelineId) {
-    return `${head}该工具尚未绑定可执行的分析流程，暂时无法提交。`;
+  for (const param of meta.params) {
+    const value = args[param.name];
+    if (value === undefined && !param.required) continue;
+    const valid = param.type === "string[]" ? Array.isArray(value) && value.length > 0 && value.every(x => typeof x === "string" && x.trim())
+      : param.type === "integer" ? Number.isSafeInteger(value)
+      : param.type === "number" ? typeof value === "number" && Number.isFinite(value)
+      : param.type === "boolean" ? typeof value === "boolean"
+      : typeof value === "string" && Boolean(value.trim());
+    if (!valid) return `错误：请先补充有效的 ${param.name}；尚未创建 A1 计划。`;
   }
-
-  // Loaded lazily: the registry must stay importable without a database, so
-  // the pure-tool tests never need one.
-  let jobs: typeof import("@/lib/hpc/jobs");
   try {
-    jobs = await import("@/lib/hpc/jobs");
-  } catch {
-    return `${head}分析网关暂不可用，请稍后再试。`;
-  }
-
-  try {
-    const pipe = getPipeline(meta.pipelineId);
-    // Tools that touch the BioAgent lake expect `data_lake_path`; inject the
-    // server-side mount so the model never has to guess a Tianhe path.
-    const biomniArgs =
-      meta.needs?.includes("large-data") || meta.module === "data_lake"
-        ? withInjectedDataLakePath(args)
-        : args;
-    const plan = await jobs.createDraftPlan({
-      userId: ctx.userId,
-      projectId: ctx.projectId,
-      pipelineId: meta.pipelineId,
-      params: {
-        goal: `BioAgent 工具 ${meta.name}`,
-        biomniTool: meta.name,
-        biomniModule: meta.module,
-        biomniArgs,
-        workbenchMode: "orchestrate",
-      },
-      sampleCount: 1,
-      routeSource: `biomni:${meta.module}`,
+    const { createA1Proposal } = await import("@/lib/agent/runtime/a1-proposal");
+    const plan = await createA1Proposal({
+      userId: ctx.userId, projectId: ctx.projectId, conversationId: ctx.conversationId,
+      pipelineId: meta.pipelineId || "biogenius-v1",
+      params: { goal: ctx.query || `使用官方 Biomni A1 完成 ${meta.name}`, a1ResearchContext: ctx.researchContext, biomniTool: meta.name, biomniArgs: args, biomniModule: meta.module, workbenchMode: "orchestrate" },
+      sampleCount: 1, routeSource: `biomni-a1:${meta.module}`,
     });
-    await jobs.attachPlanRun(plan.id, defaultPlanSteps(pipe));
-    const lakeHint =
-      biomniArgs.data_lake_path != null
-        ? `计划参数已注入 data_lake_path=${String(biomniArgs.data_lake_path)}。`
-        : meta.needs?.includes("large-data")
-          ? "天河侧需配置 BIOMNI_DATA_LAKE_PATH（指向含 sgRNA/DepMap 等文件的目录）。"
-          : "";
-    return [
-      head,
-      `已把它起草为「${pipe.name}」分析计划（草稿 ${plan.id}，${pipe.priceCopy}）。`,
-      lakeHint,
-      `请在中间栏核对后点击确认 —— 未确认不会预冻结积分，也不会开始计算。`,
-    ]
-      .filter(Boolean)
-      .join("");
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return `${head}暂未能起草计划：${msg}`;
+    await ctx.onProposal?.(plan.id);
+    return `已生成官方 Biomni A1 待批准计划 ${plan.id}。请核对并锁定计划，再明确批准此版本与预算；当前没有执行、冻结积分或提交旧网关。`;
+  } catch {
+    return "错误：暂时无法创建官方 Biomni A1 计划；未执行或提交旧网关。";
   }
 }
 
@@ -1208,12 +1179,13 @@ export async function runBiomniTool(
   if (argsJson) {
     try {
       args = JSON.parse(argsJson) as Record<string, unknown>;
+      if (!args || typeof args !== "object" || Array.isArray(args)) return "错误：工具参数必须为 JSON 对象。";
     } catch {
-      args = {};
+      return "错误：工具参数必须为有效 JSON。";
     }
   }
 
-  if (meta.kind === "routed") return await routeToGateway(meta, args, ctx);
+  if (meta.kind === "routed") return await routeToA1Proposal(meta, args, ctx);
 
   const impl = NATIVE_IMPL[name];
   if (!impl) return `错误：工具「${name}」标记为原生但尚未实现（内部不一致）。`;
