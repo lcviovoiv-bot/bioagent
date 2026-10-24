@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { appendRunEvent, hashPlanInputs } from "@/lib/agent/runtime/store";
 import { fundApprovedRuntime, closeRuntimeBilling } from "@/lib/agent/runtime/billing";
 import { preflightReferenceBindings } from "@/lib/references/registry";
+import { approveReferenceMountsOrThrow, buildApprovedReferenceMounts } from "@/lib/agent/runtime/reference-mounts";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
 import { randomUUID } from "node:crypto";
 import { reviewRuntimePlan, verifyRuntimeSubmission } from "@/lib/agent/runtime/preflight";
@@ -44,6 +45,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
   const snapshotHash = await hashPlanInputs({ ...plan, pipelineId: String(snapshot.pipelineId), paramsJson: JSON.stringify(snapshot.params ?? {}), cpus: Number(snapshot.cpus), memMb: Number(snapshot.memMb), timeSec: Number(snapshot.timeSec) }).catch(() => "");
   if (snapshotHash !== freshHash) return NextResponse.json({ error: "approved_snapshot_changed" }, { status: 409 });
   let scientificReview: ReturnType<typeof reviewRuntimePlan>;
+  let referenceMounts: ReturnType<typeof buildApprovedReferenceMounts> | null = null;
   try {
     const params = JSON.parse(plan.paramsJson) as Record<string, unknown>;
     scientificReview = reviewRuntimePlan(params, body.acknowledgedWarnings ?? []);
@@ -52,7 +54,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
     verifyRuntimeSubmission(params, sealed.submissionBundle);
     if (params.execution === "reviewed-upstream-tool") await readReviewedSequence({ userId, projectId: run.projectId, params });
     const references = await preflightReferenceBindings({ bindings: params.referenceBindings, ownerScope: { ownerId: userId, projectId: run.projectId } });
-    if (references.bindings.length) throw new Error("reference_mount_adapter_unavailable");
+    // WB5B: validated bindings become an identity-only mount snapshot attached
+    // to the approval evidence; non-empty mounts still require a real verified
+    // readonly consumer (fail-closed) — preflight success alone is not a mount.
+    referenceMounts = buildApprovedReferenceMounts({
+      runId: id, ownerId: userId, projectId: run.projectId, inputHash: freshHash, revision: revisionNumber, bindings: references.bindings,
+    });
+    await approveReferenceMountsOrThrow(referenceMounts);
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "runtime_preflight_failed" }, { status: 409 }); }
 
   try {
@@ -62,7 +70,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
       const updated = await tx.agentRun.updateMany({ where: { id, userId, status: "waiting_for_approval", inputHash: freshHash, cancelRequestedAt: null }, data: { status: "approving", approvedPlanRevisionId: planRevision.id } });
       if (updated.count !== 1) throw new Error("run_approval_race");
       const last = await tx.agentRunEvent.findFirst({ where: { runId: id }, orderBy: { seq: "desc" }, select: { seq: true } });
-      await tx.agentRunEvent.create({ data: { id: randomUUID(), runId: id, seq: (last?.seq ?? 0) + 1, type: "approval_evidence", payloadJson: JSON.stringify({ revision: revisionNumber, inputHash: freshHash, approvedByUserId: userId, scientificReview }) } });
+      await tx.agentRunEvent.create({ data: { id: randomUUID(), runId: id, seq: (last?.seq ?? 0) + 1, type: "approval_evidence", payloadJson: JSON.stringify({ revision: revisionNumber, inputHash: freshHash, approvedByUserId: userId, scientificReview, ...(referenceMounts?.mounts.length ? { referenceMounts } : {}) }) } });
     });
   } catch (error) {
     if (error instanceof Error && /approval_race/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
