@@ -22,6 +22,7 @@ export const WORKFLOWS = [
 ];
 
 export const REVIEWED_TESTS = [
+  { file: "tests/approved-a1-proposal-flow.test.ts", packages: ["controller-A1-routing"], status: "merged" },
   { file: "tests/chat-clarification-dynamic-boundary.test.ts", packages: ["WB1A"], status: "merged" },
   { file: "tests/dialogue-policy.test.ts", packages: ["WB1A-regression"], status: "merged" },
   { file: "tests/biomni-active-clarification.test.tsx", packages: ["WB1B"], status: "merged" },
