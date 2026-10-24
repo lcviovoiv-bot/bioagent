@@ -1,0 +1,44 @@
+▶ parseArchiveIds
+  ✔ accepts a unique list (2.9364ms)
+  ✔ rejects missing, empty and blank-element values (0.5857ms)
+  ✔ rejects duplicates and more than the max (0.7161ms)
+✔ parseArchiveIds (2798.4817ms)
+▶ artifact archive route (entry-level)
+  ✔ round-trips Unicode artifact names and bytes through the UTF-8 manifest (192.3416ms)
+  ✔ downloads a verified ZIP of multiple artifacts with a leak-free manifest (173.7881ms)
+  ✔ keeps same-name artifacts from overwriting one another (170.6527ms)
+  ✔ archives many zero-byte and tiny files into a valid ZIP (648.778ms)
+  ✔ rejects an invalid or missing session (60.4724ms)
+✔ artifact archive route (entry-level) (1247.5802ms)
+▶ artifact archive route (budget and metadata)
+  ✔ rejects an over-long recorded name with 400 (79.3478ms)
+  ✔ accepts a boundary-length name and clamps the flat entry name (86.5339ms)
+  ✔ rejects an uncompressed total over the 50 MiB budget with 413 before reading (74.0232ms)
+  ✔ rejects a sizeBytes that overflows the numeric budget with 400 (74.2404ms)
+  ✔ keeps the compressed ZIP output within the archive budget (94.0844ms)
+  ✔ rejects an unbounded mediaType before reading any payload byte (68.9696ms)
+  ✔ rejects a blank mediaType before reading any payload byte (70.3637ms)
+  ✔ rejects multi-byte Unicode names that overrun the metadata budget via UTF-8 bytes (63.8678ms)
+✔ artifact archive route (budget and metadata) (612.5214ms)
+▶ artifact archive route (negative cases)
+  ✔ rejects cross-owner, cross-run and missing ids with a unified 404 (144.9823ms)
+  ✔ rejects a cross-project artifact (76.8854ms)
+  ✔ rejects tampered bytes with 409 and releases the file handle for cleanup (75.6093ms)
+  ✔ rejects Zip Slip, absolute, drive-letter and control-char names with 400 (107.0591ms)
+  ✔ rejects malformed ids (missing/duplicate/too-many) with 400 (69.5938ms)
+✔ artifact archive route (negative cases) (474.7633ms)
+▶ buildArtifactArchive (library-level)
+  ✔ fails the whole archive when any single artifact is missing (56.5299ms)
+  ✔ rejects unsafe names at the library layer (54.5536ms)
+  ✔ rejects over-budget before reading any payload byte (two-phase gate) (76.8579ms)
+  ✔ aborts on client disconnect before reading payload bytes (54.9057ms)
+  ✔ serializes payload reads (read concurrency is capped at one) (0.2418ms)
+✔ buildArtifactArchive (library-level) (243.5303ms)
+ℹ tests 26
+ℹ suites 5
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6191.8795

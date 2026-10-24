@@ -1,8 +1,8 @@
 {
-  "captured_at": "2026-10-23",
+  "captured_at": "2026-10-24",
   "timezone": "Asia/Shanghai",
   "repository": "https://github.com/lcviovoiv-bot/BioGenius",
-  "main_sha": "ed056cc961ba94f975a2489fcceba8eac9dce804",
+  "main_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
   "implementation_baseline": {
     "pr": 187,
     "sha": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
@@ -3756,6 +3756,54 @@
       "mergeCommit": "67553d5183a18710f713d6b20aea49c08f604c03",
       "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
       "review_evidence": "48_V34主控复审与合并.md"
+    },
+    {
+      "number": 263,
+      "title": "feat(runtime): approved-execution readonly reference-mount contract (WB5B)",
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/263",
+      "state": "OPEN",
+      "isDraft": false,
+      "baseRefName": "main",
+      "headRefName": "workbuddy/bioagent-v35-wb5b-20261024",
+      "headRefOid": "a9b8635c20c336f5cdfd87df7e8049208f804dcc",
+      "review_status": "controller blockers; not accepted",
+      "review_document": "53_V36四包独立复审与CI核实.md"
+    },
+    {
+      "number": 264,
+      "title": "test(billing): Go-authoritative caller matrix against a local fake control wallet (WB3B)",
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/264",
+      "state": "OPEN",
+      "isDraft": false,
+      "baseRefName": "main",
+      "headRefName": "workbuddy/bioagent-v35-wb3b-20261024",
+      "headRefOid": "46300dc71bf8dedadc38eb2acdda24dba8f19655",
+      "review_status": "controller blockers; not accepted",
+      "review_document": "53_V36四包独立复审与CI核实.md"
+    },
+    {
+      "number": 265,
+      "title": "feat(workbench): remove HeroUI entirely; native stand-ins + Codex light tokens (WB2B)",
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/265",
+      "state": "OPEN",
+      "isDraft": false,
+      "baseRefName": "main",
+      "headRefName": "workbuddy/bioagent-v35-wb2b-20261024",
+      "headRefOid": "3f99579b49ce3b7060c0357862607cd9030eae80",
+      "review_status": "controller blockers; not accepted",
+      "review_document": "53_V36四包独立复审与CI核实.md"
+    },
+    {
+      "number": 266,
+      "title": "test(browser): real multi-turn clarification paths on the reachable workbench (WB1B)",
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/266",
+      "state": "OPEN",
+      "isDraft": false,
+      "baseRefName": "main",
+      "headRefName": "workbuddy/bioagent-v35-wb1b-20261024",
+      "headRefOid": "912460b4f008a9e28ce2dbf6be2352d1236e48bc",
+      "review_status": "controller blockers; not accepted",
+      "review_document": "53_V36四包独立复审与CI核实.md"
     }
   ],
   "review_limitations": "18 selected current heads reviewed; other PRs inventoried, prior evidence retained. No production or live HPC revalidation.",
@@ -4002,5 +4050,47 @@
     "244": "451dcb788ad8e6c860d582f90f3a6d0c7aeb2cc8",
     "245": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
     "234": "8397c6a0a5a1d9fd3d43311cd4fd77eaf8bd20b6"
-  }
+  },
+  "v35_exact_head_reviews": [
+    {
+      "pr": 257,
+      "head": "b99bab4ad26693db9126d492f444c06053d44ff7",
+      "merge_sha": "7a129ca0ee52ba8609bccda864c3ecca39bc92c9"
+    },
+    {
+      "pr": 253,
+      "head": "9343e319dead28c57add3b6a2f9329ad325e9aae",
+      "merge_sha": "edf5147ebd85f0b41e3d2b231514ae7c3f0d04f5"
+    },
+    {
+      "pr": 254,
+      "head": "c10cd011109bd45953231068770b2277e83397e7",
+      "merge_sha": "1368866feaaeaadbf75ec4aea966c7245373ff73"
+    },
+    {
+      "pr": 255,
+      "head": "f4951a278a0b520623f7e910c88eca9c7f530e47",
+      "merge_sha": "c02967bf30bd90f712e32493de9beb6481ee9220"
+    },
+    {
+      "pr": 256,
+      "head": "378ec7c9da8f0f607232fcc7a5d0838d1ac64a25",
+      "merge_sha": "a03ab9680cfb7da81e8a8044fc1416326673db1f"
+    },
+    {
+      "pr": 258,
+      "head": "0ca8f567178bdaf178574ef2a61876917e650a7c",
+      "merge_sha": "59da506758c91ae51a93edc97ead1c49e2f372bd"
+    },
+    {
+      "pr": 259,
+      "head": "775a652836be511c19e84284c9ccd6e825c735c3",
+      "merge_sha": "1dc4d3c15cde23dd6699d94d9ca96fdd3364d5a0"
+    },
+    {
+      "pr": 260,
+      "head": "c6bbb0f6a81e527342912e6e6a213b6bbac3371d",
+      "merge_sha": "1ccce71c52c11990042bae68488c0ae3a1c6890b"
+    }
+  ]
 }

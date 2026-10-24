@@ -1,0 +1,65 @@
+▶ parseArchiveIds
+  ✔ accepts a unique list (4.561ms)
+  ✔ rejects missing, empty and blank-element values (0.5688ms)
+  ✔ rejects duplicates and more than the max (0.5535ms)
+✔ parseArchiveIds (3598.987ms)
+▶ artifact archive route (entry-level)
+  ✖ round-trips Unicode artifact names and bytes through the UTF-8 manifest (257.9352ms)
+  ✔ downloads a verified ZIP of multiple artifacts with a leak-free manifest (171.3498ms)
+  ✔ keeps same-name artifacts from overwriting one another (147.2577ms)
+  ✔ archives many zero-byte and tiny files into a valid ZIP (530.993ms)
+  ✔ rejects an invalid or missing session (63.8706ms)
+✖ artifact archive route (entry-level) (1173.5903ms)
+▶ artifact archive route (budget and metadata)
+  ✔ rejects an over-long recorded name with 400 (62.5148ms)
+  ✔ accepts a boundary-length name and clamps the flat entry name (78.136ms)
+  ✔ rejects an uncompressed total over the 50 MiB budget with 413 before reading (84.4756ms)
+  ✔ rejects a sizeBytes that overflows the numeric budget with 400 (72.7241ms)
+  ✔ keeps the compressed ZIP output within the archive budget (85.8088ms)
+  ✔ rejects an unbounded mediaType before reading any payload byte (56.8994ms)
+  ✔ rejects a blank mediaType before reading any payload byte (59.0333ms)
+  ✔ rejects multi-byte Unicode names that overrun the metadata budget via UTF-8 bytes (59.6813ms)
+✔ artifact archive route (budget and metadata) (560.269ms)
+▶ artifact archive route (negative cases)
+  ✔ rejects cross-owner, cross-run and missing ids with a unified 404 (152.665ms)
+  ✔ rejects a cross-project artifact (87.8717ms)
+  ✔ rejects tampered bytes with 409 and releases the file handle for cleanup (81.7469ms)
+  ✔ rejects Zip Slip, absolute, drive-letter and control-char names with 400 (133.273ms)
+  ✔ rejects malformed ids (missing/duplicate/too-many) with 400 (96.9922ms)
+✔ artifact archive route (negative cases) (553.2433ms)
+▶ buildArtifactArchive (library-level)
+  ✔ fails the whole archive when any single artifact is missing (92.482ms)
+  ✔ rejects unsafe names at the library layer (67.9741ms)
+  ✔ rejects over-budget before reading any payload byte (two-phase gate) (103.2723ms)
+  ✔ aborts on client disconnect before reading payload bytes (66.5464ms)
+  ✔ serializes payload reads (read concurrency is capped at one) (0.3056ms)
+✔ buildArtifactArchive (library-level) (331.1208ms)
+ℹ tests 26
+ℹ suites 5
+ℹ pass 25
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6872.0568
+
+✖ failing tests:
+
+test at tests\agent-artifact-archive.test.ts:2:7331
+✖ round-trips Unicode artifact names and bytes through the UTF-8 manifest (257.9352ms)
+  AssertionError [ERR_ASSERTION]: valid Unicode names must not fail integrity verification
+  
+  409 !== 200
+  
+      at TestContext.<anonymous> (D:\Bioserver\v35-review-20261024\tests\agent-artifact-archive.test.ts:194:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1619:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 409,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

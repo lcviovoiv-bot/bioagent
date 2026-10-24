@@ -1,0 +1,457 @@
+{
+  "head": "4db160906674604a4d374b16e4f2f7a8f1c80af7",
+  "baseUrl": "http://127.0.0.1:43160",
+  "chrome": "system",
+  "steps": [
+    "01 research desktop (timeline + artifacts)",
+    "02 ZIP downloaded + per-entry bytes/SHA256 vs manifest AND seeded originals",
+    "03 report HTML popup with escaped crafted name",
+    "04 research page at 390px"
+  ],
+  "negatives": {
+    "corruptedBlob": {
+      "expected": "409 integrity copy visible",
+      "seen": true
+    },
+    "missingBlob": {
+      "expected": "404 not-found copy visible",
+      "seen": true
+    },
+    "overBudget": {
+      "status": 400,
+      "error": "archive_too_many_items",
+      "leaked": false,
+      "is400TooMany": true
+    },
+    "crossRunArtifact": {
+      "status": 404,
+      "leak": false,
+      "is404": true
+    },
+    "crossTenant": {
+      "statuses": {
+        "runDetail": 404,
+        "report": 404,
+        "singleArtifact": 404,
+        "archive": 404
+      },
+      "leaked": false,
+      "all404": true
+    }
+  },
+  "network": [
+    {
+      "method": "GET",
+      "path": "/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/css/app/layout.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/webpack.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app-pages-internals.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app/layout.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app/login/page.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/main-app.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/icon.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/__nextjs_font/geist-latin.woff2",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/workbench",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app/workbench/page.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/icon.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/workbench/research",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app-pages-internals.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/favicon.ico",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/css/app/layout.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app/layout.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/webpack.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app/workbench/research/page.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/main-app.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/__nextjs_font/geist-latin.woff2",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/icon.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main/events",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main/artifacts/cmvlrlq8g000alhg9kwuckc5t",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main/artifacts/archive",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main/report",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main/artifacts/archive",
+      "status": 409
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main/artifacts/archive",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main/artifacts/archive",
+      "status": 400
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main/artifacts/cmvlrlq9g000dlhg9yfv0t38u",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/css/app/layout.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/webpack.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app-pages-internals.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app/layout.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app/login/page.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/main-app.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/icon.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/workbench",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app/workbench/page.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/icon.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/conversations",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/icon.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main/report",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main/artifacts/cmvlrlq8g000alhg9kwuckc5t",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/__nextjs_font/geist-latin.woff2",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runs/wb4b-run-main/artifacts/archive",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/conversations",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/conversations",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/workbench/research",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/css/app/layout.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app-pages-internals.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/webpack.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app/layout.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/app/workbench/research/page.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/_next/static/chunks/main-app.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/icon.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/__nextjs_font/geist-latin.woff2",
+      "status": 200
+    }
+  ],
+  "consoleErrors": [
+    "[owner] Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "[owner] Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[owner] Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "[owner] Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[other] Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[other] Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[other] Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[other] Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "singleArtifact": {
+    "name": "counts.tsv",
+    "bytes": 21,
+    "sha256Match": true
+  },
+  "zip": {
+    "savedAs": "downloads/wb4b-archive.zip",
+    "zipSha256": "7ea1b13359b1d65674cf2afe9f7948dea1ac9118342000507fc718fce4a45ce7",
+    "zipBytes": 1345,
+    "manifestSchema": "biogenius-artifact-archive-v1",
+    "entries": [
+      {
+        "entry": "artifact-cmvlrlq8g000alhg9kwuckc5t-counts.tsv",
+        "manifestSha": "93a9d890e85902b064af8418a8e3a601e13d4e203ffaae58e31b12edf9b38f92",
+        "actualSha": "93a9d890e85902b064af8418a8e3a601e13d4e203ffaae58e31b12edf9b38f92",
+        "bytesMatch": true,
+        "matchesManifest": true,
+        "matchesSeeded": true
+      },
+      {
+        "entry": "artifact-cmvlrlq8r000blhg948b0st6b-结果汇总<b>注入&'.txt",
+        "manifestSha": "2f844e63db28385ce4ac5820cb0f7a305c25cd0f78edb3f5cd213767d93b9c59",
+        "actualSha": "2f844e63db28385ce4ac5820cb0f7a305c25cd0f78edb3f5cd213767d93b9c59",
+        "bytesMatch": true,
+        "matchesManifest": true,
+        "matchesSeeded": true
+      },
+      {
+        "entry": "artifact-cmvlrlq91000clhg98qxgynsw-empty.txt",
+        "manifestSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "actualSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytesMatch": true,
+        "matchesManifest": true,
+        "matchesSeeded": true
+      }
+    ],
+    "allEntriesVerified": true
+  },
+  "reportHtml": {
+    "escapedTrickyArtifactName": true,
+    "hasManifestTable": true
+  },
+  "controller_binding": {
+    "workspace_head_before_uncommitted_scoped_changes": "4db160906674604a4d374b16e4f2f7a8f1c80af7",
+    "tested_combination_tree": "65bc4ad2ab298aef3387e04da5076e0dbaa42f61",
+    "integrated_main": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+    "note": "Browser head field is the workspace parent, not a commit containing the changes. Controller staged tree is the tested content binding; exact final main tree was verified equal. Smoke changes do not affect browser routes."
+  }
+}
