@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Typography } from "@heroui/react";
+import { Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import { toast } from "sonner";
 import { authHeaders, clearSession } from "@/lib/client-auth";
 import { BrandLogo, BrandMark } from "@/components/brand/brand-mark";

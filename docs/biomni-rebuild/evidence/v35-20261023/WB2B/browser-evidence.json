@@ -1,0 +1,23 @@
+{
+  "head": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+  "baseUrl": "http://127.0.0.1:4392",
+  "steps": [
+    "01 login desktop (native panel)",
+    "02 home desktop + zoning probe",
+    "03 workbench desktop after sandbox login",
+    "04 workbench 390px",
+    "05 forgot-password desktop"
+  ],
+  "consoleErrors": [],
+  "herouiRuntimeEvidence": [],
+  "homeZoning": {
+    "canvas": "rgb(255, 255, 255)",
+    "asideBg": "rgba(0, 0, 0, 0)",
+    "distinct": true
+  },
+  "workbenchProbe": {
+    "herouiClasses": false,
+    "workbenchRendered": false,
+    "chipCount": 4
+  }
+}

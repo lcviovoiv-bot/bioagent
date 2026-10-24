@@ -31,8 +31,6 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.60",
     "@base-ui/react": "^1.8.0",
-    "@heroui/react": "^3.2.5",
-    "@heroui/styles": "^3.2.5",
     "@prisma/client": "^5.22.0",
     "ai": "^7.0.93",
     "class-variance-authority": "^0.7.1",
