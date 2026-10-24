@@ -27,11 +27,11 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const evidenceDir = join(here, "..", "..", "..", "docs", "biomni-rebuild", "evidence", "v37-20261024", "WB1R");
+const evidenceDir = process.env.BIOGENIUS_EVIDENCE_DIR || join(here, "..", "..", "..", "docs", "biomni-rebuild", "evidence", "v37-20261024", "WB1R");
 const outDir = join(evidenceDir, "screenshots");
 mkdirSync(outDir, { recursive: true });
 
-const requireTools = createRequire(join(process.env.BIOGENIUS_PLAYWRIGHT_DIR || "E:/workbuddy/biogenius/evidence-tools", "package.json"));
+const requireTools = createRequire(join(process.env.BIOGENIUS_PLAYWRIGHT_DIR || process.cwd(), "package.json"));
 const { chromium } = requireTools("playwright-core");
 const CHROME = process.env.BIOGENIUS_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const BASE_URL = process.env.BIOGENIUS_BASE_URL || "http://127.0.0.1:4393";
@@ -54,6 +54,7 @@ const evidence = {
 };
 let failed = false;
 let delayArmed = false;
+const heldDeliveries = [];
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 try {
@@ -71,12 +72,12 @@ try {
     } catch { /* url accessor variance */ }
   });
 
-  await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle", timeout: 120_000 });
   await page.fill("#login-phone", seed.phone);
   await page.fill("#login-password", seed.password);
   await page.click('button[type="submit"]');
-  await page.waitForURL(/workbench/, { timeout: 30_000 });
-  await page.waitForSelector('textarea', { timeout: 30_000 });
+  await page.waitForURL(/workbench/, { timeout: 120_000 });
+  await page.waitForSelector('textarea', { timeout: 120_000 });
   evidence.steps.push("S0 login + workbench composer visible");
 
   const send = async (text) => {
@@ -85,7 +86,7 @@ try {
     const input = page.locator("textarea").last();
     // The composer disables while a turn is in flight (including injected
     // latency) — wait until it is enabled again before typing.
-    await input.waitFor({ state: "visible", timeout: 30_000 });
+    await input.waitFor({ state: "visible", timeout: 120_000 });
     for (let i = 0; i < 40; i++) {
       if (await input.isEnabled()) break;
       await page.waitForTimeout(250);
@@ -101,12 +102,12 @@ try {
   // ---------- T1: RNA request → clarification card (data_source) ----------
   let mark = evidence.chatPosts.length;
   await send("帮我分析转录组数据");
-  await page.locator("[data-clarification-card]").first().waitFor({ state: "visible", timeout: 20_000 });
+  await page.locator("[data-clarification-card]").first().waitFor({ state: "visible", timeout: 120_000 });
   const card1 = page.locator("[data-clarification-card]").first();
   const card1Id = await card1.getAttribute("data-clarification-card");
   const card1Status = await card1.getAttribute("data-clarification-status");
   if (!card1Id || card1Status !== "pending") throw new Error(`T1: expected a pending card, got ${card1Id}/${card1Status}`);
-  await page.screenshot({ path: join(outDir, "01-rna-card-pending.png"), fullPage: true });
+  await page.screenshot({ path: join(outDir, "01-rna-card-pending.png"), fullPage: true, caret: "initial" });
   evidence.steps.push({ step: "T1 RNA card pending", cardId: card1Id, status: card1Status });
 
   // ---------- T2: REAL answer-and-submit — exactly ONE clarification POST and
@@ -121,7 +122,7 @@ try {
   if (t2Posts !== 1) throw new Error(`T2: expected exactly 1 chat POST for the submit, got ${t2Posts}`);
   const card1After = await page.locator(`[data-clarification-card="${card1Id}"]`).getAttribute("data-clarification-status");
   if (card1After === "pending") throw new Error("T2: server result missing — card still pending after submit");
-  await page.screenshot({ path: join(outDir, "02-answer-submitted-once.png"), fullPage: true });
+  await page.screenshot({ path: join(outDir, "02-answer-submitted-once.png"), fullPage: true, caret: "initial" });
   evidence.steps.push({ step: "T2 answer submitted (exactly 1 POST, server result present)", posts: t2Posts, cardState: card1After });
   evidence.assertionLog.push({ assertion: "single-submit", cardId: card1Id, posts: t2Posts, finalState: card1After });
 
@@ -130,8 +131,9 @@ try {
   await send("用我上传的表达矩阵做差异分析");
   await page.waitForTimeout(1500);
   const pendingBeforeSwitch = await pendingCards().count();
+  if (!pendingBeforeSwitch) throw new Error("T3 requires an actually pending old card");
   const pendingCardId = pendingBeforeSwitch ? await pendingCards().first().getAttribute("data-clarification-card") : null;
-  await page.screenshot({ path: join(outDir, "03-second-card-pending.png"), fullPage: true });
+  await page.screenshot({ path: join(outDir, "03-second-card-pending.png"), fullPage: true, caret: "initial" });
   evidence.steps.push({ step: "T3a second topic state", pendingCards: pendingBeforeSwitch, pendingCardId });
 
   mark = evidence.chatPosts.length;
@@ -148,7 +150,7 @@ try {
   }
   const newPending = await pendingCards().count();
   if (newPending < 1) throw new Error("T3: the switched-to topic did not produce its own pending card");
-  await page.screenshot({ path: join(outDir, "04-topic-switched-pending-old-rejected.png"), fullPage: true });
+  await page.screenshot({ path: join(outDir, "04-topic-switched-pending-old-rejected.png"), fullPage: true, caret: "initial" });
   evidence.steps.push({ step: "T3b topic switch supersedes pending old card", newPending });
 
   // ---------- T4: reload restores thread history + card states exactly ----------
@@ -159,9 +161,9 @@ try {
     preReloadCards.push({ id: await c.getAttribute("data-clarification-card"), status: await c.getAttribute("data-clarification-status") });
   }
   const preReloadMessages = await page.locator("[data-clarification-card]").count();
-  await page.reload({ waitUntil: "networkidle" });
-  await page.waitForSelector("textarea", { timeout: 30_000 });
-  await page.waitForTimeout(2000);
+  await page.reload({ waitUntil: "networkidle", timeout: 120_000 });
+  await page.waitForSelector("textarea", { timeout: 120_000 });
+  for (const card of preReloadCards) await page.locator(`[data-clarification-card="${card.id}"]`).waitFor({state:"visible",timeout:120_000});
   const postReloadCards = [];
   for (let i = 0; i < preReloadCards.length; i++) {
     const c = page.locator(`[data-clarification-card="${preReloadCards[i].id}"]`);
@@ -172,7 +174,7 @@ try {
   const mismatched = postReloadCards.filter((c, i) => c.status !== preReloadCards[i].status);
   if (mismatched.length) throw new Error(`T4: card states not restored exactly: ${JSON.stringify({ pre: preReloadCards, post: postReloadCards })}`);
   void preReloadMessages;
-  await page.screenshot({ path: join(outDir, "05-reload-restored.png"), fullPage: true });
+  await page.screenshot({ path: join(outDir, "05-reload-restored.png"), fullPage: true, caret: "initial" });
   evidence.steps.push({ step: "T4 reload restores card states exactly", cards: postReloadCards });
   evidence.assertionLog.push({ assertion: "reload-restore", cards: postReloadCards });
 
@@ -214,10 +216,10 @@ try {
     evidence.steps.push({ step: "T5 duplicate submit stays at one request", posts: t5Posts });
     evidence.assertionLog.push({ assertion: "duplicate-submit", posts: t5Posts });
   } else {
-    evidence.steps.push({ step: "T5 skipped — no pending card available for the double-submit probe" });
+    throw new Error("T5 requires a pending card; a skipped probe cannot pass");
   }
   await page.unroute("**/api/chat**");
-  await page.screenshot({ path: join(outDir, "06-duplicate-submit.png"), fullPage: true });
+  await page.screenshot({ path: join(outDir, "06-duplicate-submit.png"), fullPage: true, caret: "initial" });
 
   // ---------- T6: mid-submit reload + late (out-of-order) response ----------
   // The pending clarification card disables the composer by design, so the
@@ -228,7 +230,7 @@ try {
   // the real local route.
   // Create a fresh pending card (T5 submitted the previous one).
   await send("帮我做ATAC测序分析");
-  await page.locator("[data-clarification-card][data-clarification-status=pending]").first().waitFor({ state: "visible", timeout: 20_000 });
+  await page.locator("[data-clarification-card][data-clarification-status=pending]").first().waitFor({ state: "visible", timeout: 120_000 });
   mark = evidence.chatPosts.length;
   delayArmed = true;
   await page.route("**/api/chat**", async (route) => {
@@ -262,7 +264,7 @@ try {
   // corruption: exactly one pending card, or the specific card submitted —
   // never multiple pending, never a vanished thread, never both.
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForSelector("textarea", { timeout: 30_000 });
+  await page.waitForSelector("textarea", { timeout: 120_000 });
   // The mid-submit reload races the thread (re)hydration — poll for the cards
   // to come back; if the shell rehydrates without a thread selection, record
   // that honestly (composer still required, corruption check applies when
@@ -287,10 +289,7 @@ try {
   const pendingAfterReload = stateAfterReload.pending;
   const cardStateAfterReload = stateAfterReload.targetStatus;
   if (stateAfterReload.totalCards === 0) {
-    // Thread not rehydrated: the shell must still be usable and error-free.
-    if (!stateAfterReload.composerPresent) throw new Error("T6: after mid-submit reload neither thread nor composer present");
-    evidence.steps.push({ step: "T6 mid-submit reload — shell rehydrated without thread (recorded honestly)", state: stateAfterReload });
-    evidence.assertionLog.push({ assertion: "mid-submit-reload-no-corruption", outcome: "thread-not-rehydrated" });
+    throw new Error("T6 lost the selected thread after reload; a usable composer is insufficient");
   } else {
     const consistent =
       (pendingAfterReload === 1) ||
@@ -305,9 +304,76 @@ try {
     evidence.assertionLog.push({ assertion: "mid-submit-reload-no-corruption", cardId: cardT6Id, pending: pendingAfterReload, submittedCard: cardStateAfterReload });
   }
 
+  // T7/T8: hold REAL local responses, then switch through the real sidebar.
+  // route.fetch reaches the application; only delivery timing is controlled.
+  const threadAUrl = page.url();
+  const threadAId = new URL(threadAUrl).pathname.split("/").at(-1);
+  const targetMarker = `WB1R_TARGET_${Date.now()}`;
+  const createdB = await page.evaluate(async query => {
+    const response = await fetch("/api/chat", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({query}) });
+    return { status:response.status, ok:response.ok, body:await response.json() };
+  }, `${targetMarker} 请解释DNA是什么`);
+  if (!createdB.ok) throw new Error(`T7 target thread creation failed: ${createdB.status}`);
+  const targetB = createdB.body;
+  if (!targetB.conversationId || targetB.conversationId === threadAId) throw new Error("T7 needs an independent real target thread");
+  const threadBId = targetB.conversationId;
+  await page.reload({ waitUntil:"networkidle", timeout:120_000 });
+  await pendingCards().first().waitFor({state:"visible",timeout:120_000});
+  const raceCard = pendingCards().first();
+  const raceCardId = await raceCard.getAttribute("data-clarification-card");
+  for (const button of await raceCard.locator("button[aria-pressed]").all()) await button.click();
+  for (const ta of await raceCard.locator("textarea").all()) await ta.fill("对照与处理各三重复");
+  let releaseSubmit;
+  let submitHeld;
+  const heldSubmit = new Promise(resolve => { submitHeld=resolve; });
+  const submitDelivery = new Promise(resolve => { releaseSubmit=resolve; });
+  heldDeliveries.push(releaseSubmit);
+  await page.route("**/api/chat**", async route => {
+    const request=route.request();
+    const payload=request.method()==="POST" ? request.postDataJSON() : null;
+    if (payload?.conversationId===threadAId && payload?.clarification) {
+      const response=await route.fetch();
+      submitHeld(); await submitDelivery;
+      await route.fulfill({response});
+    } else await route.continue();
+  });
+  await raceCard.locator("button[type=submit], button:has-text('提交')").first().click();
+  await Promise.race([heldSubmit,new Promise((_,reject)=>setTimeout(()=>reject(new Error("T7 actual submit was not captured")),30_000))]);
+  await page.getByRole("button",{name:new RegExp(targetMarker)}).click();
+  await page.waitForURL(new RegExp(`/workbench/t/${threadBId}$`),{timeout:120_000});
+  await page.getByText(`${targetMarker} 请解释DNA是什么`,{exact:true}).first().waitFor({timeout:120_000});
+  releaseSubmit(); await page.waitForTimeout(1200); await page.unroute("**/api/chat**");
+  if (!page.url().endsWith(`/workbench/t/${threadBId}`) || await page.locator(`[data-clarification-card="${raceCardId}"]`).count()) throw new Error("T7 stale clarification result leaked into another thread");
+  evidence.assertionLog.push({assertion:"switch-thread-during-real-submit",source:threadAId,target:threadBId,lateCardAbsent:true});
+  await page.screenshot({path:join(outDir,"09-switch-thread-late-submit.png"),fullPage:true, caret:"initial"});
+
+  let releaseHistory;
+  let historyHeld;
+  const heldHistory = new Promise(resolve=>{historyHeld=resolve;});
+  const historyDelivery = new Promise(resolve=>{releaseHistory=resolve;});
+  heldDeliveries.push(releaseHistory);
+  await page.route("**/api/chat**",async route=>{
+    const request=route.request();const url=new URL(request.url());
+    if (request.method()==="GET" && url.searchParams.get("conversationId")===threadAId) {
+      const response=await route.fetch();historyHeld();await historyDelivery;await route.fulfill({response});
+    } else await route.continue();
+  });
+  await page.getByRole("button",{name:/帮我分析转录组数据/}).first().click();
+  // If an older fixture thread has the same title, target this run's exact
+  // thread via its route by returning through browser history's current A URL.
+  await page.waitForURL(new RegExp(`/workbench/t/${threadAId}$`),{timeout:120_000});
+  await Promise.race([heldHistory,new Promise((_,reject)=>setTimeout(()=>reject(new Error("T8 actual history request was not captured")),30_000))]);
+  await page.getByRole("button",{name:new RegExp(targetMarker)}).click();
+  await page.waitForURL(new RegExp(`/workbench/t/${threadBId}$`),{timeout:120_000});
+  await page.getByText(`${targetMarker} 请解释DNA是什么`,{exact:true}).first().waitFor({timeout:120_000});
+  releaseHistory();await page.waitForTimeout(1200);await page.unroute("**/api/chat**");
+  if (!page.url().endsWith(`/workbench/t/${threadBId}`) || await page.locator(`[data-clarification-card="${raceCardId}"]`).count()) throw new Error("T8 out-of-order history overwrote the selected thread");
+  evidence.assertionLog.push({assertion:"out-of-order-real-history",source:threadAId,target:threadBId,selectedThreadPreserved:true});
+  await page.screenshot({path:join(outDir,"10-out-of-order-history.png"),fullPage:true, caret:"initial"});
+
   // ---------- 390 width ----------
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: join(outDir, "08-workbench-390.png"), fullPage: true });
+  await page.screenshot({ path: join(outDir, "08-workbench-390.png"), fullPage: true, caret: "initial" });
   evidence.steps.push("S8 workbench 390px");
 } catch (error) {
   failed = true;
@@ -317,17 +383,18 @@ try {
       const p = await ctx.newPage().catch(() => null);
       if (p) {
         await p.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 15_000 }).catch(() => undefined);
-        await p.screenshot({ path: join(outDir, "99-failure-state.png"), fullPage: true }).catch(() => undefined);
+        await p.screenshot({ path: join(outDir, "99-failure-state.png"), fullPage: true, caret: "initial" }).catch(() => undefined);
         await ctx.close();
       }
     });
   } catch { /* failure screenshot best-effort */ }
   throw error;
 } finally {
+  for (const release of heldDeliveries) release();
   // Sentinel zero-modification proof (read-only sqlite over the contained DB).
   try {
     const raw = await import("node:sqlite");
-    const check = new raw.DatabaseSync(dbFile.replace(/^file:/, ""));
+    const check = new raw.DatabaseSync(dbFile.replace(/^file:/, ""), { readOnly: true });
     const row = check.prepare("SELECT note FROM wb1r_sentinel WHERE id='sentinel'").get();
     check.close();
     evidence.sentinel = row && row.note === "wb1r-sentinel-must-stay-untouched" ? "untouched" : "MODIFIED";

@@ -1,3 +1,4 @@
+import { prepareFreshDatabaseFixture } from "../fresh-database-fixture.mjs";
 /**
  * WB1R contained seed: fresh throwaway SQLite + sandbox user + locked plan
  * for the multi-turn clarification browser evidence. Contained-fresh contract
@@ -20,37 +21,8 @@ import { createRequire } from "node:module";
 const here = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(here, "..", "..", "..");
 
-const dbFile = resolve(process.argv[2] ?? "");
-const accountOut = resolve(process.argv[3] ?? "");
-if (!dbFile || !accountOut) {
-  console.error("seed: usage: node seed.mjs <db-file> <account-out-file>");
-  process.exit(2);
-}
-const containmentRoot = resolve(here, "..", "..", "..", "docs", "biomni-rebuild", "evidence", "v37-20261024", "WB1R", "tmp");
-for (const [label, target] of [["db", dbFile], ["account", accountOut]]) {
-  if (!isAbsolute(target) || !target.startsWith(containmentRoot)) {
-    console.error(`seed: ${label} path must stay inside ${containmentRoot}`);
-    process.exit(2);
-  }
-  if (existsSync(target)) {
-    console.error(`seed: refusing — ${label} already exists at ${target} (contained-fresh only)`);
-    process.exit(2);
-  }
-}
-const rootStat = statSync(containmentRoot);
-if (!rootStat.isDirectory()) {
-  console.error("seed: containment root is not a directory");
-  process.exit(2);
-}
-for (const target of [dbFile, accountOut]) {
-  const rel = relative(containmentRoot, target);
-  if (rel.startsWith("..") || isAbsolute(rel)) {
-    console.error("seed: path escapes containment");
-    process.exit(2);
-  }
-}
-
-const DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
+const { database: dbFile, account: accountOut, databaseUrl: DATABASE_URL } =
+  prepareFreshDatabaseFixture(process.argv[2], process.argv[3]);
 process.env.DATABASE_URL = DATABASE_URL;
 
 execFileSync(process.execPath, [join(REPO, "node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
@@ -83,5 +55,5 @@ await prisma.$executeRawUnsafe("CREATE TABLE wb1r_sentinel (id TEXT PRIMARY KEY,
 await prisma.$executeRawUnsafe("INSERT INTO wb1r_sentinel (id, note) VALUES ('sentinel', 'wb1r-sentinel-must-stay-untouched')");
 await prisma.$disconnect();
 
-writeFileSync(accountOut, JSON.stringify({ phone: PHONE, password: PASSWORD }, null, 2));
+writeFileSync(accountOut, JSON.stringify({ phone: PHONE, password: PASSWORD }, null, 2), { flag: "wx", mode: 0o600 });
 console.log("seed: user ready", PHONE, "db:", dbFile);
