@@ -37,3 +37,28 @@ jobs:
       - name: Payment coverage (checkout gates, live notify verification, reconciliation)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/payments.test.ts tests/payments-providers.test.ts tests/payment-reconcile.test.ts tests/checkout-client.test.ts
       - run: python tests/figure-publication.test.py
+
+  go-owned-postgres:
+    runs-on: [self-hosted, Windows, X64]
+    env:
+      BIOGENIUS_CI_PG_BIN: ${{ vars.BIOGENIUS_CI_PG_BIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.4"
+          cache-dependency-path: control/go.sum
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Configure BIOGENIUS_CI_PG_BIN as a runner variable pointing to the
+      # installed PostgreSQL bin directory. The launcher fails closed if absent.
+      # It creates/stops its OWN throwaway cluster; -p 1 avoids parallel schema
+      # migrations against that isolated database.
+      - name: Go control-plane compile + real owned-PostgreSQL regression
+        run: |
+          python -B scripts/ci-owned-postgres.py `
+            --cwd "control" `
+            -- go test -p 1 ./internal/auth/ ./internal/billing/ ./internal/catalog/ ./internal/jobs/ -count=1
+      - name: Owned-PostgreSQL launcher unit tests
+        run: python -B -m unittest discover -s tests -p test_ci_owned_postgres.py -v
