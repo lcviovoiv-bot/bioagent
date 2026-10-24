@@ -1,0 +1,91 @@
+{
+  "isolated_copy_only": true,
+  "cases": [
+    {
+      "case": "baseline",
+      "expected_result_met": true,
+      "exit": 0,
+      "error": []
+    },
+    {
+      "case": "duplicate_id",
+      "expected_result_met": true,
+      "exit": 1,
+      "error": [
+        "ValueError: twelve unique queued packages required"
+      ]
+    },
+    {
+      "case": "cross_owner_file",
+      "expected_result_met": true,
+      "exit": 1,
+      "error": [
+        "ValueError: twelve-package ownership overlap src/components/workbench/biomni/BiomniWorkbench.tsx"
+      ]
+    },
+    {
+      "case": "premature_B",
+      "expected_result_met": true,
+      "exit": 1,
+      "error": [
+        "ValueError: dependent package has no explicit integrated base release"
+      ]
+    },
+    {
+      "case": "dependency_cycle",
+      "expected_result_met": true,
+      "exit": 1,
+      "error": [
+        "ValueError: cycle at WB1A"
+      ]
+    },
+    {
+      "case": "mirror_drift",
+      "expected_result_met": true,
+      "exit": 1,
+      "error": [
+        "ValueError: WB1A queue/config mismatch base_sha"
+      ]
+    },
+    {
+      "case": "missing_queue",
+      "expected_result_met": true,
+      "exit": 1,
+      "error": [
+        "ValueError: V3.5 queue is mandatory"
+      ]
+    },
+    {
+      "case": "branch_drift",
+      "expected_result_met": true,
+      "exit": 1,
+      "error": [
+        "ValueError: WB1B queue/config mismatch branch_proposal"
+      ]
+    },
+    {
+      "case": "resign_drift",
+      "expected_result_met": true,
+      "exit": 1,
+      "error": [
+        "ValueError: WB1B queue/config mismatch requires_resigned_base"
+      ]
+    },
+    {
+      "case": "resign_bypass",
+      "expected_result_met": true,
+      "exit": 1,
+      "error": [
+        "ValueError: dependency base must be re-signed"
+      ]
+    },
+    {
+      "case": "completed_without_review",
+      "expected_result_met": true,
+      "exit": 1,
+      "error": [
+        "ValueError: completed package requires exact-head review evidence"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,484 @@
+{
+  "schema_version": 4,
+  "revision": "V3.7",
+  "queue_kind": "six_review_followups",
+  "common_code_base": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+  "pr_base_branch": "main",
+  "state_registry": "15_主控审查与派工.json",
+  "parallel_executors": 6,
+  "max_writing_jobs_per_executor": 1,
+  "owners": [
+    {
+      "id": "WB1R",
+      "owner": "WorkBuddy-1",
+      "title": "真实多轮浏览器退修",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb1b-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB1R.md",
+      "files": [
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "tests/biomni-active-clarification.test.tsx",
+        "tests/browser/v35-wb1/",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB1R/"
+      ],
+      "tasks": [
+        "T05",
+        "T23"
+      ],
+      "packages": [
+        "W07",
+        "W13"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB2R"
+      ],
+      "existing_pr": 266,
+      "reviewed_candidate_head": "912460b4f008a9e28ce2dbf6be2352d1236e48bc"
+    },
+    {
+      "id": "WB2R",
+      "owner": "WorkBuddy-2",
+      "title": "原生UI语义与活跃页面验收退修",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb2b-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB2R.md",
+      "files": [
+        "src/app/globals.css",
+        "package.json",
+        "package-lock.json",
+        "pnpm-lock.yaml",
+        "tests/heroui-login.test.ts",
+        "tests/heroui-adopt-wave.test.ts",
+        "tests/heroui-removal.test.ts",
+        "tests/workbench-native-ui.test.tsx",
+        "src/components/workbench/ChatPane.tsx",
+        "src/components/workbench/Workbench.tsx",
+        "src/components/workbench/WorkflowPipeline.tsx",
+        "src/components/workbench/PlanSummaryList.tsx",
+        "src/components/workbench/PlanPane.tsx",
+        "src/components/workbench/PipelineCatalog.tsx",
+        "src/components/workbench/JobsPane.tsx",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB2B/",
+        "src/components/workbench/native-ui.tsx",
+        "tests/browser/v35-wb2/",
+        "tests/native-workbench-primitives.test.tsx",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB2R/"
+      ],
+      "tasks": [
+        "T23"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "depends_on": [],
+      "integration_gates": [],
+      "existing_pr": 265,
+      "reviewed_candidate_head": "3f99579b49ce3b7060c0357862607cd9030eae80"
+    },
+    {
+      "id": "WB3R",
+      "owner": "WorkBuddy-3",
+      "title": "账务caller矩阵隔离与真实契约校正",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb3b-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB3R.md",
+      "files": [
+        "tests/go-authoritative-caller-matrix.test.ts",
+        "src/lib/billing/plan-confirm-freeze.ts",
+        "src/lib/agent/runtime/billing.ts",
+        "src/lib/payments/control-credit.ts",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB3R/"
+      ],
+      "tasks": [
+        "T26",
+        "T28"
+      ],
+      "packages": [
+        "W03",
+        "W16"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB4R"
+      ],
+      "existing_pr": 264,
+      "reviewed_candidate_head": "46300dc71bf8dedadc38eb2acdda24dba8f19655"
+    },
+    {
+      "id": "WB4R",
+      "owner": "WorkBuddy-4",
+      "title": "真实Go冻结重放幂等与HTTP合同",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v37-wb4r-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB4R.md",
+      "files": [
+        "control/internal/billing/wallet.go",
+        "control/internal/billing/handler.go",
+        "control/internal/billing/errors.go",
+        "control/internal/billing/wallet_test.go",
+        "control/internal/billing/service_auth_test.go",
+        "control/internal/billing/freeze_replay_test.go",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB4R/"
+      ],
+      "tasks": [
+        "T26",
+        "T28"
+      ],
+      "packages": [
+        "W03",
+        "W16"
+      ],
+      "depends_on": [],
+      "integration_gates": [],
+      "existing_pr": null,
+      "reviewed_candidate_head": null
+    },
+    {
+      "id": "WB5R",
+      "owner": "WorkBuddy-5",
+      "title": "参考库快照与执行分支门禁退修",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb5b-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB5R.md",
+      "files": [
+        "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+        "src/lib/references/registry.ts",
+        "src/lib/references/readonly-mount.ts",
+        "services/biomni-worker/worker.ts",
+        "services/biomni-worker/adapter.ts",
+        "src/lib/agent/runtime/reference-mounts.ts",
+        "tests/agent-runtime-reference-mounts.test.ts",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB5B/",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB5R/"
+      ],
+      "tasks": [
+        "T19",
+        "T24"
+      ],
+      "packages": [
+        "W10",
+        "W13"
+      ],
+      "depends_on": [],
+      "integration_gates": [],
+      "existing_pr": 263,
+      "reviewed_candidate_head": "a9b8635c20c336f5cdfd87df7e8049208f804dcc"
+    },
+    {
+      "id": "WB6R",
+      "owner": "WorkBuddy-6",
+      "title": "本机CI完整覆盖与集成head门禁",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v37-wb6r-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB6R.md",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/public-brand.yml",
+        ".github/workflows/sku-matrix.yml",
+        "scripts/check-reviewed-ci-coverage.mjs",
+        "tests/reviewed-ci-coverage.test.ts",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB6R/"
+      ],
+      "tasks": [
+        "T28",
+        "T38"
+      ],
+      "packages": [
+        "W16",
+        "W17"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB1R",
+        "WB2R",
+        "WB3R",
+        "WB4R",
+        "WB5R"
+      ],
+      "existing_pr": null,
+      "reviewed_candidate_head": null
+    },
+    {
+      "owner": "Qclaw-1",
+      "id": "QC-DIALOGUE-01R",
+      "title": "#220 前端对话收口并移除ChatPane的HeroUI",
+      "branch": "qclaw/bioagent-dialogue-ui-20261023",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "patch_start_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
+      "pr": 220,
+      "tasks": [
+        "T23"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-1.md",
+      "state": "released"
+    },
+    {
+      "owner": "Qclaw-2",
+      "id": "QC-UI-02",
+      "title": "旧工作台组件迁移停发：PR203已替换活动入口",
+      "branch": "qclaw/bioagent-workbench-native-ui-20261023",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "tasks": [
+        "T23",
+        "T24"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-2.md",
+      "state": "released"
+    },
+    {
+      "owner": "Qclaw-3",
+      "id": "QC-UI-03",
+      "title": "登录与全局视觉迁移，统一Biomni样式",
+      "branch": "qclaw/bioagent-theme-auth-native-20261023",
+      "base_sha": "67553d5183a18710f713d6b20aea49c08f604c03",
+      "tasks": [
+        "T23",
+        "T33"
+      ],
+      "packages": [
+        "W13",
+        "W12"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-3.md",
+      "state": "released"
+    }
+  ],
+  "task_packages": [
+    {
+      "id": "WB1R",
+      "owner": "WorkBuddy-1",
+      "title": "真实多轮浏览器退修",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb1b-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB1R.md",
+      "files": [
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "tests/biomni-active-clarification.test.tsx",
+        "tests/browser/v35-wb1/",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB1R/"
+      ],
+      "tasks": [
+        "T05",
+        "T23"
+      ],
+      "packages": [
+        "W07",
+        "W13"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB2R"
+      ],
+      "existing_pr": 266,
+      "reviewed_candidate_head": "912460b4f008a9e28ce2dbf6be2352d1236e48bc"
+    },
+    {
+      "id": "WB2R",
+      "owner": "WorkBuddy-2",
+      "title": "原生UI语义与活跃页面验收退修",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb2b-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB2R.md",
+      "files": [
+        "src/app/globals.css",
+        "package.json",
+        "package-lock.json",
+        "pnpm-lock.yaml",
+        "tests/heroui-login.test.ts",
+        "tests/heroui-adopt-wave.test.ts",
+        "tests/heroui-removal.test.ts",
+        "tests/workbench-native-ui.test.tsx",
+        "src/components/workbench/ChatPane.tsx",
+        "src/components/workbench/Workbench.tsx",
+        "src/components/workbench/WorkflowPipeline.tsx",
+        "src/components/workbench/PlanSummaryList.tsx",
+        "src/components/workbench/PlanPane.tsx",
+        "src/components/workbench/PipelineCatalog.tsx",
+        "src/components/workbench/JobsPane.tsx",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB2B/",
+        "src/components/workbench/native-ui.tsx",
+        "tests/browser/v35-wb2/",
+        "tests/native-workbench-primitives.test.tsx",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB2R/"
+      ],
+      "tasks": [
+        "T23"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "depends_on": [],
+      "integration_gates": [],
+      "existing_pr": 265,
+      "reviewed_candidate_head": "3f99579b49ce3b7060c0357862607cd9030eae80"
+    },
+    {
+      "id": "WB3R",
+      "owner": "WorkBuddy-3",
+      "title": "账务caller矩阵隔离与真实契约校正",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb3b-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB3R.md",
+      "files": [
+        "tests/go-authoritative-caller-matrix.test.ts",
+        "src/lib/billing/plan-confirm-freeze.ts",
+        "src/lib/agent/runtime/billing.ts",
+        "src/lib/payments/control-credit.ts",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB3R/"
+      ],
+      "tasks": [
+        "T26",
+        "T28"
+      ],
+      "packages": [
+        "W03",
+        "W16"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB4R"
+      ],
+      "existing_pr": 264,
+      "reviewed_candidate_head": "46300dc71bf8dedadc38eb2acdda24dba8f19655"
+    },
+    {
+      "id": "WB4R",
+      "owner": "WorkBuddy-4",
+      "title": "真实Go冻结重放幂等与HTTP合同",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v37-wb4r-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB4R.md",
+      "files": [
+        "control/internal/billing/wallet.go",
+        "control/internal/billing/handler.go",
+        "control/internal/billing/errors.go",
+        "control/internal/billing/wallet_test.go",
+        "control/internal/billing/service_auth_test.go",
+        "control/internal/billing/freeze_replay_test.go",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB4R/"
+      ],
+      "tasks": [
+        "T26",
+        "T28"
+      ],
+      "packages": [
+        "W03",
+        "W16"
+      ],
+      "depends_on": [],
+      "integration_gates": [],
+      "existing_pr": null,
+      "reviewed_candidate_head": null
+    },
+    {
+      "id": "WB5R",
+      "owner": "WorkBuddy-5",
+      "title": "参考库快照与执行分支门禁退修",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v35-wb5b-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB5R.md",
+      "files": [
+        "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
+        "src/lib/references/registry.ts",
+        "src/lib/references/readonly-mount.ts",
+        "services/biomni-worker/worker.ts",
+        "services/biomni-worker/adapter.ts",
+        "src/lib/agent/runtime/reference-mounts.ts",
+        "tests/agent-runtime-reference-mounts.test.ts",
+        "docs/biomni-rebuild/evidence/v35-20261023/WB5B/",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB5R/"
+      ],
+      "tasks": [
+        "T19",
+        "T24"
+      ],
+      "packages": [
+        "W10",
+        "W13"
+      ],
+      "depends_on": [],
+      "integration_gates": [],
+      "existing_pr": 263,
+      "reviewed_candidate_head": "a9b8635c20c336f5cdfd87df7e8049208f804dcc"
+    },
+    {
+      "id": "WB6R",
+      "owner": "WorkBuddy-6",
+      "title": "本机CI完整覆盖与集成head门禁",
+      "base_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
+      "requires_resigned_base": false,
+      "branch": "workbuddy/bioagent-v37-wb6r-20261024",
+      "pr_base_branch": "main",
+      "document": "agents/v37/WB6R.md",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/public-brand.yml",
+        ".github/workflows/sku-matrix.yml",
+        "scripts/check-reviewed-ci-coverage.mjs",
+        "tests/reviewed-ci-coverage.test.ts",
+        "docs/biomni-rebuild/evidence/v37-20261024/WB6R/"
+      ],
+      "tasks": [
+        "T28",
+        "T38"
+      ],
+      "packages": [
+        "W16",
+        "W17"
+      ],
+      "depends_on": [],
+      "integration_gates": [
+        "WB1R",
+        "WB2R",
+        "WB3R",
+        "WB4R",
+        "WB5R"
+      ],
+      "existing_pr": null,
+      "reviewed_candidate_head": null
+    }
+  ]
+}
