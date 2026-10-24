@@ -98,3 +98,7 @@ jobs:
       run: git diff --exit-code -- docs/biomni-rebuild/plan-20261022
     - name: Scoped organization API and persistent audit schema
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/organization-scoped-api.test.ts tests/organization-audit-schema.test.ts
+    - name: WB6S owned-PostgreSQL launcher unit tests
+      run: python -B -m pytest tests/test_ci_owned_postgres.py -q
+    - name: WB6S browser-evidence suitability fixture (real Chrome, not a YAML grep)
+      run: node scripts/ci-browser-owned-fixture.mjs

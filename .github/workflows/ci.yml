@@ -37,3 +37,29 @@ jobs:
       - name: Payment coverage (checkout gates, live notify verification, reconciliation)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/payments.test.ts tests/payments-providers.test.ts tests/payment-reconcile.test.ts tests/checkout-client.test.ts
       - run: python tests/figure-publication.test.py
+
+  go-owned-postgres:
+    runs-on: [self-hosted, Windows, X64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.4"
+          cache-dependency-path: control/go.sum
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pytest for the launcher unit tests
+        run: python -m pip install --disable-pip-version-check pytest
+      # The launcher creates/stops its OWN throwaway PostgreSQL; it never
+      # touches a shared instance. pg_bin points at the runner's EnterpriseDB
+      # binaries. -p 1 serializes the billing/jobs packages against the shared
+      # owned database (parallel migration would duplicate pg_type entries).
+      - name: Go control-plane compile + real owned-PostgreSQL regression
+        run: |
+          python -B scripts/ci-owned-postgres.py `
+            --pg-bin "E:\postgres\pgsql\bin" `
+            --cwd "control" `
+            -- go test -p 1 ./internal/auth/ ./internal/billing/ ./internal/catalog/ ./internal/jobs/ -count=1
+      - name: Owned-PostgreSQL launcher unit tests
+        run: python -B -m pytest tests/test_ci_owned_postgres.py -q
