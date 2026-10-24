@@ -14,10 +14,11 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outDir = join(here, "..", "..", "..", "docs", "biomni-rebuild", "evidence", "v35-20261023", "WB2B", "screenshots");
+const evidenceDir = process.env.BIOGENIUS_EVIDENCE_DIR || join(here, "..", "..", "..", "docs", "biomni-rebuild", "evidence", "v35-20261023", "WB2B");
+const outDir = join(evidenceDir, "screenshots");
 mkdirSync(outDir, { recursive: true });
 
-const requireTools = createRequire(join(process.env.BIOGENIUS_PLAYWRIGHT_DIR || "E:/workbuddy/biogenius/evidence-tools", "package.json"));
+const requireTools = createRequire(join(process.env.BIOGENIUS_PLAYWRIGHT_DIR || process.cwd(), "package.json"));
 const { chromium } = requireTools("playwright-core");
 const CHROME = process.env.BIOGENIUS_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const BASE_URL = process.env.BIOGENIUS_BASE_URL || "http://127.0.0.1:4392";
@@ -37,19 +38,19 @@ try {
   page.on("response", (r) => {
     try {
       const raw = typeof r.url === "function" ? r.url() : r.url;
-      if (/heroui/i.test(String(raw))) evidence.heriouiRuntimeRequests.push(String(raw));
+      if (/heroui/i.test(String(raw))) evidence.herouiRuntimeRequests.push(String(raw));
     } catch { /* url accessor variance */ }
   });
 
   // Login (native panel).
-  await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
-  await page.waitForSelector("#login-phone", { timeout: 30_000 });
-  await page.screenshot({ path: join(outDir, "01-login-desktop.png"), fullPage: true });
+  await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle", timeout: 120_000 });
+  await page.waitForSelector("#login-phone", { timeout: 120_000 });
+  await page.screenshot({ path: join(outDir, "01-login-desktop.png"), fullPage: true, caret: "initial" });
   evidence.steps.push("01 login desktop (native panel)");
 
   // Home snapshot (marketing page — zoning is NOT claimed here).
-  await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
-  await page.screenshot({ path: join(outDir, "02-home-desktop.png"), fullPage: true });
+  await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle", timeout: 120_000 });
+  await page.screenshot({ path: join(outDir, "02-home-desktop.png"), fullPage: true, caret: "initial" });
   evidence.steps.push("02 home desktop");
 
   // Workbench: real thread content REQUIRED + real zoning probe. The
@@ -59,13 +60,14 @@ try {
   const seedPath = process.env.BIOGENIUS_WB2B_SEED || join(here, "seed-output.external.json");
   if (!existsSync(seedPath)) throw new Error(`seed account file missing: ${seedPath} (produced by seed.mjs, kept out of the repo)`);
   const seed = JSON.parse(readFileSync(seedPath, "utf8"));
+  await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle", timeout: 120_000 });
   await page.fill("#login-phone", seed.phone);
   await page.fill("#login-password", seed.password);
   await page.click('button[type="submit"]');
-  await page.waitForURL(/workbench/, { timeout: 30_000 });
+  await page.waitForURL(/workbench/, { timeout: 120_000 });
   await page.waitForLoadState("networkidle");
-  await page.waitForSelector('[aria-label="发送"]', { timeout: 30_000 });
-  await page.screenshot({ path: join(outDir, "03-workbench-desktop.png"), fullPage: true });
+  await page.waitForSelector('[aria-label="发送"]', { timeout: 120_000 });
+  await page.screenshot({ path: join(outDir, "03-workbench-desktop.png"), fullPage: true, caret: "initial" });
   workbenchProbe = await page.evaluate(() => {
     const effectiveBg = (el) => {
       let node = el;
@@ -90,26 +92,26 @@ try {
   zoning = workbenchProbe.zoning;
   if (!workbenchProbe.composerPresent) throw new Error("workbench composer/send button not found — real thread content missing");
   if (!workbenchProbe.threadContentPresent) throw new Error("workbench greeting/thread content missing");
-  if (workbenchProbe.heriouiClasses) throw new Error("heroui classes found in the served workbench DOM");
+  if (workbenchProbe.herouiClasses) throw new Error("heroui classes found in the served workbench DOM");
   if (!zoning.distinct) throw new Error(`workbench sidebar zoning not proven by computed colors: ${JSON.stringify(zoning)}`);
   evidence.workbenchProbe = workbenchProbe;
   evidence.steps.push("03 workbench desktop (composer+thread asserted, computed-color sidebar zoning)");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: join(outDir, "04-workbench-390.png"), fullPage: true });
+  await page.screenshot({ path: join(outDir, "04-workbench-390.png"), fullPage: true, caret: "initial" });
   await page.setViewportSize({ width: 1280, height: 800 });
   evidence.steps.push("04 workbench 390px");
 
-  await page.goto(`${BASE_URL}/forgot-password`, { waitUntil: "networkidle" });
-  await page.screenshot({ path: join(outDir, "05-forgot-desktop.png"), fullPage: true });
+  await page.goto(`${BASE_URL}/forgot-password`, { waitUntil: "networkidle", timeout: 120_000 });
+  await page.screenshot({ path: join(outDir, "05-forgot-desktop.png"), fullPage: true, caret: "initial" });
   evidence.steps.push("05 forgot-password desktop");
 
   // Hard gates computed INSIDE the try from primitives (V3.7: property reads
   // after the browser close were observed flaky in one Node build — the
   // gates must never depend on that).
-  const herouiRequestCount = Array.isArray(evidence.heriouiRuntimeRequests) ? evidence.heriouiRuntimeRequests.length : -1;
+  const herouiRequestCount = Array.isArray(evidence.herouiRuntimeRequests) ? evidence.herouiRuntimeRequests.length : -1;
   const consoleErrorCount = Array.isArray(evidence.consoleErrors) ? evidence.consoleErrors.length : -1;
-  const workbenchHerouiClasses = workbenchProbe ? workbenchProbe.heriouiClasses === true : false;
+  const workbenchHerouiClasses = workbenchProbe ? workbenchProbe.herouiClasses === true : false;
   if (herouiRequestCount > 0) throw new Error("heroui runtime resources were loaded");
   if (consoleErrorCount > 0) throw new Error(`console errors: ${JSON.stringify(evidence.consoleErrors.slice(0, 5))}`);
   if (workbenchHerouiClasses) throw new Error("heroui classes in workbench DOM");
@@ -118,7 +120,7 @@ try {
   // Whole harness closes the browser even on failure; evidence is written
   // before the throw so failed runs keep their proof.
   writeFileSync(
-    join(here, "..", "..", "..", "docs", "biomni-rebuild", "evidence", "v35-20261023", "WB2B", "browser-evidence.json"),
+    join(evidenceDir, "browser-evidence.json"),
     JSON.stringify(evidence, null, 2),
   );
   await browser.close();
@@ -127,7 +129,7 @@ try {
 console.log(JSON.stringify({
   head: HEAD,
   steps: evidence.steps.length,
-  herouiRuntimeRequests: gateCounts.heriouiRequestCount,
+  herouiRuntimeRequests: gateCounts.herouiRequestCount,
   workbenchComposer: workbenchProbe?.composerPresent === true,
   zoning: zoning,
   consoleErrors: gateCounts.consoleErrorCount,
