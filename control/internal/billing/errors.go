@@ -11,6 +11,9 @@ var (
 	ErrBillNotRunning      = errors.New("bill not in running status")
 	ErrInvalidAmount       = errors.New("invalid amount")
 	ErrUserNotFound        = errors.New("user not found")
+	// ErrReplayMismatch (WB4R): a freeze replay whose owner, amount, or normalized
+	// request binding does not match the existing bill. Maps to 409.
+	ErrReplayMismatch = errors.New("freeze replay mismatch")
 )
 
 // BalanceError is the plan-confirm 402. It matches Next.js InsufficientBalanceError

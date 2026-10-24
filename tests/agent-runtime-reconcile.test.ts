@@ -7,12 +7,15 @@ import { chmod, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { computeRpcRequestDigest, workOneAgentRun } from "../services/biomni-worker/worker";
-import { prisma as appPrisma } from "../src/lib/db";
-import { hashPlanInputs } from "../src/lib/agent/runtime/store";
-import { resolveRunArtifactBytes, stageRunArtifact } from "../src/lib/agent/runtime/artifact-storage";
 import { coreHourFen } from "../src/lib/money";
 import { pipelinePriceFen } from "../src/lib/pipelines/catalog";
+
+let appPrisma: import("@prisma/client").PrismaClient;
+let computeRpcRequestDigest: typeof import("../services/biomni-worker/worker").computeRpcRequestDigest;
+let workOneAgentRun: typeof import("../services/biomni-worker/worker").workOneAgentRun;
+let hashPlanInputs: typeof import("../src/lib/agent/runtime/store").hashPlanInputs;
+let resolveRunArtifactBytes: typeof import("../src/lib/agent/runtime/artifact-storage").resolveRunArtifactBytes;
+let stageRunArtifact: typeof import("../src/lib/agent/runtime/artifact-storage").stageRunArtifact;
 
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-runtime-reconcile-")), "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
@@ -30,6 +33,10 @@ before(async () => {
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe",
   });
+  appPrisma = (await import("../src/lib/db")).prisma;
+  ({ computeRpcRequestDigest, workOneAgentRun } = await import("../services/biomni-worker/worker"));
+  ({ hashPlanInputs } = await import("../src/lib/agent/runtime/store"));
+  ({ resolveRunArtifactBytes, stageRunArtifact } = await import("../src/lib/agent/runtime/artifact-storage"));
 });
 
 after(async () => {
