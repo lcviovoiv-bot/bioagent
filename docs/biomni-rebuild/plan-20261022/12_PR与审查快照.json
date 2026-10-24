@@ -2,7 +2,7 @@
   "captured_at": "2026-10-24",
   "timezone": "Asia/Shanghai",
   "repository": "https://github.com/lcviovoiv-bot/BioGenius",
-  "main_sha": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+  "main_sha": "1c169b02faf1ed63d18edb52eb51e2d6c22c6ea7",
   "implementation_baseline": {
     "pr": 187,
     "sha": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
@@ -3756,6 +3756,54 @@
       "mergeCommit": "67553d5183a18710f713d6b20aea49c08f604c03",
       "review_status": "exact_head_reviewed_and_merged_finite_local_validation",
       "review_evidence": "48_V34主控复审与合并.md"
+    },
+    {
+      "number": 263,
+      "title": "feat(runtime): approved-execution readonly reference-mount contract (WB5B)",
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/263",
+      "state": "OPEN",
+      "isDraft": false,
+      "baseRefName": "main",
+      "headRefName": "workbuddy/bioagent-v35-wb5b-20261024",
+      "headRefOid": "a9b8635c20c336f5cdfd87df7e8049208f804dcc",
+      "review_status": "controller blockers; not accepted",
+      "review_document": "53_V36四包独立复审与CI核实.md"
+    },
+    {
+      "number": 264,
+      "title": "test(billing): Go-authoritative caller matrix against a local fake control wallet (WB3B)",
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/264",
+      "state": "OPEN",
+      "isDraft": false,
+      "baseRefName": "main",
+      "headRefName": "workbuddy/bioagent-v35-wb3b-20261024",
+      "headRefOid": "46300dc71bf8dedadc38eb2acdda24dba8f19655",
+      "review_status": "controller blockers; not accepted",
+      "review_document": "53_V36四包独立复审与CI核实.md"
+    },
+    {
+      "number": 265,
+      "title": "feat(workbench): remove HeroUI entirely; native stand-ins + Codex light tokens (WB2B)",
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/265",
+      "state": "OPEN",
+      "isDraft": false,
+      "baseRefName": "main",
+      "headRefName": "workbuddy/bioagent-v35-wb2b-20261024",
+      "headRefOid": "3f99579b49ce3b7060c0357862607cd9030eae80",
+      "review_status": "controller blockers; not accepted",
+      "review_document": "53_V36四包独立复审与CI核实.md"
+    },
+    {
+      "number": 266,
+      "title": "test(browser): real multi-turn clarification paths on the reachable workbench (WB1B)",
+      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/266",
+      "state": "OPEN",
+      "isDraft": false,
+      "baseRefName": "main",
+      "headRefName": "workbuddy/bioagent-v35-wb1b-20261024",
+      "headRefOid": "912460b4f008a9e28ce2dbf6be2352d1236e48bc",
+      "review_status": "controller blockers; not accepted",
+      "review_document": "53_V36四包独立复审与CI核实.md"
     }
   ],
   "review_limitations": "18 selected current heads reviewed; other PRs inventoried, prior evidence retained. No production or live HPC revalidation.",

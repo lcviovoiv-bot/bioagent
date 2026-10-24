@@ -109,8 +109,45 @@ for d in control['dispatches']:
         assigned_paths[path]=d['owner']
 require(control['open_findings']==plan['open_review_findings'],'generated current findings disagree with coordinator')
 if configuration.get('schema_version',0)>=3:
-    require('dispatch_queue' in control,'V3.5 queue is mandatory')
-if 'dispatch_queue' in control:
+    require('dispatch_queue' in control,'versioned dispatch queue is mandatory')
+if configuration.get('schema_version',0)>=4:
+    require(configuration.get('queue_kind')=='six_review_followups','unknown version4 queue kind')
+    queue=control['dispatch_queue']; qmap={x['id']:x for x in queue}
+    specs=configuration.get('task_packages',[]); smap={x['id']:x for x in specs}
+    expected={f'WB{i}R' for i in range(1,7)}
+    require(len(queue)==len(qmap)==len(specs)==len(smap)==6 and set(qmap)==set(smap)==expected,'six unique review followups required')
+    require(control.get('historical_dispatch_queues') and len(control['historical_dispatch_queues'][-1]['queue'])==12,'retain twelve-package historical queue')
+    dag(queue,'id','depends_on'); dag(queue,'id','integration_gates')
+    paths={}
+    for task,item in qmap.items():
+        cfg=smap[task]; require(item['owner']==cfg['owner']==f'WorkBuddy-{task[2]}','followup owner mismatch')
+        for field,other in [('exclusive_roots','files'),('base_sha','base_sha'),('document','document'),('depends_on','depends_on'),('integration_gates','integration_gates'),('canonical_tasks','tasks'),('canonical_packages','packages'),('branch_proposal','branch'),('requires_resigned_base','requires_resigned_base')]:
+            require(item[field]==cfg[other],f'{task} followup/config mismatch {field}')
+        require(re.fullmatch('[a-f0-9]{40}',item['base_sha']) is not None,'followup exact base')
+        require(item['requires_resigned_base']==bool(item['depends_on']),'followup dependency base resign')
+        require(item['state'] in ['assigned_awaiting_ack','claimed','running','awaiting_review','completed','blocked','released'],'followup state')
+        require((ROOT/item['document']).exists(),'missing followup brief')
+        require(set(item['canonical_tasks']) <= {t for package in item['canonical_packages'] for t in wmap[package]['tasks']},'followup package coverage')
+        if item['state'] in ['claimed','running','awaiting_review']:
+            require(item.get('ack_evidence') and item.get('branch') and item.get('worktree'),'followup active acknowledgment missing')
+        if item['state']=='completed':
+            require(item.get('review_evidence') and re.fullmatch('[a-f0-9]{40}',item.get('reviewed_head','')),'completed followup requires exact review')
+            require(all(qmap[x]['state']=='completed' for x in item['integration_gates']) and (not item['integration_gates'] or item.get('integration_base_release')),'followup integration gate not released')
+        for path in item['exclusive_roots']:
+            require(not any(overlaps(path,prior) for prior in paths),'followup ownership overlap')
+            require(not any(overlaps(path,prior) for prior in control['coordinator_exclusive']),'followup coordinator path')
+            paths[path]=task
+        current=next(x for x in control['dispatches'] if x['owner']==item['owner'])
+        for key in ['id','owner','state','base_sha','document','exclusive_roots','canonical_tasks','canonical_packages']:
+            require(current[key]==item[key],f'current followup mirror {key}')
+    require('WB2R' in qmap['WB1R']['integration_gates'],'stacked browser requires UI parent review')
+    require('WB4R' in qmap['WB3R']['integration_gates'],'Go caller needs actual Go replay integration')
+    require(set(qmap['WB6R']['integration_gates'])==expected-{'WB6R'},'CI integration gates must include five correction lanes')
+    for name in ['53_V36四包独立复审与CI核实.md','55_六包退修与集成启动令.md',*[x['document'] for x in queue]]:
+        for link in re.findall(r'\]\(([^)]+)\)',(ROOT/name).read_text(encoding='utf-8')):
+            if link.startswith(('http://','https://','#')):continue
+            require((ROOT/name).parent.joinpath(link.split('#',1)[0]).exists(),f'{name}: missing link {link}')
+if 'dispatch_queue' in control and configuration.get('schema_version',0)<4:
     queue=control['dispatch_queue']; qmap={x['id']:x for x in queue}
     specs=configuration.get('task_packages',[]); smap={x['id']:x for x in specs}
     expected={f'WB{i}{phase}' for i in range(1,7) for phase in 'AB'}
