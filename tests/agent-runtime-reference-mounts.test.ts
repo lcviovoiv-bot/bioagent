@@ -10,12 +10,9 @@ import {
   approveReferenceMountsOrThrow,
   assertNamespaceSeparated,
   buildApprovedReferenceMounts,
-  getReferenceMountExecutor,
   parseApprovedReferenceMounts,
   ReferenceMountContractError,
-  referenceMountAdapterAvailable,
   requireMountsForPlan,
-  setReferenceMountExecutor,
   verifyReferenceMountSnapshot,
   READONLY_MOUNT_NAMESPACE,
   WRITABLE_INPUT_NAMESPACE,
@@ -161,9 +158,7 @@ test("readonly namespace and writable inputs must stay disjoint", () => {
   assert.equal(assertNamespaceSeparated([`${READONLY_MOUNT_NAMESPACE}star/test-v1`], [`${READONLY_MOUNT_NAMESPACE}star`]).ok, false, "writable root inside the readonly namespace");
 });
 
-test("approval gate stays fail-closed without a verified readonly consumer", async () => {
-  setReferenceMountExecutor(null);
-  assert.equal(referenceMountAdapterAvailable(), false);
+test("approval gate refuses ALL non-empty mounts unconditionally (V3.7 counterexample 2)", async () => {
   const empty = snapshotFor([]);
   await approveReferenceMountsOrThrow(empty); // empty mounts always pass
 
@@ -177,69 +172,121 @@ test("approval gate stays fail-closed without a verified readonly consumer", asy
   await assert.rejects(
     approveReferenceMountsOrThrow(withMounts),
     (error: unknown) => error instanceof ReferenceMountContractError && error.code === "reference_mount_adapter_unavailable",
-    "non-empty mounts without a real executor keep the historical refusal",
+    "no real Linux consumer exists — the production gate keeps the historical refusal",
   );
+  rm(fixture.root, { recursive: true, force: true }).catch(() => undefined);
 
-  // A registered verified consumer (test double of the REAL kind — there is no
-  // fake kind to abuse) receives the exact identity-only snapshot: this
-  // proves parameter pass-through only, never a real mount capability.
-  const seen: ApprovedReferenceMountsSnapshot[] = [];
-  setReferenceMountExecutor({
-    kind: "verified_readonly_consumer",
-    prepare: async (snapshot) => { seen.push(snapshot); },
-  });
-  try {
-    assert.equal(referenceMountAdapterAvailable(), true);
-    await approveReferenceMountsOrThrow(withMounts);
-    assert.deepEqual(seen, [withMounts]);
-    assert.equal(JSON.stringify(seen[0]).includes(fixture.root), false);
-  } finally {
-    setReferenceMountExecutor(null);
-    assert.equal(getReferenceMountExecutor(), null);
-  }
+  // Source gate: the registrable executor seam is GONE — a contract-test
+  // recording double can never be wired into the production approval path.
+  const native = readFileSync("src/lib/agent/runtime/reference-mounts.ts", "utf8");
+  assert.equal(native.includes("setReferenceMountExecutor"), false);
+  assert.equal(native.includes("verified_readonly_consumer"), false, "no executor kind remains to fake");
 });
 
-test("worker-side reconciliation: bindings without evidence (or evidence without bindings) fail", () => {
-  const snapshot = {
+test("snapshot parse normalizes to contract_only: claimed upgrades are rejected (V3.7)", () => {
+  const base = {
     schema: 1, runId: "run-1", ownerId: "owner-1", projectId: "project-1",
     inputHash: "a".repeat(64), revision: 1,
-    mounts: [{ resourceId: "star", version: "test-v1", manifestSha256: "b".repeat(64), containerAlias: `${READONLY_MOUNT_NAMESPACE}star/test-v1`, readOnly: true, isolation: "contract_only" }],
+    mounts: [],
   };
-  // Plan requests bindings but the approval evidence carries none → refuse.
-  assert.throws(
-    () => requireMountsForPlan({ referenceBindings: [{ resourceId: "star" }] }, {}),
-    (error: unknown) => error instanceof ReferenceMountContractError && error.code === "reference_mount_evidence_missing",
-  );
-  // Evidence carries mounts the plan never asked for → refuse.
-  assert.throws(
-    () => requireMountsForPlan({}, { referenceMounts: snapshot }),
-    (error: unknown) => error instanceof ReferenceMountContractError && error.code === "reference_mount_evidence_unexpected",
-  );
-  // Consistent pair passes and returns the pinned identity + scope.
-  const ok = requireMountsForPlan({ referenceBindings: [{ resourceId: "star" }] }, { referenceMounts: snapshot });
+  const withIsolation = (isolation: string) => ({
+    ...base,
+    mounts: [{ resourceId: "star", version: "test-v1", manifestSha256: "b".repeat(64), containerAlias: `${READONLY_MOUNT_NAMESPACE}star/test-v1`, readOnly: true, isolation }],
+  });
+  assert.ok(parseApprovedReferenceMounts(withIsolation("contract_only")));
+  assert.equal(parseApprovedReferenceMounts(withIsolation("verified_readonly_consumer")), null, "claimed consumer verification rejected — never upgraded from manifest.available");
+  assert.equal(parseApprovedReferenceMounts(withIsolation("os_isolated")), null);
+});
+
+test("worker-side reconciliation: strict identity-set equality (V3.7 counterexample 1)", () => {
+  // Well-formed snapshot for a DIFFERENT version (alias consistent) — the
+  // strict identity set must catch the substitution at reconciliation.
+  const snapshotWith = (mountOverrides: Partial<{ version: string; manifestSha256: string }> = {}) => {
+    const version = mountOverrides.version ?? "test-v1";
+    return {
+      schema: 1, runId: "run-1", ownerId: "owner-1", projectId: "project-1",
+      inputHash: "a".repeat(64), revision: 1,
+      mounts: [{
+        resourceId: "star", version, manifestSha256: mountOverrides.manifestSha256 ?? "b".repeat(64),
+        containerAlias: `${READONLY_MOUNT_NAMESPACE}star/${version}`, readOnly: true, isolation: "contract_only",
+      }],
+    };
+  };
+  // Consistent pair passes (bindings carry the full identity triple, exactly
+  // as the approve-side preflight persists them).
+  const planBindings = [{ resourceId: "star", version: "test-v1", manifestSha256: "b".repeat(64) }];
+  const ok = requireMountsForPlan({ referenceBindings: planBindings }, { referenceMounts: snapshotWith() });
   assert.equal(ok.mounts.length, 1);
   assert.equal(ok.evidence.runId, "run-1");
+
+  // Version swap behind the same count → refused.
+  assert.throws(
+    () => requireMountsForPlan({ referenceBindings: planBindings }, { referenceMounts: snapshotWith({ version: "test-v2" }) }),
+    (error: unknown) => error instanceof ReferenceMountContractError && error.code === "reference_mount_snapshot_mismatch",
+  );
+  // Manifest-hash swap → refused.
+  assert.throws(
+    () => requireMountsForPlan({ referenceBindings: planBindings }, { referenceMounts: snapshotWith({ manifestSha256: "c".repeat(64) }) }),
+    (error: unknown) => error instanceof ReferenceMountContractError && error.code === "reference_mount_snapshot_mismatch",
+  );
+  // Duplicate binding in the plan → refused.
+  assert.throws(
+    () => requireMountsForPlan({ referenceBindings: planBindings.concat(planBindings) }, { referenceMounts: snapshotWith() }),
+    (error: unknown) => error instanceof ReferenceMountContractError && error.code === "reference_binding_duplicate",
+  );
+  // Duplicate resource in the snapshot → parse rejects.
+  assert.equal(parseApprovedReferenceMounts({
+    schema: 1, runId: "run-1", ownerId: "owner-1", projectId: "project-1", inputHash: "a".repeat(64), revision: 1,
+    mounts: [
+      { resourceId: "star", version: "test-v1", manifestSha256: "b".repeat(64), containerAlias: `${READONLY_MOUNT_NAMESPACE}star/test-v1`, readOnly: true, isolation: "contract_only" },
+      { resourceId: "star", version: "test-v2", manifestSha256: "c".repeat(64), containerAlias: `${READONLY_MOUNT_NAMESPACE}star/test-v2`, readOnly: true, isolation: "contract_only" },
+    ],
+  }), null);
+  // Missing binding (snapshot empty) and unexpected extra both keep their codes.
+  assert.throws(
+    () => requireMountsForPlan({ referenceBindings: planBindings }, { referenceMounts: { ...snapshotWith(), mounts: [] } }),
+    (error: unknown) => error instanceof ReferenceMountContractError && error.code === "reference_mount_evidence_missing",
+  );
+  assert.throws(
+    () => requireMountsForPlan({}, { referenceMounts: snapshotWith() }),
+    (error: unknown) => error instanceof ReferenceMountContractError && error.code === "reference_mount_evidence_unexpected",
+  );
   // No bindings and no evidence → nothing to do.
   assert.deepEqual(requireMountsForPlan({}, {}).mounts, []);
 });
 
-test("adapter refuses in-process execution paths for mount-consuming plans", async () => {
+test("adapter refuses in-process execution paths for mount-consuming plans (final effective branch, V3.7 counterexample 3)", async () => {
   const { executeApprovedPlan } = await import("../services/biomni-worker/adapter");
   const mounts = [{
     resourceId: "star" as const, version: "test-v1", manifestSha256: "b".repeat(64),
     containerAlias: `${READONLY_MOUNT_NAMESPACE}star/test-v1`, readOnly: true as const,
     isolation: "contract_only" as const, hostPath: "/server/derived/only",
   }];
-  // A native-tool plan (in-process) may never receive host mounts.
+  const base = {
+    runId: "run-x", inputHash: "a".repeat(64), revision: 1,
+    budget: { cpuSeconds: 1, memoryMb: 1, maxToolCalls: 1 },
+    userId: "u", projectId: "p", signal: new AbortController().signal,
+    onEvent: async () => undefined,
+    referenceMounts: mounts,
+  };
+  // Reviewed path + mounts → refused.
   await assert.rejects(
-    executeApprovedPlan({
-      runId: "run-x", inputHash: "a".repeat(64), revision: 1,
-      budget: { cpuSeconds: 1, memoryMb: 1, maxToolCalls: 1 },
-      plan: { params: { execution: "native", biomniTool: "whatever" } },
-      userId: "u", projectId: "p", signal: new AbortController().signal,
-      onEvent: async () => undefined,
-      referenceMounts: mounts,
-    }),
+    executeApprovedPlan({ ...base, plan: { params: { execution: "reviewed-upstream-tool" } } }),
+    /reference_mounts_require_isolated_worker/,
+  );
+  // Native path + mounts → refused.
+  await assert.rejects(
+    executeApprovedPlan({ ...base, plan: { params: { execution: "native", biomniTool: "whatever" } } }),
+    /reference_mounts_require_isolated_worker/,
+  );
+  // THE COUNTEREXAMPLE: execution string says a1 but plan.biomniTool silently
+  // routes native — must STILL be refused, not sneak past the string check.
+  await assert.rejects(
+    executeApprovedPlan({ ...base, plan: { biomniTool: "native.tool", params: { execution: "a1" } } }),
+    /reference_mounts_require_isolated_worker/,
+  );
+  await assert.rejects(
+    executeApprovedPlan({ ...base, plan: { params: { execution: "a1", biomniTool: "native.tool" } } }),
     /reference_mounts_require_isolated_worker/,
   );
 });

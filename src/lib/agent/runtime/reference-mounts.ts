@@ -43,7 +43,8 @@ export const READONLY_MOUNT_NAMESPACE = "/mnt/biomni-refs/";
 /** Writable user inputs live here (AIRWAY_PLATFORM_INPUT and friends). */
 export const WRITABLE_INPUT_NAMESPACE = "/mnt/user-uploads";
 
-export type ReferenceMountIsolation = "contract_only" | "verified_readonly_consumer";
+/** V3.7 WB5R: contract-level only — no verified consumer exists to upgrade to. */
+export type ReferenceMountIsolation = "contract_only";
 
 /** Identity-only mount entry persisted with the approval evidence. */
 export type ApprovedReferenceMountEntry = {
@@ -142,15 +143,21 @@ export function parseApprovedReferenceMounts(raw: unknown): ApprovedReferenceMou
   if (!Number.isSafeInteger(record.revision) || (record.revision as number) < 1) return null;
   if (!Array.isArray(record.mounts) || record.mounts.length > REFERENCE_IDS.length) return null;
   const mounts: ApprovedReferenceMountEntry[] = [];
+  const seenResources = new Set<string>();
   for (const entry of record.mounts) {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
     const item = entry as Record<string, unknown>;
     if (Object.keys(item).some((key) => !ENTRY_KEYS.has(key))) return null; // hostPath/proof/... → reject
     if (!REFERENCE_IDS.includes(item.resourceId as ReferenceId)) return null;
+    if (seenResources.has(item.resourceId as string)) return null; // duplicate resource → reject
+    seenResources.add(item.resourceId as string);
     if (typeof item.version !== "string" || !ID_RE.test(item.version)) return null;
     if (typeof item.manifestSha256 !== "string" || !SHA256.test(item.manifestSha256)) return null;
     if (item.readOnly !== true) return null; // readonly is the only legal contract value
-    if (item.isolation !== "contract_only" && item.isolation !== "verified_readonly_consumer") return null;
+    // V3.7 WB5R: snapshots are contract-level ONLY. There is no verified
+    // readonly consumer, so any claimed upgrade (e.g. derived from a manifest
+    // being "available") is rejected here — never normalized into trust.
+    if (item.isolation !== "contract_only") return null;
     if (typeof item.containerAlias !== "string") return null;
     if (item.containerAlias !== deriveContainerAlias(item.resourceId as ReferenceId, item.version)) return null;
     if (!item.containerAlias.startsWith(READONLY_MOUNT_NAMESPACE)) return null;
@@ -239,9 +246,6 @@ export async function verifyReferenceMountSnapshot(input: {
     if (manifest.ownerScope.kind === "project" && (manifest.ownerScope.projectId !== s.projectId || manifest.ownerScope.ownerId !== s.ownerId)) {
       fail("Project-scoped reference left the approving owner scope", "scope_mismatch");
     }
-    if (entry.isolation === "verified_readonly_consumer" && manifest.validation.state !== "available") {
-      fail("Snapshot claims a verified consumer for a non-available reference", "isolation_claim_invalid");
-    }
     const hostPath = deriveHostPath(registryRoot as string, entry.resourceId, entry.version);
     const separated = assertPathSeparated({ hostPath, containerAlias: entry.containerAlias });
     if (!separated.ok) fail(separated.reason, "path_not_separated");
@@ -253,54 +257,26 @@ export async function verifyReferenceMountSnapshot(input: {
 }
 
 /* ------------------------------------------------------------------ *
- * Fail-closed executor seam (approval gate)
+ * Fail-closed approval gate (V3.7 WB5R counterexample 2)
  * ------------------------------------------------------------------ */
 
 /**
- * The ONLY way non-empty reference mounts may pass approval: a real, verified
- * readonly consumer registered from the server side. Nothing registers one
- * today — the default stays null and approvals keep failing closed with
- * `reference_mount_adapter_unavailable`. A fake executor proves parameter
- * pass-through in tests only; there is deliberately no "fake" kind here, so
- * no test double can unlock a real approval.
- */
-export type ReferenceMountExecutor = {
-  kind: "verified_readonly_consumer";
-  prepare(snapshot: ApprovedReferenceMountsSnapshot): Promise<void>;
-};
-
-let executor: ReferenceMountExecutor | null = null;
-
-export function setReferenceMountExecutor(next: ReferenceMountExecutor | null): void {
-  executor = next;
-}
-
-export function getReferenceMountExecutor(): ReferenceMountExecutor | null {
-  return executor;
-}
-
-/** True only when a verified readonly consumer is registered server-side. */
-export function referenceMountAdapterAvailable(): boolean {
-  return executor?.kind === "verified_readonly_consumer";
-}
-
-/**
- * The approve-route decision: non-empty mounts require the verified executor.
- * Throws the historical `reference_mount_adapter_unavailable` otherwise —
- * preflight success alone never equals a real mount capability.
+ * Production approval gate for reference mounts. There is NO real Linux
+ * readonly consumer today, so EVERY non-empty mount snapshot is refused with
+ * the historical `reference_mount_adapter_unavailable` — unconditionally.
+ * There is deliberately no registrable executor here anymore: a contract-test
+ * recording double (or a no-op prepare) is not isolation evidence and must
+ * never be able to unlock the production approval path. `readOnly: true` in a
+ * snapshot is a contract claim, not OS-isolation proof.
  */
 export async function approveReferenceMountsOrThrow(
   snapshot: ApprovedReferenceMountsSnapshot,
 ): Promise<void> {
   if (snapshot.mounts.length === 0) return;
-  const current = getReferenceMountExecutor();
-  if (!current || current.kind !== "verified_readonly_consumer") {
-    fail(
-      "reference_mount_adapter_unavailable",
-      "reference_mount_adapter_unavailable",
-    );
-  }
-  await current.prepare(snapshot);
+  fail(
+    "reference_mount_adapter_unavailable",
+    "reference_mount_adapter_unavailable",
+  );
 }
 
 /* ------------------------------------------------------------------ *
@@ -311,12 +287,19 @@ export async function approveReferenceMountsOrThrow(
  * A plan that references referenceBindings MUST carry a matching mount
  * snapshot in its approval evidence — otherwise the approval was tampered
  * with (or predates the contract) and the worker refuses to execute.
+ *
+ * V3.7 WB5R counterexample 1: the comparison is a STRICT SET EQUALITY over
+ * (resourceId, version, manifestSha256) identity triples — duplicates,
+ * missing entries, extra entries and version-or-hash swaps are all refused
+ * even when owner/project/run/inputHash/revision all match. A non-empty
+ * length check alone cannot see a swapped version behind the same count.
  */
 export function requireMountsForPlan(params: Record<string, unknown>, evidencePayload: unknown): {
   mounts: ApprovedReferenceMountEntry[];
   evidence: { runId: string; ownerId: string; projectId: string; inputHash: string; revision: number };
 } {
-  const wantsReferences = Array.isArray(params.referenceBindings) && (params.referenceBindings as unknown[]).length > 0;
+  const rawBindings = params.referenceBindings;
+  const wantsReferences = Array.isArray(rawBindings) && (rawBindings as unknown[]).length > 0;
   const record = (!evidencePayload || typeof evidencePayload !== "object" || Array.isArray(evidencePayload))
     ? {}
     : evidencePayload as Record<string, unknown>;
@@ -329,6 +312,38 @@ export function requireMountsForPlan(params: Record<string, unknown>, evidencePa
   }
   if (!parsed) {
     return { mounts: [], evidence: { runId: "", ownerId: "", projectId: "", inputHash: "", revision: 0 } };
+  }
+
+  // Strict identity-set equality (only reached when both sides are non-empty).
+  const bindingKey = (binding: unknown): string | null => {
+    if (!binding || typeof binding !== "object" || Array.isArray(binding)) return null;
+    const b = binding as Record<string, unknown>;
+    if (typeof b.resourceId !== "string" || typeof b.version !== "string" || typeof b.manifestSha256 !== "string") return null;
+    return `${b.resourceId}|${b.version}|${b.manifestSha256}`;
+  };
+  const bindingKeys = (rawBindings as unknown[]).map(bindingKey);
+  if (bindingKeys.some((key) => key === null)) {
+    fail("Plan reference binding is missing its identity fields", "reference_binding_invalid");
+  }
+  const bindingSet = new Set(bindingKeys as string[]);
+  if (bindingSet.size !== bindingKeys.length) {
+    fail("Plan pins the same reference resource twice", "reference_binding_duplicate");
+  }
+  const mountKeys = parsed.mounts.map((m) => `${m.resourceId}|${m.version}|${m.manifestSha256}`);
+  const mountSet = new Set(mountKeys);
+  if (mountSet.size !== mountKeys.length) {
+    fail("Approval snapshot pins the same reference resource twice", "reference_mount_duplicate");
+  }
+  const missing = [...bindingSet].filter((key) => !mountSet.has(key));
+  const extra = [...mountSet].filter((key) => !bindingSet.has(key));
+  if (missing.length || extra.length) {
+    fail(
+      `Approval snapshot does not match the plan's reference bindings`
+        + `${missing.length ? `; missing: ${missing.join(", ")}` : ""}`
+        + `${extra.length ? `; unexpected: ${extra.join(", ")}` : ""}`
+        + ` (version or manifest-hash substitution is rejected)`,
+      "reference_mount_snapshot_mismatch",
+    );
   }
   return { mounts: parsed.mounts, evidence: parsed };
 }

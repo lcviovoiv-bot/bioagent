@@ -95,15 +95,21 @@ async function readJsonLimited(response: Response): Promise<unknown | null> {
  */
 export async function executeApprovedPlan(input: ApprovedExecution): Promise<ExecutionResult> {
   const params = input.plan.params && typeof input.plan.params === "object" ? input.plan.params as Record<string, unknown> : {};
-  // Readonly reference mounts require the isolated worker's mount namespace.
-  // In-process execution paths (reviewed native tool / direct native tool)
-  // never receive host mounts — fail closed instead of silently running a
-  // reference-consuming plan without its readonly inputs.
-  if (input.referenceMounts?.length && params.execution !== "a1") {
+  // WB5R counterexample 3: the refusal must follow the FINAL effective branch,
+  // not the passed execution string. `execution: "a1"` with plan.biomniTool or
+  // params.biomniTool still routes to the in-process native tool — any such
+  // in-process path is refused outright when readonly reference mounts are
+  // present; mounts only ever travel to the isolated remote worker.
+  const effectiveToolName =
+    typeof input.plan.biomniTool === "string" ? input.plan.biomniTool
+      : typeof params.biomniTool === "string" ? params.biomniTool : "";
+  const effectiveInProcess =
+    params.execution === "reviewed-upstream-tool" || Boolean(effectiveToolName);
+  if (input.referenceMounts?.length && effectiveInProcess) {
     throw new Error("reference_mounts_require_isolated_worker");
   }
   if (params.execution === "reviewed-upstream-tool") return executeReviewedTool(input);
-  const toolName = typeof input.plan.biomniTool === "string" ? input.plan.biomniTool : typeof params.biomniTool === "string" ? params.biomniTool : "";
+  const toolName = effectiveToolName;
   if (toolName) {
     const tool = biomniTool(toolName);
     if (!tool || tool.kind !== "native") throw new Error("tool_not_runnable_in_process");
