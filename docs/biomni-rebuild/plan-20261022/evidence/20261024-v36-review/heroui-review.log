@@ -1,0 +1,34 @@
+▶ native workbench wave (post-HeroUI)
+  ✔ maps muted text to muted-foreground through the native stand-ins (10.9394ms)
+  ✔ keeps brand + SLOGAN Typography in the workbench header (0.6929ms)
+  ✔ composes the ZH slogan from the brand name + tagline (23.503ms)
+  ✔ keeps the 分析项目 sidebar group collapsible and open by default (1.0003ms)
+  ✔ keeps the left rail header icon-only (no clipped brand text) (0.7385ms)
+  ✔ Chat shell keeps Button/Input/Typography/ScrollShadow through the native stand-ins; send logic unchanged (0.7533ms)
+  ✔ Chat auto-scrolls on user turns only, never on assistant replies (0.6344ms)
+  ✔ renders the chat catalog card collapsed by default (0.6344ms)
+  ✔ Jobs shell keeps Chip/Card/EmptyState; the revise CTA stays native (0.6207ms)
+  ✔ Plan keeps Heading titles/muted text; confirm + upload + checkbox unchanged (0.4638ms)
+  ✔ does not invent a second type scale in globals (0.5961ms)
+✔ native workbench wave (post-HeroUI) (42.2756ms)
+▶ login UI after HeroUI removal
+  ✔ ships no HeroUI react/styles packages (1.1511ms)
+  ✔ keeps the BioGenius token system in globals.css without a library stylesheet (0.6942ms)
+  ✔ keeps the migrated native login panel and its auth contract (11.8632ms)
+  ✔ keeps the SMS policy probe, and shows the code field only on the SMS login tab (17.8709ms)
+✔ login UI after HeroUI removal (32.7573ms)
+▶ HeroUI removal (WB2B)
+  ✔ removes both HeroUI packages from package.json (1.2163ms)
+  ✔ removes the HeroUI stylesheet import and its compensation shims from globals.css (0.6669ms)
+  ✔ every workbench component imports only the native stand-ins — zero @heroui anywhere in src (39.0221ms)
+  ✔ keeps the Codex light reference tokens: white canvas, cool off-white surfaces, gray-blue rail (0.5133ms)
+  ✔ keeps the WB2A native auth contract byte-compatible (19.4051ms)
+✔ HeroUI removal (WB2B) (62.2609ms)
+ℹ tests 20
+ℹ suites 3
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2497.8511
