@@ -148,7 +148,9 @@ describe("AnalysisPlan.species additive sqlite", () => {
 
   it("adds the column through Prisma on a database that already has rows", async () => {
     const path = join(root, "prisma.db");
-    execFileSync("npx", ["prisma", "db", "push", "--skip-generate"], {
+    // Use the locally installed Prisma CLI instead of npx.cmd so the test
+    // runs consistently on Windows and Unix without resolving a shell shim.
+    execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], {
       env: { ...process.env, DATABASE_URL: `file:${path}` },
       stdio: "pipe",
     });
