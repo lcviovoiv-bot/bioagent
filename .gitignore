@@ -127,3 +127,6 @@ deploy/tencent-cloud/*.key
 
 # CI-owned PostgreSQL temp workdirs (tempfile.mkdtemp prefix, see scripts/ci-owned-postgres.py)
 /ci-owned-pg-*/
+
+# WorkBuddy project-local workspace data (memory logs, not source)
+/.workbuddy/

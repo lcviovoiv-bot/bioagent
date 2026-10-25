@@ -15,7 +15,7 @@ jobs:
         node-version: 22
         cache: npm
     - name: Expose sqlite3 CLI for additive-migration tests
-      shell: pwsh
+      shell: powershell
       run: |
         $sqliteDir = "E:\ResDomain\_tools\sqlite"
         if (Test-Path "$sqliteDir\sqlite3.exe") {
