@@ -11,11 +11,12 @@ const subjectPath = process.argv[2] ? resolve(process.argv[2]) : matrixPath;
 const snapshot = readFileSync(matrixPath);
 const subject = readFileSync(subjectPath);
 
-// Use the installed CLI directly. On Windows, npx is a .cmd shim that
-// spawnSync cannot resolve by bare name; invoking Node avoids that shim.
+// Prefer the locally-installed tsx loader over `npx`: on Windows `npx` is a
+// `.cmd` shim that CreateProcess cannot resolve by bare name (`spawnSync npx
+// ENOENT`), and relying on it makes the check fragile across PATH setups.
 const tsxCli = join(root, "node_modules", "tsx", "dist", "cli.mjs");
 if (!existsSync(tsxCli)) {
-  console.error("tsx is not installed; install project dependencies first");
+  console.error("tsx is not installed; run `npm ci` first");
   process.exit(1);
 }
 const render = spawnSync(process.execPath, [tsxCli, "scripts/render-sku-matrix.ts"], {
