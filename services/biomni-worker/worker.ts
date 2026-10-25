@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { digest, hashPlanInputs } from "@/lib/agent/runtime/store";
-import { ReviewedExecutionStopped } from "./reviewed-adapter";
+import { collectReviewedResult, prepareReviewedTool, ReviewedExecutionStopped } from "./reviewed-adapter";
 import { resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
 import { validateArtifactManifest } from "@/lib/agent/runtime/artifact";
 import { reviewRuntimePlan, verifyRuntimeSubmission } from "@/lib/agent/runtime/preflight";
@@ -171,6 +171,30 @@ export async function workOneAgentRun(
           if (type === "tool_result" && activeInvocation) {
             await tx.agentToolInvocation.updateMany({ where: { runId: candidate.id, callId: activeInvocation, status: "started" }, data: { status: "completed", resultJson: JSON.stringify(payload), endedAt: new Date() } });
           }
+          if (type === "reviewed_remote_dispatch") {
+            const row = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
+            const frozenInput = stagedInputs?.inputs[0];
+            const expectedPlanDigest = approvedSnapshotDigest(
+              { id: candidate.id, inputHash: candidate.inputHash },
+              { revision: revision.revision, budgetJson: JSON.stringify(budget), planJson: JSON.stringify(plan) },
+            );
+            if (params.execution !== "reviewed-upstream-tool" || !frozenInput ||
+              row.schema !== 1 || row.runId !== candidate.id || row.inputHash !== candidate.inputHash ||
+              row.revision !== revision.revision || row.fileId !== frozenInput.fileId ||
+              row.fileSha256 !== frozenInput.sha256 || row.fileSizeBytes !== frozenInput.sizeBytes ||
+              row.tool !== params.reviewedTool || row.approvedPlanDigest !== expectedPlanDigest ||
+              typeof row.requestDigest !== "string" || !/^[a-f0-9]{64}$/.test(row.requestDigest)) {
+              throw new Error("reviewed_dispatch_receipt_invalid");
+            }
+            // Persist only fixed identity and digest fields. Never persist the
+            // DNA parameter that was included in the authenticated RPC body.
+            await appendEventTx(tx, candidate.id, type, {
+              schema: 1, runId: candidate.id, inputHash: candidate.inputHash, revision: revision.revision,
+              tool: row.tool, fileId: row.fileId, fileSha256: row.fileSha256, fileSizeBytes: row.fileSizeBytes,
+              approvedPlanDigest: row.approvedPlanDigest, requestDigest: row.requestDigest,
+            });
+            return;
+          }
           await appendEventTx(tx, candidate.id, type, payload);
         });
       },
@@ -275,6 +299,52 @@ function approvedSnapshotDigest(run: { id: string; inputHash: string }, revision
   });
 }
 
+type ReviewedDispatchReceipt = {
+  schema: 1; runId: string; inputHash: string; revision: number; tool: string;
+  fileId: string; fileSha256: string; fileSizeBytes: number; approvedPlanDigest: string; requestDigest: string;
+};
+
+function parseReviewedDispatchReceipt(value: unknown): ReviewedDispatchReceipt | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  if (row.schema !== 1 || typeof row.runId !== "string" || typeof row.inputHash !== "string" ||
+      !Number.isSafeInteger(row.revision) || !["find_restriction_sites", "pcr_simple"].includes(String(row.tool)) ||
+      typeof row.fileId !== "string" || !/^[a-f0-9]{64}$/.test(String(row.fileSha256)) ||
+      !Number.isSafeInteger(row.fileSizeBytes) || Number(row.fileSizeBytes) <= 0 || Number(row.fileSizeBytes) > 1_100_000 ||
+      typeof row.approvedPlanDigest !== "string" || !/^[a-f0-9]{64}$/.test(row.approvedPlanDigest) ||
+      typeof row.requestDigest !== "string" || !/^[a-f0-9]{64}$/.test(row.requestDigest)) return null;
+  return row as ReviewedDispatchReceipt;
+}
+
+async function prepareReviewedRecovery(input: {
+  run: { id: string; inputHash: string; userId: string; projectId: string };
+  revision: { revision: number; planJson: string; budgetJson: string };
+  plan: Record<string, unknown>; receipt: ReviewedDispatchReceipt;
+}) {
+  const { run, revision, plan, receipt } = input;
+  let budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number };
+  try { budget = JSON.parse(revision.budgetJson); }
+  catch { return null; }
+  if (!budget || !Number.isSafeInteger(budget.cpuSeconds) || !Number.isSafeInteger(budget.memoryMb) ||
+      !Number.isSafeInteger(budget.maxToolCalls) || receipt.runId !== run.id || receipt.inputHash !== run.inputHash ||
+      receipt.revision !== revision.revision || receipt.approvedPlanDigest !== approvedSnapshotDigest(run, revision)) return null;
+  const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
+  if (params.execution !== "reviewed-upstream-tool" || params.reviewedTool !== receipt.tool) return null;
+  const signal = new AbortController().signal;
+  const approved = { runId: run.id, inputHash: run.inputHash, revision: revision.revision, budget,
+    plan, userId: run.userId, projectId: run.projectId, signal, onEvent: async () => undefined };
+  try {
+    const prepared = await prepareReviewedTool(approved);
+    if (prepared.tool !== receipt.tool || prepared.uploaded.fileId !== receipt.fileId ||
+        prepared.uploaded.sha256 !== receipt.fileSha256 || prepared.uploaded.sizeBytes !== receipt.fileSizeBytes) return null;
+    const remotePlan = { ...plan, params: { ...params, biomniArgs: prepared.args } };
+    const actualWireDigest = computeRpcRequestDigest({ runId: run.id, inputHash: run.inputHash,
+      revision: revision.revision, budget, plan: remotePlan });
+    if (actualWireDigest !== receipt.requestDigest) return null;
+    return { approved, prepared, actualWireDigest };
+  } catch { return null; }
+}
+
 /**
  * Bounded, fair recovery of unknown remote executions. Every result is read
  * only from the authenticated RPC status API and bound to the approved
@@ -298,13 +368,35 @@ async function reconcileUnknownExecutions(): Promise<number> {
       catch { continue; }
       const params = approvedPlan.params && typeof approvedPlan.params === "object" ? approvedPlan.params as Record<string, unknown> : {};
       const approvedTool = typeof approvedPlan.biomniTool === "string" ? approvedPlan.biomniTool : typeof params.biomniTool === "string" ? params.biomniTool : "";
-      if (approvedTool || params.execution === "reviewed-upstream-tool") continue; // These paths never submitted this run to the remote RPC.
+      if (approvedTool) continue; // Legacy in-process native tools never submitted remotely.
       let expectedDigest: string;
       try { expectedDigest = approvedSnapshotDigest(run, revision); }
       catch { continue; }
+      let reviewedRecovery: Awaited<ReturnType<typeof prepareReviewedRecovery>> = null;
+      if (params.execution === "reviewed-upstream-tool") {
+        if (process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() !== "bwrap-cgroup-v2-deny-v1") continue;
+        const events = await prisma.agentRunEvent.findMany({ where: { runId: run.id, type: "reviewed_remote_dispatch" }, orderBy: { seq: "asc" }, take: 2 });
+        if (events.length !== 1) continue;
+        let rawReceipt: unknown;
+        try { rawReceipt = JSON.parse(events[0].payloadJson); } catch { continue; }
+        const receipt = parseReviewedDispatchReceipt(rawReceipt);
+        if (!receipt || receipt.approvedPlanDigest !== expectedDigest) continue;
+        reviewedRecovery = await prepareReviewedRecovery({ run, revision, plan: approvedPlan, receipt });
+        if (!reviewedRecovery) continue;
+      }
       const remote = await getApprovedRunStatus({ runId: run.id, revision: revision.revision });
-      if (!remote || remote.runId !== run.id || remote.revision !== revision.revision || remote.requestDigest !== expectedDigest) continue;
-      const outcome = terminalRemoteOutcome(remote, run.startedAt);
+      const expectedRemoteDigest = reviewedRecovery?.actualWireDigest ?? expectedDigest;
+      if (!remote || remote.runId !== run.id || remote.revision !== revision.revision || remote.requestDigest !== expectedRemoteDigest) continue;
+      let outcome = terminalRemoteOutcome(remote, run.startedAt, Boolean(reviewedRecovery), Boolean(run.cancelRequestedAt));
+      if (reviewedRecovery && outcome?.status === "completed") {
+        try {
+          // Recovery can be polled more than once before the terminal CAS. Do
+          // not append a per-attempt tool_result event; finalizeRecoveredExecution
+          // records the artifact and completion exactly once.
+          const recovered = await collectReviewedResult(reviewedRecovery.approved, reviewedRecovery.prepared, outcome.result.text);
+          outcome = { ...outcome, result: recovered };
+        } catch { continue; }
+      }
       if (!outcome) continue;
       const changed = await finalizeRecoveredExecution(run, outcome);
       if (changed) {
@@ -327,9 +419,15 @@ async function reconcileUnknownExecutions(): Promise<number> {
 
 type RecoveredOutcome =
   | { status: "completed"; result: ExecutionResult; endedAt: Date }
-  | { status: "failed"; errorCode: string; endedAt: Date };
+  | { status: "failed" | "cancelled"; errorCode: string; endedAt: Date };
 
-function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: Date | null): RecoveredOutcome | null {
+const REVIEWED_SANDBOX_TERMINAL_FAILURES = new Set([
+  "sandbox_cpu_limit", "sandbox_timeout", "sandbox_output_limit", "sandbox_tool_failed",
+  "sandbox_arguments_invalid", "sandbox_input_too_large", "sandbox_tool_not_allowed",
+  "sandbox_budget_invalid",
+]);
+
+function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: Date | null, reviewedSandbox = false, locallyCancelled = false): RecoveredOutcome | null {
   if (!["completed", "failed", "cancelled"].includes(remote.status) || !remote.endedAt || !startedAt) return null;
   const endedAtMs = Date.parse(remote.endedAt);
   const startedAtMs = startedAt.getTime();
@@ -338,6 +436,17 @@ function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: Date | 
   if (remote.status === "completed" && remote.response) return { status: "completed", result: remote.response, endedAt };
   if (remote.status === "failed" && isRpcPreExecutionFailureCode(remote.errorCode)) {
     return { status: "failed", errorCode: remote.errorCode, endedAt };
+  }
+  // The RPC persists these only after the fixed-tool backend has proved its
+  // per-run cgroup empty and removed. Other runtime failures remain unknown.
+  if (reviewedSandbox && remote.cleanupVerified === true && remote.status === "failed" && remote.errorCode && REVIEWED_SANDBOX_TERMINAL_FAILURES.has(remote.errorCode)) {
+    return { status: "failed", errorCode: remote.errorCode, endedAt };
+  }
+  // A cancelled RPC row is terminal only if this control plane recorded the
+  // corresponding user cancellation. A remote status alone cannot cancel or
+  // refund a locally running approved job.
+  if (reviewedSandbox && remote.cleanupVerified === true && locallyCancelled && remote.status === "cancelled" && remote.errorCode === "execution_cancelled") {
+    return { status: "cancelled", errorCode: "execution_cancelled", endedAt };
   }
   return null;
 }
@@ -352,7 +461,7 @@ async function finalizeRecoveredExecution(run: {
       where: { id: run.id, status: "execution_unknown", billingSettledAt: null, workerLeaseToken: null },
       data: {
         status,
-        errorCode: outcome.status === "failed" ? outcome.errorCode : null,
+        errorCode: outcome.status !== "completed" ? outcome.errorCode : null,
         endedAt: outcome.endedAt,
         workerLeaseToken: null,
         workerLeaseUntil: null,
@@ -371,9 +480,12 @@ async function finalizeRecoveredExecution(run: {
       }
       await tx.agentToolInvocation.updateMany({ where: { runId: run.id, status: "started" }, data: { status: "completed", resultJson: JSON.stringify({ recovered: true }), endedAt: new Date() } });
       await appendEventTx(tx, run.id, "completed", { text: outcome.result.text, recovered: true });
-    } else {
+    } else if (status === "failed") {
       await tx.agentToolInvocation.updateMany({ where: { runId: run.id, status: "started" }, data: { status: "failed", errorCode: outcome.errorCode, endedAt: new Date() } });
       await appendEventTx(tx, run.id, "failed", { errorCode: outcome.errorCode, recovered: true });
+    } else {
+      await tx.agentToolInvocation.updateMany({ where: { runId: run.id, status: "started" }, data: { status: "cancelled", errorCode: outcome.errorCode, endedAt: new Date() } });
+      await appendEventTx(tx, run.id, "cancelled", { reason: outcome.errorCode, recovered: true });
     }
     return true;
   });

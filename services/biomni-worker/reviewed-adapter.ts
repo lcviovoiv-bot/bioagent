@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { resolve } from "node:path";
+import { readFile } from "node:fs/promises";
 import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
 import { stageRunArtifact } from "@/lib/agent/runtime/artifact-storage";
 import type { ApprovedExecution, ExecutionResult } from "./adapter";
@@ -70,6 +71,14 @@ export async function collectReviewedResult(input: ApprovedExecution, prepared: 
   if (input.signal.aborted) throw new ReviewedExecutionStopped("reviewed_tool_cancelled");
   const result = JSON.parse(output) as { tool?: unknown; result?: unknown; provenance?: unknown };
   if (result.tool !== reviewedTool || !result.result || !result.provenance) throw new Error("reviewed_result_invalid");
+  if (typeof result.provenance !== "object" || Array.isArray(result.provenance)) throw new Error("reviewed_provenance_invalid");
+  const provenance = result.provenance as Record<string, unknown>;
+  const lock = JSON.parse(await readFile(resolve("services/biomni-worker/SOURCE.lock.json"), "utf8")) as { files: Record<string, string> };
+  if (provenance.source !== "upstream/biomni/biomni/tool/molecular_biology.py" ||
+      provenance.sourceSha256 !== lock.files["biomni/tool/molecular_biology.py"] ||
+      typeof provenance.biopythonVersion !== "string" || !/^\d+\.\d+(?:\.\d+)?$/.test(provenance.biopythonVersion)) {
+    throw new Error("reviewed_provenance_invalid");
+  }
   const bytes = Buffer.from(JSON.stringify({ ...result, input: { fileId: uploaded.fileId, sha256: uploaded.sha256 } }, null, 2) + "\n");
   const manifest = await stageRunArtifact({ runId: input.runId, ownerUserId: input.userId, projectId: input.projectId, name: prepared.artifact, mediaType: "application/json", bytes, origin: { kind: "worker", runId: input.runId } });
   try { await input.onEvent("tool_result", { toolName: reviewedTool, sha256: manifest.sha256, sizeBytes: manifest.sizeBytes, provenance: result.provenance }); }

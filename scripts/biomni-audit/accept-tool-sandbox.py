@@ -35,7 +35,16 @@ def main():
         args.out.write_text(json.dumps(report, indent=2) + '\n')
         return 2
     observed = []
+    diagnostics = []
     remove = backend._remove_empty_cgroup
+    drain = backend._drain
+
+    def observe_drain(stream, limit, chunks, overflow):
+        drain(stream, limit, chunks, overflow)
+        # This opt-in harness uses only fixed synthetic sequences and a clean
+        # environment; keep startup diagnostics here, never in production RPC.
+        diagnostics.append(b''.join(chunks)[:1500].decode('utf-8', errors='replace'))
+    backend._drain = observe_drain
 
     def observe_remove(path):
         snapshot = {'name': path.name}
@@ -57,6 +66,7 @@ def main():
 
     def run(name, tool, payload, budget=ordinary, cfg=config, expected=None, event=None, cancel=False):
         start = len(observed)
+        diagnostics.clear()
         entry = {'case': name, 'expected': expected or 'completed', 'budget': budget}
         before = time.monotonic()
         key = 'live-acceptance-' + name
@@ -89,6 +99,8 @@ def main():
             entry['cancel_thread_finished'] = not cancellation.is_alive()
         entry['elapsed_seconds'] = time.monotonic() - before
         entry['kernel'] = observed[start:]
+        if entry['actual'] != 'completed':
+            entry['synthetic_diagnostics'] = list(diagnostics)
         clean = bool(entry['kernel']) and all(s['removed'] and 'populated 0' in s.get('cgroup.events', '') for s in entry['kernel'])
         entry['passed'] = entry['actual'] == entry['expected'] and clean
         if event:

@@ -1,4 +1,5 @@
 import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
+import { computeRpcRequestDigest } from "./worker";
 import { collectReviewedResult, executeReviewedTool, prepareReviewedTool } from "./reviewed-adapter";
 import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
 import type { StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
@@ -36,6 +37,7 @@ export type RemoteExecutionStatus = {
   status: "running" | "cancel_requested" | "execution_unknown" | "completed" | "failed" | "cancelled";
   errorCode?: string;
   endedAt?: string;
+  cleanupVerified?: boolean;
   response?: ExecutionResult;
 };
 
@@ -145,7 +147,20 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
         input.stagedInputs.inputHash !== input.inputHash) throw new Error("sandbox_input_snapshot_mismatch");
     }
     await input.onEvent("tool_start", { toolName: prepared.tool, executor: sandboxPolicy, inputFileId: prepared.uploaded.fileId, inputSha256: prepared.uploaded.sha256 });
-    const result = await executeRemoteApprovedPlan({ ...input, plan: { ...input.plan, params: { ...params, biomniArgs: prepared.args } } });
+    const remoteInput = { ...input, plan: { ...input.plan, params: { ...params, biomniArgs: prepared.args } } };
+    const requestDigest = computeRpcRequestDigest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: remoteInput.plan });
+    // Durable server-authored receipt, committed before the HTTP side effect.
+    // It contains identity/hash evidence only; sequence bytes never enter run events.
+    await input.onEvent("reviewed_remote_dispatch", {
+      schema: 1, runId: input.runId, inputHash: input.inputHash, revision: input.revision,
+      tool: prepared.tool, fileId: prepared.uploaded.fileId, fileSha256: prepared.uploaded.sha256,
+      fileSizeBytes: prepared.uploaded.sizeBytes,
+      approvedPlanDigest: computeRpcRequestDigest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan }),
+      requestDigest,
+    });
+    // This route has a durable remote receipt before HTTP. A status/body error
+    // alone cannot prove that an earlier idempotent attempt was never run.
+    const result = await executeRemoteApprovedPlan(remoteInput, { failClosedHttpOutcomes: true });
     return collectReviewedResult(input, prepared, result.text);
   }
   const toolName = effectiveToolName;
@@ -163,7 +178,7 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
   return executeRemoteApprovedPlan(input);
 }
 
-async function executeRemoteApprovedPlan(input: ApprovedExecution): Promise<ExecutionResult> {
+async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { failClosedHttpOutcomes?: boolean } = {}): Promise<ExecutionResult> {
   const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
   const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
   if (!base || !token) throw new Error("a1_adapter_unconfigured");
@@ -205,7 +220,7 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution): Promise<Exec
       const error = await response.json() as { error?: unknown };
       if (typeof error.error === "string" && /^[a-z0-9_]{1,64}$/.test(error.error)) { errorCode = error.error; structured = true; }
     } catch { /* non-JSON error */ }
-    if (!structured || !isRpcPreExecutionFailureCode(errorCode)) throw new Error("a1_execution_outcome_unknown");
+    if (options.failClosedHttpOutcomes || !structured || !isRpcPreExecutionFailureCode(errorCode)) throw new Error("a1_execution_outcome_unknown");
     throw new Error(errorCode);
   }
   let body: { status?: unknown; text?: unknown; artifacts?: unknown };
@@ -250,7 +265,8 @@ export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId
     const raw = parsed as Record<string, unknown>;
     if (!raw || typeof raw !== "object" || Array.isArray(raw) || raw.runId !== input.runId || raw.revision !== input.revision ||
       typeof raw.requestDigest !== "string" || !/^[a-f0-9]{64}$/.test(raw.requestDigest) ||
-      !["running", "cancel_requested", "execution_unknown", "completed", "failed", "cancelled"].includes(String(raw.status))) return null;
+      !["running", "cancel_requested", "execution_unknown", "completed", "failed", "cancelled"].includes(String(raw.status)) ||
+      (raw.cleanupVerified !== undefined && typeof raw.cleanupVerified !== "boolean")) return null;
     if (raw.errorCode !== undefined && (typeof raw.errorCode !== "string" || !/^[a-z0-9_]{1,64}$/.test(raw.errorCode))) return null;
     const status = raw.status as RemoteExecutionStatus["status"];
     if (status !== "completed") {
@@ -263,6 +279,7 @@ export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId
       status,
       ...(typeof raw.errorCode === "string" ? { errorCode: raw.errorCode } : {}),
       ...(typeof endedAt === "string" ? { endedAt } : {}),
+      ...(typeof raw.cleanupVerified === "boolean" ? { cleanupVerified: raw.cleanupVerified } : {}),
       };
     }
     if (typeof raw.endedAt !== "string" || !UTC_ISO_TIMESTAMP.test(raw.endedAt) || !Number.isFinite(Date.parse(raw.endedAt))) return null;
@@ -275,6 +292,7 @@ export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId
       requestDigest: raw.requestDigest,
       status,
       endedAt: raw.endedAt,
+      ...(typeof raw.cleanupVerified === "boolean" ? { cleanupVerified: raw.cleanupVerified } : {}),
       response: { text: result.text, artifacts: Array.isArray(result.artifacts) ? result.artifacts.filter(isArtifact) : [] },
     };
   } catch {

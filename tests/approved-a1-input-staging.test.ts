@@ -322,11 +322,17 @@ test("selected reviewed sandbox sends verified DNA bytes and never falls back to
     plan: { params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [upload.file.id], biomniArgs: { enzymes: ["EcoRI"], is_circular: false } } },
   };
   received.length = 0;
-  await assert.rejects(executeApprovedPlan(input), /tool_call_budget_enforcement_unavailable/);
+  const events: Array<{ type: string; payload: unknown }> = [];
+  await assert.rejects(executeApprovedPlan({ ...input, onEvent: async (type, payload) => { events.push({ type, payload }); } }), /a1_execution_outcome_unknown/);
   assert.equal(received.length, 1, "only the labeled remote refusal fixture was called");
   assert.equal(received[0].plan.params.biomniArgs.dna_sequence, "GAATTC");
   assert.equal("stagedInputs" in received[0], false);
   assert.equal(JSON.stringify(received[0]).includes(blobs), false);
+  const receipt = events.find(event => event.type === "reviewed_remote_dispatch")?.payload as Record<string, unknown>;
+  assert.equal(receipt.fileId, upload.file.id);
+  assert.equal(receipt.fileSha256, sha(upload.content));
+  assert.equal(typeof receipt.requestDigest, "string");
+  assert.equal(JSON.stringify(receipt).includes("GAATTC"), false, "durable receipt must not persist sequence data");
   received.length = 0;
   await assert.rejects(executeApprovedPlan({ ...input, stagedInputs: { ...snapshot, inputHash: "b".repeat(64) } }), /sandbox_input_snapshot_mismatch/);
   assert.equal(received.length, 0);

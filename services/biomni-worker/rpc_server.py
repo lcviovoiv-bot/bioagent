@@ -51,7 +51,9 @@ _PROCESS_LOCK = threading.Lock()
 _ACTIVE_PROCESSES: dict[str, subprocess.Popen] = {}
 _CANCELLED_KEYS: set[str] = set()
 TOOL_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1"
+A1_BROKER_POLICY = "a1-broker-cgroup-v2-v1"
 _SANDBOX_BACKEND: Any = None
+_CONTROL_RUNNER: Any = None
 
 
 def sandbox_backend():
@@ -65,11 +67,26 @@ def sandbox_backend():
     return _SANDBOX_BACKEND
 
 
+def control_runner():
+    global _CONTROL_RUNNER
+    if _CONTROL_RUNNER is None:
+        worker = Path(__file__).resolve().parent
+        if str(worker) not in sys.path:
+            sys.path.insert(0, str(worker))
+        spec = importlib.util.spec_from_file_location("biomni_a1_control_runner", worker / "a1_control_runner.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _CONTROL_RUNNER = module
+    return _CONTROL_RUNNER
+
+
 class RpcError(Exception):
-    def __init__(self, status: int, code: str):
+    def __init__(self, status: int, code: str, *, cleanup_verified: bool = False):
         super().__init__(code)
         self.status = status
         self.code = code
+        self.cleanup_verified = cleanup_verified is True
 
 
 @dataclass(frozen=True)
@@ -93,6 +110,9 @@ class Config:
     sandbox_python_executable: Path | None = None
     sandbox_runtime_root: Path | None = None
     sandbox_max_pids: int = 32
+    sandbox_bwrap_executable: Path | None = None
+    a1_broker_enabled: bool = False
+    a1_broker_client_config: Path | None = None
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -116,6 +136,9 @@ class Config:
             sandbox_python_executable=Path(os.environ["BIOMNI_SANDBOX_PYTHON"]).absolute() if os.environ.get("BIOMNI_SANDBOX_PYTHON") else None,
             sandbox_runtime_root=Path(os.environ["BIOMNI_SANDBOX_RUNTIME_ROOT"]).absolute() if os.environ.get("BIOMNI_SANDBOX_RUNTIME_ROOT") else None,
             sandbox_max_pids=int(os.environ.get("BIOMNI_SANDBOX_MAX_PIDS", "32")),
+            sandbox_bwrap_executable=Path(os.environ["BIOMNI_SANDBOX_BWRAP"]).absolute() if os.environ.get("BIOMNI_SANDBOX_BWRAP") else None,
+            a1_broker_enabled=os.environ.get("BIOGENIUS_A1_BROKER_ENABLED") == "1",
+            a1_broker_client_config=Path(os.environ["BIOMNI_BROKER_CLIENT_CONFIG"]).absolute() if os.environ.get("BIOMNI_BROKER_CLIENT_CONFIG") else None,
         )
 
 
@@ -148,6 +171,10 @@ def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[st
         raise RpcError(400, "invalid_input_hash")
     if not isinstance(budget, dict):
         raise RpcError(400, "budget_required")
+    if set(budget) - {"cpuSeconds", "memoryMb", "maxToolCalls", "maxCostFen"}:
+        raise RpcError(422, "worker_execution_limits_invalid")
+    if "maxCostFen" in budget and not _safe_int(budget["maxCostFen"], 0, 9_007_199_254_740_991):
+        raise RpcError(422, "worker_execution_limits_invalid")
     if not _safe_int(budget.get("cpuSeconds"), 1, config.max_cpu_seconds):
         raise RpcError(422, "cpu_budget_exceeded")
     if not _safe_int(budget.get("memoryMb"), 1, config.max_memory_mb):
@@ -170,11 +197,36 @@ def tool_sandbox_config(config: Config):
         python_executable=config.sandbox_python_executable or Path(sys.executable),
         runtime_root=config.sandbox_runtime_root or Path(sys.prefix),
         max_pids=config.sandbox_max_pids,
+        bwrap_executable=config.sandbox_bwrap_executable,
         timeout_seconds=min(config.execution_timeout, config.max_cpu_seconds),
     )
 
 
 def preflight(config: Config) -> None:
+    if config.sandbox_policy == A1_BROKER_POLICY:
+        if not config.enabled or not config.a1_broker_enabled:
+            raise RpcError(503, "a1_broker_adapter_disabled")
+        if not config.token or len(config.token) < 32:
+            raise RpcError(503, "worker_auth_not_configured")
+        if config.egress_policy != "broker-only-v1" or config.a1_broker_client_config is None:
+            raise RpcError(503, "a1_broker_configuration_unavailable")
+        verify_source_lock(config.source_root)
+        backend = sandbox_backend()
+        try:
+            backend.preflight(tool_sandbox_config(config))
+        except backend.SandboxError as error:
+            raise RpcError(503, error.code) from None
+        # Read only the client capability; provider credentials are held by a
+        # separate service and must not appear in this configuration.
+        worker = str(Path(__file__).resolve().parent)
+        if worker not in sys.path:
+            sys.path.insert(0, worker)
+        from a1_control_adapter import load_broker_client_config, A1ControlError
+        try:
+            load_broker_client_config(config.a1_broker_client_config)
+        except A1ControlError as error:
+            raise RpcError(503, error.code) from None
+        return
     if config.sandbox_policy == TOOL_SANDBOX_POLICY:
         if not config.tool_sandbox_enabled:
             raise RpcError(503, "sandbox_tool_adapter_disabled")
@@ -275,6 +327,24 @@ def enforce_tool_call_budget(reported_tool_calls: Any, budget: dict[str, int]) -
 def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run_id: str, revision: int) -> dict[str, Any]:
     """Run one pinned A1 invocation in a killable child within the systemd cgroup."""
     params = plan.get("params") if isinstance(plan.get("params"), dict) else {}
+    # Keep the full approved budget (including maxCostFen) in the durable RPC
+    # digest. Financial ceilings are enforced by the control-plane ledger;
+    # pass only the three execution limits to the strict OS backend.
+    execution_budget = {name: budget[name] for name in ("cpuSeconds", "memoryMb", "maxToolCalls")}
+    if config.sandbox_policy == A1_BROKER_POLICY:
+        if params.get("execution") != "a1":
+            raise RpcError(422, "a1_broker_execution_type_invalid")
+        runner = control_runner()
+        try:
+            result = runner.execute_controlled(plan, execution_budget, tool_sandbox_config(config), config.a1_broker_client_config,
+                                               run_id, revision, config.data_path)
+            return {**result, "status": "completed", "completed": True}
+        except runner.SandboxError as error:
+            if error.code == "sandbox_cleanup_unverified":
+                raise RpcError(409, "execution_outcome_unknown") from None
+            if error.code == "sandbox_cancelled":
+                raise RpcError(409, "execution_cancelled", cleanup_verified=True) from None
+            raise RpcError(502, error.code, cleanup_verified=True) from None
     if config.sandbox_policy == TOOL_SANDBOX_POLICY:
         if params.get("execution") != "reviewed-upstream-tool":
             raise RpcError(503, "a1_model_execution_requires_separate_broker")
@@ -284,13 +354,13 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
             raise RpcError(422, "sandbox_tool_not_allowed")
         backend = sandbox_backend()
         try:
-            return backend.execute_reviewed(tool, args, budget, tool_sandbox_config(config), f"{run_id}:{revision}")
+            return backend.execute_reviewed(tool, args, execution_budget, tool_sandbox_config(config), f"{run_id}:{revision}")
         except backend.SandboxError as error:
             if error.code == "sandbox_cleanup_unverified":
                 raise RpcError(409, "execution_outcome_unknown") from None
             if error.code == "sandbox_cancelled":
-                raise RpcError(409, "execution_cancelled") from None
-            raise RpcError(503 if error.code.endswith("unavailable") else 502, error.code) from None
+                raise RpcError(409, "execution_cancelled", cleanup_verified=True) from None
+            raise RpcError(503 if error.code.endswith("unavailable") else 502, error.code, cleanup_verified=True) from None
     goal = params.get("goal") or params.get("prompt") or plan.get("goal")
     if not isinstance(goal, str) or not goal.strip() or len(goal) > 10_000:
         raise RpcError(422, "approved_plan_prompt_missing")
@@ -476,6 +546,13 @@ class RpcApplication:
             result["errorCode"] = error_code
         if status in {"completed", "failed", "cancelled"}:
             result["endedAt"] = datetime.fromtimestamp(float(row["updated_at"]), timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        if status in {"failed", "cancelled"} and row["response_json"]:
+            try:
+                proof = json.loads(row["response_json"])
+                if isinstance(proof, dict) and proof.get("cleanupVerified") is True:
+                    result["cleanupVerified"] = True
+            except (ValueError, TypeError):
+                pass
         if status == "completed":
             if not row["response_json"]:
                 raise RpcError(409, "execution_outcome_unknown")
@@ -543,8 +620,9 @@ class RpcApplication:
                     db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND request_digest=? AND status IN ('running','cancel_requested')", (time.time(), idempotency_key, request_digest))
                     db.execute("COMMIT")
                     raise RpcError(409, "execution_outcome_unknown") from None
-                if row and row["status"] == "cancel_requested" and error.code == "execution_cancelled" and self.config.sandbox_policy == TOOL_SANDBOX_POLICY:
-                    db.execute("UPDATE rpc_run SET status='cancelled', error_code='execution_cancelled', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
+                proof_json = json.dumps({"cleanupVerified": True}) if error.cleanup_verified else None
+                if row and row["status"] == "cancel_requested" and error.code == "execution_cancelled" and error.cleanup_verified and self.config.sandbox_policy in {TOOL_SANDBOX_POLICY, A1_BROKER_POLICY}:
+                    db.execute("UPDATE rpc_run SET status='cancelled', error_code='execution_cancelled', response_json=?, updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (proof_json, time.time(), idempotency_key))
                     db.execute("COMMIT")
                     raise RpcError(409, "execution_cancelled") from None
                 if row and row["status"] == "cancel_requested":
@@ -554,7 +632,7 @@ class RpcApplication:
                 if row and row["status"] == "execution_unknown":
                     db.execute("COMMIT")
                     raise RpcError(409, "execution_outcome_unknown") from None
-                db.execute("UPDATE rpc_run SET status='failed', error_code=?, updated_at=? WHERE idempotency_key=? AND request_digest=? AND status='running'", (error.code, time.time(), idempotency_key, request_digest))
+                db.execute("UPDATE rpc_run SET status='failed', error_code=?, response_json=?, updated_at=? WHERE idempotency_key=? AND request_digest=? AND status='running'", (error.code, proof_json, time.time(), idempotency_key, request_digest))
                 db.execute("COMMIT")
             raise
         except Exception:
@@ -618,6 +696,14 @@ class RpcApplication:
                 try:
                     backend.cancel(idempotency_key)
                 except backend.SandboxError:
+                    with closing(self._connect()) as db:
+                        db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=?", (time.time(), idempotency_key))
+                    raise RpcError(409, "execution_outcome_unknown") from None
+            if self.config.sandbox_policy == A1_BROKER_POLICY:
+                runner = control_runner()
+                try:
+                    runner.cancel(idempotency_key)
+                except runner.SandboxError:
                     with closing(self._connect()) as db:
                         db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=?", (time.time(), idempotency_key))
                     raise RpcError(409, "execution_outcome_unknown") from None

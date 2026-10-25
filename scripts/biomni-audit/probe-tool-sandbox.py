@@ -5,6 +5,7 @@ resource enforcement. It runs only this fixed synthetic payload, with no data,
 secrets, model or arbitrary code supplied by a request.
 """
 import hashlib
+import ctypes
 import json
 import os
 from pathlib import Path
@@ -53,6 +54,16 @@ def payload(port, host_pid, sentinel):
               'host_canary_absent': 'SANDBOX_HOST_CANARY' not in os.environ,
               'pid_namespace': os.readlink('/proc/self/ns/pid'),
               'net_namespace': os.readlink('/proc/self/ns/net')}
+    try:
+        report['apparmor_label'] = Path('/proc/self/attr/current').read_text().strip()
+    except OSError:
+        report['apparmor_label'] = 'unavailable'
+    # Observe remaining attack surface only. A nested namespace stays inside
+    # the same cgroup/mount tree; this is not a host-namespace escape test.
+    libc = ctypes.CDLL(None, use_errno=True)
+    nested = libc.unshare(0x10000000)  # CLONE_NEWUSER, after all boundary checks
+    report['nested_userns_allowed'] = nested == 0
+    report['nested_userns_errno'] = 0 if nested == 0 else ctypes.get_errno()
     print(json.dumps(report))
 
 
@@ -69,8 +80,12 @@ def main():
               'cgroup_v2_delegation_proven': False, 'LLM_called': False}
     script_hash = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     bus = Path('/run/user') / str(os.getuid()) / 'bus'
-    result['user_bus_socket_exists'] = bus.exists()
-    if bus.exists():
+    try:
+        result['user_bus_socket_exists'] = bus.exists()
+    except OSError:
+        result['user_bus_socket_exists'] = False
+        result['user_bus_inspection'] = 'inaccessible'
+    if result['user_bus_socket_exists']:
         try:
             show = subprocess.run(['systemctl', '--user', 'show', '--property=ControlGroup', '--property=Delegate'],
                                   env={**os.environ, 'XDG_RUNTIME_DIR': str(bus.parent)}, capture_output=True, text=True, timeout=3)

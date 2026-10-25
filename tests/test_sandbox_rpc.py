@@ -80,6 +80,18 @@ class SandboxRpcTests(unittest.TestCase):
         self.assertEqual(app.execute(self.body, self.key), (status, result))
         self.backend.execute_reviewed.assert_called_once()
 
+    def test_approved_financial_ceiling_is_digest_bound_but_not_an_os_limit(self):
+        self.backend.execute_reviewed.return_value = {'text': '{}', 'artifacts': []}
+        body = {**self.body, 'budget': {**self.body['budget'], 'maxCostFen': 1500}}
+        app = rpc.RpcApplication(self.config, preflight_fn=lambda _: None)
+        self.assertEqual(app.execute(body, self.key)[0], 200)
+        self.assertEqual(self.backend.execute_reviewed.call_args.args[2], self.body['budget'])
+        with self.assertRaises(rpc.RpcError) as error:
+            app.execute({**body, 'budget': {**body['budget'], 'maxCostFen': 1501}}, self.key)
+        self.assertEqual(error.exception.code, 'idempotency_payload_mismatch')
+        with self.assertRaises(rpc.RpcError):
+            rpc.validate_request({**body, 'budget': {**body['budget'], 'maxCostFen': True}}, self.key, self.config)
+
     def test_full_a1_and_arbitrary_tools_never_fall_back(self):
         for params, code in [({'execution': 'a1', 'goal': 'test'}, 'a1_model_execution_requires_separate_broker'),
                              ({'execution': 'reviewed-upstream-tool', 'reviewedTool': 'os.system', 'biomniArgs': {}}, 'sandbox_tool_not_allowed')]:
@@ -130,6 +142,43 @@ class SandboxRpcTests(unittest.TestCase):
         self.backend.execute_reviewed.assert_called_once()
         with closing(app._connect()) as db:
             self.assertEqual(db.execute('SELECT status FROM rpc_run').fetchone()[0], 'cancelled')
+        self.assertTrue(app.get_status(self.run_id, self.key)[1]['cleanupVerified'])
+
+    def test_cleanup_proof_is_durable_only_for_proven_backend_failure(self):
+        self.backend.execute_reviewed.side_effect = Error('sandbox_timeout')
+        app = rpc.RpcApplication(self.config, preflight_fn=lambda _: None)
+        with self.assertRaises(rpc.RpcError):
+            app.execute(self.body, self.key)
+        status = app.get_status(self.run_id, self.key)[1]
+        self.assertEqual(status['status'], 'failed')
+        self.assertTrue(status['cleanupVerified'])
+        self.backend.execute_reviewed.side_effect = Error('sandbox_cleanup_unverified')
+        body = {**self.body, 'revision': 2}
+        with self.assertRaises(rpc.RpcError):
+            app.execute(body, self.run_id + ':2')
+        uncertain = app.get_status(self.run_id, self.run_id + ':2')[1]
+        self.assertEqual(uncertain['status'], 'execution_unknown')
+        self.assertNotIn('cleanupVerified', uncertain)
+
+    def test_broker_mode_has_separate_enable_gate_and_never_uses_legacy_child(self):
+        from dataclasses import replace
+        config = replace(self.config, sandbox_policy=rpc.A1_BROKER_POLICY, enabled=True)
+        with self.assertRaises(rpc.RpcError) as error:
+            rpc.preflight(config)
+        self.assertEqual(error.exception.code, 'a1_broker_adapter_disabled')
+        config = replace(config, a1_broker_enabled=True)
+        runner = SimpleNamespace(SandboxError=Error, execute_controlled=Mock(return_value={'text': 'observed', 'toolCalls': 1, 'artifacts': []}))
+        with patch.object(rpc, '_CONTROL_RUNNER', runner), patch.object(rpc.subprocess, 'Popen') as legacy:
+            result = rpc.execute_a1({'params': {'execution': 'a1', 'goal': 'approved'}},
+                                    {**self.body['budget'], 'maxCostFen': 1500}, config, self.run_id, 1)
+            self.assertEqual(result['status'], 'completed')
+            self.assertEqual(runner.execute_controlled.call_args.args[1], self.body['budget'])
+            legacy.assert_not_called()
+            runner.execute_controlled.side_effect = Error('sandbox_cleanup_unverified')
+            with self.assertRaises(rpc.RpcError) as failure:
+                rpc.execute_a1({'params': {'execution': 'a1', 'goal': 'approved'}}, self.body['budget'], config, self.run_id, 1)
+            self.assertEqual(failure.exception.code, 'execution_outcome_unknown')
+            self.assertFalse(failure.exception.cleanup_verified)
 
 
 if __name__ == '__main__':

@@ -35,6 +35,7 @@ class SandboxConfig:
     max_pids: int = 32
     timeout_seconds: int = 30
     output_limit: int = 1_048_576
+    bwrap_executable: Path | None = None
 
 
 @dataclass
@@ -85,6 +86,22 @@ def _runtime_path(path: Path) -> Path:
     if runtime == Path(runtime.anchor) or runtime == Path.home() or runtime.as_posix() in {"/usr", "/usr/local", "/home", "/etc", "/var", "/tmp"}:
         raise SandboxError("sandbox_runtime_layout_invalid")
     return runtime
+
+
+def _bwrap_executable(config: SandboxConfig) -> str:
+    if config.bwrap_executable is not None:
+        path = _safe_path(config.bwrap_executable)
+        try:
+            info = path.stat()
+            if not path.is_file() or not os.access(path, os.X_OK) or info.st_mode & 0o6022 or info.st_uid not in {0, os.getuid()}:
+                raise SandboxError("sandbox_bwrap_unavailable")
+        except OSError:
+            raise SandboxError("sandbox_bwrap_unavailable") from None
+        return str(path)
+    binary = shutil.which("bwrap")
+    if not binary:
+        raise SandboxError("sandbox_bwrap_unavailable")
+    return binary
 
 
 def _cgroup_root(config: SandboxConfig) -> Path:
@@ -143,9 +160,7 @@ def preflight(config: SandboxConfig) -> dict:
     for name in ("reviewed_tool.py", "SOURCE.lock.json"):
         if not (worker / name).is_file():
             raise SandboxError("sandbox_reviewed_tool_unavailable")
-    bwrap = shutil.which("bwrap")
-    if not bwrap:
-        raise SandboxError("sandbox_bwrap_unavailable")
+    bwrap = _bwrap_executable(config)
     return {"ready": True, "backend": "delegated-cgroup-v2+bubblewrap", "network": "deny-all",
             "tools": sorted(_TOOLS), "cgroupRoot": str(root), "bwrap": bwrap,
             "independentDiskQuota": False}
@@ -269,9 +284,7 @@ def _mount_command(config: SandboxConfig, payload: bytes) -> tuple[list[str], by
         raise SandboxError("sandbox_runtime_layout_invalid")
     source = _safe_path(config.source_root)
     worker = Path(__file__).resolve().parent
-    bwrap = shutil.which("bwrap")
-    if not bwrap:
-        raise SandboxError("sandbox_bwrap_unavailable")
+    bwrap = _bwrap_executable(config)
     args = [bwrap, "--die-with-parent", "--new-session", "--unshare-user", "--unshare-pid",
             "--unshare-net", "--unshare-ipc", "--unshare-uts", "--cap-drop", "ALL"]
     for host in ("/usr", "/bin", "/lib", "/lib64"):
