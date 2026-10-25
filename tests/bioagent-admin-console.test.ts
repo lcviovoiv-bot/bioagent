@@ -239,7 +239,7 @@ describe("BioAgent admin console read API", () => {
 
   it("does not fabricate records for unsupported upstream management sections", async () => {
     const { db, superToken } = await setup();
-    for (const section of ["llm-metrics", "compactions", "invitations", "shared-drives", "notifications", "apps", "coupons", "prompt-debug", "evaluations", "enterprise-signal", "bms-signal"]) {
+    for (const section of ["llm-metrics", "compactions", "invitations", "shared-drives", "apps", "coupons", "prompt-debug", "evaluations", "enterprise-signal", "bms-signal"]) {
       const response = await getConsole(request(`/api/ops/biomni/console?section=${section}`, superToken));
       assert.equal(response.status, 200, section);
       const body = await response.json();
@@ -247,6 +247,42 @@ describe("BioAgent admin console read API", () => {
       assert.equal(body.rows.length, 0, section);
       assert.ok(body.notice.length > 0, section);
     }
+    await db.$disconnect();
+  });
+
+  it("reports recorded in-app notifications as partial without claiming external delivery", async () => {
+    const { db, superToken, user, suffix } = await setup();
+    const marker = `notification-facet-${suffix}`;
+    await db.notificationDelivery.create({ data: {
+      recipientUserId: user.id, eventKey: `${marker}-unread`, title: marker,
+      body: "PRIVATE_NOTIFICATION_BODY_MARKER",
+    } });
+    await db.notificationDelivery.create({ data: {
+      recipientUserId: user.id, eventKey: `${marker}-read`, title: marker,
+      body: "PRIVATE_NOTIFICATION_BODY_MARKER", readAt: new Date(),
+    } });
+    await db.notificationDelivery.create({ data: {
+      recipientUserId: user.id, eventKey: `other-${suffix}`, title: "different notification",
+      body: "PRIVATE_NOTIFICATION_BODY_MARKER",
+    } });
+    const response = await getConsole(request(`/api/ops/biomni/console?section=notifications&q=${encodeURIComponent(marker)}&take=5`, superToken));
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.availability, "partial");
+    assert.equal(body.source, "NotificationTemplate, NotificationDelivery");
+    assert.match(body.notice, /仅站内.*in-app recorded/);
+    assert.match(body.notice, /不包含邮件\/短信送达证据/);
+    assert.equal(body.total, 2);
+    assert.equal(body.rows.length, 2);
+    for (const row of body.rows) {
+      assert.equal(row.channel, "in_app");
+      assert.equal(row.status, "recorded");
+      assert.equal(row.recipientUserId, user.id);
+      assert.ok(row.eventKey.startsWith(marker));
+      assert.equal("body" in row, false);
+    }
+    assert.equal(body.rows.filter((row: { readAt: string | null }) => row.readAt === null).length, 1);
+    assert.equal(JSON.stringify(body).includes("PRIVATE_NOTIFICATION_BODY_MARKER"), false);
     await db.$disconnect();
   });
 
