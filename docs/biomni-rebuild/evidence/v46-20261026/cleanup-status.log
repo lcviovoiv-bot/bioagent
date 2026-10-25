@@ -5,3 +5,7 @@ acceptance_cgroup_removed
 temporary_provider_config_removed
 temporary_client_config_removed
 kernel.apparmor_restrict_unprivileged_userns = 1
+LoadState=not-found
+ActiveState=inactive
+MainPID=1381052
+ActiveState=active
