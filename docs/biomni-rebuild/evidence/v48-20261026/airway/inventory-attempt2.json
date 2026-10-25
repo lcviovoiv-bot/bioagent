@@ -1,0 +1,203 @@
+{
+  "tool": "airway-input-inventory",
+  "tool_version": "2.0.0",
+  "read_only": true,
+  "generated_at": "2026-10-25T23:04:25.998362+00:00",
+  "validated": false,
+  "production_ready": false,
+  "production_ready_note": "requires provenance_verified, which requires an independent trusted source manifest and a verified acquisition environment; neither exists",
+  "status": "invalid_structure",
+  "inputs": {
+    "counts": {
+      "path": "airway-v2-extract-schema/counts.tsv",
+      "format": "tsv",
+      "raw_bytes": 2287691,
+      "raw_sha256": "407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6",
+      "content_bytes": 2287691,
+      "content_sha256": "407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6",
+      "sha256": "407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6",
+      "bytes": 2287691,
+      "open_method": "fstat_identity",
+      "metrics_note": "raw_* = bytes/SHA256 of the file as received on disk (compressed for .gz), captured during the single pass the parser consumed; content_* = bytes/SHA256 of the logical plain-text stream parsed; open_method = the actual descriptor-open protection used by this platform; the descriptor is never re-traversed for hashing",
+      "lines": 63678,
+      "empty": false,
+      "truncated": false,
+      "id_column": "gene_id",
+      "n_genes": 63677,
+      "n_sample_columns": 8,
+      "sample_columns": [
+        "SRR1039508",
+        "SRR1039509",
+        "SRR1039512",
+        "SRR1039513",
+        "SRR1039516",
+        "SRR1039517",
+        "SRR1039520",
+        "SRR1039521"
+      ],
+      "gene_id_unique": true,
+      "duplicate_gene_ids": [],
+      "gene_id_format_violations": 0,
+      "value_checks": {
+        "negative": 0,
+        "decimal": 0,
+        "nonfinite": 0,
+        "missing": 0
+      },
+      "parse_errors": [],
+      "expected_genes": 63677,
+      "genes_match_target": true,
+      "expected_samples": 8,
+      "samples_match_target": true,
+      "errors": []
+    },
+    "metadata": {
+      "path": "airway-v2-extract-schema/metadata.tsv",
+      "format": "tsv",
+      "raw_bytes": 212,
+      "raw_sha256": "90139a8203e2a32996f671d8bcd2b4cc6b9f8ee2975abe92e682eb1434e6b7da",
+      "content_bytes": 212,
+      "content_sha256": "90139a8203e2a32996f671d8bcd2b4cc6b9f8ee2975abe92e682eb1434e6b7da",
+      "sha256": "90139a8203e2a32996f671d8bcd2b4cc6b9f8ee2975abe92e682eb1434e6b7da",
+      "bytes": 212,
+      "open_method": "fstat_identity",
+      "metrics_note": "raw_* = bytes/SHA256 of the file as received on disk (compressed for .gz), captured during the single pass the parser consumed; content_* = bytes/SHA256 of the logical plain-text stream parsed; open_method = the actual descriptor-open protection used by this platform; the descriptor is never re-traversed for hashing",
+      "lines": 9,
+      "empty": false,
+      "truncated": false,
+      "columns": [
+        "sample",
+        "group",
+        "celltype"
+      ],
+      "column_order_mapping": {
+        "sample": 0,
+        "group": 1,
+        "celltype": 2
+      },
+      "n_samples": 8,
+      "sample_ids_unique": true,
+      "duplicate_sample_ids": [],
+      "group_values_observed": [
+        "trt",
+        "untrt"
+      ],
+      "paired_units": 4,
+      "pairs_complete": 0,
+      "pairing_problems": [
+        "N61311:['trt', 'untrt']",
+        "N052611:['trt', 'untrt']",
+        "N080611:['trt', 'untrt']",
+        "N061011:['trt', 'untrt']"
+      ],
+      "sample_ids": [
+        "SRR1039508",
+        "SRR1039509",
+        "SRR1039512",
+        "SRR1039513",
+        "SRR1039516",
+        "SRR1039517",
+        "SRR1039520",
+        "SRR1039521"
+      ],
+      "expected_samples": 8,
+      "samples_match_target": true,
+      "errors": [
+        "invalid group values: SRR1039508=untrt, SRR1039509=trt, SRR1039512=untrt, SRR1039513=trt, SRR1039516=untrt",
+        "incomplete pairing: N61311:['trt', 'untrt'], N052611:['trt', 'untrt'], N080611:['trt', 'untrt'], N061011:['trt', 'untrt']"
+      ]
+    }
+  },
+  "source": {
+    "type": "bioconductor",
+    "declared_version": "airway-1.30.0",
+    "declared_license": "LGPL",
+    "declared_acquisition": "official-release-pinned-extraction-slurm-6385320",
+    "provenance_declaration_complete": true,
+    "independent_source_manifest": null,
+    "verified_environment": null,
+    "environment_verified": false,
+    "provenance_verified": false,
+    "verification": "unverified",
+    "note": "version/license/acquisition are caller DECLARATIONS, not verification; no independent trusted source manifest and no verified environment exist, so provenance remains unverified"
+  },
+  "release_contract": {
+    "contract_id": "airway-freeze-v2",
+    "release_id": "bioconductor-3.22-airway-1.30.0",
+    "package_version": "1.30.0",
+    "bioconductor_version": "3.22",
+    "target_genes": 63677,
+    "target_samples": 8,
+    "license": "LGPL",
+    "archive_sha256": "78f2179b25983313d5450876236f92b58c10d0845d62b7a832329e32c871cad1",
+    "rdata_member": "airway/data/airway.RData",
+    "rdata_sha256": "98d05e82867ae4bed92295eb8863ab6c1aa694876f2b29b455c30a559f801cd0",
+    "legacy_freeze": {
+      "contract_id": "airway-freeze-v1",
+      "genes": 64102,
+      "samples": 8,
+      "status": "superseded_unverified"
+    },
+    "design": "~ cell + dex",
+    "reference_level": "untrt",
+    "contrast": "trt_vs_untrt",
+    "shrinkage": "apeglm",
+    "thresholds": {
+      "padj_max_exclusive": 0.05,
+      "abs_shrunken_log2fc_min_exclusive": 1.0
+    },
+    "tolerances": {
+      "log2fc": 1e-06,
+      "padj": 1e-12
+    },
+    "derived_input_gate": "RData byte identity does not verify counts or metadata extraction; record an independently reproducible extraction/recompute binding before marking derived inputs source-verified or production-ready."
+  },
+  "source_member_check": {
+    "status": "matched",
+    "bytes": 5651312,
+    "sha256": "98d05e82867ae4bed92295eb8863ab6c1aa694876f2b29b455c30a559f801cd0",
+    "manifest_sha256": "98d05e82867ae4bed92295eb8863ab6c1aa694876f2b29b455c30a559f801cd0",
+    "source_member_identity_verified": true,
+    "derived_counts_metadata_verified": false,
+    "source_verified": false
+  },
+  "structure_target": {
+    "genes": 63677,
+    "samples": 8,
+    "pairs": 4,
+    "is_production_size": true,
+    "note": "verification target; not a goal the tool forces"
+  },
+  "sample_alignment": {
+    "checked": true,
+    "counts_samples": [
+      "SRR1039508",
+      "SRR1039509",
+      "SRR1039512",
+      "SRR1039513",
+      "SRR1039516",
+      "SRR1039517",
+      "SRR1039520",
+      "SRR1039521"
+    ],
+    "metadata_samples": [
+      "SRR1039508",
+      "SRR1039509",
+      "SRR1039512",
+      "SRR1039513",
+      "SRR1039516",
+      "SRR1039517",
+      "SRR1039520",
+      "SRR1039521"
+    ],
+    "set_matched": true,
+    "order_mismatch": false,
+    "mismatched_ids": [],
+    "misaligned": false
+  },
+  "errors": [],
+  "structural_errors": [
+    "invalid group values: SRR1039508=untrt, SRR1039509=trt, SRR1039512=untrt, SRR1039513=trt, SRR1039516=untrt",
+    "incomplete pairing: N61311:['trt', 'untrt'], N052611:['trt', 'untrt'], N080611:['trt', 'untrt'], N061011:['trt', 'untrt']"
+  ]
+}

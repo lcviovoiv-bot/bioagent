@@ -11,11 +11,14 @@ stopifnot(identical(dim(object), c(63677L, 8L)))
 counts <- assay(object, "counts")
 stopifnot(all(is.finite(counts)), all(counts >= 0), all(counts == floor(counts)),
           !anyDuplicated(rownames(counts)), !anyDuplicated(colnames(counts)))
-meta <- data.frame(sample_id = colnames(object), cell = as.character(colData(object)$cell),
-                   dex = as.character(colData(object)$dex), stringsAsFactors = FALSE)
-stopifnot(identical(meta$sample_id, colnames(counts)), nrow(meta) == 8L,
-          all(table(meta$cell, meta$dex) == 1L), length(unique(meta$cell)) == 4L,
-          setequal(unique(meta$dex), c("untrt", "trt")))
+meta <- data.frame(sample = colnames(object), group = as.character(colData(object)$dex),
+                   celltype = as.character(colData(object)$cell), stringsAsFactors = FALSE)
+stopifnot(identical(meta$sample, colnames(counts)), nrow(meta) == 8L,
+          all(table(meta$celltype, meta$group) == 1L), length(unique(meta$celltype)) == 4L,
+          setequal(unique(meta$group), c("untrt", "trt")))
+# Preserve the platform's frozen metadata vocabulary; the scientific contrast
+# remains dex trt versus untrt, with this explicit reversible mapping.
+meta$group <- ifelse(meta$group == "trt", "treated", "control")
 write.table(data.frame(gene_id = rownames(counts), counts, check.names = FALSE),
             file.path(args[[2]], "counts.tsv"), sep = "\t", quote = FALSE, row.names = FALSE,
             col.names = TRUE, eol = "\n", na = "NA")
@@ -25,5 +28,6 @@ capture.output(sessionInfo(), file = file.path(args[[2]], "extraction-session-in
 writeLines(c(paste0("R\t", getRversion()),
              paste0("SummarizedExperiment\t", packageVersion("SummarizedExperiment")),
              "datasetRelease\tBioconductor-3.22-airway-1.30.0", "genes\t63677", "samples\t8",
-             "pairs\t4", "analysis\tcanonical-extraction-only-no-DE"),
+             "pairs\t4", "groupMapping\tuntrt=control;trt=treated",
+             "analysis\tcanonical-extraction-only-no-DE"),
            file.path(args[[2]], "extraction-summary.tsv"))

@@ -1,0 +1,24 @@
+{
+  "contract": "airway-freeze-v2",
+  "scope": "official-source-to-canonical-input-to-independent-baseline",
+  "sourceMemberSha256": "98d05e82867ae4bed92295eb8863ab6c1aa694876f2b29b455c30a559f801cd0",
+  "countsSha256": "407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6",
+  "metadataSha256": "c6fa1a18ae2a9686754775b4fcb0f0029f74f4fed2252bb15536515dbc123ecd",
+  "extractionJob": 6385637,
+  "baselineJob": 6385890,
+  "scriptSha256": {
+    "scripts/biomni-audit/export-airway-v2.R": "4e05cee13c2e1038b86462cf107cb37704254a56aedc465f1fbc82384e30f02a",
+    "scripts/biomni-audit/airway-baseline-v2.R": "49555a5882d27bde961c9e42ef6ffadc10828501a30c066c77ec72d617d054cc"
+  },
+  "baselineResultsSha256": "4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27",
+  "baselineSignificantSha256": "e8c854a5cd80e9d39070bf62bed004be3b0bd51208d3dc8bf816364f1f25bcc1",
+  "observed": {
+    "genes": 63677,
+    "samples": 8,
+    "significant": 790,
+    "up": 436,
+    "down": 354
+  },
+  "fullA1ScientificEquivalence": false,
+  "productionReady": false
+}

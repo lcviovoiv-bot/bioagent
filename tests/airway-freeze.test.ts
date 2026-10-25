@@ -15,7 +15,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   AIRWAY_LOCK,
+  AIRWAY_LEGACY_FREEZE_V1,
   AIRWAY_MAX_INPUT_BYTES,
+  AIRWAY_RELEASE,
   AIRWAY_SAMPLES,
   AIRWAY_THRESHOLDS,
   airwayAcceptanceCriteria,
@@ -26,7 +28,7 @@ import {
   validateAirwayMetadata,
 } from "../src/lib/agent/airway-freeze";
 
-// 结构合法的小样例 —— 非真实 airway 64102 基因数据，仅用于校验结构/冻结逻辑。
+// 结构合法的小样例 —— 非真实 airway 数据，仅用于校验结构/冻结逻辑。
 const VALID_METADATA = [
   "sample,group,celltype,geo_id",
   "SRR1039508,control,N61311,GSM1275862",
@@ -65,13 +67,19 @@ describe("airway input lock", () => {
   it("locks the paired design formula and thresholds", () => {
     assert.equal(AIRWAY_LOCK.formula, "~ cell + dex");
     assert.equal(AIRWAY_LOCK.referenceLevel, "untrt");
-    assert.equal(AIRWAY_LOCK.nGenes, 64102);
+    assert.equal(AIRWAY_LOCK.nGenes, 63677);
+    assert.equal(AIRWAY_LOCK.license, "LGPL");
+    assert.equal(AIRWAY_RELEASE.packageVersion, "1.30.0");
+    assert.equal(AIRWAY_RELEASE.bioconductorVersion, "3.22");
+    assert.equal(AIRWAY_RELEASE.rdataSha256, "98d05e82867ae4bed92295eb8863ab6c1aa694876f2b29b455c30a559f801cd0");
+    assert.equal(AIRWAY_LEGACY_FREEZE_V1.nGenes, 64102);
+    assert.equal(AIRWAY_LEGACY_FREEZE_V1.status, "superseded_unverified");
     assert.equal(AIRWAY_THRESHOLDS.padjMax, 0.05);
     assert.equal(AIRWAY_THRESHOLDS.log2fcMinAbs, 1);
   });
 
   it("keeps the byte cap far above the locked dataset size yet finite", () => {
-    // 64102 基因 x 8 样本的真实矩阵约数 MB；上限 256 MiB 远高于它但仍是有界上限。
+    // 63677 基因 x 8 样本的真实矩阵约数 MB；上限 256 MiB 远高于它但仍是有界上限。
     assert.ok(AIRWAY_MAX_INPUT_BYTES > AIRWAY_LOCK.nGenes * AIRWAY_SAMPLES.length * 16);
     assert.equal(AIRWAY_MAX_INPUT_BYTES, 256 * 1024 * 1024);
   });
@@ -125,7 +133,7 @@ describe("airway input availability", () => {
     const prev = process.env.AIRWAY_INPUT_DIR;
     process.env.AIRWAY_INPUT_DIR = dir;
     try {
-      // 2-gene synthetic counts 结构不满足锁定 64102 基因 -> present_unverified，
+      // 2-gene synthetic counts 结构不满足锁定 63677 基因 -> present_unverified，
       // 绝不把"文件存在"当 available/verified。
       writeFileSync(join(dir, "airway_rawcounts.csv"), VALID_COUNTS);
       writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
@@ -133,7 +141,7 @@ describe("airway input availability", () => {
       assert.equal(out.kind, "present_unverified");
       if (out.kind === "present_unverified") {
         assert.equal(out.reason, "invalid_counts");
-        assert.match(out.detail, /64102/);
+        assert.match(out.detail, /63677/);
       }
     } finally {
       if (prev === undefined) delete process.env.AIRWAY_INPUT_DIR;
@@ -200,14 +208,14 @@ describe("airway metadata and counts validation", () => {
     const ragged = FULL_COUNTS.replace("ENSG00000000010,1,2,3,4,5,6,7,8", "ENSG00000000010,1,2,3");
     assert.match(validateAirwayCounts(ragged)!, /列数不一致/);
     const truncated = FULL_COUNTS.split("\n").slice(0, -1).join("\n");
-    assert.match(validateAirwayCounts(truncated)!, /应有表头 \+ 64102 个基因行/);
+    assert.match(validateAirwayCounts(truncated)!, /应有表头 \+ 63677 个基因行/);
     const duplicate = FULL_COUNTS.replace("ENSG00000000002,1,2", "ENSG00000000001,1,2");
     assert.match(validateAirwayCounts(duplicate)!, /重复 gene ID/);
     assert.match(validateAirwayCounts(FULL_COUNTS.replace(",1,2,3,4,5,6,7,8", ",9007199254740992,2,3,4,5,6,7,8"))!, /安全整数/);
   });
 
   it("treats the two-gene synthetic fixture as structural only", () => {
-    assert.match(validateAirwayCounts(VALID_COUNTS)!, /应有表头 \+ 64102 个基因行/);
+    assert.match(validateAirwayCounts(VALID_COUNTS)!, /应有表头 \+ 63677 个基因行/);
     const result = freezeAirwayInput({ counts: VALID_COUNTS, metadata: VALID_METADATA });
     assert.equal(result.kind, "blocked");
     if (result.kind === "blocked") assert.equal(result.reason, "invalid_counts");
@@ -224,6 +232,12 @@ describe("airway input freeze", () => {
       assert.equal(a.fingerprint, b.fingerprint);
       assert.match(a.fingerprint, /^[0-9a-f]{64}$/);
       assert.match(a.countsHash, /^[0-9a-f]{64}$/);
+      assert.equal(a.contractId, "airway-freeze-v2");
+      assert.equal(a.releaseId, "bioconductor-3.22-airway-1.30.0");
+      const legacyFingerprint = createHash("sha256")
+        .update(`airway-freeze-v1\n${a.countsHash}\n${a.metadataHash}\n`, "utf8")
+        .digest("hex");
+      assert.notEqual(a.fingerprint, legacyFingerprint, "v2 must invalidate legacy fingerprint semantics");
       // 结构合格只给 structuralVerified；来源/环境/production_ready 恒为 false。
       assert.equal(a.structuralVerified, true);
       assert.equal(a.sourceVerified, false);
