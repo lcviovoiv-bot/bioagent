@@ -340,11 +340,14 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
                                                run_id, revision, config.data_path)
             return {**result, "status": "completed", "completed": True}
         except runner.SandboxError as error:
+            proof = getattr(error, "cleanup_verified", False) is True
             if error.code == "sandbox_cleanup_unverified":
                 raise RpcError(409, "execution_outcome_unknown") from None
             if error.code == "sandbox_cancelled":
+                if not proof:
+                    raise RpcError(409, "execution_outcome_unknown") from None
                 raise RpcError(409, "execution_cancelled", cleanup_verified=True) from None
-            raise RpcError(502, error.code, cleanup_verified=True) from None
+            raise RpcError(502, error.code, cleanup_verified=proof) from None
     if config.sandbox_policy == TOOL_SANDBOX_POLICY:
         if params.get("execution") != "reviewed-upstream-tool":
             raise RpcError(503, "a1_model_execution_requires_separate_broker")

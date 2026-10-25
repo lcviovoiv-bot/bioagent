@@ -14,6 +14,25 @@ import a1_control_runner as runner
 
 
 class ControlRunnerTests(unittest.TestCase):
+    def test_real_backend_cleanup_exception_is_normalized_for_execute_and_cancel(self):
+        backend = runner._backend()
+        self.assertIsNot(backend.SandboxError, runner.SandboxError)
+        key = '00000000-0000-4000-8000-000000000049:1'
+        lease = runner._Lease()
+        lease.cgroup = Path('/owned/run-' + 'b' * 32)
+        with mock.patch.object(backend, '_kill_and_drain', side_effect=backend.SandboxError('sandbox_cleanup_unverified')):
+            with self.assertRaises(runner.SandboxError) as error:
+                runner._cleanup_run(Path('/owned'), lease.cgroup)
+            self.assertEqual(error.exception.code, 'sandbox_cleanup_unverified')
+            self.assertFalse(error.exception.cleanup_verified)
+            runner._RUNS[key] = lease
+            try:
+                with self.assertRaises(runner.SandboxError) as cancellation:
+                    runner.cancel(key)
+                self.assertEqual(cancellation.exception.code, 'sandbox_cleanup_unverified')
+                self.assertFalse(cancellation.exception.cleanup_verified)
+            finally:
+                runner._RUNS.pop(key, None)
     def test_proven_cleanup_is_idempotent_when_cancel_races_result(self):
         lease = runner._Lease()
         lease.event.set()

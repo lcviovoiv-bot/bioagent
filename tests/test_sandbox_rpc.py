@@ -180,6 +180,26 @@ class SandboxRpcTests(unittest.TestCase):
             self.assertEqual(failure.exception.code, 'execution_outcome_unknown')
             self.assertFalse(failure.exception.cleanup_verified)
 
+    def test_real_controller_backend_cleanup_error_persists_unknown_without_proof(self):
+        from dataclasses import replace
+        runner = rpc.control_runner()
+        backend = runner._backend()
+        config = replace(self.config, sandbox_policy=rpc.A1_BROKER_POLICY, enabled=True, a1_broker_enabled=True)
+        body = {**self.body, 'plan': {**self.body['plan'], 'params': {'execution': 'a1', 'goal': 'approved'}}}
+        def cleanup_failure(*args):
+            runner._cleanup_run(Path('/owned'), Path('/owned/run-' + 'b' * 32))
+        with patch.object(rpc, '_CONTROL_RUNNER', runner), \
+             patch.object(backend, '_kill_and_drain', side_effect=backend.SandboxError('sandbox_cleanup_unverified')), \
+             patch.object(runner, 'execute_controlled', side_effect=cleanup_failure):
+            app = rpc.RpcApplication(config, preflight_fn=lambda _: None)
+            for _ in range(2):
+                with self.assertRaises(rpc.RpcError) as error:
+                    app.execute(body, self.key)
+                self.assertEqual(error.exception.code, 'execution_outcome_unknown')
+            status = app.get_status(self.run_id, self.key)[1]
+            self.assertEqual(status['status'], 'execution_unknown')
+            self.assertNotIn('cleanupVerified', status)
+
 
 if __name__ == '__main__':
     unittest.main()

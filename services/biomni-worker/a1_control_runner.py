@@ -29,9 +29,10 @@ _APPROVED_TOOL_NAMES = {"find_restriction_sites", "pcr_simple"}
 
 
 class SandboxError(Exception):
-    def __init__(self, code: str):
+    def __init__(self, code: str, *, cleanup_verified: bool = False):
         super().__init__(code)
         self.code = code
+        self.cleanup_verified = cleanup_verified is True
 
 
 class _Lease:
@@ -204,13 +205,18 @@ def _cleanup_run(root: Path, run_group: Path) -> None:
     backend = _backend()
     # cgroup.kill is recursive. Require an aggregate populated=0 proof before
     # removing any of our unique descendants, then remove deepest-first.
-    backend._kill_and_drain(run_group)
-    owned = _owned_cgroups(root, run_group)
-    for path in owned:
-        if backend._populated(path):
-            raise SandboxError("sandbox_cleanup_unverified")
-    for path in owned:
-        backend._remove_empty_cgroup(path)
+    try:
+        backend._kill_and_drain(run_group)
+        owned = _owned_cgroups(root, run_group)
+        for path in owned:
+            if backend._populated(path):
+                raise SandboxError("sandbox_cleanup_unverified")
+        for path in owned:
+            backend._remove_empty_cgroup(path)
+    except Exception:
+        # The dynamically loaded backend has a DIFFERENT SandboxError class.
+        # Never let it escape into the RPC's generic ordinary-failure handler.
+        raise SandboxError("sandbox_cleanup_unverified") from None
 
 
 def _retire_run(lease: _Lease, root: Path, run_group: Path) -> None:
@@ -222,7 +228,7 @@ def _retire_run(lease: _Lease, root: Path, run_group: Path) -> None:
         if lease.cgroup == run_group:
             lease.cgroup = None
         if cancelled:
-            raise SandboxError("sandbox_cancelled")
+            raise SandboxError("sandbox_cancelled", cleanup_verified=True)
 
 
 def _clean_env(state_dir: Path) -> dict[str, str]:
@@ -414,17 +420,18 @@ def execute_controlled(plan: dict, budget: dict, sandboxConfig: Any, broker_clie
             # Cleanup must succeed before any result is accepted by the caller.
             _retire_run(lease, root, run_group)
             return result
-    except SandboxError:
+    except SandboxError as error:
         if run_group is not None:
             _retire_run(lease, Path(preflight["cgroupRoot"]), run_group)
+        error.cleanup_verified = lease.cleanup_verified
         raise
     except Exception as error:
         if run_group is not None:
             _retire_run(lease, Path(preflight["cgroupRoot"]), run_group)
         code = getattr(error, "code", None)
         if isinstance(code, str) and re.fullmatch(r"[a-z0-9_]{1,80}", code):
-            raise SandboxError(code) from None
-        raise SandboxError("sandbox_execution_failed") from None
+            raise SandboxError(code, cleanup_verified=lease.cleanup_verified) from None
+        raise SandboxError("sandbox_execution_failed", cleanup_verified=lease.cleanup_verified) from None
     finally:
         for fd in (gate_r, gate_w):
             if fd is not None:
@@ -478,5 +485,8 @@ def cancel(key: str) -> bool:
         lease.event.set()
         run_group = lease.cgroup
         if run_group is not None:
-            _backend()._kill_and_drain(run_group)
+            try:
+                _backend()._kill_and_drain(run_group)
+            except Exception:
+                raise SandboxError("sandbox_cleanup_unverified") from None
     return True
