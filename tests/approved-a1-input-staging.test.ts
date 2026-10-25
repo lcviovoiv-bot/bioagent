@@ -262,7 +262,7 @@ test("an approved A1 plan with input files verifies staging then fails closed (n
   }
 });
 
-test("adapter carries stagedInputs in the RPC body and refuses the in-process path with inputs", async () => {
+test("adapter refuses staged inputs before RPC until the real consumer exists", async () => {
   const { executeApprovedPlan } = await import("../services/biomni-worker/adapter");
   const stagedInputs = {
     schema: 1 as const, runId: "run-x", ownerId: "u", projectId: "p", inputHash: "a".repeat(64), revision: 1,
@@ -281,13 +281,12 @@ test("adapter carries stagedInputs in the RPC body and refuses the in-process pa
   await assert.rejects(executeApprovedPlan({ ...base, plan: { params: { execution: "native", biomniTool: "whatever" } } }), /staged_inputs_require_isolated_worker/);
   // execution:a1 with a native tool sneaking through the string check → refused.
   await assert.rejects(executeApprovedPlan({ ...base, plan: { biomniTool: "native.tool", params: { execution: "a1" } } }), /staged_inputs_require_isolated_worker/);
-  // A1 remote path: the RPC body must carry the stagedInputs identity-only list.
+  // The remote RPC contract does not consume these bytes yet. The adapter
+  // must refuse even if a caller bypasses the worker's staging guard.
   received.length = 0;
   await assert.rejects(
     executeApprovedPlan({ ...base, plan: { params: { execution: "a1", goal: "run it" } } }),
-    /tool_call_budget_enforcement_unavailable/,
+    /input_staging_adapter_unavailable/,
   );
-  assert.equal(received.length, 1);
-  assert.deepEqual(received[0].stagedInputs, stagedInputs.inputs.map(({ fileId, name, sha256, sizeBytes, isolation }) => ({ fileId, name, sha256, sizeBytes, isolation })));
-  assert.equal(JSON.stringify(received[0].stagedInputs).includes("hostPath"), false);
+  assert.equal(received.length, 0);
 });

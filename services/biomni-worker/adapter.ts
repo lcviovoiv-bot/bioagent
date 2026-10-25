@@ -121,6 +121,12 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
   if (input.stagedInputs?.inputs.length && effectiveInProcess) {
     throw new Error("staged_inputs_require_isolated_worker");
   }
+  // The current Python RPC contract does not consume stagedInputs. Refuse at
+  // this public adapter boundary too, so callers cannot bypass the worker's
+  // staging gate and submit a run whose input bytes would be ignored.
+  if (input.stagedInputs?.inputs.length) {
+    throw new Error("input_staging_adapter_unavailable");
+  }
   if (params.execution === "reviewed-upstream-tool") return executeReviewedTool(input);
   const toolName = effectiveToolName;
   if (toolName) {
@@ -159,10 +165,6 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
         // them read-only at the container alias; they can never be confused
         // with the writable plan params.
         ...(input.referenceMounts?.length ? { referenceMounts: input.referenceMounts.map(({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation }) => ({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation })) } : {}),
-        // WB5S: verified staged inputs travel under their own key (identity
-        // only). The isolated worker mounts the real bytes; a name in the
-        // prompt is never treated as a mount.
-        ...(input.stagedInputs?.inputs.length ? { stagedInputs: input.stagedInputs.inputs.map(({ fileId, name, sha256, sizeBytes, isolation }) => ({ fileId, name, sha256, sizeBytes, isolation })) } : {}),
       }),
     signal: input.signal,
     });
