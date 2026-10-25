@@ -536,7 +536,16 @@ export type BioAgentToolSchema = {
 
 /** Read-only tools by default; proposal-ready turns also expose A1 proposals. */
 export function biomniToolSchemas(options: { includeRouted?: boolean } = {}): BioAgentToolSchema[] {
-  return ALL_BIOAGENT_TOOLS.filter((t) => t.kind === "native" || options.includeRouted).map((t) => {
+  // Proposal-ready schemas expose only the EXPLICITLY declared routed tools
+  // (the hand-written A1 proposal surface), never the data-driven projection
+  // of the full locked source catalog. Dumping all ~200 projected tools into
+  // the model function schemas would blow past the contract's <128 budget and
+  // defeat the purpose of propose_official_biomni_research (which is the
+  // single routed entry point that resolves catalog names on demand).
+  const visible = options.includeRouted
+    ? BIOAGENT_TOOLS.filter((t) => t.kind === "native" || t.kind === "routed")
+    : ALL_BIOAGENT_TOOLS.filter((t) => t.kind === "native");
+  return visible.map((t) => {
     const properties: Record<string, unknown> = {};
     const required: string[] = [];
     for (const p of t.params) {
