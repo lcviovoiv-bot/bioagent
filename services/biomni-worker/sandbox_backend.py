@@ -404,7 +404,10 @@ def execute_reviewed(tool: str, args: dict, budget: dict, config: SandboxConfig,
                 _kill_and_drain(child)
                 raise SandboxError("sandbox_cancelled")
             # The wall clock begins before releasing the blocked bootstrap.
-            deadline = time.monotonic() + min(config.timeout_seconds, cpu_seconds)
+            # Wall time and cumulative CPU are independent budgets. Clamping
+            # wall time to CPU seconds makes the CPU gate unreachable under
+            # a one-core rate cap (and cancels I/O-bound work prematurely).
+            deadline = time.monotonic() + config.timeout_seconds
             _place_then_release(proc, child, gate_w)
         os.close(gate_w)
         gate_w = None
