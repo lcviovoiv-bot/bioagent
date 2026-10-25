@@ -3,6 +3,7 @@ import { computeRpcRequestDigest } from "./worker";
 import { collectReviewedResult, executeReviewedTool, prepareReviewedTool } from "./reviewed-adapter";
 import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
 import type { StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
+import { collectScientificOutputs, prepareScientificInputs, scientificDataPolicyEnabled, scientificDispatchReceipt, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 export type ApprovedExecution = {
   runId: string;
@@ -116,6 +117,7 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
       : typeof params.biomniTool === "string" ? params.biomniTool : "";
   const effectiveInProcess =
     (params.execution === "reviewed-upstream-tool" && !reviewedSandbox) || Boolean(effectiveToolName);
+  if (params.execution === "a1" && scientificDataPolicyEnabled() && effectiveInProcess) throw new Error("scientific_a1_requires_remote_executor");
   if (reviewedSandbox && input.referenceMounts?.length) throw new Error("sandbox_reference_mounts_unavailable");
   if (input.referenceMounts?.length && effectiveInProcess) {
     throw new Error("reference_mounts_require_isolated_worker");
@@ -126,12 +128,8 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
   if (input.stagedInputs?.inputs.length && effectiveInProcess) {
     throw new Error("staged_inputs_require_isolated_worker");
   }
-  // The current Python RPC contract does not consume stagedInputs. Refuse at
-  // this public adapter boundary too, so callers cannot bypass the worker's
-  // staging gate and submit a run whose input bytes would be ignored.
-  if (input.stagedInputs?.inputs.length && !reviewedSandbox) {
-    throw new Error("input_staging_adapter_unavailable");
-  }
+  const scientificData = params.execution === "a1" && scientificDataPolicyEnabled() && !effectiveInProcess;
+  if (input.stagedInputs?.inputs.length && !reviewedSandbox && !scientificData) throw new Error("input_staging_adapter_unavailable");
   if (params.execution === "reviewed-upstream-tool") {
     const sandboxPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim();
     if (!sandboxPolicy) return executeReviewedTool(input);
@@ -163,6 +161,22 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     const result = await executeRemoteApprovedPlan(remoteInput, { failClosedHttpOutcomes: true });
     return collectReviewedResult(input, prepared, result.text);
   }
+  if (scientificData) {
+    if (input.referenceMounts?.length) throw new Error("scientific_reference_mounts_unavailable");
+    const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
+    const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
+    if (!base || !token) throw new Error("a1_adapter_unconfigured");
+    const parsed = new URL(base);
+    if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") throw new Error("a1_adapter_requires_https");
+    const wireExtras = await prepareScientificInputs(input, input.stagedInputs, base, token);
+    const requestDigest = scientificWireRequestDigest(input, wireExtras, computeRpcRequestDigest);
+    await input.onEvent("scientific_remote_dispatch", scientificDispatchReceipt(input, wireExtras, requestDigest, computeRpcRequestDigest));
+    const result = await executeRemoteApprovedPlan(input, { wireExtras });
+    let artifacts: ExecutionResult["artifacts"];
+    try { artifacts = await collectScientificOutputs(input, result.artifacts ?? [], base, token); }
+    catch { throw new Error("a1_execution_outcome_unknown"); }
+    return { text: result.text, artifacts };
+  }
   const toolName = effectiveToolName;
   if (toolName) {
     const tool = biomniTool(toolName);
@@ -178,7 +192,7 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
   return executeRemoteApprovedPlan(input);
 }
 
-async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { failClosedHttpOutcomes?: boolean } = {}): Promise<ExecutionResult> {
+async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { failClosedHttpOutcomes?: boolean; wireExtras?: ScientificWireExtras } = {}): Promise<ExecutionResult> {
   const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
   const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
   if (!base || !token) throw new Error("a1_adapter_unconfigured");
@@ -204,6 +218,7 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
         // them read-only at the container alias; they can never be confused
         // with the writable plan params.
         ...(input.referenceMounts?.length ? { referenceMounts: input.referenceMounts.map(({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation }) => ({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation })) } : {}),
+        ...(options.wireExtras ?? {}),
       }),
     signal: input.signal,
     });
@@ -223,9 +238,9 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
     if (options.failClosedHttpOutcomes || !structured || !isRpcPreExecutionFailureCode(errorCode)) throw new Error("a1_execution_outcome_unknown");
     throw new Error(errorCode);
   }
-  let body: { status?: unknown; text?: unknown; artifacts?: unknown };
-  try { body = await response.json() as typeof body; }
-  catch { throw new Error("a1_execution_outcome_unknown"); }
+  const parsedBody = await readJsonLimited(response);
+  if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) throw new Error("a1_execution_outcome_unknown");
+  const body = parsedBody as { status?: unknown; text?: unknown; artifacts?: unknown };
   if (body.status !== "completed" || typeof body.text !== "string") throw new Error("a1_execution_outcome_unknown");
   if (body.artifacts !== undefined && (!Array.isArray(body.artifacts) || !body.artifacts.every(isArtifact))) throw new Error("a1_execution_outcome_unknown");
   const artifacts = Array.isArray(body.artifacts) ? body.artifacts.filter(isArtifact) : [];

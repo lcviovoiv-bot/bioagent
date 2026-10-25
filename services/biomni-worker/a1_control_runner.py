@@ -59,7 +59,8 @@ def _backend():
 
 
 def _validate_request(plan: Any, budget: Any, config: Any, broker_client_path: Path,
-                      run_id: str, revision: int, data_root: Path) -> tuple[str, str, dict[str, int], list[str]]:
+                      run_id: str, revision: int, data_root: Path, approved_inputs: dict | None = None,
+                      output_files: list[str] | None = None) -> tuple[str, str, dict[str, int], list[str], dict, list[str]]:
     if not isinstance(run_id, str) or not _RUN_ID.fullmatch(run_id):
         raise SandboxError("sandbox_run_id_invalid")
     if isinstance(revision, bool) or not isinstance(revision, int) or not 1 <= revision <= 1_000_000:
@@ -103,7 +104,27 @@ def _validate_request(plan: Any, budget: Any, config: Any, broker_client_path: P
     except OSError:
         raise SandboxError("sandbox_data_root_unavailable")
     approved = _approved_tools(params)
-    return goal.strip(), str(broker_client_path), {key: budget[key] for key in budget}, approved
+    inputs = approved_inputs or {}
+    if not isinstance(inputs, dict) or len(inputs) > 12:
+        raise SandboxError("sandbox_input_config_invalid")
+    normalized_inputs = {}
+    vault_root = (data_root / "approved-inputs" / "objects").absolute()
+    for alias, entry in inputs.items():
+        if not isinstance(alias, str) or not re.fullmatch(r"f_[A-Za-z0-9_-]{1,62}", alias) or not isinstance(entry, tuple) or len(entry) != 2:
+            raise SandboxError("sandbox_input_config_invalid")
+        path, digest = Path(entry[0]).absolute(), entry[1]
+        try:
+            path.relative_to(vault_root)
+            info = path.lstat()
+            if path.is_symlink() or not path.is_file() or info.st_nlink != 1 or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise ValueError
+        except (OSError, ValueError):
+            raise SandboxError("sandbox_input_config_invalid") from None
+        normalized_inputs[alias] = (str(path), digest)
+    outputs = output_files or []
+    if not isinstance(outputs, list) or len(outputs) > 16 or any(not isinstance(name, str) for name in outputs):
+        raise SandboxError("sandbox_output_manifest_invalid")
+    return goal.strip(), str(broker_client_path), {key: budget[key] for key in budget}, approved, normalized_inputs, outputs
 
 
 def _approved_tools(params: dict) -> list[str]:
@@ -285,7 +306,8 @@ def _drain(stream: Any, limit: int, chunks: list[bytes], overflow: threading.Eve
             overflow.set()
 
 
-def _parse_result(stdout: bytes, max_calls: int) -> dict[str, Any]:
+def _parse_result(stdout: bytes, max_calls: int, output_files: list[str] | None = None, scientific_enabled: bool = False) -> dict[str, Any]:
+    output_files = output_files or []
     for line in reversed(stdout.splitlines()):
         if not line.startswith(_OUTPUT_PREFIX):
             continue
@@ -296,18 +318,33 @@ def _parse_result(stdout: bytes, max_calls: int) -> dict[str, Any]:
         if (not isinstance(value, dict) or set(value) != {"text", "toolCalls", "artifacts", "scope"}
                 or not isinstance(value["text"], str) or len(value["text"].encode("utf-8")) > 1_000_000
                 or isinstance(value["toolCalls"], bool) or not isinstance(value["toolCalls"], int)
-                or not 0 <= value["toolCalls"] <= max_calls or value["artifacts"] != []
-                or value["scope"] != "broker-controlled-a1-no-input-mounts-no-artifact-export"):
+                or not 0 <= value["toolCalls"] <= max_calls
+                or not isinstance(value["artifacts"], list)
+                or any(not isinstance(a, dict) or set(a) != {"name", "mime", "size", "sha256", "path"} for a in value["artifacts"])
+                or [a["name"] for a in value["artifacts"]] != output_files
+                or value["scope"] != ("broker-controlled-a1-approved-inputs-artifact-export" if scientific_enabled else "broker-controlled-a1-no-input-mounts-no-artifact-export")):
             break
-        return {"text": value["text"], "toolCalls": value["toolCalls"], "artifacts": []}
+        return {"text": value["text"], "toolCalls": value["toolCalls"], "artifacts": value["artifacts"]}
     raise SandboxError("sandbox_result_invalid")
 
 
 def execute_controlled(plan: dict, budget: dict, sandboxConfig: Any, broker_client_path: Path,
-                       run_id: str, revision: int, data_root: Path) -> dict:
+                       run_id: str, revision: int, data_root: Path, *, approved_inputs: dict | None = None,
+                       output_files: list[str] | None = None, scientific_store: Any = None,
+                       scientific_context: dict | None = None) -> dict:
     """Run one approved A1 controller, with generated sessions below its aggregate cgroup."""
     backend = _backend()
-    goal, broker_path, safe_budget, approved_tools = _validate_request(plan, budget, sandboxConfig, broker_client_path, run_id, revision, data_root)
+    validated = _validate_request(plan, budget, sandboxConfig, broker_client_path, run_id, revision, data_root, approved_inputs, output_files)
+    if len(validated) == 4:  # compatibility for lifecycle tests injecting the old seam
+        goal, broker_path, safe_budget, approved_tools = validated
+        safe_inputs, safe_outputs = {}, []
+    else:
+        goal, broker_path, safe_budget, approved_tools, safe_inputs, safe_outputs = validated
+    scientific_enabled = scientific_context is not None
+    if scientific_enabled and scientific_store is None:
+        raise SandboxError("scientific_data_store_unavailable")
+    if safe_outputs and not scientific_enabled:
+        raise SandboxError("sandbox_output_manifest_invalid")
     key = f"{run_id}:{revision}"
     lease = _lease_for(key)
     run_group: Path | None = None
@@ -349,6 +386,8 @@ def execute_controlled(plan: dict, budget: dict, sandboxConfig: Any, broker_clie
                 "bwrapExecutable": broker_executable, "dataRoot": str(data_root),
                 "stateDir": str(state_dir), "timeoutSeconds": sandboxConfig.timeout_seconds,
                 "maxPids": sandboxConfig.max_pids, "approvedTools": approved_tools,
+                "approvedInputs": safe_inputs, "outputFiles": safe_outputs,
+                "scientificEnabled": scientific_enabled,
             }
             body = json.dumps(request, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
             if len(body) > 64_000:
@@ -416,9 +455,11 @@ def execute_controlled(plan: dict, budget: dict, sandboxConfig: Any, broker_clie
                 raise SandboxError(failure)
             if proc.returncode != 0:
                 raise SandboxError("sandbox_controller_failed")
-            result = _parse_result(b"".join(stdout_chunks), safe_budget["maxToolCalls"])
+            result = _parse_result(b"".join(stdout_chunks), safe_budget["maxToolCalls"], safe_outputs, scientific_enabled)
             # Cleanup must succeed before any result is accepted by the caller.
             _retire_run(lease, root, run_group)
+            if scientific_enabled:
+                result["artifacts"] = scientific_store.publish(scientific_context, result["artifacts"], state_dir / "exports", safe_outputs)
             return result
     except SandboxError as error:
         if run_group is not None:

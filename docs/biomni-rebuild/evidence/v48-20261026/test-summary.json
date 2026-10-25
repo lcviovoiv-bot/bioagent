@@ -1,0 +1,58 @@
+{
+  "linuxBatches": [
+    {
+      "group": "a1",
+      "tests": 54,
+      "pass": 53,
+      "skip": 1
+    },
+    {
+      "group": "sandbox",
+      "tests": 27,
+      "pass": 27
+    },
+    {
+      "group": "scientific",
+      "tests": 11,
+      "pass": 11
+    },
+    {
+      "group": "airway-followup",
+      "tests": 77,
+      "pass": 77
+    },
+    {
+      "group": "model-brokers",
+      "tests": 20,
+      "pass": 20
+    },
+    {
+      "group": "model-ledger",
+      "tests": 11,
+      "pass": 11
+    },
+    {
+      "group": "input-vault",
+      "tests": 7,
+      "pass": 7
+    }
+  ],
+  "nodeInitial": {
+    "tests": 44,
+    "pass": 43,
+    "skip": 1
+  },
+  "planLockPortability": {
+    "tests": 5,
+    "pass": 5
+  },
+  "typecheck": "passed-before-final-worker-fixes",
+  "liveCloud": "v48-scientific-result.json",
+  "note": "Initial Linux Airway parent-swap test failed; followup passes after deterministic injection correction; original log retained.",
+  "nodeFinal": {
+    "tests": 51,
+    "pass": 50,
+    "skip": 1
+  },
+  "review": "bounded advisor recheck closed original three findings; no new P1"
+}

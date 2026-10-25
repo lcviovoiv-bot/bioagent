@@ -40,8 +40,17 @@ def execute(request: dict) -> dict:
                          python_executable=Path(request['pythonExecutable']), runtime_root=runtime,
                          max_pids=request.get('maxPids', 32), timeout_seconds=request['timeoutSeconds'],
                          bwrap_executable=Path(request['bwrapExecutable']) if request.get('bwrapExecutable') else None)
+    raw_inputs = request.get('approvedInputs', {})
+    if not isinstance(raw_inputs, dict) or len(raw_inputs) > 12:
+        raise A1ControlError('a1_input_config_invalid')
+    approved_inputs = {}
+    for alias, entry in raw_inputs.items():
+        if (not isinstance(alias, str) or not isinstance(entry, list) or len(entry) != 2
+                or not isinstance(entry[0], str) or not isinstance(entry[1], str)):
+            raise A1ControlError('a1_input_config_invalid')
+        approved_inputs[alias] = (Path(entry[0]), entry[1])
     config = SessionConfig(base, Path(__file__).with_name('SOURCE.lock.json'),
-                           session_wall_seconds=request['timeoutSeconds'])
+                           approved_inputs=approved_inputs, session_wall_seconds=request['timeoutSeconds'])
     # Source package is loaded only from the fully verified immutable tree.
     spec = importlib.util.spec_from_file_location('biomni', source / 'biomni/__init__.py',
                                                   submodule_search_locations=[str(source / 'biomni')])
@@ -82,7 +91,18 @@ def execute(request: dict) -> dict:
         # it after applying the approved catalog, before any model invocation.
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             agent.configure()
-        bounded_goal = goal + '\nExecution environment: code runs only in an isolated /work directory; no network, host home or credentials. Do not invent input files. Return the observed result; use at least one execution block when computation is requested.'
+        input_hint = ''.join(f"\nApproved read-only input: /inputs/{alias} (sha256 {digest})" for alias, (_path, digest) in sorted(approved_inputs.items()))
+        output_files = request.get('outputFiles', [])
+        if not isinstance(output_files, list) or len(output_files) > 16:
+            raise A1ControlError('a1_output_manifest_invalid')
+        from a1_sandbox_session import _validated_artifact_names
+        try:
+            output_files = _validated_artifact_names(output_files) if output_files else []
+        except SessionError:
+            raise A1ControlError('a1_output_manifest_invalid') from None
+        output_hint = ('\nCreate each approved output artifact in /work with exactly these filenames: '
+                       + json.dumps(output_files, ensure_ascii=False) + '. Do not claim an artifact exists unless it was written there.') if output_files else ''
+        bounded_goal = goal + input_hint + output_hint + '\nExecution environment: code runs only in an isolated /work directory. Approved inputs, if listed above, are sealed read-only under /inputs. No network, host home or credentials. Do not invent input files. Return the observed result; use at least one execution block when computation is requested.'
         # Never echo model text, generated code or agent diagnostics into the
         # trusted runner's result channel. Only the final JSON below is emitted.
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -91,11 +111,17 @@ def execute(request: dict) -> dict:
         if len(text.encode('utf-8')) > 500_000:
             raise A1ControlError('a1_result_too_large')
         calls = counter.calls_used
+        export_dir = work / 'exports'
+        if output_files:
+            export_dir.mkdir(mode=0o700)
+            os.chmod(export_dir, 0o700)
+        exported = session.export_artifacts(output_files, export_dir) if output_files else {'artifacts': []}
+        artifacts = [{key: item[key] for key in ('name', 'mime', 'size', 'sha256', 'path')} for item in exported['artifacts']]
     finally:
         # A failed proof propagates, so no final result can precede cleanup.
         session.close()
-    return {'text': text, 'toolCalls': calls, 'artifacts': [],
-            'scope': 'broker-controlled-a1-no-input-mounts-no-artifact-export'}
+    return {'text': text, 'toolCalls': calls, 'artifacts': artifacts,
+            'scope': 'broker-controlled-a1-approved-inputs-artifact-export' if request.get('scientificEnabled') is True else 'broker-controlled-a1-no-input-mounts-no-artifact-export'}
 
 
 def main() -> int:

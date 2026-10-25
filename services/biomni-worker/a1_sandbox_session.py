@@ -8,6 +8,7 @@ control-plane broker must keep model credentials outside this session.
 from __future__ import annotations
 
 import hashlib
+import base64
 try:
     import fcntl
 except ImportError:  # Windows control-plane imports stay available for refusal/tests.
@@ -89,6 +90,23 @@ def _open_nofollow(path: Path) -> int:
         return result
     finally:
         os.close(current)
+
+
+def _open_directory_nofollow(path: Path) -> int:
+    """Open an absolute directory path without following any symlink component."""
+    if not path.is_absolute() or path.anchor != "/":
+        raise OSError("absolute POSIX directory required")
+    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_DIRECTORY", 0)
+    current = os.open("/", flags)
+    try:
+        for part in path.parts[1:]:
+            next_fd = os.open(part, flags, dir_fd=current)
+            os.close(current)
+            current = next_fd
+        return current
+    except BaseException:
+        os.close(current)
+        raise
 
 
 def _snapshot_input(alias: str, path: Path, expected: str) -> int:
@@ -474,6 +492,176 @@ class A1SandboxSession:
                 self.cancel()
                 raise
 
+    def export_artifacts(self, names: list[str] | tuple[str, ...], output_dir: Path) -> dict[str, Any]:
+        """Export requested /work basenames and stage them in a trusted private directory.
+
+        This terminal operation has its own fixed artifact limits and does not
+        consume the generated-code call budget. `output_dir` is supplied by the
+        trusted caller, never by a remote request. Returned paths are local
+        control-plane paths and must not be forwarded in RPC responses.
+        """
+        safe_names = _validated_artifact_names(names)
+        if not isinstance(output_dir, (str, os.PathLike)):
+            raise SessionError("a1_artifact_destination_invalid")
+        with self._lock:
+            if self._closed or self._cancelled.is_set():
+                raise SessionError("execution_cancelled")
+            if self._process is None or self._process.poll() is not None:
+                raise SessionError("sandbox_session_exited")
+            request_id = "export-" + uuid.uuid4().hex
+            chunk_bytes = min(ARTIFACT_CHUNK_BYTES, max(1, (self.max_output - 512) * 3 // 4))
+            request = json.dumps({"id": request_id, "action": "export", "names": safe_names,
+                                  "chunkBytes": chunk_bytes},
+                                 separators=(",", ":")).encode("utf-8") + b"\n"
+            artifacts: list[dict[str, Any]] = []
+            total = 0
+            writer_failure: list[BaseException] = []
+
+            def write_request() -> None:
+                try:
+                    assert self._process and self._process.stdin
+                    self._process.stdin.write(request)
+                    self._process.stdin.flush()
+                except BaseException as exc:
+                    writer_failure.append(exc)
+
+            writer = threading.Thread(target=write_request, daemon=True)
+            writer.start()
+            try:
+                if time.monotonic() >= self._session_deadline:
+                    raise SessionError("sandbox_session_wall_limit")
+                for name in safe_names:
+                    start = self._wait_frame(request_id, self._session_deadline)
+                    if start.get("type") == "artifact_error":
+                        raise SessionError("a1_artifact_export_failed")
+                    expected_mime = ARTIFACT_MIME_BY_EXT[os.path.splitext(name)[1]]
+                    if start != {"id": request_id, "type": "artifact_start", "name": name,
+                                 "mime": expected_mime}:
+                        raise SessionError("a1_artifact_protocol_invalid")
+                    data = bytearray()
+                    digest = hashlib.sha256()
+                    sequence = 0
+                    partial_seen = False
+                    while True:
+                        frame = self._wait_frame(request_id, self._session_deadline)
+                        if frame.get("type") == "artifact_error":
+                            raise SessionError("a1_artifact_export_failed")
+                        if frame.get("type") == "artifact_end":
+                            expected = {"id": request_id, "type": "artifact_end", "name": name,
+                                        "size": len(data), "sha256": digest.hexdigest()}
+                            if frame != expected:
+                                raise SessionError("a1_artifact_integrity_failed")
+                            break
+                        if (partial_seen or frame.get("type") != "artifact_chunk"
+                                or set(frame) != {"id", "type", "name", "sequence", "data"}
+                                or frame.get("name") != name or frame.get("sequence") != sequence
+                                or isinstance(frame.get("sequence"), bool)):
+                            raise SessionError("a1_artifact_protocol_invalid")
+                        encoded = frame.get("data")
+                        if not isinstance(encoded, str) or len(encoded) > 64 * 1024:
+                            raise SessionError("a1_artifact_protocol_invalid")
+                        try:
+                            chunk = base64.b64decode(encoded.encode("ascii"), validate=True)
+                        except (UnicodeEncodeError, ValueError):
+                            raise SessionError("a1_artifact_protocol_invalid") from None
+                        if (not chunk or len(chunk) > chunk_bytes
+                                or base64.b64encode(chunk).decode("ascii") != encoded):
+                            raise SessionError("a1_artifact_protocol_invalid")
+                        if len(chunk) < chunk_bytes:
+                            partial_seen = True
+                        sequence += 1
+                        if sequence > (ARTIFACT_MAX_FILE_BYTES + chunk_bytes - 1) // chunk_bytes:
+                            raise SessionError("a1_artifact_size_limit")
+                        if len(data) + len(chunk) > ARTIFACT_MAX_FILE_BYTES or total + len(data) + len(chunk) > ARTIFACT_MAX_TOTAL_BYTES:
+                            raise SessionError("a1_artifact_size_limit")
+                        data.extend(chunk)
+                        digest.update(chunk)
+                    total += len(data)
+                    artifacts.append({"name": name, "mime": expected_mime, "size": len(data),
+                                      "sha256": digest.hexdigest(), "data": bytes(data)})
+
+                done = self._wait_frame(request_id, self._session_deadline)
+                if done != {"id": request_id, "type": "artifact_done", "count": len(safe_names), "total": total}:
+                    raise SessionError("a1_artifact_protocol_invalid")
+                writer.join(timeout=0.1)
+                if writer.is_alive() or writer_failure:
+                    raise SessionError("sandbox_cleanup_unverified")
+                # Export is terminal: no artifact reaches a caller unless the
+                # entire execution cgroup has been killed and proven empty.
+                self._closed = True
+                self._terminate()
+                paths = self._stage_artifacts(artifacts, output_dir)
+                return {"status": "completed", "artifacts": paths}
+            except SessionError:
+                self._closed = True
+                self._cancelled.set()
+                try:
+                    self._terminate()
+                except SessionError:
+                    raise SessionError("sandbox_cleanup_unverified") from None
+                raise
+            except BaseException:
+                self._closed = True
+                self._cancelled.set()
+                try:
+                    self._terminate()
+                except SessionError:
+                    raise SessionError("sandbox_cleanup_unverified") from None
+                raise SessionError("a1_artifact_export_failed") from None
+
+    @staticmethod
+    def _stage_artifacts(artifacts: list[dict[str, Any]], output_dir: Path) -> list[dict[str, Any]]:
+        try:
+            destination = Path(os.path.abspath(os.fspath(output_dir)))
+            info = destination.lstat()
+            if (destination.is_symlink() or not destination.is_dir()
+                    or not hasattr(os, "geteuid") or info.st_uid != os.geteuid()
+                    or info.st_mode & 0o077):
+                raise SessionError("a1_artifact_destination_invalid")
+            dir_fd = _open_directory_nofollow(destination)
+        except SessionError:
+            raise
+        except OSError:
+            raise SessionError("a1_artifact_destination_invalid") from None
+        created: list[str] = []
+        result: list[dict[str, Any]] = []
+        try:
+            if os.fstat(dir_fd).st_uid != os.geteuid() or os.fstat(dir_fd).st_mode & 0o077:
+                raise SessionError("a1_artifact_destination_invalid")
+            opened = os.fstat(dir_fd)
+            if (opened.st_dev, opened.st_ino) != (info.st_dev, info.st_ino):
+                raise SessionError("a1_artifact_destination_invalid")
+            for artifact in artifacts:
+                name, data = artifact["name"], artifact["data"]
+                flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+                fd = os.open(name, flags, 0o600, dir_fd=dir_fd)
+                created.append(name)
+                try:
+                    view = memoryview(data)
+                    while view:
+                        written = os.write(fd, view)
+                        if written <= 0:
+                            raise OSError("short artifact write")
+                        view = view[written:]
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+                result.append({key: artifact[key] for key in ("name", "mime", "size", "sha256")}
+                              | {"path": str(destination / name)})
+            return result
+        except SessionError:
+            for name in created:
+                try: os.unlink(name, dir_fd=dir_fd)
+                except OSError: pass
+            raise
+        except OSError:
+            for name in created:
+                try: os.unlink(name, dir_fd=dir_fd)
+                except OSError: pass
+            raise SessionError("a1_artifact_stage_failed") from None
+        finally:
+            os.close(dir_fd)
+
     def cancel(self) -> None:
         self._cancelled.set()
         self._terminate()
@@ -526,3 +714,35 @@ class A1SandboxSession:
 
 
 MAX_RESPONSE_CHARS = 100_000
+ARTIFACT_MAX_COUNT = 16
+ARTIFACT_MAX_TOTAL_BYTES = 32 * 1024 * 1024
+ARTIFACT_MAX_FILE_BYTES = 16 * 1024 * 1024
+ARTIFACT_CHUNK_BYTES = 48 * 1024
+ARTIFACT_MIME_BY_EXT = {
+    ".csv": "text/csv", ".tsv": "text/tab-separated-values",
+    ".json": "application/json", ".txt": "text/plain",
+    ".png": "image/png", ".pdf": "application/pdf",
+}
+_ARTIFACT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
+
+
+def _validated_artifact_names(names: Any) -> list[str]:
+    if not isinstance(names, (list, tuple)) or not 1 <= len(names) <= ARTIFACT_MAX_COUNT:
+        raise SessionError("a1_artifact_manifest_invalid")
+    result: list[str] = []
+    devices = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
+               *(f"LPT{i}" for i in range(1, 10))}
+    for name in names:
+        if (not isinstance(name, str) or not _ARTIFACT_NAME.fullmatch(name)
+                or name in {".", ".."} or ".." in name or "/" in name or "\\" in name
+                or os.path.basename(name) != name):
+            raise SessionError("a1_artifact_name_invalid")
+        stem, ext = os.path.splitext(name)
+        if not stem or ext not in ARTIFACT_MIME_BY_EXT:
+            raise SessionError("a1_artifact_type_invalid")
+        if stem.split(".", 1)[0].upper() in devices:
+            raise SessionError("a1_artifact_name_invalid")
+        result.append(name)
+    if len(set(result)) != len(result):
+        raise SessionError("a1_artifact_manifest_invalid")
+    return result

@@ -30,10 +30,9 @@ import { blobRoot } from "@/lib/files";
  *
  * The snapshot carries IDENTITY ONLY (fileId/name/sha256/sizeBytes/isolation).
  * Host paths and proof booleans are never persisted and never accepted from a
- * caller. The real Linux mount into the isolated worker's data path belongs to
- * the worker (WB1S); until a verified consumer exists, non-empty staging fails
- * closed with `input_staging_adapter_unavailable` — a file name written into a
- * prompt is NOT a mount and must never be treated as one.
+ * caller. The selected approved-scientific-vault-v1 consumer transfers
+ * reverified bytes through the authenticated broker protocol; ordinary A1
+ * calls still fail closed because a file name in a prompt is not a mount.
  */
 
 export const STAGED_INPUTS_SNAPSHOT_SCHEMA = 1;
@@ -342,18 +341,20 @@ export function parseStagedInputs(raw: unknown): StagedInputsSnapshot | null {
  * ------------------------------------------------------------------ */
 
 /**
- * Default production gate for general staged inputs. There is NO verified Linux consumer that
- * mounts the real bytes into the isolated A1's project-private directory today,
- * so EVERY non-empty staged snapshot is refused with
- * `input_staging_adapter_unavailable`. A file name carried in a prompt is not a
- * mount; until the isolated worker (WB1S) mounts the verified bytes, refusing
- * is the only honest outcome. The fixed reviewed-inline consumer below is a
- * distinct byte-argument protocol, never permission to mount arbitrary files.
+ * Default production gate for general staged inputs. Non-empty snapshots
+ * require one of the explicitly selected, server-controlled consumers: the
+ * fixed reviewed-inline tool protocol or the approved scientific vault. The
+ * vault is independently gated by A1 mode and its environment policy.
  */
-export function approveStagedInputsOrThrow(snapshot: StagedInputsSnapshot, consumer?: "reviewed-inline-sandbox-v1"): void {
+export function approveStagedInputsOrThrow(snapshot: StagedInputsSnapshot, consumer?: "reviewed-inline-sandbox-v1" | "approved-scientific-vault-v1"): void {
   if (snapshot.inputs.length === 0) return;
   // This fixed consumer rereads the owned upload, verifies the frozen hash,
   // and sends bounded DNA bytes as stdin arguments, not a host path or mount.
   if (consumer === "reviewed-inline-sandbox-v1" && snapshot.inputs.length === 1) return;
+  // The selected A1 vault protocol is the only consumer allowed to receive
+  // arbitrary approved input bytes. Its adapter re-reads and verifies the
+  // owned uploads before HTTP and the RPC broker exposes them only inside the
+  // isolated project directory.
+  if (consumer === "approved-scientific-vault-v1") return;
   fail("input_staging_adapter_unavailable");
 }
