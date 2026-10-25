@@ -11,6 +11,7 @@ Main agent alone records decisions. Specialists return evidence; no secrets or s
 - Command/artifacts: standalone script uploaded to a new user-owned directory, invoked by existing system Python within ft_test; command, source hash, job/node, raw output and JSON to be recorded after execution.
 - Independent critique: advisor required prior live-process observation, bounded synthetic descendants, explicit fallback evidence and separation from aggregate cgroup claims. Design read-only reviewer confirmed existing unshare support. No capability flags or production settings may be changed.
 - Decision: inconclusive/pending actual execution. Even a pass proves only this synthetic lifecycle boundary; aggregate CPU/memory/PID limits, filesystem/network policy, scientific provenance and complete A1 execution remain unaccepted.
+- First attempt: Slurm6335752 failed1:0 before report persistence. System Python3.7 raises ValueError when finally calls communicate() a second time on an already-drained/closed pipe. This is a probe compatibility failure, not an isolation pass or counterexample. Preserve the traceback. New reason for one rerun: track whether streams were already drained and avoid the second communicate; acceptance and synthetic payload unchanged. Distributed CRLF source normalizes to the committed LF SHA; record both hashes.
 
 ## R-001: Airway official A1 versus independent R baseline
 

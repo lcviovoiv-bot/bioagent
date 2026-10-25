@@ -74,6 +74,7 @@ def run_case(mode):
            '--payload', 'init', token, mode]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     observed = []
+    drained = False
     result = {'mode': mode, 'observed_before_trigger': [], 'fallback_killed': []}
     try:
         deadline = time.monotonic() + 3
@@ -95,6 +96,7 @@ def run_case(mode):
                 proc.kill()
             try:
                 stdout, stderr = proc.communicate(timeout=6)
+                drained = True
             except subprocess.TimeoutExpired:
                 result['status'] = 'failed_timeout'
                 proc.kill()
@@ -124,10 +126,13 @@ def run_case(mode):
                     result['fallback_killed'].append(p)
                 except ProcessLookupError:
                     pass
-        try:
-            proc.communicate(timeout=2)
-        except subprocess.TimeoutExpired:
-            result['cleanup_pipe_timeout'] = True
+        if not drained:
+            try:
+                stdout, stderr = proc.communicate(timeout=2)
+                result.setdefault('stdout', stdout)
+                result.setdefault('stderr', stderr)
+            except subprocess.TimeoutExpired:
+                result['cleanup_pipe_timeout'] = True
     return result
 
 
