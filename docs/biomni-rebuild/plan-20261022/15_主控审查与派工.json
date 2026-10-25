@@ -6033,6 +6033,16 @@
     "hpc_agent_health": "not_confirmed_old_pid_absent",
     "ack_policy": "PR_exists_does_not_supply_missing_worktree_or_ack",
     "production_changes": false,
-    "downloads_or_installs": false
+    "downloads_or_installs": false,
+    "tianhe_test_jobs": [
+      6331628,
+      6331919
+    ],
+    "compute_node_userns": "passed",
+    "compute_node_whole_tree_enforcement": "not_proven",
+    "real_source_lock": "passed",
+    "real_module_direct_budget_hook": "passed_without_agent_go",
+    "billing_local_owned_pg": "Go_and_HTTP_contract_passed_TS_chain_not_executed",
+    "latest_evidence_document": "64_天河计算节点实测与门禁.md"
   }
 }
