@@ -1,7 +1,7 @@
 import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -17,6 +17,14 @@ import {
 
 const root = mkdtempSync(join(tmpdir(), "sqlite-additive-"));
 const script = join(process.cwd(), "deploy/tencent-cloud/ensure-sqlite-additive.sh");
+const bash =
+  process.env.BIOGENIUS_TEST_BASH ??
+  (process.platform === "win32"
+    ? [
+        join(process.env.ProgramFiles ?? "C:\\Program Files", "Git", "bin", "bash.exe"),
+        join(process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "Git", "bin", "bash.exe"),
+      ].find(existsSync) ?? "bash"
+    : "bash");
 
 after(() => {
   rmSync(root, { recursive: true, force: true });
@@ -48,6 +56,12 @@ function executor(db: DatabaseSync): SqliteExecutor {
       db.exec(sql);
     },
   };
+}
+
+function bashPath(path: string): string {
+  if (process.platform !== "win32") return path;
+  const drivePath = /^([a-z]):[\\/](.*)$/i.exec(path);
+  return drivePath ? `/${drivePath[1]?.toLowerCase()}/${drivePath[2]?.replaceAll("\\", "/")}` : path;
 }
 
 describe("AnalysisPlan.species additive sqlite", () => {
@@ -105,13 +119,13 @@ describe("AnalysisPlan.species additive sqlite", () => {
   });
 
   it("resolves a relative sqlite URL the way Prisma does", () => {
-    const resolved = execFileSync("bash", [script, "--resolve"], {
+    const resolved = execFileSync(bash, [bashPath(script), "--resolve"], {
       env: { ...process.env, APP_DIR: "/opt/biogenius/app", DATABASE_URL: "file:./dev.db?connection_limit=1" },
       encoding: "utf8",
     }).trim();
     assert.equal(resolved, "/opt/biogenius/app/prisma/dev.db");
 
-    const absolute = execFileSync("bash", [script, "--resolve"], {
+    const absolute = execFileSync(bash, [bashPath(script), "--resolve"], {
       env: { ...process.env, DATABASE_URL: "file:///tmp/biogenius.db" },
       encoding: "utf8",
     }).trim();
@@ -121,7 +135,7 @@ describe("AnalysisPlan.species additive sqlite", () => {
   it("applies the shell script idempotently and preserves rows", () => {
     const { path, db } = openLegacyDb("shell.db");
     db.close();
-    const first = execFileSync("bash", [script, path], { encoding: "utf8" });
+    const first = execFileSync(bash, [bashPath(script), bashPath(path)], { encoding: "utf8" });
     assert.match(first, /added AnalysisPlan\.species rows=1/);
     assert.match(first, /skip Project\.species/);
 
@@ -137,7 +151,7 @@ describe("AnalysisPlan.species additive sqlite", () => {
     check.exec(`UPDATE "AnalysisPlan" SET species = 'mouse' WHERE id = 'plan_old'`);
     check.close();
 
-    const second = execFileSync("bash", [script, path], { encoding: "utf8" });
+    const second = execFileSync(bash, [bashPath(script), bashPath(path)], { encoding: "utf8" });
     assert.match(second, /ok AnalysisPlan\.species/);
     assert.doesNotMatch(second, /added AnalysisPlan\.species/);
     const again = new DatabaseSync(path);
@@ -148,6 +162,7 @@ describe("AnalysisPlan.species additive sqlite", () => {
 
   it("adds the column through Prisma on a database that already has rows", async () => {
     const path = join(root, "prisma.db");
+    new DatabaseSync(path).close();
     // Use the locally installed Prisma CLI instead of npx.cmd so the test
     // runs consistently on Windows and Unix without resolving a shell shim.
     execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], {
@@ -187,7 +202,11 @@ describe("AnalysisPlan.species additive sqlite", () => {
     const { path, db } = openLegacyDb("reject.db");
     db.close();
     assert.throws(
-      () => execFileSync("bash", [script, path], { env: { ...process.env, SQL_FILE: bad }, encoding: "utf8" }),
+      () =>
+        execFileSync(bash, [bashPath(script), bashPath(path)], {
+          env: { ...process.env, SQL_FILE: bashPath(bad) },
+          encoding: "utf8",
+        }),
       /non-additive/,
     );
     const check = new DatabaseSync(path);
