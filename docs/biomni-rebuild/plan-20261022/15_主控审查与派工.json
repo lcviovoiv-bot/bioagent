@@ -6018,5 +6018,21 @@
     "scientific_acceptance": false,
     "G0": "pending_self_hosted_runner",
     "note": "Changed code blobs/modes verified; local plan tree is not whole remote tree. PR272 temporarily referenced source tests before adjacent PR273 added them; both skip-ci, no intermediate run claimed."
+  },
+  "v40_delivery_review": {
+    "date": "2026-10-25",
+    "main_sha": "88d5cf4d7eb0fee9986b3e63605c16534a668440",
+    "document": "63_V40天河证据复核与续派.md",
+    "status": "partial_evidence_review_not_final_acceptance",
+    "wb7s_head": "7491120c044f2678a92652e67c3bc01f35cf0972",
+    "wb7s_baseline": "executed_63677x8_790_significant",
+    "wb7s_scientific_acceptance": "inconclusive_dimension_and_candidate_gates_open",
+    "deepseek_auth": "models_http_200_via_temporary_loopback_ssh_bridge_no_inference",
+    "a1_import": "passed_from_existing_source_directory",
+    "login_node_isolation": "userns_denied_cgroup_not_writable",
+    "hpc_agent_health": "not_confirmed_old_pid_absent",
+    "ack_policy": "PR_exists_does_not_supply_missing_worktree_or_ack",
+    "production_changes": false,
+    "downloads_or_installs": false
   }
 }
