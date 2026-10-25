@@ -29,12 +29,20 @@ from urllib.parse import urlsplit
 MAX_BODY_BYTES = 1_048_576
 MAX_RESULT_BYTES = 1_048_576
 MAX_LOG_BYTES_PER_STREAM = 1_048_576
-# A1 executes arbitrary code through run_python_repl and exposes no exact
-# per-tool invocation hook. Keep the public worker fail-closed until the pinned
-# upstream boundary can enforce this budget rather than estimate it.
+# The locked biomni.agent.A1 funnels every <execute> code round through
+# biomni/utils.run_with_timeout at exactly four call sites (a1.py:1492 R,
+# 1505 CLI, 1509 Bash, 1517 Python). a1_executor.py installs a counting hook on
+# that single choke point, so the tool count is observable from an execution
+# hook, not caller self-report. The declaration stays False until that hook has
+# been verified against the real A1 on the restricted Linux runtime (never a
+# Windows fixture); the hook itself is unit-tested in test_a1_execution_limits.
 A1_TOOL_CALL_COUNTER_SUPPORTED = False
-# The current process group is not a proof against A1 descendants that call
-# setsid(). Keep execution blocked until every run has a verifiable boundary.
+# A1 runs Python via in-process exec() (support_tools.py:31) and Bash/R via
+# subprocess(shell=True); a descendant that calls setsid() escapes a killpg()
+# on the executor's process group. Whole-tree exit is only provable with a
+# cgroup-scoped kill (systemd cgroup v2), which is not configured/verified on
+# this host. Keep execution blocked until every run has that verifiable
+# boundary.
 A1_PROCESS_TREE_EXIT_PROVEN = False
 RUN_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)
 HASH_RE = re.compile(r"^[0-9a-f]{64}$", re.I)
@@ -184,6 +192,36 @@ def verify_source_lock(source_root: Path) -> None:
         raise RpcError(503,'biomni_source_lock_mismatch') from None
 
 
+def parse_result_marker(output: bytes) -> dict[str, Any] | None:
+    """Return the last ``BIOMNI_RESULT:`` payload dict from child stdout, if any."""
+    for line in reversed(output.splitlines()):
+        if line.startswith(b"BIOMNI_RESULT:"):
+            try:
+                payload = json.loads(line[len(b"BIOMNI_RESULT:"):].decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                return None
+            if isinstance(payload, dict) and isinstance(payload.get("text"), str):
+                return payload
+            return None
+    return None
+
+
+def enforce_tool_call_budget(reported_tool_calls: Any, budget: dict[str, int]) -> None:
+    """Reject when the hook-observed code-execution count exceeds the approved budget.
+
+    ``reported_tool_calls`` must come from the a1_executor execution hook (the
+    ``BIOMNI_RESULT`` marker), never from the caller. The request-level
+    ``maxToolCalls`` is a caller-declared cap, not a measured count.
+    """
+    max_calls = budget.get("maxToolCalls")
+    if not isinstance(reported_tool_calls, int) or isinstance(reported_tool_calls, bool):
+        raise RpcError(502, "tool_call_count_unavailable")
+    if not isinstance(max_calls, int) or isinstance(max_calls, bool) or max_calls < 1:
+        raise RpcError(502, "tool_call_budget_invalid")
+    if reported_tool_calls > max_calls:
+        raise RpcError(502, "tool_call_budget_exceeded")
+
+
 def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run_id: str, revision: int) -> dict[str, Any]:
     """Run one pinned A1 invocation in a killable child within the systemd cgroup."""
     params = plan.get("params") if isinstance(plan.get("params"), dict) else {}
@@ -288,17 +326,17 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
         output = bytes(stdout_capture)
         if len(output) > MAX_RESULT_BYTES:
             raise RpcError(502, "a1_result_too_large")
+        if code == 2:
+            # Child observed more code-execution rounds than maxToolCalls and
+            # terminated early via the counting hook (a1_executor.py).
+            raise RpcError(502, "tool_call_budget_exceeded")
         if code != 0:
             raise RpcError(502, "a1_execution_failed")
-        for line in reversed(output.splitlines()):
-            if line.startswith(b"BIOMNI_RESULT:"):
-                try:
-                    result = json.loads(line[len(b"BIOMNI_RESULT:"):].decode("utf-8"))
-                except (UnicodeDecodeError, json.JSONDecodeError):
-                    break
-                if isinstance(result, dict) and isinstance(result.get("text"), str):
-                    return {"status": "completed", "text": result["text"][:MAX_RESULT_BYTES], "artifacts": []}
-        raise RpcError(502, "a1_result_missing")
+        result = parse_result_marker(output)
+        if result is None:
+            raise RpcError(502, "a1_result_missing")
+        enforce_tool_call_budget(result.get("toolCalls"), budget)
+        return {"status": "completed", "text": result["text"][:MAX_RESULT_BYTES], "artifacts": []}
 
 
 Executor = Callable[[dict[str, Any], dict[str, int], Config, str, int], dict[str, Any]]

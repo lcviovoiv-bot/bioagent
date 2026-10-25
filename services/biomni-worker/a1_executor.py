@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import sys
+import threading
 from importlib.machinery import ModuleSpec
 from pathlib import Path
 
@@ -41,6 +42,47 @@ def verify_source_lock(source_root: Path, lock_path: Path | None = None) -> None
         raise RuntimeError("biomni_source_lock_mismatch") from None
 
 
+class ToolCallBudgetExceeded(RuntimeError):
+    """Raised by the execution hook when code-execution rounds exceed the budget.
+
+    The tool count is observed by the hook, never reported by the caller or by
+    the LLM. ``count`` is the real number of ``run_with_timeout`` invocations.
+    """
+
+    def __init__(self, count: int, max_calls: int):
+        self.count = count
+        self.max_calls = max_calls
+        super().__init__(f"tool_call_budget_exceeded:{count}:{max_calls}")
+
+
+def install_tool_call_counter(a1_module, max_tool_calls: int) -> dict:
+    """Wrap ``a1_module.run_with_timeout`` to count every real code-execution round.
+
+    The locked ``biomni.agent.A1`` (``biomni/agent/a1.py``) funnels every
+    ``<execute>`` block through ``run_with_timeout`` at exactly four call sites
+    (R at a1.py:1492, CLI at 1505, Bash at 1509, Python at 1517). Because the
+    ``execute`` node resolves ``run_with_timeout`` from the module namespace at
+    call time, patching the module attribute before ``agent.go`` observes every
+    real execution round without copying or modifying the upstream agent.
+
+    Returns a mutable ``{"count": int}`` state shared with the wrapper.
+    """
+    state = {"count": 0}
+    lock = threading.Lock()
+    original = a1_module.run_with_timeout
+
+    def counted_run_with_timeout(func, args=None, kwargs=None, timeout=600):
+        with lock:
+            state["count"] += 1
+            count = state["count"]
+        if count > max_tool_calls:
+            raise ToolCallBudgetExceeded(count, max_tool_calls)
+        return original(func, args=args, kwargs=kwargs, timeout=timeout)
+
+    a1_module.run_with_timeout = counted_run_with_timeout
+    return state
+
+
 def main() -> int:
     try:
         request = json.load(sys.stdin)
@@ -72,14 +114,25 @@ def main() -> int:
         sys.modules["biomni"] = package
         spec.loader.exec_module(package)
         from biomni.agent import A1
+        import biomni.agent.a1 as a1_module
+
+        max_tool_calls = budget["maxToolCalls"]
+        counter = install_tool_call_counter(a1_module, max_tool_calls)
 
         # In the pinned A1 API, any non-None list skips both data-lake and
         # benchmark download branches. An empty list therefore disables fetches.
         agent = A1(path=str(data_path), expected_data_lake_files=[])
-        _logs, answer = agent.go(goal)
+        try:
+            _logs, answer = agent.go(goal)
+        except ToolCallBudgetExceeded as error:
+            print(f"BIOMNI_TOOL_BUDGET_EXCEEDED:{error.count}:{error.max_calls}", file=sys.stderr)
+            return 2
         if not isinstance(answer, str):
             answer = str(answer)
-        print("BIOMNI_RESULT:" + json.dumps({"text": answer}, ensure_ascii=False, separators=(",", ":")))
+        print(
+            "BIOMNI_RESULT:"
+            + json.dumps({"text": answer, "toolCalls": counter["count"]}, ensure_ascii=False, separators=(",", ":"))
+        )
         return 0
     except BaseException as error:
         # The parent ignores diagnostics and returns a stable error code.
