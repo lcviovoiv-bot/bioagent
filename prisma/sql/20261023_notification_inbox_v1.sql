@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS "NotificationTemplate" (
     "key" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "body" TEXT NOT NULL,
-    "enabled" BOOLEAN NOT NULL DEFAULT 1,
+    "enabled" BOOLEAN NOT NULL DEFAULT true,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL
 );
@@ -24,9 +24,7 @@ CREATE TABLE IF NOT EXISTS "NotificationDelivery" (
     "title" TEXT NOT NULL,
     "body" TEXT NOT NULL,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "readAt" DATETIME,
-    CHECK ("channel" = 'in_app'),
-    CHECK ("status" = 'recorded')
+    "readAt" DATETIME
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "NotificationDelivery_recipientUserId_eventKey_key" ON "NotificationDelivery"("recipientUserId", "eventKey");
 CREATE INDEX IF NOT EXISTS "NotificationDelivery_recipientUserId_createdAt_id_idx" ON "NotificationDelivery"("recipientUserId", "createdAt", "id");
