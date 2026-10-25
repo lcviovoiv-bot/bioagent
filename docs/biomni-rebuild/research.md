@@ -2,6 +2,14 @@
 
 Main agent alone records decisions. Specialists return evidence; no secrets or sensitive raw data.
 
+## R-005: approved data/artifact chain and versioned scientific provenance
+
+- Scope: extend the reviewed V46 boundary to authenticated staged input receipts, sealed read-only input aliases and bounded exported artifacts; add durable per-run model reservation primitives. Default unsupported consumers stay refused. User authorizes required dependency installation and asks to solve blockers autonomously; no global HPC/controller/service changes or production switch before complete acceptance.
+- Frozen software cases: owner/project/run/revision/inputHash/filehash bindings, exact idempotency, quota-before-write, symlink/hardlink/path traversal refusal, immutable sealed consumption, bounded export hash/size verification, no child authority over authentication/billing/cleanup; persistent model reservations survive restart/timeout, duplicate requests never resend provider, missing usage never contributes zero. Fixtures do not establish OS/provider/scientific acceptance.
+- Scientific provenance hypothesis: existing Tianhe airway.RData may be byte-identical to data/airway.RData in the official Bioconductor3.22 airway1.30.0 source archive, selected for its R4.5/SummarizedExperiment1.40 lineage. One archive/version comparison first, preserve non-match; no broad package/version sweep. Match requires exact file bytes/hash, not merely GEO paper or dimensions. No DE refit, tolerance or target-count change until provenance and versioned-freeze amendment receive independent critique. Current64102 target and earlier63677 observation remain recorded.
+- Runtime plan: inspect available Linux hosts/read-only resource capacity; obtain only required private R dependencies if feasible. Cloud available memory observed~1148MiB with 8.3GiB disk free; any analysis confined below a dedicated unit's memory/process/CPU caps. Existing production application remains untouched. Bioserver LAN alias read-only SSH attempt timed out; Tianhe ordinary account still lacks the required resource delegate. No network or shared Slurm reconfiguration.
+- Decisions/results: pending implementation and targeted real-host evidence. Ledger is main-agent-only; negative acquisition/version/contract results remain alongside successful cases. Source receipts and held criteria must precede any scientific completion claim.
+
 ## R-004: live delegated resource acceptance and model/control split
 
 - Authorized scope: user requests real resource and complete execution acceptance, A1 credential broker separation, and production activation after acceptance. Preserve existing production app changes; never reset or overwrite its dirty tree.
