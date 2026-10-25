@@ -1,0 +1,111 @@
+{
+  "date": "2026-10-25",
+  "timezone": "Asia/Shanghai",
+  "main_sha": "88d5cf4d7eb0fee9986b3e63605c16534a668440",
+  "wb7s_reviewed_head": "7491120c044f2678a92652e67c3bc01f35cf0972",
+  "method": "read_only_remote_probes_and_local_isolated_worktree_validation",
+  "remote_alias": "csns-th",
+  "observed_login_node": "ln3",
+  "r_environment": {
+    "prefix": "~/biomni-e1/mamba-root/envs/r_bio",
+    "R": "4.5.3",
+    "DESeq2": "1.50.2",
+    "apeglm": "1.32.0",
+    "SummarizedExperiment": "1.40.0",
+    "airway_package_installed": false,
+    "saved_object": {
+      "path": "~/t22-smoke/airway-data/airway.RData",
+      "class": "RangedSummarizedExperiment",
+      "dimensions": [
+        63677,
+        8
+      ],
+      "sha256": "98d05e82867ae4bed92295eb8863ab6c1aa694876f2b29b455c30a559f801cd0",
+      "source_version_verified": false,
+      "counts_nonnegative_integer": true,
+      "gene_ids_unique": true,
+      "sample_ids_match_frozen_eight": true,
+      "cell_dex_pairs": "four_cells_each_one_trt_one_untrt",
+      "metadata_fields": []
+    }
+  },
+  "baseline_complete_results_sha256": "fcc2c5260c1e6040240d69601d03842e7b4883ad6955b9985887c660fc36e219",
+  "deepseek": {
+    "authenticated_models_http_status": 200,
+    "client_library_httpx_models_status": 200,
+    "configured_model": "deepseek-flash",
+    "transport": "temporary_loopback_CONNECT_proxy_via_SSH_reverse_forward",
+    "paid_inference_performed": false,
+    "persistent_service_created": false
+  },
+  "isolation_login_node": {
+    "user_namespace_probe_exit": 1,
+    "user_namespace_error": "Operation not permitted",
+    "cgroup_writable": false,
+    "compute_node_capabilities_checked": true
+  },
+  "hpc_agent_health": {
+    "reported_pid": 2612314,
+    "reported_pid_present_at_probe": false,
+    "same_user_python_processes_with_exact_agent_script_argument": 0,
+    "log_bytes": 0,
+    "status": "not_confirmed",
+    "scope_limit": "only_current_login_node_and_identified_script_argument_checked"
+  },
+  "windows_runner_status": "offline",
+  "validation": {
+    "airway_harness_unit_tests": {
+      "passed": 13,
+      "failed": 0
+    },
+    "plan_structure": "validated",
+    "scientific_equivalence": "inconclusive",
+    "final_eight_package_integration": "not_performed",
+    "tianhe_artifact_hash_entries_verified": 9
+  },
+  "downloads_or_installs_performed": false,
+  "production_service_or_queue_changes": false,
+  "billing_validation": {
+    "sha": "5d54b1e2a31f17881c3ed5db8d7f702732e6b7b4",
+    "platform": "Windows",
+    "control_go_tests": "passed",
+    "real_http_contract_tests": "passed",
+    "skipped": false,
+    "both_owned_clusters_stopped_and_removed": true,
+    "ts_callControl_chain_executed": false,
+    "evidence": "billing-validation.md"
+  },
+  "tianhe_test_job": {
+    "id": 6331628,
+    "node": "cn6167",
+    "directory": "~/v40-tests-20261025-01",
+    "bundle_sha256": "67584fcf492493e0aed73e5309dd3c09df49c2ec69b392e73dad4f08807269d6",
+    "status": "completed",
+    "llm_inference": false,
+    "exit_code": "0:0",
+    "tests_run": 44,
+    "passed": 43,
+    "skipped": 1,
+    "failed": 0,
+    "skip_reason": "Windows-only assertion",
+    "input_probe_exit": 0
+  },
+  "isolation_compute_node": {
+    "node": "cn6167",
+    "user_namespace_exit": 0,
+    "cgroup_root_writable": false,
+    "per_run_cgroup_delegation_verified": false
+  },
+  "real_source_hook_job": {
+    "id": 6331919,
+    "node": "cn6167",
+    "status": "completed",
+    "exit_code": "0:0",
+    "source_lock": "passed",
+    "probe": "direct_real_module_hook_calls_only",
+    "hook_probe": "passed",
+    "agent_go_called": false,
+    "llm_inference": false,
+    "hash_sidecar": "tianhe-run/hashes-second.sha256"
+  }
+}

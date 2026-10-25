@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "revision": "V4.1",
+  "main_at_dispatch": "88d5cf4d7eb0fee9986b3e63605c16534a668440",
+  "controller_evidence_head": "a6b63beff34ff13eb58a48d8c0c96fabecfb284f",
+  "scope": "followups_to_existing_eight_packages_not_new_parallel_duplicates",
+  "state_registry": "15_主控审查与派工.json#v41_followup_dispatches",
+  "final_integrated_sha": null,
+  "packages": [
+    {
+      "id": "WB1S",
+      "owner": "WorkBuddy-1",
+      "title": "计算节点隔离与整树回收",
+      "priority": "P0",
+      "resume_head": "d7d7da96e548d96a4ba76328164ace0afc2b93c5",
+      "existing_pr": 276,
+      "branch": "workbuddy/bioagent-v38-wb1s-20261024",
+      "document": "agents/v41/WB1S.md",
+      "exclusive_files": [
+        "services/biomni-worker/a1_executor.py",
+        "services/biomni-worker/rpc_server.py",
+        "services/biomni-worker/test_rpc.py",
+        "tests/test_a1_execution_limits.py",
+        "docs/biomni-rebuild/evidence/v41-20261025/WB1S/"
+      ],
+      "final_integration_gates": [],
+      "acceptance": "四生命周期场景的真实Linux证据齐全；只有既有隔离合同全部被证明且经主控复审，才允许提出开启能力flag。否则blocked是合格证据交付。",
+      "remote_workdir_prefix": "~/v41-validation/WB1S/",
+      "independent_preparation_allowed": true
+    },
+    {
+      "id": "WB2S",
+      "owner": "WorkBuddy-2",
+      "title": "真实浏览器闭环与执行阻塞呈现",
+      "priority": "P1",
+      "resume_head": "1fc06dd00b57f82047781e94dfe63446038875a1",
+      "existing_pr": 281,
+      "branch": "workbuddy/bioagent-v38-wb2s-20261024",
+      "document": "agents/v41/WB2S.md",
+      "exclusive_files": [
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "src/components/workbench/ResearchRunPane.tsx",
+        "src/lib/agent/runtime-client.ts",
+        "tests/browser/v38-runtime-ui/",
+        "tests/runtime-workbench-flow.test.tsx",
+        "docs/biomni-rebuild/evidence/v41-20261025/WB2S/"
+      ],
+      "final_integration_gates": [
+        "WB1S",
+        "WB5S"
+      ],
+      "acceptance": "页面实际启动并有trace/断言；批准与知识问答分离，取消/续传与身份关联正确；最终A1及下载证据须绑定签发组合SHA。",
+      "remote_workdir_prefix": "~/v41-validation/WB2S/",
+      "independent_preparation_allowed": true
+    },
+    {
+      "id": "WB3S",
+      "owner": "WorkBuddy-3",
+      "title": "TS真实Go调用链与恢复矩阵",
+      "priority": "P0",
+      "resume_head": "032cfa3835159429a00f706037d4f3dc0018d17a",
+      "existing_pr": 275,
+      "branch": "workbuddy/bioagent-v38-wb3s-20261024",
+      "document": "agents/v41/WB3S.md",
+      "exclusive_files": [
+        "src/lib/agent/runtime/billing.ts",
+        "src/lib/billing/plan-confirm-freeze.ts",
+        "tests/go-authoritative-caller-matrix.test.ts",
+        "tests/agent-runtime-billing.test.ts",
+        "tests/agent-runtime-reconcile.test.ts",
+        "tests/real-go-authoritative-caller.test.ts",
+        "docs/biomni-rebuild/evidence/v41-20261025/WB3S/"
+      ],
+      "final_integration_gates": [
+        "WB4S"
+      ],
+      "acceptance": "真实TS→HTTP→Go→临时PG链路实际运行、无skip，逐项负例及恢复断言通过且集群已清理；保留fake与real证据边界。",
+      "remote_workdir_prefix": "~/v41-validation/WB3S/",
+      "independent_preparation_allowed": true
+    },
+    {
+      "id": "WB4S",
+      "owner": "WorkBuddy-4",
+      "title": "天河Linux账本与临时PG运行器",
+      "priority": "P0",
+      "resume_head": "50524cdbdceb7ee527796677e38ca9d22e5711e3",
+      "existing_pr": 278,
+      "branch": "workbuddy/bioagent-v38-wb4s-20261024",
+      "document": "agents/v41/WB4S.md",
+      "exclusive_files": [
+        "control/internal/billing/",
+        "control/internal/jobs/job_test.go",
+        "tests/go-ledger-contract/",
+        "docs/biomni-rebuild/evidence/v41-20261025/WB4S/"
+      ],
+      "final_integration_gates": [],
+      "acceptance": "天河独占临时PG+真实Go测试与HTTP契约无skip通过、失败清理可证明；未跑Linux不得把Windows结果改名为Linux。",
+      "remote_workdir_prefix": "~/v41-validation/WB4S/",
+      "independent_preparation_allowed": true
+    },
+    {
+      "id": "WB5S",
+      "owner": "WorkBuddy-5",
+      "title": "批准输入私有staging与隔离挂载",
+      "priority": "P1",
+      "resume_head": "eddc7aad03a5a0bdc7a0f943d16acf7f064acf4d",
+      "existing_pr": 280,
+      "branch": "workbuddy/bioagent-v38-wb5s-20261024",
+      "document": "agents/v41/WB5S.md",
+      "exclusive_files": [
+        "src/lib/agent/runtime/session-executor.ts",
+        "src/lib/agent/runtime/isolated-session.ts",
+        "src/lib/agent/runtime/reference-mounts.ts",
+        "services/biomni-worker/adapter.ts",
+        "services/biomni-worker/worker.ts",
+        "tests/approved-a1-input-staging.test.ts",
+        "docs/biomni-rebuild/evidence/v41-20261025/WB5S/"
+      ],
+      "final_integration_gates": [
+        "WB1S"
+      ],
+      "acceptance": "真实staging数据对应批准快照，负例全部拒绝，隔离内输入不能改写、输出不逃逸；最终执行等WB1与签发组合SHA。",
+      "remote_workdir_prefix": "~/v41-validation/WB5S/",
+      "independent_preparation_allowed": true
+    },
+    {
+      "id": "WB6S",
+      "owner": "WorkBuddy-6",
+      "title": "恢复既有runner与双平台证据接线",
+      "priority": "P1",
+      "resume_head": "88d5cf4d7eb0fee9986b3e63605c16534a668440",
+      "existing_pr": null,
+      "branch": "workbuddy/bioagent-v38-wb6s-20261024",
+      "document": "agents/v41/WB6S.md",
+      "exclusive_files": [
+        ".github/workflows/agent-guards.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/public-brand.yml",
+        ".github/workflows/sku-matrix.yml",
+        "scripts/check-reviewed-ci-coverage.mjs",
+        "tests/reviewed-ci-coverage.test.ts",
+        "scripts/ci-owned-postgres.py",
+        "tests/test_ci_owned_postgres.py",
+        "scripts/ci-browser-owned-fixture.mjs",
+        "docs/biomni-rebuild/evidence/v41-20261025/WB6S/"
+      ],
+      "final_integration_gates": [
+        "WB1S",
+        "WB2S",
+        "WB3S",
+        "WB4S",
+        "WB5S",
+        "WB7S",
+        "WB8S"
+      ],
+      "acceptance": "既有runner恢复并产出真实workflow结果，最终四workflow绑定同一最终SHA；若平台仍离线，交付精确外部阻塞和可复跑命令，不签G0。",
+      "remote_workdir_prefix": "~/v41-validation/WB6S/",
+      "independent_preparation_allowed": true
+    },
+    {
+      "id": "WB7S",
+      "owner": "WorkBuddy-7",
+      "title": "Airway来源追溯与同口径比对",
+      "priority": "P0",
+      "resume_head": "7491120c044f2678a92652e67c3bc01f35cf0972",
+      "existing_pr": 279,
+      "branch": "workbuddy/bioagent-v39-wb7s-20261025",
+      "document": "agents/v41/WB7S.md",
+      "exclusive_files": [
+        "scripts/biomni-audit/airway-scientific-acceptance.py",
+        "tests/test_airway_scientific_acceptance.py",
+        "docs/biomni-rebuild/evidence/v41-20261025/WB7S/"
+      ],
+      "final_integration_gates": [
+        "WB1S",
+        "WB2S",
+        "WB5S"
+      ],
+      "acceptance": "来源与完整基因索引可追溯，差异原因有原始记录支持；未解释维度或超容差必须保留inconclusive，只有完整A1候选比较才能提请科研验收。",
+      "remote_workdir_prefix": "~/v41-validation/WB7S/",
+      "independent_preparation_allowed": true
+    },
+    {
+      "id": "WB8S",
+      "owner": "WorkBuddy-8",
+      "title": "官方工具批准路径与真实输出验收",
+      "priority": "P1",
+      "resume_head": "8ab9774948708e9c0a9295788914916913501f39",
+      "existing_pr": 277,
+      "branch": "workbuddy/bioagent-v39-wb8s-20261025",
+      "document": "agents/v41/WB8S.md",
+      "exclusive_files": [
+        "src/lib/agent/biomni/registry.ts",
+        "services/biomni-worker/reviewed_tool.py",
+        "services/biomni-worker/reviewed-adapter.ts",
+        "tests/agent-biomni-tools.test.ts",
+        "tests/official-compute-source.test.ts",
+        "tests/test_official_compute_source.py",
+        "docs/biomni-rebuild/evidence/v41-20261025/WB8S/"
+      ],
+      "final_integration_gates": [
+        "WB1S",
+        "WB5S"
+      ],
+      "acceptance": "官方原函数实际输出/依赖版本/hash/输入与返回值可复核；路径与批准门禁说明清楚，不以目录存在或只含工具名当执行通过。",
+      "remote_workdir_prefix": "~/v41-validation/WB8S/",
+      "independent_preparation_allowed": true
+    }
+  ],
+  "document_source_branch": "codex/v40-tianhe-review-20261025",
+  "document_sha_rule": "resolve published branch once, record exact SHA in acknowledgment; do not merge documentation branch into candidate code"
+}

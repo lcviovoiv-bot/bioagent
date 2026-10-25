@@ -1,0 +1,23 @@
+{
+  "node": "cn6167",
+  "llm_inference": false,
+  "agent_go_called": false,
+  "user_namespace_exit": 0,
+  "cgroup_root_writable": false,
+  "cgroup_membership": [
+    "8:pids:/system.slice/slurmd.service",
+    "7:perf_event:/",
+    "6:devices:/system.slice/slurmd.service",
+    "5:memory:/system.slice/slurmd.service",
+    "4:cpu:/system.slice/slurmd.service",
+    "3:freezer:/",
+    "2:cpuset:/",
+    "1:name=systemd:/system.slice/slurmd.service",
+    "0::/system.slice/slurmd.service"
+  ],
+  "source_lock": "passed",
+  "first_call_returned_seven": true,
+  "second_call_rejected": true,
+  "observed_calls": 2,
+  "hook_probe": "passed"
+}
