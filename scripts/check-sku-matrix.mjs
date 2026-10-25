@@ -36,7 +36,9 @@ try {
   writeFileSync(matrixPath, snapshot);
 }
 
-// The renderer emits LF, while Windows checkouts may materialize CRLF.
+// Normalize line endings before comparing: the renderer always emits LF, but a
+// Windows checkout (core.autocrlf) may materialize the committed file as CRLF.
+// The guard's job is to catch real content drift, not EOL noise.
 const normalizeEol = (buf) => buf.toString("utf8").replace(/\r\n/g, "\n");
 
 if (normalizeEol(rendered) === normalizeEol(subject)) {
