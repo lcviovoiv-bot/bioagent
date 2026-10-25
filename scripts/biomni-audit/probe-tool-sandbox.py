@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -84,8 +85,8 @@ def main():
         sentinel = root / 'host-only.txt'; sentinel.write_text('synthetic sentinel')
         listener = socket.socket(); listener.bind(('127.0.0.1', 0)); listener.listen(1)
         port = listener.getsockname()[1]
-        command = ['bwrap', '--die-with-parent', '--new-session', '--unshare-user', '--unshare-pid',
-                   '--unshare-net', '--unshare-ipc', '--unshare-uts']
+        command = [shutil.which('bwrap') or 'bwrap', '--die-with-parent', '--new-session', '--unshare-user', '--unshare-pid',
+                   '--unshare-net', '--unshare-ipc', '--unshare-uts', '--cap-drop', 'ALL']
         for host in ('/usr', '/bin', '/lib', '/lib64'):
             if Path(host).exists():
                 command += ['--ro-bind', host, host]
