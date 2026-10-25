@@ -14,6 +14,16 @@ jobs:
       with:
         node-version: 22
         cache: npm
+    - name: Expose sqlite3 CLI for additive-migration tests
+      shell: pwsh
+      run: |
+        $sqliteDir = "E:\ResDomain\_tools\sqlite"
+        if (Test-Path "$sqliteDir\sqlite3.exe") {
+          Add-Content -Path $env:GITHUB_PATH -Value $sqliteDir
+          Write-Host "sqlite3 added to PATH from $sqliteDir"
+        } else {
+          Write-Warning "sqlite3.exe not found at $sqliteDir; additive-migration tests will skip"
+        }
     - run: npm ci
     - run: npx tsc --noEmit
     - name: Dynamic clarification wire contract
