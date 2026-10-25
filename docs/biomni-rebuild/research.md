@@ -2,6 +2,16 @@
 
 Main agent alone records decisions. Specialists return evidence; no secrets or sensitive raw data.
 
+## R-002: synthetic PID-namespace lifecycle boundary (2026-10-25)
+
+- Hypothesis: on an authorized Tianhe compute allocation, the existing unshare user/PID namespace kills detached synthetic descendants when namespace init exits, including when the outside unshare supervisor receives TERM/KILL.
+- Frozen acceptance before execution: three live same-user payload processes observed from outside, distinct sessions, distinct PID namespace from the observer, inner PID1 confirmed; normal supervisor exit0 or expected signal exit; no same PID/starttime survivor after one second and no fallback kill needed. A missing payload is inconclusive, never pass. No retries of a rejected configuration without a recorded reason.
+- Provenance/baseline: existing compute-node userns success and killpg/setsid survival counterexample. Source is scripts/biomni-audit/probe-pid-namespace.py, no external data, model, credentials or production input. Each synthetic process has its own short expiry; total Slurm job finite. PID/starttime/boot-ID identity protects fallback cleanup from PID reuse. Only exact observed same-user processes for a random token may be killed.
+- Grid: one fixed configuration; cases normal, parent SIGTERM, parent SIGKILL. These are controlled process-boundary probes, not scheduler-cancel or actual A1 tests. No tuning or held-out data.
+- Command/artifacts: standalone script uploaded to a new user-owned directory, invoked by existing system Python within ft_test; command, source hash, job/node, raw output and JSON to be recorded after execution.
+- Independent critique: advisor required prior live-process observation, bounded synthetic descendants, explicit fallback evidence and separation from aggregate cgroup claims. Design read-only reviewer confirmed existing unshare support. No capability flags or production settings may be changed.
+- Decision: inconclusive/pending actual execution. Even a pass proves only this synthetic lifecycle boundary; aggregate CPU/memory/PID limits, filesystem/network policy, scientific provenance and complete A1 execution remain unaccepted.
+
 ## R-001: Airway official A1 versus independent R baseline
 
 - Status: independent R baseline executed; Decision: inconclusive. Official A1 versus baseline scientific acceptance remains pending; frozen dimension gate is not satisfied.
