@@ -6018,5 +6018,133 @@
     "scientific_acceptance": false,
     "G0": "pending_self_hosted_runner",
     "note": "Changed code blobs/modes verified; local plan tree is not whole remote tree. PR272 temporarily referenced source tests before adjacent PR273 added them; both skip-ci, no intermediate run claimed."
+  },
+  "v40_delivery_review": {
+    "date": "2026-10-25",
+    "main_sha": "88d5cf4d7eb0fee9986b3e63605c16534a668440",
+    "document": "63_V40天河证据复核与续派.md",
+    "status": "partial_evidence_review_not_final_acceptance",
+    "wb7s_head": "7491120c044f2678a92652e67c3bc01f35cf0972",
+    "wb7s_baseline": "executed_63677x8_790_significant",
+    "wb7s_scientific_acceptance": "inconclusive_dimension_and_candidate_gates_open",
+    "deepseek_auth": "models_http_200_via_temporary_loopback_ssh_bridge_no_inference",
+    "a1_import": "passed_from_existing_source_directory",
+    "login_node_isolation": "userns_denied_cgroup_not_writable",
+    "hpc_agent_health": "not_confirmed_old_pid_absent",
+    "ack_policy": "PR_exists_does_not_supply_missing_worktree_or_ack",
+    "production_changes": false,
+    "downloads_or_installs": false,
+    "tianhe_test_jobs": [
+      6331628,
+      6331919
+    ],
+    "compute_node_userns": "passed",
+    "compute_node_whole_tree_enforcement": "not_proven",
+    "real_source_lock": "passed",
+    "real_module_direct_budget_hook": "passed_without_agent_go",
+    "billing_local_owned_pg": "Go_and_HTTP_contract_passed_TS_chain_not_executed",
+    "latest_evidence_document": "64_天河计算节点实测与门禁.md"
+  },
+  "active_followup_configuration": "65_V41八包续派配置.json",
+  "v41_followup_dispatches": [
+    {
+      "id": "WB1S",
+      "owner": "WorkBuddy-1",
+      "resume_head": "d7d7da96e548d96a4ba76328164ace0afc2b93c5",
+      "state": "issued_to_repository_awaiting_ack",
+      "ack_evidence": null,
+      "document": "agents/v41/WB1S.md",
+      "remote_message_sent": false
+    },
+    {
+      "id": "WB2S",
+      "owner": "WorkBuddy-2",
+      "resume_head": "1fc06dd00b57f82047781e94dfe63446038875a1",
+      "state": "issued_to_repository_awaiting_ack",
+      "ack_evidence": null,
+      "document": "agents/v41/WB2S.md",
+      "remote_message_sent": false
+    },
+    {
+      "id": "WB3S",
+      "owner": "WorkBuddy-3",
+      "resume_head": "032cfa3835159429a00f706037d4f3dc0018d17a",
+      "state": "issued_to_repository_awaiting_ack",
+      "ack_evidence": null,
+      "document": "agents/v41/WB3S.md",
+      "remote_message_sent": false
+    },
+    {
+      "id": "WB4S",
+      "owner": "WorkBuddy-4",
+      "resume_head": "50524cdbdceb7ee527796677e38ca9d22e5711e3",
+      "state": "issued_to_repository_awaiting_ack",
+      "ack_evidence": null,
+      "document": "agents/v41/WB4S.md",
+      "remote_message_sent": false
+    },
+    {
+      "id": "WB5S",
+      "owner": "WorkBuddy-5",
+      "resume_head": "eddc7aad03a5a0bdc7a0f943d16acf7f064acf4d",
+      "state": "issued_to_repository_awaiting_ack",
+      "ack_evidence": null,
+      "document": "agents/v41/WB5S.md",
+      "remote_message_sent": false
+    },
+    {
+      "id": "WB6S",
+      "owner": "WorkBuddy-6",
+      "resume_head": "88d5cf4d7eb0fee9986b3e63605c16534a668440",
+      "state": "issued_to_repository_awaiting_ack",
+      "ack_evidence": null,
+      "document": "agents/v41/WB6S.md",
+      "remote_message_sent": false
+    },
+    {
+      "id": "WB7S",
+      "owner": "WorkBuddy-7",
+      "resume_head": "7491120c044f2678a92652e67c3bc01f35cf0972",
+      "state": "issued_to_repository_awaiting_ack",
+      "ack_evidence": null,
+      "document": "agents/v41/WB7S.md",
+      "remote_message_sent": false
+    },
+    {
+      "id": "WB8S",
+      "owner": "WorkBuddy-8",
+      "resume_head": "8ab9774948708e9c0a9295788914916913501f39",
+      "state": "issued_to_repository_awaiting_ack",
+      "ack_evidence": null,
+      "document": "agents/v41/WB8S.md",
+      "remote_message_sent": false
+    }
+  ],
+  "active_integration_receipt": "67_V42七线集成与签发门禁.md",
+  "v42_integration_review": {
+    "code_tested_sha": "0d78fd242f45d498bf33a7dae3c938f1139c77d9",
+    "phase": "code_review_and_combination_regression_passed_pending_main_publication",
+    "user_delivery_report": "all_eight_claimed_and_deliverable_parts_pushed",
+    "delivery_ack_source": "direct_user_messages_in_current_chat",
+    "individual_worktrees_not_invented": true,
+    "runner_recovery": "user_reports_WorkBuddy_has_started",
+    "node_tests": {
+      "pass": 77,
+      "fail": 0,
+      "skip": 0
+    },
+    "python_windows_tests": {
+      "pass": 43,
+      "skip": 1
+    },
+    "tianhe_official_source_tests": {
+      "job_id": 6334806,
+      "pass": 15,
+      "exit": "0:0"
+    },
+    "owned_pg_go_and_http_contract": "passed_both_clusters_cleaned",
+    "final_scientific_acceptance": "not_passed",
+    "final_ci_acceptance": "not_passed",
+    "capability_flags_relaxed": false
   }
 }

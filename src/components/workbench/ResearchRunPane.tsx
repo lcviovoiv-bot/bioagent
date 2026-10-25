@@ -39,10 +39,43 @@ const ARCHIVE_ERROR_COPY: Record<string, string> = {
   client_disconnect: "下载被中断，请重试",
 };
 
+/**
+ * Human copy for the run lifecycle APIs (create / approve / cancel / detail).
+ * Every code the server can leak-free emit surfaces as readable text; an
+ * unknown code still surfaces as its raw code (visible, never a fake success).
+ * A1-not-released (503) and funding-outcome-unknown (503) are explicit blocked
+ * states, not silent failures.
+ */
+const RUN_ERROR_COPY: Record<string, string> = {
+  project_not_found: "项目不存在或无权访问（404）",
+  plan_not_found: "分析计划不存在或无权访问（404）",
+  conversation_not_found: "会话不存在或无权访问（404）",
+  plan_requires_lock: "计划尚未锁定，先检查并锁定计划后再建立运行（409）",
+  idempotency_key_conflict: "该幂等键已绑定另一计划，请重新发起（409）",
+  plan_invalid: "计划内容不合法，无法建立运行（409）",
+  revision_not_approvable: "该版本当前不可批准（状态不匹配，409）",
+  input_hash_mismatch: "输入指纹已变化，请重新载入后再批准（409）",
+  budget_mismatch: "预算与冻结快照不一致，请刷新后重试（409）",
+  budget_exceeded: "预算超出该计划上限，请修正后重试（409）",
+  plan_inputs_changed: "计划输入在批准前发生了变化，请重新检查（409）",
+  approved_snapshot_changed: "待批准快照已变化，请重新载入（409）",
+  scientific_review_required: "科学设计审核未通过或存在未确认警告，先完成审核（409）",
+  runtime_preflight_failed: "运行前置校验失败，无法批准（409）",
+  revision_approval_race: "版本批准发生并发竞争，请刷新后重试（409）",
+  run_approval_race: "运行批准发生并发竞争，请刷新后重试（409）",
+  runtime_approval_cancelled: "运行在批准期间被取消（409）",
+  runtime_funding_failed: "运行预算冻结失败，未启动（409）",
+  a1_adapter_unconfigured: "官方 A1 执行环境尚未放行，运行已阻止（503）",
+  a1_adapter_requires_https: "官方 A1 执行地址必须为 HTTPS，运行已阻止（503）",
+  funding_outcome_unknown: "预算冻结结果待核查，运行未确认启动（503）",
+  cancel_race_retry: "取消操作发生并发竞争，请重试（409）",
+  run_not_found: "运行不存在或不属于当前用户（404）",
+};
+
 async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(path, { ...options, credentials: "same-origin", headers: { "Content-Type": "application/json", ...authHeaders(), ...options.headers } });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  if (!response.ok) throw new Error((typeof data.error === "string" && data.error ? RUN_ERROR_COPY[data.error] ?? data.error : undefined) || `HTTP ${response.status}`);
   return data as T;
 }
 

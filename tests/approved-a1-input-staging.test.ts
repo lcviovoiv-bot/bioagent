@@ -1,0 +1,292 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { link, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { createServer, type Server } from "node:http";
+import { randomUUID, createHash } from "node:crypto";
+
+// Bind a new private database BEFORE loading any application module.
+const root = mkdtempSync(join(tmpdir(), "a1-input-staging-"));
+process.env.DATABASE_URL = `file:${join(root, "test.db").replaceAll("\\", "/")}`;
+process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOGENIUS_POLLER_ENABLED = "0";
+process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+process.env.SESSION_SECRET = "synthetic-a1-staging-session-only";
+let prisma: typeof import("../src/lib/db").prisma;
+let auth: typeof import("../src/lib/auth");
+let confirm: typeof import("../src/app/api/plans/[id]/confirm/route").POST;
+let lock: typeof import("../src/lib/plan/lock").lockChatPlan;
+let work: typeof import("../services/biomni-worker/worker").workOneAgentRun;
+let staging: typeof import("../src/lib/agent/runtime/input-staging");
+let rpc: Server;
+const received: Record<string, any>[] = [];
+
+before(async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  new DatabaseSync(join(root, "test.db")).close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
+  ({ prisma } = await import("../src/lib/db"));
+  auth = await import("../src/lib/auth");
+  ({ POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route"));
+  ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
+  ({ workOneAgentRun: work } = await import("../services/biomni-worker/worker"));
+  staging = await import("../src/lib/agent/runtime/input-staging");
+  // REAL loopback HTTP transport; a labeled RPC refusal fixture, NOT A1.
+  rpc = createServer(async (req, res) => {
+    let body = ""; for await (const chunk of req) body += chunk;
+    assert.equal(req.url, "/v1/approved-runs/execute");
+    received.push(JSON.parse(body));
+    res.writeHead(503, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: "tool_call_budget_enforcement_unavailable" }));
+  });
+  await new Promise<void>(resolve => rpc.listen(0, "127.0.0.1", resolve));
+  process.env.BIOGENIUS_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
+});
+after(async () => {
+  if (rpc) await new Promise<void>(resolve => rpc.close(() => resolve()));
+  await prisma?.$disconnect(); await rm(root, { recursive: true, force: true });
+});
+
+async function owner() {
+  const id = randomUUID();
+  const user = await prisma.user.create({ data: { id, phone: id, nickname: "synthetic", orgName: "test", wallet: { create: { availableFen: 100_000_000 } } } });
+  const project = await prisma.project.create({ data: { userId: id, name: "synthetic" } });
+  const conversation = await prisma.conversation.create({ data: { userId: id, projectId: project.id, title: "test" } });
+  return { user, project, conversation, token: await auth.createUserSession(id) };
+}
+function request(token: string, body: unknown = {}) {
+  return new Request("http://localhost/api/plans/test/confirm", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+}
+const sha = (buf: Buffer | string) => createHash("sha256").update(buf).digest("hex");
+
+/* ------------------------------------------------------------------ *
+ * Pure contract: selection + strict parse + fail-closed gate
+ * ------------------------------------------------------------------ */
+
+test("parse rejects client-injected fields, duplicates and wrong shapes", () => {
+  const { parseStagedInputs, STAGED_INPUTS_SNAPSHOT_SCHEMA } = staging;
+  const base = {
+    schema: STAGED_INPUTS_SNAPSHOT_SCHEMA, runId: "run-1", ownerId: "o", projectId: "p",
+    inputHash: "a".repeat(64), revision: 1,
+    inputs: [{ fileId: "f1", name: "counts.tsv", sha256: "b".repeat(64), sizeBytes: 10, isolation: "contract_only" }],
+  };
+  assert.ok(parseStagedInputs(base));
+  assert.equal(parseStagedInputs({ ...base, inputs: [{ ...base.inputs[0], hostPath: "/etc/passwd" }] }), null, "client hostPath rejected");
+  assert.equal(parseStagedInputs({ ...base, inputs: [{ ...base.inputs[0], proof: true }] }), null, "proof booleans rejected");
+  assert.equal(parseStagedInputs({ ...base, inputs: [{ ...base.inputs[0], mounted: true }] }), null, "mounted claims rejected");
+  assert.equal(parseStagedInputs({ ...base, inputs: [{ ...base.inputs[0], isolation: "os_isolated" }] }), null, "invention of isolation words rejected");
+  assert.equal(parseStagedInputs({ ...base, extra: 1 }), null, "unknown snapshot fields rejected");
+  assert.equal(parseStagedInputs({ ...base, inputs: [...base.inputs, base.inputs[0]] }), null, "duplicate file id rejected");
+  assert.equal(parseStagedInputs({ ...base, inputs: [{ ...base.inputs[0], sha256: "zz" }] }), null, "non-hash sha rejected");
+});
+
+test("selection is strict: malformed inputFileIds never silently skipped", () => {
+  const { selectedInputFileIds, hasStagedInputs, StagedInputError } = staging;
+  assert.deepEqual(selectedInputFileIds({}), []);
+  assert.deepEqual(selectedInputFileIds({ inputFileIds: ["a", "b"] }), ["a", "b"]);
+  assert.equal(hasStagedInputs({ inputFileIds: ["a"] }), true);
+  assert.equal(hasStagedInputs({ inputFileIds: [] }), false);
+  assert.equal(hasStagedInputs({}), false);
+  assert.throws(() => selectedInputFileIds({ inputFileIds: "not-an-array" }), (e: unknown) => e instanceof StagedInputError && e.code === "input_staging_invalid_id");
+  assert.throws(() => selectedInputFileIds({ inputFileIds: [1] }), (e: unknown) => e instanceof StagedInputError && e.code === "input_staging_invalid_id");
+});
+
+test("approveStagedInputsOrThrow refuses every non-empty snapshot (no verified Linux mount)", async () => {
+  const { approveStagedInputsOrThrow, StagedInputError } = staging;
+  const empty = { schema: 1 as const, runId: "r", ownerId: "o", projectId: "p", inputHash: "a".repeat(64), revision: 1, inputs: [] };
+  await approveStagedInputsOrThrow(empty); // empty staging always passes
+  assert.throws(
+    () => approveStagedInputsOrThrow({ ...empty, inputs: [{ fileId: "f1", name: "x", sha256: "b".repeat(64), sizeBytes: 1, isolation: "contract_only" }] }),
+    (e: unknown) => e instanceof StagedInputError && e.code === "input_staging_adapter_unavailable",
+  );
+});
+
+/* ------------------------------------------------------------------ *
+ * Real-byte staging (temp blobs root, real DB rows)
+ * ------------------------------------------------------------------ */
+
+async function seedFile(userId: string, projectId: string, name: string, content: Buffer, blobsRoot: string) {
+  const rel = `${userId}/${projectId}/in/${name}`;
+  const full = join(blobsRoot, rel);
+  await mkdir(dirname(full), { recursive: true });
+  await writeFile(full, content);
+  const file = await prisma.projectFile.create({ data: { projectId, kind: "input", name, relPath: rel, size: BigInt(content.length), sha256: sha(content) } });
+  return { file, full, content };
+}
+
+test("staging verifies real bytes and produces an identity-only snapshot (no host paths)", async (t) => {
+  const f = await owner();
+  const blobs = mkdtempSync(join(tmpdir(), "wb5s-blobs-"));
+  t.after(() => rm(blobs, { recursive: true, force: true }));
+  const { file, content } = await seedFile(f.user.id, f.project.id, "counts.tsv", Buffer.from("gene\tctrl\ntp53\t12\n"), blobs);
+  const result = await staging.stageApprovedInputs({
+    runId: "run-1", ownerId: f.user.id, projectId: f.project.id, inputHash: "a".repeat(64), revision: 1,
+    params: { inputFileIds: [file.id] }, blobsRoot: blobs,
+  });
+  assert.equal(result.snapshot.inputs.length, 1);
+  const entry = result.snapshot.inputs[0];
+  assert.equal(entry.fileId, file.id);
+  assert.equal(entry.name, "counts.tsv");
+  assert.equal(entry.sha256, sha(content));
+  assert.equal(entry.sizeBytes, content.length);
+  assert.equal(entry.isolation, "contract_only");
+  assert.equal(JSON.stringify(result.snapshot).includes(blobs), false, "host paths never enter the snapshot");
+});
+
+test("local staging writes the verified bytes and re-verifies size/hash after (read-before/read-after)", async (t) => {
+  const f = await owner();
+  const blobs = mkdtempSync(join(tmpdir(), "wb5s-blobs-"));
+  const stagingDir = mkdtempSync(join(tmpdir(), "wb5s-stage-"));
+  t.after(() => { rm(blobs, { recursive: true, force: true }); rm(stagingDir, { recursive: true, force: true }); });
+  const { file, content } = await seedFile(f.user.id, f.project.id, "deg.tsv", Buffer.from("gene\tlog2fc\ntp53\t2.1\n"), blobs);
+  const result = await staging.stageApprovedInputs({
+    runId: "run-1", ownerId: f.user.id, projectId: f.project.id, inputHash: "a".repeat(64), revision: 1,
+    params: { inputFileIds: [file.id] }, blobsRoot: blobs, stagingRoot: stagingDir,
+  });
+  const stagedPath = result.stagedPaths[file.id];
+  assert.ok(stagedPath);
+  assert.equal(readFileSync(stagedPath).equals(content), true, "staged bytes equal the approved bytes");
+  // A later read of the staged copy must still match the approved hash/size.
+  const staged = readFileSync(stagedPath);
+  assert.equal(staged.length, content.length);
+  assert.equal(sha(staged), sha(content));
+});
+
+test("staging rejects duplicate, missing, cross-owner, budget and record tampering", async (t) => {
+  const f = await owner(), other = await owner();
+  const blobs = mkdtempSync(join(tmpdir(), "wb5s-blobs-"));
+  t.after(() => rm(blobs, { recursive: true, force: true }));
+  const content = Buffer.from(">seq\nACGTACGT\n");
+  const { file } = await seedFile(f.user.id, f.project.id, "seq.fa", content, blobs);
+  const ctx = { runId: "run-1", ownerId: f.user.id, projectId: f.project.id, inputHash: "a".repeat(64), revision: 1, blobsRoot: blobs };
+
+  await assert.rejects(staging.stageApprovedInputs({ ...ctx, params: { inputFileIds: [file.id, file.id] } }), (e: unknown) => e instanceof staging.StagedInputError && e.code === "input_staging_duplicate_id");
+  await assert.rejects(staging.stageApprovedInputs({ ...ctx, params: { inputFileIds: ["file_gone"] } }), (e: unknown) => e instanceof staging.StagedInputError && e.code === "input_staging_missing_id");
+  // Cross-owner: the id exists, but under another project.
+  const foreign = await seedFile(other.user.id, other.project.id, "foreign.fa", content, blobs);
+  await assert.rejects(staging.stageApprovedInputs({ ...ctx, params: { inputFileIds: [foreign.file.id] } }), (e: unknown) => e instanceof staging.StagedInputError && e.code === "input_staging_cross_owner");
+  // Budget: one byte over the limit refuses.
+  await assert.rejects(staging.stageApprovedInputs({ ...ctx, params: { inputFileIds: [file.id] }, maxInputBytes: content.length - 1 }), (e: unknown) => e instanceof staging.StagedInputError && e.code === "input_staging_budget_exceeded");
+  // Size changed in the DB row (bytes on disk unchanged).
+  await prisma.projectFile.update({ where: { id: file.id }, data: { size: BigInt(content.length + 1) } });
+  await assert.rejects(staging.stageApprovedInputs({ ...ctx, params: { inputFileIds: [file.id] } }), (e: unknown) => e instanceof staging.StagedInputError && e.code === "input_staging_size_changed");
+  await prisma.projectFile.update({ where: { id: file.id }, data: { size: BigInt(content.length) } });
+  // Hash changed in the DB row (bytes on disk unchanged).
+  await prisma.projectFile.update({ where: { id: file.id }, data: { sha256: "c".repeat(64) } });
+  await assert.rejects(staging.stageApprovedInputs({ ...ctx, params: { inputFileIds: [file.id] } }), (e: unknown) => e instanceof staging.StagedInputError && e.code === "input_staging_hash_changed");
+});
+
+test("staging refuses a symlink substitution on the source path", async (t) => {
+  const f = await owner();
+  const blobs = mkdtempSync(join(tmpdir(), "wb5s-blobs-"));
+  t.after(() => rm(blobs, { recursive: true, force: true }));
+  const outside = mkdtempSync(join(tmpdir(), "wb5s-out-"));
+  t.after(() => rm(outside, { recursive: true, force: true }));
+  const content = Buffer.from(">seq\nACGT\n");
+  await writeFile(join(outside, "seq.fa"), content);
+  const rel = `${f.user.id}/${f.project.id}/in/seq.fa`;
+  const full = join(blobs, rel);
+  await mkdir(dirname(dirname(full)), { recursive: true });
+  // Replace the `in` directory with a junction pointing outside.
+  try {
+    await symlink(outside, dirname(full), "junction");
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && ["EPERM", "EACCES", "ENOTSUP"].includes(String((error as NodeJS.ErrnoException).code))) {
+      assert.ok(true, "symlink creation is unavailable on this host");
+      return;
+    }
+    throw error;
+  }
+  const file = await prisma.projectFile.create({ data: { projectId: f.project.id, kind: "input", name: "seq.fa", relPath: rel, size: BigInt(content.length), sha256: sha(content) } });
+  await assert.rejects(
+    staging.stageApprovedInputs({ runId: "run-1", ownerId: f.user.id, projectId: f.project.id, inputHash: "a".repeat(64), revision: 1, params: { inputFileIds: [file.id] }, blobsRoot: blobs }),
+    (e: unknown) => e instanceof staging.StagedInputError && ["input_staging_symlink", "input_staging_path_invalid"].includes(e.code),
+  );
+});
+
+test("staging refuses a hardlink substitution on the source file", async (t) => {
+  const f = await owner();
+  const blobs = mkdtempSync(join(tmpdir(), "wb5s-blobs-"));
+  t.after(() => rm(blobs, { recursive: true, force: true }));
+  const content = Buffer.from("hardlink fixture\n");
+  const { file, full } = await seedFile(f.user.id, f.project.id, "linked.txt", content, blobs);
+  const alias = join(blobs, "alias.txt");
+  try {
+    await link(full, alias);
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && ["EPERM", "EACCES", "ENOTSUP"].includes(String((error as NodeJS.ErrnoException).code))) {
+      assert.ok(true, "hardlink creation is unavailable on this host");
+      return;
+    }
+    throw error;
+  }
+  await assert.rejects(
+    staging.stageApprovedInputs({ runId: "run-1", ownerId: f.user.id, projectId: f.project.id, inputHash: "a".repeat(64), revision: 1, params: { inputFileIds: [file.id] }, blobsRoot: blobs }),
+    (e: unknown) => e instanceof staging.StagedInputError && e.code === "input_staging_hardlink",
+  );
+});
+
+/* ------------------------------------------------------------------ *
+ * Worker + adapter wiring: fail-closed, never prompt-only file names
+ * ------------------------------------------------------------------ */
+
+test("an approved A1 plan with input files verifies staging then fails closed (no RPC submission, honest refund)", async () => {
+  const f = await owner();
+  const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
+  // Real bytes under the real blobs root the worker reads via blobRoot().
+  const content = Buffer.from(">seq\nACGTACGTACGT\n");
+  const rel = `${f.user.id}/${f.project.id}/in/seq.fa`;
+  const full = join(resolve(process.cwd(), "blobs"), rel);
+  await mkdir(dirname(full), { recursive: true });
+  await writeFile(full, content);
+  try {
+    const file = await prisma.projectFile.create({ data: { projectId: f.project.id, kind: "input", name: "seq.fa", relPath: rel, size: BigInt(content.length), sha256: sha(content) } });
+    const plan = await createA1Proposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
+    assert.equal((await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) })).status, 409, "draft must lock first");
+    await lock(plan.id, f.user.id);
+    const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
+    assert.equal(response.status, 200, await response.clone().text());
+    const data = await response.json(); assert.equal(data.run.status, "queued");
+    await work();
+    assert.equal(received.length, 0, "staging fails closed before any RPC submission");
+    const ended = await prisma.agentRun.findUniqueOrThrow({ where: { id: data.run.id } });
+    assert.equal(ended.status, "failed");
+    assert.equal(ended.errorCode, "input_staging_adapter_unavailable");
+    assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } })).frozenFen, 0, "pre-execution refusal refunds honestly");
+  } finally {
+    await rm(join(resolve(process.cwd(), "blobs"), f.user.id), { recursive: true, force: true }).catch(() => undefined);
+  }
+});
+
+test("adapter refuses staged inputs before RPC until the real consumer exists", async () => {
+  const { executeApprovedPlan } = await import("../services/biomni-worker/adapter");
+  const stagedInputs = {
+    schema: 1 as const, runId: "run-x", ownerId: "u", projectId: "p", inputHash: "a".repeat(64), revision: 1,
+    inputs: [{ fileId: "f1", name: "counts.tsv", sha256: "b".repeat(64), sizeBytes: 10, isolation: "contract_only" as const }],
+  };
+  const base = {
+    runId: "run-x", inputHash: "a".repeat(64), revision: 1,
+    budget: { cpuSeconds: 1, memoryMb: 1, maxToolCalls: 1 },
+    userId: "u", projectId: "p", signal: new AbortController().signal,
+    onEvent: async () => undefined,
+    stagedInputs,
+  };
+  // In-process reviewed/native paths with staged inputs → refused (real bytes
+  // can only travel to the isolated worker).
+  await assert.rejects(executeApprovedPlan({ ...base, plan: { params: { execution: "reviewed-upstream-tool" } } }), /staged_inputs_require_isolated_worker/);
+  await assert.rejects(executeApprovedPlan({ ...base, plan: { params: { execution: "native", biomniTool: "whatever" } } }), /staged_inputs_require_isolated_worker/);
+  // execution:a1 with a native tool sneaking through the string check → refused.
+  await assert.rejects(executeApprovedPlan({ ...base, plan: { biomniTool: "native.tool", params: { execution: "a1" } } }), /staged_inputs_require_isolated_worker/);
+  // The remote RPC contract does not consume these bytes yet. The adapter
+  // must refuse even if a caller bypasses the worker's staging guard.
+  received.length = 0;
+  await assert.rejects(
+    executeApprovedPlan({ ...base, plan: { params: { execution: "a1", goal: "run it" } } }),
+    /input_staging_adapter_unavailable/,
+  );
+  assert.equal(received.length, 0);
+});

@@ -1,0 +1,14 @@
+[ci-owned-postgres] initdb fresh cluster under owned dir (port 59711)
+[ci-owned-postgres] start issued (127.0.0.1:59711); waiting for readiness
+[ci-owned-postgres] cluster ready (127.0.0.1:59711)
+[ci-owned-postgres] database variables bound; running inner command
+=== RUN   TestFreezeReplayContract
+2026/10/25 16:00:30 biogeniusd 0.7.0-p7 listening on 127.0.0.1:52220
+--- PASS: TestFreezeReplayContract (19.45s)
+=== RUN   TestFreezeContractUnauthenticated
+2026/10/25 16:00:47 biogeniusd 0.7.0-p7 listening on 127.0.0.1:52285
+--- PASS: TestFreezeContractUnauthenticated (14.68s)
+PASS
+ok  	github.com/lcviovoiv-bot/BioGenius/tests/go-ledger-contract	38.567s
+[ci-owned-postgres] inner command exited 0
+[ci-owned-postgres] cluster stopped and owned dir removed

@@ -1,0 +1,16 @@
+test_a1_executor_fails_closed_without_exact_tool_counter (test_rpc.RpcContractTests.test_a1_executor_fails_closed_without_exact_tool_counter) ... ok
+test_a1_executor_fails_closed_without_process_tree_proof (test_rpc.RpcContractTests.test_a1_executor_fails_closed_without_process_tree_proof) ... ok
+test_authenticated_delete_cancels_inflight_execution (test_rpc.RpcContractTests.test_authenticated_delete_cancels_inflight_execution) ... ok
+test_authenticated_status_is_bound_to_exact_run_and_revision (test_rpc.RpcContractTests.test_authenticated_status_is_bound_to_exact_run_and_revision) ... ok
+test_authentication_idempotency_and_result_replay (test_rpc.RpcContractTests.test_authentication_idempotency_and_result_replay) ... ok
+test_budget_and_idempotency_payload_are_bound (test_rpc.RpcContractTests.test_budget_and_idempotency_payload_are_bound) ... ok
+test_child_source_lock_recheck_detects_changed_source (test_rpc.RpcContractTests.test_child_source_lock_recheck_detects_changed_source) ... ok
+test_executor_error_is_persisted_and_propagated_without_detail_leak (test_rpc.RpcContractTests.test_executor_error_is_persisted_and_propagated_without_detail_leak) ... ok
+test_source_lock_rejects_unlocked_import_hooks (test_rpc.RpcContractTests.test_source_lock_rejects_unlocked_import_hooks) ... ok
+test_stale_cancel_request_becomes_unknown_and_is_not_replayed (test_rpc.RpcContractTests.test_stale_cancel_request_becomes_unknown_and_is_not_replayed) ... ok
+test_stale_running_execution_is_quarantined_and_never_replayed (test_rpc.RpcContractTests.test_stale_running_execution_is_quarantined_and_never_replayed) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 7.467s
+
+OK

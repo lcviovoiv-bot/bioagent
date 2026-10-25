@@ -39,7 +39,17 @@ const SERVICE_TOKEN = "wb3r-service-token";
 const SESSION_COOKIE_VALUE = "wb3r-seeded-session-token";
 const FREEZE_FEN = 1234;
 
-type Bill = { id: string; jobId: string; frozenFen: number; status: "frozen" | "settled" | "forfeited" };
+type Bill = { id: string; jobId: string; frozenFen: number; status: "frozen" | "settled" | "forfeited"; note: string };
+
+/** Mirrors Go freezeRequestNote: `freeze-request:v1:` + sha256 of the normalized estimate input. */
+function freezeRequestNote(body: Record<string, unknown>): string {
+  const pipelinePriceFen = typeof body.pipelinePriceFen === "number" ? body.pipelinePriceFen : 0;
+  const cpus = typeof body.cpus === "number" ? body.cpus : 0;
+  const timeSec = typeof body.timeSec === "number" ? body.timeSec : 0;
+  const tokenEstimateFen = typeof body.tokenEstimateFen === "number" ? body.tokenEstimateFen : 0;
+  const canonical = `{"pipelinePriceFen":${pipelinePriceFen},"cpus":${cpus},"timeSec":${timeSec},"tokenEstimateFen":${tokenEstimateFen}}`;
+  return `freeze-request:v1:${createHash("sha256").update(canonical).digest("hex")}`;
+}
 
 class FakeGoWallet {
   bills = new Map<string, Bill>();
@@ -78,15 +88,19 @@ class FakeGoWallet {
         // Mirrors real Go: the freeze handler needs the user session.
         if (!hasSeededSession) return json(401, { error: "session required" });
         this.freezeCalls += 1;
-        // The fixed Go handler replays an existing running bill. Keep the
-        // pre-fix failure as an explicitly selected historical compatibility case.
+        const requestNote = freezeRequestNote(body);
+        // The fixed Go handler replays an existing running bill and binds it to
+        // the exact normalized request via task_bills.note. A replay whose
+        // request changed is rejected (409 replay mismatch). Keep the pre-fix
+        // failure as an explicitly selected historical compatibility case.
         const existing = this.bills.get(jobId);
         if (existing) {
           if (this.legacyDuplicateFreeze) return json(500, { error: "historical duplicate freeze failure" });
           if (existing.status !== "frozen") return json(409, { error: "bill not running" });
+          if (existing.note !== requestNote) return json(409, { error: "freeze replay mismatch" });
           return json(200, { id: existing.id, frozenFen: existing.frozenFen });
         }
-        const bill: Bill = { id: `cb_${jobId}`, jobId, frozenFen: FREEZE_FEN, status: "frozen" };
+        const bill: Bill = { id: `cb_${jobId}`, jobId, frozenFen: FREEZE_FEN, status: "frozen", note: requestNote };
         this.bills.set(jobId, bill);
         if (this.dropNextFreezeResponse) {
           // The freeze is durable in Go; the client just never hears back.
@@ -282,9 +296,10 @@ describe("WB3R Go-authoritative caller matrix (repaired isolation + current Go c
 
       // Retry with the same jobId against CURRENT Go: unique-constraint error,
       // NOT an idempotent replay. The safe recovery is WB4R's deliverable.
+      // NOTE: the existing job row is preserved — recovery must never depend on
+      // deleting the financial job to make the retry look possible.
       wallet.dropNextFreezeResponse = false;
       await f.db.agentRun.update({ where: { id: f.run.id }, data: { status: "approving" } });
-      await f.db.job.deleteMany({ where: { id: `ar_${f.run.id}` } });
       await assert.rejects(
         billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() }),
         (error: unknown) => error instanceof Error && /控制面冻结失败|duplicate/.test(error.message),
@@ -484,6 +499,111 @@ describe("WB3R Go-authoritative caller matrix (repaired isolation + current Go c
       assert.ok(w.frozenFen > 0);
       assert.ok(w.availableFen < 50000);
     } finally {
+      await f.db.$disconnect();
+    }
+  });
+
+  it("unique-constraint reuse: a second caller reuses the mirror and never releases the first caller's freeze", async () => {
+    wallet.reset();
+    controlOn();
+    const f = await seed();
+    try {
+      const jobId = `ar_${f.run.id}`;
+      // Mirror fundApprovedRuntime's transaction: the job row already exists,
+      // but the local bill mirror has not been written yet (response-lost).
+      await f.db.job.create({
+        data: {
+          id: jobId, userId: f.userId, projectId: f.plan.projectId, planId: f.plan.id,
+          pipelineId: f.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${f.run.id}`,
+          status: "queued", workflowStage: "confirm",
+          workflowMetaJson: JSON.stringify({ agentRuntimeRunId: f.run.id, billingAuthority: "control" }),
+          cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec,
+        },
+      });
+
+      const input = { userId: f.userId, jobId, pipelinePriceFen: 1000, cpus: 2, timeSec: 30, tokenEstimateFen: 15 };
+      const first = await planConfirmFreeze.freezeForPlanConfirm(input, { request: req() });
+      assert.equal(first.authority, "control");
+
+      // Second identical call: Go replays the SAME remote bill; the local mirror
+      // INSERT hits UNIQUE(jobId). It must reuse, NOT compensate-release.
+      const second = await planConfirmFreeze.freezeForPlanConfirm(input, { request: req() });
+      assert.equal(second.authority, "control");
+
+      // The first caller's freeze is still live — no settle/forfeit reached Go.
+      assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0, "no compensating release on unique conflict");
+      assert.equal(wallet.bills.get(jobId)?.status, "frozen", "the remote freeze is still frozen");
+      const bills = await f.db.taskBill.findMany({ where: { jobId } });
+      assert.equal(bills.length, 1, "exactly one local mirror, no duplicate row");
+      assert.equal(bills[0].status, "running");
+    } finally {
+      controlOff();
+      await f.db.$disconnect();
+    }
+  });
+
+  it("unique-constraint collision with a different owner is rejected and never released", async () => {
+    wallet.reset();
+    controlOn();
+    const f = await seed();
+    try {
+      const jobId = `ar_${f.run.id}`;
+      await f.db.job.create({
+        data: {
+          id: jobId, userId: f.userId, projectId: f.plan.projectId, planId: f.plan.id,
+          pipelineId: f.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${f.run.id}`,
+          status: "queued", workflowStage: "confirm",
+          workflowMetaJson: JSON.stringify({ agentRuntimeRunId: f.run.id, billingAuthority: "control" }),
+          cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec,
+        },
+      });
+      const input = { userId: f.userId, jobId, pipelinePriceFen: 1000, cpus: 2, timeSec: 30, tokenEstimateFen: 15 };
+      await planConfirmFreeze.freezeForPlanConfirm(input, { request: req() });
+
+      // A DIFFERENT owner reuses the same jobId. The mirror INSERT conflicts;
+      // the ownership mismatch must fail closed and must NOT release the
+      // original owner's freeze.
+      await assert.rejects(
+        planConfirmFreeze.freezeForPlanConfirm({ ...input, userId: "someone-else" }, { request: req() }),
+        (error: unknown) => error instanceof Error && /唯一冲突|归属不一致|未释放/.test(error.message),
+      );
+      assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0, "foreign-owner collision must not release");
+      assert.equal(wallet.bills.get(jobId)?.status, "frozen");
+    } finally {
+      controlOff();
+      await f.db.$disconnect();
+    }
+  });
+
+  it("unique-constraint collision with a changed amount is rejected and never released", async () => {
+    wallet.reset();
+    controlOn();
+    const f = await seed();
+    try {
+      const jobId = `ar_${f.run.id}`;
+      await f.db.job.create({
+        data: {
+          id: jobId, userId: f.userId, projectId: f.plan.projectId, planId: f.plan.id,
+          pipelineId: f.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${f.run.id}`,
+          status: "queued", workflowStage: "confirm",
+          workflowMetaJson: JSON.stringify({ agentRuntimeRunId: f.run.id, billingAuthority: "control" }),
+          cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec,
+        },
+      });
+      const input = { userId: f.userId, jobId, pipelinePriceFen: 1000, cpus: 2, timeSec: 30, tokenEstimateFen: 15 };
+      await planConfirmFreeze.freezeForPlanConfirm(input, { request: req() });
+
+      // Same owner, same jobId, but a DIFFERENT pipeline price. Go would reject
+      // this as a replay mismatch (409); even if the mirror INSERT conflicts
+      // locally first, the amount change must fail closed and never release.
+      await assert.rejects(
+        planConfirmFreeze.freezeForPlanConfirm({ ...input, pipelinePriceFen: 5000 }, { request: req() }),
+        (error: unknown) => error instanceof Error && /控制面|replay|mismatch|唯一冲突|冻结失败/.test(error.message),
+      );
+      assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0, "amount change must not release the original freeze");
+      assert.equal(wallet.bills.get(jobId)?.status, "frozen");
+    } finally {
+      controlOff();
       await f.db.$disconnect();
     }
   });

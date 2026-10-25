@@ -16,18 +16,26 @@ export async function executeReviewedTool(input: ApprovedExecution): Promise<Exe
   }
 }
 
+/** Reviewed upstream tools and the fixed argument surface each one accepts. */
+const REVIEWED_TOOLS: Record<string, { allowedArgs: readonly string[]; sequenceArg: string; artifact: string }> = {
+  find_restriction_sites: { allowedArgs: ["enzymes", "is_circular"], sequenceArg: "dna_sequence", artifact: "restriction-sites.json" },
+  pcr_simple: { allowedArgs: ["forward_primer", "reverse_primer", "circular"], sequenceArg: "sequence", artifact: "pcr-simple.json" },
+};
+
 async function executeFixedTool(input: ApprovedExecution): Promise<ExecutionResult> {
   const params = input.plan.params as Record<string, unknown>;
-  if (params.reviewedTool !== "find_restriction_sites" || input.budget.maxToolCalls < 1) throw new Error("reviewed_tool_not_allowed");
+  const reviewedTool = params.reviewedTool;
+  if (typeof reviewedTool !== "string" || !(reviewedTool in REVIEWED_TOOLS) || input.budget.maxToolCalls < 1) throw new Error("reviewed_tool_not_allowed");
+  const spec = REVIEWED_TOOLS[reviewedTool];
   const python = process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON?.trim();
   if (!python) throw new Error("reviewed_python_unconfigured");
   const uploaded = await readReviewedSequence({ userId: input.userId, projectId: input.projectId, params });
   const args = params.biomniArgs;
   if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("reviewed_arguments_invalid");
   const allowed = args as Record<string, unknown>;
-  if (Object.keys(allowed).some((key) => !["enzymes", "is_circular"].includes(key))) throw new Error("reviewed_arguments_invalid");
-  const request = JSON.stringify({ tool: params.reviewedTool, args: { ...allowed, dna_sequence: uploaded.sequence } });
-  await input.onEvent("tool_start", { toolName: params.reviewedTool, executor: "locked-upstream-python", inputFileId: uploaded.fileId, inputSha256: uploaded.sha256 });
+  if (Object.keys(allowed).some((key) => !spec.allowedArgs.includes(key))) throw new Error("reviewed_arguments_invalid");
+  const request = JSON.stringify({ tool: reviewedTool, args: { ...allowed, [spec.sequenceArg]: uploaded.sequence } });
+  await input.onEvent("tool_start", { toolName: reviewedTool, executor: "locked-upstream-python", inputFileId: uploaded.fileId, inputSha256: uploaded.sha256 });
   const output = await new Promise<string>((resolveOutput, reject) => {
     let outcomeError: Error | null = null;
     let outputText = "";
@@ -50,10 +58,10 @@ async function executeFixedTool(input: ApprovedExecution): Promise<ExecutionResu
   });
   if (input.signal.aborted) throw new ReviewedExecutionStopped("reviewed_tool_cancelled");
   const result = JSON.parse(output) as { tool?: unknown; result?: unknown; provenance?: unknown };
-  if (result.tool !== params.reviewedTool || !result.result || !result.provenance) throw new Error("reviewed_result_invalid");
+  if (result.tool !== reviewedTool || !result.result || !result.provenance) throw new Error("reviewed_result_invalid");
   const bytes = Buffer.from(JSON.stringify({ ...result, input: { fileId: uploaded.fileId, sha256: uploaded.sha256 } }, null, 2) + "\n");
-  const manifest = await stageRunArtifact({ runId: input.runId, ownerUserId: input.userId, projectId: input.projectId, name: "restriction-sites.json", mediaType: "application/json", bytes, origin: { kind: "worker", runId: input.runId } });
-  try { await input.onEvent("tool_result", { toolName: params.reviewedTool, sha256: manifest.sha256, sizeBytes: manifest.sizeBytes, provenance: result.provenance }); }
+  const manifest = await stageRunArtifact({ runId: input.runId, ownerUserId: input.userId, projectId: input.projectId, name: spec.artifact, mediaType: "application/json", bytes, origin: { kind: "worker", runId: input.runId } });
+  try { await input.onEvent("tool_result", { toolName: reviewedTool, sha256: manifest.sha256, sizeBytes: manifest.sizeBytes, provenance: result.provenance }); }
   catch (error) { throw new ReviewedExecutionStopped(error instanceof Error ? error.message : "reviewed_event_failed"); }
   return { text: output.trim(), artifacts: [{ ...manifest, metadata: { origin: manifest.origin, provenance: result.provenance, inputSha256: uploaded.sha256 } }] };
 }

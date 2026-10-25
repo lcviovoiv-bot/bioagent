@@ -1,6 +1,7 @@
 import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
 import { executeReviewedTool } from "./reviewed-adapter";
 import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
+import type { StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 
 export type ApprovedExecution = {
   runId: string;
@@ -18,6 +19,12 @@ export type ApprovedExecution = {
    * server-derived; consumers only see identity + container alias.
    */
   referenceMounts?: ResolvedReferenceMount[];
+  /**
+   * WB5S: verified staged inputs — real bytes re-derived from the approving
+   * inputFileIds. Identity-only (no host paths, no prompt-only names); the
+   * isolated worker mounts the verified bytes into the A1 project-private dir.
+   */
+  stagedInputs?: StagedInputsSnapshot;
 };
 
 export type ExecutionResult = { text: string; artifacts?: Array<{ name: string; uri: string; mediaType?: string; sizeBytes?: number; sha256: string; metadata?: unknown }> };
@@ -107,6 +114,18 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     params.execution === "reviewed-upstream-tool" || Boolean(effectiveToolName);
   if (input.referenceMounts?.length && effectiveInProcess) {
     throw new Error("reference_mounts_require_isolated_worker");
+  }
+  // WB5S: staged inputs are real bytes, never prompt-only file names. The
+  // in-process native/reviewed path cannot mount them, so any such plan with
+  // staged inputs is refused instead of silently running without its inputs.
+  if (input.stagedInputs?.inputs.length && effectiveInProcess) {
+    throw new Error("staged_inputs_require_isolated_worker");
+  }
+  // The current Python RPC contract does not consume stagedInputs. Refuse at
+  // this public adapter boundary too, so callers cannot bypass the worker's
+  // staging gate and submit a run whose input bytes would be ignored.
+  if (input.stagedInputs?.inputs.length) {
+    throw new Error("input_staging_adapter_unavailable");
   }
   if (params.execution === "reviewed-upstream-tool") return executeReviewedTool(input);
   const toolName = effectiveToolName;

@@ -1,0 +1,129 @@
+▶ biomni / registry shape
+  ✔ has unique tool names and a valid kind for each (4.1029ms)
+  ✔ keeps the upstream function names for auditability (0.7917ms)
+  ✔ does not claim a routed tool merely needs network (0.7371ms)
+  ✔ exposes tool schemas for native tools only (1.3089ms)
+  ✔ marks required params as required in the schema (9.4883ms)
+  ✔ classifies PCR / restriction / enrichment as routed, never native (1.3655ms)
+  ✔ describes the toolbox for the system prompt (1.9944ms)
+✔ biomni / registry shape (23.7255ms)
+▶ biomni / official-compute tools are routed, not locally approximated
+  ✔ never fabricates restriction sites from a local enzyme table (1.5779ms)
+  ✔ never fabricates a PCR product with a local indexOf approximation (0.6711ms)
+  ✔ never claims a fixed enrichment database list is live (1.6157ms)
+  ✔ returns the oligo annealing protocol (2.4513ms)
+  ✔ lists sequence differences (0.9705ms)
+✔ biomni / official-compute tools are routed, not locally approximated (8.3283ms)
+▶ biomni / routed tools are honest and now reachable
+  ✔ binds every routed tool to a runnable SKU (0.9674ms)
+  ✔ binds the official-compute tools to their real SKUs (0.504ms)
+  ✔ explains what it needs when there is no project to draft into (0.5875ms)
+  ✔ never claims a result before the user confirms (0.5728ms)
+✔ biomni / routed tools are honest and now reachable (3.2811ms)
+▶ biomni / network tools
+  ✔ parses a UniProt record through the injected fetch (2.2868ms)
+  ✔ surfaces an HTTP failure as a string, never a throw (0.9042ms)
+  ✔ does not touch the network when a required argument is missing (0.5292ms)
+✔ biomni / network tools (4.121ms)
+▶ biomni / dispatch safety
+  ✔ rejects an unknown tool name with the real list (0.5465ms)
+  ✔ degrades on malformed JSON arguments (1.1289ms)
+  ✔ never throws for any registered tool (9.7258ms)
+✔ biomni / dispatch safety (11.9284ms)
+▶ agent-runtime billing bridge
+  ✔ recovers a funded approval interrupted before queueing without executing it (447.677ms)
+  ✔ keeps a control freeze without a local bill isolated and unexecuted (156.9081ms)
+  ✔ computes a deterministic positive cost ceiling (1.0157ms)
+  ✔ funds an approved run: real job, frozen credits, billingJobId bound (197.3352ms)
+  ✔ assertRuntimeFunded rejects unfunded and accepts funded (153.2992ms)
+  ✔ refunds a failed run in full and marks it settled once (244.1415ms)
+  ✔ charges on completion and is idempotent across repeated closes (281.1124ms)
+  ✔ fails closed when the wallet cannot cover the freeze (no running bill) (157.6833ms)
+  ✔ fails closed when the approved cost ceiling was lowered below the estimate (119.0704ms)
+✔ agent-runtime billing bridge (6592.3701ms)
+▶ remote execution outcome reconciliation
+  ✔ matches Python canonical JSON for large integers, exponent floats and Unicode key order (3.588ms)
+  ✔ recovers a digest-matched completion once and settles the frozen wallet (266.5434ms)
+  ✔ keeps completion unknown when a recovered artifact is missing or tampered (244.7964ms)
+  ✔ keeps unproven, missing and digest-mismatched remote outcomes frozen (635.336ms)
+  ✔ settles a digest-matched whitelisted pre-execution failure (130.9674ms)
+  ✔ keeps completed results frozen when the durable remote time is invalid (134.1741ms)
+  ✔ does not query remote status for an approved native-tool plan (115.2922ms)
+  ✔ settles cancellation after structured 503s that prove the remote child never started (414.9785ms)
+  ✔ uses a terminal CAS so concurrent polls cannot create duplicate artifacts or settlements (209.6248ms)
+✔ remote execution outcome reconciliation (6645.6756ms)
+✔ parse rejects client-injected fields, duplicates and wrong shapes (5719.1119ms)
+✔ selection is strict: malformed inputFileIds never silently skipped (11.5461ms)
+✔ approveStagedInputsOrThrow refuses every non-empty snapshot (no verified Linux mount) (2.0517ms)
+✔ staging verifies real bytes and produces an identity-only snapshot (no host paths) (756.0674ms)
+✔ local staging writes the verified bytes and re-verifies size/hash after (read-before/read-after) (662.6291ms)
+✔ staging rejects duplicate, missing, cross-owner, budget and record tampering (265.0556ms)
+✔ staging refuses a symlink substitution on the source path (117.5687ms)
+✔ staging refuses a hardlink substitution on the source file (147.4895ms)
+✔ an approved A1 plan with input files verifies staging then fails closed (no RPC submission, honest refund) (805.6683ms)
+✔ adapter refuses staged inputs before RPC until the real consumer exists (11.6266ms)
+▶ WB3R Go-authoritative caller matrix (repaired isolation + current Go contract)
+  ✔ control freeze: Go is the authority; the Prisma wallet is not moved (no double authority) (181.7327ms)
+  ✔ session gate: freeze without the seeded session cookie is rejected before any state moves (78.3474ms)
+  ✔ historical pre-fix service duplicate-freeze error stays unknown without fabricating a mirror (155.7721ms)
+  ✔ replays a response-lost freeze through the real runtime caller without deleting the existing job (244.1671ms)
+  ✔ response-lost freeze without a local mirror is funding_unknown — never silently released or settled (170.2237ms)
+  ✔ transport failure BEFORE processing: nothing frozen anywhere, wallet untouched (119.9766ms)
+  ✔ completed run settles on Go exactly once (session path); Prisma wallet still untouched (185.3172ms)
+  ✔ duplicate close answers 200 existing (current Go); the TS 409-compat path is kept as a labeled negative (183.0543ms)
+  ✔ missing service token fails closed and stays pending; reconcile finishes exactly once after recovery (215.3333ms)
+  ✔ authority unavailable during settle: pending stays pending, then reconcile closes it once (202.6426ms)
+  ✔ control off keeps the local Prisma authority branch intact (107.3862ms)
+prisma:error 
+Invalid `prisma.taskBill.create()` invocation in
+D:\Bioserver\biogenius-v42-integration-20261025\src\lib\billing\plan-confirm-freeze.ts:141:27
+
+  138 const frozenFen = typeof body.frozenFen === "number" ? body.frozenFen : estimateOf(input);
+  139 const controlBillId = typeof body.id === "string" ? body.id : "";
+  140 try {
+→ 141   await prisma.taskBill.create(
+Unique constraint failed on the fields: (`jobId`)
+  ✔ unique-constraint reuse: a second caller reuses the mirror and never releases the first caller's freeze (108.0614ms)
+prisma:error 
+Invalid `prisma.taskBill.create()` invocation in
+D:\Bioserver\biogenius-v42-integration-20261025\src\lib\billing\plan-confirm-freeze.ts:141:27
+
+  138 const frozenFen = typeof body.frozenFen === "number" ? body.frozenFen : estimateOf(input);
+  139 const controlBillId = typeof body.id === "string" ? body.id : "";
+  140 try {
+→ 141   await prisma.taskBill.create(
+Unique constraint failed on the fields: (`jobId`)
+  ✔ unique-constraint collision with a different owner is rejected and never released (92.5355ms)
+  ✔ unique-constraint collision with a changed amount is rejected and never released (123.6323ms)
+✔ WB3R Go-authoritative caller matrix (repaired isolation + current Go contract) (6167.2179ms)
+▶ WB2S Part 1: normalizeRuntimeError never fakes success
+  ✔ maps known server codes to typed, readable errors (1.9831ms)
+  ✔ an empty or binary error body is still an error, not a success (0.3276ms)
+  ✔ every mapped code resolves to a non-empty readable string (0.445ms)
+✔ WB2S Part 1: normalizeRuntimeError never fakes success (4.5011ms)
+▶ WB2S Part 2: RuntimeClient walks create → approve → cancel → terminal
+  ✔ create → detail (awaiting review) → approve (queued) → cancel (cancelled) (45.3196ms)
+  ✔ a 409/503 on approve surfaces as a typed error, not a queued run (2.0519ms)
+  ✔ terminal report and ZIP download only resolve on 2xx (5.5045ms)
+✔ WB2S Part 2: RuntimeClient walks create → approve → cancel → terminal (53.2774ms)
+▶ WB2S Part 3: run isolation — an aborted download never resolves
+  ✔ switching runs (abort) prevents the stale response from surfacing (0.7834ms)
+✔ WB2S Part 3: run isolation — an aborted download never resolves (1.0722ms)
+▶ WB2S Part 4: source gate — chat cannot auto-charge or auto-start
+  ✔ the chat workbench never reaches the run lifecycle endpoints (0.4592ms)
+  ✔ approval is an explicit, separate run-pane action (0.3814ms)
+✔ WB2S Part 4: source gate — chat cannot auto-charge or auto-start (1.2143ms)
+▶ WB2S Part 5: real ResearchRunPane surfaces readable run errors
+  ✔ a 409 approve conflict surfaces as readable copy, not a queued run (2832.4996ms)
+  ✔ a 503 A1-blocked approve surfaces as blocked, not success (182.7868ms)
+  ✔ a 409 create conflict (plan not locked) surfaces as readable copy (80.7041ms)
+  ✔ cancel reaches a terminal state and removes the cancel button (164.3423ms)
+✔ WB2S Part 5: real ResearchRunPane surfaces readable run errors (6451.5505ms)
+ℹ tests 77
+ℹ suites 13
+ℹ pass 77
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39394.5755
