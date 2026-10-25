@@ -1,0 +1,32 @@
+# V4.3 PID namespace 生命周期实测
+
+日期2026-10-25；基于已合main `6f73d4e1287df74a51a3f23537950b777e727a9c`，只增加独立探测脚本及证据，不接入生产worker，不改A1能力flag。
+
+## 问题与冻结验收
+
+既有killpg反例证明setsid后代可逃出原进程组。此次换一个有限假设：在unshare用户/PID namespace中，以namespace init为退出边界，即使后代setsid，也应在init退出后终止。
+
+执行前已在research.md R-002冻结：必须先从宿主观察到三个同uid、随机token匹配的存活合成进程，记录PID/starttime/boot ID/namespace inode，确认三个session及与监督者不同的PID namespace。然后分别正常退出init、向外部unshare监督进程发TERM/KILL；一秒观察窗无存活残留，且不能使用逐PID兜底杀进程才能算通过。每个payload独立alarm15秒、固定两个后代，无循环fork/内存压力。外timeout45秒、Slurm限时2分钟。
+
+## 两次执行及负结果
+
+- 首次源码160358c54455636a467bc565eeef4e5b8425156b，作业6335752失败1:0。计算节点系统Python3.7不允许对已完成communicate的关闭管道再次communicate；异常发生在finally。原始traceback保留，不能把这次当隔离通过。
+- 新原因重试：源码226b2f0bafeb78e1cbd43560c6acd0a4846dad7e仅增加drained状态避免重复管道读取，验收及负载不变。作业6335870在cn6175，COMPLETED0:0。
+- normal、parent_sigterm、parent_sigkill三场景均先观察到三个存活、不同session且同一新PID namespace的进程；inner PID1确认，退出码分别0/-15/-9。
+- 三场景的survivors_before_fallback及fallback_killed均为空。没有用后代自退出的12/15秒期限冒充namespace退出（实际观察在该期限之前完成）。
+
+真实命令：在独占目录 `~/v43-pid-probe-226b2f0b` 提交ft_test、1node/1task、2min的Slurm job，payload为 `PYTHONDONTWRITEBYTECODE=1 timeout 45 /usr/bin/python3 scripts/biomni-audit/probe-pid-namespace.py --out result.json`。
+
+结果原始SHA256：4065d3c0177134de4eee58634584db752cc84a21be2003684912c9c377ea9391；日志fb35524c76f3ffddf3d2e206a33671bffafce0c1ba79c97a2d0bdd2741286546。第二版上传脚本原始SHA256为660ae682b672b160cd23e94c4278274d6d68dc303de9252b9ff68382f7027b28。Windows git archive输出CRLF，因此还记录并核验其LF规范化hash与对应Git提交内容一致；不能把原始字节hash差异误判成源码不同。
+
+## 结论与限制
+
+该固定合成负载下，`unshare --kill-child=KILL`监督模型的PID namespace生命周期边界通过。它提供比旧killpg反例更强的一项候选机制证据，但不是一般任意进程/服务管理器的整树保证。
+
+本轮不验证：Slurm真实cancel、累计CPU/内存/PID配额、mount/文件输入消费、网络出口、同uid宿主文件隔离、真实agent.go/工具循环或科学等价。namespace进程回收通过不表示systemd模板或实际RPC worker已使用该机制。
+
+下一步只做两个有界阶段：先在最小合成文件系统验证只读输入/私有写目录与网络namespace；再提出满足运行级资源预算和worker协议的最小执行器方案。缺任一合同仍保持fail-closed，不把此脚本直接替换生产沙箱。
+
+## runner/CI事实刷新
+
+用户提供runner21监听器回执后，主控用带新查询参数和Cache-Control:no-cache的GitHub API复核：biogenius-win-runner为online+busy，run40175465425绑定base6f73d4e且in_progress；checkout/setup-node完成，npm ci在执行。其余三个workflow仍排队。记录此前offline采样与当前观测差异，不宣称缓存是唯一确定原因，不把瞬时renew异常判为永久故障。最终CI仍未签收。

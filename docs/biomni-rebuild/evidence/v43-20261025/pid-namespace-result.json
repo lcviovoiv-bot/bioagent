@@ -1,0 +1,127 @@
+{
+  "node": "cn6175",
+  "slurm_job_id": "6335870",
+  "boot_id": "0b3cc27a-4777-432e-903f-61cd80d879e9",
+  "scope": "synthetic_PID_namespace_lifecycle_only",
+  "llm_called": false,
+  "production_capabilities_enabled": false,
+  "aggregate_resource_limits_proven": false,
+  "preflight": {
+    "exit": 0,
+    "stderr": ""
+  },
+  "cases": [
+    {
+      "mode": "normal",
+      "observed_before_trigger": [
+        {
+          "pid": 9356,
+          "starttime": "45946445",
+          "state": "S",
+          "pgrp": 9351,
+          "session": 9345,
+          "pid_namespace": "pid:[4026532145]"
+        },
+        {
+          "pid": 9357,
+          "starttime": "45946450",
+          "state": "S",
+          "pgrp": 9357,
+          "session": 9357,
+          "pid_namespace": "pid:[4026532145]"
+        },
+        {
+          "pid": 9358,
+          "starttime": "45946456",
+          "state": "S",
+          "pgrp": 9358,
+          "session": 9358,
+          "pid_namespace": "pid:[4026532145]"
+        }
+      ],
+      "fallback_killed": [],
+      "detached_descendants_observed": true,
+      "namespace_separate_from_supervisor": true,
+      "outer_exit": 0,
+      "stdout": "{\"namespace_init_pid\": 1, \"token\": \"v43-pid-923923fad3fd4f278f9150e8bd3598da\"}\n",
+      "stderr": "",
+      "survivors_before_fallback": [],
+      "status": "passed"
+    },
+    {
+      "mode": "parent_sigterm",
+      "observed_before_trigger": [
+        {
+          "pid": 9360,
+          "starttime": "45946862",
+          "state": "S",
+          "pgrp": 9351,
+          "session": 9345,
+          "pid_namespace": "pid:[4026532145]"
+        },
+        {
+          "pid": 9361,
+          "starttime": "45946867",
+          "state": "S",
+          "pgrp": 9361,
+          "session": 9361,
+          "pid_namespace": "pid:[4026532145]"
+        },
+        {
+          "pid": 9362,
+          "starttime": "45946872",
+          "state": "S",
+          "pgrp": 9362,
+          "session": 9362,
+          "pid_namespace": "pid:[4026532145]"
+        }
+      ],
+      "fallback_killed": [],
+      "detached_descendants_observed": true,
+      "namespace_separate_from_supervisor": true,
+      "outer_exit": -15,
+      "stdout": "{\"namespace_init_pid\": 1, \"token\": \"v43-pid-b7e4146f5f98427bac09d833b35b1208\"}\n",
+      "stderr": "",
+      "survivors_before_fallback": [],
+      "status": "passed"
+    },
+    {
+      "mode": "parent_sigkill",
+      "observed_before_trigger": [
+        {
+          "pid": 9364,
+          "starttime": "45946894",
+          "state": "S",
+          "pgrp": 9351,
+          "session": 9345,
+          "pid_namespace": "pid:[4026532146]"
+        },
+        {
+          "pid": 9365,
+          "starttime": "45946899",
+          "state": "S",
+          "pgrp": 9365,
+          "session": 9365,
+          "pid_namespace": "pid:[4026532146]"
+        },
+        {
+          "pid": 9366,
+          "starttime": "45946904",
+          "state": "S",
+          "pgrp": 9366,
+          "session": 9366,
+          "pid_namespace": "pid:[4026532146]"
+        }
+      ],
+      "fallback_killed": [],
+      "detached_descendants_observed": true,
+      "namespace_separate_from_supervisor": true,
+      "outer_exit": -9,
+      "stdout": "{\"namespace_init_pid\": 1, \"token\": \"v43-pid-ce2f7e462642430b92e78697f62c80a7\"}\n",
+      "stderr": "",
+      "survivors_before_fallback": [],
+      "status": "passed"
+    }
+  ],
+  "status": "passed"
+}

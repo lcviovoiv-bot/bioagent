@@ -6146,5 +6146,25 @@
     "final_scientific_acceptance": "not_passed",
     "final_ci_acceptance": "not_passed",
     "capability_flags_relaxed": false
+  },
+  "v43_pid_namespace_probe": {
+    "document": "68_PIDnamespace生命周期实测.md",
+    "base": "6f73d4e1287df74a51a3f23537950b777e727a9c",
+    "source_commit": "226b2f0bafeb78e1cbd43560c6acd0a4846dad7e",
+    "attempt1": {
+      "job": 6335752,
+      "status": "probe_error_python37_closed_pipe"
+    },
+    "attempt2": {
+      "job": 6335870,
+      "node": "cn6175",
+      "status": "passed_three_synthetic_cases",
+      "fallback_kills": 0
+    },
+    "scope": "finite_unshare_kill_child_supervision_only",
+    "production_flags_changed": false,
+    "run_scoped_resource_and_A1_acceptance": false,
+    "runner21_latest_observation": "online_busy_on_parameterized_no_cache_query",
+    "signed_base_agent_guards": "in_progress_npm_ci_not_passed"
   }
 }

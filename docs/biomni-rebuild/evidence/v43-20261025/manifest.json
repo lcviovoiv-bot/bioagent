@@ -1,0 +1,13 @@
+{
+  "base": "6f73d4e1287df74a51a3f23537950b777e727a9c",
+  "source_commit": "226b2f0bafeb78e1cbd43560c6acd0a4846dad7e",
+  "source_git_LF_sha256": "c164700abe0689ab57d53b28ad4013dcbc633eed93c3b5ce70a66e9f69059030",
+  "source_distributed_CRLF_sha256": "660ae682b672b160cd23e94c4278274d6d68dc303de9252b9ff68382f7027b28",
+  "first_attempt_job": 6335752,
+  "successful_job": 6335870,
+  "files": {
+    "attempt1-python37-failed.log": "d736f638a25e6129c32c2e17ec836dc16d8756bbf9685c75a22b94ddec0ccf82",
+    "attempt2-passed.log": "fb35524c76f3ffddf3d2e206a33671bffafce0c1ba79c97a2d0bdd2741286546",
+    "pid-namespace-result.json": "4065d3c0177134de4eee58634584db752cc84a21be2003684912c9c377ea9391"
+  }
+}

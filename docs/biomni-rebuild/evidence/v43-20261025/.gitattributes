@@ -1,0 +1,2 @@
+*.log -text
+pid-namespace-result.json -text
