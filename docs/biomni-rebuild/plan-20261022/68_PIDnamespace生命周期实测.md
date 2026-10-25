@@ -21,6 +21,14 @@
 
 ## 结论与限制
 
+### 第三次：带触发时刻的测量
+
+独立复核指出前两版计时不足及后代数字PID兜底的复用竞态。主控修正源码bc3566011bc7e07a61fcc5b53ce50781fcedcc7b：先记录触发/检查单调时钟，再读取管道；unknown读取状态阻止通过，不再向后代数字PID发信号。失败仅控制Popen拥有的未回收监督进程，并等待已设定自限时的合成负载。外timeout改75秒，作业仍2分钟；原合成负载及一秒判据不变，新增仪器修复是本次重试的新理由。
+
+作业6347842在cn6175完成0:0。该次固定三进程负载中，TERM/KILL触发后分别约97.4ms、57.4ms完成“全部已观测身份gone”的检查；normal在外部首次检测init退出后约0.238ms完成同项检查。三场景均无后代数字PID信号，无监督者兜底kill。原始result/log分别归档为pid-namespace-timed-result.json、attempt3-instrumented-passed.log。
+
+这些是该次观测延迟，不是通用性能上限；normal计时不是内核实际回收耗时。第三次为主控修正版重试并经独立只读审查，不是独立团队复现。可签收本次有限计时机制证据，仍不能签资源配额、任意动态后代、真正reap、生产隔离或A1验收。
+
 该固定合成负载下，`unshare --kill-child=KILL`监督模型得到有限正证据：先观察到活的脱离进程组子孙，结束检查未发现这些身份仍存活，且未执行fallback。一秒终止时限及彻底reap尚未验收。TERM/KILL发给外部unshare，结果是其父死亡联动与namespace init终止的组合效果，不是一般任意父进程死亡自然清理整树。
 
 本轮不验证：Slurm真实cancel、累计CPU/内存/PID配额、mount/文件输入消费、网络出口、同uid宿主文件隔离、真实agent.go/工具循环或科学等价。namespace进程回收通过不表示systemd模板或实际RPC worker已使用该机制。

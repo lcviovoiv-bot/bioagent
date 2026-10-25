@@ -8,6 +8,11 @@
   "files": {
     "attempt1-python37-failed.log": "d736f638a25e6129c32c2e17ec836dc16d8756bbf9685c75a22b94ddec0ccf82",
     "attempt2-passed.log": "fb35524c76f3ffddf3d2e206a33671bffafce0c1ba79c97a2d0bdd2741286546",
-    "pid-namespace-result.json": "4065d3c0177134de4eee58634584db752cc84a21be2003684912c9c377ea9391"
-  }
+    "attempt3-instrumented-passed.log": "8db883ae97da7d33e20ae2d39e60ca55e5bdfd1eca446e7db1583b0bfb1b0236",
+    "pid-namespace-result.json": "4065d3c0177134de4eee58634584db752cc84a21be2003684912c9c377ea9391",
+    "pid-namespace-timed-result.json": "ec283f9afe4056ea619febd8ae91a3f4444c74bdd24ac765b427f95d806453c8"
+  },
+  "instrumented_source_commit": "bc3566011bc7e07a61fcc5b53ce50781fcedcc7b",
+  "instrumented_source_raw_sha256": "74fb49bc2657cebcfcbd3a82aab4a3cd7ec20c8331e6370ebd389b76964b1841",
+  "instrumented_job": 6347842
 }
