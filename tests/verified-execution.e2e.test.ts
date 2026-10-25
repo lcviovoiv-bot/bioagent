@@ -12,7 +12,7 @@ const testRoot = mkdtempSync(join(tmpdir(), "biogenius-reviewed-e2e-"));
 const dbFile = join(testRoot, "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 const originalFasta = ">reviewed-sites\nAAAAGAATTCAAAAGGATCCAAAA\n";
-const prismaEngines = "D:\\Bioserver\\biogenius\\node_modules\\@prisma\\engines";
+const prismaEngines = resolve("node_modules/@prisma/engines");
 const previousEnv = {
   databaseUrl: process.env.DATABASE_URL,
   python: process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON,
@@ -21,9 +21,7 @@ const previousEnv = {
   queryEngine: process.env.PRISMA_QUERY_ENGINE_LIBRARY,
 };
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON ||= process.platform === "win32"
-  ? "D:\\Bioserver\\.venvs\\biomni-verified\\Scripts\\python.exe"
-  : "python";
+process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON ||= "python";
 process.env.BIOGENIUS_ARTIFACT_ROOT = join(testRoot, "artifacts");
 if (process.platform === "win32") {
   process.env.PRISMA_SCHEMA_ENGINE_BINARY ||= join(prismaEngines, "schema-engine-windows.exe");

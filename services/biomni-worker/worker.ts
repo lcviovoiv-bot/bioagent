@@ -133,9 +133,11 @@ export async function workOneAgentRun(
     // symlink/hardlink substitution. The actual Linux mount into the isolated
     // A1 project-private directory is the worker's boundary (WB1S); until a
     // verified consumer exists, non-empty staging fails closed rather than
-    // handing the A1 bare file names.
+    // handing the A1 bare file names. The reviewed-upstream-tool path reads its
+    // inputFileIds directly in-process (readReviewedSequence), so it does not
+    // go through the staged-inputs isolated-worker gate.
     let stagedInputs: StagedInputsSnapshot | undefined;
-    if (hasStagedInputs(params)) {
+    if (hasStagedInputs(params) && params.execution !== "reviewed-upstream-tool") {
       stagedInputs = (await stageApprovedInputs({
         runId: candidate.id, ownerId: candidate.userId, projectId: candidate.projectId,
         inputHash: candidate.inputHash, revision: revision.revision, params,
