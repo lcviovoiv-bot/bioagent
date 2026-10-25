@@ -79,6 +79,14 @@ def _safe_path(path: Path) -> Path:
     return path
 
 
+def _runtime_path(path: Path) -> Path:
+    runtime = _safe_path(path)
+    # A misplaced prefix must never expose the whole host or service home.
+    if runtime == Path(runtime.anchor) or runtime == Path.home() or runtime.as_posix() in {"/usr", "/usr/local", "/home", "/etc", "/var", "/tmp"}:
+        raise SandboxError("sandbox_runtime_layout_invalid")
+    return runtime
+
+
 def _cgroup_root(config: SandboxConfig) -> Path:
     if config.cgroup_root is None or not Path("/proc/self/mountinfo").is_file():
         raise SandboxError("sandbox_cgroup_unavailable")
@@ -122,7 +130,7 @@ def preflight(config: SandboxConfig) -> dict:
         raise SandboxError("sandbox_nonroot_posix_required")
     if config.runtime_root is None:
         raise SandboxError("sandbox_runtime_unavailable")
-    runtime = _safe_path(config.runtime_root)
+    runtime = _runtime_path(config.runtime_root)
     python = _safe_path(config.python_executable)
     source = _safe_path(config.source_root)
     if not runtime.is_dir() or not python.is_file() or not os.access(python, os.X_OK):
@@ -251,7 +259,7 @@ def _place_then_release(proc: subprocess.Popen, child: Path, gate_fd: int) -> No
 
 def _mount_command(config: SandboxConfig, payload: bytes) -> tuple[list[str], bytes]:
     del payload
-    runtime = _safe_path(config.runtime_root)  # validated in preflight
+    runtime = _runtime_path(config.runtime_root)  # validated in preflight
     python = _safe_path(config.python_executable)
     try:
         rel_python = python.relative_to(runtime)

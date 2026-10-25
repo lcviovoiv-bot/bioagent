@@ -92,6 +92,11 @@ class SandboxBackendTests(unittest.TestCase):
         self.assertNotIn("HTTPS_PROXY", env)
         self.assertNotIn("HOME", env)
 
+    def test_runtime_prefix_cannot_expose_host_root_or_service_home(self):
+        for path in (Path(Path.cwd().anchor), Path.home()):
+            with self.subTest(path=path), self.assertRaisesRegex(backend.SandboxError, "sandbox_runtime_layout_invalid"):
+                backend._runtime_path(path)
+
     def test_bwrap_uses_read_only_inputs_and_network_namespace(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
