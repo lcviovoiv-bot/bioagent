@@ -1,0 +1,14 @@
+tool=airway-baseline
+status=ok
+design=~ cell + dex
+reference_level=untrt
+contrast=trt_vs_untrt
+shrinkage=apeglm
+transform=rlog
+n_genes=63677
+n_samples=8
+n_significant=790
+n_up=436
+n_down=354
+n_padj_na=46895
+criterion=padj < 0.05 AND abs(shrunken log2FC) > 1
