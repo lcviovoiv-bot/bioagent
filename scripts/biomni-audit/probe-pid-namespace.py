@@ -51,20 +51,30 @@ def find_owned(token):
         if not p.name.isdigit():
             continue
         try:
+            if p.stat().st_uid != os.getuid():
+                continue
             args = (p / 'cmdline').read_bytes().split(b'\0')
             if token.encode() not in args or not (p / 'comm').read_text().startswith('python'):
                 continue
             item = identity(p.name)
             if item and item['state'] != 'Z':
+                item['role'] = args[args.index(b'--payload') + 1].decode('ascii')
                 found.append(item)
-        except OSError:
+        except (OSError, ValueError, IndexError):
             continue
     return found
 
 
-def same_live(item):
+def task_state(item):
     current = identity(item['pid'])
-    return bool(current and current['starttime'] == item['starttime'] and current['state'] != 'Z')
+    if current:
+        if current['starttime'] != item['starttime']:
+            return 'reused'
+        return 'zombie' if current['state'] == 'Z' else 'live'
+    try:
+        return 'unreadable' if (Path('/proc') / str(item['pid'])).exists() else 'gone'
+    except OSError:
+        return 'unreadable'
 
 
 def run_case(mode):
@@ -73,9 +83,10 @@ def run_case(mode):
            '--mount-proc', '--kill-child=KILL', sys.executable, str(Path(__file__).resolve()),
            '--payload', 'init', token, mode]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    started = time.monotonic()
     observed = []
-    drained = False
-    result = {'mode': mode, 'observed_before_trigger': [], 'fallback_killed': []}
+    result = {'mode': mode, 'observed_before_trigger': [], 'fallback_killed': [],
+              'numeric_descendant_signals_sent': 0, 'timing_passed': False}
     try:
         deadline = time.monotonic() + 3
         while time.monotonic() < deadline and proc.poll() is None:
@@ -90,49 +101,65 @@ def run_case(mode):
         if len(observed) < 3:
             result['status'] = 'inconclusive_payload_not_fully_observed'
         else:
+            trigger = time.monotonic()
             if mode == 'parent_sigterm':
                 proc.terminate()
             elif mode == 'parent_sigkill':
                 proc.kill()
-            try:
-                stdout, stderr = proc.communicate(timeout=6)
-                drained = True
-            except subprocess.TimeoutExpired:
-                result['status'] = 'failed_timeout'
-                proc.kill()
-                # Fallback cleanup below handles descendants if the boundary failed.
-                stdout, stderr = '', 'supervisor communicate timeout'
-            result.update({'outer_exit': proc.poll(), 'stdout': stdout, 'stderr': stderr})
-            deadline = time.monotonic() + 1
-            while any(same_live(p) for p in observed) and time.monotonic() < deadline:
-                time.sleep(.05)
-            survivors = [p for p in observed if same_live(p)]
-            result['survivors_before_fallback'] = survivors
-            init_proven = '"namespace_init_pid": 1' in stdout
-            expected_exit = proc.returncode == (0 if mode == 'normal' else -getattr(signal, 'SIGTERM' if mode == 'parent_sigterm' else 'SIGKILL'))
-            result['status'] = 'passed' if (
-                result.get('status') != 'failed_timeout' and not survivors and init_proven and expected_exit
-                and result['detached_descendants_observed'] and result['namespace_separate_from_supervisor']
-            ) else 'failed'
+            else:
+                init = next(p for p in observed if p['role'] == 'init')
+                deadline = time.monotonic() + 6
+                while task_state(init) == 'live' and time.monotonic() < deadline:
+                    time.sleep(.01)
+                if task_state(init) not in ('gone', 'zombie', 'reused'):
+                    result['status'] = 'failed_init_exit_not_observed'
+                # For normal exit, the latency origin is the external observer's
+                # first detection of init exit, not an unmeasured kernel timestamp.
+                trigger = time.monotonic()
+            result['trigger_monotonic_seconds'] = trigger
+            deadline = trigger + 1
+            while True:
+                states = [{'pid': p['pid'], 'state': task_state(p)} for p in observed]
+                checked = time.monotonic()
+                if all(p['state'] in ('gone', 'zombie', 'reused') for p in states) or checked >= deadline:
+                    break
+                time.sleep(.01)
+            result['checked_monotonic_seconds'] = checked
+            result['elapsed_from_trigger_seconds'] = checked - trigger
+            result['post_trigger_states'] = states
+            result['survivors_before_fallback'] = [p for p in states if p['state'] in ('live', 'unreadable')]
+            result['timing_passed'] = not result['survivors_before_fallback'] and checked - trigger <= 1
+            result.setdefault('status', 'pending_output_check')
     finally:
-        if proc.poll() is None:
-            proc.kill()
-        # Kill only exact same-user identities observed for this unpredictable token.
-        # Record this separately: fallback success never converts a failed test to pass.
-        for p in observed:
-            if same_live(p):
-                try:
-                    os.kill(p['pid'], signal.SIGKILL)
-                    result['fallback_killed'].append(p)
-                except ProcessLookupError:
-                    pass
-        if not drained:
+        # Only signal the unreaped direct child Popen owns. Never signal a
+        # descendant by a numeric PID after a racy starttime check.
+        try:
+            stdout, stderr = proc.communicate(timeout=2)
+        except subprocess.TimeoutExpired:
+            result['fallback_supervisor_kill'] = True
+            if proc.poll() is None:
+                proc.kill()
+            # Synthetic descendants have independent 15-second alarms. If the
+            # namespace boundary failed, wait for those bounded expiries and
+            # keep the test failed rather than claiming fallback as isolation.
+            while any(task_state(p) in ('live', 'unreadable') for p in observed) and time.monotonic() < started + 17:
+                time.sleep(.05)
             try:
                 stdout, stderr = proc.communicate(timeout=2)
-                result.setdefault('stdout', stdout)
-                result.setdefault('stderr', stderr)
             except subprocess.TimeoutExpired:
+                stdout, stderr = '', 'cleanup pipe timeout'
                 result['cleanup_pipe_timeout'] = True
+        if proc.poll() is None:
+            proc.kill()
+        result.update({'outer_exit': proc.poll(), 'stdout': stdout, 'stderr': stderr})
+    init_proven = '"namespace_init_pid": 1' in result['stdout']
+    expected_exit = proc.returncode == (0 if mode == 'normal' else -getattr(signal, 'SIGTERM' if mode == 'parent_sigterm' else 'SIGKILL'))
+    if result.get('status') == 'pending_output_check':
+        result['status'] = 'passed' if (
+            result['timing_passed'] and init_proven and expected_exit
+            and result['detached_descendants_observed'] and result['namespace_separate_from_supervisor']
+            and not result.get('fallback_supervisor_kill') and not result.get('cleanup_pipe_timeout')
+        ) else 'failed'
     return result
 
 

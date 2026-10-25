@@ -6,14 +6,14 @@
 
 既有killpg反例证明setsid后代可逃出原进程组。此次换一个有限假设：在unshare用户/PID namespace中，以namespace init为退出边界，即使后代setsid，也应在init退出后终止。
 
-执行前已在research.md R-002冻结：必须先从宿主观察到三个同uid、随机token匹配的存活合成进程，记录PID/starttime/boot ID/namespace inode，确认三个session及与监督者不同的PID namespace。然后分别正常退出init、向外部unshare监督进程发TERM/KILL；一秒观察窗无存活残留，且不能使用逐PID兜底杀进程才能算通过。每个payload独立alarm15秒、固定两个后代，无循环fork/内存压力。外timeout45秒、Slurm限时2分钟。
+执行前已在research.md R-002冻结：必须先从宿主观察到三个同uid、随机token匹配的存活合成进程，记录PID/starttime/boot ID/namespace inode，确认三个session及与监督者不同的PID namespace。然后分别正常退出init、向外部unshare监督进程发TERM/KILL；一秒观察窗无存活残留，且不能使用逐PID兜底杀进程才能算通过。每个payload独立alarm15秒、固定两个后代，无循环fork/内存压力。前两轮外timeout45秒、Slurm限时2分钟。独立复核发现计时点在管道读取之后，故前两轮不能签收一秒终止时限；PID/starttime检查也不消除数值PID发信号间的竞态。
 
 ## 两次执行及负结果
 
 - 首次源码160358c54455636a467bc565eeef4e5b8425156b，作业6335752失败1:0。计算节点系统Python3.7不允许对已完成communicate的关闭管道再次communicate；异常发生在finally。原始traceback保留，不能把这次当隔离通过。
 - 新原因重试：源码226b2f0bafeb78e1cbd43560c6acd0a4846dad7e仅增加drained状态避免重复管道读取，验收及负载不变。作业6335870在cn6175，COMPLETED0:0。
 - normal、parent_sigterm、parent_sigkill三场景均先观察到三个存活、不同session且同一新PID namespace的进程；inner PID1确认，退出码分别0/-15/-9。
-- 三场景的survivors_before_fallback及fallback_killed均为空。没有用后代自退出的12/15秒期限冒充namespace退出（实际观察在该期限之前完成）。
+- 三场景的survivors_before_fallback及fallback_killed均为空。代码时序与自退出前结束相容，但没有触发/检查单调时钟数据，不能将推断写成实测延迟；也不声称僵尸已彻底reap。
 
 真实命令：在独占目录 `~/v43-pid-probe-226b2f0b` 提交ft_test、1node/1task、2min的Slurm job，payload为 `PYTHONDONTWRITEBYTECODE=1 timeout 45 /usr/bin/python3 scripts/biomni-audit/probe-pid-namespace.py --out result.json`。
 
@@ -21,7 +21,7 @@
 
 ## 结论与限制
 
-该固定合成负载下，`unshare --kill-child=KILL`监督模型的PID namespace生命周期边界通过。它提供比旧killpg反例更强的一项候选机制证据，但不是一般任意进程/服务管理器的整树保证。
+该固定合成负载下，`unshare --kill-child=KILL`监督模型得到有限正证据：先观察到活的脱离进程组子孙，结束检查未发现这些身份仍存活，且未执行fallback。一秒终止时限及彻底reap尚未验收。TERM/KILL发给外部unshare，结果是其父死亡联动与namespace init终止的组合效果，不是一般任意父进程死亡自然清理整树。
 
 本轮不验证：Slurm真实cancel、累计CPU/内存/PID配额、mount/文件输入消费、网络出口、同uid宿主文件隔离、真实agent.go/工具循环或科学等价。namespace进程回收通过不表示systemd模板或实际RPC worker已使用该机制。
 
