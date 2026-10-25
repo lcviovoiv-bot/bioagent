@@ -78,7 +78,7 @@ class InventoryTest(unittest.TestCase):
         c = _write(self.dir / "counts.csv", _Fixtures.COUNTS_OK)
         report, code = mod.build_report(
             counts_path=str(c), source="fixture",
-            expected_genes=64102, expected_samples=8, expected_pairs=4,
+            expected_genes=63677, expected_samples=8, expected_pairs=4,
         )
         self.assertEqual(0, code)
         # fixture 结构合格但来源不可验证 -> 诚实状态是 source_unverified，不是 "ok"
@@ -92,7 +92,7 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual(0, cr["value_checks"]["negative"])
         self.assertEqual(0, cr["value_checks"]["decimal"])
         self.assertEqual(0, cr["value_checks"]["nonfinite"])
-        self.assertFalse(cr["genes_match_target"])      # 3 != 64102 -> fixture too small
+        self.assertFalse(cr["genes_match_target"])      # 3 != 63677 -> fixture too small
         self.assertFalse(cr["samples_match_target"])
         self.assertFalse(report["structure_target"]["is_production_size"])
 

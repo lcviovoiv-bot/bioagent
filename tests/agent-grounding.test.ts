@@ -15,12 +15,12 @@ const f = (label: string, value: number): Fact => ({ label, value });
 describe("grounding / extractNumbers", () => {
   it("reads plain, comma-grouped and decimal numbers", () => {
     assert.deepEqual(
-      extractNumbers("共 64102 行").map((h) => h.value),
-      [64102],
+      extractNumbers("共 63677 行").map((h) => h.value),
+      [63677],
     );
     assert.deepEqual(
-      extractNumbers("共 64,102 行").map((h) => h.value),
-      [64102],
+      extractNumbers("共 63,677 行").map((h) => h.value),
+      [63677],
     );
     assert.deepEqual(
       extractNumbers("p = 0.05").map((h) => h.value),
@@ -55,16 +55,16 @@ describe("grounding / guard", () => {
 
   it("rejects a memorised dataset size that contradicts the computed facts", () => {
     // The reported failure mode: profiler counted 5731 rows, but the summary
-    // restated the airway dataset's published 64,102 genes.
+    // restated a different memorised figure (63677) instead of the counted rows.
     const facts = [f("airway_rawcounts.csv.rows", 5731), f("airway_rawcounts.csv.cols", 9)];
-    const v = guard("airway_rawcounts.csv 包含 64102 个基因，9 个样本。", facts);
+    const v = guard("airway_rawcounts.csv 包含 63677 个基因，9 个样本。", facts);
     assert.equal(v.ok, false);
     if (v.ok) throw new Error("unreachable");
     assert.deepEqual(
       v.orphans.map((o) => o.raw),
-      ["64102"],
+      ["63677"],
     );
-    assert.match(v.reason, /64102/);
+    assert.match(v.reason, /63677/);
   });
 
   it("accepts numbers derivable from facts (sums, differences, percentages)", () => {
@@ -90,7 +90,7 @@ describe("grounding / guard", () => {
   });
 
   it("allows rounding but not drift", () => {
-    const facts = [f("rows", 64102)];
+    const facts = [f("rows", 63677)];
     assert.equal(guard("约 6.4 万条记录。", facts).ok, true);
     assert.equal(guard("约 7 万条记录。", facts).ok, false);
   });
@@ -98,8 +98,8 @@ describe("grounding / guard", () => {
   it("requires a fully-precise number to be exact", () => {
     // Five written digits buy no slack: a derived ratio near the truth cannot
     // be used as cover for an unrelated memorised figure.
-    const facts = [f("rows", 64102), f("cols", 9)];
-    assert.equal(guard("矩阵为 64102 × 9。", facts).ok, true);
+    const facts = [f("rows", 63677), f("cols", 9)];
+    assert.equal(guard("矩阵为 63677 × 9。", facts).ok, true);
     assert.equal(guard("矩阵为 63678 × 9。", facts).ok, false);
   });
 
@@ -114,7 +114,7 @@ describe("grounding / factsFromDataReport", () => {
     declaredKind: "counts",
     detectedKind: "counts",
     kindChanged: false,
-    rows: 64102,
+    rows: 63677,
     cols: 9,
     headers: ["gene"],
     samples: ["a", "b"],
@@ -130,7 +130,7 @@ describe("grounding / factsFromDataReport", () => {
   it("collects only what the profiler counted", () => {
     const facts = factsFromDataReport({ profiles: [profile], crossIssues: [], readyFor: [] });
     const map = Object.fromEntries(facts.map((x) => [x.label, x.value]));
-    assert.equal(map["airway_rawcounts.csv.rows"], 64102);
+    assert.equal(map["airway_rawcounts.csv.rows"], 63677);
     assert.equal(map["airway_rawcounts.csv.cols"], 9);
     assert.equal(map["airway_rawcounts.csv.samples"], 2);
     assert.equal(map["airway_rawcounts.csv.errors"], 1);
@@ -140,7 +140,7 @@ describe("grounding / factsFromDataReport", () => {
 
   it("produces an allowance that admits the profiler's own numbers", () => {
     const facts = factsFromDataReport({ profiles: [profile], crossIssues: [], readyFor: [] });
-    assert.equal(guard("64102 行、9 列、2 个样本。", facts).ok, true);
+    assert.equal(guard("63677 行、9 列、2 个样本。", facts).ok, true);
     assert.equal(guard("2 万个基因。", facts).ok, false);
     assert.ok(buildAllowance(facts).size > facts.length);
   });

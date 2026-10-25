@@ -6,8 +6,13 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
  * T17 — 冻结 Airway 输入与科学验收（P10）。
  *
  * Airway 是首个科研纵向闭环（T18）的种子数据集：Himes et al. 2014（PLoS One）
- * 的 RNA-seq，Bioconductor `airway`（ExperimentData，GPL-3），64,102 基因 × 8
+ * 的 RNA-seq，Bioconductor `airway`（ExperimentData，GPL-3），63,677 基因 × 8
  * 样本（4 个细胞系 × dex 处理/对照，配对设计）。
+ *
+ * 基因数锁定为 63677：这是当前 Bioconductor `airway` 包 release 的真实维度
+ * （`dim: 63677 8`，见 exploreSE / ideal / weitrix / VISTA 等当前 vignette）。
+ * 旧的 64102 来自早期 Bioconductor 注释版本（2016 BioCAsia / 2019-2022 CSAMA
+ * 课件），是过时值；用户已拍板统一采用 63677 作为当前版本正确值。
  *
  * 本模块做三件事，对应 T17 三条验收：
  * 1. 锁定包 / 设计 / 阈值 / 容差：AIRWAY_LOCK / AIRWAY_THRESHOLDS /
@@ -55,7 +60,7 @@ export const AIRWAY_LOCK = {
   geneIdFormat: "ensembl",
   nSamples: 8,
   nCellLines: 4,
-  nGenes: 64102,
+  nGenes: 63677,
   /** 配对设计：cell line 作为配对因子，阻断供体间方差。 */
   formula: "~ cell + dex",
   referenceLevel: "untrt",
@@ -134,7 +139,7 @@ export const AIRWAY_PLATFORM_INPUT = {
   metadata: "/mnt/user-uploads/airway_metadata.csv",
 } as const;
 
-/** 可用性核验时整块读入内存的字节上限（防误读超大文件；Airway 64102×8 远低于此）。 */
+/** 可用性核验时整块读入内存的字节上限（防误读超大文件；Airway 63677×8 远低于此）。 */
 export const AIRWAY_MAX_INPUT_BYTES = 256 * 1024 * 1024;
 
 /** 大小写不敏感路径比较（Windows 文件系统不区分大小写）。 */

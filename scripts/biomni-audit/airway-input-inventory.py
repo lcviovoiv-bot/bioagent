@@ -92,13 +92,13 @@ DEFAULT_GROUP_VALUES = ["control", "treated"]
 # Verification target for the production Airway dataset (Himes et al. 2014 /
 # Bioconductor airway). This is a *target to be confirmed*, never a goal the tool
 # tries to force a result table to match.
-TARGET_GENES = 64102
+TARGET_GENES = 63677
 TARGET_SAMPLES = 8
 TARGET_PAIRS = 4
 
 # Streaming parse bounds (explicit upper ceiling so the audit never buffers or
 # scans an unbounded matrix). Generous for the production Airway dataset
-# (64,102 x 8), yet still a hard limit. Exceeding either bound truncates the
+# (63,677 x 8), yet still a hard limit. Exceeding either bound truncates the
 # structure scan and is reported as an error — never silently ignored.
 MAX_MATRIX_BYTES = 1 << 30   # 1 GiB of decoded plain text
 MAX_MATRIX_ROWS = 2_000_000  # data rows (genes or metadata samples)
