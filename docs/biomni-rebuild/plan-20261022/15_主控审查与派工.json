@@ -6119,5 +6119,32 @@
       "document": "agents/v41/WB8S.md",
       "remote_message_sent": false
     }
-  ]
+  ],
+  "active_integration_receipt": "67_V42七线集成与签发门禁.md",
+  "v42_integration_review": {
+    "code_tested_sha": "0d78fd242f45d498bf33a7dae3c938f1139c77d9",
+    "phase": "code_review_and_combination_regression_passed_pending_main_publication",
+    "user_delivery_report": "all_eight_claimed_and_deliverable_parts_pushed",
+    "delivery_ack_source": "direct_user_messages_in_current_chat",
+    "individual_worktrees_not_invented": true,
+    "runner_recovery": "user_reports_WorkBuddy_has_started",
+    "node_tests": {
+      "pass": 77,
+      "fail": 0,
+      "skip": 0
+    },
+    "python_windows_tests": {
+      "pass": 43,
+      "skip": 1
+    },
+    "tianhe_official_source_tests": {
+      "job_id": 6334806,
+      "pass": 15,
+      "exit": "0:0"
+    },
+    "owned_pg_go_and_http_contract": "passed_both_clusters_cleaned",
+    "final_scientific_acceptance": "not_passed",
+    "final_ci_acceptance": "not_passed",
+    "capability_flags_relaxed": false
+  }
 }
