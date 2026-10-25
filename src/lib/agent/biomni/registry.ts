@@ -7,12 +7,20 @@ import { OFFICIAL_BIOMNI_TOOLS, renderOfficialOligoAnnealingProtocol, searchOffi
  * would just produce a catalog of lies. So each tool is classified honestly:
  *
  *   `native`  — re-implemented here as a real callable. BioAgent's `database.py`
- *               tools are thin wrappers over public REST APIs, and several
+ *               tools are thin wrappers over public REST APIs, and some
  *               `molecular_biology.py` tools are pure string maths. Both port
  *               to TypeScript exactly, with no Python and no GPU.
  *   `routed` — creates a visible, owned proposal for the official A1 runtime.
  *               Explicit lock and task-card approval precede the existing
  *               AgentRun ledger/worker/RPC chain. No old gateway submission.
+ *
+ * Restriction-enzyme search (`find_restriction_sites`) and PCR (`pcr_simple`)
+ * are NOT ported here: the upstream functions use Biopython enzyme tables and
+ * primer alignment (multi-product, mismatch, circular), so a TS approximation
+ * would be scientifically wrong. They are `routed` to the locked official
+ * function via the reviewed-upstream worker (approval-gated, lock-file
+ * verified); the enrichment database list is likewise `routed` to the official
+ * `gseapy` runtime instead of claiming a fixed ten-entry list is live.
  *
  * Contract, same as `data-tools.ts`: a tool always resolves to a string and
  * never throws, so a network failure degrades the answer instead of breaking
@@ -59,157 +67,6 @@ export type BioAgentToolMeta = {
   pipelineId?: string;
   params: BioAgentParam[];
 };
-
-/* ------------------------------------------------------------------ *
- * Curated enzyme table (molecular_biology.find_restriction_sites)
- * ------------------------------------------------------------------ */
-
-/** Recognition sites for common type-II enzymes. Curated subset, IUPAC-aware. */
-const ENZYMES: Record<string, string> = {
-  EcoRI: "GAATTC",
-  BamHI: "GGATCC",
-  HindIII: "AAGCTT",
-  NotI: "GCGGCCGC",
-  XhoI: "CTCGAG",
-  PstI: "CTGCAG",
-  SalI: "GTCGAC",
-  XbaI: "TCTAGA",
-  KpnI: "GGTACC",
-  SacI: "GAGCTC",
-  SmaI: "CCCGGG",
-  XmaI: "CCCGGG",
-  NcoI: "CCATGG",
-  NdeI: "CATATG",
-  BglII: "AGATCT",
-  EcoRV: "GATATC",
-  SpeI: "ACTAGT",
-  NheI: "GCTAGC",
-  MluI: "ACGCGT",
-  AscI: "GGCGCGCC",
-  AgeI: "ACCGGT",
-  SphI: "GCATGC",
-  ApaI: "GGGCCC",
-  HpaI: "GTTAAC",
-  ClaI: "ATCGAT",
-  SnaBI: "TACGTA",
-  AflII: "CTTAAG",
-  NsiI: "ATGCAT",
-  SbfI: "CCTGCAGG",
-  BstEII: "GGTNACC",
-};
-
-const IUPAC: Record<string, string> = {
-  A: "A",
-  C: "C",
-  G: "G",
-  T: "T",
-  R: "[AG]",
-  Y: "[CT]",
-  S: "[GC]",
-  W: "[AT]",
-  K: "[GT]",
-  M: "[AC]",
-  B: "[CGT]",
-  D: "[AGT]",
-  H: "[ACT]",
-  V: "[ACG]",
-  N: "[ACGT]",
-};
-
-function iupacToRegex(site: string): RegExp {
-  return new RegExp(
-    site
-      .toUpperCase()
-      .split("")
-      .map((c) => IUPAC[c] ?? c)
-      .join(""),
-    "g",
-  );
-}
-
-export function reverseComplement(seq: string): string {
-  const map: Record<string, string> = { A: "T", T: "A", C: "G", G: "C", N: "N" };
-  return seq
-    .toUpperCase()
-    .split("")
-    .reverse()
-    .map((c) => map[c] ?? c)
-    .join("");
-}
-
-function findRestrictionSites(args: Record<string, unknown>): string {
-  const seq = String(args.dna_sequence ?? "").toUpperCase().replace(/\s/g, "");
-  if (!seq) return "错误：dna_sequence 为空。";
-  if (!/^[ACGTNRYSWKMBDHV]+$/.test(seq)) return "错误：dna_sequence 含非法碱基字符。";
-
-  const requested = Array.isArray(args.enzymes) ? (args.enzymes as string[]).map(String) : [];
-  const names = requested.length ? requested : Object.keys(ENZYMES);
-  const unknown = names.filter((n) => !ENZYMES[n]);
-  if (unknown.length && requested.length) {
-    return `错误：未知酶 ${unknown.join("、")}。可用：${Object.keys(ENZYMES).join("、")}`;
-  }
-
-  const circular = args.is_circular !== false;
-  // For a circular molecule, sites spanning the origin must be found too.
-  const hay = circular ? seq + seq.slice(0, 20) : seq;
-  const lines: string[] = [];
-  for (const name of names) {
-    const site = ENZYMES[name];
-    if (!site) continue;
-    const re = iupacToRegex(site);
-    const positions: number[] = [];
-    for (const m of hay.matchAll(re)) {
-      const p = (m.index ?? 0) + 1; // 1-based
-      if (p > seq.length) continue;
-      positions.push(p);
-    }
-    if (positions.length) lines.push(`${name}（${site}）：${positions.join(", ")}（${positions.length} 个位点）`);
-  }
-  if (!lines.length) return `序列长度 ${seq.length} bp（${circular ? "环状" : "线性"}）：未发现所列酶的识别位点。`;
-  return `序列长度 ${seq.length} bp（${circular ? "环状" : "线性"}）：\n${lines.join("\n")}`;
-}
-
-function pcrSimple(args: Record<string, unknown>): string {
-  const seq = String(args.sequence ?? "").toUpperCase().replace(/\s/g, "");
-  const fwd = String(args.forward_primer ?? "").toUpperCase().replace(/\s/g, "");
-  const rev = String(args.reverse_primer ?? "").toUpperCase().replace(/\s/g, "");
-  if (!seq || !fwd || !rev) return "错误：sequence / forward_primer / reverse_primer 均为必填。";
-
-  const circular = args.circular === true;
-  const hay = circular ? seq + seq : seq;
-  const f = hay.indexOf(fwd);
-  if (f < 0) return `错误：正向引物 ${fwd} 未在模板中找到。`;
-  // The reverse primer binds the complement strand; the product carries its
-  // reverse complement in the top strand.
-  const rc = reverseComplement(rev);
-  const r = hay.indexOf(rc, f + fwd.length);
-  if (r < 0) return `错误：反向引物 ${rev}（模板链 ${rc}）未在正向引物下游找到。`;
-  const product = hay.slice(f, r + rc.length);
-  const gc = product.length ? Math.round(((product.match(/[GC]/g) || []).length / product.length) * 1000) / 10 : 0;
-  return [
-    `产物长度：${product.length} bp`,
-    `起点：${f + 1}（1-based）`,
-    `正向引物：${fwd}（${fwd.length} nt）`,
-    `反向引物：${rev}（${rev.length} nt）`,
-    `GC 含量：${gc}%`,
-  ].join("\n");
-}
-
-
-
-/** Mirrors `get_gene_set_enrichment_analysis_supported_database_list()`. */
-const ENRICHMENT_DATABASES = [
-  "GO_Biological_Process_2023",
-  "GO_Cellular_Component_2023",
-  "GO_Molecular_Function_2023",
-  "KEGG_2021_Human",
-  "Reactome_2022",
-  "MSigDB_Hallmark_2020",
-  "WikiPathway_2023_Human",
-  "BioPlanet_2019",
-  "DisGeNET",
-  "OMIM_Disease",
-];
 
 /* ------------------------------------------------------------------ *
  * Registry
@@ -354,38 +211,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
       { name: "K", type: "integer", description: "返回共表达基因数，默认 10，最大 50" },
     ],
   },
-  {
-    name: "get_gene_set_enrichment_analysis_supported_database_list",
-    module: "genomics",
-    kind: "native",
-    summary: "列出富集分析支持的基因集数据库清单。",
-    params: [],
-  },
-
   // ---- native: pure sequence maths (biomni/tool/molecular_biology.py) ----
-  {
-    name: "find_restriction_sites",
-    module: "molecular_biology",
-    kind: "native",
-    summary: "在 DNA 序列中查找限制性酶切位点（支持环状/线性、IUPAC 简并位点）。",
-    params: [
-      { name: "dna_sequence", type: "string", required: true, description: "DNA 序列（ACGT…）" },
-      { name: "enzymes", type: "string[]", description: "酶名列表，如 [\"EcoRI\",\"BamHI\"]；留空则查全部常用酶" },
-      { name: "is_circular", type: "boolean", description: "是否为环状分子，默认 true" },
-    ],
-  },
-  {
-    name: "pcr_simple",
-    module: "molecular_biology",
-    kind: "native",
-    summary: "用给定的正/反向引物在模板上做简单 PCR，返回产物长度、位置与 GC 含量。",
-    params: [
-      { name: "sequence", type: "string", required: true, description: "模板序列" },
-      { name: "forward_primer", type: "string", required: true, description: "正向引物" },
-      { name: "reverse_primer", type: "string", required: true, description: "反向引物" },
-      { name: "circular", type: "boolean", description: "模板是否环状，默认 false" },
-    ],
-  },
   {
     name: "find_sequence_mutations",
     module: "molecular_biology",
@@ -452,6 +278,42 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
       { name: "batch_key", type: "string", required: true, description: "批次列名" },
       { name: "label_key", type: "string", required: true, description: "标签列名" },
     ],
+  },
+  {
+    name: "find_restriction_sites",
+    module: "molecular_biology",
+    kind: "routed",
+    summary: "用官方 Biopython 酶表查找限制性酶切位点（返回切点偏移、overhang 类型、环状拓扑、多命中位点）；需官方 A1 或已批准 reviewed 上游，对话内不运行。",
+    needs: ["python"],
+    pipelineId: "molbio-clone-v1",
+    params: [
+      { name: "dna_sequence", type: "string", required: true, description: "DNA 序列（ACGT…）" },
+      { name: "enzymes", type: "string[]", required: true, description: "酶名列表，如 [\"EcoRI\",\"BamHI\"]（官方 Biopython 酶名）" },
+      { name: "is_circular", type: "boolean", description: "是否为环状分子，默认 true" },
+    ],
+  },
+  {
+    name: "pcr_simple",
+    module: "molecular_biology",
+    kind: "routed",
+    summary: "用官方引物比对（允许 0/1 错配、双链、环状、多产物）模拟 PCR；需官方 A1 或已批准 reviewed 上游，对话内不运行。",
+    needs: ["python"],
+    pipelineId: "molbio-clone-v1",
+    params: [
+      { name: "sequence", type: "string", required: true, description: "模板序列" },
+      { name: "forward_primer", type: "string", required: true, description: "正向引物（5'→3'）" },
+      { name: "reverse_primer", type: "string", required: true, description: "反向引物（5'→3'）" },
+      { name: "circular", type: "boolean", description: "模板是否环状，默认 false" },
+    ],
+  },
+  {
+    name: "get_gene_set_enrichment_analysis_supported_database_list",
+    module: "genomics",
+    kind: "routed",
+    summary: "列出富集分析支持的基因集数据库清单（官方 gseapy.get_library_name 运行时列表）；需 python 与联网，对话内不可用，不返回固定清单。",
+    needs: ["python", "network"],
+    pipelineId: "enrichment-v1",
+    params: [],
   },
   {
     name: "annotate_celltype_scRNA",
@@ -735,9 +597,6 @@ function asRecord(value: unknown): JsonRecord {
 type Impl = (args: Record<string, unknown>, ctx: BioAgentContext) => Promise<string> | string;
 
 const NATIVE_IMPL: Record<string, Impl> = {
-  get_gene_set_enrichment_analysis_supported_database_list: () =>
-    `支持的基因集数据库（${ENRICHMENT_DATABASES.length} 个）：\n${ENRICHMENT_DATABASES.map((d) => `- ${d}`).join("\n")}`,
-
   get_oligo_annealing_protocol: () => renderOfficialOligoAnnealingProtocol(),
 
   list_official_biomni_tools: args => JSON.stringify(searchOfficialBiomniTools(String(args.query ?? ""), clampInt(args.limit, 10, 20))),
@@ -796,9 +655,6 @@ const NATIVE_IMPL: Record<string, Impl> = {
     }
     return lines.join("\n");
   },
-
-  find_restriction_sites: findRestrictionSites,
-  pcr_simple: pcrSimple,
 
   find_sequence_mutations: (args) => {
     const q = String(args.query_sequence ?? "").toUpperCase();
@@ -1187,7 +1043,7 @@ export async function runBiomniTool(
   ctx: BioAgentContext = {},
 ): Promise<string> {
   const meta = biomniTool(name);
-  if (!meta) return `错误：未知 BioAgent 工具「${name}」。可用：${biomniToolNames("native").join("、")}`;
+  if (!meta) return `错误：未知 BioAgent 工具「${name}」。可用：${biomniToolNames().join("、")}`;
 
   let args: Record<string, unknown> = {};
   if (argsJson) {
