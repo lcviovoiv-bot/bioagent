@@ -1,0 +1,28 @@
+{
+  "scope": "official_a1_real_isolated_execution_mock_inference",
+  "real_provider_called": false,
+  "request_payload_keys": [
+    "max_completion_tokens",
+    "messages",
+    "model",
+    "stream",
+    "temperature"
+  ],
+  "status": "passed",
+  "result": {
+    "text": "<solution>isolated=42</solution>",
+    "toolCalls": 1,
+    "artifacts": []
+  },
+  "requests": [
+    {
+      "model": "deepseek-flash",
+      "message_count": 2
+    },
+    {
+      "model": "deepseek-flash",
+      "message_count": 4
+    }
+  ],
+  "leftover_run_cgroups": []
+}

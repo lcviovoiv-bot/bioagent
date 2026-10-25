@@ -1,0 +1,16 @@
+test_budget_limits_requests_completion_tokens_and_response_bytes (test_model_broker.BrokerTests.test_budget_limits_requests_completion_tokens_and_response_bytes) ... ok
+test_loopback_http_auth_route_and_content_limits (test_model_broker.BrokerTests.test_loopback_http_auth_route_and_content_limits) ... ok
+test_non_loopback_bind_is_rejected (test_model_broker.BrokerTests.test_non_loopback_bind_is_rejected) ... ok
+test_private_config_loads_only_exact_owner_mode_and_shape (test_model_broker.BrokerTests.test_private_config_loads_only_exact_owner_mode_and_shape) ... ok
+test_private_config_rejects_symlink_and_short_tokens_without_echo (test_model_broker.BrokerTests.test_private_config_rejects_symlink_and_short_tokens_without_echo) ... ok
+test_rejects_arbitrary_url_model_tools_messages_and_streaming (test_model_broker.BrokerTests.test_rejects_arbitrary_url_model_tools_messages_and_streaming) ... ok
+test_request_is_allowlisted_rebuilt_and_api_key_passed_only_to_transport (test_model_broker.BrokerTests.test_request_is_allowlisted_rebuilt_and_api_key_passed_only_to_transport) ... ok
+test_response_shape_and_model_are_checked (test_model_broker.BrokerTests.test_response_shape_and_model_are_checked) ... ok
+test_sdk_completion_alias_is_normalized_and_duplicate_limits_rejected (test_model_broker.BrokerTests.test_sdk_completion_alias_is_normalized_and_duplicate_limits_rejected) ... ok
+test_transport_exception_and_upstream_key_echo_are_redacted (test_model_broker.BrokerTests.test_transport_exception_and_upstream_key_echo_are_redacted) ... ok
+test_transport_pins_https_host_disables_proxies_and_redirects (test_model_broker.BrokerTests.test_transport_pins_https_host_disables_proxies_and_redirects) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.155s
+
+OK

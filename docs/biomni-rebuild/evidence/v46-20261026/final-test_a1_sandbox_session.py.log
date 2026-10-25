@@ -1,0 +1,14 @@
+test_bwrap_receives_only_fd_backed_input_bind (test_a1_sandbox_session.A1SandboxSessionTests.test_bwrap_receives_only_fd_backed_input_bind) ... ok
+test_input_is_sealed_snapshot_and_later_source_changes_cannot_change_mount (test_a1_sandbox_session.A1SandboxSessionTests.test_input_is_sealed_snapshot_and_later_source_changes_cannot_change_mount) ... ok
+test_input_mutation_during_copy_is_detected (test_a1_sandbox_session.A1SandboxSessionTests.test_input_mutation_during_copy_is_detected) ... ok
+test_input_snapshot_rejects_hash_mismatch_and_symlink (test_a1_sandbox_session.A1SandboxSessionTests.test_input_snapshot_rejects_hash_mismatch_and_symlink) ... ok
+test_missing_delegation_refuses_before_spawning_any_process (test_a1_sandbox_session.A1SandboxSessionTests.test_missing_delegation_refuses_before_spawning_any_process) ... ok
+test_payload_language_is_fixed_and_r_requires_configured_runtime (test_a1_sandbox_session.A1SandboxSessionTests.test_payload_language_is_fixed_and_r_requires_configured_runtime) ... ok
+test_payload_rejects_bad_or_oversized_frames_before_execution (test_a1_sandbox_session.A1SandboxSessionTests.test_payload_rejects_bad_or_oversized_frames_before_execution) ... ok
+test_payload_returns_error_shape_without_echoing_exception_or_source (test_a1_sandbox_session.A1SandboxSessionTests.test_payload_returns_error_shape_without_echoing_exception_or_source) ... ok
+test_request_deadline_is_capped_by_global_session_lifetime (test_a1_sandbox_session.A1SandboxSessionTests.test_request_deadline_is_capped_by_global_session_lifetime) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.015s
+
+OK
