@@ -106,6 +106,10 @@ async function seedSession(uid: string, phone: string) {
       wallet: { create: { availableFen: 20000, frozenFen: 0 } },
     },
   });
+  // The settle loop is a catalog (non-chat) HPC path. Give the user a project
+  // so createDraftPlan can run without a conversationId — a chat thread would
+  // otherwise trip the A1 forced-upgrade on lock and reject demo inputs.
+  await prisma.project.create({ data: { userId: uid, name: "默认项目" } });
   const { createUserSession } = await import("../src/lib/auth");
   const token = await createUserSession(uid);
   return { prisma, token };
@@ -152,22 +156,24 @@ async function runSettleLoop(input: { uid: string; phone: string; adapter: strin
   const before = hits.length;
   const { prisma, token } = await seedSession(input.uid, input.phone);
   const headers = cookie(token);
-  const { POST: createPlan } = await import("../src/app/api/plans/route");
+  const { ensureProject, createDraftPlan } = await import("../src/lib/hpc/jobs");
   const { POST: lockPlan } = await import("../src/app/api/plans/[id]/lock/route");
   const { POST: confirmPlan } = await import("../src/app/api/plans/[id]/confirm/route");
   const { GET: listJobs } = await import("../src/app/api/jobs/route");
   const { GET: getJob } = await import("../src/app/api/jobs/[id]/route");
 
   try {
-    const created = await createPlan(
-      new Request("http://localhost/api/plans", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ pipelineId: "plot-agent-v1", sampleCount: 1 }),
-      }),
-    );
-    assert.equal(created.status, 200);
-    const { plan } = (await created.json()) as { plan: { id: string; status: string } };
+    // Build the plan directly (no chat thread) so it stays a catalog HPC plan.
+    // Going through POST /api/plans would auto-create a conversation and mark it
+    // a chat plan, which the A1 gate upgrades to execution=a1 on lock and then
+    // rejects useDemoData. The settle loop exercises the control-proxy HPC path.
+    const project = await ensureProject(input.uid);
+    const plan = await createDraftPlan({
+      userId: input.uid,
+      projectId: project.id,
+      pipelineId: "plot-agent-v1",
+      sampleCount: 1,
+    });
     assert.equal(plan.status, "draft");
 
     const tooSoon = await confirmPlan(
