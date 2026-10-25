@@ -15,6 +15,7 @@ test("admin navigation preserves 28 catalog routes plus one additive reference e
   assert.equal(ADMIN_SECTIONS.filter((entry) => entry.id === REFERENCE_ADMIN_SECTION.id).length, 1);
   assert.equal(findAdminSection("resources")?.href, "/admin/resources");
   assert.equal(findAdminSection("dashboard/legacy")?.href, "/admin/dashboard/legacy");
+  assert.equal(findAdminSection("resources")?.href, "/admin/resources");
   assert.equal(findAdminSection("../users"), undefined);
 });
 
