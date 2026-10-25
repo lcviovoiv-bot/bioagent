@@ -1,6 +1,7 @@
 import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
 import { executeReviewedTool } from "./reviewed-adapter";
 import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
+import type { StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 
 export type ApprovedExecution = {
   runId: string;
@@ -18,6 +19,12 @@ export type ApprovedExecution = {
    * server-derived; consumers only see identity + container alias.
    */
   referenceMounts?: ResolvedReferenceMount[];
+  /**
+   * WB5S: verified staged inputs — real bytes re-derived from the approving
+   * inputFileIds. Identity-only (no host paths, no prompt-only names); the
+   * isolated worker mounts the verified bytes into the A1 project-private dir.
+   */
+  stagedInputs?: StagedInputsSnapshot;
 };
 
 export type ExecutionResult = { text: string; artifacts?: Array<{ name: string; uri: string; mediaType?: string; sizeBytes?: number; sha256: string; metadata?: unknown }> };
@@ -108,6 +115,12 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
   if (input.referenceMounts?.length && effectiveInProcess) {
     throw new Error("reference_mounts_require_isolated_worker");
   }
+  // WB5S: staged inputs are real bytes, never prompt-only file names. The
+  // in-process native/reviewed path cannot mount them, so any such plan with
+  // staged inputs is refused instead of silently running without its inputs.
+  if (input.stagedInputs?.inputs.length && effectiveInProcess) {
+    throw new Error("staged_inputs_require_isolated_worker");
+  }
   if (params.execution === "reviewed-upstream-tool") return executeReviewedTool(input);
   const toolName = effectiveToolName;
   if (toolName) {
@@ -146,6 +159,10 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
         // them read-only at the container alias; they can never be confused
         // with the writable plan params.
         ...(input.referenceMounts?.length ? { referenceMounts: input.referenceMounts.map(({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation }) => ({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation })) } : {}),
+        // WB5S: verified staged inputs travel under their own key (identity
+        // only). The isolated worker mounts the real bytes; a name in the
+        // prompt is never treated as a mount.
+        ...(input.stagedInputs?.inputs.length ? { stagedInputs: input.stagedInputs.inputs.map(({ fileId, name, sha256, sizeBytes, isolation }) => ({ fileId, name, sha256, sizeBytes, isolation })) } : {}),
       }),
     signal: input.signal,
     });
