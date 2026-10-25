@@ -1,7 +1,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, existsSync, symlinkSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, existsSync, symlinkSync, lstatSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -301,6 +301,15 @@ describe("WB6B Tianhe smoke semantics (local fake SSH)", () => {
     const link = join(ROOT, "tests/fixtures/v35-tianhe-smoke/escape-gateway.ts");
     try {
       symlinkSync(join(ROOT, "src/lib/hpc/gateway.ts"), link);
+      // Windows can silently degrade symlinkSync into a plain file (no dev
+      // mode / non-NTFS target) without throwing, which would make realpathSync
+      // resolve the link to itself and skip the canonical-boundary guard. Only
+      // assert the escape when the link is a genuine symlink.
+      if (!lstatSync(link).isSymbolicLink()) {
+        rmSync(link, { force: true });
+        t.skip("this platform does not materialise a real symlink (symlinkSync degraded to a plain file)");
+        return;
+      }
     } catch {
       t.skip("the Windows runner does not permit creating a local symlink");
       return;
