@@ -14,6 +14,7 @@ import {
 } from "@/lib/agent/runtime/reference-mounts";
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
+import { approveStagedInputsOrThrow, hasStagedInputs, stageApprovedInputs, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 
 const LEASE_MS = 60_000;
 const UNKNOWN_RECONCILE_BATCH = 3;
@@ -127,6 +128,23 @@ export async function workOneAgentRun(
       const reviewed = reviewRuntimePlan(params, record.scientificReview?.acknowledgedWarnings ?? []);
       if (!reviewed.submittable || reviewed.fingerprint !== record.scientificReview?.fingerprint || record.revision !== revision.revision || record.inputHash !== candidate.inputHash || record.approvedByUserId !== candidate.userId) throw new Error("scientific_approval_evidence_changed");
     }
+    // WB5S: stage the approved input files. Turn the pinned inputFileIds back
+    // into REAL bytes, verify size/hash/owner/project/dedup/budget, and refuse
+    // symlink/hardlink substitution. The actual Linux mount into the isolated
+    // A1 project-private directory is the worker's boundary (WB1S); until a
+    // verified consumer exists, non-empty staging fails closed rather than
+    // handing the A1 bare file names.
+    let stagedInputs: StagedInputsSnapshot | undefined;
+    if (hasStagedInputs(params)) {
+      stagedInputs = (await stageApprovedInputs({
+        runId: candidate.id, ownerId: candidate.userId, projectId: candidate.projectId,
+        inputHash: candidate.inputHash, revision: revision.revision, params,
+      })).snapshot;
+      await withLease(candidate.id, leaseToken, async (tx) => {
+        await appendEventTx(tx, candidate.id, "worker_observation", { adapter: "input-staging", state: "verified", inputs: stagedInputs!.inputs.map((entry) => ({ fileId: entry.fileId, name: entry.name, sha256: entry.sha256, sizeBytes: entry.sizeBytes })) });
+      });
+      approveStagedInputsOrThrow(stagedInputs);
+    }
     const billingJob = await assertRuntimeFunded(candidate.id);
     await withLease(candidate.id, leaseToken, async (tx) => {
       await tx.job.update({ where: { id: billingJob.id }, data: { status: "running", startedAt: candidate.startedAt ?? now } });
@@ -137,6 +155,7 @@ export async function workOneAgentRun(
       runId: candidate.id, inputHash: candidate.inputHash, revision: revision.revision,
       budget, plan, userId: candidate.userId, projectId: candidate.projectId, signal: controller.signal,
       ...(verifiedReferenceMounts ? { referenceMounts: verifiedReferenceMounts } : {}),
+      ...(stagedInputs ? { stagedInputs } : {}),
       onEvent: async (type, payload) => {
         await withLease(candidate.id, leaseToken, async (tx) => {
           if (type === "tool_start" && payload && typeof payload === "object") {
