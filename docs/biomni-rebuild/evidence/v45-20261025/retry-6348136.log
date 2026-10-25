@@ -1,0 +1,11 @@
+e79a0bbeeeeda48cf1f7791422c7f09e44a3e7b33cd299ed6ff4a6f45ac081e9  probe-abc656ac.py
+c72c63518906b1ad7a219c9ae063dbe068a26d2f5971c449bf2566eb995918b0  bin/bwrap
+	linux-vdso.so.1 (0x0000400023159000)
+	libselinux.so.1 => /lib/aarch64-linux-gnu/libselinux.so.1 (0x0000400023189000)
+	libcap.so.2 => /lib/aarch64-linux-gnu/libcap.so.2 (0x00004000231c1000)
+	libc.so.6 => /lib/aarch64-linux-gnu/libc.so.6 (0x00004000231d8000)
+	/lib/ld-linux-aarch64.so.1 (0x0000400023137000)
+	libpcre2-8.so.0 => /lib/aarch64-linux-gnu/libpcre2-8.so.0 (0x000040002334b000)
+	libdl.so.2 => /lib/aarch64-linux-gnu/libdl.so.2 (0x00004000233d9000)
+	libpthread.so.0 => /lib/aarch64-linux-gnu/libpthread.so.0 (0x00004000233ed000)
+{"scope": "synthetic_file_network_only_no_resource_acceptance", "node": "cn6162", "job": "6348136", "cgroup_membership": ["8:pids:/system.slice/slurmd.service", "7:cpuset:/", "6:devices:/system.slice/slurmd.service", "5:memory:/system.slice/slurmd.service", "4:cpu:/system.slice/slurmd.service", "3:freezer:/", "2:perf_event:/", "1:name=systemd:/system.slice/slurmd.service", "0::/system.slice/slurmd.service"], "cgroup2_mounts": ["23 22 0:21 / /sys/fs/cgroup/unified rw,nosuid,nodev,noexec,relatime shared:4 - cgroup2 cgroup2 rw,nsdelegate"], "cgroup_v2_delegation_proven": false, "LLM_called": false, "user_bus_socket_exists": false, "bwrap_exit": 0, "stderr": "", "payload": {"input_operations_denied": {"write": true, "create": true, "rename": true, "delete": true}, "source_readonly": true, "private_scratch_writable": true, "host_sentinel_hidden": true, "host_proc_hidden": true, "host_listener_reachable": false, "host_canary_absent": true, "pid_namespace": "pid:[4026532145]", "net_namespace": "net:[4026532147]"}, "host_input_hash_unchanged": true, "host_source_hash_unchanged": true, "status": "file_network_probe_passed"}

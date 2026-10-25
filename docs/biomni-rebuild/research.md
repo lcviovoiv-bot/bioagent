@@ -11,6 +11,14 @@ Main agent alone records decisions. Specialists return evidence; no secrets or s
 - Independent critique: advisor approved a limited no-network/no-credential tool stage and required restrict-before-execute; focused audit reviewed backend/RPC paths. Main found and corrected source-root mismatch, blocking input writer, late output-overflow race, and explicit fixed-consumer snapshot requirements. Actual OS evidence remains required.
 - Decision: pending real host probes; no production flags enabled, no full A1 or resource enforcement acceptance implied by unit tests.
 
+### R-003 final snapshot and real host results
+
+- Snapshot `6ce0ed30431424670056a60b3b1d627d55b4414a`; Slurm6348138 on cn6162. Manifest and raw outputs under evidence/v45-20261025. Synthetic file/network configuration validated: four readonly mutations refused, host input/source hashes unchanged, private tmpfs writable, host path/proc hidden, distinct PID/net namespaces, owned host-loopback listener unreachable, synthetic environment canary absent. This independent synthetic command is not a backend end-to-end run or Conda relocation test.
+- Negative attempt6348130 retained in initial-result.json: compute node lacked bwrap. New reason for retry: staged the already installed login-node ARM64 binary privately (same SHA256), resolved absolute path and matched cap-drop policy. Retry6348136 passed; final6348138 repeated after runtime prefix refusal fix. No packages, services or system controllers modified.
+- Real mount `/sys/fs/cgroup/unified` exists, root-owned with empty controllers; bounded depth inspection found no user-owned directories and no compute-node user bus. Configuring that root returns sandbox_cgroup_not_delegated; unset returns sandbox_cgroup_unavailable. No actual tool payload started. Decision for resource/actual executor acceptance: inconclusive/blocked, not validated.
+- Final compute tests: sandbox/RPC22 passed; A1 limits19 passed/1 Windows-only skipped; old RPC11 passed. Local Node13 input/HTTP contract tests plus35 runtime/proposal/reconcile/reference tests passed; TypeScript noEmit passed. Mocks do not establish resource guarantees or real HTTP-to-Linux execution.
+- Independent audit/advisor required explicit readable-system/runtime-tree disclosure and no full-A1/minimal-image claim. Main added broad runtime prefix refusal and test. CPU rate cap differs from sampled cumulative budget; cleanup unknown remains durable unknown. See plan69 for operator prerequisites and remaining live acceptance cases. No production flags enabled.
+
 ## R-001: Airway official A1 versus independent R baseline
 
 - Status: independent R baseline executed; Decision: inconclusive. Official A1 versus baseline scientific acceptance remains pending; frozen dimension gate is not satisfied.
