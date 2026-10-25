@@ -5,6 +5,7 @@ import importlib.util
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import threading
 from importlib.machinery import ModuleSpec
@@ -55,6 +56,52 @@ class ToolCallBudgetExceeded(RuntimeError):
         super().__init__(f"tool_call_budget_exceeded:{count}:{max_calls}")
 
 
+class TokenBudgetExceeded(RuntimeError):
+    """Raised by the LLM hook when cumulative token usage exceeds the budget.
+
+    Token usage is observed by wrapping ``agent.llm.invoke`` and reading the
+    usage metadata from each returned message; it is never trusted from the
+    caller or the LLM's own text. ``tokens`` is the real accumulated total.
+    """
+
+    def __init__(self, tokens: int, max_tokens: int):
+        self.tokens = tokens
+        self.max_tokens = max_tokens
+        super().__init__(f"token_budget_exceeded:{tokens}:{max_tokens}")
+
+
+def _extract_tokens(result) -> int:
+    """Read the total token count from one LLM result.
+
+    ``langchain-core >= 0.2`` exposes ``AIMessage.usage_metadata`` as
+    ``{"input_tokens", "output_tokens", "total_tokens"}``; older releases keep
+    the OpenAI-style ``response_metadata["token_usage"]`` with
+    ``prompt_tokens``/``completion_tokens``. Both are tolerated, and a result
+    without any usage metadata contributes zero rather than failing the run.
+    """
+    usage = getattr(result, "usage_metadata", None)
+    if isinstance(usage, dict):
+        total = usage.get("total_tokens")
+        if isinstance(total, int):
+            return total
+        input_tokens = usage.get("input_tokens", 0)
+        output_tokens = usage.get("output_tokens", 0)
+        if isinstance(input_tokens, int) and isinstance(output_tokens, int):
+            return input_tokens + output_tokens
+    response_metadata = getattr(result, "response_metadata", None)
+    if isinstance(response_metadata, dict):
+        token_usage = response_metadata.get("token_usage")
+        if isinstance(token_usage, dict):
+            total = token_usage.get("total_tokens")
+            if isinstance(total, int):
+                return total
+            prompt_tokens = token_usage.get("prompt_tokens", 0)
+            completion_tokens = token_usage.get("completion_tokens", 0)
+            if isinstance(prompt_tokens, int) and isinstance(completion_tokens, int):
+                return prompt_tokens + completion_tokens
+    return 0
+
+
 def install_tool_call_counter(a1_module, max_tool_calls: int) -> dict:
     """Wrap ``a1_module.run_with_timeout`` to count every real code-execution round.
 
@@ -83,10 +130,107 @@ def install_tool_call_counter(a1_module, max_tool_calls: int) -> dict:
     return state
 
 
+def install_token_counter(agent, max_tokens: int | None) -> dict:
+    """Wrap ``agent.llm.invoke`` to accumulate LLM token usage across every call.
+
+    A1 funnels its paid LLM rounds through ``self.llm.invoke`` (a1.py:1398,
+    1599, 1710 and 1967). Patching the instance attribute shadows the class
+    method, so every invocation — including those reached indirectly through
+    ``with_structured_output`` or the tool retriever — is observed without
+    copying or modifying the locked upstream agent.
+
+    ``max_tokens`` may be ``None``: the counter then still records usage but
+    never raises, preserving backward compatibility with callers that omit the
+    budget field. Returns a mutable ``{"tokens": int}`` state.
+    """
+    state = {"tokens": 0}
+    lock = threading.Lock()
+    llm = agent.llm
+    original_invoke = llm.invoke
+
+    def counted_invoke(input, *args, **kwargs):
+        result = original_invoke(input, *args, **kwargs)
+        with lock:
+            state["tokens"] += _extract_tokens(result)
+            total = state["tokens"]
+        if max_tokens is not None and total > max_tokens:
+            raise TokenBudgetExceeded(total, max_tokens)
+        return result
+
+    # ``agent.llm`` is a Pydantic v2 model (ChatOpenAI): its ``__setattr__``
+    # rejects non-field attributes ("object has no field 'invoke'"). Bypass it
+    # so the wrapper shadows the bound method on this instance only.
+    object.__setattr__(llm, "invoke", counted_invoke)
+    return state
+
+
+def resolve_reference(reference: object) -> dict | None:
+    """Resolve an optional ``reference`` request into read-only genome paths.
+
+    ``reference`` is ``{"species": ..., "build": ..., "root"?: ...}``. When the
+    request omits ``reference`` (or it is empty) this returns ``None`` and the
+    agent runs unchanged. Resolution failures raise ``RuntimeError`` so the run
+    fails closed instead of silently proceeding without the reference the
+    caller asked for.
+    """
+    if reference in (None, "", {}, []):
+        return None
+    if not isinstance(reference, dict):
+        raise RuntimeError("reference_request_invalid")
+    species = reference.get("species")
+    build = reference.get("build")
+    if not isinstance(species, str) or not species.strip():
+        raise RuntimeError("reference_request_missing_species")
+    if not isinstance(build, str) or not build.strip():
+        raise RuntimeError("reference_request_missing_build")
+    resolver = Path(__file__).resolve().parent / "reference.py"
+    command = [sys.executable, str(resolver), "--species", species.strip(), "--build", build.strip(), "--format", "json"]
+    root = reference.get("root")
+    env = os.environ.copy()
+    if isinstance(root, str) and root.strip():
+        command += ["--root", root.strip()]
+        env["ZS_REF_ROOT"] = root.strip()
+    try:
+        completed = subprocess.run(command, capture_output=True, text=True, env=env, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        raise RuntimeError("reference_resolution_failed") from None
+    if completed.returncode != 0:
+        raise RuntimeError("reference_resolution_failed")
+    try:
+        resolved = json.loads(completed.stdout)
+    except json.JSONDecodeError:
+        raise RuntimeError("reference_resolution_invalid_output") from None
+    if not isinstance(resolved, dict):
+        raise RuntimeError("reference_resolution_invalid_output")
+    return resolved
+
+
+def reference_context(resolved: dict) -> str:
+    """Render resolved reference paths as a read-only hint prepended to the goal."""
+    lines = [
+        "READ-ONLY REFERENCE GENOME (mounted read-only; do NOT write, modify, or delete any of these files or directories):",
+    ]
+    species = resolved.get("species")
+    build = resolved.get("build")
+    if isinstance(species, str) and isinstance(build, str) and species and build:
+        lines.append(f"- species/build: {species}/{build}")
+    for key, label in (("star", "STAR genomeDir"), ("gtf", "annotation GTF"), ("fasta", "reference FASTA")):
+        value = resolved.get(key)
+        if isinstance(value, str) and value:
+            lines.append(f"- {label}: {value}")
+    lines.append(
+        "Use these exact paths as inputs to alignment, counting, or variant tools. Never write into the reference directories."
+    )
+    return "\n".join(lines)
+
+
 def main() -> int:
     try:
         request = json.load(sys.stdin)
         goal = request["goal"]
+        resolved_reference = resolve_reference(request.get("reference"))
+        if resolved_reference is not None:
+            goal = reference_context(resolved_reference) + "\n\n" + goal
         data_root = Path(request["dataPath"])
         data_path = data_root / "runs" / request["runId"]
         data_root.mkdir(parents=True, exist_ok=True)
@@ -122,16 +266,24 @@ def main() -> int:
         # In the pinned A1 API, any non-None list skips both data-lake and
         # benchmark download branches. An empty list therefore disables fetches.
         agent = A1(path=str(data_path), expected_data_lake_files=[])
+        token_counter = install_token_counter(agent, budget.get("maxTokens"))
         try:
             _logs, answer = agent.go(goal)
         except ToolCallBudgetExceeded as error:
             print(f"BIOMNI_TOOL_BUDGET_EXCEEDED:{error.count}:{error.max_calls}", file=sys.stderr)
             return 2
+        except TokenBudgetExceeded as error:
+            print(f"BIOMNI_TOKEN_BUDGET_EXCEEDED:{error.tokens}:{error.max_tokens}", file=sys.stderr)
+            return 3
         if not isinstance(answer, str):
             answer = str(answer)
         print(
             "BIOMNI_RESULT:"
-            + json.dumps({"text": answer, "toolCalls": counter["count"]}, ensure_ascii=False, separators=(",", ":"))
+            + json.dumps(
+                {"text": answer, "toolCalls": counter["count"], "tokens": token_counter["tokens"]},
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
         )
         return 0
     except BaseException as error:

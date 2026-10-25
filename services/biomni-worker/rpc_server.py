@@ -74,6 +74,9 @@ class Config:
     service_uid: int | None
     egress_policy: str
     https_proxy: str
+    # Optional per-call token cap for paid LLM usage. Defaulted so direct
+    # Config() constructions (contract tests included) remain valid.
+    max_tokens: int = 100000
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -85,6 +88,7 @@ class Config:
             max_cpu_seconds=int(os.environ.get("BIOMNI_MAX_CPU_SECONDS", "1800")),
             max_memory_mb=int(os.environ.get("BIOMNI_MAX_MEMORY_MB", "8192")),
             max_tool_calls=int(os.environ.get("BIOMNI_MAX_TOOL_CALLS", "12")),
+            max_tokens=int(os.environ.get("BIOMNI_MAX_TOKENS", "100000")),
             execution_timeout=int(os.environ.get("BIOMNI_EXECUTION_TIMEOUT_SECONDS", "1800")),
             duplicate_wait=int(os.environ.get("BIOMNI_DUPLICATE_WAIT_SECONDS", "1860")),
             source_root=Path(os.environ.get("BIOMNI_SOURCE_ROOT", "upstream/biomni")).resolve(),
@@ -112,6 +116,7 @@ def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[st
     input_hash = body.get("inputHash")
     budget = body.get("budget")
     plan = body.get("plan")
+    reference = body.get("reference")
     if not isinstance(run_id, str) or not RUN_ID_RE.fullmatch(run_id):
         raise RpcError(400, "invalid_run_id")
     if not _safe_int(revision, 1, 1_000_000):
@@ -128,6 +133,10 @@ def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[st
         raise RpcError(422, "memory_budget_exceeded")
     if not _safe_int(budget.get("maxToolCalls"), 1, config.max_tool_calls):
         raise RpcError(422, "tool_call_budget_exceeded")
+    # maxTokens is optional for backward compatibility: validate only when
+    # present, so callers that omit it keep counting tokens without a cap.
+    if budget.get("maxTokens") is not None and not _safe_int(budget.get("maxTokens"), 1, config.max_tokens):
+        raise RpcError(422, "token_budget_exceeded")
     if not isinstance(plan, dict):
         raise RpcError(400, "approved_plan_required")
     if not isinstance(plan.get("planId"), str) or not isinstance(plan.get("pipelineId"), str):
@@ -135,7 +144,22 @@ def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[st
     params = plan.get("params")
     if params is not None and not isinstance(params, dict):
         raise RpcError(422, "approved_plan_invalid")
-    return {"runId": run_id, "revision": revision, "inputHash": input_hash, "budget": budget, "plan": plan}
+    # ``reference`` is optional (backward compatible). When present it must be a
+    # dict with string ``species``/``build`` and an optional string ``root``;
+    # it is passed through to a1_executor.py to inject read-only genome paths.
+    if reference is not None and not isinstance(reference, dict):
+        raise RpcError(422, "invalid_reference")
+    if isinstance(reference, dict):
+        for field in ("species", "build", "root"):
+            value = reference.get(field)
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise RpcError(422, "invalid_reference")
+    # Keep the digest stable for payloads that omit ``reference``: only add the
+    # key when it is present, so existing idempotency records still replay.
+    clean = {"runId": run_id, "revision": revision, "inputHash": input_hash, "budget": budget, "plan": plan}
+    if reference is not None:
+        clean["reference"] = reference
+    return clean
 
 
 def preflight(config: Config) -> None:
@@ -222,7 +246,7 @@ def enforce_tool_call_budget(reported_tool_calls: Any, budget: dict[str, int]) -
         raise RpcError(502, "tool_call_budget_exceeded")
 
 
-def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run_id: str, revision: int) -> dict[str, Any]:
+def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run_id: str, revision: int, reference: dict[str, Any] | None = None) -> dict[str, Any]:
     """Run one pinned A1 invocation in a killable child within the systemd cgroup."""
     params = plan.get("params") if isinstance(plan.get("params"), dict) else {}
     goal = params.get("goal") or params.get("prompt") or plan.get("goal")
@@ -233,6 +257,8 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
     if not A1_PROCESS_TREE_EXIT_PROVEN:
         raise RpcError(503, "process_tree_termination_unavailable")
     request = {"goal": goal.strip(), "runId": run_id, "dataPath": str(config.data_path), "sourceRoot": str(config.source_root), "budget": budget}
+    if reference:
+        request["reference"] = reference
     with tempfile.TemporaryDirectory(prefix="biomni-agent-") as temp_dir:
         workdir = Path(temp_dir)
         stdin_path = workdir / "request.json"
@@ -349,7 +375,7 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
         return {"status": "completed", "text": result["text"][:MAX_RESULT_BYTES], "artifacts": []}
 
 
-Executor = Callable[[dict[str, Any], dict[str, int], Config, str, int], dict[str, Any]]
+Executor = Callable[[dict[str, Any], dict[str, int], Config, str, int, dict[str, Any] | None], dict[str, Any]]
 
 
 class RpcApplication:
@@ -475,7 +501,7 @@ class RpcApplication:
             time.sleep(0.1)
 
         try:
-            result = self.executor(clean["plan"], clean["budget"], self.config, clean["runId"], clean["revision"])
+            result = self.executor(clean["plan"], clean["budget"], self.config, clean["runId"], clean["revision"], clean.get("reference"))
             response_body = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
             if len(response_body.encode("utf-8")) > MAX_RESULT_BYTES:
                 raise RpcError(502, "a1_result_too_large")

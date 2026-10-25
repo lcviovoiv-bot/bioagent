@@ -61,6 +61,41 @@ def resolve_rel(base: Path, value: object) -> Path | None:
     return base / path
 
 
+def _first_str(*values: object) -> str | None:
+    for value in values:
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def manifest_paths(payload: dict) -> dict[str, str | None]:
+    """Normalize a Tianhe species manifest into flat tool paths.
+
+    Real manifests nest paths under ``files`` and ``indexes.<tool>.path``
+    (see ``zhisheng-test/ref``). The older flat form (``star``/``gtf``/
+    ``fasta``/``bwa`` as top-level keys) is still accepted for legacy builds
+    and the local contract tests.
+    """
+    files = payload.get("files") if isinstance(payload.get("files"), dict) else {}
+    indexes = payload.get("indexes") if isinstance(payload.get("indexes"), dict) else {}
+    feature_counts = payload.get("featureCounts") if isinstance(payload.get("featureCounts"), dict) else {}
+
+    def index_path(name: str) -> str | None:
+        entry = indexes.get(name)
+        return entry.get("path") if isinstance(entry, dict) else None
+
+    return {
+        "fasta": _first_str(payload.get("fasta"), files.get("genome_fasta"), files.get("fasta")),
+        "gtf": _first_str(payload.get("gtf"), files.get("gtf"), feature_counts.get("gtf")),
+        "star": _first_str(payload.get("star"), index_path("star")),
+        "bwa": _first_str(payload.get("bwa"), index_path("bwa")),
+        "hisat2": _first_str(payload.get("hisat2"), index_path("hisat2")),
+        "salmon": _first_str(payload.get("salmon"), index_path("salmon")),
+        "bowtie2": _first_str(payload.get("bowtie2"), index_path("bowtie2")),
+        "bismark": _first_str(payload.get("bismark"), index_path("bismark")),
+    }
+
+
 def legacy_ecoli(root: Path) -> dict | None:
     star = root / "star_index"
     gtf = root / "genes.gtf"
@@ -146,7 +181,8 @@ def resolve_variant_refs(species: str, build: str, root: Path) -> dict:
     if not species or not build:
         raise SystemExit("未指定物种或基因组版本，拒绝选择参考（不会默认使用大肠杆菌）。")
     base, payload, manifest = open_manifest(species, build, root)
-    fasta = resolve_rel(base, payload.get("fasta"))
+    paths = manifest_paths(payload)
+    fasta = resolve_rel(base, paths["fasta"])
     if fasta is None or not fasta.is_file():
         raise SystemExit(
             f"参考基因组未就绪：{species}/{build} 的 manifest 缺少 fasta。"
@@ -155,7 +191,7 @@ def resolve_variant_refs(species: str, build: str, root: Path) -> dict:
     if fasta.name.endswith(".gz"):
         raise SystemExit("压缩的 FASTA 未接入。请在 manifest 中提供未压缩的 fasta。")
     prefixes: list[tuple[Path, set[str]]] = []
-    bwa_path = resolve_rel(base, payload.get("bwa"))
+    bwa_path = resolve_rel(base, paths["bwa"])
     if bwa_path is not None:
         prefixes = prefixes_for(bwa_path)
     if not prefixes:
@@ -195,8 +231,10 @@ def resolve(species: str, build: str, root: Path) -> dict:
             "该物种索引缺失或仍在构建，请稍后再提交。不会回退到大肠杆菌索引。"
         )
     base, payload, manifest_path = open_manifest(species, build, root)
-    star = resolve_rel(base, payload.get("star"))
-    gtf = resolve_rel(base, payload.get("gtf"))
+    paths = manifest_paths(payload)
+    star = resolve_rel(base, paths["star"])
+    gtf = resolve_rel(base, paths["gtf"])
+    fasta = resolve_rel(base, paths["fasta"])
     missing = []
     if star is None:
         missing.append("star")
@@ -211,7 +249,7 @@ def resolve(species: str, build: str, root: Path) -> dict:
             f"参考基因组未就绪：{species}/{build} 的 manifest 缺少或指向不存在的 {', '.join(missing)}。"
             "不会回退到大肠杆菌索引。"
         )
-    return {
+    result = {
         "species": str(payload.get("species") or species),
         "build": str(payload.get("build") or build),
         "star": str(star),
@@ -219,6 +257,9 @@ def resolve(species: str, build: str, root: Path) -> dict:
         "manifest": str(manifest),
         "legacy": False,
     }
+    if fasta is not None and fasta.is_file():
+        result["fasta"] = str(fasta)
+    return result
 
 
 def emit(result: dict, fmt: str) -> None:
