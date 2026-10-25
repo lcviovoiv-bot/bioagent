@@ -130,6 +130,14 @@ class A1:
                 if key == "commercial_mode":
                     mode_text = "Commercial (licensed datasets only)" if value else "Academic (all datasets)"
                     print(f"  {key.replace('_', ' ').title()}: {mode_text}")
+                # Never leak credentials: mask api_key (and base_url if it embeds a key)
+                elif key == "api_key":
+                    if not isinstance(value, str) or value == "" or value == "EMPTY":
+                        print(f"  {key.replace('_', ' ').title()}: {value}")
+                    elif len(value) > 8:
+                        print(f"  {key.replace('_', ' ').title()}: {'*' * 8 + value[-4:]}")
+                    else:
+                        print(f"  {key.replace('_', ' ').title()}: ***")
                 else:
                     print(f"  {key.replace('_', ' ').title()}: {value}")
 

@@ -243,9 +243,19 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
                 # sitecustomize before this child can verify and add sourceRoot.
                 "PATH", "HOME", "LANG", "LC_ALL", "VIRTUAL_ENV",
                 "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
+                "ALL_PROXY", "all_proxy",
                 "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE",
-                "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT",
-                "GOOGLE_API_KEY", "GEMINI_API_KEY", "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_PROFILE",
+                # Provider API keys (used by biomni.llm fallback / direct provider calls)
+                "OPENAI_API_KEY", "OPENAI_ENDPOINT", "ANTHROPIC_API_KEY",
+                "AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT",
+                "GOOGLE_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "DEEPSEEK_API_KEY",
+                "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_PROFILE",
+                # Biomni custom LLM serving (DeepSeek / SGLang / OpenAI-compatible)
+                "BIOMNI_LLM", "BIOMNI_LLM_MODEL", "BIOMNI_SOURCE",
+                "BIOMNI_CUSTOM_BASE_URL", "BIOMNI_CUSTOM_API_KEY",
+                "BIOMNI_COMMERCIAL_MODE", "BIOMNI_TIMEOUT_SECONDS", "BIOMNI_TEMPERATURE",
+                "BIOMNI_USE_TOOL_RETRIEVER", "LLM_SOURCE",
+                "PROTOCOLS_IO_ACCESS_TOKEN", "BIOMNI_PROTOCOLS_IO_ACCESS_TOKEN",
             }}
             env.update({"BIOMNI_DATA_PATH": str(config.data_path), "HOME": str(workdir), "TMPDIR": str(workdir), "PYTHONDONTWRITEBYTECODE": "1"})
             try:
