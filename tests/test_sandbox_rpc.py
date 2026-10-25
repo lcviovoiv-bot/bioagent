@@ -200,6 +200,17 @@ class SandboxRpcTests(unittest.TestCase):
             self.assertEqual(status['status'], 'execution_unknown')
             self.assertNotIn('cleanupVerified', status)
 
+    def test_unexpected_executor_exception_is_quarantined_instead_of_failed(self):
+        def unexpected(*args):
+            raise ValueError('synthetic implementation failure')
+        app = rpc.RpcApplication(self.config, executor=unexpected, preflight_fn=lambda _: None)
+        with self.assertRaises(rpc.RpcError) as error:
+            app.execute(self.body, self.key)
+        self.assertEqual(error.exception.code, 'execution_outcome_unknown')
+        status = app.get_status(self.run_id, self.key)[1]
+        self.assertEqual(status['status'], 'execution_unknown')
+        self.assertNotIn('cleanupVerified', status)
+
 
 if __name__ == '__main__':
     unittest.main()

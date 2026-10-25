@@ -642,6 +642,12 @@ class RpcApplication:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
                 row = db.execute("SELECT status FROM rpc_run WHERE idempotency_key=? AND request_digest=?", (idempotency_key, request_digest)).fetchone()
+                if self.config.sandbox_policy in {TOOL_SANDBOX_POLICY, A1_BROKER_POLICY}:
+                    # An unexpected implementation/exception-type failure is
+                    # not proof that an isolated process tree stopped.
+                    db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', response_json=NULL, updated_at=? WHERE idempotency_key=? AND request_digest=? AND status IN ('running','cancel_requested')", (time.time(), idempotency_key, request_digest))
+                    db.execute("COMMIT")
+                    raise RpcError(409, "execution_outcome_unknown") from None
                 if row and row["status"] == "cancel_requested":
                     db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
                     db.execute("COMMIT")
