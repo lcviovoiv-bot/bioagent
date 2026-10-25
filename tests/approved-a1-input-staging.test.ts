@@ -103,6 +103,9 @@ test("approveStagedInputsOrThrow refuses every non-empty snapshot (no verified L
     () => approveStagedInputsOrThrow({ ...empty, inputs: [{ fileId: "f1", name: "x", sha256: "b".repeat(64), sizeBytes: 1, isolation: "contract_only" }] }),
     (e: unknown) => e instanceof StagedInputError && e.code === "input_staging_adapter_unavailable",
   );
+  const single = { ...empty, inputs: [{ fileId: "f1", name: "x", sha256: "b".repeat(64), sizeBytes: 1, isolation: "contract_only" as const }] };
+  assert.doesNotThrow(() => approveStagedInputsOrThrow(single, "reviewed-inline-sandbox-v1"));
+  assert.throws(() => approveStagedInputsOrThrow({ ...single, inputs: [...single.inputs, ...single.inputs] }, "reviewed-inline-sandbox-v1"));
 });
 
 /* ------------------------------------------------------------------ *
@@ -288,5 +291,47 @@ test("adapter refuses staged inputs before RPC until the real consumer exists", 
     executeApprovedPlan({ ...base, plan: { params: { execution: "a1", goal: "run it" } } }),
     /input_staging_adapter_unavailable/,
   );
+  assert.equal(received.length, 0);
+});
+
+test("selected reviewed sandbox sends verified DNA bytes and never falls back to local Python", async (t) => {
+  const { executeApprovedPlan } = await import("../services/biomni-worker/adapter");
+  const f = await owner();
+  const blobs = resolve("blobs");
+  const upload = await seedFile(f.user.id, f.project.id, "sandbox.fasta", Buffer.from(">synthetic\nGAATTC\n"), blobs);
+  const savedPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
+  const savedPython = process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON;
+  process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+  delete process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON;
+  t.after(async () => {
+    if (savedPolicy === undefined) delete process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY; else process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = savedPolicy;
+    if (savedPython === undefined) delete process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON; else process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON = savedPython;
+    const ownRoot = join(blobs, f.user.id);
+    assert.ok(ownRoot.startsWith(blobs + require("node:path").sep));
+    await rm(ownRoot, { recursive: true, force: true });
+  });
+  const snapshot = {
+    schema: 1 as const, runId: "sandbox-reviewed-run", ownerId: f.user.id, projectId: f.project.id,
+    inputHash: "a".repeat(64), revision: 1,
+    inputs: [{ fileId: upload.file.id, name: "sandbox.fasta", sha256: sha(upload.content), sizeBytes: upload.content.length, isolation: "contract_only" as const }],
+  };
+  const input = {
+    runId: snapshot.runId, inputHash: snapshot.inputHash, revision: 1,
+    budget: { cpuSeconds: 2, memoryMb: 64, maxToolCalls: 1 }, userId: f.user.id, projectId: f.project.id,
+    signal: new AbortController().signal, onEvent: async () => undefined, stagedInputs: snapshot,
+    plan: { params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [upload.file.id], biomniArgs: { enzymes: ["EcoRI"], is_circular: false } } },
+  };
+  received.length = 0;
+  await assert.rejects(executeApprovedPlan(input), /tool_call_budget_enforcement_unavailable/);
+  assert.equal(received.length, 1, "only the labeled remote refusal fixture was called");
+  assert.equal(received[0].plan.params.biomniArgs.dna_sequence, "GAATTC");
+  assert.equal("stagedInputs" in received[0], false);
+  assert.equal(JSON.stringify(received[0]).includes(blobs), false);
+  received.length = 0;
+  await assert.rejects(executeApprovedPlan({ ...input, stagedInputs: { ...snapshot, inputHash: "b".repeat(64) } }), /sandbox_input_snapshot_mismatch/);
+  assert.equal(received.length, 0);
+  await assert.rejects(executeApprovedPlan({ ...input, stagedInputs: undefined }), /sandbox_input_snapshot_required/);
+  process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "unknown-policy";
+  await assert.rejects(executeApprovedPlan({ ...input, stagedInputs: undefined }), /reviewed_sandbox_policy_invalid/);
   assert.equal(received.length, 0);
 });

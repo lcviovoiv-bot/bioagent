@@ -1,5 +1,5 @@
 import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
-import { executeReviewedTool } from "./reviewed-adapter";
+import { collectReviewedResult, executeReviewedTool, prepareReviewedTool } from "./reviewed-adapter";
 import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
 import type { StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 
@@ -102,6 +102,8 @@ async function readJsonLimited(response: Response): Promise<unknown | null> {
  */
 export async function executeApprovedPlan(input: ApprovedExecution): Promise<ExecutionResult> {
   const params = input.plan.params && typeof input.plan.params === "object" ? input.plan.params as Record<string, unknown> : {};
+  const reviewedSandbox = params.execution === "reviewed-upstream-tool" &&
+    process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() === "bwrap-cgroup-v2-deny-v1";
   // WB5R counterexample 3: the refusal must follow the FINAL effective branch,
   // not the passed execution string. `execution: "a1"` with plan.biomniTool or
   // params.biomniTool still routes to the in-process native tool — any such
@@ -111,7 +113,8 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     typeof input.plan.biomniTool === "string" ? input.plan.biomniTool
       : typeof params.biomniTool === "string" ? params.biomniTool : "";
   const effectiveInProcess =
-    params.execution === "reviewed-upstream-tool" || Boolean(effectiveToolName);
+    (params.execution === "reviewed-upstream-tool" && !reviewedSandbox) || Boolean(effectiveToolName);
+  if (reviewedSandbox && input.referenceMounts?.length) throw new Error("sandbox_reference_mounts_unavailable");
   if (input.referenceMounts?.length && effectiveInProcess) {
     throw new Error("reference_mounts_require_isolated_worker");
   }
@@ -124,10 +127,27 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
   // The current Python RPC contract does not consume stagedInputs. Refuse at
   // this public adapter boundary too, so callers cannot bypass the worker's
   // staging gate and submit a run whose input bytes would be ignored.
-  if (input.stagedInputs?.inputs.length) {
+  if (input.stagedInputs?.inputs.length && !reviewedSandbox) {
     throw new Error("input_staging_adapter_unavailable");
   }
-  if (params.execution === "reviewed-upstream-tool") return executeReviewedTool(input);
+  if (params.execution === "reviewed-upstream-tool") {
+    const sandboxPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim();
+    if (!sandboxPolicy) return executeReviewedTool(input);
+    if (sandboxPolicy !== "bwrap-cgroup-v2-deny-v1") throw new Error("reviewed_sandbox_policy_invalid");
+    if (!input.stagedInputs || input.stagedInputs.inputs.length !== 1) throw new Error("sandbox_input_snapshot_required");
+    const prepared = await prepareReviewedTool(input);
+    if (input.stagedInputs?.inputs.length) {
+      const frozen = input.stagedInputs.inputs;
+      if (frozen.length !== 1 || frozen[0].fileId !== prepared.uploaded.fileId ||
+        frozen[0].sha256.toLowerCase() !== prepared.uploaded.sha256 || frozen[0].sizeBytes !== prepared.uploaded.sizeBytes ||
+        input.stagedInputs.runId !== input.runId || input.stagedInputs.revision !== input.revision ||
+        input.stagedInputs.ownerId !== input.userId || input.stagedInputs.projectId !== input.projectId ||
+        input.stagedInputs.inputHash !== input.inputHash) throw new Error("sandbox_input_snapshot_mismatch");
+    }
+    await input.onEvent("tool_start", { toolName: prepared.tool, executor: sandboxPolicy, inputFileId: prepared.uploaded.fileId, inputSha256: prepared.uploaded.sha256 });
+    const result = await executeRemoteApprovedPlan({ ...input, plan: { ...input.plan, params: { ...params, biomniArgs: prepared.args } } });
+    return collectReviewedResult(input, prepared, result.text);
+  }
   const toolName = effectiveToolName;
   if (toolName) {
     const tool = biomniTool(toolName);
@@ -140,6 +160,10 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     return { text };
   }
 
+  return executeRemoteApprovedPlan(input);
+}
+
+async function executeRemoteApprovedPlan(input: ApprovedExecution): Promise<ExecutionResult> {
   const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
   const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
   if (!base || !token) throw new Error("a1_adapter_unconfigured");

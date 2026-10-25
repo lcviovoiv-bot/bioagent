@@ -342,14 +342,18 @@ export function parseStagedInputs(raw: unknown): StagedInputsSnapshot | null {
  * ------------------------------------------------------------------ */
 
 /**
- * Production gate for staged inputs. There is NO verified Linux consumer that
+ * Default production gate for general staged inputs. There is NO verified Linux consumer that
  * mounts the real bytes into the isolated A1's project-private directory today,
  * so EVERY non-empty staged snapshot is refused with
  * `input_staging_adapter_unavailable`. A file name carried in a prompt is not a
  * mount; until the isolated worker (WB1S) mounts the verified bytes, refusing
- * is the only honest outcome.
+ * is the only honest outcome. The fixed reviewed-inline consumer below is a
+ * distinct byte-argument protocol, never permission to mount arbitrary files.
  */
-export function approveStagedInputsOrThrow(snapshot: StagedInputsSnapshot): void {
+export function approveStagedInputsOrThrow(snapshot: StagedInputsSnapshot, consumer?: "reviewed-inline-sandbox-v1"): void {
   if (snapshot.inputs.length === 0) return;
+  // This fixed consumer rereads the owned upload, verifies the frozen hash,
+  // and sends bounded DNA bytes as stdin arguments, not a host path or mount.
+  if (consumer === "reviewed-inline-sandbox-v1" && snapshot.inputs.length === 1) return;
   fail("input_staging_adapter_unavailable");
 }

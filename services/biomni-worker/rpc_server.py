@@ -7,6 +7,7 @@ and launched it under the documented restricted non-root systemd profile.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import hmac
 import json
 import os
@@ -49,6 +50,19 @@ HASH_RE = re.compile(r"^[0-9a-f]{64}$", re.I)
 _PROCESS_LOCK = threading.Lock()
 _ACTIVE_PROCESSES: dict[str, subprocess.Popen] = {}
 _CANCELLED_KEYS: set[str] = set()
+TOOL_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1"
+_SANDBOX_BACKEND: Any = None
+
+
+def sandbox_backend():
+    global _SANDBOX_BACKEND
+    if _SANDBOX_BACKEND is None:
+        spec = importlib.util.spec_from_file_location("biomni_tool_sandbox_backend", Path(__file__).with_name("sandbox_backend.py"))
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _SANDBOX_BACKEND = module
+    return _SANDBOX_BACKEND
 
 
 class RpcError(Exception):
@@ -74,6 +88,11 @@ class Config:
     service_uid: int | None
     egress_policy: str
     https_proxy: str
+    tool_sandbox_enabled: bool = False
+    sandbox_cgroup_root: Path | None = None
+    sandbox_python_executable: Path | None = None
+    sandbox_runtime_root: Path | None = None
+    sandbox_max_pids: int = 32
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -92,6 +111,11 @@ class Config:
             service_uid=int(os.environ["BIOMNI_SERVICE_UID"]) if os.environ.get("BIOMNI_SERVICE_UID", "").isdigit() else None,
             egress_policy=os.environ.get("BIOMNI_EGRESS_POLICY", ""),
             https_proxy=os.environ.get("HTTPS_PROXY", os.environ.get("https_proxy", "")),
+            tool_sandbox_enabled=os.environ.get("BIOGENIUS_TOOL_SANDBOX_ENABLED") == "1",
+            sandbox_cgroup_root=Path(os.environ["BIOMNI_SANDBOX_CGROUP_ROOT"]).absolute() if os.environ.get("BIOMNI_SANDBOX_CGROUP_ROOT") else None,
+            sandbox_python_executable=Path(os.environ["BIOMNI_SANDBOX_PYTHON"]).absolute() if os.environ.get("BIOMNI_SANDBOX_PYTHON") else None,
+            sandbox_runtime_root=Path(os.environ["BIOMNI_SANDBOX_RUNTIME_ROOT"]).absolute() if os.environ.get("BIOMNI_SANDBOX_RUNTIME_ROOT") else None,
+            sandbox_max_pids=int(os.environ.get("BIOMNI_SANDBOX_MAX_PIDS", "32")),
         )
 
 
@@ -107,6 +131,8 @@ def _safe_int(value: Any, minimum: int, maximum: int) -> bool:
 def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[str, Any]:
     if not isinstance(body, dict):
         raise RpcError(400, "request_object_required")
+    if body.get("stagedInputs") or body.get("referenceMounts"):
+        raise RpcError(422, "input_staging_adapter_unavailable")
     run_id = body.get("runId")
     revision = body.get("revision")
     input_hash = body.get("inputHash")
@@ -138,7 +164,31 @@ def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[st
     return {"runId": run_id, "revision": revision, "inputHash": input_hash, "budget": budget, "plan": plan}
 
 
+def tool_sandbox_config(config: Config):
+    return sandbox_backend().SandboxConfig(
+        cgroup_root=config.sandbox_cgroup_root, source_root=config.source_root,
+        python_executable=config.sandbox_python_executable or Path(sys.executable),
+        runtime_root=config.sandbox_runtime_root or Path(sys.prefix),
+        max_pids=config.sandbox_max_pids,
+        timeout_seconds=min(config.execution_timeout, config.max_cpu_seconds),
+    )
+
+
 def preflight(config: Config) -> None:
+    if config.sandbox_policy == TOOL_SANDBOX_POLICY:
+        if not config.tool_sandbox_enabled:
+            raise RpcError(503, "sandbox_tool_adapter_disabled")
+        if not config.token or len(config.token) < 32:
+            raise RpcError(503, "worker_auth_not_configured")
+        if config.egress_policy != "deny-all-v1":
+            raise RpcError(503, "sandbox_network_policy_invalid")
+        verify_source_lock(config.source_root)
+        backend = sandbox_backend()
+        try:
+            backend.preflight(tool_sandbox_config(config))
+        except backend.SandboxError as error:
+            raise RpcError(503, error.code) from None
+        return
     if not config.enabled:
         raise RpcError(503, "a1_adapter_disabled")
     if not config.token or len(config.token) < 32:
@@ -225,6 +275,22 @@ def enforce_tool_call_budget(reported_tool_calls: Any, budget: dict[str, int]) -
 def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run_id: str, revision: int) -> dict[str, Any]:
     """Run one pinned A1 invocation in a killable child within the systemd cgroup."""
     params = plan.get("params") if isinstance(plan.get("params"), dict) else {}
+    if config.sandbox_policy == TOOL_SANDBOX_POLICY:
+        if params.get("execution") != "reviewed-upstream-tool":
+            raise RpcError(503, "a1_model_execution_requires_separate_broker")
+        tool = params.get("reviewedTool")
+        args = params.get("biomniArgs")
+        if tool not in ("find_restriction_sites", "pcr_simple") or not isinstance(args, dict):
+            raise RpcError(422, "sandbox_tool_not_allowed")
+        backend = sandbox_backend()
+        try:
+            return backend.execute_reviewed(tool, args, budget, tool_sandbox_config(config), f"{run_id}:{revision}")
+        except backend.SandboxError as error:
+            if error.code == "sandbox_cleanup_unverified":
+                raise RpcError(409, "execution_outcome_unknown") from None
+            if error.code == "sandbox_cancelled":
+                raise RpcError(409, "execution_cancelled") from None
+            raise RpcError(503 if error.code.endswith("unavailable") else 502, error.code) from None
     goal = params.get("goal") or params.get("prompt") or plan.get("goal")
     if not isinstance(goal, str) or not goal.strip() or len(goal) > 10_000:
         raise RpcError(422, "approved_plan_prompt_missing")
@@ -473,6 +539,14 @@ class RpcApplication:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
                 row = db.execute("SELECT status FROM rpc_run WHERE idempotency_key=? AND request_digest=?", (idempotency_key, request_digest)).fetchone()
+                if error.code == "execution_outcome_unknown":
+                    db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND request_digest=? AND status IN ('running','cancel_requested')", (time.time(), idempotency_key, request_digest))
+                    db.execute("COMMIT")
+                    raise RpcError(409, "execution_outcome_unknown") from None
+                if row and row["status"] == "cancel_requested" and error.code == "execution_cancelled" and self.config.sandbox_policy == TOOL_SANDBOX_POLICY:
+                    db.execute("UPDATE rpc_run SET status='cancelled', error_code='execution_cancelled', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
+                    db.execute("COMMIT")
+                    raise RpcError(409, "execution_cancelled") from None
                 if row and row["status"] == "cancel_requested":
                     db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
                     db.execute("COMMIT")
@@ -539,6 +613,14 @@ class RpcApplication:
         with _PROCESS_LOCK:
             _CANCELLED_KEYS.add(idempotency_key)
             child = _ACTIVE_PROCESSES.get(idempotency_key)
+            if self.config.sandbox_policy == TOOL_SANDBOX_POLICY:
+                backend = sandbox_backend()
+                try:
+                    backend.cancel(idempotency_key)
+                except backend.SandboxError:
+                    with closing(self._connect()) as db:
+                        db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=?", (time.time(), idempotency_key))
+                    raise RpcError(409, "execution_outcome_unknown") from None
             if child and child.poll() is None:
                 try:
                     import signal

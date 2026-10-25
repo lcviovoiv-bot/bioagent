@@ -2,6 +2,15 @@
 
 Main agent alone records decisions. Specialists return evidence; no secrets or sensitive raw data.
 
+## R-003: restricted tool executor resource/file/network boundary
+
+- Scope: implementation of fixed PCR/restriction tools only, not full A1. Shared-process A1 model credentials remain reachable by generated code, so full A1 must stay blocked pending a separate broker/control plane.
+- Frozen resource gate: delegated cgroup v2 filesystem, cpu/memory/pids controllers, per-run memory.max/swap0/pids.max/cpu.max readback, trusted bootstrap joined before gate release, cgroup.kill plus populated0 before terminal result. Missing real delegation blocks before payload; mock filesystem tests cannot satisfy this acceptance. CPU total is sampled with scheduler/poll latency, not an exact instantaneous hard ceiling. Writable tmpfs is memory-accounted, not an independent disk quota.
+- Frozen synthetic file/network probe: four mutations of an owned sentinel input must be denied, host input hash unchanged, private tmpfs writable, absolute host sentinel/proc hidden, distinct PID/net namespaces, an owned host-loopback listener unreachable and host environment canary absent. One fixed configuration, finite payload, ten-second inner timeout and bounded Slurm job. No model, credentials, production input/network or controller modifications.
+- Provenance: existing bwrap/unshare and installed Python runtimes; actual source snapshots/hashes and job results to be recorded. Per-run code interface rejects arbitrary programs/tools and unconsumed mount metadata. Approved sequence bytes require owner/project/revision/hash snapshot binding before RPC; unknown cleanup is durable unknown, never a refund-safe failure.
+- Independent critique: advisor approved a limited no-network/no-credential tool stage and required restrict-before-execute; focused audit reviewed backend/RPC paths. Main found and corrected source-root mismatch, blocking input writer, late output-overflow race, and explicit fixed-consumer snapshot requirements. Actual OS evidence remains required.
+- Decision: pending real host probes; no production flags enabled, no full A1 or resource enforcement acceptance implied by unit tests.
+
 ## R-001: Airway official A1 versus independent R baseline
 
 - Status: independent R baseline executed; Decision: inconclusive. Official A1 versus baseline scientific acceptance remains pending; frozen dimension gate is not satisfied.

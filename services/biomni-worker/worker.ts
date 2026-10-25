@@ -143,7 +143,9 @@ export async function workOneAgentRun(
       await withLease(candidate.id, leaseToken, async (tx) => {
         await appendEventTx(tx, candidate.id, "worker_observation", { adapter: "input-staging", state: "verified", inputs: stagedInputs!.inputs.map((entry) => ({ fileId: entry.fileId, name: entry.name, sha256: entry.sha256, sizeBytes: entry.sizeBytes })) });
       });
-      approveStagedInputsOrThrow(stagedInputs);
+      const reviewedInlineSandbox = params.execution === "reviewed-upstream-tool" &&
+        process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() === "bwrap-cgroup-v2-deny-v1";
+      approveStagedInputsOrThrow(stagedInputs, reviewedInlineSandbox ? "reviewed-inline-sandbox-v1" : undefined);
     }
     const billingJob = await assertRuntimeFunded(candidate.id);
     await withLease(candidate.id, leaseToken, async (tx) => {
