@@ -46,7 +46,7 @@
     "tests": 5,
     "pass": 5
   },
-  "typecheck": "passed-before-final-worker-fixes",
+  "typecheck": "passed",
   "liveCloud": "v48-scientific-result.json",
   "note": "Initial Linux Airway parent-swap test failed; followup passes after deterministic injection correction; original log retained.",
   "nodeFinal": {
@@ -54,5 +54,13 @@
     "pass": 50,
     "skip": 1
   },
-  "review": "bounded advisor recheck closed original three findings; no new P1"
+  "review": "bounded advisor recheck closed original three findings; no new P1",
+  "crossLanguageWire": {
+    "tests": 1,
+    "pass": 1,
+    "executor": "synthetic",
+    "rpcVaultAndHttp": "real",
+    "cgroupAcceptance": false,
+    "actualCloudIsolationReport": "v48-scientific-result.json"
+  }
 }
