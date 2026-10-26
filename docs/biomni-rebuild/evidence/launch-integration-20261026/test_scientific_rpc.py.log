@@ -1,0 +1,14 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_scientific_rpc.py -v
+EXIT_CODE: 0
+
+test_authenticated_http_input_upload_and_artifact_download (test_scientific_rpc.ScientificRpcTests.test_authenticated_http_input_upload_and_artifact_download) ... ok
+test_empty_frozen_context_is_digest_bound (test_scientific_rpc.ScientificRpcTests.test_empty_frozen_context_is_digest_bound) ... ok
+test_non_scientific_modes_keep_staging_closed (test_scientific_rpc.ScientificRpcTests.test_non_scientific_modes_keep_staging_closed) ... ok
+test_nonempty_receipt_file_id_and_snapshot_match_the_canonical_wire (test_scientific_rpc.ScientificRpcTests.test_nonempty_receipt_file_id_and_snapshot_match_the_canonical_wire) ... ok
+test_private_vault_identity_never_leaves_rpc_response (test_scientific_rpc.ScientificRpcTests.test_private_vault_identity_never_leaves_rpc_response) ... ok
+test_scientific_mode_requires_context_and_rejects_reference_paths (test_scientific_rpc.ScientificRpcTests.test_scientific_mode_requires_context_and_rejects_reference_paths) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.571s
+
+OK

@@ -1,0 +1,13 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_scientific_data.py -v
+EXIT_CODE: 0
+
+test_context_is_exact_and_bound_to_selection_and_revision (test_scientific_data.ScientificDataTests.test_context_is_exact_and_bound_to_selection_and_revision) ... ok
+test_export_refuses_symlinks_and_hardlinks (test_scientific_data.ScientificDataTests.test_export_refuses_symlinks_and_hardlinks) ... ok
+test_http_body_does_not_consume_the_next_request (test_scientific_data.ScientificDataTests.test_http_body_does_not_consume_the_next_request) ... ok
+test_output_selection_rejects_paths_and_unsupported_extensions (test_scientific_data.ScientificDataTests.test_output_selection_rejects_paths_and_unsupported_extensions) ... ok
+test_uploaded_input_and_exported_output_use_opaque_bound_receipts (test_scientific_data.ScientificDataTests.test_uploaded_input_and_exported_output_use_opaque_bound_receipts) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.009s
+
+OK
