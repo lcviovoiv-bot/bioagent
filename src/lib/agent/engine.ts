@@ -1,3 +1,4 @@
+import { classifyProjectFile } from "@/lib/agent/project-file-kind";
 import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
 import { AgentModelHttpError, agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
 import { open, readFile } from "fs/promises";
@@ -43,6 +44,7 @@ import {
   familyFromTopic,
   isBareContinuation,
   parseModelDecision,
+  researchAnswerContext,
   type DecideInput,
   type DialogueDecision,
   type DialogueFamily,
@@ -291,6 +293,14 @@ export async function runZhisheng(input: {
       continuationHint = familyFromTopic(target.record.topic);
     }
   }
+  if (input.clarification) {
+    const persisted = await answeredSlotsForTopic({
+      conversationId: conv.id, userId: input.userId, topic: input.clarification.topic,
+      currentCardId: input.clarification.cardId,
+    });
+    resumedAnswers = persisted.answers.filter(answer => !answeredSlots.includes(answer.questionId as DialogueSlotId));
+    resumedSlots = resumedAnswers.map(answer => answer.questionId as DialogueSlotId);
+  }
   const decideInput: DecideInput = {
     query: input.query,
     facts,
@@ -335,7 +345,7 @@ export async function runZhisheng(input: {
   });
 
   const a1ResearchContext = {
-    family: decision.family, answers: decideInput.answers ?? [],
+    family: decision.family, answers: researchAnswerContext(decideInput.answers ?? []),
     files: { counts: facts.countsFiles, metadata: facts.metadataFiles, deTables: facts.deTables, tables: facts.otherTables, pdfs: facts.pdfs },
     metadataGroupColumn: facts.metadataGroupColumn, metadataGroupCount: facts.metadataGroupCount,
   };
@@ -408,6 +418,12 @@ export async function runZhisheng(input: {
     const card = buildClarificationCard(decision, decideInput);
     cards.push(card);
     reply = clarificationReply(decision, card, facts);
+  } else if (!utterance && decideInput.fromClarification && decision.action === "inspect") {
+    // An answered intake form may still be waiting for files. Never send that
+    // state through the legacy draft cascade, where it throws ProposalNotReady.
+    reply ||= decision.language === "en"
+      ? "Your answers are saved. Please add the input data for this analysis, then continue; I will use those files and your saved choices to draft the plan."
+      : "已保存你的选择。请补充本次分析所需的输入数据后继续，我会结合实际文件和已填写的信息起草计划。";
   } else if (!utterance) {
   if (/积分|钱包|余额/.test(q)) {
     const w = await prisma.userWallet.findUnique({ where: { userId: input.userId } });
@@ -893,6 +909,7 @@ export async function runZhisheng(input: {
                 cardId: clarificationCard.id,
                 status: "pending",
                 topic: decision.topic,
+                contextAnswers: decideInput.answers ?? [],
                 askedAt: new Date().toISOString(),
               },
             }
@@ -1214,26 +1231,6 @@ async function readTableHead(relPath: string): Promise<{ columns: string[]; rows
   } finally {
     await handle?.close().catch(() => undefined);
   }
-}
-
-function classifyProjectFile(name: string, kind: string):
-  | "pdf"
-  | "document"
-  | "fastq"
-  | "de"
-  | "counts"
-  | "metadata"
-  | "table"
-  | "other" {
-  const lower = name.toLowerCase();
-  if (lower.endsWith(".pdf")) return "pdf";
-  if (/\.(docx?|xlsx?|pptx?)$/.test(lower)) return "document";
-  if (kind === "fastq" || isFastqFilename(name)) return "fastq";
-  if (/deg|deseq|edger|limma|diff|vsd|volcano|lfc/.test(lower)) return "de";
-  if (kind === "counts" || /count|expr|matrix|tpm|fpkm|cpm/.test(lower)) return "counts";
-  if (kind === "metadata" || /meta|sample|design|group|分组|样本信息/.test(lower)) return "metadata";
-  if (/\.(tsv|csv|txt)$/.test(lower)) return "table";
-  return "other";
 }
 
 /**
