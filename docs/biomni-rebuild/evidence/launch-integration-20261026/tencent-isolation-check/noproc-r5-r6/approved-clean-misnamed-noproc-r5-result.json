@@ -1,0 +1,7 @@
+{
+  "InvocationId": "inv-1ad9mqg2sm",
+  "RequestId": "698dec90-538f-4729-98f5-8bbb6fde9541",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "output": "{\"misnamedProfileArchived\": true, \"profileLabelsAbsent\": true, \"checkStopped\": true, \"profileSha256\": \"3329c3c6274e6508da9bb0f93dff90edfe6ed54147ad9210ad429088ef65a1fd\"}\n"
+}

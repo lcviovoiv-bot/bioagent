@@ -1,0 +1,164 @@
+{
+  "schema": "noproc-r5-r6-local-change-and-outcome-v1",
+  "r5": {
+    "runInvocation": "inv-0ad9jh0jgg",
+    "runStatus": "FAILED",
+    "runExitCode": 2,
+    "failure": "The loader used the driver-derived isolation-check profile path while start-check expected the canonical isocheck path. Start-check raised FileNotFoundError at the canonical profile lstat before systemctl start; no r5 fixed-tool invocation occurred.",
+    "cleanupInvocation": "inv-1ad9mqg2sm",
+    "cleanupStatus": "SUCCESS",
+    "misnamedProfileArchived": true,
+    "profileLabelsAbsent": true,
+    "profileSha256": "3329c3c6274e6508da9bb0f93dff90edfe6ed54147ad9210ad429088ef65a1fd",
+    "state": "The r5 runner stopped the target unit, unloaded the temporary profile, restored probe/manifest/env, preserved the r4 result guard; the subsequent cleanup archived the misnamed profile file by its exact pinned hash."
+  },
+  "r6LocalChanges": {
+    "probeAndManifest": "Byte-identical to r5; source manifest remains 255 entries with only probe.py changed from r3.",
+    "canonicalProfilePath": "/etc/apparmor.d/biogenius-isocheck-c0465ef9",
+    "absenceGuard": "Checks both the canonical isocheck path and prior misnamed isolation-check path for existing or dangling entries, plus absence of the label.",
+    "versionedPaths": {
+      "runner": "/opt/biogenius-isolation-check-c0465ef9-noproc-runner-r6",
+      "stage": "/opt/biogenius-isolation-check-c0465ef9-noproc-staging-r6",
+      "archive": "archive-noproc-r6-998877118d27"
+    },
+    "tests": "Parent-reported 22 local tests passed; copied test_profile_paths.py specifically checks canonical path agreement, both-path absence, and revision-6 archive constants.",
+    "stagingReceiptLabelCaveat": "Both stage receipts have outer SUCCESS status but an inner stale label noproc_r5_staged_not_executed; they are identified as r6 by the invocation records and versioned stage/runner paths.",
+    "actualDiagnosticSource": {
+      "probe": "r6-source/probe.py",
+      "sourceManifest": "r6-source/source-manifest.json",
+      "copiedByteIdentically": true,
+      "sourceHashes": {
+        "probe.py": "9886e45ff2982653f87f0e81f52d1c34d4dac52af2d1fc397db58710e62c8c3f",
+        "source-manifest.json": "d9861023a1e3b35e3b354d19b41c6e989b7d2624ae73e841a93155f73ac080c9"
+      },
+      "machineBoundOrSecretValuesFound": false,
+      "deploymentChanged": false,
+      "note": "Manifest lists the complete frozen source snapshot; only the probe and manifest are included in this evidence folder."
+    }
+  },
+  "r6Run": {
+    "stageRunnerInvocation": "inv-1ad9sqg2ep",
+    "stageRunnerStatus": "SUCCESS",
+    "stagePayloadInvocation": "inv-0ad9t005nh",
+    "stagePayloadStatus": "SUCCESS",
+    "runInvocation": "inv-2ad9t50hp7",
+    "runStatus": "SUCCESS",
+    "runExitCode": 0,
+    "independentPostcheckInvocation": "inv-0ad9ta0j4e",
+    "postcheckStatus": "SUCCESS",
+    "resultSha256": "d60d2f2b83ea5ca726aa6552b176f3c03212aa02c3837d2750de8d2da77e86b9",
+    "toolOutputSha256": "348d5ecbcc7c86f7398da25d5c125ff8f66504d0a50da5757c59146f117cb1a6",
+    "observedTool": {
+      "tool": "find_restriction_sites",
+      "enzyme": "EcoRI",
+      "sites": [
+        2
+      ],
+      "biopythonVersion": "1.88",
+      "execution": "reviewed-upstream-function-child",
+      "source": "upstream/biomni/biomni/tool/molecular_biology.py",
+      "sourceSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
+    },
+    "argvAndCleanup": {
+      "wrapperCallCount": 1,
+      "uniqueProcPair": true,
+      "allOtherArgvUnchanged": true,
+      "secondReturnPreserved": true,
+      "originalBackendFunctionRestored": true,
+      "childReturnCode": 0,
+      "stderrBytes": 0,
+      "cpuUsageUsec": 197074,
+      "memoryPeakBytes": 17108992,
+      "runCgroupRemoved": true,
+      "cgroupPopulated": 0,
+      "cgroupFrozen": 0
+    },
+    "restoration": {
+      "probeRestored": true,
+      "manifestRestored": true,
+      "environmentRestored": true,
+      "r4ResultPreserved": true,
+      "r5ResultArchived": true,
+      "bootstrapResultGuardPresent": true,
+      "unitUnchanged": true,
+      "canonicalProfileAbsent": true,
+      "misnamedProfileAbsent": true,
+      "profileLabelsAbsent": true,
+      "runCgroupAbsent": true,
+      "productionServices": [
+        "active",
+        "active"
+      ]
+    },
+    "mountInfoLimit": "The read-only service-namespace mountinfo capture recorded /proc and submounts, up to its fixed limits. It does not establish what the child could enumerate or prove the child /proc was empty."
+  },
+  "acceptanceBoundary": "This is a bounded fixed-tool no-proc-mount compatibility check. It does not validate general A1 execution, R execution, billing/accounting, or an independent disk quota, and it did not modify production backend code.",
+  "comparison": {
+    "probe.py": {
+      "r5Sha256": "9886e45ff2982653f87f0e81f52d1c34d4dac52af2d1fc397db58710e62c8c3f",
+      "r6Sha256": "9886e45ff2982653f87f0e81f52d1c34d4dac52af2d1fc397db58710e62c8c3f",
+      "relation": "identical"
+    },
+    "source-manifest.json": {
+      "r5Sha256": "d9861023a1e3b35e3b354d19b41c6e989b7d2624ae73e841a93155f73ac080c9",
+      "r6Sha256": "d9861023a1e3b35e3b354d19b41c6e989b7d2624ae73e841a93155f73ac080c9",
+      "relation": "identical"
+    },
+    "run-once.py": {
+      "r5Sha256": "99f0b8ade97b68b860ffd08e44582dfa552ccf0d6ba9f4fe6e90c08d69413129",
+      "r6Sha256": "d9d636361f0a105a138f669217de4ac8b857324fed667271a446e366b0a70ba8",
+      "relation": "changed"
+    },
+    "runtime.py": {
+      "r5Sha256": "05790238e6a485d63b03fc1a917ecb56b81438e4127605c152bf8f806559c1fc",
+      "r6Sha256": "05790238e6a485d63b03fc1a917ecb56b81438e4127605c152bf8f806559c1fc",
+      "relation": "identical"
+    },
+    "transaction.py": {
+      "r5Sha256": "faa8e33d47096e851c1443b5e6d68987e63802f0b64f22e34fbcb44984283e74",
+      "r6Sha256": "a98514a5ff39280ca35fa679dbf4c8b282b1f0d6a34256aabb5db7aac1d7e89d",
+      "relation": "changed"
+    },
+    "start-check.py": {
+      "r5Sha256": "fc8d1c3948c0933d664fb0cc8bd039260f237b18d4579a1d30d5fd3394ea1885",
+      "r6Sha256": "fc8d1c3948c0933d664fb0cc8bd039260f237b18d4579a1d30d5fd3394ea1885",
+      "relation": "identical"
+    },
+    "unload-profile.py": {
+      "r5Sha256": "999a1950de3c225b37a473edddcc4c6622d0e2d59a2a086da1ee7a5d86b43ca3",
+      "r6Sha256": "922d40db62ff9b74196f44e3dfed63ea16e415907ac9d8d539279b5fddae1d09",
+      "relation": "changed"
+    }
+  },
+  "independentValidation": {
+    "source": "E:/ResDomain/outputs/noproc-independent-validation/validation.json",
+    "status": "PASS",
+    "passed": 59,
+    "failed": 0,
+    "checkCount": 59,
+    "scope": "receipt and frozen-source consistency checker; no remote calls",
+    "hashNamingCaveat": "validation.details.r6_result_sha256 is the tool stdout SHA-256 (348d5ecb...), not the result-file SHA-256. The result file SHA-256 is d60d2f2b...",
+    "validatorScript": {
+      "source": "E:\\ResDomain\\outputs\\noproc-independent-validation\\validate_r6_receipts.py",
+      "copy": "validate_r6_receipts.py",
+      "sourceSha256": "8d6f93e933ad61125f152af95ec8b1d88761a99df0667ac45cacfc634dd31f42",
+      "copiedByteIdentically": true,
+      "pathNote": "Script defaults read receipts and SOURCE.lock.json from E:/ResDomain/outputs/ and write validation.json there."
+    }
+  },
+  "productionCheck": {
+    "invocation": "inv-wad9w60kmv",
+    "checkoutHead": "12c8a97ce86301ca165bd595ad12111bfcb3ea3a",
+    "trackedDirty": false,
+    "buildId": "Msqnju_LRI03hGeMsapzx",
+    "buildIdIndependentlyBoundToCommit": false,
+    "deploymentPerformedByThisCheck": false,
+    "publicHealth": {
+      "/": 200,
+      "/login": 200,
+      "/api/wallet": 401
+    },
+    "authenticatedCoreFlowTested": false,
+    "deploymentChanged": false
+  }
+}
