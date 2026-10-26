@@ -6,7 +6,10 @@ import { ArtifactStorageError, resolveRunArtifactBytes } from "@/lib/agent/runti
 export const dynamic = "force-dynamic";
 
 function contentDisposition(name: string): string {
-  const safe = name.replace(/[\u0000-\u001f\u007f"\\/]/g, "_").replace(/[. ]+$/g, "").slice(0, 180) || "artifact";
+  // Repair malformed metadata before encoding, and truncate whole code points
+  // so a supplementary character at the limit cannot become a lone surrogate.
+  const safe = Array.from(name.toWellFormed().replace(/[\u0000-\u001f\u007f"\\/]/g, "_").replace(/[. ]+$/g, ""))
+    .slice(0, 180).join("") || "artifact";
   const encoded = encodeURIComponent(safe).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
   return `attachment; filename="${safe.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encoded}`;
 }

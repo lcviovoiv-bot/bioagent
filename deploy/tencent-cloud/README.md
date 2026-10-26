@@ -215,6 +215,30 @@ sqlite3 /opt/biogenius/app/prisma/dev.db "SELECT COUNT(*) FROM AnalysisPlan;"
 
 `db push` 仍打印会丢数据的 diff 时，停下来看备份。不要补 `--accept-data-loss`。
 
+## 本地构建与源码对应检查
+
+两个 `build-and-ship*.sh` 脚本都通过 `release-provenance.mjs build` 执行本地 Next 构建。
+构建前要求 Git 工作区干净（含未忽略的新文件）；成功后确认完整提交 SHA 和工作树文件摘要没有变化，
+再原子写入 `.next/release-provenance.json`，记录源码摘要、`BUILD_ID` 及构建文件摘要。
+Linux 脚本在本地构建成功后才开始同步远端源码。
+
+Windows 的 `SKIP_BUILD=1` 会执行同一工具的 `verify`；没有清单、源码变化、构建 ID 不同、产物字节变化或工作区不干净都会中止。
+旧 `.next` 没有清单时应重新构建，不能为旧产物事后补写清单。构建失败会删除旧清单。
+本地只读核验可在仓库根目录执行：
+
+```bash
+node deploy/tencent-cloud/release-provenance.mjs verify
+```
+
+源码摘要覆盖 Git 跟踪文件的实际字节，符号链接记录链接文本。
+产物摘要覆盖 `.next` 文件及目录，解引用依赖别名，排除根目录的 `cache`、清单和清单临时文件；
+同一 `BUILD_ID` 下文件被新增、删除或改写也会拒绝复用。旧版清单需通过重新构建升级。
+发送前核验的是解引用并打包后的暂存目录，而非原始 `.next`；打包只排除根 `cache`，保留嵌套同名目录。
+也可从仓库根目录执行 `node deploy/tencent-cloud/release-provenance.mjs verify <暂存目录>` 核对实际发送内容。
+忽略的 `.env`、依赖目录和外部链接目标不属于这份源码摘要。
+此检查用于识别本地源码与旧构建错配；Windows 脚本仍只传输 `.next`，
+因此清单本身不能证明远端源码、运行配置或最终部署 SHA 与本地一致；清单不是签名证明，也不校验文件权限。
+
 ## 参考基因组（易错）
 
 物种索引放在 `/vol8/home/hnyy_lc/zhisheng-test/ref/<species>/<build>/`，以该目录的 `manifest.json` 为准（`star` 与 `gtf`）。作业从计划/项目的 `species` 与 `genomeBuild` 选择，缺 manifest 就失败，不会改用别的物种。

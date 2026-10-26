@@ -21,7 +21,7 @@
 #   SSH_HOST  默认 ubuntu@1.117.65.211
 #   APP_DIR   默认 /opt/biogenius/app
 #   DOMAIN    默认 https://bioagent.cloud
-#   SKIP_BUILD=1   复用已有 .next（跳过构建，仅在确认产物是本次改动时使用）
+#   SKIP_BUILD=1   复用已有 .next（必须通过本地源码/构建清单核验）
 # ============================================================
 set -euo pipefail
 
@@ -49,7 +49,8 @@ log "目标 ${SSH_HOST}:${APP_DIR}"
 
 # ---------- 1. 构建 ----------
 if [ "${SKIP_BUILD:-0}" = "1" ]; then
-  warn "SKIP_BUILD=1，复用现有 .next（请自行确认它就是本次代码的产物）"
+  node deploy/tencent-cloud/release-provenance.mjs verify || die "已有构建与当前源码不匹配，请重新构建"
+  log "SKIP_BUILD=1，已核验本地源码与构建清单"
 else
   log "本地构建（约 4–6 分钟）"
   # safe-delete 守卫会拦下 next build 清理 .next 的动作（阈值 50 个文件），
@@ -57,7 +58,7 @@ else
   export CODEBUDDY_SAFE_DELETE_ENABLED=0
   # 直接调 next build，绕开 npm run build 里 prisma-generate-windows.ts 的
   # dll 拷贝（schema 未改时引擎 DLL 无需更新，那步会误报 4 次重试失败）。
-  npx next build || die "本地构建失败"
+  node deploy/tencent-cloud/release-provenance.mjs build || die "本地构建或源码核验失败"
   ok "构建完成"
 fi
 
@@ -70,7 +71,7 @@ LINKS="$(find .next -type l 2>/dev/null | head -20 || true)"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "${STAGE}"' EXIT
 log "打包 .next → 暂存区（排除 cache，--dereference）"
-tar cf - -C .next --exclude='cache' --dereference . | tar xf - -C "${STAGE}"
+node deploy/tencent-cloud/release-provenance.mjs stage "${STAGE}"
 
 # 解引用后必须无残留软链，否则云端会拿到死链
 if find "${STAGE}" -type l 2>/dev/null | grep -q .; then
@@ -86,6 +87,7 @@ ok "payload $(du -sh "${STAGE}" 2>/dev/null | cut -f1)"
 
 # ---------- 4. 传输 ----------
 log "传输到 ${STAGE_REMOTE}（约 2–6 分钟）"
+node deploy/tencent-cloud/release-provenance.mjs verify "${STAGE}" || die "源码或暂存产物不匹配，已中止传输"
 tar czf - -C "${STAGE}" . | "${SSH[@]}" \
   "rm -rf ${STAGE_REMOTE} && mkdir -p ${STAGE_REMOTE} && tar xzf - -C ${STAGE_REMOTE} && echo SHIP_OK" \
   | grep -q SHIP_OK || die "传输失败"
@@ -93,7 +95,7 @@ ok "传输完成"
 
 # ---------- 5. 落位 + 重启 ----------
 log "落位（sudo）并重启服务"
-"${SSH[@]}" "sudo rsync -a --delete --exclude 'cache' ${STAGE_REMOTE}/ ${APP_DIR}/.next/ && \
+"${SSH[@]}" "sudo rsync -a --delete --exclude '/cache/' ${STAGE_REMOTE}/ ${APP_DIR}/.next/ && \
   sudo chown -R biogenius:biogenius ${APP_DIR}/.next && \
   sudo systemctl restart biogenius && \
   { systemctl cat biogenius-gateway >/dev/null 2>&1 && sudo systemctl restart biogenius-gateway || true; } && \

@@ -1,8 +1,8 @@
-import { createHash } from "crypto";
-import { createReadStream, createWriteStream } from "fs";
-import { mkdir, rename, rm, writeFile } from "fs/promises";
+import { createHash, randomUUID } from "crypto";
+import { createReadStream } from "fs";
+import { link, mkdir, open, readFile, rm } from "fs/promises";
 import { dirname, extname } from "path";
-import { once } from "events";
+import type { UploadSession } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { newId } from "@/lib/ids";
 import { blobPath, inferInputKind, sha256, writeBlob, type InputKind } from "@/lib/files";
@@ -198,21 +198,63 @@ export async function putUploadPart(input: {
   if (input.partNumber < session.partCount - 1 && input.body.length !== maxPart) {
     throw new UploadError("非末片长度必须等于分片大小");
   }
+  if (input.partNumber === session.partCount - 1) {
+    const expected = session.sizeBytes - BigInt(session.partCount - 1) * BigInt(maxPart);
+    // Reject a truncated retry before it overwrites an already accepted part.
+    if (BigInt(input.body.length) !== expected) {
+      throw new UploadError(`末片长度必须等于 ${expected} 字节`);
+    }
+  }
 
   const partPath = blobPath([session.userId, session.projectId, "staging", session.id, "parts", String(input.partNumber)]);
   await mkdir(dirname(partPath), { recursive: true });
-  await writeFile(partPath, input.body);
+  // Publish a complete part without ever overwriting a previously accepted
+  // part. A retry may repeat bytes, but it cannot silently change the input.
+  const temporary = `${partPath}.${randomUUID()}.tmp`;
+  const handle = await open(temporary, "wx");
+  try {
+    await handle.writeFile(input.body);
+    await handle.close();
+    try {
+      await link(temporary, partPath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if (!(await readFile(partPath)).equals(input.body)) {
+        throw new UploadError("分片内容与已接收内容不同，请重新发起上传", 409);
+      }
+    }
+  } finally {
+    await handle.close();
+    await rm(temporary, { force: true });
+  }
 
-  const received = new Set(parseReceived(session.receivedJson));
-  received.add(input.partNumber);
-  const next = await prisma.uploadSession.update({
-    where: { id: session.id },
-    data: {
-      receivedJson: JSON.stringify([...received].sort((a, b) => a - b)),
-      status: "uploading",
-    },
-  });
-  return { session: serializeSession(next), received: [...received].sort((a, b) => a - b) };
+  // Different parts may reach multiple workers at once. Merge against the
+  // current JSON pre-image rather than overwriting another worker's receipt.
+  let current = session;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    if (current.userId !== input.userId) throw new UploadError("上传会话不存在", 404);
+    if (!["pending", "uploading"].includes(current.status)) {
+      throw new UploadError("上传状态已变化，请刷新后重试", 409);
+    }
+    const received = new Set(parseReceived(current.receivedJson));
+    received.add(input.partNumber);
+    const updated = await prisma.uploadSession.updateMany({
+      where: {
+        id: current.id, userId: input.userId, receivedJson: current.receivedJson,
+        status: { in: ["pending", "uploading"] },
+      },
+      data: { receivedJson: JSON.stringify([...received].sort((a, b) => a - b)), status: "uploading" },
+    });
+    const next = await prisma.uploadSession.findUnique({ where: { id: session.id } });
+    if (!next || next.userId !== input.userId) throw new UploadError("上传会话不存在", 404);
+    if (updated.count === 1) {
+      return { session: serializeSession(next), received: [...new Set(parseReceived(next.receivedJson))].sort((a, b) => a - b) };
+    }
+    current = next;
+  }
+  // Leave the bytes available for a retry; deleting them could remove a
+  // concurrent successful upload's part.
+  throw new UploadError("分片登记冲突，请重试", 409);
 }
 
 async function assembleParts(session: {
@@ -228,11 +270,10 @@ async function assembleParts(session: {
   const finalRelParts = [session.userId, session.projectId, "in", stored];
   const finalPath = blobPath(finalRelParts);
   await mkdir(dirname(finalPath), { recursive: true });
-  const tmp = `${finalPath}.tmp`;
-  await rm(tmp, { force: true });
+  const tmp = `${finalPath}.${randomUUID()}.tmp`;
 
   const hash = createHash("sha256");
-  const out = createWriteStream(tmp);
+  const out = await open(tmp, "wx");
   let total = BigInt(0);
 
   try {
@@ -243,26 +284,45 @@ async function assembleParts(session: {
         const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         total += BigInt(buf.length);
         hash.update(buf);
-        if (!out.write(buf)) {
-          await once(out, "drain");
-        }
+        await out.writeFile(buf);
       }
     }
-    out.end();
-    await once(out, "finish");
-  } catch (e) {
-    out.destroy();
+    await out.close();
+    if (total !== session.sizeBytes) {
+      throw new UploadError(`组装后大小不符：期望 ${session.sizeBytes} 实际 ${total}`);
+    }
+    const digest = hash.digest("hex");
+    try {
+      // Another completion may already have published the same final path.
+      // Never replace it, even if this assembler read a stale staging tree.
+      await link(tmp, finalPath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      const existingHash = createHash("sha256");
+      let existingSize = BigInt(0);
+      for await (const chunk of createReadStream(finalPath)) {
+        existingSize += BigInt(chunk.length);
+        existingHash.update(chunk);
+      }
+      if (existingSize !== total || existingHash.digest("hex") !== digest) {
+        throw new UploadError("最终文件内容冲突，请重试或重新发起上传", 409);
+      }
+    }
+    return { finalRelParts, stored, digest, size: total };
+  } finally {
+    await out.close();
     await rm(tmp, { force: true });
-    throw e;
   }
+}
 
-  if (total !== session.sizeBytes) {
-    await rm(tmp, { force: true });
-    throw new UploadError(`组装后大小不符：期望 ${session.sizeBytes} 实际 ${total}`);
-  }
-
-  await rename(tmp, finalPath);
-  return { finalRelParts, stored, digest: hash.digest("hex"), size: total };
+async function completedUploadResult(
+  session: UploadSession,
+  client: Pick<typeof prisma, "projectFile"> = prisma,
+) {
+  if (session.status !== "completed") return null;
+  const file = await client.projectFile.findFirst({ where: { id: session.fileId, projectId: session.projectId } });
+  if (!file) throw new UploadError("已完成上传的文件记录不可用", 409);
+  return { session: serializeSession(session), file: serializeFile(file) };
 }
 
 export async function completeUploadSession(input: { userId: string; uploadId: string }) {
@@ -270,13 +330,12 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
   if (!session || session.userId !== input.userId) {
     throw new UploadError("上传会话不存在", 404);
   }
-  if (session.status === "completed" && session.fileId) {
-    const file = await prisma.projectFile.findUnique({ where: { id: session.fileId } });
-    if (file) return { session: serializeSession(session), file: serializeFile(file) };
-  }
+  const replay = await completedUploadResult(session);
+  if (replay) return replay;
   if (session.method === "direct") {
     throw new UploadError("直传请使用 /api/files");
   }
+  if (!["pending", "uploading"].includes(session.status)) throw new UploadError("上传状态不可完成", 409);
 
   const received = parseReceived(session.receivedJson);
   if (received.length !== session.partCount) {
@@ -286,44 +345,53 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
     if (!received.includes(i)) throw new UploadError(`缺少分片 ${i}`);
   }
 
-  const assembled = await assembleParts(session);
-  const rel = `${session.userId}/${session.projectId}/in/${assembled.stored}`;
-  // Content-addressed idempotency (same as saveDirectUpload): re-uploading the
-  // same bytes must not pile up duplicate list entries.
-  const existing = await prisma.projectFile.findFirst({
-    where: { projectId: session.projectId, sha256: assembled.digest },
-    orderBy: { createdAt: "desc" },
-  });
-  const file =
-    existing ??
-    (await prisma.projectFile.create({
-      data: {
-        projectId: session.projectId,
-        kind: inferInputKind(session.name),
-        name: session.name,
-        relPath: rel,
-        mime: session.mime,
-        size: session.sizeBytes,
-        sha256: assembled.digest,
-        uploadMethod: session.method,
-      },
-    }));
-
-  const done = await prisma.uploadSession.update({
-    where: { id: session.id },
-    data: {
-      status: "completed",
-      fileId: file.id,
-      relPath: rel,
-    },
-  });
+  let result;
+  try {
+    const assembled = await assembleParts(session);
+    const rel = `${session.userId}/${session.projectId}/in/${assembled.stored}`;
+    result = await prisma.$transaction(async (tx) => {
+      // The claim is never committed separately from its file binding. A
+      // failed registration rolls back instead of stranding a completing row.
+      const claimed = await tx.uploadSession.updateMany({
+        where: { id: session.id, userId: input.userId, receivedJson: session.receivedJson, status: { in: ["pending", "uploading"] } },
+        data: { status: "completed" },
+      });
+      if (!claimed.count) {
+        const current = await tx.uploadSession.findUnique({ where: { id: session.id } });
+        if (!current || current.userId !== input.userId) throw new UploadError("上传会话不存在", 404);
+        const completed = await completedUploadResult(current, tx);
+        if (completed) return completed;
+        throw new UploadError("上传完成状态冲突，请重试", 409);
+      }
+      const existing = await tx.projectFile.findFirst({
+        where: { projectId: session.projectId, sha256: assembled.digest }, orderBy: { createdAt: "desc" },
+      });
+      const file = existing ?? await tx.projectFile.create({ data: {
+        projectId: session.projectId, kind: inferInputKind(session.name), name: session.name,
+        relPath: rel, mime: session.mime, size: session.sizeBytes, sha256: assembled.digest, uploadMethod: session.method,
+      } });
+      const done = await tx.uploadSession.update({
+        where: { id: session.id }, data: { status: "completed", fileId: file.id, relPath: file.relPath },
+      });
+      return { session: serializeSession(done), file: serializeFile(file) };
+    });
+  } catch (error) {
+    // A winner can clean staging while a slower assembler is still reading it.
+    // Replay its committed file; neither assembler may replace final bytes.
+    const current = await prisma.uploadSession.findUnique({ where: { id: session.id } });
+    if (current?.userId === input.userId) {
+      const completed = await completedUploadResult(current);
+      if (completed) return completed;
+    }
+    throw error;
+  }
 
   await rm(blobPath([session.userId, session.projectId, "staging", session.id]), {
     recursive: true,
     force: true,
   }).catch(() => undefined);
 
-  return { session: serializeSession(done), file: serializeFile(file) };
+  return result;
 }
 
 export async function saveDirectUpload(input: { userId: string; file: File; preserveBytes?: boolean }) {
