@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRightLeft,
   ArrowUpDown,
-  Bookmark,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -19,6 +18,8 @@ import {
   FolderOpen,
   House,
   LayoutGrid,
+  Lightbulb,
+  CornerDownRight,
   List,
   PanelLeft,
   Plus,
@@ -548,107 +549,6 @@ export function ChatTopbar({
  * 输入区 —— 复刻 `#composer-stack-region .px-8` + `.rounded-lg bg-card shadow-lg`
  * ------------------------------------------------------------------ */
 
-/* ------------------------------------------------------------------ *
- * 推荐度评价条（NPS，0–10）
- * 平台在输入卡上方放了一条一次性评价条：选项点完即收起，结果只落本地。
- * 这里用 localStorage 记住"已评"，刷新后不再打扰。
- * ------------------------------------------------------------------ */
-
-const NPS_KEY = "bioagent.nps.recommend";
-const NPS_SCORES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-function NpsSurvey() {
-  const { t } = useI18n();
-  const [score, setScore] = useState<number | null>(null);
-  const [done, setDone] = useState(false);
-  const [hidden, setHidden] = useState(true);
-
-  // 挂载后再读存储，避免服务端渲染与客户端首帧不一致
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(NPS_KEY);
-      if (!raw) {
-        setHidden(false);
-        return;
-      }
-      const parsed = JSON.parse(raw) as { score?: number };
-      if (typeof parsed?.score === "number") {
-        setScore(parsed.score);
-        setDone(true);
-      } else {
-        setHidden(false);
-      }
-    } catch {
-      setHidden(false);
-    }
-  }, []);
-
-  const vote = (n: number) => {
-    setScore(n);
-    setDone(true);
-    try {
-      window.localStorage.setItem(NPS_KEY, JSON.stringify({ score: n, at: Date.now() }));
-    } catch {
-      /* 写不进去也不影响这一轮交互 */
-    }
-  };
-
-  const dismiss = () => {
-    setHidden(true);
-    try {
-      window.localStorage.setItem(NPS_KEY, JSON.stringify({ dismissed: true, at: Date.now() }));
-    } catch {
-      /* 忽略 */
-    }
-  };
-
-  if (hidden) return null;
-
-  return (
-    <div className="mx-1 mb-2 rounded-lg border border-border bg-background px-3 py-2">
-      <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 text-sm text-foreground">{t("composer.npsQuestion")}</p>
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label={t("composer.npsClose")}
-          className="-mr-1 -mt-0.5 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
-          <X className="h-3 w-3" />
-        </button>
-      </div>
-
-      {done ? (
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t("composer.npsThanks", { score: score ?? "—" })}
-        </p>
-      ) : (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <span className="whitespace-nowrap text-[11px] text-muted-foreground">
-            {t("composer.npsLow")}
-          </span>
-          <div className="flex min-w-0 flex-1 items-center justify-between gap-0.5">
-            {NPS_SCORES.map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => vote(n)}
-                aria-label={t("composer.npsScore", { n })}
-                className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded border border-border text-xs text-foreground transition-colors hover:border-primary hover:bg-primary/10"
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-          <span className="whitespace-nowrap text-[11px] text-muted-foreground">
-            {t("composer.npsHigh")}
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function Composer({
   value,
   onChange,
@@ -660,8 +560,6 @@ export function Composer({
   onModelChange,
   tip,
   followups,
-  onPersonalize,
-  nps,
   onFilesChanged,
 }: {
   value: string;
@@ -675,10 +573,6 @@ export function Composer({
   tip: string;
   /** 输入卡上方的「后续问题」建议列表 */
   followups?: string[];
-  /** 输入卡内「个性化设置」入口 */
-  onPersonalize?: () => void;
-  /** 是否显示输入卡上方的推荐度评价条（任务页有，落地页没有） */
-  nps?: boolean;
   /** 上传文件后回调（用于刷新云盘/侧栏文件列表） */
   onFilesChanged?: () => void;
 }) {
@@ -739,7 +633,7 @@ export function Composer({
         <span className="transition-opacity duration-300">{tip}</span>
       </div>
 
-      {/* 后续问题 */}
+      {/* 后续问题 —— 参考抓取页布局：独立卡片 + 图标标题 + 可滚动问题列表 */}
       {followups && followups.length > 0 && (
         <div className="mx-1 mb-2 overflow-hidden rounded-lg border border-border bg-muted/40">
           <button
@@ -748,7 +642,7 @@ export function Composer({
             aria-expanded={followOpen}
             className="flex w-full items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-accent/60"
           >
-            <Bookmark className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+            <Lightbulb className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
             <span className="flex-1 text-left font-medium">{t("composer.followups")}</span>
             <ChevronDown
               className={cn(
@@ -758,15 +652,16 @@ export function Composer({
             />
           </button>
           {followOpen && (
-            <ul className="space-y-0.5 px-3 pb-2">
+            <ul className="max-h-64 space-y-0.5 overflow-y-auto px-3 pb-2">
               {followups.map((q) => (
                 <li key={q}>
                   <button
                     type="button"
                     onClick={() => onChange(q)}
-                    className="w-full truncate rounded px-1 py-1 text-left text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+                    className="flex w-full items-center gap-1.5 rounded px-1 py-1 text-left text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
                   >
-                    {q}
+                    <CornerDownRight className="h-3 w-3 flex-shrink-0 text-muted-foreground/70" />
+                    <span className="min-w-0 flex-1">{q}</span>
                   </button>
                 </li>
               ))}
@@ -774,9 +669,6 @@ export function Composer({
           )}
         </div>
       )}
-
-      {/* 推荐度评价条 */}
-      {nps && <NpsSurvey />}
 
       <div className="pb-4 space-y-2">
         <div className="relative">
@@ -804,28 +696,16 @@ export function Composer({
                   />
                 </div>
 
-                {/* 个性化设置入口：定制输出格式、语言等 */}
-                <div className="flex items-center gap-1.5 px-3 pb-1 text-xs text-muted-foreground">
-                  <Settings2 className="h-3 w-3 flex-shrink-0" />
-                  <span className="min-w-0 truncate">{t("composer.personalizeHint")}</span>
-                  <button
-                    type="button"
-                    onClick={onPersonalize}
-                    className="flex-shrink-0 underline decoration-dotted underline-offset-2 transition-colors hover:text-foreground"
-                  >
-                    {t("composer.personalize")}
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                {/* 单行工具栏：左「+ / 自动 / ?」，右「模型 / 发送」 */}
+                <div className="flex items-center justify-between gap-2 px-2 py-1">
+                  <div className="flex min-w-0 items-center gap-2">
                     <button
                       type="button"
                       aria-label={t("composer.addToMessage")}
                       title="添加文件到消息"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={uploading}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+                      className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -837,64 +717,59 @@ export function Composer({
                         {uploadError}
                       </span>
                     )}
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={autoMode}
+                      aria-label={t("composer.auto")}
+                      onClick={() => onAutoModeChange(!autoMode)}
+                      className={cn(
+                        "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
+                        autoMode ? "bg-primary" : "bg-input",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "pointer-events-none block h-3 w-3 rounded-full bg-background shadow-sm transition-transform",
+                          autoMode ? "translate-x-3" : "translate-x-0",
+                        )}
+                      />
+                    </button>
+                    <span className="text-sm text-muted-foreground">{t("composer.auto")}</span>
+                    <span
+                      title={t("composer.autoHint")}
+                      className="inline-flex h-4 w-4 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" strokeLinecap="round" />
+                        <path d="M12 17h.01" strokeLinecap="round" />
+                      </svg>
+                    </span>
                   </div>
-                  <div className="shrink-0 flex items-center gap-2">
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          const r = e.currentTarget.getBoundingClientRect();
-                          onModelChange({ top: r.top, left: r.left, width: r.width, height: r.height });
-                        }}
-                        className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted"
-                      >
-                        <span className="truncate">{model}</span>
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={t("composer.send")}
-                        disabled={disabled}
-                        onClick={onSend}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <Send className="h-4 w-4 stroke-[3]" />
-                      </button>
-                    </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        onModelChange({ top: r.top, left: r.left, width: r.width, height: r.height });
+                      }}
+                      className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted"
+                    >
+                      <span className="truncate">{model}</span>
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("composer.send")}
+                      disabled={disabled}
+                      onClick={onSend}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Send className="h-4 w-4 stroke-[3]" />
+                    </button>
                   </div>
                 </div>
-              </div>
-
-              <div className="flex items-center gap-2 px-3 py-1.5">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={autoMode}
-                  aria-label={t("composer.auto")}
-                  onClick={() => onAutoModeChange(!autoMode)}
-                  className={cn(
-                    "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
-                    autoMode ? "bg-primary" : "bg-input",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "pointer-events-none block h-3 w-3 rounded-full bg-background shadow-sm transition-transform",
-                      autoMode ? "translate-x-3" : "translate-x-0",
-                    )}
-                  />
-                </button>
-                <span className="text-sm text-muted-foreground">{t("composer.auto")}</span>
-                <span
-                  title={t("composer.autoHint")}
-                  className="inline-flex h-4 w-4 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" strokeLinecap="round" />
-                    <path d="M12 17h.01" strokeLinecap="round" />
-                  </svg>
-                </span>
               </div>
             </div>
           </div>
