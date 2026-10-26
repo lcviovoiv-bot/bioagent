@@ -4,7 +4,8 @@ import { readFileSync } from "fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { once } from "node:events";
 import { PrismaClient } from "@prisma/client";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
+import { resolve } from "node:path";
 import { WorkflowGateError, assertCanSubmit } from "../src/lib/workflow/stages";
 
 const dbUrl = "file:./plan-lock.db";
@@ -17,7 +18,9 @@ before(async () => {
   const { rm } = await import("fs/promises");
   await rm("prisma/plan-lock.db", { force: true }).catch(() => undefined);
   await rm("prisma/plan-lock.db-journal", { force: true }).catch(() => undefined);
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  const { DatabaseSync } = await import("node:sqlite");
+  new DatabaseSync("prisma/plan-lock.db").close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate", "--accept-data-loss"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });

@@ -146,9 +146,35 @@ class TestBuildReportHonesty(unittest.TestCase):
         self.assertEqual(fc["threshold_log2fc"], 1.0)
         self.assertEqual(fc["tolerance_log2fc"], 1e-6)
         self.assertEqual(fc["tolerance_padj"], 1e-12)
-        self.assertEqual(fc["target_genes"], 64102)
+        self.assertEqual(fc["target_genes"], 63677)
         self.assertEqual(fc["target_samples"], 8)
         self.assertEqual(fc["target_pairs"], 4)
+        self.assertEqual(fc["contract_id"], "airway-freeze-v2")
+        self.assertEqual(fc["release_id"], "bioconductor-3.22-airway-1.30.0")
+        self.assertEqual(fc["license"], "LGPL")
+        self.assertEqual(fc["legacy_freeze"]["genes"], 64102)
+        self.assertEqual(fc["legacy_freeze"]["status"], "superseded_unverified")
+
+    def test_locked_rdata_member_check_does_not_verify_derived_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp) / "airway.RData"
+            raw.write_bytes(b"locked test bytes")
+            original_size = mod.RELEASE_MANIFEST["rdata_bytes"]
+            original_hash = mod.RELEASE_MANIFEST["rdata_sha256"]
+            try:
+                mod.RELEASE_MANIFEST["rdata_bytes"] = raw.stat().st_size
+                mod.RELEASE_MANIFEST["rdata_sha256"] = __import__("hashlib").sha256(raw.read_bytes()).hexdigest()
+                check = mod.verify_locked_airway_rdata(str(raw))
+                self.assertEqual(check["status"], "matched")
+                self.assertTrue(check["source_member_identity_verified"])
+                self.assertFalse(check["derived_counts_metadata_verified"])
+                self.assertFalse(check["source_verified"])
+                probe = mod.probe_input_availability(None, None, str(raw))
+                self.assertEqual(probe["release_source_check"]["status"], "matched")
+                self.assertFalse(probe["source_verified"])
+            finally:
+                mod.RELEASE_MANIFEST["rdata_bytes"] = original_size
+                mod.RELEASE_MANIFEST["rdata_sha256"] = original_hash
 
 
 class TestMain(unittest.TestCase):

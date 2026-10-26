@@ -1,0 +1,16 @@
+{
+  "scope": "bounded_real_model_official_a1_isolated_code_smoke",
+  "provider_called": true,
+  "scientific_airway_acceptance": false,
+  "production_flags_enabled": false,
+  "completion_token_reservation_cap": 8192,
+  "model_request_cap": 4,
+  "status": "passed",
+  "result": {
+    "text": "The computation executed successfully. The input DNA string `ACGTGCAAGTTC` is 12 ASCII bytes, and hashlib produced the following SHA256 hex digest.\n\n<solution>7b9916054238856fe113287acacbcfd0063b8566a97d0c67a8b67cefd00c567d</solution>",
+    "toolCalls": 1,
+    "artifacts": []
+  },
+  "expected_digest": "7b9916054238856fe113287acacbcfd0063b8566a97d0c67a8b67cefd00c567d",
+  "leftover_run_cgroups": []
+}

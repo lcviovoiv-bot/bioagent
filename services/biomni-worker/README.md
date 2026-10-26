@@ -66,7 +66,7 @@ entered the execution queue can be refunded on its original ledger authority.
   the proxy itself must enforce destination allowlists. It cannot verify that
   an operator has configured the proxy correctly.
 
-## Deployment boundary
+## Legacy execution deployment boundary
 
 `biomni-worker.service.example` is a reviewed contract, not an installed unit.
 The checked-in Python runtime is not production-ready until an operator has
@@ -89,6 +89,91 @@ with a 1 MiB limit per stream; exceeding a
 limit kills the process group and returns `a1_logs_too_large`. The current
 service does not prove that every descendant of an A1 process has exited: a
 child can create a new session and leave the worker's process group. Therefore
-A1 remains disabled until both exact tool-call accounting and a per-run
+This legacy A1 path remains disabled until both exact tool-call accounting and a per-run
 process-tree termination boundary are implemented. Ambiguous runs stay
 `execution_unknown` and cannot be replayed or treated as completed/cancelled.
+
+## Separately reviewed broker and scientific-data path (V46/V48)
+
+The newer `a1-broker-cgroup-v2-v1` policy uses a trusted A1 controller and a
+credential-free generated-code session. A delegated cgroup bounds the entire
+controller/payload tree; bubblewrap separates filesystem, PID and network
+namespaces. Explicit callback interception counts execution blocks. This is
+separate from the legacy path described above. See the V46/V48 evidence and
+remaining release gates under `docs/biomni-rebuild/plan-20261022`.
+
+Scientific custody additionally requires Node
+`BIOGENIUS_A1_DATA_POLICY=sealed-inputs-artifacts-v1` and RPC
+`BIOGENIUS_A1_DATA_ENABLED=1`. Both default to disabled. Approval records file
+identity inside the approval transaction. Node verifies/stages those exact
+bytes and streams them to authenticated `/v1/approved-runs/{run}/inputs/{revision}/{file}`.
+The RPC accepts identities and receipts, never caller-supplied host paths.
+Inputs enter the session as sealed read-only `/inputs/f_{fileId}` snapshots.
+General `referenceMounts` remain refused.
+
+Plans explicitly enumerate `params.outputFiles` (safe CSV/TSV/JSON/TXT/PNG/PDF
+basenames). Export allows at most16 files,16MiB each and32MiB total. The trusted
+parent checks bytes/hash and proves full cgroup cleanup before publishing
+opaque run-bound receipts. Authenticated artifact downloads independently
+check the receipt identity and file-content SHA256; those two hashes differ.
+Unknown execution or cleanup outcomes remain quarantined.
+
+`model_ledger.py` and `ledgered_model_broker.py` provide durable reservation and
+at-most-once provider-send primitives. `ledgered_broker_http.py` adds run-scoped
+HTTP and authenticated usage receipts. This is not connected application-wallet
+reconciliation: trusted approval/capability delivery and controller closure still
+need application integration. Missing usage and uncertain calls retain their
+reservations. Do not enable multi-user production based on fake-provider evidence.
+
+## Durable run-scoped broker (V50)
+
+The trusted control plane registers `Approval` and `RateCard` with
+`ModelLedger.register_approval`; registration is deliberately not a public HTTP
+endpoint. The returned capability is issued once and must be delivered privately
+to its controller. A restart rehydrates approval data from SQLite, without
+registering a fresh approval or resetting any cap. Prices must be an operator
+verified immutable snapshot in micro-fen per million tokens; client JSON cannot
+select them. See `plan-20261022/75_V50模型账本HTTP与关闭对账门禁.md` for the remaining
+application-integration gates.
+
+Start the separate broker as a non-root account with a private mode-0700 ledger
+parent and mode-0600 provider/configuration files:
+
+```sh
+python3 ledgered_broker_http.py --provider-config /private/provider.json \
+  --ledger /private/ledger.sqlite3 --context-limits /private/context-limits.json
+```
+
+`context-limits.json` is a list of exact-shape objects with `model`, `validatorId`
+and integer `promptTokens`. Each entry is an operator-verified **entire input
+context window**, not a text-length/tokenizer guess. The model and validator ID
+must exactly match the stored approval. The approval must cover that full bound;
+a smaller approved prompt cap refuses execution instead of shrinking the quote.
+No default verified profile or prices ship with this service. The operator must
+establish the model limit and rate provenance before enabling it.
+
+Endpoints (default loopback port 18791):
+
+- `POST /v1/approved-runs/{run}/revisions/{revision}/chat/completions` uses the
+  run's bearer capability plus `X-Biogenius-Request-Id`. Reuse the same ID and exact
+  body for transport retries. A conflicting body is refused. Calls with settled
+  cached responses never resend, including after restart.
+- `GET /v1/approved-runs/{run}/revisions/{revision}/usage` uses the same capability
+  and returns input/model/rate bindings, conservative committed/held costs and
+  per-call usage/status/hashes. It excludes prompts, cached answers and secrets.
+- No public register/close/refund endpoints exist. After proving its controller
+  has terminated, the trusted control plane calls `ModelLedger.close_run`.
+  Closure rejects active reservations, permanently prohibits new request IDs,
+  and still allows settled replays. Unknown calls remain held even after closure.
+
+The usage receipt's `reconciliationReady` is true only for a closed run with all
+recorded calls settled, no reserved funds and no blocked state. It is a prerequisite
+for business reconciliation, not authorization to debit/refund a user. Costs use
+the approved conservative rate and do not claim cache discounts or invoice parity.
+
+The server takes a POSIX exclusive file lease before startup recovery; a second
+listener cannot mark the first listener's active requests unknown. Handler threads
+drain before releasing the lease. On restart, interrupted reservations become
+unknown and block further spend. The existing legacy `/v1/chat/completions` broker
+is separate; this service does not silently migrate clients or reuse its global
+token as a per-run capability.

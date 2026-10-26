@@ -1,0 +1,23 @@
+{
+  "status": "retired_unknown_reservation_held",
+  "maxRequestsReserved": 4,
+  "completionTokensReserved": 8192,
+  "knownSuccessfulResponses": 1,
+  "knownUsage": [
+    {
+      "prompt_tokens": 1847,
+      "completion_tokens": 2048,
+      "total_tokens": 3895,
+      "prompt_tokens_details": {
+        "cached_tokens": 640
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 2048
+      },
+      "prompt_cache_hit_tokens": 640,
+      "prompt_cache_miss_tokens": 1207
+    }
+  ],
+  "unloggedOutcomesAssumedReserved": true,
+  "oldCapabilityRevoked": true
+}

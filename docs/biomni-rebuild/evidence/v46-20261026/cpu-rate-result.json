@@ -1,0 +1,13 @@
+{
+  "scope": "live_per_run_cpu_rate_pressure",
+  "LLM_called": false,
+  "parent_cpu_quota_percent": 150,
+  "cpu.max": "100000 100000",
+  "cpu.stat": "usage_usec 3083432\nuser_usec 3068627\nsystem_usec 14805\ncore_sched.force_idle_usec 0\nnr_periods 31\nnr_throttled 30\nthrottled_usec 2954582\nnr_bursts 0\nburst_usec 0\n",
+  "elapsed_seconds": 3.016595627879724,
+  "usage_usec": 3045397,
+  "average_cores": 1.0095476410076611,
+  "result": "two_workers_finished\n",
+  "status": "passed",
+  "whole_tree_removed": true
+}

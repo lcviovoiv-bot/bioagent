@@ -1,0 +1,223 @@
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Readable } from "node:stream";
+import { stageRunArtifact } from "@/lib/agent/runtime/artifact-storage";
+import { stageApprovedInputs, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
+import type { ApprovedExecution, ExecutionResult } from "./adapter";
+
+export const SCIENTIFIC_DATA_POLICY = "sealed-inputs-artifacts-v1";
+export const MAX_SCIENTIFIC_INPUT_FILES = 12;
+export const MAX_SCIENTIFIC_INPUT_BYTES = 256 * 1024 * 1024;
+export const MAX_SCIENTIFIC_OUTPUT_FILES = 16;
+export const MAX_SCIENTIFIC_OUTPUT_FILE_BYTES = 16 * 1024 * 1024;
+export const MAX_SCIENTIFIC_OUTPUT_BYTES = 32 * 1024 * 1024;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SAFE_FILE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+const SHA256 = /^[a-f0-9]{64}$/;
+const OUTPUT_TYPES: Record<string, string> = {
+  csv: "text/csv", tsv: "text/tab-separated-values", json: "application/json",
+  txt: "text/plain", png: "image/png", pdf: "application/pdf",
+};
+
+export type ScientificInputIdentity = {
+  runId: string; revision: number; inputHash: string; ownerId: string; projectId: string;
+  fileId: string; name: string; sha256: string; sizeBytes: number;
+};
+export type ScientificInputReceipt = { fileId: string; receiptId: string; identityDigest: string };
+export type ScientificWireExtras = {
+  stagedInputs: { runId: string; revision: number; inputHash: string; ownerId: string; projectId: string; inputs: ScientificInputIdentity[] };
+  inputReceipts: ScientificInputReceipt[];
+};
+
+export function scientificDataPolicyEnabled(): boolean {
+  return process.env.BIOGENIUS_A1_DATA_POLICY?.trim() === SCIENTIFIC_DATA_POLICY;
+}
+
+function fail(code: string): never { throw new Error(code); }
+
+function inputUploadFailed(): never { throw new Error("scientific_input_upload_failed"); }
+
+function assertSnapshotMatches(snapshot: StagedInputsSnapshot | undefined, expected: StagedInputsSnapshot, run: ApprovedExecution) {
+  if (!snapshot || snapshot.schema !== 1 || snapshot.runId !== run.runId || snapshot.revision !== run.revision ||
+      snapshot.inputHash !== run.inputHash || snapshot.ownerId !== run.userId || snapshot.projectId !== run.projectId ||
+      !Array.isArray(snapshot.inputs) || snapshot.inputs.length !== expected.inputs.length) fail("scientific_input_snapshot_mismatch");
+  for (let i = 0; i < expected.inputs.length; i += 1) {
+    const actual = snapshot.inputs[i];
+    const derived = expected.inputs[i];
+    if (!actual || actual.fileId !== derived.fileId || actual.name !== derived.name ||
+        actual.sha256.toLowerCase() !== derived.sha256 || actual.sizeBytes !== derived.sizeBytes || actual.isolation !== "contract_only") {
+      fail("scientific_input_snapshot_mismatch");
+    }
+  }
+}
+
+async function readJsonLimited(response: Response, maxBytes = 32 * 1024): Promise<Record<string, unknown>> {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) fail("scientific_rpc_response_invalid");
+  if (!response.body) fail("scientific_rpc_response_invalid");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) { await reader.cancel().catch(() => undefined); fail("scientific_rpc_response_invalid"); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const value: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    if (!value || typeof value !== "object" || Array.isArray(value)) fail("scientific_rpc_response_invalid");
+    return value as Record<string, unknown>;
+  } catch { return fail("scientific_rpc_response_invalid"); }
+}
+
+export async function prepareScientificInputs(
+  input: ApprovedExecution, frozen: StagedInputsSnapshot | undefined, base: string, token: string,
+  options: { blobsRoot?: string } = {},
+): Promise<ScientificWireExtras> {
+  if (!scientificDataPolicyEnabled()) fail("input_staging_adapter_unavailable");
+  if (!UUID.test(input.runId) || !Number.isSafeInteger(input.revision) || input.revision < 1 || !SHA256.test(input.inputHash)) fail("scientific_input_identity_invalid");
+  const ownTemp = await mkdtemp(join(tmpdir(), "biogenius-a1-input-"));
+  try {
+    const staged = await stageApprovedInputs({
+      runId: input.runId, ownerId: input.userId, projectId: input.projectId, inputHash: input.inputHash,
+      revision: input.revision, params: planParams(input.plan), maxFiles: MAX_SCIENTIFIC_INPUT_FILES,
+      maxInputBytes: MAX_SCIENTIFIC_INPUT_BYTES, stagingRoot: ownTemp, ...(options.blobsRoot ? { blobsRoot: options.blobsRoot } : {}),
+    });
+    assertSnapshotMatches(frozen, staged.snapshot, input);
+    const identities: ScientificInputIdentity[] = staged.snapshot.inputs.map((entry) => ({
+      runId: input.runId, revision: input.revision, inputHash: input.inputHash, ownerId: input.userId,
+      projectId: input.projectId, fileId: entry.fileId, name: entry.name, sha256: entry.sha256.toLowerCase(), sizeBytes: entry.sizeBytes,
+    }));
+    if (identities.length > MAX_SCIENTIFIC_INPUT_FILES || identities.some((entry) => !SAFE_FILE_ID.test(entry.fileId) || !SHA256.test(entry.sha256) || !Number.isSafeInteger(entry.sizeBytes) || entry.sizeBytes <= 0)) fail("scientific_input_identity_invalid");
+    const receipts: ScientificInputReceipt[] = [];
+    for (const identity of identities) {
+      const path = staged.stagedPaths[identity.fileId];
+      if (!path) fail("scientific_input_stage_missing");
+      const metadata = Buffer.from(JSON.stringify(identity), "utf8").toString("base64");
+      let response: Response;
+      try {
+        response = await fetch(new URL(`/v1/approved-runs/${input.runId}/inputs/${input.revision}/${encodeURIComponent(identity.fileId)}`, base), {
+          method: "POST", headers: { authorization: `Bearer ${token}`, "content-length": String(identity.sizeBytes), "x-biogenius-input-metadata": metadata },
+          body: Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>, duplex: "half" as never, signal: input.signal,
+        } as RequestInit);
+      } catch { inputUploadFailed(); }
+      if (!response.ok) inputUploadFailed();
+      let body: Record<string, unknown>;
+      try { body = await readJsonLimited(response); } catch { inputUploadFailed(); }
+      if (typeof body.receiptId !== "string" || !UUID.test(body.receiptId) || typeof body.identityDigest !== "string" || !SHA256.test(body.identityDigest)) inputUploadFailed();
+      receipts.push({ fileId: identity.fileId, receiptId: body.receiptId, identityDigest: body.identityDigest });
+    }
+    return {
+      stagedInputs: { runId: input.runId, revision: input.revision, inputHash: input.inputHash, ownerId: input.userId, projectId: input.projectId, inputs: identities },
+      inputReceipts: receipts,
+    };
+  } finally {
+    await rm(ownTemp, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+function planParams(plan: Record<string, unknown>): Record<string, unknown> {
+  return plan.params && typeof plan.params === "object" && !Array.isArray(plan.params) ? plan.params as Record<string, unknown> : {};
+}
+
+function expectedOutputs(plan: Record<string, unknown>): Array<{ name: string; mediaType: string }> {
+  const raw = planParams(plan).outputFiles;
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw) || raw.length > MAX_SCIENTIFIC_OUTPUT_FILES) fail("scientific_output_manifest_invalid");
+  const names = new Set<string>();
+  return raw.map((value) => {
+    if (typeof value !== "string" || value !== value.trim() || value.includes("/") || value.includes("\\") || value === "." || value === ".." || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$/.test(value)) fail("scientific_output_manifest_invalid");
+    const ext = value.toLowerCase().split(".").pop() ?? "";
+    const mediaType = OUTPUT_TYPES[ext];
+    if (!mediaType || names.has(value)) fail("scientific_output_manifest_invalid");
+    names.add(value);
+    return { name: value, mediaType };
+  });
+}
+
+export async function collectScientificOutputs(input: ApprovedExecution, raw: unknown, base: string, token: string): Promise<ExecutionResult["artifacts"]> {
+  const expected = expectedOutputs(input.plan);
+  if (!Array.isArray(raw) || raw.length !== expected.length) fail("a1_execution_outcome_unknown");
+  const descriptors = raw as Array<Record<string, unknown>>;
+  const totalExpected = new Map(expected.map((entry) => [entry.name, entry]));
+  const seen = new Set<string>();
+  const staged: NonNullable<ExecutionResult["artifacts"]> = [];
+  let totalBytes = 0;
+  for (const item of descriptors) {
+    if (!item || typeof item !== "object" || typeof item.name !== "string" || typeof item.uri !== "string" || typeof item.sha256 !== "string" ||
+        !SHA256.test(item.sha256) || !Number.isSafeInteger(item.sizeBytes) || Number(item.sizeBytes) < 0 || Number(item.sizeBytes) > MAX_SCIENTIFIC_OUTPUT_FILE_BYTES ||
+        typeof item.mediaType !== "string") fail("a1_execution_outcome_unknown");
+    const expectedItem = totalExpected.get(item.name);
+    const match = /^biomni-rpc-artifact:([0-9a-f-]{36}):([a-f0-9]{64})$/.exec(item.uri);
+    if (Object.keys(item).some((key) => !["name", "uri", "sha256", "sizeBytes", "mediaType"].includes(key)) ||
+        !expectedItem || seen.has(item.name) || item.mediaType !== expectedItem.mediaType || !match || !UUID.test(match[1])) fail("a1_execution_outcome_unknown");
+    seen.add(item.name);
+    totalBytes += Number(item.sizeBytes);
+    if (totalBytes > MAX_SCIENTIFIC_OUTPUT_BYTES) fail("a1_execution_outcome_unknown");
+    const path = `/v1/approved-runs/${input.runId}/artifacts/${input.revision}/${match[1]}`;
+    let response: Response;
+    try {
+      response = await fetch(new URL(path, base), { method: "GET", headers: { authorization: `Bearer ${token}`, "x-biogenius-artifact-digest": match[2] }, signal: input.signal });
+    } catch { fail("a1_execution_outcome_unknown"); }
+    if (!response.ok || !response.body) fail("a1_execution_outcome_unknown");
+    const declared = Number(response.headers.get("content-length"));
+    if (!Number.isSafeInteger(declared) || declared !== item.sizeBytes || declared > MAX_SCIENTIFIC_OUTPUT_FILE_BYTES || response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== expectedItem.mediaType) fail("a1_execution_outcome_unknown");
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > Number(item.sizeBytes) || size > MAX_SCIENTIFIC_OUTPUT_FILE_BYTES) { await reader.cancel().catch(() => undefined); fail("a1_execution_outcome_unknown"); }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    if (size !== Number(item.sizeBytes)) fail("a1_execution_outcome_unknown");
+    const bytes = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)), size);
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    if (hash !== item.sha256) fail("a1_execution_outcome_unknown");
+    const manifest = await stageRunArtifact({ runId: input.runId, ownerUserId: input.userId, projectId: input.projectId, name: item.name,
+      mediaType: expectedItem.mediaType, bytes, origin: { kind: "a1-output", runId: input.runId, revision: input.revision } });
+    staged.push({ name: manifest.name, uri: manifest.uri, mediaType: manifest.mediaType, sizeBytes: manifest.sizeBytes, sha256: manifest.sha256, metadata: { origin: manifest.origin } });
+  }
+  if (seen.size !== expected.length) fail("a1_execution_outcome_unknown");
+  return staged;
+}
+
+export function scientificWireRequestDigest(input: ApprovedExecution, wireExtras: ScientificWireExtras, digest: (snapshot: {
+  runId: string; inputHash: string; revision: number; budget: unknown; plan: unknown; wireExtras?: Record<string, unknown>;
+}) => string): string {
+  return digest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan, wireExtras });
+}
+
+export function scientificDispatchReceipt(input: ApprovedExecution, wireExtras: ScientificWireExtras, requestDigest: string, digest: (snapshot: {
+  runId: string; inputHash: string; revision: number; budget: unknown; plan: unknown;
+}) => string) {
+  return {
+    schema: 1, runId: input.runId, inputHash: input.inputHash, revision: input.revision,
+    approvedPlanDigest: digest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan }),
+    requestDigest, stagedInputs: wireExtras.stagedInputs, inputReceipts: wireExtras.inputReceipts,
+  };
+}
+
+export function safeScientificReceiptIdentity(value: unknown): value is { fileId: string; receiptId: string; identityDigest: string } {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return Object.keys(row).length === 3 && Object.keys(row).every((key) => ["fileId", "receiptId", "identityDigest"].includes(key)) &&
+    typeof row.fileId === "string" && SAFE_FILE_ID.test(row.fileId) && typeof row.receiptId === "string" && UUID.test(row.receiptId) &&
+    typeof row.identityDigest === "string" && SHA256.test(row.identityDigest);
+}
+

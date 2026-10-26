@@ -1,0 +1,423 @@
+"""Small authenticated, fixed-destination model credential broker.
+
+This process is infrastructure for a future A1 control-plane split. A1 does
+not use this module yet. The broker accepts bounded OpenAI-compatible chat
+requests, but never accepts a destination URL, custom headers or tool calls.
+Run it in its own account/network namespace with a private config file.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hmac
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import stat
+import threading
+from typing import Any, Callable
+from urllib.error import HTTPError, URLError
+from urllib.request import HTTPSHandler, HTTPHandler, HTTPRedirectHandler, ProxyHandler, Request, build_opener
+
+
+UPSTREAM = "https://api.deepseek.com/chat/completions"
+_MODEL = re.compile(r"deepseek-[a-z0-9][a-z0-9._-]{0,63}\Z")
+_ROLES = {"system", "user", "assistant"}
+
+
+class BrokerError(Exception):
+    """Stable public error; intentionally has no upstream details."""
+
+    def __init__(self, status: int, code: str):
+        super().__init__(code)
+        self.status = status
+        self.code = code
+
+
+@dataclass(frozen=True)
+class BrokerConfig:
+    api_key: str
+    client_token: str
+    model: str
+    allowed_models: frozenset[str]
+    max_request_bytes: int = 65_536
+    max_response_bytes: int = 1_048_576
+    max_message_chars: int = 24_000
+    max_messages: int = 64
+    max_completion_tokens: int = 4096
+    max_total_completion_tokens: int = 32_768
+    max_requests: int = 128
+    max_concurrency: int = 4
+    timeout_seconds: int = 90
+    thinking_disabled: bool = False
+
+
+def _private_file(path: Path) -> bytes:
+    """Open an owner-only regular file without following symlinks."""
+    if os.name != "posix" or not hasattr(os, "geteuid"):
+        raise BrokerError(503, "broker_private_config_unavailable")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+    try:
+        fd = os.open(path, flags)
+        try:
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1
+                    or info.st_size > 16_384):
+                raise BrokerError(503, "broker_private_config_unavailable")
+            chunks = []
+            remaining = 16_385
+            while remaining:
+                block = os.read(fd, min(remaining, 4096))
+                if not block:
+                    break
+                chunks.append(block)
+                remaining -= len(block)
+            raw = b"".join(chunks)
+            if len(raw) > 16_384:
+                raise BrokerError(503, "broker_private_config_unavailable")
+            return raw
+        finally:
+            os.close(fd)
+    except BrokerError:
+        raise
+    except OSError:
+        raise BrokerError(503, "broker_private_config_unavailable") from None
+
+
+def load_config(path: Path) -> BrokerConfig:
+    """Load all credentials and model allowlists from one mode-0600 JSON file."""
+    try:
+        raw = json.loads(_private_file(Path(path)).decode("utf-8"))
+        required = {"apiKey", "clientToken", "model", "allowedModels"}
+        if not isinstance(raw, dict) or not required <= set(raw) or set(raw) - required - {"thinkingDisabled"}:
+            raise ValueError
+        if type(raw.get("thinkingDisabled", False)) is not bool:
+            raise ValueError
+        api_key, token, model, allowed = (raw["apiKey"], raw["clientToken"], raw["model"], raw["allowedModels"])
+        if (not isinstance(api_key, str) or len(api_key) < 20 or len(api_key) > 512
+                or any(ord(c) < 33 or ord(c) > 126 for c in api_key)):
+            raise ValueError
+        if (not isinstance(token, str) or len(token) < 32 or len(token) > 512
+                or any(ord(c) < 33 or ord(c) > 126 for c in token)):
+            raise ValueError
+        if (not isinstance(allowed, list) or not 1 <= len(allowed) <= 8
+                or any(not isinstance(item, str) or not _MODEL.fullmatch(item) for item in allowed)
+                or len(set(allowed)) != len(allowed) or model not in allowed):
+            raise ValueError
+        if not isinstance(model, str) or not _MODEL.fullmatch(model):
+            raise ValueError
+        return BrokerConfig(api_key, token, model, frozenset(allowed), thinking_disabled=raw.get("thinkingDisabled", False))
+    except BrokerError:
+        raise
+    except (ValueError, TypeError, UnicodeError, KeyError):
+        raise BrokerError(503, "broker_private_config_unavailable") from None
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    """Refuse redirects so the API key cannot follow an upstream redirect."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _transport(payload: bytes, api_key: str, timeout: int, response_limit: int) -> bytes:
+    request = Request(UPSTREAM, data=payload, method="POST", headers={
+        "Authorization": "Bearer " + api_key,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "biogenius-model-broker/1",
+    })
+    # Disable process/site proxies; the only destination is the pinned HTTPS
+    # endpoint. Redirects are also disabled to prevent credential forwarding.
+    opener = build_opener(ProxyHandler({}), HTTPSHandler(), HTTPHandler(), _NoRedirect())
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            if response.status != 200:
+                raise BrokerError(502, "broker_upstream_unavailable")
+            raw = response.read(response_limit + 1)
+            if len(raw) > response_limit:
+                raise BrokerError(502, "broker_upstream_unavailable")
+            return raw
+    except BrokerError:
+        raise
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError):
+        # Do not propagate HTTPError body, URL, proxy details or diagnostics.
+        raise BrokerError(502, "broker_upstream_unavailable") from None
+
+
+class ModelBroker:
+    def __init__(self, config: BrokerConfig,
+                 transport: Callable[[bytes, str, int, int], bytes] = _transport):
+        _validate_config(config)
+        self.config = config
+        self._transport = transport
+        self._slots = threading.BoundedSemaphore(config.max_concurrency)
+        self._lock = threading.Lock()
+        self._requests = 0
+        self._completion_tokens = 0
+
+    def complete(self, body: bytes) -> bytes:
+        cfg = self.config
+        if len(body) > cfg.max_request_bytes:
+            raise BrokerError(413, "broker_request_too_large")
+        request = _parse_request(body, cfg)
+        reserved = request["max_tokens"]
+        if not self._slots.acquire(blocking=False):
+            raise BrokerError(429, "broker_busy")
+        try:
+            with self._lock:
+                if self._requests >= cfg.max_requests or self._completion_tokens + reserved > cfg.max_total_completion_tokens:
+                    raise BrokerError(429, "broker_budget_exhausted")
+                self._requests += 1
+                self._completion_tokens += reserved
+            try:
+                upstream = self._transport(request["payload"], cfg.api_key, cfg.timeout_seconds, cfg.max_response_bytes)
+                _validate_response(upstream, cfg)
+                decoded = json.loads(upstream.decode("utf-8"))
+                if _contains_secret(decoded, (cfg.api_key, cfg.client_token)):
+                    raise BrokerError(502, "broker_upstream_unavailable")
+                return upstream
+            except Exception as error:
+                # Budget reservations are intentionally not refunded after a
+                # send attempt: a timeout can happen after provider billing.
+                if isinstance(error, BrokerError):
+                    raise
+                raise BrokerError(502, "broker_upstream_unavailable") from None
+        finally:
+            self._slots.release()
+
+
+def _validate_config(cfg: BrokerConfig) -> None:
+    if not isinstance(cfg, BrokerConfig):
+        raise BrokerError(503, "broker_configuration_invalid")
+    if type(cfg.thinking_disabled) is not bool:
+        raise BrokerError(503, "broker_configuration_invalid")
+    integer_limits = ((cfg.max_request_bytes, 1024, 262_144), (cfg.max_response_bytes, 1024, 4_194_304),
+                      (cfg.max_messages, 1, 64), (cfg.max_message_chars, 1, 64_000),
+                      (cfg.max_completion_tokens, 1, 8192), (cfg.max_total_completion_tokens, 1, 1_000_000),
+                      (cfg.max_requests, 1, 10_000), (cfg.max_concurrency, 1, 32),
+                      (cfg.timeout_seconds, 1, 180))
+    if (not isinstance(cfg.allowed_models, frozenset) or not cfg.allowed_models
+            or not isinstance(cfg.model, str) or not _MODEL.fullmatch(cfg.model)
+            or any(not isinstance(model, str) or not _MODEL.fullmatch(model) for model in cfg.allowed_models)
+            or cfg.model not in cfg.allowed_models
+            or not isinstance(cfg.api_key, str) or not 20 <= len(cfg.api_key) <= 512
+            or not isinstance(cfg.client_token, str) or not 32 <= len(cfg.client_token) <= 512
+            or any(type(value) is not int or not low <= value <= high for value, low, high in integer_limits)
+            or cfg.max_completion_tokens > cfg.max_total_completion_tokens):
+        raise BrokerError(503, "broker_configuration_invalid")
+
+
+def _parse_request(body: bytes, cfg: BrokerConfig) -> dict[str, Any]:
+    try:
+        value = json.loads(body.decode("utf-8"), object_pairs_hook=_unique_object)
+    except (UnicodeError, ValueError):
+        raise BrokerError(400, "broker_request_invalid") from None
+    if not isinstance(value, dict) or set(value) - {"model", "messages", "max_tokens", "max_completion_tokens", "temperature", "top_p", "stream"}:
+        raise BrokerError(400, "broker_request_invalid")
+    if "max_tokens" in value and "max_completion_tokens" in value:
+        raise BrokerError(400, "broker_request_invalid")
+    model = value.get("model")
+    messages = value.get("messages")
+    if model != cfg.model or model not in cfg.allowed_models or not isinstance(messages, list) or not 1 <= len(messages) <= cfg.max_messages:
+        raise BrokerError(400, "broker_request_invalid")
+    total_chars = 0
+    clean_messages = []
+    for message in messages:
+        if not isinstance(message, dict) or set(message) != {"role", "content"}:
+            raise BrokerError(400, "broker_request_invalid")
+        role, content = message["role"], message["content"]
+        if role not in _ROLES or not isinstance(content, str) or not content:
+            raise BrokerError(400, "broker_request_invalid")
+        total_chars += len(content)
+        if total_chars > cfg.max_message_chars:
+            raise BrokerError(413, "broker_request_too_large")
+        clean_messages.append({"role": role, "content": content})
+    max_tokens = value.get("max_tokens", value.get("max_completion_tokens", min(cfg.max_completion_tokens, 2048)))
+    if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or not 1 <= max_tokens <= cfg.max_completion_tokens:
+        raise BrokerError(400, "broker_request_invalid")
+    for field, low, high in (("temperature", 0.0, 2.0), ("top_p", 0.0, 1.0)):
+        if field in value:
+            item = value[field]
+            if isinstance(item, bool) or not isinstance(item, (int, float)) or not low <= item <= high:
+                raise BrokerError(400, "broker_request_invalid")
+    if value.get("stream", False) is not False:
+        raise BrokerError(400, "broker_request_invalid")
+    result = {"model": cfg.model, "messages": clean_messages, "max_tokens": max_tokens, "stream": False}
+    if cfg.thinking_disabled:
+        result["thinking"] = {"type": "disabled"}
+    for field in ("temperature", "top_p"):
+        if field in value:
+            result[field] = value[field]
+    # Only forward a newly serialized allowlisted object. Unknown caller keys
+    # and duplicate JSON fields never reach the provider.
+    return {"max_tokens": max_tokens, "payload": json.dumps(result, separators=(",", ":"), ensure_ascii=False).encode("utf-8")}
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate_json_key")
+        result[key] = value
+    return result
+
+
+def _validate_response(body: bytes, cfg: BrokerConfig) -> None:
+    if not isinstance(body, bytes) or len(body) > cfg.max_response_bytes:
+        raise BrokerError(502, "broker_upstream_unavailable")
+    try:
+        value = json.loads(body.decode("utf-8"), object_pairs_hook=_unique_object)
+    except (UnicodeError, ValueError):
+        raise BrokerError(502, "broker_upstream_unavailable") from None
+    if (not isinstance(value, dict) or value.get("model") not in cfg.allowed_models
+            or not isinstance(value.get("choices"), list) or not value["choices"]):
+        raise BrokerError(502, "broker_upstream_unavailable")
+    for choice in value["choices"]:
+        message = choice.get("message") if isinstance(choice, dict) else None
+        if (not isinstance(message, dict) or message.get("role") != "assistant"
+                or not isinstance(message.get("content"), str)):
+            raise BrokerError(502, "broker_upstream_unavailable")
+    usage = value.get("usage")
+    if usage is not None and (not isinstance(usage, dict) or any(
+            isinstance(usage.get(field), bool) or not isinstance(usage.get(field), int) or usage[field] < 0
+            for field in ("prompt_tokens", "completion_tokens", "total_tokens") if field in usage)):
+        raise BrokerError(502, "broker_upstream_unavailable")
+
+
+def _contains_secret(value: Any, secrets: tuple[str, ...]) -> bool:
+    if isinstance(value, str):
+        return any(secret in value for secret in secrets)
+    if isinstance(value, dict):
+        return any(_contains_secret(key, secrets) or _contains_secret(item, secrets) for key, item in value.items())
+    if isinstance(value, list):
+        return any(_contains_secret(item, secrets) for item in value)
+    return False
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = False
+
+    def __init__(self, address: tuple[str, int], broker: ModelBroker):
+        if address[0] not in {"127.0.0.1", "::1"}:
+            raise BrokerError(503, "broker_loopback_only")
+        self._connection_slots = threading.BoundedSemaphore(16)
+        self.broker = broker
+        super().__init__(address, _Handler)
+
+    def get_request(self):
+        sock, address = super().get_request()
+        sock.settimeout(5)
+        return sock, address
+
+    def process_request(self, request, client_address):
+        if not self._connection_slots.acquire(blocking=False):
+            request.close()
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._connection_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._connection_slots.release()
+
+
+class _Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt: str, *args: Any) -> None:
+        # Request paths, headers and provider payloads may contain sensitive data.
+        return
+
+    def _reply(self, status: int, value: dict[str, str]) -> None:
+        raw = json.dumps(value, separators=(",", ":")).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        try:
+            self.wfile.write(raw)
+        except OSError:
+            pass
+        self.close_connection = True
+
+    def do_GET(self) -> None:
+        self._reply(404, {"error": "broker_route_not_found"})
+
+    def do_POST(self) -> None:
+        if self.path != "/v1/chat/completions":
+            self._reply(404, {"error": "broker_route_not_found"})
+            return
+        authorization = self.headers.get("Authorization", "")
+        expected = "Bearer " + self.server.broker.config.client_token
+        if not hmac.compare_digest(authorization.encode("utf-8", "ignore"), expected.encode("utf-8")):
+            self._reply(401, {"error": "broker_unauthorized"})
+            return
+        if self.headers.get("Transfer-Encoding") is not None:
+            self._reply(400, {"error": "broker_request_invalid"})
+            return
+        raw_length = self.headers.get("Content-Length")
+        if raw_length is None or len(raw_length) > 9 or not raw_length.isascii() or not raw_length.isdecimal():
+            self._reply(411, {"error": "broker_content_length_required"})
+            return
+        length = int(raw_length)
+        if length > self.server.broker.config.max_request_bytes:
+            self._reply(413, {"error": "broker_request_too_large"})
+            return
+        try:
+            body = self.rfile.read(length)
+            if len(body) != length:
+                raise BrokerError(400, "broker_request_invalid")
+            result = self.server.broker.complete(body)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(result)))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(result)
+        except BrokerError as error:
+            self._reply(error.status, {"error": error.code})
+        except (OSError, socket.timeout):
+            self._reply(400, {"error": "broker_request_invalid"})
+
+
+def serve(config_path: Path, host: str = "127.0.0.1", port: int = 18790) -> None:
+    """Serve requests. Config is loaded before binding and never logged."""
+    broker = ModelBroker(load_config(config_path))
+    server = _Server((host, port), broker)
+    try:
+        server.serve_forever(poll_interval=0.25)
+    finally:
+        server.server_close()
+
+
+def main() -> int:
+    import argparse
+    parser = argparse.ArgumentParser(description="Loopback DeepSeek chat credential broker")
+    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=18790)
+    args = parser.parse_args()
+    try:
+        serve(args.config, args.host, args.port)
+    except BrokerError as error:
+        # Stable code only. Never display exception details or config values.
+        print(error.code)
+        return 2
+    except KeyboardInterrupt:
+        return 0
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,298 @@
+test_bad_quote_is_recorded_not_crashed (test_airway_input_inventory.HE01RFixTests.test_bad_quote_is_recorded_not_crashed) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:522: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(c))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_broken_symlink_out_is_refused (test_airway_input_inventory.HE01RFixTests.test_broken_symlink_out_is_refused) ... ok
+test_counts_and_metadata_must_not_be_the_same_file (test_airway_input_inventory.HE01RFixTests.test_counts_and_metadata_must_not_be_the_same_file) ... ok
+test_declared_provenance_stays_unverified (test_airway_input_inventory.HE01RFixTests.test_declared_provenance_stays_unverified) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:427: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_gzip_raw_and_content_layers_are_recorded_separately (test_airway_input_inventory.HE01RFixTests.test_gzip_raw_and_content_layers_are_recorded_separately) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:401: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(gz), source="fixture")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_hardlinked_output_alias_is_refused (test_airway_input_inventory.HE01RFixTests.test_hardlinked_output_alias_is_refused) ... ok
+test_input_bytes_unchanged_after_successful_run (test_airway_input_inventory.HE01RFixTests.test_input_bytes_unchanged_after_successful_run) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:370: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  mod.build_report(counts_path=str(self.counts), source="fixture")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_input_through_symlink_into_sensitive_dir_refused (test_airway_input_inventory.HE01RFixTests.test_input_through_symlink_into_sensitive_dir_refused) ... ok
+test_matching_pair_count_passes_the_gate (test_airway_input_inventory.HE01RFixTests.test_matching_pair_count_passes_the_gate) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:488: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, code = mod.build_report(metadata_path=str(meta), expected_pairs=2)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_misalignment_forces_nonzero_exit_under_strict (test_airway_input_inventory.HE01RFixTests.test_misalignment_forces_nonzero_exit_under_strict) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/scripts/biomni-audit/airway-input-inventory.py:1051: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  rdr = _HashingLineReader(opened.content_stream(), max_bytes=MAX_MATRIX_BYTES, max_lines=MAX_MATRIX_ROWS)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+  report, code = build_report(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_misalignment_is_a_rejection_gate_error (test_airway_input_inventory.HE01RFixTests.test_misalignment_is_a_rejection_gate_error) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:459: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+  report, _ = mod.build_report(counts_path=str(self.counts), metadata_path=str(meta))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_no_ready_field_becomes_true_while_validated_is_false (test_airway_input_inventory.HE01RFixTests.test_no_ready_field_becomes_true_while_validated_is_false) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:441: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_out_must_be_new_and_created_exclusively (test_airway_input_inventory.HE01RFixTests.test_out_must_be_new_and_created_exclusively) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, code = build_report(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_out_through_symlink_component_is_refused (test_airway_input_inventory.HE01RFixTests.test_out_through_symlink_component_is_refused) ... ok
+test_quoted_fields_with_delimiter_parse_as_single_column (test_airway_input_inventory.HE01RFixTests.test_quoted_fields_with_delimiter_parse_as_single_column) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:499: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(c))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_quoted_numbers_parse_as_integers (test_airway_input_inventory.HE01RFixTests.test_quoted_numbers_parse_as_integers) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:509: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(c))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash (test_airway_input_inventory.HE01RFixTests.test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:418: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(gz), source="fixture")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_relative_out_alias_of_absolute_input_is_refused (test_airway_input_inventory.HE01RFixTests.test_relative_out_alias_of_absolute_input_is_refused) ... ok
+test_sensitive_parent_directory_component_refused (test_airway_input_inventory.HE01RFixTests.test_sensitive_parent_directory_component_refused) ... ok
+test_tsv_quoted_field_with_tab (test_airway_input_inventory.HE01RFixTests.test_tsv_quoted_field_with_tab) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:531: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(c))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_wrong_pair_count_is_rejected (test_airway_input_inventory.HE01RFixTests.test_wrong_pair_count_is_rejected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:481: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(metadata_path=str(meta), expected_pairs=4)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_decimal_counts_detected (test_airway_input_inventory.InventoryTest.test_decimal_counts_detected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:155: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(c))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_duplicate_gene_id_detected (test_airway_input_inventory.InventoryTest.test_duplicate_gene_id_detected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:130: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(c))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_duplicate_sample_column_detected (test_airway_input_inventory.InventoryTest.test_duplicate_sample_column_detected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:139: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(c))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_fixture_label_blocks_production_even_if_size_matches (test_airway_input_inventory.InventoryTest.test_fixture_label_blocks_production_even_if_size_matches) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:102: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, code = mod.build_report(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_forbidden_binary_refused (test_airway_input_inventory.InventoryTest.test_forbidden_binary_refused) ... ok
+test_gzip_text_input_handled (test_airway_input_inventory.InventoryTest.test_gzip_text_input_handled) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:215: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, code = mod.build_report(counts_path=str(c), source="fixture")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_help_exits_zero_and_documents_readonly (test_airway_input_inventory.InventoryTest.test_help_exits_zero_and_documents_readonly) ... ok
+test_legal_small_synthetic_is_structurally_ok_but_not_production (test_airway_input_inventory.InventoryTest.test_legal_small_synthetic_is_structurally_ok_but_not_production) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:79: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, code = mod.build_report(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_metadata_complete_pairing_ok (test_airway_input_inventory.InventoryTest.test_metadata_complete_pairing_ok) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:195: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(metadata_path=str(meta), expected_samples=4)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_metadata_incomplete_pairing (test_airway_input_inventory.InventoryTest.test_metadata_incomplete_pairing) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:187: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(metadata_path=str(meta))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_metadata_missing_required_column (test_airway_input_inventory.InventoryTest.test_metadata_missing_required_column) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:170: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(metadata_path=str(m))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_metadata_sample_misalignment (test_airway_input_inventory.InventoryTest.test_metadata_sample_misalignment) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:178: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+  report, _ = mod.build_report(counts_path=str(counts), metadata_path=str(meta))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_missing_counts_exits_nonzero_with_structured_reason (test_airway_input_inventory.InventoryTest.test_missing_counts_exits_nonzero_with_structured_reason) ... ok
+test_nan_and_missing_counts_detected (test_airway_input_inventory.InventoryTest.test_nan_and_missing_counts_detected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:161: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(c))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_negative_counts_detected (test_airway_input_inventory.InventoryTest.test_negative_counts_detected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:148: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(c))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_no_input_supplied_is_refused (test_airway_input_inventory.InventoryTest.test_no_input_supplied_is_refused) ... ok
+test_no_network_imports (test_airway_input_inventory.InventoryTest.test_no_network_imports) ... ok
+test_out_must_not_overwrite_input (test_airway_input_inventory.InventoryTest.test_out_must_not_overwrite_input) ... ok
+test_read_only_never_mutates_input (test_airway_input_inventory.InventoryTest.test_read_only_never_mutates_input) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:205: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  mod.build_report(counts_path=str(c))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_sensitive_path_refused (test_airway_input_inventory.InventoryTest.test_sensitive_path_refused) ... ok
+test_append_after_parse_cannot_desync_hash_and_size (test_airway_input_inventory.WB6ASameSnapshotTests.test_append_after_parse_cannot_desync_hash_and_size) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:971: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(counts), source="fixture")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_content_stream_is_single_consumption (test_airway_input_inventory.WB6ASameSnapshotTests.test_content_stream_is_single_consumption) ... /usr/lib/python3.12/unittest/case.py:589: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_inplace_same_length_rewrite_cannot_desync_parse_and_hash (test_airway_input_inventory.WB6ASameSnapshotTests.test_inplace_same_length_rewrite_cannot_desync_parse_and_hash) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:933: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(counts), source="fixture")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_raw_hash_never_re_traverses_the_descriptor (test_airway_input_inventory.WB6ASameSnapshotTests.test_raw_hash_never_re_traverses_the_descriptor) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:1000: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(counts), source="fixture")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_counts_metadata_hardlink_alias_refused (test_airway_input_inventory.WB6LinkBoundaryTests.test_counts_metadata_hardlink_alias_refused) ... ok
+test_descriptor_identity_rejects_swap_between_check_and_open (test_airway_input_inventory.WB6LinkBoundaryTests.test_descriptor_identity_rejects_swap_between_check_and_open) ... ok
+test_gzip_raw_and_content_hashes_share_one_descriptor (test_airway_input_inventory.WB6LinkBoundaryTests.test_gzip_raw_and_content_hashes_share_one_descriptor) ... ok
+test_hardlinked_input_refused_before_read (test_airway_input_inventory.WB6LinkBoundaryTests.test_hardlinked_input_refused_before_read) ... ok
+test_input_through_file_symlink_refused_before_read (test_airway_input_inventory.WB6LinkBoundaryTests.test_input_through_file_symlink_refused_before_read) ... ok
+test_input_through_symlinked_parent_dir_refused (test_airway_input_inventory.WB6LinkBoundaryTests.test_input_through_symlinked_parent_dir_refused) ... ok
+test_non_regular_input_refused (test_airway_input_inventory.WB6LinkBoundaryTests.test_non_regular_input_refused) ... ok
+test_open_method_is_reported_honestly (test_airway_input_inventory.WB6LinkBoundaryTests.test_open_method_is_reported_honestly) ... ok
+test_parent_directory_swap_is_refused (test_airway_input_inventory.WB6LinkBoundaryTests.test_parent_directory_swap_is_refused) ... ok
+test_raw_and_content_hash_trace_the_same_trusted_descriptor (test_airway_input_inventory.WB6LinkBoundaryTests.test_raw_and_content_hash_trace_the_same_trusted_descriptor) ... ok
+test_caller_declarations_still_do_not_become_verified_with_rdata_match (test_airway_input_inventory.WB6ScienceInputTests.test_caller_declarations_still_do_not_become_verified_with_rdata_match) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:594: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_complete_declaration_reports_environment_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_complete_declaration_reports_environment_unverified) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:607: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, code = mod.build_report(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_fixture_never_becomes_environment_unverified_or_ready (test_airway_input_inventory.WB6ScienceInputTests.test_fixture_never_becomes_environment_unverified_or_ready) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:620: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_locked_rdata_match_does_not_verify_derived_matrices (test_airway_input_inventory.WB6ScienceInputTests.test_locked_rdata_match_does_not_verify_derived_matrices) ... ok
+test_release_contract_is_v2_and_preserves_legacy_without_passing_it (test_airway_input_inventory.WB6ScienceInputTests.test_release_contract_is_v2_and_preserves_legacy_without_passing_it) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:559: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(self.counts))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_streaming_bound_truncates_with_error_and_partial_hash_note (test_airway_input_inventory.WB6ScienceInputTests.test_streaming_bound_truncates_with_error_and_partial_hash_note) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:636: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, _ = mod.build_report(counts_path=str(c))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_strict_does_not_fail_on_unverifiable_but_clean_input (test_airway_input_inventory.WB6ScienceInputTests.test_strict_does_not_fail_on_unverifiable_but_clean_input) ... ok
+test_unknown_source_structurally_ok_reports_source_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_unknown_source_structurally_ok_reports_source_unverified) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:551: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  report, code = mod.build_report(counts_path=str(self.counts))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_environment_blocked_when_no_r (test_airway_scientific_acceptance.TestBuildReportHonesty.test_environment_blocked_when_no_r) ... ok
+test_freeze_contract_thresholds_are_frozen (test_airway_scientific_acceptance.TestBuildReportHonesty.test_freeze_contract_thresholds_are_frozen) ... ok
+test_input_missing_passthrough_when_r_present (test_airway_scientific_acceptance.TestBuildReportHonesty.test_input_missing_passthrough_when_r_present) ... ok
+test_locked_rdata_member_check_does_not_verify_derived_inputs (test_airway_scientific_acceptance.TestBuildReportHonesty.test_locked_rdata_member_check_does_not_verify_derived_inputs) ... ok
+test_source_unverified_when_r_and_inputs_present (test_airway_scientific_acceptance.TestBuildReportHonesty.test_source_unverified_when_r_and_inputs_present) ... ok
+test_main_without_args_exits_zero_and_emits_json (test_airway_scientific_acceptance.TestMain.test_main_without_args_exits_zero_and_emits_json) ... ok
+test_empty_file_is_present_unverified (test_airway_scientific_acceptance.TestProbeInputAvailability.test_empty_file_is_present_unverified) ... ok
+test_missing_files_is_input_missing (test_airway_scientific_acceptance.TestProbeInputAvailability.test_missing_files_is_input_missing) ... ok
+test_no_inputs_is_input_missing (test_airway_scientific_acceptance.TestProbeInputAvailability.test_no_inputs_is_input_missing) ... ok
+test_readable_files_are_available_with_hash (test_airway_scientific_acceptance.TestProbeInputAvailability.test_readable_files_are_available_with_hash) ... ok
+test_no_rscript_on_path_reports_not_installed (test_airway_scientific_acceptance.TestProbeREnvironment.test_no_rscript_on_path_reports_not_installed) ... ok
+test_real_probe_is_a_dict_with_expected_keys (test_airway_scientific_acceptance.TestProbeREnvironment.test_real_probe_is_a_dict_with_expected_keys) ... ok
+test_missing_baseline_script_blocks (test_airway_scientific_acceptance.TestRunBaselineBlocked.test_missing_baseline_script_blocks) ... ok
+test_no_rscript_blocks_baseline (test_airway_scientific_acceptance.TestRunBaselineBlocked.test_no_rscript_blocks_baseline) ... ok
+
+----------------------------------------------------------------------
+Ran 77 tests in 0.509s
+
+OK
+usage: airway-input-inventory [-h] [--counts COUNTS] [--metadata METADATA]
+                              [--airway-rdata AIRWAY_RDATA]
+                              [--source {fixture,bioconductor,local_dir,platform_upload,unknown}]
+                              [--source-version SOURCE_VERSION]
+                              [--license LICENSE_] [--acquisition ACQUISITION]
+                              [--expected-genes EXPECTED_GENES]
+                              [--expected-samples EXPECTED_SAMPLES]
+                              [--expected-pairs EXPECTED_PAIRS]
+                              [--gene-id-re GENE_ID_RE]
+                              [--meta-cols META_COLS]
+                              [--group-values GROUP_VALUES] [--strict]
+                              [--out OUT] [--scan DIR]
+                              [--scan-max-depth SCAN_MAX_DEPTH]
+                              [--scan-max-files SCAN_MAX_FILES]
+
+Read-only inventory/audit of Airway (or generic) count + metadata inputs.
+
+options:
+  -h, --help            show this help message and exit
+  --counts COUNTS       path to counts matrix (CSV/TSV, optional .gz)
+  --metadata METADATA   path to sample metadata (CSV/TSV, optional .gz)
+  --airway-rdata AIRWAY_RDATA
+                        optional raw airway.RData path; checks locked member
+                        hash only
+  --source {fixture,bioconductor,local_dir,platform_upload,unknown}
+                        declared source type; synthetic data MUST be 'fixture'
+  --source-version SOURCE_VERSION
+                        source / release version (provenance)
+  --license LICENSE_    license of the input (provenance)
+  --acquisition ACQUISITION
+                        acquisition conditions (provenance)
+  --expected-genes EXPECTED_GENES
+                        verification target: expected gene count (NOT a pass
+                        condition)
+  --expected-samples EXPECTED_SAMPLES
+                        verification target: expected sample count
+  --expected-pairs EXPECTED_PAIRS
+                        verification target: expected paired units
+  --gene-id-re GENE_ID_RE
+                        regex for valid gene ids (default: Ensembl ENSG)
+  --meta-cols META_COLS
+                        metadata required columns (comma separated)
+  --group-values GROUP_VALUES
+                        valid group values (comma separated)
+  --strict              exit non-zero when structural errors are present
+  --out OUT             write JSON report to this path instead of stdout
+  --scan DIR            bounded enumeration of DIR for candidate matrix files
+  --scan-max-depth SCAN_MAX_DEPTH
+  --scan-max-files SCAN_MAX_FILES
+test_call_reserves_settles_and_redelivers_cached_response_without_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_call_reserves_settles_and_redelivers_cached_response_without_provider) ... ok
+test_concurrent_duplicate_request_calls_provider_once (test_ledgered_model_broker.LedgeredBrokerTests.test_concurrent_duplicate_request_calls_provider_once) ... ok
+test_invalid_request_and_run_scope_are_rejected_without_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_invalid_request_and_run_scope_are_rejected_without_provider) ... ok
+test_missing_or_invalid_usage_blocks_run_without_refund (test_ledgered_model_broker.LedgeredBrokerTests.test_missing_or_invalid_usage_blocks_run_without_refund) ... ok
+test_request_body_conflict_never_reaches_provider_again (test_ledgered_model_broker.LedgeredBrokerTests.test_request_body_conflict_never_reaches_provider_again) ... ok
+test_restart_returns_cached_bytes_and_does_not_send_again (test_ledgered_model_broker.LedgeredBrokerTests.test_restart_returns_cached_bytes_and_does_not_send_again) ... ok
+test_timeout_marks_unknown_and_replay_never_retries_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_timeout_marks_unknown_and_replay_never_retries_provider) ... ok
+test_usage_over_approved_prompt_ceiling_blocks_and_keeps_reservation (test_ledgered_model_broker.LedgeredBrokerTests.test_usage_over_approved_prompt_ceiling_blocks_and_keeps_reservation) ... ok
+test_validator_absent_or_mismatched_fails_before_reservation_and_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_validator_absent_or_mismatched_fails_before_reservation_and_provider) ... ok
+test_budget_limits_requests_completion_tokens_and_response_bytes (test_model_broker.BrokerTests.test_budget_limits_requests_completion_tokens_and_response_bytes) ... ok
+test_loopback_http_auth_route_and_content_limits (test_model_broker.BrokerTests.test_loopback_http_auth_route_and_content_limits) ... ok
+test_non_loopback_bind_is_rejected (test_model_broker.BrokerTests.test_non_loopback_bind_is_rejected) ... ok
+test_private_config_loads_only_exact_owner_mode_and_shape (test_model_broker.BrokerTests.test_private_config_loads_only_exact_owner_mode_and_shape) ... ok
+test_private_config_rejects_symlink_and_short_tokens_without_echo (test_model_broker.BrokerTests.test_private_config_rejects_symlink_and_short_tokens_without_echo) ... ok
+test_rejects_arbitrary_url_model_tools_messages_and_streaming (test_model_broker.BrokerTests.test_rejects_arbitrary_url_model_tools_messages_and_streaming) ... ok
+test_request_is_allowlisted_rebuilt_and_api_key_passed_only_to_transport (test_model_broker.BrokerTests.test_request_is_allowlisted_rebuilt_and_api_key_passed_only_to_transport) ... ok
+test_response_shape_and_model_are_checked (test_model_broker.BrokerTests.test_response_shape_and_model_are_checked) ... ok
+test_sdk_completion_alias_is_normalized_and_duplicate_limits_rejected (test_model_broker.BrokerTests.test_sdk_completion_alias_is_normalized_and_duplicate_limits_rejected) ... ok
+test_transport_exception_and_upstream_key_echo_are_redacted (test_model_broker.BrokerTests.test_transport_exception_and_upstream_key_echo_are_redacted) ... ok
+test_transport_pins_https_host_disables_proxies_and_redirects (test_model_broker.BrokerTests.test_transport_pins_https_host_disables_proxies_and_redirects) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.936s
+
+OK
+test_capability_is_stored_only_as_hash_and_errors_do_not_echo_it (test_model_ledger.ModelLedgerTests.test_capability_is_stored_only_as_hash_and_errors_do_not_echo_it) ... ok
+test_capability_scope_approval_immutability_and_digest_conflict (test_model_ledger.ModelLedgerTests.test_capability_scope_approval_immutability_and_digest_conflict) ... ok
+test_ceil_integer_pricing_and_cached_duplicate (test_model_ledger.ModelLedgerTests.test_ceil_integer_pricing_and_cached_duplicate) ... ok
+test_concurrent_reservations_atomically_obey_run_cost_cap (test_model_ledger.ModelLedgerTests.test_concurrent_reservations_atomically_obey_run_cost_cap) ... ok
+test_cost_cap_refuses_before_reservation (test_model_ledger.ModelLedgerTests.test_cost_cap_refuses_before_reservation) ... ok
+test_mark_unknown_survives_restart_and_duplicate_cannot_resend (test_model_ledger.ModelLedgerTests.test_mark_unknown_survives_restart_and_duplicate_cannot_resend) ... ok
+test_missing_usage_becomes_unknown_and_keeps_budget_reserved (test_model_ledger.ModelLedgerTests.test_missing_usage_becomes_unknown_and_keeps_budget_reserved) ... ok
+test_private_database_requires_owner_only_parent_and_file (test_model_ledger.ModelLedgerTests.test_private_database_requires_owner_only_parent_and_file) ... ok
+test_provider_usage_over_ceiling_blocks_run_without_refund (test_model_ledger.ModelLedgerTests.test_provider_usage_over_ceiling_blocks_run_without_refund) ... ok
+test_restart_preserves_approval_caps_reservation_and_replay_barrier (test_model_ledger.ModelLedgerTests.test_restart_preserves_approval_caps_reservation_and_replay_barrier) ... ok
+test_same_request_concurrency_grants_exactly_one_provider_send_right (test_model_ledger.ModelLedgerTests.test_same_request_concurrency_grants_exactly_one_provider_send_right) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.353s
+
+OK
+test_declared_length_and_snapshot_limits_are_enforced (test_input_vault.InputVaultTests.test_declared_length_and_snapshot_limits_are_enforced) ... ok
+test_exact_duplicate_is_idempotent_but_conflicting_bytes_or_identity_are_rejected (test_input_vault.InputVaultTests.test_exact_duplicate_is_idempotent_but_conflicting_bytes_or_identity_are_rejected) ... ok
+test_failed_and_interrupted_reservations_keep_quota_after_restart (test_input_vault.InputVaultTests.test_failed_and_interrupted_reservations_keep_quota_after_restart) ... ok
+test_invalid_host_paths_symlink_and_hardlink_are_rejected (test_input_vault.InputVaultTests.test_invalid_host_paths_symlink_and_hardlink_are_rejected) ... ok
+test_resolution_rejects_scope_receipt_and_object_tampering (test_input_vault.InputVaultTests.test_resolution_rejects_scope_receipt_and_object_tampering) ... ok
+test_same_approved_file_cannot_be_redefined_under_a_new_receipt (test_input_vault.InputVaultTests.test_same_approved_file_cannot_be_redefined_under_a_new_receipt) ... ok
+test_streams_in_chunks_publishes_private_and_resolves_sealed_memfd_config_shape (test_input_vault.InputVaultTests.test_streams_in_chunks_publishes_private_and_resolves_sealed_memfd_config_shape) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.205s
+
+OK

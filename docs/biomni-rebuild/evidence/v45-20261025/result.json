@@ -1,0 +1,43 @@
+{
+  "scope": "synthetic_file_network_only_no_resource_acceptance",
+  "node": "cn6162",
+  "job": "6348138",
+  "cgroup_membership": [
+    "8:pids:/system.slice/slurmd.service",
+    "7:cpuset:/",
+    "6:devices:/system.slice/slurmd.service",
+    "5:memory:/system.slice/slurmd.service",
+    "4:cpu:/system.slice/slurmd.service",
+    "3:freezer:/",
+    "2:perf_event:/",
+    "1:name=systemd:/system.slice/slurmd.service",
+    "0::/system.slice/slurmd.service"
+  ],
+  "cgroup2_mounts": [
+    "23 22 0:21 / /sys/fs/cgroup/unified rw,nosuid,nodev,noexec,relatime shared:4 - cgroup2 cgroup2 rw,nsdelegate"
+  ],
+  "cgroup_v2_delegation_proven": false,
+  "LLM_called": false,
+  "user_bus_socket_exists": false,
+  "bwrap_exit": 0,
+  "stderr": "",
+  "payload": {
+    "input_operations_denied": {
+      "write": true,
+      "create": true,
+      "rename": true,
+      "delete": true
+    },
+    "source_readonly": true,
+    "private_scratch_writable": true,
+    "host_sentinel_hidden": true,
+    "host_proc_hidden": true,
+    "host_listener_reachable": false,
+    "host_canary_absent": true,
+    "pid_namespace": "pid:[4026532146]",
+    "net_namespace": "net:[4026532148]"
+  },
+  "host_input_hash_unchanged": true,
+  "host_source_hash_unchanged": true,
+  "status": "file_network_probe_passed"
+}

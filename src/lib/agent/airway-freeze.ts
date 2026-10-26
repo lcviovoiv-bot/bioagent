@@ -6,7 +6,8 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
  * T17 — 冻结 Airway 输入与科学验收（P10）。
  *
  * Airway 是首个科研纵向闭环（T18）的种子数据集：Himes et al. 2014（PLoS One）
- * 的 RNA-seq，Bioconductor `airway`（ExperimentData，GPL-3），64,102 基因 × 8
+ * 的 RNA-seq，Bioconductor `airway` 1.30.0 / Bioconductor 3.22（ExperimentData，LGPL），
+ * 63,677 基因 × 8 样本。历史 v1 的 64,102 行假设保留为 legacy，不代表该 release。
  * 样本（4 个细胞系 × dex 处理/对照，配对设计）。
  *
  * 本模块做三件事，对应 T17 三条验收：
@@ -48,14 +49,39 @@ export type AirwaySample = (typeof AIRWAY_SAMPLES)[number];
 export type AirwayRun = AirwaySample["run"];
 export type AirwayDex = AirwaySample["dex"];
 
+/** Versioned source identity for the newly verified upstream release. */
+export const AIRWAY_RELEASE = {
+  contractId: "airway-freeze-v2",
+  releaseId: "bioconductor-3.22-airway-1.30.0",
+  packageVersion: "1.30.0",
+  bioconductorVersion: "3.22",
+  archiveUrl: "https://bioconductor.org/packages/3.22/data/experiment/src/contrib/airway_1.30.0.tar.gz",
+  archiveSha256: "78f2179b25983313d5450876236f92b58c10d0845d62b7a832329e32c871cad1",
+  rdataMember: "airway/data/airway.RData",
+  rdataBytes: 5651312,
+  rdataSha256: "98d05e82867ae4bed92295eb8863ab6c1aa694876f2b29b455c30a559f801cd0",
+  license: "LGPL",
+  nGenes: 63677,
+  nSamples: 8,
+} as const;
+
+/** Retained for audit/history only. It is not the active v2 acceptance target. */
+export const AIRWAY_LEGACY_FREEZE_V1 = {
+  contractId: "airway-freeze-v1",
+  nGenes: 64102,
+  nSamples: 8,
+  status: "superseded_unverified",
+} as const;
+
 export const AIRWAY_LOCK = {
   dataset: "airway",
   source: "Himes et al. 2014, PLoS One; Bioconductor airway (ExperimentData)",
-  license: "GPL-3",
+  releaseId: AIRWAY_RELEASE.releaseId,
+  license: AIRWAY_RELEASE.license,
   geneIdFormat: "ensembl",
   nSamples: 8,
   nCellLines: 4,
-  nGenes: 64102,
+  nGenes: AIRWAY_RELEASE.nGenes,
   /** 配对设计：cell line 作为配对因子，阻断供体间方差。 */
   formula: "~ cell + dex",
   referenceLevel: "untrt",
@@ -134,7 +160,7 @@ export const AIRWAY_PLATFORM_INPUT = {
   metadata: "/mnt/user-uploads/airway_metadata.csv",
 } as const;
 
-/** 可用性核验时整块读入内存的字节上限（防误读超大文件；Airway 64102×8 远低于此）。 */
+/** 可用性核验时整块读入内存的字节上限（防误读超大文件；Airway 63677×8 远低于此）。 */
 export const AIRWAY_MAX_INPUT_BYTES = 256 * 1024 * 1024;
 
 /** 大小写不敏感路径比较（Windows 文件系统不区分大小写）。 */
@@ -292,7 +318,7 @@ export function airwayInputAvailability(): AirwayInputAvailability {
       kind: "blocked",
       reason: "not_located",
       detail:
-        "未定位原始输入。合法来源：① Bioconductor airway 包（GPL-3）；② 平台沙箱 /mnt/user-uploads/airway_rawcounts.csv + airway_metadata.csv（第49轮实证路径）。本机离线未挂载，不得凭空造 counts。",
+        "未定位原始输入。合法来源：① Bioconductor 3.22 airway 1.30.0（LGPL）；② 平台沙箱 /mnt/user-uploads/airway_rawcounts.csv + airway_metadata.csv（第49轮实证路径）。本机离线未挂载，不得凭空造 counts。",
     };
   }
 
@@ -451,6 +477,8 @@ export type AirwayFreezeResult =
       kind: "frozen";
       countsHash: string;
       metadataHash: string;
+      contractId: typeof AIRWAY_RELEASE.contractId;
+      releaseId: typeof AIRWAY_RELEASE.releaseId;
       fingerprint: string;
       /** 结构 + 字节已核验（结构合法 + sha256 已算）。 */
       structuralVerified: true;
@@ -487,11 +515,18 @@ export function freezeAirwayInput(input: { counts?: string; metadata?: string })
 
   const countsHash = createHash("sha256").update(counts, "utf8").digest("hex");
   const metadataHash = createHash("sha256").update(metadata, "utf8").digest("hex");
-  const fingerprint = createHash("sha256").update(`airway-freeze-v1\n${countsHash}\n${metadataHash}\n`, "utf8").digest("hex");
+  // v2 deliberately invalidates legacy fingerprints and binds dimensions,
+  // source release, design and thresholds into the identity.
+  const fingerprint = createHash("sha256").update(
+    `${AIRWAY_RELEASE.contractId}\n${AIRWAY_RELEASE.releaseId}\n${AIRWAY_LOCK.nGenes}x${AIRWAY_LOCK.nSamples}\n${AIRWAY_LOCK.formula}\n${AIRWAY_LOCK.referenceLevel}\n${AIRWAY_THRESHOLDS.padjMax}\n${AIRWAY_THRESHOLDS.log2fcMinAbs}\n${countsHash}\n${metadataHash}\n`,
+    "utf8",
+  ).digest("hex");
   return {
     kind: "frozen",
     countsHash,
     metadataHash,
+    contractId: AIRWAY_RELEASE.contractId,
+    releaseId: AIRWAY_RELEASE.releaseId,
     fingerprint,
     structuralVerified: true,
     sourceVerified: false,

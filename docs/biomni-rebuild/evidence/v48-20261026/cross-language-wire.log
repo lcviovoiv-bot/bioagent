@@ -1,0 +1,10 @@
+Command (PowerShell, from repository root):
+  $env:BIOGENIUS_LIVE_SCIENTIFIC_WIRE_ACCEPTANCE='1'; node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 tests/live-scientific-wire.acceptance.ts
+
+Result: PASS, 1 test, 0 failed, 0 skipped; test duration 14559.4937 ms, total 18194.9787 ms.
+
+Coverage: Windows Node/TypeScript staging and scientific adapter sent a raw authenticated input stream to a real WSL Linux ThreadingHTTPServer running the repository rpc_server and private SQLite InputVault. The actual upload endpoint created an identity digest and durable input receipt. The execute endpoint resolved the receipt and verified stored input bytes. A synthetic test executor wrote one bounded result file; the real scientific artifact vault published it and the authenticated download endpoint streamed it back. The Node adapter verified output byte count and content SHA256 and staged the immutable result in its local artifact store. The fixture returned different identity and content digests. A duplicate adapter call returned the durable response without invoking the executor again. RPC status requestDigest matched the TypeScript dispatch receipt.
+
+Scope limits: this fixture injects an in-process synthetic executor and a no-op RPC preflight to exercise the cross-language HTTP/storage contract. It does not run cgroup isolation, official A1 model inference, a provider, scientific differential analysis, or billing acceptance.
+
+First attempt: not saved to a file. It reached the artifact verification assertion and exposed a mismatch between Python json.dumps whitespace and the TypeScript fixture's expected bytes; expected bytes were corrected to the actual Python serialization, then the run above passed. The initial WSL startup invocation also used the implicit distro and timed out; pinning `-d Ubuntu` resolved it.
