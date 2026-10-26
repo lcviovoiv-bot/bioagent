@@ -37,6 +37,7 @@ import {
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { useI18n } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ *
  * 纵向图标栏 · w-[60px]
@@ -49,10 +50,10 @@ export type RailKey = "projects" | "skills" | "pipelines";
 /** 锚点矩形 —— 弹层定位用，避免依赖 overlays 的类型造成循环导入。 */
 export type AnchorBox = { top: number; left: number; width: number; height: number };
 
-const RAIL_ITEMS: { key: RailKey; label: string; icon: ReactNode }[] = [
-  { key: "projects", label: "项目", icon: <FolderOpen className="h-4.5 w-4.5" /> },
-  { key: "skills", label: "技能", icon: <Zap className="h-4.5 w-4.5" /> },
-  { key: "pipelines", label: "流水线", icon: <Route className="h-4.5 w-4.5" /> },
+const RAIL_ITEMS: { key: RailKey; labelKey: "rail.projects" | "rail.skills" | "rail.pipelines"; icon: ReactNode }[] = [
+  { key: "projects", labelKey: "rail.projects", icon: <FolderOpen className="h-4.5 w-4.5" /> },
+  { key: "skills", labelKey: "rail.skills", icon: <Zap className="h-4.5 w-4.5" /> },
+  { key: "pipelines", labelKey: "rail.pipelines", icon: <Route className="h-4.5 w-4.5" /> },
 ];
 
 export function Rail({
@@ -61,15 +62,19 @@ export function Rail({
   initials,
   logoSrc,
   onHelp,
+  onAccount,
 }: {
   active: RailKey;
   onSelect: (key: RailKey) => void;
   initials: string;
   logoSrc?: string;
   onHelp?: (anchor: AnchorBox) => void;
+  /** 点头像弹出账户菜单（设置 / 退出登录） */
+  onAccount?: (anchor: AnchorBox) => void;
 }) {
+  const { t } = useI18n();
   return (
-    <div className="relative z-10 flex h-screen w-[60px] flex-col items-center border-r border-sidebar-border bg-sidebar py-3">
+    <div className="relative z-10 flex h-screen w-[60px] flex-col items-center border-r border-sidebar-border bg-[var(--rail)] py-3">
       <div className="mb-6 mt-2 flex flex-col items-center">
         <Link href="/workbench" className="cursor-pointer transition-opacity hover:opacity-80" aria-label="BioAgent">
           {logoSrc ? (
@@ -88,7 +93,7 @@ export function Rail({
             <button
               key={item.key}
               type="button"
-              aria-label={item.label}
+              aria-label={t(item.labelKey)}
               onClick={() => onSelect(item.key)}
               className={cn(
                 "group flex w-full flex-col items-center gap-1 py-2 transition-colors",
@@ -105,7 +110,7 @@ export function Rail({
               >
                 {item.icon}
               </div>
-              <span className="text-[10px] font-medium">{item.label}</span>
+              <span className="text-[10px] font-medium">{t(item.labelKey)}</span>
             </button>
           );
         })}
@@ -114,7 +119,7 @@ export function Rail({
       <div className="mt-auto flex flex-col items-center gap-2 pb-3">
         <button
           type="button"
-          aria-label="帮助"
+          aria-label={t("rail.help")}
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             onHelp?.({ top: r.top, left: r.left, width: r.width, height: r.height });
@@ -128,11 +133,16 @@ export function Rail({
               <path d="M12 17h.01" strokeLinecap="round" />
             </svg>
           </div>
-          <span className="text-[10px] font-medium">帮助</span>
+          <span className="text-[10px] font-medium">{t("rail.help")}</span>
         </button>
 
         <button
           type="button"
+          aria-label={t("account.settings")}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            onAccount?.({ top: r.top, left: r.left, width: r.width, height: r.height });
+          }}
           className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl"
         >
           <span className="flex h-full w-full items-center justify-center rounded-xl bg-gradient-to-br from-primary/70 to-primary text-xs font-medium text-foreground">
@@ -196,7 +206,7 @@ export function IconButton({
   className,
 }: {
   children: ReactNode;
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   title?: string;
   active?: boolean;
   className?: string;
@@ -399,6 +409,7 @@ export function DriveFileRow({
   time: string;
   onPreview?: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="group ml-2 flex cursor-grab items-center gap-2 rounded-md px-3 py-1.5 hover:bg-accent/50">
       {fileIconFor(name)}
@@ -407,7 +418,7 @@ export function DriveFileRow({
         type="button"
         onClick={onPreview}
         className="invisible shrink-0 rounded p-0.5 hover:bg-accent group-hover:visible"
-        aria-label={`预览 ${name}`}
+        aria-label={t("common.preview", { name })}
       >
         <Eye className="h-3.5 w-3.5 text-muted-foreground" />
       </button>
@@ -423,6 +434,7 @@ export function DriveFileRow({
  * ------------------------------------------------------------------ */
 
 /** 上游原话（抓包与截图一致），不要翻译：这是产品的真实限制说明。 */
+/** 旧调用点兼容用；界面文案请走 t("topbar.forkBlocked") */
 export const TRANSFER_DISABLED_HINT = "只有共享项目中的会话可以移交。";
 
 export function ChatTopbar({
@@ -444,6 +456,7 @@ export function ChatTopbar({
    */
   transferDisabled?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <div className="flex h-14 flex-shrink-0 items-center border-b border-border bg-background px-4">
       <div className="flex min-w-0 max-w-full items-center gap-1.5 text-sm">
@@ -465,13 +478,13 @@ export function ChatTopbar({
             className="inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors hover:bg-accent"
           >
             <Share2 className="h-4 w-4" />
-            <span className="hidden text-xs sm:inline">分享</span>
+            <span className="hidden text-xs sm:inline">{t("topbar.share")}</span>
           </button>
           <button
             type="button"
-            aria-label="移交会话访问权"
+            aria-label={t("topbar.forkTitle")}
             aria-disabled={transferDisabled}
-            title={transferDisabled ? TRANSFER_DISABLED_HINT : "移交会话访问权"}
+            title={transferDisabled ? t("topbar.forkBlocked") : t("topbar.forkTitle")}
             onClick={(e) => {
               if (transferDisabled) e.preventDefault();
             }}
@@ -491,13 +504,13 @@ export function ChatTopbar({
                 </span>
               )}
             </span>
-            <span className="hidden text-xs sm:inline">移交</span>
+            <span className="hidden text-xs sm:inline">{t("topbar.fork")}</span>
             {transferDisabled && (
               <span
                 role="tooltip"
                 className="pointer-events-none absolute left-1/2 top-full z-40 mt-2 hidden -translate-x-1/2 whitespace-nowrap rounded-md border bg-popover px-2.5 py-1.5 text-xs font-normal text-popover-foreground shadow-md group-hover/tt:block"
               >
-                {TRANSFER_DISABLED_HINT}
+                {t("topbar.forkBlocked")}
               </span>
             )}
           </button>
@@ -510,7 +523,7 @@ export function ChatTopbar({
             className="inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors hover:bg-accent"
           >
             <Settings2 className="h-4 w-4" />
-            <span className="hidden text-xs sm:inline">布局</span>
+            <span className="hidden text-xs sm:inline">{t("topbar.layout")}</span>
           </button>
         </div>
       </div>
@@ -534,6 +547,107 @@ export function ChatTopbar({
  * 输入区 —— 复刻 `#composer-stack-region .px-8` + `.rounded-lg bg-card shadow-lg`
  * ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ *
+ * 推荐度评价条（NPS，0–10）
+ * 平台在输入卡上方放了一条一次性评价条：选项点完即收起，结果只落本地。
+ * 这里用 localStorage 记住"已评"，刷新后不再打扰。
+ * ------------------------------------------------------------------ */
+
+const NPS_KEY = "bioagent.nps.recommend";
+const NPS_SCORES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+function NpsSurvey() {
+  const { t } = useI18n();
+  const [score, setScore] = useState<number | null>(null);
+  const [done, setDone] = useState(false);
+  const [hidden, setHidden] = useState(true);
+
+  // 挂载后再读存储，避免服务端渲染与客户端首帧不一致
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(NPS_KEY);
+      if (!raw) {
+        setHidden(false);
+        return;
+      }
+      const parsed = JSON.parse(raw) as { score?: number };
+      if (typeof parsed?.score === "number") {
+        setScore(parsed.score);
+        setDone(true);
+      } else {
+        setHidden(false);
+      }
+    } catch {
+      setHidden(false);
+    }
+  }, []);
+
+  const vote = (n: number) => {
+    setScore(n);
+    setDone(true);
+    try {
+      window.localStorage.setItem(NPS_KEY, JSON.stringify({ score: n, at: Date.now() }));
+    } catch {
+      /* 写不进去也不影响这一轮交互 */
+    }
+  };
+
+  const dismiss = () => {
+    setHidden(true);
+    try {
+      window.localStorage.setItem(NPS_KEY, JSON.stringify({ dismissed: true, at: Date.now() }));
+    } catch {
+      /* 忽略 */
+    }
+  };
+
+  if (hidden) return null;
+
+  return (
+    <div className="mx-1 mb-2 rounded-lg border border-border bg-background px-3 py-2">
+      <div className="flex items-start gap-2">
+        <p className="min-w-0 flex-1 text-sm text-foreground">{t("composer.npsQuestion")}</p>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label={t("composer.npsClose")}
+          className="-mr-1 -mt-0.5 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <X className="h-3 w-3" />
+        </button>
+      </div>
+
+      {done ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t("composer.npsThanks", { score: score ?? "—" })}
+        </p>
+      ) : (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <span className="whitespace-nowrap text-[11px] text-muted-foreground">
+            {t("composer.npsLow")}
+          </span>
+          <div className="flex min-w-0 flex-1 items-center justify-between gap-0.5">
+            {NPS_SCORES.map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => vote(n)}
+                aria-label={t("composer.npsScore", { n })}
+                className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded border border-border text-xs text-foreground transition-colors hover:border-primary hover:bg-primary/10"
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <span className="whitespace-nowrap text-[11px] text-muted-foreground">
+            {t("composer.npsHigh")}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Composer({
   value,
   onChange,
@@ -546,6 +660,7 @@ export function Composer({
   tip,
   followups,
   onPersonalize,
+  nps,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -560,8 +675,11 @@ export function Composer({
   followups?: string[];
   /** 输入卡内「个性化设置」入口 */
   onPersonalize?: () => void;
+  /** 是否显示输入卡上方的推荐度评价条（任务页有，落地页没有） */
+  nps?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
+  const { t } = useI18n();
   const [followOpen, setFollowOpen] = useState(true);
 
   useEffect(() => {
@@ -588,7 +706,7 @@ export function Composer({
             className="flex w-full items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-accent/60"
           >
             <Bookmark className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
-            <span className="flex-1 text-left font-medium">后续问题</span>
+            <span className="flex-1 text-left font-medium">{t("composer.followups")}</span>
             <ChevronDown
               className={cn(
                 "h-3.5 w-3.5 flex-shrink-0 text-muted-foreground transition-transform",
@@ -614,6 +732,9 @@ export function Composer({
         </div>
       )}
 
+      {/* 推荐度评价条 */}
+      {nps && <NpsSurvey />}
+
       <div className="pb-4 space-y-2">
         <div className="relative">
           <div className="rounded-lg border border-border bg-card text-card-foreground shadow-lg">
@@ -622,7 +743,7 @@ export function Composer({
                 <div className="relative w-full">
                   {!value && (
                     <div className="pointer-events-none absolute left-4 top-2 text-base text-muted-foreground">
-                      问我任何问题...
+                      {t("composer.placeholder")}
                     </div>
                   )}
                   <textarea
@@ -643,13 +764,13 @@ export function Composer({
                 {/* 个性化设置入口：定制输出格式、语言等 */}
                 <div className="flex items-center gap-1.5 px-3 pb-1 text-xs text-muted-foreground">
                   <Settings2 className="h-3 w-3 flex-shrink-0" />
-                  <span className="min-w-0 truncate">定制输出格式、编码语言等，更多设置见</span>
+                  <span className="min-w-0 truncate">{t("composer.personalizeHint")}</span>
                   <button
                     type="button"
                     onClick={onPersonalize}
                     className="flex-shrink-0 underline decoration-dotted underline-offset-2 transition-colors hover:text-foreground"
                   >
-                    个性化设置
+                    {t("composer.personalize")}
                   </button>
                 </div>
 
@@ -657,7 +778,7 @@ export function Composer({
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     <button
                       type="button"
-                      aria-label="添加到消息"
+                      aria-label={t("composer.addToMessage")}
                       className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     >
                       <Plus className="h-4 w-4" />
@@ -678,7 +799,7 @@ export function Composer({
                       </button>
                       <button
                         type="button"
-                        aria-label="发送"
+                        aria-label={t("composer.send")}
                         disabled={disabled}
                         onClick={onSend}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
@@ -695,7 +816,7 @@ export function Composer({
                   type="button"
                   role="switch"
                   aria-checked={autoMode}
-                  aria-label="自动"
+                  aria-label={t("composer.auto")}
                   onClick={() => onAutoModeChange(!autoMode)}
                   className={cn(
                     "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
@@ -709,9 +830,9 @@ export function Composer({
                     )}
                   />
                 </button>
-                <span className="text-sm text-muted-foreground">自动</span>
+                <span className="text-sm text-muted-foreground">{t("composer.auto")}</span>
                 <span
-                  title="自动回答澄清问题并批准计划审核。"
+                  title={t("composer.autoHint")}
                   className="inline-flex h-4 w-4 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
                 >
                   <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="2">
@@ -754,6 +875,7 @@ export function RightDock({
 }) {
   const [filter, setFilter] = useState("");
   const [view, setView] = useState<"list" | "columns">("list");
+  const { t } = useI18n();
   const filtered = files.filter((f) => f.name.toLowerCase().includes(filter.toLowerCase()));
 
   return (
@@ -761,9 +883,9 @@ export function RightDock({
       {/* 待办 */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <SectionBar
-          title="待办"
+          title={t("panel.todo")}
           right={
-            <IconButton title="关闭" onClick={onClose}>
+            <IconButton title={t("common.close")} onClick={onClose}>
               <X className="h-3.5 w-3.5" />
             </IconButton>
           }
@@ -774,8 +896,8 @@ export function RightDock({
               <div className="mb-3 flex h-24 w-24 items-center justify-center rounded-full bg-muted/60">
                 <Sparkles className="h-9 w-9 opacity-40" />
               </div>
-              <p className="text-sm">暂无待办列表</p>
-              <p className="mt-1 text-xs">多步骤任务会显示待办项</p>
+              <p className="text-sm">{t("panel.emptyTodo")}</p>
+              <p className="mt-1 text-xs">{t("panel.emptyTodoHint")}</p>
             </div>
           )}
         </div>
@@ -786,17 +908,25 @@ export function RightDock({
       {/* 结果 */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <SectionBar
-          title="结果"
+          title={t("panel.results")}
           right={
             <>
-              <IconButton title="刷新" onClick={onRefresh}>
+              <IconButton title={t("common.refresh")} onClick={onRefresh}>
                 <RefreshCw className="h-3.5 w-3.5" />
               </IconButton>
               <div className="flex items-center gap-0.5 rounded-md bg-foreground/[0.08] p-0.5">
-                <IconButton title="列表" active={view === "list"} onClick={() => setView("list")}>
+                <IconButton
+                  title={t("common.list")}
+                  active={view === "list"}
+                  onClick={() => setView("list")}
+                >
                   <List className="h-3.5 w-3.5" />
                 </IconButton>
-                <IconButton title="分栏" active={view === "columns"} onClick={() => setView("columns")}>
+                <IconButton
+                  title={t("common.columns")}
+                  active={view === "columns"}
+                  onClick={() => setView("columns")}
+                >
                   <Columns2 className="h-3.5 w-3.5" />
                 </IconButton>
               </div>
@@ -805,9 +935,9 @@ export function RightDock({
                 className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <ArrowUpDown className="h-3 w-3" />
-                Time
+                {t("common.time")}
               </button>
-              <IconButton title="下载全部">
+              <IconButton title={t("common.downloadAll")}>
                 <Download className="h-3.5 w-3.5" />
               </IconButton>
             </>
@@ -821,7 +951,7 @@ export function RightDock({
               <input
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                placeholder="筛选文件..."
+                placeholder={t("common.filterFiles")}
                 className="h-7 w-full rounded border border-border bg-muted/50 pl-7 pr-7 text-xs outline-none focus:ring-1 focus:ring-ring"
               />
               {filter && (
@@ -848,7 +978,7 @@ export function RightDock({
             <div className="p-3">
               {filtered.length === 0 ? (
                 <p className="px-2 py-6 text-center text-xs text-muted-foreground">
-                  {files.length === 0 ? "本次任务还没有产出文件" : "没有匹配的文件"}
+                  {files.length === 0 ? t("panel.noFilesYet") : t("panel.noMatchFiles")}
                 </p>
               ) : (
                 filtered.map((f) => (
@@ -858,7 +988,7 @@ export function RightDock({
                   >
                     <button
                       type="button"
-                      aria-label="选择文件"
+                      aria-label={t("common.selectFile")}
                       className="flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded border border-muted-foreground/40"
                     />
                     <span className="flex-shrink-0">{fileIconFor(f.name)}</span>
@@ -869,7 +999,7 @@ export function RightDock({
                       {f.name}
                     </span>
                     <div className="flex flex-shrink-0 items-center gap-0.5">
-                      <IconButton title="定位">
+                      <IconButton title={t("common.locate")}>
                         <svg viewBox="0 0 24 24" fill="none" className="h-3 w-3" stroke="currentColor" strokeWidth="2">
                           <line x1="2" y1="12" x2="5" y2="12" />
                           <line x1="19" y1="12" x2="22" y2="12" />
@@ -878,10 +1008,10 @@ export function RightDock({
                           <circle cx="12" cy="12" r="3" />
                         </svg>
                       </IconButton>
-                      <IconButton title="下载">
+                      <IconButton title={t("common.download")}>
                         <Download className="h-3.5 w-3.5" />
                       </IconButton>
-                      <IconButton title="删除">
+                      <IconButton title={t("common.delete")}>
                         <Trash2 className="h-3 w-3" />
                       </IconButton>
                     </div>
@@ -893,7 +1023,9 @@ export function RightDock({
             {preview && (
               <div className="mt-2 rounded border-0 p-4">
                 <div className="text-center">
-                  <p className="mb-2 text-sm font-medium text-destructive">预览加载失败</p>
+                  <p className="mb-2 text-sm font-medium text-destructive">
+                    {t("panel.previewFailed")}
+                  </p>
                   <p className="text-xs text-muted-foreground">{preview} · Preview not available</p>
                 </div>
               </div>

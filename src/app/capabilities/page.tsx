@@ -29,11 +29,13 @@ export default function CapabilitiesPage() {
                   <h3 className="text-base font-semibold">{sku.name}</h3>
                   <p className="mt-1 font-mono text-xs text-muted-foreground">{sku.id}</p>
                   <p className="mt-2 leading-relaxed text-muted-foreground">{sku.summary}</p>
-                  <p className="mt-2 text-sm text-foreground">
-                    运行位置：{sku.place}
-                    {sku.live ? " · 已上线" : ""}
-                    {sku.capped ? " · 有输入规模上限" : ""}
-                  </p>
+                  {(sku.live || sku.capped) && (
+                    <p className="mt-2 text-sm text-foreground">
+                      {sku.live ? "已上线" : ""}
+                      {sku.live && sku.capped ? " · " : ""}
+                      {sku.capped ? "有输入规模上限" : ""}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

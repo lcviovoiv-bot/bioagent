@@ -6,16 +6,24 @@ import type { Components } from "react-markdown";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpDown,
+  Bell,
+  BellOff,
+  ChevronRight,
   Columns2,
   Copy,
   Download,
+  FileText,
+  Folder,
   GitFork,
+  House,
+  Info,
   List,
   RefreshCw,
   Search,
   ShieldCheck,
   ThumbsDown,
   ThumbsUp,
+  Trash2,
   X,
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
@@ -27,6 +35,7 @@ import {
   IconButton,
   SectionBar,
   useDragHeight,
+  useDragWidth,
 } from "@/components/workbench/biomni/shell";
 import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
 import {
@@ -38,6 +47,8 @@ import {
   type ModelTier,
 } from "@/components/workbench/biomni/overlays";
 import type { AnchorBox } from "@/components/workbench/biomni/shell";
+import { useI18n } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
 
 /* ---------------------------------------------------------------- *
  * Markdown 映射 —— 逐个元素对齐存档里的 class
@@ -128,59 +139,108 @@ type ChatMessage = {
   cards?: unknown[];
 };
 
-const TIPS = [
-  "BioAgent 在云端运行——可以随时切换任务或关闭页面，工作不会中断",
-  "多步骤任务会自动拆成待办项，右侧面板可实时跟踪",
-  "把数据集拖进云盘，对话里就能直接引用",
-];
+const TIPS: MessageKey[] = ["chat.tip1", "chat.tip2", "chat.tip3"];
 
 /** 输入卡上方的「后续问题」建议，点一下直接填进输入框。 */
-const FOLLOWUPS = [
-  "我有一个数据集或项目，想请你分析？",
-  "帮我设计一个差异表达分析方案",
-  "这个靶点有哪些已知的成药性证据？",
-  "把这套分析整理成可复现的流水线",
+const FOLLOWUPS: MessageKey[] = [
+  "chat.followup1",
+  "chat.followup2",
+  "chat.followup3",
+  "chat.followup4",
 ];
 
 
 /** 各分区的空态文案，取自平台 i18n（taskView 段）原文。 */
-const PANEL_EMPTY: Record<LayoutPanelKey, { title: string; hint: string }> = {
-  todo: { title: "暂无待办列表", hint: "多步骤任务会显示待办项" },
-  results: { title: "暂无结果", hint: "文件将显示在此处" },
-  compute: { title: "暂无计算资源", hint: "启动代码执行后会显示机器与后台进程" },
-  notes: { title: "暂无笔记", hint: "为此会话添加笔记（支持 Markdown）" },
-  hpc: { title: "暂无 HPC 作业", hint: "提交后作业将显示在此处" },
+const PANEL_EMPTY: Record<
+  LayoutPanelKey,
+  { titleKey: MessageKey; hintKey: MessageKey }
+> = {
+  todo: { titleKey: "panel.emptyTodo", hintKey: "panel.emptyTodoHint" },
+  results: { titleKey: "panel.emptyResults", hintKey: "panel.emptyResultsHint" },
+  compute: { titleKey: "panel.emptyCompute", hintKey: "panel.emptyComputeHint" },
+  notes: { titleKey: "panel.emptyNotes", hintKey: "panel.emptyNotesHint" },
+};
+
+const PANEL_LABEL: Record<LayoutPanelKey, MessageKey> = {
+  todo: "panel.todo",
+  results: "panel.results",
+  compute: "panel.compute",
+  notes: "panel.notes",
 };
 
 /** 计算面板的四个页签（对应平台文档里的 machines/background/jobs/runs）。 */
 const COMPUTE_TABS = [
-  { key: "machines", label: "机器", count: 1 },
-  { key: "background", label: "后台", count: 0 },
-  { key: "jobs", label: "作业", count: 0 },
-  { key: "runs", label: "运行", count: 0 },
+  { key: "machines", labelKey: "compute.machines", count: 1 },
+  { key: "background", labelKey: "compute.background", count: 0 },
+  { key: "jobs", labelKey: "compute.jobs", count: 0 },
+  { key: "runs", labelKey: "compute.runs", count: 0 },
 ] as const;
 
 type ComputeTabKey = (typeof COMPUTE_TABS)[number]["key"];
 
+/** 计算标题旁「?」的资源说明浮层 —— 文案取自平台 tooltip 原文。 */
+function ComputeHelpPopover({
+  anchor,
+  onClose,
+}: {
+  anchor: AnchorBox;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="fixed inset-0 z-40" onClick={onClose}>
+      <div
+        role="tooltip"
+        id="compute-help"
+        onMouseLeave={onClose}
+        className="z-50 w-[280px] rounded-md border bg-popover p-3 text-xs leading-relaxed text-popover-foreground shadow-md"
+        style={{
+          position: "fixed",
+          top: anchor.top + anchor.height + 6,
+          left: Math.max(8, anchor.left + anchor.width - 280),
+        }}
+      >
+        <p className="mb-2 font-medium">{t("compute.helpTitle")}</p>
+        <ul className="space-y-1.5">
+          <li>
+            <span className="font-semibold">{t("compute.helpMachines")}</span>{" "}
+            {t("compute.helpMachinesDesc")}
+          </li>
+          <li>
+            <span className="font-semibold">{t("compute.helpBackground")}</span>{" "}
+            {t("compute.helpBackgroundDesc")}
+          </li>
+          <li>
+            <span className="font-semibold">{t("compute.helpJobs")}</span>{" "}
+            {t("compute.helpJobsDesc")}
+          </li>
+        </ul>
+        <p className="mt-2 text-muted-foreground">{t("compute.helpNote")}</p>
+      </div>
+    </div>
+  );
+}
+
 function ComputePanelBody() {
+  const { t } = useI18n();
   const [tab, setTab] = useState<ComputeTabKey>("machines");
   return (
     <div className="flex min-h-0 flex-1 flex-col text-left">
       <div className="flex flex-shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border/60 px-2 py-1">
-        {COMPUTE_TABS.map((t) => (
+        {COMPUTE_TABS.map((tabItem) => (
           <button
-            key={t.key}
+            key={tabItem.key}
             type="button"
-            onClick={() => setTab(t.key)}
+            onClick={() => setTab(tabItem.key)}
             className={cn(
               "inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs transition-colors",
-              tab === t.key
+              tab === tabItem.key
                 ? "bg-input font-medium text-foreground"
                 : "text-muted-foreground hover:bg-accent",
             )}
           >
-            {t.label}
-            <span className="text-[10px] text-muted-foreground/70">{t.count}</span>
+            {t(tabItem.labelKey)}
+            <span className="text-[10px] text-muted-foreground/70">{tabItem.count}</span>
           </button>
         ))}
       </div>
@@ -189,15 +249,266 @@ function ComputePanelBody() {
           <div className="flex items-center gap-2 rounded px-2 py-1.5 text-sm transition-colors hover:bg-muted/50">
             <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-muted-foreground/50" />
             <span className="min-w-0 flex-1 truncate">worker-0</span>
-            <span className="flex-shrink-0 text-xs text-muted-foreground">已休眠</span>
+            <span className="flex-shrink-0 text-xs text-muted-foreground">{t("compute.idle")}</span>
           </div>
         ) : (
           <p className="px-2 py-6 text-center text-xs text-muted-foreground">
-            {tab === "background" && "暂无后台进程"}
-            {tab === "jobs" && "暂无作业"}
-            {tab === "runs" && "暂无运行中的任务"}
+            {tab === "background" && t("compute.emptyBackground")}
+            {tab === "jobs" && t("compute.emptyJobs")}
+            {tab === "runs" && t("compute.emptyRuns")}
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** 结果区里的一个文件（取自 /api/projects 的 files[]）。 */
+type ResultFile = { id: string; name: string; relPath: string; time: string };
+
+/** 按 relPath 首段分组：首段之后还有内容的算"文件夹"，只有一段的算根目录文件。 */
+function splitFolders(files: ResultFile[]) {
+  const root: ResultFile[] = [];
+  const map = new Map<string, ResultFile[]>();
+  for (const f of files) {
+    const segs = (f.relPath || f.name).replace(/\\/g, "/").split("/").filter(Boolean);
+    if (segs.length > 1) {
+      const dir = segs[0];
+      const list = map.get(dir);
+      if (list) list.push(f);
+      else map.set(dir, [f]);
+    } else {
+      root.push(f);
+    }
+  }
+  const folders = [...map.entries()]
+    .map(([name, list]) => ({ name, files: list }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { root, folders };
+}
+
+function EmptyBox({ title, hint }: { title: string; hint: string }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 p-3 text-center">
+      <p className="text-sm text-foreground">{title}</p>
+      <p className="text-xs text-muted-foreground/70">{hint}</p>
+    </div>
+  );
+}
+
+/** 列表视图：平铺所有文件。 */
+function ResultsList({
+  files,
+  userId,
+  onDelete,
+}: {
+  files: ResultFile[];
+  userId: string;
+  onDelete: (f: ResultFile) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+      <div className="space-y-0.5 text-left">
+        {files.map((f) => (
+          <div
+            key={f.id || f.relPath || f.name}
+            className="group flex min-w-0 items-center gap-2 rounded px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted/50"
+          >
+            <FileText className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 truncate">{f.name}</span>
+            <span className="flex-shrink-0 text-xs text-muted-foreground group-hover:hidden">
+              {f.time}
+            </span>
+            <span className="hidden flex-shrink-0 items-center gap-0.5 group-hover:flex">
+              <FileAction
+                label={t("panel.downloadFile", { name: f.name })}
+                userId={userId}
+                file={f}
+                kind="download"
+              />
+              <FileAction
+                label={t("panel.deleteFile", { name: f.name })}
+                userId={userId}
+                file={f}
+                kind="delete"
+                onDelete={onDelete}
+              />
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FileAction({
+  label,
+  kind,
+  userId,
+  file,
+  onDelete,
+}: {
+  label: string;
+  kind: "download" | "delete";
+  userId: string;
+  file: ResultFile;
+  onDelete?: (f: ResultFile) => void;
+}) {
+  const cls =
+    "inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
+  if (kind === "download") {
+    const href = userId
+      ? `/api/files/${encodeURIComponent(userId)}/${(file.relPath || file.name)
+          .split("/")
+          .map(encodeURIComponent)
+          .join("/")}`
+      : "";
+    return (
+      <a
+        href={href || undefined}
+        download
+        title={label}
+        aria-label={label}
+        className={cn(cls, !href && "pointer-events-none opacity-40")}
+      >
+        <Download className="h-3 w-3" />
+      </a>
+    );
+  }
+  return (
+    <button type="button" onClick={() => onDelete?.(file)} title={label} aria-label={label} className={cls}>
+      <Trash2 className="h-3 w-3" />
+    </button>
+  );
+}
+
+/**
+ * 分栏视图：左列文件夹、右列该文件夹内的文件。
+ * 点文件夹 → 顶部出现 🏠 › 文件夹名 面包屑，右列换成该目录内容；
+ * 点面包屑的房子回到根目录。对应平台结果区"打开文件夹"后的页面。
+ */
+function ResultsColumns({
+  files,
+  userId,
+  onDelete,
+}: {
+  files: ResultFile[];
+  userId: string;
+  onDelete: (f: ResultFile) => void;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const { t } = useI18n();
+  // 文件夹列宽度：平台实测 min-w-[100px] max-w-[180px]，中间可拖
+  const col = useDragWidth(140, 100, 180);
+  const { root, folders } = useMemo(() => splitFolders(files), [files]);
+  const active = open && folders.some((f) => f.name === open) ? open : null;
+  const rightFiles = active ? (folders.find((f) => f.name === active)?.files ?? []) : root;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* 面包屑 */}
+      <div className="flex flex-shrink-0 items-center gap-1 border-b border-border/50 px-2 py-1 text-xs text-muted-foreground">
+        <button
+          type="button"
+          onClick={() => setOpen(null)}
+          aria-label={t("panel.returnRoot")}
+          title={t("panel.returnRoot")}
+          className="inline-flex h-5 w-5 items-center justify-center rounded transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <House className="h-3 w-3" />
+        </button>
+        {active && (
+          <>
+            <ChevronRight className="h-3 w-3 flex-shrink-0" />
+            <span className="min-w-0 truncate text-foreground">{active}</span>
+          </>
+        )}
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        {/* 左列：文件夹 */}
+        <div
+          className="flex-shrink-0 overflow-y-auto py-1"
+          style={{ width: col.width }}
+        >
+          {folders.length === 0 ? (
+            <p className="px-2 py-3 text-[11px] text-muted-foreground/70">{t("panel.noFolders")}</p>
+          ) : (
+            folders.map((d) => {
+              const on = d.name === active;
+              return (
+                <button
+                  key={d.name}
+                  type="button"
+                  onClick={() => setOpen(on ? null : d.name)}
+                  aria-pressed={on}
+                  className={cn(
+                    "flex w-full min-w-0 items-center gap-1.5 px-2 py-1 text-left text-xs transition-colors",
+                    on ? "bg-accent text-foreground" : "text-foreground hover:bg-muted/50",
+                  )}
+                >
+                  <Folder className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
+                  <span className="flex-shrink-0 text-[11px] text-muted-foreground">
+                    {d.files.length}
+                  </span>
+                  <ChevronRight
+                    className={cn(
+                      "h-3 w-3 flex-shrink-0 text-muted-foreground transition-transform",
+                      on && "rotate-90",
+                    )}
+                  />
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        {/* 可拖拽分隔条 */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t("panel.resizeFolderCol")}
+          onPointerDown={col.onPointerDown}
+          className="relative w-2 flex-shrink-0 cursor-col-resize transition-colors hover:bg-primary/50"
+        >
+          <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border" />
+        </div>
+
+        {/* 右列：文件 */}
+        <div className="min-w-0 flex-1 overflow-y-auto py-1">
+          {rightFiles.length === 0 ? (
+            <p className="px-2 py-3 text-[11px] text-muted-foreground/70">
+              {active ? t("panel.folderEmpty") : t("panel.rootEmpty")}
+            </p>
+          ) : (
+            rightFiles.map((f) => (
+              <div
+                key={f.id || f.relPath || f.name}
+                className="group flex min-w-0 items-center gap-1.5 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/50"
+              >
+                <FileText className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate" title={f.name}>
+                  {f.name}
+                </span>
+                <FileAction
+                  label={t("panel.downloadFile", { name: f.name })}
+                  userId={userId}
+                  file={f}
+                  kind="download"
+                />
+                <FileAction
+                  label={t("panel.deleteFile", { name: f.name })}
+                  userId={userId}
+                  file={f}
+                  kind="delete"
+                  onDelete={onDelete}
+                />
+              </div>
+            ))
+          )}
+        </div>
       </div>
     </div>
   );
@@ -210,25 +521,37 @@ function ResultsToolbar({
   sortAsc,
   onToggleSort,
   count,
+  view,
+  onView,
 }: {
   filter: string;
   onFilter: (v: string) => void;
   sortAsc: boolean;
   onToggleSort: () => void;
   count: number;
+  view: "list" | "columns";
+  onView: (v: "list" | "columns") => void;
 }) {
-  const [view, setView] = useState<"list" | "columns">("list");
+  const { t } = useI18n();
   return (
     <>
       <div className="flex flex-shrink-0 items-center gap-1 border-b border-border/60 px-2 py-1">
-        <IconButton title="刷新">
+        <IconButton title={t("common.refresh")}>
           <RefreshCw className="h-3.5 w-3.5" />
         </IconButton>
         <div className="flex items-center gap-0.5 rounded-md bg-foreground/[0.08] p-0.5">
-          <IconButton title="列表视图" active={view === "list"} onClick={() => setView("list")}>
+          <IconButton
+            title={t("panel.listView")}
+            active={view === "list"}
+            onClick={() => onView("list")}
+          >
             <List className="h-3.5 w-3.5" />
           </IconButton>
-          <IconButton title="分栏视图" active={view === "columns"} onClick={() => setView("columns")}>
+          <IconButton
+            title={t("panel.columnsView")}
+            active={view === "columns"}
+            onClick={() => onView("columns")}
+          >
             <Columns2 className="h-3.5 w-3.5" />
           </IconButton>
         </div>
@@ -237,12 +560,12 @@ function ResultsToolbar({
           type="button"
           onClick={onToggleSort}
           className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label={`按时间${sortAsc ? "倒序" : "正序"}排列`}
+          aria-label={sortAsc ? t("panel.sortDesc") : t("panel.sortAsc")}
         >
           <ArrowUpDown className="h-3 w-3" />
-          时间
+          {t("panel.time")}
         </button>
-        <IconButton title="下载全部">
+        <IconButton title={t("common.downloadAll")}>
           <Download className="h-3.5 w-3.5" />
         </IconButton>
       </div>
@@ -252,15 +575,15 @@ function ResultsToolbar({
           <input
             value={filter}
             onChange={(e) => onFilter(e.target.value)}
-            placeholder="筛选文件…"
-            aria-label="筛选文件"
+            placeholder={t("panel.filterFiles")}
+            aria-label={t("panel.filterFiles")}
             className="h-7 w-full rounded border border-border bg-muted/50 pl-7 pr-7 text-xs outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
           />
           {filter && (
             <button
               type="button"
               onClick={() => onFilter("")}
-              aria-label="清除筛选"
+              aria-label={t("panel.clearFilter")}
               className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               <X className="h-3 w-3" />
@@ -268,7 +591,7 @@ function ResultsToolbar({
           )}
         </div>
         <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
-          <span className="truncate">共 {count} 项</span>
+          <span className="truncate">{t("panel.totalCount", { count })}</span>
         </div>
       </div>
     </>
@@ -282,27 +605,61 @@ function ResultsToolbar({
 function DockPanel({
   index,
   panelKey,
-  label,
   files,
+  userId,
   empty,
+  onDeleteFile,
   onClose,
 }: {
   index: number;
   panelKey: LayoutPanelKey;
-  label: string;
-  files: { name: string; time: string }[];
-  empty: { title: string; hint: string };
+  files: ResultFile[];
+  userId: string;
+  empty: { titleKey: MessageKey; hintKey: MessageKey };
+  onDeleteFile: (f: ResultFile) => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
+  const label = t(PANEL_LABEL[panelKey]);
   const first = index === 0;
   const drag = useDragHeight(220, 90, 720, `bioagent.dock.${panelKey}`);
   const [filter, setFilter] = useState("");
   const [sortAsc, setSortAsc] = useState(false);
+  const [view, setView] = useState<"list" | "columns">("columns");
   const isResults = panelKey === "results";
+
+  // 计算标题旁的「?」说明浮层与「通知」静音开关
+  const [helpAnchor, setHelpAnchor] = useState<AnchorBox | null>(null);
+  const [muted, setMuted] = useState(true);
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("bioagent.compute.muted");
+      if (raw !== null) setMuted(raw === "1");
+    } catch {
+      /* 读不到就保持默认（静音） */
+    }
+  }, []);
+  const toggleMute = () => {
+    setMuted((v) => {
+      const next = !v;
+      try {
+        window.localStorage.setItem("bioagent.compute.muted", next ? "1" : "0");
+      } catch {
+        /* 忽略 */
+      }
+      return next;
+    });
+  };
+  const showHelp = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    setHelpAnchor({ top: r.top, left: r.left, width: r.width, height: r.height });
+  };
 
   const shown = useMemo(() => {
     const k = filter.trim().toLowerCase();
-    const list = k ? files.filter((f) => f.name.toLowerCase().includes(k)) : files.slice();
+    const list = k
+      ? files.filter((f) => f.name.toLowerCase().includes(k) || f.relPath.toLowerCase().includes(k))
+      : files.slice();
     return sortAsc ? list : list.reverse();
   }, [files, filter, sortAsc]);
 
@@ -310,7 +667,7 @@ function DockPanel({
     <>
       {!first && (
         <HResizer
-          label={`调整${label}区高度`}
+          label={t("panel.resizeArea", { label })}
           dragging={drag.active}
           onPointerDown={drag.onPointerDown}
           onKeyDown={drag.onKeyDown}
@@ -329,7 +686,7 @@ function DockPanel({
             <>
               {isResults && (
                 <>
-                  <IconButton title="刷新">
+                  <IconButton title={t("common.refresh")}>
                     <RefreshCw className="h-3.5 w-3.5" />
                   </IconButton>
                   <button
@@ -338,16 +695,42 @@ function DockPanel({
                     className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     <ArrowUpDown className="h-3 w-3" />
-                    时间
+                    {t("panel.time")}
                   </button>
-                  <IconButton title="下载全部">
+                  <IconButton title={t("common.downloadAll")}>
                     <Download className="h-3.5 w-3.5" />
                   </IconButton>
                 </>
               )}
+              {panelKey === "compute" && (
+                <>
+                  <button
+                    type="button"
+                    aria-label={t("compute.help")}
+                    aria-describedby={helpAnchor ? "compute-help" : undefined}
+                    onMouseEnter={(e) => showHelp(e.currentTarget)}
+                    onFocus={(e) => showHelp(e.currentTarget)}
+                    onClick={(e) => showHelp(e.currentTarget)}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <Info className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!muted}
+                    aria-label={muted ? t("compute.muteOn") : t("compute.muteOff")}
+                    title={muted ? t("compute.muteOn") : t("compute.muteOff")}
+                    onClick={toggleMute}
+                    data-state={muted ? "muted" : "on"}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    {muted ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
+                  </button>
+                </>
+              )}
               <button
                 type="button"
-                aria-label={`隐藏${label}`}
+                aria-label={t("panel.hide", { label })}
                 onClick={onClose}
                 className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
@@ -363,33 +746,25 @@ function DockPanel({
             sortAsc={sortAsc}
             onToggleSort={() => setSortAsc((v) => !v)}
             count={shown.length}
+            view={view}
+            onView={setView}
           />
         )}
         {panelKey === "compute" ? (
           <ComputePanelBody />
+        ) : isResults ? (
+          shown.length === 0 ? (
+            <EmptyBox title={t(empty.titleKey)} hint={t(empty.hintKey)} />
+          ) : view === "columns" ? (
+            <ResultsColumns files={shown} userId={userId} onDelete={onDeleteFile} />
+          ) : (
+            <ResultsList files={shown} userId={userId} onDelete={onDeleteFile} />
+          )
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto p-3 text-center text-xs text-muted-foreground">
-            {isResults && shown.length > 0 ? (
-              <div className="space-y-0.5 text-left">
-                {shown.map((f) => (
-                  <div
-                    key={f.name}
-                    className="flex min-w-0 items-center gap-2 rounded px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted/50"
-                  >
-                    <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                    <span className="flex-shrink-0 text-xs text-muted-foreground">{f.time}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-1">
-                <p className="text-sm text-foreground">{empty.title}</p>
-                <p className="text-xs text-muted-foreground/70">{empty.hint}</p>
-              </div>
-            )}
-          </div>
+          <EmptyBox title={t(empty.titleKey)} hint={t(empty.hintKey)} />
         )}
       </div>
+      {helpAnchor && <ComputeHelpPopover anchor={helpAnchor} onClose={() => setHelpAnchor(null)} />}
     </>
   );
 }
@@ -402,6 +777,7 @@ export function ChatView({
   taskTitle: string;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -411,7 +787,9 @@ export function ChatView({
   const [tipIndex, setTipIndex] = useState(0);
   const [title, setTitle] = useState(taskTitle);
   /** 右侧「结果」区的文件列表 —— 与侧栏云盘同源（/api/projects） */
-  const [projectFiles, setProjectFiles] = useState<{ name: string; time: string }[]>([]);
+  const [projectFiles, setProjectFiles] = useState<ResultFile[]>([]);
+  /** 下载链接要用 /api/files/{userId}/{relPath}，用户 id 从 project 一并取回 */
+  const [userId, setUserId] = useState("");
 
   // 模型档位 + 布局面板显隐（对应顶栏「布局」与输入卡「标准」）
   const [modelTier, setModelTier] = useState<ModelTier>("standard");
@@ -422,7 +800,6 @@ export function ChatView({
     results: true,
     compute: false,
     notes: false,
-    hpc: false,
   });
   const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -476,16 +853,38 @@ export function ChatView({
       const res = await fetch("/api/projects", { headers: authHeaders() });
       if (!res.ok) return;
       const data = await res.json();
+      if (data?.project?.userId) setUserId(String(data.project.userId));
       setProjectFiles(
-        (data.files || []).map((f: { name: string; createdAt?: string }) => ({
-          name: f.name,
-          time: relativeTime(f.createdAt),
-        })),
+        (data.files || []).map(
+          (f: { id?: string; name: string; relPath?: string; createdAt?: string }) => ({
+            id: f.id ?? "",
+            name: f.name,
+            relPath: f.relPath || f.name,
+            time: relativeTime(f.createdAt),
+          }),
+        ),
       );
     } catch {
       /* 文件列表取不到就保持空，不影响对话 */
     }
   }, []);
+
+  /** 结果区删除单个文件：走 DELETE /api/files/{id}，随后刷新列表。 */
+  const deleteFile = useCallback(
+    async (f: ResultFile) => {
+      if (!f.id) return;
+      try {
+        const res = await fetch(`/api/files/${encodeURIComponent(f.id)}`, {
+          method: "DELETE",
+          headers: authHeaders(),
+        });
+        if (res.ok) await loadFiles();
+      } catch {
+        /* 删除失败保持原样，列表不清空 */
+      }
+    },
+    [loadFiles],
+  );
 
   useEffect(() => {
     void loadFiles();
@@ -532,12 +931,12 @@ export function ChatView({
     } catch {
       setMessages((prev) => [
         ...prev,
-        { id: `local-e-${Date.now()}`, role: "assistant", content: "请求失败，请稍后重试。" },
+        { id: `local-e-${Date.now()}`, role: "assistant", content: t("chat.error") },
       ]);
     } finally {
       setSending(false);
     }
-  }, [conversationId, input, loadMessages, sending]);
+  }, [conversationId, input, loadMessages, sending, t]);
 
   const runtimeLabel = useMemo(() => {
     if (!sending) return "0s";
@@ -549,8 +948,8 @@ export function ChatView({
   return (
     <>
       <ChatTopbar
-        projectName="快速任务"
-        taskTitle={title || "任务"}
+        projectName={t("sidebar.quickTask")}
+        taskTitle={title || t("chat.task")}
         runtimeLabel={runtimeLabel}
         onShare={() => setShareOpen(true)}
         onLayout={setLayoutAnchor}
@@ -568,10 +967,8 @@ export function ChatView({
                   <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20">
                     <Search className="h-7 w-7 text-foreground/60" />
                   </div>
-                  <p className="text-lg font-medium text-foreground">
-                    BioAgent 能帮你做什么？
-                  </p>
-                  <p className="mt-1 text-sm">描述你的分析目标，或把数据集上传到云盘后直接引用。</p>
+                  <p className="text-lg font-medium text-foreground">{t("chat.emptyTitle")}</p>
+                  <p className="mt-1 text-sm">{t("chat.emptyHint")}</p>
                 </div>
               ) : (
                 messages.map((m) => <MessageRow key={m.id} message={m} />)
@@ -583,7 +980,7 @@ export function ChatView({
                     <div className="w-full rounded-lg p-3">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-                        正在分析…
+                        {t("chat.working")}
                       </div>
                     </div>
                   </div>
@@ -599,24 +996,26 @@ export function ChatView({
             disabled={sending || !input.trim()}
             autoMode={autoMode}
             onAutoModeChange={setAutoMode}
-            model={modelTier === "max" ? "Max" : "标准"}
+            model={modelTier === "max" ? t("composer.modelMax") : t("composer.modelStandard")}
             onModelChange={setModelAnchor}
-            tip={TIPS[tipIndex]}
-            followups={FOLLOWUPS}
+            tip={t(TIPS[tipIndex])}
+            followups={FOLLOWUPS.map((k) => t(k))}
             onPersonalize={() => router.push("/workbench/settings/personalization")}
+            nps
           />
         </div>
 
         {openPanels.length > 0 && (
-          <div className="hidden w-[300px] shrink-0 flex-col overflow-hidden border-l border-border bg-background lg:flex">
+          <div className="hidden w-[30%] min-w-[250px] shrink-0 flex-col overflow-hidden border-l border-border bg-background lg:flex">
             {openPanels.map((p, i) => (
               <DockPanel
                 key={p.key}
                 index={i}
                 panelKey={p.key}
-                label={p.label}
                 files={projectFiles}
+                userId={userId}
                 empty={PANEL_EMPTY[p.key]}
+                onDeleteFile={(f) => void deleteFile(f)}
                 onClose={() => setPanels((v) => ({ ...v, [p.key]: false }))}
               />
             ))}
@@ -624,7 +1023,7 @@ export function ChatView({
         )}
       </div>
 
-      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} title={title || "任务"} />
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} title={title || t("chat.task")} />
 
       {layoutAnchor && (
         <LayoutMenu
@@ -654,6 +1053,7 @@ export function ChatView({
  * ---------------------------------------------------------------- */
 
 function MessageRow({ message }: { message: ChatMessage }) {
+  const { t } = useI18n();
   const isUser = message.role === "user";
 
   if (isUser) {
@@ -673,12 +1073,12 @@ function MessageRow({ message }: { message: ChatMessage }) {
         <div className="mt-1 flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100">
           <button
             type="button"
-            aria-label="重试"
+            aria-label={t("message.retry")}
             className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
-          <button type="button" aria-label="复制" className="rounded p-1 transition-colors hover:bg-muted/50">
+          <button type="button" aria-label={t("message.copy")} className="rounded p-1 transition-colors hover:bg-muted/50">
             <Copy className="h-3 w-3 text-muted-foreground" />
           </button>
         </div>
@@ -703,24 +1103,24 @@ function MessageRow({ message }: { message: ChatMessage }) {
                 className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                审查
+                {t("message.review")}
               </button>
               <div className="mx-1.5 h-4 w-px bg-border/50" />
               <button
                 type="button"
-                aria-label="赞"
+                aria-label={t("message.like")}
                 className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent"
               >
                 <ThumbsUp className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
-                aria-label="踩"
+                aria-label={t("message.dislike")}
                 className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent"
               >
                 <ThumbsDown className="h-3.5 w-3.5" />
               </button>
-              <button type="button" aria-label="复制" className="rounded p-1 transition-colors hover:bg-muted/50">
+              <button type="button" aria-label={t("message.copy")} className="rounded p-1 transition-colors hover:bg-muted/50">
                 <Copy className="h-3 w-3 text-muted-foreground" />
               </button>
               <div className="mx-1.5 h-4 w-px bg-border/50" />
@@ -729,7 +1129,7 @@ function MessageRow({ message }: { message: ChatMessage }) {
                 className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <GitFork className="h-3.5 w-3.5 shrink-0" />
-                从此处新建任务
+                {t("message.newTaskFromHere")}
               </button>
             </div>
           </div>

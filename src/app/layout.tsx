@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/geo/json-ld";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { LocaleProvider } from "@/lib/i18n";
+import { readLocale } from "@/lib/i18n/server";
 import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
 import { META_DESCRIPTION, META_TITLE, OG_IMAGE, SITE_ORIGIN, SITE_URL } from "@/lib/geo/facts";
 import { siteJsonLd } from "@/lib/geo/jsonld";
@@ -37,14 +39,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await readLocale();
   return (
-    <html lang="zh-CN" className="h-full" suppressHydrationWarning>
+    <html lang={locale === "en" ? "en" : "zh-CN"} className="h-full" suppressHydrationWarning>
       <body className="min-h-full bg-background text-foreground antialiased">
         <JsonLd data={siteJsonLd()} />
         <ThemeProvider>
-          {children}
-          <Toaster />
+          <LocaleProvider initialLocale={locale}>
+            {children}
+            <Toaster />
+          </LocaleProvider>
         </ThemeProvider>
       </body>
     </html>
