@@ -82,6 +82,7 @@ jobs:
           tests/delivery-stream.test.ts tests/release-provenance.test.ts
           tests/upload-session-regression.test.ts tests/upload-completion-concurrency.test.ts
           tests/upload-multiprocess-recovery.test.ts tests/clarification-context-integrity.test.ts
+          tests/auth-logout.test.ts
           tests/data-summary-usage.test.ts
           tests/rnaseq-intake.test.ts tests/rnaseq-intake-api.test.ts
 
