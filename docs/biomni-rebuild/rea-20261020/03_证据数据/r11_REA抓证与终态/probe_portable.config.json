@@ -1,0 +1,7 @@
+{
+  "name": "portable.config",
+  "rid": "2f9f3aff-b7a2-4724-b195-4eea60b732c0",
+  "download_status": 200,
+  "url": "https://files-prod-0.s3.us-west-2.amazonaws.com/orgs/41ef6a6c-033e-47b4-9458-905e8e3f3754/users/cb348e7e-32db-439a-8495-9a1f4229f579/results/projects/proj_8c9b116ac5/sessions/sess_fe126540427e/preflight_probe/conf/portable.config?response-content-disposition=attachment%3B%20filename%3D%22portable.config%22&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=REDACTED&X-Amz-Date=20261020T082047Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Security-Token=REDACTED&X-Amz-Signature=REDACTED",
+  "content": "{\"s\":200,\"b\":\"process {\\n    resourceLimits = [ cpus: 2, memory: 4.GB, time: 1.h ]\\n}\\n\"}"
+}

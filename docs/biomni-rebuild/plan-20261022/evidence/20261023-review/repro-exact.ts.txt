@@ -1,0 +1,20 @@
+import { PrismaClient } from "@prisma/client";
+async function main() {
+  const url = "file:D:/Bioserver/hermes207-review-20261022/wb212-repro/repro-exact.sqlite";
+  process.env.DATABASE_URL = url;
+  const db = new PrismaClient({ datasources: { db: { url } } });
+  const usage = await import("./usage-exact-pinned.ts");
+  try {
+    const organizationId = "repro-org", userId = "repro-owner", jobId = "repro-job";
+    const first = await usage.reserveOrganizationUsage({ organizationId, userId, jobId, estimateFen: 10, cpus: 1, memMb: 512 });
+    await db.job.update({ where: { id: jobId }, data: { cpus: 999, memMb: 999999 } });
+    try {
+      const retry = await usage.reserveOrganizationUsage({ organizationId, userId, jobId, estimateFen: 10, cpus: 999, memMb: 999999 });
+      console.log(JSON.stringify({ result: "accepted", sameReservation: retry.id === first.id, firstReservationId: first.id, retryReservationId: retry.id, job: await db.job.findUnique({ where: { id: jobId }, select: { cpus: true, memMb: true } }) }));
+    } catch (error) {
+      console.log(JSON.stringify({ result: "rejected", error: error instanceof Error ? error.message : String(error) }));
+      process.exitCode = 1;
+    }
+  } finally { await db.$disconnect(); }
+}
+main().catch((error) => { console.error(error); process.exitCode = 1; });

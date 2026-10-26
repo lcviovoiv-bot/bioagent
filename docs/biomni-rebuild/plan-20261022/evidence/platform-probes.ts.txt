@@ -1,0 +1,13 @@
+import {redactSensitiveFields} from '../../../../src/lib/organizations/org-audit';
+import {assertScopedAccess} from '../../../../src/lib/organizations/rbac-contract';
+import {assertBackendE2EAccepted} from '../../../../src/lib/ops/biomni/backend-e2e-acceptance';
+import {assertCouponRedeemable} from '../../../../src/lib/ops/biomni/entitlement-idempotency';
+import {SessionExecutor} from '../../../../src/lib/agent/runtime/session-executor';
+const a=new SessionExecutor('A');a.executePythonBlock([{name:'private_state',value:42}]);const cp=a.checkpoint();const b=new SessionExecutor('B');
+console.log(JSON.stringify({
+ redactDummyPrivateKey:redactSensitiveFields([{key:'private_key',value:'DUMMY_NOT_A_SECRET'},{key:'token',value:'DUMMY_PREFIX[REDACTED]DUMMY_SUFFIX'}]),
+ emptyActor:assertScopedAccess({actor:{userId:'',orgId:'',role:'bogus' as any},resource:{kind:'file',orgId:'',id:''}}),
+ backendEmptyPages:assertBackendE2EAccepted({items:['A14-x','A15-x','A16-x','A17-x'].map(id=>({id,status:'verified',hasNegativeEvidence:true,hasRollbackEvidence:true})),changes:[],pages:[],roleMatrix:{organizationCovered:true,adminCovered:true,resourceCovered:true,untestedMarkedExplicitly:true},completedIds:new Set()}),
+ couponInvalidClock:assertCouponRedeemable({id:'c',scope:'user',scopeKey:'u',state:'active',expiresAt:1000},'user','u',NaN),
+ crossSessionRestore:cp.ok?b.restore(cp.checkpoint):cp,
+},null,2));

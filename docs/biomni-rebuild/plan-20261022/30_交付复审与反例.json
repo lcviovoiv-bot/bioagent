@@ -1,0 +1,162 @@
+{
+  "date": "2026-10-23 Asia/Shanghai",
+  "heads": {
+    "212": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+    "216": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606"
+  },
+  "git_states": {
+    "211": "OPEN",
+    "212": "OPEN",
+    "215": "OPEN",
+    "216": "OPEN"
+  },
+  "main": "6b372af3ee2797860febf589fa1bc4cf7a6e5b6f",
+  "candidate_admin": "734e600ed731e346a5d9aaec44f794185b8abc31",
+  "method": {
+    "source": "GitHub contents API pinned exact SHA;15 blobs recomputed Git object hash; gitfetch2 attempts failed; no authorbranch change",
+    "temporary_integration": "admin734 + coordinator211 code19cf + exact212/216 files, only readonlyreview/disposabletests; not published as validated base",
+    "private_client_generation": "existing installed Prisma5.22 and local engines; PRISMA_GENERATE_SKIP_AUTOINSTALL=1; no installation; private @prisma/client and .prisma copies",
+    "production_or_real_funds": false
+  },
+  "tests": {
+    "contract_and_billing": {
+      "pass": 81,
+      "fail": 0,
+      "files": 6,
+      "scope": "48QC +33WB; not OS isolation or actual Go"
+    },
+    "inherited_database": {
+      "pass": 54,
+      "fail": 0,
+      "test_exit_code": 0,
+      "unchanged": true,
+      "note": "coordinator wrapper in disposable snapshot with two extra billing tests; overlap81, not independent total"
+    },
+    "new_resource_migration": {
+      "pass": 8,
+      "fail": 0
+    },
+    "legacy_migration": {
+      "pass": 8,
+      "fail": 2,
+      "exit_code": 1,
+      "failures": [
+        "test_same_named_noop_trigger_rolls_back",
+        "test_wrong_unique_index_is_rejected"
+      ]
+    },
+    "tsc": {
+      "exit_code": 0,
+      "note": "main schema already contains OrganizationAuditEvent; correct private generated client removes reported audit type errors"
+    }
+  },
+  "decisions": {
+    "WB03R": "changes_required, snapshot/legacyNULL improvements accepted only as subrange",
+    "QC01R2": "changes_required, omittedtargetscope gate improved but constructor partial scope remains",
+    "QC02a": "not_delivered; no evidence in exact216tree; actualenvironment unverified",
+    "unified_base_release": false,
+    "business_imports_pushed": false
+  },
+  "reproductions": {
+    "sql": [
+      {
+        "cpus": 1.5,
+        "memMb": 512,
+        "accepted": true,
+        "storage_types": [
+          "real",
+          "integer"
+        ]
+      },
+      {
+        "cpus": "not-an-integer",
+        "memMb": 512,
+        "accepted": true,
+        "storage_types": [
+          "text",
+          "integer"
+        ]
+      },
+      {
+        "cpus": 1,
+        "memMb": 512.5,
+        "accepted": true,
+        "storage_types": [
+          "integer",
+          "real"
+        ]
+      },
+      {
+        "cpus": 9007199254740992,
+        "memMb": 512,
+        "accepted": true,
+        "storage_types": [
+          "integer",
+          "integer"
+        ]
+      }
+    ],
+    "scope": [
+      {
+        "input": {
+          "ownerId": "u1"
+        },
+        "checkpoint": {
+          "ok": true,
+          "checkpoint": {
+            "sessionId": "probe",
+            "ownerId": "u1",
+            "projectId": null,
+            "schemaVersion": 1,
+            "seq": 1,
+            "snapshot": {}
+          }
+        }
+      },
+      {
+        "input": {
+          "ownerId": "u1",
+          "schemaVersion": 1
+        },
+        "checkpoint": {
+          "ok": true,
+          "checkpoint": {
+            "sessionId": "probe",
+            "ownerId": "u1",
+            "projectId": null,
+            "schemaVersion": 1,
+            "seq": 1,
+            "snapshot": {}
+          }
+        }
+      },
+      {
+        "input": {
+          "ownerId": "u1",
+          "projectId": 42,
+          "schemaVersion": 1
+        },
+        "checkpoint": {
+          "ok": true,
+          "checkpoint": {
+            "sessionId": "probe",
+            "ownerId": "u1",
+            "projectId": 42,
+            "schemaVersion": 1,
+            "seq": 1,
+            "snapshot": {}
+          }
+        }
+      }
+    ]
+  },
+  "unknown_chain_review": "true fundApprovedRuntime reserve→freeze, then test directly agentRun.update funding_unknown; does not exercise real approval POST catch/HTTP/events",
+  "not_confirmed_production_defects": [
+    "samejob concurrency result under no_replace",
+    "missing customtrigger readiness behavior",
+    "real Linux capabilities"
+  ],
+  "reviewers": "two independent readonly auditors; advisor endorsed nextfixpack gates; parent reproduced SQL/scope and legacy failures",
+  "next_dispatch": "31_WB03R2与QC01R3启动令.md",
+  "new_packet_acknowledged": false
+}

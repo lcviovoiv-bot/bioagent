@@ -124,3 +124,6 @@ deploy/tencent-cloud/*.env
 deploy/tencent-cloud/id_*
 deploy/tencent-cloud/*.pem
 deploy/tencent-cloud/*.key
+
+# CI-owned PostgreSQL temp workdirs (tempfile.mkdtemp prefix, see scripts/ci-owned-postgres.py)
+/ci-owned-pg-*/

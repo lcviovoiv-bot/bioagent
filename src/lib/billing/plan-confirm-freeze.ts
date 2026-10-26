@@ -25,6 +25,15 @@ type FreezeInput = {
   tokenEstimateFen?: number;
 };
 
+/**
+ * Prisma unique-constraint violation (P2002). Used to tell a concurrent
+ * first-time freeze (whose INSERT lost the UNIQUE(jobId) race) apart from a
+ * genuine write failure — only the latter may trigger the compensating release.
+ */
+function isUniqueConflict(error: unknown): boolean {
+  return Boolean(error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "P2002");
+}
+
 export type PlanFreezeResult = {
   authority: "local" | "control";
   frozenFen: number;
@@ -141,6 +150,47 @@ export async function freezeForPlanConfirm(input: FreezeInput, opts?: { request?
       },
     });
   } catch (e) {
+    if (isUniqueConflict(e)) {
+      // Two callers both reached the same remote bill (Go replays an existing
+      // running bill idempotently). The winner persisted the local mirror; this
+      // caller lost the UNIQUE(jobId) race. It MUST NOT run the compensating
+      // release, which would settle/forfeit a freeze that another caller is
+      // actively using. Instead, re-read the existing mirror and only reuse it
+      // when it binds the SAME owner, job, authority and remote bill.
+      const existing = await prisma.taskBill.findUnique({ where: { jobId: input.jobId } });
+      if (!existing) {
+        // The conflicting row vanished between the insert and this read — this
+        // is not a recoverable reuse; treat it as a genuine mirror failure but
+        // still do NOT release: the remote freeze outcome is now ambiguous.
+        throw new ControlFreezeError("本地账单镜像状态未知，冻结未释放", 502);
+      }
+      const ownerMatches = existing.userId === input.userId;
+      const authorityMatches = existing.billingAuthority === "control";
+      // The remote bill id is the canonical-input binding: Go's freezeRequestNote
+      // guarantees that the SAME jobId returns the SAME bill id only when the
+      // normalized estimate request is identical. An empty controlBillId on
+      // either side means the binding is unprovable — never reuse it.
+      const remoteMatches = controlBillId !== "" && existing.controlBillId === controlBillId;
+      const amountMatches = existing.frozenFen === frozenFen;
+      const running = existing.status === "running";
+      if (ownerMatches && authorityMatches && remoteMatches && amountMatches && running) {
+        // Idempotent reuse: the same caller (or an identical concurrent
+        // retry) already owns this freeze. Return the existing mirror without
+        // touching the Go ledger.
+        return {
+          authority: "control",
+          frozenFen: existing.frozenFen,
+          controlBillId: existing.controlBillId || undefined,
+        };
+      }
+      // A different owner, authority, remote bill, amount, or a closed bill
+      // owns this jobId. Never release the other caller's freeze; fail closed
+      // so the mismatch is surfaced instead of silently reusing foreign state.
+      throw new ControlFreezeError("本地账单唯一冲突且镜像归属不一致，冻结未释放", 409);
+    }
+    // A genuine (non-unique-constraint) local write failure: the remote freeze
+    // has no usable mirror, so the compensating release is the only way to
+    // avoid an orphaned Go freeze.
     try {
       await releaseControlFreeze(opts.request, input.jobId, 0, "settle");
     } catch (releaseErr) {

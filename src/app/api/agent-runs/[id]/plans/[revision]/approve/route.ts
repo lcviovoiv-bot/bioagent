@@ -1,22 +1,27 @@
 import { NextResponse } from "next/server";
-import { requireUserId } from "@/lib/auth";
+import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { appendRunEvent, hashPlanInputs } from "@/lib/agent/runtime/store";
 import { fundApprovedRuntime, closeRuntimeBilling } from "@/lib/agent/runtime/billing";
 import { preflightReferenceBindings } from "@/lib/references/registry";
+import { approveReferenceMountsOrThrow, buildApprovedReferenceMounts } from "@/lib/agent/runtime/reference-mounts";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
+import { randomUUID } from "node:crypto";
+import { reviewRuntimePlan, verifyRuntimeSubmission } from "@/lib/agent/runtime/preflight";
+import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
+import { a1WorkerConfigurationError } from "@/lib/agent/runtime/a1-proposal";
 
 export const dynamic = "force-dynamic";
 
 type Budget = { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number };
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string; revision: string }> }) {
-  const userId = await requireUserId(req);
-  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof Response) return userId;
   const { id, revision: revisionText } = await ctx.params;
   const revisionNumber = Number(revisionText);
   if (!Number.isSafeInteger(revisionNumber) || revisionNumber < 1) return NextResponse.json({ error: "invalid_revision" }, { status: 400 });
-  let body: { inputHash?: unknown; budget?: unknown };
+  let body: { inputHash?: unknown; budget?: unknown; acknowledgedWarnings?: unknown };
   try { body = await req.json() as typeof body; } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
   const run = await prisma.agentRun.findFirst({ where: { id, userId } });
   if (!run) return NextResponse.json({ error: "run_not_found" }, { status: 404 });
@@ -24,7 +29,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
   if (!planRevision) return NextResponse.json({ error: "revision_not_found" }, { status: 404 });
   if (run.status !== "waiting_for_approval" || planRevision.status !== "awaiting_approval") return NextResponse.json({ error: "revision_not_approvable", status: planRevision.status }, { status: 409 });
   if (body.inputHash !== run.inputHash || body.inputHash !== planRevision.inputHash) return NextResponse.json({ error: "input_hash_mismatch" }, { status: 409 });
-  let snapshot: { planId?: string; cpus?: number; memMb?: number; timeSec?: number };
+  let snapshot: { planId?: string; pipelineId?: string; params?: unknown; cpus?: number; memMb?: number; timeSec?: number };
   let budget: Budget;
   try {
     snapshot = JSON.parse(planRevision.planJson) as typeof snapshot;
@@ -38,11 +43,30 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
   if (!plan || plan.status !== "locked") return NextResponse.json({ error: "approved_plan_unavailable" }, { status: 409 });
   const freshHash = await hashPlanInputs(plan).catch(() => "");
   if (!freshHash || freshHash !== planRevision.inputHash || freshHash !== run.inputHash) return NextResponse.json({ error: "plan_inputs_changed" }, { status: 409 });
+  const snapshotHash = await hashPlanInputs({ ...plan, pipelineId: String(snapshot.pipelineId), paramsJson: JSON.stringify(snapshot.params ?? {}), cpus: Number(snapshot.cpus), memMb: Number(snapshot.memMb), timeSec: Number(snapshot.timeSec) }).catch(() => "");
+  if (snapshotHash !== freshHash) return NextResponse.json({ error: "approved_snapshot_changed" }, { status: 409 });
+  let scientificReview: ReturnType<typeof reviewRuntimePlan>;
+  let referenceMounts: ReturnType<typeof buildApprovedReferenceMounts> | null = null;
   try {
     const params = JSON.parse(plan.paramsJson) as Record<string, unknown>;
+    if (params.execution === "a1") {
+      const configurationError = a1WorkerConfigurationError();
+      if (configurationError) return NextResponse.json({ error: configurationError }, { status: 503 });
+    }
+    scientificReview = reviewRuntimePlan(params, body.acknowledgedWarnings ?? []);
+    if (!scientificReview.submittable) return NextResponse.json({ error: "scientific_review_required", scientificReview }, { status: 409 });
+    const sealed = JSON.parse(planRevision.planJson) as { submissionBundle?: unknown };
+    verifyRuntimeSubmission(params, sealed.submissionBundle);
+    if (params.execution === "reviewed-upstream-tool") await readReviewedSequence({ userId, projectId: run.projectId, params });
     const references = await preflightReferenceBindings({ bindings: params.referenceBindings, ownerScope: { ownerId: userId, projectId: run.projectId } });
-    if (references.bindings.length) throw new Error("reference_mount_adapter_unavailable");
-  } catch { return NextResponse.json({ error: "reference_preflight_failed" }, { status: 409 }); }
+    // WB5B: validated bindings become an identity-only mount snapshot attached
+    // to the approval evidence; non-empty mounts still require a real verified
+    // readonly consumer (fail-closed) — preflight success alone is not a mount.
+    referenceMounts = buildApprovedReferenceMounts({
+      runId: id, ownerId: userId, projectId: run.projectId, inputHash: freshHash, revision: revisionNumber, bindings: references.bindings,
+    });
+    await approveReferenceMountsOrThrow(referenceMounts);
+  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "runtime_preflight_failed" }, { status: 409 }); }
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -50,6 +74,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
       if (changed.count !== 1) throw new Error("revision_approval_race");
       const updated = await tx.agentRun.updateMany({ where: { id, userId, status: "waiting_for_approval", inputHash: freshHash, cancelRequestedAt: null }, data: { status: "approving", approvedPlanRevisionId: planRevision.id } });
       if (updated.count !== 1) throw new Error("run_approval_race");
+      const last = await tx.agentRunEvent.findFirst({ where: { runId: id }, orderBy: { seq: "desc" }, select: { seq: true } });
+      await tx.agentRunEvent.create({ data: { id: randomUUID(), runId: id, seq: (last?.seq ?? 0) + 1, type: "approval_evidence", payloadJson: JSON.stringify({ revision: revisionNumber, inputHash: freshHash, approvedByUserId: userId, scientificReview, ...(referenceMounts?.mounts.length ? { referenceMounts } : {}) }) } });
     });
   } catch (error) {
     if (error instanceof Error && /approval_race/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });

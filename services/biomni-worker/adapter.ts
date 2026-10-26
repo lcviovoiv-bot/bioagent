@@ -1,4 +1,7 @@
-import { biomniTool, runBioAgentTool } from "@/lib/agent/biomni/registry";
+import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
+import { executeReviewedTool } from "./reviewed-adapter";
+import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
+import type { StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 
 export type ApprovedExecution = {
   runId: string;
@@ -10,6 +13,18 @@ export type ApprovedExecution = {
   projectId: string;
   signal: AbortSignal;
   onEvent: (type: string, payload: unknown) => Promise<void>;
+  /**
+   * WB5B: verified readonly reference mounts — a SEPARATE, readonly input
+   * channel, never part of the writable plan params. Host paths are already
+   * server-derived; consumers only see identity + container alias.
+   */
+  referenceMounts?: ResolvedReferenceMount[];
+  /**
+   * WB5S: verified staged inputs — real bytes re-derived from the approving
+   * inputFileIds. Identity-only (no host paths, no prompt-only names); the
+   * isolated worker mounts the verified bytes into the A1 project-private dir.
+   */
+  stagedInputs?: StagedInputsSnapshot;
 };
 
 export type ExecutionResult = { text: string; artifacts?: Array<{ name: string; uri: string; mediaType?: string; sizeBytes?: number; sha256: string; metadata?: unknown }> };
@@ -82,18 +97,44 @@ async function readJsonLimited(response: Response): Promise<unknown | null> {
 /**
  * Execution boundary: configured A1 runs are delegated to an authenticated
  * isolated worker service. The only in-process path is a reviewed native
- * BioAgent tool explicitly named by an approved plan; no shell/Python execution
+ * Biomni tool explicitly named by an approved plan; no shell/Python execution
  * is performed in Next or this worker process.
  */
 export async function executeApprovedPlan(input: ApprovedExecution): Promise<ExecutionResult> {
   const params = input.plan.params && typeof input.plan.params === "object" ? input.plan.params as Record<string, unknown> : {};
-  const toolName = typeof input.plan.biomniTool === "string" ? input.plan.biomniTool : typeof params.biomniTool === "string" ? params.biomniTool : "";
+  // WB5R counterexample 3: the refusal must follow the FINAL effective branch,
+  // not the passed execution string. `execution: "a1"` with plan.biomniTool or
+  // params.biomniTool still routes to the in-process native tool — any such
+  // in-process path is refused outright when readonly reference mounts are
+  // present; mounts only ever travel to the isolated remote worker.
+  const effectiveToolName =
+    typeof input.plan.biomniTool === "string" ? input.plan.biomniTool
+      : typeof params.biomniTool === "string" ? params.biomniTool : "";
+  const effectiveInProcess =
+    params.execution === "reviewed-upstream-tool" || Boolean(effectiveToolName);
+  if (input.referenceMounts?.length && effectiveInProcess) {
+    throw new Error("reference_mounts_require_isolated_worker");
+  }
+  // WB5S: staged inputs are real bytes, never prompt-only file names. The
+  // in-process native/reviewed path cannot mount them, so any such plan with
+  // staged inputs is refused instead of silently running without its inputs.
+  if (input.stagedInputs?.inputs.length && effectiveInProcess) {
+    throw new Error("staged_inputs_require_isolated_worker");
+  }
+  // The current Python RPC contract does not consume stagedInputs. Refuse at
+  // this public adapter boundary too, so callers cannot bypass the worker's
+  // staging gate and submit a run whose input bytes would be ignored.
+  if (input.stagedInputs?.inputs.length) {
+    throw new Error("input_staging_adapter_unavailable");
+  }
+  if (params.execution === "reviewed-upstream-tool") return executeReviewedTool(input);
+  const toolName = effectiveToolName;
   if (toolName) {
     const tool = biomniTool(toolName);
     if (!tool || tool.kind !== "native") throw new Error("tool_not_runnable_in_process");
     await input.onEvent("tool_start", { toolName });
     const args = input.plan.biomniArgs && typeof input.plan.biomniArgs === "object" ? input.plan.biomniArgs : params.biomniArgs && typeof params.biomniArgs === "object" ? params.biomniArgs : {};
-    const text = await runBioAgentTool(toolName, JSON.stringify(args), { userId: input.userId, projectId: input.projectId });
+    const text = await runBiomniTool(toolName, JSON.stringify(args), { userId: input.userId, projectId: input.projectId });
     if (/^(错误|error|failed)\s*[:：]/i.test(text)) throw new Error("native_tool_execution_failed");
     await input.onEvent("tool_result", { toolName, result: text });
     return { text };
@@ -118,7 +159,13 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     response = await fetch(new URL("/v1/approved-runs/execute", base), {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": key },
-    body: JSON.stringify({ runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan }),
+      body: JSON.stringify({
+        runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan,
+        // Readonly mounts travel under their own key: the remote worker mounts
+        // them read-only at the container alias; they can never be confused
+        // with the writable plan params.
+        ...(input.referenceMounts?.length ? { referenceMounts: input.referenceMounts.map(({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation }) => ({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation })) } : {}),
+      }),
     signal: input.signal,
     });
   } catch {

@@ -1,0 +1,13 @@
+{
+  "exit": 0,
+  "owned_cluster": "D:\\Bioserver\\hermes207-review-20261022\\review-v38\\bioagent-wb4r-owned-4avn96vx\\cluster",
+  "host": "127.0.0.1",
+  "port": 57329,
+  "database": "bioagent_wb4r_controller",
+  "go": "1.24.4",
+  "production_or_existing_database_used": false,
+  "log": "D:\\Bioserver\\hermes207-review-20261022\\review-v38\\bioagent-wb4r-owned-4avn96vx\\go-real-postgres.log",
+  "passed": 34,
+  "skipped": 0,
+  "failed": 0
+}

@@ -1,0 +1,41 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "matrix.db" at "file:C:/Users/DELL/AppData/Local/Temp/biomni-wb3-matrix-dpx8Td/matrix.db"
+
+Your database is now in sync with your Prisma schema. Done in 958ms
+
+{
+  "mode": "apply",
+  "missing_before": [],
+  "existing_tables_preserved": 47,
+  "applied": true
+}
+▶ organization authorization matrix (WB-AUDIT-06)
+  ✔ anonymous access is 401 for both entries and writes no audit event (221.7825ms)
+  ✔ active member: summary 200 (role=member), members 403 (role=member), consistent with contract (201.1869ms)
+  ✔ active org-admin (owner): summary 200, members 200, consistent with contract (218.9405ms)
+  ✔ revoked member is denied (403) even with a valid session (217.4421ms)
+  ✔ inactive organization is denied (403) for its owner (248.8768ms)
+  ✔ cross-org access is rejected without leaking existence (contract + runtime agree) (228.9245ms)
+  ✔ illegal membership role fails closed (403) with whitelisted errorCode (186.581ms)
+  ✔ forged role/org request fields cannot escalate (query/body ignored) (187.2386ms)
+  ✔ self-reported identity header cannot impersonate another member (170.7919ms)
+  ✔ platform super-admin identity does not unlock org self-service reads (boundary) (184.0038ms)
+  ✔ audit actor identity always comes from server membership, never from request (184.0265ms)
+✔ organization authorization matrix (WB-AUDIT-06) (4686.3427ms)
+ℹ tests 11
+ℹ suites 1
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5251.9265
+sentinel: C:\Users\DELL\AppData\Local\Temp\wb3-matrix-isolation-zabfvrim\sentinel.db
+DATABASE_URL (inherited): file:C:/Users/DELL/AppData/Local/Temp/wb3-matrix-isolation-zabfvrim/sentinel.db
+running matrix test under inherited DATABASE_URL ...
+matrix test exit: 0
+sentinel bytes unchanged: True
+sentinel dir unchanged: True
+ISOLATION PROVEN: sentinel A untouched, matrix test passed
+
+[exit_code=0]

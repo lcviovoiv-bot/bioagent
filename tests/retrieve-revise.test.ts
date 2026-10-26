@@ -1,15 +1,16 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import { mkdtempSync } from "fs";
 import { tmpdir } from "os";
-import { join } from "path";
+import { join, resolve } from "path";
 import { PrismaClient } from "@prisma/client";
 import { retrievePipelines, selectPipelineFromQuery } from "../src/lib/agent/retrieve";
 import { diagnoseFailure, isReviseIntent } from "../src/lib/agent/revise";
 import { lexicalScore } from "../src/lib/agent/text";
 
-const dbUrl = "file:./retrieve-revise.db";
+const dbFile = join(mkdtempSync(join(tmpdir(), "retrieve-revise-")), "test.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 // Deterministic canned replies: tsx auto-loads the developer .env, which may
 // provide the LLM key under either name — force the rule engine in tests.
@@ -132,12 +133,11 @@ describe("revise intent and diagnoseFailure", () => {
 
 describe("engine: revise creates draft without freeze", () => {
   before(async () => {
-    // Remove leftovers from a prior crashed run so `db push` always starts
-    // from an empty database (unlink failures are ignored on purpose).
-    const { rm } = await import("fs/promises");
-    await rm("prisma/retrieve-revise.db", { force: true }).catch(() => undefined);
-    await rm("prisma/retrieve-revise.db-journal", { force: true }).catch(() => undefined);
-    execSync("npx prisma db push --skip-generate --accept-data-loss", {
+    const { DatabaseSync } = await import("node:sqlite");
+    const rawDb = new DatabaseSync(dbFile);
+    rawDb.exec("PRAGMA user_version=0");
+    rawDb.close();
+    execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
       env: { ...process.env, DATABASE_URL: dbUrl },
       stdio: "inherit",
     });
@@ -145,7 +145,7 @@ describe("engine: revise creates draft without freeze", () => {
 
   after(async () => {
     const { unlink } = await import("fs/promises");
-    await unlink("prisma/retrieve-revise.db").catch(() => undefined);
+    await unlink(dbFile).catch(() => undefined);
   });
 
   it("drafts revision plan without charging", async () => {

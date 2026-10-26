@@ -1,0 +1,11 @@
+{
+  "kind": "synthetic-placeholder-not-browser-evidence",
+  "fixtureRoot": "",
+  "artifactRoot": "",
+  "seedOutputPath": "",
+  "proof": "",
+  "runId": "",
+  "owner": { "phone": "00000000000", "password": "SYNTHETIC-ONLY" },
+  "other": { "phone": "00000000000", "password": "SYNTHETIC-ONLY" },
+  "artifacts": []
+}

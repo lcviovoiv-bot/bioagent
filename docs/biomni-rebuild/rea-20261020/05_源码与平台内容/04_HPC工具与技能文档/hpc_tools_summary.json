@@ -1,0 +1,272 @@
+[
+ {
+  "id": "alphafold-v2",
+  "name": "AlphaFold v2",
+  "description": "AlphaFold v2 predicts 3D protein structures from amino acid sequences with atomic accuracy. Supports monomers, homomers, and heteromers.",
+  "usage_len": 5048
+ },
+ {
+  "id": "bakta",
+  "name": "Bakta",
+  "description": "Rapid and standardized annotation of bacterial genomes and plasmids with comprehensive functional annotation, modern replacement for Prokka with better accuracy and consistent nomenclature.",
+  "usage_len": 3817
+ },
+ {
+  "id": "bcftools",
+  "name": "BCFtools",
+  "description": "Comprehensive toolkit for variant calling and manipulating VCF/BCF files including filtering, merging, querying, and format conversion.",
+  "usage_len": 3847
+ },
+ {
+  "id": "boltz-2",
+  "name": "Boltz-2 - Biomolecular Structure Prediction",
+  "description": "State-of-the-art foundation model for predicting structures of proteins, nucleic acids, small molecules, and their complexes with high accuracy.",
+  "usage_len": 4694
+ },
+ {
+  "id": "boltzgen",
+  "name": "BoltzGen - Universal Binder Design",
+  "description": "State-of-the-art generative model for designing protein and peptide binders against diverse molecular targets including proteins, peptides, small molecules, DNA, and RNA.",
+  "usage_len": 6007
+ },
+ {
+  "id": "canu",
+  "name": "Canu",
+  "description": "Long-read genome assembler designed for high-noise PacBio and Oxford Nanopore data using overlap-layout-consensus approach. Note: END OF LIFE - consider Flye, Hifiasm, or Verkko for new projects.",
+  "usage_len": 2227
+ },
+ {
+  "id": "cellbender",
+  "name": "CellBender",
+  "description": "Deep learning tool that removes ambient RNA contamination and barcode-swapped reads from droplet-based single-cell RNA-seq data using variational autoencoders, outputting background-corrected count matrices and cell probability estimates.",
+  "usage_len": 3754
+ },
+ {
+  "id": "cellpose",
+  "name": "Cellpose",
+  "description": "Deep learning cell and nucleus segmentation algorithm that generalizes across diverse microscopy images using flow-based representations for accurate instance segmentation.",
+  "usage_len": 2835
+ },
+ {
+  "id": "chai-1",
+  "name": "Chai-1 - Multimodal Molecular Structure Prediction",
+  "description": "State-of-the-art foundation model for predicting structures of proteins, small molecules, DNA, RNA, glycosylations, and complex molecular assemblies.",
+  "usage_len": 4516
+ },
+ {
+  "id": "checkm2",
+  "name": "CheckM2",
+  "description": "Rapid machine learning-based assessment of genome bin quality that predicts completeness and contamination for metagenome-assembled genomes (MAGs) and single-cell genomes.",
+  "usage_len": 3728
+ },
+ {
+  "id": "diamond",
+  "name": "DIAMOND",
+  "description": "Ultra-fast sequence alignment tool for protein and translated DNA searches that runs 100-10,000x faster than BLAST while maintaining comparable sensitivity.",
+  "usage_len": 4343
+ },
+ {
+  "id": "esmc",
+  "name": "ESMC - Protein Language Model",
+  "description": "Biohub ESMC-6B protein language model embeddings, masked-LM logits, and masked-marginal mutation scores for protein FASTA inputs.",
+  "usage_len": 3611
+ },
+ {
+  "id": "esmcfold2",
+  "name": "ESMCFold2 - Protein Structure Prediction",
+  "description": "Full ESMCFold2 protein structure prediction on one GPU.",
+  "usage_len": 1125
+ },
+ {
+  "id": "esmcfold2-fast",
+  "name": "ESMCFold2-Fast - Protein Structure Prediction",
+  "description": "Fast ESMCFold2 protein structure prediction on one GPU.",
+  "usage_len": 1126
+ },
+ {
+  "id": "flye",
+  "name": "Flye",
+  "description": "De novo assembler for single-molecule sequencing reads using repeat graph approach. Supports PacBio (CLR, HiFi) and Oxford Nanopore data with automatic handling of high error rates.",
+  "usage_len": 1968
+ },
+ {
+  "id": "foldseek",
+  "name": "Foldseek",
+  "description": "Ultra-fast protein structure comparison tool for searching and clustering protein structures. Up to 20,000x faster than traditional structural alignment methods while maintaining comparable sensitivity. Supports PDB/mmCIF input and can search against large databases like AlphaFold DB.",
+  "usage_len": 4244
+ },
+ {
+  "id": "freebayes",
+  "name": "FreeBayes",
+  "description": "Bayesian haplotype-based variant detector for finding SNPs, indels, MNPs, and complex events from short-read sequencing data.",
+  "usage_len": 2812
+ },
+ {
+  "id": "hifiasm",
+  "name": "Hifiasm",
+  "description": "Haplotype-resolved de novo assembler optimized for PacBio HiFi reads with support for Hi-C phasing, trio binning, ONT ultra-long integration, and telomere-to-telomere assembly.",
+  "usage_len": 2213
+ },
+ {
+  "id": "hisat2",
+  "name": "HISAT2",
+  "description": "Fast and sensitive splice-aware alignment program that maps next-generation sequencing reads (DNA and RNA) to reference genomes using a Hierarchical Graph FM index for memory-efficient alignment with SNP and splice site support.",
+  "usage_len": 2912
+ },
+ {
+  "id": "immunebuilder",
+  "name": "ImmuneBuilder - Antibody/TCR Structure Prediction",
+  "description": "Deep learning models for predicting antibody, nanobody, and T-cell receptor structures with state-of-the-art accuracy and speed.",
+  "usage_len": 3152
+ },
+ {
+  "id": "kallisto",
+  "name": "Kallisto",
+  "description": "Ultra-fast RNA-seq quantification tool that uses pseudoalignment to rapidly determine transcript abundance, processing 30 million reads in under 3 minutes while maintaining high accuracy and constant memory usage regardless of dataset size.",
+  "usage_len": 2847
+ },
+ {
+  "id": "longshot",
+  "name": "Longshot",
+  "description": "Diploid SNV caller for long-read sequencing data (PacBio/ONT) with integrated HapCUT2 phasing that outputs phased VCF and haplotype-tagged BAM files.",
+  "usage_len": 3332
+ },
+ {
+  "id": "megahit",
+  "name": "MEGAHIT",
+  "description": "Ultra-fast and memory-efficient NGS assembler optimized for metagenomes using succinct de Bruijn graph approach. Also suitable for single-genome and single-cell assemblies.",
+  "usage_len": 2191
+ },
+ {
+  "id": "minimap2",
+  "name": "Minimap2",
+  "description": "Versatile, high-performance pairwise aligner for long and short DNA/RNA sequences, supporting genomic reads, mRNA/cDNA sequencing, and genome assembly comparison with 30x+ faster performance than comparable long-read aligners.",
+  "usage_len": 2801
+ },
+ {
+  "id": "mmseqs2",
+  "name": "MMseqs2",
+  "description": "Ultra-fast protein and nucleotide sequence searching and clustering tool. Runs 10,000x faster than BLAST with comparable sensitivity, and supports translated searches, taxonomic classification, and profile searches matching PSI-BLAST sensitivity at 400x speed.",
+  "usage_len": 3933
+ },
+ {
+  "id": "multiqc",
+  "name": "MultiQC",
+  "description": "Aggregate results from bioinformatics analyses across many samples into a single interactive HTML report supporting 100+ tools including FastQC, STAR, Salmon, Samtools, and more.",
+  "usage_len": 3788
+ },
+ {
+  "id": "nanocaller",
+  "name": "NanoCaller",
+  "description": "Deep learning variant caller for long-read sequencing that uses convolutional neural networks with haplotype information to detect SNPs and indels from Nanopore and PacBio data.",
+  "usage_len": 2311
+ },
+ {
+  "id": "nextdenovo",
+  "name": "NextDenovo",
+  "description": "String graph-based de novo genome assembler for long-read sequencing data using correct-then-assemble strategy. Supports PacBio CLR, PacBio HiFi, and Oxford Nanopore reads.",
+  "usage_len": 2124
+ },
+ {
+  "id": "pepper-deepvariant",
+  "name": "PEPPER-DeepVariant",
+  "description": "Haplotype-aware variant calling pipeline for long-read sequencing that combines PEPPER neural network, Margin phasing, and DeepVariant for accurate SNP/indel detection with genome-wide phasing.",
+  "usage_len": 2507
+ },
+ {
+  "id": "prokka",
+  "name": "Prokka",
+  "description": "Rapid prokaryotic genome annotation tool that annotates bacterial, archaeal and viral genomes quickly and produces standards-compliant output files including GFF3, GenBank, FASTA, and NCBI submission formats.",
+  "usage_len": 4001
+ },
+ {
+  "id": "proteinmpnn",
+  "name": "ProteinMPNN - Protein Sequence Design",
+  "description": "Message passing neural network for robust protein sequence design. Given a protein backbone structure, designs amino acid sequences that fold into the target structure.",
+  "usage_len": 4409
+ },
+ {
+  "id": "quast",
+  "name": "QUAST",
+  "description": "Quality assessment tool for genome assemblies that computes comprehensive metrics with or without a reference genome including N50, misassemblies, gene coverage, and generates interactive HTML reports.",
+  "usage_len": 3594
+ },
+ {
+  "id": "raven",
+  "name": "Raven",
+  "description": "Fast de novo genome assembler for long uncorrected reads (Oxford Nanopore and PacBio) with minimal configuration requirements and low memory footprint.",
+  "usage_len": 2084
+ },
+ {
+  "id": "regvelo",
+  "name": "RegVelo",
+  "description": "GPU-ready RegVelo environment for regulatory RNA velocity and transcription factor perturbation analysis.",
+  "usage_len": 1810
+ },
+ {
+  "id": "rfantibody",
+  "name": "RFAntibody - Structure-Based Antibody Design",
+  "description": "Pipeline for structure-based design of de novo antibodies and nanobodies using RFdiffusion, ProteinMPNN, and RoseTTAFold2.",
+  "usage_len": 5075
+ },
+ {
+  "id": "rfdiffusion",
+  "name": "RFdiffusion - Protein Structure Generation",
+  "description": "Generative model for protein backbone design using denoising diffusion. Supports unconditional generation, motif scaffolding, binder design, and symmetric oligomer generation.",
+  "usage_len": 4552
+ },
+ {
+  "id": "salmon",
+  "name": "Salmon",
+  "description": "Highly-accurate, memory-efficient transcript quantification tool for RNA-seq that uses quasi-mapping and selective alignment with two-phase statistical inference to rapidly estimate transcript-level expression while accounting for experimental biases.",
+  "usage_len": 3224
+ },
+ {
+  "id": "sniffles",
+  "name": "Sniffles",
+  "description": "Structural variant caller for long-read sequencing (PacBio/ONT) that detects deletions, insertions, duplications, inversions, and translocations with population-level multi-sample support.",
+  "usage_len": 4080
+ },
+ {
+  "id": "spades",
+  "name": "SPAdes",
+  "description": "St. Petersburg genome assembler for Illumina and IonTorrent data with support for hybrid assemblies incorporating PacBio and Oxford Nanopore long reads. Supports isolate, metagenomic, plasmid, single-cell, and RNA assembly modes.",
+  "usage_len": 2193
+ },
+ {
+  "id": "stringtie",
+  "name": "StringTie",
+  "description": "Fast and efficient transcript assembler and quantification tool that reconstructs transcripts from RNA-seq alignments using network flow algorithms, supporting both short and long reads with 3-50x faster performance than comparable tools.",
+  "usage_len": 3986
+ },
+ {
+  "id": "thermompnn",
+  "name": "ThermoMPNN - Protein Stability Prediction",
+  "description": "Graph neural network trained with transfer learning to predict changes in stability (ddG) for protein point mutants.",
+  "usage_len": 1943
+ },
+ {
+  "id": "trinity",
+  "name": "Trinity",
+  "description": "De novo RNA-Seq transcriptome assembler using three sequential modules (Inchworm, Chrysalis, Butterfly) to reconstruct full-length transcripts from Illumina paired-end reads without a reference genome.",
+  "usage_len": 2310
+ },
+ {
+  "id": "unicycler",
+  "name": "Unicycler",
+  "description": "Hybrid assembly pipeline for bacterial isolate genomes combining Illumina short reads and long reads (PacBio/Nanopore) for complete genome assemblies. Optimized for bacterial genomes only.",
+  "usage_len": 1993
+ },
+ {
+  "id": "verkko",
+  "name": "Verkko",
+  "description": "Telomere-to-telomere hybrid genome assembler for PacBio HiFi and Oxford Nanopore ultra-long reads with support for Hi-C and trio phasing. Designed for complete chromosome assembly.",
+  "usage_len": 2021
+ },
+ {
+  "id": "wtdbg2",
+  "name": "wtdbg2 (Redbean)",
+  "description": "Fast de novo assembler for long noisy reads using fuzzy Bruijn graph approach. Works directly on raw uncorrected PacBio or Oxford Nanopore reads without error correction step.",
+  "usage_len": 1966
+ }
+]

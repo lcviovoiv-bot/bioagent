@@ -1,0 +1,62 @@
+{
+  "tool": "airway-scientific-acceptance",
+  "tool_version": "1.0.0",
+  "read_only": true,
+  "generated_at": "2026-10-25T07:23:45.742263+00:00",
+  "validated": false,
+  "production_ready": false,
+  "environment": {
+    "r_installed": true,
+    "rscript_path": "/vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/r_bio/bin/Rscript",
+    "r_version": "Rscript (R) version 4.5.3 (2026-03-11)",
+    "packages": {
+      "DESeq2": true,
+      "apeglm": true
+    },
+    "probe": "Rscript present; DESeq2/apeglm availability probed via requireNamespace"
+  },
+  "input": {
+    "status": "available",
+    "reason": "both files readable and hashed; structure validation delegated to R baseline / inventory tool",
+    "counts": {
+      "path": "/vol8/home/hnyy_lc/t22-smoke/airway-data/counts.csv",
+      "found": true,
+      "problem": null,
+      "sha256": "69d93e59052f921cea64b82f9b207aebde9d6b9532a9d12cdba4a06ad5391736",
+      "bytes": 2287691
+    },
+    "metadata": {
+      "path": "/vol8/home/hnyy_lc/t22-smoke/airway-data/metadata.csv",
+      "found": true,
+      "problem": null,
+      "sha256": "5969c17c899411e6616ca6a311806eef8635c1bab95b7a97069cce2c99286ae4",
+      "bytes": 236
+    },
+    "source_verified": false,
+    "environment_verified": false
+  },
+  "baseline": {
+    "status": "blocked",
+    "reason": "baseline not executed"
+  },
+  "combined_acceptance": {
+    "status": "pending",
+    "reason": "requires WB1S/WB2S/WB5S integration plus a new base signed by the coordinator; not performed in the preparation phase"
+  },
+  "freeze_contract": {
+    "target_genes": 64102,
+    "target_samples": 8,
+    "target_pairs": 4,
+    "threshold_padj": 0.05,
+    "threshold_log2fc": 1.0,
+    "tolerance_log2fc": 1e-06,
+    "tolerance_padj": 1e-12,
+    "design": "~ cell + dex",
+    "reference_level": "untrt",
+    "contrast": "trt_vs_untrt",
+    "shrinkage": "apeglm",
+    "transform": "rlog",
+    "note": "verification targets; never goals the tool forces"
+  },
+  "status": "source_unverified"
+}

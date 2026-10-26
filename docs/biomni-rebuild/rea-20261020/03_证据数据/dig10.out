@@ -1,0 +1,1041 @@
+==============================================================================
+[A. know-how/skills 接口族]
+==============================================================================
+---- know-how/skills/ @878763 ----
+855),s=a(8933),r=a(30461),l=a(66187);
+
+function c(t){var e,a;
+return{...t,category:(a=t.category)?a.toLowerCase().trim().replace(/&/g,"").replace(/[^a-z0-9\s_-]/g,"").replace(/\s+/g,"_").replace(/-+/g,"_").replace(/_+/g,"_").replace(/^_|_$/g,""):"general",beta:null!=(e=t.beta)&&e}}
+async 
+function u(){return{headers:{"Content-Type":"application/json"}}}
+function d(t,e){let a=new URLSearchParams;
+(null==e?void 0:e.projection)&&a.set("projection",e.projection);
+let n=a.toString();
+return n?"".concat(s.JR).concat(t,"?").concat(n):"".concat(s.JR).concat(t)}
+async 
+function w(t,e){let a=await (0,s.nr)(d("/v2/know-how/skills/".concat(t),e),await u());
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to fetch skill");
+return c(await a.json())}
+async 
+function f(){let t=arguments.length>0&&void 0!==arguments[0]&&arguments[0],e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/all-skills?include_user=").concat(t),await u());
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to fetch all skills");
+let a=await e.json();
+return{...a,skills:a.skills.map(c)}}
+async 
+function h(t,e){let a=await (0,s.nr)(d("/v2/know-how/skills/".concat(t,"/files"),e),await u());
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to fetch skill files");
+return a.json()}
+async 
+function m(t,e){let a=await (0,s.nr)(d("/v2/know-how/skills/".concat(t,"/entrypoint"),e),await u());
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to fetch skill entrypoint");
+let n=a.headers.get("content-type")||"text/markdown";
+return{path:"SKILL.md",content:await a.text(),contentType:n,isPreviewable:!0}}
+async 
+function y(t,e,a){let n=d("/v2/know-how/skills/".concat(t,"/files/").concat(encodeURIComponent(e)),a),o=await (0,r.PJ)({fileName:e,source:(0,r.Md)({url:n,credentials:"include"})});
+return{path:e,content:o.rawTextContent,contentType:o.contentType||"application/octet-stream",isPreviewable:o.isPreviewable,previewProps:o.previewProps}}
+async 
+function p(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/imports/folder"),{method:"POST",...await u(),body:JSON.stringify(t)});
+if(!e.ok)throw awai
+---- know-how/skills/ @879231 ----
+ring();
+return n?"".concat(s.JR).concat(t,"?").concat(n):"".concat(s.JR).concat(t)}
+async 
+function w(t,e){let a=await (0,s.nr)(d("/v2/know-how/skills/".concat(t),e),await u());
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to fetch skill");
+return c(await a.json())}
+async 
+function f(){let t=arguments.length>0&&void 0!==arguments[0]&&arguments[0],e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/all-skills?include_user=").concat(t),await u());
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to fetch all skills");
+let a=await e.json();
+return{...a,skills:a.skills.map(c)}}
+async 
+function h(t,e){let a=await (0,s.nr)(d("/v2/know-how/skills/".concat(t,"/files"),e),await u());
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to fetch skill files");
+return a.json()}
+async 
+function m(t,e){let a=await (0,s.nr)(d("/v2/know-how/skills/".concat(t,"/entrypoint"),e),await u());
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to fetch skill entrypoint");
+let n=a.headers.get("content-type")||"text/markdown";
+return{path:"SKILL.md",content:await a.text(),contentType:n,isPreviewable:!0}}
+async 
+function y(t,e,a){let n=d("/v2/know-how/skills/".concat(t,"/files/").concat(encodeURIComponent(e)),a),o=await (0,r.PJ)({fileName:e,source:(0,r.Md)({url:n,credentials:"include"})});
+return{path:e,content:o.rawTextContent,contentType:o.contentType||"application/octet-stream",isPreviewable:o.isPreviewable,previewProps:o.previewProps}}
+async 
+function p(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/imports/folder"),{method:"POST",...await u(),body:JSON.stringify(t)});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to import skill folder");
+return c(await e.json())}
+async 
+function k(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/imports/result-folder"),{method:"POST",...await u(),body:JSON.stringify(t)});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to import generated skill");
+return c(await e.json())}
+async 
+function v(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skill_id,"/apply-result-folder"),{method:"POST",...await u(),body:JS
+---- know-how/skills/ @879411 ----
+ok)throw await (0,l.DZ)(a,"Failed to fetch skill");
+return c(await a.json())}
+async 
+function f(){let t=arguments.length>0&&void 0!==arguments[0]&&arguments[0],e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/all-skills?include_user=").concat(t),await u());
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to fetch all skills");
+let a=await e.json();
+return{...a,skills:a.skills.map(c)}}
+async 
+function h(t,e){let a=await (0,s.nr)(d("/v2/know-how/skills/".concat(t,"/files"),e),await u());
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to fetch skill files");
+return a.json()}
+async 
+function m(t,e){let a=await (0,s.nr)(d("/v2/know-how/skills/".concat(t,"/entrypoint"),e),await u());
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to fetch skill entrypoint");
+let n=a.headers.get("content-type")||"text/markdown";
+return{path:"SKILL.md",content:await a.text(),contentType:n,isPreviewable:!0}}
+async 
+function y(t,e,a){let n=d("/v2/know-how/skills/".concat(t,"/files/").concat(encodeURIComponent(e)),a),o=await (0,r.PJ)({fileName:e,source:(0,r.Md)({url:n,credentials:"include"})});
+return{path:e,content:o.rawTextContent,contentType:o.contentType||"application/octet-stream",isPreviewable:o.isPreviewable,previewProps:o.previewProps}}
+async 
+function p(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/imports/folder"),{method:"POST",...await u(),body:JSON.stringify(t)});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to import skill folder");
+return c(await e.json())}
+async 
+function k(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/imports/result-folder"),{method:"POST",...await u(),body:JSON.stringify(t)});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to import generated skill");
+return c(await e.json())}
+async 
+function v(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skill_id,"/apply-result-folder"),{method:"POST",...await u(),body:JSON.stringify({session_id:t.session_id,folder_path:t.folder_path})});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to apply generated skill update");
+return c(await e.json())}async functio
+---- know-how/skills/ @879703 ----
+o fetch all skills");
+let a=await e.json();
+return{...a,skills:a.skills.map(c)}}
+async 
+function h(t,e){let a=await (0,s.nr)(d("/v2/know-how/skills/".concat(t,"/files"),e),await u());
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to fetch skill files");
+return a.json()}
+async 
+function m(t,e){let a=await (0,s.nr)(d("/v2/know-how/skills/".concat(t,"/entrypoint"),e),await u());
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to fetch skill entrypoint");
+let n=a.headers.get("content-type")||"text/markdown";
+return{path:"SKILL.md",content:await a.text(),contentType:n,isPreviewable:!0}}
+async 
+function y(t,e,a){let n=d("/v2/know-how/skills/".concat(t,"/files/").concat(encodeURIComponent(e)),a),o=await (0,r.PJ)({fileName:e,source:(0,r.Md)({url:n,credentials:"include"})});
+return{path:e,content:o.rawTextContent,contentType:o.contentType||"application/octet-stream",isPreviewable:o.isPreviewable,previewProps:o.previewProps}}
+async 
+function p(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/imports/folder"),{method:"POST",...await u(),body:JSON.stringify(t)});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to import skill folder");
+return c(await e.json())}
+async 
+function k(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/imports/result-folder"),{method:"POST",...await u(),body:JSON.stringify(t)});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to import generated skill");
+return c(await e.json())}
+async 
+function v(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skill_id,"/apply-result-folder"),{method:"POST",...await u(),body:JSON.stringify({session_id:t.session_id,folder_path:t.folder_path})});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to apply generated skill update");
+return c(await e.json())}
+async 
+function _(t,e){let a=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/status"),{method:"PATCH",...await u(),body:JSON.stringify(e)});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill status");
+return c(await a.json())}
+async 
+function g(t){let e=await (0,s.nr)("".concat(s.JR,"/v
+---- know-how/skills/ @880535 ----
+t-stream",isPreviewable:o.isPreviewable,previewProps:o.previewProps}}
+async 
+function p(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/imports/folder"),{method:"POST",...await u(),body:JSON.stringify(t)});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to import skill folder");
+return c(await e.json())}
+async 
+function k(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/imports/result-folder"),{method:"POST",...await u(),body:JSON.stringify(t)});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to import generated skill");
+return c(await e.json())}
+async 
+function v(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skill_id,"/apply-result-folder"),{method:"POST",...await u(),body:JSON.stringify({session_id:t.session_id,folder_path:t.folder_path})});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to apply generated skill update");
+return c(await e.json())}
+async 
+function _(t,e){let a=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/status"),{method:"PATCH",...await u(),body:JSON.stringify(e)});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill status");
+return c(await a.json())}
+async 
+function g(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t),{method:"DELETE",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to delete skill")}
+async 
+function j(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/fork"),{method:"POST",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to copy skill");
+return c(await e.json())}
+async 
+function b(t,e){let a=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/entrypoint"),{method:"PATCH",...await u(),body:JSON.stringify({content:e})});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill entrypoint");
+return c(await a.json())}
+async 
+function S(t,e,a){let n=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/files/").concat(encodeURIComponent(e)),{method:"PATCH",...await u(),body:JSON.stringify({content:a})});
+if(!n.ok)throw await (0,l.DZ)(n,"Failed 
+---- know-how/skills/ @880861 ----
+wait (0,s.nr)("".concat(s.JR,"/v2/know-how/imports/result-folder"),{method:"POST",...await u(),body:JSON.stringify(t)});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to import generated skill");
+return c(await e.json())}
+async 
+function v(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skill_id,"/apply-result-folder"),{method:"POST",...await u(),body:JSON.stringify({session_id:t.session_id,folder_path:t.folder_path})});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to apply generated skill update");
+return c(await e.json())}
+async 
+function _(t,e){let a=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/status"),{method:"PATCH",...await u(),body:JSON.stringify(e)});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill status");
+return c(await a.json())}
+async 
+function g(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t),{method:"DELETE",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to delete skill")}
+async 
+function j(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/fork"),{method:"POST",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to copy skill");
+return c(await e.json())}
+async 
+function b(t,e){let a=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/entrypoint"),{method:"PATCH",...await u(),body:JSON.stringify({content:e})});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill entrypoint");
+return c(await a.json())}
+async 
+function S(t,e,a){let n=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/files/").concat(encodeURIComponent(e)),{method:"PATCH",...await u(),body:JSON.stringify({content:a})});
+if(!n.ok)throw await (0,l.DZ)(n,"Failed to update skill file");
+return c(await n.json())}
+async 
+function F(t){var e,a;
+let n=new FormData;
+t.files.forEach(t=>{n.append("files",t)}),null==(e=t.paths)||e.forEach(t=>{n.append("paths",t)}),n.append("target_dir",null!=(a=t.targetDir)?a:""),n.append("overwrite",String(!!t.overwrite));
+let o=await (0,s.nr)("".concat(s.JR,"/v2
+---- know-how/skills/ @881105 ----
+ (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skill_id,"/apply-result-folder"),{method:"POST",...await u(),body:JSON.stringify({session_id:t.session_id,folder_path:t.folder_path})});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to apply generated skill update");
+return c(await e.json())}
+async 
+function _(t,e){let a=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/status"),{method:"PATCH",...await u(),body:JSON.stringify(e)});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill status");
+return c(await a.json())}
+async 
+function g(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t),{method:"DELETE",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to delete skill")}
+async 
+function j(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/fork"),{method:"POST",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to copy skill");
+return c(await e.json())}
+async 
+function b(t,e){let a=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/entrypoint"),{method:"PATCH",...await u(),body:JSON.stringify({content:e})});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill entrypoint");
+return c(await a.json())}
+async 
+function S(t,e,a){let n=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/files/").concat(encodeURIComponent(e)),{method:"PATCH",...await u(),body:JSON.stringify({content:a})});
+if(!n.ok)throw await (0,l.DZ)(n,"Failed to update skill file");
+return c(await n.json())}
+async 
+function F(t){var e,a;
+let n=new FormData;
+t.files.forEach(t=>{n.append("files",t)}),null==(e=t.paths)||e.forEach(t=>{n.append("paths",t)}),n.append("target_dir",null!=(a=t.targetDir)?a:""),n.append("overwrite",String(!!t.overwrite));
+let o=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skillId,"/files"),{method:"POST",body:n});
+if(!o.ok)throw await (0,l.DZ)(o,"Failed to upload skill files");
+return c(await o.json())}
+async 
+function J(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").conc
+---- know-how/skills/ @881285 ----
+lder_path})});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to apply generated skill update");
+return c(await e.json())}
+async 
+function _(t,e){let a=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/status"),{method:"PATCH",...await u(),body:JSON.stringify(e)});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill status");
+return c(await a.json())}
+async 
+function g(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t),{method:"DELETE",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to delete skill")}
+async 
+function j(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/fork"),{method:"POST",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to copy skill");
+return c(await e.json())}
+async 
+function b(t,e){let a=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/entrypoint"),{method:"PATCH",...await u(),body:JSON.stringify({content:e})});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill entrypoint");
+return c(await a.json())}
+async 
+function S(t,e,a){let n=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/files/").concat(encodeURIComponent(e)),{method:"PATCH",...await u(),body:JSON.stringify({content:a})});
+if(!n.ok)throw await (0,l.DZ)(n,"Failed to update skill file");
+return c(await n.json())}
+async 
+function F(t){var e,a;
+let n=new FormData;
+t.files.forEach(t=>{n.append("files",t)}),null==(e=t.paths)||e.forEach(t=>{n.append("paths",t)}),n.append("target_dir",null!=(a=t.targetDir)?a:""),n.append("overwrite",String(!!t.overwrite));
+let o=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skillId,"/files"),{method:"POST",body:n});
+if(!o.ok)throw await (0,l.DZ)(o,"Failed to upload skill files");
+return c(await o.json())}
+async 
+function J(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skillId,"/files/rename"),{method:"POST",...await u(),body:JSON.stringify({old_path:t.oldPath,new_path:t.newPath,overwrite:!!t.overwrite})});
+if(!e.ok)throw await (0,l.DZ)(e,"Fa
+---- know-how/skills/ @881496 ----
+s"),{method:"PATCH",...await u(),body:JSON.stringify(e)});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill status");
+return c(await a.json())}
+async 
+function g(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t),{method:"DELETE",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to delete skill")}
+async 
+function j(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/fork"),{method:"POST",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to copy skill");
+return c(await e.json())}
+async 
+function b(t,e){let a=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/entrypoint"),{method:"PATCH",...await u(),body:JSON.stringify({content:e})});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill entrypoint");
+return c(await a.json())}
+async 
+function S(t,e,a){let n=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/files/").concat(encodeURIComponent(e)),{method:"PATCH",...await u(),body:JSON.stringify({content:a})});
+if(!n.ok)throw await (0,l.DZ)(n,"Failed to update skill file");
+return c(await n.json())}
+async 
+function F(t){var e,a;
+let n=new FormData;
+t.files.forEach(t=>{n.append("files",t)}),null==(e=t.paths)||e.forEach(t=>{n.append("paths",t)}),n.append("target_dir",null!=(a=t.targetDir)?a:""),n.append("overwrite",String(!!t.overwrite));
+let o=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skillId,"/files"),{method:"POST",body:n});
+if(!o.ok)throw await (0,l.DZ)(o,"Failed to upload skill files");
+return c(await o.json())}
+async 
+function J(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skillId,"/files/rename"),{method:"POST",...await u(),body:JSON.stringify({old_path:t.oldPath,new_path:t.newPath,overwrite:!!t.overwrite})});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to rename skill file");
+return c(await e.json())}
+async 
+function D(t,e){let a=await fetch("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/files/").concat(encodeURIComponent(e)),{method:"DELETE",credentials:
+---- know-how/skills/ @881762 ----
+)});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to delete skill")}
+async 
+function j(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/fork"),{method:"POST",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to copy skill");
+return c(await e.json())}
+async 
+function b(t,e){let a=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/entrypoint"),{method:"PATCH",...await u(),body:JSON.stringify({content:e})});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to update skill entrypoint");
+return c(await a.json())}
+async 
+function S(t,e,a){let n=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/files/").concat(encodeURIComponent(e)),{method:"PATCH",...await u(),body:JSON.stringify({content:a})});
+if(!n.ok)throw await (0,l.DZ)(n,"Failed to update skill file");
+return c(await n.json())}
+async 
+function F(t){var e,a;
+let n=new FormData;
+t.files.forEach(t=>{n.append("files",t)}),null==(e=t.paths)||e.forEach(t=>{n.append("paths",t)}),n.append("target_dir",null!=(a=t.targetDir)?a:""),n.append("overwrite",String(!!t.overwrite));
+let o=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skillId,"/files"),{method:"POST",body:n});
+if(!o.ok)throw await (0,l.DZ)(o,"Failed to upload skill files");
+return c(await o.json())}
+async 
+function J(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t.skillId,"/files/rename"),{method:"POST",...await u(),body:JSON.stringify({old_path:t.oldPath,new_path:t.newPath,overwrite:!!t.overwrite})});
+if(!e.ok)throw await (0,l.DZ)(e,"Failed to rename skill file");
+return c(await e.json())}
+async 
+function D(t,e){let a=await fetch("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/files/").concat(encodeURIComponent(e)),{method:"DELETE",credentials:"include"});
+if(!a.ok)throw await (0,l.DZ)(a,"Failed to delete skill file");
+return c(await a.json())}
+async 
+function E(t){let e=await (0,s.nr)("".concat(s.JR,"/v2/know-how/skills/").concat(t,"/share-org"),{method:"POST",...await u()});
+if(!e.ok)throw await (0,l.DZ)(e,"
+
+==============================================================================
+[B. catalog 消费 / 过滤 (aG, pipeline-module-index)]
+==============================================================================
+---- pipeline-module-index @3630355 ----
+2",key:"i2bqo8"}]])}}]);
+
+!function(){try{var e="undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof globalThis?globalThis:"undefined"!=typeof self?self:{},t=(new e.Error).stack;
+t&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[t]="5b756acd-fae8-442f-969a-58a42175385f",e._sentryDebugIdIdentifier="sentry-dbid-5b756acd-fae8-442f-969a-58a42175385f")}catch(e){}}(),(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[4944],{995:(e,t,s)=>{"use strict";
+
+function a(e){return!0===e.shared_results_enabled}s.d(t,{f:()=>a})},1100:(e,t,s)=>{"use strict";
+s.d(t,{HM:()=>i,HZ:()=>p,S0:()=>x,V$:()=>h,a9:()=>c,aG:()=>u,zJ:()=>d});
+var a=s(88598),n=s(8933),r=s(66187);
+let i={moduleAuthor:"skill_a17672704d3aebe3732a6019c9abf454",fromAnalysis:"skill_3b0f28f5e91e373bd891d0fcc1078bde",hpcValidate:"skill_d4b0864d45f94e9f8e11e696a7908ea5"},l=a.Ik({pipelines:a.YO(a.Ik({name:a.Yj(),pipeline_url:a.Yj(),description:a.Yj(),revision:a.Yj(),documentation_url:a.Yj().url(),required_inputs:a.YO(a.Yj()).default([]),generated_outputs:a.YO(a.Yj()).default([]),dag:a.Ik({nodes:a.YO(a.Ik({name:a.Yj(),label:a.Yj()})),edges:a.YO(a.PV([a.Yj(),a.Yj()]))}).nullable()}))}),o=a.Ik({source:a.Yj().url(),git_sha:a.Yj(),components:a.YO(a.Ik({kind:a.k5(["module","subworkflow"]),name:a.Yj(),process:a.Yj(),path:a.Yj(),description:a.Yj(),keywords:a.YO(a.Yj())}))});
+
+function c(e){let t=e.replace(/\//g,"_");
+return"https://nf-co.re/modules/".concat(encodeURIComponent(t))}let d={queryKey:["pipeline-module-index",i.moduleAuthor],queryFn:m,staleTime:18e5,gcTime:36e5};
+
+async 
+function u(){let e=await (0,n.nr)("".concat(n.JR,"/v2/pipelines/catalog"));
+if(!e.ok)throw await (0,r.DZ)(e,"Could not load pipelines");
+return l.parse(await e.json())}
+async 
+function m(){let e=encodeURIComponent("references/nf-core-index.json"),t=await (0,n.nr)("".concat(n.JR,"/v2/know-how/skills/").concat(i.moduleAuthor,"/files/").concat(e,"?projection=published"));
+if(!t.ok)throw await (0,r.DZ)(t,"Could not load modules");
+return o.parse(await t.json())}
+function p(e){return"Help me run ".concat(e.name," (").concat(e.pipeline_url,", revision ").concat(e.revision,") on my data. Use the curated pipeline guide, ask me for the required inputs and analysis goals, and confirm the configuration before submitting the run.")}
+function h(e){return"Help me use the nf-core ".concat(e.kind," ").concat(e.name," (").concat(e.path,") in a Nextflow pipeline. ").concat(e.description," Explain its inputs and outputs, then help me configure it for my analysis.")}let x="Help me build a custom Nextflow pipeline using nextflow-from-analysis. Ask me about my analysis or notebook, input data, desired outputs, and validation level, then guide me through the plan for approval."},1754:(e,t,s)=>{"use strict";
+s.d(t,{G:()=>i});
+var a=s(50379),n=s(86715),r=s(47473);
+
+function i(){let[e,t]=(0,n.useState)(null),s=(0,n.useCallback)(e=>new Promise(s=>{t({...e,resolve:s})}),[]),i=(0,n.useCallback)(()=>{null==e||e.resolve(!0),t(null)},[e]),l=(0,n.useCallback)(()=>{null==e||e.resolve(!1),t(null)},[e]);
+return{confirm:s,ConfirmDialog:(0,n.useCallback)(()=>{if(!e)return null;
+let{title:t,description:s,confirmLabel:n="Confirm",cancelLabel:o="Cancel",variant:c="default"}=e;
+return(0,a.jsx)(r.Lt,{open:!0,onOpenChange:e=>!e&&l(),children:(0,a.jsxs)(r.EO,{children:[(0,a.jsxs)(r.wd,{children:[(0,a.jsx)(r.r7,{children:t}),(0,a.jsx)(r.$v,{children:s})]}),(0,a.jsxs)(r.ck,{children:[(0,a.jsx)(r.Zr,{onClick:l,children:o}),(0,a.jsx)(r.Rx,{onClick:i,className:"destructive"===c?"bg-destructive text-destructive-foreground hover:bg-destructive/90":"",children:n})]})]})})},[e,i,l])}}},7175:(e,t,s)=>{"use strict";
+s.d(t,{OC:()=>o,Sz:()=>l,bo:()=>i});
+var a=s(95912),n=s(59119);
+let r=new Map(a.yj.map(e=>[e.id,e.name]));
+
+function i(e){let t=e.app_id?r.get((0,a.vS)(e.app_id)):void 0;
+return(e.session_name&&e.session_name!==t?e.session_name:null)||e.last_user_message||t||"Untitled Session"}
+function l(e){return e?r.get((0,a.vS)(e))||"Interactive app":n
+
+==============================================================================
+[C. gpu-sandboxes / machines 客户端]
+==============================================================================
+---- gpu-sandboxes @1890099 ----
+ t.json()}
+async 
+function c(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs"));
+return t.ok?t.json():[]}
+async 
+function u(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-limits"));
+return t.ok?t.json():null}
+async 
+function d(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machines"));
+return t.ok?t.json():[]}
+async 
+function p(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machine-packages"));
+return t.ok?t.json():[]}
+async 
+function f(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes"));
+return t.ok?t.json():[]}
+async 
+function m(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes"));
+return t.ok?t.json():[]}
+async 
+function g(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes/").concat(t),{method:"DELETE"});
+if(!a.ok){let e=a.statusText;
+try{e=(await a.json()).detail||e}catch(e){}throw Error(e)}}
+async 
+function h(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function b(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/cancel"),{method:"POST"});
+if(!a.ok)throw Error("Failed to cancel HPC job: ".concat(a.statusText));
+return a.json()}
+async 
+function y(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function w(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-pipelines"));
+return t.ok?t.json():[]}
+async 
+function v(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-pipelines/").concat(t,"/cancel"),{method:"POST"});
+if(!a.ok)throw await (0,r.DZ)(a,"Failed to cancel pipeline")}
+async 
+function x(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-pipelines/").co
+---- gpu-sandboxes @1890223 ----
+[]}
+async 
+function u(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-limits"));
+return t.ok?t.json():null}
+async 
+function d(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machines"));
+return t.ok?t.json():[]}
+async 
+function p(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machine-packages"));
+return t.ok?t.json():[]}
+async 
+function f(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes"));
+return t.ok?t.json():[]}
+async 
+function m(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes"));
+return t.ok?t.json():[]}
+async 
+function g(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes/").concat(t),{method:"DELETE"});
+if(!a.ok){let e=a.statusText;
+try{e=(await a.json()).detail||e}catch(e){}throw Error(e)}}
+async 
+function h(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function b(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/cancel"),{method:"POST"});
+if(!a.ok)throw Error("Failed to cancel HPC job: ".concat(a.statusText));
+return a.json()}
+async 
+function y(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function w(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-pipelines"));
+return t.ok?t.json():[]}
+async 
+function v(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-pipelines/").concat(t,"/cancel"),{method:"POST"});
+if(!a.ok)throw await (0,r.DZ)(a,"Failed to cancel pipeline")}
+async 
+function x(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-pipelines/").concat(t,"/reports"));
+if(!a.ok)throw Error("Failed to fetch pipeline reports: ".concat(a.statusText));
+return a.json()}async fu
+---- gpu-sandboxes @3842835 ----
+d 0!==e.review_progress&&{review_progress:e.review_progress},...void 0!==e.detached_stop_requested_at&&{detached_stop_requested_at:e.detached_stop_requested_at},...void 0!==e.active_machines_count&&{active_machines_count:e.active_machines_count},...void 0!==e.active_gpu_sandboxes_count&&{active_gpu_sandboxes_count:e.active_gpu_sandboxes_count},...void 0!==e.background_activity&&{background_activity:a$(t.background_activity,e.background_activity)},...void 0!==e.active_runtime_seconds&&{active_runtime_seconds:e.active_runtime_seconds},...void 0!==e.task_started_at&&{task_started_at:e.task_started_at}}:t),r.invalidateQueries({queryKey:["machines",e.session_id]}),r.invalidateQueries({queryKey:["gpu-sandboxes",e.session_id]}),r.invalidateQueries({queryKey:[aQ.nw]}),t=e.session_status,aZ.has((null!=t?t:"").toLowerCase())&&r.invalidateQueries({queryKey:["tasks"]})},[r]),u=(0,n.useCallback)(()=>{if(!e||i.current)return;
+let n=new EventSource("".concat(ei.JR,"/v2/agent/user/sessions/status?platform=web"),{withCredentials:!0});
+return i.current=n,n.addEventListener("connected",()=>{o(!0),(0,aw.PS)({name:"frontend.sse.status_feed_connected",category:"frontend.sse",emitLog:!1}),null==a||a()}),n.addEventListener("session_status_update",e=>{try{let s=JSON.parse(e.data);
+d(s),null==t||t(s)}catch(e){(0,aw.kY)(e,{name:"frontend.sse.status_event_parse_failed",category:"frontend.sse"})}}),n.addEventListener("error",e=>{if(e.data)try{let t=JSON.parse(e.data);
+console.error("[SSE-STATUS] Server error:",t.error),null==s||s(t.error)}catch(e){}}),n.onerror=()=>{o(!1),(0,aw.PS)({name:"frontend.sse.status_feed_disconnected",category:"frontend.sse",level:"warning",emitLog:!1,data:{online:navigator.onLine}}),2===n.readyState&&r.invalidateQueries({queryKey:["auth","me"]})},n},[e,d,t,s,a,r]),m=(0,n.useRef)(null);
+return(0,n.useEffect)(()=>{if(!e)return void c();
+let t=()=>{m.current&&(clearTimeout(m.current),m.current=null)},s=()=>{"visible"===document.visibilityState?(t(),u(),r.invalidateQueries({queryKey:["tasks"]})):(t(),m.current=setTimeout(()=>{c()},6e5))};
+return"visible"===document.visibilityState&&u(),document.addEventListener("visibilitychange",s),()=>{document.removeEventListener("visibil
+---- gpu-sandboxes @4619286 ----
+",content:t,created_at:n||new Date().toISOString(),is_visible:!0,is_agent_message:!0}]);
+break}p(e=>e.some(e=>e.message_id===a)?e:[...e,{message_id:a,type:"assistant",content:"",created_at:n||new Date().toISOString(),is_visible:!0,is_agent_message:!0}]);
+let l=0,o=()=>{l=Math.min(t.length,l+4);
+let e=t.slice(0,l);
+if(p(t=>t.map(t=>t.message_id===a?{...t,content:e}:t)),l<t.length){let e=setTimeout(o,20);
+em.current.set(a,e)}else em.current.delete(a)},c=setTimeout(o,20);
+em.current.set(a,c);
+break}case"tool_call":{eo(e),eu.current=!0;
+let t=(null==(v=e.metadata)?void 0:v.tool_name)||(null==(x=e.metadata)?void 0:x.tool);
+"Gpu"===t&&(Y.p.getState().openHpcJobsPanel("gpu"),M.invalidateQueries({queryKey:["gpu-sandboxes",s]})),tF(t)&&Y.p.getState().setPlanCollapsed(!1);
+break}case"tool_output_chunk":{let t=null==(y=e.metadata)?void 0:y.tool_call_id,s=e.content||"";
+t&&s&&f(e=>({...e,[t]:(e[t]||"")+s}));
+break}case"tool_results":{let t=null==(O=e.metadata)?void 0:O.tool_call_id;
+t&&f(e=>{if(!(t in e))return e;
+let s={...e};
+return delete s[t],s})}let ep=(null==(k=e.metadata)?void 0:k.result_files)||[],ev=(null==(j=e.metadata)?void 0:j.modified_files)||[],eb=null==(S=e.metadata)?void 0:S.message_id;
+ep.length>0&&Y.p.getState().setResultsCollapsed(!1),(ep.length>0||ev.length>0)&&b(e=>(function(e,t,s,n){let a=new Map(e.map(e=>[e.s3_path,e]));
+return t.forEach(e=>tI(a,e,n)),s.forEach(e=>tI(a,e,n)),Array.from(a.values())})(e,ep,ev,eb));
+let ex=e.content||(null==(I=e.metadata)?void 0:I.result)||"",ey=(null==(E=e.metadata)?void 0:E.tool_name)||(null==(T=e.metadata)?void 0:T.tool),ek=null==(A=e.metadata)?void 0:A.tool_call_id,ew=(null==(P=e.metadata)?void 0:P.citations)||[],eN=(null==(q=e.metadata)?void 0:q.source_documents)||[],eS=(null==(D=e.metadata)?void 0:D.notebook_cells)||[];
+p(t=>{var s,n,a,r;
+return[...t,{message_id:(null==(s=e.metadata)?void 0:s.message_id)||"stream-result-".concat(Date.now()),type:"tool",content:ex,tool_name:ey,tool_call_id:ek,execution_time_ms:null==(n=e.metadata)?void 0:n.execution_time_ms,trace_visibility:null==(a=e.metadata)?void 0:a.trace_visibility,citations:ew.length>0?ew:void 0,source_documents:eN.length>0?eN:void 0,notebook_cells:eS.length>0?eS:void 0,created_a
+---- gpu-sandboxes @4621230 ----
+ll_id:ek,execution_time_ms:null==(n=e.metadata)?void 0:n.execution_time_ms,trace_visibility:null==(a=e.metadata)?void 0:a.trace_visibility,citations:ew.length>0?ew:void 0,source_documents:eN.length>0?eN:void 0,notebook_cells:eS.length>0?eS:void 0,created_at:(null==(r=e.metadata)?void 0:r.created_at)||new Date().toISOString(),is_visible:!1}]}),tF(ey)&&Y.p.getState().setPlanCollapsed(!1),ey&&tB.has(ey)&&(null==F?void 0:F.project_id)&&M.invalidateQueries({queryKey:["cronJobs",F.project_id]}),(0,tP.O3)(ex)&&(Y.p.getState().openHpcJobsPanel("background"),M.invalidateQueries({queryKey:["background-processes",s]})),"Gpu"===ey&&(Y.p.getState().openHpcJobsPanel("gpu"),M.invalidateQueries({queryKey:["gpu-sandboxes",s]}));
+{let e=M.getQueryData(["machines",s]);
+(null==e?void 0:e.some(e=>"hibernated"===e.status))&&M.invalidateQueries({queryKey:["machines",s]})}break;
+case"app_data_changed":tD.t.getState().bumpDataVersion(s);
+break;
+case"app_view_state_changed":{let t=(0,tJ.Y)(s,e.metadata);
+t&&n(t)}break;
+case"ui_event":((null==(L=e.metadata)?void 0:L.ui_type)==="skill_load_confirmation"||(null==(z=e.metadata)?void 0:z.ui_type)==="molecular_data_confirmation"||(0,tM.J)(null==(Q=e.metadata)?void 0:Q.ui_type))&&p(t=>{var s,n,a,r,i;
+return[...t.filter(e=>!tW(e)),{message_id:(null==(s=e.metadata)?void 0:s.message_id)||"ui-".concat(Date.now()),type:"ui",content:e.content||"",ui_type:null==(n=e.metadata)?void 0:n.ui_type,skill_load_confirmation:null==(a=e.metadata)?void 0:a.skill_load_confirmation,molecular_data_confirmation:null==(r=e.metadata)?void 0:r.molecular_data_confirmation,created_at:(null==(i=e.metadata)?void 0:i.created_at)||new Date().toISOString(),is_visible:!0}]});
+break;
+case"message_injected":{if(eg(),ef(),null==(J=e.metadata)?void 0:J.persist_as_user_message){let t=(null==(U=e.metadata)?void 0:U.message_id)||"injected-".concat(Date.now());
+p(s=>{var n;
+return s.some(e=>e.message_id===t)?s:[...s.filter(e=>!tW(e)),{message_id:t,type:"user",content:e.content||"",created_at:(null==(n=e.metadata)?void 0:n.created_at)||new Date().toISOString(),is_visible:!0,is_auto_resolved:!0}]});
+break}let t=null==(K=e.metadata)?void 0:K.message_id;
+w(e=>{if(0===e.length)return e;
+let s=t?e.find(e=
+---- gpu-sandboxes @4630576 ----
+o.Xx)(s),enabled:!!s&&l,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:!0,refetchInterval:e=>{let t=e.state.data;
+return null!=t&&!!t.some(e=>"queued"===e.status)&&15e3}});
+(0,a.useEffect)(()=>{if(e$){if(eW&&eW.length>0){let e={};
+for(let t of eW)e[t.run_id]=(0,ta.pV)(t);
+eM(t=>({...t,...e})),eJ&&Y.p.getState().setHpcJobsVisible(!0)}eH(null!=s?s:null)}},[e$,eW,eM,eJ,s]);
+let{data:eV}=(0,d.I)({queryKey:["background-processes",s],queryFn:()=>(0,o.u1)(s),enabled:!!s,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:!0});
+(0,a.useEffect)(()=>{var e;
+eJ&&null!=(e=null==eV?void 0:eV.some(tP.eM))&&e&&Y.p.getState().openHpcJobsPanel("background")},[eV,eJ]);
+let{data:eZ}=(0,d.I)({queryKey:["gpu-sandboxes",s],queryFn:()=>(0,o.gL)(s),enabled:!!s,staleTime:0,refetchOnMount:"always",refetchOnWindowFocus:!0});
+(0,a.useEffect)(()=>{var e;
+eJ&&null!=(e=null==eZ?void 0:eZ.some(e=>"running"===e.status))&&e&&Y.p.getState().openHpcJobsPanel("gpu")},[eZ,eJ]);
+let eY=(0,a.useRef)(0);
+(0,a.useEffect)(()=>{let e=Object.keys(eT).length+Object.keys(eP).length;
+e>0&&0===eY.current&&eJ&&Y.p.getState().setHpcJobsVisible(!0),eY.current=e},[eT,eP,eJ]);
+let{data:eG}=(0,d.I)({queryKey:["machines",s],queryFn:()=>(0,o.xx)(s),enabled:!!s,staleTime:1/0});
+(0,a.useEffect)(()=>{var e;
+if(!eJ)return;
+let t=null!=eG?eG:[],s=t.filter(e=>!e.status||["active","starting","ready"].includes(e.status)).length,n=t.filter(e=>"hibernated"===e.status).length,a=Math.max(s,null!=(e=null==F?void 0:F.active_machines_count)?e:0),r=t.some(e=>"gpu"===e.type&&(!e.status||["active","starting","ready"].includes(e.status)));
+(a>1||n>0||r)&&Y.p.getState().setHpcJobsVisible(!0)},[eG,null==F?void 0:F.active_machines_count,eJ]);
+let eX=(0,a.useCallback)(e=>{eA(t=>({...t,[e.jobId]:e}))},[eA]),e0=(0,a.useCallback)(e=>{eM(t=>({...t,[e.run_id]:(0,ta.pV)(e,t[e.run_id])}))},[eM]),e1=(0,a.useMemo)(()=>Object.values(eP).some(e=>!(0,ta.zB)(e.status)),[eP]);
+!function(e){let{sessionId:t,enabled:s=!0,onJobUpdate:n,onPipelineUpdate:r}=e,i=(0,c.jE)(),l=(0,a.useRef)(null),[o,d]=(0,a.useState)(!1),u=(0,a.useCallback)(()=>{l.current&&(l.current.close(),l.current=null),d(!1)},[]),m=(0,a.useCallback)(()=>{if(!s||!t||l.current)return;
+let e=new Event
+---- gpu-sandboxes @5534377 ----
+ibernated"===e.status),[eJ]),{data:eV=[],isLoading:eK}=(0,J.I)({queryKey:["machine-packages",c],queryFn:()=>(0,O.hZ)(c),enabled:!!c&&"machines"===eR&&eH.length>0,refetchOnWindowFocus:!1}),eQ=(0,n.useMemo)(()=>new Map(eV.map(e=>[e.machine_id,e])),[eV]),eG=(0,n.useCallback)(e=>{e$(t=>{let s=new Set(t);
+return s.has(e)?s.delete(e):s.add(e),s})},[]),eX=(0,n.useCallback)((e,t)=>{eq(s=>({...s,[e]:t}))},[]),{data:e0=[],isLoading:e1}=(0,J.I)({queryKey:["background-processes",c],queryFn:()=>(0,O.u1)(c),enabled:!!c,refetchInterval:6e4}),e2=(0,n.useMemo)(()=>e0.filter(q.eM),[e0]),e3=(0,n.useMemo)(()=>e0.filter(e=>!(0,q.eM)(e)).sort((e,t)=>ee(t)-ee(e)),[e0]),{data:e5=[],isLoading:e4}=(0,J.I)({queryKey:["gpu-sandboxes",c],queryFn:()=>(0,O.gL)(c),enabled:!!c,refetchInterval:3e4}),e6=(0,n.useMemo)(()=>e5.filter(e=>"running"===e.status),[e5]),{data:e8}=(0,J.I)({queryKey:["hpc-job-limits",c],queryFn:()=>(0,O.JO)(c),enabled:!!c,refetchInterval:3e4}),e9=(0,B.jE)(),{toast:e7}=(0,Z.d)(),{confirm:te,ConfirmDialog:tt}=(0,V.G)(),[ts,tr]=(0,n.useState)(new Set),tn=(0,n.useCallback)(async e=>{if(c&&await te({title:ec("terminate"),description:ec("confirmTerminateGpuSandbox"),confirmLabel:ec("terminate"),variant:"destructive"})){tr(t=>{let s=new Set(t);
+return s.add(e),s});
+try{await (0,O.Dt)(c,e),await e9.invalidateQueries({queryKey:["gpu-sandboxes",c]})}catch(e){(0,H.Ni)(e7,e,{title:ec("terminate"),fallback:ec("terminateGpuFailed",{error:""})})}finally{tr(t=>{let s=new Set(t);
+return s.delete(e),s})}}},[c,e9,e7,ec,te]),[ta,tl]=(0,n.useState)(null),[ti,to]=(0,n.useState)([]),[tc,td]=(0,n.useState)(!1),[tu,tm]=(0,n.useState)(null),[tf,tp]=(0,n.useState)(new Set),[th,tx]=(0,n.useState)(new Set),[tg,tj]=(0,n.useState)({}),[tb,ty]=(0,n.useState)(new Set),{createTab:tv,findExistingTab:tw,activateTab:tN}=(0,L.e)(),tk=(0,n.useMemo)(()=>Object.values(o),[o]),t_=(0,n.useMemo)(()=>tk.filter(e=>!(0,W.zB)(e.status)),[tk]),tC=(0,n.useMemo)(()=>tk.filter(e=>(0,W.zB)(e.status)),[tk]),[tA,tS]=(0,n.useState)(!1),tM=(0,n.useRef)({});
+(0,n.useEffect)(()=>{if(!tA)return;
+let e=tM.current;
+for(let[t,s]of Object.entries(i)){let r=e[t];
+if(r&&!G.includes(r.status)&&G.includes(s.status)){let e=et(s.toolId);
+new Notificat
+---- gpu-sandboxes @5535004 ----
+((e,t)=>ee(t)-ee(e)),[e0]),{data:e5=[],isLoading:e4}=(0,J.I)({queryKey:["gpu-sandboxes",c],queryFn:()=>(0,O.gL)(c),enabled:!!c,refetchInterval:3e4}),e6=(0,n.useMemo)(()=>e5.filter(e=>"running"===e.status),[e5]),{data:e8}=(0,J.I)({queryKey:["hpc-job-limits",c],queryFn:()=>(0,O.JO)(c),enabled:!!c,refetchInterval:3e4}),e9=(0,B.jE)(),{toast:e7}=(0,Z.d)(),{confirm:te,ConfirmDialog:tt}=(0,V.G)(),[ts,tr]=(0,n.useState)(new Set),tn=(0,n.useCallback)(async e=>{if(c&&await te({title:ec("terminate"),description:ec("confirmTerminateGpuSandbox"),confirmLabel:ec("terminate"),variant:"destructive"})){tr(t=>{let s=new Set(t);
+return s.add(e),s});
+try{await (0,O.Dt)(c,e),await e9.invalidateQueries({queryKey:["gpu-sandboxes",c]})}catch(e){(0,H.Ni)(e7,e,{title:ec("terminate"),fallback:ec("terminateGpuFailed",{error:""})})}finally{tr(t=>{let s=new Set(t);
+return s.delete(e),s})}}},[c,e9,e7,ec,te]),[ta,tl]=(0,n.useState)(null),[ti,to]=(0,n.useState)([]),[tc,td]=(0,n.useState)(!1),[tu,tm]=(0,n.useState)(null),[tf,tp]=(0,n.useState)(new Set),[th,tx]=(0,n.useState)(new Set),[tg,tj]=(0,n.useState)({}),[tb,ty]=(0,n.useState)(new Set),{createTab:tv,findExistingTab:tw,activateTab:tN}=(0,L.e)(),tk=(0,n.useMemo)(()=>Object.values(o),[o]),t_=(0,n.useMemo)(()=>tk.filter(e=>!(0,W.zB)(e.status)),[tk]),tC=(0,n.useMemo)(()=>tk.filter(e=>(0,W.zB)(e.status)),[tk]),[tA,tS]=(0,n.useState)(!1),tM=(0,n.useRef)({});
+(0,n.useEffect)(()=>{if(!tA)return;
+let e=tM.current;
+for(let[t,s]of Object.entries(i)){let r=e[t];
+if(r&&!G.includes(r.status)&&G.includes(s.status)){let e=et(s.toolId);
+new Notification("completed"===s.status?"".concat(e," completed"):"".concat(e," ").concat(s.status),{body:"completed"===s.status?"Your HPC job finished successfully.":"failed"===s.status?"Job failed".concat(s.errorMessage?": ".concat(s.errorMessage):""):"Job ".concat(s.status),icon:"/molecule.png"})}}tM.current={...i}},[i,tA]),(0,n.useEffect)(()=>{tA||(tM.current={...i})},[i,tA]);
+let tI=(0,n.useCallback)(async()=>{if(tA)return void tS(!1);
+"undefined"!=typeof Notification&&("granted"===Notification.permission?tS(!0):"default"===Notification.permission&&"granted"===await Notification.requestPermission()&&tS(!0))},[tA]),tF=Object.value
+---- /machines @1889727 ----
+Content-Type":"application/json"}});
+if(!t.ok)throw Error("Failed to force-cancel task: ".concat(t.statusText));
+return t.json()}
+async 
+function s(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/send_to_background"),{method:"POST",headers:{"Content-Type":"application/json"}});
+if(!t.ok)throw Error("Failed to send to background: ".concat(t.statusText));
+return t.json()}
+async 
+function c(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs"));
+return t.ok?t.json():[]}
+async 
+function u(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-limits"));
+return t.ok?t.json():null}
+async 
+function d(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machines"));
+return t.ok?t.json():[]}
+async 
+function p(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machine-packages"));
+return t.ok?t.json():[]}
+async 
+function f(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes"));
+return t.ok?t.json():[]}
+async 
+function m(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes"));
+return t.ok?t.json():[]}
+async 
+function g(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes/").concat(t),{method:"DELETE"});
+if(!a.ok){let e=a.statusText;
+try{e=(await a.json()).detail||e}catch(e){}throw Error(e)}}
+async 
+function h(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function b(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/cancel"),{method:"POST"});
+if(!a.ok)throw Error("Failed to cancel HPC job: ".concat(a.statusText));
+return a.json()}
+async 
+function y(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function w(e){let t=await (0,n.nr)("".concat
+---- background-processes @1889970 ----
+,headers:{"Content-Type":"application/json"}});
+if(!t.ok)throw Error("Failed to send to background: ".concat(t.statusText));
+return t.json()}
+async 
+function c(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs"));
+return t.ok?t.json():[]}
+async 
+function u(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-limits"));
+return t.ok?t.json():null}
+async 
+function d(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machines"));
+return t.ok?t.json():[]}
+async 
+function p(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/machine-packages"));
+return t.ok?t.json():[]}
+async 
+function f(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes"));
+return t.ok?t.json():[]}
+async 
+function m(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes"));
+return t.ok?t.json():[]}
+async 
+function g(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/gpu-sandboxes/").concat(t),{method:"DELETE"});
+if(!a.ok){let e=a.statusText;
+try{e=(await a.json()).detail||e}catch(e){}throw Error(e)}}
+async 
+function h(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/background-processes/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function b(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/cancel"),{method:"POST"});
+if(!a.ok)throw Error("Failed to cancel HPC job: ".concat(a.statusText));
+return a.json()}
+async 
+function y(e,t){let a=arguments.length>2&&void 0!==arguments[2]?arguments[2]:200,r=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-jobs/").concat(t,"/logs?tail=").concat(a));
+if(!r.ok){let e=r.statusText;
+try{e=(await r.json()).detail||e}catch(e){}throw Error(e)}return r.json()}
+async 
+function w(e){let t=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-pipelines"));
+return t.ok?t.json():[]}
+async 
+function v(e,t){let a=await (0,n.nr)("".concat(n.JR,"/v2/agent/").concat(e,"/hpc-pipelines/").concat(t,"/cancel"),{method:"POST"});
+if(!a.ok)throw await (0,r.DZ)(a,"F
+
+==============================================================================
+[D. model-profiles / models 列表]
+==============================================================================
+---- model-profiles @3177792 ----
+tandard",multimodal:null},{value:"fast",label:"Fast",multimodal:!0},{value:"premium",label:"Max",multimodal:!0}],em="fireworks/glm-5p3",ep="phylo-dev-model",ef={},eh="__no_model_override__",ex=ec[0].value,eg={standard:"Standard",fast:"Fast",premium:"Max"},ev=/:(?:effort|speed)-[^:]+/g,eb={standard:"Everyday tasks, least quota",fast:"A fast version of Standard, intermediate quota",premium:"Most capable model, highest quota"},ej=ex;
+
+function ek(e){return!!e&&(ec.some(l=>l.value===e)||et(e))}
+function ew(e){return ec.some(l=>l.value===e)}
+async 
+function ey(e){var l,a;
+let t="".concat(o.JR,"/v2/agent/model-profiles").concat(e?"?existing_session=true":""),s=await (0,o.nr)(t,{cache:"no-store"});
+if(!s.ok)throw Error("Failed to fetch model profile metadata");
+let n=ed.parse(await s.json()),r=n.disabled_models,i=(null!=(l=n.profiles)?l:[]).filter(e=>ew(e.profile_id)&&!eu.has(e.profile_id)).map(e=>({value:e.profile_id,label:eg[e.profile_id],multimodal:e.multimodal})),d=n.custom_models;
+void 0===d&&console.error("[model-selector] /v2/agent/model-profiles returned no custom_models field. The backend is older than this client;
+ Custom will be hidden until it is deployed.");
+let u=null!=(a=n.default_profile)?a:null,c=ew(u)?u:ex;
+return{profiles:i.length>0?i:ec,defaultProfile:c,customModels:(null!=d?d:[]).map(e=>({value:e.model_id,label:e.label,locked:e.locked})),customModelsGated:!0===n.custom_models_gated,regionDenials:r}}
+function eN(e){ej=e,localStorage.setItem("phylo-model-profile",e)}
+function eM(){let e=(0,i.i)();
+return{legacyEnabled:!0===e.features.showModelSelector,profileEnabled:!0===e.features.showModelProfileSelector}}
+function eS(){return eM().legacyEnabled}
+function eC(){return eM().profileEnabled}
+function e_(){let{legacyEnabled:e,profileEnabled:l}=eM();
+if(!e)return;
+let a=localStorage.getItem(ep);
+return a&&a!==eh?ee.some(e=>e.value===a)||void 0!==el[a]?a:(localStorage.removeItem(ep),l?void 0:em):l?void 0:em}
+function eF(e){let l=ee.find(l=>l.value===e);
+if(l)return l.label;
+let a=el[e];
+return a||("gpt-6-astra-max"===e?"GPT-6 Astra Max":e.startsWith("openrouter/")?e.replace("openro
+---- model-profiles @3178231 ----
+ion ek(e){return!!e&&(ec.some(l=>l.value===e)||et(e))}
+function ew(e){return ec.some(l=>l.value===e)}
+async 
+function ey(e){var l,a;
+let t="".concat(o.JR,"/v2/agent/model-profiles").concat(e?"?existing_session=true":""),s=await (0,o.nr)(t,{cache:"no-store"});
+if(!s.ok)throw Error("Failed to fetch model profile metadata");
+let n=ed.parse(await s.json()),r=n.disabled_models,i=(null!=(l=n.profiles)?l:[]).filter(e=>ew(e.profile_id)&&!eu.has(e.profile_id)).map(e=>({value:e.profile_id,label:eg[e.profile_id],multimodal:e.multimodal})),d=n.custom_models;
+void 0===d&&console.error("[model-selector] /v2/agent/model-profiles returned no custom_models field. The backend is older than this client;
+ Custom will be hidden until it is deployed.");
+let u=null!=(a=n.default_profile)?a:null,c=ew(u)?u:ex;
+return{profiles:i.length>0?i:ec,defaultProfile:c,customModels:(null!=d?d:[]).map(e=>({value:e.model_id,label:e.label,locked:e.locked})),customModelsGated:!0===n.custom_models_gated,regionDenials:r}}
+function eN(e){ej=e,localStorage.setItem("phylo-model-profile",e)}
+function eM(){let e=(0,i.i)();
+return{legacyEnabled:!0===e.features.showModelSelector,profileEnabled:!0===e.features.showModelProfileSelector}}
+function eS(){return eM().legacyEnabled}
+function eC(){return eM().profileEnabled}
+function e_(){let{legacyEnabled:e,profileEnabled:l}=eM();
+if(!e)return;
+let a=localStorage.getItem(ep);
+return a&&a!==eh?ee.some(e=>e.value===a)||void 0!==el[a]?a:(localStorage.removeItem(ep),l?void 0:em):l?void 0:em}
+function eF(e){let l=ee.find(l=>l.value===e);
+if(l)return l.label;
+let a=el[e];
+return a||("gpt-6-astra-max"===e?"GPT-6 Astra Max":e.startsWith("openrouter/")?e.replace("openrouter/","").split("/").pop()||"OpenRouter":e.startsWith("fireworks/")?e.replace("fireworks/","").split("/").pop()||"Fireworks":e)}let eL={"fireworks/kimi-k3":"Kimi K3","claude-opus-5-5":"Claude Opus 5.5","claude-opus-5":"Claude Opus 5","gpt-6.1-sol":"GPT 6.1 Sol","gpt-6.1-sol-1m":"GPT 6.1 Sol 1M","gpt-6-sol":"GPT 6 Sol","gpt-5.6":"GPT 5.6 Sol","claude-opus-4-8":"Claude Opus 4.8","claude-sonnet-5":"Claude Sonnet 5","claude-sonnet-5-5":"C
+---- model-profiles @3180699 ----
+imi K2.5","bedrock/minimax.minimax-m2.5":"MiniMax M2.5"};
+
+function eI(e){var l;
+let a=e.trim().replace(ev,""),t=eL[a];
+if(t)return t;
+let s=null==(l=ee.find(e=>e.value===a))?void 0:l.label;
+if(s)return s.replace(/^(?:Fireworks|OpenRouter|Bedrock)\s+/i,"");
+let n=eF(a);
+return(n.split("/").pop()||n).replace(/^(?:Fireworks|OpenRouter|Bedrock)\s+/i,"").replace(/[_-]+/g," ").replace(/\b\w/g,e=>e.toUpperCase())}
+function eP(e){return et(e)?"Custom":eg[e]}
+function eG(){if(eC())return ej}
+function eO(e){let{allowNoOverride:l,onModelChange:a}=e,r=l?eh:em,[o,i]=(0,s.useState)(r),{data:u=ef}=(0,n.I)({queryKey:["model-profiles","new-session"],queryFn:()=>ey(!1),select:e=>e.regionDenials});
+(0,s.useEffect)(()=>{let e=localStorage.getItem(ep);
+if(l&&(!e||e===eh))return void i(eh);
+e&&(ee.some(l=>l.value===e)||void 0!==el[e])?i(e):e&&(localStorage.removeItem(ep),i(r))},[l,r]);
+let c=o===eh?"No override":eF(o);
+return(0,t.jsxs)("div",{className:"hidden sm:flex items-center gap-1.5","data-testid":"model-selector",children:[(0,t.jsx)("span",{className:"text-xs text-muted-foreground font-medium",children:"Model:"}),(0,t.jsxs)(d.l6,{value:o,onValueChange:e=>{if(i(e),e===eh){localStorage.removeItem(ep),null==a||a("");
+return}localStorage.setItem(ep,e),null==a||a(e)},children:[(0,t.jsx)(d.bq,{className:"h-7 w-[140px] text-xs border-dashed",children:(0,t.jsx)(d.yv,{children:c})}),(0,t.jsxs)(d.gC,{children:[l&&(0,t.jsx)(d.eb,{value:eh,className:"cursor-pointer text-xs",children:"No override"}),ee.map(e=>(0,t.jsx)(eo,{reason:u[e.value],children:(0,t.jsx)(d.eb,{value:e.value,disabled:void 0!==u[e.value],className:"cursor-pointer text-xs",children:e.label})},e.value))]})]})]})}
+function eT(e){var l,a,n,r,o,d,g,v;
+let{onModelProfileChange:b,selectedModelProfile:j,selectedModelMultimodal:k,disabled:w=!1,disabledReason:y,persistModelProfileSelection:N=!0,showDevOverride:M,runningModelLabel:S}=e,C=ek(null!=j?j:null)?j:null,_=void 0!==j,[F,L]=(0,s.useState)(()=>null!=C?C:ex),[I,P]=(0,s.useState)(ec),[G,O]=(0,s.useState)(!1),[A,K]=(0,s.useState)(null),B=(0,m.c)("modelSelector"),[E,H]=(0,s.useState)(!1),[U,q]=(0,
+
+==============================================================================
+[E. iteration / limits / credits 额度字段]
+==============================================================================
+---- daily_remaining @6744 ----
+eturn t.json()}},20106:(e,t,n)=>{n.d(t,{J:()=>r,L:()=>a});
+let a="phylo:pro-upgrade-interval";
+
+function r(e){window.localStorage.setItem(a,e)}},24039:(e,t,n)=>{n.d(t,{C:()=>m,CP:()=>p,Db:()=>d,Rx:()=>o,Zq:()=>i,aF:()=>r,h2:()=>h,jc:()=>a,rg:()=>f,vE:()=>u,wB:()=>s});
+let a=100,r=10,i=500,o=5e4,s=[500,2e3,5e3,1e4,2e4,3e4,5e4],l=/^\d+$/,c=/^-\s*\d+(\.\d*)?$/;
+
+function u(e){return Math.ceil(Math.round(e*r*10)/10)}
+function d(e,t){return e%a!=0?"notWholeDollars":e<i?"belowMinimum":e>o?"aboveMaximum":e>t.daily_remaining_cents?"aboveDailyCap":e>t.monthly_remaining_cents?"aboveMonthlyCap":null}
+function f(e){let t=s.filter(t=>null===d(t,e)),n=t.includes(1e4)?1e4:t.at(-1);
+return void 0===n?{kind:"custom",draft:""}:{kind:"preset",cents:n}}
+function m(e,t){return"preset"===e.kind&&null!==d(e.cents,t)?f(t):e}
+function h(e,t){if("custom"===e.kind)return function(e,t){let n=e.trim();
+if(""===n)return{kind:"invalid",reason:"empty"};
+if(c.test(n))return{kind:"invalid",reason:"belowMinimum"};
+if(!l.test(n))return{kind:"invalid",reason:"notWholeDollars"};
+let r=Number(n)*a,i=d(r,t);
+return null===i?{kind:"valid",cents:r}:{kind:"invalid",reason:i}}(e.draft,t);
+let n=d(e.cents,t);
+return null===n?{kind:"valid",cents:e.cents}:{kind:"invalid",reason:n}}
+function p(e){return e.monthly_remaining_cents<i?"monthly":"daily"}},25716:(e,t,n)=>{n.d(t,{IN:()=>o,S0:()=>l,XU:()=>c,Yb:()=>d,bj:()=>f,gi:()=>s,tA:()=>a,uU:()=>u});
+let a=["daily","weekly","monthly"],r={daily:"day",weekly:"week",monthly:"month"},i={daily:"Daily",weekly:"Weekly",monthly:"Monthly"};
+
+function o(e){var t;
+return null!=(t=r[e])?t:r.daily}
+function s(e){var t;
+return null!=(t=i[e])?t:i.daily}
+function l(e){let t=a.filter(t=>null!=e[t]).map(t=>"".concat
+---- daily_remaining @21124 ----
+).nullable(),amount_cents:a.ai().int(),credits:a.ai().int(),purchased_at:l,expires_at:l}),u=a.k5(["llm","compute","hpc","other"]).catch(e=>{let{input:t}=e;
+return(0,i.PS)({name:"prepaid_credits.unknown_usage_source",category:"billing",level:"error",data:{source:"string"==typeof t?t:String(t)}}),"other"}),d=a.Ik({id:a.Yj(),occurred_at:l,amount_cents:a.ai().int()}),f=a.gM("type",[d.extend({type:a.eu("purchase")}),d.extend({type:a.eu("adjustment")}),d.extend({type:a.eu("usage"),source:u})]),m=a.Ik({daily_remaining_cents:a.ai().int(),monthly_remaining_cents:a.ai().int(),max_purchase_cents:a.ai().int()}),h=a.Ik({balance_cents:a.ai().int(),purchases:a.YO(c),recent_activity:a.YO(f),allowance:m,can_purchase:a.zM()}),p=a.Ik({checkout_url:a.Yj().url().refine(e=>"https:"===new URL(e).protocol,"checkout_url must be https")}),y=["prepaid-credits"];
+
+function g(e){return[...y,e]}
+function b(e,t){let n=new URLSearchParams({org_id:t});
+return"".concat(r.JR,"/").concat(e,"?").concat(n.toString())}
+async 
+function w(e){return e.json().then(e=>"string"==typeof(null==e?void 0:e.detail)?e.detail:void 0).catch(()=>void 0)}
+async 
+function x(e){let t=await (0,r.nr)(b(o,e));
+if(404===t.status)return null;
+if(!t.ok)throw Error("Failed to load prepaid credits: ".concat(t.status));
+let n=h.safeParse(await t.json());
+if(!n.success)throw Error("Invalid prepaid credits response");
+return n.data}
+async 
+function j(e,t){let n=await (0,r.nr)(b("".concat(o,"/checkout"),e),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount_cents:t})});
+if(!n.ok){var a;
+throw Error(null!=(a=await w(n))?a:"Failed to start checkout: ".concat(n.status))}let i=p.safeParse(await n.json());
+if(!i.success)throw Er
+---- daily_remaining @3162322 ----
+ush([[2164],{8792:(e,l,a)=>{a.d(l,{Cp:()=>f,TF:()=>m,Wu:()=>o,ZM:()=>s,ZU:()=>r,in:()=>p,oJ:()=>d,u5:()=>u,wr:()=>c,xG:()=>n});
+let t=["pro","pro_team"],s="chat.prepaidLimitWall",n=2e5,r=1e6;
+
+function o(e,l){return e&&t.includes(l)}let i=new Set(["admin","owner"]);
+
+function d(e){let{prepaidEnabled:l,sessionOrgId:a,activeOrgId:t,sessionOrgRole:s,activeOrgTier:n}=e;
+return o(l,n)&&a===t&&void 0!==s&&i.has(s)}
+function u(e){return e.max_purchase_cents>=500?null:e.monthly_remaining_cents<500?"monthly":e.daily_remaining_cents<500?"daily":null}
+function c(e,l){if(!e)return"askAdmin";
+switch(l){case"daily":return"dailyCap";
+case"monthly":return"monthlyCap";
+case null:return"getCredits";
+default:throw Error("Unknown purchase cap: ".concat(JSON.stringify(l)))}}
+function m(e){return new Date(Date.UTC(e.getUTCFullYear(),e.getUTCMonth()+1,1))}
+function p(e){return new Date(Date.UTC(e.getUTCFullYear(),e.getUTCMonth(),e.getUTCDate()+1))}
+function f(e){let l=Math.max(1,Math.ceil(e/60));
+return{hours:Math.floor(l/60),minutes:l%60}}},61723:(e,l,a)=>{a.d(l,{Av:()=>b,Dk:()=>p,FD:()=>f,II:()=>x,KB:()=>t,RZ:()=>h,Ws:()=>s,_u:()=>g,aM:()=>u,j4:()=>c,lH:()=>d,n3:()=>v,pm:()=>n,vK:()=>j,wM:()=>m});
+let t="/settings?section=billing",s="Pro unlocks this model and the other locked custom models.",n="custom:",r="text-[hsl(var(--primary-text))]",o="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 group-data-[highlighted]:opacity-100",i="shrink-0 ".concat(r),d="h-4 w-4 ".concat(i),u="h-3.5 w-3.5 ".concat(i," ").concat(o),c="shrink-0 text-[11px] font-medium leading-4 ".concat(r," underline underline-offset-2 ").concat(o),m="truncate text-muted-foreground group-hover:text-popover-foreground group-focus
+---- daily_remaining @3294438 ----
+mibold text-foreground",children:i?"You've used up your daily usage.":"You've reached your ".concat(b[c]," usage limit.")}),(0,l.jsxs)("div",{className:"text-sm text-muted-foreground",children:[i&&"Upgrade to Pro to get 10\xd7 usage, or ",d]})]}),i&&(0,l.jsxs)(f.$,{size:"sm",className:"shrink-0 bg-primary text-primary-foreground hover:bg-primary/70",onClick:()=>s.push("/settings"),children:[(0,l.jsx)(h.A,{className:"h-3.5 w-3.5 mr-1"}),"Upgrade to Pro"]})]})}var j=n(88598),y=n(8933);
+let N=j.Ik({daily_remaining_cents:j.ai().int(),monthly_remaining_cents:j.ai().int(),max_purchase_cents:j.ai().int()}),k=j.Ik({allowance:N});
+
+function C(e){return["billing","prepaid-allowance",e]}
+async 
+function S(e){let t=new URLSearchParams({org_id:e}),n=await (0,y.nr)("".concat(y.JR,"/billing/prepaid-credits?").concat(t.toString()));
+if(404===n.status)return null;
+if(!n.ok)throw Error("Failed to load prepaid credits: ".concat(n.status));
+let l=k.safeParse(await n.json());
+if(!l.success)throw Error("Invalid prepaid credits response");
+return l.data.allowance}var A=n(8792);
+
+function E(e){let{pricingTier:t,timezone:n,limits:a}=e,r=(0,d._P)(u.WM);
+return(0,A.Wu)(r,t)?(0,l.jsx)(M,{timezone:n}):(0,l.jsx)(w,{pricingTier:t,timezone:n,limits:a})}
+function _(e){let{pricingTier:t}=e,n=(0,d._P)(u.WM);
+return(0,A.Wu)(n,t)?(0,l.jsx)(T,{}):null}
+function T(){let e=(0,o.c)(A.ZM);
+return"getCredits"!==R()?null:(0,l.jsx)("span",{className:"text-xs text-muted-foreground","data-testid":"prepaid-send-hint",children:e("draftStaysHere")})}
+function R(){var e;
+let{paymentRequired:t}=(0,x.d)(),{currentOrgId:n,hasOrgAdminRole:l,isOwner:r}=(0,m.Z)(),s=null!=(e=null==t?void 0:t.can_purchase)?e:l||r,{data:i}=(0,a.I)({queryKey:C(n),que
+---- monthly_remaining @6786 ----
+()=>r,L:()=>a});
+let a="phylo:pro-upgrade-interval";
+
+function r(e){window.localStorage.setItem(a,e)}},24039:(e,t,n)=>{n.d(t,{C:()=>m,CP:()=>p,Db:()=>d,Rx:()=>o,Zq:()=>i,aF:()=>r,h2:()=>h,jc:()=>a,rg:()=>f,vE:()=>u,wB:()=>s});
+let a=100,r=10,i=500,o=5e4,s=[500,2e3,5e3,1e4,2e4,3e4,5e4],l=/^\d+$/,c=/^-\s*\d+(\.\d*)?$/;
+
+function u(e){return Math.ceil(Math.round(e*r*10)/10)}
+function d(e,t){return e%a!=0?"notWholeDollars":e<i?"belowMinimum":e>o?"aboveMaximum":e>t.daily_remaining_cents?"aboveDailyCap":e>t.monthly_remaining_cents?"aboveMonthlyCap":null}
+function f(e){let t=s.filter(t=>null===d(t,e)),n=t.includes(1e4)?1e4:t.at(-1);
+return void 0===n?{kind:"custom",draft:""}:{kind:"preset",cents:n}}
+function m(e,t){return"preset"===e.kind&&null!==d(e.cents,t)?f(t):e}
+function h(e,t){if("custom"===e.kind)return function(e,t){let n=e.trim();
+if(""===n)return{kind:"invalid",reason:"empty"};
+if(c.test(n))return{kind:"invalid",reason:"belowMinimum"};
+if(!l.test(n))return{kind:"invalid",reason:"notWholeDollars"};
+let r=Number(n)*a,i=d(r,t);
+return null===i?{kind:"valid",cents:r}:{kind:"invalid",reason:i}}(e.draft,t);
+let n=d(e.cents,t);
+return null===n?{kind:"valid",cents:e.cents}:{kind:"invalid",reason:n}}
+function p(e){return e.monthly_remaining_cents<i?"monthly":"daily"}},25716:(e,t,n)=>{n.d(t,{IN:()=>o,S0:()=>l,XU:()=>c,Yb:()=>d,bj:()=>f,gi:()=>s,tA:()=>a,uU:()=>u});
+let a=["daily","weekly","monthly"],r={daily:"day",weekly:"week",monthly:"month"},i={daily:"Daily",weekly:"Weekly",monthly:"Monthly"};
+
+function o(e){var t;
+return null!=(t=r[e])?t:r.daily}
+function s(e){var t;
+return null!=(t=i[e])?t:i.daily}
+function l(e){let t=a.filter(t=>null!=e[t]).map(t=>"".concat(e[t].toLocaleString()," / ").concat(r[t])
+---- monthly_remaining @7504 ----
+set"===e.kind&&null!==d(e.cents,t)?f(t):e}
+function h(e,t){if("custom"===e.kind)return function(e,t){let n=e.trim();
+if(""===n)return{kind:"invalid",reason:"empty"};
+if(c.test(n))return{kind:"invalid",reason:"belowMinimum"};
+if(!l.test(n))return{kind:"invalid",reason:"notWholeDollars"};
+let r=Number(n)*a,i=d(r,t);
+return null===i?{kind:"valid",cents:r}:{kind:"invalid",reason:i}}(e.draft,t);
+let n=d(e.cents,t);
+return null===n?{kind:"valid",cents:e.cents}:{kind:"invalid",reason:n}}
+function p(e){return e.monthly_remaining_cents<i?"monthly":"daily"}},25716:(e,t,n)=>{n.d(t,{IN:()=>o,S0:()=>l,XU:()=>c,Yb:()=>d,bj:()=>f,gi:()=>s,tA:()=>a,uU:()=>u});
+let a=["daily","weekly","monthly"],r={daily:"day",weekly:"week",monthly:"month"},i={daily:"Daily",weekly:"Weekly",monthly:"Monthly"};
+
+function o(e){var t;
+return null!=(t=r[e])?t:r.daily}
+function s(e){var t;
+return null!=(t=i[e])?t:i.daily}
+function l(e){let t=a.filter(t=>null!=e[t]).map(t=>"".concat(e[t].toLocaleString()," / ").concat(r[t]));
+return t.length>0?t.join(" \xb7 "):"No limits"}
+function c(e,t){let n=new Date(e);
+if(Number.isNaN(n.getTime()))return"";
+let a={month:"short",day:"numeric",hour:"numeric",minute:"2-digit"};
+try{return n.toLocaleString(void 0,{...a,timeZone:t})}catch(e){return n.toLocaleString(void 0,a)}}
+function u(e){let t=(null!=e?e:[]).filter(e=>e.credit_usage>=e.limit);
+if(0!==t.length)return t.reduce((e,t)=>new Date(t.resets_at)>new Date(e.resets_at)?t:e)}let d=0x80000000-1;
+
+function f(e){let t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:Date.now(),n=(null!=e?e:[]).map(e=>new Date(e.resets_at).getTime()-t).filter(e=>Number.isFinite(e)&&e>0);
+return n.length>0?Math.min(...n):void 0}},51910:(e,t,n)=>{n.d(t,{LJ:()=>a,
+---- monthly_remaining @21159 ----
+t(),credits:a.ai().int(),purchased_at:l,expires_at:l}),u=a.k5(["llm","compute","hpc","other"]).catch(e=>{let{input:t}=e;
+return(0,i.PS)({name:"prepaid_credits.unknown_usage_source",category:"billing",level:"error",data:{source:"string"==typeof t?t:String(t)}}),"other"}),d=a.Ik({id:a.Yj(),occurred_at:l,amount_cents:a.ai().int()}),f=a.gM("type",[d.extend({type:a.eu("purchase")}),d.extend({type:a.eu("adjustment")}),d.extend({type:a.eu("usage"),source:u})]),m=a.Ik({daily_remaining_cents:a.ai().int(),monthly_remaining_cents:a.ai().int(),max_purchase_cents:a.ai().int()}),h=a.Ik({balance_cents:a.ai().int(),purchases:a.YO(c),recent_activity:a.YO(f),allowance:m,can_purchase:a.zM()}),p=a.Ik({checkout_url:a.Yj().url().refine(e=>"https:"===new URL(e).protocol,"checkout_url must be https")}),y=["prepaid-credits"];
+
+function g(e){return[...y,e]}
+function b(e,t){let n=new URLSearchParams({org_id:t});
+return"".concat(r.JR,"/").concat(e,"?").concat(n.toString())}
+async 
+function w(e){return e.json().then(e=>"string"==typeof(null==e?void 0:e.detail)?e.detail:void 0).catch(()=>void 0)}
+async 
+function x(e){let t=await (0,r.nr)(b(o,e));
+if(404===t.status)return null;
+if(!t.ok)throw Error("Failed to load prepaid credits: ".concat(t.status));
+let n=h.safeParse(await t.json());
+if(!n.success)throw Error("Invalid prepaid credits response");
+return n.data}
+async 
+function j(e,t){let n=await (0,r.nr)(b("".concat(o,"/checkout"),e),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount_cents:t})});
+if(!n.ok){var a;
+throw Error(null!=(a=await w(n))?a:"Failed to start checkout: ".concat(n.status))}let i=p.safeParse(await n.json());
+if(!i.success)throw Error("Invalid checkout response");
+re
+---- monthly_remaining @3162282 ----
+ckChunk_N_E=self.webpackChunk_N_E||[]).push([[2164],{8792:(e,l,a)=>{a.d(l,{Cp:()=>f,TF:()=>m,Wu:()=>o,ZM:()=>s,ZU:()=>r,in:()=>p,oJ:()=>d,u5:()=>u,wr:()=>c,xG:()=>n});
+let t=["pro","pro_team"],s="chat.prepaidLimitWall",n=2e5,r=1e6;
+
+function o(e,l){return e&&t.includes(l)}let i=new Set(["admin","owner"]);
+
+function d(e){let{prepaidEnabled:l,sessionOrgId:a,activeOrgId:t,sessionOrgRole:s,activeOrgTier:n}=e;
+return o(l,n)&&a===t&&void 0!==s&&i.has(s)}
+function u(e){return e.max_purchase_cents>=500?null:e.monthly_remaining_cents<500?"monthly":e.daily_remaining_cents<500?"daily":null}
+function c(e,l){if(!e)return"askAdmin";
+switch(l){case"daily":return"dailyCap";
+case"monthly":return"monthlyCap";
+case null:return"getCredits";
+default:throw Error("Unknown purchase cap: ".concat(JSON.stringify(l)))}}
+function m(e){return new Date(Date.UTC(e.getUTCFullYear(),e.getUTCMonth()+1,1))}
+function p(e){return new Date(Date.UTC(e.getUTCFullYear(),e.getUTCMonth(),e.getUTCDate()+1))}
+function f(e){let l=Math.max(1,Math.ceil(e/60));
+return{hours:Math.floor(l/60),minutes:l%60}}},61723:(e,l,a)=>{a.d(l,{Av:()=>b,Dk:()=>p,FD:()=>f,II:()=>x,KB:()=>t,RZ:()=>h,Ws:()=>s,_u:()=>g,aM:()=>u,j4:()=>c,lH:()=>d,n3:()=>v,pm:()=>n,vK:()=>j,wM:()=>m});
+let t="/settings?section=billing",s="Pro unlocks this model and the other locked custom models.",n="custom:",r="text-[hsl(var(--primary-text))]",o="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 group-data-[highlighted]:opacity-100",i="shrink-0 ".concat(r),d="h-4 w-4 ".concat(i),u="h-3.5 w-3.5 ".concat(i," ").concat(o),c="shrink-0 text-[11px] font-medium leading-4 ".concat(r," underline underline-offset-2 ").concat(o),m="truncate text-muted-foreground group-h
+---- monthly_remaining @3294473 ----
+"You've used up your daily usage.":"You've reached your ".concat(b[c]," usage limit.")}),(0,l.jsxs)("div",{className:"text-sm text-muted-foreground",children:[i&&"Upgrade to Pro to get 10\xd7 usage, or ",d]})]}),i&&(0,l.jsxs)(f.$,{size:"sm",className:"shrink-0 bg-primary text-primary-foreground hover:bg-primary/70",onClick:()=>s.push("/settings"),children:[(0,l.jsx)(h.A,{className:"h-3.5 w-3.5 mr-1"}),"Upgrade to Pro"]})]})}var j=n(88598),y=n(8933);
+let N=j.Ik({daily_remaining_cents:j.ai().int(),monthly_remaining_cents:j.ai().int(),max_purchase_cents:j.ai().int()}),k=j.Ik({allowance:N});
+
+function C(e){return["billing","prepaid-allowance",e]}
+async 
+function S(e){let t=new URLSearchParams({org_id:e}),n=await (0,y.nr)("".concat(y.JR,"/billing/prepaid-credits?").concat(t.toString()));
+if(404===n.status)return null;
+if(!n.ok)throw Error("Failed to load prepaid credits: ".concat(n.status));
+let l=k.safeParse(await n.json());
+if(!l.success)throw Error("Invalid prepaid credits response");
+return l.data.allowance}var A=n(8792);
+
+function E(e){let{pricingTier:t,timezone:n,limits:a}=e,r=(0,d._P)(u.WM);
+return(0,A.Wu)(r,t)?(0,l.jsx)(M,{timezone:n}):(0,l.jsx)(w,{pricingTier:t,timezone:n,limits:a})}
+function _(e){let{pricingTier:t}=e,n=(0,d._P)(u.WM);
+return(0,A.Wu)(n,t)?(0,l.jsx)(T,{}):null}
+function T(){let e=(0,o.c)(A.ZM);
+return"getCredits"!==R()?null:(0,l.jsx)("span",{className:"text-xs text-muted-foreground","data-testid":"prepaid-send-hint",children:e("draftStaysHere")})}
+function R(){var e;
+let{paymentRequired:t}=(0,x.d)(),{currentOrgId:n,hasOrgAdminRole:l,isOwner:r}=(0,m.Z)(),s=null!=(e=null==t?void 0:t.can_purchase)?e:l||r,{data:i}=(0,a.I)({queryKey:C(n),queryFn:()=>S(n),enabled:s&&""!==n,sta
+---- credit_usage @8320 ----
+)?t:r.daily}
+function s(e){var t;
+return null!=(t=i[e])?t:i.daily}
+function l(e){let t=a.filter(t=>null!=e[t]).map(t=>"".concat(e[t].toLocaleString()," / ").concat(r[t]));
+return t.length>0?t.join(" \xb7 "):"No limits"}
+function c(e,t){let n=new Date(e);
+if(Number.isNaN(n.getTime()))return"";
+let a={month:"short",day:"numeric",hour:"numeric",minute:"2-digit"};
+try{return n.toLocaleString(void 0,{...a,timeZone:t})}catch(e){return n.toLocaleString(void 0,a)}}
+function u(e){let t=(null!=e?e:[]).filter(e=>e.credit_usage>=e.limit);
+if(0!==t.length)return t.reduce((e,t)=>new Date(t.resets_at)>new Date(e.resets_at)?t:e)}let d=0x80000000-1;
+
+function f(e){let t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:Date.now(),n=(null!=e?e:[]).map(e=>new Date(e.resets_at).getTime()-t).filter(e=>Number.isFinite(e)&&e>0);
+return n.length>0?Math.min(...n):void 0}},51910:(e,t,n)=>{n.d(t,{LJ:()=>a,vY:()=>r});
+let a={monthly:{standard:100,academic:50},annual:{standard:1e3,academic:500}};
+
+function r(e){let t=Math.ceil(100*e/12)/100;
+return"$".concat(t.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}))}},54262:(e,t,n)=>{n.d(t,{$A:()=>d,$V:()=>o,H:()=>l,Ig:()=>s,Nz:()=>i,WM:()=>c,_I:()=>a,gG:()=>r,s4:()=>u});
+let a="is_file_upload_ui_disabled",r="is_public_api_org_enabled",i="composer-suggestion",o="enable-general-subagents",s="enable-html-decks",l="product-nps",c="prepaid-credits",u="credit-queue-removal",d="session-search"},60399:(e,t,n)=>{n.d(t,{_P:()=>f}),n(86715);
+var a=n(20630),r=n(86270),i=n(8933),o=n(66187),s=n(88598);
+let l=s.Ik({key:s.Yj(),value:s.KC([s.zM(),s.Yj()]),reason:s.Yj()}),c=s.Ik({flags:s.g1(l),evaluated_at:s.Yj()});
+
+async 
+function u(){let e=await (0,i.nr)("".concat
+
+==============================================================================
+[F. hpc 相关 skill id / nextflow-from-analysis]
+==============================================================================
+---- skill_[0-9a-f]{16,} @3629580 ----
+DebugIdIdentifier="sentry-dbid-5b756acd-fae8-442f-969a-58a42175385f")}catch(e){}}(),(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[4944],{995:(e,t,s)=>{"use strict";
+
+function a(e){return!0===e.shared_results_enabled}s.d(t,{f:()=>a})},1100:(e,t,s)=>{"use strict";
+s.d(t,{HM:()=>i,HZ:()=>p,S0:()=>x,V$:()=>h,a9:()=>c,aG:()=>u,zJ:()=>d});
+var a=s(88598),n=s(8933),r=s(66187);
+let i={moduleAuthor:"skill_a17672704d3aebe3732a6019c9abf454",fromAnalysis:"skill_3b0f28f5e91e373bd891d0fcc1078bde",hpcValidate:"skill_d4b0864d45f94e9f8e11e696a7908ea5"},l=a.Ik({pipelines:a.YO(a.Ik({name:a.Yj(),pipeline_url:a.Yj(),description:a.Yj(),revision:a.Yj(),documentation_url:a.Yj().url(),required_inputs:a.YO(a.Yj()).default([]),generated_outputs:a.YO(a.Yj()).default([]),dag:a.Ik({nodes:a.YO(a.Ik({name:a.Yj(),label:a.Yj()})),edges:a.YO(a.PV([a.Yj(),a.Yj()]))}).nullable()}))}),o=a.Ik({source:a.Yj().url(),git_sha:a.Yj(),components:a.YO(a.Ik({kind:a.k5(["module","subworkflow"]),name:a.Yj(),process:a.Yj(),path:a.Yj(),description:a.Yj(),keywords:a.YO(a.Yj())}))});
+
+function c(e){let t=e.replace(/\//g,"_");
+return"https://nf-co.re/modules/".concat(encodeURIComponent(t))}let d={queryKey:["pipeline-module-index",i.moduleAuthor],queryFn:m,staleTime:18e5,gcTime:36e5};
+
+async 
+function u(){let e=await (0,n.nr)("".concat(n.JR,"/v2/pipelines/catalog"));
+if(!e.ok)throw await (0,r.DZ)(e,"Could not load pipelines");
+return 
+---- skill_[0-9a-f]{16,} @3629634 ----
+-58a42175385f")}catch(e){}}(),(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[4944],{995:(e,t,s)=>{"use strict";
+
+function a(e){return!0===e.shared_results_enabled}s.d(t,{f:()=>a})},1100:(e,t,s)=>{"use strict";
+s.d(t,{HM:()=>i,HZ:()=>p,S0:()=>x,V$:()=>h,a9:()=>c,aG:()=>u,zJ:()=>d});
+var a=s(88598),n=s(8933),r=s(66187);
+let i={moduleAuthor:"skill_a17672704d3aebe3732a6019c9abf454",fromAnalysis:"skill_3b0f28f5e91e373bd891d0fcc1078bde",hpcValidate:"skill_d4b0864d45f94e9f8e11e696a7908ea5"},l=a.Ik({pipelines:a.YO(a.Ik({name:a.Yj(),pipeline_url:a.Yj(),description:a.Yj(),revision:a.Yj(),documentation_url:a.Yj().url(),required_inputs:a.YO(a.Yj()).default([]),generated_outputs:a.YO(a.Yj()).default([]),dag:a.Ik({nodes:a.YO(a.Ik({name:a.Yj(),label:a.Yj()})),edges:a.YO(a.PV([a.Yj(),a.Yj()]))}).nullable()}))}),o=a.Ik({source:a.Yj().url(),git_sha:a.Yj(),components:a.YO(a.Ik({kind:a.k5(["module","subworkflow"]),name:a.Yj(),process:a.Yj(),path:a.Yj(),description:a.Yj(),keywords:a.YO(a.Yj())}))});
+
+function c(e){let t=e.replace(/\//g,"_");
+return"https://nf-co.re/modules/".concat(encodeURIComponent(t))}let d={queryKey:["pipeline-module-index",i.moduleAuthor],queryFn:m,staleTime:18e5,gcTime:36e5};
+
+async 
+function u(){let e=await (0,n.nr)("".concat(n.JR,"/v2/pipelines/catalog"));
+if(!e.ok)throw await (0,r.DZ)(e,"Could not load pipelines");
+return l.parse(await e.json())}
+async 
+function m(){let e=encod
+---- skill_[0-9a-f]{16,} @3629687 ----
+self.webpackChunk_N_E||[]).push([[4944],{995:(e,t,s)=>{"use strict";
+
+function a(e){return!0===e.shared_results_enabled}s.d(t,{f:()=>a})},1100:(e,t,s)=>{"use strict";
+s.d(t,{HM:()=>i,HZ:()=>p,S0:()=>x,V$:()=>h,a9:()=>c,aG:()=>u,zJ:()=>d});
+var a=s(88598),n=s(8933),r=s(66187);
+let i={moduleAuthor:"skill_a17672704d3aebe3732a6019c9abf454",fromAnalysis:"skill_3b0f28f5e91e373bd891d0fcc1078bde",hpcValidate:"skill_d4b0864d45f94e9f8e11e696a7908ea5"},l=a.Ik({pipelines:a.YO(a.Ik({name:a.Yj(),pipeline_url:a.Yj(),description:a.Yj(),revision:a.Yj(),documentation_url:a.Yj().url(),required_inputs:a.YO(a.Yj()).default([]),generated_outputs:a.YO(a.Yj()).default([]),dag:a.Ik({nodes:a.YO(a.Ik({name:a.Yj(),label:a.Yj()})),edges:a.YO(a.PV([a.Yj(),a.Yj()]))}).nullable()}))}),o=a.Ik({source:a.Yj().url(),git_sha:a.Yj(),components:a.YO(a.Ik({kind:a.k5(["module","subworkflow"]),name:a.Yj(),process:a.Yj(),path:a.Yj(),description:a.Yj(),keywords:a.YO(a.Yj())}))});
+
+function c(e){let t=e.replace(/\//g,"_");
+return"https://nf-co.re/modules/".concat(encodeURIComponent(t))}let d={queryKey:["pipeline-module-index",i.moduleAuthor],queryFn:m,staleTime:18e5,gcTime:36e5};
+
+async 
+function u(){let e=await (0,n.nr)("".concat(n.JR,"/v2/pipelines/catalog"));
+if(!e.ok)throw await (0,r.DZ)(e,"Could not load pipelines");
+return l.parse(await e.json())}
+async 
+function m(){let e=encodeURIComponent("references/nf-core-index.json"),t=awai
+---- nextflow-from-analysis @3631445 ----
+uide, ask me for the required inputs and analysis goals, and confirm the configuration before submitting the run.")}
+function h(e){return"Help me use the nf-core ".concat(e.kind," ").concat(e.name," (").concat(e.path,") in a Nextflow pipeline. ").concat(e.description," Explain its inputs and outputs, then help me configure it for my analysis.")}let x="Help me build a custom Nextflow pipeline using nextflow-from-analysis. Ask me about my analysis or notebook, input data, desired outputs, and validation level, then guide me through the plan for approval."},1754:(e,t,s)=>{"use strict";
+s.d(t,{G:()=>i});
+var a=s(50379),n=s(86715),r=s(47473);
+
+function i(){let[e,t]=(0,n.useState)(null),s=(0,n.useCallback)(e=>new Promise(s=>{t({...e,resolve:s})}),[]),i=(0,n.useCallback)(()=>{null==e||e.resolve(!0),t(null)},[e]),l=(0,n.useCallback)(()=>{null==e||e.resolve(!1),t(null)},[e]);
+return{confirm:s,ConfirmDialog:(0,n.useCallback)(()=>{if(!e)return null;
+let{title:t,description:s,confirmLabel:n="Confirm",cancelLabel:o="Cancel",variant:c="default"}=e;
+return(0,a.jsx)(r.Lt,{open:!0,onOpenChange:e=>!e&&l(),children:(0,a.jsxs)(r.EO,{children:[(0,a.jsxs)(r.wd,{children:[(0,a.jsx)(r.r7,{children:t}),(0,a.jsx)(r.$v,{children:s})]}),(0,a.jsxs)(r.ck,{children:[(0,a.jsx)(r.Zr,{onClick:l,children:o}),(0,a.jsx)(r.Rx,{onClick:i,className:"destructive"===c?"bg-destructive text-destructive-foreground hover:bg-destru
+---- hpcValidate @3629674 ----
+ackChunk_N_E=self.webpackChunk_N_E||[]).push([[4944],{995:(e,t,s)=>{"use strict";
+
+function a(e){return!0===e.shared_results_enabled}s.d(t,{f:()=>a})},1100:(e,t,s)=>{"use strict";
+s.d(t,{HM:()=>i,HZ:()=>p,S0:()=>x,V$:()=>h,a9:()=>c,aG:()=>u,zJ:()=>d});
+var a=s(88598),n=s(8933),r=s(66187);
+let i={moduleAuthor:"skill_a17672704d3aebe3732a6019c9abf454",fromAnalysis:"skill_3b0f28f5e91e373bd891d0fcc1078bde",hpcValidate:"skill_d4b0864d45f94e9f8e11e696a7908ea5"},l=a.Ik({pipelines:a.YO(a.Ik({name:a.Yj(),pipeline_url:a.Yj(),description:a.Yj(),revision:a.Yj(),documentation_url:a.Yj().url(),required_inputs:a.YO(a.Yj()).default([]),generated_outputs:a.YO(a.Yj()).default([]),dag:a.Ik({nodes:a.YO(a.Ik({name:a.Yj(),label:a.Yj()})),edges:a.YO(a.PV([a.Yj(),a.Yj()]))}).nullable()}))}),o=a.Ik({source:a.Yj().url(),git_sha:a.Yj(),components:a.YO(a.Ik({kind:a.k5(["module","subworkflow"]),name:a.Yj(),process:a.Yj(),path:a.Yj(),description:a.Yj(),keywords:a.YO(a.Yj())}))});
+
+function c(e){let t=e.replace(/\//g,"_");
+return"https://nf-co.re/modules/".concat(encodeURIComponent(t))}let d={queryKey:["pipeline-module-index",i.moduleAuthor],queryFn:m,staleTime:18e5,gcTime:36e5};
+
+async 
+function u(){let e=await (0,n.nr)("".concat(n.JR,"/v2/pipelines/catalog"));
+if(!e.ok)throw await (0,r.DZ)(e,"Could not load pipelines");
+return l.parse(await e.json())}
+async 
+function m(){let e=encodeURIComponent("references/nf-core-index.
+

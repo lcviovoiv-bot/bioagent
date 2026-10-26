@@ -1,3 +1,4 @@
+import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
 /**
  * 文献复现流：上传的 PDF → 方法学/数据源抽取 → 映射到平台流程 → 确认门控的复现计划。
  *
@@ -18,7 +19,7 @@ import { join, resolve, sep } from "path";
 import { generateText } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
-import { createDraftPlan, attachPlanRun } from "@/lib/hpc/jobs";
+import { attachPlanRun } from "@/lib/hpc/jobs";
 import { extractPdfText } from "@/lib/literature/pdf";
 
 /** 复现前的文本抽取上限：方法学结构化需要比聊天预览更多的上下文。 */
@@ -245,6 +246,7 @@ export function fallbackSteps(signals: PaperSignals, match: PaperPipelineMatch):
 export type ReproductionDraftInput = {
   userId: string;
   projectId: string;
+  conversationId?: string;
   /** ProjectFile 行（含 relPath/name/sha256）。 */
   pdf: { name: string; relPath: string; sha256?: string; size?: bigint | number };
   query: string;
@@ -289,9 +291,10 @@ export async function draftPaperReproductionPlan(
       ? structured.steps.map((s) => s.title)
       : fallbackSteps(signals, match);
 
-    const plan = await createDraftPlan({
+    const plan = await createA1Proposal({
       userId: input.userId,
       projectId: input.projectId,
+      conversationId: input.conversationId,
       pipelineId: match.pipelineId,
       sampleCount: Math.max(1, signals.geoAccessions.length || 1),
       routeSource: "paper-reproduction",

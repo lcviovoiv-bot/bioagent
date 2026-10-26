@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireSuperAdmin } from "@/lib/auth";
-import { REFERENCE_IDS, validateReferenceVersion } from "@/lib/references/registry";
+import { projectReferenceManifest, REFERENCE_IDS, referenceErrorStatus, validateReferenceVersion } from "@/lib/references/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +19,13 @@ export async function GET(req: Request, context: { params: Promise<{ resourceId:
   }
   try {
     const result = await validateReferenceVersion({ resourceId: resourceId as (typeof REFERENCE_IDS)[number], version, expectedManifestSha256: manifestSha256 });
-    return NextResponse.json({ manifest: result.manifest, manifestSha256: result.manifestSha256, admin: gate.admin.username });
+    // Never return the raw manifest, host directory, or internal source/path fields.
+    return NextResponse.json({ manifest: projectReferenceManifest(result.manifest, result.manifestSha256), admin: gate.admin.username });
   } catch (error) {
-    const status = error && typeof error === "object" && "code" in error && error.code === "registry_unavailable" ? 503 : 409;
-    return NextResponse.json({ error: error instanceof Error ? error.message : "reference_validation_failed", code: error && typeof error === "object" && "code" in error ? error.code : "validation_failed" }, { status });
+    // Stable code only — `error.message` may contain internal filesystem paths.
+    const code = error && typeof error === "object" && "code" in error && typeof (error as { code?: unknown }).code === "string"
+      ? (error as { code: string }).code
+      : "validation_failed";
+    return NextResponse.json({ error: code, code }, { status: referenceErrorStatus(code) });
   }
 }

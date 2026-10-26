@@ -23,7 +23,7 @@ class MigrationTest(unittest.TestCase):
     def test_check_does_not_mutate(self):
         before=self.path.read_bytes()
         result=migration.migrate(self.path)
-        self.assertEqual(12,len(result['missing_before']))
+        self.assertEqual(13,len(result['missing_before']))
         self.assertEqual(before,self.path.read_bytes())
 
     def test_apply_twice_preserves_legacy_data(self):
@@ -44,6 +44,50 @@ class MigrationTest(unittest.TestCase):
         path=self.path.with_name('must-not-create.db')
         with self.assertRaises(FileNotFoundError):migration.migrate(path,True)
         self.assertFalse(path.exists())
+
+    def audit_row(self,connection):
+        connection.execute('INSERT INTO OrganizationAuditEvent (id,organizationId,eventKey,actorKind,actorId,actorRole,action,resourceType,resourceId,outcome,requestId,payloadHash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+            ('audit1','org-a','event1','user','ordinary-user','member','organization.summary.read','organization','org-a','success','request1','a'*64))
+
+    def test_tenant_audit_does_not_require_admin_identity_and_survives_repeat(self):
+        migration.migrate(self.path,True)
+        with closing(sqlite3.connect(self.path)) as c,c:self.audit_row(c)
+        migration.migrate(self.path,True)
+        with closing(sqlite3.connect(self.path)) as c:
+            self.assertEqual([('ordinary-user','org-a')],c.execute('SELECT actorId,organizationId FROM OrganizationAuditEvent').fetchall())
+            self.assertEqual([],c.execute('PRAGMA foreign_key_list(OrganizationAuditEvent)').fetchall())
+
+    def test_audit_rows_are_immutable_and_keys_are_unique_per_organization(self):
+        migration.migrate(self.path,True)
+        with closing(sqlite3.connect(self.path)) as c,c:
+            self.audit_row(c)
+            for sql in ["UPDATE OrganizationAuditEvent SET outcome='denied'",'DELETE FROM OrganizationAuditEvent']:
+                with self.assertRaisesRegex(sqlite3.IntegrityError,'organization_audit_append_only'):c.execute(sql)
+            c.execute('PRAGMA recursive_triggers=OFF')
+            with self.assertRaisesRegex(sqlite3.IntegrityError,'organization_audit_key_conflict'):
+                c.execute('INSERT OR REPLACE INTO OrganizationAuditEvent SELECT * FROM OrganizationAuditEvent')
+            with self.assertRaises(sqlite3.IntegrityError):self.audit_row(c)
+
+    def test_same_named_noop_trigger_rolls_back(self):
+        migration.migrate(self.path,True)
+        with closing(sqlite3.connect(self.path)) as c,c:
+            c.execute('DROP TRIGGER OrganizationAuditEvent_no_update')
+            c.execute('CREATE TRIGGER OrganizationAuditEvent_no_update BEFORE UPDATE ON OrganizationAuditEvent BEGIN SELECT 1; END;')
+        with self.assertRaisesRegex(ValueError,'audit enforcement'):migration.migrate(self.path,True)
+
+    def test_wrong_unique_index_is_rejected(self):
+        migration.migrate(self.path,True)
+        with closing(sqlite3.connect(self.path)) as c,c:
+            c.execute('DROP INDEX OrganizationAuditEvent_organizationId_eventKey_key')
+            c.execute('CREATE INDEX OrganizationAuditEvent_organizationId_eventKey_key ON OrganizationAuditEvent(eventKey)')
+        with self.assertRaisesRegex(ValueError,'audit enforcement'):migration.migrate(self.path,True)
+
+    def test_existing_audit_wrong_column_type_is_rejected(self):
+        table=next(s for s in migration.statements() if s.startswith('CREATE TABLE IF NOT EXISTS "OrganizationAuditEvent"'))
+        with closing(sqlite3.connect(self.path)) as c,c:c.execute(table.replace('"actorId" TEXT NOT NULL','"actorId" INTEGER NOT NULL'))
+        with self.assertRaisesRegex(ValueError,'audit column'):migration.migrate(self.path,True)
+        with closing(sqlite3.connect(self.path)) as c:
+            self.assertFalse(c.execute("SELECT 1 FROM sqlite_master WHERE name='AgentRun'").fetchall())
 
     def test_upgrades_existing_runtime_without_touching_rows(self):
         migration.migrate(self.path,True)

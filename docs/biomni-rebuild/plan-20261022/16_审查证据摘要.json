@@ -1,0 +1,831 @@
+{
+  "captured_at": "2026-10-22T13:15:37.477515+08:00",
+  "exact_targets": [
+    {
+      "pr": 201,
+      "sha": "730b842c50dcd945ae0d9fe42443a2986ed0f5bc",
+      "ref": "refs/review/20261022-131527-pr201",
+      "files": [
+        "scripts/hpc-smoke/EVIDENCE.md",
+        "scripts/hpc-smoke/README.md",
+        "scripts/hpc-smoke/smoke_cancel.sh",
+        "scripts/hpc-smoke/smoke_fail.sh",
+        "scripts/hpc-smoke/smoke_resume.sh",
+        "scripts/hpc-smoke/smoke_success.sh"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 200,
+      "sha": "7c0b2581bb9acd6dcdb47082082f144f1459eb92",
+      "ref": "refs/review/20261022-131527-pr200",
+      "files": [
+        "src/lib/ops/biomni/entitlement-idempotency.ts",
+        "tests/entitlement-idempotency.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 199,
+      "sha": "74a8e101a23862f610e086a21328bd94009dda14",
+      "ref": "refs/review/20261022-131527-pr199",
+      "files": [
+        "src/lib/agent/exec-dispatch.ts",
+        "tests/exec-dispatch.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 198,
+      "sha": "b3fadef2038c6c1f3bd46eeb4aaa6726bbde235c",
+      "ref": "refs/review/20261022-131527-pr198",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/agent/runtime/session-executor.ts",
+        "tests/session-executor.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 197,
+      "sha": "2cd5204ade37d1b80c5255a534728e24b4a5ce20",
+      "ref": "refs/review/20261022-131527-pr197",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/references/nextflow/submit-gate.ts",
+        "tests/submit-gate.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 196,
+      "sha": "b2e5d1916be0299284424940ba1ba4c8246b7d1d",
+      "ref": "refs/review/20261022-131527-pr196",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/references/readonly-mount.ts",
+        "tests/readonly-mount.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 195,
+      "sha": "a4b08a74ae8db52d3d8b4c6db28229f0d52f221e",
+      "ref": "refs/review/20261022-131527-pr195",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/ops/biomni/migration-gate.ts",
+        "tests/migration-gate.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 194,
+      "sha": "b67e903a0ca14ee3d7d8e6587c94de6676bacd2a",
+      "ref": "refs/review/20261022-131527-pr194",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/ops/biomni/scientific-eval-ledger.ts",
+        "tests/scientific-eval-ledger.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 193,
+      "sha": "2c930a8442398cdb6aa6c3e160a1f28d56e1c4dd",
+      "ref": "refs/review/20261022-131527-pr193",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/ops/biomni/backend-e2e-acceptance.ts",
+        "tests/backend-e2e-acceptance.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 192,
+      "sha": "ee74ac019acc8167a80bf9b639a0cd03d769e406",
+      "ref": "refs/review/20261022-131527-pr192",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/agent/runtime/isolated-session.ts",
+        "tests/isolated-session.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 190,
+      "sha": "8e18bafe38589e7d4a4fd8e6aa510ff9157f94be",
+      "ref": "refs/review/20261022-131527-pr190",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/references/mount-preflight.ts",
+        "tests/mount-preflight.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 189,
+      "sha": "82499891f9c479ae8a258db578e1dc2a39ee91d0",
+      "ref": "refs/review/20261022-131527-pr189",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/organizations/rbac-contract.ts",
+        "tests/rbac-contract.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 188,
+      "sha": "154f838293ca6a5918ef5e298752ae5c01a31d51",
+      "ref": "refs/review/20261022-131527-pr188",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/organizations/org-audit.ts",
+        "tests/org-audit.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 186,
+      "sha": "50edcbe7a6349646bc544dc76512cba9b89e2da8",
+      "ref": "refs/review/20261022-131527-pr186",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/workbench/dag-machine.ts",
+        "tests/dag-machine.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 185,
+      "sha": "298d79ea7ec6da16c4f146f4848f8cf1b763cea5",
+      "ref": "refs/review/20261022-131527-pr185",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/billing/billing-conservation.ts",
+        "tests/billing-conservation.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 184,
+      "sha": "5c9eb62df6d091b8a1e35fbb0671c809536d49f2",
+      "ref": "refs/review/20261022-131527-pr184",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/pipelines/repro-package.ts",
+        "tests/repro-package.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 181,
+      "sha": "adafd6667a5f5a89f492ed3d5127e436873b8018",
+      "ref": "refs/review/20261022-131527-pr181",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/hpc/lifecycle-contract.ts",
+        "tests/lifecycle-contract.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "pr": 177,
+      "sha": "68af409d35933e46b5dbf79cac120347146e1369",
+      "ref": "refs/review/20261022-131527-pr177",
+      "files": [
+        ".github/workflows/agent-guards.yml",
+        "src/lib/agent/biomni/model-route.ts",
+        "tests/model-route.test.ts"
+      ],
+      "checks": [
+        {
+          "name": "agent-guards",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "catalog-drift",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "public-brand",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "sku-matrix",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        },
+        {
+          "name": "settle-and-figures",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS"
+        }
+      ]
+    }
+  ],
+  "test_result": {
+    "exit_code": 0,
+    "tests": [
+      "tests/entitlement-idempotency.test.ts",
+      "tests/exec-dispatch.test.ts",
+      "tests/session-executor.test.ts",
+      "tests/submit-gate.test.ts",
+      "tests/readonly-mount.test.ts",
+      "tests/migration-gate.test.ts",
+      "tests/scientific-eval-ledger.test.ts",
+      "tests/backend-e2e-acceptance.test.ts",
+      "tests/isolated-session.test.ts",
+      "tests/mount-preflight.test.ts",
+      "tests/rbac-contract.test.ts",
+      "tests/org-audit.test.ts",
+      "tests/dag-machine.test.ts",
+      "tests/billing-conservation.test.ts",
+      "tests/repro-package.test.ts",
+      "tests/lifecycle-contract.test.ts",
+      "tests/model-route.test.ts"
+    ],
+    "snapshot": "D:\\Bioserver\\biomni-control-audit-20261022-131527\\combined-review",
+    "mode": "combined PR changed modules over pinned PR187; not individual head CI or runtime e2e"
+  },
+  "counts": {
+    "tests": 285,
+    "pass": 285,
+    "fail": 0,
+    "skipped": 0
+  },
+  "local_evidence_directory": "D:\\Bioserver\\biomni-control-audit-20261022-131527",
+  "raw_logs_committed": false,
+  "limits": "No live HPC, Go wallet, paid model, arbitrary sandbox or scientific end-to-end performed this round. Local raw logs path is evidence locator only, not portable CI proof.",
+  "probes": {
+    "review-probes": {
+      "freezeOverflow": {
+        "ok": true,
+        "next": {
+          "availableFen": 0,
+          "frozenFen": 9007199254740992
+        }
+      },
+      "auditUnsafeTotal": {
+        "ok": true,
+        "violations": [],
+        "final": {
+          "availableFen": 9007199254740991,
+          "frozenFen": 1
+        },
+        "cumCharge": 0
+      },
+      "dagNoResolver": {
+        "ok": true,
+        "failures": [],
+        "unsupported": [],
+        "gpuRequiredNodes": []
+      },
+      "dagCrossScope": {
+        "ok": true,
+        "failures": [],
+        "unsupported": [],
+        "gpuRequiredNodes": []
+      },
+      "dagBadLookup": {
+        "ok": true
+      },
+      "callbackWithoutLastSeq": {
+        "accepted": true,
+        "reason": "回调已接受并推进",
+        "advanced": true
+      },
+      "callbackWithLastSeq": {
+        "accepted": true,
+        "reason": "旧序号回调已忽略（seq 1 <= lastSeq 2，不推进状态）",
+        "advanced": false
+      },
+      "usageOverflow": {
+        "model": "x",
+        "source": "Custom",
+        "promptTokens": 9007199254740991,
+        "completionTokens": 1,
+        "totalTokens": null,
+        "finishedAt": "",
+        "requestId": null
+      },
+      "missingCustomEndpoint": {
+        "ok": false,
+        "reason": "没有可用 provider：所有候选均因凭据或能力被跳过",
+        "fallbackLog": [
+          {
+            "model": "unknown",
+            "source": "Custom",
+            "reason": "Custom 缺少 baseUrl，无法构造端点"
+          }
+        ]
+      }
+    },
+    "platform-probes": {
+      "redactDummyPrivateKey": {
+        "redacted": [
+          {
+            "key": "private_key",
+            "value": "DUMMY_NOT_A_SECRET"
+          },
+          {
+            "key": "token",
+            "value": "DUMMY_PREFIX[REDACTED]DUMMY_SUFFIX"
+          }
+        ],
+        "violations": []
+      },
+      "emptyActor": {
+        "ok": true
+      },
+      "backendEmptyPages": {
+        "ok": true
+      },
+      "couponInvalidClock": {
+        "ok": true,
+        "discounted": true
+      },
+      "crossSessionRestore": {
+        "ok": true
+      }
+    }
+  },
+  "probe_execution": "Run scripts from an isolated combined-review snapshot root with ./src imports. Scripts are not tests and do not assert passing behavior; JSON records intentionally reproduced defects.",
+  "dispatch_validator_cases": [
+    {
+      "case": "assigned waiting acknowledgment",
+      "expected_valid": true,
+      "matched": true
+    },
+    {
+      "case": "running without receipt",
+      "expected_valid": false,
+      "matched": true
+    },
+    {
+      "case": "running with recorded receipt",
+      "expected_valid": true,
+      "matched": true
+    },
+    {
+      "case": "coordinator directory child collision",
+      "expected_valid": false,
+      "matched": true
+    },
+    {
+      "case": "other lane parent collision",
+      "expected_valid": false,
+      "matched": true
+    },
+    {
+      "case": "path traversal ownership",
+      "expected_valid": false,
+      "matched": true
+    }
+  ]
+}

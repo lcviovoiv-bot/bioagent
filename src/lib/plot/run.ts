@@ -3,7 +3,6 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs
 import { mkdir, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
-import { fileURLToPath } from "url";
 import { parseTsv, type DegRow } from "@/lib/pipelines/deseq";
 import { kaplanMeier } from "@/lib/pipelines/real/stats";
 import { plotPython } from "@/lib/plan/analysis-script";
@@ -60,7 +59,9 @@ import {
   seriesColor,
 } from "@/lib/plot/publication-style";
 
-const PLOT_SCRIPT = fileURLToPath(new URL("../plan/plot_figures.py", import.meta.url));
+// The child worker already resolves sources from the application root. Avoid
+// webpack's relative-URL wrapper, which Node's fileURLToPath cannot consume.
+const PLOT_SCRIPT = join(process.cwd(), "src/lib/plan/plot_figures.py");
 
 /** Mirror of `PLOT_KINDS` from captions.ts (typed as readonly string[] for runtime checks). */
 const PLOT_KINDS_LIST = ["volcano", "ma_plot", "heatmap", "bar", "pca", "scatter", "box", "violin", "dot", "km"] as const;

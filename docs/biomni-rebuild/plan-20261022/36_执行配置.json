@@ -1,0 +1,301 @@
+{
+  "schema_version": 2,
+  "revision": "V2.8-six-workbuddy-three-qclaw",
+  "common_code_base": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+  "pr_base_branch": "codex/bioagent-dialogue-foundation-20261023",
+  "state_registry": "15_主控审查与派工.json",
+  "parallel_executors": 9,
+  "max_writing_jobs_per_executor": 1,
+  "owners": [
+    {
+      "owner": "WorkBuddy-1",
+      "id": "WB-DIALOGUE-02",
+      "title": "已持久化部分结果后的失败/重试真正收口",
+      "branch": "workbuddy/bioagent-dialogue-backend-20261023",
+      "base_sha": "287e1f8744e1614d8cbff41746d61d38866befef",
+      "files": [
+        "src/lib/agent/engine.ts",
+        "src/lib/agent/history.ts",
+        "src/lib/agent/dialogue-policy.ts",
+        "src/lib/agent/clarification-state.ts",
+        "src/app/api/chat/route.ts",
+        "src/app/api/chat/stream/route.ts",
+        "tests/dialogue-policy.test.ts",
+        "tests/clarification-state.test.ts",
+        "tests/chat-clarification-api.test.ts",
+        "tests/chat-memory.test.ts",
+        "docs/biomni-rebuild/evidence/dialogue-20261023/workbuddy.md"
+      ],
+      "tasks": [
+        "T05",
+        "T14",
+        "T23"
+      ],
+      "packages": [
+        "W07"
+      ],
+      "checks": [
+        "继续#221，从fe7700f追加，不重做既有动态对话。readiness与tool gate修正按现有测试保留；核心P2仍需修。ran=true只在await runZhisheng返回后设置，无法覆盖其内部已创建计划/保存助手消息之后的异常。",
+        "真实入口注入analysisPlan.updateMany、supersedePendingCards、助手消息保存/完成claim等前后故障。仅无副作用失败才释放pending；已有或未知副作用保留processing或持久恢复点，同submission同内容不重复模型/草案/usage，不靠内存标记声称恰好一次。",
+        "补changed submissionId或同id不同答案在processing时的409 conflict/false，只有相同canonical内容重试才processing/true。现在void same会将不同内容也报告可重试，应修正。",
+        "问答保持按话题/历史/真实文件动态变化。允许安全只读工具，禁止模型/间接工具在未就绪轮起草；不以禁掉所有工具代替修正。不编造token、样本数或科学结果。",
+        "与QC1组合JSON/SSE+GET恢复，交故障前后计划数、卡状态与钱包不变的真实断言。主控Windows探针的DB初始化障碍不是该缺陷已复现；请用可复跑隔离库提供真正负例。"
+      ],
+      "document": "agents/WorkBuddy-1.md",
+      "pr": 221,
+      "patch_start_sha": "fe7700f50dd2824aa019d5646f323befbedfccf7"
+    },
+    {
+      "owner": "WorkBuddy-2",
+      "id": "WB-ADMIN-03",
+      "title": "接通后台窗口/口径展示并收口真实查询回归",
+      "branch": "workbuddy/bioagent-admin-data-20261023",
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "files": [
+        "src/lib/ops/biomni/console-data.ts",
+        "src/lib/ops/biomni/console-types.ts",
+        "src/lib/ops/biomni/catalog.ts",
+        "src/app/api/ops/biomni/console/route.ts",
+        "tests/bioagent-admin-console.test.ts",
+        "tests/biomni-admin-data-integrity.test.ts",
+        "docs/biomni-rebuild/evidence/six-lane-20261023/workbuddy-2/",
+        "src/components/admin/admin-console.tsx",
+        "tests/admin-metric-window.test.tsx"
+      ],
+      "tasks": [
+        "T30",
+        "T33",
+        "T34",
+        "T38"
+      ],
+      "packages": [
+        "W12"
+      ],
+      "checks": [
+        "继续#223，从0062c11追加，保留595e0b8的搜索/null修正及0062的28入口矩阵。台账登记交付不代表当前包整体验收完成。",
+        "将已返回的ConsoleWindow真正渲染到admin-console：时间区间/时区/定义可见，趋势的近N个UTC日与卡片全量累计明确区分。旧响应缺window时显示未知，不默认为日窗口。",
+        "日限额null用未设日上限而非无限钱包；钱保持整数分输入、元展示；CSV导出保持范围说明/列值语义，无内部URI/机密正文。空账本0与统计不可用null不能合并。",
+        "保留平台super门禁及撤权后清空数据，搜索/分页/分面采用相同过滤范围。统计window/body.type校验不得把错误接口响应伪装成可用列表。",
+        "先完成全项目tsc与两个真实API套件/哨兵隔离，再做本地浏览器（无新安装）验证window/null/搜索/撤权。可标fixture，但不据此宣称真实生产数据已验。禁止改admin-shell/management-forms/auth/schema或九类缺模型功能。"
+      ],
+      "document": "agents/WorkBuddy-2.md",
+      "pr": 223,
+      "patch_start_sha": "0062c11bca3bbfab508e423855334e13882619c3"
+    },
+    {
+      "owner": "WorkBuddy-3",
+      "id": "WB-REF-04",
+      "title": "参考库API数据库隔离与兼容回归",
+      "branch": "workbuddy/bioagent-reference-governance-20261023",
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "files": [
+        "src/lib/references/registry.ts",
+        "src/app/api/ops/references/route.ts",
+        "src/app/api/ops/references/[resourceId]/route.ts",
+        "tests/reference-registry.test.ts",
+        "tests/reference-admin-api.test.ts",
+        "docs/biomni-rebuild/evidence/six-lane-20261023/workbuddy-3/"
+      ],
+      "tasks": [
+        "T36",
+        "T37",
+        "T38"
+      ],
+      "packages": [
+        "W14"
+      ],
+      "checks": [
+        "继续主控补开的#224，从e2c3680追加。保留manifest白名单、路径不回传、诚实unverified；不重写registry生产校验或下载任何资源。",
+        "必修tests/reference-admin-api.test.ts：现在静态import prisma/auth/route后才设临时DATABASE_URL。主控在预设绝对哨兵库下实跑before发生adminSession外键错误；改为先绑定绝对临时库，再动态import整个单例依赖树。",
+        "实跑有效预设哨兵DATABASE_URL，测试前后文件字节/内容不变；不只在无环境时跑过。引用API、用户session和seed必须同一临时库。使用现有Prisma CLI，不隐式下载。",
+        "加真实生产消费者回归：Nextflow/preflight/registry调用原manifest shape保持，只有admin输出投影；API资源错误稳定code/status，无原始error.message和内部路径。八个当前不可达preflight code可补穷尽映射，但不能把它当唯一修复。",
+        "10类目录都保留unverified，只有显式manifest与真实字节校验能证明该版本有限可用。合成fixture/symlink负例和实际资源不可混计。"
+      ],
+      "document": "agents/WorkBuddy-3.md",
+      "pr": 224,
+      "patch_start_sha": "e2c3680a4dc922f43a90cc82d02421a2352d453d"
+    },
+    {
+      "owner": "WorkBuddy-4",
+      "id": "WB-ARTIFACT-04",
+      "title": "真实产物批量ZIP下载，逐项鉴权与完整性",
+      "branch": "workbuddy/bioagent-artifact-archive-20261023",
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "files": [
+        "src/lib/agent/runtime/artifact-archive.ts",
+        "src/app/api/agent-runs/[id]/artifacts/archive/route.ts",
+        "tests/agent-artifact-archive.test.ts",
+        "docs/biomni-rebuild/evidence/wb-next6-20261023/workbuddy-4/"
+      ],
+      "tasks": [
+        "T16",
+        "T25",
+        "T38"
+      ],
+      "packages": [
+        "W09"
+      ],
+      "checks": [
+        "新增GET /api/agent-runs/[id]/artifacts/archive?ids=id1,id2。ids必填，1至20个唯一ID，总未压缩字节最多50MiB；过量413、畸形400，不列出他人的对象是否存在。",
+        "复用requireLinkedUser/getOwnedArtifact/resolveRunArtifactBytes，对每项run/owner/project和真实bytes/hash检查；任一越权/缺失/损坏整包失败，不返回半个ZIP或跳过失败项。",
+        "使用仓库已安装jszip，不安装新依赖。ZIP条目用无路径的稳定安全名，原名只作显示元数据；拒绝Zip Slip/控制字符/重复覆盖。manifest.json记录每个artifactId、safe entry、bytes、sha256、媒体类型，无存储URI/host路径/凭据。",
+        "响应附件头安全、private no-store/nosniff；压缩前执行界限检查并二次核对实际字节，防bigint/累计溢出和内存无界。不得把压缩大小当原始限额。",
+        "入口级测试解压真实ZIP并核hash；跨owner/project/run、损坏/缺文件、同名、穿越、超界、会话失效均负例。测试用独立临时DB/文件库与哨兵。此包是产物导出，不宣称完整离线科研复现。"
+      ],
+      "document": "agents/WorkBuddy-4.md"
+    },
+    {
+      "owner": "WorkBuddy-5",
+      "id": "WB-EVENTS-05",
+      "title": "持久事件SSE续传、取消与归属检查",
+      "branch": "workbuddy/bioagent-run-events-20261023",
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "files": [
+        "src/app/api/agent-runs/[id]/events/route.ts",
+        "src/lib/agent/runtime/event-stream.ts",
+        "tests/agent-events-resume.test.ts",
+        "docs/biomni-rebuild/evidence/wb-next6-20261023/workbuddy-5/"
+      ],
+      "tasks": [
+        "T03",
+        "T04",
+        "T23"
+      ],
+      "packages": [
+        "W01"
+      ],
+      "checks": [
+        "沿用真实AgentRunEvent持久序列，Last-Event-ID优先于after；仅接受非负安全整数，畸形400，不能静默回0导致重复整段。输出id与seq一致，排序递增，重连从严格大于cursor继续。",
+        "先认证并校验owned run，分页发送前再检查当前run归属，不在对象删除/转移后继续吐旧事件。跨owner/project/run均不泄露；不要改为只信客户端runId。",
+        "终态事件超过100条仍完整分页后关闭；客户端abort/cancel立即停循环、移除监听/定时器，不产生悬置Promise或忙循环。中途DB异常允许重连，不发送虚假done。",
+        "心跳不推进cursor，JSON负载安全序列化防SSE帧注入；既有事件type和持久seq不重写，保留原用户可见事件，禁止展示凭据或私有推理。不要声称网络恰好一次，消费端按id去重。",
+        "真实route流读取测试覆盖>100、Last-Event-ID重连、两个run相同seq隔离、invalid/large cursor、terminal/abort/error，受控计时缩短验证；不改store/worker/schema或Qclaw stream-client。"
+      ],
+      "document": "agents/WorkBuddy-5.md"
+    },
+    {
+      "owner": "WorkBuddy-6",
+      "id": "WB-SCIENCE-06",
+      "title": "Airway输入来源与结构核验接线，缺输入不伪造",
+      "branch": "workbuddy/bioagent-scientific-input-gates-20261023",
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "files": [
+        "scripts/biomni-audit/airway-input-inventory.py",
+        "tests/test_airway_input_inventory.py",
+        "src/lib/agent/airway-freeze.ts",
+        "tests/airway-freeze.test.ts",
+        "docs/biomni-rebuild/evidence/wb-next6-20261023/workbuddy-6/"
+      ],
+      "tasks": [
+        "T17",
+        "T18",
+        "T28"
+      ],
+      "packages": [
+        "W04"
+      ],
+      "checks": [
+        "继承Hermes已合并工具，不恢复Hermes身份，不重复创建同功能脚本。核查src/lib/agent/airway-freeze.ts对实际counts/metadata冻结是否依赖真实字节/结构，修复exists或自报来源即当verified的路径。",
+        "仅对用户明确给出的本地CSV/TSV/gzip做只读hash/样本唯一性/对齐/计数合法性与配对结构校验。用户通用RNA问答不强制Airway；64102/8/4/~cell+dex只是该锁定数据集验收条件。",
+        "结构合格不等于来源/科学环境verified；自填source字符串或fixture标签不作为合法原始输入证明。缺真实数据返回input_missing/source_unverified/environment_unverified，绝不validated:true、production_ready或显著性造数。",
+        "拒绝pickle/二进制反序列化、联网、读取密钥、输出覆盖输入/软硬链接绕过；原始输入前后hash不变。流式处理并有上限，不自动装R/DESeq2或下载数据。",
+        "提供可重跑CLI和结构负例，若有已授权真实输入才记录精确来源/字节hash/版本，不重复大规模科学实验。当前无真输入时保留阻塞，不把20测试或fixture称科学闭环完成。"
+      ],
+      "document": "agents/WorkBuddy-6.md"
+    },
+    {
+      "owner": "Qclaw-1",
+      "id": "QC-DIALOGUE-01R",
+      "title": "#220 前端对话收口并移除ChatPane的HeroUI",
+      "branch": "qclaw/bioagent-dialogue-ui-20261023",
+      "base_sha": "287e1f8744e1614d8cbff41746d61d38866befef",
+      "patch_start_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
+      "pr": 220,
+      "tasks": [
+        "T23"
+      ],
+      "packages": [
+        "W08"
+      ],
+      "files": [
+        "src/components/workbench/ChatPane.tsx",
+        "src/components/workbench/ClarificationQuestionnaire.tsx",
+        "src/lib/agent/stream-client.ts",
+        "tests/clarification-questionnaire.test.tsx",
+        "tests/clarification-client.test.ts",
+        "docs/biomni-rebuild/evidence/dialogue-20261023/qclaw.md",
+        "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-1/"
+      ],
+      "checks": [
+        "保留#220继续追加，禁止新建重复表单；先整合主控共享commit b69a4dd559109f7a1a5df003be5e6f631fbed7f1。与WB1真实JSON/SSE联调，不以SSR静态渲染冒充点击通过。",
+        "每次成功done后GET同步所有澄清卡权威状态（普通文本也做），读取pending/processing/submitted/superseded；未知或processing禁提交，保留处理中反馈，过期立即关闭。",
+        "错误线格式采用共用ClarificationError；读取HTTP响应JSON和SSE error.code，processing原id可重试，superseded停止；保留已有message-only错误兼容。",
+        "移除 ChatPane 的 @heroui/react 全部导入和HeroUI专用调用，原生语义DOM/仓库已有组件+既有Tailwind/CSS。按钮onPress转onClick且验证禁用/提交/键盘/滚动ref行为，不能只是改导入路径。",
+        "交互验收单多选/自定义/必填/双击/失败重试/processing/断线/刷新/切账号与会话/旧响应；长回答不抢滚动。保持真实锁定审批负例，不让问卷触发旧planId锁定。"
+      ],
+      "document": "agents/Qclaw-1.md"
+    },
+    {
+      "owner": "Qclaw-2",
+      "id": "QC-UI-02",
+      "title": "工作台计划、任务与DAG页面迁出HeroUI",
+      "branch": "qclaw/bioagent-workbench-native-ui-20261023",
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "tasks": [
+        "T23",
+        "T24"
+      ],
+      "packages": [
+        "W08"
+      ],
+      "files": [
+        "src/components/workbench/Workbench.tsx",
+        "src/components/workbench/WorkflowPipeline.tsx",
+        "src/components/workbench/PlanSummaryList.tsx",
+        "src/components/workbench/PipelineCatalog.tsx",
+        "src/components/workbench/PlanPane.tsx",
+        "src/components/workbench/JobsPane.tsx",
+        "tests/workbench-native-ui.test.tsx",
+        "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-2/"
+      ],
+      "checks": [
+        "在6个指定工作台文件移除 @heroui/react，替换Typography/Card/Chip/EmptyState/ScrollShadow等为有语义的原生DOM或现有本地组件。不得改ChatPane、全局CSS或创建另一个统一组件库。",
+        "以第50轮布局/尺寸/排版/密度、当前Biomni风格壳体为参考，保留BioAgent命名和用户指定Codex浅色背景：#FFFFFF/#F9FCFC/#EEF5F5；不擅自回到暖米白。字体来源无许可证明继续系统fallback。",
+        "保持计划确认/上传/警告复选框、任务修订、目录折叠、拖动/滚动和DAG资源信息；不能为视觉迁移删除运行状态、错误或权限信息。",
+        "检查焦点、键盘、禁用/加载态、长名称/空态、390宽与桌面。必须提供真实浏览器页面操作证据（可用明确标注的本地fixture），不声称fixture证明科学或后端已运行。",
+        "主控集中改旧heroui-adopt-wave框架绑定断言，你保留行为测试，不改它或其他agent文件；单独分支迁移过程中旧框架断言会失败应记录，不为绿测试重新导入HeroUI。"
+      ],
+      "document": "agents/Qclaw-2.md"
+    },
+    {
+      "owner": "Qclaw-3",
+      "id": "QC-UI-03",
+      "title": "登录与全局视觉迁移，统一Biomni样式",
+      "branch": "qclaw/bioagent-theme-auth-native-20261023",
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "tasks": [
+        "T23",
+        "T33"
+      ],
+      "packages": [
+        "W08",
+        "W12"
+      ],
+      "files": [
+        "src/components/auth/login-panel.tsx",
+        "src/app/forgot-password/page.tsx",
+        "src/app/globals.css",
+        "tests/auth-native-ui.test.tsx",
+        "docs/biomni-rebuild/evidence/six-lane-20261023/qclaw-3/"
+      ],
+      "checks": [
+        "登录/找回密码移除HeroUI依赖，保留原验证、请求、错误、密码可见性/焦点及用户键盘行为；不得修改认证服务、品牌常量或把管理员账号暴露在页面。",
+        "全局去掉 @import @heroui/styles 与仅为HeroUI兜底的覆盖，基于既有Biomni/shadcn/Tailwind token统一边框/圆角/字体层级、按钮/输入/状态。背景固定用户指定Codex浅色#FFFFFF/#F9FCFC/#EEF5F5；不得把同名token误用为浅色文字导致不可读。",
+        "与QC1/QC2约定使用现有 --background/foreground/card/muted/muted-foreground/border/primary/accent/sidebar 语义，不改公共JS组件。移除全局HeroCSS后的组合联调由主控执行，切勿独自删除package依赖。",
+        "在桌面/390宽核查登录、找回密码及前台/后台代表页的contrast、聚焦和overflow；提供前后截图与已测清单。后台私有页面仅按证据与职责实现，不声称取得其私有源码。",
+        "不改admin组件、Workbench.tsx、ChatPane、package/lockfile/workflow。旧HeroUI框架绑定测试由主控集中更新；发现外部第三方字体许可不明，用已安装字体fallback，不自动下载。"
+      ],
+      "document": "agents/Qclaw-3.md"
+    }
+  ]
+}

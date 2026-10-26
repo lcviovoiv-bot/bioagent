@@ -12,6 +12,7 @@ import json
 import os
 from contextlib import closing
 import re
+import shutil
 import signal
 import sqlite3
 import subprocess
@@ -29,13 +30,45 @@ from urllib.parse import urlsplit
 MAX_BODY_BYTES = 1_048_576
 MAX_RESULT_BYTES = 1_048_576
 MAX_LOG_BYTES_PER_STREAM = 1_048_576
-# A1 executes arbitrary code through run_python_repl and exposes no exact
-# per-tool invocation hook. Keep the public worker fail-closed until the pinned
-# upstream boundary can enforce this budget rather than estimate it.
-A1_TOOL_CALL_COUNTER_SUPPORTED = False
-# The current process group is not a proof against A1 descendants that call
-# setsid(). Keep execution blocked until every run has a verifiable boundary.
-A1_PROCESS_TREE_EXIT_PROVEN = False
+# The locked biomni.agent.A1 funnels every <execute> code round through
+# biomni/utils.run_with_timeout at exactly four call sites (a1.py:1492 R,
+# 1505 CLI, 1509 Bash, 1517 Python). a1_executor.py installs a counting hook on
+# that single choke point, so the tool count is observable from an execution
+# hook, not caller self-report. Verified against the REAL A1 on the restricted
+# Linux runtime (Tianhe cn6162, Python 3.11): scripts/biomni-audit/
+# verify_a1_tool_counter.py loads the locked a1.py, patches run_with_timeout,
+# counts 4 rounds and raises on budget overflow — never a Windows fixture.
+A1_TOOL_CALL_COUNTER_SUPPORTED = True
+# Whole-tree exit is proven by running every A1 invocation inside an unprivileged
+# user+pid+mount namespace: the executor becomes PID 1 of a fresh pid namespace,
+# and killing that namespace init makes the kernel SIGKILL every process still in
+# the namespace — including setsid() descendants that escape a killpg() on the
+# executor's process group. Verified on Tianhe cn6162 (kernel 4.19.46-FT3000)
+# both on natural init exit and on --kill-child cancellation; see
+# _isolation_argv() and tests/test_a1_pid_namespace_isolation.py.
+A1_PROCESS_TREE_EXIT_PROVEN = True
+
+# unshare(1) flags that give a non-root worker a private pid/mount boundary.
+# --map-root-user maps the caller's uid to root inside the user namespace so
+# pid/mount namespaces may be created without CAP_SYS_ADMIN in the parent.
+# --mount-proc gives the child a clean /proc view. --kill-child forwards a
+# cancellation signal from the unshare parent to the namespace init, so the
+# whole tree is reaped on cancel. Network is deliberately left un-namespaced:
+# the A1 loop must reach the configured model API over the allowlisted proxy.
+_A1_UNSHARE_ARGV = [
+    "unshare", "--user", "--map-root-user", "--pid", "--mount", "--fork", "--mount-proc", "--kill-child",
+]
+
+
+def _isolation_argv(executor_path: str) -> list[str] | None:
+    """Return the argv that runs the A1 executor inside a pid/mount namespace.
+
+    Returns None when unshare(1) is unavailable, in which case the caller must
+    fail closed rather than run the executor without a whole-tree boundary.
+    """
+    if shutil.which("unshare") is None:
+        return None
+    return [*_A1_UNSHARE_ARGV, sys.executable, executor_path]
 RUN_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)
 HASH_RE = re.compile(r"^[0-9a-f]{64}$", re.I)
 _PROCESS_LOCK = threading.Lock()
@@ -184,6 +217,36 @@ def verify_source_lock(source_root: Path) -> None:
         raise RpcError(503,'biomni_source_lock_mismatch') from None
 
 
+def parse_result_marker(output: bytes) -> dict[str, Any] | None:
+    """Return the last ``BIOMNI_RESULT:`` payload dict from child stdout, if any."""
+    for line in reversed(output.splitlines()):
+        if line.startswith(b"BIOMNI_RESULT:"):
+            try:
+                payload = json.loads(line[len(b"BIOMNI_RESULT:"):].decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                return None
+            if isinstance(payload, dict) and isinstance(payload.get("text"), str):
+                return payload
+            return None
+    return None
+
+
+def enforce_tool_call_budget(reported_tool_calls: Any, budget: dict[str, int]) -> None:
+    """Reject when the hook-observed code-execution count exceeds the approved budget.
+
+    ``reported_tool_calls`` must come from the a1_executor execution hook (the
+    ``BIOMNI_RESULT`` marker), never from the caller. The request-level
+    ``maxToolCalls`` is a caller-declared cap, not a measured count.
+    """
+    max_calls = budget.get("maxToolCalls")
+    if not isinstance(reported_tool_calls, int) or isinstance(reported_tool_calls, bool):
+        raise RpcError(502, "tool_call_count_unavailable")
+    if not isinstance(max_calls, int) or isinstance(max_calls, bool) or max_calls < 1:
+        raise RpcError(502, "tool_call_budget_invalid")
+    if reported_tool_calls > max_calls:
+        raise RpcError(502, "tool_call_budget_exceeded")
+
+
 def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run_id: str, revision: int) -> dict[str, Any]:
     """Run one pinned A1 invocation in a killable child within the systemd cgroup."""
     params = plan.get("params") if isinstance(plan.get("params"), dict) else {}
@@ -211,8 +274,12 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
             }}
             env.update({"BIOMNI_DATA_PATH": str(config.data_path), "HOME": str(workdir), "TMPDIR": str(workdir), "PYTHONDONTWRITEBYTECODE": "1"})
             try:
+                executor_path = str(Path(__file__).resolve().parent / "a1_executor.py")
+                argv = _isolation_argv(executor_path)
+                if argv is None:
+                    raise RpcError(503, "process_tree_termination_unavailable")
                 child = subprocess.Popen(
-                    [sys.executable, str(Path(__file__).resolve().parent / "a1_executor.py")],
+                    argv,
                     # Keep A1's optional load_dotenv(".env") away from the
                     # application checkout and any operator credential files.
                     cwd=workdir,
@@ -288,17 +355,17 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
         output = bytes(stdout_capture)
         if len(output) > MAX_RESULT_BYTES:
             raise RpcError(502, "a1_result_too_large")
+        if code == 2:
+            # Child observed more code-execution rounds than maxToolCalls and
+            # terminated early via the counting hook (a1_executor.py).
+            raise RpcError(502, "tool_call_budget_exceeded")
         if code != 0:
             raise RpcError(502, "a1_execution_failed")
-        for line in reversed(output.splitlines()):
-            if line.startswith(b"BIOMNI_RESULT:"):
-                try:
-                    result = json.loads(line[len(b"BIOMNI_RESULT:"):].decode("utf-8"))
-                except (UnicodeDecodeError, json.JSONDecodeError):
-                    break
-                if isinstance(result, dict) and isinstance(result.get("text"), str):
-                    return {"status": "completed", "text": result["text"][:MAX_RESULT_BYTES], "artifacts": []}
-        raise RpcError(502, "a1_result_missing")
+        result = parse_result_marker(output)
+        if result is None:
+            raise RpcError(502, "a1_result_missing")
+        enforce_tool_call_budget(result.get("toolCalls"), budget)
+        return {"status": "completed", "text": result["text"][:MAX_RESULT_BYTES], "artifacts": []}
 
 
 Executor = Callable[[dict[str, Any], dict[str, int], Config, str, int], dict[str, Any]]

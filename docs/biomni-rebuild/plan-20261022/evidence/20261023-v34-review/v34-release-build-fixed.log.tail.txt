@@ -1,0 +1,45 @@
+├ ƒ /api/uploads/[id]/parts/[n]
+├ ƒ /api/uploads/init
+├ ƒ /api/wallet
+├ ○ /capabilities
+├ ○ /faq
+├ ○ /forgot-password
+├ ○ /icon.svg
+├ ○ /invoices
+├ ƒ /jobs/[id]
+├ ○ /login
+├ ○ /ops
+├ ○ /ops/biomni
+├ ○ /ops/conversations
+├ ƒ /ops/conversations/[id]
+├ ○ /ops/customers
+├ ƒ /ops/customers/[id]
+├ ○ /ops/feedback
+├ ○ /ops/invoices
+├ ○ /ops/jobs
+├ ○ /ops/ledgers
+├ ○ /ops/reviews
+├ ○ /register
+├ ○ /sitemap.xml
+├ ○ /wallet
+├ ○ /workbench
+├ ○ /workbench/files
+├ ○ /workbench/new
+├ ○ /workbench/pipelines
+├ ○ /workbench/projects
+├ ○ /workbench/research
+├ ○ /workbench/settings
+├ ○ /workbench/settings/connectors
+├ ○ /workbench/settings/integrations
+├ ○ /workbench/settings/personalization
+├ ○ /workbench/settings/privacy
+├ ○ /workbench/settings/profile
+├ ○ /workbench/settings/team
+├ ○ /workbench/skills
+├ ƒ /workbench/skills/[id]
+└ ƒ /workbench/t/[id]
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

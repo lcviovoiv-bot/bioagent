@@ -1,0 +1,77 @@
+[
+  {
+    "commit": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+    "path": "docs/biomni-rebuild/evidence/wb03b/README.md",
+    "blob": "16320ada6330df052c5244be7eee59e29a88f062"
+  },
+  {
+    "commit": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+    "path": "prisma/schema.prisma",
+    "blob": "cca2756c0e7fbd83315fb135a7b7ef1952b77c19"
+  },
+  {
+    "commit": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+    "path": "prisma/sql/20261023_organization_reservation_resources.sql",
+    "blob": "c4eed863292641c1f145a9e9474b66ef042aa3ba"
+  },
+  {
+    "commit": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+    "path": "scripts/apply-biomni-schema.py",
+    "blob": "6c350a2ce68f01213533bbd25e95ee5b4c4656be"
+  },
+  {
+    "commit": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+    "path": "src/lib/organizations/usage.ts",
+    "blob": "eb2316c0c3d581e22fb0427e2a964b291e282ed7"
+  },
+  {
+    "commit": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+    "path": "tests/agent-runtime-billing.test.ts",
+    "blob": "2438bbee485da8fe2a4b3d274125ef5705371cd1"
+  },
+  {
+    "commit": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+    "path": "tests/organization-billing-integration.test.ts",
+    "blob": "f1310cdd6e9a0bf2c0cbf6cee3ecbd312b17a311"
+  },
+  {
+    "commit": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+    "path": "tests/organization-runtime-billing-chain.test.ts",
+    "blob": "f3efd5b1c5a2ff084700787d39742a83167e00ad"
+  },
+  {
+    "commit": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+    "path": "tests/organization-usage.test.ts",
+    "blob": "064ef6bcc0ed70aa82c7576bfcf0e4ef7beca57c"
+  },
+  {
+    "commit": "b6f8a2fb3cee03af2e7651fb4807f762d0187de3",
+    "path": "tests/test_organization_reservation_migration.py",
+    "blob": "25b1c16af353f3517f3d6c4b44d618d5263eaa75"
+  },
+  {
+    "commit": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606",
+    "path": "docs/biomni-rebuild/evidence/qc01r2/QC01R2-回执-20261023.md",
+    "blob": "e5f66ff364fd2e26240509129a606ad327896844"
+  },
+  {
+    "commit": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606",
+    "path": "src/lib/agent/runtime/isolated-session.ts",
+    "blob": "bc5673d7b99400e1af52ad328bd368fb14e303b2"
+  },
+  {
+    "commit": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606",
+    "path": "src/lib/agent/runtime/session-executor.ts",
+    "blob": "140b11f8a4561e08594277512f0006fcfc0d63f5"
+  },
+  {
+    "commit": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606",
+    "path": "tests/isolated-session.test.ts",
+    "blob": "d8e1fa5ae48f1788629126460ea9fdddf89bfc39"
+  },
+  {
+    "commit": "a6e3d38a7f56ddcf60bf6cc8546f843d91bea606",
+    "path": "tests/session-executor.test.ts",
+    "blob": "8aae7fc48575bac89f0e43838516caa87fd6ee9e"
+  }
+]

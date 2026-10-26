@@ -1,3 +1,4 @@
+import { a1ProposalParams, isConversationPlan } from "@/lib/agent/runtime/a1-proposal";
 import { prisma } from "@/lib/db";
 import { summarizePlan } from "@/lib/plan/summary";
 
@@ -21,16 +22,19 @@ export class PlanLockError extends Error {
 export async function lockChatPlan(planId: string, userId: string) {
   const plan = await prisma.analysisPlan.findFirst({ where: { id: planId, userId } });
   if (!plan) throw new PlanLockError("计划不存在", 404);
-  if (plan.status === "locked") return plan;
-  if (plan.status !== "draft") {
+  let params: Record<string, unknown>;
+  try { params = JSON.parse(plan.paramsJson || "{}"); } catch { throw new PlanLockError("plan_params_invalid", 409); }
+  if (!params || typeof params !== "object" || Array.isArray(params)) throw new PlanLockError("plan_params_invalid", 409);
+  const chatPlan = await isConversationPlan(plan, params);
+  const upgrade = chatPlan && params.execution !== "a1" && params.execution !== "reviewed-upstream-tool";
+  if (plan.status === "locked" && !upgrade) return plan;
+  if (plan.status !== "draft" && plan.status !== "locked") {
     throw new PlanLockError("只有草稿计划可以锁定", 409);
   }
 
-  let params: Record<string, unknown> = {};
-  try {
-    params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
-  } catch {
-    params = {};
+  if (upgrade) {
+    if (await prisma.agentRun.count({ where: { planId } }) || await prisma.job.count({ where: { planId } })) throw new PlanLockError("旧计划已有运行记录，请重新生成 A1 计划。", 409);
+    params = a1ProposalParams(params, `执行科研计划 ${plan.pipelineId}`);
   }
   const summary = {
     ...summarizePlan(plan),

@@ -1,9 +1,20 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { digest } from "@/lib/agent/runtime/store";
+import { digest, hashPlanInputs } from "@/lib/agent/runtime/store";
+import { ReviewedExecutionStopped } from "./reviewed-adapter";
+import { resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
+import { validateArtifactManifest } from "@/lib/agent/runtime/artifact";
+import { reviewRuntimePlan, verifyRuntimeSubmission } from "@/lib/agent/runtime/preflight";
+import {
+  REFERENCE_MOUNT_SNAPSHOT_SCHEMA,
+  requireMountsForPlan,
+  verifyReferenceMountSnapshot,
+  type ResolvedReferenceMount,
+} from "@/lib/agent/runtime/reference-mounts";
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
+import { approveStagedInputsOrThrow, hasStagedInputs, stageApprovedInputs, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 
 const LEASE_MS = 60_000;
 const UNKNOWN_RECONCILE_BATCH = 3;
@@ -14,7 +25,10 @@ class LeaseLostError extends Error {}
 class CancellationRequestedError extends Error {}
 
 /** Claim one approved run. Expired executions are quarantined, never replayed. */
-export async function workOneAgentRun(): Promise<boolean> {
+export async function workOneAgentRun(
+  // Deterministic test seam; production worker callers omit this argument.
+  executeAdapter: typeof executeApprovedPlan = executeApprovedPlan,
+): Promise<boolean> {
   await reconcileRuntimeBilling();
   if (await reconcileUnknownExecutions()) return true;
   const now = new Date();
@@ -76,17 +90,72 @@ export async function workOneAgentRun(): Promise<boolean> {
   let activeInvocation: string | null = null;
   let invocationIndex = 0;
   let executionStarted = false;
+  let fixedProcessClosed = false;
   const heartbeat = setInterval(() => { void heartbeatRun(candidate.id, leaseToken, controller); }, 15_000);
   try {
+    const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
+    if (!approvedPlan || approvedPlan.status !== "locked" || await hashPlanInputs(approvedPlan) !== candidate.inputHash) throw new Error("approved_plan_inputs_changed");
+    const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
+    const snapshotHash = await hashPlanInputs({ ...approvedPlan, pipelineId: String(plan.pipelineId), paramsJson: JSON.stringify(params), cpus: Number(plan.cpus), memMb: Number(plan.memMb), timeSec: Number(plan.timeSec) });
+    if (snapshotHash !== candidate.inputHash) throw new Error("approved_snapshot_changed");
+    verifyRuntimeSubmission(params, plan.submissionBundle);
+    // WB5B: reconcile reference mounts against the approval evidence and
+    // re-verify them server-side before any execution starts. A plan pinning
+    // referenceBindings without a matching snapshot (or with a snapshot that
+    // no longer matches the registry truth) fails closed here.
+    const mountEvidence = (params.scientificDesign !== undefined || params.referenceBindings !== undefined)
+      ? await prisma.agentRunEvent.findFirst({ where: { runId: candidate.id, type: "approval_evidence" }, orderBy: { seq: "desc" } })
+      : null;
+    const evidencePayload = mountEvidence ? JSON.parse(mountEvidence.payloadJson) as Record<string, unknown> : {};
+    let verifiedReferenceMounts: ResolvedReferenceMount[] | undefined;
+    if (params.referenceBindings !== undefined || evidencePayload.referenceMounts !== undefined) {
+      const required = requireMountsForPlan(params, evidencePayload);
+      if (required.mounts.length > 0) {
+        const verified = await verifyReferenceMountSnapshot({
+          snapshot: { schema: REFERENCE_MOUNT_SNAPSHOT_SCHEMA, runId: required.evidence.runId, ownerId: required.evidence.ownerId, projectId: required.evidence.projectId, inputHash: required.evidence.inputHash, revision: required.evidence.revision, mounts: required.mounts },
+          runId: candidate.id, ownerId: candidate.userId, projectId: candidate.projectId, inputHash: candidate.inputHash, revision: revision.revision,
+        });
+        verifiedReferenceMounts = verified.mounts;
+        await withLease(candidate.id, leaseToken, async (tx) => {
+          await appendEventTx(tx, candidate.id, "worker_observation", { adapter: "reference-mounts", state: "verified_contract", mounts: verified.mounts.map((mount) => ({ containerAlias: mount.containerAlias, readOnly: true, isolation: mount.isolation })) });
+        });
+      }
+    }
+    if (params.scientificDesign !== undefined) {
+      const evidence = mountEvidence;
+      if (!evidence) throw new Error("scientific_approval_evidence_missing");
+      const record = JSON.parse(evidence.payloadJson) as { revision?: number; inputHash?: string; approvedByUserId?: string; scientificReview?: { acknowledgedWarnings?: string[]; fingerprint?: string } };
+      const reviewed = reviewRuntimePlan(params, record.scientificReview?.acknowledgedWarnings ?? []);
+      if (!reviewed.submittable || reviewed.fingerprint !== record.scientificReview?.fingerprint || record.revision !== revision.revision || record.inputHash !== candidate.inputHash || record.approvedByUserId !== candidate.userId) throw new Error("scientific_approval_evidence_changed");
+    }
+    // WB5S: stage the approved input files. Turn the pinned inputFileIds back
+    // into REAL bytes, verify size/hash/owner/project/dedup/budget, and refuse
+    // symlink/hardlink substitution. The actual Linux mount into the isolated
+    // A1 project-private directory is the worker's boundary (WB1S); until a
+    // verified consumer exists, non-empty staging fails closed rather than
+    // handing the A1 bare file names.
+    let stagedInputs: StagedInputsSnapshot | undefined;
+    if (hasStagedInputs(params)) {
+      stagedInputs = (await stageApprovedInputs({
+        runId: candidate.id, ownerId: candidate.userId, projectId: candidate.projectId,
+        inputHash: candidate.inputHash, revision: revision.revision, params,
+      })).snapshot;
+      await withLease(candidate.id, leaseToken, async (tx) => {
+        await appendEventTx(tx, candidate.id, "worker_observation", { adapter: "input-staging", state: "verified", inputs: stagedInputs!.inputs.map((entry) => ({ fileId: entry.fileId, name: entry.name, sha256: entry.sha256, sizeBytes: entry.sizeBytes })) });
+      });
+      approveStagedInputsOrThrow(stagedInputs);
+    }
     const billingJob = await assertRuntimeFunded(candidate.id);
     await withLease(candidate.id, leaseToken, async (tx) => {
       await tx.job.update({ where: { id: billingJob.id }, data: { status: "running", startedAt: candidate.startedAt ?? now } });
       await appendEventTx(tx, candidate.id, "worker_observation", { adapter: "configured-boundary-check", state: "starting" });
     });
     executionStarted = true;
-    const result = await executeApprovedPlan({
+    const result = await executeAdapter({
       runId: candidate.id, inputHash: candidate.inputHash, revision: revision.revision,
       budget, plan, userId: candidate.userId, projectId: candidate.projectId, signal: controller.signal,
+      ...(verifiedReferenceMounts ? { referenceMounts: verifiedReferenceMounts } : {}),
+      ...(stagedInputs ? { stagedInputs } : {}),
       onEvent: async (type, payload) => {
         await withLease(candidate.id, leaseToken, async (tx) => {
           if (type === "tool_start" && payload && typeof payload === "object") {
@@ -105,6 +174,9 @@ export async function workOneAgentRun(): Promise<boolean> {
       },
     });
 
+    // This adapter returns only after the sole fixed-function child closes.
+    fixedProcessClosed = params.execution === "reviewed-upstream-tool";
+    await verifyResultArtifacts(candidate.id, result);
     const finalized = await finalizeExecution(candidate.id, leaseToken, candidate.userId, candidate.projectId, result);
     if (finalized === "lost") return false;
     await closeRuntimeBilling(candidate.id, finalized === "completed" ? "completed" : "cancelled");
@@ -114,7 +186,7 @@ export async function workOneAgentRun(): Promise<boolean> {
     // A stale worker must have no authority over events, invocations, artifacts, or funds.
     if (current?.workerLeaseToken !== leaseToken) return false;
     if (current.cancelRequestedAt || current.status === "cancelling") {
-      if (executionStarted && !isConfirmedPreExecutionFailure(error)) {
+      if (executionStarted && !fixedProcessClosed && !(error instanceof ReviewedExecutionStopped) && !isConfirmedPreExecutionFailure(error)) {
         await markExecutionUnknown(candidate.id, leaseToken);
         return true;
       }
@@ -224,7 +296,7 @@ async function reconcileUnknownExecutions(): Promise<number> {
       catch { continue; }
       const params = approvedPlan.params && typeof approvedPlan.params === "object" ? approvedPlan.params as Record<string, unknown> : {};
       const approvedTool = typeof approvedPlan.biomniTool === "string" ? approvedPlan.biomniTool : typeof params.biomniTool === "string" ? params.biomniTool : "";
-      if (approvedTool) continue; // The native in-process path never submitted this run to the remote RPC.
+      if (approvedTool || params.execution === "reviewed-upstream-tool") continue; // These paths never submitted this run to the remote RPC.
       let expectedDigest: string;
       try { expectedDigest = approvedSnapshotDigest(run, revision); }
       catch { continue; }
@@ -271,6 +343,7 @@ function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: Date | 
 async function finalizeRecoveredExecution(run: {
   id: string; userId: string; projectId: string; updatedAt: Date;
 }, outcome: RecoveredOutcome): Promise<boolean> {
+  if (outcome.status === "completed") await verifyResultArtifacts(run.id, outcome.result);
   return prisma.$transaction(async (tx) => {
     const status = outcome.status;
     const changed = await tx.agentRun.updateMany({
@@ -302,6 +375,15 @@ async function finalizeRecoveredExecution(run: {
     }
     return true;
   });
+}
+
+async function verifyResultArtifacts(runId: string, result: ExecutionResult) {
+  for (const artifact of result.artifacts ?? []) {
+    const meta = artifact.metadata && typeof artifact.metadata === "object" ? artifact.metadata as Record<string, unknown> : {};
+    const origin = meta.origin as { runId?: unknown } | undefined;
+    if (origin?.runId !== runId || !validateArtifactManifest({ ...artifact, origin }).valid) throw new Error("artifact_manifest_invalid");
+    await resolveRunArtifactBytes({ runId, uri: artifact.uri, sha256: artifact.sha256, sizeBytes: artifact.sizeBytes! });
+  }
 }
 
 function isConfirmedPreExecutionFailure(error: unknown) {

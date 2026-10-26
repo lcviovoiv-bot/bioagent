@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-10-22T15:44:17.009477+08:00",
+  "source_baseline": "8594b25080ffb6ed0b47b13db72de9c6a5bd2da0",
+  "plan_ancestor": "3f355ba3ee3fb3df3e020174e358a7a85aa9f98f",
+  "implementation_base_sha": "0cf0c0c9417cd97816a580013e66be2f4a429210",
+  "implementation_branch": "codex/biomni-wb01-integration-20261022",
+  "receipt_at": "2026-10-22T14:45:00+08:00",
+  "closed_finding_ids": [
+    "CTRL-185-freeze",
+    "CTRL-186-proof",
+    "CTRL-186-tier",
+    "CTRL-188-redact",
+    "CTRL-189-scope",
+    "CTRL-193-empty",
+    "CTRL-200-clock"
+  ],
+  "imports": [
+    {
+      "pr": 185,
+      "source_head": "ba407bbe28c91386a8b93db9c0d0007af417e101",
+      "path": "src/lib/billing/billing-conservation.ts",
+      "blob_sha": "ec65c4061f279ec09c5bc6f499089337f4a469b7",
+      "sha256": "d0118cd40327b2c71863a94a9f73065c4fecfd1a1414a0d42211e38f58fc1c03",
+      "integrated_sha256": "94895073b0169d9271a3361175ed4e8bb4a590e2b59b2d1f2d648dab7b5ff69e"
+    },
+    {
+      "pr": 185,
+      "source_head": "ba407bbe28c91386a8b93db9c0d0007af417e101",
+      "path": "tests/billing-conservation.test.ts",
+      "blob_sha": "7b63ca50ec5c2096d173c46d1138520d6fa2a134",
+      "sha256": "123e61ebfa027637c2c5ea42ac1bda74e1b4c46fa0415db3a85b10fff2387583",
+      "integrated_sha256": "d0709c3e66f5c239670b3b117610cb01bcf8115b40667d3bb82bc0f6b68be699"
+    },
+    {
+      "pr": 186,
+      "source_head": "63bc5dd02d9dc87ac76249e0c71d2e02cc345c07",
+      "path": "src/lib/workbench/dag-machine.ts",
+      "blob_sha": "8e7a86c81524986f26242e7b502d3c1df5de32b9",
+      "sha256": "bd4336b84bedb808f4d77813afb4554f59c8bfa2d2690a20a8ec74ee375da0c7",
+      "integrated_sha256": "bd4336b84bedb808f4d77813afb4554f59c8bfa2d2690a20a8ec74ee375da0c7"
+    },
+    {
+      "pr": 186,
+      "source_head": "63bc5dd02d9dc87ac76249e0c71d2e02cc345c07",
+      "path": "tests/dag-machine.test.ts",
+      "blob_sha": "35f7b5264e8047cece57b4b3293b33486a3973f4",
+      "sha256": "92c104a44fbc691d1853696ae21283b89762b09033b41a2e605bc9f6f55c458a",
+      "integrated_sha256": "92c104a44fbc691d1853696ae21283b89762b09033b41a2e605bc9f6f55c458a"
+    },
+    {
+      "pr": 188,
+      "source_head": "a8d173c60b1ad6c585693aed9b9f3ecf5016120f",
+      "path": "src/lib/organizations/org-audit.ts",
+      "blob_sha": "319c7ffbebb1c8f68b3a66020b041e38719ddb1e",
+      "sha256": "e902850261712e76bfe76797b82375eb779aff8dba77dd91806d36c5dd899dca",
+      "integrated_sha256": "4c2c8f33030ecbf768bbab8b46a444feb66f38d81a54ba39bd0c4d44c4bc61f9"
+    },
+    {
+      "pr": 188,
+      "source_head": "a8d173c60b1ad6c585693aed9b9f3ecf5016120f",
+      "path": "tests/org-audit.test.ts",
+      "blob_sha": "b0e33ad7f24c7499a3b057dddb740412a5c3e8c1",
+      "sha256": "681ad25a4bacaacd0cc8e02679d4bf29460c1de812601c90d10eea19ab402784",
+      "integrated_sha256": "cd0f903dfa180e864680bad131813f4d0393c7b7c7912cf0a3f4f6af9351a414"
+    },
+    {
+      "pr": 189,
+      "source_head": "5519d32e7541aa0f7c6f2a31a1aaa04d74edd342",
+      "path": "src/lib/organizations/rbac-contract.ts",
+      "blob_sha": "86d039beaa944606092da894afdf81bf6a48f5d4",
+      "sha256": "e73f8a9b6aa92a3147847823fc068b9706eab9ff2e87ba75b9a52a134e5ef298",
+      "integrated_sha256": "e73f8a9b6aa92a3147847823fc068b9706eab9ff2e87ba75b9a52a134e5ef298"
+    },
+    {
+      "pr": 189,
+      "source_head": "5519d32e7541aa0f7c6f2a31a1aaa04d74edd342",
+      "path": "tests/rbac-contract.test.ts",
+      "blob_sha": "a1ffa56e22136f83f050adf5b4495da6721175ac",
+      "sha256": "3ac1b325a4814f6e694e810bcb06ac724635980af8e2cb7e7932e49bbbba3fff",
+      "integrated_sha256": "3ac1b325a4814f6e694e810bcb06ac724635980af8e2cb7e7932e49bbbba3fff"
+    },
+    {
+      "pr": 193,
+      "source_head": "50889d7bd29fc965e50f52d7400d8eba06801eec",
+      "path": "src/lib/ops/biomni/backend-e2e-acceptance.ts",
+      "blob_sha": "eb144692f9464bcbd9c1d2a1352e52af743f1496",
+      "sha256": "092b701e4d1b725781d6695ce3df4c7f699a5b1a519f39eea223547c735937dd",
+      "integrated_sha256": "3c94766b386f4c1890db1d661b0abb66e78785d0a70b25f94b95a411a42139ea"
+    },
+    {
+      "pr": 193,
+      "source_head": "50889d7bd29fc965e50f52d7400d8eba06801eec",
+      "path": "tests/backend-e2e-acceptance.test.ts",
+      "blob_sha": "506f1b371ed057390c095691044462df6fa3a6fa",
+      "sha256": "f112dc92143da583da49db07a19dfc72d7b175ea922b2b8722b6bdb362e522f6",
+      "integrated_sha256": "99d280c5e7b2fd764e9ef4e9c8726ea749022b6afae62829fe72004984b0be48"
+    },
+    {
+      "pr": 200,
+      "source_head": "925f58b7e157ee21aa72ca1d61f6bd1145c2f6ff",
+      "path": "src/lib/ops/biomni/entitlement-idempotency.ts",
+      "blob_sha": "0f4d2115c9fcdc511967a38d5adebbca98374e0d",
+      "sha256": "22df8dc2f926b7feabd2569059e99e90b5963ca1b19488c099e2edc2db6729b7",
+      "integrated_sha256": "22df8dc2f926b7feabd2569059e99e90b5963ca1b19488c099e2edc2db6729b7"
+    },
+    {
+      "pr": 200,
+      "source_head": "925f58b7e157ee21aa72ca1d61f6bd1145c2f6ff",
+      "path": "tests/entitlement-idempotency.test.ts",
+      "blob_sha": "ebebaa02818f3f75fc8c90bf214b79393927f1e4",
+      "sha256": "83d0885b08f8039dfc3c49800d00d84d7220bc70853ee1c662b50f561f229119",
+      "integrated_sha256": "83d0885b08f8039dfc3c49800d00d84d7220bc70853ee1c662b50f561f229119"
+    }
+  ],
+  "main_integration_hardening": [
+    "org-audit rejects unknown action and empty principal/target",
+    "backend acceptance rejects unknown status/group/duplicate and unresolved blocked/unconfirmed complete verdict",
+    "freeze/settle/forfeit all reject unsafe wallet aggregate"
+  ],
+  "workflow_policy": "Only main centralized workflow; includes all6tests and200; original runtime/guards/actualtool/migration steps retained",
+  "local_failure_attempts": [
+    "First node_modules junction creation failed due cmd forward-slash target; repaired without installs",
+    "First shared-client runtime batch had189tests/20fail due old .env bound datasource; rawlogs retained; requires private Prisma repeat",
+    "Windows default bash was WSL and could not handle Windows paths; repeat with installedGitBash",
+    "GitBash reached shellscript but native sqlite3CLI missing; noinstallation orskip; LinuxCI is fulllegacyguard authority"
+  ],
+  "verification_status": "local339passed; exactPRCIpending",
+  "release_scope": "WB-02a scoped read API only; full WB02audit/28admin and WB03finance not accepted",
+  "local_verification": {
+    "combined": {
+      "tests": 339,
+      "pass": 339,
+      "fail": 0,
+      "contract_tests": 153,
+      "baseline_runtime_tests": 186,
+      "actual_upstream_e2e_cases": 4,
+      "log_sha256": "3337e1b3bfdc77d04288505047d7f20720c9875aac689cd6ae7a60090cbba32b"
+    },
+    "python_rpc": {
+      "tests": 11,
+      "pass": 11
+    },
+    "python_additive_migration": {
+      "tests": 5,
+      "pass": 5
+    },
+    "typescript": "full noEmit pass after private dependency isolation",
+    "legacy_shell_guards": "WindowsGitBash finds shell but no sqlite3CLI; noinstall/noguarddeletion; exactLinuxCIrequired"
+  }
+}

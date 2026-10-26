@@ -1,0 +1,33 @@
+{
+  "scope": "Linux standard-library tests and existing scientific input probe; no LLM inference",
+  "files": {
+    "services/biomni-worker/a1_executor.py": {
+      "commit": "d7d7da96e548d96a4ba76328164ace0afc2b93c5",
+      "sha256": "3cd1885c7f82fcfec6411b054780c78cb7ff5f0286fe72e47fb0227313633774"
+    },
+    "services/biomni-worker/rpc_server.py": {
+      "commit": "d7d7da96e548d96a4ba76328164ace0afc2b93c5",
+      "sha256": "d03de420d67815c644071248a34077830fd927bbb7bc755bf9056c0786edd40c"
+    },
+    "services/biomni-worker/test_rpc.py": {
+      "commit": "d7d7da96e548d96a4ba76328164ace0afc2b93c5",
+      "sha256": "9a9351a6582e85836ddcd86bd0364268c2d887bbb4f78652d621a2f4ace615db"
+    },
+    "services/biomni-worker/SOURCE.lock.json": {
+      "commit": "d7d7da96e548d96a4ba76328164ace0afc2b93c5",
+      "sha256": "7b35b95b982f8879104d016284c1aedcaa73fdfe9ef00ce0437a9066ba633531"
+    },
+    "tests/test_a1_execution_limits.py": {
+      "commit": "d7d7da96e548d96a4ba76328164ace0afc2b93c5",
+      "sha256": "5bb5049f2c84e5e3de290bde8582e26058a4af1943038ec19bf53bbd172b5558"
+    },
+    "scripts/biomni-audit/airway-scientific-acceptance.py": {
+      "commit": "13a498e82f5cb49f11ffa2d1060e4c3a3262e4c4",
+      "sha256": "e16ac5b3f5782144b6501d60fc51982ba04c338325d2dd1c17af3011ae27fbb9"
+    },
+    "tests/test_airway_scientific_acceptance.py": {
+      "commit": "13a498e82f5cb49f11ffa2d1060e4c3a3262e4c4",
+      "sha256": "1f914fe21f51273e08d393c48368ac59752e2eb8c5975bc6cf15a1003253b89f"
+    }
+  }
+}

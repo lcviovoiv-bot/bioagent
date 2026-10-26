@@ -1,0 +1,2 @@
+HTTP 405
+{"detail":"Method Not Allowed","status_code":405,"request_id":"8dc45d6b-3a89-4d46-81a0-94359c49601f"}

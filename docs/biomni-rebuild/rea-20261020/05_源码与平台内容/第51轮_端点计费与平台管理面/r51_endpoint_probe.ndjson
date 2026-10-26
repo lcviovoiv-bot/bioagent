@@ -1,0 +1,80 @@
+{"path":"/admin-login","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"09cb63c1-8046-4192-b655-b8e2ffc555b4\"}"}
+{"path":"/admin/apps","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"20a60df5-7429-4225-a3f8-7b3c7df2c24f\"}"}
+{"path":"/admin/billing-usage","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"8e05e1d3-247a-45d0-b6bc-7df86b9ebe38\"}"}
+{"path":"/admin/bms-signal","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"3a28509e-f4b6-40dd-b823-b4679fc40a5d\"}"}
+{"path":"/admin/capabilities","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"9cdaa349-3c6e-472a-8dda-148c07154613\"}"}
+{"path":"/admin/changelogs","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"4f2e4cc0-5e9f-4ff5-9818-1ae53d1c1084\"}"}
+{"path":"/admin/compactions","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"4a079510-354c-4e48-9c13-538383f03a5c\"}"}
+{"path":"/admin/coupons","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"f4072033-3602-4ecf-b36d-3926270ddf2b\"}"}
+{"path":"/admin/credits","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"b0b4a91a-db6a-4558-86e8-65021cbb06cd\"}"}
+{"path":"/admin/dashboard","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"fa08cf86-1f5e-4510-8540-59eae68d9c16\"}"}
+{"path":"/admin/dashboard/legacy","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"60918dcf-770e-41af-9bd7-087883dd2ef9\"}"}
+{"path":"/admin/enterprise-orgs","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"c739953c-a7c9-47cb-b852-e152a8684d63\"}"}
+{"path":"/admin/enterprise-signal","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"12b5234d-0297-44a8-9bb1-74dbbdc25d55\"}"}
+{"path":"/admin/evaluations","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"137b9e78-8c09-4bb5-a380-211a21745877\"}"}
+{"path":"/admin/insights","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"27217460-f5ee-472b-a237-36eadc9584e8\"}"}
+{"path":"/admin/integrations","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"87393a17-0a50-4297-aef5-be125395f9f2\"}"}
+{"path":"/admin/invitations","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"59420a06-f417-47e6-b2fd-31c8c3d6e353\"}"}
+{"path":"/admin/llm-metrics","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"ed89650d-b19c-4ce5-a688-3a6fa3f71569\"}"}
+{"path":"/admin/model-routing","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"b9e2e8bf-46e6-48b4-ab92-9ab12663b704\"}"}
+{"path":"/admin/notifications","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"31882f17-f4c4-4753-961f-104738a5b829\"}"}
+{"path":"/admin/organization-plans","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"b3e5fa94-8733-4df1-9e4b-25a1fd3c1fab\"}"}
+{"path":"/admin/prompt-debug","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"4c4e7cd2-abf0-4031-a029-fbe5f56987ac\"}"}
+{"path":"/admin/query-analytics","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"6febaba6-2535-4a85-ab5b-330ef57bbb93\"}"}
+{"path":"/admin/queue","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"be3534b9-92c8-4254-8ec8-69e99d55c0bd\"}"}
+{"path":"/admin/reports","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"ac132b16-5bf1-4e14-9f96-3ff2aa98ac43\"}"}
+{"path":"/admin/reports/:id","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"c46cc691-80ec-48ee-bf9c-4438f5117c50\"}"}
+{"path":"/admin/shared-drives","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"6ae7d6a8-20a9-438e-86c4-613ec1155522\"}"}
+{"path":"/admin/skills","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"6049c437-639c-4ae1-a686-c2c2f13e09fc\"}"}
+{"path":"/admin/tool-calls","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"ea702c9c-05f0-46a0-9fb5-c7974f896df5\"}"}
+{"path":"/admin/users","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"992cfdde-3a33-431d-aec8-81cb9cc925f3\"}"}
+{"path":"/api","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"1ff43635-0ec2-49d2-942c-b1c7f8740bdc\"}"}
+{"path":"/api/","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"38943418-02d5-4c5d-9aa3-668c8dfe8e70\"}"}
+{"path":"/auth-url","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"38dd19c6-c3f8-4d33-9229-4d420fbfd13e\"}"}
+{"path":"/auth/error","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"079a09e0-8365-4ddd-9dd8-ed5e795893fd\"}"}
+{"path":"/billing/","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"51594b8e-a979-4378-b655-3e89fe9b4622\"}"}
+{"path":"/billing/accept-pro-trial","status":405,"body":"{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"20559d74-0705-4f34-8400-33280fa4cd59\"}"}
+{"path":"/billing/balance","status":200,"body":"{\"balance\":null,\"exhausted\":false,\"enforced\":true,\"pricing_tier\":\"free\",\"daily_usage\":{\"daily_credit_usage\":0.0,\"daily_l"}
+{"path":"/billing/coupons/pro/redeem","status":405,"body":"{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"2051abe2-01b3-4d55-8be6-5f5239b2b4b3\"}"}
+{"path":"/billing/coupons/pro/redeem?org_id=","status":405,"body":"{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"c59f7cf3-08d7-4d3e-8308-07ddd9978827\"}"}
+{"path":"/billing/coupons/team/create-with-coupon","status":405,"body":"{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"32ae5180-0360-4a0f-ba96-cb312599613b\"}"}
+{"path":"/billing/prepaid-credits?","status":422,"body":"{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"org_id\"],\"msg\":\"Field required\",\"input\":null}],\"status_code\":422,\"request_i"}
+{"path":"/billing/team/create-checkout","status":405,"body":"{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"7f51c7cb-0077-47b0-bcc7-912733824c9f\"}"}
+{"path":"/billing/team/create-confirm","status":405,"body":"{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"83c3fc36-d5c8-4fda-b826-140ca0f07baa\"}"}
+{"path":"/files","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"e8f0ba6d-de91-4c8c-a191-018bd12bbecc\"}"}
+{"path":"/files/","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"79f74f5b-86eb-4e32-9601-30a1c7f5acb4\"}"}
+{"path":"/files/rename","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"5eb467ab-176d-48c4-8aa7-b132caaef14a\"}"}
+{"path":"/files?drive=project-drive&projectId=","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"e12e9ff0-8ba7-4f55-acf3-db46f4141c8c\"}"}
+{"path":"/hpc-jobs","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"c9d5c2e7-ef81-4c7b-af1b-ace83ddcece9\"}"}
+{"path":"/hpc-jobs/","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"fe3f54b2-9591-4246-a850-8e31ea798d85\"}"}
+{"path":"/hpc-jobs/stream?platform=web","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"b0683e81-f058-4ee9-be4b-8fbd67f4c050\"}"}
+{"path":"/hpc-limits","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"7addb633-9594-4471-9c0e-578e2ec0bac8\"}"}
+{"path":"/hpc-pipelines","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"3620b7bc-9710-4ebe-a48f-ef0e70078a1f\"}"}
+{"path":"/hpc-pipelines/","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"da705d58-4b2a-4ee3-bf47-309dc88b0b6d\"}"}
+{"path":"/projects","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"feb2cd30-2c47-46c9-bb4e-e9d57719bd0d\"}"}
+{"path":"/projects/","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"f6268b6d-9539-4411-b874-cd89a3cb2fa5\"}"}
+{"path":"/projects/:projectId","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"84194e98-1e5f-4d10-a529-ad242f85e6b7\"}"}
+{"path":"/projects/:projectId/tasks","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"2eb6af97-2b5c-42d3-8f17-7a5a1f026c09\"}"}
+{"path":"/projects/:projectId/tasks/:taskId","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"ae52452e-27ce-47d7-8e7d-8a547eb2cd10\"}"}
+{"path":"/projects/new","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"7c56ed84-df53-4c9c-b7eb-186c68562b59\"}"}
+{"path":"/sessions","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"8424e81d-573f-4518-a27e-6b6b6aac0cf3\"}"}
+{"path":"/sessions?","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"8bf14721-a2aa-4eea-8dff-09613380e3b8\"}"}
+{"path":"/users?","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"a0322e47-ba97-403b-8d0e-0aaa09162b07\"}"}
+{"path":"/v2/admin/apps/config","status":403,"body":"{\"detail\":\"Access denied. Superadmin privileges required.\",\"status_code\":403,\"request_id\":\"d5f09642-e4e7-4ab1-9f5d-99ba5"}
+{"path":"/v2/admin/auto-onboarding/config","status":403,"body":"{\"detail\":\"Access denied. Superadmin privileges required.\",\"status_code\":403,\"request_id\":\"df68358f-d926-4062-99ca-b8ccb"}
+{"path":"/v2/admin/capabilities","status":405,"body":"{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"77dd6c35-380d-402d-9160-b96ef4aa87f9\"}"}
+{"path":"/v2/admin/capabilities/","status":-1,"body":"TypeError: Failed to fetch (api.phylo.bio)"}
+{"path":"/v2/admin/capabilities/import-defaults","status":405,"body":"{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"7d1a59a7-8306-4354-9d48-7b9b67b3a01d\"}"}
+{"path":"/v2/admin/changelog-assets/upload-url","status":405,"body":"{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"4bd858e0-b4f0-4663-93ab-12601d792372\"}"}
+{"path":"/v2/admin/changelog-imports","status":405,"body":"{\"detail\":\"Method Not Allowed\",\"status_code\":405,\"request_id\":\"312225a6-9515-4cad-857f-4aa8fce01d50\"}"}
+{"path":"/v2/admin/changelog-imports/","status":-1,"body":"TypeError: Failed to fetch (api.phylo.bio)"}
+{"path":"/v2/admin/changelogs","status":403,"body":"{\"detail\":\"Access denied. Superadmin privileges required.\",\"status_code\":403,\"request_id\":\"ba0b891a-3800-4c54-9784-161ec"}
+{"path":"/v2/admin/changelogs/","status":-1,"body":"TypeError: Failed to fetch (api.phylo.bio)"}
+{"path":"/v2/admin/changelogs?","status":403,"body":"{\"detail\":\"Access denied. Superadmin privileges required.\",\"status_code\":403,\"request_id\":\"65a07d84-927d-4e66-81f5-b882e"}
+{"path":"/v2/admin/gpu-machine-limits/config","status":403,"body":"{\"detail\":\"Access denied. Superadmin privileges required.\",\"status_code\":403,\"request_id\":\"a74c064a-6738-459a-bf3a-d7fd2"}
+{"path":"/v2/admin/iteration-limits/config","status":403,"body":"{\"detail\":\"Access denied. Superadmin privileges required.\",\"status_code\":403,\"request_id\":\"802d7037-6427-4dbc-80c5-23058"}
+{"path":"/v2/admin/model-overrides/config","status":403,"body":"{\"detail\":\"Access denied. Superadmin privileges required.\",\"status_code\":403,\"request_id\":\"4e64b7ee-d770-41e9-856f-82a88"}
+{"path":"/v2/admin/notifications","status":403,"body":"{\"detail\":\"Access denied. Superadmin privileges required.\",\"status_code\":403,\"request_id\":\"5a442eab-23aa-49d0-9732-8dc8e"}
+{"path":"/v2/admin/notifications/","status":-1,"body":"TypeError: Failed to fetch (api.phylo.bio)"}
+{"path":"/v2/admin/notifications?","status":403,"body":"{\"detail\":\"Access denied. Superadmin privileges required.\",\"status_code\":403,\"request_id\":\"b858a084-3645-4684-98aa-995f3"}
+{"path":"/v2/agent/","status":404,"body":"{\"detail\":\"Not Found\",\"status_code\":404,\"request_id\":\"cbc42239-372c-4860-b5b5-c1ee0097211b\"}"}

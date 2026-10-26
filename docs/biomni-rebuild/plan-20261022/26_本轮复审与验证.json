@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-10-22T22:01:07.392675+08:00",
+  "reviewed_heads": {
+    "207": "b4ef6e0211c39a9249367af09c5240a668dc834d",
+    "208": "add6fa15a1f5524b7d7f902eebb3434c1708931b",
+    "209": "88f0caf9958c2de2e113f4f95572133a964a4dc5",
+    "210": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+  },
+  "github_state": {
+    "207": "MERGED",
+    "208": "MERGED",
+    "209": "MERGED",
+    "210": "MERGED"
+  },
+  "current_foundation_head": "91994bcad9c4a6ad37663276a12d7231b60f3db6",
+  "coordinator_fix_commit": "19cf6c3fce729cb9c6faa8c9986992d5c3555cab",
+  "verification": {
+    "method": "exact-head blobs verified; separate disposable worktree tests and small probes; coordinator fix on new branch",
+    "reviewed_heads": {
+      "207": "b4ef6e0211c39a9249367af09c5240a668dc834d",
+      "208": "add6fa15a1f5524b7d7f902eebb3434c1708931b",
+      "209": "88f0caf9958c2de2e113f4f95572133a964a4dc5",
+      "210": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    },
+    "original_207_tests": {
+      "pass": 20,
+      "fail": 0
+    },
+    "original_208_contract_tests": {
+      "pass": 128,
+      "fail": 0
+    },
+    "original_wb_with_inherited_sentinel": {
+      "tests": 32,
+      "pass": 20,
+      "fail": 12
+    },
+    "diagnostic_test_only_dynamic_import_copy": {
+      "tests": 32,
+      "pass": 32,
+      "fail": 0,
+      "not_pr_code": true
+    },
+    "coordinator_fixed_isolation": {
+      "tests": 37,
+      "pass": 37,
+      "fail": 0,
+      "inherited_db_unchanged": true
+    },
+    "legacy_without_inherited_url": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0
+    },
+    "tsc_exit": 0,
+    "linux_qc02": "unverified; readonly ssh metadata attempt timed out; no submit/install",
+    "evidence_file": "26_本轮复审与验证.json"
+  },
+  "findings": [
+    {
+      "id": "CTRL-207-output",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P1",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:712",
+      "problem": "out只字符串比较，可用相对/绝对别名覆盖原输入",
+      "repro": "绝对--counts加同目录相对--out counts.csv退出0且输入被改写",
+      "fix": "输出仅stdout或新建安全文件；拒绝samefile/符号/硬链接和既有路径，原始输入与失败路径hash保持不变",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-path",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P1",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:136",
+      "problem": "敏感路径过滤未解析链接，安全名可指向拒绝目录",
+      "repro": "安全CSV链接指向合成credentials目录仍被读取",
+      "fix": "可信路径边界+拒绝符号链接组件/目录链接，输出同样保护；用合成秘密路径负例，不读取真实密钥",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-rawhash",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:_HashingLineReader",
+      "problem": "gzip报告hash/bytes来自解压逻辑流，而非收到的原文件",
+      "repro": "压缩文件实际sha与报告不同；同内容重压缩得到相同报告hash",
+      "fix": "分别标记raw文件与逻辑流hash/bytes，流式读取，绑定原始压缩字节",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-provenance",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:456",
+      "problem": "三个任意字符串即可provenance_verified；一基因counts-only可production_ready",
+      "repro": "version/license/acquisition任填后两个标志true；validated仍false不能补救",
+      "fix": "来源元数据仅declared；无独立可信清单和科学环境时不得verified/ready；保持input_missing/source_unverified/environment_unverified",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-pairing",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:580",
+      "problem": "样本不匹配未纳入总体错误且expected_pairs未强制核对",
+      "repro": "静态审查确认alignment和pairing未进入ready门禁；待原作者补负例",
+      "fix": "缺/重复/多样本、配对不足/重复、组别不全均拒绝就绪；维度是校验对象而非待伪造结果",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-207-csv",
+      "pr": 207,
+      "task": "T18",
+      "priority": "P2",
+      "location": "scripts/biomni-audit/airway-input-inventory.py:234",
+      "problem": "CSV使用split而非引用规则解析",
+      "repro": "静态审查确认引号数字和字段逗号不能按标准CSV处理",
+      "fix": "使用stdlib csv流式解析；引号/嵌入分隔符/坏引号负例",
+      "head_sha": "b4ef6e0211c39a9249367af09c5240a668dc834d"
+    },
+    {
+      "id": "CTRL-208-mount-wiring",
+      "pr": 208,
+      "task": "T19",
+      "priority": "P1",
+      "location": "src/lib/references/readonly-mount.ts:196",
+      "problem": "resolveReadonlyMount未强制实际manifest核验；hash helper仅比较调用方字符串",
+      "repro": "离线入口可仅给格式正确hash得到spec，未调用验证helper；无真实生产调用点",
+      "fix": "接到可信registry/实际字节；任意string或boolean不能充当proof；主控接worker/schema共享文件",
+      "head_sha": "add6fa15a1f5524b7d7f902eebb3434c1708931b"
+    },
+    {
+      "id": "CTRL-210-resource-retry",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "src/lib/organizations/usage.ts:69",
+      "problem": "既有预留重试未比较CPU/memory，属于已有合同缺口而非本PR新引入",
+      "repro": "同job/org/user/金额，cpus1→999、mem512→999999仍返回同预留（已实测）",
+      "fix": "追踪真实caller不可变Job并验证资源身份；不能只加无实际调用helper，不先为测试扩schema",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    },
+    {
+      "id": "CTRL-210-real-caller",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "tests/organization-billing-integration.test.ts:133",
+      "problem": "手工reserve/freeze/close/settle不能证明真实caller失败/取消/unknown链路",
+      "repro": "生产源只新增CAS重试；测试顺序手调四函数",
+      "fix": "从fundApprovedRuntime/closePlanBill入口验证；unknown保留预留、不退款重投，原账本单次收敛",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    },
+    {
+      "id": "CTRL-legacy-billing-test-isolation",
+      "pr": 210,
+      "task": "T26",
+      "priority": "P2",
+      "location": "tests/agent-runtime-billing.test.ts",
+      "problem": "旧runtime billing测试也存在继承DATABASE_URL时静态单例隔离问题",
+      "repro": "本轮哨兵条件下旧测试失败；移除继承URL后原15项usage/runtime-billing通过",
+      "fix": "WB下一包先绑定临时DB再动态导入，纳入哨兵包装器前交主控接CI",
+      "head_sha": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e"
+    }
+  ],
+  "coordinator_closed_findings": [
+    {
+      "id": "CTRL-209-db-test",
+      "pr": 209,
+      "task": "T27",
+      "problem": "新logger测试先导入DB单例后改URL",
+      "reviewed_head": "88f0caf9958c2de2e113f4f95572133a964a4dc5",
+      "fixed_commit": "19cf6c3fce729cb9c6faa8c9986992d5c3555cab",
+      "disposition": "fixed_on_coordinator_followup_branch_not_merged",
+      "integration_evidence": "26_本轮复审与验证.json"
+    },
+    {
+      "id": "CTRL-210-db-test",
+      "pr": 210,
+      "task": "T26",
+      "problem": "新billing集成测试先导入DB单例后改URL",
+      "reviewed_head": "de7c2e7049e6c195477b0b0cdd3c067646e1b68e",
+      "fixed_commit": "19cf6c3fce729cb9c6faa8c9986992d5c3555cab",
+      "disposition": "fixed_on_coordinator_followup_branch_not_merged",
+      "integration_evidence": "26_本轮复审与验证.json"
+    },
+    {
+      "id": "CTRL-209-storage",
+      "pr": 209,
+      "task": "T27",
+      "problem": "create和回查双失败从logger抛出导致route响应失控",
+      "reviewed_head": "88f0caf9958c2de2e113f4f95572133a964a4dc5",
+      "fixed_commit": "19cf6c3fce729cb9c6faa8c9986992d5c3555cab",
+      "disposition": "fixed_on_coordinator_followup_branch_not_merged",
+      "integration_evidence": "26_本轮复审与验证.json"
+    },
+    {
+      "id": "CTRL-209-runtime-enums",
+      "pr": 209,
+      "task": "T27",
+      "problem": "action/outcome/actor/resourceType及身份长度只有TS类型无运行时门禁",
+      "reviewed_head": "88f0caf9958c2de2e113f4f95572133a964a4dc5",
+      "fixed_commit": "19cf6c3fce729cb9c6faa8c9986992d5c3555cab",
+      "disposition": "fixed_on_coordinator_followup_branch_not_merged",
+      "integration_evidence": "26_本轮复审与验证.json"
+    }
+  ],
+  "probe_results": {
+    "lookupFailure": {
+      "escaped": true,
+      "message": "lookup unavailable"
+    },
+    "invalidEnum": {
+      "ok": true,
+      "created": true
+    },
+    "changedResources": {
+      "accepted": true,
+      "sameReservation": true
+    },
+    "productionCodeModified": false
+  },
+  "policy_decisions": [
+    "未知组织denied记录是访问尝试，不证明组织存在；保留统一403和审计，不因有意无FK反向丢弃安全记录。",
+    "merged状态与CI全绿不代表测试实际被调用或整个A组完成。",
+    "64102×8×4为待核输入合同，不是待制造实验结果；GPL/Bioconductor来源未独立核实。"
+  ],
+  "no_live_compute_or_installs": true
+}

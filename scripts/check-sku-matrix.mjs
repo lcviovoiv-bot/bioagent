@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,14 @@ const subjectPath = process.argv[2] ? resolve(process.argv[2]) : matrixPath;
 const snapshot = readFileSync(matrixPath);
 const subject = readFileSync(subjectPath);
 
-const render = spawnSync("npx", ["tsx", "scripts/render-sku-matrix.ts"], {
+// Use the installed CLI directly. On Windows, npx is a .cmd shim that
+// spawnSync cannot resolve by bare name; invoking Node avoids that shim.
+const tsxCli = join(root, "node_modules", "tsx", "dist", "cli.mjs");
+if (!existsSync(tsxCli)) {
+  console.error("tsx is not installed; install project dependencies first");
+  process.exit(1);
+}
+const render = spawnSync(process.execPath, [tsxCli, "scripts/render-sku-matrix.ts"], {
   cwd: root,
   stdio: "inherit",
 });
@@ -28,7 +35,10 @@ try {
   writeFileSync(matrixPath, snapshot);
 }
 
-if (rendered.equals(subject)) {
+// The renderer emits LF, while Windows checkouts may materialize CRLF.
+const normalizeEol = (buf) => buf.toString("utf8").replace(/\r\n/g, "\n");
+
+if (normalizeEol(rendered) === normalizeEol(subject)) {
   console.log("docs/sku-capability-matrix.md matches scripts/render-sku-matrix.ts");
   process.exit(0);
 }
@@ -36,8 +46,8 @@ if (rendered.equals(subject)) {
 const dir = mkdtempSync(join(tmpdir(), "sku-matrix-"));
 const expectedFile = join(dir, "committed.md");
 const renderedFile = join(dir, "rendered.md");
-writeFileSync(expectedFile, subject);
-writeFileSync(renderedFile, rendered);
+writeFileSync(expectedFile, normalizeEol(subject));
+writeFileSync(renderedFile, normalizeEol(rendered));
 console.error("docs/sku-capability-matrix.md differs from scripts/render-sku-matrix.ts");
 const diff = spawnSync("git", ["diff", "--no-index", "--", expectedFile, renderedFile], {
   encoding: "utf8",

@@ -1,0 +1,651 @@
+machine: worker-0 active cpu
+packages: 1088
+managers: Counter({'python': 646, 'r': 442})
+
+=== 关键包 ===
+  scanpy               1.11.4
+  anndata              0.12.1
+  biopython            1.85
+  pydeseq2             0.5.2
+  statsmodels          0.14.6
+  scikit-learn         1.7.1
+  torch                2.7.1+cpu
+  tensorflow           -
+  jax                  0.6.2
+  numpy                2.1.0
+  pandas               2.3.1
+  scipy                1.15.0
+  matplotlib           3.10.5
+  seaborn              0.13.2
+  plotly               4.12.1
+  umap-learn           0.5.9.post2
+  leidenalg            0.10.2
+  GEOparse             2.0.4
+  pysam                0.23.3
+  pybedtools           0.12.0
+  macs3                -
+  deeptools            -
+  salmon               -
+  pysradb              -
+  gseapy               1.1.9
+  lifelines            0.30.0
+  rdkit                2025.3.5
+  openbabel            -
+  biotite              1.4.0
+  prody                -
+  networkx             3.5
+  xgboost              -
+  lightgbm             -
+  transformers         4.54.1
+  langchain            0.3.27
+  anthropic            0.60.0
+  openai               1.98.0
+  google-genai         -
+  boto3                1.40.26
+  awscli               -
+  nextflow             -
+  nf-core              -
+
+=== 全部 python 包按名字 (前 400) ===
+  Authlib                            1.8.0
+  Bottleneck                         1.6.0
+  Brotli                             1.1.0
+  CairoSVG                           2.7.1
+  ConfigArgParse                     1.7.5
+  Cython                             0.29.37
+  DeepPurpose                        0.1.5
+  Deprecated                         1.2.18
+  Flask                              3.1.1
+  GEOparse                           2.0.4
+  GitPython                          3.1.45
+  Jinja2                             3.1.6
+  Levenshtein                        0.27.1
+  Markdown                           3.8.2
+  MarkupSafe                         3.0.2
+  OpenMM                             8.6.0
+  PIMS                               0.7
+  PubChemPy                          1.0.4
+  PyJWT                              2.13.0
+  PyMassSpec                         2.6.0.post1
+  PyMuPDF                            1.26.7
+  PyOpenGL                           3.1.9
+  PySocks                            1.7.1
+  PyYAML                             6.0.2
+  Pygments                           2.19.2
+  RapidFuzz                          3.13.0
+  SQLAlchemy                         2.0.42
+  SecretStorage                      3.5.0
+  Send2Trash                         1.8.3
+  Sphinx                             8.2.3
+  Theano-PyMC                        1.1.2
+  Werkzeug                           3.1.1
+  about-time                         4.2.1
+  absl-py                            2.3.1
+  adjustText                         1.3.0
+  aimsim_core                        2.2.3
+  aiobotocore                        2.25.2
+  aiofile                            3.12.3
+  aiofiles                           24.1.0
+  aiohappyeyeballs                   2.6.1
+  aiohttp                            3.14.3
+  aiohttp-cors                       0.8.1
+  aioitertools                       0.12.0
+  aiosignal                          1.4.0
+  airr                               1.5.1
+  alabaster                          1.0.0
+  alive-progress                     3.3.0
+  altair                             5.5.0
+  anndata                            0.12.1
+  annotated-types                    0.7.0
+  annoy                              1.17.3
+  anthropic                          0.60.0
+  anyio                              4.14.2
+  appdirs                            1.4.4
+  arboreto                           0.1.6
+  argon2-cffi                        25.1.0
+  argon2-cffi-bindings               25.1.0
+  array-api-compat                   1.12.0
+  arrow                              1.3.0
+  arviz                              0.22.0
+  asciitree                          0.3.3
+  astartes                           1.3.3
+  asttokens                          3.0.0
+  async-lru                          2.0.5
+  attrs                              25.3.0
+  autograd                           1.8.0
+  autograd-gamma                     0.5.0
+  awkward                            2.8.6
+  awkward_cpp                        48
+  ax-platform                        1.3.1
+  babel                              2.17.0
+  backports.tarfile                  1.2.0
+  bash_kernel                        0.10.0
+  beartype                           0.22.9
+  beautifulsoup4                     4.13.4
+  bibtexparser                       1.4.3
+  biom-format                        2.1.16
+  biopandas                          0.5.1
+  biopython                          1.85
+  biotite                            1.4.0
+  biotraj                            1.2.2
+  bleach                             6.2.0
+  blinker                            1.9.0
+  blitzgsea                          1.3.54
+  blosc2                             3.6.1
+  bokeh                              3.7.3
+  boltons                            25.0.0
+  boto3                              1.40.26
+  botocore                           1.40.70
+  botorch                            0.18.1
+  build                              1.6.0
+  cachetools                         5.5.2
+  caio                               0.12.2
+  cairocffi                          1.7.1
+  cellxgene-census                   1.17.0
+  certifi                            2025.8.3
+  cffi                               1.17.1
+  cftime                             1.6.4.post1
+  charset-normalizer                 3.4.2
+  chemprop                           2.2.4
+  chex                               0.1.90
+  citeproc-py                        0.9.3
+  citeproc-py-styles                 0.1.5
+  click                              8.2.1
+  clikit                             0.6.2
+  cloudpickle                        3.1.1
+  cma                                4.4.4
+  cobra                              0.29.1
+  colorama                           0.4.6
+  colorcet                           3.1.0
+  coloredlogs                        15.0.1
+  colorful                           0.5.8
+  comm                               0.2.3
+  community                          1.0.0b1
+  contourpy                          1.3.3
+  crashtest                          0.3.1
+  cryptography                       45.0.5
+  cssselect2                         0.10.1
+  ctxcore                            0.2.0
+  cycler                             0.12.1
+  cyclopts                           4.23.3
+  cytoolz                            1.0.1
+  cyvcf2                             0.31.1
+  dask                               2024.11.2
+  dask-expr                          1.1.19
+  dask-image                         2024.5.3
+  dataclasses                        0.6
+  dataclasses-json                   0.6.7
+  datashader                         0.18.1
+  debugpy                            1.8.15
+  decorator                          5.2.1
+  decoupler                          2.1.1
+  defusedxml                         0.7.1
+  demes                              0.2.3
+  depinfo                            2.2.0
+  deprecation                        2.1.0
+  descriptastorus                    2.7.0.3
+  dgllife                            0.3.2
+  dill                               0.4.1
+  diskcache                          5.6.3
+  distlib                            0.4.3
+  distributed                        2024.11.2
+  distro                             1.9.0
+  dnspython                          2.7.0
+  docrep                             0.3.2
+  docstring_parser                   0.17.0
+  docutils                           0.21.2
+  domdf_python_tools                 3.10.0
+  drmaa                              0.7.9
+  easyocr                            1.7.2
+  email_validator                    2.2.0
+  enum-tools                         0.13.0
+  equinox                            0.13.0
+  et_xmlfile                         2.0.0
+  etils                              1.13.0
+  exa-py                             2.0.0
+  exceptiongroup                     1.3.0
+  executing                          2.2.0
+  faiss-cpu                          1.11.0.post1
+  fake-useragent                     2.2.0
+  fast-array-utils                   1.2.1
+  fastapi                            0.116.1
+  fasteners                          0.19
+  fastjsonschema                     2.21.1
+  fastmcp                            3.2.4
+  fastprogress                       1.0.3
+  fastremap                          1.17.2
+  fcsparser                          0.2.4
+  ffmpy                              0.6.1
+  filelock                           3.18.0
+  filetype                           1.2.0
+  fill_voids                         2.1.0
+  flax                               0.11.0
+  fonttools                          4.59.0
+  formulaic                          1.2.0
+  formulaic-contrasts                1.0.0
+  fqdn                               1.5.1
+  free_proxy                         1.1.3
+  frozendict                         2.4.6
+  frozenlist                         1.7.0
+  fsspec                             2025.7.0
+  future                             1.0.0
+  fuzzywuzzy                         0.18.0
+  gemmi                              0.7.5
+  genomic_regions                    0.0.10
+  geopandas                          1.1.4
+  gget                               0.29.2
+  gitdb                              4.0.12
+  google-ai-generativelanguage       0.6.18
+  google-api-core                    2.25.1
+  google-auth                        2.40.3
+  googleapis-common-protos           1.70.0
+  gpytorch                           1.15.2
+  gradio                             6.9.0
+  gradio_client                      2.3.0
+  graphemeu                          0.7.2
+  graphql-core                       3.2.6
+  graphviz                           0.21
+  greenlet                           3.2.3
+  gridmap                            0.15.0
+  griffelib                          2.2.0
+  groovy                             0.1.2
+  grpcio                             1.74.0
+  grpcio-status                      1.74.0
+  gseapy                             1.1.9
+  h11                                0.16.0
+  h2                                 4.2.0
+  h5netcdf                           1.6.3
+  h5py                               3.14.0
+  harmony-pytorch                    0.1.8
+  hf-xet                             1.1.5
+  hmmlearn                           0.3.3
+  hpack                              4.1.0
+  httpcore                           1.0.9
+  httpx                              0.28.1
+  httpx-sse                          0.4.1
+  huggingface-hub                    0.34.3
+  humanfriendly                      10.0
+  humanize                           4.12.3
+  hyperframe                         6.1.0
+  hyperopt                           0.3.0
+  idna                               3.10
+  igraph                             0.11.9
+  imagecodecs                        2025.8.2
+  imageio                            2.37.0
+  imagesize                          1.4.1
+  importlib_metadata                 8.7.0
+  importlib_resources                6.5.2
+  inflect                            7.5.0
+  iniconfig                          2.1.0
+  interface-meta                     1.3.0
+  interlap                           0.2.7
+  intervaltree                       3.1.0
+  ipykernel                          6.30.0
+  ipython                            9.4.0
+  ipython_pygments_lexers            1.1.1
+  ipywidgets                         8.1.7
+  isodate                            0.7.2
+  isoduration                        20.11.0
+  itsdangerous                       2.2.0
+  jaraco.classes                     3.4.0
+  jaraco.context                     6.1.2
+  jaraco.functools                   4.6.0
+  jax                                0.6.2
+  jaxlib                             0.6.2
+  jaxopt                             0.8.5
+  jaxtyping                          0.3.2
+  jedi                               0.19.2
+  jeepney                            0.9.0
+  jiter                              0.10.0
+  jmespath                           1.0.1
+  joblib                             1.5.1
+  joserfc                            1.7.5
+  json5                              0.12.0
+  jsonpatch                          1.33
+  jsonpointer                        3.0.0
+  jsonref                            1.1.0
+  jsonschema                         4.25.0
+  jsonschema-path                    0.3.4
+  jsonschema-specifications          2025.4.1
+  jupyter                            1.1.1
+  jupyter-console                    6.6.3
+  jupyter-events                     0.12.0
+  jupyter-lsp                        2.2.6
+  jupyter_client                     8.6.3
+  jupyter_core                       5.8.1
+  jupyter_server                     2.16.0
+  jupyter_server_terminals           0.5.3
+  jupyterlab                         4.4.5
+  jupyterlab_pygments                0.3.0
+  jupyterlab_server                  2.27.3
+  jupyterlab_widgets                 3.0.15
+  keyring                            25.7.0
+  kiwisolver                         1.4.8
+  lamin_utils                        0.15.0
+  langchain                          0.3.27
+  langchain-anthropic                0.3.18
+  langchain-community                0.3.27
+  langchain-core                     0.3.72
+  langchain-ollama                   0.3.6
+  langchain-openai                   0.3.28
+  langchain-text-splitters           0.3.9
+  langgraph                          0.3.18
+  langgraph-checkpoint               2.1.1
+  langgraph-prebuilt                 0.1.8
+  langgraph-sdk                      0.1.74
+  langsmith                          0.4.10
+  lark                               1.2.2
+  lazy-object-proxy                  1.11.0
+  lazy_loader                        0.4
+  legacy-api-wrap                    1.4.1
+  legendkit                          0.3.6
+  leidenalg                          0.10.2
+  lifelines                          0.30.0
+  lightning                          2.5.2
+  lightning-utilities                0.15.0
+  linear_operator                    0.6.1
+  lineax                             0.0.8
+  llvmlite                           0.44.0
+  locket                             1.0.0
+  logomaker                          0.8.7
+  loompy                             3.0.8
+  looseversion                       1.1.2
+  lxml                               6.0.0
+  lz4                                4.4.4
+  markdown-it-py                     3.0.0
+  marshmallow                        3.26.1
+  marsilea                           0.5.4
+  matplotlib                         3.10.5
+  matplotlib-inline                  0.1.7
+  matplotlib-scalebar                0.9.0
+  matplotlib-venn                    1.1.1
+  mcp                                1.27.0
+  mdurl                              0.1.2
+  meeko                              0.8.0
+  mhfp                               1.9.6
+  mistune                            3.1.3
+  mizani                             0.14.4
+  ml_collections                     1.1.0
+  ml_dtypes                          0.5.3
+  mmtf-python                        1.1.3
+  mock                               5.2.0
+  moocore                            0.3.2
+  mordredcommunity                   2.0.7
+  more-itertools                     10.7.0
+  mpmath                             1.3.0
+  msgpack                            1.1.1
+  msgpack-numpy                      0.4.8
+  mudata                             0.3.2
+  multidict                          6.6.3
+  multipledispatch                   1.0.0
+  multiprocess                       0.70.18
+  multiprocessing_on_dill            3.5.0a4
+  multiscale_spatial_image           2.0.2
+  munkres                            1.1.4
+  muon                               0.1.7
+  mypy_extensions                    1.1.0
+  mysql-connector-python             9.4.0
+  narwhals                           2.0.1
+  natsort                            8.4.0
+  nbclient                           0.10.2
+  nbconvert                          7.16.6
+  nbformat                           5.10.4
+  ncls                               0.0.70
+  ndindex                            1.10.0
+  nest-asyncio                       1.6.0
+  netCDF4                            1.7.2
+  networkx                           3.5
+  newick                             1.10.0
+  ninja                              1.13.2
+  notebook                           7.4.4
+  notebook_shim                      0.2.4
+  numba                              0.61.2
+  numcodecs                          0.15.1
+  numexpr                            2.11.0
+  numpy                              2.1.0
+  numpy-groupies                     0.11.3
+  numpyro                            0.18.0
+  ollama                             0.5.1
+  ome-zarr                           0.11.1
+  omnipath                           1.0.12
+  openai                             1.98.0
+  openapi-core                       0.19.5
+  openapi-pydantic                   0.5.1
+  openapi-schema-validator           0.6.3
+  openapi-spec-validator             0.7.2
+  openbabel-wheel                    3.1.1.23
+  opencensus                         0.11.4
+  opencensus-context                 0.1.3
+  opencv-python-headless             4.12.0.88
+  openpyxl                           3.1.5
+  opentelemetry-api                  1.44.0
+  opentelemetry-exporter-otlp-proto-common 1.44.0
+  opentelemetry-exporter-otlp-proto-http 1.44.0
+  opentelemetry-exporter-prometheus  0.65b0
+  opentelemetry-proto                1.44.0
+  opentelemetry-sdk                  1.44.0
+  opentelemetry-semantic-conventions 0.65b0
+  opt_einsum                         3.4.0
+  optax                              0.2.5
+  optlang                            1.8.3
+  orbax-checkpoint                   0.11.20
+  orjson                             3.11.1
+  ormsgpack                          1.10.0
+  ott-jax                            0.5.1
+  outcome                            1.3.0.post0
+  overrides                          7.7.0
+  packaging                          25.0
+  padelpy                            0.1.17
+  pandas                             2.3.1
+  pandas-flavor                      0.8.1
+  pandocfilters                      1.5.1
+  param                              2.2.1
+  parse                              1.20.2
+  parso                              0.8.4
+  partd                              1.4.2
+  pastel                             0.2.1
+  pathable                           0.4.4
+  patsy                              1.0.1
+  pdbfixer                           1.12.0
+
+=== 非 python 包 ===
+  [r] abind                          1.4-8
+  [r] annotate                       1.84.0
+  [r] AnnotationDbi                  1.68.0
+  [r] anticlust                      0.8.18
+  [r] ape                            5.8-1
+  [r] apeglm                         1.28.0
+  [r] aplot                          0.3.2
+  [r] askpass                        1.2.1
+  [r] assertthat                     0.2.1
+  [r] assorthead                     1.0.0
+  [r] babelgene                      22.9
+  [r] backports                      1.5.1
+  [r] base                           4.4.2
+  [r] base64enc                      0.1-6
+  [r] bbmle                          1.0.26
+  [r] bdsmatrix                      1.3-7
+  [r] beachmat                       2.22.0
+  [r] BH                             1.87.0-1
+  [r] bibtex                         0.5.3
+  [r] Biobase                        2.66.0
+  [r] BiocFileCache                  2.14.0
+  [r] BiocGenerics                   0.52.0
+  [r] BiocIO                         1.16.0
+  [r] BiocManager                    1.30.27
+  [r] BiocParallel                   1.40.0
+  [r] BiocSingular                   1.22.0
+  [r] biomaRt                        2.62.0
+  [r] Biostrings                     2.74.0
+  [r] bit                            4.6.0
+  [r] bit64                          4.8.6
+  [r] bitops                         1.1-0
+  [r] blob                           1.3.0
+  [r] boot                           1.3-32
+  [r] broom                          1.0.13
+  [r] BSgenome                       1.74.0
+  [r] bslib                          0.12.0
+  [r] bumphunter                     1.48.0
+  [r] cachem                         1.1.0
+  [r] callr                          3.7.6
+  [r] car                            3.1-5
+  [r] carData                        3.0-6
+  [r] caret                          7.0-1
+  [r] caTools                        1.18.4
+  [r] cellranger                     1.1.0
+  [r] checkmate                      2.3.3
+  [r] circlize                       0.4.18
+  [r] class                          7.3-24
+  [r] cli                            3.6.6
+  [r] clipr                          0.8.1
+  [r] clock                          0.7.4
+  [r] clue                           0.3-68
+  [r] cluster                        2.1.8.3
+  [r] clusterProfiler                4.14.0
+  [r] coda                           0.19-4.1
+  [r] codetools                      0.2-20
+  [r] colorspace                     2.1-3
+  [r] commonmark                     2.0.0
+  [r] compiler                       4.4.2
+  [r] ComplexHeatmap                 2.22.0
+  [r] conflicted                     1.2.0
+  [r] conquer                        1.3.3
+  [r] corrplot                       0.95
+  [r] cowplot                        1.2.0
+  [r] cpp11                          0.5.5
+  [r] crayon                         1.5.3
+  [r] crosstalk                      1.2.2
+  [r] crul                           1.6.0
+  [r] curl                           8.0.0
+  [r] data.table                     1.18.6.1
+  [r] datasets                       4.4.2
+  [r] DBI                            1.3.0
+  [r] dbplyr                         2.6.0
+  [r] DelayedArray                   0.32.0
+  [r] DelayedMatrixStats             1.28.0
+  [r] deldir                         2.0-4
+  [r] derfinder                      1.40.0
+  [r] derfinderHelper                1.40.0
+  [r] Deriv                          4.2.0
+  [r] DESeq2                         1.46.0
+  [r] designit                       0.5.1
+  [r] DEXSeq                         1.52.0
+  [r] diagram                        1.6.5
+  [r] digest                         0.6.39
+  [r] doBy                           4.7.2
+  [r] doParallel                     1.0.17
+  [r] doRNG                          1.8.6.3
+  [r] DOSE                           4.0.0
+  [r] dotCall64                      1.2
+  [r] downloader                     0.4.1
+  [r] dplyr                          1.2.1
+  [r] dqrng                          0.3.2
+  [r] dtplyr                         1.3.3
+  [r] e1071                          1.7-17
+  [r] edgeR                          4.4.0
+  [r] ellipsis                       0.3.3
+  [r] emdbook                        1.3.14
+  [r] enrichplot                     1.26.1
+  [r] evaluate                       1.0.5
+  [r] exactRankTests                 0.8-37
+  [r] fansi                          1.0.7
+  [r] farver                         2.1.2
+  [r] fastcluster                    1.3.0
+  [r] fastDummies                    1.7.6
+  [r] fastmap                        1.2.0
+  [r] fastmatch                      1.1-8
+  [r] fdrtool                        1.2.18
+  [r] fgsea                          1.32.2
+  [r] filelock                       1.0.3
+  [r] fitdistrplus                   1.2-6
+  [r] FNN                            1.1.4.1
+  [r] fontawesome                    0.5.3
+  [r] forcats                        1.0.1
+  [r] foreach                        1.5.2
+  [r] forecast                       9.0.2
+  [r] foreign                        0.8-91
+  [r] formatR                        1.14
+  [r] Formula                        1.2-6
+  [r] fracdiff                       1.5-4
+  [r] fs                             2.1.0
+  [r] futile.logger                  1.4.9
+  [r] futile.options                 1.0.1
+  [r] future                         1.80.0
+  [r] future.apply                   1.20.2
+  [r] gargle                         1.6.1
+  [r] genefilter                     1.88.0
+  [r] geneplotter                    1.84.0
+  [r] generics                       0.1.4
+  [r] GenomeInfoDb                   1.42.0
+  [r] GenomeInfoDbData               1.2.13
+  [r] GenomicAlignments              1.42.0
+  [r] GenomicFeatures                1.58.0
+  [r] GenomicFiles                   1.42.0
+  [r] GenomicRanges                  1.58.0
+  [r] GEOquery                       2.74.0
+  [r] GetoptLong                     1.1.1
+  [r] ggforce                        0.5.0
+  [r] ggfun                          0.2.2
+  [r] ggnewscale                     0.5.2
+  [r] ggplate                        0.4.0
+  [r] ggplot2                        4.0.3
+  [r] ggplotify                      0.1.4
+  [r] ggprism                        1.0.7
+  [r] ggpubr                         1.0.0
+  [r] ggrepel                        0.9.8
+  [r] ggridges                       0.5.7
+  [r] ggsci                          5.2.0
+  [r] ggsignif                       0.6.4
+  [r] ggtangle                       0.1.4
+  [r] ggtext                         0.2.0
+  [r] ggtree                         3.14.0
+  [r] gistr                          0.9.0
+  [r] glmnet                         5.0
+  [r] GlobalOptions                  0.1.4
+  [r] globals                        0.20.0
+  [r] glue                           1.8.1
+  [r] GO.db                          3.20.0
+  [r] goftest                        1.2-3
+  [r] googledrive                    2.1.2
+  [r] googlesheets4                  1.1.2
+  [r] GOSemSim                       2.32.0
+  [r] gower                          1.0.2
+  [r] gplots                         3.3.0
+  [r] graph                          1.84.0
+  [r] graphics                       4.4.2
+  [r] grDevices                      4.4.2
+  [r] grid                           4.4.2
+  [r] gridExtra                      2.3.1
+  [r] gridGraphics                   0.5-1
+  [r] gridtext                       0.1.6
+  [r] GSEABase                       1.68.0
+  [r] gson                           0.2.2
+  [r] GSVA                           2.0.0
+  [r] gtable                         0.3.6
+  [r] gtools                         3.9.5
+  [r] hardhat                        1.4.3
+  [r] haven                          2.5.5
+  [r] HDF5Array                      1.34.0
+  [r] heatmap3                       1.1.9
+  [r] here                           1.0.2
+  [r] hexbin                         1.28.6
+  [r] highr                          0.12
+  [r] Hmisc                          5.3-0
+  [r] hms                            1.1.4
+  [r] htmlTable                      2.5.0
+  [r] htmltools                      0.5.9
+  [r] htmlwidgets                    1.6.4
+  [r] httpcode                       0.3.0
+  [r] httpuv                         1.6.17
+  [r] httr                           1.4.9
+  [r] httr2                          1.3.0
+  [r] hwriter                        1.3.2.1
+  [r] ica                            1.0-3
+  [r] ids                            1.0.1
+  [r] igraph                         2.1.4
+  [r] IHW                            1.34.0
+  [r] ipred                          0.9-15
+  [r] IRanges                        2.40.0
+  [r] IRdisplay                      1.1
+  [r] IRkernel                       1.3.2
+  [r] irlba                          2.4.1

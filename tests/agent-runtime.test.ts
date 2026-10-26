@@ -85,7 +85,7 @@ describe("persistent Agent runtime API and worker", () => {
     assert.equal(sse.status, 200);
     const reader = sse.body!.getReader();
     let streamText = "";
-    for (let index = 0; index < 3; index += 1) {
+    for (let index = 0; index < 10 && !streamText.includes("event: plan_approved"); index += 1) {
       const chunk = await reader.read();
       if (chunk.done) break;
       streamText += new TextDecoder().decode(chunk.value);

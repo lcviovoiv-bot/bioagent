@@ -1,0 +1,279 @@
+{
+  "schema_version": 2,
+  "revision": "V3.4-v31-receipts-and-prioritized-repairs",
+  "common_code_base": "ed056cc961ba94f975a2489fcceba8eac9dce804",
+  "pr_base_branch": "main",
+  "state_registry": "15_主控审查与派工.json",
+  "parallel_executors": 6,
+  "max_writing_jobs_per_executor": 1,
+  "owners": [
+    {
+      "owner": "WorkBuddy-1",
+      "id": "WB-DIALOGUE-10R",
+      "title": "先修恢复父包，再同步真实工作台",
+      "base_sha": "8f0e530e4775bbda51b16663d8687f3605187065",
+      "branch": "workbuddy/bioagent-dialogue-recovery-20261023",
+      "pr_base_branch": "main",
+      "pr": 230,
+      "files": [
+        "src/lib/agent/clarification-recovery.ts",
+        "src/lib/agent/clarification-state.ts",
+        "tests/clarification-recovery.test.ts",
+        "tests/chat-clarification-api.test.ts",
+        "src/components/workbench/biomni/BiomniWorkbench.tsx",
+        "tests/biomni-active-clarification.test.tsx",
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-1/"
+      ],
+      "tasks": [
+        "T05",
+        "T23"
+      ],
+      "packages": [
+        "W07",
+        "W13"
+      ],
+      "checks": [
+        "原230仍为8f0e530e，V3.0两项退修未交付。先在230原分支修null-plan绑定CAS：loser回读实际row，只接受同owner+同conversation的成功winner；外用户/跨会话仍拒绝。并发恢复只能调用一次模型/起草/账务。",
+        "修旧卡恢复的跨轮清理：结果持久化后新turn生成的pending卡不能被旧recovery supersede；使用持久generation/精确cardIDs/稳定序，不靠模糊时间。补同时间戳、CAS前后故障和新卡B仍可回答的实际入口负例。",
+        "父补丁完整SHA交主控复审后才同步到241（8727902a），顺序写同一任务，禁止并行两分支。保留241已做真实ChatView接线，不重做UI；按新父SHA复验GET/JSON提交、切会话/重载/乱序/重复提交与桌面/390浏览器。",
+        "禁止改auth/schema/共享clarification-contract/旧Qclaw组件或stream-client。两个检查点分别交完整base/head/命令/证据，不以UI提交显示成功替代父恢复完整性。"
+      ],
+      "document": "agents/WorkBuddy-1.md"
+    },
+    {
+      "owner": "WorkBuddy-2",
+      "id": "WB-ADMIN-10R",
+      "title": "父子守卫补齐及撤销参考库接口回退",
+      "base_sha": "5c4d0f7d59f178791597d2cecb071e7bf3b912df",
+      "branch": "workbuddy/bioagent-admin-data-20261023",
+      "pr_base_branch": "main",
+      "pr": 228,
+      "files": [
+        "src/components/admin/admin-console.tsx",
+        "tests/admin-metric-window.test.tsx",
+        "src/components/admin/reference-console.tsx",
+        "tests/reference-console.test.tsx",
+        "src/app/api/ops/references/[resourceId]/route.ts",
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-2/"
+      ],
+      "tasks": [
+        "T19",
+        "T29"
+      ],
+      "packages": [
+        "W10",
+        "W17"
+      ],
+      "checks": [
+        "父228仍为5c4d0f7d，先完成46号缺口：校验total有限非负整数、notice/source/description/generatedAt等消费文本、series逐项结构与有限值、metrics NaN/Infinity；保留null额度和缺window未知。total={}、notice={}、series=[null]必须拒绝。",
+        "主控裁定242越界route不是可接受的新安全修复：main早已合224的projectReferenceManifest+referenceErrorStatus，242重新回传error.message会回退路径脱敏/状态映射。该API文件仅授权恢复当前main既有实现/消除242反向差异，禁止新增API功能或修改registry。",
+        "先父228精确补丁，再同步子235 aaff016b；检查点主控复审通过后才更新242 115cb35f并以main安全endpoint重做联调。三个PR串行处理，不把子功能塞父、不整目录merge旧分支。若恢复API差异需rebase，保留用户改动且先给最小冲突清单。",
+        "已有浏览器证据保留为历史；新增证据绑定新父/子/242三个完整SHA，覆盖8字段详情、版本/hash、稳定400/404/409/503、403清空、乱序/切路由和390宽。只模拟API的场景明确标mock，不将其等同真实后端。",
+        "三个冻结候选完整SHA及分支见任务书阶段清单；阶段切换需主控释放，不允许追latest后自行连做。"
+      ],
+      "document": "agents/WorkBuddy-2.md"
+    },
+    {
+      "owner": "WorkBuddy-3",
+      "id": "WB-COMBINATION-10R",
+      "title": "更新旧组合结论并复验矩阵数据库隔离",
+      "base_sha": "ed056cc961ba94f975a2489fcceba8eac9dce804",
+      "branch": "workbuddy/bioagent-organization-matrix-isolation-20261023",
+      "pr_base_branch": "main",
+      "pr": null,
+      "files": [
+        "tests/organization-authorization-matrix.test.ts",
+        "scripts/check-organization-matrix-isolation.py",
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-3/",
+        "docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-3/"
+      ],
+      "tasks": [
+        "T26",
+        "T27",
+        "T31",
+        "T28"
+      ],
+      "packages": [
+        "W03",
+        "W12",
+        "W16"
+      ],
+      "checks": [
+        "243为00b3d423纯证据包。历史失败结论保留并标明当时232=8316a37e；不得继续把它当当前main事实。当前已合232 headfb6e4867d1f74021953b92df93e5fc6a754bb81b，238 headf728565f74f7da5641c16d7aa300c4e22412d82f；693c956e合后tree9a9c6398e476de687279c1a82550ae83d2eaa248经独立验证。",
+        "新复验基线固定main ed056cc961ba94f975a2489fcceba8eac9dce804（后续若main移动先回执新精确SHA，不能只写main/latest）。四项源码覆盖已由主控确认，不重做SQL门禁或账务功能。只更新243证据的时间、输入heads、source状态与已/未实跑范围。",
+        "针对243报告的授权矩阵继承DATABASE_URL失败，先用合成sentinel临时库复验当前main：在导入前设置绝对临时URL，断言继承DB字节/目录不变。此项是新隔离疑点验证，不重复主控已完成的普通50项回归；若无法复现诚实记当前范围通过。",
+        "确实复现才在另一个main基线小分支修本矩阵test的导入/URL隔离及明确新harness，禁止改生产auth/usage/审计/schema来迁就测试。纯证据243不得混入test源码；代码修正单独PR并由主控合，再更新243证据。分阶段一身份只写一任务。",
+        "外部harness仅创建sentinelA并让子进程继承DATABASE_URL=A；被测矩阵自己创建B并在Prisma导入前切换到B。harness不能替矩阵预先改成B，否则掩盖导入顺序缺陷。验证A字节/目录不变及矩阵运行成功；若失败保留，不伪造PASS。"
+      ],
+      "document": "agents/WorkBuddy-3.md",
+      "evidence_pr": 243
+    },
+    {
+      "owner": "WorkBuddy-4",
+      "id": "WB-ZIP-10R",
+      "title": "修ZIP manifest字段预算漏算",
+      "base_sha": "451dcb788ad8e6c860d582f90f3a6d0c7aeb2cc8",
+      "branch": "workbuddy/bioagent-artifact-archive-main-20261023",
+      "pr_base_branch": "main",
+      "pr": 244,
+      "files": [
+        "src/app/api/agent-runs/[id]/artifacts/archive/route.ts",
+        "src/lib/agent/runtime/artifact-archive.ts",
+        "tests/agent-artifact-archive.test.ts",
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-4/"
+      ],
+      "tasks": [
+        "T16",
+        "T25"
+      ],
+      "packages": [
+        "W15"
+      ],
+      "checks": [
+        "继续244 head451dcb78原分支，保留已有数量/central directory/bytes预算，不重做ZIP。确认反例：第一阶段只计名称和固定开销，却将无界mediaType加入manifest，使32KiB预留不成立。",
+        "在读任何产物bytes前，对所有写入manifest的动态字段做类型/UTF-8字节限额与聚合预算，不能只限制JS字符数或单字段。对可变worker metadata采用实际投影，不能依赖TS类型断言。",
+        "补超长mediaType、多字节Unicode、多条小文件累计越界、预算临界负例；用storage read计数证明拒绝先于字节读取，并用真实ZIP解析证明允许范围内有效、hash/owner/run/revision不变。",
+        "资源预算与实际文件名/manifest序列化一致；不新增压缩依赖、不改runtime storage/worker/schema/报告233，不为测试调用真实产物或生产目录。"
+      ],
+      "document": "agents/WorkBuddy-4.md"
+    },
+    {
+      "owner": "WorkBuddy-5",
+      "id": "WB-SSE-10R",
+      "title": "修SSE死等期限、单帧预算及重复交付",
+      "base_sha": "1ae13e1c2c89a2e3b5171a0ed8b7d55f5883780d",
+      "branch": "workbuddy/bioagent-run-events-main-20261023",
+      "pr_base_branch": "main",
+      "pr": 245,
+      "files": [
+        "src/app/api/agent-runs/[id]/events/route.ts",
+        "src/lib/agent/runtime/event-stream.ts",
+        "tests/agent-events-resume.test.ts",
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-5/"
+      ],
+      "tasks": [
+        "T14",
+        "T23"
+      ],
+      "packages": [
+        "W09",
+        "W13"
+      ],
+      "checks": [
+        "本轮P1优先：先修245 head1ae13e1c。233数据库读取前预算退修仍登记待办，暂不同时写报告分支；SSE通过主控复审后才切回233。",
+        "25秒期限须能主动abort并唤醒阻塞buffer.push/take，不能只在循环入口比较时间；客户端不读取/队列满/DB查询未返回也应及时释放连接、timer、监听与轮询。补可控时钟或真实短期限慢读测试。",
+        "空缓冲不能无条件接受超大frame。单帧字节限额及序列化/入队前总体预算须落实；超限事件的拒绝/关闭/续传语义明确，不能静默跳过持久事件并推进cursor。",
+        "push先入队又直接resolve等待taker而未移出队列，导致同帧重复。修队列与交付计数，只交一次，并补先等待take再push、连续等待、close/abort与预算归零负例。",
+        "保留鉴权/run cursor绑定、Last-Event-ID/同时间戳顺序、断开重连最后真实交付ID。测试真正ReadableStream慢读与断开，无需改worker/store/前端stream-client。",
+        "245通过后须主控重新签发233完整起点及原report文件锁才可开始，不能凭本令跨锁续做。HTTP流在pendingDB查询时也需按deadline关闭；若Prisma底层查询不可取消，明确报告该边界，不能声称SQL已取消或越锁改engine。"
+      ],
+      "document": "agents/WorkBuddy-5.md"
+    },
+    {
+      "owner": "WorkBuddy-6",
+      "id": "WB-SCIENCE-10R",
+      "title": "完成Python descriptor与hash同源退修",
+      "base_sha": "e242f4cca16803f221f820f6854a9ed19c4699c7",
+      "branch": "workbuddy/bioagent-scientific-input-gates-20261023",
+      "pr_base_branch": "main",
+      "pr": 226,
+      "files": [
+        "scripts/biomni-audit/airway-input-inventory.py",
+        "tests/test_airway_input_inventory.py",
+        "src/lib/agent/airway-freeze.ts",
+        "tests/airway-freeze.test.ts",
+        "docs/biomni-rebuild/evidence/v31-repair-20261023/workbuddy-6/"
+      ],
+      "tasks": [
+        "T17",
+        "T18"
+      ],
+      "packages": [
+        "W09"
+      ],
+      "checks": [
+        "226仍为e242f4cc，原P1未修；234 CLI新head8397c6a0已接收并冻结待审，不重做参数门禁。先修226的检查后路径替换和_metrics重开hash竞态。",
+        "主控已用临时counts.csv检查后、open前换成hardlink，确定读到合成替换标记。应对实际打开fd做type/dev/ino/nlink与可信身份检查，支持平台用O_NOFOLLOW，父目录替换也需可验证保证；不支持则诚实拒绝unsupported。",
+        "gzip原始hash/size、解压content hash和解析字节追溯同一可信对象，禁止按路径再次打开另一文件。补检查后替换、解析后hash前替换、gzip、多链接与OS差异；禁止unpickle/真实凭据/联网或安装。",
+        "冻结input_missing/source_unverified/environment_unverified语义，通用RNA不强迫Airway目标；修复不能把结构检查升级为科学验证成功。回执OS/实际打开机制及未验Linux范围。"
+      ],
+      "document": "agents/WorkBuddy-6.md"
+    },
+    {
+      "owner": "Qclaw-1",
+      "id": "QC-DIALOGUE-01R",
+      "title": "#220 前端对话收口并移除ChatPane的HeroUI",
+      "branch": "qclaw/bioagent-dialogue-ui-20261023",
+      "base_sha": "287e1f8744e1614d8cbff41746d61d38866befef",
+      "patch_start_sha": "3cb664afe65c93e1f8576565b7f26f94bdd26438",
+      "pr": 220,
+      "tasks": [
+        "T23"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-1.md",
+      "state": "released"
+    },
+    {
+      "owner": "Qclaw-2",
+      "id": "QC-UI-02",
+      "title": "旧工作台组件迁移停发：PR203已替换活动入口",
+      "branch": "qclaw/bioagent-workbench-native-ui-20261023",
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "tasks": [
+        "T23",
+        "T24"
+      ],
+      "packages": [
+        "W13"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-2.md",
+      "state": "released"
+    },
+    {
+      "owner": "Qclaw-3",
+      "id": "QC-UI-03",
+      "title": "登录与全局视觉迁移，统一Biomni样式",
+      "branch": "qclaw/bioagent-theme-auth-native-20261023",
+      "base_sha": "b69a4dd559109f7a1a5df003be5e6f631fbed7f1",
+      "tasks": [
+        "T23",
+        "T33"
+      ],
+      "packages": [
+        "W13",
+        "W12"
+      ],
+      "files": [],
+      "checks": [
+        "用户已撤销分工；停止申领/开发/推送/合并。已有交付由主控接管审查，不自动删除。"
+      ],
+      "document": "agents/Qclaw-3.md",
+      "state": "released"
+    }
+  ],
+  "registered_executor_identities": 9,
+  "released_owners": [
+    "Qclaw-1",
+    "Qclaw-2",
+    "Qclaw-3"
+  ],
+  "active_executor_identities": [
+    "WorkBuddy-1",
+    "WorkBuddy-2",
+    "WorkBuddy-3",
+    "WorkBuddy-4",
+    "WorkBuddy-5",
+    "WorkBuddy-6"
+  ]
+}

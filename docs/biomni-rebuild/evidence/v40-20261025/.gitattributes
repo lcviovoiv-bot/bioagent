@@ -1,0 +1,2 @@
+# Preserve exact remote bytes so SHA256 sidecars remain valid on Windows.
+tianhe-run/** -text

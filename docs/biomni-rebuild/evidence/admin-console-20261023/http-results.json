@@ -1,0 +1,203 @@
+{
+  "fixture": "synthetic isolated UI validation database, no analysis or real funds",
+  "base": "http://127.0.0.1:43129",
+  "routes": [
+    {
+      "section": "dashboard",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "partial",
+      "rows": 4
+    },
+    {
+      "section": "dashboard/legacy",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "partial",
+      "rows": 4
+    },
+    {
+      "section": "insights",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "partial",
+      "rows": 4
+    },
+    {
+      "section": "llm-metrics",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "unavailable",
+      "rows": 0
+    },
+    {
+      "section": "query-analytics",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "partial",
+      "rows": 0
+    },
+    {
+      "section": "tool-calls",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "available",
+      "rows": 24
+    },
+    {
+      "section": "compactions",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "unavailable",
+      "rows": 0
+    },
+    {
+      "section": "queue",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "available",
+      "rows": 12
+    },
+    {
+      "section": "reports",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "partial",
+      "rows": 0
+    },
+    {
+      "section": "users",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "available",
+      "rows": 3
+    },
+    {
+      "section": "invitations",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "unavailable",
+      "rows": 0
+    },
+    {
+      "section": "enterprise-orgs",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "available",
+      "rows": 3
+    },
+    {
+      "section": "organization-plans",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "available",
+      "rows": 3
+    },
+    {
+      "section": "shared-drives",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "unavailable",
+      "rows": 0
+    },
+    {
+      "section": "skills",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "partial",
+      "rows": 25
+    },
+    {
+      "section": "capabilities",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "partial",
+      "rows": 25
+    },
+    {
+      "section": "changelogs",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "partial",
+      "rows": 1
+    },
+    {
+      "section": "notifications",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "unavailable",
+      "rows": 0
+    },
+    {
+      "section": "apps",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "unavailable",
+      "rows": 0
+    },
+    {
+      "section": "integrations",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "partial",
+      "rows": 6
+    },
+    {
+      "section": "credits",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "available",
+      "rows": 0
+    },
+    {
+      "section": "coupons",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "unavailable",
+      "rows": 0
+    },
+    {
+      "section": "billing-usage",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "available",
+      "rows": 6
+    },
+    {
+      "section": "prompt-debug",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "unavailable",
+      "rows": 0
+    },
+    {
+      "section": "model-routing",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "partial",
+      "rows": 1
+    },
+    {
+      "section": "evaluations",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "unavailable",
+      "rows": 0
+    },
+    {
+      "section": "enterprise-signal",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "unavailable",
+      "rows": 0
+    },
+    {
+      "section": "bms-signal",
+      "page_status": 200,
+      "api_status": 200,
+      "availability": "unavailable",
+      "rows": 0
+    }
+  ],
+  "legacy_redirect": "/admin/dashboard"
+}

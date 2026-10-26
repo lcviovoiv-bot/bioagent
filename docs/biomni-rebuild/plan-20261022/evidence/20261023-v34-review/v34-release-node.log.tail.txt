@@ -1,0 +1,45 @@
+Datasource "db": SQLite database "clarification-state.db" at "file:D:/Bioserver/biogenius-v34-release-integration-20261023/prisma/clarification-state.db"
+
+Your database is now in sync with your Prisma schema. Done in 679ms
+
+▶ clarification claim is exactly-once and idempotent
+  ✔ claims once, rejects the concurrent sibling, then replays the stored outcome (91.3417ms)
+  ✔ rejects changed answers under the same submissionId, and a second submission for one card (44.2616ms)
+  ✔ rejects forged options and a missing required answer with 400 (30.7116ms)
+  ✔ keeps ownership: another account cannot claim a card of this conversation (30.9913ms)
+✔ clarification claim is exactly-once and idempotent (2675.3326ms)
+▶ clarification supersession, expiry and recovery
+  ✔ only keeps the newest card live (45.4046ms)
+  ✔ expires a card that nobody answered within the TTL (47.1528ms)
+  ✔ releases a caught failure back to pending so a retry can succeed (59.9226ms)
+  ✔ surfaces processing as processing (not submitted), so a stuck claim is never reported done (P2-③) (46.4112ms)
+  ✔ classifies a processing retry by submission AND content (same id same content, same id changed content, different id) (47.0646ms)
+  ✔ remembers answered slots per topic so the next turn does not re-ask them (47.0759ms)
+  ✔ supersedes older pending cards without touching the one just authored (47.061ms)
+✔ clarification supersession, expiry and recovery (341.2192ms)
+▶ reference admin navigation
+  ✔ adds the /admin/resources entry without disturbing the 28 upstream catalog ids (0.8414ms)
+  ✔ keeps unknown paths as 404 (0.1564ms)
+✔ reference admin navigation (2.1027ms)
+▶ reference console response shape guards
+  ✔ accepts a well-formed inventory and detail body (0.7141ms)
+  ✔ rejects error envelopes and malformed list bodies (0.3537ms)
+  ✔ rejects non-finite numeric fields and non-string status/availability (0.2981ms)
+  ✔ rejects malformed detail bodies (missing admin, bad hash, bad numeric fields, bad license) (0.3134ms)
+✔ reference console response shape guards (2.1005ms)
+▶ reference console detail redaction
+  ✔ renders only the whitelisted 8-field projection and never raw manifest fields (16.7242ms)
+✔ reference console detail redaction (16.99ms)
+▶ reference console initial render
+  ✔ renders the admin heading and a loading state before data arrives (SSR executes no effect) (6.3555ms)
+✔ reference console initial render (6.516ms)
+ℹ tests 174
+ℹ suites 43
+ℹ pass 173
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 37812.8781
+
+[exit_code=0]

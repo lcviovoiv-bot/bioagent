@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "resourceId": "star",
+  "version": "2.7.11b",
+  "source": {
+    "name": "STAR reference index",
+    "version": "2.7.11b",
+    "uri": "s3://biogenius-secret-bucket/reference/star/2.7.11b/index.tar.gz",
+    "license": "non-commercial research use only"
+  },
+  "species": "human",
+  "assembly": "GRCh38",
+  "annotationRelease": "GENCODE 44",
+  "index": {
+    "name": "star_index",
+    "version": "2.7.11b",
+    "builder": "STAR",
+    "parameters": {
+      "overhang": 100,
+      "sjdbOverhang": 99
+    }
+  },
+  "compatibleTools": [
+    {
+      "id": "rna-quant",
+      "version": "1.0.0",
+      "indexName": "star_index",
+      "indexVersion": "2.7.11b",
+      "assembly": "GRCh38"
+    }
+  ],
+  "files": [
+    {
+      "path": "index/star_index.bin",
+      "bytes": 4096,
+      "sha256": "5ab775379b00e0ca28b6ee8c0b71b2e54307875de77c156356740d946a181be6"
+    }
+  ],
+  "runtime": {
+    "accelerator": "cpu",
+    "minimumMemoryBytes": 53687091200,
+    "minimumDiskBytes": 107374182400
+  },
+  "license": {
+    "status": "approved",
+    "terms": "non-commercial research use only"
+  },
+  "ownerScope": {
+    "kind": "project",
+    "projectId": "SECRET-PROJECT-999",
+    "ownerId": "SECRET-OWNER-777"
+  },
+  "validation": {
+    "state": "available",
+    "checksumsVerifiedAt": "2026-10-23T00:00:00.000Z",
+    "toolValidatedAt": "2026-10-23T00:00:00.000Z",
+    "gpuValidatedAt": null,
+    "evidence": "synthetic browser-evidence checksum + tool smoke"
+  }
+}

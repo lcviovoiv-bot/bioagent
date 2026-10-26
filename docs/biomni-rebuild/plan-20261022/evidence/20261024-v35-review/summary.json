@@ -1,0 +1,81 @@
+{
+  "main": "47a3fddc0f9975cdddfd307bff68a2fdf88e17e4",
+  "tree": "65bc4ad2ab298aef3387e04da5076e0dbaa42f61",
+  "merges": [
+    {
+      "pr": 257,
+      "head": "b99bab4ad26693db9126d492f444c06053d44ff7",
+      "merge_sha": "7a129ca0ee52ba8609bccda864c3ecca39bc92c9"
+    },
+    {
+      "pr": 253,
+      "head": "9343e319dead28c57add3b6a2f9329ad325e9aae",
+      "merge_sha": "edf5147ebd85f0b41e3d2b231514ae7c3f0d04f5"
+    },
+    {
+      "pr": 254,
+      "head": "c10cd011109bd45953231068770b2277e83397e7",
+      "merge_sha": "1368866feaaeaadbf75ec4aea966c7245373ff73"
+    },
+    {
+      "pr": 255,
+      "head": "f4951a278a0b520623f7e910c88eca9c7f530e47",
+      "merge_sha": "c02967bf30bd90f712e32493de9beb6481ee9220"
+    },
+    {
+      "pr": 256,
+      "head": "378ec7c9da8f0f607232fcc7a5d0838d1ac64a25",
+      "merge_sha": "a03ab9680cfb7da81e8a8044fc1416326673db1f"
+    },
+    {
+      "pr": 258,
+      "head": "0ca8f567178bdaf178574ef2a61876917e650a7c",
+      "merge_sha": "59da506758c91ae51a93edc97ead1c49e2f372bd"
+    },
+    {
+      "pr": 259,
+      "head": "775a652836be511c19e84284c9ccd6e825c735c3",
+      "merge_sha": "1dc4d3c15cde23dd6699d94d9ca96fdd3364d5a0"
+    },
+    {
+      "pr": 260,
+      "head": "c6bbb0f6a81e527342912e6e6a213b6bbac3371d",
+      "merge_sha": "1ccce71c52c11990042bae68488c0ae3a1c6890b"
+    }
+  ],
+  "first_five_node": {
+    "tests": 161,
+    "pass": 160,
+    "fail": 0,
+    "skip": 1
+  },
+  "first_five_python": {
+    "tests": 80,
+    "fail": 0,
+    "skip": 5
+  },
+  "download_sse_seed_node": {
+    "tests": 57,
+    "pass": 57,
+    "fail": 0
+  },
+  "actual_browser": "passed; real local auth/storage/download routes; no mock downloads",
+  "build": "production webpack exit 0; tsc exit 0",
+  "limitations": [
+    "real HPC not verified",
+    "production/Linux isolation not verified",
+    "broader genome-reference two Windows/WSL cases failed"
+  ],
+  "external_dependencies": [
+    "jsdom@27.0.0",
+    "playwright-core@1.56.1"
+  ],
+  "no_actions": true,
+  "smoke": {
+    "tests": 16,
+    "pass": 15,
+    "fail": 0,
+    "skip": 1,
+    "transport": "mandatory pure local runner; fake mode skips dotenv"
+  }
+}

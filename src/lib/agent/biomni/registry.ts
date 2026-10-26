@@ -1,3 +1,4 @@
+import { OFFICIAL_BIOMNI_TOOLS, renderOfficialOligoAnnealingProtocol, searchOfficialBiomniTools } from "./official-source";
 /**
  * BioAgent tool bridge.
  *
@@ -6,29 +7,35 @@
  * would just produce a catalog of lies. So each tool is classified honestly:
  *
  *   `native`  — re-implemented here as a real callable. BioAgent's `database.py`
- *               tools are thin wrappers over public REST APIs, and several
+ *               tools are thin wrappers over public REST APIs, and some
  *               `molecular_biology.py` tools are pure string maths. Both port
  *               to TypeScript exactly, with no Python and no GPU.
- *   `routed`  — genuinely needs Python / a GPU / a large data lake. The bridge
- *               does not fake a result: it reports the requirement and hands
- *               the work to the analysis gateway, which is where BioGenius
- *               already runs heavy pipelines.
+ *   `routed` — creates a visible, owned proposal for the official A1 runtime.
+ *               Explicit lock and task-card approval precede the existing
+ *               AgentRun ledger/worker/RPC chain. No old gateway submission.
+ *
+ * Restriction-enzyme search (`find_restriction_sites`) and PCR (`pcr_simple`)
+ * are NOT ported here: the upstream functions use Biopython enzyme tables and
+ * primer alignment (multi-product, mismatch, circular), so a TS approximation
+ * would be scientifically wrong. They are `routed` to the locked official
+ * function via the reviewed-upstream worker (approval-gated, lock-file
+ * verified); the enrichment database list is likewise `routed` to the official
+ * `gseapy` runtime instead of claiming a fixed ten-entry list is live.
  *
  * Contract, same as `data-tools.ts`: a tool always resolves to a string and
  * never throws, so a network failure degrades the answer instead of breaking
  * the turn.
  */
 
-import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
 import {
-  BIOAGENT_DATA_LAKE_CATALOG,
-  BIOAGENT_DATA_LAKE_S3,
+  BIOMNI_DATA_LAKE_CATALOG,
+  BIOMNI_DATA_LAKE_S3,
   biomniDataLakeStatus,
-  describeBioAgentDataLakeFile,
+  describeBiomniDataLakeFile,
   formatCatalogLines,
   listMountedLakeFiles,
-  previewBioAgentDataLakeFile,
-  searchBioAgentDataLake,
+  previewBiomniDataLakeFile,
+  searchBiomniDataLake,
   withInjectedDataLakePath,
 } from "@/lib/agent/biomni/data-lake";
 import { lookup } from "node:dns/promises";
@@ -50,7 +57,7 @@ export type BioAgentToolMeta = {
   module: string;
   kind: BioAgentToolKind;
   summary: string;
-  /** What a `routed` tool needs before the gateway can run it. */
+  /** Requirements the official A1 environment must satisfy. */
   needs?: ("network" | "python" | "gpu" | "large-data")[];
   /**
    * For a `routed` tool: the BioGenius SKU that can actually run it. Routing is
@@ -60,163 +67,6 @@ export type BioAgentToolMeta = {
   pipelineId?: string;
   params: BioAgentParam[];
 };
-
-/* ------------------------------------------------------------------ *
- * Curated enzyme table (molecular_biology.find_restriction_sites)
- * ------------------------------------------------------------------ */
-
-/** Recognition sites for common type-II enzymes. Curated subset, IUPAC-aware. */
-const ENZYMES: Record<string, string> = {
-  EcoRI: "GAATTC",
-  BamHI: "GGATCC",
-  HindIII: "AAGCTT",
-  NotI: "GCGGCCGC",
-  XhoI: "CTCGAG",
-  PstI: "CTGCAG",
-  SalI: "GTCGAC",
-  XbaI: "TCTAGA",
-  KpnI: "GGTACC",
-  SacI: "GAGCTC",
-  SmaI: "CCCGGG",
-  XmaI: "CCCGGG",
-  NcoI: "CCATGG",
-  NdeI: "CATATG",
-  BglII: "AGATCT",
-  EcoRV: "GATATC",
-  SpeI: "ACTAGT",
-  NheI: "GCTAGC",
-  MluI: "ACGCGT",
-  AscI: "GGCGCGCC",
-  AgeI: "ACCGGT",
-  SphI: "GCATGC",
-  ApaI: "GGGCCC",
-  HpaI: "GTTAAC",
-  ClaI: "ATCGAT",
-  SnaBI: "TACGTA",
-  AflII: "CTTAAG",
-  NsiI: "ATGCAT",
-  SbfI: "CCTGCAGG",
-  BstEII: "GGTNACC",
-};
-
-const IUPAC: Record<string, string> = {
-  A: "A",
-  C: "C",
-  G: "G",
-  T: "T",
-  R: "[AG]",
-  Y: "[CT]",
-  S: "[GC]",
-  W: "[AT]",
-  K: "[GT]",
-  M: "[AC]",
-  B: "[CGT]",
-  D: "[AGT]",
-  H: "[ACT]",
-  V: "[ACG]",
-  N: "[ACGT]",
-};
-
-function iupacToRegex(site: string): RegExp {
-  return new RegExp(
-    site
-      .toUpperCase()
-      .split("")
-      .map((c) => IUPAC[c] ?? c)
-      .join(""),
-    "g",
-  );
-}
-
-export function reverseComplement(seq: string): string {
-  const map: Record<string, string> = { A: "T", T: "A", C: "G", G: "C", N: "N" };
-  return seq
-    .toUpperCase()
-    .split("")
-    .reverse()
-    .map((c) => map[c] ?? c)
-    .join("");
-}
-
-function findRestrictionSites(args: Record<string, unknown>): string {
-  const seq = String(args.dna_sequence ?? "").toUpperCase().replace(/\s/g, "");
-  if (!seq) return "错误：dna_sequence 为空。";
-  if (!/^[ACGTNRYSWKMBDHV]+$/.test(seq)) return "错误：dna_sequence 含非法碱基字符。";
-
-  const requested = Array.isArray(args.enzymes) ? (args.enzymes as string[]).map(String) : [];
-  const names = requested.length ? requested : Object.keys(ENZYMES);
-  const unknown = names.filter((n) => !ENZYMES[n]);
-  if (unknown.length && requested.length) {
-    return `错误：未知酶 ${unknown.join("、")}。可用：${Object.keys(ENZYMES).join("、")}`;
-  }
-
-  const circular = args.is_circular !== false;
-  // For a circular molecule, sites spanning the origin must be found too.
-  const hay = circular ? seq + seq.slice(0, 20) : seq;
-  const lines: string[] = [];
-  for (const name of names) {
-    const site = ENZYMES[name];
-    if (!site) continue;
-    const re = iupacToRegex(site);
-    const positions: number[] = [];
-    for (const m of hay.matchAll(re)) {
-      const p = (m.index ?? 0) + 1; // 1-based
-      if (p > seq.length) continue;
-      positions.push(p);
-    }
-    if (positions.length) lines.push(`${name}（${site}）：${positions.join(", ")}（${positions.length} 个位点）`);
-  }
-  if (!lines.length) return `序列长度 ${seq.length} bp（${circular ? "环状" : "线性"}）：未发现所列酶的识别位点。`;
-  return `序列长度 ${seq.length} bp（${circular ? "环状" : "线性"}）：\n${lines.join("\n")}`;
-}
-
-function pcrSimple(args: Record<string, unknown>): string {
-  const seq = String(args.sequence ?? "").toUpperCase().replace(/\s/g, "");
-  const fwd = String(args.forward_primer ?? "").toUpperCase().replace(/\s/g, "");
-  const rev = String(args.reverse_primer ?? "").toUpperCase().replace(/\s/g, "");
-  if (!seq || !fwd || !rev) return "错误：sequence / forward_primer / reverse_primer 均为必填。";
-
-  const circular = args.circular === true;
-  const hay = circular ? seq + seq : seq;
-  const f = hay.indexOf(fwd);
-  if (f < 0) return `错误：正向引物 ${fwd} 未在模板中找到。`;
-  // The reverse primer binds the complement strand; the product carries its
-  // reverse complement in the top strand.
-  const rc = reverseComplement(rev);
-  const r = hay.indexOf(rc, f + fwd.length);
-  if (r < 0) return `错误：反向引物 ${rev}（模板链 ${rc}）未在正向引物下游找到。`;
-  const product = hay.slice(f, r + rc.length);
-  const gc = product.length ? Math.round(((product.match(/[GC]/g) || []).length / product.length) * 1000) / 10 : 0;
-  return [
-    `产物长度：${product.length} bp`,
-    `起点：${f + 1}（1-based）`,
-    `正向引物：${fwd}（${fwd.length} nt）`,
-    `反向引物：${rev}（${rev.length} nt）`,
-    `GC 含量：${gc}%`,
-  ].join("\n");
-}
-
-const ANNEALING_PROTOCOL = [
-  "寡核苷酸退火方案（oligo annealing）",
-  "1. 将正/反向寡核苷酸用 TE buffer 稀释至 100 μM 母液。",
-  "2. 取等体积（各 5 μL）混合，加入 45 μL 退火缓冲液（10 mM Tris-HCl pH 8.0, 50 mM NaCl）。",
-  "3. 95 °C 加热 5 min，随后缓慢降温至室温（约 1 °C/min，可用 PCR 仪梯度降温）。",
-  "4. 退火产物即为双链插入片段，可直接用于连接反应（终浓度约 10 μM）。",
-].join("\n");
-
-/** Mirrors `get_gene_set_enrichment_analysis_supported_database_list()`. */
-const ENRICHMENT_DATABASES = [
-  "GO_Biological_Process_2023",
-  "GO_Cellular_Component_2023",
-  "GO_Molecular_Function_2023",
-  "KEGG_2021_Human",
-  "Reactome_2022",
-  "MSigDB_Hallmark_2020",
-  "WikiPathway_2023_Human",
-  "BioPlanet_2019",
-  "DisGeNET",
-  "OMIM_Disease",
-];
 
 /* ------------------------------------------------------------------ *
  * Registry
@@ -361,38 +211,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
       { name: "K", type: "integer", description: "返回共表达基因数，默认 10，最大 50" },
     ],
   },
-  {
-    name: "get_gene_set_enrichment_analysis_supported_database_list",
-    module: "genomics",
-    kind: "native",
-    summary: "列出富集分析支持的基因集数据库清单。",
-    params: [],
-  },
-
   // ---- native: pure sequence maths (biomni/tool/molecular_biology.py) ----
-  {
-    name: "find_restriction_sites",
-    module: "molecular_biology",
-    kind: "native",
-    summary: "在 DNA 序列中查找限制性酶切位点（支持环状/线性、IUPAC 简并位点）。",
-    params: [
-      { name: "dna_sequence", type: "string", required: true, description: "DNA 序列（ACGT…）" },
-      { name: "enzymes", type: "string[]", description: "酶名列表，如 [\"EcoRI\",\"BamHI\"]；留空则查全部常用酶" },
-      { name: "is_circular", type: "boolean", description: "是否为环状分子，默认 true" },
-    ],
-  },
-  {
-    name: "pcr_simple",
-    module: "molecular_biology",
-    kind: "native",
-    summary: "用给定的正/反向引物在模板上做简单 PCR，返回产物长度、位置与 GC 含量。",
-    params: [
-      { name: "sequence", type: "string", required: true, description: "模板序列" },
-      { name: "forward_primer", type: "string", required: true, description: "正向引物" },
-      { name: "reverse_primer", type: "string", required: true, description: "反向引物" },
-      { name: "circular", type: "boolean", description: "模板是否环状，默认 false" },
-    ],
-  },
   {
     name: "find_sequence_mutations",
     module: "molecular_biology",
@@ -446,7 +265,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
     params: [],
   },
 
-  // ---- routed: needs Python / GPU / data lake, handled by the gateway ----
+  // ---- routed: explicit approval -> official A1 runtime ----
   {
     name: "create_scvi_embeddings_scRNA",
     module: "genomics",
@@ -459,6 +278,42 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
       { name: "batch_key", type: "string", required: true, description: "批次列名" },
       { name: "label_key", type: "string", required: true, description: "标签列名" },
     ],
+  },
+  {
+    name: "find_restriction_sites",
+    module: "molecular_biology",
+    kind: "routed",
+    summary: "用官方 Biopython 酶表查找限制性酶切位点（返回切点偏移、overhang 类型、环状拓扑、多命中位点）；需官方 A1 或已批准 reviewed 上游，对话内不运行。",
+    needs: ["python"],
+    pipelineId: "molbio-clone-v1",
+    params: [
+      { name: "dna_sequence", type: "string", required: true, description: "DNA 序列（ACGT…）" },
+      { name: "enzymes", type: "string[]", required: true, description: "酶名列表，如 [\"EcoRI\",\"BamHI\"]（官方 Biopython 酶名）" },
+      { name: "is_circular", type: "boolean", description: "是否为环状分子，默认 true" },
+    ],
+  },
+  {
+    name: "pcr_simple",
+    module: "molecular_biology",
+    kind: "routed",
+    summary: "用官方引物比对（允许 0/1 错配、双链、环状、多产物）模拟 PCR；需官方 A1 或已批准 reviewed 上游，对话内不运行。",
+    needs: ["python"],
+    pipelineId: "molbio-clone-v1",
+    params: [
+      { name: "sequence", type: "string", required: true, description: "模板序列" },
+      { name: "forward_primer", type: "string", required: true, description: "正向引物（5'→3'）" },
+      { name: "reverse_primer", type: "string", required: true, description: "反向引物（5'→3'）" },
+      { name: "circular", type: "boolean", description: "模板是否环状，默认 false" },
+    ],
+  },
+  {
+    name: "get_gene_set_enrichment_analysis_supported_database_list",
+    module: "genomics",
+    kind: "routed",
+    summary: "列出富集分析支持的基因集数据库清单（官方 gseapy.get_library_name 运行时列表）；需 python 与联网，对话内不可用，不返回固定清单。",
+    needs: ["python", "network"],
+    pipelineId: "enrichment-v1",
+    params: [],
   },
   {
     name: "annotate_celltype_scRNA",
@@ -533,6 +388,17 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
       },
     ],
   },
+  {
+    name: "list_official_biomni_tools", module: "source_catalog", kind: "native",
+    summary: "查询锁定官方源码中的工具描述与参数；目录条目不代表运行环境就绪。",
+    params: [{name:"query",type:"string",description:"按官方名称、模块或英文描述检索"},{name:"limit",type:"integer",description:"最多20条"}],
+  },
+  {
+    name: "propose_official_biomni_research", module: "a1_proposal", kind: "routed",
+    summary: "生成交给官方 Biomni A1 的研究计划；仅补齐输入后提出，必须由用户锁定并明确批准才执行。",
+    needs: ["python"], pipelineId: "biogenius-v1",
+    params: [{name:"goal",type:"string",required:true,description:"包含研究目的与预期输出"},{name:"tool_names",type:"string[]",description:"可选，来自 list_official_biomni_tools 的官方名称；A1仍可选择其他合适工具"}],
+  },
 ];
 
 export function biomniTool(name: string): BioAgentToolMeta | undefined {
@@ -553,12 +419,12 @@ export function biomniCatalogDigest(): string {
     .join("、");
   const lake = biomniDataLakeStatus();
   const lakeLine = lake.mounted
-    ? `BioAgent 数据湖已挂载（${lake.path}，目录 ${lake.catalogCount} 项）；可用 list_biomni_data_lake / search_biomni_data_lake / describe_biomni_data_lake_file 查询，依赖数据湖的工具会自动注入 data_lake_path。`
-    : `BioAgent 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；运行时未挂载实体文件时，依赖数据湖的工具会起草天河计划并注入 BIOMNI_DATA_LAKE_PATH。S3：${BIOAGENT_DATA_LAKE_S3}/。`;
+    ? `BioAgent 数据湖目录包含 ${lake.catalogCount} 项；可用 list_biomni_data_lake / search_biomni_data_lake / describe_biomni_data_lake_file 查询。目录可见不代表隔离 A1 已取得只读挂载。`
+    : `BioAgent 数据湖目录可检索（${lake.catalogCount} 项，来自上游 env_desc）；实际使用须验证隔离 A1 的实体文件与只读挂载，目录不会自动提交天河。S3：${BIOMNI_DATA_LAKE_S3}/。`;
   return (
     `可用生信工具（BioAgent 原生，可直接调用）：${native}。` +
     lakeLine +
-    `重工具（需 python/gpu/数据湖，交给分析网关：可起草为确认门控的分析计划，未确认不扣积分，` +
+    `官方源码包含 ${OFFICIAL_BIOMNI_TOOLS.length} 个工具描述，可用 list_official_biomni_tools 查询；使用 propose_official_biomni_research 创建 A1 计划。重工具（需 python/gpu/数据湖，交给官方 A1：须锁定并明确批准，未批准不冻结积分，` +
     `在确认前不要声称已经跑出结果）：${routed}。`
   );
 }
@@ -568,15 +434,15 @@ export type BioAgentToolSchema = {
   function: { name: string; description: string; parameters: Record<string, unknown> };
 };
 
-/** Tool-calling schemas for the *native* tools only — routed ones are not callable. */
-export function biomniToolSchemas(): BioAgentToolSchema[] {
-  return BIOAGENT_TOOLS.filter((t) => t.kind === "native").map((t) => {
+/** Read-only tools by default; proposal-ready turns also expose A1 proposals. */
+export function biomniToolSchemas(options: { includeRouted?: boolean } = {}): BioAgentToolSchema[] {
+  return BIOAGENT_TOOLS.filter((t) => t.kind === "native" || options.includeRouted).map((t) => {
     const properties: Record<string, unknown> = {};
     const required: string[] = [];
     for (const p of t.params) {
       properties[p.name] = {
         type: p.type === "string[]" ? "array" : p.type,
-        ...(p.type === "string[]" ? { items: { type: "string" } } : {}),
+        ...(p.type === "string[]" ? { items: { type: "string" }, ...(p.required ? { minItems: 1 } : {}) } : {}),
         description: p.description,
       };
       if (p.required) required.push(p.name);
@@ -611,6 +477,10 @@ export type BioAgentContext = {
    */
   userId?: string;
   projectId?: string;
+  conversationId?: string;
+  query?: string;
+  researchContext?: Record<string, unknown>;
+  onProposal?: (planId: string) => Promise<void>;
 };
 
 const USER_AGENT = "BioGenius-Zhisheng/1.0 (biomni bridge)";
@@ -727,18 +597,17 @@ function asRecord(value: unknown): JsonRecord {
 type Impl = (args: Record<string, unknown>, ctx: BioAgentContext) => Promise<string> | string;
 
 const NATIVE_IMPL: Record<string, Impl> = {
-  get_gene_set_enrichment_analysis_supported_database_list: () =>
-    `支持的基因集数据库（${ENRICHMENT_DATABASES.length} 个）：\n${ENRICHMENT_DATABASES.map((d) => `- ${d}`).join("\n")}`,
+  get_oligo_annealing_protocol: () => renderOfficialOligoAnnealingProtocol(),
 
-  get_oligo_annealing_protocol: () => ANNEALING_PROTOCOL,
+  list_official_biomni_tools: args => JSON.stringify(searchOfficialBiomniTools(String(args.query ?? ""), clampInt(args.limit, 10, 20))),
 
   list_biomni_data_lake: (args) => {
     const limit = clampInt(args.limit, 20, 50);
     const query = String(args.query ?? "").trim();
     const status = biomniDataLakeStatus();
     const entries = query
-      ? searchBioAgentDataLake(query, limit)
-      : BIOAGENT_DATA_LAKE_CATALOG.slice(0, limit);
+      ? searchBiomniDataLake(query, limit)
+      : BIOMNI_DATA_LAKE_CATALOG.slice(0, limit);
     const mountedNote = status.mounted
       ? `本地挂载：${status.path}（可见文件 ${listMountedLakeFiles(500).length} 个）。`
       : `本地未挂载实体数据湖（设置 BIOMNI_DATA_LAKE_PATH 后可预览/供天河工具读取）。目录来自上游 env_desc，共 ${status.catalogCount} 项。`;
@@ -755,7 +624,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
     const query = String(args.query ?? "").trim();
     if (!query) return "错误：缺少 query。";
     const limit = clampInt(args.limit, 15, 50);
-    const entries = searchBioAgentDataLake(query, limit);
+    const entries = searchBiomniDataLake(query, limit);
     if (!entries.length) return `BioAgent 数据湖中没有匹配「${query}」的条目。可换关键词，如 DepMap、sgRNA、GTEx、DDInter。`;
     return `BioAgent 数据湖检索「${query}」（${entries.length} 条）：\n${formatCatalogLines(entries)}`;
   },
@@ -763,7 +632,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
   describe_biomni_data_lake_file: (args) => {
     const fileId = String(args.file_id ?? "").trim();
     if (!fileId) return "错误：缺少 file_id。";
-    const entry = describeBioAgentDataLakeFile(fileId);
+    const entry = describeBiomniDataLakeFile(fileId);
     const status = biomniDataLakeStatus();
     const lines = [
       entry
@@ -771,13 +640,13 @@ const NATIVE_IMPL: Record<string, Impl> = {
         : `「${fileId}」不在上游目录清单中（仍可能存在于自定义挂载）。`,
       entry ? `说明：${entry.description}` : undefined,
       status.mounted ? `挂载根：${status.path}` : `挂载：未设置（BIOMNI_DATA_LAKE_PATH / BIOMNI_PATH）`,
-      entry ? `上游下载：${BIOAGENT_DATA_LAKE_S3}/${encodeURIComponent(entry.id)}` : undefined,
+      entry ? `上游下载：${BIOMNI_DATA_LAKE_S3}/${encodeURIComponent(entry.id)}` : undefined,
     ].filter(Boolean) as string[];
 
     const wantPreview = args.preview !== false && args.preview !== "false";
     if (wantPreview) {
       const maxChars = clampInt(args.max_chars, 4000, 20_000);
-      const preview = previewBioAgentDataLakeFile(entry?.id ?? fileId, maxChars);
+      const preview = previewBiomniDataLakeFile(entry?.id ?? fileId, maxChars);
       if (preview.ok) {
         lines.push(`预览（${preview.bytes ?? "?"} bytes）：\n${preview.text}`);
       } else if (preview.error) {
@@ -786,9 +655,6 @@ const NATIVE_IMPL: Record<string, Impl> = {
     }
     return lines.join("\n");
   },
-
-  find_restriction_sites: findRestrictionSites,
-  pcr_simple: pcrSimple,
 
   find_sequence_mutations: (args) => {
     const q = String(args.query_sequence ?? "").toUpperCase();
@@ -1123,7 +989,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
  * platform's own confirm gate still stands between the draft and any spend, so
  * this never bypasses 「未确认不扣积分」.
  */
-async function routeToGateway(
+async function routeToA1Proposal(
   meta: BioAgentToolMeta,
   args: Record<string, unknown>,
   ctx: BioAgentContext,
@@ -1132,61 +998,36 @@ async function routeToGateway(
   const head = `「${meta.name}」（BioAgent ${meta.module}）需要 ${needs}，不能在对话中直接运行。`;
 
   if (!ctx.userId || !ctx.projectId) {
-    return `${head}请在工作台中打开一个项目后再调用它，我会把它起草成可执行的分析计划。`;
+    return `${head}请在工作台中打开一个项目后再调用它，我会生成官方 A1 待批准计划。`;
   }
-  if (!meta.pipelineId) {
-    return `${head}该工具尚未绑定可执行的分析流程，暂时无法提交。`;
+  for (const param of meta.params) {
+    const value = args[param.name];
+    if (value === undefined && !param.required) continue;
+    const valid = param.type === "string[]" ? Array.isArray(value) && (!param.required || value.length > 0) && value.every(x => typeof x === "string" && x.trim())
+      : param.type === "integer" ? Number.isSafeInteger(value)
+      : param.type === "number" ? typeof value === "number" && Number.isFinite(value)
+      : param.type === "boolean" ? typeof value === "boolean"
+      : typeof value === "string" && Boolean(value.trim());
+    if (!valid) return `错误：请先补充有效的 ${param.name}；尚未创建 A1 计划。`;
   }
-
-  // Loaded lazily: the registry must stay importable without a database, so
-  // the pure-tool tests never need one.
-  let jobs: typeof import("@/lib/hpc/jobs");
+  const officialProposal = meta.name === "propose_official_biomni_research";
+  if (officialProposal && Array.isArray(args.tool_names) && args.tool_names.some(name => !OFFICIAL_BIOMNI_TOOLS.some(tool => tool.name === name))) {
+    return "错误：请求包含未在锁定官方源码目录中登记的工具；未创建计划。";
+  }
   try {
-    jobs = await import("@/lib/hpc/jobs");
-  } catch {
-    return `${head}分析网关暂不可用，请稍后再试。`;
-  }
-
-  try {
-    const pipe = getPipeline(meta.pipelineId);
-    // Tools that touch the BioAgent lake expect `data_lake_path`; inject the
-    // server-side mount so the model never has to guess a Tianhe path.
-    const biomniArgs =
-      meta.needs?.includes("large-data") || meta.module === "data_lake"
-        ? withInjectedDataLakePath(args)
-        : args;
-    const plan = await jobs.createDraftPlan({
-      userId: ctx.userId,
-      projectId: ctx.projectId,
-      pipelineId: meta.pipelineId,
-      params: {
-        goal: `BioAgent 工具 ${meta.name}`,
-        biomniTool: meta.name,
-        biomniModule: meta.module,
-        biomniArgs,
-        workbenchMode: "orchestrate",
-      },
-      sampleCount: 1,
-      routeSource: `biomni:${meta.module}`,
+    const { createA1Proposal } = await import("@/lib/agent/runtime/a1-proposal");
+    const plan = await createA1Proposal({
+      userId: ctx.userId, projectId: ctx.projectId, conversationId: ctx.conversationId,
+      pipelineId: meta.pipelineId || "biogenius-v1",
+      params: officialProposal
+        ? { goal: String(args.goal), a1ResearchContext: { ...ctx.researchContext, requestedOfficialTools: args.tool_names ?? [] }, workbenchMode: "orchestrate" }
+        : { goal: ctx.query || `使用官方 Biomni A1 完成 ${meta.name}`, a1ResearchContext: ctx.researchContext, biomniTool: meta.name, biomniArgs: args, biomniModule: meta.module, workbenchMode: "orchestrate" },
+      sampleCount: 1, routeSource: `biomni-a1:${meta.module}`,
     });
-    await jobs.attachPlanRun(plan.id, defaultPlanSteps(pipe));
-    const lakeHint =
-      biomniArgs.data_lake_path != null
-        ? `计划参数已注入 data_lake_path=${String(biomniArgs.data_lake_path)}。`
-        : meta.needs?.includes("large-data")
-          ? "天河侧需配置 BIOMNI_DATA_LAKE_PATH（指向含 sgRNA/DepMap 等文件的目录）。"
-          : "";
-    return [
-      head,
-      `已把它起草为「${pipe.name}」分析计划（草稿 ${plan.id}，${pipe.priceCopy}）。`,
-      lakeHint,
-      `请在中间栏核对后点击确认 —— 未确认不会预冻结积分，也不会开始计算。`,
-    ]
-      .filter(Boolean)
-      .join("");
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return `${head}暂未能起草计划：${msg}`;
+    await ctx.onProposal?.(plan.id);
+    return `已生成官方 Biomni A1 待批准计划 ${plan.id}。请核对并锁定计划，再明确批准此版本与预算；当前没有执行、冻结积分或提交旧网关。`;
+  } catch {
+    return "错误：暂时无法创建官方 Biomni A1 计划；未执行或提交旧网关。";
   }
 }
 
@@ -1196,24 +1037,25 @@ async function routeToGateway(
  * A `routed` tool is not executed here: it is drafted as a confirm-gated plan,
  * so the model can never claim GPU work happened when it has not.
  */
-export async function runBioAgentTool(
+export async function runBiomniTool(
   name: string,
   argsJson: string,
   ctx: BioAgentContext = {},
 ): Promise<string> {
   const meta = biomniTool(name);
-  if (!meta) return `错误：未知 BioAgent 工具「${name}」。可用：${biomniToolNames("native").join("、")}`;
+  if (!meta) return `错误：未知 BioAgent 工具「${name}」。可用：${biomniToolNames().join("、")}`;
 
   let args: Record<string, unknown> = {};
   if (argsJson) {
     try {
       args = JSON.parse(argsJson) as Record<string, unknown>;
+      if (!args || typeof args !== "object" || Array.isArray(args)) return "错误：工具参数必须为 JSON 对象。";
     } catch {
-      args = {};
+      return "错误：工具参数必须为有效 JSON。";
     }
   }
 
-  if (meta.kind === "routed") return await routeToGateway(meta, args, ctx);
+  if (meta.kind === "routed") return await routeToA1Proposal(meta, args, ctx);
 
   const impl = NATIVE_IMPL[name];
   if (!impl) return `错误：工具「${name}」标记为原生但尚未实现（内部不一致）。`;

@@ -7,8 +7,15 @@ import {
   biomniTool,
   biomniToolNames,
   biomniToolSchemas,
-  runBioAgentTool,
+  runBiomniTool as runBioAgentTool,
 } from "../src/lib/agent/biomni/registry";
+
+/** Official upstream functions that must not be re-implemented as TS approximations. */
+const OFFICIAL_COMPUTE_TOOLS = [
+  "find_restriction_sites",
+  "pcr_simple",
+  "get_gene_set_enrichment_analysis_supported_database_list",
+];
 
 describe("biomni / registry shape", () => {
   it("has unique tool names and a valid kind for each", () => {
@@ -56,63 +63,62 @@ describe("biomni / registry shape", () => {
   });
 
   it("marks required params as required in the schema", () => {
-    const s = biomniToolSchemas().find((x) => x.function.name === "find_restriction_sites")!;
-    assert.deepEqual(s.function.parameters.required, ["dna_sequence"]);
+    const native = biomniToolSchemas().find((x) => x.function.name === "query_uniprot")!;
+    assert.deepEqual(native.function.parameters.required, ["protein_id"]);
+    const proposal = biomniToolSchemas({ includeRouted: true }).find((x) => x.function.name === "find_restriction_sites")!;
+    assert.deepEqual(proposal.function.parameters.required, ["dna_sequence", "enzymes"]);
+  });
+
+  it("classifies PCR / restriction / enrichment as routed, never native", () => {
+    for (const n of OFFICIAL_COMPUTE_TOOLS) {
+      assert.equal(biomniTool(n)!.kind, "routed", `${n} must route to the official runtime`);
+    }
+    const readOnly = new Set(biomniToolSchemas().map((s) => s.function.name));
+    for (const n of OFFICIAL_COMPUTE_TOOLS) {
+      assert.equal(readOnly.has(n), false, `${n} must not be a read-only native schema`);
+    }
   });
 
   it("describes the toolbox for the system prompt", () => {
     const digest = biomniCatalogDigest();
     assert.match(digest, /find_restriction_sites/);
     assert.match(digest, /run_python_repl/);
-    assert.match(digest, /分析网关/);
+    assert.match(digest, /官方 A1/);
+    assert.doesNotMatch(digest, /交给分析网关/);
   });
 });
 
-describe("biomni / native pure tools", () => {
-  it("lists enrichment databases", async () => {
-    const out = await runBioAgentTool("get_gene_set_enrichment_analysis_supported_database_list", "{}");
-    assert.match(out, /KEGG_2021_Human/);
-    assert.match(out, /MSigDB_Hallmark_2020/);
-  });
-
-  it("returns the oligo annealing protocol", async () => {
-    assert.match(await runBioAgentTool("get_oligo_annealing_protocol", "{}"), /退火/);
-  });
-
-  it("finds restriction sites with 1-based coordinates", async () => {
-    const seq = "AAAAGAATTCAAAAGGATCCAAAA";
+describe("biomni / official-compute tools are routed, not locally approximated", () => {
+  it("never fabricates restriction sites from a local enzyme table", async () => {
     const out = await runBioAgentTool(
       "find_restriction_sites",
-      JSON.stringify({ dna_sequence: seq, enzymes: ["EcoRI", "BamHI"], is_circular: false }),
+      JSON.stringify({ dna_sequence: "AAAAGAATTCAAAAGGATCCAAAA", enzymes: ["EcoRI", "BamHI"], is_circular: false }),
     );
-    assert.match(out, /EcoRI（GAATTC）：5/);
-    assert.match(out, /BamHI（GGATCC）：15/);
-    assert.match(out, /24 bp/);
+    assert.match(out, /不能在对话中直接运行/);
+    assert.doesNotMatch(out, /EcoRI（GAATTC）：5/);
+    assert.doesNotMatch(out, /BamHI（GGATCC）：15/);
+    assert.doesNotMatch(out, /未发现/);
   });
 
-  it("reports no sites rather than inventing one", async () => {
-    const out = await runBioAgentTool(
-      "find_restriction_sites",
-      JSON.stringify({ dna_sequence: "AAAAAAAA", enzymes: ["EcoRI", "BamHI"], is_circular: false }),
-    );
-    assert.match(out, /未发现/);
-  });
-
-  it("runs a simple PCR and sizes the product", async () => {
+  it("never fabricates a PCR product with a local indexOf approximation", async () => {
     const out = await runBioAgentTool(
       "pcr_simple",
       JSON.stringify({ sequence: "GGGGAAAACCCC", forward_primer: "AAAA", reverse_primer: "GGGG" }),
     );
-    assert.match(out, /产物长度：8 bp/);
-    assert.match(out, /GC 含量：/);
+    assert.match(out, /不能在对话中直接运行/);
+    assert.doesNotMatch(out, /产物长度/);
+    assert.doesNotMatch(out, /GC 含量/);
   });
 
-  it("reports a primer that does not bind instead of returning an empty product", async () => {
-    const out = await runBioAgentTool(
-      "pcr_simple",
-      JSON.stringify({ sequence: "GGGGAAAACCCC", forward_primer: "TTTTT", reverse_primer: "GGGG" }),
-    );
-    assert.match(out, /未在模板中找到/);
+  it("never claims a fixed enrichment database list is live", async () => {
+    const out = await runBioAgentTool("get_gene_set_enrichment_analysis_supported_database_list", "{}");
+    assert.match(out, /不能在对话中直接运行/);
+    assert.doesNotMatch(out, /KEGG_2021_Human/);
+    assert.doesNotMatch(out, /MSigDB_Hallmark_2020/);
+  });
+
+  it("returns the oligo annealing protocol", async () => {
+    assert.match(await runBioAgentTool("get_oligo_annealing_protocol", "{}"), /退火/);
   });
 
   it("lists sequence differences", async () => {
@@ -121,14 +127,6 @@ describe("biomni / native pure tools", () => {
       JSON.stringify({ query_sequence: "ATCG", reference_sequence: "ATGG" }),
     );
     assert.match(out, /位置 3：G → C/);
-  });
-
-  it("rejects an unknown enzyme by name", async () => {
-    const out = await runBioAgentTool(
-      "find_restriction_sites",
-      JSON.stringify({ dna_sequence: "AAAA", enzymes: ["NotARealEnzyme"] }),
-    );
-    assert.match(out, /未知酶/);
   });
 });
 
@@ -141,6 +139,12 @@ describe("biomni / routed tools are honest and now reachable", () => {
     }
     // Every bound SKU has to actually exist in the catalogue.
     for (const t of routed) assert.ok(getPipeline(t.pipelineId!), `${t.pipelineId} is not a pipeline`);
+  });
+
+  it("binds the official-compute tools to their real SKUs", () => {
+    assert.equal(biomniTool("find_restriction_sites")!.pipelineId, "molbio-clone-v1");
+    assert.equal(biomniTool("pcr_simple")!.pipelineId, "molbio-clone-v1");
+    assert.equal(biomniTool("get_gene_set_enrichment_analysis_supported_database_list")!.pipelineId, "enrichment-v1");
   });
 
   it("explains what it needs when there is no project to draft into", async () => {
@@ -208,7 +212,7 @@ describe("biomni / dispatch safety", () => {
 
   it("degrades on malformed JSON arguments", async () => {
     const out = await runBioAgentTool("find_restriction_sites", "{not json");
-    assert.match(out, /dna_sequence 为空/);
+    assert.match(out, /有效 JSON/);
   });
 
   it("never throws for any registered tool", async () => {

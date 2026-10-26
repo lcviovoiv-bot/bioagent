@@ -57,6 +57,30 @@ model OrganizationMember {
   @@index([userId, status])
 }
 
+// Append-only tenant audit snapshots. Actor IDs are historical identities, not
+// AdminUser foreign keys. Retain records when a user or membership is revoked.
+// Apply the additive SQL migration for immutable-row triggers as well.
+model OrganizationAuditEvent {
+  id             String   @id @default(cuid())
+  organizationId String
+  eventKey       String
+  actorKind      String
+  actorId        String
+  actorRole      String
+  action         String
+  resourceType   String
+  resourceId     String
+  outcome        String
+  requestId      String
+  detailJson     String   @default("{}")
+  payloadHash    String
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, eventKey])
+  @@index([organizationId, createdAt, id])
+  @@index([actorId, createdAt])
+}
+
 model OrganizationEntitlement {
   organizationId String   @id
   version        Int      @default(1)
@@ -90,6 +114,12 @@ model OrganizationUsageReservation {
   windowKey      String
   timezone       String
   reservedFen    Int
+  // First-reserve resource snapshot (WB-03R). NULL only on rows created before
+  // the 20261023 migration: history must never be fabricated from mutable Job
+  // values. New inserts require cpus >= 1 / memMb >= 1 and both are immutable
+  // afterwards (enforced by 20261023_organization_reservation_resources.sql).
+  cpus           Int?
+  memMb          Int?
   consumedFen    Int      @default(0)
   status         String   @default("reserved")
   createdAt      DateTime @default(now())
@@ -866,4 +896,37 @@ model Feedback {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([category])
+}
+
+
+// WB3A (20261023): minimal in-app notification inbox. Plain strings, no FK to
+// mutable identity tables - the service validates organization membership and
+// recipient existence before insert (mirrors the OrganizationAuditEvent
+// no-mutable-FK philosophy). channel is only "in_app" and status only
+// "recorded" in this package: nothing here claims email/SMS delivery.
+model NotificationTemplate {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  title     String
+  body      String
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model NotificationDelivery {
+  id              String    @id @default(cuid())
+  templateId      String?
+  recipientUserId String
+  organizationId  String?
+  eventKey        String
+  channel         String    @default("in_app")
+  status          String    @default("recorded")
+  title           String
+  body            String
+  createdAt       DateTime  @default(now())
+  readAt          DateTime?
+
+  @@unique([recipientUserId, eventKey])
+  @@index([recipientUserId, createdAt, id])
 }
