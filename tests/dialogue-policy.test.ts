@@ -69,15 +69,15 @@ describe("dialogue policy: explain never drafts", () => {
 });
 
 describe("dialogue policy: clarify only what blocks the next step", () => {
-  it("asks for the data source when an RNA-seq request has no files, and asks one thing", () => {
+  it("asks for the four RNA-seq planning details together when no files exist", () => {
     const decision = decide("帮我做个 RNA-seq 差异分析");
     assert.equal(decision.action, "clarify");
     assert.equal(decision.family, "rnaseq_generic");
-    assert.deepEqual(decision.missing, ["data_source"]);
+    assert.deepEqual(decision.missing, ["data_source", "comparison", "thresholds", "deliverables"]);
 
     const card = buildClarificationCard(decision, { query: "帮我做个 RNA-seq 差异分析", facts: facts() });
     assert.equal(card.kind, "clarification");
-    assert.equal(card.questions.length, 1, "one question this turn, not a fixed four-question RNA form");
+    assert.equal(card.questions.length, 4, "collect the research design and preferences together");
     assert.equal(card.questions[0].id, "data_source");
     // Never the fixed bulk four-question form: no sample-count / group / species.
     assert.ok(!card.questions.some((q) => /样本数|species|物种/.test(q.title)));
@@ -266,14 +266,14 @@ describe("dialogue policy: model decisions are validated", () => {
         family: "rnaseq_generic",
         topic: "rnaseq_generic:none",
         language: "zh",
-        missing: ["data_source"],
+        missing: ["data_source", "comparison", "thresholds", "deliverables"],
         reason: "no data",
       }),
       input,
     );
     assert.ok(decision);
     assert.equal(decision?.source, "model");
-    assert.deepEqual(decision?.missing, ["data_source"]);
+    assert.deepEqual(decision?.missing, ["data_source", "comparison", "thresholds", "deliverables"]);
   });
 
   it("rejects malformed JSON, unknown families, invented slots and extra keys", () => {

@@ -24,6 +24,10 @@ class BoundedStream(io.BytesIO):
         return super().read(size)
 
 
+@unittest.skipUnless(
+    os.name == "posix" and os.open in os.supports_dir_fd,
+    "input vault requires POSIX directory descriptors and dir_fd-relative opens",
+)
 class InputVaultTests(unittest.TestCase):
     def test_same_approved_file_cannot_be_redefined_under_a_new_receipt(self):
         self.upload()

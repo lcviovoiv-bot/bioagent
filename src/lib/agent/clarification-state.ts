@@ -36,6 +36,8 @@ export type PersistedClarification = {
   submissionId?: string;
   canonicalHash?: string;
   answers?: ClarificationAnswer[];
+  /** Server-authored answers inherited by this successor card. */
+  contextAnswers?: ClarificationAnswer[];
   claimedAt?: string;
   /** Distinguishes retries even when their answer and timestamp are identical. */
   claimId?: string;
@@ -443,20 +445,23 @@ export async function answeredSlotsForTopic(input: {
   conversationId: string;
   userId: string;
   topic: string;
+  /** Internal claimed card whose inherited context is needed during processing. */
+  currentCardId?: string;
 }): Promise<{ questionIds: string[]; answers: ClarificationAnswer[] }> {
   const records = await listClarificationRecords({
     conversationId: input.conversationId,
     userId: input.userId,
   });
-  const questionIds: string[] = [];
   const answers: ClarificationAnswer[] = [];
   for (const record of records) {
     if (record.record.topic !== input.topic) continue;
-    if (record.record.status !== "submitted") continue;
-    for (const answer of record.record.answers ?? []) {
-      questionIds.push(answer.questionId);
+    const submitted = record.record.status === "submitted";
+    const current = record.record.cardId === input.currentCardId && record.record.status === "processing";
+    if (!submitted && !current) continue;
+    for (const answer of [...(record.record.contextAnswers ?? []), ...(submitted ? record.record.answers ?? [] : [])]) {
       answers.push(answer);
     }
   }
-  return { questionIds: [...new Set(questionIds)], answers };
+  const latest = new Map(answers.map(answer => [answer.questionId, answer]));
+  return { questionIds: [...latest.keys()], answers: [...latest.values()] };
 }

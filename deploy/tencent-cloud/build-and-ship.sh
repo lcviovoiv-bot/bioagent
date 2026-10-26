@@ -42,7 +42,16 @@ command -v node >/dev/null || die "构建机缺少 node"
 command -v rsync >/dev/null || die "构建机缺少 rsync（Ubuntu: apt install rsync；Windows 可用 WSL 或 Git Bash 自带）"
 command -v ssh >/dev/null || die "构建机缺少 ssh"
 
-# ---------- 2. 同步源码（不含产物与数据） ----------
+# ---------- 2. 本地构建（成功前不改变远端源码） ----------
+log "安装依赖 (npm ci)"
+npm ci
+log "prisma generate"
+npx prisma generate
+log "next build + 本地源码/构建清单"
+node deploy/tencent-cloud/release-provenance.mjs build
+
+# ---------- 3. 同步源码（不含产物与数据） ----------
+node deploy/tencent-cloud/release-provenance.mjs verify
 log "同步源码到目标机"
 # Never --delete runtime data: blobs/uploads are owned by the app user and
 # must survive ship. Matching build-and-ship-win.sh staging mindset.
@@ -63,16 +72,6 @@ rsync -az --delete \
   --exclude '.env' \
   ./ "${REMOTE}:${REMOTE_DIR}/"
 
-# ---------- 3. 本地构建 ----------
-log "安装依赖 (npm ci)"
-npm ci
-
-log "prisma generate"
-npx prisma generate
-
-log "next build（本机算力充足，不会 OOM）"
-npx next build
-
 # ---------- 4. 同步产物 ----------
 # 跨机器搬运 Turbopack 产物前，必须先确认没有绝对路径软链。
 # 否则 tar/rsync 会把 .next/node_modules/@prisma/client-<hash> 这种
@@ -88,7 +87,7 @@ fi
 log "打包 .next（排除 cache，解引用软链）"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "${STAGE}"' EXIT
-tar cf - -C .next --exclude='cache' --dereference . | tar xf - -C "${STAGE}"
+node deploy/tencent-cloud/release-provenance.mjs stage "${STAGE}"
 
 # 硬校验：解引用后别名目录必须是实体目录，不能是链接
 ALIAS_DIR="$(find "${STAGE}/node_modules" -maxdepth 2 -name 'client-*' -type d 2>/dev/null | head -1 || true)"
@@ -98,6 +97,7 @@ fi
 log "软链检查通过（别名目录: ${ALIAS_DIR:-无}）"
 
 log "同步产物到目标机"
+node deploy/tencent-cloud/release-provenance.mjs verify "${STAGE}"
 rsync -a --delete \
   "${STAGE}/" "${REMOTE}:${REMOTE_DIR}/.next/"
 

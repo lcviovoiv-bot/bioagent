@@ -1,0 +1,127 @@
+{
+  "check_count": 59,
+  "checks": {
+    "backend_completed": true,
+    "backend_sandbox_preflight_ready": true,
+    "biopython_version_1_88": true,
+    "canonical_profile_absent": true,
+    "cgroup_root_absent": true,
+    "child_start_return_code_zero": true,
+    "cpu_quota_100000_100000": true,
+    "ecoRI_result_sequence_length_6": true,
+    "ecoRI_sites_exactly_2": true,
+    "inspect_outer_exit_code_zero": true,
+    "inspect_outer_status_success": true,
+    "inspection_backend_completed": true,
+    "inspection_cgroup_removed": true,
+    "inspection_no_leftovers": true,
+    "inspection_restoration_object_present": true,
+    "inspection_result_status_passed": true,
+    "locked_source_hash_is_frozen_expected": true,
+    "memory_limit_192_mib": true,
+    "misnamed_profile_absent": true,
+    "mount_delta_backend_restored": true,
+    "mount_delta_call_count_one": true,
+    "mount_delta_only_proc_to_dir": true,
+    "mount_delta_return_identity_preserved": true,
+    "mount_delta_unique_proc_target_preserved": true,
+    "no_R_call": true,
+    "no_leftover_run_cgroups": true,
+    "no_profile_labels": true,
+    "no_provider_or_network_calls": true,
+    "old_r4_hash_verifies_against_prior_receipt": true,
+    "old_r4_result_preserved": true,
+    "pid_limit_16": true,
+    "production_services_active": true,
+    "production_status_exit_zero": true,
+    "provenance_source_hash_matches_frozen_lock": true,
+    "provenance_source_path": true,
+    "r4_result_archived_during_apply": true,
+    "r5_result_archived_during_restore": true,
+    "resource_observation_single_run": true,
+    "restoration_environmentRestored_true": true,
+    "restoration_manifestRestored_true": true,
+    "restoration_newResultArchived_true": true,
+    "restoration_probeRestored_true": true,
+    "restoration_r4ResultPreserved_true": true,
+    "restoration_resultGuardPresent_true": true,
+    "restoration_unitUnchanged_true": true,
+    "restore_manifest_hash_is_r3": true,
+    "result_status_passed": true,
+    "run_cgroup_empty": true,
+    "run_cgroup_removed": true,
+    "run_guard_passed": true,
+    "run_outer_exit_code_zero": true,
+    "run_outer_status_success": true,
+    "sandbox_network_deny_all": true,
+    "swap_limit_zero": true,
+    "systemd_exec_status_zero": true,
+    "systemd_start_exit_code_zero": true,
+    "unit_control_group_empty": true,
+    "unit_inactive": true,
+    "unit_pid_zero": true
+  },
+  "details": {
+    "inspection_state": {
+      "canonicalProfileExists": false,
+      "cgroupExists": false,
+      "misnamedProfileExists": false,
+      "productionServices": [
+        "active",
+        "active"
+      ],
+      "profileLabels": [],
+      "restoration": {
+        "environmentRestored": true,
+        "manifestRestored": true,
+        "newResultArchived": true,
+        "probeRestored": true,
+        "r4ResultPreserved": true,
+        "resultGuardPresent": true,
+        "unitUnchanged": true
+      },
+      "unit": {
+        "ActiveState": "inactive",
+        "ControlGroup": "",
+        "MainPID": "0"
+      }
+    },
+    "outer_invocations": {
+      "inspect": "inv-0ad9ta0j4e",
+      "run": "inv-2ad9t50hp7"
+    },
+    "prior_r4_result_sha256": "998877118d274bb7421dd98300acdc0ba0e03212a79c0a894783d324c43cd84f",
+    "r6_result_sha256": "348d5ecbcc7c86f7398da25d5c125ff8f66504d0a50da5757c59146f117cb1a6",
+    "r6_scope": "fixed_tool_no_proc_mount_argv_diagnostic",
+    "receipt_paths": {
+      "inspect": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-inspect-noproc-r6-result.json",
+      "prior_r4_inspect": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-inspect-userns-r4-result.json",
+      "run": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-run-noproc-r6-result.json",
+      "source_lock": "E:\\ResDomain\\outputs\\biomni-isolation-check-c0465ef9-r3\\code\\services\\biomni-worker\\SOURCE.lock.json"
+    },
+    "receipt_sha256": {
+      "inspect": "7806d347717b45f192d9e61e9f3816ebc4df27abb70e99e2a0e47869d8e2940c",
+      "prior_r4_inspect": "7bb7b14852544fa71a4e42a69a9632e67e9b352e5ac667227faba3313c0f3f68",
+      "run": "8494c72ad3b8a7f25b997f79f0942da7f7c5fb48d2215fba0e85e894ebfdaff1",
+      "source_lock": "9ae6b59c225ae75589955b5268696ca4003de6db56ccff50e746912c452f290c"
+    },
+    "resource_readback": {
+      "cgroup.events": "populated 0\nfrozen 0",
+      "cpu.max": "100000 100000",
+      "memory.max": "201326592",
+      "memory.peak": "17108992",
+      "memory.swap.max": "0",
+      "pids.max": "16",
+      "removed": true
+    },
+    "source_provenance": {
+      "biopythonVersion": "1.88",
+      "lockedSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4",
+      "source": "upstream/biomni/biomni/tool/molecular_biology.py",
+      "sourceSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
+    }
+  },
+  "failed": 0,
+  "passed": 59,
+  "status": "PASS"
+}

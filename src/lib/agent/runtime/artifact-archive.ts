@@ -150,12 +150,14 @@ function uniqueEntryName(artifactId: string, name: string, used: Set<string>): s
   const prefix = `artifact-${artifactId}-`;
   // Reserve room for the dedupe counter suffix (`-999…`) without exceeding the cap.
   const baseBudget = Math.max(1, MAX_ENTRY_NAME_CHARS - prefix.length - 12);
-  const clipped = base.slice(0, baseBudget);
+  // Keep the existing UTF-16 budget without leaving an unpaired surrogate in
+  // the ZIP name (the UTF-8 ZIP encoder would silently replace that code unit).
+  const clipped = base.toWellFormed().slice(0, baseBudget).replace(/[\uD800-\uDBFF]$/, "");
   let candidate = `${prefix}${clipped}`;
   let n = 2;
   while (used.has(candidate)) {
     const suffix = `-${n}`;
-    candidate = `${prefix}${clipped.slice(0, Math.max(1, baseBudget - suffix.length))}${suffix}`;
+    candidate = `${prefix}${clipped.slice(0, Math.max(1, baseBudget - suffix.length)).replace(/[\uD800-\uDBFF]$/, "")}${suffix}`;
     n += 1;
   }
   if (candidate.length > MAX_ENTRY_NAME_CHARS) throw new ArchiveError("too_large");

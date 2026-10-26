@@ -36,7 +36,12 @@ let otherConversationId = "";
 type ChatBody = { query?: string; conversationId?: string; clarification?: unknown; mode?: string };
 
 function submission(cardId: string, submissionId = "attempt-1", optionId = "counts") {
-  return { cardId, submissionId, answers: [{ questionId: "data_source", optionIds: [optionId] }] };
+  return { cardId, submissionId, answers: [
+    { questionId: "data_source", optionIds: [optionId] },
+    { questionId: "comparison", optionIds: ["two_groups"], text: "treated vs control" },
+    { questionId: "thresholds", optionIds: ["strict"] },
+    { questionId: "deliverables", optionIds: ["qc_heatmap"] },
+  ] };
 }
 
 async function createCardMessage(input: {
@@ -511,7 +516,7 @@ describe("JSON / SSE / GET consistency for a recovered card", () => {
     assert.equal(body.replayed, true);
     assert.equal(body.clarificationState.status, "submitted");
     assert.equal(body.clarificationState.submissionId, "attempt-1");
-    assert.equal(body.clarificationState.answers.length, 1);
+    assert.deepEqual(body.clarificationState.answers, submission(cardId).answers);
 
     const history = await call(`/api/chat?conversationId=${conversationId}`, { method: "GET" });
     const payload = (await history.json()) as {

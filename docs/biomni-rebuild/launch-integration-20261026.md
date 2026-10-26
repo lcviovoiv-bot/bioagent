@@ -382,8 +382,9 @@ label and canonical profile file were absent and the run cgroup was removed.
 The check service had `MainPID=0`; both production services remained active. The
 read-only kernel receipt records the matching profile load/remove events. Run
 invocation `inv-2ad88t00ib` and postcheck `inv-1ad88xg2k7` produced result SHA-256
-`998877118d274bb7421dd98300acdc0ba0e03212a79c0a894783d324c43cd84f`. The check
-therefore remains blocked and is not a successful isolated scientific run.
+`998877118d274bb7421dd98300acdc0ba0e03212a79c0a894783d324c43cd84f`. That r4
+attempt remained blocked at procfs setup; the subsequent no-proc compatibility
+result below is a separate, narrower check.
 At 20:09 Shanghai, separate public health checks returned `/` and `/login` 200
 and `/api/wallet` 401; no authenticated core flow or deployment change was
 included. Sanitized receipts, the transfer/hash manifests, and non-executable
@@ -391,6 +392,64 @@ sanitized runner copies are in
 [`evidence/launch-integration-20261026/tencent-isolation-check/userns-r4`](evidence/launch-integration-20261026/tencent-isolation-check/userns-r4/).
 The evidence manifest records original and sanitized-copy hashes; machine-id
 digest values are omitted, and the original receipts remain in local outputs.
+
+### No-proc fixed-tool check
+
+The first no-proc r5 runner did not start the target unit. Its profile loader
+derived the misnamed `biogenius-isolation-check-c0465ef9` path from the unit
+name, while the start guard checked the canonical
+`biogenius-isocheck-c0465ef9` path; the guard raised `FileNotFoundError` before
+`systemctl start`. Run invocation `inv-0ad9jh0jgg` exited 2. Cleanup invocation
+`inv-1ad9mqg2sm` archived the exact misnamed profile file and confirmed that no
+profile label remained. The r5 runner restored the prior probe, manifest and
+environment, retained the r4 result guard and stopped the target unit.
+
+R6 retained the r5 probe and source manifest byte-for-byte. It pins the
+canonical profile path consistently, guards both canonical and formerly
+misnamed paths against existing or dangling entries, and uses new r6 runner,
+stage and archive paths. The two stage operations succeeded. Their inner
+status strings still say `noproc_r5_staged_not_executed`; the outer invocation
+status and versioned target paths identify these as r6 staging receipts.
+
+The bounded r6 check and independent postcheck succeeded: run
+`inv-2ad9t50hp7`, inspect `inv-0ad9ta0j4e`, result SHA-256
+`d60d2f2b83ea5ca726aa6552b176f3c03212aa02c3837d2750de8d2da77e86b9`. The
+fixed `find_restriction_sites` call returned EcoRI sites `[2]` for `GAATTC`;
+the preserved provenance reports Biopython 1.88,
+`reviewed-upstream-function-child`, and the locked source SHA-256. The wrapper
+ran once, changed only the unique `--proc /proc` token to `--dir`, preserved
+the remaining argv and second return object, then restored the backend
+function. The child exited 0 with empty stderr; the cgroup readbacks showed
+`populated 0` and `frozen 0` before removal. Postcheck verified the r4 result
+was preserved, the r6 result was separately archived, the no-rerun result
+guard remained present, probe/manifest/environment were restored, the unit
+was unchanged, profile labels/files and the run cgroup were absent, and both
+production services were active.
+
+The independent receipt/source validator passed all 59 checks with no
+failures. Its `r6_result_sha256` detail is the tool stdout SHA-256
+`348d5ecbcc7c86f7398da25d5c125ff8f66504d0a50da5757c59146f117cb1a6`, not the
+result-file SHA-256 above; the result file SHA-256 is
+`d60d2f2b83ea5ca726aa6552b176f3c03212aa02c3837d2750de8d2da77e86b9`.
+A separate production-check receipt reports a clean tracked checkout at
+`12c8a97ce86301ca165bd595ad12111bfcb3ea3a` and build ID
+`Msqnju_LRI03hGeMsapzx`; that build ID was not independently bound to the
+commit, and the check did not deploy it. Public health checks returned `/`
+and `/login` 200 and `/api/wallet` 401; no authenticated core flow was tested,
+and deployment was unchanged.
+
+This verifies one fixed-tool no-proc-mount compatibility path. It does not
+prove the child had an empty `/proc`: the bounded read-only mountinfo captured
+in the service namespace includes `/proc` and submounts, and is not an
+in-child mount inspection. It does not validate general A1 or R execution,
+billing/accounting, or an independent disk quota. No production backend or
+unit code was changed. Sanitized r5/r6 receipts, the non-deployment r6
+`probe.py` and `source-manifest.json`, the exact profile-path test, and r6
+transfer manifest are in
+[`evidence/launch-integration-20261026/tencent-isolation-check/noproc-r5-r6`](evidence/launch-integration-20261026/tencent-isolation-check/noproc-r5-r6/);
+the validator, production-check and public-health receipts are included there.
+The r6 source copies are in `r6-source/`; source/copy hash deltas are in the
+folder's sanitization manifest.
 
 The final local Next production build and its TypeScript phase passed using
 Node22 on Windows with test-mode external-service suppression. It is not a

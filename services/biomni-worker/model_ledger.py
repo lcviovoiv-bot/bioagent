@@ -276,6 +276,11 @@ class ModelLedger:
                         PRIMARY KEY (run_id, revision, request_id),
                         FOREIGN KEY (run_id, revision) REFERENCES approvals(run_id, revision)
                     );
+                    CREATE TABLE IF NOT EXISTS closed_runs (
+                        run_id TEXT PRIMARY KEY,
+                        revision TEXT NOT NULL,
+                        closed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    );
                 """)
             except sqlite3.Error:
                 raise LedgerError("ledger_storage_unavailable") from None
@@ -317,7 +322,7 @@ class ModelLedger:
         self._ensure_db_file()
         lease = _BrokerLease(self.path.with_name(self.path.name + ".broker.lock"))
         try:
-            self.recover_interrupted_calls()
+            lease.recovered_calls = self.recover_interrupted_calls()
         except Exception:
             lease.close()
             raise
@@ -369,6 +374,69 @@ class ModelLedger:
             except sqlite3.Error:
                 db.rollback(); raise LedgerError("ledger_storage_unavailable") from None
 
+    def authorized_approval(self, run_id: str, revision: str, capability: str) -> Approval:
+        """Rehydrate the immutable approval without disclosing its capability hash."""
+        _text(run_id); _text(revision)
+        with closing(self._connect()) as db:
+            try:
+                row = self._authorized_approval(db, run_id, revision, capability)
+            except sqlite3.Error:
+                raise LedgerError('ledger_storage_unavailable') from None
+        return Approval(row[0], row[1], row[2], row[3], row[4], row[7], row[8], row[9], row[10], row[17])
+
+    def close_run(self, run_id: str, revision: str, capability: str) -> None:
+        """Trusted controller seals future spending after terminating its run.
+
+        Unknown calls stay held. Closing does not settle/refund the app wallet.
+        Settled response replays remain available after closure.
+        """
+        _text(run_id); _text(revision)
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute('BEGIN IMMEDIATE')
+                self._authorized_approval(db, run_id, revision, capability)
+                if db.execute("SELECT 1 FROM calls WHERE run_id=? AND status='reserved'", (run_id,)).fetchone():
+                    raise LedgerError('ledger_run_unresolved')
+                db.execute('INSERT OR IGNORE INTO closed_runs(run_id,revision) VALUES (?,?)', (run_id, revision))
+                db.commit()
+            except LedgerError:
+                db.rollback(); raise
+            except sqlite3.Error:
+                db.rollback(); raise LedgerError('ledger_storage_unavailable') from None
+
+    def usage_receipt(self, run_id: str, revision: str, capability: str) -> dict:
+        """Return an authenticated consistent snapshot, never prompts or cached text.
+
+        Costs use the approved conservative rate, not a provider invoice. Unknown
+        reservations remain held and prevent a terminal reconciliation claim.
+        """
+        _text(run_id); _text(revision)
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute('BEGIN')
+                row = self._authorized_approval(db, run_id, revision, capability)
+                calls = db.execute('''SELECT request_id,payload_digest,status,prompt_usage,
+                    completion_usage,actual_cost,reserved_cost,response_sha256
+                    FROM calls WHERE run_id=? AND revision=? ORDER BY request_id''', (run_id, revision)).fetchall()
+                closed = db.execute('SELECT 1 FROM closed_runs WHERE run_id=? AND revision=?', (run_id, revision)).fetchone() is not None
+                db.commit()
+            except LedgerError:
+                raise
+            except sqlite3.Error:
+                raise LedgerError('ledger_storage_unavailable') from None
+        pending = any(call[2] != 'settled' for call in calls)
+        return {
+            'schema': 1, 'runId': row[0], 'revision': row[1], 'approvedInputHash': row[2],
+            'model': row[3], 'rateVersion': row[4], 'costBasis': 'approved-conservative-rate',
+            'maxCostMicrofen': row[7], 'committedCostMicrofen': row[13],
+            'reservedCostMicrofen': row[14], 'blocked': bool(row[15]),
+            'runClosed': closed,
+            'reconciliationReady': closed and not pending and not row[15] and row[14] == 0,
+            'calls': [dict(zip(('requestId', 'payloadSha256', 'status', 'promptTokens',
+                               'completionTokens', 'costMicrofen', 'reservedQuoteMicrofen',
+                               'responseSha256'), call)) for call in calls],
+        }
+
     def reserve(self, run_id: str, revision: str, request_id: str, capability: str,
                 payload_digest: str, prompt_token_ceiling: PromptTokenCeiling,
                 completion_limit: int) -> Reservation:
@@ -402,6 +470,8 @@ class ModelLedger:
                             raise LedgerError("ledger_cached_response_invalid")
                         return Reservation(request_id, "settled", prior[2], response, prior[4])
                     return Reservation(request_id, prior[1], prior[2])
+                if db.execute('SELECT 1 FROM closed_runs WHERE run_id=?', (run_id,)).fetchone():
+                    db.rollback(); raise LedgerError('ledger_run_closed')
                 (arun, arev, _input_hash, _model, _rate_version, input_rate, output_rate,
                  max_cost, max_requests, max_prompt, max_completion, _cap_hash,
                  request_count, committed, reserved, blocked, _created, _validator) = row

@@ -119,12 +119,15 @@ class LedgeredModelBroker:
     @staticmethod
     def _required_usage(response: bytes) -> Optional[model_ledger.Usage]:
         try:
-            value = json.loads(response.decode("utf-8"))
+            value = json.loads(response.decode("utf-8"), object_pairs_hook=model_broker._unique_object)
             usage = value["usage"]
             prompt = usage["prompt_tokens"]
             completion = usage["completion_tokens"]
             if (isinstance(prompt, bool) or not isinstance(prompt, int) or prompt < 0
                     or isinstance(completion, bool) or not isinstance(completion, int) or completion < 0):
+                return None
+            if 'total_tokens' in usage and (type(usage['total_tokens']) is not int
+                                           or usage['total_tokens'] != prompt + completion):
                 return None
             return model_ledger.Usage(prompt, completion)
         except (UnicodeError, ValueError, TypeError, KeyError):
@@ -145,6 +148,8 @@ class LedgeredModelBroker:
             "ledger_capability_invalid": 403,
             "ledger_budget_exceeded": 429,
             "ledger_run_blocked": 409,
+            "ledger_run_closed": 409,
+            "ledger_run_unresolved": 409,
             "ledger_request_conflict": 409,
             "ledger_approval_immutable": 409,
             "ledger_approval_mismatch": 503,

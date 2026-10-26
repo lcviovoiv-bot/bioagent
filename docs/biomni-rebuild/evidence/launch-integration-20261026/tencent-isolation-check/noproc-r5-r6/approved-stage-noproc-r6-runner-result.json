@@ -1,0 +1,7 @@
+{
+  "InvocationId": "inv-1ad9sqg2ep",
+  "RequestId": "945939a9-35f6-43ea-af6e-ecc6686d9628",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "output": "{\"status\": \"noproc_r5_staged_not_executed\", \"files\": 5}\n"
+}
