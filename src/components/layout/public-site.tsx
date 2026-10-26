@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-mark";
+import { AuthNav } from "@/components/layout/auth-nav";
 import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
-import { COMPANY_NAME, DISAMBIGUATION_BLOCK } from "@/lib/geo/facts";
+import { COMPANY_NAME, DISAMBIGUATION_BLOCK, ICP_BEIAN, ICP_BEIAN_URL } from "@/lib/geo/facts";
 
 const LINKS = [
   { href: "/about", id: "about", label: "关于" },
@@ -52,40 +53,39 @@ export function PublicSite({
             <Link href="/workbench" className="text-muted-foreground hover:text-foreground">
               工作台
             </Link>
-            <Link
-              href={current === "home" ? "#signin" : "/login"}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              登录
-            </Link>
-            <Link
-              href="/register"
-              className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
-            >
-              注册试用
-            </Link>
+            {/* 登录态由客户端组件读取 localStorage 决定：已登录显示「进入工作台」，
+                未登录显示「登录 / 注册试用」，避免已登录用户仍在营销页看到注册入口。 */}
+            <AuthNav home={current === "home"} />
           </nav>
         </div>
       </header>
       <main className={`mx-auto w-full flex-1 px-5 ${mainWidth}`}>{children}</main>
-      {current !== "home" ? (
-        <footer className="border-t border-border">
-          <div className={`mx-auto flex w-full ${frame} flex-col gap-3 px-5 py-8 text-sm leading-relaxed text-muted-foreground`}>
-            <nav aria-label="页脚" className="flex flex-wrap gap-x-4 gap-y-2">
-              <Link href="/" className="hover:text-foreground">
-                首页
+      <footer className="border-t border-border">
+        <div className={`mx-auto flex w-full ${frame} flex-col gap-3 px-5 py-8 text-sm leading-relaxed text-muted-foreground`}>
+          <nav aria-label="页脚" className="flex flex-wrap gap-x-4 gap-y-2">
+            <Link href="/" className="hover:text-foreground">
+              首页
+            </Link>
+            {LINKS.map((link) => (
+              <Link key={link.href} href={link.href} className="hover:text-foreground">
+                {link.label}
               </Link>
-              {LINKS.map((link) => (
-                <Link key={link.href} href={link.href} className="hover:text-foreground">
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-            <p>{DISAMBIGUATION_BLOCK}</p>
-            <p>© {COMPANY_NAME}</p>
-          </div>
-        </footer>
-      ) : null}
+            ))}
+          </nav>
+          <p>{DISAMBIGUATION_BLOCK}</p>
+          <p>© {COMPANY_NAME}</p>
+          <p>
+            <a
+              href={ICP_BEIAN_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-foreground"
+            >
+              {ICP_BEIAN}
+            </a>
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

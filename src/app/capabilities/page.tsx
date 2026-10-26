@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PublicSite } from "@/components/layout/public-site";
 import { PRODUCT_NAME_EN } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/geo/facts";
@@ -26,8 +27,16 @@ export default function CapabilitiesPage() {
             <ul className="mt-4 space-y-6">
               {group.items.map((sku) => (
                 <li key={sku.id} id={sku.id} className="scroll-mt-6 border-b border-border pb-6">
-                  <h3 className="text-base font-semibold">{sku.name}</h3>
-                  <p className="mt-1 font-mono text-xs text-muted-foreground">{sku.id}</p>
+                  {/* /workbench/new 暂不支持 ?capability= 预填，故跳转到工作台发起任务 */}
+                  <Link href="/workbench" className="group inline-block">
+                    <h3 className="text-base font-semibold group-hover:underline">{sku.name}</h3>
+                  </Link>
+                  <Link
+                    href={`/capabilities/${sku.id}`}
+                    className="mt-1 block font-mono text-xs text-muted-foreground transition-colors hover:text-foreground hover:underline"
+                  >
+                    {sku.id}
+                  </Link>
                   <p className="mt-2 leading-relaxed text-muted-foreground">{sku.summary}</p>
                   {(sku.live || sku.capped) && (
                     <p className="mt-2 text-sm text-foreground">

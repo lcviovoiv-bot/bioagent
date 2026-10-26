@@ -45,9 +45,7 @@ export function CreateProjectView() {
       <div className="flex-1 overflow-auto">
         <div className="mx-auto max-w-3xl px-8 pb-16 pt-32">
           <div className="mb-8">
-            <h1 className="mb-2 text-3xl font-bold">
-              Create a <span className="text-primary">新建项目</span>
-            </h1>
+            <h1 className="mb-2 text-3xl font-bold">新建项目</h1>
           </div>
 
           <div className="rounded-2xl border border-border bg-background p-8 shadow-lg">
@@ -55,7 +53,7 @@ export function CreateProjectView() {
               <div className="space-y-8">
                 <div className="space-y-3">
                   <label className="block text-lg font-semibold" htmlFor="name">
-                    What are you working on?
+                    你在做什么项目？
                   </label>
                   <input
                     id="name"
@@ -68,7 +66,7 @@ export function CreateProjectView() {
 
                 <div className="space-y-3">
                   <label className="block text-lg font-semibold" htmlFor="description">
-                    What are you trying to achieve?
+                    你想达成什么目标？
                   </label>
                   <textarea
                     id="description"
@@ -88,14 +86,14 @@ export function CreateProjectView() {
                   onClick={() => router.push("/workbench")}
                   className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
                 >
-                  Cancel
+                  取消
                 </button>
                 <button
                   type="submit"
                   disabled={busy || !name.trim()}
                   className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {busy ? "Creating…" : "Create"}
+                  {busy ? "创建中…" : "创建"}
                 </button>
               </div>
             </form>

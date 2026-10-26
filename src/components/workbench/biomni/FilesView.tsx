@@ -21,6 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
 import { useDragWidth } from "@/components/workbench/biomni/shell";
+import { uploadFiles } from "@/lib/uploads/client";
 
 /* 复刻 /files（云盘）：顶栏 + 过滤条 + 表格 + 可拖拽的预览面板 */
 
@@ -45,6 +46,10 @@ export function FilesView() {
   const [fullScreen, setFullScreen] = useState(false);
   const [view, setView] = useState<"list" | "grid">("list");
   const [sortDesc, setSortDesc] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const pane = useDragWidth(520, 320, 900);
 
@@ -77,6 +82,32 @@ export function FilesView() {
     void load();
   }, [load]);
 
+  const handleFiles = useCallback(
+    async (list: FileList | File[]) => {
+      const candidates = Array.from(list).filter((f) => f.size > 0 && !f.name.startsWith("."));
+      if (!candidates.length) {
+        setUploadError("未选中可上传文件");
+        return;
+      }
+      setUploading(true);
+      setUploadError("");
+      try {
+        const result = await uploadFiles(candidates);
+        if (result.uploaded.length) {
+          setUploadError("");
+          await load();
+        }
+        if (result.failed.length) {
+          setUploadError(result.failed.slice(0, 3).map((f) => `${f.name}：${f.error}`).join("；"));
+        }
+      } finally {
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
+    },
+    [load],
+  );
+
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = files.filter((f) => !q || f.name.toLowerCase().includes(q));
@@ -98,6 +129,16 @@ export function FilesView() {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex h-full flex-1 flex-col">
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          className="hidden"
+          disabled={uploading}
+          onChange={(e) => {
+            if (e.target.files?.length) void handleFiles(e.target.files);
+          }}
+        />
         <div className="flex h-14 items-center justify-between border-b bg-background px-4">
           <div className="flex min-w-0 flex-1 items-center gap-1">
             <button
@@ -105,7 +146,7 @@ export function FilesView() {
               onClick={() => router.push("/workbench/new")}
               className="flex-shrink-0 text-sm font-medium transition-colors hover:text-[var(--primary-text)]"
             >
-              Quick&nbsp;Tasks
+              快速任务
             </button>
           </div>
         </div>
@@ -126,7 +167,7 @@ export function FilesView() {
               type="button"
               className="inline-flex h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-              Type
+              类型
               <ChevronDown className="ml-1 h-3 w-3" />
             </button>
           </div>
@@ -174,10 +215,12 @@ export function FilesView() {
             </button>
             <button
               type="button"
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60"
             >
               <Upload className="mr-2 h-4 w-4" />
-              Upload
+              {uploading ? "上传中…" : "上传"}
               <ChevronDown className="ml-1 h-3 w-3 opacity-70" />
             </button>
           </div>
@@ -185,6 +228,11 @@ export function FilesView() {
 
         <div className="flex flex-1 overflow-hidden">
           <div className="relative flex-1 select-none overflow-auto">
+            {uploadError && (
+              <div className="mx-4 mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-600">
+                {uploadError}
+              </div>
+            )}
             <div className="p-4">
               <div className="relative w-full overflow-auto">
                 <table className="w-full caption-bottom text-sm">
@@ -196,7 +244,7 @@ export function FilesView() {
                           onClick={() => setSortDesc((v) => !v)}
                           className="flex items-center gap-1 hover:bg-muted"
                         >
-                          Name
+                          名称
                           {sortDesc ? (
                             <ChevronDown className="h-3 w-3" />
                           ) : (
@@ -211,7 +259,7 @@ export function FilesView() {
                         <div className="flex items-center gap-1">最后修改</div>
                       </th>
                       <th className="h-12 w-24 px-4 text-left align-middle font-medium text-muted-foreground">
-                        Actions
+                        操作
                       </th>
                     </tr>
                   </thead>
@@ -320,7 +368,7 @@ export function FilesView() {
                       className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
                     >
                       <Maximize2 className="mr-2 h-4 w-4" />
-                      Full Screen
+                      全屏
                     </button>
                     <button
                       type="button"
@@ -405,7 +453,7 @@ function TablePreview({ url, name }: { url: string; name: string }) {
       <div className="flex h-full items-center justify-center p-8">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <RefreshCw className="h-4 w-4 animate-spin text-primary" />
-          Loading table preview...
+          正在加载表格预览…
         </div>
       </div>
     );
@@ -459,9 +507,9 @@ function relativeDay(iso?: string) {
   const t = new Date(iso).getTime();
   if (!Number.isFinite(t)) return "—";
   const days = Math.floor((Date.now() - t) / 86400000);
-  if (days <= 0) return "today";
-  if (days === 1) return "1 day ago";
-  return `${days} days ago`;
+  if (days <= 0) return "今天";
+  if (days === 1) return "1 天前";
+  return `${days} 天前`;
 }
 
 function EyeIcon() {

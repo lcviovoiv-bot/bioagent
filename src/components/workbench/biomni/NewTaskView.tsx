@@ -79,7 +79,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
   }, [nickname]);
 
   const name = (nick || "").trim() || "C";
-  const greeting = `你好，${name.slice(0, 1)}`;
+  const greeting = `你好，${name}`;
 
   useEffect(() => {
     const el = areaRef.current;
@@ -346,7 +346,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                   <div className="text-right">
                     <button
                       type="button"
-                      onClick={() => router.push("/workbench/skills")}
+                      onClick={() => router.push("/capabilities")}
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
                       浏览全部能力

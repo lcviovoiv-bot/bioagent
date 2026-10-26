@@ -1404,6 +1404,7 @@ export function ChatView({
             followups={FOLLOWUPS.map((k) => t(k))}
             onPersonalize={() => router.push("/workbench/settings/personalization")}
             nps
+            onFilesChanged={loadFiles}
           />
         </div>
 

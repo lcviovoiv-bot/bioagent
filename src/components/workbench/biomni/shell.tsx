@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { useI18n } from "@/lib/i18n";
+import { uploadFiles } from "@/lib/uploads/client";
 
 /* ------------------------------------------------------------------ *
  * 纵向图标栏 · w-[60px]
@@ -661,6 +662,7 @@ export function Composer({
   followups,
   onPersonalize,
   nps,
+  onFilesChanged,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -677,10 +679,41 @@ export function Composer({
   onPersonalize?: () => void;
   /** 是否显示输入卡上方的推荐度评价条（任务页有，落地页没有） */
   nps?: boolean;
+  /** 上传文件后回调（用于刷新云盘/侧栏文件列表） */
+  onFilesChanged?: () => void;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
   const { t } = useI18n();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const [followOpen, setFollowOpen] = useState(true);
+
+  const handleFiles = useCallback(
+    async (list: FileList | File[]) => {
+      const candidates = Array.from(list).filter((f) => f.size > 0 && !f.name.startsWith("."));
+      if (!candidates.length) {
+        setUploadError("未选中可上传文件");
+        return;
+      }
+      setUploading(true);
+      setUploadError("");
+      try {
+        const result = await uploadFiles(candidates);
+        if (result.uploaded.length) {
+          setUploadError("");
+          await onFilesChanged?.();
+        }
+        if (result.failed.length) {
+          setUploadError(result.failed.slice(0, 3).map((f) => `${f.name}：${f.error}`).join("；"));
+        }
+      } finally {
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
+    },
+    [onFilesChanged],
+  );
 
   useEffect(() => {
     const el = ref.current;
@@ -691,6 +724,16 @@ export function Composer({
 
   return (
     <div className="px-8">
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        className="hidden"
+        disabled={uploading}
+        onChange={(e) => {
+          if (e.target.files?.length) void handleFiles(e.target.files);
+        }}
+      />
       <div className="flex items-start gap-2 px-4 pb-1.5 text-[13px] text-muted-foreground">
         <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
         <span className="transition-opacity duration-300">{tip}</span>
@@ -779,10 +822,21 @@ export function Composer({
                     <button
                       type="button"
                       aria-label={t("composer.addToMessage")}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      title="添加文件到消息"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploading}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
+                    {uploading && (
+                      <span className="text-xs text-muted-foreground">上传中…</span>
+                    )}
+                    {uploadError && (
+                      <span className="truncate text-xs text-rose-600" title={uploadError}>
+                        {uploadError}
+                      </span>
+                    )}
                   </div>
                   <div className="shrink-0 flex items-center gap-2">
                     <div className="flex flex-wrap items-center justify-end gap-2">

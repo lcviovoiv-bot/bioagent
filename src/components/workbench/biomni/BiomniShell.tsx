@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
+import { uploadFiles } from "@/lib/uploads/client";
 import {
   DriveFileRow,
   HResizer,
@@ -112,6 +113,9 @@ export function BioAgentShell({
   const [tasksCollapsed, setTasksCollapsed] = useState(false);
   const [driveCollapsed, setDriveCollapsed] = useState(false);
   const [driveTab, setDriveTab] = useState<"uploads" | "results">("uploads");
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [pickerAnchor, setPickerAnchor] = useState<AnchorRect | null>(null);
@@ -247,8 +251,41 @@ export function BioAgentShell({
     router.replace("/login");
   }, [router]);
 
+  const handleUpload = useCallback(
+    async (list: FileList | File[]) => {
+      const candidates = Array.from(list).filter((f) => f.size > 0 && !f.name.startsWith("."));
+      if (!candidates.length) {
+        setUploadError("未选中可上传文件");
+        return;
+      }
+      setUploading(true);
+      setUploadError("");
+      try {
+        const result = await uploadFiles(candidates);
+        if (result.uploaded.length) await load();
+        if (result.failed.length) {
+          setUploadError(result.failed.slice(0, 3).map((f) => `${f.name}：${f.error}`).join("；"));
+        }
+      } finally {
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
+    },
+    [load],
+  );
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        className="hidden"
+        disabled={uploading}
+        onChange={(e) => {
+          if (e.target.files?.length) void handleUpload(e.target.files);
+        }}
+      />
       <div className="shrink-0">
         <Rail
           active={activeRail}
@@ -445,10 +482,12 @@ export function BioAgentShell({
                 {variant === "project" && (
                   <button
                     type="button"
-                    className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-xs font-medium transition-colors hover:bg-accent"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-xs font-medium transition-colors hover:bg-accent disabled:opacity-60"
                   >
                     <Upload className="h-3.5 w-3.5" />
-                    {t("common.upload")}
+                    {uploading ? "上传中…" : t("common.upload")}
                   </button>
                 )}
                 <IconButton title={t("common.view")}>
@@ -493,10 +532,17 @@ export function BioAgentShell({
 
               <div className="min-h-0 flex-1 overflow-y-auto pb-1">
                 <div className="pointer-events-none sticky top-0 z-20 h-3 shrink-0 bg-gradient-to-b from-sidebar to-transparent" />
+                {uploadError && (
+                  <div className="mx-2 mb-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs text-rose-600">
+                    {uploadError}
+                  </div>
+                )}
                 <div className="mx-2 space-y-0.5">
                   {files.length === 0 ? (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
-                      {t("sidebar.noFiles")}
+                      {driveTab === "results"
+                        ? t("sidebar.noPublishedResults")
+                        : t("sidebar.noFiles")}
                     </p>
                   ) : (
                     files.map((f) => (

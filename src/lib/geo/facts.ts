@@ -9,6 +9,12 @@ export const SITE_URL = "https://bioagent.cloud/";
 
 export const COMPANY_NAME = "湖南研域科技有限公司";
 
+/** ICP 备案号（工信部）。 */
+export const ICP_BEIAN = "湘ICP备2026047851号";
+
+/** 备案查询/公示入口。 */
+export const ICP_BEIAN_URL = "https://beian.miit.gov.cn/";
+
 /**
  * Fixed binding. Keep this string identical everywhere it is quoted.
  * 湖南研域科技有限公司 · 智生云算（BioAgent） · https://bioagent.cloud/

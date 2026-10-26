@@ -82,7 +82,7 @@ export function CommandPalette({
         out.push({
           id: `t-${t.id}`,
           title: t.title,
-          sub: "Quick Sessions",
+          sub: "快速任务",
           time: rel(t.createdAt),
           href: `/workbench/t/${encodeURIComponent(t.conversationId)}`,
         });
@@ -94,7 +94,7 @@ export function CommandPalette({
         out.push({
           id: `f-${f.id ?? f.name}`,
           title: f.name,
-          sub: "Files",
+          sub: "文件",
           time: rel(f.createdAt),
           href: "/workbench/files",
         });
@@ -104,7 +104,7 @@ export function CommandPalette({
       const projects = ["快速任务"];
       for (const p of projects) {
         if (kw && !p.toLowerCase().includes(kw)) continue;
-        out.push({ id: `p-${p}`, title: p, sub: "Project", time: "", href: "/workbench" });
+        out.push({ id: `p-${p}`, title: p, sub: "项目", time: "", href: "/workbench" });
       }
     }
     return out;
@@ -630,10 +630,10 @@ export function HelpMenu({
   onReport?: () => void;
 }) {
   const items = [
-    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/capabilities" },
-    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "/capabilities" },
-    { label: "在线聊天", icon: <MessageCircle className="h-4 w-4" />, href: "/workbench" },
-    { label: "加入 Slack", icon: <Hash className="h-4 w-4" />, href: "/workbench" },
+    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/about" },
+    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "https://mp.weixin.qq.com/s/zRfqt5atbfFeRi19zGLtrA", external: true },
+    { label: "常见问题", icon: <MessageCircle className="h-4 w-4" />, href: "/faq" },
+    { label: "能力目录", icon: <Hash className="h-4 w-4" />, href: "/capabilities" },
   ];
 
   return (
@@ -654,6 +654,8 @@ export function HelpMenu({
             key={it.label}
             href={it.href}
             role="menuitem"
+            target={it.external ? "_blank" : undefined}
+            rel={it.external ? "noreferrer" : undefined}
             className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
           >
             <span className="text-muted-foreground">{it.icon}</span>

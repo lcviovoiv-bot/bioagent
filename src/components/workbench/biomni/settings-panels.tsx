@@ -29,20 +29,20 @@ import {
  * ---------------------------------------------------------------- */
 
 const RESEARCH_AREAS = [
-  "Genomics",
-  "Transcriptomics",
-  "Proteomics",
-  "Structural Biology",
-  "Drug Discovery",
-  "CRISPR / Gene Editing",
-  "Human Genetics",
-  "Immunology",
-  "Neuroscience",
-  "Metabolomics",
-  "Single Cell",
-  "Clinical Research",
-  "Bioinformatics",
-  "Other",
+  "基因组学",
+  "转录组学",
+  "蛋白质组学",
+  "结构生物学",
+  "药物发现",
+  "CRISPR / 基因编辑",
+  "人类遗传学",
+  "免疫学",
+  "神经科学",
+  "代谢组学",
+  "单细胞",
+  "临床研究",
+  "生物信息学",
+  "其他",
 ];
 
 export function ProfilePanel() {
@@ -54,7 +54,7 @@ export function ProfilePanel() {
   const [scholar, setScholar] = useState("");
   const [website, setWebsite] = useState("");
   const [orcid, setOrcid] = useState("");
-  const [areas, setAreas] = useState<string[]>(["Genomics"]);
+  const [areas, setAreas] = useState<string[]>(["基因组学"]);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -66,12 +66,13 @@ export function ProfilePanel() {
         const data = await res.json();
         if (!alive) return;
         const nick: string = data?.user?.nickname ?? "";
-        setFirst(nick.slice(0, 1) || "C");
-        setLast(nick.slice(1, 2) || "L");
+        // 昵称按「完整称呼」处理：名=完整昵称，姓留空，避免中文昵称被拆成单字。
+        setFirst(nick.trim() || "C");
+        setLast("");
         setOrg(data?.user?.orgName ?? "");
         setJobTitle(data?.user?.department ?? "");
         const phone: string = data?.user?.phone ?? "";
-        setEmail(phone ? `${phone}@phone.local` : "");
+        setEmail(phone ? `${phone}（手机号登录）` : "未绑定邮箱");
       } catch {
         /* 未登录时保持空态 */
       }
@@ -81,7 +82,7 @@ export function ProfilePanel() {
     };
   }, []);
 
-  const initials = `${first.slice(0, 1)}${last.slice(0, 1)}`.toUpperCase() || "CL";
+  const initials = (first.trim().slice(0, 2) || "CL").toUpperCase();
 
   return (
     <SettingsCard title="个人资料" description="更新您的个人信息和研究详情。">
@@ -433,8 +434,8 @@ export function TeamPanel() {
 const CLOUD_STORES = ["Google Drive", "Dropbox", "Box"];
 
 const MCP_SERVERS = [
-  { name: "GitHub", desc: "GitHub's hosted MCP server (repos, issues, pull requests, actions)." },
-  { name: "Linear", desc: "Linear's hosted MCP server (issues, projects, comments, cycles)." },
+  { name: "GitHub", desc: "GitHub 托管的 MCP 服务器（仓库、议题、拉取请求、操作）。" },
+  { name: "Linear", desc: "Linear 托管的 MCP 服务器（议题、项目、评论、周期）。" },
 ];
 
 export function ConnectorsPanel() {
@@ -444,7 +445,7 @@ export function ConnectorsPanel() {
     <div className="space-y-6">
       <SettingsCard
         title="已连接云存储"
-        description="Connect your cloud storage accounts to import files directly without downloading them first."
+        description="连接您的云存储账户，无需先下载即可直接导入文件。"
         icon={<Cloud className="h-5 w-5" />}
       >
         <div className="space-y-3">
@@ -455,7 +456,7 @@ export function ConnectorsPanel() {
                 <span className="text-xs text-muted-foreground">未连接</span>
               </div>
               <button type="button" className={outlineBtnCls}>
-                Connect
+                连接
               </button>
             </div>
           ))}
@@ -464,7 +465,7 @@ export function ConnectorsPanel() {
 
       <SettingsCard
         title="MCP 连接器"
-        description="Enable the MCP servers your organization can use, then connect your account so the agent can use their tools on your behalf."
+        description="启用您组织可用的 MCP 服务器，然后连接您的账户，让代理能够以您的名义使用它们的工具。"
       >
         <div className="space-y-4">
           {MCP_SERVERS.map((s) => (
@@ -477,7 +478,7 @@ export function ConnectorsPanel() {
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2">
                     <SettingsSwitch
-                      label={`Enable ${s.name}`}
+                      label={`启用 ${s.name}`}
                       checked={Boolean(mcp[s.name])}
                       onChange={(v) => setMcp((prev) => ({ ...prev, [s.name]: v }))}
                     />
@@ -489,7 +490,7 @@ export function ConnectorsPanel() {
           <div>
             <button type="button" className={outlineBtnCls}>
               <Plus className="mr-2 h-4 w-4" />
-              Add custom connector
+              添加自定义连接器
             </button>
           </div>
         </div>
@@ -503,30 +504,30 @@ export function ConnectorsPanel() {
  * ---------------------------------------------------------------- */
 
 const INTEGRATIONS = [
-  { name: "Adaptyv", desc: "Adaptyv Bio Foundry API for protein characterization experiments." },
+  { name: "Adaptyv", desc: "Adaptyv Bio Foundry API，用于蛋白质表征实验。" },
   {
     name: "Boltz",
-    desc: "Boltz Compute API for running Boltz structure prediction and modeling workflows.",
+    desc: "Boltz Compute API，用于运行 Boltz 结构预测与建模工作流。",
   },
   {
     name: "NVIDIA NIM",
-    desc: "NVIDIA API key (build.nvidia.com) for any NVIDIA-hosted NIM model — biology, genomics, chemistry, and general LLMs (e.g. Evo 2, OpenFold3, AlphaFold2, RFdiffusion, plus models Phylo does not host natively).",
+    desc: "NVIDIA API 密钥（build.nvidia.com），用于任意 NVIDIA 托管的 NIM 模型——覆盖生物、基因组学、化学及通用 LLM（如 Evo 2、OpenFold3、AlphaFold2、RFdiffusion，以及智生云算（BioAgent）未原生托管的模型）。",
   },
   {
     name: "DISGENET",
-    desc: "Gene-disease association database with variant-disease mappings and evidence scores.",
+    desc: "基因-疾病关联数据库，提供变异-疾病映射与证据评分。",
   },
   {
     name: "OncoKB",
-    desc: "Precision oncology knowledge base for annotating mutations, copy-number alterations, fusions, and clinical actionability.",
+    desc: "精准肿瘤学知识库，用于注释突变、拷贝数变异、融合及临床可操作性。",
   },
   {
     name: "Synapse",
-    desc: "Sage Bionetworks data repository for sharing and accessing biomedical datasets.",
+    desc: "Sage Bionetworks 数据仓库，用于共享和获取生物医学数据集。",
   },
   {
     name: "Genomic Intelligence",
-    desc: "Hosted DNA sequence models for promoter, splice, enhancer, chromatin, expression, and gene-structure prediction.",
+    desc: "托管的 DNA 序列模型，用于启动子、剪接、增强子、染色质、表达及基因结构预测。",
   },
 ];
 
@@ -585,8 +586,8 @@ export function PrivacyPanel() {
   return (
     <SettingsCard title="隐私">
       <SwitchRow
-        title="帮助改善BioAgent Lab"
-        desc="允许使用您的任务会话来训练和改进Phylo AI模型。"
+        title="帮助改善智生云算"
+        desc="允许使用您的任务会话来训练和改进智生云算（BioAgent）AI 模型。"
         checked={optIn}
         onChange={setOptIn}
         bordered={false}
@@ -693,7 +694,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
               <div className="text-sm">
                 <div className="flex items-center justify-between gap-6 py-2">
                   <div className="min-w-0">
-                    <p className="text-muted-foreground">Billing details</p>
+                    <p className="text-muted-foreground">账单信息</p>
                     <div className="mt-0.5">
                       {billing.name && <p className="font-medium">{billing.name}</p>}
                       {billing.email && <p className="text-muted-foreground">{billing.email}</p>}
@@ -703,12 +704,11 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
                     type="button"
                     className="shrink-0 rounded-md border border-border/60 px-2.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
                   >
-                    Update billing details
+                    更新账单信息
                   </button>
                 </div>
                 <p className="text-xs text-muted-foreground/70">
-                  Changes apply to invoices issued from now on. Invoices already issued keep
-                  the details they were created with and cannot be reissued.
+                  更改将应用于之后开具的发票。已开具的发票保留开票时的信息，无法重新开具。
                 </p>
               </div>
             </div>
@@ -721,7 +721,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
               className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
               <Tag className="h-3.5 w-3.5" />
-              Have a coupon code?
+              有优惠码吗？
             </button>
             {couponOpen && (
               <div className="mt-3 flex gap-2">

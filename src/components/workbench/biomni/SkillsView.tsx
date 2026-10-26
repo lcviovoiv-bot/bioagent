@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const SOURCES = [
   { id: "all", label: "全部", count: BIOAGENT_SKILLS.length },
   { id: "mine", label: "我的", count: 0 },
-  { id: "lab", label: "BioAgent Lab", count: BIOAGENT_SKILLS.length },
+  { id: "lab", label: "智生云算", count: BIOAGENT_SKILLS.length },
   { id: "team", label: "团队", count: 0 },
   { id: "community", label: "社区", count: 0 },
 ];
@@ -165,7 +165,7 @@ export function SkillsView() {
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                           <span className="text-[11px] font-semibold">B</span>
                         </span>
-                        <span className="text-lg">来自 BioAgent Lab</span>
+                        <span className="text-lg">来自智生云算</span>
                         <span className="text-[11px] text-muted-foreground">
                           {list.length} 个
                         </span>
@@ -204,7 +204,7 @@ export function SkillsView() {
                               <span className="flex h-[22px] w-[22px] items-center justify-center rounded-md bg-muted text-[9px] font-semibold">
                                 B
                               </span>
-                              <span className="truncate">BioAgent Lab</span>
+                              <span className="truncate">智生云算</span>
                             </span>
                             <button
                               type="button"
