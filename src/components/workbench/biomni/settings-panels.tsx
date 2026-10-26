@@ -17,6 +17,12 @@ import { authHeaders } from "@/lib/client-auth";
 import { useI18n } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/messages";
 import { SettingsCard, SettingsSwitch, Segmented } from "@/components/workbench/biomni/SettingsLayout";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 /* ---------------------------------------------------------------- *
  * 个人资料 /settings/profile
@@ -595,6 +601,10 @@ export function PrivacyPanel() {
 
 export function BillingPanel({ walletFen }: { walletFen?: number }) {
   const [fen, setFen] = useState<number | undefined>(walletFen);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [couponOpen, setCouponOpen] = useState(false);
+  const [coupon, setCoupon] = useState("");
+  const [billing, setBilling] = useState<{ name: string; email: string } | null>(null);
 
   useEffect(() => {
     if (typeof walletFen === "number") return;
@@ -604,7 +614,11 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
         const res = await fetch("/api/auth/me", { headers: authHeaders() });
         if (!res.ok) return;
         const data = await res.json();
-        if (alive) setFen(data?.wallet?.availableFen);
+        if (!alive) return;
+        setFen(data?.wallet?.availableFen);
+        const name = data?.profile?.name ?? data?.user?.name;
+        const email = data?.profile?.email ?? data?.user?.email;
+        if (name || email) setBilling({ name: name ?? "", email: email ?? "" });
       } catch {
         /* 余额缺失时只隐藏该行 */
       }
@@ -618,70 +632,214 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
   const balance = typeof fen === "number" ? (fen / 100).toFixed(0) : null;
 
   return (
-    <SettingsCard
-      title="用量与账单"
-      description=""
-      headExtra={
-        <button type="button" className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}>
-          <Rocket className="mr-1 h-3.5 w-3.5" />
-          升级到 Pro · $100/月
-        </button>
-      }
-    >
-      <div className="space-y-4">
-        <div className="inline text-sm text-muted-foreground">
-          免费访问包含每日使用限额。超出限额后响应可能变慢，使用量过高时将暂停至次日。
-          <a
-            href="https://biomni.phylo.bio/pricing"
-            target="_blank"
-            rel="noreferrer"
-            className="ml-1 inline font-medium text-muted-foreground underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-foreground"
+    <>
+      <SettingsCard
+        title="用量与账单"
+        description=""
+        headExtra={
+          <button
+            type="button"
+            onClick={() => setUpgradeOpen(true)}
+            className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}
           >
-            查看价格。
-          </a>
-        </div>
-
+            <Rocket className="mr-1 h-3.5 w-3.5" />
+            升级到 Pro · $100/月
+          </button>
+        }
+      >
         <div className="space-y-4">
-          <div className="text-sm">
-            <div className="flex justify-between py-2">
-              <span className="text-muted-foreground">计划</span>
-              <span className="font-medium">免费</span>
-            </div>
-            {balance !== null && (
+          <div className="inline text-sm text-muted-foreground">
+            免费访问包含每日使用限额。超出限额后响应可能变慢，使用量过高时将暂停至次日。
+            <a
+              href="/pricing"
+              className="ml-1 inline font-medium text-muted-foreground underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:text-foreground"
+            >
+              查看价格。
+            </a>
+          </div>
+
+          <div className="space-y-4">
+            <div className="text-sm">
               <div className="flex justify-between py-2">
-                <span className="text-muted-foreground">账户余额</span>
-                <span className="font-medium tabular-nums">¥{balance}</span>
+                <span className="text-muted-foreground">计划</span>
+                <span className="font-medium">免费</span>
+              </div>
+              {balance !== null && (
+                <div className="flex justify-between py-2">
+                  <span className="text-muted-foreground">账户余额</span>
+                  <span className="font-medium tabular-nums">¥{balance}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2 pt-4">
+              <div className="border-t border-border/30 pt-4" />
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">每日用量</span>
+                <span className="font-medium">{usage}%</span>
+              </div>
+              <div role="progressbar" className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
+                <div
+                  className="h-full flex-1 bg-primary transition-all"
+                  style={{ width: `${Math.max(usage, 2)}%` }}
+                />
+              </div>
+              <p className="text-sm text-muted-foreground">按日重置</p>
+            </div>
+          </div>
+
+          {billing && (
+            <div className="border-t border-border/30 pt-4">
+              <div className="text-sm">
+                <div className="flex items-center justify-between gap-6 py-2">
+                  <div className="min-w-0">
+                    <p className="text-muted-foreground">Billing details</p>
+                    <div className="mt-0.5">
+                      {billing.name && <p className="font-medium">{billing.name}</p>}
+                      {billing.email && <p className="text-muted-foreground">{billing.email}</p>}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="shrink-0 rounded-md border border-border/60 px-2.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
+                  >
+                    Update billing details
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground/70">
+                  Changes apply to invoices issued from now on. Invoices already issued keep
+                  the details they were created with and cannot be reissued.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setCouponOpen((v) => !v)}
+              className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <Tag className="h-3.5 w-3.5" />
+              Have a coupon code?
+            </button>
+            {couponOpen && (
+              <div className="mt-3 flex gap-2">
+                <input
+                  value={coupon}
+                  onChange={(e) => setCoupon(e.target.value)}
+                  placeholder="输入优惠码"
+                  aria-label="优惠码"
+                  className={cn(inputCls, "h-9 flex-1")}
+                />
+                <button
+                  type="button"
+                  disabled={!coupon.trim()}
+                  className={cn(
+                    primaryBtnCls,
+                    "px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-60",
+                  )}
+                >
+                  应用
+                </button>
               </div>
             )}
           </div>
-
-          <div className="space-y-2 pt-4">
-            <div className="border-t border-border/30 pt-4" />
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">每日用量</span>
-              <span className="font-medium">{usage}%</span>
-            </div>
-            <div role="progressbar" className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
-              <div
-                className="h-full flex-1 bg-primary transition-all"
-                style={{ width: `${Math.max(usage, 2)}%` }}
-              />
-            </div>
-            <p className="text-sm text-muted-foreground">按日重置</p>
-          </div>
         </div>
+      </SettingsCard>
 
-        <div className="pt-1">
+      <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- *
+ * 升级到 Pro 弹窗（按月 / 按年）
+ * ---------------------------------------------------------------- */
+
+type BillingPeriod = "monthly" | "yearly";
+
+const PRO_PERKS = [
+  "10倍于免费版的每日使用限额",
+  "更多并发会话容量",
+  "HPC作业优先访问",
+  "随时取消",
+] as const;
+
+function UpgradeDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
+  const [period, setPeriod] = useState<BillingPeriod>("monthly");
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>升级到 Pro</DialogTitle>
+        </DialogHeader>
+
+        <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
-            className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            onClick={() => setPeriod("monthly")}
+            className={cn(
+              "relative flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors",
+              period === "monthly" ? "border-primary ring-2 ring-primary/30" : "border-border/60",
+            )}
           >
-            <Tag className="h-3.5 w-3.5" />
-            Have a coupon code?
+            <span className="text-sm font-medium">按月</span>
+            <span className="text-lg font-semibold tabular-nums">
+              $100 <span className="text-sm font-normal text-muted-foreground">/月</span>
+            </span>
+            <span className="text-xs text-muted-foreground">按月计费</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPeriod("yearly")}
+            className={cn(
+              "relative flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors",
+              period === "yearly" ? "border-primary ring-2 ring-primary/30" : "border-border/60",
+            )}
+          >
+            <span className="absolute -top-2.5 right-3 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+              最超值
+            </span>
+            <span className="text-sm font-medium">按年</span>
+            <span className="text-lg font-semibold tabular-nums">
+              $83.34 <span className="text-sm font-normal text-muted-foreground">/月</span>
+            </span>
+            <span className="text-xs text-muted-foreground">$1,000/年 · 免费 2 个月</span>
           </button>
         </div>
-      </div>
-    </SettingsCard>
+
+        <ul className="space-y-2 text-sm">
+          {PRO_PERKS.map((perk) => (
+            <li key={perk} className="flex items-start gap-2">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span className="text-muted-foreground">{perk}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className={cn(outlineBtnCls, "px-3 py-1.5 text-sm")}
+          >
+            取消
+          </button>
+          <button type="button" className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}>
+            添加付款方式
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

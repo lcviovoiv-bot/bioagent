@@ -5,8 +5,9 @@ import { COMPANY_NAME, DISAMBIGUATION_BLOCK } from "@/lib/geo/facts";
 
 const LINKS = [
   { href: "/about", id: "about", label: "关于" },
-  { href: "/faq", id: "faq", label: "常见问题" },
+  { href: "/pricing", id: "pricing", label: "定价" },
   { href: "/capabilities", id: "capabilities", label: "能力目录" },
+  { href: "/faq", id: "faq", label: "常见问题" },
 ] as const;
 
 export type PublicPageId = "home" | (typeof LINKS)[number]["id"];
