@@ -44,7 +44,9 @@ jobs:
     - name: WB1A dynamic clarification boundary + policy regression
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/chat-clarification-dynamic-boundary.test.ts tests/dialogue-policy.test.ts
     - name: WB1B active clarification component contract (.tsx)
-      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/biomni-active-clarification.test.tsx
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/biomni-active-clarification.test.tsx tests/clarification-card-lifecycle.test.tsx
+    - name: Clarification claim and durable recovery regression
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/clarification-state.test.ts tests/clarification-recovery.test.ts
     - name: WB3A notifications API
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/notifications-api.test.ts
     - name: WB3A notifications migration test
@@ -64,7 +66,7 @@ jobs:
     - name: WB6A scientific input snapshot (TypeScript)
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/airway-freeze.test.ts
     - name: WB5A bounded SSE client and event resume
-      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/run-timeline-client.test.ts tests/agent-events-resume.test.ts
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/run-timeline-client.test.ts tests/agent-events-resume.test.ts tests/event-transport-regression.test.ts
     - name: WB4A/B research run pane downloads, archive and report
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/research-run-pane-downloads.test.tsx tests/agent-artifact-archive.test.ts tests/agent-run-report.test.ts
     - name: WB6B tianhe smoke semantics (fake SSH only)

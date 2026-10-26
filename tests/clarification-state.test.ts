@@ -302,6 +302,95 @@ describe("clarification supersession, expiry and recovery", () => {
     await prisma.$disconnect();
   });
 
+  it("a stale release cannot reopen a newer claim of the same submission", async (t) => {
+    const prisma = new PrismaClient();
+    t.after(() => prisma.$disconnect());
+    const state = await import("../src/lib/agent/clarification-state");
+    const cardId = "cl_stale_release";
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
+    const input = { userId: OWNER, conversationId: otherConversationId, submission: submission(cardId) };
+    const first = await state.claimClarificationSubmission(input);
+    assert.equal(first.kind, "claimed");
+    if (first.kind !== "claimed") return;
+    assert.equal((await prisma.message.findUniqueOrThrow({ where: { id: first.messageId } })).payload, first.expectedPayload);
+    assert.equal(await state.releaseClarificationClaim({ ...first, error: "first failure" }), true);
+    const second = await state.claimClarificationSubmission(input);
+    assert.equal(second.kind, "claimed");
+    if (second.kind !== "claimed") return;
+    assert.notEqual(first.expectedPayload, second.expectedPayload, "each claim has its own generation");
+    assert.equal(await state.releaseClarificationClaim({ ...first, error: "late first failure" }), false);
+    assert.equal((await prisma.message.findUniqueOrThrow({ where: { id: second.messageId } })).payload, second.expectedPayload);
+    const blocked = await state.claimClarificationSubmission(input);
+    assert.equal(blocked.kind, "error");
+    if (blocked.kind === "error") assert.equal(blocked.code, "clarification_processing");
+    assert.equal(await state.releaseClarificationClaim({ ...second, error: "second failure" }), true);
+  });
+
+  it("rejects malformed persisted answers and outcomes without exposing them as history", async (t) => {
+    const prisma = new PrismaClient();
+    t.after(() => prisma.$disconnect());
+    const state = await import("../src/lib/agent/clarification-state");
+    const project = await prisma.project.findFirstOrThrow({ where: { userId: OWNER } });
+    const conversation = await prisma.conversation.create({ data: { userId: OWNER, projectId: project.id } });
+    const olderCardId = "cl_before_damaged";
+    await createCardMessage({ prisma, conversationId: conversation.id, cardId: olderCardId });
+    const damaged = [
+      { answers: {} },
+      { answers: [null] },
+      { answers: [{ questionId: "data_source", optionIds: [123] }] },
+      { answers: [{ questionId: "unknown", optionIds: [] }] },
+      { answers: [{ questionId: "data_source", optionIds: ["unknown"] }] },
+      { outcome: { reply: 123, cards: [] } },
+      { outcome: { reply: "ok", cards: "corrupt" } },
+    ];
+    for (const [index, damage] of damaged.entries()) {
+      const cardId = `cl_damaged_${index}`;
+      const id = await createCardMessage({ prisma, conversationId: conversation.id, cardId, topic: "damaged" });
+      const row = await prisma.message.findUniqueOrThrow({ where: { id } });
+      const payload = JSON.parse(row.payload);
+      payload.clarification = { ...payload.clarification, status: "submitted", ...damage };
+      await prisma.message.update({ where: { id }, data: { payload: JSON.stringify(payload) } });
+    }
+    const records = await state.listClarificationRecords({ conversationId: conversation.id, userId: OWNER });
+    assert.equal(records.length, damaged.length + 1, "damaged cards must remain inactive history boundaries");
+    for (const record of records.slice(1)) {
+      assert.equal(state.toClarificationState(record, []).status, "superseded");
+      assert.equal(record.record.answers, undefined);
+      assert.equal(record.record.outcome, undefined);
+    }
+    assert.equal(state.liveCard(records), null, "a damaged newer card cannot revive an older pending card");
+    const staleClaim = await state.claimClarificationSubmission({
+      userId: OWNER, conversationId: conversation.id, submission: submission(olderCardId),
+    });
+    assert.equal(staleClaim.kind, "error");
+    if (staleClaim.kind === "error") assert.equal(staleClaim.code, "clarification_superseded");
+    assert.deepEqual(await state.answeredSlotsForTopic({ conversationId: conversation.id, userId: OWNER, topic: "damaged" }), {
+      questionIds: [], answers: [],
+    });
+  });
+
+  it("a legacy submitted record without an outcome is history but not a successful replay", async (t) => {
+    const prisma = new PrismaClient();
+    t.after(() => prisma.$disconnect());
+    const state = await import("../src/lib/agent/clarification-state");
+    const cardId = "cl_missing_outcome";
+    await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
+    const input = { userId: OWNER, conversationId: otherConversationId, submission: submission(cardId) };
+    const claim = await state.claimClarificationSubmission(input);
+    assert.equal(claim.kind, "claimed");
+    if (claim.kind !== "claimed") return;
+    const payload = JSON.parse(claim.expectedPayload);
+    payload.clarification.status = "submitted";
+    delete payload.clarification.claimedAt;
+    delete payload.clarification.claimId;
+    await prisma.message.update({ where: { id: claim.messageId }, data: { payload: JSON.stringify(payload) } });
+    const records = await state.listClarificationRecords({ conversationId: otherConversationId, userId: OWNER });
+    assert.equal(records.find((record) => record.messageId === claim.messageId)?.record.status, "submitted");
+    const replay = await state.claimClarificationSubmission(input);
+    assert.equal(replay.kind, "error");
+    if (replay.kind === "error") assert.equal(replay.code, "clarification_failed");
+  });
+
   it("releases a caught failure back to pending so a retry can succeed", async () => {
     const prisma = new PrismaClient();
     const state = await import("../src/lib/agent/clarification-state");

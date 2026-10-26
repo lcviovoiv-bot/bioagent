@@ -233,7 +233,15 @@ export class BoundedFrameBuffer {
       if (hasSpace) break;
       await this.waitForSpace(signal);
     }
-    if (signal.aborted || this.finished) return false;
+    if (signal.aborted || this.finished) {
+      // This producer may have received the only wakeup for a waiting taker
+      // or newly available queue space. Pass it on if its own signal aborted.
+      if (!this.finished) {
+        const waiter = this.spaceWaiters.shift();
+        if (waiter) waiter();
+      }
+      return false;
+    }
 
     this.frames.push(frame);
     this.bufferedBytes += bytes;
@@ -267,6 +275,11 @@ export class BoundedFrameBuffer {
       // `close`/`abort` resolves it with null. Re-check `finished` on null.
       const handed = await new Promise<string | null>((resolve) => {
         this.takers.push({ resolve });
+        // A legal frame may exceed the queued-byte budget. Wake its producer
+        // so it can hand the frame directly to this consumer instead of both
+        // sides waiting for queue space that can never fit it.
+        const waiter = this.spaceWaiters.shift();
+        if (waiter) waiter();
       });
       if (handed !== null) return handed;
     }

@@ -1,4 +1,4 @@
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { prisma } from "@/lib/db";
 import {
   parseClarificationCard,
@@ -37,6 +37,8 @@ export type PersistedClarification = {
   canonicalHash?: string;
   answers?: ClarificationAnswer[];
   claimedAt?: string;
+  /** Distinguishes retries even when their answer and timestamp are identical. */
+  claimId?: string;
   /** Replay material for an idempotent retry of a completed submission. */
   outcome?: { reply: string; cards: unknown[] };
   lastError?: string;
@@ -67,12 +69,27 @@ function parsePayload(payload: string): AssistantPayload {
   }
 }
 
-function recordOf(value: unknown): PersistedClarification | null {
-  if (!value || typeof value !== "object") return null;
+function recordIdentityOf(value: unknown): Pick<PersistedClarification, "cardId" | "topic" | "status"> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
   if (typeof raw.cardId !== "string" || typeof raw.topic !== "string" || typeof raw.status !== "string") return null;
   const status = raw.status as CardStatus;
   if (!["pending", "processing", "submitted", "superseded"].includes(status)) return null;
+  return { cardId: raw.cardId, topic: raw.topic, status };
+}
+
+function recordOf(value: unknown): PersistedClarification | null {
+  if (!recordIdentityOf(value)) return null;
+  const raw = value as Record<string, unknown>;
+  for (const key of ["submissionId", "canonicalHash", "claimedAt", "claimId", "lastError"]) {
+    if (raw[key] !== undefined && typeof raw[key] !== "string") return null;
+  }
+  if (raw.answers !== undefined && !Array.isArray(raw.answers)) return null;
+  if (raw.outcome !== undefined) {
+    if (!raw.outcome || typeof raw.outcome !== "object" || Array.isArray(raw.outcome)) return null;
+    const outcome = raw.outcome as Record<string, unknown>;
+    if (typeof outcome.reply !== "string" || !Array.isArray(outcome.cards)) return null;
+  }
   return raw as unknown as PersistedClarification;
 }
 
@@ -93,13 +110,24 @@ export async function listClarificationRecords(input: {
   const out: CardRecord[] = [];
   for (const row of rows) {
     const payload = parsePayload(row.payload);
-    const record = recordOf(payload.clarification);
-    if (!record) continue;
+    const identity = recordIdentityOf(payload.clarification);
+    if (!identity) continue;
+    // Keep a damaged card as an inactive history boundary. Dropping it entirely
+    // would make the client render it as unanswered and revive older live cards.
+    let record = recordOf(payload.clarification) ?? { ...identity, status: "superseded" as const };
     const card = Array.isArray(payload.cards)
       ? payload.cards.map(parseClarificationCard).find((c): c is ClarificationCard => Boolean(c))
       : null;
     if (!card) continue;
     if (card.id !== record.cardId) continue;
+    // Keep legacy records with absent optional fields, but never expose or
+    // iterate malformed stored answers. Validate against the original card;
+    // retain the stored ordering so its canonical hash is not rewritten.
+    if (record.answers !== undefined && !validateClarificationSubmission(card, {
+      cardId: record.cardId,
+      submissionId: record.submissionId ?? "persisted-record",
+      answers: record.answers,
+    }).ok) record = { ...identity, status: "superseded" };
     out.push({ messageId: row.id, createdAt: row.createdAt, card, record, rawPayload: row.payload });
   }
   return out;
@@ -227,10 +255,11 @@ async function evaluateSubmission(input: {
   if (status === "submitted") {
     if (record.record.submissionId === submission.submissionId) {
       if (record.record.canonicalHash === canonicalHash) {
+        if (!record.record.outcome) return errorResult(503, "clarification_failed");
         return {
           kind: "replay",
-          reply: record.record.outcome?.reply ?? "",
-          cards: record.record.outcome?.cards ?? [],
+          reply: record.record.outcome.reply,
+          cards: record.record.outcome.cards,
           state: toClarificationState(record, later),
         };
       }
@@ -286,6 +315,7 @@ export async function claimClarificationSubmission(input: {
     canonicalHash,
     answers: submission.answers,
     claimedAt: new Date().toISOString(),
+    claimId: randomUUID(),
   };
   const claimed = await writePayload(record.messageId, record.rawPayload, payload);
   if (!claimed) return errorResult(409, "clarification_processing", true);
@@ -293,7 +323,7 @@ export async function claimClarificationSubmission(input: {
   return {
     kind: "claimed",
     messageId: record.messageId,
-    expectedPayload: record.rawPayload,
+    expectedPayload: JSON.stringify(payload),
     card: record.card,
     answers: submission.answers,
     submissionId: submission.submissionId,
@@ -308,7 +338,8 @@ export async function completeClarificationSubmission(input: {
   expectedPayload: string;
   submissionId: string;
   canonicalHash: string;
-  answers: ClarificationAnswer[];
+  /** Old processing rows can lack answers; preserve absence during recovery. */
+  answers?: ClarificationAnswer[];
   reply: string;
   cards: unknown[];
 }): Promise<boolean> {
@@ -340,7 +371,9 @@ export async function releaseClarificationClaim(input: {
   error: string;
 }): Promise<boolean> {
   const rows = await prisma.message.findUnique({ where: { id: input.messageId }, select: { payload: true } });
-  if (!rows) return false;
+  // The caller must still own this exact claim generation. Re-reading a newer
+  // payload and using it as the CAS pre-image would release somebody else's retry.
+  if (!rows || rows.payload !== input.expectedPayload) return false;
   const payload = parsePayload(rows.payload);
   const record = recordOf(payload.clarification);
   if (!record || record.status !== "processing") return false;
@@ -349,7 +382,7 @@ export async function releaseClarificationClaim(input: {
     status: "pending",
     lastError: input.error.slice(0, 200),
   };
-  return writePayload(input.messageId, rows.payload, payload);
+  return writePayload(input.messageId, input.expectedPayload, payload);
 }
 
 /**

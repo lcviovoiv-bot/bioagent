@@ -324,6 +324,21 @@ describe("event-stream helpers", () => {
 });
 
 describe("events route", () => {
+  it("delivers a terminal event larger than the queue byte budget", { timeout: 5000 }, async () => {
+    const owner = "events-owner-large-frame";
+    const runId = "run-large-frame";
+    const c = await seed(owner, runId, "completed", 1);
+    const payload = { text: "x".repeat(70 * 1024) };
+    await c.agentRunEvent.update({ where: { runId_seq: { runId, seq: 1 } }, data: { payloadJson: JSON.stringify(payload) } });
+    const token = await createUserSession(owner);
+    const res = await GET(request(`/api/agent-runs/${runId}/events`, token), { params: Promise.resolve({ id: runId }) });
+    assert.equal(res.status, 200);
+    const frames = eventFrames(await readSse(res));
+    assert.deepEqual(frames.map((frame) => frame.id), ["1"]);
+    assert.deepEqual(JSON.parse(frames[0].data), payload);
+    await c.$disconnect();
+  });
+
   it("rejects an invalid or oversized cursor with 400", async () => {
     const owner = "events-owner-1";
     const c = await seed(owner, "run-invalid", "completed", 1);

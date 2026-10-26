@@ -196,6 +196,65 @@ after(async () => {
 });
 
 describe("recoverClarificationIfComplete", () => {
+  it("recovers a legacy processing record without optional claim metadata", async (t) => {
+    const prisma = new PrismaClient();
+    t.after(() => prisma.$disconnect());
+    const recovery = await import("../src/lib/agent/clarification-recovery");
+    const cardId = "cl_rec_legacy_metadata";
+    await createCardMessage({ prisma, conversationId, cardId });
+    const claim = await simulateStuckTurn({ prisma, conversationId, cardId, withAssistantResult: true });
+    const payload = JSON.parse(claim.expectedPayload);
+    delete payload.clarification.claimedAt;
+    delete payload.clarification.claimId;
+    delete payload.clarification.answers;
+    await prisma.message.update({ where: { id: claim.messageId }, data: { payload: JSON.stringify(payload) } });
+    const result = await recovery.recoverClarificationIfComplete({
+      userId: OWNER, conversationId, cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash,
+    });
+    assert.equal(result.kind, "recovered");
+    if (result.kind === "recovered") {
+      assert.equal(result.reply, "已按你的数据起草");
+      assert.equal(result.state.answers, undefined, "missing historical answers must not become invalid empty answers");
+    }
+  });
+
+  it("never replays a submitted record with a damaged or missing outcome", async (t) => {
+    const prisma = new PrismaClient();
+    t.after(() => prisma.$disconnect());
+    const recovery = await import("../src/lib/agent/clarification-recovery");
+    const variants = [undefined, { reply: 123, cards: [] }, { reply: "ok", cards: "corrupt" }];
+    for (const [index, outcome] of variants.entries()) {
+      const cardId = `cl_rec_bad_outcome_${index}`;
+      await createCardMessage({ prisma, conversationId, cardId });
+      const claim = await simulateStuckTurn({ prisma, conversationId, cardId, withAssistantResult: false });
+      const payload = JSON.parse(claim.expectedPayload);
+      payload.clarification.status = "submitted";
+      payload.clarification.outcome = outcome;
+      await prisma.message.update({ where: { id: claim.messageId }, data: { payload: JSON.stringify(payload) } });
+      const result = await recovery.recoverClarificationIfComplete({
+        userId: OWNER, conversationId, cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash,
+      });
+      assert.equal(result.kind, "not_recoverable");
+    }
+  });
+
+  it("never promotes damaged processing answers even when a result is durable", async (t) => {
+    const prisma = new PrismaClient();
+    t.after(() => prisma.$disconnect());
+    const recovery = await import("../src/lib/agent/clarification-recovery");
+    const cardId = "cl_rec_bad_answers";
+    await createCardMessage({ prisma, conversationId, cardId });
+    const claim = await simulateStuckTurn({ prisma, conversationId, cardId, withAssistantResult: true });
+    const payload = JSON.parse(claim.expectedPayload);
+    payload.clarification.answers = {};
+    await prisma.message.update({ where: { id: claim.messageId }, data: { payload: JSON.stringify(payload) } });
+    const result = await recovery.recoverClarificationIfComplete({
+      userId: OWNER, conversationId, cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash,
+    });
+    assert.equal(result.kind, "not_recoverable");
+    assert.equal(JSON.parse((await prisma.message.findUniqueOrThrow({ where: { id: claim.messageId } })).payload).clarification.status, "processing");
+  });
+
   it("recovers a card when the assistant result is durable but the card was never completed", async () => {
     const prisma = new PrismaClient();
     const recovery = await import("../src/lib/agent/clarification-recovery");
