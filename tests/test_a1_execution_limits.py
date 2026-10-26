@@ -5,10 +5,11 @@ locked ``biomni.agent.A1`` choke point ``run_with_timeout``) and the worker RPC
 boundary in ``rpc_server.py``. Standard library only; no Biomni dependencies and no
 network access.
 
-Two capabilities stay fail-closed in ``rpc_server.py``:
+Two capabilities are gated in ``rpc_server.py``:
 
-- ``A1_TOOL_CALL_COUNTER_SUPPORTED`` is False until the hook is verified against the
-  real A1 on the restricted Linux runtime (never a Windows fixture).
+- ``A1_TOOL_CALL_COUNTER_SUPPORTED`` is True: the counting hook has been verified
+  against the real locked A1 on the restricted Linux runtime (Tianhe cn6162),
+  never a Windows fixture (see scripts/biomni-audit/verify_a1_tool_counter.py).
 - ``A1_PROCESS_TREE_EXIT_PROVEN`` is True because every run is wrapped in an
   unprivileged pid/mount namespace (``_isolation_argv``): killing the namespace
   init reaps the whole tree, including setsid() descendants that escape the

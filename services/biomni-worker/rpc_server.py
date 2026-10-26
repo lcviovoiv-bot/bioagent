@@ -34,10 +34,11 @@ MAX_LOG_BYTES_PER_STREAM = 1_048_576
 # biomni/utils.run_with_timeout at exactly four call sites (a1.py:1492 R,
 # 1505 CLI, 1509 Bash, 1517 Python). a1_executor.py installs a counting hook on
 # that single choke point, so the tool count is observable from an execution
-# hook, not caller self-report. The declaration stays False until that hook has
-# been verified against the real A1 on the restricted Linux runtime (never a
-# Windows fixture); the hook itself is unit-tested in test_a1_execution_limits.
-A1_TOOL_CALL_COUNTER_SUPPORTED = False
+# hook, not caller self-report. Verified against the REAL A1 on the restricted
+# Linux runtime (Tianhe cn6162, Python 3.11): scripts/biomni-audit/
+# verify_a1_tool_counter.py loads the locked a1.py, patches run_with_timeout,
+# counts 4 rounds and raises on budget overflow — never a Windows fixture.
+A1_TOOL_CALL_COUNTER_SUPPORTED = True
 # Whole-tree exit is proven by running every A1 invocation inside an unprivileged
 # user+pid+mount namespace: the executor becomes PID 1 of a fresh pid namespace,
 # and killing that namespace init makes the kernel SIGKILL every process still in
