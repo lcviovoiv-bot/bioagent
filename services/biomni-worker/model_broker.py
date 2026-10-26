@@ -297,45 +297,17 @@ def _contains_secret(value: Any, secrets: tuple[str, ...]) -> bool:
     return False
 
 
-class _Server(ThreadingHTTPServer):
+class _BoundedHTTPServer(ThreadingHTTPServer):
     # Ownership cannot be released while a provider call is still executing.
     daemon_threads = False
     block_on_close = True
     allow_reuse_address = False
 
-    def __init__(self, address: tuple[str, int], broker: ModelBroker, ledgered_broker=None):
+    def __init__(self, address: tuple[str, int], handler):
         if address[0] not in {"127.0.0.1", "::1"}:
             raise BrokerError(503, "broker_loopback_only")
-        from ledgered_model_broker import LedgeredModelBroker
-        from model_ledger import LedgerError
-        if (not isinstance(ledgered_broker, LedgeredModelBroker)
-                or ledgered_broker.broker is not broker):
-            raise BrokerError(503, "broker_approval_unavailable")
-        if ledgered_broker.prompt_validator is None:
-            raise BrokerError(503, "broker_tokenizer_unavailable")
-        try:
-            self._ledger_lease = ledgered_broker.ledger.acquire_broker_lease()
-        except LedgerError:
-            raise BrokerError(503, "broker_ledger_unavailable") from None
         self._connection_slots = threading.BoundedSemaphore(16)
-        self.broker = broker
-        self.ledgered_broker = ledgered_broker
-        try:
-            super().__init__(address, _Handler)
-        except Exception:
-            self._close_lease()
-            raise
-
-    def _close_lease(self):
-        lease, self._ledger_lease = self._ledger_lease, None
-        if lease is not None:
-            lease.close()
-
-    def server_close(self):
-        try:
-            super().server_close()
-        finally:
-            self._close_lease()
+        super().__init__(address, handler)
 
     def get_request(self):
         sock, address = super().get_request()
@@ -358,6 +330,40 @@ class _Server(ThreadingHTTPServer):
         finally:
             self._connection_slots.release()
 
+
+class _Server(_BoundedHTTPServer):
+    def __init__(self, address: tuple[str, int], broker: ModelBroker, ledgered_broker=None):
+        if address[0] not in {"127.0.0.1", "::1"}:
+            raise BrokerError(503, "broker_loopback_only")
+        from ledgered_model_broker import LedgeredModelBroker
+        from model_ledger import LedgerError
+        if (not isinstance(ledgered_broker, LedgeredModelBroker)
+                or ledgered_broker.broker is not broker):
+            raise BrokerError(503, "broker_approval_unavailable")
+        if ledgered_broker.prompt_validator is None:
+            raise BrokerError(503, "broker_tokenizer_unavailable")
+        try:
+            self._ledger_lease = ledgered_broker.ledger.acquire_broker_lease()
+        except LedgerError:
+            raise BrokerError(503, "broker_ledger_unavailable") from None
+        self.broker = broker
+        self.ledgered_broker = ledgered_broker
+        try:
+            super().__init__(address, _Handler)
+        except Exception:
+            self._close_lease()
+            raise
+
+    def _close_lease(self):
+        lease, self._ledger_lease = self._ledger_lease, None
+        if lease is not None:
+            lease.close()
+
+    def server_close(self):
+        try:
+            super().server_close()
+        finally:
+            self._close_lease()
 
 class _Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"

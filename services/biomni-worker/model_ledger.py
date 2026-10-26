@@ -322,7 +322,7 @@ class ModelLedger:
         self._ensure_db_file()
         lease = _BrokerLease(self.path.with_name(self.path.name + ".broker.lock"))
         try:
-            self.recover_interrupted_calls()
+            lease.recovered_calls = self.recover_interrupted_calls()
         except Exception:
             lease.close()
             raise

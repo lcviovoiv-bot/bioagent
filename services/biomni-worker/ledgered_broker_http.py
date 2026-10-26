@@ -13,7 +13,6 @@ import json
 import os
 from pathlib import Path
 import re
-import stat
 from typing import Callable
 
 import model_broker
@@ -99,7 +98,7 @@ class _Handler(model_broker._Handler):
                 if len(lengths) != 1 or len(lengths[0]) > 9 or not lengths[0].isascii() or not lengths[0].isdecimal():
                     raise model_broker.BrokerError(411, 'broker_content_length_required')
                 length = int(lengths[0])
-                if length > self.server.broker.config.max_request_bytes:
+                if length > self.server.service.broker.config.max_request_bytes:
                     raise model_broker.BrokerError(413, 'broker_request_too_large')
                 body = self.rfile.read(length)
                 if len(body) != length:
@@ -127,7 +126,12 @@ class _Handler(model_broker._Handler):
         self._request('GET')
 
 
-class LedgeredHTTPServer(model_broker._Server):
+def _require_posix() -> None:
+    if os.name != 'posix':
+        raise model_broker.BrokerError(503, 'broker_posix_required')
+
+
+class LedgeredHTTPServer(model_broker._BoundedHTTPServer):
     """One live process per ledger; acquire ownership before crash recovery.
 
     Close only after serve_forever has stopped. Handler threads drain before
@@ -137,27 +141,19 @@ class LedgeredHTTPServer(model_broker._Server):
 
     def __init__(self, address: tuple[str, int], service: LedgeredService):
         self._lease = None
-        self._initialized = False
-        if os.name != 'posix':
-            raise model_broker.BrokerError(503, 'broker_posix_required')
-        import fcntl
-        path = service.ledger.path.with_suffix(service.ledger.path.suffix + '.listener.lock')
+        _require_posix()
+        if address[0] not in {'127.0.0.1', '::1'}:
+            raise model_broker.BrokerError(503, 'broker_loopback_only')
         try:
-            fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
-            self._lease = fd
-            info = os.fstat(fd)
-            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
-                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1):
-                raise model_broker.BrokerError(503, 'broker_ledger_lease_unavailable')
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            # Both HTTP entry points share one ownership boundary. Recovery is
+            # performed only by the winner, before any request is accepted.
+            self._lease = service.ledger.acquire_broker_lease()
             self.service = service
-            super().__init__(address, service.broker)
-            self._initialized = True
-            self.RequestHandlerClass = _Handler
-            self.recovered_calls = service.ledger.recover_interrupted_calls()
+            super().__init__(address, _Handler)
+            self.recovered_calls = self._lease.recovered_calls
         except BaseException as error:
             self.server_close()
-            if isinstance(error, OSError):
+            if isinstance(error, (OSError, LedgerError)):
                 raise model_broker.BrokerError(503, 'broker_ledger_lease_unavailable') from None
             raise
 
@@ -167,7 +163,7 @@ class LedgeredHTTPServer(model_broker._Server):
                 super().server_close()
         finally:
             if self._lease is not None:
-                os.close(self._lease)
+                self._lease.close()
                 self._lease = None
 
 

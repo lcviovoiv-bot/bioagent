@@ -10,16 +10,25 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'services/biomni-worker'))
 import model_broker
 import model_ledger as ledger
 from ledgered_broker_http import ContextLimit, LedgeredService, LedgeredHTTPServer
+import ledgered_broker_http
+from ledgered_model_broker import LedgeredModelBroker
 
 
-@unittest.skipUnless(os.name == 'posix', 'production single-owner lock requires POSIX')
 class LedgeredHttpTests(unittest.TestCase):
     def setUp(self):
+        # Exercise the real HTTP/SQLite/ownership composition on Windows too.
+        # Only the deployment platform gate is patched; the shared ledger uses
+        # real msvcrt locking here and flock on POSIX. Production stays POSIX.
+        if os.name != 'posix':
+            platform_gate = patch.object(ledgered_broker_http, '_require_posix')
+            platform_gate.start()
+            self.addCleanup(platform_gate.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.path = Path(self.temp.name) / 'ledger.sqlite3'
         self.path.parent.chmod(0o700)
@@ -152,6 +161,31 @@ class LedgeredHttpTests(unittest.TestCase):
         with self.assertRaisesRegex(ledger.LedgerError, 'ledger_run_unresolved'):
             self.ledger.close_run('run-a', 'rev-1', self.tokens['run-a'])
 
+    def bound_broker(self, service):
+        approval = self.approvals['run-a']
+        validator = ContextLimit('deepseek-chat', 'synthetic-context-v1', 64).validator(approval)
+        return LedgeredModelBroker(self.ledger, service.broker, approval, validator)
+
+    def test_bound_listener_cannot_recover_run_scoped_listeners_live_calls(self):
+        self.reserve_unfinished()
+        service = self.server.service
+        with self.assertRaisesRegex(model_broker.BrokerError, 'broker_ledger_unavailable'):
+            model_broker._Server(('127.0.0.1', 0), service.broker, self.bound_broker(service))
+        self.assertEqual(self.receipt()['calls'][0]['status'], 'reserved')
+
+    def test_run_scoped_listener_cannot_recover_bound_listeners_live_calls(self):
+        service = self.server.service
+        self.stop()
+        owner = model_broker._Server(('127.0.0.1', 0), service.broker, self.bound_broker(service))
+        try:
+            self.reserve_unfinished()
+            with self.assertRaisesRegex(model_broker.BrokerError, 'broker_ledger_lease_unavailable'):
+                LedgeredHTTPServer(('127.0.0.1', 0), service)
+            receipt = self.ledger.usage_receipt('run-a', 'rev-1', self.tokens['run-a'])
+            self.assertEqual(receipt['calls'][0]['status'], 'reserved')
+        finally:
+            owner.server_close()
+
     def test_restart_converts_interrupted_call_to_unknown_and_never_releases_it(self):
         self.reserve_unfinished()
         self.stop(); self.start()
@@ -194,6 +228,13 @@ class LedgeredHttpTests(unittest.TestCase):
         with self.assertRaisesRegex(model_broker.BrokerError, 'broker_prompt_ceiling_unverified'):
             ContextLimit('deepseek-chat', 'synthetic-context-v1', 64).validator(
                 replace(approval, max_prompt_tokens=63))
+
+
+class PlatformGateTests(unittest.TestCase):
+    @unittest.skipIf(os.name == 'posix', 'non-POSIX production refusal')
+    def test_unpatched_server_refuses_non_posix_before_using_service(self):
+        with self.assertRaisesRegex(model_broker.BrokerError, 'broker_posix_required'):
+            LedgeredHTTPServer(('127.0.0.1', 0), None)
 
 
 if __name__ == '__main__':
