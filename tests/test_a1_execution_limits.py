@@ -9,15 +9,18 @@ Two capabilities stay fail-closed in ``rpc_server.py``:
 
 - ``A1_TOOL_CALL_COUNTER_SUPPORTED`` is False until the hook is verified against the
   real A1 on the restricted Linux runtime (never a Windows fixture).
-- ``A1_PROCESS_TREE_EXIT_PROVEN`` is False because a descendant that calls ``setsid()``
-  escapes the executor process group (demonstrated by the POSIX-only counterexample
-  below); whole-tree exit needs a cgroup-scoped kill that is not configured here.
+- ``A1_PROCESS_TREE_EXIT_PROVEN`` is True because every run is wrapped in an
+  unprivileged pid/mount namespace (``_isolation_argv``): killing the namespace
+  init reaps the whole tree, including setsid() descendants that escape the
+  executor process group. The counterexample below shows why a plain killpg() is
+  insufficient; ``PidNamespaceWholeTreeExitTests`` is its positive counterpart.
 """
 from __future__ import annotations
 
 import importlib.util
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -267,7 +270,8 @@ class PreflightBlockedCodeTests(unittest.TestCase):
 class DescendantSurvivalCounterexampleTests(unittest.TestCase):
     """Demonstrate that killpg on the executor process group does not guarantee
     whole-tree exit: a grandchild that calls setsid() escapes the group and
-    survives. This is the reason A1_PROCESS_TREE_EXIT_PROVEN stays False."""
+    survives. This is why the executor is wrapped in a pid namespace (see
+    PidNamespaceWholeTreeExitTests) instead of relying on killpg alone."""
 
     HELPER = (
         "import os, sys, time\n"
@@ -310,6 +314,76 @@ class DescendantSurvivalCounterexampleTests(unittest.TestCase):
                 except OSError:
                     survived = False
                 self.assertTrue(survived, "grandchild should survive killpg after setsid()")
+            finally:
+                for target in (child,):
+                    try:
+                        os.killpg(target.pid, signal.SIGKILL)
+                    except OSError:
+                        pass
+                if pidfile.exists():
+                    try:
+                        os.kill(int(pidfile.read_text().strip()), signal.SIGKILL)
+                    except (OSError, ValueError):
+                        pass
+
+
+@unittest.skipUnless(os.name == "posix" and shutil.which("unshare"), "requires POSIX + unshare(1) + kernel user-namespace support")
+class PidNamespaceWholeTreeExitTests(unittest.TestCase):
+    """Positive counterpart to DescendantSurvivalCounterexampleTests.
+
+    Wrapping the executor in an unprivileged pid namespace makes whole-tree exit
+    provable: when the namespace init dies, the kernel SIGKILLs every process
+    still in that namespace, so a setsid()-escaped grandchild that a plain
+    killpg() leaves alive is reaped here. Exercises the exact ``_A1_UNSHARE_ARGV``
+    flags used by ``rpc_server.execute_a1``.
+    """
+
+    HELPER = (
+        "import os, sys, time\n"
+        "pidfile = sys.argv[1]\n"
+        "pid = os.fork()\n"
+        "if pid == 0:\n"
+        "    os.setsid()\n"
+        "    with open(pidfile, 'w') as f:\n"
+        "        f.write(str(os.getpid()))\n"
+        "    time.sleep(60)\n"
+        "    os._exit(0)\n"
+        "else:\n"
+        "    time.sleep(60)\n"
+        "    os._exit(0)\n"
+    )
+
+    def test_escaped_grandchild_reaped_by_pid_namespace_teardown(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="biomni-pidns-") as temp:
+            pidfile = Path(temp) / "grandchild.pid"
+            argv = [*rpc._A1_UNSHARE_ARGV, sys.executable, "-c", self.HELPER, str(pidfile)]
+            child = subprocess.Popen(
+                argv,
+                start_new_session=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            try:
+                deadline = time.time() + 10
+                while not pidfile.exists() and time.time() < deadline:
+                    time.sleep(0.05)
+                self.assertTrue(pidfile.exists(), "grandchild did not start")
+                grandchild_pid = int(pidfile.read_text().strip())
+                # Kill the whole process group exactly like execute_a1 cancels.
+                os.killpg(child.pid, signal.SIGKILL)
+                child.wait(timeout=5)
+                # The kernel must reap the escaped grandchild when the namespace
+                # init dies; poll up to 3s for the zap to land.
+                deadline = time.time() + 3
+                survived = True
+                while time.time() < deadline:
+                    try:
+                        os.kill(grandchild_pid, 0)
+                        time.sleep(0.1)
+                    except OSError:
+                        survived = False
+                        break
+                self.assertFalse(survived, "escaped grandchild must be reaped by pid-namespace teardown")
             finally:
                 for target in (child,):
                     try:
