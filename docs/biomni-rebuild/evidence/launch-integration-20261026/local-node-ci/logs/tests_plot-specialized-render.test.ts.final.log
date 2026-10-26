@@ -1,0 +1,91 @@
+(node:2944) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11648) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:13504) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:13504) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: specialized plot renderers
+    # Subtest: projects atoms that differ only in z to different screen positions
+    ok 1 - projects atoms that differ only in z to different screen positions
+      ---
+      duration_ms: 24.3182
+      type: 'test'
+      ...
+    # Subtest: builds covalent bonds for a ball-and-stick methane
+    ok 2 - builds covalent bonds for a ball-and-stick methane
+      ---
+      duration_ms: 12.5249
+      type: 'test'
+      ...
+    # Subtest: reads PDB coordinates and draws a helix cartoon rather than a scatter
+    ok 3 - reads PDB coordinates and draws a helix cartoon rather than a scatter
+      ---
+      duration_ms: 28.3255
+      type: 'test'
+      ...
+    # Subtest: draws a backbone ribbon and a solvent-accessible surface
+    ok 4 - draws a backbone ribbon and a solvent-accessible surface
+      ---
+      duration_ms: 63.3476
+      type: 'test'
+      ...
+    # Subtest: contours a density grid and ray-marches a non-flat volume
+    ok 5 - contours a density grid and ray-marches a non-flat volume
+      ---
+      duration_ms: 353.8536
+      type: 'test'
+      ...
+    # Subtest: shades an explicit triangle mesh using vertex depth
+    ok 6 - shades an explicit triangle mesh using vertex depth
+      ---
+      duration_ms: 11.8349
+      type: 'test'
+      ...
+    # Subtest: lays a helical wheel and a projected backbone track
+    ok 7 - lays a helical wheel and a projected backbone track
+      ---
+      duration_ms: 12.1036
+      type: 'test'
+      ...
+    # Subtest: places a word cloud and a tag cloud instead of a bar chart
+    ok 8 - places a word cloud and a tag cloud instead of a bar chart
+      ---
+      duration_ms: 16.9631
+      type: 'test'
+      ...
+    # Subtest: refuses a flat table instead of substituting a schematic
+    ok 9 - refuses a flat table instead of substituting a schematic
+      ---
+      duration_ms: 2.2154
+      type: 'test'
+      ...
+    # Subtest: keeps the twelve kinds off the schematic provenance note
+    ok 10 - keeps the twelve kinds off the schematic provenance note
+      ---
+      duration_ms: 384.9868
+      type: 'test'
+      ...
+    # Subtest: does not change the publication panels
+    ok 11 - does not change the publication panels
+      ---
+      duration_ms: 1214.6244
+      type: 'test'
+      ...
+    1..11
+ok 1 - specialized plot renderers
+  ---
+  duration_ms: 2126.8983
+  type: 'suite'
+  ...
+1..1
+# tests 11
+# suites 1
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2435.101

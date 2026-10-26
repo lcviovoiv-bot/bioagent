@@ -1,0 +1,59 @@
+(node:31508) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36480) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:39696) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:39696) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Prisma schema loaded from prisma\\schema.prisma
+# Datasource "db": SQLite database "admin.db" at "file:C:/Users/LC/AppData/Local/Temp/biomni-admin-bIBOt7/admin.db"
+# Your database is now in sync with your Prisma schema. Done in 303ms
+# (node:39696) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: Biomni platform administration
+    # Subtest: requires platform super-admin on global overview/catalog/config endpoints
+    ok 1 - requires platform super-admin on global overview/catalog/config endpoints
+      ---
+      duration_ms: 165.2347
+      type: 'test'
+      ...
+    # Subtest: serves real database metrics and explicitly marks unavailable LLM metrics
+    ok 2 - serves real database metrics and explicitly marks unavailable LLM metrics
+      ---
+      duration_ms: 153.9966
+      type: 'test'
+      ...
+    # Subtest: keeps exactly 28 route entries and distinguishes incomplete areas
+    ok 3 - keeps exactly 28 route entries and distinguishes incomplete areas
+      ---
+      duration_ms: 123.3834
+      type: 'test'
+      ...
+    # Subtest: publishes versioned config atomically and handles identical retries idempotently
+    ok 4 - publishes versioned config atomically and handles identical retries idempotently
+      ---
+      duration_ms: 139.2949
+      type: 'test'
+      ...
+    # Subtest: rejects unsupported namespaces, missing reasons and secret material
+    ok 5 - rejects unsupported namespaces, missing reasons and secret material
+      ---
+      duration_ms: 139.0563
+      type: 'test'
+      ...
+    1..5
+ok 1 - Biomni platform administration
+  ---
+  duration_ms: 796.8625
+  type: 'suite'
+  ...
+1..1
+# tests 5
+# suites 1
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1804.6442

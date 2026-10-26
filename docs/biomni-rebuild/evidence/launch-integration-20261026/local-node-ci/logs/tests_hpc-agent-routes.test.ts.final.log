@@ -1,0 +1,111 @@
+(node:10948) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:37392) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:15236) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:15236) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Prisma schema loaded from prisma\\schema.prisma
+# Datasource "db": SQLite database "routes.db" at "file:C:/Users/LC/AppData/Local/Temp/biogenius-hpc-agent-routes-5tHarO/routes.db"
+# Your database is now in sync with your Prisma schema. Done in 288ms
+# (node:15236) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: hpc-agent claim/resume
+    # Subtest: claims a fresh job with resume=false and immutable startedAt
+    ok 1 - claims a fresh job with resume=false and immutable startedAt
+      ---
+      duration_ms: 125.4783
+      type: 'test'
+      ...
+    # Subtest: resumes an already-submitted yh job with scheduler id + startedAt
+    ok 2 - resumes an already-submitted yh job with scheduler id + startedAt
+      ---
+      duration_ms: 30.4254
+      type: 'test'
+      ...
+    1..2
+ok 1 - hpc-agent claim/resume
+  ---
+  duration_ms: 833.4132
+  type: 'suite'
+  ...
+# Subtest: hpc-agent status callbacks
+    # Subtest: never overwrites startedAt and records elapsed correctly
+    ok 1 - never overwrites startedAt and records elapsed correctly
+      ---
+      duration_ms: 188.5205
+      type: 'test'
+      ...
+    # Subtest: marks dry-run terminal as non-billable and settles zero
+    ok 2 - marks dry-run terminal as non-billable and settles zero
+      ---
+      duration_ms: 61.2711
+      type: 'test'
+      ...
+    # Subtest: serves duplicate terminal callbacks idempotently
+    ok 3 - serves duplicate terminal callbacks idempotently
+      ---
+      duration_ms: 108.5928
+      type: 'test'
+      ...
+    # Subtest: rejects live completed without a verified manifest and fails the job
+    ok 4 - rejects live completed without a verified manifest and fails the job
+      ---
+      duration_ms: 78.3034
+      type: 'test'
+      ...
+    1..4
+ok 2 - hpc-agent status callbacks
+  ---
+  duration_ms: 437.1975
+  type: 'suite'
+  ...
+# Subtest: hpc-agent artifact upload
+    # Subtest: enforces direct upload bound, sha256, and manifest completeness
+    ok 1 - enforces direct upload bound, sha256, and manifest completeness
+      ---
+      duration_ms: 124.6128
+      type: 'test'
+      ...
+    1..1
+ok 3 - hpc-agent artifact upload
+  ---
+  duration_ms: 124.934
+  type: 'suite'
+  ...
+# Subtest: hpc-agent event trail
+    # Subtest: writes structured claim/status/upload events
+    ok 1 - writes structured claim/status/upload events
+      ---
+      duration_ms: 1.3984
+      type: 'test'
+      ...
+    1..1
+ok 4 - hpc-agent event trail
+  ---
+  duration_ms: 1.7736
+  type: 'suite'
+  ...
+# Subtest: ops metrics endpoint
+    # Subtest: returns aggregate queue/billing metrics for the agent token
+    ok 1 - returns aggregate queue/billing metrics for the agent token
+      ---
+      duration_ms: 22.5585
+      type: 'test'
+      ...
+    1..1
+ok 5 - ops metrics endpoint
+  ---
+  duration_ms: 22.6937
+  type: 'suite'
+  ...
+1..5
+# tests 9
+# suites 5
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1695.3426

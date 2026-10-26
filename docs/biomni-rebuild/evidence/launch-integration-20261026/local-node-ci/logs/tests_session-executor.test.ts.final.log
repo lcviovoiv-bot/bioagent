@@ -1,0 +1,162 @@
+(node:41852) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:40112) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:37384) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:37384) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 可序列化值：null/boolean/number/string/数组/纯对象
+ok 1 - 可序列化值：null/boolean/number/string/数组/纯对象
+  ---
+  duration_ms: 1.0125
+  type: 'test'
+  ...
+# Subtest: 不可序列化值：function/symbol/bigint/undefined/NaN/Infinity/宿主对象
+ok 2 - 不可序列化值：function/symbol/bigint/undefined/NaN/Infinity/宿主对象
+  ---
+  duration_ms: 0.1322
+  type: 'test'
+  ...
+# Subtest: Python 跨块变量持久：两次 executePythonBlock 累积 namespace
+ok 3 - Python 跨块变量持久：两次 executePythonBlock 累积 namespace
+  ---
+  duration_ms: 0.1804
+  type: 'test'
+  ...
+# Subtest: 不可序列化变量禁止跨块持久
+ok 4 - 不可序列化变量禁止跨块持久
+  ---
+  duration_ms: 0.1183
+  type: 'test'
+  ...
+# Subtest: 空变量名拒绝
+ok 5 - 空变量名拒绝
+  ---
+  duration_ms: 0.0877
+  type: 'test'
+  ...
+# Subtest: Python → R 文件交接，R 读取前有交接记录 → 通过
+ok 6 - Python → R 文件交接，R 读取前有交接记录 → 通过
+  ---
+  duration_ms: 0.1146
+  type: 'test'
+  ...
+# Subtest: R 读取无交接记录（谎称继承 Python 内存）→ 拒绝
+ok 7 - R 读取无交接记录（谎称继承 Python 内存）→ 拒绝
+  ---
+  duration_ms: 0.1225
+  type: 'test'
+  ...
+# Subtest: 同语言间文件交接 → 拒绝（应共享内存）
+ok 8 - 同语言间文件交接 → 拒绝（应共享内存）
+  ---
+  duration_ms: 0.143
+  type: 'test'
+  ...
+# Subtest: 检查点只存可序列化状态，seq 单调递增
+ok 9 - 检查点只存可序列化状态，seq 单调递增
+  ---
+  duration_ms: 0.3132
+  type: 'test'
+  ...
+# Subtest: 重启恢复：seq 更新的检查点被接受
+ok 10 - 重启恢复：seq 更新的检查点被接受
+  ---
+  duration_ms: 0.3966
+  type: 'test'
+  ...
+# Subtest: 旧快照禁止回滚新状态（seq 不更新）
+ok 11 - 旧快照禁止回滚新状态（seq 不更新）
+  ---
+  duration_ms: 0.1483
+  type: 'test'
+  ...
+# Subtest: 跨会话恢复拒绝：A 的检查点不能恢复进 B
+ok 12 - 跨会话恢复拒绝：A 的检查点不能恢复进 B
+  ---
+  duration_ms: 0.1677
+  type: 'test'
+  ...
+# Subtest: 跨 owner 恢复拒绝
+ok 13 - 跨 owner 恢复拒绝
+  ---
+  duration_ms: 0.0842
+  type: 'test'
+  ...
+# Subtest: 跨 project 恢复拒绝
+ok 14 - 跨 project 恢复拒绝
+  ---
+  duration_ms: 0.0819
+  type: 'test'
+  ...
+# Subtest: 契约版本不一致拒绝
+ok 15 - 契约版本不一致拒绝
+  ---
+  duration_ms: 0.0858
+  type: 'test'
+  ...
+# Subtest: 缺身份字段的旧快照 → restore 拒绝（不得退化为跳过校验）
+ok 16 - 缺身份字段的旧快照 → restore 拒绝（不得退化为跳过校验）
+  ---
+  duration_ms: 0.0975
+  type: 'test'
+  ...
+# Subtest: projectId 显式 null 必须与执行器 scope 一致
+ok 17 - projectId 显式 null 必须与执行器 scope 一致
+  ---
+  duration_ms: 0.123
+  type: 'test'
+  ...
+# Subtest: 快照深复制：恢复后篡改 namespace 不改已批准检查点
+ok 18 - 快照深复制：恢复后篡改 namespace 不改已批准检查点
+  ---
+  duration_ms: 0.541
+  type: 'test'
+  ...
+# Subtest: 快照深复制：恢复后修改恢复态不反向污染检查点
+ok 19 - 快照深复制：恢复后修改恢复态不反向污染检查点
+  ---
+  duration_ms: 0.1267
+  type: 'test'
+  ...
+# Subtest: 合法捕获 → 通过
+ok 20 - 合法捕获 → 通过
+  ---
+  duration_ms: 0.0832
+  type: 'test'
+  ...
+# Subtest: 非法 exitCode / elapsedMs → 拒绝
+ok 21 - 非法 exitCode / elapsedMs → 拒绝
+  ---
+  duration_ms: 0.1009
+  type: 'test'
+  ...
+# Subtest: 进程树 BFS 清理：detach 孙进程也被清理
+ok 22 - 进程树 BFS 清理：detach 孙进程也被清理
+  ---
+  duration_ms: 0.3821
+  type: 'test'
+  ...
+# Subtest: 全部后代已终止 → 清理成功
+ok 23 - 全部后代已终止 → 清理成功
+  ---
+  duration_ms: 0.0942
+  type: 'test'
+  ...
+# Subtest: 非法 pid → 拒绝记录
+ok 24 - 非法 pid → 拒绝记录
+  ---
+  duration_ms: 0.0548
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 234.7564

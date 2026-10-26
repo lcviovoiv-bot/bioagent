@@ -1,0 +1,80 @@
+(node:35700) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2352) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:34752) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:34752) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:34752) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: agent-runtime billing bridge
+    # Subtest: recovers a funded approval interrupted before queueing without executing it
+    ok 1 - recovers a funded approval interrupted before queueing without executing it
+      ---
+      duration_ms: 83.2605
+      type: 'test'
+      ...
+    # Subtest: keeps a control freeze without a local bill isolated and unexecuted
+    ok 2 - keeps a control freeze without a local bill isolated and unexecuted
+      ---
+      duration_ms: 44.8261
+      type: 'test'
+      ...
+    # Subtest: computes a deterministic positive cost ceiling
+    ok 3 - computes a deterministic positive cost ceiling
+      ---
+      duration_ms: 0.4002
+      type: 'test'
+      ...
+    # Subtest: funds an approved run: real job, frozen credits, billingJobId bound
+    ok 4 - funds an approved run: real job, frozen credits, billingJobId bound
+      ---
+      duration_ms: 44.6938
+      type: 'test'
+      ...
+    # Subtest: assertRuntimeFunded rejects unfunded and accepts funded
+    ok 5 - assertRuntimeFunded rejects unfunded and accepts funded
+      ---
+      duration_ms: 47.0351
+      type: 'test'
+      ...
+    # Subtest: refunds a failed run in full and marks it settled once
+    ok 6 - refunds a failed run in full and marks it settled once
+      ---
+      duration_ms: 62.913
+      type: 'test'
+      ...
+    # Subtest: charges on completion and is idempotent across repeated closes
+    ok 7 - charges on completion and is idempotent across repeated closes
+      ---
+      duration_ms: 61.5988
+      type: 'test'
+      ...
+    # Subtest: fails closed when the wallet cannot cover the freeze (no running bill)
+    ok 8 - fails closed when the wallet cannot cover the freeze (no running bill)
+      ---
+      duration_ms: 45.0854
+      type: 'test'
+      ...
+    # Subtest: fails closed when the approved cost ceiling was lowered below the estimate
+    ok 9 - fails closed when the approved cost ceiling was lowered below the estimate
+      ---
+      duration_ms: 30.4816
+      type: 'test'
+      ...
+    1..9
+ok 1 - agent-runtime billing bridge
+  ---
+  duration_ms: 1189.8814
+  type: 'suite'
+  ...
+1..1
+# tests 9
+# suites 1
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1452.9405

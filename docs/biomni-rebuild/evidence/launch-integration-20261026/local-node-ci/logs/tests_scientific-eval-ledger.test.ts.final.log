@@ -1,0 +1,102 @@
+(node:39940) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29424) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:28900) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:28900) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 六项全部冻结 → 通过
+ok 1 - 六项全部冻结 → 通过
+  ---
+  duration_ms: 0.7555
+  type: 'test'
+  ...
+# Subtest: 缺任一冻结项 → 拒绝
+ok 2 - 缺任一冻结项 → 拒绝
+  ---
+  duration_ms: 0.1243
+  type: 'test'
+  ...
+# Subtest: 两集无交集 → 通过
+ok 3 - 两集无交集 → 通过
+  ---
+  duration_ms: 0.1012
+  type: 'test'
+  ...
+# Subtest: 成员泄漏到 held-out → 拒绝
+ok 4 - 成员泄漏到 held-out → 拒绝
+  ---
+  duration_ms: 0.1352
+  type: 'test'
+  ...
+# Subtest: 主控写 ledger → 通过
+ok 5 - 主控写 ledger → 通过
+  ---
+  duration_ms: 0.0903
+  type: 'test'
+  ...
+# Subtest: 非主控写 ledger → 拒绝
+ok 6 - 非主控写 ledger → 拒绝
+  ---
+  duration_ms: 0.0843
+  type: 'test'
+  ...
+# Subtest: 声明工具全部有结论 → 通过
+ok 7 - 声明工具全部有结论 → 通过
+  ---
+  duration_ms: 0.1201
+  type: 'test'
+  ...
+# Subtest: 漏判某个声明工具 → 拒绝
+ok 8 - 漏判某个声明工具 → 拒绝
+  ---
+  duration_ms: 0.1239
+  type: 'test'
+  ...
+# Subtest: 全部记录失败与成本 → 通过
+ok 9 - 全部记录失败与成本 → 通过
+  ---
+  duration_ms: 0.2311
+  type: 'test'
+  ...
+# Subtest: 某工具未记录失败/否定结果 → 拒绝
+ok 10 - 某工具未记录失败/否定结果 → 拒绝
+  ---
+  duration_ms: 0.27
+  type: 'test'
+  ...
+# Subtest: 某工具未记录成本 → 拒绝
+ok 11 - 某工具未记录成本 → 拒绝
+  ---
+  duration_ms: 0.1053
+  type: 'test'
+  ...
+# Subtest: 全绿评测 → 综合门禁通过
+ok 12 - 全绿评测 → 综合门禁通过
+  ---
+  duration_ms: 0.1376
+  type: 'test'
+  ...
+# Subtest: 协议未冻结 → 综合门禁失败
+ok 13 - 协议未冻结 → 综合门禁失败
+  ---
+  duration_ms: 0.0676
+  type: 'test'
+  ...
+# Subtest: held-out 泄漏 → 综合门禁失败
+ok 14 - held-out 泄漏 → 综合门禁失败
+  ---
+  duration_ms: 0.0548
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 227.2039

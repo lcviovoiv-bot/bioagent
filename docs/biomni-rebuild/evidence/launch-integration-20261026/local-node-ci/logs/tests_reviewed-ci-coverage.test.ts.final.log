@@ -1,0 +1,60 @@
+(node:27352) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26400) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:38752) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:38752) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 显式 pending 可报告但不会宣称 G0；严格模式要求 pending 清零
+ok 1 - 显式 pending 可报告但不会宣称 G0；严格模式要求 pending 清零
+  ---
+  duration_ms: 16.8646
+  type: 'test'
+  ...
+# Subtest: 所有依赖存在并由启用的命令执行时严格 G0 通过
+ok 2 - 所有依赖存在并由启用的命令执行时严格 G0 通过
+  ---
+  duration_ms: 9.334
+  type: 'test'
+  ...
+# Subtest: 注释中的测试路径不构成覆盖
+ok 3 - 注释中的测试路径不构成覆盖
+  ---
+  duration_ms: 11.0583
+  type: 'test'
+  ...
+# Subtest: if:false 禁用步骤中的测试路径不构成覆盖
+ok 4 - if:false 禁用步骤中的测试路径不构成覆盖
+  ---
+  duration_ms: 9.1843
+  type: 'test'
+  ...
+# Subtest: 缺少 X64 runner 标签时结构校验失败
+ok 5 - 缺少 X64 runner 标签时结构校验失败
+  ---
+  duration_ms: 10.2277
+  type: 'test'
+  ...
+# Subtest: 解析器只抽取可执行 run 命令并识别 TSX 与 unittest discover
+ok 6 - 解析器只抽取可执行 run 命令并识别 TSX 与 unittest discover
+  ---
+  duration_ms: 0.5011
+  type: 'test'
+  ...
+# Subtest: run内部注释、echo路径和表达式禁用步骤不构成执行覆盖
+ok 7 - run内部注释、echo路径和表达式禁用步骤不构成执行覆盖
+  ---
+  duration_ms: 0.4584
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 327.7957

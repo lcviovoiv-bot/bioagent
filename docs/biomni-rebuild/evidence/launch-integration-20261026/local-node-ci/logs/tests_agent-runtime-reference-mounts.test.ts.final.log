@@ -1,0 +1,78 @@
+(node:25684) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27628) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:27860) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:27860) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: build produces an identity-only snapshot — no host paths, contract_only isolation
+ok 1 - build produces an identity-only snapshot — no host paths, contract_only isolation
+  ---
+  duration_ms: 20.9102
+  type: 'test'
+  ...
+# Subtest: parse rejects client-injected fields (hostPath/proof/mounted) and wrong shapes
+ok 2 - parse rejects client-injected fields (hostPath/proof/mounted) and wrong shapes
+  ---
+  duration_ms: 0.661
+  type: 'test'
+  ...
+# Subtest: verify re-reads the registry server-side and matches the approving context
+ok 3 - verify re-reads the registry server-side and matches the approving context
+  ---
+  duration_ms: 12.0712
+  type: 'test'
+  ...
+# Subtest: verify fails closed when the registry truth changed after approval
+ok 4 - verify fails closed when the registry truth changed after approval
+  ---
+  duration_ms: 9.3692
+  type: 'test'
+  ...
+# Subtest: readonly namespace and writable inputs must stay disjoint
+ok 5 - readonly namespace and writable inputs must stay disjoint
+  ---
+  duration_ms: 0.2354
+  type: 'test'
+  ...
+# Subtest: approval gate refuses ALL non-empty mounts unconditionally (V3.7 counterexample 2)
+ok 6 - approval gate refuses ALL non-empty mounts unconditionally (V3.7 counterexample 2)
+  ---
+  duration_ms: 6.558
+  type: 'test'
+  ...
+# Subtest: snapshot parse normalizes to contract_only: claimed upgrades are rejected (V3.7)
+ok 7 - snapshot parse normalizes to contract_only: claimed upgrades are rejected (V3.7)
+  ---
+  duration_ms: 0.4335
+  type: 'test'
+  ...
+# Subtest: worker-side reconciliation: strict identity-set equality (V3.7 counterexample 1)
+ok 8 - worker-side reconciliation: strict identity-set equality (V3.7 counterexample 1)
+  ---
+  duration_ms: 0.6221
+  type: 'test'
+  ...
+# Subtest: adapter refuses in-process execution paths for mount-consuming plans (final effective branch, V3.7 counterexample 3)
+ok 9 - adapter refuses in-process execution paths for mount-consuming plans (final effective branch, V3.7 counterexample 3)
+  ---
+  duration_ms: 144.0239
+  type: 'test'
+  ...
+# Subtest: legacy src/lib/hpc/jobs.ts is untouched and stays out of this contract
+ok 10 - legacy src/lib/hpc/jobs.ts is untouched and stays out of this contract
+  ---
+  duration_ms: 0.6717
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 449.9936

@@ -10,6 +10,27 @@
 
 Agent **不会执行云端传来的任意 Shell**。云端只传 pipeline ID，脚本路径由超算本地配置决定。
 
+## 固定流水线执行边界
+
+该 Agent 适用于运维已审查并安装的固定流水线。`BIOGENIUS_AGENT_PIPELINES`
+只开放所需 pipeline；本机 `script_map` 决定实际脚本。claim 中的 `script`
+仅可省略、为空或与本机配置完全一致；任何其他值均在写入任务状态和提交调度前拒绝。
+控制面的 pull-agent claim 不再发送顶层 `script`，以便不同安装路径均由本机映射决定；
+SSH 适配器仍使用它自己的脚本 pin。旧控制面若仍回传路径，须与本机映射完全一致。
+本机脚本及依赖应由运维固定版本并保护权限，输入只能作为数据处理。
+
+资源字段必须是 JSON 整数：`cpus` 为 1 至 `BIOGENIUS_MAX_CPUS`，`memMb`
+为 512 至 `BIOGENIUS_MAX_MEM_MB`，`timeSec` 为 60 至 `BIOGENIUS_MAX_TIME_SEC`。
+省略时分别使用 1、512、60；非法或超过本机上限的请求直接拒绝，不静默截断批准预算。
+提交时除脚本位置参数和白名单环境外，还显式传递 `yhbatch -t <wallclock> --mem <MB>`。
+这些是调度资源请求；站点使用 `task/affinity` 且没有 cgroup 资源约束时，不能据此
+宣称已实现进程树的聚合内存硬限制或任意生成代码的隔离。
+
+此路径不开放 `biogenius-v1` 任意 A1、生成的 Shell/Nextflow 或用户指定脚本。
+完整 A1 的隔离门禁保持独立；没有所需隔离能力时继续拒绝执行。
+现有 `bulk-rnaseq-v1` 演示 runner 不能替代冻结的 DESeq2 科学验收。
+本说明不修改生产适配器选择，也不自动启用或部署任何服务。
+
 ## 配置
 
 复制 `biogenius-agent.env.example` 到超算侧的受保护目录，例如 `/etc/biogenius-agent.env`，设置：

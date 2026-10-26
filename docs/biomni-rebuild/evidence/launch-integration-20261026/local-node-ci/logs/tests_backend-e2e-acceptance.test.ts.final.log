@@ -1,0 +1,216 @@
+(node:12832) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16628) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:7724) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:7724) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: A14–A17 四组全部 verified → 通过
+ok 1 - A14–A17 四组全部 verified → 通过
+  ---
+  duration_ms: 1.012
+  type: 'test'
+  ...
+# Subtest: 验收集合拒绝未知状态、未知分组与重复ID
+ok 2 - 验收集合拒绝未知状态、未知分组与重复ID
+  ---
+  duration_ms: 0.2287
+  type: 'test'
+  ...
+# Subtest: 缺 A15 分组 → 拒绝
+ok 3 - 缺 A15 分组 → 拒绝
+  ---
+  duration_ms: 0.2057
+  type: 'test'
+  ...
+# Subtest: 某分组无 verified 项（全是 blocked）→ 拒绝
+ok 4 - 某分组无 verified 项（全是 blocked）→ 拒绝
+  ---
+  duration_ms: 0.1211
+  type: 'test'
+  ...
+# Subtest: 存在 missing 项 → 拒绝
+ok 5 - 存在 missing 项 → 拒绝
+  ---
+  duration_ms: 0.1005
+  type: 'test'
+  ...
+# Subtest: 变更影响真实 run/账本且可撤回 → 通过
+ok 6 - 变更影响真实 run/账本且可撤回 → 通过
+  ---
+  duration_ms: 0.1251
+  type: 'test'
+  ...
+# Subtest: 变更未影响真实 run → 拒绝
+ok 7 - 变更未影响真实 run → 拒绝
+  ---
+  duration_ms: 0.0728
+  type: 'test'
+  ...
+# Subtest: 变更仅接口响应未绑真实账本 → 拒绝
+ok 8 - 变更仅接口响应未绑真实账本 → 拒绝
+  ---
+  duration_ms: 0.1302
+  type: 'test'
+  ...
+# Subtest: 变更不可撤回 → 拒绝
+ok 9 - 变更不可撤回 → 拒绝
+  ---
+  duration_ms: 0.1956
+  type: 'test'
+  ...
+# Subtest: 页面 200 + 真实功能证据 → 通过
+ok 10 - 页面 200 + 真实功能证据 → 通过
+  ---
+  duration_ms: 0.3166
+  type: 'test'
+  ...
+# Subtest: 页面仅 200 无功能证据 → 拒绝（不能算完成）
+ok 11 - 页面仅 200 无功能证据 → 拒绝（不能算完成）
+  ---
+  duration_ms: 0.0881
+  type: 'test'
+  ...
+# Subtest: 页面不可达 → 拒绝
+ok 12 - 页面不可达 → 拒绝
+  ---
+  duration_ms: 0.0555
+  type: 'test'
+  ...
+# Subtest: 全部 verified 项都有负例证据 → 通过
+ok 13 - 全部 verified 项都有负例证据 → 通过
+  ---
+  duration_ms: 0.0849
+  type: 'test'
+  ...
+# Subtest: 某 verified 项缺负例证据 → 拒绝
+ok 14 - 某 verified 项缺负例证据 → 拒绝
+  ---
+  duration_ms: 0.1745
+  type: 'test'
+  ...
+# Subtest: 三类角色全覆盖 + 未实测显式标 → 通过
+ok 15 - 三类角色全覆盖 + 未实测显式标 → 通过
+  ---
+  duration_ms: 0.1423
+  type: 'test'
+  ...
+# Subtest: 缺管理员角色 → 拒绝
+ok 16 - 缺管理员角色 → 拒绝
+  ---
+  duration_ms: 0.0757
+  type: 'test'
+  ...
+# Subtest: 未实测项未显式标 → 拒绝
+ok 17 - 未实测项未显式标 → 拒绝
+  ---
+  duration_ms: 0.0538
+  type: 'test'
+  ...
+# Subtest: blocked 项不在完成清单 → 通过
+ok 18 - blocked 项不在完成清单 → 通过
+  ---
+  duration_ms: 0.1029
+  type: 'test'
+  ...
+# Subtest: blocked 项被折叠进完成清单 → 拒绝
+ok 19 - blocked 项被折叠进完成清单 → 拒绝
+  ---
+  duration_ms: 0.0777
+  type: 'test'
+  ...
+# Subtest: 全绿证据 → 综合门禁通过
+ok 20 - 全绿证据 → 综合门禁通过
+  ---
+  duration_ms: 0.2942
+  type: 'test'
+  ...
+# Subtest: 任一变更未生效 → 综合门禁失败（fail-closed）
+ok 21 - 任一变更未生效 → 综合门禁失败（fail-closed）
+  ---
+  duration_ms: 0.1134
+  type: 'test'
+  ...
+# Subtest: 任一页面仅 200 → 综合门禁失败
+ok 22 - 任一页面仅 200 → 综合门禁失败
+  ---
+  duration_ms: 0.091
+  type: 'test'
+  ...
+# Subtest: 28 入口全集冻结为 28 项
+ok 23 - 28 入口全集冻结为 28 项
+  ---
+  duration_ms: 0.0436
+  type: 'test'
+  ...
+# Subtest: 页面集合覆盖全部 28 入口 → 通过
+ok 24 - 页面集合覆盖全部 28 入口 → 通过
+  ---
+  duration_ms: 0.0468
+  type: 'test'
+  ...
+# Subtest: 页面集合空 → 拒绝（R193：pages=[] 不得通过）
+ok 25 - 页面集合空 → 拒绝（R193：pages=[] 不得通过）
+  ---
+  duration_ms: 0.0541
+  type: 'test'
+  ...
+# Subtest: 页面集合缺项 → 拒绝（R193）
+ok 26 - 页面集合缺项 → 拒绝（R193）
+  ---
+  duration_ms: 0.6595
+  type: 'test'
+  ...
+# Subtest: 页面集合重复 ID → 拒绝（R193）
+ok 27 - 页面集合重复 ID → 拒绝（R193）
+  ---
+  duration_ms: 0.182
+  type: 'test'
+  ...
+# Subtest: 页面集合未知 ID → 拒绝（R193）
+ok 28 - 页面集合未知 ID → 拒绝（R193）
+  ---
+  duration_ms: 0.1331
+  type: 'test'
+  ...
+# Subtest: 只覆盖前缀不能顶替完整 ID（R193：dashboard 不得顶替 dashboard/legacy）
+ok 29 - 只覆盖前缀不能顶替完整 ID（R193：dashboard 不得顶替 dashboard/legacy）
+  ---
+  duration_ms: 0.1363
+  type: 'test'
+  ...
+# Subtest: 空变更集合 → 拒绝（R193：changes=[] 不得通过）
+ok 30 - 空变更集合 → 拒绝（R193：changes=[] 不得通过）
+  ---
+  duration_ms: 0.094
+  type: 'test'
+  ...
+# Subtest: 非空变更集合 → 通过
+ok 31 - 非空变更集合 → 通过
+  ---
+  duration_ms: 0.0723
+  type: 'test'
+  ...
+# Subtest: 完整页面和变更也不能把未解决的blocked或unconfirmed项判为完整验收
+ok 32 - 完整页面和变更也不能把未解决的blocked或unconfirmed项判为完整验收
+  ---
+  duration_ms: 0.2104
+  type: 'test'
+  ...
+# Subtest: 四个前缀 verified + 空 pages/changes + 全 true 矩阵 → 综合门禁仍拒绝（R193）
+ok 33 - 四个前缀 verified + 空 pages/changes + 全 true 矩阵 → 综合门禁仍拒绝（R193）
+  ---
+  duration_ms: 0.1106
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 269.9896

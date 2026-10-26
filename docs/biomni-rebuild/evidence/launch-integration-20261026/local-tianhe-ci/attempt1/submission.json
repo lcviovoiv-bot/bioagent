@@ -1,0 +1,10 @@
+{
+  "source_label": "snapshot:61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781",
+  "archive_sha256": "61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781",
+  "archive": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\source-snapshot-61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781.tar.gz",
+  "remote_root": "/vol8/home/hnyy_lc/biomni-local-ci-61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781",
+  "submitted_at_utc": "2026-10-26T09:42:08.5829030Z",
+  "slurm_response": "Submitted batch job 6451638",
+  "job_script": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\package-61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781\\job.sh",
+  "runner": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\tianhe-python-ci-runner.py"
+}

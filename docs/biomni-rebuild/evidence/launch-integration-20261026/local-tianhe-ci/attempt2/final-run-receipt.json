@@ -1,0 +1,55 @@
+{
+  "source_label": "snapshot:61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781",
+  "source_archive_sha256": "61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781",
+  "source_manifest": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\snapshot-manifest-61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781.json",
+  "source_manifest_sha256": "9a9cccc2502bb1106ca9a519218e937618d7524554ae6745d39b7f14c3dd0779",
+  "parent_head": "7cfbf3e3843d133984c0527724b21e5f1551304b",
+  "dirty_status_entries": 23,
+  "slurm_job_id": "6451726",
+  "slurm_state": "COMPLETED",
+  "slurm_exit_code": "0:0",
+  "elapsed": "00:00:26",
+  "node": "cn6157",
+  "partition": "ft_test",
+  "runner_sha256": "dceda3086c2b697eb6d745fcf5bab593791089068ce73a61a382a02fbd9c5d1f",
+  "python": "3.11.16 (main, Sep  2 2026, 23:41:26) [GCC 15.3.0]",
+  "platform": "Linux-4.19.46-FT3000+-cn-d-aarch64-with-glibc2.31",
+  "totals": {
+    "tests": 322,
+    "passed": 318,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 4
+  },
+  "suite_count": 29,
+  "skipped": [
+    {
+      "name": "tests/test_a1_sandbox_session.py",
+      "count": 3,
+      "reasons": "Linux sealed memfd required"
+    },
+    {
+      "name": "tests/test_a1_execution_limits.py",
+      "count": 1,
+      "reasons": "Windows-only precise blocked assertion"
+    }
+  ],
+  "not_run": [
+    {
+      "name": "scripts/check-admin-console-isolation.py",
+      "status": "not_run_missing_node_modules"
+    }
+  ],
+  "cgroup_status": "blocked",
+  "cgroup_report": {
+    "filesystem_type": "tmpfs",
+    "cgroup_v2": false,
+    "subtree_control_present": false,
+    "cgroup_root_writable": false,
+    "self_cgroup": "8:memory:/system.slice/slurmd.service\n7:cpuset:/\n6:cpu:/system.slice/slurmd.service\n5:devices:/system.slice/slurmd.service\n4:freezer:/\n3:pids:/system.slice/slurmd.service\n2:perf_event:/\n1:name=systemd:/system.slice/slurmd.service\n0::/system.slice/slurmd.service",
+    "status": "blocked"
+  },
+  "package_install_performed": false,
+  "provider_calls_performed": false,
+  "timed_out_suites": []
+}

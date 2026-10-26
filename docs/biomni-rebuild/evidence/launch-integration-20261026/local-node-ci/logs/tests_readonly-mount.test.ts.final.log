@@ -1,0 +1,144 @@
+(node:3008) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7612) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:2768) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:2768) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 宿主路径由 registry root 派生，客户端无法注入
+ok 1 - 宿主路径由 registry root 派生，客户端无法注入
+  ---
+  duration_ms: 0.8874
+  type: 'test'
+  ...
+# Subtest: 容器 alias 是独立只读挂载点，与宿主路径必然不同
+ok 2 - 容器 alias 是独立只读挂载点，与宿主路径必然不同
+  ---
+  duration_ms: 0.1667
+  type: 'test'
+  ...
+# Subtest: 非法 resourceId（路径穿越）→ 抛错
+ok 3 - 非法 resourceId（路径穿越）→ 抛错
+  ---
+  duration_ms: 0.1878
+  type: 'test'
+  ...
+# Subtest: 绑定完整（有 hash）→ 通过
+ok 4 - 绑定完整（有 hash）→ 通过
+  ---
+  duration_ms: 0.1526
+  type: 'test'
+  ...
+# Subtest: 缺 contentHash → 拒绝
+ok 5 - 缺 contentHash → 拒绝
+  ---
+  duration_ms: 0.0865
+  type: 'test'
+  ...
+# Subtest: 空 resourceId / version → 拒绝
+ok 6 - 空 resourceId / version → 拒绝
+  ---
+  duration_ms: 0.0636
+  type: 'test'
+  ...
+# Subtest: 宿主路径与容器 alias 分离 → 通过
+ok 7 - 宿主路径与容器 alias 分离 → 通过
+  ---
+  duration_ms: 0.1889
+  type: 'test'
+  ...
+# Subtest: hostPath === containerAlias → 拒绝（未分离）
+ok 8 - hostPath === containerAlias → 拒绝（未分离）
+  ---
+  duration_ms: 0.1187
+  type: 'test'
+  ...
+# Subtest: 容器 alias 非绝对路径 → 拒绝
+ok 9 - 容器 alias 非绝对路径 → 拒绝
+  ---
+  duration_ms: 0.1791
+  type: 'test'
+  ...
+# Subtest: 装配完整 → 通过
+ok 10 - 装配完整 → 通过
+  ---
+  duration_ms: 0.3059
+  type: 'test'
+  ...
+# Subtest: 缺 index / hash 不一致 / 缺库 → 拒绝
+ok 11 - 缺 index / hash 不一致 / 缺库 → 拒绝
+  ---
+  duration_ms: 0.0927
+  type: 'test'
+  ...
+# Subtest: 非 GPU 权重 → 通过
+ok 12 - 非 GPU 权重 → 通过
+  ---
+  duration_ms: 0.0711
+  type: 'test'
+  ...
+# Subtest: GPU 权重未验证 → 拒绝
+ok 13 - GPU 权重未验证 → 拒绝
+  ---
+  duration_ms: 0.0409
+  type: 'test'
+  ...
+# Subtest: GPU 权重已验证 → 通过
+ok 14 - GPU 权重已验证 → 通过
+  ---
+  duration_ms: 0.0354
+  type: 'test'
+  ...
+# Subtest: 全绿绑定 → 产出只读挂载 spec
+ok 15 - 全绿绑定 → 产出只读挂载 spec
+  ---
+  duration_ms: 0.2226
+  type: 'test'
+  ...
+# Subtest: 缺真实 verifiedManifestSha256 → 综合拒绝（CTRL-208）
+ok 16 - 缺真实 verifiedManifestSha256 → 综合拒绝（CTRL-208）
+  ---
+  duration_ms: 0.0743
+  type: 'test'
+  ...
+# Subtest: 声明 contentHash 与 registry 实际 manifest hash 不一致 → 综合拒绝
+ok 17 - 声明 contentHash 与 registry 实际 manifest hash 不一致 → 综合拒绝
+  ---
+  duration_ms: 0.053
+  type: 'test'
+  ...
+# Subtest: 缺 hash → 综合拒绝
+ok 18 - 缺 hash → 综合拒绝
+  ---
+  duration_ms: 0.0477
+  type: 'test'
+  ...
+# Subtest: 非法 resourceId（注入宿主路径）→ 综合拒绝
+ok 19 - 非法 resourceId（注入宿主路径）→ 综合拒绝
+  ---
+  duration_ms: 0.075
+  type: 'test'
+  ...
+# Subtest: 装配缺库 → 综合拒绝
+ok 20 - 装配缺库 → 综合拒绝
+  ---
+  duration_ms: 0.0677
+  type: 'test'
+  ...
+# Subtest: GPU 权重未验证 → 综合拒绝
+ok 21 - GPU 权重未验证 → 综合拒绝
+  ---
+  duration_ms: 0.0582
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 230.9669

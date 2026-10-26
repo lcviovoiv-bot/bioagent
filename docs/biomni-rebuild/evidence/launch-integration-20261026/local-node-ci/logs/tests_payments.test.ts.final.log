@@ -1,0 +1,149 @@
+(node:35832) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26036) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:21176) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:21176) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Prisma schema loaded from prisma\\schema.prisma
+# Datasource "db": SQLite database "pay-test.db" at "file:C:/Users/LC/AppData/Local/Temp/biogenius-payments-k1rCyq/pay-test.db"
+# Your database is now in sync with your Prisma schema. Done in 287ms
+# (node:21176) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: payment catalog
+    # Subtest: covers wechat alipay wecom unionpay
+    ok 1 - covers wechat alipay wecom unionpay
+      ---
+      duration_ms: 0.4548
+      type: 'test'
+      ...
+    # Subtest: unionpay instruments stay on one channel
+    ok 2 - unionpay instruments stay on one channel
+      ---
+      duration_ms: 0.1764
+      type: 'test'
+      ...
+    1..2
+ok 1 - payment catalog
+  ---
+  duration_ms: 1.0914
+  type: 'suite'
+  ...
+# Subtest: payment order sandbox credit
+    # Subtest: credits wallet once and is idempotent
+    ok 1 - credits wallet once and is idempotent
+      ---
+      duration_ms: 71.6531
+      type: 'test'
+      ...
+    1..1
+ok 2 - payment order sandbox credit
+  ---
+  duration_ms: 71.8808
+  type: 'suite'
+  ...
+# Subtest: production notify
+    # Subtest: rejects unsigned callbacks
+    ok 1 - rejects unsigned callbacks
+      ---
+      duration_ms: 57.2435
+      type: 'test'
+      ...
+    # Subtest: rejects live UnionPay that only carries a sandbox HMAC
+    ok 2 - rejects live UnionPay that only carries a sandbox HMAC
+      ---
+      duration_ms: 7.353
+      type: 'test'
+      ...
+    # Subtest: refuses a missing notify secret outside test mode
+    ok 3 - refuses a missing notify secret outside test mode
+      ---
+      duration_ms: 2.4347
+      type: 'test'
+      ...
+    # Subtest: credits wallet after sandbox HMAC and is idempotent
+    ok 4 - credits wallet after sandbox HMAC and is idempotent
+      ---
+      duration_ms: 41.7403
+      type: 'test'
+      ...
+    1..4
+ok 3 - production notify
+  ---
+  duration_ms: 109.3973
+  type: 'suite'
+  ...
+# {"event":"payment_control_credit","orderId":"pay_e7af6a24a61f","amountFen":1500,"ledgerId":"","result":"credited","alreadyCredited":false}
+# Subtest: control proxy credits Go and leaves Prisma wallet alone
+    # Subtest: sandbox complete posts idempotent recharge and does not mutate Prisma balances
+    ok 1 - sandbox complete posts idempotent recharge and does not mutate Prisma balances
+      ---
+      duration_ms: 78.8541
+      type: 'test'
+      ...
+# {"event":"payment_control_credit","orderId":"pay_4c4cfa6c1ba9","amountFen":2000,"ledgerId":"","result":"credited","alreadyCredited":false}
+    # Subtest: notify credits Go by phone and does not mutate Prisma balances
+    ok 2 - notify credits Go by phone and does not mutate Prisma balances
+      ---
+      duration_ms: 46.3295
+      type: 'test'
+      ...
+    1..2
+ok 4 - control proxy credits Go and leaves Prisma wallet alone
+  ---
+  duration_ms: 125.4621
+  type: 'suite'
+  ...
+# Subtest: live wechat notify (APIv3)
+    # Subtest: credits a callback signed by the platform key even though its serial is not the merchant cert
+    ok 1 - credits a callback signed by the platform key even though its serial is not the merchant cert
+      ---
+      duration_ms: 107.1684
+      type: 'test'
+      ...
+    # Subtest: rejects a callback whose serial misses the pinned platform serial
+    ok 2 - rejects a callback whose serial misses the pinned platform serial
+      ---
+      duration_ms: 87.8728
+      type: 'test'
+      ...
+    # Subtest: accepts a single-line platform PEM (systemd EnvironmentFile cannot hold newlines)
+    ok 3 - accepts a single-line platform PEM (systemd EnvironmentFile cannot hold newlines)
+      ---
+      duration_ms: 13.6114
+      type: 'test'
+      ...
+    # Subtest: keeps the original PEM label so a platform certificate is not relabelled as a public key
+    ok 4 - keeps the original PEM label so a platform certificate is not relabelled as a public key
+      ---
+      duration_ms: 1.7037
+      type: 'test'
+      ...
+    # Subtest: accepts callbacks signed by either the platform certificate or the WeChat public key (gray rollout)
+    ok 5 - accepts callbacks signed by either the platform certificate or the WeChat public key (gray rollout)
+      ---
+      duration_ms: 16.7193
+      type: 'test'
+      ...
+    # Subtest: refuses live wechat checkout without the platform cert, so no un-creditable QR ships
+    ok 6 - refuses live wechat checkout without the platform cert, so no un-creditable QR ships
+      ---
+      duration_ms: 18.0647
+      type: 'test'
+      ...
+    1..6
+ok 5 - live wechat notify (APIv3)
+  ---
+  duration_ms: 245.5341
+  type: 'suite'
+  ...
+1..5
+# tests 15
+# suites 5
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1503.148

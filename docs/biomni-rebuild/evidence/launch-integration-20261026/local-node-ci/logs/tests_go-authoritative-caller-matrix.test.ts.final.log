@@ -1,0 +1,126 @@
+(node:38708) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34856) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:8552) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:8552) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:8552) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: WB3R Go-authoritative caller matrix (repaired isolation + current Go contract)
+    # Subtest: control freeze: Go is the authority; the Prisma wallet is not moved (no double authority)
+    ok 1 - control freeze: Go is the authority; the Prisma wallet is not moved (no double authority)
+      ---
+      duration_ms: 65.2886
+      type: 'test'
+      ...
+    # Subtest: session gate: freeze without the seeded session cookie is rejected before any state moves
+    ok 2 - session gate: freeze without the seeded session cookie is rejected before any state moves
+      ---
+      duration_ms: 44.9498
+      type: 'test'
+      ...
+    # Subtest: historical pre-fix service duplicate-freeze error stays unknown without fabricating a mirror
+    ok 3 - historical pre-fix service duplicate-freeze error stays unknown without fabricating a mirror
+      ---
+      duration_ms: 44.9957
+      type: 'test'
+      ...
+    # Subtest: replays a response-lost freeze through the real runtime caller without deleting the existing job
+    ok 4 - replays a response-lost freeze through the real runtime caller without deleting the existing job
+      ---
+      duration_ms: 60.3274
+      type: 'test'
+      ...
+    # Subtest: response-lost freeze without a local mirror is funding_unknown — never silently released or settled
+    ok 5 - response-lost freeze without a local mirror is funding_unknown — never silently released or settled
+      ---
+      duration_ms: 46.8959
+      type: 'test'
+      ...
+    # Subtest: transport failure BEFORE processing: nothing frozen anywhere, wallet untouched
+    ok 6 - transport failure BEFORE processing: nothing frozen anywhere, wallet untouched
+      ---
+      duration_ms: 30.8732
+      type: 'test'
+      ...
+    # Subtest: completed run settles on Go exactly once (session path); Prisma wallet still untouched
+    ok 7 - completed run settles on Go exactly once (session path); Prisma wallet still untouched
+      ---
+      duration_ms: 61.6272
+      type: 'test'
+      ...
+    # Subtest: duplicate close answers 200 existing (current Go); the TS 409-compat path is kept as a labeled negative
+    ok 8 - duplicate close answers 200 existing (current Go); the TS 409-compat path is kept as a labeled negative
+      ---
+      duration_ms: 62.9505
+      type: 'test'
+      ...
+    # Subtest: missing service token fails closed and stays pending; reconcile finishes exactly once after recovery
+    ok 9 - missing service token fails closed and stays pending; reconcile finishes exactly once after recovery
+      ---
+      duration_ms: 77.2627
+      type: 'test'
+      ...
+    # Subtest: authority unavailable during settle: pending stays pending, then reconcile closes it once
+    ok 10 - authority unavailable during settle: pending stays pending, then reconcile closes it once
+      ---
+      duration_ms: 76.122
+      type: 'test'
+      ...
+    # Subtest: control off keeps the local Prisma authority branch intact
+    ok 11 - control off keeps the local Prisma authority branch intact
+      ---
+      duration_ms: 45.8549
+      type: 'test'
+      ...
+# prisma:error 
+# Invalid `prisma.taskBill.create()` invocation in
+# E:\\ResDomain\\BiomniIntegration\\src\\lib\\billing\\plan-confirm-freeze.ts:141:27
+#   138 const frozenFen = typeof body.frozenFen === "number" ? body.frozenFen : estimateOf(input);
+#   139 const controlBillId = typeof body.id === "string" ? body.id : "";
+#   140 try {
+# → 141   await prisma.taskBill.create(
+# Unique constraint failed on the fields: (`jobId`)
+    # Subtest: unique-constraint reuse: a second caller reuses the mirror and never releases the first caller's freeze
+    ok 12 - unique-constraint reuse: a second caller reuses the mirror and never releases the first caller's freeze
+      ---
+      duration_ms: 46.4649
+      type: 'test'
+      ...
+# prisma:error 
+# Invalid `prisma.taskBill.create()` invocation in
+# E:\\ResDomain\\BiomniIntegration\\src\\lib\\billing\\plan-confirm-freeze.ts:141:27
+#   138 const frozenFen = typeof body.frozenFen === "number" ? body.frozenFen : estimateOf(input);
+#   139 const controlBillId = typeof body.id === "string" ? body.id : "";
+#   140 try {
+# → 141   await prisma.taskBill.create(
+# Unique constraint failed on the fields: (`jobId`)
+    # Subtest: unique-constraint collision with a different owner is rejected and never released
+    ok 13 - unique-constraint collision with a different owner is rejected and never released
+      ---
+      duration_ms: 46.9554
+      type: 'test'
+      ...
+    # Subtest: unique-constraint collision with a changed amount is rejected and never released
+    ok 14 - unique-constraint collision with a changed amount is rejected and never released
+      ---
+      duration_ms: 45.8928
+      type: 'test'
+      ...
+    1..14
+ok 1 - WB3R Go-authoritative caller matrix (repaired isolation + current Go contract)
+  ---
+  duration_ms: 1642.7649
+  type: 'suite'
+  ...
+1..1
+# tests 14
+# suites 1
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1892.9396

@@ -32,7 +32,8 @@
   "oligoAnnealingProtocol": {
     "function": "get_oligo_annealing_protocol",
     "source": "biomni/tool/molecular_biology.py",
-    "implementationAstSha256": "c43c670335be1bd0ae40820a291323b864b55b7ef9a9deea9999fbeac5929df5",
+    "implementationAstFormat": "canonical-ast-json-v1",
+    "implementationAstSha256": "9e9047ba589b256954c48bbe2795c0139b663f567a71a5ceea9c63aff54c601d",
     "value": {
       "title": "Oligo Annealing Protocol",
       "description": "Standard protocol for annealing complementary oligonucleotides",

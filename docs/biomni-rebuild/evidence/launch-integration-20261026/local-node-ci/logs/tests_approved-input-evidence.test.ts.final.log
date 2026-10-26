@@ -1,0 +1,37 @@
+(node:9680) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:38888) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:25684) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:25684) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:25684) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: approval evidence binds same-transaction rows in the approved parameter order and contains identity only
+ok 1 - approval evidence binds same-transaction rows in the approved parameter order and contains identity only
+  ---
+  duration_ms: 792.1036
+  type: 'test'
+  ...
+# Subtest: stale approval hash, missing file, and cross-owner file fail closed
+ok 2 - stale approval hash, missing file, and cross-owner file fail closed
+  ---
+  duration_ms: 27.6026
+  type: 'test'
+  ...
+# Subtest: mutated size or hash after approval invalidates the frozen input hash
+ok 3 - mutated size or hash after approval invalidates the frozen input hash
+  ---
+  duration_ms: 29.9404
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1102.2043

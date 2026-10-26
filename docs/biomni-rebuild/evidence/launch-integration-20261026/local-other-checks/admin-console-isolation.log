@@ -1,0 +1,25 @@
+COMMAND: py -3 -B scripts/check-admin-console-isolation.py
+EXIT_CODE: 0
+
+▶ BioAgent admin console read API
+  ✔ rechecks platform role and fails closed when read auditing is unavailable (2594.3266ms)
+  ✔ requires platform super-admin and validates bounded section and pagination (102.7707ms)
+  ✔ serves real, paginated records while omitting sensitive fields (186.4372ms)
+  ✔ searches organization plans by organization name and preserves null daily limits (125.8844ms)
+  ✔ aligns search fields with displayed columns for searchable sections (136.8517ms)
+  ✔ returns the same safe envelope for all 28 catalog sections (309.981ms)
+  ✔ does not fabricate records for unsupported upstream management sections (123.3174ms)
+  ✔ reports recorded in-app notifications as partial without claiming external delivery (108.4387ms)
+  ✔ uses UTC calendar days for the daily job series and applies row paging to grouped data (122.9045ms)
+✔ BioAgent admin console read API (5167.3478ms)
+✔ admin navigation preserves 28 catalog routes plus one additive reference entry (0.6746ms)
+✔ admin page export escapes CSV fields and neutralizes spreadsheet formulas (0.2991ms)
+ℹ tests 11
+ℹ suites 1
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6166.4245
+{"inherited_database_unchanged": true, "test_exit_code": 0}

@@ -1,0 +1,106 @@
+(node:3100) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22168) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:12208) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:12208) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:12208) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: artifact manifest contract
+    # Subtest: accepts a complete manifest
+    ok 1 - accepts a complete manifest
+      ---
+      duration_ms: 1.572
+      type: 'test'
+      ...
+    # Subtest: rejects a manifest missing name / uri / mediaType / sizeBytes / sha256
+    ok 2 - rejects a manifest missing name / uri / mediaType / sizeBytes / sha256
+      ---
+      duration_ms: 0.2802
+      type: 'test'
+      ...
+    # Subtest: rejects a malformed sha256
+    ok 3 - rejects a malformed sha256
+      ---
+      duration_ms: 0.0938
+      type: 'test'
+      ...
+    # Subtest: rejects a manifest without an origin
+    ok 4 - rejects a manifest without an origin
+      ---
+      duration_ms: 0.1473
+      type: 'test'
+      ...
+    # Subtest: rejects an unknown origin kind
+    ok 5 - rejects an unknown origin kind
+      ---
+      duration_ms: 0.0888
+      type: 'test'
+      ...
+    # Subtest: requires toolName for native-tool origin
+    ok 6 - requires toolName for native-tool origin
+      ---
+      duration_ms: 0.087
+      type: 'test'
+      ...
+    # Subtest: requires revision for a1-output origin
+    ok 7 - requires revision for a1-output origin
+      ---
+      duration_ms: 0.1868
+      type: 'test'
+      ...
+    # Subtest: builds a stable ref that does not leak the uri
+    ok 8 - builds a stable ref that does not leak the uri
+      ---
+      duration_ms: 0.1786
+      type: 'test'
+      ...
+    1..8
+ok 1 - artifact manifest contract
+  ---
+  duration_ms: 691.9039
+  type: 'suite'
+  ...
+# Subtest: artifact scoped access
+    # Subtest: lists and fetches an artifact only for its owner
+    ok 1 - lists and fetches an artifact only for its owner
+      ---
+      duration_ms: 54.1097
+      type: 'test'
+      ...
+    1..1
+ok 2 - artifact scoped access
+  ---
+  duration_ms: 54.2913
+  type: 'suite'
+  ...
+# Subtest: artifact local byte storage
+    # Subtest: rejects tampered bytes by checking the real size and SHA-256
+    ok 1 - rejects tampered bytes by checking the real size and SHA-256
+      ---
+      duration_ms: 14.4344
+      type: 'test'
+      ...
+    # Subtest: rejects remote URIs and symlink escapes
+    ok 2 - rejects remote URIs and symlink escapes
+      ---
+      duration_ms: 5.3493
+      type: 'test'
+      ...
+    1..2
+ok 3 - artifact local byte storage
+  ---
+  duration_ms: 20.0065
+  type: 'suite'
+  ...
+1..3
+# tests 11
+# suites 3
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1029.2904

@@ -1,0 +1,80 @@
+(node:36100) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15808) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:35832) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:35832) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: WB4A source gate: single event subscription, no legacy SSE loop
+    # Subtest: the old parser/reconnect path is deleted
+    ok 1 - the old parser/reconnect path is deleted
+      ---
+      duration_ms: 0.5838
+      type: 'test'
+      ...
+    # Subtest: the WB5A subscription is the only event source
+    ok 2 - the WB5A subscription is the only event source
+      ---
+      duration_ms: 0.1271
+      type: 'test'
+      ...
+    # Subtest: downloads route through the existing contracts with visible server errors
+    ok 3 - downloads route through the existing contracts with visible server errors
+      ---
+      duration_ms: 0.0803
+      type: 'test'
+      ...
+    1..3
+ok 1 - WB4A source gate: single event subscription, no legacy SSE loop
+  ---
+  duration_ms: 1.4976
+  type: 'suite'
+  ...
+# Subtest: WB4A ResearchRunPane downloads (jsdom real mount)
+    # Subtest: mounts, subscribes exactly once for events, and renders artifacts with selection
+    ok 1 - mounts, subscribes exactly once for events, and renders artifacts with selection
+      ---
+      duration_ms: 168.6587
+      type: 'test'
+      ...
+    # Subtest: surfaces \#244 error bodies as readable copy and never fakes success
+    ok 2 - surfaces \#244 error bodies as readable copy and never fakes success
+      ---
+      duration_ms: 352.4642
+      type: 'test'
+      ...
+    # Subtest: report opens from the HTML API; its 404 is visible
+    ok 3 - report opens from the HTML API; its 404 is visible
+      ---
+      duration_ms: 168.8736
+      type: 'test'
+      ...
+    # Subtest: switching runs aborts the in-flight download and discards its response without a blob URL
+    ok 4 - switching runs aborts the in-flight download and discards its response without a blob URL
+      ---
+      duration_ms: 111.8237
+      type: 'test'
+      ...
+    # Subtest: unmounting revokes every object URL created so far
+    ok 5 - unmounting revokes every object URL created so far
+      ---
+      duration_ms: 90.6594
+      type: 'test'
+      ...
+    1..5
+ok 2 - WB4A ResearchRunPane downloads (jsdom real mount)
+  ---
+  duration_ms: 24859.8386
+  type: 'suite'
+  ...
+1..2
+# tests 8
+# suites 2
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85073.6654

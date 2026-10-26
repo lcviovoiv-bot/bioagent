@@ -350,7 +350,7 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
     });
     assert.equal(response.status, 200, `${artifact.name}: ${await response.clone().text()}`);
     const bytes = Buffer.from(await response.arrayBuffer());
-    assert.equal(bytes.length, Number(artifact.sizeBytes));
+    assert.equal(BigInt(bytes.length), BigInt(artifact.sizeBytes));
     const downloadedHash = sha256(bytes);
     // Persist authenticated bytes before any downstream integrity assertion so
     // a failed comparison still leaves the exact received evidence available.

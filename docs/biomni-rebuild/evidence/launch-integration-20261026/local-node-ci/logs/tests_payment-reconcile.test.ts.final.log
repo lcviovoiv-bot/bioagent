@@ -1,0 +1,51 @@
+(node:28500) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19744) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:24384) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:24384) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Prisma schema loaded from prisma\\schema.prisma
+# Datasource "db": SQLite database "pay-reconcile.db" at "file:C:/Users/LC/AppData/Local/Temp/biogenius-pay-reconcile-fMQppw/pay-reconcile.db"
+# Your database is now in sync with your Prisma schema. Done in 296ms
+# (node:24384) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: payment credit alignment rules
+    # Subtest: names the glanceable states
+    ok 1 - names the glanceable states
+      ---
+      duration_ms: 67.2323
+      type: 'test'
+      ...
+    1..1
+ok 1 - payment credit alignment rules
+  ---
+  duration_ms: 67.7211
+  type: 'suite'
+  ...
+# {"event":"payment_control_credit","orderId":"pay_7a6898cff4f3","amountFen":2000,"ledgerId":"led_1","result":"credited","alreadyCredited":false}
+# {"event":"payment_control_credit","orderId":"pay_99b8ed259800","amountFen":2000,"ledgerId":"led_replay","result":"credited","alreadyCredited":true}
+# {"event":"payment_control_credit","orderId":"pay_f1d0eef07544","amountFen":1100,"result":"failed"}
+# Subtest: channel callback credits Go once and ops can see the Prisma order
+    # Subtest: notify is idempotent, records the Go ledger id, and reconciliation matches
+    ok 1 - notify is idempotent, records the Go ledger id, and reconciliation matches
+      ---
+      duration_ms: 190.9866
+      type: 'test'
+      ...
+    1..1
+ok 2 - channel callback credits Go once and ops can see the Prisma order
+  ---
+  duration_ms: 191.169
+  type: 'suite'
+  ...
+1..2
+# tests 2
+# suites 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1247.8506

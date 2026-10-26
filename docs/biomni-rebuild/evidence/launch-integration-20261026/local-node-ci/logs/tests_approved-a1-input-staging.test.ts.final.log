@@ -1,0 +1,85 @@
+(node:25056) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23164) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:40208) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:40208) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:40208) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: parse rejects client-injected fields, duplicates and wrong shapes
+ok 1 - parse rejects client-injected fields, duplicates and wrong shapes
+  ---
+  duration_ms: 1033.2336
+  type: 'test'
+  ...
+# Subtest: selection is strict: malformed inputFileIds never silently skipped
+ok 2 - selection is strict: malformed inputFileIds never silently skipped
+  ---
+  duration_ms: 0.887
+  type: 'test'
+  ...
+# Subtest: approveStagedInputsOrThrow refuses every non-empty snapshot (no verified Linux mount)
+ok 3 - approveStagedInputsOrThrow refuses every non-empty snapshot (no verified Linux mount)
+  ---
+  duration_ms: 0.2481
+  type: 'test'
+  ...
+# Subtest: staging verifies real bytes and produces an identity-only snapshot (no host paths)
+ok 4 - staging verifies real bytes and produces an identity-only snapshot (no host paths)
+  ---
+  duration_ms: 30.1675
+  type: 'test'
+  ...
+# Subtest: local staging writes the verified bytes and re-verifies size/hash after (read-before/read-after)
+ok 5 - local staging writes the verified bytes and re-verifies size/hash after (read-before/read-after)
+  ---
+  duration_ms: 20.5286
+  type: 'test'
+  ...
+# Subtest: staging rejects duplicate, missing, cross-owner, budget and record tampering
+ok 6 - staging rejects duplicate, missing, cross-owner, budget and record tampering
+  ---
+  duration_ms: 47.4156
+  type: 'test'
+  ...
+# Subtest: staging refuses a symlink substitution on the source path
+ok 7 - staging refuses a symlink substitution on the source path
+  ---
+  duration_ms: 19.4265
+  type: 'test'
+  ...
+# Subtest: staging refuses a hardlink substitution on the source file
+ok 8 - staging refuses a hardlink substitution on the source file
+  ---
+  duration_ms: 20.1625
+  type: 'test'
+  ...
+# Subtest: an approved A1 plan with input files verifies staging then fails closed (no RPC submission, honest refund)
+ok 9 - an approved A1 plan with input files verifies staging then fails closed (no RPC submission, honest refund)
+  ---
+  duration_ms: 152.3348
+  type: 'test'
+  ...
+# Subtest: adapter refuses staged inputs before RPC until the real consumer exists
+ok 10 - adapter refuses staged inputs before RPC until the real consumer exists
+  ---
+  duration_ms: 2.1758
+  type: 'test'
+  ...
+# Subtest: selected reviewed sandbox sends verified DNA bytes and never falls back to local Python
+ok 11 - selected reviewed sandbox sends verified DNA bytes and never falls back to local Python
+  ---
+  duration_ms: 35.1407
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1618.8275

@@ -1,0 +1,61 @@
+(node:32248) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:38780) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:22088) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:22088) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:22088) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: uploads verified bytes as a bounded raw stream with exact identity and collects only declared artifacts
+ok 1 - uploads verified bytes as a bounded raw stream with exact identity and collects only declared artifacts
+  ---
+  duration_ms: 780.9344
+  type: 'test'
+  ...
+# Subtest: frozen snapshot mismatch and undeclared output fail closed
+ok 2 - frozen snapshot mismatch and undeclared output fail closed
+  ---
+  duration_ms: 17.019
+  type: 'test'
+  ...
+# Subtest: policy gate recognizes only the explicitly selected wire contract
+ok 3 - policy gate recognizes only the explicitly selected wire contract
+  ---
+  duration_ms: 0.2298
+  type: 'test'
+  ...
+# Subtest: A1 adapter includes empty approved input context and persists its receipt before execute POST
+ok 4 - A1 adapter includes empty approved input context and persists its receipt before execute POST
+  ---
+  duration_ms: 99.4793
+  type: 'test'
+  ...
+# Subtest: input upload refusal sends no execute request, leaves no dispatch receipt, and refunds the approved reservation
+ok 5 - input upload refusal sends no execute request, leaves no dispatch receipt, and refunds the approved reservation
+  ---
+  duration_ms: 97.0662
+  type: 'test'
+  ...
+# Subtest: scientific recovery accepts only digest-scoped, locally requested, cleanup-verified cancellation
+ok 6 - scientific recovery accepts only digest-scoped, locally requested, cleanup-verified cancellation
+  ---
+  duration_ms: 1.1613
+  type: 'test'
+  ...
+# Subtest: scientific controller failure refunds once only after matching dispatch and cleanup proof
+ok 7 - scientific controller failure refunds once only after matching dispatch and cleanup proof
+  ---
+  duration_ms: 81.4486
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1320.9528

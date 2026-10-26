@@ -71,7 +71,8 @@ function jobPayload(job: ClaimableJob, leaseToken: string, now: Date) {
     queue,
     files: Array.isArray(params.files) ? params.files : [],
     params,
-    script: pin.script,
+    // Pull agents select their own operator-installed script by pipelineId.
+    // Catalog paths belong to the SSH deployment and cannot override that map.
     leaseToken,
     externalId: submitted ? job.externalId : "",
     startedAt: (job.startedAt ?? now).toISOString(),

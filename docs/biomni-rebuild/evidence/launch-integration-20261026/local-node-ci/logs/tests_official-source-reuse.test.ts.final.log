@@ -1,0 +1,42 @@
+(node:35980) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23488) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:23456) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:23456) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: protocol result equals the locked original output, without custom recipe substitutions
+ok 1 - protocol result equals the locked original output, without custom recipe substitutions
+  ---
+  duration_ms: 1.5248
+  type: 'test'
+  ...
+# Subtest: official source tools outside the curated TS registry are discoverable without claiming readiness
+ok 2 - official source tools outside the curated TS registry are discoverable without claiming readiness
+  ---
+  duration_ms: 0.585
+  type: 'test'
+  ...
+# Subtest: proposal-ready schema includes routed A1 entries; read-only defaults exclude them
+ok 3 - proposal-ready schema includes routed A1 entries; read-only defaults exclude them
+  ---
+  duration_ms: 0.4563
+  type: 'test'
+  ...
+# Subtest: unregistered official tool names are rejected before drafting or loading a database
+ok 4 - unregistered official tool names are rejected before drafting or loading a database
+  ---
+  duration_ms: 0.3072
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 238.0922

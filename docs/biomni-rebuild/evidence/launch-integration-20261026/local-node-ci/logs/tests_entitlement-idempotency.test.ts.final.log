@@ -1,0 +1,138 @@
+(node:37984) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41588) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:16580) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:16580) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: assertCouponRedeemable: active + matching scope applies exactly once
+ok 1 - assertCouponRedeemable: active + matching scope applies exactly once
+  ---
+  duration_ms: 0.929
+  type: 'test'
+  ...
+# Subtest: assertCouponRedeemable: scope mismatch refused
+ok 2 - assertCouponRedeemable: scope mismatch refused
+  ---
+  duration_ms: 0.1425
+  type: 'test'
+  ...
+# Subtest: assertCouponRedeemable: scope key mismatch refused
+ok 3 - assertCouponRedeemable: scope key mismatch refused
+  ---
+  duration_ms: 0.1003
+  type: 'test'
+  ...
+# Subtest: assertCouponRedeemable: used/expired/void refused
+ok 4 - assertCouponRedeemable: used/expired/void refused
+  ---
+  duration_ms: 0.1264
+  type: 'test'
+  ...
+# Subtest: assertCouponRedeemable: expiry by timestamp refused
+ok 5 - assertCouponRedeemable: expiry by timestamp refused
+  ---
+  duration_ms: 0.1128
+  type: 'test'
+  ...
+# Subtest: assertCouponRedeemable: NaN nowMs fails closed (not accept expired)
+ok 6 - assertCouponRedeemable: NaN nowMs fails closed (not accept expired)
+  ---
+  duration_ms: 0.0874
+  type: 'test'
+  ...
+# Subtest: assertCouponRedeemable: NaN expiresAt fails closed
+ok 7 - assertCouponRedeemable: NaN expiresAt fails closed
+  ---
+  duration_ms: 0.2311
+  type: 'test'
+  ...
+# Subtest: assertCouponRedeemable: Infinity nowMs fails closed
+ok 8 - assertCouponRedeemable: Infinity nowMs fails closed
+  ---
+  duration_ms: 0.1555
+  type: 'test'
+  ...
+# Subtest: assertCouponRedeemable: negative nowMs fails closed (范围校验)
+ok 9 - assertCouponRedeemable: negative nowMs fails closed (范围校验)
+  ---
+  duration_ms: 0.3252
+  type: 'test'
+  ...
+# Subtest: assertCouponRedeemable: negative expiresAt fails closed (范围校验)
+ok 10 - assertCouponRedeemable: negative expiresAt fails closed (范围校验)
+  ---
+  duration_ms: 0.4179
+  type: 'test'
+  ...
+# Subtest: assertCouponRedeemable: finite future expiry still applies (positive)
+ok 11 - assertCouponRedeemable: finite future expiry still applies (positive)
+  ---
+  duration_ms: 0.1261
+  type: 'test'
+  ...
+# Subtest: assertCouponRedeemable: illegal state/scope fail-closed (not undefined lookup)
+ok 12 - assertCouponRedeemable: illegal state/scope fail-closed (not undefined lookup)
+  ---
+  duration_ms: 0.233
+  type: 'test'
+  ...
+# Subtest: assertCouponNotRedeemed: double redeem refused, empty key refused
+ok 13 - assertCouponNotRedeemed: double redeem refused, empty key refused
+  ---
+  duration_ms: 0.1303
+  type: 'test'
+  ...
+# Subtest: decideAllowanceAdmission: balance unknown fails closed, not treated as unlimited
+ok 14 - decideAllowanceAdmission: balance unknown fails closed, not treated as unlimited
+  ---
+  duration_ms: 0.1341
+  type: 'test'
+  ...
+# Subtest: decideAllowanceAdmission: null limit means no cap only when balance known
+ok 15 - decideAllowanceAdmission: null limit means no cap only when balance known
+  ---
+  duration_ms: 0.0762
+  type: 'test'
+  ...
+# Subtest: decideAllowanceAdmission: exceeded refused, exact fit allowed
+ok 16 - decideAllowanceAdmission: exceeded refused, exact fit allowed
+  ---
+  duration_ms: 0.0834
+  type: 'test'
+  ...
+# Subtest: decideAllowanceAdmission: NaN/negative/invalid amounts fail closed
+ok 17 - decideAllowanceAdmission: NaN/negative/invalid amounts fail closed
+  ---
+  duration_ms: 0.1107
+  type: 'test'
+  ...
+# Subtest: assertWindowMatches: key or timezone mismatch refused (cross-window/DST)
+ok 18 - assertWindowMatches: key or timezone mismatch refused (cross-window/DST)
+  ---
+  duration_ms: 0.1209
+  type: 'test'
+  ...
+# Subtest: assertReservationTransitionable: only reserved may transition; terminal is terminal
+ok 19 - assertReservationTransitionable: only reserved may transition; terminal is terminal
+  ---
+  duration_ms: 0.1186
+  type: 'test'
+  ...
+# Subtest: assertReservationTransitionable: illegal state fails closed
+ok 20 - assertReservationTransitionable: illegal state fails closed
+  ---
+  duration_ms: 0.0778
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 230.4774

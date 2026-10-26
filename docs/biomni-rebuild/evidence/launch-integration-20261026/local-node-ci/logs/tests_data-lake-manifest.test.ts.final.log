@@ -1,0 +1,123 @@
+(node:33752) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21200) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:23664) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:23664) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: biomni data lake manifest contract
+    # Subtest: ships a 76-entry manifest with null hashes (honest, not fabricated)
+    ok 1 - ships a 76-entry manifest with null hashes (honest, not fabricated)
+      ---
+      duration_ms: 0.523
+      type: 'test'
+      ...
+    # Subtest: validates the manifest contract and flags violations
+    ok 2 - validates the manifest contract and flags violations
+      ---
+      duration_ms: 1.0327
+      type: 'test'
+      ...
+    # Subtest: classifies format and pickle-untrusted by extension
+    ok 3 - classifies format and pickle-untrusted by extension
+      ---
+      duration_ms: 0.1548
+      type: 'test'
+      ...
+    1..3
+ok 1 - biomni data lake manifest contract
+  ---
+  duration_ms: 2.3261
+  type: 'suite'
+  ...
+# Subtest: biomni data lake access classification
+    # Subtest: blocks unknown ids
+    ok 1 - blocks unknown ids
+      ---
+      duration_ms: 0.2887
+      type: 'test'
+      ...
+    # Subtest: blocks pickle files as untrusted regardless of mount state
+    ok 2 - blocks pickle files as untrusted regardless of mount state
+      ---
+      duration_ms: 0.149
+      type: 'test'
+      ...
+    # Subtest: blocks text resources when the lake is unmounted
+    ok 3 - blocks text resources when the lake is unmounted
+      ---
+      duration_ms: 0.3917
+      type: 'test'
+      ...
+    # Subtest: blocks a missing file when the lake is mounted but empty
+    ok 4 - blocks a missing file when the lake is mounted but empty
+      ---
+      duration_ms: 1.0249
+      type: 'test'
+      ...
+    # Subtest: reports unverified when the file exists but no hash is locked
+    ok 5 - reports unverified when the file exists but no hash is locked
+      ---
+      duration_ms: 1.8758
+      type: 'test'
+      ...
+    # Subtest: allows access only when actual hash and size match
+    ok 6 - allows access only when actual hash and size match
+      ---
+      duration_ms: 11.0794
+      type: 'test'
+      ...
+    # Subtest: refuses a symlink pointing outside the lake
+    ok 7 - refuses a symlink pointing outside the lake
+      ---
+      duration_ms: 1.9283
+      type: 'test'
+      ...
+    1..7
+ok 2 - biomni data lake access classification
+  ---
+  duration_ms: 17.2112
+  type: 'suite'
+  ...
+# Subtest: biomni data lake hash and verification
+    # Subtest: computes a streamed real sha256 for a mounted file and none for an unmounted one
+    ok 1 - computes a streamed real sha256 for a mounted file and none for an unmounted one
+      ---
+      duration_ms: 3.1569
+      type: 'test'
+      ...
+    # Subtest: honestly reports all resources unverified when unmounted
+    ok 2 - honestly reports all resources unverified when unmounted
+      ---
+      duration_ms: 0.3292
+      type: 'test'
+      ...
+    # Subtest: verifies mounted files against a supplied hash and size manifest
+    ok 3 - verifies mounted files against a supplied hash and size manifest
+      ---
+      duration_ms: 5.3926
+      type: 'test'
+      ...
+    # Subtest: exposes quota and a summary
+    ok 4 - exposes quota and a summary
+      ---
+      duration_ms: 0.2958
+      type: 'test'
+      ...
+    1..4
+ok 3 - biomni data lake hash and verification
+  ---
+  duration_ms: 9.3584
+  type: 'suite'
+  ...
+1..3
+# tests 14
+# suites 3
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 260.9785

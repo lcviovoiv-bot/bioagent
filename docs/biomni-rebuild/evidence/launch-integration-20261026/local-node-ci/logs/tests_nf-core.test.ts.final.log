@@ -1,0 +1,118 @@
+(node:36100) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31280) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:41476) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:41476) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: retrieveNfCoreComponents (deterministic, separate from LLM)
+    # Subtest: returns candidates with matched tokens and a stable score order
+    ok 1 - returns candidates with matched tokens and a stable score order
+      ---
+      duration_ms: 1.2503
+      type: 'test'
+      ...
+    # Subtest: returns an empty list honestly when nothing matches
+    ok 2 - returns an empty list honestly when nothing matches
+      ---
+      duration_ms: 0.623
+      type: 'test'
+      ...
+    # Subtest: matches the rnaseq pipeline by its aggregate keywords
+    ok 3 - matches the rnaseq pipeline by its aggregate keywords
+      ---
+      duration_ms: 0.1467
+      type: 'test'
+      ...
+    1..3
+ok 1 - retrieveNfCoreComponents (deterministic, separate from LLM)
+  ---
+  duration_ms: 2.8118
+  type: 'suite'
+  ...
+# Subtest: getNfCoreComponent / index honesty
+    # Subtest: looks up by exact id
+    ok 1 - looks up by exact id
+      ---
+      duration_ms: 0.1962
+      type: 'test'
+      ...
+    # Subtest: never fabricates a commit — every indexed component is unpinned offline
+    ok 2 - never fabricates a commit — every indexed component is unpinned offline
+      ---
+      duration_ms: 0.1417
+      type: 'test'
+      ...
+    1..2
+ok 2 - getNfCoreComponent / index honesty
+  ---
+  duration_ms: 0.4553
+  type: 'suite'
+  ...
+# Subtest: pinNfCoreComponent
+    # Subtest: records only a caller-supplied full SHA, else stays unpinned (fail-closed)
+    ok 1 - records only a caller-supplied full SHA, else stays unpinned (fail-closed)
+      ---
+      duration_ms: 0.2686
+      type: 'test'
+      ...
+    1..1
+ok 3 - pinNfCoreComponent
+  ---
+  duration_ms: 0.4436
+  type: 'suite'
+  ...
+# Subtest: composeNfCore
+    # Subtest: refuses to compose when any component is unpinned
+    ok 1 - refuses to compose when any component is unpinned
+      ---
+      duration_ms: 0.3492
+      type: 'test'
+      ...
+    # Subtest: composes a pinned manifest and locks container + commit
+    ok 2 - composes a pinned manifest and locks container + commit
+      ---
+      duration_ms: 0.2097
+      type: 'test'
+      ...
+    # Subtest: preserves preflight checks when a bundle is supplied (八类检查保留)
+    ok 3 - preserves preflight checks when a bundle is supplied (八类检查保留)
+      ---
+      duration_ms: 1.1729
+      type: 'test'
+      ...
+    # Subtest: deduplicates repeated component ids
+    ok 4 - deduplicates repeated component ids
+      ---
+      duration_ms: 0.2642
+      type: 'test'
+      ...
+    # Subtest: rejects forged pinState, absent commits, and mismatched registry identity
+    ok 5 - rejects forged pinState, absent commits, and mismatched registry identity
+      ---
+      duration_ms: 0.2295
+      type: 'test'
+      ...
+    # Subtest: does not accept an empty component list as a successful manifest
+    ok 6 - does not accept an empty component list as a successful manifest
+      ---
+      duration_ms: 0.078
+      type: 'test'
+      ...
+    1..6
+ok 4 - composeNfCore
+  ---
+  duration_ms: 2.5441
+  type: 'suite'
+  ...
+1..4
+# tests 12
+# suites 4
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 243.2883

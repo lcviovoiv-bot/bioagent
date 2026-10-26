@@ -1,0 +1,120 @@
+(node:37412) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22320) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:24124) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:24124) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 备份恢复已验证 → 通过
+ok 1 - 备份恢复已验证 → 通过
+  ---
+  duration_ms: 0.8244
+  type: 'test'
+  ...
+# Subtest: 仅有 backup 无 restore 演练 → 拒绝
+ok 2 - 仅有 backup 无 restore 演练 → 拒绝
+  ---
+  duration_ms: 0.1727
+  type: 'test'
+  ...
+# Subtest: 旧 run 固定旧 engine → 通过
+ok 3 - 旧 run 固定旧 engine → 通过
+  ---
+  duration_ms: 0.0855
+  type: 'test'
+  ...
+# Subtest: 旧 run 未固定 → 拒绝
+ok 4 - 旧 run 未固定 → 拒绝
+  ---
+  duration_ms: 0.0569
+  type: 'test'
+  ...
+# Subtest: 在途已收敛 → 通过
+ok 5 - 在途已收敛 → 通过
+  ---
+  duration_ms: 0.0743
+  type: 'test'
+  ...
+# Subtest: 在途未收敛 → 拒绝
+ok 6 - 在途未收敛 → 拒绝
+  ---
+  duration_ms: 0.0509
+  type: 'test'
+  ...
+# Subtest: 灰度开关 + 回滚演练 → 通过
+ok 7 - 灰度开关 + 回滚演练 → 通过
+  ---
+  duration_ms: 0.1407
+  type: 'test'
+  ...
+# Subtest: 无灰度开关（全量切换）→ 拒绝
+ok 8 - 无灰度开关（全量切换）→ 拒绝
+  ---
+  duration_ms: 0.1319
+  type: 'test'
+  ...
+# Subtest: 未演练回滚 → 拒绝
+ok 9 - 未演练回滚 → 拒绝
+  ---
+  duration_ms: 0.1922
+  type: 'test'
+  ...
+# Subtest: 已授权 → 通过
+ok 10 - 已授权 → 通过
+  ---
+  duration_ms: 0.3089
+  type: 'test'
+  ...
+# Subtest: 未授权 → 拒绝
+ok 11 - 未授权 → 拒绝
+  ---
+  duration_ms: 0.0923
+  type: 'test'
+  ...
+# Subtest: blocked 项保留在范围清单 → 通过
+ok 12 - blocked 项保留在范围清单 → 通过
+  ---
+  duration_ms: 0.0979
+  type: 'test'
+  ...
+# Subtest: blocked 项被从总目标删除 → 拒绝
+ok 13 - blocked 项被从总目标删除 → 拒绝
+  ---
+  duration_ms: 0.0621
+  type: 'test'
+  ...
+# Subtest: 全绿迁移 → 综合门禁通过
+ok 14 - 全绿迁移 → 综合门禁通过
+  ---
+  duration_ms: 0.1324
+  type: 'test'
+  ...
+# Subtest: 未授权切换 → 综合门禁失败（即使其余全绿）
+ok 15 - 未授权切换 → 综合门禁失败（即使其余全绿）
+  ---
+  duration_ms: 0.0655
+  type: 'test'
+  ...
+# Subtest: 在途未收敛 → 综合门禁失败
+ok 16 - 在途未收敛 → 综合门禁失败
+  ---
+  duration_ms: 0.0488
+  type: 'test'
+  ...
+# Subtest: blocked 项被删 → 综合门禁失败
+ok 17 - blocked 项被删 → 综合门禁失败
+  ---
+  duration_ms: 0.051
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 258.3418

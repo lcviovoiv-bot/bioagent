@@ -1,0 +1,27 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_ci_owned_postgres.py -v
+EXIT_CODE: 0
+
+test_ambiguous_status_preserves_directory (test_ci_owned_postgres.OwnedPostgresTests.test_ambiguous_status_preserves_directory) ... ok
+test_failing_command_stderr_is_sanitized (test_ci_owned_postgres.OwnedPostgresTests.test_failing_command_stderr_is_sanitized) ... ok
+test_failure_can_keep_data_only_after_cluster_stopped (test_ci_owned_postgres.OwnedPostgresTests.test_failure_can_keep_data_only_after_cluster_stopped) ... ok
+test_main_overrides_all_database_environment_before_child (test_ci_owned_postgres.OwnedPostgresTests.test_main_overrides_all_database_environment_before_child) ... [ci-owned-postgres] initdb fresh cluster under owned dir (port 54321)
+[ci-owned-postgres] start issued (127.0.0.1:54321); waiting for readiness
+[ci-owned-postgres] cluster ready (127.0.0.1:54321)
+[ci-owned-postgres] database variables bound; running inner command
+[ci-owned-postgres] inner command exited 0
+[ci-owned-postgres] cluster stopped and owned dir removed
+ok
+test_no_start_attempt_removes_owned_init_directory (test_ci_owned_postgres.OwnedPostgresTests.test_no_start_attempt_removes_owned_init_directory) ... ok
+test_password_assignment_with_quoted_and_unquoted_values (test_ci_owned_postgres.OwnedPostgresTests.test_password_assignment_with_quoted_and_unquoted_values) ... ok
+test_pg_bin_fails_closed_without_configured_runtime (test_ci_owned_postgres.OwnedPostgresTests.test_pg_bin_fails_closed_without_configured_runtime) ... ok
+test_redaction_and_port (test_ci_owned_postgres.OwnedPostgresTests.test_redaction_and_port) ... ok
+test_start_failure_still_attempts_verified_stop_before_removal (test_ci_owned_postgres.OwnedPostgresTests.test_start_failure_still_attempts_verified_stop_before_removal) ... [ci-owned-postgres] initdb fresh cluster under owned dir (port 54322)
+[ci-owned-postgres] cluster stopped and owned dir removed
+ok
+test_stop_failure_preserves_owned_directory_and_fails (test_ci_owned_postgres.OwnedPostgresTests.test_stop_failure_preserves_owned_directory_and_fails) ... ok
+test_stop_success_requires_status_confirmation_before_cleanup (test_ci_owned_postgres.OwnedPostgresTests.test_stop_success_requires_status_confirmation_before_cleanup) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.034s
+
+OK

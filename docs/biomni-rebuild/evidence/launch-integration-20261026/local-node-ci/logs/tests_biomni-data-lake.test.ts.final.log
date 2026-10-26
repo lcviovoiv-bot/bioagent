@@ -1,0 +1,67 @@
+(node:40440) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17892) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:23608) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:23608) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: biomni data lake catalog
+    # Subtest: ships the upstream env_desc inventory
+    ok 1 - ships the upstream env_desc inventory
+      ---
+      duration_ms: 0.6034
+      type: 'test'
+      ...
+    # Subtest: searches by filename and description tokens
+    ok 2 - searches by filename and description tokens
+      ---
+      duration_ms: 8.9106
+      type: 'test'
+      ...
+    # Subtest: exposes native BioAgent tools for list/search/describe
+    ok 3 - exposes native BioAgent tools for list/search/describe
+      ---
+      duration_ms: 0.9562
+      type: 'test'
+      ...
+    # Subtest: mentions the data lake in the system-prompt digest
+    ok 4 - mentions the data lake in the system-prompt digest
+      ---
+      duration_ms: 0.2362
+      type: 'test'
+      ...
+    # Subtest: injects BIOMNI_DATA_LAKE_PATH into routed tool args
+    ok 5 - injects BIOMNI_DATA_LAKE_PATH into routed tool args
+      ---
+      duration_ms: 0.2297
+      type: 'test'
+      ...
+    # Subtest: previews text files when a lake directory is mounted
+    ok 6 - previews text files when a lake directory is mounted
+      ---
+      duration_ms: 5.9883
+      type: 'test'
+      ...
+    # Subtest: registers design_knockout_sgrna as a routed lake-backed tool
+    ok 7 - registers design_knockout_sgrna as a routed lake-backed tool
+      ---
+      duration_ms: 0.1755
+      type: 'test'
+      ...
+    1..7
+ok 1 - biomni data lake catalog
+  ---
+  duration_ms: 17.9015
+  type: 'suite'
+  ...
+1..1
+# tests 7
+# suites 1
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 271.8217

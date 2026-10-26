@@ -34,6 +34,7 @@ jobs:
               'test_ledgered_model_broker.py', 'test_model_ledger.py',
               'test_input_vault.py', 'test_scientific*.py', 'test_airway*.py',
               'test_biomni_migration.py', 'test_organization_reservation_migration.py',
+              'test_official_source_projection.py',
           ]
           failures = []
           for pattern in patterns:
@@ -45,6 +46,8 @@ jobs:
           result = subprocess.run([sys.executable, '-B', '-S',
               'services/biomni-worker/test_rpc.py'])
           if result.returncode: failures.append('test_rpc.py')
+          result = subprocess.run([sys.executable, '-B', 'tests/hpc-agent.test.py'])
+          if result.returncode: failures.append('hpc-agent.test.py')
           print('Failed suites:', failures, flush=True)
           sys.exit(bool(failures))
 
@@ -69,6 +72,7 @@ jobs:
           tests/scientific-data-adapter.test.ts tests/airway-freeze.test.ts
           tests/plan-lock-approve.test.ts tests/a1-plan-resource-limits.test.ts
           tests/upload-preserve-bytes.test.ts tests/airway-significance.test.ts
+          tests/hpc-agent-routes.test.ts
 
 # These are contract/integration checks with synthetic providers. They do not
 # certify deployed cgroup delegation, live paid inference, or scientific output.
