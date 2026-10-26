@@ -579,6 +579,12 @@ export function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: 
   if (reviewedSandbox && remote.cleanupVerified === true && remote.status === "failed" && remote.errorCode && REVIEWED_SANDBOX_TERMINAL_FAILURES.has(remote.errorCode)) {
     return { status: "failed", errorCode: remote.errorCode, endedAt };
   }
+  // A scoped, authenticated controller failure can close the compute bill
+  // only after independent whole-tree cleanup. Provider spend remains in its
+  // separate audit/reservation; this is not proof of zero model cost.
+  if (scientificData && remote.cleanupVerified === true && remote.status === "failed" && remote.errorCode === "sandbox_controller_failed") {
+    return { status: "failed", errorCode: remote.errorCode, endedAt };
+  }
   // A cancelled RPC row is terminal only if this control plane recorded the
   // corresponding user cancellation. A remote status alone cannot cancel or
   // refund a locally running approved job.

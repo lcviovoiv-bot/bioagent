@@ -1,0 +1,6 @@
+# Preserve exact downloaded scientific bytes, including R sessionInfo spacing.
+airway_pca.tsv -text
+airway_session.txt -text whitespace=-blank-at-eol
+generated-execution-*.txt -text
+# Raw test logs intentionally retain assertion formatting and negative evidence.
+*.log whitespace=-blank-at-eol

@@ -15,7 +15,7 @@ except ImportError:  # Windows control-plane imports stay available for refusal/
     fcntl = None
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import queue
 import re
 import shutil
@@ -50,6 +50,21 @@ class SessionConfig:
     rscript: Path | None = None
     r_runtime_root: Path | None = None
     session_wall_seconds: int = 1800
+    # Conda R embeds its installation prefix. Mirror only the approved private
+    # runtime tree, never its parent or a broader host filesystem.
+    preserve_r_prefix: bool = False
+
+
+def _r_original_prefix_args(root: Path) -> list[str]:
+    prefix = PurePosixPath(root.as_posix())
+    if (not prefix.is_absolute() or len(prefix.parts) < 3 or prefix.parts[1] not in {'opt', 'srv'}
+            or any(part in {'.', '..'} for part in prefix.parts)):
+        raise SessionError('a1_r_original_prefix_invalid')
+    args = []
+    for parent in reversed(prefix.parents):
+        if parent != PurePosixPath('/'):
+            args += ['--dir', str(parent)]
+    return args + ['--ro-bind', str(root), str(prefix)]
 
 
 def _safe_input_config(alias: str, entry: tuple[Path, str]) -> tuple[str, Path, str]:
@@ -239,6 +254,27 @@ def _mount_command(config: SessionConfig, input_fds: dict[str, int] | None = Non
             args += ["--ro-bind-data", str(fd), f"/inputs/{alias}"]
     if rroot is not None and rscript_path is not None:
         args += ["--ro-bind", str(rroot), "/r-runtime"]
+        if config.preserve_r_prefix:
+            args += _r_original_prefix_args(rroot)
+        # Debian's /usr/bin/which is an /etc/alternatives link. Expose only its
+        # verified canonical file rather than the host's configuration tree.
+        try:
+            command = shutil.which('which', path='/usr/bin:/bin')
+            tool = Path(command).resolve(strict=True) if command else None
+            info = tool.stat() if tool is not None else None
+            if (tool is None or not tool.is_file() or info.st_uid not in {0, os.getuid()}
+                    or info.st_mode & 0o022 or not os.access(tool, os.X_OK)):
+                raise SessionError('a1_r_system_tool_unavailable')
+        except OSError:
+            raise SessionError('a1_r_system_tool_unavailable') from None
+        if Path('/usr/bin/which').is_symlink():
+            if os.readlink('/usr/bin/which') != '/etc/alternatives/which':
+                raise SessionError('a1_r_system_tool_unavailable')
+            # R's Sys.which embeds /usr/bin/which, so PATH alone cannot repair
+            # this link. These are new empty dirs plus one RO public OS file;
+            # the host /etc tree is never mounted.
+            args += ['--dir', '/etc', '--dir', '/etc/alternatives',
+                     '--ro-bind', str(tool), '/etc/alternatives/which']
     args += ["--chdir", "/work", "--", "/runtime/" + python_relative.as_posix(), "-I", "-B",
              "/a1_sandbox_payload.py"]
     # Payload is part of the service code. Mount its exact file; do not expose

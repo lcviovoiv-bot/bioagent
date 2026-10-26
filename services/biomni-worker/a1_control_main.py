@@ -49,8 +49,18 @@ def execute(request: dict) -> dict:
                 or not isinstance(entry[0], str) or not isinstance(entry[1], str)):
             raise A1ControlError('a1_input_config_invalid')
         approved_inputs[alias] = (Path(entry[0]), entry[1])
+    raw_rscript = request.get('rscript')
+    raw_rroot = request.get('rRuntimeRoot')
+    if (raw_rscript is None) != (raw_rroot is None):
+        raise A1ControlError('a1_r_runtime_configuration_invalid')
+    rscript = Path(raw_rscript) if raw_rscript is not None else None
+    r_runtime_root = Path(raw_rroot) if raw_rroot is not None else None
+    if ((rscript is not None and not rscript.is_absolute()) or
+            (r_runtime_root is not None and not r_runtime_root.is_absolute())):
+        raise A1ControlError('a1_r_runtime_configuration_invalid')
     config = SessionConfig(base, Path(__file__).with_name('SOURCE.lock.json'),
-                           approved_inputs=approved_inputs, session_wall_seconds=request['timeoutSeconds'])
+                           approved_inputs=approved_inputs, rscript=rscript, r_runtime_root=r_runtime_root,
+                           session_wall_seconds=request['timeoutSeconds'], preserve_r_prefix=r_runtime_root is not None)
     # Source package is loaded only from the fully verified immutable tree.
     spec = importlib.util.spec_from_file_location('biomni', source / 'biomni/__init__.py',
                                                   submodule_search_locations=[str(source / 'biomni')])
@@ -92,6 +102,8 @@ def execute(request: dict) -> dict:
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             agent.configure()
         input_hint = ''.join(f"\nApproved read-only input: /inputs/{alias} (sha256 {digest})" for alias, (_path, digest) in sorted(approved_inputs.items()))
+        r_hint = ('\nAn operator-provisioned R runtime is available as BIOMNI_RSCRIPT. Only its preinstalled packages are available. '
+                  'Do not install packages or attempt network access.' if rscript is not None else '\nR execution is unavailable in this session.')
         output_files = request.get('outputFiles', [])
         if not isinstance(output_files, list) or len(output_files) > 16:
             raise A1ControlError('a1_output_manifest_invalid')
@@ -102,7 +114,7 @@ def execute(request: dict) -> dict:
             raise A1ControlError('a1_output_manifest_invalid') from None
         output_hint = ('\nCreate each approved output artifact in /work with exactly these filenames: '
                        + json.dumps(output_files, ensure_ascii=False) + '. Do not claim an artifact exists unless it was written there.') if output_files else ''
-        bounded_goal = goal + input_hint + output_hint + '\nExecution environment: code runs only in an isolated /work directory. Approved inputs, if listed above, are sealed read-only under /inputs. No network, host home or credentials. Do not invent input files. Return the observed result; use at least one execution block when computation is requested.'
+        bounded_goal = goal + input_hint + output_hint + r_hint + '\nExecution environment: code runs only in an isolated /work directory. Approved inputs, if listed above, are sealed read-only under /inputs. No network, host home or credentials. Do not invent input files. Return the observed result; use at least one execution block when computation is requested.'
         # Never echo model text, generated code or agent diagnostics into the
         # trusted runner's result channel. Only the final JSON below is emitted.
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):

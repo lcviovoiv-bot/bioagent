@@ -127,6 +127,30 @@ def _validate_request(plan: Any, budget: Any, config: Any, broker_client_path: P
     return goal.strip(), str(broker_client_path), {key: budget[key] for key in budget}, approved, normalized_inputs, outputs
 
 
+def _validate_operator_r_runtime(rscript: Path | None, runtime_root: Path | None) -> tuple[str, str] | None:
+    """Validate trusted process configuration; never read paths from a plan."""
+    if rscript is None and runtime_root is None:
+        return None
+    if rscript is None or runtime_root is None or not rscript.is_absolute() or not runtime_root.is_absolute():
+        raise SandboxError("a1_r_runtime_configuration_invalid")
+    try:
+        if any(part.is_symlink() for path in (rscript, runtime_root) for part in _path_components(path)):
+            raise SandboxError("a1_r_runtime_configuration_invalid")
+        runtime_root, rscript = runtime_root.resolve(strict=True), rscript.resolve(strict=True)
+        script_info, root_info = rscript.stat(), runtime_root.stat()
+        rscript.relative_to(runtime_root)
+        allowed_owners = {0, getattr(os, "getuid", lambda: -1)()}
+        if (not runtime_root.is_dir() or root_info.st_uid not in allowed_owners or root_info.st_mode & 0o022
+                or not rscript.is_file() or script_info.st_uid not in allowed_owners
+                or script_info.st_mode & 0o022 or not os.access(rscript, os.X_OK)):
+            raise SandboxError("a1_r_runtime_configuration_invalid")
+    except SandboxError:
+        raise
+    except (OSError, ValueError):
+        raise SandboxError("a1_r_runtime_configuration_invalid") from None
+    return str(rscript), str(runtime_root)
+
+
 def _approved_tools(params: dict) -> list[str]:
     requested = params.get("approvedTools", params.get("requestedTools", params.get("tools", [])))
     if "reviewedTool" in params:
@@ -331,7 +355,8 @@ def _parse_result(stdout: bytes, max_calls: int, output_files: list[str] | None 
 def execute_controlled(plan: dict, budget: dict, sandboxConfig: Any, broker_client_path: Path,
                        run_id: str, revision: int, data_root: Path, *, approved_inputs: dict | None = None,
                        output_files: list[str] | None = None, scientific_store: Any = None,
-                       scientific_context: dict | None = None) -> dict:
+                       scientific_context: dict | None = None, rscript: Path | None = None,
+                       r_runtime_root: Path | None = None) -> dict:
     """Run one approved A1 controller, with generated sessions below its aggregate cgroup."""
     backend = _backend()
     validated = _validate_request(plan, budget, sandboxConfig, broker_client_path, run_id, revision, data_root, approved_inputs, output_files)
@@ -340,6 +365,7 @@ def execute_controlled(plan: dict, budget: dict, sandboxConfig: Any, broker_clie
         safe_inputs, safe_outputs = {}, []
     else:
         goal, broker_path, safe_budget, approved_tools, safe_inputs, safe_outputs = validated
+    safe_r_runtime = _validate_operator_r_runtime(rscript, r_runtime_root)
     scientific_enabled = scientific_context is not None
     if scientific_enabled and scientific_store is None:
         raise SandboxError("scientific_data_store_unavailable")
@@ -389,6 +415,8 @@ def execute_controlled(plan: dict, budget: dict, sandboxConfig: Any, broker_clie
                 "approvedInputs": safe_inputs, "outputFiles": safe_outputs,
                 "scientificEnabled": scientific_enabled,
             }
+            if safe_r_runtime is not None:
+                request["rscript"], request["rRuntimeRoot"] = safe_r_runtime
             body = json.dumps(request, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
             if len(body) > 64_000:
                 raise SandboxError("sandbox_input_too_large")

@@ -1,0 +1,8 @@
+{
+  "status": "verified",
+  "packageCount": 148,
+  "archiveBytes": 376187269,
+  "recoveredPackage": "gcc_impl_linux-64",
+  "recoveredSha256": "14acaa661e4c4ef6c65606612b8b08f8f079c6a9e6da3ffcb77056685c675651",
+  "recoveryRoute": "local-official-download-sha256-then-SSH-transfer"
+}

@@ -1,0 +1,40 @@
+{
+  "status": "retired_unknown_reservation_held",
+  "maxRequestsReserved": 3,
+  "completionTokensReserved": 6144,
+  "knownSuccessfulResponses": 3,
+  "knownUsage": [
+    {
+      "prompt_tokens": 1826,
+      "completion_tokens": 274,
+      "total_tokens": 2100,
+      "prompt_tokens_details": {
+        "cached_tokens": 640
+      },
+      "prompt_cache_hit_tokens": 640,
+      "prompt_cache_miss_tokens": 1186
+    },
+    {
+      "prompt_tokens": 2593,
+      "completion_tokens": 186,
+      "total_tokens": 2779,
+      "prompt_tokens_details": {
+        "cached_tokens": 2048
+      },
+      "prompt_cache_hit_tokens": 2048,
+      "prompt_cache_miss_tokens": 545
+    },
+    {
+      "prompt_tokens": 2834,
+      "completion_tokens": 205,
+      "total_tokens": 3039,
+      "prompt_tokens_details": {
+        "cached_tokens": 2688
+      },
+      "prompt_cache_hit_tokens": 2688,
+      "prompt_cache_miss_tokens": 146
+    }
+  ],
+  "unloggedOutcomesAssumedReserved": true,
+  "oldCapabilityRevoked": true
+}

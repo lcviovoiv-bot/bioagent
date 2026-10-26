@@ -51,6 +51,7 @@ class BrokerConfig:
     max_requests: int = 128
     max_concurrency: int = 4
     timeout_seconds: int = 90
+    thinking_disabled: bool = False
 
 
 def _private_file(path: Path) -> bytes:
@@ -90,7 +91,10 @@ def load_config(path: Path) -> BrokerConfig:
     """Load all credentials and model allowlists from one mode-0600 JSON file."""
     try:
         raw = json.loads(_private_file(Path(path)).decode("utf-8"))
-        if not isinstance(raw, dict) or set(raw) != {"apiKey", "clientToken", "model", "allowedModels"}:
+        required = {"apiKey", "clientToken", "model", "allowedModels"}
+        if not isinstance(raw, dict) or not required <= set(raw) or set(raw) - required - {"thinkingDisabled"}:
+            raise ValueError
+        if type(raw.get("thinkingDisabled", False)) is not bool:
             raise ValueError
         api_key, token, model, allowed = (raw["apiKey"], raw["clientToken"], raw["model"], raw["allowedModels"])
         if (not isinstance(api_key, str) or len(api_key) < 20 or len(api_key) > 512
@@ -105,7 +109,7 @@ def load_config(path: Path) -> BrokerConfig:
             raise ValueError
         if not isinstance(model, str) or not _MODEL.fullmatch(model):
             raise ValueError
-        return BrokerConfig(api_key, token, model, frozenset(allowed))
+        return BrokerConfig(api_key, token, model, frozenset(allowed), thinking_disabled=raw.get("thinkingDisabled", False))
     except BrokerError:
         raise
     except (ValueError, TypeError, UnicodeError, KeyError):
@@ -189,6 +193,8 @@ class ModelBroker:
 def _validate_config(cfg: BrokerConfig) -> None:
     if not isinstance(cfg, BrokerConfig):
         raise BrokerError(503, "broker_configuration_invalid")
+    if type(cfg.thinking_disabled) is not bool:
+        raise BrokerError(503, "broker_configuration_invalid")
     integer_limits = ((cfg.max_request_bytes, 1024, 262_144), (cfg.max_response_bytes, 1024, 4_194_304),
                       (cfg.max_messages, 1, 64), (cfg.max_message_chars, 1, 64_000),
                       (cfg.max_completion_tokens, 1, 8192), (cfg.max_total_completion_tokens, 1, 1_000_000),
@@ -241,6 +247,8 @@ def _parse_request(body: bytes, cfg: BrokerConfig) -> dict[str, Any]:
     if value.get("stream", False) is not False:
         raise BrokerError(400, "broker_request_invalid")
     result = {"model": cfg.model, "messages": clean_messages, "max_tokens": max_tokens, "stream": False}
+    if cfg.thinking_disabled:
+        result["thinking"] = {"type": "disabled"}
     for field in ("temperature", "top_p"):
         if field in value:
             result[field] = value[field]

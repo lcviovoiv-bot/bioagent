@@ -1,0 +1,15 @@
+✔ uploads verified bytes as a bounded raw stream with exact identity and collects only declared artifacts (11065.0372ms)
+✔ frozen snapshot mismatch and undeclared output fail closed (353.0616ms)
+✔ policy gate recognizes only the explicitly selected wire contract (1.3594ms)
+✔ A1 adapter includes empty approved input context and persists its receipt before execute POST (2907.8049ms)
+✔ input upload refusal sends no execute request, leaves no dispatch receipt, and refunds the approved reservation (993.605ms)
+✔ scientific recovery accepts only digest-scoped, locally requested, cleanup-verified cancellation (6.5861ms)
+✔ scientific controller failure refunds once only after matching dispatch and cleanup proof (844.7437ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18650.0812

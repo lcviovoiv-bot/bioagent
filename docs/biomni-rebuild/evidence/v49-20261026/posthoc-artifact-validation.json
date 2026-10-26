@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "scope": "posthoc-original-completed-run-artifact-and-bill-validation",
+  "genes": 63677,
+  "samples": 8,
+  "significant": 790,
+  "artifacts": 4,
+  "ledgerKinds": [
+    "freeze",
+    "settle"
+  ],
+  "providerRequestsAdded": 0,
+  "originalHarnessIssue": "number vs bigint assertion fixed; original failure preserved"
+}

@@ -1,0 +1,30 @@
+✖ LIVE: full Airway input, approved scientific A1, immutable artifacts and one wallet settlement (21379.7534ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24624.2957
+
+✖ failing tests:
+
+test at tests\live-scientific-a1.acceptance.ts:3:3648
+✖ LIVE: full Airway input, approved scientific A1, immutable artifacts and one wallet settlement (21379.7534ms)
+  AssertionError [ERR_ASSERTION]: counts.tsv upload must preserve exact source bytes
+  + actual - expected
+  
+  + '05076563f1207d9b2379fc1cfdfeeec9112f68f6be1d0e190fe57bd6f10b908c'
+  - '407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6'
+  
+      at TestContext.<anonymous> (D:\Bioserver\biogenius-v48-scientific-runtime-20261026\tests\live-scientific-a1.acceptance.ts:235:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '05076563f1207d9b2379fc1cfdfeeec9112f68f6be1d0e190fe57bd6f10b908c',
+    expected: '407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -182,5 +182,21 @@ class BrokerTests(unittest.TestCase):
             broker._Server(("0.0.0.0", 0), broker.ModelBroker(self.config()))
 
 
+class ThinkingPolicyTests(unittest.TestCase):
+    def test_only_operator_configuration_disables_thinking_without_raising_tokens(self):
+        from dataclasses import replace
+        config = broker.BrokerConfig(KEY, TOKEN, MODEL, frozenset({MODEL}))
+        body = json.dumps({'model': MODEL, 'messages': [{'role': 'user', 'content': 'compute'}], 'max_tokens': 128}).encode()
+        original = json.loads(broker._parse_request(body, config)['payload'])
+        self.assertNotIn('thinking', original)
+        enabled = json.loads(broker._parse_request(body, replace(config, thinking_disabled=True))['payload'])
+        self.assertEqual(enabled['thinking'], {'type': 'disabled'})
+        self.assertEqual(enabled['max_tokens'], 128)
+        changed = json.loads(body)
+        changed['thinking'] = {'type': 'enabled'}
+        with self.assertRaises(broker.BrokerError):
+            broker._parse_request(json.dumps(changed).encode(), replace(config, thinking_disabled=True))
+
+
 if __name__ == "__main__":
     unittest.main()
