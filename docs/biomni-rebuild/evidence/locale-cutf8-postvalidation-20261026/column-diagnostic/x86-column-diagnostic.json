@@ -1,0 +1,158 @@
+{
+  "status": "ok",
+  "input": {
+    "basename": "airway_baseline_results.tsv",
+    "bytes": 4940602,
+    "sha256": "cfba29234b0f3b9943b0ce5d6556822e39580bcc3539af331cd50bb52809b82f"
+  },
+  "rows": 63677,
+  "uniqueGeneIds": 63677,
+  "header": [
+    "gene_id",
+    "baseMean",
+    "log2FoldChange",
+    "lfcSE",
+    "stat",
+    "pvalue",
+    "padj"
+  ],
+  "normalization": "Decimal canonical form; NA spellings coalesced; rows sorted by gene_id; per-column SHA covers gene_id<TAB>value<LF>",
+  "columns": {
+    "gene_id": {
+      "normalizedGeneSortedSha256": "294c33b5348dcca38d80dd330bb3d23962325ad56237dcf164c6bc82eb37f296",
+      "naCount": 0,
+      "min": null,
+      "max": null
+    },
+    "baseMean": {
+      "normalizedGeneSortedSha256": "030dbfc5cc0a3bf2e734891f495821398024a9e342cfaeedc03cd78b5afa0b7b",
+      "naCount": 0,
+      "min": "0",
+      "max": "325662.655660178"
+    },
+    "log2FoldChange": {
+      "normalizedGeneSortedSha256": "af7de730c766c66101907248155d1a4b769c28509741636814ca16dd81f244fd",
+      "naCount": 30208,
+      "min": "-4.81217396742738",
+      "max": "10.9847894487382"
+    },
+    "lfcSE": {
+      "normalizedGeneSortedSha256": "906d206cc0aba94d8317a8f3cb1a6a4f03f22bef5becd454dd4de0ec65e1b5b4",
+      "naCount": 30208,
+      "min": "0.0666477700685271",
+      "max": "2.93398267323112"
+    },
+    "stat": {
+      "normalizedGeneSortedSha256": "fbb8c75a09a897c0febc8e09440266cddb241f1c6729a492cfcb4ce83b308cd2",
+      "naCount": 30208,
+      "min": "-19.4160843338413",
+      "max": "24.8560863780108"
+    },
+    "pvalue": {
+      "normalizedGeneSortedSha256": "a67f82e851f8cad93825d2d639be844e8f4fbcb9db659a85895d654e083e8e67",
+      "naCount": 30208,
+      "min": "2.22231967350653E-136",
+      "max": "0.999913436924807"
+    },
+    "padj": {
+      "normalizedGeneSortedSha256": "001703345d964ba58d888beeb3fd7ed9bfd6fc0d6c637b90273ed4e9929b5120",
+      "naCount": 46895,
+      "min": "3.72949687607867E-132",
+      "max": "0.99979426766651"
+    }
+  },
+  "evidenceGeneSource": "first five log2FoldChange and first five padj IDs from docs/biomni-rebuild/evidence/v49-20261026/full-table-comparison.json examples",
+  "evidenceGenes": [
+    {
+      "gene_id": "ENSG00000115461",
+      "baseMean": "165005.539947468",
+      "log2FoldChange": "-0.0820443234701556",
+      "lfcSE": "0.205988323530365",
+      "stat": "-0.53754347546293",
+      "pvalue": "0.590892262622243",
+      "padj": "0.782170212283206"
+    },
+    {
+      "gene_id": "ENSG00000076513",
+      "baseMean": "6210.57643305943",
+      "log2FoldChange": "0.674691621712933",
+      "lfcSE": "0.0778806101500644",
+      "stat": "8.88027506458504",
+      "pvalue": "6.66952312232389E-19",
+      "padj": "3.76861740871514E-17"
+    },
+    {
+      "gene_id": "ENSG00000115594",
+      "baseMean": "11566.1722105579",
+      "log2FoldChange": "0.223306476699485",
+      "lfcSE": "0.127884928315326",
+      "stat": "1.93360189576514",
+      "pvalue": "0.053162094010049",
+      "padj": "0.159628960758032"
+    },
+    {
+      "gene_id": "ENSG00000179218",
+      "baseMean": "18280.6638862733",
+      "log2FoldChange": "-0.141412646310852",
+      "lfcSE": "0.140795896363008",
+      "stat": "-1.12559879745705",
+      "pvalue": "0.260335377342606",
+      "padj": "0.486639868469352"
+    },
+    {
+      "gene_id": "ENSG00000122545",
+      "baseMean": "8687.44062238725",
+      "log2FoldChange": "0.231381121163624",
+      "lfcSE": "0.0756076349834677",
+      "stat": "3.17475015001715",
+      "pvalue": "0.00149965567233621",
+      "padj": "0.00880896797099977"
+    },
+    {
+      "gene_id": "ENSG00000179994",
+      "baseMean": "7.595129067525",
+      "log2FoldChange": "0.0068452552123123",
+      "lfcSE": "0.282756764620539",
+      "stat": "0.0604104791882675",
+      "pvalue": "0.95182871271673",
+      "padj": "0.978174492150163"
+    },
+    {
+      "gene_id": "ENSG00000232527",
+      "baseMean": "303.691486572899",
+      "log2FoldChange": "-0.139238038736802",
+      "lfcSE": "0.126088768005301",
+      "stat": "-1.21704172402902",
+      "pvalue": "0.223588341328598",
+      "padj": "0.440612594222635"
+    },
+    {
+      "gene_id": "ENSG00000151136",
+      "baseMean": "19.5413434710164",
+      "log2FoldChange": "0.0802357935813713",
+      "lfcSE": "0.287699955137165",
+      "stat": "0.673765630957251",
+      "pvalue": "0.500460328625269",
+      "padj": "0.713426076308596"
+    },
+    {
+      "gene_id": "ENSG00000221890",
+      "baseMean": "104.263558191108",
+      "log2FoldChange": "0.0548002002733067",
+      "lfcSE": "0.165693435691115",
+      "stat": "0.389875440593875",
+      "pvalue": "0.696628655286528",
+      "padj": "0.851108189648989"
+    },
+    {
+      "gene_id": "ENSG00000138381",
+      "baseMean": "1035.77863985004",
+      "log2FoldChange": "0.187491083726332",
+      "lfcSE": "0.103341453969481",
+      "stat": "1.93379790418273",
+      "pvalue": "0.0531379805882791",
+      "padj": "0.15960461189535"
+    }
+  ],
+  "evidenceGenesMissing": []
+}

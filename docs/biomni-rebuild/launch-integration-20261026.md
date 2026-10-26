@@ -61,17 +61,31 @@ the Slurm receipt. The sanitized receipt and log are in
 [`locale-cutf8-postvalidation-20261026/`](evidence/locale-cutf8-postvalidation-20261026/);
 the machine-readable validation records the executed validator SHA-256.
 
-The cross-architecture report remains the prior result: 5 log2FC violations
-(maximum `1.0367308104997086e-5`) and 13,679 adjusted-p violations (maximum
-`2.2608009859759193e-6`); the x86 raw table was not available for a new
-recalculation. Keep both frozen thresholds unchanged. The next evidence-backed
-diagnostic is to retrieve the existing x86 baseline and candidate full tables,
-verify them against their recorded hashes, then compare per-gene intermediate
-columns (`baseMean`, Wald `stat`/`pvalue`, shrunken `log2FoldChange`, and
-`padj`) against the retained ARM table. This can locate the first divergence
-without another R run. Until those artifacts are available, the evidence rules
+The strict cross-architecture report still records 5 log2FC violations (maximum
+`1.0367308104997086e-5`) and 13,679 adjusted-p violations (maximum
+`2.2608009859759193e-6`); these counts and maxima are reused from the original
+full-table report, not recomputed here. Keep the frozen `1e-6` log2FC and
+`1e-12` adjusted-p thresholds unchanged.
+
+A read-only TAT column diagnostic verified the recorded x86 table identity
+(4,940,602 bytes; SHA-256
+`cfba29234b0f3b9943b0ce5d6556822e39580bcc3539af331cd50bb52809b82f`) and
+compared its compact summary with the local ARM table. Both contain 63,677
+unique gene IDs with matching gene-ID and `baseMean` normalized hashes. The
+first differing exported field in TSV header order is `log2FoldChange`; hashes
+also differ for `lfcSE`, `stat`, `pvalue` and `padj`. NA counts match in every
+column. Among the previously reported example genes, x86-minus-ARM log2FC is
+`-1.0367308105e-5` for `ENSG00000122545`; the padj delta is
+`1.571344215e-6` for `ENSG00000115594`. These selected rows illustrate the
+existing failure and are not a new all-row tolerance calculation.
+
+The compact diagnostic does not establish computational cause. If further
+localization is needed, retrieve the existing x86 full table by its recorded
+hash and compare every gene/column against ARM. Until then, the evidence rules
 out locale as the sole cause but does not distinguish architecture-specific
-floating-point behavior from compiled runtime/library differences.
+floating-point behavior from compiled runtime/library differences. Script,
+ARM/x86 summaries, sanitized TAT receipt and comparison JSON are preserved in
+[`column-diagnostic/`](evidence/locale-cutf8-postvalidation-20261026/column-diagnostic/).
 
 ## Validation scope
 
@@ -364,3 +378,39 @@ startup has yet been demonstrated. AppArmor is still unchanged.
 The final local Next production build and its TypeScript phase passed using
 Node22 on Windows with test-mode external-service suppression. It is not a
 deployed Linux release or an authenticated core-user-flow acceptance.
+
+## Follow-up cancellation and retry checks
+
+The data-summary SDK now explicitly disables implicit retries. Summary and
+revision requests receive the caller's cancellation signal, including ordinary
+chat POST and file-inspection routes. Revision requests reject redirects and
+retain their existing 20-second timeout through response-body parsing. User
+cancellation returns a stable error rather than a deterministic revision
+fallback. A concurrent, reviewed summary fix preserves known usage from a
+completed first attempt when its grounding repair fails; it does not estimate
+usage for the failed request. The pricing formula and wallet implementation
+remain unchanged, but the returned fee on that failure path is now retained.
+
+Local Node22 verification passed 38 model HTTP/cancellation/data-tool tests and
+TypeScript checking. The five leaf cancellation cases cover pre-cancelled requests, exactly one
+send on a retryable 503, cancellation during the SDK call, cancellation after
+headers, and a stalled revision body timing out without resending. An engine
+integration case additionally cancels the classifier and verifies there is no
+second model call or new analysis plan. Classifier/chat catches now propagate
+user cancellation rather than falling through to rule-based drafting. All provider
+responses were mocked; no external model was called. These checks postdate the
+earlier production build and Tianhe source snapshot. Logs are in
+`evidence/launch-integration-20261026/llm-optimization/cancellation-integration-tests.log`
+and `cancellation-tsc.log` in that directory.
+
+After integrating the concurrent known-usage preservation fix, all 11 summary
+usage/cancellation tests passed, including failed repair, successful repair,
+two rejected completions, missing usage, and cancellation during repair.
+The subsequent TypeScript check also passed; `summary-usage-tests.log` records
+this later scope. No production service or external model was used.
+
+Billing gaps remain: classifier/revision usage and earlier successful chat calls
+before a later failure are not consistently accounted for; cancellation still
+lacks durable recording of prior known usage. The Biomni ledger has not been reconciled with business
+wallet settlement. These are release blockers, not evidence of zero provider
+cost on failed or cancelled work.

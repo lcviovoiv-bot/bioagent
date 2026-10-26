@@ -1,0 +1,203 @@
+(node:25320) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:23824) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:23824) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:23824) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# Subtest: pre-cancelled summary and revision never send a request or expose the abort reason
+ok 1 - pre-cancelled summary and revision never send a request or expose the abort reason
+  ---
+  duration_ms: 1.9305
+  type: 'test'
+  ...
+# Subtest: summary sends once on retryable provider failure
+ok 2 - summary sends once on retryable provider failure
+  ---
+  duration_ms: 40.7566
+  type: 'test'
+  ...
+# Subtest: summary propagates cancellation during the SDK request without retrying
+ok 3 - summary propagates cancellation during the SDK request without retrying
+  ---
+  duration_ms: 1.5501
+  type: 'test'
+  ...
+# Subtest: revision cancellation remains connected after response headers
+ok 4 - revision cancellation remains connected after response headers
+  ---
+  duration_ms: 3.831
+  type: 'test'
+  ...
+# (node:23824) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: revision timeout covers a stalled response body and never resends
+ok 5 - revision timeout covers a stalled response body and never resends
+  ---
+  duration_ms: 1.2745
+  type: 'test'
+  ...
+# (node:12832) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:12832) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: content-only chat disables thinking only on the official DeepSeek endpoint
+ok 6 - content-only chat disables thinking only on the official DeepSeek endpoint
+  ---
+  duration_ms: 1.6605
+  type: 'test'
+  ...
+# Subtest: a final text answer may explicitly have null tool_calls
+ok 7 - a final text answer may explicitly have null tool_calls
+  ---
+  duration_ms: 2.6679
+  type: 'test'
+  ...
+# Subtest: only an explicit unsupported-tools 400 or 422 gets one tools-free fallback
+    # Subtest: 400 unsupported_tools
+    ok 1 - 400 unsupported_tools
+      ---
+      duration_ms: 0.7819
+      type: 'test'
+      ...
+    # Subtest: 422 unsupported tools parameter
+    ok 2 - 422 unsupported tools parameter
+      ---
+      duration_ms: 0.5027
+      type: 'test'
+      ...
+    1..2
+ok 8 - only an explicit unsupported-tools 400 or 422 gets one tools-free fallback
+  ---
+  duration_ms: 1.7078
+  type: 'test'
+  ...
+# Subtest: ordinary HTTP failures never resend and never expose provider body or key
+    # Subtest: ordinary 400
+    ok 1 - ordinary 400
+      ---
+      duration_ms: 0.8757
+      type: 'test'
+      ...
+    # Subtest: authentication 401
+    ok 2 - authentication 401
+      ---
+      duration_ms: 0.5308
+      type: 'test'
+      ...
+    # Subtest: authorization 403
+    ok 3 - authorization 403
+      ---
+      duration_ms: 0.3602
+      type: 'test'
+      ...
+    # Subtest: rate limit 429
+    ok 4 - rate limit 429
+      ---
+      duration_ms: 0.9848
+      type: 'test'
+      ...
+    # Subtest: server 500
+    ok 5 - server 500
+      ---
+      duration_ms: 0.4729
+      type: 'test'
+      ...
+    # Subtest: gateway 503
+    ok 6 - gateway 503
+      ---
+      duration_ms: 0.2788
+      type: 'test'
+      ...
+    1..6
+ok 9 - ordinary HTTP failures never resend and never expose provider body or key
+  ---
+  duration_ms: 5.0505
+  type: 'test'
+  ...
+# Subtest: timeout, abort and network failures do not retry
+    # Subtest: timeout
+    ok 1 - timeout
+      ---
+      duration_ms: 0.2128
+      type: 'test'
+      ...
+    # Subtest: network failure
+    ok 2 - network failure
+      ---
+      duration_ms: 0.1175
+      type: 'test'
+      ...
+    # Subtest: aborted before send
+    ok 3 - aborted before send
+      ---
+      duration_ms: 0.1741
+      type: 'test'
+      ...
+    # Subtest: abort after request starts
+    ok 4 - abort after request starts
+      ---
+      duration_ms: 6.0515
+      type: 'test'
+      ...
+    1..4
+ok 10 - timeout, abort and network failures do not retry
+  ---
+  duration_ms: 6.9971
+  type: 'test'
+  ...
+# Subtest: invalid JSON, choices and tool calls fail closed without retry
+    # Subtest: invalid JSON
+    ok 1 - invalid JSON
+      ---
+      duration_ms: 0.4922
+      type: 'test'
+      ...
+    # Subtest: missing choices
+    ok 2 - missing choices
+      ---
+      duration_ms: 0.2523
+      type: 'test'
+      ...
+    # Subtest: missing message
+    ok 3 - missing message
+      ---
+      duration_ms: 0.1853
+      type: 'test'
+      ...
+    # Subtest: malformed tool call
+    ok 4 - malformed tool call
+      ---
+      duration_ms: 0.2497
+      type: 'test'
+      ...
+    1..4
+ok 11 - invalid JSON, choices and tool calls fail closed without retry
+  ---
+  duration_ms: 1.4757
+  type: 'test'
+  ...
+# Subtest: request preserves model, messages and abort signal and rejects redirects
+ok 12 - request preserves model, messages and abort signal and rejects redirects
+  ---
+  duration_ms: 0.3819
+  type: 'test'
+  ...
+# Subtest: assistant tool-call response with null content and usage is accepted
+ok 13 - assistant tool-call response with null content and usage is accepted
+  ---
+  duration_ms: 0.288
+  type: 'test'
+  ...
+# (node:12832) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+1..13
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 710.7498

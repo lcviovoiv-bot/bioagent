@@ -75,6 +75,8 @@ jobs:
           tests/upload-preserve-bytes.test.ts tests/airway-significance.test.ts
           tests/hpc-agent-routes.test.ts
           tests/agent-model-http.test.ts
+          tests/agent-model-cancellation.test.ts
+          tests/data-summary-usage.test.ts
 
 # These are contract/integration checks with synthetic providers. They do not
 # certify deployed cgroup delegation, live paid inference, or scientific output.

@@ -1,5 +1,6 @@
 import { generateText } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
+import { AgentModelHttpError } from "@/lib/agent/model-http";
 import type { DataIssue, FileProfile } from "@/lib/data/profile";
 import { factsFromDataReport, guard, type Fact } from "@/lib/agent/grounding";
 
@@ -41,7 +42,8 @@ export async function summarizeDataReport(input: {
   profiles: FileProfile[];
   crossIssues: DataIssue[];
   readyFor: string[];
-}): Promise<DataSummary> {
+}, signal?: AbortSignal): Promise<DataSummary> {
+  if (signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
   const facts = {
     headline: input.headline,
     readyFor: input.readyFor,
@@ -78,6 +80,9 @@ export async function summarizeDataReport(input: {
     readyFor: input.readyFor,
   });
 
+  // Completed attempts remain billable even if the grounding repair fails.
+  let tokens = 0;
+  const violations: string[] = [];
   try {
     const provider = createOpenAI({
       apiKey: llmApiKey(),
@@ -86,15 +91,15 @@ export async function summarizeDataReport(input: {
     });
     const model = provider.chat(process.env.DEEPSEEK_MODEL || "deepseek-chat");
 
-    let tokens = 0;
     let repairHint: string | undefined;
-    const violations: string[] = [];
 
     // One repair attempt, then fall back. Two chances for the model to comply,
     // and a deterministic answer if it will not.
     for (let attempt = 0; attempt < 2; attempt++) {
       const result = await generateText({
         model,
+        maxRetries: 0,
+        abortSignal: signal,
         system: SYSTEM_PROMPT,
         messages: [
           { role: "user", content: JSON.stringify(facts) },
@@ -118,6 +123,14 @@ export async function summarizeDataReport(input: {
 
     return { reply: fallback, tokenFen: tokenFenFromUsage(tokens), grounded: false, violations };
   } catch {
-    return { reply: fallback, tokenFen: 0, grounded: true };
+    if (signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
+    return {
+      reply: fallback,
+      // A failed request provides no additional usage; retain only usage from
+      // completed attempts, without applying the estimate to an unknown send.
+      tokenFen: tokens > 0 ? tokenFenFromUsage(tokens) : 0,
+      grounded: violations.length === 0,
+      ...(violations.length ? { violations } : {}),
+    };
   }
 }

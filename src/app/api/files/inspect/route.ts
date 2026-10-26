@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   const llm =
     body.llm === false
       ? { reply: report.headline, tokenFen: 0 }
-      : await summarizeDataReport(report);
+      : await summarizeDataReport(report, req.signal);
 
   // Raw reads never reached this report before: a project holding only FASTQ
   // answered "nothing to inspect" and the assistant never proposed the FASTQ

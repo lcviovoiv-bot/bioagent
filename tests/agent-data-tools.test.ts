@@ -104,6 +104,31 @@ after(async () => {
 });
 
 describe("智生 data tools", () => {
+  it("cancelled classifier cannot fall through to a proposal or another model call", async (t) => {
+    const { prisma } = await import("../src/lib/db");
+    const { runZhisheng } = await import("../src/lib/agent/engine");
+    const beforePlans = await prisma.analysisPlan.count({ where: { userId: UID } });
+    const controller = new AbortController();
+    const previousKey = process.env.LLM_API_KEY;
+    const previousMode = process.env.BIOGENIUS_CHAT_LLM;
+    process.env.LLM_API_KEY = "synthetic";
+    process.env.BIOGENIUS_CHAT_LLM = "1";
+    t.after(() => {
+      if (previousKey === undefined) delete process.env.LLM_API_KEY; else process.env.LLM_API_KEY = previousKey;
+      if (previousMode === undefined) delete process.env.BIOGENIUS_CHAT_LLM; else process.env.BIOGENIUS_CHAT_LLM = previousMode;
+    });
+    let calls = 0;
+    t.mock.method(globalThis, "fetch", async () => {
+      calls++;
+      controller.abort(new Error("private reason"));
+      throw controller.signal.reason;
+    });
+    await assert.rejects(() => runZhisheng({ userId: UID, query: "请检查上传数据并分析差异基因", signal: controller.signal }),
+      { message: "agent_model_request_aborted" });
+    assert.equal(calls, 1);
+    assert.equal(await prisma.analysisPlan.count({ where: { userId: UID } }), beforePlans);
+  });
+
   it("lists same-named files separately by path", async () => {
     const { runDataTool } = await import("../src/lib/agent/data-tools");
     const out = await runDataTool("list_uploaded_files", "", { projectId: PID });

@@ -1,5 +1,5 @@
 import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
-import { agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
+import { AgentModelHttpError, agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
 import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
@@ -210,6 +210,7 @@ export async function runZhisheng(input: {
   decision: { action: DialogueDecision["action"]; family: DialogueDecision["family"]; missing: DialogueSlotId[]; source: DialogueDecision["source"] };
   clarificationState?: ClarificationState;
 }> {
+  if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
   const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
   let conv = input.conversationId
     ? await prisma.conversation.findFirst({ where: { id: input.conversationId, userId: input.userId } })
@@ -385,6 +386,7 @@ export async function runZhisheng(input: {
       reply = llm.reply;
       tokenFen = llm.tokenFen;
     } catch (e) {
+      if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
       console.error("[zhisheng] llm call failed; falling back to rule reply:", e instanceof Error ? e.message : e);
       reply = "";
     }
@@ -452,7 +454,7 @@ export async function runZhisheng(input: {
     } else {
       const report = wantsRawPipeline ? null : profiles.length ? projectDataReport(profiles) : null;
       if (report) {
-        const llm = await summarizeDataReport(report);
+        const llm = await summarizeDataReport(report, input.signal);
         reply = llm.reply;
         tokenFen += llm.tokenFen;
       }
@@ -610,7 +612,7 @@ export async function runZhisheng(input: {
     } else {
       // LLM-first revision (BioMaster "Revise plan" parity); deterministic rules
       // remain the fallback when no key is set or the model output is unusable.
-      const proposal = await diagnoseFailurePreferred(failedJob, { userHint: q });
+      const proposal = await diagnoseFailurePreferred(failedJob, { userHint: q, signal: input.signal });
       try {
         const pipe = getPipeline(proposal.pipelineId);
         const plan = await draftPlan({
@@ -1346,6 +1348,7 @@ async function requestDialogueDecision(
     if (typeof raw !== "string") return null;
     return parseModelDecision(raw, input);
   } catch {
+    if (signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
     return null;
   }
 }

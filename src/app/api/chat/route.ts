@@ -112,6 +112,7 @@ export async function POST(req: Request) {
     mode,
     planId: body.planId,
     billingRequest: req,
+    signal: req.signal,
   });
   return NextResponse.json(result);
 }

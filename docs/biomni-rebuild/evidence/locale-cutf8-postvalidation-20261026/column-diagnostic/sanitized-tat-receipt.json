@@ -1,0 +1,19 @@
+{
+  "invocationId": "inv-2ad7bw0sxe",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "execution": "read-only TAT command; no remote files written",
+  "inputFile": "airway_baseline_results.tsv",
+  "inputBytes": 4940602,
+  "inputSha256": "cfba29234b0f3b9943b0ce5d6556822e39580bcc3539af331cd50bb52809b82f",
+  "outputStatus": "ok",
+  "outputRows": 63677,
+  "outputUniqueGeneIds": 63677,
+  "scriptSha256": "611d2f53dae148c4239cebc1ac352ef0a565e9db985986e89d349f68b603180c",
+  "scriptStdoutUtf8Bytes": 3894,
+  "scriptStdoutSha256": "db625e8db7f7e7a217a35da07e5b97ce78379e5b85d37e96a54049a79648490e",
+  "localSavedX86SummarySha256": "f917a68bc4a4eeb340d42b541b599700eb6fa18a66440b2165967ee54b7420c9",
+  "armSummarySha256": "c82b03a665cd3af1b48817b3ab53c53d94844b73ef8ddfe8bf5713096f637678",
+  "comparisonSha256": "582ccad7f23c7cff6af072904741b4ec6fb8feecf23f55c3ee09a3d3d84551c9",
+  "remotePathRedaction": "The remote absolute path is omitted; it was verified against the approved path and expected file identity before invocation."
+}
