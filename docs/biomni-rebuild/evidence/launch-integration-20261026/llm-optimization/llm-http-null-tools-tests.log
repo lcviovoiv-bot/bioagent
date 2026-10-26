@@ -1,0 +1,168 @@
+(node:41872) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41924) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:40784) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:40784) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: content-only chat disables thinking only on the official DeepSeek endpoint
+ok 1 - content-only chat disables thinking only on the official DeepSeek endpoint
+  ---
+  duration_ms: 1.2955
+  type: 'test'
+  ...
+# Subtest: a final text answer may explicitly have null tool_calls
+ok 2 - a final text answer may explicitly have null tool_calls
+  ---
+  duration_ms: 2.1861
+  type: 'test'
+  ...
+# Subtest: only an explicit unsupported-tools 400 or 422 gets one tools-free fallback
+    # Subtest: 400 unsupported_tools
+    ok 1 - 400 unsupported_tools
+      ---
+      duration_ms: 0.8436
+      type: 'test'
+      ...
+    # Subtest: 422 unsupported tools parameter
+    ok 2 - 422 unsupported tools parameter
+      ---
+      duration_ms: 1.4104
+      type: 'test'
+      ...
+    1..2
+ok 3 - only an explicit unsupported-tools 400 or 422 gets one tools-free fallback
+  ---
+  duration_ms: 2.6869
+  type: 'test'
+  ...
+# Subtest: ordinary HTTP failures never resend and never expose provider body or key
+    # Subtest: ordinary 400
+    ok 1 - ordinary 400
+      ---
+      duration_ms: 0.7192
+      type: 'test'
+      ...
+    # Subtest: authentication 401
+    ok 2 - authentication 401
+      ---
+      duration_ms: 0.3405
+      type: 'test'
+      ...
+    # Subtest: authorization 403
+    ok 3 - authorization 403
+      ---
+      duration_ms: 0.5097
+      type: 'test'
+      ...
+    # Subtest: rate limit 429
+    ok 4 - rate limit 429
+      ---
+      duration_ms: 0.7294
+      type: 'test'
+      ...
+    # Subtest: server 500
+    ok 5 - server 500
+      ---
+      duration_ms: 0.3933
+      type: 'test'
+      ...
+    # Subtest: gateway 503
+    ok 6 - gateway 503
+      ---
+      duration_ms: 0.2426
+      type: 'test'
+      ...
+    1..6
+ok 4 - ordinary HTTP failures never resend and never expose provider body or key
+  ---
+  duration_ms: 3.7843
+  type: 'test'
+  ...
+# Subtest: timeout, abort and network failures do not retry
+    # Subtest: timeout
+    ok 1 - timeout
+      ---
+      duration_ms: 0.1917
+      type: 'test'
+      ...
+    # Subtest: network failure
+    ok 2 - network failure
+      ---
+      duration_ms: 0.1132
+      type: 'test'
+      ...
+    # Subtest: aborted before send
+    ok 3 - aborted before send
+      ---
+      duration_ms: 0.1554
+      type: 'test'
+      ...
+    # Subtest: abort after request starts
+    ok 4 - abort after request starts
+      ---
+      duration_ms: 6.1203
+      type: 'test'
+      ...
+    1..4
+ok 5 - timeout, abort and network failures do not retry
+  ---
+  duration_ms: 7.0523
+  type: 'test'
+  ...
+# Subtest: invalid JSON, choices and tool calls fail closed without retry
+    # Subtest: invalid JSON
+    ok 1 - invalid JSON
+      ---
+      duration_ms: 0.4447
+      type: 'test'
+      ...
+    # Subtest: missing choices
+    ok 2 - missing choices
+      ---
+      duration_ms: 0.2804
+      type: 'test'
+      ...
+    # Subtest: missing message
+    ok 3 - missing message
+      ---
+      duration_ms: 0.1901
+      type: 'test'
+      ...
+    # Subtest: malformed tool call
+    ok 4 - malformed tool call
+      ---
+      duration_ms: 0.232
+      type: 'test'
+      ...
+    1..4
+ok 6 - invalid JSON, choices and tool calls fail closed without retry
+  ---
+  duration_ms: 1.5477
+  type: 'test'
+  ...
+# Subtest: request preserves model, messages and abort signal and rejects redirects
+ok 7 - request preserves model, messages and abort signal and rejects redirects
+  ---
+  duration_ms: 0.3564
+  type: 'test'
+  ...
+# Subtest: assistant tool-call response with null content and usage is accepted
+ok 8 - assistant tool-call response with null content and usage is accepted
+  ---
+  duration_ms: 0.2624
+  type: 'test'
+  ...
+# (node:40784) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+1..8
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 504.2263

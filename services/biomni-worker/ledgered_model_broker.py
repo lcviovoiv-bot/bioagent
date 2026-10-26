@@ -35,10 +35,20 @@ class LedgeredModelBroker:
             raise model_broker.BrokerError(503, "broker_model_approval_mismatch")
         if prompt_validator is not None and not callable(prompt_validator):
             raise model_broker.BrokerError(503, "broker_tokenizer_unavailable")
+        try:
+            ledger.validate_registered_approval(approval)
+        except model_ledger.LedgerError as error:
+            raise self._public_ledger_error(error) from None
         self.ledger = ledger
         self.broker = broker
         self.approval = approval
         self.prompt_validator = prompt_validator
+
+    def authorize(self, capability: str) -> None:
+        try:
+            self.ledger.authorize(self.approval.run_id, self.approval.revision, capability)
+        except model_ledger.LedgerError as error:
+            raise self._public_ledger_error(error) from None
 
     def complete_for_run(self, run_id: str, revision: str, request_id: str,
                          capability: str, body: bytes) -> bytes:
@@ -137,6 +147,7 @@ class LedgeredModelBroker:
             "ledger_run_blocked": 409,
             "ledger_request_conflict": 409,
             "ledger_approval_immutable": 409,
+            "ledger_approval_mismatch": 503,
             "ledger_storage_unavailable": 503,
             "ledger_private_storage_unavailable": 503,
             "ledger_rate_unverified": 503,

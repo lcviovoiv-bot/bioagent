@@ -1,0 +1,1 @@
+This evidence records a corrected, independent read-only post-validation of the completed ARM C.UTF-8 experiment. It did not rerun R. The original Slurm job 6455133 remains FAILED (exit 20:0) due to the post-run counts-hash guard typo. The validator SHA-256 is recorded in the JSON; account paths are redacted from this copied log.

@@ -1,0 +1,6 @@
+{
+  "invocationId": "inv-0ad5pqgc0m",
+  "status": "FAILED",
+  "exitCode": 2,
+  "output": "approved_source_and_unit_hashes_verified\n/etc/systemd/system/tat_agent.service:7: PIDFile= references a path below legacy directory /var/run/, updating /var/run/tat_agent.pid → /run/tat_agent.pid; please update the unit file accordingly.\n"
+}

@@ -1,0 +1,18 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_biomni_migration.py -v
+EXIT_CODE: 0
+
+test_apply_twice_preserves_legacy_data (test_biomni_migration.MigrationTest.test_apply_twice_preserves_legacy_data) ... ok
+test_audit_rows_are_immutable_and_keys_are_unique_per_organization (test_biomni_migration.MigrationTest.test_audit_rows_are_immutable_and_keys_are_unique_per_organization) ... ok
+test_check_does_not_mutate (test_biomni_migration.MigrationTest.test_check_does_not_mutate) ... ok
+test_conflicting_table_rolls_back_all_new_tables (test_biomni_migration.MigrationTest.test_conflicting_table_rolls_back_all_new_tables) ... ok
+test_existing_audit_wrong_column_type_is_rejected (test_biomni_migration.MigrationTest.test_existing_audit_wrong_column_type_is_rejected) ... ok
+test_missing_database_is_not_created (test_biomni_migration.MigrationTest.test_missing_database_is_not_created) ... ok
+test_same_named_noop_trigger_rolls_back (test_biomni_migration.MigrationTest.test_same_named_noop_trigger_rolls_back) ... ok
+test_tenant_audit_does_not_require_admin_identity_and_survives_repeat (test_biomni_migration.MigrationTest.test_tenant_audit_does_not_require_admin_identity_and_survives_repeat) ... ok
+test_upgrades_existing_runtime_without_touching_rows (test_biomni_migration.MigrationTest.test_upgrades_existing_runtime_without_touching_rows) ... ok
+test_wrong_unique_index_is_rejected (test_biomni_migration.MigrationTest.test_wrong_unique_index_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.367s
+
+OK

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "helper": {
+    "file": "model-http-probe.mjs",
+    "sha256": "9d8ed92484c5f91eab080bc655f7d3f4d169d43901983718b9b6da7aa1e1bf6c",
+    "expectedReviewedSha256": "9d8ed92484c5f91eab080bc655f7d3f4d169d43901983718b9b6da7aa1e1bf6c"
+  },
+  "prepareScript": {
+    "sourceFile": "prepare-live-probe.py",
+    "originalSourceSha256": "6d6134369d6baac6ad0576f4d94234ddc9e79eb6e7a5fea379a13207baa1d698",
+    "storedFile": "prepare-live-probe.sanitized.py",
+    "storedSha256": "1587009d72de115633fcd7ce9934449338a136e71c3ee8249134b79c7688567c",
+    "redactions": [
+      "embedded machine-id digest removed",
+      "replaced with immediate fail-closed stop before secret-file reads"
+    ],
+    "credentialValuesIncluded": false,
+    "dotenvFilesIncluded": false
+  },
+  "runtimeNotes": "Preparation script is a fail-closed evidence copy and cannot run the probe. The exact original helper hash is recorded for audit; no API key, token, dotenv content, or machine-id digest is included."
+}

@@ -1,0 +1,12 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B /vol8/home/hnyy_lc/biomni-local-ci-a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977/tianhe-sdk-ledger-e2e.py --source-archive-sha256 a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977 --results /vol8/home/hnyy_lc/biomni-local-ci-a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977/results
+EXIT_CODE: 0
+
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+test_chatopenai_invokes_only_local_ledgered_fake_provider_and_closes_clients (__main__.RealSdkLocalBrokerTests.test_chatopenai_invokes_only_local_ledgered_fake_provider_and_closes_clients) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 19.362s
+
+OK
+
+SDK_E2E_RECEIPT={"details": {"async_client_close_count": 1, "base_url_host": "127.0.0.1", "journal_record_keys": ["payloadSha256", "requestId", "revision", "runId", "schema", "status"], "ledger_request_id_matches_journal": true, "ledger_status": "settled", "no_external_provider_call": true, "provider_calls": 1, "sdk_max_retries": 0, "source_archive_sha256": "a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977", "sync_client_close_count": 1}, "errors": 0, "failures": 0, "localhost_only": true, "no_model_provider_used": true, "platform": "linux", "python": "3.11.16 (main, Sep  2 2026, 23:41:26) [GCC 15.3.0]", "sdk_versions": {"httpx": "0.28.1", "langchain-core": "0.3.86", "langchain-openai": "0.3.35", "openai": "2.54.0"}, "source_archive_sha256": "a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977", "tests_run": 1}

@@ -1,0 +1,6 @@
+{
+  "invocationId": "inv-0ad6ns0v15",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "observation": "AppArmor emitted AUDIT userns_create transition from unconfined to unprivileged_userns; this result contains no DENIED event."
+}

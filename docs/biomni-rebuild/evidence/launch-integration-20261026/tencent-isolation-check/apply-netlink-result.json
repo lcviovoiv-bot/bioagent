@@ -1,0 +1,14 @@
+{
+  "invocationId": "inv-wad6k4g9x8",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "receipt": {
+    "status": "netlink_unit_installed_not_started",
+    "unitSha256": "1e6f92dc0978a4ed24f9163200dcf9384f6485894f160e87b901933e75c3546b",
+    "r2Preserved": true,
+    "r3Archived": true,
+    "sourceManifestUnchanged": true,
+    "apparmorChanged": false,
+    "productionChanged": false
+  }
+}

@@ -1,0 +1,423 @@
+{
+  "schema": 1,
+  "comparison_utc": "2026-10-26T11:11:37.220085+00:00",
+  "snapshot_archive_sha256": "a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977",
+  "snapshot_manifest_sha256": "cca6720d01fde6d99ddffd9fc808e9a0a821bbbe5ae11a6e13c5fc3c06b716d8",
+  "snapshot_parent_head": "c0465ef975e123a86ba91d752c3b85b80940b5e5",
+  "current_head": "c0465ef975e123a86ba91d752c3b85b80940b5e5",
+  "python_ci_totals": {
+    "tests": 347,
+    "passed": 343,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 4
+  },
+  "successful_python_suite_count": 32,
+  "tianhe_test_files_total": 31,
+  "tianhe_test_files_matching_current": 30,
+  "tianhe_test_file_mismatches": [
+    "tests/test_biomni_isolation_check.py"
+  ],
+  "tianhe_test_files": [
+    {
+      "path": "services/biomni-worker/test_rpc.py",
+      "status": "match",
+      "snapshot_bytes": 16241,
+      "snapshot_sha256": "edb005dbb419f52586b125cb81a7002995aad3ef5f91b3eb76e4cccf242bd671",
+      "current_bytes": 16241,
+      "current_sha256": "edb005dbb419f52586b125cb81a7002995aad3ef5f91b3eb76e4cccf242bd671"
+    },
+    {
+      "path": "tests/figure-publication.test.py",
+      "status": "match",
+      "snapshot_bytes": 1872,
+      "snapshot_sha256": "4e487759ba25b10e200f7e5fa694389b92b52499ea2616cd3c0e4a5bfea30f97",
+      "current_bytes": 1872,
+      "current_sha256": "4e487759ba25b10e200f7e5fa694389b92b52499ea2616cd3c0e4a5bfea30f97"
+    },
+    {
+      "path": "tests/hpc-agent.test.py",
+      "status": "match",
+      "snapshot_bytes": 21363,
+      "snapshot_sha256": "486a1e35a03210cec09d2f00e601026a12cfd2ce23a3347684174af5decb3f9b",
+      "current_bytes": 21363,
+      "current_sha256": "486a1e35a03210cec09d2f00e601026a12cfd2ce23a3347684174af5decb3f9b"
+    },
+    {
+      "path": "tests/test_a1_artifact_export.py",
+      "status": "match",
+      "snapshot_bytes": 7304,
+      "snapshot_sha256": "a96eb2968c30e8b6094402655422e0cb6f7c9e4da6e20f7cbb6121926cceb91a",
+      "current_bytes": 7304,
+      "current_sha256": "a96eb2968c30e8b6094402655422e0cb6f7c9e4da6e20f7cbb6121926cceb91a"
+    },
+    {
+      "path": "tests/test_a1_control_adapter.py",
+      "status": "match",
+      "snapshot_bytes": 12854,
+      "snapshot_sha256": "397573f609fd21c0a4179c13ae8a56e334538313ea9db4452b6093a89068e917",
+      "current_bytes": 12854,
+      "current_sha256": "397573f609fd21c0a4179c13ae8a56e334538313ea9db4452b6093a89068e917"
+    },
+    {
+      "path": "tests/test_a1_control_runner.py",
+      "status": "match",
+      "snapshot_bytes": 8965,
+      "snapshot_sha256": "dafec26019c2e3ac833afbe4f5fec2e9d329a7d130b286cecb81b1ce78fa6fd8",
+      "current_bytes": 8965,
+      "current_sha256": "dafec26019c2e3ac833afbe4f5fec2e9d329a7d130b286cecb81b1ce78fa6fd8"
+    },
+    {
+      "path": "tests/test_a1_execution_limits.py",
+      "status": "match",
+      "snapshot_bytes": 17956,
+      "snapshot_sha256": "74fdf0c4c997be5ffc56b2106aece60d412d4347c67676315bd52f92104df391",
+      "current_bytes": 17956,
+      "current_sha256": "74fdf0c4c997be5ffc56b2106aece60d412d4347c67676315bd52f92104df391"
+    },
+    {
+      "path": "tests/test_a1_r_runtime_config.py",
+      "status": "match",
+      "snapshot_bytes": 4497,
+      "snapshot_sha256": "0cf6984c46b10a136479ad9a0a2b771757bc58d16795c1aed9e22452108afce3",
+      "current_bytes": 4497,
+      "current_sha256": "0cf6984c46b10a136479ad9a0a2b771757bc58d16795c1aed9e22452108afce3"
+    },
+    {
+      "path": "tests/test_a1_sandbox_session.py",
+      "status": "match",
+      "snapshot_bytes": 9706,
+      "snapshot_sha256": "528842edbb8a274ded8760fc6be5aaeae7457aeaee42b0f92cd18fa8b34054c1",
+      "current_bytes": 9706,
+      "current_sha256": "528842edbb8a274ded8760fc6be5aaeae7457aeaee42b0f92cd18fa8b34054c1"
+    },
+    {
+      "path": "tests/test_airway_combined_acceptance.py",
+      "status": "match",
+      "snapshot_bytes": 4143,
+      "snapshot_sha256": "a085d9af42ded96d9e9ebcf9221e515965e09992a162fb8b8955613b39068717",
+      "current_bytes": 4143,
+      "current_sha256": "a085d9af42ded96d9e9ebcf9221e515965e09992a162fb8b8955613b39068717"
+    },
+    {
+      "path": "tests/test_airway_full_comparison.py",
+      "status": "match",
+      "snapshot_bytes": 1302,
+      "snapshot_sha256": "bc09a4e284f4287fc82669fc90acd0d122cc620ed28d7d800372812cec715fe7",
+      "current_bytes": 1302,
+      "current_sha256": "bc09a4e284f4287fc82669fc90acd0d122cc620ed28d7d800372812cec715fe7"
+    },
+    {
+      "path": "tests/test_airway_input_inventory.py",
+      "status": "match",
+      "snapshot_bytes": 48561,
+      "snapshot_sha256": "d45ef034218cb4099434faacb46672354b9c5b28c71c499fd1995623a23815c5",
+      "current_bytes": 48561,
+      "current_sha256": "d45ef034218cb4099434faacb46672354b9c5b28c71c499fd1995623a23815c5"
+    },
+    {
+      "path": "tests/test_airway_scientific_acceptance.py",
+      "status": "match",
+      "snapshot_bytes": 8843,
+      "snapshot_sha256": "c4317489795e00d64064f2f66ebfef5369daf988975b25c0d7fecbb6e596e3b1",
+      "current_bytes": 8843,
+      "current_sha256": "c4317489795e00d64064f2f66ebfef5369daf988975b25c0d7fecbb6e596e3b1"
+    },
+    {
+      "path": "tests/test_biomni_isolation_check.py",
+      "status": "mismatch",
+      "snapshot_bytes": 4426,
+      "snapshot_sha256": "c1747cb954c90005775e24794a582cd10ab2e26aebdbea5add6e9f7097619f0c",
+      "current_bytes": 4649,
+      "current_sha256": "8255287e4e15191b5cb02ff9c5f857d7313e42836b565e044ddd61310c069435"
+    },
+    {
+      "path": "tests/test_biomni_migration.py",
+      "status": "match",
+      "snapshot_bytes": 6408,
+      "snapshot_sha256": "7609fd88167ad822daed377b3fb7632e468962f2cd72732dd1779ed31fe73154",
+      "current_bytes": 6408,
+      "current_sha256": "7609fd88167ad822daed377b3fb7632e468962f2cd72732dd1779ed31fe73154"
+    },
+    {
+      "path": "tests/test_ci_owned_postgres.py",
+      "status": "match",
+      "snapshot_bytes": 11377,
+      "snapshot_sha256": "99a73cbe5582d4403bfa2fcc64b3281fa0d2064af4d604354ac6ff6b74542dca",
+      "current_bytes": 11377,
+      "current_sha256": "99a73cbe5582d4403bfa2fcc64b3281fa0d2064af4d604354ac6ff6b74542dca"
+    },
+    {
+      "path": "tests/test_input_vault.py",
+      "status": "match",
+      "snapshot_bytes": 7806,
+      "snapshot_sha256": "05ae497a87fe1d8f40647daf419a1120ac3b0ddbe885f2eaae3dc578f12b5043",
+      "current_bytes": 7806,
+      "current_sha256": "05ae497a87fe1d8f40647daf419a1120ac3b0ddbe885f2eaae3dc578f12b5043"
+    },
+    {
+      "path": "tests/test_ledgered_model_broker.py",
+      "status": "match",
+      "snapshot_bytes": 8958,
+      "snapshot_sha256": "80fabc81fc9491ee0d52d93fdcfc6d7eff607e4dbf85843d255beed10f0f9805",
+      "current_bytes": 8958,
+      "current_sha256": "80fabc81fc9491ee0d52d93fdcfc6d7eff607e4dbf85843d255beed10f0f9805"
+    },
+    {
+      "path": "tests/test_model_broker.py",
+      "status": "match",
+      "snapshot_bytes": 13609,
+      "snapshot_sha256": "a263637515f8beea8844ded5b167c36f004816094d1266abcdb0df767b572afb",
+      "current_bytes": 13609,
+      "current_sha256": "a263637515f8beea8844ded5b167c36f004816094d1266abcdb0df767b572afb"
+    },
+    {
+      "path": "tests/test_model_broker_http_ledger.py",
+      "status": "match",
+      "snapshot_bytes": 21084,
+      "snapshot_sha256": "e4db52765b567f1c8246f54b6b6ea34844269596eb2e32b23519d8d8e86b5837",
+      "current_bytes": 21084,
+      "current_sha256": "e4db52765b567f1c8246f54b6b6ea34844269596eb2e32b23519d8d8e86b5837"
+    },
+    {
+      "path": "tests/test_model_ledger.py",
+      "status": "match",
+      "snapshot_bytes": 10589,
+      "snapshot_sha256": "b47e759d08062eca4530f9fd69c77b523dfdf165cb87827a1c8b73ac02b7869e",
+      "current_bytes": 10589,
+      "current_sha256": "b47e759d08062eca4530f9fd69c77b523dfdf165cb87827a1c8b73ac02b7869e"
+    },
+    {
+      "path": "tests/test_model_request_journal.py",
+      "status": "match",
+      "snapshot_bytes": 10431,
+      "snapshot_sha256": "4f1aa80bf4faa948cd383742b497f1027c4099a6fe8e4177c979257276b34576",
+      "current_bytes": 10431,
+      "current_sha256": "4f1aa80bf4faa948cd383742b497f1027c4099a6fe8e4177c979257276b34576"
+    },
+    {
+      "path": "tests/test_notification_migration.py",
+      "status": "match",
+      "snapshot_bytes": 8643,
+      "snapshot_sha256": "e8143096418eee4b3b28915ce98493ae2e9741d0b726ac94345999cff3c24ebc",
+      "current_bytes": 8643,
+      "current_sha256": "e8143096418eee4b3b28915ce98493ae2e9741d0b726ac94345999cff3c24ebc"
+    },
+    {
+      "path": "tests/test_official_compute_source.py",
+      "status": "match",
+      "snapshot_bytes": 8875,
+      "snapshot_sha256": "e0ba7f708ccbdc0fda11fdd1cadef73ab3c1743b1d294e5ef3d1b20d03277df7",
+      "current_bytes": 8875,
+      "current_sha256": "e0ba7f708ccbdc0fda11fdd1cadef73ab3c1743b1d294e5ef3d1b20d03277df7"
+    },
+    {
+      "path": "tests/test_official_source_projection.py",
+      "status": "match",
+      "snapshot_bytes": 4446,
+      "snapshot_sha256": "478e72c49974ebf1584cd8eb4acf91ea0fea1c42c5cae207b958f8342c17b94f",
+      "current_bytes": 4446,
+      "current_sha256": "478e72c49974ebf1584cd8eb4acf91ea0fea1c42c5cae207b958f8342c17b94f"
+    },
+    {
+      "path": "tests/test_organization_reservation_migration.py",
+      "status": "match",
+      "snapshot_bytes": 12156,
+      "snapshot_sha256": "14573c753b30ce62bdbac58d6b245e9cd5723267d9dc4b7f8a78e3937efe90b3",
+      "current_bytes": 12156,
+      "current_sha256": "14573c753b30ce62bdbac58d6b245e9cd5723267d9dc4b7f8a78e3937efe90b3"
+    },
+    {
+      "path": "tests/test_sandbox_backend.py",
+      "status": "match",
+      "snapshot_bytes": 10188,
+      "snapshot_sha256": "2c7331fedff93ed27075ff4db3945b7678a8bfdd4b50171dac84fd4c7ee500d9",
+      "current_bytes": 10188,
+      "current_sha256": "2c7331fedff93ed27075ff4db3945b7678a8bfdd4b50171dac84fd4c7ee500d9"
+    },
+    {
+      "path": "tests/test_sandbox_rpc.py",
+      "status": "match",
+      "snapshot_bytes": 13080,
+      "snapshot_sha256": "926716d86df6dc0e8aa579d22c4f558488ea5e00d432117a79df28e71d7ac9d9",
+      "current_bytes": 13080,
+      "current_sha256": "926716d86df6dc0e8aa579d22c4f558488ea5e00d432117a79df28e71d7ac9d9"
+    },
+    {
+      "path": "tests/test_scientific_data.py",
+      "status": "match",
+      "snapshot_bytes": 5300,
+      "snapshot_sha256": "d9d16ebf1eff199906e0ecd5e3c48edc2aef338db118c384a5ce57664e760ae8",
+      "current_bytes": 5300,
+      "current_sha256": "d9d16ebf1eff199906e0ecd5e3c48edc2aef338db118c384a5ce57664e760ae8"
+    },
+    {
+      "path": "tests/test_scientific_rpc.py",
+      "status": "match",
+      "snapshot_bytes": 8715,
+      "snapshot_sha256": "162f55e3c7c246541c51f6b79956164f26509dd7b2a7de783887a8ebf243a669",
+      "current_bytes": 8715,
+      "current_sha256": "162f55e3c7c246541c51f6b79956164f26509dd7b2a7de783887a8ebf243a669"
+    },
+    {
+      "path": "tests/test_v49_model_credential.py",
+      "status": "match",
+      "snapshot_bytes": 2218,
+      "snapshot_sha256": "b18190e338a383fd0098cd8d9ffca97eb63e8444e23313059b65284f8c502af3",
+      "current_bytes": 2218,
+      "current_sha256": "b18190e338a383fd0098cd8d9ffca97eb63e8444e23313059b65284f8c502af3"
+    }
+  ],
+  "later_local_static_test": {
+    "path": "tests/test_biomni_isolation_check.py",
+    "reason": "Updated after the a921 snapshot to assert the exact RestrictAddressFamilies set, including AF_NETLINK. This later test change was not present in the Tianhe run.",
+    "tests": 6,
+    "passed": 6,
+    "source": "parent reported local test result; not rerun during evidence copy."
+  },
+  "worker_python_files_total": 16,
+  "worker_python_files_matching_current": 16,
+  "worker_python_files": [
+    {
+      "path": "services/biomni-worker/a1_control_adapter.py",
+      "status": "match",
+      "snapshot_bytes": 12717,
+      "snapshot_sha256": "1c36d194b7e3b1d2ed929fbaddd2849eca6350cce4e1033dacca38348cb8150c",
+      "current_bytes": 12717,
+      "current_sha256": "1c36d194b7e3b1d2ed929fbaddd2849eca6350cce4e1033dacca38348cb8150c"
+    },
+    {
+      "path": "services/biomni-worker/a1_control_main.py",
+      "status": "match",
+      "snapshot_bytes": 10895,
+      "snapshot_sha256": "c7e1d89c5824e0b54b4633c76700859f8f8336886301901dcbb02c50dc020e98",
+      "current_bytes": 10895,
+      "current_sha256": "c7e1d89c5824e0b54b4633c76700859f8f8336886301901dcbb02c50dc020e98"
+    },
+    {
+      "path": "services/biomni-worker/a1_control_runner.py",
+      "status": "match",
+      "snapshot_bytes": 27151,
+      "snapshot_sha256": "a62a082b059051564af89c2f9d20feff6a9a0e7cc56085ace32d5a9614e98403",
+      "current_bytes": 27151,
+      "current_sha256": "a62a082b059051564af89c2f9d20feff6a9a0e7cc56085ace32d5a9614e98403"
+    },
+    {
+      "path": "services/biomni-worker/a1_executor.py",
+      "status": "match",
+      "snapshot_bytes": 6418,
+      "snapshot_sha256": "b15ca6eb1805175261d5892b526bdbc74126933ed011df77c26bc9f6cd031a6f",
+      "current_bytes": 6418,
+      "current_sha256": "b15ca6eb1805175261d5892b526bdbc74126933ed011df77c26bc9f6cd031a6f"
+    },
+    {
+      "path": "services/biomni-worker/a1_sandbox_payload.py",
+      "status": "match",
+      "snapshot_bytes": 12980,
+      "snapshot_sha256": "47b23d6c7cd5265f1a49b21d13b1a720e17fc28fc1ca25069200b00f6e994400",
+      "current_bytes": 12980,
+      "current_sha256": "47b23d6c7cd5265f1a49b21d13b1a720e17fc28fc1ca25069200b00f6e994400"
+    },
+    {
+      "path": "services/biomni-worker/a1_sandbox_session.py",
+      "status": "match",
+      "snapshot_bytes": 38333,
+      "snapshot_sha256": "d080acf734002a8618372af0a111a8f9ee571224824e9b586ccbf2eac252f278",
+      "current_bytes": 38333,
+      "current_sha256": "d080acf734002a8618372af0a111a8f9ee571224824e9b586ccbf2eac252f278"
+    },
+    {
+      "path": "services/biomni-worker/input_vault.py",
+      "status": "match",
+      "snapshot_bytes": 23499,
+      "snapshot_sha256": "d25f072c75f349c8b67202e1c1f4746952c06e043e64d286ddf16e9d1b821164",
+      "current_bytes": 23499,
+      "current_sha256": "d25f072c75f349c8b67202e1c1f4746952c06e043e64d286ddf16e9d1b821164"
+    },
+    {
+      "path": "services/biomni-worker/ledgered_model_broker.py",
+      "status": "match",
+      "snapshot_bytes": 7695,
+      "snapshot_sha256": "025de2a4c3011c8525c1022f06495748dea78f72f90ea147b942a1f85b4794ab",
+      "current_bytes": 7695,
+      "current_sha256": "025de2a4c3011c8525c1022f06495748dea78f72f90ea147b942a1f85b4794ab"
+    },
+    {
+      "path": "services/biomni-worker/model_broker.py",
+      "status": "match",
+      "snapshot_bytes": 21531,
+      "snapshot_sha256": "fefd4811c1bcbb2bb8ba0ba4807034a6405773677fb3569785d8dd9c6282e142",
+      "current_bytes": 21531,
+      "current_sha256": "fefd4811c1bcbb2bb8ba0ba4807034a6405773677fb3569785d8dd9c6282e142"
+    },
+    {
+      "path": "services/biomni-worker/model_ledger.py",
+      "status": "match",
+      "snapshot_bytes": 29363,
+      "snapshot_sha256": "a882658796715bc8dbca68f163adcfb1bda98c4279ef6767d685fbac0c4723bb",
+      "current_bytes": 29363,
+      "current_sha256": "a882658796715bc8dbca68f163adcfb1bda98c4279ef6767d685fbac0c4723bb"
+    },
+    {
+      "path": "services/biomni-worker/model_request_journal.py",
+      "status": "match",
+      "snapshot_bytes": 4320,
+      "snapshot_sha256": "e9f4dbc22801ee046cff13f1e0ac1f95f4cfb68ed03ac852cdcd75f5f5dcbe4b",
+      "current_bytes": 4320,
+      "current_sha256": "e9f4dbc22801ee046cff13f1e0ac1f95f4cfb68ed03ac852cdcd75f5f5dcbe4b"
+    },
+    {
+      "path": "services/biomni-worker/reviewed_tool.py",
+      "status": "match",
+      "snapshot_bytes": 6339,
+      "snapshot_sha256": "b8f306509ee0b9a61d17b3dbcee18d8ffef00ed3289f2b0135f70968949dfd19",
+      "current_bytes": 6339,
+      "current_sha256": "b8f306509ee0b9a61d17b3dbcee18d8ffef00ed3289f2b0135f70968949dfd19"
+    },
+    {
+      "path": "services/biomni-worker/rpc_server.py",
+      "status": "match",
+      "snapshot_bytes": 60371,
+      "snapshot_sha256": "e911342d80bba2709b79846d1568cb58bf2003a3fa176c8edb8caed9923b65a6",
+      "current_bytes": 60371,
+      "current_sha256": "e911342d80bba2709b79846d1568cb58bf2003a3fa176c8edb8caed9923b65a6"
+    },
+    {
+      "path": "services/biomni-worker/sandbox_backend.py",
+      "status": "match",
+      "snapshot_bytes": 22953,
+      "snapshot_sha256": "3b0eb03780d789ae42d03a08fa1601f7fce3782ba121f053812d221ab80c286f",
+      "current_bytes": 22953,
+      "current_sha256": "3b0eb03780d789ae42d03a08fa1601f7fce3782ba121f053812d221ab80c286f"
+    },
+    {
+      "path": "services/biomni-worker/scientific_data.py",
+      "status": "match",
+      "snapshot_bytes": 9933,
+      "snapshot_sha256": "82dd4f70c39af5edaa5971a873e91454c76fe3efb5791c61793489c5c872ac69",
+      "current_bytes": 9933,
+      "current_sha256": "82dd4f70c39af5edaa5971a873e91454c76fe3efb5791c61793489c5c872ac69"
+    },
+    {
+      "path": "services/biomni-worker/test_rpc.py",
+      "status": "match",
+      "snapshot_bytes": 16241,
+      "snapshot_sha256": "edb005dbb419f52586b125cb81a7002995aad3ef5f91b3eb76e4cccf242bd671",
+      "current_bytes": 16241,
+      "current_sha256": "edb005dbb419f52586b125cb81a7002995aad3ef5f91b3eb76e4cccf242bd671"
+    }
+  ],
+  "source_lock_files": [
+    {
+      "path": "services/biomni-worker/SOURCE.lock.json",
+      "status": "match",
+      "snapshot_bytes": 26332,
+      "snapshot_sha256": "9ae6b59c225ae75589955b5268696ca4003de6db56ccff50e746912c452f290c",
+      "current_bytes": 26332,
+      "current_sha256": "9ae6b59c225ae75589955b5268696ca4003de6db56ccff50e746912c452f290c"
+    }
+  ],
+  "all_worker_python_unchanged": true,
+  "all_source_lock_unchanged": true,
+  "typescript_coverage_note": "This Python snapshot comparison does not validate subsequent TypeScript/JavaScript model HTTP changes."
+}

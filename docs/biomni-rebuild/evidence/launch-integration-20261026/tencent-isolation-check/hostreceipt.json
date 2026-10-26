@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "target": {
+    "instanceId": "lhins-qjfyga9u",
+    "region": "ap-shanghai"
+  },
+  "evidenceSource": "sanitized view of host-facts.json and host-followup.json; raw machine-id and its digest omitted",
+  "identityBindingVerified": false,
+  "host": {
+    "rc": 0,
+    "out": "VM-0-16-ubuntu"
+  },
+  "systemd": {
+    "rc": 0,
+    "out": "systemd 255 (255.4-1ubuntu8.15)\n+PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 -PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD -BPF_FRAMEWORK -XKBCOMMON +UTMP +SYSVINIT default-hierarchy=unified"
+  },
+  "cgroup": {
+    "controllers": "cpuset cpu io memory hugetlb pids rdma misc",
+    "subtreeControl": "cpuset cpu io memory hugetlb pids rdma misc",
+    "cgroupV2": true,
+    "systemSliceKill": true
+  },
+  "bwrap": {
+    "meta": {
+      "exists": true,
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755",
+      "size": 72160,
+      "sha256": "e318903862396f96de3df57264e0158682b952fd3fb53ac23d876413e7b30f71",
+      "symlink": false
+    },
+    "version": {
+      "rc": 0,
+      "out": "bubblewrap 0.9.0"
+    }
+  },
+  "memory": {
+    "meminfo": {
+      "MemTotal": "        2014876 kB",
+      "MemAvailable": "    1339784 kB",
+      "SwapTotal": "       4132856 kB",
+      "SwapFree": "        3486860 kB"
+    },
+    "loadavg": "0.08 0.06 0.01 2/434 1274690",
+    "df_opt": {
+      "rc": 0,
+      "out": "Filesystem     1024-blocks     Used Available Capacity Mounted on\n/dev/vda2         41168220 33303832   6065696      85% /"
+    },
+    "df_inode": {
+      "rc": 0,
+      "out": "Filesystem      Inodes  IUsed   IFree IUse% Mounted on\n/dev/vda2      2621440 432250 2189190   17% /"
+    }
+  },
+  "runtime": {
+    "path": {
+      "exists": true,
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755",
+      "size": 4096,
+      "sha256": null,
+      "symlink": false
+    },
+    "python": {
+      "exists": true,
+      "uid": 0,
+      "gid": 0,
+      "mode": "0o755",
+      "size": 8020928,
+      "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "symlink": false
+    },
+    "version": {
+      "rc": 0,
+      "out": "Python 3.12.3"
+    },
+    "packages": {
+      "rc": 0,
+      "out": "BioPython=1.88\nnumpy=2.1.0"
+    },
+    "tree_counts": {
+      "files": 15864,
+      "dirs": 1783,
+      "symlinks": 1,
+      "group_or_other_writable": 1,
+      "secret_named_files": 50
+    }
+  },
+  "apparmor": {
+    "enabled": "Y",
+    "usernsRestrict": "1",
+    "parser": {
+      "rc": 0,
+      "out": "AppArmor parser version 4.0.1\nCopyright (C) 1999-2008 Novell Inc.\nCopyright 2009-2018 Canonical Ltd."
+    }
+  },
+  "probe": {
+    "status": "blocked",
+    "errorCode": "sandbox_tool_failed",
+    "leftoverRunCgroups": [],
+    "providerCalls": 0,
+    "rCalls": 0,
+    "networkCalls": 0,
+    "note": "Unit start failed; post-check confirmed the check cgroup was removed. The captured AppArmor event is AUDIT transitioning; no DENIED evidence was observed. No AppArmor policy was changed."
+  },
+  "r3": {
+    "stage": "r3_two_files_staged_and_hash_verified",
+    "manifestSha256": "f0ca4a5e78e1f34490dcce0ad58ad4ccd145a7f3e16591804cfb240139dc27e6",
+    "startStatus": "blocked",
+    "errorCode": "sandbox_tool_failed",
+    "stderr": "bwrap: loopback: Failed to create NETLINK_ROUTE socket: Address family not supported by protocol",
+    "unitRestrictAddressFamilies": "AF_UNIX",
+    "unitSha256": "b329e34e3194e4651dd16383f0479b659ec88258e7d747a41e8e7662df3f4800",
+    "cgroupCleanupVerified": true,
+    "leftoverRunCgroups": 0,
+    "apparmorChanged": false,
+    "productionChanged": false
+  },
+  "nextChange": {
+    "proposal": "AppArmor follow-up by reviewer",
+    "status": "pending_reviewer_proposal",
+    "approved": false,
+    "applied": false
+  },
+  "latestDiagnosticUnit": {
+    "state": "failed_after_start_attempt",
+    "restrictAddressFamilies": "AF_NETLINK AF_UNIX",
+    "sha256": "1e6f92dc0978a4ed24f9163200dcf9384f6485894f160e87b901933e75c3546b",
+    "startError": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+    "cgroupCleanupVerified": true,
+    "leftoverRunCgroups": 0
+  },
+  "netlinkChange": {
+    "userApproved": true,
+    "stagedAndApplied": true,
+    "r2Preserved": true,
+    "r3Archived": true,
+    "productionChanged": false,
+    "apparmorChanged": false,
+    "unitSha256": "1e6f92dc0978a4ed24f9163200dcf9384f6485894f160e87b901933e75c3546b",
+    "diffSha256": "0f55a523e14271b6866ad2fceeea4cc03326f4d22354385db417ef8c0f73ad58"
+  }
+}

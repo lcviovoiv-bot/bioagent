@@ -18,6 +18,7 @@ from a1_executor import verify_source_lock
 from a1_control_adapter import configure_agent_execution, create_broker_llm, A1ControlError
 from a1_sandbox_session import A1SandboxSession, SessionConfig, SessionError
 from sandbox_backend import SandboxConfig
+from model_request_journal import ModelRequestJournal
 
 
 def execute(request: dict) -> dict:
@@ -68,70 +69,74 @@ def execute(request: dict) -> dict:
     sys.modules['biomni'] = package
     spec.loader.exec_module(package)
     import biomni.agent.a1 as module
-    llm = create_broker_llm(Path(request['brokerClientConfig']))
-    module.get_llm = lambda *args, **kwargs: llm
-    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        # Explicit placeholder is not a provider key or broker token. Model
-        # factory above holds the sole broker client, and bypasses provider env.
-        agent = module.A1(path=str(work / 'agent'), llm='broker-controlled', source='Custom',
-                          api_key='BROKER_CLIENT_ONLY', base_url='http://127.0.0.1',
-                          use_tool_retriever=False, expected_data_lake_files=[], commercial_mode=True,
-                          timeout_seconds=request['timeoutSeconds'])
-    session = A1SandboxSession(config, budget, request['runId'])
-    try:
-        counter = configure_agent_execution(agent, session, budget['maxToolCalls'])
-        # This mode is bounded to the approved source tools, not every upstream
-        # catalog entry. Arbitrary code remains isolated, with no network/data
-        # mounts. A general catalog/input/artifact mode needs separate approval.
-        allowed = set(request.get('approvedTools', []))
-        if not allowed <= {'find_restriction_sites', 'pcr_simple'}:
-            raise A1ControlError('a1_approved_tools_invalid')
-        agent.module2api = {name: [tool for tool in tools if tool.get('name') in allowed]
-                            for name, tools in agent.module2api.items()}
-        agent.module2api = {name: tools for name, tools in agent.module2api.items() if tools}
-        # The acceptance runtime does not contain the upstream project's whole
-        # software/data lake. Do not advertise unavailable libraries or inject
-        # an unbounded global know-how catalog into a bounded broker request.
-        agent.library_content_dict = {name: value for name, value in agent.library_content_dict.items()
-                                      if name.lower() in {'biopython', 'numpy'}}
-        agent.know_how_loader.documents = {}
-        from biomni.tool.tool_registry import ToolRegistry
-        agent.tool_registry = ToolRegistry(agent.module2api)
-        # __init__ already built a graph using the original catalog. Rebuild
-        # it after applying the approved catalog, before any model invocation.
+    from a1_control_adapter import load_broker_client_config
+    broker_config = load_broker_client_config(Path(request['brokerClientConfig']))
+    journal = ModelRequestJournal(work / 'model-requests', request['runId'], request['revision'],
+                                  broker_config.base_url.rstrip('/') + '/chat/completions')
+    with create_broker_llm(Path(request['brokerClientConfig']), journal=journal) as llm:
+        module.get_llm = lambda *args, **kwargs: llm
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            agent.configure()
-        input_hint = ''.join(f"\nApproved read-only input: /inputs/{alias} (sha256 {digest})" for alias, (_path, digest) in sorted(approved_inputs.items()))
-        r_hint = ('\nAn operator-provisioned R runtime is available as BIOMNI_RSCRIPT. Only its preinstalled packages are available. '
-                  'Do not install packages or attempt network access.' if rscript is not None else '\nR execution is unavailable in this session.')
-        output_files = request.get('outputFiles', [])
-        if not isinstance(output_files, list) or len(output_files) > 16:
-            raise A1ControlError('a1_output_manifest_invalid')
-        from a1_sandbox_session import _validated_artifact_names
+            # Explicit placeholder is not a provider key or broker token. Model
+            # factory above holds the sole broker client, and bypasses provider env.
+            agent = module.A1(path=str(work / 'agent'), llm='broker-controlled', source='Custom',
+                              api_key='BROKER_CLIENT_ONLY', base_url='http://127.0.0.1',
+                              use_tool_retriever=False, expected_data_lake_files=[], commercial_mode=True,
+                              timeout_seconds=request['timeoutSeconds'])
+        session = A1SandboxSession(config, budget, request['runId'])
         try:
-            output_files = _validated_artifact_names(output_files) if output_files else []
-        except SessionError:
-            raise A1ControlError('a1_output_manifest_invalid') from None
-        output_hint = ('\nCreate each approved output artifact in /work with exactly these filenames: '
-                       + json.dumps(output_files, ensure_ascii=False) + '. Do not claim an artifact exists unless it was written there.') if output_files else ''
-        bounded_goal = goal + input_hint + output_hint + r_hint + '\nExecution environment: code runs only in an isolated /work directory. Approved inputs, if listed above, are sealed read-only under /inputs. No network, host home or credentials. Do not invent input files. Return the observed result; use at least one execution block when computation is requested.'
-        # Never echo model text, generated code or agent diagnostics into the
-        # trusted runner's result channel. Only the final JSON below is emitted.
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            _logs, answer = agent.go(bounded_goal)
-        text = answer if isinstance(answer, str) else str(answer)
-        if len(text.encode('utf-8')) > 500_000:
-            raise A1ControlError('a1_result_too_large')
-        calls = counter.calls_used
-        export_dir = work / 'exports'
-        if output_files:
-            export_dir.mkdir(mode=0o700)
-            os.chmod(export_dir, 0o700)
-        exported = session.export_artifacts(output_files, export_dir) if output_files else {'artifacts': []}
-        artifacts = [{key: item[key] for key in ('name', 'mime', 'size', 'sha256', 'path')} for item in exported['artifacts']]
-    finally:
-        # A failed proof propagates, so no final result can precede cleanup.
-        session.close()
+            counter = configure_agent_execution(agent, session, budget['maxToolCalls'])
+            # This mode is bounded to the approved source tools, not every upstream
+            # catalog entry. Arbitrary code remains isolated, with no network/data
+            # mounts. A general catalog/input/artifact mode needs separate approval.
+            allowed = set(request.get('approvedTools', []))
+            if not allowed <= {'find_restriction_sites', 'pcr_simple'}:
+                raise A1ControlError('a1_approved_tools_invalid')
+            agent.module2api = {name: [tool for tool in tools if tool.get('name') in allowed]
+                                for name, tools in agent.module2api.items()}
+            agent.module2api = {name: tools for name, tools in agent.module2api.items() if tools}
+            # The acceptance runtime does not contain the upstream project's whole
+            # software/data lake. Do not advertise unavailable libraries or inject
+            # an unbounded global know-how catalog into a bounded broker request.
+            agent.library_content_dict = {name: value for name, value in agent.library_content_dict.items()
+                                          if name.lower() in {'biopython', 'numpy'}}
+            agent.know_how_loader.documents = {}
+            from biomni.tool.tool_registry import ToolRegistry
+            agent.tool_registry = ToolRegistry(agent.module2api)
+            # __init__ already built a graph using the original catalog. Rebuild
+            # it after applying the approved catalog, before any model invocation.
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                agent.configure()
+            input_hint = ''.join(f"\nApproved read-only input: /inputs/{alias} (sha256 {digest})" for alias, (_path, digest) in sorted(approved_inputs.items()))
+            r_hint = ('\nAn operator-provisioned R runtime is available as BIOMNI_RSCRIPT. Only its preinstalled packages are available. '
+                      'Do not install packages or attempt network access.' if rscript is not None else '\nR execution is unavailable in this session.')
+            output_files = request.get('outputFiles', [])
+            if not isinstance(output_files, list) or len(output_files) > 16:
+                raise A1ControlError('a1_output_manifest_invalid')
+            from a1_sandbox_session import _validated_artifact_names
+            try:
+                output_files = _validated_artifact_names(output_files) if output_files else []
+            except SessionError:
+                raise A1ControlError('a1_output_manifest_invalid') from None
+            output_hint = ('\nCreate each approved output artifact in /work with exactly these filenames: '
+                           + json.dumps(output_files, ensure_ascii=False) + '. Do not claim an artifact exists unless it was written there.') if output_files else ''
+            bounded_goal = goal + input_hint + output_hint + r_hint + '\nExecution environment: code runs only in an isolated /work directory. Approved inputs, if listed above, are sealed read-only under /inputs. No network, host home or credentials. Do not invent input files. Return the observed result; use at least one execution block when computation is requested.'
+            # Never echo model text, generated code or agent diagnostics into the
+            # trusted runner's result channel. Only the final JSON below is emitted.
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                _logs, answer = agent.go(bounded_goal)
+            text = answer if isinstance(answer, str) else str(answer)
+            if len(text.encode('utf-8')) > 500_000:
+                raise A1ControlError('a1_result_too_large')
+            calls = counter.calls_used
+            export_dir = work / 'exports'
+            if output_files:
+                export_dir.mkdir(mode=0o700)
+                os.chmod(export_dir, 0o700)
+            exported = session.export_artifacts(output_files, export_dir) if output_files else {'artifacts': []}
+            artifacts = [{key: item[key] for key in ('name', 'mime', 'size', 'sha256', 'path')} for item in exported['artifacts']]
+        finally:
+            # A failed proof propagates, so no final result can precede cleanup.
+            session.close()
     return {'text': text, 'toolCalls': calls, 'artifacts': artifacts,
             'scope': 'broker-controlled-a1-approved-inputs-artifact-export' if request.get('scientificEnabled') is True else 'broker-controlled-a1-no-input-mounts-no-artifact-export'}
 

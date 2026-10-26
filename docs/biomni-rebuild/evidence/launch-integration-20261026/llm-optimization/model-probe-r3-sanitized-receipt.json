@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "invocationId": "inv-1ad665gvf4",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "sourceCommit": "c0465ef975e123a86ba91d752c3b85b80940b5e5",
+  "modelProbe": [
+    {
+      "probe": "biomni_chatopenai_pattern",
+      "status": "responded",
+      "requests": 1,
+      "model": "deepseek-flash",
+      "inputTokens": 54,
+      "outputTokens": 32,
+      "totalTokens": 86,
+      "answerCorrect": true,
+      "elapsedMs": 1236
+    },
+    {
+      "probe": "sdk_cleanup",
+      "syncClosed": true,
+      "asyncClosed": true
+    },
+    {
+      "probe": "bioagent_tool_http",
+      "status": "responded",
+      "requests": 1,
+      "model": "deepseek-flash",
+      "totalTokens": 350,
+      "toolCallValid": true,
+      "elapsedMs": 1219,
+      "automaticFallback": false,
+      "toolExecuted": false
+    },
+    {
+      "probe": "overall_bounds",
+      "maxHttpAttempts": 2,
+      "maxCompletionTokensPerAttempt": 256,
+      "automaticRetries": 0,
+      "productionConfigChanged": false,
+      "productionBillingPath": false,
+      "nodeExitCode": 0
+    }
+  ],
+  "redaction": "Only request counts, token counts, status and bounded execution metadata are retained; no prompt, model response body, key or environment values."
+}

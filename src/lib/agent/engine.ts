@@ -1,4 +1,5 @@
 import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
+import { agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
 import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
@@ -1528,14 +1529,6 @@ type AgentToolContext = DataToolContext & {
 /** How many tool round-trips a single turn may take before answering. */
 export const MAX_TOOL_ROUNDS = 12;
 
-type ToolCall = { id: string; type?: string; function: { name: string; arguments?: string } };
-type LlmMessage = {
-  role: string;
-  content?: string | null;
-  tool_calls?: ToolCall[];
-  tool_call_id?: string;
-};
-
 /**
  * One chat completion for a turn, with a bounded read-only tool loop.
  *
@@ -1601,42 +1594,25 @@ async function callDeepseek(
   const toolSchemas = () => [...dataToolSchemas(), ...biomniToolSchemas({ includeRouted: Boolean(ctx?.mayDraft) })];
 
   async function post(withTools: boolean, msgs: LlmMessage[]) {
-    ctx?.signal?.throwIfAborted();
     ctx?.onProgress?.({ phase: "model", label: "正在生成方法与下一步" });
-    const res = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      signal: ctx?.signal,
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: msgs,
-        ...(withTools ? { tools: toolSchemas(), tool_choice: "auto" } : {}),
-      }),
-    });
-    return (await res.json()) as {
-      choices?: { message?: LlmMessage }[];
-      usage?: { total_tokens?: number };
-    };
+    return postAgentModel(`${base}/chat/completions`, key, {
+      model,
+      ...(withTools ? agentChatMode(base) : {}),
+      messages: msgs,
+      ...(withTools ? { tools: toolSchemas(), tool_choice: "auto" } : {}),
+    }, ctx?.signal);
   }
 
   let tokens = 0;
   let reply = "";
-  // The tools are an enhancement, not a hard requirement: a provider (or a
-  // proxy) that rejects the `tools` field must still yield a usable answer.
+  // Only an explicit tools-capability rejection permits a plain-chat fallback.
+  // Timeouts or malformed replies may already have consumed provider tokens.
   let toolsUsable = Boolean(ctx);
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-    let data;
-    try {
-      data = await post(toolsUsable, messages);
-    } catch (e) {
-      if (toolsUsable) {
-        toolsUsable = false;
-        data = await post(false, messages);
-      } else {
-        throw e;
-      }
-    }
+    const completion = await completeAgentModel(toolsUsable, (withTools) => post(withTools, messages));
+    const data = completion.data;
+    toolsUsable = completion.toolsUsable;
     tokens += data.usage?.total_tokens || 0;
     const msg = data.choices?.[0]?.message;
     const calls = (msg?.tool_calls || []).filter((c) => c?.function?.name);

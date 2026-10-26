@@ -36,8 +36,42 @@ original harness as having passed.
 The independent x86 baseline comparison records identical full-table hashes for
 63,677 genes and 790 significant genes. The ARM-to-x86 comparison retains its
 original failed tolerances (5 log-fold-change violations and 13,679 adjusted-p
-violations). These are distinct comparisons. Full numeric tables were not
-independently recomputed in this integration run.
+violations). These are distinct comparisons. The later ARM locale-control
+post-validation did not recompute the x86 comparison; its metrics below are
+reused from the recorded full-table report.
+
+## ARM C.UTF-8 locale control
+
+The bounded ARM rerun used the frozen R script and byte-verified counts and
+metadata with `LC_ALL=C.UTF-8` and BLAS/OMP thread caps of one. Its result table
+is byte-identical to the earlier ARM/C table (SHA-256
+`4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27`). The
+strict ARM/C versus ARM/C.UTF-8 comparison passed at the unchanged `1e-6`
+log2FC and `1e-12` adjusted-p tolerances: 63,677 genes, 790 significant genes,
+zero missing-pattern or numeric violations, and zero maximum delta. Therefore
+locale alone does not explain or correct the ARM-to-x86 discrepancy.
+
+The original Slurm job **6455133 remains FAILED (exit `20:0`)** because its
+post-run guard contained a mistyped expected counts hash. The R analysis itself
+completed, but the Slurm outcome is not recast as success. A separate corrected,
+read-only post-validation returned exit 0 and verified the frozen script,
+counts, metadata, original ARM result, new ARM result, summary/significant
+tables, sessionInfo, locale and thread-cap records. It did not rerun R or alter
+the Slurm receipt. The sanitized receipt and log are in
+[`locale-cutf8-postvalidation-20261026/`](evidence/locale-cutf8-postvalidation-20261026/);
+the machine-readable validation records the executed validator SHA-256.
+
+The cross-architecture report remains the prior result: 5 log2FC violations
+(maximum `1.0367308104997086e-5`) and 13,679 adjusted-p violations (maximum
+`2.2608009859759193e-6`); the x86 raw table was not available for a new
+recalculation. Keep both frozen thresholds unchanged. The next evidence-backed
+diagnostic is to retrieve the existing x86 baseline and candidate full tables,
+verify them against their recorded hashes, then compare per-gene intermediate
+columns (`baseMean`, Wald `stat`/`pvalue`, shrunken `log2FoldChange`, and
+`padj`) against the retained ARM table. This can locate the first divergence
+without another R run. Until those artifacts are available, the evidence rules
+out locale as the sole cause but does not distinguish architecture-specific
+floating-point behavior from compiled runtime/library differences.
 
 ## Validation scope
 
@@ -137,9 +171,11 @@ significant gene sets and the passing x86-to-x86 comparison cannot replace that
 check. The next scientific comparison must identify the actual intended
 production runtime and preserve all input, script and output hashes.
 
-Model-cost tracing confirms that the loopback HTTP broker currently calls
+Model-cost tracing at the preceding integration checkpoint found the loopback HTTP broker called
 `ModelBroker.complete` directly. `LedgeredModelBroker` and `ModelLedger` have
-tests but no production registration/HTTP/reconciliation connection. User
+tests but then had no production registration/HTTP/reconciliation connection. The later
+HTTP change below removes that bypass; production registration and reconciliation
+remain open. User
 credit settlement is distinct from provider spend; successful TaskBill
 settlement must not be presented as actual model-cost reconciliation.
 
@@ -208,3 +244,123 @@ plan-consistency checks passed. The final Node 22 production build also passed,
 with test-mode external-service suppression; its local output is not a deployed
 Linux release artifact. None of these checks completes the open
 production isolation, actual model-cost or strict cross-architecture gates.
+
+## Third Tianhe round: model HTTP ledger and real SDK
+
+Job **6453875** completed on `cn6157` / `ft_test` in 42 seconds. The exact
+working-tree archive, including eleven new files, is SHA-256
+`a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977`;
+its parent is `c0465ef975e123a86ba91d752c3b85b80940b5e5`, with uncommitted
+changes explicitly included. The per-file manifest hash is
+`cca6720d01fde6d99ddffd9fc808e9a0a821bbbe5ae11a6e13c5fc3c06b716d8`.
+
+The Python/SDK run recorded **347 total, 343 passed, 4 skipped, zero failures
+or errors**. Three skips require sealed memfd support; one is Windows-only.
+The Node-dependent admin-isolation wrapper was not run on Tianhe, where its
+dependencies are absent. No dependency installation occurred. The request was
+1 CPU/task, 4 GiB and 15 minutes; Slurm allocated 64 CPUs under its whole-node
+policy and recorded batch MaxRSS 127284K. Tianhe cgroup preflight remains
+blocked, so these contracts do not prove production OS isolation.
+
+The HTTP listener now requires a registered immutable ledger approval and
+validator, authenticates run/revision capability headers, and uses durable
+request-ID reservations and cached receipts. Missing registration fails before
+binding; the old standalone CLI cannot bypass the ledger. A process-held lease
+prevents simultaneous servers from recovering live reservations. Client journal
+metadata is fsynced before send, retries are disabled, and both HTTP clients
+have explicit lifetime ownership. Client records remain temporary controller
+state; cross-run recovery, trusted rate/tokenizer provisioning, run closure and
+business-wallet reconciliation are still release gates.
+
+Real `ChatOpenAI.invoke` ran against localhost with a synthetic provider in the
+same Slurm job: one provider invocation, a settled ledger row linked to the
+journal ID, no prompt/capability stored in the journal, and both clients closed
+once. Versions: langchain-openai 0.3.35, openai 2.54.0, httpx 0.28.1 and
+langchain-core 0.3.86. This is SDK serialization/HTTP/ledger evidence, **not an
+external model call or validation of real provider prices**. The separately
+hashed harness is `3d6e95e56f1665ace1c653746f7ea2d23cd03f0c792d56c0383ef04483ec925a`.
+Receipts, harness and logs are under `model-http-ledger/` in the integration
+evidence directory. Later documentation/evidence additions do not change the
+tested Python bytes; any later LLM optimization needs its own validation.
+
+## Tencent fixed-tool checks and BioAgent LLM changes
+
+The confirmed production target remains Lighthouse `lhins-qjfyga9u`,
+`ap-shanghai`, public address `1.117.65.211`, domain `https://bioagent.cloud`.
+The observed application checkout is `12c8a97ce86301ca165bd595ad12111bfcb3ea3a`;
+this round has not deployed the integration branch or enabled production A1.
+The existing Next build was not independently bound to that checkout commit.
+At 18:32 Asia/Shanghai, public home/login returned 200 and unauthenticated
+wallet access returned 401. Authenticated scientific submission and delivery
+remain unverified on the production service.
+
+After explicit user approval, a separate non-login check identity and static
+one-shot unit were installed with CPUQuota100%, MemoryMax384MiB, no swap,
+Tasks64 and a180-second start timeout. Only its cgroup subtree is delegated.
+The first fixed EcoRI probe at pinned worker commit `c0465ef9` failed with
+`sandbox_tool_failed`; child CPU/memory/pids limit readbacks and complete
+cgroup cleanup were observed. The result was not treated as acceptance.
+
+A separately approved diagnostic rerun changed only the probe and manifest,
+archiving the first result without deleting it. Its manifest is
+`f0ca4a5e78e1f34490dcce0ad58ad4ccd145a7f3e16591804cfb240139dc27e6`.
+It captured the precise failure: `bwrap: loopback: Failed to create NETLINK_ROUTE
+socket: Address family not supported by protocol`. The check unit allowed only
+AF_UNIX; bwrap needs AF_NETLINK for its isolated network setup. This is a concrete
+startup blocker, not proof that all later isolation checks would pass. Both
+attempts removed their run cgroups; both production services remained active.
+AppArmor has not been changed. Any unit security-policy amendment and another
+start require their own approval. These small probes do not run R or a model.
+
+BioAgent chat now checks HTTP status and response shape, redacts transport and
+abort errors to stable codes, disables redirects, and allows one plain-chat
+fallback only for an explicit400/422 unsupported-tools capability response.
+Timeouts, connection errors, rate limits,5xx and malformed replies are never
+silently resent. The official DeepSeek **tool-chat** path explicitly disables
+thinking because its persisted conversation history contains content, not
+provider reasoning state. Plain chat, the classifier, revision calls, other
+provider endpoints and the independently brokered A1 strategy are unchanged.
+Proxy endpoints with thinking enabled are not certified by this change.
+See the provider's [thinking/tool-history contract](https://api-docs.deepseek.com/guides/thinking_mode/).
+
+Local model HTTP and related chat/tool integration tests passed45/45; after
+adding explicit `tool_calls:null` compatibility, the HTTP suite passed24/24.
+The data-tool test now creates and closes its own temporary SQLite database;
+its final run requires no ad-hoc preload workaround. This JavaScript change is
+not covered by the preceding Tianhe Python snapshot.
+
+The user subsequently authorized external model calls. Two configuration
+preflight attempts stopped before any model HTTP request. Read-only inspection
+then identified the actual application configuration: `deepseek-flash` using
+an existing `LLM_API_KEY`. The bounded live probe made exactly two official
+DeepSeek requests: the Biomni-style ChatOpenAI arithmetic call used54 input+
+32 output=86 tokens and returned the correct answer; the BioAgent HTTP tool
+request used350 total tokens and returned the expected function/arguments.
+Each allowed at most256 output tokens, no retry or automatic fallback; no tool
+was executed. The SDK's sync/async clients closed. The key stayed on the host
+and no production configuration or user wallet was changed. These are operator
+diagnostics, not production billing-path or end-to-end A1 acceptance. The live
+helper predates only the later null-tool-calls compatibility guard, which was
+validated locally. The two different tiny prompts are not a model-quality
+comparison, cost-savings measurement or full price reconciliation.
+
+After a further explicit security approval, the check unit's single
+RestrictAddressFamilies line was changed to `AF_UNIX AF_NETLINK` (unit SHA-256
+`1e6f92dc0978a4ed24f9163200dcf9384f6485894f160e87b901933e75c3546b`).
+Two runner guard attempts stopped before `systemctl start`: one because empty
+capability properties were omitted by `systemctl show`, one because a repeated
+reset-failed targeted an already unloaded inactive unit. Reading with `--all`
+and omitting the redundant reset preserved the strict guards. The authorized
+single actual check then progressed past socket creation but remained blocked:
+`bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted`. It removed its
+run cgroup and verified the r2/r3 archived evidence hashes and permissions.
+The checked-in unit includes the approved AF_NETLINK line; its revised static
+test passed6/6 locally and postdates the Tianhe snapshot. This change does not
+permit AF_INET/AF_INET6 or change the private network, capability sets or limits.
+Host policy inspection found `audit deny capability` in `unprivileged_userns`;
+the audit log shows transition into that profile, but no successful namespace
+startup has yet been demonstrated. AppArmor is still unchanged.
+
+The final local Next production build and its TypeScript phase passed using
+Node22 on Windows with test-mode external-service suppression. It is not a
+deployed Linux release or an authenticated core-user-flow acceptance.

@@ -1,7 +1,7 @@
 """Small authenticated, fixed-destination model credential broker.
 
-This process is infrastructure for a future A1 control-plane split. A1 does
-not use this module yet. The broker accepts bounded OpenAI-compatible chat
+HTTP serving requires a trusted, run-bound durable ledger. Missing registration
+fails closed. The broker accepts bounded OpenAI-compatible chat
 requests, but never accepts a destination URL, custom headers or tool calls.
 Run it in its own account/network namespace with a private config file.
 """
@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import hmac
 import json
 import os
 from pathlib import Path
@@ -299,15 +298,44 @@ def _contains_secret(value: Any, secrets: tuple[str, ...]) -> bool:
 
 
 class _Server(ThreadingHTTPServer):
-    daemon_threads = True
+    # Ownership cannot be released while a provider call is still executing.
+    daemon_threads = False
+    block_on_close = True
     allow_reuse_address = False
 
-    def __init__(self, address: tuple[str, int], broker: ModelBroker):
+    def __init__(self, address: tuple[str, int], broker: ModelBroker, ledgered_broker=None):
         if address[0] not in {"127.0.0.1", "::1"}:
             raise BrokerError(503, "broker_loopback_only")
+        from ledgered_model_broker import LedgeredModelBroker
+        from model_ledger import LedgerError
+        if (not isinstance(ledgered_broker, LedgeredModelBroker)
+                or ledgered_broker.broker is not broker):
+            raise BrokerError(503, "broker_approval_unavailable")
+        if ledgered_broker.prompt_validator is None:
+            raise BrokerError(503, "broker_tokenizer_unavailable")
+        try:
+            self._ledger_lease = ledgered_broker.ledger.acquire_broker_lease()
+        except LedgerError:
+            raise BrokerError(503, "broker_ledger_unavailable") from None
         self._connection_slots = threading.BoundedSemaphore(16)
         self.broker = broker
-        super().__init__(address, _Handler)
+        self.ledgered_broker = ledgered_broker
+        try:
+            super().__init__(address, _Handler)
+        except Exception:
+            self._close_lease()
+            raise
+
+    def _close_lease(self):
+        lease, self._ledger_lease = self._ledger_lease, None
+        if lease is not None:
+            lease.close()
+
+    def server_close(self):
+        try:
+            super().server_close()
+        finally:
+            self._close_lease()
 
     def get_request(self):
         sock, address = super().get_request()
@@ -340,12 +368,12 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _reply(self, status: int, value: dict[str, str]) -> None:
         raw = json.dumps(value, separators=(",", ":")).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Connection", "close")
-        self.end_headers()
         try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Connection", "close")
+            self.end_headers()
             self.wfile.write(raw)
         except OSError:
             pass
@@ -358,15 +386,30 @@ class _Handler(BaseHTTPRequestHandler):
         if self.path != "/v1/chat/completions":
             self._reply(404, {"error": "broker_route_not_found"})
             return
-        authorization = self.headers.get("Authorization", "")
-        expected = "Bearer " + self.server.broker.config.client_token
-        if not hmac.compare_digest(authorization.encode("utf-8", "ignore"), expected.encode("utf-8")):
+        authorizations = self.headers.get_all("Authorization", [])
+        if len(authorizations) != 1 or not authorizations[0].startswith("Bearer "):
             self._reply(401, {"error": "broker_unauthorized"})
+            return
+        capability = authorizations[0][7:]
+        try:
+            self.server.ledgered_broker.authorize(capability)
+        except BrokerError as error:
+            self._reply(error.status, {"error": error.code})
+            return
+        approval = self.server.ledgered_broker.approval
+        if (self.headers.get_all("X-Biogenius-Run-Id", []) != [approval.run_id]
+                or self.headers.get_all("X-Biogenius-Revision", []) != [approval.revision]):
+            self._reply(403, {"error": "broker_run_scope_invalid"})
+            return
+        request_ids = self.headers.get_all("Idempotency-Key", [])
+        if (len(request_ids) != 1 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", request_ids[0])):
+            self._reply(400, {"error": "broker_request_id_required"})
             return
         if self.headers.get("Transfer-Encoding") is not None:
             self._reply(400, {"error": "broker_request_invalid"})
             return
-        raw_length = self.headers.get("Content-Length")
+        lengths = self.headers.get_all("Content-Length", [])
+        raw_length = lengths[0] if len(lengths) == 1 else None
         if raw_length is None or len(raw_length) > 9 or not raw_length.isascii() or not raw_length.isdecimal():
             self._reply(411, {"error": "broker_content_length_required"})
             return
@@ -378,7 +421,9 @@ class _Handler(BaseHTTPRequestHandler):
             body = self.rfile.read(length)
             if len(body) != length:
                 raise BrokerError(400, "broker_request_invalid")
-            result = self.server.broker.complete(body)
+            bound = self.server.ledgered_broker
+            result = bound.complete_for_run(bound.approval.run_id, bound.approval.revision,
+                                            request_ids[0], capability, body)
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(result)))

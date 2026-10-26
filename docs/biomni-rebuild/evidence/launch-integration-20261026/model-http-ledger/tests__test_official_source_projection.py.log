@@ -1,0 +1,14 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_official_source_projection.py -v
+EXIT_CODE: 0
+
+test_changed_function_body_changes_implementation_digest (test_official_source_projection.SourceProjectionTests.test_changed_function_body_changes_implementation_digest) ... ok
+test_changed_source_is_rejected_before_projection (test_official_source_projection.SourceProjectionTests.test_changed_source_is_rejected_before_projection) ... ok
+test_committed_projection_is_exact_and_deterministic (test_official_source_projection.SourceProjectionTests.test_committed_projection_is_exact_and_deterministic) ... ok
+test_empty_type_parameters_do_not_change_pinned_implementation_digest (test_official_source_projection.SourceProjectionTests.test_empty_type_parameters_do_not_change_pinned_implementation_digest) ... ok
+test_nonliteral_protocol_is_never_executed (test_official_source_projection.SourceProjectionTests.test_nonliteral_protocol_is_never_executed) ... ok
+test_protocol_matches_actual_original_function_result (test_official_source_projection.SourceProjectionTests.test_protocol_matches_actual_original_function_result) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.399s
+
+OK

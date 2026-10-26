@@ -8,6 +8,7 @@ session; the original upstream execution functions are never invoked.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -213,17 +214,67 @@ def load_broker_client_config(path: Path) -> BrokerClientConfig:
         raise A1ControlError("a1_broker_client_config_unavailable") from None
 
 
-def create_broker_llm(config_path: Path, factory: Callable[..., Any] | None = None) -> Any:
-    """Create a lazy ChatOpenAI client that holds only the broker token."""
+def _close_broker_clients(clients: dict[str, Any]) -> None:
+    """Attempt both closes, without leaking transport exception details."""
+    import asyncio
+    failed = False
+    for name, client in reversed(list(clients.items())):
+        try:
+            if name == "http_async_client":
+                asyncio.run(client.aclose())
+            else:
+                client.close()
+        except Exception:
+            failed = True
+    if failed:
+        raise A1ControlError("a1_broker_client_cleanup_failed")
+
+
+@contextlib.contextmanager
+def create_broker_llm(config_path: Path, factory: Callable[..., Any] | None = None, *, journal=None) -> Any:
+    """Own the lazy broker LLM and its transports for a synchronous controller."""
     config = load_broker_client_config(config_path)
     if factory is None:
+        if journal is None:
+            raise A1ControlError("a1_broker_request_journal_unavailable")
         try:
             from langchain_openai import ChatOpenAI
         except ImportError:
             raise A1ControlError("a1_broker_llm_dependency_unavailable") from None
         factory = ChatOpenAI
+    clients = {}
     try:
-        return factory(model=config.model, base_url=config.base_url, api_key=config.token,
-                       max_tokens=2048, streaming=False, temperature=0.7)
-    except Exception:
-        raise A1ControlError("a1_broker_llm_initialization_failed") from None
+        if journal is not None:
+            import httpx
+            # Publish ownership after each construction so a later failure
+            # cannot discard an already created transport.
+            clients["http_client"] = httpx.HTTPTransport(retries=0)
+            clients["http_client"] = httpx.Client(trust_env=False, follow_redirects=False, timeout=100.0,
+                transport=clients["http_client"], event_hooks={"request": [journal.bind]})
+            clients["http_async_client"] = httpx.AsyncHTTPTransport(retries=0)
+            clients["http_async_client"] = httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=100.0,
+                transport=clients["http_async_client"], event_hooks={"request": [journal.bind_async]})
+        llm = factory(model=config.model, base_url=config.base_url, api_key=config.token,
+                       max_tokens=2048, streaming=False, temperature=0.7,
+                       # Ambiguous sends must be reconciled by the durable
+                       # broker protocol, never silently retried by the SDK.
+                       max_retries=0, **clients)
+    except BaseException as error:
+        try:
+            _close_broker_clients(clients)
+        except A1ControlError:
+            pass
+        if isinstance(error, Exception):
+            raise A1ControlError("a1_broker_llm_initialization_failed") from None
+        raise
+    try:
+        yield llm
+    except BaseException:
+        # In particular, never mask the sandbox's cleanup proof failure.
+        try:
+            _close_broker_clients(clients)
+        except A1ControlError:
+            pass
+        raise
+    else:
+        _close_broker_clients(clients)
