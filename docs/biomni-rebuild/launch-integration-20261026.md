@@ -66,6 +66,12 @@ are preserved under `evidence/launch-integration-20261026/`.
 
 ## Remaining release gates
 
+- GitHub run `40296764698` did not start either hosted job. Check annotations
+  explicitly report failed recent account payments or a spending limit that
+  needs increasing. The existing `biogenius-win-runner` is offline and the
+  original workflows remain queued. This is an infrastructure/account block,
+  not an executed test failure. Resolve billing/limits or restore a suitable
+  runner, then rerun final CI; do not mark the candidate merge-ready meanwhile.
 - Generic production model capabilities, immutable rates, actual usage, durable
   reservation/reconciliation and unknown-cost handling must be wired end to end.
 - The final deployed SHA needs real cgroup, filesystem/network, cancellation and
