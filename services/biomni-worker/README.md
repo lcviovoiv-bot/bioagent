@@ -119,8 +119,61 @@ check the receipt identity and file-content SHA256; those two hashes differ.
 Unknown execution or cleanup outcomes remain quarantined.
 
 `model_ledger.py` and `ledgered_model_broker.py` provide durable reservation and
-at-most-once provider-send primitives. They are not connected production
-billing: an approved immutable rate snapshot, validated prompt-token ceiling,
-run-scoped HTTP capability delivery and business reconciliation are still
-required. Missing usage and uncertain calls retain their reservations. Do not
-enable multi-user production based on fake-provider or QC-only evidence.
+at-most-once provider-send primitives. `ledgered_broker_http.py` adds run-scoped
+HTTP and authenticated usage receipts. This is not connected application-wallet
+reconciliation: trusted approval/capability delivery and controller closure still
+need application integration. Missing usage and uncertain calls retain their
+reservations. Do not enable multi-user production based on fake-provider evidence.
+
+## Durable run-scoped broker (V50)
+
+The trusted control plane registers `Approval` and `RateCard` with
+`ModelLedger.register_approval`; registration is deliberately not a public HTTP
+endpoint. The returned capability is issued once and must be delivered privately
+to its controller. A restart rehydrates approval data from SQLite, without
+registering a fresh approval or resetting any cap. Prices must be an operator
+verified immutable snapshot in micro-fen per million tokens; client JSON cannot
+select them. See `plan-20261022/75_V50模型账本HTTP与关闭对账门禁.md` for the remaining
+application-integration gates.
+
+Start the separate broker as a non-root account with a private mode-0700 ledger
+parent and mode-0600 provider/configuration files:
+
+```sh
+python3 ledgered_broker_http.py --provider-config /private/provider.json \
+  --ledger /private/ledger.sqlite3 --context-limits /private/context-limits.json
+```
+
+`context-limits.json` is a list of exact-shape objects with `model`, `validatorId`
+and integer `promptTokens`. Each entry is an operator-verified **entire input
+context window**, not a text-length/tokenizer guess. The model and validator ID
+must exactly match the stored approval. The approval must cover that full bound;
+a smaller approved prompt cap refuses execution instead of shrinking the quote.
+No default verified profile or prices ship with this service. The operator must
+establish the model limit and rate provenance before enabling it.
+
+Endpoints (default loopback port 18791):
+
+- `POST /v1/approved-runs/{run}/revisions/{revision}/chat/completions` uses the
+  run's bearer capability plus `X-Biogenius-Request-Id`. Reuse the same ID and exact
+  body for transport retries. A conflicting body is refused. Calls with settled
+  cached responses never resend, including after restart.
+- `GET /v1/approved-runs/{run}/revisions/{revision}/usage` uses the same capability
+  and returns input/model/rate bindings, conservative committed/held costs and
+  per-call usage/status/hashes. It excludes prompts, cached answers and secrets.
+- No public register/close/refund endpoints exist. After proving its controller
+  has terminated, the trusted control plane calls `ModelLedger.close_run`.
+  Closure rejects active reservations, permanently prohibits new request IDs,
+  and still allows settled replays. Unknown calls remain held even after closure.
+
+The usage receipt's `reconciliationReady` is true only for a closed run with all
+recorded calls settled, no reserved funds and no blocked state. It is a prerequisite
+for business reconciliation, not authorization to debit/refund a user. Costs use
+the approved conservative rate and do not claim cache discounts or invoice parity.
+
+The server takes a POSIX exclusive file lease before startup recovery; a second
+listener cannot mark the first listener's active requests unknown. Handler threads
+drain before releasing the lease. On restart, interrupted reservations become
+unknown and block further spend. The existing legacy `/v1/chat/completions` broker
+is separate; this service does not silently migrate clients or reuse its global
+token as a per-run capability.
