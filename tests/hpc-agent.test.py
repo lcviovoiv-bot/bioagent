@@ -117,7 +117,7 @@ class HpcAgentTest(unittest.TestCase):
     def test_heavy_stage1_scripts_use_run_task(self) -> None:
         a = fresh_agent(BIOGENIUS_AGENT_PIPELINES="scrna-seq-v1,proteomics-v1")
         script = a.script_map["scrna-seq-v1"]
-        self.assertTrue(str(script).endswith("pipelines/tianhe/run_task.sh"), str(script))
+        self.assertTrue(script.as_posix().endswith("pipelines/tianhe/run_task.sh"), str(script))
         for pipeline in (
             "proteomics-v1",
             "multiomics-grn-v1",
@@ -141,6 +141,85 @@ class HpcAgentTest(unittest.TestCase):
             self.assertEqual(a.script_map[pipeline], script)
         self.assertTrue(str(a.script_map["bulk-rnaseq-fastq-v1"]).endswith("submit_rna_seq.yhbatch.sh"))
         self.assertIn("scrna-seq-v1", a.pipelines)
+
+    def submission_fixture(self):
+        root = Path(tempfile.mkdtemp(prefix="bg-fixed-submit-"))
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        script = root / "approved.sh"
+        script.write_text("#!/bin/sh\nexit 0\n", encoding="ascii")
+        with mock.patch.dict(os.environ, {}, clear=True):
+            agent = fresh_agent(
+                BIOGENIUS_SCRATCH_ROOT=root / "scratch",
+                BIOGENIUS_SCRIPT_BULK_RNASEQ_FASTQ_V1=script,
+                BIOGENIUS_ALLOWED_QUEUES="ft_test",
+                BIOGENIUS_MAX_CPUS=4,
+                BIOGENIUS_MAX_MEM_MB=4096,
+                BIOGENIUS_MAX_TIME_SEC=600,
+            )
+        work = root / "work"
+        work.mkdir()
+        job = {"pipelineId": "bulk-rnaseq-fastq-v1", "jobId": "job_fixed", "userId": "user_fixed",
+               "queue": "ft_test", "cpus": 2, "memMb": 1280, "timeSec": 90}
+        return agent, job, work, script
+
+    def test_submit_uses_local_script_and_requests_exact_scheduler_resources(self) -> None:
+        agent, job, work, script = self.submission_fixture()
+        for echoed_script in (None, "", str(script)):
+            with self.subTest(script=echoed_script):
+                payload = {**job, "script": echoed_script}
+                result = mock.Mock(returncode=0, stdout="Submitted batch job 456", stderr="")
+                with mock.patch.object(AGENT.subprocess, "run", return_value=result) as run:
+                    external_id, _ = agent.submit(payload, work)
+                self.assertEqual(external_id, "yh-456")
+                argv = run.call_args.args[0]
+                self.assertEqual(argv[argv.index("-n") + 1], "2")
+                self.assertEqual(argv[argv.index("-t") + 1], "00:01:30")
+                self.assertEqual(argv[argv.index("--mem") + 1], "1280")
+                script_index = argv.index(str(script))
+                self.assertEqual(argv[script_index + 1:script_index + 7],
+                                 ["job_fixed", "user_fixed", "2", "1280", "00:01:30", "ft_test"])
+                self.assertEqual(run.call_args.kwargs["env"]["ZS_MEM_MB"], "1280")
+                self.assertEqual(run.call_args.kwargs["env"]["ZS_TIME_HMS"], "00:01:30")
+
+    def test_submit_rejects_claimed_script_override_before_writes_or_scheduler(self) -> None:
+        agent, job, work, _ = self.submission_fixture()
+        other = work.parent / "unapproved.sh"
+        other.write_text("#!/bin/sh\nexit 0\n", encoding="ascii")
+        for dry_run in (False, True):
+            agent.dry_run = dry_run
+            for claimed in (str(other), "relative.sh", ["script.sh"]):
+                with self.subTest(dry_run=dry_run, claimed=claimed):
+                    with mock.patch.object(AGENT.subprocess, "run") as run:
+                        with self.assertRaisesRegex(ValueError, "locally configured pipeline"):
+                            agent.submit({**job, "script": claimed}, work)
+                    run.assert_not_called()
+                    self.assertEqual(list(work.iterdir()), [])
+
+    def test_submit_rejects_invalid_resource_requests_before_side_effects(self) -> None:
+        agent, job, work, _ = self.submission_fixture()
+        invalid = {
+            "cpus": (0, 5, True, 1.5, "2", None),
+            "memMb": (0, 511, 4097, True, 512.5, "1280", None),
+            "timeSec": (0, 59, 601, True, 90.5, "90", None),
+        }
+        for field, values in invalid.items():
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    with mock.patch.object(AGENT.subprocess, "run") as run:
+                        with self.assertRaisesRegex(ValueError, f"invalid resource request: {field}"):
+                            agent.submit({**job, field: value}, work)
+                    run.assert_not_called()
+                    self.assertEqual(list(work.iterdir()), [])
+
+    def test_submit_refuses_non_allowlisted_pipeline_including_arbitrary_a1(self) -> None:
+        agent, job, work, _ = self.submission_fixture()
+        for pipeline in ("biogenius-v1", "unknown-pipeline"):
+            with self.subTest(pipeline=pipeline):
+                with mock.patch.object(AGENT.subprocess, "run") as run:
+                    with self.assertRaisesRegex(ValueError, "pipeline is not installed"):
+                        agent.submit({**job, "pipelineId": pipeline}, work)
+                run.assert_not_called()
+                self.assertEqual(list(work.iterdir()), [])
 
     def test_resume_decision(self) -> None:
         a = fresh_agent()

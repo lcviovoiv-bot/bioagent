@@ -1,5 +1,6 @@
 import { classifyFailure } from "@/lib/hpc/log-diagnosis";
 import { searchLessons } from "@/lib/ops/lessons";
+import { AgentModelHttpError } from "@/lib/agent/model-http";
 
 export type FailedJobSnapshot = {
   id: string;
@@ -166,8 +167,9 @@ function clampSampleCount(value: unknown, fallback: number): number {
  */
 export async function diagnoseFailureWithLlm(
   failedJob: FailedJobSnapshot,
-  opts: { apiKey?: string; baseUrl?: string; model?: string; userHint?: string; similarLessons?: SimilarLesson[] } = {},
+  opts: { apiKey?: string; baseUrl?: string; model?: string; userHint?: string; similarLessons?: SimilarLesson[]; signal?: AbortSignal } = {},
 ): Promise<RevisionProposal | null> {
+  if (opts.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
   const apiKey = opts.apiKey || process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
   if (!apiKey) return null;
 
@@ -205,12 +207,14 @@ export async function diagnoseFailureWithLlm(
     })(),
   };
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20_000);
+  const signal = opts.signal ? AbortSignal.any([opts.signal, controller.signal]) : controller.signal;
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 20_000);
     const res = await fetch(`${base}/chat/completions`, {
       method: "POST",
-      signal: controller.signal,
+      signal,
+      redirect: "error",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
@@ -221,7 +225,7 @@ export async function diagnoseFailureWithLlm(
           { role: "user", content: JSON.stringify(userPayload) },
         ],
       }),
-    }).finally(() => clearTimeout(timer));
+    });
 
     if (!res.ok) return null;
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
@@ -251,16 +255,20 @@ export async function diagnoseFailureWithLlm(
       source: "llm",
     };
   } catch {
+    if (opts.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
     // Network error / timeout / bad JSON — caller falls back to rules.
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 /** Preferred entry point: try the LLM, fall back to deterministic rules. */
 export async function diagnoseFailurePreferred(
   failedJob: FailedJobSnapshot,
-  opts: { apiKey?: string; baseUrl?: string; model?: string; userHint?: string; disableLlm?: boolean } = {},
+  opts: { apiKey?: string; baseUrl?: string; model?: string; userHint?: string; disableLlm?: boolean; signal?: AbortSignal } = {},
 ): Promise<RevisionProposal> {
+  if (opts.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
   // L2 direct retrieval: the matched historical lessons, independent of the
   // param memory below — computed once, shared by the LLM prompt and the rule
   // path's reason so both engines see the same prior experience.

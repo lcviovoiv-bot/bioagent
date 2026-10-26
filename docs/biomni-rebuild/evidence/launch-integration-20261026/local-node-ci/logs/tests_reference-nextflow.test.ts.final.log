@@ -1,0 +1,48 @@
+(node:25316) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:39488) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:39444) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:39444) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: audits and hashes only the submission allowlist, with portable config pinned separately
+ok 1 - audits and hashes only the submission allowlist, with portable config pinned separately
+  ---
+  duration_ms: 2.8925
+  type: 'test'
+  ...
+# Subtest: rejects malformed, absolute, traversal, duplicate and control-character aliases
+ok 2 - rejects malformed, absolute, traversal, duplicate and control-character aliases
+  ---
+  duration_ms: 0.3079
+  type: 'test'
+  ...
+# Subtest: requires portable config and main pipeline and rejects incomplete relative includes
+ok 3 - requires portable config and main pipeline and rejects incomplete relative includes
+  ---
+  duration_ms: 0.2181
+  type: 'test'
+  ...
+# Subtest: reports the fifteen reserved-key lexical contract and portable config leaks
+ok 4 - reports the fifteen reserved-key lexical contract and portable config leaks
+  ---
+  duration_ms: 0.2373
+  type: 'test'
+  ...
+# Subtest: reports missing process containers, accepts a static withName override and checks bin executable mode
+ok 5 - reports missing process containers, accepts a static withName override and checks bin executable mode
+  ---
+  duration_ms: 0.6756
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 232.7483

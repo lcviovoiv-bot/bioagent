@@ -1,0 +1,127 @@
+(node:24836) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35580) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:35208) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:35208) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Prisma schema loaded from prisma\\schema.prisma
+# Datasource "db": SQLite database "chat-dynamic-boundary.db" at "file:C:/Users/LC/AppData/Local/Temp/bioagent-wb1a-DnCK2i/chat-dynamic-boundary.db"
+# Your database is now in sync with your Prisma schema. Done in 304ms
+# Subtest: dialogue policy: bare continuation detection
+    # Subtest: accepts bare continuations in both languages
+    ok 1 - accepts bare continuations in both languages
+      ---
+      duration_ms: 0.788
+      type: 'test'
+      ...
+    # Subtest: rejects anything that carries new intent — those classify fresh
+    ok 2 - rejects anything that carries new intent — those classify fresh
+      ---
+      duration_ms: 0.1264
+      type: 'test'
+      ...
+    1..2
+ok 1 - dialogue policy: bare continuation detection
+  ---
+  duration_ms: 814.3065
+  type: 'suite'
+  ...
+# Subtest: dialogue policy: a resumed topic proposes from fresh facts
+    # Subtest: resumes with hint + persisted answers and proposes once data arrived
+    ok 1 - resumes with hint + persisted answers and proposes once data arrived
+      ---
+      duration_ms: 1.0049
+      type: 'test'
+      ...
+    # Subtest: without the hint the same turn honestly stays read-only (no invented draft)
+    ok 2 - without the hint the same turn honestly stays read-only (no invented draft)
+      ---
+      duration_ms: 0.9425
+      type: 'test'
+      ...
+    # Subtest: a resumed topic without new data does not re-ask what was already answered
+    ok 3 - a resumed topic without new data does not re-ask what was already answered
+      ---
+      duration_ms: 0.139
+      type: 'test'
+      ...
+    1..3
+ok 2 - dialogue policy: a resumed topic proposes from fresh facts
+  ---
+  duration_ms: 2.2439
+  type: 'suite'
+  ...
+# Subtest: dialogue policy: topic switches never inherit another topic's questions
+    # Subtest: a reproduction request asks for the paper, not the RNA data source
+    ok 1 - a reproduction request asks for the paper, not the RNA data source
+      ---
+      duration_ms: 0.4004
+      type: 'test'
+      ...
+    # Subtest: a mid-conversation switch to plotting asks for the DE table, not FASTQ or data_source
+    ok 2 - a mid-conversation switch to plotting asks for the DE table, not FASTQ or data_source
+      ---
+      duration_ms: 0.4272
+      type: 'test'
+      ...
+    # Subtest: single-cell asks its own format/species questions, not the bulk RNA template
+    ok 3 - single-cell asks its own format/species questions, not the bulk RNA template
+      ---
+      duration_ms: 0.1951
+      type: 'test'
+      ...
+    # Subtest: a data_source=public answer switches the family and asks for the accession
+    ok 4 - a data_source=public answer switches the family and asks for the accession
+      ---
+      duration_ms: 0.3178
+      type: 'test'
+      ...
+    1..4
+ok 3 - dialogue policy: topic switches never inherit another topic's questions
+  ---
+  duration_ms: 1.6131
+  type: 'suite'
+  ...
+# Subtest: POST /api/chat — multi-turn continuation through the real entries
+    # Subtest: does not resume an old submitted analysis after a later knowledge-only turn
+    ok 1 - does not resume an old submitted analysis after a later knowledge-only turn
+      ---
+      duration_ms: 855.6194
+      type: 'test'
+      ...
+    # Subtest: answered card + upload + bare 继续 resumes the topic and drafts, without freezing
+    ok 2 - answered card + upload + bare 继续 resumes the topic and drafts, without freezing
+      ---
+      duration_ms: 138.545
+      type: 'test'
+      ...
+    # Subtest: a bare 继续 with no prior topic stays read-only instead of crashing
+    ok 3 - a bare 继续 with no prior topic stays read-only instead of crashing
+      ---
+      duration_ms: 46.9047
+      type: 'test'
+      ...
+    # Subtest: a free-text switch gets the new topic's questions and never the old card's
+    ok 4 - a free-text switch gets the new topic's questions and never the old card's
+      ---
+      duration_ms: 75.388
+      type: 'test'
+      ...
+    1..4
+ok 4 - POST /api/chat — multi-turn continuation through the real entries
+  ---
+  duration_ms: 1116.8422
+  type: 'suite'
+  ...
+1..4
+# tests 13
+# suites 4
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2221.6295

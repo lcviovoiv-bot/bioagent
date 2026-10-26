@@ -1,23 +1,25 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { PrismaClient } from "@prisma/client";
 import { assertOrganizationAuditReady } from "../src/lib/organizations/audit-schema";
+import { createNotificationMigrationFixture } from "./helpers/notification-migration-fixture";
 
-const root = mkdtempSync(join(tmpdir(), "bioagent-audit-schema-"));
-const path = join(root, "audit.db");
+const fixture = createNotificationMigrationFixture("bioagent-audit-schema-");
+const { root, path } = fixture;
 let db: PrismaClient;
 before(async () => {
-  execFileSync("python", ["-c", "import sqlite3,sys;sqlite3.connect(sys.argv[1]).close()", path]);
   execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: `file:${path.replaceAll("\\", "/")}` }, stdio: "pipe",
   });
+  fixture.installCanonicalNotifications();
   db = new PrismaClient({ datasources: { db: { url: `file:${path.replaceAll("\\", "/")}` } } });
 });
-after(async () => { await db?.$disconnect(); });
+after(async () => {
+  await db?.$disconnect();
+  const { rm } = await import("node:fs/promises");
+  await rm(root, { recursive: true, force: true });
+});
 
 test("db push is insufficient; additive migration installs verified immutable audit storage", async () => {
   await assert.rejects(assertOrganizationAuditReady(db), /migration_required/);

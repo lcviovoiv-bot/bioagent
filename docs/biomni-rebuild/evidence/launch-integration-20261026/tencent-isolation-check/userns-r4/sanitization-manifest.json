@@ -1,0 +1,121 @@
+{
+  "schema": "sanitized-tencent-userns-r4-evidence-v1",
+  "createdFrom": "E:/ResDomain/outputs/biomni-isolation-review-20261026 and E:/ResDomain/outputs/diagnostic-userns-profile-r4",
+  "redactionPolicy": "Machine-id binding values removed from copied JSON and runner scripts. Original files remain in outputs. Script review copies are not executable evidence. Source and copied hashes below make each sanitization delta explicit.",
+  "files": {
+    "approved-stage-userns-r4-result.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-stage-userns-r4-result.json",
+      "sourceSha256": "65934c22d23f6b5958bab2daed24435a74508357dcc0af49d882b6e4b2f61edc",
+      "copySha256": "79ecd91795df0af2de1417a799185d8c6aefb02aaf6d4716c69e4aa3ff99e669",
+      "redactedMachineIdLocations": [],
+      "formatting": "normalized JSON; source bytes retained unchanged in outputs"
+    },
+    "approved-run-userns-r4-result.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-run-userns-r4-result.json",
+      "sourceSha256": "25d8047e5c5c14e91bbf2795b2e32676cd0f45cebae78aa3c496243cf3740ade",
+      "copySha256": "529e87aaf17b303d0f404dfb665e477df3d56dff84244652b028cb48ff187a2d",
+      "redactedMachineIdLocations": [],
+      "formatting": "normalized JSON; source bytes retained unchanged in outputs"
+    },
+    "approved-inspect-userns-r4-result.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-inspect-userns-r4-result.json",
+      "sourceSha256": "7bb7b14852544fa71a4e42a69a9632e67e9b352e5ac667227faba3313c0f3f68",
+      "copySha256": "6e16ba94b088d30e6af8235fd62abd8595b67cd104dbf6d1f93c295b5a13e7f5",
+      "redactedMachineIdLocations": [],
+      "formatting": "normalized JSON; source bytes retained unchanged in outputs"
+    },
+    "approved-read-proc-block-result.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-read-proc-block-result.json",
+      "sourceSha256": "72e38cd062a791847a719e89b64e731d678bc9cdc3b3448a48b09149318b37cc",
+      "copySha256": "06e23c92532d54e5d96304cb8db231682867ba4d1ae375d6cb3e8ea67fd3c572",
+      "redactedMachineIdLocations": [],
+      "formatting": "normalized JSON; source bytes retained unchanged in outputs"
+    },
+    "userns-r4-public-health.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\userns-r4-public-health.json",
+      "sourceSha256": "1c21767fe454e2ec63c9ed3e313eda4ff3eed83c2b4d912a11c49541b4f2f1a4",
+      "copySha256": "16a8e7340c3f0c90c128f4cfc74e50e8a769a6325d1f32c64a65fda2a14a542a",
+      "redactedMachineIdLocations": [],
+      "formatting": "normalized JSON; source bytes retained unchanged in outputs"
+    },
+    "orchestration-sanitized-review-copy.py": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-userns-profile-r4\\orchestration.py",
+      "sourceSha256": "540eef3e8bbe733e0cc472b346b33fa48ff1e1c5175e1ff814c244d614e69aa6",
+      "copySha256": "540eef3e8bbe733e0cc472b346b33fa48ff1e1c5175e1ff814c244d614e69aa6",
+      "redactedMachineIdDigestOccurrences": 0,
+      "executableCopy": false,
+      "note": "sanitized review copy; not byte-identical to or executable as the approved runner"
+    },
+    "proposed-load-profile-sanitized-review-copy.py": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-userns-profile-r4\\proposed-load-profile.py",
+      "sourceSha256": "c0eb61fcdaaec3881b793ae7f43df95e5adb55fc8e722f30cb75ae40f449cf5b",
+      "copySha256": "b38b0604797822c9ba55cd26c05c5f6bf0f05f2b7bbcb0c6862245ce176d8eb6",
+      "redactedMachineIdDigestOccurrences": 1,
+      "executableCopy": false,
+      "note": "sanitized review copy; not byte-identical to or executable as the approved runner"
+    },
+    "proposed-run-once-sanitized-review-copy.py": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-userns-profile-r4\\proposed-run-once.py",
+      "sourceSha256": "890222274bf3e08bc00c8d8c1c24e9493e2750e6ca7c1b6b24393b36b3de780a",
+      "copySha256": "6f35d39171b4a04b6ae76f671976a85924ef71c835c040a81f34be61e621039d",
+      "redactedMachineIdDigestOccurrences": 1,
+      "executableCopy": false,
+      "note": "sanitized review copy; not byte-identical to or executable as the approved runner"
+    },
+    "proposed-start-profile-sanitized-review-copy.sh": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-userns-profile-r4\\proposed-start-profile.sh",
+      "sourceSha256": "272dea9a1544590118a3b6eff99d6e1bf92789bf004ee371e0a3d910142c3165",
+      "copySha256": "d2cbc174abdbb9c9540c4952539b17f57498461cc5c158d71633e838c1e49eda",
+      "redactedMachineIdDigestOccurrences": 1,
+      "executableCopy": false,
+      "note": "sanitized review copy; not byte-identical to or executable as the approved runner"
+    },
+    "proposed-unload-profile-sanitized-review-copy.py": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-userns-profile-r4\\proposed-unload-profile.py",
+      "sourceSha256": "fc52a20cb2c9fb9f9557ea6aa01955ebd00e01506846e4e12606fbe6b7ca702f",
+      "copySha256": "cd6b7d4a0bffaae574742384ec5e656a15bb0d3a84d24c70ca6dac95c9fd12fe",
+      "redactedMachineIdDigestOccurrences": 1,
+      "executableCopy": false,
+      "note": "sanitized review copy; not byte-identical to or executable as the approved runner"
+    },
+    "biogenius-isocheck-c0465ef9.profile": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-userns-profile-r4\\biogenius-isocheck-c0465ef9.profile",
+      "sourceSha256": "3329c3c6274e6508da9bb0f93dff90edfe6ed54147ad9210ad429088ef65a1fd",
+      "copySha256": "3329c3c6274e6508da9bb0f93dff90edfe6ed54147ad9210ad429088ef65a1fd",
+      "redactedMachineIdLocations": [],
+      "formatting": "copied byte-identically"
+    },
+    "runner-transfer-manifest.json": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-userns-profile-r4\\runner-transfer-manifest.json",
+      "sourceSha256": "ef0712e9010ef5f135b2dcfaab5fb541573f9dfff3bb681d3c1842df9e11e792",
+      "copySha256": "ef0712e9010ef5f135b2dcfaab5fb541573f9dfff3bb681d3c1842df9e11e792",
+      "redactedMachineIdLocations": [],
+      "formatting": "copied byte-identically"
+    },
+    "review-artifacts.json": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-userns-profile-r4\\review-artifacts.json",
+      "sourceSha256": "a7ae3d676dad58feea630fcc73e69d22bc396ad1761946d2eb88cc4308658709",
+      "copySha256": "a7ae3d676dad58feea630fcc73e69d22bc396ad1761946d2eb88cc4308658709",
+      "redactedMachineIdLocations": [],
+      "formatting": "copied byte-identically"
+    }
+  },
+  "execution": {
+    "stageInvocation": "inv-0ad8820pdp",
+    "runInvocation": "inv-2ad88t00ib",
+    "postcheckInvocation": "inv-1ad88xg2k7",
+    "resultSha256": "998877118d274bb7421dd98300acdc0ba0e03212a79c0a894783d324c43cd84f",
+    "profileSha256": null,
+    "postcheckStatus": "blocked",
+    "errorCode": "sandbox_tool_failed",
+    "profileLabelsRemaining": 0,
+    "canonicalProfileExists": false,
+    "cgroupExists": false,
+    "productionServices": [
+      "active",
+      "active"
+    ],
+    "unitSummary": "MainPID=0\nResult=exit-code\nExecMainStatus=2\nControlGroup=\nActiveState=failed\n"
+  },
+  "sanitizedMachineIdDigestOccurrences": 4
+}

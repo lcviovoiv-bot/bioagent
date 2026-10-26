@@ -1,0 +1,51 @@
+(node:1412) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:39640) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:9240) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:9240) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:9240) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:9240) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: local staged inputs stay refused even when a fixed Python interpreter is configured
+ok 1 - local staged inputs stay refused even when a fixed Python interpreter is configured
+  ---
+  duration_ms: 869.2035
+  type: 'test'
+  ...
+# Subtest: authenticated FASTA approval runs real reviewed upstream code through simulated remote OS boundary, settlement and download
+ok 2 - authenticated FASTA approval runs real reviewed upstream code through simulated remote OS boundary, settlement and download
+  ---
+  duration_ms: 769.4393
+  type: 'test'
+  ...
+# Subtest: scientific warnings require acknowledgment, forced significance stays blocked, and changed uploads fail before completion
+ok 3 - scientific warnings require acknowledgment, forced significance stays blocked, and changed uploads fail before completion
+  ---
+  duration_ms: 207.054
+  type: 'test'
+  ...
+# Subtest: cancellation arriving after reviewed child exit and artifact loss refunds once instead of hanging unknown
+ok 4 - cancellation arriving after reviewed child exit and artifact loss refunds once instead of hanging unknown
+  ---
+  duration_ms: 302.1156
+  type: 'test'
+  ...
+# Subtest: Go-only sessions resolve the same owned runtime across all run routes
+ok 5 - Go-only sessions resolve the same owned runtime across all run routes
+  ---
+  duration_ms: 58.6348
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2679.5153

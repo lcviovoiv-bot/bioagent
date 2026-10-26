@@ -1,0 +1,6 @@
+{
+  "invocationId": "inv-wad5q7029b",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "output": "approved_source_and_unit_hashes_verified\nunit_verify_passed_with_existing_tat_pidfile_notice\nprivate_helper_and_metadata_installed\nDelegate=yes\nDelegateSubgroup=supervisor\nCPUQuotaPerSecUSec=1s\nMemoryMax=402653184\nMemorySwapMax=0\nTasksMax=64\nUser=biogenius-isocheck\nGroup=biogenius-isocheck\nPrivateNetwork=yes\nLoadState=loaded\nActiveState=inactive\nUnitFileState=static\nuid=996(biogenius-isocheck) gid=986(biogenius-isocheck) groups=986(biogenius-isocheck)\nactive\nactive\n"
+}

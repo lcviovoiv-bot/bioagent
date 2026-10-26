@@ -1,0 +1,17 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_ledgered_model_broker.py -v
+EXIT_CODE: 0
+
+test_call_reserves_settles_and_redelivers_cached_response_without_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_call_reserves_settles_and_redelivers_cached_response_without_provider) ... ok
+test_concurrent_duplicate_request_calls_provider_once (test_ledgered_model_broker.LedgeredBrokerTests.test_concurrent_duplicate_request_calls_provider_once) ... ok
+test_invalid_request_and_run_scope_are_rejected_without_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_invalid_request_and_run_scope_are_rejected_without_provider) ... ok
+test_missing_or_invalid_usage_blocks_run_without_refund (test_ledgered_model_broker.LedgeredBrokerTests.test_missing_or_invalid_usage_blocks_run_without_refund) ... ok
+test_request_body_conflict_never_reaches_provider_again (test_ledgered_model_broker.LedgeredBrokerTests.test_request_body_conflict_never_reaches_provider_again) ... ok
+test_restart_returns_cached_bytes_and_does_not_send_again (test_ledgered_model_broker.LedgeredBrokerTests.test_restart_returns_cached_bytes_and_does_not_send_again) ... ok
+test_timeout_marks_unknown_and_replay_never_retries_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_timeout_marks_unknown_and_replay_never_retries_provider) ... ok
+test_usage_over_approved_prompt_ceiling_blocks_and_keeps_reservation (test_ledgered_model_broker.LedgeredBrokerTests.test_usage_over_approved_prompt_ceiling_blocks_and_keeps_reservation) ... ok
+test_validator_absent_or_mismatched_fails_before_reservation_and_provider (test_ledgered_model_broker.LedgeredBrokerTests.test_validator_absent_or_mismatched_fails_before_reservation_and_provider) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.031s
+
+OK

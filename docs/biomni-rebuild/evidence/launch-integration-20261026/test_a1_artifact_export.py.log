@@ -1,0 +1,14 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_a1_artifact_export.py -v
+EXIT_CODE: 0
+
+test_payload_enforces_count_file_and_total_limits (test_a1_artifact_export.A1ArtifactExportTests.test_payload_enforces_count_file_and_total_limits) ... ok
+test_payload_rejects_symlink_and_hardlink (test_a1_artifact_export.A1ArtifactExportTests.test_payload_rejects_symlink_and_hardlink) ... ok
+test_payload_rejects_traversal_absolute_directory_and_device_names (test_a1_artifact_export.A1ArtifactExportTests.test_payload_rejects_traversal_absolute_directory_and_device_names) ... ok
+test_payload_streams_hashable_chunks_with_fixed_mime (test_a1_artifact_export.A1ArtifactExportTests.test_payload_streams_hashable_chunks_with_fixed_mime) ... ok
+test_session_recomputes_hash_and_stages_exclusively_after_cleanup (test_a1_artifact_export.A1ArtifactExportTests.test_session_recomputes_hash_and_stages_exclusively_after_cleanup) ... ok
+test_session_rejects_forged_hash_and_replayed_chunk_sequence (test_a1_artifact_export.A1ArtifactExportTests.test_session_rejects_forged_hash_and_replayed_chunk_sequence) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.005s
+
+OK

@@ -1,0 +1,96 @@
+(node:41924) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:24976) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:24976) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# [grounding] rejected 数据体检 summary (attempt 1): 回复中出现无法从已计算事实推导的数字：999991。允许的数字：files=0, crossIssues=0, readyFor=0（及其算术组合）。
+# (node:24976) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# Subtest: pre-cancelled summary and revision never send a request or expose the abort reason
+ok 1 - pre-cancelled summary and revision never send a request or expose the abort reason
+  ---
+  duration_ms: 2.3847
+  type: 'test'
+  ...
+# Subtest: summary sends once on retryable provider failure
+ok 2 - summary sends once on retryable provider failure
+  ---
+  duration_ms: 54.1306
+  type: 'test'
+  ...
+# Subtest: summary propagates cancellation during the SDK request without retrying
+ok 3 - summary propagates cancellation during the SDK request without retrying
+  ---
+  duration_ms: 1.624
+  type: 'test'
+  ...
+# Subtest: summary retains only known usage when a grounding repair fails
+ok 4 - summary retains only known usage when a grounding repair fails
+  ---
+  duration_ms: 6.1167
+  type: 'test'
+  ...
+# Subtest: revision cancellation remains connected after response headers
+ok 5 - revision cancellation remains connected after response headers
+  ---
+  duration_ms: 3.6278
+  type: 'test'
+  ...
+# Subtest: revision timeout covers a stalled response body and never resends
+ok 6 - revision timeout covers a stalled response body and never resends
+  ---
+  duration_ms: 0.9766
+  type: 'test'
+  ...
+# (node:13348) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:13348) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# [grounding] rejected 数据体检 summary (attempt 1): 回复中出现无法从已计算事实推导的数字：64102。允许的数字：files=0, crossIssues=0, readyFor=0（及其算术组合）。
+# [grounding] rejected 数据体检 summary (attempt 1): 回复中出现无法从已计算事实推导的数字：64102。允许的数字：files=0, crossIssues=0, readyFor=0（及其算术组合）。
+# [grounding] rejected 数据体检 summary (attempt 1): 回复中出现无法从已计算事实推导的数字：64102。允许的数字：files=0, crossIssues=0, readyFor=0（及其算术组合）。
+# [grounding] rejected 数据体检 summary (attempt 2): 回复中出现无法从已计算事实推导的数字：64102。允许的数字：files=0, crossIssues=0, readyFor=0（及其算术组合）。
+# [grounding] rejected 数据体检 summary (attempt 1): 回复中出现无法从已计算事实推导的数字：64102。允许的数字：files=0, crossIssues=0, readyFor=0（及其算术组合）。
+# [grounding] rejected 数据体检 summary (attempt 1): 回复中出现无法从已计算事实推导的数字：64102。允许的数字：files=0, crossIssues=0, readyFor=0（及其算术组合）。
+# Subtest: summary retains completed usage and grounding rejection when repair fails
+ok 7 - summary retains completed usage and grounding rejection when repair fails
+  ---
+  duration_ms: 52.5523
+  type: 'test'
+  ...
+# Subtest: summary sums both completed attempts when the repair succeeds
+ok 8 - summary sums both completed attempts when the repair succeeds
+  ---
+  duration_ms: 4.2097
+  type: 'test'
+  ...
+# Subtest: summary fallback retains both completed attempts and both grounding rejections
+ok 9 - summary fallback retains both completed attempts and both grounding rejections
+  ---
+  duration_ms: 3.3989
+  type: 'test'
+  ...
+# Subtest: failed repair does not estimate missing usage from the completed attempt
+ok 10 - failed repair does not estimate missing usage from the completed attempt
+  ---
+  duration_ms: 2.4497
+  type: 'test'
+  ...
+# Subtest: cancellation during repair preserves the stable cancellation error
+ok 11 - cancellation during repair preserves the stable cancellation error
+  ---
+  duration_ms: 4.7471
+  type: 'test'
+  ...
+# (node:13348) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 623.8482

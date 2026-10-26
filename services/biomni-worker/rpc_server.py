@@ -7,6 +7,8 @@ and launched it under the documented restricted non-root systemd profile.
 from __future__ import annotations
 
 import hashlib
+import base64
+import importlib.util
 import hmac
 import json
 import os
@@ -28,25 +30,18 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 
 MAX_BODY_BYTES = 1_048_576
+MAX_SCIENTIFIC_INPUT_BYTES = 256 * 1024 * 1024
 MAX_RESULT_BYTES = 1_048_576
 MAX_LOG_BYTES_PER_STREAM = 1_048_576
-# The locked biomni.agent.A1 funnels every <execute> code round through
-# biomni/utils.run_with_timeout at exactly four call sites (a1.py:1492 R,
-# 1505 CLI, 1509 Bash, 1517 Python). a1_executor.py installs a counting hook on
-# that single choke point, so the tool count is observable from an execution
-# hook, not caller self-report. Verified against the REAL A1 on the restricted
-# Linux runtime (Tianhe cn6162, Python 3.11): scripts/biomni-audit/
-# verify_a1_tool_counter.py loads the locked a1.py, patches run_with_timeout,
-# counts 4 rounds and raises on budget overflow — never a Windows fixture.
-A1_TOOL_CALL_COUNTER_SUPPORTED = True
-# Whole-tree exit is proven by running every A1 invocation inside an unprivileged
-# user+pid+mount namespace: the executor becomes PID 1 of a fresh pid namespace,
-# and killing that namespace init makes the kernel SIGKILL every process still in
-# the namespace — including setsid() descendants that escape a killpg() on the
-# executor's process group. Verified on Tianhe cn6162 (kernel 4.19.46-FT3000)
-# both on natural init exit and on --kill-child cancellation; see
-# _isolation_argv() and tests/test_a1_pid_namespace_isolation.py.
-A1_PROCESS_TREE_EXIT_PROVEN = True
+# run_with_timeout measures execution blocks, not the tool calls inside them.
+# Loops, aliases and dynamic Python can perform many operations per block.
+# Keep the credential-bearing legacy executor disabled. The separately reviewed
+# broker path has its own explicitly scoped execution-block budget.
+A1_TOOL_CALL_COUNTER_SUPPORTED = False
+# PID namespace teardown alone does not prove per-run resource, filesystem,
+# network or credential isolation. Keep the legacy path gated; the separately
+# configured broker/cgroup policy performs its own preflight and cleanup proof.
+A1_PROCESS_TREE_EXIT_PROVEN = False
 
 # unshare(1) flags that give a non-root worker a private pid/mount boundary.
 # --map-root-user maps the caller's uid to root inside the user namespace so
@@ -74,13 +69,43 @@ HASH_RE = re.compile(r"^[0-9a-f]{64}$", re.I)
 _PROCESS_LOCK = threading.Lock()
 _ACTIVE_PROCESSES: dict[str, subprocess.Popen] = {}
 _CANCELLED_KEYS: set[str] = set()
+TOOL_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1"
+A1_BROKER_POLICY = "a1-broker-cgroup-v2-v1"
+_SANDBOX_BACKEND: Any = None
+_CONTROL_RUNNER: Any = None
+
+
+def sandbox_backend():
+    global _SANDBOX_BACKEND
+    if _SANDBOX_BACKEND is None:
+        spec = importlib.util.spec_from_file_location("biomni_tool_sandbox_backend", Path(__file__).with_name("sandbox_backend.py"))
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _SANDBOX_BACKEND = module
+    return _SANDBOX_BACKEND
+
+
+def control_runner():
+    global _CONTROL_RUNNER
+    if _CONTROL_RUNNER is None:
+        worker = Path(__file__).resolve().parent
+        if str(worker) not in sys.path:
+            sys.path.insert(0, str(worker))
+        spec = importlib.util.spec_from_file_location("biomni_a1_control_runner", worker / "a1_control_runner.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _CONTROL_RUNNER = module
+    return _CONTROL_RUNNER
 
 
 class RpcError(Exception):
-    def __init__(self, status: int, code: str):
+    def __init__(self, status: int, code: str, *, cleanup_verified: bool = False):
         super().__init__(code)
         self.status = status
         self.code = code
+        self.cleanup_verified = cleanup_verified is True
 
 
 @dataclass(frozen=True)
@@ -99,6 +124,17 @@ class Config:
     service_uid: int | None
     egress_policy: str
     https_proxy: str
+    tool_sandbox_enabled: bool = False
+    sandbox_cgroup_root: Path | None = None
+    sandbox_python_executable: Path | None = None
+    sandbox_runtime_root: Path | None = None
+    sandbox_max_pids: int = 32
+    sandbox_bwrap_executable: Path | None = None
+    a1_broker_enabled: bool = False
+    a1_broker_client_config: Path | None = None
+    a1_data_enabled: bool = False
+    sandbox_rscript: Path | None = None
+    sandbox_r_runtime_root: Path | None = None
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -117,12 +153,74 @@ class Config:
             service_uid=int(os.environ["BIOMNI_SERVICE_UID"]) if os.environ.get("BIOMNI_SERVICE_UID", "").isdigit() else None,
             egress_policy=os.environ.get("BIOMNI_EGRESS_POLICY", ""),
             https_proxy=os.environ.get("HTTPS_PROXY", os.environ.get("https_proxy", "")),
+            tool_sandbox_enabled=os.environ.get("BIOGENIUS_TOOL_SANDBOX_ENABLED") == "1",
+            sandbox_cgroup_root=Path(os.environ["BIOMNI_SANDBOX_CGROUP_ROOT"]).absolute() if os.environ.get("BIOMNI_SANDBOX_CGROUP_ROOT") else None,
+            sandbox_python_executable=Path(os.environ["BIOMNI_SANDBOX_PYTHON"]).absolute() if os.environ.get("BIOMNI_SANDBOX_PYTHON") else None,
+            sandbox_runtime_root=Path(os.environ["BIOMNI_SANDBOX_RUNTIME_ROOT"]).absolute() if os.environ.get("BIOMNI_SANDBOX_RUNTIME_ROOT") else None,
+            sandbox_max_pids=int(os.environ.get("BIOMNI_SANDBOX_MAX_PIDS", "32")),
+            sandbox_bwrap_executable=Path(os.environ["BIOMNI_SANDBOX_BWRAP"]).absolute() if os.environ.get("BIOMNI_SANDBOX_BWRAP") else None,
+            a1_broker_enabled=os.environ.get("BIOGENIUS_A1_BROKER_ENABLED") == "1",
+            a1_broker_client_config=Path(os.environ["BIOMNI_BROKER_CLIENT_CONFIG"]).absolute() if os.environ.get("BIOMNI_BROKER_CLIENT_CONFIG") else None,
+            a1_data_enabled=os.environ.get("BIOGENIUS_A1_DATA_ENABLED") == "1",
+            sandbox_rscript=Path(os.environ["BIOMNI_SANDBOX_RSCRIPT"]) if os.environ.get("BIOMNI_SANDBOX_RSCRIPT") else None,
+            sandbox_r_runtime_root=Path(os.environ["BIOMNI_SANDBOX_R_RUNTIME_ROOT"]) if os.environ.get("BIOMNI_SANDBOX_R_RUNTIME_ROOT") else None,
         )
+
+
+def _configured_r_runtime(config: Config) -> tuple[Path, Path] | None:
+    """Validate only operator-supplied R paths; plan JSON never selects paths."""
+    script, root = config.sandbox_rscript, config.sandbox_r_runtime_root
+    if script is None and root is None:
+        return None
+    if script is None or root is None or not script.is_absolute() or not root.is_absolute():
+        raise RpcError(503, "a1_r_runtime_configuration_invalid")
+    try:
+        if any(part.is_symlink() for path in (root, script) for part in _path_components(path)):
+            raise RpcError(503, "a1_r_runtime_configuration_invalid")
+        root, script = root.resolve(strict=True), script.resolve(strict=True)
+        root_info, script_info = root.stat(), script.stat()
+        script.relative_to(root)
+        allowed_owners = {0, getattr(os, "geteuid", lambda: -1)()}
+        if (not root.is_dir() or root_info.st_uid not in allowed_owners or root_info.st_mode & 0o022
+                or not script.is_file() or script_info.st_uid not in allowed_owners
+                or script_info.st_mode & 0o022 or not os.access(script, os.X_OK)):
+            raise RpcError(503, "a1_r_runtime_configuration_invalid")
+    except RpcError:
+        raise
+    except (OSError, ValueError):
+        raise RpcError(503, "a1_r_runtime_configuration_invalid") from None
+    return script, root
+
+
+def _path_components(path: Path):
+    current = Path(path.anchor)
+    for part in path.parts[1:]:
+        current = current / part
+        yield current
 
 
 def canonical_digest(value: Any) -> str:
     raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
+
+
+def _public_response(value: Any) -> Any:
+    if not isinstance(value, dict):
+        return value
+    result = dict(value)
+    if isinstance(result.get("artifacts"), list):
+        result["artifacts"] = [{key: item for key, item in artifact.items() if key != "_vaultIdentity"}
+                                for artifact in result["artifacts"] if isinstance(artifact, dict)]
+    return result
+
+
+def _unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate json key")
+        result[key] = value
+    return result
 
 
 def _safe_int(value: Any, minimum: int, maximum: int) -> bool:
@@ -132,6 +230,8 @@ def _safe_int(value: Any, minimum: int, maximum: int) -> bool:
 def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[str, Any]:
     if not isinstance(body, dict):
         raise RpcError(400, "request_object_required")
+    if body.get("referenceMounts"):
+        raise RpcError(422, "input_staging_adapter_unavailable")
     run_id = body.get("runId")
     revision = body.get("revision")
     input_hash = body.get("inputHash")
@@ -147,23 +247,115 @@ def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[st
         raise RpcError(400, "invalid_input_hash")
     if not isinstance(budget, dict):
         raise RpcError(400, "budget_required")
+    if set(budget) - {"cpuSeconds", "memoryMb", "maxToolCalls", "maxCostFen"}:
+        raise RpcError(422, "worker_execution_limits_invalid")
+    if "maxCostFen" in budget and not _safe_int(budget["maxCostFen"], 0, 9_007_199_254_740_991):
+        raise RpcError(422, "worker_execution_limits_invalid")
     if not _safe_int(budget.get("cpuSeconds"), 1, config.max_cpu_seconds):
         raise RpcError(422, "cpu_budget_exceeded")
     if not _safe_int(budget.get("memoryMb"), 1, config.max_memory_mb):
         raise RpcError(422, "memory_budget_exceeded")
     if not _safe_int(budget.get("maxToolCalls"), 1, config.max_tool_calls):
-        raise RpcError(422, "tool_call_budget_exceeded")
+        raise RpcError(422, "preflight_tool_call_budget_invalid")
     if not isinstance(plan, dict):
         raise RpcError(400, "approved_plan_required")
+    if "_scientificData" in plan:
+        raise RpcError(422, "approved_plan_invalid")
     if not isinstance(plan.get("planId"), str) or not isinstance(plan.get("pipelineId"), str):
         raise RpcError(422, "approved_plan_invalid")
     params = plan.get("params")
     if params is not None and not isinstance(params, dict):
         raise RpcError(422, "approved_plan_invalid")
-    return {"runId": run_id, "revision": revision, "inputHash": input_hash, "budget": budget, "plan": plan}
+    data_mode = config.sandbox_policy == A1_BROKER_POLICY and config.a1_data_enabled
+    staged = body.get("stagedInputs")
+    receipts = body.get("inputReceipts")
+    if data_mode:
+        if not isinstance(staged, dict) or not isinstance(receipts, list):
+            raise RpcError(422, "scientific_input_context_required")
+        try:
+            worker_dir = str(Path(__file__).resolve().parent)
+            if worker_dir not in sys.path:
+                sys.path.insert(0, worker_dir)
+            from scientific_data import normalize_context, output_names, ScientificDataError
+            context = normalize_context(staged, run_id, revision, input_hash, params or {})
+            normalized_receipts = []
+            if len(receipts) != len(context["inputs"]):
+                raise ScientificDataError("receipt_set_mismatch")
+            for index, receipt in enumerate(receipts):
+                if not isinstance(receipt, dict) or set(receipt) != {"fileId", "receiptId", "identityDigest"}:
+                    raise ScientificDataError("receipt_invalid")
+                identity = context["inputs"][index]
+                if receipt["fileId"] != identity["fileId"]:
+                    raise ScientificDataError("receipt_set_mismatch")
+                from input_vault import InputVault
+                if receipt["identityDigest"] != InputVault._identity_digest(identity):
+                    raise ScientificDataError("receipt_identity_mismatch")
+                normalized_receipts.append({"receiptId": receipt["receiptId"], "identityDigest": receipt["identityDigest"]})
+            outputs = output_names(params or {})
+        except ScientificDataError as error:
+            raise RpcError(422, error.code) from None
+        clean_data = {"stagedInputs": staged, "inputReceipts": receipts}
+    else:
+        if staged or receipts:
+            raise RpcError(422, "input_staging_adapter_unavailable")
+        clean_data = None
+    return {"runId": run_id, "revision": revision, "inputHash": input_hash, "budget": budget, "plan": plan,
+            **(clean_data if clean_data is not None else {})}
+
+
+def tool_sandbox_config(config: Config):
+    return sandbox_backend().SandboxConfig(
+        cgroup_root=config.sandbox_cgroup_root, source_root=config.source_root,
+        python_executable=config.sandbox_python_executable or Path(sys.executable),
+        runtime_root=config.sandbox_runtime_root or Path(sys.prefix),
+        max_pids=config.sandbox_max_pids,
+        bwrap_executable=config.sandbox_bwrap_executable,
+        timeout_seconds=min(config.execution_timeout, config.max_cpu_seconds),
+    )
 
 
 def preflight(config: Config) -> None:
+    if config.sandbox_policy == A1_BROKER_POLICY:
+        if not config.enabled or not config.a1_broker_enabled:
+            raise RpcError(503, "a1_broker_adapter_disabled")
+        if not config.token or len(config.token) < 32:
+            raise RpcError(503, "worker_auth_not_configured")
+        if config.egress_policy != "broker-only-v1" or config.a1_broker_client_config is None:
+            raise RpcError(503, "a1_broker_configuration_unavailable")
+        if config.a1_data_enabled and (not config.data_path.is_absolute() or config.data_path.is_symlink()):
+            raise RpcError(503, "scientific_data_store_unavailable")
+        _configured_r_runtime(config)
+        verify_source_lock(config.source_root)
+        backend = sandbox_backend()
+        try:
+            backend.preflight(tool_sandbox_config(config))
+        except backend.SandboxError as error:
+            raise RpcError(503, error.code) from None
+        # Read only the client capability; provider credentials are held by a
+        # separate service and must not appear in this configuration.
+        worker = str(Path(__file__).resolve().parent)
+        if worker not in sys.path:
+            sys.path.insert(0, worker)
+        from a1_control_adapter import load_broker_client_config, A1ControlError
+        try:
+            load_broker_client_config(config.a1_broker_client_config)
+        except A1ControlError as error:
+            raise RpcError(503, error.code) from None
+        return
+    if config.sandbox_policy == TOOL_SANDBOX_POLICY:
+        if not config.tool_sandbox_enabled:
+            raise RpcError(503, "sandbox_tool_adapter_disabled")
+        if not config.token or len(config.token) < 32:
+            raise RpcError(503, "worker_auth_not_configured")
+        if config.egress_policy != "deny-all-v1":
+            raise RpcError(503, "sandbox_network_policy_invalid")
+        verify_source_lock(config.source_root)
+        backend = sandbox_backend()
+        try:
+            backend.preflight(tool_sandbox_config(config))
+        except backend.SandboxError as error:
+            raise RpcError(503, error.code) from None
+        return
     if not config.enabled:
         raise RpcError(503, "a1_adapter_disabled")
     if not config.token or len(config.token) < 32:
@@ -250,6 +442,68 @@ def enforce_tool_call_budget(reported_tool_calls: Any, budget: dict[str, int]) -
 def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run_id: str, revision: int) -> dict[str, Any]:
     """Run one pinned A1 invocation in a killable child within the systemd cgroup."""
     params = plan.get("params") if isinstance(plan.get("params"), dict) else {}
+    # Keep the full approved budget (including maxCostFen) in the durable RPC
+    # digest. Financial ceilings are enforced by the control-plane ledger;
+    # pass only the three execution limits to the strict OS backend.
+    execution_budget = {name: budget[name] for name in ("cpuSeconds", "memoryMb", "maxToolCalls")}
+    if config.sandbox_policy == A1_BROKER_POLICY:
+        if params.get("execution") != "a1":
+            raise RpcError(422, "a1_broker_execution_type_invalid")
+        scientific = plan.pop("_scientificData", None)
+        scientific_store = None
+        approved_inputs = {}
+        output_files = []
+        context = None
+        if scientific is not None:
+            if not config.a1_data_enabled:
+                raise RpcError(422, "input_staging_adapter_unavailable")
+            try:
+                worker_dir = str(Path(__file__).resolve().parent)
+                if worker_dir not in sys.path:
+                    sys.path.insert(0, worker_dir)
+                from scientific_data import ScientificDataStore
+                scientific_store = ScientificDataStore(config.data_path)
+                context = scientific["stagedInputs"]
+                approved_inputs = scientific_store.resolve(context, scientific["inputReceipts"])
+                output_files = scientific["outputFiles"]
+            except Exception as error:
+                code = getattr(error, "code", "scientific_input_unavailable")
+                raise RpcError(422, code if isinstance(code, str) else "scientific_input_unavailable") from None
+        runner = control_runner()
+        r_runtime = _configured_r_runtime(config)
+        try:
+            result = runner.execute_controlled(plan, execution_budget, tool_sandbox_config(config), config.a1_broker_client_config,
+                                               run_id, revision, config.data_path, approved_inputs=approved_inputs,
+                                               output_files=output_files, scientific_store=scientific_store,
+                                               scientific_context=context,
+                                               rscript=r_runtime[0] if r_runtime else None,
+                                               r_runtime_root=r_runtime[1] if r_runtime else None)
+            return {**result, "status": "completed", "completed": True}
+        except runner.SandboxError as error:
+            proof = getattr(error, "cleanup_verified", False) is True
+            if error.code == "sandbox_cleanup_unverified":
+                raise RpcError(409, "execution_outcome_unknown") from None
+            if error.code == "sandbox_cancelled":
+                if not proof:
+                    raise RpcError(409, "execution_outcome_unknown") from None
+                raise RpcError(409, "execution_cancelled", cleanup_verified=True) from None
+            raise RpcError(502, error.code, cleanup_verified=proof) from None
+    if config.sandbox_policy == TOOL_SANDBOX_POLICY:
+        if params.get("execution") != "reviewed-upstream-tool":
+            raise RpcError(503, "a1_model_execution_requires_separate_broker")
+        tool = params.get("reviewedTool")
+        args = params.get("biomniArgs")
+        if tool not in ("find_restriction_sites", "pcr_simple") or not isinstance(args, dict):
+            raise RpcError(422, "sandbox_tool_not_allowed")
+        backend = sandbox_backend()
+        try:
+            return backend.execute_reviewed(tool, args, execution_budget, tool_sandbox_config(config), f"{run_id}:{revision}")
+        except backend.SandboxError as error:
+            if error.code == "sandbox_cleanup_unverified":
+                raise RpcError(409, "execution_outcome_unknown") from None
+            if error.code == "sandbox_cancelled":
+                raise RpcError(409, "execution_cancelled", cleanup_verified=True) from None
+            raise RpcError(503 if error.code.endswith("unavailable") else 502, error.code, cleanup_verified=True) from None
     goal = params.get("goal") or params.get("prompt") or plan.get("goal")
     if not isinstance(goal, str) or not goal.strip() or len(goal) > 10_000:
         raise RpcError(422, "approved_plan_prompt_missing")
@@ -439,10 +693,17 @@ class RpcApplication:
             result["errorCode"] = error_code
         if status in {"completed", "failed", "cancelled"}:
             result["endedAt"] = datetime.fromtimestamp(float(row["updated_at"]), timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        if status in {"failed", "cancelled"} and row["response_json"]:
+            try:
+                proof = json.loads(row["response_json"])
+                if isinstance(proof, dict) and proof.get("cleanupVerified") is True:
+                    result["cleanupVerified"] = True
+            except (ValueError, TypeError):
+                pass
         if status == "completed":
             if not row["response_json"]:
                 raise RpcError(409, "execution_outcome_unknown")
-            result["response"] = json.loads(row["response_json"])
+            result["response"] = _public_response(json.loads(row["response_json"]))
         return 200, result
 
     def execute(self, payload: dict[str, Any], idempotency_key: str) -> tuple[int, dict[str, Any]]:
@@ -464,7 +725,7 @@ class RpcApplication:
                     raise RpcError(409, "idempotency_payload_mismatch")
                 if row["status"] == "completed":
                     db.execute("COMMIT")
-                    return 200, json.loads(row["response_json"])
+                    return 200, _public_response(json.loads(row["response_json"]))
                 if row["status"] == "failed":
                     db.execute("COMMIT")
                     raise RpcError(502, row["error_code"] or "a1_execution_failed")
@@ -494,7 +755,20 @@ class RpcApplication:
             time.sleep(0.1)
 
         try:
-            result = self.executor(clean["plan"], clean["budget"], self.config, clean["runId"], clean["revision"])
+            plan = dict(clean["plan"])
+            if "stagedInputs" in clean:
+                params = plan.get("params") if isinstance(plan.get("params"), dict) else {}
+                worker_dir = str(Path(__file__).resolve().parent)
+                if worker_dir not in sys.path:
+                    sys.path.insert(0, worker_dir)
+                from scientific_data import normalize_context, output_names
+                plan["_scientificData"] = {
+                    "stagedInputs": normalize_context(clean["stagedInputs"], clean["runId"], clean["revision"], clean["inputHash"], params),
+                    "inputReceipts": [{"receiptId": item["receiptId"], "identityDigest": item["identityDigest"]}
+                                       for item in clean["inputReceipts"]],
+                    "outputFiles": output_names(params),
+                }
+            result = self.executor(plan, clean["budget"], self.config, clean["runId"], clean["revision"])
             response_body = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
             if len(response_body.encode("utf-8")) > MAX_RESULT_BYTES:
                 raise RpcError(502, "a1_result_too_large")
@@ -502,6 +776,15 @@ class RpcApplication:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
                 row = db.execute("SELECT status FROM rpc_run WHERE idempotency_key=? AND request_digest=?", (idempotency_key, request_digest)).fetchone()
+                if error.code == "execution_outcome_unknown":
+                    db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND request_digest=? AND status IN ('running','cancel_requested')", (time.time(), idempotency_key, request_digest))
+                    db.execute("COMMIT")
+                    raise RpcError(409, "execution_outcome_unknown") from None
+                proof_json = json.dumps({"cleanupVerified": True}) if error.cleanup_verified else None
+                if row and row["status"] == "cancel_requested" and error.code == "execution_cancelled" and error.cleanup_verified and self.config.sandbox_policy in {TOOL_SANDBOX_POLICY, A1_BROKER_POLICY}:
+                    db.execute("UPDATE rpc_run SET status='cancelled', error_code='execution_cancelled', response_json=?, updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (proof_json, time.time(), idempotency_key))
+                    db.execute("COMMIT")
+                    raise RpcError(409, "execution_cancelled") from None
                 if row and row["status"] == "cancel_requested":
                     db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
                     db.execute("COMMIT")
@@ -509,13 +792,19 @@ class RpcApplication:
                 if row and row["status"] == "execution_unknown":
                     db.execute("COMMIT")
                     raise RpcError(409, "execution_outcome_unknown") from None
-                db.execute("UPDATE rpc_run SET status='failed', error_code=?, updated_at=? WHERE idempotency_key=? AND request_digest=? AND status='running'", (error.code, time.time(), idempotency_key, request_digest))
+                db.execute("UPDATE rpc_run SET status='failed', error_code=?, response_json=?, updated_at=? WHERE idempotency_key=? AND request_digest=? AND status='running'", (error.code, proof_json, time.time(), idempotency_key, request_digest))
                 db.execute("COMMIT")
             raise
         except Exception:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
                 row = db.execute("SELECT status FROM rpc_run WHERE idempotency_key=? AND request_digest=?", (idempotency_key, request_digest)).fetchone()
+                if self.config.sandbox_policy in {TOOL_SANDBOX_POLICY, A1_BROKER_POLICY}:
+                    # An unexpected implementation/exception-type failure is
+                    # not proof that an isolated process tree stopped.
+                    db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', response_json=NULL, updated_at=? WHERE idempotency_key=? AND request_digest=? AND status IN ('running','cancel_requested')", (time.time(), idempotency_key, request_digest))
+                    db.execute("COMMIT")
+                    raise RpcError(409, "execution_outcome_unknown") from None
                 if row and row["status"] == "cancel_requested":
                     db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
                     db.execute("COMMIT")
@@ -540,7 +829,50 @@ class RpcApplication:
             db.execute("COMMIT")
             if changed != 1:
                 raise RpcError(409, "execution_outcome_unknown")
-        return 200, json.loads(response_body)
+        return 200, _public_response(json.loads(response_body))
+
+    def _scientific_store(self):
+        if self.config.sandbox_policy != A1_BROKER_POLICY or not self.config.a1_data_enabled:
+            raise RpcError(404, "scientific_data_unavailable")
+        try:
+            worker_dir = str(Path(__file__).resolve().parent)
+            if worker_dir not in sys.path:
+                sys.path.insert(0, worker_dir)
+            from scientific_data import ScientificDataStore
+            return ScientificDataStore(self.config.data_path)
+        except Exception:
+            raise RpcError(503, "scientific_data_store_unavailable") from None
+
+    def upload_scientific_input(self, run_id: str, revision: int, file_id: str, metadata: dict, stream, length: int) -> dict:
+        store = self._scientific_store()
+        if metadata.get("runId") != run_id or metadata.get("revision") != revision or metadata.get("fileId") != file_id:
+            raise RpcError(422, "scientific_input_context_mismatch")
+        try:
+            return store.upload(metadata, stream, length)
+        except Exception as error:
+            code = getattr(error, "code", "scientific_upload_failed")
+            raise RpcError(422, code if isinstance(code, str) else "scientific_upload_failed") from None
+
+    def open_scientific_artifact(self, run_id: str, revision: int, receipt_id: str, digest: str):
+        store = self._scientific_store()
+        key = f"{run_id}:{revision}"
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT status,response_json FROM rpc_run WHERE idempotency_key=?", (key,)).fetchone()
+        if row is None or row["status"] != "completed" or not row["response_json"]:
+            raise RpcError(404, "scientific_artifact_unavailable")
+        try:
+            response = json.loads(row["response_json"])
+            artifacts = response.get("artifacts", []) if isinstance(response, dict) else []
+            descriptor = next((item for item in artifacts if isinstance(item, dict) and
+                               item.get("uri") == f"biomni-rpc-artifact:{receipt_id}:{digest}"), None)
+            if descriptor is None:
+                raise RpcError(404, "scientific_artifact_unavailable")
+            stream = store.open_artifact(run_id, revision, descriptor, receipt_id, digest)
+            return stream, descriptor
+        except RpcError:
+            raise
+        except Exception:
+            raise RpcError(404, "scientific_artifact_unavailable") from None
 
     def cancel(self, run_id: str, idempotency_key: str) -> tuple[int, dict[str, Any]]:
         self._parse_run_revision(run_id, idempotency_key)
@@ -568,6 +900,22 @@ class RpcApplication:
         with _PROCESS_LOCK:
             _CANCELLED_KEYS.add(idempotency_key)
             child = _ACTIVE_PROCESSES.get(idempotency_key)
+            if self.config.sandbox_policy == TOOL_SANDBOX_POLICY:
+                backend = sandbox_backend()
+                try:
+                    backend.cancel(idempotency_key)
+                except backend.SandboxError:
+                    with closing(self._connect()) as db:
+                        db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=?", (time.time(), idempotency_key))
+                    raise RpcError(409, "execution_outcome_unknown") from None
+            if self.config.sandbox_policy == A1_BROKER_POLICY:
+                runner = control_runner()
+                try:
+                    runner.cancel(idempotency_key)
+                except runner.SandboxError:
+                    with closing(self._connect()) as db:
+                        db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=?", (time.time(), idempotency_key))
+                    raise RpcError(409, "execution_outcome_unknown") from None
             if child and child.poll() is None:
                 try:
                     import signal
@@ -600,14 +948,42 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
             if path == "/healthz":
                 self._send(200, {"status": "ok"})
                 return
-            match = re.fullmatch(r"/v1/approved-runs/([0-9a-fA-F-]+)", path)
-            if not match:
-                self._send(404, {"error": "not_found"})
-                return
             auth = self.headers.get("Authorization", "")
             token = auth[7:] if auth.startswith("Bearer ") else None
             if not app.authenticate(token):
                 self._send(401, {"error": "unauthorized"})
+                return
+            artifact_match = re.fullmatch(r"/v1/approved-runs/([0-9a-fA-F-]+)/artifacts/(\d+)/([0-9a-fA-F-]+)", path)
+            if artifact_match:
+                digest = self.headers.get("X-Biogenius-Artifact-Digest", "")
+                if not HASH_RE.fullmatch(digest):
+                    self._send(400, {"error": "scientific_artifact_invalid"})
+                    return
+                try:
+                    stream, descriptor = app.open_scientific_artifact(artifact_match.group(1), int(artifact_match.group(2)), artifact_match.group(3), digest)
+                    self.send_response(200)
+                    self.send_header("Content-Type", descriptor["mediaType"])
+                    self.send_header("Content-Length", str(descriptor["sizeBytes"]))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    remaining = descriptor["sizeBytes"]
+                    with stream:
+                        while remaining:
+                            block = stream.read(min(65_536, remaining))
+                            if not block:
+                                raise OSError("artifact truncated")
+                            self.wfile.write(block)
+                            remaining -= len(block)
+                    return
+                except RpcError as error:
+                    self._send(error.status, {"error": error.code})
+                    return
+                except (OSError, ValueError, KeyError):
+                    self.close_connection = True
+                    return
+            match = re.fullmatch(r"/v1/approved-runs/([0-9a-fA-F-]+)", path)
+            if not match:
+                self._send(404, {"error": "not_found"})
                 return
             idempotency_key = self.headers.get("Idempotency-Key", "")
             try:
@@ -618,13 +994,42 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
             self._send(status, result)
 
         def do_POST(self) -> None:
-            if urlsplit(self.path).path != "/v1/approved-runs/execute":
-                self._send(404, {"error": "not_found"})
-                return
+            path = urlsplit(self.path).path
             auth = self.headers.get("Authorization", "")
             token = auth[7:] if auth.startswith("Bearer ") else None
             if not app.authenticate(token):
                 self._send(401, {"error": "unauthorized"})
+                return
+            upload_match = re.fullmatch(r"/v1/approved-runs/([0-9a-fA-F-]+)/inputs/(\d+)/([A-Za-z0-9_-]{1,62})", path)
+            if upload_match:
+                raw_length = self.headers.get("Content-Length", "")
+                if not raw_length.isdigit() or int(raw_length) > MAX_SCIENTIFIC_INPUT_BYTES:
+                    self._send(413, {"error": "request_too_large"})
+                    return
+                encoded = self.headers.get("X-Biogenius-Input-Metadata", "")
+                if not encoded or len(encoded) > 12_000:
+                    self._send(400, {"error": "scientific_input_metadata_invalid"})
+                    return
+                try:
+                    raw = base64.b64decode(encoded.encode("ascii"), validate=True)
+                    metadata = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_object)
+                    if not isinstance(metadata, dict):
+                        raise ValueError
+                    self.connection.settimeout(120)
+                    result = app.upload_scientific_input(upload_match.group(1), int(upload_match.group(2)), upload_match.group(3), metadata, self.rfile, int(raw_length))
+                except RpcError as error:
+                    self.close_connection = True
+                    self._send(error.status, {"error": error.code})
+                    return
+                except (ValueError, UnicodeDecodeError, json.JSONDecodeError, base64.binascii.Error):
+                    self.close_connection = True
+                    self._send(400, {"error": "scientific_input_metadata_invalid"})
+                    return
+                self.close_connection = True
+                self._send(200, result)
+                return
+            if path != "/v1/approved-runs/execute":
+                self._send(404, {"error": "not_found"})
                 return
             raw_length = self.headers.get("Content-Length", "")
             if not raw_length.isdigit() or int(raw_length) > MAX_BODY_BYTES:

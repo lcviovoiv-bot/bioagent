@@ -41,6 +41,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -48,25 +49,80 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 TOOL_NAME = "airway-scientific-acceptance"
-TOOL_VERSION = "1.0.0"
+TOOL_VERSION = "2.0.0"
+RELEASE_MANIFEST_PATH = Path(__file__).with_name("airway-release-manifest.json")
+with RELEASE_MANIFEST_PATH.open("r", encoding="utf-8") as _manifest_file:
+    RELEASE_MANIFEST = json.load(_manifest_file)
 
 # Frozen acceptance contract (mirrors src/lib/agent/airway-freeze.ts). These are
 # verification TARGETS, never goals this tool tries to force a result to match.
-TARGET_GENES = 64102
-TARGET_SAMPLES = 8
-TARGET_PAIRS = 4
-THRESHOLD_PADJ = 0.05
-THRESHOLD_LOG2FC = 1.0
-TOLERANCE_LOG2FC = 1e-6
-TOLERANCE_PADJ = 1e-12
-DESIGN = "~ cell + dex"
-REFERENCE_LEVEL = "untrt"
-CONTRAST = "trt_vs_untrt"
-SHRINKAGE = "apeglm"
-TRANSFORM = "rlog"
+TARGET_GENES = RELEASE_MANIFEST["dimensions"]["genes"]
+TARGET_SAMPLES = RELEASE_MANIFEST["dimensions"]["samples"]
+TARGET_PAIRS = RELEASE_MANIFEST["dimensions"]["pairs"]
+THRESHOLD_PADJ = RELEASE_MANIFEST["thresholds"]["padj_max_exclusive"]
+THRESHOLD_LOG2FC = RELEASE_MANIFEST["thresholds"]["abs_shrunken_log2fc_min_exclusive"]
+TOLERANCE_LOG2FC = RELEASE_MANIFEST["tolerances"]["log2fc"]
+TOLERANCE_PADJ = RELEASE_MANIFEST["tolerances"]["padj"]
+DESIGN = RELEASE_MANIFEST["design"]
+REFERENCE_LEVEL = RELEASE_MANIFEST["reference_level"]
+CONTRAST = RELEASE_MANIFEST["contrast"]
+SHRINKAGE = RELEASE_MANIFEST["shrinkage"]
+TRANSFORM = RELEASE_MANIFEST["transform"]
 
-# Byte ceiling for the hashing pass (Airway 64102 x 8 is far below this).
+# Byte ceiling for the hashing pass (Airway 63677 x 8 is far below this).
 MAX_INPUT_BYTES = 256 * 1024 * 1024
+
+
+def verify_locked_airway_rdata(path: Optional[str]) -> dict:
+    """Check raw RData bytes against the bundled release lock only.
+
+    This verifies the source member identity, not extraction of the derived
+    counts/metadata CSVs and never promotes them to source-verified.
+    """
+    if not path:
+        return {"status": "not_checked", "source_verified": False}
+    # O_BINARY is required on Windows: RData may contain the text EOF byte.
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    fd = None
+    try:
+        before = os.lstat(path)
+        if stat.S_ISLNK(before.st_mode) or not stat.S_ISREG(before.st_mode):
+            return {"status": "refused", "reason": "source RData must be a regular non-symlink file"}
+        if before.st_nlink != 1:
+            return {"status": "refused", "reason": "source RData hard-link aliases are refused"}
+        if before.st_size != RELEASE_MANIFEST["rdata_bytes"]:
+            return {"status": "mismatch", "reason": "RData byte size differs from release manifest", "bytes": before.st_size}
+        fd = os.open(path, flags)
+        after = os.fstat(fd)
+        if (not stat.S_ISREG(after.st_mode) or after.st_nlink != 1
+                or (before.st_dev, before.st_ino) != (after.st_dev, after.st_ino)):
+            return {"status": "refused", "reason": "source RData changed during trusted open"}
+        digest_builder = hashlib.sha256()
+        total = 0
+        while True:
+            chunk = os.read(fd, 1 << 20)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > RELEASE_MANIFEST["rdata_bytes"]:
+                return {"status": "mismatch", "reason": "RData exceeds locked byte size"}
+            digest_builder.update(chunk)
+        digest = digest_builder.hexdigest()
+        matches = total == RELEASE_MANIFEST["rdata_bytes"] and digest == RELEASE_MANIFEST["rdata_sha256"]
+        return {
+            "status": "matched" if matches else "mismatch",
+            "bytes": total,
+            "sha256": digest,
+            "manifest_sha256": RELEASE_MANIFEST["rdata_sha256"],
+            "source_member_identity_verified": matches,
+            "derived_counts_metadata_verified": False,
+            "source_verified": False,
+        }
+    except OSError:
+        return {"status": "unreadable", "source_verified": False}
+    finally:
+        if fd is not None:
+            os.close(fd)
 
 
 def _now_iso() -> str:
@@ -171,7 +227,8 @@ def _check_regular_file(path: str) -> Optional[str]:
 
 
 def probe_input_availability(counts_path: Optional[str],
-                             metadata_path: Optional[str]) -> dict:
+                             metadata_path: Optional[str],
+                             airway_rdata_path: Optional[str] = None) -> dict:
     """Report counts/metadata availability. Honest three-tier status:
     `available` (structure + bytes hashed), `present_unverified` (file present
     but unreadable/empty), `input_missing` (not located). Source provenance is
@@ -185,6 +242,7 @@ def probe_input_availability(counts_path: Optional[str],
             "metadata": None,
             "source_verified": False,
             "environment_verified": False,
+            "release_source_check": verify_locked_airway_rdata(airway_rdata_path),
         }
 
     counts_info: Optional[dict] = None
@@ -236,6 +294,7 @@ def probe_input_availability(counts_path: Optional[str],
             "metadata": metadata_info,
             "source_verified": False,
             "environment_verified": False,
+            "release_source_check": verify_locked_airway_rdata(airway_rdata_path),
         }
 
     # Both files are readable regular files: bytes hashed -> "available"
@@ -247,6 +306,7 @@ def probe_input_availability(counts_path: Optional[str],
         "metadata": metadata_info,
         "source_verified": False,
         "environment_verified": False,
+        "release_source_check": verify_locked_airway_rdata(airway_rdata_path),
     }
 
 
@@ -323,6 +383,14 @@ def build_report(env: dict, input_probe: dict, baseline: Optional[dict]) -> dict
             ),
         },
         "freeze_contract": {
+            "contract_id": RELEASE_MANIFEST["contract_id"],
+            "release_id": RELEASE_MANIFEST["release_id"],
+            "package_version": RELEASE_MANIFEST["package_version"],
+            "bioconductor_version": RELEASE_MANIFEST["bioconductor_version"],
+            "license": RELEASE_MANIFEST["license"],
+            "archive_sha256": RELEASE_MANIFEST["archive_sha256"],
+            "rdata_member": RELEASE_MANIFEST["rdata_member"],
+            "rdata_sha256": RELEASE_MANIFEST["rdata_sha256"],
             "target_genes": TARGET_GENES,
             "target_samples": TARGET_SAMPLES,
             "target_pairs": TARGET_PAIRS,
@@ -335,6 +403,8 @@ def build_report(env: dict, input_probe: dict, baseline: Optional[dict]) -> dict
             "contrast": CONTRAST,
             "shrinkage": SHRINKAGE,
             "transform": TRANSFORM,
+            "legacy_freeze": RELEASE_MANIFEST["legacy_freeze"],
+            "derived_input_gate": RELEASE_MANIFEST["derived_matrix_gate"],
             "note": "verification targets; never goals the tool forces",
         },
     }
@@ -379,6 +449,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--counts", help="path to counts matrix CSV (frozen airway layout)")
     p.add_argument("--metadata", help="path to metadata CSV (sample,group,celltype)")
+    p.add_argument("--airway-rdata", help="optional raw airway.RData path; checks locked member hash only")
     p.add_argument("--baseline", help="path to the R baseline script (airway-baseline.R)")
     p.add_argument("--outdir", default=".", help="output dir for baseline artifacts")
     p.add_argument("--out", help="write JSON report to this path instead of stdout")
@@ -390,7 +461,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = build_arg_parser().parse_args(argv)
 
     env = probe_r_environment()
-    input_probe = probe_input_availability(args.counts, args.metadata)
+    input_probe = probe_input_availability(args.counts, args.metadata, args.airway_rdata)
 
     baseline = None
     if args.counts and args.metadata and args.baseline:

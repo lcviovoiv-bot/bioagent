@@ -1,0 +1,1511 @@
+
+> zhisheng-yun-suan@0.1.0 build
+> tsx scripts/prisma-generate-windows.ts && next build
+
+Prisma schema loaded from prisma\schema.prisma
+
+✔ Generated Prisma Client (v5.22.0) to .\node_modules\@prisma\client in 215ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to react to database changes in your app as they happen? Discover how with Pulse: https://pris.ly/tip-1-pulse
+
+▲ Next.js 16.3.4 (Turbopack)
+✓ Running next.config.ts took 2.9s
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 86s
+  Running TypeScript ...
+✓ Finished writing to filesystem cache in 11.1s
+  Finished TypeScript in 39.1s ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/84) ...
+  Generating static pages using 11 workers (21/84) 
+  Generating static pages using 11 workers (42/84) 
+  Generating static pages using 11 workers (63/84) 
+✓ Generating static pages using 11 workers (84/84) in 1249ms
+Turbopack build encountered 39 warnings:
+./src/lib/pipelines/real/deps.ts:11:18
+Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic> | '/ROOT/' | '/ROOT') matches 17484 files in [project]/
+   9 | async function probe(dep: DeclaredDep): Promise<DepCheck> {
+  10 |   if (dep.kind === "data") {
+> 11 |     const path = join(process.cwd(), dep.path || "");
+     |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  12 |     try {
+  13 |       await access(path);
+  14 |       return { ...dep, ok: true, detail: path };
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [Instrumentation]:
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+  #2 [App Route]:
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/db.ts
+    ./src/app/api/ops/ai/lessons/route.ts
+
+  #3 [App Route]:
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/files/inspect/route.ts
+
+
+./src/lib/db.ts:42:33
+Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic>) matches 17484 files in [project]/
+  40 |     rel.startsWith("/") ? rel : join(cwd, "prisma", rel),
+  41 |     // Prisma resolves relative file: URLs against the schema dir (prisma/).
+> 42 |     rel.startsWith("/") ? rel : join(cwd, rel),
+     |                                 ^^^^^^^^^^^^^^
+  43 |   ];
+  44 | }
+  45 |
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/db.ts
+    ./src/app/api/plans/route.ts
+
+  #2 [Instrumentation]:
+    ./src/lib/db.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+  #3 [App Route]:
+    ./src/lib/db.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/ops/ai-ops.ts:299:44
+Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic>) matches 17484 files in [project]/
+  297 | ...dows checkouts that receive the PR, so reject them on every platform.
+  298 | ...[a-zA-Z]:/.test(p) || p.includes("\\") || p.includes("\0")) throw new Error("files_inv...
+> 299 | ...norm = relative(process.cwd(), resolve(process.cwd(), p));
+      |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+  300 | ...orm || norm.startsWith("..") || isAbsolute(norm)) throw new Error("files_invalid");
+  301 | ...ODE_PROPOSE_EXTENSIONS.has(norm.slice(norm.lastIndexOf(".")))) throw new Error("files_...
+  302 | ...ffer.byteLength(c, "utf8") > CODE_PROPOSE_MAX_BYTES) throw new Error("files_invalid");
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/ops/ai-ops.ts
+    ./src/app/api/ops/ai/reviews/[id]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/ops/ai-ops.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/ops/ai-ops.ts
+    ./src/lib/ops/postmortem.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/pipelines/local-analyze.ts:110:18
+Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic>) matches 17484 files in [project]/
+  108 |   if (staged) return staged;
+  109 |   if (demoRel) {
+> 110 |     const demo = join(process.cwd(), demoRel);
+      |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  111 |     const text = await readFile(demo, "utf8");
+  112 |     return { path: demo, text };
+  113 |   }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/pipelines/local-analyze.ts
+    ./src/lib/db.ts
+    ./src/app/api/ops/ai/lessons/route.ts
+
+  #2 [App Route]:
+    ./src/lib/pipelines/local-analyze.ts
+    ./src/lib/pipelines/stub.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/files/inspect/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/pipelines/local-analyze.ts
+    ./src/lib/pipelines/stub.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/pipelines/real/demo.ts:13:20
+Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic>) matches 17484 files in [project]/
+  11 |     const dest = join(destIn, file.dest);
+  12 |     await mkdir(dirname(dest), { recursive: true });
+> 13 |     await copyFile(join(process.cwd(), file.src), dest);
+     |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  14 |   }
+  15 |   return true;
+  16 | }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/pipelines/real/demo.ts
+    ./src/lib/db.ts
+    ./src/app/api/ops/ai/lessons/route.ts
+
+  #2 [App Route]:
+    ./src/lib/pipelines/real/demo.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/projects/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/pipelines/real/demo.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/pipelines/real/genesets.ts:7:31
+Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic>) matches 17484 files in [project]/
+   5 |
+   6 | export async function loadGmt(relPath: string, source: string): Promise<GeneSet[]> {
+>  7 |   const text = await readFile(join(process.cwd(), relPath), "utf8");
+     |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   8 |   const sets: GeneSet[] = [];
+   9 |   for (const line of text.split(/\r?\n/)) {
+  10 |     const trimmed = line.trim();
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/pipelines/real/genesets.ts
+    ./src/lib/db.ts
+    ./src/app/api/ops/ai/lessons/route.ts
+
+  #2 [App Route]:
+    ./src/lib/pipelines/real/genesets.ts
+    ./src/lib/pipelines/real/runners/enrichment.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/plans/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/pipelines/real/genesets.ts
+    ./src/lib/pipelines/real/runners/enrichment.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/plan/analysis-script.ts:82:16
+Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic>) matches 17484 files in [project]/
+  80 |   const venvParts = ["vendor", "biogenius", ".venv", "bin", "python"];
+  81 |   const appRoot = process.env.BIOGENIUS_APP_ROOT ?? ["/opt", "biogenius", "app"].join("/");
+> 82 |   const root = join(process.cwd(), ...venvParts);
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  83 |   const gateway = join(appRoot, ...venvParts);
+  84 |   for (const path of [gateway, root]) {
+  85 |     if (existsSync(path)) return path;
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/plans/[id]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/runners/plot-pro.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:165:35
+Warning: The file pattern (<dynamic> '/' <dynamic> '/' <dynamic> | 'undefined/' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | 'undefined' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | 'undefined/' <dynamic> | <dynamic> | 'undefined' <dynamic>) matches 17471 files in [project]/
+  163 |     const fileStat = await lstat(target);
+  164 |     if (!fileStat.isFile() || fileStat.isSymbolicLink()) throw new ArtifactStorageError("...
+> 165 |     const canonicalTarget = await realpath(target);
+      |                                   ^^^^^^^^^^^^^^^^
+  166 |     if (canonicalTarget !== target || !insideRoot(root, canonicalTarget)) throw new Artif...
+  167 |     handle = await open(target, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  168 |     const openedStat = await handle.stat();
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:167:20
+Warning: The file pattern (<dynamic> '/' <dynamic> '/' <dynamic> | 'undefined/' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | 'undefined' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | 'undefined/' <dynamic> | <dynamic> | 'undefined' <dynamic>) matches 17471 files in [project]/
+  165 | ...st canonicalTarget = await realpath(target);
+  166 | ...(canonicalTarget !== target || !insideRoot(root, canonicalTarget)) throw new ArtifactS...
+> 167 | ...dle = await open(target, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+      |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  168 | ...st openedStat = await handle.stat();
+  169 | ...(!openedStat.isFile() || openedStat.size !== sizeBytes) throw new ArtifactStorageError...
+  170 | ...st buffer = Buffer.alloc(sizeBytes + 1);
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:154:18
+Warning: The file pattern (<dynamic> '/' <dynamic> '/' <dynamic> | 'undefined/' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | 'undefined' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | 'undefined/' <dynamic> | <dynamic> | 'undefined' <dynamic>) matches 34577 files in [project]/
+  152 |   const root = await ensureRoot();
+  153 |   const dir = join(root, runId);
+> 154 |   const target = join(dir, sha256);
+      |                  ^^^^^^^^^^^^^^^^^
+  155 |   if (!insideRoot(root, target)) throw new ArtifactStorageError("invalid_artifact");
+  156 |   let handle;
+  157 |   try {
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:114:18
+Warning: The file pattern (<dynamic> '/' <dynamic> | 'undefined/' <dynamic> | <dynamic> | 'undefined' <dynamic>) matches 17471 files in [project]/
+  112 |   const root = await ensureRoot();
+  113 |   const dir = await ensureRunDirectory(root, input.runId);
+> 114 |   const target = join(dir, sha256);
+      |                  ^^^^^^^^^^^^^^^^^
+  115 |   try {
+  116 |     const handle = await open(target, constants.O_WRONLY | constants.O_CREAT | constants....
+  117 |     try { await handle.writeFile(bytes); await handle.sync(); } finally { await handle.cl...
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:153:15
+Warning: The file pattern (<dynamic> '/' <dynamic> | 'undefined/' <dynamic> | <dynamic> | 'undefined' <dynamic>) matches 17471 files in [project]/
+  151 |   if (uri !== `${URI_PREFIX}${sha256}`) throw new ArtifactStorageError("invalid_artifact");
+  152 |   const root = await ensureRoot();
+> 153 |   const dir = join(root, runId);
+      |               ^^^^^^^^^^^^^^^^^
+  154 |   const target = join(dir, sha256);
+  155 |   if (!insideRoot(root, target)) throw new ArtifactStorageError("invalid_artifact");
+  156 |   let handle;
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/plot/run.ts:212:18
+Warning: The file pattern (<dynamic> '/volcano.svg' | <dynamic> 'volcano.svg' | <dynamic> '/figures/volcano.svg' | <dynamic> 'figures/volcano.svg' | <dynamic> '/' <dynamic> | <dynamic>) matches 17471 files in [project]/
+  210 |   }
+  211 |   for (const rel of ["volcano.svg", "figures/volcano.svg"]) {
+> 212 |     const path = join(input.outDir, rel);
+      |                  ^^^^^^^^^^^^^^^^^^^^^^^
+  213 |     if (!existsSync(path)) continue;
+  214 |     writeFileSync(path, publicationSvg(readFileSync(path, "utf8")));
+  215 |   }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/bulk-rnaseq.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/files/inspect/route.ts
+
+  #2 [App Route]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/runners/plot-pro.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:116:26
+Warning: Dynamic filesystem access causes tracing of the whole project
+  114 | ...
+  115 | ...
+> 116 | ..., constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ??...
+      |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  117 | ...es); await handle.sync(); } finally { await handle.close(); }
+  118 | ...fs/promises")).chmod(target, 0o400); } catch { /* exclusive creation and integrity che...
+  119 | ...
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.open(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:167:20
+Warning: Dynamic filesystem access causes tracing of the whole project
+  165 | ...st canonicalTarget = await realpath(target);
+  166 | ...(canonicalTarget !== target || !insideRoot(root, canonicalTarget)) throw new ArtifactS...
+> 167 | ...dle = await open(target, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+      |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  168 | ...st openedStat = await handle.stat();
+  169 | ...(!openedStat.isFile() || openedStat.size !== sizeBytes) throw new ArtifactStorageError...
+  170 | ...st buffer = Buffer.alloc(sizeBytes + 1);
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.open(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:66:29
+Warning: Dynamic filesystem access causes tracing of the whole project
+  64 |   try {
+  65 |     const stat = await lstat(root);
+> 66 |     const canonical = await realpath(root);
+     |                             ^^^^^^^^^^^^^^
+  67 |     if (!stat.isDirectory() || stat.isSymbolicLink() || canonical !== root) throw new Arti...
+  68 |     return canonical;
+  69 |   } catch (error) {
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.realpath(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:159:32
+Warning: Dynamic filesystem access causes tracing of the whole project
+  157 |   try {
+  158 |     const dirStat = await lstat(dir);
+> 159 |     const canonicalDir = await realpath(dir);
+      |                                ^^^^^^^^^^^^^
+  160 |     if (!dirStat.isDirectory() || dirStat.isSymbolicLink() || canonicalDir !== dir || !in...
+  161 |       throw new ArtifactStorageError("invalid_artifact");
+  162 |     }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.realpath(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:165:35
+Warning: Dynamic filesystem access causes tracing of the whole project
+  163 |     const fileStat = await lstat(target);
+  164 |     if (!fileStat.isFile() || fileStat.isSymbolicLink()) throw new ArtifactStorageError("...
+> 165 |     const canonicalTarget = await realpath(target);
+      |                                   ^^^^^^^^^^^^^^^^
+  166 |     if (canonicalTarget !== target || !insideRoot(root, canonicalTarget)) throw new Artif...
+  167 |     handle = await open(target, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  168 |     const openedStat = await handle.stat();
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.realpath(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:114:18
+Warning: Dynamic filesystem access causes tracing of the whole project
+  112 |   const root = await ensureRoot();
+  113 |   const dir = await ensureRunDirectory(root, input.runId);
+> 114 |   const target = join(dir, sha256);
+      |                  ^^^^^^^^^^^^^^^^^
+  115 |   try {
+  116 |     const handle = await open(target, constants.O_WRONLY | constants.O_CREAT | constants....
+  117 |     try { await handle.writeFile(bytes); await handle.sync(); } finally { await handle.cl...
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:153:15
+Warning: Dynamic filesystem access causes tracing of the whole project
+  151 |   if (uri !== `${URI_PREFIX}${sha256}`) throw new ArtifactStorageError("invalid_artifact");
+  152 |   const root = await ensureRoot();
+> 153 |   const dir = join(root, runId);
+      |               ^^^^^^^^^^^^^^^^^
+  154 |   const target = join(dir, sha256);
+  155 |   if (!insideRoot(root, target)) throw new ArtifactStorageError("invalid_artifact");
+  156 |   let handle;
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:154:18
+Warning: Dynamic filesystem access causes tracing of the whole project
+  152 |   const root = await ensureRoot();
+  153 |   const dir = join(root, runId);
+> 154 |   const target = join(dir, sha256);
+      |                  ^^^^^^^^^^^^^^^^^
+  155 |   if (!insideRoot(root, target)) throw new ArtifactStorageError("invalid_artifact");
+  156 |   let handle;
+  157 |   try {
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/agent/runtime/artifact-storage.ts:44:10
+Warning: Dynamic filesystem access causes tracing of the whole project
+  42 |   const configured = process.env.BIOGENIUS_ARTIFACT_ROOT || join(process.cwd(), ".data", "...
+  43 |   if (!isAbsolute(configured)) throw new ArtifactStorageError("storage_unavailable");
+> 44 |   return resolve(configured);
+     |          ^^^^^^^^^^^^^^^^^^^
+  45 | }
+  46 |
+  47 | function validName(name: string): string {
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.resolve(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/app/api/agent-runs/[id]/artifacts/[artifactId]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/agent/runtime/artifact-storage.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/db.ts:42:33
+Warning: Dynamic filesystem access causes tracing of the whole project
+  40 |     rel.startsWith("/") ? rel : join(cwd, "prisma", rel),
+  41 |     // Prisma resolves relative file: URLs against the schema dir (prisma/).
+> 42 |     rel.startsWith("/") ? rel : join(cwd, rel),
+     |                                 ^^^^^^^^^^^^^^
+  43 |   ];
+  44 | }
+  45 |
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/db.ts
+    ./src/app/api/plans/route.ts
+
+  #2 [Instrumentation]:
+    ./src/lib/db.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+  #3 [App Route]:
+    ./src/lib/db.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/object-store.ts:233:12
+Warning: Dynamic filesystem access causes tracing of the whole project
+  231 |   }
+  232 |   if (parsed.absPath) {
+> 233 |     return readFile(parsed.absPath);
+      |            ^^^^^^^^^^^^^^^^^^^^^^^^
+  234 |   }
+  235 |   const cfg = readS3CompatConfig();
+  236 |   if (parsed.bucket && parsed.bucket !== cfg.bucket) {
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/object-store.ts
+    ./src/app/api/object-store/put/route.ts
+
+  #2 [Instrumentation]:
+    ./src/lib/object-store.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+  #3 [App Route]:
+    ./src/lib/object-store.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+./src/lib/ops/ai-ops.ts:299:44
+Warning: Dynamic filesystem access causes tracing of the whole project
+  297 | ...dows checkouts that receive the PR, so reject them on every platform.
+  298 | ...[a-zA-Z]:/.test(p) || p.includes("\\") || p.includes("\0")) throw new Error("files_inv...
+> 299 | ...norm = relative(process.cwd(), resolve(process.cwd(), p));
+      |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+  300 | ...orm || norm.startsWith("..") || isAbsolute(norm)) throw new Error("files_invalid");
+  301 | ...ODE_PROPOSE_EXTENSIONS.has(norm.slice(norm.lastIndexOf(".")))) throw new Error("files_...
+  302 | ...ffer.byteLength(c, "utf8") > CODE_PROPOSE_MAX_BYTES) throw new Error("files_invalid");
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.resolve(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/ops/ai-ops.ts
+    ./src/app/api/ops/ai/reviews/[id]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/ops/ai-ops.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/ops/ai-ops.ts
+    ./src/lib/ops/postmortem.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/pipelines/bulk-rnaseq.ts:21:28
+Warning: Dynamic filesystem access causes tracing of the whole project
+  19 | ...ploaded / demo count matrix");
+  20 | ...
+> 21 | ...wait readFile(input.countsPath || join(input.workDir, "in", "counts.tsv"), "utf8");
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  22 | ...it readFile(input.metaPath || join(input.workDir, "in", "metadata.tsv"), "utf8");
+  23 | ...Counts(countsText);
+  24 | ...ta(metaText);
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/pipelines/bulk-rnaseq.ts
+    ./src/lib/db.ts
+    ./src/app/api/ops/ai/lessons/route.ts
+
+  #2 [App Route]:
+    ./src/lib/pipelines/bulk-rnaseq.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/files/inspect/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/pipelines/bulk-rnaseq.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/pipelines/bulk-rnaseq.ts:22:26
+Warning: Dynamic filesystem access causes tracing of the whole project
+  20 | ...
+  21 | ... await readFile(input.countsPath || join(input.workDir, "in", "counts.tsv"), "utf8");
+> 22 | ...wait readFile(input.metaPath || join(input.workDir, "in", "metadata.tsv"), "utf8");
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  23 | ...seCounts(countsText);
+  24 | ...Meta(metaText);
+  25 | ....new Set(meta.map((m) => m.group))];
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/pipelines/bulk-rnaseq.ts
+    ./src/lib/db.ts
+    ./src/app/api/ops/ai/lessons/route.ts
+
+  #2 [App Route]:
+    ./src/lib/pipelines/bulk-rnaseq.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/files/inspect/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/pipelines/bulk-rnaseq.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/pipelines/local-analyze.ts:110:18
+Warning: Dynamic filesystem access causes tracing of the whole project
+  108 |   if (staged) return staged;
+  109 |   if (demoRel) {
+> 110 |     const demo = join(process.cwd(), demoRel);
+      |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  111 |     const text = await readFile(demo, "utf8");
+  112 |     return { path: demo, text };
+  113 |   }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/pipelines/local-analyze.ts
+    ./src/lib/db.ts
+    ./src/app/api/ops/ai/lessons/route.ts
+
+  #2 [App Route]:
+    ./src/lib/pipelines/local-analyze.ts
+    ./src/lib/pipelines/stub.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/files/inspect/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/pipelines/local-analyze.ts
+    ./src/lib/pipelines/stub.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/pipelines/real/demo.ts:13:20
+Warning: Dynamic filesystem access causes tracing of the whole project
+  11 |     const dest = join(destIn, file.dest);
+  12 |     await mkdir(dirname(dest), { recursive: true });
+> 13 |     await copyFile(join(process.cwd(), file.src), dest);
+     |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  14 |   }
+  15 |   return true;
+  16 | }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/pipelines/real/demo.ts
+    ./src/lib/db.ts
+    ./src/app/api/ops/ai/lessons/route.ts
+
+  #2 [App Route]:
+    ./src/lib/pipelines/real/demo.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/projects/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/pipelines/real/demo.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/pipelines/real/deps.ts:11:18
+Warning: Dynamic filesystem access causes tracing of the whole project
+   9 | async function probe(dep: DeclaredDep): Promise<DepCheck> {
+  10 |   if (dep.kind === "data") {
+> 11 |     const path = join(process.cwd(), dep.path || "");
+     |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  12 |     try {
+  13 |       await access(path);
+  14 |       return { ...dep, ok: true, detail: path };
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [Instrumentation]:
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+  #2 [App Route]:
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/db.ts
+    ./src/app/api/ops/ai/lessons/route.ts
+
+  #3 [App Route]:
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/files/inspect/route.ts
+
+
+./src/lib/pipelines/real/genesets.ts:7:31
+Warning: Dynamic filesystem access causes tracing of the whole project
+   5 |
+   6 | export async function loadGmt(relPath: string, source: string): Promise<GeneSet[]> {
+>  7 |   const text = await readFile(join(process.cwd(), relPath), "utf8");
+     |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   8 |   const sets: GeneSet[] = [];
+   9 |   for (const line of text.split(/\r?\n/)) {
+  10 |     const trimmed = line.trim();
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/pipelines/real/genesets.ts
+    ./src/lib/db.ts
+    ./src/app/api/ops/ai/lessons/route.ts
+
+  #2 [App Route]:
+    ./src/lib/pipelines/real/genesets.ts
+    ./src/lib/pipelines/real/runners/enrichment.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/plans/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/pipelines/real/genesets.ts
+    ./src/lib/pipelines/real/runners/enrichment.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/plan/analysis-script.ts:94:21
+Warning: Dynamic filesystem access causes tracing of the whole project
+  92 |   for (const argv of pythonCandidates()) {
+  93 |     const ok = await new Promise<boolean>((resolve) => {
+> 94 |       const child = spawn(argv[0], [...argv.slice(1), "--version"], { stdio: "ignore" });
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  95 |       child.on("error", () => resolve(false));
+  96 |       child.on("close", (code) => resolve(code === 0));
+  97 |     });
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: child_process.spawn(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/plans/[id]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/runners/plot-pro.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/plan/analysis-script.ts:425:19
+Warning: Dynamic filesystem access causes tracing of the whole project
+  423 |   const [cmd, ...prefix] = await resolvePythonArgv();
+  424 |   return new Promise((resolve, reject) => {
+> 425 |     const child = spawn(cmd, [...prefix, script], { cwd, stdio: "ignore" });
+      |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  426 |     const timer = setTimeout(() => {
+  427 |       child.kill("SIGKILL");
+  428 |       reject(new Error("analysis script timeout"));
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: child_process.spawn(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/plans/[id]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/runners/plot-pro.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/plan/analysis-script.ts:628:15
+Warning: Dynamic filesystem access causes tracing of the whole project
+  626 |     for (const script of [src, join(workDir, "code", "plot_figures.py")]) {
+  627 |       try {
+> 628 |         await readFile(script, "utf8");
+      |               ^^^^^^^^^^^^^^^^^^^^^^^^
+  629 |       } catch {
+  630 |         continue;
+  631 |       }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/plans/[id]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/runners/plot-pro.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/plan/analysis-script.ts:82:16
+Warning: Dynamic filesystem access causes tracing of the whole project
+  80 |   const venvParts = ["vendor", "biogenius", ".venv", "bin", "python"];
+  81 |   const appRoot = process.env.BIOGENIUS_APP_ROOT ?? ["/opt", "biogenius", "app"].join("/");
+> 82 |   const root = join(process.cwd(), ...venvParts);
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  83 |   const gateway = join(appRoot, ...venvParts);
+  84 |   for (const path of [gateway, root]) {
+  85 |     if (existsSync(path)) return path;
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/plans/[id]/route.ts
+
+  #2 [App Route]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/plan/analysis-script.ts
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/runners/plot-pro.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/plot/run.ts:213:10
+Warning: Dynamic filesystem access causes tracing of the whole project
+  211 |   for (const rel of ["volcano.svg", "figures/volcano.svg"]) {
+  212 |     const path = join(input.outDir, rel);
+> 213 |     if (!existsSync(path)) continue;
+      |          ^^^^^^^^^^^^^^^^
+  214 |     writeFileSync(path, publicationSvg(readFileSync(path, "utf8")));
+  215 |   }
+  216 | }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.existsSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/bulk-rnaseq.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/files/inspect/route.ts
+
+  #2 [App Route]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/runners/plot-pro.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/plot/run.ts:214:40
+Warning: Dynamic filesystem access causes tracing of the whole project
+  212 |     const path = join(input.outDir, rel);
+  213 |     if (!existsSync(path)) continue;
+> 214 |     writeFileSync(path, publicationSvg(readFileSync(path, "utf8")));
+      |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  215 |   }
+  216 | }
+  217 |
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFileSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/bulk-rnaseq.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/files/inspect/route.ts
+
+  #2 [App Route]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/runners/plot-pro.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/plot/run.ts:212:18
+Warning: Dynamic filesystem access causes tracing of the whole project
+  210 |   }
+  211 |   for (const rel of ["volcano.svg", "figures/volcano.svg"]) {
+> 212 |     const path = join(input.outDir, rel);
+      |                  ^^^^^^^^^^^^^^^^^^^^^^^
+  213 |     if (!existsSync(path)) continue;
+  214 |     writeFileSync(path, publicationSvg(readFileSync(path, "utf8")));
+  215 |   }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/bulk-rnaseq.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/files/inspect/route.ts
+
+  #2 [App Route]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+  #3 [Instrumentation]:
+    ./src/lib/plot/run.ts
+    ./src/lib/pipelines/real/runners/plot-pro.ts
+    ./src/lib/pipelines/real/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/instrumentation.ts
+
+
+./src/lib/references/registry.ts:135:16
+Warning: Dynamic filesystem access causes tracing of the whole project
+  133 | ...manifest: ReferenceManifest; manifestSha256: string; hostDirectory: string }> {
+  134 | ...GMENT.test(input.version)) fail("Version is not a safe registry key", "invalid_version...
+> 135 | ... path.resolve(input.registryRoot ?? process.env.BIOMNI_REFERENCE_REGISTRY_ROOT ?? "");
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  136 | ...egistryRoot && !process.env.BIOMNI_REFERENCE_REGISTRY_ROOT) fail("BIOMNI_REFERENCE_REG...
+  137 | ...path.join(root, input.resourceId, input.version);
+  138 | ...stPath = path.join(dir, "manifest.json");
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.resolve(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/references/registry.ts
+    ./src/app/api/ops/references/[resourceId]/route.ts
+
+  #2 [Instrumentation]:
+    ./src/lib/references/registry.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/lib/hpc/ssh-poller.ts
+    ./src/instrumentation.ts
+
+  #3 [App Route]:
+    ./src/lib/references/registry.ts
+    ./src/lib/pipelines/real/deps.ts
+    ./src/lib/pipelines/real/framework.ts
+    ./src/lib/hpc/jobs.ts
+    ./src/app/api/agents/jobs/[id]/status/route.ts
+
+
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /about
+├ ƒ /account
+├ ƒ /admin/[[...section]]
+├ ƒ /api/agent-runs
+├ ƒ /api/agent-runs/[id]
+├ ƒ /api/agent-runs/[id]/artifacts
+├ ƒ /api/agent-runs/[id]/artifacts/[artifactId]
+├ ƒ /api/agent-runs/[id]/artifacts/archive
+├ ƒ /api/agent-runs/[id]/cancel
+├ ƒ /api/agent-runs/[id]/events
+├ ƒ /api/agent-runs/[id]/plans/[revision]/approve
+├ ƒ /api/agent-runs/[id]/report
+├ ƒ /api/agents/claim
+├ ƒ /api/agents/jobs/[id]/status
+├ ƒ /api/agents/jobs/[id]/upload
+├ ƒ /api/agents/metrics
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/me
+├ ƒ /api/auth/password-reset
+├ ƒ /api/auth/register
+├ ƒ /api/auth/sms
+├ ƒ /api/bioskills
+├ ƒ /api/chat
+├ ƒ /api/chat/stream
+├ ƒ /api/conversations
+├ ƒ /api/conversations/[id]
+├ ƒ /api/datasets
+├ ƒ /api/datasets/[id]
+├ ƒ /api/datasets/[id]/placement
+├ ƒ /api/feedback
+├ ƒ /api/files
+├ ƒ /api/files/[...path]
+├ ƒ /api/files/[id]
+├ ƒ /api/files/inspect
+├ ƒ /api/invoices
+├ ƒ /api/invoices/profiles
+├ ƒ /api/invoices/profiles/[id]
+├ ƒ /api/invoices/requests
+├ ƒ /api/jobs
+├ ƒ /api/jobs/[id]
+├ ƒ /api/jobs/[id]/download
+├ ƒ /api/jobs/[id]/ledger
+├ ƒ /api/jobs/[id]/postmortem
+├ ƒ /api/jobs/[id]/sync
+├ ƒ /api/notifications
+├ ƒ /api/notifications/[id]
+├ ƒ /api/object-store/put
+├ ƒ /api/openclaw-coverage
+├ ƒ /api/ops
+├ ƒ /api/ops/ai/changes
+├ ƒ /api/ops/ai/changes/[id]
+├ ƒ /api/ops/ai/changes/[id]/apply
+├ ƒ /api/ops/ai/lessons
+├ ƒ /api/ops/ai/login
+├ ƒ /api/ops/ai/logout
+├ ƒ /api/ops/ai/propose
+├ ƒ /api/ops/ai/reviews
+├ ƒ /api/ops/ai/reviews/[id]
+├ ƒ /api/ops/ai/whoami
+├ ƒ /api/ops/biomni/activity
+├ ƒ /api/ops/biomni/catalog
+├ ƒ /api/ops/biomni/config
+├ ƒ /api/ops/biomni/console
+├ ƒ /api/ops/biomni/notification-deliveries
+├ ƒ /api/ops/biomni/notification-templates
+├ ƒ /api/ops/biomni/organizations
+├ ƒ /api/ops/biomni/overview
+├ ƒ /api/ops/conversations
+├ ƒ /api/ops/conversations/[id]
+├ ƒ /api/ops/customers
+├ ƒ /api/ops/customers/[id]
+├ ƒ /api/ops/customers/[id]/orders
+├ ƒ /api/ops/customers/[id]/wallet
+├ ƒ /api/ops/feedback
+├ ƒ /api/ops/feedback/[id]
+├ ƒ /api/ops/invoices
+├ ƒ /api/ops/invoices/[id]
+├ ƒ /api/ops/jobs
+├ ƒ /api/ops/jobs/[id]
+├ ƒ /api/ops/ledgers
+├ ƒ /api/ops/login
+├ ƒ /api/ops/logout
+├ ƒ /api/ops/payments/reconciliation
+├ ƒ /api/ops/references
+├ ƒ /api/ops/references/[resourceId]
+├ ƒ /api/organizations/[organizationId]/members
+├ ƒ /api/organizations/[organizationId]/summary
+├ ƒ /api/payments
+├ ƒ /api/payments/[id]/complete
+├ ƒ /api/payments/notify/[channel]
+├ ƒ /api/plans
+├ ƒ /api/plans/[id]
+├ ƒ /api/plans/[id]/attach-conversation
+├ ƒ /api/plans/[id]/confirm
+├ ƒ /api/plans/[id]/lock
+├ ƒ /api/projects
+├ ƒ /api/projects/[id]
+├ ƒ /api/uploads/[id]
+├ ƒ /api/uploads/[id]/complete
+├ ƒ /api/uploads/[id]/parts/[n]
+├ ƒ /api/uploads/init
+├ ƒ /api/wallet
+├ ƒ /capabilities
+├ ƒ /capabilities/[id]
+├ ƒ /faq
+├ ƒ /forgot-password
+├ ○ /icon.svg
+├ ƒ /invoices
+├ ƒ /jobs/[id]
+├ ƒ /login
+├ ƒ /ops
+├ ƒ /ops/biomni
+├ ƒ /ops/conversations
+├ ƒ /ops/conversations/[id]
+├ ƒ /ops/customers
+├ ƒ /ops/customers/[id]
+├ ƒ /ops/feedback
+├ ƒ /ops/invoices
+├ ƒ /ops/jobs
+├ ƒ /ops/ledgers
+├ ƒ /ops/reviews
+├ ƒ /pricing
+├ ƒ /register
+├ ○ /sitemap.xml
+├ ƒ /wallet
+├ ƒ /workbench
+├ ƒ /workbench/files
+├ ƒ /workbench/new
+├ ƒ /workbench/pipelines
+├ ƒ /workbench/projects
+├ ƒ /workbench/research
+├ ƒ /workbench/settings
+├ ƒ /workbench/settings/connectors
+├ ƒ /workbench/settings/integrations
+├ ƒ /workbench/settings/personalization
+├ ƒ /workbench/settings/privacy
+├ ƒ /workbench/settings/profile
+├ ƒ /workbench/settings/team
+├ ƒ /workbench/skills
+├ ƒ /workbench/skills/[id]
+└ ƒ /workbench/t/[id]
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

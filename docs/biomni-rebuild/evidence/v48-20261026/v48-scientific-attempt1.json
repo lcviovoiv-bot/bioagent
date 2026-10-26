@@ -1,0 +1,12 @@
+{
+  "scope": "real_linux_authenticated_airway_input_qc_export_download",
+  "official_a1": true,
+  "real_provider_called": false,
+  "scientific_equivalence": false,
+  "rpcError": "sandbox_path_invalid",
+  "status": "failed",
+  "errorType": "HTTPError",
+  "errorCode": 503,
+  "providerRequests": 0,
+  "leftoverCgroups": []
+}

@@ -1,0 +1,23 @@
+{
+  "scope": "v48_python_live_acceptance_sources",
+  "normalization": "raw bytes as transferred; cloud-final-state.log independently matches core files",
+  "files": {
+    "services/biomni-worker/a1_control_adapter.py": "2d73329910beabc989e0d04d6ea526b2be6be7a40b96ce220ead56c1fe8c9308",
+    "services/biomni-worker/a1_control_main.py": "09d6707a57314e0e39cbe178ef6d060e62313990fdc74eb84ab4bbdc3604edc0",
+    "services/biomni-worker/a1_control_runner.py": "a9002898be88eeb41cf71c67cd7d43de5010271d459fa1a2aa037c3be8957910",
+    "services/biomni-worker/a1_executor.py": "b15ca6eb1805175261d5892b526bdbc74126933ed011df77c26bc9f6cd031a6f",
+    "services/biomni-worker/a1_sandbox_payload.py": "cee6fe87e993117582663ed343b4fa8d086dc4769b5a151e5b4cb50635db87e3",
+    "services/biomni-worker/a1_sandbox_session.py": "9468ba01cbd2d4058763495fa2f8378b8e35311bcb85d0a1d171de22848c71b0",
+    "services/biomni-worker/input_vault.py": "6f0fc58e9afdbeee1d9de3b279b16ac284b4a3b02fbd02f8a4ff9e1086aea7c9",
+    "services/biomni-worker/ledgered_model_broker.py": "15d1f111a49a9e66cf39be2814d559883efacc3637cec4571bacf30a0bab2f2e",
+    "services/biomni-worker/model_broker.py": "5c86baf6ce2045e452dfd5bb7f0ec56447582e20201c547bc295ddf5fd28784c",
+    "services/biomni-worker/model_ledger.py": "f6ef17709b404f6d4a7a7e4cad94e011e53ae057ad3925d50196bd8ad71f69b1",
+    "services/biomni-worker/reviewed_tool.py": "b8f306509ee0b9a61d17b3dbcee18d8ffef00ed3289f2b0135f70968949dfd19",
+    "services/biomni-worker/rpc_server.py": "1a45ba91877d8df56d78090b9580d6698b70d430663d5112251ed03678140fa6",
+    "services/biomni-worker/sandbox_backend.py": "3b0eb03780d789ae42d03a08fa1601f7fce3782ba121f053812d221ab80c286f",
+    "services/biomni-worker/scientific_data.py": "2e1082e794d1ba30afcef807bf8e540279d5e71886cee1289b4e72f5f9d5dabe",
+    "services/biomni-worker/SOURCE.lock.json": "9ae6b59c225ae75589955b5268696ca4003de6db56ccff50e746912c452f290c",
+    "services/biomni-worker/test_rpc.py": "bcb4b81501abc34d61c3409470eaa26c6c278a67f3603ea50aaa9f7d8587693c",
+    "services/biomni-worker/UPSTREAM.lock.json": "caee1d8ade6debbfdf88e4813e80ce70c16259e4702ef2f8686b81ef31671d1e"
+  }
+}

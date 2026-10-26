@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "scope": "local evidence for content-only model HTTP path and bounded DeepSeek probe",
+  "preflightFailures": [
+    {
+      "attempt": "attempt-1",
+      "invocationId": "inv-1ad62300bf",
+      "status": "FAILED",
+      "exitCode": 1,
+      "errorCode": "model_config_unavailable_or_unapproved_destination\n",
+      "providerRequestIssued": false
+    },
+    {
+      "attempt": "attempt-2",
+      "invocationId": "inv-wad63pgnk8",
+      "status": "FAILED",
+      "exitCode": 1,
+      "errorCode": "model_config_unavailable_or_unapproved_destination\n",
+      "providerRequestIssued": false
+    }
+  ],
+  "realModelProbe": [
+    {
+      "probe": "biomni_chatopenai_pattern",
+      "status": "responded",
+      "requests": 1,
+      "model": "deepseek-flash",
+      "inputTokens": 54,
+      "outputTokens": 32,
+      "totalTokens": 86,
+      "answerCorrect": true,
+      "elapsedMs": 1236
+    },
+    {
+      "probe": "sdk_cleanup",
+      "syncClosed": true,
+      "asyncClosed": true
+    },
+    {
+      "probe": "bioagent_tool_http",
+      "status": "responded",
+      "requests": 1,
+      "model": "deepseek-flash",
+      "totalTokens": 350,
+      "toolCallValid": true,
+      "elapsedMs": 1219,
+      "automaticFallback": false,
+      "toolExecuted": false
+    },
+    {
+      "probe": "overall_bounds",
+      "maxHttpAttempts": 2,
+      "maxCompletionTokensPerAttempt": 256,
+      "automaticRetries": 0,
+      "productionConfigChanged": false,
+      "productionBillingPath": false,
+      "nodeExitCode": 0
+    }
+  ],
+  "localTests": [
+    {
+      "file": "llm-optimization-final-tests.log",
+      "sha256": "7d3e8ff180ffce757b3b597813679a7bb1d86cd5e8c88eb1331b0bafc9a177d6",
+      "passed": 45,
+      "failed": 0,
+      "expected_passed": 45,
+      "matchesExpected": true
+    },
+    {
+      "file": "llm-http-null-tools-tests.log",
+      "sha256": "72d35c2a07e0e075331b6176de32cc026cbcad639e793524eab7404ea76a0248",
+      "passed": 24,
+      "failed": 0,
+      "expected_passed": 24,
+      "matchesExpected": true
+    }
+  ],
+  "earlierFixtureNote": "An earlier local attempt hit a stale agent-data fixture; fixture was corrected before the final run. No environment override was needed. The prior failure is summarized here, not copied as a raw log.",
+  "build": {
+    "file": "llm-optimization-production-build.log",
+    "reportedExitCode": 0,
+    "runtime": "Windows local build with Node 22",
+    "mode": "test-mode external-service suppression",
+    "deploymentVerified": false,
+    "note": "The build completed locally; this is not a deployment or production-runtime verification."
+  },
+  "officialBehaviorReference": "https://api-docs.deepseek.com/guides/thinking_mode/",
+  "secretHandling": {
+    "modelOutputBodyCopied": false,
+    "providerKeyCopied": false,
+    "dotenvCopied": false,
+    "machineIdOrDigestCopied": false,
+    "prepareScriptSanitizedAndFailsClosed": true
+  },
+  "files": [
+    {
+      "file": "llm-http-null-tools-tests.log",
+      "bytes": 4840,
+      "sha256": "72d35c2a07e0e075331b6176de32cc026cbcad639e793524eab7404ea76a0248"
+    },
+    {
+      "file": "llm-optimization-final-tests.log",
+      "bytes": 12417,
+      "sha256": "7d3e8ff180ffce757b3b597813679a7bb1d86cd5e8c88eb1331b0bafc9a177d6"
+    },
+    {
+      "file": "llm-optimization-production-build.log",
+      "bytes": 79134,
+      "sha256": "31bd7d5370ba124f45a784fba53cbaac1ecd4532eba664189186c04b24b994ad"
+    },
+    {
+      "file": "model-http-probe.mjs",
+      "bytes": 4191,
+      "sha256": "9d8ed92484c5f91eab080bc655f7d3f4d169d43901983718b9b6da7aa1e1bf6c"
+    },
+    {
+      "file": "model-probe-preflight-failures.json",
+      "bytes": 543,
+      "sha256": "ff8c8934b3ab936f3b1381181f37863973825e2ef6697b4efba6c1e7713c2973"
+    },
+    {
+      "file": "model-probe-r3-sanitized-receipt.json",
+      "bytes": 1276,
+      "sha256": "ae1e936cee91f082824ba6ba9e9dadd9a094b76b8d49f1bb7fff4d9b86817744"
+    },
+    {
+      "file": "prepare-live-probe.sanitized.py",
+      "bytes": 6428,
+      "sha256": "1587009d72de115633fcd7ce9934449338a136e71c3ee8249134b79c7688567c"
+    },
+    {
+      "file": "source-integrity.json",
+      "bytes": 1016,
+      "sha256": "85fedeb0bac94be2da9de290a74a04bc763fc01b2aabadb185c8f83d3ed89b44"
+    }
+  ]
+}

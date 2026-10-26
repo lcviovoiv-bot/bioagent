@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "contract_id": "airway-freeze-v2",
+  "release_id": "bioconductor-3.22-airway-1.30.0",
+  "dataset": "airway",
+  "package_version": "1.30.0",
+  "bioconductor_version": "3.22",
+  "source_url": "https://bioconductor.org/packages/3.22/data/experiment/src/contrib/airway_1.30.0.tar.gz",
+  "archive_sha256": "78f2179b25983313d5450876236f92b58c10d0845d62b7a832329e32c871cad1",
+  "rdata_member": "airway/data/airway.RData",
+  "rdata_bytes": 5651312,
+  "rdata_sha256": "98d05e82867ae4bed92295eb8863ab6c1aa694876f2b29b455c30a559f801cd0",
+  "license": "LGPL",
+  "dimensions": {
+    "genes": 63677,
+    "samples": 8,
+    "pairs": 4
+  },
+  "design": "~ cell + dex",
+  "reference_level": "untrt",
+  "contrast": "trt_vs_untrt",
+  "shrinkage": "apeglm",
+  "transform": "rlog",
+  "thresholds": {
+    "padj_max_exclusive": 0.05,
+    "abs_shrunken_log2fc_min_exclusive": 1.0
+  },
+  "tolerances": {
+    "log2fc": 1e-06,
+    "padj": 1e-12
+  },
+  "legacy_freeze": {
+    "contract_id": "airway-freeze-v1",
+    "genes": 64102,
+    "samples": 8,
+    "status": "superseded_unverified"
+  },
+  "derived_matrix_gate": "RData byte identity does not verify counts or metadata extraction; record an independently reproducible extraction/recompute binding before marking derived inputs source-verified or production-ready."
+}

@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "runId": "6a57ed35-1b4d-4627-a081-3555bb0c0f0c",
+  "inputHashes": [
+    {
+      "name": "counts.tsv",
+      "fileId": "cmvozf8f20006wqwxnx6rbkcm",
+      "sha256": "407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6",
+      "sizeBytes": 2287691
+    },
+    {
+      "name": "metadata.tsv",
+      "fileId": "cmvozf8g80008wqwxaeo9jfm5",
+      "sha256": "c6fa1a18ae2a9686754775b4fcb0f0029f74f4fed2252bb15536515dbc123ecd",
+      "sizeBytes": 236
+    }
+  ],
+  "artifactHashes": [],
+  "approvedBudget": {
+    "cpuSeconds": 600,
+    "memoryMb": 1280,
+    "maxToolCalls": 12,
+    "maxCostFen": 817
+  },
+  "actualToolCalls": {
+    "source": "AgentToolInvocation",
+    "count": 0,
+    "providerRequests": null
+  },
+  "workflowMetadata": {
+    "state": "failed",
+    "projectId": "cmvozf82a0004wqwxmgga9np7",
+    "planId": "cmvozf8hn000cwqwx2ux37yzf",
+    "revision": 1,
+    "inputHash": "1b50c01696463fc725394a46ee7ec783b1b26d23f8c2284d262638c7f1ebfab0",
+    "approvedAtObserved": "2026-10-26T08:15:48.463Z",
+    "billingJobId": "ar_6a57ed35-1b4d-4627-a081-3555bb0c0f0c",
+    "billingSettledAt": "2026-10-26T08:17:09.077Z",
+    "runEventTypes": [
+      "plan_review",
+      "approval_evidence",
+      "plan_approved",
+      "queued",
+      "worker_started",
+      "worker_observation",
+      "worker_observation",
+      "scientific_remote_dispatch",
+      "worker_observation",
+      "artifact",
+      "artifact",
+      "artifact",
+      "artifact",
+      "completed"
+    ],
+    "appToolInvocationCount": 0,
+    "providerRequestCount": null,
+    "providerRequestCountUnavailableReason": "not exposed by the local runtime API",
+    "failureRuntime": {
+      "status": "completed",
+      "errorCode": null,
+      "billingJobId": "ar_6a57ed35-1b4d-4627-a081-3555bb0c0f0c",
+      "billingSettledAt": "2026-10-26T08:17:09.077Z"
+    },
+    "failureBill": {
+      "id": "cmvozf8of000jwqwxc6pbybw0",
+      "status": "settled"
+    },
+    "failureLedger": [
+      {
+        "kind": "freeze",
+        "amountFen": 817
+      },
+      {
+        "kind": "settle",
+        "amountFen": 801
+      }
+    ]
+  },
+  "errorCode": "ERR_ASSERTION"
+}

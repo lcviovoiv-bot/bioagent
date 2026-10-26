@@ -2,10 +2,14 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
 import { mkdir, rm, writeFile } from "fs/promises";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "path";
 import { PrismaClient } from "@prisma/client";
 
-const dbUrl = "file:./agent-data-tools.db";
+const testDirectory = mkdtempSync(join(tmpdir(), "agent-data-tools-"));
+const dbFile = join(testDirectory, "fixture.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOGENIUS_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
@@ -20,7 +24,10 @@ const COUNTS = ["gene\tctrl1\tctrl2\ttreat1", "Tp53\t120\t135\t480", "Myc\t900\t
 );
 
 before(async () => {
-  await rm("prisma/agent-data-tools.db", { force: true }).catch(() => undefined);
+  const { DatabaseSync } = await import("node:sqlite");
+  const fixture = new DatabaseSync(dbFile);
+  fixture.exec("PRAGMA user_version=0");
+  fixture.close();
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -89,11 +96,39 @@ before(async () => {
 });
 
 after(async () => {
+  await (await import("../src/lib/db")).prisma.$disconnect();
   await rm(join(process.cwd(), "blobs", UID), { recursive: true, force: true }).catch(() => undefined);
-  await rm("prisma/agent-data-tools.db", { force: true }).catch(() => undefined);
+  await rm(dbFile, { force: true });
+  await rm(`${dbFile}-journal`, { force: true });
+  await rm(testDirectory, { recursive: true, force: true });
 });
 
 describe("智生 data tools", () => {
+  it("cancelled classifier cannot fall through to a proposal or another model call", async (t) => {
+    const { prisma } = await import("../src/lib/db");
+    const { runZhisheng } = await import("../src/lib/agent/engine");
+    const beforePlans = await prisma.analysisPlan.count({ where: { userId: UID } });
+    const controller = new AbortController();
+    const previousKey = process.env.LLM_API_KEY;
+    const previousMode = process.env.BIOGENIUS_CHAT_LLM;
+    process.env.LLM_API_KEY = "synthetic";
+    process.env.BIOGENIUS_CHAT_LLM = "1";
+    t.after(() => {
+      if (previousKey === undefined) delete process.env.LLM_API_KEY; else process.env.LLM_API_KEY = previousKey;
+      if (previousMode === undefined) delete process.env.BIOGENIUS_CHAT_LLM; else process.env.BIOGENIUS_CHAT_LLM = previousMode;
+    });
+    let calls = 0;
+    t.mock.method(globalThis, "fetch", async () => {
+      calls++;
+      controller.abort(new Error("private reason"));
+      throw controller.signal.reason;
+    });
+    await assert.rejects(() => runZhisheng({ userId: UID, query: "请检查上传数据并分析差异基因", signal: controller.signal }),
+      { message: "agent_model_request_aborted" });
+    assert.equal(calls, 1);
+    assert.equal(await prisma.analysisPlan.count({ where: { userId: UID } }), beforePlans);
+  });
+
   it("lists same-named files separately by path", async () => {
     const { runDataTool } = await import("../src/lib/agent/data-tools");
     const out = await runDataTool("list_uploaded_files", "", { projectId: PID });
@@ -164,10 +199,12 @@ describe("智生 data tools", () => {
 
 describe("智生 tool loop (LLM)", () => {
   it("feeds the uploaded rows back to the model before answering", async () => {
+    const previousBase = process.env.DEEPSEEK_BASE_URL;
+    process.env.DEEPSEEK_BASE_URL = "https://api.deepseek.com";
     process.env.BIOGENIUS_CHAT_LLM = "";
     process.env.DEEPSEEK_API_KEY = "test-key";
 
-    const bodies: { messages: { role: string; content?: string; tool_calls?: unknown[] }[]; tools?: unknown[] }[] = [];
+    const bodies: { messages: { role: string; content?: string; tool_calls?: unknown[] }[]; tools?: unknown[]; thinking?: { type: string } }[] = [];
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(String(init.body)) : {};
@@ -200,6 +237,7 @@ describe("智生 tool loop (LLM)", () => {
       const reply = await callZhishengWithTools("我上传的数据是什么样的？", "test-key", [], { projectId: PID });
 
       assert.equal(bodies.length, 2);
+      assert.deepEqual(bodies.map((body) => body.thinking), [{ type: "disabled" }, { type: "disabled" }]);
       // The tools were offered on the first request.
       assert.ok(Array.isArray(bodies[0].tools));
       assert.match(JSON.stringify(bodies[0].tools), /read_uploaded_table/);
@@ -215,6 +253,8 @@ describe("智生 tool loop (LLM)", () => {
       globalThis.fetch = realFetch;
       process.env.BIOGENIUS_CHAT_LLM = "0";
       delete process.env.DEEPSEEK_API_KEY;
+      if (previousBase === undefined) delete process.env.DEEPSEEK_BASE_URL;
+      else process.env.DEEPSEEK_BASE_URL = previousBase;
     }
   });
 });

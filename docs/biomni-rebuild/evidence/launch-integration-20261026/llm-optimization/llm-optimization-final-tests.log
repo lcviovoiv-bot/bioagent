@@ -1,0 +1,363 @@
+(node:40932) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9932) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:24632) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:24632) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: routed tools without an owned project only explain requirements
+ok 1 - routed tools without an owned project only explain requirements
+  ---
+  duration_ms: 1.0126
+  type: 'test'
+  ...
+# Subtest: A1 proposal retains requested tool data but removes in-process selectors
+ok 2 - A1 proposal retains requested tool data but removes in-process selectors
+  ---
+  duration_ms: 0.5913
+  type: 'test'
+  ...
+# Subtest: malformed and non-object tool arguments never create a proposal
+ok 3 - malformed and non-object tool arguments never create a proposal
+  ---
+  duration_ms: 0.1248
+  type: 'test'
+  ...
+# (node:29612) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:29612) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:29612) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:26112) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:23488) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Prisma schema loaded from prisma\\schema.prisma
+# Datasource "db": SQLite database "fixture.db" at "file:C:/Users/LC/AppData/Local/Temp/agent-data-tools-LqoaWH/fixture.db"
+# Your database is now in sync with your Prisma schema. Done in 292ms
+# (node:29612) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: 智生 data tools
+    # Subtest: lists same-named files separately by path
+    ok 1 - lists same-named files separately by path
+      ---
+      duration_ms: 333.1889
+      type: 'test'
+      ...
+    # Subtest: reads a table prefix so the model can see real rows
+    ok 2 - reads a table prefix so the model can see real rows
+      ---
+      duration_ms: 4.6285
+      type: 'test'
+      ...
+    # Subtest: clamps the requested row count to the preview ceiling
+    ok 3 - clamps the requested row count to the preview ceiling
+      ---
+      duration_ms: 2.4014
+      type: 'test'
+      ...
+    # Subtest: explains what exists when the name is wrong
+    ok 4 - explains what exists when the name is wrong
+      ---
+      duration_ms: 3.3945
+      type: 'test'
+      ...
+    # Subtest: refuses a non-text file and never throws on junk arguments
+    ok 5 - refuses a non-text file and never throws on junk arguments
+      ---
+      duration_ms: 1.5335
+      type: 'test'
+      ...
+    # Subtest: blocks a path that escapes the blobs root
+    ok 6 - blocks a path that escapes the blobs root
+      ---
+      duration_ms: 1.5533
+      type: 'test'
+      ...
+    # Subtest: only ever sees the caller's own project
+    ok 7 - only ever sees the caller's own project
+      ---
+      duration_ms: 3.2439
+      type: 'test'
+      ...
+    1..7
+ok 4 - 智生 data tools
+  ---
+  duration_ms: 11727.2102
+  type: 'suite'
+  ...
+# Subtest: 智生 tool loop (LLM)
+    # Subtest: feeds the uploaded rows back to the model before answering
+    ok 1 - feeds the uploaded rows back to the model before answering
+      ---
+      duration_ms: 544.0463
+      type: 'test'
+      ...
+    1..1
+ok 5 - 智生 tool loop (LLM)
+  ---
+  duration_ms: 544.4291
+  type: 'suite'
+  ...
+# (node:18676) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:18676) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: content-only chat disables thinking only on the official DeepSeek endpoint
+ok 6 - content-only chat disables thinking only on the official DeepSeek endpoint
+  ---
+  duration_ms: 1.1205
+  type: 'test'
+  ...
+# Subtest: only an explicit unsupported-tools 400 or 422 gets one tools-free fallback
+    # Subtest: 400 unsupported_tools
+    ok 1 - 400 unsupported_tools
+      ---
+      duration_ms: 2.4271
+      type: 'test'
+      ...
+    # Subtest: 422 unsupported tools parameter
+    ok 2 - 422 unsupported tools parameter
+      ---
+      duration_ms: 0.4609
+      type: 'test'
+      ...
+    1..2
+ok 7 - only an explicit unsupported-tools 400 or 422 gets one tools-free fallback
+  ---
+  duration_ms: 3.2863
+  type: 'test'
+  ...
+# Subtest: ordinary HTTP failures never resend and never expose provider body or key
+    # Subtest: ordinary 400
+    ok 1 - ordinary 400
+      ---
+      duration_ms: 0.7548
+      type: 'test'
+      ...
+    # Subtest: authentication 401
+    ok 2 - authentication 401
+      ---
+      duration_ms: 0.2456
+      type: 'test'
+      ...
+    # Subtest: authorization 403
+    ok 3 - authorization 403
+      ---
+      duration_ms: 0.263
+      type: 'test'
+      ...
+    # Subtest: rate limit 429
+    ok 4 - rate limit 429
+      ---
+      duration_ms: 0.2999
+      type: 'test'
+      ...
+    # Subtest: server 500
+    ok 5 - server 500
+      ---
+      duration_ms: 0.7264
+      type: 'test'
+      ...
+    # Subtest: gateway 503
+    ok 6 - gateway 503
+      ---
+      duration_ms: 0.3337
+      type: 'test'
+      ...
+    1..6
+ok 8 - ordinary HTTP failures never resend and never expose provider body or key
+  ---
+  duration_ms: 3.2661
+  type: 'test'
+  ...
+# Subtest: timeout, abort and network failures do not retry
+    # Subtest: timeout
+    ok 1 - timeout
+      ---
+      duration_ms: 0.2571
+      type: 'test'
+      ...
+    # Subtest: network failure
+    ok 2 - network failure
+      ---
+      duration_ms: 0.1187
+      type: 'test'
+      ...
+    # Subtest: aborted before send
+    ok 3 - aborted before send
+      ---
+      duration_ms: 0.1261
+      type: 'test'
+      ...
+    # Subtest: abort after request starts
+    ok 4 - abort after request starts
+      ---
+      duration_ms: 6.137
+      type: 'test'
+      ...
+    1..4
+ok 9 - timeout, abort and network failures do not retry
+  ---
+  duration_ms: 6.993
+  type: 'test'
+  ...
+# Subtest: invalid JSON, choices and tool calls fail closed without retry
+    # Subtest: invalid JSON
+    ok 1 - invalid JSON
+      ---
+      duration_ms: 0.561
+      type: 'test'
+      ...
+    # Subtest: missing choices
+    ok 2 - missing choices
+      ---
+      duration_ms: 0.4779
+      type: 'test'
+      ...
+    # Subtest: missing message
+    ok 3 - missing message
+      ---
+      duration_ms: 0.2943
+      type: 'test'
+      ...
+    # Subtest: malformed tool call
+    ok 4 - malformed tool call
+      ---
+      duration_ms: 0.2505
+      type: 'test'
+      ...
+    1..4
+ok 10 - invalid JSON, choices and tool calls fail closed without retry
+  ---
+  duration_ms: 1.9941
+  type: 'test'
+  ...
+# Subtest: request preserves model, messages and abort signal and rejects redirects
+ok 11 - request preserves model, messages and abort signal and rejects redirects
+  ---
+  duration_ms: 0.3703
+  type: 'test'
+  ...
+# Subtest: assistant tool-call response with null content and usage is accepted
+ok 12 - assistant tool-call response with null content and usage is accepted
+  ---
+  duration_ms: 0.2343
+  type: 'test'
+  ...
+# (node:38852) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:38852) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: windowHistory
+    # Subtest: keeps the newest turns and never opens on an assistant line
+    ok 1 - keeps the newest turns and never opens on an assistant line
+      ---
+      duration_ms: 14.7826
+      type: 'test'
+      ...
+    # Subtest: drops a leading assistant turn so the transcript is not half a turn
+    ok 2 - drops a leading assistant turn so the transcript is not half a turn
+      ---
+      duration_ms: 1.3159
+      type: 'test'
+      ...
+    # Subtest: honours the total character budget by shedding the oldest first
+    ok 3 - honours the total character budget by shedding the oldest first
+      ---
+      duration_ms: 0.6883
+      type: 'test'
+      ...
+    # Subtest: clips an oversized message instead of dropping it
+    ok 4 - clips an oversized message instead of dropping it
+      ---
+      duration_ms: 0.7793
+      type: 'test'
+      ...
+    1..4
+ok 13 - windowHistory
+  ---
+  duration_ms: 18.3233
+  type: 'suite'
+  ...
+# Subtest: renderCardsDigest
+    # Subtest: summarises what a turn actually produced, not just what it said
+    ok 1 - summarises what a turn actually produced, not just what it said
+      ---
+      duration_ms: 1.0631
+      type: 'test'
+      ...
+    # Subtest: counts a catalog card so 「刚才那些流程」 stays answerable
+    ok 2 - counts a catalog card so 「刚才那些流程」 stays answerable
+      ---
+      duration_ms: 0.7881
+      type: 'test'
+      ...
+    # Subtest: returns empty for a payload with no cards or invalid JSON
+    ok 3 - returns empty for a payload with no cards or invalid JSON
+      ---
+      duration_ms: 0.9812
+      type: 'test'
+      ...
+    1..3
+ok 14 - renderCardsDigest
+  ---
+  duration_ms: 3.2419
+  type: 'suite'
+  ...
+# (node:9272) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:40444) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Prisma schema loaded from prisma\\schema.prisma
+# Datasource "db": SQLite database "chat-memory.db" at "file:E:/ResDomain/BiomniIntegration/prisma/chat-memory.db"
+# Your database is now in sync with your Prisma schema. Done in 13.73s
+# Subtest: conversation memory (DB)
+    # Subtest: replays the stored transcript and is scoped to its owner
+    ok 1 - replays the stored transcript and is scoped to its owner
+      ---
+      duration_ms: 769.9854
+      type: 'test'
+      ...
+    # Subtest: sends prior turns as real messages on the next LLM call
+    ok 2 - sends prior turns as real messages on the next LLM call
+      ---
+      duration_ms: 1419.7557
+      type: 'test'
+      ...
+    1..2
+ok 15 - conversation memory (DB)
+  ---
+  duration_ms: 16881.5399
+  type: 'suite'
+  ...
+# Subtest: ChatPane remembers the thread
+    # Subtest: persists the conversation id per account and replays it on mount
+    ok 1 - persists the conversation id per account and replays it on mount
+      ---
+      duration_ms: 0.4029
+      type: 'test'
+      ...
+    # Subtest: serves history from the stored transcript
+    ok 2 - serves history from the stored transcript
+      ---
+      duration_ms: 0.2018
+      type: 'test'
+      ...
+    1..2
+ok 16 - ChatPane remembers the thread
+  ---
+  duration_ms: 0.6788
+  type: 'suite'
+  ...
+1..16
+# tests 45
+# suites 6
+# pass 45
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 30246.3685

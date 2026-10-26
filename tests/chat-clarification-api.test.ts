@@ -1,6 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { mkdir, rm, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
@@ -79,7 +79,7 @@ before(async () => {
   await mkdir(dirname(dbPath), { recursive: true });
   await rm(dbPath, { force: true }).catch(() => undefined);
   await writeFile(dbPath, "", "utf8");
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate", "--accept-data-loss"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
@@ -183,7 +183,7 @@ describe("POST /api/chat — clarification submission", () => {
     const submission = {
       cardId,
       submissionId: "attempt-1",
-      answers: [{ questionId: "data_source", optionIds: ["counts"] }],
+      answers: [{ questionId: "data_source", optionIds: ["counts"] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }],
     };
     const accepted = await call("/api/chat", {
       body: { query: "提交澄清回答", conversationId, clarification: submission },
@@ -213,7 +213,7 @@ describe("POST /api/chat — clarification submission", () => {
       body: {
         query: "提交澄清回答",
         conversationId,
-        clarification: { ...submission, answers: [{ questionId: "data_source", optionIds: ["fastq"] }] },
+        clarification: { ...submission, answers: [{ questionId: "data_source", optionIds: ["fastq"] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }] },
       },
     });
     assert.equal(conflicting.status, 409);
@@ -251,7 +251,7 @@ describe("POST /api/chat — clarification submission", () => {
         clarification: {
           cardId,
           submissionId: "attempt-1",
-          answers: [{ questionId: "data_source", optionIds: ["invented"] }],
+          answers: [{ questionId: "data_source", optionIds: ["invented"] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }],
         },
       },
     });
@@ -264,7 +264,7 @@ describe("POST /api/chat — clarification submission", () => {
         clarification: {
           cardId: "cl_forged",
           submissionId: "attempt-1",
-          answers: [{ questionId: "data_source", optionIds: ["counts"] }],
+          answers: [{ questionId: "data_source", optionIds: ["counts"] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }],
         },
       },
     });
@@ -279,7 +279,7 @@ describe("POST /api/chat — clarification submission", () => {
         clarification: {
           cardId,
           submissionId: "attempt-1",
-          answers: [{ questionId: "data_source", optionIds: ["counts"] }],
+          answers: [{ questionId: "data_source", optionIds: ["counts"] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }],
         },
       },
     });
@@ -314,7 +314,7 @@ describe("POST /api/chat — clarification submission", () => {
         clarification: {
           cardId,
           submissionId: "attempt-approve",
-          answers: [{ questionId: "data_source", optionIds: ["counts"], text: "批准" }],
+          answers: [{ questionId: "data_source", optionIds: ["counts"], text: "批准" }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }],
         },
       },
     });
@@ -547,7 +547,7 @@ describe("POST /api/chat/stream — preflight and events", () => {
         clarification: {
           cardId,
           submissionId: "stream-1",
-          answers: [{ questionId: "data_source", optionIds: ["counts"] }],
+          answers: [{ questionId: "data_source", optionIds: ["counts"] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }],
         },
       },
     });
@@ -564,7 +564,7 @@ describe("POST /api/chat/stream — preflight and events", () => {
         clarification: {
           cardId,
           submissionId: "stream-1",
-          answers: [{ questionId: "data_source", optionIds: ["fastq"] }],
+          answers: [{ questionId: "data_source", optionIds: ["fastq"] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }],
         },
       },
     });
@@ -575,7 +575,7 @@ describe("POST /api/chat/stream — preflight and events", () => {
       body: {
         query: "提交澄清回答",
         conversationId,
-        clarification: { cardId, submissionId: "stream-2", answers: [{ questionId: "data_source", optionIds: ["x"] }] },
+        clarification: { cardId, submissionId: "stream-2", answers: [{ questionId: "data_source", optionIds: ["x"] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }] },
       },
     });
     assert.equal(forged.status, 400);
@@ -662,7 +662,7 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
     return { card: card!, tissue: tissue! };
   }
 
-  it("plan-bind fault: keeps processing, then the retry binds the plan and replays without duplication", async () => {
+  it("plan-bind fault: keeps processing, then replays the already-bound plan without duplication", async () => {
     const prisma = new PrismaClient();
     const dir = await seedRnaCounts(prisma, "fault-plan-bind");
     const conversationId = await newConversation(prisma);
@@ -701,7 +701,7 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       const draft = await prisma.analysisPlan.findFirstOrThrow({
         where: { userId: OWNER, id: { notIn: [...existingPlanIds] } },
       });
-      assert.equal(draft.conversationId, null, "the fault lands before plan thread binding");
+      assert.equal(draft.conversationId, conversationId, "A1 draft is bound at creation before finalization fails");
 
       const retry = await call("/api/chat", {
         body: { query: "提交澄清回答", conversationId, clarification },
@@ -719,7 +719,7 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       assert.equal(afterRetry.plans, afterFirst.plans, "recovery must not draft a second plan");
       assert.equal(afterRetry.frozen, before.frozen, "no freeze after recovery");
       const bound = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: draft.id } });
-      assert.equal(bound.conversationId, conversationId, "recovery binds the unclaimed plan to the thread");
+      assert.equal(bound.conversationId, conversationId, "recovery preserves the plan conversation binding");
     } finally {
       await prisma.projectFile.deleteMany({ where: { projectId } });
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);
@@ -761,7 +761,7 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       const draft = await prisma.analysisPlan.findFirstOrThrow({
         where: { userId: OWNER, id: { notIn: [...existingPlanIds] } },
       });
-      assert.equal(draft.conversationId, null, "the fault lands before plan thread binding");
+      assert.equal(draft.conversationId, conversationId, "A1 draft is bound at creation before finalization fails");
 
       const retry = await call("/api/chat", {
         body: { query: "提交澄清回答", conversationId, clarification },
@@ -774,7 +774,7 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       const afterRetry = await counts(prisma);
       assert.equal(afterRetry.plans, afterFirst.plans, "recovery must not draft a second plan");
       const bound = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: draft.id } });
-      assert.equal(bound.conversationId, conversationId, "recovery completes the skipped binding too");
+      assert.equal(bound.conversationId, conversationId, "recovery preserves the plan conversation binding");
     } finally {
       await prisma.projectFile.deleteMany({ where: { projectId } });
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);

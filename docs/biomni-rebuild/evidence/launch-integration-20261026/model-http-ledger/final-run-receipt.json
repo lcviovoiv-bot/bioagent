@@ -1,0 +1,97 @@
+{
+  "source_commit": "c0465ef975e123a86ba91d752c3b85b80940b5e5",
+  "source_tree": "dirty snapshot",
+  "archive_sha256": "a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977",
+  "archive": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\source-snapshot-a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977.tar.gz",
+  "archive_bytes": 108672856,
+  "manifest": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\snapshot-manifest-a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977.json",
+  "manifest_sha256": "cca6720d01fde6d99ddffd9fc808e9a0a821bbbe5ae11a6e13c5fc3c06b716d8",
+  "manifest_bytes": 2480739,
+  "slurm_job_id": "6453875",
+  "slurm_state": "COMPLETED",
+  "slurm_exit_code": "0:0",
+  "slurm_elapsed": "00:00:42",
+  "partition": "ft_test",
+  "node": "cn6157",
+  "requested_cpus_per_task": 1,
+  "slurm_alloc_cpus": 64,
+  "requested_memory": "4G",
+  "batch_max_rss": "127284K",
+  "python": "3.11.16 (main, Sep  2 2026, 23:41:26) [GCC 15.3.0]",
+  "platform": "Linux-4.19.46-FT3000+-cn-d-aarch64-with-glibc2.31",
+  "totals": {
+    "tests": 347,
+    "passed": 343,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 4
+  },
+  "skips": [
+    {
+      "count": 3,
+      "suite": "tests/test_a1_sandbox_session.py",
+      "reason": "Linux sealed memfd required"
+    },
+    {
+      "count": 1,
+      "suite": "tests/test_a1_execution_limits.py",
+      "reason": "Windows-only precise blocked assertion"
+    }
+  ],
+  "not_run": {
+    "suite": "scripts/check-admin-console-isolation.py",
+    "reason": "node_modules/tsx unavailable; no install performed"
+  },
+  "cgroup_read_only_report": {
+    "filesystem_type": "tmpfs",
+    "cgroup_v2": false,
+    "subtree_control_present": false,
+    "cgroup_root_writable": false,
+    "self_cgroup": "8:memory:/system.slice/slurmd.service\n7:cpuset:/\n6:cpu:/system.slice/slurmd.service\n5:devices:/system.slice/slurmd.service\n4:freezer:/\n3:pids:/system.slice/slurmd.service\n2:perf_event:/\n1:name=systemd:/system.slice/slurmd.service\n0::/system.slice/slurmd.service",
+    "status": "blocked"
+  },
+  "package_install_performed": false,
+  "provider_calls_performed": false,
+  "sdk_harness_sha256": "3d6e95e56f1665ace1c653746f7ea2d23cd03f0c792d56c0383ef04483ec925a",
+  "sdk_result": {
+    "source_archive_sha256": "a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977",
+    "python": "3.11.16 (main, Sep  2 2026, 23:41:26) [GCC 15.3.0]",
+    "platform": "linux",
+    "sdk_versions": {
+      "httpx": "0.28.1",
+      "langchain-openai": "0.3.35",
+      "openai": "2.54.0",
+      "langchain-core": "0.3.86"
+    },
+    "tests_run": 1,
+    "failures": 0,
+    "errors": 0,
+    "no_model_provider_used": true,
+    "localhost_only": true,
+    "details": {
+      "source_archive_sha256": "a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977",
+      "provider_calls": 1,
+      "ledger_status": "settled",
+      "ledger_request_id_matches_journal": true,
+      "journal_record_keys": [
+        "payloadSha256",
+        "requestId",
+        "revision",
+        "runId",
+        "schema",
+        "status"
+      ],
+      "sdk_max_retries": 0,
+      "sync_client_close_count": 1,
+      "async_client_close_count": 1,
+      "base_url_host": "127.0.0.1",
+      "no_external_provider_call": true
+    }
+  },
+  "runner_sha256": "eb7edbf4d8d4faafa92bf00e6786a9620103aafbcbbb054b921046f60c7c4018",
+  "job_sha256": "69f4bab279e87b6a3bb499b973ec15a780877bc7940dba585ef83f86d7e45c72",
+  "submission_record": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\package-a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977\\submission.json",
+  "summary": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\package-a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977\\results\\results\\python-ci-summary.json",
+  "sdk_receipt": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\package-a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977\\results\\results\\sdk-ledger-e2e-receipt.json",
+  "logs_directory": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\package-a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977\\results\\results"
+}

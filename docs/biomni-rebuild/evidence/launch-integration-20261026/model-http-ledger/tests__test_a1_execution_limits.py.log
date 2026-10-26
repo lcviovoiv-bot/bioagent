@@ -1,0 +1,29 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_a1_execution_limits.py -v
+EXIT_CODE: 0
+
+test_grandchild_survives_killpg (test_a1_execution_limits.DescendantSurvivalCounterexampleTests.test_grandchild_survives_killpg) ... ok
+test_escaped_grandchild_reaped_by_pid_namespace_teardown (test_a1_execution_limits.PidNamespaceWholeTreeExitTests.test_escaped_grandchild_reaped_by_pid_namespace_teardown) ... ok
+test_blocked_a1_adapter_disabled (test_a1_execution_limits.PreflightBlockedCodeTests.test_blocked_a1_adapter_disabled) ... ok
+test_blocked_egress_policy_unverified (test_a1_execution_limits.PreflightBlockedCodeTests.test_blocked_egress_policy_unverified) ... ok
+test_blocked_restricted_posix_runtime_required_on_windows (test_a1_execution_limits.PreflightBlockedCodeTests.test_blocked_restricted_posix_runtime_required_on_windows) ... skipped 'Windows-only precise blocked assertion'
+test_blocked_sandbox_policy_unverified (test_a1_execution_limits.PreflightBlockedCodeTests.test_blocked_sandbox_policy_unverified) ... ok
+test_blocked_worker_auth_not_configured (test_a1_execution_limits.PreflightBlockedCodeTests.test_blocked_worker_auth_not_configured) ... ok
+test_enforce_accepts_count_within_budget (test_a1_execution_limits.ResultMarkerAndBudgetEnforcementTests.test_enforce_accepts_count_within_budget) ... ok
+test_enforce_rejects_missing_or_nonint_count (test_a1_execution_limits.ResultMarkerAndBudgetEnforcementTests.test_enforce_rejects_missing_or_nonint_count) ... ok
+test_enforce_rejects_reported_count_over_budget (test_a1_execution_limits.ResultMarkerAndBudgetEnforcementTests.test_enforce_rejects_reported_count_over_budget) ... ok
+test_parse_returns_last_result_marker_payload (test_a1_execution_limits.ResultMarkerAndBudgetEnforcementTests.test_parse_returns_last_result_marker_payload) ... ok
+test_parse_returns_none_for_missing_or_malformed_marker (test_a1_execution_limits.ResultMarkerAndBudgetEnforcementTests.test_parse_returns_none_for_missing_or_malformed_marker) ... ok
+test_budget_above_config_cap_is_rejected (test_a1_execution_limits.ToolBudgetValidationTests.test_budget_above_config_cap_is_rejected) ... ok
+test_budget_one_and_n_are_accepted_and_bound (test_a1_execution_limits.ToolBudgetValidationTests.test_budget_one_and_n_are_accepted_and_bound) ... ok
+test_budget_zero_is_rejected (test_a1_execution_limits.ToolBudgetValidationTests.test_budget_zero_is_rejected) ... ok
+test_budget_n_allows_exactly_n_rounds_then_terminates (test_a1_execution_limits.ToolCallCountingHookTests.test_budget_n_allows_exactly_n_rounds_then_terminates) ... ok
+test_budget_one_allows_single_round_then_terminates (test_a1_execution_limits.ToolCallCountingHookTests.test_budget_one_allows_single_round_then_terminates) ... ok
+test_budget_zero_rejects_first_round (test_a1_execution_limits.ToolCallCountingHookTests.test_budget_zero_rejects_first_round) ... ok
+test_hook_counts_real_invocations_not_caller_report (test_a1_execution_limits.ToolCallCountingHookTests.test_hook_counts_real_invocations_not_caller_report) ... ok
+test_hook_is_thread_safe_under_concurrent_rounds (test_a1_execution_limits.ToolCallCountingHookTests.test_hook_is_thread_safe_under_concurrent_rounds) ... ok
+test_hook_preserves_args_and_forwards_timeout (test_a1_execution_limits.ToolCallCountingHookTests.test_hook_preserves_args_and_forwards_timeout) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 2.226s
+
+OK (skipped=1)

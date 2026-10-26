@@ -1,0 +1,27 @@
+{
+  "invocationId": "inv-0ad6nag6w2",
+  "status": "FAILED",
+  "exitCode": 1,
+  "executed": true,
+  "probe": {
+    "status": "blocked",
+    "errorCode": "sandbox_tool_failed",
+    "providerCalled": false,
+    "RCalled": false,
+    "networkCalls": 0
+  },
+  "startupDiagnostics": {
+    "stderrObserved": true,
+    "stderrDrainFinished": true,
+    "processReturnCode": 1,
+    "diagnosticBytes": 61,
+    "diagnosticSha256": "ed3471f7900377f86150471417911309833a36d664cb5af7409e139103f67ddf",
+    "stderrUtf8": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted\n"
+  },
+  "cleanup": {
+    "observedRunCgroupRemoved": true,
+    "leftoverRunCgroups": 0,
+    "postStartCgroupExists": false,
+    "remainingRunCgroups": 0
+  }
+}

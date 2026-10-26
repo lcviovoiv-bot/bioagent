@@ -95,7 +95,7 @@ describe("dialogue policy: a resumed topic proposes from fresh facts", () => {
     const decision = decideDialogueHeuristic({
       query: "继续",
       facts: completeRnaFacts,
-      answeredSlots: ["data_source"],
+      answeredSlots: ["data_source", "comparison", "thresholds", "deliverables"],
       answers: [],
       familyHint: "rnaseq_generic",
       fromClarification: true,
@@ -116,7 +116,7 @@ describe("dialogue policy: a resumed topic proposes from fresh facts", () => {
     const decision = decideDialogueHeuristic({
       query: "继续",
       facts: emptyFacts(),
-      answeredSlots: ["data_source"],
+      answeredSlots: ["data_source", "comparison", "thresholds", "deliverables"],
       answers: [],
       familyHint: "rnaseq_generic",
       fromClarification: true,
@@ -146,8 +146,8 @@ describe("dialogue policy: topic switches never inherit another topic's question
     const decision = decideDialogueHeuristic({
       query: "用公共数据（GEO/SRA）",
       facts: emptyFacts(),
-      answeredSlots: ["data_source"],
-      answers: [{ questionId: "data_source", optionIds: ["public"] }],
+      answeredSlots: ["data_source", "comparison", "thresholds", "deliverables"],
+      answers: [{ questionId: "data_source", optionIds: ["public"] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }],
       familyHint: "counts_differential",
       fromClarification: true,
     });
@@ -196,7 +196,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
       assert.ok(card);
       const answered = await call("/api/chat", { body: {
         conversationId: conversation.id,
-        clarification: { cardId: card.id, submissionId: "knowledge-boundary", answers: [{ questionId: "data_source", optionIds: ["counts"] }] },
+        clarification: { cardId: card.id, submissionId: "knowledge-boundary", answers: [{ questionId: "data_source", optionIds: ["counts"] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }] },
       } });
       assert.equal(answered.status, 200);
       const knowledge = await call("/api/chat", { body: { query: "什么是 FDR", conversationId: conversation.id } });
@@ -222,7 +222,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
       cards: { kind: string; id: string; questions: { id: string; options: { id: string }[] }[] }[];
     };
     assert.equal(askedBody.decision.action, "clarify");
-    assert.deepEqual(askedBody.decision.missing, ["data_source"]);
+    assert.deepEqual(askedBody.decision.missing, ["data_source", "comparison", "thresholds", "deliverables"]);
     const card = askedBody.cards.find((entry) => entry.kind === "clarification")!;
     const countsOption = card.questions[0].options.find((option) => option.id === "counts")!;
     assert.equal((await counts(prisma)).plans, 0, "asking must not draft");
@@ -235,7 +235,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
         clarification: {
           cardId: card.id,
           submissionId: "wb1a-cont-1",
-          answers: [{ questionId: "data_source", optionIds: [countsOption.id] }],
+          answers: [{ questionId: "data_source", optionIds: [countsOption.id] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }],
         },
       },
     });

@@ -1,36 +1,46 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "child_process";
-import { resolve, join } from "path";
+import { resolve, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { PrismaClient } from "@prisma/client";
-import { prisma } from "../src/lib/db";
-import { createAdminSession, createUserSession, hashPassword, OPS_COOKIE, SESSION_COOKIE } from "../src/lib/auth";
-import { GET as getOverview } from "../src/app/api/ops/biomni/overview/route";
-import { GET as getCatalog } from "../src/app/api/ops/biomni/catalog/route";
-import { GET as getConfig, PUT as publishConfig } from "../src/app/api/ops/biomni/config/route";
 
-const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-admin-")), "admin.db");
+const dbDir = mkdtempSync(join(tmpdir(), "biomni-admin-"));
+const dbPath = join(dbDir, "admin.db");
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
+let appPrisma: typeof import("../src/lib/db").prisma;
+let createAdminSession: typeof import("../src/lib/auth").createAdminSession;
+let createUserSession: typeof import("../src/lib/auth").createUserSession;
+let hashPassword: typeof import("../src/lib/auth").hashPassword;
+let OPS_COOKIE: typeof import("../src/lib/auth").OPS_COOKIE;
+let SESSION_COOKIE: typeof import("../src/lib/auth").SESSION_COOKIE;
+let getOverview: typeof import("../src/app/api/ops/biomni/overview/route").GET;
+let getCatalog: typeof import("../src/app/api/ops/biomni/catalog/route").GET;
+let getConfig: typeof import("../src/app/api/ops/biomni/config/route").GET;
+let publishConfig: typeof import("../src/app/api/ops/biomni/config/route").PUT;
 
 before(async () => {
-  const { rm } = await import("fs/promises");
-  await rm(dbPath, { force: true }).catch(() => undefined);
-  await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
-  execFileSync("python", ["-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA user_version=0'); c.close()", dbPath], { stdio: "inherit" });
+  const sqlite = new DatabaseSync(dbPath);
+  sqlite.exec("PRAGMA user_version=0");
+  sqlite.close();
   execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
+  ({ createAdminSession, createUserSession, hashPassword, OPS_COOKIE, SESSION_COOKIE } = await import("../src/lib/auth"));
+  ({ GET: getOverview } = await import("../src/app/api/ops/biomni/overview/route"));
+  ({ GET: getCatalog } = await import("../src/app/api/ops/biomni/catalog/route"));
+  ({ GET: getConfig, PUT: publishConfig } = await import("../src/app/api/ops/biomni/config/route"));
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await prisma.$disconnect().catch(() => undefined);
-  await unlink(dbPath).catch(() => undefined);
-  await unlink(`${dbPath}-journal`).catch(() => undefined);
+  await appPrisma?.$disconnect().catch(() => undefined);
+  const { rm } = await import("node:fs/promises");
+  await rm(dbDir, { recursive: true, force: true });
 });
 
 async function setup() {

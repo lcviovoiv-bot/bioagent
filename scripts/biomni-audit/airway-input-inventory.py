@@ -65,7 +65,10 @@ import sys
 from typing import Dict, List, Optional, Tuple
 
 TOOL_NAME = "airway-input-inventory"
-TOOL_VERSION = "1.0.0"
+TOOL_VERSION = "2.0.0"
+RELEASE_MANIFEST_PATH = os.path.join(os.path.dirname(__file__), "airway-release-manifest.json")
+with open(RELEASE_MANIFEST_PATH, "r", encoding="utf-8") as _manifest_file:
+    RELEASE_MANIFEST = json.load(_manifest_file)
 
 # Plain-text matrix formats we are willing to parse. Everything else is refused.
 TEXT_EXTS = {".csv", ".tsv", ".txt", ".tab", ".counts", ".matrix"}
@@ -92,13 +95,13 @@ DEFAULT_GROUP_VALUES = ["control", "treated"]
 # Verification target for the production Airway dataset (Himes et al. 2014 /
 # Bioconductor airway). This is a *target to be confirmed*, never a goal the tool
 # tries to force a result table to match.
-TARGET_GENES = 64102
-TARGET_SAMPLES = 8
-TARGET_PAIRS = 4
+TARGET_GENES = RELEASE_MANIFEST["dimensions"]["genes"]
+TARGET_SAMPLES = RELEASE_MANIFEST["dimensions"]["samples"]
+TARGET_PAIRS = RELEASE_MANIFEST["dimensions"]["pairs"]
 
 # Streaming parse bounds (explicit upper ceiling so the audit never buffers or
 # scans an unbounded matrix). Generous for the production Airway dataset
-# (64,102 x 8), yet still a hard limit. Exceeding either bound truncates the
+# (63,677 x 8), yet still a hard limit. Exceeding either bound truncates the
 # structure scan and is reported as an error — never silently ignored.
 MAX_MATRIX_BYTES = 1 << 30   # 1 GiB of decoded plain text
 MAX_MATRIX_ROWS = 2_000_000  # data rows (genes or metadata samples)
@@ -928,6 +931,56 @@ def _classify_source(
     }
 
 
+def _verify_locked_airway_rdata(path: Optional[str]) -> dict:
+    """Verify optional raw RData bytes against the bundled release lock only."""
+    if not path:
+        return {"status": "not_checked", "source_verified": False}
+    # O_BINARY is required on Windows: RData is arbitrary binary and may
+    # contain the legacy text-mode EOF byte (0x1a).
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    fd = None
+    try:
+        before = os.lstat(path)
+        if stat.S_ISLNK(before.st_mode) or not stat.S_ISREG(before.st_mode):
+            return {"status": "refused", "reason": "source RData must be a regular non-symlink file"}
+        if before.st_nlink != 1:
+            return {"status": "refused", "reason": "source RData hard-link aliases are refused"}
+        if before.st_size != RELEASE_MANIFEST["rdata_bytes"]:
+            return {"status": "mismatch", "bytes": before.st_size,
+                    "reason": "RData byte size differs from release manifest"}
+        fd = os.open(path, flags)
+        after = os.fstat(fd)
+        if (not stat.S_ISREG(after.st_mode) or after.st_nlink != 1
+                or (before.st_dev, before.st_ino) != (after.st_dev, after.st_ino)):
+            return {"status": "refused", "reason": "source RData changed during trusted open"}
+        digest = hashlib.sha256()
+        total = 0
+        while True:
+            chunk = os.read(fd, 1 << 20)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > RELEASE_MANIFEST["rdata_bytes"]:
+                return {"status": "mismatch", "reason": "source RData exceeds locked byte size"}
+            digest.update(chunk)
+        actual = digest.hexdigest()
+        matches = total == RELEASE_MANIFEST["rdata_bytes"] and actual == RELEASE_MANIFEST["rdata_sha256"]
+        return {
+            "status": "matched" if matches else "mismatch",
+            "bytes": total,
+            "sha256": actual,
+            "manifest_sha256": RELEASE_MANIFEST["rdata_sha256"],
+            "source_member_identity_verified": matches,
+            "derived_counts_metadata_verified": False,
+            "source_verified": False,
+        }
+    except OSError:
+        return {"status": "unreadable", "source_verified": False}
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
 # --------------------------------------------------------------------------- #
 # Top-level report builder                                                    #
 # --------------------------------------------------------------------------- #
@@ -943,6 +996,7 @@ def build_report(
     expected_pairs: Optional[int] = None,
     gene_id_re: Optional[re.Pattern] = None,
     strict: bool = False,
+    airway_rdata_path: Optional[str] = None,
 ) -> Tuple[dict, int]:
     """Build the inventory report. Returns (report_dict, exit_code).
     Raises nothing for operational failures; encodes them in the report + exit code."""
@@ -959,6 +1013,18 @@ def build_report(
             "validated": False,
             "production_ready": False,
             "status": "no_input",
+            "release_contract": {
+                "contract_id": RELEASE_MANIFEST["contract_id"],
+                "release_id": RELEASE_MANIFEST["release_id"],
+                "target_genes": TARGET_GENES,
+                "target_samples": TARGET_SAMPLES,
+                "license": RELEASE_MANIFEST["license"],
+                "archive_sha256": RELEASE_MANIFEST["archive_sha256"],
+                "rdata_member": RELEASE_MANIFEST["rdata_member"],
+                "rdata_sha256": RELEASE_MANIFEST["rdata_sha256"],
+                "legacy_freeze": RELEASE_MANIFEST["legacy_freeze"],
+            },
+            "source_member_check": _verify_locked_airway_rdata(airway_rdata_path),
             "errors": ["no --counts or --metadata supplied"],
         }, 2
 
@@ -1103,6 +1169,27 @@ def build_report(
             "metadata": meta_report,
         },
         "source": src,
+        "release_contract": {
+            "contract_id": RELEASE_MANIFEST["contract_id"],
+            "release_id": RELEASE_MANIFEST["release_id"],
+            "package_version": RELEASE_MANIFEST["package_version"],
+            "bioconductor_version": RELEASE_MANIFEST["bioconductor_version"],
+            "target_genes": TARGET_GENES,
+            "target_samples": TARGET_SAMPLES,
+            "license": RELEASE_MANIFEST["license"],
+            "archive_sha256": RELEASE_MANIFEST["archive_sha256"],
+            "rdata_member": RELEASE_MANIFEST["rdata_member"],
+            "rdata_sha256": RELEASE_MANIFEST["rdata_sha256"],
+            "legacy_freeze": RELEASE_MANIFEST["legacy_freeze"],
+            "design": RELEASE_MANIFEST["design"],
+            "reference_level": RELEASE_MANIFEST["reference_level"],
+            "contrast": RELEASE_MANIFEST["contrast"],
+            "shrinkage": RELEASE_MANIFEST["shrinkage"],
+            "thresholds": RELEASE_MANIFEST["thresholds"],
+            "tolerances": RELEASE_MANIFEST["tolerances"],
+            "derived_input_gate": RELEASE_MANIFEST["derived_matrix_gate"],
+        },
+        "source_member_check": _verify_locked_airway_rdata(airway_rdata_path),
         "structure_target": {
             "genes": expected_genes,
             "samples": expected_samples,
@@ -1178,6 +1265,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--counts", help="path to counts matrix (CSV/TSV, optional .gz)")
     p.add_argument("--metadata", help="path to sample metadata (CSV/TSV, optional .gz)")
+    p.add_argument("--airway-rdata", help="optional raw airway.RData path; checks locked member hash only")
     p.add_argument("--source", default="unknown",
                    choices=["fixture", "bioconductor", "local_dir", "platform_upload", "unknown"],
                    help="declared source type; synthetic data MUST be 'fixture'")
@@ -1230,7 +1318,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             if link:
                 refusal = f"--out path resolves through a symbolic link: {link}"
     if refusal is None and args.out:
-        for label, inp in (("--counts", args.counts), ("--metadata", args.metadata)):
+        for label, inp in (("--counts", args.counts), ("--metadata", args.metadata),
+                           ("--airway-rdata", args.airway_rdata)):
             if inp and _same_file(args.out, inp):
                 refusal = f"--out must not overwrite/alias the {label} input"
                 break
@@ -1263,6 +1352,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         expected_pairs=args.expected_pairs,
         gene_id_re=gene_id_re,
         strict=args.strict,
+        airway_rdata_path=args.airway_rdata,
     )
     _emit(report, args.out)
     return code

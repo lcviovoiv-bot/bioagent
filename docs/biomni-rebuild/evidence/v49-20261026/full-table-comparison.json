@@ -1,0 +1,54 @@
+{
+  "numericComparison": "fail",
+  "expectedGenes": 63677,
+  "baselineGenes": 63677,
+  "candidateGenes": 63677,
+  "exactGeneCoverage": true,
+  "baselineSignificant": 790,
+  "candidateSignificant": 790,
+  "significantSetEqual": true,
+  "maxAbsLog2fcDifference": 1.0367308104997086e-05,
+  "maxAbsPadjDifference": 2.2608009859759193e-06,
+  "log2fcTolerance": 1e-06,
+  "padjTolerance": 1e-12,
+  "log2fcViolations": 5,
+  "padjViolations": 13679,
+  "missingPatternViolations": 0,
+  "examples": {
+    "log2fc": [
+      "ENSG00000115461",
+      "ENSG00000076513",
+      "ENSG00000115594",
+      "ENSG00000179218",
+      "ENSG00000122545"
+    ],
+    "padj": [
+      "ENSG00000179994",
+      "ENSG00000232527",
+      "ENSG00000151136",
+      "ENSG00000221890",
+      "ENSG00000138381",
+      "ENSG00000170915",
+      "ENSG00000124006",
+      "ENSG00000146556",
+      "ENSG00000167680",
+      "ENSG00000068078",
+      "ENSG00000267741",
+      "ENSG00000140650",
+      "ENSG00000233328",
+      "ENSG00000120322",
+      "ENSG00000265830",
+      "ENSG00000099800",
+      "ENSG00000256667",
+      "ENSG00000167112",
+      "ENSG00000227344",
+      "ENSG00000167635"
+    ],
+    "missing": []
+  },
+  "scope": "numeric-all-row-comparison-only; provenance and execution require separate receipts",
+  "sourceHashes": {
+    "baseline": "4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27",
+    "candidate": "cfba29234b0f3b9943b0ce5d6556822e39580bcc3539af331cd50bb52809b82f"
+  }
+}

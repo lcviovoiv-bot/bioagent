@@ -1,0 +1,16 @@
+{
+  "scope": "live_stateful_session_no_model",
+  "checks": {
+    "input": true,
+    "env": true,
+    "home_hidden": true,
+    "control_hidden": true,
+    "readonly": true,
+    "network": true,
+    "persistent": true,
+    "bash": true,
+    "whole_tree_removed": true
+  },
+  "uid": 63952,
+  "status": "passed"
+}

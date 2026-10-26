@@ -1,0 +1,128 @@
+(node:40372) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41800) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:19188) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:19188) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: lexicalScore
+    # Subtest: ranks longer exact alias hits above weak keyword overlap
+    ok 1 - ranks longer exact alias hits above weak keyword overlap
+      ---
+      duration_ms: 0.6084
+      type: 'test'
+      ...
+    1..1
+ok 1 - lexicalScore
+  ---
+  duration_ms: 1.2446
+  type: 'suite'
+  ...
+# Subtest: retrievePipelines / selectPipelineFromQuery
+    # Subtest: selects Bulk RNA-Seq for counts / DESeq intents
+    ok 1 - selects Bulk RNA-Seq for counts / DESeq intents
+      ---
+      duration_ms: 8.1219
+      type: 'test'
+      ...
+    # Subtest: selects Plot Agent for volcano / 画图 intents
+    ok 2 - selects Plot Agent for volcano / 画图 intents
+      ---
+      duration_ms: 0.8843
+      type: 'test'
+      ...
+    # Subtest: drafts the registered chart kind for specialized figure intents
+    ok 3 - drafts the registered chart kind for specialized figure intents
+      ---
+      duration_ms: 5.2371
+      type: 'test'
+      ...
+    # Subtest: attaches species templates for bulk RNA-Seq
+    ok 4 - attaches species templates for bulk RNA-Seq
+      ---
+      duration_ms: 1.3384
+      type: 'test'
+      ...
+    # Subtest: ranks plot above bulk for explicit draw intents
+    ok 5 - ranks plot above bulk for explicit draw intents
+      ---
+      duration_ms: 0.6279
+      type: 'test'
+      ...
+    # Subtest: falls back to regex intent when the lexical score is weak
+    ok 6 - falls back to regex intent when the lexical score is weak
+      ---
+      duration_ms: 0.6458
+      type: 'test'
+      ...
+    # Subtest: falls back to regex intent for specialized assays
+    ok 7 - falls back to regex intent for specialized assays
+      ---
+      duration_ms: 1.6509
+      type: 'test'
+      ...
+    # Subtest: keeps the intent mode when a strong lexical hit picks the same pipeline
+    ok 8 - keeps the intent mode when a strong lexical hit picks the same pipeline
+      ---
+      duration_ms: 1.6041
+      type: 'test'
+      ...
+    1..8
+ok 2 - retrievePipelines / selectPipelineFromQuery
+  ---
+  duration_ms: 20.6515
+  type: 'suite'
+  ...
+# Subtest: revise intent and diagnoseFailure
+    # Subtest: detects revise phrasing
+    ok 1 - detects revise phrasing
+      ---
+      duration_ms: 0.3154
+      type: 'test'
+      ...
+    # Subtest: proposes more samples when groups are too small
+    ok 2 - proposes more samples when groups are too small
+      ---
+      duration_ms: 0.3147
+      type: 'test'
+      ...
+    # Subtest: switches volcano to bar when log2FC is missing
+    ok 3 - switches volcano to bar when log2FC is missing
+      ---
+      duration_ms: 0.0869
+      type: 'test'
+      ...
+    1..3
+ok 3 - revise intent and diagnoseFailure
+  ---
+  duration_ms: 0.8407
+  type: 'suite'
+  ...
+# Prisma schema loaded from prisma\\schema.prisma
+# Datasource "db": SQLite database "test.db" at "file:C:/Users/LC/AppData/Local/Temp/retrieve-revise-PiQL2o/test.db"
+# Your database is now in sync with your Prisma schema. Done in 298ms
+# (node:19188) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: engine: revise creates draft without freeze
+    # Subtest: drafts revision plan without charging
+    ok 1 - drafts revision plan without charging
+      ---
+      duration_ms: 772.9175
+      type: 'test'
+      ...
+    1..1
+ok 4 - engine: revise creates draft without freeze
+  ---
+  duration_ms: 1528.4576
+  type: 'suite'
+  ...
+1..4
+# tests 13
+# suites 4
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1843.014

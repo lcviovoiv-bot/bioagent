@@ -1,0 +1,281 @@
+(node:3016) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:30156) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:30156) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:30156) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:12832) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:31572) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Prisma schema loaded from prisma\\schema.prisma
+# Datasource "db": SQLite database "fixture.db" at "file:C:/Users/LC/AppData/Local/Temp/agent-data-tools-7Eqmoa/fixture.db"
+# Your database is now in sync with your Prisma schema. Done in 304ms
+# (node:30156) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: 智生 data tools
+    # Subtest: cancelled classifier cannot fall through to a proposal or another model call
+    ok 1 - cancelled classifier cannot fall through to a proposal or another model call
+      ---
+      duration_ms: 8012.139
+      type: 'test'
+      ...
+    # Subtest: lists same-named files separately by path
+    ok 2 - lists same-named files separately by path
+      ---
+      duration_ms: 19.8353
+      type: 'test'
+      ...
+    # Subtest: reads a table prefix so the model can see real rows
+    ok 3 - reads a table prefix so the model can see real rows
+      ---
+      duration_ms: 2.8913
+      type: 'test'
+      ...
+    # Subtest: clamps the requested row count to the preview ceiling
+    ok 4 - clamps the requested row count to the preview ceiling
+      ---
+      duration_ms: 1.9524
+      type: 'test'
+      ...
+    # Subtest: explains what exists when the name is wrong
+    ok 5 - explains what exists when the name is wrong
+      ---
+      duration_ms: 3.4578
+      type: 'test'
+      ...
+    # Subtest: refuses a non-text file and never throws on junk arguments
+    ok 6 - refuses a non-text file and never throws on junk arguments
+      ---
+      duration_ms: 1.6454
+      type: 'test'
+      ...
+    # Subtest: blocks a path that escapes the blobs root
+    ok 7 - blocks a path that escapes the blobs root
+      ---
+      duration_ms: 1.5039
+      type: 'test'
+      ...
+    # Subtest: only ever sees the caller's own project
+    ok 8 - only ever sees the caller's own project
+      ---
+      duration_ms: 2.784
+      type: 'test'
+      ...
+    1..8
+ok 1 - 智生 data tools
+  ---
+  duration_ms: 12939.9886
+  type: 'suite'
+  ...
+# Subtest: 智生 tool loop (LLM)
+    # Subtest: feeds the uploaded rows back to the model before answering
+    ok 1 - feeds the uploaded rows back to the model before answering
+      ---
+      duration_ms: 27.1131
+      type: 'test'
+      ...
+    1..1
+ok 2 - 智生 tool loop (LLM)
+  ---
+  duration_ms: 27.3208
+  type: 'suite'
+  ...
+# (node:4880) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:4880) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:4880) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# Subtest: pre-cancelled summary and revision never send a request or expose the abort reason
+ok 3 - pre-cancelled summary and revision never send a request or expose the abort reason
+  ---
+  duration_ms: 1.75
+  type: 'test'
+  ...
+# Subtest: summary sends once on retryable provider failure
+ok 4 - summary sends once on retryable provider failure
+  ---
+  duration_ms: 47.9199
+  type: 'test'
+  ...
+# Subtest: summary propagates cancellation during the SDK request without retrying
+ok 5 - summary propagates cancellation during the SDK request without retrying
+  ---
+  duration_ms: 1.5862
+  type: 'test'
+  ...
+# Subtest: revision cancellation remains connected after response headers
+ok 6 - revision cancellation remains connected after response headers
+  ---
+  duration_ms: 3.8608
+  type: 'test'
+  ...
+# Subtest: revision timeout covers a stalled response body and never resends
+ok 7 - revision timeout covers a stalled response body and never resends
+  ---
+  duration_ms: 0.8532
+  type: 'test'
+  ...
+# (node:29356) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:29356) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: content-only chat disables thinking only on the official DeepSeek endpoint
+ok 8 - content-only chat disables thinking only on the official DeepSeek endpoint
+  ---
+  duration_ms: 1.726
+  type: 'test'
+  ...
+# Subtest: a final text answer may explicitly have null tool_calls
+ok 9 - a final text answer may explicitly have null tool_calls
+  ---
+  duration_ms: 2.5309
+  type: 'test'
+  ...
+# Subtest: only an explicit unsupported-tools 400 or 422 gets one tools-free fallback
+    # Subtest: 400 unsupported_tools
+    ok 1 - 400 unsupported_tools
+      ---
+      duration_ms: 0.7007
+      type: 'test'
+      ...
+    # Subtest: 422 unsupported tools parameter
+    ok 2 - 422 unsupported tools parameter
+      ---
+      duration_ms: 0.6609
+      type: 'test'
+      ...
+    1..2
+ok 10 - only an explicit unsupported-tools 400 or 422 gets one tools-free fallback
+  ---
+  duration_ms: 1.7405
+  type: 'test'
+  ...
+# Subtest: ordinary HTTP failures never resend and never expose provider body or key
+    # Subtest: ordinary 400
+    ok 1 - ordinary 400
+      ---
+      duration_ms: 0.7298
+      type: 'test'
+      ...
+    # Subtest: authentication 401
+    ok 2 - authentication 401
+      ---
+      duration_ms: 0.3334
+      type: 'test'
+      ...
+    # Subtest: authorization 403
+    ok 3 - authorization 403
+      ---
+      duration_ms: 0.3382
+      type: 'test'
+      ...
+    # Subtest: rate limit 429
+    ok 4 - rate limit 429
+      ---
+      duration_ms: 0.7621
+      type: 'test'
+      ...
+    # Subtest: server 500
+    ok 5 - server 500
+      ---
+      duration_ms: 0.4263
+      type: 'test'
+      ...
+    # Subtest: gateway 503
+    ok 6 - gateway 503
+      ---
+      duration_ms: 0.2911
+      type: 'test'
+      ...
+    1..6
+ok 11 - ordinary HTTP failures never resend and never expose provider body or key
+  ---
+  duration_ms: 3.6688
+  type: 'test'
+  ...
+# Subtest: timeout, abort and network failures do not retry
+    # Subtest: timeout
+    ok 1 - timeout
+      ---
+      duration_ms: 0.2049
+      type: 'test'
+      ...
+    # Subtest: network failure
+    ok 2 - network failure
+      ---
+      duration_ms: 0.1135
+      type: 'test'
+      ...
+    # Subtest: aborted before send
+    ok 3 - aborted before send
+      ---
+      duration_ms: 0.1749
+      type: 'test'
+      ...
+    # Subtest: abort after request starts
+    ok 4 - abort after request starts
+      ---
+      duration_ms: 5.7707
+      type: 'test'
+      ...
+    1..4
+ok 12 - timeout, abort and network failures do not retry
+  ---
+  duration_ms: 6.6712
+  type: 'test'
+  ...
+# Subtest: invalid JSON, choices and tool calls fail closed without retry
+    # Subtest: invalid JSON
+    ok 1 - invalid JSON
+      ---
+      duration_ms: 0.4779
+      type: 'test'
+      ...
+    # Subtest: missing choices
+    ok 2 - missing choices
+      ---
+      duration_ms: 0.2391
+      type: 'test'
+      ...
+    # Subtest: missing message
+    ok 3 - missing message
+      ---
+      duration_ms: 0.2082
+      type: 'test'
+      ...
+    # Subtest: malformed tool call
+    ok 4 - malformed tool call
+      ---
+      duration_ms: 0.3388
+      type: 'test'
+      ...
+    1..4
+ok 13 - invalid JSON, choices and tool calls fail closed without retry
+  ---
+  duration_ms: 1.789
+  type: 'test'
+  ...
+# Subtest: request preserves model, messages and abort signal and rejects redirects
+ok 14 - request preserves model, messages and abort signal and rejects redirects
+  ---
+  duration_ms: 0.4161
+  type: 'test'
+  ...
+# Subtest: assistant tool-call response with null content and usage is accepted
+ok 15 - assistant tool-call response with null content and usage is accepted
+  ---
+  duration_ms: 0.2793
+  type: 'test'
+  ...
+1..15
+# tests 38
+# suites 2
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13500.5885

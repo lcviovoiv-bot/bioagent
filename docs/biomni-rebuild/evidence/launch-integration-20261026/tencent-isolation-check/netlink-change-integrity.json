@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "userApproved": true,
+  "staging": "SUCCESS",
+  "apply": "SUCCESS",
+  "applyStatus": "netlink_unit_installed_not_started",
+  "applied": true,
+  "unit": "biogenius-isolation-check-c0465ef9-netlink.service",
+  "restrictAddressFamilies": "AF_NETLINK AF_UNIX",
+  "unitSha256": "1e6f92dc0978a4ed24f9163200dcf9384f6485894f160e87b901933e75c3546b",
+  "diff": "unit-r3-to-netlink.diff",
+  "diffSha256": "0f55a523e14271b6866ad2fceeea4cc03326f4d22354385db417ef8c0f73ad58",
+  "unitMatchesApplyReceipt": true,
+  "r2Preserved": true,
+  "r3Archived": true,
+  "sourceManifestUnchanged": true,
+  "productionChanged": false,
+  "startAttempts": [
+    {
+      "source": "approved-start-netlink-result.json",
+      "execution": "not_started",
+      "status": "gate_failed",
+      "reason": "assertion_failed_before_start"
+    },
+    {
+      "source": "approved-start-netlink-r2-result.json",
+      "execution": "not_started",
+      "status": "gate_failed",
+      "reason": "unit_not_loaded"
+    },
+    {
+      "source": "approved-start-netlink-r3-result.json",
+      "execution": "started",
+      "status": "blocked",
+      "errorCode": "sandbox_tool_failed",
+      "stderr": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+      "providerCalls": 0,
+      "rCalls": 0,
+      "networkCalls": 0,
+      "cgroupCleanupVerified": true,
+      "leftoverRunCgroups": 0
+    }
+  ],
+  "apparmor": {
+    "changed": false,
+    "probeLog": "AUDIT userns_create transition only; no DENIED event",
+    "readOnlyPolicyObservation": [
+      "audit deny capability,",
+      "audit deny change_profile,",
+      "allow userns,"
+    ],
+    "interpretation": "Existing userns policy text was read; no AppArmor change or root-cause attribution was made."
+  },
+  "nextChange": {
+    "proposal": "AppArmor follow-up by reviewer",
+    "status": "pending_reviewer_proposal",
+    "approved": false,
+    "applied": false
+  }
+}

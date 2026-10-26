@@ -1,29 +1,32 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
+import { promisify } from "node:util";
 
 const testRoot = mkdtempSync(join(tmpdir(), "biogenius-reviewed-e2e-"));
 const dbFile = join(testRoot, "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 const originalFasta = ">reviewed-sites\nAAAAGAATTCAAAAGGATCCAAAA\n";
-const prismaEngines = "D:\\Bioserver\\biogenius\\node_modules\\@prisma\\engines";
+const repoRoot = process.cwd();
+const prismaEngines = resolve("node_modules/@prisma/engines");
 const previousEnv = {
   databaseUrl: process.env.DATABASE_URL,
   python: process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON,
   artifactRoot: process.env.BIOGENIUS_ARTIFACT_ROOT,
   schemaEngine: process.env.PRISMA_SCHEMA_ENGINE_BINARY,
   queryEngine: process.env.PRISMA_QUERY_ENGINE_LIBRARY,
+  policy: process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY,
+  workerUrl: process.env.BIOGENIUS_A1_WORKER_URL,
+  workerToken: process.env.BIOGENIUS_A1_WORKER_TOKEN,
 };
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON ||= process.platform === "win32"
-  ? "D:\\Bioserver\\.venvs\\biomni-verified\\Scripts\\python.exe"
-  : "python";
+process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON ||= "python";
 process.env.BIOGENIUS_ARTIFACT_ROOT = join(testRoot, "artifacts");
 if (process.platform === "win32") {
   process.env.PRISMA_SCHEMA_ENGINE_BINARY ||= join(prismaEngines, "schema-engine-windows.exe");
@@ -35,6 +38,9 @@ let uploadedFileId: string | undefined;
 let uploadedUserId: string | undefined;
 let uploadedProjectId: string | undefined;
 let userToken: string | undefined;
+let fixtureServer: ReturnType<typeof createServer> | undefined;
+let fixtureExecutions = 0;
+const fixtureToken = "synthetic-reviewed-protocol-token-0001";
 
 before(async () => {
   const sqlite = await import("node:sqlite");
@@ -46,9 +52,56 @@ before(async () => {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "pipe",
   });
+  // Simulate only the remote OS boundary. The authenticated HTTP transport,
+  // worker, fixed upstream Python function, provenance and artifact bytes are
+  // real. This fixture is NOT evidence of cgroup/bwrap isolation or full A1.
+  fixtureServer = createServer(async (req, res) => {
+    const reply = (status: number, value: unknown) => {
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(JSON.stringify(value));
+    };
+    if (req.method !== "POST" || req.url !== "/v1/approved-runs/execute") return reply(404, { error: "fixture_route_not_found" });
+    if (req.headers.authorization !== `Bearer ${fixtureToken}`) return reply(401, { error: "unauthorized" });
+    try {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      for await (const chunk of req) {
+        const bytes = Buffer.from(chunk);
+        size += bytes.length;
+        if (size > 1_100_000) return reply(413, { error: "request_too_large" });
+        chunks.push(bytes);
+      }
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const params = body.plan?.params;
+      if (params?.execution !== "reviewed-upstream-tool" || params.reviewedTool !== "find_restriction_sites") {
+        return reply(422, { error: "fixture_fixed_tool_required" });
+      }
+      fixtureExecutions++;
+      const execution = promisify(execFile)(process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON!,
+        ["-I", "-B", resolve(repoRoot, "services/biomni-worker/reviewed_tool.py")], {
+          timeout: 30_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true,
+          env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, PYTHONDONTWRITEBYTECODE: "1" },
+          encoding: "utf8",
+        });
+      execution.child.stdin?.end(JSON.stringify({ tool: params.reviewedTool, args: params.biomniArgs }));
+      const { stdout } = await execution;
+      reply(200, { status: "completed", text: stdout, artifacts: [] });
+    } catch { reply(502, { error: "fixture_fixed_tool_failed" }); }
+  });
+  fixtureServer.listen(0, "127.0.0.1");
+  await once(fixtureServer, "listening");
+  const address = fixtureServer.address();
+  assert.ok(address && typeof address === "object");
+  process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+  process.env.BIOGENIUS_A1_WORKER_URL = `http://127.0.0.1:${address.port}`;
+  process.env.BIOGENIUS_A1_WORKER_TOKEN = fixtureToken;
 });
 
 after(async () => {
+  if (fixtureServer) {
+    fixtureServer.closeAllConnections();
+    await new Promise<void>((done) => fixtureServer!.close(() => done()));
+  }
   if (uploadedFileId && uploadedUserId) {
     const { deleteProjectFile } = await import("../src/lib/uploads/session");
     await deleteProjectFile({ userId: uploadedUserId, fileId: uploadedFileId }).catch(() => undefined);
@@ -63,6 +116,9 @@ after(async () => {
   restoreEnv("BIOGENIUS_ARTIFACT_ROOT", previousEnv.artifactRoot);
   restoreEnv("PRISMA_SCHEMA_ENGINE_BINARY", previousEnv.schemaEngine);
   restoreEnv("PRISMA_QUERY_ENGINE_LIBRARY", previousEnv.queryEngine);
+  restoreEnv("BIOGENIUS_REVIEWED_SANDBOX_POLICY", previousEnv.policy);
+  restoreEnv("BIOGENIUS_A1_WORKER_URL", previousEnv.workerUrl);
+  restoreEnv("BIOGENIUS_A1_WORKER_TOKEN", previousEnv.workerToken);
 });
 
 function restoreEnv(key: string, value: string | undefined) {
@@ -70,7 +126,27 @@ function restoreEnv(key: string, value: string | undefined) {
   else process.env[key] = value;
 }
 
-test("authenticated FASTA upload runs the reviewed Biomni function through approval, settlement, and artifact download", async () => {
+test("local staged inputs stay refused even when a fixed Python interpreter is configured", async () => {
+  const { executeApprovedPlan } = await import("../services/biomni-worker/adapter");
+  const policy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
+  delete process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
+  const before = fixtureExecutions;
+  try {
+    await assert.rejects(executeApprovedPlan({
+      runId: "local-staging-refusal", revision: 1, inputHash: "a".repeat(64),
+      budget: { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 1 },
+      userId: "owner", projectId: "project", signal: new AbortController().signal,
+      onEvent: async () => undefined,
+      plan: { params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites" } },
+      stagedInputs: { schema: 1, runId: "local-staging-refusal", revision: 1,
+        inputHash: "a".repeat(64), ownerId: "owner", projectId: "project",
+        inputs: [{ fileId: "upload", name: "input.fa", sha256: "b".repeat(64), sizeBytes: 10, isolation: "contract_only" }] },
+    }), /staged_inputs_require_isolated_worker/);
+    assert.equal(fixtureExecutions, before);
+  } finally { restoreEnv("BIOGENIUS_REVIEWED_SANDBOX_POLICY", policy); }
+});
+
+test("authenticated FASTA approval runs real reviewed upstream code through simulated remote OS boundary, settlement and download", async () => {
   const [{ prisma }, { createUserSession }, { POST: uploadFiles }, { POST: createPlan }, { POST: lockPlan }, { POST: createRun }, { POST: approvePlan }, { runAgentWorker }, { GET: downloadArtifact }] = await Promise.all([
     import("../src/lib/db"),
     import("../src/lib/auth"),
@@ -158,7 +234,7 @@ test("authenticated FASTA upload runs the reviewed Biomni function through appro
   assert.equal(await runAgentWorker({ once: true }), true);
 
   const completed = await prisma.agentRun.findUniqueOrThrow({ where: { id: createdBody.run.id } });
-  assert.equal(completed.status, "completed");
+  assert.equal(completed.status, "completed", completed.errorCode ?? "missing execution result");
   assert.ok(completed.billingJobId);
   assert.ok(completed.billingSettledAt);
 
@@ -306,10 +382,14 @@ test("scientific warnings require acknowledgment, forced significance stays bloc
   const inputFile = await prisma.projectFile.findUniqueOrThrow({ where: { id: uploadedFileId } });
   const inputPath = resolve(process.cwd(), "blobs", ...inputFile.relPath.split(/[\\/]/));
   await writeFile(inputPath, ">reviewed-sites\nAAAAGAATTCAAAAGGATCCAAAC\n", "utf8");
+  const executionsBeforeTamper = fixtureExecutions;
   assert.equal(await runAgentWorker({ once: true }), true);
   const tamperResult = await prisma.agentRun.findUniqueOrThrow({ where: { id: tamperedRun.run.id } });
   assert.equal(tamperResult.status, "failed");
-  assert.equal(tamperResult.errorCode, "reviewed_input_hash_changed");
+  // The shared staging verifier rejects the bytes before the fixed consumer.
+  assert.equal(tamperResult.errorCode, "input_staging_hash_changed");
+  assert.equal(fixtureExecutions, executionsBeforeTamper, "tampering must fail before any execution HTTP request");
+  assert.equal(await prisma.agentRunEvent.count({ where: { runId: tamperedRun.run.id, type: "tool_start" } }), 0);
   assert.equal(await prisma.agentRunEvent.count({ where: { runId: tamperedRun.run.id, type: "completed" } }), 0);
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, 0);
 });

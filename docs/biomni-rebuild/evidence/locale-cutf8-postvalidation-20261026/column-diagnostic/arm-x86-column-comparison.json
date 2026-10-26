@@ -1,0 +1,447 @@
+{
+  "status": "comparison_only_no_raw_x86_table_or_full_tolerance_recalculation",
+  "receipt": {
+    "invocationId": "inv-2ad7bw0sxe",
+    "requestId": "d6dba3b7-52e1-4268-9c35-58ee674de53f",
+    "status": "SUCCESS",
+    "exitCode": 0
+  },
+  "armInput": {
+    "basename": "airway_baseline_results.tsv",
+    "bytes": 4938962,
+    "sha256": "4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27"
+  },
+  "x86Input": {
+    "basename": "airway_baseline_results.tsv",
+    "bytes": 4940602,
+    "sha256": "cfba29234b0f3b9943b0ce5d6556822e39580bcc3539af331cd50bb52809b82f"
+  },
+  "rowsEqual": true,
+  "uniqueGeneIdsEqual": true,
+  "headersEqual": true,
+  "normalizationEqual": true,
+  "columnComparisons": {
+    "gene_id": {
+      "normalizedGeneSortedSha256Equal": true,
+      "armNormalizedSha256": "294c33b5348dcca38d80dd330bb3d23962325ad56237dcf164c6bc82eb37f296",
+      "x86NormalizedSha256": "294c33b5348dcca38d80dd330bb3d23962325ad56237dcf164c6bc82eb37f296",
+      "armNaCount": 0,
+      "x86NaCount": 0,
+      "naCountEqual": true,
+      "armMin": null,
+      "x86Min": null,
+      "armMax": null,
+      "x86Max": null
+    },
+    "baseMean": {
+      "normalizedGeneSortedSha256Equal": true,
+      "armNormalizedSha256": "030dbfc5cc0a3bf2e734891f495821398024a9e342cfaeedc03cd78b5afa0b7b",
+      "x86NormalizedSha256": "030dbfc5cc0a3bf2e734891f495821398024a9e342cfaeedc03cd78b5afa0b7b",
+      "armNaCount": 0,
+      "x86NaCount": 0,
+      "naCountEqual": true,
+      "armMin": "0",
+      "x86Min": "0",
+      "armMax": "325662.655660178",
+      "x86Max": "325662.655660178"
+    },
+    "log2FoldChange": {
+      "normalizedGeneSortedSha256Equal": false,
+      "armNormalizedSha256": "8c66fe6ed6ab2451958362378a26e5e599e3a18c29fc83d97ec78b5e3f99c672",
+      "x86NormalizedSha256": "af7de730c766c66101907248155d1a4b769c28509741636814ca16dd81f244fd",
+      "armNaCount": 30208,
+      "x86NaCount": 30208,
+      "naCountEqual": true,
+      "armMin": "-4.81217396744892",
+      "x86Min": "-4.81217396742738",
+      "armMax": "10.9847894487385",
+      "x86Max": "10.9847894487382"
+    },
+    "lfcSE": {
+      "normalizedGeneSortedSha256Equal": false,
+      "armNormalizedSha256": "14321fd62b6c744342c287730208214eaaf6cc648399581bbdac5ffbec766612",
+      "x86NormalizedSha256": "906d206cc0aba94d8317a8f3cb1a6a4f03f22bef5becd454dd4de0ec65e1b5b4",
+      "armNaCount": 30208,
+      "x86NaCount": 30208,
+      "naCountEqual": true,
+      "armMin": "0.0666477700687671",
+      "x86Min": "0.0666477700685271",
+      "armMax": "2.93398267323202",
+      "x86Max": "2.93398267323112"
+    },
+    "stat": {
+      "normalizedGeneSortedSha256Equal": false,
+      "armNormalizedSha256": "a42285239fba21bc152d0a97750f884e4bbc3b0dc6d318b538e5a704b293422b",
+      "x86NormalizedSha256": "fbb8c75a09a897c0febc8e09440266cddb241f1c6729a492cfcb4ce83b308cd2",
+      "armNaCount": 30208,
+      "x86NaCount": 30208,
+      "naCountEqual": true,
+      "armMin": "-19.4160843332383",
+      "x86Min": "-19.4160843338413",
+      "armMax": "24.8560863769273",
+      "x86Max": "24.8560863780108"
+    },
+    "pvalue": {
+      "normalizedGeneSortedSha256Equal": false,
+      "armNormalizedSha256": "14fb542a7521b627075e2093ae02426388c6b98a412100b7aa0d2a4950ceaf02",
+      "x86NormalizedSha256": "a67f82e851f8cad93825d2d639be844e8f4fbcb9db659a85895d654e083e8e67",
+      "armNaCount": 30208,
+      "x86NaCount": 30208,
+      "naCountEqual": true,
+      "armMin": "2.22231973345481E-136",
+      "x86Min": "2.22231967350653E-136",
+      "armMax": "0.999913436920971",
+      "x86Max": "0.999913436924807"
+    },
+    "padj": {
+      "normalizedGeneSortedSha256Equal": false,
+      "armNormalizedSha256": "4bf6147c3e3a5eb45f8d8bbe215b873abf1a9a3848948612c7daf52821aa815b",
+      "x86NormalizedSha256": "001703345d964ba58d888beeb3fd7ed9bfd6fc0d6c637b90273ed4e9929b5120",
+      "armNaCount": 46895,
+      "x86NaCount": 46895,
+      "naCountEqual": true,
+      "armMin": "3.72949697668386E-132",
+      "x86Min": "3.72949687607867E-132",
+      "armMax": "0.999794267662804",
+      "x86Max": "0.99979426766651"
+    }
+  },
+  "firstDifferingExportedColumn": "log2FoldChange",
+  "evidenceGeneExamples": [
+    {
+      "gene_id": "ENSG00000115461",
+      "baseMean": {
+        "arm": "165005.539947468",
+        "x86": "165005.539947468",
+        "x86MinusArm": "0"
+      },
+      "log2FoldChange": {
+        "arm": "-0.0820505592793116",
+        "x86": "-0.0820443234701556",
+        "x86MinusArm": "0.000006235809156"
+      },
+      "lfcSE": {
+        "arm": "0.205988978393917",
+        "x86": "0.205988323530365",
+        "x86MinusArm": "-6.54863552E-7"
+      },
+      "stat": {
+        "arm": "-0.537543475462955",
+        "x86": "-0.53754347546293",
+        "x86MinusArm": "2.5E-14"
+      },
+      "pvalue": {
+        "arm": "0.590892262622226",
+        "x86": "0.590892262622243",
+        "x86MinusArm": "1.7E-14"
+      },
+      "padj": {
+        "arm": "0.782170212283183",
+        "x86": "0.782170212283206",
+        "x86MinusArm": "2.3E-14"
+      }
+    },
+    {
+      "gene_id": "ENSG00000076513",
+      "baseMean": {
+        "arm": "6210.57643305943",
+        "x86": "6210.57643305943",
+        "x86MinusArm": "0"
+      },
+      "log2FoldChange": {
+        "arm": "0.674690568674824",
+        "x86": "0.674691621712933",
+        "x86MinusArm": "0.000001053038109"
+      },
+      "lfcSE": {
+        "arm": "0.0778805198102982",
+        "x86": "0.0778806101500644",
+        "x86MinusArm": "9.03397662E-8"
+      },
+      "stat": {
+        "arm": "8.88028778150779",
+        "x86": "8.88027506458504",
+        "x86MinusArm": "-0.00001271692275"
+      },
+      "pvalue": {
+        "arm": "6.66876065477837E-19",
+        "x86": "6.66952312232389E-19",
+        "x86MinusArm": "7.6246754552E-23"
+      },
+      "padj": {
+        "arm": "3.76818657604346E-17",
+        "x86": "3.76861740871514E-17",
+        "x86MinusArm": "4.3083267168E-21"
+      }
+    },
+    {
+      "gene_id": "ENSG00000115594",
+      "baseMean": {
+        "arm": "11566.1722105579",
+        "x86": "11566.1722105579",
+        "x86MinusArm": "0"
+      },
+      "log2FoldChange": {
+        "arm": "0.223310915551209",
+        "x86": "0.223306476699485",
+        "x86MinusArm": "-0.000004438851724"
+      },
+      "lfcSE": {
+        "arm": "0.127884888258137",
+        "x86": "0.127884928315326",
+        "x86MinusArm": "4.0057189E-8"
+      },
+      "stat": {
+        "arm": "1.93360614878186",
+        "x86": "1.93360189576514",
+        "x86MinusArm": "-0.00000425301672"
+      },
+      "pvalue": {
+        "arm": "0.0531615706968075",
+        "x86": "0.053162094010049",
+        "x86MinusArm": "5.233132415E-7"
+      },
+      "padj": {
+        "arm": "0.159627389413817",
+        "x86": "0.159628960758032",
+        "x86MinusArm": "0.000001571344215"
+      }
+    },
+    {
+      "gene_id": "ENSG00000179218",
+      "baseMean": {
+        "arm": "18280.6638862733",
+        "x86": "18280.6638862733",
+        "x86MinusArm": "0"
+      },
+      "log2FoldChange": {
+        "arm": "-0.141420392349701",
+        "x86": "-0.141412646310852",
+        "x86MinusArm": "0.000007746038849"
+      },
+      "lfcSE": {
+        "arm": "0.140796013898585",
+        "x86": "0.140795896363008",
+        "x86MinusArm": "-1.17535577E-7"
+      },
+      "stat": {
+        "arm": "-1.12559956149302",
+        "x86": "-1.12559879745705",
+        "x86MinusArm": "7.6403597E-7"
+      },
+      "pvalue": {
+        "arm": "0.260335053798076",
+        "x86": "0.260335377342606",
+        "x86MinusArm": "3.2354453E-7"
+      },
+      "padj": {
+        "arm": "0.486639868567308",
+        "x86": "0.486639868469352",
+        "x86MinusArm": "-9.7956E-11"
+      }
+    },
+    {
+      "gene_id": "ENSG00000122545",
+      "baseMean": {
+        "arm": "8687.44062238725",
+        "x86": "8687.44062238725",
+        "x86MinusArm": "0"
+      },
+      "log2FoldChange": {
+        "arm": "0.231391488471729",
+        "x86": "0.231381121163624",
+        "x86MinusArm": "-0.000010367308105"
+      },
+      "lfcSE": {
+        "arm": "0.0756080734482217",
+        "x86": "0.0756076349834677",
+        "x86MinusArm": "-4.38464754E-7"
+      },
+      "stat": {
+        "arm": "3.17473738965199",
+        "x86": "3.17475015001715",
+        "x86MinusArm": "0.00001276036516"
+      },
+      "pvalue": {
+        "arm": "0.00149972161652895",
+        "x86": "0.00149965567233621",
+        "x86MinusArm": "-6.594419274E-8"
+      },
+      "padj": {
+        "arm": "0.00880935532677245",
+        "x86": "0.00880896797099977",
+        "x86MinusArm": "-3.8735577268E-7"
+      }
+    },
+    {
+      "gene_id": "ENSG00000179994",
+      "baseMean": {
+        "arm": "7.595129067525",
+        "x86": "7.595129067525",
+        "x86MinusArm": "0"
+      },
+      "log2FoldChange": {
+        "arm": "0.00684525521200901",
+        "x86": "0.0068452552123123",
+        "x86MinusArm": "3.0329E-13"
+      },
+      "lfcSE": {
+        "arm": "0.282756764619395",
+        "x86": "0.282756764620539",
+        "x86MinusArm": "1.144E-12"
+      },
+      "stat": {
+        "arm": "0.0604104791841368",
+        "x86": "0.0604104791882675",
+        "x86MinusArm": "4.1307E-12"
+      },
+      "pvalue": {
+        "arm": "0.95182871272002",
+        "x86": "0.95182871271673",
+        "x86MinusArm": "-3.29E-12"
+      },
+      "padj": {
+        "arm": "0.978174492153544",
+        "x86": "0.978174492150163",
+        "x86MinusArm": "-3.381E-12"
+      }
+    },
+    {
+      "gene_id": "ENSG00000232527",
+      "baseMean": {
+        "arm": "303.691486572899",
+        "x86": "303.691486572899",
+        "x86MinusArm": "0"
+      },
+      "log2FoldChange": {
+        "arm": "-0.139238038790572",
+        "x86": "-0.139238038736802",
+        "x86MinusArm": "5.377E-11"
+      },
+      "lfcSE": {
+        "arm": "0.126088768008952",
+        "x86": "0.126088768005301",
+        "x86MinusArm": "-3.651E-12"
+      },
+      "stat": {
+        "arm": "-1.21704172399415",
+        "x86": "-1.21704172402902",
+        "x86MinusArm": "-3.487E-11"
+      },
+      "pvalue": {
+        "arm": "0.223588341341864",
+        "x86": "0.223588341328598",
+        "x86MinusArm": "-1.3266E-11"
+      },
+      "padj": {
+        "arm": "0.440612594199977",
+        "x86": "0.440612594222635",
+        "x86MinusArm": "2.2658E-11"
+      }
+    },
+    {
+      "gene_id": "ENSG00000151136",
+      "baseMean": {
+        "arm": "19.5413434710164",
+        "x86": "19.5413434710164",
+        "x86MinusArm": "0"
+      },
+      "log2FoldChange": {
+        "arm": "0.0802357935853678",
+        "x86": "0.0802357935813713",
+        "x86MinusArm": "-3.9965E-12"
+      },
+      "lfcSE": {
+        "arm": "0.287699955137072",
+        "x86": "0.287699955137165",
+        "x86MinusArm": "9.3E-14"
+      },
+      "stat": {
+        "arm": "0.673765630976789",
+        "x86": "0.673765630957251",
+        "x86MinusArm": "-1.9538E-11"
+      },
+      "pvalue": {
+        "arm": "0.500460328612845",
+        "x86": "0.500460328625269",
+        "x86MinusArm": "1.2424E-11"
+      },
+      "padj": {
+        "arm": "0.713426076318372",
+        "x86": "0.713426076308596",
+        "x86MinusArm": "-9.776E-12"
+      }
+    },
+    {
+      "gene_id": "ENSG00000221890",
+      "baseMean": {
+        "arm": "104.263558191108",
+        "x86": "104.263558191108",
+        "x86MinusArm": "0"
+      },
+      "log2FoldChange": {
+        "arm": "0.0548002002735009",
+        "x86": "0.0548002002733067",
+        "x86MinusArm": "-1.942E-13"
+      },
+      "lfcSE": {
+        "arm": "0.16569343569044",
+        "x86": "0.165693435691115",
+        "x86MinusArm": "6.75E-13"
+      },
+      "stat": {
+        "arm": "0.389875440596556",
+        "x86": "0.389875440593875",
+        "x86MinusArm": "-2.681E-12"
+      },
+      "pvalue": {
+        "arm": "0.696628655284546",
+        "x86": "0.696628655286528",
+        "x86MinusArm": "1.982E-12"
+      },
+      "padj": {
+        "arm": "0.851108189646567",
+        "x86": "0.851108189648989",
+        "x86MinusArm": "2.422E-12"
+      }
+    },
+    {
+      "gene_id": "ENSG00000138381",
+      "baseMean": {
+        "arm": "1035.77863985004",
+        "x86": "1035.77863985004",
+        "x86MinusArm": "0"
+      },
+      "log2FoldChange": {
+        "arm": "0.187491083723702",
+        "x86": "0.187491083726332",
+        "x86MinusArm": "2.63E-12"
+      },
+      "lfcSE": {
+        "arm": "0.103341453976558",
+        "x86": "0.103341453969481",
+        "x86MinusArm": "-7.077E-12"
+      },
+      "stat": {
+        "arm": "1.93379790404249",
+        "x86": "1.93379790418273",
+        "x86MinusArm": "1.4024E-10"
+      },
+      "pvalue": {
+        "arm": "0.0531379806055286",
+        "x86": "0.0531379805882791",
+        "x86MinusArm": "-1.72495E-11"
+      },
+      "padj": {
+        "arm": "0.159604611881095",
+        "x86": "0.15960461189535",
+        "x86MinusArm": "1.4255E-11"
+      }
+    }
+  ],
+  "limits": [
+    "Only per-column normalized hashes/ranges/NA counts and the ten previously reported example genes were compared.",
+    "No full x86 table was retrieved; no per-row full-table max deltas or frozen-threshold violation counts were recomputed.",
+    "The first differing exported column is not a causal attribution."
+  ]
+}

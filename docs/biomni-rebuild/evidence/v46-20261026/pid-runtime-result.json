@@ -1,0 +1,13 @@
+{
+  "scope": "live_runtime_pid_pressure",
+  "LLM_called": false,
+  "payload": {
+    "children_started": 5,
+    "EAGAIN": true
+  },
+  "pids.max": "8",
+  "pids.events": "max 2\n",
+  "pids.peak": 8,
+  "status": "passed",
+  "whole_tree_removed": true
+}

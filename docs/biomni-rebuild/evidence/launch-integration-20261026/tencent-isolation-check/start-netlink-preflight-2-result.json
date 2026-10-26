@@ -1,0 +1,8 @@
+{
+  "invocationId": "inv-2ad6m40gp7",
+  "status": "FAILED",
+  "exitCode": 1,
+  "execution": "not_started",
+  "gateOutcome": "gate_failed_before_unit_start",
+  "publicReason": "startup_gate_rejected"
+}

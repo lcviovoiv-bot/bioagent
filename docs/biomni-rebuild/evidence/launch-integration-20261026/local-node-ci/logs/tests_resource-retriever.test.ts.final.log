@@ -1,0 +1,86 @@
+(node:37024) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29108) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:7468) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:7468) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: biomni resource retrieval — four sources
+    # Subtest: indexes all four sources
+    ok 1 - indexes all four sources
+      ---
+      duration_ms: 1.01
+      type: 'test'
+      ...
+    # Subtest: routes a single-cell query to tools, software, and know-how by source
+    ok 2 - routes a single-cell query to tools, software, and know-how by source
+      ---
+      duration_ms: 10.1736
+      type: 'test'
+      ...
+    # Subtest: routes a CRISPR/sgRNA query to the know-how guide
+    ok 3 - routes a CRISPR/sgRNA query to the know-how guide
+      ---
+      duration_ms: 0.7157
+      type: 'test'
+      ...
+    # Subtest: routes a DE/DESeq2 query to software and keeps sources distinct
+    ok 4 - routes a DE/DESeq2 query to software and keeps sources distinct
+      ---
+      duration_ms: 0.8424
+      type: 'test'
+      ...
+    # Subtest: records source and matched tokens on every hit
+    ok 5 - records source and matched tokens on every hit
+      ---
+      duration_ms: 1.7604
+      type: 'test'
+      ...
+    # Subtest: returns empty per-source lists for an empty query
+    ok 6 - returns empty per-source lists for an empty query
+      ---
+      duration_ms: 0.7757
+      type: 'test'
+      ...
+    # Subtest: caps results at the requested limit
+    ok 7 - caps results at the requested limit
+      ---
+      duration_ms: 1.726
+      type: 'test'
+      ...
+    1..7
+ok 1 - biomni resource retrieval — four sources
+  ---
+  duration_ms: 18.0118
+  type: 'suite'
+  ...
+# Subtest: biomni resource retrieval — suggestions
+    # Subtest: renders entry suggestions that are explicitly non-binding
+    ok 1 - renders entry suggestions that are explicitly non-binding
+      ---
+      duration_ms: 1.3774
+      type: 'test'
+      ...
+    # Subtest: renders a fallback when nothing matches
+    ok 2 - renders a fallback when nothing matches
+      ---
+      duration_ms: 0.4661
+      type: 'test'
+      ...
+    1..2
+ok 2 - biomni resource retrieval — suggestions
+  ---
+  duration_ms: 2.135
+  type: 'suite'
+  ...
+1..2
+# tests 9
+# suites 2
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 278.6353

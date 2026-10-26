@@ -1,0 +1,54 @@
+Airway DESeq2 analysis session details
+======================================
+Date: 2026-10-26 08:16:47.4986 
+R version: R version 4.5.3 (2026-03-11) 
+BIOMNI_RSCRIPT: /r-runtime/bin/Rscript 
+DESeq2 version: 1.50.2 
+apeglm version: 1.32.0 
+Design: ~ cell + dex; reference dex = untrt; contrast = dex trt vs untrt
+Wald alpha = 0.05; apeglm shrinkage coef = dex_trt_vs_untrt
+rlog blind = FALSE; PCA on t(assay(rlog))
+Genes retained in full results: 63677 
+Significant subset (padj<0.05 & |lfc|>1): 790 
+
+--- sessionInfo() ---
+R version 4.5.3 (2026-03-11)
+Platform: x86_64-conda-linux-gnu
+
+Matrix products: default
+BLAS/LAPACK: /opt/biogenius-acceptance-20261026/r-runtime/lib/libopenblasp-r0.3.34.so;  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
+ [4] LC_COLLATE=C.UTF-8     LC_MONETARY=C.UTF-8    LC_MESSAGES=C.UTF-8   
+ [7] LC_PAPER=C.UTF-8       LC_NAME=C              LC_ADDRESS=C          
+[10] LC_TELEPHONE=C         LC_MEASUREMENT=C.UTF-8 LC_IDENTIFICATION=C   
+
+time zone: NA
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats4    stats     graphics  grDevices utils     datasets  methods  
+[8] base     
+
+other attached packages:
+ [1] apeglm_1.32.0               DESeq2_1.50.2              
+ [3] SummarizedExperiment_1.40.0 Biobase_2.70.0             
+ [5] MatrixGenerics_1.22.0       matrixStats_1.5.0          
+ [7] GenomicRanges_1.62.1        Seqinfo_1.0.0              
+ [9] IRanges_2.44.0              S4Vectors_0.48.1           
+[11] BiocGenerics_0.56.0         generics_0.1.4             
+
+loaded via a namespace (and not attached):
+ [1] Matrix_1.7-6        gtable_0.3.6        compiler_4.5.3     
+ [4] Rcpp_1.1.2          parallel_4.5.3      scales_1.4.0       
+ [7] BiocParallel_1.44.0 coda_0.19-4.1       lattice_0.23-1     
+[10] plyr_1.8.9          ggplot2_4.0.3       R6_2.6.1           
+[13] XVector_0.50.0      S4Arrays_1.10.1     bbmle_1.0.26       
+[16] MASS_7.3-66         bdsmatrix_1.3-7     DelayedArray_0.36.1
+[19] RColorBrewer_1.1-3  rlang_1.3.0         S7_0.2.2           
+[22] SparseArray_1.10.10 cli_3.6.6           emdbook_1.3.14     
+[25] grid_4.5.3          locfit_1.5-9.12     mvtnorm_1.4-2      
+[28] lifecycle_1.0.5     vctrs_0.7.3         glue_1.8.1         
+[31] numDeriv_2016.8-1.1 farver_2.1.2        codetools_0.2-20   
+[34] abind_1.4-8         tools_4.5.3        

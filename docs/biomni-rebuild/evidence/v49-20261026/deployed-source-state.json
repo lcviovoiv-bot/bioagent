@@ -1,0 +1,18 @@
+{
+  "scope": "post-run read-only deployed acceptance source and state refresh",
+  "files": {
+    "a1_control_main.py": "085bbf65dd7cb84cdb5844cee0515e8dc42b7fd4e036376a90dce8d9220ec1d6",
+    "a1_control_runner.py": "91568c1e5ad54d7deac3a8f35630beb6a08956aa94f930e76805f464b46459d7",
+    "a1_sandbox_payload.py": "83fe8ecf331c8b50d619abf9807d6c522a5021a0cdc0dfd86d36557576ff3333",
+    "a1_sandbox_session.py": "334b3a56c1bd7f46b2eb1667147a91f6b03be746076b4085967ce8a7564d8a0b",
+    "model_broker.py": "562905dbc023c78ad4ab5efb87bf64ce6ba6bd009c1ac166542bb4933b1c5cd7",
+    "rpc_server.py": "80a06a5fdbd96c4f2e961437036d6fd46308a6a9ed229f021b8d5d5c738f25de"
+  },
+  "productionService": "MainPID=1169081\nActiveState=active\n",
+  "helperModes": {
+    "/opt/biogenius-acceptance-20261025/bin": "0o700",
+    "/opt/biogenius-acceptance-20261025/bin/bwrap": "0o700"
+  },
+  "candidateLfNormalizedMatch": true,
+  "sourceDifferences": []
+}

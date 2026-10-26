@@ -1,0 +1,4 @@
+cn6162
+lrwxrwxrwx 1 root root 9 Jan  1  1970 /usr/bin/python3 -> python3.7
+dr-xr-xr-x 5 root root 0 Apr 12  2019 /sys/fs/cgroup/unified
+drwxr-xr-x 3 root root 0 Sep 21 00:40 /sys/fs/cgroup/unified/user.slice

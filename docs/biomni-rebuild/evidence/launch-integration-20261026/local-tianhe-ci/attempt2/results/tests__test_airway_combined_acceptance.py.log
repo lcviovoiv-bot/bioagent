@@ -1,0 +1,15 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_airway_combined_acceptance.py -v
+EXIT_CODE: 0
+
+test_direction_flip_detected (test_airway_combined_acceptance.CompareUnitTests.test_direction_flip_detected) ... ok
+test_identical_output_passes (test_airway_combined_acceptance.CompareUnitTests.test_identical_output_passes) ... ok
+test_missing_gene_reduces_recall (test_airway_combined_acceptance.CompareUnitTests.test_missing_gene_reduces_recall) ... ok
+test_na_padj_excluded_from_significant (test_airway_combined_acceptance.CompareUnitTests.test_na_padj_excluded_from_significant) ... ok
+test_perturbed_log2fc_fails_tolerance (test_airway_combined_acceptance.CompareUnitTests.test_perturbed_log2fc_fails_tolerance) ... ok
+test_subthreshold_not_significant (test_airway_combined_acceptance.CompareUnitTests.test_subthreshold_not_significant) ... ok
+test_fixture_flag_never_passes (test_airway_combined_acceptance.ReportTests.test_fixture_flag_never_passes) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+OK

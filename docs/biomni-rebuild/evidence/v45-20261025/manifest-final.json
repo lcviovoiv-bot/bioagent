@@ -1,0 +1,15 @@
+{
+  "commit": "6ce0ed30431424670056a60b3b1d627d55b4414a",
+  "files": {
+    "services/biomni-worker/sandbox_backend.py": "15667949ab719b44ae873ce77947776e1daf37d1c8410280a8b661767893aa3e",
+    "services/biomni-worker/rpc_server.py": "97f0c23dd0a84f0197750e8ef309b2d7248037a9ce6bc43cf64cc95f8c108c89",
+    "services/biomni-worker/reviewed_tool.py": "84c2577d41ee72b05a91432cbd84751df73c167ea997e3d463a31d645d2e98fb",
+    "services/biomni-worker/a1_executor.py": "3cd1885c7f82fcfec6411b054780c78cb7ff5f0286fe72e47fb0227313633774",
+    "services/biomni-worker/SOURCE.lock.json": "7b35b95b982f8879104d016284c1aedcaa73fdfe9ef00ce0437a9066ba633531",
+    "services/biomni-worker/test_rpc.py": "9a9351a6582e85836ddcd86bd0364268c2d887bbb4f78652d621a2f4ace615db",
+    "tests/test_sandbox_backend.py": "5a4f6e80dcd4bc6644566cf6fdbebf01c257f4604a700385e66d533aff83130b",
+    "tests/test_sandbox_rpc.py": "8034f1e3c1a1baa2ccef91776e7f16697cb08f5a1f1d8bad2252a6b392164f99",
+    "tests/test_a1_execution_limits.py": "5bb5049f2c84e5e3de290bde8582e26058a4af1943038ec19bf53bbd172b5558",
+    "scripts/biomni-audit/probe-tool-sandbox.py": "e79a0bbeeeeda48cf1f7791422c7f09e44a3e7b33cd299ed6ff4a6f45ac081e9"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "commit": "1756ee7c5c9567a10368e3bc3474a7aefa3c68a7",
+  "files": {
+    "services/biomni-worker/rpc_server.py": "e7e4782224e6524fe7978e7f2106df18870f7f71a2e39854973477686a7af871",
+    "services/biomni-worker/sandbox_backend.py": "94221851e939f9e1ddbe66972fd1a44d98fbb9c6298c572635f206b4bc4df81d",
+    "services/biomni-worker/reviewed_tool.py": "84c2577d41ee72b05a91432cbd84751df73c167ea997e3d463a31d645d2e98fb",
+    "services/biomni-worker/a1_executor.py": "3cd1885c7f82fcfec6411b054780c78cb7ff5f0286fe72e47fb0227313633774",
+    "services/biomni-worker/SOURCE.lock.json": "7b35b95b982f8879104d016284c1aedcaa73fdfe9ef00ce0437a9066ba633531",
+    "services/biomni-worker/test_rpc.py": "9a9351a6582e85836ddcd86bd0364268c2d887bbb4f78652d621a2f4ace615db",
+    "services/biomni-worker/model_broker.py": "85be3ce7000a02f68bd865ccf2d9aca6f790edb4b65760e3b0d129f4a6126078",
+    "services/biomni-worker/a1_control_adapter.py": "c3f8fbeba290a40fc1968cc35dcf230572d73c8f5d3367b5c4ea5334452a9640",
+    "services/biomni-worker/a1_control_runner.py": "774222717055a9021dad23b69241f6e5e50288da057b2a857d52ce07ab03dfcc",
+    "services/biomni-worker/a1_control_main.py": "9d950ca205fcd622e56db8fe41e286331f3d4d5096c9a75ff4d79cfeb6db7c2d",
+    "services/biomni-worker/a1_sandbox_session.py": "28d0b5a323edfe45b2755edc588de8ee939aeb403da0ee7e0b768d39e8c6f6ec",
+    "services/biomni-worker/a1_sandbox_payload.py": "b31219157d1f982df84e77765cd05ea104e08adb24762d5acfe381305d906de9",
+    "tests/test_sandbox_backend.py": "5a4f6e80dcd4bc6644566cf6fdbebf01c257f4604a700385e66d533aff83130b",
+    "tests/test_sandbox_rpc.py": "bebbb2704ab66100d235029b216b8e67b67a97f73d67641f2455ab36329cd57f",
+    "tests/test_model_broker.py": "490726dcca6b0fc37b98329cb268703723dd53d947e1d789e7c7fbd344bb2c34",
+    "tests/test_a1_control_adapter.py": "c786b49f64a6a3b263eb05f0d4e2dede7bfd90ab22b614ebf652294182e34704",
+    "tests/test_a1_control_runner.py": "ed203e124a5eb4c15d0c18de5505817a2061fd9a41b6762040004806a61bd3b9",
+    "tests/test_a1_sandbox_session.py": "c8cea6d31367b5f49a711a39f13c07a483eef802d5f66d9cf97c0f65eefd3c3e",
+    "tests/test_a1_execution_limits.py": "5bb5049f2c84e5e3de290bde8582e26058a4af1943038ec19bf53bbd172b5558"
+  }
+}

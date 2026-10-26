@@ -1,0 +1,92 @@
+(node:26080) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41580) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:37068) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:37068) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:37068) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: organization admission policy
+    # Subtest: uses civil midnight including DST rather than adding 24 hours
+    ok 1 - uses civil midnight including DST rather than adding 24 hours
+      ---
+      duration_ms: 22.7584
+      type: 'test'
+      ...
+    # Subtest: denies a nonmember before revealing or reserving usage
+    ok 2 - denies a nonmember before revealing or reserving usage
+      ---
+      duration_ms: 12.6552
+      type: 'test'
+      ...
+    # Subtest: reserves once with a persisted first snapshot, rejects changed retries and releases only unused allowance
+    ok 3 - reserves once with a persisted first snapshot, rejects changed retries and releases only unused allowance
+      ---
+      duration_ms: 39.6817
+      type: 'test'
+      ...
+    # Subtest: compares retries against the first snapshot, not the mutable job row
+    ok 4 - compares retries against the first snapshot, not the mutable job row
+      ---
+      duration_ms: 33.5477
+      type: 'test'
+      ...
+    # Subtest: rejects the first reserve without a matching owner-consistent job and project
+    ok 5 - rejects the first reserve without a matching owner-consistent job and project
+      ---
+      duration_ms: 38.737
+      type: 'test'
+      ...
+    # Subtest: quarantines pre-migration rows with unknown snapshots but still lets close converge
+    ok 6 - quarantines pre-migration rows with unknown snapshots but still lets close converge
+      ---
+      duration_ms: 6.3
+      type: 'test'
+      ...
+    # Subtest: concurrent reserves of the same job converge to exactly one reservation
+    ok 7 - concurrent reserves of the same job converge to exactly one reservation
+      ---
+      duration_ms: 41.063
+      type: 'test'
+      ...
+    # Subtest: reports db-push-only deployments (columns without triggers) as not migration-ready
+    ok 8 - reports db-push-only deployments (columns without triggers) as not migration-ready
+      ---
+      duration_ms: 1.4641
+      type: 'test'
+      ...
+    # Subtest: hard blocks projected usage before an over-budget reservation exists
+    ok 9 - hard blocks projected usage before an over-budget reservation exists
+      ---
+      duration_ms: 35.0299
+      type: 'test'
+      ...
+    # Subtest: counts running jobs from the previous allowance window
+    ok 10 - counts running jobs from the previous allowance window
+      ---
+      duration_ms: 36.6991
+      type: 'test'
+      ...
+    # Subtest: treats null allowance independently from money and enforces machine limits
+    ok 11 - treats null allowance independently from money and enforces machine limits
+      ---
+      duration_ms: 29.5448
+      type: 'test'
+      ...
+    1..11
+ok 1 - organization admission policy
+  ---
+  duration_ms: 417.8814
+  type: 'suite'
+  ...
+1..1
+# tests 11
+# suites 1
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1378.5445

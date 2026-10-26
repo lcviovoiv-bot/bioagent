@@ -20,11 +20,31 @@ export async function POST(req: Request) {
     pipelineId?: string;
     sampleCount?: number;
     cpus?: number;
+    memMb?: number;
+    timeSec?: number;
     params?: Record<string, unknown>;
     /** Chat thread that asked for this draft, so the sidebar can pair them. */
     conversationId?: string;
   };
   if (!body.pipelineId) return NextResponse.json({ error: "pipelineId required" }, { status: 400 });
+  // A1 plans may request a smaller bounded envelope for constrained execution
+  // hosts. Validate before ensureProject/conversation writes so invalid values
+  // cannot leave partial draft state behind. Other execution modes retain their
+  // established resource contracts.
+  const isA1 = body.params?.execution === "a1";
+  const a1Resources: { memMb?: number; timeSec?: number } = {};
+  if (isA1) {
+    const memMb = body.memMb;
+    const timeSec = body.timeSec;
+    if (memMb !== undefined && (!Number.isSafeInteger(memMb) || (memMb as number) < 16 || (memMb as number) > 4096)) {
+      return NextResponse.json({ error: "invalid_a1_resource_limits" }, { status: 400 });
+    }
+    if (timeSec !== undefined && (!Number.isSafeInteger(timeSec) || (timeSec as number) < 1 || (timeSec as number) > 3600)) {
+      return NextResponse.json({ error: "invalid_a1_resource_limits" }, { status: 400 });
+    }
+    if (memMb !== undefined) a1Resources.memMb = memMb as number;
+    if (timeSec !== undefined) a1Resources.timeSec = timeSec as number;
+  }
   const project = await ensureProject(userId);
   // Only accept a thread the caller actually owns.
   const ownedConversation = body.conversationId
@@ -69,6 +89,7 @@ export async function POST(req: Request) {
       pipelineId: body.pipelineId,
       sampleCount: reviewed ? 1 : sampleCount,
       cpus: reviewed ? 1 : body.cpus,
+      ...(isA1 ? a1Resources : {}),
       ...(reviewed ? { memMb: 512, timeSec: 30, routeSource: "reviewed-upstream-tool" } : {}),
       params: body.params,
     });

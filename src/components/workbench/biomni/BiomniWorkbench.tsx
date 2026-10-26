@@ -931,7 +931,7 @@ function DockPanel({
 
 function clarificationDraftOf(card: ClarificationCard, state?: ClarificationState): ClarificationAnswer[] {
   // 已提交/处理中的卡只展示服务端规范化 answers；否则从空草稿开始。
-  if (state && (state.status === "submitted" || state.status === "processing")) {
+  if (state?.cardId === card.id && (state.status === "submitted" || state.status === "processing")) {
     return (state.answers ?? []).filter((answer) => card.questions.some((q) => q.id === answer.questionId));
   }
   return [];
@@ -1028,24 +1028,36 @@ function ClarificationQuestionControl({
   );
 }
 
-export function ClarificationCardView({
-  card,
-  state,
-  disabled = false,
-  error,
-  onSubmit,
-}: {
+type ClarificationCardViewProps = {
   card: ClarificationCard;
   state?: ClarificationState;
   disabled?: boolean;
   error?: string | null;
   onSubmit: (submission: ClarificationSubmission) => void;
-}) {
-  const status = clarificationUiStatus(state);
+};
+
+export function ClarificationCardView(props: ClarificationCardViewProps) {
+  // A message can be refreshed in place. Its next card must own a fresh draft
+  // and submission identity even when the surrounding message row is reused.
+  return <ClarificationCardForm key={props.card.id} {...props} />;
+}
+
+function ClarificationCardForm({
+  card,
+  state,
+  disabled = false,
+  error,
+  onSubmit,
+}: ClarificationCardViewProps) {
+  const matchingState = state?.cardId === card.id ? state : undefined;
+  // Foreign metadata must neither display another card's answers nor reopen a
+  // card whose authoritative lifecycle is unknown.
+  const status = state && !matchingState ? "superseded" : clarificationUiStatus(matchingState);
   const [submissionId] = useState(() => newClarificationSubmissionId());
-  const [draft, setDraft] = useState<ClarificationAnswer[]>(() => clarificationDraftOf(card, state));
+  const [draft, setDraft] = useState<ClarificationAnswer[]>(() => clarificationDraftOf(card, matchingState));
 
   const interactive = status === "pending" || status === "none";
+  const displayedAnswers = interactive ? draft : clarificationDraftOf(card, matchingState);
   const controlsDisabled = disabled || !interactive;
   const complete = clarificationAnswersComplete(card, draft);
   const canSubmit = interactive && complete && !disabled;
@@ -1064,7 +1076,7 @@ export function ClarificationCardView({
     if (submission) onSubmit(submission);
   };
 
-  const summary = status === "submitted" ? clarificationAnswerSummary(card, state?.answers ?? []) : [];
+  const summary = status === "submitted" ? clarificationAnswerSummary(card, matchingState?.answers ?? []) : [];
 
   return (
     <div
@@ -1114,7 +1126,7 @@ export function ClarificationCardView({
             <ClarificationQuestionControl
               key={question.id}
               question={question}
-              answer={draft.find((entry) => entry.questionId === question.id)}
+              answer={displayedAnswers.find((entry) => entry.questionId === question.id)}
               disabled={controlsDisabled}
               onChange={setAnswer}
             />

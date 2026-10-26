@@ -1,0 +1,17 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_model_broker_http_ledger.py -v
+EXIT_CODE: 0
+
+test_concurrent_duplicate_id_never_starts_a_second_provider_call (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_concurrent_duplicate_id_never_starts_a_second_provider_call) ... ok
+test_missing_usage_marks_unknown_and_keeps_reservation (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_missing_usage_marks_unknown_and_keeps_reservation) ... ok
+test_restart_recovers_abandoned_reservation_to_unknown_and_blocks_resend (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_restart_recovers_abandoned_reservation_to_unknown_and_blocks_resend) ... ok
+test_second_server_cannot_recover_live_reservation_while_lease_is_held (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_second_server_cannot_recover_live_reservation_while_lease_is_held) ... ok
+test_server_close_waits_for_inflight_request_before_releasing_lease (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_server_close_waits_for_inflight_request_before_releasing_lease) ... ok
+test_server_refuses_missing_binding_validator_and_altered_approval_before_provider (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_server_refuses_missing_binding_validator_and_altered_approval_before_provider) ... ok
+test_settled_replay_returns_cached_response_changed_body_conflicts (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_settled_replay_returns_cached_response_changed_body_conflicts) ... ok
+test_socket_drop_then_same_id_returns_cached_result_without_resend (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_socket_drop_then_same_id_returns_cached_result_without_resend) ... ok
+test_wrong_capability_missing_or_duplicate_auth_missing_id_and_framing_never_call_provider (test_model_broker_http_ledger.BrokerHttpLedgerTests.test_wrong_capability_missing_or_duplicate_auth_missing_id_and_framing_never_call_provider) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.356s
+
+OK

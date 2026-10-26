@@ -45,7 +45,10 @@ function storageRoot(): string {
 }
 
 function validName(name: string): string {
-  const safe = basename(name.trim()).replace(/[\u0000-\u001f\u007f/\\]/g, "_").replace(/[. ]+$/g, "").slice(0, 180);
+  // Keep the archive's 180 UTF-16-unit budget without splitting a surrogate
+  // pair; malformed input must also pass Prisma's UTF-8 registration boundary.
+  const safe = basename(name.toWellFormed().trim()).replace(/[\u0000-\u001f\u007f/\\]/g, "_").replace(/[. ]+$/g, "")
+    .slice(0, 180).replace(/[\uD800-\uDBFF]$/, "");
   if (!safe || safe === "." || safe === "..") throw new ArtifactStorageError("invalid_artifact");
   return safe;
 }

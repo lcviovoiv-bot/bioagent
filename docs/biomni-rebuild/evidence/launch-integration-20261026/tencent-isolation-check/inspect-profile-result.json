@@ -1,0 +1,6 @@
+{
+  "invocationId": "inv-0ad5sagii4",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "output": "audit: type=1400 audit(1793011423.335:150): apparmor=\"AUDIT\" operation=\"userns_create\" class=\"namespace\" info=\"Userns create - transitioning profile\" profile=\"unconfined\" pid=1282375 comm=\"bwrap\" requested=\"userns_create\" target=\"unprivileged_userns\"\nprofile_syntax_checked_without_kernel_load_or_cache_write\n"
+}

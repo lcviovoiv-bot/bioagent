@@ -1,0 +1,27 @@
+{
+  "numericComparison": "pass",
+  "expectedGenes": 63677,
+  "baselineGenes": 63677,
+  "candidateGenes": 63677,
+  "exactGeneCoverage": true,
+  "baselineSignificant": 790,
+  "candidateSignificant": 790,
+  "significantSetEqual": true,
+  "maxAbsLog2fcDifference": 0.0,
+  "maxAbsPadjDifference": 0.0,
+  "log2fcTolerance": 1e-06,
+  "padjTolerance": 1e-12,
+  "log2fcViolations": 0,
+  "padjViolations": 0,
+  "missingPatternViolations": 0,
+  "examples": {
+    "log2fc": [],
+    "padj": [],
+    "missing": []
+  },
+  "scope": "numeric-all-row-comparison-only; provenance and execution require separate receipts",
+  "sourceHashes": {
+    "baseline": "cfba29234b0f3b9943b0ce5d6556822e39580bcc3539af331cd50bb52809b82f",
+    "candidate": "cfba29234b0f3b9943b0ce5d6556822e39580bcc3539af331cd50bb52809b82f"
+  }
+}

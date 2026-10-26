@@ -1,0 +1,22 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_airway_scientific_acceptance.py -v
+EXIT_CODE: 0
+
+test_environment_blocked_when_no_r (test_airway_scientific_acceptance.TestBuildReportHonesty.test_environment_blocked_when_no_r) ... ok
+test_freeze_contract_thresholds_are_frozen (test_airway_scientific_acceptance.TestBuildReportHonesty.test_freeze_contract_thresholds_are_frozen) ... ok
+test_input_missing_passthrough_when_r_present (test_airway_scientific_acceptance.TestBuildReportHonesty.test_input_missing_passthrough_when_r_present) ... ok
+test_locked_rdata_member_check_does_not_verify_derived_inputs (test_airway_scientific_acceptance.TestBuildReportHonesty.test_locked_rdata_member_check_does_not_verify_derived_inputs) ... ok
+test_source_unverified_when_r_and_inputs_present (test_airway_scientific_acceptance.TestBuildReportHonesty.test_source_unverified_when_r_and_inputs_present) ... ok
+test_main_without_args_exits_zero_and_emits_json (test_airway_scientific_acceptance.TestMain.test_main_without_args_exits_zero_and_emits_json) ... ok
+test_empty_file_is_present_unverified (test_airway_scientific_acceptance.TestProbeInputAvailability.test_empty_file_is_present_unverified) ... ok
+test_missing_files_is_input_missing (test_airway_scientific_acceptance.TestProbeInputAvailability.test_missing_files_is_input_missing) ... ok
+test_no_inputs_is_input_missing (test_airway_scientific_acceptance.TestProbeInputAvailability.test_no_inputs_is_input_missing) ... ok
+test_readable_files_are_available_with_hash (test_airway_scientific_acceptance.TestProbeInputAvailability.test_readable_files_are_available_with_hash) ... ok
+test_no_rscript_on_path_reports_not_installed (test_airway_scientific_acceptance.TestProbeREnvironment.test_no_rscript_on_path_reports_not_installed) ... ok
+test_real_probe_is_a_dict_with_expected_keys (test_airway_scientific_acceptance.TestProbeREnvironment.test_real_probe_is_a_dict_with_expected_keys) ... ok
+test_missing_baseline_script_blocks (test_airway_scientific_acceptance.TestRunBaselineBlocked.test_missing_baseline_script_blocks) ... ok
+test_no_rscript_blocks_baseline (test_airway_scientific_acceptance.TestRunBaselineBlocked.test_no_rscript_blocks_baseline) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.005s
+
+OK

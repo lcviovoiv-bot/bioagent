@@ -1,0 +1,17 @@
+{
+  "scope": "synthetic provider, real HTTP/SQLite on cloud Linux",
+  "sourceHashes": {
+    "services/biomni-worker/model_broker.py": "562905dbc023c78ad4ab5efb87bf64ce6ba6bd009c1ac166542bb4933b1c5cd7",
+    "services/biomni-worker/model_ledger.py": "7cbf683422b676f1ccdbdba9d499cb614b82718ae245e93db9a2848b8e61ff49",
+    "services/biomni-worker/ledgered_model_broker.py": "6341001ca4dc245e5d03411c869e25f894e20f5578e8b09c49969f44104b66f0",
+    "services/biomni-worker/ledgered_broker_http.py": "0ee80cbc68cc7aa05dc8df9080eb6125bcacba7c2bb56a305bbe4623f5985ea5",
+    "tests/test_model_broker.py": "958758f35c7113396583e3c578d958125a9f471f5b975fc4dab2e6fb142e1cf5",
+    "tests/test_model_ledger.py": "75ed9b83d4017bce27500f3acf70a8402ac415d89501c81689a6db3677191922",
+    "tests/test_ledgered_model_broker.py": "edd59893ffcb7e7b3d99d7d9ca5f24f8af89eed0290f81f947fe52d51a278318",
+    "tests/test_ledgered_broker_http.py": "cac9e2e0b08cf2e12c3c4c75136e715c580ce97246ce3e39b59c418efb355454"
+  },
+  "archiveSha256": "867416fd79882ed9b8f35f668db40c81baba6e3b89aa02029a35015a3a6efa34",
+  "testUnitAfterExit": "inactive",
+  "productionState": "MainPID=1169081\nActiveState=active\n",
+  "candidateSourceMatch": true
+}

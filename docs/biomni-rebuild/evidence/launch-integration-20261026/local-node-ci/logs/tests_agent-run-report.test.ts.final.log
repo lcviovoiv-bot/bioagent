@@ -1,0 +1,148 @@
+(node:39412) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30484) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:31576) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:31576) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:31576) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: run report buildReport
+    # Subtest: builds a completed run report with status, evidence scope, snapshot cursor and no fabricated conclusion
+    ok 1 - builds a completed run report with status, evidence scope, snapshot cursor and no fabricated conclusion
+      ---
+      duration_ms: 62.4219
+      type: 'test'
+      ...
+    # Subtest: returns null for a run owned by another user and for a missing run
+    ok 2 - returns null for a run owned by another user and for a missing run
+      ---
+      duration_ms: 76.8564
+      type: 'test'
+      ...
+    # Subtest: does not emit a successful scientific conclusion for failed / cancelled / queued runs
+    ok 3 - does not emit a successful scientific conclusion for failed / cancelled / queued runs
+      ---
+      duration_ms: 92.4035
+      type: 'test'
+      ...
+    # Subtest: strips credentials, paths, source URIs, private reasoning, raw args and accounting fields from event payloads
+    ok 4 - strips credentials, paths, source URIs, private reasoning, raw args and accounting fields from event payloads
+      ---
+      duration_ms: 30.4438
+      type: 'test'
+      ...
+    # Subtest: survives bad event JSON and bad artifact metadata JSON
+    ok 5 - survives bad event JSON and bad artifact metadata JSON
+      ---
+      duration_ms: 30.5752
+      type: 'test'
+      ...
+    # Subtest: keeps oversized sizeBytes exact and refuses to claim verification
+    ok 6 - keeps oversized sizeBytes exact and refuses to claim verification
+      ---
+      duration_ms: 31.1412
+      type: 'test'
+      ...
+    # Subtest: marks tampered or size-mismatched bytes as integrity-mismatch, never verified
+    ok 7 - marks tampered or size-mismatched bytes as integrity-mismatch, never verified
+      ---
+      duration_ms: 61.3662
+      type: 'test'
+      ...
+    # Subtest: marks an artifact whose origin.runId does not match the run as unverified
+    ok 8 - marks an artifact whose origin.runId does not match the run as unverified
+      ---
+      duration_ms: 45.4102
+      type: 'test'
+      ...
+    1..8
+ok 1 - run report buildReport
+  ---
+  duration_ms: 1140.9966
+  type: 'suite'
+  ...
+# Subtest: run report route
+    # Subtest: serves JSON with no-store, nosniff and cross-owner 404 / anonymous 401
+    ok 1 - serves JSON with no-store, nosniff and cross-owner 404 / anonymous 401
+      ---
+      duration_ms: 75.4587
+      type: 'test'
+      ...
+    # Subtest: serves self-contained HTML from the same structure with full escaping
+    ok 2 - serves self-contained HTML from the same structure with full escaping
+      ---
+      duration_ms: 44.8262
+      type: 'test'
+      ...
+    1..2
+ok 2 - run report route
+  ---
+  duration_ms: 120.5381
+  type: 'suite'
+  ...
+# Subtest: run report origin projection and resource budgets
+    # Subtest: re-projects artifact origin to a whitelist and drops extra sensitive fields from JSON and HTML
+    ok 1 - re-projects artifact origin to a whitelist and drops extra sensitive fields from JSON and HTML
+      ---
+      duration_ms: 30.7795
+      type: 'test'
+      ...
+    # Subtest: projects native-tool and a1-output origins to their exact whitelisted shapes
+    ok 2 - projects native-tool and a1-output origins to their exact whitelisted shapes
+      ---
+      duration_ms: 30.1383
+      type: 'test'
+      ...
+    # Subtest: caps the event stream, exposes the real cutoff cursor and marks the snapshot limited
+    ok 3 - caps the event stream, exposes the real cutoff cursor and marks the snapshot limited
+      ---
+      duration_ms: 30.5377
+      type: 'test'
+      ...
+    # Subtest: caps the artifact list and reports the exact omitted count
+    ok 4 - caps the artifact list and reports the exact omitted count
+      ---
+      duration_ms: 62.5489
+      type: 'test'
+      ...
+    # Subtest: enforces the aggregate byte budget before reading, leaving over-budget artifacts unverified
+    ok 5 - enforces the aggregate byte budget before reading, leaving over-budget artifacts unverified
+      ---
+      duration_ms: 61.1992
+      type: 'test'
+      ...
+    # Subtest: refuses oversized event payload and artifact metadata before parsing them
+    ok 6 - refuses oversized event payload and artifact metadata before parsing them
+      ---
+      duration_ms: 45.5767
+      type: 'test'
+      ...
+    # Subtest: enforces the length budget at the DB layer, not after loading a multi-MB payload into memory
+    ok 7 - enforces the length budget at the DB layer, not after loading a multi-MB payload into memory
+      ---
+      duration_ms: 169.9481
+      type: 'test'
+      ...
+    # Subtest: never marks an artifact verified when its bytes are unavailable on read
+    ok 8 - never marks an artifact verified when its bytes are unavailable on read
+      ---
+      duration_ms: 44.5247
+      type: 'test'
+      ...
+    1..8
+ok 3 - run report origin projection and resource budgets
+  ---
+  duration_ms: 476.036
+  type: 'suite'
+  ...
+1..3
+# tests 18
+# suites 3
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2133.5147

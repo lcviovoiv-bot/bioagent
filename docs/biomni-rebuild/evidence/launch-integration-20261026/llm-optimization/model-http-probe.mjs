@@ -1,0 +1,92 @@
+/** Chat transport errors never contain provider bodies, prompts or credentials. */
+export class AgentModelHttpError extends Error {
+    code;
+    toolsUnsupported;
+    constructor(code, toolsUnsupported = false) {
+        super(code);
+        this.code = code;
+        this.toolsUnsupported = toolsUnsupported;
+        this.name = "AgentModelHttpError";
+    }
+}
+/** This chat stores content-only history, not provider reasoning state. */
+export function agentChatMode(baseUrl) {
+    try {
+        const url = new URL(baseUrl);
+        if (url.protocol === "https:" && url.hostname === "api.deepseek.com" &&
+            !url.username && !url.password && (!url.port || url.port === "443")) {
+            return { thinking: { type: "disabled" } };
+        }
+    }
+    catch { /* The transport reports invalid endpoints without exposing them. */ }
+    return {};
+}
+function object(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function unsupportedTools(status, value) {
+    if (![400, 422].includes(status) || !object(value) || !object(value.error))
+        return false;
+    const { code, param } = value.error;
+    return code === "unsupported_tools" || code === "unsupported_function_calling" ||
+        (param === "tools" && (code === "unsupported_parameter" || code === "unsupported_feature"));
+}
+export async function postAgentModel(url, apiKey, body, signal, transport = fetch) {
+    if (signal?.aborted)
+        throw new AgentModelHttpError("agent_model_request_aborted");
+    // Never retry an ambiguous send. Only a positively identified capability
+    // rejection may be handled by the caller with a different request.
+    let response;
+    try {
+        response = await transport(url, {
+            method: "POST", signal, redirect: "error",
+            headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        });
+    }
+    catch {
+        throw new AgentModelHttpError(signal?.aborted ? "agent_model_request_aborted" : "agent_model_transport_unknown");
+    }
+    let value;
+    try {
+        value = await response.json();
+    }
+    catch {
+        throw new AgentModelHttpError("agent_model_response_invalid");
+    }
+    if (!response.ok) {
+        throw new AgentModelHttpError("agent_model_request_rejected", unsupportedTools(response.status, value));
+    }
+    if (!object(value) || !Array.isArray(value.choices) || !value.choices.length ||
+        !object(value.choices[0]) || !object(value.choices[0].message)) {
+        throw new AgentModelHttpError("agent_model_response_invalid");
+    }
+    const message = value.choices[0].message;
+    if ((message.content != null && typeof message.content !== "string") ||
+        (message.role !== undefined && message.role !== "assistant") ||
+        (message.tool_calls !== undefined && (!Array.isArray(message.tool_calls) ||
+            message.tool_calls.some((call) => !object(call) ||
+                typeof call.id !== "string" || !call.id ||
+                (call.type !== undefined && call.type !== "function") || !object(call.function) ||
+                typeof call.function.name !== "string" || !call.function.name ||
+                (call.function.arguments !== undefined && typeof call.function.arguments !== "string")))) ||
+        (typeof message.content !== "string" && !(Array.isArray(message.tool_calls) && message.tool_calls.length))) {
+        throw new AgentModelHttpError("agent_model_response_invalid");
+    }
+    if (value.usage !== undefined && (!object(value.usage) ||
+        (value.usage.total_tokens !== undefined &&
+            (!Number.isSafeInteger(value.usage.total_tokens) || Number(value.usage.total_tokens) < 0)))) {
+        throw new AgentModelHttpError("agent_model_response_invalid");
+    }
+    return value;
+}
+export async function completeAgentModel(withTools, post) {
+    try {
+        return { data: await post(withTools), toolsUsable: withTools };
+    }
+    catch (error) {
+        if (!withTools || !(error instanceof AgentModelHttpError) || !error.toolsUnsupported)
+            throw error;
+        return { data: await post(false), toolsUsable: false };
+    }
+}

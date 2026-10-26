@@ -47,6 +47,8 @@ export type DialogueFamily = (typeof DIALOGUE_FAMILIES)[number];
 export const DIALOGUE_SLOTS = [
   "data_source",
   "comparison",
+  "thresholds",
+  "deliverables",
   "group_column",
   "de_table",
   "de_columns",
@@ -134,8 +136,8 @@ const SLOTS: Record<DialogueSlotId, SlotSpec> = {
     options: [
       { id: "counts", labelZh: "我上传表达矩阵（counts）", labelEn: "a count matrix I will upload" },
       { id: "fastq", labelZh: "我上传 FASTQ 原始读段", labelEn: "FASTQ reads I will upload" },
-      { id: "de_table", labelZh: "我已有算好的差异表", labelEn: "a differential table I already have" },
       { id: "public", labelZh: "用公共数据（GEO/SRA）", labelEn: "public data (GEO/SRA)" },
+      { id: "not_sure", labelZh: "还不确定，请帮我确认", labelEn: "Not sure yet — help me find or prepare the data" },
     ],
   },
   comparison: {
@@ -146,6 +148,26 @@ const SLOTS: Record<DialogueSlotId, SlotSpec> = {
     titleZh: "要比较哪两组？",
     titleEn: "Which two groups should be compared?",
     options: [],
+  },
+  thresholds: {
+    id: "thresholds", type: "single", required: true, allowCustomAnswer: true,
+    titleZh: "显著性阈值怎么设定？", titleEn: "How strict should the significance criteria be?",
+    options: [
+      { id: "standard", labelZh: "标准（推荐）：FDR < 0.05，|log2FC| > 1", labelEn: "Standard (recommended): FDR < 0.05, |log2FC| > 1" },
+      { id: "strict", labelZh: "严格：FDR < 0.01，|log2FC| > 2", labelEn: "Strict: FDR < 0.01, |log2FC| > 2" },
+      { id: "lenient", labelZh: "探索：FDR < 0.1，|log2FC| > 0.5", labelEn: "Lenient: FDR < 0.1, |log2FC| > 0.5" },
+      { id: "decide", labelZh: "根据样本量和质量决定", labelEn: "You decide based on sample size and data quality" },
+    ],
+  },
+  deliverables: {
+    id: "deliverables", type: "single", required: true, allowCustomAnswer: true,
+    titleZh: "除了差异表和火山图，还需要哪些结果？", titleEn: "Beyond the DE table and volcano plot, what outputs do you want?",
+    options: [
+      { id: "essentials", labelZh: "基础结果：差异表和火山图", labelEn: "Just the essentials: DE results table + volcano plot" },
+      { id: "qc_heatmap", labelZh: "增加质控、PCA 和热图", labelEn: "Add QC + heatmap: clustering/PCA and top-gene heatmap" },
+      { id: "enrichment", labelZh: "增加 GO / 通路富集", labelEn: "Add enrichment: GO/pathway analysis" },
+      { id: "report", labelZh: "完整报告：以上结果和文字总结", labelEn: "Full report: everything above plus a written summary" },
+    ],
   },
   group_column: {
     id: "group_column",
@@ -298,7 +320,38 @@ function answerOption(input: DecideInput, slot: DialogueSlotId): string | null {
   return typeof first === "string" ? first : null;
 }
 
-function hasFamilyData(family: DialogueFamily, facts: ProjectFacts): boolean {
+/** Preserve displayed scientific criteria in the executor prompt, including
+ * choices inherited from an earlier card whose labels are no longer visible. */
+export function researchAnswerContext(answers: ClarificationAnswer[]) {
+  const thresholds: Record<string, { fdrLessThan: number; absoluteLog2FCGreaterThan: number }> = {
+    standard: { fdrLessThan: 0.05, absoluteLog2FCGreaterThan: 1 },
+    strict: { fdrLessThan: 0.01, absoluteLog2FCGreaterThan: 2 },
+    lenient: { fdrLessThan: 0.1, absoluteLog2FCGreaterThan: 0.5 },
+  };
+  const outputs: Record<string, string[]> = {
+    essentials: ["DE results table", "volcano plot"],
+    qc_heatmap: ["DE results table", "volcano plot", "sample clustering/PCA", "top-gene heatmap"],
+    enrichment: ["DE results table", "volcano plot", "GO/pathway enrichment"],
+    report: ["DE results table", "volcano plot", "sample clustering/PCA", "top-gene heatmap", "GO/pathway enrichment", "written summary report"],
+  };
+  return answers.map(answer => {
+    const slot = SLOTS[answer.questionId as DialogueSlotId];
+    const choice = answer.optionIds[0];
+    return {
+      ...answer,
+      selectedLabels: (slot?.options ?? []).filter(option => answer.optionIds.includes(option.id)).map(option => option.labelEn),
+      ...(answer.questionId === "thresholds" && thresholds[choice] ? { significance: thresholds[choice] } : {}),
+      ...(answer.questionId === "deliverables" && outputs[choice] ? { requestedOutputs: outputs[choice] } : {}),
+    };
+  });
+}
+
+function hasFamilyData(family: DialogueFamily, facts: ProjectFacts, input?: DecideInput): boolean {
+  if (family === "rnaseq_generic" && input) {
+    const source = answerOption(input, "data_source");
+    if (source === "fastq") return facts.fastqSamples > 0;
+    if (source === "counts") return facts.countsFiles.length > 0;
+  }
   switch (family) {
     case "fastq_pipeline":
       return facts.fastqSamples > 0;
@@ -313,8 +366,9 @@ function hasFamilyData(family: DialogueFamily, facts: ProjectFacts): boolean {
     case "de_visualization":
       return facts.deTables.length > 0;
     case "counts_differential":
-    case "rnaseq_generic":
       return facts.countsFiles.length > 0;
+    case "rnaseq_generic":
+      return facts.countsFiles.length > 0 || facts.fastqSamples > 0;
     default:
       return true;
   }
@@ -370,6 +424,7 @@ export function classifyFamily(input: DecideInput): DialogueFamily {
     const choice = answerOption(input, "data_source") ?? answerOption(input, "fastq_input");
     if (choice === "public") return "public_data";
     if (choice === "de_table") return "de_visualization";
+    if (choice === "fastq" && hinted === "rnaseq_generic") return hinted;
     if (choice === "fastq" || choice === "upload") return "fastq_pipeline";
     return hinted;
   }
@@ -381,6 +436,11 @@ export function classifyFamily(input: DecideInput): DialogueFamily {
   if (LIT_READ_RE.test(q) && !PLOT_RE.test(q)) return "literature_read";
   if (TROUBLESHOOT_RE.test(q)) return "troubleshoot";
   if (CATALOG_RE.test(q)) return "catalog";
+  // An analysis request can include figures as deliverables. Plot keywords
+  // must not discard the upstream differential-expression goal.
+  if (/rna[-\s]?seq|转录组/i.test(q) && /differential|差异|deseq|edger/i.test(q)
+      && !SCRNA_RE.test(q) && !ATAC_RE.test(q) && !PUBLIC_RE.test(q)
+      && !/已有.*差异表|算好.*差异表|existing.*(?:de|differential).*table/i.test(q)) return "rnaseq_generic";
   if (PLOT_RE.test(q)) return "de_visualization";
   if (SCRNA_RE.test(q)) return "single_cell";
   if (ATAC_RE.test(q)) return "atac";
@@ -413,9 +473,11 @@ export function blockingMissing(input: DecideInput, family: DialogueFamily): Dia
       return ["group_column"];
     }
     case "rnaseq_generic": {
-      if (!facts.countsFiles.length && !facts.fastqSamples && !facts.deTables.length) return ["data_source"];
-      if (!facts.metadataFiles.length && facts.countsFiles.length) return ["comparison"];
-      return [];
+      const gaps: DialogueSlotId[] = [];
+      if (!facts.countsFiles.length && !facts.fastqSamples) gaps.push("data_source");
+      if (!facts.metadataGroupColumn || facts.metadataGroupCount < 2) gaps.push("comparison");
+      gaps.push("thresholds", "deliverables");
+      return gaps;
     }
     case "de_visualization": {
       if (!facts.deTables.length) {
@@ -474,6 +536,14 @@ const FAMILY_PIPELINE: Partial<Record<DialogueFamily, string>> = {
   atac: "atac-bulk-v1",
 };
 
+function pipelineFor(family: DialogueFamily, input: DecideInput): string | undefined {
+  if (family !== "rnaseq_generic") return FAMILY_PIPELINE[family];
+  const source = answerOption(input, "data_source");
+  const useReads = source === "fastq"
+    || (source !== "counts" && !input.facts.countsFiles.length && input.facts.fastqSamples > 0);
+  return useReads ? "bulk-rnaseq-fastq-v1" : "bulk-rnaseq-v1";
+}
+
 /** Families whose next step is a read/compute on data we actually hold. */
 const PROPOSE_FAMILIES: ReadonlySet<DialogueFamily> = new Set([
   "counts_differential",
@@ -516,7 +586,7 @@ function actionFor(input: DecideInput, family: DialogueFamily, missing: Dialogue
   if (!PROPOSE_FAMILIES.has(family)) return "inspect";
   if (missing.length) return "clarify";
   // No data yet: a draft would have to invent inputs, so stay read-only.
-  if (!hasFamilyData(family, input.facts)) return "inspect";
+  if (!hasFamilyData(family, input.facts, input)) return "inspect";
   return "propose";
 }
 
@@ -532,7 +602,7 @@ export function decideDialogueHeuristic(input: DecideInput): DialogueDecision {
     topic: topicFor(input, family),
     language,
     missing: action === "clarify" ? missing : [],
-    ...(FAMILY_PIPELINE[family] ? { pipelineId: FAMILY_PIPELINE[family] } : {}),
+    ...(FAMILY_PIPELINE[family] ? { pipelineId: pipelineFor(family, input) } : {}),
     reason: `${family} → ${action}${missing.length ? ` (missing ${missing.join(",")})` : ""}`,
     source: "heuristic",
   };
@@ -554,7 +624,7 @@ export function allowedSlotsFor(family: DialogueFamily): DialogueSlotId[] {
   );
   const extra: Record<string, DialogueSlotId[]> = {
     counts_differential: ["data_source", "comparison", "group_column"],
-    rnaseq_generic: ["data_source", "comparison", "species"],
+    rnaseq_generic: ["data_source", "comparison", "species", "thresholds", "deliverables"],
     de_visualization: ["de_table", "de_columns"],
     fastq_pipeline: ["fastq_input", "species", "accession"],
     single_cell: ["single_cell_input", "species", "comparison"],
@@ -589,8 +659,10 @@ export function buildDecisionPrompt(input: DecideInput): string {
     "规则：",
     "- explain：知识/概念问题，直接回答，不建计划。",
     "- inspect：需要先只读查看已有文件/日志/余额/目录，或当前没有可推进的数据。",
-    "- clarify：要推进分析但缺关键信息；missing 只列出真正卡住下一步的项（1-3 个），已答的不要再列。",
+    "- clarify：要推进分析但缺关键信息；missing 列出本次研究尚未确认的必要项；RNA-seq 首次澄清一起确认 data_source、comparison、thresholds、deliverables，已答的不要再列。",
     "- propose：信息足够，可以起草计划；propose 时 missing 必须为空。",
+    "- RNA-seq 差异分析同时要求火山图时，family 必须为 rnaseq_generic；不能因 volcano/plot 改成 de_visualization。",
+    "- rnaseq_generic 的 missing 必须包含所有尚未确认的必要项，不得只问其中一项。",
     "- 不要把所有问题都当成 RNA 全流程；已有差异表只画图就不要要求 FASTQ。",
     `当前项目实况：\n${summary}`,
   ].join("\n");
@@ -620,7 +692,12 @@ export function parseModelDecision(raw: string, input: DecideInput): DialogueDec
   const action = value.action as DialogueAction;
   const family = value.family as DialogueFamily;
   const language = value.language as DialogueLanguage;
+  if (classifyFamily(input) === "rnaseq_generic" && family !== "rnaseq_generic") return null;
 
+  if (family === "rnaseq_generic") {
+    const expected = decideDialogueHeuristic(input);
+    if (expected.family === "rnaseq_generic" && action !== expected.action) return null;
+  }
   const rawMissing = value.missing ?? [];
   if (!Array.isArray(rawMissing) || rawMissing.length > 6) return null;
   if (!rawMissing.every((slot) => typeof slot === "string" && DIALOGUE_SLOTS.includes(slot as DialogueSlotId))) return null;
@@ -631,7 +708,7 @@ export function parseModelDecision(raw: string, input: DecideInput): DialogueDec
   if (action === "propose" && missing.length) return null;
   // A model may not propose against data the project does not hold: that is how
   // a "default 6 samples" draft used to appear from nowhere.
-  if (action === "propose" && !hasFamilyData(family, input.facts)) return null;
+  if (action === "propose" && !hasFamilyData(family, input.facts, input)) return null;
   // A propose is only legal for families whose next step is a draft, and only
   // when the *server-side* gap check is empty. The model saying `missing: []`
   // cannot override what the project facts actually lack (e.g. counts with no
@@ -643,6 +720,8 @@ export function parseModelDecision(raw: string, input: DecideInput): DialogueDec
     if (realGaps.length) return null;
   }
   if (action === "clarify") {
+    if (family === "rnaseq_generic" && blockingMissing(input, family)
+        .some(slot => !(input.answeredSlots ?? []).includes(slot) && !missing.includes(slot))) return null;
     if (!missing.length) return null;
     if (!PROPOSE_FAMILIES.has(family) && family !== "troubleshoot" && family !== "public_data") return null;
   }
@@ -651,10 +730,10 @@ export function parseModelDecision(raw: string, input: DecideInput): DialogueDec
   return {
     action,
     family,
-    topic: value.topic,
+    topic: topicFor(input, family),
     language,
     missing: action === "clarify" ? missing : [],
-    ...(FAMILY_PIPELINE[family] ? { pipelineId: FAMILY_PIPELINE[family] } : {}),
+    ...(FAMILY_PIPELINE[family] ? { pipelineId: pipelineFor(family, input) } : {}),
     reason: typeof value.reason === "string" ? value.reason : "model",
     source: "model",
   };
@@ -712,7 +791,19 @@ export function buildClarificationCard(
 ): ClarificationCard {
   const language = decision.language;
   const copy = CARD_COPY[language];
-  const slots = decision.missing.map((slot) => SLOTS[slot]).filter(Boolean);
+  const slots = decision.missing.map((slot) => {
+    if (decision.family === "rnaseq_generic" && slot === "comparison") return {
+      ...SLOTS.comparison, type: "single" as const,
+      titleZh: "实验比较设计是什么？", titleEn: "What comparison do you want to make?",
+      options: [
+        { id: "two_groups", labelZh: "两组比较（如处理 vs 对照）", labelEn: "Two groups — e.g. treatment vs control" },
+        { id: "multiple_groups", labelZh: "多组，指定主要对比", labelEn: "Multiple groups with one primary contrast" },
+        { id: "paired", labelZh: "配对或时间序列", labelEn: "Paired / time-course" },
+        { id: "infer", labelZh: "根据样本元数据确定", labelEn: "You decide from the sample metadata" },
+      ],
+    };
+    return SLOTS[slot];
+  }).filter(Boolean);
   const questions: ClarificationQuestion[] = slots.slice(0, 6).map((slot) => {
     const options = optionsForSlot(slot, input, language);
     const isText = slot.type === "text" || options.length === 0;
@@ -742,24 +833,26 @@ export function clarificationReply(
   facts: ProjectFacts,
 ): string {
   const zh = decision.language === "zh";
+  if (decision.family === "rnaseq_generic") {
+    const found = foundSummary(facts, decision.language);
+    return zh
+      ? `${found ? `项目中已有：${found}。` : "项目中还没有可用于 RNA-seq 差异分析的数据。"}我可以帮你识别显著差异基因并绘制火山图。先确认数据来源、比较设计、显著性阈值和交付内容；已确认的项目无需重复填写。`
+      : `${found ? `The project contains: ${found}.` : "No usable RNA-seq input files are in the project yet."} I can help identify significantly differentially expressed genes and create a volcano plot. A few details will shape the plan: the data source, comparison, significance criteria, and outputs. I will only ask for details that are still missing.`;
+  }
   const asked = card.questions.map((q) => q.title).join(zh ? "；" : "; ");
   const found = foundSummary(facts, decision.language);
   if (zh) {
     const head =
       decision.family === "literature_reproduce"
         ? "要复现文献，我还需要论文本身。"
-        : decision.family === "rnaseq_generic"
-          ? "我先不猜数据，也不按默认样本数开价。"
-          : "我先确认还缺的信息，不按默认流程硬跑。";
-    return `${head}${found ? `我在项目里看到：${found}。` : ""}这一轮只问：${asked}。回答后我再按实际数据起草计划。`;
+        : "我先确认分析所需的信息。";
+    return `${head}${found ? `我在项目里看到：${found}。` : ""}请补充：${asked}。回答后我再按实际数据起草计划。`;
   }
   const head =
     decision.family === "literature_reproduce"
       ? "To reproduce the paper I need the paper itself."
-      : decision.family === "rnaseq_generic"
-        ? "I will not guess your data or price a default sample count."
-        : "Let me confirm what is still missing instead of running a fixed default pipeline.";
-  return `${head}${found ? ` I can see: ${found}.` : ""} This turn I only ask: ${asked}. Once answered I will draft from your real data.`;
+      : "Let me confirm the details needed for this analysis.";
+  return `${head}${found ? ` I can see: ${found}.` : ""} Please confirm: ${asked}. Once answered I will draft from your real data.`;
 }
 
 /** Honest copy for explain turns without a model reply. */

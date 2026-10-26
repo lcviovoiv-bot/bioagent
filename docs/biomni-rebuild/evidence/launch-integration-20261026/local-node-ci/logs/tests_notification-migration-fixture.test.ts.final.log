@@ -1,0 +1,31 @@
+(node:9808) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21756) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:39592) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:39592) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:39592) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: owned empty fixture bootstrap installs real notification checks and uniqueness
+ok 1 - owned empty fixture bootstrap installs real notification checks and uniqueness
+  ---
+  duration_ms: 19.5051
+  type: 'test'
+  ...
+# Subtest: fixture bootstrap refuses any preexisting data and preserves its database
+ok 2 - fixture bootstrap refuses any preexisting data and preserves its database
+  ---
+  duration_ms: 14.1485
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 261.9677

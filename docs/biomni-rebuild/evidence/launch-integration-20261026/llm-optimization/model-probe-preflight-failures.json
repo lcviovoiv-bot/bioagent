@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "attempts": [
+    {
+      "attempt": "attempt-1",
+      "invocationId": "inv-1ad62300bf",
+      "status": "FAILED",
+      "exitCode": 1,
+      "errorCode": "model_config_unavailable_or_unapproved_destination\n",
+      "providerRequestIssued": false
+    },
+    {
+      "attempt": "attempt-2",
+      "invocationId": "inv-wad63pgnk8",
+      "status": "FAILED",
+      "exitCode": 1,
+      "errorCode": "model_config_unavailable_or_unapproved_destination\n",
+      "providerRequestIssued": false
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+Python 3.11.16
+revision=70b687ed5e42825b7bbd104089d2454bbd6d6932
+python=3.11.16 executable=/vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python
+platform=Linux-4.19.46-FT3000+-cn-d-aarch64-with-glibc2.31
+cgroup_read_only_report={"cgroup_root_writable": false, "cgroup_v2": false, "filesystem_type": "tmpfs", "reason": "cgroup-v2 delegation not verified", "self_cgroup": "8:memory:/system.slice/slurmd.service\n7:cpuset:/\n6:cpu:/system.slice/slurmd.service\n5:devices:/system.slice/slurmd.service\n4:freezer:/\n3:pids:/system.slice/slurmd.service\n2:perf_event:/\n1:name=systemd:/system.slice/slurmd.service\n0::/system.slice/slurmd.service", "status": "blocked", "subtree_control_readable": false}
+test_sandbox_backend.py: exit=0 tests=14 pass=14 fail=0 errors=0 skip=0
+test_sandbox_rpc.py: exit=0 tests=13 pass=13 fail=0 errors=0 skip=0
+test_a1_control_adapter.py: exit=0 tests=8 pass=8 fail=0 errors=0 skip=0
+test_a1_control_runner.py: exit=0 tests=11 pass=11 fail=0 errors=0 skip=0
+test_a1_sandbox_session.py: exit=0 tests=11 pass=8 fail=0 errors=0 skip=3
+test_a1_execution_limits.py: exit=0 tests=21 pass=20 fail=0 errors=0 skip=1
+test_a1_artifact_export.py: exit=0 tests=6 pass=6 fail=0 errors=0 skip=0
+test_a1_r_runtime_config.py: exit=0 tests=4 pass=4 fail=0 errors=0 skip=0
+test_model_broker.py: exit=0 tests=12 pass=12 fail=0 errors=0 skip=0
+test_ledgered_model_broker.py: exit=0 tests=9 pass=9 fail=0 errors=0 skip=0
+test_model_ledger.py: exit=0 tests=11 pass=11 fail=0 errors=0 skip=0
+test_input_vault.py: exit=0 tests=7 pass=7 fail=0 errors=0 skip=0
+test_scientific_data.py: exit=0 tests=5 pass=5 fail=0 errors=0 skip=0
+test_scientific_rpc.py: exit=0 tests=6 pass=6 fail=0 errors=0 skip=0
+test_airway_combined_acceptance.py: exit=0 tests=7 pass=7 fail=0 errors=0 skip=0
+test_airway_full_comparison.py: exit=0 tests=2 pass=2 fail=0 errors=0 skip=0
+test_airway_input_inventory.py: exit=0 tests=63 pass=63 fail=0 errors=0 skip=0
+test_airway_scientific_acceptance.py: exit=0 tests=14 pass=14 fail=0 errors=0 skip=0
+test_v49_model_credential.py: exit=0 tests=2 pass=2 fail=0 errors=0 skip=0
+test_biomni_migration.py: exit=0 tests=10 pass=10 fail=0 errors=0 skip=0
+test_notification_migration.py: exit=0 tests=10 pass=10 fail=0 errors=0 skip=0
+test_organization_reservation_migration.py: exit=0 tests=8 pass=8 fail=0 errors=0 skip=0
+test_rpc.py: exit=0 tests=11 pass=11 fail=0 errors=0 skip=0
+summary=/vol8/home/hnyy_lc/biomni-integration-70b687ed5e42825b7bbd104089d2454bbd6d6932/results/python-test-summary.json
+totals={"errors": 0, "failed": 0, "passed": 261, "skipped": 4, "tests": 265}

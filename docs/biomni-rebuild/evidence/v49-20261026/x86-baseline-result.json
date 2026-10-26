@@ -1,0 +1,47 @@
+{
+  "scope": "independent_x86_baseline_same_fixed_script",
+  "modelCalled": false,
+  "inputHashes": {
+    "counts": "407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6",
+    "metadata": "c6fa1a18ae2a9686754775b4fcb0f0029f74f4fed2252bb15536515dbc123ecd",
+    "baseline": "49555a5882d27bde961c9e42ef6ffadc10828501a30c066c77ec72d617d054cc"
+  },
+  "executionText": "estimating size factors\nestimating dispersions\ngene-wise dispersion estimates\nmean-dispersion relationship\nfinal dispersion estimates\nfitting model and testing\nusing 'apeglm' for LFC shrinkage. If used in published research, please cite:\n    Zhu, A., Ibrahim, J.G., Love, M.I. (2018) Heavy-tailed prior distributions for\n    sequence count data: removing the noise and preserving large differences.\n    Bioinformatics. https://doi.org/10.1093/bioinformatics/bty895\nbaseline ok: 63677 genes, 8 samples, 790 significant ( 436 up / 354 down)\nWarning: Your system is mis-configured: \u2018/var/db/timezone/localtime\u2019 is not a symlink\nWarning: \u2018/var/db/timezone/localtime\u2019 is not identical to any known timezone file\n",
+  "memory.peak": "1077755904\n",
+  "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "cpu.stat": "usage_usec 37990595\nuser_usec 36867985\nsystem_usec 1122609\ncore_sched.force_idle_usec 0\nnr_periods 390\nnr_throttled 1\nthrottled_usec 1005\nnr_bursts 0\nburst_usec 0\n",
+  "pids.peak": "8\n",
+  "status": "passed",
+  "artifacts": [
+    {
+      "name": "airway_baseline_results.tsv",
+      "mime": "text/tab-separated-values",
+      "size": 4940602,
+      "sha256": "cfba29234b0f3b9943b0ce5d6556822e39580bcc3539af331cd50bb52809b82f",
+      "path": "/var/lib/private/biogenius-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/airway_baseline_results.tsv"
+    },
+    {
+      "name": "airway_baseline_significant.tsv",
+      "mime": "text/tab-separated-values",
+      "size": 100395,
+      "sha256": "f23a26b581702d2d909d7d23b3dd1fdfa6121e7ab1bb6e4c229e5f777d08791c",
+      "path": "/var/lib/private/biogenius-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/airway_baseline_significant.tsv"
+    },
+    {
+      "name": "airway_baseline_summary.tsv",
+      "mime": "text/tab-separated-values",
+      "size": 258,
+      "sha256": "0522d3db35f3e37b726a31de32a6dbba7c4bdd48087b7c7499cd9e831c699d00",
+      "path": "/var/lib/private/biogenius-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/airway_baseline_summary.tsv"
+    },
+    {
+      "name": "baseline-session-info.txt",
+      "mime": "text/plain",
+      "size": 1857,
+      "sha256": "166beae3addb8ea44de93caa2cebfbf7b7f8f556d66973951080efb9265ec0cf",
+      "path": "/var/lib/private/biogenius-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7/baseline-session-info.txt"
+    }
+  ],
+  "outputDir": "/var/lib/private/biogenius-acceptance-v46/baseline-x86-9baf7bf41edf445eb2f74033d4d9f6c7",
+  "leftoverCgroups": []
+}

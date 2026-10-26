@@ -1,0 +1,105 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { randomUUID, createHash } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+
+const root = mkdtempSync(join(tmpdir(), "a1-plan-resources-"));
+process.env.DATABASE_URL = `file:${join(root, "test.db").replaceAll("\\", "/")}`;
+process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOGENIUS_POLLER_ENABLED = "0";
+process.env.SESSION_SECRET = "synthetic-a1-resource-test-session";
+process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:43129";
+process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+let prisma: typeof import("../src/lib/db").prisma;
+let createSession: typeof import("../src/lib/auth").createUserSession;
+let post: typeof import("../src/app/api/plans/route").POST;
+let lock: typeof import("../src/lib/plan/lock").lockChatPlan;
+let confirm: typeof import("../src/app/api/plans/[id]/confirm/route").POST;
+const blobDirs: string[] = [];
+
+before(async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  new DatabaseSync(join(root, "test.db")).close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: process.env, stdio: "pipe" });
+  ({ prisma } = await import("../src/lib/db"));
+  ({ createUserSession: createSession } = await import("../src/lib/auth"));
+  ({ POST: post } = await import("../src/app/api/plans/route"));
+  ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
+  ({ POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route"));
+});
+
+after(async () => {
+  await prisma?.$disconnect();
+  await Promise.all(blobDirs.map((dir) => rm(dir, { recursive: true, force: true })));
+  await rm(root, { recursive: true, force: true });
+});
+
+async function owner() {
+  const id = randomUUID();
+  const user = await prisma.user.create({ data: { id, phone: id, nickname: "synthetic", orgName: "test", wallet: { create: { availableFen: 100_000_000 } } } });
+  const token = await createSession(id);
+  return { user, token };
+}
+
+function request(token: string, body: unknown) {
+  return new Request("http://localhost/api/plans", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+}
+
+test("A1 top-level resource limits persist into the frozen approval and run budget", async () => {
+  const f = await owner();
+  const response = await post(request(f.token, { pipelineId: "biogenius-v1", cpus: 1, memMb: 1280, timeSec: 600, params: { execution: "a1", goal: "synthetic resource test", memMb: 256, timeSec: 5 } }));
+  assert.equal(response.status, 200, await response.clone().text());
+  const { plan } = await response.json();
+  assert.equal(plan.cpus, 1); assert.equal(plan.memMb, 1280); assert.equal(plan.timeSec, 600);
+  assert.equal(JSON.parse(plan.paramsJson).memMb, 256, "body.params is opaque and cannot override top-level resource input");
+
+  await lock(plan.id, f.user.id);
+  const approved = await confirm(new Request(`http://localhost/api/plans/${plan.id}/confirm`, {
+    method: "POST", headers: { authorization: `Bearer ${f.token}`, "content-type": "application/json" }, body: "{}",
+  }), { params: Promise.resolve({ id: plan.id }) });
+  assert.equal(approved.status, 200, await approved.clone().text());
+  const { run } = await approved.json();
+  const budget = JSON.parse(run.budgetJson);
+  assert.equal(budget.memoryMb, 1280); assert.equal(budget.cpuSeconds, 600);
+  const frozen = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id, status: "approved" } });
+  const frozenPlan = JSON.parse(frozen.planJson);
+  assert.equal(frozenPlan.memMb, 1280); assert.equal(frozenPlan.timeSec, 600); assert.equal(frozenPlan.cpus, 1);
+});
+
+test("invalid A1 resource values reject before any project, conversation, or plan write", async () => {
+  const f = await owner();
+  const cases = [
+    { memMb: 15 }, { memMb: 4097 }, { memMb: 1.5 }, { memMb: "1280" },
+    { timeSec: 0 }, { timeSec: 3601 }, { timeSec: 1.5 }, { timeSec: null },
+  ];
+  for (const limits of cases) {
+    const before = [await prisma.project.count(), await prisma.conversation.count(), await prisma.analysisPlan.count()];
+    const response = await post(request(f.token, { pipelineId: "biogenius-v1", params: { execution: "a1" }, ...limits }));
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "invalid_a1_resource_limits" });
+    assert.deepEqual([await prisma.project.count(), await prisma.conversation.count(), await prisma.analysisPlan.count()], before);
+  }
+});
+
+test("reviewed upstream tool keeps its fixed 512 MiB and 30 second contract", async () => {
+  const f = await owner();
+  const project = await prisma.project.create({ data: { userId: f.user.id, name: "reviewed fixture" } });
+  const bytes = Buffer.from(">synthetic\nGAATTC\n");
+  const relPath = `${f.user.id}/${project.id}/input.fa`;
+  const blobDir = resolve("blobs", f.user.id, project.id); blobDirs.push(resolve("blobs", f.user.id));
+  await mkdir(blobDir, { recursive: true }); await writeFile(resolve(blobDir, "input.fa"), bytes);
+  const file = await prisma.projectFile.create({ data: { projectId: project.id, kind: "sequence", name: "input.fa", relPath, size: BigInt(bytes.length), sha256: createHash("sha256").update(bytes).digest("hex") } });
+  const response = await post(request(f.token, {
+    pipelineId: "biogenius-v1", cpus: 8, memMb: 2048, timeSec: 900,
+    params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [file.id], biomniArgs: { enzymes: ["EcoRI"], is_circular: false } },
+  }));
+  assert.equal(response.status, 200, await response.clone().text());
+  const { plan } = await response.json();
+  assert.equal(plan.cpus, 1); assert.equal(plan.memMb, 512); assert.equal(plan.timeSec, 30);
+});

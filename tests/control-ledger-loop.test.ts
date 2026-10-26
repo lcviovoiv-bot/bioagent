@@ -4,10 +4,15 @@ import { readFileSync } from "fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { once } from "node:events";
 import { PrismaClient } from "@prisma/client";
-import { execSync } from "child_process";
-import { DEMO_LOGIN_PASSWORD, DEMO_LOGIN_PHONE, DEMO_SEED_AVAILABLE_FEN } from "../src/lib/auth";
+import { execFileSync } from "node:child_process";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
-const dbUrl = "file:./ledger-loop.db";
+const dbDir = mkdtempSync(join(tmpdir(), "biogenius-control-ledger-loop-"));
+const dbFile = join(dbDir, "ledger-loop.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.HPC_ADAPTER = "mock";
 process.env.BIOGENIUS_AGENT_PIPELINES = "";
@@ -87,15 +92,22 @@ function handleControl(req: IncomingMessage, res: ServerResponse, body: string) 
 }
 
 let server: ReturnType<typeof createServer>;
+let DEMO_LOGIN_PASSWORD: string;
+let DEMO_LOGIN_PHONE: string;
+let DEMO_SEED_AVAILABLE_FEN: number;
+let appPrisma: typeof import("../src/lib/db").prisma;
 
 before(async () => {
-  const { rm } = await import("fs/promises");
-  await rm("prisma/ledger-loop.db", { force: true }).catch(() => undefined);
-  await rm("prisma/ledger-loop.db-journal", { force: true }).catch(() => undefined);
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  const sqlite = new DatabaseSync(dbFile);
+  sqlite.exec("PRAGMA user_version=0");
+  sqlite.close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate", "--accept-data-loss"], {
+    cwd: process.cwd(),
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
+  ({ DEMO_LOGIN_PASSWORD, DEMO_LOGIN_PHONE, DEMO_SEED_AVAILABLE_FEN } = await import("../src/lib/auth"));
   server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(Buffer.from(chunk));
@@ -112,15 +124,25 @@ before(async () => {
 after(async () => {
   process.env.BIOGENIUS_CONTROL_PROXY = "0";
   delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/ledger-loop.db").catch(() => undefined);
   if (server) {
+    server.closeAllConnections();
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
   }
+  await appPrisma?.$disconnect().catch(() => undefined);
+  for (const client of prismaClients) await client.$disconnect().catch(() => undefined);
+  const { rm } = await import("node:fs/promises");
+  await rm(dbDir, { recursive: true, force: true });
 });
 
-async function seed(uid: string, phone: string, availableFen = 20000) {
+const prismaClients = new Set<PrismaClient>();
+function newPrismaClient(): PrismaClient {
   const prisma = new PrismaClient();
+  prismaClients.add(prisma);
+  return prisma;
+}
+
+async function seed(uid: string, phone: string, availableFen = 20000) {
+  const prisma = newPrismaClient();
   await prisma.user.create({
     data: {
       id: uid,

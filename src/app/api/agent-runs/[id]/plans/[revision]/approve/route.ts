@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 import { reviewRuntimePlan, verifyRuntimeSubmission } from "@/lib/agent/runtime/preflight";
 import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
 import { a1WorkerConfigurationError } from "@/lib/agent/runtime/a1-proposal";
+import { captureApprovedInputEvidence } from "@/lib/agent/runtime/approved-input-evidence";
 
 export const dynamic = "force-dynamic";
 
@@ -70,15 +71,17 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
 
   try {
     await prisma.$transaction(async (tx) => {
+      const stagedInputs = await captureApprovedInputEvidence(tx, { planId: plan.id, runId: id, revision: revisionNumber,
+        inputHash: freshHash, ownerId: userId, projectId: run.projectId });
       const changed = await tx.agentPlanRevision.updateMany({ where: { id: planRevision.id, status: "awaiting_approval" }, data: { status: "approved", approvedByUserId: userId, approvedAt: new Date() } });
       if (changed.count !== 1) throw new Error("revision_approval_race");
       const updated = await tx.agentRun.updateMany({ where: { id, userId, status: "waiting_for_approval", inputHash: freshHash, cancelRequestedAt: null }, data: { status: "approving", approvedPlanRevisionId: planRevision.id } });
       if (updated.count !== 1) throw new Error("run_approval_race");
       const last = await tx.agentRunEvent.findFirst({ where: { runId: id }, orderBy: { seq: "desc" }, select: { seq: true } });
-      await tx.agentRunEvent.create({ data: { id: randomUUID(), runId: id, seq: (last?.seq ?? 0) + 1, type: "approval_evidence", payloadJson: JSON.stringify({ revision: revisionNumber, inputHash: freshHash, approvedByUserId: userId, scientificReview, ...(referenceMounts?.mounts.length ? { referenceMounts } : {}) }) } });
+      await tx.agentRunEvent.create({ data: { id: randomUUID(), runId: id, seq: (last?.seq ?? 0) + 1, type: "approval_evidence", payloadJson: JSON.stringify({ revision: revisionNumber, inputHash: freshHash, approvedByUserId: userId, scientificReview, stagedInputs, ...(referenceMounts?.mounts.length ? { referenceMounts } : {}) }) } });
     });
   } catch (error) {
-    if (error instanceof Error && /approval_race/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
+    if (error instanceof Error && /approval_race|approval_input_metadata_changed/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
     throw error;
   }
   try {

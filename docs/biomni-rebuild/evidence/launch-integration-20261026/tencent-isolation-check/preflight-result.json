@@ -1,0 +1,6 @@
+{
+  "invocationId": "inv-1ad5i60vk5",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "output": "{\"status\": \"preflight_passed\", \"python\": \"3.12.3\", \"biopython\": \"1.88\", \"bioFiles\": 941, \"availableMemoryKiB\": 1329216, \"diskFreeBytes\": 6209339392, \"bwrapHashVerified\": true, \"runtimeOwnershipVerified\": true}\nactive\nactive\n"
+}

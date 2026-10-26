@@ -1,0 +1,21 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_sandbox_rpc.py -v
+EXIT_CODE: 0
+
+test_approved_financial_ceiling_is_digest_bound_but_not_an_os_limit (test_sandbox_rpc.SandboxRpcTests.test_approved_financial_ceiling_is_digest_bound_but_not_an_os_limit) ... ok
+test_broker_mode_has_separate_enable_gate_and_never_uses_legacy_child (test_sandbox_rpc.SandboxRpcTests.test_broker_mode_has_separate_enable_gate_and_never_uses_legacy_child) ... ok
+test_cancel_calls_cgroup_backend_and_quarantines_cleanup_failure (test_sandbox_rpc.SandboxRpcTests.test_cancel_calls_cgroup_backend_and_quarantines_cleanup_failure) ... ok
+test_cleanup_proof_is_durable_only_for_proven_backend_failure (test_sandbox_rpc.SandboxRpcTests.test_cleanup_proof_is_durable_only_for_proven_backend_failure) ... ok
+test_full_a1_and_arbitrary_tools_never_fall_back (test_sandbox_rpc.SandboxRpcTests.test_full_a1_and_arbitrary_tools_never_fall_back) ... ok
+test_missing_resource_delegation_never_invokes_tool (test_sandbox_rpc.SandboxRpcTests.test_missing_resource_delegation_never_invokes_tool) ... ok
+test_only_proven_backend_cancel_becomes_cancelled (test_sandbox_rpc.SandboxRpcTests.test_only_proven_backend_cancel_becomes_cancelled) ... ok
+test_real_controller_backend_cleanup_error_persists_unknown_without_proof (test_sandbox_rpc.SandboxRpcTests.test_real_controller_backend_cleanup_error_persists_unknown_without_proof) ... ok
+test_real_dispatch_entry_passes_only_selected_tool_and_arguments (test_sandbox_rpc.SandboxRpcTests.test_real_dispatch_entry_passes_only_selected_tool_and_arguments) ... ok
+test_separate_tool_enable_and_deny_network_policy (test_sandbox_rpc.SandboxRpcTests.test_separate_tool_enable_and_deny_network_policy) ... ok
+test_unconsumed_mount_fields_are_rejected (test_sandbox_rpc.SandboxRpcTests.test_unconsumed_mount_fields_are_rejected) ... ok
+test_unexpected_executor_exception_is_quarantined_instead_of_failed (test_sandbox_rpc.SandboxRpcTests.test_unexpected_executor_exception_is_quarantined_instead_of_failed) ... ok
+test_unproven_cleanup_is_persisted_unknown_never_retry_failed (test_sandbox_rpc.SandboxRpcTests.test_unproven_cleanup_is_persisted_unknown_never_retry_failed) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.059s
+
+OK

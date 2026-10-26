@@ -1,0 +1,240 @@
+{
+  "scope": "live_fixed_tool_backend_resources_only",
+  "uid": 63952,
+  "cases": [
+    {
+      "case": "restriction",
+      "expected": "completed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.03144555212929845,
+      "kernel": [
+        {
+          "name": "run-0a38d163b68a40188323f77e7f7a40c3",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 8483\nuser_usec 5302\nsystem_usec 3181\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1150976\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "passed": false
+    },
+    {
+      "case": "pcr",
+      "expected": "completed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.029520103009417653,
+      "kernel": [
+        {
+          "name": "run-01ecf12e41bf405680fb1fda1a460dde",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 9890\nuser_usec 7692\nsystem_usec 2197\ncore_sched.force_idle_usec 0\nnr_periods 1\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1531904\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "passed": false
+    },
+    {
+      "case": "cpu",
+      "expected": "sandbox_cpu_limit",
+      "budget": {
+        "cpuSeconds": 1,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.04890542197972536,
+      "kernel": [
+        {
+          "name": "run-64fc4506909c4236be74b3b7f53e2779",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 11635\nuser_usec 8462\nsystem_usec 3173\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1585152\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "passed": false
+    },
+    {
+      "case": "memory",
+      "expected": "sandbox_tool_failed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 16,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.029897714965045452,
+      "kernel": [
+        {
+          "name": "run-d58de3d723974376947fe7be1c694143",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 8910\nuser_usec 5569\nsystem_usec 3341\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "16777216\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1208320\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "passed": false
+    },
+    {
+      "case": "pids",
+      "expected": "sandbox_tool_failed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.027951776050031185,
+      "kernel": [
+        {
+          "name": "run-42380c45a0324ea595386b4ff6a2e1af",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 9263\nuser_usec 6175\nsystem_usec 3087\ncore_sched.force_idle_usec 0\nnr_periods 1\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1523712\n",
+          "pids.max": "1\n",
+          "pids.events": "max 1\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "output",
+      "expected": "sandbox_output_limit",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.05240051099099219,
+      "kernel": [
+        {
+          "name": "run-c82d0b8986b1452fb33b49dca6053549",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 10246\nuser_usec 7172\nsystem_usec 3073\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1552384\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "passed": false
+    },
+    {
+      "case": "wall",
+      "expected": "sandbox_timeout",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.030759429093450308,
+      "kernel": [
+        {
+          "name": "run-2562454a613448cda60d602271bfe7a8",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 7587\nuser_usec 5058\nsystem_usec 2529\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1044480\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "passed": false
+    },
+    {
+      "case": "cancel",
+      "expected": "sandbox_cancelled",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "cancel_thread_finished": true,
+      "elapsed_seconds": 0.26090955291874707,
+      "kernel": [
+        {
+          "name": "run-8f62a6501f1d4a03a62114949147af94",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 9917\nuser_usec 6942\nsystem_usec 2975\ncore_sched.force_idle_usec 0\nnr_periods 1\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1347584\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "passed": false
+    }
+  ],
+  "sourceSha256": "83019789937a129d21cd3ab82270bad49d8d862ceb154f7f22e15887c6a54dd2",
+  "LLM_called": false,
+  "production_flags_enabled": false,
+  "preflight": {
+    "ready": true,
+    "backend": "delegated-cgroup-v2+bubblewrap",
+    "network": "deny-all",
+    "tools": [
+      "find_restriction_sites",
+      "pcr_simple"
+    ],
+    "cgroupRoot": "/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service",
+    "bwrap": "/usr/bin/bwrap",
+    "independentDiskQuota": false
+  },
+  "status": "failed",
+  "leftover_run_cgroups": []
+}

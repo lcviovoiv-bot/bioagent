@@ -1,0 +1,33 @@
+PASS sha256 49555a5882d27bde961c9e42ef6ffadc10828501a30c066c77ec72d617d054cc /vol8/home/[ACCOUNT]/v48-airway-provenance-20261026/airway-baseline-v2.R
+PASS sha256 407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6 /vol8/home/[ACCOUNT]/v48-airway-provenance-20261026/export-contract/counts.tsv
+PASS sha256 c6fa1a18ae2a9686754775b4fcb0f0029f74f4fed2252bb15536515dbc123ecd /vol8/home/[ACCOUNT]/v48-airway-provenance-20261026/export-contract/metadata.tsv
+PASS sha256 4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27 /vol8/home/[ACCOUNT]/v48-airway-provenance-20261026/baseline-v2/airway_baseline_results.tsv
+PASS sha256 4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27 /vol8/home/[ACCOUNT]/airway-locale-cutf8-968af02ac3c075d4a69f369f22a552361db897e0314d88a6f4987cae988f1f65/result/airway_baseline_results.tsv
+PASS sha256 e8c854a5cd80e9d39070bf62bed004be3b0bd51208d3dc8bf816364f1f25bcc1 /vol8/home/[ACCOUNT]/airway-locale-cutf8-968af02ac3c075d4a69f369f22a552361db897e0314d88a6f4987cae988f1f65/result/airway_baseline_significant.tsv
+PASS sha256 0522d3db35f3e37b726a31de32a6dbba7c4bdd48087b7c7499cd9e831c699d00 /vol8/home/[ACCOUNT]/airway-locale-cutf8-968af02ac3c075d4a69f369f22a552361db897e0314d88a6f4987cae988f1f65/result/airway_baseline_summary.tsv
+PASS sha256 9919a0f63951871b72b683bb621c04e831052d484443471de09efcf1f99f97e0 /vol8/home/[ACCOUNT]/airway-locale-cutf8-968af02ac3c075d4a69f369f22a552361db897e0314d88a6f4987cae988f1f65/result/baseline-session-info.txt
+/vol8/home/[ACCOUNT]/v48-airway-provenance-20261026/airway-baseline-v2.R: OK
+/vol8/home/[ACCOUNT]/v48-airway-provenance-20261026/export-contract/counts.tsv: OK
+/vol8/home/[ACCOUNT]/v48-airway-provenance-20261026/export-contract/metadata.tsv: OK
+/vol8/home/[ACCOUNT]/v48-airway-provenance-20261026/baseline-v2/airway_baseline_results.tsv: OK
+baseline ok: 63677 genes, 8 samples, 790 significant ( 436 up / 354 down)
+LC_ALL=C.UTF-8
+OPENBLAS_NUM_THREADS=1
+OMP_NUM_THREADS=1
+MKL_NUM_THREADS=1
+LC_ALL=C.UTF-8
+LC_COLLATE="C.UTF-8"
+ [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
+ [4] LC_COLLATE=C.UTF-8     LC_MONETARY=C.UTF-8    LC_MESSAGES=C.UTF-8   
+R version 4.5.3 (2026-03-11)
+Platform: aarch64-conda-linux-gnu
+ [1] apeglm_1.32.0               DESeq2_1.50.2              
+ [1] apeglm_1.32.0               DESeq2_1.50.2              
+PASS corrected read-only post-validation experiment=968af02ac3c075d4a69f369f22a552361db897e0314d88a6f4987cae988f1f65
+remote_readonly_validation_v3_exit=0
+
+Validator SHA256: 5e4c8fa176e33e95dd8dde6dab239568f9166e3f06dcf66f0ca331b482a9f296
+Command: ssh -o BatchMode=yes tianhe bash -s < remote-readonly-postvalidate-v3.sh
+Remote exit code: 0
+Original Slurm job 6455133 remains FAILED (20:0); no R rerun.
+

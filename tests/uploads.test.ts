@@ -1,9 +1,11 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
-import { execSync } from "child_process";
-import { readFile } from "fs/promises";
-import { join } from "path";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import {
   chooseUploadStrategy,
   DIRECT_MAX_BYTES,
@@ -11,25 +13,44 @@ import {
   formatBytes,
 } from "../src/lib/uploads/strategy";
 
-const dbUrl = "file:./upload-test.db";
+const fixtureRoot = mkdtempSync(join(tmpdir(), "uploads-test-"));
+const dbFile = join(fixtureRoot, "test.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
+const previous = { cwd: process.cwd(), databaseUrl: process.env.DATABASE_URL };
+const clients: PrismaClient[] = [];
+let appPrisma: typeof import("../src/lib/db").prisma;
 process.env.DATABASE_URL = dbUrl;
 
+function createTestClient() {
+  const client = new PrismaClient();
+  clients.push(client);
+  return client;
+}
+
 before(async () => {
-  // Remove leftovers from a prior crashed run so `db push` always starts from
-  // an empty database (Windows may keep the file locked by a lingering
-  // Prisma engine; unlink failures are ignored on purpose).
-  const { rm } = await import("fs/promises");
-  await rm("prisma/upload-test.db", { force: true }).catch(() => undefined);
-  await rm("prisma/upload-test.db-journal", { force: true }).catch(() => undefined);
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  // Initialize an actual SQLite file before schema push on Windows.
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(dbFile);
+  try { db.exec("PRAGMA user_version=0"); } finally { db.close(); }
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
+  await import("../src/lib/uploads/session");
+  // All blobs belong to this fixture, never to the repository's shared store.
+  process.chdir(fixtureRoot);
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/upload-test.db").catch(() => undefined);
+  try {
+    await Promise.all([...clients.map((client) => client.$disconnect()), appPrisma?.$disconnect()]);
+  } finally {
+    process.chdir(previous.cwd);
+    if (previous.databaseUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = previous.databaseUrl;
+    await rm(fixtureRoot, { recursive: true, force: true });
+  }
 });
 
 describe("upload strategy auto-select", () => {
@@ -62,7 +83,7 @@ describe("upload strategy auto-select", () => {
 describe("chunked assemble", () => {
   it("accepts parts and completes without loading whole file via FormData", async () => {
     const { initUploadSession, putUploadPart, completeUploadSession } = await import("../src/lib/uploads/session");
-    const prisma = new PrismaClient();
+    const prisma = createTestClient();
     const uid = "u-up";
     await prisma.user.create({
       data: {
@@ -132,7 +153,7 @@ describe("chunked assemble", () => {
 describe("delete uploaded file", () => {
   it("removes the row and blob for the owner, refuses strangers", async () => {
     const { saveDirectUpload, deleteProjectFile } = await import("../src/lib/uploads/session");
-    const prisma = new PrismaClient();
+    const prisma = createTestClient();
     const uid = "u-del";
     await prisma.user.create({
       data: {

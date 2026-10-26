@@ -1,0 +1,16 @@
+▶ Airway significant table completeness
+  ✔ accepts exactly the full-table genes meeting the frozen rule (0.6507ms)
+  ✔ rejects an empty or truncated significant table (0.3386ms)
+  ✔ rejects rows outside the frozen significance rule (0.1132ms)
+  ✔ treats NA statistics as non-significant and rejects them in the subset (0.1381ms)
+  ✔ uses strict padj and absolute log2 fold-change boundaries (0.1125ms)
+  ✔ rejects duplicate significant genes (0.1038ms)
+✔ Airway significant table completeness (2.8207ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 139.8846

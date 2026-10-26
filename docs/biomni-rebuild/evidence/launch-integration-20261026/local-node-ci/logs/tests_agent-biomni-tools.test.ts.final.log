@@ -1,0 +1,185 @@
+(node:14924) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24076) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:30744) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:30744) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: biomni / registry shape
+    # Subtest: has unique tool names and a valid kind for each
+    ok 1 - has unique tool names and a valid kind for each
+      ---
+      duration_ms: 0.718
+      type: 'test'
+      ...
+    # Subtest: keeps the upstream function names for auditability
+    ok 2 - keeps the upstream function names for auditability
+      ---
+      duration_ms: 0.2009
+      type: 'test'
+      ...
+    # Subtest: does not claim a routed tool merely needs network
+    ok 3 - does not claim a routed tool merely needs network
+      ---
+      duration_ms: 0.1183
+      type: 'test'
+      ...
+    # Subtest: exposes tool schemas for native tools only
+    ok 4 - exposes tool schemas for native tools only
+      ---
+      duration_ms: 0.3442
+      type: 'test'
+      ...
+    # Subtest: marks required params as required in the schema
+    ok 5 - marks required params as required in the schema
+      ---
+      duration_ms: 0.5994
+      type: 'test'
+      ...
+    # Subtest: classifies PCR / restriction / enrichment as routed, never native
+    ok 6 - classifies PCR / restriction / enrichment as routed, never native
+      ---
+      duration_ms: 0.1373
+      type: 'test'
+      ...
+    # Subtest: describes the toolbox for the system prompt
+    ok 7 - describes the toolbox for the system prompt
+      ---
+      duration_ms: 0.4233
+      type: 'test'
+      ...
+    1..7
+ok 1 - biomni / registry shape
+  ---
+  duration_ms: 3.4933
+  type: 'suite'
+  ...
+# Subtest: biomni / official-compute tools are routed, not locally approximated
+    # Subtest: never fabricates restriction sites from a local enzyme table
+    ok 1 - never fabricates restriction sites from a local enzyme table
+      ---
+      duration_ms: 0.4169
+      type: 'test'
+      ...
+    # Subtest: never fabricates a PCR product with a local indexOf approximation
+    ok 2 - never fabricates a PCR product with a local indexOf approximation
+      ---
+      duration_ms: 0.1547
+      type: 'test'
+      ...
+    # Subtest: never claims a fixed enrichment database list is live
+    ok 3 - never claims a fixed enrichment database list is live
+      ---
+      duration_ms: 0.2186
+      type: 'test'
+      ...
+    # Subtest: returns the oligo annealing protocol
+    ok 4 - returns the oligo annealing protocol
+      ---
+      duration_ms: 0.1865
+      type: 'test'
+      ...
+    # Subtest: lists sequence differences
+    ok 5 - lists sequence differences
+      ---
+      duration_ms: 0.1806
+      type: 'test'
+      ...
+    1..5
+ok 2 - biomni / official-compute tools are routed, not locally approximated
+  ---
+  duration_ms: 1.3906
+  type: 'suite'
+  ...
+# Subtest: biomni / routed tools are honest and now reachable
+    # Subtest: binds every routed tool to a runnable SKU
+    ok 1 - binds every routed tool to a runnable SKU
+      ---
+      duration_ms: 0.1722
+      type: 'test'
+      ...
+    # Subtest: binds the official-compute tools to their real SKUs
+    ok 2 - binds the official-compute tools to their real SKUs
+      ---
+      duration_ms: 0.0636
+      type: 'test'
+      ...
+    # Subtest: explains what it needs when there is no project to draft into
+    ok 3 - explains what it needs when there is no project to draft into
+      ---
+      duration_ms: 0.1035
+      type: 'test'
+      ...
+    # Subtest: never claims a result before the user confirms
+    ok 4 - never claims a result before the user confirms
+      ---
+      duration_ms: 0.1074
+      type: 'test'
+      ...
+    1..4
+ok 3 - biomni / routed tools are honest and now reachable
+  ---
+  duration_ms: 0.5364
+  type: 'suite'
+  ...
+# Subtest: biomni / network tools
+    # Subtest: parses a UniProt record through the injected fetch
+    ok 1 - parses a UniProt record through the injected fetch
+      ---
+      duration_ms: 0.4194
+      type: 'test'
+      ...
+    # Subtest: surfaces an HTTP failure as a string, never a throw
+    ok 2 - surfaces an HTTP failure as a string, never a throw
+      ---
+      duration_ms: 0.1768
+      type: 'test'
+      ...
+    # Subtest: does not touch the network when a required argument is missing
+    ok 3 - does not touch the network when a required argument is missing
+      ---
+      duration_ms: 0.1273
+      type: 'test'
+      ...
+    1..3
+ok 4 - biomni / network tools
+  ---
+  duration_ms: 0.8464
+  type: 'suite'
+  ...
+# Subtest: biomni / dispatch safety
+    # Subtest: rejects an unknown tool name with the real list
+    ok 1 - rejects an unknown tool name with the real list
+      ---
+      duration_ms: 0.1218
+      type: 'test'
+      ...
+    # Subtest: degrades on malformed JSON arguments
+    ok 2 - degrades on malformed JSON arguments
+      ---
+      duration_ms: 0.0729
+      type: 'test'
+      ...
+    # Subtest: never throws for any registered tool
+    ok 3 - never throws for any registered tool
+      ---
+      duration_ms: 1.4112
+      type: 'test'
+      ...
+    1..3
+ok 5 - biomni / dispatch safety
+  ---
+  duration_ms: 1.6863
+  type: 'suite'
+  ...
+1..5
+# tests 22
+# suites 5
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 279.7533

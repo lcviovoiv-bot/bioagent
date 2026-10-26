@@ -1,0 +1,18 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_notification_migration.py -v
+EXIT_CODE: 0
+
+test_channel_and_status_are_constrained_to_in_app_recorded (test_notification_migration.NotificationMigrationTest.test_channel_and_status_are_constrained_to_in_app_recorded) ... ok
+test_duplicate_event_key_is_rejected_by_the_unique_index (test_notification_migration.NotificationMigrationTest.test_duplicate_event_key_is_rejected_by_the_unique_index) ... ok
+test_existing_table_with_same_columns_but_weak_schema_is_rejected (test_notification_migration.NotificationMigrationTest.test_existing_table_with_same_columns_but_weak_schema_is_rejected) ... ok
+test_existing_unique_index_name_with_wrong_definition_is_rejected (test_notification_migration.NotificationMigrationTest.test_existing_unique_index_name_with_wrong_definition_is_rejected) ... ok
+test_foreign_create_table_in_notification_file_is_refused (test_notification_migration.NotificationMigrationTest.test_foreign_create_table_in_notification_file_is_refused) ... ok
+test_notification_tables_created_and_legacy_missing_count_unchanged (test_notification_migration.NotificationMigrationTest.test_notification_tables_created_and_legacy_missing_count_unchanged) ... ok
+test_read_write_boundary_columns_match_prisma_layout (test_notification_migration.NotificationMigrationTest.test_read_write_boundary_columns_match_prisma_layout) ... ok
+test_repeat_apply_is_idempotent_and_keeps_rows (test_notification_migration.NotificationMigrationTest.test_repeat_apply_is_idempotent_and_keeps_rows) ... ok
+test_tampered_notification_unique_index_cannot_be_downgraded_to_plain_index (test_notification_migration.NotificationMigrationTest.test_tampered_notification_unique_index_cannot_be_downgraded_to_plain_index) ... ok
+test_tampered_sql_is_refused_and_rolls_back_everything (test_notification_migration.NotificationMigrationTest.test_tampered_sql_is_refused_and_rolls_back_everything) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.320s
+
+OK

@@ -1,0 +1,84 @@
+--- r2/probe.py
++++ r3/probe.py
+@@ -15,6 +15,63 @@
+ BASE = Path("/opt/biogenius-isolation-check-c0465ef9")
+ STATE = Path("/var/lib/biogenius-isolation-check-c0465ef9")
+ CGROUP = Path("/sys/fs/cgroup/system.slice/biogenius-isolation-check-c0465ef9.service")
++
++
++class FixedChildStderrWitness:
++    """Observe the existing drain; never replace spawn, limits or cleanup.
++
++    This is enabled only by this one-shot, fixed-input diagnostic probe. It
++    captures no stdout, provider traffic, user input, environment or argv.
++    """
++
++    def __init__(self, backend, key):
++        self.backend = backend
++        self.key = key
++        self.original = backend._drain
++        self.process = None
++        self.retained = b""
++        self.backend_retained_bytes = 0
++        self.observed = False
++        self.finished = False
++
++    def drain(self, stream, limit, chunks, overflow):
++        with self.backend._LOCK:
++            lease = self.backend._LEASES.get(self.key)
++            process = lease.process if lease is not None else None
++        is_stderr = process is not None and stream is process.stderr
++        if is_stderr:
++            self.process = process
++            self.observed = True
++        try:
++            # Same stream, limit, chunk list and overflow event as production.
++            self.original(stream, limit, chunks, overflow)
++            if is_stderr:
++                self.finished = True
++        finally:
++            if is_stderr:
++                data = b"".join(chunks)
++                self.backend_retained_bytes = len(data)
++                self.retained = data[:4096]
++
++    def install(self):
++        self.backend._drain = self.drain
++
++    def restore(self):
++        self.backend._drain = self.original
++
++    def snapshot(self):
++        return {
++            "scope": "fixed_credential_free_child_startup_stderr_only",
++            "stderrObserved": self.observed,
++            "stderrDrainFinished": self.finished,
++            "processReturnCode": self.process.returncode if self.process is not None else None,
++            "backendRetainedStderrBytes": self.backend_retained_bytes,
++            "diagnosticBytes": len(self.retained),
++            "diagnosticTruncated": self.backend_retained_bytes > len(self.retained),
++            "diagnosticSha256": hashlib.sha256(self.retained).hexdigest(),
++            "stderrUtf8": self.retained.decode("utf-8", errors="replace"),
++            "stdoutCaptured": False,
++        }
+ 
+ 
+ def main() -> int:
+@@ -51,6 +108,8 @@
+         report["observations"].append(snapshot)
+ 
+     backend._remove_empty_cgroup = observe_remove
++    witness = FixedChildStderrWitness(backend, "provider-free-isolation-check")
++    witness.install()
+     try:
+         report["preflight"] = backend.preflight(config)
+         result = backend.execute_reviewed("find_restriction_sites",
+@@ -66,6 +125,8 @@
+         code_value = getattr(error, "code", None)
+         report.update(status="blocked", errorCode=code_value if isinstance(code_value, str) else "isolation_probe_failed")
+     finally:
++        witness.restore()
++        report["startupDiagnostics"] = witness.snapshot()
+         backend._remove_empty_cgroup = remove
+         report["leftoverRunCgroups"] = [path.name for path in CGROUP.glob("run-*")]
+         if report["leftoverRunCgroups"]:

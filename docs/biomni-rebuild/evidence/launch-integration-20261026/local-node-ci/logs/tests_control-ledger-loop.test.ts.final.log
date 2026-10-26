@@ -1,0 +1,72 @@
+(node:15748) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13224) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:7672) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:7672) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Prisma schema loaded from prisma\\schema.prisma
+# Datasource "db": SQLite database "ledger-loop.db" at "file:C:/Users/LC/AppData/Local/Temp/biogenius-control-ledger-loop-KRukyA/ledger-loop.db"
+# Your database is now in sync with your Prisma schema. Done in 314ms
+# (node:7672) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: demo seed alignment
+    # Subtest: lists the same phone, password, and balance in Go and Prisma
+    ok 1 - lists the same phone, password, and balance in Go and Prisma
+      ---
+      duration_ms: 1.0335
+      type: 'test'
+      ...
+    1..1
+ok 1 - demo seed alignment
+  ---
+  duration_ms: 69.8381
+  type: 'suite'
+  ...
+# Subtest: proxy ledger closed loop
+    # Subtest: flag off still freezes and settles Prisma
+    ok 1 - flag off still freezes and settles Prisma
+      ---
+      duration_ms: 12531.998
+      type: 'test'
+      ...
+    # Subtest: proxy on freezes Go, settles Go on terminal, and leaves Prisma untouched
+    ok 2 - proxy on freezes Go, settles Go on terminal, and leaves Prisma untouched
+      ---
+      duration_ms: 170.3411
+      type: 'test'
+      ...
+    # Subtest: cancel forfeits Go and does not refund the Prisma wallet
+    ok 3 - cancel forfeits Go and does not refund the Prisma wallet
+      ---
+      duration_ms: 140.6381
+      type: 'test'
+      ...
+    # Subtest: watchdog forfeits Go instead of crediting Prisma
+    ok 4 - watchdog forfeits Go instead of crediting Prisma
+      ---
+      duration_ms: 123.8309
+      type: 'test'
+      ...
+    # Subtest: wallet GET says the Go user is missing for the session phone
+    ok 5 - wallet GET says the Go user is missing for the session phone
+      ---
+      duration_ms: 30.0096
+      type: 'test'
+      ...
+    1..5
+ok 2 - proxy ledger closed loop
+  ---
+  duration_ms: 12997.3015
+  type: 'suite'
+  ...
+1..2
+# tests 6
+# suites 2
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14083.9333

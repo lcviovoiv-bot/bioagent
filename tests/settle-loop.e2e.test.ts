@@ -1,18 +1,24 @@
 /**
- * HTTP closed loop for BIOGENIUS_CONTROL_PROXY=1: lock, approve, adapter
- * terminal, Go settle. Depends on confirm freezing on Go once and submitting
- * through confirmAndSubmit (the control-proxy settle branch). This file does
- * not implement that route. A confirm that only proxies to
- * POST /v1/plans/:id/confirm fails here.
+ * Legacy non-conversation HTTP closed loop for BIOGENIUS_CONTROL_PROXY=1:
+ * lock, approve, adapter terminal, Go settle. The current catalog POST creates
+ * a conversation and locks to A1, so that path is covered separately below.
+ * This compatibility case seeds a draft directly to retain legacy adapter and
+ * Go-settlement coverage; it does not stand in for the current catalog flow.
  */
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { once } from "node:events";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
-const dbUrl = "file:./settle-loop.db";
+const dbDir = mkdtempSync(join(tmpdir(), "biogenius-settle-loop-"));
+const dbFile = join(dbDir, "settle-loop.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.HPC_ADAPTER = "mock";
 process.env.BIOGENIUS_AGENT_PIPELINES = "";
@@ -27,15 +33,18 @@ type Hit = { method: string; url: string; body: string };
 
 const hits: Hit[] = [];
 let server: ReturnType<typeof createServer>;
+let appPrisma: typeof import("../src/lib/db").prisma;
 
 before(async () => {
-  const { rm } = await import("fs/promises");
-  await rm("prisma/settle-loop.db", { force: true }).catch(() => undefined);
-  await rm("prisma/settle-loop.db-journal", { force: true }).catch(() => undefined);
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  const sqlite = new DatabaseSync(dbFile);
+  sqlite.exec("PRAGMA user_version=0");
+  sqlite.close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate", "--accept-data-loss"], {
+    cwd: process.cwd(),
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
 
   server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
@@ -52,12 +61,22 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/settle-loop.db").catch(() => undefined);
   if (server) {
+    server.closeAllConnections();
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
   }
+  await appPrisma?.$disconnect().catch(() => undefined);
+  for (const client of prismaClients) await client.$disconnect().catch(() => undefined);
+  const { rm } = await import("node:fs/promises");
+  await rm(dbDir, { recursive: true, force: true });
 });
+
+const prismaClients = new Set<PrismaClient>();
+function newPrismaClient(): PrismaClient {
+  const prisma = new PrismaClient();
+  prismaClients.add(prisma);
+  return prisma;
+}
 
 function handleControl(req: IncomingMessage, res: ServerResponse, body: string) {
   const url = req.url || "";
@@ -96,7 +115,7 @@ function json(res: ServerResponse, status: number, body: unknown) {
 }
 
 async function seedSession(uid: string, phone: string) {
-  const prisma = new PrismaClient();
+  const prisma = newPrismaClient();
   await prisma.user.create({
     data: {
       id: uid,
@@ -123,7 +142,7 @@ async function sleep(ms: number) {
 }
 
 describe("proxy lock approve terminal settle", () => {
-  it("mock adapter: lock does not bill, approve freezes, terminal calls Go settle", async () => {
+  it("legacy non-conversation draft with mock adapter: lock does not bill, approve freezes, terminal calls Go settle", async () => {
     process.env.HPC_ADAPTER = "mock";
     await runSettleLoop({
       uid: "u-settle-mock",
@@ -133,7 +152,7 @@ describe("proxy lock approve terminal settle", () => {
     });
   });
 
-  it("tianhe stub: approve submits without a login node, then Go settle", async () => {
+  it("legacy non-conversation draft with Tianhe stub: approve submits without a login node, then Go settle", async () => {
     process.env.HPC_ADAPTER = "tianhe-stub";
     try {
       await runSettleLoop({
@@ -146,29 +165,83 @@ describe("proxy lock approve terminal settle", () => {
       process.env.HPC_ADAPTER = "mock";
     }
   });
+
+  it("HTTP-created catalog plan locks to A1 and refuses demo confirmation before billing or job creation", async () => {
+    process.env.HPC_ADAPTER = "mock";
+    const before = hits.length;
+    const uid = "u-settle-catalog-a1";
+    const { prisma, token } = await seedSession(uid, "13900002003");
+    const headers = cookie(token);
+    const { POST: createPlan } = await import("../src/app/api/plans/route");
+    const { POST: lockPlan } = await import("../src/app/api/plans/[id]/lock/route");
+    const { POST: confirmPlan } = await import("../src/app/api/plans/[id]/confirm/route");
+    try {
+      const created = await createPlan(new Request("http://localhost/api/plans", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ pipelineId: "plot-agent-v1", sampleCount: 1 }),
+      }));
+      assert.equal(created.status, 200);
+      const { plan } = (await created.json()) as { plan: { id: string; status: string; conversationId: string | null } };
+      assert.equal(plan.status, "draft");
+      assert.ok(plan.conversationId, "catalog route should create a conversation for a lockable plan");
+
+      const locked = await lockPlan(
+        new Request(`http://localhost/api/plans/${plan.id}/lock`, { method: "POST", headers }),
+        { params: Promise.resolve({ id: plan.id }) },
+      );
+      assert.equal(locked.status, 200);
+      const lockedBody = (await locked.json()) as { plan: { status: string; paramsJson: string }; submitted: boolean };
+      assert.equal(lockedBody.plan.status, "locked");
+      assert.equal(lockedBody.submitted, false);
+      assert.equal(JSON.parse(lockedBody.plan.paramsJson).execution, "a1");
+
+      const refused = await confirmPlan(
+        new Request(`http://localhost/api/plans/${plan.id}/confirm`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ useDemoData: true }),
+        }),
+        { params: Promise.resolve({ id: plan.id }) },
+      );
+      assert.equal(refused.status, 409);
+      assert.equal((await refused.json() as { code: string }).code, "a1_locked_inputs_required");
+      assert.equal(hits.slice(before).some((hit) => hit.url === "/v1/wallet/freeze"), false);
+      assert.equal(await prisma.job.count({ where: { userId: uid } }), 0);
+      assert.equal(await prisma.taskBill.count({ where: { userId: uid } }), 0);
+      assert.equal(await prisma.agentRun.count({ where: { userId: uid } }), 0);
+      const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
+      assert.equal(wallet.availableFen, 20000);
+      assert.equal(wallet.frozenFen, 0);
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
 });
 
 async function runSettleLoop(input: { uid: string; phone: string; adapter: string; waitMs: number }) {
   const before = hits.length;
   const { prisma, token } = await seedSession(input.uid, input.phone);
   const headers = cookie(token);
-  const { POST: createPlan } = await import("../src/app/api/plans/route");
+  const { createDraftPlan, ensureProject } = await import("../src/lib/hpc/jobs");
   const { POST: lockPlan } = await import("../src/app/api/plans/[id]/lock/route");
   const { POST: confirmPlan } = await import("../src/app/api/plans/[id]/confirm/route");
   const { GET: listJobs } = await import("../src/app/api/jobs/route");
   const { GET: getJob } = await import("../src/app/api/jobs/[id]/route");
 
   try {
-    const created = await createPlan(
-      new Request("http://localhost/api/plans", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ pipelineId: "plot-agent-v1", sampleCount: 1 }),
-      }),
-    );
-    assert.equal(created.status, 200);
-    const { plan } = (await created.json()) as { plan: { id: string; status: string } };
+    // This deliberately bypasses the HTTP catalog route so the fixture has no
+    // conversation. It preserves the legacy Go-settle + adapter contract while
+    // the HTTP-created conversation/A1 flow is covered by its own regression.
+    const project = await ensureProject(input.uid);
+    const plan = await createDraftPlan({
+      userId: input.uid,
+      projectId: project.id,
+      pipelineId: "plot-agent-v1",
+      sampleCount: 1,
+    });
     assert.equal(plan.status, "draft");
+    assert.equal(plan.conversationId, null);
 
     const tooSoon = await confirmPlan(
       new Request(`http://localhost/api/plans/${plan.id}/confirm`, {

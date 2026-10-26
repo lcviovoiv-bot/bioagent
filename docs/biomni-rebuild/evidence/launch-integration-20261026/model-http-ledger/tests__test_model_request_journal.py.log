@@ -1,0 +1,16 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_model_request_journal.py -v
+EXIT_CODE: 0
+
+test_async_hook_and_trusted_scope_overwrite_caller_headers (test_model_request_journal.RequestJournalTests.test_async_hook_and_trusted_scope_overwrite_caller_headers) ... ok
+test_changed_bytes_for_same_invocation_are_refused (test_model_request_journal.RequestJournalTests.test_changed_bytes_for_same_invocation_are_refused) ... ok
+test_cleanup_attempts_both_clients_and_preserves_existing_cleanup_proof_failure (test_model_request_journal.RequestJournalTests.test_cleanup_attempts_both_clients_and_preserves_existing_cleanup_proof_failure) ... ok
+test_destination_size_and_write_failure_never_authorize_send (test_model_request_journal.RequestJournalTests.test_destination_size_and_write_failure_never_authorize_send) ... ok
+test_existing_journal_and_excessive_calls_refused (test_model_request_journal.RequestJournalTests.test_existing_journal_and_excessive_calls_refused) ... ok
+test_owned_clients_close_on_success_body_failure_and_partial_initialization (test_model_request_journal.RequestJournalTests.test_owned_clients_close_on_success_body_failure_and_partial_initialization) ... ok
+test_persist_before_send_distinct_logical_calls_and_reuse_same_request (test_model_request_journal.RequestJournalTests.test_persist_before_send_distinct_logical_calls_and_reuse_same_request) ... ok
+test_sdk_receives_both_hooks_and_no_implicit_proxy_redirect_or_retry (test_model_request_journal.RequestJournalTests.test_sdk_receives_both_hooks_and_no_implicit_proxy_redirect_or_retry) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.023s
+
+OK

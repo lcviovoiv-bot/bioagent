@@ -1,0 +1,43 @@
+{
+  "suites": [
+    {
+      "file": "final-controller-tests.log",
+      "count": 19,
+      "ok": true,
+      "skipped": 0
+    },
+    {
+      "file": "final-old-rpc.log",
+      "count": 11,
+      "ok": true,
+      "skipped": 0
+    },
+    {
+      "file": "final-sandbox-tests.log",
+      "count": 27,
+      "ok": true,
+      "skipped": 0
+    },
+    {
+      "file": "final-test_a1_execution_limits.py.log",
+      "count": 20,
+      "ok": true,
+      "skipped": 1
+    },
+    {
+      "file": "final-test_a1_sandbox_session.py.log",
+      "count": 9,
+      "ok": true,
+      "skipped": 0
+    },
+    {
+      "file": "final-test_model_broker.py.log",
+      "count": 11,
+      "ok": true,
+      "skipped": 0
+    }
+  ],
+  "total": 97,
+  "skipped": 1,
+  "all_suites_ok": true
+}

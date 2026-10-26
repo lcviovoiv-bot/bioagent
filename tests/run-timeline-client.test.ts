@@ -434,8 +434,9 @@ describe("useRunEvents: real React lifecycle (jsdom)", () => {
     await act(async () => root.unmount());
   });
 
-  it("403 during a live subscription clears the accumulated events", async () => {
+  it("403 during a live subscription clears the accumulated events", async (t) => {
     const { act } = await import("react");
+    t.mock.timers.enable({ apis: ["setTimeout"] });
     installFakeFetch((url) =>
       url.includes("after=")
         ? new Response("{}", { status: 403 })
@@ -443,17 +444,25 @@ describe("useRunEvents: real React lifecycle (jsdom)", () => {
     );
     const container = document.createElement("div");
     const root = ReactDOMClient.createRoot(container);
+    t.after(async () => { await act(async () => root.unmount()); });
     await act(async () => {
       root.render(React.createElement(Probe, { runId: "run-403" }));
     });
+    assert.equal(fetchCalls.length, 1);
+    assert.equal(container.querySelector("#count")?.textContent, "2");
+    assert.equal(container.querySelector("#state")?.textContent, "reconnecting");
     await act(async () => {
-      await sleep(20);
+      t.mock.timers.tick(499);
+      for (let i = 0; i < 20; i++) await Promise.resolve();
     });
+    assert.equal(fetchCalls.length, 1, "ownership is rechecked after the configured backoff");
+    await act(async () => {
+      t.mock.timers.tick(1);
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    });
+    assert.equal(fetchCalls.length, 2);
     assert.equal(container.querySelector("#count")?.textContent, "0", "events dropped on ownership loss");
     assert.equal(container.querySelector("#error")?.textContent, "forbidden");
-    await act(async () => {
-      root.unmount();
-    });
   });
 
   it("null runId stays idle and subscribes to nothing", async () => {

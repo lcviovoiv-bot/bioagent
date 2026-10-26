@@ -1,0 +1,294 @@
+{
+  "schema": 1,
+  "evidence": "Tianhe Python CI and localhost-only SDK ledger harness",
+  "source_commit": "c0465ef975e123a86ba91d752c3b85b80940b5e5",
+  "source_tree": "dirty snapshot",
+  "source_archive_sha256": "a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977",
+  "source_manifest_sha256": "cca6720d01fde6d99ddffd9fc808e9a0a821bbbe5ae11a6e13c5fc3c06b716d8",
+  "runner_sha256": "eb7edbf4d8d4faafa92bf00e6786a9620103aafbcbbb054b921046f60c7c4018",
+  "slurm_job_script_sha256": "69f4bab279e87b6a3bb499b973ec15a780877bc7940dba585ef83f86d7e45c72",
+  "sdk_harness_sha256": "3d6e95e56f1665ace1c653746f7ea2d23cd03f0c792d56c0383ef04483ec925a",
+  "slurm": {
+    "job_id": "6453875",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed": "00:00:42",
+    "partition": "ft_test",
+    "node": "cn6157",
+    "python": "3.11.16 (main, Sep  2 2026, 23:41:26) [GCC 15.3.0]"
+  },
+  "python_ci": {
+    "tests": 347,
+    "passed": 343,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 4
+  },
+  "python_ci_skips": [
+    {
+      "count": 3,
+      "suite": "tests/test_a1_sandbox_session.py",
+      "reason": "Linux sealed memfd required"
+    },
+    {
+      "count": 1,
+      "suite": "tests/test_a1_execution_limits.py",
+      "reason": "Windows-only precise blocked assertion"
+    }
+  ],
+  "not_run": {
+    "suite": "scripts/check-admin-console-isolation.py",
+    "reason": "node_modules/tsx unavailable; no install performed"
+  },
+  "sdk_local_e2e": {
+    "tests_run": 1,
+    "failures": 0,
+    "errors": 0,
+    "localhost_only": true,
+    "no_model_provider_used": true,
+    "sdk_versions": {
+      "httpx": "0.28.1",
+      "langchain-openai": "0.3.35",
+      "openai": "2.54.0",
+      "langchain-core": "0.3.86"
+    },
+    "provider_calls_to_local_fake": 1,
+    "ledger_status": "settled",
+    "sdk_max_retries": 0
+  },
+  "environment_safety": {
+    "package_install_performed": false,
+    "external_provider_calls_performed": false,
+    "cgroup_status": "blocked"
+  },
+  "snapshot_comparison": "snapshot-python-file-comparison.json",
+  "typescript_coverage_note": "TypeScript/JavaScript changes are outside this Python-only Tianhe snapshot and were not covered by the byte comparison or these Linux Python suites.",
+  "files": [
+    {
+      "file": "final-run-receipt.json",
+      "bytes": 4261,
+      "sha256": "e7df6f54b5367fbc407f5131f0be3641750d4f308d676ebb08ae82ff1a861000"
+    },
+    {
+      "file": "python-ci-summary.json",
+      "bytes": 24187,
+      "sha256": "f0a861f99e75c24c2d9c4c78d6d9edecda314f93cef7550e1466be2b89a3a0fe"
+    },
+    {
+      "file": "real-sdk-ledgered-localhost-e2e.log",
+      "bytes": 1707,
+      "sha256": "47085bfc4c1e96ad8c47b4fbc766fc49e9f28ca1ea7d83d919b4e0214507f887"
+    },
+    {
+      "file": "sdk-ledger-e2e-receipt.json",
+      "bytes": 964,
+      "sha256": "6994a7c3974008c0ca0d3285e5e768911238e149dfadb05dd9533df2f69f34d0"
+    },
+    {
+      "file": "services__biomni-worker__test_rpc.py.log",
+      "bytes": 347,
+      "sha256": "ef0843d828e5fbf11c785653bee3bde46165070ff4eac6a0f0f0b5ba9fa25f5a"
+    },
+    {
+      "file": "slurm-6453875.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "slurm-6453875.out",
+      "bytes": 3629,
+      "sha256": "602ba9a56386e20c3a45b87b95b87b6c550169e08f688eb1249b61528bb99eda"
+    },
+    {
+      "file": "snapshot-manifest-a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977.json",
+      "bytes": 2480739,
+      "sha256": "cca6720d01fde6d99ddffd9fc808e9a0a821bbbe5ae11a6e13c5fc3c06b716d8"
+    },
+    {
+      "file": "snapshot-python-file-comparison.json",
+      "bytes": 18023,
+      "sha256": "93403d772cf3ab721e96c609571583bc15a28ca554dacf8c24ed70bd4d8444ff"
+    },
+    {
+      "file": "tests__figure-publication.test.py.log",
+      "bytes": 330,
+      "sha256": "83373eda95e7496012dbdf20075a434ecc3fee034a10de0e39c6467e168e0154"
+    },
+    {
+      "file": "tests__hpc-agent.test.py.log",
+      "bytes": 346,
+      "sha256": "6198ac0f5398e6db32b2df513a2cdb6e2ad404976c24afd22afa53dee968c1d1"
+    },
+    {
+      "file": "tests__test_a1_artifact_export.py.log",
+      "bytes": 1261,
+      "sha256": "f37877a2422004ec32a45bf1702ddd888aa30551f96e3f30040bf3039fcf27ab"
+    },
+    {
+      "file": "tests__test_a1_control_adapter.py.log",
+      "bytes": 1933,
+      "sha256": "931afbdaac98d0d68d30d4bd96bfd1cac12465d663d714b81472a653735fab4a"
+    },
+    {
+      "file": "tests__test_a1_control_runner.py.log",
+      "bytes": 1960,
+      "sha256": "a9dbc2dc64f3c25ca56a578d61157fbfc97080b2f6231a8d5b8eac300d5db3ed"
+    },
+    {
+      "file": "tests__test_a1_execution_limits.py.log",
+      "bytes": 3526,
+      "sha256": "6c9f862362e682a0af5b5221fb2d354b759b193f7b9c2a013ec6e0b1949a7909"
+    },
+    {
+      "file": "tests__test_a1_r_runtime_config.py.log",
+      "bytes": 992,
+      "sha256": "405e0b6cf98b1361c1f823ca5f6cad1b8edd129da9a7933d5e2ecd641460473e"
+    },
+    {
+      "file": "tests__test_a1_sandbox_session.py.log",
+      "bytes": 2326,
+      "sha256": "4fa7846c885edd29fe98239476f1e1c10b8de589d4416ec903092b58a9d78139"
+    },
+    {
+      "file": "tests__test_airway_combined_acceptance.py.log",
+      "bytes": 1128,
+      "sha256": "7b38bf0d37e19a7ab1d11858c420f8296a95b0ae2cf9e4af3d0470417498f2b0"
+    },
+    {
+      "file": "tests__test_airway_full_comparison.py.log",
+      "bytes": 607,
+      "sha256": "3c133d1947261fe5135f94a8dbfec3c590e54902c2fc2c4bc15f1c5d82cad026"
+    },
+    {
+      "file": "tests__test_airway_input_inventory.py.log",
+      "bytes": 24917,
+      "sha256": "4eb187dd7fd2d410093c0df54ddcbb72b98c3a48fa08a4f4d81e8611804ef2e7"
+    },
+    {
+      "file": "tests__test_airway_scientific_acceptance.py.log",
+      "bytes": 2374,
+      "sha256": "c7667d6e547ae35fb514d5da0699047da039db376e972be33e639b0a261ca891"
+    },
+    {
+      "file": "tests__test_biomni_isolation_check.py.log",
+      "bytes": 1365,
+      "sha256": "8081479e47e0891f9e9d7d0c995db102ee8f52ad5a19a3ec73c740db785ff779"
+    },
+    {
+      "file": "tests__test_biomni_migration.py.log",
+      "bytes": 1638,
+      "sha256": "797fc793518ff652c89283055055bab586ad258581898f22934c19a4ae29ebf3"
+    },
+    {
+      "file": "tests__test_ci_owned_postgres.py.log",
+      "bytes": 2423,
+      "sha256": "b9c8311172ec272ef936acdbca3c0bafad9a96eaad5235a4d8551d7da048a6c4"
+    },
+    {
+      "file": "tests__test_input_vault.py.log",
+      "bytes": 1466,
+      "sha256": "10ce44a744224f06a6872c1f2af5cbdcc7f605ff59b00ab46573d68e6b6a0fe1"
+    },
+    {
+      "file": "tests__test_ledgered_model_broker.py.log",
+      "bytes": 1896,
+      "sha256": "9ec4d2c02143115c9769811df58723f30af70114061d968be454b9bc57711cbe"
+    },
+    {
+      "file": "tests__test_model_broker.py.log",
+      "bytes": 2156,
+      "sha256": "a1f2a11ea8b400d4ed0742120d877986d0dab6bf894229d33e533ad4a9147dd7"
+    },
+    {
+      "file": "tests__test_model_broker_http_ledger.py.log",
+      "bytes": 2088,
+      "sha256": "6230cedb5d2792b0579ef06c43d38747ad365b5c7c3ecb8e02918a64075f73e2"
+    },
+    {
+      "file": "tests__test_model_ledger.py.log",
+      "bytes": 2038,
+      "sha256": "83123aae6f6282b5fba0aa7034a5d6fcbddabef597803ef43cd94c5cbae96374"
+    },
+    {
+      "file": "tests__test_model_request_journal.py.log",
+      "bytes": 1738,
+      "sha256": "d1534c0cd704f3446179ec8370b0faa39c099af1f75a4de5a544a839557483f5"
+    },
+    {
+      "file": "tests__test_notification_migration.py.log",
+      "bytes": 2098,
+      "sha256": "d245b77876b1eebb7f3d170fdff894308b970d4d484ad1bfd0727055eac9519d"
+    },
+    {
+      "file": "tests__test_official_compute_source.py.log",
+      "bytes": 2337,
+      "sha256": "1038318ef2f4d5f2aeee32116a4b82f049795c808622b2bb7a3022e2979ad050"
+    },
+    {
+      "file": "tests__test_official_source_projection.py.log",
+      "bytes": 1293,
+      "sha256": "235e09b96b36bde98cd99881cdf3301f3c1ccf6df41a55395710f1a1ae1e2260"
+    },
+    {
+      "file": "tests__test_organization_reservation_migration.py.log",
+      "bytes": 1661,
+      "sha256": "07ba2528a84ad30c60de11a0be993aaf06d58a2796e678a005ca01fee1060452"
+    },
+    {
+      "file": "tests__test_sandbox_backend.py.log",
+      "bytes": 2517,
+      "sha256": "93777bb99ed32e4bf476c1e66ae28aadcef05a8b704c35792bb68f32e7bef0d6"
+    },
+    {
+      "file": "tests__test_sandbox_rpc.py.log",
+      "bytes": 2347,
+      "sha256": "24c5748ee8c58576cf509a4b53a01641d092a03688932856c1e63f2e3947ac78"
+    },
+    {
+      "file": "tests__test_scientific_data.py.log",
+      "bytes": 1058,
+      "sha256": "5594cd144f5ed478c19f49043c1abec6f8ceaf3463aadf2ff8cb6544c6669e0e"
+    },
+    {
+      "file": "tests__test_scientific_rpc.py.log",
+      "bytes": 1207,
+      "sha256": "1e1c842be2ad05ee2490fa438d65eb92929071a7689820af45579f54835bd84e"
+    },
+    {
+      "file": "tests__test_v49_model_credential.py.log",
+      "bytes": 549,
+      "sha256": "f71a1c34855a660097beef81b88f733b50a9118e7e6b27f5d73e3d7bdf402b0b"
+    },
+    {
+      "file": "tianhe-python-ci-runner.py",
+      "bytes": 9629,
+      "sha256": "eb7edbf4d8d4faafa92bf00e6786a9620103aafbcbbb054b921046f60c7c4018"
+    },
+    {
+      "file": "tianhe-sdk-ledger-e2e.py",
+      "bytes": 9360,
+      "sha256": "3d6e95e56f1665ace1c653746f7ea2d23cd03f0c792d56c0383ef04483ec925a"
+    },
+    {
+      "file": "tianhe-slurm-job.sh",
+      "bytes": 1080,
+      "sha256": "69f4bab279e87b6a3bb499b973ec15a780877bc7940dba585ef83f86d7e45c72"
+    }
+  ],
+  "snapshotPythonComparison": {
+    "tianheTestFilesTotal": 31,
+    "matchingCurrent": 30,
+    "changedAfterSnapshot": [
+      "tests/test_biomni_isolation_check.py"
+    ],
+    "workerPythonAllUnchanged": true,
+    "sourceLocksAllUnchanged": true,
+    "laterStaticTest": {
+      "path": "tests/test_biomni_isolation_check.py",
+      "reason": "Updated after the a921 snapshot to assert the exact RestrictAddressFamilies set, including AF_NETLINK. This later test change was not present in the Tianhe run.",
+      "tests": 6,
+      "passed": 6,
+      "source": "parent reported local test result; not rerun during evidence copy."
+    }
+  }
+}

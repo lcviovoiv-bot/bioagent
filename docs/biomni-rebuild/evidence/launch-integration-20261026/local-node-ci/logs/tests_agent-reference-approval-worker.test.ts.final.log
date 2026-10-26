@@ -1,0 +1,33 @@
+(node:29244) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8708) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:33264) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:33264) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:33264) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:33264) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real approve POST refuses valid non-empty references before freezing or queueing
+ok 1 - real approve POST refuses valid non-empty references before freezing or queueing
+  ---
+  duration_ms: 1454.7811
+  type: 'test'
+  ...
+# Subtest: real worker rejects forged approval evidence before calling its execution adapter
+ok 2 - real worker rejects forged approval evidence before calling its execution adapter
+  ---
+  duration_ms: 48.9019
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1754.1433

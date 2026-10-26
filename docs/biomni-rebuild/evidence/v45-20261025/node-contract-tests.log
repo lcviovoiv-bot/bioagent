@@ -1,0 +1,23 @@
+✔ parse rejects client-injected fields, duplicates and wrong shapes (2873.1308ms)
+✔ selection is strict: malformed inputFileIds never silently skipped (5.3771ms)
+✔ approveStagedInputsOrThrow refuses every non-empty snapshot (no verified Linux mount) (0.881ms)
+✔ staging verifies real bytes and produces an identity-only snapshot (no host paths) (163.4191ms)
+✔ local staging writes the verified bytes and re-verifies size/hash after (read-before/read-after) (46.6142ms)
+✔ staging rejects duplicate, missing, cross-owner, budget and record tampering (118.8928ms)
+✔ staging refuses a symlink substitution on the source path (43.3177ms)
+✔ staging refuses a hardlink substitution on the source file (44.1949ms)
+✔ an approved A1 plan with input files verifies staging then fails closed (no RPC submission, honest refund) (315.9822ms)
+✔ adapter refuses staged inputs before RPC until the real consumer exists (2.4912ms)
+✔ selected reviewed sandbox sends verified DNA bytes and never falls back to local Python (81.2107ms)
+▶ A1 adapter uncertain HTTP outcomes
+  ✔ treats HTTP 502 with a non-JSON body as unknown, not success (43.6277ms)
+  ✔ treats HTTP 504 with a non-JSON body as unknown, not success (0.767ms)
+✔ A1 adapter uncertain HTTP outcomes (46.7493ms)
+ℹ tests 13
+ℹ suites 1
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4669.9576

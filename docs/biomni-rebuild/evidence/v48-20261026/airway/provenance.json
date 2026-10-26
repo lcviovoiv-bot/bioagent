@@ -1,0 +1,13 @@
+{
+  "requested_url": "https://bioconductor.org/packages/3.22/data/experiment/src/contrib/airway_1.30.0.tar.gz",
+  "resolved_url": "https://bioconductor.org/packages/3.22/data/experiment/src/contrib/airway_1.30.0.tar.gz",
+  "retrieved_utc": "2026-10-25T22:40:24.785439+00:00",
+  "archive_bytes": 24756052,
+  "archive_sha256": "78f2179b25983313d5450876236f92b58c10d0845d62b7a832329e32c871cad1",
+  "member": "airway/data/airway.RData",
+  "data_bytes": 5651312,
+  "data_sha256": "98d05e82867ae4bed92295eb8863ab6c1aa694876f2b29b455c30a559f801cd0",
+  "existing_tianhe_data_sha256": "98d05e82867ae4bed92295eb8863ab6c1aa694876f2b29b455c30a559f801cd0",
+  "description": "Package: airway\nTitle: RangedSummarizedExperiment for RNA-Seq in airway smooth muscle\n        cells, by Himes et al PLoS One 2014\nVersion: 1.30.0\nAuthor: Michael Love\nMaintainer: Michael Love <michaelisaiahlove@gmail.com>\nDescription: This package provides a RangedSummarizedExperiment object\n        of read counts in genes for an RNA-Seq experiment on four human\n        airway smooth muscle cell lines treated with dexamethasone.\n        Details on the gene model and read counting procedure are\n        provided in the package vignette. The citation for the\n        experiment is: Himes BE, Jiang X, Wagner P, Hu R, Wang Q,\n        Klanderman B, Whitaker RM, Duan Q, Lasky-Su J, Nikolos C,\n        Jester W, Johnson M, Panettieri R Jr, Tantisira KG, Weiss ST,\n        Lu Q. 'RNA-Seq Transcriptome Profiling Identifies CRISPLD2 as a\n        Glucocorticoid Responsive Gene that Modulates Cytokine Function\n        in Airway Smooth Muscle Cells.' PLoS One. 2014 Jun\n        13;9(6):e99625. PMID: 24926665. GEO: GSE52778.\nbiocViews: ExperimentData, SequencingData, RNASeqData, GEO\nLicense: LGPL\nDepends: R (>= 3.5.0), SummarizedExperiment\nSuggests: knitr, GEOquery, markdown\nVignetteBuilder: knitr\ngit_url: https://git.bioconductor.org/packages/airway\ngit_branch: RELEASE_3_22\ngit_last_commit: a6a39c3\ngit_last_commit_date: 2025-10-29\nRepository: Bioconductor 3.22\nDate/Publication: 2025-10-30\nNeedsCompilation: no\nPackaged: 2025-10-30 15:12:23 UTC; biocbuild\n",
+  "existing_bytes_match_official": true
+}
