@@ -10,6 +10,11 @@ jobs:
     runs-on: [self-hosted, Windows, X64]
     steps:
     - uses: actions/checkout@v4
+    - name: Configure Git Bash and SQLite test tools
+      shell: powershell
+      env:
+        BIOGENIUS_CI_SQLITE_BIN: ${{ vars.BIOGENIUS_CI_SQLITE_BIN }}
+      run: ./scripts/ci-windows-shell-tools.ps1
     - uses: actions/setup-node@v4
       with:
         node-version: 22
