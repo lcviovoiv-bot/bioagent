@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   linux-contracts:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, biogenius-linux]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -53,7 +53,7 @@ jobs:
           sys.exit(bool(failures))
 
   node-integration:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, biogenius-linux]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
