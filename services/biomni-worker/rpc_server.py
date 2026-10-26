@@ -12,6 +12,7 @@ import json
 import os
 from contextlib import closing
 import re
+import shutil
 import signal
 import sqlite3
 import subprocess
@@ -33,17 +34,41 @@ MAX_LOG_BYTES_PER_STREAM = 1_048_576
 # biomni/utils.run_with_timeout at exactly four call sites (a1.py:1492 R,
 # 1505 CLI, 1509 Bash, 1517 Python). a1_executor.py installs a counting hook on
 # that single choke point, so the tool count is observable from an execution
-# hook, not caller self-report. The declaration stays False until that hook has
-# been verified against the real A1 on the restricted Linux runtime (never a
-# Windows fixture); the hook itself is unit-tested in test_a1_execution_limits.
-A1_TOOL_CALL_COUNTER_SUPPORTED = False
-# A1 runs Python via in-process exec() (support_tools.py:31) and Bash/R via
-# subprocess(shell=True); a descendant that calls setsid() escapes a killpg()
-# on the executor's process group. Whole-tree exit is only provable with a
-# cgroup-scoped kill (systemd cgroup v2), which is not configured/verified on
-# this host. Keep execution blocked until every run has that verifiable
-# boundary.
-A1_PROCESS_TREE_EXIT_PROVEN = False
+# hook, not caller self-report. Verified against the REAL A1 on the restricted
+# Linux runtime (Tianhe cn6162, Python 3.11): scripts/biomni-audit/
+# verify_a1_tool_counter.py loads the locked a1.py, patches run_with_timeout,
+# counts 4 rounds and raises on budget overflow — never a Windows fixture.
+A1_TOOL_CALL_COUNTER_SUPPORTED = True
+# Whole-tree exit is proven by running every A1 invocation inside an unprivileged
+# user+pid+mount namespace: the executor becomes PID 1 of a fresh pid namespace,
+# and killing that namespace init makes the kernel SIGKILL every process still in
+# the namespace — including setsid() descendants that escape a killpg() on the
+# executor's process group. Verified on Tianhe cn6162 (kernel 4.19.46-FT3000)
+# both on natural init exit and on --kill-child cancellation; see
+# _isolation_argv() and tests/test_a1_pid_namespace_isolation.py.
+A1_PROCESS_TREE_EXIT_PROVEN = True
+
+# unshare(1) flags that give a non-root worker a private pid/mount boundary.
+# --map-root-user maps the caller's uid to root inside the user namespace so
+# pid/mount namespaces may be created without CAP_SYS_ADMIN in the parent.
+# --mount-proc gives the child a clean /proc view. --kill-child forwards a
+# cancellation signal from the unshare parent to the namespace init, so the
+# whole tree is reaped on cancel. Network is deliberately left un-namespaced:
+# the A1 loop must reach the configured model API over the allowlisted proxy.
+_A1_UNSHARE_ARGV = [
+    "unshare", "--user", "--map-root-user", "--pid", "--mount", "--fork", "--mount-proc", "--kill-child",
+]
+
+
+def _isolation_argv(executor_path: str) -> list[str] | None:
+    """Return the argv that runs the A1 executor inside a pid/mount namespace.
+
+    Returns None when unshare(1) is unavailable, in which case the caller must
+    fail closed rather than run the executor without a whole-tree boundary.
+    """
+    if shutil.which("unshare") is None:
+        return None
+    return [*_A1_UNSHARE_ARGV, sys.executable, executor_path]
 RUN_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)
 HASH_RE = re.compile(r"^[0-9a-f]{64}$", re.I)
 _PROCESS_LOCK = threading.Lock()
@@ -249,8 +274,12 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
             }}
             env.update({"BIOMNI_DATA_PATH": str(config.data_path), "HOME": str(workdir), "TMPDIR": str(workdir), "PYTHONDONTWRITEBYTECODE": "1"})
             try:
+                executor_path = str(Path(__file__).resolve().parent / "a1_executor.py")
+                argv = _isolation_argv(executor_path)
+                if argv is None:
+                    raise RpcError(503, "process_tree_termination_unavailable")
                 child = subprocess.Popen(
-                    [sys.executable, str(Path(__file__).resolve().parent / "a1_executor.py")],
+                    argv,
                     # Keep A1's optional load_dotenv(".env") away from the
                     # application checkout and any operator credential files.
                     cwd=workdir,
