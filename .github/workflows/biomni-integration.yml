@@ -76,6 +76,11 @@ jobs:
           tests/hpc-agent-routes.test.ts
           tests/agent-model-http.test.ts
           tests/agent-model-cancellation.test.ts
+          tests/uploads.test.ts tests/uploads-documents.test.ts
+          tests/agent-artifact.test.ts tests/agent-artifact-archive.test.ts
+          tests/artifact-download-filename.test.ts tests/artifact-storage-filename.test.ts
+          tests/delivery-stream.test.ts tests/release-provenance.test.ts
+          tests/upload-session-regression.test.ts tests/upload-completion-concurrency.test.ts
           tests/data-summary-usage.test.ts
 
 # These are contract/integration checks with synthetic providers. They do not

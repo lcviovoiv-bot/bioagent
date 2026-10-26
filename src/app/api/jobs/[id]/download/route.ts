@@ -2,13 +2,13 @@ import { spawn } from "child_process";
 import { createHash } from "crypto";
 import { createReadStream } from "fs";
 import { access, constants, copyFile, mkdir } from "fs/promises";
-import { Readable } from "stream";
 import { NextResponse } from "next/server";
 import { requireUserId, unauthorized } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { jobWorkDir } from "@/lib/files";
 import { createGatewayClient } from "@/lib/hpc/gateway";
 import { assertHisProvisioned } from "@/lib/hpc/his";
+import { deliveryProcessStream } from "@/lib/hpc/delivery-stream";
 import { dirname, join } from "path";
 
 type ReferencedArtifact = { path: string; sha256: string; ref: string };
@@ -128,7 +128,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     const tar = spawn("tar", ["-czf", "-", "-C", dir, "out"], {
       stdio: ["ignore", "pipe", "pipe"],
     });
-    const stream = Readable.toWeb(tar.stdout) as ReadableStream;
+    const stream = deliveryProcessStream(tar, req.signal);
     return new NextResponse(stream, {
       headers: {
         "Content-Type": "application/gzip",

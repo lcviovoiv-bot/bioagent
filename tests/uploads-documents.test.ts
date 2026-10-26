@@ -11,13 +11,28 @@
 
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execSync } from "child_process";
-import { rm } from "fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { PrismaClient } from "@prisma/client";
 import JSZip from "jszip";
 import ExcelJS from "exceljs";
 
-const dbUrl = "file:./uploads-documents.db";
+const fixtureRoot = mkdtempSync(join(tmpdir(), "uploads-documents-test-"));
+const dbFile = join(fixtureRoot, "test.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
+const previous = { cwd: process.cwd(), databaseUrl: process.env.DATABASE_URL };
+const clients: PrismaClient[] = [];
+let appPrisma: typeof import("../src/lib/db").prisma;
 process.env.DATABASE_URL = dbUrl;
+
+function createTestClient() {
+  const client = new PrismaClient();
+  clients.push(client);
+  return client;
+}
 
 import {
   extractDocumentText,
@@ -249,9 +264,8 @@ describe("upload allowlist", () => {
   });
 
   it("stores a .pptx through the real upload gate and rejects a .ppt", async () => {
-    const { PrismaClient } = await import("@prisma/client");
     const { saveDirectUpload, UploadError } = await import("../src/lib/uploads/session");
-    const prisma = new PrismaClient();
+    const prisma = createTestClient();
     const user = await prisma.user.create({
       data: {
         id: "u-ppt-gate",
@@ -285,9 +299,8 @@ describe("upload allowlist", () => {
   });
 
   it("stores a .docx through the real upload gate and rejects a .doc", async () => {
-    const { PrismaClient } = await import("@prisma/client");
     const { saveDirectUpload, UploadError } = await import("../src/lib/uploads/session");
-    const prisma = new PrismaClient();
+    const prisma = createTestClient();
     const user = await prisma.user.create({
       data: {
         id: "u-doc-gate",
@@ -321,10 +334,9 @@ describe("upload allowlist", () => {
 
 describe("read_uploaded_document tool", () => {
   it("returns the document text to the model and refuses escapes", async () => {
-    const { PrismaClient } = await import("@prisma/client");
     const { runDataTool } = await import("../src/lib/agent/data-tools");
     const { writeBlob } = await import("../src/lib/files");
-    const prisma = new PrismaClient();
+    const prisma = createTestClient();
 
     const user = await prisma.user.create({
       data: {
@@ -388,10 +400,9 @@ describe("read_uploaded_document tool", () => {
   });
 
   it("reads a dropped .pptx through the same tool", async () => {
-    const { PrismaClient } = await import("@prisma/client");
     const { runDataTool } = await import("../src/lib/agent/data-tools");
     const { writeBlob } = await import("../src/lib/files");
-    const prisma = new PrismaClient();
+    const prisma = createTestClient();
 
     const user = await prisma.user.create({
       data: {
@@ -434,26 +445,26 @@ describe("read_uploaded_document tool", () => {
 });
 
 before(async () => {
-  await rm("prisma/uploads-documents.db", { force: true }).catch(() => undefined);
-  await rm("prisma/uploads-documents.db-journal", { force: true }).catch(() => undefined);
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(dbFile);
+  try { db.exec("PRAGMA user_version=0"); } finally { db.close(); }
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
+  await import("../src/lib/uploads/session");
+  await import("../src/lib/agent/data-tools");
+  process.chdir(fixtureRoot);
 });
 
 after(async () => {
-  const { PrismaClient } = await import("@prisma/client");
-  const prisma = new PrismaClient();
-  const users = await prisma.user.findMany({
-    where: { phone: { in: ["13900000077", "13900000078", "13900000079", "13900000080"] } },
-  });
-  for (const u of users) {
-    const projects = await prisma.project.findMany({ where: { userId: u.id } });
-    for (const p of projects) {
-      await rm(`blobs/${u.id}/${p.id}`, { recursive: true, force: true }).catch(() => undefined);
-    }
+  try {
+    await Promise.all([...clients.map((client) => client.$disconnect()), appPrisma?.$disconnect()]);
+  } finally {
+    process.chdir(previous.cwd);
+    if (previous.databaseUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = previous.databaseUrl;
+    await rm(fixtureRoot, { recursive: true, force: true });
   }
-  await prisma.$disconnect();
-  await rm("prisma/uploads-documents.db", { force: true }).catch(() => undefined);
 });
