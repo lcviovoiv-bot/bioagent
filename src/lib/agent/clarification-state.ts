@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "crypto";
 import { prisma } from "@/lib/db";
 import {
+  CLARIFICATION_LIMITS,
   parseClarificationCard,
   validateClarificationSubmission,
   type ClarificationAnswer,
@@ -87,6 +88,19 @@ function recordOf(value: unknown): PersistedClarification | null {
     if (raw[key] !== undefined && typeof raw[key] !== "string") return null;
   }
   if (raw.answers !== undefined && !Array.isArray(raw.answers)) return null;
+  if (raw.contextAnswers !== undefined) {
+    // Inherited answers belong to earlier cards, so validate their structure
+    // and shared limits without requiring membership in the successor card.
+    const identifier = (id: unknown) => typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/.test(id);
+    if (!Array.isArray(raw.contextAnswers) || raw.contextAnswers.some((value) => {
+      if (!value || typeof value !== "object" || Array.isArray(value)) return true;
+      const answer = value as Record<string, unknown>;
+      return !identifier(answer.questionId) || !Array.isArray(answer.optionIds) ||
+        answer.optionIds.length > CLARIFICATION_LIMITS.options || !answer.optionIds.every(identifier) ||
+        new Set(answer.optionIds).size !== answer.optionIds.length ||
+        (answer.text !== undefined && (typeof answer.text !== "string" || answer.text.length > CLARIFICATION_LIMITS.answerText));
+    })) return null;
+  }
   if (raw.outcome !== undefined) {
     if (!raw.outcome || typeof raw.outcome !== "object" || Array.isArray(raw.outcome)) return null;
     const outcome = raw.outcome as Record<string, unknown>;
