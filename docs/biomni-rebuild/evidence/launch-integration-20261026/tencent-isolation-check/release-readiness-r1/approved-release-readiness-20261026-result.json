@@ -1,0 +1,7 @@
+{
+  "InvocationId": "inv-2adbnmgeb7",
+  "RequestId": "23d9e6f7-d70b-49e9-8f09-6c30b58fe637",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "output": "{\"biogenius\": [\"1169081\", \"active\", \"running\"], \"biogenius-gateway\": [\"1169095\", \"active\", \"running\"], \"appHttpStatus\": 200, \"gatewayHttpStatus\": 200, \"memoryKiB\": {\"MemTotal\": 2014876, \"MemAvailable\": 1265272, \"SwapTotal\": 4132856, \"SwapFree\": 3511948}, \"diskFreeBytes\": 6233657344, \"mountedFilesystem\": \"ext4   rw,relatime\", \"a1FlagEnabled\": false, \"workerUrlConfigured\": false, \"changedProduction\": false}\n"
+}

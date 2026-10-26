@@ -1,0 +1,51 @@
+{
+  "checkedAt": "2026-10-26T14:05:24.859Z",
+  "deploymentChanged": false,
+  "loginStatus": 200,
+  "checks": [
+    {
+      "path": "/api/auth/me",
+      "status": 200
+    },
+    {
+      "path": "/api/wallet",
+      "status": 200,
+      "hasWallet": true
+    },
+    {
+      "path": "/api/projects",
+      "status": 200,
+      "hasProject": true
+    },
+    {
+      "path": "/api/conversations",
+      "status": 200
+    }
+  ],
+  "file": {
+    "uploadStatus": 200,
+    "downloadStatus": 200,
+    "size": 37,
+    "sha256": "557954c9c5cc0a8ef6b78b2d68d7a765e772d657126cb9edaa45a004623e8493",
+    "hashMatches": true,
+    "unauthenticatedStatus": 401,
+    "deleteStatus": 200
+  },
+  "walletUnchanged": null,
+  "walletComparisonLimitation": "Pre-upload wallet baseline was not retained in persistent REPL scope; no balance assertion made.",
+  "scientificExecutionTested": false,
+  "modelSettlementTested": false,
+  "uiTested": false,
+  "logoutStatus": 200,
+  "afterLogoutStatus": 200,
+  "initialUploadSession": {
+    "id": "upl_6d3da88f45b9",
+    "method": "direct",
+    "partAttemptStatus": 400,
+    "partError": "direct_upload_requires_files_endpoint",
+    "noBytesUploadedThroughSession": true
+  },
+  "authenticatedAfterLogout": true,
+  "cookieLogoutStatus": 200,
+  "afterCookieLogoutStatus": 401
+}

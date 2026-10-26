@@ -215,7 +215,8 @@ export async function revokeOpsCliSessionToken(token: string | null | undefined)
   });
 }
 
-function readBearerOrHeaderToken(req: Request): string {
+/** The same credential selection must be used for authentication and logout. */
+export function readUserSessionToken(req: Request): string {
   const cookies = parseCookies(req);
   return (
     headerValue(req, SESSION_TOKEN_HEADER) ||
@@ -236,7 +237,7 @@ export async function resolveUserId(
   req: Request,
   opts?: { fallbackDemo?: boolean },
 ): Promise<string | null> {
-  const token = readBearerOrHeaderToken(req);
+  const token = readUserSessionToken(req);
   const headerUser = headerValue(req, SESSION_USER_HEADER);
   if (!token) {
     return opts?.fallbackDemo ? DEMO_USER_ID : null;

@@ -1200,6 +1200,7 @@ export function ChatView({
   const [clarificationError, setClarificationError] = useState<string | null>(null);
   const conversationRef = useRef(conversationId);
   const clarificationSeq = useRef(0);
+  const messageLoadSeq = useRef(0);
 
   // 顶栏标题：优先用调用方给的，否则从任务列表里按 conversationId 找
   useEffect(() => {
@@ -1227,15 +1228,16 @@ export function ChatView({
   }, [conversationId, taskTitle]);
 
   const loadMessages = useCallback(async (id: string) => {
-    if (!id) return;
+    if (!id || conversationRef.current !== id) return;
+    const seq = ++messageLoadSeq.current;
     try {
       const res = await fetch(`/api/chat?conversationId=${encodeURIComponent(id)}`, {
         headers: authHeaders(),
       });
       if (!res.ok) return;
       const data = await res.json();
-      // 会话隔离：旧会话的迟到响应不得覆盖新会话的消息流。
-      if (conversationRef.current !== id) return;
+      // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
+      if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
       setMessages(
         (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState }) => ({
           id: m.id,
@@ -1258,6 +1260,11 @@ export function ChatView({
     setClarificationError(null);
     setMessages([]);
     void loadMessages(conversationId);
+    return () => {
+      conversationRef.current = "";
+      messageLoadSeq.current += 1;
+      clarificationSeq.current += 1;
+    };
   }, [conversationId, loadMessages]);
 
   const loadFiles = useCallback(async () => {

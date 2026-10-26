@@ -1,0 +1,197 @@
+import React, { act } from "react";
+import { after, before, it } from "node:test";
+import assert from "node:assert/strict";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+
+let dom: import("jsdom").JSDOM;
+let createRoot: typeof import("react-dom/client").createRoot;
+let ChatView: typeof import("../src/components/workbench/biomni/BiomniWorkbench").ChatView;
+const previous = new Map<string, PropertyDescriptor | undefined>();
+const router = {
+  back() {}, forward() {}, refresh() {}, push() {}, replace() {}, prefetch() {},
+} as React.ContextType<typeof AppRouterContext>;
+
+before(async () => {
+  const { JSDOM } = await import("jsdom");
+  dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/workbench" });
+  const values: Record<string, unknown> = {
+    window: dom.window, document: dom.window.document, navigator: dom.window.navigator,
+    HTMLElement: dom.window.HTMLElement, localStorage: dom.window.localStorage,
+    IS_REACT_ACT_ENVIRONMENT: true, fetch: globalThis.fetch,
+  };
+  for (const [key, value] of Object.entries(values)) {
+    previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  }
+  ({ createRoot } = await import("react-dom/client"));
+  ({ ChatView } = await import("../src/components/workbench/biomni/BiomniWorkbench"));
+});
+
+after(() => {
+  dom?.window.close();
+  for (const [key, descriptor] of previous) {
+    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+    else Reflect.deleteProperty(globalThis, key);
+  }
+});
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
+function snapshot(label: string, status: "pending" | "submitted" = "pending") {
+  let reads = 0;
+  return {
+    get reads() { return reads; },
+    body: {
+      get messages() {
+        reads += 1;
+        return [{
+          id: label, role: "assistant", content: label,
+          cards: [{ kind: "clarification", version: 1, id: "card-1", title: "Confirm source",
+            questions: [{ id: "source", title: "Source", type: "single", required: true,
+              allowCustomAnswer: false, options: [{ id: "counts", label: "Counts" }] }] }],
+          clarificationState: { cardId: "card-1", status },
+        }];
+      },
+    },
+  };
+}
+
+async function mount(t: import("node:test").TestContext) {
+  const requests: { id: string; response: ReturnType<typeof deferred<Response>> }[] = [];
+  const posts: unknown[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), "http://localhost");
+    if (url.pathname === "/api/chat" && init?.method !== "POST") {
+      const response = deferred<Response>();
+      requests.push({ id: url.searchParams.get("conversationId")!, response });
+      // Intentionally never observe AbortSignal: correctness must survive late responses.
+      return response.promise;
+    }
+    if (url.pathname === "/api/chat") {
+      posts.push(JSON.parse(String(init?.body)));
+      return Response.json({});
+    }
+    if (url.pathname === "/api/projects") return Response.json({ files: [] });
+    throw new Error(`Unexpected fetch: ${url}`);
+  }) as typeof fetch;
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  let mounted = true;
+  const unmount = async () => {
+    if (mounted) { await act(async () => root.unmount()); mounted = false; }
+  };
+  t.after(async () => { await unmount(); container.remove(); });
+  const render = async (id: string) => {
+    await act(async () => root.render(
+      <AppRouterContext.Provider value={router}><ChatView conversationId={id} taskTitle="Order test" /></AppRouterContext.Provider>,
+    ));
+  };
+  const resolve = async (index: number, body: unknown) => {
+    assert.ok(requests[index], `GET ${index} exists`);
+    await act(async () => requests[index].response.resolve({ ok: true, json: async () => body } as Response));
+  };
+  const send = async () => {
+    const textarea = container.querySelector("textarea")!;
+    assert.ok(textarea);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, "value")!.set!.call(textarea, "new query");
+      textarea.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    });
+    await act(async () => textarea.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+  };
+  return { container, render, resolve, requests, posts, send, unmount };
+}
+
+it("a newer same-conversation GET wins when an older pending snapshot arrives last", async (t) => {
+  const view = await mount(t);
+  await view.render("A");
+  await view.send();
+  assert.deepEqual(view.requests.map((request) => request.id), ["A", "A"]);
+  await view.resolve(1, snapshot("current submitted", "submitted").body);
+  const stale = snapshot("stale pending");
+  await view.resolve(0, stale.body);
+  assert.equal(stale.reads, 0, "stale payload never reaches the state mapping");
+  assert.match(view.container.textContent!, /current submitted/);
+  assert.doesNotMatch(view.container.textContent!, /stale pending/);
+  assert.equal(view.container.querySelector("[data-clarification-status]")?.getAttribute("data-clarification-status"), "submitted");
+});
+
+it("a prior conversation GET cannot replace the selected conversation", async (t) => {
+  const view = await mount(t);
+  await view.render("A");
+  await view.render("B");
+  await view.resolve(1, snapshot("selected B").body);
+  const stale = snapshot("old A");
+  await view.resolve(0, stale.body);
+  assert.equal(stale.reads, 0);
+  assert.match(view.container.textContent!, /selected B/);
+  assert.doesNotMatch(view.container.textContent!, /old A/);
+});
+
+it("a successful clarification POST reload stays authoritative over an older GET", async (t) => {
+  const view = await mount(t);
+  await view.render("A");
+  await view.send();
+  await view.resolve(1, snapshot("answer this card").body);
+  const click = async (label: string) => {
+    const button = [...view.container.querySelectorAll("button")].find((entry) => entry.textContent?.trim() === label);
+    assert.ok(button, `${label} button exists`);
+    await act(async () => button.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true })));
+  };
+  await click("Counts");
+  await click("提交");
+  assert.equal(view.requests.length, 3, "successful clarification POST reloads messages");
+  assert.equal((view.posts[1] as { conversationId: string }).conversationId, "A");
+  assert.equal((view.posts[1] as { clarification: { cardId: string } }).clarification.cardId, "card-1");
+  await view.resolve(2, snapshot("authoritative submitted", "submitted").body);
+  const stale = snapshot("old pending");
+  await view.resolve(0, stale.body);
+  assert.equal(stale.reads, 0);
+  assert.match(view.container.textContent!, /authoritative submitted/);
+  assert.equal(view.container.querySelector("[data-clarification-status]")?.getAttribute("data-clarification-status"), "submitted");
+});
+
+it("A to B to A uses a new generation even though the conversation id matches again", async (t) => {
+  const view = await mount(t);
+  await view.render("A");
+  await view.render("B");
+  await view.render("A");
+  assert.deepEqual(view.requests.map((request) => request.id), ["A", "B", "A"]);
+  await view.resolve(2, snapshot("new A", "submitted").body);
+  const oldA = snapshot("first A");
+  const oldB = snapshot("old B");
+  await view.resolve(1, oldB.body);
+  await view.resolve(0, oldA.body);
+  assert.equal(oldA.reads + oldB.reads, 0);
+  assert.match(view.container.textContent!, /new A/);
+  assert.doesNotMatch(view.container.textContent!, /first A|old B/);
+});
+
+it("unmount invalidates an outstanding GET before it can map or update messages", async (t) => {
+  const view = await mount(t);
+  await view.render("A");
+  await view.unmount();
+  const late = snapshot("after unmount");
+  await view.resolve(0, late.body);
+  assert.equal(late.reads, 0, "no state mapping or setMessages after unmount");
+  assert.equal(view.container.innerHTML, "");
+});
+
+it("a GET whose JSON parsing finishes late also loses to the latest read", async (t) => {
+  const view = await mount(t);
+  await view.render("A");
+  const body = deferred<unknown>();
+  await act(async () => view.requests[0].response.resolve({ ok: true, json: () => body.promise } as Response));
+  await view.send();
+  await view.resolve(1, snapshot("latest parsed", "submitted").body);
+  const stale = snapshot("late json");
+  await act(async () => body.resolve(stale.body));
+  assert.equal(stale.reads, 0);
+  assert.match(view.container.textContent!, /latest parsed/);
+  assert.doesNotMatch(view.container.textContent!, /late json/);
+});

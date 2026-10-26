@@ -1,0 +1,61 @@
+{
+  "checkedAtUtc": "2026-10-26T14:30:14.827104+00:00",
+  "baseCommit": "8b7c1b881265cf6e7cab7f41f52d96f750b6a60a",
+  "testedFilesSha256": {
+    "services/biomni-worker/sandbox_backend.py": "714d610eb161e7626b1b7b5cbec0afbc06f31f0373290ab7983c5297a2807c16",
+    "services/biomni-worker/rpc_server.py": "47838960e29f36743bcbed4427ab457e31b4705b03ed9194710fe09cea3d0e4e",
+    "src/lib/auth.ts": "d1a7a93aefc93eabd9a68f0d9a4849372f50aba0ba1973e2de5082946936ad88",
+    "src/app/api/auth/logout/route.ts": "7671194fb1cf53474195e60e755e9378c80f94984cbcc268e5bd21cc3e3f5daa",
+    "tests/test_sandbox_startup.py": "b39acf9a4c0098fef47f68cf375c46f1a94f0f058ab9dd30e6c2f199ffea2c0c",
+    "tests/auth-logout.test.ts": "84c62f69a56aaf7c46668baa5e0b80eaf591af88a18f82e40d1910a0ae52b115"
+  },
+  "evidenceSha256": {
+    "authenticated-acceptance-initial-20261026.json": "39e0a89ac3dc0fc6afe176eab5d7bc3f887d4067420e53a6a5e029a41039d82f",
+    "approved-release-readiness-20261026-result.json": "31e3bc41fec0d438639e07c0e4d125caba84b30b40a67da22d874acdd20b25fc",
+    "sandbox-final-regression.log": "8c330a1f7ea8448dbbea74b03ad753d31c1c06970db2c6f9777b0af177105c68",
+    "auth-logout-direct.log": "830c954ffe21bd0faebb869bf1b54a074f64e60e54b9ff67d2e86acab4efa97f",
+    "source-input-manifest.json": "f5687529d5e62da54384f18e0551e1467e65cb9ae40f0d0f0f4c56cf08507a3a",
+    "stage-capture-wrapper.R": "ecd564ce3b6fd5edf96fa22c18a4ec5847477d397878dc2e3813915de3b25bb7",
+    "stage-capture-arm.sbatch": "e086888fb68c2e431e4ea720f850ec63f31d74075b9d306aa6372ed3b541054f",
+    "static-review.json": "1861d3ba877607e00de94005ab6f5eb24992ebc5b33f9c35809842aa53d4c683",
+    "submission.json": "498f797256917b03526b6554d619b54e26f8178bbf7f4d360ff8a8bfddf96b77",
+    "job-status-6459746.json": "13a2441d603e0f89dcdb7d3242852d2153031f59678320c093bd407b98cb7620",
+    "typescript.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "productionDeployed": false,
+  "launchAccepted": false,
+  "billingPolicy": "Existing product fees unchanged; platform bears model costs, with separate durable cost accounting; no additional user-wallet or organization debit.",
+  "verification": {
+    "windowsSandboxTests": 35,
+    "windowsLogoutTests": 5,
+    "linuxCurrentPatchTested": false,
+    "authenticatedFileRoundtrip": true,
+    "scientificWorkflow": false,
+    "platformCostAccounting": false,
+    "typescript": "passed on shared working tree, with isolated tsbuildinfo; no claim that concurrent unrelated edits belong to this candidate",
+    "logoutRegression": "Bearer logout failed on current production; cookie logout revoked test session; candidate private-db tests cover corrected behavior, not deployed"
+  },
+  "localLinux": {
+    "windowsMemoryGiBApprox": 16,
+    "logicalProcessors": 12,
+    "freeMemoryGiBObservedApprox": [
+      1.7,
+      0.93
+    ],
+    "wslStatus": "15-second timeout",
+    "registeredWslDistributions": 0,
+    "dockerDaemon": "unavailable; socket initialization error",
+    "repair": "Started installed Docker, stop CLI timed out; ended only identified initial-launch processes. Active-process guards refused runtime-directory move twice. No directory moved or data deleted; no settings changed.",
+    "otherTasksMustBePreserved": true
+  },
+  "runtimeLimitations": [
+    "Legacy Python sqlite import stalled; bounded diagnostic ended at native module import. Bundled Python completed sandbox suite.",
+    "Node --test child mode did not complete on Node22/24; no pass claimed. Node22 direct tsx invocation executed all five node:test cases against a private temporary database."
+  ],
+  "remainingGates": [
+    "Usable independent Linux execution environment with enforced isolation and storage quota",
+    "Strict ARM/x86 numerical equivalence (unchanged failing thresholds); ARM job 6459746 pending",
+    "Production run-bound platform model-cost registration, verified token bounds and rates",
+    "Same-SHA Linux build/deployment, authenticated scientific flow and rollback acceptance"
+  ]
+}
