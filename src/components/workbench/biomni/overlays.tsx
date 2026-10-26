@@ -14,14 +14,17 @@ import {
   History,
   Link2,
   Lock,
+  LogOut,
   MessageCircle,
   Plus,
   Search,
+  Settings,
   Settings2,
   Share2,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 import type { ListedFile, SidebarTask } from "@/components/workbench/biomni/BiomniShell";
 
 export type AnchorRect = { top: number; left: number; width: number; height: number };
@@ -347,11 +350,20 @@ export function TaskMenu({
   onDelete: () => void;
   onDuplicate: () => void;
 }) {
+  const { t } = useI18n();
   const items: { label: string; icon?: React.ReactNode; onClick: () => void; danger?: boolean }[] = [
-    { label: "重命名", onClick: onRename },
-    { label: "移动到项目...", icon: <ChevronRight className="ml-auto h-4 w-4" />, onClick: onClose },
-    { label: "移动到分组...", icon: <ChevronRight className="ml-auto h-4 w-4" />, onClick: onClose },
-    { label: "创建副本", onClick: onDuplicate },
+    { label: t("common.rename"), onClick: onRename },
+    {
+      label: t("common.moveToProject"),
+      icon: <ChevronRight className="ml-auto h-4 w-4" />,
+      onClick: onClose,
+    },
+    {
+      label: t("common.moveToGroup"),
+      icon: <ChevronRight className="ml-auto h-4 w-4" />,
+      onClick: onClose,
+    },
+    { label: t("common.duplicate"), onClick: onDuplicate },
   ];
 
   return (
@@ -383,7 +395,7 @@ export function TaskMenu({
           className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent data-[danger=true]:text-destructive"
           data-danger="true"
         >
-          删除
+          {t("common.delete")}
         </div>
         <div className="px-2 pb-1 pt-1 text-[10px] text-muted-foreground">{task.title}</div>
       </div>
@@ -669,19 +681,140 @@ export function HelpMenu({
 }
 
 /* ------------------------------------------------------------------ *
- * 布局配置 —— 顶栏「布局」
- * 抓到的面板列出 5 个可切换的右侧分区（待办 / 结果 / 计算 / 笔记 / HPC作业），
- * 每项带勾选。这里接真实的显隐状态。
+ * 项目设置 —— 侧栏标题右侧的齿轮
+ * 面版只有两项：重命名 / 删除，删除走危险色。
  * ------------------------------------------------------------------ */
 
-export type LayoutPanelKey = "todo" | "results" | "compute" | "notes" | "hpc";
+export function ProjectMenu({
+  anchor,
+  onClose,
+  onRename,
+  onDelete,
+}: {
+  anchor: AnchorRect;
+  onClose: () => void;
+  onRename: () => void;
+  onDelete: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="fixed inset-0 z-40" onClick={onClose}>
+      <div
+        role="menu"
+        data-state="open"
+        onClick={(e) => e.stopPropagation()}
+        className="z-50 w-44 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
+        style={{ position: "fixed", top: anchor.top + anchor.height + 6, left: anchor.left - 96 }}
+      >
+        <div className="flex items-center gap-2 rounded-sm bg-accent/70 px-2 py-1.5 text-sm font-medium">
+          <Settings className="h-4 w-4" />
+          {t("sidebar.projectSettings")}
+        </div>
+        <div
+          role="menuitem"
+          onClick={onRename}
+          className="mt-0.5 cursor-pointer select-none rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+        >
+          {t("sidebar.renameProject")}
+        </div>
+        <div
+          role="menuitem"
+          onClick={onDelete}
+          className="cursor-pointer select-none rounded-sm px-2 py-1.5 text-sm text-destructive outline-none transition-colors hover:bg-destructive/10"
+        >
+          {t("sidebar.deleteProject")}
+        </div>
+      </div>
+    </div>
+  );
+}
 
-export const LAYOUT_PANELS: { key: LayoutPanelKey; label: string }[] = [
-  { key: "todo", label: "待办" },
-  { key: "results", label: "结果" },
-  { key: "compute", label: "计算" },
-  { key: "notes", label: "笔记" },
-  { key: "hpc", label: "HPC作业" },
+/* ------------------------------------------------------------------ *
+ * 账户菜单 —— 左下角头像
+ * 顶部是身份，下面两项：设置 / 退出登录。
+ * ------------------------------------------------------------------ */
+
+export function AccountMenu({
+  anchor,
+  initials,
+  name,
+  email,
+  onClose,
+  onSettings,
+  onSignOut,
+}: {
+  anchor: AnchorRect;
+  initials: string;
+  name: string;
+  email: string;
+  onClose: () => void;
+  onSettings: () => void;
+  onSignOut: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="fixed inset-0 z-40" onClick={onClose}>
+      <div
+        role="menu"
+        data-state="open"
+        onClick={(e) => e.stopPropagation()}
+        className="z-50 w-64 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
+        style={{
+          position: "fixed",
+          left: anchor.left + anchor.width + 10,
+          top: Math.max(8, anchor.top + anchor.height - 152),
+        }}
+      >
+        <div className="flex items-center gap-3 px-2 py-2.5">
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#8fa9f7] to-[#d9a4ef] text-xs font-semibold text-white">
+            {initials}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium">{name}</p>
+            <p className="truncate text-xs text-muted-foreground">{email}</p>
+          </div>
+        </div>
+        <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
+        <button
+          type="button"
+          role="menuitem"
+          onClick={onSettings}
+          className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-sm px-2 py-2 text-sm outline-none transition-colors hover:bg-accent"
+        >
+          <Settings className="h-4 w-4 text-muted-foreground" />
+          {t("account.settings")}
+        </button>
+        <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
+        <button
+          type="button"
+          role="menuitem"
+          onClick={onSignOut}
+          className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-sm px-2 py-2 text-sm text-destructive outline-none transition-colors hover:bg-destructive/10"
+        >
+          <LogOut className="h-4 w-4" />
+          {t("account.signOut")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * 布局配置 —— 顶栏「布局」
+ * 可切换的右侧分区（待办 / 结果 / 计算 / 笔记），每项带勾选。
+ * 这里接真实的显隐状态。
+ * ------------------------------------------------------------------ */
+
+export type LayoutPanelKey = "todo" | "results" | "compute" | "notes";
+
+export const LAYOUT_PANELS: {
+  key: LayoutPanelKey;
+  labelKey: "layout.todo" | "layout.results" | "layout.compute" | "layout.notes";
+}[] = [
+  { key: "todo", labelKey: "layout.todo" },
+  { key: "results", labelKey: "layout.results" },
+  { key: "compute", labelKey: "layout.compute" },
+  { key: "notes", labelKey: "layout.notes" },
 ];
 
 export function LayoutMenu({
@@ -695,6 +828,7 @@ export function LayoutMenu({
   onToggle: (key: LayoutPanelKey) => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -705,7 +839,7 @@ export function LayoutMenu({
         style={{ position: "fixed", top: anchor.top + anchor.height + 4, left: anchor.left }}
       >
         <div className="px-2 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-          布局配置
+          {t("layout.config")}
         </div>
         {LAYOUT_PANELS.map((p) => {
           const on = visible[p.key];
@@ -721,7 +855,7 @@ export function LayoutMenu({
               <span className="flex h-4 w-4 items-center justify-center rounded-[4px] border border-border">
                 {on && <Check className="h-3 w-3 text-primary" strokeWidth={3} />}
               </span>
-              <span className="flex-1 text-left">{p.label}</span>
+              <span className="flex-1 text-left">{t(p.labelKey)}</span>
             </button>
           );
         })}

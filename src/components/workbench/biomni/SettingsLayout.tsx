@@ -14,37 +14,44 @@ import {
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
 
 /* 复刻 /settings：左侧分组导航（三个分组，顺序与官网一致） */
 
-type NavItem = { href: string; label: string; icon: React.ElementType };
+type NavItem = { href: string; labelKey: MessageKey; icon: React.ElementType };
 
-const GROUPS: { title: string; items: NavItem[] }[] = [
+const GROUPS: { titleKey: MessageKey; items: NavItem[] }[] = [
   {
-    title: "账户",
-    items: [{ href: "/workbench/settings/profile", label: "个人资料", icon: User }],
+    titleKey: "settings.account",
+    items: [{ href: "/workbench/settings/profile", labelKey: "settings.profile", icon: User }],
   },
   {
-    title: "工作区",
+    titleKey: "settings.workspace",
     items: [
-      { href: "/workbench/settings/personalization", label: "个性化", icon: Palette },
-      { href: "/workbench/projects", label: "Projects", icon: FolderKanban },
-      { href: "/workbench/settings/team", label: "团队", icon: Users },
-      { href: "/workbench/settings", label: "用量与账单", icon: CreditCard },
+      {
+        href: "/workbench/settings/personalization",
+        labelKey: "settings.personalization",
+        icon: Palette,
+      },
+      { href: "/workbench/projects", labelKey: "settings.projects", icon: FolderKanban },
+      { href: "/workbench/settings/team", labelKey: "settings.team", icon: Users },
+      { href: "/workbench/settings", labelKey: "settings.usage", icon: CreditCard },
     ],
   },
   {
-    title: "数据",
+    titleKey: "settings.data",
     items: [
-      { href: "/workbench/settings/connectors", label: "连接器", icon: Plug },
-      { href: "/workbench/settings/integrations", label: "外部集成", icon: Database },
-      { href: "/workbench/settings/privacy", label: "隐私", icon: Shield },
+      { href: "/workbench/settings/connectors", labelKey: "settings.connectors", icon: Plug },
+      { href: "/workbench/settings/integrations", labelKey: "settings.integrations", icon: Database },
+      { href: "/workbench/settings/privacy", labelKey: "settings.privacy", icon: Shield },
     ],
   },
 ];
 
 export function SettingsLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "";
+  const { t } = useI18n();
   const isActive = (href: string) =>
     href === "/workbench/settings" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
@@ -52,16 +59,16 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
     <div className="h-full overflow-y-auto">
       <div className="container mx-auto max-w-4xl px-4 py-12">
         <div className="mb-8">
-          <h1 className="text-2xl font-semibold">设置</h1>
-          <p className="mt-1 text-sm text-muted-foreground">管理您的账户设置和偏好。</p>
+          <h1 className="text-2xl font-semibold">{t("settings.title")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t("settings.subtitle")}</p>
         </div>
 
         <div className="flex gap-8">
           <nav className="w-48 shrink-0">
             {GROUPS.map((g, gi) => (
-              <div key={g.title} className={gi > 0 ? "mt-4" : undefined}>
+              <div key={g.titleKey} className={gi > 0 ? "mt-4" : undefined}>
                 <h2 className="px-3 pb-1.5 font-sans text-xs font-semibold text-muted-foreground">
-                  {g.title}
+                  {t(g.titleKey)}
                 </h2>
                 <ul className="space-y-1">
                   {g.items.map((it) => {
@@ -79,7 +86,7 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
                           )}
                         >
                           <Icon className="h-4 w-4 shrink-0" />
-                          <span className="flex-1 text-left">{it.label}</span>
+                          <span className="flex-1 text-left">{t(it.labelKey)}</span>
                         </Link>
                       </li>
                     );
