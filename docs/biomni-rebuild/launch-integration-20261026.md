@@ -372,8 +372,25 @@ The checked-in unit includes the approved AF_NETLINK line; its revised static
 test passed6/6 locally and postdates the Tianhe snapshot. This change does not
 permit AF_INET/AF_INET6 or change the private network, capability sets or limits.
 Host policy inspection found `audit deny capability` in `unprivileged_userns`;
-the audit log shows transition into that profile, but no successful namespace
-startup has yet been demonstrated. AppArmor is still unchanged.
+the earlier audit log showed a profile transition but no successful namespace
+startup. No persistent or global AppArmor policy was changed. In the later
+explicitly approved r4 one-shot check, the exact private profile loaded and the
+helper progressed past loopback, but the fixed-tool check failed at the proc
+mount (`bwrap: Can't mount proc on /newroot/proc: Operation not permitted`).
+The runner's `finally` cleanup and independent postcheck confirmed the profile
+label and canonical profile file were absent and the run cgroup was removed.
+The check service had `MainPID=0`; both production services remained active. The
+read-only kernel receipt records the matching profile load/remove events. Run
+invocation `inv-2ad88t00ib` and postcheck `inv-1ad88xg2k7` produced result SHA-256
+`998877118d274bb7421dd98300acdc0ba0e03212a79c0a894783d324c43cd84f`. The check
+therefore remains blocked and is not a successful isolated scientific run.
+At 20:09 Shanghai, separate public health checks returned `/` and `/login` 200
+and `/api/wallet` 401; no authenticated core flow or deployment change was
+included. Sanitized receipts, the transfer/hash manifests, and non-executable
+sanitized runner copies are in
+[`evidence/launch-integration-20261026/tencent-isolation-check/userns-r4`](evidence/launch-integration-20261026/tencent-isolation-check/userns-r4/).
+The evidence manifest records original and sanitized-copy hashes; machine-id
+digest values are omitted, and the original receipts remain in local outputs.
 
 The final local Next production build and its TypeScript phase passed using
 Node22 on Windows with test-mode external-service suppression. It is not a

@@ -1,0 +1,7 @@
+{
+  "InvocationId": "inv-wad89v0q9b",
+  "RequestId": "1a4101ab-7fb5-45b9-abda-99f3e8e70b4a",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "output": "{\"kernelMatchingLines\": [\"audit: type=1400 audit(1793016502.898:153): apparmor=\\\"STATUS\\\" operation=\\\"profile_load\\\" profile=\\\"unconfined\\\" name=\\\"biogenius_isocheck_c0465ef9\\\" pid=1315480 comm=\\\"apparmor_parser\\\"\", \"audit: type=1400 audit(1793016503.281:154): apparmor=\\\"STATUS\\\" operation=\\\"profile_remove\\\" profile=\\\"unconfined\\\" name=\\\"biogenius_isocheck_c0465ef9\\\" pid=1315503 comm=\\\"apparmor_parser\\\"\"], \"truncated\": false}\nProtectKernelTunables=yes\nProtectKernelModules=yes\nProtectKernelLogs=yes\nPrivateMounts=no\nNoNewPrivileges=yes\nSystemCallFilter=~\nSystemCallErrorNumber=2147483646\nRestrictNamespaces=ipc net mnt pid user uts\nProtectProc=default\nProcSubset=all\n\n"
+}

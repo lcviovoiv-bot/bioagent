@@ -1,0 +1,19 @@
+{
+  "runnerDirectory": "/opt/biogenius-isolation-check-c0465ef9-userns-runner-r4",
+  "directoryMode": "0750",
+  "fileMode": "0640",
+  "expectedRunnerDirectoryEntries": [
+    "orchestration.py",
+    "proposed-load-profile.py",
+    "proposed-run-once.py",
+    "proposed-start-profile.sh",
+    "proposed-unload-profile.py"
+  ],
+  "files": {
+    "orchestration.py": "540eef3e8bbe733e0cc472b346b33fa48ff1e1c5175e1ff814c244d614e69aa6",
+    "proposed-load-profile.py": "c0eb61fcdaaec3881b793ae7f43df95e5adb55fc8e722f30cb75ae40f449cf5b",
+    "proposed-run-once.py": "890222274bf3e08bc00c8d8c1c24e9493e2750e6ca7c1b6b24393b36b3de780a",
+    "proposed-start-profile.sh": "272dea9a1544590118a3b6eff99d6e1bf92789bf004ee371e0a3d910142c3165",
+    "proposed-unload-profile.py": "fc52a20cb2c9fb9f9557ea6aa01955ebd00e01506846e4e12606fbe6b7ca702f"
+  }
+}

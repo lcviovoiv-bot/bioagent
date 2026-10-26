@@ -1,0 +1,19 @@
+{
+  "checkedAtUtc": "2026-10-26T12:09:53.622368+00:00",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/login",
+      "status": 200
+    },
+    {
+      "path": "/api/wallet",
+      "status": 401
+    }
+  ],
+  "authenticatedCoreFlowTested": false,
+  "deploymentChanged": false
+}
