@@ -516,7 +516,7 @@ describe("JSON / SSE / GET consistency for a recovered card", () => {
     assert.equal(body.replayed, true);
     assert.equal(body.clarificationState.status, "submitted");
     assert.equal(body.clarificationState.submissionId, "attempt-1");
-    assert.equal(body.clarificationState.answers.length, 1);
+    assert.deepEqual(body.clarificationState.answers, submission(cardId).answers);
 
     const history = await call(`/api/chat?conversationId=${conversationId}`, { method: "GET" });
     const payload = (await history.json()) as {
