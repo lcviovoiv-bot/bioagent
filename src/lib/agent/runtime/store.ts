@@ -39,17 +39,28 @@ function isUniqueConflict(error: unknown): boolean {
   return Boolean(error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "P2002");
 }
 
-export async function hashPlanInputs(plan: {
+export type HashableInputPlan = {
   id: string; projectId: string; pipelineId: string; paramsJson: string; cpus: number; memMb: number; timeSec: number; sampleCount?: number;
-}) {
+};
+export type HashableInputFile = { id: string; name: string; kind: string; relPath: string; size: bigint; sha256: string };
+
+/** Hash exactly the file records read in the same approval transaction. */
+export function hashPlanInputRecords(plan: HashableInputPlan, files: readonly HashableInputFile[]): string {
+  let params: Record<string, unknown> = {};
+  try { params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>; } catch { throw new Error("plan_params_invalid"); }
+  const ids = Array.isArray(params.inputFileIds) ? params.inputFileIds.filter((x): x is string => typeof x === "string") : [];
+  if (files.length !== ids.length) throw new Error("plan_input_binding_invalid");
+  return digest({ planId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, ...(plan.sampleCount !== undefined ? { sampleCount: plan.sampleCount } : {}), files: files.map((file) => ({ ...file, size: file.size.toString() })) });
+}
+
+export async function hashPlanInputs(plan: HashableInputPlan) {
   let params: Record<string, unknown> = {};
   try { params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>; } catch { throw new Error("plan_params_invalid"); }
   const ids = Array.isArray(params.inputFileIds) ? params.inputFileIds.filter((x): x is string => typeof x === "string") : [];
   const files = ids.length
     ? await prisma.projectFile.findMany({ where: { id: { in: ids }, projectId: plan.projectId }, select: { id: true, name: true, kind: true, relPath: true, size: true, sha256: true }, orderBy: { id: "asc" } })
     : [];
-  if (files.length !== ids.length) throw new Error("plan_input_binding_invalid");
-  return digest({ planId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, ...(plan.sampleCount !== undefined ? { sampleCount: plan.sampleCount } : {}), files: files.map((file) => ({ ...file, size: file.size.toString() })) });
+  return hashPlanInputRecords(plan, files);
 }
 
 export async function getOwnedRun(userId: string, runId: string) {

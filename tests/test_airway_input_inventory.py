@@ -78,7 +78,7 @@ class InventoryTest(unittest.TestCase):
         c = _write(self.dir / "counts.csv", _Fixtures.COUNTS_OK)
         report, code = mod.build_report(
             counts_path=str(c), source="fixture",
-            expected_genes=64102, expected_samples=8, expected_pairs=4,
+            expected_genes=63677, expected_samples=8, expected_pairs=4,
         )
         self.assertEqual(0, code)
         # fixture 结构合格但来源不可验证 -> 诚实状态是 source_unverified，不是 "ok"
@@ -92,7 +92,7 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual(0, cr["value_checks"]["negative"])
         self.assertEqual(0, cr["value_checks"]["decimal"])
         self.assertEqual(0, cr["value_checks"]["nonfinite"])
-        self.assertFalse(cr["genes_match_target"])      # 3 != 64102 -> fixture too small
+        self.assertFalse(cr["genes_match_target"])      # 3 != 63677 -> fixture too small
         self.assertFalse(cr["samples_match_target"])
         self.assertFalse(report["structure_target"]["is_production_size"])
 
@@ -555,6 +555,54 @@ class WB6ScienceInputTests(unittest.TestCase):
         self.assertFalse(report["production_ready"])
         self.assertFalse(report["source"]["provenance_verified"])
 
+    def test_release_contract_is_v2_and_preserves_legacy_without_passing_it(self):
+        report, _ = mod.build_report(counts_path=str(self.counts))
+        contract = report["release_contract"]
+        self.assertEqual(contract["contract_id"], "airway-freeze-v2")
+        self.assertEqual(contract["release_id"], "bioconductor-3.22-airway-1.30.0")
+        self.assertEqual(contract["target_genes"], 63677)
+        self.assertEqual(contract["license"], "LGPL")
+        self.assertEqual(contract["legacy_freeze"]["genes"], 64102)
+        self.assertEqual(contract["legacy_freeze"]["status"], "superseded_unverified")
+        self.assertFalse(report["production_ready"])
+
+    def test_locked_rdata_match_does_not_verify_derived_matrices(self):
+        raw = self.dir / "airway.RData"
+        raw.write_bytes(b"locked test bytes")
+        original_size = mod.RELEASE_MANIFEST["rdata_bytes"]
+        original_hash = mod.RELEASE_MANIFEST["rdata_sha256"]
+        try:
+            mod.RELEASE_MANIFEST["rdata_bytes"] = raw.stat().st_size
+            mod.RELEASE_MANIFEST["rdata_sha256"] = __import__("hashlib").sha256(raw.read_bytes()).hexdigest()
+            check = mod._verify_locked_airway_rdata(str(raw))
+            self.assertEqual(check["status"], "matched")
+            self.assertTrue(check["source_member_identity_verified"])
+            self.assertFalse(check["derived_counts_metadata_verified"])
+            self.assertFalse(check["source_verified"])
+        finally:
+            mod.RELEASE_MANIFEST["rdata_bytes"] = original_size
+            mod.RELEASE_MANIFEST["rdata_sha256"] = original_hash
+
+    def test_caller_declarations_still_do_not_become_verified_with_rdata_match(self):
+        raw = self.dir / "airway.RData"
+        raw.write_bytes(b"declared source only")
+        original_size = mod.RELEASE_MANIFEST["rdata_bytes"]
+        original_hash = mod.RELEASE_MANIFEST["rdata_sha256"]
+        try:
+            mod.RELEASE_MANIFEST["rdata_bytes"] = raw.stat().st_size
+            mod.RELEASE_MANIFEST["rdata_sha256"] = __import__("hashlib").sha256(raw.read_bytes()).hexdigest()
+            report, _ = mod.build_report(
+                counts_path=str(self.counts), source="bioconductor",
+                source_version="1.30.0", license_="LGPL", acquisition="claimed",
+                airway_rdata_path=str(raw),
+            )
+            self.assertEqual(report["source_member_check"]["status"], "matched")
+            self.assertFalse(report["source"]["provenance_verified"])
+            self.assertFalse(report["production_ready"])
+        finally:
+            mod.RELEASE_MANIFEST["rdata_bytes"] = original_size
+            mod.RELEASE_MANIFEST["rdata_sha256"] = original_hash
+
     def test_complete_declaration_reports_environment_unverified(self):
         report, code = mod.build_report(
             counts_path=str(self.counts), source="bioconductor",
@@ -811,31 +859,26 @@ class WB6LinkBoundaryTests(unittest.TestCase):
         counts = real_dir / "counts.csv"
         counts.write_text(_Fixtures.COUNTS_OK, encoding="utf-8")
 
-        parent_path = os.path.dirname(os.path.abspath(str(counts)))
-        real_lstat = os.lstat
+        real_parent_identity = mod._parent_identity
         calls = {"parent": 0}
 
-        def fake_lstat(path, *args, **kwargs):
-            p = os.fspath(path)
-            # Only perturb the parent directory identity after the pre-check has
-            # already captured it once, simulating a rename/symlink swap between
-            # the pre-check and the post-open re-verification.
-            if p == parent_path:
-                calls["parent"] += 1
-                st = real_lstat(p, *args, **kwargs)
-                if calls["parent"] >= 2:
-                    return _FakeStat(st, ino_delta=1)
-                return st
-            return real_lstat(p, *args, **kwargs)
+        def swapped_parent_identity(path):
+            # Hook the identity capture itself. Ancestor symlink checks also
+            # call lstat on POSIX, so counting all lstat calls accidentally
+            # changed both captures to the same fake inode on Linux.
+            identity = real_parent_identity(path)
+            calls["parent"] += 1
+            if calls["parent"] >= 2 and identity is not None:
+                return (identity[0], identity[1] + 1)
+            return identity
 
-        original = mod.os.lstat
-        mod.os.lstat = fake_lstat
+        mod._parent_identity = swapped_parent_identity
         try:
             with self.assertRaises(ValueError) as ctx:
                 mod._open_raw(str(counts))
             self.assertIn("parent", str(ctx.exception))
         finally:
-            mod.os.lstat = original
+            mod._parent_identity = real_parent_identity
 
         # The refusal happens before any byte is read: the original input must
         # still be intact (newline-agnostic text compare: this Windows host

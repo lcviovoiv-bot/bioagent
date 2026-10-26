@@ -1,0 +1,28 @@
+49555a5882d27bde961c9e42ef6ffadc10828501a30c066c77ec72d617d054cc  airway-baseline-v2.R
+407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6  export-contract/counts.tsv
+c6fa1a18ae2a9686754775b4fcb0f0029f74f4fed2252bb15536515dbc123ecd  export-contract/metadata.tsv
+During startup - Warning messages:
+1: Setting LC_CTYPE failed, using "C" 
+2: Setting LC_COLLATE failed, using "C" 
+3: Setting LC_TIME failed, using "C" 
+4: Setting LC_MESSAGES failed, using "C" 
+5: Setting LC_MONETARY failed, using "C" 
+6: Setting LC_PAPER failed, using "C" 
+7: Setting LC_MEASUREMENT failed, using "C" 
+estimating size factors
+estimating dispersions
+gene-wise dispersion estimates
+mean-dispersion relationship
+final dispersion estimates
+fitting model and testing
+using 'apeglm' for LFC shrinkage. If used in published research, please cite:
+    Zhu, A., Ibrahim, J.G., Love, M.I. (2018) Heavy-tailed prior distributions for
+    sequence count data: removing the noise and preserving large differences.
+    Bioinformatics. https://doi.org/10.1093/bioinformatics/bty895
+baseline ok: 63677 genes, 8 samples, 790 significant ( 436 up / 354 down)
+Warning: 'timedatectl' indicates the non-existent timezone name 'n/a'
+Warning: Your system is mis-configured: '/var/db/timezone/localtime' is not a symlink
+Warning: '/var/db/timezone/localtime' is not identical to any known timezone file
+4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27  baseline-v2/airway_baseline_results.tsv
+e8c854a5cd80e9d39070bf62bed004be3b0bd51208d3dc8bf816364f1f25bcc1  baseline-v2/airway_baseline_significant.tsv
+0522d3db35f3e37b726a31de32a6dbba7c4bdd48087b7c7499cd9e831c699d00  baseline-v2/airway_baseline_summary.tsv

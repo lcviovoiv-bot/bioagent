@@ -1,0 +1,286 @@
+{
+  "scope": "live_fixed_tool_backend_resources_only",
+  "uid": 63952,
+  "cases": [
+    {
+      "case": "restriction",
+      "expected": "completed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "completed",
+      "resultTool": "find_restriction_sites",
+      "provenance": {
+        "source": "upstream/biomni/biomni/tool/molecular_biology.py",
+        "sourceSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4",
+        "implementationAstHash": "8df54a0ddddace722b1f6926a8c9128540e5738731f2076fdac7db2811a4a407",
+        "biopythonVersion": "1.88",
+        "execution": "reviewed-upstream-function-child"
+      },
+      "resultSha256": "348d5ecbcc7c86f7398da25d5c125ff8f66504d0a50da5757c59146f117cb1a6",
+      "elapsed_seconds": 0.48079471895471215,
+      "kernel": [
+        {
+          "name": "run-7016bd51a400445992951c2a0b386743",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 205104\nuser_usec 193156\nsystem_usec 11947\ncore_sched.force_idle_usec 0\nnr_periods 5\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "18137088\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "pcr",
+      "expected": "completed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "completed",
+      "resultTool": "pcr_simple",
+      "provenance": {
+        "source": "upstream/biomni/biomni/tool/molecular_biology.py",
+        "sourceSha256": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4",
+        "implementationAstHash": "c2f3d0839b631e9b154e42a9f1e01fe77f3f986b28a13b453b69fd371a434fc0",
+        "biopythonVersion": "1.88",
+        "execution": "reviewed-upstream-function-child",
+        "implementationAstHashes": {
+          "align_sequences": "785530df44354e4b579b8d63d64f3da492378869365edbb44261217e66e9bece",
+          "pcr_simple": "c2f3d0839b631e9b154e42a9f1e01fe77f3f986b28a13b453b69fd371a434fc0"
+        }
+      },
+      "resultSha256": "3280b4f170eff2150a3d3196ba78e0c1319b5be2948ba796362f25ead3e11870",
+      "elapsed_seconds": 0.19709397782571614,
+      "kernel": [
+        {
+          "name": "run-5ebd94aea2744c40a0249e7cfe2f6f77",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 99810\nuser_usec 83010\nsystem_usec 16799\ncore_sched.force_idle_usec 0\nnr_periods 2\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "14151680\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "cpu",
+      "expected": "sandbox_cpu_limit",
+      "budget": {
+        "cpuSeconds": 1,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_cpu_limit",
+      "elapsed_seconds": 2.0449064569547772,
+      "kernel": [
+        {
+          "name": "run-f243dc862a8c4f0ebc7625d540259447",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 1005459\nuser_usec 990687\nsystem_usec 14771\ncore_sched.force_idle_usec 0\nnr_periods 21\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "14819328\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "",
+        ""
+      ],
+      "passed": true
+    },
+    {
+      "case": "memory",
+      "expected": "sandbox_tool_failed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 16,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 5.296756863128394,
+      "kernel": [
+        {
+          "name": "run-8ab71d2a3a8240a9a6bc69b84f8095e1",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 2585772\nuser_usec 2569920\nsystem_usec 15851\ncore_sched.force_idle_usec 0\nnr_periods 53\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "16777216\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 35\noom 1\noom_kill 1\noom_group_kill 0\n",
+          "memory.peak": "16777216\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "",
+        ""
+      ],
+      "passed": true
+    },
+    {
+      "case": "pids",
+      "expected": "sandbox_tool_failed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.05141063220798969,
+      "kernel": [
+        {
+          "name": "run-ef618f38e0a340739b7d4a251a119a47",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 9171\nuser_usec 7133\nsystem_usec 2038\ncore_sched.force_idle_usec 0\nnr_periods 1\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1277952\n",
+          "pids.max": "1\n",
+          "pids.events": "max 1\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "",
+        "bwrap: Creating new namespace failed: Resource temporarily unavailable\n"
+      ],
+      "passed": true
+    },
+    {
+      "case": "output",
+      "expected": "sandbox_output_limit",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_output_limit",
+      "elapsed_seconds": 0.22455658111721277,
+      "kernel": [
+        {
+          "name": "run-1fb598affc8543d2bf060c165462f8d2",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 115951\nuser_usec 103284\nsystem_usec 12666\ncore_sched.force_idle_usec 0\nnr_periods 3\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "18321408\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "",
+        "{\"tool\":\"pcr_simple\",\"result\":{\"explanation\":\"Output fields:\\n- success: Boolean indicating if any PCR products were found\\n- products: List of all possible PCR products, where each contains:\\n  * size: Length of the PCR product in base pairs\\n  * sequence: The actual DNA sequence of the product\\n  * forward_position: Starting position of forward primer binding\\n  * reverse_position: Starting position of reverse primer binding\\n  * forward_mismatches: List of mismatches in forward primer binding\\n  * reverse_mismatches: List of mismatches in reverse primer binding\\n- forward_binding_sites: Number of locations where forward primer can bind\\n- reverse_binding_sites: Number of locations where reverse primer can bind\",\"success\":true,\"products\":[{\"size\":8,\"forward_position\":0,\"reverse_position\":4,\"sequence\":\"ACGTACGT\",\"forward_mismatches\":[],\"reverse_mismatches\":[]},{\"size\":12,\"forward_position\":0,\"reverse_position\":8,\"sequence\":\"ACGTACGTACGT\",\"forward_mismatches\":[],\"reverse_mismatches\":[]},{\"size\":16,\"forward_po"
+      ],
+      "passed": true
+    },
+    {
+      "case": "wall",
+      "expected": "sandbox_timeout",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_timeout",
+      "elapsed_seconds": 1.079468142008409,
+      "kernel": [
+        {
+          "name": "run-11a5cfce75fa431ba068ec4446fbe9d6",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 494463\nuser_usec 476769\nsystem_usec 17694\ncore_sched.force_idle_usec 0\nnr_periods 10\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "14262272\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "",
+        ""
+      ],
+      "passed": true
+    },
+    {
+      "case": "cancel",
+      "expected": "sandbox_cancelled",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_cancelled",
+      "cancel_thread_finished": true,
+      "elapsed_seconds": 0.29974274011328816,
+      "kernel": [
+        {
+          "name": "run-5743a9c00b484b4e811ceae11ef0cfe7",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 139206\nuser_usec 127358\nsystem_usec 11847\ncore_sched.force_idle_usec 0\nnr_periods 3\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "14270464\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "",
+        ""
+      ],
+      "passed": true
+    }
+  ],
+  "sourceSha256": "94221851e939f9e1ddbe66972fd1a44d98fbb9c6298c572635f206b4bc4df81d",
+  "LLM_called": false,
+  "production_flags_enabled": false,
+  "preflight": {
+    "ready": true,
+    "backend": "delegated-cgroup-v2+bubblewrap",
+    "network": "deny-all",
+    "tools": [
+      "find_restriction_sites",
+      "pcr_simple"
+    ],
+    "cgroupRoot": "/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service",
+    "bwrap": "/opt/biogenius-acceptance-20261025/bin/bwrap",
+    "independentDiskQuota": false
+  },
+  "status": "passed",
+  "leftover_run_cgroups": []
+}

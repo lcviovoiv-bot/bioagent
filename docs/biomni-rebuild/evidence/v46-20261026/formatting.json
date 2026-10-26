@@ -1,0 +1,10 @@
+{
+  "live-reviewed-rpc-attempt1.log": {
+    "originalSha256": "fc152aab36eccec4cdef210d6df92721a49e8bcdbe4bef362d421fa344f6d0d2",
+    "storedNormalization": "LF with trailing whitespace and extra final blank lines removed; contents unchanged"
+  },
+  "live-session.py": {
+    "originalSha256": "6b9def919f022613c6d0a4de8db5a7a2cf639b0ffcd3c04792031bff3af9603c",
+    "storedNormalization": "LF with trailing whitespace and extra final blank lines removed; contents unchanged"
+  }
+}

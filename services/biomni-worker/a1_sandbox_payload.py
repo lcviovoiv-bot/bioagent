@@ -1,0 +1,261 @@
+"""Minimal A1 execution loop for use only inside a bubblewrap/cgroup session.
+
+It deliberately accepts typed source and executes it without deserializing
+objects. Every frame and output from this process is untrusted; the controller
+must independently own cancellation and cgroup cleanup.
+"""
+from __future__ import annotations
+
+import contextlib
+import base64
+import hashlib
+import io
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import traceback
+from typing import Any
+
+MAX_FRAME_BYTES = 1_048_576
+MAX_OUTPUT_CHARS = 100_000
+LANGUAGES = {"python", "bash", "r"}
+ARTIFACT_MAX_COUNT = 16
+ARTIFACT_MAX_TOTAL_BYTES = 32 * 1024 * 1024
+ARTIFACT_MAX_FILE_BYTES = 16 * 1024 * 1024
+# 48 KiB raw becomes exactly 64 KiB when base64 encoded.
+ARTIFACT_CHUNK_BYTES = 48 * 1024
+ARTIFACT_MIME_BY_EXT = {
+    ".csv": "text/csv", ".tsv": "text/tab-separated-values",
+    ".json": "application/json", ".txt": "text/plain",
+    ".png": "image/png", ".pdf": "application/pdf",
+}
+_ARTIFACT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
+sys.path.insert(0, "/upstream")
+
+
+def _validated_artifact_names(names: Any) -> list[str]:
+    if not isinstance(names, list) or not 1 <= len(names) <= ARTIFACT_MAX_COUNT:
+        raise ValueError("artifact_manifest_invalid")
+    result: list[str] = []
+    for name in names:
+        if (not isinstance(name, str) or not _ARTIFACT_NAME.fullmatch(name)
+                or name in {".", ".."} or ".." in name
+                or "/" in name or "\\" in name or os.path.basename(name) != name):
+            raise ValueError("artifact_name_invalid")
+        stem, ext = os.path.splitext(name)
+        if not stem or ext not in ARTIFACT_MIME_BY_EXT:
+            raise ValueError("artifact_type_invalid")
+        # Reject Windows device aliases too, even though the execution host is Linux.
+        if stem.split(".", 1)[0].upper() in {
+            "CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
+            *(f"LPT{i}" for i in range(1, 10)),
+        }:
+            raise ValueError("artifact_name_invalid")
+        result.append(name)
+    if len(set(result)) != len(result):
+        raise ValueError("artifact_manifest_invalid")
+    return result
+
+
+def _artifact_export_frames(request_id: str, names: Any, work_root: str = "/work",
+                            chunk_bytes: int = ARTIFACT_CHUNK_BYTES):
+    """Yield bounded, untrusted frames for regular single-link files below /work.
+
+    `work_root` is an internal test seam, never read from the external request.
+    The controller independently validates every frame and digest.
+    """
+    try:
+        safe_names = _validated_artifact_names(names)
+        if (isinstance(chunk_bytes, bool) or not isinstance(chunk_bytes, int)
+                or not 1 <= chunk_bytes <= ARTIFACT_CHUNK_BYTES):
+            raise ValueError("artifact_chunk_size_invalid")
+        root_flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        if os.open in getattr(os, "supports_dir_fd", set()):
+            root_fd = os.open(work_root, root_flags)
+        else:  # Internal test seam for hosts without openat support.
+            root_info = os.lstat(work_root)
+            if stat.S_ISLNK(root_info.st_mode) or not stat.S_ISDIR(root_info.st_mode):
+                raise OSError("invalid work root")
+            root_fd = None
+    except (OSError, ValueError) as exc:
+        yield {"id": request_id, "type": "artifact_error", "error": type(exc).__name__}
+        return
+    total = 0
+    try:
+        if root_fd is not None and not stat.S_ISDIR(os.fstat(root_fd).st_mode):
+            yield {"id": request_id, "type": "artifact_error", "error": "NotADirectoryError"}
+            return
+        for name in safe_names:
+            flags = (os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
+                     | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+            try:
+                if root_fd is not None:
+                    fd = os.open(name, flags, dir_fd=root_fd)
+                else:  # Test seam for non-Linux hosts; production worker requires Linux.
+                    candidate = os.path.join(work_root, name)
+                    info = os.lstat(candidate)
+                    if stat.S_ISLNK(info.st_mode):
+                        raise OSError("symlink")
+                    fd = os.open(candidate, flags)
+            except OSError as exc:
+                yield {"id": request_id, "type": "artifact_error", "error": type(exc).__name__}
+                return
+            try:
+                before = os.fstat(fd)
+                if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > ARTIFACT_MAX_FILE_BYTES:
+                    yield {"id": request_id, "type": "artifact_error", "error": "artifact_file_invalid"}
+                    return
+                if total + before.st_size > ARTIFACT_MAX_TOTAL_BYTES:
+                    yield {"id": request_id, "type": "artifact_error", "error": "artifact_total_too_large"}
+                    return
+                yield {"id": request_id, "type": "artifact_start", "name": name,
+                       "mime": ARTIFACT_MIME_BY_EXT[os.path.splitext(name)[1]]}
+                digest = hashlib.sha256()
+                size = 0
+                sequence = 0
+                while True:
+                    block = os.read(fd, chunk_bytes)
+                    if not block:
+                        break
+                    size += len(block)
+                    if size > ARTIFACT_MAX_FILE_BYTES or total + size > ARTIFACT_MAX_TOTAL_BYTES:
+                        yield {"id": request_id, "type": "artifact_error", "error": "artifact_size_limit"}
+                        return
+                    digest.update(block)
+                    yield {"id": request_id, "type": "artifact_chunk", "name": name,
+                           "sequence": sequence, "data": base64.b64encode(block).decode("ascii")}
+                    sequence += 1
+                after = os.fstat(fd)
+                signature = lambda item: (item.st_dev, item.st_ino, item.st_mode, item.st_nlink,
+                                          item.st_size, item.st_mtime_ns, item.st_ctime_ns)
+                if signature(before) != signature(after) or size != before.st_size:
+                    yield {"id": request_id, "type": "artifact_error", "error": "artifact_changed_during_export"}
+                    return
+                total += size
+                yield {"id": request_id, "type": "artifact_end", "name": name,
+                       "size": size, "sha256": digest.hexdigest()}
+            finally:
+                os.close(fd)
+        yield {"id": request_id, "type": "artifact_done", "count": len(safe_names), "total": total}
+    finally:
+        if root_fd is not None:
+            os.close(root_fd)
+
+
+def _clean_text(value: Any) -> str:
+    text = str(value)
+    if len(text) > MAX_OUTPUT_CHARS:
+        text = text[:MAX_OUTPUT_CHARS] + "\n[output truncated]"
+    return text
+
+
+def _run_python(code: str, namespace: dict[str, Any]) -> str:
+    stdout, stderr = io.StringIO(), io.StringIO()
+    error = ""
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            exec(compile(code, "<biomni-generated>", "exec"), namespace, namespace)
+        except BaseException as exc:
+            error = f"{type(exc).__name__}: {exc}"
+    return _clean_text("".join((stdout.getvalue(), stderr.getvalue(), error)))
+
+
+def _run_external(argv: list[str], code: str) -> str:
+    process = None
+    try:
+        process = subprocess.Popen(argv + [code], cwd="/work", env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TMPDIR": "/tmp"},
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   close_fds=True)
+        # Drain to EOF to avoid pipe deadlock, but retain only a bounded prefix.
+        # The parent enforces wall/CPU/cgroup limits around this whole session.
+        chunks: list[bytes] = []
+        kept = 0
+        while True:
+            block = process.stdout.read(8192)
+            if not block: break
+            if kept < MAX_OUTPUT_CHARS * 4:
+                part = block[:MAX_OUTPUT_CHARS * 4 - kept]
+                chunks.append(part); kept += len(part)
+        status = process.wait()
+        out = b"".join(chunks).decode("utf-8", errors="replace")
+        if status:
+            out += f"\n[exit status {status}]"
+        return _clean_text(out)
+    except OSError as exc:
+        if process is not None and process.poll() is None:
+            process.kill()
+        return f"{type(exc).__name__}: execution unavailable"
+
+
+def _request(line: bytes, namespace: dict[str, Any], rscript: str | None) -> dict[str, Any]:
+    try:
+        if len(line) > MAX_FRAME_BYTES:
+            raise ValueError("frame_too_large")
+        value = json.loads(line.decode("utf-8", errors="strict"))
+        if not isinstance(value, dict) or set(value) != {"id", "language", "code"}:
+            raise ValueError("invalid_frame")
+        request_id, language, code = value["id"], value["language"], value["code"]
+        if not isinstance(request_id, str) or not request_id or len(request_id) > 100:
+            raise ValueError("invalid_id")
+        if language not in LANGUAGES or not isinstance(code, str) or len(code.encode("utf-8")) > MAX_FRAME_BYTES // 2:
+            raise ValueError("invalid_source")
+        if language == "python":
+            text = _run_python(code, namespace)
+        elif language == "bash":
+            text = _run_external(["/bin/bash", "--noprofile", "--norc", "-c"], code)
+        elif rscript:
+            text = _run_external([rscript, "--vanilla", "-e"], code)
+        else:
+            raise ValueError("r_runtime_unavailable")
+        return {"id": request_id, "ok": True, "text": text}
+    except BaseException as exc:
+        # Keep diagnostics stable; never echo request contents or host paths.
+        return {"id": locals().get("request_id", ""), "ok": False, "error": type(exc).__name__}
+
+
+def main() -> int:
+    namespace: dict[str, Any] = {"__name__": "__biomni_session__", "__builtins__": __builtins__}
+    rscript = os.environ.get("BIOMNI_RSCRIPT")
+    sys.__stdout__.write('{"type":"ready"}\n')
+    sys.__stdout__.flush()
+    while True:
+        line = sys.stdin.buffer.readline(MAX_FRAME_BYTES + 1)
+        if not line:
+            return 0
+        if len(line) > MAX_FRAME_BYTES or not line.endswith(b"\n"):
+            response = {"id": "", "ok": False, "error": "frame_too_large"}
+        else:
+            try:
+                value = json.loads(line[:-1].decode("utf-8", errors="strict"))
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                value = None
+            if isinstance(value, dict) and value.get("action") == "export":
+                request_id = value.get("id", "")
+                try:
+                    if (set(value) != {"id", "action", "names", "chunkBytes"}
+                            or not isinstance(request_id, str) or not request_id or len(request_id) > 100):
+                        raise ValueError("invalid_frame")
+                    for response in _artifact_export_frames(request_id, value["names"], chunk_bytes=value["chunkBytes"]):
+                        sys.__stdout__.write(json.dumps(response, separators=(",", ":")) + "\n")
+                        sys.__stdout__.flush()
+                except BaseException as exc:
+                    response = {"id": request_id if isinstance(request_id, str) else "",
+                                "type": "artifact_error", "error": type(exc).__name__}
+                    sys.__stdout__.write(json.dumps(response, separators=(",", ":")) + "\n")
+                    sys.__stdout__.flush()
+                continue
+            response = _request(line[:-1], namespace, rscript)
+        # This channel is generated-process-controlled data. Parent security,
+        # status, cancellation and cleanup never depend on the response fields.
+        try:
+            sys.__stdout__.write(json.dumps(response, ensure_ascii=False, separators=(",", ":")) + "\n")
+            sys.__stdout__.flush()
+        except BaseException:
+            return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,20 @@
+{
+  "scope": "real_linux_authenticated_airway_input_qc_export_download",
+  "official_a1": true,
+  "real_provider_called": false,
+  "scientific_equivalence": false,
+  "status": "passed",
+  "observed": {
+    "countsSha256": "407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6",
+    "genes": 63677,
+    "pairs": 4,
+    "readonly": true,
+    "samples": 8
+  },
+  "artifactSha256": "1d09d450f99a7ed797d458cb10658b29ad4f5a219c485dd9f6986910f3eae5b5",
+  "requestDigest": "43f00c37727ca9e6e665c86b90e377aadf04aa6a161755ebf4d8a817529c5052",
+  "duplicateDidNotReexecute": true,
+  "crossRunDownloadRefused": true,
+  "providerRequests": 2,
+  "leftoverCgroups": []
+}

@@ -1,0 +1,8 @@
+R	4.5.3
+SummarizedExperiment	1.40.0
+datasetRelease	Bioconductor-3.22-airway-1.30.0
+genes	63677
+samples	8
+pairs	4
+groupMapping	untrt=control;trt=treated
+analysis	canonical-extraction-only-no-DE

@@ -1,0 +1,467 @@
+"""Durable, conservative reservation ledger for a future model broker.
+
+This module is a storage primitive only. It does not validate provider prices,
+tokenizers, or the provenance of a prompt-token ceiling. Its trusted caller
+must register an approved rate snapshot and provide a prompt ceiling produced
+by a verified tokenizer or verified upper-bound method. Until that integration
+exists, production callers must refuse model requests.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from contextlib import closing
+import hashlib
+import hmac
+import os
+from pathlib import Path
+import re
+import secrets
+import sqlite3
+import stat
+import threading
+from typing import Optional
+
+
+_MAX_INT = 9_000_000_000_000_000
+_MAX_RESPONSE_BYTES = 1_048_576
+_TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{40,512}\Z")
+_HEX_SHA256 = re.compile(r"[0-9a-f]{64}\Z")
+
+
+class LedgerError(Exception):
+    """Stable public error; never includes capability or provider data."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class Approval:
+    run_id: str
+    revision: str
+    approved_input_hash: str
+    model: str
+    rate_version: str
+    max_cost_microfen: int
+    max_requests: int
+    max_prompt_tokens: int
+    max_completion_tokens: int
+    prompt_validator_id: str
+
+
+@dataclass(frozen=True)
+class RateCard:
+    """Trusted immutable snapshot; prices are micro-fen per 1M tokens."""
+
+    model: str
+    version: str
+    input_microfen_per_million: int
+    output_microfen_per_million: int
+
+
+@dataclass(frozen=True)
+class PromptTokenCeiling:
+    """Caller-supplied result from a trusted tokenizer/upper-bound service.
+
+    ``source_id`` identifies that validator and ``payload_digest`` binds its
+    result to the exact request content. The ledger checks the binding and
+    limits; it cannot independently establish that source_id is trustworthy.
+    """
+
+    tokens: int
+    source_id: str
+    payload_digest: str
+
+
+@dataclass(frozen=True)
+class Usage:
+    prompt_tokens: int
+    completion_tokens: int
+
+
+@dataclass(frozen=True)
+class Reservation:
+    request_id: str
+    status: str
+    reserved_cost_microfen: int
+    cached_response: Optional[bytes] = None
+    response_sha256: Optional[str] = None
+    # A one-shot right to perform provider I/O. True only for the transaction
+    # that inserted this reservation; every replay/cache lookup is False.
+    is_new: bool = False
+
+
+def _integer(value: object, name: str, *, minimum: int = 0) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum or value > _MAX_INT:
+        raise LedgerError("ledger_input_invalid")
+    return value
+
+
+def _text(value: object, *, maximum: int = 256) -> str:
+    if not isinstance(value, str) or not value or len(value) > maximum or any(ord(c) < 33 or ord(c) > 126 for c in value):
+        raise LedgerError("ledger_input_invalid")
+    return value
+
+
+def _digest(value: object) -> str:
+    if not isinstance(value, str) or not _HEX_SHA256.fullmatch(value):
+        raise LedgerError("ledger_input_invalid")
+    return value
+
+
+def _ceil_per_million(tokens: int, rate: int) -> int:
+    # Python integers do not overflow; each input is separately range-limited.
+    return (tokens * rate + 999_999) // 1_000_000
+
+
+def _validate_approval(approval: Approval, rate: RateCard) -> None:
+    _text(approval.run_id); _text(approval.revision); _digest(approval.approved_input_hash)
+    _text(approval.model, maximum=128); _text(approval.rate_version, maximum=128)
+    _text(approval.prompt_validator_id, maximum=128)
+    _text(rate.model, maximum=128); _text(rate.version, maximum=128)
+    for name in ("max_cost_microfen", "max_requests", "max_prompt_tokens", "max_completion_tokens"):
+        _integer(getattr(approval, name), name, minimum=1)
+    _integer(rate.input_microfen_per_million, "input_rate")
+    _integer(rate.output_microfen_per_million, "output_rate")
+    if approval.model != rate.model or approval.rate_version != rate.version:
+        raise LedgerError("ledger_rate_scope_mismatch")
+
+
+class ModelLedger:
+    """SQLite-backed per-run quota and one-shot request ledger.
+
+    The database's parent directory must already exist and be private (0700)
+    and owned by this account on POSIX. Database files are created 0600 and
+    symlinks, hard links, wrong owners, and permissive modes are rejected.
+    Non-POSIX mode checks are best-effort; production must run on POSIX with
+    the private-directory guarantees enforced.
+    """
+
+    def __init__(self, path: os.PathLike[str] | str):
+        self.path = Path(path).absolute()
+        self._lock = threading.RLock()
+        self._check_parent()
+        self._ensure_db_file()
+        self._initialize()
+
+    def _check_parent(self) -> None:
+        parent = self.path.parent
+        try:
+            info = parent.lstat()
+            if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode):
+                raise LedgerError("ledger_private_storage_unavailable")
+            if os.name == "posix":
+                if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
+                    raise LedgerError("ledger_private_storage_unavailable")
+        except LedgerError:
+            raise
+        except OSError:
+            raise LedgerError("ledger_private_storage_unavailable") from None
+
+    def _ensure_db_file(self) -> None:
+        try:
+            info = self.path.lstat()
+        except FileNotFoundError:
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0), 0o600)
+                os.close(fd)
+                info = self.path.lstat()
+            except OSError:
+                raise LedgerError("ledger_private_storage_unavailable") from None
+        except OSError:
+            raise LedgerError("ledger_private_storage_unavailable") from None
+        if not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode):
+            raise LedgerError("ledger_private_storage_unavailable")
+        if os.name == "posix" and (info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1):
+            raise LedgerError("ledger_private_storage_unavailable")
+
+    def _connect(self) -> sqlite3.Connection:
+        self._check_parent()
+        self._ensure_db_file()
+        try:
+            db = sqlite3.connect(str(self.path), timeout=30, isolation_level=None)
+            db.execute("PRAGMA busy_timeout=30000")
+            db.execute("PRAGMA synchronous=FULL")
+            return db
+        except (sqlite3.Error, OSError):
+            raise LedgerError("ledger_storage_unavailable") from None
+
+    def _initialize(self) -> None:
+        with closing(self._connect()) as db:
+            try:
+                db.execute("PRAGMA journal_mode=DELETE")
+                db.executescript("""
+                    CREATE TABLE IF NOT EXISTS approvals (
+                        run_id TEXT NOT NULL,
+                        revision TEXT NOT NULL,
+                        approved_input_hash TEXT NOT NULL,
+                        model TEXT NOT NULL,
+                        rate_version TEXT NOT NULL,
+                        input_rate INTEGER NOT NULL,
+                        output_rate INTEGER NOT NULL,
+                        max_cost INTEGER NOT NULL,
+                        max_requests INTEGER NOT NULL,
+                        max_prompt INTEGER NOT NULL,
+                        max_completion INTEGER NOT NULL,
+                        capability_hash TEXT NOT NULL,
+                        request_count INTEGER NOT NULL DEFAULT 0,
+                        committed_cost INTEGER NOT NULL DEFAULT 0,
+                        reserved_cost INTEGER NOT NULL DEFAULT 0,
+                        blocked INTEGER NOT NULL DEFAULT 0,
+                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        prompt_validator_id TEXT NOT NULL,
+                        PRIMARY KEY (run_id),
+                        UNIQUE (run_id, revision)
+                    );
+                    CREATE TABLE IF NOT EXISTS calls (
+                        run_id TEXT NOT NULL,
+                        revision TEXT NOT NULL,
+                        request_id TEXT NOT NULL,
+                        payload_digest TEXT NOT NULL,
+                        prompt_ceiling INTEGER NOT NULL,
+                        completion_limit INTEGER NOT NULL,
+                        reserved_cost INTEGER NOT NULL,
+                        status TEXT NOT NULL,
+                        prompt_usage INTEGER,
+                        completion_usage INTEGER,
+                        actual_cost INTEGER,
+                        response BLOB,
+                        response_sha256 TEXT,
+                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        PRIMARY KEY (run_id, revision, request_id),
+                        FOREIGN KEY (run_id, revision) REFERENCES approvals(run_id, revision)
+                    );
+                """)
+            except sqlite3.Error:
+                raise LedgerError("ledger_storage_unavailable") from None
+        self._ensure_db_file()
+
+    def register_approval(self, approval: Approval, rate: RateCard) -> str:
+        """Register immutable trusted control-plane approval; return bearer capability once."""
+        _validate_approval(approval, rate)
+        token = secrets.token_urlsafe(48)
+        token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                # One immutable approval per run prevents a new revision from
+                # resetting request or cost caps under the same run identity.
+                existing = db.execute("SELECT 1 FROM approvals WHERE run_id=?", (approval.run_id,)).fetchone()
+                if existing:
+                    db.rollback()
+                    raise LedgerError("ledger_approval_immutable")
+                db.execute("""INSERT INTO approvals
+                    (run_id,revision,approved_input_hash,model,rate_version,input_rate,output_rate,
+                     max_cost,max_requests,max_prompt,max_completion,capability_hash,prompt_validator_id)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
+                    approval.run_id, approval.revision, approval.approved_input_hash, approval.model,
+                    approval.rate_version, rate.input_microfen_per_million, rate.output_microfen_per_million,
+                    approval.max_cost_microfen, approval.max_requests, approval.max_prompt_tokens,
+                    approval.max_completion_tokens, token_hash, approval.prompt_validator_id))
+                db.commit()
+                return token
+            except LedgerError:
+                raise
+            except sqlite3.Error:
+                db.rollback()
+                raise LedgerError("ledger_storage_unavailable") from None
+
+    def recover_interrupted_calls(self) -> int:
+        """Fail closed at single-broker startup: convert prior reservations to unknown.
+
+        The broker must call this once before accepting work after a restart.
+        It must not be called by a second live broker sharing the same database.
+        """
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                rows = db.execute("SELECT DISTINCT run_id,revision FROM calls WHERE status='reserved'").fetchall()
+                changed = db.execute("UPDATE calls SET status='unknown',updated_at=CURRENT_TIMESTAMP WHERE status='reserved'").rowcount
+                for run_id, revision in rows:
+                    db.execute("UPDATE approvals SET blocked=1 WHERE run_id=? AND revision=?", (run_id, revision))
+                db.commit()
+                return changed
+            except sqlite3.Error:
+                db.rollback(); raise LedgerError("ledger_storage_unavailable") from None
+
+    def reserve(self, run_id: str, revision: str, request_id: str, capability: str,
+                payload_digest: str, prompt_token_ceiling: PromptTokenCeiling,
+                completion_limit: int) -> Reservation:
+        """Persist reservation before provider I/O; duplicate IDs never reauthorize a send."""
+        _text(run_id); _text(revision); _text(request_id)
+        _digest(payload_digest)
+        _integer(completion_limit, "completion_limit", minimum=1)
+        if not isinstance(capability, str) or not _TOKEN_RE.fullmatch(capability):
+            raise LedgerError("ledger_capability_invalid")
+        if (not isinstance(prompt_token_ceiling, PromptTokenCeiling)
+                or not isinstance(prompt_token_ceiling.source_id, str)
+                or not prompt_token_ceiling.source_id.strip()
+                or _digest(prompt_token_ceiling.payload_digest) != payload_digest):
+            raise LedgerError("ledger_prompt_ceiling_unverified")
+        prompt = _integer(prompt_token_ceiling.tokens, "prompt_ceiling", minimum=1)
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                row = db.execute("SELECT * FROM approvals WHERE run_id=? AND revision=?", (run_id, revision)).fetchone()
+                if not row or not hmac.compare_digest(row[11], hashlib.sha256(capability.encode("ascii")).hexdigest()):
+                    db.rollback(); raise LedgerError("ledger_capability_invalid")
+                prior = db.execute("SELECT payload_digest,status,reserved_cost,response,response_sha256 FROM calls WHERE run_id=? AND revision=? AND request_id=?",
+                                   (run_id, revision, request_id)).fetchone()
+                if prior:
+                    if prior[0] != payload_digest:
+                        db.rollback(); raise LedgerError("ledger_request_conflict")
+                    db.rollback()
+                    if prior[1] == "settled" and prior[3] is not None:
+                        response = bytes(prior[3])
+                        if len(response) > _MAX_RESPONSE_BYTES or hashlib.sha256(response).hexdigest() != prior[4]:
+                            raise LedgerError("ledger_cached_response_invalid")
+                        return Reservation(request_id, "settled", prior[2], response, prior[4])
+                    return Reservation(request_id, prior[1], prior[2])
+                (arun, arev, _input_hash, _model, _rate_version, input_rate, output_rate,
+                 max_cost, max_requests, max_prompt, max_completion, _cap_hash,
+                 request_count, committed, reserved, blocked, _created, _validator) = row
+                # Verify the validator identity against the immutable approval.
+                validator = db.execute("SELECT prompt_validator_id FROM approvals WHERE run_id=? AND revision=?", (run_id, revision)).fetchone()
+                if not validator or prompt_token_ceiling.source_id != validator[0]:
+                    db.rollback(); raise LedgerError("ledger_prompt_ceiling_unverified")
+                if blocked:
+                    db.rollback(); raise LedgerError("ledger_run_blocked")
+                if prompt > max_prompt or completion_limit > max_completion:
+                    db.rollback(); raise LedgerError("ledger_budget_exceeded")
+                if request_count >= max_requests:
+                    db.rollback(); raise LedgerError("ledger_budget_exceeded")
+                quote = _ceil_per_million(prompt, input_rate) + _ceil_per_million(completion_limit, output_rate)
+                if quote <= 0:
+                    raise LedgerError("ledger_rate_unverified")
+                if committed + reserved + quote > max_cost:
+                    db.rollback(); raise LedgerError("ledger_budget_exceeded")
+                db.execute("INSERT INTO calls(run_id,revision,request_id,payload_digest,prompt_ceiling,completion_limit,reserved_cost,status) VALUES (?,?,?,?,?,?,?,'reserved')",
+                           (arun, arev, request_id, payload_digest, prompt, completion_limit, quote))
+                db.execute("UPDATE approvals SET request_count=request_count+1,reserved_cost=reserved_cost+? WHERE run_id=? AND revision=?",
+                           (quote, run_id, revision))
+                db.commit()
+                return Reservation(request_id, "reserved", quote, is_new=True)
+            except LedgerError:
+                raise
+            except sqlite3.Error:
+                db.rollback(); raise LedgerError("ledger_storage_unavailable") from None
+
+    def finalize(self, run_id: str, revision: str, request_id: str, capability: str,
+                 payload_digest: str, usage: Usage, response: bytes) -> Reservation:
+        """Settle a response only with explicit bounded provider usage."""
+        _text(run_id); _text(revision); _text(request_id); _digest(payload_digest)
+        self._check_capability_format(capability)
+        if not isinstance(usage, Usage):
+            return self.mark_unknown(run_id, revision, request_id, capability, payload_digest)
+        try:
+            prompt_used = _integer(usage.prompt_tokens, "prompt_usage")
+            completion_used = _integer(usage.completion_tokens, "completion_usage")
+        except LedgerError:
+            return self.mark_unknown(run_id, revision, request_id, capability, payload_digest)
+        if not isinstance(response, bytes) or len(response) > _MAX_RESPONSE_BYTES:
+            self.mark_unknown(run_id, revision, request_id, capability, payload_digest)
+            raise LedgerError("ledger_response_invalid")
+        response_hash = hashlib.sha256(response).hexdigest()
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                approval = self._authorized_approval(db, run_id, revision, capability)
+                call = db.execute("SELECT payload_digest,prompt_ceiling,completion_limit,reserved_cost,status,response_sha256 FROM calls WHERE run_id=? AND revision=? AND request_id=?",
+                                  (run_id, revision, request_id)).fetchone()
+                if not call or call[0] != payload_digest:
+                    db.rollback(); raise LedgerError("ledger_request_conflict")
+                if call[4] == "settled":
+                    db.rollback()
+                    return self._idempotent_cached(run_id, revision, request_id, payload_digest, capability)
+                if call[4] not in {"reserved", "unknown"}:
+                    db.rollback(); raise LedgerError("ledger_request_conflict")
+                if prompt_used > call[1] or completion_used > call[2]:
+                    db.execute("UPDATE calls SET status='overrun',updated_at=CURRENT_TIMESTAMP WHERE run_id=? AND revision=? AND request_id=?", (run_id, revision, request_id))
+                    db.execute("UPDATE approvals SET blocked=1 WHERE run_id=? AND revision=?", (run_id, revision))
+                    db.commit(); raise LedgerError("ledger_usage_overrun")
+                actual = _ceil_per_million(prompt_used, approval[5]) + _ceil_per_million(completion_used, approval[6])
+                if actual > call[3] or approval[13] + approval[14] - call[3] + actual > approval[7]:
+                    db.execute("UPDATE calls SET status='overrun',prompt_usage=?,completion_usage=?,actual_cost=?,updated_at=CURRENT_TIMESTAMP WHERE run_id=? AND revision=? AND request_id=?",
+                               (prompt_used, completion_used, actual, run_id, revision, request_id))
+                    db.execute("UPDATE approvals SET reserved_cost=MAX(0,reserved_cost-?),committed_cost=committed_cost+?,blocked=1 WHERE run_id=? AND revision=?",
+                               (call[3], actual, run_id, revision))
+                    db.commit(); raise LedgerError("ledger_cost_overrun")
+                db.execute("UPDATE calls SET status='settled',prompt_usage=?,completion_usage=?,actual_cost=?,response=?,response_sha256=?,updated_at=CURRENT_TIMESTAMP WHERE run_id=? AND revision=? AND request_id=?",
+                           (prompt_used, completion_used, actual, sqlite3.Binary(response), response_hash, run_id, revision, request_id))
+                db.execute("UPDATE approvals SET reserved_cost=reserved_cost-?,committed_cost=committed_cost+? WHERE run_id=? AND revision=?",
+                           (call[3], actual, run_id, revision))
+                db.commit()
+                return Reservation(request_id, "settled", call[3], response, response_hash)
+            except LedgerError:
+                raise
+            except sqlite3.Error:
+                db.rollback(); raise LedgerError("ledger_storage_unavailable") from None
+
+    def mark_unknown(self, run_id: str, revision: str, request_id: str, capability: str,
+                     payload_digest: str) -> Reservation:
+        """Record timeout/crash ambiguity without refunding or enabling resend."""
+        _text(run_id); _text(revision); _text(request_id); _digest(payload_digest)
+        self._check_capability_format(capability)
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                self._authorized_approval(db, run_id, revision, capability)
+                call = db.execute("SELECT payload_digest,reserved_cost,status FROM calls WHERE run_id=? AND revision=? AND request_id=?",
+                                  (run_id, revision, request_id)).fetchone()
+                if not call or call[0] != payload_digest:
+                    db.rollback(); raise LedgerError("ledger_request_conflict")
+                if call[2] == "settled":
+                    db.rollback(); return self._idempotent_cached(run_id, revision, request_id, payload_digest, capability)
+                if call[2] in {"overrun", "unknown"}:
+                    db.rollback(); return Reservation(request_id, call[2], call[1])
+                db.execute("UPDATE calls SET status='unknown',updated_at=CURRENT_TIMESTAMP WHERE run_id=? AND revision=? AND request_id=?", (run_id, revision, request_id))
+                db.execute("UPDATE approvals SET blocked=1 WHERE run_id=? AND revision=?", (run_id, revision))
+                db.commit()
+                return Reservation(request_id, "unknown", call[1])
+            except LedgerError:
+                raise
+            except sqlite3.Error:
+                db.rollback(); raise LedgerError("ledger_storage_unavailable") from None
+
+    def get_cached_response(self, run_id: str, revision: str, request_id: str,
+                            capability: str, payload_digest: str) -> Reservation:
+        _text(run_id); _text(revision); _text(request_id); _digest(payload_digest)
+        self._check_capability_format(capability)
+        with closing(self._connect()) as db:
+            try:
+                self._authorized_approval(db, run_id, revision, capability)
+                return self._idempotent_cached(run_id, revision, request_id, payload_digest, capability)
+            except LedgerError:
+                raise
+            except sqlite3.Error:
+                raise LedgerError("ledger_storage_unavailable") from None
+
+    def _idempotent_cached(self, run_id: str, revision: str, request_id: str,
+                           payload_digest: str, capability: str) -> Reservation:
+        with closing(self._connect()) as db:
+            self._authorized_approval(db, run_id, revision, capability)
+            row = db.execute("SELECT payload_digest,status,reserved_cost,response,response_sha256 FROM calls WHERE run_id=? AND revision=? AND request_id=?",
+                             (run_id, revision, request_id)).fetchone()
+        if not row or row[0] != payload_digest:
+            raise LedgerError("ledger_request_conflict")
+        if row[1] == "settled" and row[3] is not None:
+            data = bytes(row[3])
+            if len(data) > _MAX_RESPONSE_BYTES or hashlib.sha256(data).hexdigest() != row[4]:
+                raise LedgerError("ledger_cached_response_invalid")
+            return Reservation(request_id, "settled", row[2], data, row[4])
+        return Reservation(request_id, row[1], row[2])
+
+    @staticmethod
+    def _check_capability_format(capability: str) -> None:
+        if not isinstance(capability, str) or not _TOKEN_RE.fullmatch(capability):
+            raise LedgerError("ledger_capability_invalid")
+
+    def _authorized_approval(self, db: sqlite3.Connection, run_id: str, revision: str, capability: str):
+        self._check_capability_format(capability)
+        row = db.execute("SELECT * FROM approvals WHERE run_id=? AND revision=?", (run_id, revision)).fetchone()
+        supplied = hashlib.sha256(capability.encode("ascii")).hexdigest()
+        if not row or not hmac.compare_digest(row[11], supplied):
+            raise LedgerError("ledger_capability_invalid")
+        return row

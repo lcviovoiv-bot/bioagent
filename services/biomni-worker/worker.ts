@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { digest, hashPlanInputs } from "@/lib/agent/runtime/store";
-import { ReviewedExecutionStopped } from "./reviewed-adapter";
+import { collectReviewedResult, prepareReviewedTool, ReviewedExecutionStopped } from "./reviewed-adapter";
 import { resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
 import { validateArtifactManifest } from "@/lib/agent/runtime/artifact";
 import { reviewRuntimePlan, verifyRuntimeSubmission } from "@/lib/agent/runtime/preflight";
@@ -14,7 +14,8 @@ import {
 } from "@/lib/agent/runtime/reference-mounts";
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
-import { approveStagedInputsOrThrow, hasStagedInputs, stageApprovedInputs, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
+import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
+import { collectScientificOutputs, safeScientificReceiptIdentity, scientificDataPolicyEnabled, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 const LEASE_MS = 60_000;
 const UNKNOWN_RECONCILE_BATCH = 3;
@@ -91,6 +92,7 @@ export async function workOneAgentRun(
   let invocationIndex = 0;
   let executionStarted = false;
   let fixedProcessClosed = false;
+  let scientificDispatchPersisted = false;
   const heartbeat = setInterval(() => { void heartbeatRun(candidate.id, leaseToken, controller); }, 15_000);
   try {
     const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
@@ -103,7 +105,8 @@ export async function workOneAgentRun(
     // re-verify them server-side before any execution starts. A plan pinning
     // referenceBindings without a matching snapshot (or with a snapshot that
     // no longer matches the registry truth) fails closed here.
-    const mountEvidence = (params.scientificDesign !== undefined || params.referenceBindings !== undefined)
+    const mountEvidence = (params.scientificDesign !== undefined || params.referenceBindings !== undefined ||
+      (params.execution === "a1" && scientificDataPolicyEnabled()))
       ? await prisma.agentRunEvent.findFirst({ where: { runId: candidate.id, type: "approval_evidence" }, orderBy: { seq: "desc" } })
       : null;
     const evidencePayload = mountEvidence ? JSON.parse(mountEvidence.payloadJson) as Record<string, unknown> : {};
@@ -135,15 +138,22 @@ export async function workOneAgentRun(
     // verified consumer exists, non-empty staging fails closed rather than
     // handing the A1 bare file names.
     let stagedInputs: StagedInputsSnapshot | undefined;
-    if (hasStagedInputs(params)) {
+    const scientificDataSelected = params.execution === "a1" && scientificDataPolicyEnabled();
+    if (hasStagedInputs(params) || scientificDataSelected) {
       stagedInputs = (await stageApprovedInputs({
         runId: candidate.id, ownerId: candidate.userId, projectId: candidate.projectId,
         inputHash: candidate.inputHash, revision: revision.revision, params,
       })).snapshot;
+      if (scientificDataSelected) {
+        const frozen = parseStagedInputs(evidencePayload.stagedInputs);
+        if (!frozen || !sameStagedInputIdentity(frozen, stagedInputs)) throw new Error("scientific_input_snapshot_mismatch");
+      }
       await withLease(candidate.id, leaseToken, async (tx) => {
         await appendEventTx(tx, candidate.id, "worker_observation", { adapter: "input-staging", state: "verified", inputs: stagedInputs!.inputs.map((entry) => ({ fileId: entry.fileId, name: entry.name, sha256: entry.sha256, sizeBytes: entry.sizeBytes })) });
       });
-      approveStagedInputsOrThrow(stagedInputs);
+      const reviewedInlineSandbox = params.execution === "reviewed-upstream-tool" &&
+        process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() === "bwrap-cgroup-v2-deny-v1";
+      approveStagedInputsOrThrow(stagedInputs, reviewedInlineSandbox ? "reviewed-inline-sandbox-v1" : scientificDataSelected ? "approved-scientific-vault-v1" : undefined);
     }
     const billingJob = await assertRuntimeFunded(candidate.id);
     await withLease(candidate.id, leaseToken, async (tx) => {
@@ -157,6 +167,7 @@ export async function workOneAgentRun(
       ...(verifiedReferenceMounts ? { referenceMounts: verifiedReferenceMounts } : {}),
       ...(stagedInputs ? { stagedInputs } : {}),
       onEvent: async (type, payload) => {
+        let dispatchPersistedInTx = false;
         await withLease(candidate.id, leaseToken, async (tx) => {
           if (type === "tool_start" && payload && typeof payload === "object") {
             const row = payload as { toolName?: string };
@@ -169,8 +180,69 @@ export async function workOneAgentRun(
           if (type === "tool_result" && activeInvocation) {
             await tx.agentToolInvocation.updateMany({ where: { runId: candidate.id, callId: activeInvocation, status: "started" }, data: { status: "completed", resultJson: JSON.stringify(payload), endedAt: new Date() } });
           }
+          if (type === "reviewed_remote_dispatch") {
+            const row = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
+            const frozenInput = stagedInputs?.inputs[0];
+            const expectedPlanDigest = approvedSnapshotDigest(
+              { id: candidate.id, inputHash: candidate.inputHash },
+              { revision: revision.revision, budgetJson: JSON.stringify(budget), planJson: JSON.stringify(plan) },
+            );
+            if (params.execution !== "reviewed-upstream-tool" || !frozenInput ||
+              row.schema !== 1 || row.runId !== candidate.id || row.inputHash !== candidate.inputHash ||
+              row.revision !== revision.revision || row.fileId !== frozenInput.fileId ||
+              row.fileSha256 !== frozenInput.sha256 || row.fileSizeBytes !== frozenInput.sizeBytes ||
+              row.tool !== params.reviewedTool || row.approvedPlanDigest !== expectedPlanDigest ||
+              typeof row.requestDigest !== "string" || !/^[a-f0-9]{64}$/.test(row.requestDigest)) {
+              throw new Error("reviewed_dispatch_receipt_invalid");
+            }
+            // Persist only fixed identity and digest fields. Never persist the
+            // DNA parameter that was included in the authenticated RPC body.
+            await appendEventTx(tx, candidate.id, type, {
+              schema: 1, runId: candidate.id, inputHash: candidate.inputHash, revision: revision.revision,
+              tool: row.tool, fileId: row.fileId, fileSha256: row.fileSha256, fileSizeBytes: row.fileSizeBytes,
+              approvedPlanDigest: row.approvedPlanDigest, requestDigest: row.requestDigest,
+            });
+            return;
+          }
+          if (type === "scientific_remote_dispatch") {
+            const row = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
+            const wireExtras = { stagedInputs: row.stagedInputs, inputReceipts: row.inputReceipts } as ScientificWireExtras;
+            const approvedPlanDigest = approvedSnapshotDigest(
+              { id: candidate.id, inputHash: candidate.inputHash },
+              { revision: revision.revision, budgetJson: JSON.stringify(budget), planJson: JSON.stringify(plan) },
+            );
+            const expectedRequestDigest = scientificWireRequestDigest({ runId: candidate.id, inputHash: candidate.inputHash,
+              revision: revision.revision, budget, plan, userId: candidate.userId, projectId: candidate.projectId,
+              signal: controller.signal, onEvent: async () => undefined, stagedInputs }, wireExtras, computeRpcRequestDigest);
+            if (!scientificDataSelected || row.schema !== 1 || row.runId !== candidate.id || row.inputHash !== candidate.inputHash ||
+                row.revision !== revision.revision || row.approvedPlanDigest !== approvedPlanDigest || row.requestDigest !== expectedRequestDigest ||
+                !Array.isArray(row.inputReceipts) || !row.stagedInputs || typeof row.stagedInputs !== "object") throw new Error("scientific_dispatch_receipt_invalid");
+            const stagedContext = row.stagedInputs as Record<string, unknown>;
+            if (Object.keys(stagedContext).length !== 6 || Object.keys(stagedContext).some((key) => !["runId", "revision", "inputHash", "ownerId", "projectId", "inputs"].includes(key)) ||
+                stagedContext.runId !== candidate.id || stagedContext.revision !== revision.revision || stagedContext.inputHash !== candidate.inputHash ||
+                stagedContext.ownerId !== candidate.userId || stagedContext.projectId !== candidate.projectId) throw new Error("scientific_dispatch_receipt_invalid");
+            const receiptInputs = stagedContext.inputs;
+            if (!Array.isArray(receiptInputs) || receiptInputs.length !== stagedInputs?.inputs.length ||
+                receiptInputs.some((entry, index) => {
+                  if (!entry || typeof entry !== "object") return true;
+                  const item = entry as Record<string, unknown>;
+                  const expected = stagedInputs!.inputs[index];
+                  if (Object.keys(item).length !== 9 || Object.keys(item).some((key) => !["runId", "revision", "inputHash", "ownerId", "projectId", "fileId", "name", "sha256", "sizeBytes"].includes(key))) return true;
+                  return item.runId !== candidate.id || item.revision !== revision.revision || item.inputHash !== candidate.inputHash ||
+                    item.ownerId !== candidate.userId || item.projectId !== candidate.projectId || item.fileId !== expected.fileId ||
+                    item.name !== expected.name || item.sha256 !== expected.sha256 || item.sizeBytes !== expected.sizeBytes;
+                }) || row.inputReceipts.length !== stagedInputs?.inputs.length || row.inputReceipts.some((entry, index) =>
+                  !safeScientificReceiptIdentity(entry) || entry.fileId !== stagedInputs!.inputs[index].fileId)) throw new Error("scientific_dispatch_receipt_invalid");
+            await appendEventTx(tx, candidate.id, type, {
+              schema: 1, runId: candidate.id, inputHash: candidate.inputHash, revision: revision.revision,
+              approvedPlanDigest, requestDigest: expectedRequestDigest, stagedInputs: row.stagedInputs, inputReceipts: row.inputReceipts,
+            });
+            dispatchPersistedInTx = true;
+            return;
+          }
           await appendEventTx(tx, candidate.id, type, payload);
         });
+        if (dispatchPersistedInTx) scientificDispatchPersisted = true;
       },
     });
 
@@ -185,14 +257,20 @@ export async function workOneAgentRun(
     const current = await prisma.agentRun.findFirst({ where: { id: candidate.id }, select: { cancelRequestedAt: true, status: true, workerLeaseToken: true } });
     // A stale worker must have no authority over events, invocations, artifacts, or funds.
     if (current?.workerLeaseToken !== leaseToken) return false;
+    const knownPreExecutionFailure = isConfirmedPreExecutionFailure(error) &&
+      !(error instanceof Error && error.message === "scientific_input_upload_failed" && scientificDispatchPersisted);
     if (current.cancelRequestedAt || current.status === "cancelling") {
-      if (executionStarted && !fixedProcessClosed && !(error instanceof ReviewedExecutionStopped) && !isConfirmedPreExecutionFailure(error)) {
+      if (executionStarted && !fixedProcessClosed && !(error instanceof ReviewedExecutionStopped) && !knownPreExecutionFailure) {
         await markExecutionUnknown(candidate.id, leaseToken);
         return true;
       }
       return finalizeCancelled(candidate.id, leaseToken);
     }
     if (executionStarted && error instanceof Error && error.message === "a1_execution_outcome_unknown") {
+      await markExecutionUnknown(candidate.id, leaseToken);
+      return true;
+    }
+    if (executionStarted && error instanceof Error && error.message === "scientific_input_upload_failed" && scientificDispatchPersisted) {
       await markExecutionUnknown(candidate.id, leaseToken);
       return true;
     }
@@ -260,9 +338,9 @@ function pythonCanonicalJson(value: unknown): string {
 }
 
 export function computeRpcRequestDigest(snapshot: {
-  runId: string; inputHash: string; revision: number; budget: unknown; plan: unknown;
+  runId: string; inputHash: string; revision: number; budget: unknown; plan: unknown; wireExtras?: Record<string, unknown>;
 }): string {
-  const clean = { runId: snapshot.runId, inputHash: snapshot.inputHash, revision: snapshot.revision, budget: snapshot.budget, plan: snapshot.plan };
+  const clean = { runId: snapshot.runId, inputHash: snapshot.inputHash, revision: snapshot.revision, budget: snapshot.budget, plan: snapshot.plan, ...(snapshot.wireExtras ?? {}) };
   return createHash("sha256").update(pythonCanonicalJson(clean), "utf8").digest("hex");
 }
 
@@ -271,6 +349,119 @@ function approvedSnapshotDigest(run: { id: string; inputHash: string }, revision
     runId: run.id, inputHash: run.inputHash, revision: revision.revision,
     budget: JSON.parse(revision.budgetJson), plan: JSON.parse(revision.planJson),
   });
+}
+
+function sameStagedInputIdentity(left: StagedInputsSnapshot, right: StagedInputsSnapshot): boolean {
+  if (left.schema !== right.schema || left.runId !== right.runId || left.ownerId !== right.ownerId ||
+      left.projectId !== right.projectId || left.inputHash !== right.inputHash || left.revision !== right.revision ||
+      left.inputs.length !== right.inputs.length) return false;
+  return left.inputs.every((item, index) => {
+    const actual = right.inputs[index];
+    return item.fileId === actual.fileId && item.name === actual.name && item.sha256.toLowerCase() === actual.sha256 &&
+      item.sizeBytes === actual.sizeBytes && item.isolation === actual.isolation;
+  });
+}
+
+type ReviewedDispatchReceipt = {
+  schema: 1; runId: string; inputHash: string; revision: number; tool: string;
+  fileId: string; fileSha256: string; fileSizeBytes: number; approvedPlanDigest: string; requestDigest: string;
+};
+
+function parseReviewedDispatchReceipt(value: unknown): ReviewedDispatchReceipt | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  if (row.schema !== 1 || typeof row.runId !== "string" || typeof row.inputHash !== "string" ||
+      !Number.isSafeInteger(row.revision) || !["find_restriction_sites", "pcr_simple"].includes(String(row.tool)) ||
+      typeof row.fileId !== "string" || !/^[a-f0-9]{64}$/.test(String(row.fileSha256)) ||
+      !Number.isSafeInteger(row.fileSizeBytes) || Number(row.fileSizeBytes) <= 0 || Number(row.fileSizeBytes) > 1_100_000 ||
+      typeof row.approvedPlanDigest !== "string" || !/^[a-f0-9]{64}$/.test(row.approvedPlanDigest) ||
+      typeof row.requestDigest !== "string" || !/^[a-f0-9]{64}$/.test(row.requestDigest)) return null;
+  return row as ReviewedDispatchReceipt;
+}
+
+async function prepareReviewedRecovery(input: {
+  run: { id: string; inputHash: string; userId: string; projectId: string };
+  revision: { revision: number; planJson: string; budgetJson: string };
+  plan: Record<string, unknown>; receipt: ReviewedDispatchReceipt;
+}) {
+  const { run, revision, plan, receipt } = input;
+  let budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number };
+  try { budget = JSON.parse(revision.budgetJson); }
+  catch { return null; }
+  if (!budget || !Number.isSafeInteger(budget.cpuSeconds) || !Number.isSafeInteger(budget.memoryMb) ||
+      !Number.isSafeInteger(budget.maxToolCalls) || receipt.runId !== run.id || receipt.inputHash !== run.inputHash ||
+      receipt.revision !== revision.revision || receipt.approvedPlanDigest !== approvedSnapshotDigest(run, revision)) return null;
+  const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
+  if (params.execution !== "reviewed-upstream-tool" || params.reviewedTool !== receipt.tool) return null;
+  const signal = new AbortController().signal;
+  const approved = { runId: run.id, inputHash: run.inputHash, revision: revision.revision, budget,
+    plan, userId: run.userId, projectId: run.projectId, signal, onEvent: async () => undefined };
+  try {
+    const prepared = await prepareReviewedTool(approved);
+    if (prepared.tool !== receipt.tool || prepared.uploaded.fileId !== receipt.fileId ||
+        prepared.uploaded.sha256 !== receipt.fileSha256 || prepared.uploaded.sizeBytes !== receipt.fileSizeBytes) return null;
+    const remotePlan = { ...plan, params: { ...params, biomniArgs: prepared.args } };
+    const actualWireDigest = computeRpcRequestDigest({ runId: run.id, inputHash: run.inputHash,
+      revision: revision.revision, budget, plan: remotePlan });
+    if (actualWireDigest !== receipt.requestDigest) return null;
+    return { approved, prepared, actualWireDigest };
+  } catch { return null; }
+}
+
+async function prepareScientificRecovery(input: {
+  run: { id: string; inputHash: string; userId: string; projectId: string };
+  revision: { revision: number; planJson: string; budgetJson: string };
+  plan: Record<string, unknown>;
+}) {
+  const { run, revision, plan } = input;
+  if (!scientificDataPolicyEnabled()) return null;
+  const dispatchEvents = await prisma.agentRunEvent.findMany({ where: { runId: run.id, type: "scientific_remote_dispatch" }, orderBy: { seq: "asc" }, take: 2 });
+  const approvalEvent = await prisma.agentRunEvent.findFirst({ where: { runId: run.id, type: "approval_evidence" }, orderBy: { seq: "desc" } });
+  if (dispatchEvents.length !== 1 || !approvalEvent) return null;
+  let receipt: Record<string, unknown>;
+  let evidence: Record<string, unknown>;
+  let budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number };
+  try {
+    receipt = JSON.parse(dispatchEvents[0].payloadJson) as Record<string, unknown>;
+    evidence = JSON.parse(approvalEvent.payloadJson) as Record<string, unknown>;
+    budget = JSON.parse(revision.budgetJson);
+  } catch { return null; }
+  const frozen = parseStagedInputs(evidence.stagedInputs);
+  const extras = { stagedInputs: receipt.stagedInputs, inputReceipts: receipt.inputReceipts } as ScientificWireExtras;
+  if (!frozen || !receipt.stagedInputs || typeof receipt.stagedInputs !== "object" || !Array.isArray(receipt.inputReceipts) ||
+      !Number.isSafeInteger(budget.cpuSeconds) || !Number.isSafeInteger(budget.memoryMb) || !Number.isSafeInteger(budget.maxToolCalls) ||
+      receipt.schema !== 1 || receipt.runId !== run.id || receipt.inputHash !== run.inputHash || receipt.revision !== revision.revision ||
+      receipt.approvedPlanDigest !== approvedSnapshotDigest(run, revision) || typeof receipt.requestDigest !== "string" || !/^[a-f0-9]{64}$/.test(receipt.requestDigest)) return null;
+  const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
+  if (params.execution !== "a1" || !sameStagedContext(frozen, { runId: run.id, inputHash: run.inputHash, revision: revision.revision, ownerId: run.userId, projectId: run.projectId })) return null;
+  const approved: Parameters<typeof stageApprovedInputs>[0] = {
+    runId: run.id, inputHash: run.inputHash, revision: revision.revision, ownerId: run.userId, projectId: run.projectId, params,
+  };
+  let fresh: StagedInputsSnapshot;
+  try { fresh = (await stageApprovedInputs(approved)).snapshot; } catch { return null; }
+  if (!sameStagedInputIdentity(frozen, fresh)) return null;
+  const identities = (extras.stagedInputs as ScientificWireExtras["stagedInputs"] | undefined)?.inputs;
+  if (!identities || identities.length !== fresh.inputs.length || extras.inputReceipts.length !== fresh.inputs.length) return null;
+  for (let index = 0; index < fresh.inputs.length; index += 1) {
+    const file = fresh.inputs[index];
+    const identity = identities[index];
+    const remoteReceipt = extras.inputReceipts[index];
+    if (!identity || identity.runId !== run.id || identity.revision !== revision.revision || identity.inputHash !== run.inputHash ||
+        identity.ownerId !== run.userId || identity.projectId !== run.projectId || identity.fileId !== file.fileId ||
+        identity.name !== file.name || identity.sha256 !== file.sha256 || identity.sizeBytes !== file.sizeBytes ||
+        !safeScientificReceiptIdentity(remoteReceipt) || remoteReceipt.fileId !== file.fileId) return null;
+  }
+  const signal = new AbortController().signal;
+  const approvedExecution = { runId: run.id, inputHash: run.inputHash, revision: revision.revision, budget, plan,
+    userId: run.userId, projectId: run.projectId, signal, onEvent: async () => undefined, stagedInputs: frozen };
+  const actualWireDigest = scientificWireRequestDigest(approvedExecution, extras, computeRpcRequestDigest);
+  if (actualWireDigest !== receipt.requestDigest) return null;
+  return { approved: approvedExecution, extras, actualWireDigest };
+}
+
+function sameStagedContext(snapshot: StagedInputsSnapshot, expected: { runId: string; inputHash: string; revision: number; ownerId: string; projectId: string }) {
+  return snapshot.runId === expected.runId && snapshot.inputHash === expected.inputHash && snapshot.revision === expected.revision &&
+    snapshot.ownerId === expected.ownerId && snapshot.projectId === expected.projectId;
 }
 
 /**
@@ -296,13 +487,48 @@ async function reconcileUnknownExecutions(): Promise<number> {
       catch { continue; }
       const params = approvedPlan.params && typeof approvedPlan.params === "object" ? approvedPlan.params as Record<string, unknown> : {};
       const approvedTool = typeof approvedPlan.biomniTool === "string" ? approvedPlan.biomniTool : typeof params.biomniTool === "string" ? params.biomniTool : "";
-      if (approvedTool || params.execution === "reviewed-upstream-tool") continue; // These paths never submitted this run to the remote RPC.
+      if (approvedTool) continue; // Legacy in-process native tools never submitted remotely.
       let expectedDigest: string;
       try { expectedDigest = approvedSnapshotDigest(run, revision); }
       catch { continue; }
+      let reviewedRecovery: Awaited<ReturnType<typeof prepareReviewedRecovery>> = null;
+      let scientificRecovery: Awaited<ReturnType<typeof prepareScientificRecovery>> = null;
+      if (params.execution === "reviewed-upstream-tool") {
+        if (process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() !== "bwrap-cgroup-v2-deny-v1") continue;
+        const events = await prisma.agentRunEvent.findMany({ where: { runId: run.id, type: "reviewed_remote_dispatch" }, orderBy: { seq: "asc" }, take: 2 });
+        if (events.length !== 1) continue;
+        let rawReceipt: unknown;
+        try { rawReceipt = JSON.parse(events[0].payloadJson); } catch { continue; }
+        const receipt = parseReviewedDispatchReceipt(rawReceipt);
+        if (!receipt || receipt.approvedPlanDigest !== expectedDigest) continue;
+        reviewedRecovery = await prepareReviewedRecovery({ run, revision, plan: approvedPlan, receipt });
+        if (!reviewedRecovery) continue;
+      }
+      if (params.execution === "a1" && scientificDataPolicyEnabled()) {
+        scientificRecovery = await prepareScientificRecovery({ run, revision, plan: approvedPlan });
+        if (!scientificRecovery) continue;
+      }
       const remote = await getApprovedRunStatus({ runId: run.id, revision: revision.revision });
-      if (!remote || remote.runId !== run.id || remote.revision !== revision.revision || remote.requestDigest !== expectedDigest) continue;
-      const outcome = terminalRemoteOutcome(remote, run.startedAt);
+      const expectedRemoteDigest = reviewedRecovery?.actualWireDigest ?? scientificRecovery?.actualWireDigest ?? expectedDigest;
+      if (!remote || remote.runId !== run.id || remote.revision !== revision.revision || remote.requestDigest !== expectedRemoteDigest) continue;
+      let outcome = terminalRemoteOutcome(remote, run.startedAt, {
+        reviewedSandbox: Boolean(reviewedRecovery), scientificData: Boolean(scientificRecovery), locallyCancelled: Boolean(run.cancelRequestedAt),
+      });
+      if (scientificRecovery && outcome?.status === "completed") {
+        try {
+          const artifacts = await collectScientificOutputs(scientificRecovery.approved, outcome.result.artifacts ?? [], process.env.BIOGENIUS_A1_WORKER_URL!.trim(), process.env.BIOGENIUS_A1_WORKER_TOKEN!.trim());
+          outcome = { ...outcome, result: { text: outcome.result.text, artifacts } };
+        } catch { continue; }
+      }
+      if (reviewedRecovery && outcome?.status === "completed") {
+        try {
+          // Recovery can be polled more than once before the terminal CAS. Do
+          // not append a per-attempt tool_result event; finalizeRecoveredExecution
+          // records the artifact and completion exactly once.
+          const recovered = await collectReviewedResult(reviewedRecovery.approved, reviewedRecovery.prepared, outcome.result.text);
+          outcome = { ...outcome, result: recovered };
+        } catch { continue; }
+      }
       if (!outcome) continue;
       const changed = await finalizeRecoveredExecution(run, outcome);
       if (changed) {
@@ -325,9 +551,20 @@ async function reconcileUnknownExecutions(): Promise<number> {
 
 type RecoveredOutcome =
   | { status: "completed"; result: ExecutionResult; endedAt: Date }
-  | { status: "failed"; errorCode: string; endedAt: Date };
+  | { status: "failed" | "cancelled"; errorCode: string; endedAt: Date };
 
-function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: Date | null): RecoveredOutcome | null {
+const REVIEWED_SANDBOX_TERMINAL_FAILURES = new Set([
+  "sandbox_cpu_limit", "sandbox_timeout", "sandbox_output_limit", "sandbox_tool_failed",
+  "sandbox_arguments_invalid", "sandbox_input_too_large", "sandbox_tool_not_allowed",
+  "sandbox_budget_invalid",
+]);
+
+export function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: Date | null, options: {
+  reviewedSandbox?: boolean; scientificData?: boolean; locallyCancelled?: boolean;
+} = {}): RecoveredOutcome | null {
+  const reviewedSandbox = options.reviewedSandbox === true;
+  const scientificData = options.scientificData === true;
+  const locallyCancelled = options.locallyCancelled === true;
   if (!["completed", "failed", "cancelled"].includes(remote.status) || !remote.endedAt || !startedAt) return null;
   const endedAtMs = Date.parse(remote.endedAt);
   const startedAtMs = startedAt.getTime();
@@ -336,6 +573,17 @@ function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: Date | 
   if (remote.status === "completed" && remote.response) return { status: "completed", result: remote.response, endedAt };
   if (remote.status === "failed" && isRpcPreExecutionFailureCode(remote.errorCode)) {
     return { status: "failed", errorCode: remote.errorCode, endedAt };
+  }
+  // The RPC persists these only after the fixed-tool backend has proved its
+  // per-run cgroup empty and removed. Other runtime failures remain unknown.
+  if (reviewedSandbox && remote.cleanupVerified === true && remote.status === "failed" && remote.errorCode && REVIEWED_SANDBOX_TERMINAL_FAILURES.has(remote.errorCode)) {
+    return { status: "failed", errorCode: remote.errorCode, endedAt };
+  }
+  // A cancelled RPC row is terminal only if this control plane recorded the
+  // corresponding user cancellation. A remote status alone cannot cancel or
+  // refund a locally running approved job.
+  if ((reviewedSandbox || scientificData) && remote.cleanupVerified === true && locallyCancelled && remote.status === "cancelled" && remote.errorCode === "execution_cancelled") {
+    return { status: "cancelled", errorCode: "execution_cancelled", endedAt };
   }
   return null;
 }
@@ -350,7 +598,7 @@ async function finalizeRecoveredExecution(run: {
       where: { id: run.id, status: "execution_unknown", billingSettledAt: null, workerLeaseToken: null },
       data: {
         status,
-        errorCode: outcome.status === "failed" ? outcome.errorCode : null,
+        errorCode: outcome.status !== "completed" ? outcome.errorCode : null,
         endedAt: outcome.endedAt,
         workerLeaseToken: null,
         workerLeaseUntil: null,
@@ -369,9 +617,12 @@ async function finalizeRecoveredExecution(run: {
       }
       await tx.agentToolInvocation.updateMany({ where: { runId: run.id, status: "started" }, data: { status: "completed", resultJson: JSON.stringify({ recovered: true }), endedAt: new Date() } });
       await appendEventTx(tx, run.id, "completed", { text: outcome.result.text, recovered: true });
-    } else {
+    } else if (status === "failed") {
       await tx.agentToolInvocation.updateMany({ where: { runId: run.id, status: "started" }, data: { status: "failed", errorCode: outcome.errorCode, endedAt: new Date() } });
       await appendEventTx(tx, run.id, "failed", { errorCode: outcome.errorCode, recovered: true });
+    } else {
+      await tx.agentToolInvocation.updateMany({ where: { runId: run.id, status: "started" }, data: { status: "cancelled", errorCode: outcome.errorCode, endedAt: new Date() } });
+      await appendEventTx(tx, run.id, "cancelled", { reason: outcome.errorCode, recovered: true });
     }
     return true;
   });
@@ -388,7 +639,7 @@ async function verifyResultArtifacts(runId: string, result: ExecutionResult) {
 
 function isConfirmedPreExecutionFailure(error: unknown) {
   return error instanceof Error && (isRpcPreExecutionFailureCode(error.message) ||
-    ["a1_adapter_unconfigured", "a1_adapter_requires_https", "tool_not_runnable_in_process"].includes(error.message));
+    ["a1_adapter_unconfigured", "a1_adapter_requires_https", "tool_not_runnable_in_process", "scientific_input_upload_failed"].includes(error.message));
 }
 
 async function withLease<T>(runId: string, leaseToken: string, action: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {

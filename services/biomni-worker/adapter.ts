@@ -1,7 +1,9 @@
 import { biomniTool, runBiomniTool } from "@/lib/agent/biomni/registry";
-import { executeReviewedTool } from "./reviewed-adapter";
+import { computeRpcRequestDigest } from "./worker";
+import { collectReviewedResult, executeReviewedTool, prepareReviewedTool } from "./reviewed-adapter";
 import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
 import type { StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
+import { collectScientificOutputs, prepareScientificInputs, scientificDataPolicyEnabled, scientificDispatchReceipt, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 export type ApprovedExecution = {
   runId: string;
@@ -36,6 +38,7 @@ export type RemoteExecutionStatus = {
   status: "running" | "cancel_requested" | "execution_unknown" | "completed" | "failed" | "cancelled";
   errorCode?: string;
   endedAt?: string;
+  cleanupVerified?: boolean;
   response?: ExecutionResult;
 };
 
@@ -49,7 +52,7 @@ export const RPC_PRE_EXECUTION_FAILURE_CODES = new Set([
   // is created or before its executor is invoked.
   "unauthorized", "invalid_json", "request_too_large", "request_object_required",
   "invalid_run_id", "invalid_revision", "idempotency_key_mismatch", "invalid_input_hash",
-  "budget_required", "cpu_budget_exceeded", "memory_budget_exceeded", "tool_call_budget_exceeded",
+  "budget_required", "cpu_budget_exceeded", "memory_budget_exceeded", "preflight_tool_call_budget_invalid",
   "approved_plan_required", "approved_plan_invalid", "a1_adapter_disabled", "worker_auth_not_configured",
   "sandbox_policy_unverified", "egress_policy_unverified", "restricted_posix_runtime_required",
   "root_worker_forbidden", "service_uid_mismatch", "kernel_sandbox_state_unavailable",
@@ -83,6 +86,9 @@ async function readJsonLimited(response: Response): Promise<unknown | null> {
       }
       chunks.push(value);
     }
+  } catch {
+    // A reset/truncated body after dispatch is not proof of failed execution.
+    return null;
   } finally {
     reader.releaseLock();
   }
@@ -102,6 +108,8 @@ async function readJsonLimited(response: Response): Promise<unknown | null> {
  */
 export async function executeApprovedPlan(input: ApprovedExecution): Promise<ExecutionResult> {
   const params = input.plan.params && typeof input.plan.params === "object" ? input.plan.params as Record<string, unknown> : {};
+  const reviewedSandbox = params.execution === "reviewed-upstream-tool" &&
+    process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() === "bwrap-cgroup-v2-deny-v1";
   // WB5R counterexample 3: the refusal must follow the FINAL effective branch,
   // not the passed execution string. `execution: "a1"` with plan.biomniTool or
   // params.biomniTool still routes to the in-process native tool — any such
@@ -111,7 +119,9 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     typeof input.plan.biomniTool === "string" ? input.plan.biomniTool
       : typeof params.biomniTool === "string" ? params.biomniTool : "";
   const effectiveInProcess =
-    params.execution === "reviewed-upstream-tool" || Boolean(effectiveToolName);
+    (params.execution === "reviewed-upstream-tool" && !reviewedSandbox) || Boolean(effectiveToolName);
+  if (params.execution === "a1" && scientificDataPolicyEnabled() && effectiveInProcess) throw new Error("scientific_a1_requires_remote_executor");
+  if (reviewedSandbox && input.referenceMounts?.length) throw new Error("sandbox_reference_mounts_unavailable");
   if (input.referenceMounts?.length && effectiveInProcess) {
     throw new Error("reference_mounts_require_isolated_worker");
   }
@@ -121,13 +131,55 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
   if (input.stagedInputs?.inputs.length && effectiveInProcess) {
     throw new Error("staged_inputs_require_isolated_worker");
   }
-  // The current Python RPC contract does not consume stagedInputs. Refuse at
-  // this public adapter boundary too, so callers cannot bypass the worker's
-  // staging gate and submit a run whose input bytes would be ignored.
-  if (input.stagedInputs?.inputs.length) {
-    throw new Error("input_staging_adapter_unavailable");
+  const scientificData = params.execution === "a1" && scientificDataPolicyEnabled() && !effectiveInProcess;
+  if (input.stagedInputs?.inputs.length && !reviewedSandbox && !scientificData) throw new Error("input_staging_adapter_unavailable");
+  if (params.execution === "reviewed-upstream-tool") {
+    const sandboxPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim();
+    if (!sandboxPolicy) return executeReviewedTool(input);
+    if (sandboxPolicy !== "bwrap-cgroup-v2-deny-v1") throw new Error("reviewed_sandbox_policy_invalid");
+    if (!input.stagedInputs || input.stagedInputs.inputs.length !== 1) throw new Error("sandbox_input_snapshot_required");
+    const prepared = await prepareReviewedTool(input);
+    if (input.stagedInputs?.inputs.length) {
+      const frozen = input.stagedInputs.inputs;
+      if (frozen.length !== 1 || frozen[0].fileId !== prepared.uploaded.fileId ||
+        frozen[0].sha256.toLowerCase() !== prepared.uploaded.sha256 || frozen[0].sizeBytes !== prepared.uploaded.sizeBytes ||
+        input.stagedInputs.runId !== input.runId || input.stagedInputs.revision !== input.revision ||
+        input.stagedInputs.ownerId !== input.userId || input.stagedInputs.projectId !== input.projectId ||
+        input.stagedInputs.inputHash !== input.inputHash) throw new Error("sandbox_input_snapshot_mismatch");
+    }
+    await input.onEvent("tool_start", { toolName: prepared.tool, executor: sandboxPolicy, inputFileId: prepared.uploaded.fileId, inputSha256: prepared.uploaded.sha256 });
+    const remoteInput = { ...input, plan: { ...input.plan, params: { ...params, biomniArgs: prepared.args } } };
+    const requestDigest = computeRpcRequestDigest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: remoteInput.plan });
+    // Durable server-authored receipt, committed before the HTTP side effect.
+    // It contains identity/hash evidence only; sequence bytes never enter run events.
+    await input.onEvent("reviewed_remote_dispatch", {
+      schema: 1, runId: input.runId, inputHash: input.inputHash, revision: input.revision,
+      tool: prepared.tool, fileId: prepared.uploaded.fileId, fileSha256: prepared.uploaded.sha256,
+      fileSizeBytes: prepared.uploaded.sizeBytes,
+      approvedPlanDigest: computeRpcRequestDigest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision, budget: input.budget, plan: input.plan }),
+      requestDigest,
+    });
+    // This route has a durable remote receipt before HTTP. A status/body error
+    // alone cannot prove that an earlier idempotent attempt was never run.
+    const result = await executeRemoteApprovedPlan(remoteInput, { failClosedHttpOutcomes: true });
+    return collectReviewedResult(input, prepared, result.text);
   }
-  if (params.execution === "reviewed-upstream-tool") return executeReviewedTool(input);
+  if (scientificData) {
+    if (input.referenceMounts?.length) throw new Error("scientific_reference_mounts_unavailable");
+    const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
+    const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
+    if (!base || !token) throw new Error("a1_adapter_unconfigured");
+    const parsed = new URL(base);
+    if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") throw new Error("a1_adapter_requires_https");
+    const wireExtras = await prepareScientificInputs(input, input.stagedInputs, base, token);
+    const requestDigest = scientificWireRequestDigest(input, wireExtras, computeRpcRequestDigest);
+    await input.onEvent("scientific_remote_dispatch", scientificDispatchReceipt(input, wireExtras, requestDigest, computeRpcRequestDigest));
+    const result = await executeRemoteApprovedPlan(input, { wireExtras });
+    let artifacts: ExecutionResult["artifacts"];
+    try { artifacts = await collectScientificOutputs(input, result.artifacts ?? [], base, token); }
+    catch { throw new Error("a1_execution_outcome_unknown"); }
+    return { text: result.text, artifacts };
+  }
   const toolName = effectiveToolName;
   if (toolName) {
     const tool = biomniTool(toolName);
@@ -140,6 +192,10 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     return { text };
   }
 
+  return executeRemoteApprovedPlan(input);
+}
+
+async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { failClosedHttpOutcomes?: boolean; wireExtras?: ScientificWireExtras } = {}): Promise<ExecutionResult> {
   const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
   const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
   if (!base || !token) throw new Error("a1_adapter_unconfigured");
@@ -165,6 +221,7 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
         // them read-only at the container alias; they can never be confused
         // with the writable plan params.
         ...(input.referenceMounts?.length ? { referenceMounts: input.referenceMounts.map(({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation }) => ({ resourceId, version, manifestSha256, containerAlias, readOnly, isolation })) } : {}),
+        ...(options.wireExtras ?? {}),
       }),
     signal: input.signal,
     });
@@ -181,12 +238,12 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
       const error = await response.json() as { error?: unknown };
       if (typeof error.error === "string" && /^[a-z0-9_]{1,64}$/.test(error.error)) { errorCode = error.error; structured = true; }
     } catch { /* non-JSON error */ }
-    if (!structured || !isRpcPreExecutionFailureCode(errorCode)) throw new Error("a1_execution_outcome_unknown");
+    if (options.failClosedHttpOutcomes || !structured || !isRpcPreExecutionFailureCode(errorCode)) throw new Error("a1_execution_outcome_unknown");
     throw new Error(errorCode);
   }
-  let body: { status?: unknown; text?: unknown; artifacts?: unknown };
-  try { body = await response.json() as typeof body; }
-  catch { throw new Error("a1_execution_outcome_unknown"); }
+  const parsedBody = await readJsonLimited(response);
+  if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) throw new Error("a1_execution_outcome_unknown");
+  const body = parsedBody as { status?: unknown; text?: unknown; artifacts?: unknown };
   if (body.status !== "completed" || typeof body.text !== "string") throw new Error("a1_execution_outcome_unknown");
   if (body.artifacts !== undefined && (!Array.isArray(body.artifacts) || !body.artifacts.every(isArtifact))) throw new Error("a1_execution_outcome_unknown");
   const artifacts = Array.isArray(body.artifacts) ? body.artifacts.filter(isArtifact) : [];
@@ -226,7 +283,8 @@ export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId
     const raw = parsed as Record<string, unknown>;
     if (!raw || typeof raw !== "object" || Array.isArray(raw) || raw.runId !== input.runId || raw.revision !== input.revision ||
       typeof raw.requestDigest !== "string" || !/^[a-f0-9]{64}$/.test(raw.requestDigest) ||
-      !["running", "cancel_requested", "execution_unknown", "completed", "failed", "cancelled"].includes(String(raw.status))) return null;
+      !["running", "cancel_requested", "execution_unknown", "completed", "failed", "cancelled"].includes(String(raw.status)) ||
+      (raw.cleanupVerified !== undefined && typeof raw.cleanupVerified !== "boolean")) return null;
     if (raw.errorCode !== undefined && (typeof raw.errorCode !== "string" || !/^[a-z0-9_]{1,64}$/.test(raw.errorCode))) return null;
     const status = raw.status as RemoteExecutionStatus["status"];
     if (status !== "completed") {
@@ -239,6 +297,7 @@ export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId
       status,
       ...(typeof raw.errorCode === "string" ? { errorCode: raw.errorCode } : {}),
       ...(typeof endedAt === "string" ? { endedAt } : {}),
+      ...(typeof raw.cleanupVerified === "boolean" ? { cleanupVerified: raw.cleanupVerified } : {}),
       };
     }
     if (typeof raw.endedAt !== "string" || !UTC_ISO_TIMESTAMP.test(raw.endedAt) || !Number.isFinite(Date.parse(raw.endedAt))) return null;
@@ -251,6 +310,7 @@ export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId
       requestDigest: raw.requestDigest,
       status,
       endedAt: raw.endedAt,
+      ...(typeof raw.cleanupVerified === "boolean" ? { cleanupVerified: raw.cleanupVerified } : {}),
       response: { text: result.text, artifacts: Array.isArray(result.artifacts) ? result.artifacts.filter(isArtifact) : [] },
     };
   } catch {

@@ -1,0 +1,272 @@
+{
+  "scope": "live_fixed_tool_backend_resources_only",
+  "uid": 63952,
+  "cases": [
+    {
+      "case": "restriction",
+      "expected": "completed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.07012875797227025,
+      "kernel": [
+        {
+          "name": "run-0ff8d6aa390b4730acd0fb91e87e3f64",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 10793\nuser_usec 4332\nsystem_usec 6461\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1564672\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted\n",
+        ""
+      ],
+      "passed": false
+    },
+    {
+      "case": "pcr",
+      "expected": "completed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.022925822995603085,
+      "kernel": [
+        {
+          "name": "run-4aa67a664e824e2a8623bebcf1f0cb11",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 7874\nuser_usec 5905\nsystem_usec 1968\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1069056\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "",
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted\n"
+      ],
+      "passed": false
+    },
+    {
+      "case": "cpu",
+      "expected": "sandbox_cpu_limit",
+      "budget": {
+        "cpuSeconds": 1,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.03673545317724347,
+      "kernel": [
+        {
+          "name": "run-4a0a913bba7c4fc4ba139b59247eedb4",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 9757\nuser_usec 4878\nsystem_usec 4878\ncore_sched.force_idle_usec 0\nnr_periods 1\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1347584\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted\n",
+        ""
+      ],
+      "passed": false
+    },
+    {
+      "case": "memory",
+      "expected": "sandbox_tool_failed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 16,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.04724206798709929,
+      "kernel": [
+        {
+          "name": "run-11ada850a8eb4d0c828c241b18189f13",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 11893\nuser_usec 8234\nsystem_usec 3659\ncore_sched.force_idle_usec 0\nnr_periods 1\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "16777216\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "2060288\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted\n",
+        ""
+      ],
+      "passed": false
+    },
+    {
+      "case": "pids",
+      "expected": "sandbox_tool_failed",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.028274213895201683,
+      "kernel": [
+        {
+          "name": "run-914621870afb46d38e99eca118081178",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 11440\nuser_usec 7280\nsystem_usec 4160\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "2830336\n",
+          "pids.max": "1\n",
+          "pids.events": "max 1\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "bwrap: Creating new namespace failed: Resource temporarily unavailable\n",
+        ""
+      ],
+      "passed": true
+    },
+    {
+      "case": "output",
+      "expected": "sandbox_output_limit",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.029827702092006803,
+      "kernel": [
+        {
+          "name": "run-06bcdca285824a3d8752464b6392c043",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 8134\nuser_usec 6101\nsystem_usec 2033\ncore_sched.force_idle_usec 0\nnr_periods 1\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1171456\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted\n",
+        ""
+      ],
+      "passed": false
+    },
+    {
+      "case": "wall",
+      "expected": "sandbox_timeout",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "elapsed_seconds": 0.04946780111640692,
+      "kernel": [
+        {
+          "name": "run-ccb21b8f137249b2827840bfcbd7c54e",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 12217\nuser_usec 6578\nsystem_usec 5638\ncore_sched.force_idle_usec 0\nnr_periods 1\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "3121152\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "",
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted\n"
+      ],
+      "passed": false
+    },
+    {
+      "case": "cancel",
+      "expected": "sandbox_cancelled",
+      "budget": {
+        "cpuSeconds": 6,
+        "memoryMb": 192,
+        "maxToolCalls": 1
+      },
+      "actual": "sandbox_tool_failed",
+      "cancel_thread_finished": true,
+      "elapsed_seconds": 0.260492404922843,
+      "kernel": [
+        {
+          "name": "run-1164f684de494f8eaaec064db19bb49f",
+          "cpu.max": "100000 100000\n",
+          "cpu.stat": "usage_usec 10074\nuser_usec 6044\nsystem_usec 4029\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+          "memory.max": "201326592\n",
+          "memory.swap.max": "0\n",
+          "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+          "memory.peak": "1449984\n",
+          "pids.max": "16\n",
+          "pids.events": "max 0\n",
+          "cgroup.events": "populated 0\nfrozen 0\n",
+          "removed": true
+        }
+      ],
+      "synthetic_diagnostics": [
+        "",
+        "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted\n"
+      ],
+      "passed": false
+    }
+  ],
+  "sourceSha256": "83019789937a129d21cd3ab82270bad49d8d862ceb154f7f22e15887c6a54dd2",
+  "LLM_called": false,
+  "production_flags_enabled": false,
+  "preflight": {
+    "ready": true,
+    "backend": "delegated-cgroup-v2+bubblewrap",
+    "network": "deny-all",
+    "tools": [
+      "find_restriction_sites",
+      "pcr_simple"
+    ],
+    "cgroupRoot": "/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service",
+    "bwrap": "/usr/bin/bwrap",
+    "independentDiskQuota": false
+  },
+  "status": "failed",
+  "leftover_run_cgroups": []
+}
