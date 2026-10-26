@@ -1,0 +1,111 @@
+{
+  "schema": "tencent-noproc-r5-r6-evidence-v1",
+  "redaction": "Machine-id binding values are redacted from receipt copies. The source receipts and runner packages remain untouched in outputs. Hash deltas are recorded.",
+  "files": {
+    "approved-run-noproc-r5-result.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-run-noproc-r5-result.json",
+      "sourceSha256": "ce61e52744f99855905c5ad7c9912dab53b88b7db60fa74cabae8d0a7d015824",
+      "copySha256": "a73ab2431da697ff15f53e311d950e2c3e37062c863f49519bbf378e2dd0f473",
+      "redactedMachineIdLocations": [],
+      "normalizedJson": true
+    },
+    "approved-clean-misnamed-noproc-r5-result.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-clean-misnamed-noproc-r5-result.json",
+      "sourceSha256": "f7ef0b69b0e8c4678f7bd438954fc3f6991a0a4150cd77c19f4458ef8daf51f1",
+      "copySha256": "06270f9ee212518d89357b142a32f8d6ecea8cb5d28dea72c40f7e3765d507e9",
+      "redactedMachineIdLocations": [],
+      "normalizedJson": true
+    },
+    "approved-stage-noproc-r6-runner-result.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-stage-noproc-r6-runner-result.json",
+      "sourceSha256": "bfdace1e22f3ab4b94ab87eb663fe4492a9ab851e6e3de4a6f2f71a17bbb0df7",
+      "copySha256": "6b22dc79c268346813fc67b399623d53946ec770a669a0d8fc0ba9a6ed63d75b",
+      "redactedMachineIdLocations": [],
+      "normalizedJson": true
+    },
+    "approved-stage-noproc-r6-stage-result.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-stage-noproc-r6-stage-result.json",
+      "sourceSha256": "29c8d3d5517cd7b0dde3c8ad523596be8cf8726610c3f60210522342cf08ac66",
+      "copySha256": "fa9f7feef4031d98345901e785c87083f7789316f2bba0561474563c6785075f",
+      "redactedMachineIdLocations": [],
+      "normalizedJson": true
+    },
+    "approved-run-noproc-r6-result.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-run-noproc-r6-result.json",
+      "sourceSha256": "8494c72ad3b8a7f25b997f79f0942da7f7c5fb48d2215fba0e85e894ebfdaff1",
+      "copySha256": "80319418fd7aec4756e29613aa68ceb10db781ca06d0ca1053b476e316dd05bf",
+      "redactedMachineIdLocations": [],
+      "normalizedJson": true
+    },
+    "approved-inspect-noproc-r6-result.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-inspect-noproc-r6-result.json",
+      "sourceSha256": "7806d347717b45f192d9e61e9f3816ebc4df27abb70e99e2a0e47869d8e2940c",
+      "copySha256": "12f6fe3cd19a81e2538ca9942004d781a85dc70ce0521b1db7dac16162f45d5f",
+      "redactedMachineIdLocations": [],
+      "normalizedJson": true
+    },
+    "runner-transfer-manifest.json": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-noproc-r6\\runner-transfer-manifest.json",
+      "sourceSha256": "c5d6dddebcc6add505a24d7bef783e772f0992573cb384012348d83e9759b7cd",
+      "copySha256": "c5d6dddebcc6add505a24d7bef783e772f0992573cb384012348d83e9759b7cd",
+      "redactedMachineIdLocations": [],
+      "copiedByteIdentically": true
+    },
+    "test_profile_paths.py": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-noproc-r6\\test_profile_paths.py",
+      "sourceSha256": "e682fae2b290e31391e18ebfa29e81efb101ed57b637549ab9a9cd0da7a103b2",
+      "copySha256": "e682fae2b290e31391e18ebfa29e81efb101ed57b637549ab9a9cd0da7a103b2",
+      "redactedMachineIdLocations": [],
+      "copiedByteIdentically": true
+    },
+    "r5-r6-status.json": {
+      "source": "generated from sanitized receipts and r5/r6 local package hashes",
+      "sourceSha256": null,
+      "copySha256": "2b2d093d13d2fc0e38ebcb3fdf2e940b43115fdf8033960e3aedbce201ef2e25",
+      "redactedMachineIdLocations": []
+    },
+    "approved-production-check-after-noproc-r6-result.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\approved-production-check-after-noproc-r6-result.json",
+      "sourceSha256": "7af0bd0a5020cf14f7c2678069d791ed01ea228b8b4c7c1b5a9e1b1516e52400",
+      "copySha256": "799e8089bea44c304a3dfbd44cc835d1d352be5483876ece72933cb1b7f57966",
+      "redactedMachineIdLocations": [],
+      "normalizedJson": true
+    },
+    "noproc-r6-public-health.json": {
+      "source": "E:\\ResDomain\\outputs\\biomni-isolation-review-20261026\\noproc-r6-public-health.json",
+      "sourceSha256": "6b5f4de67fd02780320ec2dd88fccc62e2b21ad050d4a0e98d54a497854ca72e",
+      "copySha256": "84de8e22509fd6882a15727c5cb95c7c27280811619179361935a958444e2370",
+      "redactedMachineIdLocations": [],
+      "normalizedJson": true
+    },
+    "validation.json": {
+      "source": "E:\\ResDomain\\outputs\\noproc-independent-validation\\validation.json",
+      "sourceSha256": "3fbeb17f267ae7cc3782195d0441bff0ba92aa569e60fc9c6af209140845a981",
+      "copySha256": "52106f8a155012764fd4f08379e0eba191de8940d0e175bcc75bcb6ad867daa4",
+      "redactedMachineIdLocations": [],
+      "normalizedJson": true
+    },
+    "validate_r6_receipts.py": {
+      "source": "E:\\ResDomain\\outputs\\noproc-independent-validation\\validate_r6_receipts.py",
+      "sourceSha256": "8d6f93e933ad61125f152af95ec8b1d88761a99df0667ac45cacfc634dd31f42",
+      "copySha256": "8d6f93e933ad61125f152af95ec8b1d88761a99df0667ac45cacfc634dd31f42",
+      "redactedMachineIdLocations": [],
+      "copiedByteIdentically": true,
+      "environmentNote": "Uses fixed E:/ResDomain/outputs receipt and source-lock paths; those source inputs remain outside this repository."
+    },
+    "r6-source/probe.py": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-noproc-r6\\probe.py",
+      "sourceSha256": "9886e45ff2982653f87f0e81f52d1c34d4dac52af2d1fc397db58710e62c8c3f",
+      "copySha256": "9886e45ff2982653f87f0e81f52d1c34d4dac52af2d1fc397db58710e62c8c3f",
+      "copiedByteIdentically": true,
+      "scope": "non-deployment diagnostic source; manifest references unchanged snapshot files not copied here"
+    },
+    "r6-source/source-manifest.json": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-noproc-r6\\source-manifest.json",
+      "sourceSha256": "d9861023a1e3b35e3b354d19b41c6e989b7d2624ae73e841a93155f73ac080c9",
+      "copySha256": "d9861023a1e3b35e3b354d19b41c6e989b7d2624ae73e841a93155f73ac080c9",
+      "copiedByteIdentically": true,
+      "scope": "non-deployment diagnostic source; manifest references unchanged snapshot files not copied here"
+    }
+  }
+}

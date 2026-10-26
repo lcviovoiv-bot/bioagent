@@ -1,0 +1,7 @@
+{
+  "InvocationId": "inv-wad9w60kmv",
+  "RequestId": "063ef46c-5a86-4b35-ada0-8d892bf39be1",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "output": "{\"productionCheckoutHead\": \"12c8a97ce86301ca165bd595ad12111bfcb3ea3a\", \"trackedDirty\": false, \"buildId\": \"Msqnju_LRI03hGeMsapzx\", \"buildIdIndependentlyBoundToCommit\": false, \"deploymentPerformedByThisCheck\": false}\n"
+}

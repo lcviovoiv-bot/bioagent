@@ -1,0 +1,17 @@
+{
+  "runnerDirectory": "/opt/biogenius-isolation-check-c0465ef9-noproc-runner-r6",
+  "stageDirectory": "/opt/biogenius-isolation-check-c0465ef9-noproc-staging-r6",
+  "entryPoint": "run-once.py",
+  "files": {
+    "runtime.py": "05790238e6a485d63b03fc1a917ecb56b81438e4127605c152bf8f806559c1fc",
+    "transaction.py": "a98514a5ff39280ca35fa679dbf4c8b282b1f0d6a34256aabb5db7aac1d7e89d",
+    "start-check.py": "fc8d1c3948c0933d664fb0cc8bd039260f237b18d4579a1d30d5fd3394ea1885",
+    "unload-profile.py": "922d40db62ff9b74196f44e3dfed63ea16e415907ac9d8d539279b5fddae1d09",
+    "run-once.py": "d9d636361f0a105a138f669217de4ac8b857324fed667271a446e366b0a70ba8"
+  },
+  "stageFiles": {
+    "probe.py": "9886e45ff2982653f87f0e81f52d1c34d4dac52af2d1fc397db58710e62c8c3f",
+    "source-manifest.json": "d9861023a1e3b35e3b354d19b41c6e989b7d2624ae73e841a93155f73ac080c9",
+    "biogenius-isocheck-c0465ef9.profile": "3329c3c6274e6508da9bb0f93dff90edfe6ed54147ad9210ad429088ef65a1fd"
+  }
+}
