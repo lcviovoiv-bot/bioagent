@@ -202,6 +202,7 @@ export class RunEventClient {
       // Clean close without a terminal event: the server deadline expired for a
       // still-running run — resume from the cursor.
       this.scheduleReconnect();
+      return;
     }
   }
 

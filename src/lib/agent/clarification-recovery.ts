@@ -100,11 +100,12 @@ async function ensureResultPlansBound(input: {
 }
 
 function recoveredFromRecord(record: CardRecord, records: CardRecord[]): RecoveryResult {
+  if (!record.record.outcome) return { kind: "not_recoverable", reason: "result_not_persisted" };
   const later = records.slice(records.indexOf(record) + 1);
   return {
     kind: "recovered",
-    reply: record.record.outcome?.reply ?? "",
-    cards: record.record.outcome?.cards ?? [],
+    reply: record.record.outcome.reply,
+    cards: record.record.outcome.cards,
     state: toClarificationState(record, later),
   };
 }
@@ -224,7 +225,7 @@ export async function recoverClarificationIfComplete(input: {
     expectedPayload: record.rawPayload,
     submissionId: input.submissionId,
     canonicalHash: input.canonicalHash,
-    answers: stored.answers ?? [],
+    answers: stored.answers,
     reply: result.reply,
     cards: result.cards,
   });
