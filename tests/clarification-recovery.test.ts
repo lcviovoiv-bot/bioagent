@@ -36,7 +36,12 @@ let otherConversationId = "";
 type ChatBody = { query?: string; conversationId?: string; clarification?: unknown; mode?: string };
 
 function submission(cardId: string, submissionId = "attempt-1", optionId = "counts") {
-  return { cardId, submissionId, answers: [{ questionId: "data_source", optionIds: [optionId] }] };
+  return { cardId, submissionId, answers: [
+    { questionId: "data_source", optionIds: [optionId] },
+    { questionId: "comparison", optionIds: ["two_groups"], text: "treated vs control" },
+    { questionId: "thresholds", optionIds: ["strict"] },
+    { questionId: "deliverables", optionIds: ["qc_heatmap"] },
+  ] };
 }
 
 async function createCardMessage(input: {

@@ -67,7 +67,12 @@ function submission(cardId: string, submissionId = "attempt-1", optionId = "coun
   return {
     cardId,
     submissionId,
-    answers: [{ questionId: "data_source", optionIds: [optionId] }],
+    answers: [
+      { questionId: "data_source", optionIds: [optionId] },
+      { questionId: "comparison", optionIds: ["two_groups"], text: "treated vs control" },
+      { questionId: "thresholds", optionIds: ["strict"] },
+      { questionId: "deliverables", optionIds: ["qc_heatmap"] },
+    ],
   };
 }
 
@@ -125,7 +130,7 @@ describe("clarification claim is exactly-once and idempotent", () => {
     assert.equal(winner.kind, "claimed");
     if (winner.kind !== "claimed") return;
     assert.equal(winner.messageId, messageId);
-    assert.deepEqual(winner.answers, [{ questionId: "data_source", optionIds: ["counts"] }]);
+    assert.deepEqual(winner.answers, submission(cardId).answers);
 
     const completed = await state.completeClarificationSubmission({
       messageId: winner.messageId,
@@ -556,7 +561,7 @@ describe("clarification supersession, expiry and recovery", () => {
       userId: OWNER,
       topic: "rnaseq_generic:counts.tsv",
     });
-    assert.deepEqual(answered.questionIds, ["data_source"]);
+    assert.deepEqual(answered.questionIds, ["data_source", "comparison", "thresholds", "deliverables"]);
     const otherTopic = await state.answeredSlotsForTopic({
       conversationId: conversation.id,
       userId: OWNER,
