@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "aliases": [
+    { "query": "单细胞", "expectedRefId": "scrna-seq-v1" },
+    { "query": "全基因组", "expectedRefId": "wgs-v1" },
+    { "query": "外显子测序", "expectedRefId": "wes-v1" },
+    { "query": "空间转录", "expectedRefId": "spatial-tx-v1" },
+    { "query": "批次校正", "expectedRefId": "sc-batch-v1" }
+  ],
+  "emptyQueries": ["", "   ", "\t\n"],
+  "memorySources": [
+    { "refId": "acceptance-multi", "title": "验收空间邻域", "chunks": ["空间邻域验收 组织切片 细胞位置", "空间邻域验收 空间距离 组织分区"] },
+    { "refId": "acceptance-other", "title": "验收蛋白结构", "chunks": ["蛋白结构 冷冻电镜 分辨率"] }
+  ],
+  "memoryQuery": "空间邻域验收",
+  "intersection": {
+    "lexicalRefs": ["lexical-only", "agreement"],
+    "vectorRefs": ["vector-only", "agreement"],
+    "expectedFirst": "agreement"
+  },
+  "policyComparison": {
+    "description": "Observation only: multiple lower-ranked chunks can beat the best single chunk under cumulative RRF. Product must choose whether multiplicity is evidence or duplicate exposure.",
+    "vectorRefs": ["best-single", "multi", "multi"],
+    "cumulativeOrder": ["multi", "best-single"],
+    "bestChunkOrder": ["best-single", "multi"]
+  }
+}

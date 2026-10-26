@@ -18,6 +18,8 @@ jobs:
     - run: npx tsc --noEmit
     - name: Dynamic clarification wire contract
       run: node node_modules/tsx/dist/cli.mjs --test tests/clarification-contract.test.ts
+    - name: Offline retrieval acceptance (hashed embeddings and memory store)
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/rag-retrieval-acceptance.test.ts
     - name: BioAgent admin console and inherited database isolation
       run: python -B scripts/check-admin-console-isolation.py
     - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/org-audit.test.ts
