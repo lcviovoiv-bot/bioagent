@@ -1,0 +1,32 @@
+{
+  "checks": {
+    "all_non_coefficient_wrapper_text_unchanged": true,
+    "batch_C_UTF8_one_thread_caps": true,
+    "batch_bounded_resources": true,
+    "batch_configuration_id_matches_path": true,
+    "batch_does_not_change_thresholds_or_run_comparator": true,
+    "batch_preflights_R_versions_and_parses_wrapper": true,
+    "batch_run_root_exported": true,
+    "batch_uses_correct_counts_hash": true,
+    "batch_uses_correct_metadata_hash": true,
+    "batch_uses_original_ARM_results_hash": true,
+    "candidate_wrapper_contains_corrected_block_once": true,
+    "frozen_baseline_lf_hash_matches": true,
+    "original_wrapper_contains_expected_block_once": true,
+    "wrapper_hash_matches_job_pin": true
+  },
+  "expected_remote_input_sha256": {
+    "counts": "407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6",
+    "metadata": "c6fa1a18ae2a9686754775b4fcb0f0029f74f4fed2252bb15536515dbc123ecd",
+    "originalArmResults": "4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27",
+    "wrapper": "ecd564ce3b6fd5edf96fa22c18a4ec5847477d397878dc2e3813915de3b25bb7"
+  },
+  "scope": "local static validation only; no R fit or remote execution in this script",
+  "sha256": {
+    "baseline_lf": "49555a5882d27bde961c9e42ef6ffadc10828501a30c066c77ec72d617d054cc",
+    "batch_script": "e086888fb68c2e431e4ea720f850ec63f31d74075b9d306aa6372ed3b541054f",
+    "static_checker": "a419e2bb2da2bd7e9bba0e3599bb0387f37ba47d6a130697ffb8f2cbc045793d",
+    "wrapper": "ecd564ce3b6fd5edf96fa22c18a4ec5847477d397878dc2e3813915de3b25bb7"
+  },
+  "status": "PASS"
+}

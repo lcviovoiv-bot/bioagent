@@ -1,0 +1,13 @@
+{
+  "status": "submitted",
+  "slurmJobId": "6459746",
+  "submissionResponse": "Submitted batch job 6459746",
+  "submittedAtLocal": "2026-10-26T22:13:17.4915564+08:00",
+  "hostAlias": "tianhe",
+  "remoteRunRoot": "/vol8/home/hnyy_lc/airway-stage-capture-arm-82421cab7fb3700c632d",
+  "batchScriptSha256": "e086888fb68c2e431e4ea720f850ec63f31d74075b9d306aa6372ed3b541054f",
+  "wrapperSha256": "ecd564ce3b6fd5edf96fa22c18a4ec5847477d397878dc2e3813915de3b25bb7",
+  "sourceInputManifestSha256": "f5687529d5e62da54384f18e0551e1467e65cb9ae40f0d0f0f4c56cf08507a3a",
+  "testOnlyEstimate": "2026-11-02T01:32:18 using 64 processors on nodes cn6170 in partition ft_test",
+  "submitCommand": "ssh -o BatchMode=yes tianhe: sbatch /vol8/home/hnyy_lc/airway-stage-capture-arm-82421cab7fb3700c632d/stage-capture-arm.sbatch"
+}

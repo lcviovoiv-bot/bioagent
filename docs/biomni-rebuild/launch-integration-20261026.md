@@ -490,3 +490,62 @@ before a later failure are not consistently accounted for; cancellation still
 lacks durable recording of prior known usage. The Biomni ledger has not been reconciled with business
 wallet settlement. These are release blockers, not evidence of zero provider
 cost on failed or cancelled work.
+
+## Subsequent launch acceptance — still not accepted
+
+The user selected the platform-cost policy: existing product charges stay in
+place; model costs are recorded separately and borne by the platform, without
+additional wallet or organization debits. This supersedes the proposed
+provider-cost-to-wallet bridge above. Trusted run/job registration, verified
+token limits/rate snapshots, durable costs and unknown-outcome handling remain
+unfinished; this policy decision is not implementation evidence.
+
+Authenticated production API checks passed login, identity, wallet, project and
+conversation access. A 37-byte synthetic FASTA was uploaded via the direct-file
+endpoint, downloaded with matching SHA-256, refused without authentication, and
+deleted. An initial chunk request for the direct-upload strategy was correctly
+rejected; its empty upload-session record was retained. No scientific task,
+model settlement, payment, browser UI or release deployment was exercised.
+The pre-upload wallet value was not retained, so no before/after balance
+assertion is made.
+
+The checks exposed a production logout defect: a Bearer-authenticated logout
+returned 200 but the same token still resolved a user. Cookie logout revoked
+that test session, confirmed by a subsequent 401. The candidate now uses the
+same credential selector for authentication and logout, preserving header and
+cookie precedence. Five private-database Node22 tests pass, including persisted
+signed tokens and preserving a different session. This does not resolve the
+existing cross-instance signed-token revocation/absent-row policy.
+
+The fixed-tool backend now has an explicit operator-only proc mode, defaulting
+to private proc. The optional directory mode is refused for A1; no automatic
+fallback exists. Before accepting fixed-tool requests the listener runs a
+bounded real EcoRI probe and checks the locked result/provenance. Any execution
+or cleanup failure prevents startup. Static preflight explicitly reports that
+execution is not verified. The 35 Windows sandbox/startup/RPC tests pass, but
+these mocks and local checks are not Linux isolation evidence. No production
+unit, profile, environment or enable flag was changed.
+
+Tencent readback `inv-2adbnmgeb7` found the application and gateway active with
+HTTP 200, about 1.21 GiB available memory on the 2 GiB instance, and no A1 worker
+URL configured. The local Windows machine has about 16 GiB/12 logical CPUs,
+but only about 1–2 GiB free during inspection. WSL status timed out; Docker's
+Linux engine was unavailable with a socket-initialization error. Recovery did
+not move its runtime directory or delete data: active-process guards refused
+both attempts. Local Linux execution remains unverified.
+
+The corrected diagnostic wrapper captures DESeq2 coefficients through
+`coef(dds)` and `coef(dds, SE=TRUE)` without changing the baseline analysis or
+thresholds. Its hashes and inputs were verified before submitting Tianhe job
+**6459746**, requesting 1 CPU, 4 GiB and 15 minutes. It remains **PENDING** in
+the recorded snapshot, with no new numerical result. Strict ARM/x86 comparison
+therefore remains failed. Deployment, same-SHA Linux acceptance, platform-cost
+registration and authenticated scientific completion/rollback remain open.
+
+Receipts, diagnostic inputs and scoped test results are preserved in
+[`release-readiness-r1/`](evidence/launch-integration-20261026/tencent-isolation-check/release-readiness-r1/).
+The receipt identifies the tested files and their hashes against the base
+commit, rather than claiming unrelated concurrent working-tree edits were
+included. Earlier native Python and Node test-worker attempts did not complete;
+the successful runs used bundled Python and direct Node22 `tsx` execution of
+the same `node:test` cases.

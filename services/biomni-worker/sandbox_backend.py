@@ -16,7 +16,7 @@ import subprocess
 import threading
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 
@@ -36,6 +36,9 @@ class SandboxConfig:
     timeout_seconds: int = 30
     output_limit: int = 1_048_576
     bwrap_executable: Path | None = None
+    # Operator configuration for these two source-locked tools only. This is
+    # not an execution-request option or an A1/general-code isolation policy.
+    proc_mode: str = "private"
 
 
 @dataclass
@@ -140,6 +143,7 @@ def _cgroup_root(config: SandboxConfig) -> Path:
 
 def preflight(config: SandboxConfig) -> dict:
     """Inspect, but never alter, the configured delegated cgroup subtree."""
+    _proc_option(config)
     if not 1 <= config.max_pids <= 4096 or not 1 <= config.timeout_seconds <= 3600 or not 1024 <= config.output_limit <= 8_388_608:
         raise SandboxError("sandbox_config_invalid")
     root = _cgroup_root(config)
@@ -163,7 +167,48 @@ def preflight(config: SandboxConfig) -> dict:
     bwrap = _bwrap_executable(config)
     return {"ready": True, "backend": "delegated-cgroup-v2+bubblewrap", "network": "deny-all",
             "tools": sorted(_TOOLS), "cgroupRoot": str(root), "bwrap": bwrap,
-            "independentDiskQuota": False}
+            "independentDiskQuota": False, "procMode": config.proc_mode,
+            "validationScope": "static-configuration", "executionVerified": False}
+
+
+def _proc_option(config: SandboxConfig) -> str:
+    if config.proc_mode == "private":
+        return "--proc"
+    if config.proc_mode == "empty":
+        return "--dir"
+    raise SandboxError("sandbox_proc_mode_invalid")
+
+
+def verify_fixed_tool_startup(config: SandboxConfig) -> dict:
+    """Run a bounded real child before accepting fixed-tool work.
+
+    execute_reviewed returns only after checking child exit and removing its
+    empty cgroup. This probe certifies neither arbitrary A1 code nor disk quota.
+    """
+    preflight(config)
+    probe = replace(config, timeout_seconds=min(config.timeout_seconds, 10),
+                    max_pids=min(config.max_pids, 16))
+    result = execute_reviewed(
+        "find_restriction_sites",
+        {"dna_sequence": "GAATTC", "enzymes": ["EcoRI"], "is_circular": False},
+        {"cpuSeconds": 6, "memoryMb": 192, "maxToolCalls": 1},
+        probe, "startup-" + uuid.uuid4().hex,
+    )
+    try:
+        observed = json.loads(result["text"])
+        locked = json.loads(Path(__file__).with_name("SOURCE.lock.json").read_text(encoding="utf-8"))
+        provenance = observed["provenance"]
+        if (result["status"] != "completed" or result["completed"] is not True
+                or observed["tool"] != "find_restriction_sites"
+                or observed["result"]["restriction_sites"]["EcoRI"]["sites"] != [2]
+                or provenance["execution"] != "reviewed-upstream-function-child"
+                or provenance["sourceSha256"] != locked["files"]["biomni/tool/molecular_biology.py"]):
+            raise ValueError
+    except (ValueError, KeyError, TypeError, OSError):
+        raise SandboxError("sandbox_startup_result_invalid") from None
+    return {"scope": "fixed-reviewed-tool", "procMode": config.proc_mode,
+            "runtimeProbePerformed": True, "runtimeProbePassed": True,
+            "cleanupVerified": True, "independentDiskQuota": False}
 
 
 def _integer(value: Any, low: int, high: int, code: str) -> int:
@@ -296,7 +341,7 @@ def _mount_command(config: SandboxConfig, payload: bytes) -> tuple[list[str], by
              "--ro-bind", str(_safe_path(source / "biomni/tool/molecular_biology.py")), "/app/upstream/biomni/biomni/tool/molecular_biology.py",
              "--ro-bind", str(worker / "reviewed_tool.py"), "/app/services/biomni-worker/reviewed_tool.py",
              "--ro-bind", str(worker / "SOURCE.lock.json"), "/app/services/biomni-worker/SOURCE.lock.json",
-             "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", "/work",
+             _proc_option(config), "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", "/work",
              "--chdir", "/work", "--", "/runtime/" + rel_python.as_posix(), "-I", "-B",
              "/app/services/biomni-worker/reviewed_tool.py"]
     return args, b""
