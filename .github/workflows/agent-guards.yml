@@ -44,7 +44,7 @@ jobs:
     - name: WB1A dynamic clarification boundary + policy regression
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/chat-clarification-dynamic-boundary.test.ts tests/dialogue-policy.test.ts
     - name: WB1B active clarification component contract (.tsx)
-      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/biomni-active-clarification.test.tsx tests/clarification-card-lifecycle.test.tsx
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/biomni-active-clarification.test.tsx tests/clarification-card-lifecycle.test.tsx tests/clarification-message-order.test.tsx
     - name: Clarification claim and durable recovery regression
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/clarification-state.test.ts tests/clarification-recovery.test.ts
     - name: WB3A notifications API
