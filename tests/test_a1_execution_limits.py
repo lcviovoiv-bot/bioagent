@@ -5,19 +5,22 @@ locked ``biomni.agent.A1`` choke point ``run_with_timeout``) and the worker RPC
 boundary in ``rpc_server.py``. Standard library only; no Biomni dependencies and no
 network access.
 
-Two capabilities stay fail-closed in ``rpc_server.py``:
+Two capabilities are gated in ``rpc_server.py``:
 
-- ``A1_TOOL_CALL_COUNTER_SUPPORTED`` is False until the hook is verified against the
-  real A1 on the restricted Linux runtime (never a Windows fixture).
-- ``A1_PROCESS_TREE_EXIT_PROVEN`` is False because a descendant that calls ``setsid()``
-  escapes the executor process group (demonstrated by the POSIX-only counterexample
-  below); whole-tree exit needs a cgroup-scoped kill that is not configured here.
+- ``A1_TOOL_CALL_COUNTER_SUPPORTED`` is True: the counting hook has been verified
+  against the real locked A1 on the restricted Linux runtime (Tianhe cn6162),
+  never a Windows fixture (see scripts/biomni-audit/verify_a1_tool_counter.py).
+- ``A1_PROCESS_TREE_EXIT_PROVEN`` remains False pending full deployed acceptance.
+  The namespace tests below measure process-tree behavior only; they do not
+  establish per-run memory/CPU limits, network isolation or broker acceptance.
 """
 from __future__ import annotations
 
 import importlib.util
 import json
 import os
+import select
+import shutil
 import signal
 import subprocess
 import sys
@@ -265,63 +268,137 @@ class PreflightBlockedCodeTests(unittest.TestCase):
 
 @unittest.skipUnless(os.name == "posix", "requires POSIX fork/setsid/killpg")
 class DescendantSurvivalCounterexampleTests(unittest.TestCase):
-    """Demonstrate that killpg on the executor process group does not guarantee
-    whole-tree exit: a grandchild that calls setsid() escapes the group and
-    survives. This is the reason A1_PROCESS_TREE_EXIT_PROVEN stays False."""
+    """A setsid descendant outlives its original process group.
 
-    HELPER = (
+    A pipe writer held only by the detached descendant is the liveness witness;
+    this test never reads or signals a PID from a child namespace.
+    """
+
+    def test_grandchild_survives_killpg(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="biomni-descendant-"):
+            read_fd, write_fd = os.pipe()
+            os.set_inheritable(write_fd, True)
+            child = subprocess.Popen(
+                [sys.executable, "-c", _pipe_witness_helper(2), str(write_fd)],
+                start_new_session=True, pass_fds=(write_fd,),
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            os.close(write_fd)
+            try:
+                self.assertTrue(_pipe_has_data(read_fd, b"R", timeout=5), "setsid descendant did not start")
+                os.killpg(child.pid, signal.SIGKILL)
+                child.wait(timeout=5)
+                readable, _, _ = select.select([read_fd], [], [], 0.2)
+                self.assertFalse(readable, "pipe should remain open while escaped descendant lives")
+                self.assertTrue(_pipe_eof(read_fd, timeout=4), "escaped descendant did not close its pipe")
+            finally:
+                _stop_owned_group(child)
+                _pipe_eof(read_fd, timeout=3)
+                os.close(read_fd)
+
+
+@unittest.skipUnless(os.name == "posix" and shutil.which("unshare"), "requires POSIX + unshare(1)")
+class PidNamespaceWholeTreeExitTests(unittest.TestCase):
+    """Check unprivileged PID namespace cleanup with a pipe-lifetime witness."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        # Probe the actual user+PID+mount namespace flags before running the
+        # lifecycle assertion. Treat only known kernel permission refusals as
+        # unavailable; unexpected errors are failures, not silent skips.
+        try:
+            probe = subprocess.run(
+                [*rpc._A1_UNSHARE_ARGV, sys.executable, "-c", "pass"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                text=True, timeout=5, check=False,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise AssertionError("unshare preflight timed out") from error
+        if probe.returncode != 0 and _unshare_denial(probe.stderr):
+            raise unittest.SkipTest(f"unprivileged user namespace unavailable: {probe.stderr.strip()}")
+        if probe.returncode != 0:
+            raise AssertionError(f"unshare preflight failed unexpectedly: {probe.stderr.strip()}")
+
+    def test_escaped_grandchild_reaped_by_pid_namespace_teardown(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="biomni-pidns-"):
+            read_fd, write_fd = os.pipe()
+            os.set_inheritable(write_fd, True)
+            argv = [*rpc._A1_UNSHARE_ARGV, sys.executable, "-c", _pipe_witness_helper(5), str(write_fd)]
+            child = subprocess.Popen(
+                argv, start_new_session=True, pass_fds=(write_fd,),
+                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            )
+            os.close(write_fd)
+            try:
+                started = _pipe_has_data(read_fd, b"R", timeout=5)
+                if not started:
+                    child.wait(timeout=2)
+                    stderr = child.stderr.read().decode("utf-8", "replace") if child.stderr else ""
+                    if child.returncode != 0 and _unshare_denial(stderr):
+                        self.skipTest("unprivileged user namespace is unavailable")
+                    self.fail(f"setsid descendant did not start; status={child.returncode}")
+                os.killpg(child.pid, signal.SIGKILL)
+                child.wait(timeout=5)
+                self.assertTrue(_pipe_eof(read_fd, timeout=3), "namespace teardown did not close the descendant pipe")
+            finally:
+                _stop_owned_group(child)
+                # On assertion failure the child exits by its own bounded timeout.
+                _pipe_eof(read_fd, timeout=6)
+                os.close(read_fd)
+                if child.stderr is not None:
+                    child.stderr.close()
+
+
+def _pipe_witness_helper(timeout: int) -> str:
+    return (
         "import os, sys, time\n"
-        "pidfile = sys.argv[1]\n"
+        "fd = int(sys.argv[1])\n"
         "pid = os.fork()\n"
         "if pid == 0:\n"
         "    os.setsid()\n"
-        "    with open(pidfile, 'w') as f:\n"
-        "        f.write(str(os.getpid()))\n"
-        "    time.sleep(60)\n"
+        "    os.write(fd, b'R')\n"
+        f"    time.sleep({timeout})\n"
+        "    os.close(fd)\n"
         "    os._exit(0)\n"
         "else:\n"
+        "    os.close(fd)\n"
         "    time.sleep(60)\n"
         "    os._exit(0)\n"
     )
 
-    def test_grandchild_survives_killpg(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="biomni-descendant-") as temp:
-            pidfile = Path(temp) / "grandchild.pid"
-            child = subprocess.Popen(
-                [sys.executable, "-c", self.HELPER, str(pidfile)],
-                start_new_session=True,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            try:
-                deadline = time.time() + 10
-                while not pidfile.exists() and time.time() < deadline:
-                    time.sleep(0.05)
-                self.assertTrue(pidfile.exists(), "grandchild did not start")
-                grandchild_pid = int(pidfile.read_text().strip())
-                # Kill the whole executor process group (the rpc_server primitive).
-                os.killpg(child.pid, signal.SIGKILL)
-                child.wait(timeout=5)
-                # The escaped grandchild must still be alive, proving killpg alone
-                # cannot enforce whole-tree termination.
-                try:
-                    os.kill(grandchild_pid, 0)
-                    survived = True
-                except OSError:
-                    survived = False
-                self.assertTrue(survived, "grandchild should survive killpg after setsid()")
-            finally:
-                for target in (child,):
-                    try:
-                        os.killpg(target.pid, signal.SIGKILL)
-                    except OSError:
-                        pass
-                if pidfile.exists():
-                    try:
-                        os.kill(int(pidfile.read_text().strip()), signal.SIGKILL)
-                    except (OSError, ValueError):
-                        pass
 
+def _pipe_has_data(fd: int, expected: bytes, timeout: float) -> bool:
+    readable, _, _ = select.select([fd], [], [], timeout)
+    return bool(readable and os.read(fd, len(expected)) == expected)
+
+
+def _pipe_eof(fd: int, timeout: float) -> bool:
+    deadline = time.monotonic() + timeout
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        readable, _, _ = select.select([fd], [], [], remaining)
+        if not readable:
+            return False
+        if os.read(fd, 1) == b"":
+            return True
+
+
+def _stop_owned_group(child: subprocess.Popen) -> None:
+    if child.poll() is None:
+        try:
+            os.killpg(child.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        child.wait(timeout=5)
+
+
+def _unshare_denial(stderr: str) -> bool:
+    value = stderr.lower()
+    return any(message in value for message in (
+        "operation not permitted", "permission denied", "user namespaces are disabled",
+    ))
 
 if __name__ == "__main__":
     unittest.main()
