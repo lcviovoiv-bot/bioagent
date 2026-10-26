@@ -57,6 +57,7 @@ import {
   type ModelTier,
 } from "@/components/workbench/biomni/overlays";
 import type { AnchorBox } from "@/components/workbench/biomni/shell";
+import { FilePreview } from "@/components/workbench/biomni/FilePreview";
 import { useI18n } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 
@@ -409,10 +410,12 @@ function ResultsList({
   files,
   userId,
   onDelete,
+  onPreview,
 }: {
   files: ResultFile[];
   userId: string;
   onDelete: (f: ResultFile) => void;
+  onPreview: (f: ResultFile) => void;
 }) {
   const { t } = useI18n();
   return (
@@ -424,7 +427,14 @@ function ResultsList({
             className="group flex min-w-0 items-center gap-2 rounded px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted/50"
           >
             <FileText className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate">{f.name}</span>
+            <button
+              type="button"
+              onClick={() => onPreview(f)}
+              title={t("common.preview", { name: f.name })}
+              className="min-w-0 flex-1 truncate text-left transition-colors hover:text-primary"
+            >
+              {f.name}
+            </button>
             <span className="flex-shrink-0 text-xs text-muted-foreground group-hover:hidden">
               {f.time}
             </span>
@@ -500,10 +510,12 @@ function ResultsColumns({
   files,
   userId,
   onDelete,
+  onPreview,
 }: {
   files: ResultFile[];
   userId: string;
   onDelete: (f: ResultFile) => void;
+  onPreview: (f: ResultFile) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const { t } = useI18n();
@@ -597,9 +609,14 @@ function ResultsColumns({
                 className="group flex min-w-0 items-center gap-1.5 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/50"
               >
                 <FileText className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate" title={f.name}>
+                <button
+                  type="button"
+                  onClick={() => onPreview(f)}
+                  title={t("common.preview", { name: f.name })}
+                  className="min-w-0 flex-1 truncate text-left transition-colors hover:text-primary"
+                >
                   {f.name}
-                </span>
+                </button>
                 <FileAction
                   label={t("panel.downloadFile", { name: f.name })}
                   userId={userId}
@@ -717,6 +734,7 @@ function DockPanel({
   userId,
   empty,
   onDeleteFile,
+  onPreviewFile,
   onClose,
 }: {
   index: number;
@@ -725,6 +743,7 @@ function DockPanel({
   userId: string;
   empty: { titleKey: MessageKey; hintKey: MessageKey };
   onDeleteFile: (f: ResultFile) => void;
+  onPreviewFile: (f: ResultFile) => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -734,6 +753,8 @@ function DockPanel({
   const [filter, setFilter] = useState("");
   const [sortAsc, setSortAsc] = useState(false);
   const [view, setView] = useState<"list" | "columns">("columns");
+  /** 标题栏下箭头：最小化到只剩标题条 */
+  const [collapsed, setCollapsed] = useState(false);
   const isResults = panelKey === "results";
 
   // 计算标题旁的「?」说明浮层与「通知」静音开关
@@ -773,7 +794,7 @@ function DockPanel({
 
   return (
     <>
-      {!first && (
+      {!first && !collapsed && (
         <HResizer
           label={t("panel.resizeArea", { label })}
           dragging={drag.active}
@@ -784,12 +805,25 @@ function DockPanel({
       <div
         className={cn(
           "flex min-h-0 flex-col overflow-hidden",
-          first ? "flex-1" : "flex-shrink-0",
+          collapsed
+            ? "shrink-0"
+            : first
+              ? "flex-1"
+              : "shrink",
+          !collapsed && "min-h-[110px]",
         )}
-        style={first ? undefined : { height: drag.height }}
+        style={
+          collapsed
+            ? { height: 40 }
+            : first
+              ? undefined
+              : { height: Math.max(drag.height, 110) }
+        }
       >
         <SectionBar
           title={label}
+          collapsed={collapsed}
+          onToggle={() => setCollapsed((v) => !v)}
           right={
             <>
               {isResults && (
@@ -847,29 +881,43 @@ function DockPanel({
             </>
           }
         />
-        {isResults && (
-          <ResultsToolbar
-            filter={filter}
-            onFilter={setFilter}
-            sortAsc={sortAsc}
-            onToggleSort={() => setSortAsc((v) => !v)}
-            count={shown.length}
-            view={view}
-            onView={setView}
-          />
-        )}
-        {panelKey === "compute" ? (
-          <ComputePanelBody />
-        ) : isResults ? (
-          shown.length === 0 ? (
-            <EmptyBox title={t(empty.titleKey)} hint={t(empty.hintKey)} />
-          ) : view === "columns" ? (
-            <ResultsColumns files={shown} userId={userId} onDelete={onDeleteFile} />
-          ) : (
-            <ResultsList files={shown} userId={userId} onDelete={onDeleteFile} />
-          )
-        ) : (
-          <EmptyBox title={t(empty.titleKey)} hint={t(empty.hintKey)} />
+        {!collapsed && (
+          <>
+            {isResults && (
+              <ResultsToolbar
+                filter={filter}
+                onFilter={setFilter}
+                sortAsc={sortAsc}
+                onToggleSort={() => setSortAsc((v) => !v)}
+                count={shown.length}
+                view={view}
+                onView={setView}
+              />
+            )}
+            {panelKey === "compute" ? (
+              <ComputePanelBody />
+            ) : isResults ? (
+              shown.length === 0 ? (
+                <EmptyBox title={t(empty.titleKey)} hint={t(empty.hintKey)} />
+              ) : view === "columns" ? (
+                <ResultsColumns
+                  files={shown}
+                  userId={userId}
+                  onDelete={onDeleteFile}
+                  onPreview={onPreviewFile}
+                />
+              ) : (
+                <ResultsList
+                  files={shown}
+                  userId={userId}
+                  onDelete={onDeleteFile}
+                  onPreview={onPreviewFile}
+                />
+              )
+            ) : (
+              <EmptyBox title={t(empty.titleKey)} hint={t(empty.hintKey)} />
+            )}
+          </>
         )}
       </div>
       {helpAnchor && <ComputeHelpPopover anchor={helpAnchor} onClose={() => setHelpAnchor(null)} />}
@@ -1131,6 +1179,8 @@ export function ChatView({
     notes: false,
   });
   const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
+  /** 结果区点文件 → 中间列的文件预览面板 */
+  const [previewFile, setPreviewFile] = useState<ResultFile | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   // 澄清提交：进行中/错误 + 会话隔离守卫。
@@ -1404,10 +1454,19 @@ export function ChatView({
             followups={FOLLOWUPS.map((k) => t(k))}
             onFilesChanged={loadFiles}
           />
+
+          {/* 文件预览：覆盖中间列，左右两侧面板保持可见 */}
+          {previewFile && (
+            <FilePreview
+              file={previewFile}
+              userId={userId}
+              onClose={() => setPreviewFile(null)}
+            />
+          )}
         </div>
 
         {openPanels.length > 0 && (
-          <div className="hidden w-[30%] min-w-[250px] shrink-0 flex-col overflow-hidden border-l border-border bg-background lg:flex">
+          <div className="hidden w-[30%] min-w-[250px] shrink-0 flex-col overflow-y-auto border-l border-border bg-background lg:flex">
             {openPanels.map((p, i) => (
               <DockPanel
                 key={p.key}
@@ -1417,6 +1476,7 @@ export function ChatView({
                 userId={userId}
                 empty={PANEL_EMPTY[p.key]}
                 onDeleteFile={(f) => void deleteFile(f)}
+                onPreviewFile={setPreviewFile}
                 onClose={() => setPanels((v) => ({ ...v, [p.key]: false }))}
               />
             ))}

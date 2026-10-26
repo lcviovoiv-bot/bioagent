@@ -157,6 +157,11 @@ const zh = {
   "panel.columnsView": "分栏视图",
   "panel.downloadFile": "下载 {name}",
   "panel.deleteFile": "删除 {name}",
+  "panel.closePreview": "关闭预览",
+  "panel.annotate": "编辑图形",
+  "panel.annotateDone": "完成",
+  "panel.annotateHint": "点击标签或图形可修改其内容，拖动可调整位置；完成后点「完成」返回预览。",
+  "panel.previewUnsupported": "该文件类型暂不支持预览，可下载后查看。",
 
   /* ---------------- 计算 ---------------- */
   "compute.machines": "机器",
@@ -387,6 +392,11 @@ const en: Record<MessageKey, string> = {
   "panel.columnsView": "Columns view",
   "panel.downloadFile": "Download {name}",
   "panel.deleteFile": "Delete {name}",
+  "panel.closePreview": "Close preview",
+  "panel.annotate": "Edit figure",
+  "panel.annotateDone": "Done",
+  "panel.annotateHint": "Click a label or shape to change it, or drag it to move it. Click Done to return to the preview.",
+  "panel.previewUnsupported": "This file type cannot be previewed yet — download it to open locally.",
 
   "compute.machines": "Machines",
   "compute.background": "Background",
