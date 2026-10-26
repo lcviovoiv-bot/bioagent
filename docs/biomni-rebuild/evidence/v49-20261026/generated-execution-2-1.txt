@@ -1,0 +1,128 @@
+#!R
+cat("=== STEP 1: verify inputs and runtime ===\n")
+counts_path <- "/inputs/f_cmvozf8f20006wqwxnx6rbkcm"
+meta_path   <- "/inputs/f_cmvozf8g80008wqwxaeo9jfm5"
+stopifnot(file.exists(counts_path), file.exists(meta_path))
+
+sha <- function(p) {
+  out <- system2("sha256sum", p, stdout = TRUE)
+  strsplit(out, "[[:space:]]+")[[1]][1]
+}
+cat("counts sha256:", sha(counts_path), "\n")
+cat("meta   sha256:", sha(meta_path), "\n")
+cat("expected counts:", "407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6", "\n")
+cat("expected meta  :", "c6fa1a18ae2a9686754775b4fcb0f0029f74f4fed2252bb15536515dbc123ecd", "\n")
+
+rs <- Sys.getenv("BIOMNI_RSCRIPT", unset = NA)
+cat("BIOMNI_RSCRIPT:", rs, "\n")
+cat("R version:", R.version.string, "\n")
+
+suppressPackageStartupMessages({
+  library(DESeq2)
+  library(apeglm)
+})
+cat("DESeq2 version:", as.character(packageVersion("DESeq2")), "\n")
+cat("apeglm version:", as.character(packageVersion("apeglm")), "\n")
+
+cat("\n=== STEP 2: read inputs and build metadata ===\n")
+counts <- read.delim(counts_path, row.names = 1, check.names = FALSE)
+meta   <- read.delim(meta_path, stringsAsFactors = FALSE)
+cat("counts dim:", dim(counts), "\n")
+cat("meta dim:", dim(meta), "\n")
+cat("meta columns:", paste(colnames(meta), collapse = ", "), "\n")
+print(meta)
+
+meta$dex <- ifelse(meta$group == "control", "untrt",
+             ifelse(meta$group == "treated", "trt", NA))
+stopifnot(!any(is.na(meta$dex)))
+meta$dex <- factor(meta$dex, levels = c("untrt", "trt"))
+meta$cell <- factor(meta$celltype)
+
+rownames(meta) <- meta$sample
+counts <- counts[, meta$sample, drop = FALSE]
+cat("aligned counts dim:", dim(counts), "\n")
+cat("dex levels:", paste(levels(meta$dex), collapse = ", "), "\n")
+cat("cell levels:", paste(levels(meta$cell), collapse = ", "), "\n")
+
+cat("\n=== STEP 3: DESeq2 Wald analysis (~ cell + dex) ===\n")
+dds <- DESeqDataSetFromMatrix(countData = counts,
+                              colData   = meta,
+                              design    = ~ cell + dex)
+dds <- DESeq(dds)
+res <- results(dds, alpha = 0.05)
+cat("results dim:", dim(res), "\n")
+print(head(res))
+
+cat("\n=== STEP 4: apeglm shrinkage on dex_trt_vs_untrt ===\n")
+coef_name <- "dex_trt_vs_untrt"
+stopifnot(coef_name %in% resultsNames(dds))
+res_shr <- lfcShrink(dds, coef = coef_name, type = "apeglm", res = res)
+
+full <- data.frame(
+  gene_id         = rownames(res),
+  baseMean        = res$baseMean,
+  log2FoldChange  = res_shr$log2FoldChange,
+  lfcSE           = res_shr$lfcSE,
+  stat            = res$stat,
+  pvalue          = res$pvalue,
+  padj            = res$padj,
+  stringsAsFactors = FALSE
+)
+cat("full table rows:", nrow(full), "\n")
+dir.create("/work", showWarnings = FALSE)
+write.table(full, "/work/airway_results.tsv",
+            sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+cat("wrote airway_results.tsv\n")
+
+cat("\n=== STEP 5: significant subset (padj<0.05 & |lfc|>1) ===\n")
+sig <- full[!is.na(full$padj) & full$padj < 0.05 &
+            !is.na(full$log2FoldChange) & abs(full$log2FoldChange) > 1, , drop = FALSE]
+cat("significant genes observed:", nrow(sig), "\n")
+write.table(sig, "/work/airway_significant.tsv",
+            sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+cat("wrote airway_significant.tsv\n")
+
+cat("\n=== STEP 6: rlog + PCA (blind=FALSE) ===\n")
+rld <- rlog(dds, blind = FALSE)
+mat <- assay(rld)
+pca <- prcomp(t(mat))
+pca_df <- data.frame(
+  sample = rownames(pca$x),
+  PC1 = pca$x[, 1],
+  PC2 = pca$x[, 2],
+  dex = meta[rownames(pca$x), "dex"],
+  cell = meta[rownames(pca$x), "cell"],
+  stringsAsFactors = FALSE
+)
+cat("PCA rows:", nrow(pca_df), "\n")
+print(pca_df)
+write.table(pca_df, "/work/airway_pca.tsv",
+            sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+cat("wrote airway_pca.tsv\n")
+cat("PC1 var explained:", round(100 * summary(pca)$importance[2,1], 2), "%\n")
+cat("PC2 var explained:", round(100 * summary(pca)$importance[2,2], 2), "%\n")
+
+cat("\n=== STEP 7: session info ===\n")
+sink("/work/airway_session.txt")
+cat("Airway DESeq2 analysis session details\n")
+cat("======================================\n")
+cat("Date:", as.character(Sys.time()), "\n")
+cat("R version:", R.version.string, "\n")
+cat("BIOMNI_RSCRIPT:", rs, "\n")
+cat("DESeq2 version:", as.character(packageVersion("DESeq2")), "\n")
+cat("apeglm version:", as.character(packageVersion("apeglm")), "\n")
+cat("Design: ~ cell + dex; reference dex = untrt; contrast = dex trt vs untrt\n")
+cat("Wald alpha = 0.05; apeglm shrinkage coef = dex_trt_vs_untrt\n")
+cat("rlog blind = FALSE; PCA on t(assay(rlog))\n")
+cat("Genes retained in full results:", nrow(full), "\n")
+cat("Significant subset (padj<0.05 & |lfc|>1):", nrow(sig), "\n")
+cat("\n--- sessionInfo() ---\n")
+print(sessionInfo())
+sink()
+cat("wrote airway_session.txt\n")
+
+cat("\n=== FILE CHECK ===\n")
+for (f in c("airway_results.tsv","airway_significant.tsv","airway_pca.tsv","airway_session.txt")) {
+  p <- file.path("/work", f)
+  cat(f, "exists:", file.exists(p), "size:", file.info(p)$size, "\n")
+}

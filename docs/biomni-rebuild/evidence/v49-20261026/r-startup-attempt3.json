@@ -1,0 +1,11 @@
+{
+  "scope": "real_isolated_r_startup",
+  "providerCalled": false,
+  "status": "failed",
+  "output": "During startup - Warning messages:\n1: package \u2018utils\u2019 in options(\"defaultPackages\") was not found \n2: package \u2018stats\u2019 in options(\"defaultPackages\") was not found \nError: package or namespace load failed for \u2018utils\u2019:\n .onLoad failed in loadNamespace() for 'utils', details:\n  call: system(paste(which, shQuote(names[i])), intern = TRUE, ignore.stderr = TRUE)\n  error: error in running command\nError: package \u2018utils\u2019 could not be loaded\nExecution halted\n\n[exit status 1]",
+  "memory.peak": "59719680\n",
+  "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
+  "cpu.stat": "usage_usec 207478\nuser_usec 150174\nsystem_usec 57303\ncore_sched.force_idle_usec 0\nnr_periods 3\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+  "pids.peak": "8\n",
+  "leftoverCgroups": []
+}

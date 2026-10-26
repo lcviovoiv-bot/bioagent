@@ -163,10 +163,14 @@ def _run_python(code: str, namespace: dict[str, Any]) -> str:
     return _clean_text("".join((stdout.getvalue(), stderr.getvalue(), error)))
 
 
-def _run_external(argv: list[str], code: str) -> str:
+def _run_external(argv: list[str], code: str, *, r_runtime: bool = False, rscript: str | None = None) -> str:
     process = None
     try:
-        process = subprocess.Popen(argv + [code], cwd="/work", env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TMPDIR": "/tmp"},
+        env = {"PATH": "/r-runtime/bin:/usr/bin:/bin" if r_runtime else "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TMPDIR": "/tmp",
+               "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
+        if rscript:
+            env['BIOMNI_RSCRIPT'] = rscript
+        process = subprocess.Popen(argv + [code], cwd="/work", env=env,
                                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    close_fds=True)
         # Drain to EOF to avoid pipe deadlock, but retain only a bounded prefix.
@@ -205,9 +209,9 @@ def _request(line: bytes, namespace: dict[str, Any], rscript: str | None) -> dic
         if language == "python":
             text = _run_python(code, namespace)
         elif language == "bash":
-            text = _run_external(["/bin/bash", "--noprofile", "--norc", "-c"], code)
+            text = _run_external(["/bin/bash", "--noprofile", "--norc", "-c"], code, r_runtime=rscript is not None, rscript=rscript)
         elif rscript:
-            text = _run_external([rscript, "--vanilla", "-e"], code)
+            text = _run_external([rscript, "--vanilla", "-e"], code, r_runtime=True, rscript=rscript)
         else:
             raise ValueError("r_runtime_unavailable")
         return {"id": request_id, "ok": True, "text": text}

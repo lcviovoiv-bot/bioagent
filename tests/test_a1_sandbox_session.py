@@ -8,7 +8,7 @@ try:
     import fcntl
 except ImportError:
     fcntl = None
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import sys
 import tempfile
 import unittest
@@ -21,6 +21,32 @@ import sandbox_backend as backend
 
 
 class A1SandboxSessionTests(unittest.TestCase):
+    def test_r_prefix_mirror_binds_only_the_operator_runtime_readonly(self):
+        root = PurePosixPath('/opt/biogenius-acceptance-20261026/r-runtime')
+        self.assertEqual(session._r_original_prefix_args(root), [
+            '--dir', '/opt', '--dir', '/opt/biogenius-acceptance-20261026',
+            '--ro-bind', str(root), str(root)])
+        for path in ('/', '/opt', '/etc/private', '/home/user/r', '/runtime/private', '/opt/../root'):
+            with self.assertRaises(session.SessionError):
+                session._r_original_prefix_args(PurePosixPath(path))
+
+    def test_external_scientific_process_has_bounded_threads_and_no_parent_credentials(self):
+        import io
+        process = mock.Mock()
+        process.stdout = io.BytesIO(b'observed')
+        process.wait.return_value = 0
+        with mock.patch.object(payload.subprocess, 'Popen', return_value=process) as start:
+            self.assertEqual(payload._run_external(['/r-runtime/bin/Rscript', '-e'], 'print(1)'), 'observed')
+        env = start.call_args.kwargs['env']
+        self.assertEqual(env['OMP_NUM_THREADS'], '1')
+        self.assertEqual(env['OPENBLAS_NUM_THREADS'], '1')
+        self.assertEqual(env['MKL_NUM_THREADS'], '1')
+        self.assertNotIn('OPENAI_API_KEY', env)
+        with mock.patch.object(payload, '_run_external', return_value='observed') as execute:
+            frame = json.dumps({'id': 'bash-r', 'language': 'bash', 'code': 'echo "$BIOMNI_RSCRIPT"'}).encode()
+            payload._request(frame, {}, '/r-runtime/bin/Rscript')
+        self.assertEqual(execute.call_args.kwargs, {'r_runtime': True, 'rscript': '/r-runtime/bin/Rscript'})
+
     def test_input_is_sealed_snapshot_and_later_source_changes_cannot_change_mount(self):
         if not hasattr(os, "memfd_create") or fcntl is None or not hasattr(fcntl, "F_GET_SEALS"):
             self.skipTest("Linux sealed memfd required")

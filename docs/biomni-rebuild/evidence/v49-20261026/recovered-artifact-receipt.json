@@ -1,0 +1,30 @@
+{
+  "scope": "authenticated_recovery_of_original_completed_run_no_reexecution",
+  "runId": "6a57ed35-1b4d-4627-a081-3555bb0c0f0c",
+  "status": "completed",
+  "requestDigest": "0dda1fd3d4c1c25f3211298fa1feee725318bb6323a4327df2f53fa8b3d185c6",
+  "toolCalls": 2,
+  "artifacts": [
+    {
+      "name": "airway_results.tsv",
+      "sha256": "cfba29234b0f3b9943b0ce5d6556822e39580bcc3539af331cd50bb52809b82f",
+      "sizeBytes": 4940602
+    },
+    {
+      "name": "airway_significant.tsv",
+      "sha256": "f23a26b581702d2d909d7d23b3dd1fdfa6121e7ab1bb6e4c229e5f777d08791c",
+      "sizeBytes": 100395
+    },
+    {
+      "name": "airway_pca.tsv",
+      "sha256": "6f16dfe521cf72c5902b1e52476020a845c603b695a9ca3a6000d18158777a43",
+      "sizeBytes": 493
+    },
+    {
+      "name": "airway_session.txt",
+      "sha256": "15a4cb9374149103412a48648044a870269a02288f558902ce7ca2f138b578e6",
+      "sizeBytes": 2380
+    }
+  ],
+  "providerRequestsSentByRecovery": 0
+}

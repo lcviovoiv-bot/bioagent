@@ -35,17 +35,13 @@ MAX_RESULT_BYTES = 1_048_576
 MAX_LOG_BYTES_PER_STREAM = 1_048_576
 # run_with_timeout measures execution blocks, not the tool calls inside them.
 # Loops, aliases and dynamic Python can perform many operations per block.
-# Keep the credential-bearing legacy executor disabled; the separately reviewed
-# broker path above the legacy gate has its own explicit execution-block budget.
+# Keep the credential-bearing legacy executor disabled. The separately reviewed
+# broker path has its own explicitly scoped execution-block budget.
 A1_TOOL_CALL_COUNTER_SUPPORTED = False
-# Whole-tree exit is proven by running every A1 invocation inside an unprivileged
-# user+pid+mount namespace: the executor becomes PID 1 of a fresh pid namespace,
-# and killing that namespace init makes the kernel SIGKILL every process still in
-# the namespace — including setsid() descendants that escape a killpg() on the
-# executor's process group. Verified on Tianhe cn6162 (kernel 4.19.46-FT3000)
-# both on natural init exit and on --kill-child cancellation; see
-# _isolation_argv() and tests/test_a1_pid_namespace_isolation.py.
-A1_PROCESS_TREE_EXIT_PROVEN = True
+# PID namespace teardown alone does not prove per-run resource, filesystem,
+# network or credential isolation. Keep the legacy path gated; the separately
+# configured broker/cgroup policy performs its own preflight and cleanup proof.
+A1_PROCESS_TREE_EXIT_PROVEN = False
 
 # unshare(1) flags that give a non-root worker a private pid/mount boundary.
 # --map-root-user maps the caller's uid to root inside the user namespace so
@@ -137,6 +133,8 @@ class Config:
     a1_broker_enabled: bool = False
     a1_broker_client_config: Path | None = None
     a1_data_enabled: bool = False
+    sandbox_rscript: Path | None = None
+    sandbox_r_runtime_root: Path | None = None
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -164,7 +162,41 @@ class Config:
             a1_broker_enabled=os.environ.get("BIOGENIUS_A1_BROKER_ENABLED") == "1",
             a1_broker_client_config=Path(os.environ["BIOMNI_BROKER_CLIENT_CONFIG"]).absolute() if os.environ.get("BIOMNI_BROKER_CLIENT_CONFIG") else None,
             a1_data_enabled=os.environ.get("BIOGENIUS_A1_DATA_ENABLED") == "1",
+            sandbox_rscript=Path(os.environ["BIOMNI_SANDBOX_RSCRIPT"]) if os.environ.get("BIOMNI_SANDBOX_RSCRIPT") else None,
+            sandbox_r_runtime_root=Path(os.environ["BIOMNI_SANDBOX_R_RUNTIME_ROOT"]) if os.environ.get("BIOMNI_SANDBOX_R_RUNTIME_ROOT") else None,
         )
+
+
+def _configured_r_runtime(config: Config) -> tuple[Path, Path] | None:
+    """Validate only operator-supplied R paths; plan JSON never selects paths."""
+    script, root = config.sandbox_rscript, config.sandbox_r_runtime_root
+    if script is None and root is None:
+        return None
+    if script is None or root is None or not script.is_absolute() or not root.is_absolute():
+        raise RpcError(503, "a1_r_runtime_configuration_invalid")
+    try:
+        if any(part.is_symlink() for path in (root, script) for part in _path_components(path)):
+            raise RpcError(503, "a1_r_runtime_configuration_invalid")
+        root, script = root.resolve(strict=True), script.resolve(strict=True)
+        root_info, script_info = root.stat(), script.stat()
+        script.relative_to(root)
+        allowed_owners = {0, getattr(os, "geteuid", lambda: -1)()}
+        if (not root.is_dir() or root_info.st_uid not in allowed_owners or root_info.st_mode & 0o022
+                or not script.is_file() or script_info.st_uid not in allowed_owners
+                or script_info.st_mode & 0o022 or not os.access(script, os.X_OK)):
+            raise RpcError(503, "a1_r_runtime_configuration_invalid")
+    except RpcError:
+        raise
+    except (OSError, ValueError):
+        raise RpcError(503, "a1_r_runtime_configuration_invalid") from None
+    return script, root
+
+
+def _path_components(path: Path):
+    current = Path(path.anchor)
+    for part in path.parts[1:]:
+        current = current / part
+        yield current
 
 
 def canonical_digest(value: Any) -> str:
@@ -292,6 +324,7 @@ def preflight(config: Config) -> None:
             raise RpcError(503, "a1_broker_configuration_unavailable")
         if config.a1_data_enabled and (not config.data_path.is_absolute() or config.data_path.is_symlink()):
             raise RpcError(503, "scientific_data_store_unavailable")
+        _configured_r_runtime(config)
         verify_source_lock(config.source_root)
         backend = sandbox_backend()
         try:
@@ -437,11 +470,14 @@ def execute_a1(plan: dict[str, Any], budget: dict[str, int], config: Config, run
                 code = getattr(error, "code", "scientific_input_unavailable")
                 raise RpcError(422, code if isinstance(code, str) else "scientific_input_unavailable") from None
         runner = control_runner()
+        r_runtime = _configured_r_runtime(config)
         try:
             result = runner.execute_controlled(plan, execution_budget, tool_sandbox_config(config), config.a1_broker_client_config,
                                                run_id, revision, config.data_path, approved_inputs=approved_inputs,
                                                output_files=output_files, scientific_store=scientific_store,
-                                               scientific_context=context)
+                                               scientific_context=context,
+                                               rscript=r_runtime[0] if r_runtime else None,
+                                               r_runtime_root=r_runtime[1] if r_runtime else None)
             return {**result, "status": "completed", "completed": True}
         except runner.SandboxError as error:
             proof = getattr(error, "cleanup_verified", False) is True

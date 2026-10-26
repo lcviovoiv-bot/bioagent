@@ -326,7 +326,7 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
   return { session: serializeSession(done), file: serializeFile(file) };
 }
 
-export async function saveDirectUpload(input: { userId: string; file: File }) {
+export async function saveDirectUpload(input: { userId: string; file: File; preserveBytes?: boolean }) {
   const size = input.file.size;
   const strategy = chooseUploadStrategy(size);
   if (strategy.method !== "direct") {
@@ -345,7 +345,7 @@ export async function saveDirectUpload(input: { userId: string; file: File }) {
     const raw = buf.toString("utf8");
     profile = profileTableFile({ name: input.file.name, text: raw, declaredKind: kind as InputKind });
     kind = profile.detectedKind;
-    if (profile.cleanedText && profile.cleanedText !== raw) {
+    if (input.preserveBytes !== true && profile.cleanedText && profile.cleanedText !== raw) {
       buf = Buffer.from(profile.cleanedText, "utf8");
       cleaned = true;
     }

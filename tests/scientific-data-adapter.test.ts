@@ -278,3 +278,61 @@ test("scientific recovery accepts only digest-scoped, locally requested, cleanup
   assert.equal(terminalRemoteOutcome({ ...remote, status: "failed", errorCode: "sandbox_timeout" }, startedAt, { scientificData: true }), null,
     "scientific proof must not broaden the reviewed-tool failure allowlist");
 });
+
+test("scientific controller failure refunds once only after matching dispatch and cleanup proof", async () => {
+  const runtime = await import("../services/biomni-worker/worker");
+  const store = await import("../src/lib/agent/runtime/store");
+  const preflight = await import("../src/lib/agent/runtime/preflight");
+  const adapter = await import("../services/biomni-worker/adapter");
+  const fixture = await createFixture();
+  const runId = fixture.runId, userId = fixture.user.id, projectId = fixture.project.id;
+  const params = { execution: "a1", goal: "approved computation", inputFileIds: [], outputFiles: [] };
+  const plan = await prisma.analysisPlan.create({ data: { userId, projectId, pipelineId: "biogenius-v1", status: "locked",
+    paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000 } });
+  const inputHash = await store.hashPlanInputs(plan);
+  const approvedPlan = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: 1, memMb: 512, timeSec: 30,
+    submissionBundle: preflight.freezeRuntimeSubmission(params) };
+  const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12, maxCostFen: 1000 };
+  const revision = await prisma.agentPlanRevision.create({ data: { runId, revision: 1, status: "approved",
+    planJson: JSON.stringify(approvedPlan), inputHash, budgetJson: JSON.stringify(budget), approvedByUserId: userId } });
+  const jobId = `ar_${runId}`;
+  await prisma.job.create({ data: { id: jobId, userId, projectId, planId: plan.id, pipelineId: plan.pipelineId, adapter: "agent-runtime",
+    externalId: `agent-runtime:${runId}`, status: "running", workflowStage: "execute", cpus: 1, memMb: 512, timeSec: 30,
+    workflowMetaJson: JSON.stringify({ agentRuntimeRunId: runId, billingAuthority: "local" }) } });
+  await prisma.taskBill.create({ data: { id: `bill_${runId}`, userId, jobId, estimateFen: 1000, frozenFen: 1000, status: "running", billingAuthority: "local" } });
+  await prisma.userWallet.update({ where: { userId }, data: { availableFen: 99000, frozenFen: 1000 } });
+  const startedAt = new Date(Date.now() - 10000);
+  await prisma.agentRun.create({ data: { id: runId, userId, projectId, planId: plan.id, status: "execution_unknown",
+    engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: `recover-${randomUUID()}`, inputHash,
+    approvedPlanRevisionId: revision.id, billingJobId: jobId, startedAt, budgetJson: JSON.stringify(budget) } });
+  const context = { runId, revision: 1, inputHash, ownerId: userId, projectId, inputs: [] };
+  const wireExtras = { stagedInputs: context, inputReceipts: [] };
+  const input = { runId, revision: 1, inputHash, userId, projectId, plan: approvedPlan, budget,
+    signal: new AbortController().signal, onEvent: async () => undefined };
+  const requestDigest = scientific.scientificWireRequestDigest(input, wireExtras, runtime.computeRpcRequestDigest);
+  await prisma.agentRunEvent.create({ data: { runId, seq: 1, type: "approval_evidence", payloadJson: JSON.stringify({
+    revision: 1, inputHash, stagedInputs: { schema: 1, ...context } }) } });
+  await prisma.agentRunEvent.create({ data: { runId, seq: 2, type: "scientific_remote_dispatch", payloadJson: JSON.stringify(
+    scientific.scientificDispatchReceipt(input, wireExtras, requestDigest, runtime.computeRpcRequestDigest)) } });
+  const originalFetch = globalThis.fetch;
+  let proof = false, digest = "f".repeat(64), posts = 0;
+  globalThis.fetch = async (_url, init) => {
+    if (init?.method === "POST") posts++;
+    return new Response(JSON.stringify({ runId, revision: 1, requestDigest: digest, status: "failed", errorCode: "sandbox_controller_failed",
+      cleanupVerified: proof, endedAt: new Date(startedAt.getTime() + 1000).toISOString() }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    assert.equal(await runtime.workOneAgentRun(), false);
+    digest = requestDigest;
+    assert.equal(await runtime.workOneAgentRun(), false);
+    assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, 1000);
+    proof = true;
+    assert.equal(await runtime.workOneAgentRun(), true);
+    assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } })).status, "failed");
+    assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, 0);
+    assert.equal((await prisma.taskBill.findUniqueOrThrow({ where: { jobId } })).actualFen, 0);
+    assert.equal(await runtime.workOneAgentRun(), false);
+    assert.equal(await prisma.walletLedger.count({ where: { billId: `bill_${runId}`, kind: "settle" } }), 1);
+    assert.equal(posts, 0, "reconciliation must never replay execution or provider requests");
+  } finally { globalThis.fetch = originalFetch; }
+});

@@ -7,11 +7,19 @@ export async function POST(req: Request) {
   if (userId instanceof NextResponse) return userId;
   try {
     const form = await req.formData();
+    const preserveBytesValues = form.getAll("preserveBytes");
+    if (preserveBytesValues.length > 1) {
+      return NextResponse.json({ error: "invalid_preserve_bytes" }, { status: 400 });
+    }
+    const preserveBytesValue = preserveBytesValues[0];
+    if (preserveBytesValue !== undefined && preserveBytesValue !== "0" && preserveBytesValue !== "1") {
+      return NextResponse.json({ error: "invalid_preserve_bytes" }, { status: 400 });
+    }
     const file = form.get("file");
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "请选择文件" }, { status: 400 });
     }
-    const saved = await saveDirectUpload({ userId, file });
+    const saved = await saveDirectUpload({ userId, file, preserveBytes: preserveBytesValue === "1" });
     return NextResponse.json(saved);
   } catch (e) {
     if (e instanceof UploadError) {
