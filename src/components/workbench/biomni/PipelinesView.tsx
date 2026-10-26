@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Focus, Minus, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* 复刻 /pipelines：流水线中心（自定义流水线 + 技能入口 + 目录 / 详情 / 拓扑） */
@@ -19,36 +19,36 @@ type Pipeline = {
 const PIPELINES: Pipeline[] = [
   {
     id: "fetchngs",
-    desc: "Pipeline to fetch metadata and raw FastQ files from public databases",
+    desc: "从公共数据库获取元数据和原始 FastQ 文件的流水线",
     version: "1.13.0",
-    inputs: ["SRA, ENA, DDBJ, or GEO accessions and download options"],
+    inputs: ["SRA、ENA、DDBJ 或 GEO 登录号及下载选项"],
     outputs: [
-      "Downloaded FASTQ files",
-      "A samplesheet and study metadata for downstream analysis",
+      "下载的 FASTQ 文件",
+      "用于下游分析的样本表（samplesheet）和研究元数据",
     ],
     docs: "https://nf-co.re/fetchngs/1.13.0/docs/usage",
   },
   {
     id: "rnaseq",
-    desc: "RNA sequencing analysis pipeline for gene/isoform quantification and extensive quality control.",
+    desc: "RNA 测序分析流水线，用于基因/异构体定量与全面质量控制。",
   },
   {
     id: "sarek",
-    desc: "An open-source analysis pipeline to detect germline or somatic variants from whole genome or targeted sequencing.",
+    desc: "开源分析流水线，用于从全基因组或靶向测序中检测种系或体细胞变异。",
   },
   {
     id: "scrnaseq",
-    desc: "Pipeline for processing 10x Genomics single cell rnaseq data",
+    desc: "处理 10x Genomics 单细胞 RNA 测序数据的流水线",
   },
-  { id: "chipseq", desc: "ChIP-seq peak-calling and differential analysis pipeline." },
-  { id: "atacseq", desc: "ATACSeq peak-calling and differential analysis pipeline." },
+  { id: "chipseq", desc: "ChIP-seq 峰值检测与差异分析流水线。" },
+  { id: "atacseq", desc: "ATAC-seq 峰值检测与差异分析流水线。" },
   {
     id: "methylseq",
-    desc: "Methylation (Bisulfite-Sequencing) Best Practice analysis pipeline, part of the nf-core community.",
+    desc: "甲基化（亚硫酸氢盐测序）最佳实践分析流水线，属于 nf-core 社区。",
   },
-  { id: "nanoseq", desc: "A pipeline to demultiplex, QC and map Nanopore data" },
-  { id: "raredisease", desc: "call and score variants from WGS/WES of rare disease patients" },
-  { id: "oncoanalyser", desc: "A comprehensive cancer DNA/RNA analysis and reporting pipeline" },
+  { id: "nanoseq", desc: "对 Nanopore 数据进行解复用、质控与比对的流水线" },
+  { id: "raredisease", desc: "对罕见病患者的全基因组/全外显子组测序进行变异检测与评分" },
+  { id: "oncoanalyser", desc: "全面的肿瘤 DNA/RNA 分析与报告流水线" },
 ];
 
 const SKILL_CARDS = [
@@ -101,53 +101,268 @@ const EDGES: [string, string][] = [
 
 const NODE_W = 168;
 const NODE_H = 40;
+const WORLD_W = 880;
+const WORLD_H = 460;
+
+const MIN_SCALE = 0.4;
+const MAX_SCALE = 2.5;
 
 function Topology() {
   const byId = new Map(NODES.map((n) => [n.id, n]));
-  return (
-    <div
-      aria-label="流水线拓扑"
-      className="mt-3 h-[480px] overflow-auto rounded-xl border border-border"
-      style={{
-        backgroundImage:
-          "radial-gradient(circle, hsl(30 10% 15% / 0.10) 1px, transparent 1px)",
-        backgroundSize: "16px 16px",
-      }}
-    >
-      <div className="relative" style={{ width: 880, height: 460 }}>
-        <svg className="absolute inset-0" width={880} height={460} aria-hidden>
-          {EDGES.map(([from, to]) => {
-            const a = byId.get(from);
-            const b = byId.get(to);
-            if (!a || !b) return null;
-            const x1 = a.x + NODE_W;
-            const y1 = a.y + NODE_H / 2;
-            const x2 = b.x;
-            const y2 = b.y + NODE_H / 2;
-            const mid = Math.max(30, (x2 - x1) / 2);
-            return (
-              <path
-                key={`${from}-${to}`}
-                d={`M ${x1} ${y1} C ${x1 + mid} ${y1}, ${x2 - mid} ${y2}, ${x2} ${y2}`}
-                fill="none"
-                stroke="hsl(30 10% 15% / 0.28)"
-                strokeWidth={1.2}
-              />
-            );
-          })}
-        </svg>
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [selected, setSelected] = useState<string | null>(null);
+  const drag = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null);
 
-        {NODES.map((n) => (
-          <div
-            key={n.id}
-            className="absolute flex items-center rounded-md border border-border bg-background px-3 py-1.5 shadow-sm"
-            style={{ left: n.x, top: n.y, width: NODE_W, height: NODE_H }}
+  const clampScale = useCallback((s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s)), []);
+
+  /* 居中：把整张图适配到可视区域内 */
+  const fitCenter = useCallback(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const bw = box.clientWidth;
+    const bh = box.clientHeight;
+    const s = clampScale(Math.min(bw / WORLD_W, bh / WORLD_H, 1));
+    setScale(s);
+    setOffset({ x: (bw - WORLD_W * s) / 2, y: (bh - WORLD_H * s) / 2 });
+  }, [clampScale]);
+
+  /* 初始与窗口尺寸变化时重新居中 */
+  useEffect(() => {
+    fitCenter();
+    const box = boxRef.current;
+    if (!box) return;
+    const ro = new ResizeObserver(fitCenter);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [fitCenter]);
+
+  const zoomBy = (factor: number) => {
+    const box = boxRef.current;
+    if (!box) return;
+    const cx = box.clientWidth / 2;
+    const cy = box.clientHeight / 2;
+    setScale((prev) => {
+      const next = clampScale(prev * factor);
+      setOffset((o) => ({
+        x: cx - ((cx - o.x) / prev) * next,
+        y: cy - ((cy - o.y) / prev) * next,
+      }));
+      return next;
+    });
+  };
+
+  const onWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const box = boxRef.current;
+    if (!box) return;
+    const rect = box.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    setScale((prev) => {
+      const next = clampScale(prev * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
+      setOffset((o) => ({
+        x: px - ((px - o.x) / prev) * next,
+        y: py - ((py - o.y) / prev) * next,
+      }));
+      return next;
+    });
+  };
+
+  const selectedNode = selected ? byId.get(selected) : null;
+
+  return (
+    <div className="relative mt-3">
+      <div
+        ref={boxRef}
+        aria-label="流水线拓扑"
+        className="relative h-[480px] cursor-grab touch-none select-none overflow-hidden rounded-xl border border-border active:cursor-grabbing"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle, hsl(30 10% 15% / 0.10) 1px, transparent 1px)",
+          backgroundSize: "16px 16px",
+        }}
+        onWheel={onWheel}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+          drag.current = { startX: e.clientX, startY: e.clientY, baseX: offset.x, baseY: offset.y };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d) return;
+          setOffset({ x: d.baseX + (e.clientX - d.startX), y: d.baseY + (e.clientY - d.startY) });
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
+        onClick={(e) => {
+          /* 点击空白处取消选中 */
+          if (e.target === e.currentTarget || (e.target as HTMLElement).tagName === "svg") {
+            setSelected(null);
+          }
+        }}
+      >
+        <div
+          className="absolute left-0 top-0 origin-top-left"
+          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`, width: WORLD_W, height: WORLD_H }}
+        >
+          <svg className="absolute inset-0 pointer-events-none" width={WORLD_W} height={WORLD_H} aria-hidden>
+            {EDGES.map(([from, to]) => {
+              const a = byId.get(from);
+              const b = byId.get(to);
+              if (!a || !b) return null;
+              const x1 = a.x + NODE_W;
+              const y1 = a.y + NODE_H / 2;
+              const x2 = b.x;
+              const y2 = b.y + NODE_H / 2;
+              const mid = Math.max(30, (x2 - x1) / 2);
+              return (
+                <path
+                  key={`${from}-${to}`}
+                  d={`M ${x1} ${y1} C ${x1 + mid} ${y1}, ${x2 - mid} ${y2}, ${x2} ${y2}`}
+                  fill="none"
+                  stroke="hsl(30 10% 15% / 0.28)"
+                  strokeWidth={1.2}
+                />
+              );
+            })}
+          </svg>
+
+          {NODES.map((n) => (
+            <button
+              key={n.id}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelected(n.id);
+              }}
+              aria-pressed={selected === n.id}
+              className={cn(
+                "absolute flex items-center rounded-md border px-3 py-1.5 shadow-sm transition-colors",
+                selected === n.id
+                  ? "border-primary bg-accent ring-2 ring-primary/30"
+                  : "border-border bg-background hover:bg-muted",
+              )}
+              style={{ left: n.x, top: n.y, width: NODE_W, height: NODE_H }}
+            >
+              <span className="truncate font-mono text-[11px] font-medium leading-tight">
+                {n.label}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* 左下角：放大 / 缩小 / 居中 */}
+        <div className="absolute bottom-3 left-3 flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+          <button
+            type="button"
+            aria-label="放大"
+            title="放大"
+            onClick={(e) => {
+              e.stopPropagation();
+              zoomBy(1.2);
+            }}
+            className="flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            <span className="truncate font-mono text-[11px] font-medium leading-tight">
-              {n.label}
-            </span>
+            <Plus className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="缩小"
+            title="缩小"
+            onClick={(e) => {
+              e.stopPropagation();
+              zoomBy(1 / 1.2);
+            }}
+            className="flex h-8 w-8 items-center justify-center border-t border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="居中"
+            title="居中"
+            onClick={(e) => {
+              e.stopPropagation();
+              fitCenter();
+            }}
+            className="flex h-8 w-8 items-center justify-center border-t border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Focus className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* 右下角：小地图 */}
+        <div
+          aria-label="小地图"
+          className="absolute bottom-3 right-3 hidden rounded-lg border border-border bg-card/90 p-1.5 shadow-sm sm:block"
+        >
+          <svg width={176} height={Math.round((WORLD_H / WORLD_W) * 176)} aria-hidden>
+            <g transform={`scale(${176 / WORLD_W})`}>
+              {EDGES.map(([from, to]) => {
+                const a = byId.get(from);
+                const b = byId.get(to);
+                if (!a || !b) return null;
+                return (
+                  <line
+                    key={`mm-${from}-${to}`}
+                    x1={a.x + NODE_W / 2}
+                    y1={a.y + NODE_H / 2}
+                    x2={b.x + NODE_W / 2}
+                    y2={b.y + NODE_H / 2}
+                    stroke="hsl(30 10% 15% / 0.25)"
+                    strokeWidth={2}
+                  />
+                );
+              })}
+              {NODES.map((n) => (
+                <rect
+                  key={`mm-${n.id}`}
+                  x={n.x}
+                  y={n.y}
+                  width={NODE_W}
+                  height={NODE_H}
+                  rx={4}
+                  fill={selected === n.id ? "var(--primary)" : "hsl(30 10% 15% / 0.30)"}
+                />
+              ))}
+            </g>
+          </svg>
+        </div>
+
+        {/* 右上角：选中节点详情 */}
+        {selectedNode && (
+          <div
+            role="dialog"
+            aria-label="进程详情"
+            className="absolute right-3 top-3 w-64 rounded-xl border border-border bg-card p-3 shadow-lg"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="break-words font-mono text-sm font-semibold leading-snug">
+                  {selectedNode.label}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">顶层进程</p>
+              </div>
+              <button
+                type="button"
+                aria-label="关闭"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelected(null);
+                }}
+                className="flex-shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-        ))}
+        )}
       </div>
     </div>
   );
