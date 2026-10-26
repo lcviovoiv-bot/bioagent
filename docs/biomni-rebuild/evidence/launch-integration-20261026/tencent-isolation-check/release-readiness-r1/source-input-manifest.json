@@ -1,0 +1,44 @@
+{
+  "experimentId": "82421cab7fb3700c632d",
+  "localArtifactsSha256": {
+    "baselineScriptLf": "49555a5882d27bde961c9e42ef6ffadc10828501a30c066c77ec72d617d054cc",
+    "slurmScript": "e086888fb68c2e431e4ea720f850ec63f31d74075b9d306aa6372ed3b541054f",
+    "stageCaptureWrapper": "ecd564ce3b6fd5edf96fa22c18a4ec5847477d397878dc2e3813915de3b25bb7",
+    "staticChecker": "a419e2bb2da2bd7e9bba0e3599bb0387f37ba47d6a130697ffb8f2cbc045793d"
+  },
+  "modelCalls": false,
+  "noThresholdChanges": true,
+  "remoteInputs": {
+    "/vol8/home/hnyy_lc/v48-airway-provenance-20261026/airway-baseline-v2.R": "49555a5882d27bde961c9e42ef6ffadc10828501a30c066c77ec72d617d054cc",
+    "/vol8/home/hnyy_lc/v48-airway-provenance-20261026/baseline-v2/airway_baseline_results.tsv": "4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27",
+    "/vol8/home/hnyy_lc/v48-airway-provenance-20261026/export-contract/counts.tsv": "407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6",
+    "/vol8/home/hnyy_lc/v48-airway-provenance-20261026/export-contract/metadata.tsv": "c6fa1a18ae2a9686754775b4fcb0f0029f74f4fed2252bb15536515dbc123ecd"
+  },
+  "remoteRunRoot": "/vol8/home/hnyy_lc/airway-stage-capture-arm-82421cab7fb3700c632d",
+  "repository": {
+    "baselineFileModified": false,
+    "head": "8b7c1b881265cf6e7cab7f41f52d96f750b6a60a",
+    "overallWorkingTreeHasOtherChanges": true,
+    "path": "E:\\ResDomain\\BiomniIntegration"
+  },
+  "runtime": {
+    "Rscript": "/vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/r_bio/bin/Rscript",
+    "architectureVerified": "aarch64",
+    "computeHostVerified": "ln2",
+    "hostAlias": "tianhe",
+    "locale": "C.UTF-8",
+    "partition": "ft_test",
+    "requested": {
+      "cpusPerTask": 1,
+      "memory": "4G",
+      "ntasks": 1,
+      "time": "00:15:00"
+    },
+    "threadCaps": {
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    }
+  },
+  "status": "prepared_not_submitted"
+}

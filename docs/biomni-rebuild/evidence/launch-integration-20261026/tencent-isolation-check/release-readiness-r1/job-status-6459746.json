@@ -1,0 +1,14 @@
+{
+  "checkedAtLocal": "2026-10-26T22:14:36.4817693+08:00",
+  "jobId": "6459746",
+  "state": "PENDING",
+  "reason": "Priority",
+  "partition": "ft_test",
+  "requestedCpus": 1,
+  "requestedMemory": "4G",
+  "allocatedCpus": null,
+  "maxRss": null,
+  "startedAt": null,
+  "estimatedStart": "2026-10-31T18:02:18",
+  "detail": "sacct reports no allocation or run time yet; no output artifacts exist; do not treat this as an execution result"
+}

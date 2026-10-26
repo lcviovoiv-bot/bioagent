@@ -144,6 +144,31 @@ automatically with fresh call IDs.
 
 This is tested HTTP plumbing, not completed production model billing. Trusted
 approval/capability provisioning, validated price snapshots and token ceilings,
-run closure/revocation and business-wallet reconciliation remain release gates.
+run closure/revocation and durable platform-cost attribution remain release gates.
+The release policy confirmed on 2026-10-26 keeps existing product charges:
+the platform bears model costs, recorded separately, without an additional
+wallet or organization debit. Accordingly, business-wallet reconciliation of
+provider costs is not required; trusted run/job binding and durable platform
+cost accounting remain required. Unknown provider costs must not become zero.
 Synthetic providers and rates in tests do not validate real provider charges.
 Do not enable multi-user production based on these tests or QC-only evidence.
+
+### Fixed-tool startup verification
+
+`BIOMNI_TOOL_PROC_MODE=private` is the default. Operators may explicitly choose
+`empty` only for `bwrap-cgroup-v2-deny-v1`, the two source-locked fixed tools.
+That option substitutes `--dir /proc` for `--proc /proc`; it is not a claim
+about the child mount table and cannot be selected by a request or used for A1.
+There is no fallback from a failed private-proc mount.
+
+Before binding its fixed-tool RPC listener, the service runs the real locked
+EcoRI function on `GAATTC` through the existing cgroup/gate/cleanup path. The
+probe is limited to 6 CPU seconds, 192 MiB, 16 PIDs and at most 10 wall seconds.
+It must return site `[2]` with matching source provenance. Failure, including
+uncertain cleanup, prevents listener startup. This verifies this probe only;
+it does not certify arbitrary A1 execution, historical cgroup cleanup, AppArmor
+confinement, storage quota or host-wide concurrent admission.
+
+`preflight()` remains a static check and explicitly reports
+`validationScope=static-configuration` and `executionVerified=false`. Deployment
+profiles, services and feature flags are not changed by this implementation.

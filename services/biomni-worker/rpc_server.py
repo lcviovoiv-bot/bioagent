@@ -135,6 +135,7 @@ class Config:
     a1_data_enabled: bool = False
     sandbox_rscript: Path | None = None
     sandbox_r_runtime_root: Path | None = None
+    sandbox_proc_mode: str = "private"
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -164,6 +165,7 @@ class Config:
             a1_data_enabled=os.environ.get("BIOGENIUS_A1_DATA_ENABLED") == "1",
             sandbox_rscript=Path(os.environ["BIOMNI_SANDBOX_RSCRIPT"]) if os.environ.get("BIOMNI_SANDBOX_RSCRIPT") else None,
             sandbox_r_runtime_root=Path(os.environ["BIOMNI_SANDBOX_R_RUNTIME_ROOT"]) if os.environ.get("BIOMNI_SANDBOX_R_RUNTIME_ROOT") else None,
+            sandbox_proc_mode=os.environ.get("BIOMNI_TOOL_PROC_MODE", "private"),
         )
 
 
@@ -304,6 +306,8 @@ def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[st
 
 
 def tool_sandbox_config(config: Config):
+    if config.sandbox_policy != TOOL_SANDBOX_POLICY and config.sandbox_proc_mode != "private":
+        raise RpcError(503, "sandbox_proc_mode_policy_invalid")
     return sandbox_backend().SandboxConfig(
         cgroup_root=config.sandbox_cgroup_root, source_root=config.source_root,
         python_executable=config.sandbox_python_executable or Path(sys.executable),
@@ -311,6 +315,7 @@ def tool_sandbox_config(config: Config):
         max_pids=config.sandbox_max_pids,
         bwrap_executable=config.sandbox_bwrap_executable,
         timeout_seconds=min(config.execution_timeout, config.max_cpu_seconds),
+        proc_mode=config.sandbox_proc_mode,
     )
 
 
@@ -1078,6 +1083,11 @@ def serve() -> None:
     port = int(os.environ.get("BIOMNI_RPC_PORT", "8765"))
     if host not in {"127.0.0.1", "::1", "localhost"} and not (os.environ.get("BIOMNI_RPC_TLS_CERT") and os.environ.get("BIOMNI_RPC_TLS_KEY")):
         raise SystemExit("non-loopback RPC binding requires TLS certificate and key")
+    if config.sandbox_policy == TOOL_SANDBOX_POLICY:
+        preflight(config)
+        sandbox_backend().verify_fixed_tool_startup(tool_sandbox_config(config))
+    elif config.sandbox_proc_mode != "private":
+        raise RpcError(503, "sandbox_proc_mode_policy_invalid")
     server = ThreadingHTTPServer((host, port), make_handler(RpcApplication(config)))
     server.daemon_threads = True
     if host not in {"127.0.0.1", "::1", "localhost"}:
