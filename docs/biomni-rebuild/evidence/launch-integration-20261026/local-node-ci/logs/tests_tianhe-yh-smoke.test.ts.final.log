@@ -1,0 +1,121 @@
+(node:41184) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31348) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:36072) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:36072) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: WB6B Tianhe smoke semantics (local fake SSH)
+    # Subtest: default mode probes only — no yhbatch, no script write; a state run is still recorded
+    ok 1 - default mode probes only — no yhbatch, no script write; a state run is still recorded
+      ---
+      duration_ms: 540.8391
+      type: 'test'
+      ...
+    # Subtest: explicit submit is a REAL submission — the copy never claims 'dry'
+    ok 2 - explicit submit is a REAL submission — the copy never claims 'dry'
+      ---
+      duration_ms: 540.196
+      type: 'test'
+      ...
+    # Subtest: a lost yhbatch response is submission_unknown: exit 3, state recorded, exactly ONE yhbatch — never auto-resubmitted
+    ok 3 - a lost yhbatch response is submission_unknown: exit 3, state recorded, exactly ONE yhbatch — never auto-resubmitted
+      ---
+      duration_ms: 797.0288
+      type: 'test'
+      ...
+    # Subtest: a returned channel-closed code 255 remains submission_unknown unless refusal evidence is explicit
+    ok 4 - a returned channel-closed code 255 remains submission_unknown unless refusal evidence is explicit
+      ---
+      duration_ms: 387.8114
+      type: 'test'
+      ...
+    # Subtest: persists an exclusive unknown intent before yhbatch starts and blocks reuse of that run id
+    ok 5 - persists an exclusive unknown intent before yhbatch starts and blocks reuse of that run id
+      ---
+      duration_ms: 1167.8779
+      type: 'test'
+      ...
+    # Subtest: two concurrent processes sharing a run id can enter yhbatch only once
+    ok 6 - two concurrent processes sharing a run id can enter yhbatch only once
+      ---
+      duration_ms: 402.6801
+      type: 'test'
+      ...
+    # Subtest: a final state write failure preserves unknown and prints the acquired job id
+    ok 7 - a final state write failure preserves unknown and prints the acquired job id
+      ---
+      duration_ms: 356.5982
+      type: 'test'
+      ...
+    # Subtest: an explicit scheduler failure exits non-zero with no invented job id
+    ok 8 - an explicit scheduler failure exits non-zero with no invented job id
+      ---
+      duration_ms: 430.141
+      type: 'test'
+      ...
+    # Subtest: an unreachable gateway fails the probe with a non-zero exit
+    ok 9 - an unreachable gateway fails the probe with a non-zero exit
+      ---
+      duration_ms: 346.6779
+      type: 'test'
+      ...
+    # Subtest: concurrent-looking runs get unique run ids and separate state files
+    ok 10 - concurrent-looking runs get unique run ids and separate state files
+      ---
+      duration_ms: 821.6852
+      type: 'test'
+      ...
+    # Subtest: the fake-SSH hook refuses fixture paths outside the fixtures directory
+    ok 11 - the fake-SSH hook refuses fixture paths outside the fixtures directory
+      ---
+      duration_ms: 296.8962
+      type: 'test'
+      ...
+    # Subtest: rejects an in-bound fixture module that exports no callable factory
+    ok 12 - rejects an in-bound fixture module that exports no callable factory
+      ---
+      duration_ms: 394.5021
+      type: 'test'
+      ...
+    # Subtest: rejects a fixture symlink whose canonical target escapes the fixture directory
+    ok 13 - rejects a fixture symlink whose canonical target escapes the fixture directory # SKIP the Windows runner does not permit creating a local symlink
+      ---
+      duration_ms: 0.5957
+      type: 'test'
+      ...
+    # Subtest: uses the gateway retry strategy for default exec and supports a one-shot exec
+    ok 14 - uses the gateway retry strategy for default exec and supports a one-shot exec
+      ---
+      duration_ms: 2018.3443
+      type: 'test'
+      ...
+    # Subtest: the shell wrapper invokes the explicitly installed tsx entry
+    ok 15 - the shell wrapper invokes the explicitly installed tsx entry
+      ---
+      duration_ms: 0.4308
+      type: 'test'
+      ...
+    # Subtest: tsc still typechecks (script compiles)
+    ok 16 - tsc still typechecks (script compiles)
+      ---
+      duration_ms: 10702.1415
+      type: 'test'
+      ...
+    1..16
+ok 1 - WB6B Tianhe smoke semantics (local fake SSH)
+  ---
+  duration_ms: 19205.8726
+  type: 'suite'
+  ...
+1..1
+# tests 16
+# suites 1
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 19435.1705

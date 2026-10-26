@@ -101,6 +101,14 @@ def env_list(name: str, default: str = "") -> list[str]:
     return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
 
 
+def requested_resource(job: dict[str, Any], name: str, default: int, minimum: int, maximum: int) -> int:
+    """Validate the approved request; never silently raise or truncate its limits."""
+    value = job.get(name, default)
+    if type(value) is not int or not minimum <= value <= maximum:
+        raise ValueError(f"invalid resource request: {name}")
+    return value
+
+
 def parse_yhbatch_job_id(stdout: str, stderr: str = "") -> str | None:
     text = f"{stdout}\n{stderr}"
     match = re.search(r"Submitted\s+batch\s+job\s+(\d+)", text, re.IGNORECASE)
@@ -598,6 +606,15 @@ class Agent:
         queue = str(job.get("queue") or "")
         if queue not in self.queues:
             raise ValueError(f"queue is not allowlisted: {queue}")
+        # The claim may echo the operator's pin, but it cannot select another
+        # existing script on this host. Check before creating task state or
+        # invoking the scheduler, including in dry-run mode.
+        claimed_script = job.get("script")
+        if claimed_script not in (None, "") and claimed_script != str(script):
+            raise ValueError("job script does not match the locally configured pipeline")
+        cpus = requested_resource(job, "cpus", 1, 1, self.max_cpus)
+        mem_mb = requested_resource(job, "memMb", 512, 512, self.max_mem_mb)
+        time_sec = requested_resource(job, "timeSec", 60, 60, self.max_time_sec)
         if self.dry_run:
             cluster_id = str(900000 + self.dry_poll)
             out_dir = work_dir / "out"
@@ -618,9 +635,6 @@ class Agent:
                 encoding="utf-8",
             )
             return f"yh-{cluster_id}", "dry-run: yhbatch call skipped (BIOGENIUS_AGENT_DRY_RUN=1)"
-        cpus = min(self.max_cpus, max(1, int(job.get("cpus") or 1)))
-        mem_mb = min(self.max_mem_mb, max(512, int(job.get("memMb") or 512)))
-        time_sec = min(self.max_time_sec, max(60, int(job.get("timeSec") or 60)))
         job_id = safe_component(str(job["jobId"]), "job id")
         user_id = safe_component(str(job["userId"]), "user id")
         params = job.get("params") if isinstance(job.get("params"), dict) else {}
@@ -646,9 +660,6 @@ class Agent:
             json.dumps({"pipelineId": pipeline, "species": species, "genomeBuild": genome_build}, ensure_ascii=False),
             encoding="utf-8",
         )
-        claimed = str(job.get("script") or "")
-        if claimed.startswith("/") and (self.dry_run or Path(claimed).is_file()):
-            script = Path(claimed)
         env = {
             **os.environ,
             "ZS_USER_ID": user_id,
@@ -674,6 +685,12 @@ class Agent:
                 str(cpus),
                 "-p",
                 queue,
+                # Scheduler allocation requests are not proof of aggregate
+                # enforcement when the site uses task/affinity without cgroups.
+                "-t",
+                format_hms(time_sec),
+                "--mem",
+                str(mem_mb),
                 "--job-name",
                 f"zs-{job_id[4:16]}",
                 "--export",

@@ -20,8 +20,8 @@ jobs:
       run: node node_modules/tsx/dist/cli.mjs --test tests/clarification-contract.test.ts
     - name: BioAgent admin console and inherited database isolation
       run: python -B scripts/check-admin-console-isolation.py
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts
     - name: Biomni runtime, billing, recovery, administration and references
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime.test.ts tests/agent-runtime-billing.test.ts tests/agent-runtime-reconcile.test.ts tests/agent-worker-lease.test.ts tests/biomni-adapter-outcome.test.ts tests/organization-usage.test.ts tests/biomni-admin.test.ts tests/biomni-admin-entitlements.test.ts tests/reference-registry.test.ts tests/reference-nextflow.test.ts
     - uses: actions/setup-python@v5
@@ -69,13 +69,13 @@ jobs:
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/research-run-pane-downloads.test.tsx tests/agent-artifact-archive.test.ts tests/agent-run-report.test.ts
     - name: WB6B tianhe smoke semantics (fake SSH only)
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/tianhe-yh-smoke.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/model-route.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/lifecycle-contract.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/repro-package.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/billing-conservation.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/rbac-contract.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/mount-preflight.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 --test-skip-pattern "public capability catalog" tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/isolated-session.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/official-source-reuse.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/lifecycle-contract.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/repro-package.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/billing-conservation.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/rbac-contract.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/mount-preflight.test.ts tests/org-audit.test.ts
+    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/isolated-session.test.ts tests/org-audit.test.ts
     - name: Biomni backend end-to-end acceptance contract (T38)
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/backend-e2e-acceptance.test.ts tests/org-audit.test.ts
     - name: Biomni scientific evaluation ledger contract (T28)
@@ -97,14 +97,12 @@ jobs:
     - name: Plan V2 generated consistency check
       run: git diff --exit-code -- docs/biomni-rebuild/plan-20261022
     - name: Scoped organization API and persistent audit schema
-      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/organization-scoped-api.test.ts tests/organization-audit-schema.test.ts
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/organization-scoped-api.test.ts tests/organization-audit-schema.test.ts tests/notification-migration-fixture.test.ts
     - name: Official A1 chat approval and worker routing
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/approved-a1-proposal-flow.test.ts tests/agent-biomni-route.test.ts tests/agent-biomni-tools.test.ts
     - name: WB6S owned-PostgreSQL launcher safety tests (stdlib only)
       run: python -B -m unittest discover -s tests -p test_ci_owned_postgres.py -v
     - name: WB6S browser-evidence suitability fixture
       run: node scripts/ci-browser-owned-fixture.mjs
-    - name: Official Biomni source-reuse contract
-      run: node node_modules/tsx/dist/cli.mjs --test tests/official-source-reuse.test.ts
     - name: Official Biomni source projection tests
       run: python -B -m unittest discover -s tests -p test_official_source_projection.py -v

@@ -1,0 +1,12 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_a1_r_runtime_config.py -v
+EXIT_CODE: 0
+
+test_plan_cannot_inject_host_r_paths_into_validated_request (test_a1_r_runtime_config.OperatorRRuntimeConfigTests.test_plan_cannot_inject_host_r_paths_into_validated_request) ... ok
+test_rpc_config_defaults_to_r_unavailable_and_accepts_paired_operator_paths (test_a1_r_runtime_config.OperatorRRuntimeConfigTests.test_rpc_config_defaults_to_r_unavailable_and_accepts_paired_operator_paths) ... ok
+test_rpc_rejects_unpaired_and_relative_paths (test_a1_r_runtime_config.OperatorRRuntimeConfigTests.test_rpc_rejects_unpaired_and_relative_paths) ... ok
+test_runner_requires_safe_paired_executable_inside_runtime_root (test_a1_r_runtime_config.OperatorRRuntimeConfigTests.test_runner_requires_safe_paired_executable_inside_runtime_root) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.007s
+
+OK

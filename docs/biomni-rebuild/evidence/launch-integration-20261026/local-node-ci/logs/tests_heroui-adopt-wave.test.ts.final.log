@@ -1,0 +1,91 @@
+(node:38648) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:37664) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:29336) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:29336) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native workbench wave (post-HeroUI)
+    # Subtest: maps muted text to muted-foreground through the native stand-ins
+    ok 1 - maps muted text to muted-foreground through the native stand-ins
+      ---
+      duration_ms: 1.0045
+      type: 'test'
+      ...
+    # Subtest: keeps brand + SLOGAN Typography in the workbench header
+    ok 2 - keeps brand + SLOGAN Typography in the workbench header
+      ---
+      duration_ms: 0.3273
+      type: 'test'
+      ...
+    # Subtest: composes the ZH slogan from the brand name + tagline
+    ok 3 - composes the ZH slogan from the brand name + tagline
+      ---
+      duration_ms: 0.3637
+      type: 'test'
+      ...
+    # Subtest: keeps the 分析项目 sidebar group collapsible and open by default
+    ok 4 - keeps the 分析项目 sidebar group collapsible and open by default
+      ---
+      duration_ms: 0.2889
+      type: 'test'
+      ...
+    # Subtest: keeps the left rail header icon-only (no clipped brand text)
+    ok 5 - keeps the left rail header icon-only (no clipped brand text)
+      ---
+      duration_ms: 0.2785
+      type: 'test'
+      ...
+    # Subtest: Chat shell keeps Button/Input/Typography/ScrollShadow through the native stand-ins; send logic unchanged
+    ok 6 - Chat shell keeps Button/Input/Typography/ScrollShadow through the native stand-ins; send logic unchanged
+      ---
+      duration_ms: 0.3054
+      type: 'test'
+      ...
+    # Subtest: Chat auto-scrolls on user turns only, never on assistant replies
+    ok 7 - Chat auto-scrolls on user turns only, never on assistant replies
+      ---
+      duration_ms: 0.3525
+      type: 'test'
+      ...
+    # Subtest: renders the chat catalog card collapsed by default
+    ok 8 - renders the chat catalog card collapsed by default
+      ---
+      duration_ms: 0.3928
+      type: 'test'
+      ...
+    # Subtest: Jobs shell keeps Chip/Card/EmptyState; the revise CTA stays native
+    ok 9 - Jobs shell keeps Chip/Card/EmptyState; the revise CTA stays native
+      ---
+      duration_ms: 0.3552
+      type: 'test'
+      ...
+    # Subtest: Plan keeps Heading titles/muted text; confirm + upload + checkbox unchanged
+    ok 10 - Plan keeps Heading titles/muted text; confirm + upload + checkbox unchanged
+      ---
+      duration_ms: 0.3815
+      type: 'test'
+      ...
+    # Subtest: does not invent a second type scale in globals
+    ok 11 - does not invent a second type scale in globals
+      ---
+      duration_ms: 0.2159
+      type: 'test'
+      ...
+    1..11
+ok 1 - native workbench wave (post-HeroUI)
+  ---
+  duration_ms: 5.2476
+  type: 'suite'
+  ...
+1..1
+# tests 11
+# suites 1
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 224.9356

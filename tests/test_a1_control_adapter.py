@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import builtins
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -36,6 +37,67 @@ class Session:
 
 
 class AdapterTests(unittest.TestCase):
+    def test_controller_releases_llm_on_success_agent_construction_and_session_cleanup_failure(self):
+        import a1_control_main as main
+        for failure in (None, 'agent', 'session'):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                work.chmod(0o700)
+                events = []
+                llm = object()
+                @contextlib.contextmanager
+                def owned_llm(*args, **kwargs):
+                    try: yield llm
+                    finally: events.append('llm_closed')
+                class Agent:
+                    def __init__(self, **kwargs):
+                        if failure == 'agent': raise control.A1ControlError('agent_construction_failed')
+                        self.module2api = {}
+                        self.library_content_dict = {}
+                        self.know_how_loader = types.SimpleNamespace(documents={})
+                    def configure(self): pass
+                    def go(self, goal): return [], 'observed'
+                class FakeSession:
+                    def __init__(self, *args): pass
+                    def close(self):
+                        events.append('session_closed')
+                        if failure == 'session': raise control.A1ControlError('session_cleanup_proof_failed')
+                package = types.ModuleType('biomni')
+                package.__path__ = []
+                agent_package = types.ModuleType('biomni.agent')
+                agent_package.__path__ = []
+                a1 = types.ModuleType('biomni.agent.a1')
+                a1.A1 = Agent
+                tool_package = types.ModuleType('biomni.tool')
+                tool_package.__path__ = []
+                registry = types.ModuleType('biomni.tool.tool_registry')
+                registry.ToolRegistry = lambda tools: tools
+                modules = {'biomni':package, 'biomni.agent':agent_package,
+                    'biomni.agent.a1':a1, 'biomni.tool':tool_package,
+                    'biomni.tool.tool_registry':registry}
+                spec = types.SimpleNamespace(loader=types.SimpleNamespace(exec_module=lambda package: None))
+                request = {'sourceRoot':tmp, 'runtimeRoot':tmp, 'stateDir':tmp,
+                    'goal':'fixed test', 'budget':{'maxToolCalls':1}, 'cgroupRoot':tmp,
+                    'pythonExecutable':str(Path(sys.executable)), 'timeoutSeconds':1,
+                    'brokerClientConfig':str(work / 'synthetic-unused.json'), 'runId':'synthetic', 'revision':1}
+                with mock.patch.dict(sys.modules, modules), mock.patch.dict(os.environ, {}, clear=True), \
+                        mock.patch.object(main.os, 'chdir'), \
+                        mock.patch.object(main, 'verify_source_lock'), \
+                        mock.patch.object(main, 'SandboxConfig'), mock.patch.object(main, 'SessionConfig'), \
+                        mock.patch.object(main, 'ModelRequestJournal'), \
+                        mock.patch.object(main.importlib.util, 'spec_from_file_location', return_value=spec), \
+                        mock.patch.object(main.importlib.util, 'module_from_spec', return_value=package), \
+                        mock.patch.object(control, 'load_broker_client_config', return_value=types.SimpleNamespace(base_url='http://127.0.0.1/v1')), \
+                        mock.patch.object(main, 'create_broker_llm', side_effect=owned_llm), \
+                        mock.patch.object(main, 'A1SandboxSession', FakeSession), \
+                        mock.patch.object(main, 'configure_agent_execution', return_value=types.SimpleNamespace(calls_used=0)):
+                    if failure:
+                        expected = 'agent_construction_failed' if failure == 'agent' else 'session_cleanup_proof_failed'
+                        with self.assertRaisesRegex(control.A1ControlError, expected): main.execute(request)
+                    else:
+                        self.assertEqual(main.execute(request)['text'], 'observed')
+                self.assertEqual(events, ['llm_closed'] if failure == 'agent' else ['session_closed', 'llm_closed'])
+
     def test_exact_original_callback_identities_are_dispatched_and_never_called(self):
         module = fake_module()
         original_functions = {name: getattr(module, name) for name in ("run_python_repl", "run_r_code", "run_bash_script")}
@@ -144,9 +206,11 @@ class AdapterTests(unittest.TestCase):
         marker = object()
         def factory(**kwargs): captured.update(kwargs); return marker
         with mock.patch.object(control, "load_broker_client_config", return_value=config):
-            self.assertIs(control.create_broker_llm(path, factory), marker)
+            with control.create_broker_llm(path, factory) as llm:
+                self.assertIs(llm, marker)
         self.assertEqual(captured, {"model": MODEL, "base_url": "http://[::1]:18790/v1", "api_key": TOKEN,
-                                    "max_tokens": 2048, "streaming": False, "temperature": 0.7})
+                                    "max_tokens": 2048, "streaming": False, "temperature": 0.7,
+                                    "max_retries": 0})
         self.assertNotIn("api.deepseek.com", captured["base_url"])
 
 

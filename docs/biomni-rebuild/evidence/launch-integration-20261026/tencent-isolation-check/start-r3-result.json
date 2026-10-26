@@ -1,0 +1,32 @@
+{
+  "invocationId": "inv-1ad6bugkr4",
+  "status": "FAILED",
+  "exitCode": 1,
+  "probe": {
+    "status": "blocked",
+    "errorCode": "sandbox_tool_failed",
+    "providerCalled": false,
+    "RCalled": false,
+    "networkCalls": 0
+  },
+  "startupDiagnostics": {
+    "scope": "fixed_credential_free_child_startup_stderr_only",
+    "stderrObserved": true,
+    "stderrDrainFinished": true,
+    "processReturnCode": 1,
+    "diagnosticBytes": 97,
+    "diagnosticSha256": "b5f7fb7d21e3b44a3ad1001b9efe5b0d99b8482a721f597b5dab029fee8fdee3",
+    "stderrUtf8": "bwrap: loopback: Failed to create NETLINK_ROUTE socket: Address family not supported by protocol\n"
+  },
+  "cleanup": {
+    "removedObservedRunCgroup": true,
+    "leftoverRunCgroups": [],
+    "postStartCgroupExists": false,
+    "remainingRunCgroups": []
+  },
+  "unit": {
+    "restrictAddressFamilies": "AF_UNIX",
+    "apparmorChanged": false,
+    "productionChanged": false
+  }
+}

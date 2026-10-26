@@ -1,0 +1,216 @@
+(node:7632) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11972) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:27096) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:27096) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 已实现节点必须有真实 GPU 来源才可声称 gpu_required
+ok 1 - 已实现节点必须有真实 GPU 来源才可声称 gpu_required
+  ---
+  duration_ms: 1.7097
+  type: 'test'
+  ...
+# Subtest: GPU 来源为 sku_table 且档位相符视为真实
+ok 2 - GPU 来源为 sku_table 且档位相符视为真实
+  ---
+  duration_ms: 0.1729
+  type: 'test'
+  ...
+# Subtest: 不存在的 SKU → 拒绝（阻断回归）
+ok 3 - 不存在的 SKU → 拒绝（阻断回归）
+  ---
+  duration_ms: 0.2021
+  type: 'test'
+  ...
+# Subtest: SKU 档位低于声称档位 → 拒绝（阻断回归）
+ok 4 - SKU 档位低于声称档位 → 拒绝（阻断回归）
+  ---
+  duration_ms: 0.116
+  type: 'test'
+  ...
+# Subtest: sku_table 来源但未注入查询 → 拒绝（fail-closed）
+ok 5 - sku_table 来源但未注入查询 → 拒绝（fail-closed）
+  ---
+  duration_ms: 0.1188
+  type: 'test'
+  ...
+# Subtest: runtime_env 来源申报档位相符视为真实
+ok 6 - runtime_env 来源申报档位相符视为真实
+  ---
+  duration_ms: 0.1027
+  type: 'test'
+  ...
+# Subtest: cpu_ok 节点无需 GPU 来源（跳过 GPU 真实性门禁）
+ok 7 - cpu_ok 节点无需 GPU 来源（跳过 GPU 真实性门禁）
+  ---
+  duration_ms: 0.1716
+  type: 'test'
+  ...
+# Subtest: 非法 claimedGpu 枚举值被拒绝（fail-closed，阻断回归）
+ok 8 - 非法 claimedGpu 枚举值被拒绝（fail-closed，阻断回归）
+  ---
+  duration_ms: 0.143
+  type: 'test'
+  ...
+# Subtest: 未实现节点未显式标注不可用则拒绝
+ok 9 - 未实现节点未显式标注不可用则拒绝
+  ---
+  duration_ms: 0.3359
+  type: 'test'
+  ...
+# Subtest: 未实现但显式 unavailable=true 是合法状态（阻断回归）
+ok 10 - 未实现但显式 unavailable=true 是合法状态（阻断回归）
+  ---
+  duration_ms: 0.3263
+  type: 'test'
+  ...
+# Subtest: 已实现节点可追溯性要求至少一个真实产出物
+ok 11 - 已实现节点可追溯性要求至少一个真实产出物
+  ---
+  duration_ms: 0.2005
+  type: 'test'
+  ...
+# Subtest: produces 含空字符串占位 → 拒绝（阻断回归）
+ok 12 - produces 含空字符串占位 → 拒绝（阻断回归）
+  ---
+  duration_ms: 0.0866
+  type: 'test'
+  ...
+# Subtest: 有真实产出物的已实现节点可追溯性通过
+ok 13 - 有真实产出物的已实现节点可追溯性通过
+  ---
+  duration_ms: 0.0628
+  type: 'test'
+  ...
+# Subtest: 未实现节点跳过可追溯性门禁
+ok 14 - 未实现节点跳过可追溯性门禁
+  ---
+  duration_ms: 0.0503
+  type: 'test'
+  ...
+# Subtest: 非空虚构产物被拒绝：resolver 解析不到（R186-1）
+ok 15 - 非空虚构产物被拒绝：resolver 解析不到（R186-1）
+  ---
+  duration_ms: 0.0773
+  type: 'test'
+  ...
+# Subtest: 绑定到别的 node 的产物被拒绝（R186-1）
+ok 16 - 绑定到别的 node 的产物被拒绝（R186-1）
+  ---
+  duration_ms: 0.0849
+  type: 'test'
+  ...
+# Subtest: 真实存在的产物 + node 绑定匹配 → 通过
+ok 17 - 真实存在的产物 + node 绑定匹配 → 通过
+  ---
+  duration_ms: 0.0471
+  type: 'test'
+  ...
+# Subtest: 有 resolver 但缺期望作用域 → 拒绝（R186：不能退化成只比较 node）
+ok 18 - 有 resolver 但缺期望作用域 → 拒绝（R186：不能退化成只比较 node）
+  ---
+  duration_ms: 0.0585
+  type: 'test'
+  ...
+# Subtest: 审计注入 resolver 但缺期望作用域：虚构产物使 DAG 整体失败
+ok 19 - 审计注入 resolver 但缺期望作用域：虚构产物使 DAG 整体失败
+  ---
+  duration_ms: 0.1567
+  type: 'test'
+  ...
+# Subtest: 审计注入 resolver + scope：虚构产物使 DAG 整体失败
+ok 20 - 审计注入 resolver + scope：虚构产物使 DAG 整体失败
+  ---
+  duration_ms: 0.0601
+  type: 'test'
+  ...
+# Subtest: 审计：全合规 DAG（注入 resolver + 期望作用域）通过
+ok 21 - 审计：全合规 DAG（注入 resolver + 期望作用域）通过
+  ---
+  duration_ms: 0.1647
+  type: 'test'
+  ...
+# Subtest: 审计：省略 resolver 不得得到绿色通过（R186）
+ok 22 - 审计：省略 resolver 不得得到绿色通过（R186）
+  ---
+  duration_ms: 0.0883
+  type: 'test'
+  ...
+# Subtest: 审计：GPU 伪成功 + 空产物 + 未支持标注失败被全部捕获
+ok 23 - 审计：GPU 伪成功 + 空产物 + 未支持标注失败被全部捕获
+  ---
+  duration_ms: 0.0827
+  type: 'test'
+  ...
+# Subtest: 摘要正确统计 implemented/unsupported/gpuRequired/auditPassed
+ok 24 - 摘要正确统计 implemented/unsupported/gpuRequired/auditPassed
+  ---
+  duration_ms: 0.132
+  type: 'test'
+  ...
+# Subtest: 摘要：省略 resolver 时 auditPassed 必须为 false（R186，不得伪造绿色）
+ok 25 - 摘要：省略 resolver 时 auditPassed 必须为 false（R186，不得伪造绿色）
+  ---
+  duration_ms: 0.0527
+  type: 'test'
+  ...
+# Subtest: GPU 档位枚举固定为三档
+ok 26 - GPU 档位枚举固定为三档
+  ---
+  duration_ms: 0.5976
+  type: 'test'
+  ...
+# Subtest: 同 node 但别的 owner 的产物被拒绝（R186）
+ok 27 - 同 node 但别的 owner 的产物被拒绝（R186）
+  ---
+  duration_ms: 0.1403
+  type: 'test'
+  ...
+# Subtest: 同 node 但别的 project 的产物被拒绝（R186）
+ok 28 - 同 node 但别的 project 的产物被拒绝（R186）
+  ---
+  duration_ms: 0.0842
+  type: 'test'
+  ...
+# Subtest: 同 node 但别的 run 的产物被拒绝（R186）
+ok 29 - 同 node 但别的 run 的产物被拒绝（R186）
+  ---
+  duration_ms: 0.0635
+  type: 'test'
+  ...
+# Subtest: 期望作用域匹配 + node 匹配 → 真实可追溯通过（R186 正例）
+ok 30 - 期望作用域匹配 + node 匹配 → 真实可追溯通过（R186 正例）
+  ---
+  duration_ms: 0.0504
+  type: 'test'
+  ...
+# Subtest: SKU lookup 返回非法档位 → 拒绝（R186-tier）
+ok 31 - SKU lookup 返回非法档位 → 拒绝（R186-tier）
+  ---
+  duration_ms: 0.0663
+  type: 'test'
+  ...
+# Subtest: runtime_env lookup 返回非法档位 → 拒绝（R186-tier）
+ok 32 - runtime_env lookup 返回非法档位 → 拒绝（R186-tier）
+  ---
+  duration_ms: 0.1341
+  type: 'test'
+  ...
+# Subtest: gpuSource.kind 非法枚举 → 拒绝（R186-tier，显式枚举校验）
+ok 33 - gpuSource.kind 非法枚举 → 拒绝（R186-tier，显式枚举校验）
+  ---
+  duration_ms: 0.1003
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 242.9422

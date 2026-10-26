@@ -1,0 +1,150 @@
+(node:24600) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31828) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:736) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:736) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Prisma schema loaded from prisma\\schema.prisma
+# Datasource "db": SQLite database "fixture.db" at "file:C:/Users/LC/AppData/Local/Temp/biomni-wb02-6Q4jep/fixture.db"
+# Your database is now in sync with your Prisma schema. Done in 295ms
+# {
+#   "mode": "apply",
+#   "missing_before": [],
+#   "existing_tables_preserved": 49,
+#   "applied": true
+# }
+# (node:736) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: organization scoped API (WB-02a)
+    # Subtest: fixture users keep unique phone identities when the clock is frozen
+    ok 1 - fixture users keep unique phone identities when the clock is frozen
+      ---
+      duration_ms: 83.9857
+      type: 'test'
+      ...
+    # Subtest: anonymous access is 401 for summary and members
+    ok 2 - anonymous access is 401 for summary and members
+      ---
+      duration_ms: 76.1292
+      type: 'test'
+      ...
+    # Subtest: own summary succeeds for owner and member with whitelisted fields only
+    ok 3 - own summary succeeds for owner and member with whitelisted fields only
+      ---
+      duration_ms: 76.8242
+      type: 'test'
+      ...
+    # Subtest: cross-org ID guessing is rejected and does not leak existence
+    ok 4 - cross-org ID guessing is rejected and does not leak existence
+      ---
+      duration_ms: 79.0698
+      type: 'test'
+      ...
+    # Subtest: member cannot read the member list
+    ok 5 - member cannot read the member list
+      ---
+      duration_ms: 76.7647
+      type: 'test'
+      ...
+    # Subtest: owner reads members with pagination and count scoped to the org
+    ok 6 - owner reads members with pagination and count scoped to the org
+      ---
+      duration_ms: 92.3363
+      type: 'test'
+      ...
+    # Subtest: revoked membership is denied even with a still-valid session
+    ok 7 - revoked membership is denied even with a still-valid session
+      ---
+      duration_ms: 76.0662
+      type: 'test'
+      ...
+    # Subtest: inactive organization is denied
+    ok 8 - inactive organization is denied
+      ---
+      duration_ms: 62.3334
+      type: 'test'
+      ...
+    # Subtest: illegal membership role is denied (fail-closed)
+    ok 9 - illegal membership role is denied (fail-closed)
+      ---
+      duration_ms: 77.5594
+      type: 'test'
+      ...
+    # Subtest: client-supplied role/org cannot escalate (query/body ignored)
+    ok 10 - client-supplied role/org cannot escalate (query/body ignored)
+      ---
+      duration_ms: 78.6738
+      type: 'test'
+      ...
+    # Subtest: global super endpoints still reject ordinary users (regression)
+    ok 11 - global super endpoints still reject ordinary users (regression)
+      ---
+      duration_ms: 76.8354
+      type: 'test'
+      ...
+    # Subtest: Go-only sessions use the same DB membership and cannot retain revoked access
+    ok 12 - Go-only sessions use the same DB membership and cannot retain revoked access
+      ---
+      duration_ms: 139.7993
+      type: 'test'
+      ...
+    1..12
+ok 1 - organization scoped API (WB-02a)
+  ---
+  duration_ms: 1109.0813
+  type: 'suite'
+  ...
+# Subtest: organization scoped API acceptance (WB-AUDIT-06)
+    # Subtest: revoked membership retries stay denied until re-activated
+    ok 1 - revoked membership retries stay denied until re-activated
+      ---
+      duration_ms: 106.8672
+      type: 'test'
+      ...
+    # Subtest: concurrent reads after revocation all stay denied and never leak
+    ok 2 - concurrent reads after revocation all stay denied and never leak
+      ---
+      duration_ms: 311.2428
+      type: 'test'
+      ...
+    # Subtest: denial plus audit outage still returns 403 (no raw error, no escalation)
+    ok 3 - denial plus audit outage still returns 403 (no raw error, no escalation)
+      ---
+      duration_ms: 77.6475
+      type: 'test'
+      ...
+    # Subtest: allowed read with audit outage returns 503 audit_unavailable (never raw error)
+    ok 4 - allowed read with audit outage returns 503 audit_unavailable (never raw error)
+      ---
+      duration_ms: 79.4615
+      type: 'test'
+      ...
+    # Subtest: fault injection is confined to the isolated database and preserves seeded rows
+    ok 5 - fault injection is confined to the isolated database and preserves seeded rows
+      ---
+      duration_ms: 60.7056
+      type: 'test'
+      ...
+    # Subtest: sensitive fields never reach client or audit detail
+    ok 6 - sensitive fields never reach client or audit detail
+      ---
+      duration_ms: 78.4163
+      type: 'test'
+      ...
+    1..6
+ok 2 - organization scoped API acceptance (WB-AUDIT-06)
+  ---
+  duration_ms: 714.7958
+  type: 'suite'
+  ...
+1..2
+# tests 18
+# suites 2
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2967.2517

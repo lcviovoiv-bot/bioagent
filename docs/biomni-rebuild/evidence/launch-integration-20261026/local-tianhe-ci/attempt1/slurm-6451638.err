@@ -1,0 +1,4 @@
+usage: tianhe-python-ci-runner.py [-h] --source-commit SOURCE_COMMIT
+                                  --archive-sha256 ARCHIVE_SHA256 --results
+                                  RESULTS [--suite-timeout SUITE_TIMEOUT]
+tianhe-python-ci-runner.py: error: results directory must be empty to preserve prior evidence

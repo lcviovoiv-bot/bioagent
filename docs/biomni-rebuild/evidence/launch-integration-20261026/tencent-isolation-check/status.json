@@ -1,0 +1,263 @@
+{
+  "schema": 1,
+  "target": {
+    "instance_id": "lhins-qjfyga9u",
+    "region": "ap-shanghai"
+  },
+  "authorization": "single isolation check approved by user; provider-free fixed-tool probe only",
+  "preflight": {
+    "status": "SUCCESS",
+    "exit_code": 0,
+    "result": "preflight_passed",
+    "python": "3.12.3",
+    "biopython": "1.88",
+    "bwrap_hash_verified": true,
+    "runtime_ownership_verified": true
+  },
+  "install": {
+    "initial_attempt": "failed with exit code 2; output reported the existing TAT PIDFile legacy-path warning (causal attribution not established)",
+    "r2_attempt": "SUCCESS",
+    "exit_code": 0,
+    "installed_identity": "uid 996, gid 986"
+  },
+  "probe": {
+    "status": "blocked",
+    "error_code": "sandbox_tool_failed",
+    "start_exit_code": 1,
+    "cleanup_verified": true,
+    "leftover_run_cgroups": [],
+    "provider_calls": 0,
+    "r_calls": 0,
+    "network_calls": 0
+  },
+  "apparmor": {
+    "evidence": "AUDIT userns_create transition from unconfined to unprivileged_userns; parser syntax check only",
+    "denied_evidence_observed": false,
+    "policy_changed": false,
+    "causality_conclusion": "none; this evidence does not establish the root cause"
+  },
+  "sensitive_data_handling": {
+    "raw_machine_id_copied": false,
+    "machine_id_digest_copied": false,
+    "private_environment_copied": false,
+    "credentials_copied": false,
+    "upload_scripts_or_chunks_copied": false
+  },
+  "files": [
+    {
+      "file": "apply-netlink-result.json",
+      "bytes": 398,
+      "sha256": "422ef155118e76fe8d02c031b9385f16bb4ccd336ad5a1c73e9268b244765ee4"
+    },
+    {
+      "file": "apply-r3-result.json",
+      "bytes": 469,
+      "sha256": "35807ccabb036f5bac401f5a6b23161da5e1b3e7053f7a0a508398b900390158"
+    },
+    {
+      "file": "biogenius-isolation-check-c0465ef9-netlink.service",
+      "bytes": 1506,
+      "sha256": "1e6f92dc0978a4ed24f9163200dcf9384f6485894f160e87b901933e75c3546b"
+    },
+    {
+      "file": "biogenius-isolation-check-c0465ef9-r3.service",
+      "bytes": 1495,
+      "sha256": "b329e34e3194e4651dd16383f0479b659ec88258e7d747a41e8e7662df3f4800"
+    },
+    {
+      "file": "hostreceipt.json",
+      "bytes": 4737,
+      "sha256": "9bf3403376919df7bc14eac536fd1c4cfa8aa49d022a4cb19392d4449d204e8e"
+    },
+    {
+      "file": "inspect-failure-result.json",
+      "bytes": 2975,
+      "sha256": "24dd62863e6426d71f07780dffea91fc2742634348cdc67d3174849f30488d01"
+    },
+    {
+      "file": "inspect-netlink-block-result.json",
+      "bytes": 231,
+      "sha256": "db8ca58511f959ed99a040caa135ecde8b913213769107145a976ace7324dee9"
+    },
+    {
+      "file": "inspect-profile-result.json",
+      "bytes": 428,
+      "sha256": "a6d14bc2970427aefc5c39975e55e1a007e40851d317c0c9d38c18e1ce96629d"
+    },
+    {
+      "file": "install-initial-failed-result.json",
+      "bytes": 342,
+      "sha256": "7eba153d68add2d716b07b36f5c99ef9202c8431ea4fbbf358ec4c770b5fb52a"
+    },
+    {
+      "file": "install-r2-result.json",
+      "bytes": 589,
+      "sha256": "e876a7f90ad0735f308021404f579c2f00beedd50edc1e5c8c43a38c5fcfecc2"
+    },
+    {
+      "file": "netlink-change-integrity.json",
+      "bytes": 1971,
+      "sha256": "728b58f0694187a03fc1d8a1883b52ba7f4d3744540bddc9ab43b7241a113a95"
+    },
+    {
+      "file": "preflight-result.json",
+      "bytes": 350,
+      "sha256": "1d28fe58ae285e558eeffdde5e2aac14a499cf0cea43c4eec24b31d761dc5ccc"
+    },
+    {
+      "file": "probe-r2-to-r3.diff",
+      "bytes": 3331,
+      "sha256": "11f0ff7b9c593a4b293b675cc06268e2c4e15e93f2c530cc1a45dc5bc5c55d4a"
+    },
+    {
+      "file": "probe-r3.py",
+      "bytes": 6477,
+      "sha256": "a98d308ba3956a96c67d930a9177009823ff260b611c7c14d8a727debf4cffd6"
+    },
+    {
+      "file": "r3-diagnostic-integrity.json",
+      "bytes": 2102,
+      "sha256": "cb06e0c23276938990265cb7773760f9509090167cedbf57632bc3a43180d2dc"
+    },
+    {
+      "file": "read-userns-policy-result.json",
+      "bytes": 591,
+      "sha256": "151311e1e6646e764e1a0294d91aa47544adaa77d03d519f7094ef62e2a0e897"
+    },
+    {
+      "file": "source-manifest-r3.json",
+      "bytes": 37375,
+      "sha256": "f0ca4a5e78e1f34490dcce0ad58ad4ccd145a7f3e16591804cfb240139dc27e6"
+    },
+    {
+      "file": "stage-netlink-result.json",
+      "bytes": 136,
+      "sha256": "0d90b93e7f689c5eb3720662e2d1bd2f0f9b9e4721f9cdf9febd88d85c6cc82a"
+    },
+    {
+      "file": "stage-r3-result.json",
+      "bytes": 140,
+      "sha256": "8b154a2631b43860bb04b04b323d43ca06868b6886118984fe0f0d817ab46723"
+    },
+    {
+      "file": "start-check-result.json",
+      "bytes": 2301,
+      "sha256": "2089f4bcaea0e6661625bc14f7e7b27f113cd4e52e1ddcc4d56973f814a8cd95"
+    },
+    {
+      "file": "start-netlink-preflight-1-result.json",
+      "bytes": 209,
+      "sha256": "1c1f8e7723996dcd68128f44d5de8cacd081508ea1ed0a3f546d20389e9997d0"
+    },
+    {
+      "file": "start-netlink-preflight-2-result.json",
+      "bytes": 209,
+      "sha256": "b8efacc5262f57c2f58d4577dec20f889562fb20ec4b709f4f4de4bcfbcaefa6"
+    },
+    {
+      "file": "start-netlink-r3-result.json",
+      "bytes": 755,
+      "sha256": "b36d3dbbb88cb7b64c1ae8137d7a0100d12f8299e1f55c12e2e9ffdcb0d486cb"
+    },
+    {
+      "file": "start-r3-result.json",
+      "bytes": 962,
+      "sha256": "ada7c48c68ab6f049bbc636a6315c6dcae032bd5c7f80277c893614461de728d"
+    },
+    {
+      "file": "test_stderr_witness.py",
+      "bytes": 4750,
+      "sha256": "c54a7495d35b6f5ff12f8cf678bb577fdeb12343841ff87f829afba117ab35bd"
+    },
+    {
+      "file": "unit-r3-to-netlink.diff",
+      "bytes": 420,
+      "sha256": "0f55a523e14271b6866ad2fceeea4cc03326f4d22354385db417ef8c0f73ad58"
+    }
+  ],
+  "r2EvidenceRetained": [
+    "install-initial-failed-result.json",
+    "install-r2-result.json",
+    "start-check-result.json"
+  ],
+  "r3": {
+    "stage": "SUCCESS",
+    "apply": "diagnostic_staged_not_started",
+    "start": "FAILED",
+    "error_code": "sandbox_tool_failed",
+    "stderr": "bwrap: loopback: Failed to create NETLINK_ROUTE socket: Address family not supported by protocol",
+    "unit_restrict_address_families": "AF_UNIX",
+    "cleanup_verified": true,
+    "leftover_run_cgroups": 0,
+    "provider_calls": 0,
+    "r_calls": 0,
+    "network_calls": 0,
+    "apparmor_policy_changed": false,
+    "production_changed": false
+  },
+  "netlinkChange": {
+    "userApproved": true,
+    "staging": "SUCCESS",
+    "apply": "SUCCESS",
+    "applyStatus": "netlink_unit_installed_not_started",
+    "applied": true,
+    "unit": "biogenius-isolation-check-c0465ef9-netlink.service",
+    "restrictAddressFamilies": "AF_NETLINK AF_UNIX",
+    "unitSha256": "1e6f92dc0978a4ed24f9163200dcf9384f6485894f160e87b901933e75c3546b",
+    "diff": "unit-r3-to-netlink.diff",
+    "diffSha256": "0f55a523e14271b6866ad2fceeea4cc03326f4d22354385db417ef8c0f73ad58",
+    "unitMatchesApplyReceipt": true,
+    "r2Preserved": true,
+    "r3Archived": true,
+    "sourceManifestUnchanged": true,
+    "productionChanged": false,
+    "startAttempts": [
+      {
+        "source": "approved-start-netlink-result.json",
+        "execution": "not_started",
+        "status": "gate_failed",
+        "reason": "assertion_failed_before_start"
+      },
+      {
+        "source": "approved-start-netlink-r2-result.json",
+        "execution": "not_started",
+        "status": "gate_failed",
+        "reason": "unit_not_loaded"
+      },
+      {
+        "source": "approved-start-netlink-r3-result.json",
+        "execution": "started",
+        "status": "blocked",
+        "errorCode": "sandbox_tool_failed",
+        "stderr": "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted",
+        "providerCalls": 0,
+        "rCalls": 0,
+        "networkCalls": 0,
+        "cgroupCleanupVerified": true,
+        "leftoverRunCgroups": 0
+      }
+    ],
+    "apparmor": {
+      "changed": false,
+      "probeLog": "AUDIT userns_create transition only; no DENIED event",
+      "readOnlyPolicyObservation": [
+        "audit deny capability,",
+        "audit deny change_profile,",
+        "allow userns,"
+      ],
+      "interpretation": "Existing userns policy text was read; no AppArmor change or root-cause attribution was made."
+    },
+    "nextChange": {
+      "proposal": "AppArmor follow-up by reviewer",
+      "status": "pending_reviewer_proposal",
+      "approved": false,
+      "applied": false
+    }
+  },
+  "nextChange": {
+    "proposal": "AppArmor follow-up by reviewer",
+    "status": "pending_reviewer_proposal",
+    "approved": false,
+    "applied": false
+  }
+}

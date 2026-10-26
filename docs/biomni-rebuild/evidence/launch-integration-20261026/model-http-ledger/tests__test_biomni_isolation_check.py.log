@@ -1,0 +1,14 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_biomni_isolation_check.py -v
+EXIT_CODE: 0
+
+test_extra_importable_source_is_refused (test_biomni_isolation_check.IsolationCheckProposalTests.test_extra_importable_source_is_refused) ... ok
+test_manifest_requires_exact_approved_hash_and_unchanged_files (test_biomni_isolation_check.IsolationCheckProposalTests.test_manifest_requires_exact_approved_hash_and_unchanged_files) ... ok
+test_previous_result_blocks_a_new_probe_without_overwriting_evidence (test_biomni_isolation_check.IsolationCheckProposalTests.test_previous_result_blocks_a_new_probe_without_overwriting_evidence) ... ok
+test_probe_uses_existing_backend_without_network_or_model_modules (test_biomni_isolation_check.IsolationCheckProposalTests.test_probe_uses_existing_backend_without_network_or_model_modules) ... ok
+test_proposal_scripts_parse_without_executing_host_actions (test_biomni_isolation_check.IsolationCheckProposalTests.test_proposal_scripts_parse_without_executing_host_actions) ... ok
+test_unit_has_bounded_private_oneshot_and_only_own_delegation (test_biomni_isolation_check.IsolationCheckProposalTests.test_unit_has_bounded_private_oneshot_and_only_own_delegation) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.024s
+
+OK

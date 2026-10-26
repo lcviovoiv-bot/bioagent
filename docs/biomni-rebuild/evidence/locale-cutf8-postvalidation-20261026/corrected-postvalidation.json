@@ -1,0 +1,55 @@
+{
+  "experimentId": "968af02ac3c075d4a69f369f22a552361db897e0314d88a6f4987cae988f1f65",
+  "status": "PASS",
+  "validationKind": "corrected independent read-only post-validation",
+  "validator": "remote-readonly-postvalidate-v3.sh",
+  "validatorSha256": "5e4c8fa176e33e95dd8dde6dab239568f9166e3f06dcf66f0ca331b482a9f296",
+  "command": "ssh -o BatchMode=yes tianhe bash -s < remote-readonly-postvalidate-v3.sh",
+  "remoteExitCode": 0,
+  "remoteOutputLog": "remote-readonly-postvalidate-v3.log",
+  "sourceScriptLfSha256": "49555a5882d27bde961c9e42ef6ffadc10828501a30c066c77ec72d617d054cc",
+  "countsSha256": "407b9f8dfe619580b3b0bbaa0464aad7943e10deff4bae0e57c8a42f63ba5bb6",
+  "metadataSha256": "c6fa1a18ae2a9686754775b4fcb0f0029f74f4fed2252bb15536515dbc123ecd",
+  "originalArmCResultsSha256": "4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27",
+  "newArmCutf8ResultsSha256": "4a4a3abb98ad227470131a3c627b6d284556cc6671d74fc382d87b1dc1af3b27",
+  "significantSha256": "e8c854a5cd80e9d39070bf62bed004be3b0bd51208d3dc8bf816364f1f25bcc1",
+  "summarySha256": "0522d3db35f3e37b726a31de32a6dbba7c4bdd48087b7c7499cd9e831c699d00",
+  "sessionInfoSha256": "9919a0f63951871b72b683bb621c04e831052d484443471de09efcf1f99f97e0",
+  "environment": {
+    "R": "4.5.3",
+    "threadCaps": {
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "platform": "aarch64-conda-linux-gnu",
+    "DESeq2": "1.50.2",
+    "locale": "C.UTF-8",
+    "apeglm": "1.32.0"
+  },
+  "strictArmCutf8": {
+    "log2fcTolerance": 1E-06,
+    "maxAbsPadjDifference": 0.0,
+    "genes": 63677,
+    "significant": 790,
+    "maxAbsLog2fcDifference": 0.0,
+    "violations": 0,
+    "status": "PASS",
+    "padjTolerance": 1E-12
+  },
+  "crossArchitecture": {
+    "padjViolations": 13679,
+    "status": "prior report reused; not recomputed",
+    "x86CandidateSha256": "cfba29234b0f3b9943b0ce5d6556822e39580bcc3539af331cd50bb52809b82f",
+    "maxAbsPadjDifference": 2.2608009859759193E-06,
+    "lfcViolations": 5,
+    "maxAbsLog2fcDifference": 1.0367308104997086E-05
+  },
+  "originalSlurm": {
+    "reason": "post-run expected-counts digest typo; no R rerun",
+    "preserved": true,
+    "state": "FAILED",
+    "exitCode": "20:0"
+  },
+  "sanitization": "No credentials or user secrets included; host/account paths omitted."
+}

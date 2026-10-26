@@ -1,0 +1,104 @@
+✔ A1 top-level resource limits persist into the frozen approval and run budget (1250.1651ms)
+✔ invalid A1 resource values reject before any project, conversation, or plan write (25.6714ms)
+✔ reviewed upstream tool keeps its fixed 512 MiB and 30 second contract (72.8171ms)
+▶ remote execution outcome reconciliation
+  ✔ matches Python canonical JSON for large integers, exponent floats and Unicode key order (1.5735ms)
+  ✔ recovers a digest-matched completion once and settles the frozen wallet (98.2683ms)
+  ✔ keeps completion unknown when a recovered artifact is missing or tampered (79.1219ms)
+  ✔ keeps unproven, missing and digest-mismatched remote outcomes frozen (205.0711ms)
+  ✔ settles a digest-matched whitelisted pre-execution failure (41.6825ms)
+  ✔ recovers a selected reviewed result only from its exact dispatch receipt and restages provenance (65.4406ms)
+  ✔ rejects reviewed results with a different source hash without settling or staging artifacts (49.7347ms)
+  ✔ leaves reviewed executions unknown when the dispatch receipt or frozen upload cannot be reverified (101.7131ms)
+  ✔ accepts reviewed runtime failure only as authenticated terminal proof (60.4188ms)
+  ✔ keeps reviewed runtime failures and cancellations unknown without authenticated cleanup proof (103.4778ms)
+  ✔ accepts reviewed cancellation only when local intent and remote cleanup proof both exist (61.12ms)
+  ✔ keeps completed results frozen when the durable remote time is invalid (35.5284ms)
+  ✔ does not query remote status for an approved native-tool plan (27.9784ms)
+  ✔ retains funds after runtime budget errors and interrupted response bodies (91.6651ms)
+  ✔ settles cancellation after structured 503s that prove the remote child never started (113.6284ms)
+  ✔ uses a terminal CAS so concurrent polls cannot create duplicate artifacts or settlements (60.067ms)
+✔ remote execution outcome reconciliation (2199.7633ms)
+▶ airway input lock
+  ✔ locks the 8 samples as 4 paired cell lines (1.0561ms)
+  ✔ locks the paired design formula and thresholds (0.138ms)
+  ✔ keeps the byte cap far above the locked dataset size yet finite (0.1527ms)
+  ✔ does not force significance or PCA separation in acceptance criteria (0.3141ms)
+✔ airway input lock (2.5035ms)
+▶ airway input availability
+  ✔ reports blocked and names legal sources when no input is located (0.3041ms)
+  ✔ reports missing_counts / missing_metadata distinctly (2.5107ms)
+  ✔ never reports available just because files exist (structure must be verified) (3.9245ms)
+  ✔ returns available only after real byte structure verification, with honest flags (77.8633ms)
+✔ airway input availability (84.9076ms)
+▶ airway metadata and counts validation
+  ✔ accepts a well-formed paired metadata (0.2624ms)
+  ✔ rejects wrong group or a mislabeled cell line (0.1896ms)
+  ✔ rejects missing columns or wrong sample count (0.129ms)
+  ✔ accepts integer counts aligned to the 8 locked samples (61.3475ms)
+  ✔ rejects non-integer counts, missing sample columns, and ragged rows (248.6215ms)
+  ✔ treats the two-gene synthetic fixture as structural only (0.3815ms)
+✔ airway metadata and counts validation (311.2269ms)
+▶ airway input freeze
+  ✔ freezes a valid counts+metadata pair into a deterministic fingerprint (151.748ms)
+  ✔ changes the fingerprint when counts or metadata drift (188.3522ms)
+  ✔ blocks instead of fabricating when inputs are missing or invalid (0.2345ms)
+  ✔ pins its string inputs once: validation and hashes describe the same snapshot (WB6A) (79.3104ms)
+✔ airway input freeze (419.853ms)
+▶ airway input trusted-boundary reads (CTRL-226-loader-links)
+  ﹣ refuses a symlinked input before reading it (boundary, not structure) (2.6162ms) # symlinks unsupported on this platform/account
+  ✔ refuses when the configured input dir is a symlink/junction (5.2143ms)
+  ✔ refuses a hardlinked input before reading it (10.6242ms)
+  ✔ refuses counts and metadata that alias the same inode via hardlink (3.3891ms)
+  ✔ refuses a non-regular input (directory) before reading (1.6698ms)
+  ✔ refuses a relative (non-absolute) input directory (0.4954ms)
+✔ airway input trusted-boundary reads (CTRL-226-loader-links) (24.4298ms)
+✔ parse rejects client-injected fields, duplicates and wrong shapes (1207.7694ms)
+✔ selection is strict: malformed inputFileIds never silently skipped (0.8913ms)
+✔ approveStagedInputsOrThrow refuses every non-empty snapshot (no verified Linux mount) (0.2184ms)
+✔ staging verifies real bytes and produces an identity-only snapshot (no host paths) (32.3576ms)
+✔ local staging writes the verified bytes and re-verifies size/hash after (read-before/read-after) (21.6096ms)
+✔ staging rejects duplicate, missing, cross-owner, budget and record tampering (50.5216ms)
+✔ staging refuses a symlink substitution on the source path (21.3259ms)
+✔ staging refuses a hardlink substitution on the source file (22.0467ms)
+✔ an approved A1 plan with input files verifies staging then fails closed (no RPC submission, honest refund) (159.2846ms)
+✔ adapter refuses staged inputs before RPC until the real consumer exists (2.2864ms)
+✔ selected reviewed sandbox sends verified DNA bytes and never falls back to local Python (35.2842ms)
+✔ approval evidence binds same-transaction rows in the approved parameter order and contains identity only (799.5002ms)
+✔ stale approval hash, missing file, and cross-owner file fail closed (25.963ms)
+✔ mutated size or hash after approval invalidates the frozen input hash (29.2196ms)
+▶ A1 adapter uncertain HTTP outcomes
+  ✔ treats HTTP 502 with a non-JSON body as unknown, not success (9.4894ms)
+  ✔ treats HTTP 504 with a non-JSON body as unknown, not success (0.5046ms)
+✔ A1 adapter uncertain HTTP outcomes (10.7259ms)
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "plan-lock.db" at "file:./plan-lock.db"
+
+Your database is now in sync with your Prisma schema. Done in 12.62s
+
+▶ plan summary and approve routing
+  ✔ summarizes gateway steps and tools (46.7344ms)
+  ✔ routes approve onto existing Tianhe adapters and keeps the gateway sidecar (6.8516ms)
+  ✔ refuses adapter.submit while a plan is only locked (1.3218ms)
+✔ plan summary and approve routing (13083.8872ms)
+▶ chat lock then approve
+  ✔ lock does not freeze or submit; approve does (1994.7277ms)
+  ✔ approve freezes through the Go proxy when the flag is on, then submits the existing adapter (2129.978ms)
+✔ chat lock then approve (4125.0624ms)
+✔ uploads verified bytes as a bounded raw stream with exact identity and collects only declared artifacts (862.8539ms)
+✔ frozen snapshot mismatch and undeclared output fail closed (25.4634ms)
+✔ policy gate recognizes only the explicitly selected wire contract (0.3035ms)
+✔ A1 adapter includes empty approved input context and persists its receipt before execute POST (161.8678ms)
+✔ input upload refusal sends no execute request, leaves no dispatch receipt, and refunds the approved reservation (98.2184ms)
+✔ scientific recovery accepts only digest-scoped, locally requested, cleanup-verified cancellation (0.6524ms)
+✔ scientific controller failure refunds once only after matching dispatch and cleanup proof (69.9937ms)
+✔ direct upload preserves original TSV bytes only with explicit opt-in (1123.2533ms)
+✔ invalid or repeated preserveBytes flags return 400 without creating files (5.7342ms)
+ℹ tests 73
+ℹ suites 9
+ℹ pass 72
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 28367.3872

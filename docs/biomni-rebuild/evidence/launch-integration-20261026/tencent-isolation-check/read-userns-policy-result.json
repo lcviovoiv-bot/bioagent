@@ -1,0 +1,18 @@
+{
+  "invocationId": "inv-wad6q20646",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "readOnly": true,
+  "observedPolicyLines": [
+    "audit deny capability,",
+    "audit deny change_profile,",
+    "allow userns,",
+    "/etc/apparmor.d/bwrap: absent",
+    "CapabilityBoundingSet=",
+    "AmbientCapabilities=",
+    "PrivateNetwork=yes",
+    "NoNewPrivileges=yes",
+    "RestrictAddressFamilies=AF_NETLINK AF_UNIX"
+  ],
+  "interpretation": "Observed userns policy includes audit deny capability; no policy change was performed. This is not a DENIED event from the failed probe."
+}

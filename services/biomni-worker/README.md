@@ -174,6 +174,37 @@ the approved conservative rate and do not claim cache discounts or invoice parit
 The server takes a POSIX exclusive file lease before startup recovery; a second
 listener cannot mark the first listener's active requests unknown. Handler threads
 drain before releasing the lease. On restart, interrupted reservations become
-unknown and block further spend. The existing legacy `/v1/chat/completions` broker
-is separate; this service does not silently migrate clients or reuse its global
-token as a per-run capability.
+unknown and block further spend. This service does not silently migrate clients
+or reuse a global token as a per-run capability.
+
+## Existing model HTTP listener and controller integration
+
+The existing model HTTP listener now requires a `LedgeredModelBroker` bound
+to its exact `ModelBroker`, an already registered immutable approval and a
+prompt validator. Without these, startup fails closed; the standalone legacy
+`model_broker.py --config …` CLI cannot open an unledgered listener. The operator
+must not restore the old bypass to make historical acceptance scripts run.
+Each request requires a single Bearer capability, `X-Biogenius-Run-Id`,
+`X-Biogenius-Revision` and `Idempotency-Key`. Authentication and scope checks
+precede token validation and provider I/O. Duplicate IDs with identical bytes
+replay the stored receipt; changed bytes are refused. A process-held ledger
+lock prevents a second listener from recovering a live owner's reservations.
+Startup recovery quarantines interrupted sends; closing waits for active
+handlers before releasing ownership. Missing usage and uncertain calls retain
+their reservations.
+
+The A1 controller disables SDK and HTTP transport retries, proxies and redirects.
+Its request hook writes and fsyncs a private metadata record before allowing a
+send, including the run/revision, unique logical-call ID and body SHA256, never
+the prompt or capability. Reusing the same request object preserves that ID;
+separate calls with identical prompts have different IDs. These client records
+live in the controller's temporary state directory and are removed by runner
+cleanup. They do **not** implement recovery across controller reruns. The broker
+ledger supplies the durable replay barrier, and uncertain runs must not restart
+automatically with fresh call IDs.
+
+This is tested HTTP plumbing, not completed production model billing. Trusted
+approval/capability provisioning, validated price snapshots and token ceilings,
+run closure/revocation and business-wallet reconciliation remain release gates.
+Synthetic providers and rates in tests do not validate real provider charges.
+Do not enable multi-user production based on these tests or QC-only evidence.

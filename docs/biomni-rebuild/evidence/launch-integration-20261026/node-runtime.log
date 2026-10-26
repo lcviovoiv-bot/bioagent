@@ -1,0 +1,32 @@
+▶ agent-runtime billing bridge
+  ✔ recovers a funded approval interrupted before queueing without executing it (100.69ms)
+  ✔ keeps a control freeze without a local bill isolated and unexecuted (46.2676ms)
+  ✔ computes a deterministic positive cost ceiling (0.4451ms)
+  ✔ funds an approved run: real job, frozen credits, billingJobId bound (45.3881ms)
+  ✔ assertRuntimeFunded rejects unfunded and accepts funded (47.2872ms)
+  ✔ refunds a failed run in full and marks it settled once (61.7199ms)
+  ✔ charges on completion and is idempotent across repeated closes (61.7599ms)
+  ✔ fails closed when the wallet cannot cover the freeze (no running bill) (45.9407ms)
+  ✔ fails closed when the approved cost ceiling was lowered below the estimate (29.642ms)
+✔ agent-runtime billing bridge (1311.9368ms)
+▶ persistent Agent runtime API and worker
+  ✔ creates a locked-plan revision idempotently, scopes reads, and persists ordered events (120.7887ms)
+  ✔ cancels an unapproved run immediately and never claims it (90.7799ms)
+  ✔ keeps a running lease and frozen bill until the execution owner stops (138.3447ms)
+  ✔ fails closed when an approved A1 run has no configured isolated worker (122.7407ms)
+✔ persistent Agent runtime API and worker (1204.1902ms)
+▶ agent worker lease safety
+  ✔ quarantines an expired execution without replaying or settling it (95.0766ms)
+✔ agent worker lease safety (808.0538ms)
+✔ protocol result equals the locked original output, without custom recipe substitutions (1.4957ms)
+✔ official source tools outside the curated TS registry are discoverable without claiming readiness (0.6505ms)
+✔ proposal-ready schema includes routed A1 entries; read-only defaults exclude them (0.8755ms)
+✔ unregistered official tool names are rejected before drafting or loading a database (0.3111ms)
+ℹ tests 18
+ℹ suites 3
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4876.0117

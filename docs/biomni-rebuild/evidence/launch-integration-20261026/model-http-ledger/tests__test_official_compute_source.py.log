@@ -1,0 +1,23 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_official_compute_source.py -v
+EXIT_CODE: 0
+
+test_blunt_enzyme_reports_zero_overhang (test_official_compute_source.FindRestrictionSitesTests.test_blunt_enzyme_reports_zero_overhang) ... ok
+test_circular_topology_matches_official (test_official_compute_source.FindRestrictionSitesTests.test_circular_topology_matches_official) ... ok
+test_invalid_enzyme_is_rejected (test_official_compute_source.FindRestrictionSitesTests.test_invalid_enzyme_is_rejected) ... ok
+test_multiple_hits_matches_official (test_official_compute_source.FindRestrictionSitesTests.test_multiple_hits_matches_official) ... ok
+test_reproduces_official_cut_offsets_and_overhang (test_official_compute_source.FindRestrictionSitesTests.test_reproduces_official_cut_offsets_and_overhang) ... ok
+test_circular_wrap_matches_official (test_official_compute_source.PcrSimpleTests.test_circular_wrap_matches_official) ... ok
+test_no_bind_is_honest_not_empty (test_official_compute_source.PcrSimpleTests.test_no_bind_is_honest_not_empty) ... ok
+test_pcr_provenance_records_dependency_hashes (test_official_compute_source.PcrSimpleTests.test_pcr_provenance_records_dependency_hashes) ... ok
+test_reproduces_official_multi_product_alignment (test_official_compute_source.PcrSimpleTests.test_reproduces_official_multi_product_alignment) ... ok
+test_oversized_enzyme_list_rejected (test_official_compute_source.ResourceBudgetTests.test_oversized_enzyme_list_rejected) ... ok
+test_oversized_primer_rejected (test_official_compute_source.ResourceBudgetTests.test_oversized_primer_rejected) ... ok
+test_oversized_sequence_rejected (test_official_compute_source.ResourceBudgetTests.test_oversized_sequence_rejected) ... ok
+test_unknown_tool_never_dispatches (test_official_compute_source.ResourceBudgetTests.test_unknown_tool_never_dispatches) ... ok
+test_molecular_biology_source_hash_matches_lock (test_official_compute_source.SourceLockTests.test_molecular_biology_source_hash_matches_lock) ... ok
+test_reviewed_provenance_records_source_hash_and_versions (test_official_compute_source.SourceLockTests.test_reviewed_provenance_records_source_hash_and_versions) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.718s
+
+OK

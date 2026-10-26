@@ -1,0 +1,193 @@
+(node:10812) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21940) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:29304) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:29304) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: scientific design audit
+    # Subtest: accepts a correctly modelled paired (airway) design
+    ok 1 - accepts a correctly modelled paired (airway) design
+      ---
+      duration_ms: 1.8167
+      type: 'test'
+      ...
+    # Subtest: warns when a paired structure is detected but not modelled
+    ok 2 - warns when a paired structure is detected but not modelled
+      ---
+      duration_ms: 0.2288
+      type: 'test'
+      ...
+    # Subtest: fails a confounded batch/condition design (rank deficiency)
+    ok 3 - fails a confounded batch/condition design (rank deficiency)
+      ---
+      duration_ms: 0.1404
+      type: 'test'
+      ...
+    # Subtest: accepts a batch that is not fully confounded with condition
+    ok 4 - accepts a batch that is not fully confounded with condition
+      ---
+      duration_ms: 0.4761
+      type: 'test'
+      ...
+    # Subtest: fails a condition with fewer than two replicates
+    ok 5 - fails a condition with fewer than two replicates
+      ---
+      duration_ms: 0.3323
+      type: 'test'
+      ...
+    # Subtest: fails non-integer counts
+    ok 6 - fails non-integer counts
+      ---
+      duration_ms: 0.2677
+      type: 'test'
+      ...
+    # Subtest: fails negative counts
+    ok 7 - fails negative counts
+      ---
+      duration_ms: 0.1475
+      type: 'test'
+      ...
+    # Subtest: fails a counts matrix whose columns do not match the samples
+    ok 8 - fails a counts matrix whose columns do not match the samples
+      ---
+      duration_ms: 0.2041
+      type: 'test'
+      ...
+    # Subtest: fails a formula factor absent from the sample annotations
+    ok 9 - fails a formula factor absent from the sample annotations
+      ---
+      duration_ms: 0.1936
+      type: 'test'
+      ...
+    # Subtest: rejects interactions and incomplete formulae outside the additive grammar
+    ok 10 - rejects interactions and incomplete formulae outside the additive grammar
+      ---
+      duration_ms: 0.3355
+      type: 'test'
+      ...
+    # Subtest: fails a formula that does not start with ~
+    ok 11 - fails a formula that does not start with ~
+      ---
+      duration_ms: 0.124
+      type: 'test'
+      ...
+    # Subtest: rejects an acceptance criterion that demands significance
+    ok 12 - rejects an acceptance criterion that demands significance
+      ---
+      duration_ms: 2.0004
+      type: 'test'
+      ...
+    # Subtest: rejects a direct FDR cutoff used as an acceptance gate
+    ok 13 - rejects a direct FDR cutoff used as an acceptance gate
+      ---
+      duration_ms: 0.6308
+      type: 'test'
+      ...
+    # Subtest: rejects common English significance and PCA hard gates
+    ok 14 - rejects common English significance and PCA hard gates
+      ---
+      duration_ms: 0.5286
+      type: 'test'
+      ...
+    # Subtest: requires human review for every nonempty acceptance text even when patterns do not match
+    ok 15 - requires human review for every nonempty acceptance text even when patterns do not match
+      ---
+      duration_ms: 0.1202
+      type: 'test'
+      ...
+    # Subtest: rejects an acceptance criterion that demands PCA separation
+    ok 16 - rejects an acceptance criterion that demands PCA separation
+      ---
+      duration_ms: 0.0886
+      type: 'test'
+      ...
+    # Subtest: warns when no multiple-testing threshold is declared
+    ok 17 - warns when no multiple-testing threshold is declared
+      ---
+      duration_ms: 0.0751
+      type: 'test'
+      ...
+    # Subtest: rejects non-finite statistical thresholds
+    ok 18 - rejects non-finite statistical thresholds
+      ---
+      duration_ms: 0.1722
+      type: 'test'
+      ...
+    # Subtest: fails an out-of-range FDR threshold
+    ok 19 - fails an out-of-range FDR threshold
+      ---
+      duration_ms: 0.0789
+      type: 'test'
+      ...
+    # Subtest: fails a negative log2-fold-change threshold
+    ok 20 - fails a negative log2-fold-change threshold
+      ---
+      duration_ms: 0.0756
+      type: 'test'
+      ...
+    # Subtest: passes a clean independent design end to end
+    ok 21 - passes a clean independent design end to end
+      ---
+      duration_ms: 0.5156
+      type: 'test'
+      ...
+    # Subtest: detects rank deficiency when batch and condition support has disconnected components
+    ok 22 - detects rank deficiency when batch and condition support has disconnected components
+      ---
+      duration_ms: 0.1179
+      type: 'test'
+      ...
+    # Subtest: requires the condition effect in paired models
+    ok 23 - requires the condition effect in paired models
+      ---
+      duration_ms: 0.0826
+      type: 'test'
+      ...
+    # Subtest: rejects designs with only one observed condition level
+    ok 24 - rejects designs with only one observed condition level
+      ---
+      duration_ms: 0.0851
+      type: 'test'
+      ...
+    # Subtest: rejects a formula factor with only one observed level
+    ok 25 - rejects a formula factor with only one observed level
+      ---
+      duration_ms: 0.0754
+      type: 'test'
+      ...
+    # Subtest: counts distinct subjects, not technical rows, as biological replicates
+    ok 26 - counts distinct subjects, not technical rows, as biological replicates
+      ---
+      duration_ms: 0.066
+      type: 'test'
+      ...
+    # Subtest: blocks unacknowledged warnings and never lets acknowledgements override failures
+    ok 27 - blocks unacknowledged warnings and never lets acknowledgements override failures
+      ---
+      duration_ms: 0.1406
+      type: 'test'
+      ...
+    # Subtest: rejects an empty sample design
+    ok 28 - rejects an empty sample design
+      ---
+      duration_ms: 0.0849
+      type: 'test'
+      ...
+    1..28
+ok 1 - scientific design audit
+  ---
+  duration_ms: 10.4628
+  type: 'suite'
+  ...
+1..1
+# tests 28
+# suites 1
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 241.1272

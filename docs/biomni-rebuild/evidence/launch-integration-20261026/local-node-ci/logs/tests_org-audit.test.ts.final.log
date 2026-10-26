@@ -1,0 +1,132 @@
+(node:14792) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36512) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:41360) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:41360) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 同组织访问通过跨组织隔离门禁
+ok 1 - 同组织访问通过跨组织隔离门禁
+  ---
+  duration_ms: 0.8117
+  type: 'test'
+  ...
+# Subtest: 跨组织访问被拒绝
+ok 2 - 跨组织访问被拒绝
+  ---
+  duration_ms: 0.1701
+  type: 'test'
+  ...
+# Subtest: 敏感字段明文被检测为违规并脱敏
+ok 3 - 敏感字段明文被检测为违规并脱敏
+  ---
+  duration_ms: 0.2772
+  type: 'test'
+  ...
+# Subtest: 已掩码的敏感字段不记违规
+ok 4 - 已掩码的敏感字段不记违规
+  ---
+  duration_ms: 0.1277
+  type: 'test'
+  ...
+# Subtest: 非敏感字段原样保留
+ok 5 - 非敏感字段原样保留
+  ---
+  duration_ms: 0.2889
+  type: 'test'
+  ...
+# Subtest: 多个敏感字段逐个检测
+ok 6 - 多个敏感字段逐个检测
+  ---
+  duration_ms: 0.2902
+  type: 'test'
+  ...
+# Subtest: manage 需要 org-admin，member 被拒绝
+ok 7 - manage 需要 org-admin，member 被拒绝
+  ---
+  duration_ms: 0.1868
+  type: 'test'
+  ...
+# Subtest: manage 用 org-admin 通过
+ok 8 - manage 用 org-admin 通过
+  ---
+  duration_ms: 0.1272
+  type: 'test'
+  ...
+# Subtest: share 用 member 即可通过
+ok 9 - share 用 member 即可通过
+  ---
+  duration_ms: 0.1866
+  type: 'test'
+  ...
+# Subtest: 跨组织 manage 仅 platform-admin 可通过
+ok 10 - 跨组织 manage 仅 platform-admin 可通过
+  ---
+  duration_ms: 0.2873
+  type: 'test'
+  ...
+# Subtest: export 跨组织对 member 拒绝
+ok 11 - export 跨组织对 member 拒绝
+  ---
+  duration_ms: 0.0926
+  type: 'test'
+  ...
+# Subtest: 非法角色（不在枚举内）被显式拒绝，不 fail-open（阻断回归）
+ok 12 - 非法角色（不在枚举内）被显式拒绝，不 fail-open（阻断回归）
+  ---
+  duration_ms: 0.0585
+  type: 'test'
+  ...
+# Subtest: 空 userId 的访问者被拒绝（阻断回归）
+ok 13 - 空 userId 的访问者被拒绝（阻断回归）
+  ---
+  duration_ms: 0.0499
+  type: 'test'
+  ...
+# Subtest: 部分掩码（含明文前缀）敏感字段仍判定为违规（阻断回归）
+ok 14 - 部分掩码（含明文前缀）敏感字段仍判定为违规（阻断回归）
+  ---
+  duration_ms: 0.0517
+  type: 'test'
+  ...
+# Subtest: private_key 假值必须被识别为敏感字段并脱敏（R188）
+ok 15 - private_key 假值必须被识别为敏感字段并脱敏（R188）
+  ---
+  duration_ms: 0.0478
+  type: 'test'
+  ...
+# Subtest: 半掩码 token（前后缀仍含明文）必须判定为违规而非已遮盖（R188）
+ok 16 - 半掩码 token（前后缀仍含明文）必须判定为违规而非已遮盖（R188）
+  ---
+  duration_ms: 0.0485
+  type: 'test'
+  ...
+# Subtest: 完整占位符 [REDACTED] 不再记违规（R188 正例）
+ok 17 - 完整占位符 [REDACTED] 不再记违规（R188 正例）
+  ---
+  duration_ms: 0.0408
+  type: 'test'
+  ...
+# Subtest: 授权入口拒绝未知操作及空主体，不依赖调用者预先运行其他检查
+ok 18 - 授权入口拒绝未知操作及空主体，不依赖调用者预先运行其他检查
+  ---
+  duration_ms: 0.0719
+  type: 'test'
+  ...
+# Subtest: cookie 与连接串敏感字段必须被识别并脱敏（R188）
+ok 19 - cookie 与连接串敏感字段必须被识别并脱敏（R188）
+  ---
+  duration_ms: 0.0712
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 227.9291

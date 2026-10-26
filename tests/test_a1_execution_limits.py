@@ -7,9 +7,8 @@ network access.
 
 Two capabilities are gated in ``rpc_server.py``:
 
-- ``A1_TOOL_CALL_COUNTER_SUPPORTED`` is True: the counting hook has been verified
-  against the real locked A1 on the restricted Linux runtime (Tianhe cn6162),
-  never a Windows fixture (see scripts/biomni-audit/verify_a1_tool_counter.py).
+- ``A1_TOOL_CALL_COUNTER_SUPPORTED`` stays False: the hook counts execution
+  blocks, not actual tool invocations inside arbitrary generated code.
 - ``A1_PROCESS_TREE_EXIT_PROVEN`` remains False pending full deployed acceptance.
   The namespace tests below measure process-tree behavior only; they do not
   establish per-run memory/CPU limits, network isolation or broker acceptance.
@@ -197,7 +196,7 @@ class ToolBudgetValidationTests(unittest.TestCase):
         with self.assertRaises(rpc.RpcError) as ctx:
             rpc.validate_request(self._with_budget(0), f"{self.run_id}:1", self.config)
         self.assertEqual(ctx.exception.status, 422)
-        self.assertEqual(ctx.exception.code, "tool_call_budget_exceeded")
+        self.assertEqual(ctx.exception.code, "preflight_tool_call_budget_invalid")
 
     def test_budget_one_and_n_are_accepted_and_bound(self) -> None:
         for max_tool_calls in (1, 3, 12):
@@ -207,7 +206,7 @@ class ToolBudgetValidationTests(unittest.TestCase):
     def test_budget_above_config_cap_is_rejected(self) -> None:
         with self.assertRaises(rpc.RpcError) as ctx:
             rpc.validate_request(self._with_budget(13), f"{self.run_id}:1", self.config)
-        self.assertEqual(ctx.exception.code, "tool_call_budget_exceeded")
+        self.assertEqual(ctx.exception.code, "preflight_tool_call_budget_invalid")
 
 
 class PreflightBlockedCodeTests(unittest.TestCase):

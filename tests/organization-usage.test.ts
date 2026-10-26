@@ -1,21 +1,22 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { rm } from "node:fs/promises";
+import { resolve } from "node:path";
+import { createNotificationMigrationFixture } from "./helpers/notification-migration-fixture";
 import { PrismaClient } from "@prisma/client";
 
 let db: PrismaClient;
+const fixture = createNotificationMigrationFixture("biomni-org-usage-");
+const dbRoot = fixture.root;
 let usage: typeof import("../src/lib/organizations/usage");
 let readiness: typeof import("../src/lib/organizations/reservation-schema");
 let count = 0;
 before(async () => {
-  const root = await mkdtemp(join(tmpdir(), "biomni-org-"));
-  const path = join(root, "usage.db");
-  execFileSync("python", ["-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA user_version=0'); c.close()", path]);
+  const path = fixture.path;
   const url = `file:${path.replaceAll("\\", "/")}`;
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" });
+  fixture.installCanonicalNotifications();
   db = new PrismaClient({ datasources: { db: { url } } });
   // 迁移前历史行必须在触发器安装之前插入（真实历史形态：无快照值）。
   await db.organization.create({ data: { id: "org-usage-legacy", name: "legacy", slug: "legacy", ownerUserId: "owner" } });
@@ -28,7 +29,10 @@ before(async () => {
   usage = await import("../src/lib/organizations/usage");
   readiness = await import("../src/lib/organizations/reservation-schema");
 });
-after(async () => { await db?.$disconnect(); });
+after(async () => {
+  await db?.$disconnect();
+  await rm(dbRoot, { recursive: true, force: true });
+});
 
 async function organization(limit: number | null = 100, concurrent = 2) {
   const id = `org-usage-${++count}`;

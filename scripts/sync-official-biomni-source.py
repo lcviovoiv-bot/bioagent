@@ -17,6 +17,25 @@ LOCK = ROOT / "services/biomni-worker/SOURCE.lock.json"
 OUTPUT = ROOT / "data/biomni-runtime/official-source.json"
 
 
+def implementation_ast_dump(function: ast.FunctionDef) -> str:
+    """Versioned canonical AST JSON, independent of ast.dump display changes.
+
+    Locations are not AST fields. Empty type_params was added in Python 3.12
+    without changing ordinary definitions; real generic parameters are retained.
+    This representation is a provenance fingerprint, not an execution transform.
+    """
+    def canonical(value):
+        if isinstance(value, ast.AST):
+            fields = {name: canonical(item) for name, item in ast.iter_fields(value)
+                      if not (name == "type_params" and item == [])}
+            return {"node": type(value).__name__, "fields": fields}
+        if isinstance(value, list):
+            return [canonical(item) for item in value]
+        return value
+    return json.dumps(canonical(function), ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":"), allow_nan=False)
+
+
 def projection(source: Path, lock_path: Path = LOCK) -> dict:
     lock_bytes = lock_path.read_bytes().replace(b"\r\n", b"\n")
     files = json.loads(lock_bytes)["files"]
@@ -64,7 +83,7 @@ def projection(source: Path, lock_path: Path = LOCK) -> dict:
     if not tools or len({t["name"] for t in tools}) != len(tools):
         raise ValueError("official_tool_names_invalid")
     return {"schemaVersion": 1, "generatedBy": "scripts/sync-official-biomni-source.py", "license": "Apache-2.0", "lockSha256": hashlib.sha256(lock_bytes).hexdigest(), "sourceFiles": consumed,
-            "oligoAnnealingProtocol": {"function": function.name, "source": module, "implementationAstSha256": hashlib.sha256(ast.dump(function, include_attributes=False).encode()).hexdigest(), "value": protocol}, "tools": tools}
+            "oligoAnnealingProtocol": {"function": function.name, "source": module, "implementationAstFormat": "canonical-ast-json-v1", "implementationAstSha256": hashlib.sha256(implementation_ast_dump(function).encode("utf-8")).hexdigest(), "value": protocol}, "tools": tools}
 
 
 def main() -> int:

@@ -1,0 +1,202 @@
+{
+  "comparison_utc": "2026-10-26T09:52:26.974399+00:00",
+  "snapshot_label": "snapshot:61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781",
+  "snapshot_archive_sha256": "61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781",
+  "snapshot_manifest_sha256": "9a9cccc2502bb1106ca9a519218e937618d7524554ae6745d39b7f14c3dd0779",
+  "snapshot_parent_head": "7cfbf3e3843d133984c0527724b21e5f1551304b",
+  "current_head": "7cfbf3e3843d133984c0527724b21e5f1551304b",
+  "snapshot_dirty_status_entries": 23,
+  "current_status_porcelain": [
+    " M .github/workflows/agent-guards.yml",
+    " M .github/workflows/biomni-integration.yml",
+    " M data/biomni-runtime/official-source.json",
+    " M deploy/hpc-agent/README.md",
+    " M deploy/hpc-agent/biogenius_hpc_agent.py",
+    " M docs/biomni-rebuild/launch-integration-20261026.md",
+    " M scripts/sync-official-biomni-source.py",
+    " M services/biomni-worker/worker.ts",
+    " M src/app/api/agents/claim/route.ts",
+    " M tests/biomni-admin.test.ts",
+    " M tests/control-ledger-loop.test.ts",
+    " M tests/geo-public.test.ts",
+    " M tests/hpc-agent-routes.test.ts",
+    " M tests/hpc-agent.test.py",
+    " M tests/live-scientific-a1.acceptance.ts",
+    " M tests/organization-audit-schema.test.ts",
+    " M tests/organization-scoped-api.test.ts",
+    " M tests/organization-usage.test.ts",
+    " M tests/payment-reconcile.test.ts",
+    " M tests/payments.test.ts",
+    " M tests/plan-lock-approve.test.ts",
+    " M tests/settle-loop.e2e.test.ts",
+    " M tests/test_official_source_projection.py",
+    " M tests/verified-execution.e2e.test.ts",
+    "?? tests/helpers/notification-migration-fixture.ts",
+    "?? tests/notification-migration-fixture.test.ts"
+  ],
+  "changed_paths_after_snapshot": [
+    {
+      "snapshot": {
+        "included": true,
+        "bytes": 2823,
+        "sha256": "a458879e57449687d4845b5c23747a7cf24b3fb3d6d6931a6f1564c93ae416f6",
+        "kind": "file"
+      },
+      "current": {
+        "path": ".github/workflows/biomni-integration.yml",
+        "bytes": 3070,
+        "sha256": "2b2f780262e7a4bf722a13028a77fb50451e4a4887f970bc7d230cded44d9848",
+        "kind": "file",
+        "git_tracked_now": true
+      }
+    },
+    {
+      "snapshot": {
+        "included": true,
+        "bytes": 7450,
+        "sha256": "6b7765505fb58ac9af843d064269d0b7ac9a2791da754d6fb0a0f0aa6913ac58",
+        "kind": "file"
+      },
+      "current": {
+        "path": "docs/biomni-rebuild/launch-integration-20261026.md",
+        "bytes": 8793,
+        "sha256": "0ba70d58ffb2a19363c18925a11c137d6962d85d037aaa6d5d8c9db1dbbab4d1",
+        "kind": "file",
+        "git_tracked_now": true
+      }
+    },
+    {
+      "snapshot": {
+        "included": true,
+        "bytes": 50716,
+        "sha256": "a6bd64506c656098c90e732998e6477bc6cb803f5bbda434446824b945a677c0",
+        "kind": "file"
+      },
+      "current": {
+        "path": "services/biomni-worker/worker.ts",
+        "bytes": 50790,
+        "sha256": "1d1145bcd8a07ae953e879c09ab4489b5f432efe1e8c89aecb1de7af87da855e",
+        "kind": "file",
+        "git_tracked_now": true
+      }
+    },
+    {
+      "snapshot": {
+        "included": true,
+        "bytes": 13891,
+        "sha256": "4aa79761c786385e95b3213257ee8e3482a088f25d289880d8358d1b1c16a812",
+        "kind": "file"
+      },
+      "current": {
+        "path": "tests/payment-reconcile.test.ts",
+        "bytes": 13977,
+        "sha256": "9e1dbbb70a48d0090ec6603fadca3960dbd5db26abeb9fb0c1453dd89f2e8add",
+        "kind": "file",
+        "git_tracked_now": true
+      }
+    },
+    {
+      "snapshot": {
+        "included": true,
+        "bytes": 33057,
+        "sha256": "7e23403abf3f97544ad3ac7b6b105ba7fa0ce86ef89febf764877ed98d1e7c1a",
+        "kind": "file"
+      },
+      "current": {
+        "path": "tests/payments.test.ts",
+        "bytes": 33143,
+        "sha256": "560098ba9a67d6bc0009fa6a157f5307ec8b077c5eb928f1855c044283282aaf",
+        "kind": "file",
+        "git_tracked_now": true
+      }
+    },
+    {
+      "snapshot": {
+        "included": true,
+        "bytes": 12547,
+        "sha256": "35b3563c98f9bcac5bf987ce43a5613bc5d0a08d7cf0c301956a6cb9fffcecde",
+        "kind": "file"
+      },
+      "current": {
+        "path": "tests/plan-lock-approve.test.ts",
+        "bytes": 12633,
+        "sha256": "4b84ed26de19be8890898f5bc60c31d036ff42a72effe09ff403980df6e18994",
+        "kind": "file",
+        "git_tracked_now": true
+      }
+    },
+    {
+      "snapshot": {
+        "included": true,
+        "bytes": 28144,
+        "sha256": "11b324619895f8012ca33a7db19b4a67f01fcbad3f96ce1054b5986f38b2e2e4",
+        "kind": "file"
+      },
+      "current": {
+        "path": "tests/verified-execution.e2e.test.ts",
+        "bytes": 32890,
+        "sha256": "eb09031ecd57dbd258dee7895a8546240da96e471cbb53e56fef292f78a64509",
+        "kind": "file",
+        "git_tracked_now": true
+      }
+    }
+  ],
+  "new_paths_after_snapshot": [],
+  "deleted_paths_after_snapshot": [],
+  "executed_suite_names": [
+    "tests/test_sandbox_backend.py",
+    "tests/test_sandbox_rpc.py",
+    "tests/test_a1_control_adapter.py",
+    "tests/test_a1_control_runner.py",
+    "tests/test_a1_sandbox_session.py",
+    "tests/test_a1_execution_limits.py",
+    "tests/test_a1_artifact_export.py",
+    "tests/test_a1_r_runtime_config.py",
+    "tests/test_v49_model_credential.py",
+    "tests/test_model_broker.py",
+    "tests/test_ledgered_model_broker.py",
+    "tests/test_model_ledger.py",
+    "tests/test_input_vault.py",
+    "tests/test_scientific_data.py",
+    "tests/test_scientific_rpc.py",
+    "tests/test_airway_combined_acceptance.py",
+    "tests/test_airway_full_comparison.py",
+    "tests/test_airway_input_inventory.py",
+    "tests/test_airway_scientific_acceptance.py",
+    "tests/test_biomni_migration.py",
+    "tests/test_notification_migration.py",
+    "tests/test_organization_reservation_migration.py",
+    "tests/test_official_source_projection.py",
+    "tests/test_official_compute_source.py",
+    "tests/test_ci_owned_postgres.py",
+    "tests/figure-publication.test.py",
+    "tests/hpc-agent.test.py",
+    "services/biomni-worker/test_rpc.py"
+  ],
+  "executed_test_paths_unchanged": true,
+  "executed_test_path_mismatches": [],
+  "worker_python_and_source_lock_paths_checked": [
+    "services/biomni-worker/SOURCE.lock.json",
+    "services/biomni-worker/a1_control_adapter.py",
+    "services/biomni-worker/a1_control_main.py",
+    "services/biomni-worker/a1_control_runner.py",
+    "services/biomni-worker/a1_executor.py",
+    "services/biomni-worker/a1_sandbox_payload.py",
+    "services/biomni-worker/a1_sandbox_session.py",
+    "services/biomni-worker/input_vault.py",
+    "services/biomni-worker/ledgered_model_broker.py",
+    "services/biomni-worker/model_broker.py",
+    "services/biomni-worker/model_ledger.py",
+    "services/biomni-worker/reviewed_tool.py",
+    "services/biomni-worker/rpc_server.py",
+    "services/biomni-worker/sandbox_backend.py",
+    "services/biomni-worker/scientific_data.py",
+    "services/biomni-worker/test_rpc.py"
+  ],
+  "worker_python_and_source_locks_unchanged": true,
+  "worker_python_or_source_lock_mismatches": [],
+  "current_untracked_paths": [
+    "tests/helpers/notification-migration-fixture.ts",
+    "tests/notification-migration-fixture.test.ts"
+  ]
+}

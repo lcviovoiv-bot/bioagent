@@ -1,27 +1,41 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
 
-const dbUrl = "file:./pay-reconcile.db";
+const dbDir = mkdtempSync(join(tmpdir(), "biogenius-pay-reconcile-"));
+const dbFile = join(dbDir, "pay-reconcile.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.PAYMENT_SANDBOX = "1";
+const prismaClients = new Set<PrismaClient>();
+function newPrismaClient(): PrismaClient {
+  const prisma = new PrismaClient();
+  prismaClients.add(prisma);
+  return prisma;
+}
 
 before(async () => {
-  const { rm } = await import("node:fs/promises");
-  await rm("prisma/pay-reconcile.db", { force: true }).catch(() => undefined);
-  await rm("prisma/pay-reconcile.db-journal", { force: true }).catch(() => undefined);
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  const sqlite = new DatabaseSync(dbFile);
+  sqlite.exec("PRAGMA user_version=0");
+  sqlite.close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate", "--accept-data-loss"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
 });
 
 after(async () => {
-  const { unlink } = await import("node:fs/promises");
-  await unlink("prisma/pay-reconcile.db").catch(() => undefined);
+  for (const prisma of prismaClients) await prisma.$disconnect().catch(() => undefined);
+  await (await import("../src/lib/db")).prisma.$disconnect().catch(() => undefined);
+  const { rm } = await import("node:fs/promises");
+  await rm(dbDir, { recursive: true, force: true });
 });
 
 describe("payment credit alignment rules", () => {
@@ -127,7 +141,7 @@ describe("channel callback credits Go once and ops can see the Prisma order", ()
       const { sandboxNotifySignature } = await import("../src/lib/payments/notify");
       const { POST } = await import("../src/app/api/payments/notify/[channel]/route");
       const { GET } = await import("../src/app/api/ops/payments/reconciliation/route");
-      const prisma = new PrismaClient();
+      const prisma = newPrismaClient();
       const admin = await prisma.adminUser.create({
         data: { username: `ops-pay-${Date.now()}`, passwordHash: hashPassword("admin123"), role: "super" },
       });

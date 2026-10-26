@@ -1,0 +1,8 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -S /vol8/home/hnyy_lc/biomni-integration-70b687ed5e42825b7bbd104089d2454bbd6d6932/source/services/biomni-worker/test_rpc.py
+EXIT_CODE: 0
+
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 5.634s
+
+OK

@@ -1,7 +1,11 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
-import { execSync } from "child_process";
+import { execFileSync } from "node:child_process";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import {
   CHANNEL_PLAN,
   isPaymentChannel,
@@ -9,25 +13,33 @@ import {
   UNIONPAY_MULTI_INSTRUMENT,
 } from "../src/lib/payments/catalog";
 
-const dbUrl = "file:./pay-test.db";
+const dbDir = mkdtempSync(join(tmpdir(), "biogenius-payments-"));
+const dbFile = join(dbDir, "pay-test.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.PAYMENT_SANDBOX = "1";
+const prismaClients = new Set<PrismaClient>();
+function newPrismaClient(): PrismaClient {
+  const prisma = new PrismaClient();
+  prismaClients.add(prisma);
+  return prisma;
+}
 
 before(async () => {
-  // Explicit cleanup: a Windows-locked unlink in a previous run leaks rows
-  // into the next run as unique-constraint failures. Always start empty.
-  const { rm } = await import("fs/promises");
-  await rm("prisma/pay-test.db", { force: true }).catch(() => undefined);
-  await rm("prisma/pay-test.db-journal", { force: true }).catch(() => undefined);
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  const sqlite = new DatabaseSync(dbFile);
+  sqlite.exec("PRAGMA user_version=0");
+  sqlite.close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate", "--accept-data-loss"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/pay-test.db").catch(() => undefined);
+  for (const prisma of prismaClients) await prisma.$disconnect().catch(() => undefined);
+  await (await import("../src/lib/db")).prisma.$disconnect().catch(() => undefined);
+  const { rm } = await import("node:fs/promises");
+  await rm(dbDir, { recursive: true, force: true });
 });
 
 describe("payment catalog", () => {
@@ -50,7 +62,7 @@ describe("payment catalog", () => {
 describe("payment order sandbox credit", () => {
   it("credits wallet once and is idempotent", async () => {
     const { createPaymentOrder, completeSandboxPayment } = await import("../src/lib/payments/orders");
-    const prisma = new PrismaClient();
+    const prisma = newPrismaClient();
     const uid = "u-pay";
     await prisma.user.create({
       data: {
@@ -159,7 +171,7 @@ describe("production notify", () => {
     const { createPaymentOrder } = await import("../src/lib/payments/orders");
     const { sandboxNotifySignature } = await import("../src/lib/payments/notify");
     const { POST } = await import("../src/app/api/payments/notify/[channel]/route");
-    const prisma = new PrismaClient();
+    const prisma = newPrismaClient();
     const uid = "u-pay-notify";
     await prisma.user.create({
       data: {
@@ -254,7 +266,7 @@ describe("control proxy credits Go and leaves Prisma wallet alone", () => {
     try {
       const { createPaymentOrder } = await import("../src/lib/payments/orders");
       const { POST } = await import("../src/app/api/payments/[id]/complete/route");
-      const prisma = new PrismaClient();
+      const prisma = newPrismaClient();
       const uid = "u-pay-control";
       await prisma.user.create({
         data: {
@@ -347,7 +359,7 @@ describe("control proxy credits Go and leaves Prisma wallet alone", () => {
       const { createPaymentOrder } = await import("../src/lib/payments/orders");
       const { sandboxNotifySignature } = await import("../src/lib/payments/notify");
       const { POST } = await import("../src/app/api/payments/notify/[channel]/route");
-      const prisma = new PrismaClient();
+      const prisma = newPrismaClient();
       const uid = "u-pay-notify-control";
       await prisma.user.create({
         data: {
@@ -440,7 +452,7 @@ describe("live wechat notify (APIv3)", () => {
   it("credits a callback signed by the platform key even though its serial is not the merchant cert", async () => {
     const { createSign, generateKeyPairSync } = await import("crypto");
     const snapshot = snapshotEnv();
-    const prisma = new PrismaClient();
+    const prisma = newPrismaClient();
     try {
       // 1) 沙箱模式建单，避免测试真的请求微信下单接口
       process.env.LIVE_PAYMENTS = "0";
@@ -693,7 +705,7 @@ describe("live wechat notify (APIv3)", () => {
 
   it("refuses live wechat checkout without the platform cert, so no un-creditable QR ships", async () => {
     const snapshot = snapshotEnv();
-    const prisma = new PrismaClient();
+    const prisma = newPrismaClient();
     try {
       liveWechatEnv("");
       delete process.env.WECHAT_PAY_PLATFORM_CERT;

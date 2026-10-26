@@ -213,14 +213,17 @@ class RpcContractTests(unittest.TestCase):
 
     def test_a1_executor_fails_closed_without_process_tree_proof(self) -> None:
         old_counter = rpc.A1_TOOL_CALL_COUNTER_SUPPORTED
+        old_tree_proof = rpc.A1_PROCESS_TREE_EXIT_PROVEN
         try:
             rpc.A1_TOOL_CALL_COUNTER_SUPPORTED = True
+            rpc.A1_PROCESS_TREE_EXIT_PROVEN = False
             with self.assertRaises(rpc.RpcError) as unavailable:
                 rpc.execute_a1(self.payload["plan"], self.payload["budget"], self.config, self.run_id, 1)
             self.assertEqual(unavailable.exception.status, 503)
             self.assertEqual(unavailable.exception.code, "process_tree_termination_unavailable")
         finally:
             rpc.A1_TOOL_CALL_COUNTER_SUPPORTED = old_counter
+            rpc.A1_PROCESS_TREE_EXIT_PROVEN = old_tree_proof
 
     def test_source_lock_rejects_unlocked_import_hooks(self) -> None:
         source_root = Path(self.temp.name) / "source"

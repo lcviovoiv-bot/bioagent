@@ -1,0 +1,174 @@
+(node:30552) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1968) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:23056) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:23056) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 六操作与五状态冻结
+ok 1 - 六操作与五状态冻结
+  ---
+  duration_ms: 1.3425
+  type: 'test'
+  ...
+# Subtest: isTerminalState 只认 completed/failed/cancelled
+ok 2 - isTerminalState 只认 completed/failed/cancelled
+  ---
+  duration_ms: 0.115
+  type: 'test'
+  ...
+# Subtest: 非法 operation 不崩溃而是 fail-closed 拒绝（阻断回归）
+ok 3 - 非法 operation 不崩溃而是 fail-closed 拒绝（阻断回归）
+  ---
+  duration_ms: 0.1763
+  type: 'test'
+  ...
+# Subtest: 非法 fromState 不崩溃而是 fail-closed 拒绝（阻断回归）
+ok 4 - 非法 fromState 不崩溃而是 fail-closed 拒绝（阻断回归）
+  ---
+  duration_ms: 0.0748
+  type: 'test'
+  ...
+# Subtest: cancel 只允许 queued/running，拒绝已终止态
+ok 5 - cancel 只允许 queued/running，拒绝已终止态
+  ---
+  duration_ms: 0.0924
+  type: 'test'
+  ...
+# Subtest: run 无前置，任何现有状态上不允许重复 run
+ok 6 - run 无前置，任何现有状态上不允许重复 run
+  ---
+  duration_ms: 0.086
+  type: 'test'
+  ...
+# Subtest: status/logs 对任意已存在状态可查
+ok 7 - status/logs 对任意已存在状态可查
+  ---
+  duration_ms: 0.1305
+  type: 'test'
+  ...
+# Subtest: resume 只对 failed/cancelled，resubmit 对任意终止态
+ok 8 - resume 只对 failed/cancelled，resubmit 对任意终止态
+  ---
+  duration_ms: 0.11
+  type: 'test'
+  ...
+# Subtest: 回调缺少签名 → 拒绝
+ok 9 - 回调缺少签名 → 拒绝
+  ---
+  duration_ms: 0.2779
+  type: 'test'
+  ...
+# Subtest: 回调签名不匹配 → 拒绝
+ok 10 - 回调签名不匹配 → 拒绝
+  ---
+  duration_ms: 0.499
+  type: 'test'
+  ...
+# Subtest: 回调 state 非法 → 拒绝
+ok 11 - 回调 state 非法 → 拒绝
+  ---
+  duration_ms: 0.1535
+  type: 'test'
+  ...
+# Subtest: 回调 seq 非法（NaN/负数/小数）→ 拒绝
+ok 12 - 回调 seq 非法（NaN/负数/小数）→ 拒绝
+  ---
+  duration_ms: 0.1152
+  type: 'test'
+  ...
+# Subtest: 签名正确但状态被篡改 → 必须拒绝（阻断回归）
+ok 13 - 签名正确但状态被篡改 → 必须拒绝（阻断回归）
+  ---
+  duration_ms: 0.1
+  type: 'test'
+  ...
+# Subtest: 回调去重：同一 executionId+seq 重复投递被忽略，不推进
+ok 14 - 回调去重：同一 executionId+seq 重复投递被忽略，不推进
+  ---
+  duration_ms: 0.0885
+  type: 'test'
+  ...
+# Subtest: 回调首次投递 → 推进
+ok 15 - 回调首次投递 → 推进
+  ---
+  duration_ms: 0.098
+  type: 'test'
+  ...
+# Subtest: 旧序号回调（seq <= lastSeq）不得推进状态，即使签名正确
+ok 16 - 旧序号回调（seq <= lastSeq）不得推进状态，即使签名正确
+  ---
+  duration_ms: 0.1825
+  type: 'test'
+  ...
+# Subtest: 新序号回调（seq > lastSeq）正常推进
+ok 17 - 新序号回调（seq > lastSeq）正常推进
+  ---
+  duration_ms: 0.0877
+  type: 'test'
+  ...
+# Subtest: HMAC 签名覆盖 state：不同 state 产生不同签名
+ok 18 - HMAC 签名覆盖 state：不同 state 产生不同签名
+  ---
+  duration_ms: 0.0826
+  type: 'test'
+  ...
+# Subtest: 规范化正文无歧义：含换行的字段不产生碰撞（R181-2）
+ok 19 - 规范化正文无歧义：含换行的字段不产生碰撞（R181-2）
+  ---
+  duration_ms: 0.0577
+  type: 'test'
+  ...
+# Subtest: GPU 权重任务在 GPU 队列不可用时拒绝，不伪成功
+ok 20 - GPU 权重任务在 GPU 队列不可用时拒绝，不伪成功
+  ---
+  duration_ms: 0.1072
+  type: 'test'
+  ...
+# Subtest: GPU 权重任务在 GPU 队列可用时准入
+ok 21 - GPU 权重任务在 GPU 队列可用时准入
+  ---
+  duration_ms: 0.0446
+  type: 'test'
+  ...
+# Subtest: 非 GPU 任务不受 GPU 队列影响
+ok 22 - 非 GPU 任务不受 GPU 队列影响
+  ---
+  duration_ms: 0.037
+  type: 'test'
+  ...
+# Subtest: resume 需携带旧 externalId，否则降级为 resubmit
+ok 23 - resume 需携带旧 externalId，否则降级为 resubmit
+  ---
+  duration_ms: 0.0768
+  type: 'test'
+  ...
+# Subtest: 活跃状态不可续跑/重投
+ok 24 - 活跃状态不可续跑/重投
+  ---
+  duration_ms: 0.049
+  type: 'test'
+  ...
+# Subtest: completed 可重投以复现
+ok 25 - completed 可重投以复现
+  ---
+  duration_ms: 0.0389
+  type: 'test'
+  ...
+# Subtest: 合同摘要稳定
+ok 26 - 合同摘要稳定
+  ---
+  duration_ms: 0.1456
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 242.9749

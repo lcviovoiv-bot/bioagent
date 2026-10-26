@@ -33,23 +33,14 @@ MAX_BODY_BYTES = 1_048_576
 MAX_SCIENTIFIC_INPUT_BYTES = 256 * 1024 * 1024
 MAX_RESULT_BYTES = 1_048_576
 MAX_LOG_BYTES_PER_STREAM = 1_048_576
-# The locked biomni.agent.A1 funnels every <execute> code round through
-# biomni/utils.run_with_timeout at exactly four call sites (a1.py:1492 R,
-# 1505 CLI, 1509 Bash, 1517 Python). a1_executor.py installs a counting hook on
-# that single choke point, so the tool count is observable from an execution
-# hook, not caller self-report. Verified against the REAL A1 on the restricted
-# Linux runtime (Tianhe cn6162, Python 3.11): scripts/biomni-audit/
-# verify_a1_tool_counter.py loads the locked a1.py, patches run_with_timeout,
-# counts 4 rounds and raises on budget overflow — never a Windows fixture.
-A1_TOOL_CALL_COUNTER_SUPPORTED = True
-# Unprivileged PID namespaces can supply a process-lifetime boundary when
-# verified on the actual host. The legacy wrapper and bounded pipe witness
-# below preserve that probe without treating a namespace-local PID as a host
-# identity or treating the probe as complete execution isolation.
-# A namespace teardown probe is not a per-run resource, filesystem, network or
-# credential boundary. In particular its in-namespace PID is not a host PID.
-# Keep the legacy path gated; the separately configured broker/cgroup policy
-# performs its own preflight and cleanup proof before returning a result.
+# run_with_timeout measures execution blocks, not the tool calls inside them.
+# Loops, aliases and dynamic Python can perform many operations per block.
+# Keep the credential-bearing legacy executor disabled. The separately reviewed
+# broker path has its own explicitly scoped execution-block budget.
+A1_TOOL_CALL_COUNTER_SUPPORTED = False
+# PID namespace teardown alone does not prove per-run resource, filesystem,
+# network or credential isolation. Keep the legacy path gated; the separately
+# configured broker/cgroup policy performs its own preflight and cleanup proof.
 A1_PROCESS_TREE_EXIT_PROVEN = False
 
 # unshare(1) flags that give a non-root worker a private pid/mount boundary.
@@ -265,7 +256,7 @@ def validate_request(body: Any, idempotency_key: str, config: Config) -> dict[st
     if not _safe_int(budget.get("memoryMb"), 1, config.max_memory_mb):
         raise RpcError(422, "memory_budget_exceeded")
     if not _safe_int(budget.get("maxToolCalls"), 1, config.max_tool_calls):
-        raise RpcError(422, "tool_call_budget_exceeded")
+        raise RpcError(422, "preflight_tool_call_budget_invalid")
     if not isinstance(plan, dict):
         raise RpcError(400, "approved_plan_required")
     if "_scientificData" in plan:

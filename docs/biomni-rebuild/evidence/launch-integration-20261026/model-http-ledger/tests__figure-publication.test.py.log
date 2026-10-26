@@ -1,0 +1,8 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B /vol8/home/hnyy_lc/biomni-local-ci-a9216894555c53ac4a2b3c4e7a46fbd099ae5b32986fa6b6d5aafbc92ba8d977/source/tests/figure-publication.test.py
+EXIT_CODE: 0
+
+.
+----------------------------------------------------------------------
+Ran 1 test in 1.554s
+
+OK

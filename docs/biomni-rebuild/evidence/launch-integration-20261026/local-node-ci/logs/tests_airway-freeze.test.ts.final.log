@@ -1,0 +1,197 @@
+(node:15984) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36052) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:41040) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:41040) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: airway input lock
+    # Subtest: locks the 8 samples as 4 paired cell lines
+    ok 1 - locks the 8 samples as 4 paired cell lines
+      ---
+      duration_ms: 1.0401
+      type: 'test'
+      ...
+    # Subtest: locks the paired design formula and thresholds
+    ok 2 - locks the paired design formula and thresholds
+      ---
+      duration_ms: 0.1732
+      type: 'test'
+      ...
+    # Subtest: keeps the byte cap far above the locked dataset size yet finite
+    ok 3 - keeps the byte cap far above the locked dataset size yet finite
+      ---
+      duration_ms: 0.1165
+      type: 'test'
+      ...
+    # Subtest: does not force significance or PCA separation in acceptance criteria
+    ok 4 - does not force significance or PCA separation in acceptance criteria
+      ---
+      duration_ms: 0.2824
+      type: 'test'
+      ...
+    1..4
+ok 1 - airway input lock
+  ---
+  duration_ms: 2.2575
+  type: 'suite'
+  ...
+# Subtest: airway input availability
+    # Subtest: reports blocked and names legal sources when no input is located
+    ok 1 - reports blocked and names legal sources when no input is located
+      ---
+      duration_ms: 0.3028
+      type: 'test'
+      ...
+    # Subtest: reports missing_counts / missing_metadata distinctly
+    ok 2 - reports missing_counts / missing_metadata distinctly
+      ---
+      duration_ms: 8.594
+      type: 'test'
+      ...
+    # Subtest: never reports available just because files exist (structure must be verified)
+    ok 3 - never reports available just because files exist (structure must be verified)
+      ---
+      duration_ms: 6.6128
+      type: 'test'
+      ...
+    # Subtest: returns available only after real byte structure verification, with honest flags
+    ok 4 - returns available only after real byte structure verification, with honest flags
+      ---
+      duration_ms: 96.8844
+      type: 'test'
+      ...
+    1..4
+ok 2 - airway input availability
+  ---
+  duration_ms: 112.6561
+  type: 'suite'
+  ...
+# Subtest: airway metadata and counts validation
+    # Subtest: accepts a well-formed paired metadata
+    ok 1 - accepts a well-formed paired metadata
+      ---
+      duration_ms: 0.2316
+      type: 'test'
+      ...
+    # Subtest: rejects wrong group or a mislabeled cell line
+    ok 2 - rejects wrong group or a mislabeled cell line
+      ---
+      duration_ms: 0.2505
+      type: 'test'
+      ...
+    # Subtest: rejects missing columns or wrong sample count
+    ok 3 - rejects missing columns or wrong sample count
+      ---
+      duration_ms: 0.1082
+      type: 'test'
+      ...
+    # Subtest: accepts integer counts aligned to the 8 locked samples
+    ok 4 - accepts integer counts aligned to the 8 locked samples
+      ---
+      duration_ms: 70.5277
+      type: 'test'
+      ...
+    # Subtest: rejects non-integer counts, missing sample columns, and ragged rows
+    ok 5 - rejects non-integer counts, missing sample columns, and ragged rows
+      ---
+      duration_ms: 296.9333
+      type: 'test'
+      ...
+    # Subtest: treats the two-gene synthetic fixture as structural only
+    ok 6 - treats the two-gene synthetic fixture as structural only
+      ---
+      duration_ms: 0.323
+      type: 'test'
+      ...
+    1..6
+ok 3 - airway metadata and counts validation
+  ---
+  duration_ms: 368.5972
+  type: 'suite'
+  ...
+# Subtest: airway input freeze
+    # Subtest: freezes a valid counts+metadata pair into a deterministic fingerprint
+    ok 1 - freezes a valid counts+metadata pair into a deterministic fingerprint
+      ---
+      duration_ms: 145.3501
+      type: 'test'
+      ...
+    # Subtest: changes the fingerprint when counts or metadata drift
+    ok 2 - changes the fingerprint when counts or metadata drift
+      ---
+      duration_ms: 162.3963
+      type: 'test'
+      ...
+    # Subtest: blocks instead of fabricating when inputs are missing or invalid
+    ok 3 - blocks instead of fabricating when inputs are missing or invalid
+      ---
+      duration_ms: 0.371
+      type: 'test'
+      ...
+    # Subtest: pins its string inputs once: validation and hashes describe the same snapshot (WB6A)
+    ok 4 - pins its string inputs once: validation and hashes describe the same snapshot (WB6A)
+      ---
+      duration_ms: 72.6666
+      type: 'test'
+      ...
+    1..4
+ok 4 - airway input freeze
+  ---
+  duration_ms: 380.9997
+  type: 'suite'
+  ...
+# Subtest: airway input trusted-boundary reads (CTRL-226-loader-links)
+    # Subtest: refuses a symlinked input before reading it (boundary, not structure)
+    ok 1 - refuses a symlinked input before reading it (boundary, not structure) # SKIP symlinks unsupported on this platform/account
+      ---
+      duration_ms: 2.3765
+      type: 'test'
+      ...
+    # Subtest: refuses when the configured input dir is a symlink/junction
+    ok 2 - refuses when the configured input dir is a symlink/junction
+      ---
+      duration_ms: 3.9661
+      type: 'test'
+      ...
+    # Subtest: refuses a hardlinked input before reading it
+    ok 3 - refuses a hardlinked input before reading it
+      ---
+      duration_ms: 10.2528
+      type: 'test'
+      ...
+    # Subtest: refuses counts and metadata that alias the same inode via hardlink
+    ok 4 - refuses counts and metadata that alias the same inode via hardlink
+      ---
+      duration_ms: 2.1922
+      type: 'test'
+      ...
+    # Subtest: refuses a non-regular input (directory) before reading
+    ok 5 - refuses a non-regular input (directory) before reading
+      ---
+      duration_ms: 1.1618
+      type: 'test'
+      ...
+    # Subtest: refuses a relative (non-absolute) input directory
+    ok 6 - refuses a relative (non-absolute) input directory
+      ---
+      duration_ms: 0.189
+      type: 'test'
+      ...
+    1..6
+ok 5 - airway input trusted-boundary reads (CTRL-226-loader-links)
+  ---
+  duration_ms: 20.4051
+  type: 'suite'
+  ...
+1..5
+# tests 24
+# suites 5
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 1148.9151

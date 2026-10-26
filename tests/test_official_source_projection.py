@@ -15,6 +15,23 @@ SOURCE = ROOT / "upstream/biomni"
 
 
 class SourceProjectionTests(unittest.TestCase):
+    def test_changed_function_body_changes_implementation_digest(self):
+        original = ast.parse("def protocol():\n    return {'ok': True}\n").body[0]
+        changed = ast.parse("def protocol():\n    return {'ok': False}\n").body[0]
+        self.assertNotEqual(module.implementation_ast_dump(original), module.implementation_ast_dump(changed))
+
+    def test_empty_type_parameters_do_not_change_pinned_implementation_digest(self):
+        function = ast.parse("def protocol():\n    value = {'ok': True}\n    return value\n").body[0]
+        function._fields = tuple(field for field in function._fields if field != "type_params")
+        legacy_dump = module.implementation_ast_dump(function)
+        function._fields += ("type_params",)
+        function.type_params = []
+        self.assertEqual(module.implementation_ast_dump(function), legacy_dump)
+        # Normalization must not alter the source AST or erase real parameters.
+        self.assertIn("type_params", function._fields)
+        function.type_params = [ast.Name(id="T", ctx=ast.Load())]
+        self.assertNotEqual(module.implementation_ast_dump(function), legacy_dump)
+
     def test_committed_projection_is_exact_and_deterministic(self):
         actual = module.projection(SOURCE)
         self.assertEqual(actual, json.loads(module.OUTPUT.read_text(encoding="utf-8")))

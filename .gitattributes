@@ -8,6 +8,7 @@ deploy/tianhe/** text eol=lf
 # These must stay byte-identical in local checkouts: sqlite-additive.test.ts
 # asserts the SQL file's content equals the TS constant on Windows too.
 deploy/tencent-cloud/ensure-sqlite-additive.sh text eol=lf
+deploy/tencent-cloud/biomni-isolation-check/** text eol=lf
 src/lib/sqlite-additive.ts text eol=lf
 prisma/sql/20261009_analysis_plan_species.sql text eol=lf
 # Pinned upstream Biomni source. Its content identity hash is the lock; keeping
@@ -20,3 +21,12 @@ upstream/biomni/**/*.gif -text
 upstream/biomni/**/*.pdf -text
 upstream/biomni/**/*.pkl -text
 upstream/biomni/**/*.zip -text
+# These recorded receipts/manifests have byte hashes. Preserve their original
+# bytes, including log trailing whitespace and unified-diff context markers.
+docs/biomni-rebuild/evidence/launch-integration-20261026/model-http-ledger/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+docs/biomni-rebuild/evidence/launch-integration-20261026/tencent-isolation-check/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+docs/biomni-rebuild/evidence/launch-integration-20261026/llm-optimization/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+docs/biomni-rebuild/evidence/launch-integration-20261026/*/*.log -whitespace
+docs/biomni-rebuild/evidence/launch-integration-20261026/*/*.diff -whitespace
+docs/biomni-rebuild/evidence/locale-cutf8-postvalidation-20261026/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+docs/biomni-rebuild/evidence/locale-cutf8-postvalidation-20261026/*.log -whitespace

@@ -1,0 +1,14 @@
+{
+  "invocationId": "inv-2ad6bq09q8",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "receipt": {
+    "status": "diagnostic_staged_not_started",
+    "manifestSha256": "f0ca4a5e78e1f34490dcce0ad58ad4ccd145a7f3e16591804cfb240139dc27e6",
+    "originalResultArchived": true,
+    "originalResultSha256": "c28f0b7d874f0b272b3c393c95d2f06723f85b5188ccaa2976f4af673f7d4f5e",
+    "unitChanged": false,
+    "apparmorChanged": false,
+    "productionChanged": false
+  }
+}

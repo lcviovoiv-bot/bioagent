@@ -1,0 +1,17 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_a1_control_adapter.py -v
+EXIT_CODE: 0
+
+test_broker_client_config_accepts_only_private_loopback_model_and_token (test_a1_control_adapter.AdapterTests.test_broker_client_config_accepts_only_private_loopback_model_and_token) ... ok
+test_configure_agent_rejects_parent_custom_functions_and_disables_injection_when_empty (test_a1_control_adapter.AdapterTests.test_configure_agent_rejects_parent_custom_functions_and_disables_injection_when_empty) ... ok
+test_controller_releases_llm_on_success_agent_construction_and_session_cleanup_failure (test_a1_control_adapter.AdapterTests.test_controller_releases_llm_on_success_agent_construction_and_session_cleanup_failure) ... ok
+test_direct_callback_aliases_use_same_isolated_dispatch (test_a1_control_adapter.AdapterTests.test_direct_callback_aliases_use_same_isolated_dispatch) ... ok
+test_exact_original_callback_identities_are_dispatched_and_never_called (test_a1_control_adapter.AdapterTests.test_exact_original_callback_identities_are_dispatched_and_never_called) ... ok
+test_llm_factory_receives_only_broker_token_and_fixed_options (test_a1_control_adapter.AdapterTests.test_llm_factory_receives_only_broker_token_and_fixed_options) ... ok
+test_parent_counts_calls_and_refuses_budget_overflow_before_session (test_a1_control_adapter.AdapterTests.test_parent_counts_calls_and_refuses_budget_overflow_before_session) ... ok
+test_session_failure_is_stable_and_invalid_result_is_rejected (test_a1_control_adapter.AdapterTests.test_session_failure_is_stable_and_invalid_result_is_rejected) ... ok
+test_unknown_function_callback_arguments_and_bad_code_are_rejected (test_a1_control_adapter.AdapterTests.test_unknown_function_callback_arguments_and_bad_code_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.085s
+
+OK

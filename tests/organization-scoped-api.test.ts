@@ -1,14 +1,16 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "child_process";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rm } from "node:fs/promises";
+import { resolve } from "node:path";
+import { createNotificationMigrationFixture } from "./helpers/notification-migration-fixture";
 import { PrismaClient } from "@prisma/client";
 import { createServer } from "node:http";
 import { once } from "node:events";
 
-const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-wb02-")), "wb02.db");
+const fixture = createNotificationMigrationFixture("biomni-wb02-");
+const dbRoot = fixture.root;
+const dbPath = fixture.path;
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
 let prisma: typeof import("../src/lib/db").prisma;
@@ -19,7 +21,14 @@ let getMembers: typeof import("../src/app/api/organizations/[organizationId]/mem
 let globalHandlers: Array<(req: Request) => Promise<Response>>;
 
 before(async () => {
-  // Import singletons only after pinning the disposable database URL.
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
+    env: { ...process.env, DATABASE_URL: dbUrl },
+    stdio: "inherit",
+  });
+  fixture.installCanonicalNotifications();
+  // WB-02b：route 成功前必须写组织审计事件，需先应用审计迁移（触发器 + 唯一索引）。
+  execFileSync("python", ["-B", "scripts/apply-biomni-schema.py", dbPath, "--apply"], { stdio: "inherit" });
+  // Import singleton-backed routes only after the disposable database exists and is migrated.
   prisma = (await import("../src/lib/db")).prisma;
   ({ createUserSession, SESSION_COOKIE } = await import("../src/lib/auth"));
   getSummary = (await import("../src/app/api/organizations/[organizationId]/summary/route")).GET;
@@ -31,27 +40,11 @@ before(async () => {
     (await import("../src/app/api/ops/biomni/activity/route")).GET,
     (await import("../src/app/api/ops/biomni/organizations/route")).GET,
   ];
-  const { rm } = await import("fs/promises");
-  await rm(dbPath, { force: true }).catch(() => undefined);
-  await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
-  execFileSync(
-    "python",
-    ["-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA user_version=0'); c.close()", dbPath],
-    { stdio: "inherit" },
-  );
-  execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], {
-    env: { ...process.env, DATABASE_URL: dbUrl },
-    stdio: "inherit",
-  });
-  // WB-02b：route 成功前必须写组织审计事件，需先应用审计迁移（触发器 + 唯一索引）。
-  execFileSync("python", ["-B", "scripts/apply-biomni-schema.py", dbPath, "--apply"], { stdio: "inherit" });
 });
 
 after(async () => {
   await prisma.$disconnect().catch(() => undefined);
-  const { unlink } = await import("fs/promises");
-  await unlink(dbPath).catch(() => undefined);
-  await unlink(`${dbPath}-journal`).catch(() => undefined);
+  await rm(dbRoot, { recursive: true, force: true });
 });
 
 function userRequest(url: string, token?: string, init: RequestInit = {}) {

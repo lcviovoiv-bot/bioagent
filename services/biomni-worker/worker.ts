@@ -14,7 +14,7 @@ import {
 } from "@/lib/agent/runtime/reference-mounts";
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
-import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
+import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 import { collectScientificOutputs, safeScientificReceiptIdentity, scientificDataPolicyEnabled, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 const LEASE_MS = 60_000;
@@ -274,7 +274,8 @@ export async function workOneAgentRun(
       await markExecutionUnknown(candidate.id, leaseToken);
       return true;
     }
-    const code = error instanceof Error ? error.message.slice(0, 120) : "worker_execution_failed";
+    const code = error instanceof StagedInputError ? error.code
+      : error instanceof Error ? error.message.slice(0, 120) : "worker_execution_failed";
     if (error instanceof LeaseLostError || error instanceof CancellationRequestedError) return false;
     return failRun(candidate.id, leaseToken, code);
   } finally {

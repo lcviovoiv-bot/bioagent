@@ -67,7 +67,8 @@ describe("GEO public facts", () => {
     assert.match(read("src/app/page.tsx"), /href="\/capabilities"/);
     assert.match(read("src/app/page.tsx"), /href="\/register"/);
     const layout = read("src/components/layout/public-site.tsx");
-    assert.match(layout, /current !== "home"/);
+    assert.match(layout, /<AuthNav home=\{current === "home"\}/);
+    assert.match(read("src/components/layout/auth-nav.tsx"), /href=\{home \? "#signin" : "\/login"\}/);
     assert.match(layout, /aria-label="页脚"/);
     for (const file of ["src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx"]) {
       assert.match(read(file), /<PublicSite/);

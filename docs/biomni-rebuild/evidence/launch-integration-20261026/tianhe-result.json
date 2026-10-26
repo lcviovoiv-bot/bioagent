@@ -1,0 +1,21 @@
+{
+  "source_commit": "70b687ed5e42825b7bbd104089d2454bbd6d6932",
+  "archive_sha256": "B9DDA203102AFAC3634F08F24D7314F1062202513BB95C3E68AB61B24819023D",
+  "archive_bytes": 32048843,
+  "job_id": "6450895",
+  "slurm_state": "COMPLETED",
+  "slurm_exit_code": "0:0",
+  "elapsed": "00:00:28",
+  "node": "cn6157",
+  "partition": "ft_test",
+  "python": "3.11.16",
+  "platform": "Linux 4.19.46 FT3000 aarch64 glibc 2.31",
+  "tests": 265,
+  "passed": 261,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 4,
+  "cgroup_status": "blocked",
+  "cgroup_evidence": "sys/fs/cgroup filesystem reports tmpfs; no cgroup.subtree_control; no writable cgroup root",
+  "results_directory": "E:\\ResDomain\\outputs\\biomni-integration-20261026\\package-70b687ed5e42825b7bbd104089d2454bbd6d6932\\results"
+}

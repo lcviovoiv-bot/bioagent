@@ -1,0 +1,12 @@
+{
+  "source_label": "snapshot:61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781",
+  "archive": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\source-snapshot-61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781.tar.gz",
+  "archive_sha256": "61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781",
+  "archive_bytes": 108547197,
+  "manifest": "E:\\ResDomain\\outputs\\biomni-local-ci-20261026\\snapshot-manifest-61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781.json",
+  "manifest_sha256": "9a9cccc2502bb1106ca9a519218e937618d7524554ae6745d39b7f14c3dd0779",
+  "parent_head": "7cfbf3e3843d133984c0527724b21e5f1551304b",
+  "dirty_status_entries": 23,
+  "files_in_manifest": 9620,
+  "created_utc_epoch": 1793007581
+}

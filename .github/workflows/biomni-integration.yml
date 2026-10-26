@@ -1,0 +1,82 @@
+name: biomni-integration
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: biomni-integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Broker, custody, ledger and scientific contracts
+        shell: python
+        run: |
+          import subprocess, sys
+          patterns = [
+              'test_sandbox*.py', 'test_a1_control*.py',
+              'test_a1_sandbox_session.py', 'test_a1_execution_limits.py',
+              'test_a1_artifact_export.py', 'test_a1_r_runtime_config.py',
+              'test_v49_model_credential.py', 'test_model_broker*.py',
+              'test_model_request_journal.py', 'test_biomni_isolation_check.py',
+              'test_ledgered_model_broker.py', 'test_model_ledger.py',
+              'test_input_vault.py', 'test_scientific*.py', 'test_airway*.py',
+              'test_biomni_migration.py', 'test_organization_reservation_migration.py',
+              'test_official_source_projection.py',
+          ]
+          failures = []
+          for pattern in patterns:
+              print(f'::group::{pattern}', flush=True)
+              result = subprocess.run([sys.executable, '-B', '-m', 'unittest',
+                  'discover', '-s', 'tests', '-p', pattern, '-v'])
+              print('::endgroup::', flush=True)
+              if result.returncode: failures.append(pattern)
+          result = subprocess.run([sys.executable, '-B', '-S',
+              'services/biomni-worker/test_rpc.py'])
+          if result.returncode: failures.append('test_rpc.py')
+          result = subprocess.run([sys.executable, '-B', 'tests/hpc-agent.test.py'])
+          if result.returncode: failures.append('hpc-agent.test.py')
+          print('Failed suites:', failures, flush=True)
+          sys.exit(bool(failures))
+
+  node-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx prisma generate
+      - run: npx tsc --noEmit
+      - name: Approval, execution outcomes and artifact custody
+        run: >-
+          node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts
+          --test --test-concurrency=1
+          tests/agent-runtime-reconcile.test.ts tests/biomni-adapter-outcome.test.ts
+          tests/approved-input-evidence.test.ts tests/approved-a1-input-staging.test.ts
+          tests/scientific-data-adapter.test.ts tests/airway-freeze.test.ts
+          tests/plan-lock-approve.test.ts tests/a1-plan-resource-limits.test.ts
+          tests/upload-preserve-bytes.test.ts tests/airway-significance.test.ts
+          tests/hpc-agent-routes.test.ts
+          tests/agent-model-http.test.ts
+          tests/agent-model-cancellation.test.ts
+          tests/data-summary-usage.test.ts
+
+# These are contract/integration checks with synthetic providers. They do not
+# certify deployed cgroup delegation, live paid inference, or scientific output.

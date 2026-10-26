@@ -1,21 +1,25 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import { createHash } from "crypto";
+import { mkdtempSync } from "fs";
 import { readFile, rm } from "fs/promises";
-import { join } from "path";
+import { tmpdir } from "os";
+import { join, resolve } from "path";
 
 // These routes import "@/lib/db" behind static imports; Prisma resolves the
 // datasource URL lazily at first query, so setting env at module top works
 // (same pattern as tests/sms.test.ts).
-const dbUrl = "file:./hpc-agent-routes-test.db";
+const testRoot = mkdtempSync(join(tmpdir(), "biogenius-hpc-agent-routes-"));
+const dbFile = join(testRoot, "routes.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOGENIUS_AGENT_ID = "tianhe-main";
 process.env.BIOGENIUS_AGENT_TOKEN = "hpc-agent-route-test-token";
 process.env.BIOGENIUS_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
 process.env.BIOGENIUS_HPC_DEFAULT_QUEUE = "ft_test";
-const eventsPath = join(process.cwd(), "data", "hpc-agent-events-test.ndjson");
+const eventsPath = join(testRoot, "events.ndjson");
 process.env.BIOGENIUS_AGENT_EVENT_LOG = eventsPath;
 
 const AGENT_ID = "tianhe-main";
@@ -91,34 +95,40 @@ async function seedUser(prisma: PrismaClient, uid: string, phone: string, wallet
 }
 
 before(async () => {
-  // Reset any leftovers from a prior crashed run (Windows may keep the file
-  // locked by a lingering Prisma engine, so unlink in before, not just after).
-  await rm("prisma/hpc-agent-routes-test.db", { force: true }).catch(() => undefined);
-  await rm("prisma/hpc-agent-routes-test.db-journal", { force: true }).catch(() => undefined);
-  await rm(eventsPath, { force: true }).catch(() => undefined);
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  // Bootstrap an owned SQLite file; never delete a fixed repository DB path.
+  const { DatabaseSync } = await import("node:sqlite");
+  new DatabaseSync(dbFile).close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
 });
 
 after(async () => {
-  await rm("prisma/hpc-agent-routes-test.db", { force: true }).catch(() => undefined);
-  await rm(eventsPath, { force: true }).catch(() => undefined);
+  const { prisma } = await import("../src/lib/db");
+  await prisma.$disconnect();
+  await rm(testRoot, { recursive: true, force: true });
 });
 
 describe("hpc-agent claim/resume", () => {
   it("claims a fresh job with resume=false and immutable startedAt", async () => {
     const prisma = new PrismaClient();
     const project = await seedUser(prisma, "u-claim-fresh", "13900000071");
+    const plan = await prisma.analysisPlan.create({ data: {
+      userId: "u-claim-fresh", projectId: project.id, pipelineId: "bulk-rnaseq-fastq-v1",
+      cpus: 4, memMb: 8000, timeSec: 3600, estimateFen: 100,
+      paramsJson: JSON.stringify({ script: "/untrusted/override.sh" }),
+    } });
     await prisma.job.create({
-      data: jobData({ id: "job_claim_fresh", userId: "u-claim-fresh", projectId: project.id, externalId: "agent-job_claim_fresh" }),
+      data: jobData({ id: "job_claim_fresh", userId: "u-claim-fresh", projectId: project.id, planId: plan.id, externalId: "agent-job_claim_fresh" }),
     });
     const res = await postClaim({ maxJobs: 1 });
     assert.equal(res.status, 200);
-    const body = (await res.json()) as { jobs: Array<{ jobId: string; resume: boolean; externalId: string; startedAt: string; leaseToken: string }> };
+    const body = (await res.json()) as { jobs: Array<{ jobId: string; pipelineId: string; resume: boolean; externalId: string; startedAt: string; leaseToken: string }> };
     const claimed = body.jobs.find((job) => job.jobId === "job_claim_fresh");
     assert.ok(claimed, "fresh job must be claimable");
+    assert.equal(Object.hasOwn(claimed, "script"), false, "claim cannot select an agent-local executable");
+    assert.equal(claimed.pipelineId, "bulk-rnaseq-fastq-v1");
     assert.equal(claimed.resume, false);
     assert.equal(claimed.externalId, "");
     assert.ok(claimed.leaseToken);
@@ -135,11 +145,17 @@ describe("hpc-agent claim/resume", () => {
     const prisma = new PrismaClient();
     const project = await seedUser(prisma, "u-claim-resume", "13900000072");
     const startedAt = new Date("2026-01-02T03:04:05.000Z");
+    const plan = await prisma.analysisPlan.create({ data: {
+      userId: "u-claim-resume", projectId: project.id, pipelineId: "bulk-rnaseq-fastq-v1",
+      cpus: 4, memMb: 8000, timeSec: 3600, estimateFen: 100,
+      paramsJson: JSON.stringify({ script: "/untrusted/resume-override.sh" }),
+    } });
     await prisma.job.create({
       data: jobData({
         id: "job_resume",
         userId: "u-claim-resume",
         projectId: project.id,
+        planId: plan.id,
         status: "running",
         externalId: "yh-424242",
         agentId: AGENT_ID,
@@ -151,6 +167,7 @@ describe("hpc-agent claim/resume", () => {
     const body = (await res.json()) as { jobs: Array<{ jobId: string; resume: boolean; externalId: string; startedAt: string; leaseToken: string }> };
     const resumed = body.jobs.find((job) => job.jobId === "job_resume");
     assert.ok(resumed, "submitted job must be returned for resume");
+    assert.equal(Object.hasOwn(resumed, "script"), false, "resume cannot override the local script map either");
     assert.equal(resumed.resume, true);
     assert.equal(resumed.externalId, "yh-424242");
     assert.equal(resumed.startedAt, startedAt.toISOString());

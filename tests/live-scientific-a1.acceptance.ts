@@ -10,6 +10,7 @@ import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AIRWAY_LOCK, AIRWAY_SAMPLES, validateAirwayCounts, validateAirwayMetadata } from "../src/lib/agent/airway-freeze";
+import { assertAirwaySignificantGeneSetMatchesResults } from "./helpers/airway-significance";
 
 const repoRoot = process.cwd();
 const testRoot = mkdtempSync(join(tmpdir(), "biogenius-live-airway-a1-"));
@@ -349,7 +350,7 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
     });
     assert.equal(response.status, 200, `${artifact.name}: ${await response.clone().text()}`);
     const bytes = Buffer.from(await response.arrayBuffer());
-    assert.equal(bytes.length, Number(artifact.sizeBytes));
+    assert.equal(BigInt(bytes.length), BigInt(artifact.sizeBytes));
     const downloadedHash = sha256(bytes);
     // Persist authenticated bytes before any downstream integrity assertion so
     // a failed comparison still leaves the exact received evidence available.
@@ -381,6 +382,7 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
     const lfc = Number(full[2]);
     assert.ok(Number.isFinite(padj) && padj < 0.05 && Number.isFinite(lfc) && Math.abs(lfc) > 1, `${gene} must meet the frozen significance rule`);
   }
+  assertAirwaySignificantGeneSetMatchesResults(results.slice(1), significant.slice(1));
 
   const pca = tsv(downloadedByName.get("airway_pca.tsv")!.toString("utf8"));
   assert.ok(pca[0].includes("sample"), "PCA table must identify sample rows");

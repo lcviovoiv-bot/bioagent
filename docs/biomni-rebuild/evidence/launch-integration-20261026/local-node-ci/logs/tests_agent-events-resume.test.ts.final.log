@@ -1,0 +1,165 @@
+(node:16932) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27168) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:29560) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:29560) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:29560) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: event-stream helpers
+    # Subtest: parseResumeCursor prefers Last-Event-ID and rejects malformed values
+    ok 1 - parseResumeCursor prefers Last-Event-ID and rejects malformed values
+      ---
+      duration_ms: 1.1205
+      type: 'test'
+      ...
+    # Subtest: serializeEventData collapses payloads to a single line (no CR/LF injection)
+    ok 2 - serializeEventData collapses payloads to a single line (no CR/LF injection)
+      ---
+      duration_ms: 0.2226
+      type: 'test'
+      ...
+    # Subtest: buildEventFrame uses seq as id and sanitizes the type
+    ok 3 - buildEventFrame uses seq as id and sanitizes the type
+      ---
+      duration_ms: 0.2508
+      type: 'test'
+      ...
+    # Subtest: abortableDelay resolves immediately on an aborted signal
+    ok 4 - abortableDelay resolves immediately on an aborted signal
+      ---
+      duration_ms: 0.1577
+      type: 'test'
+      ...
+    # Subtest: BoundedFrameBuffer applies backpressure at the event ceiling
+    ok 5 - BoundedFrameBuffer applies backpressure at the event ceiling
+      ---
+      duration_ms: 63.9889
+      type: 'test'
+      ...
+    # Subtest: BoundedFrameBuffer abort unblocks a blocked producer
+    ok 6 - BoundedFrameBuffer abort unblocks a blocked producer
+      ---
+      duration_ms: 62.1264
+      type: 'test'
+      ...
+    # Subtest: BoundedFrameBuffer close drains buffered frames then ends
+    ok 7 - BoundedFrameBuffer close drains buffered frames then ends
+      ---
+      duration_ms: 0.4004
+      type: 'test'
+      ...
+    # Subtest: BoundedFrameBuffer rejects a single oversized frame (no empty-buffer bypass)
+    ok 8 - BoundedFrameBuffer rejects a single oversized frame (no empty-buffer bypass)
+      ---
+      duration_ms: 0.2165
+      type: 'test'
+      ...
+    # Subtest: BoundedFrameBuffer delivers to a waiting consumer exactly once (no double delivery)
+    ok 9 - BoundedFrameBuffer delivers to a waiting consumer exactly once (no double delivery)
+      ---
+      duration_ms: 14.5501
+      type: 'test'
+      ...
+    1..9
+ok 1 - event-stream helpers
+  ---
+  duration_ms: 868.938
+  type: 'suite'
+  ...
+# Subtest: events route
+    # Subtest: rejects an invalid or oversized cursor with 400
+    ok 1 - rejects an invalid or oversized cursor with 400
+      ---
+      duration_ms: 48.0793
+      type: 'test'
+      ...
+    # Subtest: rejects a run owned by someone else with 404 (no leak)
+    ok 2 - rejects a run owned by someone else with 404 (no leak)
+      ---
+      duration_ms: 46.3079
+      type: 'test'
+      ...
+    # Subtest: streams a terminal run's events and drains the >page boundary fully
+    ok 3 - streams a terminal run's events and drains the >page boundary fully
+      ---
+      duration_ms: 1633.9478
+      type: 'test'
+      ...
+    # Subtest: resumes from Last-Event-ID strictly after the cursor
+    ok 4 - resumes from Last-Event-ID strictly after the cursor
+      ---
+      duration_ms: 60.8603
+      type: 'test'
+      ...
+    # Subtest: isolates same seq values across two runs
+    ok 5 - isolates same seq values across two runs
+      ---
+      duration_ms: 58.0833
+      type: 'test'
+      ...
+    # Subtest: delivers same-timestamp events exactly once in seq order (no miss/dup)
+    ok 6 - delivers same-timestamp events exactly once in seq order (no miss/dup)
+      ---
+      duration_ms: 140.2277
+      type: 'test'
+      ...
+    # Subtest: slow reader still receives every event in order (backpressure correctness)
+    ok 7 - slow reader still receives every event in order (backpressure correctness)
+      ---
+      duration_ms: 2203.0677
+      type: 'test'
+      ...
+    # Subtest: disconnect then reconnect resumes from the last consumed id (no dup/miss)
+    ok 8 - disconnect then reconnect resumes from the last consumed id (no dup/miss)
+      ---
+      duration_ms: 109.315
+      type: 'test'
+      ...
+    # Subtest: appends events to a running run are streamed live in order
+    ok 9 - appends events to a running run are streamed live in order
+      ---
+      duration_ms: 550.0792
+      type: 'test'
+      ...
+    # Subtest: bounded lifetime closes the connection and reconnect resumes cleanly
+    ok 10 - bounded lifetime closes the connection and reconnect resumes cleanly
+      ---
+      duration_ms: 553.6853
+      type: 'test'
+      ...
+    # Subtest: heartbeat comment frames never surface as business events
+    ok 11 - heartbeat comment frames never surface as business events
+      ---
+      duration_ms: 30.9467
+      type: 'test'
+      ...
+    # Subtest: a single oversized event closes the stream without advancing the cursor
+    ok 12 - a single oversized event closes the stream without advancing the cursor
+      ---
+      duration_ms: 46.6879
+      type: 'test'
+      ...
+    # Subtest: a slow reader blocked at the deadline is actively aborted (no hang)
+    ok 13 - a slow reader blocked at the deadline is actively aborted (no hang)
+      ---
+      duration_ms: 262.0012
+      type: 'test'
+      ...
+    1..13
+ok 2 - events route
+  ---
+  duration_ms: 5744.3702
+  type: 'suite'
+  ...
+1..2
+# tests 22
+# suites 2
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6897.3939

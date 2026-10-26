@@ -52,7 +52,7 @@ export const RPC_PRE_EXECUTION_FAILURE_CODES = new Set([
   // is created or before its executor is invoked.
   "unauthorized", "invalid_json", "request_too_large", "request_object_required",
   "invalid_run_id", "invalid_revision", "idempotency_key_mismatch", "invalid_input_hash",
-  "budget_required", "cpu_budget_exceeded", "memory_budget_exceeded", "tool_call_budget_exceeded",
+  "budget_required", "cpu_budget_exceeded", "memory_budget_exceeded", "preflight_tool_call_budget_invalid",
   "approved_plan_required", "approved_plan_invalid", "a1_adapter_disabled", "worker_auth_not_configured",
   "sandbox_policy_unverified", "egress_policy_unverified", "restricted_posix_runtime_required",
   "root_worker_forbidden", "service_uid_mismatch", "kernel_sandbox_state_unavailable",
@@ -86,6 +86,9 @@ async function readJsonLimited(response: Response): Promise<unknown | null> {
       }
       chunks.push(value);
     }
+  } catch {
+    // A reset/truncated body after dispatch is not proof of failed execution.
+    return null;
   } finally {
     reader.releaseLock();
   }

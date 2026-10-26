@@ -1,0 +1,49 @@
+(node:29244) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23868) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:40364) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:40364) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Biomni entitlement preflight policy
+    # Subtest: computes daily and monthly calendar windows in the configured timezone
+    ok 1 - computes daily and monthly calendar windows in the configured timezone
+      ---
+      duration_ms: 16.9051
+      type: 'test'
+      ...
+    # Subtest: honors daylight-saving calendar days rather than assuming 24 hours
+    ok 2 - honors daylight-saving calendar days rather than assuming 24 hours
+      ---
+      duration_ms: 0.4631
+      type: 'test'
+      ...
+    # Subtest: blocks over-quota and over-concurrency while separating uncapped entitlement from wallet balance
+    ok 3 - blocks over-quota and over-concurrency while separating uncapped entitlement from wallet balance
+      ---
+      duration_ms: 0.6887
+      type: 'test'
+      ...
+    # Subtest: allows a reservation only within both configured limits
+    ok 4 - allows a reservation only within both configured limits
+      ---
+      duration_ms: 0.0944
+      type: 'test'
+      ...
+    1..4
+ok 1 - Biomni entitlement preflight policy
+  ---
+  duration_ms: 18.886
+  type: 'suite'
+  ...
+1..1
+# tests 4
+# suites 1
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 263.0164

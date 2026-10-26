@@ -36,6 +36,49 @@ class LedgerError(Exception):
         self.code = code
 
 
+class _BrokerLease:
+    """OS-held ownership; never unlink the lock inode while another process waits."""
+
+    def __init__(self, path: Path):
+        self.fd = None
+        fd = None
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+                         | getattr(os, "O_CLOEXEC", 0), 0o600)
+            info = os.fstat(fd)
+            current = path.lstat()
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or stat.S_ISLNK(current.st_mode)
+                    or (info.st_dev, info.st_ino) != (current.st_dev, current.st_ino)
+                    or info.st_size > 1):
+                raise LedgerError("ledger_private_storage_unavailable")
+            if os.name == "posix":
+                if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o600:
+                    raise LedgerError("ledger_private_storage_unavailable")
+                import fcntl
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            elif os.name == "nt":
+                import msvcrt
+                if info.st_size == 0:
+                    os.write(fd, b"0")
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            else:
+                raise LedgerError("ledger_broker_ownership_unavailable")
+            self.fd = fd
+        except Exception as error:
+            if fd is not None:
+                os.close(fd)
+            if isinstance(error, LedgerError):
+                raise
+            raise LedgerError("ledger_broker_ownership_unavailable") from None
+
+    def close(self) -> None:
+        fd, self.fd = self.fd, None
+        if fd is not None:
+            os.close(fd)
+
+
 @dataclass(frozen=True)
 class Approval:
     run_id: str
@@ -272,6 +315,46 @@ class ModelLedger:
             except sqlite3.Error:
                 db.rollback()
                 raise LedgerError("ledger_storage_unavailable") from None
+
+    def acquire_broker_lease(self) -> _BrokerLease:
+        """Recover only after exclusive ownership, held until all HTTP work ends."""
+        self._check_parent()
+        self._ensure_db_file()
+        lease = _BrokerLease(self.path.with_name(self.path.name + ".broker.lock"))
+        try:
+            self.recover_interrupted_calls()
+        except Exception:
+            lease.close()
+            raise
+        return lease
+
+    def authorize(self, run_id: str, revision: str, capability: str) -> None:
+        """Check the bound scope before parsing/tokenizing an HTTP request."""
+        _text(run_id); _text(revision)
+        try:
+            with closing(self._connect()) as db:
+                self._authorized_approval(db, run_id, revision, capability)
+        except sqlite3.Error:
+            raise LedgerError("ledger_storage_unavailable") from None
+
+    def validate_registered_approval(self, approval: Approval) -> None:
+        """Do not let a wrapper substitute another model/rate/budget for a row."""
+        if not isinstance(approval, Approval):
+            raise LedgerError("ledger_approval_mismatch")
+        try:
+            with closing(self._connect()) as db:
+                row = db.execute("""SELECT run_id,revision,approved_input_hash,model,rate_version,
+                    max_cost,max_requests,max_prompt,max_completion,prompt_validator_id
+                    FROM approvals WHERE run_id=? AND revision=?""",
+                                 (approval.run_id, approval.revision)).fetchone()
+            expected = (approval.run_id, approval.revision, approval.approved_input_hash,
+                        approval.model, approval.rate_version, approval.max_cost_microfen,
+                        approval.max_requests, approval.max_prompt_tokens,
+                        approval.max_completion_tokens, approval.prompt_validator_id)
+            if row is None or tuple(row) != expected:
+                raise LedgerError("ledger_approval_mismatch")
+        except sqlite3.Error:
+            raise LedgerError("ledger_storage_unavailable") from None
 
     def recover_interrupted_calls(self) -> int:
         """Fail closed at single-broker startup: convert prior reservations to unknown.

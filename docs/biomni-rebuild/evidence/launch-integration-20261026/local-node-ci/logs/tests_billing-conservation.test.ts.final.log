@@ -1,0 +1,180 @@
+(node:36932) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36376) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:37496) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:37496) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: freeze 从 available 转 frozen，总和守恒
+ok 1 - freeze 从 available 转 frozen，总和守恒
+  ---
+  duration_ms: 0.9459
+  type: 'test'
+  ...
+# Subtest: 非法流水类型不被静默跳过而是记为违规（阻断回归）
+ok 2 - 非法流水类型不被静默跳过而是记为违规（阻断回归）
+  ---
+  duration_ms: 0.3713
+  type: 'test'
+  ...
+# Subtest: 资源上限在调度前生效：余额不足拒绝 freeze
+ok 3 - 资源上限在调度前生效：余额不足拒绝 freeze
+  ---
+  duration_ms: 0.1026
+  type: 'test'
+  ...
+# Subtest: 负冻结额拒绝
+ok 4 - 负冻结额拒绝
+  ---
+  duration_ms: 0.0743
+  type: 'test'
+  ...
+# Subtest: settle 扣费 + 退余，且不二次扣费
+ok 5 - settle 扣费 + 退余，且不二次扣费
+  ---
+  duration_ms: 0.2101
+  type: 'test'
+  ...
+# Subtest: settle 溢出时仅扣冻结核，不扣可用余额
+ok 6 - settle 溢出时仅扣冻结核，不扣可用余额
+  ---
+  duration_ms: 0.1095
+  type: 'test'
+  ...
+# Subtest: forfeit 熔断同样不二次扣费、不清零
+ok 7 - forfeit 熔断同样不二次扣费、不清零
+  ---
+  duration_ms: 0.2083
+  type: 'test'
+  ...
+# Subtest: 账本守恒审计：freeze→settle 序列守恒且 cumCharge 正确
+ok 8 - 账本守恒审计：freeze→settle 序列守恒且 cumCharge 正确
+  ---
+  duration_ms: 0.1703
+  type: 'test'
+  ...
+# Subtest: 账本守恒审计：重复结算被捕获为违规
+ok 9 - 账本守恒审计：重复结算被捕获为违规
+  ---
+  duration_ms: 0.2366
+  type: 'test'
+  ...
+# Subtest: 账本守恒审计：找不到账单被捕获
+ok 10 - 账本守恒审计：找不到账单被捕获
+  ---
+  duration_ms: 0.339
+  type: 'test'
+  ...
+# Subtest: 空操作序列守恒
+ok 11 - 空操作序列守恒
+  ---
+  duration_ms: 0.0988
+  type: 'test'
+  ...
+# Subtest: settle 退款后余额溢出 → 拒绝（R185-1）
+ok 12 - settle 退款后余额溢出 → 拒绝（R185-1）
+  ---
+  duration_ms: 0.0975
+  type: 'test'
+  ...
+# Subtest: forfeit 退款后余额溢出 → 拒绝（R185-1）
+ok 13 - forfeit 退款后余额溢出 → 拒绝（R185-1）
+  ---
+  duration_ms: 0.0697
+  type: 'test'
+  ...
+# Subtest: 审计空流水也校验初始钱包（R185-2）
+ok 14 - 审计空流水也校验初始钱包（R185-2）
+  ---
+  duration_ms: 0.0667
+  type: 'test'
+  ...
+# Subtest: 审计不改写调用方的账单 Map（R185-2）
+ok 15 - 审计不改写调用方的账单 Map（R185-2）
+  ---
+  duration_ms: 0.0819
+  type: 'test'
+  ...
+# Subtest: applyFreeze 拒绝 NaN / Infinity / 小数 / unsafe integer（阻断回归）
+ok 16 - applyFreeze 拒绝 NaN / Infinity / 小数 / unsafe integer（阻断回归）
+  ---
+  duration_ms: 0.1006
+  type: 'test'
+  ...
+# Subtest: applyFreeze 拒绝非法钱包字段（阻断回归）
+ok 17 - applyFreeze 拒绝非法钱包字段（阻断回归）
+  ---
+  duration_ms: 0.0532
+  type: 'test'
+  ...
+# Subtest: applySettle 拒绝 NaN / 小数金额（阻断回归）
+ok 18 - applySettle 拒绝 NaN / 小数金额（阻断回归）
+  ---
+  duration_ms: 0.074
+  type: 'test'
+  ...
+# Subtest: applyForfeit 拒绝 NaN / 小数金额（阻断回归）
+ok 19 - applyForfeit 拒绝 NaN / 小数金额（阻断回归）
+  ---
+  duration_ms: 0.0581
+  type: 'test'
+  ...
+# Subtest: 账单冻结额大于钱包实际冻结额 → 拒绝（阻断回归）
+ok 20 - 账单冻结额大于钱包实际冻结额 → 拒绝（阻断回归）
+  ---
+  duration_ms: 0.0582
+  type: 'test'
+  ...
+# Subtest: isValidFen 只认非负安全整数
+ok 21 - isValidFen 只认非负安全整数
+  ---
+  duration_ms: 0.0616
+  type: 'test'
+  ...
+# Subtest: applyFreeze 冻结结果溢出 → 拒绝（R185：frozen 超安全整数）
+ok 22 - applyFreeze 冻结结果溢出 → 拒绝（R185：frozen 超安全整数）
+  ---
+  duration_ms: 0.0619
+  type: 'test'
+  ...
+# Subtest: applyFreeze 正常冻结仍通过且结果合法（R185 正例）
+ok 23 - applyFreeze 正常冻结仍通过且结果合法（R185 正例）
+  ---
+  duration_ms: 0.0988
+  type: 'test'
+  ...
+# Subtest: safeTotalFen 溢出返回 null
+ok 24 - safeTotalFen 溢出返回 null
+  ---
+  duration_ms: 0.0539
+  type: 'test'
+  ...
+# Subtest: 每个单项账务操作也拒绝字段合法但初始总额溢出的钱包
+ok 25 - 每个单项账务操作也拒绝字段合法但初始总额溢出的钱包
+  ---
+  duration_ms: 0.0909
+  type: 'test'
+  ...
+# Subtest: unsafe 初始总额 + 空流水 → 拒绝（R185）
+ok 26 - unsafe 初始总额 + 空流水 → 拒绝（R185）
+  ---
+  duration_ms: 0.0684
+  type: 'test'
+  ...
+# Subtest: unsafe 初始总额 + 有流水 → 拒绝（R185）
+ok 27 - unsafe 初始总额 + 有流水 → 拒绝（R185）
+  ---
+  duration_ms: 0.0555
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 285.5592

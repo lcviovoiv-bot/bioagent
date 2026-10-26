@@ -1,0 +1,104 @@
+(node:25640) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20176) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:37304) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:37304) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 支付宝下单签名
+    # Subtest: 待签串按 key 升序、排除 sign 与空值
+    ok 1 - 待签串按 key 升序、排除 sign 与空值
+      ---
+      duration_ms: 0.5252
+      type: 'test'
+      ...
+    # Subtest: 一行粘贴的私钥能被修复成可用 PEM
+    ok 2 - 一行粘贴的私钥能被修复成可用 PEM
+      ---
+      duration_ms: 1.6885
+      type: 'test'
+      ...
+    # Subtest: RSA2 签名可被对应公钥验证通过
+    ok 3 - RSA2 签名可被对应公钥验证通过
+      ---
+      duration_ms: 1.1986
+      type: 'test'
+      ...
+    # Subtest: 下单返回含必要参数的收银台地址，金额精确到两位小数
+    ok 4 - 下单返回含必要参数的收银台地址，金额精确到两位小数
+      ---
+      duration_ms: 1.9654
+      type: 'test'
+      ...
+    # Subtest: wap 走手机网站支付的产品码
+    ok 5 - wap 走手机网站支付的产品码
+      ---
+      duration_ms: 1.0116
+      type: 'test'
+      ...
+    # Subtest: notify 地址必须是公网 HTTPS，缺配置时直接报错
+    ok 6 - notify 地址必须是公网 HTTPS，缺配置时直接报错
+      ---
+      duration_ms: 0.508
+      type: 'test'
+      ...
+    1..6
+ok 1 - 支付宝下单签名
+  ---
+  duration_ms: 7.4652
+  type: 'suite'
+  ...
+# Subtest: 微信支付 V3 下单
+    # Subtest: Authorization 头包含全部必填字段且签名可验
+    ok 1 - Authorization 头包含全部必填字段且签名可验
+      ---
+      duration_ms: 1.3158
+      type: 'test'
+      ...
+    # Subtest: Native 下单成功时返回 code_url
+    ok 2 - Native 下单成功时返回 code_url
+      ---
+      duration_ms: 3.1652
+      type: 'test'
+      ...
+    # Subtest: 配了公钥 ID 时请求带 Wechatpay-Serial，否则不带（平台证书模式）
+    ok 3 - 配了公钥 ID 时请求带 Wechatpay-Serial，否则不带（平台证书模式）
+      ---
+      duration_ms: 4.2921
+      type: 'test'
+      ...
+    # Subtest: 通道返回错误时必须抛错，绝不静默降级
+    ok 4 - 通道返回错误时必须抛错，绝不静默降级
+      ---
+      duration_ms: 1.3306
+      type: 'test'
+      ...
+    # Subtest: H5 缺用户 IP 时拒绝下单（风控硬性要求）
+    ok 5 - H5 缺用户 IP 时拒绝下单（风控硬性要求）
+      ---
+      duration_ms: 0.1849
+      type: 'test'
+      ...
+    # Subtest: JSAPI 缺 openid 时拒绝下单
+    ok 6 - JSAPI 缺 openid 时拒绝下单
+      ---
+      duration_ms: 0.1333
+      type: 'test'
+      ...
+    1..6
+ok 2 - 微信支付 V3 下单
+  ---
+  duration_ms: 10.7277
+  type: 'suite'
+  ...
+1..2
+# tests 12
+# suites 2
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 304.8002

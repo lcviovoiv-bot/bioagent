@@ -1,0 +1,48 @@
+{
+  "instanceId": "lhins-qjfyga9u",
+  "region": "ap-shanghai",
+  "invocationId": "inv-1ad3q806i4",
+  "status": "SUCCESS",
+  "exitCode": 0,
+  "startedAt": "2026-10-26T09:34:09Z",
+  "inspection": {
+    "host": "VM-0-16-ubuntu",
+    "architecture": "x86_64",
+    "user": {
+      "exit": 0,
+      "output": "biogenius"
+    },
+    "checkoutCommit": {
+      "exit": 0,
+      "output": "12c8a97ce86301ca165bd595ad12111bfcb3ea3a"
+    },
+    "checkoutClean": true,
+    "buildId": "Msqnju_LRI03hGeMsapzx",
+    "services": {
+      "exit": 0,
+      "output": "MainPID=1169081\nControlGroup=/system.slice/biogenius.service\nUser=biogenius\nId=biogenius.service\nActiveState=active\nSubState=running\nFragmentPath=/etc/systemd/system/biogenius.service\n\nMainPID=1169095\nControlGroup=/system.slice/biogenius-gateway.service\nUser=biogenius\nId=biogenius-gateway.service\nActiveState=active\nSubState=running\nFragmentPath=/etc/systemd/system/biogenius-gateway.service"
+    },
+    "workerUnits": {
+      "exit": 0,
+      "output": "biogenius-gateway.service loaded active running BioGenius Plan/Execute gateway\n  biogenius.service         loaded active running BioGenius Next.js service"
+    },
+    "cgroupFilesystem": {
+      "exit": 0,
+      "output": "cgroup2fs"
+    },
+    "memory": {
+      "exit": 0,
+      "output": "total        used        free      shared  buff/cache   available\nMem:            1967         643         884           4         636        1324\nSwap:           4035         635        3400"
+    },
+    "disk": {
+      "exit": 0,
+      "output": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/vda2        40G   32G  5.8G  85% /"
+    },
+    "appLogin": {
+      "status": 200
+    },
+    "gateway": {
+      "status": 200
+    }
+  }
+}

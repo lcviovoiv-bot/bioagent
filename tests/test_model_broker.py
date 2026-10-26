@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 from pathlib import Path
 import tempfile
@@ -12,7 +13,9 @@ from urllib.request import Request, urlopen
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services/biomni-worker"))
+import ledgered_model_broker as ledger_bridge
 import model_broker as broker
+import model_ledger as ledger_module
 
 
 KEY = "synthetic-api-key-never-real-123456789"
@@ -155,27 +158,65 @@ class BrokerTests(unittest.TestCase):
                 instance.complete(request_body())
 
     def test_loopback_http_auth_route_and_content_limits(self):
-        instance = broker.ModelBroker(self.config(), lambda *args: good_response())
-        server = broker._Server(("127.0.0.1", 0), instance)
-        worker = threading.Thread(target=server.serve_forever, daemon=True); worker.start()
-        self.addCleanup(lambda: (server.shutdown(), server.server_close(), worker.join(2)))
-        host, port = server.server_address
-        base = f"http://{host}:{port}"
-        from urllib.error import HTTPError
-        with self.assertRaises(HTTPError) as unauthorized:
-            urlopen(Request(base + "/v1/chat/completions", data=request_body(), method="POST"), timeout=2)
-        self.assertEqual(unauthorized.exception.code, 401)
-        unauthorized.exception.close()
-        request = Request(base + "/v1/chat/completions", data=request_body(), method="POST", headers={"Authorization": "Bearer " + TOKEN})
-        with urlopen(request, timeout=2) as response:
-            self.assertEqual(response.status, 200)
-            self.assertEqual(json.load(response)["model"], MODEL)
-        bad = Request(base + "/v1/other", data=request_body(), method="POST", headers={"Authorization": "Bearer " + TOKEN})
-        with self.assertRaises(HTTPError) as unknown:
-            urlopen(bad, timeout=2)
-        self.assertEqual(unknown.exception.code, 404)
-        self.assertNotIn(KEY, unknown.exception.read().decode())
-        unknown.exception.close()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            try:
+                root.chmod(0o700)
+            except OSError:
+                pass
+            ledger = ledger_module.ModelLedger(root / "ledger.sqlite3")
+            approval = ledger_module.Approval(
+                "run-http-smoke", "revision-1", "b" * 64, MODEL, "rates-http-v1",
+                100, 4, 64, 16, "synthetic-validator-http-v1",
+            )
+            rate = ledger_module.RateCard(MODEL, "rates-http-v1", 1_500_001, 2_500_001)
+            capability = ledger.register_approval(approval, rate)
+            calls = []
+            instance = broker.ModelBroker(self.config(), lambda *args: calls.append(args) or good_response())
+            validator = lambda body: ledger_module.PromptTokenCeiling(
+                8, approval.prompt_validator_id, hashlib.sha256(body).hexdigest(),
+            )
+            bound = ledger_bridge.LedgeredModelBroker(ledger, instance, approval, validator)
+            server = broker._Server(("127.0.0.1", 0), instance, bound)
+            worker = threading.Thread(target=server.serve_forever, daemon=True)
+            worker.start()
+            host, port = server.server_address
+            base = f"http://{host}:{port}"
+            from urllib.error import HTTPError
+            try:
+                with self.assertRaises(HTTPError) as unauthorized:
+                    urlopen(Request(base + "/v1/chat/completions", data=request_body(), method="POST"), timeout=2)
+                self.assertEqual(unauthorized.exception.code, 401)
+                unauthorized.exception.close()
+                request = Request(base + "/v1/chat/completions", data=request_body(), method="POST", headers={
+                    "Authorization": "Bearer " + capability, "Idempotency-Key": "http-smoke-1",
+                    "X-Biogenius-Run-Id": approval.run_id, "X-Biogenius-Revision": approval.revision,
+                })
+                with urlopen(request, timeout=2) as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(json.load(response)["model"], MODEL)
+                missing_id = Request(base + "/v1/chat/completions", data=request_body(), method="POST", headers={
+                    "Authorization": "Bearer " + capability,
+                    "X-Biogenius-Run-Id": approval.run_id, "X-Biogenius-Revision": approval.revision,
+                })
+                with self.assertRaises(HTTPError) as no_id:
+                    urlopen(missing_id, timeout=2)
+                self.assertEqual(no_id.exception.code, 400)
+                self.assertIn("broker_request_id_required", no_id.exception.read().decode())
+                no_id.exception.close()
+                bad = Request(base + "/v1/other", data=request_body(), method="POST", headers={
+                    "Authorization": "Bearer " + capability,
+                })
+                with self.assertRaises(HTTPError) as unknown:
+                    urlopen(bad, timeout=2)
+                self.assertEqual(unknown.exception.code, 404)
+                self.assertNotIn(KEY, unknown.exception.read().decode())
+                unknown.exception.close()
+                self.assertEqual(len(calls), 1)
+            finally:
+                server.shutdown()
+                server.server_close()
+                worker.join(2)
 
     def test_non_loopback_bind_is_rejected(self):
         with self.assertRaisesRegex(broker.BrokerError, "broker_loopback_only"):

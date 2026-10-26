@@ -1,0 +1,103 @@
+(node:22112) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:39156) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:27592) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:27592) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: plan approval binding
+    # Subtest: seals the same inputs to the same fingerprint (idempotent)
+    ok 1 - seals the same inputs to the same fingerprint (idempotent)
+      ---
+      duration_ms: 1.5832
+      type: 'test'
+      ...
+    # Subtest: is deterministic regardless of object key order
+    ok 2 - is deterministic regardless of object key order
+      ---
+      duration_ms: 0.2466
+      type: 'test'
+      ...
+    # Subtest: is deterministic regardless of file order and hex case
+    ok 3 - is deterministic regardless of file order and hex case
+      ---
+      duration_ms: 0.1626
+      type: 'test'
+      ...
+    # Subtest: stays valid when nothing changed
+    ok 4 - stays valid when nothing changed
+      ---
+      duration_ms: 0.9021
+      type: 'test'
+      ...
+    # Subtest: sorts distinct Unicode file ids deterministically without locale collation
+    ok 5 - sorts distinct Unicode file ids deterministically without locale collation
+      ---
+      duration_ms: 0.1959
+      type: 'test'
+      ...
+    # Subtest: voids an approval when plan identity or revision changes
+    ok 6 - voids an approval when plan identity or revision changes
+      ---
+      duration_ms: 0.1945
+      type: 'test'
+      ...
+    # Subtest: voids an approval when params or files change
+    ok 7 - voids an approval when params or files change
+      ---
+      duration_ms: 0.347
+      type: 'test'
+      ...
+    # Subtest: binds all budget fields into the approval
+    ok 8 - binds all budget fields into the approval
+      ---
+      duration_ms: 0.2951
+      type: 'test'
+      ...
+    # Subtest: copies the budget so caller mutation cannot alter an issued approval
+    ok 9 - copies the budget so caller mutation cannot alter an issued approval
+      ---
+      duration_ms: 0.2645
+      type: 'test'
+      ...
+    # Subtest: rejects malformed or unreasonable budgets at seal time
+    ok 10 - rejects malformed or unreasonable budgets at seal time
+      ---
+      duration_ms: 0.4692
+      type: 'test'
+      ...
+    # Subtest: rejects invalid freezes and resources instead of allowing NaN or negatives
+    ok 11 - rejects invalid freezes and resources instead of allowing NaN or negatives
+      ---
+      duration_ms: 0.2575
+      type: 'test'
+      ...
+    # Subtest: rejects invalid plan inputs, hashes, duplicate ids and non-JSON params
+    ok 12 - rejects invalid plan inputs, hashes, duplicate ids and non-JSON params
+      ---
+      duration_ms: 0.2923
+      type: 'test'
+      ...
+    # Subtest: refuses edited stored seals and malformed current state
+    ok 13 - refuses edited stored seals and malformed current state
+      ---
+      duration_ms: 0.2653
+      type: 'test'
+      ...
+    1..13
+ok 1 - plan approval binding
+  ---
+  duration_ms: 6.8934
+  type: 'suite'
+  ...
+1..1
+# tests 13
+# suites 1
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 229.3755

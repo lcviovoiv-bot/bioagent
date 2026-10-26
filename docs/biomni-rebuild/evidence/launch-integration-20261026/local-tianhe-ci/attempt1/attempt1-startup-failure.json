@@ -1,0 +1,13 @@
+{
+  "source_label": "snapshot:61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781",
+  "source_archive_sha256": "61c18b4eb64f276f55aeaa222caa9100c0a03ea12221648ea7345f4f54c30781",
+  "slurm_job_id": "6451638",
+  "slurm_state": "FAILED",
+  "slurm_exit_code": "2:0",
+  "elapsed": "00:00:00",
+  "node": "cn6157",
+  "tests_started": 0,
+  "cause": "runner empty-results guard rejected Slurm-created stdout/stderr files",
+  "logs": "results/slurm-6451638.out and results/slurm-6451638.err",
+  "retry_job_id": "6451726"
+}

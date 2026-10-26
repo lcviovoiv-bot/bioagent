@@ -1,0 +1,93 @@
+(node:31060) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17996) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:10864) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:10864) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: presentCheckout
+    # Subtest: sends Alipay page pay to the cashier and hides sandbox confirm
+    ok 1 - sends Alipay page pay to the cashier and hides sandbox confirm
+      ---
+      duration_ms: 0.669
+      type: 'test'
+      ...
+    # Subtest: keeps a WeChat Native codeUrl for a QR and hides sandbox confirm
+    ok 2 - keeps a WeChat Native codeUrl for a QR and hides sandbox confirm
+      ---
+      duration_ms: 0.1167
+      type: 'test'
+      ...
+    # Subtest: offers sandbox confirm only for sandbox mode
+    ok 3 - offers sandbox confirm only for sandbox mode
+      ---
+      duration_ms: 0.0967
+      type: 'test'
+      ...
+    # Subtest: treats a navigable payUrl or codeUrl as the action when mode is omitted
+    ok 4 - treats a navigable payUrl or codeUrl as the action when mode is omitted
+      ---
+      duration_ms: 0.1447
+      type: 'test'
+      ...
+    # Subtest: does not navigate javascript or data URLs
+    ok 5 - does not navigate javascript or data URLs
+      ---
+      duration_ms: 0.2069
+      type: 'test'
+      ...
+    # Subtest: leaves JSAPI prepay (redirect without payUrl) as a hint only
+    ok 6 - leaves JSAPI prepay (redirect without payUrl) as a hint only
+      ---
+      duration_ms: 0.0695
+      type: 'test'
+      ...
+    # Subtest: reports a qr checkout that arrived without codeUrl
+    ok 7 - reports a qr checkout that arrived without codeUrl
+      ---
+      duration_ms: 0.1497
+      type: 'test'
+      ...
+    1..7
+ok 1 - presentCheckout
+  ---
+  duration_ms: 2.1668
+  type: 'suite'
+  ...
+# Subtest: wechat codeUrl qr
+    # Subtest: encodes a Native codeUrl as a PNG data URL
+    ok 1 - encodes a Native codeUrl as a PNG data URL
+      ---
+      duration_ms: 31.2128
+      type: 'test'
+      ...
+    1..1
+ok 2 - wechat codeUrl qr
+  ---
+  duration_ms: 31.4871
+  type: 'suite'
+  ...
+# Subtest: PayPanel checkout wiring
+    # Subtest: assigns payUrl, renders the codeUrl, and gates the sandbox button
+    ok 1 - assigns payUrl, renders the codeUrl, and gates the sandbox button
+      ---
+      duration_ms: 0.3902
+      type: 'test'
+      ...
+    1..1
+ok 3 - PayPanel checkout wiring
+  ---
+  duration_ms: 0.5576
+  type: 'suite'
+  ...
+1..3
+# tests 9
+# suites 3
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2227.9235

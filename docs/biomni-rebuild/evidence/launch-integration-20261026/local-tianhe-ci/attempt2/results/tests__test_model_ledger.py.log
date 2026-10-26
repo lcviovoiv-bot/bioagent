@@ -1,0 +1,19 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_model_ledger.py -v
+EXIT_CODE: 0
+
+test_capability_is_stored_only_as_hash_and_errors_do_not_echo_it (test_model_ledger.ModelLedgerTests.test_capability_is_stored_only_as_hash_and_errors_do_not_echo_it) ... ok
+test_capability_scope_approval_immutability_and_digest_conflict (test_model_ledger.ModelLedgerTests.test_capability_scope_approval_immutability_and_digest_conflict) ... ok
+test_ceil_integer_pricing_and_cached_duplicate (test_model_ledger.ModelLedgerTests.test_ceil_integer_pricing_and_cached_duplicate) ... ok
+test_concurrent_reservations_atomically_obey_run_cost_cap (test_model_ledger.ModelLedgerTests.test_concurrent_reservations_atomically_obey_run_cost_cap) ... ok
+test_cost_cap_refuses_before_reservation (test_model_ledger.ModelLedgerTests.test_cost_cap_refuses_before_reservation) ... ok
+test_mark_unknown_survives_restart_and_duplicate_cannot_resend (test_model_ledger.ModelLedgerTests.test_mark_unknown_survives_restart_and_duplicate_cannot_resend) ... ok
+test_missing_usage_becomes_unknown_and_keeps_budget_reserved (test_model_ledger.ModelLedgerTests.test_missing_usage_becomes_unknown_and_keeps_budget_reserved) ... ok
+test_private_database_requires_owner_only_parent_and_file (test_model_ledger.ModelLedgerTests.test_private_database_requires_owner_only_parent_and_file) ... ok
+test_provider_usage_over_ceiling_blocks_run_without_refund (test_model_ledger.ModelLedgerTests.test_provider_usage_over_ceiling_blocks_run_without_refund) ... ok
+test_restart_preserves_approval_caps_reservation_and_replay_barrier (test_model_ledger.ModelLedgerTests.test_restart_preserves_approval_caps_reservation_and_replay_barrier) ... ok
+test_same_request_concurrency_grants_exactly_one_provider_send_right (test_model_ledger.ModelLedgerTests.test_same_request_concurrency_grants_exactly_one_provider_send_right) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.053s
+
+OK

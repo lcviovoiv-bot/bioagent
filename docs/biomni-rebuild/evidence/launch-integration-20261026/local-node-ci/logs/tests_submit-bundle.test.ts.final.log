@@ -1,0 +1,78 @@
+(node:25684) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25220) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:23608) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:23608) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: freeze then verify the same snapshot reports no drift
+ok 1 - freeze then verify the same snapshot reports no drift
+  ---
+  duration_ms: 3.3286
+  type: 'test'
+  ...
+# Subtest: a changed submitted file drifts the bundle hash and is named
+ok 2 - a changed submitted file drifts the bundle hash and is named
+  ---
+  duration_ms: 0.7087
+  type: 'test'
+  ...
+# Subtest: added and removed files are reported distinctly
+ok 3 - added and removed files are reported distinctly
+  ---
+  duration_ms: 0.3451
+  type: 'test'
+  ...
+# Subtest: portable config drift flips portableMatches but not the bundle hash
+ok 4 - portable config drift flips portableMatches but not the bundle hash
+  ---
+  duration_ms: 0.3286
+  type: 'test'
+  ...
+# Subtest: lexical reserved-key hits are diagnosable with line/column and mask flag
+ok 5 - lexical reserved-key hits are diagnosable with line/column and mask flag
+  ---
+  duration_ms: 0.323
+  type: 'test'
+  ...
+# Subtest: an unmasked reserved key in user config is flagged as a real rejection
+ok 6 - an unmasked reserved key in user config is flagged as a real rejection
+  ---
+  duration_ms: 0.2329
+  type: 'test'
+  ...
+# Subtest: portable config is excluded from the reserved-key scan (allowlist/reserved separation)
+ok 7 - portable config is excluded from the reserved-key scan (allowlist/reserved separation)
+  ---
+  duration_ms: 0.0848
+  type: 'test'
+  ...
+# Subtest: freeze surfaces the lexical diagnostics alongside the result
+ok 8 - freeze surfaces the lexical diagnostics alongside the result
+  ---
+  duration_ms: 0.378
+  type: 'test'
+  ...
+# Subtest: failed freeze cannot mint a usable baseline, including the missing-portable repro
+ok 9 - failed freeze cannot mint a usable baseline, including the missing-portable repro
+  ---
+  duration_ms: 0.5025
+  type: 'test'
+  ...
+# Subtest: verify rejects malformed baseline hashes and reports portable.config changes
+ok 10 - verify rejects malformed baseline hashes and reports portable.config changes
+  ---
+  duration_ms: 0.5585
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 231.1431

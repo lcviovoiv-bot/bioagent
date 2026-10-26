@@ -1,0 +1,15 @@
+COMMAND: /vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin/python -B -m unittest discover -s tests -p test_input_vault.py -v
+EXIT_CODE: 0
+
+test_declared_length_and_snapshot_limits_are_enforced (test_input_vault.InputVaultTests.test_declared_length_and_snapshot_limits_are_enforced) ... ok
+test_exact_duplicate_is_idempotent_but_conflicting_bytes_or_identity_are_rejected (test_input_vault.InputVaultTests.test_exact_duplicate_is_idempotent_but_conflicting_bytes_or_identity_are_rejected) ... ok
+test_failed_and_interrupted_reservations_keep_quota_after_restart (test_input_vault.InputVaultTests.test_failed_and_interrupted_reservations_keep_quota_after_restart) ... ok
+test_invalid_host_paths_symlink_and_hardlink_are_rejected (test_input_vault.InputVaultTests.test_invalid_host_paths_symlink_and_hardlink_are_rejected) ... ok
+test_resolution_rejects_scope_receipt_and_object_tampering (test_input_vault.InputVaultTests.test_resolution_rejects_scope_receipt_and_object_tampering) ... ok
+test_same_approved_file_cannot_be_redefined_under_a_new_receipt (test_input_vault.InputVaultTests.test_same_approved_file_cannot_be_redefined_under_a_new_receipt) ... ok
+test_streams_in_chunks_publishes_private_and_resolves_sealed_memfd_config_shape (test_input_vault.InputVaultTests.test_streams_in_chunks_publishes_private_and_resolves_sealed_memfd_config_shape) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.020s
+
+OK

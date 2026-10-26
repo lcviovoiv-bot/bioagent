@@ -550,6 +550,37 @@ describe("remote execution outcome reconciliation", () => {
     await appPrisma.agentRun.update({ where: { id: seeded.run.id }, data: { status: "funding_unknown" } });
   });
 
+  it("retains funds after runtime budget errors and interrupted response bodies", async () => {
+    for (const mode of ["runtime-budget", "interrupted-body"] as const) {
+      const seeded = await seedUnknown(mode);
+      await appPrisma.agentRun.update({ where: { id: seeded.run.id }, data: { status: "queued" } });
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = async (_input, init) => {
+        assert.equal(init?.method, "POST");
+        // Cover the cancellation race for budget errors, and the ordinary
+        // running-state path for stream failures (which used to settle funds).
+        if (mode === "runtime-budget") {
+          await appPrisma.agentRun.update({ where: { id: seeded.run.id }, data: { status: "cancelling", cancelRequestedAt: new Date() } });
+        }
+        if (mode === "runtime-budget") return jsonResponse(502, { error: "tool_call_budget_exceeded" });
+        return new Response(new ReadableStream<Uint8Array>({
+          pull(controller) { controller.error(new TypeError("connection reset after response headers")); },
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      };
+      try { assert.equal(await workOneAgentRun(), true); }
+      finally { globalThis.fetch = originalFetch; }
+      const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } });
+      const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: seeded.jobId } });
+      const wallet = await appPrisma.userWallet.findUniqueOrThrow({ where: { userId: seeded.userId } });
+      assert.equal(run.status, "execution_unknown", mode);
+      assert.equal(run.billingSettledAt, null, mode);
+      assert.equal(bill.status, "running", mode);
+      assert.equal(wallet.frozenFen, 1000, mode);
+      assert.equal(await appPrisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 0);
+      await appPrisma.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown" } });
+    }
+  });
+
   it("settles cancellation after structured 503s that prove the remote child never started", async () => {
     const disabled = await seedUnknown("cancel-a1-disabled");
     const counter = await seedUnknown("cancel-counter-disabled");

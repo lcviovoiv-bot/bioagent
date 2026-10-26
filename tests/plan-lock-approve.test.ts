@@ -4,22 +4,25 @@ import { readFileSync } from "fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { once } from "node:events";
 import { PrismaClient } from "@prisma/client";
-import { execFileSync } from "child_process";
-import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { WorkflowGateError, assertCanSubmit } from "../src/lib/workflow/stages";
 
-const dbUrl = "file:./plan-lock.db";
+const dbDir = mkdtempSync(join(tmpdir(), "biogenius-plan-lock-"));
+const dbFile = join(dbDir, "plan-lock.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.HPC_ADAPTER = "mock";
 process.env.BIOGENIUS_AGENT_PIPELINES = "";
 process.env.BIOGENIUS_CONTROL_PROXY = "0";
 
 before(async () => {
-  const { rm } = await import("fs/promises");
-  await rm("prisma/plan-lock.db", { force: true }).catch(() => undefined);
-  await rm("prisma/plan-lock.db-journal", { force: true }).catch(() => undefined);
-  const { DatabaseSync } = await import("node:sqlite");
-  new DatabaseSync("prisma/plan-lock.db").close();
+  const sqlite = new DatabaseSync(dbFile);
+  sqlite.exec("PRAGMA user_version=0");
+  sqlite.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate", "--accept-data-loss"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -27,9 +30,18 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/plan-lock.db").catch(() => undefined);
+  for (const client of prismaClients) await client.$disconnect().catch(() => undefined);
+  await (await import("../src/lib/db")).prisma.$disconnect().catch(() => undefined);
+  const { rm } = await import("node:fs/promises");
+  await rm(dbDir, { recursive: true, force: true });
 });
+
+const prismaClients = new Set<PrismaClient>();
+function newPrismaClient(): PrismaClient {
+  const prisma = new PrismaClient();
+  prismaClients.add(prisma);
+  return prisma;
+}
 
 describe("plan summary and approve routing", () => {
   it("summarizes gateway steps and tools", async () => {
@@ -113,7 +125,7 @@ describe("plan summary and approve routing", () => {
 });
 
 async function seed(uid: string, phone: string) {
-  const prisma = new PrismaClient();
+  const prisma = newPrismaClient();
   await prisma.user.create({
     data: {
       id: uid,

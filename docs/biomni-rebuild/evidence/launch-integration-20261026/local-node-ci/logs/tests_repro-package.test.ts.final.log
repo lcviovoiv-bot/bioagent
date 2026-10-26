@@ -1,0 +1,84 @@
+(node:25776) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7408) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:5164) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:5164) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 完整且已 replay 通过 → 可复现
+ok 1 - 完整且已 replay 通过 → 可复现
+  ---
+  duration_ms: 1.7818
+  type: 'test'
+  ...
+# Subtest: 缺 output manifest → 不可复现
+ok 2 - 缺 output manifest → 不可复现
+  ---
+  duration_ms: 0.2704
+  type: 'test'
+  ...
+# Subtest: 四类 manifest 全缺 → 全部列出
+ok 3 - 四类 manifest 全缺 → 全部列出
+  ---
+  duration_ms: 0.1217
+  type: 'test'
+  ...
+# Subtest: 无数值重算来源 → 判定失败
+ok 4 - 无数值重算来源 → 判定失败
+  ---
+  duration_ms: 0.09
+  type: 'test'
+  ...
+# Subtest: 数值重算来源字段不完整 → 判定失败
+ok 5 - 数值重算来源字段不完整 → 判定失败
+  ---
+  duration_ms: 0.0841
+  type: 'test'
+  ...
+# Subtest: 未 replay → 禁止标可复现（最硬红线）
+ok 6 - 未 replay → 禁止标可复现（最硬红线）
+  ---
+  duration_ms: 0.0701
+  type: 'test'
+  ...
+# Subtest: replay 但结果不一致 → 不可复现
+ok 7 - replay 但结果不一致 → 不可复现
+  ---
+  duration_ms: 0.1288
+  type: 'test'
+  ...
+# Subtest: replayMatches 缺省（undefined）→ 拒绝（阻断回归）
+ok 8 - replayMatches 缺省（undefined）→ 拒绝（阻断回归）
+  ---
+  duration_ms: 0.1265
+  type: 'test'
+  ...
+# Subtest: newReproPackageClaim 默认不生成已复现证据
+ok 9 - newReproPackageClaim 默认不生成已复现证据
+  ---
+  duration_ms: 0.2317
+  type: 'test'
+  ...
+# Subtest: 多缺陷叠加时全部原因一并返回
+ok 10 - 多缺陷叠加时全部原因一并返回
+  ---
+  duration_ms: 0.3478
+  type: 'test'
+  ...
+# Subtest: replayGate 在 replayed 且显式一致时返回空
+ok 11 - replayGate 在 replayed 且显式一致时返回空
+  ---
+  duration_ms: 0.0858
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 228.2329

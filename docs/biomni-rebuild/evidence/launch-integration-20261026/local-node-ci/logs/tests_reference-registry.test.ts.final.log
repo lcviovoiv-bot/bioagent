@@ -1,0 +1,78 @@
+(node:37928) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28804) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:28692) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:28692) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: missing optional bindings preserve existing plan compatibility
+ok 1 - missing optional bindings preserve existing plan compatibility
+  ---
+  duration_ms: 1.3004
+  type: 'test'
+  ...
+# Subtest: valid pinned resource verifies real file hashes and resolves only a logical mount
+ok 2 - valid pinned resource verifies real file hashes and resolves only a logical mount
+  ---
+  duration_ms: 15.4505
+  type: 'test'
+  ...
+# Subtest: build, index, tool and project-owner mismatches fail closed
+ok 3 - build, index, tool and project-owner mismatches fail closed
+  ---
+  duration_ms: 10.1967
+  type: 'test'
+  ...
+# Subtest: missing resource, wrong registry key, stale manifest pin, and modified content are rejected
+ok 4 - missing resource, wrong registry key, stale manifest pin, and modified content are rejected
+  ---
+  duration_ms: 8.4029
+  type: 'test'
+  ...
+# Subtest: path traversal and symlink payloads are rejected
+ok 5 - path traversal and symlink payloads are rejected
+  ---
+  duration_ms: 15.0842
+  type: 'test'
+  ...
+# Subtest: an unconfigured production inventory exposes all ten resources only as unverified
+ok 6 - an unconfigured production inventory exposes all ten resources only as unverified
+  ---
+  duration_ms: 0.5045
+  type: 'test'
+  ...
+# Subtest: inventory reflects whether a registry root is configured
+ok 7 - inventory reflects whether a registry root is configured
+  ---
+  duration_ms: 0.2822
+  type: 'test'
+  ...
+# Subtest: public projection never exposes source URI, owner scope, host directory, or per-file paths/hashes
+ok 8 - public projection never exposes source URI, owner scope, host directory, or per-file paths/hashes
+  ---
+  duration_ms: 0.2379
+  type: 'test'
+  ...
+# Subtest: production consumers keep the full manifest shape; only admin projects
+ok 9 - production consumers keep the full manifest shape; only admin projects
+  ---
+  duration_ms: 13.1622
+  type: 'test'
+  ...
+# Subtest: stable HTTP status mapping for registry error codes
+ok 10 - stable HTTP status mapping for registry error codes
+  ---
+  duration_ms: 0.2942
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 288.4121

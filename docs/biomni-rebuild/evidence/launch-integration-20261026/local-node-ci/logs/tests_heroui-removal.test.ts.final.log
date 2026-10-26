@@ -1,0 +1,55 @@
+(node:29780) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28860) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:36072) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:36072) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: HeroUI removal (WB2B)
+    # Subtest: removes both HeroUI packages from package.json
+    ok 1 - removes both HeroUI packages from package.json
+      ---
+      duration_ms: 0.7214
+      type: 'test'
+      ...
+    # Subtest: removes the HeroUI stylesheet import and its compensation shims from globals.css
+    ok 2 - removes the HeroUI stylesheet import and its compensation shims from globals.css
+      ---
+      duration_ms: 0.2864
+      type: 'test'
+      ...
+    # Subtest: every workbench component imports only the native stand-ins — zero @heroui anywhere in src
+    ok 3 - every workbench component imports only the native stand-ins — zero @heroui anywhere in src
+      ---
+      duration_ms: 0.8612
+      type: 'test'
+      ...
+    # Subtest: keeps the Codex light reference tokens: white canvas, cool off-white surfaces, gray-blue rail
+    ok 4 - keeps the Codex light reference tokens: white canvas, cool off-white surfaces, gray-blue rail
+      ---
+      duration_ms: 0.29
+      type: 'test'
+      ...
+    # Subtest: keeps the WB2A native auth contract byte-compatible
+    ok 5 - keeps the WB2A native auth contract byte-compatible
+      ---
+      duration_ms: 0.3298
+      type: 'test'
+      ...
+    1..5
+ok 1 - HeroUI removal (WB2B)
+  ---
+  duration_ms: 3.2949
+  type: 'suite'
+  ...
+1..1
+# tests 5
+# suites 1
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 224.8108
