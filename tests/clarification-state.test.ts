@@ -1,6 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
@@ -81,7 +81,7 @@ before(async () => {
   await mkdir(dirname(dbPath), { recursive: true });
   await rm(dbPath, { force: true }).catch(() => undefined);
   await writeFile(dbPath, "", "utf8");
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate", "--accept-data-loss"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });

@@ -1,3 +1,4 @@
+import { chatCompletion, hasConfiguredLlm, overrideLlmConfig } from "@/lib/agent/llm-client";
 /**
  * Generic HPC failure classification.
  *
@@ -326,11 +327,7 @@ export async function classifyFailureWithLlm(
   evidence: FailureEvidence,
   opts: { apiKey?: string; baseUrl?: string; model?: string } = {},
 ): Promise<FailureDiagnosis | null> {
-  const apiKey = opts.apiKey || process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
-  if (!apiKey) return null;
-
-  const base = (opts.baseUrl || process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
-  const model = opts.model || process.env.DEEPSEEK_MODEL || "deepseek-chat";
+  if (!opts.apiKey && !hasConfiguredLlm()) return null;
 
   const system = [
     "你是智生云算的日志诊断助手。",
@@ -341,32 +338,14 @@ export async function classifyFailureWithLlm(
   ].join("\n");
 
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15_000);
-    const res = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      signal: controller.signal,
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: system },
-          {
-            role: "user",
-            content: JSON.stringify({
-              error: (evidence.error ?? "").slice(0, 1500),
-              logTail: (evidence.logTail ?? "").slice(-4000),
-            }),
-          },
-        ],
-      }),
-    }).finally(() => clearTimeout(timer));
-
-    if (!res.ok) return null;
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const raw = data.choices?.[0]?.message?.content?.trim();
+    const result = await chatCompletion({
+      config: overrideLlmConfig({ ...opts, temperature: 0, timeoutMs: 15_000 }),
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: JSON.stringify({ error: (evidence.error ?? "").slice(0, 1500), logTail: (evidence.logTail ?? "").slice(-4000) }) },
+      ],
+    });
+    const raw = result.message.content?.trim();
     if (!raw) return null;
 
     const jsonText = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();

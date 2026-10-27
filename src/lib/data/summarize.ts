@@ -1,25 +1,9 @@
-import { generateText } from "ai";
-import { createOpenAI } from "@ai-sdk/openai";
+import { chatCompletion, hasConfiguredLlm } from "@/lib/agent/llm-client";
 import { AgentModelHttpError } from "@/lib/agent/model-http";
 import type { DataIssue, FileProfile } from "@/lib/data/profile";
 import { factsFromDataReport, guard, type Fact } from "@/lib/agent/grounding";
 
-function llmApiKey() {
-  return process.env.LLM_API_KEY || process.env.DEEPSEEK_API_KEY || "";
-}
-
-function llmConfigured() {
-  return Boolean(llmApiKey());
-}
-
-function tokenFenFromUsage(tokens?: number) {
-  return Math.max(1, Math.ceil((tokens || 400) / 200));
-}
-
-function deepseekBaseUrl() {
-  const raw = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
-  return raw.endsWith("/v1") ? raw : `${raw}/v1`;
-}
+function tokenFenFromUsage(tokens = 0) { return tokens > 0 ? Math.ceil(tokens / 200) : 0; }
 
 const SYSTEM_PROMPT = `你是智生，智生云算数据质控助手。用中文简短说明上传数据体检结果。
 只基于给定 JSON 事实作答；不要编造样本数或统计结果。
@@ -70,7 +54,7 @@ export async function summarizeDataReport(input: {
       : "请按问题清单修正后再提交。",
   ].join("\n");
 
-  if (!llmConfigured()) return { reply: fallback, tokenFen: 0, grounded: true };
+  if (!hasConfiguredLlm()) return { reply: fallback, tokenFen: 0, grounded: true };
 
   // The allowance is built from what the deterministic profiler counted — the
   // only numbers this reply is allowed to contain.
@@ -84,31 +68,21 @@ export async function summarizeDataReport(input: {
   let tokens = 0;
   const violations: string[] = [];
   try {
-    const provider = createOpenAI({
-      apiKey: llmApiKey(),
-      baseURL: deepseekBaseUrl(),
-      name: "deepseek",
-    });
-    const model = provider.chat(process.env.DEEPSEEK_MODEL || "deepseek-chat");
-
     let repairHint: string | undefined;
 
     // One repair attempt, then fall back. Two chances for the model to comply,
     // and a deterministic answer if it will not.
     for (let attempt = 0; attempt < 2; attempt++) {
-      const result = await generateText({
-        model,
-        maxRetries: 0,
-        abortSignal: signal,
-        system: SYSTEM_PROMPT,
+      const result = await chatCompletion({
+        signal,
         messages: [
+          { role: "system", content: SYSTEM_PROMPT },
           { role: "user", content: JSON.stringify(facts) },
           ...(repairHint ? [{ role: "user" as const, content: repairHint }] : []),
         ],
       });
-      tokens += result.usage?.totalTokens || 0;
-
-      const text = result.text.trim();
+      tokens += result.totalTokens;
+      const text = result.message.content?.trim() || "";
       if (!text) return { reply: fallback, tokenFen: tokenFenFromUsage(tokens), grounded: true };
 
       const verdict = guard(text, allowedFacts, { query: facts.headline });

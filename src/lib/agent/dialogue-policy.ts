@@ -26,6 +26,7 @@ export type DialogueLanguage = "zh" | "en";
 export type DialogueAction = "explain" | "inspect" | "clarify" | "propose";
 
 export const DIALOGUE_FAMILIES = [
+  "research",
   "knowledge",
   "wallet",
   "catalog",
