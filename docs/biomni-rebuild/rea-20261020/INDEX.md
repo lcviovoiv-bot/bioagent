@@ -334,6 +334,14 @@ results   shared-workspace  skills  user-results  user-uploads
 
 ## 修订记录
 
+### 第 52 轮（2026-10-27 22:50）—— 能力目录全量语义深挖：六阶段药物研发流程 + 能力-技能双层解耦
+- **本轮定位**：对第 51 轮已抓取的 `capabilities.json`（84 能力 / 56 KB）做全量语义结构深挖，**零新请求**（纯本地数据分析）。
+- **六阶段药物研发流程坐实**：`stages` 暴露 6 阶段 `target(47)→translational(9)→hitlead(8)→clinical(7)→moldesign(7)→build(6)`；`build` 内部名 ↔ 对外标签「Platform」（内部 schema 与产品话术两层命名）；`target` 占 56%，平台本质是「AI 药物发现上游」。
+- **能力-技能双层解耦（最有价值信号）**：84 能力中 75 个有 skillId，但 40 个 `skillName=null`（中文名未回填）、9 个 `skillId` 全空（未挂技能）。其中 **3 个 skillId 全空的 isNew 恰好是三条 pipeline 能力**（Bulk/单细胞 RNA-seq、Variant calling）——第 4 轮的三条 nf-core 流水线正在升级为「一等能力」但技能目录未同步。
+- **路线图 4 个 coming-soon**：`Citation hard-gate (anti-hallucination)`（反幻觉硬门禁，与第 17 轮 refrain_ratio 拒答率指标形成「评估+硬门禁」双保险）、Digital pathology、Target essentiality、Synthetic-lethal paralogs。
+- **25 个 isNew**（30%）集中在药物发现靶点评估 + AI 生成式设计，并向免疫组库/流式/RWE/CITE-seq 横向扩张。
+- 归档：`05_源码与平台内容/第52轮_能力目录语义深挖/`（capabilities_full_structured.json + inventory.csv + stage_discipline_matrix.csv）；报告 `01_报告/Biomni_能力目录语义深挖_第52轮_20261027.md`。
+
 ### 第 51 轮（2026-10-21 11:20）—— 平台管理面 / 计费面 / 端点全景（外层深挖）
 - **端点全景**：从 allsrc.js 提取 165 路径全量实测，状态码矩阵（200/403/405/404）。前端路由 ≠ API 路径两套体系。
 - **计费面破译**：`/billing/balance`（200）返回 `pricing_tier:free` + **每日 75 credits** + `timezone:Asia/Shanghai`（**按北京时区 00:00 重置**，印证额度 24 点重置）+ 免费档机器限制（2 台/8 CPU/32 GB）+ `pro_plan_enabled:true`。`prepaid-credits` 此组织不可用。
