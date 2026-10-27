@@ -1,0 +1,13 @@
+{
+  "scope": "offline archive verification only",
+  "source_hash_verification": "55/55 passed during build",
+  "artifact_verification": "30/30 passed",
+  "fresh_git_index_export": "PASS including byte-preserving attributes",
+  "tampered_artifact_negative": "PASS rejected",
+  "external_anchor_with_recomputed_hash_negative": "PASS rejected",
+  "independent_readonly_audit": "sole external navigation finding corrected; no remaining blocker reported",
+  "raw_png_uploaded": false,
+  "browser_interaction_validated": false,
+  "scientific_results_validated": false,
+  "production_changed": false
+}

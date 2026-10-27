@@ -1,0 +1,1140 @@
+<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;; frame-src &#x27;none&#x27;"><title>Parkinson&#x27;s Disease Therapeutic Target Prioritization | Michael J. Fox Foundation</title></head><body><p><strong>Sanitized static DOM evidence; scripts, SVG/canvas, external assets and live requests disabled. Not an interactive replay.</strong></p>
+
+
+
+
+
+
+  <style>
+/* Phylo app-preview: fix 100vh collapse inside blob-URL iframe */
+*[style*="100vh"], .table-container {
+  max-height: none !important;
+}
+
+/* Keep horizontal scrolling owned by app content such as wide tables. */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden !important;
+}
+</style>
+
+
+    <div id="root"><style>/* Rendered once at the app root: font faces and the page-level loading, error, and not-found states. */
+
+@font-face { font-family: "DieGrotesk"; src: url("about:blank#redacted-private-url") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
+/* Die Grotesk has no bold face and browsers do not synthesise one; Inter supplies 600 and 700. */
+@font-face { font-family: "DieGrotesk"; src: url("about:blank#redacted-private-url") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "DieGrotesk"; src: url("about:blank#redacted-private-url") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Signifier"; src: url("about:blank#redacted-private-url") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Signifier"; src: url("about:blank#redacted-private-url") format("opentype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("about:blank#redacted-private-url") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("about:blank#redacted-private-url") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("about:blank#redacted-private-url") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("about:blank#redacted-private-url") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("about:blank#redacted-private-url") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+/* Generated profile markup names DM Sans and DM Serif Display; alias them onto the atlas faces. */
+@font-face { font-family: "DM Sans"; src: url("about:blank#redacted-private-url") format("opentype"); font-weight: 300 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("about:blank#redacted-private-url") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("about:blank#redacted-private-url") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Serif Display"; src: url("about:blank#redacted-private-url") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
+
+.skeleton {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e9ebef 25%, #f3f4f6 50%, #e9ebef 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+.skeleton-title { width: 280px; height: 40px; margin: 6px 0 14px; }
+.skeleton-line { width: 60%; height: 14px; margin-bottom: 10px; }
+.skeleton-line.short { width: 35%; }
+.skeleton-line.long { width: 85%; }
+.skeleton-tag { display: inline-block; width: 120px; height: 26px; border-radius: 999px; }
+.skeleton-card { height: 56px; border-radius: 10px; }
+.skeleton-control { width: 160px; height: 32px; }
+.skeleton-control.wide { width: 230px; }
+.skeleton-table { width: 100%; max-width: var(--heatmap-width, 1034px); height: 520px; margin-top: 16px; border-radius: 8px; }
+
+.page-state {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+  font-family: "DieGrotesk", "Inter", system-ui, sans-serif;
+  font-size: 15px;
+  color: #5b6472;
+}
+
+.page-state h1 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1f2733;
+}
+
+.page-state p {
+  max-width: 52ch;
+  line-height: 1.5;
+}
+
+.page-state .page-state-detail {
+  font-size: 12px;
+  color: #8a94a3;
+  word-break: break-word;
+}
+
+.page-state-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.page-state button {
+  padding: 6px 14px;
+  border: 1px solid #c8d0db;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  color: #1f2733;
+  cursor: pointer;
+}
+
+.page-state a {
+  color: #0279ee;
+}
+</style><div><style>/* Font faces live in shell.css, rendered once at the app root. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: "DieGrotesk", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #F7F6F2;
+  color: #2A2622;
+  font-size: 13px;
+}
+
+h1, h2, h3, h4, h5, h6 { font-family: "Signifier", Georgia, serif; }
+:focus-visible { outline: 2px solid #A39A2E; outline-offset: 1px; }
+
+.dashboard-header {
+  padding: 18px 30px 8px;
+  background: #F7F6F2;
+  border-bottom: none;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+
+.dashboard-header h1 {
+  font-family: "Signifier", Georgia, serif;
+  font-size: 22px;
+  font-weight: 400;
+  color: #2A2622;
+  margin-bottom: 3px;
+  letter-spacing: 0;
+}
+
+.dashboard-header .subtitle {
+  font-size: 13px;
+  color: #6B6558;
+  margin-bottom: 10px;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(calc(var(--heatmap-width, 1034px) - 30px), calc(100vw - 60px));
+}
+
+.controls-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-box,
+.filter-select,
+.col-options-btn,
+.scatter-btn {
+  flex: 0 0 auto;
+}
+
+.search-box {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #D6D4CD;
+  border-radius: 6px;
+  font-size: 13px;
+  width: 240px;
+  background: #FFFFFF;
+  color: #2A2622;
+  font-family: inherit;
+  outline: none;
+}
+.search-box::placeholder { color: #9B9487; }
+.search-box:focus { border-color: #A39A2E; box-shadow: 0 0 0 2px rgba(163,154,46,0.12); }
+
+.filter-dropdowns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
+  gap: 10px 14px;
+  align-items: center;
+  justify-content: start;
+  flex-wrap: wrap;
+}
+
+.filter-separator { display: none; }
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.filter-group .filter-select {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 160px;
+}
+
+.filter-label {
+  font-size: 11px;
+  color: #888;
+  font-weight: 500;
+  white-space: nowrap;
+  min-width: 106px;
+  text-align: right;
+}
+.filter-label[data-tip] {
+  position: relative;
+  cursor: default;
+  border-bottom: 1px dotted #bbb;
+}
+.filter-label[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  background: #fff;
+  color: #333;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  white-space: normal;
+  width: max-content;
+  max-width: 260px;
+  z-index: 600;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s, visibility 0.15s;
+}
+.filter-label[data-tip]::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: calc(100% + 3px);
+  border: 5px solid transparent;
+  border-bottom-color: #ccc;
+  z-index: 601;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s, visibility 0.15s;
+}
+.filter-label[data-tip]:hover::after,
+.filter-label[data-tip]:hover::before {
+  opacity: 1;
+  visibility: visible;
+}
+
+.filter-select {
+  height: 32px;
+  padding: 0 22px 0 9px;
+  border: 1px solid #D6D4CD;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+  color: #3B372F;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  min-width: 100px;
+  transition: border-color 0.15s;
+}
+.filter-select:hover { border-color: #A39A2E; }
+.filter-select:focus { border-color: #A39A2E; box-shadow: 0 0 0 2px rgba(163,154,46,0.12); }
+.filter-select.active-filter { border-color: #A39A2E; background-color: #FBFBEE; font-weight: 500; }
+
+.legend-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 11px;
+  color: #6B6558;
+  white-space: nowrap;
+}
+
+.legend-gradient {
+  width: 150px;
+  height: 12px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #FBFAF4, #E6E99A, #D8DD52);
+  border: 1px solid #CFCCC2;
+}
+
+.legend-gradient.biomni { background: linear-gradient(to right, #FBFAF4, #AEBDD1, #5D7CA3); }
+.legend-inline { margin-left: auto; display: flex; flex-direction: column; gap: 2px; }
+.legend-source { min-width: 80px; text-align: right; font-style: italic; }
+.legend-source.t2t { color: #8F8A2B; }
+.legend-source.biomni { color: #5D7CA3; }
+[data-view="scatter"] .legend-inline { visibility: hidden; }
+
+
+.table-container {
+  overflow: auto;
+  max-height: calc(100vh - 250px);
+  position: relative;
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 1px;
+  background: #eee;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #FBFAF4;
+  padding: 0;
+  vertical-align: bottom;
+  min-width: 36px;
+}
+
+.table-container table {
+  border-spacing: 2px;
+  background: #EFEDE4;
+}
+
+.table-container thead th {
+  background: #EFEDE4;
+}
+
+thead th .col-label-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 145px;
+  padding-top: 18px;
+  width: 36px;
+}
+
+thead th .col-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #2A2622;
+  cursor: default;
+  writing-mode: vertical-lr;
+  transform: rotate(195deg);
+  white-space: nowrap;
+  max-height: 145px;
+  line-height: 36px;
+  text-align: left;
+}
+
+thead th:not(:first-child) .col-label {
+  position: relative;
+  top: -10px;
+  max-height: 90px;
+}
+
+thead th:not(:first-child) .col-label-wrap {
+  height: 136px;
+  box-sizing: border-box;
+  align-items: flex-end;
+  padding: 20px 0 26px;
+}
+
+thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 150;
+  min-width: 100px;
+  width: 100px;
+  vertical-align: middle;
+  padding: 8px 10px;
+}
+
+thead th:first-child .col-label-wrap {
+  width: auto;
+  height: auto;
+}
+
+thead th:first-child .col-label {
+  writing-mode: horizontal-tb;
+  transform: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2A2622;
+  max-height: none;
+  line-height: normal;
+}
+
+thead th .ld-accent-line {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: 32px;
+  height: 4px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+thead th .ld-accent-light { background: #D99B38; }
+thead th .ld-accent-deep { background: #E56717; }
+thead th .ld-accent-both {
+  background: linear-gradient(90deg, #D99B38 0 50%, #E56717 50% 100%);
+}
+
+/* Column group dividers */
+thead th.group-start,
+tbody td.group-start {
+  border-left: 2px solid #B8B4A8 !important;
+}
+
+thead th.weight-score-col,
+tbody td.weight-score-col {
+  border-right: 2px solid #999 !important;
+}
+
+thead th .group-label {
+  position: absolute;
+  top: 8px;
+  font-size: 8px;
+  font-weight: 600;
+  color: #4A453C;
+  line-height: 1;
+  white-space: nowrap;
+  writing-mode: horizontal-tb;
+  pointer-events: none;
+  z-index: 10;
+  transform: translateX(-50%);
+}
+
+tbody td {
+  width: 36px;
+  min-width: 36px;
+  height: 22px;
+  text-align: center;
+  cursor: default;
+  transition: outline 0.1s;
+  border: none;
+  border-color: #EFEDE4;
+}
+
+tbody td:hover {
+  outline: 2px solid #333;
+  outline-offset: -1px;
+  z-index: 10;
+  position: relative;
+}
+
+tbody td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 50;
+  background: #FBFAF4;
+  min-width: 100px;
+  width: 100px;
+  text-align: left;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #333;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-right: 1px solid #ddd;
+}
+
+tbody td:first-child:hover {
+  background: #F0EFE0;
+  outline: none;
+}
+
+tbody td:first-child a.gene-link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #3A6FA0;
+  text-decoration: none;
+  font-weight: 500;
+}
+tbody td:first-child a.gene-link:hover {
+  text-decoration: underline;
+  color: #1A4F80;
+}
+
+tbody tr.hidden { display: none; }
+
+/* Sort icon */
+.sort-icon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0px;
+  line-height: 1;
+  vertical-align: middle;
+  margin-left: 3px;
+  cursor: pointer;
+}
+.sort-icon .arrow {
+  font-size: 8px;
+  line-height: 8px;
+  color: #ccc;
+  transition: color 0.15s;
+}
+.sort-icon.asc .arrow-up { color: #2A2622; }
+.sort-icon.desc .arrow-down { color: #2A2622; }
+thead th.sortable { cursor: pointer; }
+thead th.sortable:hover .sort-icon .arrow { color: #999; }
+thead th.sortable:hover .sort-icon.asc .arrow-up,
+thead th.sortable:hover .sort-icon.desc .arrow-down { color: #2A2622; }
+
+/* Sort icon in rotated column headers */
+thead th .col-label-wrap .sort-icon {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+thead th .col-label-wrap {
+  position: relative;
+}
+
+/* Sort icon in the Target (first) column */
+thead th:first-child .sort-icon {
+  position: static;
+  display: inline-flex;
+}
+
+/* Tooltip */
+.tooltip {
+  position: fixed;
+  z-index: 1000;
+  background: #fff;
+  color: #2A2622;
+  border: 1px solid #DCDAD1;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  box-shadow: 0 8px 24px rgba(42,38,34,0.14);
+  font-family: inherit;
+  pointer-events: auto;
+  max-width: 380px;
+  line-height: 1.5;
+  display: none;
+  max-height: calc(100vh - 20px);
+  overflow-y: auto;
+}
+
+.tooltip .tt-title {
+  font-family: "Signifier", Georgia, serif;
+  font-weight: 400;
+  font-size: 13px;
+  margin-bottom: 6px;
+  color: #2A2622;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 4px;
+}
+
+.tooltip .tt-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.tooltip .tt-label {
+  color: #888;
+  min-width: 80px;
+  flex-shrink: 0;
+}
+
+.tooltip .tt-value {
+  color: #333;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.tooltip .tt-score {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* ── Column Weights Panel ── */
+.col-options-btn,
+.scatter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #D6D4CD;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+  font-family: inherit;
+  font-weight: 600;
+  color: #3B372F;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  text-decoration: none;
+  text-align: center;
+}
+.col-options-btn:hover,
+.scatter-btn:hover {
+  border-color: #A39A2E;
+  color: #2A2622;
+  text-decoration: none;
+}
+.col-options-btn.active,
+.scatter-btn.active {
+  border-color: #D9DB43;
+  background: #EAED69;
+  color: #000;
+}
+.col-options-btn svg,
+.scatter-btn svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+}
+.col-options-btn svg {
+  fill: currentColor;
+}
+.scatter-btn svg { stroke: currentColor; fill: none; stroke-width: 1.8; }
+#colOptionsBtn { width: 150px; min-width: 150px; justify-content: flex-start; }
+#scatterBtn { width: 122px; min-width: 122px; }
+
+.col-options-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.2);
+  z-index: 500;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s, visibility 0.25s;
+}
+.col-options-overlay.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.col-options-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 380px;
+  height: 100%;
+  background: #fff;
+  border-left: 1px solid #DCDAD1;
+  box-shadow: -4px 0 20px rgba(0,0,0,0.12);
+  z-index: 510;
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.col-options-panel.open {
+  transform: translateX(0);
+}
+
+.col-options-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #DCDAD1;
+  flex-shrink: 0;
+}
+.col-options-header h3 {
+  font-size: 15px;
+  font-weight: 400;
+  color: #2A2622;
+  margin: 0;
+}
+.col-options-close {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+  color: #888;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.col-options-close:hover {
+  background: #e8e5d8;
+  color: #333;
+}
+
+.col-options-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #DCDAD1;
+  flex-shrink: 0;
+}
+.col-options-actions button {
+  padding: 5px 12px;
+  border: 1px solid #D6D4CD;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 11px;
+  color: #59544A;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.col-options-actions button:hover {
+  border-color: #A39A2E;
+  color: #2A2622;
+}
+.col-options-actions button.primary {
+  background: #EAED69;
+  border-color: #D9DB43;
+  color: #000;
+  font-weight: 600;
+}
+.col-options-actions button.primary:hover {
+  background: #E1E44A;
+  border-color: #C9CB3A;
+}
+
+.col-options-hint {
+  padding: 8px 20px;
+  font-size: 11px;
+  color: #999;
+  border-bottom: 1px solid #eeebe0;
+  flex-shrink: 0;
+}
+
+.col-options-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.col-option-group-header {
+  padding: 10px 20px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #4A453C;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-top: 1px solid #DCDAD1;
+  margin-top: 4px;
+}
+.col-option-group-header:first-child {
+  border-top: none;
+  margin-top: 0;
+}
+.col-option-group-source {
+  margin-left: 6px;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: #8F8A2B;
+}
+.col-option-group-source.blue {
+  color: #5D7CA3;
+}
+
+.col-option-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 20px;
+  border-bottom: 1px solid #f0ede0;
+  transition: background 0.1s;
+}
+.col-option-row:hover {
+  background: #f5f4eb;
+}
+.col-option-row.disabled {
+  opacity: 0.45;
+}
+
+/* Toggle switch */
+.toggle-switch {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: #ccc;
+  border-radius: 18px;
+  transition: background 0.2s;
+}
+.toggle-slider:before {
+  content: "";
+  position: absolute;
+  height: 14px;
+  width: 14px;
+  left: 2px;
+  bottom: 2px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+.toggle-switch input:checked + .toggle-slider {
+  background: #D8DD52;
+}
+.col-option-row.blue-option .toggle-switch input:checked + .toggle-slider {
+  background: #7B96B8;
+}
+.toggle-switch input:checked + .toggle-slider:before {
+  transform: translateX(16px);
+}
+
+.col-option-name {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 500;
+  color: #333;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-option-weight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.col-option-weight input[type=range] {
+  width: 80px;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: #ddd;
+  border-radius: 2px;
+  outline: none;
+}
+.col-option-weight input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #D8DD52;
+  cursor: pointer;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.col-option-row.blue-option .col-option-weight input[type=range]::-webkit-slider-thumb {
+  background: #7B96B8;
+}
+.col-option-weight input[type=range]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #D8DD52;
+  cursor: pointer;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.col-option-row.blue-option .col-option-weight input[type=range]::-moz-range-thumb {
+  background: #7B96B8;
+}
+.weight-val {
+  font-size: 11px;
+  font-weight: 600;
+  color: #666;
+  width: 28px;
+  text-align: right;
+}
+
+.scatter-container {
+  padding: 0 30px 12px;
+}
+
+.scatter-container::before {
+  content: "";
+  display: block;
+  max-width: min(calc(var(--heatmap-width, 1034px) - 30px), calc(100vw - 60px));
+  border-top: 1px solid #DCDAD1;
+  margin: 3px 0 8px;
+}
+
+.scatter-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title pickers" "key key";
+  align-items: center;
+  column-gap: 20px;
+  row-gap: 4px;
+  max-width: min(calc(var(--heatmap-width, 1034px) - 30px), calc(100vw - 60px));
+  padding: 8px 14px 9px;
+  margin-bottom: 6px;
+  background: #EFEDE4;
+  border-radius: 8px;
+}
+
+.scatter-title {
+  grid-area: title;
+  display: flex;
+  align-items: baseline;
+  min-height: 24px;
+  font-family: "Signifier", Georgia, serif;
+  font-size: 17px;
+  color: #2A2622;
+}
+
+.scatter-title-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scatter-vs { color: #9B9487; }
+.scatter-axis-name { text-decoration: underline dotted #c2bda9; text-underline-offset: 4px; cursor: default; }
+
+.scatter-axis-pickers {
+  grid-area: pickers;
+  justify-self: end;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.scatter-axis-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: #6B6558;
+}
+
+.scatter-axis-picker select {
+  height: 30px;
+  min-width: 200px;
+  padding: 0 26px 0 10px;
+  border: 1px solid #D6D4CD;
+  border-radius: 6px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E") no-repeat right 8px center;
+  appearance: none;
+  color: #3B372F;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.scatter-axis-picker select:hover,
+.scatter-axis-picker select:focus { border-color: #A39A2E; }
+
+.scatter-swap {
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid #D6D4CD;
+  border-radius: 6px;
+  background: #fff;
+  color: #59544A;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scatter-swap:hover { border-color: #A39A2E; color: #2A2622; }
+
+.scatter-color-key {
+  grid-area: key;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: #6B6558;
+}
+
+.scatter-color-key-label { color: #8A877A; font-weight: 600; }
+.scatter-color-key-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.scatter-color-key-dot { width: 9px; height: 9px; border: 1px solid rgba(42,38,34,.35); border-radius: 50%; }
+
+.scatter-plot { width: 100%; min-height: 547px; }
+.scatter-plot svg { display: block; width: 893px; max-width: 100%; height: auto; }
+.scatter-empty { padding: 60px 0; color: #8B8477; text-align: center; }
+.scatter-note { margin-top: 6px; color: #766F63; font-size: 11px; }
+.sc-axis { stroke: #C9C5B4; stroke-width: 1; }
+.sc-grid { stroke: #E8E5D8; stroke-width: 1; }
+.sc-median { stroke: #B0AC9A; stroke-width: 1; stroke-dasharray: 4 3; }
+.sc-band { fill: #fff; fill-opacity: .36; }
+.sc-band.alt { fill: #EEECDF; fill-opacity: .46; }
+.sc-tick { font-size: 10px; fill: #9B9487; }
+.sc-axis-label { font-size: 11.5px; fill: #6B6558; font-weight: 600; text-decoration: underline dotted #C2BDA9; text-underline-offset: 3px; cursor: default; }
+.sc-quad { font-size: 10.5px; fill: #A8A494; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+.sc-gate-pt, .sc-gate-label { cursor: pointer; outline: none; }
+.sc-gate-pt:hover circle, .sc-gate-pt:focus circle { stroke: #2F3029; stroke-width: 2; }
+.sc-label { font-size: 10px; fill: #6B6558; pointer-events: none; paint-order: stroke; stroke: #F7F6F2; stroke-width: 2.6px; stroke-linejoin: round; }
+.sc-label-top { fill: #414A26; }
+.sc-gate-label:hover .sc-label, .sc-gate-label:focus .sc-label { fill: #2A2622; text-decoration: underline; }
+.sc-leader { stroke: #B5B0A0; stroke-width: .7; pointer-events: none; }
+
+.tdp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 520;
+  visibility: hidden;
+  background: rgba(0,0,0,.2);
+  opacity: 0;
+  transition: opacity .2s, visibility .2s;
+}
+
+.tdp-overlay.open { visibility: visible; opacity: 1; }
+
+.tdp-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 530;
+  display: flex;
+  flex-direction: column;
+  width: min(540px, 94vw);
+  height: 100%;
+  background: #F7F6F2;
+  box-shadow: -4px 0 20px rgba(0,0,0,.14);
+  transform: translateX(100%);
+  transition: transform .25s cubic-bezier(.4,0,.2,1);
+}
+
+.tdp-panel.open { transform: translateX(0); }
+.tdp-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 17px 20px 14px; border-bottom: 1px solid #DCDAD1; }
+.tdp-kicker { color: #8A847C; font-size: 10px; letter-spacing: .6px; text-transform: uppercase; }
+.tdp-header h3 { margin: 0; color: #24231F; font-size: 17px; font-weight: 400; }
+.tdp-close { flex: none; width: 28px; height: 28px; border: 0; border-radius: 4px; background: transparent; color: #777; font-family: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.tdp-close:hover { background: #E8E5D8; color: #222; }
+.tdp-body { overflow-y: auto; padding: 18px 22px 32px; color: #403D37; font-size: 12px; line-height: 1.55; }
+.tdp-body a { color: #4E6532; }
+.tdp-lede { margin: 0 0 15px; color: #5F5A53; font-size: 12.5px; line-height: 1.55; }
+.tdp-note { margin-top: 14px; color: #766F63; font-size: 11.5px; line-height: 1.5; }
+.tdp-empty { color: #8A847C; font-style: italic; }
+
+.tdp-section { margin: 10px 0; border: 1px solid #E7E1D7; border-radius: 8px; background: #fff; }
+.tdp-section &gt; summary { position: relative; padding: 10px 34px 10px 11px; list-style: none; color: #292721; font-size: 12px; font-weight: 700; cursor: pointer; }
+.tdp-section &gt; summary::-webkit-details-marker { display: none; }
+.tdp-section &gt; summary::after { content: "+"; position: absolute; top: 50%; right: 12px; color: #59683E; font-size: 16px; font-weight: 500; transform: translateY(-50%); }
+.tdp-section[open] &gt; summary::after { content: "−"; }
+.tdp-section-content { padding: 2px 11px 11px; border-top: 1px solid #EEE9DF; }
+
+.tdp-card { margin: 8px 0; padding: 10px 12px; border: 1px solid #ECE7E0; border-radius: 10px; background: #fff; font-size: 12px; line-height: 1.5; }
+.tdp-section-content &gt; .tdp-card:first-child { margin-top: 9px; }
+.tdp-card h4 { margin: 0 0 5px; color: #33312F; font-family: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.35; }
+.tdp-card p { margin: 0 0 5px; font-size: 11.5px; line-height: 1.5; }
+.tdp-card p:last-child { margin-bottom: 0; }
+.tdp-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 3px 0 4px; }
+.tdp-card-head h4 { margin: 0; }
+.tdp-value { color: #3D4929; font-size: 15px; font-weight: 650; white-space: nowrap; }
+.tdp-value .tdp-unit { margin-left: 3px; color: #8A847C; font-size: 12px; font-weight: 500; }
+.tdp-desc { color: #6B665D; }
+
+.tdp-chip { display: inline-block; margin: 2px 3px 0 0; padding: 1px 7px; border: 1px solid #E0DAC9; border-radius: 12px; background: #EEEADE; color: #5B564C; font-size: 10.5px; }
+.tdp-chip-t2t { border-color: #E1E3AE; background: #FAFBE6; color: #6F6C1E; }
+.tdp-chip-biomni { border-color: #CBD8E4; background: #F2F5F9; color: #4C6A8C; }
+.tdp-chip-axis { border-color: #D9DB43; background: #EAED69; color: #2A2622; font-weight: 700; }
+.tdp-chip-above { border-color: #D5DDBB; background: #EDF1DE; color: #4A5A2C; }
+.tdp-chip-below { border-color: #DFDBCF; background: #F2F0EA; color: #7A736A; }
+.tdp-chip-heading { margin-left: 8px; vertical-align: 1px; font-weight: 600; }
+.tdp-chip-heading + .tdp-chip-heading { margin-left: 4px; }
+
+.tdp-table { width: 100%; margin-top: 4px; border-collapse: collapse; font-size: 11.5px; }
+.tdp-table th, .tdp-table td { padding: 5px 6px; border-bottom: 1px solid #EEE9DF; vertical-align: top; text-align: left; }
+.tdp-table tr:last-child td { border-bottom: none; }
+.tdp-table tr[data-tdp-col]:hover td { background: #FBFAF4; }
+.tdp-table th { color: #817B70; font-weight: 600; }
+.tdp-table td.tdp-metric { width: 56%; color: #56514A; }
+.tdp-table td.tdp-reading { color: #292721; font-weight: 600; text-align: right; white-space: nowrap; }
+.tdp-table td.tdp-property-value { font-weight: 500; white-space: normal; }
+.tdp-table .tdp-chip { margin: 0 0 0 7px; padding: 0 6px; font-size: 9.5px; vertical-align: 1px; }
+.tdp-swatch { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border: 1px solid rgba(42,38,34,.18); border-radius: 3px; vertical-align: -1px; }
+
+.tdp-direction { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; padding-bottom: 9px; border-bottom: 1px solid #EEE9DF; }
+.tdp-direction-label { color: #817B70; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.tdp-direction-value { color: #33312F; font-size: 12.5px; font-weight: 700; }
+.tdp-prose { color: #403D37; font-size: 12px; line-height: 1.6; }
+.tdp-section-content &gt; .tdp-prose { margin-top: 12px; }
+.tdp-prose p { margin: 0 0 9px; }
+.tdp-prose p:last-child { margin-bottom: 0; }
+.tdp-prose strong, .tdp-prose b { color: #292721; font-weight: 700; }
+.tdp-prose a { color: #4E6532; }
+.tdp-prose h3, .tdp-prose h4 { margin: 13px 0 6px; color: #292721; font-family: "Signifier", Georgia, serif; font-size: 12.5px; font-weight: 700; }
+.tdp-prose h3:first-child, .tdp-prose h4:first-child { margin-top: 0; }
+.tdp-prose ul, .tdp-prose ol { margin: 0 0 10px; padding-left: 17px; }
+.tdp-prose ul:last-child, .tdp-prose ol:last-child { margin-bottom: 0; }
+.tdp-prose li { margin: 0 0 5px; line-height: 1.5; }
+.tdp-prose li:last-child { margin-bottom: 0; }
+.tdp-prose li::marker { color: #667348; }
+.tdp-prose .tdp-stack { display: block; }
+.tdp-prose .tdp-stack &gt; div + div { margin-top: 13px; padding-top: 12px; border-top: 1px solid #EEE9DF; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(107,101,88,.3); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(107,101,88,.45); }
+::-webkit-scrollbar-track { background: transparent; }
+* { scrollbar-width: thin; scrollbar-color: rgba(107,101,88,.3) transparent; }
+</style><div class="dashboard-header"><h1>Parkinson's Disease Therapeutic Target Prioritization</h1><div class="subtitle">The Michael J. Fox Foundation for Parkinson's Research - <a href="#blocked-reference" rel="noreferrer" style="color: inherit; text-decoration: underline; text-underline-offset: 2px;" rel="noopener noreferrer">Targets to Therapies (T2T)</a></div><div class="controls"><div class="controls-row"><input class="search-box" id="searchBox" placeholder="Search targets or synonyms..." type="text" value=""><button type="button" class="col-options-btn" id="colOptionsBtn" title="Column Weights">Column Weights</button><button type="button" class="scatter-btn active" id="scatterBtn" aria-pressed="true" title="Plot the current cohort as any two MJFF columns, on a 2x2 with cohort medians as guides.">Dashboard</button><div class="legend-inline" aria-label="Heatmap colour key"><div class="legend-bar"><span class="legend-source t2t">T2T</span><span>0</span><div class="legend-gradient"></div><span>1</span></div><div class="legend-bar"><span class="legend-source biomni">Biomni Agent</span><span>0</span><div class="legend-gradient biomni"></div><span>1</span></div></div></div><div class="filter-dropdowns"><div class="filter-group"><span class="filter-label">Target Selection:</span><select class="filter-select" id="selectionFilter"><option value="">All</option><option value="top59">Top 59</option><option value="top21">Top 21</option></select></div><div class="filter-group"><span class="filter-label">Pathway:</span><select class="filter-select" id="pathwayFilter"><option value="">All</option><option value="Endolysosome">Endolysosome</option><option value="Inflammation">Inflammation</option><option value="Mitochondrial">Mitochondrial</option><option value="Protein Aggregation">Protein Aggregation</option><option value="Unknown/Other">Unknown/Other</option></select></div><div class="filter-group"><span class="filter-label">Genetic Variant:</span><select class="filter-select" id="variantFilter"><option value="">All</option><option value="Causal Gene">Causal Gene</option><option value="Risk Gene">Risk Gene</option><option value="None">None</option><option value="N/A">N/A</option></select></div><div class="filter-group"><span class="filter-label">Drug Class:</span><select class="filter-select" id="drugClassFilter"><option value="">All</option><option value="Enzyme">Enzyme</option><option value="Epigenetic">Epigenetic</option><option value="GPCR">GPCR</option><option value="Ion Channel">Ion Channel</option><option value="Kinase">Kinase</option><option value="Ligand">Ligand</option><option value="NR">NR</option><option value="Other">Other</option><option value="TF">TF</option><option value="Transporter">Transporter</option><option value="not available">not available</option></select></div><div class="filter-separator"></div><div class="filter-group"><span class="filter-label">Discovery Group:</span><select class="filter-select" id="discoveryGroupFilter"><option value="">All</option><option value="Group I">Group I</option><option value="Group II">Group II</option><option value="Group III">Group III</option></select></div><div class="filter-group"><span class="filter-label">Disease Modifying:</span><select class="filter-select" id="diseaseModFilter"><option value="">All</option><option value="yes">yes</option></select></div><div class="filter-group"><span class="filter-label">Symptom:</span><select class="filter-select" id="symptomFilter"><option value="">All</option><option value="no">no</option><option value="yes">yes</option></select></div><div class="filter-group"><span class="filter-label">Direction:</span><select class="filter-select" id="directionFilter"><option value="">All</option><option value="Activate">Activate</option><option value="Inhibit">Inhibit</option><option value="N/A">N/A</option><option value="Unclear">Unclear</option></select></div></div></div></div><main class="scatter-container active"><div class="scatter-head"><div class="scatter-axis-pickers" aria-label="2x2 plot axes"><label class="scatter-axis-picker">Y axis<select aria-label="Choose the vertical axis"><optgroup label="T2T Scores"><option value="Score">Weight Score</option><option value="Rank">Expert Rank</option><option value="Target Score for Deep ScoreCard">Deep Score</option><option value="Target Score for Light ScoreCard">Light Score</option></optgroup><optgroup label="Genetics — T2T"><option value="Genetics Score (light &amp; deep)">Genetics</option><option value="Genetics Variants (Causal, Risk or None)">Variant Type</option></optgroup><optgroup label="Pre-Clinical Evidence — T2T"><option value="Evidence of Target in Preclinical PD Models Score (light)">Preclinical Lit</option><option value="Therapeutic MOA Score (deep)">MOA Score</option><option value="# of Studies in PD in vitro Models (deep)">In Vitro Studies</option><option value="# of Studies in PD in vivo Models (deep)">In Vivo Studies</option><option value="Evidence of Target Biology in Patient Samples (light)">Patient Evidence</option><option value="# of Studies in PD Patient Samples (deep)">Patient Studies</option></optgroup><optgroup label="Druggability — T2T"><option value="Drug Tractability Score (light &amp; deep)">Tractability</option><option value="Structural information Score (deep)">Structural Score</option></optgroup><optgroup label="Expression — T2T"><option value="Expression in Relevant Tissue (light &amp; deep)">Expression</option><option value="PD Differential Expression Score (deep)">Diff. Expr.</option></optgroup><optgroup label="Genetics — Biomni Agent"><option value="GP2 Genetics">GP2 Genetics</option></optgroup><optgroup label="Pre-Clinical Evidence — Biomni Agent"><option value="Human Genetics (Lit)">HG Lit</option><option value="Human PD Patient Samples (Lit)">Patient Lit</option><option value="In Vivo Studies (Lit)">In Vivo Lit</option><option value="In Vitro / Mechanistic (Lit)">In Vitro Lit</option></optgroup><optgroup label="Expression — Biomni Agent"><option value="DA Neuron Expression (scRNAseq)">DA Expr.</option><option value="Significant Cell Types (scRNAseq)">Sig. CTs</option><option value="Max |Log2FC| (scRNAseq)">Max |FC|</option></optgroup><optgroup label="Target properties"><option value="meta:Pathway">Pathway</option><option value="meta:Drug Discovery Group">Discovery Group</option><option value="meta:Therapeutic Direction">Direction</option><option value="meta:Drug Target Class">Drug Class</option></optgroup></select></label><label class="scatter-axis-picker">X axis<select aria-label="Choose the horizontal axis"><optgroup label="T2T Scores"><option value="Score">Weight Score</option><option value="Rank">Expert Rank</option><option value="Target Score for Deep ScoreCard">Deep Score</option><option value="Target Score for Light ScoreCard">Light Score</option></optgroup><optgroup label="Genetics — T2T"><option value="Genetics Score (light &amp; deep)">Genetics</option><option value="Genetics Variants (Causal, Risk or None)">Variant Type</option></optgroup><optgroup label="Pre-Clinical Evidence — T2T"><option value="Evidence of Target in Preclinical PD Models Score (light)">Preclinical Lit</option><option value="Therapeutic MOA Score (deep)">MOA Score</option><option value="# of Studies in PD in vitro Models (deep)">In Vitro Studies</option><option value="# of Studies in PD in vivo Models (deep)">In Vivo Studies</option><option value="Evidence of Target Biology in Patient Samples (light)">Patient Evidence</option><option value="# of Studies in PD Patient Samples (deep)">Patient Studies</option></optgroup><optgroup label="Druggability — T2T"><option value="Drug Tractability Score (light &amp; deep)">Tractability</option><option value="Structural information Score (deep)">Structural Score</option></optgroup><optgroup label="Expression — T2T"><option value="Expression in Relevant Tissue (light &amp; deep)">Expression</option><option value="PD Differential Expression Score (deep)">Diff. Expr.</option></optgroup><optgroup label="Genetics — Biomni Agent"><option value="GP2 Genetics">GP2 Genetics</option></optgroup><optgroup label="Pre-Clinical Evidence — Biomni Agent"><option value="Human Genetics (Lit)">HG Lit</option><option value="Human PD Patient Samples (Lit)">Patient Lit</option><option value="In Vivo Studies (Lit)">In Vivo Lit</option><option value="In Vitro / Mechanistic (Lit)">In Vitro Lit</option></optgroup><optgroup label="Expression — Biomni Agent"><option value="DA Neuron Expression (scRNAseq)">DA Expr.</option><option value="Significant Cell Types (scRNAseq)">Sig. CTs</option><option value="Max |Log2FC| (scRNAseq)">Max |FC|</option></optgroup><optgroup label="Target properties"><option value="meta:Pathway">Pathway</option><option value="meta:Drug Discovery Group">Discovery Group</option><option value="meta:Therapeutic Direction">Direction</option><option value="meta:Drug Target Class">Drug Class</option></optgroup></select></label><button type="button" class="scatter-swap" title="Swap the two axes">Swap axes</button></div><div class="scatter-title"><span class="scatter-title-text" title="Experts delivered presentations and engaged in discussions on the top 21 targets before ranking them. Each target was scored in two areas: (1) the level of excitement in advancing the target as a potential therapy for people with PD, and (2) the feasibility of de-risking the plan and making meaningful progress toward development. Scores (30 = high, 0 = low) were averaged across members in each area and then combined to generate the final ranking. Beyond the top 21, targets 22–59 are ordered by Deep Score and the remainder by Light Score. Percentage of dopaminergic neurons expressing the gene in normal substantia nigra (CZI CELLxGENE scRNAseq)"><span class="scatter-axis-name">Expert Rank</span> <span class="scatter-vs">vs</span> <span class="scatter-axis-name">DA Expr.</span></span></div><div class="scatter-color-key" role="list" aria-label="Point colour key"><span class="scatter-color-key-label">Point colour — therapeutic direction:</span><span class="scatter-color-key-item" role="listitem"><span class="scatter-color-key-dot" style="background: rgb(0, 114, 178);"></span>Inhibit</span><span class="scatter-color-key-item" role="listitem"><span class="scatter-color-key-dot" style="background: rgb(0, 158, 115);"></span>Activate</span><span class="scatter-color-key-item" role="listitem"><span class="scatter-color-key-dot" style="background: rgb(204, 121, 167);"></span>Unclear</span><span class="scatter-color-key-item" role="listitem"><span class="scatter-color-key-dot" style="background: rgb(183, 183, 176);"></span>Limited Coverage</span></div></div><div class="scatter-plot"></div><div class="scatter-note">215 of 229 targets in the current cohort plotted — 14 lack a value on one or both axes. Dashed guides mark the cohort median on each axis.</div></main><div class="tooltip" id="tooltip" role="tooltip" style="display: none;"></div><div class="tdp-overlay open"></div><aside class="tdp-panel open" role="dialog" aria-modal="true" aria-hidden="false" aria-label="Target details for TMEM175"><div class="tdp-header"><div><div class="tdp-kicker">Target details</div><h3>TMEM175</h3></div><button type="button" class="tdp-close" aria-label="Close details panel">×</button></div><div class="tdp-body"><div><p class="tdp-lede"><a href="#blocked-reference" rel="noopener noreferrer">Open TMEM175 profile →</a></p><details class="tdp-section" open=""><summary>Selected 2×2 scoring</summary><div class="tdp-section-content"><div class="tdp-card"><span class="tdp-chip tdp-chip-axis">Y axis</span> <span class="tdp-chip tdp-chip-t2t">T2T</span><div class="tdp-card-head"><h4>Expert Rank</h4><div class="tdp-value"><span class="tdp-swatch" style="background: rgb(216, 221, 82);"></span>1</div></div><p><span class="tdp-chip tdp-chip-above">Stronger half</span> at or ahead of the cohort guide (115) across 229 filtered targets.</p><p class="tdp-desc">Experts delivered presentations and engaged in discussions on the top 21 targets before ranking them. Each target was scored in two areas: (1) the level of excitement in advancing the target as a potential therapy for people with PD, and (2) the feasibility of de-risking the plan and making meaningful progress toward development. Scores (30 = high, 0 = low) were averaged across members in each area and then combined to generate the final ranking. Beyond the top 21, targets 22–59 are ordered by Deep Score and the remainder by Light Score.</p></div><div class="tdp-card"><span class="tdp-chip tdp-chip-axis">X axis</span> <span class="tdp-chip tdp-chip-biomni">Biomni Agent</span><div class="tdp-card-head"><h4>DA Expr.</h4><div class="tdp-value"><span class="tdp-swatch" style="background: rgb(156, 175, 195);"></span>59.23%</div></div><p><span class="tdp-chip tdp-chip-above">Stronger half</span> at or above the cohort guide (41.42) across 229 filtered targets.</p><p class="tdp-desc">Percentage of dopaminergic neurons expressing the gene in normal substantia nigra (CZI CELLxGENE scRNAseq)</p></div></div></details><details class="tdp-section"><summary>Scores<span class="tdp-chip tdp-chip-t2t tdp-chip-heading">T2T</span><span class="tdp-chip tdp-chip-biomni tdp-chip-heading">Biomni Agent</span></summary><div class="tdp-section-content"><table class="tdp-table"><tbody><tr><td class="tdp-metric">Weight Score<span class="tdp-chip tdp-chip-t2t">T2T</span><span class="tdp-chip tdp-chip-biomni">Biomni Agent</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(217, 217, 217);"></span>0.76</td></tr><tr><td class="tdp-metric">Expert Rank<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(216, 221, 82);"></span>1</td></tr><tr><td class="tdp-metric">Deep Score<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(220, 225, 102);"></span>23.0</td></tr><tr><td class="tdp-metric">Light Score<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(218, 223, 91);"></span>9.0</td></tr></tbody></table></div></details><details class="tdp-section"><summary>Genetics<span class="tdp-chip tdp-chip-t2t tdp-chip-heading">T2T</span><span class="tdp-chip tdp-chip-biomni tdp-chip-heading">Biomni Agent</span></summary><div class="tdp-section-content"><table class="tdp-table"><tbody><tr><td class="tdp-metric">Genetics<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(216, 221, 82);"></span>2</td></tr><tr><td class="tdp-metric">Variant Type<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(234, 236, 163);"></span>Risk Gene</td></tr><tr><td class="tdp-metric">GP2 Genetics<span class="tdp-chip tdp-chip-biomni">Biomni Agent</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(93, 124, 163);"></span>1</td></tr><tr><td class="tdp-metric">HG Lit<span class="tdp-chip tdp-chip-biomni">Biomni Agent</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(93, 124, 163);"></span>2</td></tr></tbody></table></div></details><details class="tdp-section"><summary>Pre-clinical evidence<span class="tdp-chip tdp-chip-t2t tdp-chip-heading">T2T</span><span class="tdp-chip tdp-chip-biomni tdp-chip-heading">Biomni Agent</span></summary><div class="tdp-section-content"><table class="tdp-table"><tbody><tr><td class="tdp-metric">Preclinical Lit<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(216, 221, 82);"></span>2.0</td></tr><tr><td class="tdp-metric">MOA Score<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(216, 221, 82);"></span>2</td></tr><tr><td class="tdp-metric">In Vitro Studies<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(216, 221, 82);"></span>6</td></tr><tr><td class="tdp-metric">In Vivo Studies<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(234, 236, 163);"></span>3</td></tr><tr><td class="tdp-metric">Patient Evidence<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(216, 221, 82);"></span>2.0</td></tr><tr><td class="tdp-metric">Patient Studies<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(232, 234, 154);"></span>5</td></tr><tr><td class="tdp-metric">Patient Lit<span class="tdp-chip tdp-chip-biomni">Biomni Agent</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(251, 250, 244);"></span>0</td></tr><tr><td class="tdp-metric">In Vivo Lit<span class="tdp-chip tdp-chip-biomni">Biomni Agent</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(93, 124, 163);"></span>2</td></tr><tr><td class="tdp-metric">In Vitro Lit<span class="tdp-chip tdp-chip-biomni">Biomni Agent</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(93, 124, 163);"></span>2</td></tr></tbody></table></div></details><details class="tdp-section"><summary>Druggability<span class="tdp-chip tdp-chip-t2t tdp-chip-heading">T2T</span></summary><div class="tdp-section-content"><table class="tdp-table"><tbody><tr><td class="tdp-metric">Tractability<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(234, 236, 163);"></span>1.0</td></tr><tr><td class="tdp-metric">Structural Score<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(216, 221, 82);"></span>2</td></tr></tbody></table></div></details><details class="tdp-section"><summary>Expression<span class="tdp-chip tdp-chip-t2t tdp-chip-heading">T2T</span><span class="tdp-chip tdp-chip-biomni tdp-chip-heading">Biomni Agent</span></summary><div class="tdp-section-content"><table class="tdp-table"><tbody><tr><td class="tdp-metric">Expression<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(216, 221, 82);"></span>2</td></tr><tr><td class="tdp-metric">Diff. Expr.<span class="tdp-chip tdp-chip-t2t">T2T</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(251, 250, 244);"></span>0</td></tr><tr><td class="tdp-metric">DA Expr.<span class="tdp-chip tdp-chip-biomni">Biomni Agent</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(156, 175, 195);"></span>59.23%</td></tr><tr><td class="tdp-metric">Sig. CTs<span class="tdp-chip tdp-chip-biomni">Biomni Agent</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(251, 250, 244);"></span>0 of 8</td></tr><tr><td class="tdp-metric">Max |FC|<span class="tdp-chip tdp-chip-biomni">Biomni Agent</span></td><td class="tdp-reading"><span class="tdp-swatch" style="background: rgb(241, 242, 239);"></span>0.595 log₂FC</td></tr></tbody></table></div></details><details class="tdp-section"><summary>Target properties<span class="tdp-chip tdp-chip-t2t tdp-chip-heading">T2T</span></summary><div class="tdp-section-content"><table class="tdp-table"><tbody><tr><td class="tdp-metric">Protein</td><td class="tdp-reading tdp-property-value">transmembrane protein 175</td></tr><tr><td class="tdp-metric">Pathway</td><td class="tdp-reading tdp-property-value">Endolysosome</td></tr><tr><td class="tdp-metric">Target class</td><td class="tdp-reading tdp-property-value">Other</td></tr><tr><td class="tdp-metric">Disease modifying</td><td class="tdp-reading tdp-property-value">yes</td></tr><tr><td class="tdp-metric">Symptomatic</td><td class="tdp-reading tdp-property-value">no</td></tr></tbody></table></div></details><p class="tdp-note"><span><a href="#blocked-reference" rel="noopener" rel="noopener noreferrer">UniProt ↗</a></span><span> · <a href="#blocked-reference" rel="noopener" rel="noopener noreferrer">Open Targets ↗</a></span><span> · <a href="#blocked-reference" rel="noopener" rel="noopener noreferrer">GeneCards ↗</a></span></p></div></div></aside><div class="col-options-overlay" id="colOptionsOverlay" aria-hidden="true"></div><div class="col-options-panel" id="colOptionsPanel"><div class="col-options-header"><h3>Column Weights</h3><button type="button" class="col-options-close" id="colOptionsClose">×</button></div><div class="col-options-actions"><button type="button" class="primary" id="colOptionsReset">Reset to defaults</button><button type="button" id="colOptionsEqual">Equal weights</button><button type="button" id="colOptionsSelectAll">Select all</button><button type="button" id="colOptionsDeselectAll">Deselect all</button></div><div class="col-options-hint">Toggle columns on/off and adjust weights to re-rank targets by weighted score.</div><div class="col-options-list" id="colOptionsList"><div class="col-option-group-header">T2T Scores<span class="col-option-group-source">T2T</span></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Rank">Expert Rank</span></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Target Score for Deep ScoreCard">Deep Score</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1"><span class="weight-val">1.0</span></div></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Target Score for Light ScoreCard">Light Score</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1"><span class="weight-val">1.0</span></div></div><div class="col-option-group-header">Genetics<span class="col-option-group-source">T2T</span></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Genetics Score (light &amp; deep)">Genetics</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1.5"><span class="weight-val">1.5</span></div></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Genetics Variants (Causal, Risk or None)">Variant Type</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1"><span class="weight-val">1.0</span></div></div><div class="col-option-group-header">Pre-Clinical Evidence<span class="col-option-group-source">T2T</span></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Evidence of Target in Preclinical PD Models Score (light)">Preclinical Lit</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1"><span class="weight-val">1.0</span></div></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Therapeutic MOA Score (deep)">MOA Score</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="0.75"><span class="weight-val">0.8</span></div></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="# of Studies in PD in vitro Models (deep)">In Vitro Studies</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="0.5"><span class="weight-val">0.5</span></div></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="# of Studies in PD in vivo Models (deep)">In Vivo Studies</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="0.5"><span class="weight-val">0.5</span></div></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Evidence of Target Biology in Patient Samples (light)">Patient Evidence</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1"><span class="weight-val">1.0</span></div></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="# of Studies in PD Patient Samples (deep)">Patient Studies</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="0.5"><span class="weight-val">0.5</span></div></div><div class="col-option-group-header">Druggability<span class="col-option-group-source">T2T</span></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Drug Tractability Score (light &amp; deep)">Tractability</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1"><span class="weight-val">1.0</span></div></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Structural information Score (deep)">Structural Score</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="0.5"><span class="weight-val">0.5</span></div></div><div class="col-option-group-header">Expression<span class="col-option-group-source">T2T</span></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Expression in Relevant Tissue (light &amp; deep)">Expression</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="0.75"><span class="weight-val">0.8</span></div></div><div class="col-option-row"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="PD Differential Expression Score (deep)">Diff. Expr.</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="0.5"><span class="weight-val">0.5</span></div></div><div class="col-option-group-header">Genetics<span class="col-option-group-source blue">Biomni Agent</span></div><div class="col-option-row blue-option"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="GP2 Genetics">GP2 Genetics</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1"><span class="weight-val">1.0</span></div></div><div class="col-option-group-header">Pre-Clinical Evidence<span class="col-option-group-source blue">Biomni Agent</span></div><div class="col-option-row blue-option"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Human Genetics (Lit)">HG Lit</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1"><span class="weight-val">1.0</span></div></div><div class="col-option-row blue-option"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Human PD Patient Samples (Lit)">Patient Lit</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1"><span class="weight-val">1.0</span></div></div><div class="col-option-row blue-option"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="In Vivo Studies (Lit)">In Vivo Lit</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1"><span class="weight-val">1.0</span></div></div><div class="col-option-row blue-option"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="In Vitro / Mechanistic (Lit)">In Vitro Lit</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="1"><span class="weight-val">1.0</span></div></div><div class="col-option-group-header">Expression<span class="col-option-group-source blue">Biomni Agent</span></div><div class="col-option-row blue-option"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="DA Neuron Expression (scRNAseq)">DA Expr.</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="0.5"><span class="weight-val">0.5</span></div></div><div class="col-option-row blue-option"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Significant Cell Types (scRNAseq)">Sig. CTs</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="0.5"><span class="weight-val">0.5</span></div></div><div class="col-option-row blue-option"><label class="toggle-switch"><input type="checkbox" checked=""><span class="toggle-slider"></span></label><span class="col-option-name" title="Max |Log2FC| (scRNAseq)">Max |FC|</span><div class="col-option-weight"><input min="0" max="2" step="0.05" type="range" value="0.5"><span class="weight-val">0.5</span></div></div></div></div></div></div>
+
+
+
+
+</body></html>

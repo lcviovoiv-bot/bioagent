@@ -1,0 +1,1071 @@
+{
+  "schema_version": 1,
+  "archive_date": "2026-10-28",
+  "scope": "Two supplied Biomni App recordings; static evidence only",
+  "source_root_label": "D:/Bioserver/_ui_capture/pages",
+  "network_access": false,
+  "capture_scripts_executed": false,
+  "capture_time_policy": "unknown unless independently evidenced; no filesystem mtime substitution",
+  "original_count": 55,
+  "original_bytes": 17779279,
+  "artifacts": [
+    {
+      "path": "reports/_apps_capture_report.json",
+      "size_bytes": 573,
+      "sha256": "5c3608d3a11d8cb647c0716fc1ea973d7225688ddeee31e1b091b39192b6cb46"
+    },
+    {
+      "path": "reports/_apps_capture_report2.json",
+      "size_bytes": 356,
+      "sha256": "8569abd7ce9ab6c81194bf6051a18ee4bf9868ecf93ccde209240e4ef0e92912"
+    },
+    {
+      "path": "reports/_apps_capture_report3.json",
+      "size_bytes": 356,
+      "sha256": "97fe2dbf47b31851c3c7082539fe5fb9c0480361e0e94d69a547b42449c78636"
+    },
+    {
+      "path": "reports/_apps_capture_report4.json",
+      "size_bytes": 882,
+      "sha256": "fdf82d4678df5458e32f0fee53b35ac8e4a4804d39205c6101dfbc5e5383ac5a"
+    },
+    {
+      "path": "reports/_apps_capture_report5.json",
+      "size_bytes": 643,
+      "sha256": "9d68b01184935e12f699f514ead560abd0ff5fe5f72a1fd485d58bc4a4d910b6"
+    },
+    {
+      "path": "reports/_apps_capture_report6.json",
+      "size_bytes": 985,
+      "sha256": "3e12d4c34928bd62057c7a8ebb6203ad7a3c42b3ab6f44b9346aab7d53145ef3"
+    },
+    {
+      "path": "reports/_apps_capture_report7.json",
+      "size_bytes": 502,
+      "sha256": "e6829cc3dd5a67908906754957bb08e8df3b3e8e5fde77f19749cb61224a065c"
+    },
+    {
+      "path": "shell-structure/ui__app_mjff_t2t_parkinsons.json",
+      "size_bytes": 353,
+      "sha256": "4ab8e42ab0776f4f289d257abcc894c7ff15a648a9c766c72c66841c816a8f30"
+    },
+    {
+      "path": "shell-structure/ui__app_mjff_t2t_parkinsons__2x2_view.json",
+      "size_bytes": 373,
+      "sha256": "b48a51066f3fb1a51e8afb3e5fbfdc9539450cca80d7fe9a43ada128ed2934eb"
+    },
+    {
+      "path": "dom/ui__app_mjff_t2t_parkinsons__2x2_view__iframe.html",
+      "size_bytes": 52744,
+      "sha256": "81bb5316602c4a75f895da9e1e5cb8231b86a013f9fe9e2b5d2a460a981da0d3"
+    },
+    {
+      "path": "shell-structure/ui__app_mjff_t2t_parkinsons__column_weights.json",
+      "size_bytes": 385,
+      "sha256": "0585262a547eb80c1531738c90889070fb5a69fef71ac470fa6514d260fc9b92"
+    },
+    {
+      "path": "dom/ui__app_mjff_t2t_parkinsons__column_weights__iframe.html",
+      "size_bytes": 419102,
+      "sha256": "1ba61f84c6ba50485d61c22b93ab86d68808ef1ae60e9722e01805ee0d1a73cf"
+    },
+    {
+      "path": "dom/ui__app_mjff_t2t_parkinsons__iframe.html",
+      "size_bytes": 419085,
+      "sha256": "856f5308567ed111b16b65d595afe46e8d71f2b86d3ae4b14a6a184d7a951e23"
+    },
+    {
+      "path": "shell-structure/ui__app_mjff_t2t_parkinsons__target_detail.json",
+      "size_bytes": 383,
+      "sha256": "beff5bd853227978b41874722f3a7ffb9cad9a3dbf795cfb76e800e292492845"
+    },
+    {
+      "path": "dom/ui__app_mjff_t2t_parkinsons__target_detail__iframe.html",
+      "size_bytes": 61911,
+      "sha256": "6ab3ae5ca4c0b47286fe91a4842f96a168a1e5d30c5fcb10fab4aa74b20206b5"
+    },
+    {
+      "path": "shell-structure/ui__app_mjff_t2t_parkinsons__target_profile.json",
+      "size_bytes": 385,
+      "sha256": "1efae6247dc56ce1eed07f9a04dc35ef78fc307efd384c00c953a15b6cc08a2c"
+    },
+    {
+      "path": "dom/ui__app_mjff_t2t_parkinsons__target_profile__iframe.html",
+      "size_bytes": 52727,
+      "sha256": "c95ed21142606cf19ee3450b6dba6e64f36a14ea09b48ef2783767740e6217d5"
+    },
+    {
+      "path": "shell-structure/ui__app_target_atlas.json",
+      "size_bytes": 332,
+      "sha256": "e55531a540ba93e3a5b0428999496808a44a92c1dea33af44b8fc677d857ffaf"
+    },
+    {
+      "path": "shell-structure/ui__app_target_atlas__2x2_view.json",
+      "size_bytes": 352,
+      "sha256": "67ed66338c4efe58db77ca801b302a9f2d35d2ec3751d97ea14181b3fd488104"
+    },
+    {
+      "path": "dom/ui__app_target_atlas__2x2_view__iframe.html",
+      "size_bytes": 494675,
+      "sha256": "ade04ea44bce414eaf5fa8088a6cdd3e470b2772d2c76a784212f38a4ce9d916"
+    },
+    {
+      "path": "shell-structure/ui__app_target_atlas__column_weights.json",
+      "size_bytes": 364,
+      "sha256": "2e1dff12b0644dbc347dbe684c5ab494aecfc6a1168b4ce5dbbde61df924b097"
+    },
+    {
+      "path": "dom/ui__app_target_atlas__column_weights__iframe.html",
+      "size_bytes": 487353,
+      "sha256": "12f991c19ef075d926715c2eff93675f126b8138e59719e8d506d5558aba818a"
+    },
+    {
+      "path": "shell-structure/ui__app_target_atlas__dashboard.json",
+      "size_bytes": 354,
+      "sha256": "165d45213263f3b099f8d65041f126bc3bd9f90c04e6d155a94545cc19bc5229"
+    },
+    {
+      "path": "dom/ui__app_target_atlas__dashboard__iframe.html",
+      "size_bytes": 487362,
+      "sha256": "5e1c5fe24c510834ac2d8ad35a2f86b7c4dc385dbd36f6624302d976e0cccf26"
+    },
+    {
+      "path": "dom/ui__app_target_atlas__iframe.html",
+      "size_bytes": 487351,
+      "sha256": "5224af6218057bf3299bb6915e496c2c56f89bc6abea3d0a5b174ac186a47c3c"
+    },
+    {
+      "path": "shell-structure/ui__app_target_atlas__target_detail.json",
+      "size_bytes": 362,
+      "sha256": "557a4bf18e8a1167589710bf3d58daa4713406f6a6da11050fbf446466b0e232"
+    },
+    {
+      "path": "shell-structure/ui__app_target_atlas__target_detail__expression.json",
+      "size_bytes": 386,
+      "sha256": "9e9f10a54e652db84edc646d0b1b32ce1748f6d64f4dd92f9497e84623c93661"
+    },
+    {
+      "path": "dom/ui__app_target_atlas__target_detail__expression__iframe.html",
+      "size_bytes": 354144,
+      "sha256": "ab0e27430937e70223e0630b1d8a18b8bd52f4c38d115633876902527f03e262"
+    },
+    {
+      "path": "shell-structure/ui__app_target_atlas__target_detail__genetics.json",
+      "size_bytes": 382,
+      "sha256": "7b55f00248d3fdb8e1433b19f455a7f666db559a43f053351c42121b28a460b1"
+    },
+    {
+      "path": "dom/ui__app_target_atlas__target_detail__iframe.html",
+      "size_bytes": 494663,
+      "sha256": "e834a7266d5cba026e366f3a6bedd9bd1fc96f4c695b8a5c217b7e4ba0ba7aa8"
+    }
+  ],
+  "records": [
+    {
+      "source_relative_path": "_apps_capture_report.json",
+      "source_size_bytes": 5781,
+      "source_sha256": "d98c25c81078149917834b3af0a726e8d22a335cef8f19740ae3ff7017ebf4ce",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Allowlisted report metadata only; sensitive free text excluded.",
+      "archive_path": "reports/_apps_capture_report.json"
+    },
+    {
+      "source_relative_path": "_apps_capture_report2.json",
+      "source_size_bytes": 12397,
+      "source_sha256": "e7de0ae8dfddc5fad7b7416c7344ccbd81e9227b32795bcd34c3f261deb81ddf",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Allowlisted report metadata only; sensitive free text excluded.",
+      "archive_path": "reports/_apps_capture_report2.json"
+    },
+    {
+      "source_relative_path": "_apps_capture_report3.json",
+      "source_size_bytes": 39007,
+      "source_sha256": "1b2db86ca6d1d90794f90a2a1f565fc8363824a31a6dcf2d5b3c63c411671511",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Allowlisted report metadata only; sensitive free text excluded.",
+      "archive_path": "reports/_apps_capture_report3.json"
+    },
+    {
+      "source_relative_path": "_apps_capture_report4.json",
+      "source_size_bytes": 19913,
+      "source_sha256": "e7ae9d57f8a399c47f14e385c2327c7f4c004ba21e865ff447366888330ce21b",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Allowlisted report metadata only; sensitive free text excluded.",
+      "archive_path": "reports/_apps_capture_report4.json"
+    },
+    {
+      "source_relative_path": "_apps_capture_report5.json",
+      "source_size_bytes": 9900,
+      "source_sha256": "da5759dc96f96c6279eecc80d0ee76a8853741bb034289ff4e0f85a73ca24ecc",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Allowlisted report metadata only; sensitive free text excluded.",
+      "archive_path": "reports/_apps_capture_report5.json"
+    },
+    {
+      "source_relative_path": "_apps_capture_report6.json",
+      "source_size_bytes": 21017,
+      "source_sha256": "bc04f7b61ee528b6cfa335775b0e1dcf279095f477599fe21bdec44b4d4d756e",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Allowlisted report metadata only; sensitive free text excluded.",
+      "archive_path": "reports/_apps_capture_report6.json"
+    },
+    {
+      "source_relative_path": "_apps_capture_report7.json",
+      "source_size_bytes": 4388,
+      "source_sha256": "a38781af7ec890a617837337605f44532901f0958035511b56dc5dd62f8df0b4",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Allowlisted report metadata only; sensitive free text excluded.",
+      "archive_path": "reports/_apps_capture_report7.json"
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons.html",
+      "source_size_bytes": 176294,
+      "source_sha256": "6854dd84830b2872b473dc5cc72a5f25beefa6a5704ef5a9a15db35fed840156",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_mjff_t2t_parkinsons.json"
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons.png",
+      "source_size_bytes": 308259,
+      "source_sha256": "6986cd26b1314ac6d9b7c3599434cbdeb7e68454cc9d18c666323c35233e030d",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__2x2_view.html",
+      "source_size_bytes": 176680,
+      "source_sha256": "4eebcde15cfafa8ded87ad693881d5e04b5cce470e9394fb1dfcb2763e57e871",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_mjff_t2t_parkinsons__2x2_view.json"
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__2x2_view.png",
+      "source_size_bytes": 291222,
+      "source_sha256": "5cb34c69b54062c0f278f774e78b88bb508c3a0a840d6a6a4ed415e0132e5751",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__2x2_view__iframe.html",
+      "source_size_bytes": 215078,
+      "source_sha256": "ea3c0bfae6ffe1254e5f27efef0c39c0768b0e90d952828e9597069aba6730d0",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
+      "observed_markers": [
+        "Expert Rank",
+        "APP",
+        "Expression",
+        "Column Weights",
+        "Dashboard",
+        "Swap axes"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "svg": 3
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "archive_path": "dom/ui__app_mjff_t2t_parkinsons__2x2_view__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__2x2_view__iframe.png",
+      "source_size_bytes": 296300,
+      "source_sha256": "faba4d552f78bbcd08c2af51c3ee7df3334b4f49e7ba83b729861e7a3e60e5b9",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__column_weights.html",
+      "source_size_bytes": 176223,
+      "source_sha256": "8973c9c71077f74be2da4208dffb33cc1f0e52d0444bb9330a35d6968f59fbd3",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_mjff_t2t_parkinsons__column_weights.json"
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__column_weights.png",
+      "source_size_bytes": 264960,
+      "source_sha256": "2c3b8653fdf0046e116c3a94a6b3e2b35b8661450aac7efacaa0166aa78cd7f3",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__column_weights__iframe.html",
+      "source_size_bytes": 1126133,
+      "source_sha256": "74151e54c95910563ba11eb2d6f3d3ef69b7751b733e942e5c927ab666d2b123",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
+      "observed_markers": [
+        "TMEM175",
+        "Expert Rank",
+        "APP",
+        "Expression",
+        "Column Weights",
+        "Dashboard"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "svg": 2
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "archive_path": "dom/ui__app_mjff_t2t_parkinsons__column_weights__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__column_weights__iframe.png",
+      "source_size_bytes": 265176,
+      "source_sha256": "4c253c04f529c3334aeebd89d535626061b9a41201983b14f6668e83236cd911",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__iframe.html",
+      "source_size_bytes": 1126116,
+      "source_sha256": "ddd61c2dde54a357831c98bb21f252776205b525a9331933bb092ec370bbac94",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
+      "observed_markers": [
+        "TMEM175",
+        "Expert Rank",
+        "APP",
+        "Expression",
+        "Column Weights",
+        "Dashboard"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "svg": 2
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "archive_path": "dom/ui__app_mjff_t2t_parkinsons__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__iframe.png",
+      "source_size_bytes": 138781,
+      "source_sha256": "8ef5a9a6178186f86cf94de4940b6ba36cc165f905503d43c40453af3ae68051",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__target_detail.html",
+      "source_size_bytes": 178030,
+      "source_sha256": "1e234620c7f0010d8fb5f3a21f3b13adee138296da130d81d8e42dacb137e7eb",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_mjff_t2t_parkinsons__target_detail.json"
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__target_detail.png",
+      "source_size_bytes": 300760,
+      "source_sha256": "1051bbe0285c94ae9578c578b7a0a214290e5ac51f34de7ee8e5cbe8c1251400",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__target_detail__iframe.html",
+      "source_size_bytes": 226661,
+      "source_sha256": "ed69c6dd97dfcfd22d63c8cbe31875e8be3c060c915c75a07741d6cb02f71053",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
+      "observed_markers": [
+        "TMEM175",
+        "Expert Rank",
+        "APP",
+        "Expression",
+        "Column Weights",
+        "Dashboard",
+        "Swap axes"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "svg": 3
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "archive_path": "dom/ui__app_mjff_t2t_parkinsons__target_detail__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__target_detail__iframe.png",
+      "source_size_bytes": 302924,
+      "source_sha256": "e6bd7708d7384f756a006c77d885d7bffde31a00797d23e79c9eced69d033d5b",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__target_profile.html",
+      "source_size_bytes": 176365,
+      "source_sha256": "b0f0f95bcd8a507c0ffcd7590d533ba32f4f6ff329c8c3c9280e8a8d0cfd8bd8",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_mjff_t2t_parkinsons__target_profile.json"
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__target_profile.png",
+      "source_size_bytes": 310094,
+      "source_sha256": "e8c3743fc19953333183cc9ac0aeeba14ba6d4f27a7960535a33c0d41e05dca6",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__target_profile__iframe.html",
+      "source_size_bytes": 215064,
+      "source_sha256": "68a22c39c4b677ef43496fd62fa833aabcc4b18a38cdea370ecbe8965560aa6d",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
+      "observed_markers": [
+        "Expert Rank",
+        "APP",
+        "Expression",
+        "Column Weights",
+        "Dashboard",
+        "Swap axes"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "svg": 3
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "archive_path": "dom/ui__app_mjff_t2t_parkinsons__target_profile__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_mjff_t2t_parkinsons__target_profile__iframe.png",
+      "source_size_bytes": 309835,
+      "source_sha256": "5f32d677ee71c389e5295db1056845ebc023b285ed61e89c9f9ec4116aaf0115",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas.html",
+      "source_size_bytes": 176095,
+      "source_sha256": "322742c7d029da2c21d3f9caf18cb4b596e6fe2d9701055df8f4be9e8a87f0f6",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_target_atlas.json"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas.png",
+      "source_size_bytes": 240034,
+      "source_sha256": "bde9978a8481ad1d07760cb5986298f49af0b275470f0da3e089991c57913127",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__2x2_view.html",
+      "source_size_bytes": 176078,
+      "source_sha256": "7690b599ab541eb70c27d1d73db8ee487d94ec5942121a82ca2da47b8b64a184",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_target_atlas__2x2_view.json"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__2x2_view.png",
+      "source_size_bytes": 261676,
+      "source_sha256": "4811553a75d448a502e7fe8738155777be8e953f03175dd37595d68d450ee62e",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__2x2_view__iframe.html",
+      "source_size_bytes": 1119523,
+      "source_sha256": "cd88eb898c252d79817dbbdc324a94ed609bec3ee8e3273b8de830ac9dc42838",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "Target Atlas | Alzheimer's Disease",
+      "observed_markers": [
+        "APP",
+        "Expression",
+        "Column Weights",
+        "Dashboard",
+        "Swap axes"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "link": 1,
+        "svg": 4
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        },
+        {
+          "tag": "link",
+          "attribute": "href",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "archive_path": "dom/ui__app_target_atlas__2x2_view__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__2x2_view__iframe.png",
+      "source_size_bytes": 261680,
+      "source_sha256": "c90f31f1fd67137fd45fe4a109bb8fcd16a2faedb6444e33b70e3f4b57aceb91",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__column_weights.html",
+      "source_size_bytes": 176180,
+      "source_sha256": "faff5a9d9362eff465375212236b1442e987081455749adcdfa058ef15272083",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_target_atlas__column_weights.json"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__column_weights.png",
+      "source_size_bytes": 239959,
+      "source_sha256": "9f9ef1abcb411a2c0c1b24e06c9480844f734c28452255c5fd019eaeb4e9f163",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__column_weights__iframe.html",
+      "source_size_bytes": 1071221,
+      "source_sha256": "5e54b6c765ded18ff857ae8ddd078469533160dcf9a91e08d98e799128e844c6",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "Target Atlas | Alzheimer's Disease",
+      "observed_markers": [
+        "APP",
+        "Expression",
+        "Column Weights",
+        "Dashboard"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "link": 1,
+        "svg": 3
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        },
+        {
+          "tag": "link",
+          "attribute": "href",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "archive_path": "dom/ui__app_target_atlas__column_weights__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__column_weights__iframe.png",
+      "source_size_bytes": 244422,
+      "source_sha256": "b043cc8067e7ffde78c587e0d14f2d897912782d1461b922a9f203d470607494",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__dashboard.html",
+      "source_size_bytes": 176462,
+      "source_sha256": "5d75f30faf9064ea3325223e9680c95a81266bb182e0af686f2a7c6c3aa05a3c",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_target_atlas__dashboard.json"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__dashboard.png",
+      "source_size_bytes": 245631,
+      "source_sha256": "2bf850f98050b383df7b72c74e9187319d6bf80a5ed1ae0b2c12185e984e89ed",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__dashboard__iframe.html",
+      "source_size_bytes": 1071230,
+      "source_sha256": "e82fe4da3011658514914318358fb7563404f62218ae8fab8b392b939a7f4290",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "Target Atlas | Alzheimer's Disease",
+      "observed_markers": [
+        "APP",
+        "Expression",
+        "Column Weights",
+        "Dashboard"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "link": 1,
+        "svg": 3
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        },
+        {
+          "tag": "link",
+          "attribute": "href",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "archive_path": "dom/ui__app_target_atlas__dashboard__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__dashboard__iframe.png",
+      "source_size_bytes": 245215,
+      "source_sha256": "ed79d10fa3e580613801467bddb23fe98c4387e7d02943c8c60c2f4d442c9f6d",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__iframe.html",
+      "source_size_bytes": 1071205,
+      "source_sha256": "2e9ab83111cf4fff8cd1de6fef28fd73b28703c98d81da2df40579d4d88af3dc",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "Target Atlas | Alzheimer's Disease",
+      "observed_markers": [
+        "APP",
+        "Expression",
+        "Column Weights",
+        "Dashboard"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "link": 1,
+        "svg": 3
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        },
+        {
+          "tag": "link",
+          "attribute": "href",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "archive_path": "dom/ui__app_target_atlas__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__iframe.png",
+      "source_size_bytes": 136322,
+      "source_sha256": "4a8456ad26b47f6505bf2ceeb0467689dea53d3ccb0e57d8108189cfb7f5ef30",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail.html",
+      "source_size_bytes": 176594,
+      "source_sha256": "c0a1685f685204b1d141c36cc3693548cd4dad63877aee57d3deba331e6ef249",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_target_atlas__target_detail.json"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail.png",
+      "source_size_bytes": 327686,
+      "source_sha256": "cfbfd4f27c31cdb496a3e3748c5a71409254dacd468a734823a2ba52d77f537f",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail__expression.html",
+      "source_size_bytes": 176547,
+      "source_sha256": "cebe68dbd13036512fd8adaccb8a5c9636db675644cc76e6805025d90bc2ae03",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_target_atlas__target_detail__expression.json"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail__expression.png",
+      "source_size_bytes": 269872,
+      "source_sha256": "6e365e8b8322ee475f6708e4c2a53b29fdf9c224d66d9fbcfc5d344445e82536",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail__expression__iframe.html",
+      "source_size_bytes": 402366,
+      "source_sha256": "8b526143108862ef04d2e60502dde5ff67ae3950f22ca08a9ac58bb734fbab95",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "APP | Target Atlas",
+      "observed_markers": [
+        "APP",
+        "Genetic evidence summary",
+        "Expression",
+        "Dashboard"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "link": 1,
+        "svg": 2,
+        "img": 1
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        },
+        {
+          "tag": "link",
+          "attribute": "href",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        },
+        {
+          "tag": "img",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "archive_path": "dom/ui__app_target_atlas__target_detail__expression__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail__expression__iframe.png",
+      "source_size_bytes": 269872,
+      "source_sha256": "6e365e8b8322ee475f6708e4c2a53b29fdf9c224d66d9fbcfc5d344445e82536",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail__genetics.html",
+      "source_size_bytes": 176550,
+      "source_sha256": "047d40c5aa433ec955f0bb2dfc4a3b68227bcb417abac7134d9ecea9af59edd8",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_projection",
+      "reason": "Outer workbench contains private state; retain only fixed structural metadata.",
+      "archive_path": "shell-structure/ui__app_target_atlas__target_detail__genetics.json"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail__genetics.png",
+      "source_size_bytes": 269791,
+      "source_sha256": "0a32f573103327b4c0d6ddb8ef495fe7c199e83f2b9010fbcbd9ac92a719c0be",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail__genetics__iframe.html",
+      "source_size_bytes": 402366,
+      "source_sha256": "8b526143108862ef04d2e60502dde5ff67ae3950f22ca08a9ac58bb734fbab95",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "APP | Target Atlas",
+      "observed_markers": [
+        "APP",
+        "Genetic evidence summary",
+        "Expression",
+        "Dashboard"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "link": 1,
+        "svg": 2,
+        "img": 1
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        },
+        {
+          "tag": "link",
+          "attribute": "href",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        },
+        {
+          "tag": "img",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "deduplicated": true,
+      "archive_path": "dom/ui__app_target_atlas__target_detail__expression__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail__genetics__iframe.png",
+      "source_size_bytes": 269791,
+      "source_sha256": "0a32f573103327b4c0d6ddb8ef495fe7c199e83f2b9010fbcbd9ac92a719c0be",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail__iframe.html",
+      "source_size_bytes": 1103867,
+      "source_sha256": "4a14c7d4805440808f24d43dd3f33b776463650c7c8999bc20a5eb8f3912e34d",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "sanitized_static_dom",
+      "page_title": "Target Atlas | Alzheimer's Disease",
+      "observed_markers": [
+        "APP",
+        "Expression",
+        "Column Weights",
+        "Dashboard",
+        "Swap axes"
+      ],
+      "removed_elements": {
+        "meta": 3,
+        "script": 2,
+        "link": 1,
+        "svg": 4
+      },
+      "dependencies": [
+        {
+          "tag": "script",
+          "attribute": "src",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        },
+        {
+          "tag": "link",
+          "attribute": "href",
+          "url": "about:blank#redacted-private-url",
+          "status": "not_bundled_not_fetched"
+        }
+      ],
+      "reason": "Scripts/assets not bundled; signed/private URLs, identifiers, active elements and external request capability removed. Tables/text are displayed evidence, not validated science.",
+      "archive_path": "dom/ui__app_target_atlas__target_detail__iframe.html"
+    },
+    {
+      "source_relative_path": "ui__app_target_atlas__target_detail__iframe.png",
+      "source_size_bytes": 327686,
+      "source_sha256": "cfbfd4f27c31cdb496a3e3748c5a71409254dacd468a734823a2ba52d77f537f",
+      "capture_time": "unknown",
+      "source_url": "unknown",
+      "original_preserved": true,
+      "status": "excluded",
+      "reason": "Unreviewed/full-workbench pixels can contain private task/upload/account state, including files named __iframe. Originals retained locally; no edited or generated screenshot substituted."
+    }
+  ],
+  "limitations": [
+    "No commercial backend source recovered.",
+    "External App JavaScript/CSS bundles were referenced but not captured or fetched.",
+    "Original PNGs excluded; __iframe PNG names do not mean iframe-only pixels.",
+    "APP Genetics/Expression DOMs may be identical; scroll/tab differences are not established from filenames.",
+    "MJFF target_profile capture may still be 2x2 view; TMEM175 detail must be distinguished.",
+    "No scientific score, Expert Rank, weighting algorithm, server API or card-triggered task creation independently executed or validated."
+  ]
+}

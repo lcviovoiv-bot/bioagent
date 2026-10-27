@@ -1,0 +1,8 @@
+{
+  "source_file": "ui__app_mjff_t2t_parkinsons.html",
+  "representation": "structural_projection_only",
+  "app": "MJFF T2T Parkinsons",
+  "claimed_view": "ui__app_mjff_t2t_parkinsons",
+  "iframe_count_in_source": 4,
+  "privacy": "Outer DOM, hydration state, task/chat/upload/account text omitted. Filename does not prove the named view was reached."
+}

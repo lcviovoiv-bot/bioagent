@@ -1,0 +1,14 @@
+{
+  "source_report": "_apps_capture_report.json",
+  "claimed_success_slugs": [
+    "ui__app_mjff_t2t_parkinsons",
+    "ui__app_mjff_t2t_parkinsons__explore_a_geo_dataset",
+    "ui__app_mjff_t2t_parkinsons__published_results_new",
+    "ui__app_target_atlas",
+    "ui__app_target_atlas__explore_a_geo_dataset",
+    "ui__app_target_atlas__published_results_new"
+  ],
+  "claimed_success_count": 6,
+  "claimed_failed_count": 0,
+  "interpretation": "Historical capture-script claims, not independent interaction verification. All free text/notes/body samples/probes excluded."
+}

@@ -1,0 +1,4 @@
+# Evidence hashes are over exact bytes, including line endings.
+dom/** -text
+reports/** -text
+shell-structure/** -text
