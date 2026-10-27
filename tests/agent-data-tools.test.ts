@@ -1,6 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import { mkdir, rm, writeFile } from "fs/promises";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,7 +28,7 @@ before(async () => {
   const fixture = new DatabaseSync(dbFile);
   fixture.exec("PRAGMA user_version=0");
   fixture.close();
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate", "--accept-data-loss"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });

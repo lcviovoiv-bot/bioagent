@@ -19,6 +19,7 @@ import threading
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPSHandler, HTTPHandler, HTTPRedirectHandler, ProxyHandler, Request, build_opener
+from llm_profile import validate_broker_profile, broker_temperature
 
 
 UPSTREAM = "https://api.deepseek.com/chat/completions"
@@ -194,6 +195,10 @@ def _validate_config(cfg: BrokerConfig) -> None:
         raise BrokerError(503, "broker_configuration_invalid")
     if type(cfg.thinking_disabled) is not bool:
         raise BrokerError(503, "broker_configuration_invalid")
+    try:
+        validate_broker_profile(cfg.model, UPSTREAM)
+    except (ValueError, TypeError):
+        raise BrokerError(503, "broker_model_profile_mismatch") from None
     integer_limits = ((cfg.max_request_bytes, 1024, 262_144), (cfg.max_response_bytes, 1024, 4_194_304),
                       (cfg.max_messages, 1, 64), (cfg.max_message_chars, 1, 64_000),
                       (cfg.max_completion_tokens, 1, 8192), (cfg.max_total_completion_tokens, 1, 1_000_000),
@@ -251,6 +256,12 @@ def _parse_request(body: bytes, cfg: BrokerConfig) -> dict[str, Any]:
     for field in ("temperature", "top_p"):
         if field in value:
             result[field] = value[field]
+    try:
+        shared_temperature = broker_temperature()
+        if shared_temperature is not None:
+            result["temperature"] = shared_temperature
+    except ValueError:
+        raise BrokerError(503, "broker_model_profile_mismatch") from None
     # Only forward a newly serialized allowlisted object. Unknown caller keys
     # and duplicate JSON fields never reach the provider.
     return {"max_tokens": max_tokens, "payload": json.dumps(result, separators=(",", ":"), ensure_ascii=False).encode("utf-8")}

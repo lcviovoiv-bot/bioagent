@@ -1,5 +1,14 @@
 # Isolated Biomni A1 RPC worker
 
+The trusted credential broker also checks an explicitly configured shared
+`BIOMNI_LLM`/`BIOMNI_LLM_MODEL` profile against its private configured model and
+fixed upstream destination. A mismatch fails with `broker_model_profile_mismatch`
+before a provider request; this does not widen its provider/model allowlist.
+An explicit `BIOMNI_TEMPERATURE` is enforced by the broker on outbound requests.
+Keep provider credentials in the existing private broker config, never in the
+A1 sandbox/controller. See `docs/biomni-rebuild/unified-dialogue-20261027.md` for
+the web dialogue profile and deployment acceptance boundary.
+
 `rpc_server.py` implements the exact `/v1/approved-runs/execute` contract used
 by `services/biomni-worker/adapter.ts`. It authenticates the bearer token,
 binds `runId`, revision, idempotency key, input hash, approved plan and budget,

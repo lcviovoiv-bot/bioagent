@@ -1,0 +1,9 @@
+{
+  "model": "claude-sonnet-4-5",
+  "temperature": 0.7,
+  "source": "Anthropic",
+  "anthropicBaseUrl": "https://api.anthropic.com",
+  "openaiBaseUrl": "https://api.openai.com/v1",
+  "anthropicVersion": "2023-06-01",
+  "timeoutMs": 120000
+}

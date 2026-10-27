@@ -1,3 +1,4 @@
+import { chatCompletion, hasConfiguredLlm, overrideLlmConfig } from "@/lib/agent/llm-client";
 import { classifyFailure } from "@/lib/hpc/log-diagnosis";
 import { searchLessons } from "@/lib/ops/lessons";
 import { AgentModelHttpError } from "@/lib/agent/model-http";
@@ -170,11 +171,7 @@ export async function diagnoseFailureWithLlm(
   opts: { apiKey?: string; baseUrl?: string; model?: string; userHint?: string; similarLessons?: SimilarLesson[]; signal?: AbortSignal } = {},
 ): Promise<RevisionProposal | null> {
   if (opts.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
-  const apiKey = opts.apiKey || process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
-  if (!apiKey) return null;
-
-  const base = (opts.baseUrl || process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
-  const model = opts.model || process.env.DEEPSEEK_MODEL || "deepseek-chat";
+  if (!opts.apiKey && !hasConfiguredLlm()) return null;
   const fallback = diagnoseFailure(failedJob);
 
   const system = [
@@ -207,29 +204,13 @@ export async function diagnoseFailureWithLlm(
     })(),
   };
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20_000);
-  const signal = opts.signal ? AbortSignal.any([opts.signal, controller.signal]) : controller.signal;
   try {
-    const res = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      signal,
-      redirect: "error",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: JSON.stringify(userPayload) },
-        ],
-      }),
+    const result = await chatCompletion({
+      signal: opts.signal,
+      config: overrideLlmConfig({ ...opts, temperature: 0.2, timeoutMs: 20_000 }),
+      messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify(userPayload) }],
     });
-
-    if (!res.ok) return null;
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const raw = data.choices?.[0]?.message?.content?.trim();
+    const raw = result.message.content?.trim();
     if (!raw) return null;
 
     // Tolerate a stray fenced block even though response_format should prevent it.
@@ -258,8 +239,6 @@ export async function diagnoseFailureWithLlm(
     if (opts.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
     // Network error / timeout / bad JSON — caller falls back to rules.
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

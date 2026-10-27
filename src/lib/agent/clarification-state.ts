@@ -39,6 +39,8 @@ export type PersistedClarification = {
   answers?: ClarificationAnswer[];
   /** Server-authored answers inherited by this successor card. */
   contextAnswers?: ClarificationAnswer[];
+  /** Original research request carried across a model-authored form chain. */
+  contextGoal?: string;
   claimedAt?: string;
   /** Distinguishes retries even when their answer and timestamp are identical. */
   claimId?: string;
@@ -87,6 +89,7 @@ function recordOf(value: unknown): PersistedClarification | null {
   for (const key of ["submissionId", "canonicalHash", "claimedAt", "claimId", "lastError"]) {
     if (raw[key] !== undefined && typeof raw[key] !== "string") return null;
   }
+  if (raw.contextGoal !== undefined && (typeof raw.contextGoal !== "string" || raw.contextGoal.length > 10_000)) return null;
   if (raw.answers !== undefined && !Array.isArray(raw.answers)) return null;
   if (raw.contextAnswers !== undefined) {
     // Inherited answers belong to earlier cards, so validate their structure

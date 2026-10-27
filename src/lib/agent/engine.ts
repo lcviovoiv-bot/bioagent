@@ -1,3 +1,5 @@
+import { runScientificDialogue } from "@/lib/agent/scientific-dialogue";
+import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
 import { classifyProjectFile } from "@/lib/agent/project-file-kind";
 import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
 import { AgentModelHttpError, agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
@@ -36,14 +38,13 @@ import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
 import {
   buildClarificationCard,
-  buildDecisionPrompt,
   clarificationReply,
   decideDialogueHeuristic,
   emptyFacts,
+  detectLanguage,
   explainFallback,
   familyFromTopic,
   isBareContinuation,
-  parseModelDecision,
   researchAnswerContext,
   type DecideInput,
   type DialogueDecision,
@@ -244,7 +245,7 @@ export async function runZhisheng(input: {
   // tests that assert on deterministic canned text and by ops wanting a
   // deterministic assistant.
   const llmDisabled = process.env.BIOGENIUS_CHAT_LLM === "0";
-  const llmKey = llmDisabled ? "" : process.env.DEEPSEEK_API_KEY || process.env.LLM_API_KEY || "";
+  const modelDriven = !llmDisabled;
 
   // Real project state for the turn plan: never inferred from the transcript.
   const facts = await collectDialogueFacts(project.id, input.userId);
@@ -314,14 +315,24 @@ export async function runZhisheng(input: {
       : {}),
     mode,
   };
-  let decision = decideDialogueHeuristic(decideInput);
-  // A continuation resume is deterministic; the model would only re-guess the
-  // intent the user just told us to keep.
-  if (llmKey && !input.clarification && !continuationHint && !classifyPlanUtterance(input.query)) {
-    const modelled = await requestDialogueDecision(decideInput, llmKey, input.signal);
-    if (modelled) decision = modelled;
-  }
-  input.onProgress?.({ phase: "intent", label: "已判定本轮是回答、查看还是起草", detail: decision.reason });
+  // All configured/live scientific dialogue uses one model-owned research
+  // cycle. The finite workflow classifier is explicit offline compatibility.
+  let decision: DialogueDecision = modelDriven ? {
+    action: "inspect", family: "research", topic: `research:${conv.id}`,
+    language: detectLanguage(input.query), missing: [], reason: "model-owned research dialogue", source: "model",
+  } : decideDialogueHeuristic(decideInput);
+  const researchRecords = modelDriven
+    ? await listClarificationRecords({ conversationId: conv.id, userId: input.userId }) : [];
+  const researchAnswers = modelDriven ? researchAnswersForTurn({
+    records: researchRecords, topic: decision.topic,
+    currentCardId: input.clarification?.cardId, answers: input.clarification?.answers,
+  }) : [];
+  const previousResearchCard = input.clarification
+    ? researchRecords.find(record => record.card.id === input.clarification?.cardId)
+    : researchRecords.filter(record => record.record.topic === decision.topic).at(-1);
+  const researchGoal = (input.clarification || isBareContinuation(input.query))
+    ? previousResearchCard?.record.contextGoal || input.query : input.query;
+  input.onProgress?.({ phase: "intent", label: modelDriven ? "正在理解研究目标与上下文" : "已判定本轮是回答、查看还是起草", detail: decision.reason });
 
   await prisma.message.create({
     data: {
@@ -345,7 +356,8 @@ export async function runZhisheng(input: {
   });
 
   const a1ResearchContext = {
-    family: decision.family, answers: researchAnswerContext(decideInput.answers ?? []),
+    family: decision.family, answers: modelDriven ? researchAnswers : researchAnswerContext(decideInput.answers ?? []),
+    ...(modelDriven ? { researchGoal } : {}),
     files: { counts: facts.countsFiles, metadata: facts.metadataFiles, deTables: facts.deTables, tables: facts.otherTables, pdfs: facts.pdfs },
     metadataGroupColumn: facts.metadataGroupColumn, metadataGroupCount: facts.metadataGroupCount,
   };
@@ -356,6 +368,7 @@ export async function runZhisheng(input: {
   // invented 400-token floor for turns that never called a model.
   let tokenFen = 0;
   let approvedThisTurn = false;
+  let modelHandled = false;
   // A clarification answer is research context, not an approval: 「确认/批准」
   // typed inside an answer must never reach the lock-plan path.
   const utterance = input.clarification ? null : classifyPlanUtterance(q);
@@ -383,22 +396,49 @@ export async function runZhisheng(input: {
         });
       }
     }
-  } else if (llmKey && decision.action !== "clarify") {
+  } else if (modelDriven) {
+    modelHandled = true;
     try {
-      const llm = await callDeepseek(q, llmKey, history, {
-        projectId: project.id, userId: input.userId, onProgress: input.onProgress, signal: input.signal,
-        mayDraft: decision.action === "propose", conversationId: conv.id, query: q, researchContext: a1ResearchContext,
-        onProposal: async (planId) => {
-          const proposal = await prisma.analysisPlan.findFirstOrThrow({ where: { id: planId, userId: input.userId, projectId: project.id, conversationId: conv.id } });
-          cards.push(await planCardWithRun(proposal, defaultPlanSteps(getPipeline(proposal.pipelineId))));
+      const inventory = await loadProjectFilesForChat(project.id);
+      const scientific = await runScientificDialogue({
+        query: q, history, mode, signal: input.signal, onProgress: input.onProgress,
+        onUsage: totalTokens => { tokenFen = totalTokens > 0 ? Math.ceil(totalTokens / 200) : 0; },
+        context: {
+          ...a1ResearchContext,
+          preferredLanguage: detectLanguage(researchGoal),
+          projectId: project.id,
+          inventoryTotal: inventory.total,
+          inventory: inventory.files.map(file => ({ id: file.id, name: file.name, kind: file.kind, relPath: file.relPath, sizeBytes: String(file.size) })),
+          fastqSamples: facts.fastqSamples,
+          observedGroups: { column: facts.metadataGroupColumn, count: facts.metadataGroupCount },
         },
+        runTool: (name, args) => dispatchAgentTool(name, args, {
+          projectId: project.id, userId: input.userId, conversationId: conv.id,
+          query: researchGoal, researchContext: a1ResearchContext,
+          mayDraft: mode !== "explore" && mode !== "catalog", signal: input.signal,
+          onProposal: async (planId) => {
+            const proposal = await prisma.analysisPlan.findFirstOrThrow({ where: { id: planId, userId: input.userId, projectId: project.id, conversationId: conv.id } });
+            cards.push(await planCardWithRun(proposal, defaultPlanSteps(getPipeline(proposal.pipelineId))));
+          },
+        }),
       });
-      reply = llm.reply;
-      tokenFen = llm.tokenFen;
-    } catch (e) {
+      reply = scientific.reply;
+      tokenFen = scientific.totalTokens > 0 ? Math.ceil(scientific.totalTokens / 200) : 0;
+      if (scientific.clarification) {
+        cards.push(scientific.clarification);
+        decision = { ...decision, action: "clarify", missing: scientific.clarification.questions.map(question => question.id as DialogueSlotId) };
+      } else {
+        decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "explain" };
+      }
+    } catch {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
-      console.error("[zhisheng] llm call failed; falling back to rule reply:", e instanceof Error ? e.message : e);
-      reply = "";
+      // A configured-provider failure must not become a fixed workflow answer
+      // or silently trigger a second model/provider or an invented draft.
+      reply = decision.language === "zh"
+        ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
+        : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.";
+      decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "inspect", source: "heuristic_after_model", reason: "scientific model unavailable" };
+      cards.push({ kind: "notice", tone: "warn", text: reply });
     }
   }
 
@@ -408,7 +448,9 @@ export async function runZhisheng(input: {
     if (!mayPropose) throw new ProposalNotReadyError(decision);
     return createA1Proposal({ ...args, conversationId: conv.id, message: `研究任务 ${decision.family}：${q}`, params: { ...args.params, a1ResearchContext } });
   };
-  if (cards.some(card => card.kind === "plan")) {
+  if (modelHandled) {
+    // The model response/card is authoritative for this dialogue turn.
+  } else if (cards.some(card => card.kind === "plan")) {
     reply ||= "已生成官方 Biomni A1 待批准计划，请核对后锁定并明确批准。";
   } else if (!utterance && decision.action === "explain") {
     // Knowledge first: answer, never enter the keyword cascade that can draft.
@@ -862,6 +904,7 @@ export async function runZhisheng(input: {
   // Lock/approve replies stay exact: citations must not bury the 批准 instruction,
   // and a clarification card answers in its own words.
   if (
+    !modelHandled &&
     !utterance &&
     reply &&
     decision.action !== "clarify" &&
@@ -909,7 +952,8 @@ export async function runZhisheng(input: {
                 cardId: clarificationCard.id,
                 status: "pending",
                 topic: decision.topic,
-                contextAnswers: decideInput.answers ?? [],
+                contextAnswers: modelDriven ? researchAnswers : decideInput.answers ?? [],
+                ...(modelDriven ? { contextGoal: researchGoal } : {}),
                 askedAt: new Date().toISOString(),
               },
             }
@@ -1312,43 +1356,6 @@ export async function collectDialogueFacts(projectId: string, userId: string): P
   return facts;
 }
 
-/**
- * Optional structured decision from the model. Validated by the policy module;
- * any failure (no key, HTTP error, malformed JSON, illegal slots) returns null
- * so the deterministic decision stands — never a fabricated "already looked".
- */
-async function requestDialogueDecision(
-  input: DecideInput,
-  apiKey: string,
-  signal?: AbortSignal,
-): Promise<DialogueDecision | null> {
-  const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
-  const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
-  try {
-    const res = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      signal,
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: buildDecisionPrompt(input) },
-          { role: "user", content: input.query },
-        ],
-      }),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const raw = data.choices?.[0]?.message?.content;
-    if (typeof raw !== "string") return null;
-    return parseModelDecision(raw, input);
-  } catch {
-    if (signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
-    return null;
-  }
-}
 /** Read a project PDF blob and extract deterministic paper signals (never throws). */
 async function paperSignalsForProjectFile(pdf: { name: string; relPath: string }): Promise<PaperSignals | null> {
   try {

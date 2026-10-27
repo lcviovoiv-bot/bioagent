@@ -16,8 +16,7 @@ import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
 
 import { readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
-import { generateText } from "ai";
-import { createOpenAI } from "@ai-sdk/openai";
+import { chatCompletion, hasConfiguredLlm } from "@/lib/agent/llm-client";
 import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
 import { attachPlanRun } from "@/lib/hpc/jobs";
 import { extractPdfText } from "@/lib/literature/pdf";
@@ -171,15 +170,6 @@ export function mapPaperToPipeline(signals: PaperSignals, fullText: string): Pap
   };
 }
 
-function llmApiKey() {
-  return process.env.LLM_API_KEY || process.env.DEEPSEEK_API_KEY || "";
-}
-
-function deepseekBaseUrl() {
-  const raw = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "");
-  return raw.endsWith("/v1") ? raw : `${raw}/v1`;
-}
-
 const STRUCTURE_PROMPT = `你是智生云算的文献方法学抽取器。给定一篇论文的文本（可能被截断），
 抽取可复现的分析步骤。只输出一个 JSON 对象，不要输出任何其他文字或代码块标记：
 {"steps":[{"title":"步骤名（中文，含关键参数）","tools":["用到的软件/数据库"],"dataSources":["用到的数据集编号（如 GSE 编号）"]}],
@@ -196,17 +186,13 @@ export type StructuredPaper = {
 
 /** LLM 结构化方法学步骤；无 key、失败或输出不合法时返回 null（调用方走确定性兜底）。 */
 export async function structurePaperWithLlm(text: string): Promise<StructuredPaper | null> {
-  const key = llmApiKey();
-  if (!key) return null;
+  if (!hasConfiguredLlm()) return null;
   try {
-    const provider = createOpenAI({ apiKey: key, baseURL: deepseekBaseUrl(), name: "deepseek" });
-    const model = provider.chat(process.env.DEEPSEEK_MODEL || "deepseek-chat");
-    const result = await generateText({
-      model,
-      system: STRUCTURE_PROMPT,
-      messages: [{ role: "user", content: text.slice(0, REPRODUCE_MAX_CHARS) }],
-    });
-    const raw = result.text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+    const result = await chatCompletion({ messages: [
+      { role: "system", content: STRUCTURE_PROMPT },
+      { role: "user", content: text.slice(0, REPRODUCE_MAX_CHARS) },
+    ] });
+    const raw = (result.message.content || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
     const start = raw.indexOf("{");
     const end = raw.lastIndexOf("}");
     if (start < 0 || end <= start) return null;
