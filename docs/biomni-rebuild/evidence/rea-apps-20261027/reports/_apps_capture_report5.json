@@ -1,0 +1,16 @@
+{
+  "source_report": "_apps_capture_report5.json",
+  "claimed_success_slugs": [
+    "ui__app_target_atlas",
+    "ui__app_target_atlas__iframe",
+    "ui__app_mjff_t2t_parkinsons__iframe",
+    "ui__app_mjff_t2t_parkinsons",
+    "ui__app_mjff_t2t_parkinsons__2x2_view__iframe",
+    "ui__app_mjff_t2t_parkinsons__2x2_view",
+    "ui__app_mjff_t2t_parkinsons__column_weights__iframe",
+    "ui__app_mjff_t2t_parkinsons__column_weights"
+  ],
+  "claimed_success_count": 8,
+  "claimed_failed_count": 0,
+  "interpretation": "Historical capture-script claims, not independent interaction verification. All free text/notes/body samples/probes excluded."
+}

@@ -1,0 +1,20 @@
+{
+  "source_report": "_apps_capture_report4.json",
+  "claimed_success_slugs": [
+    "ui__app_mjff_t2t_parkinsons",
+    "ui__app_mjff_t2t_parkinsons__iframe",
+    "ui__app_mjff_t2t_parkinsons__targets_to_therapies_t2t",
+    "ui__app_mjff_t2t_parkinsons__targets_to_therapies_t2t__iframe",
+    "ui__app_mjff_t2t_parkinsons__column_weights",
+    "ui__app_mjff_t2t_parkinsons__column_weights__iframe",
+    "ui__app_mjff_t2t_parkinsons__2_2_view",
+    "ui__app_mjff_t2t_parkinsons__2_2_view__iframe",
+    "ui__app_mjff_t2t_parkinsons__equal_weights",
+    "ui__app_mjff_t2t_parkinsons__equal_weights__iframe",
+    "ui__app_target_atlas",
+    "ui__app_target_atlas__iframe"
+  ],
+  "claimed_success_count": 12,
+  "claimed_failed_count": 0,
+  "interpretation": "Historical capture-script claims, not independent interaction verification. All free text/notes/body samples/probes excluded."
+}

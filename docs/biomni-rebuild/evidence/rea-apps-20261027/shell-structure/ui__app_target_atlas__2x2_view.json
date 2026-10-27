@@ -1,0 +1,8 @@
+{
+  "source_file": "ui__app_target_atlas__2x2_view.html",
+  "representation": "structural_projection_only",
+  "app": "Target Atlas",
+  "claimed_view": "ui__app_target_atlas__2x2_view",
+  "iframe_count_in_source": 4,
+  "privacy": "Outer DOM, hydration state, task/chat/upload/account text omitted. Filename does not prove the named view was reached."
+}
