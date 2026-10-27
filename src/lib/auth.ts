@@ -21,7 +21,7 @@ const ADMIN_SESSION_TTL_SEC = 60 * 60 * 12;
 /** AI-ops CLI sessions: shorter than browser ops. */
 export const OPS_CLI_SESSION_TTL_SEC = 60 * 60 * 2;
 
-/** Prefix for HMAC-signed browser sessions (cross-instance safe on Vercel SQLite). */
+/** Prefix for HMAC-signed browser sessions backed by durable session records. */
 const SIGNED_SESSION_PREFIX = "zs1.";
 
 function sessionSigningSecret(): string {
@@ -42,7 +42,7 @@ function b64url(buf: Buffer | string): string {
 function signSessionToken(userId: string, expiresAtMs: number): string {
   const secret = sessionSigningSecret();
   if (!secret) return "";
-  const payload = b64url(JSON.stringify({ sub: userId, exp: expiresAtMs }));
+  const payload = b64url(JSON.stringify({ sub: userId, exp: expiresAtMs, nonce: randomBytes(24).toString("base64url") }));
   const sig = createHmac("sha256", secret).update(`zs1:${payload}`).digest();
   return `${SIGNED_SESSION_PREFIX}${payload}.${b64url(sig)}`;
 }
@@ -158,8 +158,8 @@ export function forbidden(message = "forbidden") {
 
 export async function createUserSession(userId: string): Promise<string> {
   const expiresAt = new Date(Date.now() + USER_SESSION_TTL_SEC * 1000);
-  // Prefer signed tokens so chat/login work across Vercel isolates that each
-  // have their own /tmp SQLite copy (Session rows are not shared).
+  // Signatures protect token integrity; durable Session rows remain the
+  // authority for expiry and revocation across instances.
   const signed = signSessionToken(userId, expiresAt.getTime());
   const token = signed || newOpaqueToken();
   try {
@@ -167,8 +167,7 @@ export async function createUserSession(userId: string): Promise<string> {
       data: { userId, tokenHash: hashSessionToken(token), expiresAt },
     });
   } catch {
-    // Signed tokens remain valid even if the local Session insert fails.
-    if (!signed) throw new Error("session_create_failed");
+    throw new Error("session_create_failed");
   }
   return token;
 }
@@ -230,8 +229,8 @@ export function readUserSessionToken(req: Request): string {
  * Resolve the caller. Query `?userId=` is ignored. Empty token is never a demo fallback.
  * Demo login still issues a normal session for `user-demo`.
  *
- * Signed `zs1.*` tokens authenticate without a shared Session table (required
- * on multi-instance SQLite). Opaque tokens still require a Session row.
+ * All tokens require a durable Session row. Instances must share that
+ * authority so logout cannot be bypassed by a valid signature.
  */
 export async function resolveUserId(
   req: Request,
@@ -249,11 +248,11 @@ export async function resolveUserId(
     try {
       const row = await prisma.session.findUnique({
         where: { tokenHash: hashSessionToken(token) },
-        select: { revokedAt: true },
+        select: { userId: true, expiresAt: true, revokedAt: true },
       });
-      if (row?.revokedAt) return opts?.fallbackDemo ? DEMO_USER_ID : null;
+      if (!row || row.userId !== signed.userId || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
     } catch {
-      // DB unavailable: signed token still proves identity for demo/ephemeral.
+      return null;
     }
     return signed.userId;
   }
