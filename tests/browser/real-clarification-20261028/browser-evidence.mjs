@@ -140,10 +140,15 @@ try {
   browser = await chromium.launch({ executablePath: chrome, headless: true, args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] });
   context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
   otherContext = await browser.newContext();
-  // Suppress only Next's development hot-reload websocket. A Next restart
-  // otherwise reloads the whole page and unmounts the client under test.
+  // Forward HMR during initial development compilation. After setup, suppress
+  // only server-to-browser HMR messages so a restart does not reload the page.
   let devHotReloadConnections = 0;
-  await context.routeWebSocket((url) => url.host === new URL(base).host && url.pathname === "/_next/hmr", () => { devHotReloadConnections += 1; });
+  let suppressHotReload = false;
+  await context.routeWebSocket((url) => url.host === new URL(base).host && url.pathname === "/_next/hmr", (socket) => {
+    devHotReloadConnections += 1;
+    const server = socket.connectToServer();
+    server.onMessage((message) => { if (!suppressHotReload) socket.send(message); });
+  });
   context.setDefaultTimeout(180000);
   otherContext.setDefaultTimeout(180000);
   for (const ctx of [context, otherContext]) {
@@ -286,6 +291,7 @@ try {
   await timeline.locator('[data-seq="1"]').getByText("Reconnect fixture started").waitFor({ timeout: 120000 });
   const documentToken = randomBytes(16).toString("hex");
   await page.evaluate((token) => { window.__fixtureDocumentToken = token; }, documentToken);
+  suppressHotReload = true;
   assert.deepEqual(successfulStreams, [null]);
   await context.setOffline(true);
   // Offline emulation can leave an existing stream open: stop the owned
