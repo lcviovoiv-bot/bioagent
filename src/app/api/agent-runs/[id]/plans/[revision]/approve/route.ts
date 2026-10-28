@@ -11,6 +11,7 @@ import { reviewRuntimePlan, verifyRuntimeSubmission } from "@/lib/agent/runtime/
 import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
 import { a1WorkerConfigurationError } from "@/lib/agent/runtime/a1-proposal";
 import { captureApprovedInputEvidence } from "@/lib/agent/runtime/approved-input-evidence";
+import { freezeA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -48,9 +49,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
   if (snapshotHash !== freshHash) return NextResponse.json({ error: "approved_snapshot_changed" }, { status: 409 });
   let scientificReview: ReturnType<typeof reviewRuntimePlan>;
   let referenceMounts: ReturnType<typeof buildApprovedReferenceMounts> | null = null;
+  let isA1 = false;
   try {
     const params = JSON.parse(plan.paramsJson) as Record<string, unknown>;
     if (params.execution === "a1") {
+      isA1 = true;
       const configurationError = a1WorkerConfigurationError();
       if (configurationError) return NextResponse.json({ error: configurationError }, { status: 503 });
     }
@@ -77,10 +80,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
       if (changed.count !== 1) throw new Error("revision_approval_race");
       const updated = await tx.agentRun.updateMany({ where: { id, userId, status: "waiting_for_approval", inputHash: freshHash, cancelRequestedAt: null }, data: { status: "approving", approvedPlanRevisionId: planRevision.id } });
       if (updated.count !== 1) throw new Error("run_approval_race");
+      if (isA1) await freezeA1ModelPolicy(tx, { runId: id, revisionId: planRevision.id, revision: revisionNumber, userId, projectId: run.projectId, inputHash: freshHash });
       const last = await tx.agentRunEvent.findFirst({ where: { runId: id }, orderBy: { seq: "desc" }, select: { seq: true } });
       await tx.agentRunEvent.create({ data: { id: randomUUID(), runId: id, seq: (last?.seq ?? 0) + 1, type: "approval_evidence", payloadJson: JSON.stringify({ revision: revisionNumber, inputHash: freshHash, approvedByUserId: userId, scientificReview, stagedInputs, ...(referenceMounts?.mounts.length ? { referenceMounts } : {}) }) } });
     });
   } catch (error) {
+    if (error instanceof Error && /^a1_model_policy_/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 503 });
     if (error instanceof Error && /approval_race|approval_input_metadata_changed/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
     throw error;
   }

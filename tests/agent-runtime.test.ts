@@ -52,6 +52,36 @@ async function seed() {
 const ctx = (id: string, revision = "1") => ({ params: Promise.resolve({ id, revision }) });
 
 describe("persistent Agent runtime API and worker", () => {
+  it("freezes administrator model policy at A1 approval and blocks unregistered dispatch", async () => {
+    const oldUrl = process.env.BIOGENIUS_A1_WORKER_URL, oldToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
+    process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:39999";
+    process.env.BIOGENIUS_A1_WORKER_TOKEN = "x".repeat(48);
+    const { db, userId, projectId, planId, token } = await seed();
+    try {
+      await db.analysisPlan.update({ where: { id: planId }, data: { paramsJson: JSON.stringify({ execution: "a1", inputFileIds: [] }) } });
+      const created = await createRun(new Request("http://localhost/api/agent-runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ projectId, planId, idempotencyKey: "a1-policy-route-test" }) }));
+      assert.equal(created.status, 201, await created.clone().text());
+      const { run, planRevision } = await created.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+      const approve = () => approvePlan(new Request("http://localhost/approve", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget, modelPrice: 0 }) }), ctx(run.id));
+      assert.equal((await approve()).status, 503);
+      assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "waiting_for_approval");
+      assert.equal(await db.agentModelApproval.count({ where: { runId: run.id } }), 0);
+      const value = { enabled: true, model: "deepseek-chat", rateVersion: "v1", rateSource: "operator", inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20, promptValidatorId: "bound-v1", contextSource: "operator", validUntil: "2099-01-01T00:00:00.000Z", maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100 };
+      await db.platformConfig.create({ data: { namespace: "model-routing", key: "a1-platform-model-policy", valueJson: JSON.stringify(value), version: 1, updatedByAdminId: "test-admin" } });
+      const result = await approve();
+      assert.equal(result.status, 200, await result.clone().text());
+      const snapshot = await db.agentModelApproval.findUniqueOrThrow({ where: { runId: run.id } });
+      assert.equal(JSON.parse(snapshot.policyJson).policy.inputMicrofenPerMillion, 10);
+      assert.equal(snapshot.userId, userId);
+      await runAgentWorker({ once: true });
+      assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).errorCode, "a1_model_registration_unconfirmed");
+    } finally {
+      if (oldUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL; else process.env.BIOGENIUS_A1_WORKER_URL = oldUrl;
+      if (oldToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN; else process.env.BIOGENIUS_A1_WORKER_TOKEN = oldToken;
+      await db.platformConfig.deleteMany({ where: { namespace: "model-routing", key: "a1-platform-model-policy" } });
+      await db.$disconnect();
+    }
+  });
   it("creates a locked-plan revision idempotently, scopes reads, and persists ordered events", async () => {
     const { db, userId, projectId, planId, token } = await seed();
     const req = () => new Request("http://localhost/api/agent-runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-idempotency-0001" }) });

@@ -15,6 +15,7 @@ import {
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
 import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
+import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
 import { collectScientificOutputs, safeScientificReceiptIdentity, scientificDataPolicyEnabled, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 const LEASE_MS = 60_000;
@@ -98,6 +99,12 @@ export async function workOneAgentRun(
     const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
     if (!approvedPlan || approvedPlan.status !== "locked" || await hashPlanInputs(approvedPlan) !== candidate.inputHash) throw new Error("approved_plan_inputs_changed");
     const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
+    if (params.execution === "a1") {
+      const modelApproval = await prisma.agentModelApproval.findUnique({ where: { runId: candidate.id } });
+      verifyA1ModelPolicy(modelApproval, { runId: candidate.id, revisionId: revision.id, revision: revision.revision, userId: candidate.userId, projectId: candidate.projectId, inputHash: candidate.inputHash });
+      // No trusted registration acknowledgement exists yet. Never dispatch on a snapshot alone.
+      throw new Error("a1_model_registration_unconfirmed");
+    }
     const snapshotHash = await hashPlanInputs({ ...approvedPlan, pipelineId: String(plan.pipelineId), paramsJson: JSON.stringify(params), cpus: Number(plan.cpus), memMb: Number(plan.memMb), timeSec: Number(plan.timeSec) });
     if (snapshotHash !== candidate.inputHash) throw new Error("approved_snapshot_changed");
     verifyRuntimeSubmission(params, plan.submissionBundle);
