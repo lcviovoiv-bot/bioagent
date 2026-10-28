@@ -34,6 +34,11 @@ test("changes to the declared run or revision change the binding", () => {
   assert.equal(first.outputSha256, second.outputSha256);
 });
 
+test("accepts a full SHA-256 frozen-plan digest as the declared revision", () => {
+  const result = runLocalTableReplay({ ...fixture(), revision: "b".repeat(64) });
+  assert.equal(result.declaredTarget.revision, "b".repeat(64));
+});
+
 test("mismatched declared input or output fails closed", () => {
   assert.throws(() => runLocalTableReplay({ ...fixture(), expectedInputSha256: "0".repeat(64) }), /input_mismatch/);
   assert.throws(() => runLocalTableReplay({ ...fixture(), expectedOutputSha256: "0".repeat(64) }), /output_mismatch/);
