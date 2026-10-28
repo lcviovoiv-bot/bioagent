@@ -13,10 +13,9 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "child_process";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { createNotificationMigrationFixture } from "./helpers/notification-migration-fixture";
 
 let db: PrismaClient;
 let readiness: typeof import("../src/lib/organizations/reservation-schema");
@@ -24,14 +23,14 @@ let canonicalColumns: Array<{ name: string; type: string; notnull: unknown; pk: 
 let canonicalTriggers: Array<{ name: string; sql: string }>;
 
 before(async () => {
-  const root = await mkdtemp(join(tmpdir(), "biomni-wb4-schema-"));
-  const path = join(root, "schema.db");
-  execFileSync("python", ["-c", "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA user_version=0'); c.close()", path]);
+  const fixture = createNotificationMigrationFixture("cross-pr-reservation-schema-");
+  const path = fixture.path;
   const url = `file:${path.replaceAll("\\", "/")}`;
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: url },
     stdio: "pipe",
   });
+  fixture.installCanonicalNotifications();
   execFileSync("python", [resolve("scripts/apply-biomni-schema.py"), path, "--apply"], { stdio: "pipe" });
   db = new PrismaClient({ datasources: { db: { url } } });
   readiness = await import("../src/lib/organizations/reservation-schema");
