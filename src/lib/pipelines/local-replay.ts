@@ -12,7 +12,8 @@ const MAX_INPUT_BYTES = 256 * 1024;
 const MAX_ROWS = 10_000;
 const HASH = /^[0-9a-f]{64}$/;
 const ID = /^[A-Za-z0-9_.:-]{1,120}$/;
-const REVISION = /^[0-9a-f]{40}$/;
+// A declared revision may be a Git SHA-1 or the full SHA-256 of a frozen plan.
+const REVISION = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
 // Only this fixed program is executed; caller bytes are data on stdin.
 const PROGRAM = `"use strict";
