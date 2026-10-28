@@ -182,6 +182,8 @@ describe("artifact archive route (Node HTTP disconnect)", () => {
     let reportResult!: (response: Response) => void;
     let reportFailure!: (error: unknown) => void;
     const result = new Promise<Response>((resolve, reject) => { reportResult = resolve; reportFailure = reject; });
+    void result.catch(() => undefined);
+    let handlerTask: Promise<void> | undefined;
     async function bounded<T>(promise: Promise<T>, label: string): Promise<T> {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -206,7 +208,7 @@ describe("artifact archive route (Node HTTP disconnect)", () => {
       const signal = signalFromNodeResponse(outgoing);
       const request = NextRequestAdapter.fromNodeNextRequest(new NodeNextRequest(incoming), signal);
       request.signal.addEventListener("abort", reportAborted, { once: true });
-      void GET(request, { params: Promise.resolve({ id: fx.runId }) }).then((response) => {
+      handlerTask = GET(request, { params: Promise.resolve({ id: fx.runId }) }).then((response) => {
         reportResult(response);
         if (!outgoing.destroyed) {
           outgoing.statusCode = response.status;
@@ -238,7 +240,11 @@ describe("artifact archive route (Node HTTP disconnect)", () => {
       client?.destroy();
       server.closeAllConnections();
       Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true, value: generate });
-      await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+      try {
+        if (handlerTask) await bounded(handlerTask, "archive handler cleanup");
+      } finally {
+        await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+      }
     }
   });
 });

@@ -45,6 +45,8 @@ test("disconnecting a TCP delivery client aborts and reaps its archive process",
   try {
     process.env.DATABASE_URL = dbUrl;
     process.env.BIOGENIUS_TEST_MODE = "1";
+    const { DatabaseSync } = await import("node:sqlite");
+    new DatabaseSync(join(temp, "test.db")).close();
     childProcess.execFileSync(process.execPath, [resolve(originalCwd, "node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
       cwd: originalCwd, env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe", timeout: 30_000,
     });
