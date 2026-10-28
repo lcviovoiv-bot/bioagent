@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer, get } from "node:http";
 import { once } from "node:events";
+import { Worker } from "node:worker_threads";
 import { NodeNextRequest } from "next/dist/server/base-http/node";
 import { NextRequestAdapter, signalFromNodeResponse } from "next/dist/server/web/spec-extension/adapters/next-request";
 import { execFileSync } from "node:child_process";
@@ -172,11 +173,9 @@ describe("artifact archive route (Node HTTP disconnect)", () => {
     const fx = await makeOwner("http-archive-abort");
     const art = await addArtifact(fx, "payload.txt", Buffer.from("archive payload"));
     const token = await createUserSession(fx.ownerId);
-    const generate = JSZip.prototype.generateAsync;
+    const postMessage = Worker.prototype.postMessage;
     let enterGeneration!: () => void;
-    let releaseGeneration!: () => void;
     const entered = new Promise<void>((resolve) => { enterGeneration = resolve; });
-    const gate = new Promise<void>((resolve) => { releaseGeneration = resolve; });
     let reportAborted!: () => void;
     const aborted = new Promise<void>((resolve) => { reportAborted = resolve; });
     let reportResult!: (response: Response) => void;
@@ -196,12 +195,8 @@ describe("artifact archive route (Node HTTP disconnect)", () => {
       }
     }
 
-    Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true,
-      value: async function (this: JSZip, ...args: unknown[]) {
-        enterGeneration();
-        await gate;
-        return Reflect.apply(generate, this, args);
-      },
+    Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true,
+      value: function () { enterGeneration(); /* hold the worker at its generation boundary */ },
     });
     // This local Node server uses Next's adapter; it is not a full Next server.
     const server = createServer((incoming, outgoing) => {
@@ -230,16 +225,14 @@ describe("artifact archive route (Node HTTP disconnect)", () => {
       await bounded(entered, "ZIP generation barrier");
       client.destroy();
       await bounded(aborted, "request abort signal");
-      releaseGeneration();
       const response = await bounded(result, "archive route result");
       assert.equal(response.status, 499);
       assert.equal((await response.json()).error, "client_disconnect");
       await rm(join(artifactRoot, fx.runId, art.sha256), { force: true });
     } finally {
-      releaseGeneration();
       client?.destroy();
       server.closeAllConnections();
-      Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true, value: generate });
+      Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
       try {
         if (handlerTask) await bounded(handlerTask, "archive handler cleanup");
       } finally {
@@ -669,19 +662,51 @@ describe("artifact archive route (negative cases)", () => {
 });
 
 describe("buildArtifactArchive (library-level)", () => {
+  it("rejects concurrent archives while retaining the slot until the worker exits", async () => {
+    const fx = await makeOwner("owner-archive-busy");
+    const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const token = await createUserSession(fx.ownerId);
+    const controller = new AbortController();
+    const postMessage = Worker.prototype.postMessage;
+    let entered!: () => void;
+    const stage = new Promise<void>((resolve) => { entered = resolve; });
+    Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true,
+      value: () => { entered(); },
+    });
+    const first = buildArtifactArchive(fx.ownerId, fx.runId, [art.id], controller.signal);
+    try {
+      await stage;
+      const response = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+        params: Promise.resolve({ id: fx.runId }),
+      });
+      assert.equal(response.status, 503);
+      assert.equal((await response.json()).error, "archive_busy");
+      controller.abort();
+      await assert.rejects(first, (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect");
+    } finally {
+      controller.abort();
+      await first.catch(() => undefined);
+      Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
+    }
+    const recovered = await buildArtifactArchive(fx.ownerId, fx.runId, [art.id]);
+    assert.ok(recovered.zipBytes.byteLength > 0);
+  });
   it("reports client disconnect when ZIP generation fails after cancellation", async () => {
     const fx = await makeOwner("owner-abort-generate-error");
     const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
     const controller = new AbortController();
-    const generate = JSZip.prototype.generateAsync;
-    Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true,
-      value: () => { controller.abort(); return Promise.reject(new Error("compression failed")); },
+    const postMessage = Worker.prototype.postMessage;
+    Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true,
+      value: function (this: Worker) {
+        controller.abort();
+        this.emit("error", new Error("compression failed"));
+      },
     });
     try {
       await assert.rejects(buildArtifactArchive(fx.ownerId, fx.runId, [art.id], controller.signal),
         (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect");
     } finally {
-      Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true, value: generate });
+      Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
     }
   });
 
@@ -690,16 +715,14 @@ describe("buildArtifactArchive (library-level)", () => {
     const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
     const token = await createUserSession(fx.ownerId);
     const controller = new AbortController();
-    const generate = JSZip.prototype.generateAsync;
-    const load = JSZip.loadAsync;
-    let loads = 0;
-    Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true,
-      value: function (this: JSZip, ...args: unknown[]) {
-        return Reflect.apply(generate, this, args).then((bytes: unknown) => { controller.abort(); return bytes; });
+    const postMessage = Worker.prototype.postMessage;
+    let stages = 0;
+    Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true,
+      value: function (this: Worker, ...args: unknown[]) {
+        stages++;
+        if (stages === 2) { controller.abort(); return; }
+        return Reflect.apply(postMessage, this, args);
       },
-    });
-    Object.defineProperty(JSZip, "loadAsync", { configurable: true, writable: true,
-      value: function (this: typeof JSZip, ...args: unknown[]) { loads++; return Reflect.apply(load, this, args); },
     });
     try {
       const req = new Request(`http://localhost/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, {
@@ -708,10 +731,9 @@ describe("buildArtifactArchive (library-level)", () => {
       const response = await GET(req, { params: Promise.resolve({ id: fx.runId }) });
       assert.equal(response.status, 499);
       assert.equal((await response.json()).error, "client_disconnect");
-      assert.equal(loads, 0);
+      assert.equal(stages, 2, "no ZIP loading or entry verification was acknowledged");
     } finally {
-      Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true, value: generate });
-      Object.defineProperty(JSZip, "loadAsync", { configurable: true, writable: true, value: load });
+      Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
     }
   });
 
@@ -720,29 +742,21 @@ describe("buildArtifactArchive (library-level)", () => {
     const first = await addArtifact(fx, "a.txt", Buffer.from("a"));
     const second = await addArtifact(fx, "b.txt", Buffer.from("b"));
     const controller = new AbortController();
-    const load = JSZip.loadAsync;
-    let reads = 0;
-    Object.defineProperty(JSZip, "loadAsync", { configurable: true, writable: true,
-      value: async function (this: typeof JSZip, ...args: unknown[]) {
-        const zip: JSZip = await Reflect.apply(load, this, args);
-        for (const entry of Object.values(zip.files)) {
-          const extract = entry.async;
-          Object.defineProperty(entry, "async", { configurable: true, writable: true,
-            value: function (this: JSZip.JSZipObject, ...extractArgs: unknown[]) {
-              reads++;
-              return Reflect.apply(extract, this, extractArgs).then((bytes: unknown) => { controller.abort(); return bytes; });
-            },
-          });
-        }
-        return zip;
+    const postMessage = Worker.prototype.postMessage;
+    let stages = 0;
+    Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true,
+      value: function (this: Worker, ...args: unknown[]) {
+        stages++;
+        if (stages === 4) { controller.abort(); return; }
+        return Reflect.apply(postMessage, this, args);
       },
     });
     try {
       await assert.rejects(buildArtifactArchive(fx.ownerId, fx.runId, [first.id, second.id], controller.signal),
         (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect");
-      assert.equal(reads, 1);
+      assert.equal(stages, 4, "the second entry was not decompressed");
     } finally {
-      Object.defineProperty(JSZip, "loadAsync", { configurable: true, writable: true, value: load });
+      Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
     }
   });
 
