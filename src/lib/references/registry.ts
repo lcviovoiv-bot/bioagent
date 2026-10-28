@@ -116,33 +116,51 @@ async function assertNoSymlink(root: string, target: string, resourceId: Referen
   if (!within(rootReal, resolved)) fail("Resolved reference path escapes configured root", "path_escape", resourceId);
 }
 
-async function sha256File(filePath: string): Promise<string> {
+async function sha256File(filePath: string, signal?: AbortSignal): Promise<string> {
+  signal?.throwIfAborted();
   const hash = createHash("sha256");
-  await new Promise<void>((resolve, reject) => {
-    const stream = createReadStream(filePath);
-    stream.on("data", (chunk: string | Buffer) => hash.update(chunk));
-    stream.on("error", reject);
-    stream.on("end", resolve);
-  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const stream = createReadStream(filePath, { signal });
+      let failure: Error | undefined;
+      let ended = false;
+      stream.on("data", (chunk: string | Buffer) => hash.update(chunk));
+      stream.on("error", (error: Error) => { failure = error; });
+      stream.on("end", () => { ended = true; });
+      // Await close on success and failure so callers never outlive an open FD.
+      stream.on("close", () => failure ? reject(failure) : ended ? resolve() : reject(new Error("Reference stream closed before EOF")));
+    });
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw error;
+  }
+  signal?.throwIfAborted();
   return hash.digest("hex");
 }
 
 /** Validate a registered immutable version against real on-disk files and content hashes. */
 export async function validateReferenceVersion(input: {
   resourceId: ReferenceId; version: string; expectedManifestSha256?: string; registryRoot?: string;
+  signal?: AbortSignal;
 }): Promise<{ manifest: ReferenceManifest; manifestSha256: string; hostDirectory: string }> {
+  input.signal?.throwIfAborted();
   if (!SAFE_SEGMENT.test(input.version)) fail("Version is not a safe registry key", "invalid_version", input.resourceId);
   const root = path.resolve(input.registryRoot ?? process.env.BIOMNI_REFERENCE_REGISTRY_ROOT ?? "");
   if (!input.registryRoot && !process.env.BIOMNI_REFERENCE_REGISTRY_ROOT) fail("BIOMNI_REFERENCE_REGISTRY_ROOT is not configured", "registry_unavailable", input.resourceId);
   const dir = path.join(root, input.resourceId, input.version);
   const manifestPath = path.join(dir, "manifest.json");
   await assertNoSymlink(root, manifestPath, input.resourceId);
-  const raw = await readFile(manifestPath);
+  input.signal?.throwIfAborted();
+  let raw: Buffer;
+  try { raw = await readFile(manifestPath, { signal: input.signal }); }
+  catch (error) { input.signal?.throwIfAborted(); throw error; }
+  input.signal?.throwIfAborted();
   const manifestSha256 = referenceManifestHash(raw);
   if (input.expectedManifestSha256 && manifestSha256 !== input.expectedManifestSha256.toLowerCase()) fail("Pinned manifest hash does not match", "manifest_hash_mismatch", input.resourceId);
   const manifest = parseReferenceManifest(JSON.parse(raw.toString("utf8")), input.resourceId, input.version);
   const files = new Set<string>();
   for (const entry of manifest.files) {
+    input.signal?.throwIfAborted();
     if (path.isAbsolute(entry.path) || entry.path.includes("\\") || entry.path.split("/").some((part) => !part || part === "." || part === "..")) fail("Manifest file path must be a safe relative POSIX path", "path_escape", input.resourceId);
     if (files.has(entry.path)) fail("Manifest contains a duplicate file path", "invalid_manifest", input.resourceId);
     files.add(entry.path);
@@ -150,11 +168,12 @@ export async function validateReferenceVersion(input: {
     await assertNoSymlink(root, filePath, input.resourceId);
     const stat = await lstat(filePath);
     if (!stat.isFile() || stat.size !== entry.bytes) fail(`Reference file size/type mismatch: ${entry.path}`, "file_mismatch", input.resourceId);
-    const digest = await sha256File(filePath);
+    const digest = await sha256File(filePath, input.signal);
     if (digest !== entry.sha256) fail(`Reference file checksum mismatch: ${entry.path}`, "checksum_mismatch", input.resourceId);
   }
   if (manifest.validation.state !== "available" || !manifest.validation.checksumsVerifiedAt || !manifest.validation.toolValidatedAt || manifest.license.status !== "approved") fail("Reference version has not completed checksum, tool, and license validation", "not_available", input.resourceId);
   if (manifest.runtime.accelerator === "gpu" && !manifest.validation.gpuValidatedAt) fail("GPU resource has no GPU validation evidence", "gpu_not_validated", input.resourceId);
+  input.signal?.throwIfAborted();
   return { manifest, manifestSha256, hostDirectory: dir };
 }
 
@@ -162,7 +181,9 @@ export async function validateReferenceVersion(input: {
 export async function preflightReferenceBindings(input: {
   bindings?: unknown; ownerScope: ReferenceOwnerScope;
   registryRoot?: string;
+  signal?: AbortSignal;
 }): Promise<{ bindings: ResolvedReferenceBinding[]; mountMap: Record<string, string> }> {
+  input.signal?.throwIfAborted();
   if (input.bindings === undefined) return { bindings: [], mountMap: {} };
   if (!input.ownerScope || !validString(input.ownerScope.ownerId) || (input.ownerScope.projectId !== undefined && input.ownerScope.projectId !== null && !validString(input.ownerScope.projectId))) fail("Server owner scope is invalid", "invalid_scope");
   if (!Array.isArray(input.bindings)) fail("Reference bindings must be an array", "invalid_binding");
@@ -171,6 +192,7 @@ export async function preflightReferenceBindings(input: {
   const resolved: ResolvedReferenceBinding[] = [];
   const mountMap: Record<string, string> = {};
   for (const raw of input.bindings) {
+    input.signal?.throwIfAborted();
     if (!isObject(raw) || !REFERENCE_IDS.includes(raw.resourceId as ReferenceId) || !validString(raw.version) || typeof raw.manifestSha256 !== "string" || !SHA256.test(raw.manifestSha256)) fail("Binding must pin a resource id, version, and manifest SHA-256", "invalid_binding");
     const allowedKeys = new Set(["resourceId", "version", "manifestSha256", "toolId", "toolVersion", "indexName", "indexVersion", "assembly", "annotationRelease", "accelerator"]);
     if (Object.keys(raw).some((key) => !allowedKeys.has(key))) fail("Binding contains unsupported fields, including filesystem paths", "invalid_binding", raw.resourceId as ReferenceId);
@@ -193,7 +215,7 @@ export async function preflightReferenceBindings(input: {
     };
     if (seen.has(binding.resourceId)) fail("Each resource may be bound only once", "duplicate_binding", binding.resourceId);
     seen.add(binding.resourceId);
-    const { manifest, manifestSha256 } = await validateReferenceVersion({ resourceId: binding.resourceId, version: binding.version, expectedManifestSha256: binding.manifestSha256, registryRoot: input.registryRoot });
+    const { manifest, manifestSha256 } = await validateReferenceVersion({ resourceId: binding.resourceId, version: binding.version, expectedManifestSha256: binding.manifestSha256, registryRoot: input.registryRoot, signal: input.signal });
     if (manifest.ownerScope.kind === "project" && (manifest.ownerScope.projectId !== input.ownerScope.projectId || manifest.ownerScope.ownerId !== input.ownerScope.ownerId)) fail("Project-scoped reference is outside the requesting owner scope", "scope_mismatch", binding.resourceId);
     if (binding.toolId) {
       const compatible = manifest.compatibleTools.some((tool) => tool.id === binding.toolId && (!binding.toolVersion || tool.version === binding.toolVersion) && (!binding.indexName || tool.indexName === binding.indexName) && (!binding.indexVersion || tool.indexVersion === binding.indexVersion) && (!binding.assembly || tool.assembly === binding.assembly));
@@ -208,6 +230,7 @@ export async function preflightReferenceBindings(input: {
     resolved.push({ ...binding, manifestSha256, mountTarget, manifest });
     mountMap[mountTarget] = binding.resourceId;
   }
+  input.signal?.throwIfAborted();
   return { bindings: resolved, mountMap };
 }
 
