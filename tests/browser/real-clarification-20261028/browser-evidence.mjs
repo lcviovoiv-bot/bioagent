@@ -64,11 +64,11 @@ async function freePort() {
   return port;
 }
 
-async function waitForServer(url) {
+async function waitForServer(url, startOffset = 0) {
   const deadline = Date.now() + Number(process.env.BIOGENIUS_BROWSER_NAV_TIMEOUT || 300000);
   while (Date.now() < deadline) {
     if (next.exitCode !== null) throw new Error(`Next exited ${next.exitCode}: ${serverLog.slice(-3000)}`);
-    if (/Ready in/i.test(serverLog) && await portIsListening(Number(new URL(url).port))) return;
+    if (/Ready in/i.test(serverLog.slice(startOffset)) && await portIsListening(Number(new URL(url).port))) return;
     await delay(1000);
   }
   throw new Error(`Next readiness timed out: ${serverLog.slice(-3000)}`);
@@ -123,12 +123,17 @@ try {
   };
   port = await freePort();
   const base = `http://127.0.0.1:${port}`;
-  next = spawn(process.execPath, [join(root, "node_modules/next/dist/bin/next"), "dev", "--webpack", "--hostname", "127.0.0.1", "--port", String(port)], {
-    cwd: root, env: cleanEnv, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
-  });
-  next.stdout.on("data", (chunk) => { serverLog += chunk.toString(); });
-  next.stderr.on("data", (chunk) => { serverLog += chunk.toString(); });
-  await waitForServer(base);
+  const startServer = async () => {
+    serverLog += "\n--- server start ---\n";
+    const startOffset = serverLog.length;
+    next = spawn(process.execPath, [join(root, "node_modules/next/dist/bin/next"), "dev", "--webpack", "--hostname", "127.0.0.1", "--port", String(port)], {
+      cwd: root, env: cleanEnv, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
+    });
+    next.stdout.on("data", (chunk) => { serverLog += chunk.toString(); });
+    next.stderr.on("data", (chunk) => { serverLog += chunk.toString(); });
+    await waitForServer(base, startOffset);
+  };
+  await startServer();
   const unauth = await fetch(`${base}/api/chat?conversationId=${fixture.ids.conversationA}`, { signal: AbortSignal.timeout(240000) });
   assert.equal(unauth.status, 401);
 
@@ -263,6 +268,47 @@ try {
   assert.equal(await timeline.locator('[data-seq="2"]').count(), 1);
   await page.screenshot({ path: join(outputDir, "real-persisted-events.png"), fullPage: true });
   mark("real persistent SSE resumes after the acknowledged cursor and renders in the browser", { seededEvents: 2 });
+
+  // Keep the same mounted client during offline transport and server restarts.
+  const requests = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === `/api/agent-runs/${fixture.ids.reconnectRun}/events`) requests.push(url.searchParams.get("after"));
+  });
+  await page.getByRole("button", { name: new RegExp(fixture.ids.reconnectRun.slice(-12)) }).first().click();
+  await timeline.locator('[data-seq="1"]').waitFor({ timeout: 120000 });
+  assert.deepEqual(requests, [null]);
+  await context.setOffline(true);
+  // Offline emulation can leave an existing stream open: stop the owned
+  // server to force the socket to close while the browser remains offline.
+  await stopServer();
+  assert.equal(await portIsListening(port), false);
+  await timeline.getByRole("status").getByText("连接中断，正在从断点续传…").waitFor({ timeout: 30000 });
+  await prisma.agentRunEvent.create({ data: { runId: fixture.ids.reconnectRun, seq: 2, type: "progress", payloadJson: JSON.stringify({ message: "Offline progress" }) } });
+  await startServer();
+  await context.setOffline(false);
+  await timeline.locator('[data-seq="2"]').waitFor({ timeout: 120000 });
+  assert.ok(requests.includes("1"), "browser must reconnect after acknowledged event 1");
+  assert.deepEqual(await timeline.locator("[data-seq]").evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute("data-seq")))), [1, 2]);
+  mark("browser offline transport reconnects from cursor without duplicate events", { cursor: 1, events: [1, 2] });
+
+  await stopServer();
+  assert.equal(await portIsListening(port), false);
+  await timeline.getByRole("status").getByText("连接中断，正在从断点续传…").waitFor({ timeout: 30000 });
+  await prisma.$transaction([
+    prisma.agentRunEvent.create({ data: { runId: fixture.ids.reconnectRun, seq: 3, type: "completed", payloadJson: JSON.stringify({ message: "Restart completed" }) } }),
+    prisma.agentRun.update({ where: { id: fixture.ids.reconnectRun }, data: { status: "completed", endedAt: new Date() } }),
+  ]);
+  await startServer();
+  await timeline.locator('[data-seq="3"]').waitFor({ timeout: 120000 });
+  assert.ok(requests.includes("2"), "browser must reconnect after acknowledged event 2");
+  assert.deepEqual(await timeline.locator("[data-seq]").evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute("data-seq")))), [1, 2, 3]);
+  await timeline.getByRole("status").getByText("已按终态结束").waitFor();
+  const foreignAfterRestart = await otherContext.request.get(`${base}/api/agent-runs/${fixture.ids.reconnectRun}/events?after=2`);
+  assert.equal(foreignAfterRestart.status(), 404);
+  assert.ok(!(await foreignAfterRestart.text()).includes("Restart completed"));
+  await page.screenshot({ path: join(outputDir, "recovered-after-restart.png"), fullPage: true });
+  mark("server restart resumes persisted events once and preserves account isolation", { cursor: 2, events: [1, 2, 3], foreignStatus: 404 });
 
   const after = {
     plans: await prisma.analysisPlan.count(), jobs: await prisma.job.count(),

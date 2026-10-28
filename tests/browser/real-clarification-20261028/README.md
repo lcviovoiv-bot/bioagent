@@ -8,13 +8,16 @@ other origins are blocked. No production environment file or database is used.
 
 The test covers clarification creation, submission and reload, conversation
 switching, another account's access denial, and the real persisted-event SSE
-endpoint's cursor handling and browser timeline. It checks that clarification
+endpoint's cursor handling and browser timeline, including offline transport and
+two server restarts with the same browser page and private database. It checks that clarification
 does not create plans, jobs, bills or additional runs or change the wallet, and
 that cross-account and cross-conversation submissions leave the card unchanged.
 
-The chat engine uses deterministic offline mode and the two event rows belong
-to a seeded completed run. This is not evidence of a real worker, external model,
-scientific result, process restart, or the full T04/T23 acceptance gates.
+The chat engine uses deterministic offline mode. Event rows are seeded or inserted
+by the fixture; the test stops its own Next process to close existing sockets
+while Chrome is offline, then verifies a second restart while online. It does not
+exercise a real worker, external model, scientific result, an independent network
+outage without a server stop, or the full T04/T23 acceptance gates.
 
 ## Run
 
