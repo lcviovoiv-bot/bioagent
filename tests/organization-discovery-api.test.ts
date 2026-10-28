@@ -16,7 +16,8 @@ before(async () => {
   raw.exec(`CREATE TABLE Session(id TEXT PRIMARY KEY,userId TEXT,tokenHash TEXT,expiresAt DATETIME,revokedAt DATETIME);
     CREATE TABLE Organization(id TEXT PRIMARY KEY,name TEXT,slug TEXT,ownerUserId TEXT,status TEXT,createdAt DATETIME);
     CREATE TABLE OrganizationMember(id TEXT PRIMARY KEY,organizationId TEXT,userId TEXT,role TEXT,status TEXT,createdAt DATETIME,UNIQUE(organizationId,userId));`);
-  for (const user of ["alice", "bob", "empty"]) raw.prepare("INSERT INTO Session VALUES(?,?,?,?,NULL)").run(user, user, createHash("sha256").update(user + "-token").digest("hex"), Date.now() + 60000);
+  // Allow slow module loading and test runners without expiring valid fixtures.
+  for (const user of ["alice", "bob", "empty"]) raw.prepare("INSERT INTO Session VALUES(?,?,?,?,NULL)").run(user, user, createHash("sha256").update(user + "-token").digest("hex"), Date.now() + 24 * 60 * 60 * 1000);
   for (const [id, status] of [["a", "active"], ["b", "active"], ["c", "inactive"], ["d", "active"], ["e", "active"], ["foreign", "active"]]) raw.prepare("INSERT INTO Organization VALUES(?,?,?,?,?,?)").run(id, "Org " + id, id, "owner-" + id, status, 1000);
   for (const [id, user, role, status] of [["a", "alice", "owner", "active"], ["b", "alice", "member", "active"], ["c", "alice", "owner", "active"], ["d", "alice", "owner", "revoked"], ["e", "alice", "super", "active"], ["foreign", "bob", "owner", "active"]]) raw.prepare("INSERT INTO OrganizationMember VALUES(?,?,?,?,?,?)").run(id + user, id, user, role, status, 1000);
   raw.close();
