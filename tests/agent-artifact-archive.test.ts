@@ -662,6 +662,55 @@ describe("artifact archive route (negative cases)", () => {
 });
 
 describe("buildArtifactArchive (library-level)", () => {
+  it("keeps the archive slot busy after abort until the worker has exited", async () => {
+    const fx = await makeOwner("owner-archive-exiting");
+    const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const token = await createUserSession(fx.ownerId);
+    const controller = new AbortController();
+    const postMessage = Worker.prototype.postMessage;
+    const terminate = Worker.prototype.terminate;
+    let entered!: () => void;
+    let terminating!: () => void;
+    let release!: () => void;
+    const stage = new Promise<void>((resolve) => { entered = resolve; });
+    const terminationStarted = new Promise<void>((resolve) => { terminating = resolve; });
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    async function bounded<T>(promise: Promise<T>, label: string): Promise<T> {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await Promise.race([promise, new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`Timed out: ${label}`)), 5_000);
+        })]);
+      } finally { if (timer) clearTimeout(timer); }
+    }
+    Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: () => { entered(); } });
+    Object.defineProperty(Worker.prototype, "terminate", { configurable: true, writable: true,
+      value: function (this: Worker) {
+        terminating();
+        return gate.then(() => Reflect.apply(terminate, this, []));
+      },
+    });
+    const first = buildArtifactArchive(fx.ownerId, fx.runId, [art.id], controller.signal);
+    void first.catch(() => undefined);
+    try {
+      await bounded(stage, "worker stage");
+      controller.abort();
+      await bounded(terminationStarted, "worker termination start");
+      const response = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+        params: Promise.resolve({ id: fx.runId }),
+      });
+      assert.equal(response.status, 503);
+      assert.equal((await response.json()).error, "archive_busy");
+      release();
+      await bounded(assert.rejects(first, (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect"), "first archive exit");
+    } finally {
+      controller.abort();
+      release();
+      Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
+      Object.defineProperty(Worker.prototype, "terminate", { configurable: true, writable: true, value: terminate });
+      await bounded(first.catch(() => undefined), "first archive cleanup");
+    }
+  });
   it("rejects concurrent archives while retaining the slot until the worker exits", async () => {
     const fx = await makeOwner("owner-archive-busy");
     const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
@@ -687,7 +736,15 @@ describe("buildArtifactArchive (library-level)", () => {
       assert.equal(response.status, 503);
       assert.equal((await response.json()).error, "archive_busy");
       controller.abort();
-      await assert.rejects(first, (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect");
+      let rejectionTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          assert.rejects(first, (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect"),
+          new Promise<never>((_, reject) => { rejectionTimer = setTimeout(() => reject(new Error("Timed out waiting for archive cancellation")), 5_000); }),
+        ]);
+      } finally {
+        if (rejectionTimer) clearTimeout(rejectionTimer);
+      }
     } finally {
       if (stageTimer) clearTimeout(stageTimer);
       controller.abort();

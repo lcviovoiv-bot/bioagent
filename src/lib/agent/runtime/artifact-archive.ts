@@ -366,15 +366,22 @@ async function buildArtifactArchiveInSlot(
 // entries[].bytes. At most one worker and 50 MiB input per process are admitted;
 // cloned buffers and ZIP/decompression output consume additional bounded memory.
 const ARCHIVE_WORKER_DEADLINE_MS = 120_000;
+/** Start the archive worker without propagating server credentials or preloads. */
+export function createArchiveWorker(workerData: unknown, workerPath = join(process.cwd(), "src/lib/agent/runtime/artifact-archive-worker.cjs")): Worker {
+  const nodeEnv = process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test" ? process.env.NODE_ENV : "production";
+  return new Worker(workerPath, {
+    workerData,
+    env: { NODE_ENV: nodeEnv },
+    execArgv: [],
+  });
+}
 async function generateAndVerifyArchive(
   entries: ArchiveEntryPlan[], manifest: string, totalBytes: number, signal?: AbortSignal,
 ): Promise<Uint8Array> {
   checkSignal(signal);
   let worker: Worker;
   try {
-    worker = new Worker(join(process.cwd(), "src/lib/agent/runtime/artifact-archive-worker.cjs"), {
-      workerData: { entries, manifest, manifestEntry: ARCHIVE_MANIFEST_ENTRY, totalBytes, maxZipBytes: MAX_ARCHIVE_ZIP_BYTES },
-    });
+    worker = createArchiveWorker({ entries, manifest, manifestEntry: ARCHIVE_MANIFEST_ENTRY, totalBytes, maxZipBytes: MAX_ARCHIVE_ZIP_BYTES });
   } catch {
     checkSignal(signal);
     throw new ArchiveError("storage_unavailable");

@@ -2,8 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { Worker } from "node:worker_threads";
 import JSZip from "jszip";
+import { createArchiveWorker } from "../src/lib/agent/runtime/artifact-archive";
 
 const workerPath = join(process.cwd(), "src/lib/agent/runtime/artifact-archive-worker.cjs");
 const bytes = Buffer.from("verified payload");
@@ -74,5 +77,46 @@ test("terminating a worker waits for its exit", async () => {
   } finally {
     if (!exited) await bounded(worker.terminate(), "worker cleanup termination");
     await bounded(exit, "worker cleanup exit");
+  }
+});
+
+test("archive worker startup excludes parent environment and preloads", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "archive-worker-env-"));
+  const preloadPath = join(directory, "preload.cjs");
+  const markerPath = join(directory, "preload-ran");
+  const probePath = join(directory, "probe.cjs");
+  const originalOptions = process.env.NODE_OPTIONS;
+  const originalSecret = process.env.ARCHIVE_WORKER_TEST_SECRET;
+  const originalExecArgv = [...process.execArgv];
+  let worker: Worker | undefined;
+  let exit: Promise<number> | undefined;
+  let exited = false;
+  try {
+    await writeFile(preloadPath, `require("node:fs").writeFileSync(${JSON.stringify(markerPath)}, "ran");`);
+    await writeFile(probePath, `require("node:worker_threads").parentPort.postMessage({ secret: process.env.ARCHIVE_WORKER_TEST_SECRET ?? null, options: process.env.NODE_OPTIONS ?? null, execArgv: process.execArgv, nodeEnv: process.env.NODE_ENV ?? null });`);
+    process.env.ARCHIVE_WORKER_TEST_SECRET = "must-not-propagate";
+    process.env.NODE_OPTIONS = `--require=${JSON.stringify(preloadPath)}`;
+    process.execArgv.push("--require", preloadPath);
+    worker = createArchiveWorker({}, probePath);
+    let failure: Error | undefined;
+    worker.on("error", (error) => { failure = error; });
+    exit = new Promise<number>((resolve) => worker!.once("exit", (code) => { exited = true; resolve(code); }));
+    const message = new Promise<any>((resolve) => worker!.once("message", resolve));
+    const result = await bounded(message, "worker environment probe");
+    const expectedNodeEnv = process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test" ? process.env.NODE_ENV : "production";
+    assert.deepEqual(result, { secret: null, options: null, execArgv: [], nodeEnv: expectedNodeEnv });
+    assert.equal(await bounded(exit, "probe exit"), 0);
+    if (failure) throw failure;
+    await assert.rejects(readFile(markerPath), (error: NodeJS.ErrnoException) => error.code === "ENOENT");
+  } finally {
+    if (originalOptions === undefined) delete process.env.NODE_OPTIONS; else process.env.NODE_OPTIONS = originalOptions;
+    if (originalSecret === undefined) delete process.env.ARCHIVE_WORKER_TEST_SECRET; else process.env.ARCHIVE_WORKER_TEST_SECRET = originalSecret;
+    process.execArgv.splice(0, process.execArgv.length, ...originalExecArgv);
+    try {
+      if (worker && !exited) await bounded(worker.terminate(), "probe termination");
+      if (exit) await bounded(exit, "probe cleanup exit");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   }
 });
