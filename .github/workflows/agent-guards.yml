@@ -23,6 +23,8 @@ jobs:
       with:
         python-version: '3.12'
     - run: npm ci
+    - name: Generate Prisma Client before type checking
+      run: npm run prisma:generate
     - run: npx tsc --noEmit
     - name: Dynamic clarification wire contract
       run: node node_modules/tsx/dist/cli.mjs --test tests/clarification-contract.test.ts
