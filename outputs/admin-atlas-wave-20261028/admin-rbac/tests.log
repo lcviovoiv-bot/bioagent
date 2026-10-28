@@ -1,0 +1,296 @@
+▶ organization audit logger (WB-02b)
+  ✖ writes a success event and reports created=true
+  ✖ same eventKey + same payload is idempotent (one row)
+  ✖ same eventKey + different payload is conflict, original hash unchanged
+  ✖ concurrent same-key writes converge to one row
+  ✖ detail whitelist drops unknown keys and non-whitelisted errorCode
+  ✖ payloadHash is stable for identical events and changes on field change
+  ✖ rejects invalid runtime enums, identities and cross-resource events without writing
+  ✖ returns storage failure when create and idempotency lookup both fail
+  ✖ audit outage gives 503 on allowed reads and retains 403 on denied reads
+  ✖ refuses audit write when migration is missing (db push only)
+  ✖ UPDATE / DELETE / REPLACE are rejected by triggers
+  ✖ summary success writes a real audit row with DB-derived actor role
+  ✖ members success writes real audit row with take/skip/count
+  ✖ member reading members writes a denied event with role=member
+  ✖ cross-org denial writes a denied event with role=unverified
+  ✖ anonymous access writes no audit event
+  ✖ audit detail never carries sensitive content
+✖ organization audit logger (WB-02b) (272.8561ms)
+✔ anonymous and forged identity are rejected; normal members cannot mutate (160.3488ms)
+✔ owner revokes membership with immutable before/after audit; revoked member immediately loses read access (43.7532ms)
+✔ grant org-admin then revoke role changes the next request's read authority (55.9377ms)
+✔ foreign organization and missing/foreign targets fail closed without mutation (82.023ms)
+✔ primary owner, self, stale state, arbitrary roles and cross-origin writes are rejected (64.4035ms)
+✔ current actor revocation and inactive organizations are rechecked (72.3973ms)
+✔ invalid primary owner blocks changes; session revoked before request is rejected (40.653ms)
+prisma:error 
+Invalid `db.organizationAuditEvent.create()` invocation in
+E:\ResDomain\_tmp\rbac-sparse-20261028\src\lib\organizations\scoped-audit.ts:247:37
+
+  244 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
+  245 
+  246 try {
+→ 247   await db.organizationAuditEvent.create(
+Foreign key constraint violated: `foreign key`
+prisma:error 
+Invalid `db.organizationAuditEvent.create()` invocation in
+E:\ResDomain\_tmp\rbac-sparse-20261028\src\lib\organizations\scoped-audit.ts:247:37
+
+  244 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
+  245 
+  246 try {
+→ 247   await db.organizationAuditEvent.create(
+Foreign key constraint violated: `foreign key`
+✔ audit insertion failure rolls membership update back (50.5706ms)
+✔ competing changes cannot both commit against the same expected state (123.7089ms)
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "fixture.db" at "file:C:/Users/LC/AppData/Local/Temp/biomni-wb02-KNfMvG/fixture.db"
+
+Your database is now in sync with your Prisma schema. Done in 347ms
+
+▶ organization scoped API (WB-02a)
+  ✖ fixture users keep unique phone identities when the clock is frozen
+  ✖ anonymous access is 401 for summary and members
+  ✖ own summary succeeds for owner and member with whitelisted fields only
+  ✖ cross-org ID guessing is rejected and does not leak existence
+  ✖ member cannot read the member list
+  ✖ owner reads members with pagination and count scoped to the org
+  ✖ revoked membership is denied even with a still-valid session
+  ✖ inactive organization is denied
+  ✖ illegal membership role is denied (fail-closed)
+  ✖ client-supplied role/org cannot escalate (query/body ignored)
+  ✖ global super endpoints still reject ordinary users (regression)
+  ✖ Go-only sessions use the same DB membership and cannot retain revoked access
+✖ organization scoped API (WB-02a) (0.2483ms)
+▶ organization scoped API acceptance (WB-AUDIT-06)
+  ✖ revoked membership retries stay denied until re-activated
+  ✖ concurrent reads after revocation all stay denied and never leak
+  ✖ denial plus audit outage still returns 403 (no raw error, no escalation)
+  ✖ allowed read with audit outage returns 503 audit_unavailable (never raw error)
+  ✖ fault injection is confined to the isolated database and preserves seeded rows
+  ✖ sensitive fields never reach client or audit detail
+✖ organization scoped API acceptance (WB-AUDIT-06) (0.0271ms)
+✖ E:\ResDomain\_tmp\rbac-sparse-20261028\tests\organization-scoped-api.test.ts (0.1465ms)
+ℹ tests 45
+ℹ suites 3
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 35
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51264.3936
+
+✖ failing tests:
+
+test at tests\organization-audit-logger.test.ts:2:5726
+✖ writes a success event and reports created=true
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:6320
+✖ same eventKey + same payload is idempotent (one row)
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:6848
+✖ same eventKey + different payload is conflict, original hash unchanged
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:7746
+✖ concurrent same-key writes converge to one row
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:8227
+✖ detail whitelist drops unknown keys and non-whitelisted errorCode
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:8790
+✖ payloadHash is stable for identical events and changes on field change
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:9359
+✖ rejects invalid runtime enums, identities and cross-resource events without writing
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:10176
+✖ returns storage failure when create and idempotency lookup both fail
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:10653
+✖ audit outage gives 503 on allowed reads and retains 403 on denied reads
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:11824
+✖ refuses audit write when migration is missing (db push only)
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:12422
+✖ UPDATE / DELETE / REPLACE are rejected by triggers
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:13576
+✖ summary success writes a real audit row with DB-derived actor role
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:14295
+✖ members success writes real audit row with take/skip/count
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:14971
+✖ member reading members writes a denied event with role=member
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:15692
+✖ cross-org denial writes a denied event with role=unverified
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:16412
+✖ anonymous access writes no audit event
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:16853
+✖ audit detail never carries sensitive content
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-audit-logger.test.ts:2:5660
+✖ organization audit logger (WB-02b) (272.8561ms)
+  Error: Command failed: python -c import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA user_version=0'); c.close() C:\Users\LC\AppData\Local\Temp\biomni-wb02b-dxIGNC\wb02b.db
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at dbPush (E:\ResDomain\_tmp\rbac-sparse-20261028\tests\organization-audit-logger.test.ts:30:3)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\rbac-sparse-20261028\tests\organization-audit-logger.test.ts:47:3)
+      at async TestHook.run (node:internal/test_runner/test:1389:7) {
+    status: 9009,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 10348,
+    stdout: null,
+    stderr: null
+  }
+
+test at tests\organization-scoped-api.test.ts:2:6158
+✖ fixture users keep unique phone identities when the clock is frozen
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:6687
+✖ anonymous access is 401 for summary and members
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:7082
+✖ own summary succeeds for owner and member with whitelisted fields only
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:8035
+✖ cross-org ID guessing is rejected and does not leak existence
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:8596
+✖ member cannot read the member list
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:8984
+✖ owner reads members with pagination and count scoped to the org
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:10154
+✖ revoked membership is denied even with a still-valid session
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:10473
+✖ inactive organization is denied
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:10780
+✖ illegal membership role is denied (fail-closed)
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:11084
+✖ client-supplied role/org cannot escalate (query/body ignored)
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:11442
+✖ global super endpoints still reject ordinary users (regression)
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:11806
+✖ Go-only sessions use the same DB membership and cannot retain revoked access
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:6094
+✖ organization scoped API (WB-02a) (0.2483ms)
+  Error: Command failed: python -B scripts/apply-biomni-schema.py C:\Users\LC\AppData\Local\Temp\biomni-wb02-KNfMvG\fixture.db --apply
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\rbac-sparse-20261028\tests\organization-scoped-api.test.ts:30:3)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.createHook (node:internal/test_runner/test:1103:33) {
+    status: 9009,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 40140,
+    stdout: null,
+    stderr: null
+  }
+
+test at tests\organization-scoped-api.test.ts:2:13637
+✖ revoked membership retries stay denied until re-activated
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:14720
+✖ concurrent reads after revocation all stay denied and never leak
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:15702
+✖ denial plus audit outage still returns 403 (no raw error, no escalation)
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:16476
+✖ allowed read with audit outage returns 503 audit_unavailable (never raw error)
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:17264
+✖ fault injection is confined to the isolated database and preserves seeded rows
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:18453
+✖ sensitive fields never reach client or audit detail
+  'test did not finish before its parent and was cancelled'
+
+test at tests\organization-scoped-api.test.ts:2:13557
+✖ organization scoped API acceptance (WB-AUDIT-06) (0.0271ms)
+  Error: Command failed: python -B scripts/apply-biomni-schema.py C:\Users\LC\AppData\Local\Temp\biomni-wb02-KNfMvG\fixture.db --apply
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:942:11)
+      at execFileSync (node:child_process:978:15)
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\rbac-sparse-20261028\tests\organization-scoped-api.test.ts:30:3)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.createHook (node:internal/test_runner/test:1103:33) {
+    status: 9009,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 40140,
+    stdout: null,
+    stderr: null
+  }
+
+test at tests\organization-scoped-api.test.ts:2:3536
+✖ E:\ResDomain\_tmp\rbac-sparse-20261028\tests\organization-scoped-api.test.ts (0.1465ms)
+  TypeError: Cannot read properties of undefined (reading '$disconnect')
+      at TestContext.<anonymous> (E:\ResDomain\_tmp\rbac-sparse-20261028\tests\organization-scoped-api.test.ts:46:16)
+      at TestHook.runInAsyncScope (node:async_hooks:227:14)
+      at TestHook.run (node:internal/test_runner/test:1382:25)
+      at TestHook.run (node:internal/test_runner/test:1726:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1269:20)
+      at after (node:internal/test_runner/test:1322:20)
+      at Test.run (node:internal/test_runner/test:1408:13)

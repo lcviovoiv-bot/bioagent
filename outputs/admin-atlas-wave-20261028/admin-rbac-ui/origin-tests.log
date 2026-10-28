@@ -1,0 +1,41 @@
+✔ anonymous and forged identity are rejected; normal members cannot mutate (241.3405ms)
+✔ owner revokes membership with immutable before/after audit; revoked member immediately loses read access (55.0001ms)
+✔ grant org-admin then revoke role changes the next request's read authority (56.4037ms)
+✔ foreign organization and missing/foreign targets fail closed without mutation (84.5332ms)
+✔ primary owner, self, stale state, arbitrary roles and cross-origin writes are rejected (64.9084ms)
+✔ current actor revocation and inactive organizations are rechecked (71.5903ms)
+✔ invalid primary owner blocks changes; session revoked before request is rejected (37.9333ms)
+prisma:error 
+Invalid `db.organizationAuditEvent.create()` invocation in
+E:\ResDomain\_tmp\rbac-ui-20261028\src\lib\organizations\scoped-audit.ts:247:37
+
+  244 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
+  245 
+  246 try {
+→ 247   await db.organizationAuditEvent.create(
+Foreign key constraint violated: `foreign key`
+prisma:error 
+Invalid `db.organizationAuditEvent.create()` invocation in
+E:\ResDomain\_tmp\rbac-ui-20261028\src\lib\organizations\scoped-audit.ts:247:37
+
+  244 const detailJson = JSON.stringify(canonicalDetailObject(safeDetail));
+  245 
+  246 try {
+→ 247   await db.organizationAuditEvent.create(
+Foreign key constraint violated: `foreign key`
+✔ audit insertion failure rolls membership update back (38.2415ms)
+✔ competing changes cannot both commit against the same expected state (39.3514ms)
+✔ request body limit counts actual bytes with absent or forged Content-Length (29.7034ms)
+✔ fragmented 4096-byte JSON succeeds; 4097 bytes and invalid UTF-8 fail (34.3478ms)
+✔ oversized stream rejection does not await a stalled or rejected cancellation (27.7629ms)
+✔ member GET is private for success, denial and anonymous responses (36.7287ms)
+✔ member read and concurrent revocation serialize without post-revocation disclosure (43.9301ms)
+✔ mutation origin uses trusted public URL and production fails closed without valid HTTPS configuration (31.3217ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2014.3538

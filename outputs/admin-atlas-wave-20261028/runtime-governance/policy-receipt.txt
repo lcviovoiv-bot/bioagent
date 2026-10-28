@@ -1,0 +1,16 @@
+Source SHA: 9a9594a963b7764fbed426b85a75be9aeb6d3eb1
+Base SHA: aa9686b0e8b806cfec8e3b5d8eec3c9441505ee8
+Worktree: E:/ResDomain/_tmp/admission-policy-20261028
+
+Implemented: reserved flags/agent-runs.admission.global config value accepts exactly {enabled:boolean}; platform-super write guard and existing version CAS/idempotency/history preserved. Read-only policy helper accepts a transaction client, selects only persisted JSON/version, emits explicit default source/version 0 when absent, validates stored shapes/version and returns unavailable on malformed data or read failure without leaking details. No other config key contract changed.
+
+NOT ACTIVATED: no AgentRun route, worker, A1, auth, schema, SSE or frontend was modified. Config storage is not runtime governance. Existing new-run behavior is unchanged. No production or paid compute.
+
+A1 handoff obligations: use helper in same transaction after rechecking matching idempotent winner, before any run creation. Abort on disabled/unavailable. Persist exact policy version/source snapshot atomically with newly created run. On P2002/P2034 return only matching committed winner, otherwise fail closed. Existing runs/replays must not be retroactively blocked. Validate concurrent publish/create behavior, event sequence and SSE/client compatibility. These are outstanding, not tested/completed here. No org/user override, dual-party approval, model region/fallback, or kill-switch claim.
+
+Validation: exact source SHA ran node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/run-admission-policy.test.ts tests/biomni-admin.test.ts. 11 tests passed, 0 failed (6 new + 5 existing). Logs policy-exact-sha-tests.log and policy-tests.log. New cases cover missing/default, disabled/stored, corrupt rows, invalid values, unauthorized/staff denial, unrelated-key preservation, CAS stale rejection, idempotent replay/conflict and restoring value as an appended version. DB read failure tested via injected failure; other persistence checks use isolated temporary SQLite. No concurrency race coverage claimed.
+
+Typecheck: initial full noEmit run exited 2 because sparse checkout omitted config/biomni-llm-profile.json (policy-typecheck.log). Expanded sparse checkout to config and reran; result recorded below. Initial evidence description of interruption was corrected after tool completion was read.
+Review: Atlas independent read-only review found no confirmed blockers. Warning retained: unavailable is a return value, so the future caller must explicitly abort rather than ignore it; no gate is wired today.
+Environment: Node v24.19.0 Windows. Shared dependencies read-only through node_modules junction to coordination-ci-20261028; no package install or generation. Next route-handler guide inspected. No change to notifications matrix; its baseline WB2/WB3A drift remains separately documented.
+Final typecheck: after restoring tracked config directory to sparse checkout, node node_modules/typescript/bin/tsc --noEmit --incremental false exited 0 with no diagnostics. Source tree remains 9a9594a9 code; later commits contain evidence only.

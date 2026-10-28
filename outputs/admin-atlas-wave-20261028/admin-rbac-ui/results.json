@@ -1,0 +1,14 @@
+{
+  "baseSha": "aa9686b0e8b806cfec8e3b5d8eec3c9441505ee8",
+  "testedCodeSha": "a19402e5e98dafb78f62c589a049538a7e488d37",
+  "tests": { "passed": 37, "failed": 0, "cancelled": 0, "exitCode": 0 },
+  "typecheckExitCode": 0,
+  "targetedLintExitCode": 0,
+  "browser": { "exitCode": 0, "groupsPassed": 6, "realLocalServer": true, "disposableSQLite": true, "latencyTestPreservesRealResponse": true },
+  "uiMounted": true,
+  "productionVerified": false,
+  "sessionRevocationAtomicityClaimed": false,
+  "productionMutationRequiresTrustedHttpsPublicUrl": true,
+  "fullT31Accepted": false,
+  "testServerStopped": true
+}

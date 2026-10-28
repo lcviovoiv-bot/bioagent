@@ -1,0 +1,14 @@
+{
+  "testedCodeSha": "09d5fcef5acdac3fda1a87a71b035c0a679102c8",
+  "baseSha": "b1a5b8824c29e6da3a749d2a4492158a7f4c8d0c",
+  "environment": "isolated local worktree, disposable SQLite fixtures, preinstalled dependencies",
+  "tests": { "exitCode": 0, "passed": 30, "failed": 0, "cancelled": 0, "log": "verified-tests.log" },
+  "typecheck": { "exitCode": 0, "log": "typecheck.log" },
+  "targetedEslint": { "exitCode": 0, "log": "lint.log" },
+  "blockedBaselineSuite": { "name": "organization-audit-logger.test.ts", "cancelled": 17, "reason": "before hook migration rejects existing NotificationTemplate fixture shape", "log": "tests-python.log" },
+  "productionVerified": false,
+  "browserVerified": false,
+  "uiMounted": false,
+  "fullT31Accepted": false,
+  "fullT30T33Accepted": false
+}

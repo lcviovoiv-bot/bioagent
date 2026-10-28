@@ -1,0 +1,9 @@
+Source SHA: 99ebc09f9cc6896c08f473d4eea93f5a0ce9fcc4
+Base: b1a5b8824c29e6da3a749d2a4492158a7f4c8d0c
+Scope: persisted AgentRun queue metrics (one read transaction, fixed observation timestamp), per-call timestamp duration, explicit independent Job/Run counting. Existing super-admin guard, no-store, audit preserved.
+Review: Atlas independent review via main agent; inconsistent snapshot finding fixed with Prisma transaction; no further blockers reported.
+Validation: tests.log contains 25/26 passing. Remaining matrix test fails on baseline notifications snapshot vs WB3A catalog drift; only queue snapshot updated. exact-sha-tests.log reruns new four SQLite tests and nine admin API tests against source SHA above.
+TypeScript: noEmit --incremental false launched; terminated with Ctrl-C after several minutes without output (exit 1). No claim of typecheck success.
+Limitations: generated fixture database is not production telemetry; no browser or production acceptance. LLM/compactions/evaluations remain unknown. T35 global/org/user effective flags, approvals/rollback, old-run snapshots and region/fallback enforcement are not implemented; PlatformConfig has management readers/writers only at inspected baseline. No worker/auth/model-ledger changes. No paid compute.
+Performance: contains search, ordering and six-query transaction have not been load-tested. AgentRun metrics share a DB snapshot; Job pagination is independently queried and is not a cross-table consistent/deduplicated total.
+Environment: Windows Node 24.19; isolated temporary SQLite database. Dependencies borrowed read-only via node_modules junction to coordination-ci-20261028; no dependency regeneration. sparse checkout includes src/tests/prisma/data/scripts and evidence matrix directory.
