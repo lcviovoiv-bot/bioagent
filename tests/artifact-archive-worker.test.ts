@@ -15,19 +15,37 @@ function workerData(overrides: Record<string, unknown> = {}) {
     maxZipBytes: 1024 * 1024, ...overrides,
   };
 }
+async function bounded<T>(promise: Promise<T>, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`Timed out: ${label}`)), 5_000); }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 async function run(data: ReturnType<typeof workerData>) {
   const worker = new Worker(workerPath, { workerData: data });
   let message: any;
+  let error: Error | undefined;
+  let exited = false;
+  worker.on("error", (value) => { error = value; });
+  const exit = new Promise<number>((resolve) => worker.once("exit", (code) => { exited = true; resolve(code); }));
   worker.on("message", (value) => {
     if (value.stage) worker.postMessage("continue");
     else message = value;
   });
-  const status = await new Promise<number>((resolve, reject) => {
-    worker.once("error", reject);
-    worker.once("exit", resolve);
-  });
-  assert.equal(status, 0);
-  return message;
+  try {
+    const status = await bounded(exit, "worker exit");
+    if (error) throw error;
+    assert.equal(status, 0);
+    return message;
+  } finally {
+    if (!exited) await bounded(worker.terminate(), "worker termination");
+    await bounded(exit, "worker cleanup exit");
+  }
 }
 
 test("worker emits a verifiable ZIP and keeps the input buffer intact", async () => {
@@ -48,7 +66,13 @@ test("worker rejects mismatched hashes and outputs exceeding the ZIP cap", async
 test("terminating a worker waits for its exit", async () => {
   const worker = new Worker(workerPath, { workerData: workerData() });
   let exited = false;
-  worker.once("exit", () => { exited = true; });
-  await worker.terminate();
-  assert.equal(exited, true);
+  worker.on("error", () => undefined);
+  const exit = new Promise<number>((resolve) => worker.once("exit", (code) => { exited = true; resolve(code); }));
+  try {
+    await bounded(worker.terminate(), "worker termination");
+    assert.equal(exited, true);
+  } finally {
+    if (!exited) await bounded(worker.terminate(), "worker cleanup termination");
+    await bounded(exit, "worker cleanup exit");
+  }
 });

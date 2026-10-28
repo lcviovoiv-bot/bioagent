@@ -674,8 +674,13 @@ describe("buildArtifactArchive (library-level)", () => {
       value: () => { entered(); },
     });
     const first = buildArtifactArchive(fx.ownerId, fx.runId, [art.id], controller.signal);
+    void first.catch(() => undefined);
+    let stageTimer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await stage;
+      await Promise.race([
+        stage,
+        new Promise<never>((_, reject) => { stageTimer = setTimeout(() => reject(new Error("Timed out waiting for archive worker stage")), 5_000); }),
+      ]);
       const response = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
         params: Promise.resolve({ id: fx.runId }),
       });
@@ -684,9 +689,18 @@ describe("buildArtifactArchive (library-level)", () => {
       controller.abort();
       await assert.rejects(first, (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect");
     } finally {
+      if (stageTimer) clearTimeout(stageTimer);
       controller.abort();
-      await first.catch(() => undefined);
       Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
+      let cleanupTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          first.catch(() => undefined),
+          new Promise<never>((_, reject) => { cleanupTimer = setTimeout(() => reject(new Error("Timed out waiting for archive cleanup")), 5_000); }),
+        ]);
+      } finally {
+        if (cleanupTimer) clearTimeout(cleanupTimer);
+      }
     }
     const recovered = await buildArtifactArchive(fx.ownerId, fx.runId, [art.id]);
     assert.ok(recovered.zipBytes.byteLength > 0);
