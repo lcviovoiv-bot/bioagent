@@ -37,7 +37,7 @@ const NativeWorker = threads.Worker;
 const preload = join(process.cwd(), "tests/fixtures/archive-progress-preload.cjs");
 type Phase = "compression" | "extraction";
 type Progress = { __archiveTestProgress: Phase; percent: number; bytes?: number };
-type Tracked = { progress: Map<Phase, Promise<Progress>>; exit: Promise<number>; worker: import("node:worker_threads").Worker };
+type Tracked = { progress: Map<Phase, Promise<Progress>>; exit: Promise<number>; worker: import("node:worker_threads").Worker; errors: Error[]; terminateCalls: number };
 let activeBlock: Phase | "none" = "none";
 let tracked: Tracked | undefined;
 let workerCreated: ((worker: Tracked) => void) | undefined;
@@ -74,11 +74,13 @@ class InstrumentedWorker extends NativeWorker {
     this.on("message", (message: Progress) => {
       if (message?.__archiveTestProgress) resolves.get(message.__archiveTestProgress)?.(message);
     });
-    // The production listener observes errors independently; this listener keeps
-    // test cleanup safe even when setup fails before the route attaches its own.
-    this.on("error", () => undefined);
+    const errors: Error[] = [];
+    this.on("error", (error) => errors.push(error));
     const exit = new Promise<number>((resolve) => this.once("exit", (code) => { workers.delete(this); resolve(code); }));
-    tracked = { worker: this, progress, exit };
+    const current: Tracked = { worker: this, progress, exit, errors, terminateCalls: 0 };
+    const terminate = this.terminate.bind(this);
+    this.terminate = () => { current.terminateCalls++; return terminate(); };
+    tracked = current;
     workerCreated?.(tracked);
   }
 }
@@ -204,6 +206,8 @@ async function exercise(block: Phase | "none") {
       assert.equal(result.status, 499);
       assert.equal((await result.json()).error, "client_disconnect");
       assert.equal(await bounded(current.exit, "cancelled worker exit"), 1, "the interrupted worker must actually terminate");
+      assert.ok(current.terminateCalls > 0, "the production abort path must terminate the worker");
+      assert.deepEqual(current.errors, [], "the observation barrier must not fail on its own");
       activeBlock = "none";
       const recovered = await bounded(GET(new Request(`http://localhost/api/agent-runs/${fx.run.id}/artifacts/archive?ids=${fx.artifact.id}`, { headers: { cookie: `${SESSION_COOKIE}=${encodeURIComponent(fx.token)}` } }), { params: Promise.resolve({ id: fx.run.id }) }), "slot recovery");
       assert.equal(recovered.status, 200);
