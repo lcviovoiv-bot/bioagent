@@ -202,10 +202,12 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
   const parsed = new URL(base);
   if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") throw new Error("a1_adapter_requires_https");
   const key = `${input.runId}:${input.revision}`;
+  const requestDigest = computeRpcRequestDigest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision,
+    budget: input.budget, plan: input.plan, ...(options.wireExtras ? { wireExtras: options.wireExtras } : {}) });
   const cancelRemote = () => {
     void fetch(new URL(`/v1/approved-runs/${input.runId}`, base), {
       method: "DELETE",
-      headers: { authorization: `Bearer ${token}`, "idempotency-key": key },
+      headers: { authorization: `Bearer ${token}`, "idempotency-key": key, "x-biogenius-request-digest": requestDigest },
     }).catch(() => undefined);
   };
   if (input.signal.aborted) cancelRemote();

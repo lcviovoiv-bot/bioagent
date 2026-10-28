@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import importlib.util
+import http.client
+from contextlib import closing
 import json
 import tempfile
 import threading
@@ -86,6 +88,102 @@ class RpcContractTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
             self.assertEqual(json.loads(response.read())["text"], "inspect a test sequence")
         self.assertEqual(self.calls, 1)
+
+    def test_preclaim_cancel_persists_across_restart_and_rejects_changed_execution(self) -> None:
+        key = f"{self.run_id}:1"
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
+        url = f"http://127.0.0.1:{self.server.server_port}/v1/approved-runs/{self.run_id}"
+        headers = {"Authorization": f"Bearer {self.config.token}", "Idempotency-Key": key,
+                   "X-Biogenius-Request-Digest": digest}
+        with self.assertRaises(HTTPError) as denied:
+            urlopen(Request(url, headers={**headers, "Authorization": "Bearer wrong"}, method="DELETE"), timeout=5)
+        self.assertEqual(denied.exception.code, 401); denied.exception.close()
+        with self.assertRaises(HTTPError) as invalid:
+            urlopen(Request(url, headers={**headers, "X-Biogenius-Request-Digest": ""}, method="DELETE"), timeout=5)
+        self.assertEqual(invalid.exception.code, 400); invalid.exception.close()
+        with urlopen(Request(url, headers=headers, method="DELETE"), timeout=5) as response:
+            self.assertEqual(json.loads(response.read()), {"status": "cancelled", "cleanupVerified": True})
+        restarted = rpc.RpcApplication(self.config, self.app.executor, lambda _config: None)
+        self.assertEqual(restarted.cancel(self.run_id, key, digest)[0], 200)
+        status, receipt = restarted.get_status(self.run_id, key)
+        self.assertEqual((status, receipt["status"], receipt["requestDigest"], receipt["cleanupVerified"]), (200, "cancelled", digest, True))
+        with self.assertRaisesRegex(rpc.RpcError, "execution_cancelled"):
+            restarted.execute(self.payload, key)
+        changed = {**self.payload, "inputHash": "b" * 64}
+        with self.assertRaisesRegex(rpc.RpcError, "idempotency_payload_mismatch"):
+            restarted.execute(changed, key)
+        with self.assertRaisesRegex(rpc.RpcError, "idempotency_payload_mismatch"):
+            restarted.cancel(self.run_id, key, "b" * 64)
+        self.assertEqual(self.calls, 0)
+        other = "4f519a5e-85fb-4ba0-9a7e-10fd2c33dc54"
+        with self.assertRaisesRegex(rpc.RpcError, "execution_not_found"):
+            restarted.cancel(other, f"{other}:1")
+
+    def test_scientific_wire_digest_cross_language_fixture(self) -> None:
+        value = {"runId": "run", "revision": 1, "inputHash": "a" * 64,
+                 "budget": {"cpuSeconds": 30, "memoryMb": 1024, "maxToolCalls": 1},
+                 "plan": {"planId": "plan", "pipelineId": "test"},
+                 "stagedInputs": {"schema": 1, "name": "样本"},
+                 "inputReceipts": [{"fileId": "f", "receiptId": "r", "identityDigest": "b" * 64}]}
+        self.assertEqual(rpc.canonical_digest(value), "4604dc29c0832037d2f7dc9bcba2f51ab9e9a4ebee51c5fb7e67d98cfed7f989")
+
+    def test_cancel_and_claim_serialize_without_duplicate_execution(self) -> None:
+        key = f"{self.run_id}:1"
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
+        barrier = threading.Barrier(2)
+        results = []
+        def invoke(operation):
+            barrier.wait(timeout=5)
+            try:
+                results.append(operation())
+            except rpc.RpcError as error:
+                results.append(error.code)
+        threads = [threading.Thread(target=invoke, args=(lambda: self.app.cancel(self.run_id, key, digest),)),
+                   threading.Thread(target=invoke, args=(lambda: self.app.execute(self.payload, key),))]
+        for thread in threads: thread.start()
+        for thread in threads: thread.join(timeout=5)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(len(results), 2)
+        self.assertLessEqual(self.calls, 1)
+        with closing(self.app._connect()) as db:
+            rows = db.execute("SELECT status,request_digest FROM rpc_run WHERE idempotency_key=?", (key,)).fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["request_digest"], digest)
+        if self.calls == 0:
+            self.assertEqual(rows[0]["status"], "cancelled")
+
+    def test_running_cancel_requires_matching_digest_and_never_proves_cleanup(self) -> None:
+        key = f"{self.run_id}:1"
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
+        now = time.time()
+        with closing(self.app._connect()) as db:
+            db.execute("INSERT INTO rpc_run VALUES (?, ?, 'running', NULL, NULL, ?, ?)", (key, digest, now, now))
+        with self.assertRaisesRegex(rpc.RpcError, "idempotency_payload_mismatch"):
+            self.app.cancel(self.run_id, key, "b" * 64)
+        with closing(self.app._connect()) as db:
+            row = db.execute("SELECT status,updated_at FROM rpc_run WHERE idempotency_key=?", (key,)).fetchone()
+        self.assertEqual((row["status"], row["updated_at"]), ("running", now))
+        self.assertEqual(self.app.cancel(self.run_id, key, digest)[0], 202)
+        _, receipt = self.app.get_status(self.run_id, key)
+        self.assertEqual(receipt["status"], "cancel_requested")
+        self.assertNotIn("cleanupVerified", receipt)
+        with rpc._PROCESS_LOCK:
+            rpc._CANCELLED_KEYS.discard(key)
+
+    def test_duplicate_and_uppercase_digest_headers_are_rejected(self) -> None:
+        path = f"/v1/approved-runs/{self.run_id}"
+        for values in [("a" * 64, "a" * 64), ("A" * 64,)]:
+            conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+            conn.putrequest("DELETE", path)
+            conn.putheader("Authorization", f"Bearer {self.config.token}")
+            conn.putheader("Idempotency-Key", f"{self.run_id}:1")
+            for value in values: conn.putheader("X-Biogenius-Request-Digest", value)
+            conn.endheaders()
+            response = conn.getresponse()
+            self.assertEqual(response.status, 400)
+            response.read(); conn.close()
+        with closing(self.app._connect()) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM rpc_run").fetchone()[0], 0)
 
     def test_authenticated_status_is_bound_to_exact_run_and_revision(self) -> None:
         status_url = f"http://127.0.0.1:{self.server.server_port}/v1/approved-runs/{self.run_id}"

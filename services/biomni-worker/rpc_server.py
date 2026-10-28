@@ -66,6 +66,7 @@ def _isolation_argv(executor_path: str) -> list[str] | None:
     return [*_A1_UNSHARE_ARGV, sys.executable, executor_path]
 RUN_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)
 HASH_RE = re.compile(r"^[0-9a-f]{64}$", re.I)
+CANONICAL_HASH_RE = re.compile(r"[0-9a-f]{64}\Z")
 _PROCESS_LOCK = threading.Lock()
 _ACTIVE_PROCESSES: dict[str, subprocess.Popen] = {}
 _CANCELLED_KEYS: set[str] = set()
@@ -879,14 +880,25 @@ class RpcApplication:
         except Exception:
             raise RpcError(404, "scientific_artifact_unavailable") from None
 
-    def cancel(self, run_id: str, idempotency_key: str) -> tuple[int, dict[str, Any]]:
+    def cancel(self, run_id: str, idempotency_key: str, request_digest: str | None = None) -> tuple[int, dict[str, Any]]:
         self._parse_run_revision(run_id, idempotency_key)
+        if request_digest is not None and not CANONICAL_HASH_RE.fullmatch(request_digest):
+            raise RpcError(400, "invalid_request_digest")
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT status FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
+            row = db.execute("SELECT status,request_digest FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
             if row is None:
+                if request_digest is None:
+                    db.execute("ROLLBACK")
+                    raise RpcError(404, "execution_not_found")
+                now = time.time()
+                db.execute("INSERT INTO rpc_run VALUES (?, ?, 'cancelled', ?, 'execution_cancelled', ?, ?)",
+                           (idempotency_key, request_digest, json.dumps({"cleanupVerified": True}), now, now))
+                db.execute("COMMIT")
+                return 200, {"status": "cancelled", "cleanupVerified": True}
+            if request_digest is not None and not hmac.compare_digest(row["request_digest"], request_digest):
                 db.execute("ROLLBACK")
-                raise RpcError(404, "execution_not_found")
+                raise RpcError(409, "idempotency_payload_mismatch")
             if row["status"] == "completed":
                 db.execute("ROLLBACK")
                 raise RpcError(409, "execution_already_completed")
@@ -1062,8 +1074,12 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
             if len(parts) != 3 or parts[:2] != ["v1", "approved-runs"]:
                 self._send(404, {"error": "not_found"})
                 return
+            digests = self.headers.get_all("X-Biogenius-Request-Digest") or []
+            if len(digests) > 1 or (digests and not CANONICAL_HASH_RE.fullmatch(digests[0])):
+                self._send(400, {"error": "invalid_request_digest"})
+                return
             try:
-                status, result = app.cancel(parts[2], self.headers.get("Idempotency-Key", ""))
+                status, result = app.cancel(parts[2], self.headers.get("Idempotency-Key", ""), digests[0] if digests else None)
             except RpcError as error:
                 self._send(error.status, {"error": error.code})
                 return
