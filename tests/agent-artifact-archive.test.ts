@@ -583,6 +583,83 @@ describe("artifact archive route (negative cases)", () => {
 });
 
 describe("buildArtifactArchive (library-level)", () => {
+  it("reports client disconnect when ZIP generation fails after cancellation", async () => {
+    const fx = await makeOwner("owner-abort-generate-error");
+    const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const controller = new AbortController();
+    const generate = JSZip.prototype.generateAsync;
+    Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true,
+      value: () => { controller.abort(); return Promise.reject(new Error("compression failed")); },
+    });
+    try {
+      await assert.rejects(buildArtifactArchive(fx.ownerId, fx.runId, [art.id], controller.signal),
+        (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect");
+    } finally {
+      Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true, value: generate });
+    }
+  });
+
+  it("stops after generation when the request disconnects, before ZIP verification", async () => {
+    const fx = await makeOwner("owner-abort-generate");
+    const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const token = await createUserSession(fx.ownerId);
+    const controller = new AbortController();
+    const generate = JSZip.prototype.generateAsync;
+    const load = JSZip.loadAsync;
+    let loads = 0;
+    Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true,
+      value: function (this: JSZip, ...args: unknown[]) {
+        return Reflect.apply(generate, this, args).then((bytes: unknown) => { controller.abort(); return bytes; });
+      },
+    });
+    Object.defineProperty(JSZip, "loadAsync", { configurable: true, writable: true,
+      value: function (this: typeof JSZip, ...args: unknown[]) { loads++; return Reflect.apply(load, this, args); },
+    });
+    try {
+      const req = new Request(`http://localhost/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, {
+        headers: { cookie: `${SESSION_COOKIE}=${encodeURIComponent(token)}` }, signal: controller.signal,
+      });
+      const response = await GET(req, { params: Promise.resolve({ id: fx.runId }) });
+      assert.equal(response.status, 499);
+      assert.equal((await response.json()).error, "client_disconnect");
+      assert.equal(loads, 0);
+    } finally {
+      Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true, value: generate });
+      Object.defineProperty(JSZip, "loadAsync", { configurable: true, writable: true, value: load });
+    }
+  });
+
+  it("stops verifying entries when the request disconnects during decompression", async () => {
+    const fx = await makeOwner("owner-abort-verify");
+    const first = await addArtifact(fx, "a.txt", Buffer.from("a"));
+    const second = await addArtifact(fx, "b.txt", Buffer.from("b"));
+    const controller = new AbortController();
+    const load = JSZip.loadAsync;
+    let reads = 0;
+    Object.defineProperty(JSZip, "loadAsync", { configurable: true, writable: true,
+      value: async function (this: typeof JSZip, ...args: unknown[]) {
+        const zip: JSZip = await Reflect.apply(load, this, args);
+        for (const entry of Object.values(zip.files)) {
+          const extract = entry.async;
+          Object.defineProperty(entry, "async", { configurable: true, writable: true,
+            value: function (this: JSZip.JSZipObject, ...extractArgs: unknown[]) {
+              reads++;
+              return Reflect.apply(extract, this, extractArgs).then((bytes: unknown) => { controller.abort(); return bytes; });
+            },
+          });
+        }
+        return zip;
+      },
+    });
+    try {
+      await assert.rejects(buildArtifactArchive(fx.ownerId, fx.runId, [first.id, second.id], controller.signal),
+        (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect");
+      assert.equal(reads, 1);
+    } finally {
+      Object.defineProperty(JSZip, "loadAsync", { configurable: true, writable: true, value: load });
+    }
+  });
+
   it("fails the whole archive when any single artifact is missing", async () => {
     const fx = await makeOwner("owner-lib");
     const art = await addArtifact(fx, "a.txt", Buffer.from("a"));

@@ -213,6 +213,17 @@ function checkSignal(signal: AbortSignal | undefined): void {
   if (signal?.aborted) throw new ArchiveError("client_disconnect");
 }
 
+async function awaitConnected<T>(operation: Promise<T>, signal?: AbortSignal): Promise<T> {
+  try {
+    const value = await operation;
+    checkSignal(signal);
+    return value;
+  } catch (error) {
+    checkSignal(signal);
+    throw error;
+  }
+}
+
 /**
  * Resolve, verify and package the owned artifacts into a ZIP plus a manifest.
  *
@@ -243,7 +254,7 @@ export async function buildArtifactArchive(
 
     // Owner + project + run scoping through the owned run; null is a unified
     // "not found" for cross-owner, cross-project, cross-run and missing rows.
-    const artifact = await getOwnedArtifact(userId, runId, artifactId);
+    const artifact = await awaitConnected(getOwnedArtifact(userId, runId, artifactId), signal);
     if (!artifact) throw new ArchiveError("not_found");
 
     assertSafeDisplayName(artifact.name);
@@ -291,6 +302,7 @@ export async function buildArtifactArchive(
         sizeBytes: plan.artifact.sizeBytes,
       });
     } catch (error) {
+      checkSignal(signal);
       if (error instanceof ArtifactStorageError) {
         throw new ArchiveError(
           error.code === "integrity_mismatch"
@@ -302,6 +314,7 @@ export async function buildArtifactArchive(
       }
       throw new ArchiveError("storage_unavailable");
     }
+    checkSignal(signal);
 
     // Defense in depth: real bytes must match the recorded size and hash. The
     // storage layer already re-hashes; we re-check size here and re-hash again
@@ -337,14 +350,17 @@ export async function buildArtifactArchive(
   zip.file(ARCHIVE_MANIFEST_ENTRY, Buffer.from(manifest, "utf8"), { binary: true, date: new Date(0) });
 
   checkSignal(signal);
-  const zipBytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });
+  const zipBytes = await awaitConnected(
+    zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } }), signal,
+  );
 
   // Total compressed output must fit the archive budget, not just the payload.
   if (zipBytes.byteLength > MAX_ARCHIVE_ZIP_BYTES) throw new ArchiveError("too_large");
 
   // Post-generation verification: reload the archive and confirm entry count,
   // per-entry bytes + hash, and the uncompressed byte total match what we wrote.
-  await verifyArchive(zipBytes, entries, totalBytes, manifestBytes);
+  await verifyArchive(zipBytes, entries, totalBytes, manifestBytes, signal);
+  checkSignal(signal);
 
   return { zipBytes, entries, totalBytes };
 }
@@ -354,28 +370,34 @@ async function verifyArchive(
   entries: ArchiveEntryPlan[],
   expectedPayloadTotal: number,
   manifestBytes: number,
+  signal?: AbortSignal,
 ): Promise<void> {
+  checkSignal(signal);
   let reloaded: JSZip;
   try {
     reloaded = await JSZip.loadAsync(zipBytes);
   } catch {
+    checkSignal(signal);
     throw new ArchiveError("storage_unavailable");
   }
+  checkSignal(signal);
   const files = Object.keys(reloaded.files).filter((path) => !reloaded.files[path].dir);
   if (files.length !== entries.length + 1) throw new ArchiveError("storage_unavailable");
 
   let actualTotal = 0;
   for (const entry of entries) {
+    checkSignal(signal);
     const obj = reloaded.file(entry.safeEntry);
     if (!obj || obj.dir) throw new ArchiveError("storage_unavailable");
-    const content = await obj.async("uint8array");
+    const content = await awaitConnected(obj.async("uint8array"), signal);
     if (content.byteLength !== entry.sizeBytes) throw new ArchiveError("integrity");
     if (createHash("sha256").update(content).digest("hex") !== entry.sha256) throw new ArchiveError("integrity");
     actualTotal += content.byteLength;
   }
+  checkSignal(signal);
   const manifestObj = reloaded.file(ARCHIVE_MANIFEST_ENTRY);
   if (!manifestObj || manifestObj.dir) throw new ArchiveError("storage_unavailable");
-  const manifestContent = await manifestObj.async("uint8array");
+  const manifestContent = await awaitConnected(manifestObj.async("uint8array"), signal);
   if (manifestContent.byteLength !== manifestBytes) throw new ArchiveError("integrity");
   actualTotal += manifestContent.byteLength;
 
