@@ -223,7 +223,7 @@ describe("ClarificationCardView — SSR 状态渲染", () => {
   it("processing：保持禁用、不显示已提交、明确「处理中」", () => {
     const html = render(SAMPLE_CARD, { cardId: "cl_sample", status: "processing", submissionId: "sub-1" });
     assert.match(html, /data-clarification-status="processing"/);
-    assert.match(html, /回答已提交，正在处理/);
+    assert.match(html, /回答已接收，正在处理/);
     assert.doesNotMatch(html, />已提交</);
     assert.doesNotMatch(html, />提交</);
   });

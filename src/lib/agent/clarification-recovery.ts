@@ -220,7 +220,7 @@ export async function recoverClarificationIfComplete(input: {
     beforeMessageId: result.messageId,
   });
 
-  const completed = await completeClarificationSubmission({
+  await completeClarificationSubmission({
     messageId: record.messageId,
     expectedPayload: record.rawPayload,
     submissionId: input.submissionId,
@@ -238,11 +238,14 @@ export async function recoverClarificationIfComplete(input: {
   });
   const afterRecord = after.find((entry) => entry.card.id === input.cardId);
   if (!afterRecord) return { kind: "not_recoverable", reason: "card_not_found" };
-  if (afterRecord.record.status === "submitted" && afterRecord.record.submissionId === input.submissionId) {
+  const sameClaim = afterRecord.record.claimId === stored.claimId;
+  const sameOutcome = afterRecord.record.outcome?.reply === result.reply && JSON.stringify(afterRecord.record.outcome.cards) === JSON.stringify(result.cards);
+  if (sameClaim && sameOutcome && afterRecord.record.status === "submitted" && afterRecord.record.submissionId === input.submissionId && afterRecord.record.canonicalHash === input.canonicalHash) {
     return recoveredFromRecord(afterRecord, after);
   }
-  if (!completed) return { kind: "not_recoverable", reason: "cas_failed" };
-  return { kind: "recovered", reply: result.reply, cards: result.cards, state: toClarificationState(afterRecord, after.slice(after.indexOf(afterRecord) + 1)) };
+  // A completed CAS is not enough if the authoritative reread no longer
+  // confirms the same submitted answer (for example, concurrent replacement).
+  return { kind: "not_recoverable", reason: "cas_failed" };
 }
 
 /**

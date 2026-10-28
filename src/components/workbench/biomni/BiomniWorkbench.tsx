@@ -1100,9 +1100,12 @@ function ClarificationCardForm({
       </div>
 
       {status === "processing" && (
-        <div className="mb-2 flex items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
           <span className="h-1.5 w-1.5 flex-shrink-0 animate-pulse rounded-full bg-primary" />
-          回答已提交，正在处理…
+          回答已接收，正在处理…
+          {matchingState?.retrySubmission && (
+            <button type="button" disabled={disabled} onClick={() => onSubmit(matchingState.retrySubmission!)} className="rounded border border-border px-2 py-1 disabled:opacity-40">重试处理</button>
+          )}
         </div>
       )}
       {status === "superseded" && (
@@ -1149,7 +1152,7 @@ function ClarificationCardForm({
             </div>
           )}
 
-          {error && interactive && (
+          {error && (interactive || status === "processing") && (
             <p className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">{error}</p>
           )}
         </div>
@@ -1546,9 +1549,9 @@ function MessageRow({
   const { t } = useI18n();
   const isUser = message.role === "user";
   const clarificationCard = useMemo(() => clarificationCardFromCards(message.cards), [message.cards]);
-  // 错误只落在仍可提交（pending）的卡上，已提交/过期卡不显示提交错误。
+  // 处理中可显示失败，并允许同一已保存回答重试；已提交/过期卡不显示错误。
   const showClarificationError =
-    clarificationCard && clarificationUiStatus(message.clarificationState) === "pending"
+    clarificationCard && ["pending", "processing"].includes(clarificationUiStatus(message.clarificationState))
       ? clarificationError
       : null;
 
