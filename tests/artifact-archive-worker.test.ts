@@ -1,12 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { Worker } from "node:worker_threads";
 import JSZip from "jszip";
-import { createArchiveWorker } from "../src/lib/agent/runtime/artifact-archive";
 
 const workerPath = join(process.cwd(), "src/lib/agent/runtime/artifact-archive-worker.cjs");
 const bytes = Buffer.from("verified payload");
@@ -85,36 +86,59 @@ test("archive worker startup excludes parent environment and preloads", async ()
   const preloadPath = join(directory, "preload.cjs");
   const markerPath = join(directory, "preload-ran");
   const probePath = join(directory, "probe.cjs");
-  const originalOptions = process.env.NODE_OPTIONS;
-  const originalSecret = process.env.ARCHIVE_WORKER_TEST_SECRET;
-  const originalExecArgv = [...process.execArgv];
-  let worker: Worker | undefined;
-  let exit: Promise<number> | undefined;
-  let exited = false;
+  const driverPath = join(directory, "driver.mjs");
+  let child: ReturnType<typeof spawn> | undefined;
+  let closed: Promise<{ code: number | null; signal: NodeJS.Signals | null }> | undefined;
+  let done = false;
   try {
-    await writeFile(preloadPath, `require("node:fs").writeFileSync(${JSON.stringify(markerPath)}, "ran");`);
+    await writeFile(preloadPath, `const threads = require("node:worker_threads"); if (!threads.isMainThread && threads.workerData?.archiveEnvProbe) require("node:fs").writeFileSync(${JSON.stringify(markerPath)}, "ran");`);
     await writeFile(probePath, `require("node:worker_threads").parentPort.postMessage({ secret: process.env.ARCHIVE_WORKER_TEST_SECRET ?? null, options: process.env.NODE_OPTIONS ?? null, execArgv: process.execArgv, nodeEnv: process.env.NODE_ENV ?? null });`);
-    process.env.ARCHIVE_WORKER_TEST_SECRET = "must-not-propagate";
-    process.env.NODE_OPTIONS = `--require=${JSON.stringify(preloadPath)}`;
-    process.execArgv.push("--require", preloadPath);
-    worker = createArchiveWorker({}, probePath);
-    let failure: Error | undefined;
-    worker.on("error", (error) => { failure = error; });
-    exit = new Promise<number>((resolve) => worker!.once("exit", (code) => { exited = true; resolve(code); }));
-    const message = new Promise<any>((resolve) => worker!.once("message", resolve));
-    const result = await bounded(message, "worker environment probe");
-    const expectedNodeEnv = process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test" ? process.env.NODE_ENV : "production";
-    assert.deepEqual(result, { secret: null, options: null, execArgv: [], nodeEnv: expectedNodeEnv });
-    assert.equal(await bounded(exit, "probe exit"), 0);
-    if (failure) throw failure;
+    const archiveUrl = pathToFileURL(join(process.cwd(), "src/lib/agent/runtime/artifact-archive.ts")).href;
+    await writeFile(driverPath, `
+      const { Worker } = await import("node:worker_threads");
+      const fs = await import("node:fs/promises");
+      const control = new Worker(${JSON.stringify(probePath)}, { workerData: { archiveEnvProbe: true } });
+      await new Promise((resolve, reject) => { control.once("error", reject); control.once("exit", code => code === 0 ? resolve() : reject(new Error("control worker failed"))); });
+      if (await fs.readFile(${JSON.stringify(markerPath)}, "utf8") !== "ran") throw new Error("preload control failed");
+      await fs.unlink(${JSON.stringify(markerPath)});
+      const module = await import(${JSON.stringify(archiveUrl)});
+      const worker = module.createArchiveWorker({ archiveEnvProbe: true }, ${JSON.stringify(probePath)});
+      let result;
+      worker.on("message", value => { result = value; });
+      worker.on("error", error => { console.error(error); process.exitCode = 1; });
+      worker.on("exit", code => {
+        if (code !== 0) process.exitCode = 1;
+        console.log(JSON.stringify({ result, parentArgs: process.execArgv, parentOptions: process.env.NODE_OPTIONS }));
+      });
+    `);
+    const env = { ...process.env, NODE_ENV: "test", BIOGENIUS_TEST_MODE: "1",
+      DATABASE_URL: `file:${join(directory, "test.db").replaceAll("\\", "/")}`,
+      NODE_OPTIONS: `--require=${JSON.stringify(preloadPath)}`, ARCHIVE_WORKER_TEST_SECRET: "must-not-propagate" };
+    delete env.VERCEL;
+    delete env.VERCEL_ENV;
+    child = spawn(process.execPath, ["--require", preloadPath, "--import", "tsx", driverPath], { cwd: process.cwd(), env, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout!.setEncoding("utf8");
+    child.stderr!.setEncoding("utf8");
+    child.stdout!.on("data", (chunk: string) => { stdout += chunk; });
+    child.stderr!.on("data", (chunk: string) => { stderr += chunk; });
+    let spawnError: Error | undefined;
+    child.on("error", (error) => { spawnError = error; });
+    closed = new Promise((resolve) => child!.once("close", (code, signal) => { done = true; resolve({ code, signal }); }));
+    const status = await bounded(closed, "probe child exit");
+    if (spawnError) throw spawnError;
+    assert.equal(status.code, 0, stderr);
+    const observed = JSON.parse(stdout.trim());
+    assert.ok(observed.parentArgs.includes("--require"));
+    assert.ok(observed.parentArgs.includes(preloadPath));
+    assert.equal(observed.parentOptions, env.NODE_OPTIONS);
+    assert.deepEqual(observed.result, { secret: null, options: null, execArgv: [], nodeEnv: "test" });
     await assert.rejects(readFile(markerPath), (error: NodeJS.ErrnoException) => error.code === "ENOENT");
   } finally {
-    if (originalOptions === undefined) delete process.env.NODE_OPTIONS; else process.env.NODE_OPTIONS = originalOptions;
-    if (originalSecret === undefined) delete process.env.ARCHIVE_WORKER_TEST_SECRET; else process.env.ARCHIVE_WORKER_TEST_SECRET = originalSecret;
-    process.execArgv.splice(0, process.execArgv.length, ...originalExecArgv);
     try {
-      if (worker && !exited) await bounded(worker.terminate(), "probe termination");
-      if (exit) await bounded(exit, "probe cleanup exit");
+      if (child && !done) child.kill();
+      if (closed) await bounded(closed, "probe child cleanup");
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

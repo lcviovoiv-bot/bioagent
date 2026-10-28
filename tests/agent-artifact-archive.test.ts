@@ -667,6 +667,8 @@ describe("buildArtifactArchive (library-level)", () => {
     const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
     const token = await createUserSession(fx.ownerId);
     const controller = new AbortController();
+    const secondController = new AbortController();
+    let second: Promise<Response> | undefined;
     const postMessage = Worker.prototype.postMessage;
     const terminate = Worker.prototype.terminate;
     let entered!: () => void;
@@ -696,19 +698,23 @@ describe("buildArtifactArchive (library-level)", () => {
       await bounded(stage, "worker stage");
       controller.abort();
       await bounded(terminationStarted, "worker termination start");
-      const response = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      second = GET(new Request(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), { signal: secondController.signal }), {
         params: Promise.resolve({ id: fx.runId }),
       });
+      void second.catch(() => undefined);
+      const response = await bounded(second, "concurrent archive response");
       assert.equal(response.status, 503);
       assert.equal((await response.json()).error, "archive_busy");
       release();
       await bounded(assert.rejects(first, (error: unknown) => error instanceof ArchiveError && error.code === "client_disconnect"), "first archive exit");
     } finally {
       controller.abort();
+      secondController.abort();
       release();
       Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
       Object.defineProperty(Worker.prototype, "terminate", { configurable: true, writable: true, value: terminate });
       await bounded(first.catch(() => undefined), "first archive cleanup");
+      if (second) await bounded(second.catch(() => undefined), "second archive cleanup");
     }
   });
   it("rejects concurrent archives while retaining the slot until the worker exits", async () => {
@@ -716,6 +722,8 @@ describe("buildArtifactArchive (library-level)", () => {
     const art = await addArtifact(fx, "a.txt", Buffer.from("a"));
     const token = await createUserSession(fx.ownerId);
     const controller = new AbortController();
+    const secondController = new AbortController();
+    let second: Promise<Response> | undefined;
     const postMessage = Worker.prototype.postMessage;
     let entered!: () => void;
     const stage = new Promise<void>((resolve) => { entered = resolve; });
@@ -730,12 +738,22 @@ describe("buildArtifactArchive (library-level)", () => {
         stage,
         new Promise<never>((_, reject) => { stageTimer = setTimeout(() => reject(new Error("Timed out waiting for archive worker stage")), 5_000); }),
       ]);
-      const response = await GET(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), {
+      second = GET(new Request(request(`/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`, token), { signal: secondController.signal }), {
         params: Promise.resolve({ id: fx.runId }),
       });
+      void second.catch(() => undefined);
+      let responseTimer: ReturnType<typeof setTimeout> | undefined;
+      let response: Response;
+      try {
+        response = await Promise.race([
+          second,
+          new Promise<never>((_, reject) => { responseTimer = setTimeout(() => reject(new Error("Timed out waiting for concurrent archive")), 5_000); }),
+        ]);
+      } finally { if (responseTimer) clearTimeout(responseTimer); }
       assert.equal(response.status, 503);
       assert.equal((await response.json()).error, "archive_busy");
       controller.abort();
+      secondController.abort();
       let rejectionTimer: ReturnType<typeof setTimeout> | undefined;
       try {
         await Promise.race([
@@ -748,6 +766,7 @@ describe("buildArtifactArchive (library-level)", () => {
     } finally {
       if (stageTimer) clearTimeout(stageTimer);
       controller.abort();
+      secondController.abort();
       Object.defineProperty(Worker.prototype, "postMessage", { configurable: true, writable: true, value: postMessage });
       let cleanupTimer: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -757,6 +776,14 @@ describe("buildArtifactArchive (library-level)", () => {
         ]);
       } finally {
         if (cleanupTimer) clearTimeout(cleanupTimer);
+      }
+      if (second) {
+        let secondTimer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([second.catch(() => undefined), new Promise<never>((_, reject) => {
+            secondTimer = setTimeout(() => reject(new Error("Timed out waiting for concurrent archive cleanup")), 5_000);
+          })]);
+        } finally { if (secondTimer) clearTimeout(secondTimer); }
       }
     }
     const recovered = await buildArtifactArchive(fx.ownerId, fx.runId, [art.id]);
