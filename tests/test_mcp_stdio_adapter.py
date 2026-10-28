@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 from pathlib import Path
 import sys
@@ -47,6 +48,24 @@ class McpFixtureTests(unittest.TestCase):
     def test_no_arbitrary_configuration_entrypoint(self):
         with self.assertRaises(ValueError):
             asyncio.run(run_fixture_case("arbitrary-command"))
+
+    def test_oversized_response_is_rejected_without_returning_contents_or_replay(self):
+        result = self.run_case("oversized_result")
+        self.assertEqual(len(result["content"]), 0)
+        self.assertEqual(result["content"], [])
+        self.assertEqual(result["status"], "result_rejected")
+        self.assertEqual(result["calls_observed"], 1)
+        self.assertEqual(result["steps"], ["initialize", "tools/list", "tools/call"])
+
+    def test_serialized_content_limit_includes_json_overhead(self):
+        accepted = self.run_case("result_at_limit")
+        self.assertEqual(accepted["status"], "completed")
+        self.assertEqual(len(json.dumps(accepted["content"]).encode("utf-8")), 8192)
+        self.assertEqual(accepted["calls_observed"], 1)
+        rejected = self.run_case("result_over_limit")
+        self.assertEqual(rejected["status"], "result_rejected")
+        self.assertEqual(rejected["content"], [])
+        self.assertEqual(rejected["calls_observed"], 1)
 
 
 if __name__ == "__main__":

@@ -36,6 +36,13 @@ async def call_tool(name, arguments):
         os._exit(0)
     if case == "timeout":
         await asyncio.sleep(60)
+    if case == "oversized_result":
+        return [types.TextContent(type="text", text="x" * 16384)]
+    if case in {"result_at_limit", "result_over_limit"}:
+        target = 8192 if case == "result_at_limit" else 8193
+        empty_content = types.TextContent(type="text", text="")
+        overhead = len(json.dumps([empty_content.model_dump(mode="json")]).encode("utf-8"))
+        return [types.TextContent(type="text", text="x" * (target - overhead))]
     return [types.TextContent(type="text", text=arguments["value"]),
             types.TextContent(type="text", text="second content retained")]
 

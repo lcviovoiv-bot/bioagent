@@ -22,7 +22,8 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "mcp_stdio_server.py"
-CASES = frozenset({"success", "unknown_tool", "bad_arguments", "tool_error", "timeout", "disconnect"})
+CASES = frozenset({"success", "unknown_tool", "bad_arguments", "tool_error", "timeout", "disconnect",
+                   "oversized_result", "result_at_limit", "result_over_limit"})
 SCHEMA = {"type": "object", "properties": {"value": {"type": "string", "maxLength": 64}},
           "required": ["value"], "additionalProperties": False}
 
@@ -87,11 +88,15 @@ async def run_fixture_case(case: str = "success") -> dict:
                                 try:
                                     with anyio.fail_after(0.5 if case == "timeout" else 5):
                                         result = await session.call_tool(name, arguments)
-                                    contents = [item.model_dump(mode="json") for item in result.content]
+                                    candidate_contents = [item.model_dump(mode="json") for item in result.content]
                                     # Post-parse result bound, NOT a transport memory limit.
-                                    if len(json.dumps(contents).encode("utf-8")) > 8192:
-                                        raise RuntimeError("fixture result too large")
-                                    status = "tool_error" if result.isError else "completed"
+                                    if len(json.dumps(candidate_contents).encode("utf-8")) > 8192:
+                                        # The response arrived, but must not escape via the
+                                        # error path. This is not an unknown/disconnected call.
+                                        status = "result_rejected"
+                                    else:
+                                        contents = candidate_contents
+                                        status = "tool_error" if result.isError else "completed"
                                 except TimeoutError:
                                     status = "timeout_unknown"
             except Exception:
