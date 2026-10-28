@@ -1,0 +1,97 @@
+{
+  "success": [
+    {
+      "slug": "ui__upgrade_pro_monthly",
+      "nodes": 585,
+      "markers": [
+        "用量与账单",
+        "升级到 Pro",
+        "升级到Pro",
+        "按月",
+        "按年",
+        "添加付款方式",
+        "Update billing",
+        "Billing details",
+        "计划",
+        "免费",
+        "coupon",
+        "Have a coupon",
+        "查看价格",
+        "Billing",
+        "Invoice"
+      ],
+      "href": "https://biomni.phylo.bio/settings",
+      "dialogText": [
+        "升级到Pro 按月 $100 /月 按月计费 最超值 按年 $83.34 /月 $1,000/年 · 免费 2 个月 10倍于免费版的每日使用限额 更多并发会话容量 HPC作业优先访问 随时取消 取消 添加付款方式 Close"
+      ],
+      "empty": false
+    },
+    {
+      "slug": "ui__upgrade_pro_yearly",
+      "nodes": 585,
+      "markers": [
+        "用量与账单",
+        "升级到 Pro",
+        "升级到Pro",
+        "按月",
+        "按年",
+        "添加付款方式",
+        "Update billing",
+        "Billing details",
+        "计划",
+        "免费",
+        "coupon",
+        "Have a coupon",
+        "查看价格",
+        "Billing",
+        "Invoice"
+      ],
+      "href": "https://biomni.phylo.bio/settings",
+      "dialogText": [
+        "升级到Pro 按月 $100 /月 按月计费 最超值 按年 $83.34 /月 $1,000/年 · 免费 2 个月 10倍于免费版的每日使用限额 更多并发会话容量 HPC作业优先访问 随时取消 取消 添加付款方式 Close"
+      ],
+      "empty": false
+    },
+    {
+      "slug": "ui__billing_details_portal",
+      "nodes": 106,
+      "markers": [
+        "Stripe",
+        "Billing",
+        "Phylo"
+      ],
+      "href": "https://billing.stripe.com/p/session?secret=REDACTED",
+      "dialogText": [],
+      "empty": false
+    },
+    {
+      "slug": "ui__billing_usage",
+      "nodes": 518,
+      "markers": [
+        "用量与账单",
+        "升级到 Pro",
+        "Update billing",
+        "Billing details",
+        "计划",
+        "免费",
+        "coupon",
+        "Have a coupon",
+        "查看价格",
+        "Billing",
+        "Invoice"
+      ],
+      "href": "https://biomni.phylo.bio/settings",
+      "dialogText": [],
+      "empty": false
+    }
+  ],
+  "failed": [],
+  "notes": [
+    {
+      "final": {
+        "href": "https://biomni.phylo.bio/settings",
+        "nodes": 518
+      }
+    }
+  ]
+}

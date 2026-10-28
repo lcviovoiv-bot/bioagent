@@ -1,0 +1,422 @@
+{
+  "interesting": [
+    {
+      "label": "新建任务",
+      "tag": "BUTTON",
+      "x": 251,
+      "y": 151,
+      "w": 88,
+      "h": 24,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "Greeting Response Task 14h ago",
+      "tag": "DIV",
+      "x": 68,
+      "y": 385,
+      "w": 303,
+      "h": 32,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "Quick Tasks",
+      "tag": "BUTTON",
+      "x": 396,
+      "y": 18,
+      "w": 77,
+      "h": 20,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -11003,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -9234,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -8403,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -6635,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -6338,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -5493,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -5184,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -5059,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -4450,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -4157,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -3659,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -2922,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -1384,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": -153,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": false
+    },
+    {
+      "label": "从此处新建任务",
+      "tag": "BUTTON",
+      "x": 1057,
+      "y": 639,
+      "w": 122,
+      "h": 28,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "后续问题",
+      "tag": "BUTTON",
+      "x": 424,
+      "y": 700,
+      "w": 755,
+      "h": 28,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "在新任务中提问",
+      "tag": "BUTTON",
+      "x": 1101,
+      "y": 738,
+      "w": 28,
+      "h": 28,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "在新任务中提问",
+      "tag": "BUTTON",
+      "x": 1101,
+      "y": 771,
+      "w": 28,
+      "h": 28,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "在新任务中提问",
+      "tag": "BUTTON",
+      "x": 1101,
+      "y": 804,
+      "w": 28,
+      "h": 28,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "在新任务中提问",
+      "tag": "BUTTON",
+      "x": 1101,
+      "y": 837,
+      "w": 28,
+      "h": 28,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "Refresh results from storage",
+      "tag": "BUTTON",
+      "x": 1462,
+      "y": 104,
+      "w": 24,
+      "h": 24,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "List view",
+      "tag": "BUTTON",
+      "x": 1492,
+      "y": 106,
+      "w": 24,
+      "h": 20,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "Download",
+      "tag": "BUTTON",
+      "x": 1616,
+      "y": 104,
+      "w": 24,
+      "h": 24,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "Download file",
+      "tag": "BUTTON",
+      "x": 1632,
+      "y": 414,
+      "w": 20,
+      "h": 20,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "Download file",
+      "tag": "BUTTON",
+      "x": 1632,
+      "y": 446,
+      "w": 20,
+      "h": 20,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "Download file",
+      "tag": "BUTTON",
+      "x": 1632,
+      "y": 478,
+      "w": 20,
+      "h": 20,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "Download file",
+      "tag": "BUTTON",
+      "x": 1632,
+      "y": 510,
+      "w": 20,
+      "h": 20,
+      "vis": true,
+      "yIn": true
+    },
+    {
+      "label": "Download file",
+      "tag": "BUTTON",
+      "x": 1632,
+      "y": 542,
+      "w": 20,
+      "h": 20,
+      "vis": true,
+      "yIn": true
+    }
+  ],
+  "files": [
+    {
+      "label": "gsea_hallmark_reactome_results.csv",
+      "x": 881,
+      "y": -10393,
+      "w": 228,
+      "h": 24
+    },
+    {
+      "label": "gsea_hallmark_reactome_results.csv",
+      "x": 887,
+      "y": -10391,
+      "w": 200,
+      "h": 20
+    },
+    {
+      "label": "gsea_hallmark_all_sets.csv",
+      "x": 782,
+      "y": -10367,
+      "w": 228,
+      "h": 24
+    },
+    {
+      "label": "gsea_hallmark_all_sets.csv",
+      "x": 788,
+      "y": -10365,
+      "w": 200,
+      "h": 20
+    },
+    {
+      "label": "hpc_sarek_guide.md",
+      "x": 903,
+      "y": -1234,
+      "w": 156,
+      "h": 24
+    },
+    {
+      "label": "hpc_sarek_guide.md",
+      "x": 909,
+      "y": -1232,
+      "w": 128,
+      "h": 20
+    },
+    {
+      "label": "hpc_fetchngs_guide.md",
+      "x": 899,
+      "y": -772,
+      "w": 190,
+      "h": 24
+    },
+    {
+      "label": "hpc_fetchngs_guide.md",
+      "x": 905,
+      "y": -770,
+      "w": 162,
+      "h": 20
+    },
+    {
+      "label": "hpc_sarek_guide.md",
+      "x": 899,
+      "y": -707,
+      "w": 167,
+      "h": 24
+    },
+    {
+      "label": "hpc_sarek_guide.md",
+      "x": 905,
+      "y": -705,
+      "w": 139,
+      "h": 20
+    },
+    {
+      "label": "rnaseq_samplesheet.csv",
+      "x": 1258,
+      "y": 408,
+      "w": 428,
+      "h": 32
+    },
+    {
+      "label": "rnaseq_samplesheet.csv",
+      "x": 1306,
+      "y": 414,
+      "w": 320,
+      "h": 20
+    },
+    {
+      "label": "hpc_sarek_guide.md",
+      "x": 1258,
+      "y": 440,
+      "w": 428,
+      "h": 32
+    },
+    {
+      "label": "hpc_sarek_guide.md",
+      "x": 1306,
+      "y": 446,
+      "w": 320,
+      "h": 20
+    },
+    {
+      "label": "hpc_fetchngs_guide.md",
+      "x": 1258,
+      "y": 472,
+      "w": 428,
+      "h": 32
+    }
+  ],
+  "hasFollow": true
+}

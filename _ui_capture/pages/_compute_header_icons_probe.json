@@ -1,0 +1,114 @@
+{
+  "ok": true,
+  "computeText": "计算",
+  "computeRect": {
+    "x": 1277.71875,
+    "y": 425.328125,
+    "w": 28,
+    "h": 20
+  },
+  "rowTag": "DIV",
+  "rowClass": "flex items-center gap-1 min-w-0 flex-1 cursor-pointer",
+  "rowRect": {
+    "x": 1253.71875,
+    "y": 423.328125,
+    "w": 362.28125,
+    "h": 24
+  },
+  "icons": [
+    {
+      "tag": "svg",
+      "text": "",
+      "ariaLabel": "",
+      "title": "",
+      "role": "",
+      "hasSvg": true,
+      "dataState": null,
+      "ariaExpanded": null,
+      "ariaPressed": null,
+      "className": "",
+      "x": 1255,
+      "y": 428,
+      "w": 14,
+      "h": 14,
+      "cx": 1262,
+      "cy": 435
+    },
+    {
+      "tag": "BUTTON",
+      "text": "",
+      "ariaLabel": "",
+      "title": "",
+      "role": "",
+      "hasSvg": true,
+      "dataState": "closed",
+      "ariaExpanded": null,
+      "ariaPressed": null,
+      "className": "inline-flex items-center justify-center text-muted-foreground transition-colors hover:text-foreground data-[state=delaye",
+      "x": 1310,
+      "y": 427,
+      "w": 14,
+      "h": 14,
+      "cx": 1317,
+      "cy": 434
+    },
+    {
+      "tag": "svg",
+      "text": "",
+      "ariaLabel": "",
+      "title": "",
+      "role": "",
+      "hasSvg": true,
+      "dataState": null,
+      "ariaExpanded": null,
+      "ariaPressed": null,
+      "className": "",
+      "x": 1310,
+      "y": 427,
+      "w": 14,
+      "h": 14,
+      "cx": 1317,
+      "cy": 434
+    }
+  ],
+  "near": [
+    {
+      "tag": "svg",
+      "text": "",
+      "ariaLabel": "",
+      "title": "",
+      "x": 1255,
+      "y": 428,
+      "w": 14,
+      "h": 14,
+      "cx": 1262,
+      "cy": 435
+    },
+    {
+      "tag": "BUTTON",
+      "text": "",
+      "ariaLabel": "",
+      "title": "",
+      "x": 1310,
+      "y": 427,
+      "w": 14,
+      "h": 14,
+      "cx": 1317,
+      "cy": 434
+    },
+    {
+      "tag": "svg",
+      "text": "",
+      "ariaLabel": "",
+      "title": "",
+      "x": 1310,
+      "y": 427,
+      "w": 14,
+      "h": 14,
+      "cx": 1317,
+      "cy": 434
+    }
+  ],
+  "vw": 1680,
+  "vh": 1050
+}

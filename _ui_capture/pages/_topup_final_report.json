@@ -1,0 +1,176 @@
+﻿{
+    "success":  [
+                    {
+                        "slug":  "settings__profile",
+                        "nodes":  468,
+                        "realPath":  "/settings?section=profile",
+                        "kind":  "settings-tab"
+                    },
+                    {
+                        "slug":  "settings__personalization",
+                        "nodes":  482,
+                        "realPath":  "/settings?section=personalization",
+                        "kind":  "settings-tab"
+                    },
+                    {
+                        "slug":  "settings__team",
+                        "nodes":  405,
+                        "realPath":  "/settings?section=team",
+                        "kind":  "settings-tab"
+                    },
+                    {
+                        "slug":  "settings__connectors",
+                        "nodes":  451,
+                        "realPath":  "/settings?section=connectors",
+                        "kind":  "settings-tab"
+                    },
+                    {
+                        "slug":  "settings__integrations",
+                        "nodes":  492,
+                        "realPath":  "/settings?section=integrations",
+                        "kind":  "settings-tab"
+                    },
+                    {
+                        "slug":  "settings__privacy",
+                        "nodes":  409,
+                        "realPath":  "/settings?section=privacy",
+                        "kind":  "settings-tab"
+                    },
+                    {
+                        "slug":  "ui__cmdk",
+                        "nodes":  845,
+                        "realPath":  "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+                        "kind":  "overlay"
+                    },
+                    {
+                        "slug":  "ui__help",
+                        "nodes":  774,
+                        "realPath":  "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+                        "kind":  "overlay"
+                    },
+                    {
+                        "slug":  "ui__project_picker",
+                        "nodes":  801,
+                        "realPath":  "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+                        "kind":  "overlay"
+                    },
+                    {
+                        "slug":  "ui__share",
+                        "nodes":  818,
+                        "realPath":  "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+                        "kind":  "overlay"
+                    },
+                    {
+                        "slug":  "ui__transfer",
+                        "nodes":  777,
+                        "realPath":  "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+                        "kind":  "overlay"
+                    },
+                    {
+                        "slug":  "ui__layout",
+                        "nodes":  771,
+                        "realPath":  "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+                        "kind":  "overlay"
+                    },
+                    {
+                        "slug":  "ui__model_picker",
+                        "nodes":  772,
+                        "realPath":  "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+                        "kind":  "overlay"
+                    },
+                    {
+                        "slug":  "ui__file_preview",
+                        "nodes":  500,
+                        "realPath":  "/files?drive=project-drive\u0026projectId=proj_8c9b116ac5\u0026path=\u0026previewFile=airway_metadata.csv",
+                        "kind":  "overlay"
+                    },
+                    {
+                        "slug":  "ui__help_again",
+                        "nodes":  557,
+                        "realPath":  "/files?drive=project-drive\u0026projectId=proj_8c9b116ac5\u0026path=\u0026previewFile=airway_metadata.csv",
+                        "kind":  "overlay"
+                    },
+                    {
+                        "slug":  "ui__skills_rail",
+                        "nodes":  1962,
+                        "realPath":  "/skills",
+                        "kind":  "ui-state"
+                    },
+                    {
+                        "slug":  "skills__skill_30b65ae0dee54a929017fbc760aefe01",
+                        "nodes":  1442,
+                        "realPath":  "/skills/skill_30b65ae0dee54a929017fbc760aefe01",
+                        "kind":  "skill-detail"
+                    },
+                    {
+                        "slug":  "skills__skill_7e75edebba727a083edbcd1a1f58de11",
+                        "nodes":  1153,
+                        "realPath":  "/skills/skill_7e75edebba727a083edbcd1a1f58de11",
+                        "kind":  "skill-detail"
+                    },
+                    {
+                        "slug":  "skills__skill_3a9f742f9ccb071b1720a6c41dfdbb38",
+                        "nodes":  727,
+                        "realPath":  "/skills/skill_3a9f742f9ccb071b1720a6c41dfdbb38",
+                        "kind":  "skill-detail"
+                    },
+                    {
+                        "slug":  "skills__skill_57ac6963ab7d26bdd50823638a00473e",
+                        "nodes":  847,
+                        "realPath":  "/skills/skill_57ac6963ab7d26bdd50823638a00473e",
+                        "kind":  "skill-detail"
+                    },
+                    {
+                        "slug":  "skills__skill_99b62aa3fd5ef6688b599c2a76b92313",
+                        "nodes":  724,
+                        "realPath":  "/skills/skill_99b62aa3fd5ef6688b599c2a76b92313",
+                        "kind":  "skill-detail"
+                    },
+                    {
+                        "slug":  "projects__new",
+                        "nodes":  241,
+                        "realPath":  "/projects/new",
+                        "kind":  "route"
+                    },
+                    {
+                        "realPath":  "/files?drive=project-drive\u0026projectId=proj_8c9b116ac5\u0026path=",
+                        "kind":  "route",
+                        "slug":  "files",
+                        "nodes":  446
+                    },
+                    {
+                        "realPath":  "/skills/skill_b65a07539d1b4f5e8955b98c7aaca5fe",
+                        "kind":  "skill-detail",
+                        "slug":  "skills__skill_b65a07539d1b4f5e8955b98c7aaca5fe",
+                        "nodes":  474
+                    },
+                    {
+                        "menuItems":  [
+                                          "重命名",
+                                          "移动到项目",
+                                          "移动到分组",
+                                          "创建副本",
+                                          "删除"
+                                      ],
+                        "realPath":  "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+                        "kind":  "overlay",
+                        "slug":  "ui__task_menu",
+                        "nodes":  794
+                    }
+                ],
+    "failed":  [
+
+               ],
+    "skipped":  [
+                    {
+                        "slug":  "projects__new_submitted",
+                        "reason":  "not submitted; captured form page projects__new only"
+                    }
+                ],
+    "emptyRetries":  1,
+    "notes":  [
+                  "Bare /files redirects to /new; captured /files?drive=project-drive\u0026projectId=proj_8c9b116ac5\u0026path=",
+                  "ui__help_again captured while still on files preview URL after ui__file_preview",
+                  "Banned 404 paths not touched; skills.html not recaptured"
+              ]
+}

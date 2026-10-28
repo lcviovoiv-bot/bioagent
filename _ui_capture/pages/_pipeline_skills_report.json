@@ -1,0 +1,104 @@
+[
+  {
+    "slug": "pipelines__skill_from_analysis__overview",
+    "nodes": 764,
+    "tab": "overview",
+    "card": "从分析开始",
+    "retries": 0,
+    "ok": true,
+    "failReason": null,
+    "activeTab": "Overview",
+    "realPath": "/skills/skill_3b0f28f5e91e373bd891d0fcc1078bde",
+    "markerHits": [
+      "pipeline-from-analysis",
+      "Primary markdown",
+      "Nextflow",
+      "Turn this session"
+    ],
+    "bodySnippet": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 2d ago Explore a GEO dataset 2d ago Greeting Response Task 13h ago Greeting Response Request 13h ago REA private pkg dump 2d ago Data Ana"
+  },
+  {
+    "slug": "pipelines__skill_from_analysis__files",
+    "nodes": 1001,
+    "tab": "files",
+    "card": "从分析开始",
+    "retries": 0,
+    "ok": true,
+    "failReason": null,
+    "realPath": "/skills/skill_3b0f28f5e91e373bd891d0fcc1078bde",
+    "hasPrimary": false,
+    "hasSkillMd": true,
+    "hasScripts": true,
+    "bodySnippet": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 2d ago Explore a GEO dataset 2d ago Greeting Response Task 13h ago Greeting Response Request 13h ago REA private pkg dump 2d ago Data Analysis Complete Pipeline 2d ago What can Biomni help me with? 2d ago 云盘 上传 User u"
+  },
+  {
+    "slug": "pipelines__skill_reusable_modules__overview",
+    "nodes": 901,
+    "tab": "overview",
+    "card": "创建可复用模块",
+    "retries": 0,
+    "ok": true,
+    "failReason": null,
+    "activeTab": "Overview",
+    "realPath": "/skills/skill_a17672704d3aebe3732a6019c9abf454",
+    "markerHits": [
+      "pipeline-module",
+      "Primary markdown",
+      "module",
+      "Nextflow"
+    ],
+    "bodySnippet": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 2d ago Explore a GEO dataset 2d ago Greeting Response Task 13h ago Greeting Response Request 13h ago REA private pkg dump 2d ago Data Ana"
+  },
+  {
+    "slug": "pipelines__skill_reusable_modules__files",
+    "nodes": 1129,
+    "tab": "files",
+    "card": "创建可复用模块",
+    "retries": 0,
+    "ok": true,
+    "failReason": null,
+    "activeTab": "Overview",
+    "realPath": "/skills/skill_a17672704d3aebe3732a6019c9abf454",
+    "markerHits": [
+      "SKILL.md",
+      "scripts",
+      "Files"
+    ],
+    "bodySnippet": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 2d ago Explore a GEO dataset 2d ago Greeting Response Task 13h ago Greeting Response Request 13h ago REA private pkg dump 2d ago Data Ana"
+  },
+  {
+    "slug": "pipelines__skill_hpc_validate__overview",
+    "nodes": 1238,
+    "tab": "overview",
+    "card": "为 HPC 验证",
+    "retries": 0,
+    "ok": true,
+    "failReason": null,
+    "activeTab": "Overview",
+    "realPath": "/skills/skill_d4b0864d45f94e9f8e11e696a7908ea5",
+    "markerHits": [
+      "pipeline-hpc",
+      "Primary markdown",
+      "HPC",
+      "validate"
+    ],
+    "bodySnippet": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 2d ago Explore a GEO dataset 2d ago Greeting Response Task 13h ago Greeting Response Request 13h ago REA private pkg dump 2d ago Data Ana"
+  },
+  {
+    "slug": "pipelines__skill_hpc_validate__files",
+    "nodes": 1304,
+    "tab": "files",
+    "card": "为 HPC 验证",
+    "retries": 0,
+    "ok": true,
+    "failReason": null,
+    "activeTab": "Overview",
+    "realPath": "/skills/skill_d4b0864d45f94e9f8e11e696a7908ea5",
+    "markerHits": [
+      "SKILL.md",
+      "scripts",
+      "Files"
+    ],
+    "bodySnippet": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 2d ago Explore a GEO dataset 2d ago Greeting Response Task 13h ago Greeting Response Request 13h ago REA private pkg dump 2d ago Data Ana"
+  }
+]

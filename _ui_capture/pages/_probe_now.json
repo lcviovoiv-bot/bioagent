@@ -1,0 +1,573 @@
+{
+  "nodes": 6026,
+  "bodyLen": 3086,
+  "bodySample": "Target Atlas — Alzheimer's Disease 147 targets Target Atlas is in beta. Data are sourced and reviewed using AI agents, with expert input. Errors may remain. Help us improve by reporting issues to [REDACTED_EMAIL]. Column Weights 2×2 View 0 1 Disease: Ulcerative Colitis Crohn's Disease Lupus (SLE) Rheumatoid Arthritis Sjögren's Syndrome Multiple Sclerosis Heart Failure Dilated Cardiomyopathy Ischemic Heart Disease (MI/CAD) Chronic Kidney Disease Alzheimer's Disease ALS Frontotemporal Dementia Progressive Supranuclear Palsy Vascular Dementia Idiopathic Pulmonary Fibrosis COPD Colorectal Cancer Renal Cell Carcinoma PDAC Gastric Cancer Non-Small Cell Lung Cancer Protein Class: All Enzyme Unclassified protein Membrane receptor Ion channel Transporter Transcription factor Surface antigen Other cytosolic protein Epigenetic regulator Structural protein Secreted protein Target ▲ ▼ Weighted avg. ▲ ▼ TARGET PROPERTIES Surface ▲ ▼ Surface MS ▲ ▼ SM Tract. ▲ ▼ GENETICS GWAS ▲ ▼ ClinVar ▲ ▼ Gene burden ▲ ▼ Mendelian ▲ ▼ EXPRESSION AD Microglia % ▲ ▼ AD Neuron % ▲ ▼ AD Astro. % ▲ ▼ AD Oligo % ▲ ▼ AD Bulk ▲ ▼ AD Atlas DEG ▲ ▼ RNA DE ▲ ▼ AD Atlas CT ▲ ▼ AD Atlas Eff. ▲ ▼ AD Atlas Mic ▲ ▼ AD Atlas ",
+  "headings": [
+    "Target Atlas — Alzheimer's Disease",
+    "Column Weights",
+    "Details"
+  ],
+  "buttons": [
+    {
+      "text": "[REDACTED_EMAIL]",
+      "cx": 396,
+      "cy": 85,
+      "w": 103,
+      "h": 20
+    },
+    {
+      "text": "Column Weights",
+      "cx": 541,
+      "cy": 122,
+      "w": 236,
+      "h": 32
+    },
+    {
+      "text": "2×2 View",
+      "cx": 792,
+      "cy": 122,
+      "w": 236,
+      "h": 32
+    },
+    {
+      "text": "APP",
+      "cx": 23,
+      "cy": 344,
+      "w": 24,
+      "h": 20
+    },
+    {
+      "text": "PSEN1",
+      "cx": 29,
+      "cy": 369,
+      "w": 36,
+      "h": 20
+    },
+    {
+      "text": "PSEN2",
+      "cx": 30,
+      "cy": 394,
+      "w": 38,
+      "h": 20
+    },
+    {
+      "text": "APOE",
+      "cx": 27,
+      "cy": 419,
+      "w": 33,
+      "h": 20
+    },
+    {
+      "text": "SORL1",
+      "cx": 29,
+      "cy": 444,
+      "w": 36,
+      "h": 20
+    },
+    {
+      "text": "ABCA7",
+      "cx": 31,
+      "cy": 469,
+      "w": 40,
+      "h": 20
+    },
+    {
+      "text": "ADAM10",
+      "cx": 35,
+      "cy": 494,
+      "w": 48,
+      "h": 20
+    },
+    {
+      "text": "TREM2",
+      "cx": 31,
+      "cy": 519,
+      "w": 41,
+      "h": 20
+    },
+    {
+      "text": "CLU",
+      "cx": 23,
+      "cy": 544,
+      "w": 23,
+      "h": 20
+    },
+    {
+      "text": "ACE",
+      "cx": 23,
+      "cy": 569,
+      "w": 24,
+      "h": 20
+    },
+    {
+      "text": "GRN",
+      "cx": 24,
+      "cy": 594,
+      "w": 26,
+      "h": 20
+    },
+    {
+      "text": "CD33",
+      "cx": 27,
+      "cy": 619,
+      "w": 31,
+      "h": 20
+    },
+    {
+      "text": "APH1B",
+      "cx": 30,
+      "cy": 644,
+      "w": 37,
+      "h": 20
+    },
+    {
+      "text": "PLCG2",
+      "cx": 30,
+      "cy": 669,
+      "w": 38,
+      "h": 20
+    },
+    {
+      "text": "BIN1",
+      "cx": 23,
+      "cy": 694,
+      "w": 24,
+      "h": 20
+    },
+    {
+      "text": "MS4A6A",
+      "cx": 36,
+      "cy": 719,
+      "w": 50,
+      "h": 20
+    },
+    {
+      "text": "CTSB",
+      "cx": 27,
+      "cy": 744,
+      "w": 31,
+      "h": 20
+    },
+    {
+      "text": "ABCA1",
+      "cx": 30,
+      "cy": 769,
+      "w": 37,
+      "h": 20
+    },
+    {
+      "text": "PTK2B",
+      "cx": 30,
+      "cy": 794,
+      "w": 38,
+      "h": 20
+    },
+    {
+      "text": "CR1",
+      "cx": 21,
+      "cy": 819,
+      "w": 20,
+      "h": 20
+    },
+    {
+      "text": "PICALM",
+      "cx": 33,
+      "cy": 844,
+      "w": 45,
+      "h": 20
+    },
+    {
+      "text": "CD2AP",
+      "cx": 31,
+      "cy": 869,
+      "w": 40,
+      "h": 20
+    },
+    {
+      "text": "EPHA1",
+      "cx": 29,
+      "cy": 894,
+      "w": 37,
+      "h": 20
+    },
+    {
+      "text": "PILRA",
+      "cx": 28,
+      "cy": 919,
+      "w": 34,
+      "h": 20
+    },
+    {
+      "text": "MPO",
+      "cx": 25,
+      "cy": 944,
+      "w": 27,
+      "h": 20
+    },
+    {
+      "text": "ABI3",
+      "cx": 24,
+      "cy": 969,
+      "w": 27,
+      "h": 20
+    },
+    {
+      "text": "MAPT",
+      "cx": 28,
+      "cy": 994,
+      "w": 35,
+      "h": 20
+    },
+    {
+      "text": "CSF1R",
+      "cx": 29,
+      "cy": 1019,
+      "w": 35,
+      "h": 20
+    },
+    {
+      "text": "INPP5D",
+      "cx": 33,
+      "cy": 1044,
+      "w": 43,
+      "h": 20
+    },
+    {
+      "text": "FERMT2",
+      "cx": 35,
+      "cy": 1069,
+      "w": 48,
+      "h": 20
+    },
+    {
+      "text": "SHARPIN",
+      "cx": 37,
+      "cy": 1094,
+      "w": 53,
+      "h": 20
+    },
+    {
+      "text": "CTSH",
+      "cx": 27,
+      "cy": 1119,
+      "w": 32,
+      "h": 20
+    },
+    {
+      "text": "SLC24A4",
+      "cx": 37,
+      "cy": 1144,
+      "w": 53,
+      "h": 20
+    },
+    {
+      "text": "TMEM106B",
+      "cx": 43,
+      "cy": 1169,
+      "w": 64,
+      "h": 20
+    },
+    {
+      "text": "GRIN2B",
+      "cx": 33,
+      "cy": 1194,
+      "w": 43,
+      "h": 20
+    },
+    {
+      "text": "BCHE",
+      "cx": 27,
+      "cy": 1219,
+      "w": 33,
+      "h": 20
+    },
+    {
+      "text": "HFE",
+      "cx": 23,
+      "cy": 1244,
+      "w": 24,
+      "h": 20
+    },
+    {
+      "text": "GRIN1",
+      "cx": 27,
+      "cy": 1269,
+      "w": 33,
+      "h": 20
+    },
+    {
+      "text": "SIGMAR1",
+      "cx": 36,
+      "cy": 1294,
+      "w": 50,
+      "h": 20
+    },
+    {
+      "text": "CHRNA7",
+      "cx": 36,
+      "cy": 1319,
+      "w": 50,
+      "h": 20
+    },
+    {
+      "text": "GRIN2A",
+      "cx": 33,
+      "cy": 1344,
+      "w": 44,
+      "h": 20
+    },
+    {
+      "text": "ACHE",
+      "cx": 28,
+      "cy": 1369,
+      "w": 33,
+      "h": 20
+    },
+    {
+      "text": "PPARG",
+      "cx": 31,
+      "cy": 1394,
+      "w": 40,
+      "h": 20
+    },
+    {
+      "text": "BACE1",
+      "cx": 29,
+      "cy": 1419,
+      "w": 36,
+      "h": 20
+    },
+    {
+      "text": "AGER",
+      "cx": 27,
+      "cy": 1444,
+      "w": 33,
+      "h": 20
+    },
+    {
+      "text": "SPI1",
+      "cx": 22,
+      "cy": 1469,
+      "w": 22,
+      "h": 20
+    },
+    {
+      "text": "AGTR1",
+      "cx": 29,
+      "cy": 1494,
+      "w": 37,
+      "h": 20
+    },
+    {
+      "text": "TNF",
+      "cx": 23,
+      "cy": 1519,
+      "w": 24,
+      "h": 20
+    },
+    {
+      "text": "ABL1",
+      "cx": 25,
+      "cy": 1544,
+      "w": 28,
+      "h": 20
+    },
+    {
+      "text": "MTOR",
+      "cx": 28,
+      "cy": 1569,
+      "w": 35,
+      "h": 20
+    },
+    {
+      "text": "FLNA",
+      "cx": 27,
+      "cy": 1594,
+      "w": 32,
+      "h": 20
+    },
+    {
+      "text": "NCK2",
+      "cx": 27,
+      "cy": 1619,
+      "w": 32,
+      "h": 20
+    },
+    {
+      "text": "IL1B",
+      "cx": 22,
+      "cy": 1644,
+      "w": 22,
+      "h": 20
+    },
+    {
+      "text": "RASGEF1C",
+      "cx": 41,
+      "cy": 1669,
+      "w": 60,
+      "h": 20
+    },
+    {
+      "text": "CDK5",
+      "cx": 27,
+      "cy": 1694,
+      "w": 32,
+      "h": 20
+    },
+    {
+      "text": "TP53",
+      "cx": 26,
+      "cy": 1719,
+      "w": 30,
+      "h": 20
+    },
+    {
+      "text": "HMGCR",
+      "cx": 33,
+      "cy": 1744,
+      "w": 45,
+      "h": 20
+    },
+    {
+      "text": "TLR4",
+      "cx": 26,
+      "cy": 1769,
+      "w": 31,
+      "h": 20
+    },
+    {
+      "text": "ADRA2C",
+      "cx": 35,
+      "cy": 1794,
+      "w": 49,
+      "h": 20
+    },
+    {
+      "text": "HTR2C",
+      "cx": 31,
+      "cy": 1819,
+      "w": 40,
+      "h": 20
+    },
+    {
+      "text": "MEF2C",
+      "cx": 31,
+      "cy": 1844,
+      "w": 40,
+      "h": 20
+    },
+    {
+      "text": "PTGS2",
+      "cx": 30,
+      "cy": 1869,
+      "w": 38,
+      "h": 20
+    },
+    {
+      "text": "SLC6A2",
+      "cx": 34,
+      "cy": 1894,
+      "w": 45,
+      "h": 20
+    },
+    {
+      "text": "CDK5R1",
+      "cx": 33,
+      "cy": 1919,
+      "w": 44,
+      "h": 20
+    },
+    {
+      "text": "FYN",
+      "cx": 23,
+      "cy": 1944,
+      "w": 24,
+      "h": 20
+    },
+    {
+      "text": "BACE2",
+      "cx": 30,
+      "cy": 1969,
+      "w": 39,
+      "h": 20
+    },
+    {
+      "text": "GSK3B",
+      "cx": 31,
+      "cy": 1994,
+      "w": 39,
+      "h": 20
+    },
+    {
+      "text": "SORT1",
+      "cx": 29,
+      "cy": 2019,
+      "w": 36,
+      "h": 20
+    },
+    {
+      "text": "PRDX2",
+      "cx": 30,
+      "cy": 2044,
+      "w": 39,
+      "h": 20
+    },
+    {
+      "text": "SMPD1",
+      "cx": 30,
+      "cy": 2069,
+      "w": 38,
+      "h": 20
+    },
+    {
+      "text": "SCD",
+      "cx": 23,
+      "cy": 2094,
+      "w": 25,
+      "h": 20
+    },
+    {
+      "text": "SRC",
+      "cx": 23,
+      "cy": 2119,
+      "w": 24,
+      "h": 20
+    },
+    {
+      "text": "LPL",
+      "cx": 22,
+      "cy": 2144,
+      "w": 22,
+      "h": 20
+    },
+    {
+      "text": "OGG1",
+      "cx": 26,
+      "cy": 2169,
+      "w": 31,
+      "h": 20
+    },
+    {
+      "text": "SLC6A3",
+      "cx": 34,
+      "cy": 2194,
+      "w": 45,
+      "h": 20
+    },
+    {
+      "text": "ATP1A1",
+      "cx": 31,
+      "cy": 2219,
+      "w": 40,
+      "h": 20
+    },
+    {
+      "text": "ATP6V1B2",
+      "cx": 40,
+      "cy": 2244,
+      "w": 58,
+      "h": 20
+    }
+  ],
+  "openDetails": []
+}

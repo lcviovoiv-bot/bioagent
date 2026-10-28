@@ -1,0 +1,140 @@
+{
+  "success": [
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__target_profile__iframe",
+      "nodes": 1332,
+      "hash": "0f3df3647f2c",
+      "headings": [
+        "Parkinson's Disease Therapeutic Target Prioritization",
+        "Details",
+        "Column Weights"
+      ],
+      "markers": [
+        "Parkinson",
+        "Target",
+        "T2T",
+        "Disease",
+        "Gene",
+        "Evidence",
+        "Rank",
+        "Score",
+        "Therapies",
+        "Details",
+        "Dashboard",
+        "Swap axes",
+        "TMEM175",
+        "Column",
+        "Weight"
+      ],
+      "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights Dashboard Target Selection: All Top 59 Top 21 Pathway: All Endolyso"
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__target_profile",
+      "nodes": 596,
+      "hash": "7c0361221817",
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "Therapies"
+      ],
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 11m ago MJFF T2T Parkinson's Atlas 12m ago MJFF T2T Parkinson's Atlas 15m ago MJF"
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons",
+      "nodes": 595,
+      "hash": "1494a94fd001",
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "Therapies"
+      ],
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 11m ago MJFF T2T Parkinson's Atlas 12m ago MJFF T2T Parkinson's Atlas 15m ago MJF"
+    },
+    {
+      "slug": "ui__app_target_atlas__iframe",
+      "nodes": 6026,
+      "hash": "b352fb7a3516",
+      "headings": [
+        "Target Atlas — Alzheimer's Disease",
+        "Column Weights",
+        "Details"
+      ],
+      "markers": [
+        "Atlas",
+        "Target",
+        "2×2",
+        "Disease",
+        "Gene",
+        "Details",
+        "Alzheimer",
+        "APP",
+        "Column",
+        "Weight"
+      ],
+      "bodySample": "Target Atlas — Alzheimer's Disease 147 targets Target Atlas is in beta. Data are sourced and reviewed using AI agents, with expert input. Errors may remain. Help us improve by reporting issues to [REDACTED_EMAIL]. Colum"
+    },
+    {
+      "slug": "ui__app_target_atlas",
+      "nodes": 595,
+      "hash": "3b395e08a57f",
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "disease",
+        "Alzheimer"
+      ],
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 12m ago MJFF T2T Parkinson's Atlas 12m ago MJFF T2T Parkinson's Atlas 16m ago MJF"
+    }
+  ],
+  "notes": [
+    {
+      "mjffProfile": {
+        "headings": [
+          "Parkinson's Disease Therapeutic Target Prioritization",
+          "Details",
+          "Column Weights"
+        ],
+        "markers": [
+          "Parkinson",
+          "Target",
+          "T2T",
+          "Disease",
+          "Gene",
+          "Evidence",
+          "Rank",
+          "Score",
+          "Therapies",
+          "Details",
+          "Dashboard",
+          "Swap axes",
+          "TMEM175",
+          "Column",
+          "Weight"
+        ],
+        "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights Dashboard Target Selection: All Top 59 Top 21 Pathway: All Endolysosome Inflammation Mitochondrial Protein Aggregation Unknown/Other Genetic Variant: All Causal Gene Risk Gene None N/A Drug Class: All Enzyme Epigenetic GPCR Ion Channel Kinase Liga",
+        "hash": "0f3df3647f2c"
+      }
+    }
+  ]
+}

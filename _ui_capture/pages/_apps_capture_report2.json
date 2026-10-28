@@ -1,0 +1,357 @@
+{
+  "success": [
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons",
+      "nodes": 598,
+      "empty": false,
+      "loading": false,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "Targets",
+        "T2T",
+        "beta",
+        "Explore",
+        "2×2",
+        "Filter",
+        "re-rank",
+        "Welcome",
+        "profile",
+        "evidence",
+        "Parkinson's",
+        "Therapies"
+      ],
+      "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_ccfd07a87353",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 1m ago MJFF T2T Parkinson's Atlas 1m ago MJFF T2T Parkinson's Atlas 5m ago MJFF T2T Parkinson's Atlas 5m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Greeting Response Task 4d ago Greeting Response Request 4d ago REA private pkg dump 6d ago Data Analysis Complete Pipeline 6d ago What can Biomni help me with? 1w ago 云盘 上传 User"
+    },
+    {
+      "slug": "ui__app_target_atlas",
+      "nodes": 652,
+      "empty": false,
+      "loading": false,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "Explore",
+        "2×2",
+        "Filter",
+        "re-rank",
+        "disease",
+        "Welcome",
+        "profile",
+        "evidence",
+        "Parkinson's"
+      ],
+      "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_c33878a2075a",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 1m ago MJFF T2T Parkinson's Atlas 1m ago MJFF T2T Parkinson's Atlas 5m ago MJFF T2T Parkinson's Atlas 5m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Greeting Response Task 4d ago Greeting Response Request 4d ago REA private pkg dump 6d ago Data Analysis Complete Pipeline 6d ago What can Biomni help me with? 1w ago 云盘 上传 User"
+    }
+  ],
+  "failed": [],
+  "notes": [
+    {
+      "key": "target",
+      "diseaseMenu": []
+    }
+  ],
+  "probes": [
+    {
+      "key": "mjff",
+      "probe": {
+        "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_ccfd07a87353",
+        "nodeCount": 598,
+        "loading": false,
+        "hasWelcome": true,
+        "bodyTail": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 1m ago MJFF T2T Parkinson's Atlas 1m ago MJFF T2T Parkinson's Atlas 5m ago MJFF T2T Parkinson's Atlas 5m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Greeting Response Task 4d ago Greeting Response Request 4d ago REA private pkg dump 6d ago Data Analysis Complete Pipeline 6d ago What can Biomni help me with? 1w ago 云盘 上传 User uploads Published results New airway_metadata.csv 6d ago airway_rawcounts.csv 6d ago Quick Tasks / Untitled Session 分享 Transfer 布局 Welcome to the MJFF Targets to Therapies (T2T) Parkinson's Atlas. You can: Filter and re-rank: filter and sort any evidence column, or adjust column weights to change what counts most. Compare in 2×2 View: plot any two evidence fields across all targets. Open a target: see the evidence behind its rank, then its full profile. Ask Biomni: chat about any profile, or upload your own data and ask Biomni to add or modify columns, or update profiles. Biomni can see the app you’re viewing. Changes stay in this session. Biomni runs on cloud machines — feel free to switch tasks or close the page, it'll keep working 问我任何问题... 自动 Max MJFF T2T Parkinson's Atlas Parkinson's Disease Therapeutic Target Prioritization | Michael J. Fox Foundation",
+        "buttons": [
+          {
+            "text": "Quick Tasks",
+            "tag": "BUTTON",
+            "role": null,
+            "ariaSelected": null,
+            "dataState": null,
+            "cx": 434,
+            "cy": 28,
+            "x": 396,
+            "y": 18,
+            "w": 77,
+            "h": 20
+          },
+          {
+            "text": "分享",
+            "tag": "BUTTON",
+            "role": null,
+            "ariaSelected": null,
+            "dataState": "closed",
+            "cx": 640,
+            "cy": 28,
+            "x": 605,
+            "y": 10,
+            "w": 70,
+            "h": 36
+          },
+          {
+            "text": "Transfer",
+            "tag": "BUTTON",
+            "role": null,
+            "ariaSelected": null,
+            "dataState": "closed",
+            "cx": 727,
+            "cy": 28,
+            "x": 681,
+            "y": 10,
+            "w": 92,
+            "h": 36
+          },
+          {
+            "text": "布局",
+            "tag": "BUTTON",
+            "role": null,
+            "ariaSelected": null,
+            "dataState": "closed",
+            "cx": 814,
+            "cy": 28,
+            "x": 779,
+            "y": 10,
+            "w": 70,
+            "h": 36
+          },
+          {
+            "text": "Max",
+            "tag": "BUTTON",
+            "role": null,
+            "ariaSelected": null,
+            "dataState": "closed",
+            "cx": 755,
+            "cy": 1003,
+            "x": 723,
+            "y": 989,
+            "w": 65,
+            "h": 28
+          }
+        ],
+        "embeds": [
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "mb-1",
+            "src": null,
+            "x": 68,
+            "y": 187,
+            "w": 293,
+            "h": 98
+          },
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-wor",
+            "src": null,
+            "x": 424,
+            "y": 92,
+            "w": 399,
+            "h": 298
+          },
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "px-8 ",
+            "src": null,
+            "x": 380,
+            "y": 885,
+            "w": 497,
+            "h": 163
+          },
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "flex items-start gap-2 text-[13px] text-muted-foreground pb-1.5 px-4",
+            "src": null,
+            "x": 412,
+            "y": 885,
+            "w": 433,
+            "h": 45
+          },
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "hidden shrink-0 sm:inline-flex",
+            "src": null,
+            "x": 715,
+            "y": 983,
+            "w": 81,
+            "h": 40
+          },
+          {
+            "tag": "IFRAME",
+            "id": "",
+            "cls": "w-full h-full border-0 bg-white",
+            "src": "blob:https://biomni.phylo.bio/a68dbc18-93d3-41df-abc0-61757fc6fc1c",
+            "x": 886,
+            "y": 134,
+            "w": 794,
+            "h": 916
+          }
+        ],
+        "titles": []
+      }
+    },
+    {
+      "key": "target",
+      "probe": {
+        "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_c33878a2075a",
+        "nodeCount": 652,
+        "loading": false,
+        "hasWelcome": true,
+        "bodyTail": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 1m ago MJFF T2T Parkinson's Atlas 1m ago MJFF T2T Parkinson's Atlas 5m ago MJFF T2T Parkinson's Atlas 5m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Greeting Response Task 4d ago Greeting Response Request 4d ago REA private pkg dump 6d ago Data Analysis Complete Pipeline 6d ago What can Biomni help me with? 1w ago 云盘 上传 User uploads Published results New airway_metadata.csv 6d ago airway_rawcounts.csv 6d ago Quick Tasks / Untitled Session 分享 Transfer 布局 Welcome to Target Atlas (beta): Pick a disease from the disease menu, then: Filter and re-rank: filter and sort any evidence column, or adjust column weights to change what counts most. Compare in 2×2 View: plot any two evidence fields across all targets. Open a target: see the evidence behind its score, then its full profile. Ask Biomni: chat about any profile, or upload your own data and ask Biomni to add or modify columns, or update profiles. Biomni can see the app you’re viewing. Changes stay in this session. Customize your output format, coding language, theme and more in Personalization settings 问我任何问题... 自动 Max Target Atlas (beta) index",
+        "buttons": [
+          {
+            "text": "Quick Tasks",
+            "tag": "BUTTON",
+            "role": null,
+            "ariaSelected": null,
+            "dataState": null,
+            "cx": 434,
+            "cy": 28,
+            "x": 396,
+            "y": 18,
+            "w": 77,
+            "h": 20
+          },
+          {
+            "text": "分享",
+            "tag": "BUTTON",
+            "role": null,
+            "ariaSelected": null,
+            "dataState": "closed",
+            "cx": 640,
+            "cy": 28,
+            "x": 605,
+            "y": 10,
+            "w": 70,
+            "h": 36
+          },
+          {
+            "text": "Transfer",
+            "tag": "BUTTON",
+            "role": null,
+            "ariaSelected": null,
+            "dataState": "closed",
+            "cx": 727,
+            "cy": 28,
+            "x": 681,
+            "y": 10,
+            "w": 92,
+            "h": 36
+          },
+          {
+            "text": "布局",
+            "tag": "BUTTON",
+            "role": null,
+            "ariaSelected": null,
+            "dataState": "closed",
+            "cx": 814,
+            "cy": 28,
+            "x": 779,
+            "y": 10,
+            "w": 70,
+            "h": 36
+          },
+          {
+            "text": "Personalization settings",
+            "tag": "A",
+            "role": null,
+            "ariaSelected": null,
+            "dataState": null,
+            "cx": 567,
+            "cy": 914,
+            "x": 497,
+            "y": 903,
+            "w": 141,
+            "h": 22
+          },
+          {
+            "text": "Max",
+            "tag": "BUTTON",
+            "role": null,
+            "ariaSelected": null,
+            "dataState": "closed",
+            "cx": 755,
+            "cy": 1003,
+            "x": 723,
+            "y": 989,
+            "w": 65,
+            "h": 28
+          }
+        ],
+        "embeds": [
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "mb-1",
+            "src": null,
+            "x": 68,
+            "y": 187,
+            "w": 293,
+            "h": 98
+          },
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-wor",
+            "src": null,
+            "x": 424,
+            "y": 92,
+            "w": 399,
+            "h": 298
+          },
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "px-8 ",
+            "src": null,
+            "x": 380,
+            "y": 885,
+            "w": 497,
+            "h": 163
+          },
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "flex items-start gap-2 text-[13px] text-muted-foreground pb-1.5 px-4",
+            "src": null,
+            "x": 412,
+            "y": 885,
+            "w": 433,
+            "h": 45
+          },
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "hidden shrink-0 sm:inline-flex",
+            "src": null,
+            "x": 715,
+            "y": 983,
+            "w": 81,
+            "h": 40
+          },
+          {
+            "tag": "IFRAME",
+            "id": "",
+            "cls": "w-full h-full border-0 bg-white",
+            "src": "blob:https://biomni.phylo.bio/50af0352-cb85-4d4f-b263-80b167155b3d",
+            "x": 886,
+            "y": 134,
+            "w": 794,
+            "h": 916
+          }
+        ],
+        "titles": []
+      }
+    }
+  ]
+}

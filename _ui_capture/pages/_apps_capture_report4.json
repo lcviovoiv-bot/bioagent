@@ -1,0 +1,739 @@
+{
+  "success": [
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons",
+      "nodes": 614,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "Therapies"
+      ],
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 4m ago MJFF T2T Parkinson's Atlas 4m ago MJFF T2T Parkinson's Atlas 8m ago MJFF T2T Parkinson's Atlas 8m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Greeting Response Task 4d ago Greeting Response Request 4d ago REA private pk",
+      "buttons": []
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__iframe",
+      "nodes": 6507,
+      "markers": [
+        "Parkinson",
+        "Target",
+        "T2T",
+        "2×2",
+        "Disease",
+        "Gene",
+        "Variant",
+        "Evidence",
+        "Rank",
+        "Score",
+        "Therapies",
+        "Targets",
+        "Weight",
+        "Column"
+      ],
+      "headings": [
+        "Parkinson's Disease Therapeutic Target Prioritization",
+        "Column Weights"
+      ],
+      "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights 2×2 View T2T 0 1 Biomni Agent 0 1 Target Selection: All Top 59 Top 21 Pathway: All Endolysosome Inflammation Mitochondrial Protein Aggregation Unknown/Other Genetic Variant: All Causal Gene Risk Gene None N/A Drug Class: All Enzyme Epigenetic GPCR",
+      "buttons": [
+        "Targets to Therapies (T2T)",
+        "Column Weights",
+        "2×2 View",
+        "TMEM175",
+        "OGA",
+        "NOD2",
+        "USP30",
+        "STING1",
+        "ATP13A2",
+        "MCOLN1",
+        "TLR2",
+        "GPNMB",
+        "GCG",
+        "MAPT",
+        "PARP1"
+      ]
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__targets_to_therapies_t2t",
+      "nodes": 614,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "Therapies"
+      ],
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 4m ago MJFF T2T Parkinson's Atlas 4m ago MJFF T2T Parkinson's Atlas 8m ago MJFF T2T Parkinson's Atlas 8m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Greeting Response Task 4d ago Greeting Response Request 4d ago REA private pk",
+      "buttons": []
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__targets_to_therapies_t2t__iframe",
+      "nodes": 6507,
+      "markers": [
+        "Parkinson",
+        "Target",
+        "T2T",
+        "2×2",
+        "Disease",
+        "Gene",
+        "Variant",
+        "Evidence",
+        "Rank",
+        "Score",
+        "Therapies",
+        "Targets",
+        "Weight",
+        "Column"
+      ],
+      "headings": [
+        "Parkinson's Disease Therapeutic Target Prioritization",
+        "Column Weights"
+      ],
+      "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights 2×2 View T2T 0 1 Biomni Agent 0 1 Target Selection: All Top 59 Top 21 Pathway: All Endolysosome Inflammation Mitochondrial Protein Aggregation Unknown/Other Genetic Variant: All Causal Gene Risk Gene None N/A Drug Class: All Enzyme Epigenetic GPCR",
+      "buttons": [
+        "Targets to Therapies (T2T)",
+        "Column Weights",
+        "2×2 View",
+        "TMEM175",
+        "OGA",
+        "NOD2",
+        "USP30",
+        "STING1",
+        "ATP13A2",
+        "MCOLN1",
+        "TLR2",
+        "GPNMB",
+        "GCG",
+        "MAPT",
+        "PARP1"
+      ]
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__column_weights",
+      "nodes": 617,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "Therapies"
+      ],
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 4m ago MJFF T2T Parkinson's Atlas 4m ago MJFF T2T Parkinson's Atlas 8m ago MJFF T2T Parkinson's Atlas 8m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Greeting Response Task 4d ago Greeting Response Request 4d ago REA private pk",
+      "buttons": []
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__column_weights__iframe",
+      "nodes": 6507,
+      "markers": [
+        "Parkinson",
+        "Target",
+        "T2T",
+        "2×2",
+        "Disease",
+        "Gene",
+        "Variant",
+        "Evidence",
+        "Rank",
+        "Score",
+        "Therapies",
+        "Targets",
+        "Weight",
+        "Column"
+      ],
+      "headings": [
+        "Parkinson's Disease Therapeutic Target Prioritization",
+        "Column Weights"
+      ],
+      "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights 2×2 View T2T 0 1 Biomni Agent 0 1 Target Selection: All Top 59 Top 21 Pathway: All Endolysosome Inflammation Mitochondrial Protein Aggregation Unknown/Other Genetic Variant: All Causal Gene Risk Gene None N/A Drug Class: All Enzyme Epigenetic GPCR",
+      "buttons": [
+        "Targets to Therapies (T2T)",
+        "Column Weights",
+        "2×2 View",
+        "TMEM175",
+        "OGA",
+        "NOD2",
+        "USP30",
+        "STING1",
+        "ATP13A2",
+        "MCOLN1",
+        "TLR2",
+        "GPNMB",
+        "GCG",
+        "MAPT",
+        "PARP1"
+      ]
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__2_2_view",
+      "nodes": 621,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "Therapies"
+      ],
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 4m ago MJFF T2T Parkinson's Atlas 4m ago MJFF T2T Parkinson's Atlas 8m ago MJFF T2T Parkinson's Atlas 8m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Greeting Response Task 4d ago Greeting Response Request 4d ago REA private pk",
+      "buttons": []
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__2_2_view__iframe",
+      "nodes": 6507,
+      "markers": [
+        "Parkinson",
+        "Target",
+        "T2T",
+        "2×2",
+        "Disease",
+        "Gene",
+        "Variant",
+        "Evidence",
+        "Rank",
+        "Score",
+        "Therapies",
+        "Targets",
+        "Weight",
+        "Column"
+      ],
+      "headings": [
+        "Parkinson's Disease Therapeutic Target Prioritization",
+        "Column Weights"
+      ],
+      "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights 2×2 View T2T 0 1 Biomni Agent 0 1 Target Selection: All Top 59 Top 21 Pathway: All Endolysosome Inflammation Mitochondrial Protein Aggregation Unknown/Other Genetic Variant: All Causal Gene Risk Gene None N/A Drug Class: All Enzyme Epigenetic GPCR",
+      "buttons": [
+        "Targets to Therapies (T2T)",
+        "Column Weights",
+        "2×2 View",
+        "TMEM175",
+        "OGA",
+        "NOD2",
+        "USP30",
+        "STING1",
+        "ATP13A2",
+        "MCOLN1",
+        "TLR2",
+        "GPNMB",
+        "GCG",
+        "MAPT",
+        "PARP1"
+      ]
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__equal_weights",
+      "nodes": 615,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "Therapies",
+        "Resources"
+      ],
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 4m ago MJFF T2T Parkinson's Atlas 4m ago MJFF T2T Parkinson's Atlas 8m ago MJFF T2T Parkinson's Atlas 8m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Greeting Response Task 4d ago Greeting Response Request 4d ago REA private pk",
+      "buttons": []
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__equal_weights__iframe",
+      "nodes": 6507,
+      "markers": [
+        "Parkinson",
+        "Target",
+        "T2T",
+        "2×2",
+        "Disease",
+        "Gene",
+        "Variant",
+        "Evidence",
+        "Rank",
+        "Score",
+        "Therapies",
+        "Targets",
+        "Weight",
+        "Column"
+      ],
+      "headings": [
+        "Parkinson's Disease Therapeutic Target Prioritization",
+        "Column Weights"
+      ],
+      "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights 2×2 View T2T 0 1 Biomni Agent 0 1 Target Selection: All Top 59 Top 21 Pathway: All Endolysosome Inflammation Mitochondrial Protein Aggregation Unknown/Other Genetic Variant: All Causal Gene Risk Gene None N/A Drug Class: All Enzyme Epigenetic GPCR",
+      "buttons": [
+        "Targets to Therapies (T2T)",
+        "Column Weights",
+        "2×2 View",
+        "TMEM175",
+        "OGA",
+        "NOD2",
+        "USP30",
+        "STING1",
+        "ATP13A2",
+        "MCOLN1",
+        "TLR2",
+        "GPNMB",
+        "GCG",
+        "MAPT",
+        "PARP1"
+      ]
+    },
+    {
+      "slug": "ui__app_target_atlas",
+      "nodes": 600,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "disease"
+      ],
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 5m ago MJFF T2T Parkinson's Atlas 6m ago MJFF T2T Parkinson's Atlas 9m ago MJFF T2T Parkinson's Atlas 10m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Greeting Response Task 4d ago Greeting Response Request 4d ago REA private p",
+      "buttons": []
+    },
+    {
+      "slug": "ui__app_target_atlas__iframe",
+      "nodes": 865,
+      "markers": [
+        "Atlas",
+        "Target",
+        "Filter",
+        "Loading"
+      ],
+      "headings": [
+        "Target Atlas"
+      ],
+      "bodySample": "/* Shared shell faces match the loaded Target Atlas pages. */ @font-face { font-family: \"DieGrotesk\"; src: url(\"https://files-prod-0.s3.us-west-2.amazonaws.com/orgs/41ef6a6c-033e-47b4-9458-905e8e3f3754/users/cb348e7e-32db-439a-8495-9a1f4229f579/results/projects/proj_8c9b116ac5/sessions/sess_c33878a2075a/app/source/public/fonts/DieGrotesk-Regular.otf?response-content-disposition=attachment%3B%20fil",
+      "buttons": []
+    }
+  ],
+  "failed": [],
+  "notes": [
+    {
+      "key": "mjff",
+      "iframeButtons": [
+        {
+          "text": "Targets to Therapies (T2T)",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 444,
+          "cy": 66,
+          "x": 366,
+          "y": 55,
+          "w": 157,
+          "h": 22
+        },
+        {
+          "text": "Column Weights",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 355,
+          "cy": 106,
+          "x": 280,
+          "y": 90,
+          "w": 150,
+          "h": 32
+        },
+        {
+          "text": "2×2 View",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 501,
+          "cy": 106,
+          "x": 440,
+          "y": 90,
+          "w": 122,
+          "h": 32
+        },
+        {
+          "text": "TMEM175",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 409,
+          "x": 12,
+          "y": 399,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "OGA",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 435,
+          "x": 12,
+          "y": 425,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "NOD2",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 461,
+          "x": 12,
+          "y": 451,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "USP30",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 487,
+          "x": 12,
+          "y": 477,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "STING1",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 513,
+          "x": 12,
+          "y": 503,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "ATP13A2",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 539,
+          "x": 12,
+          "y": 529,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "MCOLN1",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 565,
+          "x": 12,
+          "y": 555,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "TLR2",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 591,
+          "x": 12,
+          "y": 581,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "GPNMB",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 617,
+          "x": 12,
+          "y": 607,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "GCG",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 643,
+          "x": 12,
+          "y": 633,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "MAPT",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 669,
+          "x": 12,
+          "y": 659,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "PARP1",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 695,
+          "x": 12,
+          "y": 685,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "BECN1",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 721,
+          "x": 12,
+          "y": 711,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "CACNA1D",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 747,
+          "x": 12,
+          "y": 737,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "TREM2",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 773,
+          "x": 12,
+          "y": 763,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "NFE2L2",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 799,
+          "x": 12,
+          "y": 789,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "GBA1LP",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 825,
+          "x": 12,
+          "y": 815,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "TGM2",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 851,
+          "x": 12,
+          "y": 841,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "VPS35",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 877,
+          "x": 12,
+          "y": 867,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "CTSB",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 903,
+          "x": 12,
+          "y": 893,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "CDK5",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 929,
+          "x": 12,
+          "y": 919,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "GRN",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 955,
+          "x": 12,
+          "y": 945,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "FYN",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 981,
+          "x": 12,
+          "y": 971,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "NR4A2",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 1007,
+          "x": 12,
+          "y": 997,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "PSAP",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 1033,
+          "x": 12,
+          "y": 1023,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "SYNJ1",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 1059,
+          "x": 12,
+          "y": 1049,
+          "w": 79,
+          "h": 20
+        },
+        {
+          "text": "FBXO7",
+          "role": null,
+          "ariaSelected": null,
+          "dataState": null,
+          "cx": 52,
+          "cy": 1085,
+          "x": 12,
+          "y": 1075,
+          "w": 79,
+          "h": 20
+        }
+      ],
+      "headings": [
+        "Parkinson's Disease Therapeutic Target Prioritization",
+        "Column Weights"
+      ],
+      "markers": [
+        "Parkinson",
+        "Target",
+        "T2T",
+        "2×2",
+        "Disease",
+        "Gene",
+        "Variant",
+        "Evidence",
+        "Rank",
+        "Score",
+        "Therapies",
+        "Targets",
+        "Weight",
+        "Column"
+      ]
+    },
+    {
+      "key": "target",
+      "iframeButtons": [],
+      "headings": [
+        "Target Atlas"
+      ],
+      "markers": [
+        "Atlas",
+        "Target",
+        "Filter",
+        "Loading"
+      ]
+    }
+  ]
+}

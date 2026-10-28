@@ -1,0 +1,96 @@
+{
+  "tabLike": [
+    {
+      "label": "机器(1)",
+      "tag": "BUTTON",
+      "role": null,
+      "ariaSelected": null,
+      "dataState": null,
+      "x": 1254,
+      "y": 596,
+      "w": 70,
+      "h": 31
+    },
+    {
+      "label": "后台",
+      "tag": "BUTTON",
+      "role": null,
+      "ariaSelected": null,
+      "dataState": null,
+      "x": 1323,
+      "y": 596,
+      "w": 56,
+      "h": 31
+    },
+    {
+      "label": "作业",
+      "tag": "BUTTON",
+      "role": null,
+      "ariaSelected": null,
+      "dataState": null,
+      "x": 1379,
+      "y": 596,
+      "w": 56,
+      "h": 31
+    },
+    {
+      "label": "运行",
+      "tag": "BUTTON",
+      "role": null,
+      "ariaSelected": null,
+      "dataState": null,
+      "x": 1435,
+      "y": 596,
+      "w": 56,
+      "h": 31
+    }
+  ],
+  "near": [
+    {
+      "label": "关闭",
+      "tag": "BUTTON",
+      "role": null,
+      "x": 1644,
+      "y": 563,
+      "w": 24,
+      "h": 24
+    },
+    {
+      "label": "机器(1)",
+      "tag": "BUTTON",
+      "role": null,
+      "x": 1254,
+      "y": 596,
+      "w": 70,
+      "h": 31
+    },
+    {
+      "label": "后台",
+      "tag": "BUTTON",
+      "role": null,
+      "x": 1323,
+      "y": 596,
+      "w": 56,
+      "h": 31
+    },
+    {
+      "label": "作业",
+      "tag": "BUTTON",
+      "role": null,
+      "x": 1379,
+      "y": 596,
+      "w": 56,
+      "h": 31
+    },
+    {
+      "label": "运行",
+      "tag": "BUTTON",
+      "role": null,
+      "x": 1435,
+      "y": 596,
+      "w": 56,
+      "h": 31
+    }
+  ],
+  "computeY": 554.5
+}

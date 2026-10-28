@@ -1,0 +1,259 @@
+{
+  "success": [
+    {
+      "slug": "ui__app_target_atlas",
+      "nodes": 598,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "disease"
+      ],
+      "bodyHash": "4aa4fb13fe86",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 6m ago MJFF T2T Parkinson's Atlas 7m ago MJFF T2T Parkinson's Atlas 10m ago MJFF T2T Parkinson's Atlas 11m ago Data Analysis Complete Pipeline (1) 4d ago REA pri",
+      "buttons": []
+    },
+    {
+      "slug": "ui__app_target_atlas__iframe",
+      "nodes": 865,
+      "markers": [
+        "Atlas",
+        "Target",
+        "Loading"
+      ],
+      "headings": [
+        "Target Atlas"
+      ],
+      "bodyHash": "80535e290c08",
+      "bodySample": "Target Atlas Loading target evidence…",
+      "buttons": []
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__iframe",
+      "nodes": 6507,
+      "markers": [
+        "Parkinson",
+        "Target",
+        "T2T",
+        "2×2",
+        "Disease",
+        "Gene",
+        "Variant",
+        "Evidence",
+        "Rank",
+        "Score",
+        "Therapies",
+        "Targets",
+        "Weight",
+        "Column",
+        "Equal weights"
+      ],
+      "headings": [
+        "Parkinson's Disease Therapeutic Target Prioritization",
+        "Column Weights"
+      ],
+      "bodyHash": "8432d25ed706",
+      "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights 2×2 View T2T 0 1 Biomni Agent 0 1 Target Selection: All Top 59 Top 21 Pathway: All Endolysosome Inflammation Mitochondrial Protein Aggregation Unkn",
+      "buttons": [
+        "Targets to Therapies (T2T)",
+        "Column Weights",
+        "2×2 View",
+        "TMEM175",
+        "OGA",
+        "NOD2",
+        "USP30",
+        "STING1",
+        "ATP13A2",
+        "MCOLN1",
+        "TLR2",
+        "GPNMB"
+      ]
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons",
+      "nodes": 595,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "Therapies"
+      ],
+      "bodyHash": "4434aad24bd7",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 7m ago MJFF T2T Parkinson's Atlas 7m ago MJFF T2T Parkinson's Atlas 11m ago MJFF T2T Parkinson's Atlas 11m ago Data Analysis Complete Pipeline (1) 4d ago REA pri",
+      "buttons": []
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__2x2_view__iframe",
+      "nodes": 1332,
+      "markers": [
+        "Parkinson",
+        "Target",
+        "T2T",
+        "Disease",
+        "Gene",
+        "Variant",
+        "Evidence",
+        "Rank",
+        "Score",
+        "Therapies",
+        "Targets",
+        "Weight",
+        "Column",
+        "Equal weights"
+      ],
+      "headings": [
+        "Parkinson's Disease Therapeutic Target Prioritization",
+        "Details",
+        "Column Weights"
+      ],
+      "bodyHash": "0f3df3647f2c",
+      "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights Dashboard Target Selection: All Top 59 Top 21 Pathway: All Endolysosome Inflammation Mitochondrial Protein Aggregation Unknown/Other Genetic Varian",
+      "buttons": [
+        "Targets to Therapies (T2T)",
+        "Column Weights",
+        "Dashboard",
+        "Swap axes",
+        "Open details for TMEM175: Expert Rank 1, DA Expr. 59.23, therapeutic direction Activate",
+        "Open details for OGA: Expert Rank 2, DA Expr. 91.45, therapeutic direction Inhibit",
+        "Open details for NOD2: Expert Rank 3, DA Expr. 0.64, therapeutic direction Inhibit",
+        "Open details for USP30: Expert Rank 4, DA Expr. 39.7, therapeutic direction Inhibit",
+        "Open details for STING1: Expert Rank 5, DA Expr. 3.3, therapeutic direction Inhibit",
+        "Open details for ATP13A2: Expert Rank 6, DA Expr. 85.25, therapeutic direction Activate",
+        "Open details for MCOLN1: Expert Rank 7, DA Expr. 30.35, therapeutic direction Activate",
+        "Open details for TLR2: Expert Rank 8, DA Expr. 0.4, therapeutic direction Inhibit"
+      ]
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__2x2_view",
+      "nodes": 595,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "Therapies"
+      ],
+      "bodyHash": "fdd76155c280",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 7m ago MJFF T2T Parkinson's Atlas 7m ago MJFF T2T Parkinson's Atlas 11m ago MJFF T2T Parkinson's Atlas 11m ago Data Analysis Complete Pipeline (1) 4d ago REA pri",
+      "buttons": []
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__column_weights__iframe",
+      "nodes": 1332,
+      "markers": [
+        "Parkinson",
+        "Target",
+        "T2T",
+        "Disease",
+        "Gene",
+        "Variant",
+        "Evidence",
+        "Rank",
+        "Score",
+        "Therapies",
+        "Targets",
+        "Weight",
+        "Column",
+        "Equal weights"
+      ],
+      "headings": [
+        "Parkinson's Disease Therapeutic Target Prioritization",
+        "Details",
+        "Column Weights"
+      ],
+      "bodyHash": "0f3df3647f2c",
+      "bodySample": "Parkinson's Disease Therapeutic Target Prioritization The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T) Column Weights Dashboard Target Selection: All Top 59 Top 21 Pathway: All Endolysosome Inflammation Mitochondrial Protein Aggregation Unknown/Other Genetic Varian",
+      "buttons": [
+        "Targets to Therapies (T2T)",
+        "Column Weights",
+        "Dashboard",
+        "Swap axes",
+        "Open details for TMEM175: Expert Rank 1, DA Expr. 59.23, therapeutic direction Activate",
+        "Open details for OGA: Expert Rank 2, DA Expr. 91.45, therapeutic direction Inhibit",
+        "Open details for NOD2: Expert Rank 3, DA Expr. 0.64, therapeutic direction Inhibit",
+        "Open details for USP30: Expert Rank 4, DA Expr. 39.7, therapeutic direction Inhibit",
+        "Open details for STING1: Expert Rank 5, DA Expr. 3.3, therapeutic direction Inhibit",
+        "Open details for ATP13A2: Expert Rank 6, DA Expr. 85.25, therapeutic direction Activate",
+        "Open details for MCOLN1: Expert Rank 7, DA Expr. 30.35, therapeutic direction Activate",
+        "Open details for TLR2: Expert Rank 8, DA Expr. 0.4, therapeutic direction Inhibit"
+      ]
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__column_weights",
+      "nodes": 596,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "2×2",
+        "Filter",
+        "Welcome",
+        "Therapies"
+      ],
+      "bodyHash": "cb368258fa5f",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) 7m ago MJFF T2T Parkinson's Atlas 7m ago MJFF T2T Parkinson's Atlas 11m ago MJFF T2T Parkinson's Atlas 11m ago Data Analysis Complete Pipeline (1) 4d ago REA pri",
+      "buttons": []
+    }
+  ],
+  "failed": [],
+  "notes": [
+    {
+      "key": "target",
+      "headings": [
+        "Target Atlas"
+      ],
+      "markers": [
+        "Atlas",
+        "Target",
+        "Loading"
+      ],
+      "buttons": [],
+      "selects": []
+    },
+    {
+      "mjffGeneMissing": true,
+      "sampleButtons": [
+        "Targets to Therapies (T2T)",
+        "Column Weights",
+        "Dashboard",
+        "Swap axes",
+        "Open details for TMEM175: Expert Rank 1, DA Expr. 59.23, therapeutic direction Activate",
+        "Open details for OGA: Expert Rank 2, DA Expr. 91.45, therapeutic direction Inhibit",
+        "Open details for NOD2: Expert Rank 3, DA Expr. 0.64, therapeutic direction Inhibit",
+        "Open details for USP30: Expert Rank 4, DA Expr. 39.7, therapeutic direction Inhibit",
+        "Open details for STING1: Expert Rank 5, DA Expr. 3.3, therapeutic direction Inhibit",
+        "Open details for ATP13A2: Expert Rank 6, DA Expr. 85.25, therapeutic direction Activate",
+        "Open details for MCOLN1: Expert Rank 7, DA Expr. 30.35, therapeutic direction Activate",
+        "Open details for TLR2: Expert Rank 8, DA Expr. 0.4, therapeutic direction Inhibit",
+        "Open details for GPNMB: Expert Rank 9, DA Expr. 6.22, therapeutic direction Inhibit",
+        "Open details for GCG: Expert Rank 10, DA Expr. 0, therapeutic direction Activate",
+        "Open details for MAPT: Expert Rank 11, DA Expr. 97.47, therapeutic direction Inhibit",
+        "Open details for PARP1: Expert Rank 12, DA Expr. 54.03, therapeutic direction Inhibit",
+        "Open details for BECN1: Expert Rank 13, DA Expr. 44.74, therapeutic direction Activate",
+        "Open details for CACNA1D: Expert Rank 14, DA Expr. 94.57, therapeutic direction Inhibit",
+        "Open details for TREM2: Expert Rank 15, DA Expr. 0.63, therapeutic direction Activate",
+        "Open details for NFE2L2: Expert Rank 16, DA Expr. 68.17, therapeutic direction Activate"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "tools": [
+    {
+      "label": "Refresh results from storage",
+      "tag": "BUTTON",
+      "role": null,
+      "type": null,
+      "ariaPressed": null,
+      "dataState": null,
+      "x": 1616,
+      "y": 313,
+      "w": 24,
+      "h": 24
+    },
+    {
+      "label": "关闭",
+      "tag": "BUTTON",
+      "role": null,
+      "type": null,
+      "ariaPressed": null,
+      "dataState": null,
+      "x": 1644,
+      "y": 313,
+      "w": 24,
+      "h": 24
+    }
+  ],
+  "rows": [],
+  "resultsY": 304.75,
+  "resultsBottom": 550.5
+}

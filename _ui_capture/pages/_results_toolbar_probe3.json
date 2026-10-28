@@ -1,0 +1,100 @@
+{
+  "sess": "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+  "disc": {
+    "tools": [
+      {
+        "label": "关闭",
+        "tag": "BUTTON",
+        "x": 1644,
+        "y": 63,
+        "w": 24,
+        "h": 24
+      },
+      {
+        "label": "Refresh results from storage",
+        "tag": "BUTTON",
+        "x": 1462,
+        "y": 313,
+        "w": 24,
+        "h": 24
+      },
+      {
+        "label": "List view",
+        "tag": "BUTTON",
+        "x": 1492,
+        "y": 315,
+        "w": 24,
+        "h": 20
+      },
+      {
+        "label": "Column view",
+        "tag": "BUTTON",
+        "x": 1518,
+        "y": 315,
+        "w": 24,
+        "h": 20
+      },
+      {
+        "label": "Time",
+        "tag": "BUTTON",
+        "x": 1548,
+        "y": 313,
+        "w": 64,
+        "h": 24
+      },
+      {
+        "label": "Download",
+        "tag": "BUTTON",
+        "x": 1616,
+        "y": 313,
+        "w": 24,
+        "h": 24
+      },
+      {
+        "label": "关闭",
+        "tag": "BUTTON",
+        "x": 1644,
+        "y": 313,
+        "w": 24,
+        "h": 24
+      },
+      {
+        "label": "Filter files...",
+        "tag": "INPUT",
+        "x": 1254,
+        "y": 354,
+        "w": 414,
+        "h": 28
+      },
+      {
+        "label": "Go to root",
+        "tag": "BUTTON",
+        "x": 1254,
+        "y": 394,
+        "w": 14,
+        "h": 14
+      },
+      {
+        "label": "关闭",
+        "tag": "BUTTON",
+        "x": 1644,
+        "y": 563,
+        "w": 24,
+        "h": 24
+      },
+      {
+        "label": "关闭",
+        "tag": "BUTTON",
+        "x": 1644,
+        "y": 812,
+        "w": 24,
+        "h": 24
+      }
+    ],
+    "rows": [],
+    "hasFilter": false,
+    "hasList": true,
+    "hasEmpty": false,
+    "path": "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1"
+  }
+}

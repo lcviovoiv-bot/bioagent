@@ -1,0 +1,80 @@
+[
+  {
+    "slug": "ui__help",
+    "nodes": 790,
+    "markerHits": [
+      "帮助",
+      "文档"
+    ],
+    "hasFeatureText": true,
+    "retries": 0,
+    "ok": true,
+    "failReason": null,
+    "visibleCount": 3,
+    "detail": {
+      "rich": true,
+      "visibleCount": 3,
+      "sample": "帮助 在线聊天 加入Slack 报告错误 文档 观看教程 最新动态 在线聊天 加入Slack 报告错误 文档 观看教程 最新动态 在线聊天 加入Slack 报告错误 文档 观看教程 最新动态"
+    },
+    "bodySnippet": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 2d ago Explore a GEO dataset 2d ago REA private pkg dump 1d ago Data Analysis Complete Pipeline 2d ago What can Biomn",
+    "visibleSample": "帮助"
+  },
+  {
+    "slug": "ui__layout",
+    "nodes": 791,
+    "markerHits": [
+      "布局"
+    ],
+    "hasFeatureText": true,
+    "retries": 0,
+    "ok": true,
+    "failReason": null,
+    "visibleCount": 3,
+    "detail": {
+      "rich": true,
+      "visibleCount": 3,
+      "sample": "布局 布局配置 待办 结果 计算 笔记 布局配置 待办 结果 计算 笔记 布局配置 待办 结果 计算 笔记"
+    },
+    "bodySnippet": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 2d ago Explore a GEO dataset 2d ago REA private pkg dump 1d ago Data Analysis Complete Pipeline 2d ago What can Biomn",
+    "visibleSample": "布局"
+  },
+  {
+    "slug": "ui__model_picker",
+    "nodes": 776,
+    "markerHits": [
+      "Standard",
+      "模型"
+    ],
+    "hasFeatureText": true,
+    "retries": 0,
+    "ok": true,
+    "failReason": null,
+    "visibleCount": 2,
+    "detail": {
+      "rich": true,
+      "pageRich": false,
+      "visibleCount": 2,
+      "sample": "Standard Everyday tasks, least quota Max Most capable model, highest quota Custom 6 个模型 用量 Standard Everyday tasks, least quota Max Most capable model, highest "
+    },
+    "bodySnippet": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 2d ago Explore a GEO dataset 2d ago REA private pkg dump 1d ago Data Analysis Complete Pipeline 2d ago What can Biomn",
+    "visibleSample": "Standard Everyday tasks, least quota Max Most capable model, highest quota Custom 6 个模型 用量"
+  },
+  {
+    "slug": "ui__transfer",
+    "nodes": 786,
+    "markerHits": [
+      "Transfer"
+    ],
+    "hasFeatureText": false,
+    "retries": 2,
+    "ok": false,
+    "failReason": "button_disabled_all_tried_sessions",
+    "visibleCount": 0,
+    "visibleSample": "",
+    "mode": null,
+    "pathTried": [
+      "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1"
+    ],
+    "bodySnippet": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 2d ago Explore a GEO dataset 2d ago REA private pkg dump 1d ago Data Analysis Complete Pipeline 2"
+  }
+]

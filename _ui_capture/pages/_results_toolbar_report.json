@@ -1,0 +1,86 @@
+{
+  "session": "/projects/proj_8c9b116ac5/tasks/sess_fe126540427e",
+  "report": [
+    {
+      "slug": "ui__results_list",
+      "label": "baseline",
+      "nodes": 3996,
+      "ok": true,
+      "tools": [
+        "Collapse",
+        "List view",
+        "Column view",
+        "Time",
+        "Download",
+        "Filter files",
+        "Go to root"
+      ]
+    },
+    {
+      "slug": "ui__results_view_list",
+      "label": "List view",
+      "nodes": 4083,
+      "ok": true
+    },
+    {
+      "slug": "ui__results_view_grid",
+      "label": "Column view",
+      "nodes": 4046,
+      "ok": true
+    },
+    {
+      "slug": "ui__results_sort",
+      "label": "Time",
+      "nodes": 4066,
+      "ok": true
+    },
+    {
+      "slug": "ui__results_filter",
+      "label": "Filter files",
+      "nodes": 4039,
+      "ok": true
+    },
+    {
+      "slug": "ui__results_home",
+      "label": "Go to root",
+      "nodes": 3993,
+      "ok": true
+    },
+    {
+      "slug": "ui__results_refresh",
+      "label": "Refresh results from storage",
+      "nodes": 3858,
+      "ok": true
+    },
+    {
+      "slug": "ui__results_collapse",
+      "label": "Collapse",
+      "nodes": 3987,
+      "ok": true
+    },
+    {
+      "slug": "ui__results_download_menu",
+      "label": "Download",
+      "nodes": 3999,
+      "ok": true,
+      "failReason": null,
+      "hits": [
+        "All as ZIP",
+        "Execution Trace"
+      ],
+      "menuSample": "All as ZIP Execution Trace"
+    },
+    {
+      "slug": "ui__results_close",
+      "label": "关闭",
+      "ok": false,
+      "failReason": "skipped_close_panel"
+    },
+    {
+      "slug": "ui__results_file_preview",
+      "label": "rnaseq_samplesheet.csv",
+      "nodes": 3892,
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "header": {
+    "x": 424,
+    "y": 569.125
+  },
+  "chips": [
+    {
+      "label": "Should I list the available HPC tools relevant to your current analysis?",
+      "x": 454,
+      "y": 703,
+      "w": 431,
+      "h": 20,
+      "tag": "SPAN"
+    },
+    {
+      "label": "Dump the contents of biomni/tool/__init__.py to see what functions it exports",
+      "x": 454,
+      "y": 769,
+      "w": 477,
+      "h": 20,
+      "tag": "SPAN"
+    },
+    {
+      "label": "Are you debugging a failed job whose logs I can fetch through the supported API?",
+      "x": 454,
+      "y": 670,
+      "w": 512,
+      "h": 20,
+      "tag": "SPAN"
+    },
+    {
+      "label": "Check whether tooluniverse is importable and enumerate its available tool classes",
+      "x": 454,
+      "y": 802,
+      "w": 515,
+      "h": 20,
+      "tag": "SPAN"
+    },
+    {
+      "label": "Which HPC tool or pipeline are you actually trying to invoke, so I can pull its official usage guide?",
+      "x": 454,
+      "y": 604,
+      "w": 600,
+      "h": 20,
+      "tag": "SPAN"
+    },
+    {
+      "label": "Do you want a walkthrough of the supported hpc_run_tool / hpc_run_pipeline workflow with a concrete example?",
+      "x": 454,
+      "y": 637,
+      "w": 635,
+      "h": 20,
+      "tag": "SPAN"
+    },
+    {
+      "label": "List all files (including non-.py) belonging to the phylo-biomni-tool distribution to see what it actually ships",
+      "x": 454,
+      "y": 736,
+      "w": 635,
+      "h": 20,
+      "tag": "SPAN"
+    }
+  ]
+}

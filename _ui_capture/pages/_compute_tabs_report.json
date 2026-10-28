@@ -1,0 +1,94 @@
+{
+  "discovered": [
+    {
+      "label": "机器(1)",
+      "x": 1254,
+      "y": 596,
+      "w": 70,
+      "h": 31,
+      "slug": "ui__compute_machines"
+    },
+    {
+      "label": "后台",
+      "x": 1323,
+      "y": 596,
+      "w": 56,
+      "h": 31,
+      "slug": "ui__compute_background"
+    },
+    {
+      "label": "作业",
+      "x": 1379,
+      "y": 596,
+      "w": 56,
+      "h": 31,
+      "slug": "ui__compute_jobs"
+    },
+    {
+      "label": "运行",
+      "x": 1435,
+      "y": 596,
+      "w": 56,
+      "h": 31,
+      "slug": "ui__compute_runs"
+    }
+  ],
+  "report": [
+    {
+      "slug": "ui__compute_machines",
+      "label": "机器(1)",
+      "nodes": 3993,
+      "retries": 0,
+      "ok": true,
+      "failReason": null,
+      "hits": [
+        "机器",
+        "CPU"
+      ],
+      "rightSnippet": "待办 暂无待办列表 多步骤任务会显示待办项 结果 Time execution_trace 2 airway-fastq-inputs 16 list_dbs_inventory 3 preflight_probe 3 pipeline-ff022398-998d-4fd2-be20-de37a328e805 8 ai"
+    },
+    {
+      "slug": "ui__compute_background",
+      "label": "后台",
+      "nodes": 3980,
+      "retries": 0,
+      "ok": true,
+      "failReason": null,
+      "hits": [
+        "后台",
+        "暂无"
+      ],
+      "rightSnippet": "待办 暂无待办列表 多步骤任务会显示待办项 结果 Time execution_trace 2 airway-fastq-inputs 16 list_dbs_inventory 3 preflight_probe 3 pipeline-ff022398-998d-4fd2-be20-de37a328e805 8 ai"
+    },
+    {
+      "slug": "ui__compute_jobs",
+      "label": "作业",
+      "nodes": 3904,
+      "retries": 0,
+      "ok": true,
+      "failReason": null,
+      "hits": [
+        "作业",
+        "HPC",
+        "暂无"
+      ],
+      "rightSnippet": "待办 暂无待办列表 多步骤任务会显示待办项 结果 Time execution_trace 2 airway-fastq-inputs 16 list_dbs_inventory 3 preflight_probe 3 pipeline-ff022398-998d-4fd2-be20-de37a328e805 8 ai"
+    },
+    {
+      "slug": "ui__compute_runs",
+      "label": "运行",
+      "nodes": 3996,
+      "retries": 0,
+      "ok": true,
+      "failReason": null,
+      "hits": [
+        "运行",
+        "Run",
+        "流水线"
+      ],
+      "rightSnippet": "待办 暂无待办列表 多步骤任务会显示待办项 结果 Time execution_trace 2 airway-fastq-inputs 16 list_dbs_inventory 3 preflight_probe 3 pipeline-ff022398-998d-4fd2-be20-de37a328e805 8 ai"
+    }
+  ],
+  "tabCount": 4,
+  "session": "/projects/proj_8c9b116ac5/tasks/sess_fe126540427e"
+}

@@ -1,0 +1,194 @@
+﻿[
+    {
+        "slug":  "account",
+        "html":  77378,
+        "png":  11569,
+        "hasPng":  true
+    },
+    {
+        "slug":  "billing",
+        "html":  77377,
+        "png":  11569,
+        "hasPng":  true
+    },
+    {
+        "slug":  "files",
+        "html":  99766,
+        "png":  11842,
+        "hasPng":  true
+    },
+    {
+        "slug":  "help",
+        "html":  77376,
+        "png":  11569,
+        "hasPng":  true
+    },
+    {
+        "slug":  "hpc-jobs",
+        "html":  77380,
+        "png":  11569,
+        "hasPng":  true
+    },
+    {
+        "slug":  "new",
+        "html":  150691,
+        "png":  130155,
+        "hasPng":  true
+    },
+    {
+        "slug":  "pipelines",
+        "html":  163752,
+        "png":  193065,
+        "hasPng":  true
+    },
+    {
+        "slug":  "pipelines__page-85ab9832364163b5",
+        "html":  77406,
+        "png":  11569,
+        "hasPng":  true
+    },
+    {
+        "slug":  "projects",
+        "html":  130710,
+        "png":  82676,
+        "hasPng":  true
+    },
+    {
+        "slug":  "projects__new",
+        "html":  98427,
+        "png":  12077,
+        "hasPng":  true
+    },
+    {
+        "slug":  "projects__new__page-78de1d5cc60b9a84",
+        "html":  77414,
+        "png":  11569,
+        "hasPng":  true
+    },
+    {
+        "slug":  "projects__proj_8c9b116ac5",
+        "html":  150105,
+        "png":  126855,
+        "hasPng":  true
+    },
+    {
+        "slug":  "root",
+        "html":  125582,
+        "png":  56012,
+        "hasPng":  true
+    },
+    {
+        "slug":  "sessions",
+        "html":  77380,
+        "png":  11569,
+        "hasPng":  true
+    },
+    {
+        "slug":  "settings",
+        "html":  145880,
+        "png":  89427,
+        "hasPng":  true
+    },
+    {
+        "slug":  "skills",
+        "html":  99347,
+        "png":  12163,
+        "hasPng":  true
+    },
+    {
+        "slug":  "skills__page-0d880ed1b56a0b7a",
+        "html":  123224,
+        "png":  37828,
+        "hasPng":  true
+    },
+    {
+        "slug":  "skills__skill_3b0f28f5e91e373bd891d0fcc1078bde",
+        "html":  176078,
+        "png":  175755,
+        "hasPng":  true
+    },
+    {
+        "slug":  "skills__skill_a17672704d3aebe3732a6019c9abf454",
+        "html":  188594,
+        "png":  196185,
+        "hasPng":  true
+    },
+    {
+        "slug":  "skills__skill_d4b0864d45f94e9f8e11e696a7908ea5",
+        "html":  190848,
+        "png":  178311,
+        "hasPng":  true
+    },
+    {
+        "slug":  "ui__chat_0",
+        "html":  157252,
+        "png":  127988,
+        "hasPng":  true
+    },
+    {
+        "slug":  "ui__chat_1",
+        "html":  157199,
+        "png":  123784,
+        "hasPng":  true
+    },
+    {
+        "slug":  "ui__chat_10",
+        "html":  157245,
+        "png":  126629,
+        "hasPng":  true
+    },
+    {
+        "slug":  "ui__chat_3",
+        "html":  157481,
+        "png":  126499,
+        "hasPng":  true
+    },
+    {
+        "slug":  "ui__chat_9",
+        "html":  150606,
+        "png":  129120,
+        "hasPng":  true
+    },
+    {
+        "slug":  "ui__help",
+        "html":  157225,
+        "png":  125512,
+        "hasPng":  true
+    },
+    {
+        "slug":  "ui__help_again",
+        "html":  157252,
+        "png":  126305,
+        "hasPng":  true
+    },
+    {
+        "slug":  "ui__pipelines_rail",
+        "html":  126266,
+        "png":  191512,
+        "hasPng":  true
+    },
+    {
+        "slug":  "ui__projects_rail",
+        "html":  149551,
+        "png":  91504,
+        "hasPng":  true
+    },
+    {
+        "slug":  "ui__project_picker",
+        "html":  157104,
+        "png":  91544,
+        "hasPng":  true
+    },
+    {
+        "slug":  "ui__skills_rail",
+        "html":  341343,
+        "png":  180556,
+        "hasPng":  true
+    },
+    {
+        "slug":  "workbench",
+        "html":  77380,
+        "png":  11569,
+        "hasPng":  true
+    }
+]

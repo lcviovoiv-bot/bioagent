@@ -1,0 +1,19 @@
+{
+  "session": "/projects/proj_8c9b116ac5/tasks/sess_fe126540427e",
+  "report": [
+    {
+      "slug": "ui__ask_in_new_task",
+      "label": "在新任务中提问",
+      "nodes": 3826,
+      "ok": true,
+      "realPath": "/projects/proj_8c9b116ac5/tasks/sess_fe126540427e"
+    },
+    {
+      "slug": "ui__branch_new_task",
+      "label": "从此处新建任务",
+      "nodes": 3844,
+      "ok": true,
+      "realPath": "/projects/proj_8c9b116ac5/tasks/sess_fe126540427e"
+    }
+  ]
+}

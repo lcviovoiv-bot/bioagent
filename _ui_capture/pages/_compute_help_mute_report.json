@@ -1,0 +1,102 @@
+{
+  "task": "/projects/proj_8c9b116ac5/tasks/sess_fe126540427e",
+  "report": [
+    {
+      "slug": "ui__compute_help",
+      "nodes": 4057,
+      "retries": 0,
+      "ok": true,
+      "hits": [
+        "计算",
+        "机器",
+        "作业",
+        "后台"
+      ],
+      "helpState": "delayed-open",
+      "nearSnippet": [
+        {
+          "text": "",
+          "role": null,
+          "state": "delayed-open",
+          "dist": 0,
+          "w": 14,
+          "h": 14
+        },
+        {
+          "text": "此会话使用的计算资源： 机器 — Agent 运行代码的虚拟服务器。 展开机器以查看已安装的 Python 和 R 软件包版本。 后台 — 从主 Agent 回合分离出来的长时间 shell 或代码执行。 作业 — 一次性重型计算任务。 所有计算功能均为研究预览，价格可能变化。",
+          "role": null,
+          "state": null,
+          "dist": 92,
+          "w": 280,
+          "h": 162
+        },
+        {
+          "text": "此会话使用的计算资源： 机器 — Agent 运行代码的虚拟服务器。 展开机器以查看已安装的 Python 和 R 软件包版本。 后台 — 从主 Agent 回合分离出来的长时间 shell 或代码执行。 作业 — 一次性重型计算任务。 所有计算功能均为研究预览，价格可能变化。",
+          "role": "tooltip",
+          "state": "delayed-open",
+          "dist": 92,
+          "w": 280,
+          "h": 162
+        }
+      ],
+      "failReason": null
+    },
+    {
+      "slug": "ui__compute_mute",
+      "nodes": 4048,
+      "retries": 0,
+      "ok": true,
+      "hits": [
+        "通知"
+      ],
+      "iconFlip": false,
+      "before": {
+        "cx": 1868,
+        "cy": 404,
+        "x": 1856,
+        "y": 392,
+        "w": 24,
+        "h": 24,
+        "dataState": "closed",
+        "svgClass": "lucide lucide-bell-off h-3.5 w-3.5",
+        "title": "",
+        "ariaLabel": "",
+        "cls": "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ri"
+      },
+      "after": {
+        "cx": 1868,
+        "cy": 404,
+        "x": 1856,
+        "y": 392,
+        "w": 24,
+        "h": 24,
+        "dataState": "closed",
+        "svgClass": "lucide lucide-bell-off h-3.5 w-3.5",
+        "title": "",
+        "ariaLabel": "",
+        "cls": "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ri"
+      },
+      "nearSnippet": [
+        {
+          "text": "",
+          "role": null,
+          "state": "delayed-open",
+          "dist": 0
+        },
+        {
+          "text": "启用作业完成的浏览器通知",
+          "role": null,
+          "state": null,
+          "dist": 45
+        },
+        {
+          "text": "启用作业完成的浏览器通知",
+          "role": "tooltip",
+          "state": "delayed-open",
+          "dist": 45
+        }
+      ],
+      "failReason": null
+    }
+  ]
+}

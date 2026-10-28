@@ -1,0 +1,22 @@
+[
+  {
+    "type": "page",
+    "url": "http://127.0.0.1:43129/workbench/settings/personalization",
+    "title": "设置 · 个性化"
+  },
+  {
+    "type": "page",
+    "url": "https://api.phylo.bio/v2/auth/workos/authorize?browser_timezone=Asia%2FShanghai&return_to=%2Fprojects%2Fproj_8c9b116ac5%2Ftasks%2Fsess_fe126540427e",
+    "title": "api.phylo.bio"
+  },
+  {
+    "type": "browser_ui",
+    "url": "chrome://omnibox-popup.top-chrome/",
+    "title": "Omnibox Popup"
+  },
+  {
+    "type": "browser_ui",
+    "url": "chrome://omnibox-popup.top-chrome/omnibox_popup_aim.html",
+    "title": "Omnibox Popup"
+  }
+]

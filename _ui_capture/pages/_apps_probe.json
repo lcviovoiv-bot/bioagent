@@ -1,0 +1,87 @@
+{
+  "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5",
+  "title": "Biomni Lab",
+  "nodeCount": 549,
+  "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago MJFF T2T Parkinson's Atlas just now MJFF T2T Parkinson's Atlas just now Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Greeting Response Task 4d ago Greeting Response Request 4d ago REA private pkg dump 6d ago Data Analysis Complete Pipeline 6d ago What can Biomni help me with? 1w ago 云盘 User uploads Published results New No published results yet. Drag results here to publish them. 项目 Quick Tasks 你好，C 我是 Biomni，您的虚拟研究协作者——专为推理、计算和迭代而设计。 今天我能帮您处理什么生物医学任务？ 自动 Standard 我在自动扩展的机器上运行您的分析。 BIOMNI APPS MJFF T2T Parkinson's Atlas Target Atlas (beta) EXPLORE BIOMNI CAPABILITIES MULTI-OMICS Real-world evidence (RWE) Outcomes analysis across real-world EHR",
+  "cards": [
+    {
+      "text": "MJFF T2T Parkinson's Atlas just now",
+      "match": "MJFF T2T Parkinson's Atlas",
+      "tag": "DIV",
+      "href": null,
+      "cx": 215,
+      "cy": 333,
+      "x": 68,
+      "y": 317,
+      "w": 293,
+      "h": 32,
+      "cls": ""
+    },
+    {
+      "text": "MJFF T2T Parkinson's Atlas just now",
+      "match": "MJFF T2T Parkinson's Atlas",
+      "tag": "DIV",
+      "href": null,
+      "cx": 215,
+      "cy": 367,
+      "x": 68,
+      "y": 351,
+      "w": 293,
+      "h": 32,
+      "cls": ""
+    },
+    {
+      "text": "MJFF T2T Parkinson's Atlas Target Atlas (beta)",
+      "match": "MJFF T2T Parkinson's Atlas",
+      "tag": "DIV",
+      "href": null,
+      "cx": 1030,
+      "cy": 566,
+      "x": 646,
+      "y": 540,
+      "w": 768,
+      "h": 52,
+      "cls": "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
+    },
+    {
+      "text": "MJFF T2T Parkinson's Atlas Target Atlas (beta)",
+      "match": "Target Atlas (beta)",
+      "tag": "DIV",
+      "href": null,
+      "cx": 1030,
+      "cy": 566,
+      "x": 646,
+      "y": 540,
+      "w": 768,
+      "h": 52,
+      "cls": "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
+    },
+    {
+      "text": "MJFF T2T Parkinson's Atlas Target Atlas (beta)",
+      "match": "Target Atlas",
+      "tag": "DIV",
+      "href": null,
+      "cx": 1030,
+      "cy": 566,
+      "x": 646,
+      "y": 540,
+      "w": 768,
+      "h": 52,
+      "cls": "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
+    },
+    {
+      "text": "MJFF T2T Parkinson's Atlas",
+      "match": "MJFF T2T Parkinson's Atlas",
+      "tag": "BUTTON",
+      "href": null,
+      "cx": 771,
+      "cy": 566,
+      "x": 646,
+      "y": 540,
+      "w": 251,
+      "h": 52,
+      "cls": "flex items-center gap-2.5 rounded-lg border border-border/50 bg-background px-3 py-2.5 text-left transition-colors hover:border-border hover:bg-muted/50 focus-v"
+    }
+  ],
+  "hasBiomniApps": true
+}

@@ -1,0 +1,115 @@
+{
+  "session": "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+  "probe": {
+    "path": "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+    "hasResultsEmpty": false,
+    "hasFilter": false,
+    "hasFollow": false,
+    "hasAsk": false,
+    "fileHits": [
+      ".csv",
+      ".csv"
+    ],
+    "resultsY": 304.75,
+    "tools": [
+      {
+        "label": "结果 Collapse",
+        "x": 1254,
+        "y": 313,
+        "w": 208,
+        "h": 24,
+        "tag": "DIV"
+      },
+      {
+        "label": "Refresh results from storage",
+        "x": 1462,
+        "y": 313,
+        "w": 24,
+        "h": 24,
+        "tag": "BUTTON"
+      },
+      {
+        "label": "List view",
+        "x": 1492,
+        "y": 315,
+        "w": 24,
+        "h": 20,
+        "tag": "BUTTON"
+      },
+      {
+        "label": "Column view",
+        "x": 1518,
+        "y": 315,
+        "w": 24,
+        "h": 20,
+        "tag": "BUTTON"
+      },
+      {
+        "label": "Time",
+        "x": 1548,
+        "y": 313,
+        "w": 64,
+        "h": 24,
+        "tag": "BUTTON"
+      },
+      {
+        "label": "Download",
+        "x": 1616,
+        "y": 313,
+        "w": 24,
+        "h": 24,
+        "tag": "BUTTON"
+      },
+      {
+        "label": "关闭",
+        "x": 1644,
+        "y": 313,
+        "w": 24,
+        "h": 24,
+        "tag": "BUTTON"
+      },
+      {
+        "label": "Filter files...",
+        "x": 1254,
+        "y": 354,
+        "w": 414,
+        "h": 28,
+        "tag": "INPUT"
+      },
+      {
+        "label": "Go to root",
+        "x": 1254,
+        "y": 394,
+        "w": 14,
+        "h": 14,
+        "tag": "BUTTON"
+      }
+    ],
+    "bodySnippet": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 2d ago Explore a GEO dataset 2d ago Greeting Response Task 14h ago Greeting Response Request 14h ago REA private pkg dump 2d ago Data Analysis Complete Pipeline 2d ago What can Biomni help me with? 2d ago 云盘 上传 User uploads Published results New airway_metadata.csv 2d ago airway_rawcounts.csv 2d ago Quick Tasks / Analyze gene expression data 分享 Transfer 布局 29s Visit the Resources page to browse all available datab"
+  },
+  "rtools": {
+    "resultsY": 304.75,
+    "resultsBottom": 554.5,
+    "tools": [
+      {
+        "label": "Refresh results from storage",
+        "tag": "BUTTON",
+        "x": 1616,
+        "y": 313,
+        "w": 24,
+        "h": 24
+      },
+      {
+        "label": "关闭",
+        "tag": "BUTTON",
+        "x": 1644,
+        "y": 313,
+        "w": 24,
+        "h": 24
+      }
+    ],
+    "rows": [],
+    "bodyHasFilter": false,
+    "bodyHasTime": false
+  }
+}

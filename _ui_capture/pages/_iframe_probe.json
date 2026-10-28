@@ -1,0 +1,85 @@
+{
+  "ifr": {
+    "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_ccfd07a87353",
+    "iframes": [
+      {
+        "src": "blob:https://biomni.phylo.bio/036c1a2f-4a1e-4939-8407-f4ca8d138b3b",
+        "id": "",
+        "cls": "w-full h-full border-0 bg-white",
+        "w": 943,
+        "h": 823,
+        "x": 977,
+        "y": 134,
+        "access": false,
+        "nodes": null,
+        "title": null,
+        "body": null,
+        "err": null
+      },
+      {
+        "src": "",
+        "id": "pylon-frame",
+        "cls": "",
+        "w": 0,
+        "h": 0,
+        "x": 0,
+        "y": 957,
+        "access": true,
+        "nodes": 17,
+        "title": "",
+        "body": "",
+        "err": null
+      },
+      {
+        "src": "",
+        "id": "pylon-chat-window",
+        "cls": "PylonChat-chatWindow",
+        "w": 0,
+        "h": 0,
+        "x": 1886,
+        "y": 805,
+        "access": true,
+        "nodes": 88,
+        "title": "",
+        "body": "Welcome 👋 Check the knowledge base Got questions or feedback? We're online if you need us! Powered by Pylon",
+        "err": null
+      },
+      {
+        "src": "",
+        "id": "pylon-chat-bubble",
+        "cls": "PylonChat-bubble",
+        "w": 0,
+        "h": 0,
+        "x": 1910,
+        "y": 945,
+        "access": true,
+        "nodes": 23,
+        "title": "",
+        "body": "",
+        "err": null
+      }
+    ],
+    "bodyHasLoading": false
+  },
+  "frames": [
+    {
+      "id": "E0D49EF92858210E1BECBAB77731060E",
+      "url": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_ccfd07a87353"
+    },
+    {
+      "id": "7A0AC369DBD4E91890A968864621B36F",
+      "url": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_ccfd07a87353",
+      "name": "pylon-frame"
+    },
+    {
+      "id": "B0E1303761E8E70EA1012EE6E78B5631",
+      "url": "about:srcdoc",
+      "name": "pylon-chat-window"
+    },
+    {
+      "id": "0BCB404A0B6217868B25D04D22BC2DD1",
+      "url": "about:srcdoc",
+      "name": "pylon-chat-bubble"
+    }
+  ]
+}

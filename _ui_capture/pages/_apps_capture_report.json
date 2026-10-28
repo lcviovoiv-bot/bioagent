@@ -1,0 +1,166 @@
+{
+  "success": [
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons",
+      "nodes": 569,
+      "empty": false,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Targets",
+        "T2T",
+        "Explore",
+        "Open",
+        "Parkinson's",
+        "搜索"
+      ],
+      "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_ccfd07a87353",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago MJFF T2T Parkinson's Atlas just now MJFF T2T Parkinson's Atlas 3m ago MJFF T2T Parkinson's Atlas 4m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Gr",
+      "dialogText": []
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__explore_a_geo_dataset",
+      "nodes": 565,
+      "empty": false,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Targets",
+        "T2T",
+        "Explore",
+        "Open",
+        "Parkinson's",
+        "搜索"
+      ],
+      "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_ccfd07a87353",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago MJFF T2T Parkinson's Atlas just now MJFF T2T Parkinson's Atlas 3m ago MJFF T2T Parkinson's Atlas 4m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Gr",
+      "dialogText": []
+    },
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons__published_results_new",
+      "nodes": 565,
+      "empty": false,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Targets",
+        "T2T",
+        "Explore",
+        "Open",
+        "Parkinson's",
+        "搜索"
+      ],
+      "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_ccfd07a87353",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago MJFF T2T Parkinson's Atlas just now MJFF T2T Parkinson's Atlas 3m ago MJFF T2T Parkinson's Atlas 4m ago Data Analysis Complete Pipeline (1) 4d ago REA private pkg dump (1) 4d ago Gr",
+      "dialogText": []
+    },
+    {
+      "slug": "ui__app_target_atlas",
+      "nodes": 605,
+      "empty": false,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "Explore",
+        "Open",
+        "Parkinson's",
+        "搜索"
+      ],
+      "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_c33878a2075a",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) just now MJFF T2T Parkinson's Atlas just now MJFF T2T Parkinson's Atlas 3m ago MJFF T2T Parkinson's Atlas 4m ago Data Analysis Complete Pipeline (1) 4d ago REA p",
+      "dialogText": []
+    },
+    {
+      "slug": "ui__app_target_atlas__explore_a_geo_dataset",
+      "nodes": 601,
+      "empty": false,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "Explore",
+        "Open",
+        "Parkinson's",
+        "搜索"
+      ],
+      "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_c33878a2075a",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) just now MJFF T2T Parkinson's Atlas just now MJFF T2T Parkinson's Atlas 3m ago MJFF T2T Parkinson's Atlas 4m ago Data Analysis Complete Pipeline (1) 4d ago REA p",
+      "dialogText": []
+    },
+    {
+      "slug": "ui__app_target_atlas__published_results_new",
+      "nodes": 601,
+      "empty": false,
+      "markers": [
+        "MJFF",
+        "Parkinson",
+        "Atlas",
+        "Target Atlas",
+        "T2T",
+        "beta",
+        "Explore",
+        "Open",
+        "Parkinson's",
+        "搜索"
+      ],
+      "href": "https://biomni.phylo.bio/projects/proj_8c9b116ac5/tasks/sess_c33878a2075a",
+      "bodySample": "项目 技能 流水线 帮助 CL PROJECT 快速任务 搜索 Ctrl+K 任务 新建任务 等待输入 2 Analyze gene expression data 1w ago Explore a GEO dataset 1w ago Target Atlas (beta) just now MJFF T2T Parkinson's Atlas just now MJFF T2T Parkinson's Atlas 3m ago MJFF T2T Parkinson's Atlas 4m ago Data Analysis Complete Pipeline (1) 4d ago REA p",
+      "dialogText": []
+    }
+  ],
+  "failed": [],
+  "notes": [
+    {
+      "slug": "ui__app_mjff_t2t_parkinsons",
+      "tabs": [
+        {
+          "text": "Explore a GEO dataset",
+          "role": null,
+          "selected": false,
+          "dataState": "closed",
+          "cx": 193,
+          "cy": 269
+        },
+        {
+          "text": "Published results New",
+          "role": null,
+          "selected": false,
+          "dataState": "closed",
+          "cx": 234,
+          "cy": 655
+        }
+      ]
+    },
+    {
+      "slug": "ui__app_target_atlas",
+      "tabs": [
+        {
+          "text": "Explore a GEO dataset",
+          "role": null,
+          "selected": false,
+          "dataState": "closed",
+          "cx": 193,
+          "cy": 269
+        },
+        {
+          "text": "Published results New",
+          "role": null,
+          "selected": false,
+          "dataState": "closed",
+          "cx": 234,
+          "cy": 655
+        }
+      ]
+    }
+  ]
+}

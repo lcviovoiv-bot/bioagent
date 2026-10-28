@@ -1,0 +1,4 @@
+_ui_capture/pages/** linguist-generated=true
+_ui_capture/pages/*.html -text
+_ui_capture/pages/*.json -text
+_ui_capture/pages/*.png binary

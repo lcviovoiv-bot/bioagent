@@ -1,0 +1,35 @@
+{
+  "success": [
+    {
+      "slug": "files",
+      "nodes": 478,
+      "realPath": "/new",
+      "empty": false,
+      "title": "Biomni Lab"
+    },
+    {
+      "slug": "skills__skill_b65a07539d1b4f5e8955b98c7aaca5fe",
+      "nodes": 474,
+      "realPath": "/skills/skill_b65a07539d1b4f5e8955b98c7aaca5fe",
+      "empty": false,
+      "title": "Biomni Lab"
+    },
+    {
+      "slug": "ui__task_menu",
+      "nodes": 794,
+      "realPath": "/projects/proj_8c9b116ac5/tasks/sess_1f66300dc2b1",
+      "empty": false,
+      "title": "Biomni Lab",
+      "menuItems": [
+        "重命名\n移动到项目...\n移动到分组...\n创建副本\n删除",
+        "重命名",
+        "移动到项目...",
+        "移动到分组...",
+        "创建副本",
+        "删除"
+      ]
+    }
+  ],
+  "failed": [],
+  "emptyRetries": 0
+}
