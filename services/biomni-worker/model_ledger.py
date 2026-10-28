@@ -28,12 +28,113 @@ _TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{40,512}\Z")
 _HEX_SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 
 
+_SCHEMA_SQL = """
+                    CREATE TABLE IF NOT EXISTS approvals (
+                        run_id TEXT NOT NULL,
+                        revision TEXT NOT NULL,
+                        approved_input_hash TEXT NOT NULL,
+                        model TEXT NOT NULL,
+                        rate_version TEXT NOT NULL,
+                        input_rate INTEGER NOT NULL,
+                        output_rate INTEGER NOT NULL,
+                        max_cost INTEGER NOT NULL,
+                        max_requests INTEGER NOT NULL,
+                        max_prompt INTEGER NOT NULL,
+                        max_completion INTEGER NOT NULL,
+                        capability_hash TEXT NOT NULL,
+                        request_count INTEGER NOT NULL DEFAULT 0,
+                        committed_cost INTEGER NOT NULL DEFAULT 0,
+                        reserved_cost INTEGER NOT NULL DEFAULT 0,
+                        blocked INTEGER NOT NULL DEFAULT 0,
+                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        prompt_validator_id TEXT NOT NULL,
+                        PRIMARY KEY (run_id),
+                        UNIQUE (run_id, revision)
+                    );
+                    CREATE TABLE IF NOT EXISTS calls (
+                        run_id TEXT NOT NULL,
+                        revision TEXT NOT NULL,
+                        request_id TEXT NOT NULL,
+                        payload_digest TEXT NOT NULL,
+                        prompt_ceiling INTEGER NOT NULL,
+                        completion_limit INTEGER NOT NULL,
+                        reserved_cost INTEGER NOT NULL,
+                        status TEXT NOT NULL,
+                        prompt_usage INTEGER,
+                        completion_usage INTEGER,
+                        actual_cost INTEGER,
+                        response BLOB,
+                        response_sha256 TEXT,
+                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        PRIMARY KEY (run_id, revision, request_id),
+                        FOREIGN KEY (run_id, revision) REFERENCES approvals(run_id, revision)
+                    );
+                    CREATE TABLE IF NOT EXISTS closed_runs (
+                        run_id TEXT PRIMARY KEY,
+                        revision TEXT NOT NULL,
+                        closed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    );
+                """
+
 class LedgerError(Exception):
     """Stable public error; never includes capability or provider data."""
 
     def __init__(self, code: str):
         super().__init__(code)
         self.code = code
+
+
+def check_trusted_startup(path: os.PathLike[str] | str, profile: bytes, *, profile_verifier=None) -> str:
+    """Prerequisite check, not an activation or spending authorization.
+
+    The verifier is an operator-provisioned trust root, never request data. It
+    must independently verify the exact profile bytes and return True. An
+    empty legacy ledger at this instant does not prevent a concurrent legacy
+    writer from using it later: callers must not use this check to issue a
+    capability or run a broker. Transactional mode enforcement is still needed.
+    The SQLite read-only connection does not write ledger rows, but SQLite may
+    create WAL/SHM sidecar files when opening a WAL-mode database.
+    """
+    if not isinstance(profile, bytes) or not profile or len(profile) > 1_048_576 or not callable(profile_verifier):
+        raise LedgerError("ledger_profile_unverified")
+    target = Path(path).absolute()
+    try:
+        parent = target.parent.lstat()
+        info = target.lstat()
+        if (not stat.S_ISDIR(parent.st_mode) or stat.S_ISLNK(parent.st_mode)
+                or not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)):
+            raise LedgerError("ledger_private_storage_unavailable")
+        if os.name == "posix" and (
+            parent.st_uid != os.geteuid() or stat.S_IMODE(parent.st_mode) != 0o700
+            or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o600
+            or info.st_nlink != 1
+        ):
+            raise LedgerError("ledger_private_storage_unavailable")
+        with closing(sqlite3.connect(target.as_uri() + "?mode=ro", uri=True, isolation_level=None)) as db:
+            db.execute("BEGIN")
+            with closing(sqlite3.connect(":memory:")) as canonical:
+                canonical.executescript(_SCHEMA_SQL)
+                query = "SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name"
+                expected = [row for row in canonical.execute(query) if not row[1].startswith("sqlite_")]
+                objects = [row for row in db.execute(query) if not row[1].startswith("sqlite_")]
+            if objects != expected:
+                raise LedgerError("ledger_trusted_startup_unavailable")
+            for table in ("approvals", "calls", "closed_runs"):
+                if db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() is not None:
+                    raise LedgerError("ledger_legacy_data_present")
+            db.rollback()
+    except LedgerError:
+        raise
+    except (OSError, sqlite3.Error, ValueError):
+        raise LedgerError("ledger_trusted_startup_unavailable") from None
+    try:
+        verified = profile_verifier(profile) is True
+    except Exception:
+        verified = False
+    if not verified:
+        raise LedgerError("ledger_profile_unverified")
+    return hashlib.sha256(profile).hexdigest()
 
 
 class _BrokerLease:
@@ -234,54 +335,7 @@ class ModelLedger:
         with closing(self._connect()) as db:
             try:
                 db.execute("PRAGMA journal_mode=DELETE")
-                db.executescript("""
-                    CREATE TABLE IF NOT EXISTS approvals (
-                        run_id TEXT NOT NULL,
-                        revision TEXT NOT NULL,
-                        approved_input_hash TEXT NOT NULL,
-                        model TEXT NOT NULL,
-                        rate_version TEXT NOT NULL,
-                        input_rate INTEGER NOT NULL,
-                        output_rate INTEGER NOT NULL,
-                        max_cost INTEGER NOT NULL,
-                        max_requests INTEGER NOT NULL,
-                        max_prompt INTEGER NOT NULL,
-                        max_completion INTEGER NOT NULL,
-                        capability_hash TEXT NOT NULL,
-                        request_count INTEGER NOT NULL DEFAULT 0,
-                        committed_cost INTEGER NOT NULL DEFAULT 0,
-                        reserved_cost INTEGER NOT NULL DEFAULT 0,
-                        blocked INTEGER NOT NULL DEFAULT 0,
-                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                        prompt_validator_id TEXT NOT NULL,
-                        PRIMARY KEY (run_id),
-                        UNIQUE (run_id, revision)
-                    );
-                    CREATE TABLE IF NOT EXISTS calls (
-                        run_id TEXT NOT NULL,
-                        revision TEXT NOT NULL,
-                        request_id TEXT NOT NULL,
-                        payload_digest TEXT NOT NULL,
-                        prompt_ceiling INTEGER NOT NULL,
-                        completion_limit INTEGER NOT NULL,
-                        reserved_cost INTEGER NOT NULL,
-                        status TEXT NOT NULL,
-                        prompt_usage INTEGER,
-                        completion_usage INTEGER,
-                        actual_cost INTEGER,
-                        response BLOB,
-                        response_sha256 TEXT,
-                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                        PRIMARY KEY (run_id, revision, request_id),
-                        FOREIGN KEY (run_id, revision) REFERENCES approvals(run_id, revision)
-                    );
-                    CREATE TABLE IF NOT EXISTS closed_runs (
-                        run_id TEXT PRIMARY KEY,
-                        revision TEXT NOT NULL,
-                        closed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-                    );
-                """)
+                db.executescript(_SCHEMA_SQL)
             except sqlite3.Error:
                 raise LedgerError("ledger_storage_unavailable") from None
         self._ensure_db_file()
