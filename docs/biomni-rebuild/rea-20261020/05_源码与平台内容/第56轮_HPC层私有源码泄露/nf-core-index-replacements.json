@@ -1,0 +1,1310 @@
+{
+  "summary": {
+    "source_meta": {
+      "source": "https://github.com/nf-core/modules",
+      "git_sha": "7fb83dc4f68838d9650503aff4aec3a3e4072196",
+      "overrides_sha": "c42a85a42be10cf666459599f0e6e54a55780257"
+    },
+    "components_total": 2211,
+    "modules": 2088,
+    "subworkflows": 123,
+    "unique_tools": 1013,
+    "replacements_total": 141,
+    "replacements_by_source": {
+      "mirror": 83,
+      "biocontainers": 58
+    },
+    "replacements_by_pipeline": {
+      "rnaseq/3.27.0": 141
+    },
+    "mirror_images": [
+      "bbmap_pigz-07416fe9",
+      "bedtools_coreutils-a623c13f",
+      "bioconductor-tximeta_jq-78bccd38",
+      "bowtie2_htslib_samtools_pigz-edeb1379",
+      "coreutils_grep_gzip_lbzip2_pruned-838ba804",
+      "gawk-e09efb5d",
+      "hisat2_samtools-a0c9b8cc",
+      "htslib_samtools-d697cfb9",
+      "htslib_samtools_star_gawk-ae438e9a",
+      "kraken2_coreutils_pigz-920ecc6b",
+      "python-dc8358b3",
+      "rsem_sentieon-3e4315fa",
+      "rsem_star-5acb4e8c",
+      "rseqc_r-base-2e29d2df",
+      "sortmerna-b730cad7",
+      "umi_tools_future_matplotlib_numpy_pruned-1ee668ba"
+    ]
+  },
+  "replacements": [
+    {
+      "component": "bbmap/align",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bbmap_pigz:07416fe99b090fa9",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bbmap_pigz-07416fe9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bbmap/bbduk",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bbmap_pigz:07416fe99b090fa9",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bbmap_pigz-07416fe9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bbmap/bbmerge",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bbmap_pigz:07416fe99b090fa9",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bbmap_pigz-07416fe9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bbmap/bbnorm",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bbmap_pigz:07416fe99b090fa9",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bbmap_pigz-07416fe9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bbmap/bbsplit",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bbmap_pigz:07416fe99b090fa9",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bbmap_pigz-07416fe9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bbmap/clumpify",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bbmap_pigz:07416fe99b090fa9",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bbmap_pigz-07416fe9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bbmap/filterbyname",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bbmap_pigz:07416fe99b090fa9",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bbmap_pigz-07416fe9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bbmap/index",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bbmap_pigz:07416fe99b090fa9",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bbmap_pigz-07416fe9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bbmap/pileup",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bbmap_pigz:07416fe99b090fa9",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bbmap_pigz-07416fe9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bbmap/repair",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bbmap_pigz:07416fe99b090fa9",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bbmap_pigz-07416fe9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bbmap/sendsketch",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bbmap_pigz:07416fe99b090fa9",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bbmap_pigz-07416fe9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bedtools/genomecov",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bedtools_coreutils:a623c13f66d5262b",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bedtools_coreutils-a623c13f",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bowtie2/align",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bowtie2_htslib_samtools_pigz:edeb13799090a2a6",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bowtie2_htslib_samtools_pigz-edeb1379",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bowtie2/build",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bowtie2_htslib_samtools_pigz:edeb13799090a2a6",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bowtie2_htslib_samtools_pigz-edeb1379",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bracken/bracken",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bracken:3.1--22a4e66ce04c5e01",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/bracken@sha256:a951fb8ecb7aa9301513a96b87981aecb878aa798d0c3f0af476b3cbedd2f856",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bracken/build",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bracken:3.1--22a4e66ce04c5e01",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/bracken@sha256:a951fb8ecb7aa9301513a96b87981aecb878aa798d0c3f0af476b3cbedd2f856",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "bracken/combinebrackenoutputs",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bracken:3.1--22a4e66ce04c5e01",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/bracken@sha256:a951fb8ecb7aa9301513a96b87981aecb878aa798d0c3f0af476b3cbedd2f856",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "cat/fastq",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/coreutils_grep_gzip_lbzip2_pruned:838ba80435a629f8",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "coreutils_grep_gzip_lbzip2_pruned-838ba804",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "custom/gtffilter",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/python:3.14.5--dc8358b3c5eeb927",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "python-dc8358b3",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "custom/tabulartogseacls",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/coreutils_grep_gzip_lbzip2_pruned:838ba80435a629f8",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "coreutils_grep_gzip_lbzip2_pruned-838ba804",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "custom/tabulartogseagct",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/coreutils_grep_gzip_lbzip2_pruned:838ba80435a629f8",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "coreutils_grep_gzip_lbzip2_pruned-838ba804",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "dupradar",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bioconductor-dupradar:1.38.0--831da16eb40a64ab",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/bioconductor-dupradar@sha256:35658d8f9191a1bbfefcb499faed4c2db4a0517e5b761ff45cd6fb61c9834003",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "fastp",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/fastp:1.3.6--4df8d6c11b471bde",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/fastp@sha256:cbbe2402b6b6704df470d7d77dcb498eefd5bcd01f4c38be0ec69899e79ac134",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "gawk",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/gawk:5.3.1--e09efb5dfc4b8156",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "gawk-e09efb5d",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "gunzip",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/coreutils_grep_gzip_lbzip2_pruned:838ba80435a629f8",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "coreutils_grep_gzip_lbzip2_pruned-838ba804",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "hisat2/align",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/hisat2_samtools:a0c9b8ccf8116a89",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "hisat2_samtools-a0c9b8cc",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "hisat2/build",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/hisat2:2.2.3--2616fa83d3b9d8f8",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/hisat2@sha256:dd9d15d12d46a3c49e7aa1cbf12cf49b2f80b54483fea1756b3fda4dde67e385",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "hisat2/extractsplicesites",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/hisat2_samtools:a0c9b8ccf8116a89",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "hisat2_samtools-a0c9b8cc",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "igv/js",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/coreutils_grep_gzip_lbzip2_pruned:838ba80435a629f8",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "coreutils_grep_gzip_lbzip2_pruned-838ba804",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "kallisto/index",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/kallisto:0.52.0--31c771060d82d25c",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/kallisto@sha256:6efe95704074d76fec299e4848185ccb1dc2b6805f48695b73717743dc22ca81",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "kallisto/quant",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/kallisto:0.52.0--31c771060d82d25c",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/kallisto@sha256:6efe95704074d76fec299e4848185ccb1dc2b6805f48695b73717743dc22ca81",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "kraken2/add",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/kraken2_coreutils_pigz:920ecc6b96e2ba71",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "kraken2_coreutils_pigz-920ecc6b",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "kraken2/build",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/kraken2_coreutils_pigz:920ecc6b96e2ba71",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "kraken2_coreutils_pigz-920ecc6b",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "kraken2/buildstandard",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/kraken2_coreutils_pigz:920ecc6b96e2ba71",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "kraken2_coreutils_pigz-920ecc6b",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "kraken2/kraken2",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/kraken2_coreutils_pigz:920ecc6b96e2ba71",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "kraken2_coreutils_pigz-920ecc6b",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "md5sum",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/coreutils_grep_gzip_lbzip2_pruned:838ba80435a629f8",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "coreutils_grep_gzip_lbzip2_pruned-838ba804",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "multiqc",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/multiqc:1.35--c17fb751507e9dfc",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/multiqc@sha256:ceace1ca5329886d92600c225d34a523020c163b1599403e44c8d895d2dfb2a2",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/addorreplacereadgroups",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/bedtointervallist",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/cleansam",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/collectalignmentsummarymetrics",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/collecthsmetrics",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/collectinsertsizemetrics",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/collectmultiplemetrics",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/collectrnaseqmetrics",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/collectvariantcallingmetrics",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/collectwgsmetrics",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/createsequencedictionary",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/crosscheckfingerprints",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/extractfingerprint",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/fastqtosam",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/filtersamreads",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/fixmateinformation",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/liftovervcf",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/markduplicates",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/meanqualitybycycle",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/mergesamfiles",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/positionbaseddownsamplesam",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/renamesampleinvcf",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/scatterintervalsbyns",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/setnmmdanduqtags",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/sortsam",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/sortvcf",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "picard/splitsambynumberofreads",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/picard:3.5.0--842d4c70c98af9b4",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/picard@sha256:84923e37c5a43b0984fdb152a89f8ac952878fafc3e6076c534e5e5c82e278be",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rsem/calculateexpression",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rsem_star:5acb4e8c03239c32",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rsem_star-5acb4e8c",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rsem/preparereference",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rsem_star:5acb4e8c03239c32",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rsem_star-5acb4e8c",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rseqc/bamstat",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rseqc_r-base:2e29d2dfda9cef15",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rseqc_r-base-2e29d2df",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rseqc/inferexperiment",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rseqc_r-base:2e29d2dfda9cef15",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rseqc_r-base-2e29d2df",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rseqc/innerdistance",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rseqc_r-base:2e29d2dfda9cef15",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rseqc_r-base-2e29d2df",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rseqc/junctionannotation",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rseqc_r-base:2e29d2dfda9cef15",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rseqc_r-base-2e29d2df",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rseqc/junctionsaturation",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rseqc_r-base:2e29d2dfda9cef15",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rseqc_r-base-2e29d2df",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rseqc/readdistribution",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rseqc_r-base:2e29d2dfda9cef15",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rseqc_r-base-2e29d2df",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rseqc/readduplication",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rseqc_r-base:2e29d2dfda9cef15",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rseqc_r-base-2e29d2df",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rseqc/splitbam",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rseqc_r-base:2e29d2dfda9cef15",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rseqc_r-base-2e29d2df",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rseqc/tin",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rseqc_r-base:2e29d2dfda9cef15",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rseqc_r-base-2e29d2df",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "rustqc",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rustqc:0.2.1--00df1502b490e005",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/rustqc@sha256:116b2fea56fe2f5b34196ef12008e585d589db72e38e6ade4496b04ca53e2d33",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "salmon/index",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/salmon:2.7.0--74784226202c61b9",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/salmon@sha256:85b0addd8a145f0ffda525daa86004e77ee5efe5fae323b7a1167429ecfced46",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "salmon/quant",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/salmon:2.7.0--74784226202c61b9",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/salmon@sha256:85b0addd8a145f0ffda525daa86004e77ee5efe5fae323b7a1167429ecfced46",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/addreplacerg",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/ampliconclip",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/bedcov",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/bgzip",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/calmd",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/cat",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/collate",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/consensus",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/convert",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/coverage",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/cramsize",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/depth",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/dict",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/faidx",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/fastq",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/fixmate",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/flagstat",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/getrg",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/idxstats",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/import",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/index",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/markdup",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/merge",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/quickcheck",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/reheader",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/samples",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/sormadup",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/sort",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/splitheader",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/stats",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "samtools/view",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools:1.24--d697cfb9dce007cd",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools-d697cfb9",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "sentieon/rsemcalculateexpression",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/rsem_sentieon:3e4315fa0b636313",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "rsem_sentieon-3e4315fa",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/concat",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/fq2fa",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/fx2tab",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/grep",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/head",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/pair",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/replace",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/rmdup",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/sana",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/seq",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/sliding",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/sort",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/split2",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/stats",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/tab2fx",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "seqkit/translate",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/seqkit:2.13.0--05c0a96bf9fb2751",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/seqkit@sha256:0e14f53b486c6b6e199e525f3f1e7494b59b580f835f7835e497b46f99267b6a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "shasum",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/coreutils_grep_gzip_lbzip2_pruned:838ba80435a629f8",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "coreutils_grep_gzip_lbzip2_pruned-838ba804",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "sortmerna",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/sortmerna:4.3.7--b730cad73fc42b8e",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "sortmerna-b730cad7",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "star/align",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools_star_gawk:ae438e9a604351a4",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools_star_gawk-ae438e9a",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "star/genomegenerate",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools_star_gawk:ae438e9a604351a4",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools_star_gawk-ae438e9a",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "star/indexversion",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools_star_gawk:ae438e9a604351a4",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools_star_gawk-ae438e9a",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "star/starsolo",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/htslib_samtools_star_gawk:ae438e9a604351a4",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "htslib_samtools_star_gawk-ae438e9a",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "stringtie/merge",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/stringtie:3.0.3--e8043d00caecd051",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/stringtie@sha256:221523fd04f7ffaf76e78617cbb6069e002ee0f16b0068c3033e4bb0869014ee",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "stringtie/stringtie",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/stringtie:3.0.3--e8043d00caecd051",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/stringtie@sha256:221523fd04f7ffaf76e78617cbb6069e002ee0f16b0068c3033e4bb0869014ee",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "trimgalore",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/trim-galore:2.3.0--6a38a479b4972363",
+      "source": "biocontainers",
+      "image": "quay.io/biocontainers/trim-galore@sha256:a448d0c079b8d707241b5e13d94f154d88e7cdddc6b0758149c9711c8b93e75a",
+      "mirror_image_id": null,
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "tximeta/tximport",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/bioconductor-tximeta_jq:78bccd386c46a07c",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "bioconductor-tximeta_jq-78bccd38",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "umitools/dedup",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/umi_tools_future_matplotlib_numpy_pruned:1ee668bafc8c9f81",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "umi_tools_future_matplotlib_numpy_pruned-1ee668ba",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "umitools/extract",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/umi_tools_future_matplotlib_numpy_pruned:1ee668bafc8c9f81",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "umi_tools_future_matplotlib_numpy_pruned-1ee668ba",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "umitools/group",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/umi_tools_future_matplotlib_numpy_pruned:1ee668bafc8c9f81",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "umi_tools_future_matplotlib_numpy_pruned-1ee668ba",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "umitools/prepareforrsem",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/umi_tools_future_matplotlib_numpy_pruned:1ee668bafc8c9f81",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "umi_tools_future_matplotlib_numpy_pruned-1ee668ba",
+      "from": "rnaseq/3.27.0"
+    },
+    {
+      "component": "untar",
+      "kind": "module",
+      "docker": "community.wave.seqera.io/library/coreutils_grep_gzip_lbzip2_pruned:838ba80435a629f8",
+      "source": "mirror",
+      "image": null,
+      "mirror_image_id": "coreutils_grep_gzip_lbzip2_pruned-838ba804",
+      "from": "rnaseq/3.27.0"
+    }
+  ]
+}
