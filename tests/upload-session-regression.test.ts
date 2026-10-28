@@ -63,6 +63,14 @@ test("a real HTTP upload disconnect does not register or persist a partial part"
   const firstChunk = new Promise<void>((resolve) => { resolveChunk = resolve; });
   let resolveDone!: (result: { aborted: boolean; status?: number }) => void;
   const done = new Promise<{ aborted: boolean; status?: number }>((resolve) => { resolveDone = resolve; });
+  async function bounded<T>(promise: Promise<T>, label: string): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([promise, new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Timed out: ${label}`)), 5000);
+      })]);
+    } finally { if (timer) clearTimeout(timer); }
+  }
   const server = createServer(async (incoming, outgoing) => {
     incoming.once("data", () => resolveChunk());
     const signal = signalFromNodeResponse(outgoing);
@@ -84,9 +92,9 @@ test("a real HTTP upload disconnect does not register or persist a partial part"
   client.on("error", () => {});
   try {
     client.write("ab");
-    await firstChunk;
+    await bounded(firstChunk, "first upload chunk");
     client.destroy();
-    const result = await done;
+    const result = await bounded(done, "upload route result");
     assert.equal(result.aborted, true);
     assert.notEqual(result.status, 200);
     const stored = await prisma.uploadSession.findUniqueOrThrow({ where: { id: uploadId } });
@@ -95,6 +103,7 @@ test("a real HTTP upload disconnect does not register or persist a partial part"
     await assert.rejects(() => stat(partPath(uploadId, 0)), { code: "ENOENT" });
   } finally {
     client.destroy();
+    server.closeAllConnections();
     await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
   }
 });
