@@ -59,6 +59,13 @@ async function main() {
       });
     }
     const manifest = parseReferenceManifest(draft, resourceId, versionArg);
+    // Match runtime preflight's unique-path contract before reading any payload.
+    // Otherwise registration could publish an immutable manifest it cannot use.
+    const declaredPaths = new Set<string>();
+    for (const file of manifest.files) {
+      if (declaredPaths.has(file.path)) throw new Error(`Duplicate reference file path: ${file.path}`);
+      declaredPaths.add(file.path);
+    }
     const files: ReferenceManifest["files"] = [];
     for (const file of manifest.files) {
       if (path.isAbsolute(file.path) || file.path.includes("\\") || file.path.split("/").some((part) => !part || part === "." || part === "..")) throw new Error(`Unsafe relative path: ${file.path}`);

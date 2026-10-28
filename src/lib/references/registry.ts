@@ -80,7 +80,7 @@ export function parseReferenceManifest(raw: unknown, expectedId?: ReferenceId, e
   if (expectedVersion && m.version !== expectedVersion) fail("Manifest version does not match registry key", "version_mismatch", expectedId);
   if (!SAFE_SEGMENT.test(m.version) || !isObject(m.source) || !validString(m.source.name) || !validString(m.source.version) || !(m.source.uri === null || validString(m.source.uri)) || !validString(m.source.license)) fail("Manifest source/version/license is incomplete", "invalid_manifest", m.resourceId);
   if (!(m.species === null || validString(m.species)) || !(m.assembly === null || validString(m.assembly)) || !(m.annotationRelease === null || validString(m.annotationRelease))) fail("Manifest assembly metadata is invalid", "invalid_manifest", m.resourceId);
-  if (!isObject(m.index) || !(m.index.name === null || validString(m.index.name)) || !(m.index.version === null || validString(m.index.version)) || !(m.index.builder === null || validString(m.index.builder)) || !isObject(m.index.parameters)) fail("Manifest index metadata is incomplete", "invalid_manifest", m.resourceId);
+  if (!isObject(m.index) || !(m.index.name === null || validString(m.index.name)) || !(m.index.version === null || validString(m.index.version)) || !(m.index.builder === null || validString(m.index.builder)) || !isObject(m.index.parameters) || !Object.values(m.index.parameters).every((value) => typeof value === "string" || typeof value === "boolean" || typeof value === "number" && Number.isFinite(value))) fail("Manifest index metadata is incomplete", "invalid_manifest", m.resourceId);
   if (!Array.isArray(m.compatibleTools) || !m.compatibleTools.every((tool) => isObject(tool) && validString(tool.id) && validString(tool.version) && (tool.indexName === null || validString(tool.indexName)) && (tool.indexVersion === null || validString(tool.indexVersion)) && (tool.assembly === null || validString(tool.assembly)))) fail("Manifest tool compatibility is incomplete", "invalid_manifest", m.resourceId);
   if (!Array.isArray(m.files) || m.files.length === 0 || !m.files.every((file) => isObject(file) && validString(file.path) && Number.isSafeInteger(file.bytes) && file.bytes >= 0 && typeof file.sha256 === "string" && SHA256.test(file.sha256))) fail("Manifest file SHA-256 list is missing or invalid", "invalid_manifest", m.resourceId);
   if (!isObject(m.runtime) || !["cpu", "gpu", "either"].includes(m.runtime.accelerator) || !(m.runtime.minimumMemoryBytes === null || Number.isSafeInteger(m.runtime.minimumMemoryBytes) && m.runtime.minimumMemoryBytes >= 0) || !(m.runtime.minimumDiskBytes === null || Number.isSafeInteger(m.runtime.minimumDiskBytes) && m.runtime.minimumDiskBytes >= 0)) fail("Manifest runtime profile is invalid", "invalid_manifest", m.resourceId);
@@ -177,6 +177,7 @@ export async function preflightReferenceBindings(input: {
     for (const key of ["toolId", "toolVersion", "indexName", "indexVersion", "assembly", "annotationRelease"] as const) {
       if (raw[key] !== undefined && !validString(raw[key])) fail(`Binding ${key} must be a non-empty string`, "invalid_binding", raw.resourceId as ReferenceId);
     }
+    if (raw.toolVersion !== undefined && raw.toolId === undefined) fail("Binding toolVersion requires toolId", "invalid_binding", raw.resourceId as ReferenceId);
     if (raw.accelerator !== undefined && raw.accelerator !== "cpu" && raw.accelerator !== "gpu") fail("Binding accelerator must be cpu or gpu", "invalid_binding", raw.resourceId as ReferenceId);
     const binding: ReferenceBinding = {
       resourceId: raw.resourceId as ReferenceId,
@@ -200,6 +201,7 @@ export async function preflightReferenceBindings(input: {
     }
     if (binding.indexName && binding.indexName !== manifest.index.name || binding.indexVersion && binding.indexVersion !== manifest.index.version) fail("Requested index does not match the validated index", "index_mismatch", binding.resourceId);
     if (binding.assembly && binding.assembly !== manifest.assembly || binding.annotationRelease && binding.annotationRelease !== manifest.annotationRelease) fail("Requested assembly or annotation release does not match", "assembly_mismatch", binding.resourceId);
+    if (binding.accelerator === "cpu" && manifest.runtime.accelerator === "gpu") fail("CPU execution requested for a GPU-only resource", "accelerator_mismatch", binding.resourceId);
     if (binding.accelerator === "gpu" && manifest.runtime.accelerator === "cpu") fail("GPU execution requested for a CPU-only resource", "accelerator_mismatch", binding.resourceId);
     if (binding.accelerator === "gpu" && !manifest.validation.gpuValidatedAt) fail("GPU execution requested without real GPU validation evidence", "gpu_not_validated", binding.resourceId);
     const mountTarget = `/mnt/fsx/dbs/${binding.resourceId}/${binding.version}`;

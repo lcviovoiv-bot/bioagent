@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import {
   listReferenceInventory,
+  parseReferenceManifest,
   preflightReferenceBindings,
   projectReferenceManifest,
   referenceErrorStatus,
@@ -211,4 +212,66 @@ test("stable HTTP status mapping for registry error codes", () => {
   assert.equal(referenceErrorStatus("symlink_forbidden"), 404);
   assert.equal(referenceErrorStatus("missing_file"), 404);
   assert.equal(referenceErrorStatus("unknown_code"), 500);
+});
+
+
+test("index parameters accept only finite scalar metadata", () => {
+  const base = manifest();
+  const parameters = { text: "", enabled: false, zero: 0, negative: -1, fractional: 0.5 };
+  assert.deepEqual(parseReferenceManifest({ ...base, index: { ...base.index, parameters } }).index.parameters, parameters);
+  for (const value of [null, [], {}, NaN, Infinity, -Infinity]) {
+    assert.throws(() => parseReferenceManifest({ ...base, index: { ...base.index, parameters: { invalid: value } } }), { code: "invalid_manifest" });
+  }
+});
+
+test("malformed on-disk index metadata cannot become available", async (t) => {
+  const fixture = await setup();
+  t.after(() => rm(fixture.root, { recursive: true, force: true }));
+  const base = manifest();
+  await writeFile(path.join(fixture.versionDir, "manifest.json"), JSON.stringify({ ...base, index: { ...base.index, parameters: { nested: { value: 1 } } } }));
+  await assert.rejects(validateReferenceVersion({ resourceId: "star", version: "test-v1", registryRoot: fixture.root }), { code: "invalid_manifest" });
+});
+
+test("tool version without tool id fails before registry IO", async () => {
+  await assert.rejects(preflightReferenceBindings({
+    registryRoot: path.join(os.tmpdir(), "not-read-for-invalid-binding"),
+    ownerScope: { ownerId: "owner-1" },
+    bindings: [{ resourceId: "star", version: "test-v1", manifestSha256: digest, toolVersion: "2.7.11b" }],
+  }), { code: "invalid_binding" });
+});
+
+test("explicit accelerator selection respects real validated resource requirements", async (t) => {
+  for (const accelerator of ["cpu", "gpu", "either"] as const) {
+    const base = manifest();
+    const fixture = await setup({
+      runtime: { ...base.runtime, accelerator },
+      validation: { ...base.validation, gpuValidatedAt: "2026-10-21T00:00:02.000Z" },
+    });
+    t.after(() => rm(fixture.root, { recursive: true, force: true }));
+    const run = (selected?: "cpu" | "gpu") => preflightReferenceBindings({
+      registryRoot: fixture.root,
+      ownerScope: { ownerId: "owner-1", projectId: "project-1" },
+      bindings: [{ resourceId: "star", version: "test-v1", manifestSha256: referenceManifestHash(fixture.raw), ...(selected ? { accelerator: selected } : {}) }],
+    });
+    assert.equal((await run()).bindings.length, 1);
+    for (const selected of ["cpu", "gpu"] as const) {
+      if (accelerator !== "either" && accelerator !== selected) {
+        await assert.rejects(run(selected), { code: "accelerator_mismatch" });
+      } else {
+        assert.equal((await run(selected)).bindings[0].accelerator, selected);
+      }
+    }
+  }
+});
+
+test("license and GPU validation gates still block disk-backed resources", async (t) => {
+  const base = manifest();
+  for (const status of ["restricted", "unverified"] as const) {
+    const fixture = await setup({ license: { ...base.license, status } });
+    t.after(() => rm(fixture.root, { recursive: true, force: true }));
+    await assert.rejects(validateReferenceVersion({ resourceId: "star", version: "test-v1", registryRoot: fixture.root }), { code: "not_available" });
+  }
+  const gpu = await setup({ runtime: { ...base.runtime, accelerator: "gpu" } });
+  t.after(() => rm(gpu.root, { recursive: true, force: true }));
+  await assert.rejects(validateReferenceVersion({ resourceId: "star", version: "test-v1", registryRoot: gpu.root }), { code: "gpu_not_validated" });
 });

@@ -680,22 +680,30 @@ const NATIVE_IMPL: Record<string, Impl> = {
     if (!id) return "错误：缺少 protein_id。";
     const data = asRecord(await getJson(`https://rest.uniprot.org/uniprotkb/${encodeURIComponent(id)}.json`, ctx));
     const sequence = asRecord(data.sequence);
+    // A successful HTTP status alone is not evidence of a UniProtKB entry.
+    // Secondary accessions may resolve to another primary accession, so do not
+    // require response identity to equal the lookup string.
+    if (typeof data.primaryAccession !== "string" || !data.primaryAccession.trim()
+      || typeof sequence.length !== "number" || !Number.isSafeInteger(sequence.length) || sequence.length <= 0) {
+      throw new Error("UniProt 响应不是有效条目（缺少有效 accession 或序列长度）");
+    }
     const proteinDescription = asRecord(data.proteinDescription);
     const recommendedName = asRecord(proteinDescription.recommendedName);
     const fullName = asRecord(recommendedName.fullName);
-    const seq = sequence.length ?? "?";
+    const seq = sequence.length;
     const names = typeof fullName.value === "string" ? fullName.value : "";
+    const scientificName = asRecord(data.organism).scientificName;
     const genes = (Array.isArray(data.genes) ? data.genes : [])
       .map((gene) => asRecord(asRecord(gene).geneName).value)
       .filter((gene): gene is string => typeof gene === "string" && Boolean(gene))
       .join(", ");
     return [
-      `UniProt ${data.primaryAccession ?? id}`,
+      `UniProt ${data.primaryAccession}`,
       `蛋白名：${names || "—"}`,
       `基因：${genes || "—"}`,
-      `物种：${asRecord(data.organism).scientificName ?? "—"}`,
+      `物种：${typeof scientificName === "string" && scientificName.trim() ? scientificName : "—"}`,
       `序列长度：${seq} aa`,
-      `是否已审阅：${data.entryType ?? "—"}`,
+      `是否已审阅：${typeof data.entryType === "string" && data.entryType.trim() ? data.entryType : "—"}`,
     ].join("\n");
   },
 
@@ -989,6 +997,25 @@ const NATIVE_IMPL: Record<string, Impl> = {
  * platform's own confirm gate still stands between the draft and any spend, so
  * this never bypasses 「未确认不扣积分」.
  */
+function validateToolArguments(meta: BioAgentToolMeta, args: Record<string, unknown>): string | undefined {
+  const declared = new Set(meta.params.map((param) => param.name));
+  if (Object.keys(args).some((key) => !declared.has(key))) {
+    return "错误：工具参数包含未声明的字段；请仅使用工具 schema 中的参数。";
+  }
+  for (const param of meta.params) {
+    const value = Object.hasOwn(args, param.name) ? args[param.name] : undefined;
+    if (value === undefined && !param.required) continue;
+    // Native catalog queries historically accept an empty optional query.
+    // Routed proposal strings retain their existing non-blank requirement.
+    const valid = param.type === "string[]" ? Array.isArray(value) && (!param.required || value.length > 0) && value.every(x => typeof x === "string" && Boolean(x.trim()))
+      : param.type === "integer" ? Number.isSafeInteger(value)
+      : param.type === "number" ? typeof value === "number" && Number.isFinite(value)
+      : param.type === "boolean" ? typeof value === "boolean"
+      : typeof value === "string" && ((!param.required && meta.kind === "native") || Boolean(value.trim()));
+    if (!valid) return `错误：请先补充有效的 ${param.name}；工具尚未执行或创建 A1 计划。`;
+  }
+}
+
 async function routeToA1Proposal(
   meta: BioAgentToolMeta,
   args: Record<string, unknown>,
@@ -1000,16 +1027,8 @@ async function routeToA1Proposal(
   if (!ctx.userId || !ctx.projectId) {
     return `${head}请在工作台中打开一个项目后再调用它，我会生成官方 A1 待批准计划。`;
   }
-  for (const param of meta.params) {
-    const value = args[param.name];
-    if (value === undefined && !param.required) continue;
-    const valid = param.type === "string[]" ? Array.isArray(value) && (!param.required || value.length > 0) && value.every(x => typeof x === "string" && x.trim())
-      : param.type === "integer" ? Number.isSafeInteger(value)
-      : param.type === "number" ? typeof value === "number" && Number.isFinite(value)
-      : param.type === "boolean" ? typeof value === "boolean"
-      : typeof value === "string" && Boolean(value.trim());
-    if (!valid) return `错误：请先补充有效的 ${param.name}；尚未创建 A1 计划。`;
-  }
+  const argumentError = validateToolArguments(meta, args);
+  if (argumentError) return argumentError;
   const officialProposal = meta.name === "propose_official_biomni_research";
   if (officialProposal && Array.isArray(args.tool_names) && args.tool_names.some(name => !OFFICIAL_BIOMNI_TOOLS.some(tool => tool.name === name))) {
     return "错误：请求包含未在锁定官方源码目录中登记的工具；未创建计划。";
@@ -1056,6 +1075,9 @@ export async function runBiomniTool(
   }
 
   if (meta.kind === "routed") return await routeToA1Proposal(meta, args, ctx);
+
+  const argumentError = validateToolArguments(meta, args);
+  if (argumentError) return argumentError;
 
   const impl = NATIVE_IMPL[name];
   if (!impl) return `错误：工具「${name}」标记为原生但尚未实现（内部不一致）。`;

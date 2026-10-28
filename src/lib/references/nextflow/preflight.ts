@@ -14,7 +14,9 @@ const RUNTIME_DIRS = new Set(["work", "results", "null"]);
 const CONTROL = /[\x00-\x1f\x7f]/;
 const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:\/\//;
 const IDENTIFIER = /\b[A-Za-z_][A-Za-z0-9_]*\b/g;
-const STRING_OR_COMMENT = /('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+// Match multiline script literals before ordinary strings so embedded quotes
+// and comment markers cannot consume later process definitions as comments.
+const STRING_OR_COMMENT = /('''(?:\\[\s\S]|(?!''')[^\\])*'''|"""(?:\\[\s\S]|(?!""")[^\\])*"""|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 const CONFIG_INCLUDE = /^\s*includeConfig\s*(?:\(\s*)?['"]([^'"]+)['"]/gm;
 const MODULE_INCLUDE = /^\s*include\s*\{[\s\S]*?\}\s*from\s*['"]([^'"]+)['"]/gm;
 const PROCESS_DEF = /^\s*process\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/gm;
@@ -63,7 +65,9 @@ function isSubmissionAlias(alias: string): boolean {
 }
 
 function stripCommentsKeepStrings(source: string): string {
-  return source.replace(STRING_OR_COMMENT, (match, stringLiteral: string | undefined) => stringLiteral ?? "");
+  // Keep token boundaries and line starts when masking comments. Deleting a
+  // comment can accidentally join identifiers (pro/* comment */cess).
+  return source.replace(STRING_OR_COMMENT, (match, stringLiteral: string | undefined) => stringLiteral ?? match.replace(/[^\r\n]/g, " "));
 }
 
 function checkableInclude(value: string): boolean {
@@ -121,8 +125,9 @@ function protectedConfigErrors(files: Map<string, string>): string[] {
 function processContainerErrors(files: Map<string, string>): string[] {
   const processNames = new Set<string>();
   const processHasContainer = new Set<string>();
-  for (const [alias, contents] of files) {
+  for (const [alias, original] of files) {
     if (!alias.endsWith(".nf")) continue;
+    const contents = stripCommentsKeepStrings(original);
     const starts = [...contents.matchAll(PROCESS_DEF)];
     starts.forEach((match, index) => {
       const name = match[1];

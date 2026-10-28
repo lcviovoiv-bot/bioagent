@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { freezeSubmitBundle, verifySubmitBundle } from "../src/lib/references/nextflow/submit-bundle";
+import type { NextflowBundleFile } from "../src/lib/references/nextflow/preflight";
 import {
   composeNfCore,
   getNfCoreComponent,
@@ -66,6 +68,76 @@ describe("pinNfCoreComponent", () => {
 });
 
 describe("composeNfCore", () => {
+  const files = (): NextflowBundleFile[] => [
+    { path: "main.nf", content: "workflow {}\n" },
+    { path: "conf/portable.config", content: "process.executor = 'local'\n" },
+  ];
+
+  it("binds the component manifest to the audited and frozen bundle hash", () => {
+    const compose = (commit: string) => composeNfCore({
+      components: [pinNfCoreComponent("modules/nf-core/fastqc", commit)!], files: files(),
+    });
+    const first = compose(COMMIT);
+    assert.equal(first.ok, true);
+    assert.ok(first.bundleFiles);
+    assert.ok(first.preflight?.submissionFiles.includes("modules.json"));
+    assert.deepEqual(JSON.parse(String(first.bundleFiles.find(file => file.path === "modules.json")!.content)), first.modulesJson);
+    const frozen = freezeSubmitBundle(first.bundleFiles);
+    assert.equal(frozen.ok, true);
+    assert.equal(frozen.bundle?.bundleHash, first.preflight?.bundleHash);
+    assert.equal(compose(COMMIT).preflight?.bundleHash, first.preflight?.bundleHash);
+    const changed = compose("b".repeat(40));
+    assert.ok(changed.bundleFiles);
+    const drift = verifySubmitBundle(changed.bundleFiles, frozen.bundle);
+    assert.equal(drift.submittable, false);
+    assert.deepEqual(drift.driftedFiles, ["modules.json"]);
+    assert.equal(changed.sourceVerification, "unverified");
+  });
+
+  it("rejects empty bundles and conflicting caller manifests without returning submit files", () => {
+    const components = [pinNfCoreComponent("modules/nf-core/fastqc", COMMIT)!];
+    for (const supplied of [[], [...files(), { path: "modules.json", content: "{}" }]]) {
+      const result = composeNfCore({ components, files: supplied });
+      assert.equal(result.ok, false);
+      assert.ok(result.preflight);
+      assert.equal(result.bundleFiles, null);
+      assert.equal(result.modulesJson, null);
+    }
+    const conflict = composeNfCore({ components, files: [...files(), { path: "modules.json", content: "{}" }] });
+    assert.ok(conflict.preflight?.securityErrors.some(error => error.includes("duplicate alias")));
+    const manifestOnly = composeNfCore({ components });
+    assert.equal(manifestOnly.ok, true);
+    assert.equal(manifestOnly.bundleFiles, null);
+    assert.equal(manifestOnly.preflight, null);
+  });
+
+  it("owns source file bytes and component keywords in the returned snapshot", () => {
+    const source = files();
+    const bytes = Buffer.from("original\n");
+    source.push({ path: "README.md", content: bytes });
+    const component = pinNfCoreComponent("modules/nf-core/fastqc", COMMIT)!;
+    const result = composeNfCore({ components: [component], files: source });
+    assert.ok(result.bundleFiles);
+    const hash = result.preflight?.bundleHash;
+    bytes.fill(0);
+    source[0].content = "tampered";
+    assert.equal(freezeSubmitBundle(result.bundleFiles).bundle?.bundleHash, hash);
+    assert.notEqual(result.components[0].keywords, component.keywords);
+    assert.notEqual(result.components[0].keywords, getNfCoreComponent(component.id)!.keywords);
+  });
+
+  it("preserves structured preflight rejection for malformed runtime entries", () => {
+    const components = [pinNfCoreComponent("modules/nf-core/fastqc", COMMIT)!];
+    for (const entry of [null, undefined, 42, "invalid", {}, { path: 42, content: "x" }, { path: "README.md", content: null }, { path: "README.md", content: {} }]) {
+      const result = composeNfCore({ components, files: [...files(), entry] as NextflowBundleFile[] });
+      assert.equal(result.ok, false);
+      assert.ok(result.preflight);
+      assert.ok(result.preflight.securityErrors.length > 0);
+      assert.equal(result.bundleFiles, null);
+      assert.equal(result.modulesJson, null);
+    }
+  });
+
   it("refuses to compose when any component is unpinned", () => {
     const result = composeNfCore({ components: [getNfCoreComponent("modules/nf-core/fastqc")!] });
     assert.equal(result.ok, false);

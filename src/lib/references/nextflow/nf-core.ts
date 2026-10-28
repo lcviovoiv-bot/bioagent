@@ -65,6 +65,9 @@ export interface NfCoreComposeResult {
   modulesJson: Record<string, unknown> | null;
   /** When a bundle is composed, its preflight result is preserved (八类检查). */
   preflight: ReturnType<typeof preflightNextflowBundle> | null;
+  /** Audited snapshot, including the generated modules.json. Null for manifest-only
+   * composition or failed gates. Pass these exact files to freeze/submit. */
+  bundleFiles: NextflowBundleFile[] | null;
   /** Offline operation never verifies source existence or provenance. */
   sourceVerification: "unverified";
 }
@@ -181,7 +184,7 @@ export function composeNfCore(input: {
     const sha = typeof safeRaw?.commit === "string" ? safeRaw.commit.trim() : "";
     const pinned = registryMatches && safeRaw?.pinState === "pinned" && /^[0-9a-f]{40}$/i.test(sha);
     const component: NfCoreComponent = registered
-      ? { ...registered, commit: pinned ? sha.toLowerCase() : null, pinState: pinned ? "pinned" : "unpinned" }
+      ? { ...registered, keywords: [...registered.keywords], commit: pinned ? sha.toLowerCase() : null, pinState: pinned ? "pinned" : "unpinned" }
       : {
           id: rawId,
           kind: "module",
@@ -197,8 +200,22 @@ export function composeNfCore(input: {
   if (components.length === 0) unpinned.push("(no components selected)");
   const ok = components.length > 0 && unpinned.length === 0;
   const modulesJson = ok ? buildModulesJson(components) : null;
-  const preflight = input.files && input.files.length > 0 ? preflightNextflowBundle({ files: input.files }) : null;
+  // Own the snapshot so later changes to caller-owned byte buffers cannot alter
+  // the files whose hash we report. Never silently replace an existing manifest:
+  // preflight's duplicate-alias gate rejects the conflict.
+  const snapshot = input.files === undefined ? null : input.files.map((file) => {
+    // Runtime callers may supply malformed entries despite the static type.
+    // Preserve them for preflight's structured rejection instead of throwing
+    // here or silently filtering them out of the audited snapshot.
+    if (!file || typeof file !== "object") return file;
+    return {
+      ...file,
+      content: file.content instanceof Uint8Array ? new Uint8Array(file.content) : file.content,
+    };
+  });
+  if (snapshot && modulesJson) snapshot.push({ path: "modules.json", content: `${JSON.stringify(modulesJson, null, 2)}\n` });
+  const preflight = snapshot ? preflightNextflowBundle({ files: snapshot }) : null;
   // When a bundle is supplied, its own errors also gate the compose result.
   const bundleOk = preflight ? preflight.ok : true;
-  return { components, ok: ok && bundleOk, unpinned, modulesJson: ok && bundleOk ? modulesJson : null, preflight, sourceVerification: "unverified" };
+  return { components, ok: ok && bundleOk, unpinned, modulesJson: ok && bundleOk ? modulesJson : null, preflight, bundleFiles: ok && bundleOk ? snapshot : null, sourceVerification: "unverified" };
 }

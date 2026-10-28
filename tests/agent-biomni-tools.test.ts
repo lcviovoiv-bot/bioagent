@@ -198,12 +198,63 @@ describe("biomni / network tools", () => {
       return { ok: true, json: async () => ({}), text: async () => "" };
     }) as unknown as typeof fetch;
     const out = await runBioAgentTool("query_geo", "{}", { fetchImpl: spy });
-    assert.match(out, /GSE/);
+    assert.match(out, /gse_id/);
     assert.equal(called, false);
   });
 });
 
 describe("biomni / dispatch safety", () => {
+  it("rejects invalid native arguments before any network operation", async () => {
+    let calls = 0;
+    const fetchImpl = (async () => { calls++; throw new Error("unexpected fetch"); }) as typeof fetch;
+    const cases: [string, unknown][] = [
+      ["query_uniprot", { protein_id: { accession: "P00533" } }],
+      ["query_uniprot", { protein_id: ["P00533"] }],
+      ["query_uniprot", { protein_id: null }],
+      ["query_uniprot", { protein_id: "   " }],
+      ["query_uniprot", { protein_id: "P00533", data_lake_path: "/private" }],
+      ["query_pubmed", { query: "TP53", max_papers: "5" }],
+      ["query_pubmed", { query: "TP53", max_papers: 1.5 }],
+      ["query_pubmed", { query: "TP53", max_papers: Number.MAX_SAFE_INTEGER + 1 }],
+      ["query_pubmed", { query: "TP53", max_papers: null }],
+      ["describe_biomni_data_lake_file", { file_id: "example.txt", preview: "false" }],
+    ];
+    for (const [name, args] of cases) {
+      assert.match(await runBioAgentTool(name, JSON.stringify(args), { fetchImpl }), /^错误：/, JSON.stringify(args));
+    }
+    assert.equal(calls, 0);
+  });
+
+  it("rejects unknown fields even for zero-parameter native tools", async () => {
+    for (const args of ['{"extra":true}', '{"__proto__":{}}', '{"constructor":"ignored"}']) {
+      assert.match(await runBioAgentTool("get_oligo_annealing_protocol", args), /未声明/);
+    }
+    assert.doesNotMatch(await runBioAgentTool("get_oligo_annealing_protocol", "{}"), /^错误：/);
+  });
+
+  it("keeps native optional empty queries and omitted values callable", async () => {
+    for (const args of [{}, { query: "" }, { query: "", limit: 1 }]) {
+      assert.doesNotMatch(await runBioAgentTool("list_official_biomni_tools", JSON.stringify(args)), /^错误：/);
+    }
+  });
+
+  it("rejects malformed owned routed calls before creating any proposal", async () => {
+    let proposals = 0;
+    const ctx = { userId: "test", projectId: "test", onProposal: async () => { proposals++; } };
+    for (const args of [
+      { dna_sequence: "ACGT", enzymes: ["EcoRI"], extra: true },
+      { dna_sequence: "ACGT", enzymes: [] },
+      { dna_sequence: "ACGT", enzymes: [" "] },
+      { dna_sequence: "ACGT", enzymes: [42] },
+      { dna_sequence: "ACGT", enzymes: ["EcoRI"], is_circular: "false" },
+    ]) {
+      const out = await runBioAgentTool("find_restriction_sites", JSON.stringify(args), ctx);
+      assert.match(out, /未声明|请先补充/);
+      assert.doesNotMatch(out, /暂时无法创建|已生成/);
+    }
+    assert.equal(proposals, 0);
+  });
+
   it("rejects an unknown tool name with the real list", async () => {
     const out = await runBioAgentTool("definitely_not_a_tool", "{}");
     assert.match(out, /未知/);
