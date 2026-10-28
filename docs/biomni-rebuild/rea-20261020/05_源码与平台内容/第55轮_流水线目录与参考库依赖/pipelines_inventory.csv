@@ -1,0 +1,11 @@
+﻿name,nfcore_url,revision,n_nodes,aligners,reference_libs_used
+fetchngs,nf-core/fetchngs,1.13.0,7,,
+rnaseq,nf-core/rnaseq,3.27.0,18,STAR_ALIGN|SALMON_QUANT|SUBREAD_FEATURECOUNTS,annotations|salmon|star
+sarek,nf-core/sarek,3.10.0,23,BWAMEM1_MEM,bwa
+scrnaseq,nf-core/scrnaseq,4.2.0,7,CELLRANGER_COUNT|STARSOLO,cellranger|star
+chipseq,nf-core/chipseq,2.1.0,17,BWA_MEM|HOMER_ANNOTATEPEAKS|SUBREAD_FEATURECOUNTS,annotations|bwa
+atacseq,nf-core/atacseq,2.1.2,18,BWA_MEM|HOMER_ANNOTATEPEAKS|SUBREAD_FEATURECOUNTS,annotations|bwa
+methylseq,nf-core/methylseq,4.2.0,9,BISMARK_ALIGN,bismark
+nanoseq,nf-core/nanoseq,3.1.0,7,MINIMAP2_ALIGN|GRAPHMAP2_ALIGN,graphmap2|minimap2
+raredisease,nf-core/raredisease,3.1.2,13,,
+oncoanalyser,nf-core/oncoanalyser,3.0.0,17,BWAMEM2_ALIGN,bwamem2

@@ -1,0 +1,11 @@
+﻿pipeline,annotations,bismark,bwa,bwamem2,cellranger,graphmap2,minimap2,salmon,star
+fetchngs,,,,,,,,,
+rnaseq,1,,,,,,,1,1
+sarek,,,1,,,,,,
+scrnaseq,,,,,1,,,,1
+chipseq,1,,1,,,,,,
+atacseq,1,,1,,,,,,
+methylseq,,1,,,,,,,
+nanoseq,,,,,,1,1,,
+raredisease,,,,,,,,,
+oncoanalyser,,,,1,,,,,
