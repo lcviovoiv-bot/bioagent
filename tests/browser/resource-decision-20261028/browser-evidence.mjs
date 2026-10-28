@@ -217,6 +217,36 @@ try {
   assert.deepEqual(await timeline.locator("[data-seq]").evaluateAll(nodes => nodes.map(n => Number(n.getAttribute("data-seq")))), [1, 2, 3]); assert.ok(hotConnections > 0);
   await page.screenshot({ path: join(outputDir, "decision-after-restart.png"), fullPage: true });
   mark("same mounted browser resumes after server restart without duplicate timeline rows", { streams, hotConnections });
+  // Separately stress the browser's wire parser by replaying/reordering frames
+  // from a real completed HTTP SSE response. This controlled proxy changes
+  // delivery order; the normal transport assertions above never use it.
+  let wireMode = "duplicate";
+  const isPagedStream = url => url.origin === base && url.pathname === streamPath;
+  const replayStream = async route => {
+    const response = await route.fetch();
+    assert.equal(response.status(), 200);
+    const raw = await response.text();
+    const frames = raw.split("\n\n");
+    const frame = seq => frames.find(value => new RegExp(`^id: ${seq}$`, "m").test(value));
+    const one = frame(1), two = frame(2), three = frame(3);
+    assert.ok(one && two && three, "real upstream must supply all three frames");
+    const reordered = wireMode === "duplicate" ? [one, one, two, three] : [one, three, two];
+    await route.fulfill({ response, body: `${reordered.join("\n\n")}\n\n` });
+  };
+  await page.route(isPagedStream, replayStream);
+  await selectRun(fixture.ids.run);
+  await timeline.getByText("resourceId: selected-resource").waitFor({ timeout: 120000 });
+  await timeline.locator('[data-seq="3"]').waitFor({ timeout: 120000 });
+  assert.equal(await timeline.getByText("resourceId: live-resource").count(), 0);
+  assert.deepEqual(await timeline.locator("[data-seq]").evaluateAll(nodes => nodes.map(n => Number(n.getAttribute("data-seq")))), [1, 2, 3]);
+  await selectRun(fixture.ids.otherRun);
+  await timeline.getByText("resourceId: other-resource").waitFor();
+  wireMode = "reordered";
+  await selectRun(fixture.ids.run);
+  await timeline.getByRole("status").getByText(/事件序号从 2 跳到 3/).waitFor({ timeout: 120000 });
+  assert.deepEqual(await timeline.locator("[data-seq]").evaluateAll(nodes => nodes.map(n => Number(n.getAttribute("data-seq")))), [1]);
+  await page.unroute(isPagedStream, replayStream);
+  mark("browser drops replayed wire frames and stops on reordered sequence gaps", { upstream: "real HTTP SSE", delivery: "controlled proxy" });
   const ownerAgain = await browser.newContext();
   try {
     assert.equal((await ownerAgain.request.post(`${base}/api/auth/login`, { data: { phone: fixture.phones.owner, password: fixture.password } })).status(), 200);
