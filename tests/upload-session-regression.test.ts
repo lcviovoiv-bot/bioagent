@@ -6,6 +6,10 @@ import { mkdtempSync } from "node:fs";
 import { readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { createServer, request as httpRequest } from "node:http";
+import { once } from "node:events";
+import { NodeNextRequest } from "next/dist/server/base-http/node";
+import { NextRequestAdapter, signalFromNodeResponse } from "next/dist/server/web/spec-extension/adapters/next-request";
 
 const root = mkdtempSync(join(tmpdir(), "upload-session-regression-"));
 const dbFile = join(root, "test.db");
@@ -48,6 +52,52 @@ async function session(id: string, sizeBytes = 6n) {
 function partPath(uploadId: string, partNumber: number) {
   return join(root, "blobs", userId, projectId, "staging", uploadId, "parts", String(partNumber));
 }
+
+test("a real HTTP upload disconnect does not register or persist a partial part", { timeout: 15000 }, async () => {
+  const uploadId = "route-http-disconnect";
+  await session(uploadId);
+  const { createUserSession } = await import("../src/lib/auth");
+  const { PUT } = await import("../src/app/api/uploads/[id]/parts/[n]/route");
+  const token = await createUserSession(userId);
+  let resolveChunk!: () => void;
+  const firstChunk = new Promise<void>((resolve) => { resolveChunk = resolve; });
+  let resolveDone!: (result: { aborted: boolean; status?: number }) => void;
+  const done = new Promise<{ aborted: boolean; status?: number }>((resolve) => { resolveDone = resolve; });
+  const server = createServer(async (incoming, outgoing) => {
+    incoming.once("data", () => resolveChunk());
+    const signal = signalFromNodeResponse(outgoing);
+    try {
+      const req = NextRequestAdapter.fromNodeNextRequest(new NodeNextRequest(incoming), signal);
+      const response = await PUT(req, { params: Promise.resolve({ id: uploadId, n: "0" }) });
+      resolveDone({ aborted: signal.aborted, status: response.status });
+      if (!outgoing.destroyed) outgoing.end(Buffer.from(await response.arrayBuffer()));
+    } catch {
+      resolveDone({ aborted: signal.aborted });
+      if (!outgoing.destroyed) outgoing.destroy();
+    }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const client = httpRequest({ host: "127.0.0.1", port: address.port, method: "PUT", path: "/upload", headers: { authorization: `Bearer ${token}`, "content-length": "4" } });
+  client.on("error", () => {});
+  try {
+    client.write("ab");
+    await firstChunk;
+    client.destroy();
+    const result = await done;
+    assert.equal(result.aborted, true);
+    assert.notEqual(result.status, 200);
+    const stored = await prisma.uploadSession.findUniqueOrThrow({ where: { id: uploadId } });
+    assert.equal(stored.receivedJson, "[]");
+    assert.equal(stored.status, "pending");
+    await assert.rejects(() => stat(partPath(uploadId, 0)), { code: "ENOENT" });
+  } finally {
+    client.destroy();
+    await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
+  }
+});
 
 test("authenticated part route enforces the session limit while reading", async () => {
   const uploadId = "route-stream-limit";

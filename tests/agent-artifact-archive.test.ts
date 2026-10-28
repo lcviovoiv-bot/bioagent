@@ -10,6 +10,10 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { createServer, get } from "node:http";
+import { once } from "node:events";
+import { NodeNextRequest } from "next/dist/server/base-http/node";
+import { NextRequestAdapter, signalFromNodeResponse } from "next/dist/server/web/spec-extension/adapters/next-request";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { chmod, rm, writeFile } from "node:fs/promises";
@@ -162,6 +166,84 @@ async function getZipEntries(res: Response): Promise<{ files: { [key: string]: J
   const entries = Object.keys(zip.files).filter((path) => !zip.files[path].dir);
   return { files: zip.files, entries };
 }
+
+describe("artifact archive route (Node HTTP disconnect)", () => {
+  it("observes a real socket disconnect during ZIP generation", { timeout: 15_000 }, async () => {
+    const fx = await makeOwner("http-archive-abort");
+    const art = await addArtifact(fx, "payload.txt", Buffer.from("archive payload"));
+    const token = await createUserSession(fx.ownerId);
+    const generate = JSZip.prototype.generateAsync;
+    let enterGeneration!: () => void;
+    let releaseGeneration!: () => void;
+    const entered = new Promise<void>((resolve) => { enterGeneration = resolve; });
+    const gate = new Promise<void>((resolve) => { releaseGeneration = resolve; });
+    let reportAborted!: () => void;
+    const aborted = new Promise<void>((resolve) => { reportAborted = resolve; });
+    let reportResult!: (response: Response) => void;
+    let reportFailure!: (error: unknown) => void;
+    const result = new Promise<Response>((resolve, reject) => { reportResult = resolve; reportFailure = reject; });
+    let settled = false;
+    async function bounded<T>(promise: Promise<T>, label: string): Promise<T> {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await Promise.race([
+          promise,
+          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`Timed out: ${label}`)), 5_000); }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true,
+      value: async function (this: JSZip, ...args: unknown[]) {
+        enterGeneration();
+        await gate;
+        return Reflect.apply(generate, this, args);
+      },
+    });
+    // This local Node server uses Next's adapter; it is not a full Next server.
+    const server = createServer((incoming, outgoing) => {
+      const signal = signalFromNodeResponse(outgoing);
+      const request = NextRequestAdapter.fromNodeNextRequest(new NodeNextRequest(incoming), signal);
+      request.signal.addEventListener("abort", reportAborted, { once: true });
+      void GET(request, { params: Promise.resolve({ id: fx.runId }) }).then((response) => {
+        settled = true;
+        reportResult(response);
+        if (!outgoing.destroyed) {
+          outgoing.statusCode = response.status;
+          outgoing.end();
+        }
+      }, reportFailure);
+    });
+    let client: ReturnType<typeof get> | undefined;
+    try {
+      server.listen(0, "127.0.0.1");
+      await once(server, "listening");
+      const address = server.address();
+      assert.ok(address && typeof address !== "string");
+      client = get({ hostname: "127.0.0.1", port: address.port,
+        path: `/api/agent-runs/${fx.runId}/artifacts/archive?ids=${art.id}`,
+        headers: { cookie: `${SESSION_COOKIE}=${encodeURIComponent(token)}` },
+      });
+      client.on("error", () => undefined); // Expected ECONNRESET after destroy.
+      await bounded(entered, "ZIP generation barrier");
+      client.destroy();
+      await bounded(aborted, "request abort signal");
+      assert.equal(settled, false, "the ZIP operation is still behind the barrier");
+      releaseGeneration();
+      const response = await bounded(result, "archive route result");
+      assert.equal(response.status, 499);
+      assert.equal((await response.json()).error, "client_disconnect");
+      await rm(join(artifactRoot, fx.runId, art.sha256), { force: true });
+    } finally {
+      releaseGeneration();
+      client?.destroy();
+      Object.defineProperty(JSZip.prototype, "generateAsync", { configurable: true, writable: true, value: generate });
+      await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    }
+  });
+});
 
 describe("parseArchiveIds", () => {
   it("accepts a unique list", () => {
