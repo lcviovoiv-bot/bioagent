@@ -281,6 +281,11 @@ class ModelLedger:
                         revision TEXT NOT NULL,
                         closed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                     );
+                    CREATE TABLE IF NOT EXISTS control_issuance (
+                        run_id TEXT PRIMARY KEY,
+                        capability TEXT NOT NULL,
+                        FOREIGN KEY (run_id) REFERENCES approvals(run_id)
+                    );
                 """)
             except sqlite3.Error:
                 raise LedgerError("ledger_storage_unavailable") from None
@@ -313,6 +318,48 @@ class ModelLedger:
             except LedgerError:
                 raise
             except sqlite3.Error:
+                db.rollback()
+                raise LedgerError("ledger_storage_unavailable") from None
+
+    def issue_control_approval(self, approval: Approval, rate: RateCard) -> str:
+        """Trusted control plane only: atomically issue or recover a run capability.
+
+        The database contains bearer secrets and must be inaccessible to run
+        processes. Never expose this method through the run-facing broker API.
+        """
+        _validate_approval(approval, rate)
+        expected = (approval.run_id, approval.revision, approval.approved_input_hash,
+                    approval.model, approval.rate_version, rate.input_microfen_per_million,
+                    rate.output_microfen_per_million, approval.max_cost_microfen,
+                    approval.max_requests, approval.max_prompt_tokens,
+                    approval.max_completion_tokens, approval.prompt_validator_id)
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                row = db.execute("""SELECT run_id,revision,approved_input_hash,model,rate_version,
+                    input_rate,output_rate,max_cost,max_requests,max_prompt,max_completion,
+                    prompt_validator_id,capability_hash FROM approvals WHERE run_id=?""",
+                    (approval.run_id,)).fetchone()
+                if row:
+                    secret = db.execute("SELECT capability FROM control_issuance WHERE run_id=?",
+                                        (approval.run_id,)).fetchone()
+                    if (row[:12] != expected or not secret or
+                            not hmac.compare_digest(row[12], hashlib.sha256(secret[0].encode('ascii')).hexdigest())):
+                        raise LedgerError("ledger_approval_immutable")
+                    db.commit()
+                    return secret[0]
+                token = secrets.token_urlsafe(48)
+                digest = hashlib.sha256(token.encode('ascii')).hexdigest()
+                db.execute("""INSERT INTO approvals (run_id,revision,approved_input_hash,model,rate_version,
+                    input_rate,output_rate,max_cost,max_requests,max_prompt,max_completion,
+                    prompt_validator_id,capability_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""", expected + (digest,))
+                db.execute("INSERT INTO control_issuance(run_id,capability) VALUES (?,?)", (approval.run_id, token))
+                db.commit()
+                return token
+            except LedgerError:
+                db.rollback()
+                raise
+            except (sqlite3.Error, OSError, UnicodeError):
                 db.rollback()
                 raise LedgerError("ledger_storage_unavailable") from None
 

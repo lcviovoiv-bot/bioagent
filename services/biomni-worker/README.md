@@ -145,6 +145,15 @@ verified immutable snapshot in micro-fen per million tokens; client JSON cannot
 select them. See `plan-20261022/75_V50模型账本HTTP与关闭对账门禁.md` for the remaining
 application-integration gates.
 
+`issue_control_approval` is an alternative trusted-control-plane-only primitive:
+it atomically persists a randomly generated capability alongside the immutable
+approval, allowing recovery after a lost response. Its SQLite database, journals
+and backups contain bearer secrets and must be handled as credentials, never
+included in diagnostic exports or made accessible to generated code. This method
+is not an authenticated service interface or application integration; matching
+approval fields alone does not authorize retrieval. A recovered capability does
+not imply that a closed or blocked run may execute.
+
 Start the separate broker as a non-root account with a private mode-0700 ledger
 parent and mode-0600 provider/configuration files:
 
