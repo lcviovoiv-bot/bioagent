@@ -99,7 +99,25 @@ export function ResearchRunPane() {
   // Only the latest request for the currently selected run may update detail.
   const selectedRunRef = useRef<string | null>(null);
   const refreshGeneration = useRef(0);
+  const acknowledgementScopeRef = useRef<string | null>(null);
+  const activeRunRef = useRef<string | null>(null);
   const runId = detail?.run.id;
+
+  const refresh = useCallback(async (id: string) => {
+    if (selectedRunRef.current !== id) return;
+    const generation = ++refreshGeneration.current;
+    const value = await api<Detail>(`/api/agent-runs/${encodeURIComponent(id)}`);
+    if (selectedRunRef.current !== id || refreshGeneration.current !== generation) return;
+    const revision = value.revisions.find((item) => item.status === "awaiting_approval");
+    const acknowledgementScope = JSON.stringify([id, revision?.revision ?? null]);
+    if (acknowledgementScopeRef.current !== acknowledgementScope) {
+      acknowledgementScopeRef.current = acknowledgementScope;
+      setAcknowledgedWarnings([]);
+    }
+    activeRunRef.current = id;
+    setDetail(value);
+    setSelectedArtifacts([]);
+  }, []);
 
   // The single event subscription lives in the WB5A hook; the pane only reacts
   // to it. When the server-owned terminal event arrives, refresh the run
@@ -109,8 +127,7 @@ export function ResearchRunPane() {
   useEffect(() => {
     if (!runId || !sawTerminal) return;
     void refresh(runId);
-    // refresh identity: only re-run when the terminal fact or run changes.
-  }, [runId, sawTerminal]);
+  }, [runId, sawTerminal, refresh]);
 
   // Every objectURL created for downloads is tracked here and released when
   // the run switches or the pane unmounts — a leaked blob URL would pin the
@@ -118,25 +135,17 @@ export function ResearchRunPane() {
   // before the fetch resolved) are discarded without creating a URL.
   const objectUrls = useRef<Set<string>>(new Set());
   const downloadControllers = useRef<Set<AbortController>>(new Set());
-  const activeRunRef = useRef<string | null>(null);
-  activeRunRef.current = runId ?? null;
   useEffect(() => {
+    const urls = objectUrls.current;
+    const controllers = downloadControllers.current;
     return () => {
-      for (const url of objectUrls.current) URL.revokeObjectURL(url);
-      objectUrls.current.clear();
-      for (const controller of downloadControllers.current) controller.abort();
-      downloadControllers.current.clear();
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
+      for (const controller of controllers) controller.abort();
+      controllers.clear();
     };
   }, [runId]);
-
-  const refresh = useCallback(async (id: string) => {
-    if (selectedRunRef.current !== id) return;
-    const generation = ++refreshGeneration.current;
-    const value = await api<Detail>(`/api/agent-runs/${encodeURIComponent(id)}`);
-    if (selectedRunRef.current !== id || refreshGeneration.current !== generation) return;
-    setDetail(value);
-    setSelectedArtifacts([]);
-  }, []);
+  useEffect(() => () => { activeRunRef.current = null; }, []);
 
   useEffect(() => {
     let active = true;
@@ -173,8 +182,6 @@ export function ResearchRunPane() {
   const warnings = scientificReview?.warnings ?? [];
   const hasScientificFailure = scientificReview?.checks.some((check) => check.status === "fail") ?? false;
   const canApproveScientificReview = scientificReview === undefined || (!hasScientificFailure && warnings.every((warning) => acknowledgedWarnings.includes(warning)));
-
-  useEffect(() => { setAcknowledgedWarnings([]); }, [detail?.run.id, revision?.revision]);
 
   /** Shared bounded-download lifecycle: abort + stale-discard + URL release.
    * Downloads never set the pane-wide `busy` — a long ZIP build must not lock
