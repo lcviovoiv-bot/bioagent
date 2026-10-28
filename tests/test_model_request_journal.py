@@ -29,6 +29,7 @@ class RequestJournalTests(unittest.TestCase):
 
     def test_persist_before_send_distinct_logical_calls_and_reuse_same_request(self):
         first, second = self.request(), self.request()
+        first.headers.update({'Idempotency-Key': 'untrusted', 'X-Biogenius-Request-Id': 'different'})
         self.journal.bind(first)
         first_id = first.headers['Idempotency-Key']
         raw = (self.root / 'calls' / (first_id + '.json')).read_bytes()
@@ -38,11 +39,25 @@ class RequestJournalTests(unittest.TestCase):
         self.assertEqual(record['status'], 'prepared')
         self.journal.bind(first)
         self.assertEqual(first.headers['Idempotency-Key'], first_id)
+        self.assertEqual(first.headers['X-Biogenius-Request-Id'], first_id)
         self.journal.bind(second)
         self.assertNotEqual(second.headers['Idempotency-Key'], first_id)
         self.assertEqual(len(list((self.root / 'calls').iterdir())), 2)
         self.assertEqual(first.headers['X-Biogenius-Run-Id'], 'run-one')
         self.assertEqual(first.headers['X-Biogenius-Revision'], '7')
+
+    def test_scoped_config_requires_matching_journal(self):
+        base = 'http://127.0.0.1:18790/v1/approved-runs/run-one/revisions/7'
+        config = SimpleNamespace(base_url=base, model='deepseek-chat', token='x' * 64)
+        with mock.patch.object(control, 'load_broker_client_config', return_value=config):
+            with self.assertRaisesRegex(control.A1ControlError, 'scope_invalid'):
+                with control.create_broker_llm(Path('unused'), lambda **kw: None): pass
+            with self.assertRaisesRegex(control.A1ControlError, 'scope_invalid'):
+                with control.create_broker_llm(Path('unused'), lambda **kw: None, journal=self.journal): pass
+            for run, revision in [('other', '7'), ('run-one', '07')]:
+                journal = SimpleNamespace(run_id=run, revision=revision, endpoint=base + '/chat/completions')
+                with self.assertRaisesRegex(control.A1ControlError, 'scope_invalid'):
+                    with control.create_broker_llm(Path('unused'), lambda **kw: None, journal=journal): pass
 
     def test_changed_bytes_for_same_invocation_are_refused(self):
         request = self.request()
@@ -109,6 +124,12 @@ class RequestJournalTests(unittest.TestCase):
             self.assertEqual(item.options['timeout'], 100.0)
         self.assertEqual(clients[0].options['event_hooks']['request'], [self.journal.bind])
         self.assertEqual(clients[1].options['event_hooks']['request'], [self.journal.bind_async])
+        scoped = 'http://127.0.0.1:18790/v1/approved-runs/run-one/revisions/7'
+        scoped_journal = ModelRequestJournal(self.root / 'scoped', 'run-one', 7, scoped + '/chat/completions')
+        with mock.patch.object(control, 'load_broker_client_config', return_value=control.BrokerClientConfig(scoped, 'x' * 64, 'deepseek-chat')), \
+                mock.patch.dict(sys.modules, {'httpx': fake_httpx}):
+            with control.create_broker_llm(Path('unused'), lambda **kw: seen.update(kw), journal=scoped_journal): pass
+        self.assertEqual(seen['base_url'], scoped)
         with mock.patch.object(control, 'load_broker_client_config', return_value=config):
             with self.assertRaisesRegex(control.A1ControlError, 'request_journal_unavailable'):
                 with control.create_broker_llm(Path('unused')):
