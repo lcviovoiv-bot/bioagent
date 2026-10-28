@@ -1,9 +1,11 @@
 /**
  * Internal local experiment: bind a fixed transform to an owned completed run's
- * approved input. This is not execution of the historical pipeline, a trusted
- * output baseline, a signed attestation, or a general reproducibility verdict.
+ * approved input and compare it with a selected owned run artifact. This is
+ * not execution of the historical pipeline, a signed attestation, or a general
+ * reproducibility verdict.
  * The caller must already have authenticated userId; no public route is added.
- * Blob root and parent directories must be trusted against concurrent replacement:
+ * Blob and artifact roots, parent directories, local DB, Node executable and
+ * service account must be trusted against concurrent replacement:
  * Node path checks cannot exclude parent-directory swaps or an ABA race. The
  * database checks establish matching before/after snapshots, not uninterrupted
  * immutability between them. The consumed bytes are always hash-verified.
@@ -17,16 +19,21 @@ import { blobRoot } from "@/lib/files";
 import { captureApprovedInputEvidence } from "@/lib/agent/runtime/approved-input-evidence";
 import { parseStagedInputs, selectedInputFileIds } from "@/lib/agent/runtime/input-staging";
 import { digest, hashPlanInputRecords } from "@/lib/agent/runtime/store";
+import { validateArtifactManifest } from "@/lib/agent/runtime/artifact";
+import { resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
 import { LOCAL_REPLAY_TRANSFORM, runLocalTableReplay } from "./local-replay";
+
+if (typeof window !== "undefined") throw new Error("approved_local_replay_server_only");
 
 const MAX_BYTES = 256 * 1024;
 const MAX_EVENT_BYTES = 256 * 1024;
+const MAX_OUTPUT_BYTES = 4096;
 const ID = /^[A-Za-z0-9_-]{1,120}$/;
 const SHA = /^[a-f0-9]{64}$/;
 const hash = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const fail = (): never => { throw new Error("approved_local_replay_binding_invalid"); };
 
-type Request = { userId: string; runId: string; fileId: string; expectedOutputSha256: string };
+type Request = { userId: string; runId: string; fileId: string; outputArtifactId: string };
 
 async function loadIdentity(input: Request) {
   return prisma.$transaction(async (tx) => {
@@ -34,11 +41,23 @@ async function loadIdentity(input: Request) {
     if (!run || !run.planId || !run.approvedPlanRevisionId || !ID.test(run.projectId) || !SHA.test(run.inputHash) || !run.engineVersion) return fail();
     const project = await tx.project.findFirst({ where: { id: run.projectId, userId: input.userId }, select: { id: true } });
     if (!project) return fail();
+    const artifact = await tx.agentArtifact.findFirst({ where: { id: input.outputArtifactId, runId: run.id,
+      ownerUserId: input.userId, projectId: run.projectId }, select: { id: true, runId: true, ownerUserId: true,
+      projectId: true, name: true, uri: true, mediaType: true, sizeBytes: true, sha256: true, metadataJson: true, createdAt: true } });
+    if (!artifact || artifact.sizeBytes <= BigInt(0) || artifact.sizeBytes > BigInt(MAX_OUTPUT_BYTES) ||
+        !SHA.test(artifact.sha256) || Buffer.byteLength(artifact.metadataJson) > MAX_EVENT_BYTES) return fail();
+    let metadata: Record<string, unknown>;
+    try { metadata = JSON.parse(artifact.metadataJson); } catch { return fail(); }
+    if (!metadata || typeof metadata !== "object" || Array.isArray(metadata) ||
+        !metadata.origin || typeof metadata.origin !== "object" || Array.isArray(metadata.origin)) return fail();
+    const origin = metadata.origin as Record<string, unknown>;
+    if (origin.runId !== run.id || !validateArtifactManifest({ ...artifact, sizeBytes: Number(artifact.sizeBytes), origin }).valid) return fail();
     const revision = await tx.agentPlanRevision.findFirst({ where: {
       id: run.approvedPlanRevisionId, runId: run.id, status: "approved", approvedByUserId: input.userId,
     } });
     if (!revision || !revision.approvedAt || revision.inputHash !== run.inputHash ||
         !Number.isSafeInteger(revision.revision) || revision.revision < 1 || Buffer.byteLength(revision.planJson) > MAX_EVENT_BYTES) return fail();
+    if (origin.kind === "a1-output" && origin.revision !== revision.revision) return fail();
     if (Buffer.byteLength(run.budgetJson) > MAX_EVENT_BYTES || Buffer.byteLength(revision.budgetJson) > MAX_EVENT_BYTES) return fail();
     let runBudget: unknown;
     let revisionBudget: unknown;
@@ -99,8 +118,9 @@ async function loadIdentity(input: Request) {
       revisionPlanSha256: hash(revision.planJson), approvalEventId: event.id, approvalEventSeq: event.seq,
       approvalEventSha256: hash(event.payloadJson),
       file: { ...file, size: file.size.toString() },
+      artifact: { ...artifact, sizeBytes: artifact.sizeBytes.toString(), createdAt: artifact.createdAt.toISOString() },
     };
-    return { identity, fingerprint: digest(identity), file };
+    return { identity, fingerprint: digest(identity), file, artifact };
   });
 }
 
@@ -141,17 +161,27 @@ async function readApprovedBytes(file: { relPath: string; size: bigint; sha256: 
 
 export async function replayApprovedInputLocally(input: Request) {
   if (!input || typeof input !== "object") return fail();
-  const { userId, runId, fileId, expectedOutputSha256 } = input;
+  const keys = ["userId", "runId", "fileId", "outputArtifactId"];
+  const prototype = Object.getPrototypeOf(input);
+  if ((prototype !== Object.prototype && prototype !== null) || Reflect.ownKeys(input).length !== keys.length ||
+      Reflect.ownKeys(input).some((key) => typeof key !== "string" || !keys.includes(key)) ||
+      keys.some((key) => { const descriptor = Object.getOwnPropertyDescriptor(input, key); return !descriptor || !("value" in descriptor); })) return fail();
+  const { userId, runId, fileId, outputArtifactId } = input;
   if (typeof userId !== "string" || !ID.test(userId) || typeof runId !== "string" || !ID.test(runId) ||
-      typeof fileId !== "string" || !ID.test(fileId) || typeof expectedOutputSha256 !== "string" || !SHA.test(expectedOutputSha256)) return fail();
-  const request = { userId, runId, fileId, expectedOutputSha256 };
+      typeof fileId !== "string" || !ID.test(fileId) || typeof outputArtifactId !== "string" || !ID.test(outputArtifactId)) return fail();
+  const request = { userId, runId, fileId, outputArtifactId };
   const before = await loadIdentity(request);
   const bytes = await readApprovedBytes(before.file, request.userId, before.identity.projectId);
+  const baseline = await resolveRunArtifactBytes({ runId: before.artifact.runId, uri: before.artifact.uri,
+    sha256: before.artifact.sha256, sizeBytes: before.artifact.sizeBytes });
   const observation = runLocalTableReplay({ transform: LOCAL_REPLAY_TRANSFORM, runId: before.identity.runId,
     revision: before.identity.revisionPlanSha256, input: bytes, expectedInputSha256: before.file.sha256,
-    expectedOutputSha256: request.expectedOutputSha256 });
+    expectedOutputSha256: hash(baseline) });
   const after = await loadIdentity(request);
   if (after.fingerprint !== before.fingerprint) return fail();
+  const baselineAfter = await resolveRunArtifactBytes({ runId: after.artifact.runId, uri: after.artifact.uri,
+    sha256: after.artifact.sha256, sizeBytes: after.artifact.sizeBytes });
+  if (!baselineAfter.equals(baseline)) return fail();
   return {
     scope: "approved-input-local-builtin-transform" as const,
     run: { id: before.identity.runId, userId: before.identity.userId, projectId: before.identity.projectId,
@@ -162,13 +192,14 @@ export async function replayApprovedInputLocally(input: Request) {
       eventId: before.identity.approvalEventId,
       eventSeq: before.identity.approvalEventSeq, eventSha256: before.identity.approvalEventSha256 },
     input: { fileId: before.file.id, sha256: before.file.sha256, sizeBytes: Number(before.file.size) },
-    expectedOutputSource: "caller-declared" as const,
+    baseline: { source: "selected-owned-run-artifact-bytes" as const, artifactId: before.artifact.id,
+      sha256: hash(baseline), sizeBytes: baseline.length },
     limitations: [
-      "Blob root and parent directories must be trusted against concurrent replacement.",
+      "Blob and artifact roots, parents, local DB, Node executable and service account must be trusted.",
       "Database bindings match before and after execution; intervening ABA changes are not excluded.",
-      "The fixed local transform is not the historical pipeline and the output baseline is caller-declared.",
+      "The selected artifact does not prove the fixed transform was the historical pipeline.",
     ],
-    bindingSha256: digest(["approved-local-replay-v1", before.fingerprint, request.expectedOutputSha256, observation.bindingSha256]),
+    bindingSha256: digest(["approved-local-replay-v2", before.fingerprint, hash(baseline), observation.bindingSha256]),
     observation,
   };
 }
