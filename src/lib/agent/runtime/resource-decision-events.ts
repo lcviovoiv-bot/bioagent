@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { requireMountsForPlan, verifyReferenceMountSnapshot } from "./reference-mounts";
 
@@ -6,7 +6,7 @@ import { requireMountsForPlan, verifyReferenceMountSnapshot } from "./reference-
  * Only approved reference-registry identities are supported. The caller must
  * authenticate the producer, fence its worker lease and bind its dispatch.
  * This helper does not authorize execution or assert that a worker used it. */
-export const RESOURCE_DECISION_EVENT = "resource_decision_v1";
+export const RESOURCE_DECISION_EVENT = "resource_decision_v2";
 type Decision = { source: "reference_registry"; resourceId: string; version: string; manifestSha256: string; decision: "selected" | "rejected" };
 type Observation = { schema: 1; runId: string; revision: number; inputHash: string; decisions: Decision[] };
 
@@ -43,11 +43,15 @@ async function loadApproval(db: PrismaClient | Prisma.TransactionClient, observa
     return { run, revision, event, evidence, params: plan.params };
 }
 
-/** Validates and appends one event atomically with the stored approval read.
- * `registryRoot` is trusted server configuration, never an RPC field.
- * Retries/deduplication of producer deliveries are the future caller's duty. */
-export async function appendResourceDecisionEvent(db: PrismaClient, raw: unknown, registryRoot?: string) {
-  const observation = parse(raw);
+// A prepared handle is local to this process and cannot be reconstructed from
+// caller JSON. This binds the transaction to the exact verified observation.
+const prepared = new WeakMap<object, { observation: Observation; approved: Awaited<ReturnType<typeof loadApproval>> }>();
+export type PreparedResourceDecision = { readonly __resourceDecision: unique symbol };
+
+/** `registryRoot` is trusted server configuration, never an RPC field.
+ * Verify outside the transaction; do not hold DB locks while hashing files. */
+export async function prepareResourceDecision(db: PrismaClient, raw: unknown, registryRoot?: string): Promise<PreparedResourceDecision> {
+  const observation = parse(JSON.parse(JSON.stringify(raw)) as unknown);
   const approved = await loadApproval(db, observation);
   const required = requireMountsForPlan(approved.params, approved.evidence);
   const verified = await verifyReferenceMountSnapshot({ snapshot: approved.evidence.referenceMounts, runId: approved.run.id, ownerId: approved.run.userId, projectId: approved.run.projectId, inputHash: approved.run.inputHash, revision: approved.revision.revision, registryRoot });
@@ -55,11 +59,41 @@ export async function appendResourceDecisionEvent(db: PrismaClient, raw: unknown
   for (const d of observation.decisions) {
     if (!verified.mounts.some((m) => m.resourceId === d.resourceId && m.version === d.version && m.manifestSha256 === d.manifestSha256)) throw new Error("resource_decision_unknown_resource");
   }
-  return db.$transaction(async (tx) => {
+  const handle = Object.freeze({}) as PreparedResourceDecision;
+  // Deep-copy validated JSON so later caller mutation cannot alter the result.
+  prepared.set(handle, { observation: JSON.parse(JSON.stringify(observation)) as Observation, approved });
+  return handle;
+}
+
+/** Call inside the caller's existing DB transaction. The caller authenticates
+ * the producer, verifies requestDigest against the exact trusted dispatch and
+ * supplies a stable producer deliveryId. The helper cannot prove these facts.
+ * The conditional lease write fences this event atomically with the caller's
+ * transaction. On a transaction conflict the caller must retry the WHOLE
+ * transaction, using the same prepared handle and delivery identity.
+ * v2 uses a deterministic event id; v1 events are not deduplicated against v2.
+ * Replay still requires the current valid lease and unchanged approval, even
+ * when the same event was already committed. Registry verification is only
+ * point-in-time: a caller must ensure registry immutability and reverify at
+ * execution as appropriate; a prepared handle is not an ongoing integrity proof. */
+export async function appendPreparedResourceDecisionTx(tx: Prisma.TransactionClient, handle: PreparedResourceDecision, binding: { leaseToken: string; requestDigest: string; deliveryId: string }) {
+  const value = prepared.get(handle);
+  if (!value) throw new Error("resource_decision_not_prepared");
+  if (!binding || typeof binding.leaseToken !== "string" || !binding.leaseToken || typeof binding.requestDigest !== "string" || !/^[a-f0-9]{64}$/.test(binding.requestDigest) || typeof binding.deliveryId !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(binding.deliveryId)) throw new Error("resource_decision_binding_invalid");
+  const { observation, approved } = value;
+  const payload = { schema: 2, runId: observation.runId, revision: observation.revision, inputHash: observation.inputHash, requestDigest: binding.requestDigest, deliveryId: binding.deliveryId, decisions: observation.decisions.map((d) => ({ source: d.source, resourceId: d.resourceId, version: d.version, manifestSha256: d.manifestSha256, decision: d.decision })) };
+  const payloadJson = JSON.stringify(payload);
+  const id = `rd2_${createHash("sha256").update(JSON.stringify([observation.runId, binding.deliveryId])).digest("hex")}`;
+  const fenced = await tx.agentRun.updateMany({ where: { id: observation.runId, status: "running", cancelRequestedAt: null, workerLeaseToken: binding.leaseToken, workerLeaseUntil: { gt: new Date() } }, data: { workerLeaseToken: binding.leaseToken } });
+  if (fenced.count !== 1) throw new Error("resource_decision_lease_lost");
     const current = await loadApproval(tx, observation);
     if (current.run.userId !== approved.run.userId || current.run.projectId !== approved.run.projectId || current.revision.id !== approved.revision.id || current.revision.planJson !== approved.revision.planJson || current.event.id !== approved.event.id || current.event.payloadJson !== approved.event.payloadJson) throw new Error("resource_decision_approval_changed");
     const run = current.run;
-    const last = await tx.agentRunEvent.findFirst({ where: { runId: run.id }, orderBy: { seq: "desc" }, select: { seq: true } });
-    return tx.agentRunEvent.create({ data: { id: randomUUID(), runId: run.id, seq: (last?.seq ?? 0) + 1, type: RESOURCE_DECISION_EVENT, payloadJson: JSON.stringify(observation) } });
-  }, { timeout: 30000 });
+  const previous = await tx.agentRunEvent.findUnique({ where: { id } });
+  if (previous) {
+    if (previous.runId !== run.id || previous.type !== RESOURCE_DECISION_EVENT || previous.payloadJson !== payloadJson) throw new Error("resource_decision_delivery_conflict");
+    return previous;
+  }
+  const last = await tx.agentRunEvent.findFirst({ where: { runId: run.id }, orderBy: { seq: "desc" }, select: { seq: true } });
+  return tx.agentRunEvent.create({ data: { id, runId: run.id, seq: (last?.seq ?? 0) + 1, type: RESOURCE_DECISION_EVENT, payloadJson } });
 }
