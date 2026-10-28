@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { LOCAL_REPLAY_TRANSFORM, runLocalTableReplay, type LocalReplayRequest } from "../src/lib/pipelines/local-replay";
 import { assessReproducibility } from "../src/lib/pipelines/repro-package";
@@ -25,6 +28,26 @@ test("real fixed local subprocess recomputes a known table and binds its observa
   assert.match(observation.bindingSha256, /^[a-f0-9]{64}$/);
   request.input.fill(0);
   assert.equal(observation.inputSha256, hash(input));
+});
+
+test("local replay child does not inherit a caller's NODE_OPTIONS preload", () => {
+  const parent = resolve(tmpdir());
+  const dir = mkdtempSync(join(parent, "local-replay-env-"));
+  assert.equal(dirname(dir), parent);
+  const marker = join(dir, "preload-ran");
+  const preload = join(dir, "preload.cjs");
+  const previous = process.env.NODE_OPTIONS;
+  try {
+    writeFileSync(preload, `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'ran');`);
+    process.env.NODE_OPTIONS = `--require=${JSON.stringify(preload)}`;
+    const result = runLocalTableReplay(fixture());
+    assert.equal(result.output.sum, "4");
+    assert.equal(existsSync(marker), false);
+  } finally {
+    if (previous === undefined) delete process.env.NODE_OPTIONS;
+    else process.env.NODE_OPTIONS = previous;
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("changes to the declared run or revision change the binding", () => {
