@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "child_process";
 import { mkdtempSync } from "node:fs";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -131,14 +133,14 @@ after(async () => {
   for (const root of tempRoots) await rm(root, { recursive: true, force: true }).catch(() => undefined);
 });
 
-function request(url: string, token?: string): Request {
+function request(url: string, token?: string, signal?: AbortSignal): Request {
   const headers = new Headers();
   if (token) headers.set("cookie", `${OPS_COOKIE}=${token}`);
-  return new Request(`http://localhost${url}`, { headers });
+  return new Request(`http://localhost${url}`, { headers, signal });
 }
 
-async function callDetail(token: string, resourceId: string, query = ""): Promise<Response> {
-  return getReference(request(`/api/ops/references/${resourceId}${query}`, token), { params: Promise.resolve({ resourceId }) });
+async function callDetail(token: string, resourceId: string, query = "", signal?: AbortSignal): Promise<Response> {
+  return getReference(request(`/api/ops/references/${resourceId}${query}`, token, signal), { params: Promise.resolve({ resourceId }) });
 }
 
 /* ------------------------------------------------------------------ *
@@ -146,6 +148,80 @@ async function callDetail(token: string, resourceId: string, query = ""): Promis
  * ------------------------------------------------------------------ */
 
 describe("reference admin API security projection", () => {
+  it("preserves authorization and input checks before handling request cancellation", async () => {
+    const controller = new AbortController();
+    controller.abort(new Error("private caller cancellation reason"));
+    const query = `?version=test-v1&manifestSha256=${"0".repeat(64)}`;
+    assert.equal((await callDetail("", "star", query, controller.signal)).status, 401);
+    assert.equal((await callDetail(staffToken, "star", query, controller.signal)).status, 403);
+    assert.equal((await callDetail(superToken, "unknown", query, controller.signal)).status, 404);
+    assert.equal((await callDetail(superToken, "star", "", controller.signal)).status, 400);
+    await withRegistryRoot(undefined, async () => {
+      const result = await callDetail(superToken, "star", query, controller.signal);
+      assert.equal(result.status, 499);
+      assert.deepEqual(await result.json(), { error: "request_aborted", code: "request_aborted" });
+    });
+  });
+
+  it("request cancellation after real file IO closes the FD without returning a manifest or reason", async (t) => {
+    const payload = Buffer.alloc(2 * 1024 * 1024, 0x61);
+    const fixture = await makeRegistry({ files: [{ path: "index/part.bin", bytes: payload.length, sha256: createHash("sha256").update(payload).digest("hex") }] });
+    const payloadPath = join(fixture.versionDir, "index", "part.bin");
+    await writeFile(payloadPath, payload);
+    const original = fs.createReadStream;
+    let controller: AbortController;
+    let reason: Error | undefined;
+    let active: fs.ReadStream | undefined;
+    let observedBytes = 0;
+    let closed = false;
+    t.mock.method(fs, "createReadStream", (...args: Parameters<typeof fs.createReadStream>) => {
+      const stream = original(...args);
+      if (String(args[0]) === payloadPath) {
+        active = stream;
+        stream.once("data", (chunk: Buffer) => {
+          observedBytes += chunk.length;
+          controller.abort(reason);
+        });
+        stream.once("close", () => { closed = true; });
+      }
+      return stream;
+    });
+    syncBuiltinESMExports();
+    t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+    await withRegistryRoot(fixture.root, async () => {
+      for (const customReason of [undefined, new Error(`private reason ${fixture.root}`)]) {
+        controller = new AbortController();
+        reason = customReason;
+        observedBytes = 0;
+        closed = false;
+        active = undefined;
+        const result = await callDetail(superToken, "star", `?version=test-v1&manifestSha256=${fixture.manifestSha256}`, controller.signal);
+        assert.equal(result.status, 499);
+        assert.deepEqual(await result.json(), { error: "request_aborted", code: "request_aborted" });
+        assert.ok(observedBytes > 0 && observedBytes < payload.length);
+        assert.ok(active!.bytesRead > 0 && active!.bytesRead < payload.length);
+        assert.equal(closed, true);
+        assert.equal(active!.closed, true);
+        assert.equal(active!.destroyed, true);
+      }
+    });
+  });
+
+  it("an uncancelled request validates real bytes and detects later same-size corruption", async () => {
+    const fixture = await makeRegistry();
+    await withRegistryRoot(fixture.root, async () => {
+      const query = `?version=test-v1&manifestSha256=${fixture.manifestSha256}`;
+      const signal = new AbortController().signal;
+      assert.equal((await callDetail(superToken, "star", query, signal)).status, 200);
+      const corrupted = Buffer.from(fileBody);
+      corrupted[0] ^= 1;
+      await writeFile(join(fixture.versionDir, "index", "part.bin"), corrupted);
+      const result = await callDetail(superToken, "star", query, signal);
+      assert.equal(result.status, 409);
+      assert.deepEqual(await result.json(), { error: "checksum_mismatch", code: "checksum_mismatch" });
+    });
+  });
+
   it("requires a platform super-admin on list and detail endpoints", async () => {
     assert.equal((await getReferences(request("/api/ops/references"))).status, 401);
     assert.equal((await getReferences(request("/api/ops/references", staffToken))).status, 403);
