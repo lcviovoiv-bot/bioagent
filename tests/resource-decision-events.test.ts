@@ -13,7 +13,8 @@ import { appendResourceDecisionEvent } from "../src/lib/agent/runtime/resource-d
 // Isolated, fresh SQLite and reference registry. No production resources.
 const root = mkdtempSync(join(tmpdir(), "resource-decisions-test-"));
 const registryRoot = join(root, "registry");
-const dbUrl = `file:${join(root, "fixture.db").replaceAll("\\", "/")}`;
+const dbPath = join(root, "fixture.db");
+const dbUrl = `file:${dbPath.replaceAll("\\", "/")}`;
 const db = new PrismaClient({ datasources: { db: { url: dbUrl } } });
 const inputHash = "a".repeat(64);
 const bytes = Buffer.from("synthetic reference");
@@ -21,6 +22,7 @@ let binding: { resourceId: string; version: string; manifestSha256: string };
 let valid: Record<string, unknown>;
 
 before(async () => {
+  writeFileSync(dbPath, "", { flag: "wx" });
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate", "--schema", "prisma/schema.prisma"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
   const dir = join(registryRoot, "star", "test-v1");
   mkdirSync(join(dir, "index"), { recursive: true });
