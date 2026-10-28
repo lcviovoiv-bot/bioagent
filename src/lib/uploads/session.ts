@@ -467,11 +467,26 @@ export async function deleteProjectFile(input: { userId: string; fileId: string 
 
 /** Stream a Request body into a Buffer with size guard (for parts only). */
 export async function readBodyBuffer(req: Request, maxBytes: number): Promise<Buffer> {
-  const ab = await req.arrayBuffer();
-  if (ab.byteLength > maxBytes) {
-    throw new UploadError(`请求体超过 ${maxBytes} 字节`);
+  if (!req.body) return Buffer.alloc(0);
+  const reader = req.body.getReader();
+  const chunks: Buffer[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return Buffer.concat(chunks, size);
+      size += value.byteLength;
+      if (size > maxBytes) {
+        // Cancel without awaiting an upstream implementation that may never
+        // resolve its cancellation promise. Stop reading immediately.
+        void reader.cancel().catch(() => undefined);
+        throw new UploadError(`请求体超过 ${maxBytes} 字节`);
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
   }
-  return Buffer.from(ab);
 }
 
 export function methodOf(sessionMethod: string): UploadMethod {
