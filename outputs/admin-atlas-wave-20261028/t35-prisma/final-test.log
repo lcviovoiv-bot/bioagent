@@ -1,0 +1,32 @@
+PASS owner nonce rejected even Python optimize; ATTACH/VACUUM INTO/extensions denied
+ENGINE [ { version: '3.45.0' } ] PRISMA 5.22.0
+PASS existing API ignores reason/unknown rollback target in request identity (gap)
+PASS real existing handler permits revocation after gate/before body; no PUT audit (gap)
+PASS DDL failure after table swap rolls back original data/table
+PASS real original schema rows/columns survive transactional rebuild
+PASS installed trigger/index SQL and hash byte CHECK present
+PASS candidate publish and durable identity replay/reason conflict
+PASS candidate rollback binds different IDs with identical value
+LOCK_EVIDENCE {"result":"error","code":5,"name":"SQLITE_BUSY","mode":"wal","engine":"3.53.1","busyTimeout":0} QUERY BEGIN IMMEDIATE
+PASS Prisma BEGIN IMMEDIATE replay fences independent revoker with timeout=0
+PASS revocation committed first rejects replay
+PASS natural expiry before final auth rolls back config/history; no commit-time expiry guarantee
+PASS candidate strict admission value/secret/size and raw reason bound
+PASS REPLACE three keys with recursive_triggers OFF; NUL hash and immutability guards
+PASS old API cannot write required new metadata after migration (deployment incompatibility)
+PASS real history/audit INSERT errors roll back config/history/audit
+PASS two Prisma clients CAS and duplicate request races
+PASS selected CLI revoked cannot fall back to valid browser
+PASS candidate schema readiness rejects missing guard even for replay
+T35_ALL_CHECKS_PASSED 18
+
+PASS factory rejects junction/replaced DB and child URL mismatch before connecting
+✔ owned subprocess: real Prisma migration, handler gaps and fenced candidate (6251.7806ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6859.8503
