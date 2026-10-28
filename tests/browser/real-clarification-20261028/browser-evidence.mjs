@@ -270,14 +270,17 @@ try {
   mark("real persistent SSE resumes after the acknowledged cursor and renders in the browser", { seededEvents: 2 });
 
   // Keep the same mounted client during offline transport and server restarts.
-  const requests = [];
-  page.on("request", (request) => {
-    const url = new URL(request.url());
-    if (url.pathname === `/api/agent-runs/${fixture.ids.reconnectRun}/events`) requests.push(url.searchParams.get("after"));
+  const successfulStreams = [];
+  page.on("response", (response) => {
+    const url = new URL(response.url());
+    if (response.status() === 200 && url.pathname === `/api/agent-runs/${fixture.ids.reconnectRun}/events`) successfulStreams.push(url.searchParams.get("after"));
   });
-  await page.getByRole("button", { name: new RegExp(fixture.ids.reconnectRun.slice(-12)) }).first().click();
-  await timeline.locator('[data-seq="1"]').waitFor({ timeout: 120000 });
-  assert.deepEqual(requests, [null]);
+  await Promise.all([
+    page.waitForResponse((response) => new URL(response.url()).pathname === `/api/agent-runs/${fixture.ids.reconnectRun}/events` && response.status() === 200, { timeout: 120000 }),
+    page.getByRole("button", { name: new RegExp(fixture.ids.reconnectRun.slice(-12)) }).first().click(),
+  ]);
+  await timeline.locator('[data-seq="1"]').getByText("Reconnect fixture started").waitFor({ timeout: 120000 });
+  assert.deepEqual(successfulStreams, [null]);
   await context.setOffline(true);
   // Offline emulation can leave an existing stream open: stop the owned
   // server to force the socket to close while the browser remains offline.
@@ -288,7 +291,8 @@ try {
   await startServer();
   await context.setOffline(false);
   await timeline.locator('[data-seq="2"]').waitFor({ timeout: 120000 });
-  assert.ok(requests.includes("1"), "browser must reconnect after acknowledged event 1");
+  assert.ok(successfulStreams.includes("1"), "successful stream must resume after acknowledged event 1");
+  assert.ok(successfulStreams.slice(1).every((cursor) => cursor === "1"), "no fresh stream may replay the first event");
   assert.deepEqual(await timeline.locator("[data-seq]").evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute("data-seq")))), [1, 2]);
   mark("browser offline transport reconnects from cursor without duplicate events", { cursor: 1, events: [1, 2] });
 
@@ -301,7 +305,8 @@ try {
   ]);
   await startServer();
   await timeline.locator('[data-seq="3"]').waitFor({ timeout: 120000 });
-  assert.ok(requests.includes("2"), "browser must reconnect after acknowledged event 2");
+  assert.ok(successfulStreams.includes("2"), "successful stream must resume after acknowledged event 2");
+  assert.ok(successfulStreams.slice(1).every((cursor) => cursor === "1" || cursor === "2"), "no fresh stream may replay events");
   assert.deepEqual(await timeline.locator("[data-seq]").evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute("data-seq")))), [1, 2, 3]);
   await timeline.getByRole("status").getByText("已按终态结束").waitFor();
   const foreignAfterRestart = await otherContext.request.get(`${base}/api/agent-runs/${fixture.ids.reconnectRun}/events?after=2`);
@@ -338,7 +343,7 @@ try {
   try {
     if (evidence.cleanupError) throw new Error("fixture retained because server cleanup was not confirmed");
     if (dirname(realpathSync(fixtureDir)) !== tempParent || !/^biogenius-real-clarification-/.test(basename(fixtureDir))) throw new Error("fixture path verification failed");
-    rmSync(fixtureDir, { recursive: true, force: true });
+    rmSync(fixtureDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
   } catch (error) { evidence.completed = false; evidence.cleanupError = String(error); process.exitCode = 1; }
   evidence.fixtureRemoved = !existsSync(fixtureDir);
   writeFileSync(join(outputDir, "browser-evidence.json"), JSON.stringify(evidence, null, 2));
