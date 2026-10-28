@@ -33,6 +33,7 @@ jobs:
               'test_v49_model_credential.py', 'test_model_broker*.py',
               'test_model_request_journal.py', 'test_biomni_isolation_check.py',
               'test_ledgered_model_broker.py', 'test_ledgered_broker_http.py', 'test_model_ledger.py',
+              'test_immutable_runtime.py', 'test_trusted_model_lifecycle.py',
               'test_input_vault.py', 'test_scientific*.py', 'test_airway*.py',
               'test_biomni_migration.py', 'test_organization_reservation_migration.py',
               'test_official_source_projection.py',
