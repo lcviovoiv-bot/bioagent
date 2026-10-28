@@ -140,6 +140,10 @@ try {
   browser = await chromium.launch({ executablePath: chrome, headless: true, args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] });
   context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
   otherContext = await browser.newContext();
+  // Suppress only Next's development hot-reload websocket. A Next restart
+  // otherwise reloads the whole page and unmounts the client under test.
+  let devHotReloadConnections = 0;
+  await context.routeWebSocket((url) => url.host === new URL(base).host && url.pathname === "/_next/hmr", () => { devHotReloadConnections += 1; });
   context.setDefaultTimeout(180000);
   otherContext.setDefaultTimeout(180000);
   for (const ctx of [context, otherContext]) {
@@ -280,6 +284,8 @@ try {
     page.getByRole("button", { name: new RegExp(fixture.ids.reconnectRun.slice(-12)) }).first().click(),
   ]);
   await timeline.locator('[data-seq="1"]').getByText("Reconnect fixture started").waitFor({ timeout: 120000 });
+  const documentToken = randomBytes(16).toString("hex");
+  await page.evaluate((token) => { window.__fixtureDocumentToken = token; }, documentToken);
   assert.deepEqual(successfulStreams, [null]);
   await context.setOffline(true);
   // Offline emulation can leave an existing stream open: stop the owned
@@ -291,6 +297,7 @@ try {
   await startServer();
   await context.setOffline(false);
   await timeline.locator('[data-seq="2"]').waitFor({ timeout: 120000 });
+  assert.equal(await page.evaluate(() => window.__fixtureDocumentToken), documentToken, "browser document must survive the outage");
   assert.ok(successfulStreams.includes("1"), "successful stream must resume after acknowledged event 1");
   assert.ok(successfulStreams.slice(1).every((cursor) => cursor === "1"), "no fresh stream may replay the first event");
   assert.deepEqual(await timeline.locator("[data-seq]").evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute("data-seq")))), [1, 2]);
@@ -305,15 +312,17 @@ try {
   ]);
   await startServer();
   await timeline.locator('[data-seq="3"]').waitFor({ timeout: 120000 });
+  assert.equal(await page.evaluate(() => window.__fixtureDocumentToken), documentToken, "browser document must survive the restart");
   assert.ok(successfulStreams.includes("2"), "successful stream must resume after acknowledged event 2");
   assert.ok(successfulStreams.slice(1).every((cursor) => cursor === "1" || cursor === "2"), "no fresh stream may replay events");
+  assert.ok(devHotReloadConnections > 0, "development hot reload must be isolated from the test");
   assert.deepEqual(await timeline.locator("[data-seq]").evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute("data-seq")))), [1, 2, 3]);
   await timeline.getByRole("status").getByText("已按终态结束").waitFor();
   const foreignAfterRestart = await otherContext.request.get(`${base}/api/agent-runs/${fixture.ids.reconnectRun}/events?after=2`);
   assert.equal(foreignAfterRestart.status(), 404);
   assert.ok(!(await foreignAfterRestart.text()).includes("Restart completed"));
   await page.screenshot({ path: join(outputDir, "recovered-after-restart.png"), fullPage: true });
-  mark("server restart resumes persisted events once and preserves account isolation", { cursor: 2, events: [1, 2, 3], foreignStatus: 404 });
+  mark("server restart resumes persisted events once and preserves account isolation", { cursor: 2, events: [1, 2, 3], foreignStatus: 404, devHotReloadConnections });
 
   const after = {
     plans: await prisma.analysisPlan.count(), jobs: await prisma.job.count(),

@@ -18,6 +18,8 @@ by the fixture; the test stops its own Next process to close existing sockets
 while Chrome is offline, then verifies a second restart while online. It does not
 exercise a real worker, external model, scientific result, an independent network
 outage without a server stop, or the full T04/T23 acceptance gates.
+The test intercepts only Next's development hot-reload WebSocket so its restart
+does not reload the browser page; business API and SSE traffic remain real.
 
 ## Run
 
