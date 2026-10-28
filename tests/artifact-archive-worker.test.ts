@@ -1,0 +1,146 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { spawn } from "node:child_process";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { Worker } from "node:worker_threads";
+import JSZip from "jszip";
+
+const workerPath = join(process.cwd(), "src/lib/agent/runtime/artifact-archive-worker.cjs");
+const bytes = Buffer.from("verified payload");
+const sha256 = createHash("sha256").update(bytes).digest("hex");
+function workerData(overrides: Record<string, unknown> = {}) {
+  return {
+    entries: [{ safeEntry: "artifact-a.txt", bytes, sizeBytes: bytes.length, sha256 }],
+    manifest: "{}", manifestEntry: "manifest.json", totalBytes: bytes.length,
+    maxZipBytes: 1024 * 1024, ...overrides,
+  };
+}
+async function bounded<T>(promise: Promise<T>, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`Timed out: ${label}`)), 5_000); }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+async function run(data: ReturnType<typeof workerData>) {
+  const worker = new Worker(workerPath, { workerData: data });
+  let message: any;
+  let error: Error | undefined;
+  let exited = false;
+  worker.on("error", (value) => { error = value; });
+  const exit = new Promise<number>((resolve) => worker.once("exit", (code) => { exited = true; resolve(code); }));
+  worker.on("message", (value) => {
+    if (value.stage) worker.postMessage("continue");
+    else message = value;
+  });
+  try {
+    const status = await bounded(exit, "worker exit");
+    if (error) throw error;
+    assert.equal(status, 0);
+    return message;
+  } finally {
+    if (!exited) await bounded(worker.terminate(), "worker termination");
+    await bounded(exit, "worker cleanup exit");
+  }
+}
+
+test("worker emits a verifiable ZIP and keeps the input buffer intact", async () => {
+  const message = await run(workerData());
+  assert.equal(message.ok, true);
+  assert.deepEqual(bytes, Buffer.from("verified payload"));
+  const zip = await JSZip.loadAsync(message.zipBytes);
+  assert.equal(await zip.file("artifact-a.txt")?.async("string"), "verified payload");
+  assert.equal(await zip.file("manifest.json")?.async("string"), "{}");
+});
+
+test("worker rejects mismatched hashes and outputs exceeding the ZIP cap", async () => {
+  const bad = workerData({ entries: [{ safeEntry: "artifact-a.txt", bytes, sizeBytes: bytes.length, sha256: "0".repeat(64) }] });
+  assert.deepEqual(await run(bad), { ok: false, code: "integrity" });
+  assert.deepEqual(await run(workerData({ maxZipBytes: 1 })), { ok: false, code: "too_large" });
+});
+
+test("terminating a worker waits for its exit", async () => {
+  const worker = new Worker(workerPath, { workerData: workerData() });
+  let exited = false;
+  worker.on("error", () => undefined);
+  const exit = new Promise<number>((resolve) => worker.once("exit", (code) => { exited = true; resolve(code); }));
+  try {
+    await bounded(worker.terminate(), "worker termination");
+    assert.equal(exited, true);
+  } finally {
+    if (!exited) await bounded(worker.terminate(), "worker cleanup termination");
+    await bounded(exit, "worker cleanup exit");
+  }
+});
+
+test("archive worker startup excludes parent environment and preloads", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "archive-worker-env-"));
+  const preloadPath = join(directory, "preload.cjs");
+  const markerPath = join(directory, "preload-ran");
+  const probePath = join(directory, "probe.cjs");
+  const driverPath = join(directory, "driver.mjs");
+  let child: ReturnType<typeof spawn> | undefined;
+  let closed: Promise<{ code: number | null; signal: NodeJS.Signals | null }> | undefined;
+  let done = false;
+  try {
+    await writeFile(preloadPath, `const threads = require("node:worker_threads"); if (!threads.isMainThread && threads.workerData?.archiveEnvProbe) require("node:fs").writeFileSync(${JSON.stringify(markerPath)}, "ran");`);
+    await writeFile(probePath, `require("node:worker_threads").parentPort.postMessage({ secret: process.env.ARCHIVE_WORKER_TEST_SECRET ?? null, options: process.env.NODE_OPTIONS ?? null, execArgv: process.execArgv, nodeEnv: process.env.NODE_ENV ?? null });`);
+    const archiveUrl = pathToFileURL(join(process.cwd(), "src/lib/agent/runtime/artifact-archive.ts")).href;
+    await writeFile(driverPath, `
+      const { Worker } = await import("node:worker_threads");
+      const fs = await import("node:fs/promises");
+      const control = new Worker(${JSON.stringify(probePath)}, { workerData: { archiveEnvProbe: true } });
+      await new Promise((resolve, reject) => { control.once("error", reject); control.once("exit", code => code === 0 ? resolve() : reject(new Error("control worker failed"))); });
+      if (await fs.readFile(${JSON.stringify(markerPath)}, "utf8") !== "ran") throw new Error("preload control failed");
+      await fs.unlink(${JSON.stringify(markerPath)});
+      const module = await import(${JSON.stringify(archiveUrl)});
+      const worker = module.createArchiveWorker({ archiveEnvProbe: true }, ${JSON.stringify(probePath)});
+      let result;
+      worker.on("message", value => { result = value; });
+      worker.on("error", error => { console.error(error); process.exitCode = 1; });
+      worker.on("exit", code => {
+        if (code !== 0) process.exitCode = 1;
+        console.log(JSON.stringify({ result, parentArgs: process.execArgv, parentOptions: process.env.NODE_OPTIONS }));
+      });
+    `);
+    const env = { ...process.env, NODE_ENV: "test", BIOGENIUS_TEST_MODE: "1",
+      DATABASE_URL: `file:${join(directory, "test.db").replaceAll("\\", "/")}`,
+      NODE_OPTIONS: `--require=${JSON.stringify(preloadPath)}`, ARCHIVE_WORKER_TEST_SECRET: "must-not-propagate" };
+    delete env.VERCEL;
+    delete env.VERCEL_ENV;
+    child = spawn(process.execPath, ["--require", preloadPath, "--import", "tsx", driverPath], { cwd: process.cwd(), env, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout!.setEncoding("utf8");
+    child.stderr!.setEncoding("utf8");
+    child.stdout!.on("data", (chunk: string) => { stdout += chunk; });
+    child.stderr!.on("data", (chunk: string) => { stderr += chunk; });
+    let spawnError: Error | undefined;
+    child.on("error", (error) => { spawnError = error; });
+    closed = new Promise((resolve) => child!.once("close", (code, signal) => { done = true; resolve({ code, signal }); }));
+    const status = await bounded(closed, "probe child exit");
+    if (spawnError) throw spawnError;
+    assert.equal(status.code, 0, stderr);
+    const observed = JSON.parse(stdout.trim());
+    assert.ok(observed.parentArgs.includes("--require"));
+    assert.ok(observed.parentArgs.includes(preloadPath));
+    assert.equal(observed.parentOptions, env.NODE_OPTIONS);
+    assert.deepEqual(observed.result, { secret: null, options: null, execArgv: [], nodeEnv: "test" });
+    await assert.rejects(readFile(markerPath), (error: NodeJS.ErrnoException) => error.code === "ENOENT");
+  } finally {
+    try {
+      if (child && !done) child.kill();
+      if (closed) await bounded(closed, "probe child cleanup");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
+});
