@@ -1181,7 +1181,7 @@ export async function runClarificationTurn(input: {
         topic: claim.topic,
       },
     });
-    await completeClarificationSubmission({
+    const completed = await completeClarificationSubmission({
       messageId: claim.messageId,
       expectedPayload: claim.expectedPayload,
       submissionId: claim.submissionId,
@@ -1190,6 +1190,10 @@ export async function runClarificationTurn(input: {
       reply: result.reply,
       cards: result.cards,
     });
+    // The response must not claim submission until the durable card CAS has
+    // succeeded (or an identical completion has already won). The catch below
+    // keeps a started turn recoverable instead of running it a second time.
+    if (!completed) throw new Error("clarification_completion_not_persisted");
     return {
       ...result,
       clarificationState: {
