@@ -120,7 +120,7 @@ class ScientificRpcTests(unittest.TestCase):
                     'sha256': hashlib.sha256(artifact_bytes).hexdigest(), 'path': str(export_dir / 'summary.tsv')
                 }], export_dir, ['summary.tsv'])[0]
                 with app._connect() as db:
-                    db.execute("INSERT INTO rpc_run VALUES (?, ?, 'completed', ?, NULL, 0, 0)",
+                    db.execute("INSERT INTO rpc_run (idempotency_key, request_digest, status, response_json, error_code, started_at, updated_at) VALUES (?, ?, 'completed', ?, NULL, 0, 0)",
                                (self.run_id + ':1', 'digest', json.dumps({'artifacts': [descriptor]})))
                 _, receipt_id, artifact_digest = descriptor['uri'].split(':')
                 download = urllib.request.Request(

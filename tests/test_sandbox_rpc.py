@@ -120,7 +120,7 @@ class SandboxRpcTests(unittest.TestCase):
     def test_cancel_calls_cgroup_backend_and_quarantines_cleanup_failure(self):
         app = rpc.RpcApplication(self.config, preflight_fn=lambda _: None)
         with closing(app._connect()) as db:
-            db.execute("INSERT INTO rpc_run VALUES (?, 'digest', 'running', NULL, NULL, 0, 0)", (self.key,))
+            db.execute("INSERT INTO rpc_run (idempotency_key, request_digest, status, response_json, error_code, started_at, updated_at) VALUES (?, 'digest', 'running', NULL, NULL, 0, 0)", (self.key,))
         self.backend.cancel.side_effect = Error('sandbox_cleanup_unverified')
         with self.assertRaises(rpc.RpcError) as error:
             app.cancel(self.run_id, self.key)

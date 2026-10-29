@@ -5,6 +5,7 @@ import importlib.util
 import http.client
 from contextlib import closing
 import json
+import sqlite3
 import tempfile
 import threading
 import time
@@ -22,6 +23,25 @@ rpc = importlib.util.module_from_spec(SPEC)
 import sys
 sys.modules[SPEC.name] = rpc
 SPEC.loader.exec_module(rpc)
+
+
+class FailingCommit:
+    """Connection proxy that lets every statement through except COMMIT.
+
+    Models a write that reaches the journal but cannot be made durable, which is
+    the failure mode that must never be reported as a recorded cancellation.
+    """
+
+    def __init__(self, inner) -> None:
+        self.inner = inner
+
+    def execute(self, sql, params=()):
+        if sql.strip().upper().startswith("COMMIT"):
+            raise sqlite3.OperationalError("disk I/O error")
+        return self.inner.execute(sql, params)
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
 
 
 class RpcContractTests(unittest.TestCase):
@@ -68,6 +88,9 @@ class RpcContractTests(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=2)
         self.temp.cleanup()
+        with rpc._PROCESS_LOCK:
+            rpc._CANCELLED_KEYS.clear()
+            rpc._CANCEL_WRITE_FAILED.clear()
 
     def post(self, payload=None, token=None):
         body = json.dumps(payload if payload is not None else self.payload).encode("utf-8")
@@ -157,7 +180,7 @@ class RpcContractTests(unittest.TestCase):
         digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
         now = time.time()
         with closing(self.app._connect()) as db:
-            db.execute("INSERT INTO rpc_run VALUES (?, ?, 'running', NULL, NULL, ?, ?)", (key, digest, now, now))
+            db.execute("INSERT INTO rpc_run (idempotency_key, request_digest, status, response_json, error_code, started_at, updated_at) VALUES (?, ?, 'running', NULL, NULL, ?, ?)", (key, digest, now, now))
         with self.assertRaisesRegex(rpc.RpcError, "idempotency_payload_mismatch"):
             self.app.cancel(self.run_id, key, "b" * 64)
         with closing(self.app._connect()) as db:
@@ -218,7 +241,7 @@ class RpcContractTests(unittest.TestCase):
         db = self.app._connect()
         try:
             for revision, status, error_code in ((2, "failed", "a1_execution_failed"), (3, "cancelled", "cancelled"), (4, "running", None)):
-                db.execute("INSERT INTO rpc_run VALUES (?, ?, ?, NULL, ?, ?, ?)", (f"{self.run_id}:{revision}", digest, status, error_code, stored_time, stored_time))
+                db.execute("INSERT INTO rpc_run (idempotency_key, request_digest, status, response_json, error_code, started_at, updated_at) VALUES (?, ?, ?, NULL, ?, ?, ?)", (f"{self.run_id}:{revision}", digest, status, error_code, stored_time, stored_time))
         finally:
             db.close()
         expected_stored_time = rpc.datetime.fromtimestamp(stored_time, rpc.timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
@@ -242,7 +265,7 @@ class RpcContractTests(unittest.TestCase):
         digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
         db = self.app._connect()
         try:
-            db.execute("INSERT INTO rpc_run VALUES (?, ?, 'cancel_requested', NULL, 'cancel_requested', ?, ?)", (key, digest, time.time(), time.time() - self.config.execution_timeout - 31))
+            db.execute("INSERT INTO rpc_run (idempotency_key, request_digest, status, response_json, error_code, started_at, updated_at) VALUES (?, ?, 'cancel_requested', NULL, 'cancel_requested', ?, ?)", (key, digest, time.time(), time.time() - self.config.execution_timeout - 31))
         finally:
             db.close()
         self.app.get_status(self.run_id, key)
@@ -337,7 +360,7 @@ class RpcContractTests(unittest.TestCase):
         db = self.app._connect()
         try:
             db.execute(
-                "INSERT INTO rpc_run VALUES (?, ?, 'running', NULL, NULL, ?, ?)",
+                "INSERT INTO rpc_run (idempotency_key, request_digest, status, response_json, error_code, started_at, updated_at) VALUES (?, ?, 'running', NULL, NULL, ?, ?)",
                 (key, digest, time.time() - self.config.execution_timeout - 31, time.time()),
             )
         finally:
@@ -420,6 +443,149 @@ class RpcContractTests(unittest.TestCase):
             self.assertEqual(row["status"], "execution_unknown")
         finally:
             db.close()
+
+    def test_preclaim_tombstone_carries_a_retention_expiry(self) -> None:
+        key = f"{self.run_id}:1"
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
+        self.assertEqual(self.app.cancel(self.run_id, key, digest), (200, {"status": "cancelled", "cleanupVerified": True}))
+        db = self.app._connect()
+        try:
+            row = db.execute("SELECT status,started_at,updated_at,expires_at FROM rpc_run WHERE idempotency_key=?", (key,)).fetchone()
+        finally:
+            db.close()
+        self.assertEqual(row["status"], "cancelled")
+        self.assertEqual(row["expires_at"], row["updated_at"] + self.config.tombstone_retention_seconds)
+        _, receipt = self.app.get_status(self.run_id, key)
+        self.assertEqual((receipt["status"], receipt["errorCode"]), ("cancelled", "execution_cancelled"))
+        with self.assertRaisesRegex(rpc.RpcError, "execution_cancelled"):
+            self.app.execute(self.payload, key)
+        self.assertEqual(self.calls, 0)
+
+    def test_retired_tombstone_never_reauthorises_the_run(self) -> None:
+        key = f"{self.run_id}:1"
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
+        self.app.cancel(self.run_id, key, digest)
+        # Age the tombstone past its retention window without trusting the sweep.
+        old = time.time() - self.config.tombstone_retention_seconds - 1
+        db = self.app._connect()
+        try:
+            db.execute("UPDATE rpc_run SET expires_at=?, updated_at=? WHERE idempotency_key=?", (old, old, key))
+        finally:
+            db.close()
+        _, receipt = self.app.get_status(self.run_id, key)
+        self.assertEqual((receipt["status"], receipt["errorCode"]), ("cancellation_retention_expired", "cancellation_retention_expired"))
+        for _ in range(2):
+            with self.assertRaises(rpc.RpcError) as refused:
+                self.app.execute(self.payload, key)
+            self.assertEqual((refused.exception.status, refused.exception.code), (409, "cancellation_retention_expired"))
+        # Re-cancelling must not silently extend a window that already closed.
+        with self.assertRaises(rpc.RpcError) as rearmed:
+            self.app.cancel(self.run_id, key, digest)
+        self.assertEqual((rearmed.exception.status, rearmed.exception.code), (409, "cancellation_retention_expired"))
+        self.assertEqual(self.app.sweep_retention()["expired"], 1)
+        db = self.app._connect()
+        try:
+            row = db.execute("SELECT status,expires_at FROM rpc_run WHERE idempotency_key=?", (key,)).fetchone()
+        finally:
+            db.close()
+        # Retired, but still the durable reason the run may not be claimed.
+        self.assertEqual(row["status"], "cancellation_retention_expired")
+        self.assertEqual(self.calls, 0)
+
+    def test_retention_sweep_reaps_only_rows_without_cancel_intent(self) -> None:
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, f"{self.run_id}:1", self.config))
+        old = time.time() - self.config.terminal_retention_seconds - 1
+        fresh = time.time()
+        rows = [
+            (":10", "completed", old, None), (":11", "failed", old, None),
+            (":12", "completed", fresh, None), (":13", "failed", fresh, None),
+            (":14", "cancelled", old, None), (":15", "cancel_requested", old, None),
+            (":16", "running", old, None), (":17", "execution_unknown", old, None),
+            (":18", "cancelled", old, old), (":19", "completed", old, None),
+        ]
+        db = self.app._connect()
+        try:
+            for suffix, status, updated_at, expires_at in rows:
+                db.execute(
+                    "INSERT INTO rpc_run (idempotency_key, request_digest, status, response_json, error_code, started_at, updated_at, expires_at)"
+                    " VALUES (?, ?, ?, NULL, ?, ?, ?, ?)",
+                    (f"{self.run_id}{suffix}", digest, status, status, old, updated_at, expires_at))
+        finally:
+            db.close()
+        outcome = self.app.sweep_retention()
+        db = self.app._connect()
+        try:
+            remaining = {row["idempotency_key"].split(":")[1]: (row["status"], row["expires_at"] is not None)
+                         for row in db.execute("SELECT idempotency_key,status,expires_at FROM rpc_run").fetchall()}
+        finally:
+            db.close()
+        self.assertEqual(sorted(remaining), ["12", "13", "14", "15", "16", "17", "18"])
+        self.assertEqual(remaining["18"], ("cancellation_retention_expired", True))
+        self.assertEqual(remaining["14"][0], "cancelled")
+        self.assertEqual(outcome, {"expired": 1, "reaped": 3})
+
+    def test_repeated_request_does_not_repeat_the_sweep_every_time(self) -> None:
+        self.app._last_sweep_at = time.time()
+        with patch.object(self.app, "sweep_retention", side_effect=AssertionError("swept too often")) as sweep:
+            self.app.cancel(self.run_id, f"{self.run_id}:1", "a" * 64)
+        sweep.assert_not_called()
+
+    def test_preclaim_cancel_storage_failure_is_fail_closed_then_recovers(self) -> None:
+        key = f"{self.run_id}:1"
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
+        url = f"http://127.0.0.1:{self.server.server_port}/v1/approved-runs/{self.run_id}"
+        headers = {"Authorization": f"Bearer {self.config.token}", "Idempotency-Key": key,
+                   "X-Biogenius-Request-Digest": digest}
+        with patch.object(rpc.sqlite3, "connect", side_effect=sqlite3.OperationalError("disk I/O error")):
+            with self.assertRaises(HTTPError) as unavailable:
+                urlopen(Request(url, headers=headers, method="DELETE"), timeout=5)
+            self.assertEqual(unavailable.exception.code, 503)
+            self.assertEqual(json.loads(unavailable.exception.read())["error"], "cancellation_storage_unavailable")
+            unavailable.exception.close()
+            for attempt in (lambda: self.app.cancel(self.run_id, key, digest), lambda: self.app.execute(self.payload, key)):
+                with self.assertRaises(rpc.RpcError) as blocked:
+                    attempt()
+                self.assertEqual((blocked.exception.status, blocked.exception.code), (503, "cancellation_storage_unavailable"))
+        with urlopen(Request(url, headers=headers, method="DELETE"), timeout=5) as response:
+            self.assertEqual(json.loads(response.read()), {"status": "cancelled", "cleanupVerified": True})
+        with self.assertRaisesRegex(rpc.RpcError, "execution_cancelled"):
+            self.app.execute(self.payload, key)
+        with rpc._PROCESS_LOCK:
+            self.assertNotIn(key, rpc._CANCEL_WRITE_FAILED)
+        self.assertEqual(self.calls, 0)
+
+    def test_tombstone_commit_failure_rolls_back_without_recording_a_cancel(self) -> None:
+        key = f"{self.run_id}:1"
+        digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
+        real_connect = rpc.sqlite3.connect
+        with patch.object(rpc.sqlite3, "connect", lambda *args, **kwargs: FailingCommit(real_connect(*args, **kwargs))):
+            with self.assertRaises(rpc.RpcError) as unavailable:
+                self.app.cancel(self.run_id, key, digest)
+            self.assertEqual((unavailable.exception.status, unavailable.exception.code), (503, "cancellation_storage_unavailable"))
+            with self.assertRaises(rpc.RpcError) as blocked:
+                self.app.execute(self.payload, key)
+            self.assertEqual((blocked.exception.status, blocked.exception.code), (503, "cancellation_storage_unavailable"))
+        db = self.app._connect()
+        try:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM rpc_run").fetchone()[0], 0)
+        finally:
+            db.close()
+        with self.assertRaisesRegex(rpc.RpcError, "execution_not_found"):
+            self.app.get_status(self.run_id, key)
+        self.assertEqual(self.calls, 0)
+
+    def test_execution_claim_storage_failure_never_starts_the_executor(self) -> None:
+        key = f"{self.run_id}:1"
+        with patch.object(rpc.sqlite3, "connect", side_effect=sqlite3.OperationalError("disk I/O error")):
+            with self.assertRaises(rpc.RpcError) as unavailable:
+                self.app.execute(self.payload, key)
+            self.assertEqual((unavailable.exception.status, unavailable.exception.code), (503, "execution_storage_unavailable"))
+            with self.assertRaises(HTTPError) as denied:
+                self.post(token=self.config.token)
+            self.assertEqual(denied.exception.code, 503)
+            self.assertEqual(json.loads(denied.exception.read())["error"], "execution_storage_unavailable")
+            denied.exception.close()
+        self.assertEqual(self.calls, 0)
 
 
 if __name__ == "__main__":
