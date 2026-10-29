@@ -44,6 +44,15 @@ function submission(cardId: string, submissionId = "attempt-1", optionId = "coun
   ] };
 }
 
+/**
+ * A `schemaVersion: 2` result marker bound to the claim generation that wrote
+ * it. Recovery accepts a v2 marker only when its `claimId` equals the stored
+ * claim, so fixtures for modern claims must carry both fields.
+ */
+function v2Marker(claim: { claimId: string; submissionId: string; canonicalHash: string }, cardId: string) {
+  return { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash, claimId: claim.claimId, schemaVersion: 2 };
+}
+
 async function createCardMessage(input: {
   prisma: PrismaClient;
   conversationId: string;
@@ -120,11 +129,10 @@ async function simulateStuckTurn(input: {
         payload: JSON.stringify(
           input.resultPayload ?? {
             cards: [{ kind: "notice", tone: "info", text: "recovered-result" }],
-            clarificationResult: {
-              cardId: input.cardId,
-              submissionId,
-              canonicalHash: input.markerCanonicalHash ?? claim.canonicalHash,
-            },
+            clarificationResult: v2Marker(
+              { ...claim, canonicalHash: input.markerCanonicalHash ?? claim.canonicalHash },
+              input.cardId,
+            ),
           },
         ),
       },
@@ -207,12 +215,26 @@ describe("recoverClarificationIfComplete", () => {
     const recovery = await import("../src/lib/agent/clarification-recovery");
     const cardId = "cl_rec_legacy_metadata";
     await createCardMessage({ prisma, conversationId, cardId });
-    const claim = await simulateStuckTurn({ prisma, conversationId, cardId, withAssistantResult: true });
+    const claim = await simulateStuckTurn({ prisma, conversationId, cardId, withAssistantResult: false });
     const payload = JSON.parse(claim.expectedPayload);
     delete payload.clarification.claimedAt;
     delete payload.clarification.claimId;
+    delete payload.clarification.resultBindingVersion;
     delete payload.clarification.answers;
     await prisma.message.update({ where: { id: claim.messageId }, data: { payload: JSON.stringify(payload) } });
+    // Historical claims never wrote a versioned marker, so this is the only
+    // shape they can legitimately recover from.
+    await prisma.message.create({
+      data: {
+        conversationId,
+        role: "assistant",
+        content: "已按你的数据起草",
+        payload: JSON.stringify({
+          cards: [{ kind: "notice", tone: "info", text: "recovered-result" }],
+          clarificationResult: { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+        }),
+      },
+    });
     const result = await recovery.recoverClarificationIfComplete({
       userId: OWNER, conversationId, cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash,
     });
@@ -586,7 +608,7 @@ describe("CTRL-230-payload-shape — malformed historical payloads never throw",
         content: "已按你的数据起草",
         payload: JSON.stringify({
           cards: [{ kind: "notice", tone: "info", text: "recovered-result" }],
-          clarificationResult: { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+          clarificationResult: v2Marker(claim, cardId),
         }),
       },
     });
@@ -619,7 +641,7 @@ describe("CTRL-230-payload-shape — malformed historical payloads never throw",
         role: "assistant",
         content: "x",
         payload: JSON.stringify({
-          clarificationResult: { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+          clarificationResult: v2Marker(claim, cardId),
         }),
       },
     });
@@ -688,7 +710,7 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
         content: "x",
         payload: JSON.stringify({
           cards: [{ kind: "plan", plan: { id: foreignPlan.id } }],
-          clarificationResult: { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+          clarificationResult: v2Marker(claim, cardId),
         }),
       },
     });
@@ -725,7 +747,7 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
         content: "x",
         payload: JSON.stringify({
           cards: [{ kind: "plan", plan: { id: unboundPlan.id } }],
-          clarificationResult: { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+          clarificationResult: v2Marker(claim, cardId),
         }),
       },
     });
@@ -762,7 +784,7 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
         content: "x",
         payload: JSON.stringify({
           cards: [{ kind: "notice", tone: "info", text: "recovered-result" }],
-          clarificationResult: { cardId: newer, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+          clarificationResult: v2Marker(claim, newer),
         }),
       },
     });
@@ -796,7 +818,7 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
     const claim = await claimCard(prisma, otherConversationId, cardId);
     const resultPayload = {
       cards: [{ kind: "plan", plan: { id: unboundPlan.id } }],
-      clarificationResult: { cardId, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+      clarificationResult: v2Marker(claim, cardId),
     };
     await prisma.message.create({
       data: { conversationId: otherConversationId, role: "assistant", content: "x", payload: JSON.stringify(resultPayload) },
@@ -844,7 +866,7 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
         createdAt: resultAt,
         payload: JSON.stringify({
           cards: [{ kind: "notice", tone: "info", text: "recovered-result" }],
-          clarificationResult: { cardId: older, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash },
+          clarificationResult: v2Marker(claim, older),
         }),
       },
     });
@@ -887,7 +909,7 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
       const claim = await claimCard(prisma, thread.id, active);
       await prisma.message.create({ data: {
         conversationId: thread.id, role: "assistant", content: "result", createdAt: at,
-        payload: JSON.stringify({ cards: [], clarificationResult: { cardId: active, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash } }),
+        payload: JSON.stringify({ cards: [], clarificationResult: v2Marker(claim, active) }),
       } });
       await createCardMessage({ prisma, conversationId: thread.id, cardId: later, createdAt: at });
       const outcome = await recovery.recoverClarificationIfComplete({ userId: OWNER, conversationId: thread.id, cardId: active, submissionId: claim.submissionId, canonicalHash: claim.canonicalHash });

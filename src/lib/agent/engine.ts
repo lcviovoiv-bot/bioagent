@@ -153,6 +153,8 @@ export type AgentProgress = { phase: string; label: string; detail?: string };
 export type ClarificationTurn = {
   cardId: string;
   submissionId: string;
+  /** Claim generation that authorised this turn; persisted with the result. */
+  claimId: string;
   answers: ClarificationAnswer[];
   canonicalHash: string;
   /** Human-readable rendering of the answers (persisted as the user turn). */
@@ -346,6 +348,8 @@ export async function runZhisheng(input: {
               clarificationSubmission: {
                 cardId: input.clarification.cardId,
                 submissionId: input.clarification.submissionId,
+                claimId: input.clarification.claimId,
+                schemaVersion: 2,
                 answers: input.clarification.answers,
                 canonicalHash: input.clarification.canonicalHash,
                 at: new Date().toISOString(),
@@ -935,6 +939,8 @@ export async function runZhisheng(input: {
               clarificationResult: {
                 cardId: input.clarification.cardId,
                 submissionId: input.clarification.submissionId,
+                claimId: input.clarification.claimId,
+                schemaVersion: 2,
                 canonicalHash: input.clarification.canonicalHash,
               },
             }
@@ -1168,6 +1174,7 @@ export async function runClarificationTurn(input: {
       clarification: {
         cardId: claim.card.id,
         submissionId: claim.submissionId,
+        claimId: claim.claimId,
         answers: claim.answers,
         canonicalHash: claim.canonicalHash,
         summary,
