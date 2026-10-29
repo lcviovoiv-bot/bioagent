@@ -36,6 +36,7 @@ const ARCHIVE_ERROR_COPY: Record<string, string> = {
   artifact_not_found: "产物不存在或无权访问（404）",
   artifact_integrity_check_failed: "产物完整性校验失败（409），请重试",
   artifact_storage_unavailable: "存储暂不可用，请稍后重试（503）",
+  archive_busy: "打包服务繁忙，请稍后重试（503）",
   client_disconnect: "下载被中断，请重试",
 };
 

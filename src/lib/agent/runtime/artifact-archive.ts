@@ -18,8 +18,8 @@
  *   - total compressed ZIP output (`MAX_ARCHIVE_ZIP_BYTES`),
  *   - read concurrency is serialized (`MAX_ARCHIVE_READ_CONCURRENCY === 1`).
  */
-import { createHash } from "node:crypto";
-import JSZip from "jszip";
+import { join } from "node:path";
+import { Worker } from "node:worker_threads";
 import { getOwnedArtifact } from "@/lib/agent/runtime/artifact";
 import { ArtifactStorageError, resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
 
@@ -66,6 +66,7 @@ export type ArchiveErrorCode =
   | "not_found"
   | "integrity"
   | "storage_unavailable"
+  | "busy"
   | "client_disconnect";
 
 export class ArchiveError extends Error {
@@ -213,6 +214,17 @@ function checkSignal(signal: AbortSignal | undefined): void {
   if (signal?.aborted) throw new ArchiveError("client_disconnect");
 }
 
+async function awaitConnected<T>(operation: Promise<T>, signal?: AbortSignal): Promise<T> {
+  try {
+    const value = await operation;
+    checkSignal(signal);
+    return value;
+  } catch (error) {
+    checkSignal(signal);
+    throw error;
+  }
+}
+
 /**
  * Resolve, verify and package the owned artifacts into a ZIP plus a manifest.
  *
@@ -222,7 +234,27 @@ function checkSignal(signal: AbortSignal | undefined): void {
  * serially. Every item is scope-checked and byte/hash-verified; the first
  * violation aborts the whole archive.
  */
+const archiveState = globalThis as typeof globalThis & { __artifactArchiveActive?: boolean };
+
 export async function buildArtifactArchive(
+  userId: string,
+  runId: string,
+  ids: string[],
+  signal?: AbortSignal,
+): Promise<ArchiveBuildResult> {
+  checkSignal(signal);
+  // A single active archive per process bounds concurrent payload and worker
+  // allocations. Other server processes each have their own independent slot.
+  if (archiveState.__artifactArchiveActive) throw new ArchiveError("busy");
+  archiveState.__artifactArchiveActive = true;
+  try {
+    return await buildArtifactArchiveInSlot(userId, runId, ids, signal);
+  } finally {
+    archiveState.__artifactArchiveActive = false;
+  }
+}
+
+async function buildArtifactArchiveInSlot(
   userId: string,
   runId: string,
   ids: string[],
@@ -243,7 +275,7 @@ export async function buildArtifactArchive(
 
     // Owner + project + run scoping through the owned run; null is a unified
     // "not found" for cross-owner, cross-project, cross-run and missing rows.
-    const artifact = await getOwnedArtifact(userId, runId, artifactId);
+    const artifact = await awaitConnected(getOwnedArtifact(userId, runId, artifactId), signal);
     if (!artifact) throw new ArchiveError("not_found");
 
     assertSafeDisplayName(artifact.name);
@@ -291,6 +323,7 @@ export async function buildArtifactArchive(
         sizeBytes: plan.artifact.sizeBytes,
       });
     } catch (error) {
+      checkSignal(signal);
       if (error instanceof ArtifactStorageError) {
         throw new ArchiveError(
           error.code === "integrity_mismatch"
@@ -302,6 +335,7 @@ export async function buildArtifactArchive(
       }
       throw new ArchiveError("storage_unavailable");
     }
+    checkSignal(signal);
 
     // Defense in depth: real bytes must match the recorded size and hash. The
     // storage layer already re-hashes; we re-check size here and re-hash again
@@ -322,64 +356,71 @@ export async function buildArtifactArchive(
   checkSignal(signal);
 
   const manifest = manifestEntry(entries, runId, totalBytes, new Date());
-  const manifestBytes = Buffer.byteLength(manifest, "utf8");
-
-  const zip = new JSZip();
-  for (const entry of entries) {
-    // Flat, path-less entries only: no folders, no traversal. Zero-byte files
-    // stay legal empty entries.
-    zip.file(entry.safeEntry, entry.bytes, { binary: true, date: new Date(0) });
-  }
-  // Encode the manifest explicitly as UTF-8 bytes: JSZip's `binary: true`
-  // with a raw JS string treats it as a binary string and mangles multi-byte
-  // characters (CJK artifact names), which made verifyArchive's reloaded
-  // manifest length mismatch and 409 every archive containing them.
-  zip.file(ARCHIVE_MANIFEST_ENTRY, Buffer.from(manifest, "utf8"), { binary: true, date: new Date(0) });
-
+  const zipBytes = await generateAndVerifyArchive(entries, manifest, totalBytes, signal);
   checkSignal(signal);
-  const zipBytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });
-
-  // Total compressed output must fit the archive budget, not just the payload.
-  if (zipBytes.byteLength > MAX_ARCHIVE_ZIP_BYTES) throw new ArchiveError("too_large");
-
-  // Post-generation verification: reload the archive and confirm entry count,
-  // per-entry bytes + hash, and the uncompressed byte total match what we wrote.
-  await verifyArchive(zipBytes, entries, totalBytes, manifestBytes);
-
   return { zipBytes, entries, totalBytes };
 }
 
-async function verifyArchive(
-  zipBytes: Uint8Array,
-  entries: ArchiveEntryPlan[],
-  expectedPayloadTotal: number,
-  manifestBytes: number,
-): Promise<void> {
-  let reloaded: JSZip;
+// The worker owns both compression and verification, so disconnect and timeout
+// can stop either stage. No transfer list is used for input: callers retain
+// entries[].bytes. At most one worker and 50 MiB input per process are admitted;
+// cloned buffers and ZIP/decompression output consume additional bounded memory.
+const ARCHIVE_WORKER_DEADLINE_MS = 120_000;
+/** Start the archive worker without propagating server credentials or preloads. */
+export function createArchiveWorker(workerData: unknown, workerPath = join(process.cwd(), "src/lib/agent/runtime/artifact-archive-worker.cjs")): Worker {
+  const nodeEnv = process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test" ? process.env.NODE_ENV : "production";
+  return new Worker(workerPath, {
+    workerData,
+    env: { NODE_ENV: nodeEnv },
+    execArgv: [],
+  });
+}
+async function generateAndVerifyArchive(
+  entries: ArchiveEntryPlan[], manifest: string, totalBytes: number, signal?: AbortSignal,
+): Promise<Uint8Array> {
+  checkSignal(signal);
+  let worker: Worker;
   try {
-    reloaded = await JSZip.loadAsync(zipBytes);
+    worker = createArchiveWorker({ entries, manifest, manifestEntry: ARCHIVE_MANIFEST_ENTRY, totalBytes, maxZipBytes: MAX_ARCHIVE_ZIP_BYTES });
   } catch {
+    checkSignal(signal);
     throw new ArchiveError("storage_unavailable");
   }
-  const files = Object.keys(reloaded.files).filter((path) => !reloaded.files[path].dir);
-  if (files.length !== entries.length + 1) throw new ArchiveError("storage_unavailable");
-
-  let actualTotal = 0;
-  for (const entry of entries) {
-    const obj = reloaded.file(entry.safeEntry);
-    if (!obj || obj.dir) throw new ArchiveError("storage_unavailable");
-    const content = await obj.async("uint8array");
-    if (content.byteLength !== entry.sizeBytes) throw new ArchiveError("integrity");
-    if (createHash("sha256").update(content).digest("hex") !== entry.sha256) throw new ArchiveError("integrity");
-    actualTotal += content.byteLength;
-  }
-  const manifestObj = reloaded.file(ARCHIVE_MANIFEST_ENTRY);
-  if (!manifestObj || manifestObj.dir) throw new ArchiveError("storage_unavailable");
-  const manifestContent = await manifestObj.async("uint8array");
-  if (manifestContent.byteLength !== manifestBytes) throw new ArchiveError("integrity");
-  actualTotal += manifestContent.byteLength;
-
-  if (!Number.isSafeInteger(actualTotal) || actualTotal !== expectedPayloadTotal + manifestBytes) {
-    throw new ArchiveError("integrity");
+  let result: { ok: boolean; zipBytes?: Uint8Array; code?: string } | undefined;
+  let failed = false;
+  let timedOut = false;
+  let termination: Promise<number | undefined> | undefined;
+  const stop = () => { termination ??= worker.terminate().catch(() => { failed = true; return undefined; }); };
+  const onAbort = () => { stop(); };
+  worker.on("message", (message) => {
+    if (message?.stage === "generate" || message?.stage === "load" || message?.stage === "verify-entry") {
+      if (signal?.aborted || timedOut) { stop(); return; }
+      try { worker.postMessage("continue"); } catch { failed = true; stop(); }
+    } else {
+      result = message;
+    }
+  });
+  worker.on("error", () => { failed = true; });
+  const exited = new Promise<number>((resolve) => worker.once("exit", resolve));
+  signal?.addEventListener("abort", onAbort, { once: true });
+  const deadline = setTimeout(() => { timedOut = true; stop(); }, ARCHIVE_WORKER_DEADLINE_MS);
+  if (signal?.aborted) stop();
+  try {
+    const code = await exited;
+    if (termination) await termination;
+    checkSignal(signal);
+    if (timedOut || failed || code !== 0 || !result) throw new ArchiveError("storage_unavailable");
+    if (!result.ok) {
+      const errorCode = result.code === "too_large" || result.code === "integrity" ? result.code : "storage_unavailable";
+      throw new ArchiveError(errorCode);
+    }
+    if (!(result.zipBytes instanceof Uint8Array) || result.zipBytes.byteLength > MAX_ARCHIVE_ZIP_BYTES) {
+      throw new ArchiveError("storage_unavailable");
+    }
+    checkSignal(signal);
+    return result.zipBytes;
+  } finally {
+    clearTimeout(deadline);
+    signal?.removeEventListener("abort", onAbort);
   }
 }
