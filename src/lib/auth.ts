@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 
@@ -317,23 +318,69 @@ export async function resolveOpsCliAdmin(
   };
 }
 
-/** AI-ops CLI: active OpsSession + role === super only. */
-export async function requireSuperAdmin(
-  req: Request,
-): Promise<{ admin: { id: string; username: string; role: string; expiresAt?: Date } } | NextResponse> {
-  const cli = await resolveOpsCliAdmin(req);
-  if (cli) {
-    if (cli.role !== SUPER_ADMIN_ROLE) return forbidden("ops_cli_requires_super");
-    return { admin: cli };
+/** The exact browser/CLI session that authorized a super-admin request. */
+export type SuperAdminCredential = {
+  kind: "cli" | "browser";
+  tokenHash: string;
+  adminId: string;
+};
+
+/**
+ * Resolve the selected credential once, preserving CLI-first semantics. Write
+ * callers must carry `credential` into their transaction and call
+ * `reauthorizeSuperAdmin` there; they must not resolve another cookie later.
+ */
+export async function requireSuperAdminCredential(req: Request): Promise<
+  { admin: { id: string; username: string; role: string; expiresAt?: Date }; credential: SuperAdminCredential } | NextResponse
+> {
+  const cliToken = headerValue(req, OPS_CLI_TOKEN_HEADER);
+  if (cliToken) {
+    const cli = await resolveOpsCliAdmin(req);
+    if (cli) {
+      if (cli.role !== SUPER_ADMIN_ROLE) return forbidden("ops_cli_requires_super");
+      return { admin: cli, credential: { kind: "cli", tokenHash: hashSessionToken(cliToken), adminId: cli.id } };
+    }
   }
-  const browser = await resolveAdmin(req);
-  if (browser) {
-    if (browser.role !== SUPER_ADMIN_ROLE) return forbidden("ops_requires_super");
-    return { admin: browser };
+  const browserToken = parseCookies(req)[OPS_COOKIE] || headerValue(req, "x-ops-token");
+  if (browserToken) {
+    const browser = await resolveAdmin(req);
+    if (browser) {
+      if (browser.role !== SUPER_ADMIN_ROLE) return forbidden("ops_requires_super");
+      return { admin: browser, credential: { kind: "browser", tokenHash: hashSessionToken(browserToken), adminId: browser.id } };
+    }
   }
   const userId = await requireUserId(req);
   if (userId) return forbidden("ops_requires_admin_session");
   return unauthorized();
+}
+
+/** AI-ops CLI: active OpsSession + role === super only. */
+export async function requireSuperAdmin(
+  req: Request,
+): Promise<{ admin: { id: string; username: string; role: string; expiresAt?: Date } } | NextResponse> {
+  const gate = await requireSuperAdminCredential(req);
+  if (gate instanceof NextResponse) return gate;
+  return { admin: gate.admin };
+}
+
+/**
+ * Re-check the exact selected session under the caller's write transaction.
+ * Returns false for revocation, expiry, deactivation, demotion, or a token that
+ * belongs to another administrator. Callers must fail closed on false.
+ */
+export async function reauthorizeSuperAdmin(
+  tx: Pick<Prisma.TransactionClient, "adminSession" | "opsSession">,
+  credential: SuperAdminCredential,
+): Promise<boolean> {
+  const row = credential.kind === "cli"
+    ? await tx.opsSession.findUnique({ where: { tokenHash: credential.tokenHash }, include: { admin: true } })
+    : await tx.adminSession.findUnique({ where: { tokenHash: credential.tokenHash }, include: { admin: true } });
+  if (!row) return false;
+  return row.adminUserId === credential.adminId
+    && !row.revokedAt
+    && row.expiresAt.getTime() > Date.now()
+    && row.admin.active
+    && row.admin.role === SUPER_ADMIN_ROLE;
 }
 
 /** Prefer CLI token; fall back to browser super for review UI. */
