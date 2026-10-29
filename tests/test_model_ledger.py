@@ -38,6 +38,58 @@ class ModelLedgerTests(unittest.TestCase):
     def ceiling(self, digest, count=2):
         return ledger.PromptTokenCeiling(count, "trusted-test-validator-v1", digest)
 
+    def test_control_issuance_survives_restart_and_rejects_mutation(self):
+        from dataclasses import replace
+        approval = replace(self.approval, run_id="control-run")
+        token = self.db.issue_control_approval(approval, self.rate)
+        reopened = ledger.ModelLedger(self.path)
+        self.assertEqual(token, reopened.issue_control_approval(approval, self.rate))
+        reopened.authorize(approval.run_id, approval.revision, token)
+        with self.assertRaisesRegex(ledger.LedgerError, "ledger_approval_immutable"):
+            reopened.issue_control_approval(replace(approval, max_requests=5), self.rate)
+        with self.assertRaisesRegex(ledger.LedgerError, "ledger_approval_immutable"):
+            reopened.issue_control_approval(approval, replace(self.rate, output_microfen_per_million=5))
+        reopened.close_run(approval.run_id, approval.revision, token)
+        self.assertEqual(token, reopened.issue_control_approval(approval, self.rate))
+        with self.assertRaises(ledger.LedgerError):
+            reopened.reserve(approval.run_id, approval.revision, "r", token, "a" * 64,
+                             self.ceiling("a" * 64), 1)
+        with self.assertRaisesRegex(ledger.LedgerError, "ledger_approval_immutable"):
+            reopened.issue_control_approval(self.approval, self.rate)
+
+    def test_concurrent_control_issuance_and_missing_secret_fail_closed(self):
+        from dataclasses import replace
+        import sqlite3
+        approval = replace(self.approval, run_id="concurrent-run")
+        barrier = threading.Barrier(2)
+        results = []
+        instances = [ledger.ModelLedger(self.path) for _ in range(2)]
+        def issue(db):
+            barrier.wait(timeout=5)
+            results.append(db.issue_control_approval(approval, self.rate))
+        threads = [threading.Thread(target=issue, args=(db,)) for db in instances]
+        for thread in threads: thread.start()
+        for thread in threads: thread.join()
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0], results[1])
+        from contextlib import closing
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("DELETE FROM control_issuance WHERE run_id=?", (approval.run_id,))
+        with self.assertRaisesRegex(ledger.LedgerError, "ledger_approval_immutable"):
+            self.db.issue_control_approval(approval, self.rate)
+
+    def test_failed_secret_write_rolls_back_approval(self):
+        from dataclasses import replace
+        from contextlib import closing
+        import sqlite3
+        approval = replace(self.approval, run_id="rollback-run")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("CREATE TRIGGER reject_secret BEFORE INSERT ON control_issuance BEGIN SELECT RAISE(ABORT, 'fail'); END")
+        with self.assertRaisesRegex(ledger.LedgerError, "ledger_storage_unavailable"):
+            self.db.issue_control_approval(approval, self.rate)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM approvals WHERE run_id=?", (approval.run_id,)).fetchone())
+
     def reserve(self, request_id="req-1", digest=None, completion=2, prompt=2):
         digest = digest or hashlib.sha256(request_id.encode()).hexdigest()
         return self.db.reserve("run-001", "rev-7", request_id, self.capability,

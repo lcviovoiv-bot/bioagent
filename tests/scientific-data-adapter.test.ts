@@ -185,10 +185,11 @@ test("A1 adapter includes empty approved input context and persists its receipt 
   assert.equal(JSON.stringify(executeBody).includes("schema"), false);
 });
 
-test("input upload refusal sends no execute request, leaves no dispatch receipt, and refunds the approved reservation", async () => {
+test("A1 dispatch is blocked before any broker upload until model registration is acknowledged", async () => {
   const runtime = await import("../services/biomni-worker/worker");
   const store = await import("../src/lib/agent/runtime/store");
   const preflight = await import("../src/lib/agent/runtime/preflight");
+  const { freezeA1ModelPolicy } = await import("../src/lib/agent/runtime/a1-model-policy");
   const originalFetch = globalThis.fetch;
   const originalPolicy = process.env.BIOGENIUS_A1_DATA_POLICY;
   process.env.BIOGENIUS_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
@@ -197,21 +198,11 @@ test("input upload refusal sends no execute request, leaves no dispatch receipt,
   const userId = fixture.user.id;
   const projectId = fixture.project.id;
   const params = { execution: "a1", goal: "analyze approved sequence", inputFileIds: [fixture.fileId], outputFiles: [] };
-  const relPath = `${userId}/${projectId}/in/sequence.fasta`;
-  const sourcePath = resolve("blobs", relPath);
-  ownedBlobRoots.push(resolve("blobs", userId));
-  await mkdir(dirname(sourcePath), { recursive: true });
-  await writeFile(sourcePath, sequence);
-  await prisma.projectFile.update({ where: { id: fixture.fileId }, data: { relPath } });
   const plan = await prisma.analysisPlan.create({ data: {
     userId, projectId, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params),
     cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
   } });
   const inputHash = await store.hashPlanInputs(plan);
-  const stagedSnapshot = (await staged.stageApprovedInputs({
-    runId, ownerId: userId, projectId, inputHash, revision: 1,
-    params, blobsRoot: resolve("blobs"),
-  })).snapshot;
   const approvedPlan = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec,
     submissionBundle: preflight.freezeRuntimeSubmission(params) };
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12, maxCostFen: 1000 };
@@ -229,37 +220,101 @@ test("input upload refusal sends no execute request, leaves no dispatch receipt,
   await prisma.userWallet.update({ where: { userId }, data: { availableFen: 99_000, frozenFen: 1_000 } });
   await prisma.agentRun.create({ data: {
     id: runId, userId, projectId, planId: plan.id, status: "queued", engineVersion: "biogenius-biomni-runtime-v1",
-    idempotencyKey: `scientific-upload-fail-${randomUUID()}`, inputHash, approvedPlanRevisionId: revision.id, billingJobId: jobId,
+    idempotencyKey: `scientific-registration-gate-${randomUUID()}`, inputHash, approvedPlanRevisionId: revision.id, billingJobId: jobId,
     budgetJson: JSON.stringify({ maxCostFen: 1000 }),
   } });
   await prisma.agentRunEvent.create({ data: { runId, seq: 1, type: "approval_evidence", payloadJson: JSON.stringify({
-    revision: 1, inputHash, approvedByUserId: userId, stagedInputs: stagedSnapshot,
+    revision: 1, inputHash, approvedByUserId: userId,
   }) } });
+  // A policy that verifies is not a registration acknowledgement: the gate must
+  // still refuse dispatch, so this failure cannot be a frozen-policy mismatch.
+  await prisma.platformConfig.create({ data: { namespace: "model-routing", key: "a1-platform-model-policy", version: 1,
+    updatedByAdminId: "gate-test-admin", valueJson: JSON.stringify({ enabled: true, model: "deepseek-chat", rateVersion: "v1",
+      rateSource: "operator", inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20, promptValidatorId: "bound-v1",
+      contextSource: "operator", validUntil: "2099-01-01T00:00:00.000Z", maxCostMicrofen: 100, maxRequests: 2,
+      maxPromptTokens: 1000, maxCompletionTokens: 100 }) } });
+  await prisma.$transaction(tx => freezeA1ModelPolicy(tx, { runId, revisionId: revision.id, revision: 1, userId, projectId, inputHash }));
   let executeRequests = 0;
   let uploadRequests = 0;
-  globalThis.fetch = async (input, init) => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
     const path = new URL(String(input)).pathname;
     if (path === "/v1/approved-runs/execute") executeRequests += 1;
     if (path.includes("/inputs/")) uploadRequests += 1;
-    return new Response(JSON.stringify({ error: "synthetic_upload_refused" }), { status: 503, headers: { "content-type": "application/json" } });
-  };
+    return new Response(JSON.stringify({ error: "gate_test_unreachable_http" }), { status: 500, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
   try { assert.equal(await runtime.workOneAgentRun(), true); }
   finally {
     globalThis.fetch = originalFetch;
     if (originalPolicy === undefined) delete process.env.BIOGENIUS_A1_DATA_POLICY; else process.env.BIOGENIUS_A1_DATA_POLICY = originalPolicy;
   }
-  assert.equal(uploadRequests, 1);
-  assert.equal(executeRequests, 0, "broker upload rejection is known to precede execute HTTP");
   const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } });
   assert.equal(run.status, "failed");
-  assert.equal(run.errorCode, "scientific_input_upload_failed");
+  assert.equal(run.errorCode, "a1_model_registration_unconfirmed");
   assert.ok(run.billingSettledAt);
+  assert.equal(uploadRequests, 0, "the gate must refuse before any approved input reaches the broker");
+  assert.equal(executeRequests, 0);
   assert.equal(await prisma.agentRunEvent.count({ where: { runId, type: "scientific_remote_dispatch" } }), 0);
   const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId } });
   const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId } });
   assert.equal(bill.status, "settled");
   assert.equal(bill.actualFen, 0);
   assert.equal(wallet.frozenFen, 0);
+});
+
+test("scientific input upload refusal sends no execute request and leaves no dispatch receipt", async () => {
+  const adapter = await import("../services/biomni-worker/adapter");
+  const store = await import("../src/lib/agent/runtime/store");
+  const preflight = await import("../src/lib/agent/runtime/preflight");
+  const originalFetch = globalThis.fetch;
+  const originalPolicy = process.env.BIOGENIUS_A1_DATA_POLICY;
+  process.env.BIOGENIUS_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
+  const fixture = await createFixture();
+  const runId = fixture.runId;
+  const userId = fixture.user.id;
+  const projectId = fixture.project.id;
+  const params = { execution: "a1", goal: "analyze approved sequence", inputFileIds: [fixture.fileId], outputFiles: [] };
+  const plan = await prisma.analysisPlan.create({ data: {
+    userId, projectId, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params),
+    cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
+  } });
+  const inputHash = await store.hashPlanInputs(plan);
+  const relPath = `${userId}/${projectId}/in/sequence.fasta`;
+  const sourcePath = resolve("blobs", relPath);
+  ownedBlobRoots.push(resolve("blobs", userId));
+  await mkdir(dirname(sourcePath), { recursive: true });
+  await writeFile(sourcePath, sequence);
+  await prisma.projectFile.update({ where: { id: fixture.fileId }, data: { relPath } });
+  const stagedSnapshot = (await staged.stageApprovedInputs({
+    runId, ownerId: userId, projectId, inputHash, revision: 1, params, blobsRoot: resolve("blobs"),
+  })).snapshot;
+  const approvedPlan = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec,
+    submissionBundle: preflight.freezeRuntimeSubmission(params) };
+  const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12, maxCostFen: 1000 };
+  let executeRequests = 0;
+  let uploadRequests = 0;
+  const events: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/v1/approved-runs/execute") executeRequests += 1;
+    if (path.includes("/inputs/")) uploadRequests += 1;
+    return new Response(JSON.stringify({ error: "synthetic_upload_refused" }), { status: 503, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  try {
+    await assert.rejects(
+      adapter.executeApprovedPlan({
+        runId, inputHash, revision: 1, budget, plan: approvedPlan, userId, projectId,
+        signal: new AbortController().signal, stagedInputs: stagedSnapshot,
+        onEvent: async (type: string) => { events.push(type); },
+      }),
+      { message: "scientific_input_upload_failed" },
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalPolicy === undefined) delete process.env.BIOGENIUS_A1_DATA_POLICY; else process.env.BIOGENIUS_A1_DATA_POLICY = originalPolicy;
+  }
+  assert.equal(uploadRequests, 1, "the refused upload must be attempted exactly once");
+  assert.equal(executeRequests, 0, "broker upload rejection is known to precede execute HTTP");
+  assert.equal(events.includes("scientific_remote_dispatch"), false, "no dispatch receipt may be persisted for a refused upload");
 });
 
 test("scientific recovery accepts only digest-scoped, locally requested, cleanup-verified cancellation", async () => {
@@ -277,6 +332,32 @@ test("scientific recovery accepts only digest-scoped, locally requested, cleanup
   assert.equal(terminalRemoteOutcome({ ...remote, cleanupVerified: false }, startedAt, { scientificData: true, locallyCancelled: true }), null);
   assert.equal(terminalRemoteOutcome({ ...remote, status: "failed", errorCode: "sandbox_timeout" }, startedAt, { scientificData: true }), null,
     "scientific proof must not broaden the reviewed-tool failure allowlist");
+});
+
+test("scientific recovery settles a retired cancellation tombstone only on local cancel and cleanup proof", async () => {
+  const { terminalRemoteOutcome } = await import("../services/biomni-worker/worker");
+  const startedAt = new Date(Date.now() - 5_000);
+  const endedAt = new Date(startedAt.getTime() + 2_000);
+  const remote = {
+    runId: randomUUID(), revision: 1, requestDigest: "d".repeat(64), status: "cancellation_retention_expired" as const,
+    errorCode: "cancellation_retention_expired", endedAt: endedAt.toISOString(), cleanupVerified: true,
+  };
+  // The window closed, but the tombstone still refused the claim. Settling is
+  // what stops the run from being unknown forever with its budget still held.
+  assert.deepEqual(terminalRemoteOutcome(remote, startedAt, { scientificData: true, locallyCancelled: true }), {
+    status: "cancelled", errorCode: "cancellation_retention_expired", endedAt,
+  });
+  assert.deepEqual(terminalRemoteOutcome(remote, startedAt, { reviewedSandbox: true, locallyCancelled: true }), {
+    status: "cancelled", errorCode: "cancellation_retention_expired", endedAt,
+  });
+  assert.equal(terminalRemoteOutcome({ ...remote, cleanupVerified: false }, startedAt, { scientificData: true, locallyCancelled: true }), null);
+  assert.equal(terminalRemoteOutcome(remote, startedAt, { scientificData: true, locallyCancelled: false }), null);
+  assert.equal(terminalRemoteOutcome(remote, startedAt, { scientificData: false, locallyCancelled: true }), null);
+  assert.equal(terminalRemoteOutcome({ ...remote, errorCode: "execution_cancelled" }, startedAt, { scientificData: true, locallyCancelled: true }), null,
+    "only the retired code proves the tombstone outlived its window");
+  assert.equal(terminalRemoteOutcome({ ...remote, endedAt: new Date(Date.now() + 10 * 60_000).toISOString() }, startedAt, { scientificData: true, locallyCancelled: true }), null,
+    "a future endedAt is not evidence of a settled cancellation");
+  assert.equal(terminalRemoteOutcome({ ...remote, endedAt: undefined }, startedAt, { scientificData: true, locallyCancelled: true }), null);
 });
 
 test("scientific controller failure refunds once only after matching dispatch and cleanup proof", async () => {

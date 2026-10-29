@@ -1,0 +1,7 @@
+# A1 integration boundaries, 2026-10-28
+
+These are proposed integration contracts, not implemented admissions or production acceptance.
+
+- T06 retrieval: provide a server-generated immutable context reference, content SHA-256, source/version and authorization scope, bound to run ID, approved revision and input hash. Resolve and verify before controller execution; do not send model credentials, model rates or mutable client-selected paths. Persist the resolved digest in approval evidence. Existing integration point: `services/biomni-worker/worker.ts`, before dispatch after approved revision and input checks.
+- T35 governance: publish a server-owned immutable policy/version identifier and allow/deny decision, bound to run ID, revision, model and approved input hash. Model rate snapshot, context ceiling and platform budget remain trusted control-plane inputs, never plan-provided values. Evaluate at approval and revalidate before claim/dispatch; reject missing, changed or revoked policy. Existing integration points: approval route and `worker.ts` before execution. Do not change those files from T06/T35 workstreams without coordination.
+- Event consumers may record decision ID, policy version, run ID, revision, input/context digest and outcome; never record bearer capabilities, prompts or provider keys. Event persistence and actual enforcement require separate integration and tests.
