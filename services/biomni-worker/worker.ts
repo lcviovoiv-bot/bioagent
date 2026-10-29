@@ -15,6 +15,7 @@ import {
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
 import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
+import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
 import { collectScientificOutputs, safeScientificReceiptIdentity, scientificDataPolicyEnabled, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 const LEASE_MS = 60_000;
@@ -98,6 +99,12 @@ export async function workOneAgentRun(
     const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
     if (!approvedPlan || approvedPlan.status !== "locked" || await hashPlanInputs(approvedPlan) !== candidate.inputHash) throw new Error("approved_plan_inputs_changed");
     const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
+    if (params.execution === "a1") {
+      const modelApproval = await prisma.agentModelApproval.findUnique({ where: { runId: candidate.id } });
+      verifyA1ModelPolicy(modelApproval, { runId: candidate.id, revisionId: revision.id, revision: revision.revision, userId: candidate.userId, projectId: candidate.projectId, inputHash: candidate.inputHash });
+      // No trusted registration acknowledgement exists yet. Never dispatch on a snapshot alone.
+      throw new Error("a1_model_registration_unconfirmed");
+    }
     const snapshotHash = await hashPlanInputs({ ...approvedPlan, pipelineId: String(plan.pipelineId), paramsJson: JSON.stringify(params), cpus: Number(plan.cpus), memMb: Number(plan.memMb), timeSec: Number(plan.timeSec) });
     if (snapshotHash !== candidate.inputHash) throw new Error("approved_snapshot_changed");
     verifyRuntimeSubmission(params, plan.submissionBundle);
@@ -566,7 +573,7 @@ export function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: 
   const reviewedSandbox = options.reviewedSandbox === true;
   const scientificData = options.scientificData === true;
   const locallyCancelled = options.locallyCancelled === true;
-  if (!["completed", "failed", "cancelled"].includes(remote.status) || !remote.endedAt || !startedAt) return null;
+  if (!["completed", "failed", "cancelled", "cancellation_retention_expired"].includes(remote.status) || !remote.endedAt || !startedAt) return null;
   const endedAtMs = Date.parse(remote.endedAt);
   const startedAtMs = startedAt.getTime();
   if (!Number.isFinite(endedAtMs) || endedAtMs > Date.now() + 5 * 60_000 || endedAtMs < startedAtMs - 60_000) return null;
@@ -591,6 +598,16 @@ export function terminalRemoteOutcome(remote: RemoteExecutionStatus, startedAt: 
   // refund a locally running approved job.
   if ((reviewedSandbox || scientificData) && remote.cleanupVerified === true && locallyCancelled && remote.status === "cancelled" && remote.errorCode === "execution_cancelled") {
     return { status: "cancelled", errorCode: "execution_cancelled", endedAt };
+  }
+  // A tombstone past its retention window still refuses the run at claim time,
+  // so it is a terminal refusal rather than an unknown outcome. It needs the
+  // same local cancel request and cleanup proof as a live cancellation, and the
+  // retired code stays on the run so the ledger records why the veto outlived
+  // its window. Without this the only evidence that could ever settle the run
+  // would expire with the tombstone and it would stay unknown for good.
+  if ((reviewedSandbox || scientificData) && remote.cleanupVerified === true && locallyCancelled &&
+    remote.status === "cancellation_retention_expired" && remote.errorCode === "cancellation_retention_expired") {
+    return { status: "cancelled", errorCode: "cancellation_retention_expired", endedAt };
   }
   return null;
 }

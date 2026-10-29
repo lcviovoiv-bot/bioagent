@@ -674,6 +674,21 @@ model AgentPlanRevision {
   @@index([runId, status])
 }
 
+// Immutable platform-funded model policy for one approved run. No secrets.
+model AgentModelApproval {
+  runId          String   @id
+  revisionId     String   @unique
+  revision       Int
+  userId         String
+  projectId      String
+  inputHash      String
+  configVersion  Int
+  configHash     String
+  policyJson     String
+  policyHash     String
+  createdAt      DateTime @default(now())
+}
+
 model AgentArtifact {
   id           String   @id @default(cuid())
   runId        String

@@ -66,9 +66,14 @@ def _isolation_argv(executor_path: str) -> list[str] | None:
     return [*_A1_UNSHARE_ARGV, sys.executable, executor_path]
 RUN_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)
 HASH_RE = re.compile(r"^[0-9a-f]{64}$", re.I)
+CANONICAL_HASH_RE = re.compile(r"[0-9a-f]{64}\Z")
 _PROCESS_LOCK = threading.Lock()
 _ACTIVE_PROCESSES: dict[str, subprocess.Popen] = {}
 _CANCELLED_KEYS: set[str] = set()
+# run/revision whose cancellation intent could not be durably recorded. In the
+# absence of storage we cannot write the tombstone that would stop a late
+# execution, so the key is blocked in this process until the write succeeds.
+_CANCEL_WRITE_FAILED: set[str] = set()
 TOOL_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1"
 A1_BROKER_POLICY = "a1-broker-cgroup-v2-v1"
 _SANDBOX_BACKEND: Any = None
@@ -136,6 +141,9 @@ class Config:
     sandbox_rscript: Path | None = None
     sandbox_r_runtime_root: Path | None = None
     sandbox_proc_mode: str = "private"
+    tombstone_retention_seconds: int = 30 * 24 * 3600
+    terminal_retention_seconds: int = 90 * 24 * 3600
+    retention_sweep_seconds: int = 3600
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -166,6 +174,13 @@ class Config:
             sandbox_rscript=Path(os.environ["BIOMNI_SANDBOX_RSCRIPT"]) if os.environ.get("BIOMNI_SANDBOX_RSCRIPT") else None,
             sandbox_r_runtime_root=Path(os.environ["BIOMNI_SANDBOX_R_RUNTIME_ROOT"]) if os.environ.get("BIOMNI_SANDBOX_R_RUNTIME_ROOT") else None,
             sandbox_proc_mode=os.environ.get("BIOMNI_TOOL_PROC_MODE", "private"),
+            # A cancellation tombstone stays authoritative for this long after it
+            # is written, then retires to a terminal state that still refuses the
+            # same run. Complete and failed runs carrying no cancel intent are the
+            # large rows; they are reaped after this window to bound storage.
+            tombstone_retention_seconds=max(3600, int(os.environ.get("BIOMNI_TOMBSTONE_RETENTION_SECONDS", str(30 * 24 * 3600)))),
+            terminal_retention_seconds=max(3600, int(os.environ.get("BIOMNI_TERMINAL_RETENTION_SECONDS", str(90 * 24 * 3600)))),
+            retention_sweep_seconds=max(60, int(os.environ.get("BIOMNI_RETENTION_SWEEP_SECONDS", "3600"))),
         )
 
 
@@ -635,6 +650,8 @@ class RpcApplication:
         self.config = config
         self.executor = executor
         self.preflight_fn = preflight_fn
+        self._sweep_lock = threading.Lock()
+        self._last_sweep_at = 0.0
         self._init_db()
 
     def _connect(self) -> sqlite3.Connection:
@@ -654,8 +671,58 @@ class RpcApplication:
                 response_json TEXT,
                 error_code TEXT,
                 started_at REAL NOT NULL,
-                updated_at REAL NOT NULL
+                updated_at REAL NOT NULL,
+                expires_at REAL
             )""")
+            existing = {row["name"] for row in db.execute("PRAGMA table_info(rpc_run)").fetchall()}
+            if "expires_at" not in existing:
+                try:
+                    db.execute("ALTER TABLE rpc_run ADD COLUMN expires_at REAL")
+                except sqlite3.OperationalError:
+                    pass  # Another process migrated the shared database first.
+
+    def sweep_retention(self, now: float | None = None) -> dict[str, int]:
+        """Retire tombstones past their window and reap outcome-bearing rows.
+
+        Rows that stopped with an unfinished outcome or a recorded cancel intent
+        are never reaped. Deleting them would recreate a claimable row and
+        silently re-authorise an execution whose cancellation cannot be proven.
+        """
+        now = time.time() if now is None else now
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            expired = db.execute(
+                "UPDATE rpc_run SET status='cancellation_retention_expired', error_code='cancellation_retention_expired', updated_at=? "
+                "WHERE status='cancelled' AND expires_at IS NOT NULL AND expires_at<=?", (now, now)).rowcount
+            reaped = db.execute(
+                "DELETE FROM rpc_run WHERE expires_at IS NULL AND status IN ('completed','failed') AND updated_at<=?",
+                (now - max(1, self.config.terminal_retention_seconds),)).rowcount
+            db.execute("COMMIT")
+        return {"expired": expired, "reaped": reaped}
+
+    def _maybe_sweep_retention(self, now: float) -> None:
+        with self._sweep_lock:
+            if now - self._last_sweep_at < max(1, self.config.retention_sweep_seconds):
+                return
+            self._last_sweep_at = now
+        try:
+            # Maintenance is best effort. Expiry is also evaluated per row, so a
+            # failed sweep cannot hand a retired tombstone back to an execution.
+            self.sweep_retention(now)
+        except sqlite3.Error:
+            pass
+
+    @staticmethod
+    def _cancel_refusal_code(row: sqlite3.Row, now: float) -> str:
+        """Return the refusal code that describes a durable cancellation row."""
+        if row["status"] == "cancellation_retention_expired":
+            return "cancellation_retention_expired"
+        if row["status"] != "cancelled":
+            return "execution_cancelled"
+        expires_at = row["expires_at"] if "expires_at" in row.keys() else None
+        if expires_at is not None and float(expires_at) <= now:
+            return "cancellation_retention_expired"
+        return "execution_cancelled"
 
     def authenticate(self, token: str | None) -> bool:
         return bool(token and self.config.token and hmac.compare_digest(token, self.config.token))
@@ -676,13 +743,18 @@ class RpcApplication:
         revision = self._parse_run_revision(run_id, idempotency_key)
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT request_digest, status, response_json, error_code, updated_at FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
+            row = db.execute("SELECT * FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
             if row is None:
                 db.execute("ROLLBACK")
                 raise RpcError(404, "execution_not_found")
+            now = time.time()
             status = row["status"]
-            if status == "cancel_requested" and time.time() - float(row["updated_at"]) > self.config.execution_timeout + 30:
-                db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (time.time(), idempotency_key))
+            if status in {"cancelled", "cancellation_retention_expired"}:
+                refusal = self._cancel_refusal_code(row, now)
+                status = "cancelled" if refusal == "execution_cancelled" else refusal
+                error_code = refusal
+            elif status == "cancel_requested" and now - float(row["updated_at"]) > self.config.execution_timeout + 30:
+                db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (now, idempotency_key))
                 status = "execution_unknown"
                 error_code = "execution_outcome_unknown"
             else:
@@ -696,9 +768,9 @@ class RpcApplication:
         }
         if error_code:
             result["errorCode"] = error_code
-        if status in {"completed", "failed", "cancelled"}:
+        if status in {"completed", "failed", "cancelled", "cancellation_retention_expired"}:
             result["endedAt"] = datetime.fromtimestamp(float(row["updated_at"]), timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
-        if status in {"failed", "cancelled"} and row["response_json"]:
+        if status in {"failed", "cancelled", "cancellation_retention_expired"} and row["response_json"]:
             try:
                 proof = json.loads(row["response_json"])
                 if isinstance(proof, dict) and proof.get("cleanupVerified") is True:
@@ -717,44 +789,57 @@ class RpcApplication:
         request_digest = canonical_digest(clean)
         deadline = time.monotonic() + self.config.duplicate_wait
         while True:
+            with _PROCESS_LOCK:
+                cancelled_unrecorded = idempotency_key in _CANCEL_WRITE_FAILED
+            if cancelled_unrecorded:
+                # A cancellation for this run could not be persisted, so nothing
+                # durable stands between this claim and the operator's intent.
+                raise RpcError(503, "cancellation_storage_unavailable")
             now = time.time()
-            with closing(self._connect()) as db:
-                db.execute("BEGIN IMMEDIATE")
-                row = db.execute("SELECT * FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
-                if row is None:
-                    db.execute("INSERT INTO rpc_run VALUES (?, ?, 'running', NULL, NULL, ?, ?)", (idempotency_key, request_digest, now, now))
-                    db.execute("COMMIT")
-                    break
-                if row["request_digest"] != request_digest:
-                    db.execute("ROLLBACK")
-                    raise RpcError(409, "idempotency_payload_mismatch")
-                if row["status"] == "completed":
-                    db.execute("COMMIT")
-                    return 200, _public_response(json.loads(row["response_json"]))
-                if row["status"] == "failed":
-                    db.execute("COMMIT")
-                    raise RpcError(502, row["error_code"] or "a1_execution_failed")
-                if row["status"] == "cancelled":
-                    db.execute("COMMIT")
-                    raise RpcError(409, "execution_cancelled")
-                if row["status"] == "cancel_requested":
-                    if now - float(row["updated_at"]) > self.config.execution_timeout + 30:
-                        db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (now, idempotency_key))
+            try:
+                with closing(self._connect()) as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    row = db.execute("SELECT * FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
+                    if row is None:
+                        db.execute(
+                            "INSERT INTO rpc_run (idempotency_key, request_digest, status, response_json, error_code, started_at, updated_at)"
+                            " VALUES (?, ?, 'running', NULL, NULL, ?, ?)", (idempotency_key, request_digest, now, now))
+                        db.execute("COMMIT")
+                        break
+                    if row["request_digest"] != request_digest:
+                        db.execute("ROLLBACK")
+                        raise RpcError(409, "idempotency_payload_mismatch")
+                    if row["status"] == "completed":
+                        db.execute("COMMIT")
+                        return 200, _public_response(json.loads(row["response_json"]))
+                    if row["status"] == "failed":
+                        db.execute("COMMIT")
+                        raise RpcError(502, row["error_code"] or "a1_execution_failed")
+                    if row["status"] in {"cancelled", "cancellation_retention_expired"}:
+                        db.execute("COMMIT")
+                        raise RpcError(409, self._cancel_refusal_code(row, now))
+                    if row["status"] == "cancel_requested":
+                        if now - float(row["updated_at"]) > self.config.execution_timeout + 30:
+                            db.execute("UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='cancel_requested'", (now, idempotency_key))
+                            db.execute("COMMIT")
+                            raise RpcError(409, "execution_outcome_unknown")
+                        db.execute("COMMIT")
+                        raise RpcError(409, "execution_cancellation_pending")
+                    if row["status"] == "execution_unknown":
+                        db.execute("COMMIT")
+                        raise RpcError(409, "execution_outcome_unknown")
+                    if now - float(row["started_at"]) > self.config.execution_timeout + 30:
+                        db.execute(
+                            "UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='running'",
+                            (now, idempotency_key),
+                        )
                         db.execute("COMMIT")
                         raise RpcError(409, "execution_outcome_unknown")
                     db.execute("COMMIT")
-                    raise RpcError(409, "execution_cancellation_pending")
-                if row["status"] == "execution_unknown":
-                    db.execute("COMMIT")
-                    raise RpcError(409, "execution_outcome_unknown")
-                if now - float(row["started_at"]) > self.config.execution_timeout + 30:
-                    db.execute(
-                        "UPDATE rpc_run SET status='execution_unknown', error_code='execution_outcome_unknown', updated_at=? WHERE idempotency_key=? AND status='running'",
-                        (now, idempotency_key),
-                    )
-                    db.execute("COMMIT")
-                    raise RpcError(409, "execution_outcome_unknown")
-                db.execute("COMMIT")
+            except sqlite3.Error:
+                # Without durable claim state we cannot bound concurrency or
+                # prove a duplicate, so refuse instead of starting the run.
+                raise RpcError(503, "execution_storage_unavailable") from None
             if time.monotonic() >= deadline:
                 raise RpcError(409, "execution_in_progress")
             time.sleep(0.1)
@@ -879,29 +964,64 @@ class RpcApplication:
         except Exception:
             raise RpcError(404, "scientific_artifact_unavailable") from None
 
-    def cancel(self, run_id: str, idempotency_key: str) -> tuple[int, dict[str, Any]]:
+    def cancel(self, run_id: str, idempotency_key: str, request_digest: str | None = None) -> tuple[int, dict[str, Any]]:
         self._parse_run_revision(run_id, idempotency_key)
+        if request_digest is not None and not CANONICAL_HASH_RE.fullmatch(request_digest):
+            raise RpcError(400, "invalid_request_digest")
+        now = time.time()
+        self._maybe_sweep_retention(now)
+        try:
+            return self._cancel_recorded(run_id, idempotency_key, request_digest, now)
+        except sqlite3.Error:
+            # Storage is unavailable, so no tombstone exists to refuse a late
+            # execution. Block the key for as long as this process lives rather
+            # than report a cancellation that cannot be proven later.
+            with _PROCESS_LOCK:
+                _CANCEL_WRITE_FAILED.add(idempotency_key)
+            raise RpcError(503, "cancellation_storage_unavailable") from None
+
+    def _cancel_recorded(self, run_id: str, idempotency_key: str, request_digest: str | None, now: float) -> tuple[int, dict[str, Any]]:
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT status FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
+            row = db.execute("SELECT status,request_digest,expires_at FROM rpc_run WHERE idempotency_key=?", (idempotency_key,)).fetchone()
             if row is None:
+                if request_digest is None:
+                    db.execute("ROLLBACK")
+                    raise RpcError(404, "execution_not_found")
+                expires_at = now + max(1, self.config.tombstone_retention_seconds)
+                db.execute(
+                    "INSERT INTO rpc_run (idempotency_key, request_digest, status, response_json, error_code, started_at, updated_at, expires_at)"
+                    " VALUES (?, ?, 'cancelled', ?, 'execution_cancelled', ?, ?, ?)",
+                    (idempotency_key, request_digest, json.dumps({"cleanupVerified": True}), now, now, expires_at))
+                db.execute("COMMIT")
+                with _PROCESS_LOCK:
+                    _CANCEL_WRITE_FAILED.discard(idempotency_key)
+                return 200, {"status": "cancelled", "cleanupVerified": True}
+            if request_digest is not None and not hmac.compare_digest(row["request_digest"], request_digest):
                 db.execute("ROLLBACK")
-                raise RpcError(404, "execution_not_found")
-            if row["status"] == "completed":
-                db.execute("ROLLBACK")
-                raise RpcError(409, "execution_already_completed")
+                raise RpcError(409, "idempotency_payload_mismatch")
+            if row["status"] in {"completed", "cancelled", "cancellation_retention_expired"}:
+                if row["status"] == "completed":
+                    db.execute("ROLLBACK")
+                    raise RpcError(409, "execution_already_completed")
+                code = self._cancel_refusal_code(row, now)
+                db.execute("COMMIT")
+                if code != "execution_cancelled":
+                    # The tombstone retired; re-arming it would silently extend a
+                    # cancellation window that its own policy already closed.
+                    raise RpcError(409, code)
+                return 200, {"status": "cancelled"}
             if row["status"] == "execution_unknown":
                 db.execute("ROLLBACK")
                 raise RpcError(409, "execution_outcome_unknown")
             if row["status"] == "failed":
                 db.execute("ROLLBACK")
                 raise RpcError(409, "execution_already_finished")
-            if row["status"] == "cancelled":
-                db.execute("COMMIT")
-                return 200, {"status": "cancelled"}
             if row["status"] == "running":
-                db.execute("UPDATE rpc_run SET status='cancel_requested', error_code='cancel_requested', updated_at=? WHERE idempotency_key=? AND status='running'", (time.time(), idempotency_key))
+                db.execute("UPDATE rpc_run SET status='cancel_requested', error_code='cancel_requested', updated_at=? WHERE idempotency_key=? AND status='running'", (now, idempotency_key))
             db.execute("COMMIT")
+            with _PROCESS_LOCK:
+                _CANCEL_WRITE_FAILED.discard(idempotency_key)
         with _PROCESS_LOCK:
             _CANCELLED_KEYS.add(idempotency_key)
             child = _ACTIVE_PROCESSES.get(idempotency_key)
@@ -996,6 +1116,9 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
             except RpcError as error:
                 self._send(error.status, {"error": error.code})
                 return
+            except sqlite3.Error:
+                self._send(503, {"error": "storage_unavailable"})
+                return
             self._send(status, result)
 
         def do_POST(self) -> None:
@@ -1047,6 +1170,9 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
             except RpcError as error:
                 self._send(error.status, {"error": error.code})
                 return
+            except sqlite3.Error:
+                self._send(503, {"error": "storage_unavailable"})
+                return
             except (json.JSONDecodeError, UnicodeDecodeError):
                 self._send(400, {"error": "invalid_json"})
                 return
@@ -1062,10 +1188,17 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
             if len(parts) != 3 or parts[:2] != ["v1", "approved-runs"]:
                 self._send(404, {"error": "not_found"})
                 return
+            digests = self.headers.get_all("X-Biogenius-Request-Digest") or []
+            if len(digests) > 1 or (digests and not CANONICAL_HASH_RE.fullmatch(digests[0])):
+                self._send(400, {"error": "invalid_request_digest"})
+                return
             try:
-                status, result = app.cancel(parts[2], self.headers.get("Idempotency-Key", ""))
+                status, result = app.cancel(parts[2], self.headers.get("Idempotency-Key", ""), digests[0] if digests else None)
             except RpcError as error:
                 self._send(error.status, {"error": error.code})
+                return
+            except sqlite3.Error:
+                self._send(503, {"error": "storage_unavailable"})
                 return
             self._send(status, result)
 

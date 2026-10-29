@@ -11,8 +11,14 @@ import { appendRunEvent } from "@/lib/agent/runtime/store";
 
 type ApprovedPlan = { id: string; pipelineId: string; projectId: string; cpus: number; memMb: number; timeSec: number; sampleCount: number; paramsJson: string };
 
-export function runtimeCostCeiling(plan: Pick<ApprovedPlan, "pipelineId" | "sampleCount" | "timeSec" | "cpus">) {
-  return estimateFrozenFen({ pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount, plan.timeSec), cpus: plan.cpus, timeSec: plan.timeSec, tokenEstimateFen: 15 });
+function runtimeTokenEstimate(paramsJson?: string): number {
+  if (paramsJson === undefined) return 15;
+  const params = JSON.parse(paramsJson) as Record<string, unknown>;
+  return params.execution === "a1" ? 0 : 15;
+}
+
+export function runtimeCostCeiling(plan: Pick<ApprovedPlan, "pipelineId" | "sampleCount" | "timeSec" | "cpus"> & Partial<Pick<ApprovedPlan, "paramsJson">>) {
+  return estimateFrozenFen({ pipelinePriceFen: pipelinePriceFen(plan.pipelineId, plan.sampleCount, plan.timeSec), cpus: plan.cpus, timeSec: plan.timeSec, tokenEstimateFen: runtimeTokenEstimate(plan.paramsJson) });
 }
 
 /** A real Job/TaskBill bridge; no worker may run before the original ledger freezes. */
@@ -24,7 +30,7 @@ export async function fundApprovedRuntime(input: {
   if (params.organizationId !== undefined && (typeof params.organizationId !== "string" || !params.organizationId)) throw new Error("organization_id_invalid");
   const organizationId = typeof params.organizationId === "string" ? params.organizationId : undefined;
   const price = pipelinePriceFen(input.plan.pipelineId, input.plan.sampleCount, input.plan.timeSec);
-  const budget = { pipelinePriceFen: price, cpus: input.plan.cpus, timeSec: input.plan.timeSec, tokenEstimateFen: 15 };
+  const budget = { pipelinePriceFen: price, cpus: input.plan.cpus, timeSec: input.plan.timeSec, tokenEstimateFen: runtimeTokenEstimate(input.plan.paramsJson) };
   const runtimeFundingInputHash = createHash("sha256").update(JSON.stringify({ pipelineId: input.plan.pipelineId, sampleCount: input.plan.sampleCount, memMb: input.plan.memMb, ...budget })).digest("hex");
   const metadata = { runtimeFundingInputHash, agentRuntimeRunId: input.runId, organizationId, billingAuthority: controlProxyEnabled() ? "control" : "local", runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
   let alreadyFunded = false;

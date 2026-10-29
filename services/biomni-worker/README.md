@@ -57,6 +57,16 @@ entered the execution queue can be refunded on its original ledger authority.
 - `DELETE /v1/approved-runs/<runId>` means cancellation was requested. If the
   final outcome cannot be proven, the run becomes `execution_unknown` rather
   than claiming `cancelled` or another settled result.
+- A cancellation that arrives before a claim is stored as a tombstone bound to
+  the request digest. It carries `expires_at`; once past its retention window
+  it retires to `cancellation_retention_expired`, which still refuses the run.
+  Retiring never re-authorises an execution, and no cancel-intent row is ever
+  reaped. Only `completed` and `failed` rows older than the terminal retention
+  window are deleted, so the ledger stays bounded without losing a veto.
+- When storage cannot record a cancellation the request fails closed with
+  `cancellation_storage_unavailable`. The run stays blocked in that process
+  until the tombstone is durably written, because a cancellation that is not
+  stored cannot later stop a claim.
 - A1 can only be enabled after the service checks every locked source file, an
   explicit sandbox policy, non-root UID, matching configured service UID,
   Linux `NoNewPrivs=1`, zero effective capabilities, and an existing data path.
@@ -144,6 +154,15 @@ registering a fresh approval or resetting any cap. Prices must be an operator
 verified immutable snapshot in micro-fen per million tokens; client JSON cannot
 select them. See `plan-20261022/75_V50模型账本HTTP与关闭对账门禁.md` for the remaining
 application-integration gates.
+
+`issue_control_approval` is an alternative trusted-control-plane-only primitive:
+it atomically persists a randomly generated capability alongside the immutable
+approval, allowing recovery after a lost response. Its SQLite database, journals
+and backups contain bearer secrets and must be handled as credentials, never
+included in diagnostic exports or made accessible to generated code. This method
+is not an authenticated service interface or application integration; matching
+approval fields alone does not authorize retrieval. A recovered capability does
+not imply that a closed or blocked run may execute.
 
 Start the separate broker as a non-root account with a private mode-0700 ledger
 parent and mode-0600 provider/configuration files:

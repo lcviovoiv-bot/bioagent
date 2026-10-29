@@ -35,7 +35,7 @@ export type RemoteExecutionStatus = {
   runId: string;
   revision: number;
   requestDigest: string;
-  status: "running" | "cancel_requested" | "execution_unknown" | "completed" | "failed" | "cancelled";
+  status: "running" | "cancel_requested" | "execution_unknown" | "completed" | "failed" | "cancelled" | "cancellation_retention_expired";
   errorCode?: string;
   endedAt?: string;
   cleanupVerified?: boolean;
@@ -62,6 +62,11 @@ export const RPC_PRE_EXECUTION_FAILURE_CODES = new Set([
   // from Popen itself. Timeout/result/child failures are deliberately absent.
   "approved_plan_prompt_missing", "tool_call_budget_enforcement_unavailable",
   "process_tree_termination_unavailable", "a1_process_start_failed",
+  // The claim write happens before Popen, so a storage fault there proves no
+  // child was started: the run is refundable rather than unknowable.
+  // cancellation_storage_unavailable is deliberately absent because a
+  // cancellation can arrive after the child already exists.
+  "execution_storage_unavailable",
 ]);
 
 export function isRpcPreExecutionFailureCode(code: unknown): code is string {
@@ -202,10 +207,12 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
   const parsed = new URL(base);
   if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") throw new Error("a1_adapter_requires_https");
   const key = `${input.runId}:${input.revision}`;
+  const requestDigest = computeRpcRequestDigest({ runId: input.runId, inputHash: input.inputHash, revision: input.revision,
+    budget: input.budget, plan: input.plan, ...(options.wireExtras ? { wireExtras: options.wireExtras } : {}) });
   const cancelRemote = () => {
     void fetch(new URL(`/v1/approved-runs/${input.runId}`, base), {
       method: "DELETE",
-      headers: { authorization: `Bearer ${token}`, "idempotency-key": key },
+      headers: { authorization: `Bearer ${token}`, "idempotency-key": key, "x-biogenius-request-digest": requestDigest },
     }).catch(() => undefined);
   };
   if (input.signal.aborted) cancelRemote();
@@ -283,13 +290,13 @@ export async function getApprovedRunStatus(input: Pick<ApprovedExecution, "runId
     const raw = parsed as Record<string, unknown>;
     if (!raw || typeof raw !== "object" || Array.isArray(raw) || raw.runId !== input.runId || raw.revision !== input.revision ||
       typeof raw.requestDigest !== "string" || !/^[a-f0-9]{64}$/.test(raw.requestDigest) ||
-      !["running", "cancel_requested", "execution_unknown", "completed", "failed", "cancelled"].includes(String(raw.status)) ||
+      !["running", "cancel_requested", "execution_unknown", "completed", "failed", "cancelled", "cancellation_retention_expired"].includes(String(raw.status)) ||
       (raw.cleanupVerified !== undefined && typeof raw.cleanupVerified !== "boolean")) return null;
     if (raw.errorCode !== undefined && (typeof raw.errorCode !== "string" || !/^[a-z0-9_]{1,64}$/.test(raw.errorCode))) return null;
     const status = raw.status as RemoteExecutionStatus["status"];
     if (status !== "completed") {
       const endedAt = raw.endedAt;
-      if (["failed", "cancelled"].includes(status) && (typeof endedAt !== "string" || !UTC_ISO_TIMESTAMP.test(endedAt) || !Number.isFinite(Date.parse(endedAt)))) return null;
+      if (["failed", "cancelled", "cancellation_retention_expired"].includes(status) && (typeof endedAt !== "string" || !UTC_ISO_TIMESTAMP.test(endedAt) || !Number.isFinite(Date.parse(endedAt)))) return null;
       return {
       runId: raw.runId,
       revision: raw.revision,

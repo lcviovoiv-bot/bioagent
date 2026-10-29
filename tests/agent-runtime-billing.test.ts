@@ -104,6 +104,48 @@ describe("agent-runtime billing bridge", () => {
     assert.ok(runtimeCostCeiling(plan) > 0);
   });
 
+  it("excludes model-token estimates for A1 from user funding", async () => {
+    const f = await seed();
+    try {
+      f.plan.paramsJson = JSON.stringify({ execution: "a1" });
+      await f.db.analysisPlan.update({ where: { id: f.plan.id }, data: { paramsJson: f.plan.paramsJson } });
+      const estimate = runtimeCostCeiling(f.plan);
+      assert.equal(runtimeCostCeiling({ ...f.plan, paramsJson: "{}" }) - estimate, 15);
+      const run = await approve(f.db, f, `bill-a1-${testSeq}`, estimate);
+      const jobId = await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
+      assert.equal(await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() }), jobId);
+      const job = await f.db.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
+      assert.equal(job.bill!.frozenFen, estimate);
+      assert.equal(job.bill!.tokenFen, 0);
+      const wallet = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
+      assert.equal(wallet.frozenFen, estimate);
+      assert.equal(wallet.availableFen, 50000 - estimate);
+    } finally { await f.db.$disconnect(); }
+  });
+
+  for (const status of ["completed", "failed", "cancelled"] as const) {
+    it(`keeps A1 model charges zero after ${status} and repeated settlement`, async () => {
+      const f = await seed();
+      try {
+        f.plan.paramsJson = JSON.stringify({ execution: "a1" });
+        await f.db.analysisPlan.update({ where: { id: f.plan.id }, data: { paramsJson: f.plan.paramsJson } });
+        const run = await approve(f.db, f, `bill-a1-${status}-${testSeq}`, runtimeCostCeiling(f.plan));
+        const jobId = await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
+        const start = new Date(Date.now() - 1000), end = new Date();
+        await f.db.agentRun.update({ where: { id: run.id }, data: { status, startedAt: start, endedAt: end } });
+        await closeRuntimeBilling(run.id, status);
+        const first = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
+        await closeRuntimeBilling(run.id, status);
+        const second = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
+        const bill = await f.db.taskBill.findUniqueOrThrow({ where: { jobId } });
+        assert.equal(bill.tokenFen, 0);
+        assert.equal(first.availableFen, second.availableFen);
+        assert.equal(second.frozenFen, 0);
+        if (status !== "completed") assert.equal(second.availableFen, 50000);
+      } finally { await f.db.$disconnect(); }
+    });
+  }
+
   it("funds an approved run: real job, frozen credits, billingJobId bound", async () => {
     const f = await seed();
     const run = await approve(f.db, f, `bill-fund-${testSeq}`, runtimeCostCeiling(f.plan));

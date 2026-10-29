@@ -18,6 +18,8 @@ import model_ledger as ledger
 from ledgered_broker_http import ContextLimit, LedgeredService, LedgeredHTTPServer
 import ledgered_broker_http
 from ledgered_model_broker import LedgeredModelBroker
+from model_request_journal import ModelRequestJournal
+from types import SimpleNamespace
 
 
 class LedgeredHttpTests(unittest.TestCase):
@@ -114,6 +116,30 @@ class LedgeredHttpTests(unittest.TestCase):
             self.assertFalse(receipt['reconciliationReady'], 'an open run can still spend')
             self.assertNotIn('synthetic answer', json.dumps(receipt))
             self.assertNotIn(self.tokens[run], json.dumps(receipt))
+
+    def test_controller_journal_headers_drive_real_scoped_http_replay(self):
+        approval = ledger.Approval('run-c', '7', 'c' * 64, 'deepseek-chat', 'synthetic-v1',
+                                   10_000, 8, 64, 8, 'synthetic-context-v1')
+        token = self.ledger.issue_control_approval(approval, ledger.RateCard('deepseek-chat', 'synthetic-v1', 1_000_000, 2_000_000))
+        host, port = self.server.server_address
+        path = '/v1/approved-runs/run-c/revisions/7/chat/completions'
+        journal = ModelRequestJournal(self.path.parent / 'journal', 'run-c', 7, f'http://{host}:{port}{path}')
+        request = SimpleNamespace(method='POST', url=f'http://{host}:{port}{path}', content=self.body(), headers={})
+        journal.bind(request)
+        def send():
+            conn = http.client.HTTPConnection(host, port, timeout=5)
+            conn.request('POST', path, request.content, {**request.headers, 'Authorization': 'Bearer ' + token})
+            response = conn.getresponse()
+            result = response.status, response.read()
+            conn.close()
+            return result
+        first = send()
+        self.assertEqual(first[0], 200)
+        journal.bind(request)
+        self.assertEqual(first, send())
+        self.assertEqual(len(self.calls), 1)
+        request.content = self.body('changed')
+        with self.assertRaises(Exception): journal.bind(request)
 
     def test_restart_replays_identical_response_without_send_and_conflict_is_refused(self):
         first = self.request()
