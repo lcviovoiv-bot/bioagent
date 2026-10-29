@@ -388,6 +388,7 @@ describe("clarification supersession, expiry and recovery", () => {
     payload.clarification.status = "submitted";
     delete payload.clarification.claimedAt;
     delete payload.clarification.claimId;
+    delete payload.clarification.resultBindingVersion;
     await prisma.message.update({ where: { id: claim.messageId }, data: { payload: JSON.stringify(payload) } });
     const records = await state.listClarificationRecords({ conversationId: otherConversationId, userId: OWNER });
     assert.equal(records.find((record) => record.messageId === claim.messageId)?.record.status, "submitted");

@@ -44,6 +44,12 @@ export type PersistedClarification = {
   claimedAt?: string;
   /** Distinguishes retries even when their answer and timestamp are identical. */
   claimId?: string;
+  /**
+   * Present on claims whose result marker is generation-bound. A v2 claim must
+   * carry a claimId and may only be recovered from a v2 marker with that same
+   * claimId; historical (unversioned) records keep the legacy rule.
+   */
+  resultBindingVersion?: 2;
   /** Replay material for an idempotent retry of a completed submission. */
   outcome?: { reply: string; cards: unknown[] };
   lastError?: string;
@@ -90,6 +96,8 @@ function recordOf(value: unknown): PersistedClarification | null {
     if (raw[key] !== undefined && typeof raw[key] !== "string") return null;
   }
   if (raw.contextGoal !== undefined && (typeof raw.contextGoal !== "string" || raw.contextGoal.length > 10_000)) return null;
+  if (raw.resultBindingVersion !== undefined && raw.resultBindingVersion !== 2) return null;
+  if (raw.resultBindingVersion === 2 && (typeof raw.claimId !== "string" || raw.claimId.length === 0)) return null;
   if (raw.answers !== undefined && !Array.isArray(raw.answers)) return null;
   if (raw.contextAnswers !== undefined) {
     // Inherited answers belong to earlier cards, so validate their structure
@@ -209,6 +217,7 @@ export type ClaimResult =
       card: ClarificationCard;
       answers: ClarificationAnswer[];
       submissionId: string;
+      claimId: string;
       canonicalHash: string;
       topic: string;
     }
@@ -327,6 +336,7 @@ export async function claimClarificationSubmission(input: {
   const { record, submission, canonicalHash } = evaluation;
 
   const payload = parsePayload(record.rawPayload);
+  const claimId = randomUUID();
   payload.clarification = {
     ...record.record,
     status: "processing",
@@ -334,7 +344,8 @@ export async function claimClarificationSubmission(input: {
     canonicalHash,
     answers: submission.answers,
     claimedAt: new Date().toISOString(),
-    claimId: randomUUID(),
+    claimId,
+    resultBindingVersion: 2,
   };
   const claimed = await writePayload(record.messageId, record.rawPayload, payload);
   if (!claimed) return errorResult(409, "clarification_processing", true);
@@ -346,6 +357,7 @@ export async function claimClarificationSubmission(input: {
     card: record.card,
     answers: submission.answers,
     submissionId: submission.submissionId,
+    claimId,
     canonicalHash,
     topic: record.record.topic,
   };
