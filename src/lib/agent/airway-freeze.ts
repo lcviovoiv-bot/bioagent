@@ -347,7 +347,15 @@ export function airwayInputAvailability(): AirwayInputAvailability {
   }
 
   // counts 与 metadata 必须是两个不同文件，不允许通过硬链接别名。
-  if (counts.stat.dev === metadata.stat.dev && counts.stat.ino === metadata.stat.ino) {
+  // Windows 在部分文件系统上把 ino 报成 0；此时 dev/ino 相等没有区分力，
+  // 不能据此误判硬链接。真正的硬链接已由上面的 nlink>1 拒绝；只有 ino 可用时
+  // 才追加 dev/ino 相等检查。
+  if (
+    counts.stat.ino !== 0 &&
+    metadata.stat.ino !== 0 &&
+    counts.stat.dev === metadata.stat.dev &&
+    counts.stat.ino === metadata.stat.ino
+  ) {
     return { kind: "blocked", reason: "hardlink", detail: "counts 与 metadata 指向同一文件（硬链接别名），拒绝读取" };
   }
 
