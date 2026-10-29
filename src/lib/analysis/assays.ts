@@ -1,4 +1,4 @@
-import { bhAdjust, chi1Survival, mean, nelderMead, oneWayAnova, welchP } from "@/lib/analysis/stats";
+import { bhAdjust, chi1Survival, mean, nelderMead, oneWayAnova, StatisticalInputError, welchP } from "@/lib/analysis/stats";
 
 export type DegLike = { id: string; baseMean: number; log2Fc: number; pvalue: number; padj: number };
 
@@ -217,18 +217,29 @@ export function groupComparison(groups: Record<string, number[]>): {
   pairs: { a: string; b: string; diff: number; p: number; padj: number }[];
 } {
   const names = Object.keys(groups);
-  if (names.length < 2) throw new Error("分组比较至少需要 2 组。");
-  for (const name of names) if (groups[name].length < 2) throw new Error(`分组 ${name} 至少需要 2 个观测。`);
+  if (names.length < 2) throw new StatisticalInputError("分组比较至少需要 2 组。");
+  for (const name of names) if (groups[name].length < 2) throw new StatisticalInputError(`分组 ${name} 至少需要 2 个观测。`);
   const anova = oneWayAnova(names.map((name) => groups[name]));
   const raw: { a: string; b: string; diff: number; p: number }[] = [];
   for (let i = 0; i < names.length; i++) {
     for (let j = i + 1; j < names.length; j++) {
-      const test = welchP(groups[names[i]], groups[names[j]]);
+      const test = comparePair(groups, names[i], names[j]);
       raw.push({ a: names[i], b: names[j], diff: test.diff, p: test.p });
     }
   }
   const padj = bhAdjust(raw.map((row) => row.p));
   return { anova, pairs: raw.map((row, i) => ({ ...row, padj: padj[i] })) };
+}
+
+function comparePair(groups: Record<string, number[]>, a: string, b: string) {
+  try {
+    return welchP(groups[a], groups[b]);
+  } catch (error) {
+    if (error instanceof StatisticalInputError) {
+      throw new StatisticalInputError(`分组 ${a} 与 ${b}：${error.message}`);
+    }
+    throw error;
+  }
 }
 
 export type GlycoSite = { protein: string; position: number; motif: string };

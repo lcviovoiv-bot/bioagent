@@ -1,11 +1,22 @@
 import { classifyEdits, fitCosinor, groupComparison, scanMotif } from "@/lib/analysis/assays";
+import { StatisticalInputError } from "@/lib/analysis/stats";
 import { parseFasta } from "@/lib/analysis/table";
 import { headerIndex, parseTable, tsv } from "@/lib/pipelines/real/tables";
 import { RunnerUserError, type RealRunner, type RunnerContext, type RunnerOutput, type RunnerSuccess } from "@/lib/pipelines/real/types";
 
-function num(value: string): number {
+function num(value: string | undefined): number {
+  if (value == null || !value.trim()) return NaN;
   const n = Number(value);
   return Number.isFinite(n) ? n : NaN;
+}
+
+function compareGroups(groups: Record<string, number[]>) {
+  try {
+    return groupComparison(groups);
+  } catch (error) {
+    if (error instanceof StatisticalInputError) throw new RunnerUserError(error.message);
+    throw error;
+  }
 }
 
 export const physiologyRunner: RealRunner = {
@@ -51,13 +62,16 @@ export const physiologyRunner: RealRunner = {
       const gi = headerIndex(table.header, ["group"]);
       const vi = headerIndex(table.header, ["value", "signal"]);
       if (gi < 0 || vi < 0) throw new RunnerUserError("groups.tsv 需要 group 与 value 列。");
-      const groups: Record<string, number[]> = {};
-      for (const row of table.rows) {
+      const groups: Record<string, number[]> = Object.create(null);
+      for (const [index, row] of table.rows.entries()) {
+        const group = row[gi].trim();
         const value = num(row[vi]);
-        if (!row[gi] || !Number.isFinite(value)) continue;
-        (groups[row[gi]] ??= []).push(value);
+        if (!group || !Number.isFinite(value)) {
+          throw new RunnerUserError(`groups.tsv 第 ${index + 2} 行需要非空 group 与有效数值 value；缺失观测不会被当作 0 或静默删除。`);
+        }
+        (groups[group] ??= []).push(value);
       }
-      const cmp = groupComparison(groups);
+      const cmp = compareGroups(groups);
       notes.push(`单因素方差分析 F=${cmp.anova.f.toFixed(2)}，p=${cmp.anova.p.toExponential(2)}。`);
       outputs.push({
         id: "physiology.anova",
@@ -80,7 +94,7 @@ export const physiologyRunner: RealRunner = {
       logs: [],
       summary: notes.join(" "),
       method: "节律用固定 24 h 周期的余弦回归（mesor、振幅、相位）。分组观测用单因素方差分析和 Welch 两两比较，Benjamini–Hochberg 校正。",
-      limitations: "不是影像分割、血流动力学仿真或连续生理信号滤波。时间点超过上限会被拒绝，不会在生产机上扩成大矩阵。",
+      limitations: "缺失或非数值观测会被拒绝，不会以 0 代替缺失；无法估计组内方差的比较也会明确拒绝。不是影像分割、血流动力学仿真或连续生理信号滤波。时间点超过上限会被拒绝，不会在生产机上扩成大矩阵。",
       outputs,
     };
   },
