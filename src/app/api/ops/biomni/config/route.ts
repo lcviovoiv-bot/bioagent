@@ -1,9 +1,18 @@
 import { NextResponse } from "next/server";
-import { requireSuperAdmin } from "@/lib/auth";
+import { reauthorizeSuperAdmin, requireSuperAdmin, requireSuperAdminCredential } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 const ALLOWED_NAMESPACES = new Set(["flags", "model-routing", "skills", "capabilities"]);
+const PUT_FIELDS = new Set(["namespace", "key", "value", "reason", "requestId", "expectedVersion"]);
+
+class ReauthorizationFailed extends Error {
+  constructor() {
+    super("forbidden");
+    this.name = "ReauthorizationFailed";
+  }
+}
+
 const SECRET_KEY = /(?:api[-_]?key|secret|password|credential|access[-_]?token|refresh[-_]?token|private[-_]?key)/i;
 const SECRET_VALUE = /(?:\bsk-[A-Za-z0-9_-]{20,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bxox[baprs]-[A-Za-z0-9-]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/;
 
@@ -51,8 +60,9 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const gate = await requireSuperAdmin(req);
+  const gate = await requireSuperAdminCredential(req);
   if (gate instanceof NextResponse) return gate;
+  const credential = gate.credential;
   let body: unknown;
   try {
     body = await req.json();
@@ -61,6 +71,9 @@ export async function PUT(req: Request) {
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) return invalid("invalid_body");
   const input = body as Record<string, unknown>;
+  // Rollback is not implemented. Reject operation/target metadata instead of
+  // letting an unknown field participate in an idempotent publish replay.
+  if (Object.keys(input).some((field) => !PUT_FIELDS.has(field))) return invalid("unsupported_operation");
   const { namespace, key, value, reason, requestId, expectedVersion } = input;
   if (typeof namespace !== "string" || !ALLOWED_NAMESPACES.has(namespace)) return invalid("unsupported_namespace");
   if (typeof key !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,119}$/.test(key)) return invalid("invalid_key");
@@ -78,11 +91,18 @@ export async function PUT(req: Request) {
 
   try {
     const result = await prisma.$transaction(async (tx) => {
+      // The gate ran before body parsing. Re-read the exact selected session
+      // under the write transaction; never fall back to another valid cookie.
+      if (!(await reauthorizeSuperAdmin(tx, credential))) return { forbidden: true as const };
+
       const priorRequest = await tx.platformConfigChange.findUnique({ where: { requestId } });
       if (priorRequest) {
-        if (priorRequest.namespace !== namespace || priorRequest.key !== key || priorRequest.afterJson !== afterJson || priorRequest.adminUserId !== gate.admin.id || priorRequest.version !== (expectedVersion as number) + 1) {
+        if (priorRequest.namespace !== namespace || priorRequest.key !== key || priorRequest.afterJson !== afterJson || priorRequest.adminUserId !== credential.adminId || priorRequest.reason !== reason.trim() || priorRequest.version !== (expectedVersion as number) + 1) {
           return { conflict: true as const };
         }
+        // Final check closes the gate-to-transaction and transaction-start gaps.
+        if (!(await reauthorizeSuperAdmin(tx, credential))) throw new ReauthorizationFailed();
+        await tx.opsAudit.create({ data: { adminUserId: credential.adminId, action: "biomni.config.replay", note: requestId } });
         const current = await tx.platformConfig.findUnique({ where: { namespace_key: { namespace, key } } });
         return { replay: true as const, version: priorRequest.version, currentVersion: current?.version ?? priorRequest.version };
       }
@@ -94,30 +114,46 @@ export async function PUT(req: Request) {
       if (current) {
         const updated = await tx.platformConfig.updateMany({
           where: { namespace, key, version: current.version },
-          data: { valueJson: afterJson, version, updatedByAdminId: gate.admin.id },
+          data: { valueJson: afterJson, version, updatedByAdminId: credential.adminId },
         });
         if (updated.count !== 1) return { conflict: true as const };
       } else {
-        await tx.platformConfig.create({ data: { namespace, key, valueJson: afterJson, version, updatedByAdminId: gate.admin.id } });
+        await tx.platformConfig.create({ data: { namespace, key, valueJson: afterJson, version, updatedByAdminId: credential.adminId } });
       }
       await tx.platformConfigChange.create({
-        data: { namespace, key, requestId, version, beforeJson, afterJson, reason: reason.trim(), adminUserId: gate.admin.id },
+        data: { namespace, key, requestId, version, beforeJson, afterJson, reason: reason.trim(), adminUserId: credential.adminId },
       });
+      // Authorization linearizes at this final check under the transaction.
+      // Revocation/expiry after it is not retroactive, matching T35 semantics.
+      if (!(await reauthorizeSuperAdmin(tx, credential))) throw new ReauthorizationFailed();
+      await tx.opsAudit.create({ data: { adminUserId: credential.adminId, action: "biomni.config.publish", note: requestId } });
       return { replay: false as const, version };
     });
+    if ("forbidden" in result) return invalid("forbidden", 403);
     if ("conflict" in result) return invalid("idempotency_key_conflict", 409);
     return NextResponse.json({ namespace, key, version: result.version, replayed: result.replay }, { status: result.replay ? 200 : 201 });
   } catch (error) {
-    // A racing retry can win the unique requestId insert. Read the durable row
-    // and return the same success only when the request body is identical.
-    const priorRequest = await prisma.platformConfigChange.findUnique({ where: { requestId } }).catch(() => null);
-    if (priorRequest) {
-      if (priorRequest.namespace === namespace && priorRequest.key === key && priorRequest.afterJson === afterJson && priorRequest.adminUserId === gate.admin.id && priorRequest.version === (expectedVersion as number) + 1) {
-        return NextResponse.json({ namespace, key, version: priorRequest.version, replayed: true }, { status: 200 });
-      }
-      return invalid("idempotency_key_conflict", 409);
+    if (error instanceof ReauthorizationFailed || (error instanceof Error && error.name === "ReauthorizationFailed")) {
+      return invalid("forbidden", 403);
     }
     const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+    // Only a known unique/CAS race may recover a durable winner. Re-run the
+    // exact selected-session check in the recovery transaction; a revoked
+    // session must not receive the old catch-path 200.
+    if (code === "P2002" || code === "P2034") {
+      const recovery = await prisma.$transaction(async (tx) => {
+        if (!(await reauthorizeSuperAdmin(tx, credential))) return { forbidden: true as const };
+        return { prior: await tx.platformConfigChange.findUnique({ where: { requestId } }) };
+      }).catch(() => null);
+      if (recovery?.forbidden) return invalid("forbidden", 403);
+      const priorRequest = recovery?.prior ?? null;
+      if (priorRequest) {
+        if (priorRequest.namespace === namespace && priorRequest.key === key && priorRequest.afterJson === afterJson && priorRequest.adminUserId === credential.adminId && priorRequest.reason === reason.trim() && priorRequest.version === (expectedVersion as number) + 1) {
+          return NextResponse.json({ namespace, key, version: priorRequest.version, replayed: true }, { status: 200 });
+        }
+        return invalid("idempotency_key_conflict", 409);
+      }
+    }
     return invalid(code === "P2002" || code === "P2034" ? "concurrent_config_update_retry" : "config_publish_failed", 409);
   }
 }
