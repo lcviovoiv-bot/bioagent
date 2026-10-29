@@ -568,520 +568,583 @@ async function runFamilyPath(
   const title = figureTitle(input.kind, input.title);
   const sourceName = input.sourceName || "";
   const noteMap: Record<PlotFamily, string> = {
-    bar: "Bar/variant chart",
-    line: "Multi-series line chart",
-    scatter: "Embedding scatter",
-    distribution: "Distribution/density",
-    heatmap: "Heatmap of the top variable rows",
-    lollipop: "Lollipop / rank plot",
-    set: "Set-overlap diagram",
-    track: "Genomic-style track",
-    network: "Network graph",
-    tree: "Hierarchical layout",
-    radial: "Radial / polar chart",
-    sankey: "Sankey flow",
-    survival: "Survival curve",
-    gwas: "GWAS-style summary",
-    composition: "Composition / proportion",
-    diagnostic: "Model diagnostic curve",
-    clinical: "Clinical effect-size chart",
-    spc: "Statistical process control",
-    spatial: "Spatial transcriptomic figure",
-    matrix: "Matrix layout",
-    scatter3d: "3D scatter",
-    molecule: "Specialized 3D figure",
-    msa: "Multiple alignment row",
-    atomic3d: "Atomic 3D placeholder",
-    phylo: "Phylogenetic tree",
-    ridge: "Ridge plot",
-    histogram: "Histogram",
-    kde2d: "2D KDE",
+    bar: "Bar/variant chart", line: "Multi-series line chart", scatter: "Embedding scatter",
+    distribution: "Distribution/density", heatmap: "Heatmap of the top variable rows", lollipop: "Lollipop / rank plot",
+    set: "Set-overlap diagram", track: "Genomic-style track", network: "Network graph", tree: "Hierarchical layout",
+    radial: "Radial / polar chart", sankey: "Sankey flow", survival: "Survival curve", gwas: "GWAS-style summary",
+    composition: "Composition / proportion", diagnostic: "Model diagnostic curve", clinical: "Clinical effect-size chart",
+    spc: "Statistical process control", spatial: "Spatial transcriptomic figure", matrix: "Matrix layout",
+    scatter3d: "3D scatter", molecule: "Specialized 3D figure", msa: "Multiple alignment row",
+    atomic3d: "Atomic 3D placeholder", phylo: "Phylogenetic tree", ridge: "Ridge plot", histogram: "Histogram", kde2d: "2D KDE",
   };
+  let rendered: FamilyRenderResult;
+  try {
+    if (family === "survival" && !/forest|cox_/.test(input.kind)) {
+      return runKmPath({ ...input, title }, started);
+    }
+    rendered = FAMILY_RENDERERS[family]({ input, title, sourceName, indexNote: noteMap[family] });
+  } catch (e) {
+    throw new Error("render " + input.kind + " (" + family + ") failed: " + (e instanceof Error ? e.message : String(e)));
+  }
+  await writeKind({ kind: input.kind, outDir: input.outDir, title: input.title, sourceName: input.sourceName }, input.kind, rendered.svg, rendered.indexNote, rendered.table, rendered.summary, started);
+  return { file: join(input.outDir, input.kind + ".svg"), log: "[plot] kind=" + input.kind + " family=" + family + " ms=" + (Date.now() - started) + "\n" };
+}
+
+type FamilyRenderContext = { input: RunPlotInput; title: string; sourceName: string; indexNote: string };
+type FamilyRenderResult = { svg: string; table: string; summary: string; indexNote: string };
+type FamilyRenderer = (context: FamilyRenderContext) => FamilyRenderResult;
+const FAMILY_RENDERERS: Record<PlotFamily, FamilyRenderer> = {
+  bar: renderFamilyBar,
+  line: renderFamilyLine,
+  scatter: renderFamilyScatter,
+  distribution: renderFamilyDistribution,
+  ridge: renderFamilyRidge,
+  histogram: renderFamilyDistribution,
+  kde2d: renderFamilyKde2d,
+  heatmap: renderFamilyHeatmap,
+  lollipop: renderFamilyLollipop,
+  tree: renderFamilyTree,
+  track: renderFamilyTrack,
+  network: renderFamilyNetwork,
+  set: renderFamilySet,
+  sankey: renderFamilySankey,
+  composition: renderFamilyComposition,
+  radial: renderFamilyRadial,
+  survival: renderFamilySurvival,
+  diagnostic: renderFamilyDiagnostic,
+  clinical: renderFamilyClinical,
+  spc: renderFamilySpc,
+  spatial: renderFamilySpatial,
+  matrix: renderFamilyMatrix,
+  gwas: renderFamilyGwas,
+  molecule: renderFamilySpecialized3d, atomic3d: renderFamilySpecialized3d,
+  scatter3d: renderFamilyFallback, phylo: renderFamilyFallback, msa: renderFamilyFallback,
+};
+
+function renderFamilyBar({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
   let svg = "";
   let table = "";
   let summary: string;
-  let indexNote = noteMap[family];
-  try {
-    switch (family) {
-      case "bar": {
-        if (input.kind === "wordcloud" || input.kind === "tagcloud") {
-          const rendered = renderSpecializedKind(input.kind, input.sourceText, title);
-          svg = rendered.svg;
-          table = rendered.table;
-          summary = summaryBlock({ ...rendered.metrics, kind: input.kind, input: sourceName });
-          indexNote = rendered.indexNote;
-          break;
-        }
-        // Supports bar / stacked_bar / proportion / ranked_table / waterfall / f2 / fst / cox_coef / ...
-        const rows = parseTsv(input.sourceText);
-        let labels: string[];
-        let values: number[];
-        if (rows[0]?.length >= 2 && /^(label|name|gene|term|path)$/i.test(rows[0][0])) {
-          labels = rows.slice(1).map((r) => r[0] || "");
-          values = rows.slice(1).map((r) => Number(r[1]) || 0);
-        } else {
-          labels = rows[0]?.slice(1) || [];
-          values = (labels || []).map((_, j) => {
-            const col = rows.slice(1).map((r) => Number(r[j + 1]) || 0);
-            return col.reduce((a, b) => a + b, 0) / Math.max(1, col.length);
-          });
-        }
-        const shown = labels.slice(0, 40);
-        svg = barSvg(shown, values.slice(0, shown.length), title, "bar");
-        table = ["label\tvalue", ...labels.map((l, i) => `${l}\t${values[i]}`)].join("\n") + "\n";
-        summary = summaryBlock({ n_rows: labels.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "line": {
-        // Multi-series line: header row with sample IDs, rows = series.
-        const rows = parseTsv(input.sourceText);
-        const xLabels = rows[0]?.slice(1) || [];
-        const series = rows.slice(1).map((row) => ({
-          name: row[0] || "",
-          values: xLabels.map((_, j) => Number(row[j + 1]) || Number.NaN),
-        })).filter((s) => Number.isFinite((s.values.filter(Number.isFinite) || [0])[0] || 0) || s.values.some((v) => Number.isFinite(v)));
-        svg = multiSeriesLineSvg(series, xLabels.map((l) => String(l)), title);
-        table = ["series\t" + xLabels.join("\t"), ...series.map((s) => s.name + "\t" + s.values.join("\t"))].join("\n") + "\n";
-        summary = summaryBlock({ n_series: series.length, n_points: xLabels.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "scatter": {
-        const points = parseEmbedding(input.sourceText);
-        if (!points.length) throw new Error("scatter needs id/x/y (+ optional group)");
-        const groups = [...new Set(points.map((p) => p.group || ""))].filter(Boolean);
-        const pointsForSvg = points.map((p) => ({
-          x: p.x,
-          y: p.y,
-          color: colorForGroup(p.group || "NA"),
-          label: p.id,
-        }));
-        const firstId = points[0]?.id || "";
-        const axis = /tsne|t-SNE/i.test(firstId) ? "t-SNE" : /umap|UMAP/i.test(firstId) ? "UMAP" : /phate|PHATE/i.test(firstId) ? "PHATE" : /pcoa|PCoA/i.test(firstId) ? "PCoA" : "dim";
-        svg = scatterSvg(pointsForSvg, title, `${axis}_1`, `${axis}_2`);
-        table = ["id\tx\ty\tgroup", ...points.map((p) => `${p.id}\t${p.x}\t${p.y}\t${p.group}`)].join("\n") + "\n";
-        summary = summaryBlock({ n_points: points.length, n_groups: groups.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "distribution": {
-        const rows = parseTsv(input.sourceText);
-        const samples: number[] = [];
-        for (const r of rows.slice(1)) {
-          const v = Number(r[1] ?? r[0]);
-          if (Number.isFinite(v)) samples.push(v);
-        }
-        svg = histogramSvg(samples, "histogram", 30, "value", title);
-        table = rows.length ? rows.join("\n") + "\n" : "value\n";
-        summary = summaryBlock({ n: samples.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "ridge": {
-        const groups = parseLongOrWideGroups(input.sourceText);
-        svg = ridgeSvg(groups, title);
-        table = ["group\tvalue", ...groups.flatMap((g) => g.values.map((v) => `${g.name}\t${v}`))].join("\n") + "\n";
-        summary = summaryBlock({ n_groups: groups.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "histogram": {
-        const rows = parseTsv(input.sourceText);
-        const samples: number[] = [];
-        for (const r of rows.slice(1)) {
-          const v = Number(r[1] ?? r[0]);
-          if (Number.isFinite(v)) samples.push(v);
-        }
-        svg = histogramSvg(samples, "histogram", 30, "value", title);
-        table = rows.length ? rows.join("\n") + "\n" : "value\n";
-        summary = summaryBlock({ n: samples.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "kde2d": {
-        // Treat as scatter fallback: keep API consistent with family.
-        const points = parseEmbedding(input.sourceText);
-        svg = scatterSvg(points.map((p) => ({ x: p.x, y: p.y, color: colorForGroup(p.group || "NA") })), title, "x", "y");
-        table = ["x\ty", ...points.map((p) => `${p.x}\t${p.y}`)].join("\n") + "\n";
-        summary = summaryBlock({ n: points.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "heatmap": {
-        const matrix = parseWideMatrix(input.sourceText);
-        if (!matrix.rowLabels.length) throw new Error("heatmap needs wide matrix");
-        const rowKeep = Math.min(60, matrix.rowLabels.length);
-        const variance = matrix.values.map((row) => {
-          const finite = row.filter((v) => Number.isFinite(v));
-          if (finite.length < 2) return -Infinity;
-          const m = finite.reduce((a, b) => a + b, 0) / finite.length;
-          return finite.reduce((a, b) => a + (b - m) ** 2, 0);
-        });
-        const order = variance.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v).slice(0, rowKeep).map((x) => x.i);
-        const subRows = order.map((i) => matrix.rowLabels[i]);
-        const subMat = order.map((i) => matrix.values[i]);
-        const z = subMat.map((row) => {
-          const finite = row.filter((v) => Number.isFinite(v));
-          if (finite.length < 2) return row.map(() => 0);
-          const m = finite.reduce((a, b) => a + b, 0) / finite.length;
-          const sd = Math.sqrt(finite.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, finite.length - 1)) || 1;
-          return row.map((v) => (Number.isFinite(v) ? (v - m) / sd : 0));
-        });
-        svg = heatmapSvg(subRows, matrix.colLabels, z, title);
-        table = ["row\t" + matrix.colLabels.join("\t"), ...subRows.map((r, i) => `${r}\t${subMat[i].map((v) => (Number.isFinite(v) ? v.toFixed(4) : "NA")).join("\t")}`)].join("\n") + "\n";
-        summary = summaryBlock({ n_rows: matrix.rowLabels.length, n_samples: matrix.colLabels.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "lollipop": {
-        const rows = parseTsv(input.sourceText);
-        const items: Array<{ label: string; value: number }> = [];
-        if (rows[0] && (rows[0][0] === "label" || rows[0][0] === "gene" || rows[0][0] === "term")) {
-          for (const r of rows.slice(1)) {
-            const v = Number(r[2] ?? r[1]);
-            if (Number.isFinite(v)) items.push({ label: r[0], value: v });
-          }
-        } else {
-          for (const r of rows.slice(1)) {
-            const v = Number(r[1]);
-            if (Number.isFinite(v)) items.push({ label: r[0] || "", value: v });
-          }
-        }
-        const sorted = items.sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 40);
-        svg = lollipopSvg(sorted, title);
-        table = ["label\tvalue", ...sorted.map((it) => `${it.label}\t${it.value}`)].join("\n") + "\n";
-        summary = summaryBlock({ n: items.length, topN: sorted.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "tree": {
-        const rows = parseTsv(input.sourceText);
-        const nodes: Array<{ id: string; parent?: string }> = [];
-        const labelById: Record<string, string> = {};
-        if (rows[0] && (rows[0][0] === "id" || rows[0][0] === "taxon")) {
-          const pi = rows[0].findIndex((c) => /^parent$/i.test(c));
-          const li = rows[0].findIndex((c) => /^label$/i.test(c));
-          for (const r of rows.slice(1)) {
-            const id = r[0] || "";
-            const parent = pi >= 0 ? r[pi] || undefined : undefined;
-            nodes.push({ id, parent });
-            if (li >= 0) labelById[id] = r[li] || id;
-            else labelById[id] = id;
-          }
-        } else {
-          for (const r of rows.slice(1)) {
-            if (!r[0]) continue;
-            nodes.push({ id: r[0], parent: r[1] || undefined });
-            labelById[r[0]] = r[0];
-          }
-        }
-        svg = treeSvg(nodes.map((n) => ({ id: n.id, parent: n.parent, label: labelById[n.id] })), title);
-        table = ["id\tparent", ...nodes.map((n) => `${n.id}\t${n.parent || ""}`)].join("\n") + "\n";
-        summary = summaryBlock({ n_nodes: nodes.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "track": {
-        const rows = parseTsv(input.sourceText);
-        const items: Array<{ chrom?: string; start: number; end: number; score: number }> = [];
-        if (rows[0] && rows[0].length >= 4) {
-          const ci = rows[0].findIndex((c) => /chrom/.test(c));
-          const si = rows[0].findIndex((c) => /start|from/.test(c));
-          const ei = rows[0].findIndex((c) => /end|to|stop/.test(c));
-          const vi = rows[0].findIndex((c) => /score|value|signal/.test(c));
-          for (const r of rows.slice(1)) {
-            const start = Number(r[si >= 0 ? si : 1]);
-            const end = Number(r[ei >= 0 ? ei : 2]);
-            const score = Number(r[vi >= 0 ? vi : 3]) || 0;
-            if (Number.isFinite(start) && Number.isFinite(end) && end > start) {
-              items.push({ chrom: ci >= 0 ? r[ci] || "" : "", start, end, score });
-            }
-          }
-        }
-        svg = trackSvg(items, title);
-        table = ["start\tend\tscore", ...items.map((it) => `${it.start}\t${it.end}\t${it.score}`)].join("\n") + "\n";
-        summary = summaryBlock({ n: items.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "network": {
-        const rows = parseTsv(input.sourceText);
-        const nodes = new Set<string>();
-        const edges: Array<{ from: string; to: string; weight?: number }> = [];
-        if (rows[0] && (rows[0][0] === "from" || rows[0][0] === "source")) {
-          for (const r of rows.slice(1)) {
-            if (r[0]) { nodes.add(r[0]); edges.push({ from: r[0], to: r[1], weight: Number(r[2]) || 1 }); }
-            if (r[1]) nodes.add(r[1]);
-          }
-        } else {
-          for (const r of rows.slice(1)) {
-            if (r[0] && r[1]) {
-              nodes.add(r[0]);
-              nodes.add(r[1]);
-              edges.push({ from: r[0], to: r[1], weight: Number(r[2]) || 1 });
-            }
-          }
-        }
-        svg = networkSvg([...nodes].map((id) => ({ id })), edges, title);
-        table = ["from\tto\tweight", ...edges.map((e) => `${e.from}\t${e.to}\t${e.weight || 1}`)].join("\n") + "\n";
-        summary = summaryBlock({ n_nodes: nodes.size, n_edges: edges.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "set": {
-        // Supports venn (set membership table), euler, set heatmap, network set, sankey set, etc.
-        const rows = parseTsv(input.sourceText);
-        const setNames = rows[0]?.slice(1).filter(Boolean) || [];
-        const items: Array<{ id: string; sets: Record<string, number> }> = rows.slice(1)
-          .filter((r) => r[0])
-          .map((r) => {
-            const sets: Record<string, number> = {};
-            setNames.forEach((s, j) => {
-              sets[s] = Number(r[j + 1]) ? 1 : 0;
-            });
-            return { id: r[0], sets };
-          });
-        // Choose renderer by kind keyword.
-        if (/venn|euler/i.test(input.kind)) {
-          const counts = setNames.map((s) => items.filter((r) => r.sets[s]).length);
-          const overlaps: Array<[string, string, number]> = [];
-          for (let i = 0; i < setNames.length; i += 1) {
-            for (let j = i + 1; j < setNames.length; j += 1) {
-              const n = items.filter((r) => r.sets[setNames[i]] && r.sets[setNames[j]]).length;
-              if (n) overlaps.push([setNames[i], setNames[j], n]);
-            }
-          }
-          svg = vennSvg(setNames.slice(0, 3).map((s, i) => ({ name: s, size: counts[i] })), overlaps, title);
-        } else {
-          svg = upsetSvg(items.slice(0, 200), title);
-        }
-        table = ["id\t" + setNames.join("\t"), ...items.map((it) => `${it.id}\t${setNames.map((s) => it.sets[s] || 0).join("\t")}`)].join("\n") + "\n";
-        summary = summaryBlock({ n_items: items.length, n_sets: setNames.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "sankey": {
-        const rows = parseTsv(input.sourceText);
-        const nodeLayer: Record<string, number> = {};
-        const links: Array<{ from: string; to: string; weight: number }> = [];
-        if (rows[0] && (rows[0][0] === "from" || rows[0][0] === "source")) {
-          for (const r of rows.slice(1)) {
-            if (!r[0] || !r[1]) continue;
-            const fromLayer = Number(r[3]) || 0;
-            const toLayer = Number(r[4]) || fromLayer + 1;
-            links.push({ from: r[0], to: r[1], weight: Number(r[2]) || 1 });
-            if (!(r[0] in nodeLayer) || nodeLayer[r[0]] > fromLayer) nodeLayer[r[0]] = fromLayer;
-            if (!(r[1] in nodeLayer) || nodeLayer[r[1]] > toLayer) nodeLayer[r[1]] = toLayer;
-          }
-        }
-        const nodes = Object.keys(nodeLayer).map((id) => ({ id, layer: nodeLayer[id] }));
-        svg = sankeySvg(nodes, links, title);
-        table = ["from\tto\tweight\tfromLayer\ttoLayer", ...links.map((l) => `${l.from}\t${l.to}\t${l.weight}\t${nodeLayer[l.from] ?? 0}\t${nodeLayer[l.to] ?? 0}`)].join("\n") + "\n";
-        summary = summaryBlock({ n_nodes: nodes.length, n_links: links.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "composition": {
-        const rows = parseTsv(input.sourceText);
-        if (rows[0] && (rows[0][0] === "label" || rows[0][0] === "name" || rows[0][0] === "sample")) {
-          const groups: string[] = [];
-          for (let j = 1; j < rows[0].length; j += 1) if (rows[0][j]) groups.push(rows[0][j]);
-          const items: Array<{ label: string; parts: Record<string, number> }> = rows.slice(1)
-            .filter((r) => r[0])
-            .map((r) => {
-              const parts: Record<string, number> = {};
-              groups.forEach((g, j) => { parts[g] = Number(r[j + 1]) || 0; });
-              return { label: r[0], parts };
-            });
-          svg = proportionSvg(items.slice(0, 30), title);
-          table = ["sample\t" + groups.join("\t"), ...items.map((it) => `${it.label}\t${groups.map((g) => it.parts[g]).join("\t")}`)].join("\n") + "\n";
-          summary = summaryBlock({ n_samples: items.length, n_groups: groups.length, kind: input.kind, input: sourceName });
-        } else {
-          // Treat as pie/doughnut: rows = (label, value)
-          const items: Array<{ label: string; value: number }> = rows.slice(1)
-            .filter((r) => r[0])
-            .map((r) => ({ label: r[0], value: Number(r[1]) || 0 }));
-          svg = pieSvg(items, title, /doughnut|waffle/.test(input.kind) ? 70 : 0);
-          table = ["label\tvalue", ...items.map((it) => `${it.label}\t${it.value}`)].join("\n") + "\n";
-          summary = summaryBlock({ n: items.length, kind: input.kind, input: sourceName });
-        }
-        break;
-      }
-      case "radial": {
-        const rows = parseTsv(input.sourceText);
-        if (/radar/i.test(input.kind)) {
-          const axes = rows[0]?.slice(1) || [];
-          const series = rows.slice(1).map((r) => ({
-            name: r[0] || "",
-            values: axes.map((_, j) => Number(r[j + 1]) || 0),
-          }));
-          svg = radarSvg(axes, series, title);
-          table = ["series\t" + axes.join("\t"), ...series.map((s) => s.name + "\t" + s.values.join("\t"))].join("\n") + "\n";
-          summary = summaryBlock({ n_axes: axes.length, n_series: series.length, kind: input.kind, input: sourceName });
-        } else {
-          // polar_bar / pie / doughnut / waffle / circular_bar
-          const items: Array<{ label: string; value: number }> = rows.slice(1)
-            .filter((r) => r[0])
-            .map((r) => ({ label: r[0], value: Number(r[1]) || 0 }));
-          svg = pieSvg(items, title, /doughnut|waffle|circular/.test(input.kind) ? 70 : 0);
-          table = ["label\tvalue", ...items.map((it) => `${it.label}\t${it.value}`)].join("\n") + "\n";
-          summary = summaryBlock({ n: items.length, kind: input.kind, input: sourceName });
-        }
-        break;
-      }
-      case "survival": {
-        if (/forest|cox_/.test(input.kind)) {
-          const rows = parseTsv(input.sourceText);
-          const items: Array<{ label: string; hr: number; lower: number; upper: number }> = rows.slice(1)
-            .filter((r) => r[0])
-            .map((r) => ({ label: r[0], hr: Number(r[1]) || 1, lower: Number(r[2]) || Number(r[1]) * 0.7, upper: Number(r[3]) || Number(r[1]) * 1.3 }));
-          svg = coxForestSvg(items, title);
-          table = ["label\thr\tlower\tupper", ...items.map((it) => `${it.label}\t${it.hr}\t${it.lower}\t${it.upper}`)].join("\n") + "\n";
-          summary = summaryBlock({ n: items.length, kind: input.kind, input: sourceName });
-        } else {
-          // Keep the requested kind so km_pooled and the other survival
-          // curves are their own figure, with the family title already resolved.
-          return runKmPath({ ...input, title }, started);
-        }
-        break;
-      }
-      case "diagnostic": {
-        const rows = parseTsv(input.sourceText);
-        if (/^roc/.test(input.kind)) {
-          const points = rows.slice(1).filter((r) => r[0] && r[1]).map((r) => ({ fpr: Number(r[0]) || 0, tpr: Number(r[1]) || 0 }));
-          // Quick trapezoid AUC.
-          let auc = 0;
-          for (let i = 1; i < points.length; i += 1) auc += Math.abs(points[i - 1].fpr - points[i].fpr) * (points[i - 1].tpr + points[i].tpr) / 2;
-          svg = rocSvg(points, auc, title);
-          table = ["fpr\ttpr", ...points.map((p) => `${p.fpr}\t${p.tpr}`)].join("\n") + "\n";
-          summary = summaryBlock({ n: points.length, auc: auc.toFixed(3), kind: input.kind, input: sourceName });
-        } else if (/bland/i.test(input.kind)) {
-          const points = rows.slice(1).filter((r) => r[0] && r[1]).map((r) => ({ mean: Number(r[0]) || 0, diff: Number(r[1]) || 0 }));
-          const diffs = points.map((p) => p.diff);
-          const mean = diffs.reduce((a, b) => a + b, 0) / Math.max(1, diffs.length);
-          const sd = Math.sqrt(diffs.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, diffs.length - 1));
-          svg = blandAltmanSvg(points, { mean, low: mean - 1.96 * sd, high: mean + 1.96 * sd }, title);
-          table = ["mean\tdiff", ...points.map((p) => `${p.mean}\t${p.diff}`)].join("\n") + "\n";
-          summary = summaryBlock({ n: points.length, mean: mean.toFixed(3), sd: sd.toFixed(3), kind: input.kind, input: sourceName });
-        } else if (/qq|resid/i.test(input.kind)) {
-          const values = rows.slice(1).map((r) => Number(r[1] ?? r[0])).filter((v) => Number.isFinite(v));
-          svg = qqSvg(values);
-          table = ["sample\tresidual", ...values.map((v, i) => `${i + 1}\t${v}`)].join("\n") + "\n";
-          summary = summaryBlock({ n: values.length, kind: input.kind, input: sourceName });
-        } else {
-          // PR / calibration / lift / gain / decision_curve: render as multi-series line.
-          const seriesHead = rows[0]?.slice(1) || [];
-          const series = rows.slice(1).map((r) => ({ name: r[0] || "", values: seriesHead.map((_, j) => Number(r[j + 1]) || Number.NaN) }));
-          svg = multiSeriesLineSvg(series, seriesHead.map(String), title);
-          table = ["series\t" + seriesHead.join("\t"), ...series.map((s) => s.name + "\t" + s.values.join("\t"))].join("\n") + "\n";
-          summary = summaryBlock({ n_series: series.length, kind: input.kind, input: sourceName });
-        }
-        break;
-      }
-      case "clinical": {
-        const rows = parseTsv(input.sourceText);
-        const items: Array<{ label: string; value: number }> = rows.slice(1)
-          .filter((r) => r[0])
-          .map((r) => ({ label: r[0], value: Number(r[1]) || 0 }));
-        const sorted = items.sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 40);
-        svg = lollipopSvg(sorted, title);
-        table = ["label\tvalue", ...sorted.map((it) => `${it.label}\t${it.value}`)].join("\n") + "\n";
-        summary = summaryBlock({ n: items.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "spc": {
-        const rows = parseTsv(input.sourceText);
-        const values = rows.slice(1).map((r) => Number(r[1] ?? r[0])).filter((v) => Number.isFinite(v));
-        svg = multiSeriesLineSvg([{ name: "value", values }], values.map((_, i) => `${i + 1}`), title);
-        table = ["i\tvalue", ...values.map((v, i) => `${i + 1}\t${v}`)].join("\n") + "\n";
-        summary = summaryBlock({ n: values.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "spatial": {
-        // Spatial family defaults to scatter.
-        const points = parseEmbedding(input.sourceText);
-        const groups = [...new Set(points.map((p) => p.group || ""))].filter(Boolean);
-        const pointsForSvg = points.map((p) => ({
-          x: p.x,
-          y: p.y,
-          color: colorForGroup(p.group || "NA"),
-          label: p.id,
-        }));
-        svg = scatterSvg(pointsForSvg, title, "x", "y");
-        table = ["id\tx\ty\tgroup", ...points.map((p) => `${p.id}\t${p.x}\t${p.y}\t${p.group}`)].join("\n") + "\n";
-        summary = summaryBlock({ n: points.length, n_groups: groups.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "matrix": {
-        const matrix = parseWideMatrix(input.sourceText);
-        const rowKeep = Math.min(60, matrix.rowLabels.length);
-        const variance = matrix.values.map((row) => {
-          const finite = row.filter((v) => Number.isFinite(v));
-          if (finite.length < 2) return -Infinity;
-          const m = finite.reduce((a, b) => a + b, 0) / finite.length;
-          return finite.reduce((a, b) => a + (b - m) ** 2, 0);
-        });
-        const order = variance.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v).slice(0, rowKeep).map((x) => x.i);
-        const subRows = order.map((i) => matrix.rowLabels[i]);
-        const subMat = order.map((i) => matrix.values[i]);
-        const z = subMat.map((row) => {
-          const finite = row.filter((v) => Number.isFinite(v));
-          if (finite.length < 2) return row.map(() => 0);
-          const m = finite.reduce((a, b) => a + b, 0) / finite.length;
-          const sd = Math.sqrt(finite.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, finite.length - 1)) || 1;
-          return row.map((v) => (Number.isFinite(v) ? (v - m) / sd : 0));
-        });
-        svg = heatmapSvg(subRows, matrix.colLabels, z, title);
-        table = ["row\t" + matrix.colLabels.join("\t"), ...subRows.map((r, i) => `${r}\t${subMat[i].map((v) => (Number.isFinite(v) ? v.toFixed(4) : "NA")).join("\t")}`)].join("\n") + "\n";
-        summary = summaryBlock({ n_rows: matrix.rowLabels.length, n_samples: matrix.colLabels.length, kind: input.kind, input: sourceName });
-        break;
-      }
-      case "gwas": {
-        // manhattan / gwas_plot / snp_density: chrom, pos, neglog (or p).
-        const rows = parseTsv(input.sourceText);
-        const points: Array<{ chrom: string; pos: number; neglog: number; label?: string }> = [];
-        if (rows[0] && rows[0].length >= 3) {
-          const ci = rows[0].findIndex((c) => /chrom|chr/i.test(c));
-          const pi = rows[0].findIndex((c) => /pos|bp|start/i.test(c));
-          const vi = rows[0].findIndex((c) => /neglog|-log|^p$|pvalue|p_val/i.test(c));
-          for (const r of rows.slice(1)) {
-            const chrom = (ci >= 0 ? r[ci] : r[0]) || "";
-            const pos = Number(pi >= 0 ? r[pi] : r[1]);
-            let neglog = Number(vi >= 0 ? r[vi] : r[2]);
-            if (!Number.isFinite(neglog)) continue;
-            // raw p-value → -log10(p)
-            if (Number.isFinite(neglog) && neglog >= 0 && neglog <= 1) neglog = -Math.log10(Math.max(1e-300, neglog));
-            if (Number.isFinite(pos) && Number.isFinite(neglog)) points.push({ chrom, pos, neglog });
-          }
-        }
-        if (!points.length) {
-          throw new Error(`gwas family needs chrom/pos/neglog (or p) columns for ${input.kind}`);
-        }
-        svg = manhattanSvg(points, title);
-        table = ["chrom\tpos\tneglog", ...points.slice(0, 500).map((p) => `${p.chrom}\t${p.pos}\t${p.neglog.toFixed(3)}`)].join("\n") + "\n";
-        const maxNeg = Math.max(...points.map((p) => p.neglog));
-        summary = summaryBlock({ n_snps: points.length, max_neglog: maxNeg.toFixed(2), kind: input.kind, input: sourceName });
-        break;
-      }
-      case "molecule":
-      case "atomic3d": {
-        const rendered = renderSpecializedKind(input.kind, input.sourceText, title);
-        svg = rendered.svg;
-        table = rendered.table;
-        summary = summaryBlock({ ...rendered.metrics, kind: input.kind, input: sourceName });
-        indexNote = rendered.indexNote;
-        break;
-      }
-      case "scatter3d":
-      case "phylo":
-      case "msa":
-      default: {
-        const points = parseEmbedding(input.sourceText);
-        const groups = [...new Set(points.map((p) => p.group || ""))].filter(Boolean);
-        const pointsForSvg = points.map((p) => ({
-          x: p.x,
-          y: p.y,
-          color: colorForGroup(p.group || "NA"),
-          label: p.id,
-        }));
-        svg = scatterSvg(pointsForSvg, title, "x", "y");
-        table = ["x\ty\tid", ...points.map((p) => `${p.x}\t${p.y}\t${p.id || ""}`)].join("\n") + "\n";
-        summary = summaryBlock({ n: points.length, kind: input.kind, input: sourceName });
-        break;
+  if (input.kind === "wordcloud" || input.kind === "tagcloud") {
+    const rendered = renderSpecializedKind(input.kind, input.sourceText, title);
+    svg = rendered.svg;
+    table = rendered.table;
+    summary = summaryBlock({ ...rendered.metrics, kind: input.kind, input: sourceName });
+    indexNote = rendered.indexNote;
+    return { svg, table, summary, indexNote };
+  }
+  // Supports bar / stacked_bar / proportion / ranked_table / waterfall / f2 / fst / cox_coef / ...
+  const rows = parseTsv(input.sourceText);
+  let labels: string[];
+  let values: number[];
+  if (rows[0]?.length >= 2 && /^(label|name|gene|term|path)$/i.test(rows[0][0])) {
+    labels = rows.slice(1).map((r) => r[0] || "");
+    values = rows.slice(1).map((r) => Number(r[1]) || 0);
+  } else {
+    labels = rows[0]?.slice(1) || [];
+    values = (labels || []).map((_, j) => {
+      const col = rows.slice(1).map((r) => Number(r[j + 1]) || 0);
+      return col.reduce((a, b) => a + b, 0) / Math.max(1, col.length);
+    });
+  }
+  const shown = labels.slice(0, 40);
+  svg = barSvg(shown, values.slice(0, shown.length), title, "bar");
+  table = ["label\tvalue", ...labels.map((l, i) => `${l}\t${values[i]}`)].join("\n") + "\n";
+  summary = summaryBlock({ n_rows: labels.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyLine({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  // Multi-series line: header row with sample IDs, rows = series.
+  const rows = parseTsv(input.sourceText);
+  const xLabels = rows[0]?.slice(1) || [];
+  const series = rows.slice(1).map((row) => ({
+    name: row[0] || "",
+    values: xLabels.map((_, j) => Number(row[j + 1]) || Number.NaN),
+  })).filter((s) => Number.isFinite((s.values.filter(Number.isFinite) || [0])[0] || 0) || s.values.some((v) => Number.isFinite(v)));
+  svg = multiSeriesLineSvg(series, xLabels.map((l) => String(l)), title);
+  table = ["series\t" + xLabels.join("\t"), ...series.map((s) => s.name + "\t" + s.values.join("\t"))].join("\n") + "\n";
+  const summary = summaryBlock({ n_series: series.length, n_points: xLabels.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyScatter({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const points = parseEmbedding(input.sourceText);
+  if (!points.length) throw new Error("scatter needs id/x/y (+ optional group)");
+  const groups = [...new Set(points.map((p) => p.group || ""))].filter(Boolean);
+  const pointsForSvg = points.map((p) => ({
+    x: p.x,
+    y: p.y,
+    color: colorForGroup(p.group || "NA"),
+    label: p.id,
+  }));
+  const firstId = points[0]?.id || "";
+  const axis = /tsne|t-SNE/i.test(firstId) ? "t-SNE" : /umap|UMAP/i.test(firstId) ? "UMAP" : /phate|PHATE/i.test(firstId) ? "PHATE" : /pcoa|PCoA/i.test(firstId) ? "PCoA" : "dim";
+  svg = scatterSvg(pointsForSvg, title, `${axis}_1`, `${axis}_2`);
+  table = ["id\tx\ty\tgroup", ...points.map((p) => `${p.id}\t${p.x}\t${p.y}\t${p.group}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n_points: points.length, n_groups: groups.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyDistribution({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const rows = parseTsv(input.sourceText);
+  const samples: number[] = [];
+  for (const r of rows.slice(1)) {
+    const v = Number(r[1] ?? r[0]);
+    if (Number.isFinite(v)) samples.push(v);
+  }
+  svg = histogramSvg(samples, "histogram", 30, "value", title);
+  table = rows.length ? rows.join("\n") + "\n" : "value\n";
+  const summary = summaryBlock({ n: samples.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyRidge({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const groups = parseLongOrWideGroups(input.sourceText);
+  svg = ridgeSvg(groups, title);
+  table = ["group\tvalue", ...groups.flatMap((g) => g.values.map((v) => `${g.name}\t${v}`))].join("\n") + "\n";
+  const summary = summaryBlock({ n_groups: groups.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyKde2d({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  // Treat as scatter fallback: keep API consistent with family.
+  const points = parseEmbedding(input.sourceText);
+  svg = scatterSvg(points.map((p) => ({ x: p.x, y: p.y, color: colorForGroup(p.group || "NA") })), title, "x", "y");
+  table = ["x\ty", ...points.map((p) => `${p.x}\t${p.y}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n: points.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyHeatmap({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const matrix = parseWideMatrix(input.sourceText);
+  if (!matrix.rowLabels.length) throw new Error("heatmap needs wide matrix");
+  const rowKeep = Math.min(60, matrix.rowLabels.length);
+  const variance = matrix.values.map((row) => {
+    const finite = row.filter((v) => Number.isFinite(v));
+    if (finite.length < 2) return -Infinity;
+    const m = finite.reduce((a, b) => a + b, 0) / finite.length;
+    return finite.reduce((a, b) => a + (b - m) ** 2, 0);
+  });
+  const order = variance.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v).slice(0, rowKeep).map((x) => x.i);
+  const subRows = order.map((i) => matrix.rowLabels[i]);
+  const subMat = order.map((i) => matrix.values[i]);
+  const z = subMat.map((row) => {
+    const finite = row.filter((v) => Number.isFinite(v));
+    if (finite.length < 2) return row.map(() => 0);
+    const m = finite.reduce((a, b) => a + b, 0) / finite.length;
+    const sd = Math.sqrt(finite.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, finite.length - 1)) || 1;
+    return row.map((v) => (Number.isFinite(v) ? (v - m) / sd : 0));
+  });
+  svg = heatmapSvg(subRows, matrix.colLabels, z, title);
+  table = ["row\t" + matrix.colLabels.join("\t"), ...subRows.map((r, i) => `${r}\t${subMat[i].map((v) => (Number.isFinite(v) ? v.toFixed(4) : "NA")).join("\t")}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n_rows: matrix.rowLabels.length, n_samples: matrix.colLabels.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyLollipop({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const rows = parseTsv(input.sourceText);
+  const items: Array<{ label: string; value: number }> = [];
+  if (rows[0] && (rows[0][0] === "label" || rows[0][0] === "gene" || rows[0][0] === "term")) {
+    for (const r of rows.slice(1)) {
+      const v = Number(r[2] ?? r[1]);
+      if (Number.isFinite(v)) items.push({ label: r[0], value: v });
+    }
+  } else {
+    for (const r of rows.slice(1)) {
+      const v = Number(r[1]);
+      if (Number.isFinite(v)) items.push({ label: r[0] || "", value: v });
+    }
+  }
+  const sorted = items.sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 40);
+  svg = lollipopSvg(sorted, title);
+  table = ["label\tvalue", ...sorted.map((it) => `${it.label}\t${it.value}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n: items.length, topN: sorted.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyTree({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const rows = parseTsv(input.sourceText);
+  const nodes: Array<{ id: string; parent?: string }> = [];
+  const labelById: Record<string, string> = {};
+  if (rows[0] && (rows[0][0] === "id" || rows[0][0] === "taxon")) {
+    const pi = rows[0].findIndex((c) => /^parent$/i.test(c));
+    const li = rows[0].findIndex((c) => /^label$/i.test(c));
+    for (const r of rows.slice(1)) {
+      const id = r[0] || "";
+      const parent = pi >= 0 ? r[pi] || undefined : undefined;
+      nodes.push({ id, parent });
+      if (li >= 0) labelById[id] = r[li] || id;
+      else labelById[id] = id;
+    }
+  } else {
+    for (const r of rows.slice(1)) {
+      if (!r[0]) continue;
+      nodes.push({ id: r[0], parent: r[1] || undefined });
+      labelById[r[0]] = r[0];
+    }
+  }
+  svg = treeSvg(nodes.map((n) => ({ id: n.id, parent: n.parent, label: labelById[n.id] })), title);
+  table = ["id\tparent", ...nodes.map((n) => `${n.id}\t${n.parent || ""}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n_nodes: nodes.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyTrack({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const rows = parseTsv(input.sourceText);
+  const items: Array<{ chrom?: string; start: number; end: number; score: number }> = [];
+  if (rows[0] && rows[0].length >= 4) {
+    const ci = rows[0].findIndex((c) => /chrom/.test(c));
+    const si = rows[0].findIndex((c) => /start|from/.test(c));
+    const ei = rows[0].findIndex((c) => /end|to|stop/.test(c));
+    const vi = rows[0].findIndex((c) => /score|value|signal/.test(c));
+    for (const r of rows.slice(1)) {
+      const start = Number(r[si >= 0 ? si : 1]);
+      const end = Number(r[ei >= 0 ? ei : 2]);
+      const score = Number(r[vi >= 0 ? vi : 3]) || 0;
+      if (Number.isFinite(start) && Number.isFinite(end) && end > start) {
+        items.push({ chrom: ci >= 0 ? r[ci] || "" : "", start, end, score });
       }
     }
-  } catch (e) {
-    throw new Error(`render ${input.kind} (${family}) failed: ${e instanceof Error ? e.message : String(e)}`);
   }
-  await writeKind({ kind: input.kind, outDir: input.outDir, title: input.title, sourceName: input.sourceName }, input.kind, svg, indexNote, table, summary, started);
-  return { file: join(input.outDir, `${input.kind}.svg`), log: `[plot] kind=${input.kind} family=${family} ms=${Date.now() - started}\n` };
+  svg = trackSvg(items, title);
+  table = ["start\tend\tscore", ...items.map((it) => `${it.start}\t${it.end}\t${it.score}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n: items.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyNetwork({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const rows = parseTsv(input.sourceText);
+  const nodes = new Set<string>();
+  const edges: Array<{ from: string; to: string; weight?: number }> = [];
+  if (rows[0] && (rows[0][0] === "from" || rows[0][0] === "source")) {
+    for (const r of rows.slice(1)) {
+      if (r[0]) { nodes.add(r[0]); edges.push({ from: r[0], to: r[1], weight: Number(r[2]) || 1 }); }
+      if (r[1]) nodes.add(r[1]);
+    }
+  } else {
+    for (const r of rows.slice(1)) {
+      if (r[0] && r[1]) {
+        nodes.add(r[0]);
+        nodes.add(r[1]);
+        edges.push({ from: r[0], to: r[1], weight: Number(r[2]) || 1 });
+      }
+    }
+  }
+  svg = networkSvg([...nodes].map((id) => ({ id })), edges, title);
+  table = ["from\tto\tweight", ...edges.map((e) => `${e.from}\t${e.to}\t${e.weight || 1}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n_nodes: nodes.size, n_edges: edges.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilySet({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  // Supports venn (set membership table), euler, set heatmap, network set, sankey set, etc.
+  const rows = parseTsv(input.sourceText);
+  const setNames = rows[0]?.slice(1).filter(Boolean) || [];
+  const items: Array<{ id: string; sets: Record<string, number> }> = rows.slice(1)
+    .filter((r) => r[0])
+    .map((r) => {
+      const sets: Record<string, number> = {};
+      setNames.forEach((s, j) => {
+        sets[s] = Number(r[j + 1]) ? 1 : 0;
+      });
+      return { id: r[0], sets };
+    });
+  // Choose renderer by kind keyword.
+  if (/venn|euler/i.test(input.kind)) {
+    const counts = setNames.map((s) => items.filter((r) => r.sets[s]).length);
+    const overlaps: Array<[string, string, number]> = [];
+    for (let i = 0; i < setNames.length; i += 1) {
+      for (let j = i + 1; j < setNames.length; j += 1) {
+        const n = items.filter((r) => r.sets[setNames[i]] && r.sets[setNames[j]]).length;
+        if (n) overlaps.push([setNames[i], setNames[j], n]);
+      }
+    }
+    svg = vennSvg(setNames.slice(0, 3).map((s, i) => ({ name: s, size: counts[i] })), overlaps, title);
+  } else {
+    svg = upsetSvg(items.slice(0, 200), title);
+  }
+  table = ["id\t" + setNames.join("\t"), ...items.map((it) => `${it.id}\t${setNames.map((s) => it.sets[s] || 0).join("\t")}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n_items: items.length, n_sets: setNames.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilySankey({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const rows = parseTsv(input.sourceText);
+  const nodeLayer: Record<string, number> = {};
+  const links: Array<{ from: string; to: string; weight: number }> = [];
+  if (rows[0] && (rows[0][0] === "from" || rows[0][0] === "source")) {
+    for (const r of rows.slice(1)) {
+      if (!r[0] || !r[1]) continue;
+      const fromLayer = Number(r[3]) || 0;
+      const toLayer = Number(r[4]) || fromLayer + 1;
+      links.push({ from: r[0], to: r[1], weight: Number(r[2]) || 1 });
+      if (!(r[0] in nodeLayer) || nodeLayer[r[0]] > fromLayer) nodeLayer[r[0]] = fromLayer;
+      if (!(r[1] in nodeLayer) || nodeLayer[r[1]] > toLayer) nodeLayer[r[1]] = toLayer;
+    }
+  }
+  const nodes = Object.keys(nodeLayer).map((id) => ({ id, layer: nodeLayer[id] }));
+  svg = sankeySvg(nodes, links, title);
+  table = ["from\tto\tweight\tfromLayer\ttoLayer", ...links.map((l) => `${l.from}\t${l.to}\t${l.weight}\t${nodeLayer[l.from] ?? 0}\t${nodeLayer[l.to] ?? 0}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n_nodes: nodes.length, n_links: links.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyComposition({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  let summary: string;
+  const rows = parseTsv(input.sourceText);
+  if (rows[0] && (rows[0][0] === "label" || rows[0][0] === "name" || rows[0][0] === "sample")) {
+    const groups: string[] = [];
+    for (let j = 1; j < rows[0].length; j += 1) if (rows[0][j]) groups.push(rows[0][j]);
+    const items: Array<{ label: string; parts: Record<string, number> }> = rows.slice(1)
+      .filter((r) => r[0])
+      .map((r) => {
+        const parts: Record<string, number> = {};
+        groups.forEach((g, j) => { parts[g] = Number(r[j + 1]) || 0; });
+        return { label: r[0], parts };
+      });
+    svg = proportionSvg(items.slice(0, 30), title);
+    table = ["sample\t" + groups.join("\t"), ...items.map((it) => `${it.label}\t${groups.map((g) => it.parts[g]).join("\t")}`)].join("\n") + "\n";
+    summary = summaryBlock({ n_samples: items.length, n_groups: groups.length, kind: input.kind, input: sourceName });
+  } else {
+    // Treat as pie/doughnut: rows = (label, value)
+    const items: Array<{ label: string; value: number }> = rows.slice(1)
+      .filter((r) => r[0])
+      .map((r) => ({ label: r[0], value: Number(r[1]) || 0 }));
+    svg = pieSvg(items, title, /doughnut|waffle/.test(input.kind) ? 70 : 0);
+    table = ["label\tvalue", ...items.map((it) => `${it.label}\t${it.value}`)].join("\n") + "\n";
+    summary = summaryBlock({ n: items.length, kind: input.kind, input: sourceName });
+  }
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyRadial({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  let summary: string;
+  const rows = parseTsv(input.sourceText);
+  if (/radar/i.test(input.kind)) {
+    const axes = rows[0]?.slice(1) || [];
+    const series = rows.slice(1).map((r) => ({
+      name: r[0] || "",
+      values: axes.map((_, j) => Number(r[j + 1]) || 0),
+    }));
+    svg = radarSvg(axes, series, title);
+    table = ["series\t" + axes.join("\t"), ...series.map((s) => s.name + "\t" + s.values.join("\t"))].join("\n") + "\n";
+    summary = summaryBlock({ n_axes: axes.length, n_series: series.length, kind: input.kind, input: sourceName });
+  } else {
+    // polar_bar / pie / doughnut / waffle / circular_bar
+    const items: Array<{ label: string; value: number }> = rows.slice(1)
+      .filter((r) => r[0])
+      .map((r) => ({ label: r[0], value: Number(r[1]) || 0 }));
+    svg = pieSvg(items, title, /doughnut|waffle|circular/.test(input.kind) ? 70 : 0);
+    table = ["label\tvalue", ...items.map((it) => `${it.label}\t${it.value}`)].join("\n") + "\n";
+    summary = summaryBlock({ n: items.length, kind: input.kind, input: sourceName });
+  }
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilySurvival({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const rows = parseTsv(input.sourceText);
+    const items: Array<{ label: string; hr: number; lower: number; upper: number }> = rows.slice(1)
+      .filter((r) => r[0])
+      .map((r) => ({ label: r[0], hr: Number(r[1]) || 1, lower: Number(r[2]) || Number(r[1]) * 0.7, upper: Number(r[3]) || Number(r[1]) * 1.3 }));
+    svg = coxForestSvg(items, title);
+    table = ["label\thr\tlower\tupper", ...items.map((it) => `${it.label}\t${it.hr}\t${it.lower}\t${it.upper}`)].join("\n") + "\n";
+    const summary = summaryBlock({ n: items.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyDiagnostic({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  let summary: string;
+  const rows = parseTsv(input.sourceText);
+  if (/^roc/.test(input.kind)) {
+    const points = rows.slice(1).filter((r) => r[0] && r[1]).map((r) => ({ fpr: Number(r[0]) || 0, tpr: Number(r[1]) || 0 }));
+    // Quick trapezoid AUC.
+    let auc = 0;
+    for (let i = 1; i < points.length; i += 1) auc += Math.abs(points[i - 1].fpr - points[i].fpr) * (points[i - 1].tpr + points[i].tpr) / 2;
+    svg = rocSvg(points, auc, title);
+    table = ["fpr\ttpr", ...points.map((p) => `${p.fpr}\t${p.tpr}`)].join("\n") + "\n";
+    summary = summaryBlock({ n: points.length, auc: auc.toFixed(3), kind: input.kind, input: sourceName });
+  } else if (/bland/i.test(input.kind)) {
+    const points = rows.slice(1).filter((r) => r[0] && r[1]).map((r) => ({ mean: Number(r[0]) || 0, diff: Number(r[1]) || 0 }));
+    const diffs = points.map((p) => p.diff);
+    const mean = diffs.reduce((a, b) => a + b, 0) / Math.max(1, diffs.length);
+    const sd = Math.sqrt(diffs.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, diffs.length - 1));
+    svg = blandAltmanSvg(points, { mean, low: mean - 1.96 * sd, high: mean + 1.96 * sd }, title);
+    table = ["mean\tdiff", ...points.map((p) => `${p.mean}\t${p.diff}`)].join("\n") + "\n";
+    summary = summaryBlock({ n: points.length, mean: mean.toFixed(3), sd: sd.toFixed(3), kind: input.kind, input: sourceName });
+  } else if (/qq|resid/i.test(input.kind)) {
+    const values = rows.slice(1).map((r) => Number(r[1] ?? r[0])).filter((v) => Number.isFinite(v));
+    svg = qqSvg(values);
+    table = ["sample\tresidual", ...values.map((v, i) => `${i + 1}\t${v}`)].join("\n") + "\n";
+    summary = summaryBlock({ n: values.length, kind: input.kind, input: sourceName });
+  } else {
+    // PR / calibration / lift / gain / decision_curve: render as multi-series line.
+    const seriesHead = rows[0]?.slice(1) || [];
+    const series = rows.slice(1).map((r) => ({ name: r[0] || "", values: seriesHead.map((_, j) => Number(r[j + 1]) || Number.NaN) }));
+    svg = multiSeriesLineSvg(series, seriesHead.map(String), title);
+    table = ["series\t" + seriesHead.join("\t"), ...series.map((s) => s.name + "\t" + s.values.join("\t"))].join("\n") + "\n";
+    summary = summaryBlock({ n_series: series.length, kind: input.kind, input: sourceName });
+  }
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyClinical({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const rows = parseTsv(input.sourceText);
+  const items: Array<{ label: string; value: number }> = rows.slice(1)
+    .filter((r) => r[0])
+    .map((r) => ({ label: r[0], value: Number(r[1]) || 0 }));
+  const sorted = items.sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 40);
+  svg = lollipopSvg(sorted, title);
+  table = ["label\tvalue", ...sorted.map((it) => `${it.label}\t${it.value}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n: items.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilySpc({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const rows = parseTsv(input.sourceText);
+  const values = rows.slice(1).map((r) => Number(r[1] ?? r[0])).filter((v) => Number.isFinite(v));
+  svg = multiSeriesLineSvg([{ name: "value", values }], values.map((_, i) => `${i + 1}`), title);
+  table = ["i\tvalue", ...values.map((v, i) => `${i + 1}\t${v}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n: values.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilySpatial({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  // Spatial family defaults to scatter.
+  const points = parseEmbedding(input.sourceText);
+  const groups = [...new Set(points.map((p) => p.group || ""))].filter(Boolean);
+  const pointsForSvg = points.map((p) => ({
+    x: p.x,
+    y: p.y,
+    color: colorForGroup(p.group || "NA"),
+    label: p.id,
+  }));
+  svg = scatterSvg(pointsForSvg, title, "x", "y");
+  table = ["id\tx\ty\tgroup", ...points.map((p) => `${p.id}\t${p.x}\t${p.y}\t${p.group}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n: points.length, n_groups: groups.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyMatrix({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const matrix = parseWideMatrix(input.sourceText);
+  const rowKeep = Math.min(60, matrix.rowLabels.length);
+  const variance = matrix.values.map((row) => {
+    const finite = row.filter((v) => Number.isFinite(v));
+    if (finite.length < 2) return -Infinity;
+    const m = finite.reduce((a, b) => a + b, 0) / finite.length;
+    return finite.reduce((a, b) => a + (b - m) ** 2, 0);
+  });
+  const order = variance.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v).slice(0, rowKeep).map((x) => x.i);
+  const subRows = order.map((i) => matrix.rowLabels[i]);
+  const subMat = order.map((i) => matrix.values[i]);
+  const z = subMat.map((row) => {
+    const finite = row.filter((v) => Number.isFinite(v));
+    if (finite.length < 2) return row.map(() => 0);
+    const m = finite.reduce((a, b) => a + b, 0) / finite.length;
+    const sd = Math.sqrt(finite.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, finite.length - 1)) || 1;
+    return row.map((v) => (Number.isFinite(v) ? (v - m) / sd : 0));
+  });
+  svg = heatmapSvg(subRows, matrix.colLabels, z, title);
+  table = ["row\t" + matrix.colLabels.join("\t"), ...subRows.map((r, i) => `${r}\t${subMat[i].map((v) => (Number.isFinite(v) ? v.toFixed(4) : "NA")).join("\t")}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n_rows: matrix.rowLabels.length, n_samples: matrix.colLabels.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyGwas({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  // manhattan / gwas_plot / snp_density: chrom, pos, neglog (or p).
+  const rows = parseTsv(input.sourceText);
+  const points: Array<{ chrom: string; pos: number; neglog: number; label?: string }> = [];
+  if (rows[0] && rows[0].length >= 3) {
+    const ci = rows[0].findIndex((c) => /chrom|chr/i.test(c));
+    const pi = rows[0].findIndex((c) => /pos|bp|start/i.test(c));
+    const vi = rows[0].findIndex((c) => /neglog|-log|^p$|pvalue|p_val/i.test(c));
+    for (const r of rows.slice(1)) {
+      const chrom = (ci >= 0 ? r[ci] : r[0]) || "";
+      const pos = Number(pi >= 0 ? r[pi] : r[1]);
+      let neglog = Number(vi >= 0 ? r[vi] : r[2]);
+      if (!Number.isFinite(neglog)) continue;
+      // raw p-value → -log10(p)
+      if (Number.isFinite(neglog) && neglog >= 0 && neglog <= 1) neglog = -Math.log10(Math.max(1e-300, neglog));
+      if (Number.isFinite(pos) && Number.isFinite(neglog)) points.push({ chrom, pos, neglog });
+    }
+  }
+  if (!points.length) {
+    throw new Error(`gwas family needs chrom/pos/neglog (or p) columns for ${input.kind}`);
+  }
+  svg = manhattanSvg(points, title);
+  table = ["chrom\tpos\tneglog", ...points.slice(0, 500).map((p) => `${p.chrom}\t${p.pos}\t${p.neglog.toFixed(3)}`)].join("\n") + "\n";
+  const maxNeg = Math.max(...points.map((p) => p.neglog));
+  const summary = summaryBlock({ n_snps: points.length, max_neglog: maxNeg.toFixed(2), kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilySpecialized3d({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const rendered = renderSpecializedKind(input.kind, input.sourceText, title);
+  svg = rendered.svg;
+  table = rendered.table;
+  const summary = summaryBlock({ ...rendered.metrics, kind: input.kind, input: sourceName });
+  indexNote = rendered.indexNote;
+  return { svg, table, summary, indexNote };
+}
+
+function renderFamilyFallback({ input, title, sourceName, indexNote }: FamilyRenderContext): FamilyRenderResult {
+  let svg = "";
+  let table = "";
+  const points = parseEmbedding(input.sourceText);
+  const pointsForSvg = points.map((p) => ({
+    x: p.x,
+    y: p.y,
+    color: colorForGroup(p.group || "NA"),
+    label: p.id,
+  }));
+  svg = scatterSvg(pointsForSvg, title, "x", "y");
+  table = ["x\ty\tid", ...points.map((p) => `${p.x}\t${p.y}\t${p.id || ""}`)].join("\n") + "\n";
+  const summary = summaryBlock({ n: points.length, kind: input.kind, input: sourceName });
+  return { svg, table, summary, indexNote };
 }
 
 function summaryBlock(metrics: Record<string, string | number>): string {
