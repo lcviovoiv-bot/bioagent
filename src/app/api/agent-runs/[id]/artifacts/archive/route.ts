@@ -22,6 +22,7 @@ const STATUS: Record<string, number> = {
   not_found: 404,
   integrity: 409,
   storage_unavailable: 503,
+  busy: 503,
   client_disconnect: 499,
 };
 
@@ -32,6 +33,7 @@ const ERROR_BODY: Record<string, string> = {
   not_found: "artifact_not_found",
   integrity: "artifact_integrity_check_failed",
   storage_unavailable: "artifact_storage_unavailable",
+  busy: "archive_busy",
   client_disconnect: "client_disconnect",
 };
 
