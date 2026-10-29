@@ -23,6 +23,7 @@ import {
 } from "@/lib/pipelines/catalog";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 import { bioskillsForPipeline } from "@/lib/agent/bioskills-retrieve";
+import { pipelinePlanMetadata } from "@/lib/agent/plan-metadata";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
 import {
   chainStepLabels,
@@ -497,23 +498,7 @@ export async function runZhisheng(input: {
               ...retrieved.params,
               ...hierarchy,
               workbenchMode: "orchestrate",
-              gpuTier: pipe.gpuTier,
-              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
-              layerRole: pipe.layerRole,
-              externalDeps: pipe.externalDeps,
-              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
-              externalDepNote: externalDepNote(pipe.id),
-              ...(matchedSkills.length
-                ? {
-                    upstreamBioskills: matchedSkills.map((s) => ({
-                      id: s.id,
-                      name: s.name,
-                      role: "index" as const,
-                      executable: false as const,
-                      pipelineId: s.pipelineId,
-                    })),
-                  }
-                : {}),
+              ...pipelinePlanMetadata(pipe, matchedSkills),
             },
             sampleCount: retrieved.sampleCount,
           });
@@ -577,23 +562,7 @@ export async function runZhisheng(input: {
                 gatewayError: detail.slice(0, 200),
                 ...retrieved?.params,
                 ...hierarchy,
-                gpuTier: pipe.gpuTier,
-                gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
-                layerRole: pipe.layerRole,
-                externalDeps: pipe.externalDeps,
-                externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
-                externalDepNote: externalDepNote(pipe.id),
-                ...(matchedSkills.length
-                  ? {
-                      upstreamBioskills: matchedSkills.map((s) => ({
-                        id: s.id,
-                        name: s.name,
-                        role: "index" as const,
-                        executable: false as const,
-                        pipelineId: s.pipelineId,
-                      })),
-                    }
-                  : {}),
+                ...pipelinePlanMetadata(pipe, matchedSkills),
               },
               sampleCount: retrieved?.sampleCount ?? 1,
             });
@@ -619,23 +588,7 @@ export async function runZhisheng(input: {
               gatewayDeferred: true,
               ...retrieved?.params,
               ...hierarchy,
-              gpuTier: pipe.gpuTier,
-              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
-              layerRole: pipe.layerRole,
-              externalDeps: pipe.externalDeps,
-              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
-              externalDepNote: externalDepNote(pipe.id),
-              ...(matchedSkills.length
-                ? {
-                    upstreamBioskills: matchedSkills.map((s) => ({
-                      id: s.id,
-                      name: s.name,
-                      role: "index" as const,
-                      executable: false as const,
-                      pipelineId: s.pipelineId,
-                    })),
-                  }
-                : {}),
+              ...pipelinePlanMetadata(pipe, matchedSkills),
             },
             sampleCount: retrieved?.sampleCount ?? 1,
           });
@@ -665,23 +618,7 @@ export async function runZhisheng(input: {
             params: {
               ...retrieved.params,
               ...hierarchy,
-              gpuTier: pipe.gpuTier,
-              gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
-              layerRole: pipe.layerRole,
-              externalDeps: pipe.externalDeps,
-              externalDepBadges: pipe.externalDeps ? externalDepBadges(pipe.externalDeps) : undefined,
-              externalDepNote: externalDepNote(pipe.id),
-              ...(matchedSkills.length
-                ? {
-                    upstreamBioskills: matchedSkills.map((s) => ({
-                      id: s.id,
-                      name: s.name,
-                      role: "index" as const,
-                      executable: false as const,
-                      pipelineId: s.pipelineId,
-                    })),
-                  }
-                : {}),
+              ...pipelinePlanMetadata(pipe, matchedSkills),
             },
             sampleCount: retrieved.sampleCount,
           });
