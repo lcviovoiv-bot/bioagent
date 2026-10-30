@@ -209,12 +209,26 @@ fatal: git upload-pack: not our ref d1bb9a8d...
 
 边界：容器级探针，不是 A1 Worker 的隔离实现；未验证整树终止/逃逸/工具执行，不改变 T08/T09/T19/T37 状态。
 
-## 13. A1 close/usage 与最新 main
+## 13. A1 close/usage、类型修复与 exact-head 绿
 
 - **#364 已合并**：`feat(a1): close model ledger after terminal runs and record usage drift`
-- main：`c6216dfd`
 - 默认关：`BIOGENIUS_A1_MODEL_CLOSE` 未配置时行为不变
 - 终态后 close（completed/cancelled/reconcile/finalize/fail）；`execution_unknown` 故意不 close
 - 测试：close 6/6、adapter 8/8、Python controller 1/1
-- `710b2891` 的 exact guard `40997658744`：**失败，仍卡在 checkout**；不是测试失败
-- `c6216dfd` 的 exact guard 尚未运行
+
+exact-head 过程：
+
+- `710b2891` guard `40997658744`：失败在 checkout（旧 `_work5` 工作树损坏）
+- `c6216dfd` guard `40998482925`：checkout 已过，`npx tsc --noEmit` 失败
+  - `RegistrationRevocation` 不能赋给 `RegistrationEvidence`
+  - 根因：`consumeReceipt` 传 `input.revocation`，但函数签名仍要求 `receipt/secret`
+- **#365 修复**：`assertRegistrationNotRevoked` 参数改为 `RegistrationRevocation`
+  - 本地 `tsc --noEmit` exit 0
+  - 33/33 测试通过
+- main：`3b989abc`
+- `3b989abc` exact guard `40999925760`：**Succeeded**
+  - 清理 runner `_work5` 损坏工作树后 checkout 恢复正常
+  - `npx tsc --noEmit` 通过
+  - 全部 agent-guards 步骤通过
+
+仍待：public-brand / sku-matrix / ci / biomni-integration 在同一 SHA 上通过；A1 真实 broker/Worker 隔离/823 复现仍未完成。
