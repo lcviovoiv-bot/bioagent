@@ -30,6 +30,12 @@ def main():
     supplemental = read('supplemental-coverage.json')
     plan = read('execution-backlog.json')
     require(c['revision'] == supplemental['revision'] == plan['baseline_revision'], 'revision disagreement')
+    resolution = read('source-resolution-90.json')
+    source = next(r for r in c['reports'] if r['path'] == resolution['source_path'])
+    require(resolution['status'] == 'source_identity_confirmed' and resolution['confirmation_text'], 'missing source confirmation')
+    require(resolution['source_sha256'] == source['sha256'] and resolution['source_git_blob'] == source['git_blob'], 'source resolution hash mismatch')
+    require(resolution['mapped_section_ids'] == [s['id'] for s in source['sections']], 'source resolution section mismatch')
+    require(plan['resolved_source_questions'] == [resolution] and not any(x['id'] == 'SRC-90' for x in plan['blocking_unknowns']), 'source resolution not applied')
     lock = read('planning-input-lock.json')
     require(lock['revision'] == c['revision'], 'planning input revision disagreement')
     for name, digest in lock['sha256'].items():
@@ -161,7 +167,7 @@ def main():
     owned = ['README.md', 'task-contracts.json', 'legacy-requirement-links.json',
              'research-coverage.json', 'supplemental-coverage.json', 'execution-backlog.json',
              'asset-task-links.json', 'section-task-links.json', 'planning-input-lock.json',
-             'frozen-acceptance-contracts.json'] + MAPPING_FILES
+             'frozen-acceptance-contracts.json', 'source-resolution-90.json'] + MAPPING_FILES
     for name in owned:
         body = (BASE/name).read_text('utf-8-sig')
         require(not any(secret in body for secret in source_secrets), 'captured credential copied into new plan: ' + name)
