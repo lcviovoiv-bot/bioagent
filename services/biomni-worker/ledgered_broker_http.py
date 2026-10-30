@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -21,7 +22,25 @@ from ledgered_model_broker import LedgeredModelBroker
 
 _IDENTITY = r'[A-Za-z0-9][A-Za-z0-9_-]{0,127}'
 _ROUTE = re.compile(rf'/v1/approved-runs/({_IDENTITY})/revisions/({_IDENTITY})/(chat/completions|usage)\Z')
+_CLOSE_ROUTE = re.compile(rf'/v1/approved-runs/({_IDENTITY})/revisions/({_IDENTITY})/close\Z')
+_CONTROLLER_ENV = 'BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN'
 _REQUEST_ID = re.compile(_IDENTITY + r'\Z')
+
+
+def _controller_token() -> str:
+    """Controller secret, or empty when this deployment keeps the route off."""
+    token = os.environ.get(_CONTROLLER_ENV, '').strip()
+    return token if len(token) >= 32 else ''
+
+
+def _is_controller(headers) -> bool:
+    expected = _controller_token()
+    if not expected:
+        return False
+    auth = headers.get_all('Authorization') or []
+    if len(auth) != 1 or not auth[0].startswith('Bearer '):
+        return False
+    return hmac.compare_digest(auth[0][7:].encode('utf-8', 'surrogateescape'), expected.encode())
 
 
 @dataclass(frozen=True)
@@ -72,6 +91,11 @@ class LedgeredService:
 
 class _Handler(model_broker._Handler):
     def _request(self, method: str) -> None:
+        controller = _is_controller(self.headers)
+        close_match = _CLOSE_ROUTE.fullmatch(self.path)
+        if close_match is not None:
+            self._close(method, close_match[1], close_match[2], controller)
+            return
         match = _ROUTE.fullmatch(self.path)
         if match is None or (method == 'GET') != (match[3] == 'usage'):
             self._reply(404, {'error': 'broker_route_not_found'})
@@ -82,6 +106,22 @@ class _Handler(model_broker._Handler):
                 raise model_broker.BrokerError(403, 'broker_capability_invalid')
             token = auth[0][7:]
             run, revision = match[1], match[2]
+            if controller and match[3] == 'usage':
+                # The controller reads the same conservative snapshot without a
+                # run capability; prompts and response text never leave the ledger.
+                lengths = self.headers.get_all('Content-Length') or []
+                if method != 'GET' or lengths not in ([], ['0']):
+                    raise model_broker.BrokerError(404, 'broker_route_not_found')
+                result = json.dumps(self.server.service.ledger.usage_summary_controller(run, revision),
+                                    separators=(',', ':')).encode()
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(result)))
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                self.wfile.write(result)
+                self.close_connection = True
+                return
             approval = self.server.service.authorize(run, revision, token)
             if self.headers.get('Transfer-Encoding') is not None:
                 raise model_broker.BrokerError(400, 'broker_request_invalid')
@@ -118,6 +158,30 @@ class _Handler(model_broker._Handler):
             self._reply(mapped.status, {'error': mapped.code})
         except (OSError, ValueError):
             self._reply(400, {'error': 'broker_request_invalid'})
+
+    def _close(self, method: str, run: str, revision: str, controller: bool) -> None:
+        """Controller-only close. Idempotent; off unless a controller token is set."""
+        if method != 'POST' or not _controller_token():
+            self._reply(404, {'error': 'broker_route_not_found'})
+            return
+        try:
+            if not controller:
+                raise model_broker.BrokerError(403, 'broker_controller_token_invalid')
+            lengths = self.headers.get_all('Content-Length') or []
+            if lengths not in ([], ['0']):
+                raise model_broker.BrokerError(400, 'broker_request_invalid')
+            self.server.service.ledger.close_run_controller(run, revision)
+            body = json.dumps({'closed': True}, separators=(',', ':')).encode()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Connection', 'close')
+            self.end_headers()
+            self.wfile.write(body)
+            self.close_connection = True
+        except LedgerError as error:
+            mapped = LedgeredModelBroker._public_ledger_error(error)
+            self._reply(mapped.status, {'error': mapped.code})
 
     def do_POST(self):
         self._request('POST')

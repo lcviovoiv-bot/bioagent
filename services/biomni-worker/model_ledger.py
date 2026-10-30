@@ -451,6 +451,64 @@ class ModelLedger:
             except sqlite3.Error:
                 db.rollback(); raise LedgerError('ledger_storage_unavailable') from None
 
+    def close_run_controller(self, run_id: str, revision: str) -> None:
+        """Trusted controller seals future spending without a run capability.
+
+        The controller already proved its own authority over the transport; the
+        approval row must still exist, and outstanding reservations still keep
+        the run unresolved. Closing twice is a no-op.
+        """
+        _text(run_id); _text(revision)
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute('BEGIN IMMEDIATE')
+                if db.execute('SELECT 1 FROM approvals WHERE run_id=? AND revision=?',
+                              (run_id, revision)).fetchone() is None:
+                    raise LedgerError('ledger_approval_missing')
+                if db.execute("SELECT 1 FROM calls WHERE run_id=? AND status='reserved'", (run_id,)).fetchone():
+                    raise LedgerError('ledger_run_unresolved')
+                db.execute('INSERT OR IGNORE INTO closed_runs(run_id,revision) VALUES (?,?)', (run_id, revision))
+                db.commit()
+            except LedgerError:
+                db.rollback(); raise
+            except sqlite3.Error:
+                db.rollback(); raise LedgerError('ledger_storage_unavailable') from None
+
+    def usage_summary_controller(self, run_id: str, revision: str) -> dict:
+        """Controller-side cost snapshot without a run capability.
+
+        Same conservative basis as `usage_receipt`, but only the totals a
+        reconciliation pass needs; prompts and response text never appear.
+        """
+        _text(run_id); _text(revision)
+        with self._lock, closing(self._connect()) as db:
+            try:
+                db.execute('BEGIN')
+                row = db.execute('''SELECT model,rate_version,max_cost FROM approvals
+                    WHERE run_id=? AND revision=?''', (run_id, revision)).fetchone()
+                if row is None:
+                    raise LedgerError('ledger_approval_missing')
+                calls = db.execute('''SELECT status,actual_cost,reserved_cost FROM calls
+                    WHERE run_id=? AND revision=?''', (run_id, revision)).fetchall()
+                closed = db.execute('SELECT 1 FROM closed_runs WHERE run_id=? AND revision=?',
+                                    (run_id, revision)).fetchone() is not None
+                db.commit()
+            except LedgerError:
+                raise
+            except sqlite3.Error:
+                raise LedgerError('ledger_storage_unavailable') from None
+        settled = [call for call in calls if call[0] == 'settled']
+        committed = sum(int(call[1] or 0) for call in settled)
+        reserved = sum(int(call[2] or 0) for call in calls if call[0] != 'settled')
+        return {
+            'schema': 1, 'runId': run_id, 'revision': revision, 'model': row[0],
+            'rateVersion': row[1], 'costBasis': 'approved-conservative-rate',
+            'maxCostMicrofen': int(row[2]), 'committedCostMicrofen': committed,
+            'reservedCostMicrofen': reserved, 'calls': len(calls),
+            'runClosed': closed,
+            'reconciliationReady': closed and len(settled) == len(calls),
+        }
+
     def usage_receipt(self, run_id: str, revision: str, capability: str) -> dict:
         """Return an authenticated consistent snapshot, never prompts or cached text.
 
