@@ -74,6 +74,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
 
   try {
     await prisma.$transaction(async (tx) => {
+      const latest = await tx.agentPlanRevision.findFirst({ where: { runId: id }, orderBy: { revision: "desc" }, select: { id: true } });
+      if (latest?.id !== planRevision.id) throw new Error("revision_superseded");
       const stagedInputs = await captureApprovedInputEvidence(tx, { planId: plan.id, runId: id, revision: revisionNumber,
         inputHash: freshHash, ownerId: userId, projectId: run.projectId });
       const changed = await tx.agentPlanRevision.updateMany({ where: { id: planRevision.id, status: "awaiting_approval" }, data: { status: "approved", approvedByUserId: userId, approvedAt: new Date() } });
@@ -86,7 +88,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
     });
   } catch (error) {
     if (error instanceof Error && /^a1_model_policy_/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 503 });
-    if (error instanceof Error && /approval_race|approval_input_metadata_changed/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
+    if (error instanceof Error && /approval_race|approval_input_metadata_changed|revision_superseded/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
     throw error;
   }
   try {
