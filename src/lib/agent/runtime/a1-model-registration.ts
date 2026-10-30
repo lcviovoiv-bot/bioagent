@@ -36,6 +36,13 @@ export type RegistrationEvidence = {
   revocationToken?: string;
 };
 
+/** Withdrawal sources alone, independent of which receipt is being checked. */
+export type RegistrationRevocation = {
+  revokedReceiptIds: ReadonlySet<string>;
+  revocationUrl?: string;
+  revocationToken?: string;
+};
+
 const payloadFields = [
   "schemaVersion", "runId", "revisionId", "policyHash", "model",
   "configVersion", "issuedAt", "validUntil", "receiptId",
@@ -84,16 +91,18 @@ function parseRevokedIds(raw: string | undefined): ReadonlySet<string> | null {
   return new Set(cleaned);
 }
 
-/**
- * Receipt, key and revocation sources this process may present, or null when
- * any of them is missing, blank, malformed or too weak. A configured receipt
- * with no revocation source also reads as null: this deployment cannot show
- * the registration is still live, so callers must keep the run blocked.
- */
-export function readRegistrationEvidence(env: NodeJS.ProcessEnv = process.env): RegistrationEvidence | null {
-  const receipt = env.BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT?.trim();
+/** The signing key this process may use, or null when it is absent or too weak. */
+export function registrationSecret(env: NodeJS.ProcessEnv = process.env): string | null {
   const secret = env.BIOGENIUS_A1_MODEL_REGISTRATION_SECRET?.trim();
-  if (!receipt || !secret || secret.length < MIN_SECRET_LENGTH) return null;
+  return secret && secret.length >= MIN_SECRET_LENGTH ? secret : null;
+}
+
+/**
+ * Withdrawal sources this deployment can consult, or null when it has neither a
+ * static list nor a broker endpoint. Null means "cannot prove it is live", so
+ * callers must keep the run blocked.
+ */
+export function readRegistrationRevocation(env: NodeJS.ProcessEnv = process.env): RegistrationRevocation | null {
   const revokedReceiptIds = parseRevokedIds(env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS);
   if (revokedReceiptIds === null) return null;
   const revocationUrl = env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL?.trim() || undefined;
@@ -108,15 +117,28 @@ export function readRegistrationEvidence(env: NodeJS.ProcessEnv = process.env): 
       return null;
     }
   }
-  // A receipt without any revocation source is not evidence of a live
-  // registration: the process must not dispatch on an unfalsifiable claim.
   if (revokedReceiptIds.size === 0 && revocationUrl === undefined) return null;
   const revocationToken = env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_TOKEN?.trim() || undefined;
   return {
-    receipt, secret, revokedReceiptIds,
+    revokedReceiptIds,
     ...(revocationUrl === undefined ? {} : { revocationUrl }),
     ...(revocationToken === undefined ? {} : { revocationToken }),
   };
+}
+
+/**
+ * Receipt, key and revocation sources this process may present, or null when
+ * any of them is missing, blank, malformed or too weak. A configured receipt
+ * with no revocation source also reads as null: this deployment cannot show
+ * the registration is still live, so callers must keep the run blocked.
+ */
+export function readRegistrationEvidence(env: NodeJS.ProcessEnv = process.env): RegistrationEvidence | null {
+  const receipt = env.BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT?.trim();
+  const secret = registrationSecret(env);
+  if (!receipt || !secret) return null;
+  const revocation = readRegistrationRevocation(env);
+  if (!revocation) return null;
+  return { receipt, secret, ...revocation };
 }
 
 /**
@@ -211,4 +233,162 @@ export function verifyRegistrationReceipt(token: string, binding: RegistrationBi
   if (Date.parse(payload.issuedAt) > Date.parse(payload.validUntil)) throw new Error(INVALID);
 
   return payload as unknown as RegistrationReceiptPayload;
+}
+
+/**
+ * The slice of the receipt table this module needs. The generated Prisma
+ * delegate fits structurally, and tests can supply a SQLite-backed double.
+ */
+export type ReceiptTable = {
+  findFirst(args: unknown): Promise<unknown | null>;
+  updateMany(args: unknown): Promise<{ count: number }>;
+};
+
+export type StoredReceiptStatus = "issued" | "reserved" | "consumed" | "revoked";
+
+export type StoredReceipt = {
+  receiptId: string;
+  runId: string;
+  revisionId: string;
+  policyHash: string;
+  model: string;
+  configVersion: number;
+  receiptToken: string;
+  payloadJson: string;
+  issuedAt: Date;
+  validUntil: Date;
+  status: StoredReceiptStatus;
+  consumedAt: Date | null;
+  workerLeaseToken: string | null;
+  reservedUntil: Date | null;
+  revokedAt: Date | null;
+};
+
+/**
+ * How long a winning worker may hold a receipt. Past this point, and only if no
+ * execution was recorded, the claim is reclaimable: a crash between claiming
+ * and dispatching must not strand the run forever.
+ */
+export const RECEIPT_LEASE_MS = 10 * 60_000;
+
+const RECEIPT_STATUSES: readonly StoredReceiptStatus[] = ["issued", "reserved", "consumed", "revoked"];
+
+function asDate(value: unknown): Date | null {
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value : null;
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? new Date(parsed) : null;
+  }
+  return null;
+}
+
+function normalizeStoredReceipt(row: Record<string, unknown>): StoredReceipt | null {
+  const issuedAt = asDate(row.issuedAt);
+  const validUntil = asDate(row.validUntil);
+  const status = row.status as StoredReceiptStatus;
+  if (typeof row.receiptId !== "string" || typeof row.runId !== "string" || typeof row.revisionId !== "string" ||
+    typeof row.policyHash !== "string" || typeof row.model !== "string" || typeof row.receiptToken !== "string" ||
+    typeof row.payloadJson !== "string" || !issuedAt || !validUntil || !RECEIPT_STATUSES.includes(status)) return null;
+  if (!Number.isSafeInteger(row.configVersion)) return null;
+  return {
+    receiptId: row.receiptId, runId: row.runId, revisionId: row.revisionId, policyHash: row.policyHash,
+    model: row.model, configVersion: Number(row.configVersion), receiptToken: row.receiptToken, payloadJson: row.payloadJson,
+    issuedAt, validUntil, status,
+    consumedAt: asDate(row.consumedAt), workerLeaseToken: typeof row.workerLeaseToken === "string" ? row.workerLeaseToken : null,
+    reservedUntil: asDate(row.reservedUntil), revokedAt: asDate(row.revokedAt),
+  };
+}
+
+/**
+ * The receipt stored for this run, if the table exists and holds a usable row.
+ * A missing table returns null so deployments that have not migrated yet keep
+ * using the environment receipt.
+ */
+export async function loadStoredReceipt(table: ReceiptTable | undefined, binding: RegistrationBinding): Promise<StoredReceipt | null> {
+  if (!table || typeof table.findFirst !== "function") return null;
+  const row = await table.findFirst({
+    // Revoked and consumed rows are returned too: a run whose stored receipt is
+    // withdrawn must be refused, never silently fall back to the env receipt.
+    where: { runId: binding.runId, status: { in: ["issued", "reserved", "consumed", "revoked"] } },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+  return normalizeStoredReceipt(row as Record<string, unknown>);
+}
+
+export type ConsumeReceiptResult =
+  | { ok: true; payload: RegistrationReceiptPayload; reclaimed: boolean }
+  | { ok: false; code: string };
+
+/**
+ * Claim the stored receipt for one dispatch attempt. Every rejection keeps the
+ * existing codes the gate already collapses into `a1_model_registration_unconfirmed`;
+ * none of the binding, validity or withdrawal checks is relaxed here.
+ */
+export async function consumeReceipt(
+  table: ReceiptTable | undefined,
+  input: {
+    binding: RegistrationBinding;
+    secret: string;
+    revocation: RegistrationRevocation;
+    workerLeaseToken: string;
+    now?: Date;
+    leaseMs?: number;
+  },
+  fetchImpl: typeof fetch = fetch,
+): Promise<ConsumeReceiptResult> {
+  if (!table || typeof table.updateMany !== "function") return { ok: false, code: "a1_model_registration_receipt_missing" };
+  // No withdrawal source means the registration cannot be shown to be live, so
+  // the claim is refused here as well as in the caller's gate.
+  if (input.revocation.revokedReceiptIds.size === 0 && input.revocation.revocationUrl === undefined) {
+    return { ok: false, code: "a1_model_registration_revocation_unavailable" };
+  }
+  const now = input.now ?? new Date();
+  const leaseMs = input.leaseMs === undefined ? RECEIPT_LEASE_MS : input.leaseMs;
+  const row = await loadStoredReceipt(table, input.binding);
+  if (!row) return { ok: false, code: "a1_model_registration_receipt_missing" };
+  if (row.status === "revoked" || row.revokedAt !== null) return { ok: false, code: "a1_model_registration_receipt_revoked" };
+  if (row.runId !== input.binding.runId || row.revisionId !== input.binding.revisionId || row.policyHash !== input.binding.policyHash) {
+    return { ok: false, code: "a1_model_registration_receipt_mismatch" };
+  }
+  let payload: RegistrationReceiptPayload;
+  try {
+    payload = verifyRegistrationReceipt(row.receiptToken, input.binding, input.secret);
+  } catch (error) {
+    return { ok: false, code: error instanceof Error ? error.message : "a1_model_registration_receipt_invalid" };
+  }
+  // The signed window is authoritative; the column is only a queryable copy.
+  if (Date.parse(payload.validUntil) <= now.getTime()) return { ok: false, code: "a1_model_registration_receipt_expired" };
+  try {
+    await assertRegistrationNotRevoked(payload, input.revocation, fetchImpl);
+  } catch (error) {
+    return { ok: false, code: error instanceof Error ? error.message : "a1_model_registration_revocation_unavailable" };
+  }
+  if (row.status === "consumed") return { ok: false, code: "a1_model_registration_receipt_consumed" };
+
+  // A worker retrying inside its own lease is idempotent; a different worker
+  // must wait until the lease lapses.
+  const heldByThisLease = row.status === "reserved" && row.workerLeaseToken === input.workerLeaseToken &&
+    row.reservedUntil !== null && row.reservedUntil.getTime() > now.getTime();
+  if (heldByThisLease) return { ok: true, payload, reclaimed: false };
+
+  const claim = await table.updateMany({
+    where: {
+      receiptId: row.receiptId,
+      OR: [
+        { status: "issued" },
+        { status: "reserved", reservedUntil: { lte: now } },
+      ],
+    },
+    data: {
+      status: "reserved",
+      workerLeaseToken: input.workerLeaseToken,
+      reservedUntil: new Date(now.getTime() + leaseMs),
+      consumedAt: row.consumedAt ?? now,
+    },
+  });
+  // Losing the conditional update means another worker claimed first, or the
+  // row stopped being claimable in between: both must refuse, never retry-open.
+  if (claim.count !== 1) return { ok: false, code: "a1_model_registration_receipt_claimed" };
+  return { ok: true, payload, reclaimed: row.status === "reserved" };
 }

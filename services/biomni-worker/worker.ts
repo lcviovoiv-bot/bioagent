@@ -16,7 +16,7 @@ import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
 import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
-import { assertRegistrationNotRevoked, readRegistrationEvidence, verifyRegistrationReceipt } from "@/lib/agent/runtime/a1-model-registration";
+import { assertRegistrationNotRevoked, consumeReceipt, loadStoredReceipt, readRegistrationEvidence, readRegistrationRevocation, registrationSecret, verifyRegistrationReceipt, type ReceiptTable } from "@/lib/agent/runtime/a1-model-registration";
 import { collectScientificOutputs, safeScientificReceiptIdentity, scientificDataPolicyEnabled, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 const LEASE_MS = 60_000;
@@ -108,12 +108,29 @@ export async function workOneAgentRun(
       // must still be unrevoked; missing evidence keeps the run blocked, and
       // every rejection collapses into the same code so no failure mode can
       // widen the gate.
-      const registration = readRegistrationEvidence();
       const policyHash = modelApproval?.policyHash;
-      if (!registration || !policyHash) throw new Error("a1_model_registration_unconfirmed");
+      if (!policyHash) throw new Error("a1_model_registration_unconfirmed");
+      const binding = { runId: candidate.id, revisionId: revision.id, policyHash };
+      const revocation = readRegistrationRevocation();
+      const secret = registrationSecret();
+      if (!revocation || !secret) throw new Error("a1_model_registration_unconfirmed");
       try {
-        const payload = verifyRegistrationReceipt(registration.receipt, { runId: candidate.id, revisionId: revision.id, policyHash }, registration.secret);
-        await assertRegistrationNotRevoked(payload, registration);
+        // A stored receipt is the authority once the table exists: one row per
+        // run, claimed under this worker's lease, so a replayed or concurrent
+        // dispatch cannot run twice and an abandoned claim stays reclaimable.
+        // The environment receipt remains the fallback for deployments that
+        // have not migrated the table yet.
+        const receiptTable = (prisma as unknown as { agentModelRegistrationReceipt?: ReceiptTable }).agentModelRegistrationReceipt;
+        const stored = await loadStoredReceipt(receiptTable, binding);
+        if (stored) {
+          const claim = await consumeReceipt(receiptTable, { binding, secret, revocation, workerLeaseToken: leaseToken });
+          if (!claim.ok) throw new Error(claim.code);
+        } else {
+          const evidence = readRegistrationEvidence();
+          if (!evidence) throw new Error("a1_model_registration_unconfirmed");
+          const payload = verifyRegistrationReceipt(evidence.receipt, binding, evidence.secret);
+          await assertRegistrationNotRevoked(payload, evidence);
+        }
       } catch {
         throw new Error("a1_model_registration_unconfirmed");
       }
