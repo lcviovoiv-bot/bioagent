@@ -14,6 +14,7 @@ import {
 } from "@/lib/agent/runtime/reference-mounts";
 import { executeApprovedPlan, getApprovedRunStatus, isRpcPreExecutionFailureCode, type ExecutionResult, type RemoteExecutionStatus } from "./adapter";
 import { assertRuntimeFunded, closeRuntimeBilling, reconcileRuntimeBilling } from "@/lib/agent/runtime/billing";
+import { recordModelCloseAfterTerminal } from "@/lib/agent/runtime/a1-model-close";
 import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageApprovedInputs, StagedInputError, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
 import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
 import { assertRegistrationNotRevoked, consumeReceipt, loadStoredReceipt, readRegistrationEvidence, readRegistrationRevocation, registrationSecret, verifyRegistrationReceipt, type ReceiptTable } from "@/lib/agent/runtime/a1-model-registration";
@@ -289,6 +290,9 @@ export async function workOneAgentRun(
     const finalized = await finalizeExecution(candidate.id, leaseToken, candidate.userId, candidate.projectId, result);
     if (finalized === "lost") return false;
     await closeRuntimeBilling(candidate.id, finalized === "completed" ? "completed" : "cancelled");
+    // Ledger closure is observational: it must never change the terminal state
+    // already written above.
+    await recordModelCloseAfterTerminal(candidate.id, finalized === "completed" ? "completed" : "cancelled");
     return true;
   } catch (error) {
     const current = await prisma.agentRun.findFirst({ where: { id: candidate.id }, select: { cancelRequestedAt: true, status: true, workerLeaseToken: true } });
@@ -573,6 +577,7 @@ async function reconcileUnknownExecutions(): Promise<number> {
         resolved += 1;
         try { await closeRuntimeBilling(run.id, outcome.status); }
         catch { /* terminal state is an outbox; the billing reconciler retries */ }
+        await recordModelCloseAfterTerminal(run.id, outcome.status);
       }
     } catch {
       // A bad row or transient DB/RPC failure must not block other unknowns.
@@ -749,6 +754,7 @@ async function finalizeCancelled(runId: string, leaseToken: string): Promise<boo
     return result.count;
   });
   if (changed === 1) await closeRuntimeBilling(runId, "cancelled");
+  if (changed === 1) await recordModelCloseAfterTerminal(runId, "cancelled");
   return changed === 1;
 }
 
@@ -768,6 +774,7 @@ async function failRun(runId: string, leaseToken: string, errorCode: string): Pr
     return result.count;
   });
   if (changed === 1) await closeRuntimeBilling(runId, "failed");
+  if (changed === 1) await recordModelCloseAfterTerminal(runId, "failed");
   return changed === 1;
 }
 

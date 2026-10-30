@@ -4,6 +4,7 @@ import { freezeForPlanConfirm, closeJobBill } from "@/lib/billing/plan-confirm-f
 import { reserveOrganizationUsage } from "@/lib/organizations/usage";
 import { estimateFrozenFen, coreHourFen } from "@/lib/money";
 import { pipelinePriceFen } from "@/lib/pipelines/catalog";
+import { reconcileModelLedgerUsage } from "@/lib/agent/runtime/a1-model-close";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { InsufficientBalanceError } from "@/lib/billing/wallet";
@@ -154,5 +155,8 @@ export async function reconcileRuntimeBilling(): Promise<number> {
       await prisma.agentRun.updateMany({ where: { id: run.id, billingSettledAt: null }, data: { updatedAt: new Date() } });
     }
   }
+  // Ledger usage is compared afterwards, and only recorded: the fen bill above
+  // stays the authority for money until an operator reconciles the difference.
+  try { await reconcileModelLedgerUsage(); } catch { /* observation only */ }
   return closed;
 }
