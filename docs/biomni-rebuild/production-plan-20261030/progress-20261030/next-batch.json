@@ -1,0 +1,82 @@
+{
+  "baseline": "d2bebf3c3944860cea2a123d31a71460e90dc412",
+  "rules": [
+    "复用既有会话，先读取其审查和实际分支状态，避免重复实现已合并内容。",
+    "每个会话独立 worktree；记录真实 checkout/补丁，禁止覆盖别人改动。",
+    "只编辑本批所有权范围；统一计划和共享 schema 归主控协调。",
+    "无生产切换、无付费计算、无凭据/全局配置变化。",
+    "投递不等于开始或完成；失败/额度阻塞保留原回执。"
+  ],
+  "tasks": [
+    {
+      "key": "A1",
+      "threadId": "01a17749-9b6e-7ba1-83e0-63ff9c77cb7e",
+      "task_ids": [
+        "T03",
+        "T15",
+        "T26"
+      ],
+      "scope": "receipt 消费/撤权/租约与结算并发测试；先读当前已合并实现，补真实隔离数据库并发、重放、过期、撤权与取消竞态证据。",
+      "ownership": "A1 runtime receipt/lease/billing 测试及本批独立证据目录；不改共享 Prisma schema、云配置或统一计划。",
+      "acceptance": "绑定候选 SHA/本地补丁 hash、数据库版本、命令和实际结果；一次消费、资金守恒、失败不结算；若无数据库明确阻塞，不能以 mock 代替。"
+    },
+    {
+      "key": "FILES",
+      "threadId": "01a17805-8422-7711-a3fd-ddf25f4021c6",
+      "task_ids": [
+        "T16",
+        "T25"
+      ],
+      "scope": "对当前合并版本验证文件 manifest、跨组织下载/归档拒绝、取消/断线完整性；完成一个真实导出复现包的离线重放。",
+      "ownership": "artifact/archive/download/repro-package 所属模块测试与证据；不编辑 A1 账本、SSE、共享 schema。",
+      "acceptance": "输入/输出 hash、MIME/大小、组织隔离负例、取消不伪造完整产物；重放依赖缺失如实记录。"
+    },
+    {
+      "key": "WORKBENCH",
+      "threadId": "01a17812-1c03-7ac2-9fa8-37a1afd7d6ac",
+      "task_ids": [
+        "T02",
+        "T04",
+        "T06",
+        "T23"
+      ],
+      "scope": "补当前版本 SSE LastEventID 断线重放/去重/终态测试和澄清→revision→批准负例；资源检索来源持久化证据单独核对。",
+      "ownership": "workbench/clarification/event-stream/resource-retriever 相关测试及证据；不改账本或文件下载模块。",
+      "acceptance": "候选 SHA + 真实持久事件/隔离数据库证据；旧 revision 不批准、无假成功、跨组织拒绝；浏览器证据不得用合成状态冒充运行。"
+    },
+    {
+      "key": "TOOLS",
+      "threadId": "01a181c7-0c65-7f23-a3d9-b9c271cdc7d3",
+      "task_ids": [
+        "T12",
+        "T13",
+        "T19",
+        "T20",
+        "T36",
+        "T37"
+      ],
+      "scope": "先补 Nextflow freeze→preflight→submit bundle hash 集成测试及篡改拒绝；另给 T12/T13 缺失实现的最小设计和验收清单，重要架构先独立审查。",
+      "ownership": "references/nextflow/preflight/submit-bundle 及相关测试；T12/T13 先出设计不并发大改 registry。",
+      "acceptance": "冻结输入变化必须拒绝提交、版本未锁明确失败；不调用付费 HPC，不把文件存在算执行；资源许可未知保持未知。"
+    },
+    {
+      "key": "ADMIN",
+      "threadId": "01a181c7-0fd0-7800-a79b-9eec82b0f36f",
+      "task_ids": [
+        "T27",
+        "T30",
+        "T31",
+        "T32",
+        "T33",
+        "T34",
+        "T35",
+        "T38",
+        "N01",
+        "N02"
+      ],
+      "scope": "从当前主线重核 28 后台入口的真实/局部/不可用状态；优先 RBAC 跨组织和撤权竞态、配额原子性测试；Atlas/T2T 补许可数据与接入缺口清单。",
+      "ownership": "ops/biomni、organization RBAC/usage 测试与证据；不编辑 A1 receipt/账本或共享 schema。",
+      "acceptance": "每入口绑定接口和实际结果，历史合成截图不算通过；授权缺失明确阻塞；任何重叠账本/schema 修改先回报主控。"
+    }
+  ]
+}

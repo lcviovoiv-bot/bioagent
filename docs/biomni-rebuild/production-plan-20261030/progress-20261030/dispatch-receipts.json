@@ -1,0 +1,75 @@
+{
+  "meaning": "Message API delivery acknowledgement only; does not establish execution or completion.",
+  "receipts": [
+    {
+      "key": "A1",
+      "threadId": "01a17749-9b6e-7ba1-83e0-63ff9c77cb7e",
+      "dispatched_at": "2026-10-30T08:10:16.681Z",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"threadId\":\"01a17749-9b6e-7ba1-83e0-63ff9c77cb7e\"}"
+          }
+        ],
+        "isError": false
+      }
+    },
+    {
+      "key": "FILES",
+      "threadId": "01a17805-8422-7711-a3fd-ddf25f4021c6",
+      "dispatched_at": "2026-10-30T08:10:17.432Z",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"threadId\":\"01a17805-8422-7711-a3fd-ddf25f4021c6\"}"
+          }
+        ],
+        "isError": false
+      }
+    },
+    {
+      "key": "WORKBENCH",
+      "threadId": "01a17812-1c03-7ac2-9fa8-37a1afd7d6ac",
+      "dispatched_at": "2026-10-30T08:10:18.210Z",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"threadId\":\"01a17812-1c03-7ac2-9fa8-37a1afd7d6ac\"}"
+          }
+        ],
+        "isError": false
+      }
+    },
+    {
+      "key": "TOOLS",
+      "threadId": "01a181c7-0c65-7f23-a3d9-b9c271cdc7d3",
+      "dispatched_at": "2026-10-30T08:10:18.915Z",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"threadId\":\"01a181c7-0c65-7f23-a3d9-b9c271cdc7d3\"}"
+          }
+        ],
+        "isError": false
+      }
+    },
+    {
+      "key": "ADMIN",
+      "threadId": "01a181c7-0fd0-7800-a79b-9eec82b0f36f",
+      "dispatched_at": "2026-10-30T08:10:19.388Z",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"threadId\":\"01a181c7-0fd0-7800-a79b-9eec82b0f36f\"}"
+          }
+        ],
+        "isError": false
+      }
+    }
+  ]
+}
