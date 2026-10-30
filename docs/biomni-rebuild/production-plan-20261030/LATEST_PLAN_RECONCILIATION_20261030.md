@@ -129,10 +129,14 @@ fatal: git upload-pack: not our ref d1bb9a8d...
 - 直接在 main `1b22ab67` 上 workflow_dispatch 新 CI：
   - `agent-guards` run `40992603610`
   - `public-brand` run `40992607056`
-- 结果尚未返回，exact-head CI **仍未通过**。
+- main workflow_dispatch 被旧 run 的 concurrency 卡住；旧 run `40989331774` 长时间 `in_progress`，已取消但仍未收敛。
+- 绕过方式：在**同一 SHA** `1b22ab67` 建临时分支 `ci/main-1b22ab67`，dispatch `agent-guards`：
+  - run `40992930288`，状态 in_progress
+- 该 run 与 main 是同一 commit，可作为 exact-head 代码证据；但仍需最终 main 分支检查。
 
 因此：
 
+- **exact-head CI 仍未返回通过结果**
 - 不能把 #361 合并或旧的 bff7cbd9 guard 当 1b22ab67 的通过证据
 - 生产仍 **NO-GO**
 
