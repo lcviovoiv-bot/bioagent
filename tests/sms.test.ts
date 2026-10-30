@@ -3,34 +3,43 @@ import assert from "node:assert/strict";
 import { execSync } from "child_process";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { POST as postSms } from "../src/app/api/auth/sms/route";
-import { POST as postRegister } from "../src/app/api/auth/register/route";
-import { POST as postLogin } from "../src/app/api/auth/login/route";
-import { POST as postPasswordReset } from "../src/app/api/auth/password-reset/route";
-import { SmsError, issueSmsCode, smsRequired } from "../src/lib/sms";
-import { DEMO_LOGIN_PHONE } from "../src/lib/auth";
-
-const dbUrl = "file:./sms-test.db";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+let postSms: typeof import("../src/app/api/auth/sms/route").POST;
+let postRegister: typeof import("../src/app/api/auth/register/route").POST;
+let postLogin: typeof import("../src/app/api/auth/login/route").POST;
+let postPasswordReset: typeof import("../src/app/api/auth/password-reset/route").POST;
+let SmsError: typeof import("../src/lib/sms").SmsError;
+let issueSmsCode: typeof import("../src/lib/sms").issueSmsCode;
+let smsRequired: typeof import("../src/lib/sms").smsRequired;
+let DEMO_LOGIN_PHONE: typeof import("../src/lib/auth").DEMO_LOGIN_PHONE;
+let prisma: typeof import("../src/lib/db").prisma;
+const testRoot = mkdtempSync(join(tmpdir(), "sms-regression-"));
+const dbUrl = `file:${join(testRoot, "sms.db").replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.SMS_SANDBOX = "1";
 process.env.SMS_REQUIRED = "1";
 process.env.SMS_PROVIDER = "sandbox";
 
 before(async () => {
-  // Explicit cleanup: a Windows-locked unlink in a previous run leaks rows
-  // into the next run as unique-constraint failures. Always start empty.
-  const { rm } = await import("fs/promises");
-  await rm("prisma/sms-test.db", { force: true }).catch(() => undefined);
-  await rm("prisma/sms-test.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  ({ POST: postSms } = await import("../src/app/api/auth/sms/route"));
+  ({ POST: postRegister } = await import("../src/app/api/auth/register/route"));
+  ({ POST: postLogin } = await import("../src/app/api/auth/login/route"));
+  ({ POST: postPasswordReset } = await import("../src/app/api/auth/password-reset/route"));
+  ({ SmsError, issueSmsCode, smsRequired } = await import("../src/lib/sms"));
+  ({ DEMO_LOGIN_PHONE } = await import("../src/lib/auth"));
+  ({ prisma } = await import("../src/lib/db"));
+
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/sms-test.db").catch(() => undefined);
+  await prisma?.$disconnect();
+  // Preserve the isolated temporary database for failure diagnosis.
 });
 
 describe("sms verification", () => {

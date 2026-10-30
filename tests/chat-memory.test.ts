@@ -194,27 +194,24 @@ describe("conversation memory (DB)", () => {
     globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(String(init.body)) : {};
       if (String(url).includes("/chat/completions")) calls.push(body);
-      return {
-        ok: true,
-        json: async () => ({
-          choices: [{ message: { content: "好的，我先起草计划。" } }],
-          usage: { total_tokens: 20 },
-        }),
-      } as unknown as Response;
+      const message = calls.length === 1 ? { role: "assistant", content: null, tool_calls: [{
+        id: "history-clarification", type: "function", function: { name: "ask_clarification", arguments: JSON.stringify({
+          title: "研究设计", description: "请补充样本信息。", questions: [{ id: "sample_count", title: "样本数量是多少？", type: "single", required: true,
+            allowCustomAnswer: true, options: [{ id: "three", label: "3 个样本" }, { id: "other", label: "其他数量" }] }],
+        }) },
+      }] } : { role: "assistant", content: "好的，我先起草计划。" };
+      return new Response(JSON.stringify({ choices: [{ message }], usage: { total_tokens: 20 } }), { status: 200 });
     }) as typeof globalThis.fetch;
 
     try {
       const { runZhisheng } = await import("../src/lib/agent/engine");
-      // The turn planner is a structured call (JSON mode); the answer call is the
-      // one that must replay the transcript, so the two are separated here.
-      const answerCalls = () => calls.filter((call) => !call.response_format);
-
       const first = await runZhisheng({ query: "做单细胞 RNA-Seq 分析", userId: "u-mem-llm" });
-      assert.equal(answerCalls().length, 0, "a clarifying turn asks before it answers");
+      assert.equal(calls.length, 1, "the model emits one dynamic clarification");
+      assert.ok(first.cards.some(card => card.kind === "clarification"));
       // A fresh conversation has nothing to replay.
       assert.deepEqual(
         calls[0].messages.map((m) => m.role),
-        ["system", "user"],
+        ["system", "user", "user"],
       );
 
       await runZhisheng({
@@ -222,11 +219,11 @@ describe("conversation memory (DB)", () => {
         userId: "u-mem-llm",
         conversationId: first.conversationId,
       });
-      assert.equal(answerCalls().length, 1);
-      const second = answerCalls()[0].messages;
+      assert.equal(calls.length, 2);
+      const second = calls[1].messages;
       assert.deepEqual(
         second.map((m) => m.role),
-        ["system", "user", "assistant", "user"],
+        ["system", "user", "assistant", "user", "user"],
       );
       // The earlier user turn and the assistant reply are both replayed, and
       // the current query is not duplicated into them.
@@ -234,7 +231,8 @@ describe("conversation memory (DB)", () => {
       assert.ok(second[2].content.startsWith(first.reply), "the stored reply is replayed verbatim");
       assert.match(second[2].content, /信息|补充|澄清/);
       assert.match(second[2].content, /本轮结果：发起了澄清/, "the card digest rides along");
-      assert.equal(second[3].content, "样本数改成 3");
+      assert.match(second[3].content, /Project observations/);
+      assert.equal(second[4].content, "样本数改成 3");
       assert.doesNotMatch(second[0].content, /做单细胞 RNA-Seq 分析/);
     } finally {
       globalThis.fetch = realFetch;
